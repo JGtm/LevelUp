@@ -22,7 +22,7 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 : 62 entrées en quatre sections. Dans une section, l'ordre est celui d'arrivée, pas une priorité.
+Rangé par nature le 2026-11-25 : 63 entrées en quatre sections. Dans une section, l'ordre est celui d'arrivée, pas une priorité.
 
 ---
 
@@ -228,9 +228,21 @@ Chez Den (`OpenSpartan/films-ui`, MIT, `src/floor.ts` et `drawTerrain`), les str
 
 ---
 
-## 2. En attente du user ou d'une ressource (2)
+## 2. En attente du user ou d'une ressource (3)
 
 Rien à coder tant que la vérification à l'écran n'est pas faite ou que la ressource n'est pas arrivée.
+
+---
+
+### [temps forts/3D] Clips vidéo des temps forts rendus depuis le rejeu 3D
+
+**Décisions du user le 2026-11-25.** Les temps forts deviennent des clips vidéo rendus depuis la vue 3D, rangés dans une section à part de la page Médias, distincte des captures du joueur. Rendu sur l'application de bureau seulement, en arrière-plan, sans affichage (le serveur hébergé n'a ni carte graphique ni fichiers du jeu). Cadrage : la vue subjective du joueur qui réalise le temps fort, et elle seule. Joueurs traités : ceux qui sont sélectionnés, par défaut le joueur actif, les amis pouvant être ajoutés.
+
+Deux étapes distinctes : le repérage des moments, calcul côté serveur à partir du rejeu (objet de `.ai/PLAN_TEMPS_FORTS_2026-11-15.md`), puis la fabrication de la vidéo, image par image, assemblée par le ffmpeg livré avec le bureau. Dépend de la scène 3D publiée par le contributeur avec un rendu image par image (demandé dans la note du 2026-11-22). Aucune caméra pilotable n'est à lui demander : la vue subjective suffit.
+
+**À instruire à l'ouverture du plan des temps forts :** durée et bornes d'un clip, plafond de clips par match, place sur le disque, moment du rendu (à la fin de la synchronisation ou à la demande), sort des clips sur le site hébergé.
+
+**Effort : L. Priorité : après le rejeu 3D.**
 
 ---
 

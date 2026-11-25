@@ -1,3 +1,9 @@
+## [2026-11-25] Temps forts : clips vidéo rendus depuis le rejeu 3D — Complété
+
+- **Décision** (user, 2026-11-25) : clips rendus sur l'application de bureau seulement, en arrière-plan ; vue subjective du joueur qui réalise le temps fort ; joueurs sélectionnés, le joueur actif par défaut, les amis en option ; section à part dans la page Médias.
+- **Résultats** : aucun code ; entrée au backlog, section des sujets en attente. Aucune caméra pilotable à demander au contributeur, le rendu image par image déjà demandé suffit.
+- **Suite** : à instruire à l'ouverture du plan des temps forts, après le rejeu 3D (durée et nombre de clips, disque, moment du rendu, site hébergé).
+
 ## [2026-11-25] Fond Relief : teinte Pétrole par défaut, recette de Den au backlog — Complété
 
 - **Décision** : la palette par défaut passe de Graphite `#6B7078` à Pétrole `#3F7D8F` pour `map-relief-base`, choisie par le user sur une comparaison avant/après de quatre cartes (Solitude, Isolation, High Ground, Snowbound) rendues avec le code du rejeu. Pétrole s'éloigne du bleu allié ; Bleu nuit écarté (pions alliés noyés). Palettes d'accessibilité inchangées. ADR 0049 D-11 amendé. Deux entrées au backlog : ombrage à aplats et bords nets (se rapprocher du terrain de Den, `OpenSpartan/films-ui`, MIT, en gardant coupe par étage, suivi d'étage et palettes) ; contremarches et passages sous le sol (cuisson, brique des images de carte).
