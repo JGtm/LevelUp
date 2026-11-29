@@ -15515,6 +15515,8 @@ components:
         kills:
           format: int64
           type: integer
+        map_thumb_url:
+          type: string
         map_ui:
           type:
             - string

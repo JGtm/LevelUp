@@ -7662,6 +7662,7 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
