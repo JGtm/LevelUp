@@ -138,11 +138,15 @@ describe('moyenneGlissante', () => {
 describe('rolesFenetre', () => {
   const seuils = { bas: -2, haut: 2 }
 
-  it('ne rend AUCUN rôle sur les quatre premiers matchs', () => {
+  it('rend un rôle dès le premier match plein, sur une fenêtre plus courte au début', () => {
     const serie = serieDe([6, 6, 6, 6, 6])
-    const roles = rolesFenetre(serie.points, seuils)
-    expect(roles.slice(0, 4)).toEqual([null, null, null, null])
-    expect(roles[4]).toBe('sniper')
+    expect(rolesFenetre(serie.points, seuils)).toEqual(Array(5).fill('sniper'))
+  })
+
+  it('au début, la fenêtre ne compte que les matchs déjà joués', () => {
+    const serie = serieDe([-6, 6, 6])
+    // Fenêtres : [-6] puis [-6, 6] (moyenne 0) puis [-6, 6, 6] (moyenne 2).
+    expect(rolesFenetre(serie.points, seuils)).toEqual(['front', 'polyvalent', 'sniper'])
   })
 
   it('un match ATYPIQUE ne fait pas basculer l’étiquette (fenêtre de 5)', () => {
@@ -193,8 +197,8 @@ describe('lignesRuban', () => {
     const [ligne] = lignesRuban([serie], seuils)
     expect(ligne.gamertag).toBe('Kaya')
     expect(ligne.cellules.map((c) => c.ordre)).toEqual([0, 1, 2, 3, 4, 5])
-    // Les quatre premiers matchs sans rôle, puis la fenêtre (6 à 5 fois, puis un match atypique).
-    expect(ligne.cellules.map((c) => c.role)).toEqual([null, null, null, null, 'sniper', 'sniper'])
+    // Un rôle dès le premier match ; le match atypique de la fin ne fait pas basculer la fenêtre.
+    expect(ligne.cellules.map((c) => c.role)).toEqual(Array(6).fill('sniper'))
   })
 
   it('la case porte écart, frags mesurés et plein : le petit échantillon se dit dans l’infobulle', () => {
@@ -222,9 +226,9 @@ describe('lignesRuban', () => {
 describe('aDesRoles', () => {
   const seuils = { bas: -2, haut: 2 }
 
-  it('faux tant qu’aucune fenêtre de cinq matchs n’est pleine, vrai dès le cinquième', () => {
-    expect(aDesRoles(lignesRuban([serieDe([6, 6, 6, 6])], seuils))).toBe(false)
-    expect(aDesRoles(lignesRuban([serieDe([6, 6, 6, 6, 6])], seuils))).toBe(true)
+  it('vrai dès un premier match plein, faux tant que tous les matchs sont sous le plancher', () => {
+    expect(aDesRoles(lignesRuban([serieDe([6])], seuils))).toBe(true)
+    expect(aDesRoles(lignesRuban([serieDe([6, 6], [PLANCHER_MESURE - 1, PLANCHER_MESURE - 1])], seuils))).toBe(false)
   })
 
   it('faux sans ligne, faux sans seuils', () => {

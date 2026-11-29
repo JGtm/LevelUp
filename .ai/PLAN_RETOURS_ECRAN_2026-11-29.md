@@ -100,7 +100,7 @@ de ce fichier, sans la corriger.
 - [x] D3 Escouade : « Mainmise, match par match » devient « Mainmise », sur la même rangée que
       « Engagement équipe ».
 - [x] D4 Escouade : la barre des onglets revient sous la barre des indicateurs et des objectifs.
-- [!] D5 Escouade, Rôles de portée : diagnostiquer les deux premiers matchs vides, corriger si défaut.
+- [x] D5 Escouade, Rôles de portée : diagnostiquer les deux premiers matchs vides, corriger si défaut.
 - [!] D6 Escouade, Rang et MMR d'équipe : une courbe par joueur.
 - [x] D7 Escouade, distance au coéquipier le plus proche : titre court, texte rouge hors des cases,
       un clic sur un nom de la légende masque tout ce qui appartient au joueur.
@@ -149,8 +149,8 @@ fond ou d'étage (à mesurer avant tout correctif).
   le réglage « Auto » la rétablit. Une carte plus large que haute ne tourne jamais.
 - C8 Les rejeux portent leurs médailles (contrôlé sur un rejeu du poste) ; la section ne s'écrivait que si le joueur
   en avait déjà une à l'instant lu. Elle est maintenant toujours écrite.
-- D5 [!] Pas un défaut : le rôle se lit sur une fenêtre de 5 matchs, les 4 premiers restent vides. Proposition en
-  attente du user : griser ces cases avec une infobulle.
+- D5 Le rôle se lisait sur une fenêtre pleine de 5 matchs, les 4 premiers restaient vides. Décision du user
+  (29/11) : un rôle dès le premier match assez fourni, sur une fenêtre de 5 matchs au plus.
 - D6 [!] Le rang par joueur est déjà tracé quand il est servi ; le MMR servi est celui de l'équipe. Un MMR par
   joueur demande un champ serveur : non retenu sans demande du user.
 - B6 Le lien « Détails du match » n'existe pas dans le cadre Cinéma (l'ancien Plein cadre n'en avait pas) : ligne

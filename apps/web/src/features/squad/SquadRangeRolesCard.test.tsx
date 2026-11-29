@@ -98,17 +98,15 @@ describe('SquadRangeRolesCard', () => {
     expect(o.series.every((s) => s.type === 'custom')).toBe(true)
   })
 
-  it('les quatre premiers matchs sont SANS RÔLE (cases vides), le suivant porte un rôle', async () => {
+  it('chaque match assez fourni porte un rôle, dès le premier', async () => {
     const profils = Array.from({ length: 6 }, (_, i) => profil(i))
     renderWithProviders(<SquadRangeRolesCard bloc={bloc(profils)} roster={roster} colorByPlayer={COULEURS} />)
     const o = await option()
     const vides = o.series[3].data
     const avecRole = o.series.slice(0, 3).flatMap((s) => s.data)
-    // 2 joueurs x 6 matchs : 8 cases vides (matchs 0 à 3), 4 cases avec rôle (matchs 4 et 5).
-    expect(vides).toHaveLength(8)
-    expect(avecRole).toHaveLength(4)
-    expect(vides.every((d) => d.value[0] <= 3)).toBe(true)
-    expect(avecRole.every((d) => d.value[0] >= 4)).toBe(true)
+    // 2 joueurs x 6 matchs : aucune case vide, 12 cases avec rôle.
+    expect(vides).toHaveLength(0)
+    expect(avecRole).toHaveLength(12)
   })
 
   it('un match sous le plancher : case vide, le petit échantillon se dit dans l’infobulle seulement', async () => {
@@ -122,17 +120,17 @@ describe('SquadRangeRolesCard', () => {
     expect(o.series.slice(0, 3).flatMap((s) => s.data).some((d) => d.tip.includes('données insuffisantes'))).toBe(false)
   })
 
-  it('quatre matchs ou moins : aucun rôle, donc l’état vide du rôle, jamais une grille de cases transparentes', () => {
-    const profils = Array.from({ length: 4 }, (_, i) => profil(i))
+  it('aucun match assez fourni : aucun rôle, donc l’état vide du rôle, jamais une grille de cases transparentes', () => {
+    const profils = Array.from({ length: 4 }, (_, i) => profil(i, 3))
     renderWithProviders(<SquadRangeRolesCard bloc={bloc(profils)} roster={roster} colorByPlayer={COULEURS} />)
     expect(screen.getByText('Pas encore de rôle')).toBeTruthy()
-    expect(screen.getByText(/fenêtre de 5 matchs, le dernier comptant au moins 5 frags/)).toBeTruthy()
+    expect(screen.getByText(/fenêtre de 5 matchs au plus, le dernier comptant au moins 5 frags/)).toBeTruthy()
     expect(screen.queryByTestId('portee-ruban-stub')).toBeNull()
   })
 
-  it('cinq matchs, le dernier assez fourni : le ruban s’affiche', async () => {
+  it('un seul match assez fourni : le ruban s’affiche', async () => {
     renderWithProviders(
-      <SquadRangeRolesCard bloc={bloc(Array.from({ length: 5 }, (_, i) => profil(i)))} roster={roster} colorByPlayer={COULEURS} />,
+      <SquadRangeRolesCard bloc={bloc(Array.from({ length: 1 }, (_, i) => profil(i)))} roster={roster} colorByPlayer={COULEURS} />,
     )
     expect((await option()).series).toHaveLength(4)
     expect(screen.queryByText('Pas encore de rôle')).toBeNull()

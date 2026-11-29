@@ -592,8 +592,8 @@ fr = "Portée des engagements"
 en = "Engagement range"
 
 [squad.portee.help]
-fr = "Une ligne par joueur, une colonne par match. La couleur d'une case est le rôle tenu sur les {window, number} derniers matchs. Il se lit sur l'écart : la distance médiane des frags d'un joueur sur un match, moins celle de tous les joueurs du lobby, ce qui neutralise la carte et le mode. Les seuils sont les tiers de la période. Une case vide n'a pas encore de rôle : fenêtre incomplète, ou moins de {floor, number} frags."
-en = "One row per player, one column per match. A cell's color is the role held over the last {window, number} matches. It is read from the gap: a player's median kill distance on a match, minus that of every player in the lobby, which cancels out the map and the mode. Thresholds are the thirds of the period. An empty cell has no role yet: incomplete window, or fewer than {floor, number} kills."
+fr = "Une ligne par joueur, une colonne par match. La couleur d'une case est le rôle tenu sur les {window, number} derniers matchs au plus. Il se lit sur l'écart : la distance médiane des frags d'un joueur sur un match, moins celle de tous les joueurs du lobby, ce qui neutralise la carte et le mode. Les seuils sont les tiers de la période. Une case vide n'a pas encore de rôle : fenêtre incomplète, ou moins de {floor, number} frags."
+en = "One row per player, one column per match. A cell's color is the role held over the last {window, number} matches at most. It is read from the gap: a player's median kill distance on a match, minus that of every player in the lobby, which cancels out the map and the mode. Thresholds are the thirds of the period. An empty cell has no role yet: incomplete window, or fewer than {floor, number} kills."
 
 [squad.portee.x_axis]
 fr = "Matchs, du plus ancien au plus récent"
@@ -624,8 +624,8 @@ fr = "Pas encore de rôle"
 en = "No role yet"
 
 [squad.portee.no_role_description]
-fr = "Un rôle se lit sur une fenêtre de {window, number} matchs, le dernier comptant au moins {floor, number} frags."
-en = "A role is read over a window of {window, number} matches, the last one counting at least {floor, number} kills."
+fr = "Un rôle se lit sur une fenêtre de {window, number} matchs au plus, le dernier comptant au moins {floor, number} frags."
+en = "A role is read over a window of at most {window, number} matches, the last one counting at least {floor, number} kills."
 
 [squad.portee.empty_title]
 fr = "Aucune distance de frag"
