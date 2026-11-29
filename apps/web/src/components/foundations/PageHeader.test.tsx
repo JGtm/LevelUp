@@ -48,11 +48,11 @@ function setCapabilities(capabilities: string[]) {
 }
 
 /** Rend l'en-tête dans un routeur réel dont les routes sont celles des onglets (+ une sous-page). */
-async function renderAt(pathname: string, tabs?: readonly PageHeaderTab[]) {
+async function renderAt(pathname: string, tabs?: readonly PageHeaderTab[], omitTabsRow = false) {
   const root = createRootRoute({
     component: () => (
       <>
-        <PageHeader title="Carrière" lead="Progression de rang." tabs={tabs} tabsAriaLabel="Onglets" />
+        <PageHeader title="Carrière" lead="Progression de rang." tabs={tabs} tabsAriaLabel="Onglets" omitTabsRow={omitTabsRow} />
         <Outlet />
       </>
     ),
@@ -123,6 +123,12 @@ describe('PageHeader : aucune page ne saute', () => {
     expect(ligneAvec.className).toContain('border-b')
     expect(ligneAvec.parentElement!.className).toContain('px-6')
     expect(ligneSans.parentElement!.className).toContain('px-6')
+  })
+
+  it('omitTabsRow : sans onglets, aucune ligne réservée (la page pose sa barre plus bas)', async () => {
+    const { container } = await renderAt(HOME, undefined, true)
+    expect(container.querySelector(`.${PAGE_HEADER_TABS_HEIGHT_CLASS}`)).toBeNull()
+    expect(container.querySelector('nav')).toBeNull()
   })
 
   it('la hauteur réservée à la ligne d’onglets est celle dont se décalent les bandeaux collants', () => {
