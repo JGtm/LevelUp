@@ -73,8 +73,8 @@ func TestBootGate_AvantOuverture_503ServerStartingAvecEtape(t *testing.T) {
 	for _, path := range []string{"/health", "/healthz", "/api/v1/bootstrap", "/"} {
 		assertStarting(t, gateGet(g, path), bootStepMigrations)
 	}
-	g.setStep(context.Background(), bootStepAccounts)
-	assertStarting(t, gateGet(g, "/api/v1/bootstrap"), bootStepAccounts)
+	g.setStep(context.Background(), bootStepDatabases)
+	assertStarting(t, gateGet(g, "/api/v1/bootstrap"), bootStepDatabases)
 	if g.isOpen() {
 		t.Error("porte ouverte avant open")
 	}
@@ -83,7 +83,6 @@ func TestBootGate_AvantOuverture_503ServerStartingAvecEtape(t *testing.T) {
 func TestBootGate_ApresOuverture_ToutVaAuRouteur(t *testing.T) {
 	g := newBootGate(&config.AppConfig{})
 	g.setStep(context.Background(), bootStepDatabases)
-	g.setStep(context.Background(), bootStepAccounts)
 	g.setStep(context.Background(), bootStepServices)
 	g.open(context.Background(), routerStub())
 
@@ -97,7 +96,7 @@ func TestBootGate_ApresOuverture_ToutVaAuRouteur(t *testing.T) {
 	for _, d := range g.durations {
 		steps = append(steps, d[:strings.IndexByte(d, '=')])
 	}
-	if got, want := strings.Join(steps, ","), "migrations,databases,accounts,services"; got != want {
+	if got, want := strings.Join(steps, ","), "migrations,databases,services"; got != want {
 		t.Errorf("chronologie des étapes = %s, attendu %s", got, want)
 	}
 }

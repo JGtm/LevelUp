@@ -568,7 +568,6 @@ export const commonManifest = {
   "common.root.server_failed.schema_newer": { fr: "Les bases ont été mises à jour par une version plus récente de LevelUp. Installez cette version ou restaurez une copie.", en: "The databases were upgraded by a newer version of LevelUp. Install that version or restore a backup." },
   "common.root.server_failed.title": { fr: "Le serveur n'a pas pu démarrer.", en: "The server could not start." },
   "common.root.server_starting": { fr: "Démarrage du serveur…", en: "Server starting…" },
-  "common.root.server_step.accounts": { fr: "Connexion des comptes", en: "Connecting accounts" },
   "common.root.server_step.databases": { fr: "Ouverture des bases", en: "Opening databases" },
   "common.root.server_step.migrations": { fr: "Mise à jour des bases", en: "Updating databases" },
   "common.root.server_step.services": { fr: "Lancement des services", en: "Starting services" },
