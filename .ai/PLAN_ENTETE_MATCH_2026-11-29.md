@@ -170,11 +170,11 @@ golangci-lint sur les paquets touchés (0 nouveau constat) ; `make check-types`.
 
 Part dès le commit de contrat de B.3.
 
-- [ ] C.1 Carte d'en-tête selon D-1 à D-3 et 0.4 (image, voile, repli de D-6).
-- [ ] C.2 Barre repliée selon D-4.
-- [ ] C.3 Onglets collants de la fiche selon D-5.
-- [ ] C.4 Textes i18n neufs dans chaque langue de `config/locales.toml`.
-- [ ] C.5 Tests : mise à jour de `MatchHeader.test.tsx` et des tests de la page (toutes les
+- [x] C.1 Carte d'en-tête selon D-1 à D-3 et 0.4 (image, voile, repli de D-6).
+- [x] C.2 Barre repliée selon D-4.
+- [x] C.3 Onglets collants de la fiche selon D-5.
+- [x] C.4 Textes i18n neufs dans chaque langue de `config/locales.toml`.
+- [x] C.5 Tests : mise à jour de `MatchHeader.test.tsx` et des tests de la page (toutes les
   informations présentes, repli image, barre repliée), aucun test supprimé sans justification écrite.
 
 Gate : `npx vitest run src/features/match-view --maxWorkers=2` ; `make check-types` ; lint web ;
@@ -195,15 +195,15 @@ Gate : `npx vitest run` sur les dossiers des quatre pages `--maxWorkers=2` ; `ma
 
 Part après le commit de contrat de B.3 (réglage de l'Explorateur tranché : D-19).
 
-- [ ] E.1 Composant `MapNameCell` et masque (conception 0.7).
-- [ ] E.2 Historique des synergies de l'Escouade (`full`).
-- [ ] E.3 Tableau de l'Explorateur et ses usages (session, Carrière, Progression, recherche par joueur),
+- [x] E.1 Composant `MapNameCell` et masque (conception 0.7).
+- [x] E.2 Historique des synergies de l'Escouade (`full`).
+- [x] E.3 Tableau de l'Explorateur et ses usages (session, Carrière, Progression, recherche par joueur),
   réglage selon la réponse du user.
-- [ ] E.4 Tests et gate de 0.7.
+- [x] E.4 Tests et gate de 0.7.
 
 ## Intégration, revue, fusion (pilote, revue Fable)
 
-- [ ] I.1 Fusion des pistes B, C, D dans `feat/entete-match` ; branches de piste supprimées.
+- [x] I.1 Fusion des pistes B, C, D dans `feat/entete-match` ; branches de piste supprimées.
 - [ ] I.2 Gates globaux une fois : `npx vitest run` complet, `make check-types`, lint web,
   `cd apps/go-api && go test ./...`, golangci-lint (ratchet).
 - [ ] I.3 Revue adversariale Fable du diff cumulé (une ronde, P0/P1 corrigés, P2 au backlog).
@@ -657,3 +657,8 @@ Correctifs hors périmètre interdits : noter ici, ne pas traiter.
 - Pilote (29/11) : `go.sum` de `halo-api v1.1.0` calculé en direct ; le proxy public répondait « not
   found » (panne de son côté vers GitHub, `v1.0.1` servi normalement). `go mod verify` passe. À
   revérifier par le proxy avant toute poussée (I.2).
+- Piste C (29/11) : `apps/web/e2e/match-view-combat.spec.ts` cherche encore un onglet « Combat » (périmé
+  avant la piste) ; clé `match_view.header.outcome_label` apparemment sans lecteur ; infobulle et
+  pastille d'attente de génération du rejeu gardent des couleurs de thème sur le bandeau sombre (à
+  regarder à l'écran). Barre repliée : aux largeurs étroites, résultat, performance et mainmise
+  n'apparaissent qu'à partir de `lg`, le rang à partir de `xl` (la carte dépliée garde tout).
