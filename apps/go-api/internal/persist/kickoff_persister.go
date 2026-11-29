@@ -146,13 +146,22 @@ func writeDuration(ctx context.Context, tx *sql.Tx, matchID string, d MatchDurat
 	// `start_time` l'est de `start_time_utc` sur cette ligne (les lignes anciennes portent l'heure de Paris,
 	// les récentes l'UTC) : la ligne garde sa convention.
 	end := d.EndTime.UTC()
+	var start time.Time
+	var startUTC sql.NullTime
+	if err := tx.QueryRowContext(ctx, `SELECT start_time, start_time_utc FROM match_registry WHERE match_id = ?`,
+		matchID).Scan(&start, &startUTC); err != nil {
+		return fmt.Errorf("persist: WriteMatch lecture du début %s: %w", matchID, err)
+	}
+	endNaive := end
+	if startUTC.Valid {
+		// `start_time` se lit comme une heure murale : l'écart avec l'instant UTC est le décalage de la ligne.
+		endNaive = end.Add(time.Date(start.Year(), start.Month(), start.Day(), start.Hour(), start.Minute(), start.Second(), start.Nanosecond(), time.UTC).
+			Sub(startUTC.Time.UTC()))
+	}
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE match_registry
-		SET duration_seconds = ?,
-		    end_time_utc = CAST(? AS TIMESTAMPTZ),
-		    end_time = CAST(CAST(? AS TIMESTAMPTZ) AT TIME ZONE 'UTC' AS TIMESTAMP)
-		             + COALESCE(start_time - CAST(start_time_utc AT TIME ZONE 'UTC' AS TIMESTAMP), INTERVAL 0 SECOND)
-		WHERE match_id = ?`, d.DurationSeconds, end, end, matchID); err != nil {
+		SET duration_seconds = ?, end_time = ?, end_time_utc = ?
+		WHERE match_id = ?`, d.DurationSeconds, endNaive, end, matchID); err != nil {
 		return fmt.Errorf("persist: WriteMatch durée et fin %s: %w", matchID, err)
 	}
 	return nil
