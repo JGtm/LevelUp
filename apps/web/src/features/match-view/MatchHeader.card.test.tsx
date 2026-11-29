@@ -242,6 +242,27 @@ describe('MatchFoldedBar — la barre repliée', () => {
     expect(screen.getByRole('link', { name: 'Voir sur Halo Waypoint' })).toBeInTheDocument()
   })
 
+  it('le dialogue d’exclusion ouvert depuis la barre survit à son repli : hors de la barre, ni inert ni masqué', () => {
+    const header = { ...fullHeader, is_ranked: false }
+    const { rerender } = renderWithClient(bar(true, header))
+    fireEvent.click(screen.getByRole('button', { name: 'Exclure' }))
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    // La page remonte : la barre se cache (inert, invisible), le dialogue reste ouvert et utilisable.
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>{bar(false, header)}</QueryClientProvider>,
+    )
+    const region = screen.getByTestId('match-folded-bar')
+    expect(region).toHaveAttribute('inert')
+    const dialog = screen.getByRole('alertdialog')
+    expect(region.contains(dialog)).toBe(false)
+    expect(dialog.closest('[inert]')).toBeNull()
+    expect(dialog.closest('.invisible')).toBeNull()
+    const cancel = within(dialog).getByRole('button', { name: 'Annuler' })
+    fireEvent.click(cancel)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
   it('sans navigation (voisins inconnus) : la barre se rend sans boutons de pas', () => {
     renderWithClient(
       <MatchFoldedBar

@@ -4,8 +4,14 @@
  *
  * Le composant porte son propre état (mutations, copie, dialogue) : la carte d'en-tête et la barre repliée en
  * montent chacune un, sans partager d'état. Un profil en lecture seule (ami) n'a ni favori ni exclusion.
+ *
+ * Le dialogue d'exclusion est rendu dans `document.body` : la barre repliée se cache (`inert`, `invisible`,
+ * décalée par une transformation) dès que la page remonte, et un dialogue resté dans elle disparaîtrait sans
+ * être fermé. Hors de la barre, il ne dépend plus de sa visibilité. Les événements React remontent encore
+ * jusqu'au composant : l'état d'ouverture et la mutation restent ici.
  */
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { AlertDialog } from '@/components/ui/alert-dialog'
 import { useCopyToClipboard } from '@/lib/clipboard/useCopyToClipboard'
@@ -151,17 +157,20 @@ export function MatchHeaderActions({ header, matchId, playerSlug, locale, size }
         </button>
       )}
 
-      <AlertDialog
-        open={exclusionDialogOpen}
-        onOpenChange={setExclusionDialogOpen}
-        title={header.is_excluded ? t.reactivateConfirmTitle : t.excludeConfirmTitle}
-        description={header.is_excluded ? t.reactivateConfirmBody : t.excludeConfirmBody}
-        confirmLabel={header.is_excluded ? t.reactivate : t.excludeShort}
-        cancelLabel={t.cancelAction}
-        destructive={!header.is_excluded}
-        busy={excludeMutation.isPending}
-        onConfirm={handleConfirmExclusion}
-      />
+      {createPortal(
+        <AlertDialog
+          open={exclusionDialogOpen}
+          onOpenChange={setExclusionDialogOpen}
+          title={header.is_excluded ? t.reactivateConfirmTitle : t.excludeConfirmTitle}
+          description={header.is_excluded ? t.reactivateConfirmBody : t.excludeConfirmBody}
+          confirmLabel={header.is_excluded ? t.reactivate : t.excludeShort}
+          cancelLabel={t.cancelAction}
+          destructive={!header.is_excluded}
+          busy={excludeMutation.isPending}
+          onConfirm={handleConfirmExclusion}
+        />,
+        document.body,
+      )}
     </div>
   )
 }
