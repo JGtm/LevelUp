@@ -2,7 +2,7 @@
  * FicheGroupes — LES DEUX GROUPES DU BAS DE LA FICHE, séparés d'un filet : « TOTAUX DU MATCH » (les chiffres
  * officiels de fin de match lus sur la feuille : précision, dégâts, score, éliminations à la tête — pas d'armes,
  * elles sont dans le tableau des éliminations) et « GESTES » (temps cumulé de sprint et de déplacement, sauts, accroupissements, coups de mêlée,
- * lancers amorcés, rechargements, avec l'instant lu à côté du titre).
+ * lancers de grenades, rechargements, avec l'instant lu à côté du titre).
  *
  * Une valeur que la feuille ou le film ne donne pas n'a pas de ligne ; le zéro d'un geste non plus. Le rendu ne
  * lit rien.

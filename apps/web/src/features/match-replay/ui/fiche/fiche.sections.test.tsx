@@ -390,19 +390,19 @@ describe('FicheTotaux et FicheGestes', () => {
     expect(screen.getByTitle('The film does not show every movement command: this time is an estimate')).toBeTruthy()
   })
 
-  it('mêlée, lancers amorcés et accroupissements : trois lignes de plus, dans les deux langues, entre les sauts et les rechargements', () => {
+  it('mêlée, lancers de grenades et accroupissements : trois lignes de plus, dans les deux langues, entre les sauts et les rechargements', () => {
     const g = {
       sprintMs: null, moveMs: null, moveEstimated: false, jumps: 5, jumpsEstimated: false, crouches: 9, melee: 14,
       throwStarts: 6, gesturesMinimum: false, reloads: 18, reloadsMinimum: false,
     }
     const fr = render(<FicheGestes gestures={g} clock="3:51" locale="fr" />)
     expect(lignes(fr.container)).toEqual([
-      ['Sauts', '5'], ['Accroupissements', '9'], ['Coups de mêlée', '14'], ['Lancers amorcés', '6'], ['Rechargements', '18'],
+      ['Sauts', '5'], ['Accroupissements', '9'], ['Coups de mêlée', '14'], ['Lancers de grenades', '6'], ['Rechargements', '18'],
     ])
     fr.unmount()
     const en = render(<FicheGestes gestures={g} clock="3:51" locale="en" />)
     expect(lignes(en.container)).toEqual([
-      ['Jumps', '5'], ['Crouches', '9'], ['Melee strikes', '14'], ['Throws started', '6'], ['Reloads', '18'],
+      ['Jumps', '5'], ['Crouches', '9'], ['Melee strikes', '14'], ['Grenade throws', '6'], ['Reloads', '18'],
     ])
   })
 
