@@ -473,7 +473,7 @@ export function MatchEncountersTable({
   if (hideCardWrapper) {
     return (
       <div className="overflow-x-auto">
-        <table className="w-full border-2 border-border border-collapse text-xs">
+        <table className="w-full border-collapse text-xs">
           <thead>
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id} className="text-muted-foreground">
