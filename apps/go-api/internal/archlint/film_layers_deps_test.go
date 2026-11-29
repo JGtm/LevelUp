@@ -292,6 +292,9 @@ var couchesDuDecodeur = map[string]coucheFilm{
 	// `chattername` (decodeur v1.6.0, 2026-11-24) : le nom court d'une replique des Spartans, table embarquee prouvee par ses
 	// empreintes, comme `medalname` : un catalogue, il ne lit aucun octet de film.
 	"libs/film/chattername": horsCoucheFilm,
+	// `variantoption` (decodeur v1.7.0, 2026-11-29) : le nom d une option de la variante par son hachage, table embarquee reprise de
+	// libfilmshell, comme `chattername` : un catalogue, il ne lit aucun octet de film.
+	"libs/film/variantoption": horsCoucheFilm,
 	// `cmd/film-bench` (decodeur v1.6.0, 2026-11-24) : l'outil de mesure de vitesse de la brique. Il appelle la facade et les
 	// couches internes pour chronometrer un decodage ; il ne decode rien pour la production et ne publie rien. Hors couche.
 	"libs/film/cmd/film-bench": horsCoucheFilm,

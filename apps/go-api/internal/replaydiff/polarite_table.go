@@ -109,9 +109,10 @@ var tablePolarites = []blocPolarites{
 		Echecs: "ambiguousCarrierKills ambiguousHomecomings ambiguousReturns ambiguousSlot " +
 			"carrierTeamUnknown closedOverlaps noBridge noTrack open outOfWindow overlaps " +
 			"filmBaseContradict ownFlagRefused seatsBeyondBand unjudgedCarrierKills unresolved " +
-			"gaugeReadsAmbiguous gaugeReadsUnpublished gaugeSlotsFewReads gaugeSlotsOffDrops gaugeSlotsTeamTaken",
+			"gaugeReadsAmbiguous gaugeReadsUnpublished gaugeSlotsFewReads gaugeSlotsOffDrops gaugeSlotsTeamTaken " +
+			"flagNotNamedByTeam",
 		Succes: "carries closed dropsRepositioned filmBaseAgree gaugePaired gaugePoints gaugeReads gaugeSlots gaugeWalkReads " +
-			"gaugeSpans markerConfirmed objectLives openConfirmed",
+			"gaugeSpans markerConfirmed objectLives openConfirmed gaugeReadsPlaced namedByEntry",
 		Neutres: "assignedByPlay bursts captures closedByHandoff closedByHome closedByObject gaugeWalkSpans " +
 			"closedByReturn dropsWithheld homeByObject markerObserved neutralBirths openObserved " +
 			"filmBases openings spawns spawnsFromFilm steals teamBirths gaugeReadsOffDrops"},
@@ -134,6 +135,12 @@ var tablePolarites = []blocPolarites{
 		Succes: "accepted cycles dated kept pads powerupAccepted powerupKept powerupPads",
 		Neutres: "anchors atRest clusters dropped never objectives occupancies rejected releves " +
 			"slots spawned candidates powerupCandidates"},
+	// Le compte par famille de socle (decodeur v1.7.0) reprend, famille par famille, la classe du total.
+	{Blocs: []string{"coverage.groundWeapons.families.weapons.", "coverage.groundWeapons.families.powerups.",
+		"coverage.groundWeapons.families.equipment."},
+		Echecs:  "unknown",
+		Succes:  "dated pads",
+		Neutres: "never occupancies"},
 	{Blocs: []string{"coverage.inventory."},
 		Echecs:  "unpublished",
 		Succes:  "decoded published",
@@ -152,6 +159,12 @@ var tablePolarites = []blocPolarites{
 		Echecs:  "ambiguous uncovered",
 		Succes:  "dated named",
 		Neutres: "firstOfCycle occupations powerupOccupations"},
+	// Le compte par famille de socle (decodeur v1.7.0) reprend, famille par famille, la classe du total.
+	{Blocs: []string{"coverage.padDating.families.weapons.", "coverage.padDating.families.powerups.",
+		"coverage.padDating.families.equipment."},
+		Echecs:  "ambiguous uncovered",
+		Succes:  "dated named",
+		Neutres: "occupations"},
 	{Blocs: []string{"coverage.pickups."},
 		Echecs: "multiEvent originUnknown refused unknownFamilies spawnerByPointKind.unknown",
 		Succes: "decoded named originGround originSpawner published",
@@ -164,7 +177,7 @@ var tablePolarites = []blocPolarites{
 		Neutres: "anchors deployed dropped other byCause.* byCause.manifest_piece byFamilyOrigin.*"},
 	{Blocs: []string{"coverage.projectiles."},
 		Echecs: "shotAmbiguous truncated attach.authorNoTrack attach.authorNone attach.desynced attach.noTracks " +
-			"attach.outOfMatch attach.unreadFrames attach.unresolved",
+			"attach.outOfMatch attach.unreadFrames attach.unresolved attach.vehicleUnpublished",
 		Succes: "published shotLinked tracks fullRateSamples attach.read attach.listed attach.authored",
 		Neutres: "attach.created attach.onFlight attach.player attach.records attach.repeats attach.tagged " +
 			"attach.vehicle attach.wideLocations"},
@@ -246,7 +259,8 @@ var tablePolarites = []blocPolarites{
 		Neutres: "noTeam records silence tracks"},
 	{Blocs: []string{"coverage.tracks."},
 		Echecs: "gapMs gaps horsEmprise refusedMinPoints refusedPoints slotsDesarmes " +
-			"lifeEnds.unread lifeEnds.open lifeEnds.deletionsUnproven noWorld aimOnlyBeforeOrigin aimOnlyNoLife",
+			"lifeEnds.unread lifeEnds.open lifeEnds.deletionsUnproven noWorld aimOnlyBeforeOrigin aimOnlyNoLife " +
+			"bodiesWithoutPosition",
 		Succes: "published publishedPoints lifeEnds.released lifeEnds.deleted fullRateSamples fullRateAimSamples " +
 			"fullRateAimOnlySamples",
 		Neutres:    "avantCreation slotsArmes viesAvantPremiereCreation lifeEnds.retaken lifeEnds.filmEnd",
@@ -333,9 +347,15 @@ var tablePolarites = []blocPolarites{
 	{Blocs: []string{"coverage.weaponChanges."},
 		Succes:  "decoded published",
 		Neutres: "beforeOrigin dropped restated swapped taken unarmedGrants"},
+	// Les options de la variante (decodeur v1.7.0) : un hachage lu et nomme est une lecture, un hachage sans nom ce que
+	// la table des noms ne couvre pas.
+	{Blocs: []string{"coverage.rules.options."},
+		Echecs: "unnamed",
+		Succes: "read named"},
 	{Blocs: []string{"coverage.zones."},
-		Echecs:  "ambiguousZone capturerElectionDisagreed noPosition ownerUnpaired ownerVoteDisagreed unknownOwner unpaired",
-		Succes:  "attributed capturerNamed gaugePoints letters ownerAgreed ownerNamed paired spans",
+		Echecs: "ambiguousZone capturerElectionDisagreed noPosition ownerUnpaired ownerVoteDisagreed unknownOwner unpaired lettersUnmatched",
+		Succes: "attributed capturerNamed gaugePoints letters ownerAgreed ownerNamed paired spans " +
+			"markers lettersRead lettersAgreed",
 		Neutres: "captures catalog hillPeriods outside ownerChecked slots"},
 	{Blocs: []string{racineAssaut},
 		Echecs: "armingsAmbiguous armingsNoBridge armingsNoCarrier armingsNoClock periodsNoBridge " +

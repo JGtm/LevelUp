@@ -229,7 +229,12 @@ import (
 // RESSERRE A 21 LE 2026-11-15 (montee du decodeur, base `010e65bbc4` re-mesuree : 22 avant, 21 apres) : le bloc
 // de datums quitte `grammar` pour son sous-paquet `grammar/datums` et emporte sa sentinelle `ErrBlocDeDatums` ;
 // aucune variable n est supprimee, une est deplacee.
-const filmdecVarsGeles = 21
+//
+// PORTE A 23 LE 2026-11-29 (montee du decodeur v1.7.0, base `11cd1b53b5` re-mesuree : 21 avant, 23 apres) : DEUX TABLES DE GRAMMAIRE
+// deguisees en `var` (Go n a pas de `const` composite), qu aucun code n ecrit : `navpointStateGroupNames` (les noms des groupes
+// d etat des marqueurs de zone) et `idsDeChampDEmplacement` (les identifiants des champs d une definition d emplacement du
+// tableau des scores). Aucune variable ecrite : le second ratchet de ce fichier reste a zero.
+const filmdecVarsGeles = 23
 
 // TestFilmdecPackageVarsNeCroitPas — LE RATCHET.
 func TestFilmdecPackageVarsNeCroitPas(t *testing.T) {
