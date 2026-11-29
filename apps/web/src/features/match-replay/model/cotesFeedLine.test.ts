@@ -4,16 +4,21 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { COTES_LIGNE_FIL, feedLineColumns } from './cotesFeedLine'
+import { armeColumnPx, COTES_LIGNE_FIL, medailleColumnPx } from './cotesFeedLine'
 import { FEED_GRID_BUTTON, FEED_GRID_ROW, FEED_ROW } from './feedRow'
 
-describe('feedLineColumns', () => {
-  it('avec lieu : instant, lieu, tueur, arme, victime, puis le reste pour les médailles', () => {
-    expect(feedLineColumns(true)).toBe('30px 70px 70px 18px 70px minmax(0, 1fr)')
+describe('armeColumnPx et medailleColumnPx', () => {
+  it('la colonne de l’arme grandit d’une marque (pictogramme et écart) à la fois', () => {
+    const { arme, medailles } = COTES_LIGNE_FIL
+    expect(armeColumnPx(0)).toBe(arme.largeurPx)
+    expect(armeColumnPx(2)).toBe(arme.largeurPx + 2 * (arme.marquesEcartPx + medailles.pictoPx))
   })
 
-  it('sans lieu : la colonne du lieu disparaît, les autres gardent leurs largeurs', () => {
-    expect(feedLineColumns(false)).toBe('30px 70px 18px 70px minmax(0, 1fr)')
+  it('la colonne des médailles : deux pictogrammes au plus, puis la place du « +N »', () => {
+    const m = COTES_LIGNE_FIL.medailles
+    expect(medailleColumnPx(1)).toBe(m.pictoPx)
+    expect(medailleColumnPx(2)).toBe(2 * m.pictoPx + m.ecartPx)
+    expect(medailleColumnPx(5)).toBe(2 * m.pictoPx + m.ecartPx + m.ecartPx + m.resteLargeurPx)
   })
 })
 

@@ -88,7 +88,7 @@ describe('ligne d’élimination — l’ordre des colonnes', () => {
   it('instant, lieu, tueur, arme, victime, médailles, dans un gabarit tiré des cotes', () => {
     afficher([ligne('k', { kill: killOf() })], () => 'Fer à cheval')
     const li = screen.getByRole('listitem')
-    expect(colonnes(li)).toEqual(['instant', 'lieu', 'nom', 'arme', 'nom', 'medailles'])
+    expect(colonnes(li)).toEqual(['instant', 'lieu', 'nom', 'arme', 'nom'])
     const cellules = Array.from(li.children)
     expect(cellules[0].textContent).toBe('0:01')
     expect(cellules[1].textContent).toBe('Fer à cheval')
@@ -96,20 +96,21 @@ describe('ligne d’élimination — l’ordre des colonnes', () => {
     expect(cellules[3].querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('BR75')
     expect(cellules[4].textContent).toBe('Cobra01')
     const c = COTES_LIGNE_FIL.colonnes
+    // Instant, lieu et arme à largeur fixe ; tueur et victime se partagent le reste au prorata de leurs noms ; pas de colonne de médailles sans médaille.
     expect((li as HTMLElement).style.gridTemplateColumns).toBe(
-      `${c.instantPx}px ${c.lieuPx}px ${c.tueurPx}px ${c.armePx}px ${c.victimePx}px minmax(0, 1fr)`,
+      `${c.instantPx}px ${c.lieuPx}px minmax(0, 6fr) ${c.armePx}px minmax(0, 7fr)`,
     )
   })
 
   it('carte SANS zone nommée : la colonne du lieu disparaît, les autres gardent leur alignement', () => {
     afficher([ligne('k', { kill: killOf() })])
     const li = screen.getByRole('listitem')
-    expect(colonnes(li)).toEqual(['instant', 'nom', 'arme', 'nom', 'medailles'])
+    expect(colonnes(li)).toEqual(['instant', 'nom', 'arme', 'nom'])
     const c = COTES_LIGNE_FIL.colonnes
     expect((li as HTMLElement).style.gridTemplateColumns).toBe(
-      `${c.instantPx}px ${c.tueurPx}px ${c.armePx}px ${c.victimePx}px minmax(0, 1fr)`,
+      `${c.instantPx}px minmax(0, 6fr) ${c.armePx}px minmax(0, 7fr)`,
     )
-    // Mêmes largeurs de colonnes que la grille avec lieu, moins celle du lieu : rien d'autre ne bouge.
+    // Mêmes colonnes que la grille avec lieu, moins celle du lieu : rien d'autre ne bouge.
   })
 
   it('lieu vide pour UNE ligne : la colonne reste, vide, et les colonnes suivantes ne bougent pas', () => {
@@ -127,7 +128,7 @@ describe('ligne d’élimination — l’ordre des colonnes', () => {
 
   it('une élimination sans victime nommée garde ses colonnes', () => {
     afficher([ligne('k', { kill: killOf({ victimGamertag: '' }) })], () => '')
-    expect(colonnes(screen.getByRole('listitem'))).toEqual(['instant', 'lieu', 'nom', 'arme', 'nom', 'medailles'])
+    expect(colonnes(screen.getByRole('listitem'))).toEqual(['instant', 'lieu', 'nom', 'arme', 'nom'])
   })
 
   it('le tueur et la victime gardent l’encre de leur camp', () => {
@@ -148,19 +149,25 @@ describe('ligne d’élimination — la troncature', () => {
     expect(screen.getByText('Une zone au nom beaucoup trop long pour sa colonne').className).toContain('truncate')
     expect(li.className).toContain('whitespace-nowrap')
     expect(li.className).toContain('overflow-hidden')
-    // La colonne du nom est à largeur fixe : un nom plus long ne l'élargit pas.
-    expect((li as HTMLElement).style.gridTemplateColumns).toContain(`${COTES_LIGNE_FIL.colonnes.tueurPx}px`)
+    // La colonne du nom ne dépend pas de son contenu : un nom plus long ne force pas la largeur de la ligne.
+    expect((li as HTMLElement).style.gridTemplateColumns).toContain('minmax(0, ')
   })
 })
 
 describe('ligne d’élimination — les médailles', () => {
   const medalsCell = (li: Element) => li.querySelector('[data-feed-col="medailles"]') as HTMLElement
 
-  it('aucune médaille : la colonne est vide', () => {
+  it('aucune médaille dans le fil : pas de colonne des médailles, la place va aux noms', () => {
     afficher([ligne('k', { kill: killOf() })])
-    const cell = medalsCell(screen.getByRole('listitem'))
-    expect(cell.textContent).toBe('')
-    expect(cell.querySelectorAll('img')).toHaveLength(0)
+    expect(screen.getByRole('listitem').querySelector('[data-feed-col="medailles"]')).toBeNull()
+  })
+
+  it('une ligne sans médaille garde la colonne quand une autre du fil en porte : les colonnes restent alignées', () => {
+    afficher([ligne('a', { kill: killOf() }), ligne('b', { replayMs: 2_000, kill: killOf({}, [medal(1)]) })])
+    const [recente, ancienne] = screen.getAllByRole('listitem')
+    expect(colonnes(ancienne)).toEqual(['instant', 'nom', 'arme', 'nom', 'medailles'])
+    expect(colonnes(recente)).toEqual(['instant', 'nom', 'arme', 'nom', 'medailles'])
+    expect((ancienne as HTMLElement).style.gridTemplateColumns).toBe((recente as HTMLElement).style.gridTemplateColumns)
   })
 
   it('une médaille : un pictogramme, son nom en infobulle, pas de « +N »', () => {
@@ -259,5 +266,31 @@ describe('la plus récente est en tête', () => {
     ])
     const instants = screen.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent)
     expect(instants).toEqual(['0:09', '0:05', '0:01'])
+  })
+})
+
+describe('ligne d’élimination — les marques suivent l’arme', () => {
+  const killMarque = (over: Partial<ReplayKill> = {}) => killOf({ fragMarks: { headshot: true }, ...over })
+
+  it('le tir à la tête est dans la colonne de l’arme, après son icône, à l’encre de l’arme ; pas dans les médailles', () => {
+    afficher([ligne('k', { kill: killMarque() })])
+    const li = screen.getByRole('listitem')
+    const arme = li.querySelector('[data-feed-col="arme"]') as HTMLElement
+    const [icone, marque] = [...arme.children] as HTMLElement[]
+    expect(icone.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('BR75')
+    expect(marque.getAttribute('data-frag-mark')).toBe('killfeed-64')
+    const encre = (e: HTMLElement) => (e.querySelector('[role="img"]') as HTMLElement).style.color
+    expect(encre(marque)).toBe(encre(icone))
+    expect(li.querySelector('[data-feed-col="medailles"]')).toBeNull()
+  })
+
+  it('la colonne de l’arme réserve la place des marques sur toutes les lignes du fil, pour que les victimes restent alignées', () => {
+    afficher([ligne('a', { kill: killOf() }), ligne('b', { replayMs: 2_000, kill: killMarque() })])
+    const [recente, ancienne] = screen.getAllByRole('listitem')
+    const c = COTES_LIGNE_FIL
+    const attendue = c.colonnes.armePx + c.arme.marquesEcartPx + c.medailles.pictoPx
+    for (const li of [recente, ancienne]) {
+      expect((li as HTMLElement).style.gridTemplateColumns).toContain(` ${attendue}px `)
+    }
   })
 })
