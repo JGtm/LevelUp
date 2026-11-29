@@ -9,7 +9,7 @@ go 1.26.11
 
 require (
 	github.com/HugoSmits86/nativewebp v1.3.0
-	github.com/JGtm/halo-api v1.0.1
+	github.com/JGtm/halo-api v1.1.0
 	github.com/JGtm/halo-infinite-files-reader v1.2.0
 	github.com/JGtm/halo-infinite-film-decoder v1.6.1
 	github.com/JGtm/halo-infinite-map-images v1.4.0

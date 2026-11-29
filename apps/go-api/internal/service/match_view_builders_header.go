@@ -133,6 +133,8 @@ func applyMatchHeaderMapImage(
 	ctx context.Context, h *domain.MatchViewHeader, matchID string,
 	meta *domain.MatchMetaRaw, assetURL games.TitleAssetURLAdapter,
 ) {
+	// Grande image de présentation : indépendante de la miniature, la cascade ci-dessous ne change pas.
+	h.MapHeroURL = meta.MapHeroURL
 	if meta.MapImageURL != nil && *meta.MapImageURL != "" {
 		h.MapImageURL = meta.MapImageURL
 		return

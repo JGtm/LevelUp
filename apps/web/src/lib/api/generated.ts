@@ -9709,6 +9709,7 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
@@ -10335,6 +10336,7 @@ export interface components {
             lead_changes?: number;
             /** Format: double */
             lead_share?: number;
+            map_hero_url?: string;
             map_id?: string;
             map_image_url?: string;
             map_ui: string;
@@ -12728,6 +12730,7 @@ export interface components {
             /** Format: int64 */
             lobby_size?: number;
             map_name?: string;
+            map_thumb_url?: string;
             match_id: string;
             mode_ui?: string;
             /** Format: double */
@@ -13638,6 +13641,7 @@ export interface components {
             has_replay?: boolean;
             /** Format: int64 */
             kills: number;
+            map_thumb_url?: string;
             map_ui: string;
             match_id: string;
             mode_ui?: string;
