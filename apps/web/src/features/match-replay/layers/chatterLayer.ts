@@ -153,10 +153,10 @@ function drawBubble(ctx: CanvasRenderingContext2D, b: PlacedBubble, ink: PlateIn
   const c = WRITING_COTES.bubble
   ctx.save()
   ctx.globalAlpha = alpha
-  if (b.leader) drawLeader(ctx, b.leader, source.color, ink, k, true)
+  if (b.leader) drawLeader(ctx, b.leader, source.color, { ink, k, bold: true })
   ctx.save()
   bubblePath(ctx, b, k)
-  paintPlate(ctx, ink, k)
+  paintPlate(ctx, { ink, k })
   ctx.restore()
   ctx.fillStyle = ink.text
   const bx = r.x + r.w / 2

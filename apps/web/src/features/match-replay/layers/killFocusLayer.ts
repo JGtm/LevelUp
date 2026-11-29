@@ -175,13 +175,13 @@ export function drawKillFocusVeil(ctx: CanvasRenderingContext2D, layout: BoardLa
 }
 
 /** La croix de la victime, centrée en (cx, cy). */
-function drawCross(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, color: string, width: number): void {
+function drawCross(ctx: CanvasRenderingContext2D, c: XY, size: number, color: string, width: number): void {
   const r = size / 2 - 0.5
   ctx.beginPath()
-  ctx.moveTo(cx - r, cy - r)
-  ctx.lineTo(cx + r, cy + r)
-  ctx.moveTo(cx + r, cy - r)
-  ctx.lineTo(cx - r, cy + r)
+  ctx.moveTo(c.x - r, c.y - r)
+  ctx.lineTo(c.x + r, c.y + r)
+  ctx.moveTo(c.x + r, c.y - r)
+  ctx.lineTo(c.x - r, c.y + r)
   ctx.lineCap = 'round'
   ctx.lineWidth = width
   ctx.strokeStyle = color
@@ -214,8 +214,8 @@ function drawPlate(ctx: CanvasRenderingContext2D, p: PlacedPlate, o: KillFocusPl
   const left = r.x + c.padX * k
   ctx.save()
   applyPose(ctx, { x: r.x + r.w / 2, y: cy }, popPose(o.elapsedMs))
-  if (p.leader) drawLeader(ctx, p.leader, actor.color, o.ink.plate, k, false)
-  drawPlateRect(ctx, r, PLATE_RADIUS_PX * k, o.ink.plate, k, killer ? 1 : VICTIM_PLATE_ALPHA)
+  if (p.leader) drawLeader(ctx, p.leader, actor.color, { ink: o.ink.plate, k, bold: false })
+  drawPlateRect(ctx, r, PLATE_RADIUS_PX * k, { ink: o.ink.plate, k, alpha: killer ? 1 : VICTIM_PLATE_ALPHA })
   const a0 = ctx.globalAlpha
   if (killer) {
     fillCircle(ctx, left + (c.disc * k) / 2, cy, (c.disc * k) / 2, actor.color)
@@ -225,7 +225,7 @@ function drawPlate(ctx: CanvasRenderingContext2D, p: PlacedPlate, o: KillFocusPl
       ctx.globalAlpha = a0
     }
   } else {
-    drawCross(ctx, left + (c.cross * k) / 2, cy, c.cross * k, actor.color, CROSS_WIDTH_PX * k)
+    drawCross(ctx, { x: left + (c.cross * k) / 2, y: cy }, c.cross * k, actor.color, CROSS_WIDTH_PX * k)
   }
   ctx.globalAlpha = killer ? a0 : a0 * VICTIM_TEXT_ALPHA
   ctx.fillStyle = o.ink.plate.text

@@ -286,7 +286,7 @@ function drawVehicleOccupantNames(
     // pâté illisible, c'est-à-dire un nom perdu. L'encre du « aucun camp connu » est faite pour
     // ça, et c'est déjà celle du véhicule sans occupant résolu.
     const color = vehicleRideColor(ride, frame, style) ?? style.neutralInk
-    queueOccupantName(ctx, c, baseEdgePx, line, { ...ride, name }, { color, k, labelStroke: style.labelStroke, frame, antagonists: style.antagonists })
+    queueOccupantName(ctx, c, baseEdgePx, { ...ride, name, line }, { color, k, labelStroke: style.labelStroke, frame, antagonists: style.antagonists })
     line++
   }
 }
@@ -615,7 +615,7 @@ export function drawVehiclesLayer(
           // (`vehicleLabels[famille].en`/`.fr`), jamais d'un littéral de ce calque.
           const nom = style.labelOfFamily(track.family)
           if (nom) {
-            queueVehicleLabel(ctx, c, edgePx, nom, { color: style.neutralInk, k: time.k, labelStroke: style.labelStroke }, `vl${track.slot}`)
+            queueVehicleLabel(ctx, c, edgePx, { text: nom, key: `vl${track.slot}`, color: style.neutralInk, k: time.k, labelStroke: style.labelStroke })
           }
         }
       }

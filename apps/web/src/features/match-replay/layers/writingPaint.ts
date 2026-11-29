@@ -31,8 +31,16 @@ const THIN_CASING_PX = 2.4
 const THIN_CASING_ALPHA = 0.4
 const THIN_PX = 1
 
+/** Ce que le dessin d'une plaque ou d'un trait lit : les encres, la densité de la toile et une opacité facultative. */
+export interface PlateStyle {
+  ink: PlateInk
+  k: number
+  /** Part de l'opacité courante (1 par défaut). */
+  alpha?: number
+}
+
 /** Remplit la plaque (le chemin courant) au fond de la carte, puis la borde d'un filet à l'encre du texte. */
-export function paintPlate(ctx: CanvasRenderingContext2D, ink: PlateInk, k: number, alpha = 1): void {
+export function paintPlate(ctx: CanvasRenderingContext2D, { ink, k, alpha = 1 }: PlateStyle): void {
   const a0 = ctx.globalAlpha
   ctx.fillStyle = ink.fill
   ctx.globalAlpha = a0 * alpha * PLATE_FILL_ALPHA
@@ -46,9 +54,9 @@ export function paintPlate(ctx: CanvasRenderingContext2D, ink: PlateInk, k: numb
 }
 
 /** Une plaque rectangulaire à coins arrondis de rayon `radius` (pixels de toile). */
-export function drawPlateRect(ctx: CanvasRenderingContext2D, r: PixelRect, radius: number, ink: PlateInk, k: number, alpha = 1): void {
+export function drawPlateRect(ctx: CanvasRenderingContext2D, r: PixelRect, radius: number, style: PlateStyle): void {
   roundedRectPath(ctx, r, radius)
-  paintPlate(ctx, ink, k, alpha)
+  paintPlate(ctx, style)
 }
 
 /** Un disque plein. */
@@ -82,10 +90,9 @@ export function drawLeader(
   ctx: CanvasRenderingContext2D,
   ld: Leader,
   color: string,
-  ink: PlateInk,
-  k: number,
-  bold: boolean,
+  style: Omit<PlateStyle, 'alpha'> & { bold: boolean },
 ): void {
+  const { ink, k, bold } = style
   ctx.save()
   ctx.lineCap = 'round'
   ctx.beginPath()
