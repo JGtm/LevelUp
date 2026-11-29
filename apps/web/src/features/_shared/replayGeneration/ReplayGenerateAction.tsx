@@ -25,7 +25,11 @@ import { generationMessage, REPLAY_GENERATION_TEXT } from './text'
 
 type ReplayGenerateActionProps = { playerSlug: string; matchId: string } & (
   | { variant: 'panel'; emptyLabel: string }
-  | { variant: 'inline' }
+  | {
+      variant: 'inline'
+      /** Classes du bouton de génération à la place de `Button` (bandeau d'en-tête sombre) ; sans elles, rendu inchangé. */
+      triggerClassName?: string
+    }
 )
 
 const OUTLINE_LINK_CLASS =
@@ -54,6 +58,17 @@ export function ReplayGenerateAction(props: ReplayGenerateActionProps) {
       >
         {t.open}
       </Link>
+    ) : view.action && props.variant === 'inline' && props.triggerClassName ? (
+      <button
+        type="button"
+        className={props.triggerClassName}
+        disabled={request.isPending}
+        title={message ?? undefined}
+        onClick={() => request.mutate()}
+      >
+        {request.isPending && <AnalysisPendingSpinner />}
+        {view.action === 'retry' ? t.retry : t.generate}
+      </button>
     ) : view.action ? (
       <Button
         variant={inline ? 'outline' : 'default'}

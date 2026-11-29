@@ -181,7 +181,10 @@ describe('MatchHeaderCard', () => {
     expect(screen.getByRole('button', { name: 'Exclude' })).toBeInTheDocument()
   })
 
-  it('affiche le fallback texte si map_image_url est null', () => {
+  // Refonte 2026-11-29 : la vignette séparée a disparu, l'image de la carte est le fond du bandeau. Sans
+  // aucune image le bandeau reste un fond uni (D-6) : le nom de la carte n'est plus répété en texte de repli
+  // (il est dans le titre), l'ancienne assertion sur ce texte est remplacée par l'absence d'image.
+  it('sans map_image_url ni map_hero_url : fond uni, aucune image', () => {
     const noImage: MatchViewHeader = { ...baseHeader, map_image_url: undefined }
     renderWithQueryClient(
       <MatchHeaderCard
@@ -193,11 +196,10 @@ describe('MatchHeaderCard', () => {
         locale="fr"
       />,
     )
-    // Le fallback : nom de map (deux occurrences possibles via alt + texte)
-    const aquarius = screen.queryAllByText('Aquarius')
-    expect(aquarius.length).toBeGreaterThan(0)
-    // Pas d'image
+    expect(screen.queryByTestId('match-header-backdrop-image')).toBeNull()
     expect(screen.queryByRole('img', { name: /Aquarius/ })).toBeNull()
+    // Le reste de l'en-tête est intact
+    expect(screen.getByText('Slayer sur Aquarius')).toBeInTheDocument()
   })
 
   it('is_overtime : affiche le badge Prolongation + tooltip du dépassement', () => {
@@ -536,10 +538,12 @@ describe('MatchHeaderCard — lien vers le rejeu 2D', () => {
     expect(replayLogoSrc(container)).toBe('/icons/replay-white.png')
   })
 
-  it('porte le logo NOIR en thème clair', () => {
+  // Le bouton est posé sur le bandeau d'en-tête, sombre dans les deux thèmes (D-9) : le logo noir du thème
+  // clair serait invisible dessus. L'ancien cas « logo NOIR en thème clair » devient « logo BLANC aussi ».
+  it('porte le logo BLANC aussi en thème clair : il est posé sur le bandeau sombre', () => {
     useSettingsDraftStore.getState().setTheme('light')
     const { container } = renderHeader({ ...baseHeader, replay_available: true }, 'fr')
-    expect(replayLogoSrc(container)).toBe('/icons/replay-black.png')
+    expect(replayLogoSrc(container)).toBe('/icons/replay-white.png')
   })
 
   it('ne porte aucun logo quand le match n’a pas d’artefact', () => {
@@ -581,10 +585,11 @@ describe('MatchHeaderCard — générer le rejeu', () => {
     useAppShellStore.setState({ capabilities: null })
   })
 
+  // Le bouton prend le contour du bandeau sombre (`border-on-scrim`) au lieu du contour de thème.
   it('capacité vraie et artefact absent : bouton contour « Générer le rejeu »', async () => {
     renderHeader({ ...baseHeader, replay_available: false })
     const button = await screen.findByRole('button', { name: 'Générer le rejeu' })
-    expect(button.className).toContain('border-border')
+    expect(button.className).toContain('border-on-scrim')
     expect(screen.queryByRole('link', { name: /rejeu 2D/i })).not.toBeInTheDocument()
   })
 
