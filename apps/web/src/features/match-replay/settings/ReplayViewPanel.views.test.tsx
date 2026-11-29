@@ -23,7 +23,7 @@ const pick = (name: string | RegExp) => within(listOf()).getByRole('button', { n
 const submit = () => fireEvent.click(within(screen.getByRole('textbox', { name: 'Nom de la vue' }).closest('form') as HTMLElement).getByRole('button', { name: 'Enregistrer' }))
 const disk = () => screen.getByRole('button', { name: /^(Enregistrer|Save)$/ })
 const settingsButton = () => screen.getByRole('button', { name: /^(Réglages|Settings)/ })
-const hasDot = () => settingsButton().querySelector('[data-replay-settings-dot]') !== null
+const hasDot = () => settingsButton().querySelector('[data-settings-dot]') !== null
 const current = (menu: HTMLElement) => within(menu).getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'true').map((b) => b.querySelector('span')?.textContent)
 
 beforeEach(() => window.localStorage.clear())

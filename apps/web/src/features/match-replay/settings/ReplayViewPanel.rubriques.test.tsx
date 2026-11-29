@@ -7,12 +7,13 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CHILD_CLASS } from '@/components/settings-panel/settingRowStyle'
+
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { makeReplayRelief, THREE_FLOORS } from '../test/reliefFixtures'
 import { CHATTER_FILM, FULL_FILM, SLAYER_FILM } from '../test/settingsContextFixtures'
 import { makeSound } from '../test/soundFixtures'
 import { renderOpenPanel } from './replayViewPanelHarness'
-import { CHILD_CLASS } from './settingRowStyle'
 import { RUBRIC_IDS, SETTING_DEFS } from './settingsTable'
 
 const tab = (name: string | RegExp) => screen.getByRole('tab', { name })

@@ -11,11 +11,12 @@
  * À poser DANS le cadre de la toile : son `absolute right-2 top-2` se résout sur le premier ancêtre positionné, qui est
  * le conteneur de la toile.
  */
+import { SettingsButton } from '@/components/settings-panel/SettingsButton'
+
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { ReplayDimensionSwitch } from '../ui/ReplayDimensionSwitch'
 import { ReplayQuickAccess } from './ReplayQuickAccess'
 import { ReplayViewPanel } from './ReplayViewPanel'
-import { SlidersIcon } from './SlidersIcon'
 import type { ReplayViewMenuState } from './useReplayViewMenu'
 
 export function ReplayViewMenu({ open, toggle, close, buttonRef, label, model, dimension }: ReplayViewMenuState) {
@@ -26,25 +27,7 @@ export function ReplayViewMenu({ open, toggle, close, buttonRef, label, model, d
       <div className="absolute right-2 top-2 z-20 flex items-center gap-2">
         <ReplayDimensionSwitch {...dimension} locale={model.locale} />
         <ReplayQuickAccess model={model} />
-        <button
-          ref={buttonRef}
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-label={name}
-          title={name}
-          className={`relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
-            open
-              ? 'bg-accent text-accent-foreground'
-              : 'bg-card/85 text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-          }`}
-        >
-          <SlidersIcon />
-          {label.modified && (
-            <span aria-hidden data-replay-settings-dot="" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-card bg-primary" />
-          )}
-        </button>
+        <SettingsButton buttonRef={buttonRef} open={open} onToggle={toggle} label={name} modified={label.modified} />
       </div>
       {open && <ReplayViewPanel model={model} onClose={close} triggerRef={buttonRef} />}
     </>

@@ -12,8 +12,10 @@
  */
 import { useRef, type KeyboardEvent } from 'react'
 
+import { RubricHeader } from '@/components/settings-panel/SettingRows'
+
 import { REPLAY_TEXT } from '../i18n/i18n'
-import { SettingRow, Switch } from './ReplaySettingRows'
+import { SettingRow } from './ReplaySettingRows'
 import { masterState, masterWrites } from './settingsAvailability'
 import { defsOfRubric, RUBRIC_IDS, type RubricId, type SettingDef } from './settingsTable'
 import type { ReplayViewPanelModel } from './viewPanelModel'
@@ -34,23 +36,22 @@ function RubricContent({ rubric, model, onPin }: Env & { rubric: RubricId }) {
   const text = t.rubrics[rubric]
   return (
     <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(rubric)} className="min-w-0">
-      <div className="mb-0.5 flex items-center gap-2">
-        <h3 className="flex-1 text-[13px] font-semibold">{text.label}</h3>
-        {master.total > 0 && (
-          <>
-            <span className="text-[11px] tabular-nums text-muted-foreground">{t.countFmt(master.on, master.total)}</span>
-            <Switch
-              checked={master.state === 'all' ? true : master.state === 'some' ? 'mixed' : false}
-              label={t.masterAriaFmt(text.label)}
-              title={t.masterAriaFmt(text.label)}
-              onChange={() => {
-                for (const [id, value] of masterWrites(rubric, ctx, master.state !== 'all')) model.set(id, value)
-              }}
-            />
-          </>
-        )}
-      </div>
-      <p className="mb-1.5 text-[11px] text-muted-foreground">{text.hint}</p>
+      <RubricHeader
+        title={text.label}
+        hint={text.hint}
+        master={
+          master.total > 0
+            ? {
+                state: master.state,
+                countText: t.countFmt(master.on, master.total),
+                label: t.masterAriaFmt(text.label),
+                onChange: () => {
+                  for (const [id, value] of masterWrites(rubric, ctx, master.state !== 'all')) model.set(id, value)
+                },
+              }
+            : undefined
+        }
+      />
       {rows.map((def, at) => {
         // Le sous-titre s'écrit une fois, avant la première ligne de sa pile.
         const sub = def.sub !== undefined && def.sub !== rows[at - 1]?.sub ? def.sub : null
