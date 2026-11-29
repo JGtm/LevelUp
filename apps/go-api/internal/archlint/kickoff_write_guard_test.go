@@ -12,8 +12,8 @@
 //  3. un `UPDATE match_registry SET` de `duration_seconds`, `end_time` ou `end_time_utc` (la reprise des
 //     durées écrêtées) ne vit que dans ce même persisteur ;
 //  4. `t0_quality` et `film_match_start_ms` ne sont plus ni écrites ni lues : leurs noms ne figurent
-//     nulle part hors des migrations qui les ont créées (les colonnes restent en base, DuckDB refusant
-//     de les retirer d'une table indexée sans la reconstruire).
+//     nulle part hors des migrations qui les ont créées et celle qui les retire de `match_registry`
+//     (`shared_registry_drop_kickoff_dead_columns_v1`).
 package archlint
 
 import (

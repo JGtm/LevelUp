@@ -159,11 +159,13 @@ computed once, at sync, on the estimate, and never again when the replay brought
 
 ## Known limits
 
-- `t0_quality`, `film_match_start_ms` and `playable_duration_seconds` stay in the table: DuckDB refuses
-  `ALTER TABLE … DROP COLUMN` on `match_registry` (primary key, indexes, dependent views), verified in memory and on a
-  copy of the real schema, and a rebuild of the shared registry is not taken for a column name. The first two have no
-  writer and no reader; `playable_duration_seconds` has no writer and no reader since D-8 (rows written before keep their
-  value, new rows leave it NULL). A rebuild of the registry would drop the three: not worth the risk for a column name.
+- `t0_quality`, `film_match_start_ms` and `playable_duration_seconds` were left in the table at first: DuckDB refuses
+  `ALTER TABLE … DROP COLUMN` on `match_registry` (primary key, indexes, dependent views) and a rebuild was not taken
+  for a column name. They are dropped by `shared_registry_drop_kickoff_dead_columns_v1`, which reuses the table-swap
+  rebuild of the integrity columns (no UPDATE or DELETE, one transaction, cardinality, column, constraint, index, view
+  and content fingerprint guards before the COMMIT); it runs after `shared_registry_real_start_source_v1`, which reads
+  `t0_quality` to seed the kickoff source, and the canonical `mv_player_matches` no longer cites the playable duration.
+  The values of the three columns are erased with them; nothing read them.
 - A match without a replay keeps the estimate, which on old matches can sit in the first seconds of a countdown of about
   twenty: their per-minute rates stay slightly low. No typical value is invented.
 - The time played keeps its truncation to the second, and a player whose presence is known but whose window is empty
