@@ -277,7 +277,6 @@ const mvPlayerMatchesViewSQL = `
 			mr.is_ranked,
 			mr.is_firefight,
 			mr.duration_seconds,
-			mr.playable_duration_seconds,
 			mr.team_0_score,
 			mr.team_1_score,
 			mr.team_0_ps_score,

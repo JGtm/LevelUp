@@ -97,6 +97,9 @@ type Plan struct {
 	BeforeSource timeline.KickoffSource
 	// TimePlayed : les joueurs dont le temps de jeu change.
 	TimePlayed []TimePlayedChange
+	// Duration : la durée et l'heure de fin du registre à corriger (reprise des durées écrêtées,
+	// [ResolveReread]) ; nil pour tout autre rattrapage, qui ne les touche pas.
+	Duration *persist.MatchDuration
 	// FilmKept : le coup d'envoi rangé, de source `film`, est conservé parce que le rejeu n'a rien
 	// dit de neuf (absent ou illisible) ; le registre n'est pas réécrit, le temps de jeu suit ce coup d'envoi.
 	FilmKept bool
@@ -112,7 +115,9 @@ func (p Plan) SourceChanged() bool { return p.Kickoff.Source != p.BeforeSource }
 func (p Plan) KickoffChanged() bool { return p.ValueChanged() || p.SourceChanged() }
 
 // Unchanged dit si le match porte déjà tout ce que la résolution décide.
-func (p Plan) Unchanged() bool { return !p.KickoffChanged() && len(p.TimePlayed) == 0 }
+func (p Plan) Unchanged() bool {
+	return !p.KickoffChanged() && len(p.TimePlayed) == 0 && p.Duration == nil
+}
 
 // Resolve décide ce que le match doit porter, d'après ce que son rejeu dit (f). Fonction pure.
 func Resolve(m Match, f Film) Plan {
@@ -197,12 +202,42 @@ func keptFilm(m Match) timeline.Kickoff {
 	return k
 }
 
+// ReplayMinChangeSeconds : écart minimal de temps de jeu (en secondes, dans un sens ou dans l'autre) qui
+// rend les notes d'un joueur périmées. Les notes se calculent par minute jouée : sur le parc du poste, un écart
+// de 47 à 76 s déplace la note de performance affichée de 1 à 4,6 points et le LUSR jusqu'à 2,5, un écart de
+// moins de 3 s la déplace de 0,9 point au plus (2 matchs sur 40 changent d'entier). En dessous de 5 s l'écart
+// reste sous le point ; le rejeu complet d'un joueur ne se déclenche pas pour lui.
+const ReplayMinChangeSeconds = 5
+
+// ReplayMarks rend les joueurs dont les notes sont à rejouer : les joueurs humains dont le temps de jeu change
+// de ReplayMinChangeSeconds ou plus, ou qui n'en avaient pas (les notes ont alors supposé le repli sur 600 s).
+func (p Plan) ReplayMarks() []string {
+	var out []string
+	for _, c := range p.TimePlayed {
+		if !timeline.HumanXUID(c.XUID) {
+			continue
+		}
+		if c.Before == nil || absInt(c.After-*c.Before) >= ReplayMinChangeSeconds {
+			out = append(out, c.XUID)
+		}
+	}
+	return out
+}
+
+func absInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
 // Write rend l'écriture du persisteur pour ce plan (vide quand rien ne change).
 func (p Plan) Write() persist.MatchKickoffWrite {
 	w := persist.MatchKickoffWrite{MatchID: p.MatchID}
 	if p.KickoffChanged() {
 		w.Kickoff = &persist.KickoffValue{RealStart: p.RealStart, Source: string(p.Kickoff.Source)}
 	}
+	w.Duration = p.Duration
 	for _, c := range p.TimePlayed {
 		w.TimePlayed = append(w.TimePlayed, persist.PlayerTimePlayed{XUID: c.XUID, Seconds: c.After})
 	}

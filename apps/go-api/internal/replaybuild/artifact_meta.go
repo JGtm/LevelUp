@@ -102,6 +102,17 @@ func AppVersion() string {
 // d'en-tete quand il fait foi, l'artefact entier une fois sinon (et le fichier d'en-tete est alors ecrit).
 // ok=false si l'artefact est absent ou illisible, comme [ArtifactDigest].
 func ArtifactHeader(ctx context.Context, path string) (Header, bool) {
+	return artifactHeader(ctx, path, true)
+}
+
+// ArtifactHeaderSansEcriture lit les mêmes marques que [ArtifactHeader] sans jamais écrire le fichier d'en-tete :
+// un en-tete absent ou périmé fait lire l'artefact entier, et rien n'est rangé. Pour les lectures d'une simulation
+// ou d'une liste, qui ne modifient aucun fichier.
+func ArtifactHeaderSansEcriture(ctx context.Context, path string) (Header, bool) {
+	return artifactHeader(ctx, path, false)
+}
+
+func artifactHeader(ctx context.Context, path string, ecrire bool) (Header, bool) {
 	f, err := replayartifact.Locate(path)
 	if err != nil {
 		return Header{}, false
@@ -116,7 +127,9 @@ func ArtifactHeader(ctx context.Context, path string) (Header, bool) {
 	if !ok {
 		return Header{}, false
 	}
-	ecrireEntete(ctx, f.Path, d, "")
+	if ecrire {
+		ecrireEntete(ctx, f.Path, d, "")
+	}
 	return Header{Digest: d}, true
 }
 

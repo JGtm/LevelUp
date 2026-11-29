@@ -13,10 +13,10 @@
 //   - dans la liste d'exemptions ci-dessous, DATÉE et justifiée, qui ne fait que diminuer.
 //
 // Les lecteurs passent par `timeline.ForMatch` (Go) et ces deux fragments (SQL), jamais par la
-// colonne : la durée jouable de l'API n'a plus aucun lecteur (la colonne reste en base, DuckDB
-// refusant de la retirer d'une table indexée sans la reconstruire) ; `t0_quality` et
-// `film_match_start_ms` n'ont ni écrivain ni lecteur, `kickoff_write_guard_test.go` les interdit
-// déjà hors des migrations et ce garde-rail les compte aussi, sans exemption.
+// colonne : la durée jouable de l'API, `t0_quality` et `film_match_start_ms` n'ont ni écrivain ni lecteur et
+// ne sont plus des colonnes de `match_registry` (retirées par `shared_registry_drop_kickoff_dead_columns_v1`) ;
+// `kickoff_write_guard_test.go` les interdit déjà hors des migrations et ce garde-rail les compte aussi, sans
+// exemption.
 package archlint
 
 import (
@@ -40,8 +40,8 @@ var kickoffReadAllowed = map[string]string{
 	"internal/persist/kickoff_persister.go":             "écriture unique du coup d'envoi",
 	"internal/persist/shared_persister.go":              "insertion de la synchronisation : coup d'envoi posé par la résolution",
 	"internal/persist/demo_seed_columns.go":             "liste des colonnes de l'insertion de la synchronisation, épinglée par le seeder de démonstration",
-	"internal/sync/schema.go": "2026-11-18 : définition de la table `match_registry` d'une base neuve ; la colonne `playable_duration_seconds` y reste " +
-		"parce que les bases existantes la gardent (DuckDB refuse de la retirer) et que les deux formes doivent rester égales",
+	"internal/sync/schema.go": "2026-11-18 : définition de la table `match_registry` d'une base neuve (colonne `real_start_time`) ; " +
+		"les deux formes doivent rester égales",
 	"internal/sync/testutil/fixture.go": "2026-11-18 : table de fixture des tests de synchronisation, alignée sur le schéma de `internal/sync/schema.go`",
 }
 
