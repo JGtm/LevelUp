@@ -482,6 +482,13 @@ date     = "2026-11-24"
 raison   = "portages du drapeau lus en plus (decodeur v1.6.0) : 23 sur 23 puis 41 sur 41, soit tous les portages avant comme apres ; le denominateur grandit, rien ne regresse. Accepte par l utilisateur le 2026-11-24 (« j accepte les 4 ecarts », en reponse au tableau des ecarts voulus)."
 
 [[decision]]
+mesure   = "coverage.flagCarries.flagNotNamedByTeam"
+temoins  = ["084a804d"]
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "nom neuf de carrierTeamUnknown (decodeur v1.7.0, ecrit en double pendant la v1.x, meme valeur : 41 sur 41, soit tous les portages) ; la decision du 2026-11-24 sur l ancien nom, acceptee par l utilisateur ce jour-la, vaut pour le compteur sous son nouveau nom. Reinscrite par le pilote du plan du backlog du 29 novembre (G.2)."
+
+[[decision]]
 mesure   = "R-1 repli repli_tireur_par_le_siege_de_la_place"
 temoins  = ["4f77afc1"]
 decodeur = "v1.6.0"
