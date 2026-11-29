@@ -34,6 +34,7 @@ const COMPOSANT = '@/components/foundations/StickyTabBar'
 
 /** Pages dont la ligne d'onglets est un `StickyTabBar` / `StickyTabRow`. */
 const PAGES_A_ONGLETS_COLLANTS: readonly string[] = [
+  'features/settings/SettingsPage.tsx',
   'features/timeseries/TimeseriesPage.tsx',
 ]
 
@@ -48,7 +49,6 @@ const ROLE_TAB_TOLERE: Readonly<Record<string, string>> = {
   'features/feedback-drawer/FeedbackDrawer.tsx': '2026-11-29 tiroir',
   'features/match-replay/settings/ReplayRubricTabs.tsx': '2026-11-29 rubriques d’un panneau de réglages du rejeu',
   'features/spartan-customizer/SpartanCustomizerModal.tsx': '2026-11-29 fenêtre',
-  'features/settings/SettingsPage.tsx': '2026-11-29 page à migrer (réglages)',
   'features/help/HelpPage.tsx': '2026-11-29 page à migrer (aide)',
 }
 
