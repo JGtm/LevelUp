@@ -296,7 +296,8 @@ func (e *SyncEngine) paginateAndPersistHistory(ctx context.Context, in historyPa
 		// ─── Phase 1 : Filtrer et préparer les matchs à fetcher ───
 		// La limite d'historique du joueur coupe la page à sa première entrée exclue ; la fin de la liste est alors
 		// vue : on arrête après avoir rangé ce qui précède (même chemin que la suite de connus du delta).
-		entries, limitReached := truncateByHistoryLimit(in.opts.HistoryLimit, entries, start)
+		cut, limitReached := in.opts.HistoryLimit.CutIndex(start, len(entries), func(i int) string { return entries[i].StartTime })
+		entries = entries[:cut]
 		var toFetch []string // MatchIDs à fetcher (l'ordre suit `entries`)
 		// stopAfterFlush : la suite de connus du mode delta est complète. On
 		// arrête après avoir fetché/inséré les nouveaux déjà collectés —

@@ -117,3 +117,27 @@ func TestHistoryLimit_Covers(t *testing.T) {
 		}
 	}
 }
+
+// La page de la liste de l'API est coupée à la première entrée que la limite exclut, la position étant
+// absolue (début de la page compris) ; sans limite ou sans entrée exclue, la page est rendue entière.
+func TestHistoryLimit_CutIndex(t *testing.T) {
+	at := func(int) string { return "2026-06-01T10:00:00Z" }
+	last := HistoryLimit{Kind: HistoryLimitLast, Matches: 30}
+
+	if n, cut := last.CutIndex(0, 25, at); n != 25 || cut {
+		t.Errorf("page 0 sous « 30 derniers » : %d, coupée %v, want 25, non", n, cut)
+	}
+	if n, cut := last.CutIndex(25, 25, at); n != 5 || !cut {
+		t.Errorf("page 25 sous « 30 derniers » : %d, coupée %v, want 5, oui", n, cut)
+	}
+	if n, cut := last.CutIndex(50, 25, at); n != 0 || !cut {
+		t.Errorf("page 50 : %d, coupée %v, want 0, oui", n, cut)
+	}
+	if n, cut := (HistoryLimit{}).CutIndex(5000, 25, at); n != 25 || cut {
+		t.Errorf("sans limite : %d, coupée %v, want 25, non", n, cut)
+	}
+	since := HistoryLimit{Kind: HistoryLimitSince, Since: "2026-06-02"}
+	if n, cut := since.CutIndex(0, 3, at); n != 0 || !cut {
+		t.Errorf("depuis le 2 juin, matchs du 1er : %d, coupée %v, want 0, oui", n, cut)
+	}
+}

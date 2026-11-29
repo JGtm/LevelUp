@@ -1,37 +1,65 @@
 package sync
 
 import (
+	"context"
+	"fmt"
 	"testing"
 
 	"levelup/go-api/internal/domain"
 )
 
-// La page de la liste de l'API est coupée à la première entrée que la limite exclut, la position étant
-// absolue (début de la page compris) ; sans limite ou sans entrée exclue, la page est rendue entière.
-func TestTruncateByHistoryLimit(t *testing.T) {
-	page := func(n int) []MatchHistoryEntry {
-		out := make([]MatchHistoryEntry, n)
-		for i := range out {
-			out[i] = MatchHistoryEntry{MatchID: string(rune('a' + i)), StartTime: "2026-06-01T10:00:00Z"}
-		}
-		return out
-	}
-	last := domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 30}
+// clientListe sert la liste de l'API d'un joueur, du plus récent au plus ancien, et note les décalages lus.
+type clientListe struct {
+	*mockHaloClient
+	ids    []string
+	starts []int
+}
 
-	if got, cut := truncateByHistoryLimit(last, page(25), 0); len(got) != 25 || cut {
-		t.Errorf("page 0 sous « 30 derniers » : %d entrées, coupée %v, want 25, non", len(got), cut)
+func (c *clientListe) GetMatchHistory(_ context.Context, _, _ string, start, count int) ([]MatchHistoryEntry, error) {
+	c.starts = append(c.starts, start)
+	if start >= len(c.ids) {
+		return nil, nil
 	}
-	if got, cut := truncateByHistoryLimit(last, page(25), 25); len(got) != 5 || !cut {
-		t.Errorf("page 25 sous « 30 derniers » : %d entrées, coupée %v, want 5, oui", len(got), cut)
+	out := make([]MatchHistoryEntry, 0, count)
+	for _, id := range c.ids[start:min(start+count, len(c.ids))] {
+		out = append(out, MatchHistoryEntry{MatchID: id, StartTime: "2026-06-01T10:00:00Z"})
 	}
-	if got, cut := truncateByHistoryLimit(last, page(25), 50); len(got) != 0 || !cut {
-		t.Errorf("page 50 : %d entrées, coupée %v, want 0, oui", len(got), cut)
+	return out, nil
+}
+
+// Le parcours de la première synchronisation ne remonte pas au-delà de la limite d'historique du joueur :
+// avec « les 30 derniers matchs », les pages au-delà de celle qui porte la première entrée exclue ne sont pas
+// lues. Sans limite, toute la liste est parcourue jusqu'à la page vide.
+func TestPaginateAndPersistHistory_NeRemontePasAuDelaDeLaLimite(t *testing.T) {
+	ids := make([]string, 120)
+	known := map[string]bool{} // tous connus : le parcours saute, il ne récupère rien
+	for i := range ids {
+		ids[i] = fmt.Sprintf("m%03d", i)
+		known[ids[i]] = true
 	}
-	if got, cut := truncateByHistoryLimit(domain.HistoryLimit{}, page(25), 5000); len(got) != 25 || cut {
-		t.Errorf("sans limite : %d entrées, coupée %v, want 25, non", len(got), cut)
+	run := func(limit domain.HistoryLimit) (*clientListe, *domain.SyncResult) {
+		c := &clientListe{mockHaloClient: &mockHaloClient{}, ids: ids}
+		e := &SyncEngine{gamertag: "J900004", xuid: "2601461636236373"}
+		res := &domain.SyncResult{}
+		e.paginateAndPersistHistory(context.Background(), historyPaginationInputs{
+			client: c, known: known,
+			opts: domain.SyncOptions{MaxMatches: 1000, MatchType: "matchmaking", HistoryLimit: limit},
+		}, res)
+		return c, res
 	}
-	since := domain.HistoryLimit{Kind: domain.HistoryLimitSince, Since: "2026-06-02"}
-	if got, cut := truncateByHistoryLimit(since, page(3), 0); len(got) != 0 || !cut {
-		t.Errorf("depuis le 2 juin, matchs du 1er : %d entrées, coupée %v, want 0, oui", len(got), cut)
+
+	c, res := run(domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 30})
+	if res.MatchesSkipped != 30 {
+		t.Errorf("sous « 30 derniers » : %d entrées parcourues, want 30", res.MatchesSkipped)
+	}
+	for _, s := range c.starts {
+		if s >= 50 {
+			t.Errorf("page lue au décalage %d, au-delà de la page de la première entrée exclue : %v", s, c.starts)
+		}
+	}
+
+	c, res = run(domain.HistoryLimit{})
+	if res.MatchesSkipped != 120 || c.starts[len(c.starts)-1] < 120 {
+		t.Errorf("sans limite : %d entrées parcourues, décalages %v, want les 120 jusqu'à la page vide", res.MatchesSkipped, c.starts)
 	}
 }

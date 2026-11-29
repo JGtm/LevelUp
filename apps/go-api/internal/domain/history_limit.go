@@ -134,6 +134,18 @@ func (l HistoryLimit) Excludes(pos int, startTime string) bool {
 	}
 }
 
+// CutIndex rend, pour une page de `count` entrées de la liste de l'API commençant à la position `start`
+// (`startTime(i)` : le début de la i-ième entrée de la page), le nombre d'entrées qui précèdent la première
+// que la limite exclut, et vrai quand elle en a exclu une. Sans entrée exclue : `count` et faux.
+func (l HistoryLimit) CutIndex(start, count int, startTime func(i int) string) (int, bool) {
+	for i := 0; i < count; i++ {
+		if l.Excludes(start+i, startTime(i)) {
+			return i, true
+		}
+	}
+	return count, false
+}
+
 // Covers dit que l'historique parcouru sous la limite `l` contient tout ce que `want` demande : une fin
 // d'historique rangée sous `l` reste vraie quand le joueur choisit `want`. « Tout » couvre tout ; deux
 // dates ou deux nombres se comparent ; une date et un nombre ne se comparent pas (faux : la passe
