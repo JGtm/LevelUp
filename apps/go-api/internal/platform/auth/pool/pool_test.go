@@ -463,13 +463,17 @@ func TestPoolOn429ForToken_PerTokenNotGlobal(t *testing.T) {
 	}
 }
 
+// aimdXUIDSeq numérote les comptes du test AIMD.
+var aimdXUIDSeq atomic.Int64
+
 // TestPoolOn429ForToken_AIMDHalvesAccountBudget : un 429 imputé à un token divise
 // le débit du COMPTE par 2 dans le registre partagé (sujet 2 T2) — visible par
 // tous les consommateurs du même xuid.
 func TestPoolOn429ForToken_AIMDHalvesAccountBudget(t *testing.T) {
 	// Le registre de débit est process-wide, par xuid : un xuid fixe garderait le débit divisé par le
-	// test de la répétition précédente (-count=N). Un xuid neuf par exécution isole chaque essai.
-	xuid := fmt.Sprintf("xuid-aimd-pool-%d", time.Now().UnixNano())
+	// test de la répétition précédente (-count=N). Un compteur atomique donne un xuid distinct à chaque
+	// exécution (l'horloge, trop grossière sous Windows, en redonnait le même).
+	xuid := fmt.Sprintf("xuid-aimd-pool-%d", aimdXUIDSeq.Add(1))
 	sources := []CredentialSource{{Gamertag: "AimdGT", XUID: xuid, RefreshToken: "rt", Source: "test"}}
 	resolver := &testResolver{resolved: make(map[string]*ResolvedTokens)}
 	p, err := NewPool(context.Background(), resolver, sources, PoolOptions{MaxSize: 0, PerTokenRPS: 4})
