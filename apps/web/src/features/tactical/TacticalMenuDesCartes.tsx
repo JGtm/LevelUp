@@ -7,7 +7,7 @@
  * parcourent, Entrée choisit. Échap la ferme (`useDismissable` : une couche, avant le plein cadre) et rend le focus au nom ; un clic hors de
  * la liste la ferme aussi. Sans autre carte à proposer, le nom reste un simple titre.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MutableRefObject } from 'react'
 
 import type { TacticalMapCard } from '@/lib/api/types'
 import { useDismissable } from '@/lib/hooks/useDismissable'
@@ -22,6 +22,8 @@ export interface MenuDesCartes {
   carteActive: string
   onSelect: (mapId: string) => void
 }
+
+type Options = MutableRefObject<Map<string, HTMLButtonElement>>
 
 export function TacticalMenuDesCartes({ t, titre, menu }: { t: TacticalText; titre: string; menu: MenuDesCartes }) {
   const [ouvert, setOuvert] = useState(false)
@@ -47,19 +49,6 @@ export function TacticalMenuDesCartes({ t, titre, menu }: { t: TacticalText; tit
 
   if (liste.length === 0) return <>{titre}</>
 
-  function parcourir(event: KeyboardEvent<HTMLUListElement>) {
-    const boutons = liste.map((c) => options.current.get(c.map_id)).filter((b): b is HTMLButtonElement => !!b)
-    const at = boutons.findIndex((b) => b === document.activeElement)
-    let suivant: number | null = null
-    if (event.key === 'ArrowDown') suivant = (at + 1) % boutons.length
-    else if (event.key === 'ArrowUp') suivant = (at - 1 + boutons.length) % boutons.length
-    else if (event.key === 'Home') suivant = 0
-    else if (event.key === 'End') suivant = boutons.length - 1
-    if (suivant === null) return
-    event.preventDefault()
-    boutons[suivant]?.focus()
-  }
-
   return (
     <span ref={racineRef} className="relative inline-flex" data-testid="tactical-menu-cartes">
       <button
@@ -82,36 +71,63 @@ export function TacticalMenuDesCartes({ t, titre, menu }: { t: TacticalText; tit
           <path d="M4 6l4 4 4-4" />
         </svg>
       </button>
-      {ouvert && (
-        <ul
-          role="listbox"
-          aria-label={t.mapsTitle}
-          onKeyDown={parcourir}
-          className="absolute left-0 top-full z-50 mt-1.5 max-h-[340px] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border bg-popover p-1.5 text-xs font-normal text-popover-foreground shadow-lg"
-        >
-          {liste.map((c) => (
-            <li key={c.map_id} role="presentation">
-              <button
-                ref={(el) => {
-                  if (el) options.current.set(c.map_id, el)
-                  else options.current.delete(c.map_id)
-                }}
-                type="button"
-                role="option"
-                aria-selected={c.map_id === menu.carteActive}
-                onClick={() => {
-                  setOuvert(false)
-                  menu.onSelect(c.map_id)
-                }}
-                className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1 text-left hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
-              >
-                <span className="min-w-0 truncate">{nomCarte(c)}</span>
-                <span className="flex-none tabular-nums text-muted-foreground">{t.tileSummary(c.matchs, c.victoires, c.defaites)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {ouvert && <ListeDesCartes t={t} liste={liste} menu={menu} options={options} onChoisi={() => setOuvert(false)} />}
     </span>
+  )
+}
+
+/** Le focus d'une liste d'options au clavier : les flèches en boucle, Début et Fin. */
+function parcourir(event: KeyboardEvent<HTMLUListElement>, boutons: readonly (HTMLButtonElement | undefined)[]) {
+  const presents = boutons.filter((b): b is HTMLButtonElement => !!b)
+  const at = presents.findIndex((b) => b === document.activeElement)
+  let suivant: number | null = null
+  if (event.key === 'ArrowDown') suivant = (at + 1) % presents.length
+  else if (event.key === 'ArrowUp') suivant = (at - 1 + presents.length) % presents.length
+  else if (event.key === 'Home') suivant = 0
+  else if (event.key === 'End') suivant = presents.length - 1
+  if (suivant === null) return
+  event.preventDefault()
+  presents[suivant]?.focus()
+}
+
+/** La liste des cartes ouvrables : une option par carte. */
+function ListeDesCartes({
+  t, liste, menu, options, onChoisi,
+}: {
+  t: TacticalText
+  liste: readonly TacticalMapCard[]
+  menu: MenuDesCartes
+  options: Options
+  onChoisi: () => void
+}) {
+  return (
+    <ul
+      role="listbox"
+      aria-label={t.mapsTitle}
+      onKeyDown={(event) => parcourir(event, liste.map((c) => options.current.get(c.map_id)))}
+      className="absolute left-0 top-full z-50 mt-1.5 max-h-[340px] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border bg-popover p-1.5 text-xs font-normal text-popover-foreground shadow-lg"
+    >
+      {liste.map((c) => (
+        <li key={c.map_id} role="presentation">
+          <button
+            ref={(el) => {
+              if (el) options.current.set(c.map_id, el)
+              else options.current.delete(c.map_id)
+            }}
+            type="button"
+            role="option"
+            aria-selected={c.map_id === menu.carteActive}
+            onClick={() => {
+              onChoisi()
+              menu.onSelect(c.map_id)
+            }}
+            className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1 text-left hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
+          >
+            <span className="min-w-0 truncate">{nomCarte(c)}</span>
+            <span className="flex-none tabular-nums text-muted-foreground">{t.tileSummary(c.matchs, c.victoires, c.defaites)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -9,6 +9,24 @@ import type { TacticalReason } from './tacticalSettings.logic'
 
 type Formateur = (key: TacticalManifestKey, values?: Record<string, unknown>) => string
 
+/** Les aides d'une phrase des douze réglages (infobulle d'une ligne disponible). */
+function aides(m: Formateur) {
+  return {
+    reading: m('tactical.settings.hint_reading'),
+    held: m('tactical.settings.hint_held'),
+    who: m('tactical.settings.hint_who'),
+    lives: m('tactical.settings.hint_lives'),
+    respawn: m('tactical.settings.hint_respawn'),
+    background: m('tactical.settings.hint_background'),
+    floor: m('tactical.settings.hint_floor'),
+    orient: m('tactical.settings.hint_orient'),
+    heat: m('tactical.settings.hint_heat'),
+    killers: m('tactical.settings.hint_killers'),
+    mates: m('tactical.settings.hint_mates'),
+    zones: m('tactical.settings.hint_zones'),
+  }
+}
+
 export function getTacticalSettingsText(m: Formateur) {
   const reasons: Record<TacticalReason, string> = {
     noMesh: m('tactical.settings.reason_no_mesh'),
@@ -51,20 +69,7 @@ export function getTacticalSettingsText(m: Formateur) {
         killers: m('tactical.settings.label_killers'),
         mates: m('tactical.settings.label_mates'),
       },
-      hints: {
-        reading: m('tactical.settings.hint_reading'),
-        held: m('tactical.settings.hint_held'),
-        who: m('tactical.settings.hint_who'),
-        lives: m('tactical.settings.hint_lives'),
-        respawn: m('tactical.settings.hint_respawn'),
-        background: m('tactical.settings.hint_background'),
-        floor: m('tactical.settings.hint_floor'),
-        orient: m('tactical.settings.hint_orient'),
-        heat: m('tactical.settings.hint_heat'),
-        killers: m('tactical.settings.hint_killers'),
-        mates: m('tactical.settings.hint_mates'),
-        zones: m('tactical.settings.hint_zones'),
-      },
+      hints: aides(m),
       orientAuto: m('tactical.settings.orient_auto'),
       orientAutoHint: m('tactical.settings.orient_auto_hint'),
       // Une aide par quart de tour : 0, 90, 180, 270 degrés.
