@@ -111,13 +111,16 @@ describe('ReplayPlayerNow — joueur vivant et complet', () => {
     expect(jauges.map((j) => j.parentElement?.textContent)).toEqual(['Bouclier60', 'Santé70'])
   })
 
-  it('les jauges ont les jetons des petites fiches (bouclier `info`, santé `success`) et les épaisseurs de la maquette (8 et 6)', () => {
+  it('les jauges sont les barres des fiches (`rc-bsh` au-dessus de `rc-bhp`, jetons de la feuille de la fiche) aux épaisseurs de la maquette (8 et 6)', () => {
     monter('A', 50)
-    const [bouclier, sante] = within(bloc()).getAllByRole('meter')
-    expect((bouclier.firstElementChild as HTMLElement).style.background).toBe('var(--ac-info)')
-    expect((sante.firstElementChild as HTMLElement).style.background).toBe('var(--ac-success)')
-    expect([bouclier.style.height, sante.style.height]).toEqual([`${C.jauges.boucliersPx}px`, `${C.jauges.santePx}px`])
+    const zone = bloc().querySelector('[data-now-gauges]') as HTMLElement
+    expect([...zone.querySelectorAll('.rc-bar')].map((b) => b.className)).toEqual(['rc-bar rc-bsh', 'rc-bar rc-bhp'])
+    expect(zone.style.getPropertyValue('--rc-shh')).toBe(`${C.jauges.boucliersPx}px`)
+    expect(zone.style.getPropertyValue('--rc-hph')).toBe(`${C.jauges.santePx}px`)
     expect([C.jauges.boucliersPx, C.jauges.santePx, C.jauges.zonePx]).toEqual([8, 6, 34])
+    // Chaque barre porte la trace des dégâts, la valeur lue (en fraction du plein) et sa couche d'écoulement.
+    expect([...zone.querySelectorAll<HTMLElement>('.rc-bar')].map((b) => b.style.getPropertyValue('--v'))).toEqual(['0.6', '0.7'])
+    expect(zone.querySelectorAll('.rc-bar .gh')).toHaveLength(2)
   })
 
   it('l’arme en main est désignée et nommée avec ses munitions, la réserve suit avec son compte', () => {
@@ -270,12 +273,20 @@ describe('ReplayPlayerNow — joueur éliminé à l’instant lu', () => {
     expect(within(main).getByText("Fusil d'assaut").style.opacity).toBe('1')
   })
 
-  it('le fond de la boîte est celui d’une fiche morte (teinte de destruction), pas celui d’une fiche vivante', () => {
+  it('la boîte porte la classe de la fiche et son état : fiche morte pour un joueur éliminé, aucune pour un joueur vivant', () => {
     monter('E', 50)
-    expect(boite().style.background).toContain('destructive')
+    expect(boite().className).toContain('rc')
+    expect(boite().className).toContain('rc--dead')
     monter('A', 50)
     const vivante = [...document.querySelectorAll<HTMLElement>('[data-replay-player-now]')].at(-1) as HTMLElement
-    expect(vivante.style.background).not.toContain('destructive')
+    expect(vivante.className).not.toContain('rc--dead')
+  })
+
+  it('la boîte retire à la classe de la fiche sa grille et sa hauteur : elle ne change pas de taille et se dimensionne seule', () => {
+    monter('A', 50)
+    expect(boite().style.display).toBe('flex')
+    expect(boite().style.height).toBe('auto')
+    expect(boite().style.minWidth).toBe('0px')
   })
 })
 

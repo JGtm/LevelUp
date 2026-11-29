@@ -226,13 +226,12 @@ describe('ReplayPage : la fiche en fenêtre, rangée posée', () => {
     expect(fenetre('Joueur5')).not.toBeNull()
   })
 
-  it('la fiche ouverte de la rangée prend le fond clair et la bordure claire (jetons)', async () => {
+  it('la fiche ouverte de la rangée prend la classe qui lui donne le fond clair et la bordure claire (jetons de la feuille)', async () => {
     await mount(L4)
     goToFrame('cinema')
     fireEvent.click(carte('Joueur5'))
-    expect(carte('Joueur5').style.borderColor).toBe('var(--foreground)')
-    expect(carte('Joueur5').style.background).toContain('var(--foreground)')
-    expect(carte('Joueur2').style.borderColor).not.toBe('var(--foreground)')
+    expect(carte('Joueur5').className).toContain('rc--sel')
+    expect(carte('Joueur2').className).not.toContain('rc--sel')
   })
 
   it('la toile ne se remonte ni à l’ouverture, ni au changement de joueur, ni à la fermeture', async () => {

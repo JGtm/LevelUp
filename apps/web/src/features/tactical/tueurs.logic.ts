@@ -42,14 +42,14 @@ export const SEUIL_CLIC_PX = 4
 
 /**
  * LA TAILLE DE LA COUCHE SUIT LA CARTE ET LE ZOOM. Rayon du point, épaisseur du trait et rayon de
- * survol sont des longueurs MONDE (mètres), converties en px par le modèle de taille du rejeu 2D
+ * survol sont des longueurs MONDE (unités du jeu), converties en px par le modèle de taille du rejeu 2D
  * (`screenLengthPx` : longueur × max(échelle de la carte, plancher d'échelle), plafond doux), avec
  * un plancher et un plafond en px pour rester lisibles. L'échelle est celle du plan à l'instant :
  * px par mètre de la fenêtre visible, donc le zoom y est compris.
  */
-const RAYON_POINT_M = 0.42
-const EPAISSEUR_TRAIT_M = 0.105
-const RAYON_SURVOL_M = 1.5
+const RAYON_POINT_WU = 0.42
+const EPAISSEUR_TRAIT_WU = 0.105
+const RAYON_SURVOL_WU = 1.5
 /** Mise en avant (survol ou sélection) : facteur sur le rayon du point et l'épaisseur du trait. */
 const FACTEUR_AVANT = 1.6
 const RAYON_POINT_PX = { min: 1.7, max: 7.6 } as const
@@ -72,15 +72,15 @@ function borne(valeur: number, { min, max }: { min: number; max: number }): numb
 
 /** dimensionsDeLaCouche — les tailles de la couche pour `scalePxPerM` px par mètre sur le plan. */
 export function dimensionsDeLaCouche(scalePxPerM: number): DimensionsDeLaCouche {
-  const px = (metres: number) => screenLengthPx(metres * 1000, scalePxPerM)
-  const rayonPoint = borne(px(RAYON_POINT_M), RAYON_POINT_PX)
-  const epaisseurTrait = borne(px(EPAISSEUR_TRAIT_M), EPAISSEUR_TRAIT_PX)
+  const px = (unites: number) => screenLengthPx(unites * 1000, scalePxPerM)
+  const rayonPoint = borne(px(RAYON_POINT_WU), RAYON_POINT_PX)
+  const epaisseurTrait = borne(px(EPAISSEUR_TRAIT_WU), EPAISSEUR_TRAIT_PX)
   return {
     rayonPoint,
     rayonPointAvant: rayonPoint * FACTEUR_AVANT,
     epaisseurTrait,
     epaisseurTraitAvant: epaisseurTrait * FACTEUR_AVANT,
-    rayonSurvol: borne(px(RAYON_SURVOL_M), RAYON_SURVOL_PX),
+    rayonSurvol: borne(px(RAYON_SURVOL_WU), RAYON_SURVOL_PX),
   }
 }
 

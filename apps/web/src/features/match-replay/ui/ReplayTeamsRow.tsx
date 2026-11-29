@@ -5,37 +5,33 @@
  *
  * LA RANGÉE REMPLIT LA LARGEUR DU CORPS : les fiches se partagent la place à parts égales (colonnes de
  * grille posées en `style`, `minmax(0, 1fr)`), la largeur minimale de `COTES_RANGEE` n'étant que le seuil de
- * la règle de tenue (`model/rowLayout.ts`, que le cadre applique avant de monter la rangée). Les trois cellules
- * (camp, score, camp) et les colonnes de chaque camp sont séparées par le même écart : c'est la grille de la
- * maquette à 13 colonnes (4 + score + 4, ou 6 + score + 6), écrite en trois cellules pour que les deux camps
- * restent de même largeur quand l'un a moins de places que l'autre.
+ * la règle de tenue (`model/rowLayout.ts`, que le cadre applique avant de monter la rangée) : à 1440 px, 4 contre 4 et
+ * 12 contre 12 tiennent sur une rangée. Les trois cellules (camp, score, camp) et les colonnes de chaque camp sont séparées
+ * par le même écart ; les deux camps restent de même largeur quand l'un a moins de places que l'autre.
  *
- * DEUX FORMES, une seule rangée (`grandeEquipe`) :
- *  - fiches ordinaires : une `ReplayPlayerCard` au gabarit compact par place, arme, grenades et équipement
- *    compris, avec tous ses effets ; les places en attente (libre, occupant pas encore apparu) gardent leur
- *    boîte tiretée ;
- *  - Grande équipe : par camp, des EMPLACEMENTS de deux `ReplayCompactCard` empilées (le dernier n'en porte
- *    qu'une quand le camp est impair), sans frags, morts, assistances, arme ni équipement : ils sont dans la
- *    fiche du joueur, un clic plus loin.
+ * UNE SEULE FICHE, DEUX FORMES (`grandeEquipe`) :
+ *  - fiches ordinaires : une TUILE (`ReplayPlayerCard`, forme `'tuile'`) par place, avec arme, grenade, équipement, compteurs
+ *    et tous ses effets ; les places en attente (libre, occupant pas encore apparu) gardent leur boîte tiretée ;
+ *  - Grande équipe : par camp, des EMPLACEMENTS de deux MINIS empilées (forme `'mini'` ; la dernière peut être seule quand le camp
+ *    est impair), le nom et les barres : le reste est dans la fiche détaillée du joueur, un clic plus loin.
  *
  * LES PLACES SONT CELLES DU FILM, comme dans la colonne (`buildSeats`, `groupSeatsByTeam`, `seatTileAt`) :
  * une place est une fiche, jamais un joueur parti ; une place qui ne rend rien à cette image garde sa
  * colonne vide, sans quoi les suivantes glisseraient. Le joueur suivi arrive par prop (`tracked`), la rangée
  * ne le recalcule pas ; un clic rend la page (`onCard`) avec la clé de roster du joueur.
  *
- * LES ACTIONS DES FICHES ARRIVENT PAR PROP (`tileActions`) : Suivre et l'œil de chaque fiche ordinaire. « Tout
+ * LES ACTIONS DES FICHES ARRIVENT PAR PROP (`tileActions`) : Suivre et l'œil de chaque fiche, dans leur colonne réservée. « Tout
  * afficher » est posé en haut de la cellule centrale, au-dessus du score, visible seulement quand au moins un
- * joueur est masqué. Les fiches compactes de la Grande équipe portent les mêmes boutons (`ReplayCompactCard`).
+ * joueur est masqué.
  */
 import { Fragment, useMemo, type ReactNode } from 'react'
 
-import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
+import type { Allegiance, FilmAllegiance } from '@/lib/replay/filmAllegiance'
 
-import { ReplayCompactCard, ReplayCompactWaitingCard } from './ReplayCompactCard'
 import { ReplayPlayerCard, ReplaySeatWaiting } from './ReplayPlayerCard'
 import { ReplayShowAllButton } from './ReplayShowAllButton'
 import { useCardScene, type CardScene } from '../hooks/useCardScene'
-import { COTES_RANGEE, COTES_RANGEE_GRANDE_EQUIPE } from '../model/cardGabarit'
+import { COTES_RANGEE, COTES_RANGEE_GRANDE_EQUIPE, type FicheForme } from '../model/cardGabarit'
 import { readInstantScoreSeries, type InstantScoreSeries } from '../model/playerInstantScore'
 import { showAllVisible, tileActionsFor, type PlayerTileActions } from '../model/playerTileActions'
 import { alliesAGauche, colonnesGrandeEquipe, NB_CAMPS_RANGEE } from '../model/rowLayout'
@@ -82,62 +78,37 @@ interface CampCtx
   scores: InstantScoreSeries
 }
 
-/** Une place : la fiche de son occupant, la boîte d'attente, ou rien (la colonne reste, vide). */
-function seatCell(seat: ReplaySeat, ally: boolean | null, ctx: CampCtx): ReactNode {
+/** Une place : la fiche de son occupant, la fiche d'attente, ou rien (la colonne reste, vide). */
+function seatCell(seat: ReplaySeat, ally: Allegiance, ctx: CampCtx): ReactNode {
   const { doc, frame, locale, scene, scores, tracked, onCard, selectedXuid = null, tileActions, grandeEquipe } = ctx
+  const forme: FicheForme = grandeEquipe ? 'mini' : 'tuile'
   const lu = seatTileAt(seat, frame)
   if (lu === null) return grandeEquipe ? null : <div key={seat.key} aria-hidden />
   if (lu.kind !== 'present' || lu.player === null) {
-    return grandeEquipe ? (
-      <ReplayCompactWaitingCard key={seat.key} occupant={lu.player} locale={locale} form="stacked" />
-    ) : (
-      <ReplaySeatWaiting key={seat.key} occupant={lu.player} locale={locale} />
-    )
+    return <ReplaySeatWaiting key={seat.key} forme={forme} occupant={lu.player} locale={locale} />
   }
   const player = lu.player
-  const isTracked = tracked !== null && tracked.xuid === player.xuid
-  const selected = selectedXuid === player.xuid
-  if (grandeEquipe) {
-    return (
-      <ReplayCompactCard
-        key={seat.key}
-        player={player}
-        doc={doc}
-        frame={frame}
-        locale={locale}
-        form="stacked"
-        scene={scene}
-        ally={ally}
-        tracked={isTracked}
-        selected={selected}
-        onCard={onCard}
-        actions={tileActionsFor(tileActions, player.xuid)}
-      />
-    )
-  }
   return (
     <ReplayPlayerCard
       key={seat.key}
+      forme={forme}
       player={player}
       doc={doc}
       frame={frame}
       locale={locale}
-      presence={scene.presence}
-      vitalityFade={scene.vitalityFade}
-      readingFull={scene.readingFull}
-      flashFrames={scene.flashFrames}
-      scoreTimeline={scene.scoreTimeline}
+      scene={scene}
       scores={scores}
-      fxScene={scene.fxScene}
-      tracked={isTracked}
-      panel={onCard ? { selected, onSelect: () => onCard(player.xuid) } : undefined}
+      ally={ally}
+      tracked={tracked !== null && tracked.xuid === player.xuid}
+      selected={selectedXuid === player.xuid}
+      onCard={onCard}
       actions={tileActionsFor(tileActions, player.xuid)}
     />
   )
 }
 
 /** Les cellules d'un camp, rangées par emplacements de `fichesParEmplacement` fiches en Grande équipe. */
-function campCells(group: ReplaySeatGroup, ally: boolean | null, ctx: CampCtx): ReactNode[] {
+function campCells(group: ReplaySeatGroup, ally: Allegiance, ctx: CampCtx): ReactNode[] {
   const cells = group.seats.map((seat) => seatCell(seat, ally, ctx))
   if (!ctx.grandeEquipe) return cells
   const { fichesParEmplacement, ecartEmplacementPx } = COTES_RANGEE_GRANDE_EQUIPE

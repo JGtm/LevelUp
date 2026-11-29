@@ -210,14 +210,10 @@ interface DeathFact {
 /**
  * Les morts du fil : les frags (victime nommée) et les morts sans tueur, sur l'image du fil.
  *
- * UNE FIN DE VIE N'EST PAS UNE MORT. Dans un match à manches, les vies des survivants se ferment SANS
- * mort à chaque fin de manche (tous les joueurs repartent au point de départ de leur équipe), et le
- * fil en fait des lignes neutres : une fin de vie qu'aucun frag ne revendique. Une mort neutre est une
- * vraie mort, donc une croix, quand le film l'ÉTABLIT : sa cause est lue (`kind` : chute, hors-limites,
- * suicide, `doc.neutralDeaths`), ou la fin de vie est prouvée par le lâcher de commande du corps ou le
- * début du compte à rebours de réapparition (`proven`, `model/lifeEndProof`). Une fin de manche supprime
- * le corps sans l'un ni l'autre : ni cause ni preuve, pas de croix, et la ligne est comptée dans les
- * morts non posées. Un document qui ne publie aucun signal de preuve ne prouve rien.
+ * LE FIL NE PORTE QUE DES MORTS ÉTABLIES. Une fin de vie sans tueur n'y fait une ligne que si le film l'établit : sa cause
+ * est lue (`kind` : chute, hors-limites, suicide, `doc.neutralDeaths`) ou la fin de vie est prouvée par le lâcher de
+ * commande du corps ou le début du compte à rebours de réapparition (`model/lifeEndProof`, filtre `isDeathLine` de
+ * `buildFeedEntries`). Chaque ligne de mort du fil donne donc une croix.
  */
 function deathFacts(
   entries: readonly ReplayFeedEntry[],
@@ -235,10 +231,6 @@ function deathFacts(
         facts.push({ victimXuid: '', killerXuid: e.kill.xuid, frame })
       }
     } else if (e.death) {
-      if (e.death.kind === '' && !e.death.proven) {
-        unplacedDeaths++
-        continue
-      }
       const frame = Math.round(msToFrames(e.death.replayMs, doc))
       facts.push({ victimXuid: e.death.xuid, killerXuid: '', frame })
     }

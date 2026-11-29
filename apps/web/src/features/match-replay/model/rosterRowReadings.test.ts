@@ -1,14 +1,14 @@
 /**
- * Tests — les lectures propres à la ligne d'un joueur (`rosterRowReadings`) et la règle de la place en
+ * Tests — les lectures propres à la fiche d'un joueur (`rosterRowReadings`) et la règle de la place en
  * attente (`seatWaitingReading`), purs : le compte à rebours dit sa source, la cellule de grenades ne
- * devine jamais le type qui partira, les munitions ne disent « pleines » qu'en infobulle.
+ * devine jamais le type qui partira.
  */
 import { describe, expect, it } from 'vitest'
 
 import { REPLAY_TEXT } from '../i18n/i18n'
-import type { NowGrenade, NowWeapon } from './playerNowReadings'
+import type { NowGrenade } from './playerNowReadings'
 import { seatWaitingReading } from './playerCardReadings'
-import { ammoParts, respawnShort, respawnText, rowGrenade } from './rosterRowReadings'
+import { respawnShort, respawnText, rowGrenade } from './rosterRowReadings'
 
 const T = REPLAY_TEXT.fr
 const DOC = { frameIntervalMs: 100 }
@@ -52,23 +52,6 @@ describe('rowGrenade', () => {
 
   it('plusieurs types sans sélecteur lu : le total porté, sans type deviné', () => {
     expect(rowGrenade([grenade(0, 1), grenade(1, 2)])).toEqual({ count: 3, selected: null })
-  })
-})
-
-describe('ammoParts', () => {
-  const arme = (ammo: NowWeapon['ammo']): Pick<NowWeapon, 'ammo'> => ({ ammo })
-
-  it('un chargeur : le compte et sa réserve', () => {
-    expect(ammoParts(arme({ kind: 'count', mag: 36, res: 108 }))).toEqual({ value: '36', reserve: '/108' })
-  })
-
-  it('une arme à charge : le pour-cent restant', () => {
-    expect(ammoParts(arme({ kind: 'charge', pct: 87 }))).toEqual({ value: '87 %', reserve: '' })
-  })
-
-  it('« pleines » et rien de lu ne s’écrivent pas', () => {
-    expect(ammoParts(arme({ kind: 'full' }))).toBeNull()
-    expect(ammoParts(arme(null))).toBeNull()
   })
 })
 

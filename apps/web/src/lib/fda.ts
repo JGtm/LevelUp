@@ -1,5 +1,5 @@
 /**
- * fda.ts — LE FDA D'UN MATCH, ET LE PALIER QUI LE COLORE.
+ * fda.ts — LE FDA D'UN MATCH.
  *
  * LA FORMULE EST UN NET DIVISÉ PAR UN NOMBRE DE MATCHS, PAS UN QUOTIENT PAR LES MORTS. Le
  * FDA canonique du dépôt (CLAUDE.md règle 9, ADR 0006, `internal/analysis/indicators.go`)
@@ -23,12 +23,7 @@
  * est toujours positif, donc incapable de dire ce que le net dit d'un coup d'œil : un
  * joueur qui meurt plus qu'il ne frags passe SOUS ZÉRO.
  *
- * LES TROIS PALIERS suivent cette lecture (décision utilisateur 2026-08-29) : négatif =
- * déficitaire, de 0 à 1 = à l'équilibre, au-delà de 1 = bénéficiaire. Ce sont des paliers
- * de LECTURE, pas des seuils de niveau — d'où des tokens d'état (destructive / info /
- * success) et non une échelle de performance.
- *
- * Module PUR : ni React, ni DOM, ni token résolu (l'appelant fait le rendu).
+ * Module PUR : ni React, ni DOM (l'appelant fait le rendu).
  */
 
 /** Poids canonique d'une assistance dans le FDA : trois assistances valent un frag. */
@@ -61,25 +56,4 @@ export function matchFda(c: FdaCounters | null | undefined): number | null {
   if (kills == null || deaths == null || assists == null) return null
   if (!Number.isFinite(kills) || !Number.isFinite(deaths) || !Number.isFinite(assists)) return null
   return (kills + assists * FDA_ASSIST_WEIGHT - deaths) / FDA_MATCHES
-}
-
-/** Le palier de lecture d'un FDA, exprimé en token sémantique du dépôt. */
-export type FdaTone = 'destructive' | 'info' | 'success'
-
-/** Palier NÉGATIF : le joueur meurt plus qu'il ne produit de frags effectifs. */
-export const FDA_BREAK_EVEN = 0
-/** Palier au-dessus duquel le bénéfice est net (un frag effectif d'avance au moins). */
-export const FDA_POSITIVE = 1
-
-/**
- * fdaTone rend le palier d'un FDA : négatif (destructive), de 0 à 1 inclus (info),
- * strictement au-delà de 1 (success).
- *
- * LES BORNES SONT CELLES DE L'ÉNONCÉ, à la lettre : 0 et 1 appartiennent au palier
- * médian. Un FDA exactement à 1 est à l'équilibre, pas « bénéficiaire ».
- */
-export function fdaTone(fda: number): FdaTone {
-  if (fda < FDA_BREAK_EVEN) return 'destructive'
-  if (fda > FDA_POSITIVE) return 'success'
-  return 'info'
 }

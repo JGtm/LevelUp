@@ -26,16 +26,16 @@ import {
   DROPPED_RADIUS_PX,
   type PlacementView,
   project,
-  REPAIR_FIELD_RADIUS_M,
+  REPAIR_FIELD_RADIUS_WU,
   SEEKER_IMPULSE_RADIUS_PX,
   UNNAMED_DOT_RADIUS_PX,
   viewScale,
 } from '../layers/placementShapes'
-import { SHROUD_RADIUS_M } from '../layers/placementShroud'
+import { SHROUD_RADIUS_WU } from '../layers/placementShroud'
 import { wallRadiusM } from '../layers/placementWall'
 import { isPlacementActive, placementShows } from './placementWindow'
 import type { XY } from '../../../lib/replay/replayLogic'
-import { SENSOR_RADIUS_M } from './threatSensor'
+import { SENSOR_RADIUS_WU } from './threatSensor'
 
 /** Rayon minimal de la zone sensible au survol, en pixels : un point de 2,5 px ne se vise pas. */
 const HOVER_MIN_RADIUS_PX = 9
@@ -50,14 +50,14 @@ const HOVER_MIN_RADIUS_PX = 9
  */
 export function hoverRadiusPx(kind: PlacementKind, view: PlacementView): number {
   const scale = viewScale(view)
-  if (kind === 'sensor') return SENSOR_RADIUS_M * scale
-  if (kind === 'field') return REPAIR_FIELD_RADIUS_M * scale
+  if (kind === 'sensor') return SENSOR_RADIUS_WU * scale
+  if (kind === 'field') return REPAIR_FIELD_RADIUS_WU * scale
   if (kind === 'wall') return Math.max(wallRadiusM(view) * scale, HOVER_MIN_RADIUS_PX)
   if (kind === 'seeker') return Math.max(SEEKER_IMPULSE_RADIUS_PX, HOVER_MIN_RADIUS_PX)
   if (kind === 'rift') return Math.max(RIFT_HALF_HEIGHT_PX, HOVER_MIN_RADIUS_PX)
   // L ECRAN : sa zone sensible est sa bulle entiere, fondu compris. Le survol suit ce que
   // l oeil voit — un disque de 6 m qu on ne pourrait designer qu en son centre mentirait.
-  if (kind === 'shroud') return SHROUD_RADIUS_M * scale
+  if (kind === 'shroud') return SHROUD_RADIUS_WU * scale
   if (kind === 'dropped') return Math.max(DROPPED_RADIUS_PX, HOVER_MIN_RADIUS_PX)
   return Math.max(UNNAMED_DOT_RADIUS_PX, HOVER_MIN_RADIUS_PX)
 }

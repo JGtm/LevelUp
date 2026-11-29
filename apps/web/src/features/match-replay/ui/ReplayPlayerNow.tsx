@@ -6,9 +6,13 @@
  * pour-cent du plein) ; deux cases d'arme (en main, en réserve) ; une rangée de cases de grenade puis d'équipement et ses
  * charges (`ReplayNowCases`). C'est ici que vit le PAQUETAGE COMPLET du joueur.
  *
- * LA BOÎTE A L'HABIT DES PETITES FICHES : le fond et la bordure de la tuile (`cardChrome`), les mêmes jetons pour les jauges
- * (bouclier `info`, santé `success`), les mêmes couches d'effets (`CardUnderLayers` : éclat de mort et de réapparition,
- * cadre doré du surbouclier, verre du camouflage, voiles de zone), lues par les mêmes fonctions (`playerCardReadings`).
+ * LA BOÎTE A L'HABIT DES FICHES DE JOUEUR : elle porte la classe `rc` de la fiche et les classes d'état que `playerCardReadings`
+ * calcule (`fx.stateClasses` : mort, surbouclier, champ de réparation, camouflage, écran, recharge), donc le même fond, la même
+ * bordure et les mêmes effets (`styles/replay-card.css`) ; ses couches d'effets sont celles de la fiche (`CardFxBackdrop`,
+ * `CardFxRings` : éclat de mort et de réapparition, halo du coup reçu, contours de zone). Les barres sont celles de la fiche
+ * (`Bar` de `ReplayCardBars`) : trace des dégâts, couche dorée du surbouclier, flash du bris et pulsation de la recharge, lus
+ * par `vitalityEventsAt`, sans lecture de plus ici. Seule la mise en page change : la boîte retire à la classe `rc` sa grille et
+ * sa hauteur, et chaque barre est rangée avec son libellé et sa valeur.
  *
  * UN JOUEUR ÉLIMINÉ (ou parti) ne perd aucune case : elles s'ÉTEIGNENT (estompées, en gris) et montrent ce qu'il portait à sa
  * mort (`lastLifeEndFrame`) ; le décompte de réapparition prend la place des barres, dans la même zone fixe. La boîte
@@ -18,12 +22,10 @@
  * l'image donnée ; ce composant rend ce qu'on lui dit. Aucun littéral de couleur — les rôles passent par les jetons du thème.
  * Les cotes sont `COTES_BLOC_INSTANT`.
  */
-import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
-
 import { useCardScene, type ReadingAges } from '../hooks/useCardScene'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { COTES_BLOC_INSTANT as C } from '../model/cotesBlocInstant'
-import { cardChrome } from '../model/playerCardFx'
+import type { CardFx } from '../model/playerCardFx'
 import { playerCardReadings } from '../model/playerCardReadings'
 import { grenadeSlots, lastLifeEndFrame } from '../model/playerNowFrame'
 import { playerNowReadings, type NowGauge, type PlayerNowReadings } from '../model/playerNowReadings'
@@ -31,7 +33,10 @@ import { respawnText } from '../model/rosterRowReadings'
 import { freshness, READING_FADE } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayPlayer } from '../../../lib/replay/rosterLogic'
-import { CardUnderLayers } from './ReplayCardFx'
+import type { PlayerState } from '../../../lib/replay/playerState'
+import { Bar } from './ReplayCardBars'
+import { CardFxBackdrop, CardFxRings } from './ReplayCardFx'
+import type { StyleAvecVariables } from './ficheVars'
 import { FicheSection } from './fiche/ficheParts'
 import { ObjectCases, WeaponCases, type CasesCtx } from './ReplayNowCases'
 
@@ -49,47 +54,37 @@ export interface ReplayPlayerNowProps {
   locale: ReplayLocale
 }
 
-/** Le rayon de la boîte, en classe : un littéral en clair, jamais interpolé (la couche d'effets l'épouse). Égal à `COTES_BLOC_INSTANT.boite.rayonPx`. */
-const BOX_RADIUS_CLASS = 'rounded-[10px]'
-
-/** Une jauge : libellé, piste (`role="meter"`) et valeur en pour-cent du plein ; absente quand le film ne la lit pas. */
-function GaugeRow({ label, gauge, token, heightPx, fadeFrames }: {
+/**
+ * Une jauge : libellé, barre de la fiche (`Bar`, dans une piste `role="meter"`) et valeur en pour-cent du plein ; absente quand le
+ * film ne la lit pas. Le libellé et la valeur pâlissent avec l'âge de la lecture, comme la barre (qui le fait d'elle-même).
+ */
+function GaugeRow({ label, gauge, kind, fadeFrames, overshield }: {
   label: string
   gauge: NowGauge | null
-  token: 'info' | 'success'
-  heightPx: number
+  kind: 'bsh' | 'bhp'
   fadeFrames: number
+  overshield?: boolean
 }) {
   const J = C.jauges
   if (!gauge) return null
+  const ink = { opacity: freshness(gauge.age, fadeFrames, READING_FADE) }
   return (
     <div
       className="grid items-center text-muted-foreground"
-      style={{
-        gridTemplateColumns: `${J.libelleW}px minmax(0, 1fr) ${J.valeurW}px`,
-        columnGap: J.ecartColonnesPx,
-        height: J.rangeePx,
-        fontSize: J.taillePx,
-        opacity: freshness(gauge.age, fadeFrames, READING_FADE),
-      }}
+      style={{ gridTemplateColumns: `${J.libelleW}px minmax(0, 1fr) ${J.valeurW}px`, columnGap: J.ecartColonnesPx, height: J.rangeePx, fontSize: J.taillePx }}
     >
-      <span>{label}</span>
+      <span style={ink}>{label}</span>
       <span
         role="meter"
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={gauge.pct}
-        className="relative block overflow-hidden"
-        style={{
-          height: heightPx,
-          borderRadius: J.rayonPx,
-          background: `color-mix(in srgb, var(--foreground) ${J.pistePct}%, transparent)`,
-        }}
+        className="flex flex-col"
       >
-        <span className="absolute inset-y-0 left-0 block" style={{ width: `${gauge.pct}%`, background: tokenCssVar(token), borderRadius: J.rayonPx }} />
+        <Bar kind={kind} reading={{ value: gauge.pct / 100, age: gauge.age }} fade={fadeFrames} name={label} overshield={overshield} />
       </span>
-      <span className="text-right tabular-nums text-foreground">{gauge.pct}</span>
+      <span className="text-right tabular-nums text-foreground" style={ink}>{gauge.pct}</span>
     </div>
   )
 }
@@ -98,9 +93,10 @@ function GaugeRow({ label, gauge, token, heightPx, fadeFrames }: {
  * La zone fixe des jauges : les deux barres, ou, joueur éliminé, le décompte de réapparition à leur place. Les barres restent
  * en place, masquées : la zone garde sa hauteur.
  */
-function Gauges({ live, out, doc, frame, ages, locale }: {
+function Gauges({ live, out, overshield, doc, frame, ages, locale }: {
   live: PlayerNowReadings
   out: boolean
+  overshield: boolean
   doc: ReplayDocumentReady
   frame: number
   ages: ReadingAges
@@ -109,10 +105,14 @@ function Gauges({ live, out, doc, frame, ages, locale }: {
   const t = REPLAY_TEXT[locale]
   const J = C.jauges
   return (
-    <div data-now-gauges="" className="relative flex flex-col justify-between" style={{ height: J.zonePx }}>
+    <div
+      data-now-gauges=""
+      className="relative flex flex-col justify-between"
+      style={{ height: J.zonePx, '--rc-shh': `${J.boucliersPx}px`, '--rc-hph': `${J.santePx}px` } as StyleAvecVariables}
+    >
       <div className="flex h-full flex-col justify-between" style={{ visibility: out ? 'hidden' : undefined }}>
-        <GaugeRow label={t.shieldLabel} gauge={live.shield} token="info" heightPx={J.boucliersPx} fadeFrames={ages.vitalityFade} />
-        <GaugeRow label={t.healthLabel} gauge={live.health} token="success" heightPx={J.santePx} fadeFrames={ages.vitalityFade} />
+        <GaugeRow label={t.shieldLabel} gauge={live.shield} kind="bsh" fadeFrames={ages.vitalityFade} overshield={overshield} />
+        <GaugeRow label={t.healthLabel} gauge={live.health} kind="bhp" fadeFrames={ages.vitalityFade} />
       </div>
       {out && (
         <div
@@ -125,6 +125,19 @@ function Gauges({ live, out, doc, frame, ages, locale }: {
       )}
     </div>
   )
+}
+
+/** Les classes de la boîte : celle de la fiche, son état de vie, ses effets, le flash du bris et l'éclat de réapparition. */
+function boxClasses(state: PlayerState, fx: CardFx, respawning: boolean): string {
+  return [
+    'rc',
+    state.departed ? 'rc--seat rc--departed' : state.alive ? '' : 'rc--dead',
+    fx.stateClasses,
+    fx.breakDelay !== null ? 'rc--brk' : '',
+    respawning ? 'rc--resp' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 /** Vrai quand la lecture porte au moins un objet : sans lui, le joueur n'a pas de paquetage à montrer et les cases ne s'écrivent pas. */
@@ -141,8 +154,11 @@ export function ReplayPlayerNow({ player, players, doc, frame, clock, ages, loca
   const inventory = lastFrame === null ? live : playerNowReadings({ player, doc, frame: lastFrame, presence: ages.presence, locale })
   const scene = useCardScene(doc, players)
   const card = playerCardReadings({
-    player, doc, frame, presence: ages.presence, flashFrames: scene.flashFrames, scoreTimeline: scene.scoreTimeline, fxScene: scene.fxScene, text: t,
+    player, doc, frame, presence: ages.presence, flashFrames: scene.flashFrames, vitalityWindows: scene.vitalityWindows,
+    scoreTimeline: scene.scoreTimeline, fxScene: scene.fxScene, text: t,
   })
+  const { fx } = card
+  const respawning = fx.ringClass === 'rc-fx-resp'
   const ctx: CasesCtx = { doc, t, ages, read: inventory, eteinte: out }
   const B = C.boite
   const switchedOff = out ? { opacity: C.cases.eteinteOpacite, filter: 'grayscale(1)' } : undefined
@@ -151,13 +167,23 @@ export function ReplayPlayerNow({ player, players, doc, frame, clock, ages, loca
       <div
         data-replay-player-now=""
         data-eliminated={live.eliminated ? 'true' : undefined}
-        title={card.fx.title}
-        className={`relative flex flex-col border ${BOX_RADIUS_CLASS}`}
-        style={{ borderStyle: 'solid', ...cardChrome(live.state.alive, live.state.departed), padding: B.margeIntPx, gap: B.ecartPx }}
+        title={fx.title}
+        className={boxClasses(live.state, fx, respawning)}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: 'auto',
+          minWidth: 0,
+          borderRadius: B.rayonPx,
+          padding: B.margeIntPx,
+          gap: B.ecartPx,
+          '--rc-brk-delay': fx.breakDelay ?? undefined,
+          '--rc-resp-delay': respawning ? (fx.flashDelay ?? undefined) : undefined,
+        } as StyleAvecVariables}
       >
-        <CardUnderLayers fx={card.fx} objective={null} radiusClass={BOX_RADIUS_CLASS} watermarkPx={0} />
+        <CardFxBackdrop fx={fx} />
         <div className="relative">
-          <Gauges live={live} out={out} doc={doc} frame={frame} ages={ages} locale={locale} />
+          <Gauges live={live} out={out} overshield={fx.states.overshield} doc={doc} frame={frame} ages={ages} locale={locale} />
         </div>
         {hasInventory(inventory) && (
           <>
@@ -173,6 +199,7 @@ export function ReplayPlayerNow({ player, players, doc, frame, clock, ages, loca
             </div>
           </>
         )}
+        <CardFxRings fx={fx} zones={card.zones} />
       </div>
     </FicheSection>
   )

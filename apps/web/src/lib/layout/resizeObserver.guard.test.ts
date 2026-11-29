@@ -35,9 +35,8 @@ const POSEURS_HORS_REJEU: Readonly<Record<string, string>> = {
   'features/match-replay/hooks/useTransportBarLines.ts': '2026-11-24 : lignes de la barre de lecture, mesure de plusieurs éléments',
   'features/palmares/BattlePassRewardCarousel.tsx': '2026-11-24 : état de défilement du carrousel de récompenses',
   'features/session-detail/SessionDetailPage.tsx': '2026-11-24 : mesure propre à la page de session',
-  'features/synthesis/WeaponRecordsRuler.tsx': '2026-11-24 : largeur de la règle, avec un repli fixe (`useMeasuredWidth`)',
   'features/tactical/useTailleDuCanvas.ts': '2026-11-24 : taille de la toile de la Tactique',
-  'features/_shared/assists/useElementWidth.ts': '2026-11-24 : largeur d’un diagramme, avec un repli fixe',
+  'features/_shared/assists/useElementWidth.ts': '2026-11-24 : largeur d’une zone, avec un repli fixe (diagramme de flux, règle des records)',
   'lib/echarts/followContainerSize.ts': '2026-11-24 : suivi de taille des graphiques ECharts',
 }
 

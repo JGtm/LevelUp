@@ -144,23 +144,23 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 ### Piste A — données (Go ; `-tags=integration` au gate)
 
-- [ ] A.1 (S) « Annexion forcée » : confirmer sur un match de Bases (compte du joueur contre compte du match), filtrer sur
+- [x] A.1 (S) « Annexion forcée » : confirmer sur un match de Bases (compte du joueur contre compte du match), filtrer sur
       le joueur, tests ; recalcul `levelup backfill --citations-recompute-all` sur une copie, puis geste du user (D-15).
-- [ ] A.2 (M) Temps de jeu écrêté (étape 0 : le critère rejoué en retrouve 18, pas 35 ; le critère d'origine n'est écrit
+- [x] A.2 (M) Temps de jeu écrêté (étape 0 : le critère rejoué en retrouve 18, pas 35 ; le critère d'origine n'est écrit
       nulle part : la liste se refait et s'écrit en tête de l'item) : commande de reprise qui relit les statistiques de ces matchs auprès de
       Halo, réécrit temps de jeu ET durée du registre par `persist.KickoffPersister` (ADR 0050), puis rejoue la Mainmise
       (`levelup backfill-lead-share --force --match …`). Essai sur copie ; passage sur le poste = geste du user ; production
       dans les gestes.
-- [ ] A.3 (S) Temps forts « mode » sans code (D-8 ; étape 0 : aucun des huit lecteurs ne lit le code) : un test qui fige
+- [x] A.3 (S) Temps forts « mode » sans code (D-8 ; étape 0 : aucun des huit lecteurs ne lit le code) : un test qui fige
       cette indépendance.
-- [ ] A.4 (S, découverte) Notes quand le temps de jeu manque (600 s supposées, replis R11 à R14) : décision 0.3, puis
+- [x] A.4 (S, découverte) Notes quand le temps de jeu manque (600 s supposées, replis R11 à R14) : décision 0.3, puis
       correctif et constante de révision (ADR 0047) si la formule change.
-- [ ] A.5 (S, découverte) Limite de la révision des notes (ADR 0050) : décision 0.3 ; si retenu, la publication d'un
+- [x] A.5 (S, découverte) Limite de la révision des notes (ADR 0050) : décision 0.3 ; si retenu, la publication d'un
       rejeu qui change un temps de jeu rejoue les notes du joueur.
-- [ ] A.6 (S, réduit par D-21 : l'API finit environ 29 s après le jeu sur 442 matchs, aucune valeur fausse
+- [x] A.6 (S, réduit par D-21 : l'API finit environ 29 s après le jeu sur 442 matchs, aucune valeur fausse
       trouvée) Contrôle des lecteurs de `end_time` : aucun ne la prend pour la fin du jeu, ou correction. Ancien libellé : durée de l'API différente de « fin moins début » sur 437 matchs : preuve (D-13), cause, puis
       correctif par la voie admise ou motif écrit.
-- [ ] A.7 (M, découverte) Colonnes mortes du registre des matchs (`t0_quality`, `film_match_start_ms`,
+- [x] A.7 (M, découverte) Colonnes mortes du registre des matchs (`t0_quality`, `film_match_start_ms`,
       `playable_duration_seconds`) : preuve qu'aucun lecteur ni écrivain ne reste, reconstruction de la table par la
       recette de `internal/migration/append_only_rebuild.go`, témoins avant / après (comptes et clé) ; passage sur le poste
       = geste du user ; production dans les gestes.
@@ -186,32 +186,32 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 ### Piste C — rejeu (web)
 
-- [ ] C.1 (S) Commentaire de `MatchNemesisCards.logic.ts` (bots antagonistes) ; « 58 clés » du schéma ; deux copies du hook
+- [x] C.1 (S) Commentaire de `MatchNemesisCards.logic.ts` (bots antagonistes) ; « 58 clés » du schéma ; deux copies du hook
       de largeur (`useElementWidth.ts`, `WeaponRecordsRuler.tsx`) réunies, ligne retirée de la liste datée du garde.
-- [ ] C.2 (M) Fond Relief : lissage et ombrage arrêtés aux ruptures de hauteur, bord net d'un pixel (recette de Den, crédit
+- [x] C.2 (M) Fond Relief : lissage et ombrage arrêtés aux ruptures de hauteur, bord net d'un pixel (recette de Den, crédit
       gardé) ; coupe par étage et palettes inchangées ; ligne dans l'artefact des vérifications (plusieurs cartes).
-- [ ] C.3 (M, découverte) Scène du rejeu reconstruite à chaque rendu : mesure (compte de reconstructions par image en
+- [x] C.3 (M, découverte) Scène du rejeu reconstruite à chaque rendu : mesure (compte de reconstructions par image en
       lecture, test de rendu) ; mémoïsation des calques ; l'horloge de la barre après bascule de cadre en pause ne dépend
       plus d'un effet de bord ; vérification EN LECTURE.
-- [ ] C.4 (S) Répliques : durée d'une bulle à 4× ; bouton épinglé des répliques sur un rejeu sans réplique nommée ; mémoire
+- [x] C.4 (S) Répliques : durée d'une bulle à 4× ; bouton épinglé des répliques sur un rejeu sans réplique nommée ; mémoire
       des voix mesurée dans un navigateur par le pilote (instance isolée).
-- [ ] C.5 (S, H) Une dizaine de constantes web nommées « M » réglées sur des unités du jeu : renommées, comportement inchangé.
-- [ ] C.6 (M, découverte) Corps supprimés sans mort (128) : preuve (D-13) sur films nommés ; cause dans LevelUp (fil) ou
+- [x] C.5 (S, H) Une dizaine de constantes web nommées « M » réglées sur des unités du jeu : renommées, comportement inchangé.
+- [x] C.6 (M, découverte) Corps supprimés sans mort (128) : preuve (D-13) sur films nommés ; cause dans LevelUp (fil) ou
       dans le décodeur (versée en F4) ; plus de ligne « mort » non prouvée dans le fil.
-- [ ] C.7 (S, depuis F4.5) Usage d'équipement : les poses lues par le site comme par le décodeur (« la vie qui couvre
+- [x] C.7 (S, depuis F4.5) Usage d'équipement : les poses lues par le site comme par le décodeur (« la vie qui couvre
       l'image, ou juste avant »), pour que l'« utilisé » du mur soit le même sur la page du match et dans les Sessions.
 - **Gate C :** gates web, vérification EN LECTURE sur deux rejeux, lignes ajoutées à l'artefact des vérifications.
 
 ### Piste D — serveur, authentification, synchronisation (Go ; `-tags=integration` au gate)
 
-- [ ] D.1 (M) Pool de jetons : retrait de consentement pendant une reconnexion pris en compte (ADR 0038) ; plafond tenu
+- [x] D.1 (M) Pool de jetons : retrait de consentement pendant une reconnexion pris en compte (ADR 0038) ; plafond tenu
       pendant le remplissage ; les deux tests instables nommés par `-race -count=N`, puis corrigés ; `pool.go` sous 500 lignes.
 - [ ] D.2 (S, user) Connexion Microsoft du bureau (`redirect_uri`) : ligne dans l'artefact des vérifications ; entrée close
       sur le constat du user. Ligne ajoutée à l'artefact des vérifications le 2026-11-29 (ordre 1011) ; attend le constat.
-- [ ] D.3 (S) Étape de démarrage « comptes » : libellé retiré ou reformulé (fr et en).
-- [ ] D.4 (S) Compteur des coups d'envoi branché à l'écriture acquittée par la file.
-- [ ] D.5 (S) Rejeu des événements d'un match déjà rempli : statut juste au lieu de « no_film ».
-- [ ] D.6 (S) Halo 5 (étape 0 : le commentaire de `capture.go` est déjà corrigé) : `DELETE` de
+- [x] D.3 (S) Étape de démarrage « comptes » : libellé retiré ou reformulé (fr et en).
+- [x] D.4 (S) Compteur des coups d'envoi branché à l'écriture acquittée par la file.
+- [x] D.5 (S) Rejeu des événements d'un match déjà rempli : statut juste au lieu de « no_film ».
+- [x] D.6 (S) Halo 5 (étape 0 : le commentaire de `capture.go` est déjà corrigé) : `DELETE` de
       `events_backfill_surfaces.go` sur `highlight_events` passé par la voie d'écriture admise ; le commentaire voisin
       « tables sans index » (ligne 95, faux) corrigé.
 - **Gate D :** gates Go, `go test -race -count=20 ./internal/platform/auth/pool/...`,
@@ -571,3 +571,34 @@ piste dont la dépendance est close.
   se rebase sur la release après la fusion de la piste « fonds de carte » de l'autre session.
 - 2026-11-29 — F4.6 close `[!]` sans code (fidélité du document prouvée) ; la santé à zéro du film renvoyée à la piste C
   comme troisième preuve de mort ; correction de la chronique (`deletionsUnproven`) transmise à l'intégration F6.
+- 2026-11-29 — pistes A et D closes et fusionnées dans la release : gates d'intégration du pilote sur la réunion A + D
+  (archlint et contrat ; intégration persist, migration, scheduler, Halo 5, service, platform/duckdb, cmd/levelup ;
+  intégration sync ; pool `-race -count=20` ; intégration `cmd/server` ; tsc, garde des imports, vitest lib/app/routes
+  2 672 tests) : tous verts ; release d'origine rejointe, poussée (`11cd1b53b5`), CI lancée. Le plan se tient désormais
+  dans `LevelUp-wt-bl29-integ` (le dossier principal porte des fichiers non commités d'autres sessions). F6.1 rendue :
+  six fusions sans conflit, `grammar`, `profile`, `objectives` montées, schéma 128, faits 32 ; décisions du pilote : la
+  vie de deux images de `111fa685` reste (règle générale de F4.1) ; les fixtures de contrat se reportent dans LevelUp en
+  G.2 ; `killsource.Rev` se tranche en G.4.
+- 2026-11-29 — lancés : piste E et G.3 (Sonnet, `LevelUp-wt-bl29-e`) ; G.2 avec `replay-equiv` et gate du corpus
+  (Sonnet, `LevelUp-wt-bl29-g2`, workspace sur `dec-v170-f6`, archive de l'hôte lue par réglage et non par jonction, gate
+  du corpus enveloppé par le lanceur exclusif). Le `require` monte au tag seulement.
+- 2026-11-29 — C.6 complétée : la santé à zéro du film devient la troisième preuve de mort, servie par un champ calculé à
+  la requête (`deadReads`, comme `shieldCycles` ; décision du pilote : seul chemin, l'API ne sert pas `vitals`) ; 38 des
+  443 lignes reviennent, 405 restent retirées, les 60 sans preuve toutes retirées, aucun frag touché. Revue ciblée lancée
+  (nouveau champ de contrat). À l'intégration : `archlint` complet, et la liste des champs « servis seuls » (aussi
+  touchée par G.2).
+- 2026-11-29 — revue ciblée de `deadReads` (un relecteur Sonnet) : 3 constats P2 recevables, 9 conditions tenues. Retenus
+  et renvoyés : une santé à zéro d'une vie non publiée rattachée à la vie précédente du même slot (règle tirée du film :
+  aucune santé vivante du slot entre la fin de la vie et la ligne) ; clés de bots servies sans lecteur (règle 18) ; cas
+  de test manquant. La release d'origine a reçu la piste « murs et barre fine » de l'autre session (`77cd09a512`).
+- 2026-11-29 — piste B rendue (B.1, B.3, B.4 commités sur `bl29/b`, gates verts selon l'agent). Décisions du pilote :
+  dénominateur de la courbe = matchs où les colonnes d'élimination d'objectif sont mesurées ; hypothèses de B.4
+  validées. Extension de B.3 à Sessions et Escouade (règle permanente du user : tout indicateur inter-matchs sur les trois
+  surfaces) renvoyée à l'agent ; revue de B.4 lancée (synchronisation, écritures, accès). Trois lignes ajoutées à
+  l'artefact des vérifications (ordre 1016 à 1018, « à venir »). Piste C fusionnée dans l'intégration, gates en cours.
+- 2026-11-29 — piste C close et fusionnée : C.1 à C.7 `[x]` (C.3 point 3, mesure en lecture des appels de peinture, au
+  pilote à la clôture). Gates du pilote sur l'intégration : build, vet, tests `service`, `api`, `contracttest`, `testutil`,
+  `archlint` verts ; `make generate-types` sans écart ; tsc (deux configurations) et garde des imports propres ; vitest
+  complet : 15 917 tests verts, 8 en échec par délai de 5 s sous charge (gardes qui balaient `src/`), les six fichiers
+  repassés seuls avec un délai long : 14 sur 14 verts. Découverte : les gardes web qui balaient `src/` dépassent 5 s
+  quand la machine est chargée (E.5 en traite une).

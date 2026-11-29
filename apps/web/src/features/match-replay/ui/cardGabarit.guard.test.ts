@@ -29,19 +29,14 @@ import { cheminCourt, fichierNomme, lire, nomDe, sourcesDeLaFeature } from '../t
 const COMPOSANTS_DE_LA_FICHE = new Set([
   'ReplayPlayerCard.tsx',
   'ReplayCardFx.tsx',
-  'ReplayWeaponsRow.tsx',
-  'ReplayInventoryRow.tsx',
+  'ReplayCardKit.tsx',
+  'ReplayCardBars.tsx',
   'ReplayCountersBadge.tsx',
-  'ReplayAbilityCell.tsx',
-  'ReplayVitality.tsx',
-  'ReplayObjectiveMark.tsx',
-  // La ligne de la colonne des équipes (gabarit « ligne ») : ses cotes viennent de `GABARIT_LIGNE`.
-  'ReplayRosterRow.tsx',
-  'ReplayRosterCells.tsx',
+  'ReplayObjectiveGlyph.tsx',
+  'ReplayTileActionButtons.tsx',
+  'ficheVars.ts',
+  // La colonne du Standard : ses cotes viennent de `COTES_COLONNE_FICHES` et `GABARIT_FICHE`.
   'ReplayRosterColumn.tsx',
-  'ReplayRosterRowDetail.tsx',
-  // La fiche compacte de la Grande équipe : ses cotes viennent de `GABARIT_FICHE_COMPACTE`.
-  'ReplayCompactCard.tsx',
   // La rangée des équipes du Cinéma : ses cotes viennent de `COTES_RANGEE` et `COTES_RANGEE_GRANDE_EQUIPE`.
   'ReplayTeamsRow.tsx',
 ])
@@ -61,7 +56,7 @@ function composants(): string[] {
 }
 
 describe('garde-rail : les cotes de la fiche vivent dans model/cardGabarit.ts', () => {
-  it('les quatorze composants de la fiche, de la ligne et de la rangée existent tous — sans quoi ce garde ne garderait rien', () => {
+  it('les composants de la fiche, de la colonne et de la rangée existent tous — sans quoi ce garde ne garderait rien', () => {
     expect(new Set(composants().map(nomDe))).toEqual(COMPOSANTS_DE_LA_FICHE)
   })
 
@@ -87,13 +82,20 @@ describe('garde-rail : les cotes de la fiche vivent dans model/cardGabarit.ts', 
     expect(fautifs).toEqual([])
   })
 
-  it('et le foyer canonique déclare bien les gabarits et les cotes de la rangée, sans gabarit normal', () => {
+  it('et le foyer canonique déclare bien le gabarit des trois formes, les cotes des cellules et de la rangée', () => {
     const src = lire(fichierNomme('cardGabarit.ts'))
-    expect(src).not.toMatch(/GABARIT_NORMAL/)
-    expect(src).toMatch(/export const GABARIT_COMPACT: CardGabarit/)
-    expect(src).toMatch(/export const GABARIT_LIGNE: LigneGabarit/)
-    expect(src).toMatch(/export const GABARIT_FICHE_COMPACTE: FicheCompacteGabarit/)
+    expect(src).not.toMatch(/GABARIT_NORMAL|GABARIT_COMPACT|GABARIT_LIGNE|GABARIT_FICHE_COMPACTE/)
+    expect(src).toMatch(/export const GABARIT_FICHE: Readonly<Record<FicheForme, FicheGabarit>>/)
+    expect(src).toMatch(/export const COTES_KIT = /)
     expect(src).toMatch(/export const COTES_RANGEE = /)
     expect(src).toMatch(/export const COTES_RANGEE_GRANDE_EQUIPE = /)
+    expect(src).toMatch(/export const COTES_COLONNE_FICHES = /)
+  })
+
+  it('l’ancien dépli du joueur suivi et les anciennes formes de fiche ne reviennent pas', () => {
+    const noms = new Set(sourcesDeLaFeature().map(nomDe))
+    for (const ancien of ['ReplayRosterRow.tsx', 'ReplayRosterRowDetail.tsx', 'ReplayCompactCard.tsx', 'ReplayRosterCells.tsx']) {
+      expect(noms.has(ancien), ancien).toBe(false)
+    }
   })
 })

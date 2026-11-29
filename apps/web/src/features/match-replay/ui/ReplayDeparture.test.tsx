@@ -2,7 +2,7 @@
  * ReplayDeparture.test.tsx — LA FICHE D'UN JOUEUR PARTI.
  *
  * Un joueur dont le corps est supprimé sans lâcher ni compte à rebours, puis dont la présence se ferme, a
- * QUITTÉ la partie : sa fiche, sa tuile compacte et sa ligne le disent (« a quitté la partie »), sans
+ * QUITTÉ la partie : sa fiche, dans ses trois formes, le dit (« a quitté la partie »), sans
  * « Éliminé », sans « Hors film », sans compte à rebours. Un joueur mort (compte à rebours lu) garde son état.
  * Alpha vit sur [0, 100] ; sa présence se ferme à l'image 200, dans un document de 300 images de 100 ms.
  */
@@ -14,18 +14,18 @@ import { NO_ALLEGIANCE } from '@/lib/replay/filmAllegiance'
 import { buildPlayers } from '@/lib/replay/rosterLogic'
 import { vitalityPresence } from '@/lib/replay/playerState'
 
-import { ReplayCompactCard, type CompactForm } from './ReplayCompactCard'
+import { ReplayPlayerCard } from './ReplayPlayerCard'
 import { ReplayPlayerNow } from './ReplayPlayerNow'
-import { EliminatedBox } from './ReplayVitality'
 import { useCardScene } from '../hooks/useCardScene'
 import { REPLAY_TEXT } from '../i18n/i18n'
-import { cardChrome, SEAT_WAITING_CHROME } from '../model/playerCardFx'
+import type { FicheForme } from '../model/cardGabarit'
+import { readInstantScoreSeries } from '../model/playerInstantScore'
 import { playerNowReadings } from '../model/playerNowReadings'
 import { respawnText } from '../model/rosterRowReadings'
 import { testReplayDoc } from '../test/testDoc'
 
 const T = REPLAY_TEXT.fr
-const FORMES: CompactForm[] = ['stacked', 'line']
+const FORMES: FicheForme[] = ['ligne', 'tuile', 'mini']
 
 /** Alpha : une vie [0, 100] finie par `fin` ; présence jusqu'à 200 ; un bot présent jusqu'au bout. */
 function document1(fin: 'deleted' | 'released', countdown = false, retour = false) {
@@ -46,11 +46,12 @@ function document1(fin: 'deleted' | 'released', countdown = false, retour = fals
   })
 }
 
-function Fiche({ doc, frame, form }: { doc: ReturnType<typeof document1>; frame: number; form: CompactForm }) {
+function Fiche({ doc, frame, forme }: { doc: ReturnType<typeof document1>; frame: number; forme: FicheForme }) {
   const players = useMemo(() => buildPlayers(doc, []), [doc])
   const scene = useCardScene(doc, players)
+  const scores = useMemo(() => readInstantScoreSeries(doc, players), [doc, players])
   const player = players.find((p) => p.xuid === 'A')!
-  return <ReplayCompactCard doc={doc} player={player} scene={scene} frame={frame} locale="fr" form={form} ally={NO_ALLEGIANCE.ofTeam(0)} onCard={vi.fn()} />
+  return <ReplayPlayerCard doc={doc} player={player} scene={scene} scores={scores} frame={frame} locale="fr" forme={forme} ally={NO_ALLEGIANCE.ofTeam(0)} onCard={vi.fn()} />
 }
 
 function lecture(doc: ReturnType<typeof document1>, frame: number) {
@@ -58,26 +59,29 @@ function lecture(doc: ReturnType<typeof document1>, frame: number) {
   return playerNowReadings({ player, doc, frame, presence: vitalityPresence(doc), locale: 'fr' })
 }
 
-describe.each(FORMES)('la tuile compacte d’un joueur parti — forme %s', (form) => {
-  it('dit « a quitté la partie » à la place du compte à rebours, dans une habit de place sans joueur', () => {
-    render(<Fiche doc={document1('deleted')} frame={150} form={form} />)
+describe.each(FORMES)('la fiche d’un joueur parti — forme %s', (forme) => {
+  it('dit « a quitté la partie » à la place du compte à rebours, dans l’habit d’une place sans joueur', () => {
+    render(<Fiche doc={document1('deleted')} frame={150} forme={forme} />)
     const f = screen.getByTitle('Alpha').closest('[data-replay-player-card]') as HTMLElement
     const mot = within(f).getByText(T.presenceLeft)
     expect(mot.getAttribute('title')).toBe(T.presenceLeft)
     expect(within(f).queryByText(T.goneLabel)).toBeNull()
     expect(within(f).queryByText(/^Réapp\./)).toBeNull()
-    expect(f.style.borderStyle).toBe('dashed')
+    // L'habit d'une place sans joueur (tiretée, par la feuille de la fiche), pas la teinte de la mort.
+    expect(f.className).toContain('rc--seat')
+    expect(f.className).not.toContain('rc--dead')
   })
 
   it('avant le départ de sa vie, et après la fermeture de sa présence : aucune mention de départ', () => {
-    render(<Fiche doc={document1('deleted')} frame={50} form={form} />)
+    render(<Fiche doc={document1('deleted')} frame={50} forme={forme} />)
     expect(screen.queryByText(T.presenceLeft)).toBeNull()
   })
 
   it('un joueur mort (lâcher de commande, compte à rebours lu) garde « Réapp. » ou « Hors film » : jamais « a quitté »', () => {
-    render(<Fiche doc={document1('released', true)} frame={150} form={form} />)
+    render(<Fiche doc={document1('released', true)} frame={150} forme={forme} />)
     expect(screen.queryByText(T.presenceLeft)).toBeNull()
-    expect(screen.getByText(T.goneLabel)).toBeTruthy()
+    // La ligne écrit la phrase entière, la tuile et la mini le mot court.
+    expect(screen.getByText(forme === 'ligne' ? `${T.goneLabel} · ${T.goneValue}` : T.goneLabel)).toBeTruthy()
   })
 })
 
@@ -94,26 +98,13 @@ describe('l’encadré et le bloc « À l’instant » d’un joueur parti', () 
     expect(screen.queryByText(T.goneValue)).toBeNull()
   })
 
-  it('l’encadré de la tuile compacte (31) dit le départ ; le mort garde « Éliminé » avec son compte', () => {
-    const parti = lecture(doc, 150).state
-    const vue = render(<EliminatedBox state={parti} doc={doc} frame={150} locale="fr" bodyPx={31} />)
-    expect(screen.getByText(T.presenceLeft)).toBeTruthy()
-    expect(screen.queryByText(T.eliminatedLabel)).toBeNull()
-    expect(screen.queryByText(T.goneLabel)).toBeNull()
-    vue.unmount()
-    const mortDoc = document1('released', true, true)
-    const mort = lecture(mortDoc, 150).state
-    render(<EliminatedBox state={mort} doc={mortDoc} frame={150} locale="fr" bodyPx={31} />)
-    expect(screen.getByText(T.eliminatedLabel)).toBeTruthy()
-    expect(screen.getByTitle(T.respawnIn)).toBeTruthy()
-    expect(screen.queryByText(T.presenceLeft)).toBeNull()
-  })
-
-  it('la ligne de la colonne dit « a quitté la partie » ; l’habit de la tuile n’est plus celui de la mort', () => {
+  it('le texte de la fiche dit « a quitté la partie » ; un joueur mort n’est pas un joueur parti', () => {
     const parti = lecture(doc, 150).state
     expect(parti.departed).toBe(true)
     expect(respawnText(parti, doc, 150, T)).toBe(T.presenceLeft)
-    expect(cardChrome(parti.alive, parti.departed)).toEqual(SEAT_WAITING_CHROME)
-    expect(cardChrome(false, false)).not.toEqual(SEAT_WAITING_CHROME)
+    const mortDoc = document1('released', true, true)
+    const mort = lecture(mortDoc, 150).state
+    expect(mort.departed).toBe(false)
+    expect(respawnText(mort, mortDoc, 150, T)).toContain(T.respawnIn)
   })
 })

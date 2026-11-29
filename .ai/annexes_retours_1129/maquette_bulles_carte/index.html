@@ -112,17 +112,12 @@ details.rule li::marker{color:var(--muted-foreground)}
 </style>
 
 <div id="mq" role="region" aria-label="Bandeau de la maquette">
-  <div class="mq-line"><b>Bulles et étiquettes sur la carte du rejeu</b> : tout ce qui s’écrit sur la carte suit un seul langage et un seul placement. « Avant » redessine le rendu actuel de l’application ; « Après » montre la direction choisie.</div>
+  <div class="mq-line"><b>Bulles et plaques de frag sur la carte du rejeu</b> : deux familles d’écrits, un seul langage (même police, même fond sombre, même placement sans chevauchement). La bulle de réplique est au-dessus du pion, arrondie, avec une queue ; la plaque de frag est sous le pion, presque carrée, sans queue, reliée par des équerres fines. « Avant » redessine le rendu actuel de l’application.</div>
   <div class="mq-row">
     <div class="mq-grp"><span class="mq-lab" id="l-ver">Version</span>
       <div class="mq-seg" role="group" aria-labelledby="l-ver">
         <button type="button" data-mq="ver" data-v="before" aria-pressed="false">Avant (l’app aujourd’hui)</button>
         <button type="button" data-mq="ver" data-v="after" aria-pressed="true">Après</button>
-      </div></div>
-    <div class="mq-grp"><span class="mq-lab" id="l-dir">Direction</span>
-      <div class="mq-seg" role="group" aria-labelledby="l-dir">
-        <button type="button" data-mq="dir" data-v="A" aria-pressed="true">A · Plaques (recommandée)</button>
-        <button type="button" data-mq="dir" data-v="B" aria-pressed="false">B · Annotations</button>
       </div></div>
     <div class="mq-grp"><span class="mq-lab" id="l-bg">Fond</span>
       <div class="mq-seg" role="group" aria-labelledby="l-bg">
@@ -150,7 +145,7 @@ details.rule li::marker{color:var(--muted-foreground)}
         <button type="button" data-mq="speed" data-v="2" aria-pressed="false">2×</button>
         <button type="button" data-mq="speed" data-v="4" aria-pressed="false">4×</button>
       </div></div>
-    <label class="mq-chk"><input type="checkbox" id="floor"> Proposition : une bulle reste au moins 1,4 s à l’écran, quelle que soit la vitesse</label>
+    <span class="mq-lab">Bulles : de 0,5× à 2× elles suivent le film avec au moins 1 s à l’écran ; à 4×, aucune bulle (comme les voix). Les répliques restent dans le fil.</span>
   </div>
 </div>
 
@@ -188,8 +183,9 @@ details.rule li::marker{color:var(--muted-foreground)}
       <div class="in">
         <ol>
           <li><b>Chaque écrit a une place d’essai autour de son pion</b> : en dessous, au-dessus, à droite, à gauche, puis les quatre diagonales. L’ordre dépend de l’écrit : une réplique préfère le dessus, un nom le dessous.</li>
-          <li><b>Les écrits se posent par ordre d’importance</b> : les deux étiquettes du frag, puis les noms de ceux qui parlent, puis les bulles, puis tous les autres noms. Un écrit ne se pose jamais sur un autre écrit, sur un pion ni sur une équerre.</li>
-          <li><b>Pour un frag, chacun part du côté opposé à l’autre</b> : en mêlée, le tueur prend le côté qui s’éloigne de la victime, et la victime le côté inverse. Si les deux pions sont superposés, le tueur va au-dessus et la victime en dessous.</li>
+          <li><b>Les écrits se posent par ordre d’importance</b> : les plaques de frag, puis les noms de ceux qui parlent, puis les bulles (la plus récente d’abord), puis tous les autres noms. Un écrit ne se pose jamais sur un autre écrit, sur un pion (anneaux d’étage compris) ni sur une équerre.</li>
+          <li><b>Une plaque de frag se pose sous son pion</b>, sur le côté quand la place manque, jamais avec une queue. En mêlée, chacun part du côté opposé à l’autre ; pions superposés : tueur dessus, victime dessous. Les équerres fines, à la couleur du camp, se posent au-delà du dernier anneau d’étage du pion et lient la plaque au pion.</li>
+          <li><b>Une bulle se pose au-dessus de son pion</b>, avec sa queue tournée vers lui. Pendant la mise en valeur d’un frag, elle passe en retrait (55 %, sous le voile). Un joueur n’a jamais deux bulles : la nouvelle remplace l’ancienne. Si deux bulles se croisent faute de place, la plus ancienne s’efface la première.</li>
           <li><b>Si toutes les places proches sont prises</b>, l’écrit essaie les mêmes positions un cran plus loin, puis deux crans. Quand il est écarté de son pion, un trait de rappel le relie au pion.</li>
           <li><b>Au bord de la carte</b>, une place qui dépasse du cadre est écartée au profit d’une place entière ; à défaut, l’écrit est repoussé de la marge (6 px) et le trait de rappel fait le lien.</li>
           <li><b>Un nom qui ne trouve aucune place</b> est d’abord abrégé (sept lettres et une ellipse), puis masqué. Il revient dès que le zoom lui laisse de la place. Le pion garde sa couleur.</li>
@@ -213,20 +209,19 @@ var FF = 'ui-sans-serif, system-ui, sans-serif';
 
 /* Pion : noyau, bande, filet (cotes réelles de l'app, en pixels d'écran, indépendantes du zoom). */
 var CORE = 3.4, BAND = 1.0, RIM = 0.7;
-var PAWN_EDGE = CORE + BAND + RIM;          /* 5,1 */
+var PAWN_EDGE = CORE + BAND + RIM;          /* 5,1 (pion au sol) */
 var PAWN_KEEP = 7;                           /* demi-côté de la zone interdite autour d'un pion */
 var VEIL_R = 34, VEIL_A = 0.1, BR_HALF = 22, BR_ARM = 8, BR_W = 3;
 
 /* Vie d'une bulle (temps du film, ms) : celle de l'app. */
-var LIFE = 2600, FADE_IN = 150, FADE_OUT = 500, FLOOR_REAL = 1400;
+var LIFE = 2600, FADE_IN = 150, FADE_OUT = 500;
 
 /* Cotes de la direction A (plaques) et B (annotations). */
 var K = {
-  name: { size: 9, weight: 600, stroke: 2.6, gap: 8, h: 12, halo: 3 },
-  bub: { size: 12, weight: 500, lineH: 15, padX: 9, slot: 12, slotGap: 6, radius: 6, tailLen: 6, tailBase: 9, gap: 13, edge: 1 },
-  bubB: { weight: 600, gap: 12, stroke: 3.2 },
-  frag: { size: 12, weight: 700, h: 22, padX: 9, glyphGap: 6, weaponW: 20, weaponH: 9, cross: 9, gap: 5, radius: 6 },
-  fragB: { h: 21, pad: 3, rule: 3 },
+  name: { size: 9, weight: 600, stroke: 2.6, gap: 2.9, h: 12, halo: 3 },
+  bub: { size: 12, weight: 500, lineH: 15, padX: 9, slot: 12, slotGap: 6, radius: 6, tailLen: 6, tailBase: 9, gap: 7.9, edge: 1, retreat: 0.55 },
+  frag: { size: 11, weight: 600, h: 18, padX: 7, glyphGap: 5, weaponW: 17, weaponS: 0.85, disc: 6, cross: 7, radius: 2, gap: 4 },
+  br: { arm: 5, min: 11, over: 3.5, minOver: 2.5, w: 1 },
   margin: 6, nameMargin: 2, sep: 3
 };
 
@@ -338,15 +333,16 @@ function chatterAlpha(age, life, fi, fo, reduced) {
   if (age > life - fo) return Math.max(0, (life - age) / fo);
   return 1;
 }
-/* Durées d'une bulle selon la vitesse : l'app (film) ou la proposition (plancher de lecture en temps réel). */
-function lifeParams(speed, floorOn) {
-  if (!floorOn) return { life: LIFE, fi: FADE_IN, fo: FADE_OUT };
-  var sp = Math.max(1, speed);
-  return { life: Math.max(LIFE, FLOOR_REAL * speed), fi: FADE_IN * sp, fo: FADE_OUT * sp };
+/* Durée d'une bulle : 2,6 s de film comme dans l'app, jamais moins d'1 s à l'écran ; fondus de 150 et 500 ms de film comme aujourd'hui.
+   De 0,5x à 2x le plancher ne joue pas (1,3 s à 2x) ; au-delà de 2x la carte n'affiche plus de bulle. */
+var MIN_REAL_MS = 1000;
+function lifeParams(speed) {
+  var sp = speed > 0 ? speed : 1, life = Math.max(LIFE, MIN_REAL_MS * sp);
+  return { life: life, fi: FADE_IN, fo: FADE_OUT, realMs: life / sp };
 }
 
 /* ====================== SCÉNARIOS (coordonnées du fond, 760 x 564) ====================== */
-function P(id, name, team, x, y) { return { id: id, name: name, team: team, x: x, y: y }; }
+function P(id, name, team, x, y, fl) { return { id: id, name: name, team: team, x: x, y: y, fl: fl || 0 }; }
 function battle() {
   var names = 'ABCDEFGHIJKLMNOPQRSTUVWX'.split('').map(function (c) { return 'Joueur ' + c; });
   names[7] = 'Joueur Longueur'; names[16] = 'Joueur Longnom1';
@@ -366,9 +362,10 @@ function battle() {
   return pts;
 }
 var BATTLE = battle();
+[[3, 1], [5, 1], [11, 2], [15, 1], [19, 2]].forEach(function (r) { BATTLE[r[0]].fl = r[1]; });
 var SC = [
   { id: 'seule', label: 'Réplique seule', focus: [360, 208], zoom: 2.0, pin: null,
-    pawns: [P('a', 'Joueur A', 'a', 360, 208), P('b', 'Joueur B', 'a', 371, 197), P('c', 'Joueur C', 'e', 340, 220), P('d', 'Joueur Longueur', 'e', 392, 214)],
+    pawns: [P('a', 'Joueur A', 'a', 360, 208), P('b', 'Joueur B', 'a', 371, 197, 1), P('c', 'Joueur C', 'e', 340, 220), P('d', 'Joueur Longueur', 'e', 392, 214)],
     bubbles: [{ pawn: 'a', t0: 300, voice: true, text: 'Ennemi en vue, côté gauche, attention à vous !' }],
     kills: [], fil: [['07:41', 'Joueur A', 'Ennemi en vue, côté gauche, attention à vous !']] },
   { id: 'deux', label: 'Deux répliques proches', focus: [356, 207], zoom: 2.6, pin: null,
@@ -376,18 +373,23 @@ var SC = [
     bubbles: [{ pawn: 'd', t0: 250, voice: true, text: 'Équipier à terre, je le couvre.' }, { pawn: 'e', t0: 700, voice: false, text: 'Mon bouclier est tombé !' }],
     kills: [], fil: [['12:03', 'Joueur D', 'Équipier à terre, je le couvre.'], ['12:04', 'Joueur E', 'Mon bouclier est tombé !']] },
   { id: 'distance', label: 'Frag à distance', focus: [480, 207], zoom: 1.7, pin: null,
-    pawns: [P('f', 'Joueur F', 'a', 522, 205), P('g', 'Joueur G', 'e', 440, 213), P('h', 'Joueur H', 'a', 482, 198), P('i', 'Joueur I', 'e', 405, 209)],
+    pawns: [P('f', 'Joueur F', 'a', 522, 205, 2), P('g', 'Joueur G', 'e', 440, 213), P('h', 'Joueur H', 'a', 482, 198, 1), P('i', 'Joueur I', 'e', 405, 209)],
     bubbles: [], kills: [{ killer: 'f', victim: 'g', weapon: 'Fusil de combat', at: '03:18' }], fil: [] },
   { id: 'melee', label: 'Frag en mêlée', focus: [361, 209], zoom: 3.0, pin: null,
-    pawns: [P('a', 'Joueur A', 'a', 360, 208), P('d', 'Joueur Longueur', 'e', 364.5, 210), P('c', 'Joueur C', 'a', 373, 205), P('k', 'Joueur K', 'e', 349, 215)],
+    pawns: [P('a', 'Joueur A', 'a', 360, 208), P('d', 'Joueur Longueur', 'e', 364.5, 210, 1), P('c', 'Joueur C', 'a', 373, 205), P('k', 'Joueur K', 'e', 349, 215)],
     bubbles: [], kills: [{ killer: 'a', victim: 'd', weapon: 'Mêlée', at: '08:52' }], fil: [] },
   { id: 'bord', label: 'Frag au bord de la carte', focus: [647, 295], zoom: 2.2, pin: { right: 44, top: 64 },
-    pawns: [P('l', 'Joueur L', 'e', 640, 290), P('n', 'Joueur Longnom1', 'a', 655, 300), P('m', 'Joueur M', 'a', 626, 281)],
+    pawns: [P('l', 'Joueur L', 'e', 640, 290), P('n', 'Joueur Longnom1', 'a', 655, 300, 1), P('m', 'Joueur M', 'a', 626, 281)],
     bubbles: [], kills: [{ killer: 'l', victim: 'n', weapon: 'Fusil à pompe', at: '05:07' }], fil: [] },
   { id: 'melee-rep', label: 'Mêlée + réplique en même temps', focus: [361, 208], zoom: 3.0, pin: null,
-    pawns: [P('a', 'Joueur A', 'a', 360, 208), P('g', 'Joueur G', 'e', 363, 206.5), P('c', 'Joueur C', 'a', 349, 213), P('k', 'Joueur Longnom1', 'e', 376, 213)],
+    pawns: [P('a', 'Joueur A', 'a', 360, 208), P('g', 'Joueur G', 'e', 363, 206.5, 1), P('c', 'Joueur C', 'a', 349, 213), P('k', 'Joueur Longnom1', 'e', 376, 213)],
     bubbles: [{ pawn: 'c', age: 700, voice: true, text: 'Je m’en occupe.' }, { pawn: 'a', age: 1400, voice: true, text: 'Bien joué, on continue comme ça !' }, { pawn: 'k', age: 2250, voice: false, text: 'Ils reculent, poussez !' }],
     kills: [{ killer: 'a', victim: 'g', weapon: 'Mêlée', at: '09:30' }], fil: [] },
+  { id: 'deux-frags', label: 'Deux frags rapprochés + deux répliques', focus: [362, 205], zoom: 2.8, pin: null, together: true,
+    pawns: [P('a', 'Joueur A', 'a', 350, 206), P('g', 'Joueur G', 'e', 366, 209, 1), P('e', 'Joueur E', 'e', 386, 212), P('c', 'Joueur C', 'a', 377, 200, 2),
+      P('k', 'Joueur K', 'e', 338, 216), P('b', 'Joueur B', 'a', 360, 192)],
+    bubbles: [{ pawn: 'b', age: 600, voice: true, text: 'Ennemi en vue, côté gauche !' }, { pawn: 'k', age: 1500, voice: false, text: 'Je m’en occupe.' }],
+    kills: [{ killer: 'a', victim: 'g', weapon: 'Fusil de combat', at: '09:12' }, { killer: 'e', victim: 'c', weapon: 'Pistolet', at: '09:13' }], fil: [] },
   { id: 'bataille', label: 'Grande bataille (24 pions)', focus: [369, 210], zoom: 2.0, pin: null,
     pawns: BATTLE,
     bubbles: [{ pawn: 'b2', age: 500, voice: true, text: 'Drapeau en vue.' }, { pawn: 'b9', age: 1200, voice: true, text: 'Ils arrivent par le haut, attention !' }, { pawn: 'b17', age: 2000, voice: false, text: 'On les tient !' }],
@@ -397,19 +399,24 @@ SC.forEach(function (s) {
   s.timed = s.bubbles.some(function (b) { return b.age == null; });
   s.t0max = s.bubbles.reduce(function (m, b) { return b.t0 != null ? Math.max(m, b.t0) : m; }, 0);
 });
-function scenarioDefaultKill(s) { return s.kills[0] || null; }
+/* Les paires (tueur, victime) mises en valeur : celle qu'on a choisie, ou toutes (scénario de contrainte). */
+function focusOf(s, sel) {
+  var ks = sel === 'all' ? s.kills : (s.kills[sel] ? [s.kills[sel]] : []);
+  return ks.length ? ks.map(function (k) { return { killer: k.killer, victim: k.victim }; }) : null;
+}
 
 /* ====================== MISE EN PAGE : un seul moteur de placement ====================== */
-var DIRS = { B: [0, 1], A: [0, -1], R: [1, 0], L: [-1, 0], BR: [1, 1], BL: [-1, 1], AR: [1, -1], AL: [-1, -1] };
+var DIRS = { C: [0, 0], B: [0, 1], A: [0, -1], R: [1, 0], L: [-1, 0], BR: [1, 1], BL: [-1, 1], AR: [1, -1], AL: [-1, -1] };
 var ORDER_BUB = ['A', 'B', 'R', 'L', 'AR', 'AL', 'BR', 'BL'];
 var ORDER_NAME = ['B', 'A', 'R', 'L', 'BR', 'BL', 'AR', 'AL'];
-var ORDER_FRAG = ['B', 'A', 'R', 'L', 'BR', 'BL', 'AR', 'AL'];
+var ORDER_FRAG = ['B', 'BR', 'BL', 'R', 'L', 'AR', 'AL', 'A'];
 
 function candRect(it, d, ring) {
-  var g = it.gap + ring * (it.h + 6), v = DIRS[d], x, y, gd;
-  if (d === 'B' || d === 'A') { x = it.ax - it.w / 2; y = v[1] > 0 ? it.ay + g : it.ay - g - it.h; }
+  var g = (it.gapFn ? it.gapFn(d) : it.gap) + ring * (it.h + 6), v = DIRS[d], x, y, gd;
+  if (d === 'C') { x = it.ax - it.w / 2; y = it.ay - it.h / 2; }
+  else if (d === 'B' || d === 'A') { x = it.ax - it.w / 2; y = v[1] > 0 ? it.ay + g : it.ay - g - it.h; }
   else if (d === 'R' || d === 'L') { y = it.ay - it.h / 2; x = v[0] > 0 ? it.ax + g : it.ax - g - it.w; }
-  else { gd = Math.max(g * 0.72, PAWN_KEEP + 1); x = v[0] > 0 ? it.ax + gd : it.ax - gd - it.w; y = v[1] > 0 ? it.ay + gd : it.ay - gd - it.h; }
+  else { gd = Math.max(g * 0.72, it.diagMin || PAWN_KEEP + 1); x = v[0] > 0 ? it.ax + gd : it.ax - gd - it.w; y = v[1] > 0 ? it.ay + gd : it.ay - gd - it.h; }
   return { x: x, y: y, w: it.w, h: it.h };
 }
 function evalCand(it, d, ring, E) {
@@ -448,7 +455,7 @@ function place(it, E) {
     s = e.hard * 1000 + e.soft * 0.5 + e.shift * 5 + i * 0.4;
     if (s < bestScore) { bestScore = s; best = e; }
   }
-  if (it.canOmit && (best.hard > 0 || best.shift > 8)) return null;
+  if (it.canOmit && (best.hard > 0 || best.shift > (it.maxShift != null ? it.maxShift : 8))) return null;
   E.mem[it.key] = { d: best.d, ring: best.ring };
   return best;
 }
@@ -457,84 +464,94 @@ function projectAll(F) {
   var pts = {}, i, p, q, m = 8;
   for (i = 0; i < F.pawns.length; i++) {
     p = F.pawns[i]; q = project(F.view, p.x, p.y);
-    pts[p.id] = { x: q.x, y: q.y, p: p, vis: q.x >= m && q.x <= F.W - m && q.y >= m && q.y <= F.H - m };
+    pts[p.id] = { x: q.x, y: q.y, p: p, edge: outerEdge(p.fl || 0), vis: q.x >= m && q.x <= F.W - m && q.y >= m && q.y <= F.H - m };
   }
   return pts;
 }
-function bracketHalf(pts, focus) {
-  var a = focus && pts[focus.killer], b = focus && pts[focus.victim];
-  if (a && b && a.vis && b.vis) return clamp(Math.hypot(a.x - b.x, a.y - b.y) / 2 - 2, 11, BR_HALF);
-  return BR_HALF;
-}
+/* Étages (floorRings.ts, markerOutline.ts) : le noyau grossit de 0,7 px par étage, le premier anneau se pose à 1,2 px du cerne,
+   le pas entre anneaux est de 2,8 px, un trait de 1 px qui pâlit de 18 % par anneau. */
+function markerCore(fl) { return CORE + 0.7 * fl; }
+function outlineR(fl) { return markerCore(fl) + BAND + RIM; }
+function floorRingR(r, fl) { return outlineR(fl) + 1.2 + 2.8 * (r - 1); }
+function outerEdge(fl) { return fl <= 0 ? outlineR(0) : floorRingR(fl, fl) + 0.5; }
 function teamOf(p, T) { return p.team === 'a' ? T.ally : T.enemy; }
 function onTeam(p, T) { return p.team === 'a' ? T.onAlly : T.onEnemy; }
 
-/* Pions, zones interdites, équerres : communs aux trois rendus. */
-function baseLayout(F, T, half) {
-  var pts = projectAll(F), discs = [], brackets = [], id, q;
+/* Pions, zones interdites, équerres : communs aux deux rendus. Équerres fines (après) : elles se posent à 3,5 px au-delà du bord de TOUT ce que
+   le pion dessine, anneaux d'étage compris, et se resserrent en mêlée sans jamais mordre sur le dernier anneau. */
+function baseLayout(F, T, old) {
+  var pts = projectAll(F), discs = [], brackets = [], pairs = F.focus || [];
   F.pawns.forEach(function (p) {
-    q = pts[p.id];
-    if (q.vis) discs.push({ x: q.x - PAWN_KEEP, y: q.y - PAWN_KEEP, w: PAWN_KEEP * 2, h: PAWN_KEEP * 2, pawn: p.id });
+    var q = pts[p.id], h = Math.max(PAWN_KEEP, q.edge + 1.9);
+    if (q.vis) discs.push({ x: q.x - h, y: q.y - h, w: h * 2, h: h * 2, pawn: p.id });
   });
-  if (F.focus) {
-    [F.focus.killer, F.focus.victim].forEach(function (pid) {
-      q = pts[pid];
-      if (q && q.vis) brackets.push({ id: pid, x: q.x, y: q.y, half: half, color: teamOf(q.p, T) });
+  pairs.forEach(function (pr) {
+    var a = pts[pr.killer], b = pts[pr.victim], both = !!(a && b && a.vis && b.vis), d = both ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    [a, b].forEach(function (q) {
+      if (!q || !q.vis) return;
+      var half;
+      if (old) half = BR_HALF;
+      else {
+        var nominal = Math.max(K.br.min, q.edge + K.br.over);
+        half = both ? clamp(d / 2 - 1.5, q.edge + K.br.minOver, nominal) : nominal;
+      }
+      brackets.push({ id: q.p.id, x: q.x, y: q.y, half: half, color: teamOf(q.p, T) });
     });
-  }
+  });
   return { W: F.W, H: F.H, pts: pts, discs: discs, brackets: brackets, labels: [], omitted: 0, overlaps: 0 };
 }
+/* Chevauchements : écrit contre écrit, écrit contre pion (anneaux d'étage compris), écrit contre équerres. */
 function countOverlaps(lay) {
-  var n = 0, i, j, a, b, L = lay.labels;
+  var n = 0, i, j, L = lay.labels, boxes = lay.discs.slice();
+  lay.brackets.forEach(function (b) { boxes.push({ x: b.x - b.half, y: b.y - b.half, w: b.half * 2, h: b.half * 2, bracket: true }); });
   for (i = 0; i < L.length; i++) {
     for (j = i + 1; j < L.length; j++) if (ov(L[i].rect, L[j].rect, 0) > 0.01) n++;
-    for (j = 0; j < lay.discs.length; j++) {
-      if (L[i].kind === 'name' && lay.discs[j].pawn === L[i].pawn) continue;
-      if (ov(L[i].rect, lay.discs[j], 0) > 0.01) n++;
+    for (j = 0; j < boxes.length; j++) {
+      if (L[i].kind === 'name' && boxes[j].pawn === L[i].pawn) continue;
+      if (ov(L[i].rect, boxes[j], 0) > 0.01) n++;
     }
   }
   return n;
 }
 
-/* --- Après : directions A et B --- */
-function layoutNew(F, T, mode, mem) {
-  var half = bracketHalf(projectAll(F), F.focus);
-  var lay = baseLayout(F, T, half), pts = lay.pts, E, B = mode === 'B';
-  var bounds = { x: 0, y: 0, w: F.W, h: F.H };
-  var obst = lay.discs.slice(), fk = null, fv = null, hidden = {};
-  lay.brackets.forEach(function (b) { obst.push({ x: b.x - b.half, y: b.y - b.half, w: b.half * 2, h: b.half * 2 }); });
-  E = { b: bounds, placed: [], obst: obst, mem: mem };
+/* --- Après : bulles et plaques de frag, deux familles qui se lisent au premier coup d'oeil --- */
+function layoutNew(F, T, mem) {
+  var pairs = F.focus || [], lay = baseLayout(F, T, false), pts = lay.pts, fz = K.frag;
+  var obst = lay.discs.slice(), hidden = {}, speakers = {}, halfOf = {}, E;
+  lay.brackets.forEach(function (b) { var r = b.half + 1.5; halfOf[b.id] = b.half; obst.push({ x: b.x - r, y: b.y - r, w: 2 * r, h: 2 * r }); });
+  E = { b: { x: 0, y: 0, w: F.W, h: F.H }, placed: [], obst: obst, mem: mem };
+  var fontPlate = fnt(fz.weight, fz.size);
 
-  /* 1. les étiquettes du frag : tueur puis victime */
-  if (F.focus) {
-    var k = pts[F.focus.killer], v = pts[F.focus.victim];
+  /* le côté opposé à l'autre acteur ; pions superposés : tueur dessus, victime dessous */
+  function awayOf(me, other, role) {
+    if (other && other.vis) {
+      var dx = me.x - other.x, dy = me.y - other.y, dd = Math.hypot(dx, dy);
+      if (dd >= 2) return { x: dx / dd, y: dy / dd };
+      return { x: 0, y: role === 'killer' ? -1 : 1 };
+    }
+    return { x: 0, y: 1 };
+  }
+  /* 1. les plaques de frag : SOUS le pion, sur le côté quand la place manque, sans queue */
+  pairs.forEach(function (pr, pi) {
+    var k = pts[pr.killer], v = pts[pr.victim];
     [['killer', k, v], ['victim', v, k]].forEach(function (row) {
       var role = row[0], me = row[1], other = row[2];
       if (!me || !me.vis) return;
       hidden[me.p.id] = true;
-      var fz = K.frag, fnt0 = fnt(fz.weight, fz.size), m = inkOf(fnt0, me.p.name), glyphW = role === 'killer' ? fz.weaponW : fz.cross;
-      var w, h;
-      if (B) { w = K.fragB.pad * 2 + glyphW + fz.glyphGap + m.ink; h = K.fragB.h; }
-      else { w = fz.padX * 2 + glyphW + fz.glyphGap + m.ink; h = fz.h; }
-      var ax = me.x, ay = me.y, aw = { x: 0, y: 0 };
-      if (other && other.vis) {
-        var dx = me.x - other.x, dy = me.y - other.y, dd = Math.hypot(dx, dy);
-        if (dd >= 2) { aw = { x: dx / dd, y: dy / dd }; } else aw = { x: 0, y: role === 'killer' ? -1 : 1 };
-      } else aw = { x: 0, y: 1 };
-      var it = { key: role, ax: ax, ay: ay, w: w, h: h, gap: half + fz.gap, margin: K.margin, sep: K.sep, canOmit: false,
-        seq: seqOf(fragSeq(aw), 3) };
+      var m = inkOf(fontPlate, me.p.name), half = halfOf[me.p.id];
+      var pre = role === 'killer' ? fz.disc + fz.glyphGap + fz.weaponW + fz.glyphGap : fz.cross + fz.glyphGap;
+      var it = { key: role + pi, ax: me.x, ay: me.y, w: 2 * fz.padX + pre + m.ink, h: fz.h, gap: half + fz.gap, diagMin: half + 2, margin: K.margin, sep: K.sep,
+        canOmit: false, seq: seqOf(fragSeq(awayOf(me, other, role)), 3) };
       var res = place(it, E);
       E.placed.push(res.r);
-      var near = nearestOn(res.r, me);
-      var ld = Math.hypot(me.x - near.x, me.y - near.y) > half + 8 ? leaderTo(near, me, PAWN_EDGE + 1.5) : null;
-      lay.labels.push({ kind: role, pawn: me.p.id, rect: res.r, text: me.p.name, ink: m, font: fnt0, color: teamOf(me.p, T),
-        on: onTeam(me.p, T), leader: ld, w: w, glyphW: glyphW });
+      var near = nearestOn(res.r, me), far = Math.hypot(me.x - near.x, me.y - near.y) > half + fz.gap + 6;
+      lay.labels.push({ kind: role, pawn: me.p.id, rect: res.r, text: me.p.name, ink: m, font: fontPlate, color: teamOf(me.p, T), pre: pre,
+        leader: far ? leaderTo(near, me, half) : null });
     });
-  }
+  });
 
-  /* 2. les noms de ceux qui parlent (ils gardent leur place sous le pion), puis 3. les bulles, puis 4. les autres noms :
-     le niveau discret passe en dernier ; sans place, un nom s'abrège puis s'efface. */
-  var speakers = {};
+  /* 2. les noms de ceux qui parlent (ils gardent leur place sous le pion), 3. les bulles, 4. les autres noms ;
+     un nom sans place s'abrège, puis s'efface */
   F.bubbles.forEach(function (b) { if (pts[b.pawn] && pts[b.pawn].vis) speakers[b.pawn] = true; });
   var placeName = function (p) {
     var me = pts[p.id];
@@ -544,7 +561,7 @@ function layoutNew(F, T, mode, mem) {
     var res = null, text = null, m = null, i, it;
     for (i = 0; i < variants.length && !res; i++) {
       m = inkOf(font, variants[i]);
-      it = { key: 'n:' + p.id + ':' + i, ax: me.x, ay: me.y, w: m.ink + nz.halo, h: nz.h, gap: nz.gap, margin: K.nameMargin, sep: 1,
+      it = { key: 'n:' + p.id + ':' + i, ax: me.x, ay: me.y, w: m.ink + nz.halo, h: nz.h, gap: me.edge + nz.gap, margin: K.nameMargin, sep: 1,
         canOmit: true, seq: seqOf(ORDER_NAME, 1) };
       res = place(it, E); text = variants[i];
     }
@@ -553,35 +570,26 @@ function layoutNew(F, T, mode, mem) {
     lay.labels.push({ kind: 'name', pawn: p.id, rect: res.r, text: text, ink: m, font: font, color: teamOf(p, T), short: text !== p.name });
   };
   F.pawns.forEach(function (p) { if (speakers[p.id]) placeName(p); });
-
-  /* les bulles de réplique */
-  F.bubbles.forEach(function (b) {
+  lay.dropped = 0;
+  F.bubbles.slice().sort(function (a, b) { return (a.age || 0) - (b.age || 0); }).forEach(function (b) {
     var me = pts[b.pawn];
     if (!me || !me.vis) return;
-    speakers[b.pawn] = true;
-    var bz = K.bub, font = fnt(B ? K.bubB.weight : bz.weight, bz.size);
+    var bz = K.bub, font = fnt(bz.weight, bz.size);
     var maxW = clamp(F.W * 0.34, 100, 170), iconW = bz.slot + bz.slotGap;
     var lines = wrapLines(font, b.text, maxW - iconW, true);
     var blockW = lines.reduce(function (m, l, i) { return Math.max(m, l.ink + (i === 0 ? iconW : 0)); }, 0);
-    var w = B ? blockW + 6 : 2 * bz.padX + blockW;
-    var h = lines.length * bz.lineH + 7;
-    var it = { key: 'b:' + b.pawn, ax: me.x, ay: me.y, w: w, h: h, gap: B ? K.bubB.gap : bz.gap, margin: K.margin, sep: K.sep,
-      canOmit: false, seq: seqOf(ORDER_BUB, 3) };
+    var it = { key: 'b:' + b.pawn, ax: me.x, ay: me.y, w: 2 * bz.padX + blockW, h: lines.length * bz.lineH + 7, gap: me.edge + bz.gap, margin: K.margin, sep: K.sep,
+      canOmit: true, maxShift: Infinity, seq: seqOf(ORDER_BUB, 3) };
     var res = place(it, E);
+    if (!res) { lay.dropped++; return; }
     E.placed.push(res.r);
-    var L = { kind: 'bubble', pawn: b.pawn, rect: res.r, lines: lines, blockW: blockW, iconW: iconW, voice: b.voice, alpha: b.alpha, font: font,
-      color: teamOf(me.p, T), leader: null, tail: null };
-    if (B) {
-      var near = nearestOn(res.r, me);
-      L.leader = leaderTo(near, me, PAWN_EDGE + 1.5);
-    } else {
-      L.tail = tailFor(res.r, me, bz);
-      var ldr = leaderTo({ x: L.tail.tipX, y: L.tail.tipY }, me, PAWN_EDGE + 1.5);
-      L.leader = ldr && ldr.d > 3.5 ? ldr : null;
-    }
+    /* pendant la mise en valeur d'un frag, la bulle passe en retrait */
+    var L = { kind: 'bubble', pawn: b.pawn, rect: res.r, lines: lines, blockW: blockW, iconW: iconW, voice: b.voice, alpha: b.alpha * (pairs.length ? bz.retreat : 1), font: font,
+      color: teamOf(me.p, T), leader: null, tail: tailFor(res.r, me, bz) };
+    var ldr = leaderTo({ x: L.tail.tipX, y: L.tail.tipY }, me, me.edge + 1.5);
+    L.leader = ldr && ldr.d > 3.5 ? ldr : null;
     lay.labels.push(L);
   });
-
   F.pawns.forEach(function (p) { if (!speakers[p.id]) placeName(p); });
   lay.overlaps = countOverlaps(lay);
   return lay;
@@ -589,6 +597,7 @@ function layoutNew(F, T, mode, mem) {
 
 /* Le côté de la plaque tourné vers le pion, et où y poser la queue (jamais dans un coin arrondi). */
 function tailFor(r, a, bz) {
+  var edge = a.edge || PAWN_EDGE;
   var dxs = a.x < r.x ? r.x - a.x : (a.x > r.x + r.w ? a.x - (r.x + r.w) : 0);
   var dys = a.y < r.y ? r.y - a.y : (a.y > r.y + r.h ? a.y - (r.y + r.h) : 0);
   var side = dys >= dxs ? (a.y > r.y + r.h ? 'b' : (a.y < r.y ? 't' : 'b')) : (a.x > r.x + r.w ? 'r' : 'l');
@@ -598,7 +607,7 @@ function tailFor(r, a, bz) {
   var shift = clamp((horiz ? a.x : a.y) - pos, -4, 4), tipX, tipY;
   /* la queue s'allonge jusqu'à 2 px du pion (de 5 à 12 px) ; au-delà, un trait de rappel prend le relais */
   var dist = side === 'b' ? a.y - (r.y + r.h) : side === 't' ? r.y - a.y : side === 'r' ? a.x - (r.x + r.w) : r.x - a.x;
-  var len = clamp(dist - PAWN_EDGE - 2, 5, 12);
+  var len = clamp(dist - edge - 2, 5, 12);
   if (side === 'b') { tipX = pos + shift; tipY = r.y + r.h + len; }
   else if (side === 't') { tipX = pos + shift; tipY = r.y - len; }
   else if (side === 'r') { tipX = r.x + r.w + len; tipY = pos + shift; }
@@ -629,10 +638,10 @@ function placeBubblesOld(specs, markers, cv) {
   return placed;
 }
 function layoutOld(F, T) {
-  var lay = baseLayout(F, T, BR_HALF), pts = lay.pts, hidden = {};
+  var lay = baseLayout(F, T, true), pts = lay.pts, hidden = {};
   /* étiquettes du frag : 27 px sous le pion, coin bas droit coupé, sans aucun évitement */
-  if (F.focus) {
-    [['killer', pts[F.focus.killer]], ['victim', pts[F.focus.victim]]].forEach(function (row) {
+  (F.focus || []).forEach(function (pr) {
+    [['killer', pts[pr.killer]], ['victim', pts[pr.victim]]].forEach(function (row) {
       var me = row[1], role = row[0];
       if (!me || !me.vis) return;
       hidden[me.p.id] = true;
@@ -642,7 +651,7 @@ function layoutOld(F, T) {
       lay.labels.push({ kind: role, pawn: me.p.id, rect: { x: me.x - w / 2, y: me.y + 27, w: w, h: h }, text: me.p.name, font: font,
         color: teamOf(me.p, T), glyphW: glyphW, gap: gap, textW: textW });
     });
-  }
+  });
   /* bulles : placement et mesure de l'app */
   var specs = [], meta = [];
   F.bubbles.forEach(function (b) {
@@ -670,9 +679,9 @@ function layoutOld(F, T) {
   F.pawns.forEach(function (p) {
     var me = pts[p.id];
     if (!me.vis || hidden[p.id]) return;
-    var font = fnt(OLD.nameW, OLD.nameSize), w = MEASURE(font, p.name).w;
-    lay.labels.push({ kind: 'name', pawn: p.id, rect: { x: me.x - w / 2 - 1.3, y: me.y + PAWN_EDGE + OLD.nameGap, w: w + 2.6, h: OLD.nameSize + 1.3 },
-      text: p.name, font: font, color: teamOf(p, T), cx: me.x, ty: me.y + PAWN_EDGE + OLD.nameGap });
+    var font = fnt(OLD.nameW, OLD.nameSize), w = MEASURE(font, p.name).w, ty = me.y + me.edge + OLD.nameGap;
+    lay.labels.push({ kind: 'name', pawn: p.id, rect: { x: me.x - w / 2 - 1.3, y: ty, w: w + 2.6, h: OLD.nameSize + 1.3 },
+      text: p.name, font: font, color: teamOf(p, T), cx: me.x, ty: ty });
   });
   lay.overlaps = countOverlaps(lay);
   return lay;
@@ -692,9 +701,16 @@ function rrPath(ctx, x, y, w, h, r) {
 function circle(ctx, x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
 
 function drawPawn(ctx, q, T) {
-  circle(ctx, q.x, q.y, CORE + BAND + RIM, T.rim);
-  circle(ctx, q.x, q.y, CORE + BAND, T.band);
-  circle(ctx, q.x, q.y, CORE, teamOf(q.p, T));
+  var fl = q.p.fl || 0, core = markerCore(fl), col = teamOf(q.p, T), r;
+  circle(ctx, q.x, q.y, core + BAND + RIM, T.rim);
+  circle(ctx, q.x, q.y, core + BAND, T.band);
+  circle(ctx, q.x, q.y, core, col);
+  /* anneaux d'étage : un par étage, 1 px, qui pâlissent vers l'extérieur (floorRings.ts) */
+  if (fl > 0) {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1;
+    for (r = 1; r <= fl; r++) { ctx.globalAlpha = 0.9 - 0.18 * (r - 1); ctx.beginPath(); ctx.arc(q.x, q.y, floorRingR(r, fl), 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+  }
 }
 function drawChevron(ctx, q, F, T) {
   var cx = F.W / 2, cy = F.H / 2, dx = q.x - cx, dy = q.y - cy, m = 12;
@@ -723,9 +739,9 @@ function drawSpeaker(ctx, x, y, size, color, halo) {
   });
   ctx.restore();
 }
-function drawWeapon(ctx, x, cy, color, halo) {
-  var y = cy - 4.5;
-  ctx.save(); ctx.translate(x, y);
+function drawWeapon(ctx, x, cy, color, halo, scale) {
+  var s = scale || 1, y = cy - 4.5 * s;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ctx.beginPath();
   ctx.moveTo(0, 3.2); ctx.lineTo(4.5, 2.5); ctx.lineTo(4.5, 6.2); ctx.lineTo(1.2, 6.8); ctx.closePath();
   ctx.rect(4.5, 2.5, 10.5, 3.6); ctx.rect(15, 3.3, 5, 1.3); ctx.rect(8, 1.2, 3.5, 1.3);
@@ -814,68 +830,44 @@ function drawBubbleA(ctx, L, T) {
   });
   ctx.restore();
 }
-/* ---- B : sous-titre sur contour sombre, filet de couleur, trait de rappel ---- */
-function drawBubbleB(ctx, L, T) {
-  var r = L.rect, bz = K.bub, n = L.lines.length, top = r.y + 2;
+/* ---- frag : une plaque sombre et sobre, sous le pion, sans queue, coins presque droits (rayon 2), 18 px ;
+   le camp tient dans une pastille, une croix fine ou le nom ; les équerres du pion font le lien ---- */
+function plateRect(ctx, r, alpha, T) {
+  rrPath(ctx, r.x, r.y, r.w, r.h, K.frag.radius);
   ctx.save();
-  ctx.globalAlpha = L.alpha;
-  drawLeader(ctx, L.leader, L.color, T.band);
-  var bx = r.x + r.w / 2;
-  L.lines.forEach(function (ln, i) {
-    var cy = top + bz.lineH * (i + 0.5), tx = bx;
-    if (i === 0) {
-      var left = bx - (L.iconW + ln.ink) / 2, sx = left + bz.slot / 2;
-      if (L.voice) drawSpeaker(ctx, sx, cy, bz.slot, L.color, T.band);
-      else { circle(ctx, sx, cy, 4.6, T.band); circle(ctx, sx, cy, 3.2, L.color); }
-      tx = left + L.iconW + ln.ink / 2;
-    }
-    haloCentered(ctx, ln.t, L.font, tx, cy, T.onScrim, T.stroke, K.bubB.stroke);
-  });
-  var ry = top + n * bz.lineH + 1;
-  ctx.fillStyle = T.band; ctx.fillRect(r.x + 2, ry - 1, r.w - 4, 4);
-  ctx.fillStyle = L.color; ctx.fillRect(r.x + 3, ry, r.w - 6, 2);
+  var a0 = ctx.globalAlpha;
+  ctx.fillStyle = T.card; ctx.globalAlpha = a0 * alpha * 0.97; ctx.fill();
+  ctx.globalAlpha = a0 * alpha * 0.34; ctx.lineWidth = K.bub.edge; ctx.strokeStyle = T.fg; ctx.stroke();
   ctx.restore();
 }
-/* ---- étiquettes du frag ---- */
-function drawFragA(ctx, L, T, elapsed) {
-  var r = L.rect, fz = K.frag, cy = r.y + r.h / 2, killer = L.kind === 'killer';
+function drawThin(ctx, ld, color, dark) {
+  if (!ld) return;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(ld.x1, ld.y1); ctx.lineTo(ld.x2, ld.y2);
+  ctx.globalAlpha *= 0.4; ctx.lineWidth = 2.4; ctx.strokeStyle = dark; ctx.stroke();
+  ctx.globalAlpha /= 0.4; ctx.lineWidth = 1; ctx.strokeStyle = color; ctx.stroke();
+  ctx.restore();
+}
+function drawFragPlate(ctx, L, T, elapsed) {
+  var r = L.rect, fz = K.frag, cy = r.y + r.h / 2, killer = L.kind === 'killer', left = r.x + fz.padX;
   ctx.save();
   applyPose(ctx, r.x + r.w / 2, cy, popPose(elapsed));
-  drawLeader(ctx, L.leader, L.color, T.band);
-  rrPath(ctx, r.x, r.y, r.w, r.h, fz.radius);
-  ctx.save(); ctx.globalAlpha *= 0.6; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = T.stroke; ctx.stroke(); ctx.restore();
-  ctx.fillStyle = killer ? L.color : T.band; ctx.fill();
-  if (!killer) {
-    ctx.save(); rrPath(ctx, r.x, r.y, r.w, r.h, fz.radius); ctx.clip();
-    ctx.strokeStyle = L.color; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.restore();
-  }
-  var ink = killer ? L.on : L.color, gx = r.x + fz.padX;
-  if (killer) drawWeapon(ctx, gx, cy, ink, null); else drawCross(ctx, gx + fz.cross / 2, cy, fz.cross, ink, 2, null);
-  ctx.fillStyle = ink;
-  textCentered(ctx, L.text, L.font, gx + L.glyphW + fz.glyphGap + L.ink.ink / 2, cy);
-  ctx.restore();
-}
-function drawFragB(ctx, L, T, elapsed) {
-  var r = L.rect, fz = K.frag, zb = K.fragB, killer = L.kind === 'killer', top = r.y + 1;
-  var rowCy = top + 7.5, gx = r.x + zb.pad;
-  ctx.save();
-  applyPose(ctx, r.x + r.w / 2, r.y + r.h / 2, popPose(elapsed));
-  drawLeader(ctx, L.leader, L.color, T.band);
-  if (killer) drawWeapon(ctx, gx, rowCy, T.onScrim, T.band); else drawCross(ctx, gx + fz.cross / 2, rowCy, fz.cross, L.color, 2, T.band);
-  var tcx = gx + L.glyphW + fz.glyphGap + L.ink.ink / 2;
-  haloCentered(ctx, L.text, L.font, tcx, rowCy, killer ? T.onScrim : L.color, T.stroke, 3.4);
+  drawThin(ctx, L.leader, L.color, T.band);
+  plateRect(ctx, r, killer ? 1 : 0.8, T);
+  var a0 = ctx.globalAlpha;
   if (killer) {
-    ctx.fillStyle = T.band; ctx.fillRect(r.x + 1, r.y + r.h - zb.rule - 2, r.w - 2, zb.rule + 2);
-    ctx.fillStyle = L.color; ctx.fillRect(r.x + 2, r.y + r.h - zb.rule - 1, r.w - 4, zb.rule);
-  }
+    circle(ctx, left + fz.disc / 2, cy, fz.disc / 2, L.color);
+    ctx.globalAlpha = a0 * 0.8; drawWeapon(ctx, left + fz.disc + fz.glyphGap, cy, T.fg, null, fz.weaponS); ctx.globalAlpha = a0;
+  } else drawCross(ctx, left + fz.cross / 2, cy, fz.cross, L.color, 1.2, null);
+  ctx.globalAlpha = killer ? a0 : a0 * 0.62;
+  ctx.fillStyle = T.fg;
+  textCentered(ctx, L.text, L.font, left + L.pre + L.ink.ink / 2, cy);
   ctx.restore();
 }
-/* ---- nom d'un pion (niveau discret, commun à A et B) ---- */
+/* ---- nom d'un pion : texte sur contour sombre ---- */
 function drawName(ctx, L, T) {
   var r = L.rect;
-  ctx.save();
   haloCentered(ctx, L.text, L.font, r.x + r.w / 2, r.y + r.h / 2, L.color, T.stroke, K.name.stroke);
-  ctx.restore();
 }
 
 /* ---- Avant : copie du dessin de l'app ---- */
@@ -924,7 +916,7 @@ function drawOldFrag(ctx, L, T, elapsed) {
 
 /* ---- voile et équerres ---- */
 function drawFocus(D, lay, elapsed, union) {
-  var ctx = D.ctx, T = D.T, br = lay.brackets, i, g;
+  var ctx = D.ctx, T = D.T, br = lay.brackets, g;
   if (!br.length) return;
   var fade = fadeOpacity(elapsed);
   if (union) {
@@ -944,15 +936,21 @@ function drawFocus(D, lay, elapsed, union) {
   }
   var pose = lockPose(elapsed);
   br.forEach(function (b) {
-    var h = b.half, a = BR_ARM, x = b.x, y = b.y;
+    var h = b.half, a = union ? K.br.arm : BR_ARM, x = b.x, y = b.y;
     ctx.save(); applyPose(ctx, x, y, pose);
-    ctx.lineWidth = BR_W; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.strokeStyle = b.color;
+    ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
     ctx.beginPath();
     ctx.moveTo(x - h, y - h + a); ctx.lineTo(x - h, y - h); ctx.lineTo(x - h + a, y - h);
     ctx.moveTo(x + h - a, y - h); ctx.lineTo(x + h, y - h); ctx.lineTo(x + h, y - h + a);
     ctx.moveTo(x + h, y + h - a); ctx.lineTo(x + h, y + h); ctx.lineTo(x + h - a, y + h);
     ctx.moveTo(x - h + a, y + h); ctx.lineTo(x - h, y + h); ctx.lineTo(x - h, y + h - a);
-    ctx.stroke(); ctx.restore();
+    if (union) {
+      /* quatre coins d'un pixel, à la couleur du camp, sur un filet sombre discret : jamais un cercle (les cercles disent l'étage) */
+      var a0 = ctx.globalAlpha;
+      ctx.globalAlpha = a0 * 0.4; ctx.lineWidth = 2.6; ctx.strokeStyle = T.stroke; ctx.stroke();
+      ctx.globalAlpha = a0; ctx.lineWidth = K.br.w; ctx.strokeStyle = b.color; ctx.stroke();
+    } else { ctx.lineWidth = BR_W; ctx.strokeStyle = b.color; ctx.stroke(); }
+    ctx.restore();
   });
 }
 
@@ -979,17 +977,16 @@ function drawScene(D, F, lay, elapsed) {
     L = lay.labels[i];
     if (L.kind === 'name') (old ? drawOldName : drawName)(ctx, L, T);
   }
+  /* après : les bulles passent SOUS le voile (et en retrait) quand un frag est mis en valeur ; avant : par-dessus, comme aujourd'hui */
+  if (!old) for (i = 0; i < lay.labels.length; i++) { L = lay.labels[i]; if (L.kind === 'bubble') drawBubbleA(ctx, L, T); }
   drawFocus(D, lay, elapsed, !old);
+  if (old) for (i = 0; i < lay.labels.length; i++) { L = lay.labels[i]; if (L.kind === 'bubble') drawOldBubble(ctx, L, T); }
   for (i = 0; i < lay.labels.length; i++) {
     L = lay.labels[i];
-    if (L.kind === 'bubble') (old ? drawOldBubble : (F.mode === 'B' ? drawBubbleB : drawBubbleA))(ctx, L, T);
-  }
-  for (i = 0; i < lay.labels.length; i++) {
-    L = lay.labels[i];
-    if (L.kind === 'killer' || L.kind === 'victim') (old ? drawOldFrag : (F.mode === 'B' ? drawFragB : drawFragA))(ctx, L, T, elapsed);
+    if (L.kind === 'killer' || L.kind === 'victim') (old ? drawOldFrag : drawFragPlate)(ctx, L, T, elapsed);
   }
 }
-function layoutFor(F, T, mem) { return F.mode === 'before' ? layoutOld(F, T) : layoutNew(F, T, F.mode, mem); }
+function layoutFor(F, T, mem) { return F.mode === 'before' ? layoutOld(F, T) : layoutNew(F, T, mem); }
 
 /* Contraste : l'encre (sombre ou blanche) qui se lit le mieux sur une couleur d'équipe en hexadécimal. */
 function lum(hex) {
@@ -1006,7 +1003,7 @@ function pickOn(color, dark, light) {
   var cd = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), cl = (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05);
   return cd >= cl ? dark : light;
 }
-var API = { SC: SC, K: K, MAPW: MAPW, MAPH: MAPH, layoutFor: layoutFor, drawScene: drawScene, setMeasure: function (f) { MEASURE = f; }, lifeParams: lifeParams,
+var API = { focusOf: focusOf, SC: SC, K: K, MAPW: MAPW, MAPH: MAPH, layoutFor: layoutFor, drawScene: drawScene, setMeasure: function (f) { MEASURE = f; }, lifeParams: lifeParams,
   chatterAlpha: chatterAlpha, project: project, pickOn: pickOn, ov: ov, LIFE: LIFE };
 
 
@@ -1017,12 +1014,12 @@ var vc = document.createElement('canvas'), vg = vc.getContext('2d');
 var imgs = {}, T = {};
 var mqRM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 var mqLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : { matches: false };
-var ST = { sc: 0, mode: 'A', ver: 'after', bg: 'plan', theme: mqLight.matches ? 'light' : 'dark', zoom: 2, rot: 0, sx: 0, sy: 0, speed: 1, floorOn: false,
+var ST = { sc: 0, focusSel: 0, ver: 'after', bg: 'plan', theme: mqLight.matches ? 'light' : 'dark', zoom: 2, rot: 0, sx: 0, sy: 0, speed: 1,
   tFilm: 0, focusOn: true, focusT0: 0, auto: false, autoT0: 0, dirty: true, mem: {}, W: 800, H: 500, dpr: 1, drag: null, lastMetrics: '' };
 var D = { ctx: ctx, T: T, imgs: imgs, veil: { c: vc, g: vg }, dpr: 1 };
 var DWELL_MS = 7000;
 /* La lecture enchaîne les scénarios ; les deux réplique-seules reviennent à 4× pour montrer la bulle courte (0,65 s à l'écran). */
-var PLAYLIST = [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [0, 4], [1, 4]];
+var PLAYLIST = [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [0, 4], [1, 4]];
 ST.step = 0;
 function stepOfScenario(i) { for (var j = 0; j < PLAYLIST.length; j++) if (PLAYLIST[j][0] === i) return j; return 0; }
 function applyStep() {
@@ -1073,7 +1070,7 @@ function fmt1(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
 /* ---------- scénarios ---------- */
 function loadScenario(i) {
   ST.sc = i; var sc = SC[i];
-  ST.zoom = sc.zoom; ST.rot = 0; ST.tFilm = (sc.timed && ST.speed === 0) ? sc.t0max + 800 : 0; ST.focusOn = sc.kills.length > 0; ST.focusT0 = now(); ST.autoT0 = now();
+  ST.zoom = sc.zoom; ST.rot = 0; ST.tFilm = (sc.timed && ST.speed === 0) ? sc.t0max + 800 : 0; ST.focusOn = sc.kills.length > 0; ST.focusSel = sc.together ? 'all' : 0; ST.focusT0 = now(); ST.autoT0 = now();
   ST.mem = {}; applyPin(); buildCol(); syncUI(); ST.dirty = true;
 }
 function buildBtns() {
@@ -1081,33 +1078,39 @@ function buildBtns() {
   $('sc-btns').innerHTML = h;
 }
 function pawnOf(sc, id) { return sc.pawns.filter(function (p) { return p.id === id; })[0]; }
-function colHTML(sc) {
+function chatterRows(sc) {
+  /* les répliques restent toujours listées dans le fil, bulles affichées ou non ; heures de démonstration */
   var rows = [];
+  sc.bubbles.forEach(function (b, i) {
+    var p = pawnOf(sc, b.pawn);
+    rows.push('<div class="fo say"><span class="t">' + (sc.fil[i] ? sc.fil[i][0] : '07:' + String(40 + 2 * i)) + '</span><span><span class="' + p.team + '">' + p.name + '</span> « ' + b.text + ' »</span></div>');
+  });
+  return rows;
+}
+function colHTML(sc) {
+  var rows = [], sel = ST.focusOn ? ST.focusSel : -1;
   sc.kills.forEach(function (k, i) {
     var a = pawnOf(sc, k.killer), b = pawnOf(sc, k.victim);
-    rows.push('<button type="button" class="fo" data-kill="' + i + '" aria-pressed="' + (ST.focusOn ? 'true' : 'false') + '"><span class="t">' + k.at + '</span><span><span class="' + a.team + '">' + a.name + '</span> <span class="w">avec ' + k.weapon.toLowerCase() + '</span> <span class="' + b.team + '">' + b.name + '</span></span></button>');
+    rows.push('<button type="button" class="fo" data-kill="' + i + '" aria-pressed="' + (sel === i ? 'true' : 'false') + '"><span class="t">' + k.at + '</span><span><span class="' + a.team + '">' + a.name + '</span> <span class="w">avec ' + k.weapon.toLowerCase() + '</span> <span class="' + b.team + '">' + b.name + '</span></span></button>');
   });
-  sc.fil.forEach(function (f) {
-    var who = sc.bubbles.map(function (b) { return pawnOf(sc, b.pawn); }).filter(function (p) { return p.name === f[1]; })[0];
-    rows.push('<div class="fo say"><span class="t">' + f[0] + '</span><span><span class="' + (who ? who.team : 'a') + '">' + f[1] + '</span> « ' + f[2] + ' »</span></div>');
-  });
+  if (sc.together) rows.push('<button type="button" class="fo" data-kill="all" aria-pressed="' + (sel === 'all' ? 'true' : 'false') + '"><span class="t">+</span><span>Les deux frags ensemble (essai de contrainte)</span></button>');
+  rows = rows.concat(chatterRows(sc));
   if (!rows.length) rows.push('<div class="fo say"><span class="t">—</span><span>Aucun événement dans ce scénario.</span></div>');
   if (ST.focusOn && sc.kills.length) rows.push('<button type="button" class="fo" data-close="1"><span class="t">×</span><span>Fermer la mise en valeur</span></button>');
   return '<h2>Fil du match</h2>' + rows.join('') +
-    '<div class="hint">' + (sc.kills.length ? 'Un clic sur l’élimination met le frag en valeur : la lecture se met en pause à son instant. Échap referme la mise en valeur.' : 'Les répliques s’affichent 2,6 s de film sur la carte, puis s’effacent.') + '</div>';
+    '<div class="hint">' + (sc.kills.length ? 'Un clic sur une élimination la met en valeur : la lecture se met en pause à son instant. Échap referme la mise en valeur. L’application met en valeur un frag à la fois ; « les deux ensemble » sert à éprouver le placement.' : 'Les répliques s’affichent sur la carte 2,6 s de film (au moins 1 s à l’écran), puis s’effacent.') + '</div>';
 }
 function buildCol() { $('col').innerHTML = colHTML(SC[ST.sc]); }
 
 function syncUI() {
   document.querySelectorAll('#mq [data-mq]').forEach(function (b) {
     var k = b.getAttribute('data-mq'), v = b.getAttribute('data-v'), on = false;
-    if (k === 'ver') on = ST.ver === v; else if (k === 'dir') on = ST.mode === v; else if (k === 'bg') on = ST.bg === v;
+    if (k === 'ver') on = ST.ver === v; else if (k === 'bg') on = ST.bg === v;
     else if (k === 'theme') on = ST.theme === v; else if (k === 'speed') on = String(ST.speed) === v; else if (k === 'sc') on = String(ST.sc) === v;
     else if (k === 'auto') { on = ST.auto; b.textContent = ST.auto ? 'Arrêter la lecture' : 'Lecture'; }
     else return;
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
-  document.querySelectorAll('#mq [data-mq="dir"]').forEach(function (b) { b.disabled = ST.ver === 'before'; b.style.opacity = ST.ver === 'before' ? '.45' : ''; });
   $('zv').textContent = '×' + fmt1(ST.zoom);
   cv.setAttribute('aria-label', 'Carte du rejeu, scénario « ' + SC[ST.sc].label + ' »');
 }
@@ -1117,22 +1120,23 @@ function setTheme(t) {
 
 /* ---------- état du film, images à dessiner ---------- */
 function buildFrame(ts) {
-  var sc = SC[ST.sc], sp = ST.speed || 1, lp = lifeParams(sp, ST.floorOn), reduced = mqRM.matches;
-  var bubbles = [];
-  sc.bubbles.forEach(function (b) {
+  var sc = SC[ST.sc], sp = ST.speed || 1, lp = lifeParams(sp), reduced = mqRM.matches;
+  var latest = {}, bubbles = [];
+  /* au-delà de 2× : aucune bulle sur la carte (les voix y sont déjà muettes) ; sinon une seule bulle par joueur, la plus récente */
+  if (ST.speed <= 2) sc.bubbles.forEach(function (b) {
     var age = b.age != null ? b.age : ST.tFilm - b.t0;
-    var a = chatterAlpha(age, lp.life, lp.fi, lp.fo, reduced);
-    if (a > 0) bubbles.push({ pawn: b.pawn, text: b.text, voice: b.voice, alpha: a });
+    if (age < 0 || age > lp.life) return;
+    if (!latest[b.pawn] || age < latest[b.pawn].age) latest[b.pawn] = { pawn: b.pawn, text: b.text, voice: b.voice, age: age, alpha: chatterAlpha(age, lp.life, lp.fi, lp.fo, reduced) };
   });
-  var k = ST.focusOn ? scenarioDefaultKill(sc) : null;
-  return { mode: ST.ver === 'before' ? 'before' : ST.mode, W: ST.W, H: ST.H, bg: ST.bg,
+  Object.keys(latest).forEach(function (id) { if (latest[id].alpha > 0) bubbles.push(latest[id]); });
+  return { mode: ST.ver === 'before' ? 'before' : 'after', W: ST.W, H: ST.H, bg: ST.bg,
     view: { fx: sc.focus[0], fy: sc.focus[1], sx: ST.sx, sy: ST.sy, s: fit() * ST.zoom, rot: ST.rot },
-    pawns: sc.pawns, bubbles: bubbles, focus: k ? { killer: k.killer, victim: k.victim } : null, lp: lp };
+    pawns: sc.pawns, bubbles: bubbles, focus: ST.focusOn ? focusOf(sc, ST.focusSel) : null, lp: lp, muted: ST.speed > 2 && sc.bubbles.length > 0 };
 }
 function update(dt, ts) {
   var sc = SC[ST.sc];
   if (sc.timed && ST.speed > 0) {
-    var lp = lifeParams(ST.speed, ST.floorOn), cycle = sc.t0max + lp.life + 1000;
+    var lp = lifeParams(ST.speed), cycle = sc.t0max + lp.life + 1000;
     ST.tFilm += dt * ST.speed;
     if (ST.tFilm > cycle) ST.tFilm -= cycle;
     ST.dirty = true;
@@ -1141,12 +1145,16 @@ function update(dt, ts) {
   if (ST.focusOn && !mqRM.matches && ts - ST.focusT0 < 500) ST.dirty = true;
 }
 function metricsHTML(F, lay) {
-  var sc = SC[ST.sc], parts = [], real = F.lp.life / Math.max(ST.speed, 1e-9);
+  var sc = SC[ST.sc], parts = [];
   var n = lay.labels.length, ov = lay.overlaps;
   parts.push('<span>Chevauchements : <b class="' + (ov === 0 ? 'ok' : 'ko') + '">' + ov + '</b></span>');
   parts.push('<span>Écrits posés : <b>' + n + '</b></span>');
   if (F.mode !== 'before') parts.push('<span>Noms masqués faute de place : <b>' + lay.omitted + '</b></span>');
-  if (sc.timed) parts.push('<span>Bulle à l’écran : <b>' + (ST.speed > 0 ? fmt1(real / 1000) + ' s' : 'figée') + '</b> (' + fmt1(F.lp.life / 1000) + ' s de film' + (ST.speed > 0 ? ', vitesse ' + fmt1(ST.speed) + '×' : '') + ')</span>');
+  if (F.mode !== 'before' && lay.dropped) parts.push('<span>Bulles effacées faute de place : <b>' + lay.dropped + '</b></span>');
+  if (sc.timed) {
+    if (F.muted) parts.push('<span>Bulles sur la carte : <b>aucune à ' + fmt1(ST.speed) + '×</b></span>');
+    else parts.push('<span>Bulle à l’écran : <b>' + (ST.speed > 0 ? fmt1(F.lp.realMs / 1000) + ' s' : 'figée') + '</b> (' + fmt1(F.lp.life / 1000) + ' s de film' + (ST.speed > 0 ? ', vitesse ' + fmt1(ST.speed) + '×' : '') + ')</span>');
+  }
   return parts.join('');
 }
 function statusText(F) {
@@ -1154,9 +1162,10 @@ function statusText(F) {
   return pre + statusCore(F, sc);
 }
 function statusCore(F, sc) {
-  if (ST.focusOn && sc.kills.length) return 'Lecture en pause à ' + sc.kills[0].at + ', l’instant du frag. La carte s’assombrit à peine ; les équerres se calent sur le tueur et la victime.';
-  if (sc.timed) return ST.speed === 0 ? 'Film figé : les bulles restent pleines.' : 'Lecture en cours à ' + fmt1(ST.speed) + '× : la bulle vit ' + fmt1(F.lp.life / 1000) + ' s de film.';
-  return 'Mise en valeur refermée : les noms reprennent leur place sous les pions.';
+  var mute = F.muted ? ' À ' + fmt1(ST.speed) + '×, aucune bulle n’est affichée sur la carte (comme les voix, muettes au-delà de 2×) ; les répliques restent dans le fil.' : '';
+  if (ST.focusOn && sc.kills.length) return 'Lecture en pause' + (ST.focusSel === 'all' ? ' sur les deux frags' : ' à ' + sc.kills[ST.focusSel].at + ', l’instant du frag') + '. La carte s’assombrit à peine, les bulles passent en retrait, des équerres fines se posent sur le tueur et la victime.' + mute;
+  if (sc.timed) return (ST.speed === 0 ? 'Film figé : les bulles restent pleines.' : 'Lecture en cours à ' + fmt1(ST.speed) + '×.') + mute;
+  return 'Mise en valeur refermée : les noms reprennent leur place sous les pions.' + mute;
 }
 function draw(ts) {
   var F = buildFrame(ts), lay = layoutFor(F, T, ST.mem);
@@ -1180,14 +1189,13 @@ function zoomBy(f) { ST.zoom = clamp(ST.zoom * f, 0.4, 6); ST.dirty = true; sync
 function rotateBy(n) { ST.rot = (ST.rot + n + 4) % 4; ST.mem = {}; ST.dirty = true; }
 function resetView() { var sc = SC[ST.sc]; ST.zoom = sc.zoom; ST.rot = 0; applyPin(); ST.mem = {}; ST.dirty = true; syncUI(); }
 function closeFocus() { ST.focusOn = false; ST.dirty = true; buildCol(); }
-function openFocus() { if (!SC[ST.sc].kills.length) return; ST.focusOn = true; ST.focusT0 = now(); ST.dirty = true; buildCol(); }
+function openFocus(sel) { if (!SC[ST.sc].kills.length) return; ST.focusSel = sel; ST.focusOn = true; ST.focusT0 = now(); ST.dirty = true; buildCol(); }
 
 $('mq').addEventListener('click', function (e) {
   var b = e.target.closest ? e.target.closest('[data-mq]') : null;
   if (!b) return;
   var k = b.getAttribute('data-mq'), v = b.getAttribute('data-v');
   if (k === 'ver') { ST.ver = v; ST.mem = {}; }
-  else if (k === 'dir') { ST.mode = v; ST.mem = {}; }
   else if (k === 'bg') ST.bg = v;
   else if (k === 'theme') { setTheme(v); }
   else if (k === 'speed') {
@@ -1200,7 +1208,6 @@ $('mq').addEventListener('click', function (e) {
   else if (k === 'auto') { ST.auto = !ST.auto; ST.autoT0 = now(); ST.step = stepOfScenario(ST.sc); }
   ST.dirty = true; syncUI();
 });
-$('floor').addEventListener('change', function (e) { ST.floorOn = e.target.checked; ST.dirty = true; });
 $('ov-zoom').addEventListener('click', function (e) {
   var b = e.target.closest ? e.target.closest('[data-z]') : null;
   if (!b) return;
@@ -1211,7 +1218,7 @@ $('col').addEventListener('click', function (e) {
   var c = e.target.closest ? e.target.closest('[data-close]') : null;
   if (c) { closeFocus(); return; }
   var b = e.target.closest ? e.target.closest('[data-kill]') : null;
-  if (b) openFocus();
+  if (b) { var v = b.getAttribute('data-kill'); openFocus(v === 'all' ? 'all' : parseInt(v, 10)); }
 });
 cv.addEventListener('wheel', function (e) { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
 cv.addEventListener('pointerdown', function (e) {
