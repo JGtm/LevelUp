@@ -186,19 +186,19 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 ### Piste C — rejeu (web)
 
-- [ ] C.1 (S) Commentaire de `MatchNemesisCards.logic.ts` (bots antagonistes) ; « 58 clés » du schéma ; deux copies du hook
+- [x] C.1 (S) Commentaire de `MatchNemesisCards.logic.ts` (bots antagonistes) ; « 58 clés » du schéma ; deux copies du hook
       de largeur (`useElementWidth.ts`, `WeaponRecordsRuler.tsx`) réunies, ligne retirée de la liste datée du garde.
-- [ ] C.2 (M) Fond Relief : lissage et ombrage arrêtés aux ruptures de hauteur, bord net d'un pixel (recette de Den, crédit
+- [x] C.2 (M) Fond Relief : lissage et ombrage arrêtés aux ruptures de hauteur, bord net d'un pixel (recette de Den, crédit
       gardé) ; coupe par étage et palettes inchangées ; ligne dans l'artefact des vérifications (plusieurs cartes).
-- [ ] C.3 (M, découverte) Scène du rejeu reconstruite à chaque rendu : mesure (compte de reconstructions par image en
+- [x] C.3 (M, découverte) Scène du rejeu reconstruite à chaque rendu : mesure (compte de reconstructions par image en
       lecture, test de rendu) ; mémoïsation des calques ; l'horloge de la barre après bascule de cadre en pause ne dépend
       plus d'un effet de bord ; vérification EN LECTURE.
-- [ ] C.4 (S) Répliques : durée d'une bulle à 4× ; bouton épinglé des répliques sur un rejeu sans réplique nommée ; mémoire
+- [x] C.4 (S) Répliques : durée d'une bulle à 4× ; bouton épinglé des répliques sur un rejeu sans réplique nommée ; mémoire
       des voix mesurée dans un navigateur par le pilote (instance isolée).
-- [ ] C.5 (S, H) Une dizaine de constantes web nommées « M » réglées sur des unités du jeu : renommées, comportement inchangé.
-- [ ] C.6 (M, découverte) Corps supprimés sans mort (128) : preuve (D-13) sur films nommés ; cause dans LevelUp (fil) ou
+- [x] C.5 (S, H) Une dizaine de constantes web nommées « M » réglées sur des unités du jeu : renommées, comportement inchangé.
+- [x] C.6 (M, découverte) Corps supprimés sans mort (128) : preuve (D-13) sur films nommés ; cause dans LevelUp (fil) ou
       dans le décodeur (versée en F4) ; plus de ligne « mort » non prouvée dans le fil.
-- [ ] C.7 (S, depuis F4.5) Usage d'équipement : les poses lues par le site comme par le décodeur (« la vie qui couvre
+- [x] C.7 (S, depuis F4.5) Usage d'équipement : les poses lues par le site comme par le décodeur (« la vie qui couvre
       l'image, ou juste avant »), pour que l'« utilisé » du mur soit le même sur la page du match et dans les Sessions.
 - **Gate C :** gates web, vérification EN LECTURE sur deux rejeux, lignes ajoutées à l'artefact des vérifications.
 
@@ -596,3 +596,9 @@ piste dont la dépendance est close.
   validées. Extension de B.3 à Sessions et Escouade (règle permanente du user : tout indicateur inter-matchs sur les trois
   surfaces) renvoyée à l'agent ; revue de B.4 lancée (synchronisation, écritures, accès). Trois lignes ajoutées à
   l'artefact des vérifications (ordre 1016 à 1018, « à venir »). Piste C fusionnée dans l'intégration, gates en cours.
+- 2026-11-29 — piste C close et fusionnée : C.1 à C.7 `[x]` (C.3 point 3, mesure en lecture des appels de peinture, au
+  pilote à la clôture). Gates du pilote sur l'intégration : build, vet, tests `service`, `api`, `contracttest`, `testutil`,
+  `archlint` verts ; `make generate-types` sans écart ; tsc (deux configurations) et garde des imports propres ; vitest
+  complet : 15 917 tests verts, 8 en échec par délai de 5 s sous charge (gardes qui balaient `src/`), les six fichiers
+  repassés seuls avec un délai long : 14 sur 14 verts. Découverte : les gardes web qui balaient `src/` dépassent 5 s
+  quand la machine est chargée (E.5 en traite une).
