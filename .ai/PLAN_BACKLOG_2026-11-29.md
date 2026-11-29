@@ -282,11 +282,25 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F4 — vies, identités, véhicules, équipement
 
-- [ ] F4.1 (S à M) Vie sans tracé : liste du parc des joueurs dont les morts dépassent les tracés, cause, correctif.
+- [x] F4.1 (S à M) Vie sans tracé : liste du parc des joueurs dont les morts dépassent les tracés, cause, correctif.
+      Sous-piste `vies`, recontrôlé par le pilote : 88 morts sans vie dans 65 films (liste
+      `dec-v170-recup/vies/mesures/liste_f41.tsv`), deux causes. Cause B `[x]` : un corps créé après la dernière image-clé
+      sortait de la bande des slots ; la bande se prolonge jusqu'à la dernière création lue (`233e34b9` 96 -> 102 vies,
+      `220c00a6` 98 -> 99, `fb1a1a72` inchangé ; recompté par le pilote). Cause A `[!]` (70 des 88) : le corps existe mais le
+      film n'écrit aucune position pour lui ; la position de départ est dans l'état de création, que le décodeur ne lit
+      qu'en partie : compteur `coverage.tracks.bodiesWithoutPosition` ajouté, aucune vie publiée (R-3 : pas de vie sans
+      points, qui toucherait les lecteurs web). Le critère « 145 vies sur `fb1a1a72` » n'est pas atteignable (cause A).
 - [ ] F4.2 (S) « Vies publiées sans identité » sur 4 films du banc : compte par film et par occupant, absence de lecture ou
-      état normal du jeu.
-- [ ] F4.3 (S) Cinq pièces montées sans porteur sur trois films : cause, correctif ou repli nommé.
-- [ ] F4.4 (S à M) 33 collages de projectile sur un véhicule sans cible : recoupement par la position ou repli nommé.
+      état normal du jeu. Sous-piste `vies` : au parc, 1 466 vies sans nom, toutes dans 5 films sans section
+      d'identification (état normal du format) ; l'alerte devient un avertissement qui nomme la cause dans ce seul cas.
+      Reste : 3 des 4 films du banc non décodés (plafond de décodages atteint), relance de l'agent autorisée sur ces 3.
+- [x] F4.3 (S) Cinq pièces montées sans porteur sur trois films : cause, correctif ou repli nommé. Cause : la fusion des
+      relais ne gardait pas la clé de la vie fondue ; corrigé (`a808c389` 2 -> 0, `47d20b5d` 2 -> 1). Restes nommés : 1 pièce
+      de `d22a5577` (châssis né et détruit entre deux images-clés, vérifié) et 1 de `47d20b5d` (même nature, déduit).
+- [x] F4.4 (S à M) 33 collages de projectile sur un véhicule sans cible : recoupement par la position ou repli nommé. Même
+      cause que F4.3 : collages sur véhicule `084a804d` 15 -> 178, `a808c389` 121 -> 143, `d22a5577` 20 -> 58 ; les non
+      résolus restants comptés par `coverage.projectiles.attach.vehicleUnpublished` (0 sur ces films : ce ne sont pas des
+      véhicules à création lue). Le chiffre « 33 » du backlog ne se retrouve pas : le réel était plus grand.
 - [~] F4.5 (étape 0 : le lâcher à l'image de la reprise est corrigé et testé dans le décodeur depuis la v1.5.0,
       `replay/usage_summary_owners.go:119` ; l'écart des poses vient de la lecture stricte du site : item C.7) Équipement :
       une seule règle des deux côtés (décodeur et `rosterLogic`).
@@ -314,10 +328,21 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       exportées sont dépréciées, `decfilm/replis_obsoletes.go:19-21` ; les retirer est un changement cassant, réservé à une
       v2 (ADR 0043) ; G.3 n'attend donc plus le décodeur) Les deux replis de précision retirés de la déclaration.
 
-### F6 — version v1.7.0 (après F1 à F5 et F7)
+### F8 — ajout du 2026-11-29 (décision du user, piste des PR du rejeu 3D)
+
+- [ ] F8.1 (S) Seconde famille du Stalker Rifle (`0xadb78225`), que la copie du décodeur du contributeur de la 3D nomme et
+      que la v1.6.1 ne nomme pas (environ 6 lignes). Pièce : `.ai/annexes_rejeu_3d/retouches_briques_contributeur.md`,
+      ligne Stalker. Entre dans la v1.7.0 pour ne régénérer le parc qu'une fois.
+
+### F6 — version v1.7.0 (après F1 à F5, F7 et F8)
 
 - [ ] F6.1 Intégration des sous-pistes dans `feat/v1.7.0` ; README à `@v1.7.0`.
 - [ ] F6.2 Révisions, chronique et références figées mises à jour une fois (D-18) ; empreintes `replay-equiv` refigées ; gate du corpus ; perte = bloquant ; décisions du manifeste réinscrites pour les témoins que F4.1 et F1.1 changent.
+      Rouges attendus de `vies` : `internal/grammar` (`TestGrammarRevSuitLaGrammaire`,
+      `TestMarcheurDeltaBipedeCompteSesRecordsSurLaMiniBobine`, `TestGoldenMiniBobineFamilles`,
+      `TestLesPositionsSuiventLaMarcheSurLaMiniBobine` dont l'assertion « slot 529 hors bande » se réécrit : vrai corps),
+      `revision` (`TestChaqueRevisionEgaleSonGolden/grammar`), `replay` (`TestContractFixturesMatchCommitted`,
+      `TestDocumentShapeMatchesGolden`, `TestGoldenAssembly`, `TestGoldenBuildsAssembly`) ; `grammar.Rev` monte.
 - [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
@@ -329,7 +354,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       empreinte des joueurs du tableau des scores et de leurs stats.
 - [ ] G.1b (S, après F6) `cmd/replay-corpus-gate` : `padDating` et `groundWeapons` comparés par famille de socle, sur les
       compteurs par famille que la brique publie (sous-piste « vies » du décodeur : un socle publié n'a pas de famille
-      aujourd'hui, étape 0).
+      aujourd'hui, étape 0). Partie décodeur faite (sous-piste `vies`, commit `7d6ae91`) : `coverage.padDating.families` et
+      `coverage.groundWeapons.families`, somme des familles = total sur deux films ; reste la comparaison dans l'outil.
 - [ ] G.2 (S) Montée du `require` à v1.7.0 ; liste des champs « servis seuls » : n'y restent que les champs calculés par
       LevelUp à la requête (`ShieldCycles` et voisins), chacun avec son motif.
 - [ ] G.3 (S, sans attendre F6 : F7.2 ; réduit par l'étape 0 : `hits.go`, le mapper, le persister et `ConfigureFilmAccuracy`
@@ -379,3 +405,10 @@ piste dont la dépendance est close.
 
 - 2026-11-29 — plan écrit ; décisions D-2 à D-7 prises par le user le même jour ; backlog mis à jour (D-2, D-3, D-6, D-7).
 - 2026-11-29 — go du user ; D-16 (maquettes retirées) et D-17 (worktree du coup d'envoi, item E.10) ajoutées.
+- 2026-11-29 — étape 0 close (deux annexes, constats recontrôlés par le pilote) ; gate 0 tranché par le user (D-21) ;
+  décodages un film à la fois (D-20, lanceur essayé). Lancés : sous-pistes du décodeur `drapeau` (Sonnet), `score` (Opus),
+  `vies` (Sonnet), dans le clone `dec-v170` et ses worktrees ; pistes A et D de LevelUp (Sonnet). La piste C et la partie
+  web de B.3 attendent la fusion de la session des retours à l'écran.
+- 2026-11-29 — sous-piste `vies` rendue et recontrôlée (17 tests neufs verts, `go vet` et `gofmt` vides, aucun xuid dans le
+  diff, vies recomptées sur deux films) : F4.1, F4.3, F4.4 faits (cause A de F4.1 `[!]`), partie décodeur de G.1b faite ;
+  F4.2 relancée sur 3 films. Le compteur des corps sans position n'est vérifié que par test : à recompter en F6.
