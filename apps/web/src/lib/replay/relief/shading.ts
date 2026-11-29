@@ -3,8 +3,15 @@
  *
  * Formule de la maquette validée (conception §6.4, D-15) : une clarté `0,36 + 0,64 × t` (`t` = la
  * hauteur ramenée à la rampe `low`..`high` du JSON), modulée par un ombrage de Lambert calculé sur
- * les hauteurs LISSEES (moyenne 5 × 5 des seuls pixels connus). Le résultat est un gris 0..255 par
- * pixel ; la teinte est appliquée ensuite (`tint.ts`), une même image grise servant toutes les teintes.
+ * les hauteurs LISSEES (moyenne 5 × 5 des seuls pixels connus ET de la même surface). Le résultat est un gris
+ * 0..255 par pixel ; la teinte est appliquée ensuite (`tint.ts`), une même image grise servant toutes les teintes.
+ *
+ * LES RUPTURES DE HAUTEUR NE SE LISSENT PAS. Un mur, une marche ou un bord de pont sépare deux surfaces : le lissage
+ * ne mélange que les pixels dont la hauteur est à moins de `breakStepU` du pixel lissé, et la pente ne se lit jamais
+ * à travers une rupture. Chaque structure reste un aplat, et son bord est un trait net d'UN pixel : le pixel du pied
+ * (côté bas) garde `FOOT_GREY_KEEP` de sa clarté. Même parti que le rendu de terrain d'OpenSpartan Cartographer
+ * (Den, MIT) — des aplats et un bord net —, écrit ici sur nos hauteurs ; la coupe par étage et les palettes n'en
+ * dépendent pas.
  *
  * LUMIERE : toujours depuis le HAUT A GAUCHE DE L'ECRAN, carte tournée ou non. Une carte tournée de
  * 180° serait éclairée par le bas à droite et le relief s'inverserait à l'œil (les bosses se lisent
@@ -17,7 +24,7 @@
  * module ne fait que choisir la direction de la lumière dans le repère de l'image.
  */
 import { FLAG_KNOWN } from './constants'
-import { boxMean } from './grid'
+import { boxMean, dilateBox } from './grid'
 import type { QuarterTurns } from '../orientation'
 import type { ReliefHeightMeta, ReliefHeights } from './types'
 
@@ -36,6 +43,15 @@ const SHADE_MIN = 0.35
 const SHADE_MAX = 1.3
 /** Amplitude minimale de la rampe (unités) : une carte plate ne divise pas par zéro. */
 const MIN_SPAN_U = 1
+/**
+ * LA RUPTURE : deux pixels voisins dont les hauteurs diffèrent de plus que `breakStepU` ne sont pas sur la même surface
+ * (un mur, une marche, un bord de pont). Le seuil est la plus grande de deux valeurs : un plancher en unités (une marche
+ * franchissable ne coupe rien) et une pente maximale praticable à l'échelle du fond (une rampe raide reste une surface).
+ */
+const BREAK_MIN_U = 0.5
+const BREAK_MAX_SLOPE = 2
+/** Part de la clarté gardée par le pixel du pied d'une rupture : le trait net d'un pixel au bas d'un mur. */
+const FOOT_GREY_KEEP = 0.5
 
 /** La direction de la lumière dans le repère de l'image (x vers la droite, y vers le bas). */
 export interface LightDirection {
@@ -62,6 +78,92 @@ export function heightGrey(z: number, meta: Pick<ReliefHeightMeta, 'low' | 'high
   return GREY_BASE + GREY_RANGE * t
 }
 
+/** Le seuil de rupture (unités) pour un fond à `mpp` unités par pixel. */
+function breakStepU(mpp: number): number {
+  return Math.max(BREAK_MIN_U, BREAK_MAX_SLOPE * mpp)
+}
+
+/** Marque la paire de voisins `p`, `q` si elle est une rupture : les deux touchent, le plus bas est au pied. */
+function markPair(
+  heights: Float32Array,
+  p: number,
+  q: number,
+  step: number,
+  touch: Uint8Array,
+  foot: Uint8Array,
+): void {
+  const d = heights[q] - heights[p]
+  if (d > step) {
+    touch[p] = 1
+    touch[q] = 1
+    foot[p] = 1
+  } else if (d < -step) {
+    touch[p] = 1
+    touch[q] = 1
+    foot[q] = 1
+  }
+}
+
+/**
+ * ruptureMasks dit, pour chaque pixel connu, s'il touche une rupture : `touch` (un voisin connu à plus de `step`
+ * d'écart) et `foot` (un voisin connu plus haut de plus de `step` : le pixel est au pied d'un mur). Chaque paire de
+ * voisins (à droite, en dessous) n'est lue qu'une fois.
+ */
+function ruptureMasks(image: ReliefHeights, step: number): { touch: Uint8Array; foot: Uint8Array } {
+  const { width, height, heights, flags } = image
+  const touch = new Uint8Array(width * height)
+  const foot = new Uint8Array(width * height)
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      const p = j * width + i
+      if ((flags[p] & FLAG_KNOWN) === 0) continue
+      if (i < width - 1 && (flags[p + 1] & FLAG_KNOWN) !== 0) markPair(heights, p, p + 1, step, touch, foot)
+      if (j < height - 1 && (flags[p + width] & FLAG_KNOWN) !== 0) markPair(heights, p, p + width, step, touch, foot)
+    }
+  }
+  return { touch, foot }
+}
+
+/** La moyenne des pixels connus du carré autour de `p` dont la hauteur est à moins de `step` de la sienne. */
+function guardedMean(image: ReliefHeights, p: number, step: number): number {
+  const { width, height, heights, flags } = image
+  const i0 = p % width
+  const j0 = (p - i0) / width
+  let sum = 0
+  let count = 0
+  for (let j = Math.max(0, j0 - SMOOTH_RADIUS); j <= Math.min(height - 1, j0 + SMOOTH_RADIUS); j++) {
+    for (let i = Math.max(0, i0 - SMOOTH_RADIUS); i <= Math.min(width - 1, i0 + SMOOTH_RADIUS); i++) {
+      const q = j * width + i
+      if ((flags[q] & FLAG_KNOWN) === 0 || Math.abs(heights[q] - heights[p]) > step) continue
+      sum += heights[q]
+      count++
+    }
+  }
+  return count > 0 ? sum / count : heights[p]
+}
+
+/**
+ * smoothHeights lisse les hauteurs sur le carré 5 × 5 sans traverser une rupture. Loin de toute rupture le lissage est
+ * la moyenne glissante de toujours (temps constant par pixel) ; seuls les pixels à moins d'un rayon d'une rupture sont
+ * relus pixel par pixel, en ne gardant que leur surface.
+ */
+function smoothHeights(image: ReliefHeights, touch: Uint8Array, step: number): Float32Array {
+  const { width, height, heights, flags } = image
+  const smooth = boxMean(heights, (p) => (flags[p] & FLAG_KNOWN) !== 0, width, height, SMOOTH_RADIUS)
+  const near = dilateBox(touch, width, height, SMOOTH_RADIUS)
+  for (let p = 0; p < width * height; p++) {
+    if (near[p] && (flags[p] & FLAG_KNOWN) !== 0) smooth[p] = guardedMean(image, p, step)
+  }
+  return smooth
+}
+
+/** La hauteur lissée du voisin `q` de `p`, ou celle de `p` quand `q` est inconnu ou de l'autre côté d'une rupture. */
+function slopeSide(image: ReliefHeights, smooth: Float32Array, p: number, q: number, step: number): number {
+  const { heights, flags } = image
+  const sameSurface = (flags[q] & FLAG_KNOWN) !== 0 && Math.abs(heights[q] - heights[p]) <= step
+  return sameSurface ? smooth[q] : smooth[p]
+}
+
 /**
  * shadeRelief calcule le gris ombré de chaque pixel CONNU (0 ailleurs) pour une orientation.
  * `mpp` est l'échelle du fond en unités par pixel : elle donne la pente en unités par unité.
@@ -73,29 +175,28 @@ export function shadeRelief(
   turns: QuarterTurns,
 ): Uint8Array {
   const { width, height, heights, flags } = image
-  const known = (p: number): boolean => (flags[p] & FLAG_KNOWN) !== 0
-  const smooth = boxMean(heights, known, width, height, SMOOTH_RADIUS)
+  const step = breakStepU(mpp)
+  const { touch, foot } = ruptureMasks(image, step)
+  const smooth = smoothHeights(image, touch, step)
   const light = lightForTurns(turns)
   const norm = Math.sqrt(light.x * light.x + light.y * light.y + LIGHT_ELEVATION * LIGHT_ELEVATION)
   const flat = LIGHT_ELEVATION / norm
   const grey = new Uint8Array(width * height)
-  const k = FLAG_KNOWN
   for (let j = 0; j < height; j++) {
     for (let i = 0; i < width; i++) {
       const p = j * width + i
-      if ((flags[p] & k) === 0) continue
-      const here = smooth[p]
-      const xl = i > 0 && (flags[p - 1] & k) !== 0 ? smooth[p - 1] : here
-      const xr = i < width - 1 && (flags[p + 1] & k) !== 0 ? smooth[p + 1] : here
-      const yu = j > 0 && (flags[p - width] & k) !== 0 ? smooth[p - width] : here
-      const yd = j < height - 1 && (flags[p + width] & k) !== 0 ? smooth[p + width] : here
+      if ((flags[p] & FLAG_KNOWN) === 0) continue
+      const xl = i > 0 ? slopeSide(image, smooth, p, p - 1, step) : smooth[p]
+      const xr = i < width - 1 ? slopeSide(image, smooth, p, p + 1, step) : smooth[p]
+      const yu = j > 0 ? slopeSide(image, smooth, p, p - width, step) : smooth[p]
+      const yd = j < height - 1 ? slopeSide(image, smooth, p, p + width, step) : smooth[p]
       const gx = (xr - xl) / (2 * mpp)
       const gy = (yd - yu) / (2 * mpp)
       const nn = Math.sqrt(gx * gx + gy * gy + 1)
       const lambert = Math.max(0, (-gx * light.x - gy * light.y + LIGHT_ELEVATION) / (nn * norm))
       const shade = Math.min(SHADE_MAX, Math.max(SHADE_MIN, lambert / flat))
       const value = Math.min(1, heightGrey(heights[p], meta) * (SHADE_BASE + SHADE_RANGE * shade))
-      grey[p] = Math.round(value * 255)
+      grey[p] = Math.round(value * 255 * (foot[p] ? FOOT_GREY_KEEP : 1))
     }
   }
   return grey
