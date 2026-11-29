@@ -4,9 +4,7 @@ import {
   CHATTER_FADE_IN_MS,
   CHATTER_FADE_OUT_MS,
   CHATTER_LIFE_MS,
-  CHATTER_MIN_SCREEN_MS,
   chatterAlpha,
-  chatterLifeMs,
   liveChatter,
 } from './chatterBubbles'
 import type { ChatterLine } from './chatterLines'
@@ -14,24 +12,19 @@ import type { ChatterLine } from './chatterLines'
 describe('chatterAlpha', () => {
   it('fond en 0,15 s, tient, puis sort en 0,5 s ; rien avant ni après sa vie de 2,6 s', () => {
     const L = CHATTER_LIFE_MS
-    expect(chatterAlpha(-1, L, false)).toBe(0)
-    expect(chatterAlpha(0, L, false)).toBe(0)
-    expect(chatterAlpha(CHATTER_FADE_IN_MS / 2, L, false)).toBeCloseTo(0.5)
-    expect(chatterAlpha(1000, L, false)).toBe(1)
-    expect(chatterAlpha(L - CHATTER_FADE_OUT_MS / 2, L, false)).toBeCloseTo(0.5)
-    expect(chatterAlpha(L, L, false)).toBe(0)
-    expect(chatterAlpha(L + 1, L, false)).toBe(0)
-  })
-
-  it('la sortie se cale sur la fin de la vie donnée', () => {
-    expect(chatterAlpha(4000 - CHATTER_FADE_OUT_MS / 2, 4000, false)).toBeCloseTo(0.5)
-    expect(chatterAlpha(3000, 4000, false)).toBe(1)
+    expect(chatterAlpha(-1, false)).toBe(0)
+    expect(chatterAlpha(0, false)).toBe(0)
+    expect(chatterAlpha(CHATTER_FADE_IN_MS / 2, false)).toBeCloseTo(0.5)
+    expect(chatterAlpha(1000, false)).toBe(1)
+    expect(chatterAlpha(L - CHATTER_FADE_OUT_MS / 2, false)).toBeCloseTo(0.5)
+    expect(chatterAlpha(L, false)).toBe(0)
+    expect(chatterAlpha(L + 1, false)).toBe(0)
   })
 
   it('sans fondu en mouvement réduit : pleine pendant toute sa vie', () => {
-    expect(chatterAlpha(0, CHATTER_LIFE_MS, true)).toBe(1)
-    expect(chatterAlpha(CHATTER_LIFE_MS - 10, CHATTER_LIFE_MS, true)).toBe(1)
-    expect(chatterAlpha(CHATTER_LIFE_MS + 1, CHATTER_LIFE_MS, true)).toBe(0)
+    expect(chatterAlpha(0, true)).toBe(1)
+    expect(chatterAlpha(CHATTER_LIFE_MS - 10, true)).toBe(1)
+    expect(chatterAlpha(CHATTER_LIFE_MS + 1, true)).toBe(0)
   })
 })
 
@@ -63,19 +56,10 @@ describe('liveChatter', () => {
 
   it('de 0,5× à 2× la bulle suit le film : sa vie reste de 2,6 s de film, donc 5,2 s, 2,6 s et 1,3 s à l’écran', () => {
     for (const speed of [0.5, 1, 2]) {
-      expect(chatterLifeMs(speed)).toBe(CHATTER_LIFE_MS)
       // 26 images de 100 ms : encore vivante à l'image 35 (2,5 s de film), éteinte à l'image 37 (2,7 s), quelle que soit la vitesse.
       expect(liveChatter([line(10, 'a')], 35, FRAME_MS, false, speed)).toHaveLength(1)
       expect(liveChatter([line(10, 'a')], 37, FRAME_MS, false, speed)).toHaveLength(0)
     }
-  })
-
-  it('jamais moins d’une seconde à l’écran, à aucune vitesse où la bulle s’affiche', () => {
-    for (const speed of [0.25, 0.5, 1, 1.5, 2]) {
-      expect(chatterLifeMs(speed) / speed).toBeGreaterThanOrEqual(CHATTER_MIN_SCREEN_MS)
-    }
-    // Le plancher protège aussi une vitesse intermédiaire que la liste des réglages n'offre pas : 1 s d'écran = 1 s x vitesse de film.
-    expect(chatterLifeMs(4)).toBe(4000)
   })
 
   it('au-delà de 2× (à 4×) AUCUNE bulle sur la carte, comme les voix : les répliques restent dans le fil', () => {
