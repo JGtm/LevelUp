@@ -83,25 +83,19 @@ function breakStepU(mpp: number): number {
   return Math.max(BREAK_MIN_U, BREAK_MAX_SLOPE * mpp)
 }
 
+/** Les pixels qui touchent une rupture (`touch`) et ceux qui sont au pied d'un mur (`foot`). */
+interface RuptureMasks {
+  touch: Uint8Array
+  foot: Uint8Array
+}
+
 /** Marque la paire de voisins `p`, `q` si elle est une rupture : les deux touchent, le plus bas est au pied. */
-function markPair(
-  heights: Float32Array,
-  p: number,
-  q: number,
-  step: number,
-  touch: Uint8Array,
-  foot: Uint8Array,
-): void {
+function markPair(heights: Float32Array, p: number, q: number, step: number, masks: RuptureMasks): void {
   const d = heights[q] - heights[p]
-  if (d > step) {
-    touch[p] = 1
-    touch[q] = 1
-    foot[p] = 1
-  } else if (d < -step) {
-    touch[p] = 1
-    touch[q] = 1
-    foot[q] = 1
-  }
+  if (Math.abs(d) <= step) return
+  masks.touch[p] = 1
+  masks.touch[q] = 1
+  masks.foot[d > 0 ? p : q] = 1
 }
 
 /**
@@ -109,19 +103,18 @@ function markPair(
  * d'écart) et `foot` (un voisin connu plus haut de plus de `step` : le pixel est au pied d'un mur). Chaque paire de
  * voisins (à droite, en dessous) n'est lue qu'une fois.
  */
-function ruptureMasks(image: ReliefHeights, step: number): { touch: Uint8Array; foot: Uint8Array } {
+function ruptureMasks(image: ReliefHeights, step: number): RuptureMasks {
   const { width, height, heights, flags } = image
-  const touch = new Uint8Array(width * height)
-  const foot = new Uint8Array(width * height)
+  const masks: RuptureMasks = { touch: new Uint8Array(width * height), foot: new Uint8Array(width * height) }
   for (let j = 0; j < height; j++) {
     for (let i = 0; i < width; i++) {
       const p = j * width + i
       if ((flags[p] & FLAG_KNOWN) === 0) continue
-      if (i < width - 1 && (flags[p + 1] & FLAG_KNOWN) !== 0) markPair(heights, p, p + 1, step, touch, foot)
-      if (j < height - 1 && (flags[p + width] & FLAG_KNOWN) !== 0) markPair(heights, p, p + width, step, touch, foot)
+      if (i < width - 1 && (flags[p + 1] & FLAG_KNOWN) !== 0) markPair(heights, p, p + 1, step, masks)
+      if (j < height - 1 && (flags[p + width] & FLAG_KNOWN) !== 0) markPair(heights, p, p + width, step, masks)
     }
   }
-  return { touch, foot }
+  return masks
 }
 
 /** La moyenne des pixels connus du carré autour de `p` dont la hauteur est à moins de `step` de la sienne. */
