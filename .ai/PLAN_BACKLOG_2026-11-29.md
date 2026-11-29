@@ -671,3 +671,10 @@ piste dont la dépendance est close.
   absente du registre du titre (F8.1) ; 43 fichiers binaires neufs de la brique non couverts par la garde d'identités
   (jeux d'entrées figés de F5.3, licences de libfilmshell) ; un nombre de 16 chiffres dans une référence d'équivalence à
   identifier avant toute publication.
+- 2026-11-30 — trois gardes corrigées (`6916bc68e6` sur `bl29/g2`) : Stalker Rifle au registre sous la clé existante ;
+  couverture des 40 jeux d'entrées figés par le test qui les décode et vérifie chaque identifiant, licences rattachées ;
+  le nombre de 16 chiffres est un fragment d'empreinte SHA-256 (recontrôlé par le pilote dans la référence, étape
+  `flag`), nommé avec sa raison. F6.3 : notes de version écrites ; avant le tag, corrections demandées : tests des canaux
+  figés qui échouent sans données de l'hôte (CI publique), trois alertes de lint, `MatchRules.Options` en pointeur
+  (promesse de compatibilité de la v1), et ralentissement de +42 à +46 % du décodage d'un film du banc, bissecté sur la
+  bande des slots de F4.1 : cause cherchée, correction seulement à sortie identique.
