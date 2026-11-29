@@ -64,7 +64,7 @@ import type { ObjectiveFeedStat } from './objectiveFeedLogic'
 import { departuresOf, documentHorizonFrame, SURVIVOR_GRACE_MS } from './departureLogic'
 import { matchKickoffMs } from '@/lib/replay/matchClock'
 
-import { countdownStartsByXuid, lifeEndProof } from './lifeEndProof'
+import { countdownStartsByXuid, deadLivesOf, lifeEndProof } from './lifeEndProof'
 import { replayClock, type ReplayClock } from './replayClock'
 import { frameToMs, msToFrames, trackWindow } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
@@ -374,10 +374,11 @@ export function attachDeathKinds(
 function lifeEndsOf(doc: ReplayDocumentReady): LifeEnd[] {
   const ends: LifeEnd[] = []
   const { starts } = countdownStartsByXuid(doc)
+  const dead = deadLivesOf(doc)
   const departures = departuresOf(doc)
   for (const tr of doc.tracks) {
     if (!tr.xuid || tr.points.length === 0) continue
-    const proven = lifeEndProof(tr, doc, starts) !== null
+    const proven = lifeEndProof(tr, doc, starts, dead) !== null
     const left = departures.get(tr.xuid)
     const departure = left?.deletedBody === true && left.life === tr
     const endMs = frameToMs(trackWindow(tr).end, doc)

@@ -533,6 +533,15 @@ describe('buildFeedEntries — aucune ligne « mort » non prouvée', () => {
     expect(morts(avecFinDeW('deleted', undefined, { respawnCountdowns: [countdown] })).map((e) => e.death?.xuid)).toEqual(['W'])
   })
 
+  it('une santé lue à zéro rattachée à la vie prouve la mort, même loin de la fin de piste : la ligne est écrite', () => {
+    expect(morts(avecFinDeW('deleted', undefined, { deadReads: { W: [60] } })).map((e) => e.death?.xuid)).toEqual(['W'])
+  })
+
+  it('un dégât élevé répété n’est pas une preuve : aucune ligne', () => {
+    const damage = Array.from({ length: 12 }, (_, i) => ({ t: 50 + i, attacker: 'k1', victim: 'W', effect: 'e', shield: 140, body: 90 }))
+    expect(morts(avecFinDeW('deleted', undefined, { damage }))).toEqual([])
+  })
+
   it('une fin sans preuve dont le document donne le type (chute, suicide) garde sa ligne', () => {
     const chute = { xuid: 'W', feedMs: 5_500, kind: 'environment', img: '/s/env.png', tinted: true }
     const lignes = morts(avecFinDeW('deleted', undefined, { neutralDeaths: [chute] }))

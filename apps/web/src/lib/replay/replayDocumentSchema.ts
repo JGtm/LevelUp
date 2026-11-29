@@ -112,6 +112,8 @@ export const replayDocumentSchema = z.strictObject({
   bounds: bornes,
   coverage: bloc<NonNullable<ReplayDocument['coverage']>>(),
   damage: calque<Elem<'damage'>>(),
+  // Images où le film lit la mort de chaque joueur (santé à zéro), par xuid : la preuve de mort du fil, calculée à la requête.
+  deadReads: table<Valeur<'deadReads'>>(),
   durationMs: z.number().optional(),
   eliminations: calque<Elem<'eliminations'>>(),
   equipmentChanges: calque<Elem<'equipmentChanges'>>(),

@@ -243,6 +243,7 @@ export function normalizeReplayDocument(raw: ReplayDocument): ReplayDocumentRead
     // `shotStats[].sufficient`. Absents = rien de posé sur ce film.
     hits: raw.hits ?? [],
     damage: raw.damage ?? [],
+    deadReads: raw.deadReads ?? {},
     shotStats: raw.shotStats ?? [],
     // Les rechargements (schéma 126) et les éliminations avec leurs marques de tir à la tête et de frag parfait :
     // des tableaux plats ; absents = rien de posé sur ce film, `coverage.reloads` et `coverage.eliminations` disent si
