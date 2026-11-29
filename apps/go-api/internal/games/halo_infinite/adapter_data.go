@@ -257,6 +257,10 @@ func fallbackCapabilities() games.CapabilityMap {
 		// au catalogue genere des zones. Gouverne le rattrapage au fetch de film et la commande
 		// backfill-map-callouts (cf. capabilities.toml).
 		games.CapMapForgeCallouts: games.CapSupported,
+		// Les images de carte DERIVEES (grande image de l en-tete, vignette des tableaux), tirees de
+		// Discovery UGC et gardees en cache. Gouverne les champs map_hero_url et map_thumb_url et
+		// l obtention des octets (cf. capabilities.toml).
+		games.CapMapDerivedImages: games.CapSupported,
 	}
 }
 
