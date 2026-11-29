@@ -417,8 +417,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F6 — version v1.7.0 (après F1 à F5, F7 et F8)
 
-- [ ] F6.1 Intégration des sous-pistes dans `feat/v1.7.0` ; README à `@v1.7.0`.
-- [ ] F6.2 Révisions, chronique et références figées mises à jour une fois (D-18) ; empreintes `replay-equiv` refigées ; gate du corpus ; perte = bloquant ; décisions du manifeste réinscrites pour les témoins que F4.1 et F1.1 changent.
+- [x] F6.1 Intégration des sous-pistes dans `feat/v1.7.0` ; README à `@v1.7.0`.
+- [x] F6.2 Révisions, chronique et références figées mises à jour une fois (D-18) ; empreintes `replay-equiv` refigées ; gate du corpus ; perte = bloquant ; décisions du manifeste réinscrites pour les témoins que F4.1 et F1.1 changent.
       Rouges attendus de `vies` : `internal/grammar` (`TestGrammarRevSuitLaGrammaire`,
       `TestMarcheurDeltaBipedeCompteSesRecordsSurLaMiniBobine`, `TestGoldenMiniBobineFamilles`,
       `TestLesPositionsSuiventLaMarcheSurLaMiniBobine` dont l'assertion « slot 529 hors bande » se réécrit : vrai corps),
@@ -646,3 +646,7 @@ piste dont la dépendance est close.
 - 2026-11-29 — second passage du gate du corpus (règle de polarité des feuilles neuves écrite et testée) : 12 ok, 3 FAUX,
   4 PERTE, toutes rattachées aux vies de plus ou aux gestes sans index de joueur. D-23 (user) ; décisions inscrites au
   manifeste, troisième passage en cours ; deux recherches notées au backlog (`07cf40c44d`).
+- 2026-11-29 — gate du corpus VERT au troisième passage : 19 témoins ok, D-23 inscrite en 20 décisions bornées à la
+  valeur mesurée (champ `valeur` neuf du manifeste, testé). F6.1 et F6.2 closes (`replay-equiv` refigé, 20 identiques).
+  F6.3 en préparation (notes de version en anglais, `gorelease` contre v1.6.1, remesure de vitesse à 2 et 4 fils, tests
+  façon CI du dépôt) ; puis poussée de la branche, PR, CI de la brique, fusion, tag et release par le pilote.
