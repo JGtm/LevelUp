@@ -16,8 +16,8 @@ import type { PixelRect } from '@/lib/replay/roundedRect'
 
 export type Box = PixelRect
 
-/** Les huit places autour d'un pion : dessus, dessous, côtés et diagonales. */
-export type Dir = 'A' | 'B' | 'R' | 'L' | 'AR' | 'AL' | 'BR' | 'BL'
+/** Les huit places autour d'un pion (dessus, dessous, côtés, diagonales), et `C` : centré sur le point, pour un libellé ancré à un lieu. */
+export type Dir = 'A' | 'B' | 'R' | 'L' | 'AR' | 'AL' | 'BR' | 'BL' | 'C'
 
 /** Le sens de chaque place, pour orienter une plaque loin de l'autre acteur d'un frag. */
 const DIR_VECTOR: Readonly<Record<Dir, readonly [number, number]>> = {
@@ -29,12 +29,14 @@ const DIR_VECTOR: Readonly<Record<Dir, readonly [number, number]>> = {
   AL: [-1, -1],
   BR: [1, 1],
   BL: [-1, 1],
+  C: [0, 0],
 }
 
 /** Ordre d'essai par famille : la bulle d'abord au-dessus, le nom d'abord dessous, la plaque dessous puis les côtés. */
 export const ORDER_BUBBLE: readonly Dir[] = ['A', 'B', 'R', 'L', 'AR', 'AL', 'BR', 'BL']
 export const ORDER_NAME: readonly Dir[] = ['B', 'A', 'R', 'L', 'BR', 'BL', 'AR', 'AL']
 export const ORDER_FRAG: readonly Dir[] = ['B', 'BR', 'BL', 'R', 'L', 'AR', 'AL', 'A']
+export const ORDER_CENTER: readonly Dir[] = ['C', 'A', 'B', 'R', 'L', 'AR', 'AL', 'BR', 'BL']
 
 /** Le nombre de crans (distances) essayés : la place voisine, puis un cran, puis deux crans plus loin. */
 export const RINGS_FAR = 3
@@ -152,7 +154,10 @@ function evaluate(it: Slot, d: Dir, ring: number, st: PlaceState, t: Trial): voi
   const [vx, vy] = DIR_VECTOR[d]
   let x: number
   let y: number
-  if (vx === 0) {
+  if (d === 'C') {
+    x = it.ax - it.w / 2
+    y = it.ay - it.h / 2
+  } else if (vx === 0) {
     x = it.ax - it.w / 2
     y = vy > 0 ? it.ay + g : it.ay - g - it.h
   } else if (vy === 0) {
@@ -223,6 +228,8 @@ export function placeSlot(it: Slot, st: PlaceState): Placed | null {
   let index = 0
   for (let ring = 0; ring < it.rings && !found; ring++) {
     for (let i = 0; i < it.order.length && !found; i++, index++) {
+      // Le centre n'a qu'un cran : les crans suivants l'essaieraient au même endroit.
+      if (ring > 0 && it.order[i] === 'C') continue
       evaluate(it, it.order[i], ring, st, cur)
       if (isFree(cur)) {
         copyTrial(cur, best)

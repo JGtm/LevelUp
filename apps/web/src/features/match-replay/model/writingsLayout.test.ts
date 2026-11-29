@@ -13,7 +13,7 @@ describe('layoutWritings — aucun écrit ne recouvre un autre écrit, un pion n
     [900, 560],
     [368, 420],
   ]
-  it('les huit scènes types (mêlée, bord de carte, grande bataille...), à quatre zooms, quatre orientations et deux tailles de toile', () => {
+  it('les scènes types (mêlée, bord de carte, grande bataille, réapparition avec deux flèches de bord...), à quatre zooms, quatre orientations et deux tailles de toile', () => {
     let images = 0
     for (const s of SCENES) {
       for (const [width, height] of sizes) {
@@ -44,6 +44,70 @@ describe('layoutWritings — aucun écrit ne recouvre un autre écrit, un pion n
         expect({ scene: s.id, zoom, collisions, outside }).toEqual({ scene: s.id, zoom, collisions: 0, outside: 0 })
       }
     }
+  })
+})
+
+describe('layoutWritings — la probabilité de réapparition et les flèches de bord', () => {
+  const big = shot({ width: 900, height: 560, zoom: 2.4 })
+
+  it('la puce, l’étiquette d’apparition et les étiquettes de zone se posent sur une toile à l’aise', () => {
+    const built = inputOf(scene('reapparition'), big)
+    const layout = layoutWritings(built.input, fresh())
+    expect(built.input.labels.length).toBe(8)
+    expect(layout.labels.filter((l) => l !== null).length).toBeGreaterThanOrEqual(6)
+    expect(layout.labels[0]).not.toBeNull() // la puce du compte à rebours
+    expect(layout.labels[4]).not.toBeNull() // l’étiquette d’apparition
+  })
+
+  it('une puce se pose au-dessus de son anneau, une étiquette d’apparition au-dessous de ses équerres, quand la place est libre', () => {
+    const label = (key: string, anchor: 'above' | 'below' | 'center') => ({ key, x: 200, y: 200, w: 80, h: 18, gap: 16, anchor, endR: 12 })
+    const input = (anchor: 'above' | 'below' | 'center') => ({
+      width: 400, height: 400, k: 1, fixed: [{ x: 184, y: 184, w: 32, h: 32 }], pawns: [], actors: [], bubbles: [], names: [], labels: [label('l', anchor)],
+    })
+    const above = layoutWritings(input('above'), fresh()).labels[0]
+    const below = layoutWritings(input('below'), fresh()).labels[0]
+    const center = layoutWritings({ ...input('center'), fixed: [] }, fresh()).labels[0]
+    expect((above?.rect.y ?? 0) + (above?.rect.h ?? 0)).toBeLessThanOrEqual(200 - 16 + 1e-9)
+    expect(below?.rect.y ?? 0).toBeGreaterThanOrEqual(200 + 16 - 1e-9)
+    expect(center?.rect.x).toBeCloseTo(160, 6)
+    expect(center?.rect.y).toBeCloseTo(191, 6)
+  })
+
+  it('une étiquette de zone se centre sur sa zone quand la place est libre, et garde un trait de rappel quand elle s’en écarte', () => {
+    const built = inputOf(scene('reapparition'), big)
+    const layout = layoutWritings(built.input, fresh())
+    layout.labels.forEach((l, i) => {
+      if (!l || i === 0 || i === 4) return
+      const anchor = built.input.labels[i]
+      const cx = l.rect.x + l.rect.w / 2
+      const cy = l.rect.y + l.rect.h / 2
+      const centered = Math.hypot(cx - anchor.x, cy - anchor.y) < 1
+      expect(centered || l.leader !== null || Math.hypot(cx - anchor.x, cy - anchor.y) < anchor.h * 2).toBe(true)
+    })
+  })
+
+  it('la priorité est inchangée : ni le frag ni les bulles ne bougent quand les libellés arrivent', () => {
+    const scene0 = scene('reapparition')
+    const withLabels = inputOf(scene0, big)
+    const without = inputOf({ ...scene0, deaths: [], edges: [], legend: false }, big)
+    const a = layoutWritings(withLabels.input, fresh())
+    const b = layoutWritings({ ...without.input, fixed: [...withLabels.input.fixed], pawns: withLabels.input.pawns }, fresh())
+    // Les zones fixes (anneau, équerres, flèches) sont des obstacles pour tous ; ce sont les libellés qui s'effacent, jamais l'inverse.
+    expect(a.plates.map((p) => p?.rect)).toEqual(b.plates.map((p) => p?.rect))
+    expect(a.bubbles.map((p) => p?.rect)).toEqual(b.bubbles.map((p) => p?.rect))
+  })
+
+  it('un libellé sans place s’efface au lieu d’en recouvrir un autre', () => {
+    const built = inputOf(scene('reapparition'), shot({ width: 368, height: 420, zoom: 1 }))
+    const layout = layoutWritings(built.input, fresh())
+    expect(layout.labels.some((l) => l === null)).toBe(true)
+    expect(overlapsOf(built, layout).collisions).toBe(0)
+  })
+
+  it('une flèche de bord et son étiquette ne sont jamais recouvertes, et le libellé central se pose avant les noms', () => {
+    const built = inputOf(scene('reapparition'), big)
+    const layout = layoutWritings(built.input, fresh())
+    expect(overlapsOf(built, layout)).toEqual({ collisions: 0, outside: 0 })
   })
 })
 
@@ -117,7 +181,7 @@ describe('layoutWritings — faute de place', () => {
 
   it('un nom trop large pour le cadre s’abrège : la variante courte prend la place', () => {
     const input = {
-      width: 150, height: 200, k: 1, pawns: [{ x: 75, y: 100, edge: 5.1 }], actors: [], bubbles: [],
+      width: 150, height: 200, k: 1, fixed: [], labels: [], pawns: [{ x: 75, y: 100, edge: 5.1 }], actors: [], bubbles: [],
       names: [{ key: 'n', slot: 1, x: 75, y: 100, gap: 8, widths: [220, 40] }],
     }
     const [n] = layoutWritings(input, fresh()).names
@@ -127,7 +191,7 @@ describe('layoutWritings — faute de place', () => {
 
   it('un nom dont aucune variante ne tient disparaît', () => {
     const input = {
-      width: 150, height: 200, k: 1, pawns: [{ x: 75, y: 100, edge: 5.1 }], actors: [], bubbles: [],
+      width: 150, height: 200, k: 1, fixed: [], labels: [], pawns: [{ x: 75, y: 100, edge: 5.1 }], actors: [], bubbles: [],
       names: [{ key: 'n', slot: 1, x: 75, y: 100, gap: 8, widths: [220, 190] }],
     }
     expect(layoutWritings(input, fresh()).names).toEqual([null])

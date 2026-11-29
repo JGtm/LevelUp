@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { inputOf, SCENES, type Scene } from '../test/writingsScenarios'
+import { inputOf, overlapsOf, SCENES, type Scene } from '../test/writingsScenarios'
 import { layoutWritings } from './writingsLayout'
 import type { PlacementMemory } from './writingsPlacement'
 
@@ -29,6 +29,23 @@ describe('layoutWritings — le coût sur 24 pions', () => {
     // 2 plaques x 25 places, 3 bulles x 25, 22 noms x 2 variantes x 9 : le pire cas, avant toute mémoire.
     expect(cold).toBeLessThanOrEqual(2 * 25 + 3 * 25 + 22 * 2 * 9)
     expect(warm).toBeLessThanOrEqual(cold)
+  })
+
+  it('une réapparition en cours (puce, étiquette, trois zones) et deux flèches de bord ne changent pas l’ordre de grandeur', () => {
+    const repa = SCENES.find((s) => s.id === 'reapparition') as Scene
+    const dense = { ...repa, pawns: [...repa.pawns, ...bataille.pawns.slice(0, 18).map((p) => ({ ...p, id: `x${p.id}`, x: p.x - 8, y: p.y + 2 }))] }
+    const b = inputOf(dense, { width: 900, height: 560, zoom: 2, rot: 0, k: 1, all: false })
+    const memory: PlacementMemory = new Map()
+    const cold = layoutWritings(b.input, memory).evaluated
+    const warm = layoutWritings(b.input, memory).evaluated
+    // 2 plaques et 8 libellés à 3 crans de 9 places, 23 noms de 2 variantes, 2 bulles : bornés par essai, jamais par image.
+    expect(cold).toBeLessThanOrEqual(2 * 25 + 8 * 25 + 2 * 25 + 23 * 2 * 9)
+    expect(warm).toBeLessThanOrEqual(cold)
+    const runs = 300
+    const t0 = performance.now()
+    for (let i = 0; i < runs; i++) layoutWritings(b.input, memory)
+    expect((performance.now() - t0) / runs).toBeLessThan(5)
+    expect(overlapsOf(b, layoutWritings(b.input, memory)).collisions).toBe(0)
   })
 
   it('reste sous quelques millisecondes par image en moyenne', () => {

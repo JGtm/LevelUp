@@ -1,20 +1,23 @@
 /**
  * writingBoard.ts — LA PLANCHE DES ÉCRITS D'UNE IMAGE : l'endroit où les calques déposent ce qu'ils ont à écrire
- * sur la carte (noms de pions et de véhicules, bulles de réplique, plaques du frag mis en valeur) pour qu'une
- * seule mise en page (`model/writingsLayout`) les place sans qu'aucun écrit n'en recouvre un autre, un pion ou
- * une équerre.
+ * sur la carte (noms de pions et de véhicules, bulles de réplique, plaques du frag mis en valeur, libellés de la
+ * probabilité de réapparition, étiquettes des flèches de bord) pour qu'une seule mise en page
+ * (`model/writingsLayout`) les place sans qu'aucun écrit n'en recouvre un autre, un pion, une équerre ou un repère.
  *
- * LE CYCLE D'UNE IMAGE. `paintReplayFrame` ouvre l'image (`begin`). Les calques des pions et des véhicules
- * déposent chaque pion dessiné (`markPawn`, sa zone interdite) et chaque nom demandé (`addName`). Le calque
- * « noms » résout la planche (`solveWritings`) avec les bulles et le frag que les hooks lui donnent, puis écrit
- * les noms ; les calques des répliques et de la mise en valeur lisent le résultat (`layout`) pour dessiner
- * leurs bulles, leurs plaques et leurs équerres à la place trouvée.
+ * LE CYCLE D'UNE IMAGE. `paintReplayFrame` ouvre l'image (`begin`). Les calques des pions, des véhicules et de la
+ * probabilité de réapparition déposent leurs ZONES INTERDITES (`markPawn` pour un pion ou une flèche de bord,
+ * `markObstacle` pour un anneau, des équerres, la légende), leurs noms (`addName`), les étiquettes de leurs flèches de
+ * bord (`addEdgeLabel` : fixes, jamais déplacées) et leurs libellés (`addLabel`). Le calque « noms » résout la planche
+ * (`solveWritings`) avec les bulles et le frag que les hooks lui donnent, puis écrit les noms et les libellés ; les
+ * calques des répliques et de la mise en valeur lisent le résultat (`layout`) pour dessiner leurs bulles, leurs plaques
+ * et leurs équerres à la place trouvée.
  *
  * UNE PLANCHE PAR CONTEXTE DE TOILE (`writingsOf`) : elle garde d'une image à l'autre la mémoire des places
  * libres, sans que la scène en dépende. Elle ne contient aucune couleur ni aucun texte : ce que les calques y
  * déposent suffit au dessin.
  */
 import { markerOuterEdge } from './markerOutline'
+import { drawPlacedLabel, labelFont, labelSize, type LabelDraw, type PlacedLabel } from './writingPaint'
 import type { InkLine, Ink, FontSpec } from './textInk'
 import { fontOf, inkOf, wrapInk } from './textInk'
 import { drawPlacedName, nameTexts, nameWidth, type NameDraw } from './replayLabels'
@@ -25,11 +28,11 @@ import {
   type Leader,
   type LayoutActor,
   type LayoutBubble,
+  type LayoutLabel,
   type LayoutName,
-  type LayoutPawn,
 } from '../model/writingsLayout'
 import type { PixelRect } from '@/lib/replay/roundedRect'
-import type { PlacementMemory } from '../model/writingsPlacement'
+import type { Box, PlacementMemory } from '../model/writingsPlacement'
 
 /** Un pion dessiné cette image : sa zone interdite aux écrits. `edge` = bord extérieur de tout ce qu'il dessine. */
 export interface PawnMark {
@@ -114,6 +117,7 @@ export interface BoardLayout {
   bubbles: PlacedBubble[]
   plates: PlacedPlate[]
   brackets: PlacedBracket[]
+  labels: PlacedLabel[]
   /** Un frag est mis en valeur : les bulles passent en retrait. */
   focusActive: boolean
 }
@@ -121,12 +125,21 @@ export interface BoardLayout {
 export interface WritingBoard {
   pawns: PawnMark[]
   names: NameDraw[]
+  /** Les étiquettes de flèche de bord : leur place est fixe (centrées sur leur ancre). */
+  edgeLabels: NameDraw[]
+  labels: LabelDraw[]
+  obstacles: Box[]
   memory: PlacementMemory
   layout: BoardLayout | null
   /** Ouvre une image : les dépôts de l'image précédente sont oubliés (la mémoire des places reste). */
   begin(): void
   markPawn(p: PawnMark): void
   addName(n: NameDraw): void
+  /** Une étiquette de flèche de bord : `x`, `y` est son centre, `edge` ne sert pas. */
+  addEdgeLabel(n: NameDraw): void
+  addLabel(l: LabelDraw): void
+  /** Une zone interdite aux écrits (pixels de toile). */
+  markObstacle(b: Box): void
 }
 
 const boards = new WeakMap<object, WritingBoard>()
@@ -135,11 +148,17 @@ function createBoard(): WritingBoard {
   const board: WritingBoard = {
     pawns: [],
     names: [],
+    edgeLabels: [],
+    labels: [],
+    obstacles: [],
     memory: new Map(),
     layout: null,
     begin() {
       board.pawns.length = 0
       board.names.length = 0
+      board.edgeLabels.length = 0
+      board.labels.length = 0
+      board.obstacles.length = 0
       board.layout = null
     },
     markPawn(p) {
@@ -147,6 +166,15 @@ function createBoard(): WritingBoard {
     },
     addName(n) {
       board.names.push(n)
+    },
+    addEdgeLabel(n) {
+      board.edgeLabels.push(n)
+    },
+    addLabel(l) {
+      board.labels.push(l)
+    },
+    markObstacle(b) {
+      board.obstacles.push(b)
     },
   }
   return board
@@ -212,37 +240,54 @@ function bubbleLayout(ctx: CanvasRenderingContext2D, b: BubbleSource, edge: numb
   return { font, lines, blockW, iconW, item }
 }
 
-/**
- * solveWritings résout la planche de l'image : place les noms déposés, les bulles et le frag mis en valeur, et
- * range le résultat dans `board.layout`. À appeler une fois par image, après les calques qui déposent les pions.
- */
-export function solveWritings(
-  ctx: CanvasRenderingContext2D,
-  board: WritingBoard,
-  f: BoardFrame,
-  sources: WritingSources,
-): BoardLayout {
-  const k = f.k
+/** Les étiquettes de flèche de bord : une boîte fixe centrée sur l'ancre, zone interdite aux autres écrits. */
+function edgeLabelBoxes(ctx: CanvasRenderingContext2D, board: WritingBoard, k: number): PlacedName[] {
+  const c = WRITING_COTES.name
+  return board.edgeLabels.map((draw) => {
+    const w = nameWidth(ctx, draw, draw.text) + c.halo * k
+    const h = c.height * k
+    return { draw, text: draw.text, rect: { x: draw.x - w / 2, y: draw.y - h / 2, w, h } }
+  })
+}
+
+function namesInput(ctx: CanvasRenderingContext2D, board: WritingBoard, k: number): LayoutName[] {
+  return board.names.map((n) => ({
+    key: n.key,
+    slot: n.slot,
+    x: n.x,
+    y: n.y,
+    gap: n.edge + WRITING_COTES.name.gap * k,
+    widths: nameTexts(n.text).map((t) => nameWidth(ctx, n, t)),
+  }))
+}
+
+function labelsInput(ctx: CanvasRenderingContext2D, board: WritingBoard): { items: LayoutLabel[]; inks: Ink[][] } {
+  const inks: Ink[][] = []
+  const items = board.labels.map((d): LayoutLabel => {
+    const font = labelFont(d)
+    const lineInks = d.lines.map((t) => inkOf(ctx, font, t))
+    inks.push(lineInks)
+    const { w, h } = labelSize(d, lineInks)
+    return { key: d.key, x: d.x, y: d.y, w, h, gap: d.gap, anchor: d.anchor, endR: d.endR }
+  })
+  return { items, inks }
+}
+
+/** Les acteurs du frag mis en valeur, avec la mesure de leur plaque. */
+function actorsInput(ctx: CanvasRenderingContext2D, board: WritingBoard, focus: FocusSource | null, k: number) {
   const c = WRITING_COTES
   const defaultEdge = markerOuterEdge(0) * k
-  const pawns: LayoutPawn[] = board.pawns
-  const names: LayoutName[] = board.names.map((n) => {
-    const texts = nameTexts(n.text)
-    return { key: n.key, slot: n.slot, x: n.x, y: n.y, gap: n.edge + c.name.gap * k, widths: texts.map((t) => nameWidth(ctx, n, t)) }
-  })
-
-  const bubbleFonts = sources.bubbles.map((b) => bubbleLayout(ctx, b, edgeOfSlot(board.pawns, b.slot, defaultEdge), f))
-  const plateFont = fontOf(PLATE_FONT.weight, PLATE_FONT.size * k)
+  const font = fontOf(PLATE_FONT.weight, PLATE_FONT.size * k)
   const actors: LayoutActor[] = []
-  const plateMeta: { ink: Ink; pre: number }[] = []
-  for (const a of sources.focus?.actors ?? []) {
-    const ink = a.name ? inkOf(ctx, plateFont, a.name) : { w: 0, l: 0, r: 0, ink: 0 }
+  const meta: { ink: Ink; pre: number }[] = []
+  for (const a of focus?.actors ?? []) {
+    const ink = a.name ? inkOf(ctx, font, a.name) : { w: 0, l: 0, r: 0, ink: 0 }
     const glyphs =
       a.role === 'killer'
-        ? c.frag.disc + c.frag.glyphGap + (sources.focus?.weaponSlot ? c.frag.weaponW + c.frag.glyphGap : 0)
+        ? c.frag.disc + c.frag.glyphGap + (focus?.weaponSlot ? c.frag.weaponW + c.frag.glyphGap : 0)
         : c.frag.cross + c.frag.glyphGap
     const pre = glyphs * k
-    plateMeta.push({ ink, pre })
+    meta.push({ ink, pre })
     actors.push({
       id: a.id,
       role: a.role,
@@ -252,13 +297,42 @@ export function solveWritings(
       plateW: a.name ? 2 * c.frag.padX * k + pre + ink.ink : 0,
     })
   }
+  return { actors, meta, font }
+}
+
+/**
+ * solveWritings résout la planche de l'image : place les noms, les libellés, les bulles et le frag mis en valeur, et
+ * range le résultat dans `board.layout`. À appeler une fois par image, après les calques qui déposent.
+ */
+export function solveWritings(
+  ctx: CanvasRenderingContext2D,
+  board: WritingBoard,
+  f: BoardFrame,
+  sources: WritingSources,
+): BoardLayout {
+  const k = f.k
+  const defaultEdge = markerOuterEdge(0) * k
+  const edge = edgeLabelBoxes(ctx, board, k)
+  const bubbleFonts = sources.bubbles.map((b) => bubbleLayout(ctx, b, edgeOfSlot(board.pawns, b.slot, defaultEdge), f))
+  const { actors, meta, font: plateFont } = actorsInput(ctx, board, sources.focus, k)
+  const { items: labelItems, inks: labelInks } = labelsInput(ctx, board)
 
   const res = layoutWritings(
-    { width: f.width, height: f.height, k, pawns, actors, bubbles: bubbleFonts.map((b) => b.item), names },
+    {
+      width: f.width,
+      height: f.height,
+      k,
+      fixed: [...board.obstacles, ...edge.map((e) => e.rect)],
+      pawns: board.pawns,
+      actors,
+      bubbles: bubbleFonts.map((b) => b.item),
+      labels: labelItems,
+      names: namesInput(ctx, board, k),
+    },
     board.memory,
   )
 
-  const layout: BoardLayout = { names: [], bubbles: [], plates: [], brackets: [], focusActive: actors.length > 0 }
+  const layout: BoardLayout = { names: [...edge], bubbles: [], plates: [], brackets: [], labels: [], focusActive: actors.length > 0 }
   board.names.forEach((draw, i) => {
     const p = res.names[i]
     if (p) layout.names.push({ draw, text: nameTexts(draw.text)[p.variant], rect: p.rect })
@@ -269,18 +343,23 @@ export function solveWritings(
     const m = bubbleFonts[i]
     layout.bubbles.push({ source, font: m.font, lines: m.lines, blockW: m.blockW, iconW: m.iconW, rect: p.rect, tail: p.tail, leader: p.leader })
   })
+  board.labels.forEach((draw, i) => {
+    const p = res.labels[i]
+    if (p) layout.labels.push({ draw, font: labelFont(draw), inks: labelInks[i], rect: p.rect, leader: p.leader })
+  })
   const list = sources.focus?.actors ?? []
   list.forEach((actor, i) => {
     const p = res.plates[i]
     const br = res.brackets[i]
     layout.brackets.push({ x: br.x, y: br.y, half: br.half, color: actor.color })
-    if (p) layout.plates.push({ actor, font: plateFont, ink: plateMeta[i].ink, pre: plateMeta[i].pre, rect: p.rect, leader: p.leader })
+    if (p) layout.plates.push({ actor, font: plateFont, ink: meta[i].ink, pre: meta[i].pre, rect: p.rect, leader: p.leader })
   })
   board.layout = layout
   return layout
 }
 
-/** drawWrittenNames écrit les noms de l'image, chacun à la place que la résolution lui a trouvée. */
+/** drawWrittenNames écrit les noms (et les étiquettes de flèche de bord) puis les libellés de l'image, chacun à la place que la résolution lui a trouvée. */
 export function drawWrittenNames(ctx: CanvasRenderingContext2D, layout: BoardLayout): void {
   for (const n of layout.names) drawPlacedName(ctx, n.draw, n.text, n.rect)
+  for (const l of layout.labels) drawPlacedLabel(ctx, l)
 }
