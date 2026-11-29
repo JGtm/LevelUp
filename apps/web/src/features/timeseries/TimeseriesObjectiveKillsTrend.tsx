@@ -4,7 +4,7 @@
  * réunis. Le serveur compte les porteurs de drapeau et du crâne, les rapatrieurs, les attaquants et les
  * défenseurs de zone éliminés, et les divise par le nombre de matchs à objectif de la période : la
  * courbe ne suit pas le nombre de matchs joués. Le détail par mode est dans les tuiles de cumul
- * (`TimeseriesObjectiveCard`) ; les aides sur le VIP n'entrent pas ici.
+ * (`ObjectiveTotalsTiles`) ; les aides sur le VIP n'entrent pas ici.
  *
  * Une période sans match à objectif n'a pas de point : la courbe s'interrompt, jamais un zéro. Sans
  * aucune valeur sur le périmètre, la carte garde son titre et dit l'état dans un bloc (pointillé).

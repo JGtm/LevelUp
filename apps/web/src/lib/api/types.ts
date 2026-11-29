@@ -1241,6 +1241,7 @@ export type WeaponExcludedFromRecords = components['schemas']['WeaponExcludedFro
 export type ObjectiveAggregate = components['schemas']['ObjectiveAggregate']
 // Éliminations liées à l'objectif par match à objectif, par période (Séries temporelles).
 export type ObjectiveKillsSeries = components['schemas']['ObjectiveKillsSeries']
+export type SquadFormesObjectiveKills = components['schemas']['SquadFormesObjectiveKills']
 export type ObjectiveKillsPeriodPoint = components['schemas']['ObjectiveKillsPeriodPoint']
 
 export type SynthesisWeaponKillEntry = components['schemas']['SynthesisWeaponKillEntry']

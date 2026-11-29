@@ -7,6 +7,7 @@
  *      par famille de mode, posés à même la section, légende dessous | « Rapport de force au fil
  *      de la session », côte à côte (« Rapport de force, soirée après soirée » est dans la section
  *      « Soirées précédentes », `SquadPreviousSessionsSection`) ;
+ *      puis « Éliminations liées à l'objectif, par match à objectif » (`ObjectiveKillsCard`, calcul serveur) ;
  *   2. « Répartition de l'objectif dans l'escouade » (aide sur l'intertitre) : une fiche par
  *      joueur de l'escouade, à même la section comme les médailles. Pas de fiche du reste du camp.
  *
@@ -37,6 +38,7 @@ import {
   squadSheetsOnly,
 } from './objectif.logic'
 import { ObjectiveBalanceCard } from './ObjectiveBalanceCard'
+import { ObjectiveKillsCard } from './ObjectiveKillsCard'
 import { ObjectiveSessionFilCard } from './ObjectiveSessionFilCard'
 import { ObjectiveSheetsCard, type SheetIdentity } from './ObjectiveSheetsCard'
 import { OBJECTIF_TEXT } from './objectifStrings'
@@ -78,6 +80,11 @@ export function SquadObjectiveSection({
     })
   }, [b, medalDigest, mainPlayerLabel, inkOf])
 
+  const playerNameOf = useCallback(
+    (xuid: string) => (b.squad ?? []).find((p) => p.xuid === xuid)?.gamertag || (xuid === b.main_xuid ? mainPlayerLabel : ''),
+    [b, mainPlayerLabel],
+  )
+
   const measured = hasSquadObjective(b)
   const gap = objectiveGap(block)
   if (!measured && gap == null) return null
@@ -103,6 +110,7 @@ export function SquadObjectiveSection({
         ) : (
           gap && <ScopeEmptyCard kind={gap} locale={locale} testId="squad-objective-empty" />
         )}
+        {measured && <ObjectiveKillsCard block={b} playerName={playerNameOf} locale={locale} />}
       </section>
       <section className="space-y-2" data-testid="squad-objective-sheets-section">
         <SectionTitle className="flex items-center gap-1.5">

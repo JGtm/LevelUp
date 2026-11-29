@@ -1,7 +1,8 @@
 /**
- * TimeseriesObjectiveCard — les tuiles du CUMUL objectif (CTF/Zones/Oddball/VIP) du joueur suivi sur le
- * périmètre (data.objective_stats), en tête du bloc « Objectif » de l'onglet Usages : les actions, puis
- * les éliminations liées à l'objectif par mode (la courbe qui les réunit est `TimeseriesObjectiveKillsTrend`).
+ * ObjectiveTotalsTiles — les tuiles du CUMUL objectif (CTF/Zones/Oddball/VIP) d'un joueur sur un périmètre
+ * (domain.ObjectiveAggregate) : les actions, puis les éliminations liées à l'objectif par mode. Partagées
+ * par les Séries temporelles (bloc « Objectif » de l'onglet Usages, `data.objective_stats`), Sessions et
+ * l'Escouade (`objective_kills[].totals`) : une seule lecture du cumul, jamais une copie par page.
  *
  * Le bloc qui la monte n'existe que si le périmètre a au moins un match à objectif ; ses états vides
  * (aucun match à objectif, lecture en échec) sont les siens. Seules les actions qui valent plus de
@@ -20,7 +21,7 @@ interface Props {
   locale: Locale
 }
 
-export function TimeseriesObjectiveCard({ stats, locale }: Props) {
+export function ObjectiveTotalsTiles({ stats, locale }: Props) {
   const t = (key: TimeseriesManifestKey) => formatMessage(timeseriesManifest, key, locale)
   const numLoc = intlLocale(locale)
   const num = (v: number) => v.toLocaleString(numLoc)
@@ -33,7 +34,7 @@ export function TimeseriesObjectiveCard({ stats, locale }: Props) {
     <div
       aria-label={t('timeseries.objectives.title')}
       className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4"
-      data-testid="timeseries-objectives"
+      data-testid="objective-totals"
       role="group"
     >
       {cards.map((c) => (

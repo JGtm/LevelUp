@@ -952,6 +952,8 @@
     "SquadFormesMatch",
     "SquadFormesObjective",
     "SquadFormesObjectiveColumn",
+    "SquadFormesObjectiveKills",
+    "SquadFormesObjectiveKillsMatch",
     "SquadFormesObjectivePlayer",
     "SquadHeader",
     "SquadImpact",

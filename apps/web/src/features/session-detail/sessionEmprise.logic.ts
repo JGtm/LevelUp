@@ -186,6 +186,7 @@ export interface SessionCardsPresence {
   lives: boolean
   objective_balance: boolean
   objective_sheet: boolean
+  objective_kills: boolean
   equipment: boolean
 }
 
@@ -297,6 +298,8 @@ export function drawnCards(col: SessionColumnBlocks, m: SessionEmpriseModels): S
     lives: m.lives != null,
     objective_balance: m.balance.length > 0,
     objective_sheet: m.soloSheet != null,
+    // Dès que la colonne a un match à objectif : la carte dit elle-même quand aucune élimination n'est mesurée.
+    objective_kills: m.objective != null,
     equipment: m.equipment.length > 0,
   }
 }

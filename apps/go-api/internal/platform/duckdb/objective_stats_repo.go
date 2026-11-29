@@ -7,8 +7,10 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
+	"levelup/go-api/internal/analysis/narrative"
 	"levelup/go-api/internal/domain"
 )
 
@@ -104,16 +106,22 @@ func (r *ObjectiveStatsRepo) LoadAggregatedByXUID(
 	return out, rows.Err()
 }
 
-// objectiveKillsSQL somme, par match, les cinq éliminations liées à l'objectif d'un joueur. `measured`
-// : l'une des cinq colonnes au moins est renseignée (un match d'un mode sans ces compteurs a une ligne
-// d'objectif sans aucune d'elles). Les aides sur le VIP n'en font pas partie.
-const objectiveKillsSQL = `SELECT match_id,
-	(flag_carriers_killed IS NOT NULL OR flag_returners_killed IS NOT NULL OR zone_offensive_kills IS NOT NULL
-	  OR zone_defensive_kills IS NOT NULL OR skull_carriers_killed IS NOT NULL) AS measured,
-	COALESCE(flag_carriers_killed, 0) + COALESCE(flag_returners_killed, 0) + COALESCE(zone_offensive_kills, 0)
-	  + COALESCE(zone_defensive_kills, 0) + COALESCE(skull_carriers_killed, 0) AS kills
+// objectiveKillsSQL somme, par match, les cinq éliminations liées à l'objectif d'un joueur
+// (narrative.ObjectiveKillColumns, source unique de la liste). `measured` : l'une des cinq colonnes au moins
+// est renseignée (un match d'un mode sans ces compteurs a une ligne d'objectif sans aucune d'elles). Les
+// aides sur le VIP n'en font pas partie.
+var objectiveKillsSQL = func() string {
+	cols := narrative.ObjectiveKillColumns()
+	notNull := make([]string, len(cols))
+	sum := make([]string, len(cols))
+	for i, c := range cols {
+		notNull[i] = c + " IS NOT NULL"
+		sum[i] = "COALESCE(" + c + ", 0)"
+	}
+	return `SELECT match_id, (` + strings.Join(notNull, " OR ") + `) AS measured, ` + strings.Join(sum, " + ") + ` AS kills
 FROM match_objective_stats_latest
 WHERE xuid = ? AND match_id IN (`
+}()
 
 // LoadKillsByMatch rend, par match, les éliminations liées à l'objectif du joueur (vue `_latest`).
 // Best-effort comme LoadAggregatedByXUID : une erreur de requête rend une map vide et un avertissement.

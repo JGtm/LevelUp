@@ -26,6 +26,7 @@ import { YieldCard } from '@/features/squad/emprise/YieldCard'
 import { FORMES_CARDS_TEXT } from '@/features/squad/formes/cardsI18n'
 import { FORMES_TEXT, type FormesText } from '@/features/squad/formes/i18n'
 import { ObjectiveBalanceCard } from '@/features/squad/objectif/ObjectiveBalanceCard'
+import { ObjectiveKillsCard } from '@/features/squad/objectif/ObjectiveKillsCard'
 import { ObjectiveSoloSheetCard } from '@/features/squad/objectif/ObjectiveSoloSheetCard'
 import { EquipmentOutcomesCard } from '@/features/timeseries/usages/EquipmentOutcomesCard'
 import { LivesNearTeammateCard } from '@/features/timeseries/usages/LivesNearTeammateCard'
@@ -188,6 +189,9 @@ function cardRenderers(x: CardsContext): Record<keyof SessionCardsPresence, () =
           compact={compact}
         />
       ),
+    objective_kills: () => (
+      <ObjectiveKillsCard block={m.objective} playerName={(xuid) => x.playerName(xuid) || x.sheetName} locale={x.locale} compact={compact} />
+    ),
     equipment: () => <EquipmentOutcomesCard rows={m.equipment} familyLabel={x.equipmentLabel} player={x.player} ut={t.cards} compact={cc?.equipment} />,
   }
 }

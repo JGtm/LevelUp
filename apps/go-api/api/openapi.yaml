@@ -29647,6 +29647,12 @@ components:
         matches_total:
           format: int64
           type: integer
+        objective_kills:
+          items:
+            $ref: '#/components/schemas/SquadFormesObjectiveKills'
+          type:
+            - array
+            - "null"
         squad:
           items:
             $ref: '#/components/schemas/SessionUsageSquadPlayer'
@@ -29718,6 +29724,47 @@ components:
       required:
         - key
         - role
+      type: object
+    SquadFormesObjectiveKills:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        matches:
+          items:
+            $ref: '#/components/schemas/SquadFormesObjectiveKillsMatch'
+          type:
+            - array
+            - "null"
+        measured_matches:
+          format: int64
+          type: integer
+        per_match:
+          format: double
+          type: number
+        totals:
+          $ref: '#/components/schemas/ObjectiveAggregate'
+        xuid:
+          type: string
+      required:
+        - xuid
+        - totals
+        - measured_matches
+        - kills
+        - matches
+      type: object
+    SquadFormesObjectiveKillsMatch:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        match_id:
+          type: string
+      required:
+        - match_id
+        - kills
       type: object
     SquadFormesObjectivePlayer:
       additionalProperties: false

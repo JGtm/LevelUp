@@ -126,6 +126,7 @@ func Build(in Input) domain.SquadFormesBlock {
 		}
 		out.Matches = append(out.Matches, m)
 	}
+	out.ObjectiveKills = buildObjectiveKills(in.PlayerXUID, in.SquadPlayers, out.Matches, in.Objectives)
 	return out
 }
 

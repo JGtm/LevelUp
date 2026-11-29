@@ -86,6 +86,7 @@ describe('sessionCardsPresence — une carte n’existe que si elle dessine quel
       lives: true,
       objective_balance: true,
       objective_sheet: true,
+      objective_kills: true,
       equipment: false,
     })
   })
@@ -94,6 +95,7 @@ describe('sessionCardsPresence — une carte n’existe que si elle dessine quel
     const p = sessionColumnPresence(sessionSolo())
     expect(p.objective_balance).toBe(true)
     expect(p.objective_sheet).toBe(false)
+    expect(p.objective_kills).toBe(false)
     expect(p.control).toBe(false)
     expect(p.fil).toBe(false)
     expect(p.mine).toBe(false)

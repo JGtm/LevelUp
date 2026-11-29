@@ -13527,6 +13527,7 @@ export interface components {
             matches_measured: number;
             /** Format: int64 */
             matches_total: number;
+            objective_kills?: components["schemas"]["SquadFormesObjectiveKills"][] | null;
             squad?: components["schemas"]["SessionUsageSquadPlayer"][] | null;
             unavailable_reason?: string;
         };
@@ -13552,6 +13553,22 @@ export interface components {
             key: string;
             optional?: boolean;
             role: string;
+        };
+        SquadFormesObjectiveKills: {
+            /** Format: int64 */
+            kills: number;
+            matches: components["schemas"]["SquadFormesObjectiveKillsMatch"][] | null;
+            /** Format: int64 */
+            measured_matches: number;
+            /** Format: double */
+            per_match?: number;
+            totals: components["schemas"]["ObjectiveAggregate"];
+            xuid: string;
+        };
+        SquadFormesObjectiveKillsMatch: {
+            /** Format: int64 */
+            kills: number;
+            match_id: string;
         };
         SquadFormesObjectivePlayer: {
             /** Format: int64 */

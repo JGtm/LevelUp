@@ -51,7 +51,7 @@ import { formatMessage } from '@/lib/i18n/format'
 import { synthesisManifest } from '@/lib/i18n/generated/synthesis'
 import { dominanceLabels } from '@/lib/narrative/dominance'
 
-import { TimeseriesObjectiveCard } from './TimeseriesObjectiveCard'
+import { ObjectiveTotalsTiles } from '@/features/_shared/objectiveTotals/ObjectiveTotalsTiles'
 import { TimeseriesObjectiveKillsTrend } from './TimeseriesObjectiveKillsTrend'
 import { TimeseriesRangeRolesCard } from './TimeseriesRangeRolesCard'
 import { EquipmentOutcomesCard } from './usages/EquipmentOutcomesCard'
@@ -163,7 +163,7 @@ export function TimeseriesUsagesTab({ data, locale, t }: TimeseriesUsagesTabProp
       {show.objectif && (
         <Block id="objectif" title={ut.sections.objectif}>
           <div className="space-y-4">
-            <TimeseriesObjectiveCard stats={data.objective_stats} locale={locale} />
+            <ObjectiveTotalsTiles stats={data.objective_stats} locale={locale} />
             <TimeseriesObjectiveKillsTrend series={data.objective_kills_over_time} locale={locale} />
             {u.balance.length > 0 && <ObjectiveBalanceCard families={u.balance} familyLabel={u.familyLabel} columns={u.columns} t={OBJECTIF_TEXT_SOLO[locale]} />}
             {u.soloSheet && (
