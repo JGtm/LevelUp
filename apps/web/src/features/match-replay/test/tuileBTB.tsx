@@ -7,7 +7,10 @@
 import { render } from '@testing-library/react'
 
 import type { ReplayDocument, ReplayInventory } from '@/lib/api/types'
+import { DEFAULT_LOCALE } from '@/lib/i18n/locale'
 import { NO_ALLEGIANCE } from '@/lib/replay/filmAllegiance'
+
+import type { ReplayLocale } from '../i18n/i18n'
 
 import { ReplayRowFromBoard } from './replayRowFromBoard'
 import { scoreboardRow } from './scoreboardRow'
@@ -192,7 +195,7 @@ export function tableauBTB(parCamp: 12 | 7) {
   return lignes
 }
 
-export function renderBTB(parCamp: 12 | 7, locale: 'fr' | 'en' = 'fr') {
+export function renderBTB(parCamp: 12 | 7, locale: ReplayLocale = DEFAULT_LOCALE) {
   const doc = documentBTB(parCamp)
   const vue = render(
     <ReplayRowFromBoard allegiance={NO_ALLEGIANCE} doc={doc} scoreboard={tableauBTB(parCamp)} frame={FRAME} locale={locale} />,
