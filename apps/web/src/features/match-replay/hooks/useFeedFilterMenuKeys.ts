@@ -45,8 +45,8 @@ function moveFocus(root: HTMLElement | null, move: MenuFocusMove): void {
 export interface FeedFilterMenuKeysArgs {
   open: boolean
   setOpen: (open: boolean) => void
-  /** La racine du menu : le déclencheur et la liste. */
-  wrapRef: RefObject<HTMLElement | null>
+  /** La liste du menu : ses entrées (`menuitemradio`) sont lues dans cet élément, où qu'il soit rendu (portail compris). */
+  menuRef: RefObject<HTMLElement | null>
 }
 
 export interface FeedFilterMenuKeys {
@@ -54,19 +54,19 @@ export interface FeedFilterMenuKeys {
   onTriggerKeyDown: (e: KeyboardEvent<HTMLElement>) => void
 }
 
-export function useFeedFilterMenuKeys({ open, setOpen, wrapRef }: FeedFilterMenuKeysArgs): FeedFilterMenuKeys {
+export function useFeedFilterMenuKeys({ open, setOpen, menuRef }: FeedFilterMenuKeysArgs): FeedFilterMenuKeys {
   // À l'ouverture, le focus va au filtre actif : le clavier part de là où l'on est.
   useEffect(() => {
     if (!open) return
-    const current = wrapRef.current?.querySelector<HTMLElement>(ACTIVE_ITEM_SELECTOR)
-    ;(current ?? menuItems(wrapRef.current)[0])?.focus()
-  }, [open, wrapRef])
+    const current = menuRef.current?.querySelector<HTMLElement>(ACTIVE_ITEM_SELECTOR)
+    ;(current ?? menuItems(menuRef.current)[0])?.focus()
+  }, [open, menuRef])
 
   function onMenuKeyDown(e: KeyboardEvent<HTMLElement>) {
     const move = MOVE_OF_KEY[e.key]
     if (move) {
       e.preventDefault()
-      moveFocus(wrapRef.current, move)
+      moveFocus(menuRef.current, move)
     } else if (e.key === 'Tab') {
       setOpen(false)
     } else if (!isEscapeKey(e)) {
