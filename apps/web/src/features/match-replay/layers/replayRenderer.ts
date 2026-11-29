@@ -300,7 +300,7 @@ function writingPainters(ctx: CanvasRenderingContext2D, s: ReplaySceneInputs): P
   const { chatter, killFocus } = s.layers
   return {
     noms: (_c, fr, k) => {
-      const layout = solveWritings(ctx, writingsOf(ctx), { width: view.width, height: view.height, k, frame: fr, reducedMotion: s.reducedMotion }, { bubbles: chatter.sources(fr), focus: killFocus.source(k) })
+      const layout = solveWritings(ctx, writingsOf(ctx), { width: view.width, height: view.height, k, frame: fr, frameMs: frameToMs(1, s.doc), reducedMotion: s.reducedMotion }, { bubbles: chatter.sources(fr), focus: killFocus.source(k) })
       drawWrittenNames(ctx, layout)
     },
   }

@@ -1,4 +1,4 @@
-{"variant":"base","instant":"fin","frame":15103,"opCount":3760}
+{"variant":"base","instant":"fin","frame":15103,"opCount":3776}
 {"op":"setTransform","args":[1,0,0,1,0,0]}
 {"op":"clearRect","args":[0,0,960,720]}
 {"op":"drawImage","args":[{"canvas":{"w":960,"h":720,"ops":8665,"sha":"f02a3bec2d803907fc22b66aa87314631d03adb177ce03a828027505953efe3c"}},1.0658141036401503e-14,1.0658141036401503e-14,960,720]}
@@ -3731,19 +3731,35 @@
 {"op":"set lineCap","args":["round"]}
 {"op":"set globalAlpha","args":[1]}
 {"op":"set globalAlpha","args":[1]}
+{"op":"save","args":[]}
 {"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
 {"op":"measureText","args":["Joueur000007"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
 {"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
 {"op":"measureText","args":["Joue…007"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
 {"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
 {"op":"measureText","args":["J00 0086"]}
+{"op":"restore","args":[]}
 {"op":"set globalAlpha","args":[1]}
 {"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
 {"op":"set textAlign","args":["left"]}
 {"op":"set textBaseline","args":["alphabetic"]}
 {"op":"set lineJoin","args":["round"]}
+{"op":"save","args":[]}
 {"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
 {"op":"measureText","args":["H"]}
+{"op":"restore","args":[]}
 {"op":"set lineWidth","args":[2.6]}
 {"op":"set strokeStyle","args":["#7604ad"]}
 {"op":"strokeText","args":["Joueur000007",473.4885564966661,357.0763669129573]}

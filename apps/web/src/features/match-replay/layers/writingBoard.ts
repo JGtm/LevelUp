@@ -210,14 +210,17 @@ export interface BoardFrame {
   width: number
   height: number
   k: number
-  /** L'image du film : un saut de plus de `JUMP_FRAMES` images repart de zéro (places, états de nom, fondus). Absent = aucune détection. */
+  /** L'image du film : un saut de plus de `JUMP_MS` de film repart de zéro (places, états de nom, fondus). Absent = aucune détection. */
   frame?: number
+  /** La durée d'une image du film (ms), pour mesurer un saut ; 100 par défaut. */
+  frameMs?: number
   /** Mouvement réduit : un nom apparaît et disparaît sans fondu. */
   reducedMotion?: boolean
 }
 
-/** Un saut de plus d'autant d'images n'est pas une lecture continue : mémoire des places, états de nom et fondus repartent de zéro. */
-const JUMP_FRAMES = 6
+/** Un saut de plus de cette durée de film (ms) n'est pas une lecture continue : mémoire des places, états de nom et fondus repartent de zéro. */
+const JUMP_MS = 600
+const DEFAULT_FRAME_MS = 100
 /** Un fondu dure autant d'images dessinées (environ 130 ms à 60 images par seconde). */
 const FADE_DRAWS = 8
 
@@ -336,7 +339,7 @@ export function solveWritings(
 ): BoardLayout {
   const k = f.k
   if (f.frame !== undefined) {
-    if (board.lastFrame !== null && Math.abs(f.frame - board.lastFrame) > JUMP_FRAMES) {
+    if (board.lastFrame !== null && Math.abs(f.frame - board.lastFrame) * (f.frameMs ?? DEFAULT_FRAME_MS) > JUMP_MS) {
       resetPlacementMemory(board.memory)
       board.fades.clear()
     }

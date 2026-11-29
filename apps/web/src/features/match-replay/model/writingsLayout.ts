@@ -22,8 +22,8 @@ import {
   ORDER_NAME,
   placeSlot,
   MAX_PENALTY,
-  CALM_FRAMES,
-  RETURN_FRAMES,
+  CALM_DRAWS,
+  RETURN_DRAWS,
   RINGS_FAR,
   RINGS_NEAR,
   type Box,
@@ -316,7 +316,7 @@ function nameState(n: LayoutName, mem: PlacementMemory): NameState {
 /**
  * placeName pose un nom dans l'état qu'il avait (variante complète, abrégée, ou masqué : le dernier état), ou dans un
  * état moins complet si celui-là n'a plus de place — la dégradation est immédiate, rien ne se recouvre. Le retour à l'état
- * plus complet n'a lieu qu'après `RETURN_FRAMES` images consécutives où cet état était possible : en foule dense un nom
+ * plus complet n'a lieu qu'après `RETURN_DRAWS` images consécutives où cet état était possible : en foule dense un nom
  * ne clignote pas d'une image à l'autre et ne passe pas du complet à l'abrégé et retour.
  */
 function placeName(n: LayoutName, k: number, st: PlaceState, self: Box | undefined): NamePlaced | null {
@@ -326,7 +326,7 @@ function placeName(n: LayoutName, k: number, st: PlaceState, self: Box | undefin
   let from = Math.min(mem.state, variants)
   if (from > 0) {
     mem.up = placeSlot(nameSlot(n, from - 1, k, self), st, true) ? mem.up + 1 : 0
-    if (mem.up >= RETURN_FRAMES * (1 + mem.penalty)) {
+    if (mem.up >= RETURN_DRAWS * (1 + mem.penalty)) {
       from--
       mem.up = 0
     }
@@ -344,13 +344,13 @@ function placeName(n: LayoutName, k: number, st: PlaceState, self: Box | undefin
 
 /**
  * settle range l'état d'un nom à cette image : un état plus dégradé qu'avant est une dégradation de force (elle allonge le délai
- * de retour), un état plus complet un retour ; après `CALM_FRAMES` images sans dégradation le délai redevient celui de base.
+ * de retour), un état plus complet un retour ; après `CALM_DRAWS` images sans dégradation le délai redevient celui de base.
  */
 function settle(mem: NameState, state: number): void {
   if (state > mem.state) {
     mem.penalty = Math.min(MAX_PENALTY, mem.penalty + 1)
     mem.calm = 0
-  } else if (++mem.calm >= CALM_FRAMES) {
+  } else if (++mem.calm >= CALM_DRAWS) {
     mem.penalty = Math.max(0, mem.penalty - 1)
     mem.calm = 0
   }

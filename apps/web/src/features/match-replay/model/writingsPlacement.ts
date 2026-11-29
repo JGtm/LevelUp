@@ -57,14 +57,14 @@ const ORDER_WEIGHT = 0.4
 /**
  * LA STABILITÉ D'UN ÉCRIT QUI BOUGE AVEC SON PION. Les pions se déplacent d'environ un pixel par image : sans mémoire, une
  * bulle saute d'un côté à l'autre dès qu'une place plus tôt dans l'ordre d'essai se libère. Deux règles, que
- * `RETURN_FRAMES` mesure en images dessinées :
+ * `RETURN_DRAWS` mesure en images DESSINÉES (le rythme de l'écran, pas celui du film : rien à convertir avec le pas du document) :
  *  - une place libre est GARDÉE, à n'importe quel cran, tant qu'elle reste libre ;
- *  - un retour vers une place meilleure (plus tôt dans l'ordre d'essai) n'a lieu qu'après `RETURN_FRAMES` images
+ *  - un retour vers une place meilleure (plus tôt dans l'ordre d'essai) n'a lieu qu'après `RETURN_DRAWS` images
  *    consécutives où CETTE place est libre. À 60 images par seconde, c'est une demi-seconde : assez pour qu'un pion qui
  *    frôle une place ne la fasse pas battre, assez court pour qu'un écrit regagne sa place naturelle après un croisement.
  * Un nom abrégé ou masqué suit la même règle pour retrouver un état plus complet (`NameState`).
  */
-export const RETURN_FRAMES = 30
+export const RETURN_DRAWS = 30
 
 /**
  * La marge qu'une place meilleure doit avoir pour qu'on y revienne (pixels d'écran) : un pion qui avance d'un à deux pixels par
@@ -72,9 +72,9 @@ export const RETURN_FRAMES = 30
  */
 export const RETURN_MARGIN_PX = 8
 
-/** Un nom qui s'est dégradé de force attend `RETURN_FRAMES` de plus par dégradation récente, au plus `MAX_PENALTY` fois ; il se calme après `CALM_FRAMES` sans dégradation. */
+/** Un nom qui s'est dégradé de force attend `RETURN_DRAWS` de plus par dégradation récente, au plus `MAX_PENALTY` fois ; il se calme après `CALM_DRAWS` sans dégradation. */
 export const MAX_PENALTY = 2
-export const CALM_FRAMES = 4 * RETURN_FRAMES
+export const CALM_DRAWS = 4 * RETURN_DRAWS
 
 /** Une mémoire qu'on n'a pas relue depuis ce nombre d'images est oubliée (le joueur est mort, l'écrit a disparu). */
 const STALE_TICKS = 12
@@ -298,7 +298,7 @@ function remember(it: Slot, st: PlaceState, t: Trial): void {
 
 /**
  * La place libre retenue à l'image précédente, reprise à n'importe quel cran. Une place meilleure qui se libère n'est
- * reprise qu'après `RETURN_FRAMES` images consécutives. `null` : pas de mémoire, mémoire périmée, ou place devenue occupée.
+ * reprise qu'après `RETURN_DRAWS` images consécutives. `null` : pas de mémoire, mémoire périmée, ou place devenue occupée.
  */
 function keepMemorised(it: Slot, st: PlaceState, out: Trial): boolean {
   const mem = st.memory.spots.get(it.key)
@@ -312,7 +312,7 @@ function keepMemorised(it: Slot, st: PlaceState, out: Trial): boolean {
     const same = mem.better !== null && mem.better.d === probe.d && mem.better.ring === probe.ring
     mem.up = same ? mem.up + 1 : 1
     mem.better = { d: probe.d, ring: probe.ring }
-    if (mem.up >= RETURN_FRAMES) {
+    if (mem.up >= RETURN_DRAWS) {
       copyTrial(probe, out)
       remember(it, st, out)
     }
@@ -326,7 +326,7 @@ function keepMemorised(it: Slot, st: PlaceState, out: Trial): boolean {
 /**
  * place rend la place de `it`, ou `null` quand il disparaît (omissible, sans place libre ou trop repoussé).
  * La place libre retenue à l'image précédente est gardée tant qu'elle reste libre, à n'importe quel cran, et un
- * retour vers une place meilleure se fait avec hystérésis (`RETURN_FRAMES`) : un écrit qui accompagne un pion en mouvement
+ * retour vers une place meilleure se fait avec hystérésis (`RETURN_DRAWS`) : un écrit qui accompagne un pion en mouvement
  * ne saute pas d'un côté à l'autre. La mémoire n'est mise à jour que pour un écrit posé ; l'appelant ajoute la boîte
  * rendue à `st.placed`. `probe` : essai à blanc, la mémoire n'est ni lue ni écrite (savoir si une place existerait).
  */
