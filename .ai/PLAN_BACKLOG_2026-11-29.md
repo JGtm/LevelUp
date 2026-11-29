@@ -587,3 +587,7 @@ piste dont la dépendance est close.
   443 lignes reviennent, 405 restent retirées, les 60 sans preuve toutes retirées, aucun frag touché. Revue ciblée lancée
   (nouveau champ de contrat). À l'intégration : `archlint` complet, et la liste des champs « servis seuls » (aussi
   touchée par G.2).
+- 2026-11-29 — revue ciblée de `deadReads` (un relecteur Sonnet) : 3 constats P2 recevables, 9 conditions tenues. Retenus
+  et renvoyés : une santé à zéro d'une vie non publiée rattachée à la vie précédente du même slot (règle tirée du film :
+  aucune santé vivante du slot entre la fin de la vie et la ligne) ; clés de bots servies sans lecteur (règle 18) ; cas
+  de test manquant. La release d'origine a reçu la piste « murs et barre fine » de l'autre session (`77cd09a512`).
