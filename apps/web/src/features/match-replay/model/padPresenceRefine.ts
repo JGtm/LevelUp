@@ -37,23 +37,23 @@
 import type { ReplayTrackReady, ReplayWeaponPadReady } from '../../../lib/replay/replayNormalize'
 
 /**
- * LE RAYON D'APPROCHE, en mètres monde, et d'où il vient.
+ * LE RAYON D'APPROCHE, en unités du jeu (coordonnées monde), et d'où il vient.
  *
  * MESURÉ (instrument A-2, `pads_proximity_research_test.go`), et TOUS LES CHIFFRES QUI SUIVENT
  * VIENNENT DU MÊME DÉNOMINATEUR — les 1 064 occupations achevées que l'artefact publie
  * (`padPickups`, 30 artefacts). Les mélanger avec ceux de la base de contrôle reconstruite
  * depuis `Presence` (992 occupations, plus étroite) est l'erreur que la revue de la mesure a
- * déjà fait corriger une fois : à 2 m, **69,1 %** des occupations achevées portent au moins une
+ * déjà fait corriger une fois : à 2 unités, **69,1 %** des occupations achevées portent au moins une
  * approche (100 − 30,92), et le passage le plus proche a une distance médiane de **0,36 m**.
  *
  * LA DISTRIBUTION EST BIMODALE, et c'est elle qui rend le choix PEU SENSIBLE : soit un joueur
  * passe à moins d'un mètre, soit il n'y a personne à des dizaines de mètres. Ouvrir le rayon de
  * 1 m à 10 m ne gagne qu'une DIZAINE de points (contradiction 33,18 % → 23,21 %) : il n'existe
  * pas de rayon « bien réglé » à trouver, tout l'intervalle raisonnable donne le même résultat.
- * 2 m est assez large pour couvrir un ramassage en courant (un joueur parcourt ~0,6 m entre
+ * 2 unités est assez large pour couvrir un ramassage en courant (un joueur parcourt ~0,6 m entre
  * deux images) sans jamais atteindre le second mode.
  */
-export const PAD_APPROACH_RADIUS_M = 2
+export const PAD_APPROACH_RADIUS_WU = 2
 
 /**
  * LA LAME « PERSONNE N'EST PASSÉ » : de combien la borne se pose AVANT `tHigh`, en images.
@@ -225,7 +225,7 @@ function lowerBound(pts: ReplayTrackReady['points'], t: number): number {
 
 /** withinRadius — le point est-il dans le rayon d'approche (distance 2D, monde) ? */
 function withinRadius(dx: number, dy: number): boolean {
-  return dx * dx + dy * dy <= PAD_APPROACH_RADIUS_M * PAD_APPROACH_RADIUS_M
+  return dx * dx + dy * dy <= PAD_APPROACH_RADIUS_WU * PAD_APPROACH_RADIUS_WU
 }
 
 /**
@@ -269,7 +269,7 @@ function pointAt(
  */
 function firstWithin(px: number, py: number, dx: number, dy: number): number | null {
   const a = dx * dx + dy * dy
-  const c = px * px + py * py - PAD_APPROACH_RADIUS_M * PAD_APPROACH_RADIUS_M
+  const c = px * px + py * py - PAD_APPROACH_RADIUS_WU * PAD_APPROACH_RADIUS_WU
   if (a === 0) return c <= 0 ? 0 : null
   const b = 2 * (px * dx + py * dy)
   const disc = b * b - 4 * a * c

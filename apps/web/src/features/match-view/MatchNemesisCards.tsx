@@ -8,8 +8,8 @@
  * Source : les éliminations de `combat_tab.highlight_events` (déjà chargées par la page),
  * lues au dernier instant par la fonction commune des antagonistes (`lib/antagonists`),
  * la même que le rejeu : le tenant du titre garde la carte sur une égalité. Seuls les
- * adversaires comptent (camp différent selon le tableau de score ; les bots sont exclus,
- * cf. `MatchNemesisCards.logic.ts`).
+ * adversaires comptent (camp différent selon le tableau de score) ; le fil ne nomme aucun bot
+ * par un xuid, la page ne les compte donc pas (cf. `MatchNemesisCards.logic.ts`).
  */
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import type { MatchHighlightEvent, MatchScoreboardRow } from '@/lib/api/types'

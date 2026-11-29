@@ -32,13 +32,14 @@
  * depuis le début du match, le plus récent en tête, et défile pour remonter aux frags
  * anciens. Aucune fenêtre, aucune rémanence — l'éphémère précédent faisait perdre le fil.
  *
- * LES FINS DE VIE SANS TUEUR (suicides, chutes, sorties, mais aussi fins de manche) font leur
- * propre ligne NEUTRE : une fin de vie close qu'aucun kill ne revendique. L'appariement par
- * victime garantit qu'une mort déjà servie par une ligne de kill n'est JAMAIS doublée.
- * La ligne dit seulement qu'une vie s'est fermée ; que ce soit une MORT, le film le prouve
- * (`ReplayDeath.proven`, cf. `model/lifeEndProof`) : une fin de manche supprime le corps sans
- * mort et la ligne neutre n'en est pas une. Le DÉPART d'un joueur (`model/departureLogic`) n'en
- * fait aucune : son corps supprimé n'est pas une fin de vie à dire.
+ * LES MORTS SANS TUEUR (suicides, chutes, sorties) font leur propre ligne NEUTRE, à UNE condition : le film
+ * établit la mort. Une fin de vie close qu'aucun kill ne revendique n'a une ligne que si elle est prouvée
+ * (`ReplayDeath.proven` : lâcher de commande, compte à rebours de réapparition, cf. `model/lifeEndProof`)
+ * ou typée (`kind`, `doc.neutralDeaths`) : c'est `isDeathLine`, appliqué par `buildFeedEntries`. Une fin de
+ * manche (corps supprimé encore commandé), un départ suivi d'un retour ou un document sans aucun signal ne
+ * donnent AUCUNE ligne : le fil n'affirme pas une mort que le film n'établit pas. L'appariement par victime
+ * garantit qu'une mort déjà servie par une ligne de kill n'est JAMAIS doublée. Le DÉPART d'un joueur
+ * (`model/departureLogic`) n'en fait aucune non plus : son corps supprimé n'est pas une fin de vie à dire.
  *
  * CE QUE LE CLIENT NE PEUT PAS DÉDUIRE DE CES MORTS, c'est DE QUOI le joueur est mort :
  * cela se lit dans le film, hors ligne. Le document le publie (`doc.neutralDeaths`, schéma
@@ -63,7 +64,7 @@ import type { ObjectiveFeedStat } from './objectiveFeedLogic'
 import { departuresOf, documentHorizonFrame, SURVIVOR_GRACE_MS } from './departureLogic'
 import { matchKickoffMs } from '@/lib/replay/matchClock'
 
-import { countdownStartsByXuid, lifeEndProof } from './lifeEndProof'
+import { countdownStartsByXuid, deadLivesOf, lifeEndProof } from './lifeEndProof'
 import { replayClock, type ReplayClock } from './replayClock'
 import { frameToMs, msToFrames, trackWindow } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
@@ -182,6 +183,15 @@ export interface ReplayDeath {
    * corps encore commandé sans l'un ni l'autre, et sur un document qui ne publie aucun des deux signaux.
    */
   proven: boolean
+}
+
+/**
+ * Une ligne « mort » sans tueur ne s'écrit que si le film la PROUVE (`proven`) ou en donne le type (`kind`). Une fin de vie
+ * que rien ne prouve (corps supprimé en fin de manche, départ suivi d'un retour) n'est pas dite : le fil n'affirme pas une
+ * mort que le film n'établit pas.
+ */
+function isDeathLine(d: ReplayDeath): boolean {
+  return d.proven || d.kind !== ''
 }
 
 /** Le fil recalé : kills alignés, morts neutres, décalage appliqué. */
@@ -364,10 +374,11 @@ export function attachDeathKinds(
 function lifeEndsOf(doc: ReplayDocumentReady): LifeEnd[] {
   const ends: LifeEnd[] = []
   const { starts } = countdownStartsByXuid(doc)
+  const dead = deadLivesOf(doc)
   const departures = departuresOf(doc)
   for (const tr of doc.tracks) {
     if (!tr.xuid || tr.points.length === 0) continue
-    const proven = lifeEndProof(tr, doc, starts) !== null
+    const proven = lifeEndProof(tr, doc, starts, dead) !== null
     const left = departures.get(tr.xuid)
     const departure = left?.deletedBody === true && left.life === tr
     const endMs = frameToMs(trackWindow(tr).end, doc)
@@ -510,7 +521,7 @@ export function buildFeedEntries(
       death: null,
     })
   })
-  alignedFeed.deaths.forEach((d, i) => {
+  alignedFeed.deaths.filter(isDeathLine).forEach((d, i) => {
     entries.push({
       key: `d-${d.xuid}-${d.replayMs}-${i}`,
       replayMs: d.replayMs,

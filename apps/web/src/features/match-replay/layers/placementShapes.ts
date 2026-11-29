@@ -276,7 +276,6 @@ export function drawSeekerImpulse(
 
 /**
  * Rayon du champ de réparation, en unités du jeu (coordonnées monde). VALEUR DÉCLARÉE, PAS MESURÉE, PAS OFFICIELLE.
- * Le « m » du nom dit une UNITÉ DU JEU (coordonnées monde), pas un mètre : la valeur est réglée à l'œil sur ces unités.
  *
  * LES TROIS SOURCES POSSIBLES SONT VIDES, ET IL FAUT LE DIRE : le film ne porte aucune portée
  * (ni dans le record de création, ni dans la vie de l'objet — même constat que pour le
@@ -290,7 +289,7 @@ export function drawSeekerImpulse(
  * sienne ne l'est pas. Le jour où une portée serait mesurée ou publiée, elle remplacerait cette
  * constante — et le trait deviendrait plein.
  */
-export const REPAIR_FIELD_RADIUS_M = 3
+export const REPAIR_FIELD_RADIUS_WU = 3
 
 /** Remplissage du disque : très bas — c'est une zone, elle ne doit rien masquer. */
 const REPAIR_FIELD_FILL_ALPHA = 0.12

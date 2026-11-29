@@ -1,6 +1,7 @@
 /**
  * lifeEndProof.test.ts — la preuve qu'une fin de vie sans frag est une mort : lâcher de commande (S1) ou
- * début du compte à rebours de réapparition (S2), chacun à -2 / +6 images de la fin de piste (frame de 33 ms).
+ * début du compte à rebours de réapparition (S2), chacun à -2 / +6 images de la fin de piste (frame de 33 ms), ou
+ * ligne `dead` des santés du film rattachée à la vie (S3, sans fenêtre de temps).
  * Identifiants fictifs : aucun xuid réel.
  */
 import { describe, expect, it } from 'vitest'
@@ -10,6 +11,7 @@ import type { ReplayDocument } from '@/lib/api/types'
 import { testReplayDoc, type TestReplayDocOverrides } from '../test/testDoc'
 import {
   countdownStartsByXuid,
+  deadLivesOf,
   lifeEndProof,
   RESPAWN_COUNTDOWN_TOL_MS,
   UNIT_RELEASE_TOL_MS,
@@ -51,8 +53,8 @@ function doc(over: TestReplayDocOverrides = {}) {
 }
 
 function proof(t: Track, d: ReturnType<typeof doc>) {
-  const ready = testReplayDoc({ tracks: [t], frameIntervalMs: d.frameIntervalMs })
-  return lifeEndProof(ready.tracks[0], d, countdownStartsByXuid(d).starts)
+  const ready = testReplayDoc({ tracks: [t], frameIntervalMs: d.frameIntervalMs, deadReads: d.deadReads })
+  return lifeEndProof(ready.tracks[0], d, countdownStartsByXuid(d).starts, deadLivesOf(ready))
 }
 
 describe('lifeEndProof — S1, le lâcher de commande', () => {
@@ -183,5 +185,48 @@ describe('lifeEndProof — S1 ou S2, anciens documents, cadence', () => {
   it('la fin de piste est celle du rejeu : le dernier point quand endFrame manque', () => {
     const t = track({ endFrame: undefined, endReason: 'released', releaseFrame: FIN + 1 })
     expect(proof(t, doc())).toBe('release')
+  })
+})
+
+describe('lifeEndProof — S3, la ligne « dead » des santés du film', () => {
+  const dead = (reads: Record<string, number[]>) => doc({ deadReads: reads })
+
+  it('prouve la mort d’une vie dont le film lit la santé à zéro, quel que soit l’écart à la fin de piste', () => {
+    for (const delta of [-40, 0, 9, 30, 200]) {
+      expect(proof(track({ endReason: 'deleted' }), dead({ X1: [FIN + delta] })), `delta ${delta}`).toBe('dead')
+    }
+  })
+
+  it('rattache la ligne à LA VIE qui la porte : celle dont le début est le plus récent sans dépasser l’image', () => {
+    const vie1 = track({ startFrame: 0, endFrame: FIN })
+    const vie2 = track({ startFrame: 500, endFrame: 800, points: [{ t: 500, x: 0, y: 0 }, { t: 800, x: 1, y: 1 }] })
+    const d = testReplayDoc({ frameIntervalMs: STEP, tracks: [vie1, vie2], deadReads: { X1: [805] } })
+    const lives = deadLivesOf(d)
+    expect(lives.has(d.tracks[0])).toBe(false)
+    expect(lives.has(d.tracks[1])).toBe(true)
+  })
+
+  it('une ligne entre la fin d’une vie et le début de la suivante est à la vie qui se termine', () => {
+    const vie1 = track({ startFrame: 0, endFrame: FIN })
+    const vie2 = track({ startFrame: 500, endFrame: 800, points: [{ t: 500, x: 0, y: 0 }, { t: 800, x: 1, y: 1 }] })
+    const d = testReplayDoc({ frameIntervalMs: STEP, tracks: [vie1, vie2], deadReads: { X1: [FIN + 9] } })
+    const lives = deadLivesOf(d)
+    expect(lives.has(d.tracks[0])).toBe(true)
+    expect(lives.has(d.tracks[1])).toBe(false)
+  })
+
+  it('la ligne d’un autre joueur, ou antérieure au début de la vie, ne prouve rien', () => {
+    expect(proof(track({ endReason: 'deleted' }), dead({ X2: [FIN] }))).toBeNull()
+    expect(proof(track({ startFrame: 100, endReason: 'deleted' }), dead({ X1: [50] }))).toBeNull()
+  })
+
+  it('un dégât élevé n’est pas une preuve : seule la ligne « dead » l’est', () => {
+    const d = doc({ damage: Array.from({ length: 12 }, (_, i) => ({ t: FIN + i, attacker: 'X2', victim: 'X1', effect: 'e', shield: 140, body: 90 })) })
+    expect(proof(track({ endReason: 'deleted' }), d)).toBeNull()
+  })
+
+  it('un document sans santé lue ne prouve rien (comportement d’avant)', () => {
+    expect(proof(track({ endReason: 'deleted' }), doc())).toBeNull()
+    expect(deadLivesOf(doc()).size).toBe(0)
   })
 })

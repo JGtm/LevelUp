@@ -222,10 +222,10 @@ export type HeatmapMode = 'presence' | 'kills'
  *  jusqu'à l'image courante, rien après. */
 export type HeatmapSpan = 'match' | 'live'
 
-/** Géométrie de lissage (m) : cellule visée (quart de σ), rayon d'un ENGAGEMENT, troncature
+/** Géométrie de lissage (unités du jeu) : cellule visée (quart de σ), rayon d'un ENGAGEMENT, troncature
  *  du noyau (σ, 13,5 % perdus), cellules mini par σ (grandit sur BTB), plafond (200k=800ko). */
-export const HEAT_CELL_M = 0.5
-export const HEAT_SIGMA_M = 2
+export const HEAT_CELL_WU = 0.5
+export const HEAT_SIGMA_WU = 2
 const KERNEL_SIGMAS = 2
 const SIGMA_MIN_CELLS = 4
 const HEAT_MAX_CELLS = 200_000
@@ -279,7 +279,7 @@ export function buildHeatmap(
   untilFrame?: number,
 ): HeatGrid | null {
   const cell = cellSizeFor(bounds)
-  const sigma = Math.max(HEAT_SIGMA_M, cell * SIGMA_MIN_CELLS)
+  const sigma = Math.max(HEAT_SIGMA_WU, cell * SIGMA_MIN_CELLS)
   const radius = Math.max(1, Math.ceil((KERNEL_SIGMAS * sigma) / cell))
   // La grille DÉBORDE des bornes du rayon du noyau : sans cette marge, la masse déposée au
   // ras du bord serait rognée et le bord paraîtrait froid alors qu'il est joué.
@@ -304,11 +304,11 @@ export function buildHeatmap(
   return { mode, ...g, value, lo: scale.lo, hi: scale.hi, filled: scale.filled }
 }
 
-/** cellSizeFor part de HEAT_CELL_M et ne grossit que si la carte dépasse le plafond. */
+/** cellSizeFor part de HEAT_CELL_WU et ne grossit que si la carte dépasse le plafond. */
 function cellSizeFor(bounds: ReplayBounds): number {
   const w = Math.max(bounds.maxX - bounds.minX, 1)
   const h = Math.max(bounds.maxY - bounds.minY, 1)
-  return Math.max(HEAT_CELL_M, Math.sqrt((w * h) / HEAT_MAX_CELLS))
+  return Math.max(HEAT_CELL_WU, Math.sqrt((w * h) / HEAT_MAX_CELLS))
 }
 
 /**

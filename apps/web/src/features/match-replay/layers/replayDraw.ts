@@ -15,7 +15,7 @@ import type { FxInk } from './fxInk'
 import { drawMuzzleFlash } from './muzzleFlash'
 import type { ShotFxEntry } from '../model/shotFx'
 import { drawDeathMarker, drawShotEffect } from './shotEffects'
-import { MELEE_LINK_MAX_M, type KillFxEntry } from '../model/killFx'
+import { MELEE_LINK_MAX_WU, type KillFxEntry } from '../model/killFx'
 import { drawMeleeStar, meleeStarProgress } from './meleeStar'
 import { altitudeRatio, footprint } from '../../../lib/replay/replayLogic'
 import { vehicleShotOrigin, type VehicleMountSpriteSize } from '../model/vehicleWeaponMounts'
@@ -262,7 +262,7 @@ export function drawKillFxLayer(
       reduced: style.reducedMotion,
       seed: e.seed,
       target: angle !== null,
-      meleeLink: e.dist !== null && e.dist < MELEE_LINK_MAX_M,
+      meleeLink: e.dist !== null && e.dist < MELEE_LINK_MAX_WU,
     }
     if (angle === null) drawDeathMarker(ctx, shape, color)
     else drawShotEffect(ctx, e.fam, shape, color)

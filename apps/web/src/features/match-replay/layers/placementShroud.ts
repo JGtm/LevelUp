@@ -14,8 +14,7 @@ import type { ShapeStyle } from './placementShapes'
 
 /**
  * Rayon de l'écran occultant, en unités du jeu (coordonnées monde). VALEUR DÉCLARÉE, PAS MESURÉE, PAS OFFICIELLE —
- * même statut que celui du champ de réparation, et il faut le dire aussi franchement. Le « m » du nom dit
- * une UNITÉ DU JEU, pas un mètre : la valeur est réglée à l'œil sur ces unités.
+ * même statut que celui du champ de réparation, et il faut le dire aussi franchement.
  *
  * LES TROIS SOURCES SONT VIDES, ET C'EST LA RAISON D'ÊTRE DU BORD FLOU. Le film ne porte
  * aucune portée pour cet objet ; la source officielle qui chiffre le détecteur (4,25 wu) ne
@@ -29,7 +28,7 @@ import type { ShapeStyle } from './placementShapes'
  * doute (un anneau, en pointillé), l'écran n'a pas de borne du tout (un dégradé, sans anneau).
  * Une limite nette dirait « au-delà de ce trait on se voit », ce que personne n'a établi.
  */
-export const SHROUD_RADIUS_M = 6
+export const SHROUD_RADIUS_WU = 6
 
 /**
  * LA DURÉE DE REPLI DE L'ÉCRAN OCCULTANT, en ms : 7,5 s, LUE DANS LE FILM. À l'impact, le film fait naître un

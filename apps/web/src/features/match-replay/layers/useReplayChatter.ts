@@ -38,6 +38,8 @@ export interface ChatterOptions {
   /** « Seul » et « Masquer » : la réplique d'un joueur masqué ne se dessine pas. Absent = rien n'est filtré. */
   shownAuthor?: (xuid: string) => boolean
   reducedMotion: boolean
+  /** La vitesse de lecture : au-delà de 1× la bulle s'étire pour durer son temps d'écran (`liveChatter`). */
+  speed: number
 }
 
 export interface ReplayChatterLayer {
@@ -50,7 +52,7 @@ export interface ReplayChatterLayer {
 }
 
 export function useReplayChatter(o: ChatterOptions): ReplayChatterLayer {
-  const { doc, locale, view, showBubbles, showIcon, ink, fallbackColor, identity, shownAuthor, reducedMotion } = o
+  const { doc, locale, view, showBubbles, showIcon, ink, fallbackColor, identity, shownAuthor, reducedMotion, speed } = o
   const all = useChatterLines(doc, locale)
   const filter = useChatterFilter()
   const filtered = useFilteredChatterLines(all, filter)
@@ -68,7 +70,7 @@ export function useReplayChatter(o: ChatterOptions): ReplayChatterLayer {
           id: 'repliques',
           paint: (ctx: CanvasRenderingContext2D, frame: number, k: number) =>
             drawChatter(ctx, view, {
-              live: liveChatter(visible, frame, frameMs, reducedMotion),
+              live: liveChatter(visible, frame, frameMs, reducedMotion, speed),
               posOf: (xuid: string, f: number): XY | null => posOf(xuid, f),
               colorOf: colorOfXuid,
               frame,
@@ -80,7 +82,7 @@ export function useReplayChatter(o: ChatterOptions): ReplayChatterLayer {
             }),
         },
       ] as const satisfies ReplayChatterLayer['layers'],
-    [view, visible, frameMs, reducedMotion, posOf, colorOfXuid, showBubbles, showIcon, ink, fallbackColor],
+    [view, visible, frameMs, reducedMotion, speed, posOf, colorOfXuid, showBubbles, showIcon, ink, fallbackColor],
   )
   const available = useMemo(
     () => ({ count: all.length, withVoice: all.filter((l) => l.voice !== null).length }),

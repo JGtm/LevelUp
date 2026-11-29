@@ -9,8 +9,8 @@
  *
  * # CE QU'IL VALIDE — LA RACINE, ET EXACTEMENT
  *
- * La racine est un objet STRICT : les 58 clés du contrat, ni plus ni moins. Trois manquements
- * en sortent nommés :
+ * La racine est un objet STRICT : les clés du contrat (la liste de `replayDocumentSchema` en fait foi), ni
+ * plus ni moins. Trois manquements en sortent nommés :
  *
  *  - une clé REQUISE absente (`matchId`, `bounds`, `frameCount`, `schemaVersion`, `titleSlug`,
  *    `tracks`) ;
@@ -92,7 +92,7 @@ const bornes = z.strictObject({
 })
 
 /**
- * replayDocumentSchema — les 66 clés de la racine, dans l'ordre du contrat généré.
+ * replayDocumentSchema — les clés de la racine, dans l'ordre du contrat généré.
  *
  * L'ORDRE EST CELUI DU CONTRAT, et ce n'est pas de la coquetterie : c'est ce qui rend la
  * confrontation lisible en revue quand le contrat gagne une clé.
@@ -112,6 +112,8 @@ export const replayDocumentSchema = z.strictObject({
   bounds: bornes,
   coverage: bloc<NonNullable<ReplayDocument['coverage']>>(),
   damage: calque<Elem<'damage'>>(),
+  // Images où le film lit la mort de chaque joueur (santé à zéro), par xuid : la preuve de mort du fil, calculée à la requête.
+  deadReads: table<Valeur<'deadReads'>>(),
   durationMs: z.number().optional(),
   eliminations: calque<Elem<'eliminations'>>(),
   equipmentChanges: calque<Elem<'equipmentChanges'>>(),
