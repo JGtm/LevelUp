@@ -32,8 +32,8 @@ const SECTIONS_COMPLETES = [
   "À l'instant",
   'Depuis le début du match',
   'Éliminations par arme',
-  'Tirs et dégâts',
   'Antagonistes',
+  'Tirs et dégâts',
   'Grenades lancées',
   'Ramassages',
   'Équipement',
@@ -202,7 +202,7 @@ describe('ReplayPlayerPanelBody — un joueur dont tout est lu, à la fin du mat
   it('en anglais, les titres et les libellés suivent', () => {
     const { container } = setup({ locale: 'en' })
     expect(sections(container)).toEqual([
-      'Right now', 'Since the start of the match', 'Kills by weapon', 'Shots and damage', 'Antagonists', 'Grenades thrown',
+      'Right now', 'Since the start of the match', 'Kills by weapon', 'Antagonists', 'Shots and damage', 'Grenades thrown',
       'Pickups', 'Equipment', 'Medals', 'Match totals', 'Moves',
     ])
   })
@@ -302,11 +302,11 @@ describe('ReplayPlayerPanelBody — rien d’inventé', () => {
 })
 
 describe('ReplayPlayerPanelBody — la section « Antagonistes »', () => {
-  it('se pose juste après « Tirs et dégâts » et avant « Grenades lancées »', () => {
+  it('se pose juste après « Éliminations par arme » et avant « Tirs et dégâts »', () => {
     const { container } = setup()
     const titres = sections(container)
-    expect(titres.indexOf('Antagonistes')).toBe(titres.indexOf('Tirs et dégâts') + 1)
-    expect(titres.indexOf('Antagonistes')).toBe(titres.indexOf('Grenades lancées') - 1)
+    expect(titres.indexOf('Antagonistes')).toBe(titres.indexOf('Éliminations par arme') + 1)
+    expect(titres.indexOf('Antagonistes')).toBe(titres.indexOf('Tirs et dégâts') - 1)
   })
 
   it('lit l’index du joueur de la fiche à l’instant lu', () => {

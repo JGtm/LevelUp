@@ -9,8 +9,8 @@
  *  - l'action « Seul » sur la carte (`FicheActions`), un bouton à bascule qui masque tous les autres joueurs ; Suivre
  *    et Masquer sont sur les tuiles et les lignes ; la règle est dans `playerPanelLogic` ;
  *  - une région qui DÉFILE (par défaut : `scroll: 'internal'`) : « À l'instant » (`ReplayPlayerNow`), « Depuis le début
- *    du match », « Éliminations par arme », « Tirs et dégâts », « Antagonistes » (némésis et souffre-douleur du joueur à
- *    l'instant), « Grenades lancées », « Ramassages », « Équipement », « Médailles », puis, séparés d'un filet,
+ *    du match », « Éliminations par arme », « Antagonistes » (némésis et souffre-douleur du joueur à l'instant),
+ *    « Tirs et dégâts », « Grenades lancées », « Ramassages », « Équipement », « Médailles », puis, séparés d'un filet,
  *    « Totaux du match » et « Gestes ».
  *
  * TOUTES LES SECTIONS SONT TOUJOURS ÉCRITES : une section sans donnée garde son titre et montre un texte court dans un
@@ -131,8 +131,8 @@ export function ReplayPlayerPanelBody({
         <ReplayPlayerNow player={player} doc={doc} frame={frame} clock={clock} ages={ages} locale={locale} />
         <FicheDepuisDebut since={view.since} locale={locale} />
         <FicheEliminations kills={view.kills} locale={locale} />
-        <FicheTirs shots={view.shots} locale={locale} />
         <FicheAntagonistes player={player} antagonists={antagonists} players={players} allegiance={allegiance} nowMs={nowMs} locale={locale} />
+        <FicheTirs shots={view.shots} locale={locale} />
         <FicheGrenades throws={view.grenadesThrown} locale={locale} />
         <FicheRamassages pickups={view.pickups} locale={locale} />
         <FicheEquipement families={view.equipment} locale={locale} />

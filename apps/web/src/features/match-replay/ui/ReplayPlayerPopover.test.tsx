@@ -52,7 +52,7 @@ describe('fiche en fenêtre — le corps commun', () => {
       // La fenêtre est elle-même une section : son nom accessible est celui de la fiche.
       .filter((t) => t !== 'Fiche de Alpha')
     expect(titres).toEqual([
-      "À l'instant", 'Depuis le début du match', 'Éliminations par arme', 'Tirs et dégâts', 'Antagonistes', 'Grenades lancées',
+      "À l'instant", 'Depuis le début du match', 'Éliminations par arme', 'Antagonistes', 'Tirs et dégâts', 'Grenades lancées',
       'Ramassages', 'Équipement', 'Médailles', 'Totaux du match', 'Gestes',
     ])
   })
