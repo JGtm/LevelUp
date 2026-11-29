@@ -76,24 +76,29 @@ type fetchedMatch struct {
 	// posé au premier écrit. Sinon buildBatchFromFetchedMatchCtx le calcule dès le premier
 	// écrit (applyIsWithFriends), au lieu de laisser le défaut FALSE jusqu'au post-sync.
 	FriendXUIDs []string
+
+	// Kickoff : le coup d'envoi résolu de ce match, posé sur son lot (buildBatchFromFetchedMatchCtx) pour être
+	// compté à l'insertion du registre. Nil : rien à compter.
+	Kickoff *domain.KickoffObservation
 }
 
 // extractRegistryAndKickoff extrait la ligne de registre et les participants d'un match, et pose le
 // coup d'envoi et les temps de jeu par la résolution unique (kickoff.ApplyToRows). Le coup d'envoi se
 // résout sur les participants même quand ils ne sont pas rangés : le registre le porte dans tous les cas.
+// Rend aussi ce que le lot porte pour compter ce coup d'envoi à l'insertion du registre (kickoff.Observe).
 func (e *SyncEngine) extractRegistryAndKickoff(ctx context.Context, matchJSON map[string]any, matchID string) (
-	*MatchRegistryRow, []ParticipantRow, error,
+	*MatchRegistryRow, []ParticipantRow, *domain.KickoffObservation, error,
 ) {
 	reg, err := ExtractRegistry(matchJSON, e.gamertag)
 	if err != nil {
 		slog.WarnContext(ctx, "sync: ExtractRegistry échoué",
 			"gamertag", e.gamertag, "match_id", matchID, "err", err,
 		)
-		return nil, nil, fmt.Errorf("ExtractRegistry: %w", err)
+		return nil, nil, nil, fmt.Errorf("ExtractRegistry: %w", err)
 	}
 	participants := ExtractParticipants(matchJSON)
-	kickoff.ObserveResolved(ctx, e.titleSlug, matchID, kickoff.ApplyToRows(reg, participants))
-	return reg, participants, nil
+	observed := kickoff.Observe(ctx, e.titleSlug, matchID, kickoff.ApplyToRows(reg, participants))
+	return reg, participants, observed, nil
 }
 
 // fetchMatchData exécute le fetch et l'extraction pour un match (pur, sans DB).
@@ -117,11 +122,12 @@ func (e *SyncEngine) fetchMatchData(
 	}
 
 	// Extract registry (obligatoire), coup d'envoi résolu sur les participants.
-	reg, participants, err := e.extractRegistryAndKickoff(ctx, matchJSON, matchID)
+	reg, participants, kickoffObserved, err := e.extractRegistryAndKickoff(ctx, matchJSON, matchID)
 	if err != nil {
 		return nil, err
 	}
 	fm.Registry = reg
+	fm.Kickoff = kickoffObserved
 
 	// Extract optionnels.
 	if opts.WithParticipants {

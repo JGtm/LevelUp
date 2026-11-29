@@ -103,6 +103,7 @@ func runReplayEvents(cfg *config.AppConfig, args []string) error {
 	fmt.Println("\n=== Rapport replay highlight events ===")
 	fmt.Printf("  total processed   : %d\n", res.Total)
 	fmt.Printf("  healed (events>0) : %d  (events insérés : %d)\n", res.Healed, res.EventsInserted)
+	fmt.Printf("  already_filled    : %d  (film lu, événements déjà tous au match)\n", res.AlreadyFilled)
 	fmt.Printf("  no_film (404)     : %d\n", res.NoFilm)
 	fmt.Printf("  parse_anomaly     : %d  (compteur expvar : %d → %d, delta=%d)\n",
 		res.ParseAnomaly, beforeAnomaly, afterAnomaly, afterAnomaly-beforeAnomaly)

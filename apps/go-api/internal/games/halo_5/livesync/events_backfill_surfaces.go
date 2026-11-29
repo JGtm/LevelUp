@@ -10,7 +10,7 @@ package livesync
 // ne seraient jamais peuplées sur l'existant. Comme personne ne (re)joue ces matchs,
 // « new-matches-only » ne suffit pas : on RE-FETCH /events par match (endpoint
 // PAR-MATCH → un seul token valide couvre tout l'historique partagé) et on écrit
-// UNIQUEMENT les surfaces dérivées, idempotent (DELETE-puis-INSERT ciblé).
+// UNIQUEMENT les surfaces dérivées, idempotent (insertion du surplus, jamais de DELETE).
 
 import (
 	"context"
@@ -88,46 +88,18 @@ func RunEventsBackfill(ctx context.Context, shared *sql.DB, fetch FetchEventsFun
 	return stats, nil
 }
 
-// WriteEventDerivedSurfaces écrit, dans UNE transaction, les surfaces dérivées d'events
-// d'un match : weapon_accuracy + highlight_events (assist + objectif). Idempotent par
-// DELETE-puis-INSERT CIBLÉ : purge weapon_accuracy du match (100% issu des events) +
-// les highlight_events event_type IN ('assist','mode') du match — SANS toucher aux
-// médailles/kills déjà persistés — puis ré-insère. Tables sans index (ART-safe, ADR 0026).
+// WriteEventDerivedSurfaces écrit les surfaces dérivées d'events d'un match : weapon_accuracy +
+// highlight_events (assist + objectif). INSERT-only par persist.EventSurfacesPersister, qui n'ajoute que
+// ce que le match ne porte pas déjà : `highlight_events` a des index ART (clé primaire, idx_highlight_match,
+// idx_events_match_type), jamais de DELETE (ADR 0019). Les médailles et kills déjà persistés ne sont pas
+// touchés. Rend les lignes insérées par cet appel (0 sur un match déjà complet).
 func WriteEventDerivedSurfaces(ctx context.Context, shared *sql.DB, matchID string,
 	wacc []persist.WeaponAccuracyInsert, hl []persist.HighlightEventInsert) (weaponRows, eventRows int, err error) {
-	tx, err := shared.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, 0, err
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	if _, err = tx.ExecContext(ctx, `DELETE FROM weapon_accuracy WHERE match_id = ?`, matchID); err != nil {
-		return 0, 0, fmt.Errorf("delete weapon_accuracy: %w", err)
-	}
-	if _, err = tx.ExecContext(ctx,
-		`DELETE FROM highlight_events WHERE match_id = ? AND event_type IN ('assist','mode')`, matchID); err != nil {
-		return 0, 0, fmt.Errorf("delete highlight_events: %w", err)
-	}
-	for _, r := range wacc {
-		if _, err = tx.ExecContext(ctx, `
-			INSERT INTO weapon_accuracy (match_id, xuid, weapon_id, shots_fired, shots_landed, drops)
-			VALUES (?, ?, CAST(? AS UBIGINT), ?, ?, ?)`,
-			r.MatchID, r.XUID, r.WeaponID, r.ShotsFired, r.ShotsLanded, r.Drops); err != nil {
-			return 0, 0, fmt.Errorf("insert weapon_accuracy %s/%s/%d: %w", r.MatchID, r.XUID, r.WeaponID, err)
-		}
-	}
-	for _, e := range hl {
-		if _, err = tx.ExecContext(ctx, `
-			INSERT INTO highlight_events (match_id, event_type, time_ms, xuid, type_hint)
-			VALUES (?, ?, ?, ?, ?)`,
-			e.MatchID, e.EventType, e.TimeMS, e.XUID, e.DetailsJSON); err != nil {
-			return 0, 0, fmt.Errorf("insert highlight_events %s/%s: %w", e.MatchID, e.EventType, err)
-		}
-	}
-	if err = tx.Commit(); err != nil {
-		return 0, 0, fmt.Errorf("commit: %w", err)
-	}
-	return len(wacc), len(hl), nil
+	return persist.NewEventSurfacesPersister(shared).Persist(ctx, persist.EventSurfacesInput{
+		MatchID:        matchID,
+		WeaponAccuracy: wacc,
+		Highlights:     hl,
+	})
 }
 
 // matchesMissingWeaponAccuracy : match_ids du shared H5 sans AUCUNE ligne

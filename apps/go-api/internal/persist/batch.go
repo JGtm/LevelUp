@@ -57,6 +57,10 @@ type MatchBatch struct {
 
 	// Données pour metadata.duckdb (rare, nil si pas d'update mappings).
 	Metadata *MetadataBatch `json:"metadata,omitempty"`
+
+	// Kickoff : le coup d'envoi résolu du match, que SharedPersister compte quand il insère réellement la
+	// ligne du registre (OnMatchInserted). Nil : rien à compter.
+	Kickoff *domain.KickoffObservation `json:"kickoff,omitempty"`
 }
 
 // SharedBatch contient les écritures pour shared_matches_v2.duckdb
