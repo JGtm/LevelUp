@@ -84,6 +84,9 @@ régénéré une fois ; CI de `release/v8.3.0` verte ; chaque changement visible
   films du poste pour leurs mesures, un seul à la fois sur toute la machine : chaque décodage passe par le lanceur
   `Scripts/dec-v170-recup/decode-solo.ps1` (verrou exclusif partagé, 4 Go libres exigés ; essayé le 2026-11-29 : un second
   lancement attend la fin du premier). Consignes : `.ai/annexes_backlog_1129/consignes_decodeur.md`.
+- **D-24 — régénération du parc (user, 2026-11-29, « Tu as mon accord pour regen le parc »).** Accord donné pour G.6 ;
+  elle se lance après la publication de la v1.7.0 et la montée du `require` dans la release, sauvegarde d'abord, un film à la
+  fois, puis les passes dérivées.
 - **D-23 — gate du corpus de la v1.7.0 (user, 2026-11-29).** Les 3 FAUX sont acceptés (`c75f33b8` vie de plus en mode à
   manches, `111fa685` vie de deux images, `4f77afc1` deux replis du drapeau sur un film désormais reconnu), avec les filets
   des mêmes vies de plus ; `gestures.withoutPlayer` accepté témoin par témoin, la feuille reste en échec. Deux recherches
@@ -657,3 +660,6 @@ piste dont la dépendance est close.
   imports, tsc verts ; `go test ./...` : un seul échec, `mapcatalog` sous charge (0 sur 20 seul, Découvertes) ; vitest
   complet : 16 106 verts, 3 en échec sur des fichiers du rejeu de l'autre session, corrigés par sa fusion suivante (les 3
   fichiers repassés verts après reprise de la release).
+- 2026-11-29 — D-24 (accord du user pour la régénération du parc). Avant le tag, tous les tests de LevelUp contre le
+  décodeur non publié, par l'espace de travail (règle tirée de la v1.6.0) : `go test ./...` complet et vitest complet sur
+  `bl29/g2`, en cours. Piste B poussée dans la release.
