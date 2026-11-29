@@ -161,17 +161,17 @@ describe('ReplayCanvas — le fond Plan par défaut', () => {
 })
 
 describe('ReplayCanvas — le panneau de la vue', () => {
-  it('propose Plan, Rendu, Relief, le Plan retenu, les traits éteints et la commande d’étage en rangs', () => {
+  it('propose Plan, Rendu, Relief, le Plan retenu, sans interrupteur de traits, et la commande d’étage en rangs', () => {
     renderWithProviders(<ReplayCanvas {...props(smallDoc(), background())} />)
     const panel = openPanel()
     const group = within(panel).getByRole('radiogroup', { name: 'Fond' })
     expect(within(group).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Plan', 'Rendu', 'Relief'])
     expect(within(panel).getByRole('radio', { name: 'Plan' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(panel).getByRole('switch', { name: 'Traits du relief' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(panel).queryByRole('switch', { name: 'Traits du relief' })).toBeNull()
     expect(within(within(panel).getByRole('radiogroup', { name: 'Étage' })).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Tout', 'Bas', 'Étage 1'])
   })
 
-  it('choisir Relief le retient, allume les traits d’office et demande le rendu teinté, sans masque', () => {
+  it('choisir Relief le retient, demande les traits d’office et le rendu teinté, sans masque', () => {
     renderWithProviders(<ReplayCanvas {...props(smallDoc(), background())} />)
     fireEvent.click(within(openPanel()).getByRole('radio', { name: 'Relief' }))
     expect(localStorage.getItem('replay-background-style')).toBe('relief')
@@ -179,7 +179,7 @@ describe('ReplayCanvas — le panneau de la vue', () => {
     const request = lastRequest()
     expect(request.base).not.toBeNull()
     expect(request).toMatchObject({ cut: null, lines: true, masks: false })
-    expect(within(screen.getByRole('dialog', { name: 'Vue' })).getByRole('switch', { name: 'Traits du relief' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(screen.getByRole('dialog', { name: 'Vue' })).queryByRole('switch', { name: 'Traits du relief' })).toBeNull()
   })
 
   it('choisir un étage demande la coupe, avec les masques sur un fond Plan (le garde-rail dit qu’aucun joueur n’est filtré)', () => {
