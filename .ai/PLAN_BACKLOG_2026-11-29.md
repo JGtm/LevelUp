@@ -309,16 +309,25 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       « lecture complète » (recontrôlé dans les documents), somme des actions = score de l'API pour 26 sur 26 et 24 sur 24.
       Commit `c732088`. Genre 27 sur 1.12 `[!]` : 3 trames sur 145 films, sous le seuil de cinq. 13 et 93 : rien à lever.
       Partie 1.10 `[!]` : voir F2.2. La chronique (`replay/document_chronicle.go:4904`) se corrige en F6.
-- [ ] F3.2 (M) Nom court des répliques avant `HI_1_12_0` : décalage prouvé par build (hachage ou accord à 100 % sur un
+- [x] F3.2 (M) Nom court des répliques avant `HI_1_12_0` : décalage prouvé par build (hachage ou accord à 100 % sur un
       échantillon large), garde de build ouverte là où c'est prouvé.
-- [ ] F3.3 (M) Limites des calques v1.6.x et découvertes des gestes : gestes sur 1.9 à 1.11 ; accroupis et glissades
+      Commit `ed4c28c` : 1.11 prouvé (même son à L et L − 205, 294 couples sur 294, 57 films) : 0 -> 34 324 répliques nommées
+      sur 35 325 ; 1.12 et 1.13 inchangés (test des 4 096 indices). 1.10 et 1.9 `[!]` : aucune disposition commune prouvée.
+- [x] F3.3 (M) Limites des calques v1.6.x et découvertes des gestes : gestes sur 1.9 à 1.11 ; accroupis et glissades
       au-delà de 7 films ; saut sur les films à 30 Hz ; sens des quatre booléens d'un rechargement. Chaque point publié ou
       `[!]` avec la preuve.
+      Commit `d8888f0` : gestes à toute cadence `[x]` (mêlée précédée d'un geste : 99,2 % à 60 Hz, 99,6 % à 30 Hz ; porte
+      retirée, 118 films et 29 160 gestes publiés en plus ; `coverage.gestures.gated` déprécié, à 0). Accroupis et glissades
+      `[!]` (6 films seulement annoncent ces états) ; saut à 30 Hz `[!]` (91,9 % contre 50,9 %, limite de l'enregistrement) ;
+      booléens du rechargement `[!]` (deux bits constants, deux sans vérité).
 - [x] F3.4 (S) Profil `HI_1_5_1` : ajouté avec preuve sur le film `58e6f72a`, ou écart gardé nommé et compté.
       Largeur de personnalisation 1 868 octets (seule qui ferme la table, le même balayage retrouve les deux largeurs
       connues), amorce de grenade de `HI_1_4_1`, empreinte de registre et format 23 ajoutés ; le rejeu se publie, 25 joueurs
       sur 25 en équipe juste. Commit `820262d`. En G.2 : `film_profiles.json` et `filmprofile/conformite_table21_test.go`.
-- [ ] F3.5 (S, découverte) Coup d'envoi environ 0,9 s plus tôt sur trois anciens builds : cause établie dans le film.
+- [x] F3.5 (S, découverte) Coup d'envoi environ 0,9 s plus tôt sur trois anciens builds : cause établie dans le film.
+      Sous-piste `gestes`, commit `763b81a` : cause = première lecture d'horloge déjà entamée (12 films, pas « trois builds » ni
+      `startRead`) ; coup d'envoi = plus tardif des départs déduits de la même marche ; +0,3 à +0,4 s sur ces films, les autres
+      inchangés. Borne de 32 lectures mesurée : éprouvée sans elle à la demande du pilote (R-2), en cours.
 
 ### F4 — vies, identités, véhicules, équipement
 
@@ -410,6 +419,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       `SchemaDesFaits` à la fusion des sous-pistes.
       Rouges attendus de `outils` : `TestGrammarRevSuitLaGrammaire`, `TestChaqueRevisionEgaleSonGolden/grammar`,
       `TestDocumentShapeMatchesGolden`, `TestGoldenAssembly`, `TestGoldenBuildsAssembly`, `TestContractFixturesMatchCommitted`.
+      Rouges attendus de `gestes` : `TestGoldenBuildsAssembly/HI_1_4_1/a521164d`,
+      `TestContractFixturesMatchCommitted/HI_1_4_1/a521164d` (coup d'envoi seul).
 - [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
@@ -520,3 +531,9 @@ piste dont la dépendance est close.
 - 2026-11-29 — sous-piste `outils` rendue et recontrôlée (40 tests neufs verts, vet et gofmt vides, aucun xuid dans le
   diff ni dans les 40 fixtures décompressées) : F8.1, F5.2, F5.3, F5.4 faits. Restent au décodeur : `gestes` en cours,
   puis F6.
+- 2026-11-29 — corrections de revue des pistes A et D rendues (gates verts selon les agents ; pas de seconde ronde : aucun
+  P0). Pilote : décision D sur le compte en attente (exclusion gardée jusqu'au re-scan quand rien ne départage, défaut
+  sûr de l'ADR 0038). Intégration ouverte dans `LevelUp-wt-bl29-integ` (`feat/backlog-2026-11-29`, partie de la release) :
+  A puis D fusionnées sans conflit, build et vet verts, gates d'intégration en cours. Sous-piste `gestes` rendue et
+  recontrôlée (23 tests neufs verts, aucun xuid) ; elle a lu une copie de la base par Python (interdit par le projet,
+  sans écriture ni fichier versionné) : rappel fait.
