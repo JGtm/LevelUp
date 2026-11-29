@@ -602,3 +602,13 @@ piste dont la dépendance est close.
   complet : 15 917 tests verts, 8 en échec par délai de 5 s sous charge (gardes qui balaient `src/`), les six fichiers
   repassés seuls avec un délai long : 14 sur 14 verts. Découverte : les gardes web qui balaient `src/` dépassent 5 s
   quand la machine est chargée (E.5 en traite une).
+- 2026-11-29 — revue de B.4 (un relecteur Sonnet) : 6 constats recevables (2 P1, 4 P2), 14 conditions tenues, aucun
+  jeté. Tous renvoyés à l'agent après l'extension de B.3 : date inconnue lue comme ancienne côté Halo 5 (faux
+  « complet ») ; limite ignorée par les synchronisations manuelle et du watcher ; onboarding qui garde une limite
+  abandonnée ; date future acceptée ; fin rangée sous une limite plus large après un resserrement ; écritures de la limite
+  et de la fin non atomiques.
+- 2026-11-29 — piste E et G.3 rendues (9 commits sur `bl29/e`) : E.1 à E.5, E.7, E.9, E.10, G.3 faits ; E.6 `[!]` (250
+  passages verts sous charge, non reproduit). Revue lancée sur la migration de G.3, les processus enfants de E.2 et les
+  tests de E.10. Le worktree `LevelUp-wt-kickoff` ne porte aucune jonction (vérifié) : son retrait se fait dans un tour à
+  part. Découverte : des pseudos de joueurs restent dans quelques fichiers versionnés (archives `.ai/`, `.gitignore`,
+  ADR 0018, deux scripts de banc) ; le sujet « confidentialité » a été retiré du backlog par le user : noté seulement.
