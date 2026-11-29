@@ -39,7 +39,7 @@ describe('buildMatrixGrids — groupes', () => {
     expect(grids.find((g) => g.group === 'combat')?.rows).toBe(1)
   })
 
-  it('le groupe « Rythme » (pace) suit « Combat » et précède « Façon de jouer »', () => {
+  it('le groupe « Rythme » (pace) suit « Combat » et précède « Style »', () => {
     const grids = buildMatrixGrids(
       [
         indicator({ key: 'avg_life_seconds', group: 'style' }),
