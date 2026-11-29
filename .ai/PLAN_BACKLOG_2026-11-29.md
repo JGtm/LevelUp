@@ -612,3 +612,6 @@ piste dont la dépendance est close.
   tests de E.10. Le worktree `LevelUp-wt-kickoff` ne porte aucune jonction (vérifié) : son retrait se fait dans un tour à
   part. Découverte : des pseudos de joueurs restent dans quelques fichiers versionnés (archives `.ai/`, `.gitignore`,
   ADR 0018, deux scripts de banc) ; le sujet « confidentialité » a été retiré du backlog par le user : noté seulement.
+- 2026-11-29 — piste C poussée dans la release (CI de la fusion A + D verte, celle de C en cours). E.10, fin : le worktree
+  `LevelUp-wt-kickoff` (aucune jonction ; son seul changement non commité est identique à l'annexe ; son correctif est
+  dans la release, `kickoff/backfill.go:128`) est retiré et sa branche locale supprimée.
