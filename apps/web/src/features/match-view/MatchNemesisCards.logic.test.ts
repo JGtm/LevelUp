@@ -79,7 +79,7 @@ describe('readMatchAntagonists : doublons du fil', () => {
 })
 
 describe('readMatchAntagonists : bots, trahisons, adversaires', () => {
-  it("un bot victime (sans xuid) n'est jamais un souffre-douleur", () => {
+  it("un bot victime (sans xuid) n'est pas compté comme souffre-douleur", () => {
     const bot = { victim_gamertag: 'Bot Un [bot]' }
     const events = [
       kill(ME, undefined, 1000, bot),
@@ -91,7 +91,7 @@ describe('readMatchAntagonists : bots, trahisons, adversaires', () => {
     expect(r.bully).toEqual({ xuid: 'e2', gamertag: 'E2', count: 1 })
   })
 
-  it("un bot tueur (sans xuid) n'est jamais une némésis", () => {
+  it("un bot tueur (sans xuid) n'est pas compté comme némésis", () => {
     const events = [kill(undefined, ME, 1000), kill('', ME, 2000)]
     expect(readMatchAntagonists(events, SCOREBOARD, ME).nemesis).toBeNull()
   })
