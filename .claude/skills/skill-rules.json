@@ -31,6 +31,12 @@
                     "(comment|quelle).{0,40}(catégorie|categorie).{0,40}mode",
                     "mode.{0,40}(pair_name|prefix|sous)"
                 ]
+            },
+            "actionTriggers": {
+                "paths": [
+                    "/modelabel/",
+                    "/config/titles/[^/]+/.*mode.*\\.toml$"
+                ]
             }
         },
         "color-tokens": {
@@ -61,6 +67,11 @@
                     "couleur.{0,40}(chart|graphe|composant|badge|tag|icon)",
                     "(quelle|comment).{0,40}couleur",
                     "color.{0,40}(token|theme|palette|scale)"
+                ]
+            },
+            "actionTriggers": {
+                "paths": [
+                    "/apps/web/src/(features|components|lib/replay)/.*\\.(ts|tsx|css)$"
                 ]
             }
         },
@@ -95,6 +106,12 @@
                     "(chercher|trouver|récupérer).{0,40}(médaille|medal|kill|weapon|arme|rank|rang)",
                     "schéma.{0,40}(base|table|db)",
                     "(table|colonne).{0,40}(existe|contient|stocke)"
+                ]
+            },
+            "actionTriggers": {
+                "paths": [
+                    "/apps/go-api/internal/(platform/duckdb|persist|migration|importstore|cronstore)/.*\\.go$",
+                    "\\.sql$"
                 ]
             }
         },
@@ -131,11 +148,19 @@
                     "(déjà|existe).{0,40}(go|backend|analysis)",
                     "porter.{0,40}(python|algo|calcul).{0,40}go"
                 ]
+            },
+            "actionTriggers": {
+                "paths": [
+                    "/apps/go-api/internal/analysis/.*\\.go$"
+                ],
+                "tools": [
+                    "Write"
+                ]
             }
         },
-        "anthropic-skills:adversarial-review": {
+        "adversarial-review:adversarial-review": {
             "priority": "critical",
-            "description": "Revue adversariale d'un diff avant merge — contexte frais, contrat, constats reproductibles, bornes de boucle (+ complément levelup-revue)",
+            "description": "Revue adversariale d'un diff avant merge — contexte frais, contrat, constats reproductibles, bornes de boucle",
             "promptTriggers": {
                 "keywords": [
                     "adversarial",
@@ -162,11 +187,14 @@
                     "(sous.?agent|agent frais|contexte frais).{0,40}(relire|revue|review)",
                     "avant.{0,40}(merge|merger|PR).{0,40}(relire|revue|review|verifier|vérifier)"
                 ]
-            }
+            },
+            "complements": [
+                "levelup-revue"
+            ]
         },
-        "anthropic-skills:adversarial-audit": {
+        "adversarial-audit:adversarial-audit": {
             "priority": "critical",
-            "description": "Audit adversarial du code existant — perimetre x axe, fan-out aveugle, verification adverse, registre date (+ complément levelup-revue)",
+            "description": "Audit adversarial du code existant — perimetre x axe, fan-out aveugle, verification adverse, registre date",
             "promptTriggers": {
                 "keywords": [
                     "adversarial-audit",
@@ -193,11 +221,14 @@
                     "(qualite|qualité|sante|santé|etat|état).{0,40}(code|codebase|projet|app)",
                     "(registre|rapport).{0,40}(audit|constat)"
                 ]
-            }
+            },
+            "complements": [
+                "levelup-revue"
+            ]
         },
-        "anthropic-skills:plan-review": {
+        "plan-review:plan-review": {
             "priority": "critical",
-            "description": "Grille de revue d'un plan — architecture, multi-titres, tests, logging, livraison (+ complément levelup-plan)",
+            "description": "Grille de revue d'un plan — architecture, multi-titres, tests, logging, livraison",
             "promptTriggers": {
                 "keywords": [
                     "PLAN_*",
@@ -211,11 +242,49 @@
                     "(écri[rs]|ecri[rs]|rédige|redige|prépare|prepare|fais|faire).{0,15}\\bun plan\\b",
                     "(quoi|qu'est-ce qui).{0,20}(manque|oublié|manquant).{0,25}\\bplan\\b"
                 ]
+            },
+            "complements": [
+                "levelup-plan"
+            ]
+        },
+        "plan-execution:plan-execution": {
+            "priority": "critical",
+            "description": "Contrat d'exécution d'un plan multi-étapes — ordre, aucun report, statut de chaque item, vérification sur pièces",
+            "complements": [
+                "levelup-plan"
+            ],
+            "promptTriggers": {
+                "keywords": [
+                    "plan-execution",
+                    "exécute le plan",
+                    "execute le plan",
+                    "exécuter le plan",
+                    "reprendre le plan",
+                    "reprends le plan",
+                    "étape suivante",
+                    "etape suivante",
+                    "lot suivant"
+                ],
+                "intentPatterns": [
+                    "(exécute|execute|exécuter|executer|lance|lancer|reprends|reprendre|continue|continuer|déroule|derouler).{0,20}\\b(le|ce|mon|du) plan\\b",
+                    "\\b(ok|go|vas-y|on y va)\\b.{0,20}\\bplan\\b"
+                ]
+            },
+            "actionTriggers": {
+                "paths": [
+                    "/\\.ai/PLAN_[^/]*\\.md$"
+                ],
+                "tools": [
+                    "Read",
+                    "Edit",
+                    "Write",
+                    "MultiEdit"
+                ]
             }
         },
-        "anthropic-skills:delivery-checklist": {
+        "delivery-checklist:delivery-checklist": {
             "priority": "critical",
-            "description": "Go/no-go avant livraison — tests, logging, multi-titres, thought_log (+ complément levelup-livraison)",
+            "description": "Go/no-go avant livraison — tests, logging, multi-titres, thought_log",
             "promptTriggers": {
                 "keywords": [
                     "livrer",
@@ -235,6 +304,16 @@
                     "(créer|ouvrir|ouvre|faire|fais).{0,20}\\b(pr|pull request)\\b",
                     "(on peut|peut-on|est-ce qu'on peut).{0,20}(livrer|merger|fusionner|pousser)",
                     "(avant de|prêt à|pret a) (livrer|fusionner|merger|pousser)"
+                ]
+            },
+            "complements": [
+                "levelup-livraison"
+            ],
+            "actionTriggers": {
+                "commands": [
+                    "\\bgit\\s+commit\\b",
+                    "\\bgit\\s+push\\b",
+                    "\\bgh\\s+pr\\s+(create|merge)\\b"
                 ]
             }
         },
@@ -269,6 +348,11 @@
                     "(route|routage|navigation|lien).{0,40}(joueur|player|page)",
                     "(comment|où|structure).{0,40}(feature|composant|hook).{0,40}(web|react|frontend)"
                 ]
+            },
+            "actionTriggers": {
+                "paths": [
+                    "/apps/web/src/.*\\.(ts|tsx)$"
+                ]
             }
         },
         "canonical-types": {
@@ -300,6 +384,12 @@
                     "(quel|comment|quel type).{0,40}(retourne|retourner|renvoie).{0,40}(adapter|service)",
                     "(type|struct).{0,40}(match|joueur|player|career|canonical)",
                     "(implémenter|porter|écrire).{0,40}(adapter|TitleDataAdapter)"
+                ]
+            },
+            "actionTriggers": {
+                "paths": [
+                    "/apps/go-api/internal/games/canonical/.*\\.go$",
+                    "/apps/go-api/internal/games/[^/]+/.*adapter.*\\.go$"
                 ]
             }
         },
@@ -353,6 +443,35 @@
                     "port.{0,40}(interface|pattern|découplage)",
                     "(ajouter|supporter|gérer|nouveau).{0,40}(titre|jeu|game)",
                     "multi.{0,40}(titre|jeu|game)"
+                ]
+            },
+            "actionTriggers": {
+                "paths": [
+                    "/apps/go-api/.*\\.go$"
+                ]
+            }
+        },
+        "foundations-usage": {
+            "priority": "high",
+            "description": "Checklist des 4 fondations (types canoniques, adapters, manifests i18n, wrappers ECharts) avant une page ou un graphe neuf",
+            "promptTriggers": {
+                "keywords": [
+                    "nouvelle page",
+                    "nouveau graphe",
+                    "nouveau chart",
+                    "nouveau graphique"
+                ],
+                "intentPatterns": [
+                    "(créer|creer|ajouter|nouvel?l?e?).{0,20}(page|graphe|graphique|chart|onglet)"
+                ]
+            },
+            "actionTriggers": {
+                "paths": [
+                    "/apps/web/src/(features|routes)/.*\\.tsx$",
+                    "/apps/go-api/internal/service/.*\\.go$"
+                ],
+                "tools": [
+                    "Write"
                 ]
             }
         }

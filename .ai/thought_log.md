@@ -1,3 +1,11 @@
+## [2026-11-29] Skills déclenchés sans commande slash : table corrigée, rappels au moment des actions — Complété
+
+- **Décision** (user, 2026-11-29) : rendre les skills plus automatiques, le user oubliant les commandes slash ; corriger la table des mots-clés et ajouter des rappels liés aux actions. La page ALLMIND consultée n'apporte aucun mécanisme de skill réutilisable.
+- **Résultats** : `skill-rules.json` porte les noms actuels des skills de méthode (`plan-review:plan-review`, etc., au lieu des anciens `anthropic-skills:*`), leurs compléments LevelUp, et deux entrées neuves (`plan-execution`, `foundations-usage`) ; champ `actionTriggers` par skill ; nouveau hook PreToolUse `skill-on-action.js` (commit, push ou PR -> livraison ; plan lu ou modifié -> exécution de plan ; fichiers web, Go, DuckDB, canoniques, modes -> skill du domaine), un rappel par skill et par session, muet si le skill est déjà chargé. Essais par entrées simulées : tous les cas attendus parlent, les répétitions et les commandes neutres restent muettes. Essai en session réelle : la lecture d'un plan fait apparaître le rappel.
+- **Piège corrigé** : en worktree, `CLAUDE_PROJECT_DIR` désigne le dépôt principal, pas le worktree ; les deux hooks lisaient donc la table du dépôt principal. Ils remontent désormais depuis le `cwd` reçu jusqu'à la première table trouvée.
+- **Non versionné** : `.claude/settings.json` et `.claude/hooks/` sont ignorés par git (seul `.claude/skills/` est suivi) ; les deux scripts et le branchement PreToolUse sont installés directement dans le `.claude/` du dépôt principal. Les sessions du dépôt principal ne voient les déclencheurs sur action qu'une fois cette table fusionnée dans leur branche.
+- **Suite** : fusion de la branche dans la release.
+
 ## [2026-11-29] Retours à l'écran du user sur la 8.3.0 : plan écrit, premier temps lancé — En cours
 
 - **Décision** (user, 2026-11-29) : traiter les retours sans attendre la fin des vérifications ; un seul cadre large « Cinéma », bouton « plan tourné » retiré (le réglage d'orientation existe), bouton des réglages en icône seule, interrupteurs « Traits du relief » et « Plan des murs » retirés, « Lancers de grenades », grille des Relations par jour et moment (quatre moments, vue par défaut, après la 8.3.0).
