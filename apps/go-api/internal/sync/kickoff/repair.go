@@ -179,7 +179,8 @@ func listSuspects(ctx context.Context, q queryer, o RepairOptions) ([]Suspect, e
 var frameCountRE = regexp.MustCompile(`"frameCount":(\d+)`)
 
 // filmSeconds rend la longueur du rejeu rangé en secondes (images × pas d'une image) ; ok=false quand le
-// rejeu est absent ou que ses deux grandeurs ne se lisent pas. Seul le début du fichier est lu.
+// rejeu est absent ou que ses deux grandeurs ne se lisent pas. Seul le début du fichier est lu, et aucun fichier n'est écrit
+// (la liste et la simulation ne modifient rien).
 func filmSeconds(ctx context.Context, path string) (float64, bool) {
 	head, err := replayartifact.ReadHead(path, filmHeadBytes)
 	if err != nil {
@@ -193,7 +194,7 @@ func filmSeconds(ctx context.Context, path string) (float64, bool) {
 	if err != nil || frames <= 0 {
 		return 0, false
 	}
-	h, ok := replaybuild.ArtifactHeader(ctx, path)
+	h, ok := replaybuild.ArtifactHeaderSansEcriture(ctx, path)
 	if !ok {
 		return 0, false
 	}

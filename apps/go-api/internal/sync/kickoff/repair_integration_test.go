@@ -6,8 +6,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
+
+	"levelup/go-api/internal/replayartifact"
+	"levelup/go-api/internal/replaybuild"
 )
 
 // semerEcrete range deux matchs de 700 s dont la durée rangée est fausse : `ecrete` (60 s) et `obstine` (60 s,
@@ -173,5 +180,66 @@ func TestRepair_PoseLesMarquesDeRejeuDesNotes_PasLeRattrapage(t *testing.T) {
 	m := marquesPosees(t, db)
 	if len(m) != 2 || m["scoring_replay_pending:2603225103667623"] == "" || m["scoring_replay_pending:2547408409520575"] == "" {
 		t.Fatalf("marques = %v, attendu les deux joueurs du match relu", m)
+	}
+}
+
+// instantane rend, pour chaque fichier du dossier, sa taille et sa date de modification : deux instantanés
+// égaux prouvent qu'aucun fichier n'a été créé, retiré ni modifié.
+func instantane(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	entrees, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("lecture de %s: %v", dir, err)
+	}
+	out := map[string]string{}
+	for _, e := range entrees {
+		info, err := e.Info()
+		if err != nil {
+			t.Fatalf("info %s: %v", e.Name(), err)
+		}
+		out[e.Name()] = fmt.Sprintf("%d@%d", info.Size(), info.ModTime().UnixNano())
+	}
+	return out
+}
+
+// La liste et la simulation ne modifient aucun fichier : ni en-tête créé quand il manque, ni en-tête périmé réécrit.
+func TestRepair_ListeEtSimulationNEcriventAucunFichier(t *testing.T) {
+	db := baseMigree(t)
+	start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+	semerEcrete(t, db, start)
+	dir := t.TempDir()
+	path := func(id string) string { return filepath.Join(dir, id+".json.gz") }
+	doc := []byte(`{"schemaVersion":127,"matchId":"ecrete","frameCount":7000,"frameIntervalMs":100,"tracks":[]}`)
+	for _, id := range []string{"ecrete", "obstine"} {
+		if _, _, err := replayartifact.Write(context.Background(), path(id), doc); err != nil {
+			t.Fatalf("artefact %s: %v", id, err)
+		}
+	}
+	// `obstine` porte un en-tête PÉRIMÉ (plus ancien que l'artefact, autre taille) ; `ecrete` n'en a pas.
+	meta := replaybuild.MetaPath(path("obstine"))
+	if err := os.WriteFile(meta, []byte(`{"schemaVersion":1,"bytes":1}`), 0o644); err != nil {
+		t.Fatalf("en-tête périmé: %v", err)
+	}
+	vieux := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(meta, vieux, vieux); err != nil {
+		t.Fatalf("chtimes: %v", err)
+	}
+	avant := instantane(t, dir)
+
+	writes := 0
+	o := RepairOptions{TitleSlug: "halo_infinite", ArtifactPath: path}
+	if _, err := ListSuspects(context.Background(), acces(db, &writes), o); err != nil {
+		t.Fatalf("ListSuspects: %v", err)
+	}
+	if apres := instantane(t, dir); !reflect.DeepEqual(avant, apres) {
+		t.Fatalf("la liste a modifié le dossier des rejeux :\navant %v\naprès %v", avant, apres)
+	}
+
+	o.DryRun = true
+	if _, err := Repair(context.Background(), acces(db, &writes), o, faussaire(start)); err != nil {
+		t.Fatalf("Repair (simulation): %v", err)
+	}
+	if apres := instantane(t, dir); !reflect.DeepEqual(avant, apres) {
+		t.Fatalf("la simulation a modifié le dossier des rejeux :\navant %v\naprès %v", avant, apres)
 	}
 }
