@@ -307,19 +307,21 @@ func TestResolve_TempsDeJeuIntactSurDureeFausse(t *testing.T) {
 	}
 }
 
-// Le compteur d'un coup d'envoi de la synchronisation ne bouge qu'à l'appel du crochet rendu (l'écriture
-// acquittée par la file), pas à la résolution.
-func TestObserveResolvedAtAck_ComptePlusTard(t *testing.T) {
-	const titre = "titre_test_ack_coup_d_envoi"
+// Observer un coup d'envoi ne compte rien ; il se compte à CountInserted, quand le registre est inséré.
+func TestObserve_NeComptePas_CountInsertedCompte(t *testing.T) {
+	const titre = "titre_test_coup_d_envoi_observe"
 	nom := prefixeSource + "film_total"
 	k := timeline.Kickoff{Source: timeline.KickoffSourceFilm, OffsetMs: 1000}
 
-	ack := ObserveResolvedAtAck(context.Background(), titre, "m1", k)
-	if got := observability.LoadCounterT(titre, nom); got != 0 {
-		t.Fatalf("compteur à la résolution = %d, attendu 0 : le compte attend l'écriture", got)
+	obs := Observe(context.Background(), titre, "m1", k)
+	if obs.Source != "film" {
+		t.Fatalf("observation = %+v, attendu la source film", obs)
 	}
-	ack()
+	if got := observability.LoadCounterT(titre, nom); got != 0 {
+		t.Fatalf("compteur après Observe = %d, attendu 0", got)
+	}
+	CountInserted(titre, *obs)
 	if got := observability.LoadCounterT(titre, nom); got != 1 {
-		t.Fatalf("compteur après l'écriture = %d, attendu 1", got)
+		t.Fatalf("compteur après CountInserted = %d, attendu 1", got)
 	}
 }

@@ -10,16 +10,17 @@ import (
 	"sort"
 
 	"levelup/go-api/internal/analysis/timeline"
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/persist"
 )
 
 // Compteurs expvar (ADR 0009), par titre. Ils comptent des coups d'envoi RÉSOLUS ET RANGÉS : un plan
 // qui change quelque chose et que le persisteur a écrit (publication d'un rejeu, rattrapage), ou une
-// résolution à l'insertion d'un match de la synchronisation ([ObserveResolvedAtAck], comptée quand la file
-// d'écriture acquitte le lot) ou de l'import ([ObserveResolved], comptée après son insertion directe).
-// Une insertion qui échoue n'est pas comptée. Une simulation, ou un rattrapage qui retrouve ce que la
-// base porte déjà, ne les touche pas.
+// résolution à l'insertion d'un match, synchronisation ou import ([Observe] la porte sur le lot, le persister
+// partagé la compte par [CountInserted] quand il insère réellement la ligne du registre : une insertion qui
+// échoue, ou un match déjà présent, n'est pas comptée ; un lot relu du journal après un arrêt l'est).
+// Une simulation, ou un rattrapage qui retrouve ce que la base porte déjà, ne les touche pas.
 const (
 	// prefixeSource + source + "_total" : coups d'envoi résolus et rangés (plan écrit, ou résolution à
 	// l'insertion d'un match), par source retenue.
@@ -47,26 +48,38 @@ func sourceLabel(s timeline.KickoffSource) string {
 	return string(s)
 }
 
-// ObserveResolved journalise et compte un coup d'envoi RÉSOLU d'un match que l'appelant vient d'insérer
-// (import) : la source retenue, l'issue de l'estimation quand elle a été jouée (une seule arrivée,
-// arrivées dispersées, rejet) et le refus d'un coup d'envoi du rejeu hors de la fenêtre du match.
-func ObserveResolved(ctx context.Context, titleSlug, matchID string, k timeline.Kickoff) {
-	countKickoff(titleSlug, k)
+// Observe journalise le coup d'envoi résolu d'un match qui va être inséré (synchronisation, import) :
+// la source retenue, l'issue de l'estimation quand elle a été jouée (une seule arrivée, arrivées dispersées,
+// rejet) et le refus d'un coup d'envoi du rejeu hors de la fenêtre du match. Rend ce que le lot doit porter
+// (persist.MatchBatch.Kickoff) pour être compté à l'insertion du registre. Ne compte rien.
+func Observe(ctx context.Context, titleSlug, matchID string, k timeline.Kickoff) *domain.KickoffObservation {
 	logResolution(ctx, titleSlug, matchID, k)
+	return &domain.KickoffObservation{
+		Source:          string(k.Source),
+		Estimate:        string(k.Estimate),
+		FilmOutOfBounds: k.FilmOutOfBounds,
+	}
 }
 
-// ObserveResolvedAtAck journalise tout de suite le coup d'envoi résolu d'un match de la synchronisation et
-// rend le crochet qui le COMPTE : l'appelant le pose sur le lot (persist.MatchBatch.OnPersisted), le worker
-// de la file l'appelle quand le lot est écrit. Une insertion qui échoue n'est pas comptée, et le match se
-// résout de nouveau au cycle suivant. Un lot relu du journal après un arrêt n'a pas de crochet : son coup
-// d'envoi n'est pas compté.
-func ObserveResolvedAtAck(ctx context.Context, titleSlug, matchID string, k timeline.Kickoff) func() {
-	logResolution(ctx, titleSlug, matchID, k)
-	return func() { countKickoff(titleSlug, k) }
+// CountInserted compte le coup d'envoi d'un match dont le registre vient d'être inséré.
+func CountInserted(titleSlug string, o domain.KickoffObservation) {
+	countKickoff(titleSlug, timeline.Kickoff{
+		Source:          timeline.KickoffSource(o.Source),
+		Estimate:        timeline.T0Quality(o.Estimate),
+		FilmOutOfBounds: o.FilmOutOfBounds,
+	})
+}
+
+// InstallCounters branche CountInserted sur le persister partagé (persist.OnMatchInserted). Appelé une
+// fois au boot du serveur.
+func InstallCounters() {
+	persist.OnMatchInserted = func(_ context.Context, titleSlug, _ string, k domain.KickoffObservation) {
+		CountInserted(titleSlug, k)
+	}
 }
 
 // countKickoff compte un coup d'envoi résolu et rangé : après l'écriture d'un plan ([Persist]), ou à
-// l'insertion d'un match ([ObserveResolved], [ObserveResolvedAtAck] ; cf. les compteurs ci-dessus).
+// l'insertion d'un match ([CountInserted] ; cf. les compteurs ci-dessus).
 func countKickoff(titleSlug string, k timeline.Kickoff) {
 	observability.IncCounterT(titleSlug, prefixeSource+sourceLabel(k.Source)+"_total")
 	if k.Estimate != "" {

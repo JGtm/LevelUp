@@ -256,9 +256,9 @@ func (b *BatchBuilder) AddModeNameTranslations(rows []ModeNameTranslationInsert)
 	return b
 }
 
-// SetOnPersisted pose le crochet appelé par le worker quand le batch est écrit (cf. MatchBatch.OnPersisted).
-func (b *BatchBuilder) SetOnPersisted(fn func()) *BatchBuilder {
-	b.batch.OnPersisted = fn
+// SetKickoff pose le coup d'envoi résolu que SharedPersister comptera à l'insertion du registre.
+func (b *BatchBuilder) SetKickoff(k *domain.KickoffObservation) *BatchBuilder {
+	b.batch.Kickoff = k
 	return b
 }
 
