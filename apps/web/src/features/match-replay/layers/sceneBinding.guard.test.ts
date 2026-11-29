@@ -80,7 +80,6 @@ const FERMETURES: ReadonlyArray<[ReplayLayerId, string]> = [
   ['fond-carte', 'drawMapBackground('],
   ['sol-forge', 'drawGeometryLayer('],
   ['traits-relief', 'cuit(reliefLinesRef.current)'],
-  ['plan-murs', 'cuit(wallPlanRef.current)'],
   ['chaleur', 'cuit(heatRef.current)'],
   ['zones-nommees', 'cuit(zonesRef.current)'],
   ['objectifs-cuits', 'cuit(objectivesRef.current)'],

@@ -33,9 +33,6 @@ export interface FramesText {
   /** L'option du panneau Vue qui pose le fil des éliminations sur le plan, et sa phrase d'aide (infobulle). */
   planFeed: string
   planFeedHint: string
-  /** L'option du panneau Vue qui garde la barre de lecture fine et translucide au Cinéma, et sa phrase d'aide (infobulle). */
-  thinBar: string
-  thinBarHint: string
 }
 
 /** La touche de chaque cadre qui en a une : celle que `useReplayShortcuts` câble sur F. */
@@ -64,9 +61,6 @@ export const FR_FRAMES = {
   dimensionGroup: 'Dimension du rejeu',
   planFeed: 'Fil posé sur le plan',
   planFeedHint: 'Les cinq dernières éliminations, posées en bas à gauche du plan.',
-  thinBar: 'Barre de lecture fine',
-  thinBarHint:
-    'Au Cinéma, la barre de lecture se pose sur le bas du plan, fine et translucide pendant la lecture. Elle redevient pleine à la pause, au survol, au clavier et juste après une touche. Éteint, elle reste pleine, sous le plan.',
 } satisfies FramesText
 
 export const EN_FRAMES = {
@@ -81,7 +75,4 @@ export const EN_FRAMES = {
   dimensionGroup: 'Replay dimension',
   planFeed: 'Feed on the map',
   planFeedHint: 'The last five eliminations, laid over the bottom left of the map.',
-  thinBar: 'Thin playback bar',
-  thinBarHint:
-    'In Cinema, the playback bar sits over the bottom of the map, thin and translucent while playing. It goes back to full size on pause, on hover, with the keyboard and right after a key press. Off, it stays full size, below the map.',
 } satisfies FramesText

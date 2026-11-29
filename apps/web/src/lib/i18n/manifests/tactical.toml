@@ -319,10 +319,6 @@ en = "These layers carry no height and stay shown on every floor: {layers}."
 fr = "Chaleur"
 en = "Heat"
 
-[tactical.plan.no_height_walls]
-fr = "Plan des murs"
-en = "Wall plan"
-
 [tactical.plan.no_height_killers]
 fr = "Tueurs et victimes"
 en = "Killers and victims"

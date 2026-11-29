@@ -97,10 +97,10 @@ describe('useReplayViewMenu', () => {
       options: ['plan', 'rendu'],
       floor: { ...makeReplayRelief().floor, state: { state: 'ready', chips: THREE_FLOORS, min: 0, max: 4.4 } },
     })
-    const { result } = mount({ relief, planFeedAvailable: true, thinBarAvailable: true, sound: makeSound(), heat: { mode: 'presence', killsAvailable: false } })
+    const { result } = mount({ relief, planFeedAvailable: true, sound: makeSound(), heat: { mode: 'presence', killsAvailable: false } })
     const { ctx } = result.current.menu.model
     expect(ctx).toMatchObject({
-      backgroundOptions: ['plan', 'rendu'], floor: 'ready', planFeedAvailable: true, thinBarAvailable: true,
+      backgroundOptions: ['plan', 'rendu'], floor: 'ready', planFeedAvailable: true,
       soundAvailable: true, heatKillsAvailable: false, orientationAvailable: true,
     })
     expect(ctx.feedFilters).toEqual(['tout', 'kills', 'pickups', 'vehicles', 'medals', 'assists'])

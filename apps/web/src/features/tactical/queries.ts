@@ -29,7 +29,7 @@
  * — la liste de `match_id` de A partait alors sur les lectures de B, et la réponse
  * s'affichait comme celle de B.
  */
-import { useMemo, useRef } from 'react'
+import { useRef } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api/client'
@@ -48,7 +48,6 @@ import { queryKeys } from '@/lib/query/keys'
 import { SANS_BARRE_META } from '@/lib/query/sansBarre'
 import { mapFrame, type MapFrame } from '@/lib/replay/heatPaint'
 import { backgroundImagePath, loadedBackground, type MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
-import { normalizeWallPlan, type WallPlanReady } from '@/lib/replay/wallPlan'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { causeDeLErreur } from './sequenceCause.logic'
@@ -155,8 +154,7 @@ export function useTacticalMaps(
 
 /**
  * useTacticalMapBackgroundImage — l'URL affichable du fond d'une carte (`null` tant qu'elle n'est pas là) et QUELLE
- * variante est réellement chargée (le plan demandé mais en échec rend le rendu de repli) : les murs se décident
- * sur cette variante-là, pas sur celle qu'on a demandée.
+ * variante est réellement chargée (le plan demandé mais en échec rend le rendu de repli).
  *
  * L'URL D'OBJET **EST** L'ENTRÉE DE CACHE, et c'est un choix, pas une facilité. Elle est
  * créée une fois dans la requête et gardée pour la session (`staleTime` et `gcTime`
@@ -218,7 +216,7 @@ export function useTacticalMapBackgroundImage(
 
 /**
  * useTacticalMapPlanImage — la carte a-t-elle une IMAGE PLAN (`planImage` du sidecar du fond) ?
- * Même requête que le calage et le plan des murs : rien de plus n'est chargé. C'est elle qui décide,
+ * Même requête que le calage : rien de plus n'est chargé. C'est elle qui décide,
  * avec la préférence de style, de l'image demandée (`resolveBackgroundVariant`). `pending` tant que le
  * sidecar n'a répondu ni par une donnée ni par une absence (404 : carte sans fond figé) : l'image ne se
  * demande pas avant, sans quoi le rendu serait téléchargé pour rien avant que le plan soit connu.
@@ -250,17 +248,7 @@ export function useTacticalMapBackgroundFrame(playerSlug: string, mapId: string)
   return data?.calibration ? mapFrame(data.calibration) : null
 }
 
-/**
- * useTacticalMapBackgroundPlan — LE PLAN DES MURS du fond d'une carte, ou `null` (carte sans plan,
- * sans fond figé). Il vient du MÊME sidecar que le calage (`/tactical/{map_id}/background`) : la
- * requête est partagée, rien de plus n'est chargé. Normalisé une fois (`normalizeWallPlan`).
- */
-export function useTacticalMapBackgroundPlan(playerSlug: string, mapId: string): WallPlanReady | null {
-  const data = useTacticalMapBackgroundSidecar(playerSlug, mapId)
-  return useMemo(() => normalizeWallPlan(data?.plan), [data])
-}
-
-/** Le sidecar du fond (calage et plan des murs) : UNE requête, lue par les deux hooks ci-dessus. */
+/** Le sidecar du fond (calage, images offertes) : UNE requête, partagée par tous les hooks du fond. */
 function useTacticalMapBackgroundSidecar(playerSlug: string, mapId: string): ReplayMapBackground | undefined {
   return useTacticalMapBackgroundSidecarQuery(playerSlug, mapId).data
 }

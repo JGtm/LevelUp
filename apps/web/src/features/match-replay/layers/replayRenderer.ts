@@ -123,7 +123,6 @@ function sceneToggles(s: ReplaySceneInputs): ReplayScene['toggles'] {
     placements: show.placements,
     killFx: show.killFx,
     modeObjectives: show.modeObjectives,
-    wallPlan: show.wallPlan,
     lives: layers.lives.show,
     respawnForecast: layers.respawnForecast.show,
     chatter: layers.chatter.show,
@@ -136,7 +135,6 @@ function sceneMatter(s: ReplaySceneInputs, bgRect: MapRect): ReplayScene['has'] 
   return {
     background: !!s.background && !!bgRect,
     floor: !!doc.geometry?.length,
-    wallPlan: !!cooked.wallPlan.current,
     reliefLines: !!cooked.reliefLines.current,
     heat: !!cooked.heat.current,
     zoneNames: !!cooked.zones.current,
@@ -162,10 +160,10 @@ function terrainPainters(
   bgRect: MapRect,
   lo: ReturnType<typeof layerOffset>,
 ): Painters<
-  'fond-carte' | 'sol-forge' | 'traits-relief' | 'plan-murs' | 'chaleur' | 'zones-nommees' | 'objectifs-cuits' | 'projectiles'
+  'fond-carte' | 'sol-forge' | 'traits-relief' | 'chaleur' | 'zones-nommees' | 'objectifs-cuits' | 'projectiles'
 > {
   const { doc, view, zRange, cooked } = s
-  const { wallPlan: wallPlanRef, reliefLines: reliefLinesRef, heat: heatRef, zones: zonesRef, objectives: objectivesRef } = cooked
+  const { reliefLines: reliefLinesRef, heat: heatRef, zones: zonesRef, objectives: objectivesRef } = cooked
   const { shownProjectile } = s.focus
   const { geometry: geometryColor, grenade: grenadeColor } = s.ink
   // Un calque CUIT se repose tel quel, décalé de `lo` : sa géométrie ne bouge pas.
@@ -180,7 +178,6 @@ function terrainPainters(
     'sol-forge': () =>
       drawGeometryLayer(ctx, doc.geometry ?? [], view, { color: geometryColor, z: zRange }),
     'traits-relief': cuit(reliefLinesRef.current),
-    'plan-murs': cuit(wallPlanRef.current),
     chaleur: cuit(heatRef.current),
     'zones-nommees': cuit(zonesRef.current),
     'objectifs-cuits': cuit(objectivesRef.current),

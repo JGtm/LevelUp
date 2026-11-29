@@ -113,7 +113,6 @@ function valuesOf(i: BindingInput): SettingValues {
     catMelee: sound.categories.melee,
     catEquip: sound.categories.equipment,
     chatterVoice: sound.categories.voice,
-    thinBar: s.thinBarAtFullFrame,
   }
 }
 
@@ -129,7 +128,7 @@ function flagSetters(i: BindingInput): Partial<Record<SettingId, () => void>> {
     groundStarting: s.toggleGroundWeaponsStarting, vehicles: s.toggleVehicles, placements: s.togglePlacements,
     placeDropped: s.toggleDroppedPlacements, placeUnnamed: s.toggleUnnamedPlacements,
     objectives: s.toggleModeObjectives, flags: s.toggleFlagCarries, vip: s.toggleVipCrown,
-    skull: s.toggleSkullCarrier, bomb: s.toggleBombCarrier, planFeed: s.togglePlanFeed, thinBar: s.toggleThinBarAtFullFrame,
+    skull: s.toggleSkullCarrier, bomb: s.toggleBombCarrier, planFeed: s.togglePlanFeed,
     chatterBubbles: s.toggleBubbles, chatterIcon: s.toggleIcon, chatterFeed: s.toggleFeed,
     famEnemy: () => s.toggleFamily('enemy'), famShields: () => s.toggleFamily('shields'),
     famSquadDown: () => s.toggleFamily('squadDown'), famPraise: () => s.toggleFamily('praise'), famOther: () => s.toggleFamily('other'),

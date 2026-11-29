@@ -29,7 +29,6 @@ import { coversPlayedArea } from '../layers/mapBackground'
 import { frameBounds, sceneBounds, usefulHeight, visibleBounds } from '../../../lib/replay/replayLogic'
 import { type CanvasView } from '../model/replayView'
 import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
-import type { WallPlanReady } from '@/lib/replay/wallPlan'
 import { orientAbout, orientBounds, viewOrientation, type QuarterTurns } from '@/lib/replay/orientation'
 import { useResolvedTurns } from './useResolvedTurns'
 import { useZoomResetOnTurns } from '@/lib/replay/useZoomResetOnTurns'
@@ -73,12 +72,9 @@ export interface ReplayMapBackgroundLayer {
   calibration: ReplayMapBackgroundCalibration
   /** L'image posée : celle du rendu ou du plan, ou le canvas du relief teinté / d'un fond que la coupe par étage module. */
   image: CanvasImageSource
-  /** Le plan des murs de la carte, normalisé ; `null` = la carte n'en a pas (cf. `lib/replay/wallPlan`). */
-  plan: WallPlanReady | null
   /**
-   * L'image posée : `plan` (vue plan à hauteurs, qui porte déjà les murs : le calque des murs se
-   * retire), `rendu` ou `relief` (le terrain teinté, qui ne porte pas les murs). Même calage, mêmes
-   * dimensions : rien d'autre ne dépend de cette valeur.
+   * L'image posée : `plan` (vue plan à hauteurs, qui porte ses murs), `rendu` ou `relief` (le terrain teinté).
+   * Même calage, mêmes dimensions : seul le choix du fond de base du relief dépend de cette valeur.
    */
   variante: MapBackgroundVariant
   /** Le fond porte-t-il une image plan ? Elle fait partie des choix de la commande « Fond ». */

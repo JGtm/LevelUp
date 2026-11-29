@@ -51,7 +51,6 @@ type Placements = ReturnType<typeof useReplayPlacements>
  */
 export interface CookedLayers {
   origin: RefObject<CanvasView | null>
-  wallPlan: RefObject<HTMLCanvasElement | null>
   reliefLines: RefObject<HTMLCanvasElement | null>
   zones: RefObject<HTMLCanvasElement | null>
   heat: RefObject<HTMLCanvasElement | null>
@@ -65,8 +64,6 @@ export interface SceneShow {
   placements: boolean
   killFx: boolean
   modeObjectives: boolean
-  /** Le calque des murs est dessiné (vrai quand le fond posé n'est pas déjà le plan). */
-  wallPlan: boolean
   aim: boolean
   trail: boolean
 }

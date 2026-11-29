@@ -1,6 +1,6 @@
 /**
  * Tests — les deux décisions pures de la barre de lecture d'une ligne : sur combien de lignes elle se range (seuil
- * et marge de bascule), et sous quelle forme elle se montre (surimpression, lecture, survol, focus, geste, préférence).
+ * et marge de bascule), et sous quelle forme elle se montre (surimpression, lecture, survol, focus, geste).
  */
 import { describe, expect, it } from 'vitest'
 
@@ -10,7 +10,6 @@ import { MARGE_BASCULE_PX } from './rowLayout'
 import {
   barForm,
   barLines,
-  barMarginX,
   barPlacement,
   overlaysTransportBar,
   requiredWidthOneLine,
@@ -28,10 +27,6 @@ describe('requiredWidthOneLine — la frise garde sa largeur minimale', () => {
     )
   })
 
-  it('la marge latérale donnée remplace celle du socle : une barre sous le bloc demande 20 px de moins', () => {
-    expect(requiredWidthOneLine(GROUPS, C.margeXHorsBlocPx)).toBe(REQUIRED - 2 * (C.margeXPx - C.margeXHorsBlocPx))
-  })
-
   it('sans aucun groupe, il reste la frise et les marges de la barre', () => {
     expect(requiredWidthOneLine([])).toBe(2 * C.margeXPx + C.friseLargeurMinPx + 2 * C.friseMargePx)
   })
@@ -44,14 +39,6 @@ describe('barLines — une ligne tant que la frise tient, sinon deux', () => {
 
   it('un pixel sous la largeur requise : deux lignes', () => {
     expect(barLines({ availableWidth: REQUIRED - 1, groupWidths: GROUPS }, null)).toBe(2)
-  })
-
-  it('la marge de la barre entre dans le seuil : sous le bloc, une ligne tient plus étroit', () => {
-    const required = requiredWidthOneLine(GROUPS, C.margeXHorsBlocPx)
-    expect(barLines({ availableWidth: required, groupWidths: GROUPS, marginX: C.margeXHorsBlocPx }, null)).toBe(1)
-    expect(barLines({ availableWidth: required - 1, groupWidths: GROUPS, marginX: C.margeXHorsBlocPx }, null)).toBe(2)
-    // Sans la marge donnée, la même largeur est trop étroite : la marge du socle est comptée.
-    expect(barLines({ availableWidth: required, groupWidths: GROUPS }, null)).toBe(2)
   })
 
   it('une ligne mémorisée la quitte dès que la largeur requise manque : aucune marge de ce côté', () => {
@@ -95,13 +82,12 @@ describe('barLines — une ligne tant que la frise tient, sinon deux', () => {
 const FRAMES: readonly ReplayFrame[] = ['standard', 'cinema']
 
 function input(over: Partial<BarFormInput> = {}): BarFormInput {
-  return { frame: 'cinema', thinPreferred: true, playing: true, hovered: false, focused: false, recentGesture: false, ...over }
+  return { frame: 'cinema', playing: true, hovered: false, focused: false, recentGesture: false, ...over }
 }
 
-describe('overlaysTransportBar — la barre n\'est posée sur le plan qu\'au Cinéma, préférence allumée', () => {
+describe('overlaysTransportBar — la barre est posée sur le plan au Cinéma seulement', () => {
   it.each(FRAMES)('%s', (frame) => {
-    expect(overlaysTransportBar(frame, true)).toBe(frame === 'cinema')
-    expect(overlaysTransportBar(frame, false)).toBe(false)
+    expect(overlaysTransportBar(frame)).toBe(frame === 'cinema')
   })
 })
 
@@ -126,41 +112,21 @@ describe('barForm — fine seulement en lecture, au repos, au Cinéma', () => {
     expect(barForm(input({ recentGesture: true }))).toBe('pleine')
   })
 
-  it('préférence éteinte : toujours pleine, même en lecture et au repos', () => {
-    expect(barForm(input({ thinPreferred: false }))).toBe('pleine')
-  })
-
   it('le Standard : toujours pleine, la barre y est fixe', () => {
     expect(barForm(input({ frame: 'standard' }))).toBe('pleine')
   })
 })
 
-describe('barMarginX — la marge latérale de la barre selon sa place', () => {
-  it('sous le bloc : la marge étroite (2 px) ; dans le bloc ou sur le plan : la marge du socle (12 px)', () => {
-    expect(barMarginX('below')).toBe(C.margeXHorsBlocPx)
-    expect(barMarginX('below')).toBe(2)
-    expect(barMarginX('overlay')).toBe(C.margeXPx)
-    expect(barMarginX('in-block')).toBe(C.margeXPx)
-  })
-})
-
 describe('barPlacement — où la barre se pose par rapport au bloc du plan', () => {
-  it('la barre complète du Standard est dans le bloc, quelle que soit la préférence', () => {
-    expect(barPlacement('standard', true)).toBe('in-block')
-    expect(barPlacement('standard', false)).toBe('in-block')
+  it('la barre complète du Standard est dans le bloc', () => {
+    expect(barPlacement('standard')).toBe('in-block')
   })
 
-  it('le Cinéma pose sa barre sur le plan avec la barre fine, et sous le bloc sans elle', () => {
-    expect(barPlacement('cinema', true)).toBe('overlay')
-    expect(barPlacement('cinema', false)).toBe('below')
+  it('le Cinéma pose sa barre sur le plan, sans réglage', () => {
+    expect(barPlacement('cinema')).toBe('overlay')
   })
 
   it('la surimpression est exactement la place « overlay »', () => {
-    const frames: ReplayFrame[] = ['standard', 'cinema']
-    for (const frame of frames) {
-      for (const thin of [true, false]) {
-        expect(overlaysTransportBar(frame, thin)).toBe(barPlacement(frame, thin) === 'overlay')
-      }
-    }
+    for (const frame of FRAMES) expect(overlaysTransportBar(frame)).toBe(barPlacement(frame) === 'overlay')
   })
 })

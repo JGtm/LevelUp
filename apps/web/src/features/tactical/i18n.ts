@@ -128,7 +128,6 @@ export function getTacticalText(locale: Locale) {
     // Coupe par étage : l'infobulle près du choix d'étage (`floorNote`, les calques en liste) et le nom de chacun de ces calques.
     floorNote: (layers: string) => m('tactical.plan.floor_note', { layers }),
     noHeightHeat: m('tactical.plan.no_height_heat'),
-    noHeightWalls: m('tactical.plan.no_height_walls'),
     noHeightKillers: m('tactical.plan.no_height_killers'),
     noHeightMates: m('tactical.plan.no_height_mates'),
     statusPending: (n: number) => m('tactical.status.pending', { n }),

@@ -53,12 +53,8 @@ export const LAYER_ORDER = [
   'fond-carte',
   'sol-forge',
   // LES TRAITS DU RELIEF (ruptures, courbes de niveau, murs de la coupe, liseré) : du dessin vectoriel
-  // posé SUR le fond, quel qu'il soit, donc au-dessus de lui ; sous le plan des murs, qui reste le trait
-  // le plus net du terrain.
+  // posé SUR le fond, quel qu'il soit, donc au-dessus de lui et sous tout ce que le terrain porte.
   'traits-relief',
-  // LE PLAN DES MURS, en vecteurs par-dessus l'image du fond : il se lit comme un trait de
-  // dessin sur la carte, donc au-dessus d'elle et sous tout ce que le terrain porte.
-  'plan-murs',
   // LE TERRAIN LU. La chaleur sous tout ce qui nomme ou se déplace ; les zones nommées sous
   // ce qui bouge (du vocabulaire, pas un événement) ; les objectifs par-dessus le
   // vocabulaire, l'enjeu primant sur les noms de lieux.
@@ -133,8 +129,6 @@ export interface SceneToggles {
    * crâne, bombe) restent hors de cette bascule : ils ont la leur.
    */
   modeObjectives: boolean
-  /** « Plan des murs » — le trait fin des murs sur le fond, tracé hors du fond Plan. */
-  wallPlan: boolean
   /** « Apparitions », « Morts », « Tueurs » (groupe « Vies ») : trois calques, trois interrupteurs. */
   lives: LivesFlags
   /** « Probabilité de réapparition » (groupe « Vies ») : DEUX calques (fond : teinte et disques ; repères), UN interrupteur. */
@@ -153,8 +147,6 @@ export interface SceneMatter {
   background: boolean
   /** Le repli Forge : la carte n'a pas de sol figé mais le document porte des props. */
   floor: boolean
-  /** Le fond retenu porte un plan des murs et il est cuit (`useReplayStaticLayers`). */
-  wallPlan: boolean
   /** Les traits du relief sont allumés, lus et cuits (`useReplayStaticLayers`). */
   reliefLines: boolean
   heat: boolean
@@ -244,7 +236,6 @@ export function sceneLayers(scene: ReplayScene): ReplayLayer[] {
     'sol-forge': !h.background && h.floor,
     // Hors du fond Relief le calque n'a rien à cuire : une seule condition.
     'traits-relief': h.reliefLines,
-    'plan-murs': t.wallPlan && h.wallPlan,
     chaleur: h.heat,
     'zones-nommees': t.zones && h.zoneNames,
     'reapparition-fond': t.respawnForecast && h.respawnForecast,

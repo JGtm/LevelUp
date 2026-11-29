@@ -28,8 +28,6 @@ export interface SettingsContext {
   film: FilmLayerAvailability
   /** Le cadre peut poser le fil des éliminations sur le plan (Cinéma). */
   planFeedAvailable: boolean
-  /** Le cadre peut poser la barre de lecture sur le plan (Cinéma). */
-  thinBarAvailable: boolean
   /** Les fonds que le match offre ; vide, il n'y a pas de choix. */
   backgroundOptions: readonly MapBackgroundVariant[]
   floor: FloorAvailability
@@ -84,7 +82,6 @@ export function isProposed(id: SettingId, c: SettingsContext): boolean {
     case 'skull': return f.skullCarrier
     case 'bomb': return f.bombCarrier
     case 'planFeed': return c.planFeedAvailable
-    case 'thinBar': return c.thinBarAvailable
     case 'sound':
     case 'volume':
     case 'catWeapon':

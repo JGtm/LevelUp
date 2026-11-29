@@ -94,7 +94,7 @@ export interface ReliefView {
   floor: ReliefViewFloor
   /** L'image qui prend la place du fond de base : le relief teinté, ou le fond de base modulé par la coupe. `null` = le fond de base. */
   surface: ReliefSurface | null
-  /** `surface` est le relief teinté : le fond posé est le Relief (le plan des murs s'y trace). */
+  /** `surface` est le relief teinté : le fond posé est le Relief. */
   reliefShown: boolean
   /** Les traits à tracer par-dessus ; `null` = pas de traits. */
   linesLayer: ReliefLinesInput | null

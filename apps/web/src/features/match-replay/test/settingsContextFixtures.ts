@@ -5,7 +5,7 @@
 import type { FilmLayerAvailability } from '../settings/filmLayerAvailability'
 import type { SettingsContext } from '../settings/settingsAvailability'
 
-/** Un film qui porte tout : zones, socles, armes au sol, poses, drapeaux, véhicules, vies, probabilité, plan des murs. */
+/** Un film qui porte tout : zones, socles, armes au sol, poses, drapeaux, véhicules, vies, probabilité. */
 export const FULL_FILM: FilmLayerAvailability = {
   zones: true,
   placements: { drawable: true, unnamed: true, dropped: true },
@@ -50,7 +50,6 @@ export function makeSettingsContext(over: Partial<SettingsContext> = {}): Settin
   return {
     film: FULL_FILM,
     planFeedAvailable: true,
-    thinBarAvailable: false,
     backgroundOptions: ['plan', 'rendu', 'relief'],
     floor: 'ready',
     orientationAvailable: true,

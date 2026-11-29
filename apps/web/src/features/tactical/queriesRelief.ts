@@ -2,7 +2,7 @@
  * queriesRelief — LES LECTURES DU RELIEF DU FOND d'une carte de l'onglet Tactique.
  *
  *   - `useTacticalMapOffers` : ce que le sidecar du fond annonce (une image plan, un relief) ; même requête que
- *     le calage et le plan des murs, rien de plus n'est chargé ;
+ *     le calage, rien de plus n'est chargé ;
  *   - `tacticalReliefSource` : où lire les deux fichiers du relief (`…/tactical/{map}/background.relief.json` et
  *     `…/background.png?variante=relief`) et sous quelles clés, pour la lecture commune des vues 2D
  *     (`useReliefView`) ;

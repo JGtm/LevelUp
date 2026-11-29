@@ -1,7 +1,6 @@
 /**
  * ReplayViewPanel — LE PANNEAU DE LA VUE du rejeu : les préréglages souples et Mes vues en tête, puis cinq rubriques
- * en onglets verticaux (Joueurs, Carte, Objets, Fil, Son), puis, au Cinéma, la ligne « Lecture » (barre fine),
- * et le pied « Réinitialiser ». Il REMPLACE les dix sections d'avant (plan « réglages d'affichage », variante A de la
+ * en onglets verticaux (Joueurs, Carte, Objets, Fil, Son), puis le pied « Réinitialiser ». Il REMPLACE les dix sections d'avant (plan « réglages d'affichage », variante A de la
  * maquette validée) : AUCUN réglage n'est réinventé, chacun garde sa règle, sa clé et son effet — seul change ce qui les
  * commande. Tout se déduit de la table des réglages (`settingsTable`) et du modèle du panneau (`viewPanelModel`).
  *
@@ -19,10 +18,9 @@ import { createPortal } from 'react-dom'
 import { useDismissable } from '@/lib/hooks/useDismissable'
 
 import { REPLAY_TEXT } from '../i18n/i18n'
-import { ToggleRow } from './ReplaySettingRows'
 import { RubricTabs } from './ReplayRubricTabs'
 import { ViewChips } from './ReplayViewChips'
-import { defOf, type RubricId, type SettingDef } from './settingsTable'
+import type { RubricId, SettingDef } from './settingsTable'
 import { persistViewTab, readViewTab } from './settingsStore'
 import { useAnchoredPanel } from './useAnchoredPanel'
 import type { ReplayViewPanelModel } from './viewPanelModel'
@@ -119,7 +117,6 @@ export function ReplayViewPanel({ model, onClose, triggerRef }: Props) {
     if (model.views.pin(def.id) === 'full') setStatus(t.settings.statusPinFull)
   }
 
-  const thin = model.ctx.thinBarAvailable
   // LE PORTAIL EST LA CONDITION, PAS UN DÉTAIL D'IMPLÉMENTATION : aucun `z-index` ne fait sortir un enfant d'un ancêtre qui découpe.
   return createPortal(
     <div
@@ -154,13 +151,6 @@ export function ReplayViewPanel({ model, onClose, triggerRef }: Props) {
         }}
         onPin={onPin}
       />
-      {thin && (
-        <section className="space-y-0.5">
-          <div className="h-px bg-border" />
-          <h3 className="pt-2 text-xs font-medium text-muted-foreground">{t.settings.readingTitle}</h3>
-          <ToggleRow def={defOf('thinBar')} model={model} onPin={onPin} />
-        </section>
-      )}
       <p role="status" aria-live="polite" className={status ? 'text-[11px] text-muted-foreground' : 'sr-only'}>{status}</p>
       <PanelFooter model={model} onStatus={setStatus} />
     </div>,

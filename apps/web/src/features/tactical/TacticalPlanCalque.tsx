@@ -29,7 +29,6 @@ import type { Locale } from '@/lib/i18n/locale'
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
 import type { TacticalGrid } from '@/lib/replay/heatPaint'
 import type { ReliefLinesInput } from '@/lib/replay/relief/reliefLinesLayer'
-import type { WallPlanReady } from '@/lib/replay/wallPlan'
 
 import { lisserLaGrille } from '@/lib/replay/chaleurLissee'
 import { peindreLePlan } from './planPaint'
@@ -49,9 +48,7 @@ export interface CalqueDuPlanProps {
   zoom: ReplayZoom
   ramp: readonly string[]
   zones: readonly CalloutZoneReady[]
-  /** Le plan des murs à tracer sous les zones et la chaleur ; `null` = pas de plan ou interrupteur éteint. */
-  plan?: WallPlanReady | null
-  /** Les traits du relief, sous le plan des murs ; `null` = éteints ou relief pas prêt. */
+  /** Les traits du relief, sous les zones et la chaleur ; `null` = éteints ou relief pas prêt. */
   reliefLines?: ReliefLinesInput | null
   locale: Locale
   selected: { col: number; row: number } | null
@@ -68,7 +65,6 @@ export function CalqueDuPlan({
   zoom,
   ramp,
   zones,
-  plan = null,
   reliefLines = null,
   locale,
   selected,
@@ -99,7 +95,7 @@ export function CalqueDuPlan({
     // L'ENCRE DU TEXTE (`text-foreground` lue par `getComputedStyle`) : contours des zones et repère
     // de la sélection ne disent aucune SIGNIFICATION qu'un jeton sémantique porterait — « ce lieu », « ici ».
     const encre = getComputedStyle(canvas).color
-    peindreLePlan(ctx, repere, width, { grid: lissee, ramp, zones, locale, encre, plan, reliefLines }, fenetre)
+    peindreLePlan(ctx, repere, width, { grid: lissee, ramp, zones, locale, encre, reliefLines }, fenetre)
     // L'ANNEAU DE LA ZONE CHOISIE, par-dessus les calques : le retour immédiat au clic.
     const cadre = rectSelection(selected, repere, width, fenetre)
     if (!cadre) return
@@ -108,7 +104,7 @@ export function CalqueDuPlan({
     ctx.beginPath()
     ctx.arc(cadre.x + cadre.size / 2, cadre.y + cadre.size / 2, cadre.size * ANNEAU_RAYON_CELLULE, 0, 2 * Math.PI)
     ctx.stroke()
-  }, [lissee, ramp, repere, fenetre, selected, zones, plan, reliefLines, locale, taille])
+  }, [lissee, ramp, repere, fenetre, selected, zones, reliefLines, locale, taille])
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
     appui.current = { x: event.clientX, y: event.clientY }

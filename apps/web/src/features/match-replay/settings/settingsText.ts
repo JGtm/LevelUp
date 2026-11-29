@@ -85,7 +85,6 @@ const TEXTS: Readonly<Record<SettingId, (t: ReplayText) => SettingText>> = {
   catMelee: (t) => entry(t.soundCategory.melee),
   catEquip: (t) => entry(t.soundCategory.equipment),
   chatterVoice: (t) => entry(t.chatter.layerVoice, t.chatter.layerVoiceHint),
-  thinBar: (t) => entry(t.frames.thinBar, t.frames.thinBarHint),
 }
 
 /** Un libellé d'option par option de chaque choix, et son infobulle quand le dictionnaire en porte une. */

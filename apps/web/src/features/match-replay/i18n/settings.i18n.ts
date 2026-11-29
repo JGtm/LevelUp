@@ -79,7 +79,6 @@ export interface SettingsText {
   statusPinFull: string
   statusReset: string
   /** Le pied du panneau. */
-  readingTitle: string
   reset: string
   resetAsk: string
   resetConfirm: string
@@ -155,7 +154,6 @@ export const FR_SETTINGS = {
   statusRevertedFmt: (name) => `Vue rétablie : ${name}`,
   statusPinFull: '5 réglages au plus dans l’accès rapide : retirez-en un d’abord.',
   statusReset: 'Réglages d’usine rétablis. Vos vues et vos épingles sont conservées.',
-  readingTitle: 'Lecture',
   reset: 'Réinitialiser',
   resetAsk: 'Remettre les réglages d’usine ?',
   resetConfirm: 'Confirmer',
@@ -230,7 +228,6 @@ export const EN_SETTINGS = {
   statusRevertedFmt: (name) => `View restored: ${name}`,
   statusPinFull: '5 settings at most in quick access: remove one first.',
   statusReset: 'Factory settings restored. Your views and pins are kept.',
-  readingTitle: 'Playback',
   reset: 'Reset',
   resetAsk: 'Restore the factory settings?',
   resetConfirm: 'Confirm',

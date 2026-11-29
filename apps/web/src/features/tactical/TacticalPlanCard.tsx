@@ -58,7 +58,7 @@ import {
   type BornesDeLegende,
   type EtatDuPlan,
 } from './plan.logic'
-import { useTacticalMapBackgroundFrame, useTacticalMapBackgroundPlan } from './queries'
+import { useTacticalMapBackgroundFrame } from './queries'
 import { aspectDuPlan, dimensionsDuPlan, ESTOMPE } from './tacticalLecture.logic'
 import { AvisSurLeFond, IndicateurDeLecture } from './TacticalPlanAvis'
 import { CalqueDuPlan, EtiquetteDeZone } from './TacticalPlanCalque'
@@ -78,7 +78,6 @@ import {
 } from './tacticalView.logic'
 import { pointsDeLaCouche, rolesPresents } from './tueurs.logic'
 import type { EtatDeLaSequence } from './sequenceCause.logic'
-import { isWallPlanDrawn } from '@/lib/replay/mapBackgroundVariant'
 import { zonesInCut } from '@/lib/replay/reliefViewLogic'
 import { useCadrageDuPlan } from './useCadrageDuPlan'
 import { useOrientationDuPlan } from './useOrientationDuPlan'
@@ -191,9 +190,7 @@ export function TacticalPlanCard({
     carteRef,
     cadreRef,
   )
-  const planDesMurs = useTacticalMapBackgroundPlan(playerSlug, mapId)
-  // LE RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE. Le fond posé (`relief.drawn`) décide des murs : en mode plan ils sont
-  // déjà dans l'image du fond, le calque des murs se retire.
+  // LE RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE.
   const relief = useTacticalRelief(playerSlug, mapId, turns)
   const coupe = relief.floor.cut
   const repere = useMemo(
@@ -226,10 +223,8 @@ export function TacticalPlanCard({
   const mortSelectionnee = vue !== null
   // La toile suit la tête de lecture tant qu'une étape de la séquence est affichée (et non l'instantané).
   // Les calques que la coupe laisse entiers, listés dans l'infobulle du choix d'étage quand une coupe est choisie.
-  const murs = isWallPlanDrawn(relief.drawn) && planDesMurs !== null
   const mentions = calquesSansHauteur(coupe, {
     chaleur: !!lue && raisonVide === null,
-    murs,
     tueurs: pointsTueurs.length > 0,
     coequipiers: sceneMort.marques.length > 0 || sceneMort.cercle !== null,
   })
@@ -276,7 +271,6 @@ export function TacticalPlanCard({
                 zoom={zoom}
                 ramp={peinture.ramp}
                 zones={zonesPeintes}
-                plan={murs ? planDesMurs : null}
                 reliefLines={relief.linesLayer}
                 locale={locale}
                 selected={selected}

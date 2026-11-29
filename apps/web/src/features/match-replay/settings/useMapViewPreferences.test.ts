@@ -1,6 +1,6 @@
 /**
  * useMapViewPreferences.test.ts — les autres vues 2D lisent LES MÊMES préférences que le rejeu :
- * l'orientation par carte, l'interrupteur du plan des murs et le style du fond, sans clé qui leur soit propre.
+ * l'orientation par carte et le style du fond, sans clé qui leur soit propre.
  */
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'

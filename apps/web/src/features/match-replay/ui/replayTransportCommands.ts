@@ -56,8 +56,6 @@ export interface ReplayTransportCommands {
   frameControl: ReplayFrameControl
   /** Le zoom et le cadrage de la carte (paliers, déplacement). */
   zoom: ReplayZoom
-  /** La préférence « barre fine au Cinéma » (cf. THIN_BAR_KEY) : seule la barre d'une ligne et la pose de la barre la lisent. */
-  thinBar: boolean
 }
 
 /** Ce que la toile remet aux fonctions de rendu de ses emplacements : les commandes de la barre, et la caméra. */
@@ -95,7 +93,6 @@ export interface ReplayTransportCommandSources {
   zoom: ReplayZoom
   cameraFollow: CameraFollow
   planFeedShown: boolean
-  thinBar: boolean
 }
 
 /**
@@ -105,16 +102,16 @@ export interface ReplayTransportCommandSources {
 export function useReplayTransportCommands(s: ReplayTransportCommandSources): ReplaySlotCommands {
   const { playing, togglePlay, restart, seekBy } = s.playback
   const { autoPlay, toggleAutoPlay, speed, setSpeed } = s.settings
-  const { clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown, thinBar } = s
+  const { clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown } = s
   return useMemo(
     () => ({
       playing, onTogglePlay: togglePlay, onRestart: restart, onSeekBy: seekBy, clockRef, timeline,
       autoPlay, onToggleAutoPlay: toggleAutoPlay, speed, onSetSpeed: setSpeed, sound, capture, locale, fullscreen, frameControl, zoom,
-      cameraFollow, planFeedShown, thinBar,
+      cameraFollow, planFeedShown,
     }),
     [
       playing, togglePlay, restart, seekBy, clockRef, timeline,
-      autoPlay, toggleAutoPlay, speed, setSpeed, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown, thinBar,
+      autoPlay, toggleAutoPlay, speed, setSpeed, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown,
     ],
   )
 }
