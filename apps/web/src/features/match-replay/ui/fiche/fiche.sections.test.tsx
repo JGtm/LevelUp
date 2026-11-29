@@ -51,6 +51,21 @@ describe('FicheIdentite', () => {
     expect(COTES_FICHE_INSTANT.identite.nomPx).toEqual({ outer: 17, internal: 16 })
   })
 
+  it('dans la colonne la rangée se colle en haut de la zone qui défile, sur le fond de la colonne ; dans la fenêtre elle reste libre', () => {
+    const { container, unmount } = render(<FicheIdentite {...props} surface="outer" />)
+    const colonne = container.querySelector('[data-fiche-identite]') as HTMLElement
+    expect(colonne.className).toContain('sticky')
+    expect(colonne.className).toContain('top-0')
+    expect(colonne.className).toContain('bg-card')
+    // L'écart qui suit la rangée est recouvert : la marge négative reprend le remplissage du bas.
+    expect(colonne.style.paddingBottom).toBe(`${COTES_FICHE_INSTANT.ecartSectionsPx.outer}px`)
+    expect(colonne.style.marginBottom).toBe(`-${COTES_FICHE_INSTANT.ecartSectionsPx.outer}px`)
+    unmount()
+    const fenetre = render(<FicheIdentite {...props} surface="internal" />).container.querySelector('[data-fiche-identite]') as HTMLElement
+    expect(fenetre.className).not.toContain('sticky')
+    expect(fenetre.style.marginBottom).toBe('')
+  })
+
   it('les totaux de la feuille le disent en infobulle ; sans compteurs, ni triplet ni camp si le film ne l’écrit pas', () => {
     const { unmount } = render(<FicheIdentite {...props} counters={{ kills: 7, deaths: 3, assists: 2, fromFilm: false }} />)
     expect(screen.getByTitle('Frags / morts / assistances du match').textContent).toBe('7/3/2')
