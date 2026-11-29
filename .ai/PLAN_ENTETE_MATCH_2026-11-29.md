@@ -646,3 +646,7 @@ Correctifs hors périmètre interdits : noter ici, ne pas traiter.
   `squadCompositionPicker.guard`, `emprise/objectName.guard`) dépassent leur délai de 5 s sous la charge
   du poste, à l'identique sur la copie principale de `release/v8.3.0` (6 à 36 s) : pas une régression
   de la piste ; à rejouer machine calme lors du gate complet (I.2).
+- Piste E (29/11) : trou de la conception 0.3 : `map_thumb_url` manquait sur `ExplorerMatchesRow`
+  (Explorateur, recherche par joueur, Progression, Carrière) ; ajout demandé à la piste B. Aucun tableau
+  n'a de sélection de ligne : la variante « sélectionnée » de D-19 est retirée (code sans lecteur) ;
+  le survol allège le voile de la cellule `dense` (décision du pilote).
