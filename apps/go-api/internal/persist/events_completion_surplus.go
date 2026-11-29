@@ -103,6 +103,16 @@ func loadExistingHighlights(ctx context.Context, tx *sql.Tx, matchID string) (ex
 // highlightSurplus rend, dans l'ordre du lot, les lignes à insérer : celles qui dépassent ce que la base
 // porte déjà pour leur clé. Fonction pure.
 func highlightSurplus(events []HLEventCompletion, ex existingHighlight) []HLEventCompletion {
+	var out []HLEventCompletion
+	for _, i := range highlightSurplusIdx(events, ex) {
+		out = append(out, events[i])
+	}
+	return out
+}
+
+// highlightSurplusIdx rend les rangs, dans l'ordre du lot, des lignes à insérer : la règle de
+// highlightSurplus, pour un appelant qui garde par rang des champs que HLEventCompletion ne porte pas.
+func highlightSurplusIdx(events []HLEventCompletion, ex existingHighlight) []int {
 	groups := make(map[highlightGroup]int, len(ex.groups))
 	medals := make(map[highlightMedal]int, len(ex.medals))
 	bare := make(map[highlightGroup]int, len(ex.bare))
@@ -115,15 +125,15 @@ func highlightSurplus(events []HLEventCompletion, ex existingHighlight) []HLEven
 	for k, v := range ex.bare {
 		bare[k] = v
 	}
-	var out []HLEventCompletion
-	for _, e := range events {
+	var out []int
+	for i, e := range events {
 		g := highlightGroup{e.EventType, e.TimeMS, e.XUID}
 		if e.EventType != highlightevent.EventTypeMedal {
 			if groups[g] > 0 {
 				groups[g]--
 				continue
 			}
-			out = append(out, e)
+			out = append(out, i)
 			continue
 		}
 		m := highlightMedal{g, e.TypeHint, medalName(e.RawJSON)}
@@ -133,7 +143,7 @@ func highlightSurplus(events []HLEventCompletion, ex existingHighlight) []HLEven
 		case bare[g] > 0:
 			bare[g]--
 		default:
-			out = append(out, e)
+			out = append(out, i)
 		}
 	}
 	return out
