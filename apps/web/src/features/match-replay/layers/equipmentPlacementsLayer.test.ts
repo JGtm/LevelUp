@@ -58,11 +58,11 @@ import { REVEAL_RADIUS_PX, SENSOR_DURATION_MS, SENSOR_RADIUS_WU } from '../model
 
 /**
  * LES DEUX JEUX DE BASCULES de ce fichier. `RIEN` est le comportement HISTORIQUE du calque (seuls
- * les objets déployés) ; `TOUT` allume les deux commandes du tiroir, ce que fait déjà le comptage
+ * les objets déployés) ; `TOUT` allume la commande du tiroir, ce que fait déjà le comptage
  * (`countDrawablePlacements`) pour savoir si une commande a quelque chose à commander.
  */
-const RIEN: PlacementToggles = { showUnnamed: false, showDropped: false }
-const TOUT: PlacementToggles = { showUnnamed: true, showDropped: true }
+const RIEN: PlacementToggles = { showDropped: false }
+const TOUT: PlacementToggles = { showDropped: true }
 
 describe('PLACEMENT_RENDER — la table, famille par famille', () => {
   it('les six familles DÉPLOYABLES ont chacune leur règle de rendu', () => {
@@ -145,14 +145,13 @@ describe('placementOrigin / placementIsDeployedObject — le filtre du schéma 1
     }
   })
 
-  it("l'objet non identifié ÉCHAPPE au filtre d'origine : seule sa bascule le gouverne", () => {
-    // Sa bascule est un outil de diagnostic — on cherche à voir ce qu'on ne sait pas nommer,
-    // d'où que l'objet vienne. Comportement inchangé par ce lot.
-    const lache = pose({ family: 'other', origin: 'dropped' })
-    expect(placementKind(lache, RIEN)).toBeNull()
-    expect(placementKind(lache, { showUnnamed: true, showDropped: false })).toBe('unnamed')
-    expect(painted([lache])).toBe(0)
-    expect(painted([lache], { ...TIME, showUnnamed: true })).toBe(1)
+  it("l'objet non identifié ne se dessine jamais : aucun réglage ne le montre, quelle que soit son origine", () => {
+    for (const origin of ['dropped', 'deployed'] as const) {
+      const p = pose({ family: 'other', origin })
+      expect(placementKind(p, RIEN)).toBeNull()
+      expect(placementKind(p, TOUT)).toBeNull()
+      expect(painted([p])).toBe(0)
+    }
   })
 })
 
@@ -220,7 +219,7 @@ describe('placementEndFrame — `t1` n’est PAS la disparition', () => {
   })
 
   it('une pose sans famille à durée publiée va jusqu’à la dernière image du rejeu', () => {
-    expect(placementEndFrame(pose({ t0: 10, t1: 20 }), 'unnamed', TIME)).toBe(599)
+    expect(placementEndFrame(pose({ t0: 10, t1: 20 }), 'seeker', TIME)).toBe(599)
   })
 })
 
@@ -265,10 +264,8 @@ describe('drawSensor — la zone officielle et son onde', () => {
     expect(draw([sensor()], time).filter((o) => o.op === 'arc')).toHaveLength(2)
   })
 
-  it('les objets non identifiés sont muets par défaut, et un point neutre une fois demandés', () => {
+  it('les objets non identifiés ne laissent aucun tracé', () => {
     expect(draw([pose({ family: 'other' })]).filter((o) => o.op === 'fill')).toHaveLength(0)
-    const on = draw([pose({ family: 'other' })], { ...TIME, showUnnamed: true })
-    expect(on.filter((o) => o.op === 'fill')).toHaveLength(1)
   })
 })
 
@@ -380,7 +377,6 @@ describe('placementAt — le survol', () => {
     frame: 50,
     frameMs: TIME.frameMs,
     frames: TIME.frames,
-    showUnnamed: false,
     showDropped: false,
   }
   const center = projected(5, 5)
@@ -402,10 +398,10 @@ describe('placementAt — le survol', () => {
     expect(placementAt([pose()], VIEW, hover, { x: 99, y: 99 })).toBeNull()
   })
 
-  it('une pose éteinte par sa bascule ne se survole pas non plus', () => {
+  it('une pose qui ne se dessine pas ne se survole pas non plus', () => {
     const p = pose({ family: 'other' })
     expect(placementAt([p], VIEW, hover, center)).toBeNull()
-    expect(placementAt([p], VIEW, { ...hover, showUnnamed: true }, center)?.id).toBe(p.id)
+    expect(placementAt([p], VIEW, { ...hover, showDropped: true }, center)).toBeNull()
   })
 
   it('une pose ÉCARTÉE PAR SON ORIGINE ne se survole pas : le survol suit le dessin', () => {
@@ -429,7 +425,7 @@ describe('placementAt — le survol', () => {
  * SA forme et non celle de sa famille, et que le comptage passe par la même porte que le tracé.
  */
 describe('les objets de PUISSANCE lâchés — la troisième porte de placementKind', () => {
-  const LACHE: PlacementToggles = { showUnnamed: false, showDropped: true }
+  const LACHE: PlacementToggles = { showDropped: true }
 
   it('un power-up lâché se dessine — le surbouclier du témoin 01e1f945', () => {
     const p = pose({ family: 'powerup_overshield', id: OVERSHIELD_ID, origin: 'dropped' })
@@ -492,7 +488,7 @@ describe('les objets de PUISSANCE lâchés — la troisième porte de placementK
 })
 
 describe('countDrawablePlacements — la porte du comptage est celle du tracé', () => {
-  it('compte les deux bascules ALLUMÉES, sinon la commande ne s’afficherait jamais', () => {
+  it('compte la bascule ALLUMÉE, sinon la commande ne s’afficherait jamais', () => {
     const n = countDrawablePlacements([
       pose(),
       pose({ family: 'other', origin: 'dropped' }),
@@ -500,9 +496,9 @@ describe('countDrawablePlacements — la porte du comptage est celle du tracé',
       pose({ family: 'sensor', id: SENSOR_ID, origin: 'dropped' }),
       pose({ family: 'grenade_frag', origin: 'dropped' }),
     ])
-    // Le mur déployé, l'objet non identifié, le power-up lâché et le capteur lâché : 4.
-    // La grenade lâchée n'entre nulle part.
-    expect(n).toEqual({ drawable: 4, unnamed: 1, dropped: 2 })
+    // Le mur déployé, le power-up lâché et le capteur lâché : 3. L'objet non identifié et la grenade lâchée
+    // n'entrent nulle part.
+    expect(n).toEqual({ drawable: 3, dropped: 2 })
   })
 
   it('un film SANS lâcher de puissance rend `dropped: 0` — le tiroir n’affiche alors rien', () => {

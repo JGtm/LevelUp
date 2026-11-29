@@ -1,27 +1,34 @@
 /**
  * ReplayFeedFilterMenu — LA LISTE SORT DU CADRE : elle est rendue en portail sur `body`, hors du conteneur qui découpe
- * son contenu, en position fixe sous le déclencheur ; choisir une entrée marche (le geste sur la liste ne la ferme pas
- * avant le clic), un geste hors de la liste et du déclencheur la ferme.
+ * son contenu, en position fixe sous le déclencheur ; cocher une case marche (le geste sur la liste ne la ferme pas
+ * avant le clic, et le clic la laisse ouverte), un geste hors de la liste et du déclencheur la ferme.
  */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { FeedFilterOption } from '../model/feedFilterLogic'
+import type { FeedCategoryOption } from '../model/feedFilterLogic'
 import { ReplayFeedFilterMenu } from './ReplayFeedFilterMenu'
 
-const OPTIONS: readonly FeedFilterOption[] = [
-  { id: 'tout', count: 12 },
-  { id: 'kills', count: 5 },
+const OPTIONS: readonly FeedCategoryOption[] = [
+  { id: 'kills', count: 5, available: true },
+  { id: 'objectives', count: 0, available: false },
 ]
+const NOOP_PROPS = {
+  options: OPTIONS,
+  categories: { kills: true, objectives: false, pickups: true, vehicles: true, medals: true, assists: true, replies: true },
+  summary: { kind: 'all' } as const,
+  onSetAll: vi.fn(),
+  locale: 'fr' as const,
+}
 
-function renderMenu(onChange = vi.fn()) {
+function renderMenu(onToggle = vi.fn()) {
   const view = render(
     <div data-testid="cadre" className="overflow-hidden">
-      <ReplayFeedFilterMenu options={OPTIONS} active="tout" onChange={onChange} locale="fr" />
+      <ReplayFeedFilterMenu {...NOOP_PROPS} onToggle={onToggle} />
     </div>,
   )
-  fireEvent.click(screen.getByRole('button', { name: /Filtrer le fil/ }))
-  return { ...view, onChange }
+  fireEvent.click(screen.getByRole('button', { name: /Catégories du fil/ }))
+  return { ...view, onToggle }
 }
 
 describe('ReplayFeedFilterMenu — la liste n’est pas coupée par son cadre', () => {
@@ -33,14 +40,20 @@ describe('ReplayFeedFilterMenu — la liste n’est pas coupée par son cadre', 
     expect(liste.className).toContain('fixed')
   })
 
-  it('choisir une entrée de la liste en portail la choisit et ferme le menu', () => {
-    const { onChange } = renderMenu()
-    const entree = screen.getByRole('menuitemradio', { name: /Éliminations/ })
+  it('cocher une case de la liste en portail la bascule et laisse le menu ouvert', () => {
+    const { onToggle } = renderMenu()
+    const entree = screen.getByRole('menuitemcheckbox', { name: /Éliminations/ })
     fireEvent.pointerDown(entree)
     expect(screen.getByRole('menu')).toBeTruthy()
     fireEvent.click(entree)
-    expect(onChange).toHaveBeenCalledWith('kills')
-    expect(screen.queryByRole('menu')).toBeNull()
+    expect(onToggle).toHaveBeenCalledWith('kills')
+    expect(screen.getByRole('menu')).toBeTruthy()
+  })
+
+  it('une case grisée ne bascule rien', () => {
+    const { onToggle } = renderMenu()
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Objectifs/ }))
+    expect(onToggle).not.toHaveBeenCalled()
   })
 
   it('un geste hors de la liste et du déclencheur la ferme', () => {
@@ -51,7 +64,7 @@ describe('ReplayFeedFilterMenu — la liste n’est pas coupée par son cadre', 
 
   it('un geste sur le déclencheur ne la ferme pas avant son clic (il la referme lui-même)', () => {
     renderMenu()
-    const declencheur = screen.getByRole('button', { name: /Filtrer le fil/ })
+    const declencheur = screen.getByRole('button', { name: /Catégories du fil/ })
     fireEvent.pointerDown(declencheur)
     expect(screen.getByRole('menu')).toBeTruthy()
     fireEvent.click(declencheur)

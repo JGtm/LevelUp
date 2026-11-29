@@ -16,7 +16,7 @@
  * entre son trait et celui de la flèche ou de la caisse, épaisseur du trait comprise.
  */
 import type { PickupNature } from './feedEventLines'
-import type { FeedFilterId } from './feedFilterLogic'
+import type { FeedCategoryId } from './feedFilterLogic'
 import type { ObjectiveFamily } from './objectiveFamilies'
 
 export type FeedGlyphKey =
@@ -84,9 +84,8 @@ export const PICKUP_NATURE_GLYPH: Readonly<Record<PickupNature, FeedGlyphKey>> =
   powerupGameChanger: 'pickupEquipmentPower',
 }
 
-/** Le pictogramme de chaque entrée du menu de filtre. */
-export const FEED_FILTER_GLYPH: Readonly<Record<FeedFilterId, FeedGlyphKey>> = {
-  tout: 'all',
+/** Le pictogramme de chaque case du menu du fil, et celui du titre (`all`). */
+export const FEED_FILTER_GLYPH: Readonly<Record<FeedCategoryId, FeedGlyphKey>> = {
   kills: 'kill',
   objectives: 'flag',
   pickups: 'pickup',

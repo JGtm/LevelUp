@@ -13,13 +13,13 @@
  *     lignes d'objectif : visibles dans Tout et dans Objectifs.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 
 import type { KillEvent } from '@/features/match-view/_momentum'
 import { filmAllegianceOf } from '@/lib/replay/filmAllegiance'
 
 import { buildFeedEntries } from '../model/killFeedLogic'
-import { FEED_FILTER_KEY } from '../settings/replayPreferences'
+import { resetFeedCategories } from '../test/feedCategoriesFixtures'
 import { testReplayDoc } from '../test/testDoc'
 import { ReplayKillFeed } from './ReplayKillFeed'
 
@@ -129,13 +129,15 @@ const rowsText = () => screen.getAllByRole('listitem').map((r) => r.textContent 
 const carrierRows = (hint: string) =>
   screen.getAllByRole('listitem').filter((r) => (r.getAttribute('title') ?? '').includes(hint))
 
+/** Isole une catégorie du fil : le menu s'ouvre s'il ne l'est pas, « Aucune » décoche tout, puis la case voulue. */
 function choose(name: RegExp) {
-  fireEvent.click(screen.getByRole('button', { name: /Filtrer le fil|Filter the feed/ }))
-  fireEvent.click(screen.getByRole('menuitemradio', { name }))
+  const menu = screen.queryByRole('menu') ?? (fireEvent.click(screen.getByRole('button', { name: /Catégories du fil|Feed categories/ })), screen.getByRole('menu'))
+  fireEvent.click(within(menu).getByRole('menuitem', { name: /^(Aucune|None)$/ }))
+  fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name }))
 }
 
-beforeEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
-afterEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
+beforeEach(resetFeedCategories)
+afterEach(resetFeedCategories)
 
 describe('porteur éliminé : une mention en infobulle sur le frag, plus une ligne', () => {
   it('l’infobulle du frag le dit, et la ligne d’objectif correspondante disparaît', () => {

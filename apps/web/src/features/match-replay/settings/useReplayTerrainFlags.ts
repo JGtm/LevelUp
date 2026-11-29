@@ -12,7 +12,6 @@ import { useBackgroundStyle } from './useBackgroundStyle'
 import { usePersistedFlag } from './usePersistedFlag'
 
 const SHOW_PLACEMENTS_KEY = 'replay-show-placements'
-const SHOW_UNNAMED_PLACEMENTS_KEY = 'replay-show-unnamed-placements'
 const SHOW_DROPPED_PLACEMENTS_KEY = 'replay-show-dropped-placements'
 const SHOW_WEAPON_PADS_KEY = 'replay-show-weapon-pads'
 const SHOW_GROUND_WEAPONS_KEY = 'replay-show-ground-weapons'
@@ -26,22 +25,12 @@ const SHOW_BOMB_CARRIER_KEY = 'replay-show-bomb-carrier'
 const SHOW_VEHICLES_KEY = 'replay-show-vehicles'
 
 /**
- * LES DEUX BASCULES DES POSES D'ÉQUIPEMENT, et leurs défauts OPPOSÉS eux aussi (décision
- * utilisateur du 18/08) :
- *
- *  - les POSES sont ALLUMÉES : le mur et le capteur sont des objets du terrain qui changent
- *    la lecture d'un échange, au même titre qu'une zone de capture ;
- *  - les OBJETS NON IDENTIFIÉS sont ÉTEINTS, et ce n'est pas de la pudeur : sur un film de
- *    Big Team Battle, AUCUNE pose n'est nommée aujourd'hui (le seuil de nommage du 18/08
- *    laisse la palette « famille A » sans nom) — les allumer y poserait des centaines de
- *    points neutres. La bascule sert exactement à cela : voir ce que la mesure a trouvé sans
- *    savoir le nommer, quand on le demande.
- *
- * Ni l'une ni l'autre n'est un demi-livrable (CLAUDE.md n°11) : les deux rendus sont livrés
- * et complets, l'interrupteur est un RÉGLAGE D'AFFICHAGE offert au lecteur.
+ * LES POSES D'ÉQUIPEMENT SONT ALLUMÉES (décision utilisateur du 18/08) : le mur et le capteur sont des objets du terrain
+ * qui changent la lecture d'un échange, au même titre qu'une zone de capture. Les objets dont la nature n'est pas
+ * établie ne se dessinent pas : aucun réglage ne les montre. Le rendu est livré et complet, l'interrupteur est un RÉGLAGE
+ * D'AFFICHAGE offert au lecteur (CLAUDE.md n°11).
  */
 const SHOW_PLACEMENTS_DEFAULT = true
-const SHOW_UNNAMED_PLACEMENTS_DEFAULT = false
 
 /**
  * LES OBJETS DE PUISSANCE LÂCHÉS SONT ALLUMÉS PAR DÉFAUT (décision utilisateur du 2026-08-18 :
@@ -131,9 +120,6 @@ export interface ReplayTerrainFlags {
   /** Calque des POSES d'équipement (mur, capteur). Allumé par défaut. */
   showPlacements: boolean
   togglePlacements: () => void
-  /** Poses dont la nature n'est pas établie (famille `other`). ÉTEINT par défaut. */
-  showUnnamedPlacements: boolean
-  toggleUnnamedPlacements: () => void
   /**
    * Objets de PUISSANCE lâchés à la mort (power-ups, équipements déployables). ALLUMÉ par
    * défaut, et effectif dans TOUS les modes (cf. SHOW_DROPPED_PLACEMENTS_DEFAULT).
@@ -209,10 +195,6 @@ export function useReplayTerrainFlags(): ReplayTerrainFlags {
     SHOW_PLACEMENTS_KEY,
     SHOW_PLACEMENTS_DEFAULT,
   )
-  const [showUnnamedPlacements, toggleUnnamedPlacements] = usePersistedFlag(
-    SHOW_UNNAMED_PLACEMENTS_KEY,
-    SHOW_UNNAMED_PLACEMENTS_DEFAULT,
-  )
   const [showDroppedPlacements, toggleDroppedPlacements] = usePersistedFlag(
     SHOW_DROPPED_PLACEMENTS_KEY,
     SHOW_DROPPED_PLACEMENTS_DEFAULT,
@@ -259,8 +241,6 @@ export function useReplayTerrainFlags(): ReplayTerrainFlags {
   return {
     showPlacements,
     togglePlacements,
-    showUnnamedPlacements,
-    toggleUnnamedPlacements,
     showDroppedPlacements,
     toggleDroppedPlacements,
     showWeaponPads,

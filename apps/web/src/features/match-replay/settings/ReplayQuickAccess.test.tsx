@@ -1,6 +1,6 @@
 /**
  * ReplayQuickAccess.test.tsx — L'ACCÈS RAPIDE au bord de la carte : les interrupteurs épinglés, à gauche du bouton
- * « Vue », sur le même état que le panneau ; la raison d'un réglage grisé ; les épingles posées depuis le panneau ;
+ * des réglages, sur le même état que le panneau ; la raison d'un réglage grisé ; les épingles posées depuis le panneau ;
  * les trois cadres de la page.
  */
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
@@ -19,12 +19,12 @@ const quick = (name: string) => within(toolbar()).getByRole('button', { name })
 beforeEach(() => window.localStorage.clear())
 
 describe('l’accès rapide', () => {
-  it('pose les cinq épingles d’usine à gauche du bouton Vue, dans le même conteneur', () => {
+  it('pose les cinq épingles d’usine à gauche du bouton des réglages, dans le même conteneur', () => {
     renderViewMenu()
     expect(within(toolbar()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       'Visée', 'Traînée', 'Carte de chaleur', 'Fil posé sur le plan', 'Répliques en bulles',
     ])
-    const vue = screen.getByRole('button', { name: 'Vue Complet' })
+    const vue = screen.getByRole('button', { name: 'Réglages' })
     expect(toolbar().parentElement).toBe(vue.parentElement)
     expect(toolbar().compareDocumentPosition(vue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -50,10 +50,10 @@ describe('l’accès rapide', () => {
     expect(quick('Traînée')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('modifier un réglage épinglé rend la vue modifiée', () => {
+  it('modifier un réglage épinglé met le point sur le bouton des réglages', () => {
     renderViewMenu()
     fireEvent.click(quick('Visée'))
-    expect(screen.getByRole('button', { name: 'Vue Complet modifié' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Réglages (différents de la vue)' })).toBeInTheDocument()
   })
 
   it('un réglage épinglé sans objet sur ce match reste affiché, grisé, avec la raison', () => {
@@ -78,7 +78,7 @@ describe('l’accès rapide', () => {
     window.localStorage.setItem('replay-pins', '[]')
     renderViewMenu()
     expect(screen.queryByRole('toolbar')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Vue Complet' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Réglages' })).toBeInTheDocument()
   })
 
   it('les épingles survivent à la page', () => {
@@ -118,14 +118,14 @@ describe('l’accès rapide dans les deux cadres', () => {
   }
 
   it.each(['standard', 'cinema'] as const)(
-    'au cadre %s : la barre d’accès rapide est à côté du bouton Vue, et le fil posé sur le plan suit le cadre',
+    'au cadre %s : la barre d’accès rapide est à côté du bouton des réglages, et le fil posé sur le plan suit le cadre',
     (frame) => {
       montage(frame)
       expect(toolbar()).toBeInTheDocument()
       expect(quick('Visée')).toBeEnabled()
       if (frame === 'standard') expect(quick('Fil posé sur le plan')).toBeDisabled()
       else expect(quick('Fil posé sur le plan')).toBeEnabled()
-      expect(toolbar().parentElement).toBe(screen.getByRole('button', { name: /^Vue / }).parentElement)
+      expect(toolbar().parentElement).toBe(screen.getByRole('button', { name: /^Réglages/ }).parentElement)
     },
   )
 
@@ -133,7 +133,7 @@ describe('l’accès rapide dans les deux cadres', () => {
     montage('cinema')
     fireEvent.click(quick('Traînée'))
     expect(window.localStorage.getItem('replay-show-trail')).toBe('false')
-    fireEvent.click(screen.getByRole('button', { name: /^Vue / }))
+    fireEvent.click(screen.getByRole('button', { name: /^Réglages/ }))
     expect(screen.getByRole('switch', { name: 'Traînée' })).toHaveAttribute('aria-checked', 'false')
   })
 })

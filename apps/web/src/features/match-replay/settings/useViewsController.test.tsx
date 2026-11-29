@@ -40,7 +40,7 @@ describe('appliquer une vue', () => {
   it('Combat écrit ses réglages, la vue active est Combat, et rien n’est modifié', () => {
     const { result } = mount()
     act(() => result.current.controller.apply('combat'))
-    expect(result.current.values).toMatchObject({ deaths: true, killers: true, zones: false, feedFilter: 'kills', aim: true })
+    expect(result.current.values).toMatchObject({ deaths: true, killers: true, zones: false, feedKills: true, feedPickups: false, aim: true })
     expect(result.current.controller.state.activeId).toBe('combat')
     expect(result.current.controller.changed).toEqual([])
   })
@@ -174,7 +174,7 @@ describe('les réglages épinglés', () => {
 
 describe('réinitialiser', () => {
   it('remet les réglages d’usine et Complet, garde Mes vues, la vue d’ouverture et les épingles', () => {
-    const { result } = mount({ initial: { aim: false, bg: 'relief', volume: 0.2, sound: true, floor: 2, reliefLines: false } })
+    const { result } = mount({ initial: { aim: false, bg: 'relief', sound: true, floor: 2, reliefLines: false, feedPickups: false } })
     act(() => { result.current.controller.saveAs('Ma vue') })
     act(() => result.current.controller.setDefault('v1'))
     act(() => { result.current.controller.pin('aim') }) // les cinq épingles d’usine sont posées : on en retire une

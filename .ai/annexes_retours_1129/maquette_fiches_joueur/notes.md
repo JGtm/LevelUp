@@ -45,7 +45,8 @@ Maquette : `index.html` (autonome). Il ne reste qu'une fiche, en trois formes : 
 | Grenade lancée | Badge qui naît (0,55 vers 1), 0,18 s | L'icône de grenade naît de la même façon, 0,18 s |
 | Dégâts, bouclier brisé, recharge | Rien sur la fiche, la barre change seule | Halo rouge 0,45 s ; flash de la barre au bris ; pulsation pendant la recharge ; trace des dégâts récents |
 | Fiche ouverte | Bordure à l'encre de texte + voile 10 % | Inchangé |
-| Joueur suivi | Bordure `ring` | Bordure `ring` (hors sélection) + nom souligné |
+| Joueur suivi (caméra) | Bordure `ring` | Bordure `ring` (même sélectionné) + bouton « Suivre » affiché actif ; pas de soulignement ; infobulle « La caméra suit ce joueur. » |
+| Joueur au point de vue | Mention « point de vue » écrite après le nom, sur la ligne | Pas de bordure. Option 1, viseur : cadre à quatre coins de 10 px, encre `foreground`, devant le nom, dans une place réservée chez tous les joueurs. Option 2, pastille évidée : la pastille de camp devient un anneau de 1,5 px, sans place en plus. Infobulle « Le match est lu du côté de ce joueur. » Les deux états ensemble : bordure et marque. |
 | Parti, remplaçant | Règle des places | Inchangé, à la géométrie de la fiche |
 
 ## Pour le codage
@@ -139,9 +140,26 @@ Autres cotes :
 | Joueur suivi | bordure `ring` ; soulignement `ring` 1,5 px | fixe | bordure (hors sélection) et nom |
 | Mouvement réduit | mêmes couleurs | aucune animation ni transition ; dégâts et coup fatal en anneau fixe le temps de l'éclat ; croix posées à 0,7 | inchangé |
 
+### Suivi et point de vue
+
+- Suivi par la caméra :
+  - bordure `ring`, prioritaire sur la bordure de sélection ;
+  - le bouton Suivre de la colonne des actions reste visible, à l'état actif (`aria-pressed`).
+- Point de vue, option viseur :
+  - une place de 10 × 10 avant la pastille de camp, chez tous les joueurs (rendue invisible hors point de vue) ;
+  - marge droite -2, donc 13 px pris au nom ;
+  - glyphe en traits de 1,4, encre `foreground`.
+- Point de vue, option pastille évidée : la pastille de 7 px devient un anneau intérieur de 1,5 px à l'encre du camp ; aucune place prise.
+- Ce que l'option viseur coûte au nom, à texte visible égal (déduit de la largeur moyenne d'une lettre) :
+  - ligne : environ 8 caractères au lieu de 10, soit 2 de moins ;
+  - tuile : environ 4 au lieu de 6 ;
+  - mini : environ 4 au lieu de 6.
+- Changer de point de vue change les encres allié / adverse et met le camp du point de vue à gauche dans la rangée du Cinéma (rebâti en entier).
+- Un joueur au point de vue ne peut pas partir dans la maquette : la séquence de remplacement ne s'applique pas à lui.
+
 ## Questions à trancher
 
-Aucune décision nouvelle n'est nécessaire pour coder.
+1. Point de vue : viseur devant le nom (plus visible, 2 caractères de nom en moins), ou pastille de camp évidée (rien de perdu, plus discrète) ?
 
 ## Non vérifié
 

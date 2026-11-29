@@ -19,7 +19,7 @@ export interface ReliefText {
   /** Le fond « Relief » : le terrain vu de dessus, en gris teinté (option du segmenté « Fond »). */
   background: string
   backgroundHint: string
-  /** La part du relief tirée du maillage de navigation (D-16), ajoutée à l'infobulle du fond quand elle est connue. */
+  /** L'infobulle du fond Relief quand la part tirée du maillage de navigation est connue : une seule phrase, qui remplace `backgroundHint`. */
   backgroundMeshFmt: (percent: number) => string
   /** Le groupe « Étage » : titre, (i), « Tout » et ses infobulles. */
   floorTitle: string
@@ -33,25 +33,22 @@ export interface ReliefText {
   /** Le curseur de hauteur : libellé visible et nom accessible. */
   floorHeight: string
   floorHeightAria: string
-  /** Carte sans maillage de navigation : le bloc d'explication à la place de la commande d'étage (D-7). */
-  floorNoMesh: string
+  /** Pourquoi le curseur de hauteur est grisé : aucune coupe choisie, ou la coupe suit la fiche ouverte. */
+  floorHeightNeedsCut: string
+  floorHeightFollowing: string
   /** « Suivre le joueur ouvert » : l'interrupteur et son infobulle. */
   floorFollow: string
   floorFollowHint: string
-  /** La note sous l'interrupteur désactivé : aucune fiche de joueur n'est ouverte. */
-  floorFollowNone: string
   /** La note sous l'interrupteur allumé : le libellé du rang de l'étage suivi (« Bas », « Étage 1 »…). */
   floorFollowOnFmt: (label: string) => string
 }
 
 export const FR_RELIEF = {
   background: 'Relief',
-  backgroundHint:
-    'Le terrain vu de dessus, en gris teinté : plus clair plus haut, ombré depuis le haut à gauche de l’écran, découpé à la zone jouable.',
-  backgroundMeshFmt: (percent) => `Relief tiré du maillage de navigation sur ${percent} % de la carte.`,
+  backgroundHint: 'Le terrain vu de dessus, ombré depuis le haut à gauche de l’écran.',
+  backgroundMeshFmt: (percent) => `Le terrain vu de dessus, ombré depuis le haut à gauche de l’écran ; ${percent} % tiré du maillage de navigation.`,
   floorTitle: 'Étage',
-  floorInfo:
-    'Coupe du terrain par hauteur : l’étage choisi s’affiche en plein, les étages du dessous pâles, ceux du dessus presque effacés. Aucun joueur n’est masqué.',
+  floorInfo: 'Coupe la carte par hauteur : l’étage choisi en plein, les autres atténués.',
   floorAll: 'Tout',
   floorAllHint: 'Aucune coupe : tous les étages en plein.',
   floorRankFmt: (rank) => (rank === 0 ? 'Bas' : `Étage ${rank}`),
@@ -59,30 +56,28 @@ export const FR_RELIEF = {
     `${label} : ${rings === 0 ? 'aucun anneau' : `${rings} anneau${rings > 1 ? 'x' : ''}`}`,
   floorHeight: 'Hauteur',
   floorHeightAria: 'Hauteur de la coupe',
-  floorNoMesh: 'Carte sans maillage de navigation : le relief est affiché en entier, sans coupe par étage.',
+  floorHeightNeedsCut: 'Choisissez un étage pour régler la hauteur.',
+  floorHeightFollowing: 'L’étage suit la fiche ouverte : éteignez ce suivi pour régler la hauteur.',
   floorFollow: 'Étage de la fiche ouverte',
-  floorFollowHint: 'La coupe prend l’étage du joueur dont la fiche est ouverte, à chaque instant.',
-  floorFollowNone: 'Aucun joueur ouvert : ouvrir la fiche d’un joueur pour activer le suivi.',
+  floorFollowHint: 'La coupe suit l’étage du joueur dont la fiche est ouverte.',
   floorFollowOnFmt: (label) => `Étage suivi : ${label}`,
 } satisfies ReliefText
 
 export const EN_RELIEF = {
   background: 'Relief',
-  backgroundHint:
-    'The terrain seen from above, in tinted grey: lighter where higher, shaded from the upper left of the screen, cut to the playable area.',
-  backgroundMeshFmt: (percent) => `Relief taken from the navigation mesh on ${percent}% of the map.`,
+  backgroundHint: 'The terrain seen from above, shaded from the upper left of the screen.',
+  backgroundMeshFmt: (percent) => `The terrain seen from above, shaded from the upper left of the screen; ${percent}% taken from the navigation mesh.`,
   floorTitle: 'Floor',
-  floorInfo:
-    'Terrain cut by height: the chosen floor is drawn in full, floors below pale, floors above almost erased. No player is hidden.',
+  floorInfo: 'Cuts the map by height: the chosen floor in full, the others faded.',
   floorAll: 'All',
   floorAllHint: 'No cut: every floor drawn in full.',
   floorRankFmt: (rank) => (rank === 0 ? 'Low' : `Floor ${rank}`),
   floorChipHintFmt: (label, rings) => `${label}: ${rings === 0 ? 'no rings' : `${rings} ring${rings > 1 ? 's' : ''}`}`,
   floorHeight: 'Height',
   floorHeightAria: 'Cut height',
-  floorNoMesh: 'Map without a navigation mesh: the relief is shown whole, with no floor cut.',
+  floorHeightNeedsCut: 'Choose a floor to set the height.',
+  floorHeightFollowing: 'The floor follows the open card: turn that off to set the height.',
   floorFollow: 'Floor of the open card',
-  floorFollowHint: 'The cut takes the floor of the player whose card is open, at every moment.',
-  floorFollowNone: 'No player open: open a player’s card to turn following on.',
+  floorFollowHint: 'The cut follows the floor of the player whose card is open.',
   floorFollowOnFmt: (label) => `Followed floor: ${label}`,
 } satisfies ReliefText

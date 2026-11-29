@@ -12,6 +12,7 @@
  *
  * LOGIQUE PURE : aucun React, aucun stockage. Les identifiants sont fabriqués par l'appelant (`newId`), jamais ici.
  */
+import { casesOfLegacyFeedFilter } from './feedFilterCarryOver'
 import { MATCH_MODE_KEYS, type MatchModeKey } from './settingsAvailability'
 import { SETTING_IDS, type SettingId, type SettingValue } from './settingsTable'
 import { isPresetId, presetValues, type PresetId, type ViewValues } from './viewPresets'
@@ -130,7 +131,10 @@ function isSettingValue(v: unknown): v is SettingValue {
   return v === null || typeof v === 'boolean' || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
 }
 
-/** Une vue lue du stockage, validée : un réglage inconnu ou une valeur étrangère est écarté, jamais cru. */
+/**
+ * Une vue lue du stockage, validée : un réglage inconnu (retiré depuis, comme les familles de répliques ou « Non identifiés »)
+ * ou une valeur étrangère est écarté, jamais cru. L'ancien filtre unique du fil se lit en cases (`feedFilterCarryOver`).
+ */
 function readView(raw: unknown): SavedView | null {
   if (typeof raw !== 'object' || raw === null) return null
   const r = raw as Record<string, unknown>
@@ -141,6 +145,7 @@ function readView(raw: unknown): SavedView | null {
     for (const [k, v] of Object.entries(r.values)) {
       if (SETTING_ID_SET.has(k) && isSettingValue(v)) values[k as SettingId] = v
     }
+    Object.assign(values, casesOfLegacyFeedFilter((r.values as Record<string, unknown>).feedFilter))
   }
   const mode = (MATCH_MODE_KEYS as readonly unknown[]).includes(r.mode) ? (r.mode as MatchModeKey) : null
   return { id: r.id, name, values, mode }

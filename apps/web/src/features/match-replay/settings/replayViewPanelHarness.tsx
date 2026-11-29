@@ -67,7 +67,7 @@ export function renderViewMenu(options: HarnessOptions = {}) {
 /** Monte le bouton « Vue » et ouvre le panneau. */
 export function renderOpenPanel(options: HarnessOptions = {}) {
   const view = renderViewMenu(options)
-  fireEvent.click(screen.getByRole('button', { name: /^(Vue|View)\b/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^(Réglages|Settings)/ }))
   return view
 }
 

@@ -10,6 +10,11 @@
  *     couvre désormais ces traces lui-même et la règle de défaut a disparu : la reprise écrit une fois ce que la règle
  *     donnait, pour que la vue du lecteur reste la sienne ;
  *  2. LE GROUPE « VIES » NE SE REPLIE PLUS : la clé de son état replié est effacée ;
+ *  3. (version 3, 2026-11-29) LE FILTRE UNIQUE DU FIL DEVIENT DES CASES : le filtre retenu se lit en cases à cocher
+ *     (`feedFilterCarryOver`) sans écraser une case déjà posée, puis sa clé est effacée. Les réglages retirés ce jour-là
+ *     (choix des familles de répliques, fréquence, « Objets non identifiés ») perdent leur clé : toutes les répliques
+ *     s'affichent et les objets non identifiés ne se dessinent plus. Une vue enregistrée ou une épingle qui les porte est lue
+ *     sans erreur, le réglage retiré écarté (`savedViews`, `quickAccess`) ;
  *
  * Les clés `replay-relief-lines.<fond>` et `replay-show-wall-plan` n'ont aucun lecteur (les traits du relief sont toujours
  * actifs sur le fond Relief) : elles restent où elles sont, ignorées.
@@ -22,14 +27,40 @@
  */
 import { persistPreference, readStoredFlag, readStoredRaw, removePreference } from '@/lib/replay/preferenceStore'
 
+import { casesOfLegacyFeedFilter } from './feedFilterCarryOver'
+import { FEED_CATEGORY_KEYS } from './replayPreferences'
 import { isPresetId, type PresetId } from './viewPresets'
 import { VIEW_ACTIVE_KEY } from './settingsStore'
 
 export const PREFS_VERSION_KEY = 'replay-prefs-version'
-const PREFS_VERSION = '2'
+const PREFS_VERSION = '3'
 
 /** L'ancienne clé de l'état replié du groupe « Vies ». */
 const LIVES_GROUP_OPEN_KEY = 'replay-lives-group-open'
+
+/** L'ancienne clé du filtre unique du fil. */
+const LEGACY_FEED_FILTER_KEY = 'replay-feed-filter'
+
+/** Les clés des réglages retirés : cinq familles de répliques, leur fréquence, « Objets non identifiés ». */
+const RETIRED_KEYS: readonly string[] = [
+  'replay-chatter-family-enemy',
+  'replay-chatter-family-shields',
+  'replay-chatter-family-squad-down',
+  'replay-chatter-family-praise',
+  'replay-chatter-family-other',
+  'replay-chatter-frequency',
+  'replay-show-unnamed-placements',
+]
+
+/** Les clés des six cases de lignes du fil, par identifiant de réglage. */
+const FEED_CASE_KEYS = {
+  feedKills: FEED_CATEGORY_KEYS.kills,
+  feedObjectives: FEED_CATEGORY_KEYS.objectives,
+  feedPickups: FEED_CATEGORY_KEYS.pickups,
+  feedVehicles: FEED_CATEGORY_KEYS.vehicles,
+  feedMedals: FEED_CATEGORY_KEYS.medals,
+  feedAssists: FEED_CATEGORY_KEYS.assists,
+} as const
 
 /** Les trois traces des vies : leur clé, et les préréglages d'avant qui l'allumaient. */
 const LEGACY_TRACES: ReadonlyArray<{ key: string; on: readonly PresetId[] }> = [
@@ -72,10 +103,28 @@ function carryTracesFromPreset(): void {
   }
 }
 
+/** Lit l'ancien filtre unique du fil en cases à cocher, sans écraser une case déjà posée, puis efface sa clé. */
+function carryFeedFilterToCases(): void {
+  const cases = casesOfLegacyFeedFilter(readStoredRaw(LEGACY_FEED_FILTER_KEY))
+  if (cases !== null) {
+    for (const [id, key] of Object.entries(FEED_CASE_KEYS)) {
+      const on = cases[id as keyof typeof FEED_CASE_KEYS]
+      if (on !== undefined && readStoredRaw(key) === null) persistPreference(key, String(on))
+    }
+  }
+  removePreference(LEGACY_FEED_FILTER_KEY)
+}
+
 /** Reprend les préférences d'avant, une fois. */
 export function migrateReplayPreferences(): void {
-  if (readStoredRaw(PREFS_VERSION_KEY) === PREFS_VERSION) return
-  carryTracesFromPreset()
-  removePreference(LIVES_GROUP_OPEN_KEY)
+  const version = readStoredRaw(PREFS_VERSION_KEY)
+  if (version === PREFS_VERSION) return
+  // La version 2 a déjà repris les traces des vies : seule une préférence plus ancienne les rejoue.
+  if (version !== '2') {
+    carryTracesFromPreset()
+    removePreference(LIVES_GROUP_OPEN_KEY)
+  }
+  carryFeedFilterToCases()
+  for (const key of RETIRED_KEYS) removePreference(key)
   persistPreference(PREFS_VERSION_KEY, PREFS_VERSION)
 }

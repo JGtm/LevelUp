@@ -236,11 +236,10 @@ describe('ReplayTransport — le son au niveau de la lecture', () => {
 })
 
 describe('ReplayTransport — le tiroir de réglages a quitté la barre', () => {
-  // LES RÉGLAGES D'AFFICHAGE VIVENT SOUS LE BOUTON « VUE » DE LA CARTE : la barre n'en porte plus.
-  it('aucun bouton Réglages ni Vue dans la barre : le plein écran la ferme', () => {
+  // LES RÉGLAGES D'AFFICHAGE VIVENT SOUS LE BOUTON DES RÉGLAGES DE LA CARTE : la barre n'en porte plus.
+  it('aucun bouton Réglages dans la barre : le plein écran la ferme', () => {
     renderTransport()
-    expect(screen.queryByRole('button', { name: 'Réglages' })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Vue/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Réglages/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Plein écran' })).toBeTruthy()
   })
 })
