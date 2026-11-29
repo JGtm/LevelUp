@@ -73,7 +73,7 @@ const CABLES_PAR_HOOK: ReadonlyArray<[ReplayLayerId, string]> = [
 ]
 
 /**
- * Les seize fermetures de la table, et CE QU'ELLES DOIVENT PEINDRE. Oracle écrit à la
+ * Les dix-sept fermetures de la table, et CE QU'ELLES DOIVENT PEINDRE. Oracle écrit à la
  * main : chaque id est suivi du symbole que son peintre doit nommer.
  */
 const FERMETURES: ReadonlyArray<[ReplayLayerId, string]> = [
@@ -92,6 +92,7 @@ const FERMETURES: ReadonlyArray<[ReplayLayerId, string]> = [
   ['etat-zones', 'drawZoneStates('],
   ['pulses-objectif', 'drawObjectivePulses('],
   ['morts', 'drawKillFxLayer('],
+  ['noms', 'drawWrittenNames('],
 ]
 
 /** Le moteur de la toile : c'est lui qui lie les ids aux peintres. */
@@ -199,7 +200,7 @@ describe('garde-rail : la liaison id -> peintre', () => {
     expect(moteur()).toContain('...bindPainters(')
   })
 
-  it('chacune des seize fermetures peint bien ce que son id annonce', () => {
+  it('chacune des dix-sept fermetures peint bien ce que son id annonce', () => {
     const table = tableDeLiaison()
     for (const [id, attendu] of FERMETURES) {
       expect(entreeDeTable(table, id), `l'entrée ${id} ne peint pas ${attendu}`).toContain(attendu)

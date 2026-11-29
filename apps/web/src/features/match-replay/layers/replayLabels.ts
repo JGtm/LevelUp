@@ -1,5 +1,5 @@
 /**
- * replayLabels.ts — LE NOM SOUS LE POINT.
+ * replayLabels.ts — LE NOM D'UN PION, écrit à la place que la mise en page lui a trouvée.
  *
  * DEMANDE UTILISATEUR DU 2026-08-16, mot pour mot : « ajouter le pseudo en dessous des points
  * (avec une bordure sur les lettres pour faciliter la lecture sur les fonds clairs et
@@ -12,91 +12,104 @@
  * cerne des lettres qui portent, elles, la couleur d'ÉQUIPE du joueur. Un contour clair en
  * thème clair rendrait le nom illisible sur l'aire jouable, qui est justement claire.
  *
- * POURQUOI UN FICHIER À PART : `replayMarkers.ts` frôlait le seuil de taille du dépôt, et
- * l'étiquette est une préoccupation distincte du marqueur (typographie contre géométrie).
+ * UN NOM NE SE POSE PLUS TOUT SEUL. Le calque d'un pion (ou d'un véhicule) dépose une DEMANDE de nom
+ * (`NameDraw`) sur la planche des écrits (`writingBoard`), qui la place avec les bulles et les plaques de
+ * frag sans qu'aucun écrit n'en recouvre un autre ; ce module sait mesurer un nom (avec ses titres
+ * d'antagoniste) et l'écrire dans la boîte qu'on lui a trouvée. Le texte est centré sur l'encre mesurée
+ * (horizontalement) et sur la hauteur des capitales (verticalement) : même langage que les bulles.
  */
-import { CANVAS_FONT_FAMILY } from '@/lib/replay/canvasFont'
-import type { XY } from '../../../lib/replay/replayLogic'
+import type { PixelRect } from '@/lib/replay/roundedRect'
 import { drawTitleRun, titleRunWidth, type LabelTitle } from './antagonistMarks'
+import { fontOf, inkBaselineY, inkOf, inkStartX, type FontSpec } from './textInk'
 
 /** Corps de la police, en pixels d'ÉCRAN (comme tout ce qui s'adresse à l'œil ici). */
-const LABEL_FONT_PX = 8.5
-/** Graisse : semi-gras — un nom de 8,5 px en graisse normale se dissout sous son contour. */
-const LABEL_WEIGHT = 600
+export const NAME_FONT_PX = 9
+/** Graisse : semi-gras — un nom de 9 px en graisse normale se dissout sous son contour. */
+export const NAME_WEIGHT = 600
 /** Épaisseur du contour de lisibilité, en pixels d'écran. */
-const LABEL_STROKE_PX = 2.6
-/** Écart entre le bord externe du marqueur et le haut du texte. */
-const LABEL_GAP_PX = 2.5
-/** Où tombe le centre optique d'une ligne de texte posée par son haut, en fraction du corps. */
-const LABEL_MID_RATIO = 0.6
+export const NAME_STROKE_PX = 2.6
+/** Un nom plus long que cela s'abrège quand la place manque. */
+const NAME_PLAIN_MAX = 9
+const SHORT_HEAD = 4
+const SHORT_TAIL = 3
 
-/**
- * Ce que l'étiquette emprunte au style du calque. Structurel à dessein : `MarkerStyle` le
- * satisfait sans que ce fichier ait à importer le marqueur (l'inverse serait un cycle).
- */
-export interface LabelStyle {
-  /** Densité du canevas. */
+/** Une demande de nom : où est le pion, ce qu'il faut écrire, comment. Les distances sont en pixels de toile. */
+export interface NameDraw {
+  /** Identifie l'écrit d'une image à l'autre (mémoire de sa place). */
+  key: string
+  /** Le slot du joueur : un joueur qui parle garde son nom avant sa bulle. */
+  slot: number | null
+  x: number
+  y: number
+  /** Distance du centre au bord extérieur de ce que le pion dessine (plus, pour un véhicule, les lignes déjà écrites). */
+  edge: number
+  text: string
+  color: string
+  /** Encre du contour des lettres ; vide = le thème ne porte pas la variable : pas de contour. */
+  stroke: string
   k: number
-  /** Encre du contour des lettres. Vide = le thème ne porte pas la variable : pas de contour. */
-  labelStroke: string
-  /**
-   * Les titres d'antagoniste du joueur (icône et compte), écrits devant le nom ; l'ensemble est centré sous
-   * le marqueur. Absents ou vides = le nom seul, centré, comme toujours.
-   */
+  /** Les titres d'antagoniste du joueur, écrits devant le nom ; l'ensemble est centré dans la boîte. */
   titles?: readonly LabelTitle[]
 }
 
-/**
- * drawNameLabel écrit `name` centré sous le marqueur.
- *
- * `markerEdge` est la distance du centre au bord EXTERNE de TOUT ce que le marqueur dessine —
- * son liseré, son anneau d'étage (posé à un rayon fixe, plus large que le disque) ou son
- * anneau d'identité, le plus grand des trois — en pixels d'écran : elle appartient à la
- * géométrie du marqueur, qui la calcule et la passe. Le texte s'aligne par son HAUT
- * (`textBaseline top`), donc il descend sous ce bord, jamais il ne remonte sur le point.
- */
-export function drawNameLabel(
-  ctx: CanvasRenderingContext2D,
-  c: XY,
-  name: string,
-  style: LabelStyle,
-  color: string,
-  markerEdge: number,
-): void {
-  const k = style.k
-  const titles = style.titles?.length ? style.titles : null
-  ctx.font = `${LABEL_WEIGHT} ${LABEL_FONT_PX * k}px ${CANVAS_FONT_FAMILY}`
-  if (!titles) ctx.textAlign = 'center'
-  ctx.textBaseline = 'top'
-  const y = c.y + markerEdge + LABEL_GAP_PX * k
-  ctx.globalAlpha = 1
-  if (!titles) {
-    strokeAndFill(ctx, name, { x: c.x, y }, style, color)
-    return
-  }
-  // LES TITRES D'ABORD, puis le nom, l'ensemble centré : la suite « icône, compte » se dessine depuis la
-  // gauche, le nom prend l'abscisse où elle s'arrête.
-  const left = c.x - (titleRunWidth(ctx, titles, k) + ctx.measureText(name).width) / 2
-  const x = drawTitleRun(ctx, titles, { x: left, y: y + LABEL_MID_RATIO * LABEL_FONT_PX * k }, style, color)
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'top'
-  strokeAndFill(ctx, name, { x, y }, style, color)
+export function nameFont(k: number): FontSpec {
+  return fontOf(NAME_WEIGHT, NAME_FONT_PX * k)
 }
 
-/** Le texte au double trait : le contour s'il y a une encre, puis le remplissage. */
-function strokeAndFill(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  at: XY,
-  style: LabelStyle,
-  color: string,
-): void {
-  if (style.labelStroke) {
-    ctx.lineJoin = 'round'
-    ctx.lineWidth = LABEL_STROKE_PX * style.k
-    ctx.strokeStyle = style.labelStroke
-    ctx.strokeText(text, at.x, at.y)
+const textsCache = new Map<string, readonly string[]>()
+const TEXTS_CACHE_MAX = 512
+
+/**
+ * Les textes d'un nom, du complet au plus court : un nom long a une variante abrégée (« Joue…eur »). Le résultat est gardé :
+ * la mise en page le relit à chaque image.
+ */
+export function nameTexts(text: string): readonly string[] {
+  let t = textsCache.get(text)
+  if (!t) {
+    if (textsCache.size >= TEXTS_CACHE_MAX) textsCache.clear()
+    t = text.length <= NAME_PLAIN_MAX ? [text] : [text, `${text.slice(0, SHORT_HEAD)}…${text.slice(-SHORT_TAIL)}`]
+    textsCache.set(text, t)
   }
-  ctx.fillStyle = color
-  ctx.fillText(text, at.x, at.y)
+  return t
+}
+
+/** La largeur que prend le texte `text` du nom `d`, titres compris (pixels de toile). */
+export function nameWidth(ctx: CanvasRenderingContext2D, d: NameDraw, text: string): number {
+  const font = nameFont(d.k)
+  const ink = inkOf(ctx, font, text).ink
+  if (!d.titles?.length) return ink
+  ctx.font = font.css
+  return ink + titleRunWidth(ctx, d.titles, d.k)
+}
+
+/**
+ * drawPlacedName écrit `text` (une des variantes de `d.text`) centré dans `rect` : les titres d'abord, puis le nom,
+ * l'ensemble centré. Le contour sombre vient avant le remplissage.
+ */
+export function drawPlacedName(ctx: CanvasRenderingContext2D, d: NameDraw, text: string, rect: PixelRect): void {
+  const font = nameFont(d.k)
+  const ink = inkOf(ctx, font, text)
+  const cx = rect.x + rect.w / 2
+  const cy = rect.y + rect.h / 2
+  ctx.globalAlpha = 1
+  let center = cx
+  if (d.titles?.length) {
+    ctx.font = font.css
+    const left = cx - (titleRunWidth(ctx, d.titles, d.k) + ink.ink) / 2
+    const x = drawTitleRun(ctx, d.titles, { x: left, y: cy }, { k: d.k, labelStroke: d.stroke }, d.color)
+    center = x + ink.ink / 2
+  }
+  ctx.font = font.css
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.lineJoin = 'round'
+  const x = inkStartX(ink, center)
+  const y = inkBaselineY(ctx, font, cy)
+  if (d.stroke) {
+    ctx.lineWidth = NAME_STROKE_PX * d.k
+    ctx.strokeStyle = d.stroke
+    ctx.strokeText(text, x, y)
+  }
+  ctx.fillStyle = d.color
+  ctx.fillText(text, x, y)
 }

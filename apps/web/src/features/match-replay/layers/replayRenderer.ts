@@ -20,6 +20,7 @@ import { drawMapBackground, placeMapBackground } from './mapBackgroundDraw'
 import { drawObjectivePulses } from './objectivesLayer'
 import { drawRiftLayer } from './placementRift'
 import { prepareStage } from './canvasStage'
+import { drawWrittenNames, solveWritings, writingsOf } from './writingBoard'
 import { drawGeometryLayer, drawKillFxLayer, drawShotsLayer } from './replayDraw'
 import { drawProjectilesLayer, PROJECTILE_TAIL_MS } from './replayProjectiles'
 import { drawTracksLayer } from './replayMarkers'
@@ -62,6 +63,7 @@ export function paintReplayFrame(
 ): boolean {
   const stage = prepareStage(canvas, inputs.size.width, inputs.size.height)
   if (!stage) return false
+  writingsOf(stage.ctx).begin()
   composeScene(stage.ctx, sceneLayers(buildReplayScene(stage.ctx, frame, inputs)), frame, stage.dpr)
   return true
 }
@@ -110,6 +112,7 @@ export function buildReplayScene(
       ...terrainPainters(ctx, s, bgRect, lo),
       ...trackPainters(ctx, s),
       ...effectPainters(ctx, s, win),
+      ...writingPainters(ctx, s),
     },
   }
 }
@@ -285,5 +288,19 @@ function effectPainters(
         colorOfSlot: colorOfSlotOrLast, // FRONTIÈRE : kill posthume/échange après la fin de vie.
         fallback: shotColor, reducedMotion, k, shown: focusShown?.killFx,
       }),
+  }
+}
+
+/**
+ * Les noms : le calque qui RÉSOUT la planche des écrits (pions et véhicules y ont déposé leurs noms), puis écrit les noms
+ * à la place trouvée. Les bulles et les plaques de frag lisent le même résultat dans leurs calques.
+ */
+function writingPainters(ctx: CanvasRenderingContext2D, s: ReplaySceneInputs): Painters<'noms'> {
+  const { view } = s
+  return {
+    noms: (_c, _fr, k) => {
+      const layout = solveWritings(ctx, writingsOf(ctx), { width: view.width, height: view.height, k }, { bubbles: [], focus: null })
+      drawWrittenNames(ctx, layout)
+    },
   }
 }
