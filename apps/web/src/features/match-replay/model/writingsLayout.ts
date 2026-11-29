@@ -358,16 +358,16 @@ function settle(mem: NameState, state: number): void {
   mem.state = state
 }
 
-function placeNames(
-  names: readonly LayoutName[],
-  want: (n: LayoutName) => boolean,
-  inp: LayoutInput,
-  st: PlaceState,
-  out: (NamePlaced | null)[],
-  pawnBoxes: ReadonlyMap<number, Box>,
-): void {
+/** Ce qu'une passe de noms lit : la densité, l'état de la passe et la zone interdite du pion de chaque slot. */
+interface NamePass {
+  k: number
+  st: PlaceState
+  pawnBoxes: ReadonlyMap<number, Box>
+}
+
+function placeNames(names: readonly LayoutName[], want: (n: LayoutName) => boolean, pass: NamePass, out: (NamePlaced | null)[]): void {
   names.forEach((n, i) => {
-    if (want(n)) out[i] = placeName(n, inp.k, st, n.slot === null ? undefined : pawnBoxes.get(n.slot))
+    if (want(n)) out[i] = placeName(n, pass.k, pass.st, n.slot === null ? undefined : pass.pawnBoxes.get(n.slot))
   })
 }
 
@@ -456,11 +456,12 @@ export function layoutWritings(inp: LayoutInput, memory: PlacementMemory): Layou
   const speakers = new Set<number>()
   for (const b of inp.bubbles) if (b.slot !== null) speakers.add(b.slot)
   const names: (NamePlaced | null)[] = inp.names.map(() => null)
-  placeNames(inp.names, (n) => n.slot !== null && speakers.has(n.slot), inp, st, names, pawnBoxes)
+  const pass: NamePass = { k, st, pawnBoxes }
+  placeNames(inp.names, (n) => n.slot !== null && speakers.has(n.slot), pass, names)
   const bubbles: (BubblePlaced | null)[] = inp.bubbles.map(() => null)
   placeBubbles(inp, st, bubbles)
   const labels: (LabelPlaced | null)[] = inp.labels.map(() => null)
   placeLabels(inp, st, labels)
-  placeNames(inp.names, (n) => n.slot === null || !speakers.has(n.slot), inp, st, names, pawnBoxes)
+  placeNames(inp.names, (n) => n.slot === null || !speakers.has(n.slot), pass, names)
   return { brackets, plates, bubbles, labels, names, evaluated: st.evaluated }
 }
