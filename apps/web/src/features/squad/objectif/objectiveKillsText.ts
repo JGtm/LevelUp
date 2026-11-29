@@ -35,7 +35,7 @@ const FR: ObjectiveKillsText = {
   perMatch: 'Par match à objectif',
   matchesFmt: (n) => (n > 1 ? `${n} matchs à objectif` : `${n} match à objectif`),
   barTip: (match, player, kills) => `${match}\n${player} : ${kills}`,
-  axisName: 'Éliminations',
+  axisName: 'Éliminations d’objectif',
   empty: {
     title: 'Aucune élimination liée à l’objectif mesurée',
     description: 'Aucun match du périmètre n’est en drapeau, zones ou crâne.',
@@ -53,7 +53,7 @@ const EN: ObjectiveKillsText = {
   perMatch: 'Per objective match',
   matchesFmt: (n) => (n > 1 ? `${n} objective matches` : `${n} objective match`),
   barTip: (match, player, kills) => `${match}\n${player}: ${kills}`,
-  axisName: 'Kills',
+  axisName: 'Objective kills',
   empty: {
     title: 'No objective kills measured',
     description: 'No match in this scope is flag, zones or skull.',
