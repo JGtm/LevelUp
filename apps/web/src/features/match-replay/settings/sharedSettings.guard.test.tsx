@@ -6,7 +6,7 @@
  * chacun est hors de la couverture des préréglages, hors de l'état « modifié », et qu'aucun geste d'application
  * (quatre préréglages, une vue enregistrée qui en porte les valeurs) ne touche ni leur clé ni leur geste.
  */
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeReplayRelief } from '../test/reliefFixtures'
@@ -22,6 +22,12 @@ const STORAGE_PREFIX: Readonly<Partial<Record<SettingId, string>>> = {
 }
 
 const LABEL = { complet: 'Complet', combat: 'Combat', deplacements: 'Déplacements', objectif: 'Objectif' } as const
+
+/** Ouvre le menu des vues du panneau et choisit une ligne (son nom commence par celui de la vue). */
+function pickView(label: string) {
+  fireEvent.click(screen.getByRole('button', { name: /^Mes vues :/ }))
+  fireEvent.click(within(screen.getByRole('group', { name: 'Mes vues' })).getByRole('button', { name: new RegExp('^' + label) }))
+}
 
 const shared = () =>
   Object.entries(window.localStorage as unknown as Record<string, string>)
@@ -42,7 +48,7 @@ describe('les réglages partagés avec une autre page', () => {
       expect(PRESET_COVERED).not.toContain(id)
       for (const p of PRESET_IDS) expect(presetValues(p)).not.toHaveProperty(id)
     }
-    expect(PRESET_COVERED).toHaveLength(38)
+    expect(PRESET_COVERED).toHaveLength(37)
   })
 
   it('ne comptent pas dans l’état « modifié »', () => {
@@ -63,7 +69,7 @@ describe('appliquer une vue ne touche à aucun réglage partagé', () => {
     const setTurns = vi.fn()
     const relief = makeReplayRelief({ options: ['plan', 'rendu', 'relief'], selected: 'rendu' })
     renderOpenPanel({ relief, orientation: { retained: 2, setTurns, available: true } })
-    fireEvent.click(screen.getByRole('button', { name: LABEL[id] }))
+    pickView(LABEL[id])
     expect(shared()).toEqual(before)
     expect(setTurns).not.toHaveBeenCalled()
   })
@@ -78,17 +84,19 @@ describe('appliquer une vue ne touche à aucun réglage partagé', () => {
     const setTurns = vi.fn()
     const relief = makeReplayRelief({ options: ['plan', 'rendu', 'relief'], selected: 'rendu' })
     renderOpenPanel({ relief, orientation: { retained: 2, setTurns, available: true } })
-    fireEvent.click(screen.getByRole('button', { name: 'Ma vue' }))
+    pickView('Ma vue')
     expect(screen.getByRole('switch', { name: 'Visée' })).toHaveAttribute('aria-checked', 'false')
     expect(shared()).toEqual(before)
     expect(setTurns).not.toHaveBeenCalled()
   })
 
-  it('« Enregistrer comme ma vue » ne retient aucun réglage partagé', () => {
+  it('« Enregistrer sous un nouveau nom… » ne retient aucun réglage partagé', () => {
     renderOpenPanel()
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer comme ma vue' }))
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nom de la vue' }), { target: { value: 'Ma vue' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Mes vues :/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer sous un nouveau nom…' }))
+    const nom = screen.getByRole('textbox', { name: 'Nom de la vue' })
+    fireEvent.change(nom, { target: { value: 'Ma vue' } })
+    fireEvent.click(within(nom.closest('form') as HTMLElement).getByRole('button', { name: 'Enregistrer' }))
     const [view] = JSON.parse(window.localStorage.getItem('replay-views') ?? '[]')
     for (const id of SHARED_SETTING_IDS) expect(view.values).not.toHaveProperty(id)
   })

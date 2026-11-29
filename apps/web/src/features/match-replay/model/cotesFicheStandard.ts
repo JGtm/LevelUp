@@ -1,6 +1,6 @@
 /**
  * cotesFicheStandard.ts — LES COTES DE LA FICHE DU JOUEUR DANS LA COLONNE DU STANDARD : la zone qui défile
- * (retour, sélecteur de joueurs, tête, actions, sections) et le pied « Éliminations » fixé sous elle.
+ * (retour, rangée d'identité collée avec son sélecteur de joueurs, actions, sections) et le pied « Éliminations » fixé sous elle.
  *
  * La fiche remplace toute la colonne : elle reprend la marge intérieure de la colonne
  * (`COTES_COLONNE_STANDARD`, source unique) et ne redéfinit que ce qui lui est propre. La hauteur d'une
@@ -12,6 +12,11 @@ export const COTES_FICHE_STANDARD = Object.freeze({
   ecartBlocsPx: 14,
   /** Marge à droite de la zone qui défile : la barre de défilement ne mord pas sur le contenu. */
   margeBarrePx: 6,
+  /**
+   * Marge à gauche de la zone qui défile : elle rogne ce qui dépasse son bord, donc le contour de focus du
+   * nom du joueur y tient ; la marge négative égale la reprend pour que rien ne bouge.
+   */
+  margeFocusPx: 4,
   retour: Object.freeze({
     /** Hauteur du bouton de retour, écart entre son chevron et son texte, marge intérieure de gauche et de droite. */
     hauteurPx: 26,
@@ -20,24 +25,6 @@ export const COTES_FICHE_STANDARD = Object.freeze({
     margeDroitePx: 8,
     chevronPx: 14,
     taillePx: 12,
-  }),
-  selecteur: Object.freeze({
-    /** Un rectangle par joueur : sa largeur, sa hauteur, son rayon et le corps de ses initiales. */
-    largeurPx: 34,
-    hauteurPx: 22,
-    rayonPx: 5,
-    taillePx: 10.5,
-    /** Nombre de lettres des initiales. */
-    initiales: 2,
-    /** Écart entre deux rectangles d'un camp, d'une rangée à l'autre, et entre deux camps. */
-    ecartPx: 5,
-    ecartRangeesPx: 6,
-    ecartCampsPx: 18,
-    /** L'estompe d'un joueur mort à l'image lue. */
-    mortOpacite: 0.35,
-    /** Le double anneau du joueur ouvert : le liseré de fond, puis l'anneau de premier plan. */
-    anneauFondPx: 2,
-    anneauPx: 2,
   }),
   pied: Object.freeze({
     /** Marge intérieure au-dessus du titre (sous le filet), écart sous le titre, nombre de lignes de l'extrait. */
@@ -48,7 +35,3 @@ export const COTES_FICHE_STANDARD = Object.freeze({
     tailleLienPx: 11,
   }),
 })
-
-/** La marge que le double anneau dépasse du rectangle : le sélecteur la réserve pour que la zone qui défile ne le rogne pas. */
-export const SELECTEUR_ANNEAU_TOTAL_PX =
-  COTES_FICHE_STANDARD.selecteur.anneauFondPx + COTES_FICHE_STANDARD.selecteur.anneauPx

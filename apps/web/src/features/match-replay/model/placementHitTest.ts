@@ -28,7 +28,6 @@ import {
   project,
   REPAIR_FIELD_RADIUS_WU,
   SEEKER_IMPULSE_RADIUS_PX,
-  UNNAMED_DOT_RADIUS_PX,
   viewScale,
 } from '../layers/placementShapes'
 import { SHROUD_RADIUS_WU } from '../layers/placementShroud'
@@ -37,14 +36,13 @@ import { isPlacementActive, placementShows } from './placementWindow'
 import type { XY } from '../../../lib/replay/replayLogic'
 import { SENSOR_RADIUS_WU } from './threatSensor'
 
-/** Rayon minimal de la zone sensible au survol, en pixels : un point de 2,5 px ne se vise pas. */
+/** Rayon minimal de la zone sensible au survol, en pixels : un pion de quelques pixels ne se vise pas. */
 const HOVER_MIN_RADIUS_PX = 9
 
 /**
  * Rayon de la zone sensible au survol d'une pose, en pixels d'écran.
  *
- * Les familles dont la forme est déjà en PIXELS (balise, impulsion du traqueur, point neutre,
- * objet lâché) gardent leur taille, relevée au plancher de visée ; celles dont la forme est en
+ * Les familles dont la forme est déjà en PIXELS (balise, impulsion du traqueur, objet lâché) gardent leur taille, relevée au plancher de visée ; celles dont la forme est en
  * MÈTRES (capteur, champ de réparation, mur) suivent l'échelle de la carte — leur zone
  * sensible est celle qu'on voit.
  */
@@ -58,8 +56,7 @@ export function hoverRadiusPx(kind: PlacementKind, view: PlacementView): number 
   // L ECRAN : sa zone sensible est sa bulle entiere, fondu compris. Le survol suit ce que
   // l oeil voit — un disque de 6 m qu on ne pourrait designer qu en son centre mentirait.
   if (kind === 'shroud') return SHROUD_RADIUS_WU * scale
-  if (kind === 'dropped') return Math.max(DROPPED_RADIUS_PX, HOVER_MIN_RADIUS_PX)
-  return Math.max(UNNAMED_DOT_RADIUS_PX, HOVER_MIN_RADIUS_PX)
+  return Math.max(DROPPED_RADIUS_PX, HOVER_MIN_RADIUS_PX)
 }
 
 /**

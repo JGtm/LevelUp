@@ -111,13 +111,23 @@ describe('ReplayPlayerCard — fiches-boutons', () => {
     expect(titles(bouton.container)).toEqual(avant)
   })
 
-  it('la fiche choisie a le fond plus clair et la bordure claire, qui ne changent aucune cote ; les autres gardent la leur', () => {
+  it('la fiche choisie prend la classe de la fiche ouverte (fond plus clair, bordure claire) sans changer aucune cote ; les autres gardent la leur', () => {
     setup(vi.fn(), 'A')
     const choisie = screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' })
     const autre = screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' })
-    expect(choisie.style.borderColor).toBe('var(--foreground)')
-    expect(choisie.style.background).toContain('var(--foreground)')
-    expect(autre.style.borderColor).not.toBe('var(--foreground)')
-    expect(choisie.className).toBe(autre.className)
+    expect(choisie.className).toContain('rc--sel')
+    expect(autre.className).not.toContain('rc--sel')
+    // Les cotes sont des variables posées par la forme : la même sur les deux, ouverte ou non.
+    expect(choisie.style.getPropertyValue('--rc-h')).toBe(autre.style.getPropertyValue('--rc-h'))
+    expect(choisie.style.getPropertyValue('--rc-minw')).toBe(autre.style.getPropertyValue('--rc-minw'))
+    expect(choisie.className.replace(' rc--sel', '')).toBe(autre.className)
+  })
+
+  it('une fiche inerte n’a pas le curseur d’un bouton, une fiche-bouton l’a', () => {
+    const inerte = setup()
+    expect(inerte.container.querySelector('[data-replay-card].rc--press')).toBeNull()
+    inerte.unmount()
+    setup(vi.fn())
+    expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' }).className).toContain('rc--press')
   })
 })

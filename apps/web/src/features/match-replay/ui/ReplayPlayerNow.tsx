@@ -1,49 +1,49 @@
 /**
- * ReplayPlayerNow — LE BLOC « À L'INSTANT » DE LA FICHE D'UN JOUEUR : ce qu'il est et porte à
- * l'image lue, vivant ou mort.
+ * ReplayPlayerNow — LE BLOC « À L'INSTANT » DE LA FICHE D'UN JOUEUR : ce qu'il est et porte à l'image lue, vivant ou mort,
+ * dans une boîte qui ne change JAMAIS de taille.
  *
- * DE HAUT EN BAS : le titre et l'instant lu ; le bouclier puis la santé (libellé, piste, valeur en
- * pour-cent du plein) ; les deux armes — celle en main, puis celle en réserve, éteinte — chacune avec
- * ses munitions ; les types de grenade portés avec leur stock ; l'équipement porté avec ses charges.
- * Un joueur mort à l'instant lu n'a ni jauges ni armes : l'encadré « Éliminé » de la fiche de la
- * colonne, avec son décompte, remplace tout sous le titre.
+ * DE HAUT EN BAS : le titre et l'instant lu ; la zone des deux jauges (bouclier puis santé : libellé, piste, valeur en
+ * pour-cent du plein) ; deux cases d'arme (en main, en réserve) ; une rangée de cases de grenade puis d'équipement et ses
+ * charges (`ReplayNowCases`). C'est ici que vit le PAQUETAGE COMPLET du joueur.
  *
- * LE BLOC NE LIT RIEN ET NE CALCULE RIEN : `model/playerNowReadings.ts` relit, par les fonctions de
- * la fiche de la colonne, l'état à l'image donnée ; ce composant rend ce qu'on lui dit. Il reçoit
- * tout par props — joueur, document, image, horloge écrite, âges de lecture — et ne dépend ni du
- * panneau ni d'un conteneur : il se monte tel quel dans n'importe quelle surface.
+ * LA BOÎTE A L'HABIT DES FICHES DE JOUEUR : elle porte la classe `rc` de la fiche et les classes d'état que `playerCardReadings`
+ * calcule (`fx.stateClasses` : mort, surbouclier, champ de réparation, camouflage, écran, recharge), donc le même fond, la même
+ * bordure et les mêmes effets (`styles/replay-card.css`) ; ses couches d'effets sont celles de la fiche (`CardFxBackdrop`,
+ * `CardFxRings` : éclat de mort et de réapparition, halo du coup reçu, contours de zone). Les barres sont celles de la fiche
+ * (`Bar` de `ReplayCardBars`) : trace des dégâts, couche dorée du surbouclier, flash du bris et pulsation de la recharge, lus
+ * par `vitalityEventsAt`, sans lecture de plus ici. Seule la mise en page change : la boîte retire à la classe `rc` sa grille et
+ * sa hauteur, et chaque barre est rangée avec son libellé et sa valeur.
  *
- * LES RÈGLES DES FICHES : une valeur non lue n'est PAS rendue (rangée absente, jamais un zéro ni un
- * mot d'absence) ; une lecture ancienne PÂLIT et dit son âge en infobulle, chaque groupe sur l'âge de
- * SA lecture et jamais emboîté (les opacités se multiplieraient) ; aucun littéral de couleur — les
- * rôles passent par les jetons du thème. Les cotes sont `COTES_BLOC_INSTANT`.
+ * UN JOUEUR ÉLIMINÉ (ou parti) ne perd aucune case : elles s'ÉTEIGNENT (estompées, en gris) et montrent ce qu'il portait à sa
+ * mort (`lastLifeEndFrame`) ; le décompte de réapparition prend la place des barres, dans la même zone fixe. La boîte
+ * ne change pas de taille. Un joueur qui n'a pas encore eu de vie n'a pas de case : rien n'est inventé.
+ *
+ * LE BLOC NE CALCULE RIEN : `model/playerNowReadings.ts` relit, par les fonctions de la fiche de la colonne, l'état à
+ * l'image donnée ; ce composant rend ce qu'on lui dit. Aucun littéral de couleur — les rôles passent par les jetons du thème.
+ * Les cotes sont `COTES_BLOC_INSTANT`.
  */
-import { WeaponIcon } from '@/components/ui/WeaponIcon'
-import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
-
-import type { ReadingAges } from '../hooks/useCardScene'
+import { useCardScene, type ReadingAges } from '../hooks/useCardScene'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
-import { COTES_BLOC_INSTANT as C } from '../model/cardGabarit'
-import { grenadeBoxHint } from '../model/inventoryReading'
-import {
-  playerNowReadings,
-  readingAgeTitle,
-  type NowAbility,
-  type NowGauge,
-  type NowGrenade,
-  type NowWeapon,
-  type PlayerNowReadings,
-} from '../model/playerNowReadings'
-import { MIRROR_STYLE } from '../model/weaponFullIcon'
-import { formatSeconds, frameToMs, freshness, READING_FADE } from '../../../lib/replay/replayLogic'
+import { COTES_BLOC_INSTANT as C } from '../model/cotesBlocInstant'
+import type { CardFx } from '../model/playerCardFx'
+import { playerCardReadings } from '../model/playerCardReadings'
+import { grenadeSlots, lastLifeEndFrame } from '../model/playerNowFrame'
+import { playerNowReadings, type NowGauge, type PlayerNowReadings } from '../model/playerNowReadings'
+import { respawnText } from '../model/rosterRowReadings'
+import { freshness, READING_FADE } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayPlayer } from '../../../lib/replay/rosterLogic'
-import { EliminatedBox } from './ReplayVitality'
-
-type ReplayText = (typeof REPLAY_TEXT)[ReplayLocale]
+import type { PlayerState } from '../../../lib/replay/playerState'
+import { Bar } from './ReplayCardBars'
+import { CardFxBackdrop, CardFxRings } from './ReplayCardFx'
+import type { StyleAvecVariables } from './ficheVars'
+import { FicheSection } from './fiche/ficheParts'
+import { ObjectCases, WeaponCases, type CasesCtx } from './ReplayNowCases'
 
 export interface ReplayPlayerNowProps {
   player: ReplayPlayer
+  /** Le lobby du match : la scène des effets (zones, passages par faille) se lit parmi eux. */
+  players: readonly ReplayPlayer[]
   doc: ReplayDocumentReady
   /** L'image lue. */
   frame: number
@@ -54,215 +54,153 @@ export interface ReplayPlayerNowProps {
   locale: ReplayLocale
 }
 
-/** Tout ce que les rangées partagent : le document, les textes, les âges et les lectures de l'image. */
-interface Ctx {
-  doc: ReplayDocumentReady
-  t: ReplayText
-  ages: ReadingAges
-  read: PlayerNowReadings
-}
-
-const ROW = 'flex items-center text-[12px]'
-
-/** L'encre d'une rangée : celle du texte, ou l'encre atténuée d'une arme rangée et d'un type de grenade non désigné. */
-function ink(stowed: boolean): string {
-  return stowed ? 'text-muted-foreground' : 'text-foreground'
-}
-
-/** L'opacité d'une lecture selon son âge ; sans âge (rien de lu), pleine. */
-function fade(age: number | null, full: number): number {
-  return age === null ? 1 : freshness(age, full, READING_FADE)
-}
-
-function GaugeRow({ label, gauge, color, vitalityFade }: {
+/**
+ * Une jauge : libellé, barre de la fiche (`Bar`, dans une piste `role="meter"`) et valeur en pour-cent du plein ; absente quand le
+ * film ne la lit pas. Le libellé et la valeur pâlissent avec l'âge de la lecture, comme la barre (qui le fait d'elle-même).
+ */
+function GaugeRow({ label, gauge, kind, fadeFrames, overshield }: {
   label: string
   gauge: NowGauge | null
-  color: string
-  vitalityFade: number
+  kind: 'bsh' | 'bhp'
+  fadeFrames: number
+  overshield?: boolean
 }) {
+  const J = C.jauges
   if (!gauge) return null
+  const ink = { opacity: freshness(gauge.age, fadeFrames, READING_FADE) }
   return (
     <div
-      className="grid items-center text-[11.5px] text-muted-foreground"
-      style={{
-        gridTemplateColumns: `${C.jaugeLibelleW}px minmax(0, 1fr) ${C.jaugeValeurW}px`,
-        columnGap: C.ecart,
-        opacity: fade(gauge.age, vitalityFade),
-      }}
+      className="grid items-center text-muted-foreground"
+      style={{ gridTemplateColumns: `${J.libelleW}px minmax(0, 1fr) ${J.valeurW}px`, columnGap: J.ecartColonnesPx, height: J.rangeePx, fontSize: J.taillePx }}
     >
-      <span>{label}</span>
+      <span style={ink}>{label}</span>
       <span
         role="meter"
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={gauge.pct}
-        className="relative block overflow-hidden"
-        style={{
-          height: C.jaugePx,
-          borderRadius: C.jaugeRayonPx,
-          background: `color-mix(in srgb, var(--foreground) ${C.pistePct}%, transparent)`,
-        }}
+        className="flex flex-col"
       >
-        <span
-          className="absolute inset-y-0 left-0 block"
-          style={{ width: `${gauge.pct}%`, background: color, borderRadius: C.jaugeRayonPx }}
-        />
+        <Bar kind={kind} reading={{ value: gauge.pct / 100, age: gauge.age }} fade={fadeFrames} name={label} overshield={overshield} />
       </span>
-      <span className="text-right tabular-nums text-foreground">{gauge.pct}</span>
+      <span className="text-right tabular-nums text-foreground" style={ink}>{gauge.pct}</span>
     </div>
   )
 }
 
-/** Les munitions d'une arme : le compte et sa réserve, ou la charge restante ; « pleines » ne s'écrit qu'en infobulle. */
-function ammoParts(w: NowWeapon): { value: string; reserve: string } | null {
-  if (!w.ammo || w.ammo.kind === 'full') return null
-  if (w.ammo.kind === 'charge') return { value: `${w.ammo.pct} %`, reserve: '' }
-  return { value: `${w.ammo.mag}`, reserve: w.ammo.res === undefined ? '' : `/${w.ammo.res}` }
-}
-
-function WeaponRow({ w, ctx }: { w: NowWeapon; ctx: Ctx }) {
-  const { doc, t, ages, read } = ctx
-  const ammo = ammoParts(w)
-  const place = w.place === 'hand' ? t.playerInstant.weaponInHand : w.place === 'stowed' ? t.playerInstant.weaponStowed : null
-  const weaponsFade = fade(read.weaponsAge, ages.readingFull)
-  const weaponsTitle =
-    read.weaponsAge === null
-      ? undefined
-      : [read.weaponsBirth ? t.loadoutBirth : null, readingAgeTitle(t.loadoutAge, t.loadoutAhead, read.weaponsAge, doc)]
-          .filter((p): p is string => !!p)
-          .join(' · ')
-  const ammoTitle = [
-    w.ammo?.kind === 'full' ? t.ammoFullLabel : null,
-    read.ammoAge === null ? null : readingAgeTitle(t.inventoryAge, t.inventoryAhead, read.ammoAge, doc),
-  ]
-    .filter((p): p is string => !!p)
-    .join(' · ')
-  return (
-    <div className={`${ROW} ${ink(w.place === 'stowed')}`} style={{ gap: C.ecart }}>
-      <span className="flex min-w-0 items-center" style={{ gap: C.ecart, opacity: weaponsFade }} title={weaponsTitle}>
-        {w.icon && (
-          <WeaponIcon
-            imageUrl={w.icon.url}
-            tinted={w.icon.tinted}
-            label={w.name}
-            width={C.armeIconeW}
-            height={C.armeIconeH}
-            style={w.icon.mirrored ? MIRROR_STYLE : undefined}
-          />
-        )}
-        <span className="min-w-0 truncate">{w.name}</span>
-      </span>
-      {ammo && (
-        <span className="shrink-0" style={{ opacity: fade(read.ammoAge, ages.readingFull) }} title={ammoTitle || undefined}>
-          <span className="tabular-nums">{ammo.value}</span>
-          {ammo.reserve && <small className="text-muted-foreground tabular-nums">{ammo.reserve}</small>}
-        </span>
-      )}
-      {place && (
-        <small className="shrink-0 text-muted-foreground" style={{ opacity: weaponsFade }}>
-          {place}
-        </small>
-      )}
-    </div>
-  )
-}
-
-function GrenadeRow({ g, ctx }: { g: NowGrenade; ctx: Ctx }) {
-  const { doc, t, ages, read } = ctx
-  const title = read.grenadeBox ? grenadeBoxHint(t, read.grenadeBox, read.grenades, doc) : undefined
+/**
+ * La zone fixe des jauges : les deux barres, ou, joueur éliminé, le décompte de réapparition à leur place. Les barres restent
+ * en place, masquées : la zone garde sa hauteur.
+ */
+function Gauges({ live, out, overshield, doc, frame, ages, locale }: {
+  live: PlayerNowReadings
+  out: boolean
+  overshield: boolean
+  doc: ReplayDocumentReady
+  frame: number
+  ages: ReadingAges
+  locale: ReplayLocale
+}) {
+  const t = REPLAY_TEXT[locale]
+  const J = C.jauges
   return (
     <div
-      className={`${ROW} ${ink(g.stowed)}`}
-      style={{ gap: C.ecart, opacity: fade(read.grenadesAge, ages.readingFull) }}
-      title={title}
+      data-now-gauges=""
+      className="relative flex flex-col justify-between"
+      style={{ height: J.zonePx, '--rc-shh': `${J.boucliersPx}px`, '--rc-hph': `${J.santePx}px` } as StyleAvecVariables}
     >
-      {g.icon && (
-        <WeaponIcon
-          imageUrl={g.icon.url}
-          tinted={g.icon.tinted}
-          label={g.name}
-          width={C.grenadeIconePx}
-          height={C.grenadeIconePx}
-        />
-      )}
-      <span className="min-w-0 truncate">{`${g.name} ×${g.count}`}</span>
-    </div>
-  )
-}
-
-function AbilityRow({ a, ctx }: { a: NowAbility; ctx: Ctx }) {
-  const { doc, t, ages } = ctx
-  const full = a.charges?.kind === 'full'
-  const title = [
-    `${t.abilityLabel} — ${a.name}`,
-    readingAgeTitle(t.abilityAge, t.abilityAhead, a.age, doc),
-    full ? t.abilityChargesFullHint : null,
-  ]
-    .filter((p): p is string => !!p)
-    .join(' · ')
-  return (
-    <div className={`${ROW} ${ink(false)}`} style={{ gap: C.ecart }}>
-      <span className="flex min-w-0 items-center" style={{ gap: C.ecart, opacity: fade(a.age, ages.readingFull) }} title={title}>
-        {a.icon && (
-          <WeaponIcon
-            imageUrl={a.icon.url}
-            tinted={a.icon.tinted}
-            label={a.name}
-            width={C.equipementIconePx}
-            height={C.equipementIconePx}
-          />
-        )}
-        <span className="min-w-0 truncate">{a.name}</span>
-      </span>
-      {a.charges?.kind === 'count' && (
-        <span
-          className="shrink-0 tabular-nums"
-          style={{ opacity: fade(a.charges.age, ages.readingFull) }}
-          title={`${t.abilityChargesAge} ${formatSeconds(frameToMs(a.charges.age, doc))}`}
-        >
-          · {t.playerInstant.equipmentCharges(a.charges.charges)}
-        </span>
-      )}
-    </div>
-  )
-}
-
-export function ReplayPlayerNow({ player, doc, frame, clock, ages, locale }: ReplayPlayerNowProps) {
-  const t = REPLAY_TEXT[locale]
-  const read = playerNowReadings({ player, doc, frame, presence: ages.presence, locale })
-  const ctx: Ctx = { doc, t, ages, read }
-  return (
-    <section
-      aria-label={t.playerInstant.now}
-      data-replay-player-now=""
-      className="flex flex-col"
-      style={{ gap: C.ecart }}
-    >
-      <div
-        className="flex items-baseline text-[11px] font-semibold uppercase tracking-[.2px] text-muted-foreground"
-        style={{ gap: C.ecart }}
-      >
-        {t.playerInstant.now}
-        <span className="font-normal normal-case tabular-nums">{clock}</span>
+      <div className="flex h-full flex-col justify-between" style={{ visibility: out ? 'hidden' : undefined }}>
+        <GaugeRow label={t.shieldLabel} gauge={live.shield} kind="bsh" fadeFrames={ages.vitalityFade} overshield={overshield} />
+        <GaugeRow label={t.healthLabel} gauge={live.health} kind="bhp" fadeFrames={ages.vitalityFade} />
       </div>
-      {read.eliminated ? (
-        <div style={{ height: C.corpsEliminePx }}>
-          <EliminatedBox state={read.state} doc={doc} frame={frame} locale={locale} bodyPx={C.corpsEliminePx} />
+      {out && (
+        <div
+          data-now-respawn=""
+          className="absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-foreground"
+          style={{ fontSize: C.decompte.taillePx }}
+        >
+          {respawnText(live.state, doc, frame, t)}
         </div>
-      ) : (
-        <>
-          <GaugeRow label={t.shieldLabel} gauge={read.shield} color={tokenCssVar('info')} vitalityFade={ages.vitalityFade} />
-          <GaugeRow label={t.healthLabel} gauge={read.health} color="var(--foreground)" vitalityFade={ages.vitalityFade} />
-          {read.weapons.map((w, k) => (
-            <WeaponRow key={`${w.id}-${k}`} w={w} ctx={ctx} />
-          ))}
-          {read.grenades.map((g) => (
-            <GrenadeRow key={g.rank} g={g} ctx={ctx} />
-          ))}
-          {read.ability && <AbilityRow a={read.ability} ctx={ctx} />}
-        </>
       )}
-    </section>
+    </div>
+  )
+}
+
+/** Les classes de la boîte : celle de la fiche, son état de vie, ses effets, le flash du bris et l'éclat de réapparition. */
+function boxClasses(state: PlayerState, fx: CardFx, respawning: boolean): string {
+  return [
+    'rc',
+    state.departed ? 'rc--seat rc--departed' : state.alive ? '' : 'rc--dead',
+    fx.stateClasses,
+    fx.breakDelay !== null ? 'rc--brk' : '',
+    respawning ? 'rc--resp' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** Vrai quand la lecture porte au moins un objet. Un joueur vivant garde ses cases même vides ; seul un joueur sans aucune vie n'en écrit pas. */
+function hasInventory(read: PlayerNowReadings): boolean {
+  return read.weapons.length > 0 || read.grenades.length > 0 || read.ability !== null
+}
+
+export function ReplayPlayerNow({ player, players, doc, frame, clock, ages, locale }: ReplayPlayerNowProps) {
+  const t = REPLAY_TEXT[locale]
+  const live = playerNowReadings({ player, doc, frame, presence: ages.presence, locale })
+  const out = !live.state.alive
+  // Éliminé ou parti : l'inventaire se lit à la dernière image de sa dernière vie ; sans vie, il n'y a rien à lire.
+  const lastFrame = out ? lastLifeEndFrame(player, frame) : null
+  const inventory = lastFrame === null ? live : playerNowReadings({ player, doc, frame: lastFrame, presence: ages.presence, locale })
+  const scene = useCardScene(doc, players)
+  const card = playerCardReadings({
+    player, doc, frame, presence: ages.presence, flashFrames: scene.flashFrames, vitalityWindows: scene.vitalityWindows,
+    scoreTimeline: scene.scoreTimeline, fxScene: scene.fxScene, text: t,
+  })
+  const { fx } = card
+  const respawning = fx.ringClass === 'rc-fx-resp'
+  const ctx: CasesCtx = { doc, t, ages, read: inventory, eteinte: out }
+  const B = C.boite
+  const switchedOff = out ? { opacity: C.cases.eteinteOpacite, filter: 'grayscale(1)' } : undefined
+  return (
+    <FicheSection title={t.playerInstant.now} aside={<small className="font-normal tabular-nums text-muted-foreground">{clock}</small>}>
+      <div
+        data-replay-player-now=""
+        data-eliminated={live.eliminated ? 'true' : undefined}
+        title={fx.title}
+        className={boxClasses(live.state, fx, respawning)}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: 'auto',
+          minWidth: 0,
+          borderRadius: B.rayonPx,
+          padding: B.margeIntPx,
+          gap: B.ecartPx,
+          '--rc-brk-delay': fx.breakDelay ?? undefined,
+          '--rc-resp-delay': respawning ? (fx.flashDelay ?? undefined) : undefined,
+        } as StyleAvecVariables}
+      >
+        <CardFxBackdrop fx={fx} />
+        <div className="relative">
+          <Gauges live={live} out={out} overshield={fx.states.overshield} doc={doc} frame={frame} ages={ages} locale={locale} />
+        </div>
+        {(live.state.alive || hasInventory(inventory)) && (
+          <>
+            <div data-now-weapons="" className="relative grid grid-cols-2" style={{ gap: C.cases.ecartPx, ...switchedOff }}>
+              <WeaponCases ctx={ctx} />
+            </div>
+            <div
+              data-now-objects=""
+              className="relative grid"
+              style={{ gridTemplateColumns: `repeat(${grenadeSlots(inventory) + 1}, minmax(0, 1fr))`, gap: C.cases.ecartPx, ...switchedOff }}
+            >
+              <ObjectCases ctx={ctx} />
+            </div>
+          </>
+        )}
+        <CardFxRings fx={fx} zones={card.zones} />
+      </div>
+    </FicheSection>
   )
 }

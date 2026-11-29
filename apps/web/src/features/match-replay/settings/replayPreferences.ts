@@ -10,7 +10,6 @@
  * recopier une troisième fois chacun de leur côté.
  */
 import { DEFAULT_EXPORT_FORMAT_ID, EXPORT_FORMAT_IDS, type ExportFormatId } from '../export/exportFormats'
-import { DEFAULT_FEED_FILTER, FEED_FILTER_IDS, type FeedFilterId } from '../model/feedFilterLogic'
 import { DEFAULT_MAP_BACKGROUND_VARIANT, MAP_BACKGROUND_VARIANTS, type MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import { normalizeTurns, QUARTER_TURNS, type QuarterTurns } from '@/lib/replay/orientation'
 import {
@@ -45,23 +44,18 @@ export function persistExportFormat(id: ExportFormatId): void {
 }
 
 /**
- * LE FILTRE DU FIL DES ÉLIMINATIONS (D-4 du plan « maquettes du rejeu ») : retenu dans CE
- * navigateur, jamais côté serveur. La lecture est VALIDÉE contre la liste fermée des filtres :
- * absente, inconnue ou écrite par une autre version -> Tout. Le filtre mémorisé qu'un match ne
- * propose pas (Objectifs sur un Assassin) n'est pas effacé : il se lit tel quel, et c'est
- * `effectiveFeedFilter` qui retombe sur Tout pour ce match seulement.
+ * LES CATÉGORIES DU FIL DES ÉLIMINATIONS : une case par catégorie (Éliminations, Objectifs, Armes et bonus, Véhicules,
+ * Médailles, Assistances), retenue dans CE navigateur, jamais côté serveur. Toutes cochées par défaut : le fil entier.
+ * La septième, Répliques, est le réglage « Lignes dans le fil » (`useChatterPrefs`) : elle n'a pas de clé ici.
  */
-export const FEED_FILTER_KEY = 'replay-feed-filter'
-
-/** Le filtre du fil retenu, ou Tout. */
-export function readFeedFilter(): FeedFilterId {
-  return readStoredChoice(FEED_FILTER_KEY, DEFAULT_FEED_FILTER, FEED_FILTER_IDS)
-}
-
-/** Retient le filtre choisi. Stockage refusé : le choix vaut pour la session, sans erreur. */
-export function persistFeedFilter(id: FeedFilterId): void {
-  persistPreference(FEED_FILTER_KEY, id)
-}
+export const FEED_CATEGORY_KEYS = {
+  kills: 'replay-feed-cat-kills',
+  objectives: 'replay-feed-cat-objectives',
+  pickups: 'replay-feed-cat-pickups',
+  vehicles: 'replay-feed-cat-vehicles',
+  medals: 'replay-feed-cat-medals',
+  assists: 'replay-feed-cat-assists',
+} as const
 
 /**
  * LE FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN (option « Fil des éliminations » du panneau Vue) : un OUI/NON retenu

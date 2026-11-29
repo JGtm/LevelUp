@@ -214,7 +214,6 @@ export function focusDe(scene: Scene, player: ReplayPlayer, mode: 'seul' | 'masq
 /** Les calques éteints par défaut, que le témoin allume avant de monter la toile. */
 export const BASCULES_ETEINTES_PAR_DEFAUT = [
   'replay-show-heatmap',
-  'replay-show-unnamed-placements',
   'replay-show-ground-weapons-starting',
   'replay-show-spawns',
   'replay-show-deaths',

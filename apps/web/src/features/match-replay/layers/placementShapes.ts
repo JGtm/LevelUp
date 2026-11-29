@@ -76,33 +76,6 @@ export function strokePolyline(ctx: CanvasRenderingContext2D, pts: XY[], closed:
   ctx.stroke()
 }
 
-// --- OBJET NON IDENTIFIÉ ------------------------------------------------------------------
-
-/** Rayon du point neutre des objets non identifiés, en pixels d'écran. */
-export const UNNAMED_DOT_RADIUS_PX = 2.5
-
-const UNNAMED_ALPHA = 0.5
-
-/**
- * drawUnnamedDot — le point neutre d'un objet dont la nature n'est pas établie. Aucune forme
- * empruntée aux familles nommées : ce marqueur dit « un objet d'équipement est ici », et il n'a
- * pas le droit d'en dire plus.
- */
-export function drawUnnamedDot(
-  ctx: CanvasRenderingContext2D,
-  c: XY,
-  style: ShapeStyle,
-  color: string,
-): void {
-  ctx.save()
-  ctx.globalAlpha = UNNAMED_ALPHA
-  ctx.fillStyle = color
-  ctx.beginPath()
-  ctx.arc(c.x, c.y, UNNAMED_DOT_RADIUS_PX * style.k, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
-}
-
 // --- OBJET LÂCHÉ AU SOL -------------------------------------------------------------------
 
 /** Rayon de l'anneau d'un objet lâché, en pixels d'écran. */

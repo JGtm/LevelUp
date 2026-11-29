@@ -102,7 +102,7 @@ describe.each([
   })
 })
 
-/** Le flux de la colonne, jusqu'aux lignes (leur contenu est exclu : l'œil d'un joueur masqué y change) : chemin et classes, hors bloc de hauteur nulle de « Tout afficher ». */
+/** Le flux de la colonne, jusqu'aux fiches (leur contenu est exclu : l'œil d'un joueur masqué y change) : chemin et classes de structure, hors classes d'état et bloc de hauteur nulle de « Tout afficher ». */
 function flux(racine: HTMLElement): string[] {
   const out: string[] = []
   const marche = (el: Element, chemin: string, profondeur: number) => {
@@ -110,7 +110,8 @@ function flux(racine: HTMLElement): string[] {
     ;[...el.children].forEach((enfant, i) => {
       if (enfant.hasAttribute('data-replay-show-all-slot')) return
       const nom = `${chemin}/${enfant.tagName.toLowerCase()}[${i - [...el.children].slice(0, i).filter((c) => c.hasAttribute('data-replay-show-all-slot')).length}]`
-      out.push(`${nom} ${enfant.getAttribute('class') ?? ''}`)
+      // Les classes d'ÉTAT d'une fiche (`rc--hid`, `rc--dead`...) changent avec le joueur : ce que le test garde, c'est la place.
+      out.push(`${nom} ${(enfant.getAttribute('class') ?? '').replace(/\s*rc--[\w-]+/g, '')}`)
       marche(enfant, nom, profondeur + 1)
     })
   }

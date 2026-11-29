@@ -92,8 +92,8 @@ describe('ReplayCanvas : le fil des éliminations du plan (`planFeed`)', () => {
       )
     }
     const ouvrirLaVue = () => {
-      fireEvent.click(screen.getByRole('button', { name: /^Vue / }))
-      fireEvent.click(screen.getByRole('tab', { name: /^Fil/ }))
+      fireEvent.click(screen.getByRole('button', { name: /^Réglages/ }))
+      fireEvent.click(screen.getByRole('tab', { name: /^Carte/ }))
     }
 
     it("éteinte, le fil du plan n'est pas rendu et la légende de la chaleur retrouve le bas ; allumée, il l'est", () => {
@@ -124,11 +124,11 @@ describe('ReplayCanvas : le fil des éliminations du plan (`planFeed`)', () => {
       expect(container.querySelector('canvas')).toBe(toile)
     })
 
-    it("sans `planFeed` (Standard, repli), l'option n'est pas dans le panneau", () => {
+    it("sans `planFeed` (Standard, repli), l'option reste dans le panneau, grisée", () => {
       montage(false)
       ouvrirLaVue()
-      expect(screen.getByRole('dialog', { name: T.viewButton })).toBeInTheDocument()
-      expect(screen.queryByRole('switch', { name: T.frames.planFeed })).toBeNull()
+      expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toBeInTheDocument()
+      expect(screen.getByRole('switch', { name: T.frames.planFeed })).toBeDisabled()
     })
   })
 

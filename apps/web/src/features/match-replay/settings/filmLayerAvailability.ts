@@ -10,7 +10,7 @@
 /** Ce que le film porte, tel que le canvas le publie (les mêmes questions que le panneau). */
 export interface FilmLayerAvailability {
   zones: boolean
-  placements: { drawable: boolean; unnamed: boolean; dropped: boolean }
+  placements: { drawable: boolean; dropped: boolean }
   weaponPads: boolean
   groundWeapons: boolean
   modeObjectives: boolean
@@ -47,7 +47,7 @@ interface Availability {
 export interface FilmLayerSources {
   /** Nombre de zones nommées de la carte. */
   zoneCount: number
-  placements: { counts: { drawable: number; unnamed: number; dropped: number } }
+  placements: { counts: { drawable: number; dropped: number } }
   weaponPads: Availability
   groundWeapons: Availability
   /** Nombre d'objectifs statiques du mode joué. */
@@ -69,7 +69,6 @@ export function filmLayerAvailability(s: FilmLayerSources): FilmLayerAvailabilit
     zones: s.zoneCount > 0,
     placements: {
       drawable: s.placements.counts.drawable > 0,
-      unnamed: s.placements.counts.unnamed > 0,
       dropped: s.placements.counts.dropped > 0,
     },
     weaponPads: s.weaponPads.available,

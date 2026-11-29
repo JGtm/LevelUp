@@ -24,7 +24,7 @@
  * Purement présentationnel : aucune donnée n'est calculée ici (le survol vit dans
  * usePlacementHover, la géométrie dans equipmentPlacementsLayer).
  */
-import { PLACEMENT_RENDER, type PlacementKind } from '../layers/equipmentPlacementsLayer'
+import { PLACEMENT_RENDER, type PlacementRender } from '../layers/equipmentPlacementsLayer'
 import { PLACEMENT_ORIGIN_DROPPED } from '../model/placementDropped'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { formatClock } from '../../../lib/replay/replayLogic'
@@ -66,7 +66,7 @@ function droppedTitle(family: string, t: (typeof REPLAY_TEXT)['fr']): string {
 }
 
 /** namedKind — la règle de rendu quand elle porte un nom de famille, sinon null. */
-function namedKind(kind: PlacementKind | null | undefined) {
+function namedKind(kind: PlacementRender | null | undefined) {
   return kind && kind !== 'unnamed' && kind !== 'dropped' ? kind : null
 }
 
