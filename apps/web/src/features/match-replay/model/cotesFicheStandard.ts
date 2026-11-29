@@ -21,13 +21,6 @@ export const COTES_FICHE_STANDARD = Object.freeze({
     chevronPx: 14,
     taillePx: 12,
   }),
-  capsule: Object.freeze({
-    /** La capsule « Échap » : largeur minimale, hauteur, marge intérieure, corps du texte. */
-    largeurMinPx: 20,
-    hauteurPx: 18,
-    margeIntPx: 5,
-    taillePx: 10.5,
-  }),
   selecteur: Object.freeze({
     /** Un rectangle par joueur : sa largeur, sa hauteur, son rayon et le corps de ses initiales. */
     largeurPx: 34,

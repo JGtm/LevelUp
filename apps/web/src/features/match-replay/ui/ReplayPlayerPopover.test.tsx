@@ -57,13 +57,13 @@ describe('fiche en fenêtre — le corps commun', () => {
     ])
   })
 
-  it('330 px de large, nom à 16 px, capsule « Échap » et croix à droite de l’identité', () => {
+  it('330 px de large, nom à 16 px, croix à droite de l’identité, aucune mention d’Échap', () => {
     render(<ReplayPlayerPopover {...props()} />)
     expect(fenetre().style.width).toBe(`${COTES_FENETRE_FICHE.largeurPx}px`)
     expect(COTES_FENETRE_FICHE.largeurPx).toBe(330)
     expect(within(fenetre()).getByText('Alpha').style.fontSize).toBe('16px')
     const identite = fenetre().querySelector('[data-fiche-identite]') as HTMLElement
-    expect(within(identite).getByText('Échap')).toBeTruthy()
+    expect(within(fenetre()).queryByText('Échap')).toBeNull()
     expect(within(identite).getByRole('button', { name: 'Fermer' })).toBeTruthy()
   })
 

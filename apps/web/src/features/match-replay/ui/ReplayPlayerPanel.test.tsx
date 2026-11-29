@@ -2,8 +2,8 @@
  * Tests — la fiche du joueur dans la colonne du Standard (conteneur `ReplayPlayerPanel`).
  *
  * Ce qu'ils protègent :
- *  1. L'EN-TÊTE : le retour « Équipes » (chevron) à gauche, la capsule « Échap » à droite ; le retour rend la
- *     colonne, pas « Retour au fil ».
+ *  1. L'EN-TÊTE : le retour « Équipes » (chevron) ; le retour rend la colonne, pas « Retour au fil » ; aucune
+ *     mention d'Échap à l'écran.
  *  2. UNE SEULE ZONE QUI DÉFILE : retour, sélecteur, tête, actions et sections y sont ensemble ; le pied
  *     « Éliminations » est fixé en bas, HORS de cette zone ; la partie basse du corps ne défile pas d'elle-même.
  *  3. ÉCHAP est une couche (marqueur, une seule fermeture, une couche intérieure d'abord) et rend la colonne ; le
@@ -76,14 +76,10 @@ const zone = () => document.querySelector('[data-replay-fiche-scroll]') as HTMLE
 const echap = () => fireEvent.keyDown(window, { key: 'Escape' })
 
 describe('fiche de la colonne — l’en-tête', () => {
-  it('le retour « Équipes » à gauche, la capsule « Échap » à droite ; il appelle la sortie', () => {
+  it('le retour « Équipes », sans mention d’Échap à l’écran ; il appelle la sortie', () => {
     const p = setup()
     const retour = screen.getByRole('button', { name: 'Équipes' })
-    const capsule = screen.getByText('Échap')
-    expect(capsule.tagName).toBe('KBD')
-    expect(capsule.className).toContain('ml-auto')
-    // Le retour précède la capsule dans l'en-tête.
-    expect(retour.compareDocumentPosition(capsule) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText('Échap')).toBeNull()
     expect(retour.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
     expect(retour.style.height).toBe(`${COTES_FICHE_STANDARD.retour.hauteurPx}px`)
     fireEvent.click(retour)
@@ -91,10 +87,10 @@ describe('fiche de la colonne — l’en-tête', () => {
     expect(screen.queryByRole('button', { name: 'Retour au fil' })).toBeNull()
   })
 
-  it('en anglais : « Teams » et « Esc »', () => {
+  it('en anglais : « Teams », sans mention d’Esc', () => {
     setup({ locale: 'en' })
     expect(screen.getByRole('button', { name: 'Teams' })).toBeTruthy()
-    expect(screen.getByText('Esc')).toBeTruthy()
+    expect(screen.queryByText('Esc')).toBeNull()
   })
 })
 
