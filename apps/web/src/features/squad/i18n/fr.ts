@@ -19,7 +19,7 @@ export const FR_TEXT = {
     fragsArmes: 'Frags et armes',
     appuiPortee: 'Appui et portée',
     appuiPorteeHelp: [
-      "Appui : assistances entre joueurs de l'escouade, de l'assistant qui prépare le frag au finisseur qui le conclut, sur les matchs de la sélection.",
+      "Appui : assistances entre joueurs de l'escouade, de l'assistant au finisseur, sur les matchs de la sélection.",
       'Portée : écart de la distance médiane des frags de chaque joueur à celle du lobby, match par match, sur les films décodés.',
     ],
   },
@@ -158,8 +158,10 @@ export const FR_TEXT = {
   assists: {
     title: 'Appui',
     description:
-      'Chaque ruban relie un assistant, qui prépare le frag, à un finisseur, qui le conclut ; sa largeur est le nombre d\'assistances, sur les matchs de la sélection.',
+      'Chaque ruban relie un assistant à un finisseur ; sa largeur est le nombre d\'assistances, sur les matchs de la sélection.',
     noPairs: "Aucune assistance entre membres de l'escouade sur les matchs de la sélection.",
+    assistantHeader: 'Assistant',
+    finisherHeader: 'Finisseur',
     tooltipShare: (share) => `${share} des assistances de l'escouade`,
   },
   timeline: {

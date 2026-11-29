@@ -12,7 +12,7 @@
  * derrière FeatureGate capability="engagement".
  */
 import { withoutNullRows } from './withoutNullRows'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { FirstBloodLanes } from '@/components/charts/FirstBloodLanes'
 import { intensityTooltipText } from '@/components/charts/intensityTooltipText'
 import { firstBloodMaxSec, toFirstBloodSeries } from '@/features/_shared/firstBlood'
@@ -136,15 +136,14 @@ export function SquadDynamiquePage() {
         locale={locale}
       />
 
-      {/* Mainmise, match par match : apres Vies nettes / Ecart cumule, avant Engagement. */}
-      {hasFilmDecoder && <SquadLeadShareCard series={pageData?.lead_share_series} />}
-
+      {/* Engagement equipe, puis Mainmise sur la meme rangee. */}
       <EngagementRow
         playerSlug={playerSlug}
         matchIds={engagementMatchIds}
         teammates={engagementTeammates}
         colorByPlayer={playerColors}
         t={t}
+        leadShare={hasFilmDecoder ? <SquadLeadShareCard series={pageData?.lead_share_series} /> : null}
       />
     </div>
   )
@@ -197,8 +196,9 @@ function CumulativeRow({
 }
 
 /**
- * Engagement + Écart d'engagement cumulé côte à côte sur desktop (empilés en mobile), derrière la
- * capability `engagement`. Sorti de la page à la revue L6.1 (taille de la fonction).
+ * Engagement équipe, Écart d'engagement cumulé et Mainmise sur la même rangée desktop (empilés en
+ * mobile). Engagement et son écart sont derrière la capability `engagement`, la Mainmise derrière
+ * le décodeur de film (`leadShare` nul sans lui) : l'enfant qui reste seul prend toute la rangée.
  */
 function EngagementRow({
   playerSlug,
@@ -206,16 +206,21 @@ function EngagementRow({
   teammates,
   colorByPlayer,
   t,
+  leadShare,
 }: {
   playerSlug: string
   matchIds: string[]
   teammates: SquadTeammateEntry[]
   colorByPlayer: Record<string, string>
   t: SquadText
+  leadShare: ReactNode
 }) {
   return (
-    <FeatureGate capability="engagement">
-      <div className="grid gap-4 md:grid-cols-2">
+    <div
+      className="grid gap-4 empty:hidden md:grid-cols-2 md:[&>*:only-child]:col-span-2"
+      data-testid="squad-engagement-row"
+    >
+      <FeatureGate capability="engagement">
         <SquadEngagementSection
           playerSlug={playerSlug}
           matchIds={matchIds}
@@ -232,7 +237,8 @@ function EngagementRow({
             emptyMessage={t.empty.noBlockData}
           />
         )}
-      </div>
-    </FeatureGate>
+      </FeatureGate>
+      {leadShare}
+    </div>
   )
 }

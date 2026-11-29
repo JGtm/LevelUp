@@ -236,11 +236,16 @@ describe('la pilule « Étage » et la coupe', () => {
     expect(volumesPeints()).toEqual([1, 2])
   })
 
-  it('sous coupe, la chaleur (sans hauteur) est nommée dans la légende : elle reste sur tous les étages', () => {
+  it('sous coupe, UNE infobulle près du choix d’étage nomme la chaleur (sans hauteur), et plus aucune mention au pied du plan', () => {
     rendre()
     fireEvent.click(within(screen.getByTestId('tactical-plan-etage')).getByRole('button', { name: 'Étage 1' }))
-    const mentions = screen.getByTestId('tactical-plan-sans-hauteur')
-    expect(mentions).toHaveTextContent('Chaleur : ce calque ne porte pas la hauteur, il reste affiché sur tous les étages.')
+    const note = screen.getByTestId('tactical-plan-sans-hauteur')
+    expect(note.previousElementSibling).toBe(screen.getByTestId('tactical-plan-etage'))
+    fireEvent.mouseEnter(within(note).getByRole('button'))
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Ces calques ne portent pas la hauteur et restent affichés sur tous les étages : Chaleur.',
+    )
+    expect(screen.queryByText(/ce calque ne porte pas la hauteur/)).toBeNull()
   })
 
   it('la coupe module le fond : la toile du relief remplace l’image, sur un fond Plan comme sur un fond Rendu', () => {

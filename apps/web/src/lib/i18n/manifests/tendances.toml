@@ -77,8 +77,8 @@ fr = "Rythme"
 en = "Pace"
 
 [tendances.group.style]
-fr = "Façon de jouer"
-en = "Playstyle"
+fr = "Style"
+en = "Style"
 
 [tendances.group.objectives]
 fr = "Objectifs"

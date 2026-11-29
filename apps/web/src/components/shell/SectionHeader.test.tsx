@@ -159,6 +159,22 @@ describe('SectionHeader : onglets', () => {
     ])
   })
 
+  it('Ascension : le bandeau d’astuces est au-dessus de la barre d’onglets, après le chapeau', () => {
+    mockPathname = '/t/un_titre/players/p/ascension/tactique'
+    renderWithProviders(<SectionHeader />)
+    const bandeau = screen.getByRole('region', { name: 'Astuces de jeu pour progresser' })
+    const barre = screen.getByRole('navigation')
+    const chapeau = screen.getByText(formatMessage(commonManifest, 'common.page_lead.ascension', 'fr'))
+    expect(chapeau.compareDocumentPosition(bandeau) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bandeau.compareDocumentPosition(barre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('une autre section (Carrière) ne pose aucun bandeau d’astuces', () => {
+    mockPathname = '/t/un_titre/players/p/career'
+    renderWithProviders(<SectionHeader />)
+    expect(screen.queryByRole('region')).toBeNull()
+  })
+
   it('Ascension, titre SANS `replay` : pas d’onglet Tactique — un onglet mort ment', () => {
     setTitle(['lusr'])
     mockPathname = '/t/un_titre/players/p/ascension'

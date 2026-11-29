@@ -1,5 +1,5 @@
 /**
- * placementCharts.test.ts — « Distance au coéquipier le plus proche et frags, par vie » (carte de
+ * placementCharts.test.ts — « Distance au coéquipier, par vie » (carte de
  * chaleur) et « Part des vies par placement » (spécification §2) : bornes des axes, cases (part,
  * étiquette à partir de 1,5 %, infobulle), gros points (distance médiane, frags moyens),
  * repère du radar et frontière (seuils du bloc), quatre quarts dont un seul teinté, légende
@@ -95,12 +95,12 @@ interface Opt {
   series: Series[]
   xAxis: Axis
   yAxis: Axis
-  legend: { bottom: number; left: string; data: { name: string; itemStyle: { color: string } }[] }
+  legend: { bottom: number; left: string; data: { name: string; itemStyle: { color: string } }[]; selected?: Record<string, boolean> }
   tooltip: { formatter: (p: unknown) => string }
 }
 
-const life = (block: SquadEmprisePlacement = PLACEMENT_2209, locale: Loc = 'fr') =>
-  buildPlacementLifeOption(block, COLORS, opts(locale)) as unknown as Opt
+const life = (block: SquadEmprisePlacement = PLACEMENT_2209, locale: Loc = 'fr', hiddenPlayers?: ReadonlySet<string>) =>
+  buildPlacementLifeOption(block, COLORS, { ...opts(locale), hiddenPlayers }) as unknown as Opt
 const quarts = (block: SquadEmprisePlacement = PLACEMENT_2209, locale: Loc = 'fr') =>
   buildPlacementQuartsOption(block, COLORS, opts(locale)) as unknown as Opt
 
@@ -122,9 +122,9 @@ describe('buildPlacementLifeOption — axes', () => {
     expect(life(PLACEMENT_2209, 'en').xAxis.name).toBe('median distance to the nearest teammate during the life, in radar ranges')
   })
 
-  it('Y : étendue −0,5 à 5,5, graduations et libellés posés sur 0 à 5 (« 5+ » à la dernière ligne), titre vertical', () => {
+  it('Y : cases de −0,5 à 5,5 plus une bande vide d’une unité de chaque côté, graduations et libellés posés sur 0 à 5 (« 5+ » à la dernière ligne), titre vertical', () => {
     const o = life()
-    expect(o.yAxis).toMatchObject({ min: -0.5, max: 5.5, nameLocation: 'middle' })
+    expect(o.yAxis).toMatchObject({ min: -1.5, max: 6.5, interval: 1, nameLocation: 'middle' })
     expect(o.yAxis.name).toBe('frags dans la vie')
     expect(o.yAxis.axisTick?.customValues).toEqual([0, 1, 2, 3, 4, 5])
     expect(o.yAxis.axisLabel.customValues).toEqual([0, 1, 2, 3, 4, 5])
@@ -280,10 +280,10 @@ describe('buildPlacementLifeOption — repères et quarts', () => {
       'insideBottomRight',
     ])
     expect(area.data.map((d) => [d[0].xAxis, d[0].yAxis, d[1].xAxis, d[1].yAxis])).toEqual([
-      [0, 5.5, 1, 0.5],
-      [1, 5.5, 2, 0.5],
-      [0, 0.5, 1, -0.5],
-      [1, 0.5, 2, -0.5],
+      [0, 6.5, 1, 0.5],
+      [1, 6.5, 2, 0.5],
+      [0, 0.5, 1, -1.5],
+      [1, 0.5, 2, -1.5],
     ])
     const en = life(PLACEMENT_2209, 'en').series.find((s) => s.markArea)!.markArea!
     expect(en.data.map((d) => d[0].name)).toEqual([
@@ -294,13 +294,28 @@ describe('buildPlacementLifeOption — repères et quarts', () => {
     ])
   })
 
+  it('le nom d’un quart s’écrit dans une bande vide de l’axe : aucune case ne s’y trouve, le coin extérieur de chaque zone y est', () => {
+    const o = life()
+    for (const d of heatOf(o).data as HeatDatum[]) {
+      expect(d.value[2]).toBeGreaterThanOrEqual(0)
+      expect(d.value[2]).toBeLessThanOrEqual(5)
+    }
+    const area = o.series.find((s) => s.markArea)!.markArea!
+    const [haut, , bas] = [area.data[0], area.data[1], area.data[2]]
+    // Les zones du haut démarrent au-dessus des cases (5,5), celles du bas finissent sous elles (−0,5).
+    expect(haut[0].yAxis!).toBeGreaterThanOrEqual(5.5 + 1)
+    expect(bas[1].yAxis!).toBeLessThanOrEqual(-0.5 - 1)
+    expect(o.yAxis.max).toBe(haut[0].yAxis)
+    expect(o.yAxis.min).toBe(bas[1].yAxis)
+  })
+
   it('les quarts suivent les seuils du bloc (isolé à 1,25 portée, rentable à 2 frags)', () => {
     const area = life({ ...PLACEMENT_2209, isolated_from_ratio: 1.25, productive_from_kills: 2 }).series.find((s) => s.markArea)!.markArea!
     expect(area.data.map((d) => [d[0].xAxis, d[0].yAxis, d[1].xAxis, d[1].yAxis])).toEqual([
-      [0, 5.5, 1.25, 1.5],
-      [1.25, 5.5, 2, 1.5],
-      [0, 1.5, 1.25, -0.5],
-      [1.25, 1.5, 2, -0.5],
+      [0, 6.5, 1.25, 1.5],
+      [1.25, 6.5, 2, 1.5],
+      [0, 1.5, 1.25, -1.5],
+      [1.25, 1.5, 2, -1.5],
     ])
   })
 
@@ -372,6 +387,24 @@ describe('buildPlacementLifeOption — joueurs, légende, gros point', () => {
     const o = life(block)
     expect(dotsOf(o, 'Vide')[0].data).toHaveLength(0)
     expect(dotsOf(o, 'JGtm')[0].data).toHaveLength(1)
+  })
+
+  it('un joueur masqué par la légende sort de tout : cases, gros point, décalage des gros points', () => {
+    const sans = { ...PLACEMENT_2209, players: PLACEMENT_2209.players!.filter((p) => p.gamertag !== 'JGtm') }
+    const masque = life(PLACEMENT_2209, 'fr', new Set(['JGtm']))
+    // Les cases sont celles d'un bloc qui n'aurait jamais eu ce joueur (parts recalculées sur les autres).
+    expect(JSON.stringify(heatOf(masque).data)).toBe(JSON.stringify(heatOf(life(sans)).data))
+    expect(dotsOf(masque, 'JGtm')[0].data).toHaveLength(0)
+    expect(dotsOf(masque, 'Joueur90001')[0].data).toHaveLength(1)
+    // La légende garde l'entrée, éteinte ; les autres restent allumées.
+    expect(masque.legend.selected).toEqual({ JGtm: false, Joueur90001: true, Joueur90002: true })
+    expect(life().legend.selected).toEqual({ JGtm: true, Joueur90001: true, Joueur90002: true })
+  })
+
+  it('tous les joueurs masqués : aucune case, aucun gros point, jamais une division par zéro', () => {
+    const o = life(PLACEMENT_2209, 'fr', new Set(['JGtm', 'Joueur90001', 'Joueur90002']))
+    expect(heatOf(o).data).toHaveLength(0)
+    for (const gt of ['JGtm', 'Joueur90001', 'Joueur90002']) expect(dotsOf(o, gt)[0].data).toHaveLength(0)
   })
 
   it('sans joueur : option vide, jamais un graphe à zéro série', () => {
