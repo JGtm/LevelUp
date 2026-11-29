@@ -4,8 +4,9 @@
 // # CE QU'IL ÉCRIT
 //
 // Pour UN match et dans UNE transaction : `match_registry.real_start_time` et
-// `match_registry.real_start_source`, puis `match_participants.time_played_seconds` des joueurs
-// dont la valeur change. L'appelant (paquet `sync/kickoff`) a lu l'état rangé, résolu le coup
+// `match_registry.real_start_source`, la durée et l'heure de fin du registre quand la reprise des durées
+// les corrige (`duration_seconds`, `end_time`, `end_time_utc`), puis
+// `match_participants.time_played_seconds` des joueurs dont la valeur change. L'appelant (paquet `sync/kickoff`) a lu l'état rangé, résolu le coup
 // d'envoi par `timeline.ResolveKickoff` et calculé le temps de jeu sur ce coup d'envoi ; il ne
 // passe que ce qui diffère de la base. Ce fichier ÉCRIT, il ne décide rien. Hors de lui, seules
 // les insertions de la synchronisation posent ces colonnes (garde-rail
@@ -21,6 +22,7 @@ package persist
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"time"
@@ -42,13 +44,27 @@ type PlayerTimePlayed struct {
 	Seconds int
 }
 
+// MatchDuration est la durée du match et l'heure de fin à ranger au registre : la reprise des durées
+// écrêtées les corrige à partir d'une relecture de l'API ; les écritures de coup d'envoi n'y touchent pas.
+type MatchDuration struct {
+	// DurationSeconds : la durée du match (`duration_seconds`).
+	DurationSeconds int
+	// EndTime : l'heure de fin (UTC, `end_time` et `end_time_utc`) ; nil = laissée telle quelle.
+	EndTime *time.Time
+}
+
 // MatchKickoffWrite est l'écriture d'UN match.
 type MatchKickoffWrite struct {
 	MatchID string
 	// Kickoff : le coup d'envoi à ranger ; nil = registre déjà à jour, rien à y écrire.
 	Kickoff *KickoffValue
+	// Duration : la durée et l'heure de fin à ranger ; nil = registre déjà juste sur ce point.
+	Duration *MatchDuration
 	// TimePlayed : les joueurs dont le temps de jeu change.
 	TimePlayed []PlayerTimePlayed
+	// ReplayMarks : les joueurs dont les notes sont à rejouer parce que leur temps de jeu vient de changer
+	// (publication d'un rejeu, reprise des durées) ; posées dans la même transaction (cf. scoring_replay_mark.go).
+	ReplayMarks []string
 }
 
 // KickoffPersister écrit le coup d'envoi et le temps de jeu d'un match. `db` doit porter un write
@@ -68,7 +84,7 @@ func (p *KickoffPersister) WriteMatch(ctx context.Context, w MatchKickoffWrite) 
 	if w.MatchID == "" {
 		return errors.New("persist: KickoffPersister.WriteMatch: matchID vide")
 	}
-	if w.Kickoff == nil && len(w.TimePlayed) == 0 {
+	if w.Kickoff == nil && w.Duration == nil && len(w.TimePlayed) == 0 && len(w.ReplayMarks) == 0 {
 		return nil
 	}
 	tx, err := p.db.BeginTx(ctx, nil)
@@ -77,6 +93,41 @@ func (p *KickoffPersister) WriteMatch(ctx context.Context, w MatchKickoffWrite) 
 	}
 	defer func() { _ = tx.Rollback() }() // no-op après Commit réussi
 
+	if err := writeRegistry(ctx, tx, w); err != nil {
+		return err
+	}
+	if err := writePlayers(ctx, tx, w); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("persist: WriteMatch Commit %s: %w", w.MatchID, err)
+	}
+	return nil
+}
+
+// writePlayers range, dans la transaction du match, le temps de jeu des joueurs puis les marques « notes à
+// rejouer » (cf. scoring_replay_mark.go).
+func writePlayers(ctx context.Context, tx *sql.Tx, w MatchKickoffWrite) error {
+	for _, tp := range w.TimePlayed {
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE match_participants
+			SET time_played_seconds = ?
+			WHERE match_id = ? AND xuid = ?`, tp.Seconds, w.MatchID, tp.XUID); err != nil {
+			return fmt.Errorf("persist: WriteMatch temps de jeu %s/%s: %w", w.MatchID, tp.XUID, err)
+		}
+	}
+	now := time.Now().UTC()
+	for _, xuid := range w.ReplayMarks {
+		if err := setSyncMeta(ctx, tx, ScoringReplayMarkKey(xuid), nouvelleMarque(now), now); err != nil {
+			return fmt.Errorf("persist: WriteMatch marque de rejeu des notes %s/%s: %w", w.MatchID, xuid, err)
+		}
+	}
+	return nil
+}
+
+// writeRegistry range, dans la transaction du match, le coup d'envoi puis la durée et l'heure de fin quand
+// l'écriture les porte.
+func writeRegistry(ctx context.Context, tx *sql.Tx, w MatchKickoffWrite) error {
 	if w.Kickoff != nil {
 		var realStart any
 		if w.Kickoff.RealStart != nil {
@@ -89,16 +140,45 @@ func (p *KickoffPersister) WriteMatch(ctx context.Context, w MatchKickoffWrite) 
 			return fmt.Errorf("persist: WriteMatch registre %s: %w", w.MatchID, err)
 		}
 	}
-	for _, tp := range w.TimePlayed {
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE match_participants
-			SET time_played_seconds = ?
-			WHERE match_id = ? AND xuid = ?`, tp.Seconds, w.MatchID, tp.XUID); err != nil {
-			return fmt.Errorf("persist: WriteMatch temps de jeu %s/%s: %w", w.MatchID, tp.XUID, err)
-		}
+	if w.Duration != nil {
+		return writeDuration(ctx, tx, w.MatchID, *w.Duration)
 	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("persist: WriteMatch Commit %s: %w", w.MatchID, err)
+	return nil
+}
+
+// writeDuration range la durée du match, et son heure de fin quand elle est fournie : un UPDATE par
+// match, sur des colonnes sans index.
+func writeDuration(ctx context.Context, tx *sql.Tx, matchID string, d MatchDuration) error {
+	if d.EndTime == nil {
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE match_registry
+			SET duration_seconds = ?
+			WHERE match_id = ?`, d.DurationSeconds, matchID); err != nil {
+			return fmt.Errorf("persist: WriteMatch durée %s: %w", matchID, err)
+		}
+		return nil
+	}
+	// `end_time_utc` reçoit l'instant ; `end_time` (TIMESTAMP naïf) reçoit le même instant décalé comme
+	// `start_time` l'est de `start_time_utc` sur cette ligne (les lignes anciennes portent l'heure de Paris,
+	// les récentes l'UTC) : la ligne garde sa convention.
+	end := d.EndTime.UTC()
+	var start time.Time
+	var startUTC sql.NullTime
+	if err := tx.QueryRowContext(ctx, `SELECT start_time, start_time_utc FROM match_registry WHERE match_id = ?`,
+		matchID).Scan(&start, &startUTC); err != nil {
+		return fmt.Errorf("persist: WriteMatch lecture du début %s: %w", matchID, err)
+	}
+	endNaive := end
+	if startUTC.Valid {
+		// `start_time` se lit comme une heure murale : l'écart avec l'instant UTC est le décalage de la ligne.
+		endNaive = end.Add(time.Date(start.Year(), start.Month(), start.Day(), start.Hour(), start.Minute(), start.Second(), start.Nanosecond(), time.UTC).
+			Sub(startUTC.Time.UTC()))
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE match_registry
+		SET duration_seconds = ?, end_time = ?, end_time_utc = ?
+		WHERE match_id = ?`, d.DurationSeconds, endNaive, end, matchID); err != nil {
+		return fmt.Errorf("persist: WriteMatch durée et fin %s: %w", matchID, err)
 	}
 	return nil
 }

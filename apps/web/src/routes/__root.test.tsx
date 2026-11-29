@@ -355,10 +355,10 @@ describe('RootLayout — attente du serveur qui démarre', () => {
   })
 
   it('503 server_starting → « Démarrage du serveur… » + étape, sans compteur', () => {
-    queryFailureReason = serverStarting('accounts')
+    queryFailureReason = serverStarting('databases')
     const { container } = render(<RootLayout />)
     expect(container.textContent).toContain('Démarrage du serveur…')
-    expect(container.textContent).toContain('Connexion des comptes')
+    expect(container.textContent).toContain('Ouverture des bases')
     expect(container.textContent).not.toMatch(/tentative|\d+\s*\/\s*\d+/)
   })
 

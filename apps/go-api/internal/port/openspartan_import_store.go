@@ -44,6 +44,8 @@ type OpenSpartanMatchWrite struct {
 	Medals       []domain.MedalRow
 	CSRs         []OpenSpartanMatchCSR
 	Aliases      []OpenSpartanAlias
+	// Kickoff : le coup d'envoi résolu, compté à l'insertion réelle du registre.
+	Kickoff *domain.KickoffObservation
 }
 
 // OpenSpartanSharedStore écrit dans la base partagée pendant un import. Valable entre

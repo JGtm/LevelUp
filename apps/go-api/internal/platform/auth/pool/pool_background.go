@@ -273,6 +273,12 @@ func (p *poolImpl) installBootSlot(ctx context.Context, src CredentialSource, re
 	if _, exists := p.slotsByKey[key]; exists {
 		return
 	}
+	// Même plafond que l'ajout à chaud : un compte ajouté à chaud pendant le remplissage a pu prendre la place.
+	if p.maxSize > 0 && len(p.slots) >= p.maxSize {
+		slog.InfoContext(ctx, "pool: plafond atteint, compte résolu non installé",
+			"gamertag", src.Gamertag, "max_size", p.maxSize)
+		return
+	}
 	if !wasPending {
 		current = src
 	}

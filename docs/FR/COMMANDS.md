@@ -356,6 +356,17 @@ go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit
 go run ./cmd/levelup backfill-kickoff --dry-run [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
 go run ./cmd/levelup backfill-kickoff [--lot N] [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
 
+# 4 ter-bis. Durées écrêtées : les matchs dont la durée du registre est plus courte que le jeu (dernier
+#    temps fort plus de 60 s après la durée, OU rejeu rangé plus long que la durée de plus de 30 s).
+#    --liste imprime cette liste mesurée SANS aucun appel à l'API. Sinon les matchs sont relus auprès de
+#    l'API Halo (jetons de --gamertag, magasin de jetons, aucune re-capture) et leur durée, leur heure de
+#    fin et le temps de jeu des joueurs sont réécrits par le persisteur unique du coup d'envoi ; un match
+#    dont la durée relue reste plus courte que le jeu est refusé et laissé tel quel. Un second passage
+#    n'écrit rien. --dry-run relit et résout sans écrire (base en lecture seule). Sans lui : SERVEUR
+#    ARRÊTÉ. Les matchs écrits sont suivis de la ligne qui rejoue leur Mainmise.
+go run ./cmd/levelup backfill-durations --liste [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
+go run ./cmd/levelup backfill-durations --gamertag X [--dry-run] [--match ID,ID] [--rps N] [--db CHEMIN] [--replays-dir DOSSIER]
+
 # 4 quater. Zones nommées (callouts) des cartes Forge jouées qui n'en ont pas -> le catalogue
 #    GÉNÉRÉ reference/generated/map_callouts.json (ignoré par git ; le map_callouts.json
 #    versionné n'est jamais écrit). La variante (.mvar) de chaque carte est lue au cache

@@ -10,16 +10,17 @@ import (
 	"sort"
 
 	"levelup/go-api/internal/analysis/timeline"
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/persist"
 )
 
 // Compteurs expvar (ADR 0009), par titre. Ils comptent des coups d'envoi RÉSOLUS ET RANGÉS : un plan
 // qui change quelque chose et que le persisteur a écrit (publication d'un rejeu, rattrapage), ou une
-// résolution à l'insertion d'un match de la synchronisation ou de l'import ([ObserveResolved]), comptée
-// AVANT l'insertion — la file d'écriture l'acquitte plus tard, donc une insertion qui échoue est comptée
-// et le match revient au cycle suivant. Une simulation, ou un rattrapage qui retrouve ce que
-// la base porte déjà, ne les touche pas.
+// résolution à l'insertion d'un match, synchronisation ou import ([Observe] la porte sur le lot, le persister
+// partagé la compte par [CountInserted] quand il insère réellement la ligne du registre : une insertion qui
+// échoue, ou un match déjà présent, n'est pas comptée ; un lot relu du journal après un arrêt l'est).
+// Une simulation, ou un rattrapage qui retrouve ce que la base porte déjà, ne les touche pas.
 const (
 	// prefixeSource + source + "_total" : coups d'envoi résolus et rangés (plan écrit, ou résolution à
 	// l'insertion d'un match), par source retenue.
@@ -47,19 +48,38 @@ func sourceLabel(s timeline.KickoffSource) string {
 	return string(s)
 }
 
-// ObserveResolved journalise et compte un coup d'envoi RÉSOLU à l'insertion d'un match (synchronisation,
-// import) : la source retenue, l'issue de l'estimation quand elle a été jouée (une seule arrivée,
-// arrivées dispersées, rejet) et le refus d'un coup d'envoi du rejeu hors de la fenêtre du match. Le
-// compte est fait à la résolution, AVANT l'insertion : elle part par une file qui l'acquitte plus tard,
-// et l'appelant ne connaît pas son issue. Une insertion qui échoue est donc comptée, puis le match se
-// résout de nouveau (et se recompte) au cycle suivant.
-func ObserveResolved(ctx context.Context, titleSlug, matchID string, k timeline.Kickoff) {
-	countKickoff(titleSlug, k)
+// Observe journalise le coup d'envoi résolu d'un match qui va être inséré (synchronisation, import) :
+// la source retenue, l'issue de l'estimation quand elle a été jouée (une seule arrivée, arrivées dispersées,
+// rejet) et le refus d'un coup d'envoi du rejeu hors de la fenêtre du match. Rend ce que le lot doit porter
+// (persist.MatchBatch.Kickoff) pour être compté à l'insertion du registre. Ne compte rien.
+func Observe(ctx context.Context, titleSlug, matchID string, k timeline.Kickoff) *domain.KickoffObservation {
 	logResolution(ctx, titleSlug, matchID, k)
+	return &domain.KickoffObservation{
+		Source:          string(k.Source),
+		Estimate:        string(k.Estimate),
+		FilmOutOfBounds: k.FilmOutOfBounds,
+	}
 }
 
-// countKickoff compte un coup d'envoi résolu et rangé : après l'écriture d'un plan ([Persist]), ou à la
-// résolution d'un match à l'insertion ([ObserveResolved], avant elle ; cf. les compteurs ci-dessus).
+// CountInserted compte le coup d'envoi d'un match dont le registre vient d'être inséré.
+func CountInserted(titleSlug string, o domain.KickoffObservation) {
+	countKickoff(titleSlug, timeline.Kickoff{
+		Source:          timeline.KickoffSource(o.Source),
+		Estimate:        timeline.T0Quality(o.Estimate),
+		FilmOutOfBounds: o.FilmOutOfBounds,
+	})
+}
+
+// InstallCounters branche CountInserted sur le persister partagé (persist.OnMatchInserted). Appelé une
+// fois au boot du serveur.
+func InstallCounters() {
+	persist.OnMatchInserted = func(_ context.Context, titleSlug, _ string, k domain.KickoffObservation) {
+		CountInserted(titleSlug, k)
+	}
+}
+
+// countKickoff compte un coup d'envoi résolu et rangé : après l'écriture d'un plan ([Persist]), ou à
+// l'insertion d'un match ([CountInserted] ; cf. les compteurs ci-dessus).
 func countKickoff(titleSlug string, k timeline.Kickoff) {
 	observability.IncCounterT(titleSlug, prefixeSource+sourceLabel(k.Source)+"_total")
 	if k.Estimate != "" {
@@ -115,14 +135,30 @@ func prepareIDs(ctx context.Context, q queryer, titleSlug string, ids []string, 
 
 // Persist écrit les plans qui changent quelque chose, un match par transaction, sur db (qui porte
 // le writer partagé). Rend le nombre de matchs écrits et les matchs en échec ; chaque échec est
-// journalisé et compté, les autres matchs ne sont pas retenus.
+// journalisé et compté, les autres matchs ne sont pas retenus. Le rattrapage de révision l'emploie :
+// la révision des notes qui le suit les rejoue, il ne pose aucune marque.
 func Persist(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan) (written int, failed []string) {
+	return persistPlans(ctx, db, titleSlug, plans, false)
+}
+
+// PersistMarked écrit comme [Persist] et pose, dans la transaction de chaque match, la marque « notes à
+// rejouer » des joueurs dont le temps de jeu change assez pour se voir ([Plan.ReplayMarks]) : la publication
+// d'un rejeu et la reprise des durées l'emploient, leurs notes ne se rejouent pas d'elles-mêmes.
+func PersistMarked(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan) (written int, failed []string) {
+	return persistPlans(ctx, db, titleSlug, plans, true)
+}
+
+func persistPlans(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan, mark bool) (written int, failed []string) {
 	p := persist.NewKickoffPersister(db)
 	for _, plan := range plans {
 		if plan.Unchanged() {
 			continue
 		}
-		if err := p.WriteMatch(ctx, plan.Write()); err != nil {
+		w := plan.Write()
+		if mark {
+			w.ReplayMarks = plan.ReplayMarks()
+		}
+		if err := p.WriteMatch(ctx, w); err != nil {
 			slog.WarnContext(ctx, "coup d'envoi : écriture du match échouée, retentée au passage suivant",
 				"titleSlug", titleSlug, "match_id", plan.MatchID, "err", err)
 			failed = append(failed, plan.MatchID)

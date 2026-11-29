@@ -189,7 +189,6 @@ CREATE TABLE IF NOT EXISTS match_registry (
     is_ranked                 BOOLEAN DEFAULT FALSE,
     is_firefight              BOOLEAN DEFAULT FALSE,
     duration_seconds          INTEGER,
-    playable_duration_seconds INTEGER,
     real_start_time           TIMESTAMP,
     real_start_source         VARCHAR, -- film, api, NULL = inconnu (ADR 0050)
     -- INTEGER et pas SMALLINT : un score d'equipe depasse 32 767 (Bapteme du feu, mesure le

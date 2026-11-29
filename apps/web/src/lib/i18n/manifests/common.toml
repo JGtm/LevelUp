@@ -1024,10 +1024,6 @@ en = "Updating databases"
 fr = "Ouverture des bases"
 en = "Opening databases"
 
-[common.root.server_step.accounts]
-fr = "Connexion des comptes"
-en = "Connecting accounts"
-
 [common.root.server_step.services]
 fr = "Lancement des services"
 en = "Starting services"

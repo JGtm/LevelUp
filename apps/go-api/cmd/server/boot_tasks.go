@@ -61,8 +61,8 @@ func initAccountsPool(st *bootState) {
 	// LES COMPTES SE RÉSOLVENT EN TÂCHE DE FOND : le pool naît vide et le serveur ne les attend pas
 	// (douze comptes coûtaient 122 s avant l'ouverture). Chaque compte entre dans le pool dès sa
 	// résolution ; une acquisition l'attend, et les boucles qui ne se rejouent pas avant longtemps
-	// attendent la fin de la résolution avant leur première passe (afterAccountsResolved).
-	gate.setStep(ctx, bootStepAccounts)
+	// attendent la fin de la résolution avant leur première passe (afterAccountsResolved). La construction
+	// du pool est instantanée : aucune étape n'est annoncée au client pour elle.
 	var autoSyncPool pool.Pool
 	if !boot.isCut(stepTokenPool) {
 		accountsCtx, cancelAccounts := context.WithCancel(ctx)

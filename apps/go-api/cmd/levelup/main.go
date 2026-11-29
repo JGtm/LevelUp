@@ -23,6 +23,7 @@
 //	levelup backfill-registry-names [--dry-run] [--title slug]
 //	levelup backfill-is-ranked [--dry-run] [--title slug]
 //	levelup backfill-kickoff [--dry-run] [--db PATH] [--replays-dir DIR] [--lot N] [--title slug]
+//	levelup backfill-durations (--liste | --gamertag X) [--dry-run] [--match ID,ID] [--db PATH] [--title slug]
 //	levelup identity       list | purge <xuid> [--yes]
 //	levelup pool-sharing   list | grandfather --players GT1,GT2 | --all [--yes]
 //	levelup film           recompress [--dry-run] [--films ID,ID] | archive-move (--to DIR | --default) [--resume]
@@ -40,6 +41,7 @@
 //   - cmd_backfill_registry_names.go - backfill-registry-names (convergence des noms du registre)
 //   - cmd_backfill_is_ranked.go - backfill-is-ranked (is_ranked du registre depuis le CSR)
 //   - cmd_backfill_kickoff.go - backfill-kickoff (coup d envoi, source et temps de jeu, ADR 0050)
+//   - cmd_backfill_durations.go - backfill-durations (reprise des durees ecretees, relecture de l API)
 //   - cmd_identity.go - identity list / identity purge (annuaire des identites, ADR 0035)
 package main
 
@@ -174,6 +176,8 @@ func main() {
 		exitErr = runBackfillLeadShare(cfg, args)
 	case "backfill-kickoff":
 		exitErr = runBackfillKickoff(cfg, args)
+	case "backfill-durations":
+		exitErr = runBackfillDurations(cfg, args)
 	case "backfill-match-summaries":
 		exitErr = runBackfillMatchSummaries(cfg, args)
 	case "backfill-map-callouts":
@@ -296,6 +300,11 @@ Commandes:
                   que le rattrapage du demarrage. AUCUN decodage : le coup d envoi du rejeu est lu dans les artefacts ranges.
                   --dry-run liste les ecarts sans rien ecrire (base en lecture seule, aucune migration) (--dry-run, --db,
                   --replays-dir, --lot, --title, serveur arrete pour l application)
+  backfill-durations  Reprend les DUREES ECRETEES : les matchs dont la duree du registre est plus courte que le jeu (dernier temps
+                  fort, ou longueur du rejeu) sont relus aupres de l API Halo ; duree, heure de fin et temps de jeu des joueurs sont
+                  reecrits par le persisteur unique du coup d envoi, sauf si la duree relue reste trop courte. --liste affiche les
+                  matchs touches SANS appel a l API (--liste, --gamertag, --dry-run, --match, --db, --replays-dir, --rps, --title,
+                  serveur arrete pour l application)
   backfill-map-callouts  Donne leurs ZONES NOMMEES (callouts) aux cartes Forge jouees qui n en ont pas : variante .mvar lue au cache,
                   sinon telechargee une fois (pool de jetons) et deposee au cache, zones rangees au catalogue GENERE
                   reference/generated/map_callouts.json (le versionne n est jamais ecrit). AUCUNE recuisson : les zones se

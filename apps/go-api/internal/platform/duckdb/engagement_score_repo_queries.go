@@ -38,11 +38,11 @@ func (r *EngagementScoreRepo) LoadMatchEngagementContext(
 	}
 	defer release()
 
-	const q = `
+	q := `
 		SELECT
 			mr.match_id,
 			COALESCE(EPOCH_MS(mr.start_time_utc), EPOCH_MS(mr.start_time)),
-			COALESCE(EPOCH_MS(mr.end_time_utc), EPOCH_MS(mr.end_time)),
+			` + sqlfrag.SQLMatchEndMs("mr") + `,
 			COALESCE(mr.is_ranked, FALSE),
 			COALESCE(mr.is_firefight, FALSE),
 			COALESCE(mp.team_id, 0),
