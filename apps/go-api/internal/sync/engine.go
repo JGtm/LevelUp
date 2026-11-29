@@ -71,6 +71,8 @@ type FriendsLoader func() ([]string, error)
 type SyncEngine struct {
 	gamertag string
 	xuid     string
+	// historyLimit : la profondeur d'historique choisie par le joueur (WithHistoryLimit), appliquée aux options qui n'en portent pas.
+	historyLimit domain.HistoryLimit
 	// repoRoot : racine du repo (cfg.RepoRoot). Sert à résoudre le dossier global
 	// watcher_tokens (data/auth/watcher_tokens/) pour la résolution store-first de
 	// l'access_token achievements (ADR 0023). Cf. resolveAchievementsAccessToken.
@@ -296,7 +298,11 @@ func (e *SyncEngine) paginateAndPersistHistory(ctx context.Context, in historyPa
 		// ─── Phase 1 : Filtrer et préparer les matchs à fetcher ───
 		// La limite d'historique du joueur coupe la page à sa première entrée exclue ; la fin de la liste est alors
 		// vue : on arrête après avoir rangé ce qui précède (même chemin que la suite de connus du delta).
-		cut, limitReached := in.opts.HistoryLimit.CutIndex(start, len(entries), func(i int) string { return entries[i].StartTime })
+		limit := in.opts.HistoryLimit
+		if limit.IsAll() {
+			limit = e.historyLimit // delta manuel, watcher : les options par défaut n'en portent pas
+		}
+		cut, limitReached := limit.CutIndex(start, len(entries), func(i int) string { return entries[i].StartTime })
 		entries = entries[:cut]
 		var toFetch []string // MatchIDs à fetcher (l'ordre suit `entries`)
 		// stopAfterFlush : la suite de connus du mode delta est complète. On

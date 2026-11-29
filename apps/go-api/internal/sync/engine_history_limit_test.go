@@ -63,3 +63,35 @@ func TestPaginateAndPersistHistory_NeRemontePasAuDelaDeLaLimite(t *testing.T) {
 		t.Errorf("sans limite : %d entrées parcourues, décalages %v, want les 120 jusqu'à la page vide", res.MatchesSkipped, c.starts)
 	}
 }
+
+// La limite portée par le moteur (câblée par BuildEngine depuis la fiche du profil) s'applique aux options qui
+// n'en portent pas : un delta lancé à la main ou par le watcher (options par défaut) ne range pas de match
+// hors limite. Une limite posée sur les options prime.
+func TestPaginateAndPersistHistory_LimiteDuMoteurSurOptionsSansLimite(t *testing.T) {
+	ids := make([]string, 120)
+	known := map[string]bool{}
+	for i := range ids {
+		ids[i] = fmt.Sprintf("m%03d", i)
+		known[ids[i]] = true
+	}
+	run := func(engineLimit, optsLimit domain.HistoryLimit) int {
+		c := &clientListe{mockHaloClient: &mockHaloClient{}, ids: ids}
+		e := (&SyncEngine{gamertag: "J900004", xuid: "2601461636236373"}).WithHistoryLimit(engineLimit)
+		res := &domain.SyncResult{}
+		e.paginateAndPersistHistory(context.Background(), historyPaginationInputs{
+			client: c, known: known,
+			opts: domain.SyncOptions{MaxMatches: 1000, MatchType: "matchmaking", HistoryLimit: optsLimit},
+		}, res)
+		return res.MatchesSkipped
+	}
+	last := func(n int) domain.HistoryLimit { return domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: n} }
+	if got := run(last(30), domain.HistoryLimit{}); got != 30 {
+		t.Errorf("limite du moteur seule : %d entrées parcourues, want 30", got)
+	}
+	if got := run(last(30), last(10)); got != 10 {
+		t.Errorf("limite des options : %d entrées parcourues, want 10 (elle prime)", got)
+	}
+	if got := run(domain.HistoryLimit{}, domain.HistoryLimit{}); got != 120 {
+		t.Errorf("sans limite : %d entrées parcourues, want 120", got)
+	}
+}

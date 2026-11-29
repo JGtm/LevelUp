@@ -40,6 +40,7 @@ func TestHistoryLimitFor_ParCoupleJoueurTitre(t *testing.T) {
 		{"halo_infinite", "b", all}, // sans choix : tout, casse indifférente
 		{"halo_infinite", "C", all}, // fiche illisible : tout, jamais une restriction
 		{"halo_infinite", "Inconnu", all},
+		{"", "A", domain.HistoryLimit{Kind: domain.HistoryLimitSince, Since: "2026-03-01"}}, // sans titre : le titre par défaut, pas celui de halo_5
 	} {
 		if got := cfg.HistoryLimitFor(c.title, c.gt); got != c.want {
 			t.Errorf("%s/%s : %+v, want %+v", c.title, c.gt, got, c.want)

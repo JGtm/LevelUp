@@ -344,6 +344,9 @@ func historyLimitOf(p dbProfileEntry, titleSlug, gamertag string) domain.History
 // HistoryLimitFor rend la limite d'historique du joueur sur le titre : celle de sa fiche suivie, « tout
 // l'historique » pour un couple inconnu ou une lecture des profils en échec (journalisée).
 func (c *AppConfig) HistoryLimitFor(titleSlug, gamertag string) domain.HistoryLimit {
+	if titleSlug == "" {
+		titleSlug = title.DefaultSlug // un contexte sans titre vaut le titre par défaut, jamais « tous les titres »
+	}
 	players, err := c.LoadPlayers(titleSlug)
 	if err != nil {
 		slog.Warn("config: limite d'historique non lue — tout l'historique",

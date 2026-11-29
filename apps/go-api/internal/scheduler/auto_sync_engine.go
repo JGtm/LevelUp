@@ -47,6 +47,9 @@ func (s *AutoSyncScheduler) BuildEngine(ctx context.Context, gamertag, xuid stri
 	// Fallback DefaultSlug si le ctx ne porte pas de titre → byte-identique halo.
 	titleSlug := ctxkeys.TitleSlug(ctx)
 	engine := sync.NewSyncEngineForTitle(s.cfg.RepoRoot, titleSlug, gamertag, xuid, &domain.HaloTokens{}, s.provider)
+	// La profondeur d'historique choisie par le joueur borne tout parcours de la liste de l'API, quel que soit
+	// l'appelant (auto-sync, delta manuel, watcher, convergence).
+	engine.WithHistoryLimit(s.cfg.HistoryLimitFor(titleSlug, gamertag))
 	// Router les ouvertures RW de shared via Provider.AcquireWriter au lieu
 	// d'OpenSharedDB direct (le provider arbitre seul lectures et écriture, ADR 0016).
 	// Le provider est celui du titre du moteur (SharedProviderForTitle) : le provider du
