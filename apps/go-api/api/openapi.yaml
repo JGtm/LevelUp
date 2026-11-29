@@ -25935,6 +25935,15 @@ components:
           type:
             - array
             - "null"
+        deadReads:
+          additionalProperties:
+            items:
+              format: int64
+              type: integer
+            type:
+              - array
+              - "null"
+          type: object
         durationMs:
           format: int64
           type: integer

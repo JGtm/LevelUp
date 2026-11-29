@@ -805,9 +805,14 @@ var replaySchemas = []struct {
 //	                      deja publie par le decodeur de film (schema 127) et desormais servi : la page du rejeu
 //	                      affiche les repliques parlees. Un champ de tete.
 //
+//	82 (2026-11-29) : `deadReads` : les images ou le film lit la mort de chaque joueur (`vitals[].dead`), CALCULEES A LA
+//	                      REQUETE par `service/replay_dead_reads.go` depuis le canal des santes du document stocke, qui
+//	                      n est pas servi (champ du document SERVI seul, sans montee de schema) : la preuve de mort du
+//	                      fil du rejeu.
+//
 // Les trente et une fois, ce test a ATTRAPE l ecart : une branche publiait le champ avant que le
 // chiffre ne le dise. Contrat regenere (`make openapi-gen`), jamais ecrit a la main.
-const wantReplayDocumentFields = 81
+const wantReplayDocumentFields = 82
 
 // TestReplayContractDescribesEveryPublishedField : AUCUN CHAMP PUBLIE SANS DESCRIPTION, ET
 // AUCUNE DESCRIPTION SANS CHAMP.

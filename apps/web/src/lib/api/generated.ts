@@ -12076,6 +12076,9 @@ export interface components {
             chatter?: components["schemas"]["Chatter"][] | null;
             coverage?: components["schemas"]["Coverage"];
             damage?: components["schemas"]["Damage"][] | null;
+            deadReads?: {
+                [key: string]: number[] | null;
+            };
             /** Format: int64 */
             durationMs?: number;
             eliminations?: components["schemas"]["Elimination"][] | null;
