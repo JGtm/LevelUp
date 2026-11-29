@@ -2,8 +2,8 @@
  * useCardScene — CE QUE TOUTES LES FICHES D'UN DOCUMENT PARTAGENT : les âges de lecture (en
  * images), la scène des effets d'équipement et le calque de score. Une lecture de DOCUMENT, donc
  * calculée une fois par document (et par jeu de joueurs) et jamais par image ni par fiche : la
- * colonne l'appelle une fois et donne le résultat à chacune de ses tuiles, quelle que soit la
- * forme de la tuile (fiche, tuile compacte, ligne).
+ * colonne l'appelle une fois et donne le résultat à chacune de ses fiches, quelle que soit la
+ * forme de la fiche (ligne, tuile, mini).
  *
  * Aucun état propre : seulement des `useMemo` sur `doc` et `players`.
  */
@@ -14,6 +14,7 @@ import { scoreTimelineOf, type ReplayScoreTimelineReady } from '@/lib/replay/sco
 import { teleportMoments } from '../model/placementTeleport'
 import type { CardFxScene } from '../model/playerCardReadings'
 import { drawablePlacements } from '../model/spawnedObjects'
+import type { VitalityWindows } from '../model/vitalityEvents'
 import { frameToMs, msToFrames } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { buildSlotOwnership, campResolver, type ReplayPlayer } from '../../../lib/replay/rosterLogic'
@@ -40,6 +41,14 @@ const READING_FULL_MS = 20_000
  * hook ne fait que donner les âges.
  */
 const FLASH_MS = 1_400
+/**
+ * Les fenêtres des événements de vitalité, en temps réel : le halo d'un coup reçu (0,45 s), le flash du bouclier
+ * brisé (0,5 s) et l'âge de la dernière mesure en hausse en deçà duquel le bouclier se recharge. Les deux premières
+ * sont la durée de leur animation (`styles/replay-card.css`).
+ */
+const HIT_MS = 450
+const BREAK_MS = 500
+const RECHARGE_MS = 800
 
 /** Ce que le hook rend : exactement les entrées de lecture d'une fiche qui ne dépendent que du document. */
 export interface CardScene {
@@ -51,6 +60,8 @@ export interface CardScene {
   readingFull: number
   /** Durée des éclats d'événement, en images (au moins 1). */
   flashFrames: number
+  /** Les fenêtres du coup reçu, du bris et de la recharge du bouclier, en images (`vitalityEventsAt`). */
+  vitalityWindows: VitalityWindows
   /**
    * La scène des effets d'équipement : les poses et les camps par vie (le capteur adverse en a
    * besoin, même contrat que le calque), l'axe de temps des fenêtres de pose, et les instants de
@@ -61,7 +72,7 @@ export interface CardScene {
   /**
    * Le calque de score passé par sa garde d'horloge, une seule fois : absent = artefact antérieur
    * au schéma 12, mode sans compteur, ou origine non recalée (cf. `filmClockTrusted`). Les
-   * tuiles n'ont alors rien de plus à dire qu'avant — aucune ligne ne se vide, aucun zéro.
+   * fiches n'ont alors rien de plus à dire qu'avant — aucune cellule ne se vide, aucun zéro.
    */
   scoreTimeline: ReplayScoreTimelineReady | undefined
 }
@@ -84,6 +95,14 @@ export function useReadingAges(doc: ReplayDocumentReady): ReadingAges {
 export function useCardScene(doc: ReplayDocumentReady, players: readonly ReplayPlayer[]): CardScene {
   const { presence, vitalityFade, readingFull } = useReadingAges(doc)
   const flashFrames = useMemo(() => Math.max(1, msToFrames(FLASH_MS, doc)), [doc])
+  const vitalityWindows = useMemo<VitalityWindows>(
+    () => ({
+      hit: Math.max(1, msToFrames(HIT_MS, doc)),
+      brk: Math.max(1, msToFrames(BREAK_MS, doc)),
+      recharge: Math.max(1, msToFrames(RECHARGE_MS, doc)),
+    }),
+    [doc],
+  )
   // LE CAMP D'UNE VIE PAR SLOT ET PAR IMAGE (résolveur frame-aware) : un slot de biped est
   // réattribué entre manches, le camp doit suivre l'occupant. Le capteur adverse le lit à
   // l'image du joueur interrogé / à la pose du capteur (cf. equipmentZones).
@@ -103,5 +122,5 @@ export function useCardScene(doc: ReplayDocumentReady, players: readonly ReplayP
     [doc, campOfSlot, teleports],
   )
   const scoreTimeline = useMemo(() => scoreTimelineOf(doc), [doc])
-  return { presence, vitalityFade, readingFull, flashFrames, fxScene, scoreTimeline }
+  return { presence, vitalityFade, readingFull, flashFrames, vitalityWindows, fxScene, scoreTimeline }
 }

@@ -30,8 +30,8 @@ describe('shroudBoltAlpha — le double battement des éclairs', () => {
     expect(shroudBoltAlpha(208 - second * 1000 + 2600, second)).toBeCloseTo(0.95)
   })
 
-  it('la courbe est celle de la fiche : les clés de `replay-zone-bolt` dans globals.css', () => {
-    const css = readFileSync(resolve(__dirname, '../../../styles/globals.css'), 'utf8')
+  it('la courbe est celle de la fiche : les clés de `replay-zone-bolt` dans replay-card.css', () => {
+    const css = readFileSync(resolve(__dirname, '../../../styles/replay-card.css'), 'utf8')
     const bloc = /@keyframes replay-zone-bolt \{([^}]*\}[^}]*\}[^}]*\}[^}]*\}[^}]*\})/.exec(css)?.[1] ?? ''
     expect(bloc).toContain('0%, 6%, 100% { opacity: 0; }')
     expect(bloc).toContain('8%  { opacity: 0.95; }')

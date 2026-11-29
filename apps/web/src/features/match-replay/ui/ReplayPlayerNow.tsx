@@ -248,7 +248,7 @@ export function ReplayPlayerNow({ player, doc, frame, clock, ages, locale }: Rep
       </div>
       {read.eliminated ? (
         <div style={{ height: C.corpsEliminePx }}>
-          <EliminatedBox state={read.state} doc={doc} frame={frame} locale={locale} bodyPx={C.corpsEliminePx} />
+          <EliminatedBox state={read.state} doc={doc} frame={frame} locale={locale} />
         </div>
       ) : (
         <>

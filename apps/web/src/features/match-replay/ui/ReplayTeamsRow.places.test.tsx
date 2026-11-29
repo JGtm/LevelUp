@@ -15,6 +15,7 @@ import { render, screen } from '@testing-library/react'
 import { NO_ALLEGIANCE } from '@/lib/replay/filmAllegiance'
 
 import { ReplayRowFromBoard } from '../test/replayRowFromBoard'
+import { GABARIT_FICHE } from '../model/cardGabarit'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { scoreboardRow } from '../test/scoreboardRow'
 import { testReplayDoc } from '../test/testDoc'
@@ -88,7 +89,7 @@ describe('ReplayTeamsRow — la règle des places', () => {
     expect(screen.queryByText('Partant')).toBeNull()
   })
 
-  it('les deux tuiles parlent anglais en anglais', () => {
+  it('les deux états parlent anglais en anglais', () => {
     const vue = rangee(80, 'en')
     expect(vue.getByText('Open slot')).toBeTruthy()
     vue.rerender(<ReplayRowFromBoard allegiance={NO_ALLEGIANCE} doc={documentDesPlaces()} scoreboard={[]} frame={110} locale="en" />)
@@ -250,7 +251,7 @@ describe('ReplayTeamsRow — ce qu’une place ne rend PAS', () => {
  * classe de boîte, la même ligne du nom et le même corps à hauteur fixe ; seul l'habit tireté distingue les
  * tuiles d'attente.
  */
-describe('ReplayTeamsRow — les tuiles d’attente ont la boîte d’une fiche', () => {
+describe('ReplayTeamsRow — les fiches d’attente ont la boîte d’une fiche', () => {
   /** À l'image 110 : Présent est en vie, la place 1 est libre, Attente (un bot) n'a pas encore de corps. */
   function documentTroisTuiles() {
     return testReplayDoc({
@@ -274,34 +275,35 @@ describe('ReplayTeamsRow — les tuiles d’attente ont la boîte d’une fiche'
     })
   }
 
-  it('même boîte, même ligne du nom, même corps fixe pour les trois sortes de tuile', () => {
+  it('même boîte, mêmes cotes, même zone du nom et des barres pour les trois sortes de tuile', () => {
     const vue = render(<ReplayRowFromBoard allegiance={NO_ALLEGIANCE} doc={documentTroisTuiles()} scoreboard={[]} frame={110} locale="fr" />)
     const camp = camps(vue.container)[0]
     const lesTuiles = [...camp.children] as HTMLElement[]
     expect(lesTuiles).toHaveLength(3)
     // Les trois sortes sont là, chacune sur sa place.
-    const fiche = vue.getByText('Présent').parentElement!.parentElement as HTMLElement
-    const libre = vue.getByText(REPLAY_TEXT.fr.seatVacant).closest('[title]') as HTMLElement
-    const attente = vue.getByText('Attente').parentElement!.parentElement as HTMLElement
+    const fiche = vue.getByText('Présent').closest('[data-replay-card]') as HTMLElement
+    const libre = vue.getByText(REPLAY_TEXT.fr.seatVacant).closest('[data-replay-card]') as HTMLElement
+    const attente = vue.getByText('Attente').closest('[data-replay-card]') as HTMLElement
     expect(lesTuiles[0]).toBe(fiche)
     expect(lesTuiles[1]).toBe(libre)
     expect(lesTuiles[2]).toBe(attente)
     expect(libre.title).toBe(REPLAY_TEXT.fr.seatVacantHint)
     expect(attente.title).toBe(REPLAY_TEXT.fr.seatNotSpawnedHint)
-    // LA BOÎTE : la classe exacte de la fiche, sur les trois.
-    const boite = 'relative flex shrink-0 flex-col rounded-md border px-1.5 py-1.5'
-    for (const t of lesTuiles) expect(t.className).toBe(boite)
-    // LE CORPS À HAUTEUR FIXE : un seul par tuile, la même classe sur les trois.
-    const corps = lesTuiles.map((t) => [...t.children].filter((c) => c.className === 'relative mt-[3px] h-[31px] overflow-hidden'))
-    expect(corps.map((c) => c.length)).toEqual([1, 1, 1])
-    // LA LIGNE DU NOM : la même classe, et un nom à la classe de celui d'une fiche.
-    const lignes = [vue.getByText('Présent'), libre.firstElementChild!.firstElementChild!, vue.getByText('Attente')]
-    expect(new Set(lignes.map((n) => n.parentElement!.className)).size).toBe(1)
-    expect(new Set(lignes.map((n) => n.className.replace('text-foreground', 'text-muted-foreground'))).size).toBe(1)
-    // L'HABIT seul distingue les tuiles d'attente : la bordure tiretée, aucun littéral de couleur.
-    expect([libre.style.borderStyle, attente.style.borderStyle]).toEqual(['dashed', 'dashed'])
-    expect(fiche.style.borderStyle).toBe('')
-    expect(libre.style.borderColor).toBe('var(--border)')
+    // LA BOÎTE : les mêmes cotes, posées par la forme, sur les trois — et la même forme.
+    for (const t of lesTuiles) {
+      expect(t.getAttribute('data-replay-card')).toBe('tuile')
+      expect(t.style.getPropertyValue('--rc-h')).toBe(`${GABARIT_FICHE.tuile.heightPx}px`)
+      expect(t.style.getPropertyValue('--rc-minw')).toBe(`${GABARIT_FICHE.tuile.minW}px`)
+      expect(t.className).toMatch(/(^|\s)rc(\s|$)/)
+    }
+    // LA ZONE DU NOM : une seule, partout ; les places en attente écrivent leur état dans la zone des barres.
+    for (const t of lesTuiles) expect(t.querySelectorAll('.rc-in > .rc-nm')).toHaveLength(1)
+    for (const t of [libre, attente]) expect(t.querySelectorAll('.rc-in > .rc-rsp')).toHaveLength(1)
+    // L'HABIT seul distingue les places en attente : la classe tiretée de la feuille, jamais un littéral de couleur.
+    expect([libre.className.includes('rc--seat'), attente.className.includes('rc--seat'), fiche.className.includes('rc--seat')]).toEqual([true, true, false])
+    expect(libre.style.borderColor).toBe('')
+    // Ni cellules, ni compteurs, ni actions sur une place en attente.
+    for (const t of [libre, attente]) expect(t.querySelector('.rc-kit, .rc-kda, button')).toBeNull()
   })
 
   it('le nom de l’occupant pas encore apparu s’écrit comme sur sa fiche : sans le suffixe « [bot] »', () => {
@@ -347,7 +349,7 @@ describe('ReplayTeamsRow — sièges relayés dans une Grande équipe', () => {
     })
     const board = [...NORD.map((n) => scoreboardRow(n, n, 't0')), ...SUD.map((n) => scoreboardRow(n, n, 't1'))]
     const arbre = (frame: number) => <ReplayRowFromBoard allegiance={NO_ALLEGIANCE} doc={doc} scoreboard={board} frame={frame} locale="fr" />
-    const corps = (vue: Vue) => vue.container.querySelectorAll('.h-\\[31px\\]').length
+    const corps = (vue: Vue) => vue.container.querySelectorAll('[data-replay-card]').length
     const vue = render(arbre(50))
     // Avant le relais : le partant tient la fiche, le remplaçant n'est nulle part.
     expect(corps(vue)).toBe(24)
@@ -379,7 +381,9 @@ describe('ReplayTeamsRow — sièges relayés dans une Grande équipe', () => {
     expect(sudCamp.children).toHaveLength(9)
     expect(nord.style.gridTemplateColumns).toBe('repeat(12, minmax(0, 1fr))')
     expect(sudCamp.style.gridTemplateColumns).toBe('repeat(12, minmax(0, 1fr))')
-    expect(vue.container.querySelectorAll('.h-\\[31px\\]')).toHaveLength(21)
-    expect(vue.container.querySelectorAll('.rounded-md.border')).toHaveLength(21)
+    expect(vue.container.querySelectorAll('[data-replay-card="tuile"]')).toHaveLength(21)
+    for (const f of vue.container.querySelectorAll('[data-replay-card]')) {
+      expect((f as HTMLElement).style.getPropertyValue('--rc-h')).toBe(`${GABARIT_FICHE.tuile.heightPx}px`)
+    }
   })
 })

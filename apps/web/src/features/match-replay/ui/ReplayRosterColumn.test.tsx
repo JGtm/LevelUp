@@ -1,23 +1,23 @@
 /**
- * Tests — la colonne des équipes en LIGNES (`ReplayRosterColumn`, `ReplayRosterRow`, son dépli).
+ * Tests — la colonne des équipes en FICHES (`ReplayRosterColumn`, `ReplayPlayerCard` en ligne et en mini).
  *
- * Ce qu'ils protègent : une ligne par PLACE (jamais plus de lignes que de places), le joueur mort qui
- * écrit son retour à la place des barres, les places en attente (même règle que la tuile d'attente),
- * le dépli du seul joueur suivi, la lecture ancienne qui pâlit, la part des équipes qui défile, et le
- * clic qui rend la page avec la bonne clé — au contrat des fiches (`data-replay-player-card`, gardes
- * d'appui).
+ * Ce qu'ils protègent : une fiche par PLACE (jamais plus de fiches que de places), le joueur mort qui
+ * écrit son retour à la place des barres, les places en attente (même règle que dans la rangée), le joueur
+ * suivi qui se lit à son nom souligné et à sa bordure (sans dépli ni mention écrite), la lecture ancienne qui
+ * pâlit, la part des équipes qui défile sans rogner l'ourlet des fiches, et le clic qui rend la page avec la
+ * bonne clé — au contrat des fiches (`data-replay-player-card`, gardes d'appui).
  */
 import { useMemo } from 'react'
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
 import type { MatchScoreboardRow } from '@/lib/api/types'
 import { NO_ALLEGIANCE } from '@/lib/replay/filmAllegiance'
 import { buildPlayers } from '@/lib/replay/rosterLogic'
 
 import { ReplayRosterColumn } from './ReplayRosterColumn'
-import { GABARIT_FICHE_COMPACTE, GABARIT_LIGNE } from '../model/cardGabarit'
+import { COTES_COLONNE_FICHES, GABARIT_FICHE, OURLET_FICHE_PX } from '../model/cardGabarit'
 import { trackedPlayerOf } from '../model/playerPanelLogic'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { scoreboardRow } from '../test/scoreboardRow'
@@ -70,42 +70,47 @@ function document4v4(extra: Parameters<typeof testReplayDoc>[0] = {}) {
 const FEUILLE = NOMS.map((n, i) => scoreboardRow(XUIDS[i], n, i < 4 ? 'a' : 'b', { kills: i, deaths: 2, assists: 1 }))
 const T = REPLAY_TEXT.fr
 
-/** Les lignes de joueur rendues : celles qui portent le repère de fiche. */
+/** Les fiches de joueur rendues : celles qui portent le repère de fiche. */
 function lignes(container: HTMLElement) {
   return [...container.querySelectorAll('[data-replay-player-card]')] as HTMLElement[]
 }
 
+/** La hauteur posée sur une fiche, par la variable de sa forme. */
+const hauteur = (fiche: HTMLElement) => fiche.style.getPropertyValue('--rc-h')
+
 describe('ReplayRosterColumn — 4 contre 4', () => {
-  it('deux camps, huit lignes, un seul en-tête de colonnes', () => {
+  it('deux camps, huit fiches en ligne, un seul en-tête de colonne F / M / A', () => {
     const vue = render(<Colonne doc={document4v4()} scoreboard={FEUILLE} frame={10} locale="fr" onCard={vi.fn()} />)
     expect(vue.container.querySelectorAll('section')).toHaveLength(2)
     expect(lignes(vue.container)).toHaveLength(8)
+    for (const l of lignes(vue.container)) expect(l.getAttribute('data-replay-card')).toBe('ligne')
     expect(screen.getAllByText(T.roster.colKda)).toHaveLength(1)
-    for (const [court, entier] of [
-      [T.roster.colWeapon, T.roster.colWeaponTitle],
-      [T.roster.colGrenades, T.roster.colGrenadesTitle],
-      [T.roster.colEquipment, T.roster.colEquipmentTitle],
-      [T.roster.colKda, T.roster.colKdaTitle],
-    ]) {
-      expect(screen.getByText(court).getAttribute('title')).toBe(entier)
-    }
+    expect(screen.getByText(T.roster.colKda).getAttribute('title')).toBe(T.roster.colKdaTitle)
   })
 
-  it('la ligne dit le nom, les deux barres et le triplet F / M / A de la feuille', () => {
+  it('la fiche dit le nom, les deux barres et le triplet F / M / A de la feuille', () => {
     render(<Colonne doc={document4v4()} scoreboard={FEUILLE} frame={10} locale="fr" onCard={vi.fn()} />)
     const bravo = screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' })
     expect(within(bravo).getByText('Bravo')).toBeTruthy()
     expect(within(bravo).getByLabelText('Bouclier')).toBeTruthy()
     expect(within(bravo).getByLabelText('Santé')).toBeTruthy()
     // Le bouclier est AU-DESSUS de la santé, et chacun garde sa valeur lue (0,4 et 0,7).
-    expect((within(bravo).getByLabelText('Bouclier').firstElementChild as HTMLElement).style.width).toBe('40%')
-    expect((within(bravo).getByLabelText('Santé').firstElementChild as HTMLElement).style.width).toBe('70%')
+    expect(within(bravo).getByLabelText('Bouclier').style.getPropertyValue('--v')).toBe('0.4')
+    expect(within(bravo).getByLabelText('Santé').style.getPropertyValue('--v')).toBe('0.7')
     expect(bravo.textContent).toContain('1/2/1')
   })
 
-  it('la ligne porte la hauteur du gabarit et la colonne ne la comprime pas', () => {
+  it('la fiche porte la hauteur du gabarit de la ligne, 47 px, et la colonne ne la comprime pas', () => {
     const vue = render(<Colonne doc={document4v4()} scoreboard={FEUILLE} frame={10} locale="fr" onCard={vi.fn()} />)
-    for (const l of lignes(vue.container)) expect(l.style.height).toBe(`${GABARIT_LIGNE.rowPx}px`)
+    expect(GABARIT_FICHE.ligne.heightPx).toBe(47)
+    for (const l of lignes(vue.container)) expect(hauteur(l)).toBe(`${GABARIT_FICHE.ligne.heightPx}px`)
+  })
+
+  it('la colonne qui défile garde l’ourlet des fiches : marge intérieure reprise en marge extérieure', () => {
+    const vue = render(<Colonne doc={document4v4()} scoreboard={FEUILLE} frame={10} locale="fr" onCard={vi.fn()} />)
+    const colonne = vue.container.querySelector('[data-replay-roster-column]') as HTMLElement
+    expect(colonne.style.padding).toBe(`${OURLET_FICHE_PX}px`)
+    expect(colonne.style.margin).toBe(`-${OURLET_FICHE_PX}px`)
   })
 })
 
@@ -115,7 +120,7 @@ describe('ReplayRosterColumn — arme, grenades, équipement', () => {
     const alpha = screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' })
     expect(within(alpha).getByText('Fusil')).toBeTruthy()
     // Un seul type porté : désigné par déduction, son stock s'écrit.
-    expect(within(alpha).getByTitle(/^Fragmentation ×2/)).toBeTruthy()
+    expect(within(alpha).getByTitle(/Fragmentation ×2/)).toBeTruthy()
     expect(within(alpha).getByRole('img', { name: 'Grappin' })).toBeTruthy()
     // Un joueur sans lecture d'inventaire garde ses colonnes, vides.
     const bravo = screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' })
@@ -128,27 +133,27 @@ describe('ReplayRosterColumn — joueur mort', () => {
   const docMort = () =>
     document4v4({ tracks: [...NOMS.map((_, i) => (i === 4 ? vie(i, 0, 100) : vie(i, 0, 290))), vie(4, 180, 290, 600)] })
 
-  it('« Réapparition dans … » prend la place des barres, et le nom est éteint', () => {
+  it('« Réapparition dans … » prend la place des barres, et la fiche prend l’habit de la mort', () => {
     const vue = render(<Colonne doc={docMort()} scoreboard={FEUILLE} frame={140} locale="fr" onCard={vi.fn()} />)
     const echo = screen.getByRole('button', { name: 'Ouvrir la fiche de Echo' })
     expect(within(echo).getByText(/^Réapparition dans \d/)).toBeTruthy()
     expect(within(echo).queryByLabelText('Bouclier')).toBeNull()
     expect(within(echo).queryByLabelText('Santé')).toBeNull()
-    expect((within(echo).getByText('Echo') as HTMLElement).style.opacity).toBe(String(GABARIT_LIGNE.deadOpacity))
+    expect(echo.className).toContain('rc--dead')
     // Les sept autres vivent : leurs barres sont là.
     expect(vue.container.querySelectorAll('[aria-label="Bouclier"]')).toHaveLength(7)
   })
 
-  it('les effets de la fiche sont gardés à la hauteur de la ligne : éclat du coup fatal, puis éclat de réapparition', () => {
+  it('les effets de la fiche sont ceux de la tuile : éclat du coup fatal et son anneau, puis éclat de réapparition', () => {
     const mort = render(<Colonne doc={docMort()} scoreboard={FEUILLE} frame={105} locale="fr" onCard={vi.fn()} />)
     const echo = screen.getByRole('button', { name: 'Ouvrir la fiche de Echo' })
-    const couche = echo.querySelector('.replay-card-fx') as HTMLElement
-    expect(couche.className).toContain('replay-flash-death')
-    expect(couche.className).toContain(GABARIT_LIGNE.layerRadius)
+    expect((echo.querySelector('.rc-bg') as HTMLElement).className).toContain('replay-flash-death')
+    expect(echo.querySelector('.rc-fx-death')).toBeTruthy()
     mort.unmount()
     render(<Colonne doc={docMort()} scoreboard={FEUILLE} frame={185} locale="fr" onCard={vi.fn()} />)
     const revenu = screen.getByRole('button', { name: 'Ouvrir la fiche de Echo' })
-    expect((revenu.querySelector('.replay-card-fx') as HTMLElement).className).toContain('replay-flash-respawn')
+    expect((revenu.querySelector('.rc-bg') as HTMLElement).className).toContain('replay-flash-respawn')
+    expect(revenu.querySelector('.rc-fx-resp')).toBeTruthy()
   })
 
   it('sans vie suivante, le joueur ne revient plus : le retour n’est jamais deviné', () => {
@@ -158,7 +163,7 @@ describe('ReplayRosterColumn — joueur mort', () => {
     expect(within(echo).queryByText(/Réapparition dans/)).toBeNull()
   })
 
-  it('la ligne vivante n’écrit pas de retour', () => {
+  it('la fiche vivante n’écrit pas de retour', () => {
     render(<Colonne doc={docMort()} scoreboard={FEUILLE} frame={10} locale="fr" onCard={vi.fn()} />)
     expect(screen.queryByText(/Réapparition dans/)).toBeNull()
   })
@@ -191,7 +196,7 @@ describe('ReplayRosterColumn — places en attente', () => {
     expect(screen.getByTitle(T.seatVacantHint)).toBeTruthy()
     expect(screen.queryByText('Partant')).toBeNull()
     expect(screen.queryByText('Arrivant')).toBeNull()
-    // Une ligne de joueur (Titulaire) et une ligne d'attente : deux lignes, une place chacune.
+    // Une fiche de joueur (Titulaire) et une fiche d'attente : deux fiches, une place chacune.
     expect(lignes(vue.container)).toHaveLength(1)
     expect(screen.getByTitle(T.seatVacantHint).hasAttribute('data-replay-player-card')).toBe(false)
     expect(screen.getByTitle(T.seatVacantHint).getAttribute('role')).toBeNull()
@@ -204,7 +209,7 @@ describe('ReplayRosterColumn — places en attente', () => {
     expect(screen.getByTitle(T.seatNotSpawnedHint)).toBeTruthy()
   })
 
-  it('apparu : sa ligne remplace la ligne d’attente ; le partant n’est jamais nommé', () => {
+  it('apparu : sa fiche remplace la fiche d’attente ; le partant n’est jamais nommé', () => {
     const vue = rendre(150)
     expect(screen.getByText('Arrivant')).toBeTruthy()
     expect(screen.queryByText(T.seatNotSpawned)).toBeNull()
@@ -212,9 +217,25 @@ describe('ReplayRosterColumn — places en attente', () => {
     expect(lignes(vue.container)).toHaveLength(2)
   })
 
-  it('la ligne d’attente a la hauteur d’une ligne de joueur', () => {
+  it('la fiche d’attente a la boîte d’une fiche de joueur : mêmes cotes, tiretée, rien ne bouge', () => {
+    const vue = rendre(80)
+    const attente = screen.getByTitle(T.seatVacantHint) as HTMLElement
+    expect(attente.style.getPropertyValue('--rc-h')).toBe(`${GABARIT_FICHE.ligne.heightPx}px`)
+    expect(attente.style.getPropertyValue('--rc-minw')).toBe(`${GABARIT_FICHE.ligne.minW}px`)
+    expect(attente.className).toContain('rc--seat')
+    // Ni cellules, ni compteurs, ni actions sur une place en attente.
+    expect(attente.querySelector('.rc-kit, .rc-kda, .rc-act button, .rc-bars')).toBeNull()
+    expect(lignes(vue.container)[0].style.getPropertyValue('--rc-h')).toBe(attente.style.getPropertyValue('--rc-h'))
+  })
+
+  it('la place libre cache son nom, le remplaçant pas encore apparu garde le sien : ni l’un ni l’autre n’a de corps à montrer', () => {
     rendre(80)
-    expect((screen.getByTitle(T.seatVacantHint) as HTMLElement).style.height).toBe(`${GABARIT_LIGNE.rowPx}px`)
+    const libre = screen.getByTitle(T.seatVacantHint) as HTMLElement
+    expect(libre.className).toContain('rc--vacant')
+    expect(libre.querySelector('b')?.getAttribute('aria-hidden')).toBe('true')
+    cleanup()
+    rendre(110)
+    expect((screen.getByTitle(T.seatNotSpawnedHint) as HTMLElement).className).not.toContain('rc--vacant')
   })
 
   it('les deux états parlent anglais en anglais', () => {
@@ -225,43 +246,39 @@ describe('ReplayRosterColumn — places en attente', () => {
   })
 })
 
-describe('ReplayRosterColumn — joueur suivi et dépli', () => {
+describe('ReplayRosterColumn — joueur suivi', () => {
   const rendre = (watched: string | null) =>
     render(<Colonne doc={document4v4()} scoreboard={FEUILLE} frame={10} locale="fr" onCard={vi.fn()} watched={watched} />)
 
-  it('la ligne du joueur suivi se déplie : munitions, arme en réserve, grenades, mention « suivi »', () => {
+  it('la fiche du joueur suivi a la bordure de suivi et le nom souligné (classe), jamais de mention écrite ni de dépli', () => {
     const vue = rendre('A')
-    const depli = vue.container.querySelector('[data-replay-roster-detail]') as HTMLElement
-    expect(depli).toBeTruthy()
-    // Sous SA ligne, pas sous une autre.
     const alpha = screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' })
-    expect(alpha.nextElementSibling).toBe(depli)
-    expect(within(depli).getByText('Fusil')).toBeTruthy()
-    expect(within(depli).getByText('Pistolet')).toBeTruthy()
-    expect(depli.textContent).toContain('1/2')
-    expect(within(depli).getByText('Fragmentation ×2')).toBeTruthy()
-    expect(within(alpha).getByText(T.roster.followed)).toBeTruthy()
-    expect(alpha.querySelector('b')?.className).toContain('font-bold')
-  })
-
-  it('un seul dépli : les autres joueurs ne se déplient pas et n’ont pas de mention', () => {
-    const vue = rendre('A')
-    expect(vue.container.querySelectorAll('[data-replay-roster-detail]')).toHaveLength(1)
-    expect(screen.getAllByText(T.roster.followed)).toHaveLength(1)
-    const bravo = screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' })
-    expect(bravo.nextElementSibling?.hasAttribute('data-replay-roster-detail')).toBe(false)
-  })
-
-  it('personne de suivi : aucun dépli, aucune mention', () => {
-    const vue = rendre(null)
+    expect(alpha.className).toContain('rc--fol')
+    expect(within(alpha).queryByText(T.roster.followed)).toBeNull()
+    expect(alpha.title).toContain(T.roster.followed)
     expect(vue.container.querySelector('[data-replay-roster-detail]')).toBeNull()
-    expect(screen.queryByText(T.roster.followed)).toBeNull()
+    // Le paquetage complet reste dans la fiche détaillée : la fiche garde sa hauteur de ligne.
+    expect(hauteur(alpha)).toBe(`${GABARIT_FICHE.ligne.heightPx}px`)
+    expect(alpha.nextElementSibling?.hasAttribute('data-replay-player-card') ?? false).toBe(true)
   })
 
-  it('un joueur suivi mort n’a pas de dépli', () => {
+  it('un seul joueur suivi : les autres n’ont ni classe de suivi ni infobulle de point de vue', () => {
+    const vue = rendre('A')
+    expect(vue.container.querySelectorAll('.rc--fol')).toHaveLength(1)
+    expect(screen.queryAllByText(T.roster.followed)).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' }).title).not.toContain(T.roster.followed)
+  })
+
+  it('personne de suivi : aucune fiche suivie', () => {
+    const vue = rendre(null)
+    expect(vue.container.querySelector('.rc--fol')).toBeNull()
+  })
+
+  it('un joueur suivi mort garde sa taille : aucune fiche ne change de hauteur', () => {
     const doc = document4v4({ tracks: NOMS.map((_, i) => (i === 0 ? vie(i, 0, 100) : vie(i, 0, 290))) })
     const vue = render(<Colonne doc={doc} scoreboard={FEUILLE} frame={140} locale="fr" onCard={vi.fn()} watched="A" />)
     expect(vue.container.querySelector('[data-replay-roster-detail]')).toBeNull()
+    for (const l of lignes(vue.container)) expect(hauteur(l)).toBe(`${GABARIT_FICHE.ligne.heightPx}px`)
   })
 })
 
@@ -279,6 +296,7 @@ describe('ReplayRosterColumn — lecture ancienne', () => {
   it('l’arme en main pâlit avec l’âge de sa lecture', () => {
     const ancien = render(<Colonne doc={document4v4()} scoreboard={FEUILLE} frame={250} locale="fr" onCard={vi.fn()} />)
     const cellule = within(screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' })).getByText('Fusil').closest('[title]') as HTMLElement
+    expect(cellule.className).toContain('rc-k--w1')
     expect(Number(cellule.style.opacity)).toBeCloseTo(0.5, 5)
     ancien.unmount()
   })
@@ -300,7 +318,7 @@ describe('ReplayRosterColumn — bot', () => {
       ] as never,
     })
 
-  it('un bot a sa ligne, et le clic rend sa clé de roster', () => {
+  it('un bot a sa fiche, avec sa pastille, et le clic rend sa clé de roster', () => {
     const onCard = vi.fn()
     render(<Colonne doc={docBot()} scoreboard={[scoreboardRow('A', 'Alpha', 'a')]} frame={10} locale="fr" onCard={onCard} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la fiche de Marc' }))
@@ -335,7 +353,7 @@ describe('ReplayRosterColumn — clic', () => {
     expect(global).not.toHaveBeenCalled()
   })
 
-  it('sans `onCard`, les lignes sont inertes', () => {
+  it('sans `onCard`, les fiches sont inertes', () => {
     const vue = render(<Colonne doc={document4v4()} scoreboard={FEUILLE} frame={10} locale="fr" />)
     expect(screen.queryAllByRole('button')).toEqual([])
     expect(lignes(vue.container)).toHaveLength(0)
@@ -357,25 +375,28 @@ function documentParCamp(parCamp: number, debutJoueur0 = 0) {
 }
 
 describe('ReplayRosterColumn — seuil de la Grande équipe', () => {
-  it('5 places par camp : des lignes ordinaires, la part des équipes défile, en-tête de colonnes présent', () => {
+  it('5 places par camp : des fiches en ligne, la part des équipes défile, en-tête de colonne présent', () => {
     const vue = render(<Colonne doc={documentParCamp(5)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} />)
     expect(vue.container.querySelectorAll('.overflow-y-auto')).toHaveLength(1)
     expect(screen.getAllByText(T.roster.colKda)).toHaveLength(1)
-    for (const l of lignes(vue.container)) expect(l.style.height).toBe(`${GABARIT_LIGNE.rowPx}px`)
+    for (const l of lignes(vue.container)) expect(hauteur(l)).toBe(`${GABARIT_FICHE.ligne.heightPx}px`)
     expect(lignes(vue.container)).toHaveLength(10)
   })
 
-  it('6 places par camp : des fiches compactes par paires, sans en-tête de colonnes ni défilement', () => {
+  it('6 places par camp : des minis par paires, sans en-tête de colonne ni défilement', () => {
     const vue = render(<Colonne doc={documentParCamp(6)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} />)
     expect(vue.container.querySelectorAll('.overflow-y-auto')).toHaveLength(0)
     expect(screen.queryByText(T.roster.colKda)).toBeNull()
-    for (const l of lignes(vue.container)) expect(l.style.height).toBe(`${GABARIT_FICHE_COMPACTE.linePx}px`)
+    for (const l of lignes(vue.container)) {
+      expect(l.getAttribute('data-replay-card')).toBe('mini')
+      expect(hauteur(l)).toBe(`${GABARIT_FICHE.mini.heightPx}px`)
+    }
     expect(lignes(vue.container)).toHaveLength(12)
   })
 })
 
 describe('ReplayRosterColumn — Grande équipe, 12 contre 12', () => {
-  it('six paires de fiches côte à côte par camp, l’en-tête de camp au-dessus', () => {
+  it('six paires de minis côte à côte par camp, l’en-tête de camp au-dessus, 6 px entre minis', () => {
     const vue = render(<Colonne doc={documentParCamp(12)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} />)
     const camps = vue.container.querySelectorAll('section')
     expect(camps).toHaveLength(2)
@@ -383,8 +404,8 @@ describe('ReplayRosterColumn — Grande équipe, 12 contre 12', () => {
       expect(camp.querySelectorAll('h3')).toHaveLength(1)
       const grille = camp.querySelector('.grid') as HTMLElement
       expect(grille.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))')
-      expect(grille.style.columnGap).toBe(`${GABARIT_FICHE_COMPACTE.pairColGapPx}px`)
-      expect(grille.style.rowGap).toBe(`${GABARIT_FICHE_COMPACTE.pairRowGapPx}px`)
+      expect(grille.style.columnGap).toBe(`${COTES_COLONNE_FICHES.ecartPairesPx}px`)
+      expect(grille.style.rowGap).toBe(`${COTES_COLONNE_FICHES.ecartPairesPx}px`)
       expect(grille.children).toHaveLength(12)
     }
     expect(lignes(vue.container)).toHaveLength(24)
@@ -393,7 +414,7 @@ describe('ReplayRosterColumn — Grande équipe, 12 contre 12', () => {
   it('aucune zone défilante, aucun en-tête de colonnes, aucune statistique F / M / A', () => {
     const vue = render(<Colonne doc={documentParCamp(12)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} />)
     expect(vue.container.querySelectorAll('.overflow-y-auto')).toHaveLength(0)
-    expect(screen.queryByText(T.roster.colWeapon)).toBeNull()
+    expect(screen.queryByText(T.roster.colKda)).toBeNull()
     expect(vue.container.textContent).not.toMatch(/\d\/\d\/\d/)
   })
 
@@ -404,10 +425,10 @@ describe('ReplayRosterColumn — Grande équipe, 12 contre 12', () => {
     expect(onCard).toHaveBeenCalledWith('X13')
   })
 
-  it('le joueur suivi a la bordure de suivi mais pas de dépli', () => {
+  it('le joueur suivi a la classe de suivi (bordure et nom souligné) mais pas de dépli', () => {
     const vue = render(<Colonne doc={documentParCamp(12)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} watched="X3" />)
     expect(vue.container.querySelectorAll('[data-replay-roster-detail]')).toHaveLength(0)
-    expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Joueur3' }).style.borderColor).toBe('var(--ring)')
+    expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Joueur3' }).className).toContain('rc--fol')
   })
 })
 
@@ -440,15 +461,15 @@ describe('ReplayRosterColumn — Grande équipe, une place sans rendu garde sa c
     expect([1, 2, 7, 11].map((i) => t1.rang(`Joueur${i}`))).toEqual(rangsAvant)
   })
 
-  it('la cellule vide a la hauteur d’une fiche, n’est ni lue ni cliquable', () => {
+  it('la cellule vide a la hauteur d’une mini, n’est ni lue ni cliquable', () => {
     const vue = render(<Colonne doc={documentParCamp(12, 100)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} />)
     const vide = vue.container.querySelector('[data-replay-seat-empty]') as HTMLElement
-    expect(vide.style.height).toBe(`${GABARIT_FICHE_COMPACTE.linePx}px`)
+    expect(vide.style.height).toBe(`${GABARIT_FICHE.mini.heightPx}px`)
     expect(vide.getAttribute('aria-hidden')).toBe('true')
     expect(vide.hasAttribute('data-replay-player-card')).toBe(false)
   })
 
-  it('hors Grande équipe, une place sans rendu ne produit toujours aucune ligne', () => {
+  it('hors Grande équipe, une place sans rendu ne produit toujours aucune fiche', () => {
     const vue = render(<Colonne doc={documentParCamp(4, 100)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} />)
     expect(vue.container.querySelectorAll('[data-replay-seat-empty]')).toHaveLength(0)
     expect(lignes(vue.container)).toHaveLength(7)
@@ -459,7 +480,7 @@ describe('ReplayRosterColumn — 4 contre 4 inchangé', () => {
   it('le même gabarit de ligne et la même zone qui défile', () => {
     const vue = render(<Colonne doc={document4v4()} scoreboard={FEUILLE} frame={10} locale="fr" onCard={vi.fn()} />)
     expect(vue.container.querySelectorAll('.overflow-y-auto')).toHaveLength(1)
-    expect((lignes(vue.container)[0] as HTMLElement).style.height).toBe(`${GABARIT_LIGNE.rowPx}px`)
+    expect(hauteur(lignes(vue.container)[0])).toBe(`${GABARIT_FICHE.ligne.heightPx}px`)
   })
 })
 

@@ -1,7 +1,7 @@
 /**
  * playerCardReadings.ts — TOUT CE QU'UNE FICHE LIT À UNE IMAGE, sans React.
  *
- * Ces lectures sont sorties du rendu : la tuile (`ui/ReplayPlayerCard.tsx`) ne fait que rendre ce
+ * Ces lectures sont sorties du rendu : la fiche (`ui/ReplayPlayerCard.tsx`) ne fait que rendre ce
  * qu'on lui dit, et le modèle se mesure seul, sans la réconciliation de React. La règle n° 1
  * des fiches vaut ici : une valeur non lue est une LACUNE (`null`), jamais un zéro.
  */
@@ -14,12 +14,13 @@ import { stripBotSuffix } from '@/lib/players/displayName'
 import type { MatchScoreboardRow } from '@/lib/api/types'
 
 import { departuresOf, hasLeftAt } from './departureLogic'
-import { activeEquipmentAt } from './equipmentFx'
+import { activeEquipmentAt, type ActiveEquipment } from './equipmentFx'
 import { NO_ZONES, zonePresenceAt, type ZonePresence, type ZoneScene } from './equipmentZones'
 import { equippedWeapons, type EquippedReading } from './equippedLogic'
 import { objectiveMarkAt, type ObjectiveMarkKind } from './objectiveMark'
 import { lastTeleport, type TranslocationMoment } from './placementTeleport'
 import { playerCardFx, type CardFx } from './playerCardFx'
+import { vitalityEventsAt, type VitalityWindows } from './vitalityEvents'
 import type { ReplayText } from '../i18n/i18nContract'
 import type { PlacementWindowTime } from '../layers/equipmentPlacementsLayer'
 import { positionAt, trackWindow } from '../../../lib/replay/replayLogic'
@@ -45,6 +46,8 @@ export interface PlayerCardInput {
   presence: VitalityPresence
   /** Durée des éclats d'événement, en images (cf. `FLASH_MS` de la colonne). */
   flashFrames: number
+  /** Les fenêtres du coup reçu, du bris et de la recharge du bouclier, en images (`CardScene.vitalityWindows`). */
+  vitalityWindows: VitalityWindows
   /** Calque de score du film, déjà passé par la garde d'horloge. */
   scoreTimeline?: ReplayScoreTimelineReady
   fxScene: CardFxScene
@@ -63,11 +66,13 @@ export interface PlayerCardReadings {
   filmIndex: number | null
   zones: ZonePresence
   objective: ObjectiveMarkKind | null
+  /** L'état actif d'équipement de la vie courante (camouflage, surbouclier) ; `null` : mort, ou pas de vie. */
+  equipment: ActiveEquipment | null
   fx: CardFx
 }
 
 /**
- * cardName — LE NOM D'UNE TUILE DE PLACE, écrit une seule fois pour la fiche et pour la tuile
+ * cardName — LE NOM D'UNE FICHE DE PLACE, écrit une seule fois pour la fiche d'un joueur et pour la fiche
  * « pas encore apparu » : le nom du joueur (`playerName` : la base d'abord, le film ensuite), le
  * suffixe de donnée « [bot] » retiré, et le repli « joueur inconnu ».
  */
@@ -100,9 +105,9 @@ export interface SeatWaitingReading {
 }
 
 /**
- * seatWaitingReading — LA RÈGLE D'UNE PLACE EN ATTENTE, écrite une seule fois pour la tuile et pour
- * la ligne : sans occupant (Q20), la place est LIBRE et ne montre aucun nom ; avec un occupant qui
- * n'a pas encore de corps (Q21), il est nommé comme sur sa fiche (`cardName`) et « pas encore
+ * seatWaitingReading — LA RÈGLE D'UNE PLACE EN ATTENTE, écrite une seule fois pour toutes les
+ * formes de la fiche : sans occupant (Q20), la place est LIBRE et ne montre aucun nom ; avec un
+ * occupant qui n'a pas encore de corps (Q21), il est nommé comme sur sa fiche (`cardName`) et « pas encore
  * apparu ». Rien d'autre n'est dit : ni vitalité, ni armes, ni compteurs.
  */
 export function seatWaitingReading(occupant: ReplayPlayer | null, t: ReplayText): SeatWaitingReading {
@@ -113,7 +118,7 @@ export function seatWaitingReading(occupant: ReplayPlayer | null, t: ReplayText)
 }
 
 export function playerCardReadings({
-  player, doc, frame, presence, flashFrames, scoreTimeline, fxScene, text: t,
+  player, doc, frame, presence, flashFrames, vitalityWindows, scoreTimeline, fxScene, text: t,
 }: PlayerCardInput): PlayerCardReadings {
   // LES COMPTEURS DU FILM, quand ce joueur est publié. `null` veut dire « pas publié », pas
   // « à zéro » : sur le témoin Slayer 6 joueurs sur 8 en portent, et le mode Oddball n'en
@@ -156,7 +161,7 @@ export function playerCardReadings({
   // L'OBJECTIF PORTÉ : drapeau, crâne, VIP (des périodes attribuées, donc un état qui dure),
   // ou la prise de base (un instant attribué, tenu quelques secondes — cf. objectiveMark.ts).
   // Comme pour l'équipement et les zones, une fiche morte n'en porte aucun : un mort a lâché
-  // ce qu'il tenait, et la tuile ne dit plus que la mort.
+  // ce qu'il tenait, et la fiche ne dit plus que la mort.
   const objective = state.alive ? objectiveMarkAt(doc, player.xuid, frame) : null
   const teleport = state.alive && state.life
     ? lastTeleport(fxScene.teleports, state.life.slot, frame)
@@ -171,10 +176,12 @@ export function playerCardReadings({
     teleportAge: teleport?.age ?? -1,
     teleportPose: teleport?.pose ?? false,
     flashFrames,
+    frameMs: fxScene.time.frameMs,
+    vitality: vitalityEventsAt(state, frame, vitalityWindows),
     equipment,
     zones,
     objective,
     text: t,
   })
-  return { live, state, name, equipped, filmIndex, zones, objective, fx }
+  return { live, state, name, equipped, filmIndex, zones, objective, equipment, fx }
 }
