@@ -11,14 +11,11 @@
  * `placement` (cf. `barPlacement`) :
  *  - `in-block` (Standard) : pas de cadre propre, le cadre pose UN bloc autour de la carte et de sa colonne
  *    (`ReplayFrameLayout`) ; la barre complète va bord à bord sous le plan, dans le flux ;
- *  - `overlay` (Cinéma, barre fine) : le bloc est arrondi, et la barre est posée sur le bas du plan, dans le
- *    cadre, hors du flux : le terrain reprend toute sa hauteur ;
- *  - `below` (Cinéma sans barre fine) : le bloc arrondi se ferme sur le plan, et la barre est SOUS lui,
- *    hors du bloc, sur le fond de la page, à `blocBarreEcartPx` du bloc.
+ *  - `overlay` (Cinéma) : le bloc est arrondi, et la barre est posée sur le bas du plan, dans le
+ *    cadre, hors du flux : le terrain reprend toute sa hauteur.
  */
-import type { CSSProperties, ReactNode, Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 
-import { COTES_BARRE_COMPACTE as C } from '../model/cotesBarreCompacte'
 import type { BarPlacement } from '../model/transportBarLogic'
 
 /**
@@ -27,21 +24,19 @@ import type { BarPlacement } from '../model/transportBarLogic'
  */
 const FRAME_CLASS = 'overflow-hidden rounded-lg border border-border bg-card'
 
-/** Le bloc, selon la place de la barre : sans cadre, ou cadré (et fermé par sa marge basse quand la barre est dessous). */
+/** Le bloc, selon la place de la barre : sans cadre, ou cadré. */
 const BLOCK_CLASS: Record<BarPlacement, string> = {
   'in-block': 'relative',
   overlay: `relative ${FRAME_CLASS}`,
-  below: `relative pb-3 ${FRAME_CLASS}`,
 }
 
 /**
- * La barre, selon sa place : dans le flux (Standard, et sous le bloc), ou posée sur le bas du plan DANS le cadre (le
+ * La barre, selon sa place : dans le flux (Standard), ou posée sur le bas du plan DANS le cadre (le
  * liseré d'un pixel et les coins arrondis du cadre lui sont rendus).
  */
 const BAR_CLASS: Record<BarPlacement, string | undefined> = {
   'in-block': undefined,
   overlay: 'absolute inset-x-px bottom-px z-20 overflow-hidden rounded-b-[7px]',
-  below: undefined,
 }
 
 export function ReplayCanvasBlock({
@@ -52,7 +47,6 @@ export function ReplayCanvasBlock({
   transport: ReactNode
   children: ReactNode
 }) {
-  const barStyle: CSSProperties | undefined = placement === 'below' ? { marginTop: C.blocBarreEcartPx } : undefined
   return (
     // Colonne canvas : c'est ELLE que le ResizeObserver mesure. Elle occupe toute la largeur : le panneau la recouvre
     // au lieu de lui prendre sa place, donc le canvas ne se retaille pas à l'ouverture.
@@ -60,7 +54,7 @@ export function ReplayCanvasBlock({
       <div className={BLOCK_CLASS[placement]} data-replay-plan-block="">
         <div className="relative p-3 pb-0">{children}</div>
       </div>
-      <div className={BAR_CLASS[placement]} style={barStyle} data-replay-bar-slot={placement}>
+      <div className={BAR_CLASS[placement]} data-replay-bar-slot={placement}>
         {transport}
       </div>
     </div>

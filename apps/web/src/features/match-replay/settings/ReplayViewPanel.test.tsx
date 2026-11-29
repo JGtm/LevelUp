@@ -445,17 +445,10 @@ describe('la rubrique Son', () => {
 })
 
 describe('la barre de lecture fine', () => {
-  it('absente quand le cadre ne peut pas poser la barre sur le plan', () => {
-    renderOpenPanel({ thinBarAvailable: false })
+  it('n’est plus un réglage : ni ligne « Barre de lecture fine », ni section « Lecture » au pied du panneau', () => {
+    renderOpenPanel()
     expect(screen.queryByRole('switch', { name: 'Barre de lecture fine' })).toBeNull()
-  })
-
-  it('au Cinéma : une ligne « Lecture » au pied du panneau, avec l’état retenu, qui bascule', () => {
-    renderOpenPanel({ thinBarAvailable: true })
-    expect(screen.getByText('Lecture')).toBeInTheDocument()
-    expect(sw('Barre de lecture fine')).toHaveAttribute('aria-checked', 'true')
-    fireEvent.click(sw('Barre de lecture fine'))
-    expect(window.localStorage.getItem('replay-thin-bar-full-frame')).toBe('false')
+    expect(screen.queryByText('Lecture')).toBeNull()
   })
 })
 

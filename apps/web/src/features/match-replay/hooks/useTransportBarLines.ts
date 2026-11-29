@@ -31,8 +31,7 @@ function groupWidthsOf(row: HTMLElement): number[] {
     .filter((w) => w > 0)
 }
 
-/** `marginX` : la marge latérale de la barre (`barMarginX`), que la largeur requise compte. */
-export function useTransportBarLines(marginX?: number): {
+export function useTransportBarLines(): {
   outerRef: React.RefObject<HTMLDivElement | null>
   rowRef: React.RefObject<HTMLDivElement | null>
   lines: BarLines
@@ -51,7 +50,7 @@ export function useTransportBarLines(marginX?: number): {
       const outer = outerRef.current
       const row = rowRef.current
       if (!outer || !row) return
-      const input = { availableWidth: outer.clientWidth, groupWidths: groupWidthsOf(row), marginX }
+      const input = { availableWidth: outer.clientWidth, groupWidths: groupWidthsOf(row) }
       setLines((previous) => barLines(input, previous))
       setRowHeight(row.offsetHeight)
     }

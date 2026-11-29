@@ -50,7 +50,6 @@ export function makeSettingsContext(over: Partial<SettingsContext> = {}): Settin
   return {
     film: FULL_FILM,
     planFeedAvailable: true,
-    thinBarAvailable: false,
     backgroundOptions: ['plan', 'rendu', 'relief'],
     floor: 'ready',
     orientationAvailable: true,

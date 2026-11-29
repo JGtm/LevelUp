@@ -59,7 +59,7 @@ describe('ReplayTransportCompact — les commandes, dans l’ordre de la maquett
   })
 
   it('une rangée, 56 px, des séparateurs verticaux entre les groupes', () => {
-    const { container } = renderBar({ thinBar: false })
+    const { container } = renderBar({ playing: false })
     const bar = container.querySelector('[data-replay-transport="compact"]') as HTMLElement
     expect(bar.style.height).toBe('56px')
     const row = bar.firstElementChild as HTMLElement

@@ -89,7 +89,7 @@ export function canvasSlotsOf(
   return {
     ...COMPACT_BAR_SLOTS,
     planFeed: true,
-    blockOverlays: ({ planFeedShown, frameControl, thinBar }) =>
+    blockOverlays: ({ planFeedShown, frameControl }) =>
       planFeedShown && (
         <ReplayFeedOverlay
           entries={model.feed}
@@ -101,7 +101,7 @@ export function canvasSlotsOf(
           locale={locale}
           zoneOf={feedZoneOf}
           followedKeys={playerKeys(planFeedView.playerPanel.camera.player)}
-          liftPx={overlaysTransportBar(frameControl.frame, thinBar) ? C.barreHauteurPx : 0}
+          liftPx={overlaysTransportBar(frameControl.frame) ? C.barreHauteurPx : 0}
         />
       ),
   }

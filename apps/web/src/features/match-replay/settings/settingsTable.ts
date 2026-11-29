@@ -8,8 +8,7 @@
  * préférences d'avant (`replayPreferences`, les hooks de calques), la table ne dit que ce qu'un réglage EST.
  *
  * LE VOCABULAIRE DE LA TABLE
- *  - `rubric` : la rubrique du panneau qui le porte ; `null` = hors rubriques (la barre de lecture fine, au pied
- *    du panneau) ;
+ *  - `rubric` : la rubrique du panneau qui le porte ;
  *  - `sub` : un sous-titre de rubrique (« Vies », « Catégories ») ; les réglages qui le partagent se suivent ;
  *  - `parent` : la mère, dont la fille se lit dessous, en retrait ; `hideWhenParentOff` dit si la fille disparaît
  *    quand la mère est éteinte (un filtre n'a rien à filtrer ; une couche indépendante, si : sa commande doit
@@ -41,7 +40,6 @@ export const SETTING_IDS = [
   'feedFilter', 'planFeed', 'chatterFeed',
   'famEnemy', 'famShields', 'famSquadDown', 'famPraise', 'famOther', 'chatterFreq',
   'sound', 'volume', 'catWeapon', 'catGrenade', 'catMelee', 'catEquip', 'chatterVoice',
-  'thinBar',
 ] as const
 export type SettingId = (typeof SETTING_IDS)[number]
 
@@ -56,7 +54,7 @@ export type ControlKind = 'toggle' | 'choice' | 'select' | 'floor' | 'slider'
 
 export interface SettingDef {
   readonly id: SettingId
-  readonly rubric: RubricId | null
+  readonly rubric: RubricId
   readonly control: ControlKind
   readonly sub?: SubGroupId
   readonly parent?: SettingId
@@ -82,7 +80,7 @@ export const SHARED_SETTING_IDS: readonly SettingId[] = ['bg', 'orientation']
 
 /** Un interrupteur de rubrique : couvert par les préréglages, épinglable, compté par le maître. */
 function toggle(
-  id: SettingId, rubric: RubricId | null, def: boolean,
+  id: SettingId, rubric: RubricId, def: boolean,
   more: Partial<Omit<SettingDef, 'id' | 'rubric' | 'control' | 'default'>> = {},
 ): SettingDef {
   return { id, rubric, control: 'toggle', default: def, preset: true, pinnable: true, master: true, ...more }
@@ -167,8 +165,6 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   // La voix des répliques : une catégorie du son comme les autres (elle ne joue que si le son est activé), épinglable.
   toggle('chatterVoice', 'son', true, { sub: 'chatter' }),
 
-  // HORS RUBRIQUES : au pied du panneau, au Cinéma seulement.
-  toggle('thinBar', null, true, APART),
 ]
 
 const BY_ID = new Map<SettingId, SettingDef>(SETTING_DEFS.map((d) => [d.id, d]))

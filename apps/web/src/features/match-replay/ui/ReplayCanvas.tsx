@@ -593,8 +593,6 @@ export function ReplayCanvas({
       zoneCount: calloutZones.length, placements, weaponPads, groundWeapons, objectiveCount: mapObjectives.length, flags, vipCrown, skullCarrier,
       bombCarrier, vehicles, lives: lives.available, respawnForecast, chatter: chatter.available,
     }),
-    // LA BARRE FINE : l'option du panneau n'existe qu'où la barre peut se poser sur le plan (Cinéma).
-    thinBarAvailable: barPlacement(frameControl.frame, true) === 'overlay',
   })
   // CE QUI SORT DU REJEU (image, vidéo) vit dans useReplayCapture : le canvas prête sa TOILE, son
   // HORLOGE et sa lecture. `play` reçoit `togglePlay` — appelé sur une PAUSE seule, il vaut lecture.
@@ -606,10 +604,10 @@ export function ReplayCanvas({
 
   const commands = useReplayTransportCommands({
     playback, settings, clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow,
-    planFeedShown, thinBar: settings.thinBarAtFullFrame,
+    planFeedShown,
   })
-  // LA BARRE SUR LE PLAN (Cinéma, préférence allumée) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
-  const placement = barPlacement(frameControl.frame, settings.thinBarAtFullFrame)
+  // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
+  const placement = barPlacement(frameControl.frame)
   const barOverlay = placement === 'overlay'
 
   return (
