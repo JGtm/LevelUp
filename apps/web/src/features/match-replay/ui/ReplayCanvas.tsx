@@ -273,7 +273,7 @@ export function ReplayCanvas({
   const {
     showAim, showZones, showTrail, showHeatmap, heatmapMode, heatmapSpan,
     showShotFx, showKillFx, showPlacements, showUnnamedPlacements, showDroppedPlacements,
-    showWeaponPads, showGroundWeapons, showGroundWeaponsSpecialOnly, showGroundWeaponsStarting, showModeObjectives, showFlagCarries, showVipCrown, showSkullCarrier, showBombCarrier, showVehicles, showWallPlan, backgroundStyle, speed: multiplier,
+    showWeaponPads, showGroundWeapons, showGroundWeaponsSpecialOnly, showGroundWeaponsStarting, showModeObjectives, showFlagCarries, showVipCrown, showSkullCarrier, showBombCarrier, showVehicles, backgroundStyle, speed: multiplier,
     markerColors,
   } = settings
   // SON : coupé par défaut, câblage dans le hook (replaySound.ts, lecture replayAudio.ts, camps
@@ -326,7 +326,7 @@ export function ReplayCanvas({
   const mapImage = relief.background
   const followStep = relief.followStep // le pas de « Suivre le joueur ouvert » : appelé par `draw`, à chaque image lue
   // Les murs sont DÉJÀ dans l'image plan : posé le fond plan, le calque des murs se retire (et n'est pas cuit).
-  const wallPlanOn = isWallPlanDrawn(showWallPlan, mapImage?.variante ?? 'rendu')
+  const wallPlanOn = isWallPlanDrawn(mapImage?.variante ?? 'rendu')
   const { shownAtSlot, shownProjectile, shown: focusShown, openPlayer } = useReplayPlayerFocus({ doc, focus: playerFocus, hidden: hiddenPlayers, followPlayer: cameraFollow.player, frameRef, zoom, turns })
 
   // Une couleur de série PAR grande zone : la rotation de teinte du POC, en tokens.
@@ -591,12 +591,12 @@ export function ReplayCanvas({
   const viewMenu = useReplayViewMenu({
     settings, orientation, sound, locale, planFeedAvailable: planFeed,
     feed: { doc, entries: feedEntries, allegiance }, matchKey: `${playerSlug ?? ''}/${matchId ?? ''}`,
-    // LE FOND ET SON RELIEF : les fonds proposés, les traits, la commande d'étage ; le plan posé retire le calque des murs.
-    relief, drawn: mapImage?.variante ?? 'rendu',
+    // LE FOND ET SON RELIEF : les fonds proposés et la commande d'étage.
+    relief,
     heat: { mode: heat.mode, killsAvailable: heat.killsAvailable },
     available: filmLayerAvailability({
       zoneCount: calloutZones.length, placements, weaponPads, groundWeapons, objectiveCount: mapObjectives.length, flags, vipCrown, skullCarrier,
-      bombCarrier, vehicles, hasWallPlan: !!mapImage?.plan, lives: lives.available, respawnForecast, chatter: chatter.available,
+      bombCarrier, vehicles, lives: lives.available, respawnForecast, chatter: chatter.available,
     }),
     // LA BARRE FINE : l'option du panneau n'existe qu'où la barre peut se poser sur le plan (Cinéma).
     thinBarAvailable: barPlacement(frameControl.frame, true) === 'overlay',

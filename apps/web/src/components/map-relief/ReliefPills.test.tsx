@@ -1,5 +1,5 @@
 /**
- * Tests — ReliefPills : la pilule « Fond », le bouton « Traits du relief » et la pilule « Étage » des vues 2D sans
+ * Tests — ReliefPills : la pilule « Fond » et la pilule « Étage » des vues 2D sans
  * panneau « Vue ». Ce que les commandes DISENT et ce qu'elles COMMANDENT : l'ordre des fonds, des étages en rangs
  * sans unité, jamais une commande qui ne commande rien (carte sans maillage).
  */
@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { ReliefViewFloor } from '@/lib/replay/useReliefView'
 
-import { FLOOR_CHIPS_SCROLL_MIN, ReliefBackgroundPill, ReliefFloorPill, ReliefLinesButton } from './ReliefPills'
+import { FLOOR_CHIPS_SCROLL_MIN, ReliefBackgroundPill, ReliefFloorPill } from './ReliefPills'
 import { RELIEF_VIEW_TEXT } from './text'
 
 const T = RELIEF_VIEW_TEXT.fr
@@ -70,22 +70,6 @@ describe('ReliefBackgroundPill', () => {
     render(<ReliefBackgroundPill text={RELIEF_VIEW_TEXT.en} options={['plan', 'rendu']} selected="plan" onSelect={vi.fn()} meshPercent={null} />)
     expect(screen.getByRole('group', { name: 'Background' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Render' })).toBeInTheDocument()
-  })
-})
-
-describe('ReliefLinesButton', () => {
-  it('reflète l’état et le bascule', () => {
-    const onToggle = vi.fn()
-    render(<ReliefLinesButton text={T} available show onToggle={onToggle} />)
-    const button = screen.getByRole('button', { name: 'Traits du relief' })
-    expect(button).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(button)
-    expect(onToggle).toHaveBeenCalledTimes(1)
-  })
-
-  it('ne pose rien tant que les données du relief ne sont pas lues', () => {
-    const { container } = render(<ReliefLinesButton text={T} available={false} show={false} onToggle={vi.fn()} />)
-    expect(container).toBeEmptyDOMElement()
   })
 })
 

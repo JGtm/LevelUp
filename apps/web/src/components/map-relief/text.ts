@@ -19,9 +19,6 @@ export interface ReliefViewText {
   reliefHint: string
   /** La part du relief tirée du maillage de navigation (D-16), ajoutée à l'infobulle de « Relief » quand elle est connue. */
   reliefMeshFmt: (percent: number) => string
-  /** Le bouton « Traits du relief » et son infobulle. */
-  lines: string
-  linesHint: string
   /** La pilule « Étage » : étiquette, infobulle de l'étiquette, « Tout » et son infobulle. */
   floorLabel: string
   floorInfo: string
@@ -42,9 +39,6 @@ export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
     reliefHint:
       'Le terrain vu de dessus, en gris teinté : plus clair plus haut, ombré depuis le haut à gauche de l’écran, découpé à la zone jouable.',
     reliefMeshFmt: (percent) => `Relief tiré du maillage de navigation sur ${percent} % de la carte.`,
-    lines: 'Traits du relief',
-    linesHint:
-      'Ruptures de hauteur, courbes de niveau sur les pentes et liseré de la zone jouable, nets à tout zoom. Allumés d’office sur le fond Relief, retenus pour chaque fond.',
     floorLabel: 'Étage',
     floorInfo:
       'Coupe du terrain par hauteur : l’étage choisi s’affiche en plein, les étages du dessous pâles, ceux du dessus presque effacés.',
@@ -61,9 +55,6 @@ export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
     reliefHint:
       'The terrain seen from above, in tinted grey: lighter where higher, shaded from the upper left of the screen, cut to the playable area.',
     reliefMeshFmt: (percent) => `Relief taken from the navigation mesh on ${percent}% of the map.`,
-    lines: 'Relief lines',
-    linesHint:
-      'Height breaks, contour lines on slopes and an outline of the playable area, sharp at any zoom. On by default with the Relief background, remembered for each background.',
     floorLabel: 'Floor',
     floorInfo:
       'Terrain cut by height: the chosen floor is drawn in full, floors below pale, floors above almost erased.',

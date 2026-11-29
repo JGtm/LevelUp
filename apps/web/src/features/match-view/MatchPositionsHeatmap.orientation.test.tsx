@@ -1,6 +1,6 @@
 /**
  * MatchPositionsHeatmap — « Occupation du terrain » lit l'orientation et l'interrupteur du plan des murs
- * DU REJEU (`replay-orientation.<map_id>`, `replay-show-wall-plan`), sans réglage propre : le cadre prend le
+ * DU REJEU (`replay-orientation.<map_id>`), sans réglage propre : le cadre prend le
  * rapport de la carte tournée, le tracé reçoit les quarts de tour et le plan des murs — ou `null` quand
  * la carte n'en a pas ou que le rejeu l'a éteint.
  */
@@ -100,10 +100,11 @@ describe('MatchPositionsHeatmap — orientation et plan des murs du rejeu', () =
     expect(dernierTrace().peinture?.turns).toBe(0)
   })
 
-  it('plan des murs éteint au rejeu : aucun plan donné au tracé', () => {
+  it('une ancienne préférence « plan des murs éteint » est ignorée : le plan est donné au tracé', () => {
     window.localStorage.setItem('replay-show-wall-plan', 'false')
+    window.localStorage.setItem('replay-background-style', 'rendu')
     rendre()
-    expect(dernierTrace().peinture?.plan).toBeNull()
+    expect(dernierTrace().peinture?.plan).not.toBeNull()
   })
 
   it('sans réglage : l’image est demandée dans la variante par défaut', () => {

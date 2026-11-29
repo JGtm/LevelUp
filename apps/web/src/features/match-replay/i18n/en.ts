@@ -172,9 +172,6 @@ export const EN_TEXT = {
   layerZones: 'Named zones',
   layerZonesHint:
     'Official named map zones, extracted from the game. Large zones tile the terrain; dashed outlines are nested floors.',
-  layerWallPlan: 'Wall plan',
-  layerWallPlanHint:
-    'The exact outline of the map walls, as thin lines over its image. Available for maps whose plan could be extracted from the game.',
   layerBackground: 'Background',
   layerBackgroundRender: 'Render',
   layerBackgroundRenderHint: 'The map background, as a rendered image.',

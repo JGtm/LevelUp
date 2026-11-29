@@ -127,7 +127,7 @@ export function MatchPositionsHeatmap({
   // est celle de la carte TOURNÉE, et le cadre prend son rapport (largeur et hauteur échangées pour un quart de tour).
   const { width: largeurUtile, ref: zoneRef } = useContentWidth()
   const mapId = useMatchView(playerSlug, matchId).data?.header.map_id
-  const { turns, showWallPlan, backgroundStyle, setBackgroundStyle } = useMapViewPreferences(mapId, {
+  const { turns, backgroundStyle, setBackgroundStyle } = useMapViewPreferences(mapId, {
     carte: dimensionsDuCadre(frame),
     boite: boiteDeLOccupation(largeurUtile),
   })
@@ -183,8 +183,8 @@ export function MatchPositionsHeatmap({
   // Les murs sont déjà dans l'image plan : le calque des murs ne se trace que sur le rendu et sur le relief.
   const surface = relief.surface
   const plan = useMemo(
-    () => (isWallPlanDrawn(showWallPlan, relief.drawn) ? normalizeWallPlan(background?.plan) : null),
-    [showWallPlan, relief.drawn, background],
+    () => (isWallPlanDrawn(relief.drawn) ? normalizeWallPlan(background?.plan) : null),
+    [relief.drawn, background],
   )
   const scene: ReplayBounds = useMemo(() => orientBounds(monde, turns), [monde, turns])
   const pivot = useMemo(() => pivotOf(monde), [monde])

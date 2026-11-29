@@ -30,7 +30,6 @@ function mount(over: Partial<ReplayViewMenuOptions> = {}, film: FilmLayerAvailab
         available: film,
         heat: { mode: 'presence', killsAvailable: true },
         relief: makeReplayRelief(),
-        drawn: 'rendu',
         planFeedAvailable: false,
         locale: 'fr',
         feed: { doc: DOC, entries: [], allegiance: ALLEGIANCE },
@@ -93,15 +92,15 @@ describe('useReplayViewMenu', () => {
     expect(window.localStorage.getItem('replay-heatmap-span')).toBe('live')
   })
 
-  it('compose le contexte du match : fond posé, étage, fil, filtres, son, mode', () => {
+  it('compose le contexte du match : fonds proposés, étage, fil, filtres, son, mode', () => {
     const relief = makeReplayRelief({
       options: ['plan', 'rendu'],
       floor: { ...makeReplayRelief().floor, state: { state: 'ready', chips: THREE_FLOORS, min: 0, max: 4.4 } },
     })
-    const { result } = mount({ relief, drawn: 'plan', planFeedAvailable: true, thinBarAvailable: true, sound: makeSound(), heat: { mode: 'presence', killsAvailable: false } })
+    const { result } = mount({ relief, planFeedAvailable: true, thinBarAvailable: true, sound: makeSound(), heat: { mode: 'presence', killsAvailable: false } })
     const { ctx } = result.current.menu.model
     expect(ctx).toMatchObject({
-      drawn: 'plan', backgroundOptions: ['plan', 'rendu'], floor: 'ready', planFeedAvailable: true, thinBarAvailable: true,
+      backgroundOptions: ['plan', 'rendu'], floor: 'ready', planFeedAvailable: true, thinBarAvailable: true,
       soundAvailable: true, heatKillsAvailable: false, orientationAvailable: true,
     })
     expect(ctx.feedFilters).toEqual(['tout', 'kills', 'pickups', 'vehicles', 'medals', 'assists'])

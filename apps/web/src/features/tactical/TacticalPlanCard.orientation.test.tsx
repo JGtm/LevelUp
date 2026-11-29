@@ -1,6 +1,6 @@
 /**
  * TacticalPlanCard — l'orientation de la carte et le plan des murs viennent des préférences DU REJEU
- * (`replay-orientation.<mapId>`, `replay-show-wall-plan`), sans réglage propre : la carte est tournée
+ * (`replay-orientation.<mapId>`), sans réglage propre : la carte est tournée
  * comme au rejeu, le plan des murs suit son interrupteur, un clic sur le plan rend la position MONDE
  * exacte, et l'image du fond tourne avec elle.
  *
@@ -160,10 +160,11 @@ describe('TacticalPlanCard — orientation et plan des murs du rejeu', () => {
     expect(dernierAppel().repere?.orient).toBeUndefined()
   })
 
-  it('plan des murs éteint au rejeu (replay-show-wall-plan) : aucun plan donné au peintre', () => {
+  it('une ancienne préférence « plan des murs éteint » est ignorée : le plan est donné au peintre', () => {
     window.localStorage.setItem('replay-show-wall-plan', 'false')
+    window.localStorage.setItem('replay-background-style', 'rendu')
     rendre()
-    expect(dernierAppel().peinture?.plan).toBeNull()
+    expect(dernierAppel().peinture?.plan).not.toBeNull()
   })
 
   it('fond plan (réglage plan, carte avec image plan) : le plan des murs est déjà dans l’image, aucun plan donné au peintre', () => {

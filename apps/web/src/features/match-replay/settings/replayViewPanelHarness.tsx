@@ -8,7 +8,6 @@ import { vi } from 'vitest'
 
 import { DEFAULT_LOCALE } from '@/lib/i18n/locale'
 import { buildFilmAllegiance } from '@/lib/replay/filmAllegiance'
-import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 
 import type { ReplayRelief } from '../hooks/useReplayRelief'
 import type { ReplayLocale } from '../i18n/i18n'
@@ -25,7 +24,6 @@ import { useReplayViewMenu } from './useReplayViewMenu'
 
 export interface HarnessOptions {
   film?: FilmLayerAvailability
-  drawn?: MapBackgroundVariant
   planFeedAvailable?: boolean
   thinBarAvailable?: boolean
   relief?: ReplayRelief
@@ -50,7 +48,6 @@ function Harness(o: HarnessOptions) {
     available: o.film ?? FULL_FILM,
     heat: { mode: 'presence', killsAvailable: o.heatKillsAvailable ?? true },
     relief: o.relief ?? makeReplayRelief(),
-    drawn: o.drawn ?? 'rendu',
     planFeedAvailable: o.planFeedAvailable ?? true,
     thinBarAvailable: o.thinBarAvailable ?? false,
     locale: o.locale ?? DEFAULT_LOCALE,

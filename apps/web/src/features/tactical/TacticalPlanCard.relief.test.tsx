@@ -181,28 +181,24 @@ describe('la pilule « Fond »', () => {
 })
 
 describe('les traits du relief', () => {
-  it('éteints sur le Plan : aucun trait au peintre', () => {
+  it('absents sur le Plan : aucun trait au peintre, et aucun bouton pour les allumer', () => {
     rendre()
-    expect(screen.getByTestId('tactical-plan-traits')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByTestId('tactical-plan-traits')).toBeNull()
     expect(dernierePeinture().reliefLines ?? null).toBeNull()
   })
 
-  it('allumés d’office sur le Relief : le peintre les reçoit avec le calage du relief', () => {
+  it('toujours actifs sur le Relief : le peintre les reçoit avec le calage du relief, sans bouton', () => {
     window.localStorage.setItem('replay-background-style', 'relief')
     rendre()
-    expect(screen.getByTestId('tactical-plan-traits')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByTestId('tactical-plan-traits')).toBeNull()
     expect(dernierePeinture().reliefLines?.calibration.widthPx).toBe(40)
   })
 
-  it('un geste est retenu PAR FOND : éteindre sur le Relief ne touche pas le Plan', () => {
+  it('une ancienne préférence « traits éteints sur le Relief » est ignorée', () => {
     window.localStorage.setItem('replay-background-style', 'relief')
+    window.localStorage.setItem('replay-relief-lines.relief', 'false')
     rendre()
-    fireEvent.click(screen.getByTestId('tactical-plan-traits'))
-    expect(screen.getByTestId('tactical-plan-traits')).toHaveAttribute('aria-pressed', 'false')
-    expect(window.localStorage.getItem('replay-relief-lines.relief')).toBe('false')
-    fireEvent.click(within(screen.getByTestId('tactical-plan-fond-pilule')).getByRole('button', { name: 'Plan' }))
-    expect(screen.getByTestId('tactical-plan-traits')).toHaveAttribute('aria-pressed', 'false')
-    expect(window.localStorage.getItem('replay-relief-lines.plan')).toBeNull()
+    expect(dernierePeinture().reliefLines?.calibration.widthPx).toBe(40)
   })
 })
 
@@ -268,10 +264,9 @@ describe('carte sans maillage de navigation', () => {
     expect(screen.queryByTestId('tactical-plan-etage')).toBeNull()
   })
 
-  it('le fond Relief et ses traits restent proposés', () => {
+  it('le fond Relief reste proposé', () => {
     rendre()
     expect(within(screen.getByTestId('tactical-plan-fond-pilule')).getByRole('button', { name: 'Relief' })).toBeInTheDocument()
-    expect(screen.getByTestId('tactical-plan-traits')).toBeInTheDocument()
   })
 
   it('l’infobulle de « Relief » ne cite pas de part de maillage', () => {
@@ -313,6 +308,6 @@ describe('le texte des commandes', () => {
     rendre()
     expect(screen.getByRole('group', { name: T.backgroundLabel })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: T.floorLabel })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: T.lines })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Traits du relief/ })).toBeNull()
   })
 })

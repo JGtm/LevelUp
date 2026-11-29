@@ -25,7 +25,7 @@ describe('la structure du panneau', () => {
     const tablist = screen.getByRole('tablist')
     expect(tablist).toHaveAttribute('aria-orientation', 'vertical')
     expect(within(tablist).getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      'Joueurs5 sur 8', 'Carte2 sur 3', 'Objets7 sur 10', 'Fil1 sur 1',
+      'Joueurs5 sur 8', 'Carte1 sur 2', 'Objets7 sur 10', 'Fil1 sur 1',
     ])
     expect(tab(/Joueurs/)).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
@@ -209,7 +209,6 @@ describe('la rubrique Carte', () => {
   const relief = (over = {}) =>
     makeReplayRelief({
       options: ['plan', 'rendu', 'relief'], selected: 'plan', meshPercent: 46,
-      lines: { available: true, show: true, onToggle: vi.fn() },
       floor: { state: { state: 'ready', chips: THREE_FLOORS, min: 0, max: 4.4 }, cut: null, selectAll: vi.fn(), selectRank: vi.fn(), setHeight: vi.fn(), follow: { available: false, on: false, onToggle: vi.fn() } },
       ...over,
     })
@@ -238,13 +237,13 @@ describe('la rubrique Carte', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Fond' })).toBeNull()
   })
 
-  it('« Traits du relief » (celui du fond affiché) se lit sous le fond ; « Plan des murs » n’est pas proposé sur le fond Plan', () => {
-    const { unmount } = open({ drawn: 'plan' })
-    expect(sw('Traits du relief')).toBeInTheDocument()
-    expect(screen.queryByRole('switch', { name: 'Plan des murs' })).toBeNull()
-    unmount()
-    open({ drawn: 'rendu' })
-    expect(sw('Plan des murs')).toHaveAttribute('aria-checked', 'true')
+  it('« Traits du relief » et « Plan des murs » ne sont plus des réglages, quel que soit le fond', () => {
+    for (const style of ['plan', 'rendu', 'relief'] as const) {
+      const { unmount } = open({ relief: relief({ selected: style }) })
+      expect(screen.queryByRole('switch', { name: 'Traits du relief' })).toBeNull()
+      expect(screen.queryByRole('switch', { name: 'Plan des murs' })).toBeNull()
+      unmount()
+    }
   })
 
   it('l’étage : Tout puis un rang par étage, sans curseur tant qu’aucune coupe n’est active', () => {

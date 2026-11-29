@@ -341,9 +341,6 @@ export interface ReplayText {
   panRight: string
   layerZones: string
   layerZonesHint: string
-  /** « Plan des murs » : le trait fin des murs de la carte sur son fond (n'existe qu'avec un plan). */
-  layerWallPlan: string
-  layerWallPlanHint: string
   /** « Fond : Rendu / Plan » : l'image posée sous la carte (le plan n'existe que pour les fonds qui en ont un). */
   layerBackground: string
   layerBackgroundRender: string

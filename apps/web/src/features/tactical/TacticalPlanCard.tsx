@@ -183,10 +183,10 @@ export function TacticalPlanCard({
   const lue = etat === 'pret' || etat === 'relecture' ? lecture : undefined
   const carteRef = useRef<HTMLDivElement>(null)
   const cadreRef = useRef<HTMLDivElement>(null)
-  // L'ORIENTATION ET LE PLAN DES MURS SONT CEUX DU REJEU 2D (mêmes préférences, lues seulement) : une carte
-  // tournée dans le rejeu l'est ici, et son plan des murs s'y allume et s'éteint avec lui. Sans choix retenu
+  // L'ORIENTATION EST CELLE DU REJEU 2D (même préférence, lue seulement) : une carte
+  // tournée dans le rejeu l'est ici. Sans choix retenu
   // (Auto), la règle du rejeu s'applique à la zone de CE plan (`useOrientationDuPlan`).
-  const { turns, showWallPlan, hauteurMax, zoneRef } = useOrientationDuPlan(
+  const { turns, hauteurMax, zoneRef } = useOrientationDuPlan(
     mapId,
     dimensionsDuPlan(cadreFond, lue?.bornes),
     carteRef,
@@ -227,7 +227,7 @@ export function TacticalPlanCard({
   const mortSelectionnee = vue !== null
   // La toile suit la tête de lecture tant qu'une étape de la séquence est affichée (et non l'instantané).
   // Les calques que la coupe laisse entiers, nommés au pied du plan quand une coupe est choisie.
-  const murs = isWallPlanDrawn(showWallPlan, relief.drawn) && planDesMurs !== null
+  const murs = isWallPlanDrawn(relief.drawn) && planDesMurs !== null
   const mentions = calquesSansHauteur(coupe, {
     chaleur: !!lue && raisonVide === null,
     murs,

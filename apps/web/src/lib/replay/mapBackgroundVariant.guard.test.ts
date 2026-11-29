@@ -4,7 +4,7 @@
  * Garde-rail — LES TROIS VUES 2D DÉCIDENT DU CALQUE DES MURS PAR LE MÊME PRÉDICAT.
  *
  * Le rejeu, la Tactique et « Occupation du terrain » retirent le plan des murs quand le fond posé est
- * l'image plan, qui le porte déjà. Trois copies de `show && variante === 'rendu'` auraient divergé :
+ * l'image plan, qui le porte déjà. Trois copies de `variante !== 'plan'` auraient divergé :
  * `isWallPlanDrawn` (`mapBackgroundVariant.ts`) est la seule définition, et chaque vue l'appelle.
  */
 import { readFileSync } from 'node:fs'
@@ -22,6 +22,6 @@ describe('garde-rail : le calque des murs en mode plan', () => {
   it.each(VUES)('%s décide par isWallPlanDrawn', (vue) => {
     const source = readFileSync(resolve(SRC, vue), 'utf8')
     expect(source).toMatch(/isWallPlanDrawn\(/)
-    expect(source).not.toMatch(/showWallPlan\s*&&/)
+    expect(source).not.toMatch(/showWallPlan/)
   })
 })

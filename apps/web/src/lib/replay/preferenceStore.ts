@@ -4,7 +4,7 @@
  * par défaut, jamais une erreur affichée ni un plantage — et un registre d'abonnés par clé.
  *
  * Né dans le son du rejeu, centralisé dans `features/match-replay/settings/replayPreferences` (CLAUDE.md règle 6), il
- * vit ici parce que l'interrupteur des traits du relief (`useReliefLines`) est partagé par les trois vues 2D : une
+ * vit ici parce que le style du fond de carte est partagé par les trois vues 2D : une
  * bibliothèque ne peut pas importer une feature, et un second registre donnerait deux abonnements pour une même clé.
  * `replayPreferences` le réexporte ; les clés propres au rejeu y restent.
  */

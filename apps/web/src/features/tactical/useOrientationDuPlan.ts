@@ -18,7 +18,7 @@ import { useContentWidth } from '@/lib/replay/useContentWidth'
 
 import { useHauteurDuPlan } from './useHauteurDuPlan'
 
-export interface OrientationDuPlan extends Pick<MapViewPreferences, 'turns' | 'showWallPlan'> {
+export interface OrientationDuPlan extends Pick<MapViewPreferences, 'turns'> {
   /** La hauteur que la fenêtre laisse au cadre du plan, en px. */
   hauteurMax: number
   /** À poser sur le conteneur du cadre : c'est sa largeur utile qu'on mesure. */
@@ -39,6 +39,6 @@ export function useOrientationDuPlan(
 ): OrientationDuPlan {
   const hauteurMax = useHauteurDuPlan(carteRef, cadreRef)
   const { width, ref } = useContentWidth()
-  const { turns, showWallPlan } = useMapViewPreferences(mapId, { carte, boite: { largeur: width, hauteur: hauteurMax } })
-  return { turns, showWallPlan, hauteurMax, zoneRef: ref }
+  const { turns } = useMapViewPreferences(mapId, { carte, boite: { largeur: width, hauteur: hauteurMax } })
+  return { turns, hauteurMax, zoneRef: ref }
 }

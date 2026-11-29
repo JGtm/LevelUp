@@ -159,12 +159,12 @@ describe('MatchPositionsHeatmap — le choix de fond du bloc', () => {
 })
 
 describe('MatchPositionsHeatmap — les traits du relief', () => {
-  it('éteints sur le Plan, allumés d’office sur le Relief : le tracé les reçoit alors', () => {
+  it('absents sur le Plan, toujours actifs sur le Relief : le tracé les reçoit alors, sans aucun bouton', () => {
     rendre()
-    expect(screen.getByTestId('match-positions-traits')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByTestId('match-positions-traits')).toBeNull()
     expect(dernierTrace()?.reliefLines ?? null).toBeNull()
     fireEvent.click(within(screen.getByTestId('match-positions-fond-pilule')).getByRole('button', { name: 'Relief' }))
-    expect(screen.getByTestId('match-positions-traits')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByTestId('match-positions-traits')).toBeNull()
     expect(dernierTrace()?.reliefLines?.calibration.widthPx).toBe(40)
   })
 })
@@ -231,12 +231,11 @@ describe('MatchPositionsHeatmap — la coupe par étage masque les positions hor
 describe('MatchPositionsHeatmap — carte sans maillage de navigation', () => {
   beforeEach(() => carte({ sansMaillage: true }))
 
-  it('pas de commande d’étage, pas de ligne d’état ; le relief et ses traits restent proposés', () => {
+  it('pas de commande d’étage, pas de ligne d’état ; le relief reste proposé', () => {
     rendre()
     expect(screen.queryByTestId('match-positions-etage')).toBeNull()
     expect(statut()).toBeNull()
     expect(within(screen.getByTestId('match-positions-fond-pilule')).getByRole('button', { name: 'Relief' })).toBeInTheDocument()
-    expect(screen.getByTestId('match-positions-traits')).toBeInTheDocument()
   })
 })
 

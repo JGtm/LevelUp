@@ -133,7 +133,7 @@ export interface SceneToggles {
    * crâne, bombe) restent hors de cette bascule : ils ont la leur.
    */
   modeObjectives: boolean
-  /** « Plan des murs » (clé `replay-show-wall-plan`) — le trait fin des murs sur le fond. */
+  /** « Plan des murs » — le trait fin des murs sur le fond, tracé hors du fond Plan. */
   wallPlan: boolean
   /** « Apparitions », « Morts », « Tueurs » (groupe « Vies ») : trois calques, trois interrupteurs. */
   lives: LivesFlags
@@ -242,7 +242,7 @@ export function sceneLayers(scene: ReplayScene): ReplayLayer[] {
   const on: Record<ReplayLayerId, boolean> = {
     'fond-carte': h.background,
     'sol-forge': !h.background && h.floor,
-    // L'interrupteur « Traits du relief » ferme le calque en n'y laissant rien à cuire : une seule condition.
+    // Hors du fond Relief le calque n'a rien à cuire : une seule condition.
     'traits-relief': h.reliefLines,
     'plan-murs': t.wallPlan && h.wallPlan,
     chaleur: h.heat,

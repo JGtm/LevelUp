@@ -45,8 +45,7 @@ describe('la table des réglages', () => {
 
   it('les interrupteurs hors préréglage, hors maître ou hors accès rapide sont ceux que la maquette désigne', () => {
     const off = (key: 'preset' | 'master' | 'pinnable') => SETTING_DEFS.filter((d) => d.control === 'toggle' && !d[key]).map((d) => d.id)
-    // Le plan des murs et les traits du relief sont partagés avec d'autres pages : hors préréglages (`SHARED_SETTING_IDS`).
-    expect(off('preset')).toEqual(['reliefLines', 'wallPlan', 'floorFollow', 'sound', 'thinBar'])
+    expect(off('preset')).toEqual(['floorFollow', 'sound', 'thinBar'])
     expect(off('master')).toEqual(['floorFollow', 'thinBar'])
     expect(off('pinnable')).toEqual([
       'floorFollow', 'groundSpecial', 'groundStarting', 'placeDropped', 'placeUnnamed',
@@ -79,10 +78,10 @@ describe('ce que le match propose', () => {
     expect(isProposed('heatmap', c)).toBe(true)
   })
 
-  it('le plan des murs n’est pas proposé sur le fond Plan, où les murs sont déjà dans l’image', () => {
-    expect(isProposed('wallPlan', makeSettingsContext({ drawn: 'plan' }))).toBe(false)
-    expect(isProposed('wallPlan', makeSettingsContext({ drawn: 'relief' }))).toBe(true)
-    expect(isProposed('wallPlan', makeSettingsContext({ drawn: 'rendu', film: { ...FULL_FILM, wallPlan: false } }))).toBe(false)
+  it('« Traits du relief » et « Plan des murs » ne sont plus des réglages', () => {
+    const ids: readonly string[] = SETTING_IDS
+    expect(ids).not.toContain('reliefLines')
+    expect(ids).not.toContain('wallPlan')
   })
 
   it('le fil posé sur le plan n’est proposé que là où le cadre le pose ; la barre fine, qu’au Cinéma', () => {
