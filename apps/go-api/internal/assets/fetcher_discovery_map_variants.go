@@ -25,7 +25,7 @@ const (
 	// mapImageMaxBytes plafonne les octets bruts acceptés d'une image de carte (Discovery publie des
 	// images de 150 Ko à 1 Mo) : au-delà, la source est jugée anormale.
 	mapImageMaxBytes = 16 << 20
-	// mapImageFetchTimeout borne l'obtention d'une image de carte (appel Discovery, puis CDN).
+	// mapImageFetchTimeout borne l'obtention d'une image de carte (image locale, versions jouées, appel Discovery, puis CDN).
 	mapImageFetchTimeout = 30 * time.Second
 )
 
@@ -64,6 +64,11 @@ func (f *discoveryMapVariantFetcher) Fetch(ctx context.Context, ref Ref) (Payloa
 	if mapID == "" {
 		return nil, ErrNotFound
 	}
+	// Tout le travail (image locale, versions jouées, appel distant) est partagé par singleflight et
+	// détaché de l'annulation du demandeur : un client parti ne doit ni l'interrompre pour les suivants,
+	// ni faire basculer la source de l'image mise en cache vers Discovery.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), mapImageFetchTimeout)
+	defer cancel()
 	if ref.Kind == KindMapThumb {
 		if p, ok := f.fromLocalImage(ctx, ref); ok {
 			return p, nil
@@ -80,11 +85,7 @@ func (f *discoveryMapVariantFetcher) Fetch(ctx context.Context, ref Ref) (Payloa
 	if ref.Kind == KindMapThumb {
 		profile, grande = mapThumbProfile, false
 	}
-	// Détaché de l'annulation du demandeur : le travail est partagé par singleflight, un client parti
-	// ne doit pas l'interrompre pour les suivants.
-	fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), mapImageFetchTimeout)
-	defer cancel()
-	raw, err := f.fetch(fetchCtx, ref.TitleID, mapID, versionID, grande)
+	raw, err := f.fetch(ctx, ref.TitleID, mapID, versionID, grande)
 	if err != nil {
 		return nil, fmt.Errorf("%w: image de carte %s: %v", ErrUpstreamUnavailable, mapID, err)
 	}
