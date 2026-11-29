@@ -39,6 +39,7 @@ import {
 } from './objectif.logic'
 import { ObjectiveBalanceCard } from './ObjectiveBalanceCard'
 import { ObjectiveKillsCard } from './ObjectiveKillsCard'
+import { hasObjectiveKills } from './objectiveKills.logic'
 import { ObjectiveSessionFilCard } from './ObjectiveSessionFilCard'
 import { ObjectiveSheetsCard, type SheetIdentity } from './ObjectiveSheetsCard'
 import { OBJECTIF_TEXT } from './objectifStrings'
@@ -86,8 +87,11 @@ export function SquadObjectiveSection({
   )
 
   const measured = hasSquadObjective(b)
-  const gap = objectiveGap(block)
-  if (!measured && gap == null) return null
+  // Des éliminations d'objectif mesurées à zéro : il y a des matchs à objectif même si le bloc ne publie aucune
+  // feuille (valeurs toutes nulles) ; la carte les dit, le constat « aucun match à objectif » se tait.
+  const killsKnown = hasObjectiveKills(b)
+  const gap = killsKnown ? null : objectiveGap(block)
+  if (!measured && !killsKnown && gap == null) return null
 
   return (
     <>
@@ -110,7 +114,7 @@ export function SquadObjectiveSection({
         ) : (
           gap && <ScopeEmptyCard kind={gap} locale={locale} testId="squad-objective-empty" />
         )}
-        {measured && <ObjectiveKillsCard block={b} playerName={playerNameOf} locale={locale} />}
+        {(measured || killsKnown) && <ObjectiveKillsCard block={b} playerName={playerNameOf} locale={locale} />}
       </section>
       <section className="space-y-2" data-testid="squad-objective-sheets-section">
         <SectionTitle className="flex items-center gap-1.5">

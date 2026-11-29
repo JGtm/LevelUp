@@ -33,18 +33,6 @@ func TestObjectiveKillsOf_SommeSansLesAides(t *testing.T) {
 	}
 }
 
-// Les familles dont un match a ses éliminations mesurées : drapeau, zones, crâne.
-func TestObjectiveFamilyMeasuresKills(t *testing.T) {
-	for fam, want := range map[ObjectiveFamily]bool{
-		FamilyCTF: true, FamilyZonesKOTH: true, FamilyZonesStrongholds: true, FamilyOddball: true,
-		FamilyStockpile: false, FamilyExtraction: false, FamilyVIP: false,
-	} {
-		if got := ObjectiveFamilyMeasuresKills(fam); got != want {
-			t.Errorf("%s : %v, want %v", fam, got, want)
-		}
-	}
-}
-
 func TestAddObjectiveValues_CumulCommunAvecLesSeriesTemporelles(t *testing.T) {
 	var agg domain.ObjectiveAggregate
 	AddObjectiveValues(&agg, map[string]float64{"flag_captures": 2, "time_as_skull_carrier_seconds": 8, "vip_assists": 1, "flag_carriers_killed": 3})

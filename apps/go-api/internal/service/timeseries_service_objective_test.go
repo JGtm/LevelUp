@@ -93,8 +93,26 @@ func TestAttachObjectiveStats_PerimetreSansMatchAObjectifPoseRien(t *testing.T) 
 	if resp.ObjectiveStats != nil || resp.ObjectiveKillsOverTime != nil {
 		t.Errorf("%+v : aucun match à objectif, aucun bloc", resp)
 	}
-	if f.vusKills != nil {
-		t.Error("la série ne se lit pas quand le cumul est vide")
+}
+
+// Un zéro mesuré est une mesure : des matchs à objectif mesurés tous à zéro (cumul entièrement nul, donc écarté
+// par IsEmpty) donnent quand même la série, « 0 par match à objectif » avec son dénominateur.
+func TestAttachObjectiveStats_ZeroMesureDonneLaSerie(t *testing.T) {
+	f := &objectiveStatsFake{
+		kills: map[string]domain.ObjectiveMatchKills{"m1": {Measured: true}, "m2": {Measured: true}, "m4": {Measured: true}},
+	}
+	s := &TimeseriesService{objectiveStatsRepo: f, playerXUID: "xu1"}
+	resp := &domain.TimeseriesPageResponse{}
+	s.attachObjectiveStats(context.Background(), resp, matchesObjectif())
+	if resp.ObjectiveStats != nil {
+		t.Errorf("cumul = %+v, want absent (entièrement nul)", resp.ObjectiveStats)
+	}
+	if resp.ObjectiveKillsOverTime == nil || len(resp.ObjectiveKillsOverTime.Points) != 2 {
+		t.Fatalf("série = %+v, want deux périodes", resp.ObjectiveKillsOverTime)
+	}
+	oct := resp.ObjectiveKillsOverTime.Points[0]
+	if oct.PerMatch == nil || *oct.PerMatch != 0 || oct.MeasuredMatches != 2 || oct.Matches != 3 {
+		t.Errorf("octobre = %+v, want 0 par match sur 2 matchs mesurés", oct)
 	}
 }
 

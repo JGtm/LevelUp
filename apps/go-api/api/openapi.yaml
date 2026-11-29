@@ -29762,6 +29762,10 @@ components:
           type: integer
         match_id:
           type: string
+        mode_label:
+          type: string
+        start_time:
+          type: string
       required:
         - match_id
         - kills

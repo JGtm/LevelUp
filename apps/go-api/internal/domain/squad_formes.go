@@ -61,6 +61,10 @@ type SquadFormesObjectiveKills struct {
 type SquadFormesObjectiveKillsMatch struct {
 	MatchID string `json:"match_id"`
 	Kills   int    `json:"kills"`
+	// StartTime et ModeLabel : de quoi placer le match sur l'axe de la carte sans passer par `matches` du bloc
+	// (qui ne publie pas un match à objectif dont toutes les valeurs sont nulles).
+	StartTime string `json:"start_time,omitempty"`
+	ModeLabel string `json:"mode_label,omitempty"`
 }
 
 // SquadFormesMatch — un match à objectif du scope : son identité d'affichage, son camp, sa

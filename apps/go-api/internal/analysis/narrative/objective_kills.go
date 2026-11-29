@@ -31,20 +31,6 @@ func ObjectiveKillsOf(values map[string]float64) int {
 	return int(total)
 }
 
-// ObjectiveFamilyMeasuresKills dit si l'une des cinq colonnes est une action de la famille : un match de
-// cette famille a ses éliminations d'objectif MESURÉES (un zéro y est une mesure). Les autres familles
-// (VIP, Extraction, Stockpile) n'en ont aucune : leurs matchs n'entrent pas dans une moyenne par match à
-// objectif.
-func ObjectiveFamilyMeasuresKills(family ObjectiveFamily) bool {
-	weights := ObjectiveFamilyActionWeights[family]
-	for _, c := range objectiveKillColumns {
-		if _, ok := weights[c]; ok {
-			return true
-		}
-	}
-	return false
-}
-
 // AddObjectiveValues ajoute une feuille de valeurs (une ligne de `match_objective_stats` projetée, les
 // colonnes absentes valant zéro) au cumul d'objectif d'un joueur : le MÊME agrégat que servent les Séries
 // temporelles et la Synthèse (domain.ObjectiveAggregate), rempli depuis la feuille d'un match de Sessions

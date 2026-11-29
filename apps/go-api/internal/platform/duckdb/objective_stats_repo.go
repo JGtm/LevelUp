@@ -106,19 +106,30 @@ func (r *ObjectiveStatsRepo) LoadAggregatedByXUID(
 	return out, rows.Err()
 }
 
+// objectiveKillsMeasuredSQL est la définition UNIQUE d'un « match mesuré » pour les éliminations liées à
+// l'objectif : l'une au moins des cinq colonnes (narrative.ObjectiveKillColumns) est renseignée (non NULL) sur la
+// ligne. Un match d'un mode sans ces compteurs a une ligne d'objectif sans aucune d'elles. Lue par les Séries
+// temporelles (par match) et par la feuille d'objectif de Sessions et d'Escouade (par ligne) : jamais d'après
+// une colonne passée par COALESCE, qui fait d'un NULL un zéro mesuré.
+func objectiveKillsMeasuredSQL(alias string) string {
+	cols := narrative.ObjectiveKillColumns()
+	notNull := make([]string, len(cols))
+	for i, c := range cols {
+		notNull[i] = alias + c + " IS NOT NULL"
+	}
+	return "(" + strings.Join(notNull, " OR ") + ")"
+}
+
 // objectiveKillsSQL somme, par match, les cinq éliminations liées à l'objectif d'un joueur
-// (narrative.ObjectiveKillColumns, source unique de la liste). `measured` : l'une des cinq colonnes au moins
-// est renseignée (un match d'un mode sans ces compteurs a une ligne d'objectif sans aucune d'elles). Les
+// (narrative.ObjectiveKillColumns, source unique de la liste). `measured` : [objectiveKillsMeasuredSQL]. Les
 // aides sur le VIP n'en font pas partie.
 var objectiveKillsSQL = func() string {
 	cols := narrative.ObjectiveKillColumns()
-	notNull := make([]string, len(cols))
 	sum := make([]string, len(cols))
 	for i, c := range cols {
-		notNull[i] = c + " IS NOT NULL"
 		sum[i] = "COALESCE(" + c + ", 0)"
 	}
-	return `SELECT match_id, (` + strings.Join(notNull, " OR ") + `) AS measured, ` + strings.Join(sum, " + ") + ` AS kills
+	return `SELECT match_id, ` + objectiveKillsMeasuredSQL("") + ` AS measured, ` + strings.Join(sum, " + ") + ` AS kills
 FROM match_objective_stats_latest
 WHERE xuid = ? AND match_id IN (`
 }()

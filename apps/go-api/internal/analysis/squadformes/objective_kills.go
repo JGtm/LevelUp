@@ -12,11 +12,13 @@ import (
 )
 
 // buildObjectiveKills rend, par joueur du bloc (le joueur de la page seul quand `squad` est vide) qui a une
-// feuille sur au moins un match à objectif, son cumul et ses éliminations par match à objectif mesuré. `order`
-// : les matchs à objectif du scope, dans l'ordre d'affichage. Nil quand aucun match n'a ses éliminations
-// mesurées : il n'y a rien à dire (la carte garde son état vide).
+// feuille sur au moins un match du scope, son cumul et ses éliminations par match à objectif mesuré. `order` :
+// les matchs du scope, dans l'ordre d'affichage (tous, y compris ceux dont les valeurs sont nulles : un zéro
+// mesuré est une mesure). Un match est mesuré quand l'une des cinq colonnes est renseignée
+// ([ObjectiveColumnRow.KillsMeasured]). Nil quand aucun match n'a ses éliminations mesurées : il n'y a rien à
+// dire (la carte garde son état vide).
 func buildObjectiveKills(
-	mainXUID string, squad []domain.SessionUsageSquadPlayer, order []domain.SquadFormesMatch, rows []ObjectiveColumnRow,
+	mainXUID string, squad []domain.SessionUsageSquadPlayer, order []MatchMeta, rows []ObjectiveColumnRow,
 ) []domain.SquadFormesObjectiveKills {
 	xuids := make([]string, 0, len(squad)+1)
 	for _, p := range squad {
@@ -43,13 +45,15 @@ func buildObjectiveKills(
 			}
 			played = true
 			narrative.AddObjectiveValues(&entry.Totals, r.Values)
-			if !narrative.ObjectiveFamilyMeasuresKills(r.Family) {
+			if !r.KillsMeasured {
 				continue
 			}
 			k := narrative.ObjectiveKillsOf(r.Values)
 			entry.MeasuredMatches++
 			entry.Kills += k
-			entry.Matches = append(entry.Matches, domain.SquadFormesObjectiveKillsMatch{MatchID: m.MatchID, Kills: k})
+			entry.Matches = append(entry.Matches, domain.SquadFormesObjectiveKillsMatch{
+				MatchID: m.MatchID, Kills: k, StartTime: m.StartTime, ModeLabel: m.ModeLabel,
+			})
 		}
 		if !played {
 			continue

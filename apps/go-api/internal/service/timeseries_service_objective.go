@@ -27,9 +27,8 @@ func (s *TimeseriesService) attachObjectiveStats(ctx context.Context, resp *doma
 		ids = append(ids, m.MatchID)
 	}
 	resp.ObjectiveStats = s.loadObjectiveStats(ctx, ids)
-	if resp.ObjectiveStats == nil {
-		return // aucun match à objectif dans le périmètre : pas de série non plus
-	}
+	// La série ne dépend pas du cumul : un périmètre de matchs à objectif mesurés tous à zéro a un cumul entièrement
+	// nul (absent), mais une série à zéro avec son dénominateur (un zéro mesuré est une mesure).
 	resp.ObjectiveKillsOverTime = s.objectiveKillsOverTime(ctx, matches, ids)
 }
 

@@ -13569,6 +13569,8 @@ export interface components {
             /** Format: int64 */
             kills: number;
             match_id: string;
+            mode_label?: string;
+            start_time?: string;
         };
         SquadFormesObjectivePlayer: {
             /** Format: int64 */

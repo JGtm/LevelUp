@@ -83,9 +83,9 @@ export function useSessionEmpriseCards(
   )
   // Les cartes qui dessinent quelque chose, et les cartes d'ancrage qui portent « film non lu » à la place
   // d'une famille entièrement absente (même lecture que les rangées partagées et les intertitres).
-  const drawn = useMemo(() => drawnCards({ entry, matches, emprise }, models), [entry, matches, emprise, models])
+  const drawn = useMemo(() => drawnCards({ entry, matches, emprise, formes }, models), [entry, matches, emprise, formes, models])
   const gaps = useMemo(() => sessionFilmGaps({ emprise }, drawn), [emprise, drawn])
-  const empties = useMemo(() => sessionScopeEmpties({ entry }, models, drawn), [entry, models, drawn])
+  const empties = useMemo(() => sessionScopeEmpties({ entry, formes }, models, drawn), [entry, formes, models, drawn])
   const gapText = FILM_GAP_TEXT[locale]
   const player = sessionPlayerName(col, fallbackName)
   const playerName = useCallback(
@@ -190,7 +190,7 @@ function cardRenderers(x: CardsContext): Record<keyof SessionCardsPresence, () =
         />
       ),
     objective_kills: () => (
-      <ObjectiveKillsCard block={m.objective} playerName={(xuid) => x.playerName(xuid) || x.sheetName} locale={x.locale} compact={compact} />
+      <ObjectiveKillsCard block={m.objective ?? col.formes} playerName={(xuid) => x.playerName(xuid) || x.sheetName} locale={x.locale} compact={compact} />
     ),
     equipment: () => <EquipmentOutcomesCard rows={m.equipment} familyLabel={x.equipmentLabel} player={x.player} ut={t.cards} compact={cc?.equipment} />,
   }

@@ -310,3 +310,39 @@ func TestObjectiveStatsRepo_LoadKillsByMatchDegrades(t *testing.T) {
 		t.Errorf("vue absente: got %v, %v, want map vide et nil", got, err)
 	}
 }
+
+// LoadObjectiveColumnRows (feuille d'objectif de Sessions et d'Escouade) porte la MÊME définition de « match
+// mesuré » que les Séries temporelles : l'une des cinq colonnes d'élimination au moins n'est pas NULL, lue AVANT
+// le COALESCE des valeurs. Une ligne de drapeau aux cinq colonnes NULL et `flag_captures` renseignée n'est pas
+// mesurée ; un zéro écrit (zone_defensive_kills = 0) l'est.
+func TestObjectiveStatsRepo_LoadObjectiveColumnRows_KillsMeasured(t *testing.T) {
+	repo, db := newObjectiveStatsRepoOnMem(t, true)
+	insertObjectiveRow(t, db, "m_ctf_null", "x1", map[string]any{"flag_captures": 2})
+	insertObjectiveRow(t, db, "m_ctf_kills", "x1", map[string]any{"flag_captures": 1, "flag_carriers_killed": 0})
+	insertObjectiveRow(t, db, "m_zones_zero", "x1", map[string]any{"zone_captures": 3, "zone_defensive_kills": 0})
+
+	rows, err := repo.LoadObjectiveColumnRows(context.Background(), []string{"m_ctf_null", "m_ctf_kills", "m_zones_zero"})
+	if err != nil {
+		t.Fatalf("LoadObjectiveColumnRows: %v", err)
+	}
+	got := map[string]bool{}
+	for _, r := range rows {
+		got[r.MatchID] = r.KillsMeasured
+	}
+	want := map[string]bool{"m_ctf_null": false, "m_ctf_kills": true, "m_zones_zero": true}
+	for id, w := range want {
+		if g, ok := got[id]; !ok || g != w {
+			t.Errorf("%s : KillsMeasured = %v (présent %v), want %v", id, g, ok, w)
+		}
+	}
+	// Même verdict par match que la lecture des Séries temporelles.
+	byMatch, err := repo.LoadKillsByMatch(context.Background(), []string{"m_ctf_null", "m_ctf_kills", "m_zones_zero"}, "x1")
+	if err != nil {
+		t.Fatalf("LoadKillsByMatch: %v", err)
+	}
+	for id, w := range want {
+		if byMatch[id].Measured != w {
+			t.Errorf("%s : Séries temporelles mesuré = %v, Escouade/Sessions = %v : deux définitions", id, byMatch[id].Measured, w)
+		}
+	}
+}

@@ -10,7 +10,7 @@ import type { SquadFormesBlock } from '@/lib/api/types'
 import { renderWithProviders } from '@/test/render-utils'
 
 import { buildObjectiveKillsOption, killsPlayerToken } from './objectiveKillsChart'
-import { buildObjectiveKillsModel } from './objectiveKills.logic'
+import { buildObjectiveKillsModel, hasObjectiveKills } from './objectiveKills.logic'
 import { ObjectiveKillsCard } from './ObjectiveKillsCard'
 import { OBJECTIVE_KILLS_TEXT } from './objectiveKillsText'
 
@@ -37,11 +37,14 @@ const BLOCK = {
   objective_kills: [
     {
       xuid: 'moi', totals: TOTALS, measured_matches: 2, kills: 6, per_match: 3,
-      matches: [{ match_id: 'm1', kills: 4 }, { match_id: 'm3', kills: 2 }],
+      matches: [
+        { match_id: 'm1', kills: 4, start_time: '2026-11-01T19:00:00Z', mode_label: 'Drapeau' },
+        { match_id: 'm3', kills: 2, start_time: '2026-11-01T19:20:00Z', mode_label: 'Bases' },
+      ],
     },
     {
       xuid: 'cop', totals: { flag_carriers_killed: 7 }, measured_matches: 1, kills: 7, per_match: 7,
-      matches: [{ match_id: 'm1', kills: 7 }],
+      matches: [{ match_id: 'm1', kills: 7, start_time: '2026-11-01T19:00:00Z', mode_label: 'Drapeau' }],
     },
   ],
 } as unknown as SquadFormesBlock
@@ -54,6 +57,18 @@ describe('buildObjectiveKillsModel', () => {
     const m = buildObjectiveKillsModel(BLOCK)!
     expect(m.matches.map((x) => x.matchId)).toEqual(['m1', 'm3'])
     expect(m.players.map((p) => p.values)).toEqual([[4, 2], [7, null]])
+  })
+
+  it('l’axe vient des entrées, non de `matches` du bloc : un match mesuré à zéro y figure', () => {
+    const zero = {
+      ...BLOCK,
+      matches: [],
+      objective_kills: [
+        { xuid: 'moi', totals: {}, measured_matches: 1, kills: 0, per_match: 0, matches: [{ match_id: 'z1', kills: 0, start_time: '2026-11-02T10:00:00Z' }] },
+      ],
+    } as unknown as SquadFormesBlock
+    expect(buildObjectiveKillsModel(zero)!.matches.map((x) => x.matchId)).toEqual(['z1'])
+    expect(hasObjectiveKills(zero)).toBe(true)
   })
 
   it('rien à dire : pas de modèle', () => {
@@ -91,6 +106,29 @@ describe('ObjectiveKillsCard', () => {
     // Chaque joueur a ses tuiles : le premier (Alpha) porte 4 porteurs de drapeau, le second (Bravo) 7.
     expect(within(totaux).getAllByText('Porteurs de drapeau éliminés').map((e) => e.nextElementSibling?.textContent)).toEqual(['4', '7'])
     expect(within(totaux).getByText('Aides sur le VIP').nextElementSibling).toHaveTextContent('3') // Bravo n'en a pas : une seule tuile
+  })
+
+  it('des matchs à objectif mesurés à zéro : « 0 par match à objectif » avec son dénominateur, pas l’état vide', async () => {
+    const zero = {
+      ...SOLO,
+      matches: [],
+      objective_kills: [
+        {
+          xuid: 'moi', totals: {}, measured_matches: 2, kills: 0, per_match: 0,
+          matches: [
+            { match_id: 'z1', kills: 0, start_time: '2026-11-02T10:00:00Z' },
+            { match_id: 'z2', kills: 0, start_time: '2026-11-02T10:10:00Z' },
+          ],
+        },
+      ],
+    } as unknown as SquadFormesBlock
+    renderWithProviders(<ObjectiveKillsCard block={zero} playerName={name} locale="fr" />)
+    await screen.findByTestId('echarts-mock')
+    expect(screen.queryByTestId('objective-kills-empty')).toBeNull()
+    const totaux = screen.getByTestId('objective-kills-totals')
+    expect(totaux).toHaveTextContent('Par match à objectif')
+    expect(totaux).toHaveTextContent('0')
+    expect(totaux).toHaveTextContent('2 matchs à objectif')
   })
 
   it('un joueur seul : pas de légende ni de nom répété', async () => {

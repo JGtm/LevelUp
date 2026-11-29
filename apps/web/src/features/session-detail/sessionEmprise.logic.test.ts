@@ -14,11 +14,13 @@ import { sessionRowKeys } from './_sections'
 import { MATCHES_2209, ME_GAMERTAG, session2209, sessionSolo } from './sessionEmprise.fixtures'
 import {
   buildSessionEmpriseModels,
+  drawnCards,
   sessionCardsPresence,
   sessionColumnBlocks,
   sessionColumnPresence,
   sessionMatchIndex,
   sessionPlayerName,
+  sessionScopeEmpties,
   type SessionColumnBlocks,
 } from './sessionEmprise.logic'
 
@@ -111,6 +113,24 @@ describe('sessionCardsPresence — une carte n’existe que si elle dessine quel
     expect(models({ available: false, unavailable_reason: 'unsupported', matches_measured: 0, matches_total: 6 }).objectiveGap).toBeNull()
     expect(models({ available: false, unavailable_reason: 'load_failed', matches_measured: 0, matches_total: 6 }).objectiveGap).toBe('objectiveUnavailable')
     expect(models(block2209()).objectiveGap).toBeNull()
+  })
+
+  it('éliminations d’objectif mesurées à zéro : la carte existe (« 0 par match à objectif »), le constat « aucun match à objectif » se tait', () => {
+    const solo = sessionSolo()
+    const formes = {
+      ...solo.formes!,
+      matches: [], // aucune feuille d'objectif publiée : toutes les valeurs sont nulles
+      objective_kills: [
+        { xuid: 'xj', totals: {}, measured_matches: 2, kills: 0, per_match: 0, matches: [{ match_id: 'a', kills: 0 }, { match_id: 'b', kills: 0 }] },
+      ],
+    } as SessionColumnBlocks['formes']
+    const col = { ...solo, formes }
+    const models = buildSessionEmpriseModels(col, () => '')
+    expect(models.objective).toBeNull()
+    expect(sessionColumnPresence(col).objective_kills).toBe(true)
+    expect(sessionScopeEmpties(col, models, drawnCards(col, models)).objective_balance).toBeUndefined()
+    // Sans éliminations mesurées, le constat reste.
+    expect(sessionScopeEmpties(solo, buildSessionEmpriseModels(solo, () => ''), drawnCards(solo, buildSessionEmpriseModels(solo, () => ''))).objective_balance).toBe('objective')
   })
 
   it('une session sans frag garde sa carte de répartition (constat) ; sans session, rien', () => {
