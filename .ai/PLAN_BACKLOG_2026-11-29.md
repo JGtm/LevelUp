@@ -246,12 +246,23 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F1 — objectifs : drapeau et zones
 
-- [ ] F1.1 (M) Grande bataille, 45 films sans calque de portages : règle de reconnaissance qui ne suppose pas que les
+- [x] F1.1 (M) Grande bataille, 45 films sans calque de portages : règle de reconnaissance qui ne suppose pas que les
       rafales comptent des captures ; mesure sur les 45 films et sur tout film hors drapeau (0 faux positif).
-- [ ] F1.2 (M) Porteurs faux au-delà de 8 sièges : porteur précédent bot arrivé en cours de match, premier occupant d'un
+      Sous-piste `drapeau` : le film de drapeau se reconnaît au script de mode déclaré dans son chunk 0 ; rafales = repli
+      quand l'appelant ne donne pas les scripts. Parc : 236 films déclarent le script (190 reconnus avant, 236 après), 0
+      faux positif sur les 1 221 autres ; 4 contrôles hors drapeau décodés identiques ; 8 films : 168 -> 216 joueurs justes
+      sur 226, erreur du temps de porteur 1 333 s -> 256 s. Mesuré sans les scripts côté LevelUp : à remesurer en G.2.
+- [x] F1.2 (M) Porteurs faux au-delà de 8 sièges : porteur précédent bot arrivé en cours de match, premier occupant d'un
       siège non nommé, cartes à 6 socles.
-- [ ] F1.3 (S) `carrierTeamUnknown` renommé selon ce qu'il mesure (schéma).
-- [ ] F1.4 (S) `gaugeReads` et compteurs de rejet de la jauge sur la même base (schéma).
+      Premier occupant non nommé `[x]` : nommé par l'entrée de l'entité (compteur `namedByEntry`), 13 films, 80 prises ;
+      12 films décodés, 147 -> 157 joueurs justes sur 172, aucun juste devenu faux. Bot arrivé en cours `[x]` : sa vie se
+      range sous son `bid`, `noTrack` 1 -> 0 et 3 -> 0. Six socles `[!]` : non reproduit (10 films, six drapeaux publiés
+      partout, `5f90df2e` décodé inchangé). Restes : 2 films dont l'occupant est un bot que rien ne nomme (Découvertes).
+- [x] F1.3 (S) `carrierTeamUnknown` renommé selon ce qu'il mesure (schéma). Nom neuf `flagNotNamedByTeam` (32 = 32 sur `390b1de5`,
+      recontrôlé) ; l'ancien reste au schéma, déprécié, et s'écrit en double pendant la v1.x (décision du pilote, D-18 : un
+      lecteur qui ignore le nom neuf ne doit pas lire 0) : fait à l'intégration F6.1.
+- [x] F1.4 (S) `gaugeReads` et compteurs de rejet de la jauge sur la même base (schéma). `gaugeWalkReads` existait ; `gaugeReadsPlaced` ajouté :
+      259 + 247 = 506 = 7 + 18 + 0 + 481 sur `390b1de5` (recontrôlé par le pilote dans le document).
 - [ ] F1.5 (M à L) Marqueurs d'objectifs : la lettre des zones de `piste/bl-zones` intégrée, état et équipe des marqueurs
       publiés, deux compteurs de couverture, compteur d'accord avec le rang dans `coverage.zones` ; compteurs de zones des
       anciens builds bornés par build (lecteur Go des définitions, Rust de Den en témoin, crédit).
@@ -290,10 +301,11 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       film n'écrit aucune position pour lui ; la position de départ est dans l'état de création, que le décodeur ne lit
       qu'en partie : compteur `coverage.tracks.bodiesWithoutPosition` ajouté, aucune vie publiée (R-3 : pas de vie sans
       points, qui toucherait les lecteurs web). Le critère « 145 vies sur `fb1a1a72` » n'est pas atteignable (cause A).
-- [ ] F4.2 (S) « Vies publiées sans identité » sur 4 films du banc : compte par film et par occupant, absence de lecture ou
+- [x] F4.2 (S) « Vies publiées sans identité » sur 4 films du banc : compte par film et par occupant, absence de lecture ou
       état normal du jeu. Sous-piste `vies` : au parc, 1 466 vies sans nom, toutes dans 5 films sans section
       d'identification (état normal du format) ; l'alerte devient un avertissement qui nomme la cause dans ce seul cas.
-      Reste : 3 des 4 films du banc non décodés (plafond de décodages atteint), relance de l'agent autorisée sur ces 3.
+      Les 3 autres films : `51101d1d` lu sans roster (état normal, avertissement aussi), `01e1f945` et `9f57c612` sans vie
+      sans nom en décodage complet (artefact des options du banc, déduit). Commit `af68827`, sans changement de sortie.
 - [x] F4.3 (S) Cinq pièces montées sans porteur sur trois films : cause, correctif ou repli nommé. Cause : la fusion des
       relais ne gardait pas la clé de la vie fondue ; corrigé (`a808c389` 2 -> 0, `47d20b5d` 2 -> 1). Restes nommés : 1 pièce
       de `d22a5577` (châssis né et détruit entre deux images-clés, vérifié) et 1 de `47d20b5d` (même nature, déduit).
@@ -343,6 +355,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       `TestLesPositionsSuiventLaMarcheSurLaMiniBobine` dont l'assertion « slot 529 hors bande » se réécrit : vrai corps),
       `revision` (`TestChaqueRevisionEgaleSonGolden/grammar`), `replay` (`TestContractFixturesMatchCommitted`,
       `TestDocumentShapeMatchesGolden`, `TestGoldenAssembly`, `TestGoldenBuildsAssembly`) ; `grammar.Rev` monte.
+      Rouges attendus de `drapeau` : `internal/facts/objectives` (`TestObjectivesRevSuitLaSortie`), `revision`
+      (`TestChaqueRevisionEgaleSonGolden/objectives`), `replay` (`TestDocumentShapeMatchesGolden`) ; `objectives.Rev` monte.
 - [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
@@ -356,7 +370,9 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       compteurs par famille que la brique publie (sous-piste « vies » du décodeur : un socle publié n'a pas de famille
       aujourd'hui, étape 0). Partie décodeur faite (sous-piste `vies`, commit `7d6ae91`) : `coverage.padDating.families` et
       `coverage.groundWeapons.families`, somme des familles = total sur deux films ; reste la comparaison dans l'outil.
-- [ ] G.2 (S) Montée du `require` à v1.7.0 ; liste des champs « servis seuls » : n'y restent que les champs calculés par
+- [ ] G.2 (S) Montée du `require` à v1.7.0 ; appel `replaybuild/matchfacts.go:156` vers `EntreeDuDrapeauAvecScripts`
+      (scripts du film passés au drapeau), 2 ou 3 des 46 films remesurés ; lecteurs LevelUp d'un porteur `bid(N.0)` au lieu
+      d'un xuid (temps de porteur, placement des vies) contrôlés ; liste des champs « servis seuls » : n'y restent que les champs calculés par
       LevelUp à la requête (`ShieldCycles` et voisins), chacun avec son motif.
 - [ ] G.3 (S, sans attendre F6 : F7.2 ; réduit par l'étape 0 : `hits.go`, le mapper, le persister et `ConfigureFilmAccuracy`
       n'existent plus, recontrôlé) Retrait de la table vide `match_weapon_hit_distance` par migration, et de ses dernières
@@ -392,6 +408,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 ## 9. Découvertes
 
 - (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (drapeau) Nommage d'un bot par l'entrée de l'entité : 2 films gardent des prises sans nom (6 et 5).
+- (drapeau) Le sync (`PortagesAuSync`) ne nomme pas par l'entrée : ses portages peuvent différer du document sur ces prises.
 - (étape 0) `replay_weapon_labels_completion_test.go` porte un chemin du poste en dur (lié à E.5).
 - (étape 0) `scripts/check_test_baseline.sh` porte encore des pseudos dans un commentaire (lié à E.4).
 
@@ -412,3 +430,7 @@ piste dont la dépendance est close.
 - 2026-11-29 — sous-piste `vies` rendue et recontrôlée (17 tests neufs verts, `go vet` et `gofmt` vides, aucun xuid dans le
   diff, vies recomptées sur deux films) : F4.1, F4.3, F4.4 faits (cause A de F4.1 `[!]`), partie décodeur de G.1b faite ;
   F4.2 relancée sur 3 films. Le compteur des corps sans position n'est vérifié que par test : à recompter en F6.
+- 2026-11-29 — sous-piste `drapeau` rendue et recontrôlée (60 tests neufs verts, `go vet` et `gofmt` vides, aucun xuid,
+  compteurs relus dans un document) : F1.1 à F1.4 faits, six socles `[!]` non reproduit ; F4.2 close. Décision du pilote :
+  `carrierTeamUnknown` s'écrit en double pendant la v1.x. Vague 2 lancée : `zones` (F1.5) et `outils` (F8.1, F5.2, F5.4,
+  F5.3), Sonnet ; `gestes` attend la fin de `score` (mêmes fichiers d'actions de score).
