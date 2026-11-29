@@ -279,9 +279,13 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       sans nom prouvé, rien n'est publié et l'item est `[!]` avec la preuve.
       Sous-piste `score` : aucun script d'Assaut multijoueur dans les 548 tags de script de l'installation, aucun nom
       d'explosion ni de bonus ; rien publié ; verdict « incomplet » juste sur les 8 films d'Assaut.
-- [ ] F2.2 (L, Opus) Arbre des actions sur la version précédant `HI_1_11_0` : table des genres de la vue A de `HI_1_10_0`.
+- [!] F2.2 (L, Opus) Arbre des actions sur la version précédant `HI_1_11_0` : table des genres de la vue A de `HI_1_10_0`.
       Écartés : largeur constante, quatre genres courts seuls, insertion avant le genre 107. Instrument par genre accordé
-      par le pilote (6 décodages au plus, hors code de production), en cours.
+      par le pilote (6 décodages, hors code de production). Cause principale située : le tir (genre 36) ; lire son poids de
+      composante sur 13 bits au lieu de 16 rend justes 214 fins fausses sur 272 (`d91e85b4`) et 642 sur 847 (`1c5c10cc`), mais
+      casse 3 listes prouvées sur 3 015, écart rattaché à aucun champ : pas de correction (R-1). Abandon en l'état décidé par
+      le pilote (33 films 1.10, verdict « incomplet » juste) ; reprise possible avec le lecteur du tir d'un exécutable 1.10
+      (relevés `dec-v170-recup/score/f22/`, au registre des reports à la clôture).
 - [!] F2.3 (L, Opus) 34 Grandes batailles à drapeau : source du groupe de scripts dans les fichiers du jeu.
       Aucun script d'évènements de mode dans l'installation (558 noms `.lua`, contrôle positif tenu) ; le film ne porte que
       les noms. Abandon décidé par le pilote (résultat négatif prouvé, section 8) : ni appel à l'API ni piste par hachage.
@@ -291,12 +295,12 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F3 — builds anciens et grammaire
 
-- [ ] F3.1 (M) Genres 13, 27, 93 et 117 : abstentions de 27 en 1.12 et 117 en 1.11 levées sur d'autres films ; largeurs en
+- [x] F3.1 (M) Genres 13, 27, 93 et 117 : abstentions de 27 en 1.12 et 117 en 1.11 levées sur d'autres films ; largeurs en
       1.10 cherchées.
       Genre 117 sur 1.11 `[x]` : 37 trames arrêtées sur 12 films, toutes fermées au bit ; `9d293550` et `e3a2c1e9` passent à
       « lecture complète » (recontrôlé dans les documents), somme des actions = score de l'API pour 26 sur 26 et 24 sur 24.
       Commit `c732088`. Genre 27 sur 1.12 `[!]` : 3 trames sur 145 films, sous le seuil de cinq. 13 et 93 : rien à lever.
-      Partie 1.10 : avec F2.2, en cours. La chronique (`replay/document_chronicle.go:4904`) se corrige en F6.
+      Partie 1.10 `[!]` : voir F2.2. La chronique (`replay/document_chronicle.go:4904`) se corrige en F6.
 - [ ] F3.2 (M) Nom court des répliques avant `HI_1_12_0` : décalage prouvé par build (hachage ou accord à 100 % sur un
       échantillon large), garde de build ouverte là où c'est prouvé.
 - [ ] F3.3 (M) Limites des calques v1.6.x et découvertes des gestes : gestes sur 1.9 à 1.11 ; accroupis et glissades
@@ -457,3 +461,5 @@ piste dont la dépendance est close.
 - 2026-11-29 — sous-piste `score` : F3.4 fait, genre 117 sur 1.11 fait (recontrôlés : 18 tests verts, aucun xuid, deux
   films passés à « complet » dans les documents) ; F2.1 et F2.3 `[!]` sur preuve négative ; F2.2 et la partie 1.10 de F3.1
   relancées avec un instrument par genre, borné à 6 décodages.
+- 2026-11-29 — sous-piste `score` close : F2.2 et la partie 1.10 de F3.1 `[!]` (hypothèse des 13 bits, 3 lectures prouvées
+  cassées) ; abandon en l'état décidé par le pilote. Sous-piste `gestes` lancée (F3.5, F3.3, F3.2 ; Sonnet).
