@@ -5,9 +5,14 @@ package halo_5
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
 	"testing"
 
 	"levelup/go-api/internal/domain"
+
+	"github.com/JGtm/halo-api/halo5"
 )
 
 func collectWithLimit(t *testing.T, src CaptureSource, known map[string]bool, limit domain.HistoryLimit) ([]string, CaptureStats) {
@@ -83,5 +88,28 @@ func TestCapturePageAt_LimiteNombreDeMatchs(t *testing.T) {
 	batches, hasMore, err = CapturePageAt(context.Background(), src, jgtmViewer(), idResolver, nil, opts, 25, 25, seen, stats)
 	if err != nil || hasMore || len(batches) != 5 || !stats.HistoryEnd {
 		t.Errorf("page 25 : %d batches, hasMore %v, fin vue %v, err %v, want 5, faux, vrai", len(batches), hasMore, stats.HistoryEnd, err)
+	}
+}
+
+// Un match dont la date de fin est inconnue n'est jamais exclu par « depuis le » : une date inconnue ne se
+// lit pas comme « avant la limite » (sinon la collecte s'arrête sur lui et l'historique se range complet à tort).
+func TestCollectRecentMatches_DateInconnueNExclutPas(t *testing.T) {
+	list := ids("m", 10)
+	parts := make([]string, len(list))
+	for i, id := range list {
+		parts[i] = strings.Replace(matchJSONMode(id, 1), `"ISO8601Date":"2023-04-05T00:00:00Z"`, `"ISO8601Date":""`, 1)
+	}
+	raw := fmt.Sprintf(`{"Start":0,"Count":10,"ResultCount":10,"Results":[%s]}`, strings.Join(parts, ","))
+	var resp halo5.H5MatchesResponse
+	if err := json.Unmarshal([]byte(raw), &resp); err != nil {
+		t.Fatal(err)
+	}
+	src := &countingSource{fakeH5Source: &fakeH5Source{pages: map[int]*halo5.H5MatchesResponse{0: &resp}}}
+	got, stats := collectWithLimit(t, src, nil, domain.HistoryLimit{Kind: domain.HistoryLimitSince, Since: "2026-01-01"})
+	if len(got) != 10 {
+		t.Errorf("%d collectés, want les 10 (aucune date connue, aucune exclusion)", len(got))
+	}
+	if stats.HistoryEnd && len(got) < 10 {
+		t.Error("la fin de l'historique est vue sur une date inconnue")
 	}
 }

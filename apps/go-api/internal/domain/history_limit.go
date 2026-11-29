@@ -128,7 +128,8 @@ func (l HistoryLimit) Excludes(pos int, startTime string) bool {
 			return false
 		}
 		at, err := time.Parse(time.RFC3339, startTime)
-		return err == nil && at.UTC().Before(since)
+		// La date zéro (« 0001-01-01 ») est la forme d'une date inconnue : elle n'exclut pas non plus.
+		return err == nil && !at.IsZero() && at.UTC().Before(since)
 	default:
 		return false
 	}

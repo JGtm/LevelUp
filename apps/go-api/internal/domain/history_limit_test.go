@@ -82,6 +82,7 @@ func TestHistoryLimit_Excludes(t *testing.T) {
 		{"2027-01-01T10:00:00.123456Z", false}, // fractions de seconde
 		{"", false},                            // inconnue : jamais exclue
 		{"pas une date", false},
+		{"0001-01-01T00:00:00Z", false}, // la date zéro est une date inconnue
 	} {
 		if got := since.Excludes(0, c.start); got != c.want {
 			t.Errorf("since:2026-06-01, début %q : %v, want %v", c.start, got, c.want)

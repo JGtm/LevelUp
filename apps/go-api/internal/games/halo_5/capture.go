@@ -278,7 +278,7 @@ func capturePage(
 	}
 	for i := range summaries {
 		s := summaries[i]
-		if opts.HistoryLimit.Excludes(start+i, s.StartedAtUTC.UTC().Format(time.RFC3339)) {
+		if opts.HistoryLimit.Excludes(start+i, startTimeText(s.StartedAtUTC)) {
 			// La liste va du plus récent au plus ancien : tout ce qui suit est hors de la limite.
 			stats.HistoryEnd = true
 			return batches, false, nil
@@ -324,6 +324,15 @@ func capturePage(
 	// Une page partielle ne dit rien : l'API peut en rendre une avant la fin de la liste. La fin n'est vue
 	// que sur une page vide (ci-dessus), un appel de plus que sur une page incomplète.
 	return batches, true, nil
+}
+
+// startTimeText écrit le début d'un match en RFC 3339 pour la limite d'historique ; vide quand il est inconnu
+// (le mapper rend la date zéro d'une fin inconnue) : une date inconnue n'exclut jamais.
+func startTimeText(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
 }
 
 // noteListEntry retient l'identifiant d'une entrée de tête de liste : la tête (position 0) et, tant que
