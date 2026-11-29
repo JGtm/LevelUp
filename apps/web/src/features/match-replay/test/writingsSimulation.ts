@@ -57,7 +57,7 @@ export interface SimulationReport {
   placeChanges: number
   /** Le plus grand nombre de changements de place d'un seul écrit. */
   worstPlaceChanges: number
-  /** Masqué-affiché-masqué, ou complet-abrégé-complet, en moins de `FLICKER_FRAMES` images. */
+  /** Masqué-affiché-masqué, ou complet-abrégé-complet, en moins de `FLICKER_DRAWS` images. */
   flickers: number
   /** La plus courte durée (en images) de l'état intermédiaire d'un X-Y-X ; `Infinity` quand il n'y en a pas. */
   shortestSwing: number
@@ -76,7 +76,7 @@ export interface SimulationReport {
  * d'un dixième de seconde. Une place qui se referme de force juste après un retour reste possible (deux pions qui se croisent à
  * deux pixels par image) ; la règle la rend rare et jamais d'une image.
  */
-export const FLICKER_FRAMES = 5
+export const FLICKER_DRAWS = 5
 
 function bubbleText(i: number): string {
   return ['Ennemi en vue !', 'Je m’en occupe.', 'Ils reculent, poussez !', 'On les tient !'][i % 4]
@@ -179,7 +179,7 @@ export function simulate(shape: SimulationShape, layout: (input: LayoutInput) =>
   }
   for (const states of nameStates.values()) {
     for (const n of swingsOf(states)) {
-      if (n < FLICKER_FRAMES) report.flickers++
+      if (n < FLICKER_DRAWS) report.flickers++
       report.shortestSwing = Math.min(report.shortestSwing, n)
     }
     for (let i = 1; i < states.length; i++) if ((states[i] === -1) !== (states[i - 1] === -1)) report.nameTransitions++
