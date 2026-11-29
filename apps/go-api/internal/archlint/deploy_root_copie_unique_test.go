@@ -73,7 +73,7 @@ func TestAucuneAutreCopieDuCheminDuJeu(t *testing.T) {
 	if len(violations) > 0 {
 		sort.Strings(violations)
 		t.Errorf("le chemin de l'installation du jeu est écrit hors de sa source canonique "+
-			"(libs/himap/himap/deploy_root.go) — passer par himap.DeployRoot et himap.LevelsDir :\n  %s",
+			"(himap/deploy_root.go, brique des images de carte) — passer par himap.DeployRoot et himap.LevelsDir :\n  %s",
 			strings.Join(violations, "\n  "))
 	}
 }

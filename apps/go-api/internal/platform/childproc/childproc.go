@@ -15,7 +15,7 @@
 // (cmd.StdoutPipe, cmd.Stdout = tampon) la garde. Un enfant qui a besoin d'une console propre, ou
 // qui doit en partager une, n'est pas lance ici.
 //
-// GARDE-RAIL. Tout lancement de processus sous internal/ passe par ce paquet
+// GARDE-RAIL. Tout lancement de processus sous internal/ et pkg/ passe par ce paquet
 // (archlint/childproc_single_spawn_test.go) : un `exec.Command` direct reouvre la fenetre.
 package childproc
 

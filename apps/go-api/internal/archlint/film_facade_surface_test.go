@@ -526,8 +526,8 @@ func TestSurfaceDeLaFacadeDuDecodeur(t *testing.T) {
 			"Ce test rougit DANS LES DEUX SENS : au-dessus, la frontiere a grossi (c est ce que "+
 			"le compteur mesure) ; en dessous, baisser la constante DANS CE COMMIT — un plafond "+
 			"laisse au-dessus de la mesure reconstitue une marge en silence.\n%s\n"+
-			"Controle croise : grep -cE '^(const|type|var|func) [A-Z]' apps/go-api/%s",
-			total, plafondSurfaceFacade, exigenceDeJustificationDatee, cheminDeLaFacade)
+			"Controle croise : grep -cE '^(const|type|var|func) [A-Z]' decfilm/decfilm.go (a la racine du depot de la brique du decodeur, pas sous apps/go-api)",
+			total, plafondSurfaceFacade, exigenceDeJustificationDatee)
 	}
 	for famille, n := range parFamille {
 		plafond, connue := plafondsParFamilleFacade[famille]
@@ -555,7 +555,7 @@ func TestSurfaceDeReplayCiteeHorsDuDecodeur(t *testing.T) {
 	ids := identifiantsReplayHorsDuDecodeur(t)
 	if len(ids) == 0 {
 		t.Fatal("zero identifiant `replay.<Symbole>` lu hors de `film/` : le compteur ne compte plus " +
-			"rien (perimetre de balayage casse). `film/replay` est cite par une trentaine de " +
+			"rien (perimetre de balayage casse). `replay` (brique du decodeur) est cite par une trentaine de " +
 			"paquets — un zero est une panne, pas une victoire.")
 	}
 	if len(ids) != plafondSurfaceReplay {
@@ -564,7 +564,7 @@ func TestSurfaceDeReplayCiteeHorsDuDecodeur(t *testing.T) {
 		if len(apercu) > 12 {
 			apercu = apercu[:12]
 		}
-		t.Errorf("surface de `film/replay` citee hors du decodeur : %d identifiants distincts, "+
+		t.Errorf("surface de `replay` (brique du decodeur) citee par apps/go-api : %d identifiants distincts, "+
 			"plafond gele a %d.\nCe test rougit DANS LES DEUX SENS (cf. en-tete).\n%s\n"+
 			"Controle croise : find apps/go-api -name '*.go' -not -path '*/film/*' -print0 "+
 			"| xargs -0 grep -hoE '\\breplay\\.[A-Z][A-Za-z0-9_]*' | sort -u | wc -l\n"+

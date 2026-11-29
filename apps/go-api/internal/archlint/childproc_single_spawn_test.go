@@ -7,11 +7,12 @@
 // nu ouvre une fenêtre par enfant ; cas mesurés le 2026-11-02). Un `exec.Command` direct perd cette
 // garantie. Le paquet n'explique pas, à lui seul, une fenêtre vue sur l'application installée.
 //
-// INTERDIT dans internal/ et dans les briques (hors _test.go) : un appel `exec.Command` /
+// INTERDIT dans internal/, pkg/ et dans les briques (hors _test.go) : un appel `exec.Command` /
 // `exec.CommandContext`, hors du paquet childproc. Les chemins `libs/<brique>` sont des clés de
 // garde-rail, pas un dossier du dépôt : `internal/briques` les résout vers le dépôt de chaque brique
 // (cache de modules ou espace de travail local). Une racine introuvable fait échouer le test. Les
-// outils de cmd/ ont une console et ne sont pas visés.
+// outils de cmd/ ont une console et ne sont pas visés ; pkg/ n'est pas un outil : ses paquets (la
+// sauvegarde restic de duckdbbackup) tournent dans le serveur et passent par childproc.
 package archlint
 
 import (
@@ -25,8 +26,9 @@ import (
 // childprocPackageDir : le seul paquet qui appelle exec.Command*.
 const childprocPackageDir = "internal/platform/childproc/"
 
-// childprocSpawnRoots : le code que le serveur embarque (cmd/ et pkg/ sont des outils).
-var childprocSpawnRoots = []string{"internal", "libs/film", "libs/gamefiles", "libs/haloapi", "libs/himap"}
+// childprocSpawnRoots : le code que le serveur embarque (internal/, pkg/ et les briques) ; cmd/ est fait
+// d'outils en ligne de commande, qui ont leur console.
+var childprocSpawnRoots = []string{"internal", "pkg", "libs/film", "libs/gamefiles", "libs/haloapi", "libs/himap"}
 
 // childprocSpawnAllowlist : fichiers tolérés, avec la raison. Entrée = « fichier : raison, date ».
 var childprocSpawnAllowlist = map[string]string{

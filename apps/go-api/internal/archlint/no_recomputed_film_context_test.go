@@ -157,7 +157,7 @@ func TestContexteFilmCalculeUneFois(t *testing.T) {
 	sort.Strings(enTrop)
 	sort.Strings(morts)
 	if len(enTrop) > 0 {
-		t.Errorf("un balayage recalcule ce que `filmdec.FilmContext` porte deja :\n  %s\n"+
+		t.Errorf("un balayage recalcule ce que `grammar.FilmContext` porte deja :\n  %s\n"+
 			"La bande de slots bipede, le decoupage d'i0 et le registre chunk_00 se calculent UNE "+
 			"fois par film (lot 2 de PLAN_CUISSON_PERF) : faire descendre le `*FilmContext` "+
 			"jusqu'a ce balayage, et les lire par `fc.BipedSlots()` / `fc.I0Layout()` / "+
@@ -221,7 +221,7 @@ func TestRegistreAnalyseParLeContexteSeul(t *testing.T) {
 	sort.Strings(morts)
 	if len(enTrop) > 0 {
 		t.Errorf("le registre du film est analyse hors du contexte :\n  %s\n"+
-			"Le registre chunk_00 s'analyse UNE fois par film, dans `filmdec.FilmContext` "+
+			"Le registre chunk_00 s'analyse UNE fois par film, dans `grammar.FilmContext` "+
 			"(lot 2 de PLAN_CUISSON_PERF) : lire `fc.Registry()` ou l'accesseur d'archetype qui "+
 			"va avec, plutot que de refaire l'analyse.", strings.Join(enTrop, "\n  "))
 	}

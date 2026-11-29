@@ -176,11 +176,17 @@ var valeurJoueursApparies = []string{
 }
 
 // valeursDeGrille : ce que la grille du document change sur ce film, mesuré à chaque pas de cuisson que LevelUp a
-// pratiqué. FrameCount et DurationMS suivent le pas ; T0FilmMS est le coup d envoi mesuré dans le film (le premier
-// mouvement, daté à l image du pas ; depuis le décodeur v1.5.0, le coup d envoi est lu à l horloge de la première manche,
-// 348 ms plus tôt sur ce film : écart voulu, décision du corpus `t0FilmMs`) ; Courbe est la SEULE courbe d équipe publiée sur ce film, frame par frame — les
+// pratiqué. FrameCount et DurationMS suivent le pas ; T0FilmMS est le coup d envoi mesuré dans le film : depuis le
+// décodeur v1.5.0 il est lu à l horloge de la première manche, et il ne dépend pas du pas (34 819 ms aux deux pas ;
+// la ligne de 100 ms portait 35 170 ms, mesuré avant la v1.5.0 : écart voulu, décision du corpus `t0FilmMs`) ;
+// Courbe est la SEULE courbe d équipe publiée sur ce film, frame par frame — les
 // trois captures, dont le dernier point vaut le score du vainqueur à l API (3). Un pas sans mesure fait échouer le
 // test : la figer avant de changer la cadence.
+//
+// Le pas de 100 ms ne tourne dans aucun test : l ouvrier réel cuit au pas courant de LevelUp, et son processus ne
+// reçoit pas de pas imposé. Sa ligne a été REMESURÉE le 2026-11-29 en construisant ce film dans le processus du
+// test (`Builder.WithFrameInterval(100)`, mêmes morceaux, mêmes faits) : 781 images, 78 100 ms, coup d envoi 34 819 ms ;
+// la même mesure au pas de 33 ms rend la ligne de 33 ms à l identique, ce qui valide la méthode.
 type valeursDeGrille struct {
 	FrameCount int
 	DureeMS    int
@@ -189,7 +195,7 @@ type valeursDeGrille struct {
 }
 
 var valeursParPas = map[int]valeursDeGrille{
-	100: {781, 78100, 35170, []replaydoc.ScoreTick{{T: 195, V: 1}, {T: 485, V: 2}, {T: 706, V: 3}}},
+	100: {781, 78100, 34819, []replaydoc.ScoreTick{{T: 195, V: 1}, {T: 485, V: 2}, {T: 706, V: 3}}},
 	33:  {2366, 78078, 34819, []replaydoc.ScoreTick{{T: 591, V: 1}, {T: 1470, V: 2}, {T: 2141, V: 3}}},
 }
 

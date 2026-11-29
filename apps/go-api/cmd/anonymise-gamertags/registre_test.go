@@ -24,6 +24,7 @@ import (
 	"io/fs"
 	"math/bits"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -48,6 +49,40 @@ var cheminRegistreApps = filepath.Join("apps", "go-api", "cmd", "anonymise-gamer
 // dossiersNonSuivis : dossiers que git ne suit pas (dependances, sorties de build) et que le
 // balayage de `apps/` ne lit pas.
 var dossiersNonSuivis = map[string]bool{".git": true, "node_modules": true, "target": true, "dist": true}
+
+// fichiersSuivis rend les fichiers que git suit sous `sousDossier` (relatif a la racine du depot), en chemins
+// relatifs a ce dossier, separateurs `/`. Les executables, journaux et caches locaux, que git ignore, n'ont
+// pas a passer ce garde-rail : seul ce qui se publie compte. Hors d'un depot git (archive de sources), le
+// test est saute plutot que de balayer des fichiers locaux.
+func fichiersSuivis(t *testing.T, sousDossier string) map[string]bool {
+	t.Helper()
+	if err := exec.Command("git", "-C", racineDuDepot, "rev-parse", "--is-inside-work-tree").Run(); err != nil {
+		t.Skipf("pas de depot git sous %s (%v) : les fichiers suivis ne se listent pas", racineDuDepot, err)
+	}
+	sortie, err := exec.Command("git", "-C", racineDuDepot, "ls-files", "-z", "--", sousDossier).Output()
+	if err != nil {
+		t.Fatalf("git ls-files %s : %v", sousDossier, err)
+	}
+	suivis := map[string]bool{}
+	for _, f := range strings.Split(string(sortie), "\x00") {
+		if rel, ok := strings.CutPrefix(f, sousDossier+"/"); ok {
+			suivis[rel] = true
+		}
+	}
+	if len(suivis) == 0 {
+		t.Fatalf("git ne suit aucun fichier sous %s : liste vide, garde-rail aveugle", sousDossier)
+	}
+	return suivis
+}
+
+// estSuivi dit si le fichier `p`, sous `racine`, est dans `suivis` (nil : tout est suivi).
+func estSuivi(racine, p string, suivis map[string]bool) bool {
+	if suivis == nil {
+		return true
+	}
+	rel, err := filepath.Rel(racine, p)
+	return err == nil && suivis[filepath.ToSlash(rel)]
+}
 
 // nombresHorsXuid : nombres de seize chiffres qui tombent dans la plage des xuids sans en etre, nommes
 // un a un avec leur raison. Une ligne n exempte que le nombre exact. Les parties decimales d un flottant
@@ -157,8 +192,9 @@ func lireTexte(chemin string, extensions map[string]bool) ([]byte, error) {
 }
 
 // xuidsHorsRegistre parcourt les fichiers texte (`extensions`) sous `racine` et rend, par fichier, les
-// xuids de la plage que le registre ne porte pas.
-func xuidsHorsRegistre(racine string, registre map[uint64]bool, extensions map[string]bool) (map[string][]string, error) {
+// xuids de la plage que le registre ne porte pas. `suivis` (chemins relatifs a `racine`, separateurs `/`)
+// limite le balayage aux fichiers que git suit ; nil balaye tout le dossier.
+func xuidsHorsRegistre(racine string, registre map[uint64]bool, extensions, suivis map[string]bool) (map[string][]string, error) {
 	hors := map[string][]string{}
 	err := filepath.WalkDir(racine, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -168,6 +204,9 @@ func xuidsHorsRegistre(racine string, registre map[uint64]bool, extensions map[s
 			if dossiersNonSuivis[d.Name()] {
 				return filepath.SkipDir
 			}
+			return nil
+		}
+		if !estSuivi(racine, p, suivis) {
 			return nil
 		}
 		brut, err := lireTexte(p, extensions)
@@ -263,7 +302,7 @@ func lireRegistres(racine string) (map[uint64]bool, error) {
 }
 
 // TestLesXuidsDesFixturesSontFictifs : aucun xuid de la plage, hors registres, dans les fichiers
-// texte de `libs/film` ni dans ceux de `apps/` (les `.gz` lus decompresses).
+// texte de `libs/film` ni dans ceux de `apps/` que git suit (les `.gz` lus decompresses).
 func TestLesXuidsDesFixturesSontFictifs(t *testing.T) {
 	registre, err := lireRegistres(racineDuDepot)
 	if err != nil {
@@ -273,8 +312,9 @@ func TestLesXuidsDesFixturesSontFictifs(t *testing.T) {
 	for _, cible := range []struct {
 		dossier    string
 		extensions map[string]bool
-	}{{dossierDeLaBrique(t), extensionsTexte}, {filepath.Join(racineDuDepot, "apps"), extensionsTexteApps}} {
-		h, err := xuidsHorsRegistre(cible.dossier, registre, cible.extensions)
+		suivis     map[string]bool
+	}{{dossierDeLaBrique(t), extensionsTexte, nil}, {filepath.Join(racineDuDepot, "apps"), extensionsTexteApps, fichiersSuivis(t, "apps")}} {
+		h, err := xuidsHorsRegistre(cible.dossier, registre, cible.extensions, cible.suivis)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -319,7 +359,7 @@ func TestLeGardeRailVoitUnXuidHorsRegistre(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dossier, "x.bin"), []byte(dehors), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	hors, err := xuidsHorsRegistre(dossier, map[uint64]bool{v: true}, extensionsTexte)
+	hors, err := xuidsHorsRegistre(dossier, map[uint64]bool{v: true}, extensionsTexte, nil)
 	if err != nil || len(hors) != 1 {
 		t.Fatalf("hors registre : %v (%v)", hors, err)
 	}
@@ -357,7 +397,7 @@ func TestLeGardeRailLitLesGzIgnoreLesFlottantsEtLesDossiersNonSuivis(t *testing.
 	ecrire(t, filepath.Join(dossier, "e.txt"), "nomme "+nomme+"\n")
 	nombresHorsXuid[nomme] = "nombre de test"
 	t.Cleanup(func() { delete(nombresHorsXuid, nomme) })
-	hors, err := xuidsHorsRegistre(dossier, map[uint64]bool{}, extensionsTexteApps)
+	hors, err := xuidsHorsRegistre(dossier, map[uint64]bool{}, extensionsTexteApps, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

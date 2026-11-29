@@ -35,7 +35,7 @@ package migration
 // bonus vont dans `powerup_pickups_json` (anonymes par construction), JAMAIS dans
 // `pad_pickups`. Cf. internal/games/halo_infinite/film/replay/usage_summary.go.
 //
-// ─── APPEND-ONLY, MÊME UNITÉ DE GÉNÉRATION QUE match_weapon_hit_distance ───────────────────
+// ─── APPEND-ONLY, MÊME UNITÉ DE GÉNÉRATION QUE match_weapon_shots ───────────────────────
 //
 // PK technique `id`, `written_at`, INSERT purs (ADR 0026/0030 : aucun UPDATE/DELETE/ON
 // CONFLICT). L'unité de production est L'ARTEFACT ENTIER : les vues `_latest` retiennent LA

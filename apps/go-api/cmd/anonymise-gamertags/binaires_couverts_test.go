@@ -81,25 +81,6 @@ var binairesCouvertsApps = []binaireCouvert{
 		"charge utile et signature de test de l updater : octets sans identifiant de joueur"},
 }
 
-// sortiesDeCINonSuivies : fichiers que le job de test de la CI ecrit dans `apps/go-api` (journal JSONL du lot,
-// profil de couverture) ; git ne les suit pas, le balayage ne les lit pas.
-var sortiesDeCINonSuivies = regexp.MustCompile(`^go-api/(baseline_[A-Za-z0-9_.-]+\.jsonl|coverage\.[A-Za-z0-9_.-]+\.raw)$`)
-
-// serveurDeLaCoquilleNonSuivi : le serveur Go que la coquille de bureau embarque comme sidecar
-// (`apps/desktop/src-tauri/binaries/*.exe`). Il n est jamais suivi par git (`.gitignore`, ligne
-// `apps/desktop/src-tauri/binaries/*.exe`, tenue par TestLeMotifDuServeurSuitLeGitignore) : c est une
-// sortie de build, que `make desktop-test` pose VIDE (`apps/desktop/src-tauri/build.rs`, serveur factice
-// hors release) et que `scripts/desktop-dev.ps1` remplace par le vrai serveur. Le balayage porte sur les
-// fichiers SUIVIS : ce chemin n y entre pas, qu il soit vide ou plein. Le retirer a la main apres chaque
-// `make desktop-test` (ancienne parade) ou ajouter une ligne de couverture a un fichier que git ignore
-// seraient deux facons de masquer le meme fait ; le motif suit donc l ignore de git, au chemin exact.
-var serveurDeLaCoquilleNonSuivi = regexp.MustCompile(`^desktop/src-tauri/binaries/[^/]+\.exe$`)
-
-// fichierNonSuivi dit si `rel` (relatif a la racine balayee) est une sortie que git ne suit pas.
-func fichierNonSuivi(rel string) bool {
-	return sortiesDeCINonSuivies.MatchString(rel) || serveurDeLaCoquilleNonSuivi.MatchString(rel)
-}
-
 // couvertureDuBinaire rend la ligne de `liste` qui couvre `rel`, ou -1.
 func couvertureDuBinaire(rel string, liste []binaireCouvert) int {
 	for i, b := range liste {
@@ -112,7 +93,9 @@ func couvertureDuBinaire(rel string, liste []binaireCouvert) int {
 
 // binairesSansCouverture parcourt `racine` et rend les fichiers ni texte (`extensions`, un `.gz` etant jauge
 // sur son extension interne) ni couverts par `liste`, et le nombre de fichiers couverts par ligne de la liste.
-func binairesSansCouverture(racine string, extensions map[string]bool, liste []binaireCouvert) (sans []string, couverts []int, err error) {
+// `suivis` (chemins relatifs a `racine`, separateurs `/`) limite le balayage aux fichiers que git suit : une
+// sortie de build ou un journal local, que git ignore, ne se publie pas ; nil balaye tout le dossier.
+func binairesSansCouverture(racine string, extensions map[string]bool, liste []binaireCouvert, suivis map[string]bool) (sans []string, couverts []int, err error) {
 	couverts = make([]int, len(liste))
 	err = filepath.WalkDir(racine, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -129,7 +112,7 @@ func binairesSansCouverture(racine string, extensions map[string]bool, liste []b
 			return err
 		}
 		rel = filepath.ToSlash(rel)
-		if fichierNonSuivi(rel) {
+		if suivis != nil && !suivis[rel] {
 			return nil
 		}
 		if i := couvertureDuBinaire(rel, liste); i >= 0 {
@@ -148,7 +131,7 @@ func binairesSansCouverture(racine string, extensions map[string]bool, liste []b
 // TestLesBinairesDeLaBriqueSontCouverts : aucun fichier de `libs/film` n echappe a la fois au
 // balayage de texte et a la liste fermee des binaires couverts.
 func TestLesBinairesDeLaBriqueSontCouverts(t *testing.T) {
-	sans, couverts, err := binairesSansCouverture(dossierDeLaBrique(t), extensionsTexte, binairesCouverts)
+	sans, couverts, err := binairesSansCouverture(dossierDeLaBrique(t), extensionsTexte, binairesCouverts, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +150,7 @@ func TestLesBinairesDeLaBriqueSontCouverts(t *testing.T) {
 // TestLesBinairesDeAppsSontCouverts : aucun fichier suivi sous `apps/` n echappe a la fois au balayage de
 // texte (`.gz` lus decompresses) et a la liste fermee `binairesCouvertsApps`.
 func TestLesBinairesDeAppsSontCouverts(t *testing.T) {
-	sans, couverts, err := binairesSansCouverture(filepath.Join(racineDuDepot, "apps"), extensionsTexteApps, binairesCouvertsApps)
+	sans, couverts, err := binairesSansCouverture(filepath.Join(racineDuDepot, "apps"), extensionsTexteApps, binairesCouvertsApps, fichiersSuivis(t, "apps"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,10 +169,10 @@ func TestLesBinairesDeAppsSontCouverts(t *testing.T) {
 // fichier sans extension hors liste sont signales, un fichier texte et un film liste ne le sont pas.
 func TestLaListeDesBinairesVoitUnBinaireNeuf(t *testing.T) {
 	dossier := t.TempDir()
-	for _, f := range []string{"a.go", "film/chunk_00.bin", "neuf.dat", "sans_extension", "replay/testdata/fuzz/FuzzDecodeFilmFactsFile/seed_00", "go-api/baseline_reste.jsonl", "go-api/coverage.reste.raw"} {
+	for _, f := range []string{"a.go", "film/chunk_00.bin", "neuf.dat", "sans_extension", "replay/testdata/fuzz/FuzzDecodeFilmFactsFile/seed_00"} {
 		ecrire(t, filepath.Join(dossier, filepath.FromSlash(f)), "x")
 	}
-	sans, couverts, err := binairesSansCouverture(dossier, extensionsTexte, binairesCouverts)
+	sans, couverts, err := binairesSansCouverture(dossier, extensionsTexte, binairesCouverts, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,40 +184,43 @@ func TestLaListeDesBinairesVoitUnBinaireNeuf(t *testing.T) {
 	}
 }
 
-// TestLeServeurDeLaCoquilleNonSuiviNeRougitPas : le serveur factice vide que `make desktop-test` pose sous
-// `binaries/` (et le vrai serveur de `desktop-dev`) ne sont pas signales ; tout autre fichier du dossier,
-// ou un `.exe` ailleurs, l est.
-func TestLeServeurDeLaCoquilleNonSuiviNeRougitPas(t *testing.T) {
+// TestLeBalayageDesBinairesIgnoreCeQueGitNeSuitPas : sur un dossier synthetique, un fichier hors de `suivis`
+// (sortie de build, journal local) n'est pas signale, un fichier suivi qui n'est ni texte ni couvert l'est, et
+// sans liste de fichiers suivis tout le dossier est jauge.
+func TestLeBalayageDesBinairesIgnoreCeQueGitNeSuitPas(t *testing.T) {
 	dossier := t.TempDir()
-	binaries := filepath.Join(dossier, "desktop", "src-tauri", "binaries")
-	ecrire(t, filepath.Join(binaries, "levelup-server-x86_64-pc-windows-msvc.exe"), "")
-	ecrire(t, filepath.Join(binaries, "autre-serveur.exe"), "MZ")
-	ecrire(t, filepath.Join(binaries, "inconnu.dat"), "x")
-	ecrire(t, filepath.Join(dossier, "desktop", "src-tauri", "ailleurs.exe"), "")
-	sans, _, err := binairesSansCouverture(dossier, extensionsTexteApps, binairesCouvertsApps)
+	suivis := map[string]bool{"suivi.dat": true, "a.go": true}
+	for _, f := range []string{"suivi.dat", "a.go", "local.exe", "go-api/coverage.local.raw"} {
+		ecrire(t, filepath.Join(dossier, filepath.FromSlash(f)), "x")
+	}
+	sans, _, err := binairesSansCouverture(dossier, extensionsTexteApps, binairesCouvertsApps, suivis)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "[desktop/src-tauri/ailleurs.exe desktop/src-tauri/binaries/inconnu.dat]"
-	if got := fmt.Sprint(sans); got != want {
-		t.Fatalf("attendu %s, lu %s", want, got)
+	if got := fmt.Sprint(sans); got != "[suivi.dat]" {
+		t.Fatalf("avec la liste des fichiers suivis : attendu [suivi.dat], lu %s", got)
+	}
+	sans, _, err = binairesSansCouverture(dossier, extensionsTexteApps, binairesCouvertsApps, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprint(sans); got != "[go-api/coverage.local.raw local.exe suivi.dat]" {
+		t.Fatalf("sans liste : attendu les trois fichiers hors texte, lu %s", got)
 	}
 }
 
-// TestLeMotifDuServeurSuitLeGitignore : le motif de serveurDeLaCoquilleNonSuivi n a de sens que tant que
-// git ignore ces fichiers ; si la ligne du `.gitignore` disparait, le motif doit disparaitre avec elle.
-func TestLeMotifDuServeurSuitLeGitignore(t *testing.T) {
-	brut, err := os.ReadFile(filepath.Join(racineDuDepot, ".gitignore"))
-	if err != nil {
-		t.Fatal(err)
+// TestFichiersSuivisListeLesFichiersDeGitSeuls : la liste vient de `git ls-files` : un fichier du depot y est,
+// le serveur de la coquille de bureau, que `.gitignore` exclut, n'y est pas.
+func TestFichiersSuivisListeLesFichiersDeGitSeuls(t *testing.T) {
+	suivis := fichiersSuivis(t, "apps")
+	if !suivis["go-api/go.mod"] {
+		t.Errorf("go-api/go.mod devrait etre suivi (%d fichiers listes)", len(suivis))
 	}
-	for _, l := range strings.Split(string(brut), "\n") {
-		if strings.TrimSpace(l) == "apps/desktop/src-tauri/binaries/*.exe" {
-			return
+	for f := range suivis {
+		if strings.HasSuffix(f, ".exe") && strings.HasPrefix(f, "desktop/src-tauri/binaries/") {
+			t.Errorf("%s : git ignore ce fichier, il ne devrait pas etre liste", f)
 		}
 	}
-	t.Fatal("le .gitignore n ignore plus apps/desktop/src-tauri/binaries/*.exe : retirer serveurDeLaCoquilleNonSuivi " +
-		"ou rétablir la ligne")
 }
 
 func extensionsTexteListe() string {
