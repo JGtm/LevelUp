@@ -91,6 +91,29 @@ describe('StepInitialSync — profondeur de l’historique', () => {
     expect(appels[0]).toContain('limite')
   })
 
+  it('revenir à « Tout » après un lancement refusé range « tout » : la fiche ne garde pas l’ancienne limite', async () => {
+    serveur()
+    let essais = 0
+    server.use(
+      http.post('*/sync/initial', () => {
+        essais += 1
+        appels.push('sync')
+        if (essais === 1) return HttpResponse.json({ code: 'db_busy', message: 'x', retryable: true }, { status: 409 })
+        return HttpResponse.json({ job_id: 'j-1', job_type: 'initial_sync', status: 'running' }, { status: 202 })
+      }),
+    )
+    renderWithProviders(<StepInitialSync playerSlug="test-player" />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Les … derniers matchs' }))
+    fireEvent.change(screen.getByLabelText('Nombre de matchs'), { target: { value: '120' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Lancer la synchronisation' }))
+    await waitFor(() => expect(appels).toEqual(['limite halo_infinite {"kind":"last","matches":120}', 'sync']))
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'Tout l’historique' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Lancer la synchronisation' }))
+    await waitFor(() => expect(appels).toHaveLength(4))
+    expect(appels.slice(2)).toEqual(['limite halo_infinite {"kind":"all"}', 'sync'])
+  })
+
   it('un titre par jeu suivi : chacun son choix, rangé avant la synchronisation de CE titre', async () => {
     serveur()
     useSetupFlowStore.getState().setSelectedTitles(['halo_infinite', 'halo_5'], {})

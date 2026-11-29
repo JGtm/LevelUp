@@ -68,6 +68,8 @@ export function StepInitialSync({ playerSlug }: StepInitialSyncProps) {
   const [limitDrafts, setLimitDrafts] = useState<Record<string, HistoryLimitDraft>>({})
   const [limitIssues, setLimitIssues] = useState<Record<string, HistoryLimitIssue>>({})
   const [limitSaveFailed, setLimitSaveFailed] = useState(false)
+  // Les titres dont la fiche porte désormais une limite (rangée avant un lancement refusé) : revenir à « tout » doit la ranger.
+  const [limitStored, setLimitStored] = useState<ReadonlySet<string>>(new Set())
   const draftOf = (slug: string) => limitDrafts[slug] ?? ALL_HISTORY_DRAFT
 
   // Reprendre depuis le job actif connu (session serveur) ou le job local du store
@@ -94,15 +96,24 @@ export function StepInitialSync({ playerSlug }: StepInitialSyncProps) {
     if (!slug) return
     const parsed = limitFromDraft(draftOf(slug))
     if (!parsed.ok) return // refusé en amont par handleStart ; jamais atteint pour un titre à enchaîner
-    // « Tout l'historique » est le comportement par défaut : rien à ranger. Sinon la limite est rangée d'abord.
-    if (parsed.limit.kind === 'all') {
+    // « Tout l'historique » est le comportement par défaut : rien à ranger, sauf si la fiche porte déjà une limite
+    // rangée à un lancement précédent (refusé) : elle est alors remplacée. Sinon la limite est rangée d'abord.
+    if (parsed.limit.kind === 'all' && !limitStored.has(slug)) {
       launchTitle(slug)
       return
     }
     setHistoryLimit.mutate(
       { titleSlug: slug, limit: parsed.limit },
       {
-        onSuccess: () => launchTitle(slug),
+        onSuccess: () => {
+          setLimitStored((prev) => {
+            const next = new Set(prev)
+            if (parsed.limit.kind === 'all') next.delete(slug)
+            else next.add(slug)
+            return next
+          })
+          launchTitle(slug)
+        },
         onError: () => setLimitSaveFailed(true),
       },
     )
