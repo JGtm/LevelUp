@@ -4,7 +4,7 @@
  *
  * Deux collants se chevauchent à `top: 0` : le bloc de la page disparaîtrait derrière le bandeau au
  * défilement. Le hook mesure la hauteur réelle du bandeau (elle varie : rail période et session, pastilles
- * qui passent à la ligne) et la suit par un `ResizeObserver`. Le bandeau est :
+ * qui passent à la ligne) et la suit par `observeSize`. Le bandeau est :
  *   - par défaut, le frère PRÉCÉDENT de la racine de la page, repéré par son rôle `navigation` (le
  *     `SoloFiltersBar` des pages Stats) ; un frère d'un autre rôle (l'en-tête de page) est ignoré ;
  *   - avec `barSelector`, le premier élément qui correspond dans le parent de la racine (la barre de
@@ -19,6 +19,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { PAGE_HEADER_TABS_HEIGHT_REM } from '@/components/foundations/pageHeaderLogic'
+import { observeSize } from '@/lib/layout/observeSize'
 
 export interface StickyTopOptions {
   /** Sélecteur CSS du bandeau, cherché dans le parent de la racine, à la place du frère précédent. */
@@ -44,20 +45,18 @@ export function useStickyTopBelowFilters(
   { barSelector, belowTabsRow = true }: StickyTopOptions = {},
 ): string {
   const [barHeight, setBarHeight] = useState(0)
-  const watched = useRef<{ bar: HTMLElement; observer: ResizeObserver } | null>(null)
+  const watched = useRef<{ bar: HTMLElement; stop: () => void } | null>(null)
 
   // Rebranche l'observateur quand le bandeau a changé (la racine peut n'exister qu'après un chargement).
   const follow = useCallback(() => {
     const bar = findFilterBar(rootRef.current, barSelector)
     if (bar === (watched.current?.bar ?? null)) return
-    watched.current?.observer.disconnect()
+    watched.current?.stop()
     watched.current = null
     const update = () => setBarHeight(bar?.offsetHeight ?? 0)
     update()
-    if (!bar || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(update)
-    observer.observe(bar)
-    watched.current = { bar, observer }
+    if (!bar) return
+    watched.current = { bar, stop: observeSize(bar, update) }
   }, [rootRef, barSelector])
 
   // Sans liste de dépendances : la racine posée par un rendu ultérieur doit être vue.
@@ -67,7 +66,7 @@ export function useStickyTopBelowFilters(
 
   useEffect(
     () => () => {
-      watched.current?.observer.disconnect()
+      watched.current?.stop()
       watched.current = null
     },
     [],
