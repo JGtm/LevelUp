@@ -63,6 +63,8 @@ export const queryKeys = {
   // les libellés d'état dans la langue de la requête, donc la langue est le dernier segment. Sans titre : la
   // réponse porte tous les titres suivis du joueur.
   historySyncStatus: (playerSlug: string, locale: string) => ['history-sync-status', playerSlug, locale] as const,
+  // Toutes les langues de l'état de l'historique d'un joueur : l'invalidation d'après un réglage de sa limite.
+  historySyncStatusOfPlayer: (playerSlug: string) => ['history-sync-status', playerSlug] as const,
   // Décompte et état de la file de régénération des rejeux (GET /desktop/replay-regen) : codes et nombres seulement.
   replayRegen: ['replay-regen'] as const,
   // État du paquet de ressources de l'application de bureau (GET /desktop/resources) : phase, pourcentage et code d'erreur seulement.

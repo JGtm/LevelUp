@@ -201,6 +201,13 @@ func (f *fpTitleProfiles) SetTitleSyncEnabled(titleSlug, gamertag string, enable
 	return f.err
 }
 
+func (f *fpTitleProfiles) SetTitleHistoryLimit(titleSlug, gamertag string, limit domain.HistoryLimit) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, fmt.Sprintf("limit %s %s %s", titleSlug, gamertag, limit.Key()))
+	return f.err
+}
+
 func (f *fpTitleProfiles) PurgeTitleData(titleSlug, gamertag string) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

@@ -14,6 +14,7 @@ import (
 	"os"
 	"time"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/duckdb/sqlfrag"
 	"levelup/go-api/internal/port"
@@ -28,10 +29,15 @@ type PlayerDBPathFunc func(titleSlug, gamertag string) string
 // fournisseur B-swap du titre).
 type SharedReaderFunc func(titleSlug string) duckdb.SharedReader
 
+// LimitFunc rend la limite d'historique que le joueur a choisie sur un titre (en production :
+// config.AppConfig.HistoryLimitFor, lue dans sa fiche de db_profiles.json).
+type LimitFunc func(titleSlug, gamertag string) domain.HistoryLimit
+
 // Repo lit l'état de l'historique des joueurs.
 type Repo struct {
 	playerDBPath PlayerDBPathFunc
 	sharedReader SharedReaderFunc
+	limit        LimitFunc
 }
 
 var (
@@ -44,6 +50,21 @@ var (
 // rend que la clé de fin d'historique : l'ordonnanceur, qui n'a besoin que d'elle, n'en câble pas.
 func New(playerDBPath PlayerDBPathFunc, sharedReader SharedReaderFunc) *Repo {
 	return &Repo{playerDBPath: playerDBPath, sharedReader: sharedReader}
+}
+
+// WithLimit branche la lecture de la limite d'historique choisie par le joueur : la fin d'historique n'est
+// « complète » que sous cette limite (historystate.Complete). Sans elle, la limite est « tout l'historique ».
+func (r *Repo) WithLimit(limit LimitFunc) *Repo {
+	r.limit = limit
+	return r
+}
+
+// limitOf rend la limite du joueur, « tout » quand aucune lecture n'est branchée.
+func (r *Repo) limitOf(titleSlug, gamertag string) domain.HistoryLimit {
+	if r.limit == nil {
+		return domain.HistoryLimit{Kind: domain.HistoryLimitAll}
+	}
+	return r.limit(titleSlug, gamertag)
 }
 
 // HistoryComplete lit la clé de fin d'historique de la base joueur par duckdb.OpenPlayerReadForQuery :
@@ -73,7 +94,7 @@ func (r *Repo) ReadHistoryMarker(ctx context.Context, titleSlug, gamertag string
 		return port.HistoryMarker{}, fmt.Errorf("historyrepo: ouverture de la base joueur %s/%s: %w", titleSlug, gamertag, err)
 	}
 	defer release()
-	complete, err := historystate.Complete(ctx, db)
+	complete, err := historystate.Complete(ctx, db, r.limitOf(titleSlug, gamertag))
 	if err != nil {
 		return port.HistoryMarker{}, fmt.Errorf("historyrepo: état de l'historique %s/%s: %w", titleSlug, gamertag, err)
 	}

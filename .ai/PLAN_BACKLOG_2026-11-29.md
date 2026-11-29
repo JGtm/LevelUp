@@ -84,6 +84,14 @@ régénéré une fois ; CI de `release/v8.3.0` verte ; chaque changement visible
   films du poste pour leurs mesures, un seul à la fois sur toute la machine : chaque décodage passe par le lanceur
   `Scripts/dec-v170-recup/decode-solo.ps1` (verrou exclusif partagé, 4 Go libres exigés ; essayé le 2026-11-29 : un second
   lancement attend la fin du premier). Consignes : `.ai/annexes_backlog_1129/consignes_decodeur.md`.
+- **D-24 — régénération du parc (user, 2026-11-29, « Tu as mon accord pour regen le parc »).** Accord donné pour G.6 ;
+  elle se lance après la publication de la v1.7.0 et la montée du `require` dans la release, sauvegarde d'abord, un film à la
+  fois, puis les passes dérivées.
+- **D-23 — gate du corpus de la v1.7.0 (user, 2026-11-29).** Les 3 FAUX sont acceptés (`c75f33b8` vie de plus en mode à
+  manches, `111fa685` vie de deux images, `4f77afc1` deux replis du drapeau sur un film désormais reconnu), avec les filets
+  des mêmes vies de plus ; `gestures.withoutPlayer` accepté témoin par témoin, la feuille reste en échec. Deux recherches
+  au backlog (replis du drapeau sur un film 1.13 ; gestes sans index de joueur, abandon si le défaut ne touche que des
+  builds trop anciens).
 - **D-22 — morts sans trajet (2026-11-29, message du user : « je suis ok avec ta reco »).** Les corps que le film
   n'écrit à aucune position (cause A de F4.1, 70 des 88 morts sans vie) restent comptés par
   `coverage.tracks.bodiesWithoutPosition`, sans vie publiée ; pas de recherche dans l'état de création en v1.7.0.
@@ -171,15 +179,15 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 ### Piste B — page du match, contrat, historique
 
-- [ ] B.1 (S) Restes du plan du 24 novembre, réduits par l'étape 0 : `raw_json.medal_name` RESTE écrit (lecteur de
+- [x] B.1 (S) Restes du plan du 24 novembre, réduits par l'étape 0 : `raw_json.medal_name` RESTE écrit (lecteur de
       production : la clé du rejeu des événements, `persist/events_completion_surplus.go:18`, recontrôlé ; l'arrêter
       doublerait les médailles) ; `LookupMedalMetaByName` et `mapMatchSummaries` ont un appelant et restent ; seul
       `MatchHistoryService.dataAdapter` est supprimé ; pied de grille vide au lieu de « 0 » pour une colonne sans valeur ;
       snapshot de surface du contrat à jour.
 - [!] B.2 (écarté par le user, D-21 : champ produit par le décodeur, règle 18) `scoreActions[].target`.
-- [ ] B.3 (M) Séries temporelles des éliminations d'objectif : la grandeur retenue en 0.3, son champ serveur par mode,
+- [x] B.3 (M) Séries temporelles des éliminations d'objectif : la grandeur retenue en 0.3, son champ serveur par mode,
       `TimeseriesObjectiveCard`.
-- [ ] B.4 (M) Limite d'historique (D-5) : réglage par joueur et par titre, respecté par le rattrapage (`historystate`) et
+- [x] B.4 (M) Limite d'historique (D-5) : réglage par joueur et par titre, respecté par le rattrapage (`historystate`) et
       l'onboarding ; écran selon 0.3 ; tests de service et d'interface.
 - **Gate B :** gates Go et web, `make generate-types`, témoins 0.4 comparés, `go test -tags=integration ./internal/sync/...`
   pour B.4.
@@ -412,8 +420,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F6 — version v1.7.0 (après F1 à F5, F7 et F8)
 
-- [ ] F6.1 Intégration des sous-pistes dans `feat/v1.7.0` ; README à `@v1.7.0`.
-- [ ] F6.2 Révisions, chronique et références figées mises à jour une fois (D-18) ; empreintes `replay-equiv` refigées ; gate du corpus ; perte = bloquant ; décisions du manifeste réinscrites pour les témoins que F4.1 et F1.1 changent.
+- [x] F6.1 Intégration des sous-pistes dans `feat/v1.7.0` ; README à `@v1.7.0`.
+- [x] F6.2 Révisions, chronique et références figées mises à jour une fois (D-18) ; empreintes `replay-equiv` refigées ; gate du corpus ; perte = bloquant ; décisions du manifeste réinscrites pour les témoins que F4.1 et F1.1 changent.
       Rouges attendus de `vies` : `internal/grammar` (`TestGrammarRevSuitLaGrammaire`,
       `TestMarcheurDeltaBipedeCompteSesRecordsSurLaMiniBobine`, `TestGoldenMiniBobineFamilles`,
       `TestLesPositionsSuiventLaMarcheSurLaMiniBobine` dont l'assertion « slot 529 hors bande » se réécrit : vrai corps),
@@ -483,6 +491,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 ## 9. Découvertes
 
 - (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (pilote) `mapcatalog` `TestAddOverlayEntryConcurrentNePerdPasDEntree` : « Accès refusé » au renommage sous charge (1 échec
+  dans la suite complète, 0 sur 20 seul).
 - (pilote) `pkg/duckdbbackup` `TestExportTargetTablesHeld_TableTimeoutMakesItPartial` instable avant la piste E (10 échecs sur 30
   sans elle, 1 sur 30 avec) : échéance d'une nanoseconde que l'export bat parfois.
 - (piste C) Page du match et rejeu divergent sur les bots antagonistes : la page n'a pas les éliminations de bots.
@@ -621,3 +631,35 @@ piste dont la dépendance est close.
   la compaction de `match_lead_share` rendue). Gates du pilote sur l'intégration : `go build`, `go vet`, `go test ./...`
   complet (`-p 2`) verts ; intégration kickoff, migrations, `pkg/` verte sauf un test de sauvegarde instable déjà avant la
   piste (Découvertes) ; tsc et vitest `lib` + rencontres verts.
+- 2026-11-29 — piste B : extension de B.3 à Sessions et Escouade commitée (un seul calcul serveur, une seule liste de
+  colonnes) et six corrections de la revue de B.4 commitées, chacune avec un test qui échouait avant. Décision du
+  pilote : le re-import administrateur respecte la limite du joueur. Pas de seconde ronde sur B.4 (aucun P0) ; revue de
+  B.3 et B.1 lancée (justesse de l'indicateur ; tests écrits après le code, mutations demandées). Les gates restants de
+  la piste (archlint complet, lint, gardes web) passent par le pilote sur l'intégration.
+- 2026-11-29 — revue de B.3 et B.1 (un relecteur Sonnet) : 8 mutations sur 8 détectées, 9 conditions tenues, 4 constats
+  P2. Retenus : une seule définition de « match mesuré » sur les trois surfaces ; un zéro mesuré affiché comme tel ; six
+  totaux servis sans lecteur sur la Synthèse (règle 18). Écarté par le pilote : une période sans aucun match n'est pas un
+  point de l'axe, comme la courbe des issues. Piste E poussée dans la release (CI de C verte, de E en cours).
+- 2026-11-29 — G.2 rendue (`bl29/g2`, require inchangé, workspace sur `dec-v170-f6`) : `replay-equiv` refigé, 20 identiques ;
+  gates verts. Gate du corpus ROUGE : 16 PERTE, 3 FAUX, instruits ligne à ligne (`dec-v170-recup/g2/gate_corpus.md`).
+  Pertes : surtout des compteurs neufs classés en échec par la table de polarité de G.2 ; restent quatre vies de plus
+  (F4.1), des gestes sans joueur (F3.3), deux points non établis. Décisions du pilote : compteurs neufs de ventilation et
+  de télémétrie en neutre (règle écrite et testée), gestes sans joueur instruits d'abord, second passage unique. Les trois
+  FAUX (vie de plus de `c75f33b8` en mode à manches, vie de deux images de `111fa685`, deux replis du drapeau déclenchés
+  sur `4f77afc1` désormais reconnu) seront soumis au user. Les outils ignorent `film_archive_dir` : copie de 28 films et
+  de deux bases dans le worktree de G.2 (à retirer à la clôture). Piste B fusionnée dans l'intégration, gates en cours.
+- 2026-11-29 — second passage du gate du corpus (règle de polarité des feuilles neuves écrite et testée) : 12 ok, 3 FAUX,
+  4 PERTE, toutes rattachées aux vies de plus ou aux gestes sans index de joueur. D-23 (user) ; décisions inscrites au
+  manifeste, troisième passage en cours ; deux recherches notées au backlog (`07cf40c44d`).
+- 2026-11-29 — gate du corpus VERT au troisième passage : 19 témoins ok, D-23 inscrite en 20 décisions bornées à la
+  valeur mesurée (champ `valeur` neuf du manifeste, testé). F6.1 et F6.2 closes (`replay-equiv` refigé, 20 identiques).
+  F6.3 en préparation (notes de version en anglais, `gorelease` contre v1.6.1, remesure de vitesse à 2 et 4 fils, tests
+  façon CI du dépôt) ; puis poussée de la branche, PR, CI de la brique, fusion, tag et release par le pilote.
+- 2026-11-29 — piste B close et fusionnée : revues de B.4 (6 constats) et de B.3 (3 retenus) corrigées. Gates du pilote sur
+  l'intégration : build, vet, intégration sync / platform/duckdb / Halo 5, contrat régénéré sans écart, lint, garde des
+  imports, tsc verts ; `go test ./...` : un seul échec, `mapcatalog` sous charge (0 sur 20 seul, Découvertes) ; vitest
+  complet : 16 106 verts, 3 en échec sur des fichiers du rejeu de l'autre session, corrigés par sa fusion suivante (les 3
+  fichiers repassés verts après reprise de la release).
+- 2026-11-29 — D-24 (accord du user pour la régénération du parc). Avant le tag, tous les tests de LevelUp contre le
+  décodeur non publié, par l'espace de travail (règle tirée de la v1.6.0) : `go test ./...` complet et vitest complet sur
+  `bl29/g2`, en cours. Piste B poussée dans la release.

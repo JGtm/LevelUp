@@ -10,6 +10,7 @@ import (
 
 	_ "github.com/duckdb/duckdb-go/v2"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/sync/historystate"
@@ -28,7 +29,7 @@ func newPlayerDB(t *testing.T, markComplete bool) string {
 	if _, err := db.Exec(`CREATE TABLE sync_meta (key VARCHAR PRIMARY KEY, value VARCHAR, updated_at TIMESTAMP)`); err != nil {
 		t.Fatalf("create sync_meta: %v", err)
 	}
-	if markComplete && !historystate.MarkComplete(context.Background(), db, "JGtm") {
+	if markComplete && !historystate.MarkComplete(context.Background(), db, "JGtm", domain.HistoryLimit{}) {
 		t.Fatal("la fin d'historique n'a pas été rangée")
 	}
 	if err := db.Close(); err != nil {
@@ -232,7 +233,7 @@ func TestHistoryComplete_AvecMarquePage(t *testing.T) {
 		t.Fatalf("reopen: %v", err)
 	}
 	db.SetMaxOpenConns(1)
-	if !historystate.MarkComplete(ctx, db, "JGtm") || !historystate.ClearCursor(ctx, db) {
+	if !historystate.MarkComplete(ctx, db, "JGtm", domain.HistoryLimit{}) || !historystate.ClearCursor(ctx, db) {
 		t.Fatal("la fin d'historique n'a pas été rangée")
 	}
 	_ = db.Close()
@@ -289,11 +290,55 @@ func TestReadHistoryMarker(t *testing.T) {
 		t.Fatalf("reopen: %v", err)
 	}
 	db.SetMaxOpenConns(1)
-	if !historystate.MarkComplete(ctx, db, "JGtm") || !historystate.ClearCursor(ctx, db) {
+	if !historystate.MarkComplete(ctx, db, "JGtm", domain.HistoryLimit{}) || !historystate.ClearCursor(ctx, db) {
 		t.Fatal("la fin d'historique n'a pas été rangée")
 	}
 	_ = db.Close()
 	if m, err := r.ReadHistoryMarker(ctx, "halo_infinite", "JGtm"); err != nil || m != (port.HistoryMarker{Complete: true}) {
 		t.Errorf("fin rangée : (%+v, %v), attendu complet sans marque-page", m, err)
+	}
+}
+
+// La fin d'historique rangée sous une limite ne vaut que pour les limites qu'elle couvre : l'écran et
+// l'ordonnanceur voient l'historique « en rattrapage » dès que le joueur élargit la sienne.
+func TestHistoryComplete_SousLaLimiteDuJoueur(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "stats.duckdb")
+	db, err := sql.Open("duckdb", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	if _, err := db.Exec(`CREATE TABLE sync_meta (key VARCHAR PRIMARY KEY, value VARCHAR, updated_at TIMESTAMP)`); err != nil {
+		t.Fatal(err)
+	}
+	if !historystate.MarkComplete(context.Background(), db, "JGtm", domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 100}) {
+		t.Fatal("fin non rangée")
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	limit := domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 100}
+	r := New(func(string, string) string { return path }, nil).
+		WithLimit(func(string, string) domain.HistoryLimit { return limit })
+	for _, c := range []struct {
+		name  string
+		limit domain.HistoryLimit
+		want  bool
+	}{
+		{"même limite", domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 100}, true},
+		{"limite resserrée : la fin se range sous la limite plus étroite", domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 30}, false},
+		{"limite élargie", domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 500}, false},
+		{"limite levée", domain.HistoryLimit{Kind: domain.HistoryLimitAll}, false},
+	} {
+		limit = c.limit
+		got, err := r.HistoryComplete(context.Background(), "halo_infinite", "JGtm")
+		if err != nil || got != c.want {
+			t.Errorf("%s : (%v, %v), want %v", c.name, got, err, c.want)
+		}
+	}
+	// Sans lecture de limite branchée : tout l'historique, la fin vue sous « last:100 » ne le couvre pas.
+	if got, err := New(func(string, string) string { return path }, nil).HistoryComplete(context.Background(), "halo_infinite", "JGtm"); err != nil || got {
+		t.Errorf("sans WithLimit : (%v, %v), want faux", got, err)
 	}
 }

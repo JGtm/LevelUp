@@ -523,7 +523,7 @@ func (e *convergenceEnv) historyState() (complete bool, cursor *historystate.Cur
 		e.t.Fatalf("lecture base joueur: %v", err)
 	}
 	defer release()
-	complete, err = historystate.Complete(e.ctx, db)
+	complete, err = historystate.Complete(e.ctx, db, domain.HistoryLimit{})
 	if err != nil {
 		e.t.Fatalf("état de l'historique: %v", err)
 	}

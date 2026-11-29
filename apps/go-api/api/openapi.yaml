@@ -7344,6 +7344,42 @@ paths:
       summary: Purger les données d'un titre pour un joueur
       tags:
         - setup
+  /profiles/{player_slug}/titles/{slug}/history-limit:
+    patch:
+      operationId: setTitleHistoryLimit
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoryLimit'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TitleHistoryLimitOutputBody'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Set the history depth followed for a title
+      tags:
+        - setup
   /profiles/{player_slug}/titles/{slug}/sync:
     patch:
       description: |
@@ -17427,6 +17463,26 @@ components:
         - value
         - count
       type: object
+    HistoryLimit:
+      additionalProperties: false
+      properties:
+        kind:
+          description: 'all : tout l''historique ; since : depuis une date ; last : les N derniers matchs.'
+          enum:
+            - all
+            - since
+            - last
+          type: string
+        matches:
+          description: Nombre de matchs les plus récents, pour kind=last.
+          format: int64
+          type: integer
+        since:
+          description: Date de début (AAAA-MM-JJ, UTC), pour kind=since.
+          type: string
+      required:
+        - kind
+      type: object
     HistoryPass:
       additionalProperties: false
       properties:
@@ -23404,6 +23460,12 @@ components:
         flag_carrier_seconds:
           format: double
           type: number
+        flag_carriers_killed:
+          format: int64
+          type: integer
+        flag_returners_killed:
+          format: int64
+          type: integer
         flag_returns:
           format: int64
           type: integer
@@ -23413,10 +23475,22 @@ components:
         skull_carrier_seconds:
           format: double
           type: number
+        skull_carriers_killed:
+          format: int64
+          type: integer
         skull_grabs:
           format: int64
           type: integer
+        vip_assists:
+          format: int64
+          type: integer
         zone_captures:
+          format: int64
+          type: integer
+        zone_defensive_kills:
+          format: int64
+          type: integer
+        zone_offensive_kills:
           format: int64
           type: integer
         zone_seconds:
@@ -23476,6 +23550,51 @@ components:
       required:
         - xuid
         - role
+      type: object
+    ObjectiveKillsPeriodPoint:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        matches:
+          format: int64
+          type: integer
+        measured_matches:
+          format: int64
+          type: integer
+        per_match:
+          format: double
+          type: number
+        start_date:
+          description: Premier jour de la période (AAAA-MM-JJ).
+          type: string
+      required:
+        - start_date
+        - matches
+        - measured_matches
+        - kills
+      type: object
+    ObjectiveKillsSeries:
+      additionalProperties: false
+      properties:
+        granularity:
+          description: 'Largeur d''une période : jour, semaine ISO ou mois.'
+          enum:
+            - day
+            - week
+            - month
+          type: string
+        points:
+          description: Une période par élément, du plus ancien au plus récent.
+          items:
+            $ref: '#/components/schemas/ObjectiveKillsPeriodPoint'
+          type:
+            - array
+            - "null"
+      required:
+        - granularity
+        - points
       type: object
     ObjectiveMarkerDTO:
       additionalProperties: false
@@ -29605,6 +29724,12 @@ components:
         matches_total:
           format: int64
           type: integer
+        objective_kills:
+          items:
+            $ref: '#/components/schemas/SquadFormesObjectiveKills'
+          type:
+            - array
+            - "null"
         squad:
           items:
             $ref: '#/components/schemas/SessionUsageSquadPlayer'
@@ -29676,6 +29801,51 @@ components:
       required:
         - key
         - role
+      type: object
+    SquadFormesObjectiveKills:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        matches:
+          items:
+            $ref: '#/components/schemas/SquadFormesObjectiveKillsMatch'
+          type:
+            - array
+            - "null"
+        measured_matches:
+          format: int64
+          type: integer
+        per_match:
+          format: double
+          type: number
+        totals:
+          $ref: '#/components/schemas/ObjectiveAggregate'
+        xuid:
+          type: string
+      required:
+        - xuid
+        - totals
+        - measured_matches
+        - kills
+        - matches
+      type: object
+    SquadFormesObjectiveKillsMatch:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        match_id:
+          type: string
+        mode_label:
+          type: string
+        start_time:
+          type: string
+      required:
+        - match_id
+        - kills
       type: object
     SquadFormesObjectivePlayer:
       additionalProperties: false
@@ -33398,6 +33568,8 @@ components:
           type:
             - array
             - "null"
+        objective_kills_over_time:
+          $ref: '#/components/schemas/ObjectiveKillsSeries'
         objective_stats:
           $ref: '#/components/schemas/ObjectiveAggregate'
         outcomes_over_time:
@@ -33533,6 +33705,20 @@ components:
         - warn_count
         - critical_count
       type: object
+    TitleHistoryLimitOutputBody:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        limit:
+          $ref: '#/components/schemas/HistoryLimit'
+        title_slug:
+          type: string
+      required:
+        - gamertag
+        - title_slug
+        - limit
+      type: object
     TitleHistoryStatus:
       additionalProperties: false
       properties:
@@ -33542,6 +33728,12 @@ components:
         last_pass:
           $ref: '#/components/schemas/HistoryPass'
           description: Dernière passe de synchronisation connue du joueur sur ce titre, conservée d'un redémarrage du serveur à l'autre ; absente si aucune n'est enregistrée.
+        limit:
+          $ref: '#/components/schemas/HistoryLimit'
+          description: Profondeur d'historique choisie par le joueur sur ce titre ; « all » sans choix.
+        limit_label:
+          description: Libellé de la limite, dans la langue de la requête (« Tout l'historique », « Depuis le … », « Les N derniers matchs »).
+          type: string
         match_count:
           description: Matchs du joueur enregistrés dans la base partagée du titre.
           format: int64
@@ -33572,6 +33764,8 @@ components:
         - state
         - state_label
         - match_count
+        - limit
+        - limit_label
         - films_pending
       type: object
     TitlePurgeOutputBody:

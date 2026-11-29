@@ -111,6 +111,29 @@ type LeadSharePeriodPoint struct {
 	Matches         int      `json:"matches"`
 }
 
+// ObjectiveKillsSeries est la série des éliminations liées à l'objectif par période : la granularité
+// choisie selon la durée du périmètre (celle de OutcomesOverTime) et un point par période.
+type ObjectiveKillsSeries struct {
+	Granularity string                      `json:"granularity" enum:"day,week,month" doc:"Largeur d'une période : jour, semaine ISO ou mois."`
+	Points      []ObjectiveKillsPeriodPoint `json:"points" doc:"Une période par élément, du plus ancien au plus récent."`
+}
+
+// ObjectiveKillsPeriodPoint est, pour une période (jour, semaine ou mois : la même granularité que
+// OutcomesOverTime), les éliminations liées à l'objectif du joueur suivi, tous modes réunis, ramenées au
+// nombre de matchs à objectif de la période.
+type ObjectiveKillsPeriodPoint struct {
+	StartDate string `json:"start_date" doc:"Premier jour de la période (AAAA-MM-JJ)."`
+	// Matches : tous les matchs du périmètre dans la période, à objectif ou non.
+	Matches int `json:"matches"`
+	// MeasuredMatches : les matchs de la période dont les éliminations d'objectif sont mesurées.
+	MeasuredMatches int `json:"measured_matches"`
+	// Kills : somme des cinq éliminations liées à l'objectif sur ces matchs (aides sur le VIP exclues).
+	Kills int `json:"kills"`
+	// PerMatch : Kills / MeasuredMatches, arrondi à deux décimales ; absent quand aucun match n'est mesuré
+	// (la courbe s'interrompt, elle ne tombe pas à zéro).
+	PerMatch *float64 `json:"per_match,omitempty"`
+}
+
 // SoloSessionPerfBlock contient les points + leur granularité (session, week,
 // month) pour permettre au frontend de labelliser correctement.
 type SoloSessionPerfBlock struct {
@@ -295,6 +318,10 @@ type TimeseriesPageResponse struct {
 	// KPI agrégé de scope (pas de champs par-match sur TimeseriesMatchRow) — cf.
 	// PLAN_V72_OBJECTIVE_STATS.md, Journal P4.
 	ObjectiveStats *ObjectiveAggregate `json:"objective_stats,omitempty"`
+	// ObjectiveKillsOverTime : éliminations liées à l'objectif par match à objectif, par période (même
+	// granularité que OutcomesOverTime). Même condition que ObjectiveStats ; absent quand aucun match du
+	// périmètre n'a d'élimination d'objectif mesurée.
+	ObjectiveKillsOverTime *ObjectiveKillsSeries `json:"objective_kills_over_time,omitempty"`
 	// OutcomesOverTime : V/D/N/X agrégés par période (chart .05).
 	// La granularité (jour/semaine/mois) est choisie automatiquement selon
 	// la durée du scope : <=14j → jour, <=120j → semaine, sinon mois.

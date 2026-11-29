@@ -67,6 +67,7 @@ func newHalo5Runner(cfg *config.AppConfig, gamertag, xuid string) *Runner {
 	// en legacy (dblease + OpenSharedDB direct) : sûr tant qu'aucun pool ne tient
 	// le shared h5 en RO concurremment.
 	sharedProvider := sharedProviderForPath(cfg, sharedPath)
+	historyLimit := cfg.HistoryLimitFor(halo5.TitleSlug, gamertag)
 	return NewRunner(Deps{
 		NewSource: halo5.NewCaptureSource,
 		Viewer:    canonical.PlayerIdentity{Gamertag: gamertag, XUID: xuid},
@@ -84,7 +85,8 @@ func newHalo5Runner(cfg *config.AppConfig, gamertag, xuid string) *Runner {
 		},
 		// Rattrapage de l'historique : état, marque-page et fin rangés dans la base joueur h5
 		// (historystate), la fin sous le bail d'écriture du joueur.
-		History: newPlayerHistory(playerPath, gamertag),
+		History:      newPlayerHistory(playerPath, gamertag, historyLimit),
+		HistoryLimit: historyLimit,
 		// Hook post-score : enrichment PAR JOUEUR (+ LUSR) INCRÉMENTAL des nouveaux
 		// matchs, comme le post-sync Infinite. Rend le sync live h5 autonome (l'app
 		// enrichit seule, sans enrichissement manuel). Best-effort côté runner.

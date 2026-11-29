@@ -304,15 +304,7 @@ func (s *TimeseriesService) GetPage(
 	stop()
 	s.attachLeadShare(ctx, &resp, matches, historicalSolo, mapgroups.Load(ctx, s.mapGroups))
 
-	// KPI objectifs (cumul CTF/Zones/Oddball sur le scope) : best-effort, gated (repo
-	// nil hors capability match.objective.stats). Bloc omis si aucun match à objectif.
-	if s.objectiveStatsRepo != nil && s.playerXUID != "" && len(matches) > 0 {
-		objIDs := make([]string, 0, len(matches))
-		for _, m := range matches {
-			objIDs = append(objIDs, m.MatchID)
-		}
-		resp.ObjectiveStats = s.loadObjectiveStats(ctx, objIDs)
-	}
+	s.attachObjectiveStats(ctx, &resp, matches)
 
 	// Top weapons (chart .04) + répartition hiérarchique des frags (sunburst v2) :
 	// UNE seule charge weapon_kills (ResolveRoles=true → Role ET Class en une passe).
@@ -399,19 +391,6 @@ func (s *TimeseriesService) GetPage(
 // depuis les compteurs kill-type agrégés (kt, via buildTimeseriesKillTypes) ; classes
 // gun shoulder/sidearm/heavy + rôles depuis le registre (weaponRows). Nil si aucun
 // frag. hasMechanics capability-gated (titleHasNativeKillMechanics, jamais slug==).
-// loadObjectiveStats agrège (SUM) les stats objectifs du joueur suivi sur le scope.
-// Best-effort : nil si erreur SQL ou aucun match à objectif (bloc omis de la réponse).
-func (s *TimeseriesService) loadObjectiveStats(ctx context.Context, matchIDs []string) *domain.ObjectiveAggregate {
-	defer timing.FromContext(ctx).Section("objective_stats")()
-	byXUID, err := s.objectiveStatsRepo.LoadAggregatedByXUID(ctx, matchIDs, []string{s.playerXUID})
-	if err != nil {
-		slog.WarnContext(ctx, "timeseries: objective stats query failed (best-effort)",
-			"player_xuid", s.playerXUID, "match_count", len(matchIDs), "err", err)
-		return nil
-	}
-	return byXUID[s.playerXUID]
-}
-
 func (s *TimeseriesService) buildTimeseriesFragDistribution(
 	ctx context.Context,
 	weaponRows []port.WeaponKillRow,

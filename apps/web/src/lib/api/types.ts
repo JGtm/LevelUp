@@ -1242,6 +1242,10 @@ export type WeaponExcludedFromRecords = components['schemas']['WeaponExcludedFro
 
 // Cumul des stats objectifs (CTF/Zones/Oddball) sur un scope — partagé Synthèse/Escouade.
 export type ObjectiveAggregate = components['schemas']['ObjectiveAggregate']
+// Éliminations liées à l'objectif par match à objectif, par période (Séries temporelles).
+export type ObjectiveKillsSeries = components['schemas']['ObjectiveKillsSeries']
+export type SquadFormesObjectiveKills = components['schemas']['SquadFormesObjectiveKills']
+export type ObjectiveKillsPeriodPoint = components['schemas']['ObjectiveKillsPeriodPoint']
 
 export type SynthesisWeaponKillEntry = components['schemas']['SynthesisWeaponKillEntry']
 
@@ -2675,3 +2679,7 @@ export type TrendsWinLossRow = components['schemas']['TrendsWinLossRow']
 export type TrendsMedalsBlock = components['schemas']['TrendsMedalsBlock']
 export type TrendsMedalRow = components['schemas']['TrendsMedalRow']
 export type TrendsMixBucket = components['schemas']['TrendsMixBucket']
+
+// Profondeur d'historique choisie par le joueur sur un titre (tout, depuis une date, N derniers matchs).
+export type HistoryLimit = components['schemas']['HistoryLimit']
+export type TitleHistoryLimitResult = components['schemas']['TitleHistoryLimitOutputBody']

@@ -105,9 +105,6 @@ func (r *ServiceRegistry) MatchHistoryCtx(ctx context.Context, slug string) (por
 		WithMapGroups(r.mapGroupsFor(pdb)).
 		// Vignette de carte des lignes (map_thumb_url) : nil sans la capability map.derived_images.
 		WithMapThumbURL(r.mapThumbURLFor(pdb))
-	if a := r.dataAdapterForPDB(pdb); a != nil {
-		svc = svc.WithDataAdapter(a)
-	}
 	// Lien page publique du match (Waypoint pour Infinite) via l'adapter du titre
 	// (F3) : nil pour un titre sans page publique (H5) → pas de lien mort.
 	if au := r.assetURLFor(pdb.TitleSlug); au != nil {
