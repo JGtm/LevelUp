@@ -207,7 +207,7 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 - [ ] D.1 (M) Pool de jetons : retrait de consentement pendant une reconnexion pris en compte (ADR 0038) ; plafond tenu
       pendant le remplissage ; les deux tests instables nommés par `-race -count=N`, puis corrigés ; `pool.go` sous 500 lignes.
 - [ ] D.2 (S, user) Connexion Microsoft du bureau (`redirect_uri`) : ligne dans l'artefact des vérifications ; entrée close
-      sur le constat du user.
+      sur le constat du user. Ligne ajoutée à l'artefact des vérifications le 2026-11-29 (ordre 1011) ; attend le constat.
 - [ ] D.3 (S) Étape de démarrage « comptes » : libellé retiré ou reformulé (fr et en).
 - [ ] D.4 (S) Compteur des coups d'envoi branché à l'écriture acquittée par la file.
 - [ ] D.5 (S) Rejeu des événements d'un match déjà rempli : statut juste au lieu de « no_film ».
@@ -466,3 +466,6 @@ piste dont la dépendance est close.
 - 2026-11-29 — piste A rendue (A.1 à A.7 codés, 10 commits sur `bl29/a`, lint vert, intégration persist/sync/migration
   verte au premier passage, archlint vert après corrections) ; cases non cochées avant la revue adversariale (deux
   relecteurs Sonnet, lentilles écritures et justesse) et la suite d'intégration `sync` relancée par le pilote.
+- 2026-11-29 — piste D rendue (D.1, D.3 à D.6 codés, 7 commits sur `bl29/d` ; intégration sync et scheduler, pool en
+  `-race -count=20`, archlint, lint verts selon l'agent) ; revue adversariale lancée (deux relecteurs Sonnet : pool de
+  jetons, écritures et compteurs) ; D.2 inscrite à l'artefact des vérifications.
