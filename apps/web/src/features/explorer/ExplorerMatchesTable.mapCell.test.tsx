@@ -68,11 +68,29 @@ describe('ExplorerMatchesTable — colonne Carte (vignette en fond de cellule)',
     expect(td.className).not.toMatch(/rounded/)
     // Traitement `dense` : voile 55 % et nom sur voile ; troncature et infobulle inchangées.
     expect(td.querySelector('span[aria-hidden][class*="bg-scrim/55"]')).not.toBeNull()
-    // Survol : la ligne est un groupe, le voile s'allège quand elle est survolée.
-    expect(td.closest('tr')).toHaveClass('group')
-    expect(td.querySelector('span[aria-hidden]')?.className).toContain('group-hover:bg-scrim/45')
+    // Survol : la ligne est un groupe NOMMÉ, le voile s'allège quand elle est survolée. Le groupe
+    // anonyme `group` est celui des icônes des cellules voisines : la ligne ne doit pas le porter.
+    const tr = td.closest('tr') as HTMLElement
+    expect(tr).toHaveClass('group/row')
+    expect(tr).not.toHaveClass('group')
+    expect(td.querySelector('span[aria-hidden]')?.className).toContain('group-hover/row:bg-scrim/45')
+    expect(td.querySelector('span[aria-hidden]')?.className).not.toMatch(/(^|\s)group-hover:/)
     expect(td).toHaveTextContent('Une carte a...')
     expect(td.querySelector('[title="Une carte au nom très long"]')).toHaveClass('text-on-scrim')
+  })
+
+  it('les icônes des cellules gardent leur propre groupe : aucune ne dépend du groupe de la ligne', () => {
+    renderWithProviders(<ExplorerMatchesTable rows={[makeRow(1, { map_thumb_url: THUMB })]} playerSlug="me" />)
+    const tr = document.querySelector('tbody tr') as HTMLElement
+    const icones = Array.from(tr.querySelectorAll('[class*="group-hover:opacity-100"]'))
+    expect(icones.length).toBeGreaterThan(0)
+    for (const icone of icones) {
+      // Le plus proche ancêtre `group` de l'icône est dans sa cellule, jamais la ligne.
+      const hote = icone.closest('.group')
+      expect(hote).not.toBeNull()
+      expect(hote).not.toBe(tr)
+      expect(tr.contains(hote)).toBe(true)
+    }
   })
 
   it('sans map_thumb_url : cellule d’avant, sans image ni voile ni positionnement', () => {

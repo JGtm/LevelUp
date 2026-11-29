@@ -89,8 +89,8 @@ describe('MapNameCell', () => {
     expect(img.className).not.toContain('map-cell-fade')
     const voile = voiles(container)[0] as HTMLElement
     expect(voile.className).toContain('bg-scrim/55')
-    // Survol de la ligne : le voile s'allège (la ligne porte `group`).
-    expect(voile.className).toContain('group-hover:bg-scrim/45')
+    // Survol de la ligne : le voile s'allège (la ligne porte le groupe nommé `group/row`).
+    expect(voile.className).toContain('group-hover/row:bg-scrim/45')
     expect(nom(container).className).toContain('text-on-scrim')
     expect(nom(container).className).toContain('map-cell-name')
   })
