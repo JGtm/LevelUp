@@ -6,7 +6,7 @@
  * (`frags.class.*`) que la page Synthèse, « Lourde » comprise. Les éliminations sans classe établie forment la
  * dernière ligne, au libellé et au jeton neutre de la classe « non attribuée » : aucune couleur de classe n'est
  * inventée pour elles. Le tableau existe dès que le match compte une élimination, à zéro mesuré. Une part n'est écrite
- * que quand elle existe.
+ * que quand elle existe. Sans élimination au match, la section s'écrit avec son texte dans un cadre pointillé.
  *
  * Le rendu ne lit rien : les lignes lui sont données (`KillsView`).
  */
@@ -20,7 +20,7 @@ import { REPLAY_TEXT, type ReplayLocale } from '../../i18n/i18n'
 import { COTES_FICHE_INSTANT } from '../../model/cotesFicheInstant'
 import { formatCount, formatPercent } from '../../model/ficheFormat'
 import type { KillsView } from '../../model/playerInstantView'
-import { FicheSection } from './ficheParts'
+import { FicheEmpty, FicheSection } from './ficheParts'
 
 const C = COTES_FICHE_INSTANT.tableauKills
 
@@ -67,8 +67,15 @@ function Counts({ atInstant, share, atMatch, locale }: { atInstant: number; shar
   )
 }
 
-export function FicheEliminations({ kills, locale }: { kills: KillsView; locale: ReplayLocale }) {
+export function FicheEliminations({ kills, locale }: { kills: KillsView | null; locale: ReplayLocale }) {
   const t = REPLAY_TEXT[locale].playerInstant
+  if (kills === null) {
+    return (
+      <FicheSection title={t.killsByWeapon}>
+        <FicheEmpty text={t.empty.kills} />
+      </FicheSection>
+    )
+  }
   const u = kills.unclassified
   return (
     <FicheSection title={t.killsByWeapon}>

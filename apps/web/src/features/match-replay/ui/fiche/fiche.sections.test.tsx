@@ -247,12 +247,17 @@ describe('FicheGrenades et FicheRamassages', () => {
     expect(lignes(container)).toEqual([['Fragmentation', '4'], ['Plasma', '1']])
   })
 
+  it('la ligne Équipement est écrite à zéro quand rien n’est pris', () => {
+    const { container } = render(<FicheRamassages pickups={{ weapons: null, grenades: null, equipment: 0 }} locale="fr" />)
+    expect(lignes(container)).toEqual([['Équipement', '0']])
+  })
+
   it('les ramassages portent la capsule « estimation » ; une ligne absente n’est pas écrite', () => {
-    const { container, unmount } = render(<FicheRamassages pickups={{ weapons: 2, grenades: 3 }} locale="fr" />)
+    const { container, unmount } = render(<FicheRamassages pickups={{ weapons: 2, grenades: 3, equipment: 4 }} locale="fr" />)
     expect(within(screen.getByRole('region', { name: 'Ramassages' })).getByText('estimation')).toBeTruthy()
-    expect(lignes(container)).toEqual([['Armes', '2'], ['Grenades', '3']])
+    expect(lignes(container)).toEqual([['Armes', '2'], ['Grenades', '3'], ['Équipement', '4']])
     unmount()
-    const seul = render(<FicheRamassages pickups={{ weapons: 5, grenades: null }} locale="fr" />)
+    const seul = render(<FicheRamassages pickups={{ weapons: 5, grenades: null, equipment: null }} locale="fr" />)
     expect(lignes(seul.container)).toEqual([['Armes', '5']])
   })
 })

@@ -1,6 +1,6 @@
 /**
  * ficheParts — LES PIÈCES COMMUNES DES SECTIONS DE LA FICHE : la section et son titre, la capsule « estimation »,
- * la liste libellé / valeur et sa petite note. Des composants de rendu, sans lecture : ce que la section écrit lui
+ * la liste libellé / valeur et sa petite note, et le cadre pointillé d'une section sans donnée. Des composants de rendu, sans lecture : ce que la section écrit lui
  * est donné. Les cotes sont `COTES_FICHE_INSTANT`.
  *
  * L'ENCRE : libellés et notes en encre discrète, valeurs en encre du thème, filets à la bordure. Aucun littéral de
@@ -78,13 +78,22 @@ export function Note({ children }: { children: ReactNode }) {
   return <small className="font-normal text-muted-foreground"> · {children}</small>
 }
 
-/** La liste libellé à gauche, valeur à droite. Ses lignes sont des `FicheRow`. */
-export function FicheRows({ children }: { children: ReactNode }) {
+/** Le cadre pointillé d'une section qui n'a rien à écrire : un texte court, jamais un zéro inventé. */
+export function FicheEmpty({ text }: { text: string }) {
+  return <p className="rounded border border-dashed border-border px-2 py-1.5 text-muted-foreground">{text}</p>
+}
+
+/**
+ * La liste libellé à gauche, valeur à droite. Ses lignes sont des `FicheRow`. Par défaut la valeur tient sur une ligne
+ * (colonne `auto`) ; avec `wrap`, le libellé garde sa largeur et la valeur passe sur plusieurs lignes dans la place
+ * qui reste, pour un texte long qui ne doit pas recouvrir les libellés.
+ */
+export function FicheRows({ children, wrap = false }: { children: ReactNode; wrap?: boolean }) {
   return (
     <dl
-      className="grid"
+      className={wrap ? 'grid [&_dd]:min-w-0 [&_dd]:break-words' : 'grid'}
       style={{
-        gridTemplateColumns: 'minmax(0, 1fr) auto',
+        gridTemplateColumns: wrap ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr) auto',
         rowGap: C.ligne.ecartRangeesPx,
         columnGap: C.ligne.ecartColonnesPx,
         fontSize: C.ligne.taillePx,

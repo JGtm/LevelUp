@@ -254,7 +254,7 @@ describe('fiche de la colonne — le corps commun, enrichi', () => {
     })
     const titres = [...zone().querySelectorAll('section[aria-label]')].map((s) => s.getAttribute('aria-label'))
     expect(titres).toEqual([
-      "À l'instant", 'Antagonistes', 'Depuis le début du match', 'Éliminations par arme', 'Tirs et dégâts', 'Grenades lancées',
+      "À l'instant", 'Depuis le début du match', 'Éliminations par arme', 'Tirs et dégâts', 'Antagonistes', 'Grenades lancées',
       'Ramassages', 'Équipement', 'Médailles', 'Totaux du match', 'Gestes',
     ])
     expect(zone().contains(screen.getByTestId('pied'))).toBe(false)

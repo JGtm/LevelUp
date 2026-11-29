@@ -5,8 +5,8 @@
  * `playerInstantEstimates`, `playerThrowsPickups`, `playerEquipmentStats`, `playerMovementStats`, `playerReloadStats`,
  * `matchMedals`), lu UNE FOIS par document et par joueur (`playerInstantSources.ts`) puis interrogé par image. Ce
  * module les range en sections, et décide ce qui existe : une valeur que son module rend `null` n'a pas de
- * ligne ; une section dont aucune ligne n'existe est `null`, et le rendu n'écrit alors ni titre ni texte de
- * remplacement. Un zéro mesuré s'écrit pour les compteurs et les tableaux ; pour les listes de gestes (lancers,
+ * ligne ; une section dont aucune ligne n'existe est `null` (ou vide), et le rendu écrit alors son titre et un court
+ * texte dans un cadre pointillé, jamais un zéro inventé. Un zéro mesuré s'écrit pour les compteurs et les tableaux ; pour les listes de gestes (lancers,
  * ramassages, sprint, déplacement, sauts, rechargements) un zéro n'a pas de ligne, il n'y a rien à lister.
  *
  * Les noms des armes et des grenades viennent des tables du document dans la langue demandée (`catalogText`) ;
@@ -96,10 +96,15 @@ export interface ShotsView {
   weapons: ShotsWeaponView[]
 }
 
-/** Les lancers de grenade par type et les ramassages ; les zéros n'ont pas de ligne. */
+/**
+ * Les ramassages d'armes et de grenades, et l'équipement pris : les zéros d'armes et de grenades n'ont pas de ligne ;
+ * `equipment` est le total des objets pris (colonne « Pris » du tableau de l'équipement), zéro compris, et `null`
+ * quand le film n'établit pas l'équipement du joueur.
+ */
 export interface PickupsView {
   weapons: number | null
   grenades: number | null
+  equipment: number | null
 }
 
 /**
@@ -255,6 +260,8 @@ export function playerInstantViewAt(s: PlayerInstantSources, frame: number): Pla
   const throwsPickups = playerThrowsPickupsAt(s.throws, frame)
   const movement = playerMovementStatsAt(s.movement, frame)
   const weaponsPicked = countOrNull(throwsPickups.weaponPickups)
+  const equipment = playerEquipmentStatsAt(s.equipment, frame)
+  const equipmentTaken = equipment === null ? null : equipment.families.reduce((n, f) => n + f.taken, 0)
   const grenadesPicked = countOrNull(throwsPickups.grenadePickups)
   const gestured = playerGesturesAt(s.gestures, frame)
   const sprintMs = positiveOrNull(movement.sprintMs)
@@ -276,8 +283,11 @@ export function playerInstantViewAt(s: PlayerInstantSources, frame: number): Pla
       const name = catalogText(s.doc.grenadeLabels?.[g.rank], s.locale)
       return name ? [{ name, count: g.count }] : []
     }),
-    pickups: weaponsPicked === null && grenadesPicked === null ? null : { weapons: weaponsPicked, grenades: grenadesPicked },
-    equipment: playerEquipmentStatsAt(s.equipment, frame)?.families ?? [],
+    pickups:
+      weaponsPicked === null && grenadesPicked === null && equipmentTaken === null
+        ? null
+        : { weapons: weaponsPicked, grenades: grenadesPicked, equipment: equipmentTaken },
+    equipment: equipment?.families ?? [],
     medals: medalGroupsOf(stats.medals, s.doc),
     gestures: [sprintMs, moveMs, jumps, crouches, melee, throwStarts, reloads].every((v) => v === null)
       ? null
