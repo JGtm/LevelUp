@@ -1,107 +1,106 @@
 /**
- * feedFilterLogic.ts — LES FILTRES DU FIL des éliminations. Logique pure, aucune chaîne
- * d'interface (les libellés vivent dans `i18n/`).
+ * feedFilterLogic.ts — LES CATÉGORIES DU FIL des éliminations : une case à cocher par catégorie. Logique pure, aucune
+ * chaîne d'interface (les libellés vivent dans `i18n/`).
  *
- * LE FILTRE NE PORTE QUE SUR LA LISTE AFFICHÉE. `filterFeedEntries` rend une liste neuve et ne
- * touche jamais `model.feed` : la frise et les effets de mort lisent ce fil-là, entier.
+ * LE FILTRE NE PORTE QUE SUR LA LISTE AFFICHÉE. `filterFeedEntries` rend une liste neuve et ne touche jamais
+ * `model.feed` : la frise et les effets de mort lisent ce fil-là, entier.
  *
- * SÉMANTIQUE (celle de la maquette, `matchFilter`) :
- *  - Tout : chaque forme de ligne ;
- *  - Éliminations : les frags ;
- *  - Objectifs, Armes et bonus, Véhicules : les lignes d'événement de leur famille ; Objectifs
- *    retient aussi les frags qui portent le badge « porteur » (une victime qui portait le drapeau :
- *    la ligne d'objectif s'y est repliée, elle ne disparaît pas du filtre) ;
- *  - Médailles : les médailles seules ET les frags qui en portent ;
- *  - Assistances : les frags dont l'assistance est NOMMÉE ;
- *  - Répliques : les répliques des Spartans (elles n'entrent dans le fil que si le réglage les y met).
- * Assistances, médailles et badge « porteur » restent sur la ligne de leur élimination dans « Tout » : leurs
- * entrées de menu servent à les isoler, pas à les dédoubler.
+ * UNE LIGNE PORTE UNE OU PLUSIEURS CATÉGORIES (`categoriesOfEntry`) et se montre dès que l'une d'elles est cochée :
+ *  - un frag : Éliminations, plus Médailles s'il en porte, Assistances si son assistance est NOMMÉE, Objectifs s'il porte
+ *    le badge « porteur » (la ligne d'objectif s'y est repliée) ou une élimination liée à l'objectif ;
+ *  - une médaille seule : Médailles ; une mort sans tueur : Éliminations ;
+ *  - une ligne d'événement : sa famille (Objectifs, Armes et bonus, Véhicules, Répliques).
+ * Toutes cochées, le fil est entier ; décocher une catégorie en retire les lignes qui ne portent QUE celle-là. « Tout
+ * sauf Éliminations » garde donc un frag qui porte une médaille tant que Médailles est cochée : les cases isolent
+ * aussi (seules Médailles cochée, on lit les médailles et les frags qui en portent).
  *
- * LE MENU. Toutes les entrées sont proposées, sauf Objectifs : un match sans aucune ligne
- * d'objectif (Assassin, ou horloge non sûre) n'a pas de commande à proposer ; il en va de même de Répliques. Le choix mémorisé
- * qui n'existe pas pour le match ouvert retombe sur Tout (`effectiveFeedFilter`) sans que la
- * préférence soit réécrite : elle revient dès qu'un match qui l'a est ouvert.
+ * « Répliques » est le réglage « Lignes dans le fil » du panneau : même état, deux commandes. Les lignes de réplique
+ * sont donc toujours dans la liste complète (le menu les compte), et c'est la case qui les retient ou non.
+ *
+ * LE MENU. Toutes les catégories sont proposées ; Objectifs (un Assassin n'a aucune ligne d'objectif) et Répliques (le
+ * film n'en porte aucune) sans ligne dans le match restent à leur place, grisées (`availableFeedCategories`).
  */
 import type { ReplayFeedEntry } from './killFeedLogic'
 
-/** Les filtres, dans l'ordre du menu : trois d'abord, puis « proposées en plus ». */
-export const FEED_FILTER_IDS = [
-  'tout',
-  'kills',
-  'objectives',
-  'pickups',
-  'vehicles',
-  'medals',
-  'assists',
-  'replies',
-] as const
+/** Les catégories, dans l'ordre du menu. */
+export const FEED_CATEGORY_IDS = ['kills', 'objectives', 'pickups', 'vehicles', 'medals', 'assists', 'replies'] as const
 
-export type FeedFilterId = (typeof FEED_FILTER_IDS)[number]
+export type FeedCategoryId = (typeof FEED_CATEGORY_IDS)[number]
 
-export const DEFAULT_FEED_FILTER: FeedFilterId = 'tout'
+/** L'état des cases : une valeur par catégorie. */
+export type FeedCategories = Readonly<Record<FeedCategoryId, boolean>>
+
+/** Toutes les cases cochées : l'état d'ouverture, le fil entier. */
+export const ALL_FEED_CATEGORIES: FeedCategories = {
+  kills: true, objectives: true, pickups: true, vehicles: true, medals: true, assists: true, replies: true,
+}
 
 /**
- * Les filtres qui ne sont proposés que si le match a au moins une ligne de leur famille : Objectifs (un Assassin n'en a
- * aucune) et Répliques (aucune quand le réglage « Répliques dans le fil » est éteint, ou que le film n'en porte pas).
+ * Les catégories qui n'existent que si le match a au moins une ligne de leur famille : Objectifs (un Assassin n'en a
+ * aucune) et Répliques (le film n'en porte aucune).
  */
-const CONDITIONAL_FILTERS: readonly FeedFilterId[] = ['objectives', 'replies']
+const CONDITIONAL_CATEGORIES: readonly FeedCategoryId[] = ['objectives', 'replies']
 
-/** Une entrée du menu : le filtre et son nombre de lignes dans TOUT le match. */
-export interface FeedFilterOption {
-  id: FeedFilterId
+/** Une entrée du menu : la catégorie, son nombre de lignes dans TOUT le match, et si le match en porte. */
+export interface FeedCategoryOption {
+  id: FeedCategoryId
   count: number
+  /** Faux : aucune ligne de cette famille dans le match ; la case reste là, grisée. */
+  available: boolean
 }
 
-/** Vrai quand la ligne passe le filtre. */
-export function matchesFeedFilter(entry: ReplayFeedEntry, filter: FeedFilterId): boolean {
-  switch (filter) {
-    case 'tout':
-      return true
-    case 'kills':
-      return entry.kill !== null
-    case 'objectives':
-      return entry.event?.family === 'objectives' || entry.flagCarrierKill === true || (entry.objectiveKills?.length ?? 0) > 0
-    case 'pickups':
-    case 'vehicles':
-    case 'replies':
-      return entry.event?.family === filter
-    case 'medals':
-      return entry.medal !== null || (entry.kill?.medals.length ?? 0) > 0
-    case 'assists':
-      return entry.kill?.assistState === 'named'
+/** Les catégories d'une ligne, dans l'ordre du menu. Une ligne sans catégorie propre (présence) suit les éliminations. */
+export function categoriesOfEntry(entry: ReplayFeedEntry): FeedCategoryId[] {
+  const out = new Set<FeedCategoryId>()
+  if (entry.kill !== null) {
+    out.add('kills')
+    if (entry.kill.medals.length > 0) out.add('medals')
+    if (entry.kill.assistState === 'named') out.add('assists')
+    if (entry.flagCarrierKill === true || (entry.objectiveKills?.length ?? 0) > 0) out.add('objectives')
   }
+  if (entry.medal !== null) out.add('medals')
+  if (entry.event) out.add(entry.event.family)
+  if (out.size === 0) out.add('kills')
+  return FEED_CATEGORY_IDS.filter((id) => out.has(id))
 }
 
-/** Le nombre de lignes de chaque filtre dans la liste complète du match. */
-export function countByFeedFilter(entries: readonly ReplayFeedEntry[]): Record<FeedFilterId, number> {
-  const counts = Object.fromEntries(FEED_FILTER_IDS.map((id) => [id, 0])) as Record<FeedFilterId, number>
-  for (const e of entries) {
-    for (const id of FEED_FILTER_IDS) if (matchesFeedFilter(e, id)) counts[id]++
-  }
+/** Vrai quand la ligne porte une catégorie cochée. */
+export function matchesFeedCategories(entry: ReplayFeedEntry, cats: FeedCategories): boolean {
+  return categoriesOfEntry(entry).some((id) => cats[id])
+}
+
+/** Le nombre de lignes de chaque catégorie dans la liste complète du match. */
+export function countByFeedCategory(entries: readonly ReplayFeedEntry[]): Record<FeedCategoryId, number> {
+  const counts = Object.fromEntries(FEED_CATEGORY_IDS.map((id) => [id, 0])) as Record<FeedCategoryId, number>
+  for (const e of entries) for (const id of categoriesOfEntry(e)) counts[id]++
   return counts
 }
 
-/** Les entrées du menu pour ce match : toutes, sauf Objectifs quand le match n'a aucune ligne d'objectif. */
-export function availableFeedFilters(entries: readonly ReplayFeedEntry[]): FeedFilterOption[] {
-  const counts = countByFeedFilter(entries)
-  return FEED_FILTER_IDS.filter((id) => !CONDITIONAL_FILTERS.includes(id) || counts[id] > 0).map((id) => ({
+/** Les entrées du menu pour ce match : toutes, les catégories sans ligne possible marquées indisponibles. */
+export function availableFeedCategories(entries: readonly ReplayFeedEntry[]): FeedCategoryOption[] {
+  const counts = countByFeedCategory(entries)
+  return FEED_CATEGORY_IDS.map((id) => ({
     id,
     count: counts[id],
+    available: !CONDITIONAL_CATEGORIES.includes(id) || counts[id] > 0,
   }))
 }
 
-/** Le filtre APPLIQUÉ : le mémorisé s'il est proposé pour ce match, Tout sinon. */
-export function effectiveFeedFilter(
-  stored: FeedFilterId,
-  available: readonly FeedFilterOption[],
-): FeedFilterId {
-  return available.some((o) => o.id === stored) ? stored : DEFAULT_FEED_FILTER
+/** La liste affichée : les lignes du fil qui portent une catégorie cochée. Liste neuve, fil intact. */
+export function filterFeedEntries(entries: readonly ReplayFeedEntry[], cats: FeedCategories): ReplayFeedEntry[] {
+  return entries.filter((e) => matchesFeedCategories(e, cats))
 }
 
-/** La liste affichée : les lignes du fil qui passent le filtre. Liste neuve, fil intact. */
-export function filterFeedEntries(
-  entries: readonly ReplayFeedEntry[],
-  filter: FeedFilterId,
-): ReplayFeedEntry[] {
-  return filter === 'tout' ? [...entries] : entries.filter((e) => matchesFeedFilter(e, filter))
+/** Ce que dit le titre du fil : toutes les catégories proposées cochées, aucune, ou « n sur m ». */
+export type FeedCategoriesSummary =
+  | { kind: 'all' }
+  | { kind: 'none' }
+  | { kind: 'some'; on: number; total: number }
+
+export function summarizeFeedCategories(options: readonly FeedCategoryOption[], cats: FeedCategories): FeedCategoriesSummary {
+  const offered = options.filter((o) => o.available)
+  const on = offered.filter((o) => cats[o.id]).length
+  if (on === offered.length) return { kind: 'all' }
+  if (on === 0) return { kind: 'none' }
+  return { kind: 'some', on, total: offered.length }
 }

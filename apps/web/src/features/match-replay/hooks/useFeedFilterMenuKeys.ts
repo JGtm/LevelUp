@@ -1,12 +1,12 @@
 /**
- * useFeedFilterMenuKeys — LE CLAVIER du menu de filtre du fil (`ReplayFeedFilterMenu`) : entrée du
+ * useFeedFilterMenuKeys — LE CLAVIER du menu des catégories du fil (`ReplayFeedFilterMenu`) : entrée du
  * focus à l'ouverture, navigation aux flèches, touches retenues. Le composant garde l'état
  * d'ouverture, la fermeture (`useDismissable`) et le rendu.
  *
- * Flèche bas ouvre depuis le déclencheur ; à l'ouverture le focus va au filtre actif ; flèches haut
+ * Flèche bas ouvre depuis le déclencheur ; à l'ouverture le focus va à la première case ; flèches haut
  * et bas, Début et Fin déplacent le focus (en boucle) ; Tab ferme. Menu ouvert, AUCUNE touche ne
  * traverse vers le clavier du lecteur (`useReplayShortcuts`), sauf Échap, qui remonte jusqu'à la
- * fermeture de la couche.
+ * fermeture de la couche. Entrée et Espace cochent la case focalisée (le bouton natif) ; le menu reste ouvert.
  */
 import { useEffect, type KeyboardEvent, type RefObject } from 'react'
 
@@ -14,8 +14,8 @@ import { isEscapeKey } from '@/lib/hooks/useDismissable'
 
 export type MenuFocusMove = 'next' | 'prev' | 'first' | 'last'
 
-const ITEM_SELECTOR = '[role="menuitemradio"]'
-const ACTIVE_ITEM_SELECTOR = `${ITEM_SELECTOR}[aria-checked="true"]`
+const ITEM_SELECTOR = '[role="menuitemcheckbox"], [role="menuitem"]'
+const FIRST_CASE_SELECTOR = '[role="menuitemcheckbox"]'
 
 const MOVE_OF_KEY: Readonly<Record<string, MenuFocusMove>> = {
   ArrowDown: 'next',
@@ -57,11 +57,11 @@ export interface FeedFilterMenuKeys {
 }
 
 export function useFeedFilterMenuKeys({ open, setOpen, menuRef, triggerRef }: FeedFilterMenuKeysArgs): FeedFilterMenuKeys {
-  // À l'ouverture, le focus va au filtre actif : le clavier part de là où l'on est.
+  // À l'ouverture, le focus va à la première case : le clavier part de la liste des catégories.
   useEffect(() => {
     if (!open) return
-    const current = menuRef.current?.querySelector<HTMLElement>(ACTIVE_ITEM_SELECTOR)
-    ;(current ?? menuItems(menuRef.current)[0])?.focus()
+    const first = menuRef.current?.querySelector<HTMLElement>(FIRST_CASE_SELECTOR)
+    ;(first ?? menuItems(menuRef.current)[0])?.focus()
   }, [open, menuRef])
 
   function onMenuKeyDown(e: KeyboardEvent<HTMLElement>) {

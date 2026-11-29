@@ -123,11 +123,11 @@ describe('ReplayPage : le fil des éliminations posé sur le plan', () => {
   })
 })
 
-describe("ReplayPage : l'option « Fil posé sur le plan » du panneau Vue", () => {
+describe("ReplayPage : l'option « Fil posé sur le plan » du panneau des réglages", () => {
   const option = () => screen.queryByRole('switch', { name: T.frames.planFeed })
   const ouvrirLaVue = () => {
-    fireEvent.click(screen.getByRole('button', { name: /^Vue / }))
-    fireEvent.click(screen.getByRole('tab', { name: /^Fil/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Réglages/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Carte/ }))
   }
 
   it("Cinéma, rangée posée : l'option est proposée, allumée ; l'éteindre retire le fil du plan, le rallumer le rend", async () => {
@@ -156,19 +156,20 @@ describe("ReplayPage : l'option « Fil posé sur le plan » du panneau Vue", () 
     expect(option()).toHaveAttribute('aria-checked', 'false')
   })
 
-  it("Standard : l'option n'est pas montrée (aucun effet à l'écran)", async () => {
+  it("Standard : l'option reste là, grisée, avec « Disponible au Cinéma seulement. » (aucun effet à l'écran)", async () => {
     await mount(match(4, 2, TROIS_ELIMINATIONS), 4000)
     ouvrirLaVue()
-    expect(screen.getByRole('dialog', { name: T.viewButton })).toBeInTheDocument()
-    expect(option()).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toBeInTheDocument()
+    expect(option()).toBeDisabled()
+    expect(option()?.closest('[data-setting]')).toHaveAttribute('title', 'Disponible au Cinéma seulement.')
   })
 
-  it("repli (équipes en colonne) au Cinéma : l'option n'est pas montrée", async () => {
+  it("repli (équipes en colonne) au Cinéma : l'option reste là, grisée", async () => {
     await mount(match(4, 2, TROIS_ELIMINATIONS), L4 - 1)
     goToFrame('cinema')
     ouvrirLaVue()
-    expect(screen.getByRole('dialog', { name: T.viewButton })).toBeInTheDocument()
-    expect(option()).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toBeInTheDocument()
+    expect(option()).toBeDisabled()
   })
 
   it("option éteinte au Cinéma, rangée posée : la colonne reste cachée (elle ne sert qu'à une fiche ouverte)", async () => {

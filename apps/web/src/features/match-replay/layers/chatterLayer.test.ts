@@ -34,7 +34,7 @@ function recorder() {
 const VIEW: CanvasView = { bounds: { minX: 0, maxX: 100, minY: 0, maxY: 100 }, width: 400, height: 400, pad: 0 }
 
 function line(xuid: string, text: string, voice: string | null): ChatterLine {
-  return { key: xuid, frame: 0, xuid, sound: 's', family: 'enemy', text, voice, count: 1 }
+  return { key: xuid, frame: 0, xuid, sound: 's', family: 'enemy', text, voice }
 }
 
 function paint(over: Partial<ChatterPaint> & { live: readonly LiveChatter[] }): ChatterPaint {

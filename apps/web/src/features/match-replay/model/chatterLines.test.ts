@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  buildChatterLines,
-  CHATTER_FILTER_ALL,
-  chatterFamilyOf,
-  countByFamily,
-  filterChatterLines,
-  passesChatterFilter,
-  type ChatterFilter,
-  type ChatterLine,
-} from './chatterLines'
+import { buildChatterLines, chatterFamilyOf } from './chatterLines'
 import { parseChatterTable } from './chatterTable'
 
 const TABLE = parseChatterTable({
@@ -55,10 +46,10 @@ describe('buildChatterLines', () => {
     ])
   })
 
-  it('clé le texte par le son et compte chaque phrase dans le match', () => {
+  it('clé le texte par le son', () => {
     const lines = buildChatterLines(src, TABLE, 'fr')
-    expect(lines[0]).toMatchObject({ text: 'Ennemi aperçu !', sound: '0000000a', count: 2 })
-    expect(lines[1]).toMatchObject({ text: 'Boucliers à zéro !', count: 1 })
+    expect(lines[0]).toMatchObject({ text: 'Ennemi aperçu !', sound: '0000000a' })
+    expect(lines[1]).toMatchObject({ text: 'Boucliers à zéro !' })
   })
 
   it("lit le texte et la voix dans la langue de l'interface, l'anglais ailleurs", () => {
@@ -74,38 +65,5 @@ describe('buildChatterLines', () => {
     const fr = buildChatterLines(src, TABLE, 'fr')
     const english = fr.find((l) => l.sound === '0000000c')
     expect(english).toMatchObject({ text: 'Only English.', voice: null })
-  })
-})
-
-function line(over: Partial<ChatterLine>): ChatterLine {
-  return { key: 'k', frame: 0, xuid: '1', sound: 's', family: 'enemy', text: 't', voice: null, count: 1, ...over }
-}
-
-describe('passesChatterFilter', () => {
-  it('suit les familles', () => {
-    const noShields: ChatterFilter = { ...CHATTER_FILTER_ALL, families: { ...CHATTER_FILTER_ALL.families, shields: false } }
-    expect(passesChatterFilter(line({ family: 'shields' }), noShields)).toBe(false)
-    expect(passesChatterFilter(line({ family: 'enemy' }), noShields)).toBe(true)
-  })
-
-  it('écarte les phrases fréquentes (quatre fois ou plus) sur « sans les plus fréquentes »', () => {
-    const f: ChatterFilter = { ...CHATTER_FILTER_ALL, frequency: 'noFrequent' }
-    expect(passesChatterFilter(line({ count: 3 }), f)).toBe(true)
-    expect(passesChatterFilter(line({ count: 4 }), f)).toBe(false)
-  })
-
-  it('ne garde que les phrases dites deux fois ou moins sur « rares seulement »', () => {
-    const f: ChatterFilter = { ...CHATTER_FILTER_ALL, frequency: 'rare' }
-    expect(passesChatterFilter(line({ count: 1 }), f)).toBe(true)
-    expect(passesChatterFilter(line({ count: 2 }), f)).toBe(true)
-    expect(passesChatterFilter(line({ count: 3 }), f)).toBe(false)
-  })
-
-  it('filtre une liste sans la modifier, et compte par famille', () => {
-    const all = [line({ family: 'enemy' }), line({ family: 'shields' }), line({ family: 'enemy' })]
-    const f: ChatterFilter = { ...CHATTER_FILTER_ALL, families: { ...CHATTER_FILTER_ALL.families, enemy: false } }
-    expect(filterChatterLines(all, f)).toHaveLength(1)
-    expect(all).toHaveLength(3)
-    expect(countByFamily(all)).toEqual({ enemy: 2, shields: 1, squadDown: 0, praise: 0, other: 0 })
   })
 })
