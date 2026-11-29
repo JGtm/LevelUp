@@ -582,3 +582,8 @@ piste dont la dépendance est close.
 - 2026-11-29 — lancés : piste E et G.3 (Sonnet, `LevelUp-wt-bl29-e`) ; G.2 avec `replay-equiv` et gate du corpus
   (Sonnet, `LevelUp-wt-bl29-g2`, workspace sur `dec-v170-f6`, archive de l'hôte lue par réglage et non par jonction, gate
   du corpus enveloppé par le lanceur exclusif). Le `require` monte au tag seulement.
+- 2026-11-29 — C.6 complétée : la santé à zéro du film devient la troisième preuve de mort, servie par un champ calculé à
+  la requête (`deadReads`, comme `shieldCycles` ; décision du pilote : seul chemin, l'API ne sert pas `vitals`) ; 38 des
+  443 lignes reviennent, 405 restent retirées, les 60 sans preuve toutes retirées, aucun frag touché. Revue ciblée lancée
+  (nouveau champ de contrat). À l'intégration : `archlint` complet, et la liste des champs « servis seuls » (aussi
+  touchée par G.2).
