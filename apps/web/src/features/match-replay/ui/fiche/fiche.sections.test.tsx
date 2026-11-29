@@ -1,85 +1,29 @@
 /**
  * fiche.sections.test.tsx — LE RENDU DE CHAQUE SECTION DE LA FICHE, sur des valeurs données à la main : la section
  * écrit ce qu'on lui dit, dans la langue de la page, avec les jetons de l'application ; une ligne sans valeur n'est
- * pas écrite ; un zéro mesuré l'est quand la section le prévoit.
+ * pas écrite ; un zéro mesuré l'est quand la section le prévoit. La rangée d'identité et son sélecteur de joueurs
+ * ont leur fichier (`FicheIdentite.test.tsx`).
+ *
+ * LA COULEUR NE SERT QUE LES PAIRES OPPOSÉES : boucliers brisés / recharges / différentiel, dégâts infligés / subis avec leur
+ * barre d'équilibre, némésis / souffre-douleur ; toute autre valeur reste à l'encre du texte.
  */
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { COTES_FICHE_INSTANT } from '../../model/cotesFicheInstant'
 import type { KillsView, ShotsView, SinceView } from '../../model/playerInstantView'
 import type { MedalGroup } from '../../model/playerInstantMedals'
 import { FicheDepuisDebut } from './FicheDepuisDebut'
 import { FicheEliminations } from './FicheEliminations'
 import { FicheEquipement } from './FicheEquipement'
 import { FicheGestes, FicheTotaux } from './FicheGroupes'
-import { FicheIdentite } from './FicheIdentite'
 import { FicheGrenades, FicheRamassages } from './FicheLancers'
 import { FicheMedailles } from './FicheMedailles'
 import { FicheTirs } from './FicheTirs'
 
 afterEach(cleanup)
 
-describe('FicheIdentite', () => {
-  const props = {
-    name: 'joueur_117', camp: 'Équipe Eagle', ink: 'var(--ac-team-ally)',
-    counters: { kills: 8, deaths: 5, assists: 2, fromFilm: true }, surface: 'outer' as const, locale: 'fr' as const,
-  }
-
-  it('la pastille de camp, le nom en gras, le camp, frags / morts / assistances', () => {
-    const { container } = render(<FicheIdentite {...props} />)
-    const nom = screen.getByText('joueur_117')
-    expect(nom.tagName).toBe('B')
-    expect(nom.className).toContain('font-bold')
-    expect(screen.getByText('Équipe Eagle')).toBeTruthy()
-    expect(screen.getByTitle("Frags / morts / assistances à l'instant lu").textContent).toBe('8/5/2')
-    const pastille = container.querySelector('span[aria-hidden]') as HTMLElement
-    expect(pastille.style.background).toBe('var(--ac-team-ally)')
-  })
-
-  it('aucune bordure colorée sur le bord gauche', () => {
-    const { container } = render(<FicheIdentite {...props} />)
-    expect(container.innerHTML).not.toMatch(/border-left|border-l-|borderLeft/)
-  })
-
-  it('le nom est à 17 px dans la colonne, à 16 px dans la fenêtre', () => {
-    const { unmount } = render(<FicheIdentite {...props} surface="outer" />)
-    expect(screen.getByText('joueur_117').style.fontSize).toBe(`${COTES_FICHE_INSTANT.identite.nomPx.outer}px`)
-    unmount()
-    render(<FicheIdentite {...props} surface="internal" />)
-    expect(screen.getByText('joueur_117').style.fontSize).toBe(`${COTES_FICHE_INSTANT.identite.nomPx.internal}px`)
-    expect(COTES_FICHE_INSTANT.identite.nomPx).toEqual({ outer: 17, internal: 16 })
-  })
-
-  it('dans la colonne la rangée se colle en haut de la zone qui défile, sur le fond de la colonne ; dans la fenêtre elle reste libre', () => {
-    const { container, unmount } = render(<FicheIdentite {...props} surface="outer" />)
-    const colonne = container.querySelector('[data-fiche-identite]') as HTMLElement
-    expect(colonne.className).toContain('sticky')
-    expect(colonne.className).toContain('top-0')
-    expect(colonne.className).toContain('bg-card')
-    // L'écart qui suit la rangée est recouvert : la marge négative reprend le remplissage du bas.
-    expect(colonne.style.paddingBottom).toBe(`${COTES_FICHE_INSTANT.ecartSectionsPx.outer}px`)
-    expect(colonne.style.marginBottom).toBe(`-${COTES_FICHE_INSTANT.ecartSectionsPx.outer}px`)
-    unmount()
-    const fenetre = render(<FicheIdentite {...props} surface="internal" />).container.querySelector('[data-fiche-identite]') as HTMLElement
-    expect(fenetre.className).not.toContain('sticky')
-    expect(fenetre.style.marginBottom).toBe('')
-  })
-
-  it('les totaux de la feuille le disent en infobulle ; sans compteurs, ni triplet ni camp si le film ne l’écrit pas', () => {
-    const { unmount } = render(<FicheIdentite {...props} counters={{ kills: 7, deaths: 3, assists: 2, fromFilm: false }} />)
-    expect(screen.getByTitle('Frags / morts / assistances du match').textContent).toBe('7/3/2')
-    unmount()
-    const { container } = render(<FicheIdentite {...props} counters={null} camp={null} />)
-    expect(container.querySelector('[title^="Frags"]')).toBeNull()
-    expect(container.querySelector('small')).toBeNull()
-  })
-
-  it('ce que la surface pose à droite suit l’identité', () => {
-    render(<FicheIdentite {...props} headEnd={<button type="button">Fermer</button>} />)
-    expect(screen.getByRole('button', { name: 'Fermer' })).toBeTruthy()
-  })
-})
+/** L'encre d'une valeur : le jeton de son ton (jamais une couleur écrite). */
+const inkOf = (el: Element | null) => (el as HTMLElement | null)?.style.color
 
 const SINCE: SinceView = {
   fda: 3.67, currentStreak: 2, bestStreak: 4, headshots: 3, perfects: 1, respawns: 5,
@@ -125,6 +69,32 @@ describe('FicheDepuisDebut', () => {
     const egal = { breaks: 3, recharges: 3, differential: 0, matchBreaks: 5, matchRecharges: 6, matchDifferential: 1 }
     const { container } = render(<FicheDepuisDebut since={{ ...SINCE, shield: egal }} locale="fr" />)
     expect(lignes(container).find(([l]) => l === 'Différentiel')).toEqual(['Différentiel', '±0 · +1 sur le match'])
+  })
+
+  it('la paire du bouclier est colorée : brisés en rouge, recharges en vert, différentiel selon son signe ; le total du match reste neutre', () => {
+    const { container } = render(<FicheDepuisDebut since={SINCE} locale="fr" />)
+    const valeur = (label: string) => [...container.querySelectorAll('dt')].find((dt) => dt.textContent === label)?.nextElementSibling as HTMLElement
+    const ton = (label: string) => valeur(label).querySelector('[data-fiche-ton]')
+    expect(inkOf(ton('Boucliers brisés'))).toBe('var(--ac-divergent-neg)')
+    expect(inkOf(ton('Recharges complètes'))).toBe('var(--ac-divergent-pos)')
+    expect(inkOf(ton('Différentiel'))).toBe('var(--ac-divergent-neg)')
+    // La note « sur le match » n'est pas dans l'élément coloré.
+    expect(ton('Boucliers brisés')?.textContent).toBe('11')
+  })
+
+  it('le différentiel positif est vert, à zéro bleu', () => {
+    const base = { breaks: 3, recharges: 6, differential: 3, matchBreaks: 5, matchRecharges: 6, matchDifferential: 1 }
+    const { container, rerender } = render(<FicheDepuisDebut since={{ ...SINCE, shield: base }} locale="fr" />)
+    const dd = () => [...container.querySelectorAll('dt')].find((dt) => dt.textContent === 'Différentiel')?.nextElementSibling as HTMLElement
+    expect(inkOf(dd().querySelector('[data-fiche-ton]'))).toBe('var(--ac-divergent-pos)')
+    rerender(<FicheDepuisDebut since={{ ...SINCE, shield: { ...base, recharges: 3, differential: 0 } }} locale="fr" />)
+    expect(inkOf(dd().querySelector('[data-fiche-ton]'))).toBe('var(--ac-divergent-neutral)')
+  })
+
+  it('toutes les autres lignes restent neutres : aucune couleur', () => {
+    const { container } = render(<FicheDepuisDebut since={SINCE} locale="fr" />)
+    const colores = [...container.querySelectorAll('[data-fiche-ton]')].map((e) => e.closest('dd')?.previousElementSibling?.textContent)
+    expect(colores).toEqual(['Boucliers brisés', 'Recharges complètes', 'Différentiel'])
   })
 
   it('une valeur absente n’a pas de ligne : ni tiret ni texte de remplacement', () => {
@@ -237,7 +207,7 @@ describe('FicheTirs', () => {
     expect(within(section).getByText('estimation')).toBeTruthy()
     expect(lignes(container)).toEqual([
       ['Précision', '43 % · 61 / 142'],
-      ['Dégâts infligés / subis', '1 480 / 1 120'],
+      ['Dégâts infligés / subis', '1 480/1 120'],
       ["Fusil d'assaut", '118 tirs · 1 050 dégâts'],
       ['SPNKr', '6 tirs · 430 dégâts'],
     ])
@@ -245,7 +215,35 @@ describe('FicheTirs', () => {
 
   it('précision non établie (aucun tir estimé, ou plus de touches que de tirs) : pas de ligne de précision, les dégâts demeurent', () => {
     const { container } = render(<FicheTirs shots={{ ...SHOTS, accuracy: null, damageDealt: 0, damageTaken: 0, weapons: [] }} locale="fr" />)
-    expect(lignes(container)).toEqual([['Dégâts infligés / subis', '0 / 0']])
+    expect(lignes(container)).toEqual([['Dégâts infligés / subis', '0/0']])
+  })
+
+  it('infligés en vert, subis en rouge, avec la barre d’équilibre à deux parts proportionnelles ; le reste est neutre', () => {
+    const { container } = render(<FicheTirs shots={SHOTS} locale="fr" />)
+    const tons = [...container.querySelectorAll('[data-fiche-ton]')]
+    expect(tons.map((t) => [t.textContent, inkOf(t)])).toEqual([
+      ['1 480', 'var(--ac-divergent-pos)'],
+      ['1 120', 'var(--ac-divergent-neg)'],
+    ])
+    const barre = container.querySelector('[data-fiche-equilibre]') as HTMLElement
+    expect(barre.getAttribute('role')).toBe('img')
+    expect(barre.getAttribute('aria-label')).toBe('Infligés 1 480, subis 1 120')
+    const [a, b] = [...barre.querySelectorAll('i')] as HTMLElement[]
+    expect([a.style.flexGrow, b.style.flexGrow]).toEqual(['1480', '1120'])
+    expect([a.style.background, b.style.background]).toEqual(['var(--ac-divergent-pos)', 'var(--ac-divergent-neg)'])
+    expect(barre.style.height).toBe('4px')
+  })
+
+  it('à égalité, les deux valeurs et la barre sont bleues', () => {
+    const { container } = render(<FicheTirs shots={{ ...SHOTS, damageDealt: 900, damageTaken: 900 }} locale="fr" />)
+    expect([...container.querySelectorAll('[data-fiche-ton]')].map((t) => inkOf(t))).toEqual(['var(--ac-divergent-neutral)', 'var(--ac-divergent-neutral)'])
+    const barre = container.querySelector('[data-fiche-equilibre]') as HTMLElement
+    expect([...barre.querySelectorAll('i')].map((i) => (i as HTMLElement).style.background)).toEqual(['var(--ac-divergent-neutral)', 'var(--ac-divergent-neutral)'])
+  })
+
+  it('la barre d’équilibre est annoncée en anglais aussi', () => {
+    const { container } = render(<FicheTirs shots={SHOTS} locale="en" />)
+    expect(container.querySelector('[data-fiche-equilibre]')?.getAttribute('aria-label')).toBe('Dealt 1,480, taken 1,120')
   })
 
   it('en anglais', () => {
@@ -301,13 +299,22 @@ const MEDALS: MedalGroup[] = [
 ]
 
 describe('FicheMedailles', () => {
-  it('l’icône de MedalIcon, le nom dessous, « ×n »', () => {
+  it('l’icône de MedalIcon et « ×n » ; le nom n’est pas écrit sous l’icône', () => {
     const { container } = render(<FicheMedailles medals={MEDALS} locale="fr" />)
     const doublé = container.querySelector('[data-fiche-medaille="Double Kill"]') as HTMLElement
-    expect(within(doublé).getByRole('img').getAttribute('src')).toBe('/m/double.png')
-    expect(within(doublé).getByText('Doublé')).toBeTruthy()
+    expect(within(doublé).getByRole('img', { name: 'Doublé' }).getAttribute('src')).toBe('/m/double.png')
     expect(within(doublé).getByText('×2')).toBeTruthy()
-    expect(doublé.title).toBe('Deux éliminations')
+    expect(within(doublé).queryByText('Doublé')).toBeNull()
+  })
+
+  it('le nom et la description sont en infobulle, et la médaille prend le focus clavier', () => {
+    const { container } = render(<FicheMedailles medals={MEDALS} locale="fr" />)
+    const doublé = container.querySelector('[data-fiche-medaille="Double Kill"]') as HTMLElement
+    expect(doublé.title).toBe('Doublé. Deux éliminations')
+    expect(doublé.getAttribute('tabindex')).toBe('0')
+    expect(doublé.getAttribute('aria-label')).toBe('Doublé ×2')
+    // Sans description au référentiel : le nom seul.
+    expect((container.querySelector('[data-fiche-medaille="Perfect"]') as HTMLElement).title).toBe('Parfait')
   })
 
   it('le halo de la rareté, comme sur les tuiles de match ; aucun halo sans rareté', () => {
@@ -320,24 +327,27 @@ describe('FicheMedailles', () => {
   it('une médaille à feuille de sprites : la découpe de MedalIcon', () => {
     const { container } = render(<FicheMedailles medals={MEDALS} locale="fr" />)
     const parfait = container.querySelector('[data-fiche-medaille="Perfect"]') as HTMLElement
-    const icone = within(parfait).getByRole('img')
+    const icone = within(parfait).getByRole('img', { name: 'Parfait' })
     expect(icone.tagName).toBe('DIV')
-    expect(icone.getAttribute('aria-label')).toBe('Parfait')
   })
 
-  it('une médaille sans visuel garde son nom et son compte, sans image inventée', () => {
+  it('une médaille sans visuel garde son nom écrit et son compte, sans image inventée', () => {
     const { container } = render(<FicheMedailles medals={MEDALS} locale="fr" />)
     const inconnue = container.querySelector('[data-fiche-medaille="Mystery Medal"]') as HTMLElement
-    expect(inconnue.querySelector('img,[role="img"]')).toBeNull()
+    expect(inconnue.querySelector('img:not([aria-hidden]),[role="img"]:not([data-fiche-medaille])')).toBeNull()
     expect(within(inconnue).getByText('Mystery Medal')).toBeTruthy()
     expect(within(inconnue).getByText('×3')).toBeTruthy()
   })
 
-  it('la rangée est centrée et passe à la ligne', () => {
-    const { container } = render(<FicheMedailles medals={MEDALS} locale="fr" />)
+  it('la rangée passe à la ligne (écart de rangée 10, de colonne 8) ; la section vide garde son cadre pointillé', () => {
+    const { container, unmount } = render(<FicheMedailles medals={MEDALS} locale="fr" />)
     const rangee = (container.querySelector('[data-fiche-medaille]') as HTMLElement).parentElement as HTMLElement
-    expect(rangee.className).toContain('justify-center')
     expect(rangee.className).toContain('flex-wrap')
+    expect(rangee.style.gap).toBe('10px 8px')
+    unmount()
+    render(<FicheMedailles medals={[]} locale="fr" />)
+    expect(screen.getByRole('region', { name: 'Médailles' })).toBeTruthy()
+    expect(screen.getByText('Aucune médaille à cet instant.').className).toContain('border-dashed')
   })
 })
 
@@ -352,7 +362,7 @@ describe('FicheTotaux et FicheGestes', () => {
     expect(screen.getByRole('region', { name: 'Totaux du match' })).toBeTruthy()
     expect(lignes(container)).toEqual([
       ['Précision', '41 % · 118 / 288'],
-      ['Dégâts infligés / subis', '2 140 / 1 610'],
+      ['Dégâts infligés / subis', '2 140/1 610'],
       ['Score', '1 450'],
       ['Éliminations à la tête', '6'],
     ])

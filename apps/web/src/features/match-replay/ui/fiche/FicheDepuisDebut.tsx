@@ -4,6 +4,9 @@
  * réapparitions, vie en cours et moyenne des vies, boucliers brisés, recharges complètes et leur différentiel
  * (chacun suivi de son total du match), score et place dans le lobby.
  *
+ * LA COULEUR NE SERT QUE LA PAIRE OPPOSÉE DU BOUCLIER : boucliers brisés en rouge, recharges complètes en vert, différentiel
+ * selon son signe (vert, rouge, bleu à zéro) ; le total du match qui les suit et toutes les autres lignes restent neutres.
+ *
  * Une valeur que la lecture ne donne pas n'a pas de ligne : ni tiret ni texte de remplacement. Sans aucune valeur, la
  * section s'écrit quand même, avec son texte dans un cadre pointillé. Le rendu ne lit rien.
  */
@@ -14,7 +17,8 @@ import { formatKDA } from '@/lib/formatters/number'
 import { REPLAY_TEXT, type ReplayLocale } from '../../i18n/i18n'
 import { formatCount, formatDifferential, formatDuration } from '../../model/ficheFormat'
 import type { SinceView } from '../../model/playerInstantView'
-import { FicheEmpty, FicheRow, FicheRows, FicheSection, Note } from './ficheParts'
+import { signTone, type Tone } from '../../model/ficheTone'
+import { FicheEmpty, FicheRow, FicheRows, FicheSection, Note, Toned } from './ficheParts'
 
 /** Une ligne à écrire quand sa valeur existe ; `null` sinon. */
 function when<T>(value: T | null, write: (v: T) => ReactNode): ReactNode | null {
@@ -31,10 +35,10 @@ export function FicheDepuisDebut({ since, locale }: { since: SinceView | null; l
     )
   }
   const count = (n: number) => formatCount(n, locale)
-  /** La valeur à l'instant, suivie du total du match en texte discret (comme la place suit le score). */
-  const withMatchTotal = (atInstant: string, atMatch: string) => (
+  /** La valeur à l'instant, à l'encre de son ton, suivie du total du match en texte discret (comme la place suit le score). */
+  const withMatchTotal = (tone: Tone, atInstant: string, atMatch: string) => (
     <>
-      {atInstant}
+      <Toned tone={tone}>{atInstant}</Toned>
       <Note>{t.matchTotalFmt(atMatch)}</Note>
     </>
   )
@@ -47,12 +51,12 @@ export function FicheDepuisDebut({ since, locale }: { since: SinceView | null; l
     [t.respawns, when(since.respawns, count)],
     [t.currentLife, when(since.currentLifeMs, formatDuration)],
     [t.averageLife, when(since.averageLifeMs, formatDuration)],
-    [t.shieldsBroken, when(since.shield, (s) => withMatchTotal(count(s.breaks), count(s.matchBreaks)))],
-    [t.shieldRecharges, when(since.shield, (s) => withMatchTotal(count(s.recharges), count(s.matchRecharges)))],
+    [t.shieldsBroken, when(since.shield, (s) => withMatchTotal('negative', count(s.breaks), count(s.matchBreaks)))],
+    [t.shieldRecharges, when(since.shield, (s) => withMatchTotal('positive', count(s.recharges), count(s.matchRecharges)))],
     [
       t.shieldDifferential,
       when(since.shield, (s) =>
-        withMatchTotal(formatDifferential(s.differential), formatDifferential(s.matchDifferential)),
+        withMatchTotal(signTone(s.differential), formatDifferential(s.differential), formatDifferential(s.matchDifferential)),
       ),
     ],
     [
