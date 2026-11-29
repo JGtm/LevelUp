@@ -21,18 +21,18 @@ func (s *slot) sharedLeaseData(now time.Time) (resolved *ResolvedTokens, gamerta
 	return s.resolved, s.gamertag, s.limiter, true
 }
 
-// consentDecision : la dernière décision de consentement enregistrée pour un xuid, avec son rang.
+// consentDecision : la dernière décision de consentement enregistrée pour un xuid, et son instant.
 type consentDecision struct {
-	seq    uint64
+	at     time.Time
 	shared bool
 }
 
-// consentLog garde les décisions de SetShared, pour qu'une résolution en cours (connexion, ajout à chaud)
-// ne les écrase pas en recopiant le consentement lu AVANT elle (ADR 0038). Une entrée par xuid ayant reçu
-// une décision depuis le démarrage : le journal reste de la taille du parc. Valeur zéro prête à l'emploi.
+// consentLog garde les décisions de SetShared, pour qu'une source lue avant elles (scan du magasin, appel
+// d'AddOrUpdateSource qui résout une à trois secondes) ne les écrase pas (ADR 0038). Une entrée par xuid
+// ayant reçu une décision depuis le démarrage : le journal reste de la taille du parc. Valeur zéro prête à
+// l'emploi.
 type consentLog struct {
 	mu   sync.Mutex
-	seq  uint64
 	last map[string]consentDecision
 }
 
@@ -43,38 +43,43 @@ func (c *consentLog) record(xuid string, shared bool) {
 	if c.last == nil {
 		c.last = make(map[string]consentDecision)
 	}
-	c.seq++
-	c.last[xuid] = consentDecision{seq: c.seq, shared: shared}
+	c.last[xuid] = consentDecision{at: time.Now(), shared: shared}
 }
 
-// mark rend le rang courant : une décision enregistrée ensuite a un rang supérieur.
-func (c *consentLog) mark() uint64 {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.seq
-}
-
-// since rend la dernière décision de ce xuid prise après mark, faux s'il n'y en a pas.
-func (c *consentLog) since(xuid string, mark uint64) (shared, ok bool) {
+// since rend la dernière décision de ce xuid prise à partir de bound, faux s'il n'y en a pas.
+func (c *consentLog) since(xuid string, bound time.Time) (shared, ok bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	d, found := c.last[xuid]
-	if !found || d.seq <= mark {
+	if !found || d.at.Before(bound) {
 		return false, false
 	}
 	return d.shared, true
 }
 
-// applyConsentSince fait prévaloir sur src une décision de SetShared prise depuis mark : la source a été lue
-// avant la résolution qui vient de finir, la décision est plus récente. Une décision antérieure à mark ne
-// masque pas la source : elle date d'avant le scan qui l'a produite. Ne couvre pas une décision tombée entre
-// ce scan et l'appel ; le re-scan suivant la reprend.
-func (p *poolImpl) applyConsentSince(src *CredentialSource, mark uint64) {
-	if src.XUID == "" {
-		return
+// applyConsent fait prévaloir sur src le consentement le plus récent que le pool connaît. Par ordre :
+//  1. une décision de SetShared prise depuis la lecture de la source (src.ScannedAt, sinon `callAt`, le début
+//     de l'appel) : la source ne la connaît pas ;
+//  2. le compte encore à résoudre en tâche de fond (`pending`) qui porte une exclusion : rien ne dit laquelle
+//     des deux lectures est la plus récente, la source ne le rend pas servable (défaut sûr, le re-scan suivant
+//     tranche, le slot existant) ;
+//  3. sinon la source.
+//
+// Une décision antérieure à la lecture de la source ne la masque pas : elle date d'avant le scan qui l'a
+// produite.
+func (p *poolImpl) applyConsent(src *CredentialSource, callAt time.Time, pending *CredentialSource) {
+	bound := src.ScannedAt
+	if bound.IsZero() {
+		bound = callAt
 	}
-	if shared, ok := p.consent.since(src.XUID, mark); ok {
-		src.PoolExcluded = !shared
+	if src.XUID != "" {
+		if shared, ok := p.consent.since(src.XUID, bound); ok {
+			src.PoolExcluded = !shared
+			return
+		}
+	}
+	if pending != nil && pending.PoolExcluded {
+		src.PoolExcluded = true
 	}
 }
 

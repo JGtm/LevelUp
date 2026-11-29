@@ -39,6 +39,11 @@ type CredentialSource struct {
 	// Discovery est le seul producteur en production et pose true par défaut ; la valeur
 	// zéro (partagé) n'existe que pour les sources construites à la main.
 	PoolExcluded bool
+
+	// ScannedAt : l'instant où Discovery a lu le consentement de cette source dans le magasin, avant la
+	// lecture. AddOrUpdateSource s'en sert pour faire prévaloir une décision de SetShared prise depuis :
+	// la source, lue plus tôt, ne la connaît pas. Zéro (source construite à la main) : l'instant de l'appel.
+	ScannedAt time.Time
 }
 
 // Discovery scanne les sources de credentials disponibles.

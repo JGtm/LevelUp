@@ -381,9 +381,9 @@ func (p *poolImpl) AddOrUpdateSource(ctx context.Context, src CredentialSource) 
 			src.TitleSlug, p.titleSlug)
 	}
 
-	// Rang des décisions de consentement avant la résolution : celles qui tombent pendant elle (une à trois
-	// secondes) priment sur le consentement de la source, lu avant (ADR 0038).
-	consentMark := p.consent.mark()
+	// Début de l'appel : à défaut de ScannedAt, les décisions de consentement tombées pendant la résolution
+	// (une à trois secondes) priment sur le consentement de la source, lu avant (ADR 0038).
+	callAt := time.Now()
 	resolved, err := p.resolver.Resolve(ctx, src)
 	if err != nil {
 		return fmt.Errorf("pool: AddOrUpdateSource resolve %s: %w", src.Gamertag, err)
@@ -391,7 +391,6 @@ func (p *poolImpl) AddOrUpdateSource(ctx context.Context, src CredentialSource) 
 
 	p.slotMu.Lock()
 	defer p.slotMu.Unlock()
-	p.applyConsentSince(&src, consentMark)
 
 	// Pool initialement sans titre (ex. construit vide) : adopter celui de la source.
 	if p.titleSlug == "" && src.TitleSlug != "" {
@@ -399,8 +398,13 @@ func (p *poolImpl) AddOrUpdateSource(ctx context.Context, src CredentialSource) 
 	}
 	key := gtKey(p.titleSlug, src.Gamertag)
 
-	// Un ajout à chaud résout ce compte : la résolution de fond n'a plus à le faire.
-	p.fill.take(key)
+	// Un ajout à chaud résout ce compte : la résolution de fond n'a plus à le faire. Son consentement en
+	// attente entre dans la décision.
+	var pendingPtr *CredentialSource
+	if pending, wasPending := p.fill.take(key); wasPending {
+		pendingPtr = &pending
+	}
+	p.applyConsent(&src, callAt, pendingPtr)
 
 	// Update existing slot in-place.
 	if idx, exists := p.slotsByKey[key]; exists {
