@@ -353,10 +353,21 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 - [~] F5.1 (sans objet : `MedalLabels` est déclaré dans le document depuis la v1.5.0, `replay/document.go:300`, rempli à la
       requête par l'hôte ; il n'est plus sur la liste des champs « servis seuls » de LevelUp ; recontrôlé par le pilote)
       `medalLabels` déclaré dans le document du décodeur.
-- [ ] F5.2 (M) Nom des options de variante : les 98 noms du clone local de libfilmshell (Den, MIT), chacun vérifié par son
+- [x] F5.2 (M) Nom des options de variante : les 98 noms du clone local de libfilmshell (Den, MIT), chacun vérifié par son
       hachage contre le film, repris avec crédit (D-18) ; les hachages sans nom restent publiés bruts et comptés.
-- [ ] F5.3 (M) Format des jeux d'entrées figés étendu au complément du fichier de faits ; budget des fixtures de contrat.
-- [ ] F5.4 (M) Borne de fils tenue (`Fils` partagé entre les voies), temps mesuré avant / après à 1, 2, 4 et 8 fils.
+      Commit `ef120f9` : paquet interne `variantoption`, 98 noms sur 98 rejoués par leur hachage (`chattername.Hash`
+      réutilisé) ; `rules.options[]` et `coverage.rules.options` publiés ; 365 hachages nommés sur 409 (41 films), 9
+      hachages distincts sans nom.
+- [x] F5.3 (M) Format des jeux d'entrées figés étendu au complément du fichier de faits ; budget des fixtures de contrat.
+      Commit `06c38f2` (+ `adb1a8b`) : cinq canaux figés pour les 8 builds (40 fichiers, 317 690 octets), un test par canal
+      rouge si la lecture est coupée ; aucun xuid réel (garde `TestGoldenCanauxPorteDesXuidsFictifs`, contrôle du pilote
+      sur les 40 fichiers décompressés). Plafond des fixtures de contrat relevé à 11,5 Mio (11 747 969 octets mesurés),
+      décision du pilote : les canaux figés sont le but de l'item. Les gestes ne se publient pas dans les fixtures (pas des
+      commandes tenues non figé) : Découvertes.
+- [x] F5.4 (M) Borne de fils tenue (`Fils` partagé entre les voies), temps mesuré avant / après à 1, 2, 4 et 8 fils.
+      Commit `b646cf2` : au plus `Fils` calculs simultanés ; sortie identique à l'octet à 1, 2, 4 et 8 fils ; `-race` propre ;
+      temps à 4 fils +0,1 % (critère d'abandon à 5 % non atteint), relevés `bench/releves/v1.7.0.tsv`. Machine chargée : le
+      +8 % de `film02` à 2 fils se remesure au repos avant le tag (F6.3).
 - [~] F5.5 (étape 0 : les deux lots sont des lots de la CI de LevelUp, `.github/ci/go-shards.txt:120` et `:126` ; item E.11)
       Lots de CI `film-grammar-lourd` et `film-replay-reste`.
 
@@ -372,9 +383,12 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F8 — ajout du 2026-11-29 (décision du user, piste des PR du rejeu 3D)
 
-- [ ] F8.1 (S) Seconde famille du Stalker Rifle (`0xadb78225`), que la copie du décodeur du contributeur de la 3D nomme et
+- [x] F8.1 (S) Seconde famille du Stalker Rifle (`0xadb78225`), que la copie du décodeur du contributeur de la 3D nomme et
       que la v1.6.1 ne nomme pas (environ 6 lignes). Pièce : `.ai/annexes_rejeu_3d/retouches_briques_contributeur.md`,
       ligne Stalker. Entre dans la v1.7.0 pour ne régénérer le parc qu'une fois.
+      Sous-piste `outils`, commit `30a3f71` : « Stalker Rifle (standard) », cadences et fusion ; nom prouvé sur `f3a4c0b4`
+      (l'effet de dégât de sa touche est nommé « Stalker Rifle ») ; paire de décodages à état identique : un socle et une
+      arme au sol de plus, `groundWeapons.rejected` 3 -> 0.
 
 ### F6 — version v1.7.0 (après F1 à F5, F7 et F8)
 
@@ -394,6 +408,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       `TestGoldenBuildsAssembly`, `TestGrainesDeFaitsPortentDesXuidsFictifs` (graines au schéma 31 : `-update-graines-faits`),
       `TestCalquesCouvrentTousLesChampsRacineCuits` (deux lignes de `layers.go`, fragment prêt). Une seule montée de
       `SchemaDesFaits` à la fusion des sous-pistes.
+      Rouges attendus de `outils` : `TestGrammarRevSuitLaGrammaire`, `TestChaqueRevisionEgaleSonGolden/grammar`,
+      `TestDocumentShapeMatchesGolden`, `TestGoldenAssembly`, `TestGoldenBuildsAssembly`, `TestContractFixturesMatchCommitted`.
 - [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
@@ -445,6 +461,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 ## 9. Découvertes
 
 - (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (outils) Gestes absents des jeux d'entrées figés : le pas des commandes tenues n'est pas figé.
+- (outils) Option de variante `0x8d9d0ac5` sans nom, présente sur 36 films sur 41.
 - (drapeau) Nommage d'un bot par l'entrée de l'entité : 2 films gardent des prises sans nom (6 et 5).
 - (drapeau) Le sync (`PortagesAuSync`) ne nomme pas par l'entrée : ses portages peuvent différer du document sur ces prises.
 - (étape 0) `replay_weapon_labels_completion_test.go` porte un chemin du poste en dur (lié à E.5).
@@ -499,3 +517,6 @@ piste dont la dépendance est close.
   du retrait du DELETE) ; commentaires faux. Aucun constat jeté.
 - 2026-11-29 — sous-piste `zones` rendue et recontrôlée : F1.5 fait (deux parties `[!]` prouvées). Piste A : sept
   corrections de revue commitées, gate en cours.
+- 2026-11-29 — sous-piste `outils` rendue et recontrôlée (40 tests neufs verts, vet et gofmt vides, aucun xuid dans le
+  diff ni dans les 40 fixtures décompressées) : F8.1, F5.2, F5.3, F5.4 faits. Restent au décodeur : `gestes` en cours,
+  puis F6.
