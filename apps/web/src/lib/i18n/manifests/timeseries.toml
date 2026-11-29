@@ -50,6 +50,10 @@ en = "Skull carrier time"
 
 # ─── Tabs ──────────────────────────────────────────────────────────────────
 
+[timeseries.tabs.aria]
+fr = "Onglets des séries temporelles"
+en = "Time series tabs"
+
 [timeseries.tabs.summary]
 fr = "Synthèse"
 en = "Summary"
