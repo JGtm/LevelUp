@@ -666,3 +666,8 @@ piste dont la dépendance est close.
 - 2026-11-29 — piste B poussée dans la release (`a45eac99c9`) après un refus de la garde de poussée (`lint-no-hardcoded-fields` :
   un libellé d'axe en dur, remplacé par le dictionnaire de la feature, `a0d60eacec`). Toutes les pistes LevelUp (A à E)
   sont dans la release ; restent G.2 (montée au tag), G.4 à G.7, F6.3, F7.1, E.11, Z.
+- 2026-11-30 — tous les tests de LevelUp contre le décodeur intégré (workspace de `bl29/g2`) : vitest complet (15 939) et
+  typecheck verts ; `go test ./...` : trois gardes rouges, renvoyées à l'agent avant le tag : famille « Stalker Rifle »
+  absente du registre du titre (F8.1) ; 43 fichiers binaires neufs de la brique non couverts par la garde d'identités
+  (jeux d'entrées figés de F5.3, licences de libfilmshell) ; un nombre de 16 chiffres dans une référence d'équivalence à
+  identifier avant toute publication.
