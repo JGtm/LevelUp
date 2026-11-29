@@ -772,6 +772,8 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 	// Couche d'abstraction DefaultResolver : local-first → API-fallback + DuckDB index.
 	r.Get("/assets/medals/{title_id}/{medal_id}/image", assetHandler.GetMedalImage)
 	r.Get("/assets/maps/{title_id}/{map_id}/image", assetHandler.GetMapImage)
+	r.Get("/assets/maps/{title_id}/{map_id}/hero", assetHandler.GetMapHero)
+	r.Get("/assets/maps/{title_id}/{map_id}/thumb", assetHandler.GetMapThumb)
 	r.Get("/assets/battlepass/{subdir}/*", assetHandler.GetBattlePassImage)
 	r.Get("/assets/challenge-badge/{title_id}/{badge_id}", assetHandler.GetChallengeBadge)
 	r.Get("/assets/spartan/{image_type}/{title_id}/*", assetHandler.GetSpartanImage)
@@ -1558,6 +1560,11 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 		MetaDBPath:    metadataDBPathFor(cfg),
 		TokenProvider: reg.AnyPlayerTokens,
 		TitleKnown:    titleRegistry.Exists,
+		// Grande image et vignette de carte (KindMapHero, KindMapThumb) : octets de l'image publiée par
+		// Discovery UGC, gouvernés par la capability map.derived_images du titre ; la vignette part de
+		// l'image locale curée (static/maps) quand elle existe.
+		MapImageBytesFetcher: mapImageBytesFetcher(reg.AnyPlayerTokens, func(t *domain.HaloTokens) mapImageSource { return mapImageProvider.WithTokens(t) }, reg.CapabilitiesForTitle),
+		StaticRoot:           filepath.Join(cfg.RepoRoot, "static"),
 		// Versions de carte jouées : lues dans la base partagée du titre demandé (lecteur
 		// du provider), elles rendent l'image de carte d'un vrai match récupérable par tous.
 		PlayedMapVersions: func(ctx context.Context, titleID string, visit func(mapID, versionID string)) error {

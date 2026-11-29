@@ -1073,6 +1073,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/maps/{title_id}/{map_id}/hero": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur) */
+        get: operations["getMapHeroAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assets/maps/{title_id}/{map_id}/image": {
         parameters: {
             query?: never;
@@ -1082,6 +1099,23 @@ export interface paths {
         };
         /** Sert l'image d'une carte */
         get: operations["getMapAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/maps/{title_id}/{map_id}/thumb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur) */
+        get: operations["getMapThumbAsset"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18340,6 +18374,58 @@ export interface operations {
             };
         };
     };
+    getMapHeroAsset: {
+        parameters: {
+            query: {
+                /** @description Version de la carte (UUID). */
+                v: string;
+            };
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version absente ou mal formée */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte ou version inconnue, ou aucune grande image publiée */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMapAsset: {
         parameters: {
             query?: never;
@@ -18354,6 +18440,48 @@ export interface operations {
         responses: {
             /** @description Binary image */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMapThumbAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte inconnue ou aucune image disponible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

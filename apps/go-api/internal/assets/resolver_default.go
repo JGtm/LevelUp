@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"golang.org/x/sync/singleflight"
+
+	"levelup/go-api/internal/platform/netguard"
 )
 
 // DefaultResolver implémente Resolver avec le flux :
@@ -224,10 +226,19 @@ func (r *DefaultResolver) fetchAndPersist(ctx context.Context, ref Ref) (Resolve
 	var etag string
 	var byteLen int
 
+	// Démo (netguard hors ligne) : le cache d'assets est enraciné sur le dépôt, en lecture seule. Une
+	// source locale (vignette tirée d'une image livrée) est servie, jamais écrite ni indexée.
+	readOnly := netguard.Offline()
+
 	// Étape 4 : persist FS si binaire.
 	if bin, ok := payload.(BinaryPayload); ok && r.binary != nil {
 		etag = bin.ETag
 		byteLen = len(bin.Bytes)
+		if readOnly {
+			slog.InfoContext(ctx, "assets: démo, image servie sans écriture du cache",
+				append(ref.LogAttrs(), "bytes", byteLen)...)
+			return Resolved{Payload: payload, Source: SourceRemote, FetchedAt: fetchedAt, ETag: etag}, nil
+		}
 		if persistErr := r.binary.PersistBinary(ctx, ref, bin); persistErr != nil {
 			slog.Error("assets: persist_fs_failed",
 				append(ref.LogAttrs(), "err", persistErr)...)

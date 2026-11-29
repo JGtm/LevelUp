@@ -1816,6 +1816,40 @@ paths:
       summary: Sert une image de badge de défi
       tags:
         - assets
+  /assets/maps/{title_id}/{map_id}/hero:
+    get:
+      operationId: getMapHeroAsset
+      parameters:
+        - in: path
+          name: title_id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: map_id
+          required: true
+          schema:
+            type: string
+        - description: Version de la carte (UUID).
+          in: query
+          name: v
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Image JPEG
+        "304":
+          description: Image inchangée (If-None-Match)
+        "400":
+          description: Version absente ou mal formée
+        "404":
+          description: Carte ou version inconnue, ou aucune grande image publiée
+        "502":
+          description: Source distante indisponible
+      summary: Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur)
+      tags:
+        - assets
   /assets/maps/{title_id}/{map_id}/image:
     get:
       operationId: getMapAsset
@@ -1834,6 +1868,32 @@ paths:
         "200":
           description: Binary image
       summary: Sert l'image d'une carte
+      tags:
+        - assets
+  /assets/maps/{title_id}/{map_id}/thumb:
+    get:
+      operationId: getMapThumbAsset
+      parameters:
+        - in: path
+          name: title_id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: map_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Image JPEG
+        "304":
+          description: Image inchangée (If-None-Match)
+        "404":
+          description: Carte inconnue ou aucune image disponible
+        "502":
+          description: Source distante indisponible
+      summary: Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur)
       tags:
         - assets
   /assets/medals/{title_id}/{medal_id}/image:
