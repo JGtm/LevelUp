@@ -591,3 +591,8 @@ piste dont la dépendance est close.
   et renvoyés : une santé à zéro d'une vie non publiée rattachée à la vie précédente du même slot (règle tirée du film :
   aucune santé vivante du slot entre la fin de la vie et la ligne) ; clés de bots servies sans lecteur (règle 18) ; cas
   de test manquant. La release d'origine a reçu la piste « murs et barre fine » de l'autre session (`77cd09a512`).
+- 2026-11-29 — piste B rendue (B.1, B.3, B.4 commités sur `bl29/b`, gates verts selon l'agent). Décisions du pilote :
+  dénominateur de la courbe = matchs où les colonnes d'élimination d'objectif sont mesurées ; hypothèses de B.4
+  validées. Extension de B.3 à Sessions et Escouade (règle permanente du user : tout indicateur inter-matchs sur les trois
+  surfaces) renvoyée à l'agent ; revue de B.4 lancée (synchronisation, écritures, accès). Trois lignes ajoutées à
+  l'artefact des vérifications (ordre 1016 à 1018, « à venir »). Piste C fusionnée dans l'intégration, gates en cours.
