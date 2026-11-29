@@ -132,7 +132,7 @@ computed once, at sync, on the estimate, and never again when the replay brought
   catch-up does not, since the scoring revision that follows it replays every player. Post-sync step 1.585
   (`scoring_replay`, after the replay publication of the same cycle) reads the player's mark, replays performance and
   LUSR in full (the pass of a match exclusion), then clears the mark only if it still holds the value it read, so a
-  publication that lands during the replay keeps its mark. A failed or partial replay keeps the mark. A player with a
+  publication that lands during the replay keeps its mark. A failed or partial replay keeps the mark. A mark for a player nobody follows is never read: it costs one `sync_meta` row for that player. A player with a
   mark gets the full post-sync even when no match was inserted. A regeneration of the whole fleet marks each affected
   player once, and each is replayed once. The 5 s threshold is the measured sensitivity (about 0.08 performance point
   per second of gap), not a derived constant: changing it is a new measurement.
