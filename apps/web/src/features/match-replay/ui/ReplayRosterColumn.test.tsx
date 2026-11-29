@@ -250,28 +250,30 @@ describe('ReplayRosterColumn — joueur suivi', () => {
   const rendre = (watched: string | null) =>
     render(<Colonne doc={document4v4()} scoreboard={FEUILLE} frame={10} locale="fr" onCard={vi.fn()} watched={watched} />)
 
-  it('la fiche du joueur suivi a la bordure de suivi et le nom souligné (classe), jamais de mention écrite ni de dépli', () => {
+  it('la fiche du joueur au point de vue a sa pastille de camp en anneau (classe), sans bordure de suivi, mention écrite ni dépli', () => {
     const vue = rendre('A')
     const alpha = screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' })
-    expect(alpha.className).toContain('rc--fol')
-    expect(within(alpha).queryByText(T.roster.followed)).toBeNull()
-    expect(alpha.title).toContain(T.roster.followed)
+    expect(alpha.className).toContain('rc--pov')
+    expect(alpha.className).not.toContain('rc--fol')
+    expect(within(alpha).queryByText(T.roster.viewpointOf)).toBeNull()
+    expect(alpha.title).toContain(T.roster.viewpointOf)
     expect(vue.container.querySelector('[data-replay-roster-detail]')).toBeNull()
     // Le paquetage complet reste dans la fiche détaillée : la fiche garde sa hauteur de ligne.
     expect(hauteur(alpha)).toBe(`${GABARIT_FICHE.ligne.heightPx}px`)
     expect(alpha.nextElementSibling?.hasAttribute('data-replay-player-card') ?? false).toBe(true)
   })
 
-  it('un seul joueur suivi : les autres n’ont ni classe de suivi ni infobulle de point de vue', () => {
+  it('un seul point de vue : les autres gardent leur disque plein et n’ont pas l’infobulle', () => {
     const vue = rendre('A')
-    expect(vue.container.querySelectorAll('.rc--fol')).toHaveLength(1)
-    expect(screen.queryAllByText(T.roster.followed)).toHaveLength(0)
-    expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' }).title).not.toContain(T.roster.followed)
+    expect(vue.container.querySelectorAll('.rc--pov')).toHaveLength(1)
+    expect(vue.container.querySelectorAll('.rc-dot')).toHaveLength(8)
+    expect(screen.queryAllByText(T.roster.viewpointOf)).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' }).title).not.toContain(T.roster.viewpointOf)
   })
 
-  it('personne de suivi : aucune fiche suivie', () => {
+  it('personne au point de vue : aucun anneau', () => {
     const vue = rendre(null)
-    expect(vue.container.querySelector('.rc--fol')).toBeNull()
+    expect(vue.container.querySelector('.rc--pov')).toBeNull()
   })
 
   it('un joueur suivi mort garde sa taille : aucune fiche ne change de hauteur', () => {
@@ -425,10 +427,10 @@ describe('ReplayRosterColumn — Grande équipe, 12 contre 12', () => {
     expect(onCard).toHaveBeenCalledWith('X13')
   })
 
-  it('le joueur suivi a la classe de suivi (bordure et nom souligné) mais pas de dépli', () => {
+  it('le joueur au point de vue a le viseur mais pas de dépli', () => {
     const vue = render(<Colonne doc={documentParCamp(12)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} watched="X3" />)
     expect(vue.container.querySelectorAll('[data-replay-roster-detail]')).toHaveLength(0)
-    expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Joueur3' }).className).toContain('rc--fol')
+    expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Joueur3' }).className).toContain('rc--pov')
   })
 })
 

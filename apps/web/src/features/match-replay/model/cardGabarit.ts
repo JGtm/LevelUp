@@ -31,7 +31,7 @@ export interface FicheGabarit {
   /** Écart entre colonnes et entre rangées, px. */
   colGapPx: number
   rowGapPx: number
-  /** Largeur minimale de la colonne du nom, du bloc F / M / A (0 : absent) et de la colonne des actions. */
+  /** Largeur minimale de la colonne du nom, du bloc F / M / A (0 : absent) et de la colonne des actions (boutons et marge droite comprises). */
   nameColW: number
   kdaColW: number
   actionsColW: number
@@ -51,6 +51,8 @@ export interface FicheGabarit {
   actionBtnPx: number
   actionIconPx: number
   actionGapPx: number
+  /** Marge intérieure à droite des boutons d'action : la même que la marge gauche de la fiche. */
+  actionsMarginPx: number
   /** Vrai = le compte à rebours s'écrit sous sa forme courte (« Réapp. 4,2 s »). */
   respawnShort: boolean
 }
@@ -63,12 +65,12 @@ export const RAYON_FICHE_PX = 8
 export const PASTILLE_CAMP_PX = 7
 
 /**
- * Les cellules d'équipement (ligne et tuile), 96 px en tout : arme en main, seconde arme, grenade, équipement,
+ * Les cellules d'équipement (ligne et tuile), 95 px en tout : arme en main, seconde arme, grenade, équipement,
  * objectif porté, séparées de `ecartPx`. La grenade et l'équipement portent leur icône et un nombre (stock,
  * charges) ; la seconde arme est une vignette discrète.
  */
 export const COTES_KIT = Object.freeze({
-  mainW: 26,
+  mainW: 25,
   mainIconH: 10,
   secondeW: 12,
   secondeIconH: 5,
@@ -90,11 +92,13 @@ export const LARGEUR_KIT_PX =
   4 * COTES_KIT.ecartPx
 
 /** Ce que chaque forme a de propre ; le reste est calculé (`fiche`). */
-type CotesDeForme = Omit<FicheGabarit, 'minW' | 'heightPx' | 'padLeft' | 'padRight' | 'colGapPx' | 'forme'>
+type CotesDeForme = Omit<FicheGabarit, 'minW' | 'heightPx' | 'padLeft' | 'padRight' | 'colGapPx' | 'actionsMarginPx' | 'forme'>
 
 function fiche(forme: FicheForme, c: CotesDeForme): FicheGabarit {
-  const padLeft = 8
-  const padRight = 4
+  // La marge à droite des boutons est celle de la marge gauche : les boutons ne collent pas à la bordure.
+  const padLeft = 6
+  const padRight = 3
+  const actionsMarginPx = padLeft
   const colGapPx = 4
   const avecKit = forme === 'tuile'
   const heightPx =
@@ -107,27 +111,27 @@ function fiche(forme: FicheForme, c: CotesDeForme): FicheGabarit {
         ? LARGEUR_KIT_PX
         : c.nameColW
   const minW = 2 * BORDURE_PX + padLeft + padRight + contenu + c.actionsColW
-  return Object.freeze({ forme, minW, heightPx, padLeft, padRight, colGapPx, ...c })
+  return Object.freeze({ forme, minW, heightPx, padLeft, padRight, colGapPx, actionsMarginPx, ...c })
 }
 
 export const GABARIT_FICHE: Readonly<Record<FicheForme, FicheGabarit>> = Object.freeze({
   ligne: fiche('ligne', {
     padTop: 7, padBottom: 6, rowGapPx: 4,
-    nameColW: 84, kdaColW: 54, actionsColW: 18,
+    nameColW: 84, kdaColW: 54, actionsColW: 22,
     nameRowPx: 16, kitRowPx: 16, barsPx: 12, shieldPx: 4, healthPx: 3,
     namePx: 12.5, kdaPx: 12, respawnPx: 10.5, seatTextPx: 9.5,
     actionBtnPx: 16, actionIconPx: 11, actionGapPx: 3, respawnShort: false,
   }),
   tuile: fiche('tuile', {
     padTop: 7, padBottom: 6, rowGapPx: 4,
-    nameColW: 54, kdaColW: 38, actionsColW: 18,
+    nameColW: 54, kdaColW: 38, actionsColW: 22,
     nameRowPx: 14, kitRowPx: 16, barsPx: 12, shieldPx: 4, healthPx: 3,
     namePx: 11.5, kdaPx: 10.5, respawnPx: 10, seatTextPx: 9.5,
     actionBtnPx: 16, actionIconPx: 11, actionGapPx: 3, respawnShort: true,
   }),
   mini: fiche('mini', {
     padTop: 6, padBottom: 5, rowGapPx: 3,
-    nameColW: 54, kdaColW: 0, actionsColW: 16,
+    nameColW: 54, kdaColW: 0, actionsColW: 19,
     nameRowPx: 14, kitRowPx: 0, barsPx: 9, shieldPx: 3, healthPx: 2,
     namePx: 11, kdaPx: 0, respawnPx: 10, seatTextPx: 9.5,
     actionBtnPx: 13, actionIconPx: 9, actionGapPx: 2, respawnShort: true,

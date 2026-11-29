@@ -78,19 +78,20 @@ describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
     goToFrame('cinema')
     const fiches = within(rangee(container) as HTMLElement)
     fireEvent.click(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur5' }))
-    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).toContain('rc--fol')
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).toContain('rc--pov')
     fireEvent.click(screen.getByRole('button', { name: T.playerPanel.viewpoint.label }))
-    // La bordure de point de vue quitte le joueur de la page ; la fiche ouverte garde la sienne (bordure de sélection).
-    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).not.toContain('rc--fol')
+    // Le viseur quitte le joueur de la page et passe au joueur ouvert ; la fiche ouverte garde sa bordure de sélection.
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).not.toContain('rc--pov')
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur5' }).className).toContain('rc--pov')
     expect(screen.queryByRole('button', { name: T.playerPanel.viewpoint.label })).toBeNull()
   })
 
-  it('le joueur de la page est le joueur suivi : sa fiche a la classe de la bordure de suivi', async () => {
+  it('le joueur de la page est au point de vue : sa fiche porte le viseur', async () => {
     const { container } = await mount(match(4), L4)
     goToFrame('cinema')
     const fiches = within(rangee(container) as HTMLElement)
-    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).toContain('rc--fol')
-    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur1' }).className).not.toContain('rc--fol')
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).toContain('rc--pov')
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur1' }).className).not.toContain('rc--pov')
   })
 
   it('Cinéma : la marge de corps de 4 px fait tenir la rangée 40 px plus tôt que ne le ferait le Standard, au pixel près', async () => {

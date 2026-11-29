@@ -62,8 +62,8 @@ export interface ReplayPlayerCardProps {
   /** L'allégeance du camp du joueur, vue du joueur regardé : la couleur de la pastille devant le nom. */
   ally: Allegiance
   /**
-   * Vrai = le joueur regardé par la page (le point de vue). Il se lit comme le joueur que la caméra suit (`actions.followed`) :
-   * bordure à la couleur de suivi et nom souligné, sans mention écrite.
+   * Vrai = le joueur regardé par la page (le point de vue) : sa pastille de camp devient un anneau. Il se distingue du
+   * joueur que la caméra suit (`actions.followed`), qui porte la bordure de suivi ; un joueur peut être les deux.
    */
   tracked?: boolean
   /** Vrai = la fiche détaillée de ce joueur est ouverte (`aria-pressed`, bordure et voile). */
@@ -82,7 +82,10 @@ function boxClasses(parts: {
   stateClasses: string
   press: boolean
   selected: boolean
-  tracked: boolean
+  /** La caméra suit ce joueur. */
+  followed: boolean
+  /** Le match est lu de son côté. */
+  viewpoint: boolean
   hidden: boolean
   actions: boolean
   breaking: boolean
@@ -96,7 +99,8 @@ function boxClasses(parts: {
     parts.stateClasses,
     parts.press ? 'rc--press' : '',
     parts.press && parts.selected ? 'rc--sel' : '',
-    parts.tracked ? 'rc--fol' : '',
+    parts.followed ? 'rc--fol' : '',
+    parts.viewpoint ? 'rc--pov' : '',
     parts.hidden ? 'rc--hid' : '',
     parts.actions ? 'group' : '',
     parts.breaking ? 'rc--brk' : '',
@@ -126,7 +130,8 @@ export function ReplayPlayerCard({
     stateClasses: fx.stateClasses,
     press: press !== undefined,
     selected,
-    tracked: tracked || actions?.followed === true,
+    followed: actions?.followed === true,
+    viewpoint: tracked,
     hidden: actions?.hidden === true,
     actions: actions !== undefined,
     breaking: fx.breakDelay !== null,
@@ -138,7 +143,12 @@ export function ReplayPlayerCard({
     '--rc-resp-delay': respawning ? (fx.flashDelay ?? undefined) : undefined,
   }
   // Le nom d'un état n'est jamais écrit sur la fiche : la phrase de chaque état actif, puis le point de vue et le masquage, sont en infobulle.
-  const title = [fx.title, tracked ? t.roster.followed : null, actions?.hidden ? t.playerPanel.tile.hiddenMention : null]
+  const title = [
+    fx.title,
+    actions?.followed ? t.roster.cameraFollowed : null,
+    tracked ? t.roster.viewpointOf : null,
+    actions?.hidden ? t.playerPanel.tile.hiddenMention : null,
+  ]
     .filter(Boolean)
     .join(' · ')
   const long = forme === 'ligne'

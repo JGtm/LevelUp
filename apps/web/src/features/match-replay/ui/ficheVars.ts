@@ -48,6 +48,7 @@ function varsOf(g: FicheGabarit): StyleAvecVariables {
     '--rc-abs': px(g.actionBtnPx),
     '--rc-abi': px(g.actionIconPx),
     '--rc-abg': px(g.actionGapPx),
+    '--rc-abm': px(g.actionsMarginPx),
     '--rc-dot': px(PASTILLE_CAMP_PX),
     '--rc-w1': px(COTES_KIT.mainW),
     '--rc-w2': px(COTES_KIT.secondeW),
