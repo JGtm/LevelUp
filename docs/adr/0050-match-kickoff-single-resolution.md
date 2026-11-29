@@ -92,8 +92,10 @@ computed once, at sync, on the estimate, and never again when the replay brought
   checked against the same window (outside it: refused, counted, the match falls through to the estimate). The
   publication of a replay re-resolves the matches it writes under the write segment (the read segment only decides
   whether to take the writer), so a catch-up that wrote in between is not overwritten by a stale plan. The kickoff
-  counters of the sync and import paths count a RESOLUTION made before the insertion (`kickoff.ObserveResolved`; the
-  write queue acknowledges later), the import counts after its insertion. `KickoffRev` moves to `kickoff-2026-11-24b`, `PerformanceScoreRev` to
+  counters of the sync and import paths count when `persist.SharedPersister` actually inserts the match registry row
+  (`persist.OnMatchInserted`, installed at boot by `kickoff.InstallCounters`): the batch carries the resolved kickoff
+  (`domain.KickoffObservation`, part of the write journal), so a resubmitted match, a re-import or a failed write is not
+  counted twice or at all, and a batch replayed from the journal is counted. `KickoffRev` moves to `kickoff-2026-11-24b`, `PerformanceScoreRev` to
   `perf-2026-11-24b` and `LUSRRev` to `lusr-2026-11-24b` (same rule: no parameter of the scores changes).
 
 - **D-7 — One reading, for every reader.** `timeline.ForMatch` (`internal/analysis/timeline/build.go`) is the only rule
