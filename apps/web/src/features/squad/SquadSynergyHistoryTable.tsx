@@ -44,6 +44,7 @@ import { getOutcomeColor, outcomeKey } from '@/lib/outcome-color'
 import { formatDate, formatDurationMinSec } from '@/lib/formatters'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { HeaderLabelTooltip } from '@/lib/table/columnMeta'
+import { MAP_CELL_HOST_CLASS, MapNameCell } from '@/components/ui/MapNameCell'
 import { getSquadText } from './i18n'
 import {
   fmtDeltaMMR,
@@ -90,6 +91,13 @@ const CENTERED_COLUMN_ID = 'replay'
  *  opposés se départagent par l'ordre du CSS généré, pas par l'ordre dans l'attribut. */
 function alignClass(colId: string): string {
   return colId === CENTERED_COLUMN_ID ? 'text-center' : 'text-left'
+}
+
+/** Classes de la cellule Carte : positionnée pour la vignette (`MapNameCell`), et assez large pour que
+ *  l'image se lise (190 px) seulement quand la ligne en porte une. Vide pour les autres colonnes. */
+function mapCellClass(colId: string, row: SquadMatchHistoryRow): string {
+  if (colId !== 'map_ui') return ''
+  return row.map_thumb_url ? ` min-w-48 ${MAP_CELL_HOST_CLASS}` : ` ${MAP_CELL_HOST_CLASS}`
 }
 
 /** aria-sort du <th> pour un état de tri TanStack (I16, miroir ExplorerMatchesTable). */
@@ -244,7 +252,13 @@ export function SquadSynergyHistoryTable({ rows, playerSlug }: SquadSynergyHisto
         // Colonnes texte : tri alpha locale-aware, ascendant au 1er clic.
         sortingFn: localeTextSortingFn,
         sortDescFirst: false,
-        cell: (ctx) => ctx.getValue<string>() || '-',
+        cell: (ctx) => (
+          <MapNameCell
+            name={ctx.getValue<string>() || '-'}
+            thumbUrl={ctx.row.original.map_thumb_url}
+            density="full"
+          />
+        ),
       },
       {
         accessorKey: 'playlist_name',
@@ -465,7 +479,7 @@ export function SquadSynergyHistoryTable({ rows, playerSlug }: SquadSynergyHisto
                 }}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className={`px-2 py-2 whitespace-nowrap border-r border-border last:border-r-0 ${alignClass(cell.column.id)}`}>
+                  <td key={cell.id} className={`px-2 py-2 whitespace-nowrap border-r border-border last:border-r-0 ${alignClass(cell.column.id)}${mapCellClass(cell.column.id, cell.row.original)}`}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

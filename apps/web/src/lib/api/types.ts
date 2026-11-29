@@ -499,6 +499,9 @@ export interface ExplorerMatchRow {
   start_time: string
   start_time_label: string
   map_ui: string
+  /** Vignette de la carte (route `/thumb`), lue par la colonne Carte (`MapNameCell`). Absente sans la
+   *  capability `map.derived_images` du titre, ou quand la ligne ne porte pas de carte. */
+  map_thumb_url?: string | null
   mode_ui: string
   playlist_label: string
   /** Clé canonique d'issue (MT-06) : le web localise via useOutcomeLabel/useOutcomeMapping. */
