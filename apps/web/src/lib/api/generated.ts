@@ -11013,15 +11013,27 @@ export interface components {
             /** Format: double */
             flag_carrier_seconds?: number;
             /** Format: int64 */
+            flag_carriers_killed?: number;
+            /** Format: int64 */
+            flag_returners_killed?: number;
+            /** Format: int64 */
             flag_returns?: number;
             /** Format: int64 */
             flag_steals?: number;
             /** Format: double */
             skull_carrier_seconds?: number;
             /** Format: int64 */
+            skull_carriers_killed?: number;
+            /** Format: int64 */
             skull_grabs?: number;
             /** Format: int64 */
+            vip_assists?: number;
+            /** Format: int64 */
             zone_captures?: number;
+            /** Format: int64 */
+            zone_defensive_kills?: number;
+            /** Format: int64 */
+            zone_offensive_kills?: number;
             /** Format: double */
             zone_seconds?: number;
             /** Format: int64 */
@@ -11046,6 +11058,27 @@ export interface components {
         ObjectiveEventPlayerDTO: {
             role: string;
             xuid: string;
+        };
+        ObjectiveKillsPeriodPoint: {
+            /** Format: int64 */
+            kills: number;
+            /** Format: int64 */
+            matches: number;
+            /** Format: int64 */
+            measured_matches: number;
+            /** Format: double */
+            per_match?: number;
+            /** @description Premier jour de la période (AAAA-MM-JJ). */
+            start_date: string;
+        };
+        ObjectiveKillsSeries: {
+            /**
+             * @description Largeur d'une période : jour, semaine ISO ou mois.
+             * @enum {string}
+             */
+            granularity: "day" | "week" | "month";
+            /** @description Une période par élément, du plus ancien au plus récent. */
+            points: components["schemas"]["ObjectiveKillsPeriodPoint"][] | null;
         };
         ObjectiveMarkerDTO: {
             role: string;
@@ -15037,6 +15070,7 @@ export interface components {
             lives_near_teammate?: components["schemas"]["TimeseriesLivesNearTeammate"];
             map_breakdown: components["schemas"]["MapBreakdownRow"][] | null;
             match_rows: components["schemas"]["TimeseriesMatchRow"][] | null;
+            objective_kills_over_time?: components["schemas"]["ObjectiveKillsSeries"];
             objective_stats?: components["schemas"]["ObjectiveAggregate"];
             outcomes_over_time: components["schemas"]["OutcomesPeriodPoint"][] | null;
             player_emblem_url?: string;

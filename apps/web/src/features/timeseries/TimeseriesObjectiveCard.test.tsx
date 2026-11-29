@@ -28,6 +28,32 @@ describe('TimeseriesObjectiveCard', () => {
     }
   })
 
+  it('les éliminations liées à l’objectif ont chacune leur tuile, les aides sur le VIP à part', () => {
+    renderWithProviders(
+      <TimeseriesObjectiveCard
+        stats={stats({
+          flag_carriers_killed: 12,
+          flag_returners_killed: 1,
+          zone_offensive_kills: 30,
+          zone_defensive_kills: 20,
+          skull_carriers_killed: 4,
+          vip_assists: 7,
+        })}
+        locale="fr"
+      />,
+    )
+    for (const [label, value] of [
+      ['Porteurs de drapeau éliminés', '12'],
+      ['Rapatrieurs éliminés', '1'],
+      ['Éliminations en attaque de zone', '30'],
+      ['Éliminations en défense de zone', '20'],
+      ['Porteurs du crâne éliminés', '4'],
+      ['Aides sur le VIP', '7'],
+    ]) {
+      expect(screen.getByText(label).nextElementSibling).toHaveTextContent(value)
+    }
+  })
+
   it('en anglais, les libellés sont traduits', () => {
     renderWithProviders(<TimeseriesObjectiveCard stats={stats({ zone_captures: 2 })} locale="en" />)
     expect(screen.getByText('Zones captured')).toBeInTheDocument()

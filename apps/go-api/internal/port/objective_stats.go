@@ -24,6 +24,12 @@ type ObjectiveStatsRepository interface {
 		matchIDs []string,
 		xuids []string,
 	) (map[string]*domain.ObjectiveAggregate, error)
+
+	// LoadKillsByMatch rend, par match du scope, les éliminations liées à l'objectif d'UN joueur (voir
+	// domain.ObjectiveMatchKills). Seuls les matchs où il a une ligne d'objectif figurent dans la map. Même
+	// contrat de dégradation que LoadAggregatedByXUID : une vue absente ou une erreur SQL rend une map
+	// vide, journalisée.
+	LoadKillsByMatch(ctx context.Context, matchIDs []string, xuid string) (map[string]domain.ObjectiveMatchKills, error)
 }
 
 // ObjectiveTeamRepository charge, sur un scope fermé de matchs, les lignes d'objectif de TOUS les

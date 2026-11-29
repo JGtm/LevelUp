@@ -1239,6 +1239,9 @@ export type WeaponExcludedFromRecords = components['schemas']['WeaponExcludedFro
 
 // Cumul des stats objectifs (CTF/Zones/Oddball) sur un scope — partagé Synthèse/Escouade.
 export type ObjectiveAggregate = components['schemas']['ObjectiveAggregate']
+// Éliminations liées à l'objectif par match à objectif, par période (Séries temporelles).
+export type ObjectiveKillsSeries = components['schemas']['ObjectiveKillsSeries']
+export type ObjectiveKillsPeriodPoint = components['schemas']['ObjectiveKillsPeriodPoint']
 
 export type SynthesisWeaponKillEntry = components['schemas']['SynthesisWeaponKillEntry']
 

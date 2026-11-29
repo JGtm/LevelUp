@@ -23338,6 +23338,12 @@ components:
         flag_carrier_seconds:
           format: double
           type: number
+        flag_carriers_killed:
+          format: int64
+          type: integer
+        flag_returners_killed:
+          format: int64
+          type: integer
         flag_returns:
           format: int64
           type: integer
@@ -23347,10 +23353,22 @@ components:
         skull_carrier_seconds:
           format: double
           type: number
+        skull_carriers_killed:
+          format: int64
+          type: integer
         skull_grabs:
           format: int64
           type: integer
+        vip_assists:
+          format: int64
+          type: integer
         zone_captures:
+          format: int64
+          type: integer
+        zone_defensive_kills:
+          format: int64
+          type: integer
+        zone_offensive_kills:
           format: int64
           type: integer
         zone_seconds:
@@ -23410,6 +23428,51 @@ components:
       required:
         - xuid
         - role
+      type: object
+    ObjectiveKillsPeriodPoint:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        matches:
+          format: int64
+          type: integer
+        measured_matches:
+          format: int64
+          type: integer
+        per_match:
+          format: double
+          type: number
+        start_date:
+          description: Premier jour de la période (AAAA-MM-JJ).
+          type: string
+      required:
+        - start_date
+        - matches
+        - measured_matches
+        - kills
+      type: object
+    ObjectiveKillsSeries:
+      additionalProperties: false
+      properties:
+        granularity:
+          description: 'Largeur d''une période : jour, semaine ISO ou mois.'
+          enum:
+            - day
+            - week
+            - month
+          type: string
+        points:
+          description: Une période par élément, du plus ancien au plus récent.
+          items:
+            $ref: '#/components/schemas/ObjectiveKillsPeriodPoint'
+          type:
+            - array
+            - "null"
+      required:
+        - granularity
+        - points
       type: object
     ObjectiveMarkerDTO:
       additionalProperties: false
@@ -33319,6 +33382,8 @@ components:
           type:
             - array
             - "null"
+        objective_kills_over_time:
+          $ref: '#/components/schemas/ObjectiveKillsSeries'
         objective_stats:
           $ref: '#/components/schemas/ObjectiveAggregate'
         outcomes_over_time:

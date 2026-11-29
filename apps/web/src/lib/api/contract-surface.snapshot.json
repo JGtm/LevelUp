@@ -756,6 +756,8 @@
     "ObjectiveAggregate",
     "ObjectiveEventDTO",
     "ObjectiveEventPlayerDTO",
+    "ObjectiveKillsPeriodPoint",
+    "ObjectiveKillsSeries",
     "ObjectiveMarkerDTO",
     "ObjectiveObjectLife",
     "ObjectiveObjectPoint",
@@ -1629,6 +1631,11 @@
       "loss",
       "tie",
       "win"
+    ],
+    "ObjectiveKillsSeries.granularity": [
+      "day",
+      "month",
+      "week"
     ],
     "PlayerMediaAudioConfig.mode": [
       "auto",
