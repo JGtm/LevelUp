@@ -29,7 +29,7 @@
  * — la liste de `match_id` de A partait alors sur les lectures de B, et la réponse
  * s'affichait comme celle de B.
  */
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api/client'
@@ -244,8 +244,10 @@ export function useTacticalMapPlanImage(
  * propres bornes.
  */
 export function useTacticalMapBackgroundFrame(playerSlug: string, mapId: string): MapFrame | null {
-  const data = useTacticalMapBackgroundSidecar(playerSlug, mapId)
-  return data?.calibration ? mapFrame(data.calibration) : null
+  const calibration = useTacticalMapBackgroundSidecar(playerSlug, mapId)?.calibration
+  // LE CADRE EST MÉMOÏSÉ SUR SON CALAGE : un objet neuf à chaque rendu ferait passer le repère, la grille et le calque
+  // entier (chaleur lissée, zones, traits) pour changés, donc repeints, à chaque rendu React.
+  return useMemo(() => (calibration ? mapFrame(calibration) : null), [calibration])
 }
 
 /** Le sidecar du fond (calage, images offertes) : UNE requête, partagée par tous les hooks du fond. */

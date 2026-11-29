@@ -14,7 +14,7 @@ import { normalizeCalloutZones } from '@/lib/replay/calloutsPaint'
 import { renderWithProviders } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
-import { canvasDuRelief, donneesDuRelief, frameDuRelief, sidecarDuRelief, ZONES_A_HAUTEUR } from './test/reliefPlan'
+import { canvasDuRelief, donneesDuRelief, rendreLaDemande, sidecarDuRelief, ZONES_A_HAUTEUR } from './test/reliefPlan'
 import { TacticalReapparitionsPlan } from './TacticalReapparitionsPlan'
 
 const FOND = { originX: 0, originY: 1, widthM: 4, heightM: 1 }
@@ -112,7 +112,7 @@ const zonesRecues = () => screen.getByTestId('zones-recues').textContent
 beforeEach(() => {
   window.localStorage.clear()
   mocks.files.mockReset()
-  mocks.render.mockReset().mockReturnValue({ status: 'ready', info: { width: 40, height: 10, hasMesh: true }, frame: frameDuRelief(), error: null })
+  mocks.render.mockReset().mockImplementation((_data, _blob, request) => rendreLaDemande(request))
   carte(true)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: vi.fn(), drawImage: vi.fn() } as never)
 })

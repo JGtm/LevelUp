@@ -47,6 +47,16 @@ describe('TacticalPlanSurface', () => {
     expect(drawImage).toHaveBeenCalledTimes(2)
   })
 
+  it('ne réaffecte la taille du canvas que si elle diffère : la réaffecter le viderait et le réallouerait', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: vi.fn(), drawImage: vi.fn() } as never)
+    const s = surface()
+    const largeur = vi.spyOn(HTMLCanvasElement.prototype, 'width', 'set')
+    const { rerender } = render(<TacticalPlanSurface surface={s} cadrage={CADRAGE} />)
+    expect(largeur).toHaveBeenCalledTimes(1)
+    rerender(<TacticalPlanSurface surface={{ image: s.image, frame: {} as ReliefFrame }} cadrage={CADRAGE} />)
+    expect(largeur).toHaveBeenCalledTimes(1)
+  })
+
   it('ne dessine rien d’une source sans taille', () => {
     const drawImage = vi.fn()
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: vi.fn(), drawImage } as never)

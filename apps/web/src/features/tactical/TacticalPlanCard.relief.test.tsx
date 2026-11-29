@@ -18,7 +18,7 @@ import { renderWithProviders } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
 import { peindreLePlan } from './planPaint'
-import { canvasDuRelief, donneesDuRelief, frameDuRelief, sidecarDuRelief, ZONES_A_HAUTEUR } from './test/reliefPlan'
+import { canvasDuRelief, donneesDuRelief, rendreLaDemande, sidecarDuRelief, ZONES_A_HAUTEUR } from './test/reliefPlan'
 import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
 
 const mocks = vi.hoisted(() => ({
@@ -134,7 +134,7 @@ const volumesPeints = () => dernierePeinture().zones.map((z) => z.volumeIndex)
 beforeEach(() => {
   window.localStorage.clear()
   mocks.files.mockReset()
-  mocks.render.mockReset().mockReturnValue({ status: 'ready', info: { width: 40, height: 10, hasMesh: true }, frame: frameDuRelief(), error: null })
+  mocks.render.mockReset().mockImplementation((_data, _blob, request) => rendreLaDemande(request))
   carte()
   vi.spyOn(HTMLCanvasElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
   vi.spyOn(HTMLCanvasElement.prototype, 'clientHeight', 'get').mockReturnValue(100)

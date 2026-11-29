@@ -20,16 +20,16 @@
  * L'IMAGE DES HAUTEURS, la plus lourde des deux fichiers, n'est demandée que lorsqu'une commande s'en sert
  * (fond Relief voulu, traits allumés, coupe choisie) ; les données se lisent dès que `files` est là.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 
 import { reliefUsable, resolveBackgroundVariant, type MapBackgroundVariant } from './mapBackgroundVariant'
 import type { QuarterTurns } from './orientation'
-import { meshShareOf, quantizeCut, reliefRamp, rgbToCss, type FloorMesh, type ReliefData, type ReliefFrame } from './relief'
-import { ReliefCanvases } from './relief/reliefBackground'
+import { meshShareOf, quantizeCut, reliefRamp, rgbToCss, type FloorMesh, type ReliefData } from './relief'
 import type { ReliefLinesInk, ReliefLinesInput } from './relief/reliefLinesLayer'
 import { useReliefFiles, type ReliefFilesSource } from './reliefQueries'
 import { viewBackgroundOptions, viewFloorState, reliefViewRequest, type ViewFloorState } from './reliefViewLogic'
 import { useReliefRender } from './useReliefRender'
+import { useReliefSurface, type ReliefSurface } from './useReliefSurface'
 
 /** Les encres du relief, résolues par jeton par l'appelant (`useReliefInks`). */
 export interface ReliefViewInks {
@@ -70,14 +70,7 @@ export interface ReliefViewFloor {
   setHeight: (z: number) => void
 }
 
-/**
- * L'image que le relief pose à la place du fond de base. `image` est un canvas RÉUTILISÉ d'une frame à l'autre (un curseur
- * qui glisse n'alloue pas 11 Mo par pas) : c'est `frame` qui change quand ses pixels changent, pour qui doit les recopier.
- */
-export interface ReliefSurface {
-  image: HTMLCanvasElement
-  frame: ReliefFrame
-}
+export type { ReliefSurface }
 
 /** Ce que le hook rend. */
 export interface ReliefView {
@@ -131,31 +124,31 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
   const usable = reliefUsable({ available: offered, failed })
   const selected = resolveBackgroundVariant(style, planAvailable, { available: offered, failed })
 
-  const [canvases] = useState(() => new ReliefCanvases())
-  const frame = render.frame
-  const surface = useMemo<ReliefSurface | null>(() => {
-    if (!frame || !usable) return null
-    let image: HTMLCanvasElement | null = null
-    if (selected === 'relief') image = canvases.reliefImage(frame)
-    else if (cut !== null && baseImage) image = canvases.maskedImage(frame, baseImage, baseIsPlan)
-    return image ? { image, frame } : null
-  }, [frame, usable, selected, cut, baseImage, baseIsPlan, canvases])
-
   const data = usable ? files.data : null
+  const state = useMemo(() => (data ? viewFloorState(data) : NO_FLOOR), [data])
+  const surface = useReliefSurface({
+    source,
+    frame: render.frame,
+    wantsSurface: usable && (selected === 'relief' || cut !== null),
+    relief: selected === 'relief',
+    appliedCut: state.state === 'ready' && cut !== null ? quantizeCut(cut) : null,
+    baseImage,
+    baseIsPlan,
+  })
+
   const linesInk = useMemo(() => linesInkOf(ink), [ink])
   const linesLayer = useMemo<ReliefLinesInput | null>(() => {
-    if (!linesOn || !data || !frame?.lines || !linesInk) return null
+    if (!linesOn || !data || !render.frame?.lines || !linesInk) return null
     return {
       calibration: data.calibration,
-      steps: frame.lines.steps,
-      contours: frame.lines.contours,
-      walls: frame.lines.walls,
+      steps: render.frame.lines.steps,
+      contours: render.frame.lines.contours,
+      walls: render.frame.lines.walls,
       outline: data.lines.outline,
       ink: linesInk,
     }
-  }, [linesOn, data, frame, linesInk])
+  }, [linesOn, data, render.frame, linesInk])
 
-  const state = useMemo(() => (data ? viewFloorState(data) : NO_FLOOR), [data])
   const selectAll = useCallback(() => setCut(null), [setCut])
   const selectRank = useCallback((z: number) => setCut(z), [setCut])
   const setHeight = useCallback((z: number) => setCut(quantizeCut(z)), [setCut])
