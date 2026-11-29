@@ -84,6 +84,11 @@ régénéré une fois ; CI de `release/v8.3.0` verte ; chaque changement visible
   films du poste pour leurs mesures, un seul à la fois sur toute la machine : chaque décodage passe par le lanceur
   `Scripts/dec-v170-recup/decode-solo.ps1` (verrou exclusif partagé, 4 Go libres exigés ; essayé le 2026-11-29 : un second
   lancement attend la fin du premier). Consignes : `.ai/annexes_backlog_1129/consignes_decodeur.md`.
+- **D-23 — gate du corpus de la v1.7.0 (user, 2026-11-29).** Les 3 FAUX sont acceptés (`c75f33b8` vie de plus en mode à
+  manches, `111fa685` vie de deux images, `4f77afc1` deux replis du drapeau sur un film désormais reconnu), avec les filets
+  des mêmes vies de plus ; `gestures.withoutPlayer` accepté témoin par témoin, la feuille reste en échec. Deux recherches
+  au backlog (replis du drapeau sur un film 1.13 ; gestes sans index de joueur, abandon si le défaut ne touche que des
+  builds trop anciens).
 - **D-22 — morts sans trajet (2026-11-29, message du user : « je suis ok avec ta reco »).** Les corps que le film
   n'écrit à aucune position (cause A de F4.1, 70 des 88 morts sans vie) restent comptés par
   `coverage.tracks.bodiesWithoutPosition`, sans vie publiée ; pas de recherche dans l'état de création en v1.7.0.
@@ -638,3 +643,6 @@ piste dont la dépendance est close.
   FAUX (vie de plus de `c75f33b8` en mode à manches, vie de deux images de `111fa685`, deux replis du drapeau déclenchés
   sur `4f77afc1` désormais reconnu) seront soumis au user. Les outils ignorent `film_archive_dir` : copie de 28 films et
   de deux bases dans le worktree de G.2 (à retirer à la clôture). Piste B fusionnée dans l'intégration, gates en cours.
+- 2026-11-29 — second passage du gate du corpus (règle de polarité des feuilles neuves écrite et testée) : 12 ok, 3 FAUX,
+  4 PERTE, toutes rattachées aux vies de plus ou aux gestes sans index de joueur. D-23 (user) ; décisions inscrites au
+  manifeste, troisième passage en cours ; deux recherches notées au backlog (`07cf40c44d`).
