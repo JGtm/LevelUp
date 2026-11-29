@@ -579,3 +579,6 @@ piste dont la dépendance est close.
   six fusions sans conflit, `grammar`, `profile`, `objectives` montées, schéma 128, faits 32 ; décisions du pilote : la
   vie de deux images de `111fa685` reste (règle générale de F4.1) ; les fixtures de contrat se reportent dans LevelUp en
   G.2 ; `killsource.Rev` se tranche en G.4.
+- 2026-11-29 — lancés : piste E et G.3 (Sonnet, `LevelUp-wt-bl29-e`) ; G.2 avec `replay-equiv` et gate du corpus
+  (Sonnet, `LevelUp-wt-bl29-g2`, workspace sur `dec-v170-f6`, archive de l'hôte lue par réglage et non par jonction, gate
+  du corpus enveloppé par le lanceur exclusif). Le `require` monte au tag seulement.
