@@ -96,7 +96,7 @@ const (
 	IssueFetchFailed   = "api_en_echec"
 	IssueWriteFailed   = "ecriture_en_echec"
 	IssueMissing       = "absent_du_registre"
-	IssueApiNoDuration = "api_sans_duree"
+	IssueAPINoDuration = "api_sans_duree"
 )
 
 // RepairLine est le bilan d'un match.
@@ -268,7 +268,7 @@ func repairOne(ctx context.Context, acc Access, o RepairOptions, fetch FetchFunc
 	}
 	line.DurationAfter = r.DurationSeconds
 	if r.DurationSeconds == nil {
-		line.Issue = IssueApiNoDuration
+		line.Issue = IssueAPINoDuration
 		return line
 	}
 	if !s.coherent(*r.DurationSeconds) {

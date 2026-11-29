@@ -222,7 +222,7 @@ func syntheseDurations(r kickoff.RepairReport, o durationsOptions, duree time.Du
 	}
 	out += fmt.Sprintf("ecrits : %d   a ecrire : %d   deja justes : %d   incoherents : %d   API en echec : %d   API sans duree : %d   echecs d'ecriture : %d   duree : %s\n",
 		r.Written, r.Count(kickoff.IssueWouldWrite), r.Count(kickoff.IssueUnchanged), r.Count(kickoff.IssueIncoherent),
-		r.Count(kickoff.IssueFetchFailed), r.Count(kickoff.IssueApiNoDuration), r.Count(kickoff.IssueWriteFailed), duree)
+		r.Count(kickoff.IssueFetchFailed), r.Count(kickoff.IssueAPINoDuration), r.Count(kickoff.IssueWriteFailed), duree)
 	if len(corriges) > 0 && !o.dryRun {
 		out += "suite : levelup backfill-lead-share --force --match " + strings.Join(corriges, ",") + "\n"
 	}

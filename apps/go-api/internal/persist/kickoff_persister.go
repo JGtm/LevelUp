@@ -93,23 +93,21 @@ func (p *KickoffPersister) WriteMatch(ctx context.Context, w MatchKickoffWrite) 
 	}
 	defer func() { _ = tx.Rollback() }() // no-op après Commit réussi
 
-	if w.Kickoff != nil {
-		var realStart any
-		if w.Kickoff.RealStart != nil {
-			realStart = w.Kickoff.RealStart.UTC()
-		}
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE match_registry
-			SET real_start_time = ?, real_start_source = ?
-			WHERE match_id = ?`, realStart, nullableStr(w.Kickoff.Source), w.MatchID); err != nil {
-			return fmt.Errorf("persist: WriteMatch registre %s: %w", w.MatchID, err)
-		}
+	if err := writeRegistry(ctx, tx, w); err != nil {
+		return err
 	}
-	if w.Duration != nil {
-		if err := writeDuration(ctx, tx, w.MatchID, *w.Duration); err != nil {
-			return err
-		}
+	if err := writePlayers(ctx, tx, w); err != nil {
+		return err
 	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("persist: WriteMatch Commit %s: %w", w.MatchID, err)
+	}
+	return nil
+}
+
+// writePlayers range, dans la transaction du match, le temps de jeu des joueurs puis les marques « notes à
+// rejouer » (cf. scoring_replay_mark.go).
+func writePlayers(ctx context.Context, tx *sql.Tx, w MatchKickoffWrite) error {
 	for _, tp := range w.TimePlayed {
 		if _, err := tx.ExecContext(ctx, `
 			UPDATE match_participants
@@ -124,8 +122,26 @@ func (p *KickoffPersister) WriteMatch(ctx context.Context, w MatchKickoffWrite) 
 			return fmt.Errorf("persist: WriteMatch marque de rejeu des notes %s/%s: %w", w.MatchID, xuid, err)
 		}
 	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("persist: WriteMatch Commit %s: %w", w.MatchID, err)
+	return nil
+}
+
+// writeRegistry range, dans la transaction du match, le coup d'envoi puis la durée et l'heure de fin quand
+// l'écriture les porte.
+func writeRegistry(ctx context.Context, tx *sql.Tx, w MatchKickoffWrite) error {
+	if w.Kickoff != nil {
+		var realStart any
+		if w.Kickoff.RealStart != nil {
+			realStart = w.Kickoff.RealStart.UTC()
+		}
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE match_registry
+			SET real_start_time = ?, real_start_source = ?
+			WHERE match_id = ?`, realStart, nullableStr(w.Kickoff.Source), w.MatchID); err != nil {
+			return fmt.Errorf("persist: WriteMatch registre %s: %w", w.MatchID, err)
+		}
+	}
+	if w.Duration != nil {
+		return writeDuration(ctx, tx, w.MatchID, *w.Duration)
 	}
 	return nil
 }
