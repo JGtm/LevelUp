@@ -559,3 +559,6 @@ piste dont la dépendance est close.
   aucun frag retiré ; 11 des 233 ont une preuve au-delà de la tolérance du site (3 dégâts mortels, 8 preuves à 7-10
   images) : transmises à F4.6 plutôt que d'élargir la tolérance (mesurée sur 99 films). Revue de la piste C lancée
   (un relecteur Sonnet, justesse de l'affichage et tests).
+- 2026-11-29 — revue adversariale de la piste C (un relecteur Sonnet) : aucun défaut de comportement, 9 conditions tenues,
+  un constat retenu (deux en-têtes de commentaire faux sur la ligne « mort », règle 17), renvoyé à l'agent. La piste C
+  se rebase sur la release après la fusion de la piste « fonds de carte » de l'autre session.
