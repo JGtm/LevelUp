@@ -17,7 +17,7 @@
  * tous deux lus, et chacun couvre des films que l'autre ne lit pas.
  *
  * Fonction pure, sans React. Un document qui ne publie ni `endReason` ni `respawnCountdowns` ne prouve rien
- * (`null`) : la mort neutre reste alors sans croix.
+ * (`null`) : ses fins de vie sans type n'ont alors ni croix ni ligne « mort » dans le fil (`isDeathLine`).
  */
 import { frameToMs, trackWindow } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady, ReplayTrackReady } from '../../../lib/replay/replayNormalize'
