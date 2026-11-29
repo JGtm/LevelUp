@@ -476,6 +476,7 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 ## 9. Découvertes
 
 - (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (piste C) Page du match et rejeu divergent sur les bots antagonistes : la page n'a pas les éliminations de bots.
 - (gestes) La CLI `duckdb` n'est pas installée sur le poste, alors que les consignes et `CLAUDE.md` la citent.
 - (outils) Gestes absents des jeux d'entrées figés : le pas des commandes tenues n'est pas figé.
 - (outils) Option de variante `0x8d9d0ac5` sans nom, présente sur 36 films sur 41.
@@ -547,3 +548,9 @@ piste dont la dépendance est close.
   assemblés (seul écrivain : R-15 levée pour lui), brouillon des notes de version. `replay-equiv` et gate du corpus
   réservés au pilote. La part décodeur de C.6 (F4.6) attend le compte rendu de la piste C ; si elle ajoute du code, les
   références se regénèrent une fois de plus avant le tag.
+- 2026-11-29 — piste C rendue (C.1 à C.7 commités sur `bl29/c`, 911 fichiers vitest verts sur les dossiers touchés,
+  tsc et lint des imports propres). Avant revue : retrait de la branche rendue morte par C.6 et classement des environ
+  1 333 fins touchées sur le parc (ampleur bien au-delà des 60 cas visés) demandés à l'agent. C.3 point 3 (appels de
+  peinture par image, en lecture) : au pilote, à la clôture. Quatre lignes ajoutées à l'artefact des vérifications
+  (ordre 1012 à 1015, « à venir »). F4.6 lancée (sous-piste `morts`, Sonnet) sur la part décodeur de C.6. Découverte :
+  la page du match ne compte pas les bots comme antagonistes, le rejeu si.
