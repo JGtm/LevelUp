@@ -189,7 +189,7 @@ export interface ReplayDeath {
  * que rien ne prouve (corps supprimé en fin de manche, départ suivi d'un retour) n'est pas dite : le fil n'affirme pas une
  * mort que le film n'établit pas.
  */
-export function isDeathLine(d: ReplayDeath): boolean {
+function isDeathLine(d: ReplayDeath): boolean {
   return d.proven || d.kind !== ''
 }
 
