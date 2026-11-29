@@ -54,7 +54,7 @@ Une ligne par table. Les colonnes listées sont les colonnes clés, pas le DDL c
 | `match_death_context` | `match_id`, `decode_pass`, `victim_xuid`, `time_ms`, `nearest_teammate_m`, `teammates_visible`, `teammates_waiting`, `teammates_out_of_sight`, `teammates_left`, `teammates_total` | une ligne par mort ; `match_death_context_latest` |
 | `match_life_placement`, `match_death_mates`, `match_vehicle_takes`, `match_lead_share` | voir les sections dédiées plus bas | `<table>_latest` |
 | `match_kill_heads`, `match_kill_pairs`, `match_assist_pairs` | voir la section ADR 0039 plus bas | `<table>_latest` |
-| `match_objective_stats`, `match_usage_films`, `match_usage_players`, `match_weapon_shots`, `match_weapon_hit_distance`, `match_player_positions`, `match_bomb_stats`, `match_flag_grabs_net`, `match_pad_pickups_by_tier` | tables dérivées (objectifs, usages, tirs, positions) | `<table>_latest` |
+| `match_objective_stats`, `match_usage_films`, `match_usage_players`, `match_weapon_shots`, `match_player_positions`, `match_bomb_stats`, `match_flag_grabs_net`, `match_pad_pickups_by_tier` | tables dérivées (objectifs, usages, tirs, positions) | `<table>_latest` |
 
 Vues : `v_match_full` (`SELECT mr.*`, voir le piège ci-dessous), `mv_player_matches` (registre x
 participants), `v_gamertag_lookup` (ne jamais l'employer dans une lecture de page, ADR 0036 ;
@@ -284,7 +284,7 @@ Ces tables sont append-only (PK technique `id` + `written_at`). Leur lecture pas
 - Joueur : `match_skill_rank`, `lusr_component_history`, `player_match_enrichment`,
   `personal_score_awards`, `match_citations`, `player_csr_snapshots`.
 - Partagée : `match_csrs`, `match_objective_stats`, `match_usage_films`, `match_usage_players`,
-  `match_weapon_shots`, `match_weapon_hit_distance`, `match_player_positions`.
+  `match_weapon_shots`, `match_player_positions`.
 - PvE : `pve_match_stats`.
 - Social : `media_likes`, `media_match_associations`, `match_favorites`, `player_records`,
   `player_notifications`.

@@ -77,11 +77,10 @@
 # Aucune paire réinscrite.
 #
 # RENOMMAGE DU 2026-11-24 (anonymisation, commit 48f85c9bdb) : 7 paires de `levelup/go-api/internal/analysis/skill_v2` (28 lignes de
-# `tests_pre_migration.jsonl`) changent de nom, et les anciens noms (qui portaient des pseudos de joueurs) quittent le fichier :
-# TestInferTier_ReferencePlayers/{Madina_BTB, Madina_arena_slayer, Madina_arena_objectif} deviennent .../joueur_075_{BTB, arena_slayer,
-# arena_objectif} ; TestMapMuToLegacyRating_ReferencePlayers/{Madina_BTB_Diamant_I, Madina_Slayer_Diamant_I, Madina_Objectif_Platine_II}
-# deviennent .../joueur_075_{...} et .../XxDaemon_Bronze_VI devient .../joueur_639_Bronze_VI. Les lignes sont réécrites en place
-# (même nombre de lignes). Vérifié par `go test -run ReferencePlayers -json` (les 12 sous-tests passent sous leurs nouveaux noms).
+# `tests_pre_migration.jsonl`) changent de nom : leurs sous-tests ne portent plus de pseudo de joueur mais un identifiant neutre
+# `joueur_NNN` (sous-tests de TestInferTier_ReferencePlayers et de TestMapMuToLegacyRating_ReferencePlayers). Les anciens noms
+# quittent le fichier. Les lignes sont réécrites en place (même nombre de lignes). Vérifié par
+# `go test -run ReferencePlayers -json` (les 12 sous-tests passent sous leurs nouveaux noms).
 # Les trois autres tests dont le nom portait un pseudo de joueur sont renommés le même jour (piste d'hygiène du backlog du
 # 2026-11-24, item E.4) : platform/duckdb TestQ7XPHistory_RegressionScenario, service TestBuildProjections_ScenarioPostFix,
 # sync TestComputeAndPersistHadBotTeammate_RealCase_FALSE. Leurs 13 lignes de `tests_pre_migration.jsonl` sont réécrites en
@@ -429,9 +428,9 @@
 # fusionnée retire donc 46 paires (293 lignes) au total, pas 49 : jamais une paire retirée deux fois.
 #
 # RETRAIT DU 2026-10-28 (plan de découplage D1, lot 3 : le paquet `mapvar` quitte le module `go-api` pour
-# le module `libs/gamefiles`, ADR 0041) : 48 paires (Package, Test) retirées, 48 lignes JSONL, toutes du
+# la brique `halo-infinite-files-reader`, ADR 0041) : 48 paires (Package, Test) retirées, 48 lignes JSONL, toutes du
 # paquet `levelup/go-api/internal/games/halo_infinite/film/replay/mapvar`. Ce n'est PAS une perte de test :
-# 38 des 48 tournent dans le module `libs/gamefiles` (paquet `github.com/JGtm/halo-infinite-files-reader/mapvar`),
+# 38 des 48 tournent dans la brique `halo-infinite-files-reader` (paquet `github.com/JGtm/halo-infinite-files-reader/mapvar`),
 # joués par le pas « go test (brique gamefiles) » du job go-build, et les 10 autres (TestArbreRacineVarianteInventaire,
 # TestBalayageChampsObjets{Isolation,Native}, TestCandidatsNomDeLieu, TestCategorieDesCoquesForge,
 # TestChamp6DesObjetsForge, TestInventaireBranchesRacine, TestNomsLisiblesDeLaVariante,
@@ -440,13 +439,13 @@
 # de ce script ne franchit jamais la frontière d'un module, une entrée d'un autre module y serait « absente ».
 # Vérifié par différence des paires avant/après : aucune autre absence introduite par le lot.
 #
-# RETRAIT DU 2026-10-29 (plan D2 lot 3 : paquets du décodeur devenus module libs/film, renaissent dans
-# tests_libs_film.jsonl) : les 1 050 lignes JSONL (877 paires (Package, Test)) des paquets
+# RETRAIT DU 2026-10-29 (plan D2 lot 3 : paquets du décodeur devenus la brique `halo-infinite-film-decoder`, renaissent dans
+# tests_halo-infinite-film-decoder.jsonl) : les 1 050 lignes JSONL (877 paires (Package, Test)) des paquets
 # `levelup/go-api/internal/games/halo_infinite/film/...` (`internal/grammar` 208, `internal/grammar/signaux` 9,
 # `internal/grammar/weaponscan` 48, `internal/facts/objectives` 65, `replay` 720) quittent cette baseline et
-# forment `.ai/baselines/tests_libs_film.jsonl`, À L'IDENTIQUE sauf le préfixe de paquet réécrit en
+# forment `.ai/baselines/tests_halo-infinite-film-decoder.jsonl`, À L'IDENTIQUE sauf le préfixe de paquet réécrit en
 # `github.com/JGtm/halo-infinite-film-decoder`. Aucun test ne sort du contrôle de présence : la seconde baseline est
-# jugée contre le JSONL des lots du module `libs/film` (`--baseline`, cf. ci-dessous). Les 2 lignes que le
+# jugée contre le JSONL des lots de la brique du décodeur (`--baseline`, cf. ci-dessous). Les 2 lignes que le
 # lot 2.11 du même plan a relocalisées de `film/replay` vers `internal/filmcorpus` restent ici.
 #
 # RETRAIT DU 2026-10-29 (plan D3 lot 2 : chaîne d'authentification déplacée de `platform/auth` vers
@@ -472,10 +471,10 @@
 # TestBuildSeasonServiceRecordURL, TestParseLeaderboardPage : fonctions pures de la brique). Les paquets de
 # destination sont neufs : ils n'entrent pas dans la baseline (ils tournent dans les lots CI `sync` et `reste`).
 #
-# ENTRÉE DU 2026-11-01 (plan PUBLICATION lot 3 : la brique `internal/haloapi` devient le module
-# `libs/haloapi`, lot CI `haloapi`) : aucune ligne ne quitte `tests_pre_migration.jsonl` (les paquets
+# ENTRÉE DU 2026-11-01 (plan PUBLICATION lot 3 : la brique `internal/haloapi` devient la brique
+# `halo-api`, lot CI `haloapi`) : aucune ligne ne quitte `tests_pre_migration.jsonl` (les paquets
 # `haloapi` y étaient absents, cf. les deux retraits du 2026-10-29 ci-dessus : neufs, ils tournaient dans le
-# lot `reste` sans y être inscrits). `.ai/baselines/tests_libs_haloapi.jsonl` est créée depuis un run
+# lot `reste` sans y être inscrits). `.ai/baselines/tests_halo-api.jsonl` est créée depuis un run
 # `go test -json ./... -count=1` du module (216 événements terminaux `pass`/`skip` de test, 6 paquets).
 #
 # RETRAIT DU 2026-11-08 (ADR 0046, médias alignés sur le disque) : 21 lignes de

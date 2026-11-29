@@ -12,11 +12,11 @@ package service
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/i18n"
+	"levelup/go-api/internal/replayartifact"
 )
 
 // familleMutilator — la famille d'arme telle que le document l'écrit (8 chiffres, majuscules).
@@ -91,10 +91,12 @@ func TestWeaponLabels_CompleteUnArtefactSansAucunLibelle(t *testing.T) {
 	}
 }
 
-// artefactLocalMutilator — l'artefact RÉEL du poste dont le socle de Mutilator s'affichait en
+// artefactLocalMutilator : l'artefact RÉEL du poste dont le socle de Mutilator s'affichait en
 // hexadécimal (match bc60b4d9-40dc-4790-a533-3197aea9060a). Les artefacts ne sont pas versionnés :
 // ce test est une VÉRIFICATION DE POSTE, il se saute là où le fichier n'existe pas (CI comprise).
-// Chemin surchargeable pour le rejouer depuis un autre arbre de travail.
+// Un artefact se range compressé (`{short8}.json.gz`) : le test le lit par la porte `replayartifact`,
+// qui le décompresse. Il le cherche dans le cache de l'arbre de travail courant ; la variable
+// ci-dessous désigne le fichier d'un autre arbre (aucun chemin du poste n'est écrit dans le test).
 const envArtefactLocal = "LEVELUP_REPLAY_ARTEFACT_MUTILATOR"
 
 func cheminArtefactLocal(t *testing.T) string {
@@ -102,26 +104,21 @@ func cheminArtefactLocal(t *testing.T) string {
 	if p := os.Getenv(envArtefactLocal); p != "" {
 		return p
 	}
-	// 1. l'arbre de travail courant, quand il porte les caches de rejeu ;
-	local := title.NewPathResolver(depotRacine(t)).
+	return title.NewPathResolver(depotRacine(t)).
 		ReplayArtifactPath(title.DefaultSlug, "bc60b4d9-40dc-4790-a533-3197aea9060a")
-	if _, err := os.Stat(local); err == nil {
-		return local
-	}
-	// 2. l'arbre principal du poste, seul à porter `data/cache/replays` (les arbres de travail
-	//    secondaires n'ont que les données versionnées).
-	return filepath.Join("C:\\", "Users", "Guillaume", "Downloads", "Scripts",
-		"LevelUp-go-migration", "data", "cache", "replays", "halo_infinite", "bc60b4d9.json")
 }
 
 // TestWeaponLabels_ArtefactReelDuPoste : la preuve sur pièce. Cet artefact porte la famille
-// 0xD7915565 sur un socle ET dans des loadouts, sans aucun libellé pour elle — c'est
+// 0xD7915565 sur un socle ET dans des loadouts, sans aucun libellé pour elle : c'est
 // exactement ce que l'utilisateur voyait à l'écran.
 func TestWeaponLabels_ArtefactReelDuPoste(t *testing.T) {
 	src := cheminArtefactLocal(t)
-	brut, err := os.ReadFile(src)
+	if !replayartifact.Exists(src) {
+		t.Skipf("artefact local absent (%s) : vérification de poste uniquement", src)
+	}
+	brut, err := replayartifact.ReadBytes(src)
 	if err != nil {
-		t.Skipf("artefact local absent (%s) — vérification de poste uniquement", src)
+		t.Fatalf("lecture de l'artefact local %s : %v", src, err)
 	}
 
 	root := t.TempDir()

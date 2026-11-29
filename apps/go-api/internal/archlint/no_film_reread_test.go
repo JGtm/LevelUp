@@ -10,7 +10,7 @@
 //
 // Rien de tout cela ne tient si un balayage rajoute demain un `os.ReadFile` « juste pour lire un
 // petit chunk », ou si un appelant de production reprend une enveloppe `ScanFilmXxx(dir)` parce
-// qu'elle est plus courte a ecrire. Les trois regles ci-dessous ferment ces trois portes, et
+// qu'elle est plus courte a ecrire. Les quatre regles ci-dessous ferment ces portes, et
 // elles portent une DATE : elles tomberont avec les enveloppes, quand plus aucun appelant hors
 // production n'en aura besoin (lot 6, au plus tot).
 //

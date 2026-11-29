@@ -19,7 +19,13 @@ import (
 // baseMigree : une base partagée migrée, dans un fichier temporaire.
 func baseMigree(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("duckdb", filepath.Join(t.TempDir(), "shared.duckdb"))
+	return baseMigreeA(t, filepath.Join(t.TempDir(), "shared.duckdb"))
+}
+
+// baseMigreeA : une base partagée migrée, dans le fichier chemin. Le test peut la fermer (Close) pour la rouvrir ailleurs.
+func baseMigreeA(t *testing.T, chemin string) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("duckdb", chemin)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
