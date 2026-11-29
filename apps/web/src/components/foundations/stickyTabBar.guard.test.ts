@@ -33,7 +33,9 @@ import {
 const COMPOSANT = '@/components/foundations/StickyTabBar'
 
 /** Pages dont la ligne d'onglets est un `StickyTabBar` / `StickyTabRow`. */
-const PAGES_A_ONGLETS_COLLANTS: readonly string[] = []
+const PAGES_A_ONGLETS_COLLANTS: readonly string[] = [
+  'features/timeseries/TimeseriesPage.tsx',
+]
 
 /**
  * Fichiers de `features/` autorisés à porter `role="tab"`. Chaque entrée commence par sa date.

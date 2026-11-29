@@ -202,6 +202,7 @@ export const timeseriesManifest = {
   "timeseries.summary.win_rate_label": { fr: "Taux de victoire", en: "Win rate" },
   "timeseries.summary.winrate_vs_history_title": { fr: "Taux de victoire — Session vs Historique", en: "Win rate — Session vs History" },
   "timeseries.summary.zero_winrate_label": { fr: "0 % de victoires", en: "0 % win rate" },
+  "timeseries.tabs.aria": { fr: "Onglets des séries temporelles", en: "Time series tabs" },
   "timeseries.tabs.distributions": { fr: "Distributions", en: "Distributions" },
   "timeseries.tabs.progression": { fr: "Progression", en: "Progression" },
   "timeseries.tabs.summary": { fr: "Synthèse", en: "Summary" },
