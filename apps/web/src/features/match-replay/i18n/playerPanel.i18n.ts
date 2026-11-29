@@ -53,11 +53,11 @@ export interface PlayerPanelText {
   /** « Seul », dans la fiche. */
   solo: PlayerSoloText
   /**
-   * « Lire de son côté », dans la fiche : la commande du point de vue. La barre de caméra ne propose que « Suivre » ;
-   * le côté de lecture se prend d'ici (ou depuis la frise). Chaque infobulle est UNE phrase : `hint` dit la différence
-   * avec « Suivre », `hintCurrent` dit pourquoi la commande est grisée sur le joueur déjà lu, `readFromFmt` est la mention posée sur la carte.
+   * « Point de vue », dans la fiche : la commande qui lit le match depuis ce joueur. La barre de caméra ne propose que
+   * « Suivre » ; le point de vue se prend d'ici (ou depuis la frise). Chaque infobulle est UNE phrase : `hint` dit ce que la
+   * commande fait, `hintCurrent` dit pourquoi elle est grisée sur le joueur déjà lu.
    */
-  viewpoint: { label: string; hint: string; hintCurrent: string; readFromFmt: (name: string) => string }
+  viewpoint: { label: string; hint: string; hintCurrent: string }
   /** Le sélecteur de joueurs de la rangée d'identité : les deux flèches et le nom de la liste des deux équipes. */
   picker: { previous: string; next: string; list: string }
   /** La fiche du cadre Standard : le retour à la colonne des équipes (et du fil), le titre de l'extrait du fil et son lien. */
@@ -93,10 +93,9 @@ export const FR_PLAYER_PANEL = {
     hintActive: 'Réaffiche tous les joueurs.',
   },
   viewpoint: {
-    label: 'Lire de son côté',
-    hint: 'Lit le match de son côté (couleurs, frise, statistiques) ; Suivre ne fait que cadrer la caméra.',
-    hintCurrent: 'Le match se lit déjà de son côté.',
-    readFromFmt: (name) => `Lu du côté de ${name}`,
+    label: 'Point de vue',
+    hint: 'Lit le match depuis ce joueur : son camp devient l’allié.',
+    hintCurrent: 'Le match est déjà lu depuis ce joueur.',
   },
   picker: { previous: 'Joueur précédent', next: 'Joueur suivant', list: 'Joueurs' },
   backToTeams: 'Équipes',
@@ -131,10 +130,9 @@ export const EN_PLAYER_PANEL = {
     hintActive: 'Shows every player again.',
   },
   viewpoint: {
-    label: 'Read from their side',
-    hint: 'Reads the match from their side (colours, timeline, stats); Follow only frames the camera.',
-    hintCurrent: 'The match is already read from their side.',
-    readFromFmt: (name) => `Read from ${name}'s side`,
+    label: 'Point of view',
+    hint: 'Reads the match from this player: their team becomes the ally.',
+    hintCurrent: 'The match is already read from this player.',
   },
   picker: { previous: 'Previous player', next: 'Next player', list: 'Players' },
   backToTeams: 'Teams',

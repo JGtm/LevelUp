@@ -1,5 +1,5 @@
 /**
- * ficheViewpoint — CE QUE LA FICHE D'UN JOUEUR DIT DU POINT DE VUE : « Lire de son côté » pose ce joueur comme point de
+ * ficheViewpoint — CE QUE LA FICHE D'UN JOUEUR DIT DU POINT DE VUE : « Point de vue » pose ce joueur comme point de
  * vue de la page (`useReplayViewpoint`), le même geste que le menu de la frise. C'est ici, et sur la frise, que le côté de
  * lecture se prend : le menu de caméra ne propose que « Suivre ». Rien n'est recopié : la valeur est celle du menu
  * (`viewpointValueOf`), et la règle d'inertie aussi — un joueur sans ligne de tableau de score est listé mais inerte, sa

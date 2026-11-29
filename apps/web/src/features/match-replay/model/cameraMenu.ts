@@ -4,7 +4,7 @@
  * LA CAMÉRA N'EST PAS LE POINT DE VUE. « Suivre » cadre la carte sur un joueur à chaque image (l'état
  * `followXuid` du panneau de joueur, indépendant de la fiche) ; le point de vue décide par les yeux de qui
  * se lit le match (camp de référence, frise, écran de fin). Le menu ne propose que « Suivre » : le point de vue
- * se prend depuis la fiche du joueur (« Lire de son côté ») ou par le menu de la frise. Choisir un joueur dans
+ * se prend depuis la fiche du joueur (« Point de vue ») ou par le menu de la frise. Choisir un joueur dans
  * « Suivre » ne change donc pas le point de vue.
  *
  * `CameraFollow` est ce que la page remet à la toile : le joueur suivi (retrouvé au roster) et le geste

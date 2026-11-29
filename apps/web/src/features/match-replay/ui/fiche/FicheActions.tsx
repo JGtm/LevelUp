@@ -4,9 +4,9 @@
  *  - « SEUL » : un bouton à bascule (`aria-pressed`) qui masque tous les autres joueurs ; actif, il se lit « Tout
  *    réafficher » et réaffiche tout. « Actif » se lit sur l'ensemble des joueurs masqués (`isSolo`) : réafficher un joueur à la
  *    main sort de « Seul ». Suivre et Masquer ne sont pas ici : ils sont sur les tuiles et les lignes.
- *  - « LIRE DE SON CÔTÉ » (quand la page le donne) : lit les couleurs allié / adverse, la frise et les statistiques du
- *    côté de ce joueur, sans bouger la caméra. C'est la SEULE commande de la barre de caméra qui n'y est plus : la
- *    caméra ne propose que « Suivre ». Jamais cachée : sur le joueur déjà lu de son côté, et sur un joueur sans ligne de
+ *  - « POINT DE VUE » (quand la page le donne) : lit le match depuis ce joueur, son camp devenant l'allié (couleurs, frise,
+ *    statistiques), sans bouger la caméra. C'est la SEULE commande de la barre de caméra qui n'y est plus : la caméra ne
+ *    propose que « Suivre ». Jamais cachée : sur le joueur dont le point de vue est déjà pris, et sur un joueur sans ligne de
  *    tableau de score, elle est GRISÉE (`aria-disabled`, elle reste au focus) et l'infobulle dit pourquoi (cf. `ficheViewpoint`).
  *
  * Chaque action a UNE infobulle d'une phrase. Les boutons sont accessibles au clavier : le focus se voit par un anneau. La

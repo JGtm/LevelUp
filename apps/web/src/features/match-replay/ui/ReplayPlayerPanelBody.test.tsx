@@ -152,16 +152,16 @@ describe('ReplayPlayerPanelBody — l’action Seul', () => {
     expect(props.onSolo).toHaveBeenCalledTimes(1)
   })
 
-  it('« Lire de son côté », à côté de « Seul », prend le point de vue ; grisée quand ce joueur est déjà lu', () => {
+  it('« Point de vue », à côté de « Seul », prend le point de vue ; grisée quand ce joueur est déjà lu', () => {
     const onTake = vi.fn()
     const { unmount } = setup({ takeViewpoint: { current: false, inert: false, onTake } })
     const group = screen.getByRole('group', { name: 'Alpha' })
-    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Seul', 'Lire de son côté'])
-    fireEvent.click(screen.getByRole('button', { name: 'Lire de son côté' }))
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Seul', 'Point de vue'])
+    fireEvent.click(screen.getByRole('button', { name: 'Point de vue' }))
     expect(onTake).toHaveBeenCalledTimes(1)
     unmount()
     setup({ takeViewpoint: { current: true, inert: false, onTake } })
-    expect(screen.getByRole('button', { name: 'Lire de son côté' }).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Point de vue' }).getAttribute('aria-disabled')).toBe('true')
   })
 
   it('l’infobulle de Seul dit que l’œil d’une tuile réaffiche un joueur', () => {

@@ -7,7 +7,7 @@
  *    éteint le suivi. Aucune règle neuve : le modèle du panneau de joueur décide (suivre un joueur masqué
  *    lève son masquage, un geste manuel sur la carte éteint le suivi).
  *  - LE POINT DE VUE N'EST PLUS ICI : lire les couleurs, la frise et les statistiques du côté d'un joueur se fait par
- *    « Lire de son côté », dans la fiche détaillée du joueur (`FicheActions`) — ou par le menu de la frise. Une ligne de
+ *    « Point de vue », dans la fiche détaillée du joueur (`FicheActions`) — ou par le menu de la frise. Une ligne de
  *    rappel, sous la liste, le dit. Suivre un joueur ne change pas le point de vue, et inversement.
  *
  * Sans joueur à lister, le bouton n'est pas rendu (jamais une commande qui n'ouvre rien).
@@ -108,7 +108,7 @@ interface PanelProps {
   onFollow: (key: string | null) => void
 }
 
-/** Le panneau : la liste « Suivre » (avec « Aucun »), puis le rappel de l'endroit où se prend le côté de lecture. */
+/** Le panneau : la liste « Suivre » (avec « Aucun »), puis le rappel de l'endroit où se prend le point de vue. */
 function CameraPanel({ id, groups, followedKey, locale, onFollow }: PanelProps) {
   const t = REPLAY_TEXT[locale]
   return (

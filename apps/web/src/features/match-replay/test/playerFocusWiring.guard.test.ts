@@ -14,7 +14,7 @@
  * roster, ni de la frise. Le panneau ne lit donc ni n'écrit `useReplayViewpoint` : un lien entre les
  * deux ferait changer la couleur de tout le rejeu quand on masque un joueur.
  *
- * « Prendre le point de vue » (fiche) est une action À PART, explicite, posée par les cadres (`ficheViewpointOf`) : le corps
+ * « Point de vue » (fiche) est une action À PART, explicite, posée par les cadres (`ficheViewpointOf`) : le corps
  * de la fiche ne fait que la TRANSPORTER (`takeViewpoint`) jusqu'au bouton, sans jamais lire le point de vue. Seul, Masquer
  * et Suivre restent sans lien avec lui.
  */

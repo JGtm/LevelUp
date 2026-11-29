@@ -1,6 +1,6 @@
 /**
- * Tests — LES DEUX ACTIONS de la fiche (`FicheActions`) : « Seul » (bouton à bascule, `aria-pressed`) et « Lire de son
- * côté » (le point de vue), deux petits boutons côte à côte de 24 px. Libellé et infobulle de chaque état dans les
+ * Tests — LES DEUX ACTIONS de la fiche (`FicheActions`) : « Seul » (bouton à bascule, `aria-pressed`) et « Point de vue »
+ * (la lecture depuis ce joueur), deux petits boutons côte à côte de 24 px. Libellé et infobulle de chaque état dans les
  * deux langues, accessibles au clavier, la souris ne vole pas le focus. La commande de point de vue n'est jamais cachée :
  * grisée (`aria-disabled`) et expliquée sur le joueur déjà lu et sur un joueur sans ligne de score.
  */
@@ -14,7 +14,7 @@ import { FicheActions } from './FicheActions'
 import type { FicheViewpoint } from './ficheViewpoint'
 
 const C = COTES_FICHE_INSTANT.actions
-const LIBELLE = 'Lire de son côté'
+const LIBELLE = 'Point de vue'
 
 function monter(solo = false, locale: 'fr' | 'en' = 'fr', takeViewpoint?: FicheViewpoint) {
   const onSolo = vi.fn()
@@ -112,7 +112,7 @@ describe('« Seul »', () => {
   })
 })
 
-describe('« Lire de son côté »', () => {
+describe('« Point de vue »', () => {
   it('un clic prend le point de vue de ce joueur, une seule fois', () => {
     const v = viewpoint()
     monter(false, 'fr', v)
@@ -120,20 +120,19 @@ describe('« Lire de son côté »', () => {
     expect(v.onTake).toHaveBeenCalledTimes(1)
   })
 
-  it("l'infobulle du cas normal est une phrase qui dit la différence avec « Suivre »", () => {
+  it("l'infobulle du cas normal est une phrase : le match est lu depuis ce joueur, son camp devient l'allié", () => {
     monter(false, 'fr', viewpoint())
     const bouton = screen.getByRole('button', { name: LIBELLE })
-    expect(bouton.getAttribute('title')).toBe(REPLAY_TEXT.fr.playerPanel.viewpoint.hint)
-    expect(bouton.getAttribute('title')).toContain('Suivre')
+    expect(bouton.getAttribute('title')).toBe('Lit le match depuis ce joueur : son camp devient l’allié.')
     expect(bouton.getAttribute('aria-disabled')).toBe('false')
   })
 
-  it('le joueur déjà lu de son côté : commande GRISÉE avec son infobulle, jamais cachée ni remplacée', () => {
+  it('le joueur dont le point de vue est déjà pris : commande GRISÉE avec son infobulle, jamais cachée ni remplacée', () => {
     const v = viewpoint({ current: true })
     monter(false, 'fr', v)
     const bouton = screen.getByRole('button', { name: LIBELLE })
     expect(bouton.getAttribute('aria-disabled')).toBe('true')
-    expect(bouton.getAttribute('title')).toBe(REPLAY_TEXT.fr.playerPanel.viewpoint.hintCurrent)
+    expect(bouton.getAttribute('title')).toBe('Le match est déjà lu depuis ce joueur.')
     expect(bouton.style.opacity).toBe(String(C.indisponibleOpacite))
     fireEvent.click(bouton)
     expect(v.onTake).not.toHaveBeenCalled()
@@ -157,9 +156,9 @@ describe('« Lire de son côté »', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: LIBELLE }))
   })
 
-  it('en anglais : « Read from their side », une phrase aussi', () => {
+  it('en anglais : « Point of view », une phrase aussi', () => {
     monter(false, 'en', viewpoint())
-    const bouton = screen.getByRole('button', { name: 'Read from their side' })
+    const bouton = screen.getByRole('button', { name: 'Point of view' })
     expect(bouton.getAttribute('title')).toBe(REPLAY_TEXT.en.playerPanel.viewpoint.hint)
   })
 

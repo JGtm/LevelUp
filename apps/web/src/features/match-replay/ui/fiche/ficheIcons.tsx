@@ -1,5 +1,5 @@
 /**
- * ficheIcons — LES PICTOGRAMMES DE LA FICHE DU JOUEUR : « Seul », « Lire de son côté », les deux flèches du sélecteur et le
+ * ficheIcons — LES PICTOGRAMMES DE LA FICHE DU JOUEUR : « Seul », « Point de vue », les deux flèches du sélecteur et le
  * chevron du nom. Dessinés sur une grille de 16, au trait de la couleur du texte qui les porte (`currentColor`) : aucune
  * couleur écrite ici. Décoratifs (`aria-hidden`) : le nom accessible est celui du bouton.
  */
@@ -25,7 +25,7 @@ export function SoloIcon({ px }: { px: number }) {
   )
 }
 
-/** Des équerres autour d'un point : « Lire de son côté » (ce qu'on regarde, sans bouger la caméra). */
+/** Des équerres autour d'un point : « Point de vue » (ce qu'on regarde, sans bouger la caméra). */
 export function SideIcon({ px }: { px: number }) {
   return (
     <Icon px={px}>

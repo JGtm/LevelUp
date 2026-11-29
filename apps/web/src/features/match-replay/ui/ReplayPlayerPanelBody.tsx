@@ -7,7 +7,7 @@
  * DE HAUT EN BAS :
  *  - l'IDENTITÉ, collée en haut : pastille de camp, nom (qui ouvre la liste des joueurs), camp, frags / morts / assistances,
  *    flèches joueur précédent / suivant, puis `headEnd` ; c'est le SÉLECTEUR DE JOUEURS des deux cadres ;
- *  - les deux actions (`FicheActions`) : « Seul », une bascule qui masque tous les autres joueurs, et « Lire de son côté »,
+ *  - les deux actions (`FicheActions`) : « Seul », une bascule qui masque tous les autres joueurs, et « Point de vue »,
  *    qui prend le point de vue ; Suivre et Masquer sont sur les tuiles et les lignes ; la règle est dans `playerPanelLogic` ;
  *  - une région qui DÉFILE (par défaut : `scroll: 'internal'`) : « À l'instant » (`ReplayPlayerNow`), « Depuis le début
  *    du match », « Éliminations par arme », « Antagonistes » (némésis et souffre-douleur du joueur à l'instant),
@@ -88,7 +88,7 @@ export interface ReplayPlayerPanelBodyProps {
   antagonists: ReplayAntagonists
   /** Passer à la fiche d'un autre joueur (clé de roster) : le sélecteur de la rangée d'identité. */
   onCard: (xuid: string) => void
-  /** « Lire de son côté » : ce que la page sait du point de vue pour ce joueur ; absent = pas de bouton. */
+  /** « Point de vue » : ce que la page sait du point de vue pour ce joueur ; absent = pas de bouton. */
   takeViewpoint?: FicheViewpoint
   /** Ce que le conteneur pose à droite de l'identité (retour, fermeture) ; rien par défaut. */
   headEnd?: ReactNode

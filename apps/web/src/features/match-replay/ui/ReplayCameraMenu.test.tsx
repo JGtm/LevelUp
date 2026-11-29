@@ -3,7 +3,7 @@
  *
  * Ce qu'ils protègent :
  *  - UNE SEULE LISTE, « Suivre » (avec « Aucun »), rangée par camp, bots compris ; plus de liste « Point de vue » : le
- *    côté de lecture se prend depuis la fiche du joueur, et une ligne de rappel le dit ;
+ *    point de vue se prend depuis la fiche du joueur, et une ligne de rappel le dit ;
  *  - le joueur suivi est coché et nommé dans le nom du bouton ; sans suivi, c'est « Aucun » qui est coché ;
  *  - choisir un joueur de « Suivre » est le geste de la fiche (clé de ROSTER, jamais la clé du point de vue d'un
  *    bot), et ne touche pas au point de vue ;
@@ -113,14 +113,14 @@ describe('ReplayCameraMenu — une seule liste, « Suivre »', () => {
     expect(within(screen.getByRole('group', { name: 'Caméra' })).getAllByRole('group')).toHaveLength(1)
   })
 
-  it('une ligne de rappel dit où se prend le côté de lecture, en français et en anglais', () => {
+  it('une ligne de rappel dit où se prend le point de vue, en français et en anglais', () => {
     setup()
     open()
-    expect(screen.getByText("Le côté de lecture se prend depuis la fiche d'un joueur.")).toBeInTheDocument()
+    expect(screen.getByText("Le point de vue se prend depuis la fiche d'un joueur.")).toBeInTheDocument()
     cleanup()
     setup({ locale: 'en' })
     fireEvent.click(screen.getByRole('button', { name: /^Camera/ }))
-    expect(screen.getByText("The reading side is set from a player's card.")).toBeInTheDocument()
+    expect(screen.getByText("The viewpoint is set from a player's card.")).toBeInTheDocument()
   })
 
   it('sans joueur suivi, « Aucun » est coché ; le joueur suivi est coché, et lui seul', () => {

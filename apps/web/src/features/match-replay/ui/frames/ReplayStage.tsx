@@ -16,8 +16,6 @@
 import { EmptyStateNotice } from '@/components/ui/empty-state'
 
 import { REPLAY_TEXT } from '../../i18n/i18n'
-import { cardName } from '../../model/playerCardReadings'
-import { viewpointValueOf } from '../../model/viewpointOptions'
 import type { EmplacementScore } from '../../model/cotesBandeauScore'
 import { ReplayBombCountdownOverlay } from '../ReplayBombCountdownOverlay'
 import { ReplayCanvas } from '../ReplayCanvas'
@@ -25,27 +23,14 @@ import { ReplayHillSequenceOverlay } from '../ReplayHillSequenceOverlay'
 import { ReplayRoundBreakOverlay } from '../ReplayRoundBreakOverlay'
 import { ReplayScoreBanner } from '../ReplayScoreBanner'
 import { ReplayVictoryOverlay } from '../ReplayVictoryOverlay'
-import { ReplayViewpointChip } from '../ReplayViewpointChip'
 import type { ReplayCanvasSlots } from '../replayTransportCommands'
 import type { ReplayFrameView } from './replayFrameTypes'
 
-/** Le nom du joueur par les yeux de qui se lit la page ; `null` quand aucun joueur du lobby ne porte le point de vue. */
-function viewpointName(view: ReplayFrameView): string | null {
-  const { viewpoint, model, locale } = view
-  if (viewpoint.xuid === null) return null
-  const player = model.players.find((p) => viewpointValueOf(p) === viewpoint.xuid)
-  return player ? cardName(player, REPLAY_TEXT[locale]) : null
-}
-
-/**
- * Les surcouches de la carte : la mention du côté de lecture, l'écran de fin, le message inter-manche, le compte à rebours de
- * la bombe, la suite des collines.
- */
+/** Les surcouches de la carte : l'écran de fin, le message inter-manche, le compte à rebours de la bombe, la suite des collines. */
 function StageMapOverlays({ view }: { view: ReplayFrameView }) {
   const { doc, model, header, playFrame, locale } = view
   return (
     <>
-      <ReplayViewpointChip name={viewpointName(view)} locale={locale} />
       <ReplayVictoryOverlay
         doc={doc}
         scoreboard={model.scoreboard}

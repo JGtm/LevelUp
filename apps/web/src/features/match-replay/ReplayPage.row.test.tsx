@@ -73,7 +73,7 @@ describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
     expect(container.contains(fenetre)).toBe(false)
   })
 
-  it('« Lire de son côté » dans la fiche : le point de vue passe au joueur ouvert, et la commande est grisée (jamais cachée)', async () => {
+  it('« Point de vue » dans la fiche : le point de vue passe au joueur ouvert, et la commande est grisée (jamais cachée)', async () => {
     const { container } = await mount(match(4), L4)
     goToFrame('cinema')
     const fiches = within(rangee(container) as HTMLElement)

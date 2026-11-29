@@ -12,11 +12,11 @@ export interface RosterText {
   changePlayer: string
   /** Le bouton de caméra d'un joueur : la carte se cadre sur lui à chaque image. */
   cameraFollowFmt: (name: string) => string
-  /** Le menu de la caméra de la barre compacte : son nom (aucun joueur suivi), l'entrée « personne », et le rappel de où se prend le côté de lecture. */
+  /** Le menu de la caméra de la barre compacte : son nom (aucun joueur suivi), l'entrée « personne », et le rappel de l'endroit où se prend le point de vue. */
   camera: string
   cameraNone: string
   cameraViewpointNote: string
-  /** Les deux phrases d'infobulle de la fiche : le joueur que la caméra suit, et le joueur dont on prend le point de vue (le match se lit de son côté). */
+  /** Les deux phrases d'infobulle de la fiche : le joueur que la caméra suit, et le joueur dont on prend le point de vue. */
   cameraFollowed: string
   viewpointOf: string
   /** L'en-tête de la colonne F / M / A des lignes de la colonne : texte court et nom entier (infobulle). */
@@ -34,9 +34,9 @@ export const FR_ROSTER = {
   cameraFollowFmt: (name) => `Caméra : suivre ${name}`,
   camera: 'Caméra',
   cameraNone: 'Aucun',
-  cameraViewpointNote: "Le côté de lecture se prend depuis la fiche d'un joueur.",
+  cameraViewpointNote: "Le point de vue se prend depuis la fiche d'un joueur.",
   cameraFollowed: 'La caméra suit ce joueur.',
-  viewpointOf: 'Le match est lu du côté de ce joueur.',
+  viewpointOf: 'Point de vue du match.',
   colKda: 'F / M / A',
   colKdaTitle: 'Frags / Morts / Assistances',
   respawnShort: 'Réapp.',
@@ -49,9 +49,9 @@ export const EN_ROSTER = {
   cameraFollowFmt: (name) => `Camera: follow ${name}`,
   camera: 'Camera',
   cameraNone: 'None',
-  cameraViewpointNote: "The reading side is set from a player's card.",
+  cameraViewpointNote: "The viewpoint is set from a player's card.",
   cameraFollowed: 'The camera follows this player.',
-  viewpointOf: 'The match is read from this player’s side.',
+  viewpointOf: 'Match viewpoint.',
   colKda: 'K / D / A',
   colKdaTitle: 'Kills / Deaths / Assists',
   respawnShort: 'Resp.',
