@@ -20,7 +20,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  PAD_APPROACH_RADIUS_M,
+  PAD_APPROACH_RADIUS_WU,
   PAD_BETWEEN_EPSILON,
   refinePadPresence,
 } from './padPresenceRefine'
@@ -144,12 +144,12 @@ describe('refinePadPresence — personne n’est passé : le socle reste PLEIN',
   })
 
   it('un joueur qui reste JUSTE au-delà du rayon ne change rien', () => {
-    const out = refinePadPresence([pad()], [loin(PAD_APPROACH_RADIUS_M + 0.01)])
+    const out = refinePadPresence([pad()], [loin(PAD_APPROACH_RADIUS_WU + 0.01)])
     expect(padStateAt(out[0], 150)).toBe('full')
   })
 
   it('un joueur JUSTE dans le rayon, lui, compte', () => {
-    const out = refinePadPresence([pad()], [loin(PAD_APPROACH_RADIUS_M - 0.01)])
+    const out = refinePadPresence([pad()], [loin(PAD_APPROACH_RADIUS_WU - 0.01)])
     expect(seul(out).tLow).toBe(100)
     expect(padStateAt(out[0], 150)).toBe('uncertain')
   })
@@ -199,7 +199,7 @@ describe('refinePadPresence — le SEGMENT, pas les points', () => {
       { t: 160, x: 20, y: 0 },
     ])
     const auxPoints = traverse.points.every(
-      (p) => Math.hypot(p.x, p.y) > PAD_APPROACH_RADIUS_M,
+      (p) => Math.hypot(p.x, p.y) > PAD_APPROACH_RADIUS_WU,
     )
     expect(auxPoints, 'aucun échantillon n’est dans le rayon').toBe(true)
     const occ = seul(refinePadPresence([pad()], [traverse]))

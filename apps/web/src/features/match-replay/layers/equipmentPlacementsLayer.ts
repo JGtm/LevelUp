@@ -53,10 +53,10 @@ import {
   drawUnnamedDot,
   type PlacementView,
   project,
-  REPAIR_FIELD_RADIUS_M,
+  REPAIR_FIELD_RADIUS_WU,
   viewScale,
 } from './placementShapes'
-import { drawShroud, SHROUD_RADIUS_M, type ShroudInk } from './placementShroud'
+import { drawShroud, SHROUD_RADIUS_WU, type ShroudInk } from './placementShroud'
 import { drawWall, wallHeading, WALL_PANEL_IDS } from './placementWall'
 // La FENÊTRE d'une pose vit à part (cf. le réexport plus haut) : elle est aussi LUE ici, et un
 // réexport ne met rien dans la portée locale. L'import inverse, lui, ne porte que des TYPES —
@@ -66,7 +66,7 @@ import type { ReplayTrackReady } from '../../../lib/replay/replayNormalize'
 import {
   SENSOR_FILL_ALPHA,
   SENSOR_PING_WIDTH,
-  SENSOR_RADIUS_M,
+  SENSOR_RADIUS_WU,
   SENSOR_RING_ALPHA,
   SENSOR_RING_WIDTH,
   sensorPing,
@@ -379,7 +379,7 @@ function drawSensor(
   color: string,
 ): void {
   const c = project({ x: p.x, y: p.y }, view)
-  const r = SENSOR_RADIUS_M * viewScale(view)
+  const r = SENSOR_RADIUS_WU * viewScale(view)
   if (!(r > 0)) return
   ctx.save()
   ctx.fillStyle = color
@@ -448,10 +448,10 @@ function drawPlacement(
   const pxParM = viewScale(view)
   if (kind === 'dropped') drawDroppedObject(ctx, c, time, color)
   else if (kind === 'rift') drawRift(ctx, c, time, ink.rift)
-  else if (kind === 'shroud') drawShroud(ctx, { c, radiusPx: SHROUD_RADIUS_M * pxParM, ageMs }, time, ink.shroud)
+  else if (kind === 'shroud') drawShroud(ctx, { c, radiusPx: SHROUD_RADIUS_WU * pxParM, ageMs }, time, ink.shroud)
   else if (kind === 'seeker') drawSeekerImpulse(ctx, c, ageMs, time, color)
   else if (kind === 'field')
-    drawRepairField(ctx, { c, radiusPx: REPAIR_FIELD_RADIUS_M * pxParM, ageMs }, time, color)
+    drawRepairField(ctx, { c, radiusPx: REPAIR_FIELD_RADIUS_WU * pxParM, ageMs }, time, color)
   else drawUnnamedDot(ctx, c, time, color)
 }
 

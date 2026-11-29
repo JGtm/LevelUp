@@ -100,7 +100,10 @@ export function readEquipmentGestures(
  * total du match et la lecture à l'instant la lisent. `null` = aucun propriétaire (pas de poseur mesuré, ou
  * slot sans propriétaire connu) : le geste ne revient à personne, il n'est jamais deviné.
  *
- * Un épisode ou une pose déployée se résout sur la vie qui occupe le slot à l'image du geste. UN LÂCHER SE
+ * Un épisode se résout sur la vie qui occupe le slot à l'image du geste. UNE POSE DÉPLOYÉE, elle, n'est bornée à aucune
+ * fenêtre de vie (un mur se déploie souvent après la mort de son poseur) : elle revient à la vie qui couvre l'image, à
+ * défaut à celle qui vient de s'achever sur le slot, à défaut à la première du slot — la règle du décodeur, pour que
+ * l'« utilisé » soit le même sur la page du match et dans les Sessions. UN LÂCHER SE
  * DATE À LA FIN DE LA VIE DU MORT PLUS UNE IMAGE (ou deux, selon l'échantillonnage) : le poseur n'occupe déjà
  * plus le slot, la résolution stricte à cette image rend le nouvel occupant, ou personne. Il revient donc au
  * joueur qui occupait le slot à l'image PRÉCÉDENTE (la vie qui vient de finir ; une mort à la dernière image
@@ -111,8 +114,9 @@ export function readEquipmentGestures(
 export function gestureOwner(ownership: SlotOwnership, g: EquipmentGesture): ReplayPlayer | null {
   if (!g.at) return null
   const { slot, t } = g.at
-  if (g.kind !== 'dropped') return ownership.ownerAtFrame(slot, t)
-  return ownership.ownerAtFrame(slot, t - 1) ?? ownership.ownerAtFrameOrLast(slot, t)
+  if (g.kind === 'episode') return ownership.ownerAtFrame(slot, t)
+  const settled = ownership.ownerAtFrameOrLast(slot, t) ?? ownership.firstOwnerOfSlot(slot)
+  return g.kind === 'dropped' ? (ownership.ownerAtFrame(slot, t - 1) ?? settled) : settled
 }
 
 /** Ajoute un épisode (un de plus, sa durée, ses frags) à une table par famille. */

@@ -29,7 +29,7 @@
  *
  * Fonction pure, sans React ; la table se construit une fois par document.
  */
-import { countdownStartsByXuid, lifeEndProof } from './lifeEndProof'
+import { countdownStartsByXuid, deadLivesOf, lifeEndProof } from './lifeEndProof'
 import { msToFrames, trackWindow } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady, ReplayTrackReady } from '../../../lib/replay/replayNormalize'
 
@@ -58,7 +58,7 @@ export interface Departure {
 
 type DepartureDoc = Pick<
   ReplayDocumentReady,
-  'tracks' | 'roster' | 'respawnCountdowns' | 'frameCount' | 'frameIntervalMs'
+  'tracks' | 'roster' | 'respawnCountdowns' | 'deadReads' | 'frameCount' | 'frameIntervalMs'
 >
 
 /**
@@ -109,12 +109,13 @@ function buildDepartures(doc: DepartureDoc): Map<string, Departure> {
   if (ends.size === 0) return departures
   const lives = lastLives(doc.tracks)
   const { starts } = countdownStartsByXuid(doc)
+  const dead = deadLivesOf(doc)
   const limit = documentHorizonFrame(doc) - msToFrames(SURVIVOR_GRACE_MS, doc)
   for (const [xuid, presenceEndFrame] of ends) {
     const life = lives.get(xuid)
     if (!life || presenceEndFrame >= limit || livesAfter(doc.tracks, xuid, presenceEndFrame)) continue
     const lifeEndFrame = trackWindow(life).end
-    const deletedBody = life.endReason === END_REASON_DELETED && lifeEndProof(life, doc, starts) === null
+    const deletedBody = life.endReason === END_REASON_DELETED && lifeEndProof(life, doc, starts, dead) === null
     departures.set(xuid, {
       life,
       deletedBody,

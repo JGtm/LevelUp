@@ -63,11 +63,11 @@ import { buildCarrierAltitudeAt, buildCarrierPosAt } from './carrierPosition'
 import type { ReplayFeedEntry } from './killFeedLogic'
 import { altitudeOfPlayerAt, deathWindowFrames, posOfPlayerAt } from './livesPosition'
 
-/** Marge de tranche, en mètres : un joueur debout sur une dalle a les pieds sous son plancher déclaré. */
-export const ZONE_SLICE_MARGIN_M = 0.25
+/** Marge de tranche, en unités du jeu : un joueur debout sur une dalle a les pieds sous son plancher déclaré. */
+export const ZONE_SLICE_MARGIN_WU = 0.25
 
-/** Distance au bord, en mètres, en deçà de laquelle une zone voisine nomme un point hors de toute forme (borne stricte). */
-export const ZONE_NEAR_RADIUS_M = 2
+/** Distance au bord, en unités du jeu, en deçà de laquelle une zone voisine nomme un point hors de toute forme (borne stricte). */
+export const ZONE_NEAR_RADIUS_WU = 2
 
 /** La règle qui a nommé un point (les mêmes mots que le Go). */
 export type ZoneRule = 'polygone' | 'empilee' | 'proche'
@@ -126,7 +126,7 @@ function distanceToZone(x: number, y: number, z: CalloutZoneReady): number {
 
 /** Le z est-il dans la tranche de la zone, marge comprise ? */
 function inSlice(z: CalloutZoneReady, h: number): boolean {
-  return h >= z.zBottom - ZONE_SLICE_MARGIN_M && h <= z.zTop + ZONE_SLICE_MARGIN_M
+  return h >= z.zBottom - ZONE_SLICE_MARGIN_WU && h <= z.zTop + ZONE_SLICE_MARGIN_WU
 }
 
 /** La hauteur de la tranche déclarée. */
@@ -158,7 +158,7 @@ function nearest(
     for (const z of shapes) {
       if (keep && !keep(z)) continue
       const d = distanceToZone(x, y, z)
-      if (d >= ZONE_NEAR_RADIUS_M) continue
+      if (d >= ZONE_NEAR_RADIUS_WU) continue
       if (found === null || d < best || (d === best && z.volumeIndex < found.volumeIndex)) {
         found = z
         best = d

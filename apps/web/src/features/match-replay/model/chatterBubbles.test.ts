@@ -47,10 +47,32 @@ describe('liveChatter', () => {
     expect(liveChatter(lines, 60, FRAME_MS, false)).toEqual([])
   })
 
-  it("donne le même résultat à 0,5× qu'à 4× : le temps est celui du film, pas celui de l'horloge murale", () => {
-    // La fonction ne lit que l'image et la durée d'une image : la vitesse de lecture n'y entre pas.
-    expect(liveChatter(lines, 30, FRAME_MS, false)).toEqual(liveChatter(lines, 30, FRAME_MS, false))
-    expect(liveChatter(lines, 100, FRAME_MS, false).map((l) => l.line.key)).toEqual(['k90a'])
+  it("compte l'âge en temps de FILM : à vitesse 1 (par défaut), la durée d'une image est la seule horloge", () => {
+    // Réplique à l'image 10, image de 100 ms : à l'image 35 elle a 2 500 ms de film (encore dans sa vie de 2 600 ms), à 37 elle n'est plus.
+    expect(liveChatter(lines, 35, FRAME_MS, false).map((l) => l.line.key)).toContain('k25b')
+    expect(liveChatter([line(10, 'a')], 35, FRAME_MS, false)).toHaveLength(1)
+    expect(liveChatter([line(10, 'a')], 37, FRAME_MS, false)).toHaveLength(0)
+    expect(liveChatter([line(10, 'a')], 37, FRAME_MS, false, 1)).toHaveLength(0)
+  })
+
+  it("à 4×, la bulle dure autant à l'ÉCRAN qu'à 1× : sa vie s'étire de la vitesse, en temps de match", () => {
+    // À 4× le film avance de 400 ms de match par 100 ms d'écran : 2 600 ms d'écran = 10 400 ms de match = 104 images.
+    expect(liveChatter([line(10, 'a')], 37, FRAME_MS, false, 4)).toHaveLength(1)
+    expect(liveChatter([line(10, 'a')], 10 + 103, FRAME_MS, false, 4)).toHaveLength(1)
+    expect(liveChatter([line(10, 'a')], 10 + 104, FRAME_MS, false, 4)).toHaveLength(0)
+  })
+
+  it("à 4× le fondu d'entrée et de sortie durent aussi leur temps d'écran", () => {
+    const [entree] = liveChatter([line(10, 'a')], 10 + 3, FRAME_MS, false, 4) // 300 ms de match = 75 ms d'écran : mi-fondu de 150 ms
+    expect(entree.alpha).toBeCloseTo(0.5)
+    const sortie = liveChatter([line(10, 'a')], 10 + 104 - 5, FRAME_MS, false, 4)[0] // 500 ms de match = 125 ms d'écran, fondu de 500 ms
+    expect(sortie.alpha).toBeCloseTo(0.25)
+  })
+
+  it("à 1× ou moins, rien ne change : la vie reste celle du film (la bulle dure plus longtemps à l'écran à 0,5×)", () => {
+    for (const speed of [1, 0.5, 0.25, 0, NaN]) {
+      expect(liveChatter(lines, 30, FRAME_MS, false, speed)).toEqual(liveChatter(lines, 30, FRAME_MS, false))
+    }
   })
 
   it('porte le fondu de chaque bulle', () => {
