@@ -1,14 +1,14 @@
 /**
- * FicheEliminations — « ÉLIMINATIONS PAR ARME » : une barre empilée des éliminations À L'INSTANT par classe d'arme,
- * puis UN tableau, par classe puis par arme, à trois colonnes — à l'instant, part, match.
+ * FicheEliminations — « ÉLIMINATIONS PAR ARME » : UN tableau, par classe puis par arme, à trois colonnes — à l'instant,
+ * part, match.
  *
  * LES CLASSES SONT CELLES DE L'APPLICATION : mêmes jetons (`frag-*`, via `fragClassCssVar`) et mêmes libellés
  * (`frags.class.*`) que la page Synthèse, « Lourde » comprise. Les éliminations sans classe établie forment la
  * dernière ligne, au libellé et au jeton neutre de la classe « non attribuée » : aucune couleur de classe n'est
- * inventée pour elles. La barre est absente tant que le joueur n'a aucune élimination à l'instant (le tableau,
- * lui, existe dès que le match en compte, à zéro mesuré). Une part n'est écrite que quand elle existe.
+ * inventée pour elles. Le tableau existe dès que le match compte une élimination, à zéro mesuré. Une part n'est écrite
+ * que quand elle existe. Sans élimination au match, la section s'écrit avec son texte dans un cadre pointillé.
  *
- * Le rendu ne lit rien : la barre et les lignes lui sont données (`KillsView`).
+ * Le rendu ne lit rien : les lignes lui sont données (`KillsView`).
  */
 import { Fragment } from 'react'
 
@@ -20,7 +20,7 @@ import { REPLAY_TEXT, type ReplayLocale } from '../../i18n/i18n'
 import { COTES_FICHE_INSTANT } from '../../model/cotesFicheInstant'
 import { formatCount, formatPercent } from '../../model/ficheFormat'
 import type { KillsView } from '../../model/playerInstantView'
-import { FicheSection } from './ficheParts'
+import { FicheEmpty, FicheSection } from './ficheParts'
 
 const C = COTES_FICHE_INSTANT.tableauKills
 
@@ -30,24 +30,6 @@ function classLabel(classKey: FragClassKey, locale: ReplayLocale): string {
 }
 
 const ROW_STYLE = { gridTemplateColumns: C.colonnes, columnGap: C.ecartPx, fontSize: C.taillePx }
-
-/** La barre : un segment par classe, large de sa part des éliminations à l'instant. */
-function Bar({ bar, locale }: { bar: KillsView['bar']; locale: ReplayLocale }) {
-  const B = COTES_FICHE_INSTANT.barre
-  const summary = bar.map((p) => `${classLabel(p.classKey, locale)} ${formatPercent(p.share * 100, locale)}`).join(', ')
-  return (
-    <div role="img" aria-label={summary} className="flex overflow-hidden" style={{ height: B.hauteurPx, borderRadius: B.rayonPx, gap: B.ecartPx }}>
-      {bar.map((p) => (
-        <i
-          key={p.classKey}
-          data-fiche-segment={p.classKey}
-          className="block"
-          style={{ flex: `${p.share} 1 0`, background: fragClassCssVar(p.classKey) }}
-        />
-      ))}
-    </div>
-  )
-}
 
 /** Une ligne de classe : la pastille de sa couleur, son libellé en gras, ses trois comptes. */
 function ClassRow({ classKey, atInstant, share, atMatch, locale }: {
@@ -85,12 +67,18 @@ function Counts({ atInstant, share, atMatch, locale }: { atInstant: number; shar
   )
 }
 
-export function FicheEliminations({ kills, locale }: { kills: KillsView; locale: ReplayLocale }) {
+export function FicheEliminations({ kills, locale }: { kills: KillsView | null; locale: ReplayLocale }) {
   const t = REPLAY_TEXT[locale].playerInstant
+  if (kills === null) {
+    return (
+      <FicheSection title={t.killsByWeapon}>
+        <FicheEmpty text={t.empty.kills} />
+      </FicheSection>
+    )
+  }
   const u = kills.unclassified
   return (
     <FicheSection title={t.killsByWeapon}>
-      {kills.bar.length > 0 && <Bar bar={kills.bar} locale={locale} />}
       <div role="table" aria-label={t.killsByWeapon} className="flex flex-col" style={{ rowGap: COTES_FICHE_INSTANT.section.ecartPx }}>
         <div role="row" className="grid items-center text-muted-foreground" style={{ ...ROW_STYLE, fontSize: C.tailleEntetePx }}>
           <span role="columnheader" />

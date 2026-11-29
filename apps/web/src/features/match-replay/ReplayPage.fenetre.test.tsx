@@ -129,7 +129,7 @@ describe('ReplayPage : la fiche en fenêtre, rangée posée', () => {
     expect(f).toHaveAttribute('data-replay-escape-layer')
     expect(f.style.width).toBe(`${COTES_FENETRE_FICHE.largeurPx}px`)
     expect(within(f).getByRole('button', { name: PP.solo.label })).toHaveAttribute('aria-pressed', 'false')
-    expect(within(f).getByText(T.frames.escapeKey)).toBeInTheDocument()
+    expect(within(f).queryByText(T.frames.escapeKey)).toBeNull()
     expect(within(f).getByRole('button', { name: PP.close })).toBeInTheDocument()
     expect(carte('Joueur5')).toHaveAttribute('aria-pressed', 'true')
   })

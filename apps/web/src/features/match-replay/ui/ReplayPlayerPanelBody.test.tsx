@@ -7,8 +7,8 @@
  *  2. LES TROIS ACTIONS : des boutons à bascule (`aria-pressed`) dans l'ordre de la maquette, qui rappellent la page ;
  *     la souris ne leur prend pas le focus, Espace reste « Lecture ».
  *  3. L'ORDRE DES SECTIONS, de « À l'instant » à « Gestes », sur un joueur dont tout est lu ; la fiche SUIT l'image lue.
- *  4. RIEN D'INVENTÉ : une valeur absente n'a pas de ligne, une section sans valeur n'existe pas, aucun texte de
- *     remplacement — lecture partielle, bot, joueur mort, sans feuille, début et fin de match.
+ *  4. RIEN D'INVENTÉ : une valeur absente n'a pas de ligne, une section sans valeur s'écrit avec un texte court dans un
+ *     cadre pointillé, jamais un zéro inventé — lecture partielle, bot, joueur mort, sans feuille, début et fin de match.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -30,9 +30,9 @@ const ALLEGIANCE = filmAllegianceOf(DOC, [], 'A')
 /** Les sections de la fiche, dans l'ordre où elles sont écrites. */
 const SECTIONS_COMPLETES = [
   "À l'instant",
-  'Antagonistes',
   'Depuis le début du match',
   'Éliminations par arme',
+  'Antagonistes',
   'Tirs et dégâts',
   'Grenades lancées',
   'Ramassages',
@@ -202,7 +202,7 @@ describe('ReplayPlayerPanelBody — un joueur dont tout est lu, à la fin du mat
   it('en anglais, les titres et les libellés suivent', () => {
     const { container } = setup({ locale: 'en' })
     expect(sections(container)).toEqual([
-      'Right now', 'Antagonists', 'Since the start of the match', 'Kills by weapon', 'Shots and damage', 'Grenades thrown',
+      'Right now', 'Since the start of the match', 'Kills by weapon', 'Antagonists', 'Shots and damage', 'Grenades thrown',
       'Pickups', 'Equipment', 'Medals', 'Match totals', 'Moves',
     ])
   })
@@ -216,22 +216,26 @@ describe('ReplayPlayerPanelBody — la fiche suit l’image lue', () => {
     expect(within(depuis()).getByText('Réapparitions').nextElementSibling?.textContent).toBe('0')
     expect(within(depuis()).getByText('Boucliers brisés').nextElementSibling?.textContent).toBe('0 · 3 sur le match')
     expect(within(depuis()).getByText('Recharges complètes').nextElementSibling?.textContent).toBe('0 · 1 sur le match')
-    expect(screen.queryByRole('region', { name: 'Équipement' })).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Médailles' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Équipement' })).getByText('Aucun équipement pris à cet instant.')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Médailles' })).getByText('Aucune médaille à cet instant.')).toBeTruthy()
     rerender(<ReplayPlayerPanelBody {...props} frame={INSTANT_LAST_FRAME} nowMs={INSTANT_LAST_FRAME * 100} />)
     expect(within(depuis()).getByText('Réapparitions').nextElementSibling?.textContent).toBe('1')
     expect(within(depuis()).getByText('Boucliers brisés').nextElementSibling?.textContent).toBe('3 · 3 sur le match')
     expect(within(depuis()).getByText('Recharges complètes').nextElementSibling?.textContent).toBe('1 · 1 sur le match')
     expect(within(depuis()).getByText('Différentiel').nextElementSibling?.textContent).toBe('−2 · −2 sur le match')
-    expect(screen.getByRole('region', { name: 'Équipement' })).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Médailles' })).toBeTruthy()
+    expect(screen.getByRole('table', { name: 'Équipement' })).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Médailles' })).getByText('×2')).toBeTruthy()
   })
 
-  it('au début du match : des zéros mesurés dans les tableaux, presque aucune autre section', () => {
+  it('au début du match : des zéros mesurés dans les tableaux, les autres sections écrivent leur texte vide', () => {
     const { container } = setup({ frame: 0, nowMs: 0 })
-    expect(sections(container)).toEqual([
-      "À l'instant", 'Antagonistes', 'Depuis le début du match', 'Éliminations par arme', 'Tirs et dégâts', 'Totaux du match',
-    ])
+    expect(sections(container)).toEqual(SECTIONS_COMPLETES)
+    for (const nom of ['Grenades lancées', 'Équipement', 'Médailles', 'Gestes']) {
+      expect(within(screen.getByRole('region', { name: nom })).queryByRole('definition')).toBeNull()
+    }
+    // L'équipement est établi : la ligne « Équipement » des ramassages s'écrit à zéro, sans armes ni grenades.
+    expect(within(screen.getByRole('region', { name: 'Ramassages' })).getByText('Équipement').nextElementSibling?.textContent).toBe('0')
+    expect(within(screen.getByRole('region', { name: 'Ramassages' })).queryByText('Armes')).toBeNull()
     const kills = screen.getByRole('table', { name: 'Éliminations par arme' })
     expect(within(kills).getAllByRole('row')[1].textContent).toContain('0')
     expect(screen.queryByRole('img', { name: /Arme d'épaule/ })).toBeNull()
@@ -239,23 +243,26 @@ describe('ReplayPlayerPanelBody — la fiche suit l’image lue', () => {
 })
 
 describe('ReplayPlayerPanelBody — rien d’inventé', () => {
-  it('lecture partielle : ni score ni rang, ni « Tirs et dégâts », aucun texte de remplacement', () => {
+  it('lecture partielle : ni score ni rang, « Tirs et dégâts » écrit sans chiffre dans son cadre pointillé', () => {
     const sheet = instantSheet().map((r) => (r.xuid === 'E' ? { ...r, score: 999 } : r))
     const { player, players } = joueur('E', sheet)
     const { container } = setup({ player, players }, sheet)
-    const titres = sections(container)
-    expect(titres).not.toContain('Tirs et dégâts')
+    const tirs = screen.getByRole('region', { name: 'Tirs et dégâts' })
+    expect(within(tirs).getByText('Aucun tir à afficher pour ce joueur.')).toBeTruthy()
+    expect(within(tirs).queryByText('Précision')).toBeNull()
+    expect(within(tirs).queryByText('estimation')).toBeNull()
     expect(screen.queryByText('Score', { selector: 'dt' })).not.toBeNull() // le total de la feuille, dans les totaux
     const depuis = screen.getByRole('region', { name: 'Depuis le début du match' })
     expect(within(depuis).queryByText('Score')).toBeNull()
     expect(container.textContent).not.toMatch(/—|inconnu|non mesur|non lu|indisponible|n\/a/i)
   })
 
-  it('un joueur sans ligne de feuille : ni totaux ni score, ni bloc de remplacement ; la fiche demeure', () => {
+  it('un joueur sans ligne de feuille : des totaux vides et pas de score ; la fiche demeure', () => {
     const sheet = instantSheet().filter((r) => r.xuid !== 'A')
     const { player, players } = joueur('A', sheet)
     const { container } = setup({ player, players }, sheet)
-    expect(sections(container)).not.toContain('Totaux du match')
+    expect(sections(container)).toContain('Totaux du match')
+    expect(within(screen.getByRole('region', { name: 'Totaux du match' })).getByText('Aucun total de match pour ce joueur.')).toBeTruthy()
     expect(screen.queryByText(/Pas de statistiques/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Seul' })).toBeTruthy()
     expect(screen.getByRole('region', { name: "À l'instant" })).toBeTruthy()
@@ -263,15 +270,15 @@ describe('ReplayPlayerPanelBody — rien d’inventé', () => {
     expect(within(depuis).queryByText('Score')).toBeNull()
   })
 
-  it('un bot : ses totaux de feuille, aucune médaille ni tir, pas d’équipement', () => {
+  it('un bot : ses totaux de feuille, aucune médaille ni tir : ces sections écrivent leur texte vide', () => {
     const { player, players } = joueur('bot:Marc')
     const { container } = setup({ player, players })
     expect(screen.getByRole('group', { name: 'Marc' })).toBeTruthy()
-    const titres = sections(container)
-    expect(titres).toContain("À l'instant")
-    for (const absent of ['Tirs et dégâts', 'Médailles', 'Éliminations par arme', 'Grenades lancées', 'Ramassages']) {
-      expect(titres).not.toContain(absent)
-    }
+    expect(sections(container)).toEqual(SECTIONS_COMPLETES)
+    expect(within(screen.getByRole('region', { name: 'Tirs et dégâts' })).getByText('Aucun tir à afficher pour ce joueur.')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Médailles' })).getByText('Aucune médaille à cet instant.')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Éliminations par arme' })).getByText('Aucune élimination dans ce match.')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Grenades lancées' })).getByText('Aucune grenade lancée à cet instant.')).toBeTruthy()
   })
 
   it('un joueur mort à l’image lue : l’encadré « Éliminé » du bloc, la fiche entière demeure', () => {
@@ -284,20 +291,22 @@ describe('ReplayPlayerPanelBody — rien d’inventé', () => {
     expect(sections(container)).toContain('Éliminations par arme')
   })
 
-  it('un document sans aucune donnée (fil vide, pas de tirs) : l’identité, les actions, le bloc et les antagonistes (état vide)', () => {
+  it('un document sans aucune donnée (fil vide, pas de tirs) : l’identité, les actions et toutes les sections, vides', () => {
     const doc = instantDoc({ scoreTimeline: undefined, shotStats: [], stances: [], pickups: [], grenades: [], equipmentChanges: [] })
     const { player, players } = joueur('A', [])
     const { container } = setup({ doc, player, players, feed: [], frame: 0, nowMs: 0 }, [])
-    expect(sections(container)).toEqual(["À l'instant", 'Antagonistes', 'Depuis le début du match'])
+    expect(sections(container)).toEqual(SECTIONS_COMPLETES)
+    expect(within(screen.getByRole('region', { name: 'Médailles' })).getByText('Aucune médaille à cet instant.')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Gestes' })).getByText('Aucun geste à cet instant.')).toBeTruthy()
   })
 })
 
 describe('ReplayPlayerPanelBody — la section « Antagonistes »', () => {
-  it('se pose après « À l’instant » et avant « Depuis le début du match »', () => {
+  it('se pose juste après « Éliminations par arme » et avant « Tirs et dégâts »', () => {
     const { container } = setup()
     const titres = sections(container)
-    expect(titres.indexOf('Antagonistes')).toBe(titres.indexOf("À l'instant") + 1)
-    expect(titres.indexOf('Antagonistes')).toBe(titres.indexOf('Depuis le début du match') - 1)
+    expect(titres.indexOf('Antagonistes')).toBe(titres.indexOf('Éliminations par arme') + 1)
+    expect(titres.indexOf('Antagonistes')).toBe(titres.indexOf('Tirs et dégâts') - 1)
   })
 
   it('lit l’index du joueur de la fiche à l’instant lu', () => {

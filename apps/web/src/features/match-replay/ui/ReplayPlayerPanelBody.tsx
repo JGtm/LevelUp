@@ -8,12 +8,15 @@
  *  - l'IDENTITÉ : pastille de camp, nom, camp, frags / morts / assistances, puis `headEnd` ;
  *  - l'action « Seul » sur la carte (`FicheActions`), un bouton à bascule qui masque tous les autres joueurs ; Suivre
  *    et Masquer sont sur les tuiles et les lignes ; la règle est dans `playerPanelLogic` ;
- *  - une région qui DÉFILE (par défaut : `scroll: 'internal'`) : « À l'instant » (`ReplayPlayerNow`), « Antagonistes »
- *    (némésis et souffre-douleur du joueur à l'instant), « Depuis le début du match », « Éliminations par arme », « Tirs et dégâts », « Grenades lancées », « Ramassages »,
- *    « Équipement », « Médailles », puis, séparés d'un filet, « Totaux du match » et « Gestes ».
+ *  - une région qui DÉFILE (par défaut : `scroll: 'internal'`) : « À l'instant » (`ReplayPlayerNow`), « Depuis le début
+ *    du match », « Éliminations par arme », « Antagonistes » (némésis et souffre-douleur du joueur à l'instant),
+ *    « Tirs et dégâts », « Grenades lancées », « Ramassages », « Équipement », « Médailles », puis, séparés d'un filet,
+ *    « Totaux du match » et « Gestes ».
  *
- * UNE SECTION SANS VALEUR N'EXISTE PAS : ni titre, ni texte de remplacement. Un joueur sans ligne de feuille n'a pas de
- * totaux ; un joueur dont les tirs ne sont pas lus en entier n'a ni « Tirs et dégâts », ni score, ni rang.
+ * TOUTES LES SECTIONS SONT TOUJOURS ÉCRITES : une section sans donnée garde son titre et montre un texte court dans un
+ * cadre pointillé. Ce qui reste absent est une LIGNE dont le film ne porte pas la mesure : jamais un zéro inventé. Un
+ * joueur sans ligne de feuille n'a pas de totaux ; un joueur dont les tirs ne sont pas lus en entier n'a ni chiffre de
+ * tirs, ni score, ni rang.
  *
  * CE QUE LE CORPS NE PORTE PAS : tout ce qui change d'une surface à l'autre — le retour au fil, la fermeture, le
  * sélecteur de joueur, l'écoute d'Échap, le nom accessible de la surface, sa hauteur. Le conteneur donne une colonne
@@ -126,16 +129,16 @@ export function ReplayPlayerPanelBody({
       <FicheActions name={name} solo={solo} onSolo={onSolo} locale={locale} takeViewpoint={takeViewpoint} />
       <div className={LOWER_CLASS[scroll]} style={{ gap: COTES_FICHE_INSTANT.ecartSectionsPx[scroll] }}>
         <ReplayPlayerNow player={player} doc={doc} frame={frame} clock={clock} ages={ages} locale={locale} />
+        <FicheDepuisDebut since={view.since} locale={locale} />
+        <FicheEliminations kills={view.kills} locale={locale} />
         <FicheAntagonistes player={player} antagonists={antagonists} players={players} allegiance={allegiance} nowMs={nowMs} locale={locale} />
-        {view.since && <FicheDepuisDebut since={view.since} locale={locale} />}
-        {view.kills && <FicheEliminations kills={view.kills} locale={locale} />}
-        {view.shots && <FicheTirs shots={view.shots} locale={locale} />}
-        {view.grenadesThrown.length > 0 && <FicheGrenades throws={view.grenadesThrown} locale={locale} />}
-        {view.pickups && <FicheRamassages pickups={view.pickups} locale={locale} />}
-        {view.equipment.length > 0 && <FicheEquipement families={view.equipment} locale={locale} />}
-        {view.medals.length > 0 && <FicheMedailles medals={view.medals} locale={locale} />}
-        {totals && <FicheTotaux totals={totals} locale={locale} />}
-        {view.gestures && <FicheGestes gestures={view.gestures} clock={clock} locale={locale} />}
+        <FicheTirs shots={view.shots} locale={locale} />
+        <FicheGrenades throws={view.grenadesThrown} locale={locale} />
+        <FicheRamassages pickups={view.pickups} locale={locale} />
+        <FicheEquipement families={view.equipment} locale={locale} />
+        <FicheMedailles medals={view.medals} locale={locale} />
+        <FicheTotaux totals={totals} locale={locale} />
+        <FicheGestes gestures={view.gestures} clock={clock} locale={locale} />
       </div>
     </>
   )

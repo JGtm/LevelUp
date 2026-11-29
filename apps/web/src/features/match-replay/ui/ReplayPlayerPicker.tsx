@@ -10,8 +10,8 @@
  *    premier plan) et `aria-pressed` ; le choisir de nouveau ne fait rien (il ne referme pas la fiche).
  *  - LE NOM COMPLET est l'infobulle et le nom accessible de chaque rectangle : deux initiales ne suffisent pas.
  *  - LES RANGÉES SE REPLIENT : un camp trop large pour la colonne passe sur plusieurs rangées au lieu de
- *    déborder (Grande équipe). L'anneau dépasse du rectangle : le bloc réserve cette marge en dedans pour que la
- *    zone qui défile ne le rogne pas.
+ *    déborder (Grande équipe). L'anneau dépasse du rectangle : le bloc réserve cette marge en dedans, et la zone qui
+ *    défile (`ReplayPlayerPanel`) garde la même marge à gauche, pour que rien ne rogne l'anneau du premier joueur.
  *
  * Aucun littéral de couleur : l'encre des camps et les neutres sont des jetons sémantiques.
  */

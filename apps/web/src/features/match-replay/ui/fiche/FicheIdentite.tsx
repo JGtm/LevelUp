@@ -5,6 +5,10 @@
  *
  * Aucune bordure colorée : le camp se dit par la pastille et par son nom. Le nom est à 17 px dans la colonne du
  * Standard, à 16 px dans la fenêtre. Le rendu ne lit rien : tout est donné par props.
+ *
+ * LA RANGÉE RESTE EN HAUT : dans la colonne du Standard (`surface: 'outer'`), toute la fiche défile avec elle ; la
+ * rangée se colle alors au haut de la zone qui défile, sur le fond de la colonne, et recouvre l'écart qui la sépare de
+ * ce qui suit pour que rien ne se lise entre les deux. Dans la fenêtre, la rangée est hors de la région qui défile.
  */
 import type { ReactNode } from 'react'
 
@@ -13,6 +17,12 @@ import { COTES_FICHE_INSTANT, type FicheSurface } from '../../model/cotesFicheIn
 import type { IdentityCounters } from '../../model/playerInstantView'
 
 const C = COTES_FICHE_INSTANT.identite
+
+/** La rangée collée en haut de la zone qui défile (colonne du Standard), au-dessus de ce qui défile dessous. */
+const PINNED_CLASS = 'sticky top-0 z-10 bg-card'
+
+/** L'écart sous la rangée collée : la rangée le couvre (marge négative égale à sa marge basse). */
+const PINNED_COVER_PX = COTES_FICHE_INSTANT.ecartSectionsPx.outer
 
 export interface FicheIdentiteProps {
   name: string
@@ -29,8 +39,13 @@ export interface FicheIdentiteProps {
 
 export function FicheIdentite({ name, camp, ink, counters, surface, locale, headEnd }: FicheIdentiteProps) {
   const t = REPLAY_TEXT[locale]
+  const pinned = surface === 'outer'
   return (
-    <div className="flex items-center" style={{ gap: C.ecartPx }} data-fiche-identite="">
+    <div
+      className={pinned ? `flex items-center ${PINNED_CLASS}` : 'flex items-center'}
+      style={pinned ? { gap: C.ecartPx, paddingBottom: PINNED_COVER_PX, marginBottom: -PINNED_COVER_PX } : { gap: C.ecartPx }}
+      data-fiche-identite=""
+    >
       <span
         aria-hidden
         className="inline-block shrink-0"

@@ -3,7 +3,8 @@
  * tirs et les dégâts. Tout est une ESTIMATION et la section le dit (capsule à côté du titre) : les tirs sont ceux que
  * le film écrit, ramenés au bilan de tirs du joueur.
  *
- * La section n'existe que pour un joueur dont la lecture des tirs est suffisante ; sinon la fiche ne l'écrit pas. La
+ * Pour un joueur dont la lecture des tirs n'est pas suffisante, la section s'écrit avec son texte dans un cadre
+ * pointillé, sans capsule ni chiffre. La
  * précision n'a de ligne que lorsqu'un tir est estimé ET que les touches n'en dépassent pas le nombre : sinon elle
  * n'est pas établie (une touche d'arme à zone n'est pas un tir) et la ligne manque, jamais un pour-cent au-dessus
  * de 100. Une arme sans nom connu n'a pas de ligne. Le rendu ne lit rien.
@@ -11,10 +12,17 @@
 import { REPLAY_TEXT, type ReplayLocale } from '../../i18n/i18n'
 import { formatCount, formatPercent } from '../../model/ficheFormat'
 import type { ShotsView } from '../../model/playerInstantView'
-import { EstimateCapsule, FicheRow, FicheRows, FicheSection, Note } from './ficheParts'
+import { EstimateCapsule, FicheEmpty, FicheRow, FicheRows, FicheSection, Note } from './ficheParts'
 
-export function FicheTirs({ shots, locale }: { shots: ShotsView; locale: ReplayLocale }) {
+export function FicheTirs({ shots, locale }: { shots: ShotsView | null; locale: ReplayLocale }) {
   const t = REPLAY_TEXT[locale].playerInstant
+  if (shots === null) {
+    return (
+      <FicheSection title={t.shotsAndDamage}>
+        <FicheEmpty text={t.empty.shots} />
+      </FicheSection>
+    )
+  }
   const count = (n: number) => formatCount(n, locale)
   const { accuracy } = shots
   return (

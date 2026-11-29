@@ -89,6 +89,18 @@ export interface PlayerInstantText {
   unnamedWeapon: string
   /** Les éliminations à la tête, dans les totaux du match. */
   headshotKills: string
+  /** Le texte court d'une section sans donnée, écrit dans un cadre pointillé : une phrase par section. */
+  empty: {
+    since: string
+    kills: string
+    shots: string
+    grenades: string
+    pickups: string
+    equipment: string
+    medals: string
+    totals: string
+    gestures: string
+  }
 }
 
 /** Le rang en français : « 1er », puis « 2e », « 3e »… */
@@ -118,7 +130,7 @@ export const FR_PLAYER_INSTANT = {
   jumps: 'Sauts',
   crouches: 'Accroupissements',
   melee: 'Coups de mêlée',
-  throwStarts: 'Lancers amorcés',
+  throwStarts: 'Lancers de grenades',
   reloads: 'Rechargements',
   moveHint: "Le film ne montre pas toutes les commandes de déplacement : ce temps est une estimation",
   reloadsHint: 'Le film ne montre pas tous les rechargements : ce compte est un minimum',
@@ -156,6 +168,17 @@ export const FR_PLAYER_INSTANT = {
   pickupGrenades: 'Grenades',
   unnamedWeapon: 'Sans arme nommée',
   headshotKills: 'Éliminations à la tête',
+  empty: {
+    since: 'Aucune donnée depuis le début du match.',
+    kills: 'Aucune élimination dans ce match.',
+    shots: 'Aucun tir à afficher pour ce joueur.',
+    grenades: 'Aucune grenade lancée à cet instant.',
+    pickups: 'Aucun ramassage à cet instant.',
+    equipment: 'Aucun équipement pris à cet instant.',
+    medals: 'Aucune médaille à cet instant.',
+    totals: 'Aucun total de match pour ce joueur.',
+    gestures: 'Aucun geste à cet instant.',
+  },
 } satisfies PlayerInstantText
 
 export const EN_PLAYER_INSTANT = {
@@ -174,7 +197,7 @@ export const EN_PLAYER_INSTANT = {
   jumps: 'Jumps',
   crouches: 'Crouches',
   melee: 'Melee strikes',
-  throwStarts: 'Throws started',
+  throwStarts: 'Grenade throws',
   reloads: 'Reloads',
   moveHint: 'The film does not show every movement command: this time is an estimate',
   reloadsHint: 'The film does not show every reload: this count is a minimum',
@@ -212,4 +235,15 @@ export const EN_PLAYER_INSTANT = {
   pickupGrenades: 'Grenades',
   unnamedWeapon: 'No named weapon',
   headshotKills: 'Headshot kills',
+  empty: {
+    since: 'No data since the start of the match.',
+    kills: 'No kills in this match.',
+    shots: 'No shots to show for this player.',
+    grenades: 'No grenades thrown at this moment.',
+    pickups: 'No pickups at this moment.',
+    equipment: 'No equipment taken at this moment.',
+    medals: 'No medals at this moment.',
+    totals: 'No match totals for this player.',
+    gestures: 'No moves at this moment.',
+  },
 } satisfies PlayerInstantText
