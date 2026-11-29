@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -37,6 +39,11 @@ type dbProfileEntry struct {
 	// InitialMaxMatches : nombre de matchs à synchroniser à l'onboarding pour ce
 	// (joueur, titre). 0 = défaut (200, borné par le handler de sync initial).
 	InitialMaxMatches int `json:"initial_max_matches,omitempty"`
+	// HistoryLimit, HistorySince, HistoryLastMatches : la profondeur d'historique choisie par le joueur
+	// (voir domain.HistoryLimit). Absents = tout l'historique.
+	HistoryLimit       string `json:"history_limit,omitempty"`
+	HistorySince       string `json:"history_since,omitempty"`
+	HistoryLastMatches int    `json:"history_last_matches,omitempty"`
 	// AuthOnly marque un profil qui n'existe que pour la gestion des tokens auth
 	// (aucun suivi de stats — pas un vrai joueur). Il reste visible côté serveur
 	// (pool d'auth, token-capture/import, rotation) mais est exclu des listes
@@ -260,6 +267,7 @@ func (c *AppConfig) loadPlayersV3(data []byte, titleFilter ...string) ([]domain.
 				TitleSlug:         titleSlug,
 				SyncEnabled:       syncEnabled,
 				InitialMaxMatches: p.InitialMaxMatches,
+				HistoryLimit:      historyLimitOf(p, titleSlug, gamertag),
 				AuthOnly:          p.AuthOnly,
 			})
 		}
@@ -318,4 +326,34 @@ func (c *AppConfig) HasDeclaredProfile(xuid string) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+// historyLimitOf lit la limite d'historique d'une fiche de db_profiles.json. Une valeur qui ne se valide
+// pas (fichier édité à la main) est journalisée et vaut « tout l'historique » : une limite illisible
+// ne doit ni bloquer la synchronisation ni la restreindre.
+func historyLimitOf(p dbProfileEntry, titleSlug, gamertag string) domain.HistoryLimit {
+	limit, err := domain.HistoryLimit{Kind: p.HistoryLimit, Since: p.HistorySince, Matches: p.HistoryLastMatches}.Normalized()
+	if err != nil {
+		slog.Warn("config: limite d'historique illisible dans db_profiles.json — tout l'historique",
+			"title_slug", titleSlug, "gamertag", gamertag, "err", err)
+		return domain.HistoryLimit{Kind: domain.HistoryLimitAll}
+	}
+	return limit
+}
+
+// HistoryLimitFor rend la limite d'historique du joueur sur le titre : celle de sa fiche suivie, « tout
+// l'historique » pour un couple inconnu ou une lecture des profils en échec (journalisée).
+func (c *AppConfig) HistoryLimitFor(titleSlug, gamertag string) domain.HistoryLimit {
+	players, err := c.LoadPlayers(titleSlug)
+	if err != nil {
+		slog.Warn("config: limite d'historique non lue — tout l'historique",
+			"title_slug", titleSlug, "gamertag", gamertag, "err", err)
+		return domain.HistoryLimit{Kind: domain.HistoryLimitAll}
+	}
+	for _, p := range players {
+		if strings.EqualFold(p.Gamertag, gamertag) {
+			return p.HistoryLimit
+		}
+	}
+	return domain.HistoryLimit{Kind: domain.HistoryLimitAll}
 }

@@ -26,7 +26,7 @@ import (
 const historyStatePackage = "internal/sync/historystate/"
 
 // historyKeyLiterals : les clés de `sync_meta` du rattrapage de l'historique (fin vue, marque-page).
-var historyKeyLiterals = []string{"history_complete_at", "history_catchup_cursor", "history_failure_streak", "history_skip_set", "history_hole_since"}
+var historyKeyLiterals = []string{"history_complete_at", "history_catchup_cursor", "history_failure_streak", "history_skip_set", "history_hole_since", "history_limit_seen"}
 
 // historyKeyViolations rend « fichier:ligne » de chaque littéral chaîne contenant l'une des clés,
 // hors du paquet historystate.
@@ -86,15 +86,17 @@ func TestHistoryKeyLiteralOnlyInHistorystate_AutoPreuve(t *testing.T) {
 		"var q = `SELECT 1 FROM sync_meta WHERE key = 'history_complete_at'`\n"+
 		"var c = \"history_catchup_cursor\"\n"+
 		"var s = \"history_failure_streak\"\n"+
-		"var k2 = \"history_skip_set\"\n")
-	if got := historyKeyViolations([]goSource{dehors}); len(got) != 5 {
-		t.Errorf("violations = %v, attendu 5 (la chaîne, le SQL, le marque-page, le compte d'échecs et l'ensemble des matchs à ne plus demander, pas le commentaire)", got)
+		"var k2 = \"history_skip_set\"\n"+
+		"var l = \"history_limit_seen\"\n")
+	if got := historyKeyViolations([]goSource{dehors}); len(got) != 6 {
+		t.Errorf("violations = %v, attendu 6 (la chaîne, le SQL, le marque-page, le compte d'échecs, l'ensemble des matchs à ne plus demander et la limite d'historique, pas le commentaire)", got)
 	}
 	dedans := parseGoSnippet(t, historyStatePackage+"x.go", "package historystate\n"+
 		"const Key = \"history_complete_at\"\n"+
 		"const CursorKey = \"history_catchup_cursor\"\n"+
 		"const StreakKey = \"history_failure_streak\"\n"+
-		"const SkipSetKey = \"history_skip_set\"\n")
+		"const SkipSetKey = \"history_skip_set\"\n"+
+		"const LimitKey = \"history_limit_seen\"\n")
 	if got := historyKeyViolations([]goSource{dedans}); len(got) != 0 {
 		t.Errorf("le paquet historystate ne doit pas être signalé : %v", got)
 	}

@@ -39,6 +39,9 @@ type SyncOptions struct {
 	WithObjectiveStats bool
 	// RequestsPerSecond contrôle le rate limiting vers l'API Halo.
 	RequestsPerSecond int
+	// HistoryLimit : la profondeur d'historique choisie par le joueur. Le parcours s'arrête à la première
+	// entrée de la liste qu'elle exclut (la synchronisation initiale ne remonte pas au-delà). Zéro = tout.
+	HistoryLimit HistoryLimit
 }
 
 // Validate vérifie la cohérence des options de synchronisation.

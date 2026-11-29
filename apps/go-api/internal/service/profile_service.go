@@ -112,6 +112,27 @@ func (s *ProfileService) SetTitleSyncEnabled(titleSlug, gamertag string, enabled
 	return s.store.SetSyncEnabled(titleSlug, gamertag, enabled)
 }
 
+// SetTitleHistoryLimit range la limite d'historique du couple (titleSlug, gamertag) dans sa fiche de
+// db_profiles.json (la seule source du réglage). La limite est validée et rangée sous sa forme canonique :
+// domain.ErrInvalidHistoryLimit avant toute écriture, dbprofiles.ErrEntryNotFound pour un couple inconnu.
+// Resserrer ne supprime aucun match ; élargir fait reprendre le rattrapage à la synchronisation suivante
+// (la fin d'historique rangée ne couvre plus la nouvelle limite, voir sync/historystate).
+func (s *ProfileService) SetTitleHistoryLimit(titleSlug, gamertag string, limit domain.HistoryLimit) error {
+	norm, err := limit.Normalized()
+	if err != nil {
+		return err
+	}
+	return s.store.SetHistoryLimit(titleSlug, gamertag, historyLimitKind(norm), norm.Since, norm.Matches)
+}
+
+// historyLimitKind range « tout » comme l'absence de genre : une fiche sans limite reste sans champ.
+func historyLimitKind(l domain.HistoryLimit) string {
+	if l.IsAll() {
+		return ""
+	}
+	return l.Kind
+}
+
 // PurgeTitleData retire le couple (titleSlug, gamertag) de db_profiles.json puis
 // supprime les fichiers de données du joueur pour ce titre. L'entrée profil est
 // retirée d'abord (atomique) ; la suppression disque est best-effort.

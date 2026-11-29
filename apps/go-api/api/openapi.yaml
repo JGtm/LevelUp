@@ -7284,6 +7284,42 @@ paths:
       summary: Purger les données d'un titre pour un joueur
       tags:
         - setup
+  /profiles/{player_slug}/titles/{slug}/history-limit:
+    patch:
+      operationId: setTitleHistoryLimit
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoryLimit'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TitleHistoryLimitOutputBody'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Set the history depth followed for a title
+      tags:
+        - setup
   /profiles/{player_slug}/titles/{slug}/sync:
     patch:
       description: |
@@ -17364,6 +17400,26 @@ components:
       required:
         - value
         - count
+      type: object
+    HistoryLimit:
+      additionalProperties: false
+      properties:
+        kind:
+          description: 'all : tout l''historique ; since : depuis une date ; last : les N derniers matchs.'
+          enum:
+            - all
+            - since
+            - last
+          type: string
+        matches:
+          description: Nombre de matchs les plus récents, pour kind=last.
+          format: int64
+          type: integer
+        since:
+          description: Date de début (AAAA-MM-JJ, UTC), pour kind=since.
+          type: string
+      required:
+        - kind
       type: object
     HistoryPass:
       additionalProperties: false
@@ -33519,6 +33575,20 @@ components:
         - warn_count
         - critical_count
       type: object
+    TitleHistoryLimitOutputBody:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        limit:
+          $ref: '#/components/schemas/HistoryLimit'
+        title_slug:
+          type: string
+      required:
+        - gamertag
+        - title_slug
+        - limit
+      type: object
     TitleHistoryStatus:
       additionalProperties: false
       properties:
@@ -33528,6 +33598,12 @@ components:
         last_pass:
           $ref: '#/components/schemas/HistoryPass'
           description: Dernière passe de synchronisation connue du joueur sur ce titre, conservée d'un redémarrage du serveur à l'autre ; absente si aucune n'est enregistrée.
+        limit:
+          $ref: '#/components/schemas/HistoryLimit'
+          description: Profondeur d'historique choisie par le joueur sur ce titre ; « all » sans choix.
+        limit_label:
+          description: Libellé de la limite, dans la langue de la requête (« Tout l'historique », « Depuis le … », « Les N derniers matchs »).
+          type: string
         match_count:
           description: Matchs du joueur enregistrés dans la base partagée du titre.
           format: int64
@@ -33558,6 +33634,8 @@ components:
         - state
         - state_label
         - match_count
+        - limit
+        - limit_label
         - films_pending
       type: object
     TitlePurgeOutputBody:

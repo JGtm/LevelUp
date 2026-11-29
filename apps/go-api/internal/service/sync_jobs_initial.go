@@ -85,6 +85,7 @@ func (s *SyncJobService) StartInitialSync(ctx context.Context, caller port.SyncC
 	s.launchSyncJob(job.JobID, req.PlayerSlug, release, func(runCtx context.Context) (domain.SyncResult, error) {
 		opts := domain.DefaultSyncOptions()
 		opts.MaxMatches = req.MaxMatches
+		opts.HistoryLimit = prof.HistoryLimit // la première synchronisation ne remonte pas au-delà de la limite choisie
 		// Un titre en suivi live seul (Halo 5) a son runner dédié ; sinon le moteur de Halo Infinite.
 		runner, jobCtx := s.runnerFor(runCtx, titleSlug, prof.Gamertag, prof.XUID, tokens)
 		return runner.RunDelta(jobCtx, opts)

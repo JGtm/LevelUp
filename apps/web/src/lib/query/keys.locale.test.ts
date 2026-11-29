@@ -274,6 +274,7 @@ const nePasDependreDeLaLangue: Record<string, string> = {
   health: "état du serveur",
   settings: "réglages d'instance (valeurs)",
   settingsBackupStatus: 'état du scheduler de sauvegarde (dates, nombres, codes fixes ; aucun libellé)',
+  historySyncStatusOfPlayer: "préfixe d'invalidation de toutes les langues de historySyncStatus : jamais la clé d'une lecture",
   filmArchive: "occupation de l'archive des films (nombres et chemins, aucun libellé)",
   desktopStatus: "état vivant de l'intégration au poste (un booléen : le jeu tourne, aucun libellé)",
   dataStatus: 'sauvegarde et mémoire du poste (nombres, dates et codes fixes ; aucun libellé)',

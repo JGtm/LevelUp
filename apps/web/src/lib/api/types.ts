@@ -2678,3 +2678,7 @@ export type TrendsWinLossRow = components['schemas']['TrendsWinLossRow']
 export type TrendsMedalsBlock = components['schemas']['TrendsMedalsBlock']
 export type TrendsMedalRow = components['schemas']['TrendsMedalRow']
 export type TrendsMixBucket = components['schemas']['TrendsMixBucket']
+
+// Profondeur d'historique choisie par le joueur sur un titre (tout, depuis une date, N derniers matchs).
+export type HistoryLimit = components['schemas']['HistoryLimit']
+export type TitleHistoryLimitResult = components['schemas']['TitleHistoryLimitOutputBody']

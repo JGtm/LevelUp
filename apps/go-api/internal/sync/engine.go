@@ -294,6 +294,9 @@ func (e *SyncEngine) paginateAndPersistHistory(ctx context.Context, in historyPa
 		}
 
 		// ─── Phase 1 : Filtrer et préparer les matchs à fetcher ───
+		// La limite d'historique du joueur coupe la page à sa première entrée exclue ; la fin de la liste est alors
+		// vue : on arrête après avoir rangé ce qui précède (même chemin que la suite de connus du delta).
+		entries, limitReached := truncateByHistoryLimit(in.opts.HistoryLimit, entries, start)
 		var toFetch []string // MatchIDs à fetcher (l'ordre suit `entries`)
 		// stopAfterFlush : la suite de connus du mode delta est complète. On
 		// arrête après avoir fetché/inséré les nouveaux déjà collectés —
@@ -301,7 +304,7 @@ func (e *SyncEngine) paginateAndPersistHistory(ctx context.Context, in historyPa
 		// précèdent le connu dans la même page (bug 2026-05-21 : page
 		// renvoyait [cd89b091 (new May 11), b8c1b220 (known May 6)] →
 		// goto done sautait Phase 2 → cd89b091 jamais inséré).
-		stopAfterFlush := false
+		stopAfterFlush := limitReached
 
 		for _, entry := range entries {
 			if processed >= in.opts.MaxMatches {

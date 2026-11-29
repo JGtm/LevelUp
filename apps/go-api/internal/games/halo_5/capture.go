@@ -16,6 +16,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games/canonical"
@@ -98,6 +99,10 @@ type CaptureOptions struct {
 	// TopLimit : nombre d'entrées de tête de liste dont CaptureStats.TopIDs retient l'identifiant (<=0 :
 	// aucune). Toutes les entrées comptent, écartées comprises : c'est la liste de l'API qui est mesurée.
 	TopLimit int
+	// HistoryLimit : la profondeur d'historique choisie par le joueur. La première entrée de la liste qu'elle
+	// exclut (position, début du match) termine la collecte comme une page vide : fin de l'historique vue.
+	// Zéro = tout l'historique.
+	HistoryLimit domain.HistoryLimit
 }
 
 // CaptureStats résume une passe de collecte (alimente le domain.SyncResult downstream + logs).
@@ -273,6 +278,11 @@ func capturePage(
 	}
 	for i := range summaries {
 		s := summaries[i]
+		if opts.HistoryLimit.Excludes(start+i, s.StartedAtUTC.UTC().Format(time.RFC3339)) {
+			// La liste va du plus récent au plus ancien : tout ce qui suit est hors de la limite.
+			stats.HistoryEnd = true
+			return batches, false, nil
+		}
 		if _, dup := seen[s.MatchID]; dup {
 			return batches, false, nil // pagination non avançante -> stop défensif
 		}

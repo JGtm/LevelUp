@@ -7,6 +7,15 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
+import { HistoryLimitField } from '@/features/_shared/historyLimit/HistoryLimitField'
+import {
+  ALL_HISTORY_DRAFT,
+  limitFromDraft,
+  type HistoryLimitDraft,
+  type HistoryLimitIssue,
+} from '@/features/_shared/historyLimit/historyLimit.logic'
+import { useSetHistoryLimit } from '@/features/_shared/historyLimit/historyLimitQueries'
+import { getHistoryLimitText } from '@/features/_shared/historyLimit/historyLimitText'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useSetupFlowStore } from '@/stores/setupFlowStore'
 import { SiteImportPanel } from '@/features/settings/SiteImportPanel'
@@ -31,6 +40,8 @@ export function StepInitialSync({ playerSlug }: StepInitialSyncProps) {
   const setCurrentJobId = useSetupFlowStore((s) => s.setCurrentJobId)
   const selectedTitleSlugs = useSetupFlowStore((s) => s.selectedTitleSlugs)
   const startSync = useStartInitialSync()
+  const setHistoryLimit = useSetHistoryLimit(playerSlug)
+  const availableTitles = useAppShellStore((s) => s.availableTitles)
   const queryClient = useQueryClient()
   const locale = useAppShellStore((s) => s.locale)
   const t = (key: CommonManifestKey, vars?: Record<string, string | number>) =>
@@ -50,14 +61,21 @@ export function StepInitialSync({ playerSlug }: StepInitialSyncProps) {
   const [titleIndex, setTitleIndex] = useState(0)
   const multiTitle = titlesToSync.length > 1
 
+  // Profondeur d'historique par titre : « tout » par défaut. Une limite choisie est rangée dans la fiche du
+  // profil juste avant que la synchronisation de CE titre démarre (le serveur la lit pour borner la première
+  // synchronisation, puis le rattrapage).
+  const limitText = getHistoryLimitText(locale)
+  const [limitDrafts, setLimitDrafts] = useState<Record<string, HistoryLimitDraft>>({})
+  const [limitIssues, setLimitIssues] = useState<Record<string, HistoryLimitIssue>>({})
+  const [limitSaveFailed, setLimitSaveFailed] = useState(false)
+  const draftOf = (slug: string) => limitDrafts[slug] ?? ALL_HISTORY_DRAFT
+
   // Reprendre depuis le job actif connu (session serveur) ou le job local du store
   const resolvedJobId = activeSyncJobId ?? currentJobId
 
   const { data: job } = useJobStatus(resolvedJobId ?? '', !!resolvedJobId)
 
-  function startTitle(index: number) {
-    const slug = titlesToSync[index]
-    if (!slug) return
+  function launchTitle(slug: string) {
     // max_matches omis → le backend utilise l'initial_max_matches persisté à la
     // création du profil (StepPlayer). title_slug cible la bonne DB.
     startSync.mutate(
@@ -71,7 +89,36 @@ export function StepInitialSync({ playerSlug }: StepInitialSyncProps) {
     )
   }
 
+  function startTitle(index: number) {
+    const slug = titlesToSync[index]
+    if (!slug) return
+    const parsed = limitFromDraft(draftOf(slug))
+    if (!parsed.ok) return // refusé en amont par handleStart ; jamais atteint pour un titre à enchaîner
+    // « Tout l'historique » est le comportement par défaut : rien à ranger. Sinon la limite est rangée d'abord.
+    if (parsed.limit.kind === 'all') {
+      launchTitle(slug)
+      return
+    }
+    setHistoryLimit.mutate(
+      { titleSlug: slug, limit: parsed.limit },
+      {
+        onSuccess: () => launchTitle(slug),
+        onError: () => setLimitSaveFailed(true),
+      },
+    )
+  }
+
   function handleStart() {
+    // Toutes les saisies se valident avant la première synchronisation : les titres suivants démarrent
+    // seuls, à la fin du précédent.
+    const issues: Record<string, HistoryLimitIssue> = {}
+    for (const slug of titlesToSync) {
+      const parsed = limitFromDraft(draftOf(slug))
+      if (!parsed.ok) issues[slug] = parsed.issue
+    }
+    setLimitIssues(issues)
+    setLimitSaveFailed(false)
+    if (Object.keys(issues).length > 0) return
     startTitle(titleIndex)
   }
 
@@ -111,13 +158,48 @@ export function StepInitialSync({ playerSlug }: StepInitialSyncProps) {
         </p>
       )}
 
+      {/* Profondeur d'historique, titre par titre : « Tout l'historique » sauf choix contraire. */}
+      {!resolvedJobId && (
+        <div className="space-y-3 rounded-lg border border-border p-3" data-testid="initial-sync-history-limit">
+          <div>
+            <p className="text-sm font-medium">{limitText.setupTitle}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{limitText.setupHint}</p>
+          </div>
+          {titlesToSync.map((slug) => (
+            <div key={slug} className="space-y-1.5">
+              {multiTitle && (
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {availableTitles.find((x) => x.slug === slug)?.name ?? slug}
+                </p>
+              )}
+              <HistoryLimitField
+                value={draftOf(slug)}
+                onChange={(next) => {
+                  setLimitDrafts((prev) => ({ ...prev, [slug]: next }))
+                  setLimitIssues((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => key !== slug)))
+                }}
+                locale={locale}
+                idPrefix={`setup-${slug}`}
+                disabled={startSync.isPending || setHistoryLimit.isPending}
+                issue={limitIssues[slug] ?? null}
+              />
+            </div>
+          ))}
+          {limitSaveFailed && (
+            <p className="text-sm text-destructive" role="alert">
+              {limitText.saveFailed}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Facultatif, replié : reprendre des données déjà analysées par le site avant la première
           synchronisation. Le profil existe à ce stade (l'import en a besoin) ; l'ignorer ne bloque rien. */}
       {!resolvedJobId && <SiteImportPanel variant="optional" />}
 
       {!resolvedJobId && (
-        <Button onClick={handleStart} disabled={startSync.isPending || importRunning}>
-          {startSync.isPending ? t('common.initial_sync.starting') : t('common.initial_sync.start_action')}
+        <Button onClick={handleStart} disabled={startSync.isPending || setHistoryLimit.isPending || importRunning}>
+          {startSync.isPending || setHistoryLimit.isPending ? t('common.initial_sync.starting') : t('common.initial_sync.start_action')}
         </Button>
       )}
       {!resolvedJobId && importRunning && (

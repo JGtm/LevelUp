@@ -144,7 +144,8 @@ type deltaRead struct {
 func (p *matchListProviderV2) listDelta(ctx context.Context, client HaloClient, a deltaArgs) (deltaRead, error) {
 	gamertag, histArg := a.prof.Gamertag, fmt.Sprintf("xuid(%s)", a.prof.XUID)
 	out := deltaRead{unknown: make([]string, 0, p.pageSize)}
-	run := 0 // matchs connus d'affilée, jusqu'à l'entrée courante
+	run := 0          // matchs connus d'affilée, jusqu'à l'entrée courante
+	excluded := false // une entrée hors de la limite d'historique du joueur a arrêté la lecture
 	for page := 0; page < p.maxPages; page++ {
 		start := page * p.pageSize
 		entries, err := historyretry.Page(ctx, gamertag, start, func() ([]syncpkg.MatchHistoryEntry, error) {
@@ -156,7 +157,11 @@ func (p *matchListProviderV2) listDelta(ctx context.Context, client HaloClient, 
 		if len(entries) == 0 {
 			break // fin de l'historique
 		}
-		for _, e := range entries {
+		for i, e := range entries {
+			if a.prof.HistoryLimit.Excludes(start+i, e.StartTime) {
+				excluded = true // la liste va du plus récent au plus ancien : tout le reste est hors de la limite
+				break
+			}
 			if a.known[e.MatchID] {
 				if run++; run >= domain.DeltaKnownRun {
 					break
@@ -168,6 +173,9 @@ func (p *matchListProviderV2) listDelta(ctx context.Context, client HaloClient, 
 			}
 			run = 0
 			out.unknown = append(out.unknown, e.MatchID)
+		}
+		if excluded {
+			break
 		}
 		if run >= domain.DeltaKnownRun {
 			out.closed = true
