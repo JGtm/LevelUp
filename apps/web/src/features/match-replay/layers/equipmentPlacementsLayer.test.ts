@@ -54,7 +54,7 @@ import {
   VIEW,
 } from '../test/placementFixtures'
 import { WALL_DURATION_MS } from './placementWall'
-import { REVEAL_RADIUS_PX, SENSOR_DURATION_MS, SENSOR_RADIUS_M } from '../model/threatSensor'
+import { REVEAL_RADIUS_PX, SENSOR_DURATION_MS, SENSOR_RADIUS_WU } from '../model/threatSensor'
 
 /**
  * LES DEUX JEUX DE BASCULES de ce fichier. `RIEN` est le comportement HISTORIQUE du calque (seuls
@@ -235,8 +235,8 @@ describe('drawSensor — la zone officielle et son onde', () => {
     // que la ZONE — son remplissage et son anneau.
     expect(arcs).toHaveLength(2)
     expect(arcs[0].args.slice(0, 2)).toEqual([c.x, c.y])
-    expect(arcs[0].args[2]).toBeCloseTo(SENSOR_RADIUS_M * 10, 6)
-    expect(arcs[1].args[2]).toBeCloseTo(SENSOR_RADIUS_M * 10, 6)
+    expect(arcs[0].args[2]).toBeCloseTo(SENSOR_RADIUS_WU * 10, 6)
+    expect(arcs[1].args[2]).toBeCloseTo(SENSOR_RADIUS_WU * 10, 6)
     expect(ops.some((o) => o.op === 'fill')).toBe(true)
     expect(ops.some((o) => o.op === 'stroke')).toBe(true)
   })
@@ -247,7 +247,7 @@ describe('drawSensor — la zone officielle et son onde', () => {
       .filter((o) => o.op === 'arc')
       .map((o) => o.args[2] as number)
     expect(radii).toHaveLength(3)
-    const zone = SENSOR_RADIUS_M * 10
+    const zone = SENSOR_RADIUS_WU * 10
     // La ZONE est servie deux fois au rayon officiel, l'onde une fois en deçà.
     expect(radii[0]).toBeCloseTo(zone, 6)
     expect(radii[1]).toBeCloseTo(zone, 6)

@@ -41,7 +41,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
  * distances du film, donc en unités : médiane 0,4-0,5 unité pour l'épée et la mêlée, 23 unités pour le
  * sniper — le seuil est posé dans l'intervalle qui sépare ces deux populations.
  */
-export const MELEE_LINK_MAX_M = 8
+export const MELEE_LINK_MAX_WU = 8
 
 /** Un effet de mort, précalculé en coordonnées MONDE (la conversion px dépend du cadrage). */
 export interface KillFxEntry {

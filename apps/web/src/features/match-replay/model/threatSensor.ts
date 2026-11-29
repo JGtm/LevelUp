@@ -75,7 +75,7 @@ import type { ReplayTrackReady } from '../../../lib/replay/replayNormalize'
  * Rayon du capteur, en unités du jeu (coordonnées du rejeu). VALEUR OFFICIELLE (« Sensor Radius:
  * 4.25wu »), exprimée dans cette même unité : aucune conversion à l'usage.
  */
-export const SENSOR_RADIUS_M = 4.25
+export const SENSOR_RADIUS_WU = 4.25
 
 /** Période du ping, en millisecondes. VALEUR OFFICIELLE (« Ping Frequency: 1.8 secondes »). */
 export const SENSOR_PING_MS = 1_800
@@ -249,7 +249,7 @@ export function sensorReveals(
   scene: SensorScene,
   time: SensorTime,
 ): SensorReveal[] {
-  const r2 = SENSOR_RADIUS_M * SENSOR_RADIUS_M
+  const r2 = SENSOR_RADIUS_WU * SENSOR_RADIUS_WU
   const bySlot = new Map<number, SensorReveal>()
   for (const s of sensors) {
     // SANS POSEUR MESURÉ, AUCUNE RÉVÉLATION : on ignore le camp du capteur, donc personne

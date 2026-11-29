@@ -28,13 +28,13 @@ import type { ReplayDocument } from '@/lib/api/types'
 import type { ReplayCutPoint } from './replayReadyTypes'
 
 /**
- * Écart maximal, en mètres, entre une extrémité publiée du saut et l'échantillon qui la porte.
- * Mesuré sur les 122 événements appariés du parc : 0,00 à 0,27 m au départ, 0,00 à 1,39 m à
- * l'arrivée (le joueur bouge pendant l'image) ; 2 m laisse la marge d'un échantillon décalé. Un
- * saut très court (0,48 m au plus petit) peut apparier deux couples voisins : la coupure tombe
+ * Écart maximal, en unités du jeu, entre une extrémité publiée du saut et l'échantillon qui la porte.
+ * Mesuré sur les 122 événements appariés du parc : 0,00 à 0,27 unité au départ, 0,00 à 1,39 unité à
+ * l'arrivée (le joueur bouge pendant l'image) ; 2 unités laissent la marge d'un échantillon décalé. Un
+ * saut très court (0,48 unité au plus petit) peut apparier deux couples voisins : la coupure tombe
  * alors entre deux échantillons presque confondus, et ne déplace rien.
  */
-export const CUT_TOLERANCE_M = 2
+export const CUT_TOLERANCE_WU = 2
 
 type Translocation = NonNullable<ReplayDocument['translocations']>[number]
 
@@ -57,7 +57,7 @@ export function cutSampleIndex(points: readonly ReplayCutPoint[], ev: Translocat
     if (k <= 0 || k >= points.length) continue
     const a = points[k - 1]
     const b = points[k]
-    if (Math.hypot(a.x - fx, a.y - fy) <= CUT_TOLERANCE_M && Math.hypot(b.x - tx, b.y - ty) <= CUT_TOLERANCE_M) {
+    if (Math.hypot(a.x - fx, a.y - fy) <= CUT_TOLERANCE_WU && Math.hypot(b.x - tx, b.y - ty) <= CUT_TOLERANCE_WU) {
       return k
     }
   }

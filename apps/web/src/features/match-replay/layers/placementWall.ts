@@ -74,10 +74,9 @@ export const WALL_PANEL_IDS: readonly string[] = ['0x528fce46', '0x686b40c9']
 /**
  * Rayon du MUR, en unités du jeu (coordonnées monde). 1,6 unité avec une ouverture de 110° donne une corde
  * de 2,6 — l'ordre de grandeur du mur du jeu. C'est un choix d'ÉCRAN calibré sur la carte, pas une
- * mesure : le film ne porte ni les dimensions de l'objet ni son orientation. Le « m » du nom dit une UNITÉ
- * DU JEU, pas un mètre.
+ * mesure : le film ne porte ni les dimensions de l'objet ni son orientation.
  */
-export const WALL_RADIUS_M = 1.6
+export const WALL_RADIUS_WU = 1.6
 
 /** Ouverture de l'arc, en radians (110°). */
 export const WALL_OPENING_RAD = (110 * Math.PI) / 180
@@ -106,17 +105,17 @@ export const WALL_DURATION_MS = 12_480
 export const WALL_MIN_RADIUS_PX = 6
 
 /**
- * DÉPLACEMENT MINIMAL, en mètres monde, pour qu'un segment de trajectoire dise une DIRECTION.
+ * DÉPLACEMENT MINIMAL, en unités du jeu (coordonnées monde), pour qu'un segment de trajectoire dise une DIRECTION.
  *
- * 0,5 m N'EST PAS UN CHOIX DE CONFORT : les trajectoires sont échantillonnées à la cadence du
+ * 0,5 unité N'EST PAS UN CHOIX DE CONFORT : les trajectoires sont échantillonnées à la cadence du
  * document (100 ms à l'origine), et un joueur qui vise sans bouger produit des points séparés de
  * quelques centimètres — du bruit de position, dont l'angle tourne à chaque image. Le seuil est une
  * DISTANCE au dernier point (on remonte jusqu'à la trouver), donc il ne dépend pas du pas. Sous ce seuil, la direction ne serait pas
- * mesurée, elle serait tirée au sort. Les 8 murs sans cap du corpus atteignent 0,50 à 0,74 m
+ * mesurée, elle serait tirée au sort. Les 8 murs sans cap du corpus atteignent 0,50 à 0,74 unité
  * de déplacement maximal avant la pose : le seuil est exactement au bord, et le relever les
  * perdrait tous.
  */
-export const WALL_TRAJECTORY_MIN_M = 0.5
+export const WALL_TRAJECTORY_MIN_WU = 0.5
 
 /** D'où vient le cap retenu pour l'arc — l'ordre de la chaîne est celui de cette union. */
 export type WallHeadingSource = 'placement' | 'trajectory' | 'aim'
@@ -218,7 +217,7 @@ function poserPointsBefore(
  * trajectoryHeadingDeg — la DERNIÈRE direction de déplacement, ou null.
  *
  * On remonte depuis le dernier point connu jusqu'à trouver un point distant d'au moins
- * `WALL_TRAJECTORY_MIN_M` : le vecteur qui les joint est la direction dans laquelle le joueur
+ * `WALL_TRAJECTORY_MIN_WU` : le vecteur qui les joint est la direction dans laquelle le joueur
  * ARRIVAIT. Remonter — plutôt que prendre les deux derniers points — est ce qui rend la mesure
  * stable : deux points consécutifs d'un joueur à l'arrêt ne disent rien.
  */
@@ -228,7 +227,7 @@ function trajectoryHeadingDeg(points: ReplayTrackReady['points']): number | null
   for (let i = points.length - 2; i >= 0; i--) {
     const dx = head.x - points[i].x
     const dy = head.y - points[i].y
-    if (Math.hypot(dx, dy) < WALL_TRAJECTORY_MIN_M) continue
+    if (Math.hypot(dx, dy) < WALL_TRAJECTORY_MIN_WU) continue
     return ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360
   }
   return null
@@ -269,8 +268,8 @@ export function wallHeading(
  */
 export function wallRadiusM(view: PlacementView): number {
   const scale = viewScale(view)
-  if (!(scale > 0)) return WALL_RADIUS_M
-  return Math.max(WALL_RADIUS_M, WALL_MIN_RADIUS_PX / scale)
+  if (!(scale > 0)) return WALL_RADIUS_WU
+  return Math.max(WALL_RADIUS_WU, WALL_MIN_RADIUS_PX / scale)
 }
 
 /**
