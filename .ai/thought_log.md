@@ -1,3 +1,9 @@
+## [2026-11-29] Plan du backlog du 29 novembre, piste D (serveur, authentification, synchronisation) — Complété
+
+- **Décision** : D.1 un retrait de consentement fait pendant une reconnexion est consigné par `SetShared` et prime sur la source lue avant la résolution (ADR 0038) ; le plafond du pool est relu à l'installation d'un compte résolu en fond ; `pool.go` découpé (slot, cooldown, refresher). D.4 le compteur des coups d'envoi part du lot (`MatchBatch.OnPersisted`, appelé par le worker après l'écriture). D.6 les surfaces d'events Halo 5 passent par `persist.EventSurfacesPersister` (surplus seulement, plus de `DELETE`). D.3 l'étape « comptes » est retirée plutôt que reformulée (quasi instantanée).
+- **Résultats** : les deux tests instables avaient deux causes distinctes : registre de débit global par xuid conservé d'une répétition à l'autre (AIMD), tampon de journal lu pendant que la boucle de fond du pool y écrit (niveau selon la durée). `go test -race -count=20` du paquet du pool vert. D.5 : statut `already_filled` au lieu de `no_film`.
+- **Suite** : revue adversariale de la piste (authentification) avant fusion ; une décision de consentement tombée entre le scan et l'appel de `AddOrUpdateSource` reste reprise par le re-scan suivant (écrit dans le code) ; un lot relu du journal après un arrêt n'est pas compté dans le compteur des coups d'envoi.
+
 ## [2026-11-29] Retours à l'écran du user sur la 8.3.0 : plan écrit, premier temps lancé — En cours
 
 - **Décision** (user, 2026-11-29) : traiter les retours sans attendre la fin des vérifications ; un seul cadre large « Cinéma », bouton « plan tourné » retiré (le réglage d'orientation existe), bouton des réglages en icône seule, interrupteurs « Traits du relief » et « Plan des murs » retirés, « Lancers de grenades », grille des Relations par jour et moment (quatre moments, vue par défaut, après la 8.3.0).
