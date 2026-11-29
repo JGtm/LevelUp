@@ -7,6 +7,9 @@
  * crâne, colline) ; `ReplayObjectiveLine` est la ligne d'une action nommée du joueur. Les autres
  * formes vivent dans `ReplayObjectiveStateLine`.
  *
+ * LE PICTOGRAMME DE L'OBJECTIF SUIT LE PSEUDO (`ObjectiveGlyph`, posé par chaque ligne après le nom) ; une ligne
+ * sans pseudo (fin de manche) l'ouvre, par la propriété `glyph` de la coque.
+ *
  * LES RÈGLES DU FIL TIENNENT ICI COMME AILLEURS : une seule ligne, sans retour (la rangée
  * `FEED_ROW` est `flex-nowrap overflow-hidden`), pictogramme `shrink-0`, le libellé tronque
  * avant le nom — et son infobulle le rend en entier. L'encre est celle de l'allégeance du film ;
@@ -32,8 +35,8 @@ import { FeedClock } from './ReplayFeedClock'
 const BANNER_TINT_PCT = 15
 
 /**
- * ObjectiveBanner — la coque d'une ligne d'objectif : horloge, pictogramme à l'encre `color`, puis
- * le contenu (`children`) ; `title` est l'infobulle, qui rend la ligne en entier.
+ * ObjectiveBanner — la coque d'une ligne d'objectif : horloge, pictogramme d'ouverture (`glyph`, pour une ligne
+ * sans pseudo), puis le contenu (`children`) ; `title` est l'infobulle, qui rend la ligne en entier.
  */
 export function ObjectiveBanner({
   glyph,
@@ -43,7 +46,8 @@ export function ObjectiveBanner({
   followed,
   children,
 }: {
-  glyph: FeedGlyphKey
+  /** Le pictogramme d'une ligne sans pseudo ; une ligne qui nomme un joueur pose le sien après le nom (`ObjectiveGlyph`). */
+  glyph?: FeedGlyphKey
   color: string
   replayMs: number
   title: string
@@ -62,11 +66,18 @@ export function ObjectiveBanner({
       }}
     >
       <FeedClock ms={replayMs} />
-      <span className="shrink-0" style={{ color }}>
-        <EventGlyph glyph={glyph} />
-      </span>
+      {glyph && <ObjectiveGlyph glyph={glyph} color={color} />}
       {children}
     </li>
+  )
+}
+
+/** Le pictogramme d'une ligne d'objectif, à l'encre du camp. */
+export function ObjectiveGlyph({ glyph, color }: { glyph: FeedGlyphKey; color: string }) {
+  return (
+    <span className="shrink-0" style={{ color }}>
+      <EventGlyph glyph={glyph} />
+    </span>
   )
 }
 
@@ -96,13 +107,13 @@ export function ReplayObjectiveLine({ line, replayMs, color, mark, name, assiste
   const credited = assisters.map((a) => a.name).join(', ')
   return (
     <ObjectiveBanner
-      glyph={OBJECTIVE_FAMILY_GLYPH[objectiveFamilyOfFeedStat(line.stat)]}
       color={color}
       replayMs={replayMs}
       followed={followed}
       title={credited ? `${name} ${action} — ${t.feedLines.captureAssistedBy(credited)}` : `${name} ${action}`}
     >
       <FeedName kind={mark} color={color} locale={locale} className="font-extrabold" name={name} />
+      <ObjectiveGlyph glyph={OBJECTIVE_FAMILY_GLYPH[objectiveFamilyOfFeedStat(line.stat)]} color={color} />
       <span className="min-w-0 truncate text-foreground">{action}</span>
       {assisters.length > 0 && (
         <span className="flex min-w-0 items-center gap-1 text-[10.5px] text-muted-foreground">

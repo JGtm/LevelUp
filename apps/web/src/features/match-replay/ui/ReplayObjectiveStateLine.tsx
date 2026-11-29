@@ -24,7 +24,7 @@ import type {
 import type { PlayerMarkKind } from '../../../lib/replay/playerMarks'
 import { FeedName } from './ReplayFeedName'
 import type { GamertagIndex, InkOf } from './ReplayFeedLines'
-import { ObjectiveBanner } from './ReplayObjectiveLine'
+import { ObjectiveBanner, ObjectiveGlyph } from './ReplayObjectiveLine'
 
 interface Props {
   line: ObjectiveStateLine
@@ -59,8 +59,9 @@ function SkullLine({
   const name = displayPlayerName(xuidMeta.get(line.xuid)?.gamertag, line.xuid)
   const action = line.change === 'taken' ? t.skullTaken : t.skullLost
   return (
-    <ObjectiveBanner glyph="skull" color={color} replayMs={replayMs} title={`${name} ${action}`} followed={followed}>
+    <ObjectiveBanner color={color} replayMs={replayMs} title={`${name} ${action}`} followed={followed}>
       <FeedName kind={marks.get(line.xuid)} color={color} locale={locale} className="font-extrabold" name={name} />
+      <ObjectiveGlyph glyph="skull" color={color} />
       <span className="min-w-0 truncate text-foreground">{action}</span>
     </ObjectiveBanner>
   )
@@ -72,8 +73,9 @@ function HillLine({ line, replayMs, teams, locale }: Props & { line: HillEventLi
   const color = teamTokenCssVar(teams.allyOf(line.teamId))
   const name = teams.labelOf(line.teamId)
   return (
-    <ObjectiveBanner glyph="hill" color={color} replayMs={replayMs} title={`${name} ${action}`}>
+    <ObjectiveBanner color={color} replayMs={replayMs} title={`${name} ${action}`}>
       <FeedName kind={undefined} color={color} locale={locale} className="font-extrabold" name={name} />
+      <ObjectiveGlyph glyph="hill" color={color} />
       <span className="min-w-0 truncate text-foreground">{action}</span>
     </ObjectiveBanner>
   )

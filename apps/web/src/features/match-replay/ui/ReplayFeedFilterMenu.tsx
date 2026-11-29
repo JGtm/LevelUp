@@ -13,8 +13,15 @@
  * (`data-replay-escape-layer`) : Échap ferme le menu AVANT de quitter le mode. Menu ouvert, AUCUNE
  * touche ne traverse vers le clavier du lecteur (`useReplayShortcuts`) : ni les flèches gauche et
  * droite, ni J, L, F, M, R. La navigation au clavier est dans `useFeedFilterMenuKeys`.
+ *
+ * LA LISTE SORT DU CADRE : le fil vit dans un conteneur qui découpe son contenu (la colonne, le cadre
+ * de la carte) ; la liste est donc rendue en portail sur `body`, en position fixe sous le
+ * déclencheur (`useAnchoredPanel`, comme le panneau de la vue). Hors de la zone du déclencheur, elle
+ * est désignée à `useDismissable` par `ignore` : un geste sur une entrée ne ferme pas le menu avant
+ * le clic qui la choisit.
  */
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useDismissable } from '@/lib/hooks/useDismissable'
 
@@ -23,10 +30,14 @@ import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import type { FeedFilterId, FeedFilterOption } from '../model/feedFilterLogic'
 import { FEED_FILTER_GLYPH } from '../model/feedGlyphs'
 import { HUD_BAND_CLASS, hudBandStyle } from '../model/hudBand'
+import { useAnchoredPanel } from '../settings/useAnchoredPanel'
 import { EventGlyph } from './ReplayEventGlyph'
 
 /** La première entrée « proposée en plus » : le séparateur du menu s'écrit juste avant elle. */
 const FIRST_EXTRA_FILTER: FeedFilterId = 'pickups'
+
+/** Largeur de la liste, en px : l'ancrage la connaît pour la ramener dans la fenêtre. */
+const LIST_WIDTH_PX = 240
 
 interface Props {
   options: readonly FeedFilterOption[]
@@ -39,20 +50,22 @@ export function ReplayFeedFilterMenu({ options, active, onChange, locale }: Prop
   const t = REPLAY_TEXT[locale]
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
 
   // Échap et clic dehors : le menu part au geste (`pointerdown`), pas au relâché ; Échap rend le
-  // focus au déclencheur, le clic dehors le laisse où l'on a cliqué.
+  // focus au déclencheur, le clic dehors le laisse où l'on a cliqué. La liste, en portail, est hors
+  // de la zone du déclencheur : `ignore` la tient pour « dedans ».
   const wrapRef = useDismissable(
     open,
     (reason) => {
       setOpen(false)
       if (reason === 'escape') triggerRef.current?.focus()
     },
-    { outside: 'pointerdown' },
+    { outside: 'pointerdown', ignore: listRef },
   )
 
-  const { onMenuKeyDown, onTriggerKeyDown } = useFeedFilterMenuKeys({ open, setOpen, wrapRef })
+  const { onMenuKeyDown, onTriggerKeyDown } = useFeedFilterMenuKeys({ open, setOpen, menuRef: listRef })
 
   function choose(id: FeedFilterId) {
     onChange(id)
@@ -84,6 +97,8 @@ export function ReplayFeedFilterMenu({ options, active, onChange, locale }: Prop
       {open && (
         <FeedFilterList
           id={menuId}
+          listRef={listRef}
+          triggerRef={triggerRef}
           options={options}
           active={active}
           onChoose={choose}
@@ -97,6 +112,9 @@ export function ReplayFeedFilterMenu({ options, active, onChange, locale }: Prop
 
 interface FeedFilterListProps {
   id: string
+  listRef: RefObject<HTMLDivElement | null>
+  /** Le déclencheur sous lequel la liste s'ancre. */
+  triggerRef: RefObject<HTMLElement | null>
   options: readonly FeedFilterOption[]
   active: FeedFilterId
   onChoose: (filter: FeedFilterId) => void
@@ -105,17 +123,21 @@ interface FeedFilterListProps {
 }
 
 /** La liste des filtres : une entrée par filtre, le séparateur des « proposés en plus » avant la première. */
-function FeedFilterList({ id, options, active, onChoose, onKeyDown, locale }: FeedFilterListProps) {
+function FeedFilterList({ id, listRef, triggerRef, options, active, onChoose, onKeyDown, locale }: FeedFilterListProps) {
   const t = REPLAY_TEXT[locale]
-  return (
+  const pos = useAnchoredPanel(triggerRef, LIST_WIDTH_PX, { align: 'start' })
+  // LE PORTAIL EST LA CONDITION, PAS UN DÉTAIL : aucun `z-index` ne fait sortir un enfant d'un ancêtre qui découpe.
+  return createPortal(
     <div
+      ref={listRef}
       id={id}
       role="menu"
       aria-label={t.feedFilterMenuLabel}
       // UNE COUCHE QU'ÉCHAP FERME AVANT LE MODE PLEIN ÉCRAN (cf. useReplayFullscreen).
       data-replay-escape-layer=""
       onKeyDown={onKeyDown}
-      className="absolute left-1.5 top-7 z-20 w-60 rounded-lg border border-border bg-popover p-1 shadow-xl"
+      style={{ left: pos.left, top: pos.top, width: LIST_WIDTH_PX, maxHeight: pos.maxHeight }}
+      className="fixed z-50 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-xl"
     >
       {options.map((o) => (
         <div key={o.id}>
@@ -139,6 +161,7 @@ function FeedFilterList({ id, options, active, onChoose, onKeyDown, locale }: Fe
           </button>
         </div>
       ))}
-    </div>
+    </div>,
+    document.body,
   )
 }

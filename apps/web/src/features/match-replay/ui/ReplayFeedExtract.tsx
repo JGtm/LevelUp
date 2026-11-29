@@ -15,6 +15,7 @@ import { useMemo, type ComponentProps } from 'react'
 import { teamTokenCssVar } from '@/features/match-view/teamSeriesColor'
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 
+import { useFeedGridShape } from '../hooks/useFeedGridShape'
 import { useFeedView } from '../hooks/useFeedView'
 import { useTeamCascades } from '../hooks/useTeamCascades'
 import { REPLAY_TEXT } from '../i18n/i18n'
@@ -45,6 +46,7 @@ export function ReplayFeedExtract({
   const t = REPLAY_TEXT[locale]
   const inkOf = useMemo<InkOf>(() => (xuid) => teamTokenCssVar(allegiance.ofXuid(xuid)), [allegiance])
   const teams = useTeamCascades(scoreboard ?? undefined, allegiance, locale)
+  const gridShape = useFeedGridShape(entries, xuidMeta, zoneOf)
   const { lines, selectedKey, select } = useFeedView({ entries, nowMs, doc, locale, allegiance, weaponIcons, playbackStore })
   // Le fil nomme un joueur par son xuid de base, le film par sa clé : les deux le désignent.
   const strong = useMemo(
@@ -85,6 +87,7 @@ export function ReplayFeedExtract({
             marks={marks ?? NO_MARKS}
             locale={locale}
             zoneOf={zoneOf}
+            gridShape={gridShape}
             teams={teams}
             focus={select ? { selected: selectedKey === entry.key, onSelect: () => select(entry) } : undefined}
             strongXuids={strong}

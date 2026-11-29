@@ -1,6 +1,6 @@
 /**
  * ReplayKillLineParts — les morceaux d'une ligne de FRAG du fil des éliminations : le lieu de la
- * victime et l'arme (chacun dans sa colonne fixe, cotes de COTES_LIGNE_FIL), et le pictogramme d'arme partagé
+ * victime et l'arme avec ses marques (chacun dans sa colonne, cotes de COTES_LIGNE_FIL), et le pictogramme d'arme partagé
  * avec la ligne de destruction d'un véhicule. Chaque morceau ne connaît que ce qu'il dessine ; la
  * grille, l'instant et les noms restent à la ligne.
  */
@@ -8,7 +8,9 @@ import { WeaponIcon } from '@/components/ui/WeaponIcon'
 
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { COTES_LIGNE_FIL } from '../model/cotesFeedLine'
+import type { ShownFragMark } from '../model/eliminationMarks'
 import type { ReplayKill } from '../model/killFeedLogic'
+import { FragMarkIcons } from './ReplayFragMarks'
 
 /** Gabarit d'une icône d'arme hors de la grille d'élimination : le format bandeau de l'atlas kill feed (22x10). */
 const ICON_W = 22
@@ -70,26 +72,40 @@ export function FeedWeaponIcon({
  * KillWeapon — LA COLONNE DE L'ARME, entre le tueur et la victime : elle remplace la croix (POC). L'icône
  * extraite du jeu est un masque teint par currentColor (cf. WeaponIcon) : la couleur d'équipe du
  * TUEUR est posée sur l'icône elle-même. Arme inconnue : un repère rond, jamais l'icône d'une autre.
+ * Les marques de la ligne (`marks` : tir à la tête, frag parfait) suivent l'icône, à la même encre.
  */
-export function KillWeapon({ kill: k, color, locale }: { kill: ReplayKill; color: string; locale: ReplayLocale }) {
+export function KillWeapon({
+  kill: k,
+  color,
+  locale,
+  marks = [],
+}: {
+  kill: ReplayKill
+  color: string
+  locale: ReplayLocale
+  marks?: readonly ShownFragMark[]
+}) {
   const t = REPLAY_TEXT[locale]
   return (
-    <span data-feed-col="arme" className="flex items-center justify-center">
-      {k.weaponImageUrl ? (
-        <FeedWeaponIcon
-          imageUrl={k.weaponImageUrl}
-          tinted={k.weaponTinted}
-          label={k.weaponLabel || t.killFeedUnknownWeapon}
-          color={color}
-          size={COTES_LIGNE_FIL.arme}
-        />
-      ) : (
-        <span
-          aria-hidden
-          className="rounded-full"
-          style={{ width: DOT_PX, height: DOT_PX, backgroundColor: color, opacity: 0.7, flex: 'none' }}
-        />
-      )}
+    <span data-feed-col="arme" className="flex items-center" style={{ gap: COTES_LIGNE_FIL.arme.marquesEcartPx }}>
+      <span className="flex shrink-0 justify-center" style={{ width: COTES_LIGNE_FIL.arme.largeurPx }}>
+        {k.weaponImageUrl ? (
+          <FeedWeaponIcon
+            imageUrl={k.weaponImageUrl}
+            tinted={k.weaponTinted}
+            label={k.weaponLabel || t.killFeedUnknownWeapon}
+            color={color}
+            size={COTES_LIGNE_FIL.arme}
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="rounded-full"
+            style={{ width: DOT_PX, height: DOT_PX, backgroundColor: color, opacity: 0.7, flex: 'none' }}
+          />
+        )}
+      </span>
+      <FragMarkIcons marks={marks} color={color} locale={locale} />
     </span>
   )
 }

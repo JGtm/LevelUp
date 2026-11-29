@@ -215,7 +215,7 @@ export function ReplayTimelineTracks({
             label={t.viewpointLabel}
             onSelect={onSelectViewpoint}
           />
-          {/* VINGT-QUATRE PIXELS : seule rangée à porter un badge de médaille (16 px), une porte de présence
+          {/* VINGT-QUATRE PIXELS : seule rangée à porter un badge de médaille (24 px), une porte de présence
               et deux moitiés (éliminations, morts) ; celle des coéquipiers garde ses quatorze. */}
           <ReplayMarkTrack marks={own} height="h-[24px]" tall>
             <ReplayPresenceShade

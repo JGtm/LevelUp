@@ -111,7 +111,7 @@ describe('quelles lignes sont cliquables', () => {
 
   it('porte une infobulle dans la langue de la page', () => {
     renderFeed({ locale: 'en' })
-    expect(screen.getAllByRole('button', { pressed: false })[0].getAttribute('title')).toContain('highlight')
+    expect(screen.getAllByRole('button', { pressed: false })[0].getAttribute('title')).toContain('moment on the map')
   })
 })
 
@@ -233,6 +233,6 @@ describe('ce que le fil ne change pas', () => {
     expect(ligne.className).toContain('whitespace-nowrap')
     expect(ligne.className).toContain('overflow-hidden')
     expect(ligne.className).toContain('h-[28px]')
-    expect(ligne.style.gridTemplateColumns).toBe('30px 70px 18px 70px minmax(0, 1fr)')
+    expect(ligne.style.gridTemplateColumns).toBe('30px minmax(0, 7fr) 18px minmax(0, 7fr)')
   })
 })

@@ -15,13 +15,13 @@ interface SondeProps {
 }
 
 function Sonde({ open, setOpen, activeIndex = 1 }: SondeProps) {
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const { onMenuKeyDown, onTriggerKeyDown } = useFeedFilterMenuKeys({ open, setOpen, wrapRef })
+  const menuRef = useRef<HTMLDivElement>(null)
+  const { onMenuKeyDown, onTriggerKeyDown } = useFeedFilterMenuKeys({ open, setOpen, menuRef })
   return (
-    <div ref={wrapRef}>
+    <div>
       <button data-testid="declencheur" onKeyDown={onTriggerKeyDown} />
       {open && (
-        <div role="menu" data-testid="menu" onKeyDown={onMenuKeyDown}>
+        <div ref={menuRef} role="menu" data-testid="menu" onKeyDown={onMenuKeyDown}>
           {['a', 'b', 'c'].map((id, i) => (
             <button key={id} role="menuitemradio" aria-checked={i === activeIndex} data-testid={id} />
           ))}

@@ -19,6 +19,7 @@ import { teamTokenCssVar } from '@/features/match-view/teamSeriesColor'
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
 import { NO_MARKS, type PlayerMarkKind } from '@/lib/replay/playerMarks'
 
+import { useFeedGridShape } from '../hooks/useFeedGridShape'
 import type { FeedZoneOf } from '../hooks/useFeedZones'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { COTES_FIL_PLAN } from '../model/cotesFilPlan'
@@ -60,6 +61,7 @@ interface Props {
 
 export function ReplayFeedOverlay({ entries, nowMs, playWindow, xuidMeta, allegiance, locale, marks = NO_MARKS, zoneOf, liftPx = 0, followedKeys }: Props) {
   const inkOf = useMemo<InkOf>(() => (xuid) => teamTokenCssVar(allegiance.ofXuid(xuid)), [allegiance])
+  const gridShape = useFeedGridShape(entries, xuidMeta, zoneOf, true)
   const lignes = dernieresEliminations(entries, nowMs)
   if (lignes.length === 0) return null
   return (
@@ -86,6 +88,7 @@ export function ReplayFeedOverlay({ entries, nowMs, playWindow, xuidMeta, allegi
           marks={marks}
           locale={locale}
           zone={zoneOf?.(entree.key)}
+          gridShape={gridShape}
           followed={followedKeys ? concernsFollowed(entree, followedKeys) : false}
           onPlan={{ opacity: opaciteLigneFilPlan(index, lignes.length) }}
         />
