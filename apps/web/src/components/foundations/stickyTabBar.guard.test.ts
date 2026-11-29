@@ -34,6 +34,7 @@ const COMPOSANT = '@/components/foundations/StickyTabBar'
 
 /** Pages dont la ligne d'onglets est un `StickyTabBar` / `StickyTabRow`. */
 const PAGES_A_ONGLETS_COLLANTS: readonly string[] = [
+  'features/admin/AdminLayout.tsx',
   'features/help/HelpPage.tsx',
   'features/settings/SettingsPage.tsx',
   'features/timeseries/TimeseriesPage.tsx',
