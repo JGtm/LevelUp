@@ -1,12 +1,11 @@
 /**
  * Tests — cardGabarit : les cotes de la tuile compacte, valeur pour valeur.
  *
- * Si une cote change, la fixation DOM de la tuile casse — ce test dit LAQUELLE, sans lire le HTML. L'encadré
- * « Éliminé » du bloc « À l'instant » a sa hauteur dans `COTES_BLOC_INSTANT`.
+ * Si une cote change, la fixation DOM de la tuile casse — ce test dit LAQUELLE, sans lire le HTML.
  */
 import { describe, expect, it } from 'vitest'
 
-import { COTES_BLOC_INSTANT, GABARIT_COMPACT } from './cardGabarit'
+import { GABARIT_COMPACT } from './cardGabarit'
 
 describe('cardGabarit', () => {
   it('GABARIT_COMPACT = la tuile A2 : une cellule d’arme de 48, corps de 31, deux éclairs, filigrane 34', () => {
@@ -18,12 +17,7 @@ describe('cardGabarit', () => {
     expect(GABARIT_COMPACT.watermarkPx).toBe(34)
   })
 
-  it('l’encadré « Éliminé » du bloc « À l’instant » tient sur un corps de 35, cote propre au bloc', () => {
-    expect(COTES_BLOC_INSTANT.corpsEliminePx).toBe(35)
-  })
-
-  it('le gabarit et les cotes du bloc sont gelés : une cote ne se corrige pas à la volée dans un composant', () => {
+  it('le gabarit est gelé : une cote ne se corrige pas à la volée dans un composant', () => {
     expect(Object.isFrozen(GABARIT_COMPACT)).toBe(true)
-    expect(Object.isFrozen(COTES_BLOC_INSTANT)).toBe(true)
   })
 })

@@ -10,7 +10,7 @@
  *
  * `GABARIT_COMPACT` porte les cotes de la tuile de la rangée des équipes (tuile 115 × 62, corps de 31), seule
  * forme de `CardGabarit`. Le bloc « À l'instant » de la fiche du joueur a ses cotes propres
- * (`COTES_BLOC_INSTANT`), dont la hauteur de l'encadré « Éliminé » sur une ligne.
+ * (`COTES_BLOC_INSTANT`, `cotesBlocInstant.ts`).
  *
  * TROIS COTES RESTENT DES CLASSES, PAS DES NOMBRES APPLIQUÉS EN STYLE : la hauteur du corps (`h-[31px]`), la
  * taille du nom (`text-[11.5px]`) et la typographie du triplet (corps, gap, marge du fond FDA) sont des valeurs
@@ -101,35 +101,8 @@ export const COTES_RANGEE_GRANDE_EQUIPE = Object.freeze({
   ecartEmplacementPx: 6,
 } as const)
 
-/**
- * LES COTES DU BLOC « À L'INSTANT » de la fiche du joueur (`ui/ReplayPlayerNow.tsx`), en px. Le bloc
- * est une pile de rangées à écart constant : une rangée de jauge est une grille de trois colonnes
- * (libellé, piste, valeur), une rangée d'arme, de grenade ou d'équipement porte une vignette suivie
- * de son texte.
- */
-export const COTES_BLOC_INSTANT = Object.freeze({
-  /** Écart entre deux rangées, et entre les colonnes d'une rangée. */
-  ecart: 8,
-  /** Hauteur de la piste d'une jauge et rayon de ses coins. */
-  jaugePx: 5,
-  jaugeRayonPx: 3,
-  /** Largeur de la colonne du libellé d'une jauge, et de celle de sa valeur. */
-  jaugeLibelleW: 62,
-  jaugeValeurW: 30,
-  /** Part de l'encre du thème dans la piste d'une jauge, en pour-cent. */
-  pistePct: 10,
-  /** Largeur et hauteur de la vignette d'une arme. */
-  armeIconeW: 24,
-  armeIconeH: 11,
-  /** Côté de la vignette d'une grenade et de celle de l'équipement. */
-  grenadeIconePx: 13,
-  equipementIconePx: 13,
-  /** Hauteur du corps de l'encadré « Éliminé » du bloc, sur une ligne. */
-  corpsEliminePx: 35,
-} as const)
-
-/** Les hauteurs de corps que l'encadré « Éliminé » sait remplir : celle de la tuile compacte et celle du bloc « À l'instant ». */
-export type CorpsEncadrePx = CardGabarit['bodyPx'] | (typeof COTES_BLOC_INSTANT)['corpsEliminePx']
+/** La hauteur de corps que l'encadré « Éliminé » sait remplir : celle de la tuile compacte. */
+export type CorpsEncadrePx = CardGabarit['bodyPx']
 
 /**
  * LE GABARIT « LIGNE » : les cotes d'une ligne de joueur de la colonne des équipes (Standard, et

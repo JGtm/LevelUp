@@ -48,6 +48,7 @@ function bodyProps(over: Partial<ReplayPlayerPanelBodyProps> = {}, sheet = insta
     player: instantPlayer(players, 'A'),
     solo: false,
     onSolo: vi.fn(),
+    onCard: vi.fn(),
     doc: DOC,
     frame: INSTANT_LAST_FRAME,
     nowMs: INSTANT_LAST_FRAME * 100,
@@ -105,28 +106,41 @@ describe('ReplayPlayerPanelBody — l’identité', () => {
 
   it('la partie basse défile d’elle-même par défaut, et laisse le conteneur défiler avec `scroll="outer"`', () => {
     const { unmount } = render(<ReplayPlayerPanelBody {...bodyProps()} />)
-    const basse = () => (document.querySelector('[data-replay-player-now]') as HTMLElement).parentElement as HTMLElement
+    const basse = () => (document.querySelector('[data-replay-player-now]') as HTMLElement).closest('section')?.parentElement as HTMLElement
     expect(basse().className).toContain('overflow-y-auto')
     unmount()
     render(<ReplayPlayerPanelBody {...bodyProps()} scroll="outer" />)
     expect(basse().className).not.toContain('overflow-y-auto')
   })
 
-  it('le nom est à 17 px dans la colonne (`outer`), à 16 px dans la fenêtre (`internal`)', () => {
+  it('le nom est à 15,5 px dans les deux cadres, colonne (`outer`) et fenêtre (`internal`)', () => {
     const { unmount } = render(<ReplayPlayerPanelBody {...bodyProps()} scroll="outer" />)
-    expect(screen.getByText('Alpha').style.fontSize).toBe('17px')
+    expect(screen.getByText('Alpha').style.fontSize).toBe('15.5px')
     unmount()
     render(<ReplayPlayerPanelBody {...bodyProps()} scroll="internal" />)
-    expect(screen.getByText('Alpha').style.fontSize).toBe('16px')
+    expect(screen.getByText('Alpha').style.fontSize).toBe('15.5px')
+  })
+
+  it('la rangée d’identité porte le sélecteur de joueurs, dans les deux cadres : le nom, la liste et les deux flèches', () => {
+    const { props, unmount } = setup({ scroll: 'outer' })
+    const identite = () => document.querySelector('[data-fiche-identite]') as HTMLElement
+    expect(within(identite()).getByRole('button', { name: 'Changer de joueur' })).toBeTruthy()
+    fireEvent.click(within(identite()).getByRole('button', { name: 'Joueur suivant' }))
+    expect(props.onCard).toHaveBeenCalledTimes(1)
+    // Le joueur proposé est un AUTRE joueur du lobby, jamais le joueur de la fiche.
+    expect(props.onCard).not.toHaveBeenCalledWith('A')
+    unmount()
+    setup({ scroll: 'internal' })
+    expect(within(identite()).getByRole('button', { name: 'Joueur précédent' })).toBeTruthy()
   })
 })
 
 describe('ReplayPlayerPanelBody — l’action Seul', () => {
-  it('« Seul » est la seule action de la fiche : un bouton à bascule, ni Suivre ni Masquer', () => {
+  it('« Seul » est un bouton à bascule, seul sans point de vue donné ; ni Suivre ni Masquer', () => {
     setup({ solo: true })
     const group = screen.getByRole('group', { name: 'Alpha' })
     const buttons = within(group).getAllByRole('button')
-    expect(buttons.map((b) => b.textContent)).toEqual(['Seul · tout réafficher'])
+    expect(buttons.map((b) => b.textContent)).toEqual(['Tout réafficher'])
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true'])
     expect(screen.queryByRole('button', { name: 'Caméra : suivre' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Masquer' })).toBeNull()
@@ -136,6 +150,18 @@ describe('ReplayPlayerPanelBody — l’action Seul', () => {
     const { props } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Seul' }))
     expect(props.onSolo).toHaveBeenCalledTimes(1)
+  })
+
+  it('« Lire de son côté », à côté de « Seul », prend le point de vue ; grisée quand ce joueur est déjà lu', () => {
+    const onTake = vi.fn()
+    const { unmount } = setup({ takeViewpoint: { current: false, inert: false, onTake } })
+    const group = screen.getByRole('group', { name: 'Alpha' })
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Seul', 'Lire de son côté'])
+    fireEvent.click(screen.getByRole('button', { name: 'Lire de son côté' }))
+    expect(onTake).toHaveBeenCalledTimes(1)
+    unmount()
+    setup({ takeViewpoint: { current: true, inert: false, onTake } })
+    expect(screen.getByRole('button', { name: 'Lire de son côté' }).getAttribute('aria-disabled')).toBe('true')
   })
 
   it('l’infobulle de Seul dit que l’œil d’une tuile réaffiche un joueur', () => {
@@ -281,10 +307,10 @@ describe('ReplayPlayerPanelBody — rien d’inventé', () => {
     expect(within(screen.getByRole('region', { name: 'Grenades lancées' })).getByText('Aucune grenade lancée à cet instant.')).toBeTruthy()
   })
 
-  it('un joueur mort à l’image lue : l’encadré « Éliminé » du bloc, la fiche entière demeure', () => {
+  it('un joueur mort à l’image lue : le décompte à la place des barres, la fiche entière demeure', () => {
     const { container } = setup({ frame: 160, nowMs: 16_000 })
     const bloc = screen.getByRole('region', { name: "À l'instant" })
-    expect(within(bloc).getByText(/Éliminé/i)).toBeTruthy()
+    expect(bloc.querySelector('[data-now-respawn]')?.textContent).toMatch(/Réapparition dans|Hors film/)
     expect(within(bloc).queryByRole('meter')).toBeNull()
     const depuis = screen.getByRole('region', { name: 'Depuis le début du match' })
     expect(within(depuis).queryByText('Vie en cours')).toBeNull()

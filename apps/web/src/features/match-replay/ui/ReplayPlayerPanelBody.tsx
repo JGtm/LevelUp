@@ -5,9 +5,10 @@
  * (`usePlayerInstant`), lu une fois par document et par joueur puis interrogé à chaque image.
  *
  * DE HAUT EN BAS :
- *  - l'IDENTITÉ : pastille de camp, nom, camp, frags / morts / assistances, puis `headEnd` ;
- *  - l'action « Seul » sur la carte (`FicheActions`), un bouton à bascule qui masque tous les autres joueurs ; Suivre
- *    et Masquer sont sur les tuiles et les lignes ; la règle est dans `playerPanelLogic` ;
+ *  - l'IDENTITÉ, collée en haut : pastille de camp, nom (qui ouvre la liste des joueurs), camp, frags / morts / assistances,
+ *    flèches joueur précédent / suivant, puis `headEnd` ; c'est le SÉLECTEUR DE JOUEURS des deux cadres ;
+ *  - les deux actions (`FicheActions`) : « Seul », une bascule qui masque tous les autres joueurs, et « Lire de son côté »,
+ *    qui prend le point de vue ; Suivre et Masquer sont sur les tuiles et les lignes ; la règle est dans `playerPanelLogic` ;
  *  - une région qui DÉFILE (par défaut : `scroll: 'internal'`) : « À l'instant » (`ReplayPlayerNow`), « Depuis le début
  *    du match », « Éliminations par arme », « Antagonistes » (némésis et souffre-douleur du joueur à l'instant),
  *    « Tirs et dégâts », « Grenades lancées », « Ramassages », « Équipement », « Médailles », puis, séparés d'un filet,
@@ -18,8 +19,8 @@
  * joueur sans ligne de feuille n'a pas de totaux ; un joueur dont les tirs ne sont pas lus en entier n'a ni chiffre de
  * tirs, ni score, ni rang.
  *
- * CE QUE LE CORPS NE PORTE PAS : tout ce qui change d'une surface à l'autre — le retour au fil, la fermeture, le
- * sélecteur de joueur, l'écoute d'Échap, le nom accessible de la surface, sa hauteur. Le conteneur donne une colonne
+ * CE QUE LE CORPS NE PORTE PAS : tout ce qui change d'une surface à l'autre — le retour au fil, la fermeture,
+ * l'écoute d'Échap, le nom accessible de la surface, sa hauteur. Le conteneur donne une colonne
  * flex de hauteur bornée (`min-h-0`) et, s'il veut un bouton à droite de l'identité, le passe par `headEnd`. Le corps
  * rend un fragment : ses trois blocs sont les enfants directs du conteneur. Quand le conteneur fait défiler TOUTE la
  * fiche (`scroll: 'outer'`), la région basse ne défile plus d'elle-même et c'est le conteneur qui défile.
@@ -28,7 +29,7 @@
  * focus, Espace reste « Lecture » (`PRESS_GUARDS`). Aucun littéral de couleur : l'encre du camp et les neutres sont
  * des jetons sémantiques.
  */
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode, type UIEvent } from 'react'
 
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
 import { formatClock } from '@/lib/replay/replayLogic'
@@ -39,6 +40,7 @@ import { useReadingAges } from '../hooks/useCardScene'
 import { usePlayerInstant } from '../hooks/usePlayerInstant'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { campInk } from '../model/campInk'
+import { hasScrolled } from '../model/ficheScroll'
 import { COTES_FICHE_INSTANT } from '../model/cotesFicheInstant'
 import type { ReplayFeedEntry } from '../model/killFeedLogic'
 import type { WeaponIconsByKey } from '../model/killSourceIcons'
@@ -57,6 +59,7 @@ import { FicheGestes, FicheTotaux } from './fiche/FicheGroupes'
 import { FicheGrenades, FicheRamassages } from './fiche/FicheLancers'
 import { FicheMedailles } from './fiche/FicheMedailles'
 import { FicheIdentite } from './fiche/FicheIdentite'
+import type { FichePicker } from './fiche/FicheSelecteur'
 import { FicheTirs } from './fiche/FicheTirs'
 import { ReplayPlayerNow } from './ReplayPlayerNow'
 
@@ -83,7 +86,9 @@ export interface ReplayPlayerPanelBodyProps {
   weaponIcons: WeaponIconsByKey
   /** La fabrique des antagonistes du match (`ReplayFrameView.antagonists`) : la fiche lit l'index de son joueur. */
   antagonists: ReplayAntagonists
-  /** « Prendre le point de vue » : ce que la page sait du point de vue pour ce joueur ; absent = pas de bouton. */
+  /** Passer à la fiche d'un autre joueur (clé de roster) : le sélecteur de la rangée d'identité. */
+  onCard: (xuid: string) => void
+  /** « Lire de son côté » : ce que la page sait du point de vue pour ce joueur ; absent = pas de bouton. */
   takeViewpoint?: FicheViewpoint
   /** Ce que le conteneur pose à droite de l'identité (retour, fermeture) ; rien par défaut. */
   headEnd?: ReactNode
@@ -92,6 +97,8 @@ export interface ReplayPlayerPanelBodyProps {
    * place) ou son conteneur (`'outer'` : la région garde sa hauteur naturelle).
    */
   scroll?: 'internal' | 'outer'
+  /** Avec `scroll: 'outer'` : le conteneur dit que le corps a défilé (le filet sous la rangée d'identité). Sans objet sinon. */
+  scrolled?: boolean
 }
 
 /** La région basse du corps, selon qui la fait défiler. */
@@ -102,7 +109,7 @@ const LOWER_CLASS: Record<NonNullable<ReplayPlayerPanelBodyProps['scroll']>, str
 
 export function ReplayPlayerPanelBody({
   player, solo, onSolo, doc, frame, nowMs, playWindow, allegiance, locale,
-  players, feed, weaponIcons, antagonists, takeViewpoint, headEnd, scroll = 'internal',
+  players, feed, weaponIcons, antagonists, onCard, takeViewpoint, headEnd, scroll = 'internal', scrolled: scrolledOuter = false,
 }: ReplayPlayerPanelBodyProps) {
   const t = REPLAY_TEXT[locale]
   const name = cardName(player, t)
@@ -114,6 +121,8 @@ export function ReplayPlayerPanelBody({
   )
   const camp = useMemo(() => playerCampLabel(player, players, t), [player, players, t])
   const totals = useMemo(() => playerMatchTotals(player.board), [player.board])
+  const [scrolledInner, setScrolledInner] = useState(false)
+  const picker: FichePicker = { players, doc, frame, allegiance, selectedXuid: player.xuid, onCard }
 
   return (
     <>
@@ -124,11 +133,17 @@ export function ReplayPlayerPanelBody({
         counters={view.identity}
         surface={scroll}
         locale={locale}
+        picker={picker}
+        scrolled={scroll === 'outer' ? scrolledOuter : scrolledInner}
         headEnd={headEnd}
       />
       <FicheActions name={name} solo={solo} onSolo={onSolo} locale={locale} takeViewpoint={takeViewpoint} />
-      <div className={LOWER_CLASS[scroll]} style={{ gap: COTES_FICHE_INSTANT.ecartSectionsPx[scroll] }}>
-        <ReplayPlayerNow player={player} doc={doc} frame={frame} clock={clock} ages={ages} locale={locale} />
+      <div
+        className={LOWER_CLASS[scroll]}
+        style={{ gap: COTES_FICHE_INSTANT.ecartSectionsPx[scroll] }}
+        onScroll={scroll === 'internal' ? (e: UIEvent<HTMLElement>) => setScrolledInner(hasScrolled(e.currentTarget)) : undefined}
+      >
+        <ReplayPlayerNow player={player} players={players} doc={doc} frame={frame} clock={clock} ages={ages} locale={locale} />
         <FicheDepuisDebut since={view.since} locale={locale} />
         <FicheEliminations kills={view.kills} locale={locale} />
         <FicheAntagonistes player={player} antagonists={antagonists} players={players} allegiance={allegiance} nowMs={nowMs} locale={locale} />

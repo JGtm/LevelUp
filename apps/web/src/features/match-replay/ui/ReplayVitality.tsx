@@ -101,12 +101,11 @@ export function EliminatedBox({
   doc: ReplayDocumentReady
   frame: number
   locale: ReplayLocale
-  /** La hauteur du corps que l'encadré remplit : une ligne à 35, deux lignes à 31. */
+  /** La hauteur du corps que l'encadré remplit : deux lignes à 31. */
   bodyPx: CorpsEncadrePx
   /**
    * Le triplet F/M/A, quand la fiche le CONFIE à l'encadré : sur un corps de 31 le nom occupe
    * seul sa ligne, et le triplet — qui reste visible mort ou vif — descend dans le corps.
-   * Jamais donné sur un corps de 35 (le triplet y vit sur la ligne du nom).
    */
   counters?: ReactNode
 }) {
@@ -124,12 +123,9 @@ interface EliminatedProps {
 
 /**
  * L'ENCADRÉ PAR HAUTEUR DE CORPS — une table fermée sur la cote structurelle du gabarit
- * (`cardGabarit.ts`). 35 (`COTES_BLOC_INSTANT.corpsEliminePx`) : la ligne unique du bloc « À l'instant »
- * (`ReplayPlayerNow`). 31 : la pile à deux lignes de la tuile compacte. Deux composants plutôt qu'un seul
- * truffé de conditions : le DOM du premier ne doit pas bouger d'un attribut.
+ * (`cardGabarit.ts`). 31 : la pile à deux lignes de la tuile compacte, seule forme aujourd'hui.
  */
 const ELIMINATED_BY_BODY: Record<CorpsEncadrePx, (p: EliminatedProps) => ReactElement> = {
-  35: EliminatedRow,
   31: EliminatedStack,
 }
 
@@ -154,40 +150,6 @@ function eliminatedChrome(departed: boolean): { rouge: string; fond: CSSProperti
 function boxLabel(state: PlayerState, t: EliminatedProps['t']): string {
   if (state.departed) return t.presenceLeft
   return state.respawnFrame < 0 ? t.goneLabel : t.eliminatedLabel
-}
-
-/** EliminatedRow — UNE ligne dans un corps de 35 : le mot à gauche, le décompte à droite (rien pour un départ). */
-function EliminatedRow({ state, doc, frame, t }: EliminatedProps): ReactElement {
-  const { rouge, fond } = eliminatedChrome(state.departed)
-  return (
-    <div
-      className="flex h-full items-center justify-between overflow-hidden rounded-sm px-2"
-      style={fond}
-    >
-      <span
-        className="shrink-0 text-[9.5px] font-bold uppercase tracking-[.18em]"
-        style={{ color: rouge }}
-      >
-        {boxLabel(state, t)}
-      </span>
-      {state.departed ? null : state.respawnFrame < 0 ? (
-        // SANS VIE SUIVANTE, LE JOUEUR NE REVIENT PLUS DANS LE FILM — et c'est TOUT ce que la
-        // donnée dit (mort de fin de partie, départ en cours de match, vie jamais nommée). Le
-        // « Réapparition ? » d'avant affirmait une attente qui n'existait pas : un partant
-        // restait « en attente de respawn » jusqu'au bout (retour user 2026-09-02).
-        <span className="min-w-0 truncate font-mono text-[13px] font-bold text-foreground">
-          {t.goneValue}
-        </span>
-      ) : (
-        <span
-          className="shrink-0 font-mono text-[15px] font-bold tabular-nums text-foreground"
-          title={t.respawnIn}
-        >
-          {formatSeconds(frameToMs(state.respawnFrame - frame, doc))}
-        </span>
-      )}
-    </div>
-  )
 }
 
 /**

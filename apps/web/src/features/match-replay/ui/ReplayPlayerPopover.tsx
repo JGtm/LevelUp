@@ -15,8 +15,9 @@
  *
  * POSITION : un portail sur `body` en position fixe (`useAnchoredPanel`) — le plan porte `overflow-hidden`. Le
  * déclencheur est la fiche ouverte (`aria-pressed`), relue à chaque placement : une fiche remontée garde son ancre.
- * La hauteur est bornée par le BAS DU PLAN (la toile) : au-delà, le corps défile en interne, la tête et les actions
- * restent en place.
+ * La hauteur est bornée par le BAS DU PLAN (la toile) : au-delà, le corps défile en interne, la rangée d'identité (avec le
+ * sélecteur de joueurs) et les actions restent en place. La fenêtre ne rogne rien (`overflow` visible) : la liste des joueurs,
+ * ouverte sous la rangée, peut dépasser le corps qui défile.
  *
  * Aucun littéral de couleur : surface, bordures et neutres sont des jetons sémantiques.
  */
@@ -33,7 +34,7 @@ import { useAnchoredPanel } from '../settings/useAnchoredPanel'
 import { ReplayPlayerPanelBody, type ReplayPlayerPanelBodyProps } from './ReplayPlayerPanelBody'
 import { PRESS_GUARDS } from './replayPressGuards'
 
-export interface ReplayPlayerPopoverProps extends Omit<ReplayPlayerPanelBodyProps, 'headEnd' | 'scroll'> {
+export interface ReplayPlayerPopoverProps extends Omit<ReplayPlayerPanelBodyProps, 'headEnd' | 'scroll' | 'scrolled'> {
   onClose: () => void
 }
 
@@ -129,7 +130,7 @@ export function ReplayPlayerPopover({ onClose, ...body }: ReplayPlayerPopoverPro
       data-replay-escape-layer=""
       data-replay-fiche-popover=""
       aria-label={t.playerPanel.labelFmt(cardName(body.player, t))}
-      className="fixed z-50 flex max-w-[calc(100vw-1rem)] flex-col overflow-hidden border border-border bg-popover text-popover-foreground shadow-xl outline-none"
+      className="fixed z-50 flex max-w-[calc(100vw-1rem)] flex-col border border-border bg-popover text-popover-foreground shadow-xl outline-none"
       style={{
         left: pos.left,
         top: pos.top,

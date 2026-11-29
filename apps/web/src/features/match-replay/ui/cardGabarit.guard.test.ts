@@ -87,11 +87,10 @@ describe('garde-rail : les cotes de la fiche vivent dans model/cardGabarit.ts', 
     expect(fautifs).toEqual([])
   })
 
-  it('et le foyer canonique déclare bien les trois gabarits, les cotes du bloc « À l’instant » et celles de la rangée, sans gabarit normal', () => {
+  it('et le foyer canonique déclare bien les gabarits et les cotes de la rangée, sans gabarit normal', () => {
     const src = lire(fichierNomme('cardGabarit.ts'))
     expect(src).not.toMatch(/GABARIT_NORMAL/)
     expect(src).toMatch(/export const GABARIT_COMPACT: CardGabarit/)
-    expect(src).toMatch(/export const COTES_BLOC_INSTANT = /)
     expect(src).toMatch(/export const GABARIT_LIGNE: LigneGabarit/)
     expect(src).toMatch(/export const GABARIT_FICHE_COMPACTE: FicheCompacteGabarit/)
     expect(src).toMatch(/export const COTES_RANGEE = /)

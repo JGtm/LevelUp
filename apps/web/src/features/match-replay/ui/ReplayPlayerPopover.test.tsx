@@ -2,8 +2,10 @@
  * Tests — la fiche du joueur en fenêtre (conteneur `ReplayPlayerPopover`, Cinéma).
  *
  * Ce qu'ils protègent : la fenêtre monte le MÊME corps que la colonne du Standard (mêmes sections, dans le même
- * ordre) ; elle fait 330 px de large, son nom est à 16 px, la tête et les actions restent en place et la partie
- * basse défile d'elle-même quand la fiche dépasse la hauteur de la fenêtre ; la croix et Échap la ferment.
+ * ordre) ; elle fait 330 px de large, son nom est à 15,5 px, la rangée d'identité (avec le sélecteur de joueurs) et les
+ * actions restent en place et la partie basse défile d'elle-même quand la fiche dépasse la hauteur de la fenêtre,
+ * un filet apparaissant sous la rangée dès qu'elle a défilé ; la fenêtre ne rogne rien (la liste des joueurs
+ * s'ouvre sous la rangée) ; la croix et Échap la ferment.
  * Le placement (ancrage, bornes) est couvert par `ReplayPage.fenetre.test.tsx`.
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -27,6 +29,7 @@ function props(over: Partial<ReplayPlayerPopoverProps> = {}): ReplayPlayerPopove
     player: instantPlayer(players, 'A'),
     solo: false,
     onSolo: vi.fn(),
+    onCard: vi.fn(),
     onClose: vi.fn(),
     doc,
     frame: INSTANT_LAST_FRAME,
@@ -57,11 +60,11 @@ describe('fiche en fenêtre — le corps commun', () => {
     ])
   })
 
-  it('330 px de large, nom à 16 px, croix à droite de l’identité, aucune mention d’Échap', () => {
+  it('330 px de large, nom à 15,5 px, croix à droite de l’identité, aucune mention d’Échap', () => {
     render(<ReplayPlayerPopover {...props()} />)
     expect(fenetre().style.width).toBe(`${COTES_FENETRE_FICHE.largeurPx}px`)
     expect(COTES_FENETRE_FICHE.largeurPx).toBe(330)
-    expect(within(fenetre()).getByText('Alpha').style.fontSize).toBe('16px')
+    expect(within(fenetre()).getByText('Alpha').style.fontSize).toBe('15.5px')
     const identite = fenetre().querySelector('[data-fiche-identite]') as HTMLElement
     expect(within(fenetre()).queryByText('Échap')).toBeNull()
     expect(within(identite).getByRole('button', { name: 'Fermer' })).toBeTruthy()
@@ -69,14 +72,39 @@ describe('fiche en fenêtre — le corps commun', () => {
 
   it('la fiche défile dans la fenêtre : tête et actions fixes, partie basse qui défile', () => {
     render(<ReplayPlayerPopover {...props()} />)
-    expect(fenetre().className).toContain('overflow-hidden')
-    const basse = (fenetre().querySelector('[data-replay-player-now]') as HTMLElement).parentElement as HTMLElement
+    // Aucun rognage : la liste des joueurs, ouverte sous la rangée, peut dépasser le corps.
+    expect(fenetre().className).not.toContain('overflow-hidden')
+    const basse = (fenetre().querySelector('[data-replay-player-now]') as HTMLElement).closest('section')?.parentElement as HTMLElement
     expect(basse.className).toContain('overflow-y-auto')
     expect(basse.className).toContain('min-h-0')
     // L'identité et les actions sont hors de la région qui défile.
     expect(basse.contains(fenetre().querySelector('[data-fiche-identite]'))).toBe(false)
     expect(basse.contains(within(fenetre()).getByRole('group', { name: 'Alpha' }))).toBe(false)
     expect(fenetre().style.maxHeight).not.toBe('')
+  })
+
+  it('le sélecteur de joueurs est dans la rangée fixe : le nom ouvre la liste, une flèche change de fiche', () => {
+    const p = props()
+    render(<ReplayPlayerPopover {...p} />)
+    const identite = fenetre().querySelector('[data-fiche-identite]') as HTMLElement
+    fireEvent.click(within(identite).getByRole('button', { name: 'Changer de joueur' }))
+    expect(within(fenetre()).getByRole('listbox', { name: 'Joueurs' })).toBeTruthy()
+    // Échap ferme la liste d'abord, la fenêtre reste.
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(within(fenetre()).queryByRole('listbox')).toBeNull()
+    expect(p.onClose).not.toHaveBeenCalled()
+    fireEvent.click(within(identite).getByRole('button', { name: 'Joueur suivant' }))
+    expect(p.onCard).toHaveBeenCalledTimes(1)
+  })
+
+  it('le filet apparaît sous la rangée dès que la partie basse a défilé', () => {
+    render(<ReplayPlayerPopover {...props()} />)
+    const basse = (fenetre().querySelector('[data-replay-player-now]') as HTMLElement).closest('section')?.parentElement as HTMLElement
+    const rangee = fenetre().querySelector('[data-fiche-identite-rangee]') as HTMLElement
+    expect(rangee.style.boxShadow).toBe('')
+    Object.defineProperty(basse, 'scrollTop', { value: 40, configurable: true })
+    fireEvent.scroll(basse)
+    expect(rangee.style.boxShadow).toBe('0 1px 0 var(--border)')
   })
 
   it('son haut est à 8 px sous le haut du bloc du plan, pas sous la fiche', () => {

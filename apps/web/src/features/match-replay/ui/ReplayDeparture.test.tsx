@@ -85,26 +85,25 @@ describe('l’encadré et le bloc « À l’instant » d’un joueur parti', () 
   const doc = document1('deleted')
 
   it('le bloc « À l’instant » écrit « a quitté la partie » sans « Éliminé » ni « ne revient plus »', () => {
-    const player = buildPlayers(doc, []).find((p) => p.xuid === 'A')!
+    const players = buildPlayers(doc, [])
+    const player = players.find((p) => p.xuid === 'A')!
     const ages = { presence: vitalityPresence(doc), vitalityFade: 60, readingFull: 200 }
-    render(<ReplayPlayerNow player={player} doc={doc} frame={150} clock="0:15" ages={ages} locale="fr" />)
+    render(<ReplayPlayerNow player={player} players={players} doc={doc} frame={150} clock="0:15" ages={ages} locale="fr" />)
     expect(screen.getByText(T.presenceLeft)).toBeTruthy()
     expect(screen.queryByText(T.eliminatedLabel)).toBeNull()
     expect(screen.queryByText(T.goneValue)).toBeNull()
   })
 
-  it('les deux hauteurs d’encadré (35 et 31) disent le départ ; le mort garde « Éliminé » avec son compte', () => {
+  it('l’encadré de la tuile compacte (31) dit le départ ; le mort garde « Éliminé » avec son compte', () => {
     const parti = lecture(doc, 150).state
-    for (const bodyPx of [35, 31] as const) {
-      const vue = render(<EliminatedBox state={parti} doc={doc} frame={150} locale="fr" bodyPx={bodyPx} />)
-      expect(screen.getByText(T.presenceLeft)).toBeTruthy()
-      expect(screen.queryByText(T.eliminatedLabel)).toBeNull()
-      expect(screen.queryByText(T.goneLabel)).toBeNull()
-      vue.unmount()
-    }
+    const vue = render(<EliminatedBox state={parti} doc={doc} frame={150} locale="fr" bodyPx={31} />)
+    expect(screen.getByText(T.presenceLeft)).toBeTruthy()
+    expect(screen.queryByText(T.eliminatedLabel)).toBeNull()
+    expect(screen.queryByText(T.goneLabel)).toBeNull()
+    vue.unmount()
     const mortDoc = document1('released', true, true)
     const mort = lecture(mortDoc, 150).state
-    render(<EliminatedBox state={mort} doc={mortDoc} frame={150} locale="fr" bodyPx={35} />)
+    render(<EliminatedBox state={mort} doc={mortDoc} frame={150} locale="fr" bodyPx={31} />)
     expect(screen.getByText(T.eliminatedLabel)).toBeTruthy()
     expect(screen.getByTitle(T.respawnIn)).toBeTruthy()
     expect(screen.queryByText(T.presenceLeft)).toBeNull()
