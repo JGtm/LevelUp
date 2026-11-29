@@ -663,3 +663,6 @@ piste dont la dépendance est close.
 - 2026-11-29 — D-24 (accord du user pour la régénération du parc). Avant le tag, tous les tests de LevelUp contre le
   décodeur non publié, par l'espace de travail (règle tirée de la v1.6.0) : `go test ./...` complet et vitest complet sur
   `bl29/g2`, en cours. Piste B poussée dans la release.
+- 2026-11-29 — piste B poussée dans la release (`a45eac99c9`) après un refus de la garde de poussée (`lint-no-hardcoded-fields` :
+  un libellé d'axe en dur, remplacé par le dictionnaire de la feature, `a0d60eacec`). Toutes les pistes LevelUp (A à E)
+  sont dans la release ; restent G.2 (montée au tag), G.4 à G.7, F6.3, F7.1, E.11, Z.
