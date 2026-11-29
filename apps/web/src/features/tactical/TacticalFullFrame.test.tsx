@@ -36,6 +36,29 @@ function Banc() {
 const corps = () => screen.getByTestId('tactical-analysis-body')
 const colonne = () => document.getElementById('tactical-colonne-analyse') as HTMLElement
 
+describe('une bascule de cadre annonce un redimensionnement', () => {
+  it('entrer, ouvrir la colonne, la replier, sortir : le panneau ancré et les mesures du plan se refont', () => {
+    render(<Banc />)
+    let annonces = 0
+    const compter = () => {
+      annonces += 1
+    }
+    window.addEventListener('resize', compter)
+    try {
+      fireEvent.click(screen.getByRole('button', { name: t.frame.enter }))
+      expect(annonces).toBe(1)
+      fireEvent.click(screen.getByRole('button', { name: t.frame.analysis }))
+      expect(annonces).toBe(2)
+      fireEvent.click(screen.getByTestId('tactical-colonne-poignee'))
+      expect(annonces).toBe(3)
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(t.frame.exit) }))
+      expect(annonces).toBe(4)
+    } finally {
+      window.removeEventListener('resize', compter)
+    }
+  })
+})
+
 describe('hors plein cadre', () => {
   it('la grille de la page : ni rail ni bouton de repli, la colonne garde sa classe', () => {
     render(<Banc />)

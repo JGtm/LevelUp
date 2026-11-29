@@ -14,7 +14,7 @@
  * ÉCHAP quitte le plein cadre, une couche à la fois (`useDismissable`, la pile des couches : menu des réglages, infobulle, mort
  * choisie d'abord ; la vue pose la couche). Les chaînes viennent de `tactical.frame.*`.
  */
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 import type { TacticalText } from './i18n'
 import { LARGEUR_COLONNE_PX, LARGEUR_RAIL_PX, HAUTEUR_POIGNEE_PX, RETRAIT_POIGNEE_PX } from './pleinCadre.logic'
@@ -115,6 +115,11 @@ export function CorpsDeLaVue({
   occupe: boolean
 }) {
   const ouverte = cadre.plein && cadre.colonneOuverte
+  // Entrer au plein cadre, en sortir, ouvrir ou replier la colonne redimensionnent le plan et déplacent le bouton des réglages sans que la
+  // fenêtre change : on l'annonce, comme le rejeu à chaque bascule de cadre (le panneau ancré se recale, les mesures du plan se refont).
+  useEffect(() => {
+    window.dispatchEvent(new Event('resize'))
+  }, [cadre.plein, ouverte])
   let classe = classeColonne
   if (cadre.plein) classe = ouverte ? COLONNE_PLEIN : 'hidden'
   return (
