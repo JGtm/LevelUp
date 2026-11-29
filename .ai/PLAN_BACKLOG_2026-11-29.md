@@ -479,3 +479,8 @@ piste dont la dépendance est close.
   paquets `ok`, code de sortie 0. Revue du pool (piste D) : test `AIMDHalvesAccountBudget` encore instable en répétition
   isolée sous Windows (horloge grossière), fenêtre de retrait plus large que le commentaire ; corrections groupées avec
   le second relecteur. Piste C lancée (Sonnet) dans `LevelUp-wt-bl29-c`.
+- 2026-11-29 — revue adversariale de la piste D (deux relecteurs Sonnet) : 8 constats recevables (aucun P0 ni P1), 23
+  conditions tenues. Retenus et renvoyés à l'agent : test du pool encore instable ; fenêtre de retrait du consentement
+  jusqu'au re-scan ; compteur des coups d'envoi faux sur V2, sur les lots relus du journal et au réimport (le compte doit
+  suivre l'insertion réelle au registre) ; assistance Halo 5 doublée quand l'alias arrive entre deux passes (régression
+  du retrait du DELETE) ; commentaires faux. Aucun constat jeté.
