@@ -9,6 +9,7 @@ import {
   draftFromLimit,
   limitFromDraft,
   sameLimit,
+  todayUtc,
 } from './historyLimit.logic'
 
 describe('draftFromLimit', () => {
@@ -44,6 +45,18 @@ describe('limitFromDraft', () => {
     for (const bad of ['', '0', '-3', '2.5', 'abc', String(HISTORY_LIMIT_MAX_MATCHES + 1)]) {
       expect(limitFromDraft({ kind: 'last', since: '', matches: bad })).toEqual({ ok: false, issue: 'matches_invalid' })
     }
+  })
+})
+
+describe('limitFromDraft — date postérieure au jour courant', () => {
+  it('une date future est refusée, aujourd’hui et le passé sont permis', () => {
+    expect(limitFromDraft({ kind: 'since', since: '2026-12-02', matches: '' }, '2026-12-01')).toEqual({ ok: false, issue: 'since_future' })
+    expect(limitFromDraft({ kind: 'since', since: '2026-12-01', matches: '' }, '2026-12-01').ok).toBe(true)
+    expect(limitFromDraft({ kind: 'since', since: '2020-01-01', matches: '' }, '2026-12-01').ok).toBe(true)
+  })
+
+  it('le jour courant est celui d’UTC, comme le serveur', () => {
+    expect(todayUtc(new Date('2026-12-01T23:30:00-05:00'))).toBe('2026-12-02')
   })
 })
 

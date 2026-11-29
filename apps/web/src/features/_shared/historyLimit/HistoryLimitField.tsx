@@ -7,7 +7,7 @@
 import { Input } from '@/components/ui/input'
 import type { Locale } from '@/lib/i18n/locale'
 
-import { type HistoryLimitDraft, type HistoryLimitIssue, type HistoryLimitKind } from './historyLimit.logic'
+import { todayUtc, type HistoryLimitDraft, type HistoryLimitIssue, type HistoryLimitKind } from './historyLimit.logic'
 import { getHistoryLimitText } from './historyLimitText'
 
 interface HistoryLimitFieldProps {
@@ -53,9 +53,10 @@ export function HistoryLimitField({ value, onChange, locale, idPrefix, disabled,
           <Input
             id={`${idPrefix}-limit-since`}
             type="date"
+            max={todayUtc()}
             value={value.since}
             onChange={(e) => onChange({ ...value, since: e.target.value })}
-            aria-invalid={issue === 'since_missing' || issue === 'since_invalid'}
+            aria-invalid={issue === 'since_missing' || issue === 'since_invalid' || issue === 'since_future'}
           />
         </div>
       )}

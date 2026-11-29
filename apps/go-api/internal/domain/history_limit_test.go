@@ -3,6 +3,7 @@ package domain
 import (
 	"errors"
 	"testing"
+	"time"
 )
 
 func TestHistoryLimit_Normalized(t *testing.T) {
@@ -15,6 +16,7 @@ func TestHistoryLimit_Normalized(t *testing.T) {
 		{"tout", HistoryLimit{Kind: HistoryLimitAll}, HistoryLimit{Kind: HistoryLimitAll}},
 		{"depuis une date", HistoryLimit{Kind: HistoryLimitSince, Since: " 2026-01-05 "}, HistoryLimit{Kind: HistoryLimitSince, Since: "2026-01-05"}},
 		{"derniers matchs", HistoryLimit{Kind: HistoryLimitLast, Matches: 100}, HistoryLimit{Kind: HistoryLimitLast, Matches: 100}},
+		{"aujourd'hui", HistoryLimit{Kind: HistoryLimitSince, Since: time.Now().UTC().Format("2006-01-02")}, HistoryLimit{Kind: HistoryLimitSince, Since: time.Now().UTC().Format("2006-01-02")}},
 		{"borne haute", HistoryLimit{Kind: HistoryLimitLast, Matches: HistoryLimitMaxMatches}, HistoryLimit{Kind: HistoryLimitLast, Matches: HistoryLimitMaxMatches}},
 	}
 	for _, c := range valid {
@@ -29,6 +31,8 @@ func TestHistoryLimit_Normalized(t *testing.T) {
 	}{
 		{"genre inconnu", HistoryLimit{Kind: "depuis"}},
 		{"date illisible", HistoryLimit{Kind: HistoryLimitSince, Since: "05/01/2026"}},
+		{"date future", HistoryLimit{Kind: HistoryLimitSince, Since: "2999-01-01"}},
+		{"demain", HistoryLimit{Kind: HistoryLimitSince, Since: time.Now().UTC().AddDate(0, 0, 1).Format("2006-01-02")}},
 		{"date vide", HistoryLimit{Kind: HistoryLimitSince}},
 		{"zéro match", HistoryLimit{Kind: HistoryLimitLast}},
 		{"trop de matchs", HistoryLimit{Kind: HistoryLimitLast, Matches: HistoryLimitMaxMatches + 1}},

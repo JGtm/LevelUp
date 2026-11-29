@@ -44,7 +44,7 @@ func TestTitleSyncHandler_LimiteDHistorique(t *testing.T) {
 
 	// Limite invalide : 400 sans appel au port.
 	before := len(f.calls)
-	for _, bad := range []string{`{"kind":"since","since":"demain"}`, `{"kind":"last","matches":0}`, `{"kind":"all","matches":4}`} {
+	for _, bad := range []string{`{"kind":"since","since":"demain"}`, `{"kind":"since","since":"2999-01-01"}`, `{"kind":"last","matches":0}`, `{"kind":"all","matches":4}`} {
 		if w := patch(bad); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "history_limit_invalid") {
 			t.Errorf("%s : %d %s, want 400 history_limit_invalid", bad, w.Code, w.Body.String())
 		}

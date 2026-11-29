@@ -61,6 +61,10 @@ func (l HistoryLimit) Normalized() (HistoryLimit, error) {
 		if err != nil {
 			return HistoryLimit{}, fmt.Errorf("%w: date %q (attendu AAAA-MM-JJ)", ErrInvalidHistoryLimit, l.Since)
 		}
+		if d.After(time.Now().UTC()) {
+			// Le jour courant (UTC) est permis ; une date postérieure ne porte sur aucun match.
+			return HistoryLimit{}, fmt.Errorf("%w: date %s dans le futur", ErrInvalidHistoryLimit, l.Since)
+		}
 		return HistoryLimit{Kind: HistoryLimitSince, Since: d.Format(historyLimitDateLayout)}, nil
 	case l.Kind == HistoryLimitLast:
 		if l.Since != "" {

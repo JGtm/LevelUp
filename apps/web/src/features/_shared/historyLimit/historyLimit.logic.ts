@@ -24,7 +24,7 @@ export interface HistoryLimitDraft {
 export const ALL_HISTORY_DRAFT: HistoryLimitDraft = { kind: 'all', since: '', matches: '' }
 
 /** Ce qui manque ou déborde dans une saisie. */
-export type HistoryLimitIssue = 'since_missing' | 'since_invalid' | 'matches_invalid'
+export type HistoryLimitIssue = 'since_missing' | 'since_invalid' | 'since_future' | 'matches_invalid'
 
 export type HistoryLimitParse = { ok: true; limit: HistoryLimit } | { ok: false; issue: HistoryLimitIssue }
 
@@ -44,12 +44,18 @@ function isRealDate(day: string): boolean {
 }
 
 /** Le corps de la requête pour un brouillon, ou ce qui l'en empêche. Les champs étrangers au genre sont écartés. */
-export function limitFromDraft(draft: HistoryLimitDraft): HistoryLimitParse {
+/** Le jour courant en UTC (AAAA-MM-JJ), celui que le serveur compare : une date postérieure n'a aucun match. */
+export function todayUtc(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10)
+}
+
+export function limitFromDraft(draft: HistoryLimitDraft, today: string = todayUtc()): HistoryLimitParse {
   if (draft.kind === 'all') return { ok: true, limit: { kind: 'all' } }
   if (draft.kind === 'since') {
     const since = draft.since.trim()
     if (since === '') return { ok: false, issue: 'since_missing' }
     if (!isRealDate(since)) return { ok: false, issue: 'since_invalid' }
+    if (since > today) return { ok: false, issue: 'since_future' }
     return { ok: true, limit: { kind: 'since', since } }
   }
   const text = draft.matches.trim()

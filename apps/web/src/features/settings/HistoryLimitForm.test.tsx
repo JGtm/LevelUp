@@ -114,6 +114,19 @@ describe('Réglage de la profondeur d’historique', () => {
     expect(patches).toHaveLength(0)
   })
 
+  it('une date de début postérieure à aujourd’hui n’est pas envoyée ; le champ est borné à aujourd’hui', async () => {
+    serveur()
+    renderWithProviders(<SyncNowCard />)
+    await screen.findByTestId('history-limit')
+    fireEvent.click(screen.getByRole('radio', { name: 'Depuis le…' }))
+    const champ = screen.getByLabelText('Date de début')
+    expect(champ).toHaveAttribute('max', new Date().toISOString().slice(0, 10))
+    fireEvent.change(champ, { target: { value: '2999-01-01' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('postérieure à aujourd’hui')
+    expect(patches).toHaveLength(0)
+  })
+
   it('revenir à « Tout l’historique » envoie la limite « all »', async () => {
     etat = titre({ kind: 'last', matches: 200 }, 'Les 200 derniers matchs')
     serveur()

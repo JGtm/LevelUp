@@ -49,6 +49,7 @@ const FR: HistoryLimitText = {
   issues: {
     since_missing: 'Choisir une date de début.',
     since_invalid: 'La date de début n’est pas valide.',
+    since_future: 'La date de début ne peut pas être postérieure à aujourd’hui.',
     matches_invalid: 'Le nombre de matchs doit être un entier de 1 à 50 000.',
   },
   setupTitle: 'Profondeur de l’historique',
@@ -72,6 +73,7 @@ const EN: HistoryLimitText = {
   issues: {
     since_missing: 'Pick a start date.',
     since_invalid: 'The start date is not valid.',
+    since_future: 'The start date cannot be after today.',
     matches_invalid: 'The number of matches must be a whole number from 1 to 50,000.',
   },
   setupTitle: 'History depth',
