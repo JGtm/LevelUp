@@ -359,7 +359,14 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 - [~] F4.5 (étape 0 : le lâcher à l'image de la reprise est corrigé et testé dans le décodeur depuis la v1.5.0,
       `replay/usage_summary_owners.go:119` ; l'écart des poses vient de la lecture stricte du site : item C.7) Équipement :
       une seule règle des deux côtés (décodeur et `rosterLogic`).
-- [ ] F4.6 (S) Part de C.6 qui relève du décodeur, s'il y en a une.
+- [!] F4.6 (S) Part de C.6 qui relève du décodeur, s'il y en a une.
+      Sous-piste `morts` (Sonnet), aucun code : le document est fidèle au film. Des 128 fins « corps supprimé » isolées, 68
+      sont des morts que le film prouve déjà (mort du kill-feed, compte à rebours, santé à zéro), 60 n'ont aucune preuve.
+      `084a804d` : mort écrite (santé à 0, compte à rebours), seul le nom de la victime manque, que cette version du jeu
+      n'écrit pas. Un dégât élevé n'est pas une preuve (`dc0d9e19`). `deletionsUnproven` : 96 = un seul film
+      (`1c4c63c2`), 105 sur 7 films au parc (chronique corrigée en F6). Décision du pilote : la santé à zéro (`vitals[].dead`)
+      devient la troisième preuve du site (C.6) ; pas de champ neuf au décodeur (doublon de `vitals`) ; pas d'instrument
+      pour la cause du lâcher absent (R-3).
 
 ### F5 — outillage, tests, documentation
 
@@ -562,3 +569,5 @@ piste dont la dépendance est close.
 - 2026-11-29 — revue adversariale de la piste C (un relecteur Sonnet) : aucun défaut de comportement, 9 conditions tenues,
   un constat retenu (deux en-têtes de commentaire faux sur la ligne « mort », règle 17), renvoyé à l'agent. La piste C
   se rebase sur la release après la fusion de la piste « fonds de carte » de l'autre session.
+- 2026-11-29 — F4.6 close `[!]` sans code (fidélité du document prouvée) ; la santé à zéro du film renvoyée à la piste C
+  comme troisième preuve de mort ; correction de la chronique (`deletionsUnproven`) transmise à l'intégration F6.
