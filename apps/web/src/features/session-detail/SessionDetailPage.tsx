@@ -19,7 +19,7 @@
  * Le profil de participation reste en miroir (axe a droite a gauche / a gauche a droite).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PAGE_HEADER_TABS_HEIGHT_REM } from '@/components/foundations/pageHeaderLogic'
+import { useStickyTopBelowFilters } from '@/components/shell/useStickyTopBelowFilters'
 import { useNavigate, useParams, useSearch, useRouter } from '@tanstack/react-router'
 import { useTitleSlug } from '@/lib/title-routing'
 
@@ -107,26 +107,10 @@ export function SessionDetailPage() {
     locale,
   )
 
-  // En-tête L3 sticky : il doit se coller SOUS le bandeau des filtres (SoloFiltersBar, lui-même
-  // sticky top-0 dans le même conteneur de scroll). On mesure la hauteur réelle de ce bandeau (sibling
-  // précédent du root de la page dans PlayerLayout, repéré par son rôle `navigation`) et on
-  // l'applique en `top` — sinon les deux se chevauchent à top-0 et le header L3 disparaît derrière le
-  // bandeau au scroll. Le sibling précédent peut aussi être l'en-tête de page : ignoré.
+  // En-tête L3 sticky : il se colle SOUS la ligne d'onglets de l'en-tête de page puis sous le bandeau
+  // des filtres (mesuré par le hook, partagé avec les autres pages à collant sous les filtres).
   const rootRef = useRef<HTMLDivElement>(null)
-  const [navHeight, setNavHeight] = useState(0)
-  // Sous la ligne d'onglets collante de l'en-tête de page, puis sous le bandeau des filtres.
-  const stickyTop = `calc(${PAGE_HEADER_TABS_HEIGHT_REM}rem + ${navHeight}px)`
-  useEffect(() => {
-    const root = rootRef.current
-    if (!root) return
-    const nav = root.previousElementSibling as HTMLElement | null
-    if (!nav || nav.getAttribute('role') !== 'navigation') return
-    const update = () => setNavHeight(nav.offsetHeight)
-    update()
-    const ro = new ResizeObserver(update)
-    ro.observe(nav)
-    return () => ro.disconnect()
-  }, [data])
+  const stickyTop = useStickyTopBelowFilters(rootRef)
 
   // Échelle PARTAGÉE A/B (mode comparaison) : bornes communes calculées une fois depuis les
   // deux sessions, passées aux DEUX colonnes → graphes directement comparables. Drawer fermé
