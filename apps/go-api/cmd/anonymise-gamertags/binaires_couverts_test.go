@@ -55,8 +55,13 @@ var binairesCouverts = []binaireCouvert{
 	{regexp.MustCompile(`^replay/testdata/degats_[0-9a-f]{8}\.bin\.gz$`),
 		"messages de degat : index de joueur du film et unite blessee, aucun champ xuid (golden_degats_test.go) ; " +
 			"codec encodeDegats"},
-	{regexp.MustCompile(`^(damageeffects|medalname|reponsesdejeu)/data/LICENSE-libfilmshell$`),
-		"texte de la licence MIT de libfilmshell, livre avec les tables reprises : aucun identifiant de joueur"},
+	{regexp.MustCompile(`^(damageeffects|medalname|reponsesdejeu|internal/variantoption)/data/LICENSE-libfilmshell$|^internal/grammar/testdata/LICENSE-libfilmshell$`),
+		"texte de la licence MIT de libfilmshell, livre avec les tables reprises (dont les noms d options de la variante, v1.7.0) : " +
+			"aucun identifiant de joueur ; octets identiques a ceux de damageeffects/data/LICENSE-libfilmshell, deja couvert"},
+	{regexp.MustCompile(`^replay/testdata/(repliques|gestes|vitalites|collages|apparence)_[0-9a-f]{8}\.bin\.gz$`),
+		"cinq canaux figes du complement des entrees (decodeur v1.7.0) : libs/film/replay TestGoldenCanauxPorteDesXuidsFictifs " +
+			"(chaque fichier decompresse et decode par le codec de production : chaque xuid au registre fictif ; aucune suite de " +
+			"seize chiffres ASCII dans le fichier decompresse)"},
 	{regexp.MustCompile(`^internal/grammar/testdata/fuzz/FuzzFilmRecordReaders/seed_[0-9]+$`),
 		"payloads de records de la mini-bobine fictive, sans table d identite ; mesure du 2026-11-08, " +
 			"0 des 420 originaux apres decodage des graines"},
@@ -97,7 +102,8 @@ var serveurDeLaCoquilleNonSuivi = regexp.MustCompile(`^desktop/src-tauri/binarie
 
 // fichierNonSuivi dit si `rel` (relatif a la racine balayee) est une sortie que git ne suit pas.
 func fichierNonSuivi(rel string) bool {
-	return sortiesDeCINonSuivies.MatchString(rel) || serveurDeLaCoquilleNonSuivi.MatchString(rel)
+	// `.git` a la racine d'une brique clonee en worktree est un FICHIER (lien vers le depot), jamais un fichier du depot publie.
+	return rel == ".git" || sortiesDeCINonSuivies.MatchString(rel) || serveurDeLaCoquilleNonSuivi.MatchString(rel)
 }
 
 // couvertureDuBinaire rend la ligne de `liste` qui couvre `rel`, ou -1.
@@ -186,7 +192,7 @@ func TestLesBinairesDeAppsSontCouverts(t *testing.T) {
 // fichier sans extension hors liste sont signales, un fichier texte et un film liste ne le sont pas.
 func TestLaListeDesBinairesVoitUnBinaireNeuf(t *testing.T) {
 	dossier := t.TempDir()
-	for _, f := range []string{"a.go", "film/chunk_00.bin", "neuf.dat", "sans_extension", "replay/testdata/fuzz/FuzzDecodeFilmFactsFile/seed_00", "go-api/baseline_reste.jsonl", "go-api/coverage.reste.raw"} {
+	for _, f := range []string{"a.go", "film/chunk_00.bin", "neuf.dat", "sans_extension", "replay/testdata/fuzz/FuzzDecodeFilmFactsFile/seed_00", "go-api/baseline_reste.jsonl", "go-api/coverage.reste.raw", ".git"} {
 		ecrire(t, filepath.Join(dossier, filepath.FromSlash(f)), "x")
 	}
 	sans, couverts, err := binairesSansCouverture(dossier, extensionsTexte, binairesCouverts)
