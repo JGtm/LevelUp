@@ -90,6 +90,7 @@ import { paintReplayFrame, type ReplaySceneInputs } from '../layers/replayRender
 import { useReplayTiming } from '../hooks/useReplayTiming'
 import { useReplayRelief } from '../hooks/useReplayRelief'
 import { useReplayView, type ReplayMapBackgroundLayer } from '../hooks/useReplayView'
+import { FOLD_MS } from '../hooks/useFoldPresence'
 import { useReplayViewport } from '../hooks/useReplayViewport'
 import type { ReplayFullscreen } from '../hooks/useReplayFullscreen'
 import type { ReplayFrameControl } from '../hooks/useReplayFrame'
@@ -262,7 +263,7 @@ export function ReplayCanvas({
   const { clockRef, tick: clockTick } = useReplayClock({ doc, playWindow, publish: playbackStore.publish })
 
   // CE QUE L'ÉCRAN OFFRE (useReplayViewport) ; ce que la carte en retient, c'est useReplayView.
-  const { width, freeHeight } = useReplayViewport(containerRef, canvasRef)
+  const { width, freeHeight, refitting } = useReplayViewport(containerRef, canvasRef)
   // L'OBJET DE RÉGLAGES RESTE ENTIER (2026-08-28) : le panneau de la vue en consomme la quasi-totalité ;
   // le dessin ne lit que les valeurs — d'où cette destructuration-là (cf. useReplayViewMenu).
   const settings = useReplaySettings()
@@ -625,8 +626,15 @@ export function ReplayCanvas({
           ref={canvasRef}
           className="block"
           // LA BOÎTE D'ÉCRAN, PAS LA TAILLE DE DESSIN : pendant un export la toile se dessine en
-          // 16:9 et `contain` l'y inscrit sans la déformer (cf. `ReplayView.screen`).
-          style={{ width: screen.width || '100%', height: screen.height, objectFit: 'contain' }}
+          // 16:9 et `contain` l'y inscrit sans la déformer (cf. `ReplayView.screen`). Quand une zone se replie
+          // (`refitting`), la boîte rejoint sa nouvelle hauteur en `FOLD_MS` : la scène est dessinée une fois, à la
+          // hauteur finale, et `contain` la grossit sans la déformer pendant le trajet.
+          style={{
+            width: screen.width || '100%',
+            height: screen.height,
+            objectFit: 'contain',
+            transition: refitting ? `height ${FOLD_MS}ms ease` : undefined,
+          }}
           {...hoverHandlers([placements.hover, weaponPads, flags, groundWeapons, vehicles], drag)}
         />
         {/* Les infobulles des CINQ calques survolables (cf. ReplayCanvasTips). */}

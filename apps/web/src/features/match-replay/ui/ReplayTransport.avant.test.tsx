@@ -21,6 +21,9 @@
  * SEUL AUTRE ÉCART ASSUMÉ : sur la rangée du point de vue, une
  * élimination se pose dans la moitié haute (`top-0.5`) et une mort dans la moitié basse (`top-[14px]`), au lieu de
  * `top-2` pour les deux. Les trois fixtures portent ce seul changement de classe, rien d autre.
+ *
+ * TROISIÈME ÉCART ASSUMÉ : les pistes sont posées dans une enveloppe repliable en douceur (`ReplayTracksFold`, `[data-replay-fold]`
+ * et son premier enfant). La comparaison l'ouvre côté rendu et exige le même HTML pour tout le reste.
  */
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -141,10 +144,20 @@ function sansUnique(html: string, selecteur: string): string {
   return gabarit.innerHTML
 }
 
-/** Le rendu actuel et la fixture d'avant, chacun privé de ce qui les distingue : le groupe d'icônes de cadre, l'ancien bouton de plein écran. */
+/** Le HTML privé de l'enveloppe repliable des pistes : son contenu prend sa place. */
+function sansEnveloppeRepliable(html: string): string {
+  const gabarit = document.createElement('div')
+  gabarit.innerHTML = html
+  for (const pli of gabarit.querySelectorAll('[data-replay-fold]')) {
+    pli.replaceWith(...(pli.firstElementChild?.childNodes ?? []))
+  }
+  return gabarit.innerHTML
+}
+
+/** Le rendu actuel et la fixture d'avant, chacun privé de ce qui les distingue : le groupe d'icônes de cadre, l'ancien bouton de plein écran, l'enveloppe repliable. */
 function comparables(rendu: HTMLElement, avant: string) {
   return {
-    actuel: sansUnique(rendu.innerHTML, '[data-replay-frame-buttons]'),
+    actuel: sansUnique(sansEnveloppeRepliable(rendu.innerHTML), '[data-replay-frame-buttons]'),
     ancien: sansUnique(avant, 'button[aria-label="Plein écran"]'),
   }
 }

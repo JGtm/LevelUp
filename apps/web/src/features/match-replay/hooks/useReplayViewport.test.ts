@@ -15,6 +15,7 @@
  * 4. LA CONVERGENCE. Ajuster la hauteur change la hauteur du conteneur, donc réveille le
  *    `ResizeObserver` : si la seconde mesure ne retombait pas sur la première, la boucle ne
  *    s'arrêterait jamais.
+ * 6. LES ZONES REPLIABLES : le chrome est compté à leur état final, et leur changement remesure sans délai.
  * 5. LES DEUX SOURCES D'ÉVÉNEMENTS. Rétrécir une fenêtre en HAUTEUR seulement ne change pas la
  *    largeur du conteneur : sans l'écoute de `resize`, rien ne se passerait.
  */
@@ -26,8 +27,10 @@ import {
   CANVAS_HEIGHT_DEFAULT,
   CANVAS_HEIGHT_MIN,
 } from './useReplayView'
+import { FOLD_ATTR, FOLD_MS, FOLD_OPEN_ATTR } from './useFoldPresence'
 import {
   fitCanvasHeight,
+  foldChromeShift,
   useReplayViewport,
   VIEWPORT_BOTTOM_MARGIN,
   VIEWPORT_HEIGHT_STEP,
@@ -225,5 +228,81 @@ describe('useReplayViewport', () => {
       vi.advanceTimersByTime(VIEWPORT_SETTLE_MS * 4)
     })
     expect(result.current.freeHeight).toBe(before)
+  })
+})
+
+/** Une zone repliable dans le conteneur : sa hauteur du moment, celle de son contenu, son état cible. */
+function addFold(open: boolean, current: number, natural: number): HTMLElement {
+  const fold = document.createElement('div')
+  fold.setAttribute(FOLD_ATTR, '')
+  fold.setAttribute(FOLD_OPEN_ATTR, String(open))
+  const inner = document.createElement('div')
+  fold.appendChild(inner)
+  Object.defineProperty(fold, 'offsetHeight', { configurable: true, get: () => current })
+  Object.defineProperty(inner, 'scrollHeight', { configurable: true, get: () => natural })
+  host.appendChild(fold)
+  return fold
+}
+
+describe('foldChromeShift — le chrome compté à l’état final des zones repliables', () => {
+  it('sans zone : aucun écart', () => {
+    expect(foldChromeShift(host)).toBe(0)
+  })
+
+  it('ouverte et arrivée : aucun écart', () => {
+    addFold(true, 100, 100)
+    expect(foldChromeShift(host)).toBe(0)
+  })
+
+  it('en train de se replier : la hauteur du moment est retirée', () => {
+    addFold(false, 60, 100)
+    expect(foldChromeShift(host)).toBe(-60)
+  })
+
+  it('en train de s’ouvrir : la hauteur du contenu est ajoutée', () => {
+    addFold(true, 0, 100)
+    expect(foldChromeShift(host)).toBe(100)
+  })
+})
+
+describe('useReplayViewport — le repli d’une zone', () => {
+  it('replier remesure sans délai, compte la zone à zéro et signale le trajet de la boîte', async () => {
+    window.innerHeight = 800
+    const fold = addFold(true, 100, 100)
+    const { result } = renderViewport()
+    const before = result.current.freeHeight
+    expect(result.current.refitting).toBe(false)
+
+    await act(async () => {
+      fold.setAttribute(FOLD_OPEN_ATTR, 'false')
+      await Promise.resolve()
+    })
+    expect(result.current.freeHeight).toBe(fitCanvasHeight(800 - TOP - (CHROME - 100) - VIEWPORT_BOTTOM_MARGIN))
+    expect(result.current.freeHeight).toBeGreaterThan(before)
+    expect(result.current.refitting).toBe(true)
+
+    act(() => {
+      vi.advanceTimersByTime(FOLD_MS + VIEWPORT_SETTLE_MS)
+    })
+    expect(result.current.refitting).toBe(false)
+  })
+
+  it('mouvement réduit demandé : la hauteur suit, aucun trajet n’est signalé', async () => {
+    const matchMedia = window.matchMedia
+    window.matchMedia = ((q: string) => ({ ...matchMedia(q), matches: true })) as typeof window.matchMedia
+    try {
+      window.innerHeight = 800
+      const fold = addFold(true, 100, 100)
+      const { result } = renderViewport()
+      const before = result.current.freeHeight
+      await act(async () => {
+        fold.setAttribute(FOLD_OPEN_ATTR, 'false')
+        await Promise.resolve()
+      })
+      expect(result.current.freeHeight).toBeGreaterThan(before)
+      expect(result.current.refitting).toBe(false)
+    } finally {
+      window.matchMedia = matchMedia
+    }
   })
 })

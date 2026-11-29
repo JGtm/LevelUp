@@ -52,6 +52,8 @@ import { useEffect, useState, type RefObject } from 'react'
 
 import { observeSize } from '@/lib/layout/observeSize'
 
+import { FOLD_ATTR, FOLD_MS, FOLD_OPEN_ATTR } from './useFoldPresence'
+import { useReducedMotion } from './useReducedMotion'
 import {
   CANVAS_HEIGHT_CEILING,
   CANVAS_HEIGHT_DEFAULT,
@@ -70,6 +72,12 @@ export interface ReplayViewport {
   width: number
   /** Hauteur que l'écran laisse au terrain, entre le plancher et le plafond dur. */
   freeHeight: number
+  /**
+   * Vrai pendant que le terrain rejoint sa nouvelle hauteur après le repli ou le dépliage d'une zone (`FOLD_ATTR`) :
+   * l'écran peut animer la hauteur de la boîte de la toile (jamais la scène : elle est dessinée une fois, à la hauteur finale).
+   * Toujours faux quand le mouvement réduit est demandé.
+   */
+  refitting: boolean
 }
 
 /**
@@ -82,6 +90,21 @@ export interface ReplayViewport {
 export function fitCanvasHeight(free: number): number {
   const stepped = Math.floor(free / VIEWPORT_HEIGHT_STEP) * VIEWPORT_HEIGHT_STEP
   return Math.min(Math.max(stepped, CANVAS_HEIGHT_MIN), CANVAS_HEIGHT_CEILING)
+}
+
+/**
+ * Ce que les zones repliables du conteneur ajoutent ou retirent au chrome pour qu'il soit compté à l'ÉTAT FINAL : pour
+ * chacune, sa hauteur cible (celle de son contenu si elle s'ouvre, zéro si elle se replie) moins sa hauteur du moment.
+ * Hors transition l'écart est nul ; pendant, la mesure reste celle que le terrain aura une fois la zone arrivée.
+ */
+export function foldChromeShift(el: HTMLElement): number {
+  let shift = 0
+  for (const fold of el.querySelectorAll<HTMLElement>(`[${FOLD_ATTR}]`)) {
+    const inner = fold.firstElementChild as HTMLElement | null
+    const target = fold.getAttribute(FOLD_OPEN_ATTR) === 'true' && inner ? inner.scrollHeight : 0
+    shift += target - fold.offsetHeight
+  }
+  return shift
 }
 
 /**
@@ -141,10 +164,12 @@ export function useReplayViewport(
   canvasRef: RefObject<HTMLElement | null>,
   origin?: (el: HTMLElement) => HTMLElement | null,
 ): ReplayViewport {
-  const [viewport, setViewport] = useState<ReplayViewport>({
+  const animated = !useReducedMotion()
+  const [viewport, setViewport] = useState<Pick<ReplayViewport, 'width' | 'freeHeight'>>({
     width: 0,
     freeHeight: CANVAS_HEIGHT_DEFAULT,
   })
+  const [refitting, setRefitting] = useState(false)
 
   useEffect(() => {
     const el = ref.current
@@ -154,7 +179,7 @@ export function useReplayViewport(
     function measure() {
       if (!el) return
       const painted = canvasRef.current?.getBoundingClientRect().height ?? 0
-      const chrome = Math.max(el.offsetHeight - painted, 0)
+      const chrome = Math.max(el.offsetHeight - painted + foldChromeShift(el), 0)
       const next = {
         width: Math.max(Math.floor(el.getBoundingClientRect().width), 0),
         freeHeight: fitCanvasHeight(freeSpaceFor(el, chrome, origin?.(el) ?? null)),
@@ -172,16 +197,32 @@ export function useReplayViewport(
       timer = window.setTimeout(measure, VIEWPORT_SETTLE_MS)
     }
 
+    // UNE ZONE QUI SE REPLIE OU S'OUVRE REMESURE TOUT DE SUITE, sans le délai : son état cible est connu dès le changement,
+    // et la mesure le compte déjà (`foldChromeShift`). Le terrain reçoit sa hauteur finale une fois, la boîte l'y rejoint
+    // en `FOLD_MS` ; les mesures que la transition réveille ensuite retombent sur la même valeur et ne changent rien.
+    let refitTimer = 0
+    function refit() {
+      measure()
+      if (!animated) return
+      setRefitting(true)
+      window.clearTimeout(refitTimer)
+      refitTimer = window.setTimeout(() => setRefitting(false), FOLD_MS + VIEWPORT_SETTLE_MS)
+    }
+
     measure()
     // Sans observateur (jsdom), `resize` et la mesure initiale restent.
     const stopObserving = observeSize(el, settle)
+    const folds = typeof MutationObserver === 'undefined' ? null : new MutationObserver(refit)
+    folds?.observe(el, { attributes: true, subtree: true, attributeFilter: [FOLD_OPEN_ATTR] })
     window.addEventListener('resize', settle)
     return () => {
       window.clearTimeout(timer)
+      window.clearTimeout(refitTimer)
       stopObserving()
+      folds?.disconnect()
       window.removeEventListener('resize', settle)
     }
-  }, [ref, canvasRef, origin])
+  }, [ref, canvasRef, origin, animated])
 
-  return viewport
+  return { ...viewport, refitting }
 }

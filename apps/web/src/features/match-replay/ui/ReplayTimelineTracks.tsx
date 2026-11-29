@@ -100,6 +100,7 @@ import { ReplayMarkTrack } from './ReplayMarkTrack'
 import { ReplayMediaLightbox } from './ReplayMediaLightbox'
 import { ReplayPlayhead } from './ReplayPlayhead'
 import { ReplayAbsenceShade, ReplayPresenceShade } from './ReplayPresenceShade'
+import { ReplayTracksFold } from './ReplayTracksFold'
 import { ReplayViewpointSelect } from './ReplayViewpointSelect'
 import { TIMELINE_GRID_COLUMNS } from './replayTimelineGrid'
 import type { AbsenceStep, PresenceShade } from '../model/presenceTrackLogic'
@@ -204,7 +205,7 @@ export function ReplayTimelineTracks({
     // propriété personnalisée n'hérite que vers le bas. Rien dans le typage ne relie l'écriture
     // et cette pose : c'est un test qui le fait (`ReplayTimelineTracks.test.tsx`).
     <div className="relative" data-replay-cursor-host="">
-      {tracksExpanded && (
+      <ReplayTracksFold open={tracksExpanded}>
         <div className="relative mb-[5px] grid items-center gap-y-[5px]" style={TIMELINE_GRID_COLUMNS}>
           {antagonistBand}
           {/* LE LIBELLÉ DE LA PREMIÈRE RANGÉE EST LA COMMANDE (cf. l'en-tête) : c'est là qu'on
@@ -303,7 +304,7 @@ export function ReplayTimelineTracks({
               des pistes, et il ne vit qu'ici — repliée, la frise n'a rien à traverser. */}
           <ReplayPlayhead />
         </div>
-      )}
+      </ReplayTracksFold>
 
       <div className="grid items-center" style={TIMELINE_GRID_COLUMNS}>
         <TracksToggle

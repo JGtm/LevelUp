@@ -62,6 +62,11 @@ describe('garde-rail : orientation et plan des murs câblés dans le canvas', ()
     expect(canvas()).toMatch(/const mapImage = relief\.background/)
   })
 
+  it('la boîte de la toile ne s’anime qu’au repli d’une zone : la transition de hauteur suit `refitting`, jamais un état permanent', () => {
+    expect(canvas()).toMatch(/const \{ width, freeHeight, refitting \} = useReplayViewport\(/)
+    expect(canvas()).toContain('transition: refitting ?')
+  })
+
   it('le plan des murs n’est cuit que quand son interrupteur est allumé et que le fond n’est pas déjà le plan', () => {
     expect(canvas()).toContain("const wallPlanOn = isWallPlanDrawn(showWallPlan, mapImage?.variante ?? 'rendu')")
     expect(canvas()).toContain('plan: wallPlanOn ? (mapImage?.plan ?? null) : null')
