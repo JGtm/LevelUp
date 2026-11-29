@@ -485,9 +485,9 @@ const plafondSurfaceFacade = 181 // 2026-11-22 — decodeur v1.5.0 : 182 - 2 (de
 //	                                           replique de Spartan (instant, joueur, son, nom court) que le document servi
 //	                                           projette (`service/replayview`) depuis que l ecran les lit. Aucun retrait.
 //	343  montee du decodeur v1.7.0 (2026-11-29)     base 342 re-mesuree sur `11cd1b53b5`. +2 -1 : `replay.EntreeDuDrapeauAvecScripts` et
-//	                                           `replay.ScriptsDuFilm` remplacent `replay.EntreeDuDrapeau` dans `replaybuild` : les scripts de
+//	                                           `replay.ScriptsDuFilm` remplacent `EntreeDuDrapeau` dans `replaybuild` : les scripts de
 //	                                           mode du film fondent le verdict du drapeau (un film de grande bataille a rafales periodiques
-//	                                           reste sinon sans pont d identite). Un retrait : `replay.EntreeDuDrapeau`, qui n est plus cite.
+//	                                           reste sinon sans pont d identite). Un retrait : `EntreeDuDrapeau`, qui n est plus cite sous le prefixe `replay`.
 const plafondSurfaceReplay = 343 // 2026-11-29 — decodeur v1.7.0 : 342 + 2 - 1 ; cf. l historique ci-dessus
 
 // plafondsParFamilleFacade — la surface de la facade VENTILEE PAR PAQUET D ORIGINE.
