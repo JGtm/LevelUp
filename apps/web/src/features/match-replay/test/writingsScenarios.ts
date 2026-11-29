@@ -163,7 +163,7 @@ export const SCENES: Scene[] = [
 ]
 
 /** Les paramètres d'une image rejouée. */
-export interface Shot {
+export interface SceneShot {
   width: number
   height: number
   zoom: number
@@ -179,7 +179,7 @@ export interface Shot {
 const FONT_RATIO = 0.55
 const inkOf = (text: string, sizePx: number, k: number) => text.length * sizePx * FONT_RATIO * k
 
-function project(s: Scene, shot: Shot, x: number, y: number): { x: number; y: number } {
+function project(s: Scene, shot: SceneShot, x: number, y: number): { x: number; y: number } {
   const fit = Math.min(shot.width / MAP_W, shot.height / MAP_H) * 0.96
   const sc = fit * shot.zoom
   const dx = (x - s.focus[0]) * sc
@@ -197,7 +197,7 @@ export interface BuiltScene {
 }
 
 /** inputOf : l'entrée de `layoutWritings` pour une scène, comme la toile la construirait. */
-export function inputOf(s: Scene, shot: Shot): BuiltScene {
+export function inputOf(s: Scene, shot: SceneShot): BuiltScene {
   const k = shot.k
   const c = WRITING_COTES
   const m = 8

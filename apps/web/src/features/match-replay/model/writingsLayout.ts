@@ -13,6 +13,7 @@
  * Tout est en pixels de toile : l'appelant fournit des positions et des tailles déjà multipliées par la
  * densité `k`, que la fonction applique à ses propres cotes (écrites en pixels d'écran).
  */
+import type { XY } from '../../../lib/replay/replayLogic'
 import {
   fragOrder,
   ORDER_BUBBLE,
@@ -46,25 +47,20 @@ export const WRITING_COTES = {
   bubble: { padX: 9, slot: 12, slotGap: 6, lineH: 15, lineExtra: 7, gap: 7.9, radius: 6, tailBase: 9, tailMin: 5, tailMax: 12, tailTouch: 2, leaderMin: 3.5 },
 } as const
 
-export interface Point {
-  x: number
-  y: number
-}
-
 /** Un pion dessiné : de quoi construire sa zone interdite. `edge` = bord extérieur de tout ce qu'il dessine. */
-export interface LayoutPawn extends Point {
+export interface LayoutPawn extends XY {
   edge: number
 }
 
 /** Le tueur ou la victime du frag mis en valeur ; `plateW` nul = pas de plaque (nom inconnu). */
-export interface LayoutActor extends Point {
+export interface LayoutActor extends XY {
   id: string
   role: 'killer' | 'victim'
   edge: number
   plateW: number
 }
 
-export interface LayoutBubble extends Point {
+export interface LayoutBubble extends XY {
   key: string
   slot: number | null
   edge: number
@@ -74,7 +70,7 @@ export interface LayoutBubble extends Point {
   ageMs: number
 }
 
-export interface LayoutName extends Point {
+export interface LayoutName extends XY {
   key: string
   slot: number | null
   /** Distance du centre du pion au haut du nom (bord du pion, plus l'écart, plus la ligne du véhicule). */
@@ -101,7 +97,7 @@ export interface Leader {
   y2: number
 }
 
-export interface Bracket extends Point {
+export interface Bracket extends XY {
   id: string
   half: number
 }
@@ -163,7 +159,7 @@ export function bracketHalf(edge: number, k: number, apartFromOther: number | nu
 }
 
 /** La pointe d'une ligne de rappel : de `from` vers `to`, arrêtée à `endR` de `to` ; `null` si déjà plus près. */
-export function leaderTo(from: Point, to: Point, endR: number): (Leader & { d: number }) | null {
+export function leaderTo(from: XY, to: XY, endR: number): (Leader & { d: number }) | null {
   const dx = to.x - from.x
   const dy = to.y - from.y
   const d = Math.hypot(dx, dy)
@@ -173,12 +169,12 @@ export function leaderTo(from: Point, to: Point, endR: number): (Leader & { d: n
 }
 
 /** Le point de `r` le plus proche de `p`. */
-function nearestOn(r: Box, p: Point): Point {
+function nearestOn(r: Box, p: XY): XY {
   return { x: clamp(p.x, r.x, r.x + r.w), y: clamp(p.y, r.y, r.y + r.h) }
 }
 
 /** La queue d'une bulle `r` vers le pion `a` : le côté tourné vers lui, jamais dans un coin arrondi. */
-function tailFor(r: Box, a: Point, edge: number, k: number): BubbleTail {
+function tailFor(r: Box, a: XY, edge: number, k: number): BubbleTail {
   const c = WRITING_COTES.bubble
   const dxs = a.x < r.x ? r.x - a.x : a.x > r.x + r.w ? a.x - (r.x + r.w) : 0
   const dys = a.y < r.y ? r.y - a.y : a.y > r.y + r.h ? a.y - (r.y + r.h) : 0
@@ -204,7 +200,7 @@ function tailFor(r: Box, a: Point, edge: number, k: number): BubbleTail {
 }
 
 /** Le côté opposé à l'autre acteur ; pions superposés : le tueur dessus, la victime dessous. */
-function awayFrom(me: LayoutActor, other: LayoutActor | undefined): Point {
+function awayFrom(me: LayoutActor, other: LayoutActor | undefined): XY {
   if (!other) return { x: 0, y: 1 }
   const dx = me.x - other.x
   const dy = me.y - other.y
