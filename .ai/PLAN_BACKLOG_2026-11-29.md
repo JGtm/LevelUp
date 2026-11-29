@@ -630,3 +630,11 @@ piste dont la dépendance est close.
   P2. Retenus : une seule définition de « match mesuré » sur les trois surfaces ; un zéro mesuré affiché comme tel ; six
   totaux servis sans lecteur sur la Synthèse (règle 18). Écarté par le pilote : une période sans aucun match n'est pas un
   point de l'axe, comme la courbe des issues. Piste E poussée dans la release (CI de C verte, de E en cours).
+- 2026-11-29 — G.2 rendue (`bl29/g2`, require inchangé, workspace sur `dec-v170-f6`) : `replay-equiv` refigé, 20 identiques ;
+  gates verts. Gate du corpus ROUGE : 16 PERTE, 3 FAUX, instruits ligne à ligne (`dec-v170-recup/g2/gate_corpus.md`).
+  Pertes : surtout des compteurs neufs classés en échec par la table de polarité de G.2 ; restent quatre vies de plus
+  (F4.1), des gestes sans joueur (F3.3), deux points non établis. Décisions du pilote : compteurs neufs de ventilation et
+  de télémétrie en neutre (règle écrite et testée), gestes sans joueur instruits d'abord, second passage unique. Les trois
+  FAUX (vie de plus de `c75f33b8` en mode à manches, vie de deux images de `111fa685`, deux replis du drapeau déclenchés
+  sur `4f77afc1` désormais reconnu) seront soumis au user. Les outils ignorent `film_archive_dir` : copie de 28 films et
+  de deux bases dans le worktree de G.2 (à retirer à la clôture). Piste B fusionnée dans l'intégration, gates en cours.
