@@ -266,9 +266,17 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       lecteur qui ignore le nom neuf ne doit pas lire 0) : fait à l'intégration F6.1.
 - [x] F1.4 (S) `gaugeReads` et compteurs de rejet de la jauge sur la même base (schéma). `gaugeWalkReads` existait ; `gaugeReadsPlaced` ajouté :
       259 + 247 = 506 = 7 + 18 + 0 + 481 sur `390b1de5` (recontrôlé par le pilote dans le document).
-- [ ] F1.5 (M à L) Marqueurs d'objectifs : la lettre des zones de `piste/bl-zones` intégrée, état et équipe des marqueurs
+- [x] F1.5 (M à L) Marqueurs d'objectifs : la lettre des zones de `piste/bl-zones` intégrée, état et équipe des marqueurs
       publiés, deux compteurs de couverture, compteur d'accord avec le rang dans `coverage.zones` ; compteurs de zones des
       anciens builds bornés par build (lecteur Go des définitions, Rust de Den en témoin, crédit).
+      Sous-piste `zones` (commits `573ff61`, `aa2b2bb`) : contrôle de la lettre copié de `piste/bl-zones` ; `coverage.zones`
+      gagne marqueurs, lettres lues, accordées, sans rattachement ; 24 films de Bases décodés (plafond), 72 lettres sur 72
+      accordées, `zoneStates` identique à l'octet sur 27 films, films hors zones identiques (recontrôlé : 29 tests neufs
+      verts, aucun xuid, compteurs relus dans un document). Calque neuf `zoneMarkers[]` (lettre, équipe qui tient, équipe
+      qui capture) ; faits persistés 31 -> 32. Lecteur des définitions d'emplacements `[x]` (identique au témoin de Den sur
+      47 films, présent aussi sur 1.8 à 1.11) ; compteurs bornés par build `[!]` (les deux films visés n'ont pas
+      d'identification) ; composant `i19` `[!]` (largeur non prouvée, inutile au contrôle). Les 53 autres films de Bases se
+      mesurent après G.6.
 - [x] F1.6 (déjà fait par la v1.6.0, étape 0 : la passe du verdict de mode lit sur un essai et n'adopte ses diagnostics que
       sur un film à drapeau, `replay/build_objectives_live.go:156-167`, recontrôlé par le pilote) Compteur des émissions
       jetées gonflé hors Drapeau : enregistreur à part pour la passe du verdict de mode.
@@ -381,6 +389,11 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       (`TestChaqueRevisionEgaleSonGolden/objectives`), `replay` (`TestDocumentShapeMatchesGolden`) ; `objectives.Rev` monte.
       Rouges attendus de `score` : `TestProfileRevSuitLaCoucheProfil`, `TestChaqueRevisionEgaleSonGolden/profile` ;
       `profile.Rev` monte.
+      Rouges attendus de `zones` : `TestGrammarRevSuitLaGrammaire`, `TestProfileRevSuitLaCoucheProfil`,
+      `TestChaqueRevisionEgaleSonGolden` (`/profile`, `/grammar`), `TestDocumentShapeMatchesGolden`, `TestGoldenAssembly`,
+      `TestGoldenBuildsAssembly`, `TestGrainesDeFaitsPortentDesXuidsFictifs` (graines au schéma 31 : `-update-graines-faits`),
+      `TestCalquesCouvrentTousLesChampsRacineCuits` (deux lignes de `layers.go`, fragment prêt). Une seule montée de
+      `SchemaDesFaits` à la fusion des sous-pistes.
 - [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
@@ -484,3 +497,5 @@ piste dont la dépendance est close.
   jusqu'au re-scan ; compteur des coups d'envoi faux sur V2, sur les lots relus du journal et au réimport (le compte doit
   suivre l'insertion réelle au registre) ; assistance Halo 5 doublée quand l'alias arrive entre deux passes (régression
   du retrait du DELETE) ; commentaires faux. Aucun constat jeté.
+- 2026-11-29 — sous-piste `zones` rendue et recontrôlée : F1.5 fait (deux parties `[!]` prouvées). Piste A : sept
+  corrections de revue commitées, gate en cours.
