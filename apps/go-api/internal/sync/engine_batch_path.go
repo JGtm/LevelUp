@@ -121,6 +121,10 @@ func (e *SyncEngine) submitMatchAsBatch(
 		// Erreur ignoree (tests minimaux : table absente) → on garde le
 		// comportement legacy (compte comme insert).
 	}
+	// Un match déjà au registre n'est pas réécrit : son coup d'envoi n'est pas compté une seconde fois.
+	if matchAlreadyExists {
+		batch.OnPersisted = nil
+	}
 
 	// Chemin ASYNC (queue + worker) si batchQueue non-nil. Sinon SYNC direct.
 	if e.batchQueue != nil {
@@ -165,6 +169,9 @@ func (e *SyncEngine) submitMatchAsBatch(
 			return fmt.Errorf("submitMatchAsBatch player: %w", err)
 		}
 		observability.IncCounterT(ctxkeys.TitleSlug(ctx), "persist_player_total_ok")
+		if batch.OnPersisted != nil {
+			batch.OnPersisted() // chemin direct : écrit, on compte (la file le fait au worker)
+		}
 	}
 
 	// Alias xuid→gamertag : plus d'écriture vers le store global xbox_aliases

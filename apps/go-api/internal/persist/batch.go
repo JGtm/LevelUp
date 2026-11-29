@@ -57,6 +57,12 @@ type MatchBatch struct {
 
 	// Données pour metadata.duckdb (rare, nil si pas d'update mappings).
 	Metadata *MetadataBatch `json:"metadata,omitempty"`
+
+	// OnPersisted : appelé une fois par le worker quand ce batch est écrit (après la persistance, avant
+	// d'être oublié), jamais sur un échec. Sert à compter à l'écriture acquittée ce qui était compté à la
+	// production du batch. Hors du WAL : un batch relu après un arrêt (RecoverPending) n'a pas de crochet,
+	// ce qu'il représente n'est alors pas compté.
+	OnPersisted func() `json:"-"`
 }
 
 // SharedBatch contient les écritures pour shared_matches_v2.duckdb

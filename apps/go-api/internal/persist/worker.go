@@ -183,6 +183,9 @@ func (w *Worker) handle(ctx context.Context, batch *MatchBatch) {
 	}
 
 	w.queue.RecordPersistResult(true) // reset circuit-breaker
+	if batch.OnPersisted != nil {
+		batch.OnPersisted()
+	}
 	if w.OnPersistOK != nil {
 		w.OnPersistOK()
 	}

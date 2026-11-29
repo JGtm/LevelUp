@@ -1,10 +1,12 @@
 package kickoff
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"levelup/go-api/internal/analysis/timeline"
+	"levelup/go-api/internal/observability"
 )
 
 func at(base time.Time, s float64) *time.Time {
@@ -302,5 +304,22 @@ func TestResolve_TempsDeJeuIntactSurDureeFausse(t *testing.T) {
 	}
 	if len(p.TimePlayed) != 0 {
 		t.Fatalf("temps de jeu = %+v : la durée est fausse, les valeurs rangées ne bougent pas", p.TimePlayed)
+	}
+}
+
+// Le compteur d'un coup d'envoi de la synchronisation ne bouge qu'à l'appel du crochet rendu (l'écriture
+// acquittée par la file), pas à la résolution.
+func TestObserveResolvedAtAck_ComptePlusTard(t *testing.T) {
+	const titre = "titre_test_ack_coup_d_envoi"
+	nom := prefixeSource + "film_total"
+	k := timeline.Kickoff{Source: timeline.KickoffSourceFilm, OffsetMs: 1000}
+
+	ack := ObserveResolvedAtAck(context.Background(), titre, "m1", k)
+	if got := observability.LoadCounterT(titre, nom); got != 0 {
+		t.Fatalf("compteur à la résolution = %d, attendu 0 : le compte attend l'écriture", got)
+	}
+	ack()
+	if got := observability.LoadCounterT(titre, nom); got != 1 {
+		t.Fatalf("compteur après l'écriture = %d, attendu 1", got)
 	}
 }

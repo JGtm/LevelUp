@@ -256,6 +256,12 @@ func (b *BatchBuilder) AddModeNameTranslations(rows []ModeNameTranslationInsert)
 	return b
 }
 
+// SetOnPersisted pose le crochet appelé par le worker quand le batch est écrit (cf. MatchBatch.OnPersisted).
+func (b *BatchBuilder) SetOnPersisted(fn func()) *BatchBuilder {
+	b.batch.OnPersisted = fn
+	return b
+}
+
 // Build retourne le MatchBatch immuable. Le builder ne doit plus être
 // utilisé après Build (state non-clear par design — créer un nouveau
 // builder pour un autre batch).

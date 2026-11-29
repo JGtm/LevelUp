@@ -222,6 +222,7 @@ func buildBatchFromFetchedMatchCtx(
 	applyIsWithFriends(enrichment, fm.Participants, xuid, fm.FriendXUIDs)
 	builder.SetEnrichment(enrichment)
 
+	builder.SetOnPersisted(fm.KickoffAck)
 	batch := builder.Build()
 	slog.DebugContext(ctx, "collect: batch built",
 		"match_id", fm.MatchID,

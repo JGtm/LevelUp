@@ -16,10 +16,10 @@ import (
 
 // Compteurs expvar (ADR 0009), par titre. Ils comptent des coups d'envoi RÉSOLUS ET RANGÉS : un plan
 // qui change quelque chose et que le persisteur a écrit (publication d'un rejeu, rattrapage), ou une
-// résolution à l'insertion d'un match de la synchronisation ou de l'import ([ObserveResolved]), comptée
-// AVANT l'insertion — la file d'écriture l'acquitte plus tard, donc une insertion qui échoue est comptée
-// et le match revient au cycle suivant. Une simulation, ou un rattrapage qui retrouve ce que
-// la base porte déjà, ne les touche pas.
+// résolution à l'insertion d'un match de la synchronisation ([ObserveResolvedAtAck], comptée quand la file
+// d'écriture acquitte le lot) ou de l'import ([ObserveResolved], comptée après son insertion directe).
+// Une insertion qui échoue n'est pas comptée. Une simulation, ou un rattrapage qui retrouve ce que la
+// base porte déjà, ne les touche pas.
 const (
 	// prefixeSource + source + "_total" : coups d'envoi résolus et rangés (plan écrit, ou résolution à
 	// l'insertion d'un match), par source retenue.
@@ -47,19 +47,26 @@ func sourceLabel(s timeline.KickoffSource) string {
 	return string(s)
 }
 
-// ObserveResolved journalise et compte un coup d'envoi RÉSOLU à l'insertion d'un match (synchronisation,
-// import) : la source retenue, l'issue de l'estimation quand elle a été jouée (une seule arrivée,
-// arrivées dispersées, rejet) et le refus d'un coup d'envoi du rejeu hors de la fenêtre du match. Le
-// compte est fait à la résolution, AVANT l'insertion : elle part par une file qui l'acquitte plus tard,
-// et l'appelant ne connaît pas son issue. Une insertion qui échoue est donc comptée, puis le match se
-// résout de nouveau (et se recompte) au cycle suivant.
+// ObserveResolved journalise et compte un coup d'envoi RÉSOLU d'un match que l'appelant vient d'insérer
+// (import) : la source retenue, l'issue de l'estimation quand elle a été jouée (une seule arrivée,
+// arrivées dispersées, rejet) et le refus d'un coup d'envoi du rejeu hors de la fenêtre du match.
 func ObserveResolved(ctx context.Context, titleSlug, matchID string, k timeline.Kickoff) {
 	countKickoff(titleSlug, k)
 	logResolution(ctx, titleSlug, matchID, k)
 }
 
-// countKickoff compte un coup d'envoi résolu et rangé : après l'écriture d'un plan ([Persist]), ou à la
-// résolution d'un match à l'insertion ([ObserveResolved], avant elle ; cf. les compteurs ci-dessus).
+// ObserveResolvedAtAck journalise tout de suite le coup d'envoi résolu d'un match de la synchronisation et
+// rend le crochet qui le COMPTE : l'appelant le pose sur le lot (persist.MatchBatch.OnPersisted), le worker
+// de la file l'appelle quand le lot est écrit. Une insertion qui échoue n'est pas comptée, et le match se
+// résout de nouveau au cycle suivant. Un lot relu du journal après un arrêt n'a pas de crochet : son coup
+// d'envoi n'est pas compté.
+func ObserveResolvedAtAck(ctx context.Context, titleSlug, matchID string, k timeline.Kickoff) func() {
+	logResolution(ctx, titleSlug, matchID, k)
+	return func() { countKickoff(titleSlug, k) }
+}
+
+// countKickoff compte un coup d'envoi résolu et rangé : après l'écriture d'un plan ([Persist]), ou à
+// l'insertion d'un match ([ObserveResolved], [ObserveResolvedAtAck] ; cf. les compteurs ci-dessus).
 func countKickoff(titleSlug string, k timeline.Kickoff) {
 	observability.IncCounterT(titleSlug, prefixeSource+sourceLabel(k.Source)+"_total")
 	if k.Estimate != "" {

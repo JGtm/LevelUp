@@ -348,3 +348,25 @@ func TestBuildBatchFromFetchedMatch_NoPveStats_BatchPVENil(t *testing.T) {
 		t.Errorf("batch.PVE doit être nil (PveStats absent), got %+v", batch.PVE)
 	}
 }
+
+// Le crochet de comptage du coup d'envoi du match part avec son lot : il est posé sur le lot, que le worker
+// de la file appelle à l'écriture.
+func TestBuildBatchFromFetchedMatch_PorteLeCrochetDuCoupDEnvoi(t *testing.T) {
+	appels := 0
+	fm := &fetchedMatch{MatchID: "m1", Registry: sampleRegistry("m1"), KickoffAck: func() { appels++ }}
+
+	batch, err := buildBatchFromFetchedMatch(fm, "halo_infinite", "TestPlayer", "xuid1")
+	if err != nil {
+		t.Fatalf("buildBatchFromFetchedMatch: %v", err)
+	}
+	if batch.OnPersisted == nil {
+		t.Fatal("le lot doit porter le crochet du coup d'envoi")
+	}
+	if appels != 0 {
+		t.Fatalf("crochet appelé %d fois à la construction, attendu 0", appels)
+	}
+	batch.OnPersisted()
+	if appels != 1 {
+		t.Fatalf("crochet appelé %d fois, attendu 1", appels)
+	}
+}
