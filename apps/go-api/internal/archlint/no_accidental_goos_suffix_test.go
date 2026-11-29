@@ -18,8 +18,8 @@
 // Un fichier `.go` du module dont le nom se termine par un suffixe GOOS ou GOARCH connu, sauf s'il
 // est dans l'allowlist ci-dessous — c'est-a-dire s'il EST reellement propre a une plateforme.
 //
-// Un fichier legitime reste legitime : l'allowlist en porte cinq, tous des adaptateurs systeme
-// Windows verifies. Un fichier qui n'a rien de specifique a une plateforme se renomme (le lot des
+// Un fichier legitime reste legitime : l'allowlist ne porte que des adaptateurs systeme
+// Windows (appels Win32, registre) verifies un a un. Un fichier qui n'a rien de specifique a une plateforme se renomme (le lot des
 // bornes a rendu `round_windows.go` -> `round_bounds.go`).
 package archlint
 
