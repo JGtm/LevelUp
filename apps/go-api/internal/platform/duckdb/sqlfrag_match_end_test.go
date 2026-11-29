@@ -28,6 +28,9 @@ func TestSQLMatchEndMs_DebutPlusDuree(t *testing.T) {
 			TIMESTAMP '2025-06-01 14:10:00', TIMESTAMPTZ '2025-06-01 12:10:00+00', 600)`,
 		// Sans début UTC : le début naïf est lu en UTC.
 		`INSERT INTO match_registry VALUES ('sans_utc', TIMESTAMP '2026-06-01 12:00:00', NULL, NULL, NULL, 600)`,
+		// Durée à 0 : traitée comme absente, repli sur l'heure de fin (jamais une fenêtre vide).
+		`INSERT INTO match_registry VALUES ('duree_nulle', TIMESTAMP '2026-06-01 12:00:00', TIMESTAMPTZ '2026-06-01 12:00:00+00',
+			TIMESTAMP '2026-06-01 12:08:00', TIMESTAMPTZ '2026-06-01 12:08:00+00', 0)`,
 		// Sans durée : repli sur l'heure de fin du registre.
 		`INSERT INTO match_registry VALUES ('sans_duree', TIMESTAMP '2026-06-01 12:00:00', TIMESTAMPTZ '2026-06-01 12:00:00+00',
 			TIMESTAMP '2026-06-01 12:09:00', TIMESTAMPTZ '2026-06-01 12:09:00+00', NULL)`,
@@ -38,10 +41,11 @@ func TestSQLMatchEndMs_DebutPlusDuree(t *testing.T) {
 	}
 	const jun2026, jun2025 = int64(1780315200000), int64(1748779200000) // 2026-06-01 12:00 UTC, 2025-06-01 12:00 UTC
 	want := map[string]int64{
-		"avec_ecart": jun2026 + 600_000,
-		"ancienne":   jun2025 + 600_000,
-		"sans_utc":   jun2026 + 600_000,
-		"sans_duree": jun2026 + 540_000,
+		"avec_ecart":  jun2026 + 600_000,
+		"ancienne":    jun2025 + 600_000,
+		"sans_utc":    jun2026 + 600_000,
+		"sans_duree":  jun2026 + 540_000,
+		"duree_nulle": jun2026 + 480_000,
 	}
 	rows, err := db.Query(`SELECT match_id, ` + sqlfrag.SQLMatchEndMs("") + ` FROM match_registry`)
 	if err != nil {

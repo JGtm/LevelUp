@@ -95,7 +95,7 @@ func SQLT0Ms(alias string) string {
 
 // SQLMatchEndMs rend la fin du JEU d'un match en millisecondes epoch : le début canonique plus la durée du
 // match (`duration_seconds`), ce que dit la chronologie des temps forts (le dernier tombe en médiane 1,3 s avant
-// elle). L'heure de fin du registre (`end_time_utc`, `end_time`) n'est que le repli d'un match sans durée : l'API la
+// elle). L'heure de fin du registre (`end_time_utc`, `end_time`) n'est que le repli d'un match sans durée (absente ou à 0 : une durée nulle ferait une fenêtre vide) : l'API la
 // donne APRÈS l'écran de fin, environ 29 s plus tard sur une partie sur cinq, donc un lecteur qui borne une fenêtre
 // de jeu sur elle compte une queue vide. Les lecteurs d'une borne de fin du jeu passent par ce fragment ;
 // `archlint/match_end_fragment_test.go` interdit la lecture directe de l'heure de fin pour cet usage.
@@ -104,7 +104,7 @@ func SQLMatchEndMs(alias string) string {
 	if alias != "" {
 		prefix = alias + "."
 	}
-	return "COALESCE(CASE WHEN " + prefix + "duration_seconds IS NOT NULL THEN epoch_ms(" + SQLStartTimeCanonical(alias) +
+	return "COALESCE(CASE WHEN COALESCE(" + prefix + "duration_seconds, 0) > 0 THEN epoch_ms(" + SQLStartTimeCanonical(alias) +
 		") + " + prefix + "duration_seconds * 1000 END, epoch_ms(" + prefix + "end_time_utc), epoch_ms(" + prefix + "end_time))"
 }
 
