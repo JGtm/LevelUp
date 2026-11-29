@@ -256,6 +256,20 @@ describe('l’étage et la coupe', () => {
     expect(screen.getByTestId('tactical-plan-frame').querySelector('img')).toHaveStyle({ visibility: 'hidden' })
   })
 
+  it('une coupe active se voit panneau fermé : la pastille « Étage : Étage 1 » sur le plan, sans infobulle, rien sous « Tout »', () => {
+    rendre()
+    expect(screen.queryByTestId('tactical-plan-etage-actif')).toBeNull()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 1' }))
+    const pastille = screen.getByTestId('tactical-plan-etage-actif')
+    expect(pastille).toHaveTextContent('Étage : Étage 1')
+    expect(pastille).not.toHaveAttribute('title')
+    expect(screen.getByTestId('tactical-plan-frame').contains(pastille)).toBe(true)
+    fireEvent.click(etage().getByRole('radio', { name: 'Bas' }))
+    expect(screen.getByTestId('tactical-plan-etage-actif')).toHaveTextContent('Étage : Bas')
+    fireEvent.click(etage().getByRole('radio', { name: 'Tout' }))
+    expect(screen.queryByTestId('tactical-plan-etage-actif')).toBeNull()
+  })
+
   it('une autre carte repart de « Tout » (la coupe n’est jamais persistée)', () => {
     const { unmount } = rendre()
     fireEvent.click(etage().getByRole('radio', { name: 'Étage 1' }))

@@ -91,3 +91,19 @@ export function IndicateurDeLecture({ t, etat, fondEnAttente }: { t: TacticalTex
   return null
 }
 
+
+/**
+ * PastilleDEtage — l'étage coupé, dit sur le plan : une coupe active se voit panneau des réglages fermé. Une pastille sans infobulle, dans
+ * l'angle bas gauche du cadre (le pavé de zoom est à droite, la mention « Mise à jour… » en haut) ; rien sans coupe.
+ */
+export function PastilleDEtage({ t, etage }: { t: TacticalText; etage: string | null }) {
+  if (etage === null) return null
+  return (
+    <span
+      className="pointer-events-none absolute bottom-2 left-2 z-[2] inline-flex h-[22px] items-center rounded-full border border-border bg-card/90 px-2.5 text-[11px] text-muted-foreground"
+      data-testid="tactical-plan-etage-actif"
+    >
+      {t.settings.floorChip(etage)}
+    </span>
+  )
+}

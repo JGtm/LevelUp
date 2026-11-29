@@ -33,7 +33,6 @@ export const tacticalManifest = {
   "tactical.frame.enter": { fr: "Plein cadre", en: "Full frame" },
   "tactical.frame.exit": { fr: "Quitter le plein cadre", en: "Exit full frame" },
   "tactical.frame.exit_key": { fr: "Échap", en: "Esc" },
-  "tactical.frame.map_menu": { fr: "Changer de carte", en: "Change map" },
   "tactical.layer.killers": { fr: "Tueurs", en: "Killers" },
   "tactical.layer.victims": { fr: "Victimes", en: "Victims" },
   "tactical.maps.empty_title": { fr: "Aucune carte jouée", en: "No map played" },

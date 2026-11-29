@@ -1151,7 +1151,3 @@ en = "Collapse the analysis"
 [tactical.frame.analysis]
 fr = "Analyse"
 en = "Analysis"
-
-[tactical.frame.map_menu]
-fr = "Changer de carte"
-en = "Change map"

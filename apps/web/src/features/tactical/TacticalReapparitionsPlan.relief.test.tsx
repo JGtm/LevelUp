@@ -144,6 +144,13 @@ describe('TacticalReapparitionsPlan — le fond Relief et la coupe par étage', 
     expect(zonesRecues()).toBe('2')
   })
 
+  it('une coupe active se voit panneau fermé : la pastille de l’étage est sur le plan', () => {
+    rendre()
+    expect(screen.queryByTestId('tactical-plan-etage-actif')).toBeNull()
+    fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Étage 2' }))
+    expect(screen.getByTestId('tactical-plan-etage-actif')).toHaveTextContent('Étage : Étage 2')
+  })
+
   it('la coupe module le fond : la toile du relief remplace l’image', () => {
     rendre()
     fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Étage 1' }))

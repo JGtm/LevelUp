@@ -89,7 +89,6 @@ export function getTacticalSettingsText(m: Formateur) {
       analysis: m('tactical.frame.analysis'),
       analysisOpen: m('tactical.frame.analysis_open'),
       analysisClose: m('tactical.frame.analysis_close'),
-      mapMenu: m('tactical.frame.map_menu'),
     },
   }
 }

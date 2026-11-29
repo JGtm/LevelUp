@@ -12,6 +12,7 @@
  */
 import { useMemo, useRef } from 'react'
 
+import { RELIEF_VIEW_TEXT } from '@/components/map-relief/text'
 import { SectionCard } from '@/components/ui/section-card'
 import { titleWithInfo } from '@/components/ui/title-with-info'
 import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
@@ -34,12 +35,13 @@ import {
   type ZoneProposee,
 } from './reapparitions.logic'
 import { BoutonsDuCadre } from './TacticalFullFrame'
+import { nomDeLEtage } from './reliefPlan.logic'
 import { TacticalSettings } from './TacticalSettings'
 import type { CadreDeLaPage } from './useCadreDeLaPage'
 import type { ReglagesDuPlan } from './TacticalPlanCard'
 import { PuceDEcart } from './TacticalReapparitionsPuce'
 import { TacticalReapparitionsZones } from './TacticalReapparitionsZones'
-import { AvisSurLeFond, IndicateurDeLecture } from './TacticalPlanAvis'
+import { AvisSurLeFond, IndicateurDeLecture, PastilleDEtage } from './TacticalPlanAvis'
 import { TacticalPlanFond } from './TacticalPlanFond'
 import { aspectDuPlan, dimensionsDuPlan, ESTOMPE } from './tacticalLecture.logic'
 import { repereDuPlan } from './tacticalView.logic'
@@ -193,6 +195,7 @@ export function TacticalReapparitionsPlan({
               {null}
             </AvisSurLeFond>
             <IndicateurDeLecture t={t} etat={etat} fondEnAttente={relief.pending} />
+            <PastilleDEtage t={t} etage={nomDeLEtage(relief.floor, RELIEF_VIEW_TEXT[locale].floorRankFmt)} />
             {modele?.etat === 'vide' && modele.zone && (
               <p
                 className="pointer-events-none absolute bottom-2.5 left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2 rounded-lg border-[1.5px] border-dashed border-placeholder-border bg-card/90 px-2.5 py-1.5 text-center text-[11.5px] text-muted-foreground"

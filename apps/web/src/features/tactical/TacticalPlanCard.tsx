@@ -34,6 +34,7 @@
  */
 import { useMemo, useRef } from 'react'
 
+import { RELIEF_VIEW_TEXT } from '@/components/map-relief/text'
 import { SectionCard } from '@/components/ui/section-card'
 import { titleWithInfo } from '@/components/ui/title-with-info'
 import { ReplayZoomControl } from '@/features/match-replay/ui/ReplayZoomControl'
@@ -45,7 +46,7 @@ import type { TacticalText } from './i18n'
 import { cadrageDuFond, infoDuPlan, MARGE_LEGENDE, type EtatDuPlan } from './plan.logic'
 import { useTacticalMapBackgroundFrame } from './queries'
 import { aspectDuPlan, dimensionsDuPlan, ESTOMPE } from './tacticalLecture.logic'
-import { AvisSurLeFond, IndicateurDeLecture } from './TacticalPlanAvis'
+import { AvisSurLeFond, IndicateurDeLecture, PastilleDEtage } from './TacticalPlanAvis'
 import { CalqueDuPlan, EtiquetteDeZone } from './TacticalPlanCalque'
 import { TacticalPlanFond } from './TacticalPlanFond'
 import { CoucheDesCoequipiers, PiedDuPlan, type LectureDeLaToile } from './TacticalPlanCoequipiers'
@@ -66,7 +67,7 @@ import { useCadrageDuPlan } from './useCadrageDuPlan'
 import { useOrientationDuPlan } from './useOrientationDuPlan'
 import { useTacticalRelief } from './useTacticalRelief'
 import { SCENE_VIDE } from './mort.logic'
-import { calquesSansHauteur } from './reliefPlan.logic'
+import { calquesSansHauteur, nomDeLEtage } from './reliefPlan.logic'
 import { BoutonsDuCadre } from './TacticalFullFrame'
 import { TacticalSettings } from './TacticalSettings'
 import type { CadreDeLaPage } from './useCadreDeLaPage'
@@ -326,6 +327,7 @@ export function TacticalPlanCard({
               {lue && raisonVide ? titreDuPlanVide(t, raisonVide) : null}
             </AvisSurLeFond>
             <IndicateurDeLecture t={t} etat={etat} fondEnAttente={relief.pending} />
+            <PastilleDEtage t={t} etage={nomDeLEtage(relief.floor, RELIEF_VIEW_TEXT[locale].floorRankFmt)} />
             {mapId && <ReplayZoomControl zoom={zoom} locale={locale} />}
           </TacticalPlanFond>
           <RampeVerticale
