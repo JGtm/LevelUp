@@ -101,6 +101,12 @@ Tranchées par le user le 2026-11-29 (messages de la session), sauf mention « p
   « Explorateur : tableau dense », variante « Fond de cellule ». Dans la conception 0.7, la valeur
   `dense` de `mapThumb` désigne désormais ce traitement ; le fondu à droite (`full`) reste celui de
   l'historique des synergies de l'Escouade.
+- D-20 (user) Arrondis : la norme de l'app, jamais les rayons des maquettes. `--radius` = 0,5 rem
+  (`globals.css`). Carte d'en-tête et blocs : `rounded-lg` (comme `Card` / `SectionCard` et l'en-tête
+  actuel) ; boutons carrés, champs, navigation : `rounded-md` (comme `ReplayLink` et l'en-tête collant
+  de la session) ; badges et pastilles : le composant `Badge` (`rounded-full`) ; badge de domination :
+  `DominanceBadgeInline` tel quel (`rounded`). Barre repliée pleine largeur et cellules de tableau :
+  aucun arrondi. Aucune valeur arbitraire (`rounded-[…]`, `rounded-xl`, `rounded-2xl`) dans le code neuf.
 - D-17 (pilote) Ordre d'intégration : B, C et E entrent ensemble dans `feat/entete-match` avant toute
   fusion dans la release (règle 18 : `map_hero_url` et `map_thumb_url` n'ont de lecteur qu'avec C et E).
 
@@ -141,10 +147,10 @@ une piste.
 
 ## Piste A : brique `halo-api` (Sonnet)
 
-- [ ] A.1 Fonction et champ neufs selon 0.1, tests unitaires (table de chemins réels relevés sur cinq
+- [x] A.1 Fonction et champ neufs selon 0.1, tests unitaires (table de chemins réels relevés sur cinq
   cartes : Streets, Bazaar, Live Fire, Recharge, Aquarius).
-- [ ] A.2 README ou notes de version de la brique.
-- [ ] A.3 PR sur `JGtm/halo-api`, CI verte, squash-merge, tag `v1.1.0`, release GitHub
+- [x] A.2 README ou notes de version de la brique.
+- [x] A.3 PR sur `JGtm/halo-api`, CI verte, squash-merge, tag `v1.1.0`, release GitHub
   (`gh release create v1.1.0 -R JGtm/halo-api --title v1.1.0 --generate-notes --verify-tag`).
 
 Gate : `go test ./...` et `go vet ./...` dans le clone ; CI du dépôt verte ; `git tag` montre `v1.1.0`.
