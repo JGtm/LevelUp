@@ -66,6 +66,12 @@ import { MedalBadges } from './MedalBadges'
 import { trackLeft, type TrackMark } from '../model/replayTimelineTracksLogic'
 
 /**
+ * Côté du badge de médaille, en px : la hauteur de la rangée du joueur regardé (`h-[24px]`, cf. `ReplayTimelineTracks`).
+ * Assez grand pour reconnaître le badge du jeu, sans faire grandir la rangée.
+ */
+const MEDAL_BADGE_PX = 24
+
+/**
  * Une piste de marques. `tall` distingue celle du joueur REGARDÉ (marques pleines, plus hautes,
  * sur une rangée de vingt-quatre pixels) de celle de ses coéquipiers (plus basses, atténuées, sur
  * quatorze) : deux pistes de même poids se liraient comme une seule.
@@ -102,13 +108,12 @@ export function ReplayMarkTrack({
           key={`${m.key}-medal`}
           // `pointer-events` N'EST PAS RÉGLÉ ICI (cf. l'en-tête) : le défaut `auto` laisse
           // l'image du badge recevoir le survol qui déclenche son infobulle native.
-          // LE BADGE SUIT SA MARQUE D'ÉLIMINATION VERS LE HAUT : collé au bord haut de la
-          // rangée, il enveloppe la bande haute où elle se pose ; une médaille d'objectif, sans
-          // marque, garde sa place centrée.
-          className={`absolute ${m.kind === 'kill' ? 'top-0' : 'top-1'} flex -translate-x-1/2 items-center gap-0.5`}
+          // LE BADGE OCCUPE TOUTE LA HAUTEUR DE LA RANGÉE, centré sur l'instant : il enveloppe la
+          // marque d'élimination (bande haute) et reste à sa place pour une médaille d'objectif sans marque.
+          className="absolute top-0 flex -translate-x-1/2 items-center gap-0.5"
           style={{ left: trackLeft(m.ratio) }}
         >
-          <MedalBadges medals={m.medals} />
+          <MedalBadges medals={m.medals} size={MEDAL_BADGE_PX} />
         </span>
       ))}
     </div>
@@ -132,7 +137,7 @@ export function ReplayMarkTrack({
  * (6 px de côté ≈ 8,5 px en travers) : à taille égale il dépasserait.
  *
  * LA PISTE DU JOUEUR REGARDÉ EST PASSÉE DE 18 À 24 px LE 2026-09-09 (décision D7) : c'est
- * désormais elle qui loge le badge de médaille (16 px) ET la porte de présence, sans les rogner.
+ * désormais elle qui loge le badge de médaille (24 px, la hauteur de la rangée) ET la porte de présence, sans les rogner.
  * Elle avait déjà quitté ses quatorze pixels d'origine le 2026-09-07 pour les deux premières. La
  * piste des coéquipiers, elle, N'A PAS BOUGÉ — elle ne porte ni présence ni médaille, et l'écart
  * de hauteur entre les deux rangées est justement ce qui dit laquelle est le sujet.

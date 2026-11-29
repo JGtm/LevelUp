@@ -14,10 +14,11 @@ import { MedalIcon } from '@/components/ui/MedalIcon'
 
 import type { MedalEvent } from '../model/killFeedLogic'
 
-/** Côté d'un badge de médaille, en px (option 2a du handoff 2026-08-27 : 16 px). */
+/** Côté d'un badge de médaille, en px, par défaut (la ligne de médaille seule du fil). */
 const MEDAL_PX = 16
 
-export function MedalBadges({ medals }: { medals: readonly MedalEvent[] }) {
+/** `size` : le côté du badge, en px ; la frise le veut plus grand pour qu'on reconnaisse la médaille. */
+export function MedalBadges({ medals, size = MEDAL_PX }: { medals: readonly MedalEvent[]; size?: number }) {
   return (
     <>
       {medals.map((m, i) => {
@@ -29,8 +30,8 @@ export function MedalBadges({ medals }: { medals: readonly MedalEvent[] }) {
             src={m.imageUrl}
             alt={label}
             title={tooltip}
-            width={MEDAL_PX}
-            height={MEDAL_PX}
+            width={size}
+            height={size}
             className="inline-block object-contain"
             loading="lazy"
           />
@@ -43,7 +44,7 @@ export function MedalBadges({ medals }: { medals: readonly MedalEvent[] }) {
               spriteWidth={m.sprite.width}
               spriteHeight={m.sprite.height}
               label={label}
-              size={MEDAL_PX}
+              size={size}
             />
           </span>
         ) : (

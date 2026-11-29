@@ -243,7 +243,7 @@ describe('ReplayMarkTrack — élimination en haut, mort en bas', () => {
     )
   })
 
-  it("le badge de médaille reste à côté de sa marque d'élimination : même abscisse, et la marque tient dans la hauteur du badge", () => {
+  it("le badge de médaille reste centré sur sa marque d'élimination (même abscisse) et occupe toute la hauteur de la rangée", () => {
     const { container, getByRole } = render(
       <ReplayMarkTrack
         marks={[mark({ key: 'k', kind: 'kill', clock: '6:00', ratio: 0.4, medals: [medal({ label: 'Doublé' })] })]}
@@ -252,14 +252,16 @@ describe('ReplayMarkTrack — élimination en haut, mort en bas', () => {
       />,
     )
     const marque = container.querySelector<HTMLElement>('[title="6:00 — Doublé"]')
-    const conteneur = getByRole('img', { name: 'Doublé' }).parentElement as HTMLElement
+    const badge = getByRole('img', { name: 'Doublé' })
+    const conteneur = badge.parentElement as HTMLElement
     expect(conteneur.style.left).toBe(marque?.style.left)
-    // Badge de seize pixels, posé à `top-*` : il enveloppe la bande de la marque.
-    const topBadge = px(conteneur.className, 'top')
+    // Le badge est reconnaissable : vingt-quatre pixels, la hauteur de la rangée, collé à son bord haut.
+    expect(badge.getAttribute('width')).toBe(String(TALL_PX))
+    expect(badge.getAttribute('height')).toBe(String(TALL_PX))
+    expect(px(conteneur.className, 'top')).toBe(0)
+    // La marque d'élimination tient dans la hauteur du badge.
     const [a, b] = bande(marque)
-    expect(topBadge).toBeLessThanOrEqual(a)
-    expect(topBadge + 16).toBeGreaterThanOrEqual(b)
-    // Et il suit la marque vers le haut : son centre est dans la moitié haute de la rangée.
-    expect(topBadge + 8).toBeLessThan(TALL_PX / 2)
+    expect(a).toBeGreaterThanOrEqual(0)
+    expect(b).toBeLessThanOrEqual(TALL_PX)
   })
 })
