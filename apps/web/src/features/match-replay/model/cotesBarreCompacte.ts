@@ -116,16 +116,14 @@ export const COTES_BARRE_COMPACTE: CotesBarreCompacte = Object.freeze({
 
 /**
  * Les variables CSS de la frise : les classes du champ (`[&::-webkit-slider-thumb]:h-[var(--bc-boite)]`)
- * les lisent, ce qui évite d'y écrire un nombre. La boîte du curseur est la largeur que le navigateur
- * lui réserve (`THUMB_PX`), celle que suppose la géométrie des repères ; le curseur visible
- * (`curseurPx`) est plus petit, et l'écart est rendu en bordure transparente (`--bc-bord`).
+ * les lisent, ce qui évite d'y écrire un nombre. La boîte du curseur natif est la largeur que le
+ * navigateur lui réserve (`THUMB_PX`), celle que suppose la géométrie des repères ; le rond visible
+ * (`curseurPx`) est dessiné à part par la frise.
  */
 export function friseVars(c: CotesBarreCompacte = COTES_BARRE_COMPACTE): Record<string, string> {
   return {
     '--bc-frise': `${c.friseHauteurPx}px`,
     '--bc-boite': `${THUMB_PX}px`,
-    '--bc-bord': `${Math.max(0, (THUMB_PX - c.curseurPx) / 2)}px`,
-    '--bc-halo': `${c.curseurHaloPx}px`,
     // Le curseur WebKit se pose en haut de la piste du champ : il se centre par une marge haute.
     '--bc-haut': `${(c.friseHauteurPx - THUMB_PX) / 2}px`,
   }
