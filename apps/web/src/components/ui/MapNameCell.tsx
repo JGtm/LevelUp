@@ -10,7 +10,9 @@
  *              `on-scrim` avec une ombre légère : un petit bandeau sombre dans les deux thèmes.
  *              Tableau de l'Explorateur et tous ses usages. Largeur et troncature de la colonne
  *              inchangées (le nom est tronqué par l'appelant). Le voile s'allège de 55 % à 45 %
- *              quand la ligne est survolée (`group-hover`) : la ligne doit porter la classe `group`.
+ *              quand la ligne est survolée (`group-hover/row`) : la ligne doit porter le groupe NOMMÉ
+ *              `group/row`, jamais `group` seul, que les icônes des autres cellules (ouvrir, Waypoint,
+ *              rejeu) utilisent chacune pour leur propre survol.
  *
  * Contrat de placement : l'image et le voile sont positionnés par rapport à la CELLULE, qui doit
  * donc porter `MAP_CELL_HOST_CLASS` (`relative`). Sans image (URL absente) ou si son chargement
@@ -38,7 +40,7 @@ const IMAGE_COMMON = 'pointer-events-none absolute object-cover object-[center_4
 const IMAGE_FULL = `${IMAGE_COMMON} map-cell-fade inset-y-0 right-0 h-full w-[62%] opacity-90`
 const IMAGE_DENSE = `${IMAGE_COMMON} inset-0 h-full w-full`
 const VEIL_BASE = 'pointer-events-none absolute inset-0'
-const VEIL_DENSE = `${VEIL_BASE} bg-scrim/55 transition-colors group-hover:bg-scrim/45`
+const VEIL_DENSE = `${VEIL_BASE} bg-scrim/55 transition-colors group-hover/row:bg-scrim/45`
 
 export function MapNameCell({ name, title, thumbUrl, density = 'full' }: MapNameCellProps) {
   // Dernière URL dont le chargement a échoué : une nouvelle URL redonne sa chance à l'image.

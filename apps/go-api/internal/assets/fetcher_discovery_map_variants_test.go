@@ -1,6 +1,7 @@
 package assets
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"testing"
@@ -194,5 +195,51 @@ func TestVariantFetcher_RepliSurDiscovery(t *testing.T) {
 	f := NewDiscoveryMapVariantFetcher(spy.fetch, nil, localImage(pngFixture(t, 800, 450), nil))
 	if _, err := f.Fetch(context.Background(), refHero); err != nil || len(spy.calls) != 1 {
 		t.Errorf("grande image : erreur %v, %d appel(s), attendu Discovery", err, len(spy.calls))
+	}
+}
+
+// L'annulation du demandeur ne fait jamais basculer la source de la vignette : la lecture de l'image
+// locale et la relecture des versions jouées suivent la même règle de détachement que l'appel distant.
+func TestVariantFetcher_VignetteLocaleEtDemandeurParti(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	locale := pngFixture(t, 800, 450)
+	local := func(c context.Context, _, _ string) ([]byte, error) {
+		if err := c.Err(); err != nil {
+			return nil, err
+		}
+		return locale, nil
+	}
+	spy := &fetchSpy{payload: jpegFixture(t, 1516, 852)}
+	f := NewDiscoveryMapVariantFetcher(spy.fetch, versionConnue("v"), local)
+	p, err := f.Fetch(ctx, refThumb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(spy.calls) != 0 {
+		t.Errorf("appels distants %v, attendu aucun : l'image locale doit rester la source", spy.calls)
+	}
+	want, _, err := encodeMapImage(locale, mapThumbProfile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := p.(BinaryPayload).Bytes; !bytes.Equal(got, want) {
+		t.Error("l'image écrite n'est pas celle de l'image locale")
+	}
+}
+
+// Sans image locale, la relecture des versions jouées ne voit pas non plus le demandeur parti.
+func TestVariantFetcher_VignetteVersionEtDemandeurParti(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	version := func(c context.Context, _, _ string) (string, bool, error) {
+		if err := c.Err(); err != nil {
+			return "", false, err
+		}
+		return "v", true, nil
+	}
+	spy := &fetchSpy{payload: jpegFixture(t, 1516, 852)}
+	if _, err := NewDiscoveryMapVariantFetcher(spy.fetch, version, nil).Fetch(ctx, refThumb); err != nil {
+		t.Fatalf("relecture des versions annulée avec le demandeur : %v", err)
 	}
 }

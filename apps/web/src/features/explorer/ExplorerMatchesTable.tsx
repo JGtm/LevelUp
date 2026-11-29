@@ -1096,7 +1096,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
           </thead>
           <tbody className="divide-y divide-border">
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="group transition-colors hover:bg-primary/10">
+              <tr key={row.id} className="group/row transition-colors hover:bg-primary/10">
                 {row.getVisibleCells().map((cell) => {
                   // MVP/LVP : bande de décile (top 10 % / pire 10 %) par colonne
                   // clé surlignée sur tout le scope (style best/worst IMPORTÉ de

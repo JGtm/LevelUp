@@ -77,6 +77,31 @@ describe('useHeaderFolded', () => {
     expect(observers[0].options?.threshold).toBe(0)
   })
 
+  it('la racine est le plus proche ancêtre qui défile, pas un ancêtre plus lointain ni la fenêtre', () => {
+    function Scrolling() {
+      const ref = useRef<HTMLDivElement>(null)
+      useHeaderFolded(ref)
+      return (
+        <div data-testid="outer" style={{ overflowY: 'scroll' }}>
+          <div data-testid="wrapper" style={{ overflowY: 'visible' }}>
+            <div data-testid="inner" style={{ overflowY: 'auto' }}>
+              <div ref={ref} />
+            </div>
+          </div>
+        </div>
+      )
+    }
+    const { getByTestId } = render(<Scrolling />)
+    expect(observers[0].options?.root).toBe(getByTestId('inner'))
+    expect(observers[0].options?.root).not.toBe(getByTestId('outer'))
+    expect(observers[0].options?.root).not.toBe(getByTestId('wrapper'))
+  })
+
+  it('sans ancêtre qui défile : racine nulle, donc la fenêtre', () => {
+    render(<Probe />)
+    expect(observers[0].options?.root).toBeNull()
+  })
+
   it('carte à l’écran : déplié', () => {
     const { getByTestId } = render(<Probe />)
     emit({ isIntersecting: true, bottom: 400, rootTop: 56 })
