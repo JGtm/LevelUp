@@ -16,8 +16,9 @@ export interface RosterText {
   camera: string
   cameraNone: string
   cameraViewpointHeading: string
-  /** Le nom de l'état du joueur dont on prend le point de vue (le joueur regardé) : il n'est écrit qu'en infobulle de sa fiche. */
-  followed: string
+  /** Les deux phrases d'infobulle de la fiche : le joueur que la caméra suit, et le joueur dont on prend le point de vue (le match se lit de son côté). */
+  cameraFollowed: string
+  viewpointOf: string
   /** L'en-tête de la colonne F / M / A des lignes de la colonne : texte court et nom entier (infobulle). */
   colKda: string
   colKdaTitle: string
@@ -34,7 +35,8 @@ export const FR_ROSTER = {
   camera: 'Caméra',
   cameraNone: 'Aucun',
   cameraViewpointHeading: 'Point de vue',
-  followed: 'point de vue',
+  cameraFollowed: 'La caméra suit ce joueur.',
+  viewpointOf: 'Le match est lu du côté de ce joueur.',
   colKda: 'F / M / A',
   colKdaTitle: 'Frags / Morts / Assistances',
   respawnShort: 'Réapp.',
@@ -48,7 +50,8 @@ export const EN_ROSTER = {
   camera: 'Camera',
   cameraNone: 'None',
   cameraViewpointHeading: 'Viewpoint',
-  followed: 'viewpoint',
+  cameraFollowed: 'The camera follows this player.',
+  viewpointOf: 'The match is read from this player’s side.',
   colKda: 'K / D / A',
   colKdaTitle: 'Kills / Deaths / Assists',
   respawnShort: 'Resp.',

@@ -122,7 +122,7 @@ describe.each(FORMES)('ReplayPlayerCard — forme %s', (forme) => {
     const doc = document2(PLEIN, { equipmentEpisodes: [{ slot: 512, fam: 'overshield', t0: 0, t1: 50, endRead: true }] })
     rendre(doc, 10, { tracked: true })
     const f = fiche('Alpha')
-    for (const mot of [T.equipmentActive.overshield, T.equipmentActive.camo, T.roster.followed, T.eliminatedLabel, T.presenceLeft]) {
+    for (const mot of [T.equipmentActive.overshield, T.equipmentActive.camo, T.roster.viewpointOf, T.roster.cameraFollowed, T.eliminatedLabel, T.presenceLeft]) {
       expect(within(f).queryByText(mot), mot).toBeNull()
     }
     // Le nom de l'état est en infobulle de la fiche, rien de plus.
@@ -150,10 +150,35 @@ describe.each(FORMES)('ReplayPlayerCard — forme %s', (forme) => {
     if (forme !== 'ligne') expect(texte.getAttribute('title')).toMatch(/^Réapparition dans \d/)
   })
 
-  it('suivi : la classe de suivi (bordure et nom souligné), sans mention ; un autre joueur : rien', () => {
-    rendre(document2(PLEIN), 10, { tracked: true })
+  it('point de vue : la pastille de camp en anneau, sans bordure de suivi ni place ajoutée devant le nom', () => {
+    const vue = rendre(document2(PLEIN), 10, { tracked: true })
+    const f = fiche('Alpha')
+    expect(f.className).toContain('rc--pov')
+    expect(f.className).not.toContain('rc--fol')
+    expect(f.title).toBe(T.roster.viewpointOf)
+    // Rien n'est ajouté devant le nom : la pastille de camp, puis le nom, dans tous les cas.
+    const ordre = (el: HTMLElement) => [...(el.querySelector('.rc-nm') as HTMLElement).children].map((e) => e.tagName.toLowerCase() + '.' + e.className.split(' ')[0])
+    expect(ordre(f)).toEqual(['span.rc-dot', 'b.'])
+    vue.unmount()
+    rendre(document2(PLEIN), 10)
+    const autre = fiche('Alpha')
+    expect(ordre(autre)).toEqual(['span.rc-dot', 'b.'])
+    expect(autre.className).not.toContain('rc--pov')
+  })
+
+  it('suivi par la caméra : la bordure de suivi, sans anneau ni soulignement ; les deux à la fois : bordure et anneau', () => {
+    const suivi = { followed: true, hidden: false, onToggleFollow: vi.fn(), onToggleHidden: vi.fn() }
+    const vue = rendre(document2(PLEIN), 10, { actions: suivi })
     expect(fiche('Alpha').className).toContain('rc--fol')
-    expect(fiche('Alpha').title).toBe(T.roster.followed)
+    expect(fiche('Alpha').className).not.toContain('rc--pov')
+    expect(fiche('Alpha').title).toBe(T.roster.cameraFollowed)
+    expect(screen.getByRole('button', { name: /Ne plus suivre/ }).getAttribute('aria-pressed')).toBe('true')
+    vue.unmount()
+    rendre(document2(PLEIN), 10, { actions: suivi, tracked: true })
+    const les2 = fiche('Alpha')
+    expect(les2.className).toContain('rc--fol')
+    expect(les2.className).toContain('rc--pov')
+    expect(les2.title).toBe(`${T.roster.cameraFollowed} · ${T.roster.viewpointOf}`)
   })
 
   it('porteur d’objectif : son infobulle ; l’icône dans sa cellule sur la ligne et la tuile, aucun filigrane', () => {
@@ -175,6 +200,15 @@ describe.each(FORMES)('ReplayPlayerCard — forme %s', (forme) => {
     })
     rendre(doc)
     expect(within(fiche('Sentinelle de garde Alpha')).getByText('Sentinelle de garde Alpha').title).toBe('Sentinelle de garde Alpha')
+  })
+
+  it('la marge à droite des boutons d’action est celle de la marge à gauche, la largeur extérieure ne change pas', () => {
+    rendre(document2(PLEIN))
+    const f = fiche('Alpha')
+    expect(f.style.getPropertyValue('--rc-abm')).toBe(`${g.padLeft}px`)
+    expect(f.style.getPropertyValue('--rc-pl')).toBe(`${g.padLeft}px`)
+    expect(f.style.getPropertyValue('--rc-actw')).toBe(`${g.actionBtnPx + g.padLeft}px`)
+    expect(f.style.getPropertyValue('--rc-minw')).toBe(`${g.minW}px`)
   })
 
   it('un clic rend la page avec la clé du joueur ; sans onCard, la fiche est inerte', () => {

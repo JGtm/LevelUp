@@ -20,6 +20,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { filmAllegianceOf } from '@/lib/replay/filmAllegiance'
 
 import type { PlayerTileActions } from '../model/playerTileActions'
+import { REPLAY_TEXT } from '../i18n/i18n'
 import { ReplayRowFromBoard } from '../test/replayRowFromBoard'
 import { scoreboardRow } from '../test/scoreboardRow'
 import { testReplayDoc } from '../test/testDoc'
@@ -37,6 +38,7 @@ const DOC = testReplayDoc({
     { slot: 514, team: 1, xuid: '', bot: 'Marc', startFrame: 0, endFrame: 100, points: [{ t: 0, x: 3, y: 3 }] },
   ] as never,
 })
+const T = REPLAY_TEXT.fr
 const SCOREBOARD = [scoreboardRow('A', 'Alpha', 'a'), scoreboardRow('B', 'Bravo', 'b')]
 const ALLEGIANCE = filmAllegianceOf(DOC, SCOREBOARD, 'A')
 
@@ -265,7 +267,9 @@ describe('ReplayPlayerCard — la place des actions est réservée', () => {
     const fiche = screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' })
     expect(fiche.className).toContain('rc--fol')
     expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' }).className).not.toContain('rc--fol')
-    expect(within(fiche).queryByText('point de vue')).toBeNull()
+    expect(within(fiche).queryByText(T.roster.cameraFollowed)).toBeNull()
+    expect(fiche.title).toContain(T.roster.cameraFollowed)
+    expect(fiche.className).not.toContain('rc--pov')
   })
 })
 

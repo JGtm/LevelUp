@@ -24,7 +24,7 @@ describe('ReplayPlayerCard — la tuile : reports (ce qui quitte la tuile est da
     expect(main.title).toMatch(/^Arme rangée : Pistolet · /)
     expect(main.title).toContain('Armes lues il y a')
     expect(main.className).toContain('rc-k--w1')
-    expect(within(main).getByRole('img', { name: 'Fusil' }).style.width).toBe('26px')
+    expect(within(main).getByRole('img', { name: 'Fusil' }).style.width).toBe('25px')
     // La seconde arme est une vignette sans infobulle propre : celle de la main la nomme.
     const seconde = cellule(alpha, 'rc-k--w2')
     expect(seconde.hasAttribute('title')).toBe(false)

@@ -22,10 +22,18 @@ describe('cardGabarit', () => {
     expect([GABARIT_FICHE.mini.minW, GABARIT_FICHE.mini.heightPx]).toEqual([84, 39])
   })
 
-  it('les cellules d’équipement tiennent sur 96 px : cinq cellules et quatre écarts de 3', () => {
-    expect(LARGEUR_KIT_PX).toBe(96)
-    expect(COTES_KIT.mainW).toBe(26)
+  it('les cellules d’équipement tiennent sur 95 px : cinq cellules et quatre écarts de 3', () => {
+    expect(LARGEUR_KIT_PX).toBe(95)
+    expect(COTES_KIT.mainW).toBe(25)
     expect(COTES_KIT.grenadeW + COTES_KIT.equipementW).toBe(36)
+  })
+
+  it('la marge à droite des boutons d’action est celle de la marge à gauche de la fiche, sur les trois formes', () => {
+    for (const g of Object.values(GABARIT_FICHE)) {
+      expect(g.actionsMarginPx).toBeGreaterThanOrEqual(6)
+      expect(g.actionsMarginPx).toBe(g.padLeft)
+      expect(g.actionsColW).toBe(g.actionBtnPx + g.actionsMarginPx)
+    }
   })
 
   it('le bouclier est plus épais que la santé, sur les trois formes ; la zone des barres les contient', () => {

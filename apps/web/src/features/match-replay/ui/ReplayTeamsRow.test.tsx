@@ -142,10 +142,10 @@ describe('ReplayTeamsRow — 4 contre 4', () => {
 })
 
 describe('ReplayTeamsRow — joueur suivi, joueur ouvert, joueur mort', () => {
-  it('le joueur suivi a la classe de suivi (bordure et nom souligné), les autres non', () => {
+  it('le joueur au point de vue a le viseur, les autres non', () => {
     render(<Rangee doc={documentParCamp(4)} scoreboard={feuille(8)} frame={10} locale="fr" onCard={vi.fn()} watched="X2" />)
-    expect(carte('Joueur2').className).toContain('rc--fol')
-    expect(carte('Joueur1').className).not.toContain('rc--fol')
+    expect(carte('Joueur2').className).toContain('rc--pov')
+    expect(carte('Joueur1').className).not.toContain('rc--pov')
   })
 
   it('la fiche ouverte est pressée', () => {
@@ -246,12 +246,12 @@ describe('ReplayTeamsRow — Grande équipe', () => {
     expect(boutons(vue.container)).toHaveLength(14)
   })
 
-  it('un clic sur une mini rend la page avec la clé du joueur ; le joueur suivi a la classe de suivi', () => {
+  it('un clic sur une mini rend la page avec la clé du joueur ; le joueur au point de vue a le viseur', () => {
     const onCard = vi.fn()
     render(<Rangee doc={documentParCamp(12)} scoreboard={[]} frame={10} locale="fr" onCard={onCard} watched="X3" grandeEquipe />)
     fireEvent.click(carte('Joueur13'))
     expect(onCard).toHaveBeenCalledWith('X13')
-    expect(carte('Joueur3').className).toContain('rc--fol')
+    expect(carte('Joueur3').className).toContain('rc--pov')
   })
 })
 

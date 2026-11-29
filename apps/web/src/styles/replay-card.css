@@ -111,6 +111,8 @@
   border-radius: 50%;
   background: var(--rc-camp);
 }
+/* Le point de vue : la pastille de camp devient un anneau, même diamètre, trait à l'encre du camp. */
+.rc--pov .rc-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--rc-camp); }
 .rc-nm b {
   min-width: 0;
   overflow: hidden;
@@ -227,6 +229,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--rc-abg);
+  padding-right: var(--rc-abm);
   overflow: hidden;
   border-radius: 0 7px 7px 0;
 }
@@ -272,12 +275,7 @@
 .rc--camo .rc-bsh .fl { background: transparent; box-shadow: inset 0 0 0 1px var(--ac-info); }
 .rc--sel { border-color: var(--foreground); background-color: color-mix(in srgb, var(--foreground) var(--rc-sel-pct, 10%), var(--rc-tile)); }
 .rc--sel.rc--dead { background-color: color-mix(in srgb, var(--foreground) 6%, var(--rc-tile-dead)); }
-.rc--fol .rc-nm b {
-  text-decoration: underline;
-  text-decoration-color: var(--ring);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-}
+/* Le joueur que la caméra suit : la bordure de suivi (le bouton Suivre, actif, est dans la colonne des actions). */
 .rc--fol:not(.rc--sel) { border-color: var(--ring); }
 
 /* Le surbouclier et le champ de réparation : un cadre sur le bord et un halo ; ensemble, deux cadres séparés. */
