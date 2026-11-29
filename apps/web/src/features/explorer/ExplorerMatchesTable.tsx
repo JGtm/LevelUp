@@ -59,6 +59,7 @@ import { filterContextToMatchFilterSpec } from '@/lib/match-nav/fromFilterContex
 import { labelsOfOptions, type ContextDescriptor, type MatchNavFilterSpec } from '@/lib/match-nav/navContext'
 import { buildWaypointMatchUrl, waypointLogoSrc } from '@/lib/match-nav/waypointUrl'
 import { MatchReplayLink } from '@/lib/match-nav/MatchReplayLink'
+import { MAP_CELL_HOST_CLASS, MapNameCell } from '@/components/ui/MapNameCell'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
 import { useProvidesTeamMmr } from '@/lib/damage/effectiveHp'
 import { useCapability } from '@/lib/capabilities/capabilities'
@@ -510,9 +511,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
         // reste au survol.
         cell: (ctx) => {
           const full = labelOfMap(ctx.getValue<string>())
-          return (
-            <span title={full}>{truncateName(full)}</span>
-          )
+          return <MapNameCell name={truncateName(full)} title={full} thumbUrl={ctx.row.original.map_thumb_url} density="dense" />
         },
       },
       {
@@ -1097,7 +1096,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
           </thead>
           <tbody className="divide-y divide-border">
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="transition-colors hover:bg-primary/10">
+              <tr key={row.id} className="group transition-colors hover:bg-primary/10">
                 {row.getVisibleCells().map((cell) => {
                   // MVP/LVP : bande de décile (top 10 % / pire 10 %) par colonne
                   // clé surlignée sur tout le scope (style best/worst IMPORTÉ de
@@ -1110,7 +1109,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
                   return (
                     <td
                       key={cell.id}
-                      className={`px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 ${alignClass(colId)} ${widthClass(colId)}`}
+                      className={`px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 ${alignClass(colId)} ${widthClass(colId)} ${colId === 'map_ui' ? MAP_CELL_HOST_CLASS : ''}`}
                       style={hlStyle}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
