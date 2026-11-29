@@ -1,7 +1,7 @@
 /// <reference types="node" />
 // @vitest-environment node
 /**
- * Garde-rail — LE CANVAS DONNE L'ORIENTATION ET LE PLAN DES MURS À CEUX QUI EN ONT BESOIN.
+ * Garde-rail — LE CANVAS DONNE L'ORIENTATION À CEUX QUI EN ONT BESOIN, ET NE TRACE AUCUN PLAN DES MURS.
  *
  * POURQUOI UN TEST DE TEXTE (même raison que `playerFocusWiring.guard`) : le canvas n'a pas de test
  * de rendu. Retirer l'une de ces liaisons laisserait tous les tests de calque verts :
@@ -11,7 +11,7 @@
  *  - UN SEUL POINT DE RÉSOLUTION : la règle Auto n'est appliquée que par `useAutoTurned` (`lib/replay`, gardé là-bas),
  *    que le rejeu appelle par `useResolvedTurns` (appelé par `useReplayView`), et le canvas ne lit le choix retenu
  *    qu'une fois, pour le lui donner ;
- *  - un plan cuit quand son interrupteur est éteint recuit un calque invisible à chaque zoom.
+ *  - chaque fond ne porte que ce qui lui est propre : le canvas ne pose aucun tracé de murs par-dessus le rendu ou le relief.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -19,7 +19,7 @@ import { fichierNomme, lire, nomDe, sourcesDeLaFeature } from './featureFiles'
 
 const canvas = () => lire(fichierNomme('ReplayCanvas.tsx'))
 
-describe('garde-rail : orientation et plan des murs câblés dans le canvas', () => {
+describe('garde-rail : orientation câblée dans le canvas, aucun plan des murs par-dessus le fond', () => {
   it('le cadrage prend le choix retenu pour la carte (null = Auto)', () => {
     expect(canvas()).toContain('turns: orientation.retained')
     expect(canvas()).toMatch(/useReplayView\(\{[^}]*turns: orientation\.retained/)
@@ -55,7 +55,7 @@ describe('garde-rail : orientation et plan des murs câblés dans le canvas', ()
     const page = lire(fichierNomme('ReplayPage.tsx'))
     expect(page).toMatch(/const \{ image: mapImage, variante \} = useReplayMapImage\(/)
     expect(page).toMatch(/buildMapBackgroundLayer\(\{[^}]*\bimage: mapImage, variante,/)
-    expect(lire(fichierNomme('mapBackgroundLayerLogic.ts'))).toMatch(/plan: normalizeWallPlan\(background\.plan\),\s*variante,/)
+    expect(lire(fichierNomme('mapBackgroundLayerLogic.ts'))).toMatch(/image,\s*variante,\s*planAvailable/)
     // Le fond posé est celui que le relief compose à partir du fond de base chargé par la page.
     expect(canvas()).toMatch(/const mapImage = relief\.background/)
   })
@@ -65,9 +65,9 @@ describe('garde-rail : orientation et plan des murs câblés dans le canvas', ()
     expect(canvas()).toContain('transition: refitting ?')
   })
 
-  it('le plan des murs n’est cuit que quand le fond posé n’est pas déjà le plan', () => {
-    expect(canvas()).toContain("const wallPlanOn = isWallPlanDrawn(mapImage?.variante ?? 'rendu')")
-    expect(canvas()).toContain('plan: wallPlanOn ? (mapImage?.plan ?? null) : null')
+  it('aucun tracé de murs par-dessus le fond : ni calque, ni encre, ni interrupteur dans le canvas', () => {
+    expect(canvas()).not.toMatch(/wallPlan|isWallPlanDrawn|normalizeWallPlan/)
+    expect(lire(fichierNomme('mapBackgroundLayerLogic.ts'))).not.toMatch(/WallPlan/)
   })
 
   it('la probabilité de réapparition est rognée à l’image plan, comme les zones nommées, et seulement s’il y a une vue plan', () => {

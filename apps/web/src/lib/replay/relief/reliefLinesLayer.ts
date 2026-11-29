@@ -9,10 +9,10 @@
  * LA PROJECTION EST CELLE DE LA VUE, passée par l'appelant : pixel du fond -> monde (`pixelToWorld`, le
  * pixel a son centre en `(i + 0,5)`) -> toile (`project`, la projection monde -> toile de la vue, rotation par
  * quarts de tour comprise). Ce module ne connaît aucune vue : le rejeu, la Tactique et « Occupation du terrain »
- * lui donnent chacun la leur, comme au plan des murs. Aucune rotation n'est réécrite ici, et l'épaisseur est en
+ * lui donnent chacun la leur. Aucune rotation n'est réécrite ici, et l'épaisseur est en
  * pixels d'écran : les traits restent nets à tout zoom.
  *
- * CALQUE STATIQUE, comme le plan des murs : il ne dépend ni de l'image courante ni de la lecture, mais du
+ * CALQUE STATIQUE : il ne dépend ni de l'image courante ni de la lecture, mais du
  * cadrage, de la coupe et des encres. Le rejeu le cuit hors écran (`useReplayStaticLayers`) et le recopie.
  *
  * Aucune couleur ici : les encres viennent de l'appelant (jeton `map-relief-base` et ses mélanges, filet

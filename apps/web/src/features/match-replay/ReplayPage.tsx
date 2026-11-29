@@ -125,7 +125,7 @@ export function ReplayPage() {
   const [backgroundStyle] = useBackgroundStyle()
   const voulu = resolveBackgroundVariant(backgroundStyle, background?.planImage, { available: hasRelief(background), failed: false })
   const demandee = baseImageVariant(voulu, background?.planImage)
-  // La variante qui compte pour les murs est celle RÉELLEMENT chargée (repli sur le rendu si le plan échoue).
+  // La variante RÉELLEMENT chargée (repli sur le rendu si le plan échoue) dit quel fond de base le relief module.
   const { image: mapImage, variante } = useReplayMapImage(playerSlug, matchId, !!background, demandee)
   // L'IMAGE PLAN, SOURCE DU MASQUE DES ZONES NOMMÉES (`lib/replay/planMask`), chargée quel que soit le fond
   // affiché ; même clé de cache que le fond plan. Carte sans image plan, ou plan en échec : zones entières.

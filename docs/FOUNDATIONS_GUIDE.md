@@ -319,11 +319,11 @@ edges one face carries: walls, voids, platform edges) as `[x1, y1, x2, y2]` in w
 vector, never a second image. A map whose module has no mesh (Live Fire) is cooked by the historical chain, lists the
 degradation in `degradations` and has no `plan`; the web side treats that as normal.
 
-**On the web side.** `lib/replay/wallPlan.ts` normalizes the nullable transport once; the layer
-`features/match-replay/layers/wallPlanLayer.ts` draws the plan as a static layer between the background and the zones.
-The orientation (`lib/replay/orientation.ts`) turns the world by quarter turns, clockwise on screen, **before** the
+**On the web side.** Each background keeps only what is its own: the "Plan" image carries its walls, the "Relief" its
+relief lines, the "Rendu" nothing more. The web client does not read the vector `plan` of the sidecar and draws no wall layer
+over a background; the field is still served. The orientation (`lib/replay/orientation.ts`) turns the world by quarter turns, clockwise on screen, **before** the
 single projection (`CanvasView.orient`), so text and icons stay upright. Both choices are per-viewer preferences
-(`replay-orientation.<mapId>` and `replay-show-wall-plan`); the replay holds the control, and the Tactical tab and
+(`replay-orientation.<mapId>` and `replay-background-style`); the replay holds the control, and the Tactical tab and
 "Terrain occupation" only read them through `useMapViewPreferences`. A new 2D view reads the same hook and draws through
 the same projection; it never defines its own orientation.
 

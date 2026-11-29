@@ -56,10 +56,9 @@ import { lisserLaGrille } from '@/lib/replay/chaleurLissee'
 import { heatRamp } from '@/lib/replay/heatPaint'
 import { orientBounds, pivotOf } from '@/lib/replay/orientation'
 import { visibleBounds } from '@/lib/replay/replayLogic'
-import { normalizeWallPlan } from '@/lib/replay/wallPlan'
 import { useContentWidth } from '@/lib/replay/useContentWidth'
 import { useZoomResetOnTurns } from '@/lib/replay/useZoomResetOnTurns'
-import { isWallPlanDrawn, resolveBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
+import { resolveBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import { splitPositionsByCut } from '@/lib/replay/reliefViewLogic'
 import { useReplayMapBackground, useReplayMapImage } from '@/lib/replay/queries'
 import { useTitleSlug } from '@/lib/title-routing'
@@ -120,7 +119,7 @@ export function MatchPositionsHeatmap({
   const all = useMemo(() => positions ?? [], [positions])
   const { data: background } = useReplayMapBackground(playerSlug, matchId)
   const frame = useMemo(() => (background ? mapFrame(background.calibration) : null), [background])
-  // L'ORIENTATION, LE PLAN DES MURS ET LE STYLE DU FOND SONT CEUX DU REJEU 2D (mêmes préférences, lues
+  // L'ORIENTATION ET LE STYLE DU FOND SONT CEUX DU REJEU 2D (mêmes préférences, lues
   // seulement, aucun réglage propre à ce bloc) : une carte tournée au rejeu l'est ici, et le fond plan
   // (même calage, mêmes dimensions que le rendu) se pose au même endroit. SANS CHOIX RETENU (Auto), la règle du
   // rejeu s'applique à la zone de CE bloc (`zoneRef` : sa largeur utile ; `boiteDeLOccupation`). La scène du zoom
@@ -132,7 +131,7 @@ export function MatchPositionsHeatmap({
     boite: boiteDeLOccupation(largeurUtile),
   })
   const demandee = resolveBackgroundVariant(backgroundStyle, background?.planImage)
-  // Les murs se décident sur la variante RÉELLEMENT chargée (repli sur le rendu si le plan échoue).
+  // La variante RÉELLEMENT chargée (repli sur le rendu si le plan échoue) dit quel fond de base le relief module.
   const { image, variante } = useReplayMapImage(playerSlug, matchId, !!background && all.length > 0, demandee)
   // LE RELIEF ET LA COUPE PAR ÉTAGE : le fond de base (plan ou rendu) devient le relief, ou reste posé modulé par la coupe ;
   // les positions hors de l'étage choisi sont masquées, et le bloc dit combien.
@@ -180,12 +179,7 @@ export function MatchPositionsHeatmap({
         : { minX: 0, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 0 },
     [frame],
   )
-  // Les murs sont déjà dans l'image plan : le calque des murs ne se trace que sur le rendu et sur le relief.
   const surface = relief.surface
-  const plan = useMemo(
-    () => (isWallPlanDrawn(relief.drawn) ? normalizeWallPlan(background?.plan) : null),
-    [relief.drawn, background],
-  )
   const scene: ReplayBounds = useMemo(() => orientBounds(monde, turns), [monde, turns])
   const pivot = useMemo(() => pivotOf(monde), [monde])
 
@@ -233,9 +227,9 @@ export function MatchPositionsHeatmap({
     if (!ctx) return
     ctx.clearRect(0, 0, width, height)
     peindreLesPositions(ctx, width, height, {
-      frame, image: surface?.image ?? image, lissee, cell: positionsCellSize(frame), ramp, bounds, turns, pivot, plan, reliefLines: relief.linesLayer, ink: getComputedStyle(canvas).color,
+      frame, image: surface?.image ?? image, lissee, cell: positionsCellSize(frame), ramp, bounds, turns, pivot, reliefLines: relief.linesLayer,
     })
-  }, [gridDuCadre, lissee, frame, image, surface, relief.linesLayer, ramp, bounds, turns, pivot, plan])
+  }, [gridDuCadre, lissee, frame, image, surface, relief.linesLayer, ramp, bounds, turns, pivot])
 
   // Portes 1 à 3 : rien à montrer, et rien à promettre. La première est le prédicat que le
   // parent lit aussi pour poser (ou non) son titre de section.

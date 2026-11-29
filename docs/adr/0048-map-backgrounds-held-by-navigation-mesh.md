@@ -144,3 +144,12 @@ fixes that no degradation is returned.
 Decision: the warning stays. A background without a plan is worth more than no background. The cause of the unreadable
 blobs is still to be investigated; until it is, the only trace of such a map is the warning in the cooking log. The text
 of D-5 states the behaviour above. No code changes with this amendment.
+
+## Amendment of 2026-11-29 — the wall plan vector is no longer drawn by the client
+
+Each map background keeps only what is its own: the "Plan" image carries its walls, the "Relief" its relief lines, the
+"Rendu" nothing more. The web client no longer draws the vector `plan` of the sidecar over the "Rendu" or the "Relief"
+background, in the replay, in the Tactical tab or in "Terrain occupation". The text of D-3 and its 2026-11-16 amendment
+state the drawing of the vector over the "Rendu" background as it was; the amendment of ADR 0049 to D-3 (the vector
+also drawn over the "Relief") is superseded in the same way. The cooking tool still publishes `MapBackground.plan` and
+the API still serves it; the field has no reader on the web side.

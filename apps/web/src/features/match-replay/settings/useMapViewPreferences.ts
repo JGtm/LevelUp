@@ -39,7 +39,7 @@ export interface MapViewPreferences {
   turns: QuarterTurns
   /**
    * Le style de fond voulu : `plan`, `rendu` ou `relief`. C'est un VOULOIR : il ne vaut que pour un fond qui a
-   * l'image demandée (`resolveBackgroundVariant`) ; le plan des murs, lui, est déjà dans l'image plan. Les trois vues 2D
+   * l'image demandée (`resolveBackgroundVariant`). Les trois vues 2D
    * (rejeu, Tactique, « Occupation du terrain ») le lisent avec ce que leur fond offre : sans relief lisible, un `relief`
    * voulu se lit `plan`, puis `rendu`.
    */

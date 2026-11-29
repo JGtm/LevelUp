@@ -10,7 +10,6 @@
  */
 import type { ReplayMapBackground } from '@/lib/api/types'
 import type { MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
-import { normalizeWallPlan } from '@/lib/replay/wallPlan'
 
 import type { ReplayMapBackgroundLayer } from './useReplayView'
 
@@ -46,7 +45,6 @@ export function buildMapBackgroundLayer(inputs: MapBackgroundInputs): ReplayMapB
   return {
     calibration: background.calibration,
     image,
-    plan: normalizeWallPlan(background.plan),
     variante,
     planAvailable: !!background.planImage,
     reliefAvailable: hasRelief(background),

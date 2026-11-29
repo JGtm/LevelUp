@@ -327,11 +327,11 @@ millimètre. C'est un vecteur, jamais une seconde image. Une carte dont le modul
 cuite par la chaîne historique, consigne la dégradation dans `degradations` et n'a pas de `plan` ; le web le traite
 comme normal.
 
-**Côté web.** `lib/replay/wallPlan.ts` normalise une fois le transport nullable ; le calque
-`features/match-replay/layers/wallPlanLayer.ts` dessine le plan en couche statique entre le fond et les zones.
-L'orientation (`lib/replay/orientation.ts`) tourne le monde par quarts de tour, dans le sens horaire à l'écran,
+**Côté web.** Chaque fond ne garde que ce qui lui est propre : l'image « Plan » porte ses murs, le « Relief » ses
+traits du relief, le « Rendu » rien de plus. Le client web ne lit pas le vecteur `plan` du sidecar et ne dessine aucun
+calque de murs par-dessus un fond ; le champ reste servi. L'orientation (`lib/replay/orientation.ts`) tourne le monde par quarts de tour, dans le sens horaire à l'écran,
 **avant** la projection unique (`CanvasView.orient`) : textes et icônes restent droits. Les deux choix sont des
-préférences par visiteur (`replay-orientation.<mapId>` et `replay-show-wall-plan`) ; le rejeu porte la commande, l'onglet
+préférences par visiteur (`replay-orientation.<mapId>` et `replay-background-style`) ; le rejeu porte la commande, l'onglet
 Tactique et « Occupation du terrain » ne font que les lire par `useMapViewPreferences`. Une nouvelle vue 2D lit le même
 hook et dessine par la même projection ; elle ne définit jamais sa propre orientation.
 

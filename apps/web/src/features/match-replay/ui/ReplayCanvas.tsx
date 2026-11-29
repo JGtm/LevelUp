@@ -26,7 +26,6 @@ import type { Antagonists } from '@/lib/antagonists/antagonists'
 import type { MatchScoreboardRow } from '@/lib/api/types'
 
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
-import { isWallPlanDrawn } from '@/lib/replay/mapBackgroundVariant'
 import { useReliefInks } from '@/lib/replay/useReliefInks'
 
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
@@ -289,7 +288,7 @@ export function ReplayCanvas({
   const {
     teamColorOf, geometry: geometryColor, shot: shotColor, grenade: grenadeColor, neutral: neutralInk, pad: padInk,
     floor: floorStyle, fx: fxInk, grapple: grappleInk, labelStroke, scrim, self: selfInk, markerOutline, wall: wallInk, rift: riftInk, shroud: shroudInk, mark: markInk,
-    zone: zoneInk, wallPlan: wallPlanInk, onScrim, bubble: bubbleInk,
+    zone: zoneInk, onScrim, bubble: bubbleInk,
   } = useReplayInks(paletteVersion)
   // Les deux encres du fond Relief (teinte de base, liseré), les mêmes que celles de la Tactique et d'« Occupation du terrain ».
   const reliefInk = useReliefInks()
@@ -325,8 +324,6 @@ export function ReplayCanvas({
   })
   const mapImage = relief.background
   const followStep = relief.followStep // le pas de « Suivre le joueur ouvert » : appelé par `draw`, à chaque image lue
-  // Les murs sont DÉJÀ dans l'image plan : posé le fond plan, le calque des murs se retire (et n'est pas cuit).
-  const wallPlanOn = isWallPlanDrawn(mapImage?.variante ?? 'rendu')
   const { shownAtSlot, shownProjectile, shown: focusShown, openPlayer } = useReplayPlayerFocus({ doc, focus: playerFocus, hidden: hiddenPlayers, followPlayer: cameraFollow.player, frameRef, zoom, turns })
 
   // Une couleur de série PAR grande zone : la rotation de teinte du POC, en tokens.
@@ -388,15 +385,13 @@ export function ReplayCanvas({
   // LES CALQUES STATIQUES (sol, zones nommées, chaleur, objectifs), cuits hors écran et
   // recopiés par la boucle : quatre effets qui partageaient la même amorce et recopiaient
   // chacun le cadrage — ils vivent dans useReplayStaticLayers, qui lit `canvasView`.
-  const { wallPlanRef, reliefLinesRef, zonesRef, heatRef, objectivesRef, cookedRef } = useReplayStaticLayers({
+  const { reliefLinesRef, zonesRef, heatRef, objectivesRef, cookedRef } = useReplayStaticLayers({
     view: canvasView,
     redraw,
     frozen: drag.dragging,
     follow: cameraFollow.player !== null,
     zones: { zones: calloutZones, bigColors: zoneColors, fineInk: floorStyle.edge, locale, plan: planDuFond },
     heat: { grid: heat.grid, ramp: heat.ramp },
-    // Éteint, le plan n'est pas cuit : rien à recuire au zoom ni à l'orientation pour un calque invisible.
-    wallPlan: { plan: wallPlanOn ? (mapImage?.plan ?? null) : null, ink: wallPlanInk },
     reliefLines: relief.linesLayer,
     objectives: { elements: zones.staticElements, colorOfTeam: zones.colorOfTeam, neutralOutline: zoneInk.outline, z: zRange },
   })
@@ -499,13 +494,13 @@ export function ReplayCanvas({
       size: { width: renderWidth, height: viewH },
       zRange,
       background: mapImage,
-      cooked: { origin: cookedRef, wallPlan: wallPlanRef, reliefLines: reliefLinesRef, zones: zonesRef, heat: heatRef, objectives: objectivesRef },
+      cooked: { origin: cookedRef, reliefLines: reliefLinesRef, zones: zonesRef, heat: heatRef, objectives: objectivesRef },
       timing,
       eventHoldFrames,
       shotHoldFrames,
       show: {
         zones: showZones, shotFx: showShotFx, placements: showPlacements, killFx: showKillFx,
-        modeObjectives: showModeObjectives, wallPlan: wallPlanOn, aim: showAim, trail: showTrail,
+        modeObjectives: showModeObjectives, aim: showAim, trail: showTrail,
       },
       ink: {
         geometry: geometryColor, grenade: grenadeColor, shot: shotColor, fx: fxInk, floorEdge: floorStyle.edge,
@@ -530,9 +525,9 @@ export function ReplayCanvas({
     [
       doc, locale, reducedMotion, canvasView, renderWidth, viewH, zRange, mapImage,
       // Refs STABLES : la règle de dépendances ne le sait pas d'un hook maison.
-      cookedRef, wallPlanRef, reliefLinesRef, zonesRef, heatRef, objectivesRef,
+      cookedRef, reliefLinesRef, zonesRef, heatRef, objectivesRef,
       timing, eventHoldFrames, shotHoldFrames,
-      showZones, showShotFx, showPlacements, showKillFx, showModeObjectives, wallPlanOn, showAim, showTrail,
+      showZones, showShotFx, showPlacements, showKillFx, showModeObjectives, showAim, showTrail,
       geometryColor, grenadeColor, shotColor, fxInk, floorStyle.edge, wallInk, riftInk, shroudInk, selfInk, labelStroke, markerOutline,
       colorOfSlot, colorOfSlotOrLast, markOfSlot, nameOfSlot,
       campOfSlot, seatedAtSlot, shownAtSlot, shownProjectile, focusShown, openPlayer, antagonistMarks,

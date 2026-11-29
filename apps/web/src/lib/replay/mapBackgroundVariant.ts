@@ -102,15 +102,6 @@ export function baseImageVariant(
 }
 
 /**
- * isWallPlanDrawn dit si le calque « Plan des murs » se trace : toujours, sauf sur l'image plan, qui porte déjà
- * les murs (les tracer en double les épaissirait). Le rendu et le relief ne les portent pas : le calque s'y trace,
- * sans interrupteur et indépendamment des traits du relief.
- */
-export function isWallPlanDrawn(variante: MapBackgroundVariant): boolean {
-  return variante !== 'plan'
-}
-
-/**
  * backgroundImagePath ajoute la variante à l'adresse de l'image (le rendu garde l'adresse nue). Pour
  * `relief`, l'adresse est celle de l'image des hauteurs, pas celle d'un fond à poser tel quel.
  */
@@ -126,7 +117,7 @@ export function reliefDataPath(imagePath: string): string {
 /**
  * loadedBackground choisit ce qui est posé parmi les images chargées et dit quelle variante c'est :
  * le plan quand il est demandé ET chargé, sinon le rendu (repli ou rendu demandé), sinon rien — la
- * variante vaut alors celle qu'on a demandée. Les murs se décident sur cette variante RÉELLE.
+ * variante vaut alors celle qu'on a demandée.
  */
 export function loadedBackground<T>(
   demandee: MapBackgroundImageVariant,

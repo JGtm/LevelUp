@@ -3,8 +3,7 @@
  * RÉELLEMENT chargée. La variante demandée est `plan` quand le réglage « Fond » du rejeu 2D le veut (ou veut le
  * `relief`, dont le plan est le fond de base : `useTacticalRelief` le remplace par la toile du relief) ET que la carte
  * en porte une, `rendu` sinon ; si l'image plan ne se charge pas, le rendu est posé en repli
- * et la variante dite est `rendu` (les murs réapparaissent). Le fond (`TacticalPlanFond`) et la carte
- * (`TacticalPlanCard`, qui retire le plan des murs déjà dessiné dans l'image plan) lisent la MÊME
+ * et la variante dite est `rendu`. Le fond (`TacticalPlanFond`) et la carte (`TacticalPlanCard`) lisent la MÊME
  * décision ici — les deux appels partagent les mêmes requêtes en cache.
  *
  * Avec le réglage plan, rien n'est demandé avant que le sidecar du fond ait dit si la carte a une image

@@ -11,8 +11,8 @@
  *     donnait, pour que la vue du lecteur reste la sienne ;
  *  2. LE GROUPE « VIES » NE SE REPLIE PLUS : la clé de son état replié est effacée ;
  *
- * Les clés `replay-relief-lines.<fond>` et `replay-show-wall-plan` n'ont plus de lecteur (les traits du relief sont toujours
- * actifs sur le fond Relief, le plan des murs toujours tracé hors du fond Plan) : elles restent où elles sont, ignorées.
+ * Les clés `replay-relief-lines.<fond>` et `replay-show-wall-plan` n'ont aucun lecteur (les traits du relief sont toujours
+ * actifs sur le fond Relief) : elles restent où elles sont, ignorées.
  *
  * La vue active reste sous sa clé d'avant (`replay-view-preset`) : un préréglage s'y lit comme avant. Le préréglage
  * ne verrouille plus rien — si l'état s'en écarte, la vue est « modifiée », et rien n'est réécrit.

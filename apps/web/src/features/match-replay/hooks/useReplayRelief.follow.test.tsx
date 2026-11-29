@@ -53,7 +53,6 @@ const CARTE = reliefData({
 const BASE: ReplayMapBackgroundLayer = {
   calibration: CARTE.calibration as never,
   image: 'image-de-base' as unknown as CanvasImageSource,
-  plan: null,
   variante: 'plan',
   planAvailable: true,
   reliefAvailable: true,
