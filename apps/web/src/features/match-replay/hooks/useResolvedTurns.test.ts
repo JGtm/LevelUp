@@ -7,12 +7,14 @@
  * (au-dessus du seuil pour tourner). Le seuil lui-même n'est pas réécrit ici : seul son effet est observé.
  */
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { ReplayBounds } from '@/lib/api/types'
 import type { QuarterTurns } from '@/lib/replay/orientation'
 import { exportFormatOf, exportLayoutFor } from '../export/exportFormats'
 import { requestExportLayout } from '../export/exportLayoutStore'
+import { clearOrientation, persistOrientation } from '../settings/replayPreferences'
+import { useReplayOrientation } from '../settings/useReplayOrientation'
 import { useResolvedTurns } from './useResolvedTurns'
 
 const PORTRAIT: ReplayBounds = { minX: 0, maxX: 100, minY: 0, maxY: 120 }
@@ -154,5 +156,73 @@ describe('useResolvedTurns — gelée pendant un export', () => {
     exporter()
     rerender({ choice: 2, bounds: HAUTE, width: 1390, freeHeight: 700 })
     expect(result.current).toBe(2)
+  })
+})
+
+/**
+ * LA RÈGLE DANS UNE FENÊTRE LARGE (la boîte offerte est au plus haute de 720 px, `CANVAS_HEIGHT_CEILING`) : seule une
+ * carte plus haute que large d'au moins ~12 % tourne ; une carte allongée dans le sens de la fenêtre, jamais.
+ */
+describe('useResolvedTurns — fenêtre large', () => {
+  const LARGE = { width: 1900, freeHeight: 720 }
+  const carte = (largeur: number, hauteur: number): ReplayBounds => ({ minX: 0, maxX: largeur, minY: 0, maxY: hauteur })
+
+  it('une carte allongée dans le sens de la fenêtre reste droite : rien à gagner', () => {
+    const { result } = render({ choice: null, bounds: carte(1288, 659), ...LARGE })
+    expect(result.current).toBe(0)
+  })
+
+  it('une carte plus haute que large de 20 % tourne (gain de 44 %)', () => {
+    const { result } = render({ choice: null, bounds: carte(1000, 1200), ...LARGE })
+    expect(result.current).toBe(1)
+  })
+
+  it('une carte plus haute que large de 10 % reste droite : le gain (21 %) n’atteint pas le seuil', () => {
+    const { result } = render({ choice: null, bounds: carte(1000, 1100), ...LARGE })
+    expect(result.current).toBe(0)
+  })
+})
+
+/**
+ * UN CHOIX RETENU BLOQUE L'AUTO — la cause d'un plan qui « ne tourne pas » : un 0 retenu pour la carte (0° choisi dans
+ * le réglage d'orientation) reste dans le navigateur et l'emporte sur l'Auto tant que le réglage n'est pas remis sur
+ * « Auto ».
+ */
+describe('useResolvedTurns — un choix retenu bloque l’Auto, « Auto » la rend', () => {
+  beforeEach(() => window.localStorage.clear())
+  afterEach(() => window.localStorage.clear())
+
+  function chain(mapId: string) {
+    return renderHook(() => {
+      const orientation = useReplayOrientation(mapId)
+      return { orientation, turns: useResolvedTurns('m1', orientation.retained, HAUTE, 1900, 720) }
+    })
+  }
+
+  it('sans choix retenu pour la carte, l’Auto tourne la carte haute', () => {
+    expect(chain('ronin').result.current.turns).toBe(1)
+  })
+
+  it('un 0 retenu pour la carte la garde droite, et l’Auto ne revient qu’après « Auto » (choix effacé)', () => {
+    persistOrientation('ronin', 0)
+    const { result } = chain('ronin')
+    expect(result.current.turns).toBe(0)
+    act(() => result.current.orientation.setTurns(null))
+    expect(result.current.turns).toBe(1)
+  })
+
+  it('le choix est par carte : le 0 d’une carte ne touche pas les autres', () => {
+    persistOrientation('ronin', 0)
+    expect(chain('autre').result.current.turns).toBe(1)
+    clearOrientation('ronin')
+    expect(chain('ronin').result.current.turns).toBe(1)
+  })
+
+  it('« 0° » dans le réglage ramène la carte droite, « Auto » la rend à la règle', () => {
+    const { result } = chain('ronin')
+    act(() => result.current.orientation.setTurns(0))
+    expect(result.current.turns).toBe(0)
+    act(() => result.current.orientation.setTurns(null))
+    expect(result.current.turns).toBe(1)
   })
 })
