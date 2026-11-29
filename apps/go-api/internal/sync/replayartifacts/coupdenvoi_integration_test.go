@@ -186,3 +186,53 @@ func TestCoupDEnvoi_ResoutSousLeWriterQuandUnAutreAEcritEntreLesDeux(t *testing.
 		t.Errorf("état = (%q, %d), attendu (film, 573)", src, tp)
 	}
 }
+
+// marquesDeRejeu relit les marques « notes à rejouer » posées dans la base partagée (clé -> valeur).
+func marquesDeRejeu(t *testing.T, db *sql.DB) map[string]string {
+	t.Helper()
+	rows, err := db.QueryContext(context.Background(),
+		`SELECT key, COALESCE(value, '') FROM sync_meta WHERE key LIKE 'scoring_replay_pending:%'`)
+	if err != nil {
+		t.Fatalf("marques: %v", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]string{}
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			t.Fatalf("scan: %v", err)
+		}
+		out[k] = v
+	}
+	return out
+}
+
+// La publication d'un rejeu qui déplace le temps de jeu de joueurs d'au moins 5 s pose leur marque « notes à
+// rejouer » dans la transaction qui écrit le temps de jeu ; un écart plus petit n'en pose pas, un bot non plus.
+func TestCoupDEnvoi_LaPublicationPoseLesMarquesDeRejeuDesNotes(t *testing.T) {
+	db := baseRegistre(t)
+	start := time.Date(2026, 9, 2, 18, 0, 0, 0, time.UTC)
+	inscrireAuRegistre(t, db, "m-film", start, 0)
+	poserDuree(t, db, "m-film", 600)
+	inscrireJoueur(t, db, "m-film", "2603225103667623", start.Add(time.Second), 599) // 599 -> 573 : marque
+	inscrireJoueur(t, db, "m-film", "2547408409520575", start.Add(1200*time.Millisecond), 599)
+	inscrireJoueur(t, db, "m-film", "bid(1.2)", start.Add(time.Second), 599) // un bot n'a pas de notes
+	if marques := marquesDeRejeu(t, db); len(marques) != 0 {
+		t.Fatalf("marques avant la publication : %v", marques)
+	}
+
+	t0 := int64(26_304)
+	acquis := 0
+	d := depsSurBase(db, &acquis)
+	b := &bilanDerivations{}
+	ecrireCoupsDEnvoi(context.Background(), d, b, preparerCoupsDEnvoi(context.Background(), d, b, []artefactLu{lu("m-film", &t0)}))
+
+	marques := marquesDeRejeu(t, db)
+	if len(marques) != 2 || marques["scoring_replay_pending:2603225103667623"] == "" ||
+		marques["scoring_replay_pending:2547408409520575"] == "" {
+		t.Fatalf("marques = %v, attendu les deux joueurs humains dont le temps de jeu a bougé", marques)
+	}
+	if _, ok := marques["scoring_replay_pending:bid(1.2)"]; ok {
+		t.Fatal("un bot a reçu une marque")
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -151,5 +152,28 @@ func TestRunPendingScoringReplay_SegmentDeLectureRefuse_MarqueConservee(t *testi
 	}
 	if got := observability.LoadCounterT(e.titleSlug, CompteurRejeuNotesPublication); got != avant {
 		t.Fatalf("compteur %d -> %d, attendu inchangé", avant, got)
+	}
+}
+
+// Sans nouveau match, une marque « notes à rejouer » fait quand même tourner le post-sync complet (étape
+// `scoring_replay` comprise) ; sans marque, le chemin léger ne chronomètre aucune étape.
+func TestRunConditionalPostSync_UneMarqueLanceLePostSyncSansNouveauMatch(t *testing.T) {
+	playerDB, sharedDB := basesDeTest(t)
+	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456", titleSlug: "titre_sans_lusr"}
+	shared := NewPinnedSharedAccess(sharedDB)
+
+	// Sans marque : chemin léger, aucune étape du pipeline.
+	r := e.runConditionalPostSync(context.Background(), playerDB, shared, &mockHaloClient{}, 0, nil)
+	if len(r.StepTimings) != 0 {
+		t.Fatalf("sans marque : étapes chronométrées %v, attendu le chemin léger", etapesDuResultat(r))
+	}
+
+	poserMarque(t, sharedDB, e.xuid)
+	r = e.runConditionalPostSync(context.Background(), playerDB, shared, &mockHaloClient{}, 0, nil)
+	if !slices.Contains(etapesDuResultat(r), "scoring_replay") {
+		t.Fatalf("avec une marque : étapes %v, attendu le post-sync complet avec scoring_replay", etapesDuResultat(r))
+	}
+	if v := marqueDe(t, sharedDB, e.xuid); v != "" {
+		t.Fatalf("la marque n'a pas été levée par le post-sync : %q", v)
 	}
 }
