@@ -59,8 +59,12 @@ func TestSyntheseDurations_DonneLaSuite(t *testing.T) {
 	if !strings.Contains(out, "backfill-lead-share --force --match m-ecrit") || strings.Contains(out, "m-refuse,") {
 		t.Fatalf("synthèse = %s", out)
 	}
+	// La fenêtre d'engagement d'un match réparé a changé avec sa durée : le recalcul forcé fait partie de la suite.
+	if !strings.Contains(out, "levelup backfill --all --engagement-scores --force") {
+		t.Fatalf("la suite ne donne pas le recalcul des scores d'engagement : %s", out)
+	}
 	sim := syntheseDurations(rep, durationsOptions{titleSlug: "halo_infinite", dryRun: true}, time.Second)
-	if strings.Contains(sim, "backfill-lead-share") {
+	if strings.Contains(sim, "backfill-lead-share") || strings.Contains(sim, "--engagement-scores") {
 		t.Fatalf("la simulation ne propose pas de suite : %s", sim)
 	}
 }

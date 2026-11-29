@@ -18,7 +18,8 @@ package main
 // `--gamertag` désigne le joueur dont les jetons servent à relire l'API (magasin de jetons, ADR 0023, aucune
 // re-capture). `--liste` et `--dry-run` ouvrent la base en LECTURE SEULE ; l'application l'ouvre en écriture
 // après les migrations : un seul processus écrivain par base. Après l'écriture, la Mainmise des matchs
-// corrigés se rejoue (`levelup backfill-lead-share --force --match …`, commande rendue en fin de bilan).
+// corrigés se rejoue (`levelup backfill-lead-share --force --match …`) et les scores d'engagement se recalculent
+// (`levelup backfill --all --engagement-scores --force`) : commandes rendues en fin de bilan.
 
 import (
 	"context"
@@ -225,6 +226,9 @@ func syntheseDurations(r kickoff.RepairReport, o durationsOptions, duree time.Du
 		r.Count(kickoff.IssueFetchFailed), r.Count(kickoff.IssueAPINoDuration), r.Count(kickoff.IssueWriteFailed), duree)
 	if len(corriges) > 0 && !o.dryRun {
 		out += "suite : levelup backfill-lead-share --force --match " + strings.Join(corriges, ",") + "\n"
+		// La fenêtre d'engagement se borne sur la durée du match (sqlfrag.SQLMatchEndMs) : elle a changé avec elle.
+		out += "suite : levelup backfill --all --engagement-scores --force   (recalcule les scores d'engagement des joueurs " +
+			"suivis ; ceux des matchs réparés ont une fenêtre nouvelle)\n"
 	}
 	return out
 }
