@@ -18,6 +18,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { http, HttpResponse, delay } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { buttonClassName } from '@/components/ui/buttonClass'
 import { testCapabilities } from '@/test/capabilities'
 import { createTestQueryClient, renderWithProviders } from '@/test/render-utils'
 import { server } from '@/test/setup'
@@ -138,13 +139,20 @@ describe('ReplayPage : la toile n’est jamais remontée par une bascule de cadr
 })
 
 describe('ReplayPage : l’en-tête de chaque cadre', () => {
-  it('Standard : retour, titre du match et lien « Fiche », sans « Quitter » ni titre de page', async () => {
+  it('Standard : retour, titre du match et lien « Détails du match », sans « Quitter » ni titre de page', async () => {
     await mountReplayPage()
     expect(screen.getByRole('button', { name: FRAMES.back })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: /Detachment/ })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: new RegExp(T.title) })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: T.back })).toHaveTextContent(FRAMES.sheet)
+    expect(screen.getByRole('link', { name: FRAMES.sheet })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: new RegExp(FRAMES.exit) })).not.toBeInTheDocument()
+  })
+
+  it('Standard : le lien « Détails du match » a l’apparence d’un bouton ordinaire de l’application', async () => {
+    await mountReplayPage()
+    const lien = screen.getByRole('link', { name: FRAMES.sheet })
+    expect(lien.className).toBe(buttonClassName('outline', 'sm'))
+    expect(lien).not.toHaveAttribute('aria-label')
   })
 
   it('Standard : le retour de l’historique appelle le routeur', async () => {
@@ -158,7 +166,7 @@ describe('ReplayPage : l’en-tête de chaque cadre', () => {
     goToFrame('cinema')
     expect(screen.getByRole('button', { name: new RegExp(FRAMES.exit) })).toHaveTextContent(FRAMES.escapeKey)
     expect(screen.queryByRole('button', { name: FRAMES.back })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: T.back })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: FRAMES.sheet })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: /Detachment/ })).toBeInTheDocument()
   })
 })
@@ -353,7 +361,7 @@ describe('ReplayPage : l’en-tête du Standard en trois cellules', () => {
     const droite = within(headerCell(container, 'droite'))
     expect(droite.queryByRole('group', { name: FRAMES.groupLabel })).not.toBeInTheDocument()
     expect(droite.queryByRole('button', { name: /^(Standard|Cinéma|Cinéma)/ })).not.toBeInTheDocument()
-    expect(droite.getByRole('link', { name: T.back })).toHaveTextContent(FRAMES.sheet)
+    expect(droite.getByRole('link', { name: FRAMES.sheet })).toBeInTheDocument()
   })
 
   it('le score est dans l’en-tête et ne coiffe plus le terrain : il n’est pas dans la scène', async () => {
@@ -390,7 +398,7 @@ describe('ReplayPage : l’en-tête du Standard en trois cellules', () => {
     expect(scoreBanner(container)).toBeNull()
     expect(headerCell(container, 'centre')).toBeEmptyDOMElement()
     expect(within(headerCell(container, 'gauche')).getByRole('button', { name: FRAMES.back })).toBeInTheDocument()
-    expect(within(headerCell(container, 'droite')).getByRole('link', { name: T.back })).toHaveTextContent(FRAMES.sheet)
+    expect(within(headerCell(container, 'droite')).getByRole('link', { name: FRAMES.sheet })).toBeInTheDocument()
   })
 
   it('la grille de l’en-tête réserve la cellule du score : 440 px au centre, deux cellules souples autour', async () => {

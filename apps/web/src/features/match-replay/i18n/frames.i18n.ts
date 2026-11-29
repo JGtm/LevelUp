@@ -1,6 +1,6 @@
 /**
  * frames.i18n.ts — LES TEXTES DES DEUX CADRES DU LECTEUR (Standard, Cinéma) : le
- * contrat (`FramesText`) et ses deux langues. Le choix du cadre, la sortie du Cinéma, le retour, le lien vers la fiche,
+ * contrat (`FramesText`) et ses deux langues. Le choix du cadre, la sortie du Cinéma, le retour, le lien vers les détails du match,
  * la position « Auto » de l'orientation et le commutateur 2D / 3D.
  *
  * UN SOUS-DICTIONNAIRE À PART, comme `playerPanel.i18n.ts` : `fr.ts` et `en.ts` sont au plafond de
@@ -23,7 +23,7 @@ export interface FramesText {
   escapeKey: string
   /** Le nom accessible du bouton qui revient en arrière (en-tête du Cinéma). */
   back: string
-  /** Le lien vers la fiche du match (en-tête du Cinéma), tel que son texte l'écrit. */
+  /** Le lien vers la page du match (en-tête du Standard), tel que son texte l'écrit. */
   sheet: string
   /** La position « Auto » de l'orientation dans le panneau Vue, et sa phrase d'aide (infobulle). */
   orientationAuto: string
@@ -58,7 +58,7 @@ export const FR_FRAMES = {
   exit: 'Quitter',
   escapeKey: 'Échap',
   back: 'Retour',
-  sheet: 'Fiche',
+  sheet: 'Détails du match',
   orientationAuto: 'Auto',
   orientationAutoHint: "Le plan se tourne tout seul quand il y gagne de la place à l'écran. Aucun choix n'est retenu pour cette carte.",
   dimensionGroup: 'Dimension du rejeu',
@@ -75,7 +75,7 @@ export const EN_FRAMES = {
   exit: 'Exit',
   escapeKey: 'Esc',
   back: 'Back',
-  sheet: 'Details',
+  sheet: 'Match details',
   orientationAuto: 'Auto',
   orientationAutoHint: 'The map turns by itself when it gains room on screen. No choice is remembered for this map.',
   dimensionGroup: 'Replay dimension',

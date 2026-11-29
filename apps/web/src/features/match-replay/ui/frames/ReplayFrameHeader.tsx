@@ -15,6 +15,7 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { buttonClassName } from '@/components/ui/buttonClass'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { REPLAY_TEXT } from '../../i18n/i18n'
@@ -29,9 +30,8 @@ import type { ReplayFrameChrome } from './replayFrameTypes'
 import { leaveCinema } from './selectFrame'
 import { STANDARD_PAGE_CLASS, STANDARD_PAGE_STYLE } from './standardPage'
 
-/** Le bouton de lien vers la fiche du match. */
-const SHEET_LINK_CLASS =
-  'inline-flex h-7 items-center justify-center gap-2 rounded-md border border-border bg-transparent px-2.5 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+/** Le lien vers les détails du match : l'apparence d'un bouton ordinaire (contour, petite taille). */
+const SHEET_LINK_CLASS = buttonClassName('outline', 'sm')
 
 const SHEET_ROUTE = '/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId'
 
@@ -128,9 +128,9 @@ function StandardHeader({ chrome, score }: { chrome: ReplayFrameChrome; score: R
               layers={doc.layers}
             />
           )}
-          {/* « Fiche du match », PAS « retour au match » : la flèche du retour fait `history.back()`, donc
+          {/* « Détails du match », PAS « retour au match » : la flèche du retour fait `history.back()`, donc
               n'importe quoi ; ce lien vise une destination fixe, qu'on en vienne ou non. */}
-          <Link to={SHEET_ROUTE} params={params} aria-label={t.back} className={SHEET_LINK_CLASS}>
+          <Link to={SHEET_ROUTE} params={params} className={SHEET_LINK_CLASS}>
             {t.frames.sheet}
           </Link>
         </div>
