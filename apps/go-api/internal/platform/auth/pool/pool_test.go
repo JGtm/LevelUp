@@ -3,6 +3,7 @@ package pool
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -466,7 +467,10 @@ func TestPoolOn429ForToken_PerTokenNotGlobal(t *testing.T) {
 // le débit du COMPTE par 2 dans le registre partagé (sujet 2 T2) — visible par
 // tous les consommateurs du même xuid.
 func TestPoolOn429ForToken_AIMDHalvesAccountBudget(t *testing.T) {
-	sources := []CredentialSource{{Gamertag: "AimdGT", XUID: "xuid-aimd-pool-1", RefreshToken: "rt", Source: "test"}}
+	// Le registre de débit est process-wide, par xuid : un xuid fixe garderait le débit divisé par le
+	// test de la répétition précédente (-count=N). Un xuid neuf par exécution isole chaque essai.
+	xuid := fmt.Sprintf("xuid-aimd-pool-%d", time.Now().UnixNano())
+	sources := []CredentialSource{{Gamertag: "AimdGT", XUID: xuid, RefreshToken: "rt", Source: "test"}}
 	resolver := &testResolver{resolved: make(map[string]*ResolvedTokens)}
 	p, err := NewPool(context.Background(), resolver, sources, PoolOptions{MaxSize: 0, PerTokenRPS: 4})
 	if err != nil {
@@ -474,11 +478,11 @@ func TestPoolOn429ForToken_AIMDHalvesAccountBudget(t *testing.T) {
 	}
 	defer p.Close()
 
-	if got := ratebudget.CurrentRPS("xuid-aimd-pool-1"); got != 4 {
+	if got := ratebudget.CurrentRPS(xuid); got != 4 {
 		t.Fatalf("budget initial = %v, want 4", got)
 	}
 	p.On429ForToken("AimdGT", time.Second)
-	if got := ratebudget.CurrentRPS("xuid-aimd-pool-1"); got != 2 {
+	if got := ratebudget.CurrentRPS(xuid); got != 2 {
 		t.Errorf("budget après 429 = %v, want 2 (AIMD ÷2)", got)
 	}
 }
