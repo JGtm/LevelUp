@@ -1,8 +1,8 @@
 /**
  * SquadAppuiCard — « Appui », la première carte de la section « Appui et portée » de Synergies.
  *
- * DIAGRAMME DE FLUX « ASSISTANT -> FINISSEUR » : à gauche les ASSISTANTS (« Assistant : prépare
- * le frag »), à droite les FINISSEURS (« Finisseur : conclut le frag »), un ruban par couple dont
+ * DIAGRAMME DE FLUX « ASSISTANT -> FINISSEUR » : à gauche les ASSISTANTS (« Assistant »),
+ * à droite les FINISSEURS (« Finisseur »), un ruban par couple dont
  * la largeur est le nombre d'assistances. Chaque joueur apparaît des deux côtés ; le nœud porte
  * la couleur du joueur et le ruban celle de l'assistant. C'est la même forme que sur la page Match
  * (`MatchAssistChart`, via `features/_shared/assists/AssistFlowChart`) : à question identique,
@@ -78,7 +78,7 @@ export function SquadAppuiCard({ block, roster, colorByPlayer }: SquadAppuiCardP
         <AssistFlowChart
           flow={flow}
           chart={chart}
-          headers={{ assistant: flowText.assistantHeader, finisher: flowText.finisherHeader }}
+          headers={{ assistant: labels.assistantHeader, finisher: labels.finisherHeader }}
           emptyMessage={labels.noPairs}
           testId="squad-appui"
         />

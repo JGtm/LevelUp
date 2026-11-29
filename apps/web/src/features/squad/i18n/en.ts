@@ -19,7 +19,7 @@ export const EN_TEXT = {
     fragsArmes: 'Kills and weapons',
     appuiPortee: 'Support and range',
     appuiPorteeHelp: [
-      'Support: assists between squad players, from the assister who sets up the kill to the finisher who completes it, on the matches of the selection.',
+      'Support: assists between squad players, from the assister to the finisher, on the matches of the selection.',
       "Range: gap between each player's median kill distance and the lobby's, match by match, on decoded films.",
     ],
   },
@@ -157,8 +157,10 @@ export const EN_TEXT = {
   assists: {
     title: 'Support',
     description:
-      'Each ribbon links an assister, who sets up the kill, to a finisher, who completes it; its width is the number of assists, across the selected matches.',
+      'Each ribbon links an assister to a finisher; its width is the number of assists, across the selected matches.',
     noPairs: 'No assists between squad members across the matches of the selection.',
+    assistantHeader: 'Assister',
+    finisherHeader: 'Finisher',
     tooltipShare: (share) => `${share} of the squad's assists`,
   },
   timeline: {
