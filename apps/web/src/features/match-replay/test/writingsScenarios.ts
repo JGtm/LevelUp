@@ -1,5 +1,5 @@
 /**
- * writingsScenarios.ts — LES HUIT SCÈNES DE LA MAQUETTE DU PLACEMENT DES ÉCRITS, rejouables sans toile : mêlée,
+ * writingsScenarios.ts — LES HUIT SCÈNES TYPES DU PLACEMENT DES ÉCRITS, rejouables sans toile : mêlée,
  * bord de carte, deux répliques proches, frag à distance, grande bataille... Chaque scène est donnée en
  * coordonnées du fond (760 x 564) ; `inputOf` la projette (zoom, quarts de tour, taille de toile) et mesure les
  * textes avec une chasse fixe, puis `overlapsOf` compte ce qui se recouvre ou sort du cadre.
@@ -35,7 +35,7 @@ export interface Scene {
   pawns: ScenePawn[]
   bubbles: SceneBubble[]
   kills: SceneKill[]
-  /** Les deux frags ensemble (essai de contrainte de la maquette). */
+  /** Les deux frags ensemble (essai de contrainte). */
   together?: boolean
 }
 

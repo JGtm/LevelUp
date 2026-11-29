@@ -15,7 +15,7 @@ const bataille = SCENES.find((s) => s.id === 'bataille') as Scene
 describe('layoutWritings — le coût sur 24 pions', () => {
   const built = inputOf(bataille, { width: 900, height: 560, zoom: 2, rot: 0, k: 1, all: false })
 
-  it('la scène de la maquette porte bien 24 pions, 3 bulles, 2 plaques et 22 noms', () => {
+  it('la grande bataille porte bien 24 pions, 3 bulles, 2 plaques et 22 noms', () => {
     expect(built.input.pawns).toHaveLength(24)
     expect(built.input.bubbles).toHaveLength(3)
     expect(built.input.actors).toHaveLength(2)

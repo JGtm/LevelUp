@@ -13,7 +13,7 @@ describe('layoutWritings — aucun écrit ne recouvre un autre écrit, un pion n
     [900, 560],
     [368, 420],
   ]
-  it('les huit scènes de la maquette, à quatre zooms, quatre orientations et deux tailles de toile', () => {
+  it('les huit scènes types (mêlée, bord de carte, grande bataille...), à quatre zooms, quatre orientations et deux tailles de toile', () => {
     let images = 0
     for (const s of SCENES) {
       for (const [width, height] of sizes) {

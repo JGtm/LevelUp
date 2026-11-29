@@ -3,7 +3,7 @@
  * du frag mis en valeur, et les équerres qui désignent le tueur et la victime. Une seule fonction pure,
  * `layoutWritings`, rend la place de chacun ; le dessin et la mesure du texte sont ailleurs.
  *
- * LA RÈGLE (maquette validée). Les écrits se posent dans un ordre fixe : les plaques de frag, les noms de
+ * LA RÈGLE. Les écrits se posent dans un ordre fixe : les plaques de frag, les noms de
  * ceux qui parlent, les bulles (la plus récente d'abord), les autres noms. Chacun essaie ses places autour
  * de son pion (`writingsPlacement`), plus loin avec un trait de rappel, et ne recouvre jamais un autre écrit,
  * un pion (anneaux d'étage compris), ni une équerre, ni le bord du cadre. Un nom sans place s'abrège (variante
@@ -28,7 +28,7 @@ import {
   type Slot,
 } from './writingsPlacement'
 
-/** Les cotes de la maquette, en pixels d'écran. */
+/** Les cotes des écrits, en pixels d'écran. */
 export const WRITING_COTES = {
   /** Marge au cadre d'une plaque ou d'une bulle ; d'un nom. */
   margin: 6,
