@@ -475,3 +475,7 @@ piste dont la dépendance est close.
   A.6) ; tests du chemin de publication de A.5 ; marque à la seconde ; commentaire et message faux de la migration ;
   recalcul d'engagement des matchs réparés dans le bilan de la commande. Aucun constat jeté. Release locale rejointe à
   l'origine après la fusion des quatre pistes de la session des retours à l'écran : la piste C peut partir.
+- 2026-11-29 — pilote : `go test -tags=integration ./internal/sync/...` sur `bl29/a` (avant corrections de revue) : 20
+  paquets `ok`, code de sortie 0. Revue du pool (piste D) : test `AIMDHalvesAccountBudget` encore instable en répétition
+  isolée sous Windows (horloge grossière), fenêtre de retrait plus large que le commentaire ; corrections groupées avec
+  le second relecteur. Piste C lancée (Sonnet) dans `LevelUp-wt-bl29-c`.
