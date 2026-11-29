@@ -1,4 +1,5 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { StickyTabBar } from '@/components/foundations/StickyTabBar'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useEffectiveHpToKill } from '@/lib/damage/effectiveHp'
 import { getHelpText, type HelpTab } from './i18n'
@@ -31,30 +32,14 @@ export function HelpPage() {
 
   return (
     <div className="p-6 space-y-6">
-      {/* Onglets */}
-      <div
-        role="tablist"
-        aria-label={text.page.title}
-        className="flex gap-1 border-b border-border"
-      >
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            role="tab"
-            type="button"
-            aria-selected={activeTab === tab}
-            onClick={() => setActiveTab(tab)}
-            className={[
-              'px-4 py-2 text-sm font-medium transition-colors whitespace-nowrap',
-              activeTab === tab
-                ? 'border-b-2 border-sidebar-primary text-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            ].join(' ')}
-          >
-            {tabLabels[tab]}
-          </button>
-        ))}
-      </div>
+      {/* Onglets : collés en haut au défilement (la page a un remplissage, la ligne déborde dessus). */}
+      <StickyTabBar
+        tabs={TABS.map((tab) => ({ id: tab, label: tabLabels[tab] }))}
+        active={activeTab}
+        onChange={setActiveTab}
+        ariaLabel={text.page.title}
+        bleed
+      />
 
       {/* Contenu */}
       {activeTab === 'glossary' && <GlossaryTab text={text} />}
