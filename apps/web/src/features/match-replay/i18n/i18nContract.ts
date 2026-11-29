@@ -218,7 +218,6 @@ export interface ReplayText {
   /** Les lignes d'objectif du fil hors action nommée (badge, assistances, manche, crâne, colline) : `feedLines.i18n.ts`. */
   feedLines: FeedLinesText
   killFeedNoAssistHint: string
-  killFeedAssistHint: string
   killFeedKillerShare: (pct: number) => string
   /** Infobulle de la zone nommée où se trouvait la victime, à son instant : le nom complet. */
   killFeedVictimZone: (zone: string) => string

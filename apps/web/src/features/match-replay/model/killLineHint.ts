@@ -1,8 +1,8 @@
 /**
  * killLineHint — L'INFOBULLE D'UNE LIGNE D'ÉLIMINATION : ce que la ligne ne montre pas faute de place.
  * L'assistance nommée (avec sa part de dégâts), la victime porteuse du drapeau et les éliminations liées
- * à l'objectif (`objectiveKills`) n'ont pas de colonne : elles se lisent ici, au survol, en une phrase dont le sujet est le tueur. Une mort sans assistant dit pourquoi (distincte d'« inconnu », qui ne
- * dit rien). `focusable` ajoute en tête l'invite du clic. Rend `undefined` quand il n'y a rien à dire.
+ * à l'objectif (`objectiveKills`) n'ont pas de colonne : elles se lisent ici, au survol, chacune en une phrase courte.
+ * Une mort sans assistant le dit (distincte d'« inconnu », qui ne dit rien). `focusable` ajoute en tête l'invite du clic. Rend `undefined` quand il n'y a rien à dire.
  */
 import { displayPlayerName } from '@/lib/players/displayName'
 
@@ -25,11 +25,11 @@ export function killLineHint(
   const parts: string[] = []
   if (focusable) parts.push(t.killFeedFocusHint)
   if (kill.assistState === 'named') {
-    parts.push(t.feedLines.assistedBy(displayPlayerName(kill.assistGamertag), kill.assistDamagePct ?? null), t.killFeedAssistHint)
+    parts.push(t.feedLines.assistedBy(displayPlayerName(kill.assistGamertag), kill.assistDamagePct ?? null))
   } else if (kill.assistState === 'none') {
     parts.push(
       kill.killerDamagePct != null
-        ? `${t.killFeedNoAssistHint} ${t.killFeedKillerShare(kill.killerDamagePct)}.`
+        ? `${t.killFeedNoAssistHint} (${t.killFeedKillerShare(kill.killerDamagePct)})`
         : t.killFeedNoAssistHint,
     )
   }

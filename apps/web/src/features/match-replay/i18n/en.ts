@@ -96,7 +96,7 @@ export const EN_TEXT = {
   feedVehicleKilledOne: '({n} killed with the vehicle)',
   feedVehicleKilledOther: '({n} killed with the vehicle)',
   killFeedUnknownWeapon: 'Unidentified weapon',
-  killFeedFocusHint: 'Go to this moment and highlight the killer and the victim on the map',
+  killFeedFocusHint: 'Show this moment on the map',
   playerPanel: EN_PLAYER_PANEL,
   frames: EN_FRAMES,
   roster: EN_ROSTER,
@@ -108,30 +108,22 @@ export const EN_TEXT = {
   respawnForecast: EN_RESPAWN_FORECAST,
   hillSequence: EN_HILL_SEQUENCE,
   feedLines: EN_FEED_LINES,
-  killFeedNoAssistHint:
-    'Death without an assist: the death carries its event in the film, and it names no one.',
-  killFeedAssistHint:
-    'Assist read from the film, with its damage share. Shares are not capped at 100%.',
+  killFeedNoAssistHint: 'No assist',
   killFeedKillerShare: (pct) => `killer ${pct}%`,
   killFeedVictimZone: (zone) => `Victim's location: ${zone}`,
   killFeedAssistMark: 'Assist',
   killFeedDeathLabel: 'died',
-  killFeedDeathHint:
-    'Death with no credited killer (suicide, fall or leaving), read from the film trails.',
+  killFeedDeathHint: 'Death with no credited killer',
   killFeedDeathKind: {
     environment: 'Fall or out of bounds',
     suicide: 'Killed by their own weapon',
   },
   presenceJoined: 'joined the game',
   presenceLeft: 'left the game',
-  presenceJoinedHint:
-    'Match API participation timestamp: this player joined in progress.',
-  presenceLeftHint:
-    'Match API participation timestamp: this player left before the end.',
-  presenceJoinedDerivedHint:
-    'First appearance well after kickoff, derived from the film lives (no API participation on this match).',
-  presenceLeftDerivedHint:
-    'Last film life well before the end: a leaver — or a final elimination in a round-based mode; the film does not tell them apart (no API participation on this match).',
+  presenceJoinedHint: 'Joined in progress, from the API timestamp.',
+  presenceLeftHint: 'Left before the end, from the API timestamp.',
+  presenceJoinedDerivedHint: 'Late arrival, inferred from the film lives.',
+  presenceLeftDerivedHint: 'Left or final elimination, inferred from the film lives.',
   sound: 'Sound',
   soundHint:
     'Weapon sounds on kills, grenade throws and equipment activations, cut at one second. A weapon with no recorded sound stays silent. Off by default.',

@@ -406,7 +406,7 @@ describe('ReplayKillFeed — les TROIS états de l’assistance, jamais confondu
     )
     expect(screen.queryByText(/assistant inconnu/)).toBeNull()
     const line = container.querySelector('li')
-    expect(line?.getAttribute('title')).toMatch(/Mort sans assistant/)
+    expect(line?.getAttribute('title')).toMatch(/Sans assistance/)
     expect(line?.getAttribute('style') ?? '').not.toContain('color-mix')
   })
 

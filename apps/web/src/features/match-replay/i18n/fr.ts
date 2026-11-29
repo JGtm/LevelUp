@@ -96,7 +96,7 @@ export const FR_TEXT = {
   feedVehicleKilledOne: '({n} tué avec le véhicule)',
   feedVehicleKilledOther: '({n} tués avec le véhicule)',
   killFeedUnknownWeapon: 'Arme non identifiée',
-  killFeedFocusHint: 'Aller à cet instant et mettre en valeur le tueur et la victime sur la carte',
+  killFeedFocusHint: 'Voir ce moment sur la carte',
   playerPanel: FR_PLAYER_PANEL,
   frames: FR_FRAMES,
   roster: FR_ROSTER,
@@ -108,30 +108,22 @@ export const FR_TEXT = {
   respawnForecast: FR_RESPAWN_FORECAST,
   hillSequence: FR_HILL_SEQUENCE,
   feedLines: FR_FEED_LINES,
-  killFeedNoAssistHint:
-    'Mort sans assistant : la mort porte son événement dans le film, et il ne déclare personne.',
-  killFeedAssistHint:
-    'Assistant lu dans le film, avec sa part de dégâts. Les parts ne sont pas bornées à 100 %.',
+  killFeedNoAssistHint: 'Sans assistance',
   killFeedKillerShare: (pct) => `tueur ${pct} %`,
   killFeedVictimZone: (zone) => `Lieu de la victime : ${zone}`,
   killFeedAssistMark: 'Assistance',
   killFeedDeathLabel: 'mort',
-  killFeedDeathHint:
-    'Mort sans tueur crédité (suicide, chute ou sortie), lue dans les trajectoires du film.',
+  killFeedDeathHint: 'Mort sans tueur crédité',
   killFeedDeathKind: {
     environment: 'Chute ou sortie de zone',
     suicide: 'Tué par sa propre arme',
   },
   presenceJoined: 'a rejoint la partie',
   presenceLeft: 'a quitté la partie',
-  presenceJoinedHint:
-    "Horodatage de participation de l'API du match : le joueur a rejoint en cours de partie.",
-  presenceLeftHint:
-    "Horodatage de participation de l'API du match : le joueur a quitté avant la fin.",
-  presenceJoinedDerivedHint:
-    "Première apparition bien après le coup d'envoi, dérivée des vies du film (participation API absente sur ce match).",
-  presenceLeftDerivedHint:
-    "Dernière vie du film bien avant la fin : un départ — ou une élimination définitive sur un mode à manches, le film ne les distingue pas (participation API absente sur ce match).",
+  presenceJoinedHint: "Arrivé en cours de partie, d'après l'horodatage de l'API.",
+  presenceLeftHint: "Parti avant la fin, d'après l'horodatage de l'API.",
+  presenceJoinedDerivedHint: 'Arrivée tardive déduite des vies du film.',
+  presenceLeftDerivedHint: 'Départ ou élimination définitive, déduit des vies du film.',
   sound: 'Son',
   soundHint:
     "Sons d'armes sur les éliminations, les lancers de grenade et les activations d'équipement, coupés à la seconde. Une arme sans son enregistré reste muette. Coupé par défaut.",
