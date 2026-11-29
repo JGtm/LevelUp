@@ -31,7 +31,7 @@ describe('fiche — une section sans donnée garde son titre et un cadre pointil
     const t = REPLAY_TEXT[locale].playerInstant
     const cas: [string, string, ReactElement][] = [
       [t.sinceStart, t.empty.since, <FicheDepuisDebut since={null} locale={locale} />],
-      [t.killsByWeapon, t.empty.kills, <FicheEliminations kills={null} locale={locale} />],
+      [t.killsByWeapon, t.empty.eliminations, <FicheEliminations kills={null} locale={locale} />],
       [t.shotsAndDamage, t.empty.shots, <FicheTirs shots={null} locale={locale} />],
       [t.grenadesThrown, t.empty.grenades, <FicheGrenades throws={[]} locale={locale} />],
       [t.pickups, t.empty.pickups, <FicheRamassages pickups={null} locale={locale} />],

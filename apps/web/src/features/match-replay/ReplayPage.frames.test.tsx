@@ -360,7 +360,7 @@ describe('ReplayPage : l’en-tête du Standard en trois cellules', () => {
     expect(centre.getByRole('group', { name: T.scoreBannerLabel })).toBeInTheDocument()
     const droite = within(headerCell(container, 'droite'))
     expect(droite.queryByRole('group', { name: FRAMES.groupLabel })).not.toBeInTheDocument()
-    expect(droite.queryByRole('button', { name: /^(Standard|Cinéma|Cinéma)/ })).not.toBeInTheDocument()
+    expect(droite.queryByRole('button', { name: /^(Standard|Cinéma)/ })).not.toBeInTheDocument()
     expect(droite.getByRole('link', { name: FRAMES.sheet })).toBeInTheDocument()
   })
 

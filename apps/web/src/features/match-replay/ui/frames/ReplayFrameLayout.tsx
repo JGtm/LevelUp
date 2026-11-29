@@ -70,11 +70,11 @@ const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperti
  *
  * LA LARGEUR DE LA COLONNE SE DIT PAR CADRE. Le Standard a une colonne fixe (`COTES_COLONNE_STANDARD`),
  * passée par une variable CSS : une classe de Tailwind ne se compose pas depuis un nombre, et la variable
- * garde le nombre dans la cote. Le Cinéma gardent la colonne souple de 30 rem.
+ * garde le nombre dans la cote. Le Cinéma garde la colonne souple de 30 rem.
  *
  * LE STANDARD EST UN SEUL BLOC : la grille porte le cadre arrondi (12 px, bordure, fond de carte) qui contient la
  * carte ET la colonne, collées, la colonne séparée de la carte par son filet ; la toile n'y a pas de cadre propre
- * (`ReplayCanvasBlock`, barre dans le flux). Le Cinéma gardent l'écart entre le plan et sa colonne,
+ * (`ReplayCanvasBlock`, barre dans le flux). Le Cinéma garde l'écart entre le plan et sa colonne,
  * chacun avec son cadre.
  */
 const GRID_CLASSES = 'grid xl:items-stretch'

@@ -2,7 +2,6 @@
  * settingsMigration.test.ts — LA REPRISE DES PRÉFÉRENCES D'AVANT, ancien état -> nouvel état : valeurs absentes,
  * invalides, clé du préréglage, idempotence. Les clés des réglages ne changent pas de nom : seul ce qui change de
  * sens est repris (les traces des vies que le préréglage allumait d'office, le groupe « Vies » qui ne se replie plus).
- * Les traits du relief, retenus par fond avant, sont repris par leur lecture (`lib/replay/useReliefLines.test.ts`).
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 

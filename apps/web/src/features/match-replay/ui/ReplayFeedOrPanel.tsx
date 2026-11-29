@@ -13,7 +13,7 @@
  * Comme le fil, il reste MONTÉ sous la fiche, `invisible` (boîte et défilement gardés, hors focus et hors lecture
  * d'écran), et la fiche, `absolute inset-0`, se place contre la colonne elle-même, que son conteneur pose en
  * `relative`. `min-h-[16rem]` ne vaut que fiche ouverte, pour que la cellule ne s'effondre pas quand le fil est
- * court sous `xl`. Sans `above`, la cellule ne porte que le fil : le Cinéma ouvrent la fiche en
+ * court sous `xl`. Sans `above`, la cellule ne porte que le fil : le Cinéma ouvre la fiche en
  * fenêtre (`ReplayPlayerPopover`).
  */
 import { Fragment, type ReactNode } from 'react'

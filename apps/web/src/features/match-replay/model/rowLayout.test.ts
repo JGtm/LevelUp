@@ -123,7 +123,7 @@ describe('la marge de corps est une cote par cadre', () => {
 })
 
 describe('largeurRequiseRangeeGrandeEquipe', () => {
-  it('6 emplacements par camp de 80 px demandent 1310 px : 2 × 6 × (80 + 6) + 270 + 2 × 24', () => {
+  it('6 emplacements par camp de 80 px demandent 1310 px : 2 × 6 × (80 + 6) + 270 + 2 × 4', () => {
     expect(largeurRequiseRangeeGrandeEquipe('cinema')).toBe(1310)
   })
 })

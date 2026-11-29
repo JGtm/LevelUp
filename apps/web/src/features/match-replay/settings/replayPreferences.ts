@@ -67,7 +67,7 @@ export function persistFeedFilter(id: FeedFilterId): void {
  * LE FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN (option « Fil des éliminations » du panneau Vue) : un OUI/NON retenu
  * dans CE navigateur, jamais côté serveur, lu et écrit comme les autres interrupteurs par `usePersistedFlag`
  * (`readStoredFlag` ci-dessus : absent ou stockage refusé -> la valeur par défaut). AFFICHÉ par défaut : c'est
- * le fil que le Cinéma montrent quand la rangée de fiches est posée. L'option n'a d'effet que
+ * le fil que le Cinéma montre quand la rangée de fiches est posée. L'option n'a d'effet que
  * là où ce fil peut se poser (le panneau ne la propose pas ailleurs) ; la clé et sa valeur valent pour tous les cadres.
  */
 export const PLAN_FEED_KEY = 'replay-show-plan-feed'

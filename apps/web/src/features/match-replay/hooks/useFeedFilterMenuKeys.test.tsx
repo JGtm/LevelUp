@@ -16,10 +16,11 @@ interface SondeProps {
 
 function Sonde({ open, setOpen, activeIndex = 1 }: SondeProps) {
   const menuRef = useRef<HTMLDivElement>(null)
-  const { onMenuKeyDown, onTriggerKeyDown } = useFeedFilterMenuKeys({ open, setOpen, menuRef })
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const { onMenuKeyDown, onTriggerKeyDown } = useFeedFilterMenuKeys({ open, setOpen, menuRef, triggerRef })
   return (
     <div>
-      <button data-testid="declencheur" onKeyDown={onTriggerKeyDown} />
+      <button ref={triggerRef} data-testid="declencheur" onKeyDown={onTriggerKeyDown} />
       {open && (
         <div ref={menuRef} role="menu" data-testid="menu" onKeyDown={onMenuKeyDown}>
           {['a', 'b', 'c'].map((id, i) => (
@@ -78,13 +79,14 @@ describe('useFeedFilterMenuKeys', () => {
     expect(screen.getByTestId('c')).toHaveFocus()
   })
 
-  it('une flèche est consommée (preventDefault), Tab ferme le menu', () => {
+  it('une flèche est consommée (preventDefault), Tab ferme le menu et rend le focus au déclencheur', () => {
     const setOpen = vi.fn()
     render(<Sonde open setOpen={setOpen} />)
     const menu = screen.getByTestId('menu')
     expect(fireEvent.keyDown(menu, { key: 'ArrowDown' })).toBe(false)
     fireEvent.keyDown(menu, { key: 'Tab' })
     expect(setOpen).toHaveBeenCalledExactlyOnceWith(false)
+    expect(document.activeElement).toBe(screen.getByTestId('declencheur'))
   })
 
   it('menu ouvert, aucune autre touche ne remonte vers le lecteur, sauf Échap', () => {

@@ -92,7 +92,7 @@ export interface PlayerInstantText {
   /** Le texte court d'une section sans donnée, écrit dans un cadre pointillé : une phrase par section. */
   empty: {
     since: string
-    kills: string
+    eliminations: string
     shots: string
     grenades: string
     pickups: string
@@ -170,7 +170,7 @@ export const FR_PLAYER_INSTANT = {
   headshotKills: 'Éliminations à la tête',
   empty: {
     since: 'Aucune donnée depuis le début du match.',
-    kills: 'Aucune élimination dans ce match.',
+    eliminations: 'Aucune élimination dans ce match.',
     shots: 'Aucun tir à afficher pour ce joueur.',
     grenades: 'Aucune grenade lancée à cet instant.',
     pickups: 'Aucun ramassage à cet instant.',
@@ -237,7 +237,7 @@ export const EN_PLAYER_INSTANT = {
   headshotKills: 'Headshot kills',
   empty: {
     since: 'No data since the start of the match.',
-    kills: 'No kills in this match.',
+    eliminations: 'No kills in this match.',
     shots: 'No shots to show for this player.',
     grenades: 'No grenades thrown at this moment.',
     pickups: 'No pickups at this moment.',

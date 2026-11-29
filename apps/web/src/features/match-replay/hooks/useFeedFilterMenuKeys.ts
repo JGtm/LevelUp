@@ -47,6 +47,8 @@ export interface FeedFilterMenuKeysArgs {
   setOpen: (open: boolean) => void
   /** La liste du menu : ses entrées (`menuitemradio`) sont lues dans cet élément, où qu'il soit rendu (portail compris). */
   menuRef: RefObject<HTMLElement | null>
+  /** Le bouton qui ouvre le menu : Tab lui rend le focus avant de fermer, pour que la tabulation reparte de lui. */
+  triggerRef: RefObject<HTMLElement | null>
 }
 
 export interface FeedFilterMenuKeys {
@@ -54,7 +56,7 @@ export interface FeedFilterMenuKeys {
   onTriggerKeyDown: (e: KeyboardEvent<HTMLElement>) => void
 }
 
-export function useFeedFilterMenuKeys({ open, setOpen, menuRef }: FeedFilterMenuKeysArgs): FeedFilterMenuKeys {
+export function useFeedFilterMenuKeys({ open, setOpen, menuRef, triggerRef }: FeedFilterMenuKeysArgs): FeedFilterMenuKeys {
   // À l'ouverture, le focus va au filtre actif : le clavier part de là où l'on est.
   useEffect(() => {
     if (!open) return
@@ -68,6 +70,8 @@ export function useFeedFilterMenuKeys({ open, setOpen, menuRef }: FeedFilterMenu
       e.preventDefault()
       moveFocus(menuRef.current, move)
     } else if (e.key === 'Tab') {
+      // La liste est rendue hors du fil : sans ce retour, la tabulation repartirait de la fin du document.
+      triggerRef.current?.focus()
       setOpen(false)
     } else if (!isEscapeKey(e)) {
       // MENU OUVERT, LE CLAVIER EST AU MENU : Espace choisit l'entrée, et aucune autre touche

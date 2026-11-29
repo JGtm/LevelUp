@@ -72,7 +72,7 @@ export function FicheEliminations({ kills, locale }: { kills: KillsView | null; 
   if (kills === null) {
     return (
       <FicheSection title={t.killsByWeapon}>
-        <FicheEmpty text={t.empty.kills} />
+        <FicheEmpty text={t.empty.eliminations} />
       </FicheSection>
     )
   }

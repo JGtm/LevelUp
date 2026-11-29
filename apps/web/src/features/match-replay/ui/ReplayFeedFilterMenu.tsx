@@ -65,7 +65,7 @@ export function ReplayFeedFilterMenu({ options, active, onChange, locale }: Prop
     { outside: 'pointerdown', ignore: listRef },
   )
 
-  const { onMenuKeyDown, onTriggerKeyDown } = useFeedFilterMenuKeys({ open, setOpen, menuRef: listRef })
+  const { onMenuKeyDown, onTriggerKeyDown } = useFeedFilterMenuKeys({ open, setOpen, menuRef: listRef, triggerRef })
 
   function choose(id: FeedFilterId) {
     onChange(id)
