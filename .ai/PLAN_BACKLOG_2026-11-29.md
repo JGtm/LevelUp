@@ -554,3 +554,8 @@ piste dont la dépendance est close.
   peinture par image, en lecture) : au pilote, à la clôture. Quatre lignes ajoutées à l'artefact des vérifications
   (ordre 1012 à 1015, « à venir »). F4.6 lancée (sous-piste `morts`, Sonnet) sur la part décodeur de C.6. Découverte :
   la page du match ne compte pas les bots comme antagonistes, le rejeu si.
+- 2026-11-29 — piste C : code mort de `livesMarks` retiré (`9f91b9848c`) ; mesure de C.6 sur le parc avec le vrai code du
+  fil : 443 lignes « mort » retirées sur 21 969 (194 fins groupées de manche, 16 dernières vies, 233 en cours de match),
+  aucun frag retiré ; 11 des 233 ont une preuve au-delà de la tolérance du site (3 dégâts mortels, 8 preuves à 7-10
+  images) : transmises à F4.6 plutôt que d'élargir la tolérance (mesurée sur 99 films). Revue de la piste C lancée
+  (un relecteur Sonnet, justesse de l'affichage et tests).
