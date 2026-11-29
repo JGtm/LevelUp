@@ -1,0 +1,97 @@
+<title>Rythme des rencontres</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : une section de la page Relations, telle qu'elle apparait dans l'application, sombre d'abord. */
+:root{
+  --bg:#0e1420; --card:#151d2c; --line:#263247; --fg:#e6ecf5; --muted:#8c9ab0;
+  --accent:#4f9cf7; --accent-fg:#06101f; --r0:#16304f; --r1:#1d4a7d; --r2:#2a6bb3; --r3:#4f9cf7;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark;
+}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){
+  --bg:#f3f5f9; --card:#ffffff; --line:#d5dbe6; --fg:#131a26; --muted:#5d6a7e;
+  --accent:#1f6fd1; --accent-fg:#ffffff; --r0:#dbe8f8; --r1:#b0cff1; --r2:#73a9e6; --r3:#3a82d8; color-scheme:light } }
+:root[data-theme="light"]{
+  --bg:#f3f5f9; --card:#ffffff; --line:#d5dbe6; --fg:#131a26; --muted:#5d6a7e;
+  --accent:#1f6fd1; --accent-fg:#ffffff; --r0:#dbe8f8; --r1:#b0cff1; --r2:#73a9e6; --r3:#3a82d8; color-scheme:light }
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:980px;margin-inline:auto;display:flex;flex-direction:column;gap:16px}
+.note{color:var(--muted);font-size:13px;line-height:1.5;max-width:65ch}
+h1{font-size:16px;font-weight:600;margin:0}
+.seg{display:inline-flex;align-self:flex-start;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px;flex-wrap:wrap}
+.seg button{font:500 12px var(--font);color:var(--muted);background:none;border:0;border-radius:6px;padding:5px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:3px;font-variant-numeric:tabular-nums;font-size:12px}
+th{font-weight:500;color:var(--muted);white-space:nowrap;padding:2px 4px}
+th.row{text-align:right;padding-right:10px;color:var(--fg)}
+th.day{border-bottom:1px solid var(--line);color:var(--fg)}
+td{width:28px;min-width:28px;height:28px;text-align:center;border-radius:4px;color:var(--fg)}
+td.sep,th.sep{width:8px;min-width:8px;padding:0}
+td.v0{background:var(--r0)} td.v1{background:var(--r1)} td.v2{background:var(--r2)} td.v3{background:var(--r3);color:var(--accent-fg);font-weight:600}
+.axis{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:13px}
+dt{color:var(--fg);font-weight:500} dd{margin:0;color:var(--muted)}
+</style>
+<main>
+  <p class="note">Maquette, page Relations. Les joueurs et les nombres sont des exemples. Le troisième bouton est la proposition : chaque jour est découpé en quatre moments, et cette vue s'ouvre par défaut.</p>
+  <h1>Rythme des rencontres</h1>
+  <div class="seg" role="group" aria-label="Découpage">
+    <button type="button" id="m-hour" aria-pressed="false">Par heure</button>
+    <button type="button" id="m-day" aria-pressed="false">Par jour</button>
+    <button type="button" id="m-slot" aria-pressed="true">Par jour et moment</button>
+  </div>
+  <div class="card"><div class="scroll" id="grid"></div><div class="axis" id="axis"></div></div>
+  <div class="card">
+    <dl>
+      <dt>Matin</dt><dd>de 6 h à 12 h</dd>
+      <dt>Après-midi</dt><dd>de 12 h à 18 h</dd>
+      <dt>Soir</dt><dd>de 18 h à minuit</dd>
+      <dt>Nuit</dt><dd>de minuit à 6 h. Elle suit le soir : un match joué à 1 h du matin le samedi compte dans la nuit du vendredi.</dd>
+    </dl>
+  </div>
+</main>
+<script>
+const players=['Joueur A','Joueur B','Joueur C','Joueur D','Joueur E','Joueur F'];
+const days=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+const slots=['Matin','Après-midi','Soir','Nuit'];
+// Exemples : nombre de matchs communs par joueur, jour et moment (déterministe).
+function count(p,d,s){
+  const base=[[0,1,6,1],[0,0,5,0],[0,2,7,1],[0,1,4,2],[0,2,11,6],[3,8,14,7],[4,9,8,1]][d][s];
+  const w=[1,0.8,0.55,0.4,0.25,0.15][p];
+  const jitter=((p*7+d*3+s*5)%4)-1;
+  return Math.max(0,Math.round(base*w+(base?jitter*w:0)));
+}
+function cls(v,max){ if(!v) return ''; const r=v/max; return r>0.75?'v3':r>0.45?'v2':r>0.2?'v1':'v0'; }
+function cell(v,max,title){ return `<td class="${cls(v,max)}" title="${title}">${v||''}</td>`; }
+function render(mode){
+  let h='<table>';
+  if(mode==='slot'){
+    let max=0; players.forEach((_,p)=>days.forEach((_,d)=>slots.forEach((_,s)=>max=Math.max(max,count(p,d,s)))));
+    h+='<tr><th></th>'+days.map((d,i)=>`<th class="day" colspan="4">${d}</th>`+(i<6?'<th class="sep"></th>':'')).join('')+'</tr>';
+    h+='<tr><th></th>'+days.map((_,i)=>slots.map(s=>`<th title="${s}">${s==='Après-midi'?'Ap.-m.':s}</th>`).join('')+(i<6?'<th class="sep"></th>':'')).join('')+'</tr>';
+    players.forEach((n,p)=>{ h+=`<tr><th class="row">${n}</th>`+days.map((d,di)=>slots.map((s,si)=>{
+      const v=count(p,di,si); return cell(v,max,`Joueur : ${n} · ${d} ${s.toLowerCase()} · Matchs communs : ${v}`);}).join('')+(di<6?'<td class="sep"></td>':'')).join('')+'</tr>'; });
+    document.getElementById('axis').textContent='Jour et moment';
+  } else if(mode==='day'){
+    const tot=(p,d)=>count(p,d,0)+count(p,d,1)+count(p,d,2)+count(p,d,3);
+    let max=0; players.forEach((_,p)=>days.forEach((_,d)=>max=Math.max(max,tot(p,d))));
+    h+='<tr><th></th>'+days.map(d=>`<th>${d}</th>`).join('')+'</tr>';
+    players.forEach((n,p)=>{ h+=`<tr><th class="row">${n}</th>`+days.map((d,di)=>cell(tot(p,di),max,`Joueur : ${n} · ${d} · Matchs communs : ${tot(p,di)}`)).join('')+'</tr>'; });
+    document.getElementById('axis').textContent='Jour';
+  } else {
+    const hv=(p,hh)=>{ const s=hh<6?3:hh<12?0:hh<18?1:2; let t=0; for(let d=0;d<7;d++) t+=count(p,d,s); const sh=[0.5,1.2,1.6,1.4,0.9,0.4][hh%6]; return Math.round(t*sh/6); };
+    let max=0; players.forEach((_,p)=>{for(let x=0;x<24;x++) max=Math.max(max,hv(p,x));});
+    h+='<tr><th></th>'+Array.from({length:24},(_,x)=>`<th>${x}h</th>`).join('')+'</tr>';
+    players.forEach((n,p)=>{ h+=`<tr><th class="row">${n}</th>`+Array.from({length:24},(_,x)=>cell(hv(p,x),max,`Joueur : ${n} · ${x}h · Matchs communs : ${hv(p,x)}`)).join('')+'</tr>'; });
+    document.getElementById('axis').textContent='Créneau';
+  }
+  document.getElementById('grid').innerHTML=h+'</table>';
+  for(const m of ['hour','day','slot']) document.getElementById('m-'+m).setAttribute('aria-pressed',String(m===mode));
+}
+for(const m of ['hour','day','slot']) document.getElementById('m-'+m).addEventListener('click',()=>render(m));
+render('slot');
+</script>

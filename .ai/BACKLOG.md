@@ -429,9 +429,19 @@ Relevé le 2026-11-15 par levelup-1f à la montée v1.3.9 : l'étape `score` de 
 
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (8)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (9)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
+
+---
+
+### [relations] Rythme des rencontres : vue « Par jour et moment », par défaut
+
+Noté le 2026-11-29 (retours à l'écran du user, plan `.ai/PLAN_RETOURS_ECRAN_2026-11-29.md`, D-10).
+Troisième découpage de la grille, ouvert par défaut : chaque jour porte quatre colonnes, matin
+(6 h à 12 h), après-midi (12 h à 18 h), soir (18 h à minuit) et nuit (minuit à 6 h, rattachée au
+jour d'avant). Maquette validée : `.ai/annexes_retours_1129/maquette_relations_moments.html`.
+Le serveur doit servir le compte par joueur, jour et moment (fuseau canonique).
 
 ---
 

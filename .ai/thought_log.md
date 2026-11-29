@@ -1,3 +1,9 @@
+## [2026-11-29] Retours à l'écran du user sur la 8.3.0 : plan écrit, premier temps lancé — En cours
+
+- **Décision** (user, 2026-11-29) : traiter les retours sans attendre la fin des vérifications ; un seul cadre large « Cinéma », bouton « plan tourné » retiré (le réglage d'orientation existe), bouton des réglages en icône seule, interrupteurs « Traits du relief » et « Plan des murs » retirés, « Lancers de grenades », grille des Relations par jour et moment (quatre moments, vue par défaut, après la 8.3.0).
+- **Résultats** : plan `.ai/PLAN_RETOURS_ECRAN_2026-11-29.md` ; 19 lignes de l'artefact des vérifications passées en « problème » avec les retours, 2 reformulées ; maquette des Relations validée ; entrée au backlog.
+- **Suite** : jalon 1 en quatre pistes Sonnet (fil et frise, barre et cadres, fiche détaillée, autres pages), puis cinq maquettes à faire valider. Le plan du backlog du 29 novembre, piloté par une autre session, touche aussi `features/match-replay` : fusions à coordonner.
+
 ## [2026-11-29] Plan du backlog du 29 novembre : écrit, go donné — En cours
 
 - **Décision** (user, 2026-11-29) : traiter dans la 8.3.0 la section 1 du backlog, les 27 entrées du décodeur et les découvertes des 22 et 23 novembre (preuve avant correctif) ; confidentialité, bouclier brisé et rejeux du site hébergé retirés du backlog ; limite d'historique par date ou par nombre de matchs, au choix du joueur ; une version du décodeur (v1.7.0) et une deuxième régénération du parc pour la 8.3.0.
