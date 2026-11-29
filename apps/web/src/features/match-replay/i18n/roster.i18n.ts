@@ -12,10 +12,10 @@ export interface RosterText {
   changePlayer: string
   /** Le bouton de caméra d'un joueur : la carte se cadre sur lui à chaque image. */
   cameraFollowFmt: (name: string) => string
-  /** Le menu de la caméra de la barre compacte : son nom (aucun joueur suivi), l'entrée « personne », et la liste du point de vue. */
+  /** Le menu de la caméra de la barre compacte : son nom (aucun joueur suivi), l'entrée « personne », et le rappel de où se prend le côté de lecture. */
   camera: string
   cameraNone: string
-  cameraViewpointHeading: string
+  cameraViewpointNote: string
   /** La mention à côté du nom du joueur dont on prend le point de vue (le joueur regardé), sur sa ligne. */
   followed: string
   /** L'en-tête des colonnes de la ligne d'un joueur : texte court et nom entier (infobulle). */
@@ -39,7 +39,7 @@ export const FR_ROSTER = {
   cameraFollowFmt: (name) => `Caméra : suivre ${name}`,
   camera: 'Caméra',
   cameraNone: 'Aucun',
-  cameraViewpointHeading: 'Point de vue',
+  cameraViewpointNote: "Le côté de lecture se prend depuis la fiche d'un joueur.",
   followed: 'point de vue',
   colWeapon: 'Arme',
   colWeaponTitle: 'Arme en main',
@@ -59,7 +59,7 @@ export const EN_ROSTER = {
   cameraFollowFmt: (name) => `Camera: follow ${name}`,
   camera: 'Camera',
   cameraNone: 'None',
-  cameraViewpointHeading: 'Viewpoint',
+  cameraViewpointNote: "The reading side is set from a player's card.",
   followed: 'viewpoint',
   colWeapon: 'Weapon',
   colWeaponTitle: 'Weapon in hand',

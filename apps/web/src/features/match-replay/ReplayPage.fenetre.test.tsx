@@ -201,7 +201,7 @@ describe('ReplayPage : la fiche en fenêtre, rangée posée', () => {
     await mount(L4)
     goToFrame('cinema')
     fireEvent.click(carte('Joueur5'))
-    const seul = () => within(fenetre('Joueur5') as HTMLElement).getByRole('button', { name: /^Solo$|^Seul/ })
+    const seul = () => within(fenetre('Joueur5') as HTMLElement).getByRole('button', { name: /^Solo$|^Seul|^Show all$|^Tout réafficher$/ })
     expect(seul()).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(seul())
     expect(seul()).toHaveAttribute('aria-pressed', 'true')
