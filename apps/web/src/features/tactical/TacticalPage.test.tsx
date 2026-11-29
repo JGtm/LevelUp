@@ -383,6 +383,21 @@ describe('TacticalPage — l’écran unique', () => {
     expect(screen.queryByText('Ami')).toBeNull()
   })
 
+  it('le plein cadre masque la barre de filtres et la colonne des cartes SANS les démonter, et les rend à la sortie', async () => {
+    renderWithProviders(<TacticalPage />)
+    const carte = await screen.findByTestId('tactical-map-streets')
+    const champ = screen.getByPlaceholderText(/Ajouter un coéquipier/)
+    expect(carte.closest('.hidden')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Plein cadre' }))
+    expect(screen.getByTestId('tactical-map-streets')).toBe(carte)
+    expect(carte.closest('.hidden')).not.toBeNull()
+    expect(champ.closest('.hidden')).not.toBeNull()
+    expect(screen.getByTestId('tactical-analysis-body')).toHaveAttribute('data-plein-cadre')
+    fireEvent.click(screen.getByRole('button', { name: /^Quitter le plein cadre/ }))
+    expect(carte.closest('.hidden')).toBeNull()
+    expect(champ.closest('.hidden')).toBeNull()
+  })
+
   it('le sélecteur n’offre AUCUN bot, même parmi les plus croisés', async () => {
     get.mockResolvedValue({
       teammates: [

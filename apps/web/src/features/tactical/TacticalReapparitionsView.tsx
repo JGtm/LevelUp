@@ -15,6 +15,7 @@
 import { useMemo, useState } from 'react'
 
 import type { TacticalRaster } from '@/lib/api/types'
+import { useDismissable } from '@/lib/hooks/useDismissable'
 import type { Locale } from '@/lib/i18n/locale'
 import { normalizeCalloutZones } from '@/lib/replay/calloutsPaint'
 
@@ -26,7 +27,9 @@ import { construireLaLecture, volumeDeSonde, zonesProposees } from './reappariti
 import { TacticalReapparitionsColonne } from './TacticalReapparitionsColonne'
 import { TacticalReapparitionsPlan } from './TacticalReapparitionsPlan'
 import { ESTOMPE } from './tacticalLecture.logic'
+import { CorpsDeLaVue } from './TacticalFullFrame'
 import type { ReglagesDuPlan } from './TacticalPlanCard'
+import type { CadreDeLaPage } from './useCadreDeLaPage'
 
 export interface TacticalReapparitionsViewProps {
   playerSlug: string
@@ -43,6 +46,8 @@ export interface TacticalReapparitionsViewProps {
   inconnus: string[] | null
   /** Les réglages du plan, tenus par la vue d'analyse (une seule liste de lectures, un seul panneau). */
   reglages: ReglagesDuPlan
+  /** Le plein cadre et la colonne repliable, tenus par la page. */
+  cadre: CadreDeLaPage
 }
 
 export function TacticalReapparitionsView({
@@ -57,6 +62,7 @@ export function TacticalReapparitionsView({
   etat,
   inconnus,
   reglages,
+  cadre,
 }: TacticalReapparitionsViewProps) {
   const [choisie, setChoisie] = useState<number | null>(null)
   const lue = etat === 'pret' || etat === 'relecture' ? lecture : undefined
@@ -73,39 +79,47 @@ export function TacticalReapparitionsView({
   const plan = usePlanDuRognage(playerSlug, carte.mapId)
   const estompe = etat === 'relecture' ? ` ${ESTOMPE}` : ''
   const sansZones = etat === 'pret' && sonde === null
+  // Échap quitte le plein cadre, après les couches ouvertes dans le plan (le panneau des réglages, une infobulle).
+  useDismissable(cadre.plein, cadre.quitter, { outside: null })
 
   return (
-    <div
-      className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_var(--tac-zone-l)]"
-      aria-busy={etat === 'attente' || etat === 'relecture'}
-      data-testid="tactical-analysis-body"
-    >
-      <TacticalReapparitionsPlan
-        t={t}
-        locale={locale}
-        playerSlug={playerSlug}
-        mapId={carte.mapId}
-        titre={mapName}
-        lecture={lecture}
-        etat={etat}
-        inconnus={inconnus}
-        modele={modele}
-        zones={zones}
-        reglages={reglages}
-        zonesProposees={propositions}
-        choisie={choisie}
-        onChoisir={setChoisie}
-        plan={plan}
-      />
-      <TacticalReapparitionsColonne
-        t={t}
-        locale={locale}
-        modele={modele}
-        enAttente={volume !== null ? requete.isPending : etat === 'attente'}
-        enErreur={requete.isError}
-        sansZones={sansZones}
-        estompe={estompe}
-      />
-    </div>
+    <CorpsDeLaVue
+      t={t}
+      cadre={cadre}
+      occupe={etat === 'attente' || etat === 'relecture'}
+      classeColonne="min-h-0 lg:self-stretch lg:[contain:size]"
+      estompe=""
+      plan={
+        <TacticalReapparitionsPlan
+          t={t}
+          locale={locale}
+          playerSlug={playerSlug}
+          mapId={carte.mapId}
+          titre={mapName}
+          lecture={lecture}
+          etat={etat}
+          inconnus={inconnus}
+          modele={modele}
+          zones={zones}
+          reglages={reglages}
+          zonesProposees={propositions}
+          choisie={choisie}
+          onChoisir={setChoisie}
+          plan={plan}
+          cadrePage={cadre}
+        />
+      }
+      colonne={
+        <TacticalReapparitionsColonne
+          t={t}
+          locale={locale}
+          modele={modele}
+          enAttente={volume !== null ? requete.isPending : etat === 'attente'}
+          enErreur={requete.isError}
+          sansZones={sansZones}
+          estompe={estompe}
+        />
+      }
+    />
   )
 }

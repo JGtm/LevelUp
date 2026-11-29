@@ -31,6 +31,7 @@ import { MORT_COMPLETE } from './mort.fixtures'
 import { groupe, ouvrirLePanneau } from './test/panneau'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
 import { PLAN_ASPECT_DEFAUT } from './tacticalView.logic'
+import { CADRE_STANDARD } from './test/cadre'
 
 /** La hauteur que la fenêtre de test laisse au plan : la règle du rejeu (jsdom : aucune mise en page, le cadre en haut). */
 const HAUTEUR = fitCanvasHeight(window.innerHeight - VIEWPORT_BOTTOM_MARGIN)
@@ -117,6 +118,7 @@ function renderVue(
   const { carte = LUE, mapName = 'Ruelles', coequipiers = [], ...reste } = options
   return renderWithProviders(
     <TacticalAnalysisView
+      cadre={CADRE_STANDARD}
       playerSlug="JGtm"
       carte={carte}
       mapName={mapName}
@@ -328,7 +330,7 @@ describe('TacticalAnalysisView — le bandeau et le panneau des réglages', () =
   it('« Escouade » retenu PUIS composition vidée : la lecture reste sur « Moi » ; rechoisie, l’angle revient', () => {
     mockRaster({ data: RASTER_NOMINAL })
     const monter = (coequipiers: string[]) => (
-      <TacticalAnalysisView playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1', 'm2']} coequipiers={coequipiers} />
+      <TacticalAnalysisView cadre={CADRE_STANDARD} playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1', 'm2']} coequipiers={coequipiers} />
     )
     const vue = renderVue({ coequipiers: ['xuid(42)'] })
     fireEvent.click(groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad }))

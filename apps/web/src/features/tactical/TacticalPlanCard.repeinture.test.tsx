@@ -22,6 +22,7 @@ import { peindreLePlan } from './planPaint'
 import { ZONES_A_HAUTEUR } from './test/reliefPlan'
 import { TacticalPlanCard } from './TacticalPlanCard'
 import { REGLAGES } from './test/reglages'
+import { CADRE_STANDARD } from './test/cadre'
 
 const get = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/api/client', async (importOriginal) => {
@@ -73,6 +74,7 @@ function Banc() {
       <button onClick={() => setSelected({ col: 2, row: 1 })}>zone</button>
       <button onClick={() => setZonesVisibles(false)}>zones-off</button>
       <TacticalPlanCard
+        cadre={CADRE_STANDARD}
         t={t}
         locale="fr"
         playerSlug="JGtm"

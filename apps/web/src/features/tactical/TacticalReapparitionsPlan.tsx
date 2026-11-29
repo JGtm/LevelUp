@@ -33,7 +33,9 @@ import {
   type LectureReapparitions,
   type ZoneProposee,
 } from './reapparitions.logic'
+import { BoutonsDuCadre } from './TacticalFullFrame'
 import { TacticalSettings } from './TacticalSettings'
+import type { CadreDeLaPage } from './useCadreDeLaPage'
 import type { ReglagesDuPlan } from './TacticalPlanCard'
 import { PuceDEcart } from './TacticalReapparitionsPuce'
 import { TacticalReapparitionsZones } from './TacticalReapparitionsZones'
@@ -62,6 +64,8 @@ export interface TacticalReapparitionsPlanProps {
   zones: readonly CalloutZoneReady[]
   /** Les réglages du plan, tenus par la vue (le panneau est celui de la carte du plan). */
   reglages: ReglagesDuPlan
+  /** Le plein cadre et la colonne repliable, tenus par la page. */
+  cadrePage: CadreDeLaPage
   zonesProposees: readonly ZoneProposee[]
   choisie: number | null
   onChoisir: (volumeIndex: number | null) => void
@@ -80,6 +84,7 @@ export function TacticalReapparitionsPlan({
   modele,
   zones,
   reglages,
+  cadrePage,
   zonesProposees,
   choisie,
   onChoisir,
@@ -90,7 +95,13 @@ export function TacticalReapparitionsPlan({
   const carteRef = useRef<HTMLDivElement>(null)
   const cadreRef = useRef<HTMLDivElement>(null)
   // L'orientation est celle du rejeu 2D ; sans choix retenu (Auto), la règle du rejeu s'applique à la zone de ce plan.
-  const { turns, hauteurMax, zoneRef, orientation } = useOrientationDuPlan(mapId, dimensionsDuPlan(cadreFond, lue?.bornes), carteRef, cadreRef)
+  const { turns, hauteurMax, zoneRef, orientation } = useOrientationDuPlan(
+    mapId,
+    dimensionsDuPlan(cadreFond, lue?.bornes),
+    carteRef,
+    cadreRef,
+    cadrePage.plein,
+  )
   const repere = useMemo(() => (lue ? repereDuPlan(cadreFond, lue.bornes, lue.pas_m, turns) : null), [cadreFond, lue, turns])
   // La scène et la fenêtre du plan (1x : la carte entière) : le MÊME cadrage que la carte de placement.
   const { scene, fenetre } = useCadrageDuPlan(repere, cadreFond, turns)
@@ -108,8 +119,9 @@ export function TacticalReapparitionsPlan({
     : null
 
   return (
-    <div ref={carteRef} className="min-w-0" data-testid="tactical-reapp-plan">
+    <div ref={carteRef} className={cadrePage.plein ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0'} data-testid="tactical-reapp-plan">
       <SectionCard
+        className={cadrePage.plein ? 'min-h-0 flex-1' : undefined}
         title={titre}
         label={titre || undefined}
         titleAdornment={titleWithInfo(info, {
@@ -132,13 +144,18 @@ export function TacticalReapparitionsPlan({
                 calquesSansHauteur={[]}
                 tenue={{ zones: zonesProposees, horsCoupe, choisie, onChoisir }}
               />
+              <BoutonsDuCadre t={t} cadre={cadrePage} />
             </span>
           ),
           testId: 'tactical-plan-title',
         })}
         footer={modele && <LegendeDuPlan t={t} locale={locale} modele={modele} />}
       >
-        <div ref={zoneRef} className="relative mx-3 mb-3 mt-2.5 flex justify-center" style={{ paddingRight: MARGE_LEGENDE }}>
+        <div
+          ref={zoneRef}
+          className={`relative mx-3 mb-3 mt-2.5 flex justify-center${cadrePage.plein ? ' min-h-0 flex-1 items-center' : ''}`}
+          style={{ paddingRight: MARGE_LEGENDE }}
+        >
           <TacticalPlanFond
             playerSlug={playerSlug}
             mapId={mapId}

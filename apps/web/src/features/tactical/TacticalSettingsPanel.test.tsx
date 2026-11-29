@@ -14,6 +14,7 @@ import type { CarteEffective } from './cockpit.logic'
 import { getTacticalText } from './i18n'
 import { groupe, ouvrirLePanneau } from './test/panneau'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
+import { CADRE_STANDARD } from './test/cadre'
 
 const useTacticalRaster = vi.fn()
 vi.mock('./queries', async (importOriginal) => {
@@ -61,7 +62,7 @@ const RASTER: TacticalRaster = {
 function monter() {
   useTacticalRaster.mockReturnValue({ data: RASTER, isPending: false, isError: false })
   return renderWithProviders(
-    <TacticalAnalysisView playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1']} coequipiers={[]} />,
+    <TacticalAnalysisView cadre={CADRE_STANDARD} playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1']} coequipiers={[]} />,
   )
 }
 
@@ -124,7 +125,7 @@ describe('un réglage sans objet reste à sa place', () => {
   it('« Tueurs et victimes » sans zone choisie sur le plan : grisé, avec sa raison', () => {
     useTacticalRaster.mockReturnValue({ data: { ...RASTER, cellules: [] }, isPending: false, isError: false })
     renderWithProviders(
-      <TacticalAnalysisView playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1']} coequipiers={[]} />,
+      <TacticalAnalysisView cadre={CADRE_STANDARD} playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1']} coequipiers={[]} />,
     )
     const ligne = ouvrirLePanneau().getByRole('switch', { name: t.settings.labels.killers }).closest('[data-setting]')
     expect(ligne).toHaveAttribute('aria-disabled', 'true')

@@ -18,6 +18,7 @@ import { canvasDuRelief, donneesDuRelief, rendreLaDemande, sidecarDuRelief, ZONE
 import { TacticalReapparitionsPlan } from './TacticalReapparitionsPlan'
 import { REGLAGES } from './test/reglages'
 import { groupe, ouvrirLePanneau } from './test/panneau'
+import { CADRE_STANDARD } from './test/cadre'
 
 const FOND = { originX: 0, originY: 1, widthM: 4, heightM: 1 }
 const mocks = vi.hoisted(() => ({
@@ -90,6 +91,7 @@ const PROPOSEES = [
 function rendre(choisie: number | null = null) {
   return renderWithProviders(
     <TacticalReapparitionsPlan
+      cadrePage={CADRE_STANDARD}
       t={t}
       locale="fr"
       playerSlug="JGtm"

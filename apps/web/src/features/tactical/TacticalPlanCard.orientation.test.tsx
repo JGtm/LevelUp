@@ -19,6 +19,7 @@ import { peindreLePlan } from './planPaint'
 import { projectionDuPlan } from './tacticalView.logic'
 import { TacticalPlanCard } from './TacticalPlanCard'
 import { REGLAGES } from './test/reglages'
+import { CADRE_STANDARD } from './test/cadre'
 
 const FOND = { originX: 0, originY: 50, widthM: 100, heightM: 50 }
 
@@ -58,6 +59,7 @@ const LECTURE: TacticalRaster = {
 function rendre(onPointSelect: (p: { x: number; y: number }) => void = () => {}) {
   return renderWithProviders(
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
       t={t}
       locale="fr"
       playerSlug="JGtm"

@@ -18,6 +18,7 @@ import { peindreLePlan } from './planPaint'
 import { ouvrirLePanneau } from './test/panneau'
 import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
 import { REGLAGES } from './test/reglages'
+import { CADRE_STANDARD } from './test/cadre'
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./queries', async (importOriginal) => {
@@ -58,6 +59,7 @@ const ZONES: NonNullable<TacticalRaster['zones']> = [
 function rendre(lecture: TacticalRaster, reglages: ReglagesDuPlan = REGLAGES) {
   return renderWithProviders(
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
       t={t}
       locale="fr"
       playerSlug="JGtm"

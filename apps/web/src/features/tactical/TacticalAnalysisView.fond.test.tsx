@@ -29,6 +29,7 @@ import { createTestQueryClient } from '@/test/render-utils'
 import { getTacticalText } from './i18n'
 import { ouvrirLePanneau } from './test/panneau'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
+import { CADRE_STANDARD } from './test/cadre'
 
 const get = vi.fn()
 const post = vi.fn()
@@ -111,6 +112,7 @@ function monter(matchIds: string[] | null) {
   )
   const vue = (ids: string[] | null) => (
     <TacticalAnalysisView
+      cadre={CADRE_STANDARD}
       playerSlug="JGtm"
       carte={{ mapId: 'streets', origine: 'url' }}
       mapName="Ruelles"

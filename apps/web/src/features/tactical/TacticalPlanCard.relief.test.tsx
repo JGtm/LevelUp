@@ -22,6 +22,7 @@ import { canvasDuRelief, donneesDuRelief, rendreLaDemande, sidecarDuRelief, ZONE
 import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
 import { groupe, ouvrirLePanneau } from './test/panneau'
 import { REGLAGES } from './test/reglages'
+import { CADRE_STANDARD } from './test/cadre'
 
 const mocks = vi.hoisted(() => ({
   sidecar: { value: undefined as unknown },
@@ -86,6 +87,7 @@ function carte({ relief = true, donnees = donneesDuRelief() as ReturnType<typeof
 function rendre(reglages: ReglagesDuPlan = REGLAGES) {
   return renderWithProviders(
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
       t={t}
       locale="fr"
       playerSlug="JGtm"

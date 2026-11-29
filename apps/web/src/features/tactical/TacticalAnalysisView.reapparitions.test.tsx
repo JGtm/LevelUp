@@ -23,6 +23,7 @@ import type { CarteEffective } from './cockpit.logic'
 import { getTacticalText } from './i18n'
 import { groupe, ouvrirLePanneau } from './test/panneau'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
+import { CADRE_STANDARD } from './test/cadre'
 
 const get = vi.fn()
 const post = vi.fn()
@@ -165,6 +166,7 @@ afterEach(() => {
 function monter() {
   return renderWithProviders(
     <TacticalAnalysisView
+      cadre={CADRE_STANDARD}
       playerSlug="JGtm"
       carte={LUE}
       mapName="Ruelles"

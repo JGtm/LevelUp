@@ -36,7 +36,9 @@ import { usePrechargementDesLectures, useTacticalCellule, useTacticalRaster } fr
 import { TacticalReapparitionsView } from './TacticalReapparitionsView'
 import { TacticalZoneCard } from './TacticalZoneCard'
 import { classeRelecture, etatLecture, questionServie } from './tacticalLecture.logic'
+import { CorpsDeLaVue } from './TacticalFullFrame'
 import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import type { CadreDeLaPage } from './useCadreDeLaPage'
 import { basculerChoix } from './tueurs.logic'
 import { trouveCellule, type TacticalQuestion, type TacticalQui } from './tacticalView.logic'
 import { VIES_PAR_DEFAUT, viesEffectives, viesPostees, type TacticalVies } from './vies.logic'
@@ -69,6 +71,8 @@ export interface TacticalAnalysisViewProps {
   perimetreEnEchec?: boolean
   /** Les coéquipiers INTROUVABLES quand la composition est impossible, `null` sinon. */
   coequipiersInconnus?: string[] | null
+  /** Le plein cadre et la colonne d'analyse repliable, tenus par la page (la vue est recréée à chaque carte). */
+  cadre: CadreDeLaPage
 }
 
 export function TacticalAnalysisView({
@@ -82,6 +86,7 @@ export function TacticalAnalysisView({
   perimetreEnRelecture = false,
   perimetreEnEchec = false,
   coequipiersInconnus = null,
+  cadre,
 }: TacticalAnalysisViewProps) {
   const reglages = useReglages(coequipiers)
   const { question, qui, spawn } = reglages
@@ -127,8 +132,11 @@ export function TacticalAnalysisView({
     params,
   })
   // La contribution mise en avant, partagée par la tuile et le plan ; remise à zéro avec la zone.
-  const { survol, setSurvol, choisie, choisir } = useContributionChoisie(zone.cle)
-  useEchapEcarteLaZone(zone.selected !== null && choisie === null, zone.ecarter)
+  const { survol, setSurvol, choisie, choisir, fermer } = useContributionChoisie(zone.cle)
+  // ÉCHAP, UNE COUCHE PAR FRAPPE : au plein cadre, la zone affichée reste (Échap y quitte le cadre) ; hors plein cadre, il l'écarte.
+  useEchapEcarteLaZone(zone.selected !== null && choisie === null && !cadre.plein, zone.ecarter)
+  // La mort choisie se referme AVANT le plein cadre, qu'elle ait été choisie avant ou après son ouverture.
+  useDismissable(cadre.plein, () => (choisie !== null ? fermer() : cadre.quitter()), { outside: null })
   const { vue, etatSequence } = useVueDeMort(playerSlug, carte.mapId, zone.contributions, choisie)
   const reglagesDuPlan = {
     ...reglages,
@@ -159,41 +167,46 @@ export function TacticalAnalysisView({
         etat={etatPlan}
         inconnus={coequipiersInconnus}
         reglages={{ ...reglagesDuPlan, grappes: lectureAffichee?.grappes ?? [] }}
+        cadre={cadre}
       />
     )
   }
 
   return (
-    <div
-      className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_var(--tac-zone-l)]"
-      aria-busy={etatPlan === 'attente' || etatPlan === 'relecture'}
-      data-testid="tactical-analysis-body"
-    >
-      <TacticalPlanCard
-        t={t}
-        locale={locale}
-        playerSlug={playerSlug}
-        mapId={carte.mapId}
-        titre={mapName}
-        question={questionLue}
-        lecture={lecture}
-        etat={etatPlan}
-        inconnus={coequipiersInconnus}
-        etiquette={zone.cellule && zone.detail.data ? titreDeZone(t, true, zone.detail.data) : null}
-        reglages={{ ...reglagesDuPlan, grappes: lectureAffichee?.grappes ?? [] }}
-        selected={zone.selected}
-        onPointSelect={zone.choisir}
-        contributions={zone.contributions}
-        survol={survol}
-        onSurvol={setSurvol}
-        choisie={choisie}
-        onChoisir={choisir}
-        vue={vue}
-        etatSequence={etatSequence}
-      />
-      {/* LA COLONNE PREND LA HAUTEUR DE LA CARTE DU PLAN (trois colonnes) : `contain: size` l'empêche
-          de peser sur la rangée, l'étirement lui donne la hauteur du plan, et sa liste défile. */}
-      <div className={`min-h-0 lg:self-stretch lg:[contain:size] ${classeRelecture(etatPlan === 'relecture')}`}>
+    <CorpsDeLaVue
+      t={t}
+      cadre={cadre}
+      occupe={etatPlan === 'attente' || etatPlan === 'relecture'}
+      // LA COLONNE PREND LA HAUTEUR DE LA CARTE DU PLAN (trois colonnes) : `contain: size` l'empêche
+      // de peser sur la rangée, l'étirement lui donne la hauteur du plan, et sa liste défile.
+      classeColonne="min-h-0 lg:self-stretch lg:[contain:size]"
+      estompe={classeRelecture(etatPlan === 'relecture')}
+      plan={
+        <TacticalPlanCard
+          t={t}
+          locale={locale}
+          playerSlug={playerSlug}
+          mapId={carte.mapId}
+          titre={mapName}
+          question={questionLue}
+          lecture={lecture}
+          etat={etatPlan}
+          inconnus={coequipiersInconnus}
+          etiquette={zone.cellule && zone.detail.data ? titreDeZone(t, true, zone.detail.data) : null}
+          reglages={{ ...reglagesDuPlan, grappes: lectureAffichee?.grappes ?? [] }}
+          selected={zone.selected}
+          onPointSelect={zone.choisir}
+          contributions={zone.contributions}
+          survol={survol}
+          onSurvol={setSurvol}
+          choisie={choisie}
+          onChoisir={choisir}
+          vue={vue}
+          etatSequence={etatSequence}
+          cadre={cadre}
+        />
+      }
+      colonne={
         <TacticalZoneCard
           t={t}
           locale={locale}
@@ -210,8 +223,8 @@ export function TacticalAnalysisView({
           bilan={zone.detail.data?.bilan}
           vue={vue}
         />
-      </div>
-    </div>
+      }
+    />
   )
 }
 
@@ -328,6 +341,7 @@ function useContributionChoisie(cle: string) {
     choisir: (index: number) => {
       setChoisie((courante) => basculerChoix(courante, index))
     },
+    fermer: () => setChoisie(null),
   }
 }
 

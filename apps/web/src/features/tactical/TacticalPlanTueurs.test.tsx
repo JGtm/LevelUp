@@ -16,6 +16,7 @@ import { peindreLePlan } from './planPaint'
 import { TacticalPlanCard } from './TacticalPlanCard'
 import { REGLAGES as REGLAGES_D_ORIGINE } from './test/reglages'
 import { peindreLaCouche } from './tueursPaint'
+import { CADRE_STANDARD } from './test/cadre'
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./tueursPaint', () => ({ peindreLaCouche: vi.fn() }))
@@ -73,6 +74,7 @@ interface Reglage {
 function carte(props: Reglage, onSurvol: (i: number | null) => void, onChoisir: (i: number) => void = () => {}) {
   return (
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
       t={t}
       locale="fr"
       playerSlug="JGtm"

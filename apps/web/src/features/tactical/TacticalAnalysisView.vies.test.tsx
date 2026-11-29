@@ -14,6 +14,7 @@ import type { CarteEffective } from './cockpit.logic'
 import { getTacticalText } from './i18n'
 import { groupe, ouvrirLePanneau } from './test/panneau'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
+import { CADRE_STANDARD } from './test/cadre'
 
 vi.mock('@/lib/api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api/client')>()
@@ -62,6 +63,7 @@ function monter(raster: TacticalRaster = RASTER) {
   useTacticalRaster.mockReturnValue({ data: raster, isPending: false, isError: false })
   return renderWithProviders(
     <TacticalAnalysisView
+      cadre={CADRE_STANDARD}
       playerSlug="JGtm"
       carte={LUE}
       mapName="Ruelles"

@@ -30,6 +30,7 @@ import { TacticalZoneCard } from './TacticalZoneCard'
 import { peindreLaCouche } from './tueursPaint'
 import type { LectureDeSequence } from './useLectureDeSequence'
 import type { VueDeMort } from './vueDeMort'
+import { CADRE_STANDARD } from './test/cadre'
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./tueursPaint', () => ({ peindreLaCouche: vi.fn() }))
@@ -110,6 +111,7 @@ function rendreZone(props: { question?: 'morts' | 'isole' | 'kills' | 'solde' | 
 function rendrePlan(v: VueDeMort | null, contributions = [MORT_COMPLETE, FRAG]) {
   return renderWithProviders(
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
       t={t}
       locale="fr"
       playerSlug="JGtm"

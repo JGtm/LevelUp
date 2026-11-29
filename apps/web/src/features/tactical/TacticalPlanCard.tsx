@@ -67,7 +67,9 @@ import { useOrientationDuPlan } from './useOrientationDuPlan'
 import { useTacticalRelief } from './useTacticalRelief'
 import { SCENE_VIDE } from './mort.logic'
 import { calquesSansHauteur } from './reliefPlan.logic'
+import { BoutonsDuCadre } from './TacticalFullFrame'
 import { TacticalSettings } from './TacticalSettings'
+import type { CadreDeLaPage } from './useCadreDeLaPage'
 import { usePeinture } from './usePeinture'
 import { RampeVerticale } from './TacticalPlanLegende'
 import type { TacticalVies } from './vies.logic'
@@ -142,6 +144,8 @@ export interface TacticalPlanCardProps {
   vue?: VueDeMort | null
   /** L'état de la zone « séquence » du pied du plan pour la contribution choisie ; `null` = aucune zone. */
   etatSequence?: EtatDeLaSequence | null
+  /** Le plein cadre et la colonne repliable, tenus par la page : au plein cadre, le plan prend toute la place que la page lui laisse. */
+  cadre: CadreDeLaPage
 }
 
 export function TacticalPlanCard({
@@ -165,6 +169,7 @@ export function TacticalPlanCard({
   onChoisir,
   vue = null,
   etatSequence = null,
+  cadre,
 }: TacticalPlanCardProps) {
   // LE CADRE DU FOND EST LE REPÈRE, quand il existe. Sans lecture, il donne encore le rapport.
   const cadreFond = useTacticalMapBackgroundFrame(playerSlug, mapId)
@@ -179,6 +184,7 @@ export function TacticalPlanCard({
     dimensionsDuPlan(cadreFond, lue?.bornes),
     carteRef,
     cadreRef,
+    cadre.plein,
   )
   // LE RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE.
   const relief = useTacticalRelief(playerSlug, mapId, turns)
@@ -227,8 +233,9 @@ export function TacticalPlanCard({
   )
 
   return (
-    <div ref={carteRef} className="min-w-0">
+    <div ref={carteRef} className={cadre.plein ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0'}>
       <SectionCard
+        className={cadre.plein ? 'min-h-0 flex-1' : undefined}
         title={titre}
         label={titre || undefined}
         titleAdornment={titleWithInfo(lue ? infoDuPlan(t, locale, question, lue, peintes) : null, {
@@ -248,6 +255,7 @@ export function TacticalPlanCard({
                 zoneChoisie={selected !== null}
                 calquesSansHauteur={mentions}
               />
+              <BoutonsDuCadre t={t} cadre={cadre} />
             </span>
           ),
           testId: 'tactical-plan-title',
@@ -260,7 +268,11 @@ export function TacticalPlanCard({
             ))}
           </div>
         )}
-        <div ref={zoneRef} className="relative mx-3 mb-3 mt-2.5 flex justify-center" style={{ paddingRight: MARGE_LEGENDE }}>
+        <div
+          ref={zoneRef}
+          className={`relative mx-3 mb-3 mt-2.5 flex justify-center${cadre.plein ? ' min-h-0 flex-1 items-center' : ''}`}
+          style={{ paddingRight: MARGE_LEGENDE }}
+        >
           <TacticalPlanFond
             playerSlug={playerSlug}
             mapId={mapId}
