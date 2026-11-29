@@ -91,6 +91,16 @@ Tranchées par le user le 2026-11-29 (messages de la session), sauf mention « p
   déjà dans la base), la barre d'onglets de l'Escouade est sous cette barre mais n'est plus collante ;
   le test `SquadLayout.nav.test.tsx` qui vérifie l'absence de `.sticky` change en conséquence. La page
   Sessions a déjà son en-tête collant : hors périmètre.
+- D-19 (user, tranche D-15) Tableau de l'Explorateur et tous ses usages (Explorateur en modes Matchs et
+  recherche par joueur, session, Carrière, onglet Progression) : FOND DE CELLULE, pas le fondu. La
+  cellule Carte porte l'image en `cover` (position `center 45%`) sous un voile sombre (55 % dans la
+  maquette, jeton `scrim`), nom en texte clair (`on-scrim`) avec une ombre légère : un petit bandeau
+  sombre dans les deux thèmes, comme l'en-tête (D-9). Largeur de colonne et troncature actuelles
+  inchangées. Ligne sélectionnée : voile allégé (40 %) et un liseré intérieur de la couleur de
+  sélection du thème, pour que la sélection reste visible sur cette cellule. Maquette : section
+  « Explorateur : tableau dense », variante « Fond de cellule ». Dans la conception 0.7, la valeur
+  `dense` de `mapThumb` désigne désormais ce traitement ; le fondu à droite (`full`) reste celui de
+  l'historique des synergies de l'Escouade.
 - D-17 (pilote) Ordre d'intégration : B, C et E entrent ensemble dans `feat/entete-match` avant toute
   fusion dans la release (règle 18 : `map_hero_url` et `map_thumb_url` n'ont de lecteur qu'avec C et E).
 
@@ -177,7 +187,7 @@ Gate : `npx vitest run` sur les dossiers des quatre pages `--maxWorkers=2` ; `ma
 
 ## Piste E : image de carte dans les tableaux (Sonnet)
 
-Part après le commit de contrat de B.3 ET la réponse du user sur le réglage de l'Explorateur (D-15).
+Part après le commit de contrat de B.3 (réglage de l'Explorateur tranché : D-19).
 
 - [ ] E.1 Composant `MapNameCell` et masque (conception 0.7).
 - [ ] E.2 Historique des synergies de l'Escouade (`full`).
