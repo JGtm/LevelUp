@@ -228,7 +228,7 @@ Deux étapes distinctes : le repérage des moments, calcul côté serveur à par
 
 ---
 
-## 3. Décodeur de film (27)
+## 3. Décodeur de film (29)
 
 Chaque entrée demande une version de la brique `halo-infinite-film-decoder`, puis une montée dans LevelUp. Hors du plan du 24 novembre (décision D-4).
 
@@ -426,6 +426,22 @@ Relevé le 2026-11-15 par levelup-1f à la montée v1.3.9 : l'étape `score` de 
 ### [décodeur/CI] Deux lots de CI de la brique frôlent leur délai
 
 **Relevé le 2026-11-24** (CI du dépôt du décodeur). Les lots `film-grammar-lourd` et `film-replay-reste` durent environ 8 minutes pour un délai de 10. Pour reprendre : si l'un rougit, recouper les lots avant d'allonger le délai. **Effort : S. Priorité : basse.**
+
+---
+
+### [décodeur/drapeau] Deux règles de secours du drapeau déclenchées sur une Grande bataille à drapeau
+
+**Relevé le 2026-11-29** par le contrôle du corpus de la v1.7.0 (gate du corpus, second passage). Sur un match témoin de build `HI_1_13_0`, que la v1.7.0 reconnaît désormais comme film de drapeau (reconnaissance par le script de mode, item F1.1 du plan du 29 novembre), les règles de secours `repli_drapeau_seul_en_jeu` et `repli_position_lacher_prend_la_prise` se déclenchent une fois chacune. Accepté par l'utilisateur le 2026-11-29 pour publier la v1.7.0, avec cette consigne : chercher dans le film pourquoi ces deux règles servent sur ce match, et lire la grammaire à leur place si la cause se trouve. Pièce : `dec-v170-recup/g2/gate_corpus.md` (hors dépôt).
+
+**Effort : à estimer. Priorité : à décider.**
+
+---
+
+### [décodeur/gestes] Gestes écrits par le film sans index de joueur
+
+**Relevé le 2026-11-29** par le même contrôle. La v1.7.0 publie les gestes (mêlée, lancer amorcé) à toute cadence (item F3.3). Le film écrit quelques messages de geste sans index de joueur, comptés par `coverage.gestures.withoutPlayer` et attribués à personne : 29 sur 431 et 2 sur 261 sur deux matchs de build `HI_1_10_0`, 3 sur 253 sur un match de build `HI_1_9_0`, 6 sur 292 sur un match de build `HI_1_13_0` ; 1 sur 78 et 1 sur 104 sur deux films déjà publiés à pleine cadence. Accepté par l'utilisateur le 2026-11-29 pour publier la v1.7.0, avec cette consigne : chercher à qui appartient le geste ; si le défaut ne touche que des builds trop anciens, abandonner (décision de l'utilisateur : « si trop ancien on lâchera l'affaire »).
+
+**Effort : à estimer. Priorité : à décider.**
 
 ---
 
