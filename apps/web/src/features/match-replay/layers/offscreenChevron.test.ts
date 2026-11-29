@@ -16,10 +16,12 @@ import { describe, expect, it } from 'vitest'
 import {
   CHEVRON_SIZE_PX,
   drawOffscreenChevron,
-  drawOffscreenLabel,
   offscreenLabelAnchor,
+  queueOffscreenLabel,
 } from './offscreenChevron'
+import { flushNames } from '../test/flushNames'
 import { recordingContext } from '../test/recordingContext'
+import { solveWritings, writingsOf } from './writingBoard'
 
 describe('drawOffscreenChevron — le gabarit, à l’échelle de l’écran, pivoté, coloré', () => {
   it('ferme exactement 4 sommets, dans l’ordre du gabarit (base concave)', () => {
@@ -87,36 +89,60 @@ describe('offscreenLabelAnchor — le côté INTÉRIEUR de la flèche', () => {
   })
 })
 
-describe('drawOffscreenLabel — le texte, à l’encre du thème passée par l’appelant', () => {
+/** Dépose l'étiquette sur la planche, la résout et l'écrit : le chemin d'un calque de pions. */
+function peint(at: { x: number; y: number }, text: string, style: Parameters<typeof queueOffscreenLabel>[3], charWidth?: number) {
+  const { ops, ctx } = recordingContext(charWidth === undefined ? {} : { charWidth })
+  writingsOf(ctx).begin()
+  queueOffscreenLabel(ctx, { at, angle: 0 }, text, style, 'encre-equipe')
+  flushNames(ctx, { width: 400, height: 300 })
+  return ops
+}
+
+describe('queueOffscreenLabel — le texte, à l’encre du thème passée par l’appelant', () => {
   it('écrit le texte au double trait (contour puis remplissage), centré sur l’ancre intérieure', () => {
-    const { ops, ctx } = recordingContext()
-    drawOffscreenLabel(ctx, { x: 50, y: 50 }, 0, 'Joueur903 · 42 m', { k: 1, labelStroke: 'encre-sombre' }, 'encre-equipe')
+    const ops = peint({ x: 50, y: 50 }, 'Joueur903 · 42 m', { k: 1, labelStroke: 'encre-sombre' }, 6)
     const anchor = offscreenLabelAnchor({ x: 50, y: 50 }, 0, 1)
     const stroke = ops.find((o) => o.op === 'strokeText')
     const fill = ops.find((o) => o.op === 'fillText')
-    expect(stroke?.args).toEqual(['Joueur903 · 42 m', anchor.x, anchor.y])
-    expect(fill?.args).toEqual(['Joueur903 · 42 m', anchor.x, anchor.y])
+    const width = 'Joueur903 · 42 m'.length * 6
+    expect(stroke?.args[0]).toBe('Joueur903 · 42 m')
+    expect(fill?.args.slice(0, 3)).toEqual(stroke?.args.slice(0, 3))
+    // Centré sur l'encre : le départ du texte est à la demi-chasse de l'ancre, la ligne de base sous son centre.
+    expect((fill?.args[1] as number) + width / 2).toBeCloseTo(anchor.x, 6)
+    expect(fill?.args[2] as number).toBeGreaterThan(anchor.y)
     expect(ops.filter((o) => o.op === 'set strokeStyle').map((o) => o.args[0])).toContain('encre-sombre')
     expect(ops.filter((o) => o.op === 'set fillStyle').map((o) => o.args[0])).toContain('encre-equipe')
   })
 
   it('`labelStroke` vide (variable de thème absente) : AUCUN strokeText — jamais un contour inventé', () => {
-    const { ops, ctx } = recordingContext()
-    drawOffscreenLabel(ctx, { x: 50, y: 50 }, 0, 'X', { k: 1, labelStroke: '' }, 'encre-equipe')
+    const ops = peint({ x: 50, y: 50 }, 'X', { k: 1, labelStroke: '' })
     expect(ops.some((o) => o.op === 'strokeText')).toBe(false)
     expect(ops.some((o) => o.op === 'fillText')).toBe(true)
   })
+
+  it('la flèche et son étiquette sont des zones interdites : un nom voisin ne les recouvre pas', () => {
+    const { ctx } = recordingContext({ charWidth: 6 })
+    const board = writingsOf(ctx)
+    board.begin()
+    drawOffscreenChevron(ctx, { x: 10, y: 150 }, Math.PI, 1, 'rouge')
+    queueOffscreenLabel(ctx, { at: { x: 10, y: 150 }, angle: Math.PI }, 'Joueur · 42 m', { k: 1, labelStroke: 'encre-sombre' }, 'rouge')
+    board.addName({ key: 'n', slot: 1, x: 40, y: 140, edge: 5, text: 'Voisin', color: 'bleu', stroke: 'encre-sombre', k: 1 })
+    const layout = solveWritings(ctx, board, { width: 400, height: 300, k: 1 }, { bubbles: [], focus: null })
+    const [label, name] = [layout.names[0], layout.names[1]]
+    expect(label.text).toBe('Joueur · 42 m')
+    const overlap = label.rect.x < name.rect.x + name.rect.w && name.rect.x < label.rect.x + label.rect.w && label.rect.y < name.rect.y + name.rect.h && name.rect.y < label.rect.y + label.rect.h
+    expect(overlap).toBe(false)
+  })
 })
 
-describe('drawOffscreenLabel — les icônes de titre devant le texte', () => {
+describe('queueOffscreenLabel — les icônes de titre devant le texte', () => {
   const CHAR = 6
   const icone = { image: { tag: 'icone' } as unknown as CanvasImageSource, wPx: 16, hPx: 16 }
   const titre = { icon: icone, innerWPx: 12, count: 3, alpha: 1, scale: 1 }
   const at = { x: 50, y: 50 }
 
   it('pose l’icône, puis le compte, puis le texte, centrés sur l’ancre intérieure', () => {
-    const { ops, ctx } = recordingContext({ charWidth: CHAR })
-    drawOffscreenLabel(ctx, at, 0, 'Joueur · 42 m', { k: 1, labelStroke: 'encre-sombre', titles: [titre] }, 'encre-equipe')
+    const ops = peint(at, 'Joueur · 42 m', { k: 1, labelStroke: 'encre-sombre', titles: [titre] }, CHAR)
     const ordre = ops
       .filter((o) => o.op === 'drawImage' || o.op === 'fillText')
       .map((o) => (o.op === 'drawImage' ? 'icone' : o.args[0]))
@@ -129,21 +155,16 @@ describe('drawOffscreenLabel — les icônes de titre devant le texte', () => {
     expect((gauche + droite) / 2).toBeCloseTo(anchor.x, 6)
     // Sur la ligne de l'ancre : l'icône est centrée verticalement sur elle.
     expect(iy + 8).toBeCloseTo(anchor.y, 6)
-    expect(texte.args[2]).toBe(anchor.y)
   })
 
   it('contourne le compte et le texte à l’encre du thème', () => {
-    const { ops, ctx } = recordingContext({ charWidth: CHAR })
-    drawOffscreenLabel(ctx, at, 0, 'X', { k: 1, labelStroke: 'encre-sombre', titles: [titre] }, 'encre-equipe')
+    const ops = peint(at, 'X', { k: 1, labelStroke: 'encre-sombre', titles: [titre] }, CHAR)
     expect(ops.filter((o) => o.op === 'strokeText').map((o) => o.args[0])).toEqual(['3', 'X'])
   })
 
-  it('sans titre, rien ne change : texte centré, aucune mesure, aucune image', () => {
-    const { ops, ctx } = recordingContext({ charWidth: CHAR })
-    drawOffscreenLabel(ctx, at, 0, 'X', { k: 1, labelStroke: 'encre-sombre', titles: [] }, 'encre-equipe')
-    const ref = recordingContext({ charWidth: CHAR })
-    drawOffscreenLabel(ref.ctx, at, 0, 'X', { k: 1, labelStroke: 'encre-sombre' }, 'encre-equipe')
-    expect(ops).toEqual(ref.ops)
-    expect(ops.some((o) => o.op === 'drawImage' || o.op === 'measureText')).toBe(false)
+  it('une liste vide de titres est un texte seul : aucune image', () => {
+    const ops = peint(at, 'X', { k: 1, labelStroke: 'encre-sombre', titles: [] }, CHAR)
+    expect(ops).toEqual(peint(at, 'X', { k: 1, labelStroke: 'encre-sombre' }, CHAR))
+    expect(ops.some((o) => o.op === 'drawImage')).toBe(false)
   })
 })

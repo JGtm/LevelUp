@@ -1,5 +1,5 @@
 /**
- * writingsScenarios.ts — LES HUIT SCÈNES TYPES DU PLACEMENT DES ÉCRITS, rejouables sans toile : mêlée,
+ * writingsScenarios.ts — LES SCÈNES TYPES DU PLACEMENT DES ÉCRITS, rejouables sans toile : mêlée,
  * bord de carte, deux répliques proches, frag à distance, grande bataille... Chaque scène est donnée en
  * coordonnées du fond (760 x 564) ; `inputOf` la projette (zoom, quarts de tour, taille de toile) et mesure les
  * textes avec une chasse fixe, puis `overlapsOf` compte ce qui se recouvre ou sort du cadre.
@@ -28,6 +28,22 @@ export interface SceneKill {
   killer: string
   victim: string
 }
+/** Une mort suivie par la probabilité de réapparition : un compte à rebours, ou le point réel avec ses étiquettes de zone. */
+export interface SceneDeath {
+  x: number
+  y: number
+  phase: 'countdown' | 'reveal'
+  /** Les points d'ancrage (monde) des étiquettes de zone. */
+  zones: ReadonlyArray<[number, number]>
+}
+/** Une flèche de bord : sa place sur la toile (fractions de la largeur et de la hauteur), sa direction et son étiquette. */
+export interface SceneEdge {
+  fx: number
+  fy: number
+  /** Angle de la flèche (radians) : l'étiquette se pose à l'opposé. */
+  angle: number
+  text: string
+}
 export interface Scene {
   id: string
   focus: [number, number]
@@ -35,6 +51,10 @@ export interface Scene {
   pawns: ScenePawn[]
   bubbles: SceneBubble[]
   kills: SceneKill[]
+  deaths?: SceneDeath[]
+  edges?: SceneEdge[]
+  /** La légende de la probabilité de réapparition occupe le bas gauche. */
+  legend?: boolean
   /** Les deux frags ensemble (essai de contrainte). */
   together?: boolean
 }
@@ -160,6 +180,26 @@ export const SCENES: Scene[] = [
     ],
     kills: [{ killer: 'b5', victim: 'b14' }],
   },
+  {
+    id: 'reapparition',
+    focus: [362, 208],
+    zoom: 2.4,
+    legend: true,
+    pawns: [P('a', 'Joueur A', 360, 208), P('b', 'Joueur B', 371, 197, 1), P('c', 'Joueur C', 344, 214), P('d', 'Joueur Longueur', 380, 216, 2), P('e', 'Joueur E', 352, 200)],
+    bubbles: [
+      { pawn: 'a', ageMs: 400, text: 'Je m’en occupe.' },
+      { pawn: 'd', ageMs: 900, text: 'Ils reculent, poussez !' },
+    ],
+    kills: [{ killer: 'a', victim: 'd' }],
+    deaths: [
+      { x: 350, y: 205, phase: 'countdown', zones: [[346, 196], [372, 224], [398, 204]] },
+      { x: 378, y: 213, phase: 'reveal', zones: [[346, 196], [372, 224], [398, 204]] },
+    ],
+    edges: [
+      { fx: 0.02, fy: 0.45, angle: Math.PI, text: 'Joueur Longnom1 · 142 m' },
+      { fx: 0.98, fy: 0.3, angle: 0, text: 'Joueur Z · 87 m' },
+    ],
+  },
 ]
 
 /** Les paramètres d'une image rejouée. */
@@ -203,7 +243,7 @@ export function inputOf(s: Scene, shot: SceneShot): BuiltScene {
   const m = 8
   const pts = new Map<string, { x: number; y: number; edge: number; p: ScenePawn }>()
   const pawnIds: string[] = []
-  const input: LayoutInput = { width: shot.width, height: shot.height, k, pawns: [], actors: [], bubbles: [], names: [] }
+  const input: LayoutInput = { width: shot.width, height: shot.height, k, fixed: [], pawns: [], actors: [], bubbles: [], labels: [], names: [] }
   for (const p of s.pawns) {
     const q = project(s, shot, p.x, p.y)
     if (q.x < m || q.x > shot.width - m || q.y < m || q.y > shot.height - m) continue
@@ -236,6 +276,7 @@ export function inputOf(s: Scene, shot: SceneShot): BuiltScene {
     const h = (lines * c.bubble.lineH + c.bubble.lineExtra) * k
     input.bubbles = [...input.bubbles, { key: b.pawn, slot: s.pawns.findIndex((p) => p.id === b.pawn), x: q.x, y: q.y, edge: q.edge, w, h, ageMs: b.ageMs }]
   })
+  addForecast(s, shot, input)
   const nameOwners: string[] = []
   for (const [id, q] of pts) {
     if (hidden.has(id)) continue
@@ -249,6 +290,51 @@ export function inputOf(s: Scene, shot: SceneShot): BuiltScene {
     nameOwners.push(id)
   }
   return { input, pawnIds, nameOwners }
+}
+
+/** Les libellés, les repères, les flèches de bord et la légende de la probabilité de réapparition, comme la toile les déposerait. */
+function addForecast(s: Scene, shot: SceneShot, input: LayoutInput): void {
+  const k = shot.k
+  const c = WRITING_COTES
+  const fixed: Box[] = [...input.fixed]
+  const labels = [...input.labels]
+  const square = (x: number, y: number, half: number): Box => ({ x: x - half, y: y - half, w: 2 * half, h: 2 * half })
+  const label = (key: string, x: number, y: number, anchor: 'above' | 'below' | 'center', lines: string[], fontPx: number, gap: number, endR: number) => {
+    const w = Math.max(...lines.map((t) => inkOf(t, fontPx, k))) + 12 * k
+    const h = lines.length * fontPx * 1.25 * k + 6 * k
+    labels.push({ key, x, y, w, h, gap: gap * k, anchor, endR: endR * k })
+  }
+  s.deaths?.forEach((d, i) => {
+    const at = project(s, shot, d.x, d.y)
+    if (d.phase === 'countdown') {
+      fixed.push(square(at.x, at.y, 15.5 * k))
+      label(`chip${i}`, at.x, at.y, 'above', ['Joueur A · 3 s'], 10.5, 16, 12)
+    } else {
+      fixed.push(square(at.x, at.y, 17.8 * k))
+      label(`tag${i}`, at.x, at.y, 'below', ['Joueur A apparu en Zone', '1er · 42 %'], 11, 20, 15)
+    }
+    d.zones.forEach(([zx, zy], j) => {
+      const z = project(s, shot, zx, zy)
+      label(`zone${i}${j}`, z.x, z.y, 'center', [`${j + 1}  Zone ${j} 35 %`], 10, 0, 0)
+    })
+  })
+  s.edges?.forEach((e) => {
+    const at = { x: e.fx * shot.width, y: e.fy * shot.height }
+    input.pawns = [...input.pawns, { x: at.x, y: at.y, edge: 12 * k }]
+    const gap = 14 * k
+    const w = inkOf(e.text, 9, k) + c.name.halo * k
+    const h = c.name.height * k
+    const cx = at.x - Math.cos(e.angle) * gap
+    const cy = at.y - Math.sin(e.angle) * gap
+    fixed.push({ x: cx - w / 2, y: cy - h / 2, w, h })
+  })
+  if (s.legend) {
+    const w = 236 * k
+    const h = 150 * k
+    fixed.push({ x: 10 * k, y: shot.height - 10 * k - h, w, h })
+  }
+  input.fixed = fixed
+  input.labels = labels
 }
 
 export interface Overlaps {
@@ -266,6 +352,7 @@ export function overlapsOf(built: BuiltScene, layout: Layout): Overlaps {
   const writings: { box: Box; ownerPawn: number | null }[] = []
   layout.plates.forEach((p) => p && writings.push({ box: p.rect, ownerPawn: null }))
   layout.bubbles.forEach((p) => p && writings.push({ box: p.rect, ownerPawn: null }))
+  layout.labels.forEach((p) => p && writings.push({ box: p.rect, ownerPawn: null }))
   layout.names.forEach((p, i) => {
     if (p) writings.push({ box: p.rect, ownerPawn: built.nameOwners[i] === undefined ? null : built.pawnIds.indexOf(built.nameOwners[i]) })
   })
@@ -273,6 +360,7 @@ export function overlapsOf(built: BuiltScene, layout: Layout): Overlaps {
     const h = Math.max(c.pawnKeep * k, p.edge + c.pawnPad * k)
     return { box: { x: p.x - h, y: p.y - h, w: 2 * h, h: 2 * h }, pawn: i }
   })
+  for (const f of input.fixed) zones.push({ box: f, pawn: null })
   for (const b of layout.brackets) {
     const h = b.half
     zones.push({ box: { x: b.x - h, y: b.y - h, w: 2 * h, h: 2 * h }, pawn: null })

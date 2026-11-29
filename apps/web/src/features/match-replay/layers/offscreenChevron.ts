@@ -22,9 +22,9 @@
  * contour puis un remplissage), à une ENCRE résolue par l'appelant — jamais un littéral, jamais
  * `readInk` appelé d'ici (cf. `canvasInk.ts`, la règle color-tokens).
  */
-import { CANVAS_FONT_FAMILY } from '@/lib/replay/canvasFont'
 import type { XY } from '../../../lib/replay/replayLogic'
-import { drawTitleRun, titleRunWidth, type LabelTitle } from './antagonistMarks'
+import type { LabelTitle } from './antagonistMarks'
+import { writingsOf } from './writingBoard'
 
 /**
  * Le gabarit normalisé, pointant +X — quatre sommets, dans l'ORDRE où `ctx.lineTo` les trace :
@@ -41,7 +41,7 @@ export const CHEVRON_SIZE_PX = 12
 
 /**
  * drawOffscreenChevron peint le gabarit à `at`, pivoté de `angle` (radians, espace canvas),
- * mis à l'échelle de l'écran par `k`, rempli de `color`.
+ * mis à l'échelle de l'écran par `k`, rempli de `color`. La flèche est aussi une zone interdite aux écrits de la planche.
  *
  * `save`/`restore` encadrent le geste : `translate`/`rotate`/`scale` ne doivent fuiter vers
  * aucun calque suivant (même règle que `drawRotatedSprite`, `replayDraw.ts`).
@@ -53,6 +53,7 @@ export function drawOffscreenChevron(
   k: number,
   color: string,
 ): void {
+  writingsOf(ctx).markPawn({ slot: null, x: at.x, y: at.y, edge: CHEVRON_SIZE_PX * k })
   ctx.save()
   ctx.translate(at.x, at.y)
   ctx.rotate(angle)
@@ -70,10 +71,6 @@ export function drawOffscreenChevron(
 
 /** Écart entre le repère et l'ancre de l'étiquette, en pixels d'ÉCRAN DE RÉFÉRENCE. */
 const LABEL_GAP_PX = 14
-/** Corps de la police, en pixels d'ÉCRAN — même corps que `replayLabels.ts`. */
-const LABEL_FONT_PX = 8.5
-const LABEL_WEIGHT = 600
-const LABEL_STROKE_PX = 2.6
 
 /**
  * offscreenLabelAnchor rend le point où poser l'étiquette : à `LABEL_GAP_PX * k` de `at`, dans
@@ -96,41 +93,21 @@ export interface OffscreenLabelStyle {
 }
 
 /**
- * drawOffscreenLabel écrit `text` (déjà composé par l'appelant — « nom · distance », ou tout
- * autre libellé) centré sur `offscreenLabelAnchor`, au double trait (contour puis
- * remplissage) — même technique que `replayLabels.ts`, seconde copie assumée (règle des 3
- * copies, CLAUDE.md n° 6) : la position diffère (ancrée sur un point directionnel, pas sous un
- * marqueur), une troisième occurrence centraliserait les deux.
+ * queueOffscreenLabel dépose sur la planche des écrits (`writingBoard`) l'étiquette `text` de la flèche (déjà composée par
+ * l'appelant — « nom · distance », ou tout autre libellé), centrée sur `offscreenLabelAnchor`, avec ses titres devant. Sa
+ * place est fixe : elle tient à la flèche, collée à la marge. La planche la dessine comme un nom (contour puis
+ * remplissage, mêmes cotes) et la traite en zone interdite pour tous les autres écrits.
  */
-export function drawOffscreenLabel(
+export function queueOffscreenLabel(
   ctx: CanvasRenderingContext2D,
-  at: XY,
-  angle: number,
+  mark: { at: XY; angle: number },
   text: string,
   style: OffscreenLabelStyle,
   color: string,
 ): void {
-  const k = style.k
-  const anchor = offscreenLabelAnchor(at, angle, k)
-  const titles = style.titles?.length ? style.titles : null
-  ctx.font = `${LABEL_WEIGHT} ${LABEL_FONT_PX * k}px ${CANVAS_FONT_FAMILY}`
-  if (!titles) ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.globalAlpha = 1
-  let x = anchor.x
-  if (titles) {
-    // Les titres d'abord, le texte à leur suite, l'ensemble centré sur l'ancre.
-    const left = anchor.x - (titleRunWidth(ctx, titles, k) + ctx.measureText(text).width) / 2
-    x = drawTitleRun(ctx, titles, { x: left, y: anchor.y }, style, color)
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'middle'
-  }
-  if (style.labelStroke) {
-    ctx.lineJoin = 'round'
-    ctx.lineWidth = LABEL_STROKE_PX * k
-    ctx.strokeStyle = style.labelStroke
-    ctx.strokeText(text, x, anchor.y)
-  }
-  ctx.fillStyle = color
-  ctx.fillText(text, x, anchor.y)
+  const anchor = offscreenLabelAnchor(mark.at, mark.angle, style.k)
+  writingsOf(ctx).addEdgeLabel({
+    key: text, slot: null, x: anchor.x, y: anchor.y, edge: 0, text, color, stroke: style.labelStroke, k: style.k,
+    titles: style.titles?.length ? style.titles : undefined,
+  })
 }

@@ -10,7 +10,7 @@
 import type { PixelRect } from '@/lib/replay/roundedRect'
 import { roundedRectPath } from '@/lib/replay/roundedRect'
 import type { Leader } from '../model/writingsLayout'
-import { inkBaselineY, inkOf, inkStartX, type FontSpec } from './textInk'
+import { fontOf, inkBaselineY, inkOf, inkStartX, type FontSpec, type Ink } from './textInk'
 
 /** Les encres d'une plaque : le fond de la carte, l'encre du texte (et du filet), l'encre sombre des contours. */
 export interface PlateInk {
@@ -111,5 +111,82 @@ export function drawLeader(
     fillCircle(ctx, ld.x2, ld.y2, LEADER_DOT_PX * k, ink.casing)
     fillCircle(ctx, ld.x2, ld.y2, (LEADER_DOT_PX - 0.8) * k, color)
   }
+  ctx.restore()
+}
+
+const LABEL_PAD_X_PX = 6
+const LABEL_PAD_Y_PX = 3
+const LABEL_RADIUS_PX = 4
+const LABEL_BORDER_PX = 1.2
+const LABEL_LINE_RATIO = 1.25
+const LABEL_WEIGHT = 600
+
+/** Un libellé ancré à un lieu de la carte (repères de la probabilité de réapparition) : une ou deux lignes sur une plaque. */
+export interface LabelDraw {
+  /** Identifie l'écrit d'une image à l'autre (mémoire de sa place). */
+  key: string
+  /** L'ancre, en pixels de toile. */
+  x: number
+  y: number
+  anchor: 'above' | 'below' | 'center'
+  /** Distance de l'ancre au bord de la plaque (au-dessus ou au-dessous), en pixels de toile. */
+  gap: number
+  /** Rayon de la zone fixe autour de l'ancre, où s'arrête le trait de rappel. */
+  endR: number
+  lines: readonly string[]
+  /** Corps du texte, en pixels d'écran. */
+  fontPx: number
+  k: number
+  /** Liseré : la couleur du joueur dont le libellé parle. */
+  border: string
+  alpha: number
+  ink: PlateInk
+}
+
+/** Un libellé posé : sa plaque, la mesure de chaque ligne et le trait de rappel quand il est écarté de son ancre. */
+export interface PlacedLabel {
+  draw: LabelDraw
+  font: FontSpec
+  inks: readonly Ink[]
+  rect: PixelRect
+  leader: Leader | null
+}
+
+/** labelFont : la police d'un libellé. */
+export function labelFont(d: Pick<LabelDraw, 'fontPx' | 'k'>): FontSpec {
+  return fontOf(LABEL_WEIGHT, d.fontPx * d.k)
+}
+
+/** labelSize : la taille de la plaque d'un libellé, d'après la mesure de ses lignes (pixels de toile). */
+export function labelSize(d: Pick<LabelDraw, 'fontPx' | 'k' | 'lines'>, inks: readonly Ink[]): { w: number; h: number } {
+  const widest = inks.reduce((m, i) => Math.max(m, i.ink), 0)
+  return {
+    w: widest + 2 * LABEL_PAD_X_PX * d.k,
+    h: d.lines.length * d.fontPx * LABEL_LINE_RATIO * d.k + 2 * LABEL_PAD_Y_PX * d.k,
+  }
+}
+
+/** drawPlacedLabel dessine la plaque d'un libellé : fond de la carte, liseré à la couleur du joueur, lignes centrées sur leur encre. */
+export function drawPlacedLabel(ctx: CanvasRenderingContext2D, p: PlacedLabel): void {
+  const { draw: d, rect: r } = p
+  const k = d.k
+  ctx.save()
+  if (p.leader) {
+    ctx.globalAlpha = d.alpha
+    drawLeader(ctx, p.leader, d.border, { ink: d.ink, k, bold: false })
+  }
+  roundedRectPath(ctx, r, LABEL_RADIUS_PX * k)
+  ctx.globalAlpha = d.alpha * PLATE_FILL_ALPHA
+  ctx.fillStyle = d.ink.fill
+  ctx.fill()
+  ctx.globalAlpha = d.alpha
+  ctx.strokeStyle = d.border
+  ctx.lineWidth = LABEL_BORDER_PX * k
+  ctx.stroke()
+  ctx.fillStyle = d.ink.text
+  const lineH = d.fontPx * LABEL_LINE_RATIO * k
+  d.lines.forEach((line, i) => {
+    drawCenteredText(ctx, p.font, line, r.x + r.w / 2, r.y + LABEL_PAD_Y_PX * k + lineH * (i + 0.5))
+  })
   ctx.restore()
 }

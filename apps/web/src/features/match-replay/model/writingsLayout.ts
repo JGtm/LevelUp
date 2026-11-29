@@ -4,9 +4,10 @@
  * `layoutWritings`, rend la place de chacun ; le dessin et la mesure du texte sont ailleurs.
  *
  * LA RÈGLE. Les écrits se posent dans un ordre fixe : les plaques de frag, les noms de
- * ceux qui parlent, les bulles (la plus récente d'abord), les autres noms. Chacun essaie ses places autour
- * de son pion (`writingsPlacement`), plus loin avec un trait de rappel, et ne recouvre jamais un autre écrit,
- * un pion (anneaux d'étage compris), ni une équerre, ni le bord du cadre. Un nom sans place s'abrège (variante
+ * ceux qui parlent, les bulles (la plus récente d'abord), les libellés de la probabilité de réapparition, les autres noms.
+ * Chacun essaie ses places autour de son point d'ancrage (`writingsPlacement`), plus loin avec un trait de rappel, et ne
+ * recouvre jamais un autre écrit, un pion (anneaux d'étage compris), ni une équerre, ni une zone fixe (repères de la
+ * probabilité, flèches de bord et leurs étiquettes, légende), ni le bord du cadre. Un nom sans place s'abrège (variante
  * suivante) puis disparaît ; une bulle sans place disparaît, la plus ancienne d'abord puisque les récentes
  * sont posées avant.
  *
@@ -17,6 +18,7 @@ import type { XY } from '../../../lib/replay/replayLogic'
 import {
   fragOrder,
   ORDER_BUBBLE,
+  ORDER_CENTER,
   ORDER_NAME,
   placeSlot,
   RINGS_FAR,
@@ -43,6 +45,7 @@ export const WRITING_COTES = {
   nameMaxShift: 8,
   name: { height: 12, halo: 3, gap: 2.9 },
   frag: { height: 18, padX: 7, glyphGap: 5, weaponW: 17, disc: 6, cross: 7, gap: 4, diagExtra: 2, leaderSlack: 6 },
+  label: { leaderSlack: 6, diagMin: 4 },
   bracket: { min: 11, over: 3.5, minOver: 2.5, arm: 5, apart: 1.5 },
   bubble: { padX: 9, slot: 12, slotGap: 6, lineH: 15, lineExtra: 7, gap: 7.9, radius: 6, tailBase: 9, tailMin: 5, tailMax: 12, tailTouch: 2, leaderMin: 3.5 },
 } as const
@@ -79,13 +82,31 @@ export interface LayoutName extends XY {
   widths: readonly number[]
 }
 
+/**
+ * Un libellé ancré à un lieu de la carte (anneau ou point de réapparition, zone de la probabilité) : `above` et `below` le
+ * posent d'abord au-dessus ou au-dessous de l'ancre, à `gap` d'elle ; `center` le centre sur l'ancre. `endR` : rayon de la
+ * zone fixe autour de l'ancre, où s'arrête le trait de rappel. Un libellé disparaît faute de place : la légende de la
+ * probabilité dit la même chose qu'une puce ou qu'une étiquette d'apparition, une étiquette de zone se lit sur la teinte.
+ */
+export interface LayoutLabel extends XY {
+  key: string
+  w: number
+  h: number
+  gap: number
+  anchor: 'above' | 'below' | 'center'
+  endR: number
+}
+
 export interface LayoutInput {
   width: number
   height: number
   k: number
+  /** Les zones interdites que d'autres calques posent déjà : repères de la probabilité, flèches de bord, étiquettes de flèche, légende. */
+  fixed: readonly Box[]
   pawns: readonly LayoutPawn[]
   actors: readonly LayoutActor[]
   bubbles: readonly LayoutBubble[]
+  labels: readonly LayoutLabel[]
   names: readonly LayoutName[]
 }
 
@@ -127,12 +148,18 @@ export interface NamePlaced extends Placed {
   variant: number
 }
 
+export interface LabelPlaced extends Placed {
+  leader: Leader | null
+}
+
 export interface Layout {
   brackets: Bracket[]
   /** Parallèle à `actors` : `null` = pas de plaque. */
   plates: (PlatePlaced | null)[]
   /** Parallèle à `bubbles` : `null` = bulle sans place, effacée. */
   bubbles: (BubblePlaced | null)[]
+  /** Parallèle à `labels` : `null` = libellé omissible sans place, effacé. */
+  labels: (LabelPlaced | null)[]
   /** Parallèle à `names` : `null` = nom sans place, masqué. */
   names: (NamePlaced | null)[]
   /** Les places essayées : la mesure du coût. */
@@ -312,6 +339,34 @@ function placeBubbles(inp: LayoutInput, st: PlaceState, out: (BubblePlaced | nul
   }
 }
 
+function placeLabels(inp: LayoutInput, st: PlaceState, out: (LabelPlaced | null)[]): void {
+  const k = inp.k
+  const c = WRITING_COTES
+  inp.labels.forEach((l, i) => {
+    const slot: Slot = {
+      key: `l:${l.key}`,
+      ax: l.x,
+      ay: l.y,
+      w: l.w,
+      h: l.h,
+      gap: l.gap,
+      diagMin: Math.max(l.gap, c.label.diagMin * k),
+      margin: c.margin * k,
+      sep: c.sep * k,
+      canOmit: true,
+      maxShift: Infinity,
+      order: l.anchor === 'above' ? ORDER_BUBBLE : l.anchor === 'below' ? ORDER_NAME : ORDER_CENTER,
+      rings: RINGS_FAR,
+    }
+    const res = placeSlot(slot, st)
+    if (!res) return
+    st.placed.push(res.rect)
+    const near = nearestOn(res.rect, l)
+    const far = Math.hypot(l.x - near.x, l.y - near.y) > Math.max(l.gap, l.endR) + c.label.leaderSlack * k
+    out[i] = { ...res, leader: far ? leaderTo(near, l, l.endR) : null }
+  })
+}
+
 /**
  * layoutWritings place tous les écrits d'une image. `memory` garde d'une image à l'autre la place libre de
  * chaque écrit (un écrit ne saute pas tant que sa place reste libre) ; elle appartient à l'appelant.
@@ -319,7 +374,7 @@ function placeBubbles(inp: LayoutInput, st: PlaceState, out: (BubblePlaced | nul
 export function layoutWritings(inp: LayoutInput, memory: PlacementMemory): Layout {
   const k = inp.k
   const c = WRITING_COTES
-  const obstacles: Box[] = []
+  const obstacles: Box[] = [...inp.fixed]
   for (const p of inp.pawns) obstacles.push(box(p.x, p.y, Math.max(c.pawnKeep * k, p.edge + c.pawnPad * k)))
   const brackets: Bracket[] = inp.actors.map((a) => {
     const other = inp.actors.find((o) => o !== a)
@@ -336,6 +391,8 @@ export function layoutWritings(inp: LayoutInput, memory: PlacementMemory): Layou
   placeNames(inp.names, (n) => n.slot !== null && speakers.has(n.slot), inp, st, names)
   const bubbles: (BubblePlaced | null)[] = inp.bubbles.map(() => null)
   placeBubbles(inp, st, bubbles)
+  const labels: (LabelPlaced | null)[] = inp.labels.map(() => null)
+  placeLabels(inp, st, labels)
   placeNames(inp.names, (n) => n.slot === null || !speakers.has(n.slot), inp, st, names)
-  return { brackets, plates, bubbles, names, evaluated: st.evaluated }
+  return { brackets, plates, bubbles, labels, names, evaluated: st.evaluated }
 }

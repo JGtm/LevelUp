@@ -57,7 +57,7 @@ import {
 import { type CanvasView, projectTo, turnsOfView } from '../model/replayView'
 import type { QuarterTurns } from '@/lib/replay/orientation'
 import { edgeMarkFor, OFFSCREEN_MARGIN_PX } from '../model/edgeClamp'
-import { drawOffscreenChevron, drawOffscreenLabel } from './offscreenChevron'
+import { drawOffscreenChevron, queueOffscreenLabel } from './offscreenChevron'
 
 // --- Durées, en frames, converties par l'appelant depuis le temps réel ---------------------
 
@@ -345,7 +345,7 @@ function drawLivingTrack(
     const name = style.nameOfSlot(track.slot, style.frame)
     if (name) {
       const text = style.offscreenLabelOf(name, mark.distanceM)
-      drawOffscreenLabel(ctx, mark.at, mark.angle, text, labelStyleOf(style, titles), color)
+      queueOffscreenLabel(ctx, mark, text, labelStyleOf(style, titles), color)
     }
     return
   }
