@@ -144,20 +144,13 @@ const KILLS: KillsView = {
     { classKey: 'heavy', atInstant: 2, share: 0.25, atMatch: 3, weapons: [{ name: 'SPNKr', atInstant: 2, share: 0.25, atMatch: 3 }] },
   ],
   unclassified: { atInstant: 2, share: 0.25, atMatch: 2 },
-  bar: [{ classKey: 'shoulder', share: 0.5 }, { classKey: 'heavy', share: 0.25 }, { classKey: 'unattributed', share: 0.25 }],
 }
 
 const cellules = (row: HTMLElement) => [...row.querySelectorAll('[role="cell"],[role="columnheader"]')].map((c) => c.textContent)
 
 describe('FicheEliminations', () => {
-  it('une barre aux jetons des classes de l’application, puis un tableau par classe et par arme', () => {
-    const { container } = render(<FicheEliminations kills={KILLS} locale="fr" />)
-    const barre = screen.getByRole('img')
-    expect(barre.getAttribute('aria-label')).toBe('Arme d\'épaule 50 %, Lourde 25 %, Non attribué 25 %')
-    const segments = [...container.querySelectorAll('[data-fiche-segment]')] as HTMLElement[]
-    expect(segments.map((s) => s.style.background)).toEqual([
-      'var(--ac-frag-shoulder)', 'var(--ac-frag-heavy)', 'var(--ac-frag-unattributed)',
-    ])
+  it('un tableau par classe et par arme', () => {
+    render(<FicheEliminations kills={KILLS} locale="fr" />)
     const rows = screen.getAllByRole('row')
     expect(rows.map(cellules)).toEqual([
       ['', "À l'instant", 'Part', 'Match'],
@@ -186,20 +179,19 @@ describe('FicheEliminations', () => {
     expect(screen.getByRole('region', { name: 'Kills by weapon' })).toBeTruthy()
   })
 
-  it('sans élimination à l’instant : pas de barre, le tableau écrit ses zéros et aucune part', () => {
+  it('sans élimination à l’instant : le tableau écrit ses zéros et aucune part', () => {
     const zero: KillsView = {
       classes: [{ classKey: 'shoulder', atInstant: 0, share: null, atMatch: 3, weapons: [{ name: 'BR75', atInstant: 0, share: null, atMatch: 3 }] }],
-      unclassified: null, bar: [],
+      unclassified: null,
     }
     render(<FicheEliminations kills={zero} locale="fr" />)
-    expect(screen.queryByRole('img')).toBeNull()
     expect(screen.getAllByRole('row').slice(1).map(cellules)).toEqual([["Arme d'épaule", '0', '', '3'], ['BR75', '0', '', '3']])
   })
 
   it('une arme sans nom : « Sans arme nommée », jamais sa clé', () => {
     const k: KillsView = {
       classes: [{ classKey: 'melee', atInstant: 1, share: 1, atMatch: 2, weapons: [{ name: null, atInstant: 1, share: 1, atMatch: 2 }, { name: 'Marteau', atInstant: 0, share: 0, atMatch: 0 }] }],
-      unclassified: null, bar: [{ classKey: 'melee', share: 1 }],
+      unclassified: null,
     }
     render(<FicheEliminations kills={k} locale="fr" />)
     expect(screen.getByText('Sans arme nommée')).toBeTruthy()
@@ -208,7 +200,6 @@ describe('FicheEliminations', () => {
   it('une classe à armes vides (la seule arme sans nom) n’écrit que la ligne de la classe', () => {
     const k: KillsView = {
       classes: [{ classKey: 'melee', atInstant: 1, share: 1, atMatch: 1, weapons: [] }], unclassified: null,
-      bar: [{ classKey: 'melee', share: 1 }],
     }
     render(<FicheEliminations kills={k} locale="fr" />)
     expect(screen.getAllByRole('row')).toHaveLength(2)

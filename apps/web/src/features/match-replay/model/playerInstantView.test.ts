@@ -61,7 +61,7 @@ describe('playerInstantView — Alpha, tout est lu, à la fin du match', () => {
     })
   })
 
-  it('les éliminations par arme : classes par compte au match, armes nommées, barre aux parts à l’instant', () => {
+  it('les éliminations par arme : classes par compte au match, armes nommées', () => {
     expect(v.kills?.classes.map((c) => [c.classKey, c.atInstant, c.atMatch])).toEqual([
       ['shoulder', 2, 2],
       ['grenade', 1, 1],
@@ -71,11 +71,6 @@ describe('playerInstantView — Alpha, tout est lu, à la fin du match', () => {
     // La grenade n'est pas nommée par le fil : le référentiel des pictogrammes la nomme.
     expect(v.kills?.classes[1].weapons[0].name).toBe('Fragmentation')
     expect(v.kills?.unclassified).toBeNull()
-    expect(v.kills?.bar).toEqual([
-      { classKey: 'shoulder', share: 0.5 },
-      { classKey: 'grenade', share: 0.25 },
-      { classKey: 'heavy', share: 0.25 },
-    ])
   })
 
   it('tirs et dégâts : tirs estimés au rapport du bilan, précision sur les tirs estimés, armes nommées', () => {
@@ -187,7 +182,6 @@ describe('playerInstantView — le début du match : des zéros mesurés, pas de
     expect(v.since).toMatchObject({ fda: 0, currentStreak: 0, bestStreak: 0, perfects: 0, respawns: 0, score: 0 })
     expect(v.since?.shield).toMatchObject({ breaks: 0, recharges: 0, differential: 0, matchBreaks: 3 })
     expect(v.kills?.classes.every((c) => c.atInstant === 0 && c.share === null)).toBe(true)
-    expect(v.kills?.bar).toEqual([])
     expect(v.equipment).toEqual([])
     expect(v.shots).toMatchObject({ accuracy: null, damageDealt: 0, damageTaken: 0, weapons: [] })
   })

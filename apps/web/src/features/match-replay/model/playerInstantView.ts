@@ -73,14 +73,10 @@ export interface KillsClassView {
   weapons: KillsWeaponView[]
 }
 
-/**
- * Le tableau « Éliminations par arme » et sa barre. `bar` : les parts à l'instant, par classe puis les
- * éliminations non classées (clé `unattributed`) ; vide tant que le joueur n'a aucune élimination à l'instant.
- */
+/** Le tableau « Éliminations par arme » : ses classes, et les éliminations non classées. */
 export interface KillsView {
   classes: KillsClassView[]
   unclassified: { atInstant: number; share: number | null; atMatch: number } | null
-  bar: { classKey: FragClassKey; share: number }[]
 }
 
 /** Une ligne d'arme des tirs : `key` est la clé de la première famille du groupe, stable et indépendante du libellé. */
@@ -193,10 +189,7 @@ function killsClassOf(
 function killsViewOf(b: KillBreakdown | null, nameOf: (weaponKey: string) => string | null): KillsView | null {
   if (b === null || b.totals.atMatch === 0) return null
   const classes = b.classes.map((c) => killsClassOf(c, nameOf))
-  const bar = classes.flatMap((c) => (c.share === null || c.atInstant === 0 ? [] : [{ classKey: c.classKey, share: c.share }]))
-  const u = b.unclassified
-  if (u && u.share !== null && u.atInstant > 0) bar.push({ classKey: 'unattributed', share: u.share })
-  return { classes, unclassified: u, bar }
+  return { classes, unclassified: b.unclassified }
 }
 
 /** Le tri des lignes d'arme : tirs décroissants, dégâts décroissants, puis clé de la première famille. */

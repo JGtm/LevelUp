@@ -1,6 +1,6 @@
 /**
  * cotesFicheInstant.ts — LES COTES DES SECTIONS DE LA FICHE DU JOUEUR « À L'INSTANT » : l'identité, les lignes
- * libellé / valeur, la barre empilée et le tableau des éliminations, le tableau de l'équipement, la rangée
+ * libellé / valeur, le tableau des éliminations, le tableau de l'équipement, la rangée
  * des médailles, les groupes séparés d'un filet. Source unique : les composants de `ui/fiche/` les lisent
  * ici, jamais un nombre écrit dans le rendu.
  *
@@ -43,8 +43,6 @@ export const COTES_FICHE_INSTANT = Object.freeze({
   capsule: Object.freeze({ hauteurPx: 16, margeIntPx: 5, rayonPx: 4, taillePx: 10.5 }),
   /** Une rangée libellé / valeur : écart entre les rangées, entre le libellé et la valeur ; corps du texte. */
   ligne: Object.freeze({ ecartRangeesPx: 5, ecartColonnesPx: 10, taillePx: 12, ecartLibellePx: 6 }),
-  /** La barre empilée des éliminations par classe : hauteur, rayon, écart entre segments. */
-  barre: Object.freeze({ hauteurPx: 8, rayonPx: 4, ecartPx: 2 }),
   /** Le tableau des éliminations : colonnes (libellé souple, à l'instant, part, match), écart, corps, pastille, retrait d'une arme. */
   tableauKills: Object.freeze({
     colonnes: 'minmax(0, 1fr) 62px 40px 40px',
