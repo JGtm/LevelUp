@@ -176,15 +176,15 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 ### Piste B — page du match, contrat, historique
 
-- [ ] B.1 (S) Restes du plan du 24 novembre, réduits par l'étape 0 : `raw_json.medal_name` RESTE écrit (lecteur de
+- [x] B.1 (S) Restes du plan du 24 novembre, réduits par l'étape 0 : `raw_json.medal_name` RESTE écrit (lecteur de
       production : la clé du rejeu des événements, `persist/events_completion_surplus.go:18`, recontrôlé ; l'arrêter
       doublerait les médailles) ; `LookupMedalMetaByName` et `mapMatchSummaries` ont un appelant et restent ; seul
       `MatchHistoryService.dataAdapter` est supprimé ; pied de grille vide au lieu de « 0 » pour une colonne sans valeur ;
       snapshot de surface du contrat à jour.
 - [!] B.2 (écarté par le user, D-21 : champ produit par le décodeur, règle 18) `scoreActions[].target`.
-- [ ] B.3 (M) Séries temporelles des éliminations d'objectif : la grandeur retenue en 0.3, son champ serveur par mode,
+- [x] B.3 (M) Séries temporelles des éliminations d'objectif : la grandeur retenue en 0.3, son champ serveur par mode,
       `TimeseriesObjectiveCard`.
-- [ ] B.4 (M) Limite d'historique (D-5) : réglage par joueur et par titre, respecté par le rattrapage (`historystate`) et
+- [x] B.4 (M) Limite d'historique (D-5) : réglage par joueur et par titre, respecté par le rattrapage (`historystate`) et
       l'onboarding ; écran selon 0.3 ; tests de service et d'interface.
 - **Gate B :** gates Go et web, `make generate-types`, témoins 0.4 comparés, `go test -tags=integration ./internal/sync/...`
   pour B.4.
@@ -488,6 +488,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 ## 9. Découvertes
 
 - (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (pilote) `mapcatalog` `TestAddOverlayEntryConcurrentNePerdPasDEntree` : « Accès refusé » au renommage sous charge (1 échec
+  dans la suite complète, 0 sur 20 seul).
 - (pilote) `pkg/duckdbbackup` `TestExportTargetTablesHeld_TableTimeoutMakesItPartial` instable avant la piste E (10 échecs sur 30
   sans elle, 1 sur 30 avec) : échéance d'une nanoseconde que l'export bat parfois.
 - (piste C) Page du match et rejeu divergent sur les bots antagonistes : la page n'a pas les éliminations de bots.
@@ -650,3 +652,8 @@ piste dont la dépendance est close.
   valeur mesurée (champ `valeur` neuf du manifeste, testé). F6.1 et F6.2 closes (`replay-equiv` refigé, 20 identiques).
   F6.3 en préparation (notes de version en anglais, `gorelease` contre v1.6.1, remesure de vitesse à 2 et 4 fils, tests
   façon CI du dépôt) ; puis poussée de la branche, PR, CI de la brique, fusion, tag et release par le pilote.
+- 2026-11-29 — piste B close et fusionnée : revues de B.4 (6 constats) et de B.3 (3 retenus) corrigées. Gates du pilote sur
+  l'intégration : build, vet, intégration sync / platform/duckdb / Halo 5, contrat régénéré sans écart, lint, garde des
+  imports, tsc verts ; `go test ./...` : un seul échec, `mapcatalog` sous charge (0 sur 20 seul, Découvertes) ; vitest
+  complet : 16 106 verts, 3 en échec sur des fichiers du rejeu de l'autre session, corrigés par sa fusion suivante (les 3
+  fichiers repassés verts après reprise de la release).
