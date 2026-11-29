@@ -182,12 +182,12 @@ Gate : `npx vitest run src/features/match-view --maxWorkers=2` ; `make check-typ
 
 ## Piste D : onglets collants des autres pages (Sonnet)
 
-- [ ] D.1 Réglages.
-- [ ] D.2 Séries temporelles.
-- [ ] D.3 Aide.
-- [ ] D.4 Administration.
-- [ ] D.5 Tests ou garde selon 0.5 et 0.6.
-- [ ] D.6 Escouade (D-18) : onglets collés sous la barre des indicateurs et objectifs.
+- [x] D.1 Réglages.
+- [x] D.2 Séries temporelles.
+- [x] D.3 Aide.
+- [x] D.4 Administration.
+- [x] D.5 Tests ou garde selon 0.5 et 0.6 (dans chaque commit de page ; vérifié par le pilote : typecheck propre, lint 0 erreur, 1 502 tests verts sur les dossiers touchés, 3 gardes en délai dépassé identiques sur la release).
+- [x] D.6 Escouade (D-18) : onglets collés sous la barre des indicateurs et objectifs.
 
 Gate : `npx vitest run` sur les dossiers des quatre pages `--maxWorkers=2` ; `make check-types`.
 
@@ -639,3 +639,10 @@ Correctifs hors périmètre interdits : noter ici, ne pas traiter.
 
 - Proposition du user du 29/11 à instruire hors de ce plan : miniatures de carte dans les tableaux qui
   listent des cartes (fond de cellule, de ligne ou vignette).
+- Piste D (29/11) : `SquadLayout.tsx` et `SquadFilterBar.tsx` portent un attribut `data-squad-filter-bar`
+  pour que le hook de mesure retrouve la barre ; alternative : la barre donne elle-même sa mesure.
+- Piste D (29/11) : le badge d'enregistrement des réglages défile avec la page (déjà le cas avant).
+- Gate du pilote (29/11) : trois gardes qui parcourent les fichiers (`lab-removal.guard`,
+  `squadCompositionPicker.guard`, `emprise/objectName.guard`) dépassent leur délai de 5 s sous la charge
+  du poste, à l'identique sur la copie principale de `release/v8.3.0` (6 à 36 s) : pas une régression
+  de la piste ; à rejouer machine calme lors du gate complet (I.2).
