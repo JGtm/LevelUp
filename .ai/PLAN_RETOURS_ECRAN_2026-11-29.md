@@ -42,6 +42,19 @@ Tranchées par le user le 29/11 (« ok avec tes recos »), sauf mention.
 - D-14 Un réglage indisponible est grisé avec une infobulle, jamais remplacé par un texte ni masqué.
 - D-15 Une infobulle tient en une phrase courte.
 
+- D-16 (user, 29/11) Chaque fond de carte ne garde que ce qui lui est propre : plus de plan des murs tracé
+  par-dessus le Rendu ni le Relief, dans les trois vues. Remplace la fin de D-7.
+- D-17 (user, 29/11) Le réglage « Barre de lecture fine » est retiré ; le Cinéma garde la barre posée sur le plan.
+- D-18 (user, 29/11) Panneau des réglages : maquette `maquette_reglages_v2` validée telle quelle (menu des vues
+  dans le panneau, recherche, réglages grisés, quatre interrupteurs de répliques sans choix des familles,
+  « Non identifiés » retiré, une règle unique pour les réglages enfants, le clic en dehors ne ferme pas le panneau).
+- D-19 (user, 29/11) Fiches de joueur : maquette `maquette_fiches_joueur` validée (une seule fiche, barres
+  pleine largeur, effets d'origine posés sur le bord, objectif porté en simple icône, aucune pilule d'état) ;
+  couleurs des camps selon la palette de l'utilisateur ; règle des places inchangée.
+- D-20 (user, 29/11) Rôles de portée : un rôle dès le premier match assez fourni, fenêtre de 5 matchs au plus.
+- D-21 (user, 29/11) Le lien de l'en-tête s'appelle « Détails du match ».
+- D-22 Fil sans zones nommées sur la carte : aucune colonne réservée (comportement déjà en place, à vérifier à l'écran).
+
 Au user seul : la validation des maquettes du jalon 2, la fusion dans `main`.
 
 ## Jalon 1 : corrections sans choix de design
@@ -123,19 +136,28 @@ Revue adversariale : une ronde Sonnet sur le diff cumulé du jalon.
 
 Prototypes interactifs, au plus près de l'application.
 
-- [ ] M1 Fiches de joueur : un seul style dans le Standard et le Cinéma, effets refaits sans
+- [x] M1 Fiches de joueur : un seul style dans le Standard et le Cinéma, effets refaits sans
       débordement, paquetage qui ne désaligne plus, icônes alignées avec le nom, boutons Suivre et
       Masquer qui ne recouvrent rien.
-- [ ] M2 Panneau des réglages : D-3, D-4, D-5, D-11, D-13, D-14 ; réglages retrouvables (zones
+- [x] M2 Panneau des réglages : D-3, D-4, D-5, D-11, D-13, D-14 ; réglages retrouvables (zones
       nommées, probabilité de réapparition, tueur) ; panneau qui survole les fiches et le fil ;
       barre du bas qui ne recouvre rien ; curseur d'étage toujours visible.
 - [ ] M3 Fiche détaillée : boutons plus légers, couleurs (D-8), santé et bouclier aux couleurs des
       fiches, inventaire.
 - [ ] M4 Bulles de réplique et étiquettes d'élimination sur la carte, sans chevauchement de noms.
-- [ ] M5 Caméra et point de vue (D-6).
+- [~] M5 (jointe à M3) Caméra et point de vue (D-6).
 - [x] M6 Relations par jour et moment : maquette validée le 29/11 (D-10).
 
 ## Jalon 3 : code des maquettes validées
+
+- [x] E1 Plan des murs retiré des trois vues (D-16). Découverte : le champ `plan` du sidecar reste servi par le
+      serveur sans lecteur web ; son retrait côté Go est à décider.
+- [x] E2 Réglage « Barre de lecture fine » retiré (D-17).
+- [ ] F Code des fiches de joueur (D-19), d'après la maquette.
+- [ ] G Code du panneau des réglages (D-18), d'après la maquette, après E.
+- [ ] H Code de la fiche détaillée et de la caméra, après validation de sa maquette.
+- [ ] I Code des bulles et étiquettes sur la carte, après validation de sa maquette. Découverte de la maquette :
+      le voile de la mise en valeur d'un frag se referme là où les deux trous se recouvrent (mêlée).
 
 Détaillé item par item à la validation de chaque maquette. Y entrent aussi : la rationalisation des
 réglages de la Tactique sur le modèle de M2, son mode plein cadre, et la lenteur du changement de

@@ -227,7 +227,7 @@ interface ReplayCanvasProps {
   /** Le match affiché : il désigne la probabilité de réapparition à charger. Absents = pas de calque. */
   playerSlug?: string
   matchId?: string
-  /** LA BARRE DE LECTURE, fournie par le cadre : rendue sous le bloc, dans la colonne que mesure `useReplayViewport`. */
+  /** LA BARRE DE LECTURE, fournie par le cadre : rendue sous le bloc au Standard (dans la colonne que mesure `useReplayViewport`), sur le bas du plan au Cinéma. */
   transport: ReplayCommandsRender
   /** CE QUI SE POSE DANS LE BLOC, après la légende (commande de zoom, fil, commutateur de vue) ; absent = rien. */
   blockOverlays?: ReplayCommandsRender
