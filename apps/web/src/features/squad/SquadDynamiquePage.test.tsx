@@ -100,7 +100,7 @@ const PERF_PAGE = {
 } as unknown as TeammatesPageResponse
 
 describe('SquadDynamiquePage', () => {
-  it('Mainmise : après la rangée Vies nettes / Écart cumulé, avant Engagement, sur un titre qui décode le film', () => {
+  it('Mainmise : après la rangée Vies nettes / Écart cumulé, sur la même rangée que Engagement équipe, sur un titre qui décode le film', () => {
     setTitleCaps(['replay', 'engagement'])
     mockSquadContext({
       pageData: {
@@ -114,7 +114,11 @@ describe('SquadDynamiquePage', () => {
     const engagement = screen.getByTestId('engagement-section')
     expect(cumul).not.toBeNull()
     expect(cumul!.compareDocumentPosition(mainmise) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(mainmise.compareDocumentPosition(engagement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const rangee = container.querySelector('[data-testid="squad-engagement-row"]')
+    expect(rangee).not.toBeNull()
+    expect(rangee!.contains(engagement)).toBe(true)
+    expect(rangee!.contains(mainmise)).toBe(true)
+    expect(engagement.compareDocumentPosition(mainmise) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('Mainmise : aucune carte sur un titre sans décodeur de film', () => {
