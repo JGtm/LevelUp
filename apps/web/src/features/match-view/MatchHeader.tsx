@@ -76,7 +76,8 @@ export function MatchBreadcrumb({
   }
 
   return (
-    <div className="flex items-center gap-2 px-6 pt-4 pb-2 text-sm text-muted-foreground">
+    // `flex-wrap` : la ligne ne déborde jamais de la page ; en zone étroite, la navigation passe à la ligne.
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-6 pt-4 pb-2 text-sm text-muted-foreground">
       <button
         type="button"
         onClick={handleBack}
@@ -116,8 +117,9 @@ export function MatchBreadcrumb({
       )}
       {detail}
       {/* `ml-auto` plutôt qu'un `justify-between` sur le conteneur : sans action, la ligne
-          doit rester exactement celle d'avant — segments serrés à gauche. */}
-      {action && <span className="ml-auto shrink-0">{action}</span>}
+          doit rester exactement celle d'avant — segments serrés à gauche. `min-w-0 max-w-full` :
+          l'action peut rétrécir à la largeur de la ligne, ce qui laisse jouer le `truncate` de son contenu. */}
+      {action && <span className="ml-auto min-w-0 max-w-full">{action}</span>}
     </div>
   )
 }
@@ -128,10 +130,10 @@ export function MatchBreadcrumb({
 
 /** Bouton carré de 32 px de la navigation. */
 const NAV_BUTTON_CLASS =
-  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50'
+  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50'
 
 const KEY_HINT_CLASS =
-  'hidden rounded-md border border-border px-1.5 text-2xs font-medium text-muted-foreground md:inline-block'
+  'hidden shrink-0 rounded-md border border-border px-1.5 text-2xs font-medium text-muted-foreground md:inline-block'
 
 interface MatchNavInlineProps {
   nav: MatchNavigation | null
@@ -143,7 +145,7 @@ export function MatchNavInline({ nav, locale }: MatchNavInlineProps) {
   const t = MATCH_VIEW_TEXT[locale]
   if (!nav) return null
   return (
-    <div className="flex items-center gap-2">
+    <div data-testid="match-nav-inline" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <button
         type="button"
         disabled={!nav.canPrevious}
@@ -156,7 +158,7 @@ export function MatchNavInline({ nav, locale }: MatchNavInlineProps) {
           <path d="M15 18l-6-6 6-6" />
         </svg>
       </button>
-      <span className="font-medium tabular-nums text-foreground">{nav.counter}</span>
+      <span className="shrink-0 whitespace-nowrap font-medium tabular-nums text-foreground">{nav.counter}</span>
       <button
         type="button"
         disabled={!nav.canNext}
@@ -173,17 +175,17 @@ export function MatchNavInline({ nav, locale }: MatchNavInlineProps) {
       <kbd aria-hidden="true" className={KEY_HINT_CLASS}>→</kbd>
       {nav.contextLabel && (
         <>
-          <span aria-hidden="true">·</span>
-          <span className="truncate">{nav.contextLabel}</span>
+          <span aria-hidden="true" className="shrink-0">·</span>
+          <span className="min-w-0 truncate" title={nav.contextLabel}>{nav.contextLabel}</span>
         </>
       )}
       {nav.showExit && (
         <>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="shrink-0">·</span>
           <button
             type="button"
             onClick={nav.exitContext}
-            className="underline-offset-2 hover:text-foreground hover:underline"
+            className="shrink-0 whitespace-nowrap underline-offset-2 hover:text-foreground hover:underline"
             title={t.exitContext}
           >
             {t.exitContext} ↩

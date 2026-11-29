@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
 
 import { fieldMappingsQueryKey } from '@/lib/i18n/fieldMappings'
-import { MatchHeaderCard, MatchNavigationBar } from './MatchHeader'
+import { MatchBreadcrumb, MatchHeaderCard, MatchNavigationBar } from './MatchHeader'
 import type { MatchViewHeader, MatchViewRank } from '@/lib/api/types'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -858,6 +858,51 @@ describe('MatchNavigationBar', () => {
       <MatchNavigationBar playerSlug="MonGT" matchId="m1" locale="en" />,
     )
     expect(screen.getByText('Recent matches 1/5')).toBeInTheDocument()
+  })
+})
+
+// ─── Zone étroite : la ligne du fil d'Ariane ne déborde jamais de la page ──────────────────────
+describe('MatchBreadcrumb et navigation — zone étroite', () => {
+  beforeEach(() => {
+    resolvedRef.current = {
+      data: { previous_match_id: 'p', next_match_id: 'n', current_index: 0, total_matches: 12 },
+      isPending: false,
+      source: 'router-state',
+      contextLabel: 'Classée · 7 derniers jours · un libellé de contexte très long pour une zone étroite',
+      navContext: { source: 'history', matchIds: ['m1', 'p', 'n'] },
+    }
+  })
+
+  it('la ligne du fil peut revenir à la ligne et son action peut rétrécir', () => {
+    renderWithQueryClient(
+      <MatchBreadcrumb
+        playerSlug="MonGT"
+        matchLabel="Slayer sur Aquarius"
+        locale="fr"
+        action={<MatchNavigationBar playerSlug="MonGT" matchId="m1" locale="fr" />}
+      />,
+    )
+    const nav = screen.getByTestId('match-nav-inline')
+    const action = nav.parentElement as HTMLElement
+    const ligne = action.parentElement as HTMLElement
+    expect(ligne).toHaveClass('flex-wrap')
+    expect(action).toHaveClass('min-w-0')
+    expect(action).toHaveClass('max-w-full')
+    // Plus de `shrink-0` sur l'emplacement : il bloquait la réduction.
+    expect(action).not.toHaveClass('shrink-0')
+  })
+
+  it('la navigation rétrécit et revient à la ligne ; le libellé du contexte est tronquable', () => {
+    renderWithQueryClient(<MatchNavigationBar playerSlug="MonGT" matchId="m1" locale="fr" />)
+    const nav = screen.getByTestId('match-nav-inline')
+    expect(nav).toHaveClass('min-w-0')
+    expect(nav).toHaveClass('flex-wrap')
+    const libelle = screen.getByText(/un libellé de contexte très long/)
+    expect(libelle).toHaveClass('truncate')
+    expect(libelle).toHaveClass('min-w-0')
+    // Les boutons et le compteur gardent leur taille : seul le libellé cède de la place.
+    expect(screen.getByRole('button', { name: 'Match précédent' })).toHaveClass('shrink-0')
+    expect(screen.getByText('Match 1/12')).toHaveClass('shrink-0')
   })
 })
 
