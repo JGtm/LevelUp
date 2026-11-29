@@ -120,6 +120,10 @@ type MatchViewHeader struct {
 	// au boot du service). Nil si capability non supportée par le titre ou
 	// asset manquant. Le front affiche un fallback texte (cf. mock C).
 	MapImageURL *string `json:"map_image_url,omitempty"`
+	// MapHeroURL : grande image de présentation de la carte (route `/hero`, JPEG mis en cache par le
+	// serveur). Servie seulement si le titre déclare `map.derived_images` ET que la version de la carte
+	// est connue ; nil sinon, le web retombe alors sur MapImageURL puis sur un fond uni.
+	MapHeroURL *string `json:"map_hero_url,omitempty"`
 	// IsFavorite : true si le joueur a marqué ce match comme favori
 	// (table shared_social.match_favorites). False par défaut si shared_social
 	// indisponible ou erreur de lecture (dégradation gracieuse).

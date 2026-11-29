@@ -1073,6 +1073,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/maps/{title_id}/{map_id}/hero": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur) */
+        get: operations["getMapHeroAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assets/maps/{title_id}/{map_id}/image": {
         parameters: {
             query?: never;
@@ -1082,6 +1099,23 @@ export interface paths {
         };
         /** Sert l'image d'une carte */
         get: operations["getMapAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/maps/{title_id}/{map_id}/thumb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur) */
+        get: operations["getMapThumbAsset"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7628,6 +7662,7 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
@@ -9709,6 +9744,7 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
@@ -10335,6 +10371,7 @@ export interface components {
             lead_changes?: number;
             /** Format: double */
             lead_share?: number;
+            map_hero_url?: string;
             map_id?: string;
             map_image_url?: string;
             map_ui: string;
@@ -12728,6 +12765,7 @@ export interface components {
             /** Format: int64 */
             lobby_size?: number;
             map_name?: string;
+            map_thumb_url?: string;
             match_id: string;
             mode_ui?: string;
             /** Format: double */
@@ -13638,6 +13676,7 @@ export interface components {
             has_replay?: boolean;
             /** Format: int64 */
             kills: number;
+            map_thumb_url?: string;
             map_ui: string;
             match_id: string;
             mode_ui?: string;
@@ -18336,6 +18375,58 @@ export interface operations {
             };
         };
     };
+    getMapHeroAsset: {
+        parameters: {
+            query: {
+                /** @description Version de la carte (UUID). */
+                v: string;
+            };
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version absente ou mal formée */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte ou version inconnue, ou aucune grande image publiée */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMapAsset: {
         parameters: {
             query?: never;
@@ -18350,6 +18441,48 @@ export interface operations {
         responses: {
             /** @description Binary image */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMapThumbAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte inconnue ou aucune image disponible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
