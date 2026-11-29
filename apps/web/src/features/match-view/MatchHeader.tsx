@@ -1,36 +1,28 @@
 /**
- * MatchHeader — composants d'en-tête de la page match.
+ * MatchHeader — composants de la ligne du haut de la page match.
  *
- * Refonte 2026-05-05 (mock C) :
- *   - MatchBreadcrumb (existant) : breadcrumb retour + slug + label
- *   - MatchNavigationBar (nouveau) : barre nav full-width avec labels textuels
- *     "← Match précédent · Match X/Y · Match suivant →"
- *   - MatchHeaderCard (déplacé dans MatchHeader.card.tsx) : layout asymétrique
- *     image map (gauche) + contenu (droite : titre + outcome + actions + perf/rang).
- *
- * MatchNavigation (legacy ◀ Y/X ▶) reste exporté en alias pour compat
- * (utilisé par MatchViewPage avant migration).
+ * Refonte 2026-11-29 (carte d'en-tête sur image, barre repliée) :
+ *   - MatchBreadcrumb : fil d'Ariane (retour, joueur, match), avec un emplacement `action` à droite
+ *   - MatchNavInline : navigation précédent / suivant, compteur, contexte et sortie du contexte, posée dans
+ *     l'emplacement `action` du fil ; l'état est dans `useMatchNavigation`, monté une fois par la page
+ *   - MatchNavigationBar : MatchNavInline avec son propre état, pour la page d'erreur
+ *   - MatchHeaderCard (MatchHeader.card.tsx) : la carte d'en-tête ; MatchFoldedBar
+ *     (MatchHeader.foldedBar.tsx) : la barre d'une ligne qui la remplace au défilement
  *
  * Découpage 2026-05 (audit #6 god-file split) :
  *   - MatchHeader.utils.ts : formatDuration() + nextTierLabel()
- *   - MatchHeader.card.tsx : MatchHeaderCard + sous-sections (Map, Title, Outcome, PerfRank)
+ *   - MatchHeader.card.tsx : MatchHeaderCard ; .stats, .actions, .backdrop, .perfRank, .badges : ses parties
  */
-import { useCallback, useEffect, useRef, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { useTitleSlug } from '@/lib/title-routing'
-import { Button } from '@/components/ui/button'
-import { useMatchNeighborsResolved } from '@/lib/match-nav/useMatchNeighborsResolved'
-import { useNavigateToMatch } from '@/lib/match-nav/useNavigateToMatch'
-import { clearNavContext } from '@/lib/match-nav/navContext'
-import {
-  MATCH_VIEW_TEXT,
-  buildContextLabel,
-  buildDescriptorLabel,
-  type MatchViewLocale,
-} from './i18n'
+import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
+import { useMatchNavigation, type MatchNavigation } from './useMatchNavigation'
 
 // Re-export pour préserver l'API publique (tests + MatchViewPage)
-export { MatchHeaderCard, DominanceBadgeInline } from './MatchHeader.card'
+export { MatchHeaderCard } from './MatchHeader.card'
+export { MatchFoldedBar } from './MatchHeader.foldedBar'
+export { DominanceBadgeInline } from './MatchHeader.badges'
 
 // ────────────────────────────────────────────────────────────────────────────
 // Breadcrumb
@@ -131,8 +123,76 @@ export function MatchBreadcrumb({
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Navigation bar — Match précédent · Match X/Y · Match suivant
+// Navigation entre matchs — ← Match X/Y →
 // ────────────────────────────────────────────────────────────────────────────
+
+/** Bouton carré de 32 px de la navigation. */
+const NAV_BUTTON_CLASS =
+  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50'
+
+const KEY_HINT_CLASS =
+  'hidden rounded-md border border-border px-1.5 text-2xs font-medium text-muted-foreground md:inline-block'
+
+interface MatchNavInlineProps {
+  nav: MatchNavigation | null
+  locale: MatchViewLocale
+}
+
+/** Ne rend rien tant que les voisins du match ne sont pas connus. */
+export function MatchNavInline({ nav, locale }: MatchNavInlineProps) {
+  const t = MATCH_VIEW_TEXT[locale]
+  if (!nav) return null
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        disabled={!nav.canPrevious}
+        onClick={() => nav.step('previous')}
+        title={`${t.prevMatch} (←)`}
+        aria-label={t.prevMatch}
+        className={NAV_BUTTON_CLASS}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+      <span className="font-medium tabular-nums text-foreground">{nav.counter}</span>
+      <button
+        type="button"
+        disabled={!nav.canNext}
+        onClick={() => nav.step('next')}
+        title={`${t.nextMatch} (→)`}
+        aria-label={t.nextMatch}
+        className={NAV_BUTTON_CLASS}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 18l6-6-6-6" />
+        </svg>
+      </button>
+      <kbd aria-hidden="true" className={KEY_HINT_CLASS}>←</kbd>
+      <kbd aria-hidden="true" className={KEY_HINT_CLASS}>→</kbd>
+      {nav.contextLabel && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="truncate">{nav.contextLabel}</span>
+        </>
+      )}
+      {nav.showExit && (
+        <>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={nav.exitContext}
+            className="underline-offset-2 hover:text-foreground hover:underline"
+            title={t.exitContext}
+          >
+            {t.exitContext} ↩
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
 
 interface MatchNavigationBarProps {
   playerSlug: string
@@ -140,133 +200,8 @@ interface MatchNavigationBarProps {
   locale: MatchViewLocale
 }
 
+/** La navigation avec son propre état : la page d'erreur, qui n'a ni carte ni barre repliée à nourrir. */
 export function MatchNavigationBar({ playerSlug, matchId, locale }: MatchNavigationBarProps) {
-  const t = MATCH_VIEW_TEXT[locale]
-  const navigateToMatch = useNavigateToMatch(playerSlug)
-  const { data: neighbors, source, contextLabel, contextDescriptor, navContext, isPlaceholder } =
-    useMatchNeighborsResolved(playerSlug, matchId)
-  // Pas demandé pendant que les voisins du match PRÉCÉDENT sont encore affichés (placeholder) : ils
-  // ne désignent pas les cibles de CE match. Le pas est retenu et joué dès que les bons voisins arrivent.
-  const pendingStep = useRef<'previous' | 'next' | null>(null)
-
-  const goTo = useCallback(
-    (targetMatchId: string | null | undefined) => {
-      if (!targetMatchId) return
-      // Propage le contexte courant lors d'un prev/next : la liste matchIds
-      // reste valable, on continue dans le même périmètre filtré.
-      navigateToMatch(targetMatchId, navContext)
-    },
-    [navigateToMatch, navContext],
-  )
-
-  const exitContext = useCallback(() => {
-    // Purge sessionStorage + state + query params URL pour ce matchId.
-    // Phase 2b : si l'URL contenait playlist/mode/from/..., on les retire
-    // pour que le hook cascade retombe sur l'API globale propre.
-    clearNavContext(matchId)
-    const url = new URL(window.location.href)
-    for (const k of ['playlist', 'mode', 'from', 'to', 'session', 'outcome', 'with_player']) {
-      url.searchParams.delete(k)
-    }
-    window.history.replaceState({}, '', url.toString())
-    window.dispatchEvent(new PopStateEvent('popstate'))
-  }, [matchId])
-
-  const step = useCallback(
-    (dir: 'previous' | 'next') => {
-      if (isPlaceholder) {
-        pendingStep.current = dir
-        return
-      }
-      goTo(dir === 'previous' ? neighbors?.previous_match_id : neighbors?.next_match_id)
-    },
-    [isPlaceholder, goTo, neighbors],
-  )
-
-  useEffect(() => {
-    if (isPlaceholder || !pendingStep.current) return
-    const dir = pendingStep.current
-    pendingStep.current = null
-    goTo(dir === 'previous' ? neighbors?.previous_match_id : neighbors?.next_match_id)
-  }, [isPlaceholder, goTo, neighbors])
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (e.key === 'ArrowLeft') step('previous')
-      if (e.key === 'ArrowRight') step('next')
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [step])
-
-  if (!neighbors) return null
-
-  // Cascade des labels (Phase 2c) :
-  //   1. ContextDescriptor typé (préféré, depuis state/sessionStorage)
-  //   2. filtersLabel pré-localisé legacy (Phase 2a)
-  //   3. buildContextLabel(filterSpec) côté API (Phase 2b, URL params)
-  // Si descriptor → format intégré "Matchs <ctx> X/Y" (matchCounterCtxFmt).
-  // Sinon → "Match X/Y" classique + chip contexte à droite.
-  const descriptorFragment = buildDescriptorLabel(contextDescriptor, locale)
-  const apiContextLabel =
-    source === 'api' && navContext?.filterSpec
-      ? buildContextLabel(navContext.filterSpec, locale)
-      : null
-  const fallbackLabel = contextLabel ?? apiContextLabel ?? null
-  const counter = isPlaceholder
-    ? '…' // le compteur du match précédent serait faux : aucun nombre tant que ceux-ci n'arrivent pas
-    : descriptorFragment
-      ? t.matchCounterCtxFmt(descriptorFragment, neighbors.current_index + 1, neighbors.total_matches)
-      : t.matchCounter(neighbors.current_index + 1, neighbors.total_matches)
-  const showExit = !!descriptorFragment || !!fallbackLabel
-
-  return (
-    <div className="flex items-center justify-between gap-2 px-6 py-2">
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={!isPlaceholder && !neighbors.previous_match_id}
-        onClick={() => step('previous')}
-        title={`${t.prevMatch} (←)`}
-        aria-label={t.prevMatch}
-        className="text-sm"
-      >
-        ← {t.prevMatch}
-      </Button>
-      <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-        <span className="font-medium tabular-nums truncate">{counter}</span>
-        {!descriptorFragment && fallbackLabel && (
-          <>
-            <span aria-hidden="true">·</span>
-            <span className="truncate">{fallbackLabel}</span>
-          </>
-        )}
-        {showExit && (
-          <>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={exitContext}
-              className="underline-offset-2 hover:text-foreground hover:underline"
-              title={t.exitContext}
-            >
-              {t.exitContext} ↩
-            </button>
-          </>
-        )}
-      </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={!isPlaceholder && !neighbors.next_match_id}
-        onClick={() => step('next')}
-        title={`${t.nextMatch} (→)`}
-        aria-label={t.nextMatch}
-        className="text-sm"
-      >
-        {t.nextMatch} →
-      </Button>
-    </div>
-  )
+  const nav = useMatchNavigation(playerSlug, matchId, locale)
+  return <MatchNavInline nav={nav} locale={locale} />
 }
