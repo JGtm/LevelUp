@@ -11,9 +11,9 @@
  * `placement` (cf. `barPlacement`) :
  *  - `in-block` (Standard) : pas de cadre propre, le cadre pose UN bloc autour de la carte et de sa colonne
  *    (`ReplayFrameLayout`) ; la barre complète va bord à bord sous le plan, dans le flux ;
- *  - `overlay` (Plein cadre, barre fine) : le bloc est arrondi, et la barre est posée sur le bas du plan, dans le
+ *  - `overlay` (Cinéma, barre fine) : le bloc est arrondi, et la barre est posée sur le bas du plan, dans le
  *    cadre, hors du flux : le terrain reprend toute sa hauteur ;
- *  - `below` (Cinéma, et Plein cadre sans barre fine) : le bloc arrondi se ferme sur le plan, et la barre est SOUS lui,
+ *  - `below` (Cinéma sans barre fine) : le bloc arrondi se ferme sur le plan, et la barre est SOUS lui,
  *    hors du bloc, sur le fond de la page, à `blocBarreEcartPx` du bloc.
  */
 import type { CSSProperties, ReactNode, Ref } from 'react'

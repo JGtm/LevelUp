@@ -156,6 +156,15 @@ describe('FicheAntagonistes — le joueur de la fiche, l instant lu', () => {
     expect(text(container, 'nemesis')).toBe('Fantome, 2 éliminations')
   })
 
+  it('une valeur longue passe sur plusieurs lignes, à droite du libellé sans le recouvrir', () => {
+    const { container } = monter(() => ({ nemesis: { holder: 'foe-1', count: 1, tiedWith: ['foe-2', 'foe-3'] }, victim: null }))
+    const liste = container.querySelector('dl') as HTMLElement
+    expect(liste.style.gridTemplateColumns).toBe('auto minmax(0, 1fr)')
+    expect(liste.className).toContain('[&_dd]:break-words')
+    expect(liste.className).toContain('[&_dd]:min-w-0')
+    expect(text(container, 'nemesis')).toBe('Rival, 1 élimination, à égalité avec Fantome et Brume')
+  })
+
   it('passe l instant lu à l index', () => {
     const at = vi.fn<(t: number) => AntagonistsAt>(() => NONE)
     monter(at, { nowMs: 7_300 })

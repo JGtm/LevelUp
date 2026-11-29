@@ -52,61 +52,61 @@ de ce fichier, sans la corriger.
 
 ### Piste A : fil et frise du rejeu
 
-- [ ] A1 La liste du filtre du fil n'est plus coupée par le cadre de la carte.
-- [ ] A2 La zone nommée apparaît juste après le chrono sur les lignes d'élimination ; diagnostiquer
+- [x] A1 La liste du filtre du fil n'est plus coupée par le cadre de la carte.
+- [!] A2 La zone nommée apparaît juste après le chrono sur les lignes d'élimination ; diagnostiquer
       pourquoi elle est absente, sur un match d'une carte à zones.
-- [ ] A3 Les pseudos ne sont tronqués que si la place manque réellement.
-- [ ] A4 Infobulles des lignes du fil ramenées à une phrase (D-15).
-- [ ] A5 Lignes d'objectif : le symbole de l'objectif après le pseudo.
-- [ ] A6 Lignes de réplique : plus de symbole de bulle de discussion, le symbole de son reste.
-- [ ] A7 Symbole de tir à la tête ou de frag parfait juste après l'arme, à la couleur de l'icône d'arme.
-- [ ] A8 Frise : médailles agrandies jusqu'à être reconnaissables.
+- [x] A3 Les pseudos ne sont tronqués que si la place manque réellement.
+- [x] A4 Infobulles des lignes du fil ramenées à une phrase (D-15).
+- [x] A5 Lignes d'objectif : le symbole de l'objectif après le pseudo.
+- [x] A6 Lignes de réplique : plus de symbole de bulle de discussion, le symbole de son reste.
+- [x] A7 Symbole de tir à la tête ou de frag parfait juste après l'arme, à la couleur de l'icône d'arme.
+- [x] A8 Frise : médailles agrandies jusqu'à être reconnaissables.
 
 ### Piste B : barre de lecture, cadres et carte
 
-- [ ] B1 Rond de la barre de lecture centré sur la barre dans le cadre large.
-- [ ] B2 Infobulle de la lecture automatique en une phrase (D-15).
-- [ ] B3 Bouton « plan tourné » retiré avec son code et ses tests (D-2) ; vérifier que le réglage
+- [x] B1 Rond de la barre de lecture centré sur la barre dans le cadre large.
+- [x] B2 Infobulle de la lecture automatique en une phrase (D-15).
+- [x] B3 Bouton « plan tourné » retiré avec son code et ses tests (D-2) ; vérifier que le réglage
       d'orientation offre bien Auto et les quatre angles.
-- [ ] B4 Rotation automatique : diagnostiquer pourquoi elle ne semble pas agir (carte allongée,
+- [x] B4 Rotation automatique : diagnostiquer pourquoi elle ne semble pas agir (carte allongée,
       fenêtre large), corriger si c'est un défaut, sinon écrire la cause en découverte.
-- [ ] B5 Repli des pistes : la carte et les commandes s'ajustent par une transition douce.
-- [ ] B6 Un seul cadre large « Cinéma » (D-1) : l'autre cadre, son raccourci, son icône et ses
+- [x] B5 Repli des pistes : la carte et les commandes s'ajustent par une transition douce.
+- [x] B6 Un seul cadre large « Cinéma » (D-1) : l'autre cadre, son raccourci, son icône et ses
       textes sont supprimés ; les réglages enregistrés sur l'ancien cadre retombent sur « Cinéma ».
-- [ ] B7 Interrupteurs « Traits du relief » et « Plan des murs » retirés du rejeu et de la Tactique
+- [x] B7 Interrupteurs « Traits du relief » et « Plan des murs » retirés du rejeu et de la Tactique
       (D-7), réglages enregistrés ignorés sans erreur.
-- [ ] B8 Lien « Fiche » de l'en-tête (il mène à la page du match) : renommé « Page du match », au style des boutons
+- [x] B8 Lien « Fiche » de l'en-tête (il mène à la page du match) : renommé « Détails du match » (user, 29/11), au style des boutons
       de l'application.
 
 ### Piste C : fiche détaillée du joueur
 
-- [ ] C1 « Lancers de grenades » (D-12), en français et en anglais.
-- [ ] C2 Antagonistes : le texte passe sur plusieurs lignes au lieu de recouvrir les libellés ; la
+- [x] C1 « Lancers de grenades » (D-12), en français et en anglais.
+- [x] C2 Antagonistes : le texte passe sur plusieurs lignes au lieu de recouvrir les libellés ; la
       section descend après celle de l'usage des armes.
-- [ ] C3 Barre composite des éliminations par arme supprimée, avec son code.
-- [ ] C4 Bouton Échap masqué.
-- [ ] C5 Ramassages : la ligne Équipement toujours présente, à 0 sans ramassage.
-- [ ] C6 Toutes les sections toujours affichées, avec un texte dans un cadre pointillé quand elles
+- [x] C3 Barre composite des éliminations par arme supprimée, avec son code.
+- [x] C4 Bouton Échap masqué.
+- [x] C5 Ramassages : la ligne Équipement toujours présente, à 0 sans ramassage.
+- [x] C6 Toutes les sections toujours affichées, avec un texte dans un cadre pointillé quand elles
       sont vides.
-- [ ] C7 Le contour du joueur choisi n'est plus masqué à gauche quand il est le premier.
-- [ ] C8 Médailles : diagnostiquer leur absence dans la fiche ; les afficher si la donnée est servie,
+- [x] C7 Le contour du joueur choisi n'est plus masqué à gauche quand il est le premier.
+- [x] C8 Médailles : diagnostiquer leur absence dans la fiche ; les afficher si la donnée est servie,
       sinon écrire la cause en découverte.
-- [ ] C9 La rangée du nom du joueur et de l'équipe reste collée en haut au défilement.
+- [x] C9 La rangée du nom du joueur et de l'équipe reste collée en haut au défilement.
 
 ### Piste D : autres pages
 
-- [ ] D1 Tendances : « Façon de jouer » devient « Style ».
-- [ ] D2 Escouade, Appui : mentions « prépare le frag » et « conclut le frag » retirées.
-- [ ] D3 Escouade : « Mainmise, match par match » devient « Mainmise », sur la même rangée que
+- [x] D1 Tendances : « Façon de jouer » devient « Style ».
+- [x] D2 Escouade, Appui : mentions « prépare le frag » et « conclut le frag » retirées.
+- [x] D3 Escouade : « Mainmise, match par match » devient « Mainmise », sur la même rangée que
       « Engagement équipe ».
-- [ ] D4 Escouade : la barre des onglets revient sous la barre des indicateurs et des objectifs.
-- [ ] D5 Escouade, Rôles de portée : diagnostiquer les deux premiers matchs vides, corriger si défaut.
-- [ ] D6 Escouade, Rang et MMR d'équipe : une courbe par joueur.
-- [ ] D7 Escouade, distance au coéquipier le plus proche : titre court, texte rouge hors des cases,
+- [x] D4 Escouade : la barre des onglets revient sous la barre des indicateurs et des objectifs.
+- [!] D5 Escouade, Rôles de portée : diagnostiquer les deux premiers matchs vides, corriger si défaut.
+- [!] D6 Escouade, Rang et MMR d'équipe : une courbe par joueur.
+- [x] D7 Escouade, distance au coéquipier le plus proche : titre court, texte rouge hors des cases,
       un clic sur un nom de la légende masque tout ce qui appartient au joueur.
-- [ ] D8 Tactique : conseils au-dessus de la barre d'onglets ; une seule infobulle pour les calques
+- [x] D8 Tactique : conseils au-dessus de la barre d'onglets ; une seule infobulle pour les calques
       sans hauteur (D-9).
-- [ ] D9 Carrière : « Joueurs les plus croisés » et « Rivalités » dans la norme de l'application
+- [x] D9 Carrière : « Joueurs les plus croisés » et « Rivalités » dans la norme de l'application
       (titre neutre, (i), tableau pleine largeur).
 
 ### Gate du jalon 1
@@ -141,6 +141,28 @@ Détaillé item par item à la validation de chaque maquette. Y entrent aussi : 
 réglages de la Tactique sur le modèle de M2, son mode plein cadre, et la lenteur du changement de
 fond ou d'étage (à mesurer avant tout correctif).
 
-## Découvertes
+## Découvertes et items non traités (jalon 1, fusionné le 29/11)
 
-(vide)
+- A2 [!] La colonne du lieu existe et suit le chrono ; elle manque sur une carte sans zones nommées et reste vide
+  quand la victime n'a pas de position. Le lieu est celui de la victime. Il faut le match du user pour conclure.
+- B4 Aucun défaut dans la règle : un choix « 0° » retenu pour la carte (l'ancien bouton l'écrivait) bloque l'Auto ;
+  le réglage « Auto » la rétablit. Une carte plus large que haute ne tourne jamais.
+- C8 Les rejeux portent leurs médailles (contrôlé sur un rejeu du poste) ; la section ne s'écrivait que si le joueur
+  en avait déjà une à l'instant lu. Elle est maintenant toujours écrite.
+- D5 [!] Pas un défaut : le rôle se lit sur une fenêtre de 5 matchs, les 4 premiers restent vides. Proposition en
+  attente du user : griser ces cases avec une infobulle.
+- D6 [!] Le rang par joueur est déjà tracé quand il est servi ; le MMR servi est celui de l'équipe. Un MMR par
+  joueur demande un champ serveur : non retenu sans demande du user.
+- B6 Le lien « Détails du match » n'existe pas dans le cadre Cinéma (l'ancien Plein cadre n'en avait pas) : ligne
+  dans l'artefact des vérifications.
+- B7 Les murs restent tracés sur le Relief comme sur le Rendu : ligne dans l'artefact des vérifications.
+- D4 La barre d'onglets de l'Escouade n'est plus collée en haut au défilement, et elle est absente pendant le
+  chargement de la page.
+- Revue (une ronde, aucun P0 ni P1). Corrigé : retour du focus après Tab dans le filtre du fil. À noter au backlog :
+  colonne des médailles du fil trop étroite pour une médaille sans image ou un « +N » à deux chiffres ;
+  `ReplayCanvas.tsx` et `ReplayTimelineTracks.tsx` au-delà de 500 lignes, allongés par ce jalon ; clés de
+  stockage `replay-relief-lines.*` et `replay-show-wall-plan` restées dans le navigateur sans lecteur ; noms
+  `thinBarAtFullFrame` gardés pour ne pas perdre la préférence ; la fonction des gestes de la fiche proche du
+  plafond de complexité.
+- Entrées du backlog et du journal : à écrire dès que le dossier de la branche de version n'a plus de travail non
+  commité d'autres sessions sur ces deux fichiers.

@@ -50,7 +50,7 @@ export const tendancesManifest = {
   "tendances.group.pace": { fr: "Rythme", en: "Pace" },
   "tendances.group.results": { fr: "Résultats", en: "Results" },
   "tendances.group.squad": { fr: "Escouade", en: "Squad" },
-  "tendances.group.style": { fr: "Façon de jouer", en: "Playstyle" },
+  "tendances.group.style": { fr: "Style", en: "Style" },
   "tendances.horizon.aria": { fr: "Horizon d'analyse", en: "Analysis horizon" },
   "tendances.horizon.info": { fr: "Un seul horizon pour tous les blocs sous la matrice : les 7, 30, 90 ou 365 derniers jours, comparés à la période d'avant de même durée.", en: "A single horizon for every block under the matrix: the last 7, 30, 90 or 365 days, compared with the previous period of the same length." },
   "tendances.horizon.label": { fr: "Horizon", en: "Horizon" },

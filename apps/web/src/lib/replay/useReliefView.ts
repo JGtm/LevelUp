@@ -47,11 +47,9 @@ export interface ReliefViewOptions {
   onCut: (z: number | null) => void
   /** Le style de fond choisi par l'utilisateur, avant tout repli. */
   style: MapBackgroundVariant
-  /** Le fond VOULU (`resolveBackgroundVariant` sans échec de lecture) : il décide des traits et de l'image à charger. */
+  /** Le fond VOULU (`resolveBackgroundVariant` sans échec de lecture) : il décide des traits (sur le Relief seulement) et de l'image à charger. */
   wanted: MapBackgroundVariant
   planAvailable: boolean
-  /** Les traits du relief sont allumés (retenus par fond, `useReliefLines`). */
-  linesOn: boolean
   /** L'orientation EFFECTIVE de la carte : elle ne règle que la direction de la lumière. */
   turns: QuarterTurns
   ink: ReliefViewInks
@@ -93,8 +91,6 @@ export interface ReliefView {
   data: ReliefData | null
   /** Le maillage des sols, pour juger des positions ; `null` sans données ou sans maillage. */
   mesh: FloorMesh | null
-  /** L'interrupteur « Traits du relief » est proposé (les données sont lues). */
-  linesAvailable: boolean
   floor: ReliefViewFloor
   /** L'image qui prend la place du fond de base : le relief teinté, ou le fond de base modulé par la coupe. `null` = le fond de base. */
   surface: ReliefSurface | null
@@ -114,9 +110,11 @@ function linesInkOf(ink: ReliefViewInks): ReliefLinesInk | null {
 }
 
 export function useReliefView(o: ReliefViewOptions): ReliefView {
-  const { files: source, cut, onCut: setCut, style, wanted, planAvailable, linesOn, turns, ink, baseImage, baseIsPlan } = o
+  const { files: source, cut, onCut: setCut, style, wanted, planAvailable, turns, ink, baseImage, baseIsPlan } = o
   const offered = source !== null
-  const needImage = offered && (wanted === 'relief' || linesOn || cut !== null)
+  // LES TRAITS SONT ACTIFS SUR LE FOND RELIEF, et seulement sur lui : aucun interrupteur.
+  const linesOn = wanted === 'relief'
+  const needImage = offered && (linesOn || cut !== null)
   const files = useReliefFiles(source, needImage)
   const request = useMemo(
     () => reliefViewRequest({ needed: needImage, turns, cut, tintBase: wanted === 'relief' ? ink.base : null, lines: linesOn }),
@@ -167,7 +165,6 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
     meshPercent: data ? (meshShareOf(data)?.percent ?? null) : null,
     data,
     mesh: data && state.state === 'ready' ? data.floors.mesh : null,
-    linesAvailable: data !== null,
     floor: { state, cut: state.state === 'ready' ? cut : null, selectAll, selectRank, setHeight },
     surface,
     reliefShown: surface !== null && selected === 'relief',

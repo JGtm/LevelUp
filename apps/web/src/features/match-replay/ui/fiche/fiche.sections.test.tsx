@@ -51,6 +51,21 @@ describe('FicheIdentite', () => {
     expect(COTES_FICHE_INSTANT.identite.nomPx).toEqual({ outer: 17, internal: 16 })
   })
 
+  it('dans la colonne la rangée se colle en haut de la zone qui défile, sur le fond de la colonne ; dans la fenêtre elle reste libre', () => {
+    const { container, unmount } = render(<FicheIdentite {...props} surface="outer" />)
+    const colonne = container.querySelector('[data-fiche-identite]') as HTMLElement
+    expect(colonne.className).toContain('sticky')
+    expect(colonne.className).toContain('top-0')
+    expect(colonne.className).toContain('bg-card')
+    // L'écart qui suit la rangée est recouvert : la marge négative reprend le remplissage du bas.
+    expect(colonne.style.paddingBottom).toBe(`${COTES_FICHE_INSTANT.ecartSectionsPx.outer}px`)
+    expect(colonne.style.marginBottom).toBe(`-${COTES_FICHE_INSTANT.ecartSectionsPx.outer}px`)
+    unmount()
+    const fenetre = render(<FicheIdentite {...props} surface="internal" />).container.querySelector('[data-fiche-identite]') as HTMLElement
+    expect(fenetre.className).not.toContain('sticky')
+    expect(fenetre.style.marginBottom).toBe('')
+  })
+
   it('les totaux de la feuille le disent en infobulle ; sans compteurs, ni triplet ni camp si le film ne l’écrit pas', () => {
     const { unmount } = render(<FicheIdentite {...props} counters={{ kills: 7, deaths: 3, assists: 2, fromFilm: false }} />)
     expect(screen.getByTitle('Frags / morts / assistances du match').textContent).toBe('7/3/2')
@@ -144,20 +159,13 @@ const KILLS: KillsView = {
     { classKey: 'heavy', atInstant: 2, share: 0.25, atMatch: 3, weapons: [{ name: 'SPNKr', atInstant: 2, share: 0.25, atMatch: 3 }] },
   ],
   unclassified: { atInstant: 2, share: 0.25, atMatch: 2 },
-  bar: [{ classKey: 'shoulder', share: 0.5 }, { classKey: 'heavy', share: 0.25 }, { classKey: 'unattributed', share: 0.25 }],
 }
 
 const cellules = (row: HTMLElement) => [...row.querySelectorAll('[role="cell"],[role="columnheader"]')].map((c) => c.textContent)
 
 describe('FicheEliminations', () => {
-  it('une barre aux jetons des classes de l’application, puis un tableau par classe et par arme', () => {
-    const { container } = render(<FicheEliminations kills={KILLS} locale="fr" />)
-    const barre = screen.getByRole('img')
-    expect(barre.getAttribute('aria-label')).toBe('Arme d\'épaule 50 %, Lourde 25 %, Non attribué 25 %')
-    const segments = [...container.querySelectorAll('[data-fiche-segment]')] as HTMLElement[]
-    expect(segments.map((s) => s.style.background)).toEqual([
-      'var(--ac-frag-shoulder)', 'var(--ac-frag-heavy)', 'var(--ac-frag-unattributed)',
-    ])
+  it('un tableau par classe et par arme', () => {
+    render(<FicheEliminations kills={KILLS} locale="fr" />)
     const rows = screen.getAllByRole('row')
     expect(rows.map(cellules)).toEqual([
       ['', "À l'instant", 'Part', 'Match'],
@@ -186,20 +194,19 @@ describe('FicheEliminations', () => {
     expect(screen.getByRole('region', { name: 'Kills by weapon' })).toBeTruthy()
   })
 
-  it('sans élimination à l’instant : pas de barre, le tableau écrit ses zéros et aucune part', () => {
+  it('sans élimination à l’instant : le tableau écrit ses zéros et aucune part', () => {
     const zero: KillsView = {
       classes: [{ classKey: 'shoulder', atInstant: 0, share: null, atMatch: 3, weapons: [{ name: 'BR75', atInstant: 0, share: null, atMatch: 3 }] }],
-      unclassified: null, bar: [],
+      unclassified: null,
     }
     render(<FicheEliminations kills={zero} locale="fr" />)
-    expect(screen.queryByRole('img')).toBeNull()
     expect(screen.getAllByRole('row').slice(1).map(cellules)).toEqual([["Arme d'épaule", '0', '', '3'], ['BR75', '0', '', '3']])
   })
 
   it('une arme sans nom : « Sans arme nommée », jamais sa clé', () => {
     const k: KillsView = {
       classes: [{ classKey: 'melee', atInstant: 1, share: 1, atMatch: 2, weapons: [{ name: null, atInstant: 1, share: 1, atMatch: 2 }, { name: 'Marteau', atInstant: 0, share: 0, atMatch: 0 }] }],
-      unclassified: null, bar: [{ classKey: 'melee', share: 1 }],
+      unclassified: null,
     }
     render(<FicheEliminations kills={k} locale="fr" />)
     expect(screen.getByText('Sans arme nommée')).toBeTruthy()
@@ -208,7 +215,6 @@ describe('FicheEliminations', () => {
   it('une classe à armes vides (la seule arme sans nom) n’écrit que la ligne de la classe', () => {
     const k: KillsView = {
       classes: [{ classKey: 'melee', atInstant: 1, share: 1, atMatch: 1, weapons: [] }], unclassified: null,
-      bar: [{ classKey: 'melee', share: 1 }],
     }
     render(<FicheEliminations kills={k} locale="fr" />)
     expect(screen.getAllByRole('row')).toHaveLength(2)
@@ -256,12 +262,17 @@ describe('FicheGrenades et FicheRamassages', () => {
     expect(lignes(container)).toEqual([['Fragmentation', '4'], ['Plasma', '1']])
   })
 
+  it('la ligne Équipement est écrite à zéro quand rien n’est pris', () => {
+    const { container } = render(<FicheRamassages pickups={{ weapons: null, grenades: null, equipment: 0 }} locale="fr" />)
+    expect(lignes(container)).toEqual([['Équipement', '0']])
+  })
+
   it('les ramassages portent la capsule « estimation » ; une ligne absente n’est pas écrite', () => {
-    const { container, unmount } = render(<FicheRamassages pickups={{ weapons: 2, grenades: 3 }} locale="fr" />)
+    const { container, unmount } = render(<FicheRamassages pickups={{ weapons: 2, grenades: 3, equipment: 4 }} locale="fr" />)
     expect(within(screen.getByRole('region', { name: 'Ramassages' })).getByText('estimation')).toBeTruthy()
-    expect(lignes(container)).toEqual([['Armes', '2'], ['Grenades', '3']])
+    expect(lignes(container)).toEqual([['Armes', '2'], ['Grenades', '3'], ['Équipement', '4']])
     unmount()
-    const seul = render(<FicheRamassages pickups={{ weapons: 5, grenades: null }} locale="fr" />)
+    const seul = render(<FicheRamassages pickups={{ weapons: 5, grenades: null, equipment: null }} locale="fr" />)
     expect(lignes(seul.container)).toEqual([['Armes', '5']])
   })
 })
@@ -390,19 +401,19 @@ describe('FicheTotaux et FicheGestes', () => {
     expect(screen.getByTitle('The film does not show every movement command: this time is an estimate')).toBeTruthy()
   })
 
-  it('mêlée, lancers amorcés et accroupissements : trois lignes de plus, dans les deux langues, entre les sauts et les rechargements', () => {
+  it('mêlée, lancers de grenades et accroupissements : trois lignes de plus, dans les deux langues, entre les sauts et les rechargements', () => {
     const g = {
       sprintMs: null, moveMs: null, moveEstimated: false, jumps: 5, jumpsEstimated: false, crouches: 9, melee: 14,
       throwStarts: 6, gesturesMinimum: false, reloads: 18, reloadsMinimum: false,
     }
     const fr = render(<FicheGestes gestures={g} clock="3:51" locale="fr" />)
     expect(lignes(fr.container)).toEqual([
-      ['Sauts', '5'], ['Accroupissements', '9'], ['Coups de mêlée', '14'], ['Lancers amorcés', '6'], ['Rechargements', '18'],
+      ['Sauts', '5'], ['Accroupissements', '9'], ['Coups de mêlée', '14'], ['Lancers de grenades', '6'], ['Rechargements', '18'],
     ])
     fr.unmount()
     const en = render(<FicheGestes gestures={g} clock="3:51" locale="en" />)
     expect(lignes(en.container)).toEqual([
-      ['Jumps', '5'], ['Crouches', '9'], ['Melee strikes', '14'], ['Throws started', '6'], ['Reloads', '18'],
+      ['Jumps', '5'], ['Crouches', '9'], ['Melee strikes', '14'], ['Grenade throws', '6'], ['Reloads', '18'],
     ])
   })
 

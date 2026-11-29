@@ -1,12 +1,11 @@
 /**
  * ReplayPlayerPanel — LA FICHE DU JOUEUR DANS LA COLONNE DU STANDARD : ce qu'un clic sur une ligne de la colonne
- * ouvre, à la PLACE de toute la colonne (équipes et fil). « Équipes » la referme. Au Cinéma et au Plein cadre, la
- * fiche est une fenêtre (`ReplayPlayerPopover`).
+ * ouvre, à la PLACE de toute la colonne (équipes et fil). « Équipes » la referme, et Échap aussi (sans mention à
+ * l'écran). Au Cinéma, la fiche est une fenêtre (`ReplayPlayerPopover`).
  *
- * Le panneau est le CONTENEUR : la section qui remplit la colonne, son nom accessible, l'en-tête (retour « Équipes »
- * à gauche, capsule « Échap » à droite), le sélecteur de joueurs, le pied « Éliminations » et la sortie (Échap,
- * retour, « Fil complet »). Tout le contenu — tête, trois actions, bloc « À l'instant », listes de totaux de fin
- * de match — est `ReplayPlayerPanelBody`, que la fenêtre monte à l'identique.
+ * Le panneau est le CONTENEUR : la section qui remplit la colonne, son nom accessible, l'en-tête (retour « Équipes »),
+ * le sélecteur de joueurs, le pied « Éliminations » et la sortie (Échap, retour, « Fil complet »). Tout le
+ * contenu — tête, trois actions, bloc « À l'instant », listes de totaux de fin de match — est `ReplayPlayerPanelBody`, que la fenêtre monte à l'identique.
  *
  * LE PANNEAU NE DÉTRUIT NI LES ÉQUIPES NI LE FIL : la page les garde montés sous lui (masqués), si bien que le
  * filtre et le défilement sont retrouvés au retour. Il garde son joueur quand le temps avance.
@@ -28,7 +27,7 @@ import { useDismissable } from '@/lib/hooks/useDismissable'
 import { REPLAY_ESCAPE_LAYER_ATTR } from '../hooks/useReplayFullscreen'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { COTES_COLONNE_STANDARD } from '../model/cotesStandard'
-import { COTES_FICHE_STANDARD } from '../model/cotesFicheStandard'
+import { COTES_FICHE_STANDARD, SELECTEUR_ANNEAU_TOTAL_PX } from '../model/cotesFicheStandard'
 import { cardName } from '../model/playerCardReadings'
 import { ReplayPlayerPanelBody, type ReplayPlayerPanelBodyProps } from './ReplayPlayerPanelBody'
 import { PRESS_GUARDS } from './replayPressGuards'
@@ -75,11 +74,10 @@ function usePanelClose(rootRef: RefObject<HTMLElement | null>, onClose: () => vo
   return close
 }
 
-/** Le retour « Équipes » (chevron à gauche) et la capsule « Échap » à droite, tête de la zone qui défile. */
+/** Le retour « Équipes » (chevron à gauche), tête de la zone qui défile. */
 function ColumnHead({ close, locale }: { close: () => void; locale: ReplayPlayerPanelProps['locale'] }) {
   const t = REPLAY_TEXT[locale]
   const R = COTES_FICHE_STANDARD.retour
-  const K = COTES_FICHE_STANDARD.capsule
   return (
     <div className="flex items-center" style={{ gap: R.ecartPx }}>
       <button
@@ -108,12 +106,6 @@ function ColumnHead({ close, locale }: { close: () => void; locale: ReplayPlayer
         </svg>
         {t.playerPanel.backToTeams}
       </button>
-      <kbd
-        className="ml-auto inline-grid place-items-center rounded border border-border font-sans text-muted-foreground"
-        style={{ minWidth: K.largeurMinPx, height: K.hauteurPx, paddingInline: K.margeIntPx, fontSize: K.taillePx }}
-      >
-        {t.frames.escapeKey}
-      </kbd>
     </div>
   )
 }
@@ -139,7 +131,14 @@ export function ReplayPlayerPanel({ onClose, column, ...body }: ReplayPlayerPane
       <div
         data-replay-fiche-scroll=""
         className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-        style={{ gap: COTES_FICHE_STANDARD.ecartBlocsPx, paddingRight: COTES_FICHE_STANDARD.margeBarrePx }}
+        style={{
+          gap: COTES_FICHE_STANDARD.ecartBlocsPx,
+          paddingRight: COTES_FICHE_STANDARD.margeBarrePx,
+          // La zone qui défile rogne ce qui dépasse son bord : elle réserve à gauche la place du double anneau du
+          // premier joueur du sélecteur, et la reprend en marge pour que rien ne bouge.
+          paddingLeft: SELECTEUR_ANNEAU_TOTAL_PX,
+          marginLeft: -SELECTEUR_ANNEAU_TOTAL_PX,
+        }}
       >
         <ColumnHead close={close} locale={body.locale} />
         {column.picker}

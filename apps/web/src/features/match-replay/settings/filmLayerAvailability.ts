@@ -36,8 +36,6 @@ export interface FilmLayerAvailability {
   chatter: { lines: boolean; voice: boolean }
   /** Pourquoi aucune probabilité n'est servie, quand la réponse la refuse ; le panneau le dit à la place de l'interrupteur. */
   respawnForecastRefusal?: string | null
-  /** Le fond retenu porte un plan des murs : il ne fait que conditionner l'affichage de sa bascule. */
-  wallPlan: boolean
 }
 
 /** Un calque qui sait s'il a de quoi se peindre. */
@@ -59,8 +57,6 @@ export interface FilmLayerSources {
   skullCarrier: Availability
   bombCarrier: Availability
   vehicles: Availability
-  /** Le fond retenu porte un plan des murs. */
-  hasWallPlan: boolean
   lives: FilmLayerAvailability['lives']
   /** La probabilité de réapparition : de quoi se peindre, et le motif du refus quand la réponse en donne un. */
   respawnForecast: Availability & { refusal?: string | null }
@@ -84,7 +80,6 @@ export function filmLayerAvailability(s: FilmLayerSources): FilmLayerAvailabilit
     skullCarrier: s.skullCarrier.available,
     bombCarrier: s.bombCarrier.available,
     vehicles: s.vehicles.available,
-    wallPlan: s.hasWallPlan,
     lives: s.lives,
     respawnForecast: s.respawnForecast.available,
     chatter: { lines: s.chatter.count > 0, voice: s.chatter.withVoice > 0 },

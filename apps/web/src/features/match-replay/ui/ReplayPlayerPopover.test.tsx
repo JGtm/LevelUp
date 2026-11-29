@@ -1,5 +1,5 @@
 /**
- * Tests — la fiche du joueur en fenêtre (conteneur `ReplayPlayerPopover`, Cinéma et Plein cadre).
+ * Tests — la fiche du joueur en fenêtre (conteneur `ReplayPlayerPopover`, Cinéma).
  *
  * Ce qu'ils protègent : la fenêtre monte le MÊME corps que la colonne du Standard (mêmes sections, dans le même
  * ordre) ; elle fait 330 px de large, son nom est à 16 px, la tête et les actions restent en place et la partie
@@ -52,18 +52,18 @@ describe('fiche en fenêtre — le corps commun', () => {
       // La fenêtre est elle-même une section : son nom accessible est celui de la fiche.
       .filter((t) => t !== 'Fiche de Alpha')
     expect(titres).toEqual([
-      "À l'instant", 'Antagonistes', 'Depuis le début du match', 'Éliminations par arme', 'Tirs et dégâts', 'Grenades lancées',
+      "À l'instant", 'Depuis le début du match', 'Éliminations par arme', 'Antagonistes', 'Tirs et dégâts', 'Grenades lancées',
       'Ramassages', 'Équipement', 'Médailles', 'Totaux du match', 'Gestes',
     ])
   })
 
-  it('330 px de large, nom à 16 px, capsule « Échap » et croix à droite de l’identité', () => {
+  it('330 px de large, nom à 16 px, croix à droite de l’identité, aucune mention d’Échap', () => {
     render(<ReplayPlayerPopover {...props()} />)
     expect(fenetre().style.width).toBe(`${COTES_FENETRE_FICHE.largeurPx}px`)
     expect(COTES_FENETRE_FICHE.largeurPx).toBe(330)
     expect(within(fenetre()).getByText('Alpha').style.fontSize).toBe('16px')
     const identite = fenetre().querySelector('[data-fiche-identite]') as HTMLElement
-    expect(within(identite).getByText('Échap')).toBeTruthy()
+    expect(within(fenetre()).queryByText('Échap')).toBeNull()
     expect(within(identite).getByRole('button', { name: 'Fermer' })).toBeTruthy()
   })
 

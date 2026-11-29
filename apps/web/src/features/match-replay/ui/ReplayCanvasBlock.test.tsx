@@ -24,7 +24,7 @@ function monter(placement: BarPlacement) {
   return { ...view, bloc, containerRef, barre, plan: view.getByTestId('plan'), emplacement: barre.parentElement as HTMLElement }
 }
 
-describe('sous le bloc (Cinéma, Plein cadre sans barre fine)', () => {
+describe('sous le bloc (Cinéma sans barre fine)', () => {
   it('le bloc arrondi porte le plan et PAS la barre ; la barre est la suivante dans la colonne mesurée', () => {
     const { bloc, barre, plan, containerRef, emplacement } = monter('below')
     expect(bloc.className).toContain('rounded-lg')
@@ -44,7 +44,7 @@ describe('sous le bloc (Cinéma, Plein cadre sans barre fine)', () => {
   })
 })
 
-describe('sur le plan (Plein cadre, barre fine)', () => {
+describe('sur le plan (Cinéma, barre fine)', () => {
   it('le bloc est arrondi ; la barre est hors du flux, collée au bas du cadre, dans son liseré, sans marge ni écart', () => {
     const { bloc, emplacement } = monter('overlay')
     expect(bloc.className).toContain('rounded-lg')

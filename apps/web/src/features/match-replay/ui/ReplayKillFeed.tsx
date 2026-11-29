@@ -6,9 +6,9 @@
  *  - FIL PERMANENT : toutes les lignes depuis le début du match, la plus récente en tête, dans
  *    une liste qui DÉFILE — les événements passés restent lisibles. On ne remonte en tête que si
  *    le lecteur y était déjà : une nouvelle ligne ne lui arrache pas sa position de lecture.
- *  - CHAQUE LIGNE FAIT 28 PX, sans fond ni bordure. L'élimination est une grille à colonnes fixes :
- *    INSTANT, LIEU de la victime, TUEUR (encre de son camp), ICÔNE de l'arme, VICTIME (encre de SON
- *    camp), puis les MÉDAILLES. L'assistance et le porteur du drapeau sont dans l'infobulle. Médaille
+ *  - CHAQUE LIGNE FAIT 28 PX, sans fond ni bordure. L'élimination est une grille aux mêmes colonnes sur
+ *    toutes les lignes : INSTANT, LIEU de la victime, TUEUR (encre de son camp), ICÔNE de l'arme et ses marques,
+ *    VICTIME (encre de SON camp), puis les MÉDAILLES ; les noms se partagent la place sans être tronqués d'avance. L'assistance et le porteur du drapeau sont dans l'infobulle. Médaille
  *    seule, mort neutre, entrée/sortie de partie, événements : leurs propres formes, sur la même
  *    gouttière d'instant (cotes : `model/cotesFeedLine.ts`).
  *  - L'ENCRE DE CAMP D'UN NOM EST L'ALLÉGEANCE DU FILM (`FilmAllegiance.ofXuid`, l'équipe du film
@@ -33,6 +33,7 @@ import { teamTokenCssVar } from '@/features/match-view/teamSeriesColor'
 import type { MatchScoreboardRow } from '@/lib/api/types'
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
 
+import { useFeedGridShape } from '../hooks/useFeedGridShape'
 import type { FeedZoneOf } from '../hooks/useFeedZones'
 import { useFeedView } from '../hooks/useFeedView'
 import { useTeamCascades } from '../hooks/useTeamCascades'
@@ -115,6 +116,7 @@ export function ReplayKillFeed({
   // `team-enemy`, l'encre neutre quand elle est inconnue (`teamTokenCssVar(null)`).
   const inkOf = useMemo<InkOf>(() => (xuid) => teamTokenCssVar(allegiance.ofXuid(xuid)), [allegiance])
   const teams = useTeamCascades(scoreboard ?? undefined, allegiance, locale)
+  const gridShape = useFeedGridShape(entries, xuidMeta, zoneOf)
   const { lines, options, filter, chooseFilter, matchHasNone, selectedKey, select } = useFeedView({
     entries, nowMs, doc, locale, allegiance, weaponIcons, playbackStore, hiddenPlayers,
   })
@@ -129,8 +131,8 @@ export function ReplayKillFeed({
   }, [count])
 
   return (
-    // `relative` ancre la liste déroulante du menu ; le titre est un bandeau HUD neutre.
-    <div className="relative flex h-full min-h-0 flex-col">
+    // Le titre est un bandeau HUD neutre, déclencheur du menu de filtre (sa liste sort du cadre par un portail).
+    <div className="flex h-full min-h-0 flex-col">
       <ReplayFeedFilterMenu options={options} active={filter} onChange={chooseFilter} locale={locale} />
       <ul
         ref={listRef}
@@ -159,6 +161,7 @@ export function ReplayKillFeed({
             marks={marks ?? NO_MARKS}
             locale={locale}
             zoneOf={zoneOf}
+            gridShape={gridShape}
             teams={teams}
             followedKeys={followedKeys}
             focus={select ? { selected: selectedKey === entry.key, onSelect: () => select(entry) } : undefined}

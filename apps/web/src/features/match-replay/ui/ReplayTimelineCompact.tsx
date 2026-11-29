@@ -18,7 +18,7 @@
  * centre du curseur à l'instant qu'il désigne. La progression se pose sur la racine par la variable que
  * `useReplayPlayback.writeCursor` écrit (`data-replay-cursor-host`). Les cotes sont `COTES_BARRE_COMPACTE`.
  */
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import { CURSOR_RATIO_VAR } from '../hooks/useReplayPlayback'
 import type { ReplayTimeline } from '../hooks/useReplayTimeline'
@@ -28,19 +28,33 @@ import { COTES_BARRE_COMPACTE as C, friseVars } from '../model/cotesBarreCompact
 import { trackLeft, trackLeftVar, trackWidth } from '../model/replayTimelineTracksLogic'
 import { ReplayMediaLightbox } from './ReplayMediaLightbox'
 
-/** Le champ : transparent, il porte le geste ; son curseur est le seul dessin que le navigateur y fait. */
+/**
+ * Le champ : transparent, il porte le geste. Son curseur natif est INVISIBLE mais garde sa boîte (`--bc-boite`,
+ * `--bc-haut`) : c'est elle qui fixe où le navigateur place la valeur, donc la géométrie des repères. Le rond que
+ * l'on voit est dessiné à part (`CURSOR_DOT`), centré par construction sur le rail.
+ */
 const FIELD_CLASS = `absolute inset-x-0 top-0 z-10 m-0 w-full cursor-pointer appearance-none bg-transparent
   [&::-webkit-slider-runnable-track]:h-[var(--bc-frise)] [&::-webkit-slider-runnable-track]:bg-transparent
   [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:h-[var(--bc-boite)] [&::-webkit-slider-thumb]:w-[var(--bc-boite)]
   [&::-webkit-slider-thumb]:mt-[var(--bc-haut)] [&::-webkit-slider-thumb]:appearance-none
-  [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground [&::-webkit-slider-thumb]:bg-clip-padding
-  [&::-webkit-slider-thumb]:border-[length:var(--bc-bord)] [&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-transparent
-  [&::-webkit-slider-thumb]:shadow-[0_0_0_var(--bc-halo)_color-mix(in_oklab,var(--foreground)_14%,transparent)]
+  [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-transparent
   [&::-moz-range-track]:h-[var(--bc-frise)] [&::-moz-range-track]:bg-transparent
   [&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:h-[var(--bc-boite)] [&::-moz-range-thumb]:w-[var(--bc-boite)]
-  [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-foreground [&::-moz-range-thumb]:bg-clip-padding
-  [&::-moz-range-thumb]:border-[length:var(--bc-bord)] [&::-moz-range-thumb]:border-solid [&::-moz-range-thumb]:border-transparent
-  [&::-moz-range-thumb]:shadow-[0_0_0_var(--bc-halo)_color-mix(in_oklab,var(--foreground)_14%,transparent)]`
+  [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-transparent`
+
+/**
+ * Le rond du curseur : posé au centre horizontal du curseur natif (`trackLeftVar`, la variable que la lecture écrit) et au
+ * centre vertical du rail (`railHautPx` plus la moitié de `railEpaisseurPx`), par translation de sa propre moitié : son
+ * centre est celui du rail quelle que soit la façon dont le navigateur range le curseur natif dans la piste.
+ */
+const CURSOR_DOT: CSSProperties = {
+  left: trackLeftVar(CURSOR_RATIO_VAR),
+  top: C.railHautPx + C.railEpaisseurPx / 2,
+  width: C.curseurPx,
+  height: C.curseurPx,
+  transform: 'translate(-50%, -50%)',
+  boxShadow: `0 0 0 ${C.curseurHaloPx}px color-mix(in oklab, var(--foreground) 14%, transparent)`,
+}
 
 export function ReplayTimelineCompact({ timeline }: { timeline: ReplayTimeline }) {
   const {
@@ -76,6 +90,8 @@ export function ReplayTimelineCompact({ timeline }: { timeline: ReplayTimeline }
       <div className="pointer-events-none absolute inset-x-0 rounded-full bg-input" style={{ top: C.railHautPx, height: C.railEpaisseurPx }}>
         <i className="absolute inset-y-0 left-0 rounded-full bg-foreground" style={{ width: trackLeftVar(CURSOR_RATIO_VAR) }} />
       </div>
+
+      <i className="pointer-events-none absolute z-[5] block rounded-full bg-foreground" style={CURSOR_DOT} aria-hidden="true" />
 
       <div
         className="pointer-events-none absolute inset-x-0 overflow-hidden rounded-full bg-muted/40"

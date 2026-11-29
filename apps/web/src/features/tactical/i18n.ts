@@ -125,8 +125,8 @@ export function getTacticalText(locale: Locale) {
     // Relecture : l'ancien calque reste affiché, estompé, sous cette mention (Q26).
     analysisUpdating: m('tactical.analysis.updating'),
     planLegendLabel: (lo: string, hi: string) => m('tactical.plan.legend_label', { lo, hi }),
-    // Coupe par étage : la mention d'un calque entier (`legendNoHeight`) et le nom de chacun de ces calques.
-    legendNoHeight: (layer: string) => m('tactical.plan.legend_no_height', { layer }),
+    // Coupe par étage : l'infobulle près du choix d'étage (`floorNote`, les calques en liste) et le nom de chacun de ces calques.
+    floorNote: (layers: string) => m('tactical.plan.floor_note', { layers }),
     noHeightHeat: m('tactical.plan.no_height_heat'),
     noHeightWalls: m('tactical.plan.no_height_walls'),
     noHeightKillers: m('tactical.plan.no_height_killers'),

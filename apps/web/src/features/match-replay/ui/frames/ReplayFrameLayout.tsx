@@ -1,16 +1,16 @@
 /**
- * ReplayFrameLayout — LA STRUCTURE UNIQUE DES TROIS CADRES de la page du rejeu (Standard, Cinéma,
- * Plein cadre), à zones nommées.
+ * ReplayFrameLayout — LA STRUCTURE UNIQUE DES DEUX CADRES de la page du rejeu (Standard, Cinéma),
+ * à zones nommées.
  *
  * # CINQ ZONES, MÊME ARBRE DANS CHAQUE CADRE
  *
  *  - `tete`    : l'en-tête du cadre ;
  *  - `avis`    : ce que la page dit hors du rejeu (bandeau de génération, chargement, absence, erreur) ;
- *  - `rangee`  : la rangée au-dessus du plan, que seuls le Cinéma et le Plein cadre peuvent poser ;
+ *  - `rangee`  : la rangée au-dessus du plan, que seul le Cinéma peut poser ;
  *  - `scene`   : la toile et ce qui la coiffe ;
  *  - `colonne` : la colonne à côté du plan.
  * `colonne` peut être CACHÉE (`colonneCachee`) : elle reste dans l'arbre, avec le fil qu'elle porte, mais n'est
- * pas affichée et le plan prend sa largeur (Cinéma et Plein cadre quand la rangée de fiches est posée et qu'aucune
+ * pas affichée et le plan prend sa largeur (Cinéma quand la rangée de fiches est posée et qu'aucune
  * fiche de joueur n'est ouverte).
  * `scene` est rendue au MÊME endroit de l'arbre quel que soit le cadre : React en garde l'instance, et
  * avec elle la position de lecture, le son, le zoom, un export en cours et les calques cuits. Basculer de
@@ -20,12 +20,11 @@
  *
  * Les marges du corps sont des cotes par cadre (`model/cotesCorps.ts`), que la règle de tenue de la rangée lit aussi.
  *
- * Le Plein cadre est le cadre d'écran de `REPLAY_FULLSCREEN_FRAME` : il recouvre la fenêtre et défile
+ * Le Cinéma est le cadre d'écran de `REPLAY_FULLSCREEN_FRAME` : il recouvre la fenêtre et défile
  * lui-même, `useReplayViewport` mesure la hauteur offerte au terrain par rapport à lui. Son corps se
  * centre dans la hauteur restante sous l'en-tête (marge automatique : elle se réduit à zéro quand le
- * contenu déborde, et c'est le cadre qui défile). Standard et Cinéma restent dans le flux de
- * l'application ; le Standard est de plus une page bornée et centrée (`standardPage`), son en-tête et son
- * corps dans la même boîte.
+ * contenu déborde, et c'est le cadre qui défile). Le Standard reste dans le flux de
+ * l'application : c'est une page bornée et centrée (`standardPage`), son en-tête et son corps dans la même boîte.
  */
 import type { CSSProperties, ReactNode, Ref } from 'react'
 
@@ -53,18 +52,13 @@ export interface ReplayFrameLayoutProps {
 const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperties; body: string; bodyStyle?: CSSProperties }> = {
   // Le Standard est une page bornée et centrée : la boîte de `standardPage` porte la largeur et les marges.
   standard: { root: 'flex flex-col', body: `space-y-4 pb-3 ${STANDARD_PAGE_CLASS}`, bodyStyle: STANDARD_PAGE_STYLE },
-  cinema: {
-    root: 'flex flex-col',
-    body: 'space-y-2',
-    bodyStyle: { paddingInline: COTES_CORPS_CADRE.cinema.margeLateralePx, paddingBottom: COTES_CORPS_CADRE.cinema.margeBassePx },
-  },
   // Le cadre d'écran pose déjà 12 px de chaque côté et en bas (`REPLAY_FULLSCREEN_FRAME`) : le corps y ajoute sa marge
   // propre (16 px au bord de l'écran, comme l'en-tête) et le bas du cadre descend à sa cote.
-  'plein-cadre': {
+  cinema: {
     root: `${REPLAY_FULLSCREEN_FRAME} flex flex-col`,
-    rootStyle: { paddingBottom: COTES_CORPS_CADRE['plein-cadre'].margeBassePx },
+    rootStyle: { paddingBottom: COTES_CORPS_CADRE.cinema.margeBassePx },
     body: 'my-auto shrink-0 space-y-2',
-    bodyStyle: { paddingInline: COTES_CORPS_CADRE['plein-cadre'].margeLateralePx },
+    bodyStyle: { paddingInline: COTES_CORPS_CADRE.cinema.margeLateralePx },
   },
 }
 
@@ -76,11 +70,11 @@ const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperti
  *
  * LA LARGEUR DE LA COLONNE SE DIT PAR CADRE. Le Standard a une colonne fixe (`COTES_COLONNE_STANDARD`),
  * passée par une variable CSS : une classe de Tailwind ne se compose pas depuis un nombre, et la variable
- * garde le nombre dans la cote. Le Cinéma et le Plein cadre gardent la colonne souple de 30 rem.
+ * garde le nombre dans la cote. Le Cinéma garde la colonne souple de 30 rem.
  *
  * LE STANDARD EST UN SEUL BLOC : la grille porte le cadre arrondi (12 px, bordure, fond de carte) qui contient la
  * carte ET la colonne, collées, la colonne séparée de la carte par son filet ; la toile n'y a pas de cadre propre
- * (`ReplayCanvasBlock`, barre dans le flux). Le Cinéma et le Plein cadre gardent l'écart entre le plan et sa colonne,
+ * (`ReplayCanvasBlock`, barre dans le flux). Le Cinéma garde l'écart entre le plan et sa colonne,
  * chacun avec son cadre.
  */
 const GRID_CLASSES = 'grid xl:items-stretch'
@@ -94,7 +88,6 @@ const GRID_BY_FRAME: Record<ReplayFrame, { block: string; className: string; sty
     style: { [STANDARD_COLUMN_VAR]: `${COTES_COLONNE_STANDARD.largeurPx}px` } as CSSProperties,
   },
   cinema: { block: 'gap-3', className: 'xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]' },
-  'plein-cadre': { block: 'gap-3', className: 'xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]' },
 }
 
 /** Le gabarit à une seule colonne : le plan prend la largeur que la colonne cachée ne réclame plus. */

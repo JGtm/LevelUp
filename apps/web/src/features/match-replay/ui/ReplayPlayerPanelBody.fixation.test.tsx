@@ -136,9 +136,10 @@ describe('ReplayPlayerPanelBody — fixations du corps', () => {
     await expect(html).toMatchFileSnapshot(fixture('replayPlayerPanelBody.complet'))
   })
 
-  it('un joueur sans ligne de feuille : pas de totaux, jamais une liste de zéros', async () => {
+  it('un joueur sans ligne de feuille : des totaux vides dans leur cadre pointillé, jamais une liste de zéros', async () => {
     const html = htmlDuCorps(joueur('A'), 50)
-    expect(html).not.toContain('Totaux du match')
+    expect(html).toContain('Aucun total de match pour ce joueur.')
+    expect(html).not.toContain('Précision')
     expect(html).not.toContain('Pas de statistiques de match pour ce joueur')
     expect(blocALInstant(html)).toBe(temoinDuBloc('sansFeuille'))
     await expect(html).toMatchFileSnapshot(fixture('replayPlayerPanelBody.sansFeuille'))

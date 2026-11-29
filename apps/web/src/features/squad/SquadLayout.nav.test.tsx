@@ -100,6 +100,21 @@ describe('SquadLayout — barre d\'onglets', () => {
     expect(screen.getByText(formatMessage(commonManifest, 'common.page_lead.squad', 'fr'))).toBeInTheDocument()
   })
 
+  it('la barre d’onglets est sous les indicateurs et le cap d’escouade : hors de l’en-tête, avant le contenu de l’onglet, non collante', async () => {
+    await monter()
+    const barre = screen.getByRole('navigation', {
+      name: formatMessage(commonManifest, 'common.nav.section_tabs_aria', 'fr', {
+        section: formatMessage(commonManifest, 'common.nav.section_squad', 'fr'),
+      }),
+    })
+    const entete = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement
+    const contenu = screen.getByTestId('contenu-onglet')
+    expect(entete.contains(barre)).toBe(false)
+    expect(entete.compareDocumentPosition(barre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(barre.compareDocumentPosition(contenu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(barre.closest('.sticky')).toBeNull()
+  })
+
   it('rend QUATRE onglets, dans l\'ordre, vers les quatre sous-routes', async () => {
     await monter()
     const t = getSquadText('fr')

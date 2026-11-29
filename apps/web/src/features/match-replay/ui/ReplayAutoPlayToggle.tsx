@@ -29,7 +29,7 @@ export function ReplayAutoPlayToggle({
       role="switch"
       aria-checked={autoPlay}
       aria-label={t.autoPlay}
-      title={`${t.autoPlay} — ${t.autoPlayHint}`}
+      title={t.autoPlayHint}
       style={compact ? COMPACT_BUTTON_SQUARE : undefined}
       className={compact ? `${compactClass} ${state}` : `inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full px-2 text-[10.5px] font-medium transition-colors ${state}`}
     >

@@ -1,6 +1,6 @@
 /**
  * ReplayPage — la page du Rejeu 2D d'un match (vue du dessus) : chargement de l'artefact, du contexte du
- * match et du fond de carte, jointure sur le xuid, puis choix du cadre (Standard, Cinéma, Plein cadre).
+ * match et du fond de carte, jointure sur le xuid, puis choix du cadre (Standard, Cinéma).
  *
  * La ROUTE (`routes/.../matches/$matchId/replay.tsx`) ne porte que l'adresse, la validation de
  * `?t=&clock=` et les deux portes de titre (`matchmaking`, `replay`) posées au-dessus de cette page :
@@ -8,7 +8,7 @@
  * recherche par `getRouteApi`, sans importer le module de route.
  *
  * LA PAGE NE DISPOSE RIEN. Elle charge, joint, et remet le résultat à `ReplayFrameLayout` : la scène (la
- * toile, montée UNE fois dans `ui/frames/ReplayStage`) et les avis sont les mêmes dans les trois cadres,
+ * toile, montée UNE fois dans `ui/frames/ReplayStage`) et les avis sont les mêmes dans les deux cadres,
  * seuls l'en-tête, la rangée et la colonne changent de contenu. Basculer de cadre ne démonte donc pas la
  * toile.
  */
@@ -26,7 +26,6 @@ import { useBackgroundStyle } from '@/features/match-replay/settings/useBackgrou
 import { buildMapBackgroundLayer, hasRelief } from '@/features/match-replay/hooks/mapBackgroundLayerLogic'
 import { useFeedZones } from '@/features/match-replay/hooks/useFeedZones'
 import { useReplayAntagonists } from '@/features/match-replay/hooks/useReplayAntagonists'
-import { useFullWidthPage } from '@/components/shell/useFullWidthPage'
 import { useCardRowLayout } from '@/features/match-replay/hooks/useCardRowLayout'
 import { useKillSourceIcons } from '@/features/match-replay/hooks/useKillSourceIcons'
 import { useReplayViewpoint } from '@/features/match-replay/hooks/useReplayViewpoint'
@@ -179,7 +178,7 @@ export function ReplayPage() {
     identityPending: replayContextPending,
   })
   // LE CADRE ET LE PLEIN ÉCRAN DU SYSTÈME vivent ICI parce que le cadre change la mise en page de LA PAGE
-  // (cf. useReplayFrame) ; la toile n'en reçoit que les commandes : touches T et F, bouton de la barre.
+  // (cf. useReplayFrame) ; la toile n'en reçoit que les commandes : touche F, bouton de la barre.
   // SA PORTÉE : le match, tant que la page a un rejeu à montrer (une toile, donc une barre et ses icônes de
   // cadre). Chargement, erreur et absence n'en ont pas, et le match qui change non plus : le cadre revient
   // alors au Standard (cf. useReplayFrame).
@@ -224,10 +223,8 @@ export function ReplayPage() {
         }
       : null
   const frame = frameControl.frame
-  // Le Cinéma est dessiné sur toute la fenêtre : la coquille ne borne pas son corps à 1320 px.
-  useFullWidthPage(frame === 'cinema')
   const rowLayout = useCardRowLayout(frame, view)
-  const zones = frame === 'standard' ? standardFrameZones(chrome, view, rowLayout) : cinemaFrameZones(frame, chrome, view, rowLayout)
+  const zones = frame === 'standard' ? standardFrameZones(chrome, view, rowLayout) : cinemaFrameZones(chrome, view, rowLayout)
   return (
     <ReplayFrameLayout
       frame={frame}

@@ -11,7 +11,8 @@ import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
 import { displayPlayerName } from '@/lib/players/displayName'
 
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
-import { feedLineColumns } from '../model/cotesFeedLine'
+import { shownFragMarks } from '../model/eliminationMarks'
+import { feedLineColumns, killerName, victimName, type FeedGridShape } from '../model/feedGridShape'
 import { concernsFollowed } from '../model/feedFollowed'
 import { FEED_GRID_BUTTON, FEED_GRID_ROW, FEED_ROW, FEED_ROW_ITEM, feedRowClass, followedAttr } from '../model/feedRow'
 import type { ReplayDeath, ReplayFeedEntry, ReplayKill } from '../model/killFeedLogic'
@@ -82,6 +83,8 @@ interface FeedLineProps {
   marks: ReadonlyMap<string, PlayerMarkKind>
   locale: ReplayLocale
   zoneOf?: FeedZoneOf
+  /** La forme de grille des lignes d'élimination du fil (`feedGridShapeOf`) : les colonnes sont les mêmes sur toutes les lignes. */
+  gridShape: FeedGridShape
   /** Le nom et l'encre d'un camp du film : les lignes de manche et de colline écrivent des camps, pas des joueurs. */
   teams: ReplayTeamCascades
   /** Seule la ligne de FRAG s'en sert : les autres formes de ligne ne sont pas cliquables. */
@@ -112,7 +115,7 @@ export function FeedLine({
   xuidMeta,
   marks,
   locale,
-  zoneOf,
+  zoneOf, gridShape,
   teams,
   focus,
   strongXuids,
@@ -178,7 +181,7 @@ export function FeedLine({
       xuidMeta={xuidMeta}
       marks={marks}
       locale={locale}
-      zone={zoneOf?.(entry.key)}
+      zone={zoneOf?.(entry.key)} gridShape={gridShape}
       carrier={entry.flagCarrierKill === true}
       objectiveKills={entry.objectiveKills}
       focus={focus}
@@ -251,7 +254,7 @@ function DeathLine({
     <li
       className={feedRowClass(FEED_ROW, followed)}
       data-followed={followedAttr(followed)}
-      title={kindLabel ? `${kindLabel} — ${t.killFeedDeathHint}` : t.killFeedDeathHint}
+      title={kindLabel || t.killFeedDeathHint}
     >
       <FeedClock ms={replayMs} />
       {death.img ? (
@@ -295,6 +298,8 @@ interface KillLineProps {
   marks: ReadonlyMap<string, PlayerMarkKind>
   locale: ReplayLocale
   zone?: string
+  /** La forme de grille du fil : les colonnes, communes à toutes ses lignes d'élimination. */
+  gridShape: FeedGridShape
   /** Vrai quand la victime portait le drapeau : la ligne d'objectif s'est repliée en infobulle. */
   carrier?: boolean
   /** Les éliminations liées à l'objectif repliées sur la ligne : elles se lisent dans son infobulle. */
@@ -311,8 +316,9 @@ interface KillLineProps {
 }
 
 /**
- * KillLine — une mort, en grille à colonnes fixes : instant, lieu de la victime (si la carte en a),
- * tueur (son encre), arme, victime (SON encre), médailles. `zone` : le nom de la zone de la victime,
+ * KillLine — une mort, en grille aux mêmes colonnes sur toutes les lignes du fil (`gridShape`) : instant, lieu de la
+ * victime (si la carte en a), tueur (son encre), arme suivie des marques de tir à la tête et de frag parfait (à son
+ * encre), victime (SON encre), médailles (si le fil en porte). `zone` : le nom de la zone de la victime,
  * vide quand elle n'est pas établie, `undefined` quand la carte n'a aucune zone (la colonne du lieu
  * disparaît, les autres gardent leur alignement). L'assistance et la victime porteuse du drapeau n'ont
  * pas de colonne : elles sont dans l'infobulle de la ligne (`killLineHint`).
@@ -334,6 +340,7 @@ export function KillLine({
   marks,
   locale,
   zone,
+  gridShape,
   carrier,
   objectiveKills,
   focus,
@@ -343,21 +350,21 @@ export function KillLine({
 }: KillLineProps) {
   const t = REPLAY_TEXT[locale]
   const killerColor = inkOf(k.xuid)
-  const columns = { gridTemplateColumns: feedLineColumns(zone !== undefined) }
+  const columns = { gridTemplateColumns: feedLineColumns(gridShape) }
   const content = (
     <>
       <FeedClock ms={replayMs} />
       {zone !== undefined && <KillZone name={zone} locale={locale} />}
       <FeedName kind={marks.get(k.xuid)} color={killerColor} locale={locale} className={nameWeight(k.xuid, strongXuids, 'font-medium')}
-        name={displayPlayerName(xuidMeta.get(k.xuid)?.gamertag, k.xuid)} />
-      <KillWeapon kill={k} color={killerColor} locale={locale} />
+        name={killerName(k, (xuid) => xuidMeta.get(xuid)?.gamertag)} />
+      <KillWeapon kill={k} color={killerColor} locale={locale} marks={gridShape.marques > 0 ? shownFragMarks(k.fragMarks, k.medals) : []} />
       {k.victimGamertag ? (
-        <FeedName kind={marks.get(k.victimXuid)} name={displayPlayerName(k.victimGamertag, k.victimXuid)} locale={locale}
+        <FeedName kind={marks.get(k.victimXuid)} name={victimName(k)} locale={locale}
           color={inkOf(k.victimXuid)} className={nameWeight(k.victimXuid, strongXuids)} />
       ) : (
         <span aria-hidden />
       )}
-      {!onPlan && <FeedMedals medals={k.medals} marks={k.fragMarks} locale={locale} />}
+      {gridShape.medailles !== null && gridShape.medailles > 0 && <FeedMedals medals={k.medals} locale={locale} />}
     </>
   )
   if (onPlan) {

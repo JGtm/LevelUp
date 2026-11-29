@@ -185,8 +185,9 @@ describe('la forme posée sur le plan', () => {
     expect(ligne.querySelector('[data-feed-col="medailles"]')).toBeNull()
     expect([...ligne.children].map((c) => c.textContent).filter((t) => t)).toEqual(['0:01', 'Fer à cheval', 'JGtm', 'Cobra01'])
     const c = COTES_LIGNE_FIL.colonnes
+    // Sans colonne de médailles ni place pour les marques ; tueur et victime se partagent le reste au prorata de leurs noms.
     expect(ligne.style.gridTemplateColumns).toBe(
-      `${c.instantPx}px ${c.lieuPx}px ${c.tueurPx}px ${c.armePx}px ${c.victimePx}px minmax(0, 1fr)`,
+      `${c.instantPx}px ${c.lieuPx}px minmax(0, 6fr) ${c.armePx}px minmax(0, 7fr)`,
     )
   })
 

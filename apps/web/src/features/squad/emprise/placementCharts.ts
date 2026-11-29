@@ -2,12 +2,14 @@
  * placementCharts.ts — les deux graphes du bloc « Groupé ou isolé » de l'onglet Emprise
  * (spécification §2, maquette validée « Écart à l'équipe », graphes `c2b` et `c2c`) :
  *
- *   - `buildPlacementLifeOption` : « Distance au coéquipier le plus proche et frags, par vie » —
+ *   - `buildPlacementLifeOption` : « Distance au coéquipier, par vie » —
  *     une carte de chaleur (X = distance médiane au coéquipier le plus proche en portées de radar,
  *     huit cases de 0,25 ; Y = frags dans la vie, 0 à « 5+ » ; valeur d'une case = part des vies de
  *     l'escouade, `placementHeatmap.logic.ts` et `placementHeatmapChart.ts`), un gros point par
  *     joueur (distance médiane, frags moyens par vie), repère du radar, frontière « au moins un
- *     frag », quatre quarts nommés dont le seul « isolé et coûteux » est teinté ;
+ *     frag », quatre quarts nommés dont le seul « isolé et coûteux » est teinté. Le nom d'un quart
+ *     s'écrit dans une bande vide au-dessus ou au-dessous des cases, jamais sur elles ; un joueur
+ *     masqué par la légende sort des cases, de son gros point et du décalage des gros points ;
  *   - `buildPlacementQuartsOption` : « Part des vies par placement » — une barre empilée à 100 %
  *     par joueur, les quatre quarts aux teintes de l'échelle de niveaux.
  *
@@ -60,11 +62,16 @@ export const QUADRANT_TOKENS: Record<SquadEmprisePlacementQuadrant, SemanticToke
 }
 
 /**
- * Axe Y : étendue −0,5 à 5,5 (une ligne de frags est centrée sur son entier) ; graduations, grille
- * et libellés posés sur `Y_TICKS`, « 5+ » à la dernière ligne.
+ * Axe Y : les cases couvrent −0,5 à 5,5 (une ligne de frags est centrée sur son entier) ; graduations
+ * et libellés posés sur `Y_TICKS`, « 5+ » à la dernière ligne. Une bande vide d'une unité entière
+ * (`LABEL_BAND`, pour que la grille reste sur les demi-unités) est ajoutée de chaque côté : le nom
+ * des quarts s'y écrit, hors des cases.
  */
 export const Y_MIN = -0.5
 export const Y_MAX = KILLS_CAP + 0.5
+export const LABEL_BAND = 1
+export const AXIS_Y_MIN = Y_MIN - LABEL_BAND
+export const AXIS_Y_MAX = Y_MAX + LABEL_BAND
 const Y_TICKS: readonly number[] = Array.from({ length: KILLS_CAP + 1 }, (_, i) => i)
 const yTickLabel = (v: number) => (v >= KILLS_CAP ? `${KILLS_CAP}+` : String(v))
 /** Marge, dans l'axe, que garde un gros point écarté (en bas comme en haut). */
@@ -116,6 +123,8 @@ export interface PlacementFormats {
 export interface PlacementChartOpts {
   t: PlacementText
   formats: PlacementFormats
+  /** Joueurs masqués par la légende : absents des cases, de leur gros point et du décalage des points. */
+  hiddenPlayers?: ReadonlySet<string>
 }
 
 export function placementFormats(locale: Locale): PlacementFormats {
@@ -218,8 +227,8 @@ function medianDatum(p: Player, offset: number, o: PlacementChartOpts): TipDatum
 }
 
 /** Le gros point d'un joueur, au-dessus de tout (`z`), à la couleur du joueur ; une série par joueur (légende native). */
-function playerSeries(p: Player, offset: number, c: PlacementColors, o: PlacementChartOpts): unknown {
-  const datum = medianDatum(p, offset, o)
+function playerSeries(p: Player, offset: number, c: PlacementColors, o: PlacementChartOpts, masque: boolean): unknown {
+  const datum = masque ? null : medianDatum(p, offset, o)
   return {
     name: p.gamertag,
     type: 'scatter',
@@ -248,7 +257,7 @@ function radarMarker(isolatedFrom: number, c: PlacementColors, t: PlacementText)
 
 /**
  * Une zone nommée : titre en capitales + sous-titre, dans les coins (x0, y0) (x1, y1), écrit au
- * coin extérieur de la zone (`position`) pour ne pas recouvrir le centre des cases.
+ * coin extérieur de la zone (`position`), donc dans la bande vide de l'axe et jamais sur une case.
  */
 function quadrantArea(
   name: string,
@@ -303,10 +312,10 @@ function quadrantsMarker(block: PlacementBlock, c: PlacementColors, t: Placement
         textBorderWidth: 2,
       },
       data: [
-        quadrantArea(name('in_range_productive'), 'insideTopLeft', [0, Y_MAX], [iso, front]),
-        quadrantArea(name('isolated_productive'), 'insideTopRight', [iso, Y_MAX], [X_MAX, front]),
-        quadrantArea(name('in_range_costly'), 'insideBottomLeft', [0, front], [iso, Y_MIN]),
-        quadrantArea(name('isolated_costly'), 'insideBottomRight', [iso, front], [X_MAX, Y_MIN], {
+        quadrantArea(name('in_range_productive'), 'insideTopLeft', [0, AXIS_Y_MAX], [iso, front]),
+        quadrantArea(name('isolated_productive'), 'insideTopRight', [iso, AXIS_Y_MAX], [X_MAX, front]),
+        quadrantArea(name('in_range_costly'), 'insideBottomLeft', [0, front], [iso, AXIS_Y_MIN]),
+        quadrantArea(name('isolated_costly'), 'insideBottomRight', [iso, front], [X_MAX, AXIS_Y_MIN], {
           fill: hexToRgba(c.quadrant.isolated_costly, COSTLY_FILL_ALPHA),
           ink: c.quadrant.isolated_costly,
         }),
@@ -317,14 +326,16 @@ function quadrantsMarker(block: PlacementBlock, c: PlacementColors, t: Placement
 
 const tipOf = (p: { data?: { tip?: string } }) => p.data?.tip ?? ''
 
-/** « Distance au coéquipier le plus proche et frags, par vie » : la carte de chaleur (hauteur 520 côté carte). */
+/** « Distance au coéquipier, par vie » : la carte de chaleur (hauteur 620 côté carte). */
 export function buildPlacementLifeOption(block: PlacementBlock, c: PlacementColors, o: PlacementChartOpts): ChartOption {
   const players = block.players ?? []
   if (players.length === 0) return { backgroundColor: CHART_BG }
   const { t, formats } = o
   const tc = c.theme
   const axis = getAxisBase(tc)
-  const offsets = medianOffsets(players)
+  const hidden = o.hiddenPlayers ?? new Set<string>()
+  const shown = players.filter((p) => !hidden.has(p.gamertag))
+  const offsets = medianOffsets(shown)
   return {
     backgroundColor: CHART_BG,
     animation: false,
@@ -335,6 +346,7 @@ export function buildPlacementLifeOption(block: PlacementBlock, c: PlacementColo
       bottom: 4,
       left: 'center',
       data: legendEntries(players.map((p) => ({ name: p.gamertag, color: c.player(p.gamertag) }))),
+      selected: Object.fromEntries(players.map((p) => [p.gamertag, !hidden.has(p.gamertag)])),
     },
     xAxis: {
       ...axis,
@@ -355,15 +367,16 @@ export function buildPlacementLifeOption(block: PlacementBlock, c: PlacementColo
       nameLocation: 'middle',
       nameGap: 34,
       nameTextStyle: { color: tc.axisLabel },
-      min: Y_MIN,
-      max: Y_MAX,
+      min: AXIS_Y_MIN,
+      max: AXIS_Y_MAX,
+      interval: 1,
       axisTick: { ...axis.axisTick, customValues: [...Y_TICKS] },
       axisLabel: { ...axis.axisLabel, customValues: [...Y_TICKS], formatter: yTickLabel },
     },
     tooltip: { ...getTooltipBase(tc), trigger: 'item', formatter: tipOf },
     series: [
-      buildHeatCellsSeries(binLives(players), c.heat, t, formats),
-      ...players.map((p) => playerSeries(p, offsets.get(p.xuid) ?? 0, c, o)),
+      buildHeatCellsSeries(binLives(shown), c.heat, t, formats),
+      ...players.map((p) => playerSeries(p, offsets.get(p.xuid) ?? 0, c, o, hidden.has(p.gamertag))),
       radarMarker(block.isolated_from_ratio, c, t),
       quadrantsMarker(block, c, t),
     ],

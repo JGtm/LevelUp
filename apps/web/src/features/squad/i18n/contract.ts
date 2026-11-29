@@ -177,6 +177,10 @@ export interface SquadText {
     description: string
     /** Mesuré, mais aucune assistance interne à l'escouade. */
     noPairs: string
+    /** En-tête de la colonne de gauche du diagramme (les assistants). */
+    assistantHeader: string
+    /** En-tête de la colonne de droite du diagramme (les finisseurs). */
+    finisherHeader: string
     /** La part d'un ruban, dite après la phrase de l'infobulle : « 25 % des assistances de l'escouade » (la part arrive formatée). */
     tooltipShare: (share: string) => string
   }

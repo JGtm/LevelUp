@@ -46,7 +46,7 @@ describe('bindSettings — lire', () => {
     const { values } = hook.result.current.binding
     expect(Object.keys(values).sort()).toEqual([...SETTING_IDS].sort())
     expect(values).toMatchObject({
-      aim: true, spawns: false, forecast: true, reliefLines: false, wallPlan: true, zones: true, heatmap: false,
+      aim: true, spawns: false, forecast: true, zones: true, heatmap: false,
       colors: 'team', livesWho: 'all', orientation: 'auto', floor: null, feedFilter: 'tout', sound: false, volume: 0.7,
       catWeapon: true, catMelee: false, thinBar: true, planFeed: true, groundSpecial: false,
     })
@@ -92,13 +92,13 @@ describe('bindSettings — écrire un oui/non', () => {
     expect([s.showDeaths, s.showKillers, s.showZones, s.showDroppedPlacements]).toEqual([true, true, false, false])
   })
 
-  it('relaie les bascules du relief et de l’étage tenues ailleurs', () => {
-    const relief = makeReplayRelief({ lines: { available: true, show: false, onToggle: vi.fn() } })
+  it('relaie la bascule de l’étage tenue ailleurs', () => {
+    const relief = makeReplayRelief()
     const { hook } = mount({ relief })
-    act(() => hook.result.current.binding.set('reliefLines', true))
-    expect(relief.lines.onToggle).toHaveBeenCalledTimes(1)
-    act(() => hook.result.current.binding.set('reliefLines', false))
-    expect(relief.lines.onToggle).toHaveBeenCalledTimes(1)
+    act(() => hook.result.current.binding.set('floorFollow', true))
+    expect(relief.floor.follow.onToggle).toHaveBeenCalledTimes(1)
+    act(() => hook.result.current.binding.set('floorFollow', false))
+    expect(relief.floor.follow.onToggle).toHaveBeenCalledTimes(1)
   })
 })
 

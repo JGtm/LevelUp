@@ -161,10 +161,10 @@ export interface ReplaySettings extends ReplayTerrainFlags, ReplayLivesFlags, Ch
   /** Couleur des points des joueurs : par équipe (défaut) ou distincte par joueur. */
   markerColors: MarkerColorsMode
   setMarkerColors: (mode: MarkerColorsMode) => void
-  /** Le fil des éliminations posé sur le plan (Cinéma, Plein cadre, rangée posée). AFFICHÉ par défaut (cf. PLAN_FEED_KEY). */
+  /** Le fil des éliminations posé sur le plan (Cinéma, rangée posée). AFFICHÉ par défaut (cf. PLAN_FEED_KEY). */
   showPlanFeed: boolean
   togglePlanFeed: () => void
-  /** La barre de lecture fine et translucide au Plein cadre (cf. THIN_BAR_KEY). ALLUMÉE par défaut. */
+  /** La barre de lecture fine et translucide au Cinéma (cf. THIN_BAR_KEY). ALLUMÉE par défaut. */
   thinBarAtFullFrame: boolean
   toggleThinBarAtFullFrame: () => void
   /**

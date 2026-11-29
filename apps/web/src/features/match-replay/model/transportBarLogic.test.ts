@@ -85,27 +85,27 @@ describe('barLines — une ligne tant que la frise tient, sinon deux', () => {
     expect(barLines({ availableWidth: 900, groupWidths: [] }, null)).toBe(1)
   })
 
-  it('un groupe de plus (« Plan tourné ») relève le seuil', () => {
+  it('un groupe de plus relève le seuil', () => {
     const plusUn = [...GROUPS, 118]
     expect(requiredWidthOneLine(plusUn)).toBeGreaterThan(REQUIRED)
     expect(barLines({ availableWidth: REQUIRED, groupWidths: plusUn }, null)).toBe(2)
   })
 })
 
-const FRAMES: readonly ReplayFrame[] = ['standard', 'cinema', 'plein-cadre']
+const FRAMES: readonly ReplayFrame[] = ['standard', 'cinema']
 
 function input(over: Partial<BarFormInput> = {}): BarFormInput {
-  return { frame: 'plein-cadre', thinPreferred: true, playing: true, hovered: false, focused: false, recentGesture: false, ...over }
+  return { frame: 'cinema', thinPreferred: true, playing: true, hovered: false, focused: false, recentGesture: false, ...over }
 }
 
-describe('overlaysTransportBar — la barre n\'est posée sur le plan qu\'au Plein cadre, préférence allumée', () => {
+describe('overlaysTransportBar — la barre n\'est posée sur le plan qu\'au Cinéma, préférence allumée', () => {
   it.each(FRAMES)('%s', (frame) => {
-    expect(overlaysTransportBar(frame, true)).toBe(frame === 'plein-cadre')
+    expect(overlaysTransportBar(frame, true)).toBe(frame === 'cinema')
     expect(overlaysTransportBar(frame, false)).toBe(false)
   })
 })
 
-describe('barForm — fine seulement en lecture, au repos, au Plein cadre', () => {
+describe('barForm — fine seulement en lecture, au repos, au Cinéma', () => {
   it('lecture, ni survol, ni focus, ni geste : fine', () => {
     expect(barForm(input())).toBe('fine')
   })
@@ -130,8 +130,8 @@ describe('barForm — fine seulement en lecture, au repos, au Plein cadre', () =
     expect(barForm(input({ thinPreferred: false }))).toBe('pleine')
   })
 
-  it.each(['standard', 'cinema'] as const)('%s : toujours pleine, la barre y est fixe', (frame) => {
-    expect(barForm(input({ frame }))).toBe('pleine')
+  it('le Standard : toujours pleine, la barre y est fixe', () => {
+    expect(barForm(input({ frame: 'standard' }))).toBe('pleine')
   })
 })
 
@@ -150,18 +150,13 @@ describe('barPlacement — où la barre se pose par rapport au bloc du plan', ()
     expect(barPlacement('standard', false)).toBe('in-block')
   })
 
-  it('le Cinéma pose sa barre sous le bloc, quelle que soit la préférence', () => {
-    expect(barPlacement('cinema', true)).toBe('below')
+  it('le Cinéma pose sa barre sur le plan avec la barre fine, et sous le bloc sans elle', () => {
+    expect(barPlacement('cinema', true)).toBe('overlay')
     expect(barPlacement('cinema', false)).toBe('below')
   })
 
-  it('le Plein cadre la pose sur le plan avec la barre fine, et sous le bloc sans elle : comme le Cinéma', () => {
-    expect(barPlacement('plein-cadre', true)).toBe('overlay')
-    expect(barPlacement('plein-cadre', false)).toBe('below')
-  })
-
   it('la surimpression est exactement la place « overlay »', () => {
-    const frames: ReplayFrame[] = ['standard', 'cinema', 'plein-cadre']
+    const frames: ReplayFrame[] = ['standard', 'cinema']
     for (const frame of frames) {
       for (const thin of [true, false]) {
         expect(overlaysTransportBar(frame, thin)).toBe(barPlacement(frame, thin) === 'overlay')

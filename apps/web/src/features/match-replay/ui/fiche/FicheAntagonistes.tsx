@@ -8,7 +8,8 @@
  *  - à égalité de compte le titre reste à celui qui l'avait ; les autres adversaires au même compte s'écrivent
  *    après le tenant, « , à égalité avec Y » ;
  *  - l'icône de chaque titre en donne la définition en infobulle (`title`, comme sur la frise) ;
- *  - un titre sans tenant n'est pas écrit ; sans aucun titre, un cadre pointillé le dit.
+ *  - un titre sans tenant n'est pas écrit ; sans aucun titre, un cadre pointillé le dit ;
+ *  - une valeur longue (« X, éliminé 1 fois, à égalité avec Y et Z ») passe sur plusieurs lignes, à droite du libellé.
  *
  * Les noms portent l'encre de leur camp (jetons, `campInk`, vu du point de vue de la page comme la colonne des
  * équipes). La lecture vient de la fabrique du rejeu (`ReplayAntagonists`) : ni rapprochement de clés ni décompte
@@ -27,7 +28,7 @@ import { campInk } from '../../model/campInk'
 import { cardName } from '../../model/playerCardReadings'
 import type { ReplayAntagonists } from '../../model/replayAntagonists'
 import { AntagonistIcon } from '../AntagonistIcon'
-import { FicheRow, FicheRows, FicheSection } from './ficheParts'
+import { FicheEmpty, FicheRow, FicheRows, FicheSection } from './ficheParts'
 
 /** Le côté de l'icône à côté du libellé du titre. */
 const ICON_PX = 12
@@ -101,11 +102,9 @@ export function FicheAntagonistes({ player, antagonists, players, allegiance, no
   return (
     <FicheSection title={text.title}>
       {present.length === 0 ? (
-        <p className="rounded border border-dashed border-border px-2 py-1.5 text-muted-foreground">
-          {text.empty}
-        </p>
+        <FicheEmpty text={text.empty} />
       ) : (
-        <FicheRows>
+        <FicheRows wrap>
           {present.map((role) => {
             const held = reading[role] as AntagonistReading
             return (

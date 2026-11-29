@@ -4,7 +4,8 @@
  * Ce qu'ils protègent : la frise compacte lit le MÊME objet `timeline` que la frise à pistes (une ligne ajoutée
  * au fil apparaît sur les deux, et la compacte porte en plus les frags de TOUS les joueurs, à la couleur du camp) ;
  * son champ est celui du geste — `data-replay-timeline`, `onScrub`, `sliderRef` ; la bande de dominance, les repères
- * de médias et leur ouverture ; la géométrie des repères est celle des marques.
+ * de médias et leur ouverture ; la géométrie des repères est celle des marques ; le rond du curseur est centré sur
+ * le rail par construction et le curseur natif reste invisible.
  */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createRef } from 'react'
@@ -16,6 +17,7 @@ import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 
 import { TIMELINE_SHORTCUT_ATTR } from '../hooks/useReplayShortcuts'
 import { useReplayTimeline } from '../hooks/useReplayTimeline'
+import { COTES_BARRE_COMPACTE as C } from '../model/cotesBarreCompacte'
 import type { ReplayDeath, ReplayFeedEntry, ReplayKill } from '../model/killFeedLogic'
 import type { PlacedMedia } from '../model/replayTimelineTracksLogic'
 import type { ReplayWindowBounds } from '../model/replayWindow'
@@ -180,7 +182,6 @@ function BothFrises({ feed }: { feed: readonly ReplayFeedEntry[] }) {
     lead: { allyOf: (id: number) => id === 0, labelOf: (id: number) => `Équipe ${id}` },
     playback: PLAYBACK,
     toggleSound: () => {},
-    toggleFullFrame: () => {},
     toggleCinema: () => {},
     renderWidth: 480,
     scoreTimelineKind: '',
@@ -234,5 +235,33 @@ describe('ReplayTimelineCompact — le même fil que la frise à pistes', () => 
   it('un frag hors de la fenêtre de gameplay n’est pas posé', () => {
     render(<BothFrises feed={[killEntry('k1', 60_000, 'moi', 0)]} />)
     expect(fragMarks(screen.getByTestId('compact'))).toHaveLength(0)
+  })
+})
+
+describe('ReplayTimelineCompact — le rond du curseur', () => {
+  const dotOf = (container: HTMLElement) => container.querySelector('i.rounded-full.bg-foreground[aria-hidden="true"]') as HTMLElement
+
+  it('son centre vertical est celui du rail', () => {
+    const { container } = render(<ReplayTimelineCompact timeline={makeTimeline()} />)
+    const dot = dotOf(container)
+    expect(dot).not.toBeNull()
+    expect(dot.style.top).toBe(`${C.railHautPx + C.railEpaisseurPx / 2}px`)
+    expect(dot.style.transform).toBe('translate(-50%, -50%)')
+    expect(dot.style.width).toBe(`${C.curseurPx}px`)
+    expect(dot.style.height).toBe(`${C.curseurPx}px`)
+  })
+
+  it('il suit le curseur natif et ne capte pas le pointeur', () => {
+    const { container } = render(<ReplayTimelineCompact timeline={makeTimeline()} />)
+    const dot = dotOf(container)
+    expect(dot.style.left).toContain('--played-r')
+    expect(dot.className).toContain('pointer-events-none')
+  })
+
+  it('le curseur natif est invisible : le rond n’est pas doublé', () => {
+    const { container } = render(<ReplayTimelineCompact timeline={makeTimeline()} />)
+    const field = container.querySelector('[data-replay-timeline]') as HTMLElement
+    expect(field.className).toContain('[&::-webkit-slider-thumb]:bg-transparent')
+    expect(field.className).not.toContain('[&::-webkit-slider-thumb]:bg-foreground')
   })
 })

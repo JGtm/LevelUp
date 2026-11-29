@@ -16,6 +16,7 @@ import { filmAllegianceOf } from '@/lib/replay/filmAllegiance'
 
 import type { ReplayTeamCascades } from '../hooks/useTeamCascades'
 import type { FeedEventLine } from '../model/feedEventLines'
+import type { FeedGridShape } from '../model/feedGridShape'
 import { FEED_FOLLOWED } from '../model/feedRow'
 import { playerKeys } from '../model/feedFollowed'
 import { buildFeedEntries, type ReplayFeedEntry } from '../model/killFeedLogic'
@@ -46,6 +47,7 @@ const META = new Map([
   ['pal', { gamertag: 'Alpha' }],
 ])
 const TEAMS: ReplayTeamCascades = { allyOf: () => null, labelOf: (id) => `Camp ${id}` }
+const SHAPE: FeedGridShape = { lieu: false, marques: 0, medailles: 0, tueurCar: 8, victimeCar: 8 }
 
 const FOLLOWED_ME = playerKeys({ xuid: 'me' } as never)
 
@@ -77,6 +79,7 @@ function ligne(entry: ReplayFeedEntry, followedKeys: ReadonlySet<string> | undef
         marks={new Map()}
         locale="fr"
         teams={TEAMS}
+        gridShape={SHAPE}
         followedKeys={followedKeys}
         focus={focus ? { selected: focus.selected, onSelect: () => {} } : undefined}
       />

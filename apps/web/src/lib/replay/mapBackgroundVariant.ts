@@ -102,13 +102,12 @@ export function baseImageVariant(
 }
 
 /**
- * isWallPlanDrawn dit si le calque « Plan des murs » se trace : l'interrupteur est allumé ET l'image
- * posée n'est pas le plan, qui porte déjà les murs (les tracer en double les épaissirait). Le relief ne
- * porte pas les murs : le calque s'y trace, indépendamment des traits du relief. Le calque reste un
- * réglage de l'utilisateur : posé de nouveau sur le rendu ou le relief, il reparaît tel qu'il l'a laissé.
+ * isWallPlanDrawn dit si le calque « Plan des murs » se trace : toujours, sauf sur l'image plan, qui porte déjà
+ * les murs (les tracer en double les épaissirait). Le rendu et le relief ne les portent pas : le calque s'y trace,
+ * sans interrupteur et indépendamment des traits du relief.
  */
-export function isWallPlanDrawn(showWallPlan: boolean, variante: MapBackgroundVariant): boolean {
-  return showWallPlan && variante !== 'plan'
+export function isWallPlanDrawn(variante: MapBackgroundVariant): boolean {
+  return variante !== 'plan'
 }
 
 /**

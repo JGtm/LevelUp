@@ -96,7 +96,7 @@ export const FR_TEXT = {
   feedVehicleKilledOne: '({n} tué avec le véhicule)',
   feedVehicleKilledOther: '({n} tués avec le véhicule)',
   killFeedUnknownWeapon: 'Arme non identifiée',
-  killFeedFocusHint: 'Aller à cet instant et mettre en valeur le tueur et la victime sur la carte',
+  killFeedFocusHint: 'Voir ce moment sur la carte',
   playerPanel: FR_PLAYER_PANEL,
   frames: FR_FRAMES,
   roster: FR_ROSTER,
@@ -108,30 +108,22 @@ export const FR_TEXT = {
   respawnForecast: FR_RESPAWN_FORECAST,
   hillSequence: FR_HILL_SEQUENCE,
   feedLines: FR_FEED_LINES,
-  killFeedNoAssistHint:
-    'Mort sans assistant : la mort porte son événement dans le film, et il ne déclare personne.',
-  killFeedAssistHint:
-    'Assistant lu dans le film, avec sa part de dégâts. Les parts ne sont pas bornées à 100 %.',
+  killFeedNoAssistHint: 'Sans assistance',
   killFeedKillerShare: (pct) => `tueur ${pct} %`,
   killFeedVictimZone: (zone) => `Lieu de la victime : ${zone}`,
   killFeedAssistMark: 'Assistance',
   killFeedDeathLabel: 'mort',
-  killFeedDeathHint:
-    'Mort sans tueur crédité (suicide, chute ou sortie), lue dans les trajectoires du film.',
+  killFeedDeathHint: 'Mort sans tueur crédité',
   killFeedDeathKind: {
     environment: 'Chute ou sortie de zone',
     suicide: 'Tué par sa propre arme',
   },
   presenceJoined: 'a rejoint la partie',
   presenceLeft: 'a quitté la partie',
-  presenceJoinedHint:
-    "Horodatage de participation de l'API du match : le joueur a rejoint en cours de partie.",
-  presenceLeftHint:
-    "Horodatage de participation de l'API du match : le joueur a quitté avant la fin.",
-  presenceJoinedDerivedHint:
-    "Première apparition bien après le coup d'envoi, dérivée des vies du film (participation API absente sur ce match).",
-  presenceLeftDerivedHint:
-    "Dernière vie du film bien avant la fin : un départ — ou une élimination définitive sur un mode à manches, le film ne les distingue pas (participation API absente sur ce match).",
+  presenceJoinedHint: "Arrivé en cours de partie, d'après l'horodatage de l'API.",
+  presenceLeftHint: "Parti avant la fin, d'après l'horodatage de l'API.",
+  presenceJoinedDerivedHint: 'Arrivée tardive déduite des vies du film.',
+  presenceLeftDerivedHint: 'Départ ou élimination définitive, déduit des vies du film.',
   sound: 'Son',
   soundHint:
     "Sons d'armes sur les éliminations, les lancers de grenade et les activations d'équipement, coupés à la seconde. Une arme sans son enregistré reste muette. Coupé par défaut.",
@@ -158,8 +150,7 @@ export const FR_TEXT = {
   fullscreenEnter: 'Plein écran',
   fullscreenExit: 'Quitter le plein écran',
   autoPlay: 'Lecture automatique',
-  autoPlayHint:
-    "Allumé, le rejeu démarre tout seul à l'ouverture de la page. Éteint — le réglage par défaut — il s'ouvre en pause au coup d'envoi et attend le bouton Lecture. Le choix est retenu d'un match à l'autre ; il ne met ni en lecture ni en pause le rejeu déjà ouvert.",
+  autoPlayHint: "Lance le rejeu tout seul à l'ouverture d'un match.",
   layerAim: 'Visée',
   layerAimHint:
     "Cône de regard : la direction où le joueur regarde, décodée du même enregistrement que la position. Le jeu ne la retransmet que lorsqu'elle change : une mesure ancienne pâlit au lieu de disparaître, et rien n'est dessiné au-delà de cinq secondes. Un trait court se pose à la POINTE du cône quand la visée n'est pas à plat : vers l'extérieur si le joueur lève la tête, vers l'intérieur s'il pique. Le cône raccourcit dans les deux cas — sa longueur seule ne les distinguerait pas.",
@@ -175,9 +166,6 @@ export const FR_TEXT = {
   layerZones: 'Zones nommées',
   layerZonesHint:
     'Zones nommées officielles de la carte, extraites du jeu. Les grandes zones pavent le terrain ; les contours pointillés sont des étages imbriqués.',
-  layerWallPlan: 'Plan des murs',
-  layerWallPlanHint:
-    "Le dessin exact des murs de la carte, en traits fins par-dessus son image. Disponible pour les cartes dont le plan a pu être extrait du jeu.",
   layerBackground: 'Fond',
   layerBackgroundRender: 'Rendu',
   layerBackgroundRenderHint: 'Le fond de la carte, en image rendue.',

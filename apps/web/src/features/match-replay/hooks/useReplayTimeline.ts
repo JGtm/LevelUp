@@ -92,9 +92,7 @@ export interface ReplayTimelineOptions {
   media?: readonly ReplayMediaItem[]
   /** Bascule du son, pour le raccourci « M ». */
   toggleSound: () => void
-  /** Bascule du Plein cadre, pour le raccourci « F » (cf. useReplayFrame). */
-  toggleFullFrame: () => void
-  /** Bascule du Cinéma, pour le raccourci « T » (cf. useReplayFrame). */
+  /** Bascule du Cinéma, pour le raccourci « F » (cf. useReplayFrame). */
   toggleCinema: () => void
   /** Largeur de dessin : 0 = pas de rejeu à l'écran, le clavier n'écoute rien. */
   renderWidth: number
@@ -142,7 +140,7 @@ export type ReplayTimeline = Omit<ComponentProps<typeof ReplayTimelineTracks>, '
 }
 
 export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
-  const { doc, playWindow, feedEntries, marks, lead, playback, toggleSound, toggleFullFrame, toggleCinema, renderWidth, locale, zoom } = o
+  const { doc, playWindow, feedEntries, marks, lead, playback, toggleSound, toggleCinema, renderWidth, locale, zoom } = o
   const { media: mediaItems = EMPTY_MEDIA, viewpoint, allegiance, players, onSelectViewpoint, scoreTimelineKind } = o
   const t = REPLAY_TEXT[locale]
   const { frameIntervalMs, frameCount } = doc
@@ -236,7 +234,6 @@ export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
     stepFrames: playback.stepFrames,
     restart: playback.restart,
     toggleSound,
-    toggleFullFrame,
     toggleCinema,
     skipSeconds: SKIP_SECONDS,
     enabled: renderWidth > 0,

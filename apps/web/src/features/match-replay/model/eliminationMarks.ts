@@ -26,6 +26,7 @@
  */
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
+import { PERFECT_MEDAL_NAME } from './playerInstantStats'
 
 /**
  * Écart maximal, en ms, entre une ligne du fil et l'élimination du tableau qui la porte : la même fenêtre que le
@@ -147,4 +148,18 @@ export function attachEliminationMarks(kills: readonly MarkableKill[], doc: Elim
       }
     }
   }
+}
+
+/** Une marque dessinée sur une ligne d'élimination. */
+export type ShownFragMark = 'headshot' | 'perfect'
+
+/**
+ * shownFragMarks — les marques que la ligne dessine, dans l'ordre tir à la tête puis frag parfait. Le frag parfait
+ * s'efface quand la ligne porte la médaille « Parfait » : elle le dit déjà.
+ */
+export function shownFragMarks(marks: FragMarks | undefined, medals: readonly { name: string }[]): ShownFragMark[] {
+  const shown: ShownFragMark[] = []
+  if (marks?.headshot) shown.push('headshot')
+  if (marks?.perfect && !medals.some((m) => m.name === PERFECT_MEDAL_NAME)) shown.push('perfect')
+  return shown
 }

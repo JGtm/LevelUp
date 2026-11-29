@@ -87,8 +87,7 @@ import { SCENE_VIDE } from './mort.logic'
 import { ETIQUETTE, PILULE } from './pilules'
 import { LECTURE_REAPPARITIONS } from './reapparitions.logic'
 import { TacticalPilulesFond } from './TacticalPilulesFond'
-import { TacticalPlanMentions } from './TacticalPlanMentions'
-import { calquesSansHauteur } from './reliefPlan.logic'
+import { calquesSansHauteur, type CalqueSansHauteur } from './reliefPlan.logic'
 import { PiluleLecture } from './TacticalPiluleLecture'
 import { PilulesDeReapparition } from './TacticalPlanVies'
 import type { TacticalVies } from './vies.logic'
@@ -183,10 +182,10 @@ export function TacticalPlanCard({
   const lue = etat === 'pret' || etat === 'relecture' ? lecture : undefined
   const carteRef = useRef<HTMLDivElement>(null)
   const cadreRef = useRef<HTMLDivElement>(null)
-  // L'ORIENTATION ET LE PLAN DES MURS SONT CEUX DU REJEU 2D (mêmes préférences, lues seulement) : une carte
-  // tournée dans le rejeu l'est ici, et son plan des murs s'y allume et s'éteint avec lui. Sans choix retenu
+  // L'ORIENTATION EST CELLE DU REJEU 2D (même préférence, lue seulement) : une carte
+  // tournée dans le rejeu l'est ici. Sans choix retenu
   // (Auto), la règle du rejeu s'applique à la zone de CE plan (`useOrientationDuPlan`).
-  const { turns, showWallPlan, hauteurMax, zoneRef } = useOrientationDuPlan(
+  const { turns, hauteurMax, zoneRef } = useOrientationDuPlan(
     mapId,
     dimensionsDuPlan(cadreFond, lue?.bornes),
     carteRef,
@@ -226,8 +225,8 @@ export function TacticalPlanCard({
   // Une mort choisie (`vue`) : le nom de la zone (déjà en tête de la colonne de droite) se retire du plan.
   const mortSelectionnee = vue !== null
   // La toile suit la tête de lecture tant qu'une étape de la séquence est affichée (et non l'instantané).
-  // Les calques que la coupe laisse entiers, nommés au pied du plan quand une coupe est choisie.
-  const murs = isWallPlanDrawn(showWallPlan, relief.drawn) && planDesMurs !== null
+  // Les calques que la coupe laisse entiers, listés dans l'infobulle du choix d'étage quand une coupe est choisie.
+  const murs = isWallPlanDrawn(relief.drawn) && planDesMurs !== null
   const mentions = calquesSansHauteur(coupe, {
     chaleur: !!lue && raisonVide === null,
     murs,
@@ -248,7 +247,7 @@ export function TacticalPlanCard({
         title={titre}
         label={titre || undefined}
         titleAdornment={titleWithInfo(lue ? infoDuPlan(t, locale, question, lue, peintes) : null, {
-          trailing: <ReglagesEnPilules t={t} zonesDisponibles={zones.length > 0} locale={locale} relief={relief} {...reglages} />,
+          trailing: <ReglagesEnPilules t={t} zonesDisponibles={zones.length > 0} locale={locale} relief={relief} calquesSansHauteur={mentions} {...reglages} />,
           testId: 'tactical-plan-title',
         })}
       >
@@ -321,7 +320,6 @@ export function TacticalPlanCard({
           />
         </div>
         <PiedDuPlan t={t} locale={locale} scene={sceneMort} vue={vue} roles={rolesPresents(pointsTueurs)} etatSequence={etatSequence} />
-        <TacticalPlanMentions t={t} calques={mentions} />
       </SectionCard>
     </div>
   )
@@ -358,7 +356,14 @@ function ReglagesEnPilules({
   zonesDisponibles,
   locale,
   relief,
-}: ReglagesDuPlan & { t: TacticalText; zonesDisponibles: boolean; locale: Locale; relief: TacticalRelief }) {
+  calquesSansHauteur,
+}: ReglagesDuPlan & {
+  t: TacticalText
+  zonesDisponibles: boolean
+  locale: Locale
+  relief: TacticalRelief
+  calquesSansHauteur: readonly CalqueSansHauteur[]
+}) {
   const libelleQui: Record<TacticalQui, string> = { moi: t.whoMe, escouade: t.whoSquad, adv: t.whoOpponents }
   return (
     <span className="flex flex-wrap items-center gap-2" data-testid="tactical-plan-pills">
@@ -399,7 +404,7 @@ function ReglagesEnPilules({
         vies={vies}
         onViesChange={onViesChange}
       />
-      <TacticalPilulesFond locale={locale} relief={relief} />
+      <TacticalPilulesFond locale={locale} relief={relief} note={{ t, calques: calquesSansHauteur }} />
       {zonesDisponibles && (
         <button
           type="button"

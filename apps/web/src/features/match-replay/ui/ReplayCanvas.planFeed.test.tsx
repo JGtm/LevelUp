@@ -53,7 +53,6 @@ describe('ReplayCanvas : le fil des éliminations du plan (`planFeed`)', () => {
     expect(avec.planFeed).toBe(true)
     expect(avec.blockOverlays).toBeDefined()
     expect(avec.transport).toBe(sans.transport)
-    expect(canvasSlotsOf('plein-cadre', planFeedView(doc)).planFeed).toBe(true)
   })
 
   it('le Standard ne pose jamais le fil du plan, même quand la vue est donnée', () => {

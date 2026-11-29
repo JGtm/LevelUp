@@ -25,7 +25,7 @@
  */
 import { useState, useMemo } from 'react'
 import { Outlet, useParams, useMatchRoute } from '@tanstack/react-router'
-import { PageHeader } from '@/components/foundations/PageHeader'
+import { PageHeader, PageHeaderTabStrip } from '@/components/foundations/PageHeader'
 import type { PageHeaderTab } from '@/components/foundations/pageHeaderLogic'
 import { useSquadFilterStore } from '@/stores/squadFilterStore'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -283,13 +283,9 @@ export function SquadLayout() {
 
   return (
     <SquadContext.Provider value={squadContextValue}>
-      {/* En-tête de page (titre, chapeau, onglets) : posé par le layout car l'onglet Emprise dépend des données. */}
-      <PageHeader
-        title={tCommon('common.nav.section_squad')}
-        lead={tCommon('common.page_lead.squad')}
-        tabs={headerTabs}
-        tabsAriaLabel={tCommon('common.nav.section_tabs_aria', { section: tCommon('common.nav.section_squad') })}
-      />
+      {/* En-tête de page (titre, chapeau) : posé par le layout. Les onglets ne sont pas dans l'en-tête :
+          ils se posent plus bas, sous les indicateurs et le cap d'escouade (l'onglet Emprise dépend des données). */}
+      <PageHeader title={tCommon('common.nav.section_squad')} lead={tCommon('common.page_lead.squad')} omitTabsRow />
       <SquadFilterBar
         playerSlug={playerSlug}
         locale={locale}
@@ -390,9 +386,14 @@ export function SquadLayout() {
             return <SessionBriefing kpis={soloKpis} squad={briefingSquad} />
           })()}
 
-          {/* « Cap d'escouade » (Enregistrer cette compo) — remonté AU-DESSUS de la
-              barre d'onglets L3, commun aux deux onglets (Synergies / Contributions). */}
+          {/* « Cap d'escouade » (Enregistrer cette compo), commun à tous les onglets. */}
           <SquadFocusStrip />
+
+          {/* Barre d'onglets : sous les indicateurs et le cap d'escouade, au-dessus du contenu de l'onglet. */}
+          <PageHeaderTabStrip
+            tabs={headerTabs}
+            ariaLabel={tCommon('common.nav.section_tabs_aria', { section: tCommon('common.nav.section_squad') })}
+          />
 
           <Outlet />
         </div>

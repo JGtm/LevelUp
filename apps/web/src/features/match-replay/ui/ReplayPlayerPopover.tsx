@@ -1,16 +1,16 @@
 /**
- * ReplayPlayerPopover — LA FICHE DU JOUEUR EN FENÊTRE, au Cinéma et au Plein cadre : ce qu'un clic sur une fiche de la
+ * ReplayPlayerPopover — LA FICHE DU JOUEUR EN FENÊTRE, au Cinéma : ce qu'un clic sur une fiche de la
  * rangée (ou sur une ligne de la colonne de repli) ouvre. Une fenêtre de 330 px, bord gauche
  * aligné sur celui de la fiche cliquée (par la droite si elle sortirait de la page) et haut à 8 px sous le HAUT DU PLAN
  * (le bloc de la toile), qui porte `ReplayPlayerPanelBody`.
  *
  * NON BLOQUANTE. Aucun voile : la lecture continue, le plan reste zoomable et déplaçable, le fil et la barre de
  * lecture restent utilisables, et un clic ailleurs ne la ferme PAS — ce n'est pas un menu. Elle se ferme par sa
- * croix, par Échap, ou en recliquant la fiche du même joueur ; cliquer une AUTRE fiche change de joueur (la fenêtre,
+ * croix, par Échap (touche sans mention à l'écran), ou en recliquant la fiche du même joueur ; cliquer une AUTRE fiche change de joueur (la fenêtre,
  * remontée par la clé du cadre, se ré-aligne sur la nouvelle fiche).
  *
  * ÉCHAP : la fenêtre est une couche (`data-replay-escape-layer`) fermée par `useDismissable` (`useWindowClose`,
- * Échap seul : `outside: null`). Une frappe ferme une couche : la fenêtre avant le Plein cadre, une couche plus
+ * Échap seul : `outside: null`). Une frappe ferme une couche : la fenêtre avant le Cinéma, une couche plus
  * intérieure (menu de vitesse, panneau de la vue) avant la fenêtre. Le focus revient à la fiche.
  *
  * POSITION : un portail sur `body` en position fixe (`useAnchoredPanel`) — le plan porte `overflow-hidden`. Le
@@ -83,19 +83,12 @@ function useWindowClose(rootRef: RefObject<HTMLElement | null>, onClose: () => v
   return close
 }
 
-/** La capsule « Échap » puis la croix de fermeture, à droite de la tête de la fiche. */
+/** La croix de fermeture, à droite de la tête de la fiche. */
 function HeadEnd({ close, locale }: { close: () => void; locale: ReplayLocale }) {
   const t = REPLAY_TEXT[locale]
-  const K = COTES_FENETRE_FICHE.capsule
   const X = COTES_FENETRE_FICHE.croix
   return (
     <div className="flex shrink-0 items-center gap-2">
-      <kbd
-        className="inline-grid place-items-center rounded border border-border font-sans text-muted-foreground"
-        style={{ minWidth: K.largeurMinPx, height: K.hauteurPx, paddingInline: K.margeIntPx, fontSize: K.taillePx }}
-      >
-        {t.frames.escapeKey}
-      </kbd>
       <button
         type="button"
         aria-label={t.playerPanel.close}

@@ -1,5 +1,5 @@
 /**
- * Tests — useReplayFrame (le cadre de la page du rejeu) et le chemin des touches T, F et Échap.
+ * Tests — useReplayFrame (le cadre de la page du rejeu) et le chemin des touches F et Échap.
  *
  * Les transitions elles-mêmes sont celles du modèle pur (`replayFrame.test.ts`) ; ici on prouve ce
  * que le hook y ajoute : l'état de départ à chaque montage, l'annonce d'un redimensionnement à
@@ -26,7 +26,6 @@ function useBanc() {
     stepFrames: () => {},
     restart: () => {},
     toggleSound: () => {},
-    toggleFullFrame: frame.toggleFullFrame,
     toggleCinema: frame.toggleCinema,
     skipSeconds: 10,
     enabled: true,
@@ -43,25 +42,15 @@ function press(key: string): void {
 /** Les cadres de départ de la table, avec les frappes qui y mènent depuis un montage neuf. */
 const DEPARTS: ReadonlyArray<{ nom: string; frappes: string[]; frame: ReplayFrame }> = [
   { nom: 'standard', frappes: [], frame: 'standard' },
-  { nom: 'cinema', frappes: ['t'], frame: 'cinema' },
-  { nom: 'plein-cadre depuis standard', frappes: ['f'], frame: 'plein-cadre' },
-  { nom: 'plein-cadre depuis cinema', frappes: ['t', 'f'], frame: 'plein-cadre' },
+  { nom: 'cinema', frappes: ['f'], frame: 'cinema' },
 ]
 
 /** Cadre de départ x touche -> cadre attendu (Échap sans couche ouverte). */
 const TABLE: ReadonlyArray<{ depart: string; touche: string; attendu: ReplayFrame }> = [
-  { depart: 'standard', touche: 't', attendu: 'cinema' },
-  { depart: 'standard', touche: 'f', attendu: 'plein-cadre' },
+  { depart: 'standard', touche: 'f', attendu: 'cinema' },
   { depart: 'standard', touche: 'Escape', attendu: 'standard' },
-  { depart: 'cinema', touche: 't', attendu: 'standard' },
-  { depart: 'cinema', touche: 'f', attendu: 'plein-cadre' },
-  { depart: 'cinema', touche: 'Escape', attendu: 'cinema' },
-  { depart: 'plein-cadre depuis standard', touche: 't', attendu: 'cinema' },
-  { depart: 'plein-cadre depuis standard', touche: 'f', attendu: 'standard' },
-  { depart: 'plein-cadre depuis standard', touche: 'Escape', attendu: 'standard' },
-  { depart: 'plein-cadre depuis cinema', touche: 't', attendu: 'cinema' },
-  { depart: 'plein-cadre depuis cinema', touche: 'f', attendu: 'cinema' },
-  { depart: 'plein-cadre depuis cinema', touche: 'Escape', attendu: 'cinema' },
+  { depart: 'cinema', touche: 'f', attendu: 'standard' },
+  { depart: 'cinema', touche: 'Escape', attendu: 'standard' },
 ]
 
 function monter(nom: string) {
@@ -97,11 +86,11 @@ describe('useReplayFrame — l’état', () => {
     const { result } = renderHook(useReplayFrame)
     act(() => {
       result.current.toggleCinema()
-      expect(result.current.peek().frame).toBe('cinema')
-      result.current.toggleFullFrame()
-      expect(result.current.peek()).toEqual({ frame: 'plein-cadre', returnTo: 'cinema' })
+      expect(result.current.peek()).toEqual({ frame: 'cinema' })
+      result.current.exit()
+      expect(result.current.peek()).toEqual({ frame: 'standard' })
     })
-    expect(result.current.frame).toBe('plein-cadre')
+    expect(result.current.frame).toBe('standard')
   })
 })
 
@@ -129,10 +118,9 @@ describe('useReplayFrame — un cadre sans toile est toujours le Standard', () =
     expect(result.current.frame).toBe('standard')
     expect(rendus).not.toContain('cinema')
     // L'état d'avant est oublié, et les gestes repartent du Standard.
-    expect(result.current.peek()).toEqual({ frame: 'standard', returnTo: 'standard' })
-    act(() => result.current.toggleFullFrame())
-    expect(result.current.frame).toBe('plein-cadre')
-    expect(result.current.peek().returnTo).toBe('standard')
+    expect(result.current.peek()).toEqual({ frame: 'standard' })
+    act(() => result.current.toggleCinema())
+    expect(result.current.frame).toBe('cinema')
   })
 
   it('pas de rejeu à montrer (portée nulle) : Standard, et le retour du même match repart du Standard', () => {
@@ -163,12 +151,10 @@ describe('useReplayFrame — chaque bascule annonce un redimensionnement', () =>
     expect(resize).not.toHaveBeenCalled()
     act(() => result.current.toggleCinema())
     expect(resize).toHaveBeenCalledTimes(1)
-    act(() => result.current.toggleFullFrame())
-    expect(resize).toHaveBeenCalledTimes(2)
     act(() => result.current.exit())
-    expect(resize).toHaveBeenCalledTimes(3)
+    expect(resize).toHaveBeenCalledTimes(2)
     act(() => result.current.toggleCinema())
-    expect(resize).toHaveBeenCalledTimes(4)
+    expect(resize).toHaveBeenCalledTimes(3)
     window.removeEventListener('resize', resize)
   })
 
@@ -178,28 +164,34 @@ describe('useReplayFrame — chaque bascule annonce un redimensionnement', () =>
     const { result } = renderHook(useReplayFrame)
     exporter()
     act(() => result.current.toggleCinema())
-    act(() => result.current.toggleFullFrame())
     expect(resize).not.toHaveBeenCalled()
     window.removeEventListener('resize', resize)
   })
 })
 
-describe('les touches T, F et Échap, cadre par cadre', () => {
+describe('les touches F et Échap, cadre par cadre', () => {
   it.each(TABLE)('$depart + « $touche » -> $attendu', ({ depart, touche, attendu }) => {
     const { result } = monter(depart)
     press(touche)
     expect(result.current.frame.frame).toBe(attendu)
   })
 
-  it('T et F gardent la main de leur frappe (défaut du navigateur retenu)', () => {
+  it('F garde la main de sa frappe (défaut du navigateur retenu), majuscule comprise', () => {
     renderHook(useBanc)
-    for (const key of ['t', 'T', 'f', 'F']) {
+    for (const key of ['f', 'F']) {
       const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
       act(() => {
         window.dispatchEvent(event)
       })
       expect(event.defaultPrevented).toBe(true)
     }
+  })
+
+  it('T ne commande plus aucun cadre', () => {
+    const { result } = monter('standard')
+    press('t')
+    press('T')
+    expect(result.current.frame.frame).toBe('standard')
   })
 })
 
@@ -211,58 +203,52 @@ describe('Échap : une couche ouverte garde la priorité', () => {
     return couche
   }
 
-  it('en Plein cadre : la couche ouverte empêche la sortie, qui suit dès qu’elle est fermée', () => {
-    const { result } = monter('plein-cadre depuis cinema')
+  it('en Cinéma : la couche ouverte empêche la sortie, qui suit dès qu’elle est fermée', () => {
+    const { result } = monter('cinema')
     const couche = ouvrirUneCouche()
     press('Escape')
-    expect(result.current.frame.frame).toBe('plein-cadre')
+    expect(result.current.frame.frame).toBe('cinema')
     couche.remove()
     press('Escape')
-    expect(result.current.frame.frame).toBe('cinema')
+    expect(result.current.frame.frame).toBe('standard')
   })
 
-  it('en Cinéma et en Standard : Échap ne fait rien, couche ouverte ou non', () => {
-    for (const depart of ['cinema', 'standard']) {
-      const { result, unmount } = monter(depart)
-      const couche = ouvrirUneCouche()
-      press('Escape')
-      couche.remove()
-      press('Escape')
-      expect(result.current.frame.frame).toBe(depart)
-      unmount()
-    }
+  it('dans le Standard : Échap ne fait rien, couche ouverte ou non', () => {
+    const { result } = monter('standard')
+    const couche = ouvrirUneCouche()
+    press('Escape')
+    couche.remove()
+    press('Escape')
+    expect(result.current.frame.frame).toBe('standard')
   })
 
-  it('T et F ne tiennent pas compte des couches : ils basculent le cadre', () => {
+  it('F ne tient pas compte des couches : il bascule le cadre', () => {
     const { result } = monter('standard')
     ouvrirUneCouche()
-    press('t')
+    press('f')
     expect(result.current.frame.frame).toBe('cinema')
   })
 })
 
 describe('pendant un export vidéo : aucune bascule de cadre', () => {
-  it.each(DEPARTS.map((d) => d.nom))('%s : T, F, le geste du système et les boutons sont sans effet', (nom) => {
+  it.each(DEPARTS.map((d) => d.nom))('%s : F, le geste du système et les boutons sont sans effet', (nom) => {
     const { result } = monter(nom)
     const avant = result.current.frame.peek()
     const resize = vi.fn()
     window.addEventListener('resize', resize)
     exporter()
     expect(result.current.frame.disabled).toBe(true)
-    press('t')
     press('f')
     press('F')
-    press('T')
     act(() => result.current.frame.toggleCinema())
-    act(() => result.current.frame.toggleFullFrame())
     act(() => result.current.fullscreen.toggle())
     expect(result.current.frame.peek()).toEqual(avant)
     expect(resize).not.toHaveBeenCalled()
     window.removeEventListener('resize', resize)
   })
 
-  it('la sortie du Plein cadre par Échap reste admise, comme le modèle la décrit', () => {
-    const { result } = monter('plein-cadre depuis standard')
+  it('la sortie du Cinéma par Échap reste admise, comme le modèle la décrit', () => {
+    const { result } = monter('cinema')
     exporter()
     press('Escape')
     expect(result.current.frame.frame).toBe('standard')

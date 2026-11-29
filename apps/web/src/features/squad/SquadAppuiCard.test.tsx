@@ -50,12 +50,13 @@ async function sankey(): Promise<Series> {
 }
 
 describe('SquadAppuiCard', () => {
-  it('titre « Appui », en-têtes « Assistant : prépare le frag » et « Finisseur : conclut le frag », flèche de sens', () => {
-    renderWithProviders(<SquadAppuiCard block={BLOC} roster={ROSTER} colorByPlayer={COULEURS} />)
+  it('titre « Appui », en-têtes « Assistant » et « Finisseur » sans mention du frag, flèche de sens', () => {
+    const { container } = renderWithProviders(<SquadAppuiCard block={BLOC} roster={ROSTER} colorByPlayer={COULEURS} />)
+    expect(container.textContent).not.toMatch(/prépare le frag|conclut le frag/)
     expect(screen.getByText('Appui')).toBeTruthy()
     const headers = screen.getByTestId('assist-flow-headers')
-    expect(headers.textContent).toContain('Assistant : prépare le frag')
-    expect(headers.textContent).toContain('Finisseur : conclut le frag')
+    expect(headers.textContent).toContain('Assistant')
+    expect(headers.textContent).toContain('Finisseur')
     expect(headers.textContent).toContain('→')
   })
 
@@ -95,7 +96,9 @@ describe('SquadAppuiCard', () => {
     useAppShellStore.setState({ locale: 'en' })
     renderWithProviders(<SquadAppuiCard block={BLOC} roster={ROSTER} colorByPlayer={COULEURS} />)
     expect(screen.getByText('Support')).toBeTruthy()
-    expect(screen.getByTestId('assist-flow-headers').textContent).toContain('Assister: sets up the kill')
+    const enHeaders = screen.getByTestId('assist-flow-headers').textContent ?? ''
+    expect(enHeaders).toContain('Assister')
+    expect(enHeaders).not.toContain('sets up the kill')
     const ruban = (await sankey()).links.find((l) => l.source === 'assistant:joueur_075')!
     expect(ruban.tip.replace(/\p{Zs}/gu, ' ')).toBe(
       "joueur_075 assisted JGtm on 14 kills (25% of the squad&#39;s assists)<br/>including 3 where the assister dealt more damage than the finisher",

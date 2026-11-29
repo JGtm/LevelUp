@@ -109,22 +109,16 @@ describe('reliefDataPath', () => {
 })
 
 describe('isWallPlanDrawn', () => {
-  it('trace les murs quand l’interrupteur est allumé sur le rendu', () => {
-    expect(isWallPlanDrawn(true, 'rendu')).toBe(true)
+  it('trace toujours les murs sur le rendu', () => {
+    expect(isWallPlanDrawn('rendu')).toBe(true)
   })
 
-  it('reste disponible sur le relief, qui ne porte pas les murs, indépendamment des traits du relief', () => {
-    expect(isWallPlanDrawn(true, 'relief')).toBe(true)
-    expect(isWallPlanDrawn(false, 'relief')).toBe(false)
+  it('les trace aussi sur le relief, qui ne porte pas les murs, indépendamment des traits du relief', () => {
+    expect(isWallPlanDrawn('relief')).toBe(true)
   })
 
-  it('ne trace rien sur le plan, qui porte déjà les murs, interrupteur allumé ou non', () => {
-    expect(isWallPlanDrawn(true, 'plan')).toBe(false)
-    expect(isWallPlanDrawn(false, 'plan')).toBe(false)
-  })
-
-  it('ne trace rien sur le rendu quand l’interrupteur est éteint', () => {
-    expect(isWallPlanDrawn(false, 'rendu')).toBe(false)
+  it('ne trace rien sur le plan, qui porte déjà les murs', () => {
+    expect(isWallPlanDrawn('plan')).toBe(false)
   })
 })
 

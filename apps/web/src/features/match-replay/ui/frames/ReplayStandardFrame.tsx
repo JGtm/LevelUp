@@ -1,8 +1,8 @@
 /**
  * ReplayStandardFrame — LE CONTENU DES ZONES DU CADRE STANDARD : l'en-tête en trois cellules (dont le
  * bandeau de score, qui ne coiffe le terrain que si le corps est trop étroit pour la cellule) et la colonne des équipes et du fil. La scène et les avis
- * sont ceux de la page, communs aux trois cadres ; la zone `rangee` reste vide (la rangée de fiches
- * appartient au Cinéma et au Plein cadre) et rien ne se pose sous le lecteur.
+ * sont ceux de la page, communs aux deux cadres ; la zone `rangee` reste vide (la rangée de fiches
+ * appartient au Cinéma) et rien ne se pose sous le lecteur.
  *
  * # LA COLONNE : LES ÉQUIPES AU-DESSUS, LE FIL EN DESSOUS
  *

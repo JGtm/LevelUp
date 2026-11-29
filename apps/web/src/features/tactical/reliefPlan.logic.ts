@@ -3,8 +3,8 @@
  *
  * Deux calques seulement portent une hauteur et suivent la coupe : les zones nommées de la lecture de placement et
  * celles de la lecture des réapparitions (`zonesInCut`, par `z_bottom` et `z_top`, conception §7). Tous les autres
- * restent ENTIERS — le contrat du serveur ne leur donne aucune hauteur —, et la légende du pied du plan le dit, calque
- * par calque, quand une coupe est choisie et que le calque est à l'écran.
+ * restent ENTIERS — le contrat du serveur ne leur donne aucune hauteur —, et une seule infobulle, posée près du choix
+ * d'étage, les liste quand une coupe est choisie et que le calque est à l'écran.
  *
  * Pur : aucun React, aucune langue (les noms viennent de `TacticalText`).
  */
@@ -35,13 +35,19 @@ export function calquesSansHauteur(cut: number | null, affiches: CalquesAffiches
   return ordre.filter((calque) => affiches[calque])
 }
 
-/** La mention de légende d'un calque entier : « {calque} : ce calque ne porte pas la hauteur, … ». */
-export function mentionSansHauteur(t: TacticalText, calque: CalqueSansHauteur): string {
+/** Le nom d'un calque sans hauteur, dans la langue de la page. */
+function nomDuCalque(t: TacticalText, calque: CalqueSansHauteur): string {
   const noms: Record<CalqueSansHauteur, string> = {
     chaleur: t.noHeightHeat,
     murs: t.noHeightWalls,
     tueurs: t.noHeightKillers,
     coequipiers: t.noHeightMates,
   }
-  return t.legendNoHeight(noms[calque])
+  return noms[calque]
+}
+
+/** L'infobulle du choix d'étage : une phrase, les calques concernés en liste. `null` sans calque à nommer. */
+export function noteSansHauteur(t: TacticalText, calques: readonly CalqueSansHauteur[]): string | null {
+  if (calques.length === 0) return null
+  return t.floorNote(calques.map((calque) => nomDuCalque(t, calque)).join(', '))
 }

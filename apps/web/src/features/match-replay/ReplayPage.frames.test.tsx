@@ -1,23 +1,24 @@
 /**
- * Tests — LES TROIS CADRES de la page du rejeu (Standard, Cinéma, Plein cadre) autour d'UNE toile.
+ * Tests — LES DEUX CADRES de la page du rejeu (Standard, Cinéma) autour d'UNE toile.
  *
  * Monte la vraie page, la vraie toile (contexte 2D enregistreur) et le vrai document de rejeu : seuls le
  * routeur et le serveur de réseau sont simulés. Ce que ces tests prouvent :
  *  - basculer de cadre ne remonte pas la toile : c'est le MÊME nœud DOM avant et après chaque bascule ;
  *  - chaque cadre rend son en-tête, sans sélecteur de cadre : les icônes « Cadre du lecteur » sont à droite de
- *    la barre de lecture, dans les trois cadres, et reflètent le cadre courant ;
+ *    la barre de lecture, dans les deux cadres, et reflètent le cadre courant ;
  *  - l'en-tête du Standard a trois cellules (retour et titre, score, commandes) dans une page bornée et centrée ;
- *    au Cinéma et au Plein cadre il y est aussi (équipes dans la colonne), sauf si l'en-tête est trop étroit ;
- *  - les icônes de cadre envoient les gestes du modèle, et sont inertes pendant un export, sauf la sortie du Plein cadre ;
+ *    au Cinéma il y est aussi (équipes dans la colonne), sauf si l'en-tête est trop étroit ;
+ *  - les icônes de cadre envoient les gestes du modèle, et sont inertes pendant un export, sauf la sortie du Cinéma ;
  *  - les états de chargement, d'erreur et d'absence ont leur place dans le Standard (sans toile, donc sans barre
  *    de lecture : aucune icône de cadre n'y mène ailleurs), avec le bouton « Générer le rejeu » ; l'avis
- *    « instant non calé » se rend dans la scène des trois cadres.
+ *    « instant non calé » se rend dans la scène des deux cadres.
  */
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse, delay } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { buttonClassName } from '@/components/ui/buttonClass'
 import { testCapabilities } from '@/test/capabilities'
 import { createTestQueryClient, renderWithProviders } from '@/test/render-utils'
 import { server } from '@/test/setup'
@@ -50,7 +51,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) =>
 
 const T = REPLAY_TEXT.fr
 const FRAMES = T.frames
-const FRAME_ORDER: readonly ReplayFrame[] = ['standard', 'cinema', 'plein-cadre']
+const FRAME_ORDER: readonly ReplayFrame[] = ['standard', 'cinema']
 
 beforeEach(() => {
   stubReplayPage()
@@ -93,13 +94,13 @@ function scoredMatch() {
 }
 
 describe('ReplayPage : la toile n’est jamais remontée par une bascule de cadre', () => {
-  it('Standard, Cinéma, Plein cadre, retour : le même nœud de toile, le même nombre de toiles', async () => {
+  it('Standard, Cinéma, retour : le même nœud de toile, le même nombre de toiles', async () => {
     const { container } = await mountReplayPage()
     const canvas = container.querySelector('canvas')
     const canvasCount = container.querySelectorAll('canvas').length
     expect(currentFrame(container)).toBe('standard')
 
-    const parcours: ReplayFrame[] = ['cinema', 'plein-cadre', 'standard', 'plein-cadre', 'cinema', 'standard']
+    const parcours: ReplayFrame[] = ['cinema', 'standard', 'cinema', 'standard']
     for (const frame of parcours) {
       goToFrame(frame)
       expect(currentFrame(container)).toBe(frame)
@@ -109,7 +110,7 @@ describe('ReplayPage : la toile n’est jamais remontée par une bascule de cadr
     }
   })
 
-  it('la lecture continue d’un cadre à l’autre : la barre d’une ligne est gardée entre Cinéma et Plein cadre, le zoom flottant est propre au Standard', async () => {
+  it('la lecture continue d’un cadre à l’autre : la barre d’une ligne est celle du Cinéma, le zoom flottant est propre au Standard', async () => {
     await mountReplayPage()
     fireEvent.click(screen.getByRole('button', { name: T.play }))
     expect(screen.getByRole('button', { name: T.pause })).toBeInTheDocument()
@@ -120,8 +121,6 @@ describe('ReplayPage : la toile n’est jamais remontée par une bascule de cadr
     const pause = screen.getByRole('button', { name: T.pause })
     expect(screen.getAllByRole('button', { name: T.zoomIn })).toHaveLength(1)
     expect(document.querySelector('[data-replay-transport="compact"]')?.contains(pause)).toBe(true)
-    goToFrame('plein-cadre')
-    expect(screen.getByRole('button', { name: T.pause })).toBe(pause)
     goToFrame('standard')
     expect(screen.getByRole('button', { name: T.pause })).toBeInTheDocument()
     expect(document.querySelector('[data-replay-transport="compact"]')).toBeNull()
@@ -140,34 +139,34 @@ describe('ReplayPage : la toile n’est jamais remontée par une bascule de cadr
 })
 
 describe('ReplayPage : l’en-tête de chaque cadre', () => {
-  it('Standard : retour, titre du match et lien « Fiche », sans « Quitter » ni titre de page', async () => {
+  it('Standard : retour, titre du match et lien « Détails du match », sans « Quitter » ni titre de page', async () => {
     await mountReplayPage()
     expect(screen.getByRole('button', { name: FRAMES.back })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: /Detachment/ })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: new RegExp(T.title) })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: T.back })).toHaveTextContent(FRAMES.sheet)
+    expect(screen.getByRole('link', { name: FRAMES.sheet })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: new RegExp(FRAMES.exit) })).not.toBeInTheDocument()
   })
 
-  it('Cinéma : retour, titre du match et lien « Fiche » ; plus le titre de page', async () => {
+  it('Standard : le lien « Détails du match » a l’apparence d’un bouton ordinaire de l’application', async () => {
     await mountReplayPage()
-    goToFrame('cinema')
-    expect(screen.getByRole('button', { name: FRAMES.back })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: T.back })).toHaveTextContent(FRAMES.sheet)
-    expect(screen.getByRole('heading', { level: 1, name: /Detachment/ })).toBeInTheDocument()
-    expect(screen.getByText(/Partie rapide/)).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: new RegExp(T.title) })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: new RegExp(FRAMES.exit) })).not.toBeInTheDocument()
+    const lien = screen.getByRole('link', { name: FRAMES.sheet })
+    expect(lien.className).toBe(buttonClassName('outline', 'sm'))
+    expect(lien).not.toHaveAttribute('aria-label')
+  })
+
+  it('Standard : le retour de l’historique appelle le routeur', async () => {
+    await mountReplayPage()
     fireEvent.click(screen.getByRole('button', { name: FRAMES.back }))
     expect(goBack).toHaveBeenCalledTimes(1)
   })
 
-  it('Plein cadre : « Quitter » (Échap) et le titre, sans retour ni lien vers la fiche', async () => {
+  it('Cinéma : « Quitter » (Échap) et le titre, sans retour ni lien vers la fiche', async () => {
     await mountReplayPage()
-    goToFrame('plein-cadre')
+    goToFrame('cinema')
     expect(screen.getByRole('button', { name: new RegExp(FRAMES.exit) })).toHaveTextContent(FRAMES.escapeKey)
     expect(screen.queryByRole('button', { name: FRAMES.back })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: T.back })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: FRAMES.sheet })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: /Detachment/ })).toBeInTheDocument()
   })
 })
@@ -182,27 +181,19 @@ describe('ReplayPage : les icônes « Cadre du lecteur » de la barre de lecture
     expect(pressed()).toEqual(['standard'])
     goToFrame('cinema')
     expect(pressed()).toEqual(['cinema'])
-    goToFrame('plein-cadre')
-    expect(pressed()).toEqual(['plein-cadre'])
-    // Plein cadre ouvert depuis le Cinéma : « Standard » est deux gestes, et mène bien au Standard.
     goToFrame('standard')
     expect(pressed()).toEqual(['standard'])
     expect(currentFrame(container)).toBe('standard')
   })
 
-  it('« Quitter » rend le cadre d’où l’on vient', async () => {
+  it('« Quitter » rend le Standard', async () => {
     const { container } = await mountReplayPage()
     goToFrame('cinema')
-    goToFrame('plein-cadre')
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(FRAMES.exit) }))
-    expect(currentFrame(container)).toBe('cinema')
-    goToFrame('standard')
-    goToFrame('plein-cadre')
     fireEvent.click(screen.getByRole('button', { name: new RegExp(FRAMES.exit) }))
     expect(currentFrame(container)).toBe('standard')
   })
 
-  it('les icônes sont dans la barre de lecture, jamais dans un en-tête, dans les trois cadres', async () => {
+  it('les icônes sont dans la barre de lecture, jamais dans un en-tête, dans les deux cadres', async () => {
     const { container } = await mountReplayPage()
     for (const frame of FRAME_ORDER) {
       goToFrame(frame)
@@ -215,84 +206,29 @@ describe('ReplayPage : les icônes « Cadre du lecteur » de la barre de lecture
     }
   })
 
-  it('Plein cadre : l’icône courante sort, même pendant un export ; les deux autres restent inertes', async () => {
+  it('Cinéma : l’icône courante sort, même pendant un export ; l’autre reste inerte', async () => {
     const { container } = await mountReplayPage()
     goToFrame('cinema')
-    goToFrame('plein-cadre')
     act(() => requestExportLayout(exportLayoutFor(exportFormatOf('720p'))))
     expect(frameIcon('standard')).toBeDisabled()
-    expect(frameIcon('cinema')).toBeDisabled()
-    expect(frameIcon('plein-cadre')).toBeEnabled()
-    fireEvent.click(frameIcon('cinema'))
-    expect(currentFrame(container)).toBe('plein-cadre')
-    fireEvent.click(frameIcon('plein-cadre'))
+    expect(frameIcon('cinema')).toBeEnabled()
+    fireEvent.click(frameIcon('standard'))
     expect(currentFrame(container)).toBe('cinema')
+    fireEvent.click(frameIcon('cinema'))
+    expect(currentFrame(container)).toBe('standard')
   })
 
-  it('les trois icônes sont inertes pendant un export, et se rouvrent après', async () => {
+  it('les deux icônes sont inertes pendant un export, et se rouvrent après', async () => {
     const { container } = await mountReplayPage()
     goToFrame('cinema')
     act(() => requestExportLayout(exportLayoutFor(exportFormatOf('720p'))))
-    for (const frame of FRAME_ORDER) {
-      const button = frameIcon(frame)
-      expect(button).toBeDisabled()
-      fireEvent.click(button)
-    }
+    const button = frameIcon('standard')
+    expect(button).toBeDisabled()
+    fireEvent.click(button)
     expect(currentFrame(container)).toBe('cinema')
     act(() => requestExportLayout(null))
     goToFrame('standard')
     expect(currentFrame(container)).toBe('standard')
-  })
-})
-
-describe('ReplayPage : la pleine largeur de la coquille suit le Cinéma', () => {
-  const NEXT_API = '/api/v1/players/jgtm/matches/match-2/replay'
-  const pleineLargeur = () => useAppShellStore.getState().fullWidthPage
-
-  afterEach(() => act(() => useAppShellStore.setState({ fullWidthPage: false })))
-
-  it('posée au Cinéma seulement : retirée au Standard et au Plein cadre, jamais posée avant', async () => {
-    await mountReplayPage()
-    expect(pleineLargeur()).toBe(false)
-    goToFrame('cinema')
-    expect(pleineLargeur()).toBe(true)
-    goToFrame('plein-cadre')
-    expect(pleineLargeur()).toBe(false)
-    goToFrame('cinema')
-    expect(pleineLargeur()).toBe(true)
-    goToFrame('standard')
-    expect(pleineLargeur()).toBe(false)
-  })
-
-  it('retirée au démontage de la page', async () => {
-    const { unmount } = await mountReplayPage()
-    goToFrame('cinema')
-    expect(pleineLargeur()).toBe(true)
-    unmount()
-    expect(pleineLargeur()).toBe(false)
-  })
-
-  it('retirée au changement de match (retour au Standard)', async () => {
-    serveDoc(smallDoc())
-    server.use(
-      http.get(`${REPLAY_API}/context`, () => HttpResponse.json(MATCH_CONTEXT)),
-      http.get(NEXT_API, () => HttpResponse.json(smallDoc())),
-      http.get(`${NEXT_API}/context`, () => HttpResponse.json(MATCH_CONTEXT)),
-    )
-    const client = createTestQueryClient()
-    const tree = () => (
-      <QueryClientProvider client={client}>
-        <ReplayPage />
-      </QueryClientProvider>
-    )
-    const view = render(tree())
-    await waitFor(() => expect(view.container.querySelector('canvas')).not.toBeNull())
-    goToFrame('cinema')
-    expect(pleineLargeur()).toBe(true)
-    ROUTE.matchId = 'match-2'
-    view.rerender(tree())
-    expect(currentFrame(view.container)).toBe('standard')
-    expect(pleineLargeur()).toBe(false)
   })
 })
 
@@ -332,7 +268,7 @@ describe('ReplayPage : un cadre sans toile est toujours le Standard', () => {
     expect(frameIcon('standard').getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('rejeu absent après un Cinéma : l’en-tête et le corps du Standard, avec la phrase d’état vide', async () => {
+  it('rejeu absent après le Cinéma : l’en-tête et le corps du Standard, avec la phrase d’état vide', async () => {
     serveDoc(smallDoc())
     server.use(
       http.get(`${REPLAY_API}/context`, () => HttpResponse.json(MATCH_CONTEXT)),
@@ -341,8 +277,8 @@ describe('ReplayPage : un cadre sans toile est toujours le Standard', () => {
     )
     const { view, switchMatch } = mountStable()
     await waitFor(() => expect(view.container.querySelector('canvas')).not.toBeNull())
-    goToFrame('plein-cadre')
-    expect(currentFrame(view.container)).toBe('plein-cadre')
+    goToFrame('cinema')
+    expect(currentFrame(view.container)).toBe('cinema')
 
     switchMatch('match-2')
     expect(await screen.findByText(T.empty)).toBeInTheDocument()
@@ -424,8 +360,8 @@ describe('ReplayPage : l’en-tête du Standard en trois cellules', () => {
     expect(centre.getByRole('group', { name: T.scoreBannerLabel })).toBeInTheDocument()
     const droite = within(headerCell(container, 'droite'))
     expect(droite.queryByRole('group', { name: FRAMES.groupLabel })).not.toBeInTheDocument()
-    expect(droite.queryByRole('button', { name: /^(Standard|Cinéma|Plein cadre)/ })).not.toBeInTheDocument()
-    expect(droite.getByRole('link', { name: T.back })).toHaveTextContent(FRAMES.sheet)
+    expect(droite.queryByRole('button', { name: /^(Standard|Cinéma)/ })).not.toBeInTheDocument()
+    expect(droite.getByRole('link', { name: FRAMES.sheet })).toBeInTheDocument()
   })
 
   it('le score est dans l’en-tête et ne coiffe plus le terrain : il n’est pas dans la scène', async () => {
@@ -439,10 +375,10 @@ describe('ReplayPage : l’en-tête du Standard en trois cellules', () => {
     expect(container.querySelector('section')?.contains(banner)).toBe(false)
   })
 
-  it('Cinéma et Plein cadre, équipes dans la colonne : le score est dans la cellule centrale de l’en-tête, pas sur la toile', async () => {
+  it('Cinéma, équipes dans la colonne : le score est dans la cellule centrale de l’en-tête, pas sur la toile', async () => {
     const { doc, context } = scoredMatch()
     const { container } = await mountReplayPage(doc, context)
-    for (const frame of ['cinema', 'plein-cadre'] as const) {
+    for (const frame of ['cinema'] as const) {
       goToFrame(frame)
       const banner = scoreBanner(container)
       expect(banner).toHaveAttribute('data-replay-score-banner', 'entete')
@@ -462,7 +398,7 @@ describe('ReplayPage : l’en-tête du Standard en trois cellules', () => {
     expect(scoreBanner(container)).toBeNull()
     expect(headerCell(container, 'centre')).toBeEmptyDOMElement()
     expect(within(headerCell(container, 'gauche')).getByRole('button', { name: FRAMES.back })).toBeInTheDocument()
-    expect(within(headerCell(container, 'droite')).getByRole('link', { name: T.back })).toHaveTextContent(FRAMES.sheet)
+    expect(within(headerCell(container, 'droite')).getByRole('link', { name: FRAMES.sheet })).toBeInTheDocument()
   })
 
   it('la grille de l’en-tête réserve la cellule du score : 440 px au centre, deux cellules souples autour', async () => {
@@ -482,21 +418,19 @@ describe('ReplayPage : la page bornée et centrée du Standard', () => {
     expect(BOITE_PAGE_STANDARD_MAX_PX).toBe(COTES_PAGE_STANDARD.contenuMaxPx + 2 * COTES_PAGE_STANDARD.margeLateralePx)
   })
 
-  it('Cinéma et Plein cadre prennent la largeur du corps : aucune largeur maximale posée', async () => {
+  it('le Cinéma prend la largeur du corps : aucune largeur maximale posée', async () => {
     const { container } = await mountReplayPage()
-    for (const frame of ['cinema', 'plein-cadre'] as const) {
-      goToFrame(frame)
-      expect(container.querySelector<HTMLElement>(`[data-replay-body="${frame}"]`)?.style.maxWidth).toBe('')
-    }
+    goToFrame('cinema')
+    expect(container.querySelector<HTMLElement>('[data-replay-body="cinema"]')?.style.maxWidth).toBe('')
   })
 })
 
 describe('ReplayPage : le score change d’en-tête sans remonter la toile', () => {
-  it('Standard, Cinéma, Plein cadre, retour : le score reste dans un en-tête et la toile est la même', async () => {
+  it('Standard, Cinéma, retour : le score reste dans un en-tête et la toile est la même', async () => {
     const { doc, context } = scoredMatch()
     const { container } = await mountReplayPage(doc, context)
     const canvas = container.querySelector('canvas')
-    for (const frame of ['cinema', 'plein-cadre', 'standard', 'cinema', 'standard'] as const) {
+    for (const frame of ['cinema', 'standard', 'cinema', 'standard'] as const) {
       goToFrame(frame)
       expect(scoreBanner(container)).toHaveAttribute('data-replay-score-banner', 'entete')
       expect(container.querySelector('canvas')).toBe(canvas)

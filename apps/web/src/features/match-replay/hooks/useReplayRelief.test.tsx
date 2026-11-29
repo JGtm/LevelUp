@@ -118,7 +118,6 @@ describe('useReplayRelief — le fond posé et proposé', () => {
     expect(result.current.options).toEqual(['plan', 'rendu'])
     expect(mocks.files.mock.calls.at(-1)?.[0]).toBeNull()
     expect(result.current.floor.state).toEqual({ state: 'none' })
-    expect(result.current.lines.available).toBe(false)
   })
 
   it('sans plan ni relief, rien n’est proposé et le rendu est servi', () => {
@@ -144,7 +143,6 @@ describe('useReplayRelief — une ReliefError replie sur le Plan', () => {
     expect(result.current.options).toEqual(['plan', 'rendu'])
     expect(result.current.background?.image).toBe(BASE_IMAGE)
     expect(result.current.floor.state).toEqual({ state: 'none' })
-    expect(result.current.lines.available).toBe(false)
     expect(result.current.linesLayer).toBeNull()
     expect(result.current.meshPercent).toBeNull()
   })
@@ -180,13 +178,6 @@ describe('useReplayRelief — quand l’image des hauteurs est demandée', () =>
     expect(lastRequest()).toEqual({ turns: 3, cut: null, base: '#6b7078', lines: true, masks: false })
   })
 
-  it('sur un fond Plan, allumer les traits la demande, sans teinte ni masque', () => {
-    const { result } = renderHook(() => useReplayRelief(options({ style: 'plan' })))
-    act(() => result.current.lines.onToggle())
-    expect(lastNeedImage()).toBe(true)
-    expect(lastRequest()).toEqual({ turns: 0, cut: null, base: null, lines: true, masks: false })
-  })
-
   it('sur un fond Plan, choisir un étage la demande, avec les masques de la coupe', () => {
     const { result } = renderHook(() => useReplayRelief(options({ style: 'plan' })))
     act(() => result.current.floor.selectRank(2.2))
@@ -200,25 +191,19 @@ describe('useReplayRelief — quand l’image des hauteurs est demandée', () =>
   })
 })
 
-describe('useReplayRelief — les traits du relief, retenus par fond', () => {
-  it('allumés sur le Relief, éteints sur le Plan et le Rendu', () => {
-    const relief = renderHook(() => useReplayRelief(options({ style: 'relief' })))
-    expect(relief.result.current.lines.show).toBe(true)
-    const plan = renderHook(() => useReplayRelief(options({ style: 'plan' })))
-    expect(plan.result.current.lines.show).toBe(false)
-    const rendu = renderHook(() => useReplayRelief(options({ style: 'rendu' })))
-    expect(rendu.result.current.lines.show).toBe(false)
+describe('useReplayRelief — les traits du relief, toujours actifs sur le Relief et absents ailleurs', () => {
+  it('le calque des traits n’existe que sur le fond Relief, sans aucun interrupteur', () => {
+    expect(renderHook(() => useReplayRelief(options({ style: 'relief' }))).result.current.linesLayer).not.toBeNull()
+    expect(renderHook(() => useReplayRelief(options({ style: 'plan' }))).result.current.linesLayer).toBeNull()
+    expect(renderHook(() => useReplayRelief(options({ style: 'rendu' }))).result.current.linesLayer).toBeNull()
   })
 
-  it('un geste sur le Plan ne touche pas le Relief', () => {
-    const plan = renderHook(() => useReplayRelief(options({ style: 'plan' })))
-    act(() => plan.result.current.lines.onToggle())
-    expect(plan.result.current.lines.show).toBe(true)
-    const relief = renderHook(() => useReplayRelief(options({ style: 'relief' })))
-    expect(relief.result.current.lines.show).toBe(true)
-    act(() => relief.result.current.lines.onToggle())
-    expect(relief.result.current.lines.show).toBe(false)
-    expect(renderHook(() => useReplayRelief(options({ style: 'plan' }))).result.current.lines.show).toBe(true)
+  it('une ancienne préférence « traits du relief » enregistrée est ignorée', () => {
+    window.localStorage.setItem('replay-relief-lines.plan', 'true')
+    window.localStorage.setItem('replay-relief-lines.relief', 'false')
+    expect(renderHook(() => useReplayRelief(options({ style: 'plan' }))).result.current.linesLayer).toBeNull()
+    expect(renderHook(() => useReplayRelief(options({ style: 'relief' }))).result.current.linesLayer).not.toBeNull()
+    window.localStorage.clear()
   })
 
   it('le calque des traits porte les traits de la frame, le liseré du fichier et les encres tirées de la base', () => {
@@ -290,12 +275,11 @@ describe('useReplayRelief — la coupe par étage', () => {
     expect(result.current.background?.image).toBe(BASE_IMAGE)
   })
 
-  it('carte sans maillage : l’état le dit, aucune coupe ne s’applique, les traits restent proposés', () => {
+  it('carte sans maillage : l’état le dit, aucune coupe ne s’applique', () => {
     mocks.files.mockReturnValue(ready({ data: reliefData({ width: 40, height: 10, degradations: ['sans-maillage'] }) }))
     const { result } = renderHook(() => useReplayRelief(options({ style: 'plan' })))
     expect(result.current.floor.state).toEqual({ state: 'noMesh' })
     expect(result.current.floor.cut).toBeNull()
-    expect(result.current.lines.available).toBe(true)
   })
 
   it('la part du relief tirée du maillage vient du fichier (pourcentage entier)', () => {
@@ -308,7 +292,7 @@ describe('useReplayRelief — la coupe ne masque AUCUN joueur', () => {
   it('le hook ne rend que des fonds, des traits et des commandes : aucun filtre ni masque de position ou de joueur', () => {
     const { result } = renderHook(() => useReplayRelief(options({ style: 'relief' })))
     act(() => result.current.floor.selectRank(2.2))
-    expect(Object.keys(result.current).sort()).toEqual(['background', 'floor', 'followStep', 'linesLayer', 'lines', 'meshPercent', 'options', 'selected'].sort())
+    expect(Object.keys(result.current).sort()).toEqual(['background', 'floor', 'followStep', 'linesLayer', 'meshPercent', 'options', 'selected'].sort())
     expect(Object.keys(result.current.floor).sort()).toEqual(['cut', 'follow', 'selectAll', 'selectRank', 'setHeight', 'state'])
   })
 })

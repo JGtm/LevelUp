@@ -1,12 +1,14 @@
 /**
- * cotesFeedLine.ts — LES COTES DE LA LIGNE DU FIL : la hauteur d'une ligne, ses colonnes fixes et les
- * tailles de ce qu'elles portent. Source unique : le rendu (grille de la ligne d'élimination, gouttière
- * d'instant des autres formes, pictogrammes) et la classe de rangée (`feedRow.ts`, dont un test tient
- * l'accord) les lisent ici, jamais un nombre répété dans le JSX.
+ * cotesFeedLine.ts — LES COTES DE LA LIGNE DU FIL : la hauteur d'une ligne, ses colonnes et les tailles de
+ * ce qu'elles portent. Source unique : le rendu (grille de la ligne d'élimination, gouttière d'instant des
+ * autres formes, pictogrammes) et la classe de rangée (`feedRow.ts`, dont un test tient l'accord) les lisent
+ * ici, jamais un nombre répété dans le JSX.
  *
- * L'ordre des colonnes d'une ligne d'élimination est : instant, lieu de la victime, tueur, arme,
- * victime, puis les médailles dans le reste de la largeur. La colonne du lieu n'existe que si la carte
- * a des zones nommées ; les autres gardent alors leurs largeurs et leur alignement.
+ * L'ordre des colonnes d'une ligne d'élimination est : instant, lieu de la victime, tueur, arme (suivie des
+ * marques de tir à la tête et de frag parfait), victime, puis les médailles. La colonne du lieu n'existe que
+ * si la carte a des zones nommées ; celle des médailles que si une ligne du match en porte. Instant, lieu,
+ * arme et médailles ont une largeur fixe ; le tueur et la victime se partagent le reste, au prorata du plus
+ * long nom de chacun dans le match (`feedGridShape.ts`) : un nom n'est tronqué que si la place manque.
  */
 
 export const COTES_LIGNE_FIL = Object.freeze({
@@ -19,32 +21,42 @@ export const COTES_LIGNE_FIL = Object.freeze({
   colonnes: Object.freeze({
     instantPx: 30,
     lieuPx: 70,
-    tueurPx: 70,
     armePx: 18,
-    victimePx: 70,
   }),
+  /** Le partage du reste entre le tueur et la victime : leur poids est le plus long nom du match, borné à ces nombres de caractères. */
+  noms: Object.freeze({ caracteresMin: 6, caracteresMax: 20 }),
   /** Gabarit du pictogramme d'une arme dans sa colonne. */
-  arme: Object.freeze({ largeurPx: 18, hauteurPx: 9 }),
+  arme: Object.freeze({
+    largeurPx: 18,
+    hauteurPx: 9,
+    /** Écart entre l'icône de l'arme et chaque marque qui la suit. */
+    marquesEcartPx: 2,
+  }),
   medailles: Object.freeze({
-    /** Côté d'un pictogramme de médaille. */
+    /** Côté d'un pictogramme de médaille (et d'une marque de tir à la tête ou de frag parfait). */
     pictoPx: 13,
     /** Au-delà, un « +N » dit le nombre de médailles de plus ; leurs noms sont en infobulle. */
     pictosMax: 2,
     ecartPx: 3,
     /** Corps du « +N ». */
     tailleResteDemiPx: 10,
+    /** Largeur réservée au « +N ». */
+    resteLargeurPx: 14,
     /** Largeur d'une médaille sans visuel : son texte est tronqué à cette largeur. */
     texteMaxPx: 36,
   }),
 })
 
-/**
- * Le gabarit de colonnes (`grid-template-columns`) d'une ligne d'élimination. `avecLieu` : la carte a
- * des zones nommées, la colonne du lieu est réservée sur CHAQUE ligne (vide quand la zone est inconnue).
- * Les médailles prennent le reste ; `minmax(0, 1fr)` pour que rien ne force la largeur de la ligne.
- */
-export function feedLineColumns(avecLieu: boolean): string {
-  const c = COTES_LIGNE_FIL.colonnes
-  const fixes = [c.instantPx, ...(avecLieu ? [c.lieuPx] : []), c.tueurPx, c.armePx, c.victimePx]
-  return `${fixes.map((px) => `${px}px`).join(' ')} minmax(0, 1fr)`
+/** La largeur de la colonne d'arme : l'icône, puis `marques` pictogrammes de marque (0, 1 ou 2). */
+export function armeColumnPx(marques: number): number {
+  const { arme, medailles } = COTES_LIGNE_FIL
+  return arme.largeurPx + marques * (arme.marquesEcartPx + medailles.pictoPx)
+}
+
+/** La largeur de la colonne des médailles pour une ligne qui en porte au plus `max` : deux pictogrammes, puis « +N » au-delà. */
+export function medailleColumnPx(max: number): number {
+  const m = COTES_LIGNE_FIL.medailles
+  const shown = Math.min(max, m.pictosMax)
+  const pictos = shown * m.pictoPx + Math.max(shown - 1, 0) * m.ecartPx
+  return max > m.pictosMax ? pictos + m.ecartPx + m.resteLargeurPx : pictos
 }

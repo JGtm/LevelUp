@@ -61,7 +61,7 @@ describe('playerInstantView — Alpha, tout est lu, à la fin du match', () => {
     })
   })
 
-  it('les éliminations par arme : classes par compte au match, armes nommées, barre aux parts à l’instant', () => {
+  it('les éliminations par arme : classes par compte au match, armes nommées', () => {
     expect(v.kills?.classes.map((c) => [c.classKey, c.atInstant, c.atMatch])).toEqual([
       ['shoulder', 2, 2],
       ['grenade', 1, 1],
@@ -71,11 +71,6 @@ describe('playerInstantView — Alpha, tout est lu, à la fin du match', () => {
     // La grenade n'est pas nommée par le fil : le référentiel des pictogrammes la nomme.
     expect(v.kills?.classes[1].weapons[0].name).toBe('Fragmentation')
     expect(v.kills?.unclassified).toBeNull()
-    expect(v.kills?.bar).toEqual([
-      { classKey: 'shoulder', share: 0.5 },
-      { classKey: 'grenade', share: 0.25 },
-      { classKey: 'heavy', share: 0.25 },
-    ])
   })
 
   it('tirs et dégâts : tirs estimés au rapport du bilan, précision sur les tirs estimés, armes nommées', () => {
@@ -100,9 +95,9 @@ describe('playerInstantView — Alpha, tout est lu, à la fin du match', () => {
     expect(s?.weapons.map((w) => w.key)).toHaveLength(new Set(s?.weapons.map((w) => w.key)).size)
   })
 
-  it('grenades lancées par type, ramassages d’armes et de grenades', () => {
+  it('grenades lancées par type, ramassages d’armes, de grenades et d’équipement', () => {
     expect(v.grenadesThrown).toEqual([{ name: 'Fragmentation', count: 3 }, { name: 'Plasma', count: 1 }])
-    expect(v.pickups).toEqual({ weapons: 3, grenades: 2 })
+    expect(v.pickups).toEqual({ weapons: 3, grenades: 2, equipment: 1 })
   })
 
   it('équipement : une famille, un pris, un utilisé, aucun perdu', () => {
@@ -150,7 +145,7 @@ describe('playerInstantView — la fiche suit l’image lue', () => {
     })
     expect(v.kills?.classes.map((c) => [c.classKey, c.atInstant])).toEqual([['shoulder', 2], ['grenade', 0], ['heavy', 1]])
     expect(v.grenadesThrown).toEqual([{ name: 'Fragmentation', count: 2 }, { name: 'Plasma', count: 1 }])
-    expect(v.pickups).toEqual({ weapons: 2, grenades: 1 })
+    expect(v.pickups).toEqual({ weapons: 2, grenades: 1, equipment: 1 })
     expect(v.gestures).toEqual({
       sprintMs: 2000, moveMs: null, moveEstimated: false, jumps: 2, jumpsEstimated: true, crouches: null, melee: null, throwStarts: null, gesturesMinimum: false, reloads: null, reloadsMinimum: false,
     })
@@ -187,7 +182,6 @@ describe('playerInstantView — le début du match : des zéros mesurés, pas de
     expect(v.since).toMatchObject({ fda: 0, currentStreak: 0, bestStreak: 0, perfects: 0, respawns: 0, score: 0 })
     expect(v.since?.shield).toMatchObject({ breaks: 0, recharges: 0, differential: 0, matchBreaks: 3 })
     expect(v.kills?.classes.every((c) => c.atInstant === 0 && c.share === null)).toBe(true)
-    expect(v.kills?.bar).toEqual([])
     expect(v.equipment).toEqual([])
     expect(v.shots).toMatchObject({ accuracy: null, damageDealt: 0, damageTaken: 0, weapons: [] })
   })
@@ -195,7 +189,8 @@ describe('playerInstantView — le début du match : des zéros mesurés, pas de
   it('les listes de gestes et les médailles n’ont rien à écrire ; les tirs à la tête sont un zéro mesuré', () => {
     expect(v.since?.headshots).toBe(0)
     expect(v.grenadesThrown).toEqual([])
-    expect(v.pickups).toBeNull()
+    // Les armes et les grenades sans ramassage n'ont pas de ligne ; l'équipement, établi, s'écrit à zéro.
+    expect(v.pickups).toEqual({ weapons: null, grenades: null, equipment: 0 })
     expect(v.medals).toEqual([])
     expect(v.gestures).toBeNull()
   })

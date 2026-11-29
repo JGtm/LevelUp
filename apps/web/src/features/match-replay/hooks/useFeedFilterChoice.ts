@@ -2,7 +2,7 @@
  * useFeedFilterChoice — LE FILTRE DU FIL tel que le panneau « Vue » le règle : les filtres que CE match propose (avec
  * leur nombre de lignes), le filtre appliqué, et le geste qui le change. C'est la même lecture que la colonne du fil
  * (`useFeedView`) — même liste complète, même filtre mémorisé, même repli sur Tout — mais sans l'instant lu : la
- * rubrique « Fil » règle le filtre aussi au Cinéma et au Plein cadre, où la colonne du fil est cachée.
+ * rubrique « Fil » règle le filtre aussi au Cinéma, où la colonne du fil est cachée.
  *
  * LE FILTRE EST UNE PRÉFÉRENCE PARTAGÉE (`useFeedFilter`) : le choix fait ici est celui que la colonne applique, et
  * l'inverse, sans qu'aucun des deux ne connaisse l'autre.

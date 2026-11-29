@@ -4,7 +4,8 @@
  * réapparitions, vie en cours et moyenne des vies, boucliers brisés, recharges complètes et leur différentiel
  * (chacun suivi de son total du match), score et place dans le lobby.
  *
- * Une valeur que la lecture ne donne pas n'a pas de ligne : ni tiret ni texte de remplacement. Le rendu ne lit rien.
+ * Une valeur que la lecture ne donne pas n'a pas de ligne : ni tiret ni texte de remplacement. Sans aucune valeur, la
+ * section s'écrit quand même, avec son texte dans un cadre pointillé. Le rendu ne lit rien.
  */
 import type { ReactNode } from 'react'
 
@@ -13,15 +14,22 @@ import { formatKDA } from '@/lib/formatters/number'
 import { REPLAY_TEXT, type ReplayLocale } from '../../i18n/i18n'
 import { formatCount, formatDifferential, formatDuration } from '../../model/ficheFormat'
 import type { SinceView } from '../../model/playerInstantView'
-import { FicheRow, FicheRows, FicheSection, Note } from './ficheParts'
+import { FicheEmpty, FicheRow, FicheRows, FicheSection, Note } from './ficheParts'
 
 /** Une ligne à écrire quand sa valeur existe ; `null` sinon. */
 function when<T>(value: T | null, write: (v: T) => ReactNode): ReactNode | null {
   return value === null ? null : write(value)
 }
 
-export function FicheDepuisDebut({ since, locale }: { since: SinceView; locale: ReplayLocale }) {
+export function FicheDepuisDebut({ since, locale }: { since: SinceView | null; locale: ReplayLocale }) {
   const t = REPLAY_TEXT[locale].playerInstant
+  if (since === null) {
+    return (
+      <FicheSection title={t.sinceStart}>
+        <FicheEmpty text={t.empty.since} />
+      </FicheSection>
+    )
+  }
   const count = (n: number) => formatCount(n, locale)
   /** La valeur à l'instant, suivie du total du match en texte discret (comme la place suit le score). */
   const withMatchTotal = (atInstant: string, atMatch: string) => (

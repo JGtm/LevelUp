@@ -1,5 +1,5 @@
 /**
- * cotesEnteteScore.ts — L'EN-TÊTE DU CINÉMA ET DU PLEIN CADRE QUAND IL PORTE LE SCORE : trois cellules (retour
+ * cotesEnteteScore.ts — L'EN-TÊTE DU CINÉMA QUAND IL PORTE LE SCORE : trois cellules (retour
  * et titre, bandeau de score, droite), comme celui du Standard, quand les équipes sont dans la colonne.
  *
  * La largeur de la cellule du score est celle du bandeau à l'emplacement `entete` (`cotesBandeauScore`,

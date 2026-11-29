@@ -19,7 +19,6 @@
  */
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
 
-import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 
 import { useFeedFilterChoice } from '../hooks/useFeedFilterChoice'
 import type { ReplayRelief } from '../hooks/useReplayRelief'
@@ -47,10 +46,8 @@ export interface ReplayViewMenuOptions {
   sound: ReplaySound
   /** Ce que le film porte réellement, calque par calque. */
   available: FilmLayerAvailability
-  /** Le fond de carte et son relief (`useReplayRelief`) : fonds proposés, fond retenu, traits, commande d'étage. */
+  /** Le fond de carte et son relief (`useReplayRelief`) : fonds proposés, fond retenu, commande d'étage. */
   relief: ReplayRelief
-  /** Le fond RÉELLEMENT posé : le plan porte déjà les murs, leur calque n'est alors pas proposé. */
-  drawn: MapBackgroundVariant
   /** Le cadre pose le fil des éliminations sur le plan : « Fil posé sur le plan » n'est proposé qu'alors. */
   planFeedAvailable: boolean
   /** Le cadre peut poser la barre de lecture sur le plan : la barre fine n'est proposée qu'alors. */
@@ -88,9 +85,7 @@ function settingsContextOf(o: ReplayViewMenuOptions, feedFilters: readonly strin
     film: o.available,
     planFeedAvailable: o.planFeedAvailable,
     thinBarAvailable: o.thinBarAvailable ?? false,
-    drawn: o.drawn,
     backgroundOptions: relief.options,
-    reliefLinesAvailable: relief.lines.available,
     floor: relief.floor.state.state,
     orientationAvailable: o.orientation.available,
     soundAvailable: o.sound.available,

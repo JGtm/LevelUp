@@ -21,9 +21,6 @@ export interface ReliefText {
   backgroundHint: string
   /** La part du relief tirée du maillage de navigation (D-16), ajoutée à l'infobulle du fond quand elle est connue. */
   backgroundMeshFmt: (percent: number) => string
-  /** L'interrupteur « Traits du relief » : ruptures, courbes de niveau, liseré, retenu par fond. */
-  lines: string
-  linesHint: string
   /** Le groupe « Étage » : titre, (i), « Tout » et ses infobulles. */
   floorTitle: string
   floorInfo: string
@@ -52,9 +49,6 @@ export const FR_RELIEF = {
   backgroundHint:
     'Le terrain vu de dessus, en gris teinté : plus clair plus haut, ombré depuis le haut à gauche de l’écran, découpé à la zone jouable.',
   backgroundMeshFmt: (percent) => `Relief tiré du maillage de navigation sur ${percent} % de la carte.`,
-  lines: 'Traits du relief',
-  linesHint:
-    'Ruptures de hauteur, courbes de niveau sur les pentes et liseré de la zone jouable, nets à tout zoom. Allumés d’office sur le fond Relief, retenus pour chaque fond.',
   floorTitle: 'Étage',
   floorInfo:
     'Coupe du terrain par hauteur : l’étage choisi s’affiche en plein, les étages du dessous pâles, ceux du dessus presque effacés. Aucun joueur n’est masqué.',
@@ -77,9 +71,6 @@ export const EN_RELIEF = {
   backgroundHint:
     'The terrain seen from above, in tinted grey: lighter where higher, shaded from the upper left of the screen, cut to the playable area.',
   backgroundMeshFmt: (percent) => `Relief taken from the navigation mesh on ${percent}% of the map.`,
-  lines: 'Relief lines',
-  linesHint:
-    'Height breaks, contour lines on slopes and an outline of the playable area, sharp at any zoom. On by default with the Relief background, remembered for each background.',
   floorTitle: 'Floor',
   floorInfo:
     'Terrain cut by height: the chosen floor is drawn in full, floors below pale, floors above almost erased. No player is hidden.',

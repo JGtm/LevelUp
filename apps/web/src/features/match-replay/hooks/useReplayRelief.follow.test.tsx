@@ -312,7 +312,7 @@ describe('« Suivre le joueur ouvert » — la coupe ne masque aucun joueur', ()
     const { doc, player } = film(life(1, 'A', 0, 100, () => ({ x: 7, z: HIGH })))
     const hook = followed(doc, player('A'))
     expect(Object.keys(hook.result.current).sort()).toEqual(
-      ['background', 'floor', 'followStep', 'linesLayer', 'lines', 'meshPercent', 'options', 'selected'].sort(),
+      ['background', 'floor', 'followStep', 'linesLayer', 'meshPercent', 'options', 'selected'].sort(),
     )
     expect(Object.keys(hook.result.current.floor).sort()).toEqual(['cut', 'follow', 'selectAll', 'selectRank', 'setHeight', 'state'])
   })

@@ -3,7 +3,8 @@
  * 32 px (`MedalIcon`, image ou découpe de sprites) avec le halo de sa rareté, son nom dessous sur une ligne
  * tronquée, « ×n ». Une rangée centrée qui passe à la ligne.
  *
- * Une médaille sans visuel au référentiel garde son nom : aucune image n'est inventée. Le rendu ne lit rien.
+ * Une médaille sans visuel au référentiel garde son nom : aucune image n'est inventée. Sans médaille, la section
+ * s'écrit avec son texte dans un cadre pointillé. Le rendu ne lit rien.
  */
 import { MedalIcon } from '@/components/ui/MedalIcon'
 import { dropShadowForDifficulty } from '@/lib/medalDifficulty'
@@ -11,7 +12,7 @@ import { dropShadowForDifficulty } from '@/lib/medalDifficulty'
 import { REPLAY_TEXT, type ReplayLocale } from '../../i18n/i18n'
 import { COTES_FICHE_INSTANT } from '../../model/cotesFicheInstant'
 import type { MedalGroup } from '../../model/playerInstantMedals'
-import { FicheSection } from './ficheParts'
+import { FicheEmpty, FicheSection } from './ficheParts'
 
 const C = COTES_FICHE_INSTANT.medailles
 
@@ -48,6 +49,13 @@ function Medal({ medal }: { medal: MedalGroup }) {
 
 export function FicheMedailles({ medals, locale }: { medals: readonly MedalGroup[]; locale: ReplayLocale }) {
   const t = REPLAY_TEXT[locale].playerInstant
+  if (medals.length === 0) {
+    return (
+      <FicheSection title={t.medals}>
+        <FicheEmpty text={t.empty.medals} />
+      </FicheSection>
+    )
+  }
   return (
     <FicheSection title={t.medals}>
       <div className="flex flex-wrap justify-center" style={{ gap: C.ecartPx, paddingTop: C.margeHautePx }}>

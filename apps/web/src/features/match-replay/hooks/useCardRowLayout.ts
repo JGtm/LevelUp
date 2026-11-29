@@ -1,6 +1,6 @@
 /**
- * useCardRowLayout — COMMENT LES ÉQUIPES SE RANGENT, au Cinéma et au Plein cadre : en rangée au-dessus du
- * plan, ou dans la colonne ; et OÙ EST LE SCORE, aux trois cadres (le Standard mesure son corps pour cette seule
+ * useCardRowLayout — COMMENT LES ÉQUIPES SE RANGENT, au Cinéma : en rangée au-dessus du
+ * plan, ou dans la colonne ; et OÙ EST LE SCORE, aux deux cadres (le Standard mesure son corps pour cette seule
  * question). Il mesure le corps du cadre et applique la règle pure de `model/rowLayout.ts`
  * (`dispositionAvecMemoire`) aux camps et aux places du film. Il se souvient de sa dernière décision : la rangée
  * et l'emplacement du score ne basculent qu'au-delà de la marge `MARGE_BASCULE_PX` (la largeur d'une barre de
@@ -10,7 +10,7 @@
  * `largeurRequiseRangee` compare (elle compte les deux marges du cadre, `cotesCorps.ts`). Le hook rend `bodyRef`, que le cadre pose sur
  * le corps (champ `bodyRef` de `ReplayFrameZoneContent`) ; la mesure est lue avant la première peinture, puis
  * suivie par `useObservedWidth` (le redimensionnement de la fenêtre change la largeur du corps). Tant que le
- * corps n'est pas mesuré, ou hors du Cinéma et du Plein cadre (`canPlaceCardRow`), la disposition est la
+ * corps n'est pas mesuré, ou hors du Cinéma (`canPlaceCardRow`), la disposition est la
  * colonne.
  *
  * Le hook ne rend rien : il ne monte ni ne démonte aucun nœud, la page distribue sa décision (disposition,

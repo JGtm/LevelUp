@@ -4,7 +4,7 @@
  * lequel s'applique à ce match, sans jamais réécrire la préférence.
  *
  * DEUX COMMANDES LE RÉGLENT, la colonne du fil (au Standard) et la rubrique « Fil » du panneau « Vue » (aussi au
- * Cinéma et au Plein cadre, où la colonne est cachée) : l'abonnement par clé les fait bouger ensemble.
+ * Cinéma, où la colonne est cachée) : l'abonnement par clé les fait bouger ensemble.
  */
 import { useCallback, useEffect, useState } from 'react'
 

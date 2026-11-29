@@ -22,8 +22,7 @@
  * « SUIVRE LE JOUEUR OUVERT » pose la coupe à la place de l'utilisateur (`useReplayReliefFollow`) : à chaque image
  * lue, l'étage de ses pieds. Un choix manuel (« Tout », pastille, curseur) le coupe.
  *
- * LES TRAITS DU RELIEF sont retenus PAR FOND (`useReliefLines`) : allumés d'office sur le Relief, éteints sur
- * le Plan et le Rendu. Leur calque est cuit hors écran avec les autres (`useReplayStaticLayers`).
+ * LES TRAITS DU RELIEF sont toujours actifs sur le fond Relief, et absents des autres. Leur calque est cuit hors écran avec les autres (`useReplayStaticLayers`).
  */
 import { useCallback, useMemo } from 'react'
 
@@ -31,7 +30,6 @@ import { resolveBackgroundVariant, type MapBackgroundVariant } from '@/lib/repla
 import type { QuarterTurns } from '@/lib/replay/orientation'
 import type { ReliefLinesInput } from '@/lib/replay/relief/reliefLinesLayer'
 import { useMatchReliefSource } from '@/lib/replay/reliefQueries'
-import { useReliefLines } from '@/lib/replay/useReliefLines'
 import { useReliefView, type ReliefViewInks } from '@/lib/replay/useReliefView'
 
 import { composeReliefBackground, floorStateWithRings, type FloorState } from './reliefLogic'
@@ -84,8 +82,6 @@ export interface ReplayRelief {
   options: readonly MapBackgroundVariant[]
   /** La part du relief tirée du maillage (D-16), en pourcentage entier ; `null` quand elle est inconnue. */
   meshPercent: number | null
-  /** L'interrupteur « Traits du relief ». */
-  lines: { available: boolean; show: boolean; onToggle: () => void }
   floor: ReplayFloorState
   /** Les traits à cuire dans le calque statique ; `null` = pas de traits. */
   linesLayer: ReliefLinesInput | null
@@ -97,9 +93,8 @@ export function useReplayRelief(o: ReplayReliefOptions): ReplayRelief {
   const { base, playerSlug = '', matchId = '', scopeKey, style, turns, zRange, ink, follow } = o
   const planAvailable = !!base?.planAvailable
   const offered = !!base?.reliefAvailable
-  // LE FOND VOULU, avant tout échec de lecture : il décide des traits retenus et de ce qu'il faut charger.
+  // LE FOND VOULU, avant tout échec de lecture : il décide des traits et de ce qu'il faut charger.
   const wanted = resolveBackgroundVariant(style, planAvailable, { available: offered, failed: false })
-  const [linesOn, toggleLines] = useReliefLines(wanted)
   const choice = useReplayFloorChoice(scopeKey, follow.player !== null)
   const files = useMatchReliefSource(playerSlug, matchId, offered)
   const view = useReliefView({
@@ -109,7 +104,6 @@ export function useReplayRelief(o: ReplayReliefOptions): ReplayRelief {
     style,
     wanted,
     planAvailable,
-    linesOn,
     turns,
     ink,
     baseImage: base?.image ?? null,
@@ -130,7 +124,6 @@ export function useReplayRelief(o: ReplayReliefOptions): ReplayRelief {
     selected: view.selected,
     options: view.options,
     meshPercent: view.meshPercent,
-    lines: { available: view.linesAvailable, show: linesOn, onToggle: toggleLines },
     floor: { state, cut, selectAll, selectRank, setHeight, follow: { available: follow.player !== null, on: followOn, onToggle } },
     linesLayer: view.linesLayer,
     followStep,

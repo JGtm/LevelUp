@@ -129,8 +129,6 @@ export interface ReplayView {
   mapImage: ReplayMapBackgroundLayer | null
   /** L'orientation EFFECTIVE (choix retenu, sinon Auto) : l'unique point de résolution, lu par tout ce qui tourne avec la carte. */
   turns: QuarterTurns
-  /** Vrai quand l'Auto a tourné le plan (jamais pour un choix retenu) : la barre propose alors de le redresser. */
-  autoTurned: boolean
   /**
    * Les bornes de la scène dans le repère MONDE, avant toute rotation : c'est le repère des
    * données du film (la grille de chaleur s'y accumule). Le cadrage tourné, lui, est
@@ -186,7 +184,7 @@ export function useReplayView({
   const bounds = useMemo(() => sceneBounds(doc, mapImage !== null), [doc, mapImage])
   // L'ORIENTATION EFFECTIVE se décide ICI, sur les bornes du monde et la boîte que l'écran offre (jamais sur
   // la mise en page d'un export : le plan ne se retourne pas pendant qu'on l'enregistre).
-  const { turns, autoTurned } = useResolvedTurns(scopeKey, choice, bounds, width, freeHeight)
+  const turns = useResolvedTurns(scopeKey, choice, bounds, width, freeHeight)
   // LA SCÈNE TOURNÉE : c'est elle, et non la scène du monde, que la hauteur utile, le cadre et le
   // zoom prennent pour référence — une carte tournée d'un quart de tour échange sa largeur et sa
   // hauteur. Les positions du film, elles, ne sont tournées qu'à la projection (`orient`).
@@ -274,5 +272,5 @@ export function useReplayView({
   )
   const screen = useMemo(() => ({ width: screenWidth, height: screenHeight }), [screenWidth, screenHeight])
 
-  return { mapImage, turns, autoTurned, bounds, renderWidth, renderHeight, screen, zRange, canvasView, zoom }
+  return { mapImage, turns, bounds, renderWidth, renderHeight, screen, zRange, canvasView, zoom }
 }

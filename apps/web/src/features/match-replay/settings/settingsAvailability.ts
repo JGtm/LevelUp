@@ -26,15 +26,12 @@ export type FloorAvailability = 'none' | 'noMesh' | 'ready'
 /** Tout ce que le match, le cadre et le fond proposent. */
 export interface SettingsContext {
   film: FilmLayerAvailability
-  /** Le cadre peut poser le fil des éliminations sur le plan (Cinéma, Plein cadre). */
+  /** Le cadre peut poser le fil des éliminations sur le plan (Cinéma). */
   planFeedAvailable: boolean
-  /** Le cadre peut poser la barre de lecture sur le plan (Plein cadre). */
+  /** Le cadre peut poser la barre de lecture sur le plan (Cinéma). */
   thinBarAvailable: boolean
-  /** Le fond RÉELLEMENT posé : le plan porte déjà les murs. */
-  drawn: MapBackgroundVariant
   /** Les fonds que le match offre ; vide, il n'y a pas de choix. */
   backgroundOptions: readonly MapBackgroundVariant[]
-  reliefLinesAvailable: boolean
   floor: FloorAvailability
   orientationAvailable: boolean
   soundAvailable: boolean
@@ -68,9 +65,6 @@ export function isProposed(id: SettingId, c: SettingsContext): boolean {
     case 'chatterIcon': return f.chatter.voice
     case 'chatterVoice': return f.chatter.voice && c.soundAvailable
     case 'bg': return c.backgroundOptions.length > 0
-    case 'reliefLines': return c.reliefLinesAvailable
-    // Le plan porte déjà les murs : poser leur dessin par-dessus n'a pas de sens, le réglage n'est pas proposé.
-    case 'wallPlan': return f.wallPlan && c.drawn !== 'plan'
     case 'floor': return c.floor !== 'none'
     case 'floorFollow': return c.floor === 'ready'
     case 'orientation': return c.orientationAvailable
