@@ -157,11 +157,11 @@ Gate : `go test ./...` et `go vet ./...` dans le clone ; CI du dépôt verte ; `
 
 ## Piste B : serveur LevelUp (Sonnet)
 
-- [ ] B.1 `go get github.com/JGtm/halo-api@v1.1.0` et `make tidy`.
-- [ ] B.2 Obtention, conversion WebP et cache de la grande image selon 0.2, avec tests.
-- [ ] B.3 Champ de l'en-tête et capability selon 0.3 ; OpenAPI ; `make generate-types`. Commit du
+- [x] B.1 `go get github.com/JGtm/halo-api@v1.1.0` et `make tidy`.
+- [x] B.2 Obtention, conversion WebP et cache de la grande image selon 0.2, avec tests.
+- [x] B.3 Champ de l'en-tête et capability selon 0.3 ; OpenAPI ; `make generate-types`. Commit du
   contrat en premier, signalé au pilote (débloque la piste C).
-- [ ] B.4 Tests handlers et service selon 0.6.
+- [x] B.4 Tests handlers et service selon 0.6.
 
 Gate : `go test` des paquets touchés et de `internal/archlint/` ; `go test ./contracttest/...` ;
 golangci-lint sur les paquets touchés (0 nouveau constat) ; `make check-types`.
@@ -650,3 +650,10 @@ Correctifs hors périmètre interdits : noter ici, ne pas traiter.
   (Explorateur, recherche par joueur, Progression, Carrière) ; ajout demandé à la piste B. Aucun tableau
   n'a de sélection de ligne : la variante « sélectionnée » de D-19 est retirée (code sans lecteur) ;
   le survol allège le voile de la cellule `dense` (décision du pilote).
+- Piste B (29/11) : `apps/go-api/internal/assets/wire.go` avale une erreur (`_ = err`) à la création de la
+  table d'index ; `server_apiv1.go` et `domain/title/registry.go` au-delà de 500 lignes, allongés de
+  quelques lignes par la piste. Changement de comportement à faire relire (I.3) : le resolver d'assets ne
+  persiste plus rien quand `netguard.Offline()` (démo).
+- Pilote (29/11) : `go.sum` de `halo-api v1.1.0` calculé en direct ; le proxy public répondait « not
+  found » (panne de son côté vers GitHub, `v1.0.1` servi normalement). `go mod verify` passe. À
+  revérifier par le proxy avant toute poussée (I.2).
