@@ -754,3 +754,53 @@ func TestGetMatchMeta_SnapshotStaleSchemaFallsBackToLive(t *testing.T) {
 		t.Fatalf("forceLive doit etre arme apres une bascule pour schema en retard")
 	}
 }
+
+// TestGetMatchMeta_MapHeroURL : la grande image n'est renseignée que si le titre déclare la
+// capability (option WithMapDerivedImages) ET que la version de la carte est connue. La miniature
+// (MapImageURL) garde sa cascade, option ou non.
+func TestGetMatchMeta_MapHeroURL(t *testing.T) {
+	pdb := newMetaResolveTestPDB(t)
+	ctx := context.Background()
+
+	if _, err := pdb.Player.Exec(ctx, `
+		INSERT INTO shared.match_registry
+			(match_id, start_time, start_time_utc, map_id, map_version_id)
+		VALUES ('m_hero', '2026-05-01 23:00:00', '2026-05-01 23:00:00+00', 'map-x', 'ver-x'),
+		       ('m_nover', '2026-05-01 23:10:00', '2026-05-01 23:10:00+00', 'map-x', NULL)`); err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+
+	cases := []struct {
+		name    string
+		repo    *MatchViewRepo
+		matchID string
+		want    string // vide = nil attendu
+	}{
+		{"option active, version connue", NewMatchViewRepo(pdb, "x").WithMapDerivedImages(true), "m_hero",
+			"/api/v1/assets/maps/halo_infinite/map-x/hero?v=ver-x"},
+		{"option active, version inconnue", NewMatchViewRepo(pdb, "x").WithMapDerivedImages(true), "m_nover", ""},
+		{"option absente", NewMatchViewRepo(pdb, "x"), "m_hero", ""},
+		{"option desactivee", NewMatchViewRepo(pdb, "x").WithMapDerivedImages(false), "m_hero", ""},
+	}
+	for _, c := range cases {
+		meta, err := c.repo.GetMatchMeta(ctx, c.matchID)
+		if err != nil {
+			t.Fatalf("%s : GetMatchMeta: %v", c.name, err)
+		}
+		switch {
+		case c.want == "" && meta.MapHeroURL != nil:
+			t.Errorf("%s : MapHeroURL = %q, want nil", c.name, *meta.MapHeroURL)
+		case c.want != "" && (meta.MapHeroURL == nil || *meta.MapHeroURL != c.want):
+			t.Errorf("%s : MapHeroURL = %v, want %q", c.name, meta.MapHeroURL, c.want)
+		}
+	}
+	// Témoin : la miniature garde sa valeur, avec l'option active comme sans.
+	meta, err := NewMatchViewRepo(pdb, "x").WithMapDerivedImages(true).GetMatchMeta(ctx, "m_hero")
+	if err != nil {
+		t.Fatalf("GetMatchMeta: %v", err)
+	}
+	want := "/api/v1/assets/maps/halo_infinite/map-x/image?v=ver-x"
+	if meta.MapImageURL == nil || *meta.MapImageURL != want {
+		t.Errorf("MapImageURL = %v, want %q (inchangée)", meta.MapImageURL, want)
+	}
+}

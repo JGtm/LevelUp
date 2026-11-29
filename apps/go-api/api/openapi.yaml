@@ -20374,6 +20374,8 @@ components:
         kills:
           format: int64
           type: integer
+        map_thumb_url:
+          type: string
         map_ui:
           type:
             - string
@@ -21742,6 +21744,8 @@ components:
         lead_share:
           format: double
           type: number
+        map_hero_url:
+          type: string
         map_id:
           type: string
         map_image_url:
@@ -27560,6 +27564,8 @@ components:
           type: integer
         map_name:
           type: string
+        map_thumb_url:
+          type: string
         match_id:
           type: string
         mode_ui:
@@ -30027,6 +30033,8 @@ components:
         kills:
           format: int64
           type: integer
+        map_thumb_url:
+          type: string
         map_ui:
           type: string
         match_id:
