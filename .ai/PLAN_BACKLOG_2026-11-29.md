@@ -539,3 +539,8 @@ piste dont la dépendance est close.
   A puis D fusionnées sans conflit, build et vet verts, gates d'intégration en cours. Sous-piste `gestes` rendue et
   recontrôlée (23 tests neufs verts, aucun xuid) ; elle a lu une copie de la base par Python (interdit par le projet,
   sans écriture ni fichier versionné) : rappel fait.
+- 2026-11-29 — six sous-pistes du décodeur rendues : F6 ouverte. Agent d'intégration (Sonnet) dans `dec-v170-f6`
+  (`feat/v1.7.0-f6`) : fusions, décisions appliquées, révisions montées une fois, références régénérées, fragments
+  assemblés (seul écrivain : R-15 levée pour lui), brouillon des notes de version. `replay-equiv` et gate du corpus
+  réservés au pilote. La part décodeur de C.6 (F4.6) attend le compte rendu de la piste C ; si elle ajoute du code, les
+  références se regénèrent une fois de plus avant le tag.
