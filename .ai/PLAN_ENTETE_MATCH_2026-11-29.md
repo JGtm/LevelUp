@@ -662,3 +662,12 @@ Correctifs hors périmètre interdits : noter ici, ne pas traiter.
   pastille d'attente de génération du rejeu gardent des couleurs de thème sur le bandeau sombre (à
   regarder à l'écran). Barre repliée : aux largeurs étroites, résultat, performance et mainmise
   n'apparaissent qu'à partir de `lg`, le rang à partir de `xl` (la carte dépliée garde tout).
+- Revue I.3 (29/11), web : 5 constats (P2 proposés), tous corrigés car trois sont des régressions visibles
+  du lot (survol des icônes de l'Explorateur, débordement du fil d'Ariane en zone étroite, dialogue
+  d'exclusion masqué avec la barre repliée), plus un test manquant et deux fonctions au-delà de
+  80 lignes (règle 5). Serveur : 2 constats P2 ; le 1 (annulation du demandeur qui fige en cache la
+  miniature Discovery au lieu de l'image locale) est corrigé ; le 2 va au backlog : `DownloadBlob` de la
+  brique `halo-api` lit tout le corps sans limite (`infinite/blob.go:123`), le plafond de 16 Mo de
+  `fetcher_discovery_map_variants.go` ne borne pas la mémoire. Hors constat : la fermeture prend ses
+  jetons par `reg.AnyPlayerTokens`, chemin déjà emprunté par `/image` (ADR 0038 à garder en vue).
+  Suites complètes : `go test ./...` vert (gardes archlint et netguard confirmés par le relecteur).
