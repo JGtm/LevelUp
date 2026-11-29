@@ -13,7 +13,8 @@ import { renderWithProviders } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
 import { peindreLePlan } from './planPaint'
-import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { TacticalPlanCard } from './TacticalPlanCard'
+import { REGLAGES as REGLAGES_D_ORIGINE } from './test/reglages'
 import { peindreLaCouche } from './tueursPaint'
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
@@ -42,21 +43,7 @@ const LECTURE: TacticalRaster = {
   points_ignores: 0,
 }
 
-const REGLAGES: ReglagesDuPlan = {
-  question: 'solde',
-  onQuestionChange: () => {},
-  qui: 'moi',
-  onQuiChange: () => {},
-  escouadeDisponible: false,
-  escouadeEnAttente: false,
-  spawn: '',
-  onSpawnChange: () => {},
-  vies: 'depart',
-  onViesChange: () => {},
-  zonesVisibles: true,
-  onZonesVisiblesChange: () => {},
-  grappes: [],
-}
+const REGLAGES = { ...REGLAGES_D_ORIGINE, question: 'solde' as const }
 
 function contribution(extra: Partial<TacticalContribution>): TacticalContribution {
   return {

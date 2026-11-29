@@ -3,10 +3,10 @@
  * tient une zone.
  *
  * Ce que ces tests cadenassent, `useTacticalRaster` MOQUÉ (il porte le catalogue de zones) et l'API moquée :
- *   - la lecture est proposée dans la pilule « Lecture » seulement si le titre déclare `spawn_forecast` ;
+ *   - la lecture est proposée dans la liste « Lecture » du panneau (grisée, avec sa raison, si le titre ne déclare pas `spawn_forecast`) ;
  *   - elle remplace le plan et la colonne de zone ; en revenir rend la carte de placement ;
  *   - sans zone choisie, la requête part avec la zone de SONDE (la référence ne dépend pas de la zone) ; un clic
- *     sur une zone, ou la pilule, la choisit ; un re-clic la retire ;
+ *     sur une zone, ou le panneau, la choisit ; un re-clic la retire ;
  *   - servie : zones teintées, zone tenue hachurée, noms avec écart en points, barres comparées, légende ;
  *   - vide : bloc pointillé avec jauges, plan en gris, référence « pour mémoire », jamais d'action impossible ;
  *   - les zones sont rognées à l'image plan quand la carte en a une, entières sinon.
@@ -21,6 +21,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 
 import type { CarteEffective } from './cockpit.logic'
 import { getTacticalText } from './i18n'
+import { groupe, ouvrirLePanneau } from './test/panneau'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
 
 const get = vi.fn()
@@ -175,36 +176,41 @@ function monter() {
   )
 }
 
-/** Monte la vue et bascule la pilule « Lecture » sur « Réapparitions adverses ». */
+/** Monte la vue et bascule la liste « Lecture » du panneau sur « Réapparitions adverses ». */
 async function ouvrirLaLecture(attendreLesZones = true) {
   monter()
-  fireEvent.change(screen.getByRole('combobox', { name: t.pillReading }), { target: { value: 'reapparitions_adverses' } })
+  fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }), { target: { value: 'reapparitions_adverses' } })
   await screen.findByTestId('tactical-reapp-plan')
   // Les zones ne se peignent qu'une fois la décision de rognage prise (plan chargé, ou absent).
   if (attendreLesZones) await screen.findByTestId('tactical-reapp-zones')
 }
 
-const corpsPostes = () => post.mock.calls.map((c) => c[1] as { match_ids: string[]; coequipiers: string[]; volume_index: number })
+/** Les appels à la lecture des réapparitions : ouvrir le panneau précharge aussi les lectures de placement, qui ne sont pas l'objet de ces tests. */
+const appelsReapparitions = () => post.mock.calls.filter((c) => (c[0] as string).endsWith('/reapparitions-adverses'))
+const corpsPostes = () => appelsReapparitions().map((c) => c[1] as { match_ids: string[]; coequipiers: string[]; volume_index: number })
 const chemin = (volume: number) => document.querySelector(`path[data-zone="${volume}"]`) as SVGPathElement
 
-describe('la pilule « Lecture »', () => {
-  it('propose « Réapparitions adverses » quand le titre déclare spawn_forecast, et pas sinon', () => {
+describe('la liste « Lecture » du panneau', () => {
+  it('propose « Réapparitions adverses » quand le titre déclare spawn_forecast, grisée avec sa raison sinon', () => {
     servirCapabilities(['replay', 'spawn_forecast'])
     const { unmount } = monter()
-    const options = within(screen.getByRole('combobox', { name: t.pillReading })).getAllByRole('option')
+    const options = within(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading })).getAllByRole('option')
     expect(options.at(-1)).toHaveTextContent('Réapparitions adverses')
     unmount()
     servirCapabilities(['replay'])
     monter()
-    expect(within(screen.getByRole('combobox', { name: t.pillReading })).queryByRole('option', { name: 'Réapparitions adverses' })).toBeNull()
+    // Rien n'est masqué : l'option reste proposée, grisée, avec sa raison.
+    const option = within(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading })).getByRole('option', { name: 'Réapparitions adverses' })
+    expect(option).toBeDisabled()
+    expect(option.title).toBe(t.settings.reasons.noForecast)
   })
 
   it('la lecture remplace le plan de placement ; une autre lecture le rend', async () => {
     await ouvrirLaLecture()
     expect(screen.queryByTestId('tactical-plan-canvas')).toBeNull()
     expect(screen.getByTestId('tactical-reapp-colonne')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: t.pillReading })).toHaveValue('reapparitions_adverses')
-    fireEvent.change(screen.getByRole('combobox', { name: t.pillReading }), { target: { value: 'kills' } })
+    expect(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading })).toHaveValue('reapparitions_adverses')
+    fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }), { target: { value: 'kills' } })
     expect(screen.queryByTestId('tactical-reapp-plan')).toBeNull()
     expect(screen.getByTestId('tactical-plan-canvas')).toBeInTheDocument()
   })
@@ -215,7 +221,7 @@ describe('sans zone tenue choisie', () => {
     await ouvrirLaLecture()
     await screen.findByTestId('tactical-reapp-barres')
     expect(corpsPostes()).toEqual([{ match_ids: ['m1', 'm2'], coequipiers: ['x9'], volume_index: 3 }])
-    expect(post.mock.calls[0][0]).toBe('/players/JGtm/tactical/streets/reapparitions-adverses')
+    expect(appelsReapparitions()[0][0]).toBe('/players/JGtm/tactical/streets/reapparitions-adverses')
   })
 
   it('le bloc pointillé dit comment choisir la zone ; les barres sont celles de la référence seule', async () => {
@@ -242,10 +248,10 @@ describe('une zone tenue servie', () => {
     await waitFor(() => expect(screen.getByTestId('tactical-reapp-zone-nom')).toHaveTextContent('Pont'))
   }
 
-  it('un clic sur le plan choisit la zone : la requête repart avec son indice, la pilule la suit', async () => {
+  it('un clic sur le plan choisit la zone : la requête repart avec son indice, la liste la suit', async () => {
     await choisirPont()
     expect(corpsPostes().at(-1)?.volume_index).toBe(7)
-    expect(screen.getByTestId('tactical-reapp-zone-select')).toHaveValue('7')
+    expect(ouvrirLePanneau().getByRole('combobox', { name: t.reappPillHeld })).toHaveValue('7')
   })
 
   it('les barres comparent la tenue (épaisse) et le sans condition (fine), triées sur la tenue', async () => {
@@ -285,14 +291,14 @@ describe('une zone tenue servie', () => {
     await choisirPont()
     fireEvent.click(chemin(7))
     await waitFor(() => expect(screen.getByTestId('tactical-reapp-zone-nom')).toHaveTextContent(t.reappHeldNone))
-    expect(screen.getByTestId('tactical-reapp-zone-select')).toHaveValue('')
+    expect(ouvrirLePanneau().getByRole('combobox', { name: t.reappPillHeld })).toHaveValue('')
     expect(corpsPostes().at(-1)?.volume_index).toBe(3)
   })
 
-  it('la pilule « Zone tenue » choisit une zone au clavier, par nom', async () => {
+  it('la liste « Zone tenue » choisit une zone au clavier, par nom', async () => {
     await ouvrirLaLecture()
     await screen.findByTestId('tactical-reapp-barres')
-    const pilule = screen.getByRole('combobox', { name: t.reappPillHeld })
+    const pilule = ouvrirLePanneau().getByRole('combobox', { name: t.reappPillHeld })
     expect(within(pilule).getAllByRole('option').map((o) => o.textContent)).toEqual([t.reappHeldNone, 'Fosse', 'Hydro', 'Pont'])
     fireEvent.change(pilule, { target: { value: '5' } })
     await waitFor(() => expect(corpsPostes().at(-1)?.volume_index).toBe(5))
@@ -326,7 +332,7 @@ describe('l’état vide', () => {
     reponses[3] = reponse({ etat: 'vide', raison: 'equipe_inconnue', tenue: repartition([], { suffisante: false }) })
     await ouvrirLaLecture()
     await screen.findByTestId('tactical-reapp-barres')
-    fireEvent.change(screen.getByRole('combobox', { name: t.reappPillHeld }), { target: { value: '3' } })
+    fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.reappPillHeld }), { target: { value: '3' } })
     expect(await screen.findByText(t.reappEmptyTeamTitle)).toBeInTheDocument()
     expect(screen.queryByTestId('tactical-reapp-jauge-matchs')).toBeNull()
   })
@@ -341,7 +347,7 @@ describe('l’état vide', () => {
     useTacticalRaster.mockReturnValue({ data: { ...RASTER, zones: [] }, isPending: false, isError: false })
     await ouvrirLaLecture(false)
     expect(await screen.findByText(t.reappEmptyNoZonesTitle)).toBeInTheDocument()
-    expect(post).not.toHaveBeenCalled()
+    expect(appelsReapparitions()).toEqual([])
   })
 })
 
@@ -376,15 +382,15 @@ describe('le rognage au plan', () => {
   })
 })
 
-describe('la pilule « Fond »', () => {
+describe('le fond du panneau', () => {
   it('Plan / Rendu, défaut Plan ; écrit la préférence du rejeu ; le rognage reste sur le plan', async () => {
     window.localStorage.clear()
     await ouvrirLaLecture()
-    const pilule = await screen.findByTestId('tactical-plan-fond-pilule')
-    expect(within(pilule).getByRole('button', { name: RELIEF_VIEW_TEXT.fr.plan })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(within(pilule).getByRole('button', { name: RELIEF_VIEW_TEXT.fr.render }))
+    const fond = groupe('Fond')
+    expect(fond.getByRole('radio', { name: RELIEF_VIEW_TEXT.fr.plan })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(fond.getByRole('radio', { name: RELIEF_VIEW_TEXT.fr.render }))
     expect(window.localStorage.getItem('replay-background-style')).toBe('rendu')
-    expect(within(pilule).getByRole('button', { name: RELIEF_VIEW_TEXT.fr.render })).toHaveAttribute('aria-pressed', 'true')
+    expect(fond.getByRole('radio', { name: RELIEF_VIEW_TEXT.fr.render })).toHaveAttribute('aria-checked', 'true')
     // Le fond affiché est le rendu, les zones restent rognées à l'image plan.
     await waitFor(() =>
       expect(getBlob.mock.calls.map((c) => c[0] as string)).toContain('/players/JGtm/tactical/streets/background.png'),
@@ -392,14 +398,14 @@ describe('la pilule « Fond »', () => {
     expect(screen.getByTestId('tactical-reapp-zones').getAttribute('data-rogne')).toBe('plan')
   })
 
-  it('une carte sans vue plan : pas de pilule', async () => {
+  it('une carte sans relief : « Relief » reste proposé, grisé, avec sa raison', async () => {
     get.mockResolvedValue({ calibration: CALAGE })
     await ouvrirLaLecture()
-    expect(screen.queryByTestId('tactical-plan-fond-pilule')).toBeNull()
+    expect(groupe('Fond').getByRole('radio', { name: RELIEF_VIEW_TEXT.fr.relief })).toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('présente aussi sur la carte de placement', async () => {
+  it('présent aussi sur la carte de placement', async () => {
     monter()
-    expect(await screen.findByTestId('tactical-plan-fond-pilule')).toBeInTheDocument()
+    expect(ouvrirLePanneau().getByRole('radiogroup', { name: 'Fond' })).toBeInTheDocument()
   })
 })

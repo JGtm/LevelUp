@@ -4,7 +4,7 @@
  * remet le filtre de grappe à « Toutes » (l'identifiant d'une grappe n'existe que sous sa valeur).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent } from '@testing-library/react'
 
 import type { TacticalRaster } from '@/lib/api/types'
 import { renderWithProviders } from '@/test/render-utils'
@@ -12,6 +12,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 
 import type { CarteEffective } from './cockpit.logic'
 import { getTacticalText } from './i18n'
+import { groupe, ouvrirLePanneau } from './test/panneau'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
 
 vi.mock('@/lib/api/client', async (importOriginal) => {
@@ -96,63 +97,67 @@ afterEach(() => {
 describe('TacticalAnalysisView — la bascule « Départ / Toutes les vies »', () => {
   it('« Départ » par défaut : la bascule est là, et la lecture ne porte aucun paramètre `vies`', () => {
     monter()
-    expect(screen.getByRole('button', { name: t.livesStart })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: t.livesAll })).toHaveAttribute('aria-pressed', 'false')
+    expect(groupe(t.pillLives).getByRole('radio', { name: t.livesStart })).toHaveAttribute('aria-checked', 'true')
+    expect(groupe(t.pillLives).getByRole('radio', { name: t.livesAll })).toHaveAttribute('aria-checked', 'false')
     expect(dernierParams().vies).toBeUndefined()
   })
 
   it('« Toutes les vies » : le paramètre `vies` rejoint la lecture du plan et le détail de la zone', () => {
     monter()
-    fireEvent.click(screen.getByRole('button', { name: t.livesAll }))
-    expect(screen.getByRole('button', { name: t.livesAll })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(groupe(t.pillLives).getByRole('radio', { name: t.livesAll }))
+    expect(groupe(t.pillLives).getByRole('radio', { name: t.livesAll })).toHaveAttribute('aria-checked', 'true')
     expect(dernierParams().vies).toBe('toutes')
     expect(dernierParamsCellule()?.vies).toBe('toutes')
   })
 
   it('changer de valeur remet le filtre de grappe à « Toutes » : l’identifiant n’existe que sous sa valeur', () => {
     monter()
-    fireEvent.change(screen.getByRole('combobox', { name: t.pillRespawn }), { target: { value: 'g1' } })
+    fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn }), { target: { value: 'g1' } })
     expect(dernierParams().spawn).toBe('g1')
-    fireEvent.click(screen.getByRole('button', { name: t.livesAll }))
+    fireEvent.click(groupe(t.pillLives).getByRole('radio', { name: t.livesAll }))
     expect(dernierParams().spawn).toBeUndefined()
-    expect(screen.getByRole('combobox', { name: t.pillRespawn })).toHaveValue('')
+    expect(ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn })).toHaveValue('')
     // Un clic sur la valeur déjà active ne touche à rien.
-    fireEvent.change(screen.getByRole('combobox', { name: t.pillRespawn }), { target: { value: 'g1' } })
-    fireEvent.click(screen.getByRole('button', { name: t.livesAll }))
+    fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn }), { target: { value: 'g1' } })
+    fireEvent.click(groupe(t.pillLives).getByRole('radio', { name: t.livesAll }))
     expect(dernierParams().spawn).toBe('g1')
   })
 
   it('revenir à « Départ » ne poste de nouveau aucun `vies`', () => {
     monter()
-    fireEvent.click(screen.getByRole('button', { name: t.livesAll }))
-    fireEvent.click(screen.getByRole('button', { name: t.livesStart }))
+    fireEvent.click(groupe(t.pillLives).getByRole('radio', { name: t.livesAll }))
+    fireEvent.click(groupe(t.pillLives).getByRole('radio', { name: t.livesStart }))
     expect(dernierParams().vies).toBeUndefined()
   })
 
   it('lecture « morts » (la lecture par défaut), « Départ » et aucune grappe servie : la bascule reste offerte', () => {
     servirCapabilities(['replay', 'spawn_forecast'])
     monter({ ...RASTER, grappes: [] })
-    expect(screen.queryByRole('combobox', { name: t.pillRespawn })).toBeNull()
-    expect(screen.getByRole('button', { name: t.livesAll })).toBeInTheDocument()
+    // Sans amas, la ligne « Réapparition » reste à sa place et ne propose que « Toutes ».
+    expect(ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn })).toHaveValue('')
+    expect(groupe(t.pillLives).getByRole('radio', { name: t.livesAll })).not.toBeDisabled()
     expect(dernierParams().vies).toBeUndefined()
   })
 
   it('revenir sur « Départ » sans grappe ne retire pas la bascule sous le curseur', () => {
     servirCapabilities(['replay', 'spawn_forecast'])
     monter({ ...RASTER, grappes: [] })
-    fireEvent.click(screen.getByRole('button', { name: t.livesAll }))
+    fireEvent.click(groupe(t.pillLives).getByRole('radio', { name: t.livesAll }))
     expect(dernierParams().vies).toBe('toutes')
-    fireEvent.click(screen.getByRole('button', { name: t.livesStart }))
-    expect(screen.getByTestId('tactical-plan-vies')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: t.livesStart })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(groupe(t.pillLives).getByRole('radio', { name: t.livesStart }))
+    expect(ouvrirLePanneau().getByRole('radiogroup', { name: t.pillLives })).toBeInTheDocument()
+    expect(groupe(t.pillLives).getByRole('radio', { name: t.livesStart })).toHaveAttribute('aria-checked', 'true')
     expect(dernierParams().vies).toBeUndefined()
   })
 
-  it('un titre sans `spawn_forecast` : ni bascule, ni paramètre `vies`, même avec des grappes servies', () => {
+  it('un titre sans `spawn_forecast` : bascule grisée avec sa raison, aucun paramètre `vies`, même avec des grappes servies', () => {
     servirCapabilities(['replay'])
     monter()
-    expect(screen.queryByTestId('tactical-plan-vies')).toBeNull()
-    expect(screen.getByRole('combobox', { name: t.pillRespawn })).toBeInTheDocument()
+    // Rien n'est masqué : « Vies » et « Réapparition » restent à leur place, grisés, avec la raison.
+    const vies = ouvrirLePanneau().getByRole('radiogroup', { name: t.pillLives }).closest('[data-setting]')
+    expect(vies).toHaveAttribute('aria-disabled', 'true')
+    expect(vies).toHaveAttribute('title', t.settings.reasons.noForecast)
+    expect(ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn }).closest('[data-setting]')).toHaveAttribute('aria-disabled', 'true')
     expect(dernierParams().vies).toBeUndefined()
     expect(dernierParamsCellule()?.vies).toBeUndefined()
   })
@@ -161,7 +166,7 @@ describe('TacticalAnalysisView — la bascule « Départ / Toutes les vies »', 
     const en = getTacticalText('en')
     expect([t.pillLives, t.livesStart, t.livesAll]).toEqual(['Vies', 'Départ', 'Toutes les vies'])
     expect([en.pillLives, en.livesStart, en.livesAll]).toEqual(['Lives', 'Start', 'All lives'])
-    expect(t.livesHint).toContain('Toutes les vies')
-    expect(en.livesHint).toContain('All lives')
+    expect(t.settings.hints.lives).toContain('Toutes les vies')
+    expect(en.settings.hints.lives).toContain('All lives')
   })
 })

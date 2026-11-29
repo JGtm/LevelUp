@@ -15,7 +15,9 @@ import { renderWithProviders } from '@/test/render-utils'
 import { getTacticalText } from './i18n'
 import { calloutLabel } from '@/lib/replay/calloutsPaint'
 import { peindreLePlan } from './planPaint'
+import { ouvrirLePanneau } from './test/panneau'
 import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { REGLAGES } from './test/reglages'
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./queries', async (importOriginal) => {
@@ -52,21 +54,6 @@ const ZONES: NonNullable<TacticalRaster['zones']> = [
   { name: '', fr: 'Pont', en: 'Bridge', x: 60, y: 10, z: 5, z_bottom: 4, z_top: 6, volume_index: 2, polygon: [[50, 0], [70, 0], [70, 20], [50, 20]] },
 ]
 
-const REGLAGES: ReglagesDuPlan = {
-  question: 'morts',
-  onQuestionChange: () => {},
-  qui: 'moi',
-  onQuiChange: () => {},
-  escouadeDisponible: false,
-  escouadeEnAttente: false,
-  spawn: '',
-  onSpawnChange: () => {},
-  vies: 'depart',
-  onViesChange: () => {},
-  grappes: [],
-  zonesVisibles: true,
-  onZonesVisiblesChange: () => {},
-}
 
 function rendre(lecture: TacticalRaster, reglages: ReglagesDuPlan = REGLAGES) {
   return renderWithProviders(
@@ -131,17 +118,20 @@ describe('TacticalPlanCard — les zones nommées de la lecture', () => {
 
   it('réglage « Zones nommées » : décoché, le plan ne donne aucune zone au peintre', () => {
     rendre({ ...LECTURE, zones: ZONES }, { ...REGLAGES, zonesVisibles: false })
-    expect(screen.getByRole('button', { name: t.pillZones })).toHaveAttribute('aria-pressed', 'false')
+    expect(ouvrirLePanneau().getByRole('switch', { name: t.pillZones })).toHaveAttribute('aria-checked', 'false')
     expect(vi.mocked(peindreLePlan).mock.calls.at(-1)?.[3].zones).toEqual([])
   })
 
   it('réglage « Zones nommées » : le clic demande l’inversion ; absent quand la lecture n’a aucune zone', () => {
     const onZonesVisiblesChange = vi.fn()
     const { unmount } = rendre({ ...LECTURE, zones: ZONES }, { ...REGLAGES, onZonesVisiblesChange })
-    fireEvent.click(screen.getByRole('button', { name: t.pillZones }))
+    fireEvent.click(ouvrirLePanneau().getByRole('switch', { name: t.pillZones }))
     expect(onZonesVisiblesChange).toHaveBeenCalledWith(false)
     unmount()
     rendre(LECTURE)
-    expect(screen.queryByRole('button', { name: t.pillZones })).toBeNull()
+    // Rien n'est masqué : sans zone, l'interrupteur reste, grisé, avec sa raison.
+    const interrupteur = ouvrirLePanneau().getByRole('switch', { name: t.pillZones })
+    expect(interrupteur).toBeDisabled()
+    expect(interrupteur.closest('[data-setting]')).toHaveAttribute('title', t.settings.reasons.noZones)
   })
 })

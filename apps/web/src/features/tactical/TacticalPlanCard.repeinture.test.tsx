@@ -20,7 +20,8 @@ import { renderWithProviders } from '@/test/render-utils'
 import { getTacticalText } from './i18n'
 import { peindreLePlan } from './planPaint'
 import { ZONES_A_HAUTEUR } from './test/reliefPlan'
-import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { TacticalPlanCard } from './TacticalPlanCard'
+import { REGLAGES } from './test/reglages'
 
 const get = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/api/client', async (importOriginal) => {
@@ -59,21 +60,6 @@ const LECTURE: TacticalRaster = {
   zones: ZONES_A_HAUTEUR,
 }
 
-const REGLAGES: ReglagesDuPlan = {
-  question: 'morts',
-  onQuestionChange: () => {},
-  qui: 'moi',
-  onQuiChange: () => {},
-  escouadeDisponible: false,
-  escouadeEnAttente: false,
-  spawn: '',
-  onSpawnChange: () => {},
-  vies: 'depart',
-  onViesChange: () => {},
-  grappes: [],
-  zonesVisibles: true,
-  onZonesVisiblesChange: () => {},
-}
 
 /** Le plan et de quoi faire changer, un par un, le fond, la zone choisie et les zones nommées. */
 function Banc() {

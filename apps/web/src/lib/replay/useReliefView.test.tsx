@@ -283,7 +283,7 @@ describe('une seule peinture par changement de coupe', () => {
     let source: ReliefFilesSource = SOURCE
     const { result, rerender } = renderHook(() => useReliefView(options({ cut: 2.2, files: source })))
     expect(result.current.surface).not.toBeNull()
-    source = { ...SOURCE, dataKey: ['autre'] }
+    source = { ...SOURCE, dataKey: ['autre'], dataPath: '/autre' }
     mocks.render.mockReturnValue({ status: 'ready', info: null, frame: null, error: null })
     rerender()
     expect(result.current.surface).toBeNull()

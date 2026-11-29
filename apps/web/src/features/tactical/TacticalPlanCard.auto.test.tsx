@@ -15,7 +15,8 @@ import { renderWithProviders } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
 import { peindreLePlan } from './planPaint'
-import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { TacticalPlanCard } from './TacticalPlanCard'
+import { REGLAGES } from './test/reglages'
 
 // Une carte HAUTE : 50 x 100 m.
 const FOND = { originX: 0, originY: 100, widthM: 50, heightM: 100 }
@@ -53,21 +54,6 @@ const LECTURE: TacticalRaster = {
   points_ignores: 0,
 }
 
-const REGLAGES: ReglagesDuPlan = {
-  question: 'morts',
-  onQuestionChange: () => {},
-  qui: 'moi',
-  onQuiChange: () => {},
-  escouadeDisponible: false,
-  escouadeEnAttente: false,
-  spawn: '',
-  onSpawnChange: () => {},
-  vies: 'depart',
-  onViesChange: () => {},
-  grappes: [],
-  zonesVisibles: true,
-  onZonesVisiblesChange: () => {},
-}
 
 function rendre() {
   return renderWithProviders(

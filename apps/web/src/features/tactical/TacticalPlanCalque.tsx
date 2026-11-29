@@ -43,6 +43,8 @@ const ANNEAU_RAYON_CELLULE = 0.75
 export interface CalqueDuPlanProps {
   /** La grille servie, réindexée sur le repère ; `null` = rien à peindre. */
   grid: TacticalGrid | null
+  /** La chaleur est peinte (l'interrupteur du calque) ; éteinte, les zones et les traits se peignent seuls. */
+  chaleur: boolean
   repere: RepereTactique | null
   fenetre: ReplayBounds
   zoom: ReplayZoom
@@ -60,6 +62,7 @@ export interface CalqueDuPlanProps {
 /** CalqueDuPlan — le `<canvas>` des zones nommées et de la chaleur lissée, posé sur le fond, et ses gestes. */
 export function CalqueDuPlan({
   grid,
+  chaleur,
   repere,
   fenetre,
   zoom,
@@ -77,7 +80,7 @@ export function CalqueDuPlan({
   const drag = useReplayDrag(zoom, view)
   useReplayWheelZoom(canvasRef, zoom, view)
   useReplayZoomKeys(canvasRef, zoom) // + / − / 0, plan survolé ou focus dedans
-  const lissee = useMemo(() => (grid ? lisserLaGrille(grid) : null), [grid])
+  const lissee = useMemo(() => (grid && chaleur ? lisserLaGrille(grid) : null), [grid, chaleur])
   const appui = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
@@ -91,7 +94,7 @@ export function CalqueDuPlan({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.clearRect(0, 0, width, height)
-    if (!lissee || !repere) return
+    if (!repere) return
     // L'ENCRE DU TEXTE (`text-foreground` lue par `getComputedStyle`) : contours des zones et repère
     // de la sélection ne disent aucune SIGNIFICATION qu'un jeton sémantique porterait — « ce lieu », « ici ».
     const encre = getComputedStyle(canvas).color

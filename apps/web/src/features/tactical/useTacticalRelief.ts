@@ -29,6 +29,8 @@ import { useTacticalFondVariante } from './useTacticalFondVariante'
 
 /** Ce que les commandes et le plan lisent : la vue du relief, plus le moyen de changer le fond. */
 export interface TacticalRelief extends ReliefView {
+  /** Le style de fond RETENU par l'utilisateur (la clé du rejeu 2D), avant tout repli : `selected` est celui qui est posé. */
+  style: MapBackgroundVariant
   /** Change et retient le style de fond (la clé du rejeu 2D). */
   setStyle: (style: MapBackgroundVariant) => void
 }
@@ -61,5 +63,5 @@ export function useTacticalRelief(playerSlug: string, mapId: string, turns: Quar
     baseImage: element,
     baseIsPlan: base.variante === 'plan',
   })
-  return { ...view, setStyle: setBackgroundStyle }
+  return { ...view, style: backgroundStyle, setStyle: setBackgroundStyle }
 }

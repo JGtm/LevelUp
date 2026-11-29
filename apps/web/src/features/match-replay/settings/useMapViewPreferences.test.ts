@@ -15,6 +15,8 @@ describe('useMapViewPreferences', () => {
     const { result } = renderHook(() => useMapViewPreferences('ridgeline'))
     expect(result.current).toEqual({
       turns: 0,
+      retained: null,
+      setTurns: expect.any(Function),
       backgroundStyle: 'plan',
       setBackgroundStyle: expect.any(Function),
     })
@@ -24,6 +26,17 @@ describe('useMapViewPreferences', () => {
     window.localStorage.setItem('replay-orientation.ridgeline', '3')
     expect(renderHook(() => useMapViewPreferences('ridgeline')).result.current.turns).toBe(3)
     expect(renderHook(() => useMapViewPreferences('streets')).result.current.turns).toBe(0)
+  })
+
+  it('écrit l’orientation de la carte sous la clé du rejeu, et « Auto » l’efface', () => {
+    const { result } = renderHook(() => useMapViewPreferences('ridgeline'))
+    act(() => result.current.setTurns(2))
+    expect(window.localStorage.getItem('replay-orientation.ridgeline')).toBe('2')
+    expect(result.current.retained).toBe(2)
+    expect(result.current.turns).toBe(2)
+    act(() => result.current.setTurns(null))
+    expect(window.localStorage.getItem('replay-orientation.ridgeline')).toBeNull()
+    expect(result.current.retained).toBeNull()
   })
 
   it('ignore l’ancien interrupteur du plan des murs (replay-show-wall-plan), sans erreur', () => {

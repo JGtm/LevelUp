@@ -51,10 +51,14 @@ export function useReliefSurface(input: ReliefSurfaceInput): ReliefSurface | nul
   }, [frame, wantsSurface, relief, appliedCut, baseImage, baseIsPlan, canvases])
 
   // Ajusté PENDANT LE RENDU (patron React « état dérivé »), pas dans un effet : un effet laisserait un rendu avec une surface de retard.
-  const [held, setHeld] = useState<{ source: ReliefFilesSource | null; surface: ReliefSurface } | null>(null)
-  if (fresh !== null && held?.surface !== fresh) setHeld({ source, surface: fresh })
+  // La surface retenue se renouvelle avec la FRAME qui la porte (un état stable), jamais avec l'identité de l'objet : un appelant dont le
+  // fond de base change d'identité à chaque rendu ne ferait que boucler.
+  // La carte se reconnaît à l'adresse de ses données (une chaîne), pas à l'identité de `source`.
+  const carte = source?.dataPath ?? null
+  const [held, setHeld] = useState<{ carte: string | null; surface: ReliefSurface } | null>(null)
+  if (fresh !== null && (held === null || held.carte !== carte || held.surface.frame !== fresh.frame)) setHeld({ carte, surface: fresh })
   else if (!wantsSurface && held !== null) setHeld(null)
 
   if (fresh !== null) return fresh
-  return wantsSurface && held !== null && held.source === source ? held.surface : null
+  return wantsSurface && held !== null && held.carte === carte ? held.surface : null
 }

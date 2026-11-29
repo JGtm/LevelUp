@@ -7,8 +7,9 @@
  *     échec (lecture, périmètre) et composition impossible → le message SUR le fond ; relecture →
  *     l'ancien calque et la légende estompés sous « Mise à jour… » ; carte hors du filtre → la
  *     dire, sans lecture ; sans carte encore → cadre au rapport par défaut, sans titre ;
- *   - le bandeau : nom de la carte, aide ⓘ, pilules « Lecture » (ordre des lectures),
- *     « Joueurs » (« Escouade » cliquable sans composition, qui demande le sélecteur), « Réapparition » ;
+ *   - le bandeau (nom de la carte, aide ⓘ, résumé) et le panneau des réglages : la liste « Lecture » (ordre des lectures),
+ *     « Joueurs » (« Escouade » grisé sans composition, avec sa raison), « Réapparition » (l'orientation, les calques et la remise à zéro :
+ *     `TacticalSettingsPanel.test.tsx`) ;
  *   - le bandeau d'état des lectures d'artefact ; les trois états vides en titre seul ;
  *   - la rampe verticale : une unité par lecture, divergente pour les lectures signées.
  *
@@ -20,12 +21,14 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import type { UseQueryResult } from '@tanstack/react-query'
 
 import type { TacticalRaster } from '@/lib/api/types'
+import { CHILD_CLASS } from '@/components/settings-panel/settingRowStyle'
 import { fitCanvasHeight, VIEWPORT_BOTTOM_MARGIN } from '@/features/match-replay/hooks/useReplayViewport'
 import { renderWithProviders } from '@/test/render-utils'
 
 import type { CarteEffective } from './cockpit.logic'
 import { getTacticalText } from './i18n'
 import { MORT_COMPLETE } from './mort.fixtures'
+import { groupe, ouvrirLePanneau } from './test/panneau'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
 import { PLAN_ASPECT_DEFAUT } from './tacticalView.logic'
 
@@ -109,7 +112,6 @@ function renderVue(
     perimetreEnEchec?: boolean
     coequipiersInconnus?: string[] | null
     coequipiers?: string[]
-    onDemandeComposition?: (enCours: boolean) => void
   } = {},
 ) {
   const { carte = LUE, mapName = 'Ruelles', coequipiers = [], ...reste } = options
@@ -261,99 +263,107 @@ describe('TacticalAnalysisView — le cadre du fond', () => {
   })
 })
 
-describe('TacticalAnalysisView — le bandeau', () => {
-  it('le nom de la carte, l’aide ⓘ et la pilule « Lecture » dans l’ordre des lectures', () => {
+describe('TacticalAnalysisView — le bandeau et le panneau des réglages', () => {
+  it('le bandeau porte le nom de la carte, l’aide ⓘ, le résumé de ce qui est dessiné et un bouton en icône seule', () => {
     mockRaster({ data: RASTER_NOMINAL })
     renderVue()
     const titre = screen.getByTestId('tactical-plan-title')
     expect(titre).toHaveTextContent('Ruelles')
     expect(within(titre).getByRole('button')).toBeInTheDocument()
-    const lecture = screen.getByRole('combobox', { name: t.pillReading })
+    expect(screen.getByTestId('tactical-plan-resume')).toHaveTextContent('Morts · Moi')
+    // Le nom accessible dit aussi quand les réglages diffèrent de ceux d'origine (ici, l'orientation retenue pour la carte).
+    const bouton = screen.getByRole('button', { name: /^Réglages du plan/ })
+    expect(bouton.textContent).toBe('')
+    // Plus de pilule éparpillée dans le bandeau : tout se règle dans le panneau.
+    expect(screen.queryByTestId('tactical-plan-pills')).toBeNull()
+    expect(screen.queryByRole('combobox', { name: t.pillReading })).toBeNull()
+  })
+
+  it('le panneau a trois rubriques, ouvertes par le bouton, fermées par Échap, et le bouton reprend le focus', () => {
+    mockRaster({ data: RASTER_NOMINAL })
+    renderVue()
+    const panneau = ouvrirLePanneau()
+    for (const rubrique of ['Lecture', 'Carte', 'Calques']) expect(panneau.getByRole('region', { name: rubrique })).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: t.settings.panelTitle })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Réglages du plan/ })).toHaveFocus()
+  })
+
+  it('la liste « Lecture » suit l’ordre des lectures, « Réapparitions adverses » la ferme', () => {
+    mockRaster({ data: RASTER_NOMINAL })
+    renderVue()
+    const lecture = ouvrirLePanneau().getByRole('combobox', { name: t.pillReading })
     const options = within(lecture).getAllByRole('option').map((o) => o.getAttribute('value'))
-    // « Réapparitions adverses » ferme la liste : le titre déclare `spawn_forecast` (permissif tant que le bootstrap manque).
+    // Le titre déclare `spawn_forecast` (permissif tant que le bootstrap manque).
     expect(options).toEqual(['morts', 'kills', 'solde', 'gagne', 'temps', 'routes', 'isole', 'reapparitions_adverses'])
   })
 
   /** Le `qui` de la dernière lecture demandée. */
   const dernierQui = () => (useTacticalRaster.mock.calls.at(-1)?.[2] as { qui: string }).qui
 
-  it('« Joueurs » : Moi pressé, « Escouade » CLIQUABLE sans composition, aucun texte d’attente', () => {
+  it('« Joueurs » : Moi choisi, « Escouade » GRISÉ sans composition, avec sa raison, et aucun texte d’attente', () => {
     mockRaster({ data: RASTER_NOMINAL })
     renderVue()
-    const joueurs = screen.getByRole('group', { name: t.pillPlayers })
-    expect(within(joueurs).getByRole('button', { name: t.whoMe })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(joueurs).getByRole('button', { name: t.whoSquad })).not.toBeDisabled()
-    expect(screen.queryByTestId('tactical-escouade-attente')).toBeNull()
-  })
-
-  it('clic sur « Escouade » SANS composition : demande le sélecteur, texte visible, lecture sur « Moi »', () => {
-    mockRaster({ data: RASTER_NOMINAL })
-    const demande = vi.fn()
-    renderVue({ onDemandeComposition: demande })
-    fireEvent.click(screen.getByRole('button', { name: t.whoSquad }))
-    expect(demande).toHaveBeenLastCalledWith(true)
-    expect(screen.getByTestId('tactical-escouade-attente')).toHaveTextContent('Aucune composition choisie')
-    expect(screen.getByRole('button', { name: t.whoSquad })).toHaveAttribute('aria-pressed', 'false')
+    const joueurs = groupe(t.pillPlayers)
+    expect(joueurs.getByRole('radio', { name: t.whoMe })).toHaveAttribute('aria-checked', 'true')
+    const escouade = joueurs.getByRole('radio', { name: t.whoSquad })
+    expect(escouade).toHaveAttribute('aria-disabled', 'true')
+    expect(escouade.title).toBe(t.settings.reasons.noSquad)
+    fireEvent.click(escouade)
     expect(dernierQui()).toBe('moi')
-    // Quitter l'angle lève la demande et le texte.
-    fireEvent.click(screen.getByRole('button', { name: t.whoOpponents }))
-    expect(demande).toHaveBeenLastCalledWith(false)
+    expect(joueurs.getByRole('radio', { name: t.whoMe })).toHaveAttribute('aria-checked', 'true')
     expect(screen.queryByTestId('tactical-escouade-attente')).toBeNull()
   })
 
-  it('clic sur « Escouade » AVEC une composition : l’angle s’applique, aucune demande', () => {
+  it('« Escouade » AVEC une composition : l’angle s’applique', () => {
     mockRaster({ data: RASTER_NOMINAL })
-    const demande = vi.fn()
-    renderVue({ coequipiers: ['xuid(42)'], onDemandeComposition: demande })
-    fireEvent.click(screen.getByRole('button', { name: t.whoSquad }))
-    expect(screen.getByRole('button', { name: t.whoSquad })).toHaveAttribute('aria-pressed', 'true')
+    renderVue({ coequipiers: ['xuid(42)'] })
+    const escouade = groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad })
+    expect(escouade).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(escouade)
+    expect(escouade).toHaveAttribute('aria-checked', 'true')
     expect(dernierQui()).toBe('escouade')
-    expect(demande).toHaveBeenLastCalledWith(false)
-    expect(screen.queryByTestId('tactical-escouade-attente')).toBeNull()
   })
 
-  it('« Escouade » demandé PUIS composition choisie : l’angle s’applique sans second clic', () => {
+  it('« Escouade » retenu PUIS composition vidée : la lecture reste sur « Moi » ; rechoisie, l’angle revient', () => {
     mockRaster({ data: RASTER_NOMINAL })
-    const vue = renderVue()
-    fireEvent.click(screen.getByRole('button', { name: t.whoSquad }))
-    expect(dernierQui()).toBe('moi')
-    vue.rerender(
-      <TacticalAnalysisView
-        playerSlug="JGtm"
-        carte={LUE}
-        mapName="Ruelles"
-        locale="fr"
-        t={t}
-        matchIds={['m1', 'm2']}
-        coequipiers={['xuid(42)']}
-      />,
+    const monter = (coequipiers: string[]) => (
+      <TacticalAnalysisView playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1', 'm2']} coequipiers={coequipiers} />
     )
+    const vue = renderVue({ coequipiers: ['xuid(42)'] })
+    fireEvent.click(groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad }))
     expect(dernierQui()).toBe('escouade')
-    expect(screen.getByRole('button', { name: t.whoSquad })).toHaveAttribute('aria-pressed', 'true')
+    vue.rerender(monter([]))
+    expect(dernierQui()).toBe('moi')
+    vue.rerender(monter(['xuid(42)']))
+    expect(dernierQui()).toBe('escouade')
   })
 
-  it('« Réapparition » : « Toutes » puis les grappes de la lecture', () => {
+  it('« Réapparition » : « Toutes » puis les grappes de la lecture, enfant de « Vies »', () => {
     mockRaster({ data: RASTER_NOMINAL })
     renderVue()
-    const reapparition = screen.getByRole('combobox', { name: t.pillRespawn })
+    const reapparition = ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn })
     expect(within(reapparition).getAllByRole('option').map((o) => o.textContent)).toEqual([t.pillRespawnAll, 'Base Rouge'])
+    expect(reapparition.closest('[data-setting]')?.className).toContain(CHILD_CLASS)
+    expect(ouvrirLePanneau().getByRole('radiogroup', { name: t.pillLives }).closest('[data-setting]')?.className).not.toContain(CHILD_CLASS)
   })
 
-  it('« Réapparition » : absente sans amas ni filtre, gardée quand un filtre est posé', () => {
+  it('« Réapparition » : sans amas, la ligne reste à sa place avec « Toutes » seul ; un filtre posé reste réglable', () => {
     mockRaster({ data: { ...RASTER_NOMINAL, grappes: [] } })
     const { unmount } = renderVue()
-    expect(screen.queryByRole('combobox', { name: t.pillRespawn })).toBeNull()
+    const sans = ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn })
+    expect(within(sans).getAllByRole('option').map((o) => o.textContent)).toEqual([t.pillRespawnAll])
     unmount()
 
-    // Filtre posé : la lecture filtrée peut ne plus montrer d'amas, la pilule reste pour l'ôter.
+    // Filtre posé : la lecture filtrée peut ne plus montrer d'amas, la ligne reste pour l'ôter.
     useTacticalRaster.mockImplementation(((_slug: string, _map: string, params: { spawn?: string }) => ({
       data: { ...RASTER_NOMINAL, grappes: params.spawn ? [] : RASTER_NOMINAL.grappes },
       isPending: false,
       isError: false,
     })) as never)
     renderVue()
-    fireEvent.change(screen.getByRole('combobox', { name: t.pillRespawn }), { target: { value: 'g1' } })
-    expect(screen.getByRole('combobox', { name: t.pillRespawn })).toBeInTheDocument()
+    fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn }), { target: { value: 'g1' } })
+    expect(ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn })).toBeInTheDocument()
   })
 
   it('bandeau d’état des lectures d’artefact : les matchs en attente se disent', () => {
@@ -406,7 +416,7 @@ describe('TacticalAnalysisView — la zone choisie', () => {
       // (25 ; 35) px sur un plan de 100 x 50 m : x = 25 m, y = 50 − 35 = 15 m → cellule (2, 1).
       fireEvent.click(screen.getByTestId('tactical-plan-canvas'), { clientX: 25, clientY: 35 })
       expect(derniereZone()).toEqual({ col: 2, lig: 1, pas_m: 10 })
-      fireEvent.change(screen.getByRole('combobox', { name: t.pillReading }), { target: { value: 'kills' } })
+      fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }), { target: { value: 'kills' } })
       expect(derniereZone()).toEqual({ col: 5, lig: 2, pas_m: 10 })
     } finally {
       largeur.mockRestore()
@@ -462,24 +472,30 @@ describe('TacticalAnalysisView — la zone choisie', () => {
 
     it('Échap dans un champ de saisie n’écarte pas la zone', () => {
       avecPlan(() => {
-        fireEvent.keyDown(screen.getByRole('combobox', { name: t.pillReading }), { key: 'Escape' })
+        const champ = ouvrirLePanneau().getByRole('combobox', { name: t.pillReading })
+        champ.focus()
+        // Échap ferme d'abord le panneau (la couche du dessus) ; la zone reste, et une seconde frappe, hors du champ, l'écarte.
+        fireEvent.keyDown(champ, { key: 'Escape' })
+        expect(screen.queryByRole('dialog', { name: t.settings.panelTitle })).toBeNull()
         expect(derniereZone()).toEqual({ col: 5, lig: 2, pas_m: 10 })
+        fireEvent.keyDown(window, { key: 'Escape' })
+        expect(derniereZone()).toBeNull()
       })
     })
 
     it('changer de lecture ramène la présélection de la zone la plus chaude', () => {
       avecPlan(() => {
         fireEvent.keyDown(window, { key: 'Escape' })
-        fireEvent.change(screen.getByRole('combobox', { name: t.pillReading }), { target: { value: 'kills' } })
+        fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }), { target: { value: 'kills' } })
         expect(derniereZone()).toEqual({ col: 5, lig: 2, pas_m: 10 })
       })
     })
   })
 
   it.each([
-    ['« Joueurs »', () => fireEvent.click(screen.getByRole('button', { name: t.whoOpponents }))],
-    ['« Réapparition »', () => fireEvent.change(screen.getByRole('combobox', { name: t.pillRespawn }), { target: { value: 'g1' } })],
-    ['« Vies »', () => fireEvent.click(screen.getByRole('button', { name: t.livesAll }))],
+    ['« Joueurs »', () => fireEvent.click(groupe(t.pillPlayers).getByRole('radio', { name: t.whoOpponents }))],
+    ['« Réapparition »', () => fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillRespawn }), { target: { value: 'g1' } })],
+    ['« Vies »', () => fireEvent.click(groupe(t.pillLives).getByRole('radio', { name: t.livesAll }))],
   ])('changer %s revient à la zone la plus chaude', (_reglage, changer) => {
     mockRaster({ data: RASTER_NOMINAL })
     const largeur = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(100)

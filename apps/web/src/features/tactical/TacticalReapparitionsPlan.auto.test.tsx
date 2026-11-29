@@ -14,6 +14,7 @@ import { renderWithProviders } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
 import { TacticalReapparitionsPlan } from './TacticalReapparitionsPlan'
+import { REGLAGES } from './test/reglages'
 
 // Une carte HAUTE : 50 x 100 m.
 const FOND = { originX: 0, originY: 100, widthM: 50, heightM: 100 }
@@ -63,7 +64,7 @@ function rendre() {
       inconnus={null}
       modele={null}
       zones={[]}
-      pilule={null}
+      reglages={REGLAGES}
       zonesProposees={[]}
       choisie={null}
       onChoisir={() => {}}

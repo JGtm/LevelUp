@@ -27,6 +27,7 @@ import type { TacticalRaster } from '@/lib/api/types'
 import { createTestQueryClient } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
+import { ouvrirLePanneau } from './test/panneau'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
 
 const get = vi.fn()
@@ -163,7 +164,7 @@ describe('TacticalAnalysisView — le fond de carte ne se démonte jamais après
 
     repondre = (corps) =>
       corps.question === 'kills' ? kills.promesse : Promise.resolve(raster('morts', 5))
-    fireEvent.change(screen.getByRole('combobox', { name: t.pillReading }), {
+    fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }), {
       target: { value: 'kills' },
     })
     await waitFor(() =>

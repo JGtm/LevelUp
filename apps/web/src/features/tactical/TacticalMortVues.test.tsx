@@ -24,7 +24,8 @@ import { peindreLaScene } from './coequipiersPaint'
 import { getTacticalText } from './i18n'
 import { BILAN, FRAG, MORT_COMPLETE, SEQUENCE } from './mort.fixtures'
 import { peindreLePlan } from './planPaint'
-import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { TacticalPlanCard } from './TacticalPlanCard'
+import { REGLAGES } from './test/reglages'
 import { TacticalZoneCard } from './TacticalZoneCard'
 import { peindreLaCouche } from './tueursPaint'
 import type { LectureDeSequence } from './useLectureDeSequence'
@@ -77,11 +78,6 @@ const LECTURE: TacticalRaster = {
   pas_m: 10, echelle: { p50: 1, p95: 5, borne: 5, n_cellules: 1, symetrique: false },
   cellules: [CELLULE], grappes: [],
   matchs_filtres: 50, matchs_retenus: 45, matchs_victoire: 20, matchs_defaite: 25, matchs_en_attente: 0, points_ignores: 0,
-}
-const REGLAGES: ReglagesDuPlan = {
-  question: 'morts', onQuestionChange: () => {}, qui: 'moi', onQuiChange: () => {},
-  escouadeDisponible: false, escouadeEnAttente: false, spawn: '', onSpawnChange: () => {}, vies: 'depart', onViesChange: () => {}, grappes: [],
-  zonesVisibles: true, onZonesVisiblesChange: () => {},
 }
 
 const DETAIL: TacticalCelluleReponse = {

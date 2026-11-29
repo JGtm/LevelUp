@@ -1,6 +1,6 @@
 /**
  * TacticalReapparitionsPlan — la carte du plan de la lecture « Réapparitions adverses » : bandeau (nom de la
- * carte, aide ⓘ, pilules « Lecture » et « Zone tenue »), fond de carte, couche des zones teintées
+ * carte, aide ⓘ, bouton des réglages), fond de carte, couche des zones teintées
  * (`TacticalReapparitionsZones`), noms et parts des zones principales, et légende en bas.
  *
  * LE FOND ET SON CADRAGE SONT CEUX DE LA CARTE DU PLAN (`TacticalPlanFond`, `cadrageDuFond`, orientation
@@ -10,7 +10,7 @@
  * L'ÉTAT VIDE : le plan reste, les zones passent en gris (répartition sans condition) et une note pointillée
  * dit ce qui manque ; l'explication complète et les jauges sont dans la colonne de droite.
  */
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useMemo, useRef } from 'react'
 
 import { SectionCard } from '@/components/ui/section-card'
 import { titleWithInfo } from '@/components/ui/title-with-info'
@@ -22,18 +22,19 @@ import { zonesInCut } from '@/lib/replay/reliefViewLogic'
 
 import type { TacticalText } from './i18n'
 import { cadrageDuFond, MARGE_LEGENDE, type EtatDuPlan } from './plan.logic'
-import { PILULE, ETIQUETTE } from './pilules'
 import { useTacticalMapBackgroundFrame } from './queries'
 import type { PlanDuRognage } from './queriesReapparitions'
 import {
   cadreDeLaCouche,
   formaterLaPart,
+  LECTURE_REAPPARITIONS,
   lignesEtiquetees,
   positionDeLEtiquette,
   type LectureReapparitions,
   type ZoneProposee,
 } from './reapparitions.logic'
-import { TacticalPilulesFond } from './TacticalPilulesFond'
+import { TacticalSettings } from './TacticalSettings'
+import type { ReglagesDuPlan } from './TacticalPlanCard'
 import { PuceDEcart } from './TacticalReapparitionsPuce'
 import { TacticalReapparitionsZones } from './TacticalReapparitionsZones'
 import { AvisSurLeFond, IndicateurDeLecture } from './TacticalPlanAvis'
@@ -59,8 +60,8 @@ export interface TacticalReapparitionsPlanProps {
   modele: LectureReapparitions | null
   /** Les zones nommées de la carte, normalisées une fois par la vue (`normalizeCalloutZones`). */
   zones: readonly CalloutZoneReady[]
-  /** La pilule « Lecture » (partagée avec la carte du plan). */
-  pilule: ReactNode
+  /** Les réglages du plan, tenus par la vue (le panneau est celui de la carte du plan). */
+  reglages: ReglagesDuPlan
   zonesProposees: readonly ZoneProposee[]
   choisie: number | null
   onChoisir: (volumeIndex: number | null) => void
@@ -78,7 +79,7 @@ export function TacticalReapparitionsPlan({
   inconnus,
   modele,
   zones,
-  pilule,
+  reglages,
   zonesProposees,
   choisie,
   onChoisir,
@@ -89,7 +90,7 @@ export function TacticalReapparitionsPlan({
   const carteRef = useRef<HTMLDivElement>(null)
   const cadreRef = useRef<HTMLDivElement>(null)
   // L'orientation est celle du rejeu 2D ; sans choix retenu (Auto), la règle du rejeu s'applique à la zone de ce plan.
-  const { turns, hauteurMax, zoneRef } = useOrientationDuPlan(mapId, dimensionsDuPlan(cadreFond, lue?.bornes), carteRef, cadreRef)
+  const { turns, hauteurMax, zoneRef, orientation } = useOrientationDuPlan(mapId, dimensionsDuPlan(cadreFond, lue?.bornes), carteRef, cadreRef)
   const repere = useMemo(() => (lue ? repereDuPlan(cadreFond, lue.bornes, lue.pas_m, turns) : null), [cadreFond, lue, turns])
   // La scène et la fenêtre du plan (1x : la carte entière) : le MÊME cadrage que la carte de placement.
   const { scene, fenetre } = useCadrageDuPlan(repere, cadreFond, turns)
@@ -113,15 +114,24 @@ export function TacticalReapparitionsPlan({
         label={titre || undefined}
         titleAdornment={titleWithInfo(info, {
           trailing: (
-            <span className="flex flex-wrap items-center gap-2" data-testid="tactical-plan-pills">
-              {pilule}
-              <PiluleZoneTenue t={t} zones={zonesProposees} horsCoupe={horsCoupe} choisie={choisie} onChoisir={onChoisir} />
-              <TacticalPilulesFond locale={locale} relief={relief} />
+            <span className="flex items-center gap-2">
               {modele && (
                 <span className="whitespace-nowrap text-[11.5px] font-normal text-muted-foreground">
                   {t.reappMeta(modele.reference.matchs, modele.reference.reapparitions)}
                 </span>
               )}
+              <TacticalSettings
+                t={t}
+                locale={locale}
+                reglages={reglages}
+                lecture={LECTURE_REAPPARITIONS}
+                relief={relief}
+                orientation={orientation}
+                zonesDisponibles={zones.length > 0}
+                zoneChoisie={false}
+                calquesSansHauteur={[]}
+                tenue={{ zones: zonesProposees, horsCoupe, choisie, onChoisir }}
+              />
             </span>
           ),
           testId: 'tactical-plan-title',
@@ -178,50 +188,6 @@ function zonesHorsCoupe(zones: readonly CalloutZoneReady[], gardees: readonly Ca
   if (gardees === zones) return new Set()
   const restent = new Set(gardees.map((z) => z.volumeIndex))
   return new Set(zones.filter((z) => !restent.has(z.volumeIndex)).map((z) => z.volumeIndex))
-}
-
-/**
- * PiluleZoneTenue — la pilule « Zone tenue » : le choix de la zone, au clavier comme à la souris.
- *
- * LA COUPE PAR ÉTAGE NE DÉFAIT PAS LE CHOIX : la zone tenue pilote la lecture (la répartition, la colonne de droite),
- * et un curseur qui glisse croiserait des étages sans que l'on veuille la perdre. Quand la coupe retire du plan la zone
- * choisie, la pilule le DIT (« … (hors de l'étage affiché) », grisée, avec son explication) au lieu de la présenter
- * comme tenue alors que ni sa teinte ni son étiquette ne sont à l'écran ; lever la coupe ou choisir son étage la rend.
- */
-function PiluleZoneTenue({
-  t,
-  zones,
-  horsCoupe,
-  choisie,
-  onChoisir,
-}: {
-  t: TacticalText
-  zones: readonly ZoneProposee[]
-  horsCoupe: ReadonlySet<number>
-  choisie: number | null
-  onChoisir: (volumeIndex: number | null) => void
-}) {
-  const choisieHorsCoupe = choisie !== null && horsCoupe.has(choisie)
-  return (
-    <label className={PILULE} title={choisieHorsCoupe ? t.reappHeldOffFloorHint : undefined}>
-      <span className={ETIQUETTE}>{t.reappPillHeld}</span>
-      <select
-        value={choisie === null ? '' : String(choisie)}
-        onChange={(e) => onChoisir(e.target.value === '' ? null : Number(e.target.value))}
-        aria-label={t.reappPillHeld}
-        aria-description={choisieHorsCoupe ? t.reappHeldOffFloorHint : undefined}
-        className={`w-[150px] bg-transparent pl-1.5 pr-0.5 ${choisieHorsCoupe ? 'text-muted-foreground' : 'text-foreground'}`}
-        data-testid="tactical-reapp-zone-select"
-      >
-        <option value="">{t.reappHeldNone}</option>
-        {zones.map((z) => (
-          <option key={z.volumeIndex} value={z.volumeIndex}>
-            {horsCoupe.has(z.volumeIndex) ? t.reappHeldOffFloor(z.nom) : z.nom}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
 }
 
 /**

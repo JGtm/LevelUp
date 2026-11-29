@@ -249,10 +249,6 @@ en = "Squad"
 fr = "Adversaires"
 en = "Opponents"
 
-[tactical.plan.squad_pending]
-fr = "Aucune composition choisie"
-en = "No lineup chosen"
-
 [tactical.plan.pill_respawn]
 fr = "Réapparition"
 en = "Respawn"
@@ -272,10 +268,6 @@ en = "Start"
 [tactical.plan.lives_all]
 fr = "Toutes les vies"
 en = "All lives"
-
-[tactical.plan.lives_hint]
-fr = "Départ : première vie seule. Toutes les vies : première vie, réapparitions et débuts de manche ; avec une réapparition choisie, les trajets ne comptent que les vies parties de cet endroit."
-en = "Start: first life only. All lives: first life, respawns and round starts; with a respawn chosen, routes only count the lives that left from that spot."
 
 [tactical.plan.pill_zones]
 fr = "Zones nommées"
@@ -899,3 +891,267 @@ en = "Loading the reading…"
 [tactical.reapp.error]
 fr = "La lecture des réapparitions adverses n'a pas pu être chargée."
 en = "The opposing respawns reading could not be loaded."
+
+# ── Panneau des réglages du plan (même famille que celui du rejeu) ──────────────────────────────
+# Un réglage indisponible n'est jamais caché : il reste grisé avec UNE phrase qui dit pourquoi (`reason_*`).
+# Une aide (`hint_*`) tient en une phrase.
+[tactical.settings.button]
+fr = "Réglages du plan"
+en = "Plan settings"
+
+[tactical.settings.button_differs]
+fr = "différents de ceux d'origine"
+en = "different from the defaults"
+
+[tactical.settings.panel_title]
+fr = "Réglages du plan"
+en = "Plan settings"
+
+[tactical.settings.close]
+fr = "Fermer les réglages (Échap)"
+en = "Close the settings (Esc)"
+
+[tactical.settings.reset]
+fr = "Réinitialiser"
+en = "Reset"
+
+[tactical.settings.reset_hint]
+fr = "Rétablit les réglages d'origine du plan."
+en = "Restores the plan's default settings."
+
+[tactical.settings.reset_ask]
+fr = "Remettre les réglages d'origine ?"
+en = "Restore the default settings?"
+
+[tactical.settings.reset_confirm]
+fr = "Confirmer"
+en = "Confirm"
+
+[tactical.settings.cancel]
+fr = "Annuler"
+en = "Cancel"
+
+[tactical.settings.status_reset]
+fr = "Réglages remis à leur état d'origine."
+en = "Settings restored to their defaults."
+
+[tactical.settings.count]
+fr = "{on} sur {total}"
+en = "{on} of {total}"
+
+[tactical.settings.master]
+fr = "Tout activer ou désactiver : {rubric}"
+en = "Turn all on or off: {rubric}"
+
+[tactical.settings.rubric_reading]
+fr = "Lecture"
+en = "Reading"
+
+[tactical.settings.rubric_reading_hint]
+fr = "Ce que le plan mesure, et pour qui."
+en = "What the plan measures, and for whom."
+
+[tactical.settings.rubric_map]
+fr = "Carte"
+en = "Map"
+
+[tactical.settings.rubric_map_hint]
+fr = "Le fond, la coupe par étage et l'orientation."
+en = "The background, the floor cut and the orientation."
+
+[tactical.settings.rubric_layers]
+fr = "Calques"
+en = "Layers"
+
+[tactical.settings.rubric_layers_hint]
+fr = "Ce qui se dessine sur la carte."
+en = "What is drawn on the map."
+
+[tactical.settings.label_orient]
+fr = "Orientation"
+en = "Orientation"
+
+[tactical.settings.label_heat]
+fr = "Chaleur"
+en = "Heat"
+
+[tactical.settings.label_killers]
+fr = "Tueurs et victimes"
+en = "Killers and victims"
+
+[tactical.settings.label_mates]
+fr = "Coéquipiers et trajets"
+en = "Teammates and routes"
+
+[tactical.settings.orient_auto]
+fr = "Auto"
+en = "Auto"
+
+[tactical.settings.orient_auto_hint]
+fr = "La carte se tourne seule quand elle gagne de la place."
+en = "The map turns by itself when that gives it more room."
+
+[tactical.settings.orient_0_hint]
+fr = "Carte droite."
+en = "Map upright."
+
+[tactical.settings.orient_1_hint]
+fr = "Un quart de tour vers la droite."
+en = "A quarter turn to the right."
+
+[tactical.settings.orient_2_hint]
+fr = "Carte à l'envers."
+en = "Map upside down."
+
+[tactical.settings.orient_3_hint]
+fr = "Un quart de tour vers la gauche."
+en = "A quarter turn to the left."
+
+[tactical.settings.hint_reading]
+fr = "Ce que mesure la carte de chaleur : une seule lecture à la fois."
+en = "What the heat map measures: one reading at a time."
+
+[tactical.settings.hint_held]
+fr = "La zone que l'équipe tient, pour voir où l'adversaire réapparaît alors."
+en = "The zone the team holds, to see where the opponent respawns then."
+
+[tactical.settings.hint_who]
+fr = "Les joueurs dont les positions sont lues : vous, une composition d'escouade, ou les adversaires."
+en = "The players whose positions are read: you, a squad composition, or the opponents."
+
+[tactical.settings.hint_lives]
+fr = "Départ : première vie seule ; Toutes les vies : première vie, réapparitions et débuts de manche."
+en = "Start: first life only; All lives: first life, respawns and round starts."
+
+[tactical.settings.hint_respawn]
+fr = "Avec une réapparition choisie, les trajets ne comptent que les vies parties de cet endroit."
+en = "With a respawn chosen, routes only count the lives that started from that spot."
+
+[tactical.settings.hint_background]
+fr = "L'image sous la carte, retenue pour toutes les cartes et partagée avec le rejeu."
+en = "The image under the map, kept for every map and shared with the replay."
+
+[tactical.settings.hint_floor]
+fr = "Coupe la carte par hauteur : l'étage choisi en plein, ceux du dessous pâles, ceux du dessus presque effacés."
+en = "Cuts the map by height: the chosen floor in full, those below pale, those above almost erased."
+
+[tactical.settings.hint_orient]
+fr = "Tourne la carte par quarts de tour ; le choix est retenu pour cette carte et suivi par le rejeu."
+en = "Turns the map by quarter turns; the choice is kept for this map and followed by the replay."
+
+[tactical.settings.hint_heat]
+fr = "La mesure de la lecture, en couleur sur la carte."
+en = "The reading's measure, in color on the map."
+
+[tactical.settings.hint_killers]
+fr = "Où se trouvaient les tueurs et les victimes des morts de la zone choisie."
+en = "Where the killers and victims of the chosen zone's deaths stood."
+
+[tactical.settings.hint_mates]
+fr = "Les coéquipiers en jeu à chaque mort de la zone choisie, et leurs trajets."
+en = "The teammates in play at each death of the chosen zone, and their routes."
+
+[tactical.settings.hint_zones]
+fr = "Les contours et les noms des zones nommées de la carte."
+en = "The outlines and names of the map's named zones."
+
+[tactical.settings.bg_plan_hint]
+fr = "La silhouette du sol, avec ses murs."
+en = "The floor's silhouette, with its walls."
+
+[tactical.settings.bg_render_hint]
+fr = "L'image du jeu, sans tracé par-dessus."
+en = "The game image, with nothing drawn over it."
+
+[tactical.settings.who_me_hint]
+fr = "Vos positions seules."
+en = "Your positions only."
+
+[tactical.settings.who_squad_hint]
+fr = "Les positions de la composition choisie dans la barre de filtres."
+en = "The positions of the composition chosen in the filter bar."
+
+[tactical.settings.who_opponents_hint]
+fr = "Les positions des adversaires."
+en = "The opponents' positions."
+
+[tactical.settings.lives_start_hint]
+fr = "La première vie seule."
+en = "The first life only."
+
+[tactical.settings.lives_all_hint]
+fr = "La première vie, les réapparitions et les débuts de manche."
+en = "The first life, the respawns and the round starts."
+
+[tactical.settings.reason_no_mesh]
+fr = "Cette carte n'a pas de maillage de navigation."
+en = "This map has no navigation mesh."
+
+[tactical.settings.reason_no_relief]
+fr = "Cette carte n'a pas de relief."
+en = "This map has no relief."
+
+[tactical.settings.reason_no_zones]
+fr = "Cette carte n'a pas de zones nommées."
+en = "This map has no named zones."
+
+[tactical.settings.reason_no_forecast]
+fr = "Ce titre ne mesure pas les réapparitions."
+en = "This title has no respawn data."
+
+[tactical.settings.reason_no_squad]
+fr = "Choisissez des coéquipiers dans la barre de filtres."
+en = "Choose teammates in the filter bar."
+
+[tactical.settings.reason_other_reading]
+fr = "La lecture « Réapparitions adverses » n'utilise pas ce réglage."
+en = "The “Opposing respawns” reading does not use this setting."
+
+[tactical.settings.reason_reading_no_layer]
+fr = "Cette lecture ne dessine pas ce calque."
+en = "This reading does not draw this layer."
+
+[tactical.settings.reason_reading_draws_zones]
+fr = "Cette lecture dessine déjà les zones nommées."
+en = "This reading already draws the named zones."
+
+[tactical.settings.reason_needs_reapp_reading]
+fr = "Choisissez la lecture « Réapparitions adverses »."
+en = "Choose the “Opposing respawns” reading."
+
+[tactical.settings.reason_no_zone_chosen]
+fr = "Choisissez d'abord une zone sur le plan."
+en = "Choose a zone on the plan first."
+
+[tactical.settings.floor_chip]
+fr = "Étage : {floor}"
+en = "Floor: {floor}"
+
+# ── Plein cadre ─────────────────────────────────────────────────────────────────────────────────
+[tactical.frame.enter]
+fr = "Plein cadre"
+en = "Full frame"
+
+[tactical.frame.exit]
+fr = "Quitter le plein cadre"
+en = "Exit full frame"
+
+[tactical.frame.exit_key]
+fr = "Échap"
+en = "Esc"
+
+[tactical.frame.analysis_open]
+fr = "Afficher l'analyse"
+en = "Show the analysis"
+
+[tactical.frame.analysis_close]
+fr = "Replier l'analyse"
+en = "Collapse the analysis"
+
+[tactical.frame.analysis]
+fr = "Analyse"
+en = "Analysis"
+
+[tactical.frame.map_menu]
+fr = "Changer de carte"
+en = "Change map"
