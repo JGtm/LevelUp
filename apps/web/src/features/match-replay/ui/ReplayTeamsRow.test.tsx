@@ -1,5 +1,5 @@
 /**
- * Tests — la rangée des équipes du Cinéma et du Plein cadre (`ReplayTeamsRow`).
+ * Tests — la rangée des équipes du Cinéma (`ReplayTeamsRow`).
  *
  * Ce qu'ils protègent : l'ordre gauche | score | droite et le camp allié à gauche ; les colonnes à parts égales
  * (grille posée en `style`, jamais une largeur de fiche) ; la fiche ordinaire au gabarit compact, arme comprise ;

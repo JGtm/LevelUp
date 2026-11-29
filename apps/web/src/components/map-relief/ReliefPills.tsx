@@ -1,6 +1,6 @@
 /**
  * ReliefPills — LES COMMANDES DU FOND RELIEF des vues 2D sans panneau « Vue » : la pilule « Fond » (Plan, Rendu,
- * Relief), le bouton « Traits du relief » et la pilule « Étage » (Tout, une pastille par étage, curseur de hauteur).
+ * Relief) et la pilule « Étage » (Tout, une pastille par étage, curseur de hauteur).
  * Le bandeau du plan de l'onglet Tactique et « Occupation du terrain » les posent à l'identique (maquette D.1,
  * planches 3 et 4) ; elles ne savent rien de la carte, seulement de ce que `useReliefView` leur donne.
  *
@@ -8,13 +8,13 @@
  * défile horizontalement (maquette D.1, choix 11) ; le curseur reste à côté (choix 12).
  *
  * CARTE SANS MAILLAGE (D-7) : la pilule « Étage » n'est pas posée (planche 2 : « la pilule Étage n'est pas posée »),
- * jamais de pastille ni de curseur qui ne commanderaient rien. La pilule « Fond » et les traits restent.
+ * jamais de pastille ni de curseur qui ne commanderaient rien. La pilule « Fond » reste.
  */
 import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import type { ReliefViewFloor } from '@/lib/replay/useReliefView'
 import { isCutAtLevel, nearestChip } from '@/lib/replay/reliefViewLogic'
 
-import { BOUTON_REGLAGE, ETIQUETTE, PILULE, VALEUR } from './pillStyles'
+import { ETIQUETTE, PILULE, VALEUR } from './pillStyles'
 import type { ReliefViewText } from './text'
 
 /**
@@ -55,25 +55,6 @@ export function ReliefBackgroundPill({ text, options, selected, onSelect, meshPe
         </button>
       ))}
     </span>
-  )
-}
-
-export interface ReliefLinesButtonProps {
-  text: ReliefViewText
-  /** Les données du relief sont lues : sans elles, le bouton ne se pose pas. */
-  available: boolean
-  show: boolean
-  onToggle: () => void
-  testId?: string
-}
-
-/** ReliefLinesButton — le bouton « Traits du relief », de la forme de « Zones nommées ». */
-export function ReliefLinesButton({ text, available, show, onToggle, testId }: ReliefLinesButtonProps) {
-  if (!available) return null
-  return (
-    <button type="button" aria-pressed={show} title={text.linesHint} onClick={onToggle} className={BOUTON_REGLAGE} data-testid={testId}>
-      {text.lines}
-    </button>
   )
 }
 

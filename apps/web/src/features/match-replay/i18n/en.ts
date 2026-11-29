@@ -148,8 +148,7 @@ export const EN_TEXT = {
   fullscreenEnter: 'Full screen',
   fullscreenExit: 'Exit full screen',
   autoPlay: 'Auto-play',
-  autoPlayHint:
-    'Turned on, the replay starts on its own when the page opens. Turned off — the default — it opens paused at kickoff and waits for the Play button. The choice is kept from one match to the next; it neither plays nor pauses a replay that is already open.',
+  autoPlayHint: 'Starts the replay by itself when a match opens.',
   layerAim: 'Aim',
   layerAimHint:
     'Look cone: the direction the player is looking at, decoded from the same record as the position. The game only retransmits it when it changes: an older reading fades instead of vanishing, and nothing is drawn beyond five seconds. A short tick sits at the TIP of the cone when the aim is not level: outwards when the player looks up, inwards when they look down. The cone shortens either way — its length alone could not tell them apart.',
@@ -165,9 +164,6 @@ export const EN_TEXT = {
   layerZones: 'Named zones',
   layerZonesHint:
     'Official named map zones, extracted from the game. Large zones tile the terrain; dashed outlines are nested floors.',
-  layerWallPlan: 'Wall plan',
-  layerWallPlanHint:
-    'The exact outline of the map walls, as thin lines over its image. Available for maps whose plan could be extracted from the game.',
   layerBackground: 'Background',
   layerBackgroundRender: 'Render',
   layerBackgroundRenderHint: 'The map background, as a rendered image.',

@@ -1,5 +1,5 @@
 /**
- * ReplayPlayerPopover — LA FICHE DU JOUEUR EN FENÊTRE, au Cinéma et au Plein cadre : ce qu'un clic sur une fiche de la
+ * ReplayPlayerPopover — LA FICHE DU JOUEUR EN FENÊTRE, au Cinéma : ce qu'un clic sur une fiche de la
  * rangée (ou sur une ligne de la colonne de repli) ouvre. Une fenêtre de 330 px, bord gauche
  * aligné sur celui de la fiche cliquée (par la droite si elle sortirait de la page) et haut à 8 px sous le HAUT DU PLAN
  * (le bloc de la toile), qui porte `ReplayPlayerPanelBody`.
@@ -10,7 +10,7 @@
  * remontée par la clé du cadre, se ré-aligne sur la nouvelle fiche).
  *
  * ÉCHAP : la fenêtre est une couche (`data-replay-escape-layer`) fermée par `useDismissable` (`useWindowClose`,
- * Échap seul : `outside: null`). Une frappe ferme une couche : la fenêtre avant le Plein cadre, une couche plus
+ * Échap seul : `outside: null`). Une frappe ferme une couche : la fenêtre avant le Cinéma, une couche plus
  * intérieure (menu de vitesse, panneau de la vue) avant la fenêtre. Le focus revient à la fiche.
  *
  * POSITION : un portail sur `body` en position fixe (`useAnchoredPanel`) — le plan porte `overflow-hidden`. Le

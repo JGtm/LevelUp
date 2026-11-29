@@ -3,7 +3,7 @@
  *
  * LES RACCOURCIS SONT CEUX QUE TOUT LE MONDE CONNAÎT DÉJÀ, et pas un de plus : Espace et K
  * pour lecture/pause, ←/→ et J/L pour ±10 s, M pour le son, R pour recommencer, « , » et « . »
- * pour l'image par image, F pour le Plein cadre, T pour le Cinéma ; au cadrage, + / − pour grossir et réduire, 0 pour toute la carte,
+ * pour l'image par image, F pour le Cinéma ; au cadrage, + / − pour grossir et réduire, 0 pour toute la carte,
  * Maj + flèche pour se déplacer. Inventer une convention maison ferait apprendre ce que le lecteur
  * sait déjà.
  *
@@ -42,9 +42,7 @@ export interface ReplayShortcutHandlers {
   stepFrames: (frames: number) => void
   restart: () => void
   toggleSound: () => void
-  /** Entre dans le Plein cadre ou en sort (useReplayFrame) : la touche F. Jamais le plein écran du système. */
-  toggleFullFrame: () => void
-  /** Entre dans le Cinéma ou en sort (useReplayFrame) : la touche T. */
+  /** Entre dans le Cinéma ou en sort (useReplayFrame) : la touche F. Jamais le plein écran du système. */
   toggleCinema: () => void
   /** Le saut des flèches, en secondes (cf. SKIP_SECONDS de la barre). */
   skipSeconds: number
@@ -116,7 +114,6 @@ type PlayerKeyAction =
   | 'nextFrame'
   | 'sound'
   | 'restart'
-  | 'fullFrame'
   | 'cinema'
 
 /**
@@ -131,8 +128,7 @@ const PLAYER_KEYS = new Map<string, PlayerKeyAction>([
   [',', 'previousFrame'], ['.', 'nextFrame'],
   ['m', 'sound'], ['M', 'sound'],
   ['r', 'restart'], ['R', 'restart'],
-  ['f', 'fullFrame'], ['F', 'fullFrame'],
-  ['t', 'cinema'], ['T', 'cinema'],
+  ['f', 'cinema'], ['F', 'cinema'],
 ])
 
 export function isTypingTarget(target: EventTarget | null): boolean {
@@ -147,7 +143,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 export function useReplayShortcuts(h: ReplayShortcutHandlers): void {
-  const { togglePlay, seekBy, stepFrames, restart, toggleSound, toggleFullFrame, toggleCinema, skipSeconds, enabled, zoom } = h
+  const { togglePlay, seekBy, stepFrames, restart, toggleSound, toggleCinema, skipSeconds, enabled, zoom } = h
   // LE CADRAGE PAR RÉFÉRENCE, et pas en dépendance de l'effet : son objet est recréé à chaque
   // rendu, et le cadrage change soixante fois par seconde pendant la lecture. En dépendance,
   // l'écouteur clavier se réabonnerait à cette cadence. La référence s'écrit dans un effet —
@@ -166,7 +162,6 @@ export function useReplayShortcuts(h: ReplayShortcutHandlers): void {
       nextFrame: () => stepFrames(1),
       sound: toggleSound,
       restart,
-      fullFrame: toggleFullFrame,
       cinema: toggleCinema,
     }
     function onKeyDown(e: KeyboardEvent) {
@@ -200,5 +195,5 @@ export function useReplayShortcuts(h: ReplayShortcutHandlers): void {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [enabled, togglePlay, seekBy, stepFrames, restart, toggleSound, toggleFullFrame, toggleCinema, skipSeconds])
+  }, [enabled, togglePlay, seekBy, stepFrames, restart, toggleSound, toggleCinema, skipSeconds])
 }

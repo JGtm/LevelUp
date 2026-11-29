@@ -11,7 +11,7 @@
 import { COTES_FENETRE_FICHE } from './cotesFenetreFiche'
 import { COTES_FICHE_STANDARD } from './cotesFicheStandard'
 
-/** Qui fait défiler la fiche : la colonne du Standard (`outer`) ou la fenêtre du Cinéma et du Plein cadre (`internal`). */
+/** Qui fait défiler la fiche : la colonne du Standard (`outer`) ou la fenêtre du Cinéma (`internal`). */
 export type FicheSurface = 'outer' | 'internal'
 
 export const COTES_FICHE_INSTANT = Object.freeze({

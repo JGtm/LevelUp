@@ -1,5 +1,5 @@
 /**
- * ReplayCameraMenu — LE MENU DE LA CAMÉRA de la barre de lecture compacte (Cinéma et Plein cadre) : un
+ * ReplayCameraMenu — LE MENU DE LA CAMÉRA de la barre de lecture compacte (Cinéma) : un
  * bouton icône seule, à gauche du son, qui ouvre un petit panneau à DEUX listes.
  *
  *  - « Suivre » : « Aucun », puis les joueurs du match rangés par camp, le joueur suivi marqué. Choisir un
@@ -18,7 +18,7 @@
  *
  * LA FERMETURE est celle de `useDismissable` (Échap, clic dehors au `pointerdown`, comme les autres menus de
  * la barre). Le panneau se signale au mode plein écran (`data-replay-escape-layer`) : Échap le ferme AVANT de
- * sortir d'un Plein cadre. Un choix ferme le panneau ; après un choix ou Échap, le FOCUS REVIENT AU BOUTON — un
+ * sortir d'un Cinéma. Un choix ferme le panneau ; après un choix ou Échap, le FOCUS REVIENT AU BOUTON — un
  * bouton ne retient pas les raccourcis du lecteur (Espace lance ou arrête toujours la lecture). Un clic dehors
  * laisse le focus où l'on a cliqué. Panneau ouvert, les touches utilisées dans ses listes (Entrée, Espace,
  * flèches) ne traversent pas vers le clavier du lecteur ; Échap et Tab passent.

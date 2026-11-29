@@ -1,5 +1,5 @@
 /**
- * Tests — la fiche du joueur en fenêtre (conteneur `ReplayPlayerPopover`, Cinéma et Plein cadre).
+ * Tests — la fiche du joueur en fenêtre (conteneur `ReplayPlayerPopover`, Cinéma).
  *
  * Ce qu'ils protègent : la fenêtre monte le MÊME corps que la colonne du Standard (mêmes sections, dans le même
  * ordre) ; elle fait 330 px de large, son nom est à 16 px, la tête et les actions restent en place et la partie

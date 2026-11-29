@@ -1,5 +1,5 @@
 /**
- * useReplayFrame — LE CADRE DE LA PAGE DU REJEU (Standard, Cinéma, Plein cadre), tenu par la page.
+ * useReplayFrame — LE CADRE DE LA PAGE DU REJEU (Standard, Cinéma), tenu par la page.
  *
  * Le hook ne porte que l'ÉTAT : `ReplayFrameState` et ses transitions viennent du modèle pur
  * (`model/replayFrame.ts`), jamais redites ici. Il ne lit aucune touche : les raccourcis
@@ -29,8 +29,8 @@
  *
  * # PENDANT UN EXPORT VIDÉO, AUCUNE BASCULE
  *
- * Le modèle ignore alors les deux bascules ; `disabled` le dit aux boutons. La sortie du Plein
- * cadre reste admise (cf. le modèle).
+ * Le modèle ignore alors la bascule ; `disabled` le dit aux boutons. La sortie du Cinéma
+ * reste admise (cf. le modèle).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
@@ -48,11 +48,9 @@ export interface ReplayFrameControl {
   frame: ReplayFrame
   /** `true` tant qu'un export vidéo tient la toile : les bascules sont sans effet. */
   disabled: boolean
-  /** Touche T ou bouton Cinéma. */
+  /** Touche F ou bouton Cinéma : entre dans le Cinéma, ou en sort. */
   toggleCinema: () => void
-  /** Touche F ou bouton Plein cadre. */
-  toggleFullFrame: () => void
-  /** Sortie du Plein cadre (Échap, « Quitter ») : rend le cadre d'où l'on vient ; sans effet ailleurs. */
+  /** Sortie du Cinéma (Échap, « Quitter ») : rend le Standard ; sans effet dans le Standard. */
   exit: () => void
   /** L'état À CET INSTANT, entre deux rendus : deux gestes rapprochés voient chacun le précédent. */
   peek: () => ReplayFrameState
@@ -93,7 +91,6 @@ export function useReplayFrame(scopeKey: string | null): ReplayFrameControl {
     [disabled, scopeKey],
   )
   const toggleCinema = useCallback(() => send({ type: 'toggleCinema' }), [send])
-  const toggleFullFrame = useCallback(() => send({ type: 'toggleFullFrame' }), [send])
   const exit = useCallback(() => send({ type: 'exit' }), [send])
   const peek = useCallback(() => truthRef.current.state, [])
 
@@ -104,5 +101,5 @@ export function useReplayFrame(scopeKey: string | null): ReplayFrameControl {
     window.dispatchEvent(new Event('resize'))
   }, [state.frame])
 
-  return { frame: state.frame, disabled, toggleCinema, toggleFullFrame, exit, peek }
+  return { frame: state.frame, disabled, toggleCinema, exit, peek }
 }

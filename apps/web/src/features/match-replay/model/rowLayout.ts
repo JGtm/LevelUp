@@ -142,8 +142,8 @@ export function dispositionAvecMemoire(entree: RowFitInput, precedente: Disposit
 }
 
 /**
- * emplacementScoreDe dit où le bandeau de score est posé, UNE SEULE RÈGLE DE LARGEUR POUR LES TROIS CADRES. Au
- * Cinéma et au Plein cadre, il est au centre de la rangée quand elle est posée. Sinon (équipes dans la colonne,
+ * emplacementScoreDe dit où le bandeau de score est posé, UNE SEULE RÈGLE DE LARGEUR POUR LES DEUX CADRES. Au
+ * Cinéma, il est au centre de la rangée quand elle est posée. Sinon (équipes dans la colonne,
  * et toujours au Standard) il est dans l'EN-TÊTE (cellule de 440 px), sauf si le corps est trop étroit pour la
  * loger (`largeurRequiseEnteteScore`) : il coiffe alors la toile. Une largeur nulle est une largeur pas
  * encore mesurée : l'en-tête est présumé assez large.
@@ -166,7 +166,7 @@ export function emplacementScoreDe(
 
 /**
  * planFeedPosed dit si le fil des éliminations se pose sur le plan (`ReplayFeedOverlay`) : exactement quand la
- * rangée de fiches est posée, au Cinéma et au Plein cadre. La colonne ne porte alors plus le fil et le plan le
+ * rangée de fiches est posée, au Cinéma. La colonne ne porte alors plus le fil et le plan le
  * remplace ; dans le repli (équipes en colonne) et au Standard, la colonne porte le fil complet et le plan n'en
  * pose aucun.
  */

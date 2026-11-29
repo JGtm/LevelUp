@@ -62,7 +62,7 @@ describe('l’accès rapide', () => {
     expect(quick('Zones nommées')).toBeDisabled()
     expect(quick('Zones nommées').title).toBe('Zones nommées : Sans objet sur ce match')
     expect(quick('Fil posé sur le plan')).toBeDisabled()
-    expect(quick('Fil posé sur le plan').title).toBe('Fil posé sur le plan : Disponible au Cinéma et au Plein cadre')
+    expect(quick('Fil posé sur le plan').title).toBe('Fil posé sur le plan : Disponible au Cinéma')
     expect(quick('Visée')).toBeEnabled()
   })
 
@@ -101,7 +101,7 @@ describe('l’accès rapide', () => {
   })
 })
 
-describe('l’accès rapide dans les trois cadres', () => {
+describe('l’accès rapide dans les deux cadres', () => {
   beforeEach(installCanvasDoubles)
   afterEach(() => {
     cleanup()
@@ -109,7 +109,7 @@ describe('l’accès rapide dans les trois cadres', () => {
     vi.restoreAllMocks()
   })
 
-  const montage = (frame: 'standard' | 'cinema' | 'plein-cadre') => {
+  const montage = (frame: 'standard' | 'cinema') => {
     const doc = smallDoc()
     const slots = canvasSlotsOf(frame)
     return renderWithProviders(
@@ -117,7 +117,7 @@ describe('l’accès rapide dans les trois cadres', () => {
     )
   }
 
-  it.each(['standard', 'cinema', 'plein-cadre'] as const)(
+  it.each(['standard', 'cinema'] as const)(
     'au cadre %s : la barre d’accès rapide est à côté du bouton Vue, et le fil posé sur le plan suit le cadre',
     (frame) => {
       montage(frame)

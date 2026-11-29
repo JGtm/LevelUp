@@ -1,6 +1,6 @@
 /**
  * ReplayPlayerPanelBody — LE CONTENU COMMUN DE LA FICHE D'UN JOUEUR, indépendant de ce qui la porte : la colonne du
- * Standard et la fenêtre du Cinéma et du Plein cadre le montent à l'identique. Il ne fait qu'ORDONNER des sections ;
+ * Standard et la fenêtre du Cinéma le montent à l'identique. Il ne fait qu'ORDONNER des sections ;
  * chacune est un composant de rendu (`ui/fiche/`) qui reçoit ce qu'il écrit, et tout ce qui se lit vient d'UN hook
  * (`usePlayerInstant`), lu une fois par document et par joueur puis interrogé à chaque image.
  *

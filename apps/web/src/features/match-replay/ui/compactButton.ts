@@ -1,5 +1,5 @@
 /**
- * compactButton — LE FORMAT D'UNE COMMANDE ORDINAIRE DE LA BARRE D'UNE LIGNE (Cinéma, Plein cadre) : un carré de
+ * compactButton — LE FORMAT D'UNE COMMANDE ORDINAIRE DE LA BARRE D'UNE LIGNE (Cinéma) : un carré de
  * `boutonPx`, au rayon `boutonRayonPx`, sans bordure ni fond au repos. Le fond ne vient qu'au survol ; l'état marqué
  * (caméra qui suit, cadre courant) garde le sien. Le bouton de lecture reste rond et plein, et la barre complète du
  * Standard garde ses formes : chaque composant partagé reçoit une variante `compact`, ce module n'en change aucun.

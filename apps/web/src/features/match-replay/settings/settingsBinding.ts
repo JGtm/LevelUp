@@ -77,8 +77,6 @@ function valuesOf(i: BindingInput): SettingValues {
     chatterBubbles: s.showBubbles,
     chatterIcon: s.showIcon,
     bg: relief.selected,
-    reliefLines: relief.lines.show,
-    wallPlan: s.showWallPlan,
     floor: relief.floor.cut,
     floorFollow: relief.floor.follow.on,
     orientation: orientation.retained === null ? 'auto' : String(orientation.retained),
@@ -125,7 +123,7 @@ function flagSetters(i: BindingInput): Partial<Record<SettingId, () => void>> {
   return {
     aim: s.toggleAim, trail: s.toggleTrail, shotFx: s.toggleShotFx, killFx: s.toggleKillFx,
     spawns: s.toggleSpawns, deaths: s.toggleDeaths, killers: s.toggleKillers, forecast: s.toggleRespawnForecast,
-    reliefLines: relief.lines.onToggle, wallPlan: s.toggleWallPlan, floorFollow: relief.floor.follow.onToggle,
+    floorFollow: relief.floor.follow.onToggle,
     zones: s.toggleZones, heatmap: s.toggleHeatmap, weaponPads: s.toggleWeaponPads,
     groundWeapons: s.toggleGroundWeapons, groundSpecial: s.toggleGroundWeaponsSpecialOnly,
     groundStarting: s.toggleGroundWeaponsStarting, vehicles: s.toggleVehicles, placements: s.togglePlacements,

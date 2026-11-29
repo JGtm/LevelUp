@@ -2,7 +2,7 @@
  * replayPageRouter.tsx — LE ROUTEUR SIMULÉ des tests de la page du rejeu (`ReplayPage.*.test.tsx`).
  *
  * La page lit ses paramètres et sa recherche par `getRouteApi`, pousse le retour de l'historique par `useRouter`
- * et rend le lien « Fiche » par `Link` : ce module les remplace, sans importer la page (le test le charge dans la
+ * et rend le lien « Détails du match » par `Link` : ce module les remplace, sans importer la page (le test le charge dans la
  * fabrique de `vi.mock`, avant que la page ne soit lue) :
  *
  *   vi.mock('@tanstack/react-router', async (importOriginal) =>
@@ -35,8 +35,8 @@ export function routerMock(actual: typeof import('@tanstack/react-router')) {
       useSearch: () => ROUTE.search,
     }),
     useRouter: () => ({ history: { length: 2, back: goBack }, navigate: vi.fn() }),
-    Link: ({ children, ...rest }: { children?: ReactNode; 'aria-label'?: string }) => (
-      <a href="#fiche" aria-label={rest['aria-label']}>
+    Link: ({ children, ...rest }: { children?: ReactNode; 'aria-label'?: string; className?: string }) => (
+      <a href="#details" aria-label={rest['aria-label']} className={rest.className}>
         {children}
       </a>
     ),

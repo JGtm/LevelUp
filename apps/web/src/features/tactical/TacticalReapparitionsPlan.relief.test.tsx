@@ -121,11 +121,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('TacticalReapparitionsPlan — le fond Relief et la coupe par étage', () => {
-  it('pose les trois commandes du fond : Plan, Rendu, Relief, traits et étage', () => {
+  it('pose les deux commandes du fond : Plan, Rendu, Relief, et étage', () => {
     rendre()
     const fond = screen.getByTestId('tactical-plan-fond-pilule')
     expect(within(fond).getAllByRole('button').map((b) => b.textContent)).toEqual(['Plan', 'Rendu', 'Relief'])
-    expect(screen.getByTestId('tactical-plan-traits')).toBeInTheDocument()
+    expect(screen.queryByTestId('tactical-plan-traits')).toBeNull()
     expect(screen.getByTestId('tactical-plan-etage')).toBeInTheDocument()
   })
 

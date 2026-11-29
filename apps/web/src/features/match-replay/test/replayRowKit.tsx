@@ -104,7 +104,7 @@ export async function mount({ doc, context }: ReturnType<typeof match>, largeur:
 export const rangee = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-replay-teams-row]')
 export const colonneDesEquipes = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-replay-roster-column]')
 export const bandeaux = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('[data-replay-score-banner]')]
-/** Les largeurs demandées AU CINÉMA (marge de corps de 24 px) ; le Plein cadre (4 px) en demande 40 de moins. */
+/** Les largeurs demandées AU CINÉMA (marge de corps de 4 px). */
 export const L4 = largeurRequiseRangee(4, 'cinema')
 export const LGE = largeurRequiseRangeeGrandeEquipe('cinema')
 export const LARGEUR_REQUISE_ENTETE_SCORE_PX = largeurRequiseEnteteScore('cinema')

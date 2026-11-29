@@ -263,11 +263,11 @@ describe('ReplayTransport — lecture automatique', () => {
     expect(onTogglePlay).not.toHaveBeenCalled()
   })
 
-  it('dit en clair qu il ne met ni en lecture ni en pause le rejeu ouvert', () => {
+  it('son infobulle tient en une phrase courte', () => {
     renderTransport()
     expect(screen.getByRole('switch', { name: 'Lecture automatique' })).toHaveAttribute(
       'title',
-      expect.stringContaining('ni en lecture ni en pause'),
+      "Lance le rejeu tout seul à l'ouverture d'un match.",
     )
   })
 })

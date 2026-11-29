@@ -6,17 +6,16 @@
  * est exact et ne peut pas diverger de la mise en page.
  *
  * `margeLateralePx` est le remplissage latéral PROPRE du corps (et de l'en-tête, qui lui est aligné) : celui que la
- * largeur mesurée du corps comprend. Le Plein cadre est un cadre d'écran qui pose déjà `REPLAY_FULLSCREEN_FRAME` (12 px
+ * largeur mesurée du corps comprend. Le Cinéma est un cadre d'écran qui pose déjà `REPLAY_FULLSCREEN_FRAME` (12 px
  * de chaque côté) : sa marge propre de 4 px y ajoute 16 px entre le bord de l'écran et le contenu, comme l'en-tête.
- * `margeBassePx` est la marge sous le corps : celle du corps au Cinéma, celle du bas de l'écran au Plein cadre.
+ * `margeBassePx` est la marge sous le corps : celle du bas de l'écran.
  * Le Standard n'a que sa marge latérale : sa boîte est celle de la page bornée (`COTES_PAGE_STANDARD`).
  */
 import { COTES_PAGE_STANDARD } from './cotesStandard'
 import type { ReplayFrame } from './replayFrame'
 
 export const COTES_CORPS_CADRE = Object.freeze({
-  cinema: Object.freeze({ margeLateralePx: 24, margeBassePx: 8 }),
-  'plein-cadre': Object.freeze({ margeLateralePx: 4, margeBassePx: 6 }),
+  cinema: Object.freeze({ margeLateralePx: 4, margeBassePx: 6 }),
 })
 
 /** La marge latérale propre du corps d'un cadre, comptée par les règles de largeur. */

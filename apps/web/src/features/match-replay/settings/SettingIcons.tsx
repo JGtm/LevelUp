@@ -37,8 +37,6 @@ const GLYPHS: Partial<Record<SettingId, ReactNode>> = {
       <circle cx="8" cy="8" r="5.3" strokeDasharray="2 2" />
     </>
   ),
-  reliefLines: <path d="M2 5c3-2 5 2 12 0M2 9c3-2 5 2 12 0M2 13c3-2 5 2 12 0" />,
-  wallPlan: <path d="M2.5 13.5v-10h11v10M6 13.5V8h4v5.5" />,
   zones: <rect x="2.5" y="3.5" width="11" height="9" rx="2" strokeDasharray="2.2 2" />,
   heatmap: (
     <>

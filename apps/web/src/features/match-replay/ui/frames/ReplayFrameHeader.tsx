@@ -1,22 +1,21 @@
 /**
- * ReplayFrameHeader — LES EN-TÊTES DES TROIS CADRES de la page du rejeu.
+ * ReplayFrameHeader — LES EN-TÊTES DES DEUX CADRES de la page du rejeu.
  *
  *  - STANDARD : trois cellules dans la page bornée : retour et titre du match sur deux lignes, bandeau de
  *    score, puis le badge de version de schéma de l'administrateur et le lien vers la fiche du match ;
- *  - CINÉMA : une ligne réduite, à l'intérieur de la page : retour, titre du match sur deux lignes et
- *    lien vers la fiche ;
- *  - PLEIN CADRE : aucune navigation de l'application (`showsAppNavigation`) ; une barre où « Quitter »
- *    (Échap) tient la place du retour, suivie du titre du match.
- * Le Cinéma et le Plein cadre prennent aussi la forme à trois cellules du Standard quand le cadre leur donne un
- * `score` (équipes dans la colonne) : la cellule du centre porte le bandeau, la barre est de 56 px.
+ *  - CINÉMA : aucune navigation de l'application (`showsAppNavigation`) ; une barre où « Quitter »
+ *    (Échap) tient la place du retour, suivie du titre du match. Elle prend aussi la forme à trois cellules
+ *    du Standard quand le cadre lui donne un `score` (équipes dans la colonne) : la cellule du centre porte
+ *    le bandeau, la barre est de 56 px.
  *
  * Aucun en-tête ne porte de sélecteur de cadre : les icônes de cadre sont à droite de la barre de
- * lecture (`ReplayFrameButtons`). « Quitter » reste actif pendant un export (la sortie du Plein cadre
+ * lecture (`ReplayFrameButtons`). « Quitter » reste actif pendant un export (la sortie du Cinéma
  * ne touche pas le clip) et referme aussi le plein écran du système quand il est actif, comme le fait Échap.
  */
 import { Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { buttonClassName } from '@/components/ui/buttonClass'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { REPLAY_TEXT } from '../../i18n/i18n'
@@ -28,12 +27,11 @@ import { showsAppNavigation, type ReplayFrame } from '../../model/replayFrame'
 import { ReplaySchemaBadge } from '../ReplaySchemaBadge'
 import { PRESS_GUARDS } from '../replayPressGuards'
 import type { ReplayFrameChrome } from './replayFrameTypes'
-import { leaveFullFrame } from './selectFrame'
+import { leaveCinema } from './selectFrame'
 import { STANDARD_PAGE_CLASS, STANDARD_PAGE_STYLE } from './standardPage'
 
-/** Le bouton de lien vers la fiche du match : même gabarit dans les deux en-têtes qui le portent. */
-const SHEET_LINK_CLASS =
-  'inline-flex h-7 items-center justify-center gap-2 rounded-md border border-border bg-transparent px-2.5 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+/** Le lien vers les détails du match : l'apparence d'un bouton ordinaire (contour, petite taille). */
+const SHEET_LINK_CLASS = buttonClassName('outline', 'sm')
 
 const SHEET_ROUTE = '/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId'
 
@@ -130,9 +128,9 @@ function StandardHeader({ chrome, score }: { chrome: ReplayFrameChrome; score: R
               layers={doc.layers}
             />
           )}
-          {/* « Fiche du match », PAS « retour au match » : la flèche du retour fait `history.back()`, donc
+          {/* « Détails du match », PAS « retour au match » : la flèche du retour fait `history.back()`, donc
               n'importe quoi ; ce lien vise une destination fixe, qu'on en vienne ou non. */}
-          <Link to={SHEET_ROUTE} params={params} aria-label={t.back} className={SHEET_LINK_CLASS}>
+          <Link to={SHEET_ROUTE} params={params} className={SHEET_LINK_CLASS}>
             {t.frames.sheet}
           </Link>
         </div>
@@ -142,7 +140,7 @@ function StandardHeader({ chrome, score }: { chrome: ReplayFrameChrome; score: R
 }
 
 /**
- * La forme à trois cellules d'un en-tête qui porte le score (Cinéma, Plein cadre) : la cellule du centre a la
+ * La forme à trois cellules d'un en-tête qui porte le score (Standard, Cinéma) : la cellule du centre a la
  * largeur du bandeau à l'emplacement `entete`, les deux autres se partagent le reste.
  */
 function ScoreHeader({ frame, left, score, right }: { frame: ReplayFrame; left: ReactNode; score: ReactNode; right: ReactNode }) {
@@ -171,31 +169,8 @@ function ScoreHeader({ frame, left, score, right }: { frame: ReplayFrame; left: 
   )
 }
 
-/** L'en-tête du Cinéma : retour, titre du match, lien vers la fiche ; le score au centre quand le cadre le donne. */
-function CinemaHeader({ chrome, score }: { chrome: ReplayFrameChrome; score: ReactNode | undefined }) {
-  const t = REPLAY_TEXT[chrome.locale]
-  const sheet = (
-    <Link to={SHEET_ROUTE} params={chrome.params} aria-label={t.back} className={SHEET_LINK_CLASS}>
-      {t.frames.sheet}
-    </Link>
-  )
-  const left = (
-    <>
-      <BackButton chrome={chrome} />
-      <MatchTitle chrome={chrome} />
-    </>
-  )
-  if (score !== undefined) return <ScoreHeader frame="cinema" left={left} score={score} right={sheet} />
-  return (
-    <div className="flex h-[52px] items-center gap-3" style={{ paddingInline: margeCorpsDe('cinema') }}>
-      {left}
-      <div className="ml-auto flex shrink-0 items-center gap-2">{sheet}</div>
-    </div>
-  )
-}
-
-/** La barre du Plein cadre : « Quitter » (Échap) et titre du match ; le score au centre quand le cadre le donne. Aucune navigation de l'app. */
-function FullFrameBar({ chrome, score }: { chrome: ReplayFrameChrome; score: ReactNode | undefined }) {
+/** La barre du Cinéma : « Quitter » (Échap) et titre du match ; le score au centre quand le cadre le donne. Aucune navigation de l'app. */
+function CinemaBar({ chrome, score }: { chrome: ReplayFrameChrome; score: ReactNode | undefined }) {
   const { frameControl, fullscreen, locale } = chrome
   const labels = REPLAY_TEXT[locale].frames
   const left = (
@@ -203,7 +178,7 @@ function FullFrameBar({ chrome, score }: { chrome: ReplayFrameChrome; score: Rea
       <button
         type="button"
         {...PRESS_GUARDS}
-        onClick={() => leaveFullFrame(frameControl, fullscreen)}
+        onClick={() => leaveCinema(frameControl, fullscreen)}
         className="inline-flex h-8 shrink-0 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
@@ -215,9 +190,9 @@ function FullFrameBar({ chrome, score }: { chrome: ReplayFrameChrome; score: Rea
       <MatchTitle chrome={chrome} />
     </>
   )
-  if (score !== undefined) return <ScoreHeader frame="plein-cadre" left={left} score={score} right={null} />
+  if (score !== undefined) return <ScoreHeader frame="cinema" left={left} score={score} right={null} />
   return (
-    <div className="flex h-[52px] shrink-0 items-center gap-3" style={{ paddingInline: margeCorpsDe('plein-cadre') }}>
+    <div className="flex h-[52px] shrink-0 items-center gap-3" style={{ paddingInline: margeCorpsDe('cinema') }}>
       {left}
     </div>
   )
@@ -227,13 +202,12 @@ interface ReplayFrameHeaderProps {
   frame: ReplayFrame
   chrome: ReplayFrameChrome
   /**
-   * Le bandeau de score de la cellule centrale (`null` : la cellule garde sa place, sans bandeau). Les trois cadres
+   * Le bandeau de score de la cellule centrale (`null` : la cellule garde sa place, sans bandeau). Les deux cadres
    * suivent la même règle : `undefined` = l'en-tête d'une ligne, le score est ailleurs (sur la toile, ou dans la rangée).
    */
   score?: ReactNode
 }
 
 export function ReplayFrameHeader({ frame, chrome, score }: ReplayFrameHeaderProps) {
-  if (!showsAppNavigation(frame)) return <FullFrameBar chrome={chrome} score={score} />
-  return frame === 'standard' ? <StandardHeader chrome={chrome} score={score} /> : <CinemaHeader chrome={chrome} score={score} />
+  return showsAppNavigation(frame) ? <StandardHeader chrome={chrome} score={score} /> : <CinemaBar chrome={chrome} score={score} />
 }

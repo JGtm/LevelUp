@@ -1,5 +1,5 @@
 /**
- * ReplayCinemaFrame — LE CONTENU DES ZONES DU CINÉMA ET DU PLEIN CADRE, qui partagent la même structure :
+ * ReplayCinemaFrame — LE CONTENU DES ZONES DU CINÉMA :
  * l'en-tête du cadre, la zone `rangee` et la colonne. La scène et les avis sont ceux de la page.
  *
  * # DEUX DISPOSITIONS DES ÉQUIPES, UNE SEULE DÉCISION (`useCardRowLayout`, règle pure `dispositionEquipes`)
@@ -15,14 +15,13 @@
  * LA FICHE D'UN JOUEUR NE PREND JAMAIS LA COLONNE : dans les deux dispositions un clic sur une fiche de la rangée,
  * ou sur une ligne de la colonne, ouvre `ReplayPlayerPopover`, une fenêtre ancrée sous elle qui laisse le plan,
  * le fil et la barre utilisables. La colonne est à droite du plan (sous lui sous `xl`), sa hauteur est celle du
- * plan ; dans le Plein cadre elle descend jusqu'au bas du cadre. Passer d'une disposition à l'autre ne remonte ni
+ * plan ; elle descend jusqu'au bas du cadre. Passer d'une disposition à l'autre ne remonte ni
  * la toile ni la cellule du fil : elles gardent leur place dans l'arbre.
  */
 import type { ReactNode } from 'react'
 
 import type { CardRowLayout } from '../../hooks/useCardRowLayout'
 import { playerKeys } from '../../model/feedFollowed'
-import type { ReplayFrame } from '../../model/replayFrame'
 import { ReplayFeedOrPanel } from '../ReplayFeedOrPanel'
 import { ReplayKillFeed } from '../ReplayKillFeed'
 import { ReplayPlayerPopover } from '../ReplayPlayerPopover'
@@ -34,7 +33,7 @@ import { ReplayFrameHeader } from './ReplayFrameHeader'
 import type { ReplayFrameChrome, ReplayFrameView, ReplayFrameZoneContent } from './replayFrameTypes'
 
 /**
- * La colonne du Cinéma et du Plein cadre : les équipes au-dessus (plafond en pixels) quand la rangée n'est pas
+ * La colonne du Cinéma : les équipes au-dessus (plafond en pixels) quand la rangée n'est pas
  * posée, puis le fil. Le bloc des équipes absent laisse sa place vide dans l'arbre : la cellule du fil garde sa
  * position, donc son instance. La fiche du joueur n'est pas ici : c'est une fenêtre (`playerPopover`).
  */
@@ -160,14 +159,13 @@ function headerScore(view: ReplayFrameView | null, row: CardRowLayout): ReactNod
 }
 
 export function cinemaFrameZones(
-  frame: Exclude<ReplayFrame, 'standard'>,
   chrome: ReplayFrameChrome,
   view: ReplayFrameView | null,
   row: CardRowLayout,
 ): ReplayFrameZoneContent {
   const inRow = row.disposition !== 'colonne'
   return {
-    tete: <ReplayFrameHeader frame={frame} chrome={chrome} score={headerScore(view, row)} />,
+    tete: <ReplayFrameHeader frame="cinema" chrome={chrome} score={headerScore(view, row)} />,
     rangee: view && inRow ? teamsRow(view, row.disposition === 'rangee-grande-equipe') : null,
     colonne: view && cinemaColumn(view, !inRow, playerPopover(view, row.disposition)),
     colonneCachee: row.planFeedPosed,

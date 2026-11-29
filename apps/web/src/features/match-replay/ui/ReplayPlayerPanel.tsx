@@ -1,7 +1,7 @@
 /**
  * ReplayPlayerPanel — LA FICHE DU JOUEUR DANS LA COLONNE DU STANDARD : ce qu'un clic sur une ligne de la colonne
  * ouvre, à la PLACE de toute la colonne (équipes et fil). « Équipes » la referme, et Échap aussi (sans mention à
- * l'écran). Au Cinéma et au Plein cadre, la fiche est une fenêtre (`ReplayPlayerPopover`).
+ * l'écran). Au Cinéma, la fiche est une fenêtre (`ReplayPlayerPopover`).
  *
  * Le panneau est le CONTENEUR : la section qui remplit la colonne, son nom accessible, l'en-tête (retour « Équipes »),
  * le sélecteur de joueurs, le pied « Éliminations » et la sortie (Échap, retour, « Fil complet »). Tout le

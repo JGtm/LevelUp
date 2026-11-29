@@ -56,14 +56,17 @@ describe('garde-rail : orientation et plan des murs câblés dans le canvas', ()
     expect(page).toMatch(/const \{ image: mapImage, variante \} = useReplayMapImage\(/)
     expect(page).toMatch(/buildMapBackgroundLayer\(\{[^}]*\bimage: mapImage, variante,/)
     expect(lire(fichierNomme('mapBackgroundLayerLogic.ts'))).toMatch(/plan: normalizeWallPlan\(background\.plan\),\s*variante,/)
-    // Le menu reçoit le fond RÉELLEMENT posé (relief compris, ou son repli) : le plan porte déjà les murs.
-    expect(canvas()).toContain("drawn: mapImage?.variante ?? 'rendu'")
     // Le fond posé est celui que le relief compose à partir du fond de base chargé par la page.
     expect(canvas()).toMatch(/const mapImage = relief\.background/)
   })
 
-  it('le plan des murs n’est cuit que quand son interrupteur est allumé et que le fond n’est pas déjà le plan', () => {
-    expect(canvas()).toContain("const wallPlanOn = isWallPlanDrawn(showWallPlan, mapImage?.variante ?? 'rendu')")
+  it('la boîte de la toile ne s’anime qu’au repli d’une zone : la transition de hauteur suit `refitting`, jamais un état permanent', () => {
+    expect(canvas()).toMatch(/const \{ width, freeHeight, refitting \} = useReplayViewport\(/)
+    expect(canvas()).toContain('transition: refitting ?')
+  })
+
+  it('le plan des murs n’est cuit que quand le fond posé n’est pas déjà le plan', () => {
+    expect(canvas()).toContain("const wallPlanOn = isWallPlanDrawn(mapImage?.variante ?? 'rendu')")
     expect(canvas()).toContain('plan: wallPlanOn ? (mapImage?.plan ?? null) : null')
   })
 

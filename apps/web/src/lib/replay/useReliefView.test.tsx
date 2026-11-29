@@ -45,7 +45,6 @@ function options(over: Partial<ReliefViewOptions> = {}): ReliefViewOptions {
     style: 'plan',
     wanted: 'plan',
     planAvailable: true,
-    linesOn: false,
     turns: 0,
     ink: INK,
     baseImage: BASE,
@@ -100,10 +99,16 @@ describe('l’image des hauteurs n’est demandée que quand une commande s’en
     expect(lastRequest()?.base).toBe(INK.base)
   })
 
-  it('traits allumés : oui, sans teinte', () => {
-    renderHook(() => useReliefView(options({ linesOn: true })))
-    expect(lastNeedImage()).toBe(true)
-    expect(lastRequest()).toMatchObject({ base: null, lines: true, masks: false })
+  it('fond Relief : les traits sont demandés avec lui, sans aucun interrupteur', () => {
+    renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
+    expect(lastRequest()).toMatchObject({ lines: true })
+  })
+
+  it('fond Plan ou Rendu : jamais de traits, donc aucune image demandée', () => {
+    renderHook(() => useReliefView(options({ style: 'plan', wanted: 'plan' })))
+    expect(lastNeedImage()).toBe(false)
+    renderHook(() => useReliefView(options({ style: 'rendu', wanted: 'rendu' })))
+    expect(lastNeedImage()).toBe(false)
   })
 
   it('coupe choisie sur un fond Plan : oui, et les masques sont demandés', () => {
@@ -182,14 +187,13 @@ describe('la commande d’étage', () => {
     expect(result.current.meshPercent).toBe(25)
   })
 
-  it('carte sans maillage : aucune commande d’étage, ni maillage ; le relief et ses traits restent', () => {
+  it('carte sans maillage : aucune commande d’étage, ni maillage ; le relief reste', () => {
     mocks.files.mockReturnValue(files({ data: reliefData({ width: 4, height: 4, degradations: ['sans-maillage'] }) }))
     const { result } = renderHook(() => useReliefView(options()))
     expect(result.current.floor.state).toEqual({ state: 'noMesh' })
     expect(result.current.floor.cut).toBeNull()
     expect(result.current.mesh).toBeNull()
     expect(result.current.options).toContain('relief')
-    expect(result.current.linesAvailable).toBe(true)
   })
 
   it('les gestes passent par onCut : étage exact, hauteur libre arrondie au quart d’unité, « Tout »', () => {
@@ -201,22 +205,21 @@ describe('la commande d’étage', () => {
     expect(onCut.mock.calls).toEqual([[2.2], [1.25], [null]])
   })
 
-  it('relief pas encore lu : aucune commande, aucun trait proposé', () => {
+  it('relief pas encore lu : aucune commande', () => {
     mocks.files.mockReturnValue(files({ data: null, blob: null, loading: true }))
     const { result } = renderHook(() => useReliefView(options()))
     expect(result.current.floor.state).toEqual({ state: 'none' })
-    expect(result.current.linesAvailable).toBe(false)
   })
 })
 
 describe('les traits', () => {
-  it('éteints : aucun calque de traits', () => {
-    const { result } = renderHook(() => useReliefView(options({ linesOn: false })))
+  it('hors du fond Relief : aucun calque de traits', () => {
+    const { result } = renderHook(() => useReliefView(options()))
     expect(result.current.linesLayer).toBeNull()
   })
 
-  it('allumés, une fois la frame rendue : le calque porte le calage, le liseré et les encres', () => {
-    const { result } = renderHook(() => useReliefView(options({ linesOn: true })))
+  it('sur le fond Relief, une fois la frame rendue : le calque porte le calage, le liseré et les encres', () => {
+    const { result } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
     expect(result.current.linesLayer?.calibration.widthPx).toBe(40)
     expect(result.current.linesLayer?.ink.outline).toBe(INK.outline)
   })

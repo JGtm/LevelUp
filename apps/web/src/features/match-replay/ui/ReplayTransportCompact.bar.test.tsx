@@ -1,6 +1,6 @@
 /**
  * Tests — la barre de lecture d'une ligne, sous ses deux décisions : sur combien de lignes elle se range (la frise
- * passe seule en tête quand elle n'aurait plus sa largeur minimale) et sous quelle forme elle se montre au Plein cadre
+ * passe seule en tête quand elle n'aurait plus sa largeur minimale) et sous quelle forme elle se montre au Cinéma
  * (fine en lecture, pleine à la pause, au survol, au clavier et juste après une touche ; préférence éteinte et autres
  * cadres : toujours pleine ; mouvement réduit : sans transition).
  */
@@ -23,7 +23,7 @@ function barOf(container: HTMLElement): HTMLElement {
 }
 
 function renderBar(over: { frame?: ReplayFrame; thinBar?: boolean; playing?: boolean } = {}) {
-  const { frame = 'plein-cadre', thinBar = true, playing = true } = over
+  const { frame = 'cinema', thinBar = true, playing = true } = over
   const commands = makeCommands({ frameControl: makeFrameControl(frame), thinBar, playing })
   const view = render(<ReplayTransportCompact {...commands} />)
   const rerender = () => view.rerender(<ReplayTransportCompact {...commands} />)
@@ -49,7 +49,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('La forme de la barre au Plein cadre', () => {
+describe('La forme de la barre au Cinéma', () => {
   it('en lecture, au repos : fine — plus basse, réduite, translucide', () => {
     const { root } = renderBar()
     expect(root).toHaveAttribute('data-replay-bar-form', 'fine')
@@ -126,17 +126,18 @@ describe('La forme de la barre au Plein cadre', () => {
     expect(dansLeBloc.root.className).toContain('bg-background/40')
   })
 
-  it('Cinéma : sous le bloc, sans fond et à marge étroite, quelle que soit la préférence', () => {
-    for (const thinBar of [true, false]) {
-      const { root } = renderBar({ frame: 'cinema', thinBar })
-      expect(root.className).not.toContain('bg-background')
-      expect((root.firstElementChild as HTMLElement).style.padding).toBe(`0px ${C.margeXHorsBlocPx}px`)
-      cleanup()
-    }
+  it('Cinéma, barre fine éteinte : sous le bloc, sans fond et à marge étroite', () => {
+    const { root } = renderBar({ frame: 'cinema', thinBar: false })
+    expect(root.className).not.toContain('bg-background')
+    expect((root.firstElementChild as HTMLElement).style.padding).toBe(`0px ${C.margeXHorsBlocPx}px`)
   })
 
-  it.each(['standard', 'cinema'] as const)('%s : toujours pleine, préférence allumée ou non', (frame) => {
-    expect(renderBar({ frame, thinBar: true }).root).toHaveAttribute('data-replay-bar-form', 'pleine')
+  it('Standard : toujours pleine, préférence allumée ou non', () => {
+    expect(renderBar({ frame: 'standard', thinBar: true }).root).toHaveAttribute('data-replay-bar-form', 'pleine')
+  })
+
+  it('Cinéma, barre fine éteinte : toujours pleine', () => {
+    expect(renderBar({ frame: 'cinema', thinBar: false }).root).toHaveAttribute('data-replay-bar-form', 'pleine')
   })
 
   it("mouvement réduit demandé : aucune transition, la forme change d'un coup", () => {
@@ -176,7 +177,7 @@ describe('Les lignes de la barre', () => {
 
   it('large : une ligne, la frise prend la place restante', () => {
     clientWidth = 2000
-    const { root } = renderBar({ frame: 'cinema' })
+    const { root } = renderBar({ frame: 'cinema', thinBar: false })
     expect(root).toHaveAttribute('data-replay-bar-lines', '1')
     expect(root.style.height).toBe(`${C.barreHauteurPx}px`)
     const slot = root.querySelector('[data-replay-bar-timeline]') as HTMLElement
@@ -185,7 +186,7 @@ describe('Les lignes de la barre', () => {
 
   it('étroit : deux lignes, la frise passe seule en tête sur toute la largeur, les commandes à la suite', () => {
     clientWidth = 300
-    const { root } = renderBar({ frame: 'cinema' })
+    const { root } = renderBar({ frame: 'cinema', thinBar: false })
     expect(root).toHaveAttribute('data-replay-bar-lines', '2')
     const slot = root.querySelector('[data-replay-bar-timeline]') as HTMLElement
     expect(slot.style.order).toBe('-1')
@@ -197,14 +198,14 @@ describe('Les lignes de la barre', () => {
 
   it('la frise a sa largeur minimale dans la barre', () => {
     clientWidth = 2000
-    const { root } = renderBar({ frame: 'cinema' })
+    const { root } = renderBar({ frame: 'cinema', thinBar: false })
     const frise = root.querySelector('[data-replay-cursor-host]') as HTMLElement
     expect(frise.style.minWidth).toBe(`${C.friseLargeurMinPx}px`)
   })
 
   it('le seuil se lit sur les groupes mesurés, et la marge de bascule retient les deux lignes', () => {
     clientWidth = 2000
-    const view = renderBar({ frame: 'cinema' })
+    const view = renderBar({ frame: 'cinema', thinBar: false })
     const required = requiredOf(view.root)
     clientWidth = required - 1
     view.rerender()
@@ -219,10 +220,10 @@ describe('Les lignes de la barre', () => {
 
   it('largeur pas encore mesurée : une ligne', () => {
     clientWidth = 0
-    expect(renderBar({ frame: 'cinema' }).root).toHaveAttribute('data-replay-bar-lines', '1')
+    expect(renderBar({ frame: 'cinema', thinBar: false }).root).toHaveAttribute('data-replay-bar-lines', '1')
   })
 
-  it('au Plein cadre, la forme fine sur deux lignes garde les deux lignes (la décision ne dépend pas de la forme)', () => {
+  it('au Cinéma, la forme fine sur deux lignes garde les deux lignes (la décision ne dépend pas de la forme)', () => {
     clientWidth = 300
     const { root } = renderBar()
     expect(root).toHaveAttribute('data-replay-bar-form', 'fine')

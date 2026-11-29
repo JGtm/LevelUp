@@ -42,7 +42,7 @@ const COMPOSANTS_DE_LA_FICHE = new Set([
   'ReplayRosterRowDetail.tsx',
   // La fiche compacte de la Grande équipe : ses cotes viennent de `GABARIT_FICHE_COMPACTE`.
   'ReplayCompactCard.tsx',
-  // La rangée des équipes du Cinéma et du Plein cadre : ses cotes viennent de `COTES_RANGEE` et `COTES_RANGEE_GRANDE_EQUIPE`.
+  // La rangée des équipes du Cinéma : ses cotes viennent de `COTES_RANGEE` et `COTES_RANGEE_GRANDE_EQUIPE`.
   'ReplayTeamsRow.tsx',
 ])
 

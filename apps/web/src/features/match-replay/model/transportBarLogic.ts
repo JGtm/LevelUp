@@ -1,6 +1,6 @@
 /**
- * transportBarLogic — DEUX DÉCISIONS PURES DE LA BARRE DE LECTURE D'UNE LIGNE (Cinéma, Plein cadre) : sur
- * combien de lignes elle se range, et sous quelle forme elle se montre au Plein cadre. Pas de React, pas de DOM :
+ * transportBarLogic — DEUX DÉCISIONS PURES DE LA BARRE DE LECTURE D'UNE LIGNE (Cinéma) : sur
+ * combien de lignes elle se range, et sous quelle forme elle se montre au Cinéma. Pas de React, pas de DOM :
  * le composant mesure et écoute, ces fonctions décident (`transportBarLogic.test.ts`).
  *
  * LES LIGNES. La barre tient sur UNE ligne tant que la frise y garde sa largeur minimale ; sinon la frise passe
@@ -9,9 +9,9 @@
  * Une marge de bascule (`MARGE_BASCULE_PX`, celle des dispositions de la rangée) évite le battement : on quitte
  * la ligne unique dès que la largeur requise manque, on n'y revient qu'avec la marge en plus.
  *
- * LA FORME. Au Plein cadre, avec la préférence allumée, la barre est posée sur le bas du plan (`surimpression`) et
+ * LA FORME. Au Cinéma, avec la préférence allumée, la barre est posée sur le bas du plan (`surimpression`) et
  * FINE pendant la lecture. Elle est PLEINE dès qu'on s'en sert : pause, survol, focus clavier, geste récent
- * (une touche, un survol tout juste quitté). Hors Plein cadre, ou préférence éteinte, elle reste fixe, sous le plan,
+ * (une touche, un survol tout juste quitté). Hors Cinéma, ou préférence éteinte, elle reste fixe, sous le plan,
  * et pleine.
  */
 import { COTES_BARRE_COMPACTE as C } from './cotesBarreCompacte'
@@ -58,17 +58,17 @@ export function barLines(input: BarLinesInput, previous: BarLines | null): BarLi
 export type BarForm = 'fine' | 'pleine'
 
 /**
- * overlaysTransportBar dit si la barre est posée SUR le plan : au Plein cadre seulement, et seulement si la
+ * overlaysTransportBar dit si la barre est posée SUR le plan : au Cinéma seulement, et seulement si la
  * préférence « barre fine » est allumée. Sinon, elle est fixe sous le plan.
  */
 export function overlaysTransportBar(frame: ReplayFrame, thinPreferred: boolean): boolean {
-  return frame === 'plein-cadre' && thinPreferred
+  return frame === 'cinema' && thinPreferred
 }
 
 /**
  * LA PLACE DE LA BARRE par rapport au bloc du plan : `in-block` (Standard : la barre complète est dans le bloc,
  * que le cadre pose autour de la carte et de sa colonne), `overlay` (posée sur le bas du plan) ou `below` (sous
- * le bloc du plan, hors de lui, sur le fond de la page : Cinéma, et Plein cadre quand la barre fine est éteinte).
+ * le bloc du plan, hors de lui, sur le fond de la page : Cinéma quand la barre fine est éteinte).
  */
 export type BarPlacement = 'in-block' | 'overlay' | 'below'
 
@@ -84,7 +84,7 @@ export function barPlacement(frame: ReplayFrame, thinPreferred: boolean): BarPla
 /** Ce que la règle de forme lit : le cadre et la préférence, la lecture, et ce que l'utilisateur fait de la barre. */
 export interface BarFormInput {
   frame: ReplayFrame
-  /** La préférence « barre fine au Plein cadre ». */
+  /** La préférence « barre fine au Cinéma ». */
   thinPreferred: boolean
   /** La lecture tourne (faux = pause). */
   playing: boolean

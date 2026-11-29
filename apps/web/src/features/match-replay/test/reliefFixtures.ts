@@ -14,14 +14,13 @@ export const THREE_FLOORS: readonly FloorChip[] = [
   { rank: 2, z: 4.4, rings: 2 },
 ]
 
-/** Un relief inerte : ni fond à proposer, ni traits, ni étage. */
+/** Un relief inerte : ni fond à proposer, ni étage. */
 export function makeReplayRelief(over: Partial<ReplayRelief> = {}): ReplayRelief {
   return {
     background: null,
     selected: 'rendu',
     options: [],
     meshPercent: null,
-    lines: { available: false, show: false, onToggle: vi.fn() },
     floor: { state: { state: 'none' }, cut: null, selectAll: vi.fn(), selectRank: vi.fn(), setHeight: vi.fn(), follow: { available: false, on: false, onToggle: vi.fn() } },
     linesLayer: null,
     followStep: vi.fn(),

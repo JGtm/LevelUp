@@ -4,8 +4,8 @@
  *
  * Il branche la lecture commune des vues 2D (`useReliefView`) sur ce que la Tactique sait d'une carte : son sidecar
  * (une image plan ? un relief ?), le fond de base que `useTacticalFondVariante` charge (le plan, ou le rendu), et le
- * style de fond du rejeu 2D (`useMapViewPreferences`, une seule clé lue et écrite des deux côtés), les traits du
- * relief retenus par fond (`useReliefLines`, la clé du rejeu).
+ * style de fond du rejeu 2D (`useMapViewPreferences`, une seule clé lue et écrite des deux côtés) ; les traits du
+ * relief sont ceux du fond Relief, sans interrupteur.
  *
  * CE QUE LA COUPE FAIT ICI : le fond la suit (relief teinté, ou plan/rendu modulé par son masque), les traits aussi,
  * et deux calques seulement portent une hauteur — les zones nommées de la lecture de placement et celles de la
@@ -20,7 +20,6 @@ import { useMapViewPreferences } from '@/features/match-replay/settings/useMapVi
 import { resolveBackgroundVariant, type MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import type { QuarterTurns } from '@/lib/replay/orientation'
 import { useReliefInks } from '@/lib/replay/useReliefInks'
-import { useReliefLines } from '@/lib/replay/useReliefLines'
 import { useReliefView, type ReliefView } from '@/lib/replay/useReliefView'
 import { useScopedCut } from '@/lib/replay/useScopedCut'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -28,13 +27,10 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { useTacticalMapOffers, tacticalReliefSource, useTacticalBackgroundElement } from './queriesRelief'
 import { useTacticalFondVariante } from './useTacticalFondVariante'
 
-/** Ce que les commandes et le plan lisent : la vue du relief, plus le fond choisi, les traits et le fond réellement posé. */
+/** Ce que les commandes et le plan lisent : la vue du relief, plus le fond choisi et le fond réellement posé. */
 export interface TacticalRelief extends ReliefView {
   /** Change et retient le style de fond (la clé du rejeu 2D). */
   setStyle: (style: MapBackgroundVariant) => void
-  /** Les traits du relief sont allumés pour le fond voulu, et leur bascule. */
-  linesOn: boolean
-  toggleLines: () => void
   /** Le fond RÉELLEMENT posé : le relief quand il est peint, sinon l'image de base chargée (plan ou rendu). */
   drawn: MapBackgroundVariant
 }
@@ -44,9 +40,8 @@ export function useTacticalRelief(playerSlug: string, mapId: string, turns: Quar
   const { backgroundStyle, setBackgroundStyle } = useMapViewPreferences(mapId)
   const { planImage, reliefOffered } = useTacticalMapOffers(playerSlug, mapId)
   const planAvailable = !!planImage
-  // Le fond VOULU, avant tout échec de lecture : il décide des traits retenus et de ce qu'il faut charger.
+  // Le fond VOULU, avant tout échec de lecture : il décide des traits et de ce qu'il faut charger.
   const wanted = resolveBackgroundVariant(backgroundStyle, planAvailable, { available: reliefOffered, failed: false })
-  const [linesOn, toggleLines] = useReliefLines(wanted)
   const [cut, onCut] = useScopedCut(mapId)
   const base = useTacticalFondVariante(playerSlug, mapId)
   // Le fond de base se décode pour être modulé, seulement quand une coupe est choisie sur un fond qui n'est pas le relief.
@@ -63,11 +58,10 @@ export function useTacticalRelief(playerSlug: string, mapId: string, turns: Quar
     style: backgroundStyle,
     wanted,
     planAvailable,
-    linesOn,
     turns,
     ink,
     baseImage: element,
     baseIsPlan: base.variante === 'plan',
   })
-  return { ...view, setStyle: setBackgroundStyle, linesOn, toggleLines, drawn: view.reliefShown ? 'relief' : base.variante }
+  return { ...view, setStyle: setBackgroundStyle, drawn: view.reliefShown ? 'relief' : base.variante }
 }

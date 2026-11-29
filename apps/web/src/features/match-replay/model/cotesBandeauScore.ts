@@ -44,7 +44,7 @@ export interface CotesBandeauScore {
   gardeEcartPx: number
 }
 
-/** Le bandeau tel qu'il coiffe la toile en Cinéma et en Plein cadre : barres de 28 px, toute la largeur. */
+/** Le bandeau tel qu'il coiffe la toile en Cinéma : barres de 28 px, toute la largeur. */
 const COTES_SCENE: CotesBandeauScore = Object.freeze({
   largeurPx: null,
   margeBassePx: 8,
@@ -81,7 +81,7 @@ const COTES_COMPACTES = Object.freeze({
 /** La largeur de la cellule du score dans un en-tête : 440 px, manches et garde comprises. */
 export const LARGEUR_CELLULE_SCORE_ENTETE_PX = 440
 
-/** La cellule centrale de l'en-tête (Standard ; Cinéma et Plein cadre quand les équipes sont dans la colonne). */
+/** La cellule centrale de l'en-tête (Standard ; Cinéma quand les équipes sont dans la colonne). */
 const COTES_ENTETE: CotesBandeauScore = Object.freeze({ ...COTES_COMPACTES, largeurPx: LARGEUR_CELLULE_SCORE_ENTETE_PX } as const)
 
 /** La cellule du score au centre de la rangée : la cote de `COTES_RANGEE`, jamais recopiée. */

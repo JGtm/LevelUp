@@ -1,5 +1,5 @@
 /**
- * ReplayPlayerCard — LA TUILE d'un siège de la rangée des équipes (Cinéma, Plein cadre) : ce qu'un
+ * ReplayPlayerCard — LA TUILE d'un siège de la rangée des équipes (Cinéma) : ce qu'un
  * joueur est à l'instant lu, vivant ou mort — bouclier, santé, triplet, arme en main, grenade et
  * capacité, temps avant le retour — et les effets qui l'habillent.
  *

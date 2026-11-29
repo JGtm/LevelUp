@@ -11,11 +11,10 @@ import { useMapViewPreferences } from './useMapViewPreferences'
 beforeEach(() => window.localStorage.clear())
 
 describe('useMapViewPreferences', () => {
-  it('par défaut : carte non tournée, plan des murs allumé, fond plan', () => {
+  it('par défaut : carte non tournée, fond plan', () => {
     const { result } = renderHook(() => useMapViewPreferences('ridgeline'))
     expect(result.current).toEqual({
       turns: 0,
-      showWallPlan: true,
       backgroundStyle: 'plan',
       setBackgroundStyle: expect.any(Function),
     })
@@ -27,9 +26,9 @@ describe('useMapViewPreferences', () => {
     expect(renderHook(() => useMapViewPreferences('streets')).result.current.turns).toBe(0)
   })
 
-  it('lit l’interrupteur du plan des murs du rejeu (replay-show-wall-plan)', () => {
+  it('ignore l’ancien interrupteur du plan des murs (replay-show-wall-plan), sans erreur', () => {
     window.localStorage.setItem('replay-show-wall-plan', 'false')
-    expect(renderHook(() => useMapViewPreferences('ridgeline')).result.current.showWallPlan).toBe(false)
+    expect(renderHook(() => useMapViewPreferences('ridgeline')).result.current).not.toHaveProperty('showWallPlan')
   })
 
   it('lit le style du fond du rejeu (replay-background-style) : rendu, ou plan (le défaut) pour toute autre valeur', () => {

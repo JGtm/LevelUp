@@ -1,5 +1,5 @@
 /**
- * Tests — LE FORMAT DES COMMANDES DE LA BARRE D'UNE LIGNE (Cinéma, Plein cadre) : chaque commande ordinaire est un
+ * Tests — LE FORMAT DES COMMANDES DE LA BARRE D'UNE LIGNE (Cinéma) : chaque commande ordinaire est un
  * carré de 30 px au rayon de 8 px, sans bordure ni fond au repos (le fond ne vient qu'au survol) ; le bouton de
  * lecture reste rond et plein ; la capture et l'export sont deux boutons ordinaires, sans cartouche, qui gardent
  * leur progression, leur panneau et leur repli d'enregistrement ; l'état marqué (cadre courant, caméra qui suit)
@@ -24,7 +24,7 @@ const WITH_EXPORT = {
 }
 
 function renderBar(over: Partial<ReplayTransportCompactProps> = {}) {
-  return render(<ReplayTransportCompact {...makeCommands({ autoRotation: null, ...over })} camera={over.camera} />)
+  return render(<ReplayTransportCompact {...makeCommands(over)} camera={over.camera} />)
 }
 
 /** Les classes de fond posées AU REPOS (hors variantes `hover:`). */
@@ -59,16 +59,16 @@ describe('barre d’une ligne : le format des commandes', () => {
     const { container } = renderBar({ capture: WITH_EXPORT, frameControl: makeFrameControl('cinema'), autoPlay: false })
     for (const b of ordinaryButtons(container)) {
       const label = b.getAttribute('aria-label')
-      expect(restingBackgrounds(b), `${label}`).toEqual(label === 'Cinéma (T)' ? ['bg-accent'] : [])
+      expect(restingBackgrounds(b), `${label}`).toEqual(label === 'Cinéma (F)' ? ['bg-accent'] : [])
     }
   })
 
   it('le cadre courant garde son fond et son marquage (aria-pressed) ; les autres cadres, non', () => {
-    renderBar({ frameControl: makeFrameControl('plein-cadre') })
-    expect(screen.getByRole('button', { name: 'Plein cadre (F)' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Plein cadre (F)' }).classList.contains('bg-accent')).toBe(true)
-    expect(screen.getByRole('button', { name: 'Cinéma (T)' })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('button', { name: 'Cinéma (T)' }).classList.contains('bg-accent')).toBe(false)
+    renderBar({ frameControl: makeFrameControl('cinema') })
+    expect(screen.getByRole('button', { name: 'Cinéma (F)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Cinéma (F)' }).classList.contains('bg-accent')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Standard' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Standard' }).classList.contains('bg-accent')).toBe(false)
   })
 
   it('la lecture reste le rond plein de 36 px', () => {

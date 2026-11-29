@@ -90,6 +90,7 @@ import { paintReplayFrame, type ReplaySceneInputs } from '../layers/replayRender
 import { useReplayTiming } from '../hooks/useReplayTiming'
 import { useReplayRelief } from '../hooks/useReplayRelief'
 import { useReplayView, type ReplayMapBackgroundLayer } from '../hooks/useReplayView'
+import { FOLD_MS } from '../hooks/useFoldPresence'
 import { useReplayViewport } from '../hooks/useReplayViewport'
 import type { ReplayFullscreen } from '../hooks/useReplayFullscreen'
 import type { ReplayFrameControl } from '../hooks/useReplayFrame'
@@ -184,7 +185,7 @@ interface ReplayCanvasProps {
    * de la barre de lecture.
    */
   fullscreen: ReplayFullscreen
-  /** Le cadre et ses gestes : la toile câble les touches T (Cinéma) et F (Plein cadre) et remet le tout à sa barre. */
+  /** Le cadre et ses gestes : la toile câble la touche F (Cinéma) et remet le tout à sa barre. */
   frameControl: ReplayFrameControl
   /**
    * LE ROSTER JOINT DU MATCH (`model.players`) et le geste qui pose le point de vue : les deux
@@ -262,7 +263,7 @@ export function ReplayCanvas({
   const { clockRef, tick: clockTick } = useReplayClock({ doc, playWindow, publish: playbackStore.publish })
 
   // CE QUE L'ÉCRAN OFFRE (useReplayViewport) ; ce que la carte en retient, c'est useReplayView.
-  const { width, freeHeight } = useReplayViewport(containerRef, canvasRef)
+  const { width, freeHeight, refitting } = useReplayViewport(containerRef, canvasRef)
   // L'OBJET DE RÉGLAGES RESTE ENTIER (2026-08-28) : le panneau de la vue en consomme la quasi-totalité ;
   // le dessin ne lit que les valeurs — d'où cette destructuration-là (cf. useReplayViewMenu).
   const settings = useReplaySettings()
@@ -272,7 +273,7 @@ export function ReplayCanvas({
   const {
     showAim, showZones, showTrail, showHeatmap, heatmapMode, heatmapSpan,
     showShotFx, showKillFx, showPlacements, showUnnamedPlacements, showDroppedPlacements,
-    showWeaponPads, showGroundWeapons, showGroundWeaponsSpecialOnly, showGroundWeaponsStarting, showModeObjectives, showFlagCarries, showVipCrown, showSkullCarrier, showBombCarrier, showVehicles, showWallPlan, backgroundStyle, speed: multiplier,
+    showWeaponPads, showGroundWeapons, showGroundWeaponsSpecialOnly, showGroundWeaponsStarting, showModeObjectives, showFlagCarries, showVipCrown, showSkullCarrier, showBombCarrier, showVehicles, backgroundStyle, speed: multiplier,
     markerColors,
   } = settings
   // SON : coupé par défaut, câblage dans le hook (replaySound.ts, lecture replayAudio.ts, camps
@@ -313,7 +314,7 @@ export function ReplayCanvas({
   // verticale, projection partagée et trame d'altitudes : une seule chaîne de décision, qui
   // vit dans `useReplayView` (neuvième extraction imposée par le cliquet de taille). Les noms
   // sortent inchangés : le dessin en dessous lit exactement les mêmes valeurs qu'avant.
-  const { mapImage: baseImage, turns, autoTurned, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
+  const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
     doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop,
   })
   // LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE : le fond de base (rendu ou plan) devient le relief teinté,
@@ -325,7 +326,7 @@ export function ReplayCanvas({
   const mapImage = relief.background
   const followStep = relief.followStep // le pas de « Suivre le joueur ouvert » : appelé par `draw`, à chaque image lue
   // Les murs sont DÉJÀ dans l'image plan : posé le fond plan, le calque des murs se retire (et n'est pas cuit).
-  const wallPlanOn = isWallPlanDrawn(showWallPlan, mapImage?.variante ?? 'rendu')
+  const wallPlanOn = isWallPlanDrawn(mapImage?.variante ?? 'rendu')
   const { shownAtSlot, shownProjectile, shown: focusShown, openPlayer } = useReplayPlayerFocus({ doc, focus: playerFocus, hidden: hiddenPlayers, followPlayer: cameraFollow.player, frameRef, zoom, turns })
 
   // Une couleur de série PAR grande zone : la rotation de teinte du POC, en tokens.
@@ -579,7 +580,7 @@ export function ReplayCanvas({
   const timeline = useReplayTimeline({
     doc, playWindow, feedEntries, media, scoreTimelineKind, marks: marks ?? NO_MARKS, renderWidth, locale,
     lead: teamCascades, playback, toggleSound: sound.toggle, zoom,
-    toggleFullFrame: frameControl.toggleFullFrame, toggleCinema: frameControl.toggleCinema,
+    toggleCinema: frameControl.toggleCinema,
     // LE MENU DE POINT DE VUE (2026-09-07) : le canvas RELAIE, il ne résout rien. L'allégeance
     // est celle des calques (`model.allegiance`, lue dans le film et vue du point de vue) —
     // c'est elle qui dit qui est coéquipier du joueur regardé.
@@ -590,14 +591,14 @@ export function ReplayCanvas({
   const viewMenu = useReplayViewMenu({
     settings, orientation, sound, locale, planFeedAvailable: planFeed,
     feed: { doc, entries: feedEntries, allegiance }, matchKey: `${playerSlug ?? ''}/${matchId ?? ''}`,
-    // LE FOND ET SON RELIEF : les fonds proposés, les traits, la commande d'étage ; le plan posé retire le calque des murs.
-    relief, drawn: mapImage?.variante ?? 'rendu',
+    // LE FOND ET SON RELIEF : les fonds proposés et la commande d'étage.
+    relief,
     heat: { mode: heat.mode, killsAvailable: heat.killsAvailable },
     available: filmLayerAvailability({
       zoneCount: calloutZones.length, placements, weaponPads, groundWeapons, objectiveCount: mapObjectives.length, flags, vipCrown, skullCarrier,
-      bombCarrier, vehicles, hasWallPlan: !!mapImage?.plan, lives: lives.available, respawnForecast, chatter: chatter.available,
+      bombCarrier, vehicles, lives: lives.available, respawnForecast, chatter: chatter.available,
     }),
-    // LA BARRE FINE : l'option du panneau n'existe qu'où la barre peut se poser sur le plan (Plein cadre).
+    // LA BARRE FINE : l'option du panneau n'existe qu'où la barre peut se poser sur le plan (Cinéma).
     thinBarAvailable: barPlacement(frameControl.frame, true) === 'overlay',
   })
   // CE QUI SORT DU REJEU (image, vidéo) vit dans useReplayCapture : le canvas prête sa TOILE, son
@@ -610,9 +611,9 @@ export function ReplayCanvas({
 
   const commands = useReplayTransportCommands({
     playback, settings, clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow,
-    planFeedShown, autoTurned, orientation, thinBar: settings.thinBarAtFullFrame,
+    planFeedShown, thinBar: settings.thinBarAtFullFrame,
   })
-  // LA BARRE SUR LE PLAN (Plein cadre, préférence allumée) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
+  // LA BARRE SUR LE PLAN (Cinéma, préférence allumée) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
   const placement = barPlacement(frameControl.frame, settings.thinBarAtFullFrame)
   const barOverlay = placement === 'overlay'
 
@@ -625,8 +626,15 @@ export function ReplayCanvas({
           ref={canvasRef}
           className="block"
           // LA BOÎTE D'ÉCRAN, PAS LA TAILLE DE DESSIN : pendant un export la toile se dessine en
-          // 16:9 et `contain` l'y inscrit sans la déformer (cf. `ReplayView.screen`).
-          style={{ width: screen.width || '100%', height: screen.height, objectFit: 'contain' }}
+          // 16:9 et `contain` l'y inscrit sans la déformer (cf. `ReplayView.screen`). Quand une zone se replie
+          // (`refitting`), la boîte rejoint sa nouvelle hauteur en `FOLD_MS` : la scène est dessinée une fois, à la
+          // hauteur finale, et `contain` la grossit sans la déformer pendant le trajet.
+          style={{
+            width: screen.width || '100%',
+            height: screen.height,
+            objectFit: 'contain',
+            transition: refitting ? `height ${FOLD_MS}ms ease` : undefined,
+          }}
           {...hoverHandlers([placements.hover, weaponPads, flags, groundWeapons, vehicles], drag)}
         />
         {/* Les infobulles des CINQ calques survolables (cf. ReplayCanvasTips). */}

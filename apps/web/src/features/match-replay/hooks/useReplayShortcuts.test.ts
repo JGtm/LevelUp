@@ -22,7 +22,6 @@ function mount(over: Partial<ReplayShortcutHandlers> = {}) {
     stepFrames: vi.fn(),
     restart: vi.fn(),
     toggleSound: vi.fn(),
-    toggleFullFrame: vi.fn(),
     toggleCinema: vi.fn(),
     skipSeconds: 10,
     enabled: true,
@@ -81,20 +80,18 @@ describe('useReplayShortcuts — les commandes', () => {
     expect(h.restart).toHaveBeenCalledTimes(2)
   })
 
-  it('F bascule le Plein cadre — majuscule comprise, défaut du navigateur retenu', () => {
+  it('F bascule le Cinéma — majuscule comprise, défaut du navigateur retenu', () => {
     const h = mount()
     expect(press('f').defaultPrevented).toBe(true)
     press('F')
-    expect(h.toggleFullFrame).toHaveBeenCalledTimes(2)
-    expect(h.toggleCinema).not.toHaveBeenCalled()
+    expect(h.toggleCinema).toHaveBeenCalledTimes(2)
   })
 
-  it('T bascule le Cinéma — majuscule comprise, défaut du navigateur retenu', () => {
+  it('T ne commande plus rien : la touche reste au navigateur', () => {
     const h = mount()
-    expect(press('t').defaultPrevented).toBe(true)
+    expect(press('t').defaultPrevented).toBe(false)
     press('T')
-    expect(h.toggleCinema).toHaveBeenCalledTimes(2)
-    expect(h.toggleFullFrame).not.toHaveBeenCalled()
+    expect(h.toggleCinema).not.toHaveBeenCalled()
   })
 
   it('une touche non traitée ne fait rien, et laisse le navigateur tranquille', () => {
@@ -139,19 +136,14 @@ describe('useReplayShortcuts — ce qu’il refuse de capter', () => {
     const h = mount()
     press('f', { ctrlKey: true })
     press('f', { metaKey: true })
-    press('t', { ctrlKey: true })
-    press('t', { metaKey: true })
-    expect(h.toggleFullFrame).not.toHaveBeenCalled()
     expect(h.toggleCinema).not.toHaveBeenCalled()
   })
 
-  it('F et T depuis un champ de saisie écrivent la lettre', () => {
+  it('F depuis un champ de saisie écrit la lettre', () => {
     const h = mount()
     const input = document.createElement('input')
     document.body.appendChild(input)
     press('f', { target: input })
-    press('t', { target: input })
-    expect(h.toggleFullFrame).not.toHaveBeenCalled()
     expect(h.toggleCinema).not.toHaveBeenCalled()
   })
 

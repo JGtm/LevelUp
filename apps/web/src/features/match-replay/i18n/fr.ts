@@ -150,8 +150,7 @@ export const FR_TEXT = {
   fullscreenEnter: 'Plein écran',
   fullscreenExit: 'Quitter le plein écran',
   autoPlay: 'Lecture automatique',
-  autoPlayHint:
-    "Allumé, le rejeu démarre tout seul à l'ouverture de la page. Éteint — le réglage par défaut — il s'ouvre en pause au coup d'envoi et attend le bouton Lecture. Le choix est retenu d'un match à l'autre ; il ne met ni en lecture ni en pause le rejeu déjà ouvert.",
+  autoPlayHint: "Lance le rejeu tout seul à l'ouverture d'un match.",
   layerAim: 'Visée',
   layerAimHint:
     "Cône de regard : la direction où le joueur regarde, décodée du même enregistrement que la position. Le jeu ne la retransmet que lorsqu'elle change : une mesure ancienne pâlit au lieu de disparaître, et rien n'est dessiné au-delà de cinq secondes. Un trait court se pose à la POINTE du cône quand la visée n'est pas à plat : vers l'extérieur si le joueur lève la tête, vers l'intérieur s'il pique. Le cône raccourcit dans les deux cas — sa longueur seule ne les distinguerait pas.",
@@ -167,9 +166,6 @@ export const FR_TEXT = {
   layerZones: 'Zones nommées',
   layerZonesHint:
     'Zones nommées officielles de la carte, extraites du jeu. Les grandes zones pavent le terrain ; les contours pointillés sont des étages imbriqués.',
-  layerWallPlan: 'Plan des murs',
-  layerWallPlanHint:
-    "Le dessin exact des murs de la carte, en traits fins par-dessus son image. Disponible pour les cartes dont le plan a pu être extrait du jeu.",
   layerBackground: 'Fond',
   layerBackgroundRender: 'Rendu',
   layerBackgroundRenderHint: 'Le fond de la carte, en image rendue.',

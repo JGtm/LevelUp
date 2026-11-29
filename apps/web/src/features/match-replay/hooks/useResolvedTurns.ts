@@ -1,5 +1,5 @@
 /**
- * useResolvedTurns — L'ORIENTATION EFFECTIVE de la carte du rejeu : le choix retenu s'il y en a un, sinon la
+ * useResolvedTurns — L'ORIENTATION EFFECTIVE de la carte du rejeu (en quarts de tour horaires) : le choix retenu s'il y en a un, sinon la
  * règle Auto (`useAutoTurned`, `lib/replay`) appliquée à la carte et à la boîte que l'écran offre à la toile.
  *
  * `useReplayView` est son SEUL appelant : tout ce qui dessine ou projette (cadrage, zones nommées,
@@ -22,13 +22,6 @@ import { useAutoTurned } from '@/lib/replay/useAutoTurned'
 
 import { useExportActive } from '../export/exportLayoutStore'
 
-export interface ResolvedTurns {
-  /** L'orientation effective, en quarts de tour horaires : celle que tout le reste lit. */
-  turns: QuarterTurns
-  /** Vrai quand c'est l'Auto qui a tourné le plan (jamais pour un choix retenu). */
-  autoTurned: boolean
-}
-
 /**
  * @param scopeKey  la portée de l'état retenu : un match. Une autre portée repart du plan droit.
  * @param choice  le choix retenu pour la carte ; `null` = aucun choix : la règle Auto décide.
@@ -42,7 +35,7 @@ export function useResolvedTurns(
   bounds: ReplayBounds,
   width: number,
   freeHeight: number,
-): ResolvedTurns {
+): QuarterTurns {
   const exportActive = useExportActive()
   const autoTurned = useAutoTurned({
     scopeKey,
@@ -51,5 +44,5 @@ export function useResolvedTurns(
     boite: { largeur: width, hauteur: freeHeight },
     gele: exportActive,
   })
-  return { turns: choice ?? (autoTurned ? 1 : 0), autoTurned }
+  return choice ?? (autoTurned ? 1 : 0)
 }

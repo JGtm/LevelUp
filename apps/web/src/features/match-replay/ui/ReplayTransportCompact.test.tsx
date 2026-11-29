@@ -1,5 +1,5 @@
 /**
- * Tests — ReplayTransportCompact (la barre de lecture d'une ligne du Cinéma et du Plein cadre).
+ * Tests — ReplayTransportCompact (la barre de lecture d'une ligne du Cinéma).
  *
  * Ce qu'ils protègent : toutes les commandes de la barre complète y sont, dans l'ordre de la maquette, et
  * chacune pilote la toile par l'objet de commandes (lecture, pause, recommencer, sauts, vitesse, son, zoom,
@@ -51,8 +51,7 @@ describe('ReplayTransportCompact — les commandes, dans l’ordre de la maquett
       T.captureImage,
       T.exportVideo,
       'Standard',
-      'Cinéma (T)',
-      'Plein cadre (F)',
+      'Cinéma (F)',
       T.fullscreenEnter,
     ])
     // Le temps est écrit par la boucle de dessin dans l'élément que la toile fournit ; la frise est le champ de temps.
@@ -60,7 +59,7 @@ describe('ReplayTransportCompact — les commandes, dans l’ordre de la maquett
   })
 
   it('une rangée, 56 px, des séparateurs verticaux entre les groupes', () => {
-    const { container } = renderBar()
+    const { container } = renderBar({ thinBar: false })
     const bar = container.querySelector('[data-replay-transport="compact"]') as HTMLElement
     expect(bar.style.height).toBe('56px')
     const row = bar.firstElementChild as HTMLElement
@@ -114,7 +113,7 @@ describe('ReplayTransportCompact — chaque commande pilote la toile', () => {
   })
 
   it('capture d’image, export vidéo, icônes de cadre et plein écran du système', () => {
-    const frameControl = makeFrameControl('cinema')
+    const frameControl = makeFrameControl('standard')
     const toggle = vi.fn()
     const { commands } = renderBar({
       frameControl,
@@ -128,8 +127,8 @@ describe('ReplayTransportCompact — chaque commande pilote la toile', () => {
     expect(commands.capture.captureImage).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: T.exportVideo }))
     expect(screen.getByRole('button', { name: T.exportVideo })).toHaveAttribute('aria-expanded', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Plein cadre (F)' }))
-    expect(frameControl.toggleFullFrame).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Cinéma (F)' }))
+    expect(frameControl.toggleCinema).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: T.fullscreenEnter }))
     expect(toggle).toHaveBeenCalledTimes(1)
   })
@@ -194,21 +193,21 @@ describe('ReplayTransportCompact — pendant un export', () => {
     expect(field.closest('[aria-hidden="true"]')).toBeNull()
   })
 
-  it('les icônes de cadre suivent la règle de ReplayFrameButtons : inertes sauf la sortie du Plein cadre', () => {
+  it('les icônes de cadre suivent la règle de ReplayFrameButtons : inertes sauf la sortie du Cinéma', () => {
     renderBar({
-      frameControl: makeFrameControl('plein-cadre', { disabled: true }),
+      frameControl: makeFrameControl('cinema', { disabled: true }),
       capture: {
         captureImage: vi.fn(), recordingSupported: true, recording: false, toggleRecording: vi.fn(),
         videoExport: makeExporter(encoding),
       },
     })
-    expect(screen.getByRole('button', { name: 'Plein cadre (F)' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Cinéma (F)' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Standard' })).toBeDisabled()
   })
 })
 
-describe('Les cadres posent leur barre : Standard = complète + zoom flottant, Cinéma et Plein cadre = d’une ligne', () => {
-  function renderSlots(frame: 'standard' | 'cinema' | 'plein-cadre') {
+describe('Les cadres posent leur barre : Standard = complète + zoom flottant, Cinéma = d’une ligne', () => {
+  function renderSlots(frame: 'standard' | 'cinema') {
     const slots = canvasSlotsOf(frame)
     const commands = makeCommands({ frameControl: makeFrameControl(frame) })
     return render(
@@ -225,8 +224,8 @@ describe('Les cadres posent leur barre : Standard = complète + zoom flottant, C
     expect(within(screen.getByTestId('block')).getByRole('group', { name: T.zoomGroup })).toBeInTheDocument()
   })
 
-  it.each(['cinema', 'plein-cadre'] as const)('%s : la barre d’une ligne, aucune croix de zoom flottante', (frame) => {
-    const { container } = renderSlots(frame)
+  it('Cinéma : la barre d’une ligne, aucune croix de zoom flottante', () => {
+    const { container } = renderSlots('cinema')
     expect(container.querySelector('[data-replay-transport="compact"]')).not.toBeNull()
     expect(within(screen.getByTestId('block')).queryByRole('group', { name: T.zoomGroup })).toBeNull()
     // Le zoom est dans la barre : « − » et « + » y sont, une seule fois.
@@ -251,7 +250,7 @@ describe('Le menu de la caméra : posé par les cadres à barre d’une ligne, �
     },
   ]
 
-  function renderSlot(frame: 'standard' | 'cinema' | 'plein-cadre', over: Parameters<typeof makeCommands>[0] = {}) {
+  function renderSlot(frame: 'standard' | 'cinema', over: Parameters<typeof makeCommands>[0] = {}) {
     const commands = makeCommands({
       frameControl: makeFrameControl(frame),
       timeline: makeTimeline({ viewpointGroups: groups, viewpoint: 'x1' }),
@@ -260,8 +259,8 @@ describe('Le menu de la caméra : posé par les cadres à barre d’une ligne, �
     return { commands, ...render(<div>{canvasSlotsOf(frame).transport(commands)}</div>) }
   }
 
-  it.each(['cinema', 'plein-cadre'] as const)('%s : le bouton « Caméra » est le premier de la barre, avant le son', (frame) => {
-    const { container } = renderSlot(frame)
+  it('Cinéma : le bouton « Caméra » est le premier de la barre, avant le son', () => {
+    const { container } = renderSlot('cinema')
     const names = buttonNames(container)
     expect(names[0]).toBe('Caméra')
     expect(names[1]).toBe(T.sound)
@@ -283,50 +282,9 @@ describe('Le menu de la caméra : posé par les cadres à barre d’une ligne, �
 
   it('le point de vue du menu est celui de la frise : `select` de la frise est appelé', () => {
     const onSelectViewpoint = vi.fn()
-    renderSlot('plein-cadre', { timeline: makeTimeline({ viewpointGroups: groups, viewpoint: null, onSelectViewpoint }) })
+    renderSlot('cinema', { timeline: makeTimeline({ viewpointGroups: groups, viewpoint: null, onSelectViewpoint }) })
     fireEvent.click(screen.getByRole('button', { name: 'Caméra' }))
     fireEvent.click(within(screen.getByRole('group', { name: 'Point de vue' })).getByRole('button', { name: 'JGtm' }))
     expect(onSelectViewpoint).toHaveBeenCalledWith('x1')
-  })
-})
-
-describe('ReplayTransportCompact — « Plan tourné » (l’Auto a tourné le plan)', () => {
-  const rotated = (onKeepUpright = vi.fn()) => ({ autoRotation: { onKeepUpright } })
-
-  it('absent tant que l’Auto n’a pas tourné le plan : ni bouton inerte, ni espace', () => {
-    const { container } = renderBar()
-    expect(screen.queryByRole('button', { name: T.frames.rotatedPlan })).toBeNull()
-    expect(buttonNames(container)).not.toContain(T.frames.rotatedPlan)
-  })
-
-  it('présent entre la vitesse et le zoom, après un séparateur, avec son infobulle', () => {
-    const { container } = renderBar(rotated())
-    const names = Array.from(container.querySelectorAll('button')).map((b) => b.getAttribute('aria-label') ?? b.textContent)
-    const i = names.indexOf(T.frames.rotatedPlan)
-    expect(names.indexOf(T.speed)).toBeLessThan(i)
-    expect(i).toBeLessThan(names.indexOf(T.zoomOut))
-    expect(screen.getByRole('button', { name: T.frames.rotatedPlan })).toHaveAttribute('title', T.frames.rotatedPlanTip)
-    expect(screen.getByRole('button', { name: T.frames.rotatedPlan }).previousElementSibling).toHaveAttribute('aria-hidden', 'true')
-  })
-
-  it('prend les cotes de la maquette : capsule de 30 px, marge de 10 px, rayon de 8 px', () => {
-    renderBar(rotated())
-    const style = screen.getByRole('button', { name: T.frames.rotatedPlan }).style
-    expect(style.height).toBe('30px')
-    expect(style.padding).toBe('0px 10px')
-    expect(style.borderRadius).toBe('8px')
-  })
-
-  it('son clic redresse le plan (retient 0 quart de tour par l’objet de commandes)', () => {
-    const onKeepUpright = vi.fn()
-    renderBar(rotated(onKeepUpright))
-    fireEvent.click(screen.getByRole('button', { name: T.frames.rotatedPlan }))
-    expect(onKeepUpright).toHaveBeenCalledTimes(1)
-  })
-
-  it('la barre complète du Standard ne le porte pas', () => {
-    const commands = makeCommands(rotated())
-    render(<ReplayTransport {...commands} />)
-    expect(screen.queryByRole('button', { name: T.frames.rotatedPlan })).toBeNull()
   })
 })

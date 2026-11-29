@@ -49,8 +49,6 @@ const TEXTS: Readonly<Record<SettingId, (t: ReplayText) => SettingText>> = {
   chatterBubbles: (t) => entry(t.chatter.layerBubbles, t.chatter.layerBubblesHint),
   chatterIcon: (t) => entry(t.chatter.layerIcon, t.chatter.layerIconHint),
   bg: (t) => entry(t.layerBackground, t.settings.backgroundHint),
-  reliefLines: (t) => entry(t.relief.lines, t.relief.linesHint),
-  wallPlan: (t) => entry(t.layerWallPlan, t.layerWallPlanHint),
   floor: (t) => entry(t.relief.floorTitle, t.relief.floorInfo),
   floorFollow: (t) => entry(t.relief.floorFollow, t.relief.floorFollowHint),
   orientation: (t) => entry(t.orientationTitle, t.orientationHint),

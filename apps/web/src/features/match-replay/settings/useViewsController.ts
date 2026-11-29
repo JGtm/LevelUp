@@ -68,8 +68,7 @@ function defaultNewId(): string {
 }
 
 /**
- * Ce que « Réinitialiser » écrit : tout réglage qui n'est pas à sa valeur d'usine. « Traits du relief » n'a pas de valeur d'usine
- * unique (elle dépend du fond : allumés sur le Relief seulement), il n'y est pas. On compare à la valeur RETENUE quand elle diffère
+ * Ce que « Réinitialiser » écrit : tout réglage qui n'est pas à sa valeur d'usine. On compare à la valeur RETENUE quand elle diffère
  * de l'appliquée : une préférence que ce match ne propose pas (« Point de vue » sans joueur suivi, filtre « Objectifs » sans
  * objectif) est remise à l'usine elle aussi.
  */
@@ -79,7 +78,7 @@ function factoryWrites(
 ): ReadonlyArray<readonly [SettingId, SettingValues[SettingId]]> {
   const factory = factoryValues()
   const kept = (id: SettingId) => retained[id] ?? values[id]
-  return SETTING_IDS.filter((id) => id !== 'reliefLines' && kept(id) !== factory[id]).map((id) => [id, factory[id]] as const)
+  return SETTING_IDS.filter((id) => kept(id) !== factory[id]).map((id) => [id, factory[id]] as const)
 }
 
 /** L'ouverture en attente de la vue d'ouverture : la table et le contexte avec lequel elle a été appliquée. */

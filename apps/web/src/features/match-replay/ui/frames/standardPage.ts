@@ -1,7 +1,7 @@
 /**
  * standardPage — LA BOÎTE BORNÉE ET CENTRÉE DU CADRE STANDARD, posée à l'identique sur son en-tête et sur son
  * corps : même largeur maximale, mêmes marges latérales, donc les deux bords tombent l'un sur l'autre.
- * Le Cinéma et le Plein cadre n'en lisent rien.
+ * Le Cinéma n'en lisent rien.
  */
 import type { CSSProperties } from 'react'
 

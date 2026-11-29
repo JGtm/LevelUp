@@ -71,7 +71,7 @@ export const GABARIT_COMPACT: CardGabarit = Object.freeze({
 } as const)
 
 /**
- * LES COTES DE LA RANGÉE (Cinéma, Plein cadre) : deux camps de fiches autour du bandeau de score.
+ * LES COTES DE LA RANGÉE (Cinéma) : deux camps de fiches autour du bandeau de score.
  * Ce sont des cotes de mise en page, pas de fiche : `model/rowLayout.ts` les lit, et rien ne les
  * recopie. `ficheMinW` est le MINIMUM d'une fiche de rangée ; au-delà, la rangée répartit la place
  * du corps à parts égales. `scoreCellW` est la largeur de la cellule du score. `ecartFiches` sépare deux fiches voisines. La marge

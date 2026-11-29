@@ -1,5 +1,5 @@
 /**
- * cotesFilPlan.ts — LES COTES DU FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN (Cinéma, Plein cadre) : son nombre de
+ * cotesFilPlan.ts — LES COTES DU FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN (Cinéma) : son nombre de
  * lignes, sa largeur, ses marges dans le bloc de la toile, sa couche et l'estompage de ses lignes les plus
  * anciennes. Source unique : le rendu (`ReplayFeedOverlay`) et la règle d'estompage (`planFeed.ts`) les lisent
  * ici, jamais un nombre répété. Les colonnes et la hauteur de ligne sont celles de la ligne du fil

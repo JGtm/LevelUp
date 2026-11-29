@@ -25,7 +25,7 @@ import { racineWeb } from '../test/featureFiles'
 
 /**
  * Les fichiers qui posent la colonne des équipes et du fil : le Standard, dont la colonne est celle de
- * `COTES_COLONNE_STANDARD`, et le Cinéma / Plein cadre, qui gardent le bloc des fiches plafonné à 30 rem.
+ * `COTES_COLONNE_STANDARD`, et le Cinéma / Cinéma, qui gardent le bloc des fiches plafonné à 30 rem.
  */
 const STANDARD = resolve(racineWeb(), 'src/features/match-replay/ui/frames/ReplayStandardFrame.tsx')
 const CINEMA = resolve(racineWeb(), 'src/features/match-replay/ui/frames/ReplayCinemaFrame.tsx')

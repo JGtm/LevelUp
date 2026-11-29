@@ -1,6 +1,6 @@
 /**
  * ReplayViewPanel — LE PANNEAU DE LA VUE du rejeu : les préréglages souples et Mes vues en tête, puis cinq rubriques
- * en onglets verticaux (Joueurs, Carte, Objets, Fil, Son), puis, au Plein cadre, la ligne « Lecture » (barre fine),
+ * en onglets verticaux (Joueurs, Carte, Objets, Fil, Son), puis, au Cinéma, la ligne « Lecture » (barre fine),
  * et le pied « Réinitialiser ». Il REMPLACE les dix sections d'avant (plan « réglages d'affichage », variante A de la
  * maquette validée) : AUCUN réglage n'est réinventé, chacun garde sa règle, sa clé et son effet — seul change ce qui les
  * commande. Tout se déduit de la table des réglages (`settingsTable`) et du modèle du panneau (`viewPanelModel`).

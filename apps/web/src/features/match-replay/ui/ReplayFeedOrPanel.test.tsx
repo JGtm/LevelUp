@@ -10,7 +10,7 @@
  *     défilement gardé), masquées et cachées aux lecteurs d'écran ; la fiche se place contre la colonne.
  *  4. LA MISE EN VALEUR D'UNE ÉLIMINATION ET LA FICHE COEXISTENT : ouvrir la fiche ne l'efface pas (elle
  *     reste sur la carte), et la ligne choisie est retrouvée au retour.
- *  5. SANS `above` (Cinéma, Plein cadre), la cellule ne porte que le fil.
+ *  5. SANS `above` (Cinéma), la cellule ne porte que le fil.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -132,7 +132,7 @@ describe('ReplayFeedOrPanel', () => {
     expect(cellule.className).toContain('min-h-[16rem]')
   })
 
-  it('sans `above` (Cinéma, Plein cadre), aucune enveloppe d’équipes : la cellule ne porte que le fil', () => {
+  it('sans `above` (Cinéma), aucune enveloppe d’équipes : la cellule ne porte que le fil', () => {
     render(<ReplayFeedOrPanel feed={<p>fil</p>} />)
     expect(screen.queryByTestId('replay-above-slot')).toBeNull()
     expect(screen.getByTestId('replay-feed-slot').className).not.toContain('invisible')
