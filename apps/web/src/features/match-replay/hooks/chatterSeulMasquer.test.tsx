@@ -87,7 +87,7 @@ function mount(initial: HiddenPlayers | null) {
       const chatter = useReplayChatter({
         doc: DOC, locale: 'fr', view: VIEW, showBubbles: true, showIcon: false,
         ink: { fill: '#fff', text: '#000' }, fallbackColor: '#888', identity: { colorOfXuid: () => '#abcdef' },
-        shownAuthor: focus.shown?.author, reducedMotion: false,
+        shownAuthor: focus.shown?.author, reducedMotion: false, speed: 1,
       })
       const voices = useChatterVoices(DOC, 'fr', hidden)
       return { chatter, voices }

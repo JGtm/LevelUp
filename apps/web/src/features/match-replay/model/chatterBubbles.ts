@@ -3,9 +3,11 @@
  * cet instant, et où poser les bulles pour qu'elles ne se recouvrent pas. Logique pure, en pixels de toile ; le dessin vit
  * dans `layers/chatterLayer.ts`.
  *
- * LE TEMPS EST CELUI DU FILM (maquette validée) : 2,6 s de lecture, fondu d'entrée de 0,15 s, fondu de sortie de 0,5 s. À 0,5×
- * la bulle reste donc plus longtemps à l'écran, à 4× moins ; ce qu'on lit, c'est ce qui s'est dit à ce moment du match, et le fil
- * garde la phrase entière. Le mouvement réduit supprime les fondus : la bulle est pleine pendant toute sa vie.
+ * LE TEMPS EST CELUI DU FILM JUSQU'À 1× (maquette validée) : 2,6 s de lecture, fondu d'entrée de 0,15 s, fondu de sortie de 0,5 s ;
+ * à 0,5× la bulle reste donc plus longtemps à l'écran. AU-DELÀ DE 1× la vie et les fondus s'étirent de la vitesse, en temps de
+ * match : une bulle dure toujours au moins 2,6 s À L'ÉCRAN, lisible à 4× comme à 1× (en temps de film pur elle ne vivait que
+ * 0,65 s à 4×). L'âge reste une fonction de l'image seule et de la vitesse : un saut de la frise redonne le même état, le
+ * rejeu à l'arrêt garde la bulle. Le mouvement réduit supprime les fondus : la bulle est pleine pendant toute sa vie.
  *
  * UNE BULLE PAR JOUEUR : si un joueur parle de nouveau avant la fin de la première, la plus récente remplace l'ancienne.
  */
@@ -16,7 +18,7 @@ export const CHATTER_LIFE_MS = 2600
 export const CHATTER_FADE_IN_MS = 150
 export const CHATTER_FADE_OUT_MS = 500
 
-/** L'opacité d'une bulle `ageMs` après la parole ; 0 avant et après sa vie. */
+/** L'opacité d'une bulle `ageMs` (temps d'écran) après la parole ; 0 avant et après sa vie. */
 export function chatterAlpha(ageMs: number, reducedMotion: boolean): number {
   if (ageMs < 0 || ageMs > CHATTER_LIFE_MS) return 0
   if (reducedMotion) return 1
@@ -34,19 +36,22 @@ export interface LiveChatter {
 
 /**
  * Les bulles vivantes à `frame` : pour chaque joueur, sa réplique la plus récente encore dans sa vie. Une réplique à venir
- * (postérieure à l'image) ne vit pas. `lines` est trié par image, `frameMs` la durée d'une image.
+ * (postérieure à l'image) ne vit pas. `lines` est trié par image, `frameMs` la durée d'une image, `speed` la vitesse de lecture
+ * (1 par défaut ; sous 1× ou illisible, la vie reste celle du film).
  */
 export function liveChatter(
   lines: readonly ChatterLine[],
   frame: number,
   frameMs: number,
   reducedMotion: boolean,
+  speed = 1,
 ): LiveChatter[] {
+  const stretch = speed > 1 ? speed : 1
   const latest = new Map<string, LiveChatter>()
   for (const line of lines) {
     if (line.frame > frame) break
     const ageMs = (frame - line.frame) * frameMs
-    const alpha = chatterAlpha(ageMs, reducedMotion)
+    const alpha = chatterAlpha(ageMs / stretch, reducedMotion)
     if (alpha <= 0) continue
     latest.set(line.xuid, { line, ageMs, alpha })
   }

@@ -443,7 +443,7 @@ export function ReplayCanvas({
   // LES RÉPLIQUES DES SPARTANS : bulles et icônes de voix sur le joueur qui parle (familles, fréquence et masquage lus dans le hook).
   const chatter = useReplayChatter({
     doc, locale, view: canvasView, showBubbles: settings.showBubbles, showIcon: settings.showIcon, ink: bubbleInk,
-    fallbackColor: neutralInk, identity: { colorOfXuid }, shownAuthor: focusShown?.author, reducedMotion,
+    fallbackColor: neutralInk, identity: { colorOfXuid }, shownAuthor: focusShown?.author, reducedMotion, speed: multiplier,
   })
   // LA PROBABILITÉ DE RÉAPPARITION d'un joueur mort : chargée dès que la carte a des zones (la réponse décide de l'interrupteur), teinte sous les pions et repères au-dessus.
   const respawnForecast = useReplayRespawnForecast({
