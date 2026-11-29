@@ -226,6 +226,13 @@ svg{display:block}
 .nm{grid-area:nm;display:flex;align-items:center;min-width:0;gap:5px;height:16px;line-height:16px}
 .f-tile .nm,.f-mini .nm{height:14px;line-height:14px}
 .nm .dot{width:7px;height:7px;border-radius:50%;background:var(--camp);flex-shrink:0}
+/* POINT DE VUE, option « viseur » : une place de 10 px réservée chez tous, le glyphe ne s'allume que chez le joueur au point de vue */
+.nm .pov{width:10px;height:10px;flex-shrink:0;margin-right:-2px;color:var(--foreground);visibility:hidden}
+.nm .pov svg{width:10px;height:10px}
+.is-pov .nm .pov{visibility:visible}
+/* option « pastille évidée » : pas de place en plus, la pastille de camp devient un anneau */
+.pm-anneau .nm .pov{display:none}
+.pm-anneau .is-pov .nm .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--camp)}
 .nm b{font-weight:600;font-size:var(--nmf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .nm .bot{flex-shrink:0;font-size:9.5px;line-height:13px;padding:0 4px;border-radius:3px;border:1px solid var(--border);color:var(--muted-foreground);font-weight:500}
 .kit{grid-area:kit;display:flex;align-items:center;gap:var(--kg);height:16px}
@@ -272,7 +279,7 @@ svg{display:block}
 /* place en attente (règle des places) : même boîte, tiretée ; ni vitalité, ni armes, ni compteurs */
 .is-seat{border-style:dashed;background:var(--card)}
 .is-seat .nm b{color:var(--muted-foreground);font-weight:500}
-.is-seat .kit,.is-seat .kda,.is-seat .act,.is-seat .nm .dot,.is-seat .nm .bot{visibility:hidden}
+.is-seat .kit,.is-seat .kda,.is-seat .act,.is-seat .nm .dot,.is-seat .nm .bot,.is-seat .nm .pov{visibility:hidden}
 .is-seat .bars{display:none}
 .is-seat .rsp{display:flex}
 .is-seat .rsp span{color:var(--muted-foreground);text-transform:uppercase;letter-spacing:.06em;font-size:9.5px}
@@ -288,8 +295,8 @@ svg{display:block}
 .is-hid .in{opacity:.42}
 .is-sel{border-color:var(--foreground);background:var(--tile-sel)}
 .is-sel.is-dead{background:color-mix(in srgb,var(--foreground) 6%,var(--tile-dead))}
-.is-fol .nm b{text-decoration:underline;text-decoration-color:var(--ring);text-decoration-thickness:1.5px;text-underline-offset:3px}
-.is-fol:not(.is-sel){border-color:var(--ring)}
+/* SUIVI par la caméra : bordure à l'encre de suivi ; le bouton « Suivre » reste affiché actif */
+.is-fol,.is-fol.is-sel{border-color:var(--ring)}
 /* camouflage : verre trempé dans le fond (sous le contenu), contour en pointillés décollé, bouclier évidé */
 .is-camo{background-color:var(--glass-veil);background-image:linear-gradient(115deg,transparent 30%,var(--glass-sheen) 30%,var(--glass-sheen) 46%,transparent 46%,transparent 58%,var(--glass-sheen) 58%,var(--glass-sheen) 64%,transparent 64%);
   box-shadow:inset 0 1px 0 var(--glass-edge);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
@@ -384,6 +391,9 @@ svg{display:block}
       <div class="grp"><span class="lab">Palette</span>
         <div class="seg" role="group" aria-label="Palette d'accessibilité"><button id="palette-default" type="button" aria-pressed="true">Standard (défaut)</button><button id="palette-okabe-ito" type="button" aria-pressed="false">Okabe-Ito (daltonisme)</button><button id="palette-cividis" type="button" aria-pressed="false">Cividis (séquentiel CVD)</button><button id="palette-tol-bright" type="button" aria-pressed="false">Tol Bright (catégoriel)</button></div>
       </div>
+      <div class="grp"><span class="lab">Point de vue</span>
+        <div class="seg" role="group" aria-label="Marque du point de vue"><button id="pov-viseur" type="button" aria-pressed="true">Viseur devant le nom</button><button id="pov-anneau" type="button" aria-pressed="false">Pastille de camp évidée</button></div>
+      </div>
       <div class="grp"><span class="lab">Mouvement</span>
         <div class="seg" role="group" aria-label="Mouvement"><button id="motion-normal" type="button" aria-pressed="true">Normal</button><button id="motion-reduced" type="button" aria-pressed="false">Réduit</button></div>
       </div>
@@ -407,10 +417,12 @@ svg{display:block}
       <button class="mqb" type="button" id="fx-shroud" aria-pressed="false">Écran occultant</button>
       <button class="mqb" type="button" id="fx-rep" aria-pressed="false">Champ de réparation</button>
       <button class="mqb" type="button" id="fx-obj" aria-pressed="false">Prise du drapeau</button>
+      <button class="mqb" type="button" id="fx-follow" aria-pressed="false">Suivre ce joueur</button>
+      <button class="mqb" type="button" id="fx-pov" aria-pressed="false">Point de vue sur ce joueur</button>
       <button class="mqb" type="button" id="fx-replace">Départ et remplacement</button>
       <button class="mqb" type="button" id="fx-reset">Réinitialiser</button>
     </div>
-    <div class="hint">Lecture joue une séquence de 22 s en boucle ; les déclencheurs marchent aussi à l'arrêt. Aucun état n'est écrit sur la fiche : survolez-la pour lire son nom en infobulle. Clic : fiche détaillée ; survol : Suivre (cible) et Masquer (œil), dans leur place réservée. « Départ et remplacement » : le joueur part, sa place reste libre un instant, puis un bot la prend.</div>
+    <div class="hint">Lecture joue une séquence de 22 s en boucle ; les déclencheurs marchent aussi à l'arrêt. Aucun état n'est écrit sur la fiche : survolez-la pour lire son nom en infobulle. Suivi par la caméra : bordure à l'encre de suivi et bouton Suivre actif. Point de vue : viseur devant le nom (ou pastille évidée). Clic : fiche détaillée ; survol : Suivre (cible) et Masquer (œil), dans leur place réservée. « Départ et remplacement » : le joueur part, sa place reste libre un instant, puis un bot la prend.</div>
   </div>
   <p id="dirline"></p>
   <div id="metrics"></div>
@@ -427,7 +439,7 @@ svg{display:block}
   var S = {
     frame: 'standard', screen: 1440, fmt: '4', theme: 'dark', palette: 'default',
     motion: RMQ && RMQ.matches ? 'reduced' : 'normal',
-    playing: false, t: 0, sim: 0, sel: null, fol: null, target: 0
+    playing: false, t: 0, sim: 0, sel: null, fol: 1, pov: 0, povMode: 'viseur', target: 0
   };
   var LOOP = 22;
   var CLOCK0 = 440;
@@ -480,6 +492,7 @@ svg{display:block}
     play: '<path fill="currentColor" d="M5 3l8 5-8 5z"/>',
     pause: '<path fill="currentColor" d="M4 3h3v10H4zM9 3h3v10H9z"/>',
     close: '<path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    viseur: '<path d="M1 3.6V1h2.6M6.4 1H9v2.6M9 6.4V9H6.4M3.6 9H1V6.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
     back: '<path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
   };
   function wIcon(k) { return svg('0 0 48 16', W[k].p, ' preserveAspectRatio="xMinYMid meet"'); }
@@ -491,6 +504,8 @@ svg{display:block}
     shroud: 'Dans un écran occultant', rep: 'Dans un champ de réparation'
   };
   /* Les mots de la règle des places, repris de l'app (i18n/fr.ts : seatVacant, seatNotSpawned et leurs infobulles). */
+  var FOL_HINT = 'La caméra suit ce joueur.';
+  var POV_HINT = 'Le match est lu du côté de ce joueur.';
   var SEAT_TEXT = {
     vacant: 'Place libre', vacantHint: 'Personne ne tient cette place à cet instant : elle attend son prochain occupant.',
     waiting: 'Pas encore apparu', waitingHint: "Ce joueur tient sa place, mais il n'est pas encore apparu sur la carte."
@@ -499,7 +514,6 @@ svg{display:block}
   /* ---------------- places et occupants ---------------- */
   var P = [];
   var FEED = [];
-  var VIEW = 0;
   var HIDDEN = {};
   var BOTN = 0;
 
@@ -546,9 +560,11 @@ svg{display:block}
     if (!P[S.target]) S.target = 0;
     if (S.sel !== null && !P[S.sel]) S.sel = null;
     if (S.fol !== null && !P[S.fol]) S.fol = null;
+    if (!P[S.pov]) S.pov = 0;
   }
   function present(p) { return p.seat === 'present'; }
-  function isAlly(p) { return S.fmt === 'ffa' ? p.id === VIEW : p.team === 0; }
+  function povPlayer() { return P[S.pov] || P[0]; }
+  function isAlly(p) { return S.fmt === 'ffa' ? p.id === povPlayer().id : p.team === povPlayer().team; }
   function spawnPos(p) {
     if (S.fmt === 'ffa') { p.x = 0.15 + Math.random() * 0.7; p.y = 0.25 + Math.random() * 0.55; }
     else { p.x = (isAlly(p) ? 0.12 : 0.78) + Math.random() * 0.1; p.y = 0.3 + Math.random() * 0.5; }
@@ -602,7 +618,7 @@ svg{display:block}
   }
   /* RÈGLE DES PLACES : un parti n'est jamais affiché ; sa place reste, vide, puis son remplaçant la prend. */
   function leave(p) {
-    if (!present(p)) return;
+    if (!present(p) || p.id === S.pov) return;
     p.seat = 'vacant'; p.alive = false; p.seatUntil = S.sim + VACANT_S;
     clearStates(p);
     delete HIDDEN[p.id];
@@ -723,7 +739,7 @@ svg{display:block}
   function tileHtml(p, form) {
     var d = dims(form);
     var uid = form + '-' + p.id;
-    var nm = '<span class="nm"><span class="dot"></span><b data-k="name"></b><span class="bot" data-k="bot" title="Joueur contrôlé par l\'ordinateur" hidden>bot</span></span>';
+    var nm = '<span class="nm"><span class="pov" data-k="pov">' + svg('0 0 10 10', I.viseur) + '</span><span class="dot" data-k="dot"></span><b data-k="name"></b><span class="bot" data-k="bot" title="Joueur contrôlé par l\'ordinateur" hidden>bot</span></span>';
     var inner = nm + BARS + RSP + (form === 'mini' ? '' : KIT + KDA);
     var style = 'width:' + d.w + 'px;--nmw:' + d.nm + 'px;--kdaw:' + d.kda + 'px;--actw:' + d.act + 'px;--nmf:' + d.font + 'px;--camp:' + (isAlly(p) ? 'var(--camp-a)' : 'var(--camp-e)');
     return '<div class="t f-' + form + '" id="tile-' + uid + '" data-id="' + p.id + '" data-form="' + form + '" role="button" tabindex="0" aria-pressed="false" style="' + style + '">' +
@@ -780,7 +796,7 @@ svg{display:block}
     var here = present(p);
     tog(r, 'is-seat', !here); tog(r, 'is-vacant', p.seat === 'vacant');
     if (!here) {
-      ['is-dead', 'is-sel', 'is-fol', 'is-hid', 'is-os', 'is-camo', 'is-sens', 'is-shroud', 'is-rep', 'is-rech'].forEach(function (c) { tog(r, c, false); });
+      ['is-dead', 'is-sel', 'is-fol', 'is-pov', 'is-hid', 'is-os', 'is-camo', 'is-sens', 'is-shroud', 'is-rep', 'is-rech'].forEach(function (c) { tog(r, c, false); });
       if (k.bot) k.bot.hidden = true;
       updSeat(p, v);
       v.c.fol = v.c.hid = v.c.sel = undefined;
@@ -793,7 +809,9 @@ svg{display:block}
     r.style.setProperty('--hp', p.hp.toFixed(3));
     r.style.setProperty('--os', p.osv.toFixed(3));
     tog(r, 'is-dead', !p.alive);
-    tog(r, 'is-sel', sel); tog(r, 'is-fol', fol); tog(r, 'is-hid', hidden);
+    var pov = S.pov === p.id;
+    tog(r, 'is-sel', sel); tog(r, 'is-fol', fol); tog(r, 'is-pov', pov); tog(r, 'is-hid', hidden);
+    setIf(v, 'pov', pov, function (x) { var t = x ? POV_HINT : ''; k.pov.title = t; if (x) k.dot.title = t; else k.dot.removeAttribute('title'); });
     tog(r, 'is-os', p.alive && p.os); tog(r, 'is-camo', p.alive && p.camo); tog(r, 'is-sens', p.alive && p.sens && !p.camo);
     tog(r, 'is-shroud', p.alive && p.shroud); tog(r, 'is-rep', p.alive && p.rep); tog(r, 'is-rech', p.alive && p.rech);
     setIf(v, 'sel', sel, function (x) { r.setAttribute('aria-pressed', x ? 'true' : 'false'); });
@@ -820,7 +838,8 @@ svg{display:block}
     var title = [p.name].concat(statesOf(p).map(function (x) { return STATE_LABEL[x]; }));
     if (!p.alive) title.push('Éliminé');
     if (hidden) title.push('masqué sur la carte');
-    if (fol) title.push('suivi par la caméra');
+    if (fol) title.push(FOL_HINT);
+    if (pov) title.push(POV_HINT);
     setIf(v, 'title', title.join(' · '), function (x) { r.title = x; r.setAttribute('aria-label', 'Ouvrir la fiche de ' + p.name); });
     setIf(v, 'fol', fol + p.name, function () {
       v.fol.setAttribute('aria-pressed', fol ? 'true' : 'false');
@@ -866,8 +885,8 @@ svg{display:block}
   function groupsOf() {
     if (S.fmt === 'ffa') return [{ name: 'Chacun pour soi', ink: 'var(--camp-a)', list: P }];
     return [
-      { name: 'Aigle', ink: 'var(--camp-a)', list: P.filter(function (p) { return p.team === 0; }) },
-      { name: 'Cobra', ink: 'var(--camp-e)', list: P.filter(function (p) { return p.team === 1; }) }
+      { name: 'Aigle', ink: povPlayer().team === 0 ? 'var(--camp-a)' : 'var(--camp-e)', list: P.filter(function (p) { return p.team === 0; }) },
+      { name: 'Cobra', ink: povPlayer().team === 1 ? 'var(--camp-a)' : 'var(--camp-e)', list: P.filter(function (p) { return p.team === 1; }) }
     ];
   }
   function anyHidden() { for (var k in HIDDEN) { if (HIDDEN[k]) return true; } return false; }
@@ -898,7 +917,7 @@ svg{display:block}
     var gap = form === 'mini' ? ROW.gap12 : ROW.gap4;
     var L, R;
     if (S.fmt === 'ffa') { L = P.slice(0, 4); R = P.slice(4); }
-    else { L = P.filter(function (p) { return p.team === 0; }); R = P.filter(function (p) { return p.team === 1; }); }
+    else { L = P.filter(function (p) { return isAlly(p); }); R = P.filter(function (p) { return !isAlly(p); }); }
     var cols = form === 'mini' ? Math.ceil(L.length / 2) : L.length;
     var sideW = cols * d.w + (cols - 1) * gap;
     var need = 2 * sideW + ROW.score + 2 * ROW.colgap + 2 * ROW.pad;
@@ -1065,6 +1084,8 @@ svg{display:block}
     pressSeg(['theme-dark', 'theme-light', 'theme-system'], 'theme-' + S.theme);
     pressSeg(PALETTES.map(function (x) { return 'palette-' + x; }), 'palette-' + S.palette);
     pressSeg(['motion-normal', 'motion-reduced'], 'motion-' + S.motion);
+    pressSeg(['pov-viseur', 'pov-anneau'], 'pov-' + S.povMode);
+    root.classList.toggle('pm-anneau', S.povMode === 'anneau');
     doc.getElementById('dirline').innerHTML = '<b>Fiche de joueur, version retenue.</b> Une seule fiche en trois formes (ligne, tuile, mini) : barres de bouclier et de santé sous toute la ligne, fond en aplat, effets d\'origine de l\'app posés sur le bord, dans l\'ourlet ou sous le contenu, jamais sur un texte. Aucune pastille : le nom d\'un état est en infobulle.<span class="cost">' + costLine() + '</span>';
     if (S.theme === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.theme);
     if (S.palette === 'default') root.removeAttribute('data-palette'); else root.setAttribute('data-palette', S.palette);
@@ -1081,7 +1102,7 @@ svg{display:block}
   function syncFxToggles() {
     var p = P[S.target];
     if (!p) return;
-    [['fx-os', p.os], ['fx-camo', p.camo], ['fx-sens', p.sens], ['fx-shroud', p.shroud], ['fx-rep', p.rep], ['fx-obj', p.obj]].forEach(function (x) {
+    [['fx-follow', S.fol === p.id], ['fx-pov', S.pov === p.id], ['fx-os', p.os], ['fx-camo', p.camo], ['fx-sens', p.sens], ['fx-shroud', p.shroud], ['fx-rep', p.rep], ['fx-obj', p.obj]].forEach(function (x) {
       doc.getElementById(x[0]).setAttribute('aria-pressed', x[1] ? 'true' : 'false');
     });
   }
@@ -1102,7 +1123,7 @@ svg{display:block}
   on('cadre-cinema', setAndBuild('frame', 'cinema'));
   on('ecran-1440', setAndBuild('screen', 1440));
   on('ecran-1920', setAndBuild('screen', 1920));
-  function setFmt(f) { S.fmt = f; HIDDEN = {}; S.sel = null; S.fol = null; S.target = 0; S.t = 0; nextEv = 0; makePlayers(); syncControls(); build(); }
+  function setFmt(f) { S.fmt = f; HIDDEN = {}; S.sel = null; S.fol = 1; S.pov = 0; S.target = 0; S.t = 0; nextEv = 0; makePlayers(); syncControls(); build(); }
   on('fmt-4', function () { setFmt('4'); });
   on('fmt-12', function () { setFmt('12'); });
   on('fmt-ffa', function () { setFmt('ffa'); });
@@ -1135,7 +1156,11 @@ svg{display:block}
   on('fx-rep', togState('rep'));
   on('fx-obj', togState('obj'));
   on('fx-replace', function () { leave(tp()); fillTarget(); });
-  on('fx-reset', function () { HIDDEN = {}; S.sel = null; S.fol = null; S.t = 0; nextEv = 0; makePlayers(); fillTarget(); build(); });
+  on('fx-follow', function () { var p = tp(); if (!present(p)) return; S.fol = S.fol === p.id ? null : p.id; syncFxToggles(); });
+  on('fx-pov', function () { var p = tp(); if (!present(p) || S.pov === p.id) return; S.pov = p.id; syncFxToggles(); build(); });
+  on('pov-viseur', function () { S.povMode = 'viseur'; syncControls(); });
+  on('pov-anneau', function () { S.povMode = 'anneau'; syncControls(); });
+  on('fx-reset', function () { HIDDEN = {}; S.sel = null; S.fol = 1; S.pov = 0; S.t = 0; nextEv = 0; makePlayers(); fillTarget(); build(); });
 
   /* fiches : sélection, Suivre, Masquer ; liens de cadre */
   stage.addEventListener('click', function (e) {
@@ -1145,7 +1170,7 @@ svg{display:block}
       e.stopPropagation();
       var id = +ab.closest('.t').getAttribute('data-id');
       if (!present(P[id])) return;
-      if (ab.getAttribute('data-act') === 'fol') S.fol = S.fol === id ? null : id;
+      if (ab.getAttribute('data-act') === 'fol') { S.fol = S.fol === id ? null : id; syncFxToggles(); }
       else HIDDEN[id] = !HIDDEN[id];
       return;
     }

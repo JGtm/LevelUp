@@ -1,5 +1,5 @@
 /**
- * ReplayFeedFilterMenu — ÉCHAP NE FERME QUE LA COUCHE DU DESSUS : menu de filtre ouvert, focus dans
+ * ReplayFeedFilterMenu — ÉCHAP NE FERME QUE LA COUCHE DU DESSUS : menu des catégories ouvert, focus dans
  * le menu, une autre couche du rejeu déjà ouverte (le panneau de la vue, par exemple) reste ouverte ;
  * la frappe suivante ferme cette autre couche.
  */
@@ -8,13 +8,20 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { useDismissable } from '@/lib/hooks/useDismissable'
 
-import type { FeedFilterOption } from '../model/feedFilterLogic'
+import type { FeedCategoryOption } from '../model/feedFilterLogic'
 import { ReplayFeedFilterMenu } from './ReplayFeedFilterMenu'
 
-const OPTIONS: readonly FeedFilterOption[] = [
-  { id: 'tout', count: 12 },
-  { id: 'kills', count: 5 },
+const OPTIONS: readonly FeedCategoryOption[] = [
+  { id: 'kills', count: 5, available: true },
+  { id: 'objectives', count: 0, available: false },
 ]
+const NOOP_PROPS = {
+  options: OPTIONS,
+  categories: { kills: true, objectives: false, pickups: true, vehicles: true, medals: true, assists: true, replies: true },
+  summary: { kind: 'all' } as const,
+  onSetAll: vi.fn(),
+  locale: 'fr' as const,
+}
 
 /** Une couche du rejeu ouverte avant le menu : celle du dessous. */
 function CoucheDuDessous({ onClose }: { onClose: () => void }) {
@@ -27,10 +34,10 @@ function renderPile() {
   render(
     <>
       <CoucheDuDessous onClose={onCloseDessous} />
-      <ReplayFeedFilterMenu options={OPTIONS} active="tout" onChange={vi.fn()} locale="fr" />
+      <ReplayFeedFilterMenu {...NOOP_PROPS} onToggle={vi.fn()} />
     </>,
   )
-  const declencheur = screen.getByRole('button', { name: /Filtrer le fil/ })
+  const declencheur = screen.getByRole('button', { name: /Catégories du fil/ })
   fireEvent.click(declencheur)
   return { onCloseDessous, declencheur }
 }

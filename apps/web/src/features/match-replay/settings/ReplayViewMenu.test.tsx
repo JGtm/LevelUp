@@ -1,6 +1,6 @@
 /**
- * ReplayViewMenu.test.tsx — LE BOUTON « VUE » de la carte : il nomme la vue active (et dit « modifié »), annonce par
- * `aria-expanded` si le panneau est ouvert, l'ouvre et le ferme à la souris comme au clavier, et Échap le ferme en
+ * ReplayViewMenu.test.tsx — LE BOUTON DES RÉGLAGES de la carte : une icône seule, avec un point quand les réglages diffèrent
+ * de la vue, qui annonce par `aria-expanded` si le panneau est ouvert, l'ouvre et le ferme à la souris comme au clavier, et Échap le ferme en
  * rendant le focus au bouton. L'emplacement du commutateur 2D / 3D vit dans le même conteneur, à sa gauche.
  */
 import { act, fireEvent, screen } from '@testing-library/react'
@@ -11,12 +11,13 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { testCapabilities } from '../../../test/capabilities'
 import { renderOpenPanel, renderViewMenu } from './replayViewPanelHarness'
 
-describe('le bouton « Vue »', () => {
+describe('le bouton des réglages', () => {
   beforeEach(() => window.localStorage.clear())
 
-  it('est fermé au départ et nomme la vue active', () => {
+  it('est fermé au départ, sans mot ni point', () => {
     renderViewMenu()
-    const btn = screen.getByRole('button', { name: 'Vue Complet' })
+    const btn = screen.getByRole('button', { name: 'Réglages' })
+    expect(btn.textContent).toBe('')
     expect(btn).toHaveAttribute('aria-expanded', 'false')
     expect(btn).toHaveAttribute('aria-haspopup', 'dialog')
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -24,36 +25,37 @@ describe('le bouton « Vue »', () => {
 
   it('le clic ouvre le panneau et un second clic le referme', () => {
     renderViewMenu()
-    const btn = screen.getByRole('button', { name: 'Vue Complet' })
+    const btn = screen.getByRole('button', { name: 'Réglages' })
     fireEvent.click(btn)
     expect(btn).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('dialog', { name: 'Vue' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toBeInTheDocument()
     fireEvent.click(btn)
     expect(btn).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('choisir un préréglage change le nom porté par le bouton ; un réglage à la main ajoute « · modifié »', () => {
+  it('un réglage changé à la main pose un point sur le bouton et le dit dans son nom ; le rétablir l’enlève', () => {
     renderOpenPanel()
-    fireEvent.click(screen.getByRole('button', { name: 'Combat' }))
-    expect(screen.getByRole('button', { name: 'Vue Combat' })).toHaveTextContent('VueCombat')
     fireEvent.click(screen.getByRole('switch', { name: 'Visée' }))
-    const btn = screen.getByRole('button', { name: 'Vue Combat modifié' })
-    expect(btn).toHaveTextContent('VueCombat· modifié')
+    const btn = screen.getByRole('button', { name: 'Réglages (différents de la vue)' })
+    expect(btn.querySelector('[data-replay-settings-dot]')).not.toBeNull()
+    expect(btn.textContent).toBe('')
+    fireEvent.click(screen.getByRole('switch', { name: 'Visée' }))
+    expect(screen.getByRole('button', { name: 'Réglages' }).querySelector('[data-replay-settings-dot]')).toBeNull()
   })
 
   it('Échap ferme le panneau et le focus revient au bouton', () => {
     renderViewMenu()
-    const btn = screen.getByRole('button', { name: 'Vue Complet' })
+    const btn = screen.getByRole('button', { name: 'Réglages' })
     fireEvent.click(btn)
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(btn).toHaveFocus()
   })
 
-  it('en anglais : View Full, puis « modified »', () => {
+  it('en anglais : Settings', () => {
     renderViewMenu({ locale: 'en' })
-    expect(screen.getByRole('button', { name: 'View Full' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
   })
 })
 
@@ -62,7 +64,7 @@ describe('le fil posé sur le plan, retenu', () => {
   const option = () => screen.queryByRole('switch', { name: 'Fil posé sur le plan' })
   const ouvrir = (planFeedAvailable: boolean) => {
     renderOpenPanel({ planFeedAvailable })
-    fireEvent.click(screen.getByRole('tab', { name: /^Fil/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Carte/ }))
   }
 
   beforeEach(() => window.localStorage.clear())
@@ -85,7 +87,7 @@ describe('le fil posé sur le plan, retenu', () => {
 
   it('en anglais, la ligne porte son libellé anglais', () => {
     renderOpenPanel({ locale: 'en' })
-    fireEvent.click(screen.getByRole('tab', { name: /^Feed/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Map/ }))
     expect(screen.getByRole('switch', { name: 'Feed on the map' })).toBeInTheDocument()
   })
 })
@@ -104,31 +106,31 @@ describe('l’emplacement du commutateur 2D / 3D', () => {
     act(() => useAppShellStore.setState({ capabilities: null }))
   })
 
-  it('capacité absente (le serveur ne la publie pas) : rien n’est rendu, le bouton Vue reste seul', () => {
+  it('capacité absente (le serveur ne la publie pas) : rien n’est rendu, le bouton des réglages reste seul', () => {
     renderViewMenu()
     expect(groupe()).toBeNull()
     expect(screen.queryByRole('radio', { name: '3D' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Vue Complet' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Réglages' })).toBeInTheDocument()
   })
 
-  it('capacité vraie : le segment est rendu À GAUCHE du bouton Vue, dans le même conteneur', () => {
+  it('capacité vraie : le segment est rendu À GAUCHE du bouton des réglages, dans le même conteneur', () => {
     avec3d()
     renderViewMenu()
     const segment = groupe()
-    const vue = screen.getByRole('button', { name: 'Vue Complet' })
+    const vue = screen.getByRole('button', { name: 'Réglages' })
     expect(segment).toBeTruthy()
     expect(segment!.parentElement).toBe(vue.parentElement)
     expect(segment!.compareDocumentPosition(vue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('la bascule change la dimension choisie, sans toucher au panneau Vue', () => {
+  it('la bascule change la dimension choisie, sans toucher au panneau des réglages', () => {
     avec3d()
     renderViewMenu()
     expect(screen.getByRole('radio', { name: '2D' })).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(screen.getByRole('radio', { name: '3D' }))
     expect(screen.getByRole('radio', { name: '3D' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: '2D' })).toHaveAttribute('aria-checked', 'false')
-    expect(screen.getByRole('button', { name: 'Vue Complet' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Réglages' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('une capacité qui n’est pas un booléen vrai ne montre rien', () => {

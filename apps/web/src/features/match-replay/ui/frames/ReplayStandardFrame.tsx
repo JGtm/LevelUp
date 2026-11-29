@@ -13,8 +13,8 @@
  * sans défiler) ; le fil remplit tout le reste et ne descend jamais sous `FIL_STANDARD_HAUTEUR_MIN_PX`,
  * soit cinq lignes. LA FICHE D'UN JOUEUR REMPLACE TOUTE LA COLONNE (`ReplayFeedOrPanel`, `above`) : les équipes et
  * le fil restent montés dessous, masqués, pour retrouver leur défilement et le filtre du fil au retour ; la
- * ligne du joueur dont la fiche est ouverte est marquée. La fiche reçoit son sélecteur de joueurs et le pied
- * « Éliminations », qui lisent le MÊME fil que la colonne (`feedSource`). La cellule du fil occupe le même rang
+ * ligne du joueur dont la fiche est ouverte est marquée. La fiche reçoit le pied « Éliminations », qui lit le MÊME fil que la colonne
+ * (`feedSource`) ; son sélecteur de joueurs est dans sa rangée d'identité. La cellule du fil occupe le même rang
  * dans la colonne que dans le Cinéma : elle survit au changement de cadre.
  *
  * LA COLONNE EST `absolute inset-0` à partir de `xl` : la carte impose la hauteur, jamais un pourcentage
@@ -27,7 +27,6 @@ import { ReplayFeedExtract } from '../ReplayFeedExtract'
 import { ReplayFeedOrPanel } from '../ReplayFeedOrPanel'
 import { ReplayKillFeed } from '../ReplayKillFeed'
 import { ReplayPlayerPanel } from '../ReplayPlayerPanel'
-import { ReplayPlayerPicker } from '../ReplayPlayerPicker'
 import { ReplayRosterColumn } from '../ReplayRosterColumn'
 import { ReplayScoreBanner } from '../ReplayScoreBanner'
 import type { CardRowLayout } from '../../hooks/useCardRowLayout'
@@ -91,6 +90,7 @@ function standardColumn(view: ReplayFrameView) {
               player={focus.player}
               solo={focus.solo}
               onSolo={() => playerPanel.onSolo(focus.player.xuid)}
+              onCard={playerPanel.onCard}
               takeViewpoint={ficheViewpointOf(focus.player, view.viewpoint)}
               onClose={playerPanel.onClose}
               doc={doc}
@@ -104,16 +104,6 @@ function standardColumn(view: ReplayFrameView) {
               weaponIcons={view.weaponIcons}
               antagonists={view.antagonists}
               column={{
-                picker: (
-                  <ReplayPlayerPicker
-                    players={model.players}
-                    frame={playFrame}
-                    locale={locale}
-                    allegiance={model.allegiance}
-                    selectedXuid={focus.player.xuid}
-                    onCard={playerPanel.onCard}
-                  />
-                ),
                 footer: (close) => <ReplayFeedExtract {...feedSource} player={focus.player} onFullFeed={close} />,
               }}
             />

@@ -1,24 +1,33 @@
 /**
- * ReplaySettingRows — LES LIGNES DU PANNEAU « VUE » : une commande par forme de réglage (interrupteur, choix en
- * segmenté, liste, curseur), choisie par la table des réglages (`SettingDef.control`). Une ligne ne sait rien du
- * réglage qu'elle porte : son texte vient de `settingText`, sa valeur et son geste du modèle du panneau.
+ * ReplaySettingRows — LES LIGNES DU PANNEAU DES RÉGLAGES : une commande par forme de réglage (interrupteur, choix en
+ * segmenté, coupe d'étage), choisie par la table des réglages (`SettingDef.control`). Une ligne ne sait rien du réglage
+ * qu'elle porte : son texte vient de `settingText`, sa valeur et son geste du modèle du panneau, sa disponibilité de
+ * `availability`.
  *
  * LA FORME DIT LA NATURE DE LA QUESTION. Un oui/non est un interrupteur (`role="switch"`, annoncé « activé » ou
  * « désactivé ») ; un choix parmi N est un segmenté (`role="radiogroup"`, une option vraie), qui ne promet pas un
- * « tout éteint » ; la liste du filtre du fil est un `<select>` natif, dont la liste ouverte n'est pas bornée par
- * la largeur du champ.
+ * « tout éteint ».
  *
- * UNE FILLE SE LIT SOUS SA MÈRE, en retrait, d'un ton plus discret. Les interrupteurs épinglables portent une
- * punaise, visible au survol, au focus et quand le réglage est épinglé.
+ * RIEN N'EST MASQUÉ : une ligne indisponible reste à sa place, estompée, ses commandes inertes, et porte la phrase qui dit
+ * pourquoi (`title` : survol, et focus clavier car la ligne se laisse atteindre). Une ligne disponible porte son infobulle
+ * d'une phrase.
+ *
+ * UNE SEULE RÈGLE POUR TOUT RÉGLAGE ENFANT (`SettingDef.parent`), quel que soit le parent et la forme : le même retrait
+ * (`CHILD_CLASS`), le même bord droit, le même libellé estompé, la même hauteur de ligne et le même gabarit de segmenté sur
+ * la largeur qui reste. Les interrupteurs épinglables portent une punaise, visible au survol, au focus et quand le
+ * réglage est épinglé.
  *
  * COULEURS : jetons sémantiques seulement (`primary`, `muted`, `border`, `accent`), le panneau suit le thème.
  */
 import { REPLAY_TEXT } from '../i18n/i18n'
-import { choiceText, settingText } from './settingsText'
+import { FloorRow } from './ReplayFloorRow'
+import { PinIcon } from './SettingIcons'
+import { SettingLabel } from './ReplaySettingLabel'
+import { CHILD_CLASS, DISABLED_ROW, inertProps, useRowState } from './settingRowStyle'
 import { optionsOf } from './settingsAvailability'
 import type { SettingDef } from './settingsTable'
+import { choiceText, followNote, settingText } from './settingsText'
 import type { ReplayViewPanelModel } from './viewPanelModel'
-import { PinIcon } from './SettingIcons'
 
 /** L'interrupteur : un rail et sa pastille. `mixed` est l'état d'un maître dont une partie seulement est allumée. */
 export function Switch({
@@ -41,7 +50,7 @@ export function Switch({
       title={title}
       disabled={disabled}
       onClick={onChange}
-      className={`flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border px-[2px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border px-[2px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed ${
         on ? 'border-primary bg-primary' : mixed ? 'border-primary bg-primary/45' : 'border-border bg-muted'
       }`}
     >
@@ -57,11 +66,13 @@ export function Switch({
   )
 }
 
-interface RowProps {
+export interface RowProps {
   def: SettingDef
   model: ReplayViewPanelModel
   /** Épingler ou retirer ce réglage ; le panneau dit la suite (cinq places, par exemple). */
   onPin: (def: SettingDef) => void
+  /** La recherche en cours : le libellé surligne ce qu'elle y trouve. */
+  query?: string
 }
 
 function PinButton({ def, model, onPin }: RowProps) {
@@ -75,7 +86,7 @@ function PinButton({ def, model, onPin }: RowProps) {
       aria-label={pinned ? t.pinRemoveFmt(label) : t.pinAddFmt(label)}
       title={pinned ? t.pinRemoveHint : t.pinAddHint}
       onClick={() => onPin(def)}
-      className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 group-hover:opacity-100 aria-pressed:bg-accent aria-pressed:text-foreground aria-pressed:opacity-100"
+      className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 group-focus-within:opacity-100 group-hover:opacity-100 aria-pressed:bg-accent aria-pressed:text-foreground aria-pressed:opacity-100"
     >
       <PinIcon />
     </button>
@@ -83,40 +94,48 @@ function PinButton({ def, model, onPin }: RowProps) {
 }
 
 /** Un oui/non : libellé, punaise si le réglage s'épingle, interrupteur. Cliquer le libellé bascule aussi. */
-export function ToggleRow({ def, model, onPin }: RowProps) {
-  const { label, hint } = settingText(model.locale, def.id)
+export function ToggleRow({ def, model, onPin, query }: RowProps) {
+  const { label, active, tip } = useRowState(def, model)
   const on = model.values[def.id] === true
   const child = def.parent !== undefined
-  // « Étage de la fiche ouverte » ne se commande que fiche ouverte : sans elle, grisé, la phrase le dit dessous.
-  const disabled = def.id === 'floorFollow' && !model.floor.follow.available
   const change = () => model.set(def.id, !on)
+  const note = def.id === 'floorFollow' && active ? followNote(REPLAY_TEXT[model.locale].relief, model.floor) : null
   return (
-    <div
-      data-setting={def.id}
-      className={`group flex min-h-7 items-center gap-1.5 rounded pr-1.5 text-xs hover:bg-muted ${child ? 'pl-6' : 'pl-2'} ${disabled ? 'opacity-55' : ''}`}
-    >
-      <span
-        title={hint || undefined}
-        onClick={disabled ? undefined : change}
-        className={`min-w-0 flex-1 cursor-default truncate ${on && !child ? '' : 'text-muted-foreground'}`}
+    <>
+      <div
+        data-setting={def.id}
+        title={tip || undefined}
+        {...inertProps(active)}
+        className={`group flex min-h-7 items-center gap-1.5 rounded px-2 text-xs hover:bg-muted ${child ? CHILD_CLASS : ''} ${active ? '' : DISABLED_ROW}`}
       >
-        {label}
-      </span>
-      {def.pinnable && <PinButton def={def} model={model} onPin={onPin} />}
-      <Switch checked={on} label={label} onChange={change} disabled={disabled} />
-    </div>
+        <span
+          onClick={active ? change : undefined}
+          className={`min-w-0 flex-1 truncate ${active ? 'cursor-default' : 'cursor-not-allowed'} ${on && !child ? '' : 'text-muted-foreground'}`}
+        >
+          <SettingLabel text={label} query={query} />
+        </span>
+        {def.pinnable && active && <PinButton def={def} model={model} onPin={onPin} />}
+        <Switch checked={on} label={label} onChange={change} disabled={!active} />
+      </div>
+      {note && <p className={`pr-2 text-[11px] text-muted-foreground ${child ? 'ml-6' : 'ml-2'}`}>{note}</p>}
+    </>
   )
 }
 
-/** Un choix exclusif : le libellé au-dessus, les options en segmenté sur toute la largeur. */
-export function ChoiceRow({ def, model }: RowProps) {
-  const { label, hint } = settingText(model.locale, def.id)
+/** Un choix exclusif : le libellé au-dessus, les options en segmenté sur toute la largeur qui reste. */
+export function ChoiceRow({ def, model, query }: RowProps) {
+  const { label, active, tip } = useRowState(def, model)
   const options = optionsOf(def.id, model.ctx)
   const value = String(model.values[def.id])
   const child = def.parent !== undefined
   return (
-    <div data-setting={def.id} className={`flex flex-col gap-0.5 px-2 pb-1.5 pt-0.5 text-xs ${child ? 'pl-6' : ''}`}>
-      <div className="text-muted-foreground" title={hint || undefined}>{label}</div>
+    <div
+      data-setting={def.id}
+      title={tip || undefined}
+      {...inertProps(active)}
+      className={`flex flex-col gap-0.5 rounded px-2 pb-1.5 pt-0.5 text-xs ${child ? CHILD_CLASS : ''} ${active ? '' : DISABLED_ROW}`}
+    >
+      <div className="text-muted-foreground"><SettingLabel text={label} query={query} /></div>
       <div role="radiogroup" aria-label={label} className="flex rounded-md border border-border p-px">
         {options.map((option) => {
           const text = choiceText(model.locale, def.id, option, model.meshPercent)
@@ -127,10 +146,11 @@ export function ChoiceRow({ def, model }: RowProps) {
               type="button"
               role="radio"
               aria-checked={selected}
-              title={text.hint || undefined}
+              disabled={!active}
+              title={active ? text.hint || undefined : undefined}
               onClick={() => model.set(def.id, option)}
-              className={`flex min-h-6 flex-1 cursor-pointer items-center justify-center rounded-[5px] px-1.5 py-0.5 text-center text-[11px] font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
-                selected ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+              className={`flex min-h-6 flex-1 cursor-pointer items-center justify-center rounded-[5px] px-1.5 py-0.5 text-center text-[11px] font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed ${
+                selected ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:hover:bg-transparent'
               }`}
             >
               {text.label}
@@ -142,53 +162,11 @@ export function ChoiceRow({ def, model }: RowProps) {
   )
 }
 
-/** Le filtre du fil : une liste, dont chaque entrée dit son nombre de lignes dans tout le match. */
-export function SelectRow({ def, model }: RowProps) {
-  const t = REPLAY_TEXT[model.locale]
-  const { label } = settingText(model.locale, def.id)
-  return (
-    <div data-setting={def.id} className="flex flex-col gap-0.5 px-2 pb-1.5 pt-0.5 text-xs">
-      <label htmlFor="replay-feed-filter-select" className="text-muted-foreground">{label}</label>
-      <select
-        id="replay-feed-filter-select"
-        value={String(model.values.feedFilter)}
-        onChange={(e) => {
-          model.set('feedFilter', e.target.value)
-          // LE FOCUS PART AVEC LE CHOIX : les raccourcis du lecteur se coupent sur un champ de liste (cf. `ReplayViewpointSelect`).
-          e.currentTarget.blur()
-        }}
-        className="h-7 rounded-md border border-input bg-background px-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-      >
-        {model.feedOptions.map((o) => (
-          <option key={o.id} value={o.id}>{`${t.feedFilterLabel[o.id]} (${o.count})`}</option>
-        ))}
-      </select>
-    </div>
-  )
-}
-
-/** Le volume : un curseur de 0 à 100, à zéro et grisé tant que le son est coupé (le niveau réglé revient avec le son). */
-export function SliderRow({ def, model }: RowProps) {
-  const t = REPLAY_TEXT[model.locale]
-  const { label, hint } = settingText(model.locale, def.id)
-  const on = model.values.sound === true
-  const level = on ? Math.round(Number(model.values.volume) * 100) : 0
-  return (
-    <div data-setting={def.id} className="flex items-center gap-2.5 px-2 py-1 text-xs">
-      <span className="w-[70px] shrink-0">{label}</span>
-      <input
-        type="range"
-        min={0}
-        max={100}
-        step={5}
-        value={level}
-        disabled={!on}
-        aria-label={hint}
-        title={on ? hint : t.soundVolumeMutedHint}
-        onChange={(e) => model.set(def.id, Number(e.currentTarget.value) / 100)}
-        className="min-w-0 flex-1 accent-primary"
-      />
-      <span className="min-w-[4ch] shrink-0 text-right tabular-nums text-muted-foreground">{`${level} %`}</span>
-    </div>
-  )
+/** Une ligne de réglage, de la forme que dit la table. */
+export function SettingRow(props: RowProps) {
+  switch (props.def.control) {
+    case 'toggle': return <ToggleRow {...props} />
+    case 'choice': return <ChoiceRow {...props} />
+    case 'floor': return <FloorRow model={props.model} query={props.query} />
+  }
 }

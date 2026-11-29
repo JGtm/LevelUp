@@ -68,7 +68,7 @@ schema_version = 1
 "match.events.spatial"   = "not_exposed"
 # Précision par arme d'Infinite : non exposée. Le film ne donne pas un numérateur assez fiable (l'appariement
 # tir↔dégât manque ~40 % des touches), et plus aucune passe de LevelUp ne le calcule : la table
-# match_weapon_hit_distance reste au schéma, sans écrivain. La précision GLOBALE est servie par l'API.
+# match_weapon_hit_distance est retirée du schéma. La précision GLOBALE est servie par l'API.
 # Halo 5 la déclare `supported` (compteurs de tirs natifs). Cohérent avec la note « le taux est
 # match.weapon.accuracy, et il est not_exposed » sur film.weapon_shots plus bas.
 "match.weapon.accuracy"  = "not_exposed"

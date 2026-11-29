@@ -1,16 +1,18 @@
 /**
- * ReplayViewPanel — LE PANNEAU DE LA VUE du rejeu : les préréglages souples et Mes vues en tête, puis cinq rubriques
- * en onglets verticaux (Joueurs, Carte, Objets, Fil, Son), puis le pied « Réinitialiser ». Il REMPLACE les dix sections d'avant (plan « réglages d'affichage », variante A de la
- * maquette validée) : AUCUN réglage n'est réinventé, chacun garde sa règle, sa clé et son effet — seul change ce qui les
- * commande. Tout se déduit de la table des réglages (`settingsTable`) et du modèle du panneau (`viewPanelModel`).
+ * ReplayViewPanel — LE PANNEAU DES RÉGLAGES du rejeu : en tête le menu des vues et l'icône de sauvegarde, la recherche, puis
+ * cinq rubriques en onglets verticaux (Joueurs, Carte, Objets, Répliques, Son) — ou les réponses de la recherche —, et le
+ * pied « Réinitialiser » seul. AUCUN réglage n'est réinventé : chacun garde sa règle, sa clé et son effet — seul change ce
+ * qui les commande. Tout se déduit de la table des réglages (`settingsTable`) et du modèle du panneau (`viewPanelModel`).
  *
- * PANNEAU EN SURIMPRESSION, PAS UNE MODALE. Il se pose SUR le rejeu : le canvas ne se retaille pas à l'ouverture. On
- * en sort par Échap, par le bouton ou en cliquant dehors, et le focus entre au panneau à l'ouverture ; ni fond
- * assombri, ni piège de focus, ni lecture suspendue. Échap ferme la couche la plus intérieure d'abord (le champ de nom
- * d'une vue, la confirmation de la remise à zéro), le panneau à la frappe suivante.
+ * PANNEAU EN SURIMPRESSION, PAS UNE MODALE. Il se pose SUR le rejeu : le canvas ne se retaille pas à l'ouverture, et la carte
+ * reste visible et utilisable pendant qu'on règle (`panelPlacement` : au-dessus de la colonne en Standard, sur le bord droit
+ * au Cinéma). ON EN SORT PAR ÉCHAP OU PAR LA CROIX, PAS PAR UN CLIC DEHORS : un clic sur la carte ne referme pas le panneau.
+ * Le focus entre au panneau à l'ouverture ; ni fond assombri, ni piège de focus, ni lecture suspendue. Échap ferme la couche
+ * la plus intérieure d'abord (la liste des vues, le champ de nom, la confirmation de la remise à zéro), le panneau à la frappe
+ * suivante.
  *
- * IL SORT DU CADRE : la carte porte `overflow-hidden`, que ne franchit aucun `z-index`. Il se rend en PORTAIL sur
- * `body`, en position fixe, sous le bouton « Vue » (`useAnchoredPanel`), et défile EN INTERNE quand l'écran est bas.
+ * IL SORT DU CADRE : la carte porte `overflow-hidden`, que ne franchit aucun `z-index`. Il se rend en PORTAIL sur `body`, en
+ * position fixe. Son corps défile EN INTERNE quand l'écran est bas ; son pied est une rangée à part, jamais posée sur le contenu.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -19,24 +21,27 @@ import { useDismissable } from '@/lib/hooks/useDismissable'
 
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { RubricTabs } from './ReplayRubricTabs'
-import { ViewChips } from './ReplayViewChips'
-import type { RubricId, SettingDef } from './settingsTable'
+import { SettingResults, SettingSearchField } from './ReplaySettingSearch'
+import { ViewsControls } from './ReplayViewsMenu'
+import { CloseIcon } from './SettingIcons'
+import type { SettingDef } from './settingsTable'
 import { persistViewTab, readViewTab } from './settingsStore'
-import { useAnchoredPanel } from './useAnchoredPanel'
+import { normalizeQuery } from './settingsSearch'
+import { useReplayPanelPlacement } from './useReplayPanelPlacement'
 import type { ReplayViewPanelModel } from './viewPanelModel'
 
-/**
- * LA LARGEUR DU PANNEAU, en px et pas en classe : le hook de placement en a besoin pour aligner son bord droit sur
- * celui du bouton. 104 px d'onglets, 10 px d'écart et le reste à la rubrique.
- */
+/** LA LARGEUR DU PANNEAU, en px et pas en classe : la position en a besoin pour le tenir dans la fenêtre. 104 px d'onglets, 10 px d'écart et le reste à la rubrique. */
 const PANEL_WIDTH = 416
 
 interface Props {
   model: ReplayViewPanelModel
   onClose: () => void
-  /** Le bouton qui a ouvert le panneau : exclu du « clic dehors », il reprend le focus à la fermeture (côté appelant). */
+  /** Le bouton qui a ouvert le panneau : il fixe le cadre et le haut du panneau, et reprend le focus à la fermeture (côté appelant). */
   triggerRef?: RefObject<HTMLElement | null>
 }
+
+const SMALL_BUTTON =
+  'inline-flex h-6 cursor-pointer items-center rounded-md border border-border px-2 text-[11.5px] hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 
 /**
  * La confirmation de la remise à zéro : une couche d'Échap (la pile de `useDismissable` la ferme SEULE, le panneau à la
@@ -56,27 +61,23 @@ function ResetConfirm({ model, onDone, onCancel }: { model: ReplayViewPanelModel
           model.views.reset()
           onDone()
         }}
-        className="inline-flex h-6 cursor-pointer items-center rounded-md border border-primary bg-primary px-2 text-[11.5px] text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        className={`${SMALL_BUTTON} border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground`}
       >
         {t.resetConfirm}
       </button>
-      <button
-        type="button"
-        onClick={onCancel}
-        className="inline-flex h-6 cursor-pointer items-center rounded-md px-2 text-[11.5px] text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-      >
+      <button type="button" onClick={onCancel} className={`${SMALL_BUTTON} border-transparent text-muted-foreground`}>
         {t.cancel}
       </button>
     </div>
   )
 }
 
-/** Le pied : « Réinitialiser » et sa confirmation, qui garde Mes vues, la vue d'ouverture et les épingles. */
+/** Le pied : « Réinitialiser » seul, et sa confirmation, qui garde Mes vues, la vue d'ouverture et les épingles. */
 function PanelFooter({ model, onStatus }: { model: ReplayViewPanelModel; onStatus: (m: string) => void }) {
   const t = REPLAY_TEXT[model.locale].settings
   const [confirming, setConfirming] = useState(false)
   return (
-    <div className="flex items-center gap-2 border-t border-border pt-2.5 text-xs">
+    <div className="flex min-h-[30px] shrink-0 items-center gap-2 border-t border-border px-3 pb-2 pt-1 text-xs">
       {confirming ? (
         <ResetConfirm
           model={model}
@@ -87,11 +88,7 @@ function PanelFooter({ model, onStatus }: { model: ReplayViewPanelModel; onStatu
           onCancel={() => setConfirming(false)}
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setConfirming(true)}
-          className="inline-flex h-6 cursor-pointer items-center rounded-md border border-border px-2 text-[11.5px] hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-        >
+        <button type="button" title={t.resetHint} onClick={() => setConfirming(true)} className={SMALL_BUTTON}>
           {t.reset}
         </button>
       )}
@@ -102,16 +99,17 @@ function PanelFooter({ model, onStatus }: { model: ReplayViewPanelModel; onStatu
 export function ReplayViewPanel({ model, onClose, triggerRef }: Props) {
   const t = REPLAY_TEXT[model.locale]
   const panelRef = useRef<HTMLDivElement>(null)
-  const [tab, setTab] = useState<RubricId>(readViewTab)
+  const [tab, setTab] = useState(readViewTab)
+  const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
-  const pos = useAnchoredPanel(triggerRef, PANEL_WIDTH)
+  const pos = useReplayPanelPlacement(triggerRef, PANEL_WIDTH)
 
   // LE FOCUS ENTRE À L'OUVERTURE : le panneau se pose SUR la carte ; sans cela un lecteur au clavier resterait derrière lui.
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true })
   }, [])
-  // ÉCHAP ET CLIC DEHORS, écoutés au document : un voile transparent avalerait le premier clic et couvrirait la barre.
-  useDismissable(true, onClose, { ref: panelRef, outside: 'pointerdown', ignore: triggerRef })
+  // ÉCHAP FERME ; LE CLIC DEHORS NE FERME PLUS : la carte reste utilisable pendant le réglage.
+  useDismissable(true, onClose, { ref: panelRef, outside: null })
 
   function onPin(def: SettingDef) {
     if (model.views.pin(def.id) === 'full') setStatus(t.settings.statusPinFull)
@@ -125,33 +123,42 @@ export function ReplayViewPanel({ model, onClose, triggerRef }: Props) {
       role="dialog"
       // UNE COUCHE QU'ÉCHAP FERME AVANT LE MODE PLEIN ÉCRAN (cf. useReplayFullscreen).
       data-replay-escape-layer=""
-      aria-label={t.viewButton}
+      aria-label={t.settings.panelTitle}
       style={{ left: pos.left, top: pos.top, width: PANEL_WIDTH, maxHeight: pos.maxHeight }}
-      className="fixed z-50 flex max-w-[calc(100vw-1rem)] flex-col gap-2.5 overflow-y-auto rounded-lg border border-border bg-card px-3 py-3 text-sm shadow-xl outline-none"
+      className="fixed z-50 flex max-w-[calc(100vw-1rem)] flex-col rounded-lg border border-border bg-card text-sm shadow-xl outline-none"
     >
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">{t.viewButton}</h2>
+      <div className="relative flex shrink-0 items-center gap-1.5 px-3 pb-1.5 pt-2.5">
+        <ViewsControls model={model} onStatus={setStatus} />
+        <span className="flex-1" />
         <button
           type="button"
           onClick={onClose}
-          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          title={t.viewClose}
           aria-label={t.viewClose}
+          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
-          ×
+          <CloseIcon />
         </button>
       </div>
-      <ViewChips model={model} onStatus={setStatus} />
-      <div className="h-px bg-border" />
-      <RubricTabs
-        model={model}
-        tab={tab}
-        onTab={(r) => {
-          setTab(r)
-          persistViewTab(r)
-        }}
-        onPin={onPin}
-      />
-      <p role="status" aria-live="polite" className={status ? 'text-[11px] text-muted-foreground' : 'sr-only'}>{status}</p>
+      <div className="shrink-0 px-3 pb-1.5">
+        <SettingSearchField model={model} query={query} onQuery={setQuery} />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+        {normalizeQuery(query) !== '' ? (
+          <SettingResults model={model} query={query} onPin={onPin} />
+        ) : (
+          <RubricTabs
+            model={model}
+            tab={tab}
+            onTab={(r) => {
+              setTab(r)
+              persistViewTab(r)
+            }}
+            onPin={onPin}
+          />
+        )}
+      </div>
+      <p role="status" aria-live="polite" className={status ? 'shrink-0 px-3 pb-1 text-[11px] text-muted-foreground' : 'sr-only'}>{status}</p>
       <PanelFooter model={model} onStatus={setStatus} />
     </div>,
     document.body,

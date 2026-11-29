@@ -1,6 +1,6 @@
 /**
  * Tests — rowLayout : la rangée de fiches tient. Les largeurs demandées sont écrites dans
- * les noms des tests : 2 × n × 115 + 270 + 2 × n × 6 + 2 × 4 (4 contre 4 = 1246, 5 contre 5 = 1488) au Cinéma, dont la
+ * les noms des tests : 2 × n × 128 + 270 + 2 × n × 6 + 2 × 4 (4 contre 4 = 1350, 5 contre 5 = 1618) au Cinéma, dont la
  * marge de corps est de 4 px (`cotesCorps.ts`) ; le Standard compte 24 px de marge, donc 40 px de plus.
  */
 import { describe, expect, it } from 'vitest'
@@ -24,34 +24,34 @@ import { largeurRequiseEnteteScore } from './cotesEnteteScore'
 const DEUX_CAMPS = 2
 const LARGEUR_1440 = 1440
 const LARGEUR_1240 = 1240
-const LARGEUR_1600 = 1600
+const LARGEUR_1920 = 1920
 const LARGEUR_4000 = 4000
 
 describe('largeurRequiseRangee', () => {
-  it('4 places par camp demandent 1246 px', () => {
-    expect(largeurRequiseRangee(4, 'cinema')).toBe(1246)
+  it('4 places par camp demandent 1350 px', () => {
+    expect(largeurRequiseRangee(4, 'cinema')).toBe(1350)
   })
 
-  it('5 places par camp demandent 1488 px', () => {
-    expect(largeurRequiseRangee(5, 'cinema')).toBe(1488)
+  it('5 places par camp demandent 1618 px', () => {
+    expect(largeurRequiseRangee(5, 'cinema')).toBe(1618)
   })
 })
 
 describe('rowFits', () => {
-  it('4 contre 4 tient à 1440 px (demande 1246 px)', () => {
+  it('4 contre 4 tient à 1440 px (demande 1350 px)', () => {
     expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 4], largeurCorps: LARGEUR_1440 })).toBe(true)
   })
 
-  it('4 contre 4 ne tient PAS à 1240 px (demande 1246 px)', () => {
+  it('4 contre 4 ne tient PAS à 1240 px (demande 1350 px)', () => {
     expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 4], largeurCorps: LARGEUR_1240 })).toBe(false)
   })
 
-  it('5 contre 5 ne tient pas à 1440 px (demande 1488 px)', () => {
+  it('5 contre 5 ne tient pas à 1440 px (demande 1618 px)', () => {
     expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [5, 5], largeurCorps: LARGEUR_1440 })).toBe(false)
   })
 
-  it('5 contre 5 tient à 1600 px (demande 1488 px)', () => {
-    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [5, 5], largeurCorps: LARGEUR_1600 })).toBe(true)
+  it('5 contre 5 tient à 1920 px (demande 1618 px)', () => {
+    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [5, 5], largeurCorps: LARGEUR_1920 })).toBe(true)
   })
 
   it('3 contre 3 tient à 1240 px', () => {
@@ -70,17 +70,17 @@ describe('rowFits', () => {
     expect(rowFits({ frame: 'cinema', camps: 1, placesParCamp: [8], largeurCorps: LARGEUR_4000 })).toBe(false)
   })
 
-  it('cas limite : une largeur exactement égale à la demande (4 contre 4, 1246 px) tient', () => {
-    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 4], largeurCorps: 1246 })).toBe(true)
+  it('cas limite : une largeur exactement égale à la demande (4 contre 4, 1350 px) tient', () => {
+    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 4], largeurCorps: 1350 })).toBe(true)
   })
 
-  it('cas limite : un pixel de moins que la demande (4 contre 4, 1245 px) ne tient pas', () => {
-    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 4], largeurCorps: 1245 })).toBe(false)
+  it('cas limite : un pixel de moins que la demande (4 contre 4, 1349 px) ne tient pas', () => {
+    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 4], largeurCorps: 1349 })).toBe(false)
   })
 
-  it('camps de tailles inégales : la rangée compte le plus grand (4 et 2 demandent 1246 px)', () => {
-    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 2], largeurCorps: 1246 })).toBe(true)
-    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 2], largeurCorps: 1245 })).toBe(false)
+  it('camps de tailles inégales : la rangée compte le plus grand (4 et 2 demandent 1350 px)', () => {
+    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 2], largeurCorps: 1350 })).toBe(true)
+    expect(rowFits({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [4, 2], largeurCorps: 1349 })).toBe(false)
   })
 
   it('une liste de places qui ne compte pas deux camps ne tient pas', () => {
@@ -107,40 +107,40 @@ describe('grandeEquipe', () => {
 
 describe('la marge de corps est une cote par cadre', () => {
   it('le Cinéma demande 40 px de moins que le Standard : 4 px de marge propre de chaque côté au lieu de 24', () => {
-    expect(largeurRequiseRangee(4, 'standard')).toBe(1286)
-    expect(largeurRequiseRangee(4, 'cinema')).toBe(1286 - 40)
-    expect(largeurRequiseRangee(5, 'cinema')).toBe(1528 - 40)
-    expect(largeurRequiseRangeeGrandeEquipe('cinema')).toBe(1350 - 40)
+    expect(largeurRequiseRangee(4, 'standard')).toBe(1390)
+    expect(largeurRequiseRangee(4, 'cinema')).toBe(1390 - 40)
+    expect(largeurRequiseRangee(5, 'cinema')).toBe(1658 - 40)
+    expect(largeurRequiseRangeeGrandeEquipe('cinema')).toBe(1398 - 40)
   })
 
   it('la rangée tient au Cinéma à la largeur que ce cadre demande, et pas un pixel plus bas', () => {
     const entree = (largeurCorps: number) => ({ frame: 'cinema' as const, camps: DEUX_CAMPS, placesParCamp: [4, 4], largeurCorps })
-    expect(rowFits(entree(1246))).toBe(true)
-    expect(rowFits(entree(1245))).toBe(false)
+    expect(rowFits(entree(1350))).toBe(true)
+    expect(rowFits(entree(1349))).toBe(false)
     // Avec la marge du Standard (24 px), la même largeur ne suffit pas encore.
-    expect(rowFits({ ...entree(1246), frame: 'standard' })).toBe(false)
+    expect(rowFits({ ...entree(1350), frame: 'standard' })).toBe(false)
   })
 })
 
 describe('largeurRequiseRangeeGrandeEquipe', () => {
-  it('6 emplacements par camp de 80 px demandent 1310 px : 2 × 6 × (80 + 6) + 270 + 2 × 4', () => {
-    expect(largeurRequiseRangeeGrandeEquipe('cinema')).toBe(1310)
+  it('6 emplacements par camp de 84 px demandent 1358 px : 2 × 6 × (84 + 6) + 270 + 2 × 4', () => {
+    expect(largeurRequiseRangeeGrandeEquipe('cinema')).toBe(1358)
   })
 })
 
 describe('rowFitsGrandeEquipe', () => {
-  it('12 contre 12 tient à 1440 px (demande 1310 px)', () => {
+  it('12 contre 12 tient à 1440 px (demande 1358 px)', () => {
     expect(rowFitsGrandeEquipe({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [12, 12], largeurCorps: LARGEUR_1440 })).toBe(true)
   })
 
-  it('cas limite : 1310 px tient, 1309 px ne tient pas', () => {
-    expect(rowFitsGrandeEquipe({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [12, 12], largeurCorps: 1310 })).toBe(true)
-    expect(rowFitsGrandeEquipe({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [12, 12], largeurCorps: 1309 })).toBe(false)
+  it('cas limite : 1358 px tient, 1357 px ne tient pas', () => {
+    expect(rowFitsGrandeEquipe({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [12, 12], largeurCorps: 1358 })).toBe(true)
+    expect(rowFitsGrandeEquipe({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [12, 12], largeurCorps: 1357 })).toBe(false)
   })
 
   it('la largeur demandée est celle du pire cas : 7 contre 7 demande autant que 12 contre 12', () => {
-    expect(rowFitsGrandeEquipe({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [7, 7], largeurCorps: 1309 })).toBe(false)
-    expect(rowFitsGrandeEquipe({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [7, 7], largeurCorps: 1310 })).toBe(true)
+    expect(rowFitsGrandeEquipe({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [7, 7], largeurCorps: 1357 })).toBe(false)
+    expect(rowFitsGrandeEquipe({ frame: 'cinema', camps: DEUX_CAMPS, placesParCamp: [7, 7], largeurCorps: 1358 })).toBe(true)
   })
 
   it('un camp de 13 places ne tient jamais, même à 4000 px', () => {
@@ -267,22 +267,22 @@ describe('dispositionAvecMemoire : la marge de bascule', () => {
 
   it('sans précédente, ou après la colonne : le choix sans mémoire, on entre dans la rangée à la largeur demandée', () => {
     for (const precedente of [null, 'colonne'] as const) {
-      expect(dispositionAvecMemoire(entree(1245), precedente), String(precedente)).toBe('colonne')
-      expect(dispositionAvecMemoire(entree(1246), precedente), String(precedente)).toBe('rangee')
+      expect(dispositionAvecMemoire(entree(1349), precedente), String(precedente)).toBe('colonne')
+      expect(dispositionAvecMemoire(entree(1350), precedente), String(precedente)).toBe('rangee')
     }
   })
 
-  it('après la rangée : on y reste jusqu’à la largeur demandée moins 24 px (1222 px), on en sort un pixel plus bas', () => {
-    expect(dispositionAvecMemoire(entree(1246), 'rangee')).toBe('rangee')
-    expect(dispositionAvecMemoire(entree(1245), 'rangee')).toBe('rangee')
-    expect(dispositionAvecMemoire(entree(1222), 'rangee')).toBe('rangee')
-    expect(dispositionAvecMemoire(entree(1221), 'rangee')).toBe('colonne')
+  it('après la rangée : on y reste jusqu’à la largeur demandée moins 24 px (1326 px), on en sort un pixel plus bas', () => {
+    expect(dispositionAvecMemoire(entree(1350), 'rangee')).toBe('rangee')
+    expect(dispositionAvecMemoire(entree(1349), 'rangee')).toBe('rangee')
+    expect(dispositionAvecMemoire(entree(1326), 'rangee')).toBe('rangee')
+    expect(dispositionAvecMemoire(entree(1325), 'rangee')).toBe('colonne')
   })
 
-  it('la rangée de Grande équipe a la même marge (1310 px demandés : on y reste jusqu’à 1286 px)', () => {
-    expect(dispositionAvecMemoire(entree(1286, [12, 12]), 'rangee-grande-equipe')).toBe('rangee-grande-equipe')
-    expect(dispositionAvecMemoire(entree(1285, [12, 12]), 'rangee-grande-equipe')).toBe('colonne')
-    expect(dispositionAvecMemoire(entree(1309, [12, 12]), 'colonne')).toBe('colonne')
+  it('la rangée de Grande équipe a la même marge (1358 px demandés : on y reste jusqu’à 1334 px)', () => {
+    expect(dispositionAvecMemoire(entree(1334, [12, 12]), 'rangee-grande-equipe')).toBe('rangee-grande-equipe')
+    expect(dispositionAvecMemoire(entree(1333, [12, 12]), 'rangee-grande-equipe')).toBe('colonne')
+    expect(dispositionAvecMemoire(entree(1357, [12, 12]), 'colonne')).toBe('colonne')
   })
 
   it('une largeur pas mesurée (0) est toujours la colonne, rangée précédente ou non', () => {
@@ -292,24 +292,24 @@ describe('dispositionAvecMemoire : la marge de bascule', () => {
   it('la rangée précédente ne se prolonge pas à un match d’une autre forme (la marge ne sert pas de passe-droit)', () => {
     // Précédente ordinaire, match devenu Grande équipe : la marge n'ouvre pas la rangée de Grande équipe.
     expect(dispositionAvecMemoire(entree(1300, [12, 12]), 'rangee')).toBe('colonne')
-    // Précédente Grande équipe, match devenu ordinaire (4 contre 4, 1230 px, sous la demande de 1246 px).
-    expect(dispositionAvecMemoire(entree(1230), 'rangee-grande-equipe')).toBe('colonne')
+    // Précédente Grande équipe, match devenu ordinaire (4 contre 4, 1330 px, sous la demande de 1350 px).
+    expect(dispositionAvecMemoire(entree(1330), 'rangee-grande-equipe')).toBe('colonne')
   })
 
-  it('séquence 1250, 1235, 1250 (4 contre 4) : la rangée ne clignote pas', () => {
+  it('séquence 1354, 1339, 1354 (4 contre 4) : la rangée ne clignote pas', () => {
     let d: DispositionEquipes | null = null
     const suite: DispositionEquipes[] = []
-    for (const largeur of [1250, 1235, 1250]) {
+    for (const largeur of [1354, 1339, 1354]) {
       d = dispositionAvecMemoire(entree(largeur), d)
       suite.push(d)
     }
     expect(suite).toEqual(['rangee', 'rangee', 'rangee'])
   })
 
-  it('séquence 1240, 1250, 1235, 1220, 1235, 1246 : on entre à 1250, on sort sous 1222, on ne ré-entre qu’à 1246', () => {
+  it('séquence 1340, 1354, 1339, 1320, 1339, 1350 : on entre à 1354, on sort sous 1326, on ne ré-entre qu’à 1350', () => {
     let d: DispositionEquipes | null = null
     const suite: DispositionEquipes[] = []
-    for (const largeur of [1240, 1250, 1235, 1220, 1235, 1246]) {
+    for (const largeur of [1340, 1354, 1339, 1320, 1339, 1350]) {
       d = dispositionAvecMemoire(entree(largeur), d)
       suite.push(d)
     }

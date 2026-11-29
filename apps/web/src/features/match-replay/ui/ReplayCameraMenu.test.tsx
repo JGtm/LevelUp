@@ -2,16 +2,16 @@
  * Tests — ReplayCameraMenu (le menu de la caméra de la barre de lecture compacte).
  *
  * Ce qu'ils protègent :
- *  - DEUX LISTES, « Suivre » (avec « Aucun ») et « Point de vue », rangées par camp, bots compris ; la liste du
- *    point de vue est celle de la frise, ses options inertes le restent ;
+ *  - UNE SEULE LISTE, « Suivre » (avec « Aucun »), rangée par camp, bots compris ; plus de liste « Point de vue » : le
+ *    point de vue se prend depuis la fiche du joueur, et une ligne de rappel le dit ;
  *  - le joueur suivi est coché et nommé dans le nom du bouton ; sans suivi, c'est « Aucun » qui est coché ;
  *  - choisir un joueur de « Suivre » est le geste de la fiche (clé de ROSTER, jamais la clé du point de vue d'un
- *    bot) ; choisir un point de vue pose le point de vue ; les deux gestes ne se mêlent pas ;
+ *    bot), et ne touche pas au point de vue ;
  *  - le panneau se ferme au choix, par Échap (avant de sortir d'un Cinéma) et par clic dehors ; le focus
  *    revient au bouton après un choix ou Échap, et Espace lance toujours la lecture ensuite ;
  *  - sans aucun joueur, ni bouton ni liste : jamais une commande qui n'ouvre rien.
  */
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
@@ -47,27 +47,25 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-function setup({ followed = null, viewpoint = 'x1', groups = GROUPS }: {
+function setup({ followed = null, groups = GROUPS, locale = 'fr' }: {
   followed?: string | null
-  viewpoint?: string | null
   groups?: readonly ViewpointOptionGroup[]
+  locale?: 'fr' | 'en'
 } = {}) {
   const onFollow = vi.fn()
-  const onSelectViewpoint = vi.fn()
   const view = render(
     <ReplayCameraMenu
-      timeline={{ viewpoint, viewpointGroups: groups, onSelectViewpoint }}
+      timeline={{ viewpointGroups: groups }}
       cameraFollow={{ player: followed === null ? null : player(followed), onFollow }}
-      locale="fr"
+      locale={locale}
     />,
   )
-  return { ...view, onFollow, onSelectViewpoint }
+  return { ...view, onFollow }
 }
 
 const trigger = () => screen.getByRole('button', { name: /^Caméra/ })
 const open = () => fireEvent.click(trigger())
 const followList = () => screen.getByRole('group', { name: 'Caméra : suivre' })
-const viewpointList = () => screen.getByRole('group', { name: 'Point de vue' })
 const namesOf = (list: HTMLElement) => within(list).getAllByRole('button').map((b) => b.textContent)
 
 describe('ReplayCameraMenu — le bouton', () => {
@@ -97,15 +95,32 @@ describe('ReplayCameraMenu — le bouton', () => {
   })
 })
 
-describe('ReplayCameraMenu — les deux listes', () => {
-  it('« Suivre » : Aucun, puis les joueurs de chaque camp, bots compris ; « Point de vue » : les mêmes joueurs', () => {
+describe('ReplayCameraMenu — une seule liste, « Suivre »', () => {
+  it('Aucun, puis les joueurs de chaque camp, bots compris', () => {
     setup()
     open()
     expect(trigger()).toHaveAttribute('aria-expanded', 'true')
     expect(namesOf(followList())).toEqual(['Aucun', 'JGtm', 'Cortana', 'Rival', 'Fantome'])
-    expect(namesOf(viewpointList())).toEqual(['JGtm', 'Cortana', 'Rival', 'Fantome'])
     expect(within(followList()).getByText('Cobalt')).toBeInTheDocument()
-    expect(within(viewpointList()).getByText('Ambre')).toBeInTheDocument()
+    expect(within(followList()).getByText('Ambre')).toBeInTheDocument()
+  })
+
+  it('plus de liste « Point de vue » : la seule liste du panneau est « Suivre »', () => {
+    setup()
+    open()
+    expect(screen.queryByRole('group', { name: 'Point de vue' })).toBeNull()
+    expect(screen.queryByText('Point de vue')).toBeNull()
+    expect(within(screen.getByRole('group', { name: 'Caméra' })).getAllByRole('group')).toHaveLength(1)
+  })
+
+  it('une ligne de rappel dit où se prend le point de vue, en français et en anglais', () => {
+    setup()
+    open()
+    expect(screen.getByText("Le point de vue se prend depuis la fiche d'un joueur.")).toBeInTheDocument()
+    cleanup()
+    setup({ locale: 'en' })
+    fireEvent.click(screen.getByRole('button', { name: /^Camera/ }))
+    expect(screen.getByText("The point of view is set from a player's card.")).toBeInTheDocument()
   })
 
   it('sans joueur suivi, « Aucun » est coché ; le joueur suivi est coché, et lui seul', () => {
@@ -123,35 +138,23 @@ describe('ReplayCameraMenu — les deux listes', () => {
     expect(within(followList()).getAllByRole('button', { pressed: true })).toHaveLength(1)
   })
 
-  it('le point de vue courant est coché dans « Point de vue », sans toucher à « Suivre »', () => {
-    setup({ viewpoint: 'bid(3.0)', followed: 'x2' })
+  it('un joueur sans ligne de score se suit comme les autres (l’inertie ne concernait que le point de vue)', () => {
+    const { onFollow } = setup()
     open()
-    const checked = within(viewpointList()).getAllByRole('button', { pressed: true })
-    expect(checked.map((b) => b.textContent)).toEqual(['Cortana'])
-    expect(within(followList()).getByRole('button', { name: 'Rival' })).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  it('l’option inerte du point de vue le reste (infobulle = la raison), mais le joueur se suit', () => {
-    const { onFollow, onSelectViewpoint } = setup()
-    open()
-    const inerte = within(viewpointList()).getByRole('button', { name: 'Fantome' })
-    expect(inerte).toBeDisabled()
-    expect(inerte).toHaveAttribute('title', 'Aucune donnée de match pour ce joueur')
-    fireEvent.click(inerte)
-    expect(onSelectViewpoint).not.toHaveBeenCalled()
-    fireEvent.click(within(followList()).getByRole('button', { name: 'Fantome' }))
+    const fantome = within(followList()).getByRole('button', { name: 'Fantome' })
+    expect(fantome).not.toBeDisabled()
+    fireEvent.click(fantome)
     expect(onFollow).toHaveBeenCalledWith('bot:Fantome')
   })
 })
 
 describe('ReplayCameraMenu — choisir', () => {
   it('un joueur de « Suivre » appelle le geste de la fiche avec sa clé de ROSTER, et rien d’autre', () => {
-    const { onFollow, onSelectViewpoint } = setup()
+    const { onFollow } = setup()
     open()
     fireEvent.click(within(followList()).getByRole('button', { name: 'Cortana' }))
     expect(onFollow).toHaveBeenCalledTimes(1)
     expect(onFollow).toHaveBeenCalledWith('bot:Cortana')
-    expect(onSelectViewpoint).not.toHaveBeenCalled()
   })
 
   it('« Aucun » ne suit personne', () => {
@@ -159,15 +162,6 @@ describe('ReplayCameraMenu — choisir', () => {
     open()
     fireEvent.click(within(followList()).getByRole('button', { name: 'Aucun' }))
     expect(onFollow).toHaveBeenCalledWith(null)
-  })
-
-  it('un point de vue appelle `select` avec la valeur de l’option (la ligne de feuille d’un bot), sans suivre personne', () => {
-    const { onFollow, onSelectViewpoint } = setup()
-    open()
-    fireEvent.click(within(viewpointList()).getByRole('button', { name: 'Cortana' }))
-    expect(onSelectViewpoint).toHaveBeenCalledTimes(1)
-    expect(onSelectViewpoint).toHaveBeenCalledWith('bid(3.0)')
-    expect(onFollow).not.toHaveBeenCalled()
   })
 
   it('un choix ferme le panneau et rend le focus au bouton', () => {
@@ -182,13 +176,12 @@ describe('ReplayCameraMenu — choisir', () => {
 
 describe('ReplayCameraMenu — fermer', () => {
   it('Échap ferme sans rien changer et rend le focus au bouton', () => {
-    const { onFollow, onSelectViewpoint } = setup()
+    const { onFollow } = setup()
     open()
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('group', { name: 'Caméra : suivre' })).toBeNull()
     expect(document.activeElement).toBe(trigger())
     expect(onFollow).not.toHaveBeenCalled()
-    expect(onSelectViewpoint).not.toHaveBeenCalled()
   })
 
   it('un clic dehors ferme (au geste, pas au relâché), sans rien changer', () => {
@@ -247,7 +240,7 @@ describe('ReplayCameraMenu — le clavier du lecteur reste actif', () => {
       <>
         <Keyboard togglePlay={togglePlay} seekBy={seekBy} />
         <ReplayCameraMenu
-          timeline={{ viewpoint: 'x1', viewpointGroups: GROUPS, onSelectViewpoint: vi.fn() }}
+          timeline={{ viewpointGroups: GROUPS }}
           cameraFollow={{ player: null, onFollow }}
           locale="fr"
         />
@@ -273,7 +266,7 @@ describe('ReplayCameraMenu — le clavier du lecteur reste actif', () => {
     expect(togglePlay).toHaveBeenCalledTimes(1)
   })
 
-  it('panneau ouvert, une touche utilisée dans ses listes ne traverse pas vers le clavier du lecteur', () => {
+  it('panneau ouvert, une touche utilisée dans sa liste ne traverse pas vers le clavier du lecteur', () => {
     const { togglePlay, seekBy } = withKeyboard()
     open()
     const entry = within(followList()).getByRole('button', { name: 'Rival' })

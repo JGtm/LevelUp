@@ -86,7 +86,7 @@ export const NO_ZONES: ZonePresence = Object.freeze({
  * zones sont toutes des familles déployées, que ces bascules ne touchent pas — l'état d'un
  * joueur ne dépend pas d'un réglage d'affichage.
  */
-const NO_TOGGLES: PlacementToggles = { showUnnamed: false, showDropped: false }
+const NO_TOGGLES: PlacementToggles = { showDropped: false }
 
 /**
  * Rayon de CHAQUE zone, en unités du jeu (coordonnées monde) — les MÊMES constantes que le tracé de la carte, et

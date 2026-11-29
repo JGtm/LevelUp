@@ -111,10 +111,12 @@ describe('ReplayPage : la colonne du Standard', () => {
     expect(columnOf(container)?.querySelector('[data-replay-roster-column]')?.className).not.toContain('shrink-0')
   })
 
-  it('le joueur suivi est déplié dans la colonne, et lui seul', async () => {
+  it('le joueur au point de vue se lit à sa pastille de camp en anneau, sans mention écrite ni dépli', async () => {
     const { container } = await mountReady()
-    expect(screen.getAllByText(T.roster.followed)).toHaveLength(1)
-    expect(columnOf(container)?.querySelectorAll('[data-replay-roster-detail]')).toHaveLength(1)
+    expect(screen.queryAllByText(T.roster.viewpointOf)).toHaveLength(0)
+    expect(columnOf(container)?.querySelectorAll('.rc--pov')).toHaveLength(1)
+    expect(columnOf(container)?.querySelectorAll('.rc--fol')).toHaveLength(0)
+    expect(columnOf(container)?.querySelectorAll('[data-replay-roster-detail]')).toHaveLength(0)
   })
 
   it('un clic sur une ligne remplace TOUTE la colonne par la fiche : équipes et fil restent montés, masqués ; « Équipes » la referme', async () => {

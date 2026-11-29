@@ -1,6 +1,6 @@
 /**
  * useReplayChatter — LES RÉPLIQUES SUR LA CARTE, câblées au canvas : les répliques affichables du match, filtrées par les
- * familles et la fréquence des réglages et par les joueurs masqués, et le peintre que la scène ordonne au-dessus des pions.
+ * joueurs masqués, et le peintre que la scène ordonne au-dessus des pions.
  *
  * `available` dit au panneau ce que le film porte (jamais ce que les interrupteurs montrent) : une réplique affichable existe,
  * et l'une d'elles a une voix dans la langue de l'interface. L'interrupteur du calque est « bulle OU icône » : éteints tous les
@@ -17,7 +17,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { liveChatter } from '../model/chatterBubbles'
 import type { ChatterLine } from '../model/chatterLines'
 import type { CanvasView } from '../model/replayView'
-import { useChatterFilter, useChatterLines, useFilteredChatterLines } from '../hooks/useChatterLines'
+import { useChatterLines } from '../hooks/useChatterLines'
 import { useCarrierPosAt } from '../model/carrierPosition'
 import { drawChatter, type ChatterInk } from './chatterLayer'
 import type { NamedLayerPainter } from './replayCompose'
@@ -54,14 +54,12 @@ export interface ReplayChatterLayer {
 export function useReplayChatter(o: ChatterOptions): ReplayChatterLayer {
   const { doc, locale, view, showBubbles, showIcon, ink, fallbackColor, identity, shownAuthor, reducedMotion, speed } = o
   const all = useChatterLines(doc, locale)
-  const filter = useChatterFilter()
-  const filtered = useFilteredChatterLines(all, filter)
   const posOf = useCarrierPosAt(doc)
   const frameMs = useMemo(() => durationFrameMs(doc), [doc])
   const { colorOfXuid } = identity
   const visible = useMemo<readonly ChatterLine[]>(
-    () => (shownAuthor ? filtered.filter((l) => shownAuthor(l.xuid)) : filtered),
-    [filtered, shownAuthor],
+    () => (shownAuthor ? all.filter((l) => shownAuthor(l.xuid)) : all),
+    [all, shownAuthor],
   )
   const layers = useMemo(
     () =>

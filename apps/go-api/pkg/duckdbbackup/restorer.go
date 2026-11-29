@@ -8,10 +8,11 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"time"
+
+	"levelup/go-api/internal/platform/childproc"
 )
 
 // SnapshotInfo holds metadata about a restic snapshot.
@@ -35,7 +36,7 @@ func NewRestorer(cfg Config) *Restorer {
 // ListSnapshots returns all snapshots in the configured repo, newest first.
 func (r *Restorer) ListSnapshots(ctx context.Context) ([]SnapshotInfo, error) {
 	args := append(r.client.noPasswordFlag(), "snapshots", "--json")
-	cmd := exec.CommandContext(ctx, r.client.bin(), args...)
+	cmd := childproc.Command(ctx, r.client.bin(), args...)
 	cmd.Env = r.client.env()
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -77,7 +78,7 @@ func (r *Restorer) ExtractSnapshot(ctx context.Context, snapshotID, targetDir st
 	}
 
 	args := append(r.client.noPasswordFlag(), "restore", snapshotID, "--target", targetDir)
-	cmd := exec.CommandContext(ctx, r.client.bin(), args...)
+	cmd := childproc.Command(ctx, r.client.bin(), args...)
 	cmd.Env = r.client.env()
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

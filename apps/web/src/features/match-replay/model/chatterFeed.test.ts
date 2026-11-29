@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { chatterFeedEntries } from './chatterFeedLogic'
 import type { ChatterLine } from './chatterLines'
 import { withEventLines } from './feedEventLines'
-import { availableFeedFilters, effectiveFeedFilter, filterFeedEntries, matchesFeedFilter } from './feedFilterLogic'
+import { ALL_FEED_CATEGORIES, availableFeedCategories, filterFeedEntries, matchesFeedCategories } from './feedFilterLogic'
 import { feedAt, type ReplayFeedEntry } from './killFeedLogic'
 import { playerKeys } from './feedFollowed'
 import { concernsFollowed } from './feedFollowed'
 
 function line(frame: number, xuid: string, text = 'Ennemi aperçu !', voice: string | null = null): ChatterLine {
-  return { key: `chatter-${frame}`, frame, xuid, sound: '0000000a', family: 'enemy', text, voice, count: 1 }
+  return { key: `chatter-${frame}`, frame, xuid, sound: '0000000a', family: 'enemy', text, voice }
 }
 
 const DOC = { frameIntervalMs: 100 }
@@ -35,27 +35,27 @@ describe('chatterFeedEntries', () => {
   })
 })
 
-describe('le filtre « Répliques » du fil', () => {
+describe('la case « Répliques » du fil', () => {
   const kill = { key: 'k', replayMs: 500, kill: { xuid: 'A', medals: [] }, medal: null, death: null } as unknown as ReplayFeedEntry
   const replies = chatterFeedEntries([line(10, 'A'), line(20, 'B')], DOC)
+  const ONLY_REPLIES = { ...ALL_FEED_CATEGORIES, kills: false }
 
-  it('ne garde que les répliques', () => {
-    expect(filterFeedEntries([kill, ...replies], 'replies').map((e) => e.key)).toEqual(['chatter-10', 'chatter-20'])
-    expect(matchesFeedFilter(kill, 'replies')).toBe(false)
+  it('décochée avec les éliminations, ne garde que les répliques', () => {
+    const cats = { ...ONLY_REPLIES, objectives: false, pickups: false, vehicles: false, medals: false, assists: false }
+    expect(filterFeedEntries([kill, ...replies], cats).map((e) => e.key)).toEqual(['chatter-10', 'chatter-20'])
+    expect(matchesFeedCategories(kill, cats)).toBe(false)
   })
 
-  it('« Tout » les montre avec les autres lignes', () => {
-    expect(filterFeedEntries([kill, ...replies], 'tout')).toHaveLength(3)
+  it('décochée seule, retire les répliques et garde les autres lignes', () => {
+    expect(filterFeedEntries([kill, ...replies], { ...ALL_FEED_CATEGORIES, replies: false }).map((e) => e.key)).toEqual(['k'])
   })
 
-  it("n'est proposé que si le fil a au moins une réplique, avec son nombre de lignes", () => {
-    expect(availableFeedFilters([kill]).map((o) => o.id)).not.toContain('replies')
-    const opts = availableFeedFilters([kill, ...replies])
-    expect(opts.find((o) => o.id === 'replies')?.count).toBe(2)
+  it('toutes cochées, montre les répliques avec les autres lignes', () => {
+    expect(filterFeedEntries([kill, ...replies], ALL_FEED_CATEGORIES)).toHaveLength(3)
   })
 
-  it('retombe sur Tout quand le filtre mémorisé n’est plus proposé (réglage du fil éteint)', () => {
-    expect(effectiveFeedFilter('replies', availableFeedFilters([kill]))).toBe('tout')
-    expect(effectiveFeedFilter('replies', availableFeedFilters([kill, ...replies]))).toBe('replies')
+  it("est grisée si le fil n'a aucune réplique, et compte ses lignes sinon", () => {
+    expect(availableFeedCategories([kill]).find((o) => o.id === 'replies')).toMatchObject({ available: false, count: 0 })
+    expect(availableFeedCategories([kill, ...replies]).find((o) => o.id === 'replies')).toMatchObject({ available: true, count: 2 })
   })
 })

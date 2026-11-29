@@ -130,9 +130,10 @@ var appendOnlyStateTables = []string{
 	// aucun DELETE / ON CONFLICT / INSERT OR REPLACE|IGNORE toléré. Lecture via _latest
 	// UNIQUEMENT — une lecture brute servirait les lignes des passes précédentes.
 	"match_bomb_stats",
-	// kill_positions / match_weapon_hit_distance (G4 du registre v2, enrôlement 2026-09-05) :
-	// les deux dernières tables du film qui n'étaient enrôlées dans AUCUNE des deux listes
-	// anti-ART, alors que les deux sont append-only avec vue _latest depuis leur migration.
+	// kill_positions (G4 du registre v2, enrôlement 2026-09-05) : table du film qui n'était enrôlée
+	// dans AUCUNE des deux listes anti-ART, alors qu'elle est append-only avec vue _latest depuis sa
+	// migration. (Sa jumelle match_weapon_hit_distance, enrôlée le même jour, est retirée du schéma :
+	// shared_drop_match_weapon_hit_distance_v1.)
 	//   - kill_positions : rebuild append-only G.2 (2026-08-30,
 	//     games/halo_infinite/migrations/steps_appendonly_misc.go) — id PK + written_at —, puis
 	//     bascule sur un arbitrage PAR PASSE au lot 1.7 (2026-09-09,
@@ -142,15 +143,9 @@ var appendOnlyStateTables = []string{
 	//     ne retrouve plus est RÉTRACTÉE, là où l'arbitrage par clé la servait à jamais.
 	//     Écrivains INSERT purs : persist/kill_position_persister.go (film Infinite),
 	//     persist/shared_persister.go persistKillPositionsPass (builder Halo 5).
-	//   - match_weapon_hit_distance : créée append-only
-	//     (migration/steps_shared_weapon_hit_distance.go) — id PK seq + decode_pass +
-	//     decoder_rev + written_at + vue _latest qui retient LA DERNIÈRE PASSE PAR MATCH
-	//     (l'unité de production est le film entier). Elle n'a plus d'écrivain : l'entrée
-	//     reste pour qu'un écrivain futur soit tenu à l'INSERT pur dès son premier statement.
-	// Aucun DELETE / ON CONFLICT / INSERT OR REPLACE|IGNORE sur l'une ou l'autre aujourd'hui :
-	// l'enrôlement ne crée aucune entrée d'allowlist.
+	// Aucun DELETE / ON CONFLICT / INSERT OR REPLACE|IGNORE sur elle aujourd'hui : l'enrôlement
+	// ne crée aucune entrée d'allowlist.
 	"kill_positions",
-	"match_weapon_hit_distance",
 	// match_player_positions (décision utilisateur 1 du plan v2, 2026-09-06) : convertie
 	// append-only (id PK + positions_pass + written_at + vue _latest PAR PASSE) le jour où elle
 	// est devenue une projection de l'artefact de rejeu, écrite dans le cycle de sync.

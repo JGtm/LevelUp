@@ -73,24 +73,28 @@ describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
     expect(container.contains(fenetre)).toBe(false)
   })
 
-  it('« Prendre le point de vue » dans la fiche : le point de vue passe au joueur ouvert, et le bouton disparaît', async () => {
+  it('« Point de vue » dans la fiche : le point de vue passe au joueur ouvert, et la commande est grisée (jamais cachée)', async () => {
     const { container } = await mount(match(4), L4)
     goToFrame('cinema')
     const fiches = within(rangee(container) as HTMLElement)
     fireEvent.click(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur5' }))
-    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).style.borderColor).toBe('var(--ring)')
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).toContain('rc--pov')
     fireEvent.click(screen.getByRole('button', { name: T.playerPanel.viewpoint.label }))
-    // La bordure de point de vue quitte le joueur de la page ; la fiche ouverte garde la sienne (bordure de sélection).
-    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).style.borderColor).toBe('var(--border)')
-    expect(screen.queryByRole('button', { name: T.playerPanel.viewpoint.label })).toBeNull()
+    // Le viseur quitte le joueur de la page et passe au joueur ouvert ; la fiche ouverte garde sa bordure de sélection.
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).not.toContain('rc--pov')
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur5' }).className).toContain('rc--pov')
+    // La commande reste, grisée avec son infobulle : jamais cachée.
+    const lire = screen.getByRole('button', { name: T.playerPanel.viewpoint.label })
+    expect(lire).toHaveAttribute('aria-disabled', 'true')
+    expect(lire).toHaveAttribute('title', T.playerPanel.viewpoint.hintCurrent)
   })
 
-  it('le joueur de la page est le joueur suivi : sa fiche a la bordure de suivi', async () => {
+  it('le joueur de la page est au point de vue : sa fiche porte le viseur', async () => {
     const { container } = await mount(match(4), L4)
     goToFrame('cinema')
     const fiches = within(rangee(container) as HTMLElement)
-    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).style.borderColor).toBe('var(--ring)')
-    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur1' }).style.borderColor).toBe('var(--border)')
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).toContain('rc--pov')
+    expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur1' }).className).not.toContain('rc--pov')
   })
 
   it('Cinéma : la marge de corps de 4 px fait tenir la rangée 40 px plus tôt que ne le ferait le Standard, au pixel près', async () => {
@@ -236,16 +240,16 @@ describe('ReplayPage : la rangée ne remonte ni la toile ni le fil', () => {
 describe('ReplayPage : la marge de bascule de la rangée et du score', () => {
   const emplacementsDuScore = (c: HTMLElement) => bandeaux(c).map((b) => b.getAttribute('data-replay-score-banner'))
 
-  it.each(['cinema'] as const)('%s, 4 contre 4 : 1250, 1235, 1250 px ne font pas clignoter la rangée (seuil 1246 px)', async (frame) => {
-    const { container } = await mount(match(4), 1250)
+  it.each(['cinema'] as const)('%s, 4 contre 4 : 1354, 1339, 1354 px ne font pas clignoter la rangée (seuil 1350 px)', async (frame) => {
+    const { container } = await mount(match(4), 1354)
     goToFrame(frame)
     expect(rangee(container)).not.toBeNull()
     const toile = container.querySelector('canvas')
-    redimensionner(1235)
+    redimensionner(1339)
     expect(rangee(container)).not.toBeNull()
     expect(colonneDesEquipes(container)).toBeNull()
     expect(emplacementsDuScore(container)).toEqual(['rangee'])
-    redimensionner(1250)
+    redimensionner(1354)
     expect(rangee(container)).not.toBeNull()
     expect(container.querySelector('canvas')).toBe(toile)
   })
@@ -263,13 +267,13 @@ describe('ReplayPage : la marge de bascule de la rangée et du score', () => {
     expect(rangee(container)).not.toBeNull()
   })
 
-  it('une colonne ne devient pas rangée sur la marge : monté à 1235 px, il faut 1246 px', async () => {
-    const { container } = await mount(match(4), 1235)
+  it('une colonne ne devient pas rangée sur la marge : monté à 1339 px, il faut 1350 px', async () => {
+    const { container } = await mount(match(4), 1339)
     goToFrame('cinema')
     expect(rangee(container)).toBeNull()
-    redimensionner(1245)
+    redimensionner(1349)
     expect(rangee(container)).toBeNull()
-    redimensionner(1246)
+    redimensionner(1350)
     expect(rangee(container)).not.toBeNull()
   })
 

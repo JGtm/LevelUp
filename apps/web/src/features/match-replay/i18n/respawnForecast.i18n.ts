@@ -51,12 +51,11 @@ export const FR_RESPAWN_FORECAST = {
   drawLabel: 'Dessin',
   draw: { both: 'Teintes et points', zones: 'Teintes', points: 'Points' },
   drawHint: {
-    both: 'Les zones se teintent légèrement selon leur probabilité, et les points de réapparition sont pesés par-dessus (le disque grossit avec la probabilité du point)',
-    zones: 'Seule la teinte des zones, d’autant plus marquée que la zone est probable',
-    points: 'Seuls les points de réapparition, un disque par point dont la taille suit sa probabilité',
+    both: 'Zones teintées et points pesés par-dessus.',
+    zones: 'Seulement la teinte des zones.',
+    points: 'Seulement les points de réapparition.',
   },
-  hint:
-    "Pendant le compte à rebours d'un joueur mort, les zones où il a le plus de chances de réapparaître, selon la position de chacun et mises à jour chaque seconde ; puis le point réel. Suit Seul et Masquer",
+  hint: 'Les zones où un joueur mort peut réapparaître, pendant son compte à rebours.',
   chipFmt: (name, seconds) => `${name} · ${seconds} s`,
   rankFmt: (rank) => (rank === 1 ? '1er choix' : `${rank}e choix`),
   lessThanOnePercent: '< 1 %',
@@ -102,12 +101,11 @@ export const EN_RESPAWN_FORECAST = {
   drawLabel: 'Drawing',
   draw: { both: 'Tints and points', zones: 'Tints', points: 'Points' },
   drawHint: {
-    both: 'Zones are lightly tinted by their probability, with the respawn points weighted on top (a disc grows with the probability of its point)',
-    zones: 'Only the zone tint, stronger the likelier the zone is',
-    points: 'Only the respawn points, one disc per point whose size follows its probability',
+    both: 'Tinted zones with weighted points over them.',
+    zones: 'Only the tint of the zones.',
+    points: 'Only the respawn points.',
   },
-  hint:
-    "During a dead player's countdown, the zones where they were most likely to respawn, given everyone's position and updated every second; then the actual spot. Follows Solo and Hide",
+  hint: 'The zones where a dead player may respawn, during their countdown.',
   chipFmt: (name, seconds) => `${name} · ${seconds} s`,
   rankFmt: (rank) => `${englishOrdinal(rank)} choice`,
   lessThanOnePercent: '< 1%',

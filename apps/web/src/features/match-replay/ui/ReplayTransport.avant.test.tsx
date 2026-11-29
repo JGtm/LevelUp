@@ -24,6 +24,9 @@
  *
  * TROISIÈME ÉCART ASSUMÉ : les pistes sont posées dans une enveloppe repliable en douceur (`ReplayTracksFold`, `[data-replay-fold]`
  * et son premier enfant). La comparaison l'ouvre côté rendu et exige le même HTML pour tout le reste.
+ *
+ * QUATRIÈME ÉCART ASSUMÉ : l'infobulle du bouton du son est une phrase courte (« Les sons d’armes, de grenades et d’équipements. »),
+ * posée dans les trois fixtures à la place de l'ancien paragraphe, rien d'autre.
  */
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'

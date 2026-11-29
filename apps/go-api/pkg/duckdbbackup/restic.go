@@ -9,6 +9,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"levelup/go-api/internal/platform/childproc"
 )
 
 // ResticClient wraps the restic CLI binary.
@@ -45,7 +47,7 @@ func (r *ResticClient) Backup(ctx context.Context, stagingDir string) (string, e
 	slog.DebugContext(ctx, "backup: lancement restic backup", "dir", stagingDir)
 	args := append([]string{"backup", "--json"}, r.noPasswordFlag()...)
 	args = append(args, stagingDir)
-	cmd := exec.CommandContext(ctx, r.bin(), args...)
+	cmd := childproc.Command(ctx, r.bin(), args...)
 	cmd.Env = r.env()
 	out, err := cmd.Output()
 	if err != nil {
@@ -79,7 +81,7 @@ func (r *ResticClient) Forget(ctx context.Context) error {
 
 func (r *ResticClient) run(ctx context.Context, args ...string) error {
 	all := append(r.noPasswordFlag(), args...)
-	cmd := exec.CommandContext(ctx, r.bin(), all...)
+	cmd := childproc.Command(ctx, r.bin(), all...)
 	cmd.Env = r.env()
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

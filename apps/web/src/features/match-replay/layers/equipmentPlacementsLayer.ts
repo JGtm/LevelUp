@@ -50,7 +50,6 @@ import {
   drawRepairField,
   drawRevealMark,
   drawSeekerImpulse,
-  drawUnnamedDot,
   type PlacementView,
   project,
   REPAIR_FIELD_RADIUS_WU,
@@ -99,13 +98,18 @@ export type PlacementKind =
   | 'shroud'
   | 'seeker'
   | 'field'
-  | 'unnamed'
   /**
    * L'OBJET DE PUISSANCE TOMBÉ AU SOL. Règle ORTHOGONALE à la table : elle ne vient pas d'une
    * famille mais d'une ORIGINE (`dropped`) croisée avec la liste de `placementDropped.ts`.
    * Une seule forme pour toutes les familles concernées — un objet au sol n'agit pas.
    */
   | 'dropped'
+
+/**
+ * La règle de rendu d'une famille : une façon de dessiner, ou `unnamed` — l'objet dont la nature n'est pas établie, que
+ * la carte ne dessine JAMAIS (aucun réglage ne le montre) et que la section d'usage de l'équipement nomme.
+ */
+export type PlacementRender = PlacementKind | 'unnamed'
 
 /** Famille du MUR — nommée parce que la règle des panneaux la vise explicitement. */
 const PLACEMENT_FAMILY_WALL = 'wall'
@@ -126,7 +130,7 @@ const PLACEMENT_FAMILY_WALL = 'wall'
  * (`internal/games/mappings/loader_replay_labels_equipment.go`) et `placementFamily` de l'i18n
  * doivent coïncider avec elle — cf. `placementFamily.guard.test.ts`, qui LIT le fichier Go.
  */
-export const PLACEMENT_RENDER: Readonly<Record<string, PlacementKind | null>> = {
+export const PLACEMENT_RENDER: Readonly<Record<string, PlacementRender | null>> = {
   // Les objets que la mesure voit DÉPLOYÉS, chacun avec sa forme propre.
   wall: 'wall',
   sensor: 'sensor',
@@ -141,7 +145,7 @@ export const PLACEMENT_RENDER: Readonly<Record<string, PlacementKind | null>> = 
   shroud_screen: 'shroud',
   threat_seeker: 'seeker',
   repair_field: 'field',
-  // L'objet posé dont la nature n'est pas établie : un point neutre, et seulement sur bascule.
+  // L'objet posé dont la nature n'est pas établie : jamais dessiné, mais nommé par la section d'usage de l'équipement.
   other: 'unnamed',
   // LES OBJETS QUE LE JOUEUR PORTE — `null` EXPLICITE, ET C'EST UNE DÉCISION MESURÉE.
   //
@@ -238,8 +242,7 @@ export interface PlacementTime extends PlacementToggles {
 }
 
 /**
- * LES DEUX BASCULES DONT LE RENDU DÉPEND, et elles voyagent ensemble parce qu'elles répondent
- * à la même question : qu'est-ce qui a le droit d'apparaître en plus des objets déployés ?
+ * LA BASCULE DONT LE RENDU DÉPEND : qu'est-ce qui a le droit d'apparaître en plus des objets déployés ?
  *
  * `showDropped` est le RÉGLAGE, et rien de plus. Une garde de mode le croisait jusqu'au
  * 2026-08-20 pour l'annuler en Fiesta ; elle a été retirée (demande utilisateur : ces lâchers
@@ -247,8 +250,6 @@ export interface PlacementTime extends PlacementToggles {
  * toujours aucun — le document de rejeu n'en publie pas.
  */
 export interface PlacementToggles {
-  /** Les objets non identifiés se dessinent-ils ? Bascule du tiroir, ÉTEINTE par défaut. */
-  showUnnamed: boolean
   /** Les objets de puissance LÂCHÉS se dessinent-ils ? Bascule du tiroir, ALLUMÉE par défaut. */
   showDropped: boolean
 }
@@ -324,27 +325,22 @@ export interface PlacementInk {
 /**
  * placementKind rend la règle de rendu d'une pose, ou null quand il n'y en a pas.
  *
- * TROIS PORTES, DANS CET ORDRE, ET L'ORDRE EST LA RÈGLE :
- *  1. l'OBJET NON IDENTIFIÉ passe en premier et ÉCHAPPE au filtre d'origine — sa bascule est
- *     un outil de diagnostic (« un objet d'équipement est ici, sa nature n'est pas établie »),
- *     et pour ce service-là l'origine n'apporte rien : on cherche à voir ce qu'on ne sait pas
- *     nommer, d'où qu'il vienne. Éteinte par défaut, comportement inchangé ;
- *  2. l'OBJET DE PUISSANCE LÂCHÉ ensuite, parce qu'il ne dépend PAS de la table : un power-up
+ * DEUX PORTES, DANS CET ORDRE, ET L'ORDRE EST LA RÈGLE :
+ *  1. l'OBJET DE PUISSANCE LÂCHÉ d'abord, parce qu'il ne dépend PAS de la table : un power-up
  *     n'y figure pas du tout, et un mur lâché y figure sans en relever (son identifiant est
  *     celui de l'appareil, pas des panneaux). Le tester après la table le perdrait ;
- *  3. le DÉPLOIEMENT enfin — la règle d'origine, inchangée depuis le schéma 10.
+ *  2. le DÉPLOIEMENT ensuite — la règle d'origine, inchangée depuis le schéma 10.
  *
- * Ce qui ne passe aucune des trois ne dessine rien : famille hors table, famille à `null`
- * (grenades et capacités), lâcher d'une famille qui n'est pas de puissance.
+ * Ce qui ne passe ni l'une ni l'autre ne dessine rien : famille hors table, famille à `null`
+ * (grenades et capacités), famille `unnamed`, lâcher d'une famille qui n'est pas de puissance.
  */
 export function placementKind(
   p: ReplayEquipmentPlacement,
   toggles: PlacementToggles,
 ): PlacementKind | null {
   const kind = PLACEMENT_RENDER[p.family]
-  if (kind === 'unnamed') return toggles.showUnnamed ? kind : null
   if (toggles.showDropped && placementIsDroppedPower(p)) return 'dropped'
-  if (!kind) return null
+  if (!kind || kind === 'unnamed') return null
   return placementIsDeployedObject(p) ? kind : null
 }
 
@@ -452,7 +448,6 @@ function drawPlacement(
   else if (kind === 'seeker') drawSeekerImpulse(ctx, c, ageMs, time, color)
   else if (kind === 'field')
     drawRepairField(ctx, { c, radiusPx: REPAIR_FIELD_RADIUS_WU * pxParM, ageMs }, time, color)
-  else drawUnnamedDot(ctx, c, time, color)
 }
 
 /**
@@ -504,24 +499,20 @@ export function drawEquipmentPlacementsLayer(
  * qui SERAIT dessiné si le lecteur les allumait, sinon la commande qui les allume ne
  * s'afficherait jamais.
  *
- * `dropped` EST UN SOUS-ENSEMBLE DE `drawable`, comme `unnamed` : ce sont trois vues du même
- * balayage, pas trois populations disjointes.
+ * `dropped` EST UN SOUS-ENSEMBLE DE `drawable` : ce sont deux vues du même balayage, pas deux populations disjointes.
  */
 export function countDrawablePlacements(placements: readonly ReplayEquipmentPlacement[]): {
   drawable: number
-  unnamed: number
   dropped: number
 } {
-  const toggles: PlacementToggles = { showUnnamed: true, showDropped: true }
+  const toggles: PlacementToggles = { showDropped: true }
   let drawable = 0
-  let unnamed = 0
   let dropped = 0
   for (const p of placements) {
     const kind = placementKind(p, toggles)
     if (!kind) continue
     drawable++
-    if (kind === 'unnamed') unnamed++
     if (kind === 'dropped') dropped++
   }
-  return { drawable, unnamed, dropped }
+  return { drawable, dropped }
 }

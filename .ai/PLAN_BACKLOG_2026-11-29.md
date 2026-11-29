@@ -219,21 +219,21 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 ### Piste E — hygiène et tests (H pour les items marqués)
 
-- [ ] E.1 (S, H) `checkpoint_single_site_test.go` et `no_inline_per_minute_test.go` indifférents à l'année.
-- [ ] E.2 (S) Garde des processus enfants étendue à `pkg/` (D-11), `pkg/duckdbbackup` par le helper.
-- [ ] E.3 (S, H) `mapcatalog/store.go` : `slog.WarnContext` avec contexte.
-- [ ] E.4 (S, H) `scripts/check_test_baseline.sh` et `archlint/no_unbounded_film_loop_test.go` : anciens noms retirés.
-- [ ] E.5 (S) `TestWeaponLabels_ArtefactReelDuPoste` décompresse le rejeu ; les deux gardes de confidentialité limités aux
+- [x] E.1 (S, H) `checkpoint_single_site_test.go` et `no_inline_per_minute_test.go` indifférents à l'année.
+- [x] E.2 (S) Garde des processus enfants étendue à `pkg/` (D-11), `pkg/duckdbbackup` par le helper.
+- [x] E.3 (S, H) `mapcatalog/store.go` : `slog.WarnContext` avec contexte.
+- [x] E.4 (S, H) `scripts/check_test_baseline.sh` et `archlint/no_unbounded_film_loop_test.go` : anciens noms retirés.
+- [x] E.5 (S) `TestWeaponLabels_ArtefactReelDuPoste` décompresse le rejeu ; les deux gardes de confidentialité limités aux
       fichiers suivis par git ; `encountersFormat.guard.test.ts` allégé ou délai relevé, motif écrit.
-- [ ] E.6 (S) `TestBackfillRegistryNames_BaseTenueParUnAutreProcessus` : essai de reproduction sous charge
+- [!] E.6 (S) `TestBackfillRegistryNames_BaseTenueParUnAutreProcessus` : essai de reproduction sous charge
       (`-count=50`, suites en parallèle) ; corrigé si reproduit, sinon `[!]` avec la sortie.
-- [ ] E.7 (S, découverte) Libellé de garde-rail qui décrit l'ancien comportement : recherche sur les messages des gardes
+- [x] E.7 (S, découverte) Libellé de garde-rail qui décrit l'ancien comportement : recherche sur les messages des gardes
       contre leur code ; corrigé si trouvé, sinon `[!]` avec la liste relue.
 - [x] E.8 (déjà fait, étape 0 : la documentation lance déjà `chatter-build` par `go run`, en anglais et en français)
       `docs/COMMANDS.md` : `chatter-build` par `go run`.
-- [ ] E.9 (S, découverte) Test de l'ouvrier réel de la file de génération : cadence de 100 ms remesurée sur l'horloge du
+- [x] E.9 (S, découverte) Test de l'ouvrier réel de la file de génération : cadence de 100 ms remesurée sur l'horloge du
       jeu, valeur attendue corrigée ou motif.
-- [ ] E.10 (S, D-17) Test du rattrapage du coup d'envoi qui ne teste rien : la réécriture non commitée de
+- [x] E.10 (S, D-17) Test du rattrapage du coup d'envoi qui ne teste rien : la réécriture non commitée de
       `LevelUp-wt-kickoff` reprise sur la piste (copie du diff, sauvé le 2026-11-29 dans
       `.ai/annexes_backlog_1129/e10_test_coup_d_envoi_non_commite.diff` ; pas de cherry-pick de la branche), le test doit échouer
       si `Persist` ne rend pas l'échec (mutation vérifiée) ; puis jonctions contrôlées, worktree retiré dans un tour à part,
@@ -449,7 +449,7 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       (scripts du film passés au drapeau), 2 ou 3 des 46 films remesurés ; lecteurs LevelUp d'un porteur `bid(N.0)` au lieu
       d'un xuid (temps de porteur, placement des vies) contrôlés ; liste des champs « servis seuls » : n'y restent que les champs calculés par
       LevelUp à la requête (`ShieldCycles` et voisins), chacun avec son motif.
-- [ ] G.3 (S, sans attendre F6 : F7.2 ; réduit par l'étape 0 : `hits.go`, le mapper, le persister et `ConfigureFilmAccuracy`
+- [x] G.3 (S, sans attendre F6 : F7.2 ; réduit par l'étape 0 : `hits.go`, le mapper, le persister et `ConfigureFilmAccuracy`
       n'existent plus, recontrôlé) Retrait de la table vide `match_weapon_hit_distance` par migration, et de ses dernières
       mentions (schéma, inventaire `.ai/V8.3/annexes_backlog_1117/verification_0_3.md`, section F).
 - [ ] G.4 (S) `backfill-killsource` : vies, placement et tirs comparés sur 30 films copiés ; la révision de la grammaire
@@ -483,6 +483,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 ## 9. Découvertes
 
 - (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (pilote) `pkg/duckdbbackup` `TestExportTargetTablesHeld_TableTimeoutMakesItPartial` instable avant la piste E (10 échecs sur 30
+  sans elle, 1 sur 30 avec) : échéance d'une nanoseconde que l'export bat parfois.
 - (piste C) Page du match et rejeu divergent sur les bots antagonistes : la page n'a pas les éliminations de bots.
 - (gestes) La CLI `duckdb` n'est pas installée sur le poste, alors que les consignes et `CLAUDE.md` la citent.
 - (outils) Gestes absents des jeux d'entrées figés : le pas des commandes tenues n'est pas figé.
@@ -602,3 +604,20 @@ piste dont la dépendance est close.
   complet : 15 917 tests verts, 8 en échec par délai de 5 s sous charge (gardes qui balaient `src/`), les six fichiers
   repassés seuls avec un délai long : 14 sur 14 verts. Découverte : les gardes web qui balaient `src/` dépassent 5 s
   quand la machine est chargée (E.5 en traite une).
+- 2026-11-29 — revue de B.4 (un relecteur Sonnet) : 6 constats recevables (2 P1, 4 P2), 14 conditions tenues, aucun
+  jeté. Tous renvoyés à l'agent après l'extension de B.3 : date inconnue lue comme ancienne côté Halo 5 (faux
+  « complet ») ; limite ignorée par les synchronisations manuelle et du watcher ; onboarding qui garde une limite
+  abandonnée ; date future acceptée ; fin rangée sous une limite plus large après un resserrement ; écritures de la limite
+  et de la fin non atomiques.
+- 2026-11-29 — piste E et G.3 rendues (9 commits sur `bl29/e`) : E.1 à E.5, E.7, E.9, E.10, G.3 faits ; E.6 `[!]` (250
+  passages verts sous charge, non reproduit). Revue lancée sur la migration de G.3, les processus enfants de E.2 et les
+  tests de E.10. Le worktree `LevelUp-wt-kickoff` ne porte aucune jonction (vérifié) : son retrait se fait dans un tour à
+  part. Découverte : des pseudos de joueurs restent dans quelques fichiers versionnés (archives `.ai/`, `.gitignore`,
+  ADR 0018, deux scripts de banc) ; le sujet « confidentialité » a été retiré du backlog par le user : noté seulement.
+- 2026-11-29 — piste C poussée dans la release (CI de la fusion A + D verte, celle de C en cours). E.10, fin : le worktree
+  `LevelUp-wt-kickoff` (aucune jonction ; son seul changement non commité est identique à l'annexe ; son correctif est
+  dans la release, `kickoff/backfill.go:128`) est retiré et sa branche locale supprimée.
+- 2026-11-29 — piste E et G.3 closes et fusionnées : revue (un relecteur Sonnet) avec un constat P2 corrigé (couverture de
+  la compaction de `match_lead_share` rendue). Gates du pilote sur l'intégration : `go build`, `go vet`, `go test ./...`
+  complet (`-p 2`) verts ; intégration kickoff, migrations, `pkg/` verte sauf un test de sauvegarde instable déjà avant la
+  piste (Découvertes) ; tsc et vitest `lib` + rencontres verts.

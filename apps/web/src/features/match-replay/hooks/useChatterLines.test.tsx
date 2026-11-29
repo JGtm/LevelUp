@@ -30,8 +30,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 }))
 
 import { api } from '@/lib/api/client'
-import { persistPreference } from '../settings/replayPreferences'
-import { useChatterFeedLines, useChatterLines, useChatterTable } from './useChatterLines'
+import { useChatterLines, useChatterTable } from './useChatterLines'
 
 const TABLE = {
   version: 1,
@@ -82,7 +81,7 @@ describe('useChatterLines', () => {
     const { result } = renderHook(() => useChatterLines(doc, 'fr'))
     expect(result.current).toEqual([]) // la table n'est pas encore arrivée
     await waitFor(() => expect(result.current).toHaveLength(2))
-    expect(result.current[0]).toMatchObject({ text: 'Ennemi aperçu !', voice: 'repliques/fr/0000000a', family: 'enemy', count: 2 })
+    expect(result.current[0]).toMatchObject({ text: 'Ennemi aperçu !', voice: 'repliques/fr/0000000a', family: 'enemy' })
     expect(vi.mocked(api.getStatic).mock.calls[0][0]).toBe(`/static/sounds/${slug}/repliques/repliques.json`)
   })
 
@@ -133,45 +132,6 @@ describe('useChatterTable', () => {
   })
 })
 
-describe('useChatterFeedLines', () => {
-  it('rend les répliques qui passent les filtres quand le fil les accueille', async () => {
-    const doc = docOf(nextSlug())
-    const { result } = renderHook(() => useChatterFeedLines(doc, 'fr'))
-    await waitFor(() => expect(result.current).toHaveLength(2))
-  })
-
-  it('rend rien quand « Répliques dans le fil » est éteint', async () => {
-    persistPreference('replay-show-chatter-feed', 'false')
-    const doc = docOf(nextSlug())
-    const { result } = renderHook(() => useChatterFeedLines(doc, 'fr'))
-    await waitFor(() => expect(api.getStatic).toHaveBeenCalled())
-    await act(async () => {})
-    expect(result.current).toEqual([])
-  })
-
-  it('retire une famille éteinte', async () => {
-    persistPreference('replay-chatter-family-enemy', 'false')
-    const doc = docOf(nextSlug())
-    const { result } = renderHook(() => useChatterFeedLines(doc, 'fr'))
-    await waitFor(() => expect(api.getStatic).toHaveBeenCalled())
-    await act(async () => {})
-    expect(result.current).toEqual([])
-  })
-
-  it("suit un changement de réglage fait ailleurs (la clé est partagée par abonnement)", async () => {
-    const doc = docOf(nextSlug())
-    const { result } = renderHook(() => useChatterFeedLines(doc, 'fr'))
-    await waitFor(() => expect(result.current).toHaveLength(2))
-    act(() => persistPreference('replay-chatter-frequency', 'rare'))
-    // les deux répliques disent la même phrase : deux fois, donc « rares » (au plus deux)
-    expect(result.current).toHaveLength(2)
-    act(() => persistPreference('replay-chatter-frequency', 'noFrequent'))
-    expect(result.current).toHaveLength(2)
-    act(() => persistPreference('replay-chatter-family-enemy', 'false'))
-    expect(result.current).toHaveLength(0)
-  })
-})
-
 describe('une seule requête par titre, partagée entre les lecteurs', () => {
   it('quatre lecteurs montés ensemble (carte, voix, panneau, fil) : une seule requête', async () => {
     hoisted.hold = true
@@ -179,7 +139,7 @@ describe('une seule requête par titre, partagée entre les lecteurs', () => {
     const readers = [
       renderHook(() => useChatterLines(doc, 'fr')),
       renderHook(() => useChatterLines(doc, 'fr')),
-      renderHook(() => useChatterFeedLines(doc, 'fr')),
+      renderHook(() => useChatterLines(doc, 'fr')),
       renderHook(() => useChatterLines(doc, 'fr')),
     ]
     await waitFor(() => expect(api.getStatic).toHaveBeenCalled())
