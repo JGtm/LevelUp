@@ -71,6 +71,27 @@ régénéré une fois ; CI de `release/v8.3.0` verte ; chaque changement visible
   du 2026-11-23 n'y est pas : elle réécrit `TestApplyRevision_EcritureDeMatchRefusee_RevisionRetenue`, qui dans la release
   ne teste rien (il remplit le bilan à la main), en un test qui passe par `Prepare` et `Persist`. Elle est reprise par
   l'item E.10, puis le worktree et sa branche sont retirés.
+- **D-18 — conventions appliquées à l'étape 0 du décodeur (pilote, 2026-11-29, règles déjà posées par le user).** Les
+  tables de Den se reprennent sans redemander, toujours créditées (F5.2). Promesse de compatibilité de la v1 (ADR 0043) :
+  un champ ou une constante publiés ne se retirent ni ne se renomment à sec ; le nouveau nom s'ajoute, l'ancien reste
+  déprécié (F1.3, F1.4, F7.2). Toute sous-piste n'AJOUTE que des champs (rejeu 3D du contributeur). Les sous-pistes ne
+  touchent ni les révisions, ni la chronique, ni les références figées : le pilote les refige une fois en F6.
+- **D-19 — découpage du décodeur (étape 0).** Vague 1 : `drapeau` (F1.3, F1.4, F1.1, F1.2 ; Sonnet), `score` (F3.4, F3.1,
+  F2.2, F2.3, F2.1 ; Opus), `vies` (F4.2, F4.1, F4.3, F4.4, compteurs de socles par famille pour G.1b ; Sonnet). Vague 2 :
+  `zones` (F1.5, par copie des deux fichiers de `piste/bl-zones`, jamais par fusion de cette branche), `gestes` (F3.5,
+  F3.3, F3.2), `outils` (F5.2, F5.4, puis F5.3). Hors worktree de la brique : F2.4, F4.6, F7.1, G.4, G.5.
+- **D-20 — décodages de films pour mesurer (user, 2026-11-29 : « Un film à la fois »).** Les agents peuvent décoder des
+  films du poste pour leurs mesures, un seul à la fois sur toute la machine : chaque décodage passe par le lanceur
+  `Scripts/dec-v170-recup/decode-solo.ps1` (verrou exclusif partagé, 4 Go libres exigés ; essayé le 2026-11-29 : un second
+  lancement attend la fin du premier). Consignes : `.ai/annexes_backlog_1129/consignes_decodeur.md`.
+- **D-21 — gate 0 tranché par le user (2026-11-29, recommandations retenues).** B.3 : une courbe « éliminations liées à
+  l'objectif par match à objectif », tous modes réunis, aides sur le VIP à part, détail par mode en tuiles de cumul.
+  B.4 : dans Réglages, fiche de synchronisation, par titre (« Tout l'historique », « Depuis le… », « Les … derniers
+  matchs »), même choix à l'onboarding ; resserrer ne supprime rien, élargir relance le rattrapage. A.4 : rien ne change,
+  la requête est rejouée sur la production (gestes) ; si elle touche des humains, la durée du match remplace les 600 s.
+  A.5 : mesure sur 20 matchs ; effet visible = recalcul groupé à la synchronisation suivante, sinon la limite reste,
+  mesure écrite dans l'ADR 0050. Écartés : A.8 (20 ms au pire), B.2 (D-9), A.6 réduit au contrôle des lecteurs de
+  l'heure de fin de l'API.
 
 ## 2. Orchestration et coût
 
@@ -82,7 +103,10 @@ régénéré une fois ; CI de `release/v8.3.0` verte ; chaque changement visible
 - Borne : 4 agents d'écriture à la fois sur LevelUp, 3 sur le décodeur.
 - Chemin critique : étape 0 → gate 0 (décisions du user) → pistes F et G.1 → F6 (version) → G.2 à G.7 → clôture. Les
   pistes A à E tournent en parallèle de F.
-- Fichiers partagés : `features/match-replay` (C seule) ; `internal/sync` (A et D : A fusionne d'abord) ;
+- Fichiers partagés : `features/match-replay` (C seule ; la piste C part APRÈS la fusion dans la release du plan
+  `.ai/PLAN_RETOURS_ECRAN_2026-11-29.md` de la session levelup-a3, qui touche le rejeu, le fond Relief, Escouade,
+  Tendances, Tactique et Carrière, message reçu le 2026-11-29 ; la partie web de B.3, page des séries temporelles, attend
+  la même fusion) ; `internal/sync` (A et D : A fusionne d'abord) ;
   `apps/go-api/go.mod` (G seule).
 - Coût estimé : 2 agents Fable (étape 0), environ 32 agents Sonnet, 2 Opus, 6 Haiku, des revues adversariales par lot à
   risque (A, D, F6), une revue finale Fable et deux Sonnet. Plus lourd que le plan du 24 novembre.
@@ -93,14 +117,19 @@ Rendu : `.ai/annexes_backlog_1129/etape0_levelup.md` et `etape0_decodeur.md`. Po
 encore sur la tête (fichier et ligne), sa mesure, les fichiers à toucher, l'effort, et pour les découvertes la preuve
 (D-13).
 
-- [ ] 0.1 LevelUp : les items des pistes A à E et G, une ligne chacun ; D-8, D-9, D-11 contrôlés.
-- [ ] 0.2 Décodeur : les items des pistes F1 à F7, une ligne chacun ; état des branches du dépôt (`piste/bl-zones` et les
-      autres) ; aucun conflit avec la scène 3D du contributeur.
-- [ ] 0.3 Propositions à trancher par le user, rédigées pour être lues seules : grandeur des séries temporelles des
+- [x] 0.1 (2026-11-29, annexe `etape0_levelup.md` ; 35 à faire, 2 déjà faits, 3 à écarter ; trois constats recontrôlés par
+      le pilote : lecteur de `medal_name`, `hits.go` absent, commentaire Halo 5 corrigé) LevelUp : les items des pistes A à
+      E et G, une ligne chacun ; D-8, D-9, D-11 contrôlés.
+- [x] 0.2 (2026-11-29, annexe `etape0_decodeur.md` ; 18 à faire, 4 déjà faits, 8 recherches à issue incertaine, 2 sans
+      objet ; six constats recontrôlés par le pilote : F1.6, F5.1, F7.2, F5.5, F7.1, G.1) Décodeur : les items des pistes F1
+      à F7, une ligne chacun ; état des branches du dépôt (`piste/bl-zones` et les autres) ; aucun conflit avec la scène 3D
+      du contributeur (aucun champ qu'elle lit n'est retiré ni renommé ; consigne : ajouts seulement).
+- [x] 0.3 (2026-11-29, tranché : D-21) Propositions à trancher par le user, rédigées pour être lues seules : grandeur des séries temporelles des
       éliminations d'objectif (B.3) ; emplacement et libellés de la limite d'historique (B.4) ; sort des notes quand le
       temps de jeu manque (A.4) ; limite de la révision des notes (A.5).
-- [ ] 0.4 Témoins avant : sorties capturées des pages et commandes touchées par A, B et G (citations d'un match de Bases,
-      fil d'un match à corps supprimés, `replay-equiv` et gate du corpus sur les témoins du parc).
+- [x] 0.4 (2026-11-29, annexe `etape0_levelup.md` section 4 : comptes SQL sur copie et tests qui couvrent les pages ; les
+      témoins des citations par joueur sont pris en tête de A.1, ceux de `replay-equiv` et du gate du corpus en tête de la
+      piste G) Témoins avant des pistes A et B.
 - **Gate 0 :** deux annexes écrites, chaque item classé « à faire », « déjà fait » ou « à écarter (motif) » ; le user
   tranche 0.3 et les écarts proposés en une fois. Aucune piste ne code avant.
 
@@ -114,32 +143,37 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 - [ ] A.1 (S) « Annexion forcée » : confirmer sur un match de Bases (compte du joueur contre compte du match), filtrer sur
       le joueur, tests ; recalcul `levelup backfill --citations-recompute-all` sur une copie, puis geste du user (D-15).
-- [ ] A.2 (M) Temps de jeu écrêté sur 35 matchs : commande de reprise qui relit les statistiques de ces matchs auprès de
+- [ ] A.2 (M) Temps de jeu écrêté (étape 0 : le critère rejoué en retrouve 18, pas 35 ; le critère d'origine n'est écrit
+      nulle part : la liste se refait et s'écrit en tête de l'item) : commande de reprise qui relit les statistiques de ces matchs auprès de
       Halo, réécrit temps de jeu ET durée du registre par `persist.KickoffPersister` (ADR 0050), puis rejoue la Mainmise
       (`levelup backfill-lead-share --force --match …`). Essai sur copie ; passage sur le poste = geste du user ; production
       dans les gestes.
-- [ ] A.3 (S) Temps forts « mode » sans code (D-8) : lecteurs qui acceptent le code absent, tests.
+- [ ] A.3 (S) Temps forts « mode » sans code (D-8 ; étape 0 : aucun des huit lecteurs ne lit le code) : un test qui fige
+      cette indépendance.
 - [ ] A.4 (S, découverte) Notes quand le temps de jeu manque (600 s supposées, replis R11 à R14) : décision 0.3, puis
       correctif et constante de révision (ADR 0047) si la formule change.
 - [ ] A.5 (S, découverte) Limite de la révision des notes (ADR 0050) : décision 0.3 ; si retenu, la publication d'un
       rejeu qui change un temps de jeu rejoue les notes du joueur.
-- [ ] A.6 (M, découverte) Durée de l'API différente de « fin moins début » sur 437 matchs : preuve (D-13), cause, puis
+- [ ] A.6 (S, réduit par D-21 : l'API finit environ 29 s après le jeu sur 442 matchs, aucune valeur fausse
+      trouvée) Contrôle des lecteurs de `end_time` : aucun ne la prend pour la fin du jeu, ou correction. Ancien libellé : durée de l'API différente de « fin moins début » sur 437 matchs : preuve (D-13), cause, puis
       correctif par la voie admise ou motif écrit.
 - [ ] A.7 (M, découverte) Colonnes mortes du registre des matchs (`t0_quality`, `film_match_start_ms`,
       `playable_duration_seconds`) : preuve qu'aucun lecteur ni écrivain ne reste, reconstruction de la table par la
       recette de `internal/migration/append_only_rebuild.go`, témoins avant / après (comptes et clé) ; passage sur le poste
       = geste du user ; production dans les gestes.
-- [ ] A.8 (S puis M) Lignes d'objectif rechargées à chaque passage post-sync : mesure du passage sur la base du poste ;
+- [!] A.8 (écarté par le user, D-21 : la lecture coûte environ 20 ms pour le joueur le plus chargé, étape 0) Lignes d'objectif rechargées à chaque passage post-sync : mesure du passage sur la base du poste ;
       correctif (matchs à noter et fenêtre de leur chaîne) seulement si la mesure montre un coût, sinon `[!]` avec la mesure.
 - **Gate A :** gates Go, `go test -tags=integration ./internal/persist/... ./internal/sync/... ./internal/migration/...`,
   témoins 0.4 comparés, revue adversariale du diff de la piste (écritures).
 
 ### Piste B — page du match, contrat, historique
 
-- [ ] B.1 (S) Restes du plan du 24 novembre : `raw_json.medal_name` plus écrit ; `LookupMedalMetaByName`,
-      `MatchHistoryService.dataAdapter`, `mapMatchSummaries` de Halo 5 supprimés s'ils sont sans appelant (recherche hors
-      tests) ; pied de grille vide au lieu de « 0 » pour une colonne sans valeur ; snapshot de surface du contrat à jour.
-- [ ] B.2 (S) `scoreActions[].target` (D-9) : entrée fermée après 0.1.
+- [ ] B.1 (S) Restes du plan du 24 novembre, réduits par l'étape 0 : `raw_json.medal_name` RESTE écrit (lecteur de
+      production : la clé du rejeu des événements, `persist/events_completion_surplus.go:18`, recontrôlé ; l'arrêter
+      doublerait les médailles) ; `LookupMedalMetaByName` et `mapMatchSummaries` ont un appelant et restent ; seul
+      `MatchHistoryService.dataAdapter` est supprimé ; pied de grille vide au lieu de « 0 » pour une colonne sans valeur ;
+      snapshot de surface du contrat à jour.
+- [!] B.2 (écarté par le user, D-21 : champ produit par le décodeur, règle 18) `scoreActions[].target`.
 - [ ] B.3 (M) Séries temporelles des éliminations d'objectif : la grandeur retenue en 0.3, son champ serveur par mode,
       `TimeseriesObjectiveCard`.
 - [ ] B.4 (M) Limite d'historique (D-5) : réglage par joueur et par titre, respecté par le rattrapage (`historystate`) et
@@ -161,6 +195,8 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 - [ ] C.5 (S, H) Une dizaine de constantes web nommées « M » réglées sur des unités du jeu : renommées, comportement inchangé.
 - [ ] C.6 (M, découverte) Corps supprimés sans mort (128) : preuve (D-13) sur films nommés ; cause dans LevelUp (fil) ou
       dans le décodeur (versée en F4) ; plus de ligne « mort » non prouvée dans le fil.
+- [ ] C.7 (S, depuis F4.5) Usage d'équipement : les poses lues par le site comme par le décodeur (« la vie qui couvre
+      l'image, ou juste avant »), pour que l'« utilisé » du mur soit le même sur la page du match et dans les Sessions.
 - **Gate C :** gates web, vérification EN LECTURE sur deux rejeux, lignes ajoutées à l'artefact des vérifications.
 
 ### Piste D — serveur, authentification, synchronisation (Go ; `-tags=integration` au gate)
@@ -172,8 +208,9 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 - [ ] D.3 (S) Étape de démarrage « comptes » : libellé retiré ou reformulé (fr et en).
 - [ ] D.4 (S) Compteur des coups d'envoi branché à l'écriture acquittée par la file.
 - [ ] D.5 (S) Rejeu des événements d'un match déjà rempli : statut juste au lieu de « no_film ».
-- [ ] D.6 (S) Halo 5 : commentaire de `capture.go` corrigé ; `DELETE` de `events_backfill_surfaces.go` sur `highlight_events`
-      passé par la voie d'écriture admise.
+- [ ] D.6 (S) Halo 5 (étape 0 : le commentaire de `capture.go` est déjà corrigé) : `DELETE` de
+      `events_backfill_surfaces.go` sur `highlight_events` passé par la voie d'écriture admise ; le commentaire voisin
+      « tables sans index » (ligne 95, faux) corrigé.
 - **Gate D :** gates Go, `go test -race -count=20 ./internal/platform/auth/pool/...`,
   `go test -tags=integration ./internal/sync/... ./internal/scheduler/...`, revue adversariale (authentification).
 
@@ -189,8 +226,8 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
       (`-count=50`, suites en parallèle) ; corrigé si reproduit, sinon `[!]` avec la sortie.
 - [ ] E.7 (S, découverte) Libellé de garde-rail qui décrit l'ancien comportement : recherche sur les messages des gardes
       contre leur code ; corrigé si trouvé, sinon `[!]` avec la liste relue.
-- [ ] E.8 (S, H) `docs/COMMANDS.md` (EN et FR) : `chatter-build` se lance par `go run` (faux positif d'antivirus sur
-      l'exécutable bâti).
+- [x] E.8 (déjà fait, étape 0 : la documentation lance déjà `chatter-build` par `go run`, en anglais et en français)
+      `docs/COMMANDS.md` : `chatter-build` par `go run`.
 - [ ] E.9 (S, découverte) Test de l'ouvrier réel de la file de génération : cadence de 100 ms remesurée sur l'horloge du
       jeu, valeur attendue corrigée ou motif.
 - [ ] E.10 (S, D-17) Test du rattrapage du coup d'envoi qui ne teste rien : la réécriture non commitée de
@@ -198,6 +235,8 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
       `.ai/annexes_backlog_1129/e10_test_coup_d_envoi_non_commite.diff` ; pas de cherry-pick de la branche), le test doit échouer
       si `Persist` ne rend pas l'échec (mutation vérifiée) ; puis jonctions contrôlées, worktree retiré dans un tour à part,
       branche locale supprimée.
+- [ ] E.11 (S, H, après G.2) Lots de CI `film-grammar-lourd` et `film-replay-reste` de `.github/ci/go-shards.txt`
+      recoupés (environ 8 minutes pour un délai de 10), mesure des durées sur la CI de la release.
 - **Gate E :** gates Go et web, `go test ./...` complet, `go test -tags=integration ./internal/sync/kickoff/...`.
 
 ## 5. Décodeur (dépôt `halo-infinite-film-decoder`, D-12)
@@ -216,8 +255,9 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 - [ ] F1.5 (M à L) Marqueurs d'objectifs : la lettre des zones de `piste/bl-zones` intégrée, état et équipe des marqueurs
       publiés, deux compteurs de couverture, compteur d'accord avec le rang dans `coverage.zones` ; compteurs de zones des
       anciens builds bornés par build (lecteur Go des définitions, Rust de Den en témoin, crédit).
-- [ ] F1.6 (S, découverte) Compteur des émissions jetées gonflé hors Drapeau : enregistreur à part pour la passe du verdict
-      de mode ; compteurs publiés inchangés (témoin).
+- [x] F1.6 (déjà fait par la v1.6.0, étape 0 : la passe du verdict de mode lit sur un essai et n'adopte ses diagnostics que
+      sur un film à drapeau, `replay/build_objectives_live.go:156-167`, recontrôlé par le pilote) Compteur des émissions
+      jetées gonflé hors Drapeau : enregistreur à part pour la passe du verdict de mode.
 
 ### F2 — actions de score (Opus pour F2.2 et F2.3)
 
@@ -247,44 +287,59 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       état normal du jeu.
 - [ ] F4.3 (S) Cinq pièces montées sans porteur sur trois films : cause, correctif ou repli nommé.
 - [ ] F4.4 (S à M) 33 collages de projectile sur un véhicule sans cible : recoupement par la position ou repli nommé.
-- [ ] F4.5 (S) Équipement : place reprise à l'image même du lâcher, et poses lues « ou juste avant » contre la lecture
-      stricte du site ; une seule règle des deux côtés (décodeur et `rosterLogic`).
+- [~] F4.5 (étape 0 : le lâcher à l'image de la reprise est corrigé et testé dans le décodeur depuis la v1.5.0,
+      `replay/usage_summary_owners.go:119` ; l'écart des poses vient de la lecture stricte du site : item C.7) Équipement :
+      une seule règle des deux côtés (décodeur et `rosterLogic`).
 - [ ] F4.6 (S) Part de C.6 qui relève du décodeur, s'il y en a une.
 
 ### F5 — outillage, tests, documentation
 
-- [ ] F5.1 (S) `medalLabels` déclaré dans le document du décodeur.
-- [ ] F5.2 (M) Nom des options de variante : recherche dans l'exécutable du jeu des 30 hachages ; publié si trouvé, `[!]`
-      avec la preuve sinon.
+- [~] F5.1 (sans objet : `MedalLabels` est déclaré dans le document depuis la v1.5.0, `replay/document.go:300`, rempli à la
+      requête par l'hôte ; il n'est plus sur la liste des champs « servis seuls » de LevelUp ; recontrôlé par le pilote)
+      `medalLabels` déclaré dans le document du décodeur.
+- [ ] F5.2 (M) Nom des options de variante : les 98 noms du clone local de libfilmshell (Den, MIT), chacun vérifié par son
+      hachage contre le film, repris avec crédit (D-18) ; les hachages sans nom restent publiés bruts et comptés.
 - [ ] F5.3 (M) Format des jeux d'entrées figés étendu au complément du fichier de faits ; budget des fixtures de contrat.
 - [ ] F5.4 (M) Borne de fils tenue (`Fils` partagé entre les voies), temps mesuré avant / après à 1, 2, 4 et 8 fils.
-- [ ] F5.5 (S, H) Lots de CI `film-grammar-lourd` et `film-replay-reste` recoupés sous 6 minutes chacun.
+- [~] F5.5 (étape 0 : les deux lots sont des lots de la CI de LevelUp, `.github/ci/go-shards.txt:120` et `:126` ; item E.11)
+      Lots de CI `film-grammar-lourd` et `film-replay-reste`.
 
 ### F7 — tirs (D-10)
 
-- [ ] F7.1 (M) Part des joueurs à lecture suffisante recomptée sur le parc régénéré ; causes des écarts (bilan par joueur,
-      `shotStats.coverage`) dans l'annexe ; aucune règle de tir changée.
-- [ ] F7.2 (S) Les deux replis de précision tenus par LevelUp retirés de la déclaration (`decfilm/replis_obsoletes.go`).
+- [ ] F7.1 (M) Causes des écarts de tirs entre le film et l'API (bilan par joueur, `shotStats.coverage`) dans l'annexe ; aucune
+      règle de tir changée. La part des joueurs à lecture suffisante est déjà recomptée après la régénération du 24 novembre :
+      57,63 % contre 46,12 % (`.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md:109`, recontrôlé) ; recompte
+      sur le parc v1.7.0 après G.6.
+- [!] F7.2 (sans objet, étape 0 recontrôlée : les deux replis ne sont plus au registre de la brique, leurs constantes
+      exportées sont dépréciées, `decfilm/replis_obsoletes.go:19-21` ; les retirer est un changement cassant, réservé à une
+      v2 (ADR 0043) ; G.3 n'attend donc plus le décodeur) Les deux replis de précision retirés de la déclaration.
 
 ### F6 — version v1.7.0 (après F1 à F5 et F7)
 
 - [ ] F6.1 Intégration des sous-pistes dans `feat/v1.7.0` ; README à `@v1.7.0`.
-- [ ] F6.2 Empreintes `replay-equiv` refigées (après G.1) ; gate du corpus (après G.1b) ; perte = bloquant.
+- [ ] F6.2 Révisions, chronique et références figées mises à jour une fois (D-18) ; empreintes `replay-equiv` refigées ; gate du corpus ; perte = bloquant ; décisions du manifeste réinscrites pour les témoins que F4.1 et F1.1 changent.
 - [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
 
 ## 6. Piste G — LevelUp autour du décodeur
 
-- [ ] G.1 (S, avant F6) `cmd/replay-equiv` : empreinte des joueurs du tableau des scores et de leurs stats.
-- [ ] G.1b (S, avant F6) `cmd/replay-corpus-gate` : `padDating` et `groundWeapons` comparés par famille de socle.
-- [ ] G.2 (S) Montée du `require` à v1.7.0 ; liste des champs « servis seuls » vidée (`internal/testutil/replay_servis_seuls.go`).
-- [ ] G.3 (M) Retrait de l'ancienne précision par film : `sync/killcollector/hits.go`, mapper, persister, table
-      `match_weapon_hit_distance` (inventaire `.ai/V8.3/annexes_backlog_1117/verification_0_3.md`, section F), avec leurs
-      tests ; `ConfigureFilmAccuracy` supprimé.
-- [ ] G.4 (S) `backfill-killsource` : vies, placement et tirs comparés sur 30 films copiés ; révisions de grammaire et de
-      profil dans la décision de saut si la comparaison le demande.
-- [ ] G.5 (M) Écarts du gate du corpus depuis la v1.3.9 : six témoins remesurés sur v1.7.0, cause de chaque écart restant
+- [x] G.1 (déjà fait à la montée v1.6.1, étape 0 : étape `scoreTimeline` de l'outil, joueurs du tableau des scores et
+      leurs compteurs, `internal/replaybuild/etapes_observees.go:17-20`, recontrôlé par le pilote) `cmd/replay-equiv` :
+      empreinte des joueurs du tableau des scores et de leurs stats.
+- [ ] G.1b (S, après F6) `cmd/replay-corpus-gate` : `padDating` et `groundWeapons` comparés par famille de socle, sur les
+      compteurs par famille que la brique publie (sous-piste « vies » du décodeur : un socle publié n'a pas de famille
+      aujourd'hui, étape 0).
+- [ ] G.2 (S) Montée du `require` à v1.7.0 ; liste des champs « servis seuls » : n'y restent que les champs calculés par
+      LevelUp à la requête (`ShieldCycles` et voisins), chacun avec son motif.
+- [ ] G.3 (S, sans attendre F6 : F7.2 ; réduit par l'étape 0 : `hits.go`, le mapper, le persister et `ConfigureFilmAccuracy`
+      n'existent plus, recontrôlé) Retrait de la table vide `match_weapon_hit_distance` par migration, et de ses dernières
+      mentions (schéma, inventaire `.ai/V8.3/annexes_backlog_1117/verification_0_3.md`, section F).
+- [ ] G.4 (S) `backfill-killsource` : vies, placement et tirs comparés sur 30 films copiés ; la révision de la grammaire
+      entre dans la décision de saut (étape 0 : la révision lue n'a pas bougé depuis le 10 novembre, sans quoi les vies
+      corrigées par F4.1 n'arriveraient jamais en base).
+- [ ] G.5 (M) Écarts du gate du corpus depuis la v1.3.9 : les 19 témoins du manifeste remesurés sur v1.7.0 (29 décisions
+      relues), cause de chaque écart restant
       dans le film, zéro repli actif visé.
 - [ ] G.6 (user) Régénération du parc : go du user, un film à la fois (jamais en lot).
 - [ ] G.7 (user) `levelup backfill-killsource` sur le poste : recalcule aussi la part « hors radar » de l'Emprise (entrée
@@ -310,7 +365,9 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ## 9. Découvertes
 
-(vide)
+- (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (étape 0) `replay_weapon_labels_completion_test.go` porte un chemin du poste en dur (lié à E.5).
+- (étape 0) `scripts/check_test_baseline.sh` porte encore des pseudos dans un commentaire (lié à E.4).
 
 ## 10. Reprise de session
 
