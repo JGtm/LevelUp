@@ -298,7 +298,10 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       Aucun script d'évènements de mode dans l'installation (558 noms `.lua`, contrôle positif tenu) ; le film ne porte que
       les noms. Abandon décidé par le pilote (résultat négatif prouvé, section 8) : ni appel à l'API ni piste par hachage.
       Verdict « incomplet » juste sur les 76 films sans groupe reconnu.
-- [ ] F2.4 (S) Temps forts « mode » en Extraction : un film d'Extraction du parc mesuré ; `[!]` s'il n'y en a aucun.
+- [!] F2.4 (S) Temps forts « mode » en Extraction : un film d'Extraction du parc mesuré ; `[!]` s'il n'y en a aucun.
+      Pilote, sur les 1 457 rejeux publiés : groupe de scripts des actions de score lu par film, aucun `eevents.lua`
+      (1 025 Slayer, 179 Drapeau, 77 Bases, 48 Bastion, 45 Grande bataille Slayer, 7 Oddball, 76 sans groupe reconnu :
+      Grandes batailles à drapeau et Assaut, F2.1 et F2.3). Aucun film d'Extraction au parc : rien à mesurer.
 - Verdict « lecture complète » juste dans chaque mode traité ; tant qu'il est faux, le détail daté reste masqué.
 
 ### F3 — builds anciens et grammaire
@@ -309,16 +312,26 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       « lecture complète » (recontrôlé dans les documents), somme des actions = score de l'API pour 26 sur 26 et 24 sur 24.
       Commit `c732088`. Genre 27 sur 1.12 `[!]` : 3 trames sur 145 films, sous le seuil de cinq. 13 et 93 : rien à lever.
       Partie 1.10 `[!]` : voir F2.2. La chronique (`replay/document_chronicle.go:4904`) se corrige en F6.
-- [ ] F3.2 (M) Nom court des répliques avant `HI_1_12_0` : décalage prouvé par build (hachage ou accord à 100 % sur un
+- [x] F3.2 (M) Nom court des répliques avant `HI_1_12_0` : décalage prouvé par build (hachage ou accord à 100 % sur un
       échantillon large), garde de build ouverte là où c'est prouvé.
-- [ ] F3.3 (M) Limites des calques v1.6.x et découvertes des gestes : gestes sur 1.9 à 1.11 ; accroupis et glissades
+      Commit `ed4c28c` : 1.11 prouvé (même son à L et L − 205, 294 couples sur 294, 57 films) : 0 -> 34 324 répliques nommées
+      sur 35 325 ; 1.12 et 1.13 inchangés (test des 4 096 indices). 1.10 et 1.9 `[!]` : aucune disposition commune prouvée.
+- [x] F3.3 (M) Limites des calques v1.6.x et découvertes des gestes : gestes sur 1.9 à 1.11 ; accroupis et glissades
       au-delà de 7 films ; saut sur les films à 30 Hz ; sens des quatre booléens d'un rechargement. Chaque point publié ou
       `[!]` avec la preuve.
+      Commit `d8888f0` : gestes à toute cadence `[x]` (mêlée précédée d'un geste : 99,2 % à 60 Hz, 99,6 % à 30 Hz ; porte
+      retirée, 118 films et 29 160 gestes publiés en plus ; `coverage.gestures.gated` déprécié, à 0). Accroupis et glissades
+      `[!]` (6 films seulement annoncent ces états) ; saut à 30 Hz `[!]` (91,9 % contre 50,9 %, limite de l'enregistrement) ;
+      booléens du rechargement `[!]` (deux bits constants, deux sans vérité).
 - [x] F3.4 (S) Profil `HI_1_5_1` : ajouté avec preuve sur le film `58e6f72a`, ou écart gardé nommé et compté.
       Largeur de personnalisation 1 868 octets (seule qui ferme la table, le même balayage retrouve les deux largeurs
       connues), amorce de grenade de `HI_1_4_1`, empreinte de registre et format 23 ajoutés ; le rejeu se publie, 25 joueurs
       sur 25 en équipe juste. Commit `820262d`. En G.2 : `film_profiles.json` et `filmprofile/conformite_table21_test.go`.
-- [ ] F3.5 (S, découverte) Coup d'envoi environ 0,9 s plus tôt sur trois anciens builds : cause établie dans le film.
+- [x] F3.5 (S, découverte) Coup d'envoi environ 0,9 s plus tôt sur trois anciens builds : cause établie dans le film.
+      Sous-piste `gestes`, commit `763b81a` : cause = première lecture d'horloge déjà entamée (12 films, pas « trois builds » ni
+      `startRead`) ; coup d'envoi = plus tardif des départs déduits de la même marche ; +0,3 à +0,4 s sur ces films, les autres
+      inchangés. Borne de 32 lectures éprouvée sans elle (R-2) : sans borne, la dérive de la minuterie (1 ms par lecture)
+      fait passer 138 films sur 148 après leur départ lu ; borne gardée, contrat en commentaire (commit `cbb9a37`).
 
 ### F4 — vies, identités, véhicules, équipement
 
@@ -346,7 +359,14 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 - [~] F4.5 (étape 0 : le lâcher à l'image de la reprise est corrigé et testé dans le décodeur depuis la v1.5.0,
       `replay/usage_summary_owners.go:119` ; l'écart des poses vient de la lecture stricte du site : item C.7) Équipement :
       une seule règle des deux côtés (décodeur et `rosterLogic`).
-- [ ] F4.6 (S) Part de C.6 qui relève du décodeur, s'il y en a une.
+- [!] F4.6 (S) Part de C.6 qui relève du décodeur, s'il y en a une.
+      Sous-piste `morts` (Sonnet), aucun code : le document est fidèle au film. Des 128 fins « corps supprimé » isolées, 68
+      sont des morts que le film prouve déjà (mort du kill-feed, compte à rebours, santé à zéro), 60 n'ont aucune preuve.
+      `084a804d` : mort écrite (santé à 0, compte à rebours), seul le nom de la victime manque, que cette version du jeu
+      n'écrit pas. Un dégât élevé n'est pas une preuve (`dc0d9e19`). `deletionsUnproven` : 96 = un seul film
+      (`1c4c63c2`), 105 sur 7 films au parc (chronique corrigée en F6). Décision du pilote : la santé à zéro (`vitals[].dead`)
+      devient la troisième preuve du site (C.6) ; pas de champ neuf au décodeur (doublon de `vitals`) ; pas d'instrument
+      pour la cause du lâcher absent (R-3).
 
 ### F5 — outillage, tests, documentation
 
@@ -410,6 +430,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       `SchemaDesFaits` à la fusion des sous-pistes.
       Rouges attendus de `outils` : `TestGrammarRevSuitLaGrammaire`, `TestChaqueRevisionEgaleSonGolden/grammar`,
       `TestDocumentShapeMatchesGolden`, `TestGoldenAssembly`, `TestGoldenBuildsAssembly`, `TestContractFixturesMatchCommitted`.
+      Rouges attendus de `gestes` : `TestGoldenBuildsAssembly/HI_1_4_1/a521164d`,
+      `TestContractFixturesMatchCommitted/HI_1_4_1/a521164d` (coup d'envoi seul).
 - [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
@@ -461,6 +483,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 ## 9. Découvertes
 
 - (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (piste C) Page du match et rejeu divergent sur les bots antagonistes : la page n'a pas les éliminations de bots.
+- (gestes) La CLI `duckdb` n'est pas installée sur le poste, alors que les consignes et `CLAUDE.md` la citent.
 - (outils) Gestes absents des jeux d'entrées figés : le pas des commandes tenues n'est pas figé.
 - (outils) Option de variante `0x8d9d0ac5` sans nom, présente sur 36 films sur 41.
 - (drapeau) Nommage d'un bot par l'entrée de l'entité : 2 films gardent des prises sans nom (6 et 5).
@@ -520,3 +544,30 @@ piste dont la dépendance est close.
 - 2026-11-29 — sous-piste `outils` rendue et recontrôlée (40 tests neufs verts, vet et gofmt vides, aucun xuid dans le
   diff ni dans les 40 fixtures décompressées) : F8.1, F5.2, F5.3, F5.4 faits. Restent au décodeur : `gestes` en cours,
   puis F6.
+- 2026-11-29 — corrections de revue des pistes A et D rendues (gates verts selon les agents ; pas de seconde ronde : aucun
+  P0). Pilote : décision D sur le compte en attente (exclusion gardée jusqu'au re-scan quand rien ne départage, défaut
+  sûr de l'ADR 0038). Intégration ouverte dans `LevelUp-wt-bl29-integ` (`feat/backlog-2026-11-29`, partie de la release) :
+  A puis D fusionnées sans conflit, build et vet verts, gates d'intégration en cours. Sous-piste `gestes` rendue et
+  recontrôlée (23 tests neufs verts, aucun xuid) ; elle a lu une copie de la base par Python (interdit par le projet,
+  sans écriture ni fichier versionné) : rappel fait.
+- 2026-11-29 — six sous-pistes du décodeur rendues : F6 ouverte. Agent d'intégration (Sonnet) dans `dec-v170-f6`
+  (`feat/v1.7.0-f6`) : fusions, décisions appliquées, révisions montées une fois, références régénérées, fragments
+  assemblés (seul écrivain : R-15 levée pour lui), brouillon des notes de version. `replay-equiv` et gate du corpus
+  réservés au pilote. La part décodeur de C.6 (F4.6) attend le compte rendu de la piste C ; si elle ajoute du code, les
+  références se regénèrent une fois de plus avant le tag.
+- 2026-11-29 — piste C rendue (C.1 à C.7 commités sur `bl29/c`, 911 fichiers vitest verts sur les dossiers touchés,
+  tsc et lint des imports propres). Avant revue : retrait de la branche rendue morte par C.6 et classement des environ
+  1 333 fins touchées sur le parc (ampleur bien au-delà des 60 cas visés) demandés à l'agent. C.3 point 3 (appels de
+  peinture par image, en lecture) : au pilote, à la clôture. Quatre lignes ajoutées à l'artefact des vérifications
+  (ordre 1012 à 1015, « à venir »). F4.6 lancée (sous-piste `morts`, Sonnet) sur la part décodeur de C.6. Découverte :
+  la page du match ne compte pas les bots comme antagonistes, le rejeu si.
+- 2026-11-29 — piste C : code mort de `livesMarks` retiré (`9f91b9848c`) ; mesure de C.6 sur le parc avec le vrai code du
+  fil : 443 lignes « mort » retirées sur 21 969 (194 fins groupées de manche, 16 dernières vies, 233 en cours de match),
+  aucun frag retiré ; 11 des 233 ont une preuve au-delà de la tolérance du site (3 dégâts mortels, 8 preuves à 7-10
+  images) : transmises à F4.6 plutôt que d'élargir la tolérance (mesurée sur 99 films). Revue de la piste C lancée
+  (un relecteur Sonnet, justesse de l'affichage et tests).
+- 2026-11-29 — revue adversariale de la piste C (un relecteur Sonnet) : aucun défaut de comportement, 9 conditions tenues,
+  un constat retenu (deux en-têtes de commentaire faux sur la ligne « mort », règle 17), renvoyé à l'agent. La piste C
+  se rebase sur la release après la fusion de la piste « fonds de carte » de l'autre session.
+- 2026-11-29 — F4.6 close `[!]` sans code (fidélité du document prouvée) ; la santé à zéro du film renvoyée à la piste C
+  comme troisième preuve de mort ; correction de la chronique (`deletionsUnproven`) transmise à l'intégration F6.
