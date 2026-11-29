@@ -272,10 +272,17 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F2 — actions de score (Opus pour F2.2 et F2.3)
 
-- [ ] F2.1 (M) Assaut : explosion de la bombe et bonus nommés par l'arbre des actions du mode lu dans les fichiers du jeu ;
+- [!] F2.1 (M) Assaut : explosion de la bombe et bonus nommés par l'arbre des actions du mode lu dans les fichiers du jeu ;
       sans nom prouvé, rien n'est publié et l'item est `[!]` avec la preuve.
+      Sous-piste `score` : aucun script d'Assaut multijoueur dans les 548 tags de script de l'installation, aucun nom
+      d'explosion ni de bonus ; rien publié ; verdict « incomplet » juste sur les 8 films d'Assaut.
 - [ ] F2.2 (L, Opus) Arbre des actions sur la version précédant `HI_1_11_0` : table des genres de la vue A de `HI_1_10_0`.
-- [ ] F2.3 (L, Opus) 34 Grandes batailles à drapeau : source du groupe de scripts dans les fichiers du jeu.
+      Écartés : largeur constante, quatre genres courts seuls, insertion avant le genre 107. Instrument par genre accordé
+      par le pilote (6 décodages au plus, hors code de production), en cours.
+- [!] F2.3 (L, Opus) 34 Grandes batailles à drapeau : source du groupe de scripts dans les fichiers du jeu.
+      Aucun script d'évènements de mode dans l'installation (558 noms `.lua`, contrôle positif tenu) ; le film ne porte que
+      les noms. Abandon décidé par le pilote (résultat négatif prouvé, section 8) : ni appel à l'API ni piste par hachage.
+      Verdict « incomplet » juste sur les 76 films sans groupe reconnu.
 - [ ] F2.4 (S) Temps forts « mode » en Extraction : un film d'Extraction du parc mesuré ; `[!]` s'il n'y en a aucun.
 - Verdict « lecture complète » juste dans chaque mode traité ; tant qu'il est faux, le détail daté reste masqué.
 
@@ -283,12 +290,19 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 - [ ] F3.1 (M) Genres 13, 27, 93 et 117 : abstentions de 27 en 1.12 et 117 en 1.11 levées sur d'autres films ; largeurs en
       1.10 cherchées.
+      Genre 117 sur 1.11 `[x]` : 37 trames arrêtées sur 12 films, toutes fermées au bit ; `9d293550` et `e3a2c1e9` passent à
+      « lecture complète » (recontrôlé dans les documents), somme des actions = score de l'API pour 26 sur 26 et 24 sur 24.
+      Commit `c732088`. Genre 27 sur 1.12 `[!]` : 3 trames sur 145 films, sous le seuil de cinq. 13 et 93 : rien à lever.
+      Partie 1.10 : avec F2.2, en cours. La chronique (`replay/document_chronicle.go:4904`) se corrige en F6.
 - [ ] F3.2 (M) Nom court des répliques avant `HI_1_12_0` : décalage prouvé par build (hachage ou accord à 100 % sur un
       échantillon large), garde de build ouverte là où c'est prouvé.
 - [ ] F3.3 (M) Limites des calques v1.6.x et découvertes des gestes : gestes sur 1.9 à 1.11 ; accroupis et glissades
       au-delà de 7 films ; saut sur les films à 30 Hz ; sens des quatre booléens d'un rechargement. Chaque point publié ou
       `[!]` avec la preuve.
-- [ ] F3.4 (S) Profil `HI_1_5_1` : ajouté avec preuve sur le film `58e6f72a`, ou écart gardé nommé et compté.
+- [x] F3.4 (S) Profil `HI_1_5_1` : ajouté avec preuve sur le film `58e6f72a`, ou écart gardé nommé et compté.
+      Largeur de personnalisation 1 868 octets (seule qui ferme la table, le même balayage retrouve les deux largeurs
+      connues), amorce de grenade de `HI_1_4_1`, empreinte de registre et format 23 ajoutés ; le rejeu se publie, 25 joueurs
+      sur 25 en équipe juste. Commit `820262d`. En G.2 : `film_profiles.json` et `filmprofile/conformite_table21_test.go`.
 - [ ] F3.5 (S, découverte) Coup d'envoi environ 0,9 s plus tôt sur trois anciens builds : cause établie dans le film.
 
 ### F4 — vies, identités, véhicules, équipement
@@ -357,6 +371,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       `TestDocumentShapeMatchesGolden`, `TestGoldenAssembly`, `TestGoldenBuildsAssembly`) ; `grammar.Rev` monte.
       Rouges attendus de `drapeau` : `internal/facts/objectives` (`TestObjectivesRevSuitLaSortie`), `revision`
       (`TestChaqueRevisionEgaleSonGolden/objectives`), `replay` (`TestDocumentShapeMatchesGolden`) ; `objectives.Rev` monte.
+      Rouges attendus de `score` : `TestProfileRevSuitLaCoucheProfil`, `TestChaqueRevisionEgaleSonGolden/profile` ;
+      `profile.Rev` monte.
 - [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
@@ -434,3 +450,6 @@ piste dont la dépendance est close.
   compteurs relus dans un document) : F1.1 à F1.4 faits, six socles `[!]` non reproduit ; F4.2 close. Décision du pilote :
   `carrierTeamUnknown` s'écrit en double pendant la v1.x. Vague 2 lancée : `zones` (F1.5) et `outils` (F8.1, F5.2, F5.4,
   F5.3), Sonnet ; `gestes` attend la fin de `score` (mêmes fichiers d'actions de score).
+- 2026-11-29 — sous-piste `score` : F3.4 fait, genre 117 sur 1.11 fait (recontrôlés : 18 tests verts, aucun xuid, deux
+  films passés à « complet » dans les documents) ; F2.1 et F2.3 `[!]` sur preuve négative ; F2.2 et la partie 1.10 de F3.1
+  relancées avec un instrument par genre, borné à 6 décodages.
