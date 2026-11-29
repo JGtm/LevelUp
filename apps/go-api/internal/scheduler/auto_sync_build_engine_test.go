@@ -204,3 +204,21 @@ func TestBuildEngine_DefaultRunnerFactory_DelegatesToBuildEngine(t *testing.T) {
 		t.Error("BuildEngine non-déterministe sur HasFriendsLoader")
 	}
 }
+
+// BuildEngine range la limite d'historique de la fiche du profil sur le moteur : l'auto-sync, le delta manuel
+// et le watcher, qui passent tous par lui, ne rangent pas de match hors limite.
+func TestBuildEngine_PorteLaLimiteDHistoriqueDuProfil(t *testing.T) {
+	s, cfg := newFullyWiredScheduler(t)
+	profiles := `{"version":"3.0","admin":"P","profiles":{"halo_infinite":{
+		"P":{"db_path":"data/x.duckdb","xuid":"x","history_limit":"last","history_last_matches":40},
+		"Q":{"db_path":"data/q.duckdb","xuid":"q"}}}}`
+	if err := os.WriteFile(cfg.DBProfilesPath, []byte(profiles), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.BuildEngine(context.Background(), "P", "x").HistoryLimitForTest(); got.Kind != "last" || got.Matches != 40 {
+		t.Errorf("limite du moteur de P = %+v, want les 40 derniers matchs", got)
+	}
+	if got := s.BuildEngine(context.Background(), "Q", "q").HistoryLimitForTest(); !got.IsAll() {
+		t.Errorf("limite du moteur de Q = %+v, want tout l'historique", got)
+	}
+}

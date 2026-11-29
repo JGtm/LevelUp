@@ -18,6 +18,7 @@ import (
 
 	_ "github.com/duckdb/duckdb-go/v2"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/migration"
 )
 
@@ -213,5 +214,135 @@ func TestObjectiveStatsRepo_AllZeroRowsOmitted(t *testing.T) {
 	}
 	if len(got) != 0 {
 		t.Errorf("got %v, want map vide (agrégat entièrement nul → entrée omise)", got)
+	}
+}
+
+// TestObjectiveStatsRepo_AggregateKills : les cinq éliminations liées à l'objectif et les aides sur le
+// VIP se somment par joueur, sur les seuls matchs du scope.
+func TestObjectiveStatsRepo_AggregateKills(t *testing.T) {
+	repo, db := newObjectiveStatsRepoOnMem(t, true)
+	insertObjectiveRow(t, db, "m1", "x1", map[string]any{
+		"flag_carriers_killed": 2, "flag_returners_killed": 1,
+		"zone_offensive_kills": 3, "zone_defensive_kills": 4,
+		"skull_carriers_killed": 5, "vip_assists": 6,
+	})
+	insertObjectiveRow(t, db, "m2", "x1", map[string]any{"flag_carriers_killed": 10, "vip_assists": 1})
+	insertObjectiveRow(t, db, "m_hors_scope", "x1", map[string]any{"flag_carriers_killed": 100})
+
+	got, err := repo.LoadAggregatedByXUID(context.Background(), []string{"m1", "m2"}, []string{"x1"})
+	if err != nil {
+		t.Fatalf("LoadAggregatedByXUID: %v", err)
+	}
+	a := got["x1"]
+	if a == nil {
+		t.Fatal("agrégat x1 absent")
+	}
+	want := [6]int{12, 1, 3, 4, 5, 7}
+	have := [6]int{a.FlagCarriersKilled, a.FlagReturnersKilled, a.ZoneOffensiveKills, a.ZoneDefensiveKills, a.SkullCarriersKilled, a.VipAssists}
+	if have != want {
+		t.Errorf("cumuls (porteurs, rapatrieurs, attaque, défense, crâne, aides VIP) = %v, want %v", have, want)
+	}
+}
+
+// TestObjectiveStatsRepo_AggregateVipAssistsAlone : une ligne dont seules des aides sur le VIP sont
+// renseignées garde le cumul (non vide), les éliminations restent à zéro.
+func TestObjectiveStatsRepo_AggregateVipAssistsAlone(t *testing.T) {
+	repo, db := newObjectiveStatsRepoOnMem(t, true)
+	insertObjectiveRow(t, db, "m1", "x1", map[string]any{"vip_assists": 2})
+	got, err := repo.LoadAggregatedByXUID(context.Background(), []string{"m1"}, []string{"x1"})
+	if err != nil {
+		t.Fatalf("LoadAggregatedByXUID: %v", err)
+	}
+	if got["x1"] == nil || got["x1"].VipAssists != 2 {
+		t.Errorf("agrégat = %+v, want VipAssists=2 (une ligne d'aides seules n'est pas vide)", got["x1"])
+	}
+}
+
+// TestObjectiveStatsRepo_LoadKillsByMatch : la somme des cinq éliminations par match, sans les aides
+// sur le VIP ; un match sans aucune des cinq colonnes (Chasse au VIP) a une ligne mais n'est pas mesuré ;
+// un match du scope sans ligne est absent ; un autre joueur ou un match hors scope n'entre pas.
+func TestObjectiveStatsRepo_LoadKillsByMatch(t *testing.T) {
+	repo, db := newObjectiveStatsRepoOnMem(t, true)
+	insertObjectiveRow(t, db, "m_ctf", "x1", map[string]any{
+		"flag_carriers_killed": 2, "flag_returners_killed": 1, "vip_assists": 9,
+	})
+	insertObjectiveRow(t, db, "m_zones", "x1", map[string]any{"zone_offensive_kills": 3, "zone_defensive_kills": 0})
+	insertObjectiveRow(t, db, "m_vip", "x1", map[string]any{"vip_kills": 4, "vip_assists": 5})
+	insertObjectiveRow(t, db, "m_ctf", "x2", map[string]any{"flag_carriers_killed": 50})
+	insertObjectiveRow(t, db, "m_hors_scope", "x1", map[string]any{"flag_carriers_killed": 70})
+
+	got, err := repo.LoadKillsByMatch(context.Background(), []string{"m_ctf", "m_zones", "m_vip", "m_slayer"}, "x1")
+	if err != nil {
+		t.Fatalf("LoadKillsByMatch: %v", err)
+	}
+	if len(got) != 3 {
+		t.Fatalf("got %d matchs, want 3 (m_ctf, m_zones, m_vip ; m_slayer n'a pas de ligne) : %v", len(got), got)
+	}
+	if k := got["m_ctf"]; !k.Measured || k.Kills != 3 {
+		t.Errorf("m_ctf = %+v, want mesuré, 3 éliminations (aides VIP exclues)", k)
+	}
+	if k := got["m_zones"]; !k.Measured || k.Kills != 3 {
+		t.Errorf("m_zones = %+v, want mesuré, 3 (un zéro mesuré compte)", k)
+	}
+	if k := got["m_vip"]; k.Measured || k.Kills != 0 {
+		t.Errorf("m_vip = %+v, want non mesuré (aucune des cinq colonnes renseignée)", k)
+	}
+}
+
+// TestObjectiveStatsRepo_LoadKillsByMatchDegrades : scope ou joueur vide → map vide sans requête ; vue
+// absente → map vide, sans erreur.
+func TestObjectiveStatsRepo_LoadKillsByMatchDegrades(t *testing.T) {
+	repo, _ := newObjectiveStatsRepoOnMem(t, true)
+	for name, call := range map[string]func() (map[string]domain.ObjectiveMatchKills, error){
+		"aucun match": func() (map[string]domain.ObjectiveMatchKills, error) {
+			return repo.LoadKillsByMatch(context.Background(), nil, "x1")
+		},
+		"aucun xuid": func() (map[string]domain.ObjectiveMatchKills, error) {
+			return repo.LoadKillsByMatch(context.Background(), []string{"m1"}, "")
+		},
+	} {
+		if got, err := call(); err != nil || len(got) != 0 {
+			t.Errorf("%s: got %v, %v, want map vide et nil", name, got, err)
+		}
+	}
+	nue, _ := newObjectiveStatsRepoOnMem(t, false)
+	if got, err := nue.LoadKillsByMatch(context.Background(), []string{"m1"}, "x1"); err != nil || len(got) != 0 {
+		t.Errorf("vue absente: got %v, %v, want map vide et nil", got, err)
+	}
+}
+
+// LoadObjectiveColumnRows (feuille d'objectif de Sessions et d'Escouade) porte la MÊME définition de « match
+// mesuré » que les Séries temporelles : l'une des cinq colonnes d'élimination au moins n'est pas NULL, lue AVANT
+// le COALESCE des valeurs. Une ligne de drapeau aux cinq colonnes NULL et `flag_captures` renseignée n'est pas
+// mesurée ; un zéro écrit (zone_defensive_kills = 0) l'est.
+func TestObjectiveStatsRepo_LoadObjectiveColumnRows_KillsMeasured(t *testing.T) {
+	repo, db := newObjectiveStatsRepoOnMem(t, true)
+	insertObjectiveRow(t, db, "m_ctf_null", "x1", map[string]any{"flag_captures": 2})
+	insertObjectiveRow(t, db, "m_ctf_kills", "x1", map[string]any{"flag_captures": 1, "flag_carriers_killed": 0})
+	insertObjectiveRow(t, db, "m_zones_zero", "x1", map[string]any{"zone_captures": 3, "zone_defensive_kills": 0})
+
+	rows, err := repo.LoadObjectiveColumnRows(context.Background(), []string{"m_ctf_null", "m_ctf_kills", "m_zones_zero"})
+	if err != nil {
+		t.Fatalf("LoadObjectiveColumnRows: %v", err)
+	}
+	got := map[string]bool{}
+	for _, r := range rows {
+		got[r.MatchID] = r.KillsMeasured
+	}
+	want := map[string]bool{"m_ctf_null": false, "m_ctf_kills": true, "m_zones_zero": true}
+	for id, w := range want {
+		if g, ok := got[id]; !ok || g != w {
+			t.Errorf("%s : KillsMeasured = %v (présent %v), want %v", id, g, ok, w)
+		}
+	}
+	// Même verdict par match que la lecture des Séries temporelles.
+	byMatch, err := repo.LoadKillsByMatch(context.Background(), []string{"m_ctf_null", "m_ctf_kills", "m_zones_zero"}, "x1")
+	if err != nil {
+		t.Fatalf("LoadKillsByMatch: %v", err)
+	}
+	for id, w := range want {
+		if byMatch[id].Measured != w {
+			t.Errorf("%s : Séries temporelles mesuré = %v, Escouade/Sessions = %v : deux définitions", id, byMatch[id].Measured, w)
+		}
 	}
 }

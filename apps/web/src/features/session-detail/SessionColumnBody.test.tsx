@@ -56,6 +56,7 @@ const CARD_IDS: [string, string][] = [
   ['objective_balance', '[data-testid="objective-balance"]'],
   ['objective_empty', '[data-testid="session-objective-empty"]'],
   ['objective_sheet', '[data-testid="objective-solo-sheet"]'],
+  ['objective_kills', '[data-testid="objective-kills"]'],
   ['equipment', '[data-testid="usages-equipment"]'],
 ]
 
@@ -113,6 +114,7 @@ describe('SessionColumnBody — titres de groupe et intertitres', () => {
       'lives',
       'objective_balance',
       'objective_sheet',
+      'objective_kills',
     ])
     expect(screen.queryByText('Équipement')).not.toBeInTheDocument()
   })

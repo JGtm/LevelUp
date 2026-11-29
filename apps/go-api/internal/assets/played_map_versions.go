@@ -45,7 +45,9 @@ type PlayedMapVersions struct {
 // playedVersionSet est l'état d'un titre : les couples lus, la date de la dernière lecture
 // terminée et son erreur.
 type playedVersionSet struct {
-	pairs     map[string]struct{}
+	pairs map[string]struct{}
+	// byMap : la plus grande version (ordre lexical, choix stable) jouée de chaque carte.
+	byMap     map[string]string
 	attempted time.Time
 	err       error
 }
@@ -68,7 +70,21 @@ func playedKey(mapID, versionID string) string { return mapID + "\x00" + version
 // ctx pendant l'attente d'une lecture rend ctx.Err().
 func (p *PlayedMapVersions) Played(ctx context.Context, titleID, mapID, versionID string) (bool, error) {
 	key := playedKey(mapID, versionID)
-	if found, fresh, err := p.lookup(titleID, key); found || fresh {
+	return p.await(ctx, titleID, func(s *playedVersionSet) bool { _, ok := s.pairs[key]; return ok })
+}
+
+// AnyVersion rend une version jouée de la carte (la plus grande dans l'ordre lexical, donc stable
+// d'une lecture à l'autre) ; ok est faux si aucun match enregistré du titre ne l'a jouée. Mêmes
+// règles de lecture, d'attente et d'erreur que Played.
+func (p *PlayedMapVersions) AnyVersion(ctx context.Context, titleID, mapID string) (version string, ok bool, err error) {
+	found, err := p.await(ctx, titleID, func(s *playedVersionSet) bool { version = s.byMap[mapID]; return version != "" })
+	return version, found, err
+}
+
+// await cherche dans les couples lus du titre (match, appelé sous le verrou) ; absent et lecture due,
+// il la partage avec les demandes simultanées (singleflight) puis cherche de nouveau.
+func (p *PlayedMapVersions) await(ctx context.Context, titleID string, match func(*playedVersionSet) bool) (bool, error) {
+	if found, fresh, err := p.lookup(titleID, match); found || fresh {
 		return found, err
 	}
 	flight := p.flights.DoChan(titleID, func() (any, error) {
@@ -79,23 +95,23 @@ func (p *PlayedMapVersions) Played(ctx context.Context, titleID, mapID, versionI
 		if res.Err != nil {
 			return false, res.Err
 		}
-		found, _, _ := p.lookup(titleID, key)
+		found, _, _ := p.lookup(titleID, match)
 		return found, nil
 	case <-ctx.Done():
 		return false, ctx.Err()
 	}
 }
 
-// lookup cherche key parmi les couples lus du titre. fresh dit que la dernière lecture date de
+// lookup cherche parmi les couples lus du titre, par match. fresh dit que la dernière lecture date de
 // moins de minReload (aucune relecture due) ; err est alors son erreur.
-func (p *PlayedMapVersions) lookup(titleID, key string) (found, fresh bool, err error) {
+func (p *PlayedMapVersions) lookup(titleID string, match func(*playedVersionSet) bool) (found, fresh bool, err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	set := p.byTitle[titleID]
 	if set == nil {
 		return false, false, nil
 	}
-	if _, ok := set.pairs[key]; ok {
+	if match(set) {
 		return true, true, nil
 	}
 	if !set.attempted.IsZero() && time.Since(set.attempted) < p.minReload {
@@ -119,7 +135,13 @@ func (p *PlayedMapVersions) reload(ctx context.Context, titleID string) error {
 	loadCtx, cancel := context.WithTimeout(ctx, p.loadTimeout)
 	defer cancel()
 	pairs := map[string]struct{}{}
-	err := p.load(loadCtx, titleID, func(m, v string) { pairs[playedKey(m, v)] = struct{}{} })
+	byMap := map[string]string{}
+	err := p.load(loadCtx, titleID, func(m, v string) {
+		pairs[playedKey(m, v)] = struct{}{}
+		if v > byMap[m] {
+			byMap[m] = v
+		}
+	})
 	if errors.Is(err, context.Canceled) {
 		return err
 	}
@@ -134,7 +156,7 @@ func (p *PlayedMapVersions) reload(ctx context.Context, titleID string) error {
 	set.attempted = time.Now()
 	set.err = err
 	if err == nil {
-		set.pairs = pairs
+		set.pairs, set.byMap = pairs, byMap
 	}
 	return err
 }

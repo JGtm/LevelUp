@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"testing"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/sync/historystate"
 )
 
@@ -22,10 +23,12 @@ func TestKnownLoaderV2_EtatDeLHistorique(t *testing.T) {
 	}{
 		{"clé de fin absente : incomplet, sans marque-page", true, func(context.Context, *sql.DB) {}, true, nil, false},
 		{"incomplet avec marque-page", true, func(ctx context.Context, db *sql.DB) { historystate.SaveCursor(ctx, db, cursor) }, true, &cursor, false},
-		{"fin rangée : complet", true, func(ctx context.Context, db *sql.DB) { historystate.MarkComplete(ctx, db, "alice") }, false, nil, false},
+		{"fin rangée : complet", true, func(ctx context.Context, db *sql.DB) {
+			historystate.MarkComplete(ctx, db, "alice", domain.HistoryLimit{})
+		}, false, nil, false},
 		{"fin rangée et marque-page résiduel : complet", true, func(ctx context.Context, db *sql.DB) {
 			historystate.SaveCursor(ctx, db, cursor)
-			historystate.MarkComplete(ctx, db, "alice")
+			historystate.MarkComplete(ctx, db, "alice", domain.HistoryLimit{})
 		}, false, nil, false},
 		// D-25 : une lecture en échec n'est plus « complet » : état illisible (delta, rien rangé, en attente).
 		{"lecture impossible (sans sync_meta) : illisible, jamais complet", false, func(context.Context, *sql.DB) {}, false, nil, true},

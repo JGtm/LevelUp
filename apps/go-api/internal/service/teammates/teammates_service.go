@@ -58,6 +58,8 @@ type TeammatesService struct {
 	// Nil/absente -> lecture en points.
 	roundsDecide map[string]bool
 	gamertag     string
+	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte de l'historique. Nil -> pas de vignette.
+	mapThumb domain.MapThumbURLFunc
 	// squadLoader (optionnel) : utilise pour charger les canonical rows des
 	// coequipiers (mode squad du SessionBriefing). Si nil, le briefing degrade
 	// en mode solo (SoloKPIs uniquement, pas de squad verdict).

@@ -227,3 +227,9 @@ schema_version = 1
 # ABSENTE pour Halo 5 : pas de variante .mvar dans ce format — silence propre.
 # Clé FINE, distincte de film.replay_artifact : les zones viennent de la carte, pas du film.
 "map.forge_callouts"     = "supported"
+# map.derived_images — les images de carte DERIVEES (grande image de presentation de l en-tete de
+# la fiche du match, vignette des tableaux qui listent des cartes), tirees de Discovery UGC et
+# gardees en cache disque. Gouverne les champs map_hero_url / map_thumb_url et les appels sortants.
+# ABSENTE pour Halo 5 : ses cartes ne sont pas publiees dans Discovery UGC — le web retombe sur
+# la miniature, puis sur un fond uni. Cle FINE : ne gouverne que ces deux images.
+"map.derived_images"     = "supported"

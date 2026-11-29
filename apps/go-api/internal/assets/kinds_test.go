@@ -9,6 +9,7 @@ func TestKind_Valid_KnownKinds(t *testing.T) {
 		KindSpartanEmblem, KindSpartanBanner, KindSpartanBackdrop, KindCareerRankImage,
 		KindMedalMetadata, KindChallengeDefinition,
 		KindRewardTrackDefinition, KindBPItemDefinition, KindAssetTranslation,
+		KindMapHero, KindMapThumb,
 	}
 	for _, k := range known {
 		if !k.Valid() {
@@ -34,6 +35,8 @@ func TestKind_IsBinary_ImageKinds(t *testing.T) {
 		KindSpartanBanner,
 		KindSpartanBackdrop,
 		KindCareerRankImage,
+		KindMapHero,
+		KindMapThumb,
 	}
 	for _, k := range binary {
 		if !k.IsBinary() {

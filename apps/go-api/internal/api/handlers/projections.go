@@ -20,6 +20,7 @@ func BuildExplorerRowFromMatchHistory(item domain.MatchHistoryRow) domain.Explor
 		MapUI:               item.MapUI,
 		ModeUI:              item.ModeUI,
 		PlaylistLabel:       item.PlaylistLabel,
+		MapThumbURL:         item.MapThumbURL,
 		OutcomeCode:         item.OutcomeCode,
 		Outcome:             item.Outcome,
 		ScoreLabel:          item.ScoreLabel,

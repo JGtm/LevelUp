@@ -331,7 +331,8 @@ export function usagesSections(
     mine: models.mine != null,
     prendre: models.production.length > 0 || models.yieldRows.length > 0,
     lives: models.lives != null,
-    objectif: models.objective != null,
+    // Des éliminations d'objectif mesurées (y compris à zéro) suffisent : la carte affiche « 0 par match à objectif ».
+    objectif: models.objective != null || (data.objective_kills_over_time?.points ?? []).some((p) => p.measured_matches > 0),
     equipment: models.equipment.length > 0,
   }
 }

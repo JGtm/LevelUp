@@ -332,6 +332,7 @@ type SquadMatchHistoryRow struct {
 	MatchID          string   `json:"match_id"`
 	StartTime        string   `json:"start_time"` // ISO 8601
 	MapUI            string   `json:"map_ui"`
+	MapThumbURL      *string  `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
 	PlaylistName     string   `json:"playlist_name,omitempty"`
 	PairName         string   `json:"pair_name,omitempty"` // libellé brut
 	ModeUI           string   `json:"mode_ui,omitempty"`   // mode normalisé (NormalizeModeLabel)

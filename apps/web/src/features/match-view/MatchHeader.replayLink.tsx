@@ -12,6 +12,7 @@ import { useTitleSlug } from '@/lib/title-routing'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
 import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
+import { onImageIconButtonClass, onImageTextButtonClass } from './MatchHeader.onImage'
 
 interface ReplayLinkProps {
   /** `header.replay_available` : la PRÉSENCE de l'artefact, résolue par un os.Stat côté API. */
@@ -19,7 +20,12 @@ interface ReplayLinkProps {
   matchId: string
   playerSlug: string
   locale: MatchViewLocale
+  /** Posé sur le bandeau d'en-tête, toujours sombre : icône blanche, bouton du bandeau (`size` : 36 ou 32 px). */
+  onImage?: { size: 'md' | 'sm' }
 }
+
+const REPLAY_LINK_CLASS =
+  'inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-transparent transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 /**
  * ReplayLink rend le lien vers le rejeu quand l'artefact existe ; sinon l'action de génération sous la
@@ -29,22 +35,31 @@ interface ReplayLinkProps {
  * artefact n'a été construit, et un lien qui mène à une page vide se lit comme une panne. Sans artefact
  * ni capacité de générer : aucun lien, et rien à expliquer.
  */
-export function ReplayLink({ available, matchId, playerSlug, locale }: ReplayLinkProps) {
+export function ReplayLink({ available, matchId, playerSlug, locale, onImage }: ReplayLinkProps) {
   const t = MATCH_VIEW_TEXT[locale]
   const titleSlug = useTitleSlug()
   // Le thème LOCAL, celui que le store a déjà tranché (`dark` | `light`) : l'icône est un
   // raster à deux variantes, elle ne peut pas se teinter comme un SVG en `currentColor`.
   const theme = useSettingsDraftStore((state) => state.localUiPrefs.theme)
-  if (!available) return <ReplayGenerateAction variant="inline" playerSlug={playerSlug} matchId={matchId} />
+  if (!available) {
+    return (
+      <ReplayGenerateAction
+        variant="inline"
+        playerSlug={playerSlug}
+        matchId={matchId}
+        triggerClassName={onImage ? onImageTextButtonClass(onImage.size) : undefined}
+      />
+    )
+  }
   return (
     <Link
       to="/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay"
       params={{ titleSlug, playerSlug, matchId }}
       title={t.replayTooltip}
       aria-label={t.replayTooltip}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-transparent transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={onImage ? onImageIconButtonClass(onImage.size) : REPLAY_LINK_CLASS}
     >
-      <img src={themedIconSrc('replay', theme)} alt="" aria-hidden className="h-5 w-auto" />
+      <img src={themedIconSrc('replay', onImage ? 'dark' : theme)} alt="" aria-hidden className="h-5 w-auto" />
     </Link>
   )
 }

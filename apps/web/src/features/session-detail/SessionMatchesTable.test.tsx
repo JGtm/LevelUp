@@ -88,6 +88,12 @@ describe('toExplorerRow — adapter session → Explorer', () => {
     expect(r.personal_score).toBeNull()
   })
 
+  it('vignette de la carte : map_thumb_url recopié, absent reste absent', () => {
+    const url = '/api/v1/assets/maps/halo_infinite/m/thumb'
+    expect(toExplorerRow({ ...makeRow(), map_thumb_url: url }, false).map_thumb_url).toBe(url)
+    expect(toExplorerRow(makeRow(), false).map_thumb_url).toBeUndefined()
+  })
+
   it('placement (placement_done/total) mappé', () => {
     const r = toExplorerRow({ ...makeRow(), placement_done: 3, placement_total: 5 }, false)
     expect(r.placement_done).toBe(3)
@@ -115,6 +121,22 @@ describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () =
     expect(screen.getByTestId('explorer-matches-table')).toBeInTheDocument()
     expect(screen.getByText('Escouade')).toBeInTheDocument() // colonne Solo/Escouade
     expect(screen.getByText('Tir réel')).toBeInTheDocument() // map_name → map_ui
+  })
+
+  it('colonne Carte : vignette décorative en fond de cellule quand la ligne en porte une, rien sinon', () => {
+    const avec = renderWithProviders(
+      <SessionMatchesTable matches={[{ ...makeRow(), map_thumb_url: '/thumb/m1' }]} playerSlug="me" variant="full" />,
+    )
+    const img = avec.container.querySelector('td img[src="/thumb/m1"]') as HTMLImageElement
+    expect(img).not.toBeNull()
+    expect(img).toHaveAttribute('alt', '')
+    expect(img.closest('td')).toHaveClass('relative')
+    expect(img.closest('td')).toHaveTextContent('Tir réel')
+    avec.unmount()
+
+    const sans = renderWithProviders(<SessionMatchesTable matches={[makeRow()]} playerSlug="me" variant="full" />)
+    expect(sans.container.querySelector('td img[src*="/thumb"]')).toBeNull()
+    expect(screen.getByText('Tir réel')).toBeInTheDocument()
   })
 
   it('solo → pastille Solo', () => {

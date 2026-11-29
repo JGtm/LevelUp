@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/analysis"
+	"levelup/go-api/internal/assets/static"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/observability"
@@ -76,6 +77,10 @@ type MatchViewRepo struct {
 	// (Q12cBombStats) n'est même pas payée, et aucune colonne d'Assaut n'est exposée — Halo 5
 	// n'a pas de décodeur de film, donc rien à lire.
 	bombStats bool
+	// mapDerivedImages : le titre déclare-t-il `map.derived_images` (grande image de la carte servie par
+	// le cache du serveur) ? Câblé au wiring depuis la CapabilityMap du titre, jamais un slug. Faux =
+	// MatchMetaRaw.MapHeroURL reste nil et le web retombe sur la miniature.
+	mapDerivedImages bool
 	// playlistLabelOverrides : table data-driven nom brut -> libelle court, chargee
 	// depuis config/titles/{slug}/mappings/playlist_labels.toml (ex. Halo 5
 	// "Super Fiesta Fete" -> "Super Fiesta"). nil/vide = no-op. Appliquee APRES le
@@ -146,6 +151,11 @@ func (r *MatchViewRepo) GetMatchMeta(ctx context.Context, matchID string) (*doma
 			u := fmt.Sprintf("/api/v1/assets/maps/%s/%s/image?v=%s",
 				r.pdb.TitleSlug, *row.MapAssetID, *row.MapVersionID)
 			row.MapImageURL = &u
+		}
+		if r.mapDerivedImages && row.MapVersionID != nil {
+			if u := static.MapHeroURL(r.pdb.TitleSlug, *row.MapAssetID, *row.MapVersionID); u != "" {
+				row.MapHeroURL = &u
+			}
 		}
 	}
 	if row.PlaylistAssetID != nil {

@@ -67,12 +67,6 @@ var availableColumns = []string{
 type MatchHistoryService struct {
 	repo           port.MatchHistoryRepository
 	waypointPlayer string
-	// dataAdapter (optionnel, Phase C+ multi-titres) : point d'extension pour
-	// router l'historique via la couche canonique si elle porte un jour tous les
-	// champs MatchHistoryRawRow. À ce jour, le service utilise le repo direct car
-	// canonical.MatchSummary ne couvre pas la totalité du payload (delta_mmr,
-	// performance_score, etc.).
-	dataAdapter games.TitleDataAdapter
 	// playerMatchesRepo (optionnel) : utilisé pour charger les canonical rows
 	// nécessaires au calcul de BriefingKPIs (alimente <SessionBriefing> en haut
 	// de page). Si non câblé, BriefingKPIs reste nil → briefing absent côté front.
@@ -128,6 +122,8 @@ type MatchHistoryService struct {
 	// mapGroups (optionnel) : table des groupes de cartes (une variante est comptée sous sa carte de
 	// base). Nil → chaque identifiant de carte reste seul.
 	mapGroups port.MapGroupReader
+	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte des lignes. Nil -> pas de vignette.
+	mapThumb domain.MapThumbURLFunc
 }
 
 // NewMatchHistoryService crée un MatchHistoryService.
@@ -221,7 +217,7 @@ func (s *MatchHistoryService) replayAvailability(ctx context.Context) port.Repla
 // replays : ensemble des matchs ayant un artefact de rejeu, résolu une fois par
 // requête par l'appelant (nil = aucun rejeu publié sur les lignes).
 func (s *MatchHistoryService) rowFormatters(replays port.ReplayAvailability, groups domain.GroupesDeCartes) rowFormatters {
-	f := rowFormatters{replays: replays, mapGroups: groups}
+	f := rowFormatters{replays: replays, mapGroups: groups, mapThumb: s.mapThumb}
 	// Libellé de playlist résolu via le chokepoint unique (strip + override) —
 	// même « Super Fiesta » que la Match View / les tuiles home.
 	cfg := s.playlistDisplay
@@ -255,13 +251,6 @@ func (s *MatchHistoryService) rowFormatters(replays port.ReplayAvailability, gro
 // que rowFormatters, le mot vient de outcomes.toml — jamais une map Go (D5, 2026-09-07).
 func (s *MatchHistoryService) OutcomeText(ctx context.Context, code int) string {
 	return outcomeText(outcomesOf(s.semantic), ctxkeys.Locale(ctx), code)
-}
-
-// WithDataAdapter injecte le DataAdapter multi-titres (point d'extension du service).
-// Dégradation gracieuse si nil.
-func (s *MatchHistoryService) WithDataAdapter(a games.TitleDataAdapter) *MatchHistoryService {
-	s.dataAdapter = a
-	return s
 }
 
 // WithPlayerMatchesRepo injecte le loader canonical-aware utilisé pour calculer

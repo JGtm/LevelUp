@@ -96,6 +96,14 @@ func (e *SyncEngine) WithPrestigeHook(hook func(ctx context.Context, gamertag, t
 	return e
 }
 
+// WithHistoryLimit attache la profondeur d'historique que le joueur a choisie (fiche de son profil suivi). Le
+// parcours de la liste de l'API s'arrête à la première entrée qu'elle exclut, pour tout appel dont les options
+// ne portent pas de limite : l'auto-sync, le delta manuel et le watcher passent tous par BuildEngine.
+func (e *SyncEngine) WithHistoryLimit(limit domain.HistoryLimit) *SyncEngine {
+	e.historyLimit = limit
+	return e
+}
+
 // WithResolver attache un Resolver pour le pré-warming des images d'achievements.
 // Retourne le même engine pour permettre le chaînage.
 func (e *SyncEngine) WithResolver(r assets.Resolver) *SyncEngine {
