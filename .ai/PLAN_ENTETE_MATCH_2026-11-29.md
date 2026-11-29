@@ -85,6 +85,12 @@ Tranchées par le user le 2026-11-29 (messages de la session), sauf mention « p
   part qu'après sa réponse.
 - D-16 (user) Séries temporelles : trois lignes collantes acceptées (onglets de section, filtres,
   onglets de la page).
+- D-18 (user, amende D-8) L'Escouade ENTRE dans la piste D : même structure que les séries temporelles
+  (onglets de section, barre des indicateurs et objectifs, onglets de la page), ses onglets collés sous
+  la barre des indicateurs. Depuis le correctif D4 du plan des retours du 29/11 (commit `0e00369079`,
+  déjà dans la base), la barre d'onglets de l'Escouade est sous cette barre mais n'est plus collante ;
+  le test `SquadLayout.nav.test.tsx` qui vérifie l'absence de `.sticky` change en conséquence. La page
+  Sessions a déjà son en-tête collant : hors périmètre.
 - D-17 (pilote) Ordre d'intégration : B, C et E entrent ensemble dans `feat/entete-match` avant toute
   fusion dans la release (règle 18 : `map_hero_url` et `map_thumb_url` n'ont de lecteur qu'avec C et E).
 
@@ -165,6 +171,7 @@ Gate : `npx vitest run src/features/match-view --maxWorkers=2` ; `make check-typ
 - [ ] D.3 Aide.
 - [ ] D.4 Administration.
 - [ ] D.5 Tests ou garde selon 0.5 et 0.6.
+- [ ] D.6 Escouade (D-18) : onglets collés sous la barre des indicateurs et objectifs.
 
 Gate : `npx vitest run` sur les dossiers des quatre pages `--maxWorkers=2` ; `make check-types`.
 
