@@ -40,6 +40,16 @@ func (o ObjectiveAggregate) IsEmpty() bool {
 		o.ZoneDefensiveKills == 0 && o.SkullCarriersKilled == 0 && o.VipAssists == 0
 }
 
+// WithoutKillTotals rend le cumul sans les six totaux d'élimination liés à l'objectif (porteurs et rapatrieurs de
+// drapeau, attaque et défense de zone, porteurs du crâne, aides sur le VIP) : la projection servie à la Synthèse,
+// dont les KPI « Objectifs » ne lisent que les actions et les durées. Les Séries temporelles, Sessions et
+// Escouade les servent en entier.
+func (o ObjectiveAggregate) WithoutKillTotals() ObjectiveAggregate {
+	o.FlagCarriersKilled, o.FlagReturnersKilled, o.ZoneOffensiveKills = 0, 0, 0
+	o.ZoneDefensiveKills, o.SkullCarriersKilled, o.VipAssists = 0, 0, 0
+	return o
+}
+
 // ObjectiveMatchKills est, pour UN match, la somme des cinq éliminations liées à l'objectif du joueur
 // (porteurs et rapatrieurs de drapeau, attaquants et défenseurs de zone, porteurs du crâne). Measured
 // dit que l'une au moins des cinq colonnes est renseignée : un match de Chasse au VIP ou d'Extraction
