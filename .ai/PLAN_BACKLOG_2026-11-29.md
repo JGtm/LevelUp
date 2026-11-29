@@ -621,3 +621,12 @@ piste dont la dépendance est close.
   la compaction de `match_lead_share` rendue). Gates du pilote sur l'intégration : `go build`, `go vet`, `go test ./...`
   complet (`-p 2`) verts ; intégration kickoff, migrations, `pkg/` verte sauf un test de sauvegarde instable déjà avant la
   piste (Découvertes) ; tsc et vitest `lib` + rencontres verts.
+- 2026-11-29 — piste B : extension de B.3 à Sessions et Escouade commitée (un seul calcul serveur, une seule liste de
+  colonnes) et six corrections de la revue de B.4 commitées, chacune avec un test qui échouait avant. Décision du
+  pilote : le re-import administrateur respecte la limite du joueur. Pas de seconde ronde sur B.4 (aucun P0) ; revue de
+  B.3 et B.1 lancée (justesse de l'indicateur ; tests écrits après le code, mutations demandées). Les gates restants de
+  la piste (archlint complet, lint, gardes web) passent par le pilote sur l'intégration.
+- 2026-11-29 — revue de B.3 et B.1 (un relecteur Sonnet) : 8 mutations sur 8 détectées, 9 conditions tenues, 4 constats
+  P2. Retenus : une seule définition de « match mesuré » sur les trois surfaces ; un zéro mesuré affiché comme tel ; six
+  totaux servis sans lecteur sur la Synthèse (règle 18). Écarté par le pilote : une période sans aucun match n'est pas un
+  point de l'axe, comme la courbe des issues. Piste E poussée dans la release (CI de C verte, de E en cours).
