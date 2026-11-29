@@ -7,8 +7,9 @@
  * `replay-background-style`) à leur ouverture. Ce module est le seul point d'entrée des autres features : elles n'importent ni les
  * clés ni le stockage.
  *
- * Orientation : LECTURE SEULE, sa commande vit dans le panneau « Vue » du rejeu. Le style du fond se
- * lit ET s'écrit (pilule « Fond » de Tactique) : la clé est la même, les deux côtés bougent ensemble.
+ * L'orientation et le style du fond se lisent ET s'écrivent (panneaux de réglages du rejeu et de la Tactique) : la clé est la
+ * même, les deux côtés bougent ensemble. L'orientation écrite ici l'est pour la carte, dans le stockage du rejeu ; une vue déjà
+ * ouverte sur cette carte la relit à son prochain montage.
  *
  * L'ORIENTATION SUIT LA RÈGLE DU REJEU : un choix retenu pour la carte prime toujours ; sans choix (Auto), une
  * vue qui donne SA zone d'affichage (`zone`) applique la règle Auto du rejeu (`useAutoTurned`) à la carte et à
@@ -44,6 +45,10 @@ export interface MapViewPreferences {
    * voulu se lit `plan`, puis `rendu`.
    */
   backgroundStyle: MapBackgroundVariant
+  /** Le choix retenu pour la carte, en quarts de tour horaires ; `null` = aucun choix (Auto). `turns` en est l'effet, Auto compris. */
+  retained: QuarterTurns | null
+  /** Retient une orientation pour la carte, ou `null` pour revenir à l'Auto : la MÊME clé que le panneau du rejeu. Sans effet sans carte. */
+  setTurns: (turns: QuarterTurns | null) => void
   /** Change et retient le style du fond : la MÊME clé que le panneau « Vue » du rejeu (une seule source, lue et écrite des deux côtés). */
   setBackgroundStyle: (style: MapBackgroundVariant) => void
 }
@@ -53,7 +58,7 @@ export interface MapViewPreferences {
  * `zone` : la zone d'affichage de la vue, pour que l'Auto s'y applique ; l'état de l'Auto est rangé par carte.
  */
 export function useMapViewPreferences(mapId: string | null | undefined, zone?: MapViewZone): MapViewPreferences {
-  const { retained } = useReplayOrientation(mapId)
+  const { retained, setTurns } = useReplayOrientation(mapId)
   const autoTurned = useAutoTurned({
     scopeKey: mapId ?? '',
     choice: retained,
@@ -61,5 +66,5 @@ export function useMapViewPreferences(mapId: string | null | undefined, zone?: M
     boite: zone?.boite ?? { largeur: 0, hauteur: 0 },
   })
   const [backgroundStyle, setBackgroundStyle] = useBackgroundStyle()
-  return { turns: retained ?? (autoTurned ? 1 : 0), backgroundStyle, setBackgroundStyle }
+  return { turns: retained ?? (autoTurned ? 1 : 0), retained, setTurns, backgroundStyle, setBackgroundStyle }
 }

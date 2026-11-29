@@ -168,6 +168,11 @@ const ALLOWED_CROSS_IMPORTS = new Set([
   //    preferences du rejeu, que ce module (lecture seule) est le seul à exposer. Une copie serait une
   //    seconde clé de stockage pour la même préférence.
   'tactical=>match-replay/settings/useMapViewPreferences',
+  //  - la POSE du panneau des réglages du plan de la Tactique (2026-11-29) : il se place sous son bouton, comme le panneau du
+  //    rejeu et les fiches (portail fixe, recalé au défilement et au redimensionnement). Une copie serait la deuxième
+  //    définition de « où tient un panneau flottant dans la fenêtre » ; la descendre dans `lib/` déplacerait un module que
+  //    d'autres pistes du rejeu modifient en parallèle. Dépendance durable.
+  'tactical=>match-replay/settings/useAnchoredPanel',
   'match-view=>match-replay/settings/useMapViewPreferences',
   // Engagement orchestre des sous-vues squad
   'engagement=>squad',

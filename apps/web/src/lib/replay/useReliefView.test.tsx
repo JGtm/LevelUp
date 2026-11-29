@@ -8,19 +8,22 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ReliefFrame, ReliefRenderRequest } from './relief'
+import { quantizeCut, type ReliefFrame, type ReliefRenderRequest } from './relief'
 import { fourBlocksScene, reliefData } from './relief/reliefScene.testutil'
 import type { ReliefFiles, ReliefFilesSource } from './reliefQueries'
 import type { ReliefRender } from './useReliefRender'
 import { useReliefView, type ReliefViewOptions } from './useReliefView'
 
-const mocks = vi.hoisted(() => ({ files: vi.fn(), render: vi.fn() }))
+const mocks = vi.hoisted(() => ({ files: vi.fn(), render: vi.fn(), painted: vi.fn() }))
 vi.mock('./reliefQueries', () => ({ useReliefFiles: mocks.files }))
 vi.mock('./useReliefRender', () => ({ useReliefRender: mocks.render }))
 vi.mock('./relief/reliefBackground', () => ({
   ReliefCanvases: class {
     reliefImage = () => 'canvas-relief'
-    maskedImage = (_f: unknown, _i: unknown, plan: boolean) => (plan ? 'canvas-masque-plan' : 'canvas-masque-rendu')
+    maskedImage = (_f: unknown, _i: unknown, plan: boolean) => {
+      mocks.painted()
+      return plan ? 'canvas-masque-plan' : 'canvas-masque-rendu'
+    }
   },
 }))
 
@@ -56,11 +59,19 @@ function options(over: Partial<ReliefViewOptions> = {}): ReliefViewOptions {
 const lastRequest = (): ReliefRenderRequest | null => mocks.render.mock.calls.at(-1)?.[2] ?? null
 const lastNeedImage = (): boolean => mocks.files.mock.calls.at(-1)?.[1]
 
+const FRAMES = new Map<number | null, ReliefFrame>()
+
+/** Le calculateur rend la frame de la coupe demandée (arrondie au quart d'unité) : celle que la vue attend, la même d'un rendu à l'autre (une frame est un état). */
+function readyFor(request: ReliefRenderRequest | null): ReliefRender {
+  const cut = request?.cut == null ? null : quantizeCut(request.cut)
+  if (!FRAMES.has(cut)) FRAMES.set(cut, frame({ cut }))
+  return { status: 'ready', info: { width: 40, height: 10, hasMesh: true }, frame: FRAMES.get(cut) as ReliefFrame, error: null }
+}
+
 beforeEach(() => {
+  mocks.painted.mockReset()
   mocks.files.mockReset().mockReturnValue(files())
-  mocks.render
-    .mockReset()
-    .mockReturnValue({ status: 'ready', info: { width: 40, height: 10, hasMesh: true }, frame: frame(), error: null } satisfies ReliefRender)
+  mocks.render.mockReset().mockImplementation((_data, _blob, request) => readyFor(request))
 })
 
 afterEach(() => vi.restoreAllMocks())
@@ -143,7 +154,7 @@ describe('ce qui prend la place du fond de base', () => {
   it('une nouvelle frame change la surface, même quand le canvas réutilisé est le même', () => {
     const { result, rerender } = renderHook(() => useReliefView(options({ cut: 2.2 })))
     const first = result.current.surface
-    mocks.render.mockReturnValue({ status: 'ready', info: null, frame: frame({ cut: 2.2 }), error: null })
+    mocks.render.mockReturnValue({ status: 'ready', info: null, frame: frame({ cut: 2.25 }), error: null })
     rerender()
     expect(result.current.surface?.image).toBe(first?.image)
     expect(result.current.surface).not.toBe(first)
@@ -222,5 +233,109 @@ describe('les traits', () => {
     const { result } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
     expect(result.current.linesLayer?.calibration.widthPx).toBe(40)
     expect(result.current.linesLayer?.ink.outline).toBe(INK.outline)
+  })
+})
+
+describe('une seule peinture par changement de coupe', () => {
+  const staleFrame = (cut: number | null): ReliefRender => ({ status: 'ready', info: null, frame: readyFor({ cut } as ReliefRenderRequest).frame, error: null })
+
+  it('la frame de l’ancienne coupe ne se peint pas : la surface précédente reste posée jusqu’à la bonne', () => {
+    let cut: number | null = 2.2
+    const { result, rerender } = renderHook(() => useReliefView(options({ cut })))
+    const before = result.current.surface
+    expect(before?.image).toBe('canvas-masque-plan')
+    expect(mocks.painted).toHaveBeenCalledTimes(1)
+    // La coupe change ; le calculateur n'a pas encore rendu : la frame en place porte encore l'ancienne coupe.
+    cut = 4.4
+    mocks.render.mockReturnValue(staleFrame(2.25))
+    rerender()
+    expect(result.current.surface).toBe(before)
+    expect(mocks.painted).toHaveBeenCalledTimes(1)
+    // La bonne frame arrive : une peinture, une nouvelle surface.
+    mocks.render.mockReturnValue(staleFrame(4.5))
+    rerender()
+    expect(mocks.painted).toHaveBeenCalledTimes(2)
+    expect(result.current.surface).not.toBe(before)
+    expect(result.current.surface?.frame.cut).toBe(4.5)
+  })
+
+  it('revenir à « Tout » rend le fond de base, sans surface retenue', () => {
+    let cut: number | null = 2.2
+    const { result, rerender } = renderHook(() => useReliefView(options({ cut })))
+    expect(result.current.surface).not.toBeNull()
+    cut = null
+    mocks.render.mockImplementation((_d, _b, request) => readyFor(request))
+    rerender()
+    expect(result.current.surface).toBeNull()
+  })
+
+  it('un changement de fond avec une coupe garde la surface tant que le nouveau fond de base n’est pas décodé', () => {
+    let base: CanvasImageSource | null = BASE
+    const { result, rerender } = renderHook(() => useReliefView(options({ cut: 2.2, baseImage: base })))
+    const before = result.current.surface
+    expect(before).not.toBeNull()
+    base = null
+    rerender()
+    expect(result.current.surface).toBe(before)
+  })
+
+  it('une autre carte ne montre jamais la surface retenue de la précédente', () => {
+    let source: ReliefFilesSource = SOURCE
+    const { result, rerender } = renderHook(() => useReliefView(options({ cut: 2.2, files: source })))
+    expect(result.current.surface).not.toBeNull()
+    source = { ...SOURCE, dataKey: ['autre'], dataPath: '/autre' }
+    mocks.render.mockReturnValue({ status: 'ready', info: null, frame: null, error: null })
+    rerender()
+    expect(result.current.surface).toBeNull()
+  })
+})
+
+describe('la surface en retard : `pending`', () => {
+  it('rien à préparer sans coupe ni fond Relief : jamais en attente', () => {
+    const { result } = renderHook(() => useReliefView(options()))
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('la bonne frame est là : plus en attente', () => {
+    const { result } = renderHook(() => useReliefView(options({ cut: 2.2 })))
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('la coupe change et la frame de l’ancienne coupe est encore en place : en attente, la surface précédente reste posée', () => {
+    let cut: number | null = 2.2
+    const { result, rerender } = renderHook(() => useReliefView(options({ cut })))
+    const avant = result.current.surface
+    cut = 4.4
+    mocks.render.mockReturnValue({ status: 'ready', info: null, frame: readyFor({ cut: 2.2 } as ReliefRenderRequest).frame, error: null })
+    rerender()
+    expect(result.current.pending).toBe(true)
+    expect(result.current.surface).toBe(avant)
+    mocks.render.mockReturnValue({ status: 'ready', info: null, frame: readyFor({ cut: 4.4 } as ReliefRenderRequest).frame, error: null })
+    rerender()
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('le fond de base de la coupe n’est pas encore décodé : en attente, sans surface ni saut', () => {
+    const { result } = renderHook(() => useReliefView(options({ cut: 2.2, baseImage: null })))
+    expect(result.current.pending).toBe(true)
+    expect(result.current.surface).toBeNull()
+  })
+
+  it('le relief se charge (aucune frame encore) : en attente tant que le fond Relief est voulu', () => {
+    mocks.render.mockReturnValue({ status: 'loading', info: null, frame: null, error: null })
+    const { result } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
+    expect(result.current.pending).toBe(true)
+  })
+
+  it('un relief illisible n’attend rien : le repli sur le plan est posé, sans attente éternelle', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.render.mockReturnValue({ status: 'failed', info: null, frame: null, error: new Error('worker') })
+    const { result } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('une carte sans relief offert n’attend rien non plus', () => {
+    const { result } = renderHook(() => useReliefView(options({ files: null, cut: 2.2 })))
+    expect(result.current.pending).toBe(false)
   })
 })

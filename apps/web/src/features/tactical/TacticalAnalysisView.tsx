@@ -8,9 +8,10 @@
  * vérité). La lecture ne part que pour une carte LUE (`carteLue`) : une carte d'URL hors du filtre
  * ou pas encore jugée n'est jamais lue.
  *
- * L'ÉTAT DES TROIS RÉGLAGES VIT EN LOCAL (`useState`), PAS DANS L'URL : `tacticalScope.ts` ne porte
- * que `carte`, et les y ajouter pour trois réglages de confort — perdus de toute façon au changement
- * de carte — aurait touché la route sans nécessité.
+ * L'ÉTAT DES RÉGLAGES VIT EN LOCAL (`useState`), PAS DANS L'URL : `tacticalScope.ts` ne porte que `carte`,
+ * et les y ajouter pour des réglages de confort — perdus de toute façon au changement de carte — aurait
+ * touché la route sans nécessité. Le panneau (`TacticalSettings`) les lit et les écrit ; le fond et l'orientation,
+ * partagés avec le rejeu, gardent leur clé.
  *
  * LA CARTE DU PLAN EST TOUJOURS RENDUE (retours rejeu L2, 2026-09-23) : ce qui se pose sur le fond
  * dépend de l'état du plan (`etatDuPlan`) — premier chargement, relecture estompée sous « Mise à
@@ -21,22 +22,23 @@
  * s'ÉCARTE par un re-clic sur elle, un clic loin de toute cellule, ou Échap (sans mort choisie) ; elle
  * ne revient alors qu'au changement de carte, de lecture, de joueurs, de réapparition ou de vies.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import type { TacticalContribution, TacticalRaster } from '@/lib/api/types'
 import { useCapability } from '@/lib/capabilities/capabilities'
+import { useDismissable } from '@/lib/hooks/useDismissable'
 import type { Locale } from '@/lib/i18n/locale'
 
 import { carteLue, type CarteEffective } from './cockpit.logic'
 import type { TacticalText } from './i18n'
 import { etatDuPlan } from './plan.logic'
 import { usePrechargementDesLectures, useTacticalCellule, useTacticalRaster } from './queries'
-import { LECTURE_REAPPARITIONS } from './reapparitions.logic'
-import { PiluleLecture } from './TacticalPiluleLecture'
 import { TacticalReapparitionsView } from './TacticalReapparitionsView'
 import { TacticalZoneCard } from './TacticalZoneCard'
 import { classeRelecture, etatLecture, questionServie } from './tacticalLecture.logic'
+import { CorpsDeLaVue } from './TacticalFullFrame'
 import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import type { CadreDeLaPage } from './useCadreDeLaPage'
 import { basculerChoix } from './tueurs.logic'
 import { trouveCellule, type TacticalQuestion, type TacticalQui } from './tacticalView.logic'
 import { VIES_PAR_DEFAUT, viesEffectives, viesPostees, type TacticalVies } from './vies.logic'
@@ -69,11 +71,8 @@ export interface TacticalAnalysisViewProps {
   perimetreEnEchec?: boolean
   /** Les coéquipiers INTROUVABLES quand la composition est impossible, `null` sinon. */
   coequipiersInconnus?: string[] | null
-  /**
-   * L'angle « Escouade » est demandé sans composition (`true`) ou quitté pour un autre angle
-   * (`false`) : la page amène au sélecteur de composition de la barre.
-   */
-  onDemandeComposition?: (enCours: boolean) => void
+  /** Le plein cadre et la colonne d'analyse repliable, tenus par la page (la vue est recréée à chaque carte). */
+  cadre: CadreDeLaPage
 }
 
 export function TacticalAnalysisView({
@@ -87,9 +86,9 @@ export function TacticalAnalysisView({
   perimetreEnRelecture = false,
   perimetreEnEchec = false,
   coequipiersInconnus = null,
-  onDemandeComposition,
+  cadre,
 }: TacticalAnalysisViewProps) {
-  const reglages = useReglages(coequipiers, onDemandeComposition)
+  const reglages = useReglages(coequipiers)
   const { question, qui, spawn } = reglages
   const spawnForecast = useCapability('spawn_forecast')
   // Un titre sans `spawn_forecast` ne demande jamais « Toutes les vies » (le serveur la refuserait).
@@ -116,7 +115,7 @@ export function TacticalAnalysisView({
   })
   const etatPlan = etatDuPlan(carte.origine, etat)
   const lectureAffichee = etatPlan === 'pret' || etatPlan === 'relecture' ? lecture : undefined
-  // L'INTENTION DE CHANGER DE LECTURE (pilule survolée ou prise au clavier) précharge les lectures
+  // L'INTENTION DE CHANGER DE LECTURE (le panneau des réglages s'ouvre) précharge les lectures
   // que le cache n'a pas : choisir l'une d'elles ensuite est instantané.
   const precharger = usePrechargementDesLectures(
     playerSlug,
@@ -133,8 +132,11 @@ export function TacticalAnalysisView({
     params,
   })
   // La contribution mise en avant, partagée par la tuile et le plan ; remise à zéro avec la zone.
-  const { survol, setSurvol, choisie, choisir } = useContributionChoisie(zone.cle)
-  useEchapEcarteLaZone(zone.selected !== null && choisie === null, zone.ecarter)
+  const { survol, setSurvol, choisie, choisir, fermer } = useContributionChoisie(zone.cle)
+  // ÉCHAP, UNE COUCHE PAR FRAPPE : au plein cadre, la zone affichée reste (Échap y quitte le cadre) ; hors plein cadre, il l'écarte.
+  useEchapEcarteLaZone(zone.selected !== null && choisie === null && !cadre.plein, zone.ecarter)
+  // La mort choisie se referme AVANT le plein cadre, qu'elle ait été choisie avant ou après son ouverture.
+  useDismissable(cadre.plein, () => (choisie !== null ? fermer() : cadre.quitter()), { outside: null })
   const { vue, etatSequence } = useVueDeMort(playerSlug, carte.mapId, zone.contributions, choisie)
   const reglagesDuPlan = {
     ...reglages,
@@ -145,6 +147,10 @@ export function TacticalAnalysisView({
     onQuestionIntent: etatPlan === 'pret' ? precharger : undefined,
     reapparitionsDisponibles: spawnForecast,
     onReapparitions: () => setReapparitions(true),
+    onReset: () => {
+      reglages.onReset()
+      setReapparitions(false)
+    },
   }
 
   if (reapparitionsActives) {
@@ -160,50 +166,47 @@ export function TacticalAnalysisView({
         lecture={lectureAffichee}
         etat={etatPlan}
         inconnus={coequipiersInconnus}
-        pilule={
-          <PiluleLecture
-            t={t}
-            valeur={LECTURE_REAPPARITIONS}
-            onChange={(lecture) => lecture !== LECTURE_REAPPARITIONS && reglagesDuPlan.onQuestionChange(lecture)}
-            onIntent={reglagesDuPlan.onQuestionIntent}
-            avecReapparitions
-          />
-        }
+        reglages={{ ...reglagesDuPlan, grappes: lectureAffichee?.grappes ?? [] }}
+        cadre={cadre}
       />
     )
   }
 
   return (
-    <div
-      className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_var(--tac-zone-l)]"
-      aria-busy={etatPlan === 'attente' || etatPlan === 'relecture'}
-      data-testid="tactical-analysis-body"
-    >
-      <TacticalPlanCard
-        t={t}
-        locale={locale}
-        playerSlug={playerSlug}
-        mapId={carte.mapId}
-        titre={mapName}
-        question={questionLue}
-        lecture={lecture}
-        etat={etatPlan}
-        inconnus={coequipiersInconnus}
-        etiquette={zone.cellule && zone.detail.data ? titreDeZone(t, true, zone.detail.data) : null}
-        reglages={{ ...reglagesDuPlan, grappes: lectureAffichee?.grappes ?? [] }}
-        selected={zone.selected}
-        onPointSelect={zone.choisir}
-        contributions={zone.contributions}
-        survol={survol}
-        onSurvol={setSurvol}
-        choisie={choisie}
-        onChoisir={choisir}
-        vue={vue}
-        etatSequence={etatSequence}
-      />
-      {/* LA COLONNE PREND LA HAUTEUR DE LA CARTE DU PLAN (trois colonnes) : `contain: size` l'empêche
-          de peser sur la rangée, l'étirement lui donne la hauteur du plan, et sa liste défile. */}
-      <div className={`min-h-0 lg:self-stretch lg:[contain:size] ${classeRelecture(etatPlan === 'relecture')}`}>
+    <CorpsDeLaVue
+      t={t}
+      cadre={cadre}
+      occupe={etatPlan === 'attente' || etatPlan === 'relecture'}
+      // LA COLONNE PREND LA HAUTEUR DE LA CARTE DU PLAN (trois colonnes) : `contain: size` l'empêche
+      // de peser sur la rangée, l'étirement lui donne la hauteur du plan, et sa liste défile.
+      classeColonne="min-h-0 lg:self-stretch lg:[contain:size]"
+      estompe={classeRelecture(etatPlan === 'relecture')}
+      plan={
+        <TacticalPlanCard
+          t={t}
+          locale={locale}
+          playerSlug={playerSlug}
+          mapId={carte.mapId}
+          titre={mapName}
+          question={questionLue}
+          lecture={lecture}
+          etat={etatPlan}
+          inconnus={coequipiersInconnus}
+          etiquette={zone.cellule && zone.detail.data ? titreDeZone(t, true, zone.detail.data) : null}
+          reglages={{ ...reglagesDuPlan, grappes: lectureAffichee?.grappes ?? [] }}
+          selected={zone.selected}
+          onPointSelect={zone.choisir}
+          contributions={zone.contributions}
+          survol={survol}
+          onSurvol={setSurvol}
+          choisie={choisie}
+          onChoisir={choisir}
+          vue={vue}
+          etatSequence={etatSequence}
+          cadre={cadre}
+        />
+      }
+      colonne={
         <TacticalZoneCard
           t={t}
           locale={locale}
@@ -220,41 +223,34 @@ export function TacticalAnalysisView({
           bilan={zone.detail.data?.bilan}
           vue={vue}
         />
-      </div>
-    </div>
+      }
+    />
   )
 }
 
+/** Les calques allumés d'origine : tous. */
+const CALQUES_D_ORIGINE = { zones: true, chaleur: true, tueurs: true, coequipiers: true }
+
 /**
- * useReglages — l'état des trois réglages du bandeau.
+ * useReglages — l'état des réglages du plan que la vue tient (le fond, l'étage et l'orientation vivent dans `useTacticalRelief`).
  *
- * « Escouade » SANS COMPOSITION (rien de choisi, ou composition vidée dans la barre) : la lecture
- * reste sur « Moi » plutôt que d'envoyer un axe que le serveur refuse (arbitrage du 2026-09-06 :
- * l'angle Escouade est la composition choisie, jamais les coéquipiers de chaque match). Le clic est
- * retenu et signalé (`onDemandeComposition`) : la page ouvre le sélecteur, et l'angle s'applique dès
- * qu'une composition est choisie.
+ * « Escouade » SANS COMPOSITION (rien de choisi, ou composition vidée dans la barre) : le segment est grisé, et la lecture reste sur
+ * « Moi » plutôt que d'envoyer un axe que le serveur refuse (arbitrage du 2026-09-06 : l'angle Escouade est la composition choisie,
+ * jamais les coéquipiers de chaque match). Un « Escouade » retenu avant que la composition soit vidée revient quand elle est rechoisie.
  */
-function useReglages(
-  coequipiers: readonly string[],
-  onDemandeComposition: ((enCours: boolean) => void) | undefined,
-): Omit<ReglagesDuPlan, 'grappes'> {
+function useReglages(coequipiers: readonly string[]): Omit<ReglagesDuPlan, 'grappes'> {
   const [question, setQuestion] = useState<TacticalQuestion>('morts')
   const [qui, setQui] = useState<TacticalQui>('moi')
   const [spawn, setSpawn] = useState('')
   const [vies, setVies] = useState<TacticalVies>(VIES_PAR_DEFAUT)
-  const [zonesVisibles, setZonesVisibles] = useState(true)
+  const [calques, setCalques] = useState(CALQUES_D_ORIGINE)
   const escouadeDisponible = coequipiers.length > 0
-  const escouadeEnAttente = qui === 'escouade' && !escouadeDisponible
   return {
     question,
     onQuestionChange: setQuestion,
-    qui: escouadeEnAttente ? 'moi' : qui,
-    onQuiChange: (valeur) => {
-      setQui(valeur)
-      onDemandeComposition?.(valeur === 'escouade' && !escouadeDisponible)
-    },
+    qui: qui === 'escouade' && !escouadeDisponible ? 'moi' : qui,
+    onQuiChange: setQui,
     escouadeDisponible,
-    escouadeEnAttente,
     spawn,
     onSpawnChange: setSpawn,
     vies,
@@ -265,8 +261,19 @@ function useReglages(
       setVies(valeur)
       setSpawn('')
     },
-    zonesVisibles,
-    onZonesVisiblesChange: setZonesVisibles,
+    zonesVisibles: calques.zones,
+    onZonesVisiblesChange: (visible) => setCalques((c) => ({ ...c, zones: visible })),
+    chaleurVisible: calques.chaleur,
+    tueursVisibles: calques.tueurs,
+    coequipiersVisibles: calques.coequipiers,
+    onCalqueChange: (calque, visible) => setCalques((c) => ({ ...c, [calque]: visible })),
+    onReset: () => {
+      setQuestion('morts')
+      setQui('moi')
+      setSpawn('')
+      setVies(VIES_PAR_DEFAUT)
+      setCalques(CALQUES_D_ORIGINE)
+    },
   }
 }
 
@@ -285,23 +292,25 @@ function useZoneChoisie(cle: string) {
   return [choix, setChoix] as const
 }
 
+/** Le focus est-il dans un champ de saisie (ou un élément éditable) ? Échap y appartient au champ. */
+function champDeSaisieActif(): boolean {
+  const el = document.activeElement
+  return el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+}
+
 /**
- * useEchapEcarteLaZone — Échap écarte la zone affichée (`actif`). Inactif tant qu'une mort est choisie :
- * le même Échap referme d'abord la mort (`useContributionChoisie`), un second écarte la zone. Il ne
- * prend pas la touche d'un champ de saisie ni d'une fenêtre qui l'a déjà traitée.
+ * useEchapEcarteLaZone — Échap écarte la zone affichée (`actif`), UNE COUCHE PAR FRAPPE (la pile de `useDismissable`) : le panneau
+ * des réglages, une infobulle ou une mort choisie, ouverts après elle, se ferment d'abord. Inactif tant qu'une mort est choisie, et
+ * au plein cadre (Échap y quitte le cadre). Il ne prend pas la touche d'un champ de saisie.
  */
 function useEchapEcarteLaZone(actif: boolean, ecarter: () => void) {
-  useEffect(() => {
-    if (!actif) return
-    const surTouche = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      const cible = event.target
-      if (cible instanceof HTMLElement && (cible.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName))) return
-      ecarter()
-    }
-    window.addEventListener('keydown', surTouche)
-    return () => window.removeEventListener('keydown', surTouche)
-  }, [actif, ecarter])
+  useDismissable(
+    actif,
+    () => {
+      if (!champDeSaisieActif()) ecarter()
+    },
+    { outside: null },
+  )
 }
 
 /** Aucune contribution : une référence stable, pour que les mémos de la couche ne se recalculent pas. */
@@ -323,14 +332,8 @@ function useContributionChoisie(cle: string) {
     if (survol !== null) setSurvol(null)
     if (choisie !== null) setChoisie(null)
   }
-  useEffect(() => {
-    if (choisie === null) return
-    const surTouche = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setChoisie(null)
-    }
-    window.addEventListener('keydown', surTouche)
-    return () => window.removeEventListener('keydown', surTouche)
-  }, [choisie])
+  // ÉCHAP REFERME LA MORT CHOISIE : une couche de la pile, fermée avant la zone et avant le plein cadre.
+  useDismissable(choisie !== null, () => setChoisie(null), { outside: null })
   return {
     survol,
     setSurvol,
@@ -338,6 +341,7 @@ function useContributionChoisie(cle: string) {
     choisir: (index: number) => {
       setChoisie((courante) => basculerChoix(courante, index))
     },
+    fermer: () => setChoisie(null),
   }
 }
 

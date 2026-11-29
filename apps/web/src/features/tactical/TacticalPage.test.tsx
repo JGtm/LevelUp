@@ -26,6 +26,7 @@ import { renderWithProviders } from '@/test/render-utils'
 import type { FilterContextInput, TacticalMapsPage, TacticalRaster } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 
+import { groupe } from './test/panneau'
 import { TacticalPage } from './TacticalPage'
 
 const navigate = vi.fn()
@@ -368,14 +369,33 @@ describe('TacticalPage — l’écran unique', () => {
   const dernierQuiPoste = () =>
     (post.mock.calls.filter((c) => (c[0] as string).endsWith('/raster')).at(-1)?.[1] as { qui?: string })?.qui
 
-  it('« Escouade » SANS composition : le sélecteur s’ouvre, mis en avant, et le texte le dit', async () => {
+  it('« Escouade » SANS composition : le segment est grisé avec sa raison, et le sélecteur de la barre n’est pas sollicité', async () => {
     renderWithProviders(<TacticalPage />)
     await screen.findByTestId('tactical-map-streets')
-    fireEvent.click(await screen.findByRole('button', { name: 'Escouade' }))
-    expect(screen.getByTestId('tactical-escouade-attente')).toHaveTextContent('Aucune composition choisie')
-    expect(screen.getByTestId('tactical-composition')).toHaveAttribute('data-mis-en-avant', 'true')
-    expect(screen.getByPlaceholderText(/Ajouter un coéquipier/)).toHaveFocus()
-    expect(await screen.findByText('Ami')).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Réglages du plan' })
+    const escouade = groupe('Joueurs').getByRole('radio', { name: 'Escouade' })
+    expect(escouade).toHaveAttribute('aria-disabled', 'true')
+    expect(escouade.title).toBe('Choisissez des coéquipiers dans la barre de filtres.')
+    fireEvent.click(escouade)
+    expect(groupe('Joueurs').getByRole('radio', { name: 'Moi' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByTestId('tactical-escouade-attente')).toBeNull()
+    expect(screen.getByPlaceholderText(/Ajouter un coéquipier/)).not.toHaveFocus()
+    expect(screen.queryByText('Ami')).toBeNull()
+  })
+
+  it('le plein cadre masque la barre de filtres et la colonne des cartes SANS les démonter, et les rend à la sortie', async () => {
+    renderWithProviders(<TacticalPage />)
+    const carte = await screen.findByTestId('tactical-map-streets')
+    const champ = screen.getByPlaceholderText(/Ajouter un coéquipier/)
+    expect(carte.closest('.hidden')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Plein cadre' }))
+    expect(screen.getByTestId('tactical-map-streets')).toBe(carte)
+    expect(carte.closest('.hidden')).not.toBeNull()
+    expect(champ.closest('.hidden')).not.toBeNull()
+    expect(screen.getByTestId('tactical-analysis-body')).toHaveAttribute('data-plein-cadre')
+    fireEvent.click(screen.getByRole('button', { name: /^Quitter le plein cadre/ }))
+    expect(carte.closest('.hidden')).toBeNull()
+    expect(champ.closest('.hidden')).toBeNull()
   })
 
   it('le sélecteur n’offre AUCUN bot, même parmi les plus croisés', async () => {
@@ -394,48 +414,26 @@ describe('TacticalPage — l’écran unique', () => {
     expect(screen.queryByText('343 Bot')).toBeNull()
   })
 
-  it('la demande tombe AVEC la vue au changement de carte : au retour, ni anneau ni attente', async () => {
-    searchCourant = { carte: 'streets' }
-    const rendu = renderWithProviders(<TacticalPage />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Escouade' }))
-    expect(screen.getByTestId('tactical-composition')).toHaveAttribute('data-mis-en-avant', 'true')
-    searchCourant = { carte: 'aquarius' }
-    rendu.rerender(<TacticalPage />)
-    await screen.findByTestId('tactical-carte-hors-filtre')
-    expect(screen.getByTestId('tactical-composition')).not.toHaveAttribute('data-mis-en-avant')
-    searchCourant = { carte: 'streets' }
-    rendu.rerender(<TacticalPage />)
-    await screen.findByRole('region', { name: 'Ruelles' })
-    expect(screen.getByTestId('tactical-composition')).not.toHaveAttribute('data-mis-en-avant')
-    expect(screen.queryByTestId('tactical-escouade-attente')).toBeNull()
-  })
-
-  it('composition choisie, aller-retour de carte, composition vidée : aucun anneau sans demande', async () => {
-    searchCourant = { carte: 'streets' }
-    const rendu = renderWithProviders(<TacticalPage />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Escouade' }))
+  it('« Escouade » retenu puis composition vidée dans la barre : la lecture revient sur « Moi », le segment se grise', async () => {
     searchCourant = { carte: 'streets', eq: 'Ami' }
-    rendu.rerender(<TacticalPage />)
-    searchCourant = { carte: 'aquarius', eq: 'Ami' }
-    rendu.rerender(<TacticalPage />)
-    await screen.findByTestId('tactical-carte-hors-filtre')
-    searchCourant = { carte: 'streets', eq: 'Ami' }
-    rendu.rerender(<TacticalPage />)
-    await screen.findByRole('region', { name: 'Ruelles' })
+    const rendu = renderWithProviders(<TacticalPage />)
+    await screen.findByTestId('tactical-map-streets')
+    fireEvent.click(groupe('Joueurs').getByRole('radio', { name: 'Escouade' }))
+    await vi.waitFor(() => expect(dernierQuiPoste()).toBe('escouade'))
     searchCourant = { carte: 'streets' }
     rendu.rerender(<TacticalPage />)
-    expect(screen.getByTestId('tactical-composition')).not.toHaveAttribute('data-mis-en-avant')
-    expect(screen.queryByTestId('tactical-escouade-attente')).toBeNull()
+    await vi.waitFor(() => expect(dernierQuiPoste()).toBe('moi'))
+    expect(groupe('Joueurs').getByRole('radio', { name: 'Escouade' })).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('« Escouade » AVEC une composition : l’angle s’applique à la lecture', async () => {
     searchCourant = { eq: 'Ami' }
     renderWithProviders(<TacticalPage />)
     await screen.findByTestId('tactical-map-streets')
-    fireEvent.click(await screen.findByRole('button', { name: 'Escouade' }))
+    await screen.findByRole('button', { name: 'Réglages du plan' })
+    fireEvent.click(groupe('Joueurs').getByRole('radio', { name: 'Escouade' }))
     await vi.waitFor(() => expect(dernierQuiPoste()).toBe('escouade'))
     expect(screen.queryByTestId('tactical-escouade-attente')).toBeNull()
-    expect(screen.getByTestId('tactical-composition')).not.toHaveAttribute('data-mis-en-avant')
   })
 
   // ─── W1 — « AUCUNE CARTE » EST UNE REPONSE, PAS UNE ATTENTE ───────────────────────

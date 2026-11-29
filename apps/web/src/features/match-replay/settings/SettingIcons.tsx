@@ -180,12 +180,3 @@ export function UndoIcon() {
     </Svg>
   )
 }
-
-/** La croix de fermeture du panneau. */
-export function CloseIcon() {
-  return (
-    <Svg size={13}>
-      <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
-    </Svg>
-  )
-}

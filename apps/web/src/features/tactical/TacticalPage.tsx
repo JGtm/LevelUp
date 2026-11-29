@@ -41,8 +41,9 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { carteEffective, titreDeLaCarte, VARIABLES_COCKPIT } from './cockpit.logic'
 import { getTacticalText, type TacticalText } from './i18n'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
-import { TacticalFilterBar, type DemandeDeComposition } from './TacticalFilterBar'
+import { TacticalFilterBar } from './TacticalFilterBar'
 import { TacticalMapsColumn } from './TacticalMapsColumn'
+import { useCadreDeLaPage } from './useCadreDeLaPage'
 import { useTacticalMaps, useTacticalMatchIDs } from './queries'
 import { contexteFiltre, resoudreComposition } from './tacticalLogic'
 import {
@@ -69,37 +70,42 @@ export function TacticalPage() {
   let listeDesCartes: typeof p.cartes | null | undefined = undefined
   if (p.cartesConnues) listeDesCartes = p.cartes
   else if (p.grilleEnEchec) listeDesCartes = null
+  // LE PLEIN CADRE vit ICI, au-dessus de la vue (recréée à chaque carte) : changer de carte n'en fait pas sortir.
+  const cadre = useCadreDeLaPage()
   const effective = useMemo(() => carteEffective(scope.carte, listeDesCartes), [scope.carte, listeDesCartes])
   const connues = useCartesConnues(p.cartes)
   const nom = titreDeLaCarte(effective, p.cartes, connues, t.planTitleOutsideFilter)
-  const demande = useDemandeDeComposition(effective.mapId)
 
   return (
     <>
-      <TacticalFilterBar
-        playerSlug={playerSlug}
-        locale={locale}
-        t={t}
-        scope={scope}
-        setScope={setScope}
-        composition={p.compositionOptions}
-        demandeComposition={demande.etat}
-      />
+      {/* Au plein cadre la barre et la colonne des cartes se masquent SANS se démonter (`display: contents` sinon : la mise en page ne change pas). */}
+      <div className={cadre.plein ? 'hidden' : 'contents'}>
+        <TacticalFilterBar
+          playerSlug={playerSlug}
+          locale={locale}
+          t={t}
+          scope={scope}
+          setScope={setScope}
+          composition={p.compositionOptions}
+        />
+      </div>
       <div
         className="grid grid-cols-1 items-start gap-3 min-[1400px]:grid-cols-[var(--tac-cartes-l)_minmax(0,1fr)]"
         style={VARIABLES_COCKPIT}
         data-testid="tactical-cockpit"
       >
-        <TacticalMapsColumn
-          cartes={p.cartes}
-          plancher={p.plancher}
-          carteActive={etatColonne ? '' : effective.mapId}
-          playerSlug={playerSlug}
-          t={t}
-          onSelect={(mapId) => setScope({ carte: mapId })}
-          enRelecture={p.enRelecture}
-          etat={etatColonne}
-        />
+        <div className={cadre.plein ? 'hidden' : 'contents'}>
+          <TacticalMapsColumn
+            cartes={p.cartes}
+            plancher={p.plancher}
+            carteActive={etatColonne ? '' : effective.mapId}
+            playerSlug={playerSlug}
+            t={t}
+            onSelect={(mapId) => setScope({ carte: mapId })}
+            enRelecture={p.enRelecture}
+            etat={etatColonne}
+          />
+        </div>
         {/* `key` = LA CARTE : changer de carte remet à zéro la vue (lecture, joueurs, réapparition,
             cellule) ET l'observateur du raster — aucune réponse d'une carte ne sert de
             placeholder à une autre. */}
@@ -115,36 +121,11 @@ export function TacticalPage() {
           perimetreEnRelecture={p.perimetreEnRelecture}
           perimetreEnEchec={p.perimetreEnEchec}
           coequipiersInconnus={p.compositionImpossible ? p.composition.inconnus : null}
-          onDemandeComposition={demande.signaler}
+          cadre={cadre}
         />
       </div>
     </>
   )
-}
-
-/**
- * useDemandeDeComposition — l'angle « Escouade » cliqué sans composition amène au sélecteur de la
- * barre. Chaque clic est une nouvelle demande (le compteur rouvre le sélecteur même au second clic) ;
- * la demande tombe quand un autre angle est choisi, et AU CHANGEMENT DE CARTE : la vue, recréée
- * (`key` = la carte), revient sur « Moi » sans demande — un seul état, celui de la vue affichée.
- * Remise à zéro PENDANT LE RENDU (patron React « adjusting state when a prop changes ») : un effet
- * laisserait un rendu avec l'anneau de l'ancienne carte.
- */
-function useDemandeDeComposition(carte: string): {
-  etat: DemandeDeComposition
-  signaler: (enCours: boolean) => void
-} {
-  const [demande, setDemande] = useState({ compteur: 0, enCours: false, carte })
-  let etat = demande
-  if (demande.carte !== carte) {
-    etat = { ...demande, enCours: false, carte }
-    setDemande(etat)
-  }
-  return {
-    etat: { compteur: etat.compteur, enCours: etat.enCours },
-    signaler: (enCours) =>
-      setDemande((d) => ({ compteur: enCours ? d.compteur + 1 : d.compteur, enCours, carte: d.carte })),
-  }
 }
 
 /**

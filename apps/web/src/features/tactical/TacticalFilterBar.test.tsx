@@ -19,7 +19,7 @@ import { renderWithProviders } from '@/test/render-utils'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { getTacticalText } from './i18n'
-import { TacticalFilterBar, type DemandeDeComposition } from './TacticalFilterBar'
+import { TacticalFilterBar } from './TacticalFilterBar'
 import { TACTICAL_SCOPE_DEFAUT, type TacticalScope } from './tacticalScope'
 
 const sessions = [
@@ -71,9 +71,8 @@ const setScope = vi.fn()
 
 const AMI = { gamertag: 'Ami', xuid: 'xuid(42)', encounter_count: 12 }
 const COMPOSITION = { options: [AMI], annuaire: [AMI], joueurXuid: 'xuid(1)' }
-const SANS_DEMANDE: DemandeDeComposition = { compteur: 0, enCours: false }
 
-function monter(scope: Partial<TacticalScope> = {}, demande: DemandeDeComposition = SANS_DEMANDE) {
+function monter(scope: Partial<TacticalScope> = {}) {
   return renderWithProviders(
     <TacticalFilterBar
       playerSlug="JGtm"
@@ -82,7 +81,6 @@ function monter(scope: Partial<TacticalScope> = {}, demande: DemandeDeCompositio
       scope={{ ...TACTICAL_SCOPE_DEFAUT, ...scope }}
       setScope={setScope}
       composition={COMPOSITION}
-      demandeComposition={demande}
     />,
   )
 }
@@ -179,26 +177,6 @@ describe('TacticalFilterBar', () => {
     expect(screen.queryByText('Inconnu42')).toBeNull()
     // …et la composition reste vide : rien n'a pu etre choisi.
     expect(setScope).not.toHaveBeenCalledWith(expect.objectContaining({ coequipiers: ['Inconnu42'] }))
-  })
-
-  // ─── L'ANGLE « ESCOUADE » DEMANDE SANS COMPOSITION ─────────────────────────────────
-
-  it('une demande en cours MET EN AVANT le selecteur et OUVRE son popover', async () => {
-    monter({}, { compteur: 1, enCours: true })
-    expect(screen.getByTestId('tactical-composition')).toHaveAttribute('data-mis-en-avant', 'true')
-    expect(champComposition()).toHaveFocus()
-    expect(await screen.findByText('Ami')).toBeInTheDocument()
-  })
-
-  it('sans demande, ni mise en avant ni popover ouvert', () => {
-    monter()
-    expect(screen.getByTestId('tactical-composition')).not.toHaveAttribute('data-mis-en-avant')
-    expect(screen.queryByText('Ami')).toBeNull()
-  })
-
-  it('une composition choisie leve la mise en avant', () => {
-    monter({ coequipiers: ['Ami'] }, { compteur: 1, enCours: true })
-    expect(screen.getByTestId('tactical-composition')).not.toHaveAttribute('data-mis-en-avant')
   })
 
   // ─── W3 — LE LABEL DE SESSION ZOMBIE ────────────────────────────────────────────

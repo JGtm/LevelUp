@@ -17,7 +17,9 @@ import { renderWithProviders } from '@/test/render-utils'
 import { getTacticalText } from './i18n'
 import { peindreLePlan } from './planPaint'
 import { projectionDuPlan } from './tacticalView.logic'
-import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { TacticalPlanCard } from './TacticalPlanCard'
+import { REGLAGES } from './test/reglages'
+import { CADRE_STANDARD } from './test/cadre'
 
 const FOND = { originX: 0, originY: 50, widthM: 100, heightM: 50 }
 
@@ -29,7 +31,7 @@ vi.mock('./queries', async (importOriginal) => {
   return {
     ...actual,
     useTacticalMapBackgroundFrame: () => FOND,
-    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond', variante: chargee() }),
+    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond', variante: chargee(), pending: false }),
     useTacticalMapPlanImage: () => ({ planImage: planImage(), pending: false }),
   }
 })
@@ -53,25 +55,11 @@ const LECTURE: TacticalRaster = {
   points_ignores: 0,
 }
 
-const REGLAGES: ReglagesDuPlan = {
-  question: 'morts',
-  onQuestionChange: () => {},
-  qui: 'moi',
-  onQuiChange: () => {},
-  escouadeDisponible: false,
-  escouadeEnAttente: false,
-  spawn: '',
-  onSpawnChange: () => {},
-  vies: 'depart',
-  onViesChange: () => {},
-  grappes: [],
-  zonesVisibles: true,
-  onZonesVisiblesChange: () => {},
-}
 
 function rendre(onPointSelect: (p: { x: number; y: number }) => void = () => {}) {
   return renderWithProviders(
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
       t={t}
       locale="fr"
       playerSlug="JGtm"

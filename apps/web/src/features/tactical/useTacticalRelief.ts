@@ -11,6 +11,10 @@
  * et deux calques seulement portent une hauteur — les zones nommées de la lecture de placement et celles de la
  * lecture des réapparitions (`zonesInCut`). Tout autre calque reste entier, ce que la légende du plan dit.
  *
+ * LE PLAN PRÉCÉDENT RESTE POSÉ pendant qu'un fond ou un étage se prépare : `pending` le dit (la coupe se calcule, le fond de base se
+ * télécharge ou se décode, le relief se charge), pour que le plan s'atténue sous « Mise à jour… » au lieu de se vider ou de montrer un
+ * instant le fond non modulé.
+ *
  * Le fond de base n'est décodé (`useTacticalBackgroundElement`) que lorsqu'une coupe doit le moduler. La coupe repart
  * de « Tout » pour une autre carte, et à l'ouverture de l'onglet ; elle n'est jamais persistée.
  */
@@ -29,6 +33,8 @@ import { useTacticalFondVariante } from './useTacticalFondVariante'
 
 /** Ce que les commandes et le plan lisent : la vue du relief, plus le moyen de changer le fond. */
 export interface TacticalRelief extends ReliefView {
+  /** Le style de fond RETENU par l'utilisateur (la clé du rejeu 2D), avant tout repli : `selected` est celui qui est posé. */
+  style: MapBackgroundVariant
   /** Change et retient le style de fond (la clé du rejeu 2D). */
   setStyle: (style: MapBackgroundVariant) => void
 }
@@ -61,5 +67,5 @@ export function useTacticalRelief(playerSlug: string, mapId: string, turns: Quar
     baseImage: element,
     baseIsPlan: base.variante === 'plan',
   })
-  return { ...view, setStyle: setBackgroundStyle }
+  return { ...view, pending: view.pending || base.pending, style: backgroundStyle, setStyle: setBackgroundStyle }
 }

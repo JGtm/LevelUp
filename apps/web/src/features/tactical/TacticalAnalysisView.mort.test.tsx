@@ -23,6 +23,7 @@ import { renderWithProviders } from '@/test/render-utils'
 import { getTacticalText } from './i18n'
 import { BILAN, FRAG, MORT_COMPLETE, SEQUENCE } from './mort.fixtures'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
+import { CADRE_STANDARD } from './test/cadre'
 
 vi.mock('@/lib/api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api/client')>()
@@ -73,6 +74,7 @@ const DETAIL: TacticalCelluleReponse = {
 function rendre() {
   return renderWithProviders(
     <TacticalAnalysisView
+      cadre={CADRE_STANDARD}
       playerSlug="JGtm"
       carte={{ mapId: 'streets', origine: 'url' }}
       mapName="Ruelles"

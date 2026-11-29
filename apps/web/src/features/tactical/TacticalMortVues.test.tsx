@@ -24,18 +24,20 @@ import { peindreLaScene } from './coequipiersPaint'
 import { getTacticalText } from './i18n'
 import { BILAN, FRAG, MORT_COMPLETE, SEQUENCE } from './mort.fixtures'
 import { peindreLePlan } from './planPaint'
-import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { TacticalPlanCard } from './TacticalPlanCard'
+import { REGLAGES } from './test/reglages'
 import { TacticalZoneCard } from './TacticalZoneCard'
 import { peindreLaCouche } from './tueursPaint'
 import type { LectureDeSequence } from './useLectureDeSequence'
 import type { VueDeMort } from './vueDeMort'
+import { CADRE_STANDARD } from './test/cadre'
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./tueursPaint', () => ({ peindreLaCouche: vi.fn() }))
 vi.mock('./coequipiersPaint', () => ({ peindreLaScene: vi.fn() }))
 vi.mock('./queries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./queries')>()
-  return { ...actual, useTacticalMapBackgroundFrame: () => null, useTacticalMapBackgroundImage: () => ({ url: null, variante: 'rendu' }), useTacticalMapPlanImage: () => ({ planImage: undefined, pending: false }) }
+  return { ...actual, useTacticalMapBackgroundFrame: () => null, useTacticalMapBackgroundImage: () => ({ url: null, variante: 'rendu', pending: false }), useTacticalMapPlanImage: () => ({ planImage: undefined, pending: false }) }
 })
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
@@ -78,11 +80,6 @@ const LECTURE: TacticalRaster = {
   cellules: [CELLULE], grappes: [],
   matchs_filtres: 50, matchs_retenus: 45, matchs_victoire: 20, matchs_defaite: 25, matchs_en_attente: 0, points_ignores: 0,
 }
-const REGLAGES: ReglagesDuPlan = {
-  question: 'morts', onQuestionChange: () => {}, qui: 'moi', onQuiChange: () => {},
-  escouadeDisponible: false, escouadeEnAttente: false, spawn: '', onSpawnChange: () => {}, vies: 'depart', onViesChange: () => {}, grappes: [],
-  zonesVisibles: true, onZonesVisiblesChange: () => {},
-}
 
 const DETAIL: TacticalCelluleReponse = {
   contributions: [MORT_COMPLETE, FRAG],
@@ -114,6 +111,7 @@ function rendreZone(props: { question?: 'morts' | 'isole' | 'kills' | 'solde' | 
 function rendrePlan(v: VueDeMort | null, contributions = [MORT_COMPLETE, FRAG]) {
   return renderWithProviders(
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
       t={t}
       locale="fr"
       playerSlug="JGtm"

@@ -46,7 +46,7 @@ export function TacticalReapparitionsColonne({
   estompe,
 }: TacticalReapparitionsColonneProps) {
   return (
-    <div className={`min-h-0 lg:self-stretch lg:[contain:size]${estompe}`} data-testid="tactical-reapp-colonne">
+    <div className={`h-full${estompe}`} data-testid="tactical-reapp-colonne">
       <SectionCard
         title={t.reappHeldCaption}
         label={t.reappHeldCaption}
