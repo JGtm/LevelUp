@@ -27,8 +27,10 @@ import {
   type ForecastDraw,
   type SpawnForecastReady,
 } from '../model/respawnForecast.logic'
+import { flushNames } from '../test/flushNames'
 import { count, recordingContext, type CanvasOp } from '../test/recordingContext'
 import { drawForecastLegend } from './respawnForecastLegend'
+import { solveWritings, writingsOf } from './writingBoard'
 import { drawForecastMarks } from './respawnForecastMarks'
 import { drawForecastPoints } from './respawnForecastPoints'
 import type { ForecastPaint, ForecastWording, ForecastZone } from './respawnForecastPaint'
@@ -84,7 +86,7 @@ function paint(over: Partial<ForecastPaint> = {}): ForecastPaint {
   return {
     k: 1,
     draw: 'zones',
-    ink: { panel: 'ink-panel', onPanel: 'ink-on-panel', underlay: 'ink-under', neutral: 'ink-neutral' },
+    ink: { panel: 'ink-panel', onPanel: 'ink-on-panel', underlay: 'ink-under', neutral: 'ink-neutral', plate: { fill: 'ink-plate', text: 'ink-plate-text', casing: 'ink-casing' } },
     wording: WORDING,
     zones: ZONES,
     colorOf: (x) => COLORS[x] ?? 'ink-neutral',
@@ -152,6 +154,7 @@ function render(
   if (p.draw !== 'zones') drawForecastPoints(d.ctx, moments, VIEW, p)
   const m = context()
   drawForecastMarks(m.ctx, moments, VIEW, p)
+  flushNames(m.ctx, VIEW) // les libellés se déposent sur la planche des écrits, que le calque des noms résout et écrit
   const l = context()
   drawForecastLegend(l.ctx, primaryMoment(moments), VIEW, p)
   return { zones: z.ops, points: d.ops, marks: m.ops, legend: l.ops }
@@ -361,7 +364,7 @@ describe('le rognage au plan', () => {
 
 describe('encres et zones', () => {
   const f = forecast()
-  const INKS = new Set(['ink-a', 'ink-b', 'ink-panel', 'ink-on-panel', 'ink-under', 'ink-neutral'])
+  const INKS = new Set(['ink-a', 'ink-b', 'ink-panel', 'ink-on-panel', 'ink-under', 'ink-neutral', 'ink-plate', 'ink-plate-text', 'ink-casing'])
 
   it('AUCUNE couleur écrite en dur : seules les encres passées sont posées', () => {
     for (const frame of [105, 115, 131, 151]) {
@@ -502,5 +505,65 @@ describe('le choix du dessin : zones et points, zones, points — lu à des inst
     const k1 = rayons(render(f, 105, { draw: 'points' }).points)
     const k2 = rayons(render(f, 105, { draw: 'points', p: paint({ draw: 'points', k: 2 }) }).points)
     expect(k2[0]).toBeCloseTo(k1[0] * 2, 9)
+  })
+})
+
+describe('la planche des écrits : les repères y déposent leurs zones interdites et leurs libellés', () => {
+  const f = forecast()
+
+  function deposit(frame: number) {
+    const moments = momentsAt(f, frame, FRAME_MS, undefined)
+    const { ctx } = context()
+    const board = writingsOf(ctx)
+    board.begin()
+    const p = paint()
+    drawForecastMarks(ctx, moments, VIEW, p)
+    drawForecastLegend(ctx, primaryMoment(moments), VIEW, p)
+    return { ctx, board }
+  }
+
+  it('pendant le compte à rebours : l’anneau et la légende sont des zones interdites, la puce un libellé', () => {
+    const { board } = deposit(105)
+    expect(board.obstacles).toHaveLength(2)
+    expect(board.labels.filter((l) => l.key.startsWith('chip:'))).toHaveLength(1)
+    expect(board.labels.find((l) => l.key.startsWith('chip:'))?.anchor).toBe('above')
+  })
+
+  it('au point réel : les équerres sont une zone interdite, l’étiquette d’apparition se pose dessous', () => {
+    const { board } = deposit(131)
+    const tag = board.labels.find((l) => l.key.startsWith('tag:'))
+    expect(tag?.anchor).toBe('below')
+    expect(tag?.lines.length).toBeGreaterThanOrEqual(1)
+    expect(board.obstacles.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('les étiquettes de zone sont centrées sur leur zone, à la couleur du joueur', () => {
+    const { board } = deposit(131)
+    const zones = board.labels.filter((l) => l.key.startsWith('zone:'))
+    expect(zones.length).toBeGreaterThan(0)
+    for (const z of zones) {
+      expect(z.anchor).toBe('center')
+      expect(z.border).toMatch(/^ink-[ab]$/)
+    }
+  })
+
+  it('un nom ne se pose pas sur la puce ni sur l’anneau, et la puce ne recouvre pas la légende', () => {
+    const { ctx, board } = deposit(105)
+    const ring = board.obstacles[0]
+    board.markPawn({ slot: 1, x: ring.x + ring.w / 2, y: ring.y + ring.h / 2, edge: 5 })
+    board.addName({ key: 's1', slot: 1, x: ring.x + ring.w / 2, y: ring.y + ring.h / 2, edge: 5, text: 'Voisin', color: 'c', stroke: 's', k: 1 })
+    const layout = solveWritings(ctx, board, { width: VIEW.width, height: VIEW.height, k: 1 }, { bubbles: [], focus: null })
+    const rects = [...layout.names.map((n) => n.rect), ...layout.labels.map((l) => l.rect)]
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i]
+        const b = rects[j]
+        expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).toBe(false)
+      }
+    }
+    const legend = board.obstacles[1]
+    for (const r of rects) {
+      expect(r.x < legend.x + legend.w && legend.x < r.x + r.w && r.y < legend.y + legend.h && legend.y < r.y + r.h).toBe(false)
+    }
   })
 })

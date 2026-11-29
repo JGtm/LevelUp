@@ -8,7 +8,7 @@
  */
 import type { XY } from '../../../lib/replay/replayLogic'
 import { drawTitlePulse, labelStyleOf, occupantTitleDraw, type AntagonistMarks } from './antagonistMarks'
-import { drawOffscreenLabel } from './offscreenChevron'
+import { queueOffscreenLabel } from './offscreenChevron'
 import { writingsOf } from './writingBoard'
 import { WRITING_COTES } from '../model/writingsLayout'
 
@@ -73,8 +73,8 @@ export function namedOccupant<R extends Occupant & { seat?: number }>(
   return named && nameOf(named) ? named : undefined
 }
 
-/** drawOccupantOffscreenLabel écrit l'étiquette de la flèche hors cadre, les titres de `owner` devant le texte. */
-export function drawOccupantOffscreenLabel(
+/** queueOccupantOffscreenLabel dépose l'étiquette de la flèche hors cadre, les titres de `owner` devant le texte. */
+export function queueOccupantOffscreenLabel(
   ctx: CanvasRenderingContext2D,
   mark: { at: XY; angle: number },
   text: string,
@@ -82,5 +82,5 @@ export function drawOccupantOffscreenLabel(
   label: OccupantLabel,
 ): void {
   const titles = occupantTitleDraw(label.antagonists, owner, label, label.color)
-  drawOffscreenLabel(ctx, mark.at, mark.angle, text, labelStyleOf(label, titles), label.color)
+  queueOffscreenLabel(ctx, mark, text, labelStyleOf(label, titles), label.color)
 }

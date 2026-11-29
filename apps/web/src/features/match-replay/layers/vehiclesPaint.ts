@@ -19,7 +19,7 @@ import { drawExplosion, EXPLOSION_MS } from './explosionFx'
 import type { FocusFilter } from '../model/focusFilter'
 import type { FxInk } from './fxInk'
 import { drawOffscreenChevron } from './offscreenChevron'
-import { drawOccupantOffscreenLabel, namedOccupant, queueOccupantName, queueVehicleLabel, type OccupantLabel } from './occupantTitles'
+import { namedOccupant, queueOccupantOffscreenLabel, queueOccupantName, queueVehicleLabel, type OccupantLabel } from './occupantTitles'
 import { project, viewScale, type PlacementView } from './placementShapes'
 import { aimLengthScale, drawAimSector } from './replayAimCone'
 import { drawRotatedSprite } from './replayDraw'
@@ -338,7 +338,7 @@ function drawVehicleOffscreenSignal(
   const text = vehicleOffscreenText(rides, time.frame, style, mark.distanceM)
   if (text) {
     const owner = namedOccupant(rides, (r) => occupantName(r, time.frame, style))
-    drawOccupantOffscreenLabel(ctx, mark, text, owner, { color, k: time.k, labelStroke: style.labelStroke, frame: time.frame, antagonists: style.antagonists })
+    queueOccupantOffscreenLabel(ctx, mark, text, owner, { color, k: time.k, labelStroke: style.labelStroke, frame: time.frame, antagonists: style.antagonists })
   }
 }
 

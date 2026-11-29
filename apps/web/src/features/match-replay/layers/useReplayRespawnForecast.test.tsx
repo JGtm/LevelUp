@@ -64,7 +64,7 @@ function options(over: Partial<RespawnForecastOptions> = {}): RespawnForecastOpt
     locale: 'fr',
     callouts: CALLOUTS,
     identity: { colorOfXuid: (x) => (x === 'xuid(a)' ? 'ink-a' : 'ink-b'), nameOfXuid: (x) => (x === 'xuid(a)' ? 'Brume' : 'Orage') },
-    ink: { scrim: 'ink-scrim', onScrim: 'ink-on-scrim', labelStroke: 'ink-stroke', neutral: 'ink-neutral' },
+    ink: { scrim: 'ink-scrim', onScrim: 'ink-on-scrim', labelStroke: 'ink-stroke', neutral: 'ink-neutral', plate: { fill: 'ink-plate', text: 'ink-plate-text', casing: 'ink-casing' } },
     ...over,
   }
 }
