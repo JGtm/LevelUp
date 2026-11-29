@@ -63,12 +63,13 @@ import {
 import { pointsDeLaCouche, rolesPresents } from './tueurs.logic'
 import type { EtatDeLaSequence } from './sequenceCause.logic'
 import { zonesInCut } from '@/lib/replay/reliefViewLogic'
-import { useCadrageDuPlan } from './useCadrageDuPlan'
+import { useCadrageDuPlan, useMemoireDuCadrage, type MemoireDuCadrage } from './useCadrageDuPlan'
 import { useOrientationDuPlan } from './useOrientationDuPlan'
 import { useTacticalRelief } from './useTacticalRelief'
 import { SCENE_VIDE } from './mort.logic'
 import { calquesSansHauteur, nomDeLEtage } from './reliefPlan.logic'
 import { BoutonsDuCadre } from './TacticalFullFrame'
+import { TacticalMenuDesCartes, type MenuDesCartes } from './TacticalMenuDesCartes'
 import { TacticalSettings } from './TacticalSettings'
 import type { CadreDeLaPage } from './useCadreDeLaPage'
 import { usePeinture } from './usePeinture'
@@ -87,8 +88,10 @@ export interface ReglagesDuPlan {
   onQuestionIntent?: () => void
   qui: TacticalQui
   onQuiChange: (qui: TacticalQui) => void
-  /** Une composition d'escouade est choisie dans la barre de filtres : sans elle, « Escouade » est grisé. */
+  /** Une composition d'escouade est choisie dans la barre de filtres. */
   escouadeDisponible: boolean
+  /** « Escouade » est demandé sans composition : la lecture reste sur « Moi », la ligne le dit et le sélecteur de la barre s'ouvre. */
+  escouadeEnAttente: boolean
   spawn: string
   onSpawnChange: (spawn: string) => void
   /** Les apparitions qui forment les grappes ; changer de valeur remet le filtre de grappe à « Toutes ». */
@@ -107,6 +110,14 @@ export interface ReglagesDuPlan {
   reapparitionsDisponibles?: boolean
   /** « Réapparitions adverses » est choisie dans la liste : la vue d'analyse change de lecture. */
   onReapparitions?: () => void
+  /** Le panneau des réglages est ouvert. Il vit dans la vue, pas dans la carte : changer de lecture remplace la carte du plan, pas le panneau. */
+  panneauOuvert: boolean
+  onPanneauOuvert: (ouvert: boolean) => void
+  /** La coupe par étage (`null` = « Tout »), tenue par la vue pour la même raison ; une autre carte repart de « Tout ». */
+  coupe: number | null
+  onCoupe: (z: number | null) => void
+  /** Le cadrage du plan de placement (zoom, centre) quand on le quitte pour une autre lecture : il le retrouve au retour. */
+  memoireDuCadrage: MemoireDuCadrage
   /** Remet les réglages de la vue à leur état d'origine (le fond et l'orientation, partagés avec le rejeu, le sont par le panneau). */
   onReset: () => void
 }
@@ -147,6 +158,8 @@ export interface TacticalPlanCardProps {
   etatSequence?: EtatDeLaSequence | null
   /** Le plein cadre et la colonne repliable, tenus par la page : au plein cadre, le plan prend toute la place que la page lui laisse. */
   cadre: CadreDeLaPage
+  /** Les cartes jouées : au plein cadre, le nom de la carte les propose (la colonne des cartes y est masquée). */
+  menuCartes: MenuDesCartes
 }
 
 export function TacticalPlanCard({
@@ -171,6 +184,7 @@ export function TacticalPlanCard({
   vue = null,
   etatSequence = null,
   cadre,
+  menuCartes,
 }: TacticalPlanCardProps) {
   // LE CADRE DU FOND EST LE REPÈRE, quand il existe. Sans lecture, il donne encore le rapport.
   const cadreFond = useTacticalMapBackgroundFrame(playerSlug, mapId)
@@ -188,13 +202,14 @@ export function TacticalPlanCard({
     cadre.plein,
   )
   // LE RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE.
-  const relief = useTacticalRelief(playerSlug, mapId, turns)
+  const relief = useTacticalRelief(playerSlug, mapId, turns, reglages.coupe, reglages.onCoupe)
   const coupe = relief.floor.cut
   const repere = useMemo(
     () => (lue ? repereDuPlan(cadreFond, lue.bornes, lue.pas_m, turns) : null),
     [cadreFond, lue, turns],
   )
   const { scene, zoom, fenetre } = useCadrageDuPlan(repere, cadreFond, turns)
+  useMemoireDuCadrage(zoom, repere !== null, reglages.memoireDuCadrage)
   const peinture = usePeinture(t, locale, question, lue, repere)
   const zones = useMemo(() => normalizeCalloutZones(lue?.zones), [lue?.zones])
   // Les zones nommées portent une hauteur : la coupe les filtre (liste fermée, `reliefPlan.logic`).
@@ -262,6 +277,7 @@ export function TacticalPlanCard({
             </span>
           ),
           testId: 'tactical-plan-title',
+          labelNode: cadre.plein ? <TacticalMenuDesCartes t={t} titre={titre} menu={menuCartes} /> : undefined,
         })}
       >
         {messages.length > 0 && (

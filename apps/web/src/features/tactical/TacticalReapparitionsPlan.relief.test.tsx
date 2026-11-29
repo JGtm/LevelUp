@@ -16,9 +16,9 @@ import { renderWithProviders } from '@/test/render-utils'
 import { getTacticalText } from './i18n'
 import { canvasDuRelief, donneesDuRelief, rendreLaDemande, sidecarDuRelief, ZONES_A_HAUTEUR } from './test/reliefPlan'
 import { TacticalReapparitionsPlan } from './TacticalReapparitionsPlan'
-import { REGLAGES } from './test/reglages'
+import { AvecReglages } from './test/AvecReglages'
 import { groupe, ouvrirLePanneau } from './test/panneau'
-import { CADRE_STANDARD } from './test/cadre'
+import { CADRE_STANDARD, MENU_CARTES_VIDE } from './test/cadre'
 
 const FOND = { originX: 0, originY: 1, widthM: 4, heightM: 1 }
 const mocks = vi.hoisted(() => ({
@@ -40,7 +40,7 @@ vi.mock('./queries', async (importOriginal) => {
 })
 vi.mock('./queriesRelief', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./queriesRelief')>()),
-  useTacticalBackgroundElement: () => 'image-du-fond',
+  useTacticalBackgroundElement: () => ({ element: 'image-du-fond', failed: false }),
 }))
 vi.mock('./TacticalReapparitionsZones', () => ({
   TacticalReapparitionsZones: ({ zones }: { zones: readonly { volumeIndex: number }[] }) => (
@@ -90,8 +90,11 @@ const PROPOSEES = [
 
 function rendre(choisie: number | null = null) {
   return renderWithProviders(
+    <AvecReglages>
+      {(r) => (
     <TacticalReapparitionsPlan
       cadrePage={CADRE_STANDARD}
+      menuCartes={MENU_CARTES_VIDE}
       t={t}
       locale="fr"
       playerSlug="JGtm"
@@ -102,12 +105,14 @@ function rendre(choisie: number | null = null) {
       inconnus={null}
       modele={null}
       zones={ZONES}
-      reglages={REGLAGES}
+      reglages={r}
       zonesProposees={PROPOSEES}
       choisie={choisie}
       onChoisir={() => {}}
       plan={{ href: null, decide: true }}
-    />,
+    />
+      )}
+    </AvecReglages>,
   )
 }
 

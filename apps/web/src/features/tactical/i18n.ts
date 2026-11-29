@@ -110,6 +110,7 @@ export function getTacticalText(locale: Locale) {
     pillLives: m('tactical.plan.pill_lives'),
     livesStart: m('tactical.plan.lives_start'),
     livesAll: m('tactical.plan.lives_all'),
+    planSquadPending: m('tactical.plan.squad_pending'),
     pillZones: m('tactical.plan.pill_zones'),
 
     // ── Carte du plan : états posés sur le fond, légende, bandeau d'état ────

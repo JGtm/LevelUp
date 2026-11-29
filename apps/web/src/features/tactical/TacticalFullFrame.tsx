@@ -11,10 +11,14 @@
  * dans le RAIL, une bande de largeur fixe réservée à la frontière entre le plan et la colonne, colonne ouverte comme repliée : il ne
  * se pose sur rien de ce que porte le plan (légende de la chaleur, pavé de zoom, bouton des réglages).
  *
+ * LE FOCUS SUIT LE CADRE : à l'entrée il va au bouton « Quitter le plein cadre », à la sortie (bouton ou Échap) il revient au bouton « Plein
+ * cadre ». LA PAGE DERRIÈRE NE DÉFILE PAS tant que le plein cadre est ouvert (`overflow` du défilement de la page verrouillé), et le verrou est
+ * rendu à la sortie comme au démontage (changement d'onglet ou de route) : aucun état global n'est laissé.
+ *
  * ÉCHAP quitte le plein cadre, une couche à la fois (`useDismissable`, la pile des couches : menu des réglages, infobulle, mort
  * choisie d'abord ; la vue pose la couche). Les chaînes viennent de `tactical.frame.*`.
  */
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 import type { TacticalText } from './i18n'
 import { LARGEUR_COLONNE_PX, LARGEUR_RAIL_PX, HAUTEUR_POIGNEE_PX, RETRAIT_POIGNEE_PX } from './pleinCadre.logic'
@@ -41,9 +45,18 @@ function Fleche({ sortante = false }: { sortante?: boolean }) {
 /** Le bouton « Plein cadre », ou, au plein cadre, « Analyse » (la colonne) et « Quitter le plein cadre ». */
 export function BoutonsDuCadre({ t, cadre }: { t: TacticalText; cadre: CadreDeLaPage }) {
   const f = t.frame
+  // Le bouton qui change de nom avec le cadre (entrer / quitter) reçoit le focus À CHAQUE BASCULE, jamais au montage : changer de lecture
+  // remplace la carte du plan, pas le focus de qui règle.
+  const principal = useRef<HTMLButtonElement>(null)
+  const precedent = useRef(cadre.plein)
+  useEffect(() => {
+    if (precedent.current === cadre.plein) return
+    precedent.current = cadre.plein
+    principal.current?.focus()
+  }, [cadre.plein])
   if (!cadre.plein) {
     return (
-      <button type="button" onClick={cadre.entrer} title={f.enter} className={BOUTON} data-testid="tactical-plein-cadre">
+      <button ref={principal} type="button" onClick={cadre.entrer} title={f.enter} className={BOUTON} data-testid="tactical-plein-cadre">
         <Fleche />
         {f.enter}
       </button>
@@ -62,7 +75,7 @@ export function BoutonsDuCadre({ t, cadre }: { t: TacticalText; cadre: CadreDeLa
       >
         {f.analysis}
       </button>
-      <button type="button" onClick={cadre.quitter} title={f.exit} className={BOUTON} data-testid="tactical-quitter-plein-cadre">
+      <button ref={principal} type="button" onClick={cadre.quitter} title={f.exit} className={BOUTON} data-testid="tactical-quitter-plein-cadre">
         <Fleche sortante />
         {f.exit}
         <kbd className="rounded border border-border px-1 text-[10px] text-muted-foreground">{f.exitKey}</kbd>
@@ -116,14 +129,29 @@ export function CorpsDeLaVue({
 }) {
   const ouverte = cadre.plein && cadre.colonneOuverte
   // Entrer au plein cadre, en sortir, ouvrir ou replier la colonne redimensionnent le plan et déplacent le bouton des réglages sans que la
-  // fenêtre change : on l'annonce, comme le rejeu à chaque bascule de cadre (le panneau ancré se recale, les mesures du plan se refont).
+  // fenêtre change : on l'annonce à CHAQUE BASCULE (jamais au montage), comme le rejeu à chaque bascule de cadre (le panneau ancré se
+  // recale, les mesures du plan se refont).
+  const corpsRef = useRef<HTMLDivElement>(null)
+  // La page derrière ne défile pas : le défilement de la page (le `main` de l'application) et le corps du document sont verrouillés tant que
+  // le plein cadre est ouvert ; le nettoyage rend ce qui était là, à la sortie comme au démontage.
   useEffect(() => {
+    if (!cadre.plein) return
+    const cibles = [corpsRef.current?.closest('main'), document.body].filter((el): el is HTMLElement => !!el)
+    const avant = cibles.map((el) => el.style.overflow)
+    for (const el of cibles) el.style.overflow = 'hidden'
+    return () => cibles.forEach((el, i) => (el.style.overflow = avant[i]))
+  }, [cadre.plein])
+  const montre = useRef({ plein: cadre.plein, ouverte })
+  useEffect(() => {
+    if (montre.current.plein === cadre.plein && montre.current.ouverte === ouverte) return
+    montre.current = { plein: cadre.plein, ouverte }
     window.dispatchEvent(new Event('resize'))
   }, [cadre.plein, ouverte])
   let classe = classeColonne
   if (cadre.plein) classe = ouverte ? COLONNE_PLEIN : 'hidden'
   return (
     <div
+      ref={corpsRef}
       className={cadre.plein ? CORPS_PLEIN : CORPS_STANDARD}
       aria-busy={occupe}
       data-plein-cadre={cadre.plein ? '' : undefined}

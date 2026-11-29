@@ -62,7 +62,7 @@ const RASTER: TacticalRaster = {
 function monter() {
   useTacticalRaster.mockReturnValue({ data: RASTER, isPending: false, isError: false })
   return renderWithProviders(
-    <TacticalAnalysisView cadre={CADRE_STANDARD} playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1']} coequipiers={[]} />,
+    <TacticalAnalysisView cadre={CADRE_STANDARD} cartes={[]} onCarte={() => {}} playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1']} coequipiers={[]} />,
   )
 }
 
@@ -125,7 +125,7 @@ describe('un réglage sans objet reste à sa place', () => {
   it('« Tueurs et victimes » sans zone choisie sur le plan : grisé, avec sa raison', () => {
     useTacticalRaster.mockReturnValue({ data: { ...RASTER, cellules: [] }, isPending: false, isError: false })
     renderWithProviders(
-      <TacticalAnalysisView cadre={CADRE_STANDARD} playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1']} coequipiers={[]} />,
+      <TacticalAnalysisView cadre={CADRE_STANDARD} cartes={[]} onCarte={() => {}} playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1']} coequipiers={[]} />,
     )
     const ligne = ouvrirLePanneau().getByRole('switch', { name: t.settings.labels.killers }).closest('[data-setting]')
     expect(ligne).toHaveAttribute('aria-disabled', 'true')
@@ -134,22 +134,54 @@ describe('un réglage sans objet reste à sa place', () => {
 })
 
 describe('« Réinitialiser »', () => {
-  it('remet la lecture, les calques et l’orientation à leur état d’origine, après confirmation', () => {
-    window.localStorage.setItem('replay-orientation.streets', '1')
-    monter()
+  function reglerPuisReinitialiser() {
     fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }), { target: { value: 'kills' } })
     fireEvent.click(ouvrirLePanneau().getByRole('switch', { name: t.settings.labels.heat }))
-    expect(screen.getByRole('button', { name: `${t.settings.button} (${t.settings.buttonDiffers})` })).toBeInTheDocument()
     // Une confirmation d'abord : annuler ne change rien.
     fireEvent.click(ouvrirLePanneau().getByRole('button', { name: t.settings.footer.reset }))
     fireEvent.click(ouvrirLePanneau().getByRole('button', { name: t.settings.footer.cancel }))
     expect((ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }) as HTMLSelectElement).value).toBe('kills')
     fireEvent.click(ouvrirLePanneau().getByRole('button', { name: t.settings.footer.reset }))
     fireEvent.click(ouvrirLePanneau().getByRole('button', { name: t.settings.footer.resetConfirm }))
+  }
+
+  it('remet la lecture et les calques à leur état d’origine, après confirmation', () => {
+    monter()
+    fireEvent.change(ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }), { target: { value: 'kills' } })
+    fireEvent.click(ouvrirLePanneau().getByRole('switch', { name: t.settings.labels.heat }))
+    expect(screen.getByRole('button', { name: `${t.settings.button} (${t.settings.buttonDiffers})` })).toBeInTheDocument()
+    reglerPuisReinitialiser()
     expect((ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }) as HTMLSelectElement).value).toBe('morts')
     expect(ouvrirLePanneau().getByRole('switch', { name: t.settings.labels.heat })).toHaveAttribute('aria-checked', 'true')
-    expect(window.localStorage.getItem('replay-orientation.streets')).toBeNull()
     expect(screen.getByRole('button', { name: t.settings.button })).toBeInTheDocument()
     expect(ouvrirLePanneau().getByText(t.settings.statusReset)).toBeInTheDocument()
+  })
+
+  it('ne touche PAS aux réglages partagés avec le rejeu et « Occupation du terrain » : ni le fond, ni l’orientation de la carte', () => {
+    window.localStorage.setItem('replay-orientation.streets', '1')
+    window.localStorage.setItem('replay-background-style', 'rendu')
+    const avant = Object.entries(window.localStorage as unknown as Record<string, string>).sort(([a], [b]) => a.localeCompare(b))
+    monter()
+    reglerPuisReinitialiser()
+    const apres = Object.entries(window.localStorage as unknown as Record<string, string>).sort(([a], [b]) => a.localeCompare(b))
+    expect(apres).toEqual(avant)
+    expect(window.localStorage.getItem('replay-orientation.streets')).toBe('1')
+    expect(window.localStorage.getItem('replay-background-style')).toBe('rendu')
+    expect(groupe(t.settings.labels.orient).getByRole('radio', { name: '90°' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('le point « différent de l’origine » ignore ces réglages : un fond ou une orientation retenus ne l’allument pas', () => {
+    window.localStorage.setItem('replay-orientation.streets', '1')
+    window.localStorage.setItem('replay-background-style', 'rendu')
+    monter()
+    expect(screen.getByRole('button', { name: t.settings.button })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: new RegExp(t.settings.buttonDiffers) })).toBeNull()
+  })
+
+  it('un réglage du plan, lui, allume le point : un calque éteint', () => {
+    monter()
+    expect(screen.queryByRole('button', { name: new RegExp(t.settings.buttonDiffers) })).toBeNull()
+    fireEvent.click(ouvrirLePanneau().getByRole('switch', { name: t.settings.labels.mates }))
+    expect(screen.getByRole('button', { name: new RegExp(t.settings.buttonDiffers) })).toBeInTheDocument()
   })
 })

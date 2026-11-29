@@ -68,6 +68,10 @@ export interface TacticalPanelContext {
   hasMesh: boolean
   /** La carte offre un relief lisible parmi ses fonds. */
   hasRelief: boolean
+  /** La carte porte un relief que la lecture ou le calcul a rendu illisible : le plan est posé à sa place. */
+  reliefFailed: boolean
+  /** La carte porte une image de plan. */
+  hasPlan: boolean
   /** Une composition d'escouade est choisie dans la barre de filtres. */
   squad: boolean
   /** La lecture affichée est « Réapparitions adverses ». */
@@ -80,6 +84,8 @@ export interface TacticalPanelContext {
 export type TacticalReason =
   | 'noMesh'
   | 'noRelief'
+  | 'reliefFailed'
+  | 'noPlan'
   | 'noZones'
   | 'noForecast'
   | 'noSquad'
@@ -129,11 +135,14 @@ export function availability(id: TacticalSettingId, ctx: TacticalPanelContext): 
   }
 }
 
-/** Une option qui ne peut pas être choisie : elle reste proposée, grisée, avec sa raison. */
-export function optionReason(id: 'reading' | 'who' | 'background', value: string, ctx: TacticalPanelContext): TacticalReason | undefined {
+/**
+ * Une option qui ne peut pas être choisie : elle reste proposée, grisée, avec sa raison. « Escouade » sans composition n'en est PAS une :
+ * elle reste cliquable, et le clic ouvre le sélecteur de la barre de filtres.
+ */
+export function optionReason(id: 'reading' | 'background', value: string, ctx: TacticalPanelContext): TacticalReason | undefined {
   if (id === 'reading' && value === LECTURE_REAPPARITIONS && !ctx.forecast) return 'noForecast'
-  if (id === 'who' && value === 'escouade' && !ctx.squad) return 'noSquad'
-  if (id === 'background' && value === 'relief' && !ctx.hasRelief) return 'noRelief'
+  if (id === 'background' && value === 'plan' && !ctx.hasPlan) return 'noPlan'
+  if (id === 'background' && value === 'relief' && !ctx.hasRelief) return ctx.reliefFailed ? 'reliefFailed' : 'noRelief'
   return undefined
 }
 

@@ -269,6 +269,10 @@ en = "Start"
 fr = "Toutes les vies"
 en = "All lives"
 
+[tactical.plan.squad_pending]
+fr = "Aucune composition choisie"
+en = "No lineup chosen"
+
 [tactical.plan.pill_zones]
 fr = "Zones nommées"
 en = "Named zones"
@@ -1091,6 +1095,14 @@ en = "This map has no navigation mesh."
 fr = "Cette carte n'a pas de relief."
 en = "This map has no relief."
 
+[tactical.settings.reason_relief_failed]
+fr = "Le relief de cette carte n'a pas pu être lu : le plan est posé à sa place."
+en = "This map's relief could not be read: the plan is shown instead."
+
+[tactical.settings.reason_no_plan]
+fr = "Cette carte n'a pas d'image de plan."
+en = "This map has no plan image."
+
 [tactical.settings.reason_no_zones]
 fr = "Cette carte n'a pas de zones nommées."
 en = "This map has no named zones."
@@ -1151,3 +1163,7 @@ en = "Collapse the analysis"
 [tactical.frame.analysis]
 fr = "Analyse"
 en = "Analysis"
+
+[tactical.frame.map_menu]
+fr = "Changer de carte"
+en = "Change map"

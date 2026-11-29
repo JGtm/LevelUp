@@ -75,6 +75,8 @@ function rendre() {
   return renderWithProviders(
     <TacticalAnalysisView
       cadre={CADRE_STANDARD}
+      cartes={[]}
+      onCarte={() => {}}
       playerSlug="JGtm"
       carte={{ mapId: 'streets', origine: 'url' }}
       mapName="Ruelles"

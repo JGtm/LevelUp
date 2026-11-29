@@ -64,6 +64,8 @@ function monter(raster: TacticalRaster = RASTER) {
   return renderWithProviders(
     <TacticalAnalysisView
       cadre={CADRE_STANDARD}
+      cartes={[]}
+      onCarte={() => {}}
       playerSlug="JGtm"
       carte={LUE}
       mapName="Ruelles"

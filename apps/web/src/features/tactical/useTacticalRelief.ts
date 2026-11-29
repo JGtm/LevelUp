@@ -15,17 +15,17 @@
  * télécharge ou se décode, le relief se charge), pour que le plan s'atténue sous « Mise à jour… » au lieu de se vider ou de montrer un
  * instant le fond non modulé.
  *
- * Le fond de base n'est décodé (`useTacticalBackgroundElement`) que lorsqu'une coupe doit le moduler. La coupe repart
- * de « Tout » pour une autre carte, et à l'ouverture de l'onglet ; elle n'est jamais persistée.
+ * Le fond de base n'est décodé (`useTacticalBackgroundElement`) que lorsqu'une coupe doit le moduler. La coupe est tenue par
+ * la vue (elle survit au changement de lecture) ; elle repart de « Tout » pour une autre carte, et à l'ouverture de l'onglet, et n'est jamais
+ * persistée.
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { useMapViewPreferences } from '@/features/match-replay/settings/useMapViewPreferences'
 import { resolveBackgroundVariant, type MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import type { QuarterTurns } from '@/lib/replay/orientation'
 import { useReliefInks } from '@/lib/replay/useReliefInks'
 import { useReliefView, type ReliefView } from '@/lib/replay/useReliefView'
-import { useScopedCut } from '@/lib/replay/useScopedCut'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { useTacticalMapOffers, tacticalReliefSource, useTacticalBackgroundElement } from './queriesRelief'
@@ -33,23 +33,33 @@ import { useTacticalFondVariante } from './useTacticalFondVariante'
 
 /** Ce que les commandes et le plan lisent : la vue du relief, plus le moyen de changer le fond. */
 export interface TacticalRelief extends ReliefView {
-  /** Le style de fond RETENU par l'utilisateur (la clé du rejeu 2D), avant tout repli : `selected` est celui qui est posé. */
-  style: MapBackgroundVariant
   /** Change et retient le style de fond (la clé du rejeu 2D). */
   setStyle: (style: MapBackgroundVariant) => void
 }
 
-export function useTacticalRelief(playerSlug: string, mapId: string, turns: QuarterTurns): TacticalRelief {
+export function useTacticalRelief(
+  playerSlug: string,
+  mapId: string,
+  turns: QuarterTurns,
+  cut: number | null,
+  onCut: (z: number | null) => void,
+): TacticalRelief {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   const { backgroundStyle, setBackgroundStyle } = useMapViewPreferences(mapId)
   const { planImage, reliefOffered } = useTacticalMapOffers(playerSlug, mapId)
   const planAvailable = !!planImage
   // Le fond VOULU, avant tout échec de lecture : il décide des traits et de ce qu'il faut charger.
   const wanted = resolveBackgroundVariant(backgroundStyle, planAvailable, { available: reliefOffered, failed: false })
-  const [cut, onCut] = useScopedCut(mapId)
   const base = useTacticalFondVariante(playerSlug, mapId)
   // Le fond de base se décode pour être modulé, seulement quand une coupe est choisie sur un fond qui n'est pas le relief.
-  const element = useTacticalBackgroundElement(mapId, base.variante, base.url, reliefOffered && wanted !== 'relief' && cut !== null)
+  const modulation = reliefOffered && wanted !== 'relief' && cut !== null
+  const { element, failed: decodageEnEchec } = useTacticalBackgroundElement(mapId, base.variante, base.url, modulation)
+  // LE FOND DE BASE EST PERDU : il n'a pas pu être décodé, ou son téléchargement est terminé sans image. La coupe ne le module plus, le fond
+  // de base reste posé tel quel et le plan cesse d'attendre.
+  const baseAbsente = modulation && (decodageEnEchec || (base.url === null && !base.pending))
+  useEffect(() => {
+    if (baseAbsente && !decodageEnEchec) console.warn('[relief-view] fond de base indisponible, la coupe ne module plus le fond')
+  }, [baseAbsente, decodageEnEchec])
   const files = useMemo(
     () => (reliefOffered && playerSlug && mapId ? tacticalReliefSource(titleSlug, playerSlug, mapId) : null),
     [reliefOffered, titleSlug, playerSlug, mapId],
@@ -66,6 +76,7 @@ export function useTacticalRelief(playerSlug: string, mapId: string, turns: Quar
     ink,
     baseImage: element,
     baseIsPlan: base.variante === 'plan',
+    baseFailed: baseAbsente,
   })
-  return { ...view, pending: view.pending || base.pending, style: backgroundStyle, setStyle: setBackgroundStyle }
+  return { ...view, pending: view.pending || base.pending, setStyle: setBackgroundStyle }
 }

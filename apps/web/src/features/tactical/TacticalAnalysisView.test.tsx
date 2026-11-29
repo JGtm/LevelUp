@@ -8,7 +8,7 @@
  *     l'ancien calque et la légende estompés sous « Mise à jour… » ; carte hors du filtre → la
  *     dire, sans lecture ; sans carte encore → cadre au rapport par défaut, sans titre ;
  *   - le bandeau (nom de la carte, aide ⓘ, résumé) et le panneau des réglages : la liste « Lecture » (ordre des lectures),
- *     « Joueurs » (« Escouade » grisé sans composition, avec sa raison), « Réapparition » (l'orientation, les calques et la remise à zéro :
+ *     « Joueurs » (« Escouade » cliquable sans composition : il demande le sélecteur de la barre), « Réapparition » (l'orientation, les calques et la remise à zéro :
  *     `TacticalSettingsPanel.test.tsx`) ;
  *   - le bandeau d'état des lectures d'artefact ; les trois états vides en titre seul ;
  *   - la rampe verticale : une unité par lecture, divergente pour les lectures signées.
@@ -113,12 +113,15 @@ function renderVue(
     perimetreEnEchec?: boolean
     coequipiersInconnus?: string[] | null
     coequipiers?: string[]
+    onDemandeComposition?: (enCours: boolean) => void
   } = {},
 ) {
   const { carte = LUE, mapName = 'Ruelles', coequipiers = [], ...reste } = options
   return renderWithProviders(
     <TacticalAnalysisView
       cadre={CADRE_STANDARD}
+      cartes={[]}
+      onCarte={() => {}}
       playerSlug="JGtm"
       carte={carte}
       mapName={mapName}
@@ -273,7 +276,7 @@ describe('TacticalAnalysisView — le bandeau et le panneau des réglages', () =
     expect(titre).toHaveTextContent('Ruelles')
     expect(within(titre).getByRole('button')).toBeInTheDocument()
     expect(screen.getByTestId('tactical-plan-resume')).toHaveTextContent('Morts · Moi')
-    // Le nom accessible dit aussi quand les réglages diffèrent de ceux d'origine (ici, l'orientation retenue pour la carte).
+    // Le nom accessible du bouton dit aussi quand les réglages du plan diffèrent de ceux d'origine ; ici, rien ne diffère.
     const bouton = screen.getByRole('button', { name: /^Réglages du plan/ })
     expect(bouton.textContent).toBe('')
     // Plus de pilule éparpillée dans le bandeau : tout se règle dans le panneau.
@@ -303,38 +306,57 @@ describe('TacticalAnalysisView — le bandeau et le panneau des réglages', () =
   /** Le `qui` de la dernière lecture demandée. */
   const dernierQui = () => (useTacticalRaster.mock.calls.at(-1)?.[2] as { qui: string }).qui
 
-  it('« Joueurs » : Moi choisi, « Escouade » GRISÉ sans composition, avec sa raison, et aucun texte d’attente', () => {
+  it('« Joueurs » : Moi choisi, « Escouade » CLIQUABLE sans composition (son infobulle dit pourquoi), aucun texte d’attente', () => {
     mockRaster({ data: RASTER_NOMINAL })
     renderVue()
     const joueurs = groupe(t.pillPlayers)
     expect(joueurs.getByRole('radio', { name: t.whoMe })).toHaveAttribute('aria-checked', 'true')
     const escouade = joueurs.getByRole('radio', { name: t.whoSquad })
-    expect(escouade).toHaveAttribute('aria-disabled', 'true')
-    expect(escouade.title).toBe(t.settings.reasons.noSquad)
-    fireEvent.click(escouade)
-    expect(dernierQui()).toBe('moi')
-    expect(joueurs.getByRole('radio', { name: t.whoMe })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.queryByTestId('tactical-escouade-attente')).toBeNull()
-  })
-
-  it('« Escouade » AVEC une composition : l’angle s’applique', () => {
-    mockRaster({ data: RASTER_NOMINAL })
-    renderVue({ coequipiers: ['xuid(42)'] })
-    const escouade = groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad })
+    expect(escouade).not.toBeDisabled()
     expect(escouade).not.toHaveAttribute('aria-disabled')
-    fireEvent.click(escouade)
-    expect(escouade).toHaveAttribute('aria-checked', 'true')
-    expect(dernierQui()).toBe('escouade')
+    expect(escouade.title).toBe(t.settings.reasons.noSquad)
+    expect(screen.queryByText(t.planSquadPending)).toBeNull()
   })
 
-  it('« Escouade » retenu PUIS composition vidée : la lecture reste sur « Moi » ; rechoisie, l’angle revient', () => {
+  it('clic sur « Escouade » SANS composition : demande le sélecteur, texte visible, lecture sur « Moi »', () => {
+    mockRaster({ data: RASTER_NOMINAL })
+    const demande = vi.fn()
+    renderVue({ onDemandeComposition: demande })
+    fireEvent.click(groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad }))
+    expect(demande).toHaveBeenLastCalledWith(true)
+    expect(ouvrirLePanneau().getByText(t.planSquadPending)).toBeInTheDocument()
+    expect(groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad })).toHaveAttribute('aria-checked', 'false')
+    expect(dernierQui()).toBe('moi')
+    // Quitter l'angle lève la demande et le texte.
+    fireEvent.click(groupe(t.pillPlayers).getByRole('radio', { name: t.whoOpponents }))
+    expect(demande).toHaveBeenLastCalledWith(false)
+    expect(screen.queryByText(t.planSquadPending)).toBeNull()
+  })
+
+  it('clic sur « Escouade » AVEC une composition : l’angle s’applique, aucune demande', () => {
+    mockRaster({ data: RASTER_NOMINAL })
+    const demande = vi.fn()
+    renderVue({ coequipiers: ['xuid(42)'], onDemandeComposition: demande })
+    fireEvent.click(groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad }))
+    expect(groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad })).toHaveAttribute('aria-checked', 'true')
+    expect(groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad }).title).toBe(t.settings.whoHints.escouade)
+    expect(dernierQui()).toBe('escouade')
+    expect(demande).toHaveBeenLastCalledWith(false)
+    expect(screen.queryByText(t.planSquadPending)).toBeNull()
+  })
+
+  it('« Escouade » demandé PUIS composition choisie : l’angle s’applique sans second clic', () => {
     mockRaster({ data: RASTER_NOMINAL })
     const monter = (coequipiers: string[]) => (
-      <TacticalAnalysisView cadre={CADRE_STANDARD} playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1', 'm2']} coequipiers={coequipiers} />
+      <TacticalAnalysisView cadre={CADRE_STANDARD} cartes={[]} onCarte={() => {}} playerSlug="JGtm" carte={LUE} mapName="Ruelles" locale="fr" t={t} matchIds={['m1', 'm2']} coequipiers={coequipiers} />
     )
-    const vue = renderVue({ coequipiers: ['xuid(42)'] })
+    const vue = renderVue()
     fireEvent.click(groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad }))
+    expect(dernierQui()).toBe('moi')
+    vue.rerender(monter(['xuid(42)']))
     expect(dernierQui()).toBe('escouade')
+    expect(groupe(t.pillPlayers).getByRole('radio', { name: t.whoSquad })).toHaveAttribute('aria-checked', 'true')
+    // Composition vidée dans la barre : la lecture revient sur « Moi », l'angle retenu revient avec la composition.
     vue.rerender(monter([]))
     expect(dernierQui()).toBe('moi')
     vue.rerender(monter(['xuid(42)']))

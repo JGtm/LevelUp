@@ -4,7 +4,6 @@
  * l'origine » du bouton. Sans React : le bouton et le panneau lisent la même chose.
  */
 import type { Locale } from '@/lib/i18n/locale'
-import { DEFAULT_MAP_BACKGROUND_VARIANT } from '@/lib/replay/mapBackgroundVariant'
 
 import type { TacticalText } from './i18n'
 import { LECTURE_REAPPARITIONS, type LectureDuPlan, type ZoneProposee } from './reapparitions.logic'
@@ -13,7 +12,6 @@ import type { ReglagesDuPlan } from './TacticalPlanCard'
 import {
   type TacticalLayerId,
   type TacticalPanelContext,
-  type TacticalSettingId,
 } from './tacticalSettings.logic'
 import type { OrientationReglable } from './useOrientationDuPlan'
 import type { TacticalRelief } from './useTacticalRelief'
@@ -51,25 +49,12 @@ export function contexteDuPanneau(p: TacticalSettingsProps): TacticalPanelContex
     hasZones: p.zonesDisponibles,
     hasMesh: p.relief.floor.state.state === 'ready',
     hasRelief: p.relief.options.includes('relief'),
+    reliefFailed: p.relief.reliefFailed,
+    hasPlan: p.relief.options.includes('plan'),
     squad: p.reglages.escouadeDisponible,
     reapparitions: p.lecture === LECTURE_REAPPARITIONS,
     zoneChosen: p.zoneChoisie,
   }
-}
-
-export const HINT_KEY: Record<TacticalSettingId, keyof TacticalText['settings']['hints']> = {
-  reading: 'reading',
-  held: 'held',
-  who: 'who',
-  lives: 'lives',
-  respawn: 'respawn',
-  background: 'background',
-  floor: 'floor',
-  orient: 'orient',
-  heat: 'heat',
-  killers: 'killers',
-  mates: 'mates',
-  zones: 'zones',
 }
 
 /** Les trois interrupteurs de calque propres à la vue et celui des zones nommées, lus d'une seule forme. */
@@ -82,7 +67,11 @@ export function ecrireCalque(r: ReglagesDuPlan, id: TacticalLayerId, visible: bo
   else r.onCalqueChange(id === 'heat' ? 'chaleur' : id === 'killers' ? 'tueurs' : 'coequipiers', visible)
 }
 
-/** Les réglages diffèrent-ils de ceux d'origine ? C'est ce que dit le point du bouton. */
+/**
+ * Les réglages du plan diffèrent-ils de ceux d'origine ? C'est ce que dit le point du bouton. Les réglages PARTAGÉS avec le rejeu et « Occupation
+ * du terrain » (le fond, l'orientation de la carte) n'en font pas partie : le plan ne les possède pas, ils ne sont ni comptés ici ni remis à
+ * zéro par `remettreLesReglages` (même règle que la remise à zéro du rejeu).
+ */
 export function reglagesModifies(p: TacticalSettingsProps): boolean {
   const { reglages: r } = p
   return (
@@ -91,17 +80,14 @@ export function reglagesModifies(p: TacticalSettingsProps): boolean {
     r.vies !== VIES_VALEURS[0] ||
     r.spawn !== '' ||
     Object.values(calquesVisibles(r)).some((visible) => !visible) ||
-    p.relief.style !== DEFAULT_MAP_BACKGROUND_VARIANT ||
     p.relief.floor.cut !== null ||
-    p.orientation.retained !== null ||
     (p.tenue?.choisie ?? null) !== null
   )
 }
 
+/** La remise à zéro des réglages du plan : lecture, joueurs, vies, calques, coupe, zone tenue. Jamais le fond ni l'orientation, partagés. */
 export function remettreLesReglages(p: TacticalSettingsProps) {
   p.reglages.onReset()
-  p.relief.setStyle('plan')
   p.relief.floor.selectAll()
-  p.orientation.setTurns(null)
   p.tenue?.onChoisir(null)
 }

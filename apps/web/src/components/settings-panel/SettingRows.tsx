@@ -79,13 +79,15 @@ export interface ChoiceOption {
 
 /** Un choix exclusif : le libellé au-dessus, les options en segmenté sur toute la largeur qui reste. */
 export function SegmentedRow({
-  id, active, tip, child = false, label, ariaLabel, options, value, onChange,
+  id, active, tip, child = false, label, ariaLabel, options, value, onChange, note,
 }: RowChrome & {
   label: ReactNode
   ariaLabel: string
   options: readonly ChoiceOption[]
   value: string
   onChange: (value: string) => void
+  /** Une phrase sous les options (un état en attente : « Aucune composition choisie ») ; annoncée poliment. */
+  note?: string | null
 }) {
   return (
     <div
@@ -118,6 +120,11 @@ export function SegmentedRow({
           )
         })}
       </div>
+      {note && (
+        <p role="status" className="text-[11px] text-muted-foreground">
+          {note}
+        </p>
+      )}
     </div>
   )
 }

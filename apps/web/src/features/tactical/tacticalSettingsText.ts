@@ -13,6 +13,8 @@ export function getTacticalSettingsText(m: Formateur) {
   const reasons: Record<TacticalReason, string> = {
     noMesh: m('tactical.settings.reason_no_mesh'),
     noRelief: m('tactical.settings.reason_no_relief'),
+    reliefFailed: m('tactical.settings.reason_relief_failed'),
+    noPlan: m('tactical.settings.reason_no_plan'),
     noZones: m('tactical.settings.reason_no_zones'),
     noForecast: m('tactical.settings.reason_no_forecast'),
     noSquad: m('tactical.settings.reason_no_squad'),
@@ -89,6 +91,7 @@ export function getTacticalSettingsText(m: Formateur) {
       analysis: m('tactical.frame.analysis'),
       analysisOpen: m('tactical.frame.analysis_open'),
       analysisClose: m('tactical.frame.analysis_close'),
+      mapMenu: m('tactical.frame.map_menu'),
     },
   }
 }

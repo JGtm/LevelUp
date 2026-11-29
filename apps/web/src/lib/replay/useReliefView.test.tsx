@@ -339,3 +339,52 @@ describe('la surface en retard : `pending`', () => {
     expect(result.current.pending).toBe(false)
   })
 })
+
+describe('le fond de base perdu : plus d’attente', () => {
+  it('une coupe choisie dont le fond de base a échoué : rien n’est attendu, le fond de base reste posé', () => {
+    const { result } = renderHook(() => useReliefView(options({ cut: 2.2, baseImage: null, baseFailed: true })))
+    expect(result.current.pending).toBe(false)
+    expect(result.current.surface).toBeNull()
+  })
+
+  it('la surface retenue n’est plus montrée une fois le fond de base perdu : le repli est le fond de base', () => {
+    let failed = false
+    const { result, rerender } = renderHook(() => useReliefView(options({ cut: 2.2, baseFailed: failed })))
+    expect(result.current.surface).not.toBeNull()
+    failed = true
+    rerender()
+    expect(result.current.surface).toBeNull()
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('le fond Relief n’a pas besoin du fond de base : un échec du fond de base ne l’attend ni ne le retire', () => {
+    const { result } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief', baseImage: null, baseFailed: true })))
+    expect(result.current.pending).toBe(false)
+    expect(result.current.surface?.image).toBe('canvas-relief')
+  })
+
+  it('le relief offert mais illisible se dit : « reliefFailed », sans être une carte sans relief', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.render.mockReturnValue({ status: 'failed', info: null, frame: null, error: new Error('worker') })
+    const { result } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
+    expect(result.current.reliefFailed).toBe(true)
+    expect(result.current.pending).toBe(false)
+    expect(result.current.options).toEqual(['plan', 'rendu'])
+  })
+
+  it('une carte sans relief offert n’est pas un relief en échec', () => {
+    const { result } = renderHook(() => useReliefView(options({ files: null })))
+    expect(result.current.reliefFailed).toBe(false)
+  })
+
+  it('une lecture de fichiers en échec : repli sur le plan, journalisé UNE fois, plus d’attente', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.files.mockReturnValue(files({ data: null, blob: null, error: new Error('404') }))
+    mocks.render.mockReturnValue({ status: 'idle', info: null, frame: null, error: null })
+    const { result, rerender } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
+    rerender()
+    expect(result.current.pending).toBe(false)
+    expect(result.current.reliefFailed).toBe(true)
+    expect(warn.mock.calls.filter(([m]) => String(m).includes('[relief-view]'))).toHaveLength(1)
+  })
+})

@@ -1,9 +1,10 @@
 /**
  * TacticalSettings — LE BOUTON DES RÉGLAGES DU PLAN et le panneau qu'il ouvre (`TacticalSettingsPanel`). Le bouton est une ICÔNE seule,
  * avec un point quand les réglages diffèrent de ceux d'origine ; il se pose à droite du bandeau du plan.
- * Fermer le panneau rend le focus au bouton.
+ * Fermer le panneau rend le focus au bouton. L'état d'ouverture est celui de la vue (`reglages.panneauOuvert`) : la carte du plan est
+ * remplacée quand la lecture change, le panneau reste ouvert et se repose sous le bouton de la nouvelle carte.
  */
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 
 import { SettingsButton } from '@/components/settings-panel/SettingsButton'
 
@@ -11,14 +12,14 @@ import { reglagesModifies, type TacticalSettingsProps } from './tacticalSettings
 import { TacticalSettingsPanel } from './TacticalSettingsPanel'
 
 export function TacticalSettings(props: TacticalSettingsProps) {
-  const [open, setOpen] = useState(false)
+  const { panneauOuvert: open, onPanneauOuvert: setOpen } = props.reglages
   const buttonRef = useRef<HTMLButtonElement>(null)
   const s = props.t.settings
   const modified = reglagesModifies(props)
   const label = modified ? `${s.button} (${s.buttonDiffers})` : s.button
   return (
     <>
-      <SettingsButton buttonRef={buttonRef} open={open} onToggle={() => setOpen((v) => !v)} label={label} modified={modified} />
+      <SettingsButton buttonRef={buttonRef} open={open} onToggle={() => setOpen(!open)} label={label} modified={modified} />
       {open && (
         <TacticalSettingsPanel
           props={props}

@@ -57,6 +57,11 @@ export interface ReliefViewOptions {
   baseImage: CanvasImageSource | null
   /** Le fond de base est l'image plan (son masque de coupe est celui du plan). */
   baseIsPlan: boolean
+  /**
+   * Le fond de base à moduler est PERDU (son téléchargement ou son décodage a échoué) : la coupe ne peut plus le moduler, le fond de base
+   * reste posé tel quel et rien n'est attendu. À l'appelant de journaliser l'échec. Absent = le fond de base est en route ou là.
+   */
+  baseFailed?: boolean
 }
 
 /** La commande d'étage et la coupe retenue (`null` = « Tout »). */
@@ -93,6 +98,8 @@ export interface ReliefView {
   pending: boolean
   /** Les traits à tracer par-dessus ; `null` = pas de traits. */
   linesLayer: ReliefLinesInput | null
+  /** La carte offre un relief que la lecture ou le calcul a rendu illisible (le repli est posé) : ce n'est pas une carte sans relief. */
+  reliefFailed: boolean
 }
 
 const NO_FLOOR: ViewFloorState = { state: 'none' }
@@ -105,7 +112,7 @@ function linesInkOf(ink: ReliefViewInks): ReliefLinesInk | null {
 }
 
 export function useReliefView(o: ReliefViewOptions): ReliefView {
-  const { files: source, cut, onCut: setCut, style, wanted, planAvailable, turns, ink, baseImage, baseIsPlan } = o
+  const { files: source, cut, onCut: setCut, style, wanted, planAvailable, turns, ink, baseImage, baseIsPlan, baseFailed = false } = o
   const offered = source !== null
   // LES TRAITS SONT ACTIFS SUR LE FOND RELIEF, et seulement sur lui : aucun interrupteur.
   const linesOn = wanted === 'relief'
@@ -131,7 +138,7 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
   const { surface, pending } = useReliefSurface({
     source,
     frame: render.frame,
-    wantsSurface: usable && (selected === 'relief' || cut !== null),
+    wantsSurface: usable && (selected === 'relief' || (cut !== null && !baseFailed)),
     relief: selected === 'relief',
     appliedCut: state.state === 'ready' && cut !== null ? quantizeCut(cut) : null,
     baseImage,
@@ -164,6 +171,7 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
     surface,
     reliefShown: surface !== null && selected === 'relief',
     pending,
+    reliefFailed: offered && failed,
     linesLayer,
   }
 }

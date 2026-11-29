@@ -15,7 +15,7 @@ import { renderWithProviders } from '@/test/render-utils'
 import { getTacticalText } from './i18n'
 import { TacticalReapparitionsPlan } from './TacticalReapparitionsPlan'
 import { REGLAGES } from './test/reglages'
-import { CADRE_STANDARD } from './test/cadre'
+import { CADRE_STANDARD, MENU_CARTES_VIDE } from './test/cadre'
 
 // Une carte HAUTE : 50 x 100 m.
 const FOND = { originX: 0, originY: 100, widthM: 50, heightM: 100 }
@@ -56,6 +56,7 @@ function rendre() {
   return renderWithProviders(
     <TacticalReapparitionsPlan
       cadrePage={CADRE_STANDARD}
+      menuCartes={MENU_CARTES_VIDE}
       t={t}
       locale="fr"
       playerSlug="JGtm"

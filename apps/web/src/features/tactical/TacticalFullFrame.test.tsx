@@ -4,10 +4,10 @@
  * `pleinCadre.logic` (celles du test de non-chevauchement).
  */
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { getTacticalText } from './i18n'
-import { LARGEUR_COLONNE_PX, LARGEUR_RAIL_PX } from './pleinCadre.logic'
+import { boitesDuPleinCadre, LARGEUR_COLONNE_PX, LARGEUR_RAIL_PX } from './pleinCadre.logic'
 import { BoutonsDuCadre, CorpsDeLaVue } from './TacticalFullFrame'
 import { useCadreDeLaPage } from './useCadreDeLaPage'
 
@@ -149,5 +149,65 @@ describe('au plein cadre', () => {
     fireEvent.click(screen.getByRole('button', { name: new RegExp(t.frame.exit) }))
     act(() => screen.getByRole('button', { name: t.frame.enter }).click())
     expect(colonne().className).toContain('hidden')
+  })
+})
+
+/**
+ * Des boîtes RENDUES, pas seulement les constantes : jsdom n'a pas de mise en page, on y simule celle du cadre à partir de ce que le
+ * composant a réellement écrit (la largeur en ligne du rail et de la colonne, la classe `hidden` d'une colonne repliée), la fenêtre
+ * faisant le reste (le plan prend ce qui reste, `flex-1`). Les boîtes lues sont ensuite comparées à celles que `pleinCadre.logic` calcule.
+ */
+describe.each([1280, 1440, 1920])('les boîtes rendues à %i px', (largeur) => {
+  const HAUTEUR = 900
+  const MARGE = 12
+
+  type Boite = { left: number; top: number; width: number; height: number }
+  const recouvrent = (a: Boite, b: Boite) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height
+
+  /** La mise en page du corps : ses enfants en ligne, dans la marge du cadre, les largeurs prises à leur style rendu. */
+  function simuler(): { plan: Boite; rail: Boite; poignee: Boite; colonne: Boite | null } {
+    const enfants = Array.from(corps().children) as HTMLElement[]
+    const [plan, rail, laColonne] = enfants
+    const largeurDe = (el: HTMLElement) => (el.className.includes('hidden') ? 0 : parseFloat(el.style.width || '0'))
+    const interieur = largeur - 2 * MARGE
+    const wRail = largeurDe(rail)
+    const wColonne = largeurDe(laColonne)
+    const wPlan = interieur - wRail - wColonne
+    const haut = { top: MARGE, height: HAUTEUR - 2 * MARGE }
+    const boites = new Map<Element, Boite>([
+      [plan, { left: MARGE, width: wPlan, ...haut }],
+      [rail, { left: MARGE + wPlan, width: wRail, ...haut }],
+      [laColonne, { left: MARGE + wPlan + wRail, width: wColonne, ...haut }],
+    ])
+    for (const [el, b] of boites) {
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ ...b, x: b.left, y: b.top, right: b.left + b.width, bottom: b.top + b.height, toJSON: () => ({}) })
+    }
+    const poignee = screen.getByTestId('tactical-colonne-poignee')
+    const r = (el: Element) => el.getBoundingClientRect()
+    return {
+      plan: r(plan),
+      rail: r(rail),
+      poignee: { left: r(rail).left, top: r(rail).top + 8, width: r(rail).width, height: parseFloat(poignee.style.height) },
+      colonne: wColonne > 0 ? r(laColonne) : null,
+    }
+  }
+
+  it.each([true, false])('colonne ouverte : %s — le plan, le rail et la colonne se suivent sans se couvrir, comme le calcule la logique', (ouverte) => {
+    render(<Banc />)
+    fireEvent.click(screen.getByRole('button', { name: t.frame.enter }))
+    if (ouverte) fireEvent.click(screen.getByRole('button', { name: t.frame.analysis }))
+    const vu = simuler()
+    const attendu = boitesDuPleinCadre({ largeur, hauteur: HAUTEUR }, ouverte)
+    expect(vu.plan).toMatchObject({ left: attendu.plan.left, width: attendu.plan.width })
+    expect(vu.rail).toMatchObject({ left: attendu.rail.left, width: attendu.rail.width })
+    expect(vu.colonne === null ? null : { left: vu.colonne.left, width: vu.colonne.width }).toEqual(
+      attendu.colonne ? { left: attendu.colonne.left, width: attendu.colonne.width } : null,
+    )
+    expect(recouvrent(vu.plan, vu.rail)).toBe(false)
+    if (vu.colonne) expect(recouvrent(vu.rail, vu.colonne)).toBe(false)
+    // Le bouton de repli : dans le rail, jamais sur le plan, qui porte la légende, le pavé de zoom et le bouton des réglages.
+    expect(recouvrent(vu.poignee, vu.plan)).toBe(false)
+    expect(vu.poignee.left).toBeGreaterThanOrEqual(vu.rail.left)
+    expect(vu.poignee.left + vu.poignee.width).toBeLessThanOrEqual(vu.rail.left + vu.rail.width)
   })
 })

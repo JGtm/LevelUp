@@ -47,7 +47,20 @@ export interface TacticalFilterBarProps {
   setScope: (patch: Partial<TacticalScope>) => void
   /** Liste du sélecteur de composition, annuaire des xuids et xuid du joueur consulté. */
   composition: Pick<CompositionOptions, 'options' | 'annuaire' | 'joueurXuid'>
+  /** L'angle « Escouade » demandé sans composition (`DemandeDeComposition`). */
+  demandeComposition: DemandeDeComposition
 }
+
+/**
+ * DemandeDeComposition — l'angle « Escouade » cliqué sans composition. `compteur` : chaque clic est
+ * une nouvelle demande d'ouverture du sélecteur ; `enCours` : la demande vaut pour la carte
+ * affichée et l'angle n'a pas été quitté.
+ */
+export interface DemandeDeComposition {
+  compteur: number
+  enCours: boolean
+}
+
 
 export function TacticalFilterBar({
   playerSlug,
@@ -56,6 +69,7 @@ export function TacticalFilterBar({
   scope,
   setScope,
   composition,
+  demandeComposition,
 }: TacticalFilterBarProps) {
   // L'état committed du hook EST le scope d'URL : une seule vérité, donc le retour
   // navigateur remet les pills ET les requêtes dans le même mouvement.
@@ -107,6 +121,7 @@ export function TacticalFilterBar({
         sessions={dispo}
         avecComposition={avecComposition}
         composition={composition}
+        demandeComposition={demandeComposition}
         playerSlug={playerSlug}
       />
     ),
@@ -156,6 +171,7 @@ function BarreExtras({
   avecComposition,
   sessions,
   composition,
+  demandeComposition,
 }: {
   playerSlug: string
   locale: Locale
@@ -165,6 +181,7 @@ function BarreExtras({
   avecComposition: boolean
   sessions: readonly SessionOption[]
   composition: TacticalFilterBarProps['composition']
+  demandeComposition: DemandeDeComposition
 }) {
   // Les sessions proposées SUIVENT la composition : escouade dès qu'un coéquipier
   // est choisi, solo sinon (même mécanique que la barre de l'Escouade).
@@ -236,6 +253,7 @@ function BarreExtras({
         scope={scope}
         setScope={setScope}
         composition={composition}
+        demandeComposition={demandeComposition}
       />
     </>
   )
@@ -249,6 +267,9 @@ function BarreExtras({
  * et les escouades enregistrées. Laisser le popover offrir l'annuaire distant, le repli Xbox ou la
  * saisie libre revenait à accepter un nom pour le refuser une seconde plus tard, la grille bloquée
  * sur « Coéquipier introuvable ».
+ *
+ * MIS EN AVANT tant qu'une demande (angle « Escouade » cliqué) attend une composition : l'anneau et l'ouverture du popover désignent le
+ * contrôle à régler.
  */
 function SelecteurDeComposition({
   playerSlug,
@@ -257,6 +278,7 @@ function SelecteurDeComposition({
   scope,
   setScope,
   composition,
+  demandeComposition,
 }: {
   playerSlug: string
   locale: Locale
@@ -264,13 +286,19 @@ function SelecteurDeComposition({
   scope: TacticalScope
   setScope: (patch: Partial<TacticalScope>) => void
   composition: TacticalFilterBarProps['composition']
+  demandeComposition: DemandeDeComposition
 }) {
   const lignes = useMemo(() => lignesDeLaComposition(scope.coequipiers, composition.annuaire), [
     scope.coequipiers,
     composition.annuaire,
   ])
+  const misEnAvant = demandeComposition.enCours && scope.coequipiers.length === 0
   return (
-    <div className="flex items-center gap-1.5 rounded-md" data-testid="tactical-composition">
+    <div
+      className={`flex items-center gap-1.5 rounded-md ${misEnAvant ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''}`}
+      data-testid="tactical-composition"
+      data-mis-en-avant={misEnAvant || undefined}
+    >
       <span className="shrink-0 text-xs font-medium text-muted-foreground">{t.squadLabel}</span>
       <SquadCompositionPicker
         playerSlug={playerSlug}
@@ -282,6 +310,7 @@ function SelecteurDeComposition({
         currentPlayerXuid={composition.joueurXuid}
         sources={SOURCES_COEQUIPIERS}
         allowFreeInput={false}
+        openRequest={demandeComposition.compteur}
       />
     </div>
   )

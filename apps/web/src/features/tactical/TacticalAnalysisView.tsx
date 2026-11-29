@@ -22,12 +22,13 @@
  * s'ÉCARTE par un re-clic sur elle, un clic loin de toute cellule, ou Échap (sans mort choisie) ; elle
  * ne revient alors qu'au changement de carte, de lecture, de joueurs, de réapparition ou de vies.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
-import type { TacticalContribution, TacticalRaster } from '@/lib/api/types'
+import type { TacticalContribution, TacticalMapCard, TacticalRaster } from '@/lib/api/types'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { useDismissable } from '@/lib/hooks/useDismissable'
 import type { Locale } from '@/lib/i18n/locale'
+import { useScopedCut } from '@/lib/replay/useScopedCut'
 
 import { carteLue, type CarteEffective } from './cockpit.logic'
 import type { TacticalText } from './i18n'
@@ -38,7 +39,9 @@ import { TacticalZoneCard } from './TacticalZoneCard'
 import { classeRelecture, etatLecture, questionServie } from './tacticalLecture.logic'
 import { CorpsDeLaVue } from './TacticalFullFrame'
 import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import type { MenuDesCartes } from './TacticalMenuDesCartes'
 import type { CadreDeLaPage } from './useCadreDeLaPage'
+import type { MemoireDuCadrage } from './useCadrageDuPlan'
 import { basculerChoix } from './tueurs.logic'
 import { trouveCellule, type TacticalQuestion, type TacticalQui } from './tacticalView.logic'
 import { VIES_PAR_DEFAUT, viesEffectives, viesPostees, type TacticalVies } from './vies.logic'
@@ -71,8 +74,16 @@ export interface TacticalAnalysisViewProps {
   perimetreEnEchec?: boolean
   /** Les coéquipiers INTROUVABLES quand la composition est impossible, `null` sinon. */
   coequipiersInconnus?: string[] | null
+  /**
+   * L'angle « Escouade » est demandé sans composition (`true`) ou quitté pour un autre angle (`false`) : la page amène au sélecteur de
+   * composition de la barre.
+   */
+  onDemandeComposition?: (enCours: boolean) => void
   /** Le plein cadre et la colonne d'analyse repliable, tenus par la page (la vue est recréée à chaque carte). */
   cadre: CadreDeLaPage
+  /** Les cartes jouées (celles de la colonne des cartes) et le geste qui en choisit une : le nom de la carte les propose au plein cadre. */
+  cartes: readonly TacticalMapCard[]
+  onCarte: (mapId: string) => void
 }
 
 export function TacticalAnalysisView({
@@ -86,9 +97,13 @@ export function TacticalAnalysisView({
   perimetreEnRelecture = false,
   perimetreEnEchec = false,
   coequipiersInconnus = null,
+  onDemandeComposition,
   cadre,
+  cartes,
+  onCarte,
 }: TacticalAnalysisViewProps) {
-  const reglages = useReglages(coequipiers)
+  const menuCartes = useMemo<MenuDesCartes>(() => ({ cartes, carteActive: carte.mapId, onSelect: onCarte }), [cartes, carte.mapId, onCarte])
+  const reglages = useReglages(coequipiers, onDemandeComposition, carte.mapId)
   const { question, qui, spawn } = reglages
   const spawnForecast = useCapability('spawn_forecast')
   // Un titre sans `spawn_forecast` ne demande jamais « Toutes les vies » (le serveur la refuserait).
@@ -168,6 +183,7 @@ export function TacticalAnalysisView({
         inconnus={coequipiersInconnus}
         reglages={{ ...reglagesDuPlan, grappes: lectureAffichee?.grappes ?? [] }}
         cadre={cadre}
+        menuCartes={menuCartes}
       />
     )
   }
@@ -204,6 +220,7 @@ export function TacticalAnalysisView({
           vue={vue}
           etatSequence={etatSequence}
           cadre={cadre}
+          menuCartes={menuCartes}
         />
       }
       colonne={
@@ -232,25 +249,40 @@ export function TacticalAnalysisView({
 const CALQUES_D_ORIGINE = { zones: true, chaleur: true, tueurs: true, coequipiers: true }
 
 /**
- * useReglages — l'état des réglages du plan que la vue tient (le fond, l'étage et l'orientation vivent dans `useTacticalRelief`).
+ * useReglages — l'état des réglages du plan que la vue tient : ce qui doit survivre au remplacement de la carte du plan quand la lecture
+ * change (le panneau ouvert, la coupe par étage, le cadrage) autant que les réglages eux-mêmes. Le fond et l'orientation, partagés avec le
+ * rejeu, ne sont pas ici.
  *
- * « Escouade » SANS COMPOSITION (rien de choisi, ou composition vidée dans la barre) : le segment est grisé, et la lecture reste sur
- * « Moi » plutôt que d'envoyer un axe que le serveur refuse (arbitrage du 2026-09-06 : l'angle Escouade est la composition choisie,
- * jamais les coéquipiers de chaque match). Un « Escouade » retenu avant que la composition soit vidée revient quand elle est rechoisie.
+ * « Escouade » SANS COMPOSITION (rien de choisi, ou composition vidée dans la barre) : la lecture reste sur « Moi » plutôt que d'envoyer un
+ * axe que le serveur refuse (arbitrage du 2026-09-06 : l'angle Escouade est la composition choisie, jamais les coéquipiers de chaque
+ * match). Le clic est retenu et signalé (`onDemandeComposition`) : la page ouvre le sélecteur, et l'angle s'applique dès qu'une composition
+ * est choisie.
  */
-function useReglages(coequipiers: readonly string[]): Omit<ReglagesDuPlan, 'grappes'> {
+function useReglages(
+  coequipiers: readonly string[],
+  onDemandeComposition: ((enCours: boolean) => void) | undefined,
+  mapId: string,
+): Omit<ReglagesDuPlan, 'grappes'> {
   const [question, setQuestion] = useState<TacticalQuestion>('morts')
   const [qui, setQui] = useState<TacticalQui>('moi')
   const [spawn, setSpawn] = useState('')
   const [vies, setVies] = useState<TacticalVies>(VIES_PAR_DEFAUT)
   const [calques, setCalques] = useState(CALQUES_D_ORIGINE)
+  const [panneauOuvert, setPanneauOuvert] = useState(false)
+  const [coupe, setCoupe] = useScopedCut(mapId)
+  const memoireDuCadrage = useRef<MemoireDuCadrage['current']>(null)
   const escouadeDisponible = coequipiers.length > 0
+  const escouadeEnAttente = qui === 'escouade' && !escouadeDisponible
   return {
     question,
     onQuestionChange: setQuestion,
-    qui: qui === 'escouade' && !escouadeDisponible ? 'moi' : qui,
-    onQuiChange: setQui,
+    qui: escouadeEnAttente ? 'moi' : qui,
+    onQuiChange: (valeur) => {
+      setQui(valeur)
+      onDemandeComposition?.(valeur === 'escouade' && !escouadeDisponible)
+    },
     escouadeDisponible,
+    escouadeEnAttente,
     spawn,
     onSpawnChange: setSpawn,
     vies,
@@ -267,12 +299,18 @@ function useReglages(coequipiers: readonly string[]): Omit<ReglagesDuPlan, 'grap
     tueursVisibles: calques.tueurs,
     coequipiersVisibles: calques.coequipiers,
     onCalqueChange: (calque, visible) => setCalques((c) => ({ ...c, [calque]: visible })),
+    panneauOuvert,
+    onPanneauOuvert: setPanneauOuvert,
+    coupe,
+    onCoupe: setCoupe,
+    memoireDuCadrage,
     onReset: () => {
       setQuestion('morts')
       setQui('moi')
       setSpawn('')
       setVies(VIES_PAR_DEFAUT)
       setCalques(CALQUES_D_ORIGINE)
+      onDemandeComposition?.(false)
     },
   }
 }

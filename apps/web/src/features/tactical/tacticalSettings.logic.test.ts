@@ -23,6 +23,8 @@ const TOUT: TacticalPanelContext = {
   hasZones: true,
   hasMesh: true,
   hasRelief: true,
+  reliefFailed: false,
+  hasPlan: true,
   squad: true,
   reapparitions: false,
   zoneChosen: true,
@@ -87,7 +89,7 @@ describe('la disponibilité : jamais masqué, toujours une raison quand c’est 
 
   it('chaque raison a sa phrase, en français et en anglais, d’une seule phrase', () => {
     const raisons: TacticalReason[] = [
-      'noMesh', 'noRelief', 'noZones', 'noForecast', 'noSquad', 'otherReading', 'readingNoLayer', 'readingDrawsZones', 'needsReappReading', 'noZoneChosen',
+      'noMesh', 'noRelief', 'reliefFailed', 'noPlan', 'noZones', 'noForecast', 'noSquad', 'otherReading', 'readingNoLayer', 'readingDrawsZones', 'needsReappReading', 'noZoneChosen',
     ]
     for (const locale of ['fr', 'en'] as const) {
       const t = getTacticalText(locale)
@@ -102,16 +104,19 @@ describe('la disponibilité : jamais masqué, toujours une raison quand c’est 
 })
 
 describe('les options indisponibles d’un choix', () => {
-  it('Escouade sans composition, Relief sans relief, Réapparitions adverses sans titre qui les mesure', () => {
-    expect(optionReason('who', 'escouade', sans({ squad: false }))).toBe('noSquad')
+  it('Relief sans relief, Plan sans image de plan, Réapparitions adverses sans titre qui les mesure', () => {
     expect(optionReason('background', 'relief', sans({ hasRelief: false }))).toBe('noRelief')
+    expect(optionReason('background', 'plan', sans({ hasPlan: false }))).toBe('noPlan')
     expect(optionReason('reading', 'reapparitions_adverses', sans({ forecast: false }))).toBe('noForecast')
   })
 
-  it('tout le reste reste choisissable', () => {
-    expect(optionReason('who', 'moi', sans({ squad: false }))).toBeUndefined()
-    expect(optionReason('who', 'escouade', TOUT)).toBeUndefined()
-    expect(optionReason('background', 'plan', sans({ hasRelief: false }))).toBeUndefined()
+  it('un relief offert mais illisible dit sa vraie raison, pas « pas de relief »', () => {
+    expect(optionReason('background', 'relief', sans({ hasRelief: false, reliefFailed: true }))).toBe('reliefFailed')
+  })
+
+  it('tout le reste reste choisissable : « Escouade » aussi, le clic ouvre le sélecteur de la barre', () => {
+    expect(optionReason('background', 'plan', TOUT)).toBeUndefined()
+    expect(optionReason('background', 'rendu', sans({ hasRelief: false, hasPlan: false }))).toBeUndefined()
     expect(optionReason('reading', 'morts', sans({ forecast: false }))).toBeUndefined()
   })
 })

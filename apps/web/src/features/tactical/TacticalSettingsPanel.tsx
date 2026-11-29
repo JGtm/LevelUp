@@ -19,8 +19,8 @@ import { ListRow, RubricHeader, SegmentedRow, SwitchRow, type ChoiceOption } fro
 import { SettingsPanelFooter } from '@/components/settings-panel/SettingsPanelFooter'
 import { SettingsPanelShell } from '@/components/settings-panel/SettingsPanelShell'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
-import { useAnchoredPanel } from '@/features/match-replay/settings/useAnchoredPanel'
 import { useDismissable } from '@/lib/hooks/useDismissable'
+import { useAnchoredPanel } from '@/lib/layout/useAnchoredPanel'
 import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import type { QuarterTurns } from '@/lib/replay/orientation'
 
@@ -32,7 +32,6 @@ import {
   calquesVisibles,
   contexteDuPanneau,
   ecrireCalque,
-  HINT_KEY,
   remettreLesReglages,
   type TacticalSettingsProps,
 } from './tacticalSettingsModel'
@@ -137,7 +136,7 @@ function Rubric({ rubric, props, ctx }: { rubric: TacticalRubricId; props: Tacti
 function chrome(row: TacticalRowDef, props: TacticalSettingsProps, ctx: TacticalPanelContext) {
   const a = availability(row.id, ctx)
   const s = props.t.settings
-  return { id: row.id, active: a.active, tip: a.reason ? s.reasons[a.reason] : s.hints[HINT_KEY[row.id]], child: row.child === true }
+  return { id: row.id, active: a.active, tip: a.reason ? s.reasons[a.reason] : s.hints[row.id], child: row.child === true }
 }
 
 function Row({ row, props, ctx }: { row: TacticalRowDef; props: TacticalSettingsProps; ctx: TacticalPanelContext }): ReactNode {
@@ -171,9 +170,10 @@ function Row({ row, props, ctx }: { row: TacticalRowDef; props: TacticalSettings
           options={(['moi', 'escouade', 'adv'] as const).map((value) => ({
             value,
             label: { moi: t.whoMe, escouade: t.whoSquad, adv: t.whoOpponents }[value],
-            hint: t.settings.whoHints[value],
-            unavailable: optionRaison(t, 'who', value, ctx),
+            // « Escouade » sans composition reste cliquable : le clic ouvre le sélecteur de la barre, et l'infobulle dit pourquoi.
+            hint: value === 'escouade' && !ctx.squad ? t.settings.reasons.noSquad : t.settings.whoHints[value],
           }))}
+          note={reglages.escouadeEnAttente ? t.planSquadPending : null}
           onChange={(value) => reglages.onQuiChange(value as ReglagesDuPlan['qui'])}
         />
       )
@@ -215,7 +215,7 @@ function Row({ row, props, ctx }: { row: TacticalRowDef; props: TacticalSettings
 
 type Chrome = ReturnType<typeof chrome>
 
-function optionRaison(t: TacticalText, id: 'reading' | 'who' | 'background', value: string, ctx: TacticalPanelContext): string | undefined {
+function optionRaison(t: TacticalText, id: 'reading' | 'background', value: string, ctx: TacticalPanelContext): string | undefined {
   const reason = optionReason(id, value, ctx)
   return reason ? t.settings.reasons[reason] : undefined
 }

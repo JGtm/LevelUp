@@ -29,6 +29,7 @@ import { TacticalReapparitionsPlan } from './TacticalReapparitionsPlan'
 import { ESTOMPE } from './tacticalLecture.logic'
 import { CorpsDeLaVue } from './TacticalFullFrame'
 import type { ReglagesDuPlan } from './TacticalPlanCard'
+import type { MenuDesCartes } from './TacticalMenuDesCartes'
 import type { CadreDeLaPage } from './useCadreDeLaPage'
 
 export interface TacticalReapparitionsViewProps {
@@ -48,6 +49,8 @@ export interface TacticalReapparitionsViewProps {
   reglages: ReglagesDuPlan
   /** Le plein cadre et la colonne repliable, tenus par la page. */
   cadre: CadreDeLaPage
+  /** Les cartes jouées, pour le menu du nom de la carte au plein cadre. */
+  menuCartes: MenuDesCartes
 }
 
 export function TacticalReapparitionsView({
@@ -63,6 +66,7 @@ export function TacticalReapparitionsView({
   inconnus,
   reglages,
   cadre,
+  menuCartes,
 }: TacticalReapparitionsViewProps) {
   const [choisie, setChoisie] = useState<number | null>(null)
   const lue = etat === 'pret' || etat === 'relecture' ? lecture : undefined
@@ -107,6 +111,7 @@ export function TacticalReapparitionsView({
           onChoisir={setChoisie}
           plan={plan}
           cadrePage={cadre}
+          menuCartes={menuCartes}
         />
       }
       colonne={

@@ -41,7 +41,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { carteEffective, titreDeLaCarte, VARIABLES_COCKPIT } from './cockpit.logic'
 import { getTacticalText, type TacticalText } from './i18n'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
-import { TacticalFilterBar } from './TacticalFilterBar'
+import { TacticalFilterBar, type DemandeDeComposition } from './TacticalFilterBar'
 import { TacticalMapsColumn } from './TacticalMapsColumn'
 import { useCadreDeLaPage } from './useCadreDeLaPage'
 import { useTacticalMaps, useTacticalMatchIDs } from './queries'
@@ -75,6 +75,7 @@ export function TacticalPage() {
   const effective = useMemo(() => carteEffective(scope.carte, listeDesCartes), [scope.carte, listeDesCartes])
   const connues = useCartesConnues(p.cartes)
   const nom = titreDeLaCarte(effective, p.cartes, connues, t.planTitleOutsideFilter)
+  const demande = useDemandeDeComposition(effective.mapId)
 
   return (
     <>
@@ -87,6 +88,7 @@ export function TacticalPage() {
           scope={scope}
           setScope={setScope}
           composition={p.compositionOptions}
+          demandeComposition={demande.etat}
         />
       </div>
       <div
@@ -121,11 +123,39 @@ export function TacticalPage() {
           perimetreEnRelecture={p.perimetreEnRelecture}
           perimetreEnEchec={p.perimetreEnEchec}
           coequipiersInconnus={p.compositionImpossible ? p.composition.inconnus : null}
+          onDemandeComposition={demande.signaler}
           cadre={cadre}
+          cartes={p.cartes}
+          onCarte={(mapId) => setScope({ carte: mapId })}
         />
       </div>
     </>
   )
+}
+
+/**
+ * useDemandeDeComposition — l'angle « Escouade » cliqué sans composition amène au sélecteur de la
+ * barre. Chaque clic est une nouvelle demande (le compteur rouvre le sélecteur même au second clic) ;
+ * la demande tombe quand un autre angle est choisi, et AU CHANGEMENT DE CARTE : la vue, recréée
+ * (`key` = la carte), revient sur « Moi » sans demande — un seul état, celui de la vue affichée.
+ * Remise à zéro PENDANT LE RENDU (patron React « adjusting state when a prop changes ») : un effet
+ * laisserait un rendu avec l'anneau de l'ancienne carte.
+ */
+function useDemandeDeComposition(carte: string): {
+  etat: DemandeDeComposition
+  signaler: (enCours: boolean) => void
+} {
+  const [demande, setDemande] = useState({ compteur: 0, enCours: false, carte })
+  let etat = demande
+  if (demande.carte !== carte) {
+    etat = { ...demande, enCours: false, carte }
+    setDemande(etat)
+  }
+  return {
+    etat: { compteur: etat.compteur, enCours: etat.enCours },
+    signaler: (enCours) =>
+      setDemande((d) => ({ compteur: enCours ? d.compteur + 1 : d.compteur, enCours, carte: d.carte })),
+  }
 }
 
 /**

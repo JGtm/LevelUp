@@ -17,8 +17,9 @@ import { calloutLabel } from '@/lib/replay/calloutsPaint'
 import { peindreLePlan } from './planPaint'
 import { ouvrirLePanneau } from './test/panneau'
 import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { AvecReglages } from './test/AvecReglages'
 import { REGLAGES } from './test/reglages'
-import { CADRE_STANDARD } from './test/cadre'
+import { CADRE_STANDARD, MENU_CARTES_VIDE } from './test/cadre'
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./queries', async (importOriginal) => {
@@ -58,8 +59,11 @@ const ZONES: NonNullable<TacticalRaster['zones']> = [
 
 function rendre(lecture: TacticalRaster, reglages: ReglagesDuPlan = REGLAGES) {
   return renderWithProviders(
+    <AvecReglages base={reglages}>
+      {(r) => (
     <TacticalPlanCard
       cadre={CADRE_STANDARD}
+      menuCartes={MENU_CARTES_VIDE}
       t={t}
       locale="fr"
       playerSlug="JGtm"
@@ -70,7 +74,7 @@ function rendre(lecture: TacticalRaster, reglages: ReglagesDuPlan = REGLAGES) {
       etat="pret"
       inconnus={null}
       etiquette={null}
-      reglages={reglages}
+      reglages={r}
       selected={null}
       onPointSelect={() => {}}
       contributions={[]}
@@ -78,7 +82,9 @@ function rendre(lecture: TacticalRaster, reglages: ReglagesDuPlan = REGLAGES) {
       onSurvol={() => {}}
       choisie={null}
       onChoisir={() => {}}
-    />,
+    />
+      )}
+    </AvecReglages>,
   )
 }
 

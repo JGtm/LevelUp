@@ -21,13 +21,17 @@ import { peindreLePlan } from './planPaint'
 import { canvasDuRelief, donneesDuRelief, rendreLaDemande, sidecarDuRelief, ZONES_A_HAUTEUR } from './test/reliefPlan'
 import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
 import { groupe, ouvrirLePanneau } from './test/panneau'
+import { AvecReglages } from './test/AvecReglages'
 import { REGLAGES } from './test/reglages'
-import { CADRE_STANDARD } from './test/cadre'
+import { CADRE_STANDARD, MENU_CARTES_VIDE } from './test/cadre'
 
 const mocks = vi.hoisted(() => ({
   sidecar: { value: undefined as unknown },
   files: vi.fn(),
   render: vi.fn(),
+  /** Le fond de base posé (l'image qui se télécharge) et son décodage : par défaut, là et décodé. */
+  image: vi.fn(),
+  base: vi.fn(),
 }))
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
@@ -36,14 +40,14 @@ vi.mock('./queries', async (importOriginal) => {
   return {
     ...actual,
     useTacticalMapBackgroundFrame: () => null,
-    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond-plan', variante: 'plan', pending: false }),
+    useTacticalMapBackgroundImage: () => mocks.image(),
     useTacticalMapPlanImage: () => ({ planImage: 'plan.webp', pending: false }),
     useTacticalMapBackgroundSidecarQuery: () => ({ data: mocks.sidecar.value, isPending: false }),
   }
 })
 vi.mock('./queriesRelief', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./queriesRelief')>()),
-  useTacticalBackgroundElement: () => 'image-du-fond',
+  useTacticalBackgroundElement: () => mocks.base(),
 }))
 vi.mock('@/lib/replay/reliefQueries', () => ({ useReliefFiles: mocks.files }))
 vi.mock('@/lib/replay/useReliefRender', () => ({ useReliefRender: mocks.render }))
@@ -86,8 +90,11 @@ function carte({ relief = true, donnees = donneesDuRelief() as ReturnType<typeof
 
 function rendre(reglages: ReglagesDuPlan = REGLAGES) {
   return renderWithProviders(
+    <AvecReglages base={reglages}>
+      {(r) => (
     <TacticalPlanCard
       cadre={CADRE_STANDARD}
+      menuCartes={MENU_CARTES_VIDE}
       t={t}
       locale="fr"
       playerSlug="JGtm"
@@ -98,7 +105,7 @@ function rendre(reglages: ReglagesDuPlan = REGLAGES) {
       etat="pret"
       inconnus={null}
       etiquette={null}
-      reglages={reglages}
+      reglages={r}
       selected={null}
       onPointSelect={() => {}}
       contributions={[]}
@@ -106,7 +113,9 @@ function rendre(reglages: ReglagesDuPlan = REGLAGES) {
       onSurvol={() => {}}
       choisie={null}
       onChoisir={() => {}}
-    />,
+    />
+      )}
+    </AvecReglages>,
   )
 }
 
@@ -125,6 +134,8 @@ const volumesPeints = () => dernierePeinture().zones.map((z) => z.volumeIndex)
 beforeEach(() => {
   window.localStorage.clear()
   mocks.files.mockReset()
+  mocks.image.mockReset().mockReturnValue({ url: 'blob:fond-plan', variante: 'plan', pending: false })
+  mocks.base.mockReset().mockReturnValue({ element: 'image-du-fond', failed: false })
   mocks.render.mockReset().mockImplementation((_data, _blob, request) => rendreLaDemande(request))
   carte()
   vi.spyOn(HTMLCanvasElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
@@ -396,5 +407,52 @@ describe('l’attente d’un étage : le plan précédent reste posé, atténué
     for (const el of screen.getByTestId('tactical-plan-frame').querySelectorAll('.animate-pulse')) {
       expect(el.className).toContain('motion-reduce:animate-none')
     }
+  })
+})
+
+describe('l’attente ne reste jamais bloquée : le fond de base perdu', () => {
+  const etage = () => groupe('Étage')
+  const occupee = () => screen.getByTestId('tactical-plan-frame').closest('[aria-busy]')
+
+  it('le fond de base ne se décode pas : la coupe ne le module plus, plus d’attente, la carte n’est plus occupée', () => {
+    mocks.base.mockReturnValue({ element: null, failed: true })
+    rendre()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 1' }))
+    expect(screen.queryByTestId('tactical-analysis-updating')).toBeNull()
+    expect(occupee()).toHaveAttribute('aria-busy', 'false')
+    // Le fond de base reste posé tel quel : ni toile modulée, ni image cachée.
+    expect(screen.queryByTestId('tactical-plan-surface')).toBeNull()
+    expect(screen.getByTestId('tactical-plan-frame').querySelector('img')).not.toHaveStyle({ visibility: 'hidden' })
+  })
+
+  it('le fond de base n’a pas pu être téléchargé : même repli, journalisé UNE fois', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.base.mockReturnValue({ element: null, failed: false })
+    mocks.image.mockReturnValue({ url: null, variante: 'plan', pending: false })
+    rendre()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 1' }))
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 2' }))
+    expect(screen.queryByTestId('tactical-analysis-updating')).toBeNull()
+    expect(occupee()).toHaveAttribute('aria-busy', 'false')
+    expect(warn.mock.calls.filter(([m]) => String(m).includes('fond de base indisponible'))).toHaveLength(1)
+  })
+
+  it('le fond de base se télécharge encore : l’attente est annoncée, sans rien journaliser', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.base.mockReturnValue({ element: null, failed: false })
+    mocks.image.mockReturnValue({ url: null, variante: 'plan', pending: true })
+    rendre()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 1' }))
+    expect(screen.getByTestId('tactical-analysis-updating')).toBeInTheDocument()
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('le relief lui-même illisible : le plan est posé, plus d’attente', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.render.mockReset().mockReturnValue({ status: 'failed', info: null, frame: null, error: new Error('worker') })
+    rendre()
+    fireEvent.click(groupe('Fond').getByRole('radio', { name: 'Relief' }))
+    expect(screen.queryByTestId('tactical-analysis-updating')).toBeNull()
+    expect(occupee()).toHaveAttribute('aria-busy', 'false')
   })
 })

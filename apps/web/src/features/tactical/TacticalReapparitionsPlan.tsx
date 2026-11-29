@@ -35,6 +35,7 @@ import {
   type ZoneProposee,
 } from './reapparitions.logic'
 import { BoutonsDuCadre } from './TacticalFullFrame'
+import { TacticalMenuDesCartes, type MenuDesCartes } from './TacticalMenuDesCartes'
 import { nomDeLEtage } from './reliefPlan.logic'
 import { TacticalSettings } from './TacticalSettings'
 import type { CadreDeLaPage } from './useCadreDeLaPage'
@@ -68,6 +69,8 @@ export interface TacticalReapparitionsPlanProps {
   reglages: ReglagesDuPlan
   /** Le plein cadre et la colonne repliable, tenus par la page. */
   cadrePage: CadreDeLaPage
+  /** Les cartes jouées : au plein cadre, le nom de la carte les propose. */
+  menuCartes: MenuDesCartes
   zonesProposees: readonly ZoneProposee[]
   choisie: number | null
   onChoisir: (volumeIndex: number | null) => void
@@ -87,6 +90,7 @@ export function TacticalReapparitionsPlan({
   zones,
   reglages,
   cadrePage,
+  menuCartes,
   zonesProposees,
   choisie,
   onChoisir,
@@ -110,7 +114,7 @@ export function TacticalReapparitionsPlan({
   const cadrage = cadrageDuFond(scene, fenetre, turns)
   const cadre = useMemo(() => cadreDeLaCouche(cadreFond, lue?.bornes), [cadreFond, lue?.bornes])
   // LE RELIEF ET LA COUPE PAR ÉTAGE : le fond les suit, et les zones nommées (teinte et étiquettes) portent une hauteur.
-  const relief = useTacticalRelief(playerSlug, mapId, turns)
+  const relief = useTacticalRelief(playerSlug, mapId, turns, reglages.coupe, reglages.onCoupe)
   const zonesCoupees = useMemo(() => zonesInCut(zones, relief.floor.cut), [zones, relief.floor.cut])
   // Les zones que la coupe retire du plan : la pilule « Zone tenue » les dit, elle ne les présente pas comme tenues.
   const horsCoupe = useMemo(() => zonesHorsCoupe(zones, zonesCoupees), [zones, zonesCoupees])
@@ -157,6 +161,7 @@ export function TacticalReapparitionsPlan({
             </span>
           ),
           testId: 'tactical-plan-title',
+          labelNode: cadrePage.plein ? <TacticalMenuDesCartes t={t} titre={titre} menu={menuCartes} /> : undefined,
         })}
         footer={modele && <LegendeDuPlan t={t} locale={locale} modele={modele} />}
       >

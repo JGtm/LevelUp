@@ -113,6 +113,8 @@ function monter(matchIds: string[] | null) {
   const vue = (ids: string[] | null) => (
     <TacticalAnalysisView
       cadre={CADRE_STANDARD}
+      cartes={[]}
+      onCarte={() => {}}
       playerSlug="JGtm"
       carte={{ mapId: 'streets', origine: 'url' }}
       mapName="Ruelles"
