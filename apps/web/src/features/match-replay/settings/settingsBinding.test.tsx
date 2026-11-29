@@ -48,7 +48,7 @@ describe('bindSettings — lire', () => {
     expect(values).toMatchObject({
       aim: true, spawns: false, forecast: true, zones: true, heatmap: false,
       colors: 'team', livesWho: 'all', orientation: 'auto', floor: null, feedFilter: 'tout', sound: false, volume: 0.7,
-      catWeapon: true, catMelee: false, thinBar: true, planFeed: true, groundSpecial: false,
+      catWeapon: true, catMelee: false, planFeed: true, groundSpecial: false,
     })
   })
 

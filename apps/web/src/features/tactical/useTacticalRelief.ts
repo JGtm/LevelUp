@@ -27,12 +27,10 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { useTacticalMapOffers, tacticalReliefSource, useTacticalBackgroundElement } from './queriesRelief'
 import { useTacticalFondVariante } from './useTacticalFondVariante'
 
-/** Ce que les commandes et le plan lisent : la vue du relief, plus le fond choisi et le fond réellement posé. */
+/** Ce que les commandes et le plan lisent : la vue du relief, plus le moyen de changer le fond. */
 export interface TacticalRelief extends ReliefView {
   /** Change et retient le style de fond (la clé du rejeu 2D). */
   setStyle: (style: MapBackgroundVariant) => void
-  /** Le fond RÉELLEMENT posé : le relief quand il est peint, sinon l'image de base chargée (plan ou rendu). */
-  drawn: MapBackgroundVariant
 }
 
 export function useTacticalRelief(playerSlug: string, mapId: string, turns: QuarterTurns): TacticalRelief {
@@ -63,5 +61,5 @@ export function useTacticalRelief(playerSlug: string, mapId: string, turns: Quar
     baseImage: element,
     baseIsPlan: base.variante === 'plan',
   })
-  return { ...view, setStyle: setBackgroundStyle, drawn: view.reliefShown ? 'relief' : base.variante }
+  return { ...view, setStyle: setBackgroundStyle }
 }

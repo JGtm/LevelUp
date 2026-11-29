@@ -35,11 +35,10 @@ function hasKeyboardFocus(el: Element): boolean {
 
 export function useTransportBarForm(input: {
   frame: ReplayFrame
-  thinPreferred: boolean
   playing: boolean
 }): { form: BarForm; handlers: TransportBarHandlers } {
-  const { frame, thinPreferred, playing } = input
-  const overlay = overlaysTransportBar(frame, thinPreferred)
+  const { frame, playing } = input
+  const overlay = overlaysTransportBar(frame)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [recentGesture, setRecentGesture] = useState(false)
@@ -71,5 +70,5 @@ export function useTransportBarForm(input: {
       if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false)
     },
   }
-  return { form: barForm({ frame, thinPreferred, playing, hovered, focused, recentGesture }), handlers }
+  return { form: barForm({ frame, playing, hovered, focused, recentGesture }), handlers }
 }

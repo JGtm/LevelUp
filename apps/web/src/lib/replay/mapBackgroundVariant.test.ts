@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   backgroundImagePath,
   baseImageVariant,
-  isWallPlanDrawn,
   loadedBackground,
   MAP_BACKGROUND_VARIANTS,
   normalizeBackgroundStyle,
@@ -108,26 +107,12 @@ describe('reliefDataPath', () => {
   })
 })
 
-describe('isWallPlanDrawn', () => {
-  it('trace toujours les murs sur le rendu', () => {
-    expect(isWallPlanDrawn('rendu')).toBe(true)
-  })
-
-  it('les trace aussi sur le relief, qui ne porte pas les murs, indépendamment des traits du relief', () => {
-    expect(isWallPlanDrawn('relief')).toBe(true)
-  })
-
-  it('ne trace rien sur le plan, qui porte déjà les murs', () => {
-    expect(isWallPlanDrawn('plan')).toBe(false)
-  })
-})
-
 describe('loadedBackground', () => {
   it('plan demandé et chargé : le plan, variante plan', () => {
     expect(loadedBackground('plan', 'P', 'R')).toEqual({ image: 'P', variante: 'plan' })
   })
 
-  it('plan demandé mais échoué : le rendu en repli, variante rendu (les murs reviennent)', () => {
+  it('plan demandé mais échoué : le rendu en repli, variante rendu', () => {
     expect(loadedBackground('plan', undefined, 'R')).toEqual({ image: 'R', variante: 'rendu' })
   })
 

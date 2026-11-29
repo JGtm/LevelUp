@@ -30,7 +30,6 @@ vi.mock('./queries', async (importOriginal) => {
   return {
     ...actual,
     useTacticalMapBackgroundFrame: () => FOND,
-    useTacticalMapBackgroundPlan: () => null,
     useTacticalMapBackgroundImage: () => ({ url: 'blob:fond-plan', variante: 'plan' as const }),
     useTacticalMapPlanImage: () => ({ planImage: 'plan.webp', pending: false }),
     useTacticalMapBackgroundSidecarQuery: () => ({ data: mocks.sidecar.value, isPending: false }),

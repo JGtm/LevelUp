@@ -1,5 +1,5 @@
 /**
- * _positionsPaint.ts — LE TRACÉ DE « OCCUPATION DU TERRAIN » : le fond de carte, le plan des murs et la
+ * _positionsPaint.ts — LE TRACÉ DE « OCCUPATION DU TERRAIN » : le fond de carte, ses traits du relief et la
  * chaleur, sur la fenêtre visible, la carte tournée comme dans le rejeu 2D.
  *
  * EXTRAIT DE `MatchPositionsHeatmap.tsx` : le composant gardait le tracé dans un effet, donc hors de
@@ -10,7 +10,7 @@
  * rectangle du monde, de largeur et hauteur échangées pour un quart de tour —, on trace exactement
  * comme avant dans une toile « virtuelle » de ce rectangle, puis on pose cette toile sur la vraie, tournée
  * de `turns` quarts de tour horaires autour du centre : `translate(centre)`, `rotate`, `translate(-centre
- * virtuel)`. Le fond, le plan et la chaleur — des objets du monde — tournent ensemble, sans calcul de
+ * virtuel)`. Le fond, ses traits et la chaleur — des objets du monde — tournent ensemble, sans calcul de
  * pixel de plus. À 0 quart de tour, aucune transformation n'est posée.
  */
 import type { ReplayBounds } from '@/lib/api/types'
@@ -19,8 +19,6 @@ import type { TacticalGrid } from '@/lib/replay/heatPaint'
 import { normalizeTurns, orientBoundsAbout, rotateCanvasAbout, type QuarterTurns } from '@/lib/replay/orientation'
 import { drawReliefLinesLayer, type ReliefLinesInput } from '@/lib/replay/relief/reliefLinesLayer'
 import type { XY } from '@/lib/replay/replayLogic'
-import type { WallPlanReady } from '@/lib/replay/wallPlan'
-import { strokeWallPlan } from '@/lib/replay/wallPlanPaint'
 
 import type { MapFrame } from './_positionsHeat'
 
@@ -44,15 +42,11 @@ export interface PeintureDesPositions {
   /** Les quarts de tour horaires de la carte et son pivot (le centre du cadre du fond, dans le monde). */
   turns: QuarterTurns
   pivot: XY
-  /** Le plan des murs, ou `null` (carte sans plan, interrupteur éteint). */
-  plan: WallPlanReady | null
-  /** Les traits du relief (filtrés par la coupe), tracés sur le fond avant le plan des murs ; `null`/absent = éteints. */
+  /** Les traits du relief (filtrés par la coupe), tracés sur le fond avant la chaleur ; `null`/absent = éteints. */
   reliefLines?: ReliefLinesInput | null
-  /** L'encre du plan des murs, déjà résolue. */
-  ink: string
 }
 
-/** peindreLesPositions trace le fond, le plan des murs puis la chaleur sur une toile de `width` x `height` px. */
+/** peindreLesPositions trace le fond, les traits du relief puis la chaleur sur une toile de `width` x `height` px. */
 export function peindreLesPositions(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -87,10 +81,9 @@ export function peindreLesPositions(
     w0,
     h0,
   )
-  // LES TRAITS DU RELIEF puis LE PLAN DES MURS, entre le fond et la chaleur : des traits de dessin sur la carte, sous la mesure.
+  // LES TRAITS DU RELIEF, entre le fond et la chaleur : des traits de dessin sur la carte, sous la mesure.
   const project = (q: XY) => ({ x: (q.x - bounds.minX) * k, y: (bounds.maxY - q.y) * k })
   if (p.reliefLines) drawReliefLinesLayer(ctx, p.reliefLines, project)
-  strokeWallPlan(ctx, p.plan, project, p.ink)
   if (lissee) {
     peindreLaChaleurLissee(
       ctx,

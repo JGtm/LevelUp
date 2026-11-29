@@ -24,10 +24,8 @@ describe('la table des réglages', () => {
     expect(SETTING_DEFS.map((d) => d.id).sort()).toEqual([...SETTING_IDS].sort())
   })
 
-  it('range chaque réglage dans une rubrique connue, ou hors rubriques pour la barre fine seule', () => {
-    const apart = SETTING_DEFS.filter((d) => d.rubric === null).map((d) => d.id)
-    expect(apart).toEqual(['thinBar'])
-    for (const d of SETTING_DEFS) if (d.rubric) expect(RUBRIC_IDS).toContain(d.rubric)
+  it('range chaque réglage dans une rubrique connue', () => {
+    for (const d of SETTING_DEFS) expect(RUBRIC_IDS).toContain(d.rubric)
   })
 
   it('ne rattache une fille qu’à une mère de la table, qui la précède', () => {
@@ -45,19 +43,19 @@ describe('la table des réglages', () => {
 
   it('les interrupteurs hors préréglage, hors maître ou hors accès rapide sont ceux que la maquette désigne', () => {
     const off = (key: 'preset' | 'master' | 'pinnable') => SETTING_DEFS.filter((d) => d.control === 'toggle' && !d[key]).map((d) => d.id)
-    expect(off('preset')).toEqual(['floorFollow', 'sound', 'thinBar'])
-    expect(off('master')).toEqual(['floorFollow', 'thinBar'])
+    expect(off('preset')).toEqual(['floorFollow', 'sound'])
+    expect(off('master')).toEqual(['floorFollow'])
     expect(off('pinnable')).toEqual([
       'floorFollow', 'groundSpecial', 'groundStarting', 'placeDropped', 'placeUnnamed',
       'vip', 'skull', 'bomb', 'famEnemy', 'famShields', 'famSquadDown', 'famPraise', 'famOther',
-      'catWeapon', 'catGrenade', 'catMelee', 'catEquip', 'thinBar',
+      'catWeapon', 'catGrenade', 'catMelee', 'catEquip',
     ])
   })
 
-  it('les préréglages couvrent 38 réglages : les interrupteurs de rubrique sauf l’étage, le son, la barre fine et les réglages partagés, plus le filtre du fil', () => {
+  it('les préréglages couvrent 38 réglages : les interrupteurs de rubrique sauf l’étage, le son et les réglages partagés, plus le filtre du fil', () => {
     expect(PRESET_COVERED).toHaveLength(38)
     expect(PRESET_COVERED).toContain('feedFilter')
-    for (const hors of ['bg', 'orientation', 'floor', 'floorFollow', 'sound', 'volume', 'colors', 'heatMode', 'heatSpan', 'livesWho', 'livesWhen', 'forecastDraw', 'thinBar'] as const) {
+    for (const hors of ['bg', 'orientation', 'floor', 'floorFollow', 'sound', 'volume', 'colors', 'heatMode', 'heatSpan', 'livesWho', 'livesWhen', 'forecastDraw'] as const) {
       expect(PRESET_COVERED).not.toContain(hors)
     }
   })
@@ -78,16 +76,16 @@ describe('ce que le match propose', () => {
     expect(isProposed('heatmap', c)).toBe(true)
   })
 
-  it('« Traits du relief » et « Plan des murs » ne sont plus des réglages', () => {
+  it('« Traits du relief », « Plan des murs » et « Barre de lecture fine » ne sont plus des réglages', () => {
     const ids: readonly string[] = SETTING_IDS
     expect(ids).not.toContain('reliefLines')
     expect(ids).not.toContain('wallPlan')
+    expect(ids).not.toContain('thinBar')
   })
 
-  it('le fil posé sur le plan n’est proposé que là où le cadre le pose ; la barre fine, qu’au Cinéma', () => {
+  it('le fil posé sur le plan n’est proposé que là où le cadre le pose', () => {
     expect(isProposed('planFeed', makeSettingsContext({ planFeedAvailable: false }))).toBe(false)
-    expect(isProposed('thinBar', makeSettingsContext())).toBe(false)
-    expect(isProposed('thinBar', makeSettingsContext({ thinBarAvailable: true }))).toBe(true)
+    expect(isProposed('planFeed', makeSettingsContext({ planFeedAvailable: true }))).toBe(true)
   })
 
   it('le fond ne se propose que s’il y a un choix, l’étage que sur une carte à maillage, le son que si la piste en porte', () => {

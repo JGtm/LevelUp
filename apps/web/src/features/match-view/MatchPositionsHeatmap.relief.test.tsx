@@ -138,16 +138,6 @@ describe('MatchPositionsHeatmap — le choix de fond du bloc', () => {
     expect(dernierTrace()?.image).toBe(toileDuRelief)
   })
 
-  it('le plan des murs se trace sur le relief (qui ne les porte pas), pas sur le plan', () => {
-    window.localStorage.setItem('replay-background-style', 'relief')
-    carte()
-    mocks.background.mockReturnValue({
-      data: { calibration: CAL, planImage: 'plan.webp', reliefImage: 'r.webp', reliefData: 'r.json', plan: { edges: [[0, 0, 1, 1]], faces: 1, source: 'navmesh', vertices: 4 } },
-    })
-    rendre()
-    expect(dernierTrace()?.plan?.edges).toEqual([[0, 0, 1, 1]])
-  })
-
   it('carte sans relief : Plan et Rendu seulement, ni traits ni étage', () => {
     carte({ relief: false })
     rendre()

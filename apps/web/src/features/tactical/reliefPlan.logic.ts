@@ -11,14 +11,12 @@
 import type { TacticalText } from './i18n'
 
 /** Les calques dessinés qui ne portent pas la hauteur, dans l'ordre de leur mention. */
-export type CalqueSansHauteur = 'chaleur' | 'murs' | 'tueurs' | 'coequipiers'
+export type CalqueSansHauteur = 'chaleur' | 'tueurs' | 'coequipiers'
 
 /** Ce qui est à l'écran et ne porte pas la hauteur. */
 export interface CalquesAffiches {
   /** La chaleur lissée de la lecture de placement est peinte. */
   chaleur: boolean
-  /** Le plan des murs (calque, pas l'image plan) est tracé. */
-  murs: boolean
   /** La couche des tueurs et victimes de la zone choisie est peinte. */
   tueurs: boolean
   /** La scène des coéquipiers (nuage, instantané, séquence, cercle du radar) est peinte. */
@@ -31,7 +29,7 @@ export interface CalquesAffiches {
  */
 export function calquesSansHauteur(cut: number | null, affiches: CalquesAffiches): CalqueSansHauteur[] {
   if (cut === null) return []
-  const ordre: CalqueSansHauteur[] = ['chaleur', 'murs', 'tueurs', 'coequipiers']
+  const ordre: CalqueSansHauteur[] = ['chaleur', 'tueurs', 'coequipiers']
   return ordre.filter((calque) => affiches[calque])
 }
 
@@ -39,7 +37,6 @@ export function calquesSansHauteur(cut: number | null, affiches: CalquesAffiches
 function nomDuCalque(t: TacticalText, calque: CalqueSansHauteur): string {
   const noms: Record<CalqueSansHauteur, string> = {
     chaleur: t.noHeightHeat,
-    murs: t.noHeightWalls,
     tueurs: t.noHeightKillers,
     coequipiers: t.noHeightMates,
   }

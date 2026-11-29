@@ -128,7 +128,6 @@ export const tacticalManifest = {
   "tactical.plan.no_height_heat": { fr: "Chaleur", en: "Heat" },
   "tactical.plan.no_height_killers": { fr: "Tueurs et victimes", en: "Killers and victims" },
   "tactical.plan.no_height_mates": { fr: "Coéquipiers et trajets", en: "Teammates and routes" },
-  "tactical.plan.no_height_walls": { fr: "Plan des murs", en: "Wall plan" },
   "tactical.plan.pill_lives": { fr: "Vies", en: "Lives" },
   "tactical.plan.pill_players": { fr: "Joueurs", en: "Players" },
   "tactical.plan.pill_reading": { fr: "Lecture", en: "Reading" },

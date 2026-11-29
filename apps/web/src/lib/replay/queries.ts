@@ -166,7 +166,7 @@ export function useReplayMapBackground(playerSlug: string, matchId: string) {
  * chargement, le rendu déjà en cache reste affiché.
  *
  * LA VARIANTE RENDUE EST CELLE QUI EST RÉELLEMENT CHARGÉE, pas celle qu'on a demandée : c'est d'elle
- * que dépendent les murs (déjà dans l'image plan, à tracer sur le rendu de repli). Tant qu'aucune
+ * que dépend le fond de base du relief. Tant qu'aucune
  * image n'est prête, elle vaut la variante demandée.
  */
 export function useReplayMapImage(

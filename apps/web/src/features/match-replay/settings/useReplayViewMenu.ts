@@ -50,8 +50,6 @@ export interface ReplayViewMenuOptions {
   relief: ReplayRelief
   /** Le cadre pose le fil des éliminations sur le plan : « Fil posé sur le plan » n'est proposé qu'alors. */
   planFeedAvailable: boolean
-  /** Le cadre peut poser la barre de lecture sur le plan : la barre fine n'est proposée qu'alors. */
-  thinBarAvailable?: boolean
   /** La lecture de la carte de chaleur RÉELLEMENT servie, et si les morts sont localisables. */
   heat: { mode: 'presence' | 'kills'; killsAvailable: boolean }
   locale: ReplayLocale
@@ -84,7 +82,6 @@ function settingsContextOf(o: ReplayViewMenuOptions, feedFilters: readonly strin
   return {
     film: o.available,
     planFeedAvailable: o.planFeedAvailable,
-    thinBarAvailable: o.thinBarAvailable ?? false,
     backgroundOptions: relief.options,
     floor: relief.floor.state.state,
     orientationAvailable: o.orientation.available,

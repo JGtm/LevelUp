@@ -62,7 +62,6 @@ function background(over: Partial<ReplayMapBackgroundLayer> = {}): ReplayMapBack
   return {
     calibration: { widthPx: 200_000, heightPx: 200_000, metersPerPixel: 1, originX: -100_000, originY: 100_000, convention: 'x' } as never,
     image: document.createElement('canvas'),
-    plan: null,
     variante: 'plan',
     planAvailable: true,
     reliefAvailable: true,

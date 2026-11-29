@@ -43,7 +43,6 @@ function baseLayer(over: Partial<ReplayMapBackgroundLayer> = {}): ReplayMapBackg
   return {
     calibration: CAL as never,
     image: BASE_IMAGE,
-    plan: null,
     variante: 'plan',
     planAvailable: true,
     reliefAvailable: true,
