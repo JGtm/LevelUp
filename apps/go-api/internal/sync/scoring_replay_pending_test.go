@@ -3,10 +3,12 @@ package sync
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/persist"
 )
 
@@ -119,5 +121,35 @@ func TestRunPendingScoringReplay_ConserveLaMarqueSiLeRejeuEchoue(t *testing.T) {
 	}
 	if marqueDe(t, sharedDB, e.xuid) == "" {
 		t.Fatal("la marque a été levée alors que le rejeu a échoué")
+	}
+}
+
+// Si le segment de lecture du rejeu de performance est refusé (la closure ne tourne pas), la performance n'a pas
+// été rejouée : la marque reste, le rejeu n'est pas annoncé et le compteur ne bouge pas.
+func TestRunPendingScoringReplay_SegmentDeLectureRefuse_MarqueConservee(t *testing.T) {
+	playerDB, sharedDB := basesDeTest(t)
+	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456", titleSlug: "titre_sans_lusr"}
+	poserMarque(t, sharedDB, e.xuid)
+
+	lectures := 0
+	shared := NewBurstSharedAccess(
+		func(context.Context) (*sql.DB, func(), error) { return sharedDB, func() {}, nil },
+		func(context.Context) (*sql.DB, func(), error) {
+			lectures++
+			if lectures >= 2 { // la lecture de la marque passe, celle du rejeu de performance est refusée
+				return nil, nil, errors.New("lecteur indisponible")
+			}
+			return sharedDB, func() {}, nil
+		}, "test")
+	avant := observability.LoadCounterT(e.titleSlug, CompteurRejeuNotesPublication)
+	var r domain.PostSyncResult
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, shared, &r); n != 0 {
+		t.Fatalf("%d rejeu(x) annoncé(s), attendu 0 : la performance n'a pas été rejouée", n)
+	}
+	if marqueDe(t, sharedDB, e.xuid) == "" {
+		t.Fatal("la marque a été levée sans rejeu de la performance")
+	}
+	if got := observability.LoadCounterT(e.titleSlug, CompteurRejeuNotesPublication); got != avant {
+		t.Fatalf("compteur %d -> %d, attendu inchangé", avant, got)
 	}
 }

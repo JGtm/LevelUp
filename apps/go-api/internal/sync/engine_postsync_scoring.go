@@ -444,15 +444,21 @@ func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.
 	slog.InfoContext(ctx, "post-sync: temps de jeu changé depuis le calcul des notes, rejeu complet",
 		"gamertag", e.gamertag, "marque_posee_le", seen)
 
+	// La marque ne se lève que si le rejeu a réellement tourné : un segment de lecture refusé n'exécute pas la
+	// closure, et ne laisse ni erreur ni preuve de passage.
 	var perfErr error
+	perfRan := false
 	e.withSharedRead(ctx, shared, r, "scoring_replay_perf", func(sharedDB *sql.DB) {
+		perfRan = true
 		_, perfErr = batchComputePerformanceScores(ctx, playerDB, sharedDB, e.xuid,
 			loadMedalExploitMap(ctx, e.metadataDBPath, sharedDB, e.xuid), true)
 	})
-	if perfErr != nil {
-		slog.WarnContext(ctx, "post-sync: rejeu des notes de performance échoué, marque conservée",
-			"gamertag", e.gamertag, "err", perfErr)
-		trackFatalErr(r, "scoring replay perf", perfErr)
+	if !perfRan || perfErr != nil {
+		slog.WarnContext(ctx, "post-sync: rejeu des notes de performance non fait ou échoué, marque conservée",
+			"gamertag", e.gamertag, "segment_ouvert", perfRan, "err", perfErr)
+		if perfErr != nil {
+			trackFatalErr(r, "scoring replay perf", perfErr)
+		}
 		return 0
 	}
 	if slugHasLUSR(e.titleSlug) {
