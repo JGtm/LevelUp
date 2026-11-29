@@ -68,6 +68,9 @@ describe('ExplorerMatchesTable — colonne Carte (vignette en fond de cellule)',
     expect(td.className).not.toMatch(/rounded/)
     // Traitement `dense` : voile 55 % et nom sur voile ; troncature et infobulle inchangées.
     expect(td.querySelector('span[aria-hidden][class*="bg-scrim/55"]')).not.toBeNull()
+    // Survol : la ligne est un groupe, le voile s'allège quand elle est survolée.
+    expect(td.closest('tr')).toHaveClass('group')
+    expect(td.querySelector('span[aria-hidden]')?.className).toContain('group-hover:bg-scrim/45')
     expect(td).toHaveTextContent('Une carte a...')
     expect(td.querySelector('[title="Une carte au nom très long"]')).toHaveClass('text-on-scrim')
   })

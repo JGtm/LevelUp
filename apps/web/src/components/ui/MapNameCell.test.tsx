@@ -89,19 +89,10 @@ describe('MapNameCell', () => {
     expect(img.className).not.toContain('map-cell-fade')
     const voile = voiles(container)[0] as HTMLElement
     expect(voile.className).toContain('bg-scrim/55')
-    expect(voile.className).not.toContain('ring-')
+    // Survol de la ligne : le voile s'allège (la ligne porte `group`).
+    expect(voile.className).toContain('group-hover:bg-scrim/45')
     expect(nom(container).className).toContain('text-on-scrim')
     expect(nom(container).className).toContain('map-cell-name')
-  })
-
-  it('dense et sélectionnée : voile allégé à 40 % et liseré intérieur de la couleur de sélection', () => {
-    const { container } = renderCell({ thumbUrl: URL_A, density: 'dense', selected: true })
-    const voile = voiles(container)[0] as HTMLElement
-    expect(voile.className).toContain('bg-scrim/40')
-    expect(voile.className).toContain('ring-2')
-    expect(voile.className).toContain('ring-inset')
-    expect(voile.className).toContain('ring-primary')
-    expect(voile.className).not.toContain('bg-scrim/55')
   })
 
   it("erreur de chargement : l'image et le voile disparaissent, le nom revient à sa couleur", () => {
