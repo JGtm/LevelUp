@@ -119,10 +119,11 @@ type ReplayProgressFn func(done, total int, matchID, status string)
 // liste de match_ids fournie. Pour chaque match :
 //
 //  1. Reset `events_loaded=FALSE` + clear bit `MBitEvents` dans
-//     `match_registry.backfill_completed` (pour que `ProcessHighlightEvents`
-//     traite le match comme à faire).
-//  2. Appelle `ProcessHighlightEvents` (parser bit-aligné + insert events +
-//     insert killer_victim_pairs honnête).
+//     `match_registry.backfill_completed` (pour que le match soit traité
+//     comme à faire).
+//  2. Collecte le film (collectHighlightEvents : parser bit-aligné) puis
+//     l'écrit (flushHighlightEvents : insertion du surplus des events +
+//     paires killer→victim), comme ProcessHighlightEvents qui compose les deux.
 //
 // Idempotent : sur un match qui a déjà ses événements, la complétion
 // (persist.EventsCompletionPersister) n'ajoute aucune ligne à `highlight_events`
@@ -173,7 +174,7 @@ func ReplayHighlightEventsForMatches(
 		case err != nil:
 			res.Errors++
 			status = replayStatusError
-			slog.WarnContext(ctx, "ReplayHighlightEvents: ProcessHighlightEvents échoué",
+			slog.WarnContext(ctx, "ReplayHighlightEvents: collecte ou écriture des événements échouée",
 				"match_id", matchID, "err", err)
 		case dummy.EventsInserted > 0:
 			res.Healed++
