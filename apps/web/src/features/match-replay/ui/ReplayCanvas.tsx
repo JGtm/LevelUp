@@ -80,6 +80,7 @@ import { useReplayCapture } from '../export/useReplayCapture'
 import { useReplayClock } from '../hooks/useReplayClock'
 import { useReplayPlayback } from '../hooks/useReplayPlayback'
 import { useReplayStaticLayers } from '../layers/useReplayStaticLayers'
+import { useSceneLayers } from '../layers/useSceneLayers'
 import { useReplaySettings } from '../settings/useReplaySettings'
 import { useReplayOrientation } from '../settings/useReplayOrientation'
 import { useReplaySound } from '../sound/useReplaySound'
@@ -431,8 +432,7 @@ export function ReplayCanvas({
   const vehicles = useReplayVehicles({
     doc, view: canvasView, enabled: showVehicles, locale, showNames: true, showAim, colorOfSlot,
     colorOfXuid, nameOfSlot, nameOfXuid,
-    offscreenLabelOf: (name, meters) => REPLAY_TEXT[locale].offscreenMarkerFmt(name, meters),
-    offscreenGroupLabelOf: (n, meters) => REPLAY_TEXT[locale].offscreenGroupMarkerFmt(n, meters),
+    offscreenLabelOf: REPLAY_TEXT[locale].offscreenMarkerFmt, offscreenGroupLabelOf: REPLAY_TEXT[locale].offscreenGroupMarkerFmt, // stables par langue : une lambda ici changerait la scène à chaque rendu
     neutralInk, mapElementInk: zoneInk.fill, labelStroke, markInk, explosionInk: fxInk, reducedMotion, redraw, frameRef, shown: focusShown, antagonists: antagonistMarks,
   }) // schéma 39 ; prédicat embarqué C7 ; cône du conducteur + nom ET couleur par xuid (2026-09-02) ; explosion de destruction (2026-09-03, en avance de phase).
   // LES TRACES DES VIES (apparitions, morts, tueurs) : marques bâties une fois, filtre qui / quand des réglages.
@@ -490,6 +490,10 @@ export function ReplayCanvas({
    * TOUT CE QUI DÉPEND DE L'IMAGE arrive en argument du peintre : la scène ne se recalcule que
    * quand les données, le cadrage ou le thème changent.
    */
+  const sceneLayers = useSceneLayers({
+    weaponPads, groundWeapons, vehicles, abilityFx, grenadeRest, flags, objectiveObjects,
+    vipCrown, skullCarrier, bombCarrier, bombBlast, killFocus, lives, respawnForecast, chatter,
+  })
   const scene = useMemo<ReplaySceneInputs>(
     () => ({
       doc,
@@ -522,10 +526,7 @@ export function ReplayCanvas({
       },
       // Le TRACÉ seul, jamais l'objet `hover` d'un hook : il change à chaque mouvement de pointeur,
       // et le mettre ici ferait recuire `draw` (donc toute la scène) pour une infobulle.
-      layers: {
-        weaponPads, groundWeapons, vehicles, abilityFx, grenadeRest, flags, objectiveObjects,
-        vipCrown, skullCarrier, bombCarrier, bombBlast, killFocus, lives, respawnForecast, chatter,
-      },
+      layers: sceneLayers,
     }),
     [
       doc, locale, reducedMotion, canvasView, renderWidth, viewH, zRange, mapImage,
@@ -538,8 +539,7 @@ export function ReplayCanvas({
       campOfSlot, seatedAtSlot, shownAtSlot, shownProjectile, focusShown, openPlayer, antagonistMarks,
       shotFx, fireMarks, killFx, objectivePulses, zones,
       placements.all, placements.windowTime, placements.toggles, placements.rift, placements.counts.drawable,
-      weaponPads, groundWeapons, vehicles, abilityFx, grenadeRest, flags, objectiveObjects,
-      vipCrown, skullCarrier, bombCarrier, bombBlast, killFocus, lives, respawnForecast, chatter,
+      sceneLayers,
     ],
   )
 

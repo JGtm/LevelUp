@@ -96,19 +96,23 @@ export interface ScenePlacements {
   drawableCount: number
 }
 
+/** Ce que le moteur lit d'un calque câblé par un hook : son id et son peintre, plus `K` (cf. `useSceneLayers`). */
+type NamedPainter<L extends { id: string; paint: unknown }, K extends keyof L = never> = Pick<L, 'id' | 'paint' | K>
+
 /** Les calques que leur hook câble et nomme : le moteur n'en connaît que le peintre et l'id. */
 export interface SceneLayers {
-  weaponPads: ReturnType<typeof useReplayWeaponPads>
-  groundWeapons: ReturnType<typeof useReplayGroundWeapons>
-  vehicles: ReturnType<typeof useReplayVehicles>
-  abilityFx: ReturnType<typeof useReplayAbilityFx>
-  grenadeRest: ReturnType<typeof useReplayGrenadeRest>
-  flags: ReturnType<typeof useReplayFlagCarries>
-  objectiveObjects: ReturnType<typeof useReplayObjectiveObjects>
-  vipCrown: ReturnType<typeof useReplayVipCrown>
-  skullCarrier: ReturnType<typeof useReplaySkullCarrier>
-  bombCarrier: ReturnType<typeof useReplayBombCarrier>
-  bombBlast: ReturnType<typeof useReplayBombBlast>
+  weaponPads: NamedPainter<ReturnType<typeof useReplayWeaponPads>>
+  groundWeapons: NamedPainter<ReturnType<typeof useReplayGroundWeapons>>
+  /** Le moteur lit aussi, des véhicules, le prédicat « embarqué » et la taille d'un pion. */
+  vehicles: NamedPainter<ReturnType<typeof useReplayVehicles>, 'isEmbarkedAt' | 'sizeOf'>
+  abilityFx: NamedPainter<ReturnType<typeof useReplayAbilityFx>>
+  grenadeRest: NamedPainter<ReturnType<typeof useReplayGrenadeRest>>
+  flags: NamedPainter<ReturnType<typeof useReplayFlagCarries>>
+  objectiveObjects: NamedPainter<ReturnType<typeof useReplayObjectiveObjects>>
+  vipCrown: NamedPainter<ReturnType<typeof useReplayVipCrown>>
+  skullCarrier: NamedPainter<ReturnType<typeof useReplaySkullCarrier>>
+  bombCarrier: NamedPainter<ReturnType<typeof useReplayBombCarrier>>
+  bombBlast: NamedPainter<ReturnType<typeof useReplayBombBlast>>
   killFocus: ReturnType<typeof useReplayKillFocus>
   lives: ReturnType<typeof useReplayLives>
   respawnForecast: ReturnType<typeof useReplayRespawnForecast>
