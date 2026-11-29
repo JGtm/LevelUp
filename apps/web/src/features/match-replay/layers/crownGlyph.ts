@@ -1,7 +1,7 @@
 /**
  * crownGlyph.ts — LA FORME DE LA COURONNE VIP, décrite UNE seule fois pour ses DEUX usages : le
- * glyphe de la carte (`vipCrownLayer`, canvas) et le filigrane de la fiche
- * (`ReplayObjectiveMark`, SVG). Même partage que `skullGlyph.ts` : une forme recopiée à deux
+ * glyphe de la carte (`vipCrownLayer`, canvas) et l'icône de la fiche
+ * (`ReplayObjectiveGlyph`, SVG). Même partage que `skullGlyph.ts` : une forme recopiée à deux
  * endroits finit par diverger.
  *
  * LA SILHOUETTE, en repère 16×16 : un BANDEAU séparé du corps par un jour, un corps à trois

@@ -1,8 +1,8 @@
 /**
- * Tests — ReplayPlayerCard (tuile compacte de la rangée) : ce que la fiche LIT, et comment elle le dit.
+ * Tests — ReplayPlayerCard (la tuile de la rangée) : ce que la fiche LIT, et comment elle le dit.
  *
  * CE QU'ILS PROTÈGENT : la règle n° 1 des fiches — une valeur non lue s'affiche comme une LACUNE, jamais
- * comme un zéro, une moyenne ou un nom inventé. Sur la tuile compacte, ce qui n'a pas la place d'être écrit
+ * comme un zéro, une moyenne ou un nom inventé. Sur la fiche, ce qui n'a pas la place d'être écrit
  * passe dans une infobulle, avec sa valeur et l'âge de sa lecture : les cas ci-dessous lisent donc des
  * `title`. Chacun éprouve un étage de la fiche (capacité, grenades, munitions, mort, inventaire vide, compteurs)
  * sur ses deux faces : la mesure s'affiche, l'absence de mesure se dit.
@@ -49,10 +49,8 @@ function renderCard(over: Partial<ReplayDocument>, frame = 10, scoreboard: Match
   return render(<ReplayRowFromBoard allegiance={NO_ALLEGIANCE} doc={docOf(over)} scoreboard={scoreboard} frame={frame} locale={locale} />)
 }
 
-/** La tuile d'Alpha : deux niveaux au-dessus de son nom. */
-const tuile = (view: ReturnType<typeof render>) => view.getByText('Alpha').parentElement?.parentElement as HTMLElement
-/** Les RANGÉES d'une tuile : ses enfants directs hors couches d'effets (`aria-hidden`). */
-const rangees = (t: HTMLElement) => [...t.children].filter((e) => !e.hasAttribute('aria-hidden')) as HTMLElement[]
+/** La tuile d'Alpha : la fiche qui porte son nom. */
+const tuile = (view: ReturnType<typeof render>) => view.getByText('Alpha').closest('[data-replay-card]') as HTMLElement
 /** La rangée d'armes : celle qui porte l'âge de la lecture des armes et le texte composé de la main. */
 const armes = (view: ReturnType<typeof render>) =>
   within(tuile(view)).getByTitle(/Armes (lues|de la première image-clé)|Weapons (read|from the first keyframe)/)
@@ -68,14 +66,15 @@ describe('ReplayPlayerCard — capacité équipée', () => {
 })
 
 describe('ReplayPlayerCard — grenade équipée', () => {
-  it('le type équipé se désigne par la SEULE encre warning : aucun fond teinté', () => {
+  it('le type équipé se dit par sa vignette et son stock, sa provenance en infobulle : aucun fond teinté', () => {
     const vue = renderCard({
       grenadeLabels: LABELS_IMG,
       inventory: [{ t: 0, slot: 512, g: [1, 2], gs: 1 }],
     })
     const cellule = within(tuile(vue)).getByTitle(/^Plasma — .*LU dans le film/)
-    expect(cellule.style.color).toContain('warning')
     expect(cellule.style.background).toBe('')
+    expect(cellule.textContent).toBe('2')
+    expect(cellule.querySelector('[role="img"]')).toBeTruthy()
   })
 })
 
@@ -187,8 +186,11 @@ describe('ReplayPlayerCard — munitions de l’arme en main', () => {
       loadouts: [{ t: 0, slot: 512, w: ['0xAAAA', '0xBBBB'] }],
       inventory: [{ t: 0, slot: 512, d: 0, am: [{ mag: 8 }, { mag: 2 }] }],
     })
-    expect(within(tuile(vue)).getByText('Pistolet')).toBeTruthy()
-    expect(within(tuile(vue)).queryByRole('img', { name: 'Fusil' })).toBeNull()
+    // L'arme en main (cellule `w1`) écrit son libellé et n'emprunte pas l'icône de la voisine (celle de la seconde arme).
+    const main = tuile(vue).querySelector('.rc-k--w1') as HTMLElement
+    expect(within(main).getByText('Pistolet')).toBeTruthy()
+    expect(within(main).queryByRole('img', { name: 'Fusil' })).toBeNull()
+    expect(within(tuile(vue).querySelector('.rc-k--w2') as HTMLElement).getByRole('img', { name: 'Fusil' })).toBeTruthy()
   })
 })
 
@@ -198,29 +200,29 @@ describe('ReplayPlayerCard — mort et réapparition', () => {
   const montee = (frame: number) =>
     render(<ReplayRowFromBoard allegiance={NO_ALLEGIANCE} doc={docAvecRetour()} scoreboard={[]} frame={frame} locale="fr" />)
 
-  // PLUS DE LISERÉ GAUCHE, ni de PEINTURE de mort sur la couche : c'est la TUILE qui dit la mort, par une
-  // bordure symétrique teintée destructive. À l'image 140 l'éclat du coup fatal est encore dans sa fenêtre
-  // (mort à 100) : la couche existe, mais ne porte QUE l'éclat — ni cadre, ni fond, donc aucun accent
-  // directionnel possible.
-  it('aucun liseré gauche : bordure symétrique de la tuile, couche réduite à l’éclat', () => {
+  // PLUS DE LISERÉ GAUCHE, ni de PEINTURE de mort sur la fiche : c'est la classe `rc--dead` qui dit la mort (fond et
+  // bordure symétriques de la feuille de style). À l'image 140 l'éclat du coup fatal est encore dans sa fenêtre
+  // (mort à 100) : le fond d'éclat existe, sans style propre ni cadre.
+  it('aucun liseré gauche : la mort est une classe de la fiche, le fond d’éclat ne porte que son animation', () => {
     const vue = montee(140)
+    expect(tuile(vue).className).toContain('rc--dead')
     expect(tuile(vue).style.borderLeft).toBe('')
-    expect(tuile(vue).style.borderColor).toContain('var(--ac-destructive)')
-    const couche = tuile(vue).querySelector('.replay-card-fx') as HTMLElement
+    const couche = tuile(vue).querySelector('.rc-bg') as HTMLElement
     expect(couche.className).toContain('replay-flash-death')
     expect(couche.style.boxShadow).toBe('')
     expect(couche.style.backgroundColor).toBe('')
   })
 
-  it('la mort reste DITE : la tuile teintée destructive et le nom à l’encre éteinte ; une fiche vivante sans effet n’a aucune couche', () => {
+  it('la mort reste DITE : la fiche teintée par sa classe et le texte de retour à la place des barres ; une fiche vivante sans effet n’a aucune couche', () => {
     const mort = montee(140)
-    expect(tuile(mort).style.background).toContain('var(--ac-destructive)')
-    expect(mort.getByText('Alpha').className).toContain('text-muted-foreground')
+    expect(tuile(mort).className).toContain('rc--dead')
+    expect(within(tuile(mort)).getByText(/^Réapp\. \d/)).toBeTruthy()
+    expect(within(tuile(mort)).queryByLabelText('Bouclier')).toBeNull()
     mort.unmount()
     const vivant = montee(10)
-    expect(tuile(vivant).style.background).not.toContain('var(--ac-destructive)')
-    expect(tuile(vivant).querySelector('.replay-card-fx')).toBeNull()
-    expect(vivant.getByText('Alpha').className).toContain('text-foreground')
+    expect(tuile(vivant).className).not.toContain('rc--dead')
+    expect(tuile(vivant).querySelector('.rc-bg')).toBeNull()
+    expect(tuile(vivant).querySelector('.rc-fx, .rc-ring')).toBeNull()
   })
 })
 
@@ -257,22 +259,20 @@ describe('ReplayPlayerCard — vitalité et lacunes d’un titre sans décodage 
       scoreboardRow(nom, nom, nom.startsWith('Sud') ? 't1' : 't0', { kills: 2, deaths: 1, assists: 3 }),
     )
     const vue = render(<ReplayRowFromBoard allegiance={NO_ALLEGIANCE} doc={doc} scoreboard={board} frame={50} locale="fr" />)
-    expect(vue.container.querySelectorAll('.h-\\[31px\\]')).toHaveLength(24)
+    expect(vue.container.querySelectorAll('[data-replay-card="tuile"]')).toHaveLength(24)
     expect(vue.queryByLabelText('Bouclier')).toBeNull()
     expect(vue.queryByLabelText('Santé')).toBeNull()
     expect(vue.container.querySelectorAll('[role="img"]')).toHaveLength(0)
     expect(vue.container.querySelectorAll('svg')).toHaveLength(0)
-    // Aucun zéro inventé : le tableau n'en porte aucun, une tuile n'en fabrique pas.
+    // Aucun zéro inventé : le tableau n'en porte aucun, une fiche n'en fabrique pas.
     expect(vue.queryByText('0')).toBeNull()
     expect(vue.queryByText(/×|%|\d+ \/ \d+/)).toBeNull()
     expect(vue.queryByTitle(/Grenades|Inventaire|Munitions|Charge/)).toBeNull()
-    // Les TROIS cellules fixes de la ligne 3 (arme 48, grenade 14, capacité 16) sont rendues VIDES sur chacun
-    // des 24 sièges — donnée absente = cellule vide, jamais un décalage — et aucune autre largeur fixe n'apparaît.
+    // Les CINQ cellules fixes (arme, seconde arme, grenade, équipement, objectif) sont rendues VIDES sur chacun
+    // des 24 sièges — donnée absente = cellule vide, jamais un décalage.
     expect(vue.queryByTitle(/non lue/)).toBeNull()
-    const cellules = [...vue.container.querySelectorAll('[style*="width"]')]
-      .map((e) => e as HTMLElement)
-      .filter((e) => e.style.width !== '' && e.style.width !== '100%')
-    expect(cellules.map((e) => e.style.width)).toEqual(Array.from({ length: 24 }, () => ['48px', '14px', '16px']).flat())
+    const cellules = [...vue.container.querySelectorAll('.rc-k')] as HTMLElement[]
+    expect(cellules).toHaveLength(24 * 5)
     for (const c of cellules) expect(c.textContent).toBe('')
     // Et le triplet, lui, dit le tableau : 2/1/3 sur chaque tuile.
     const triplets = vue.getAllByTitle(/^Frags \/ morts \/ assistances du match/)
@@ -320,23 +320,21 @@ describe('ReplayPlayerCard — compteurs : publiés, ou ceux de la base', () => 
   })
 
   /**
-   * LE FOND DU TRIPLET EST UNE LECTURE DU FDA, pas un ornement : il suit la MÊME horloge que les nombres qu'il
-   * colore. Sur un joueur publié il change AVEC la lecture — c'est le cas qui distingue un fond calculé d'un fond
-   * figé au score final.
+   * LE FDA SUIT LA MÊME HORLOGE que les nombres qu'il accompagne : sur un joueur publié il change AVEC la lecture. Il se
+   * dit dans l'infobulle du triplet ; le triplet n'a plus de pastille de fond.
    */
-  it("le fond du triplet suit le FDA à l'instant lu, et CHANGE de palier avec la lecture", () => {
-    // Image 20 : 1 frag, 2 morts, 0 assistance -> FDA = −1 -> palier déficitaire.
+  it("le FDA de l'infobulle suit l'instant lu, et CHANGE avec la lecture ; le triplet n'a aucun fond", () => {
+    // Image 20 : 1 frag, 2 morts, 0 assistance -> FDA = −1.
     const tot = renderCard({ scoreTimeline: timeline }, 20, board())
     const deficit = within(tuile(tot)).getByTitle(/^Frags \/ morts \/ assistances à l'instant lu — FDA /)
     // Le signe négatif vient de l'Intl de la plateforme (tiret ou moins typographique) : ce qui est vérifié ici,
     // c'est la VALEUR et son signe, pas le glyphe.
     expect(deficit.title).toMatch(/FDA .1,00/)
-    expect(deficit.style.background).toContain('var(--ac-destructive)')
+    expect(deficit.style.background).toBe('')
     tot.unmount()
-    // Image 100 : 3 frags, 2 morts, 4 assistances -> FDA = 3 + 4/3 − 2 = 2,33 -> bénéficiaire.
+    // Image 100 : 3 frags, 2 morts, 4 assistances -> FDA = 3 + 4/3 − 2 = 2,33.
     const gain = within(tuile(renderCard({ scoreTimeline: timeline }, 100, board()))).getByTitle(/^Frags \/ morts \/ assistances à l'instant lu — FDA /)
     expect(gain.title).toContain('2,33')
-    expect(gain.style.background).toContain('var(--ac-success)')
   })
 })
 
@@ -364,26 +362,23 @@ describe('ReplayPlayerCard — plus aucune marque d’identité', () => {
   })
 })
 
-describe('ReplayPlayerCard — la rangée de la fiche ne se replie pas et se laisse rétrécir', () => {
-  it('la rangée armes + inventaire est `flex-nowrap overflow-hidden` : sinon la fiche changerait de hauteur', () => {
+describe('ReplayPlayerCard — les cellules d’équipement sont fixes', () => {
+  it('cinq cellules, toujours dans le même ordre, dans un bloc qui ne passe jamais à la ligne', () => {
     const vue = renderCard({
       weaponLabels: { '0xAAAA': { fr: 'Fusil', en: 'Rifle' }, '0xBBBB': { fr: 'Pistolet', en: 'Pistol' } },
       loadouts: [{ t: 0, slot: 512, w: ['0xAAAA', '0xBBBB'] }],
       inventory: [{ t: 0, slot: 512, d: 1, am: [{ mag: 10, res: 20 }, { mag: 5, res: 6 }] }],
     })
-    const rangee = tuile(vue).querySelector('.flex-nowrap')
-    expect(rangee, 'la rangée armes + inventaire').toBeTruthy()
-    expect(rangee!.className).toContain('overflow-hidden')
+    const bloc = tuile(vue).querySelector('.rc-kit') as HTMLElement
+    expect([...bloc.children].map((c) => c.className.split(' ').find((k) => k.startsWith('rc-k--')))).toEqual([
+      'rc-k--w1', 'rc-k--w2', 'rc-k--gr', 'rc-k--eq', 'rc-k--ob',
+    ])
+    expect(bloc.className).not.toContain('flex-wrap')
   })
 
-  // JSDOM NE MET RIEN EN PAGE : la mesure qui a établi le défaut (un contenu qui déborde sa rangée, coupé en
-  // silence par le `overflow-hidden` du parent) est irreproductible ici. Ce test fixe donc la CAUSE : la rangée
-  // d'inventaire est un élément flex à `min-width: auto` sans `min-w-0`, et prend alors sa largeur hypothétique.
-  it('la rangée d’inventaire porte `min-w-0` : sans lui, un texte long déborde la fiche', () => {
-    const vue = renderCard({ grenadeLabels: LABELS, inventory: [{ t: 0, slot: 512, g: [1, 2] }] })
-    const cellule = within(tuile(vue)).getByTitle(/Grenades lues/)
-    expect((cellule.parentElement as HTMLElement).className).toContain('min-w-0')
-    expect(rangees(tuile(vue))).toHaveLength(2)
+  it('une cellule garde sa place quand sa donnée manque : les cinq existent sans aucune lecture', () => {
+    const vue = renderCard({})
+    expect(tuile(vue).querySelectorAll('.rc-kit > .rc-k')).toHaveLength(5)
   })
 })
 

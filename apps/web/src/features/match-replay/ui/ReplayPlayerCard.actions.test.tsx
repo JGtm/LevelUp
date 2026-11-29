@@ -223,19 +223,49 @@ describe('ReplayPlayerCard — la visibilité des actions', () => {
 })
 
 describe('ReplayPlayerCard — la tuile d’un joueur masqué', () => {
-  it('écrit la mention « masqué » et pâlit le nom, sur ce joueur seulement', () => {
+  it('aucune mention écrite : la fiche s’efface (classe) et le mot « masqué » n’est qu’en infobulle, sur ce joueur seulement', () => {
     setup(actions({ hidden: new Set(['B']) }))
     const bravo = screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' })
-    expect(within(bravo).getByText('masqué')).toBeTruthy()
-    expect(within(bravo).getByText('Bravo').className).toContain('text-muted-foreground')
+    expect(within(bravo).queryByText('masqué')).toBeNull()
+    expect(bravo.className).toContain('rc--hid')
+    expect(bravo.title).toContain('masqué')
     const alpha = screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' })
-    expect(within(alpha).queryByText('masqué')).toBeNull()
-    expect(within(alpha).getByText('Alpha').className).not.toContain('text-muted-foreground')
+    expect(alpha.className).not.toContain('rc--hid')
+    expect(alpha.title).not.toContain('masqué')
   })
 
-  it('la mention est « hidden » en anglais', () => {
+  it('l’infobulle est « hidden » en anglais', () => {
     setup(actions({ hidden: new Set(['B']) }), vi.fn(), 'en')
-    expect(screen.getByText('hidden')).toBeTruthy()
+    expect(screen.getByRole('button', { name: "Open Bravo's card" }).title).toContain('hidden')
+    expect(screen.queryByText('hidden')).toBeNull()
+  })
+})
+
+describe('ReplayPlayerCard — la place des actions est réservée', () => {
+  it('les deux boutons sont dans la colonne des actions de la fiche, jamais dans son contenu', () => {
+    setup(actions())
+    const fiche = screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' })
+    const colonne = fiche.querySelector('.rc-act') as HTMLElement
+    expect(colonne.querySelectorAll('button')).toHaveLength(2)
+    expect(fiche.querySelector('.rc-in button')).toBeNull()
+  })
+
+  it('la fiche garde la même hauteur et la même largeur minimale avec ou sans actions, et suivie ou non', () => {
+    const sans = setup()
+    const reference = sans.container.querySelector('[data-replay-card]') as HTMLElement
+    const cotes = [reference.style.getPropertyValue('--rc-h'), reference.style.getPropertyValue('--rc-minw'), reference.style.getPropertyValue('--rc-actw')]
+    sans.unmount()
+    const avec = setup(actions({ followedXuid: 'A', hidden: new Set(['A']) }))
+    const fiche = avec.container.querySelector('[data-replay-card]') as HTMLElement
+    expect([fiche.style.getPropertyValue('--rc-h'), fiche.style.getPropertyValue('--rc-minw'), fiche.style.getPropertyValue('--rc-actw')]).toEqual(cotes)
+  })
+
+  it('le joueur que la caméra suit : bordure de suivi et nom souligné (classe), jamais un mot écrit sur la fiche', () => {
+    setup(actions({ followedXuid: 'A' }), vi.fn())
+    const fiche = screen.getByRole('button', { name: 'Ouvrir la fiche de Alpha' })
+    expect(fiche.className).toContain('rc--fol')
+    expect(screen.getByRole('button', { name: 'Ouvrir la fiche de Bravo' }).className).not.toContain('rc--fol')
+    expect(within(fiche).queryByText('point de vue')).toBeNull()
   })
 })
 

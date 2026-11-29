@@ -1,343 +1,227 @@
 /**
- * ReplayPlayerCard — LA TUILE d'un siège de la rangée des équipes (Cinéma) : ce qu'un
- * joueur est à l'instant lu, vivant ou mort — bouclier, santé, triplet, arme en main, grenade et
- * capacité, temps avant le retour — et les effets qui l'habillent.
+ * ReplayPlayerCard — LA FICHE D'UN JOUEUR, une seule, dans les deux cadres : une ligne dans la colonne du Standard, une
+ * tuile dans la rangée du Cinéma, une mini pour les grandes équipes (`forme`, cotes de `GABARIT_FICHE`).
  *
- * Les couches d'effets (sous le contenu, incrustation, tables d'éclairs et de croix) vivent dans
- * `ReplayCardFx.tsx`, que la tuile pose sans leur prêter sa forme. Les LECTURES (compteurs, état
- * vital, armes, zones, objectif, composition des effets) vivent dans
- * `model/playerCardReadings.ts` : cette tuile ne calcule plus rien, elle rend. La rangée des
- * équipes (`ReplayTeamsRow.tsx`) ne garde que les camps et la grille des places ; la scène des
- * effets vient de `hooks/useCardScene.ts`.
+ * LA FORME « OURLET À BARRES » : une ligne pour le nom, les cellules d'équipement (arme, seconde arme, grenade,
+ * équipement, objectif) et les compteurs F / M / A ; dessous, le bouclier au-dessus de la santé sur toute la largeur.
+ * Sur la tuile les cellules passent sous le nom ; sur la mini il ne reste que le nom et les barres. Le fond est un
+ * aplat. AUCUN EFFET NE RECOUVRE UN TEXTE NI UNE ICÔNE : ils vivent sur le bord, dans l'ourlet ou sous le contenu
+ * (`ReplayCardFx`, `styles/replay-card.css`), et la fiche garde sa marge intérieure.
  *
- * LES COTES VIENNENT DU GABARIT COMPACT (`model/cardGabarit.ts`) — des nombres, jamais un mot de
- * densité : tuile de 115 × 62, corps de 31. La MISE EN PAGE est écrite ici en littéraux Tailwind
- * (une valeur arbitraire interpolée ne produit AUCUNE règle, en silence) : TROIS lignes — le nom
- * SEUL sur la première (14 px, `leading-[14px]` : sans lui le preflight Tailwind donne 17,25 px
- * et la tuile 65), les jauges 4 / 2 px à gauche et le triplet à droite sur la deuxième (12 px),
- * puis la rangée arme 48, grenade sélectionnée 14, capacité 16 (16 px, `gap 5`). Interlignes
- * 3 px ; corps FIXE 31 = 12 + 3 + 16 ; tuile 1 + 6 + 14 + 3 + 31 + 6 + 1 = 62. Le nom n'est PAS en
- * `flex-1`, pour que l'infobulle de la TUILE (`fx.title`) reste atteignable sur le reste de la
- * ligne : le `title` d'une cellule masque celui de la tuile. La profondeur du DOM autour du nom
- * ne bouge pas : dix tests atteignent la tuile par `getByText(nom).parentElement.parentElement`.
+ * AUCUNE PILULE NI ÉTIQUETTE D'ÉTAT OU D'ÉQUIPEMENT : un état se lit à l'effet et à l'icône, son nom n'est qu'en
+ * infobulle (`fx.title`). Le paquetage détaillé (munitions, stock par type de grenade, charges) est dans la fiche
+ * détaillée du joueur, jamais déplié ici.
  *
- * TROIS SORTES DE TUILE, UNE SEULE BOÎTE : la fiche d'un joueur présent et la tuile d'attente
- * (`ReplaySeatWaiting` : place LIBRE, ou occupant PAS ENCORE APPARU) se rendent dans le MÊME
- * squelette (`TileFrame`) : boîte `TILE`, ligne du nom, corps à hauteur fixe `BODY_CLASS` —
- * classe pour classe. Seul l'HABIT change (le chrome tireté des tuiles d'attente,
- * `SEAT_WAITING_CHROME`) : une tuile d'attente ne décale rien.
+ * LA FICHE NE CHANGE JAMAIS DE TAILLE NI DE PLACE selon l'état (mort, ouverte, suivie, masquée, en attente) : sa hauteur
+ * est celle de sa forme, la colonne des actions (Suivre, Masquer) est réservée, et le texte de la mort ou de l'attente
+ * prend la place des barres. Un joueur mort écrit « Réapparition dans N s » (« Réapp. N s » sur la tuile et la mini).
  *
- * LES DEUX ACTIONS (`ReplayTileActionButtons`) : quand la page les donne (`actions`), la tuile porte Suivre et
- * l'œil en haut à droite — au survol ou au focus de la tuile (elle porte `group`), toujours visibles actifs. La tuile
- * d'un joueur MASQUÉ écrit « masqué » à côté de son nom, pâli.
- *
- * TROIS RÈGLES QUI NE SE NÉGOCIENT PAS ICI :
+ * LA FICHE NE LIT RIEN ET NE CALCULE RIEN : `playerCardReadings` relit l'état, les armes, les zones, l'objectif et les
+ * effets ; `ReplayCardKit` les cellules ; `countersShown` les compteurs. Les âges de lecture et la scène des effets
+ * viennent de `useCardScene`, construits une fois par la colonne ou la rangée. TROIS RÈGLES QUI NE SE NÉGOCIENT PAS :
  *   1. Une valeur non lue s'affiche comme une lacune, jamais comme un zéro ni une moyenne.
- *   2. Une lecture ancienne PÂLIT et dit son âge — l'inventaire ne se lit qu'aux images-clés,
- *      une toutes les ~20 s, et le faire passer pour l'instant courant était un défaut réel.
- *   3. Aucun littéral de couleur : les rôles passent par des tokens sémantiques.
+ *   2. Une lecture ancienne PÂLIT et dit son âge — l'inventaire ne se lit qu'aux images-clés, une toutes les ~20 s.
+ *   3. Aucun littéral de couleur : les rôles passent par des jetons sémantiques ; le camp suit le point de vue et la
+ *      palette d'accessibilité (`campInk`).
+ *
+ * UNE PLACE EN ATTENTE (`ReplaySeatWaiting`) est la même boîte, tiretée : place LIBRE (aucun nom : un joueur parti n'est
+ * jamais affiché) ou occupant PAS ENCORE APPARU (son nom, et rien d'autre). Un clic rend la page (`onCard`) au contrat
+ * des fiches-boutons (`data-replay-player-card`, gardes d'appui).
  */
-import type { CSSProperties, ReactNode } from 'react'
+import type { Allegiance } from '@/lib/replay/filmAllegiance'
 
-import type { ReplayScoreTimelineReady } from '@/lib/replay/scoreTimeline'
-
-import { CardUnderLayers, ZoneFxOverlay } from './ReplayCardFx'
-import { ReplayTileActionButtons } from './ReplayTileActionButtons'
+import { CardFxBackdrop, CardFxRings, RepairCrosses } from './ReplayCardFx'
+import { ReplayCardBars } from './ReplayCardBars'
+import { ReplayCardKit } from './ReplayCardKit'
 import { ReplayCountersBadge } from './ReplayCountersBadge'
-import { ReplayInventoryRow } from './ReplayInventoryRow'
-import { EliminatedBox, VitalityBar } from './ReplayVitality'
-import { ReplayWeaponsRow } from './ReplayWeaponsRow'
-import { PRESS_CLASS, pressProps, selectedChrome, type TilePress } from './replayCardPress'
-import { GABARIT_COMPACT as G } from '../model/cardGabarit'
-import type { EquippedReading } from '../model/equippedLogic'
-import { handCellHint } from '../model/handCellHint'
-import { cardChrome, SEAT_WAITING_CHROME } from '../model/playerCardFx'
-import { playerCardReadings, seatWaitingReading, type CardFxScene } from '../model/playerCardReadings'
+import { ReplayTileActionButtons } from './ReplayTileActionButtons'
+import { ficheStyle } from './ficheVars'
+import { pressProps } from './replayCardPress'
+import type { CardScene } from '../hooks/useCardScene'
+import { campInk } from '../model/campInk'
+import type { FicheForme } from '../model/cardGabarit'
+import { playerCardReadings, seatWaitingReading } from '../model/playerCardReadings'
 import { playerScoreAt, type InstantScoreSeries } from '../model/playerInstantScore'
 import type { TileActions } from '../model/playerTileActions'
+import { respawnShort, respawnText } from '../model/rosterRowReadings'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayPlayer } from '../../../lib/replay/rosterLogic'
-import type { PlayerState, VitalityPresence } from '../../../lib/replay/playerState'
 
-/** La tuile : chrome, marges, rayon. */
-const TILE = 'relative flex shrink-0 flex-col rounded-md border px-1.5 py-1.5'
-/** La ligne du nom : le nom seul, bridé à 14 px. */
-const NAME_LINE = 'relative flex leading-[14px]'
-/** Le nom, hors sa taille (`NAME_CLASS`) et hors son encre (vivant / mort). */
-const NAME = 'min-w-0 truncate'
-/** Le corps, avec sa hauteur FIXE et sa garantie `overflow-hidden`. */
-const BODY_CLASS = 'relative mt-[3px] h-[31px] overflow-hidden'
-/** La pile des deux jauges : à gauche de la ligne qui porte aussi le triplet. */
-const GAUGES = 'flex min-w-0 flex-1 flex-col gap-[2px]'
-/** La ligne des jauges, qui porte AUSSI le triplet. */
-const VITALS_LINE = 'flex h-[12px] items-center gap-[5px]'
-/** La rangée arme + grenade + capacité. */
-const ROW = 'mt-[3px] flex h-[16px] flex-nowrap items-center gap-x-[5px] overflow-hidden'
-/**
- * Le RAYON des couches d'effets — couche sous le contenu, incrustation (nuage, éclairs, anneau du
- * capteur, fourreau de translocation) et filigrane de porteur : LE MÊME que celui de la tuile, sans
- * quoi une couche `inset-0` à 8 px déborderait les coins d'une tuile à 6.
- */
-const LAYER_RADIUS = 'rounded-md'
-/** La place des deux actions : en haut à droite, à la hauteur de la ligne du nom. */
-const ACTIONS_PLACE = 'absolute right-1 top-[6px] z-[1] flex gap-0.5'
-/** La mention « masqué » : à côté du nom, sans majuscules ni espacement de lettres. */
-const HIDDEN_MENTION = 'ml-1 shrink-0 text-3xs font-normal normal-case tracking-normal text-muted-foreground'
-/** La taille du nom, en classe : le littéral en clair, jamais interpolé. */
-const NAME_CLASS: Record<typeof G['namePx'], string> = { 11.5: 'text-[11.5px]' }
-
-/**
- * La classe du NOM d'une tuile, la même pour les trois sortes de tuile : c'est elle qui donne sa
- * hauteur à la ligne du nom. Seule l'encre change — éteinte pour un mort et pour une tuile d'attente.
- */
-function nameClass(eteint: boolean): string {
-  return `${NAME} ${NAME_CLASS[G.namePx]} font-bold uppercase tracking-[.06em] ${
-    eteint ? 'text-muted-foreground' : 'text-foreground'
-  }`
-}
-
-interface TileFrameProps {
-  /** L'habit de la tuile : fond et bordure (`cardChrome`, `SEAT_WAITING_CHROME`). */
-  chrome: CSSProperties
-  title: string | undefined
-  /** Les couches posées SOUS le contenu (effets, filigrane) : avant la ligne du nom. */
-  under?: ReactNode
-  /** Ce que porte la ligne du nom. */
-  nameLine: ReactNode
-  /** Le contenu du corps à hauteur FIXE. */
-  body: ReactNode
-  /** L'incrustation posée PAR-DESSUS le contenu : après le corps. */
-  over?: ReactNode
-  /** Rend la tuile cliquable (panneau de joueur). Absent = boîte inerte. */
-  press?: TilePress
-  /** Vrai = la tuile porte des boutons d'action : elle devient le groupe qui commande leur apparition. */
-  group?: boolean
-}
-
-/**
- * TileFrame — LE SQUELETTE d'une tuile de place : la boîte, la ligne du nom, le corps à hauteur
- * fixe. Les trois sortes de tuile y passent ; aucune ne réécrit une cote (garde-rail
- * `cardGabarit.guard.test.ts`, test DOM `ReplayTeamsRow.places.test.tsx`).
- */
-function TileFrame({ chrome, title, under, nameLine, body, over, press, group = false }: TileFrameProps) {
-  const className = [TILE, press ? PRESS_CLASS : '', group ? 'group' : ''].filter(Boolean).join(' ')
-  return (
-    <div className={className} style={press?.selected ? selectedChrome(chrome) : chrome} title={title} {...(press ? pressProps(press) : {})}>
-      {under}
-      <div className={NAME_LINE}>{nameLine}</div>
-      <div className={BODY_CLASS}>{body}</div>
-      {over}
-    </div>
-  )
-}
-
-interface ReplayPlayerCardProps {
+export interface ReplayPlayerCardProps {
+  /** La forme de la fiche : la ligne du Standard, la tuile du Cinéma, la mini des grandes équipes. */
+  forme: FicheForme
   player: ReplayPlayer
   doc: ReplayDocumentReady
   frame: number
-  presence: VitalityPresence
-  vitalityFade: number
-  readingFull: number
-  flashFrames: number
   locale: ReplayLocale
-  /** Calque de score du film, déjà passé par la garde d'horloge. */
-  scoreTimeline?: ReplayScoreTimelineReady
-  /** Le score personnel de chaque joueur du lobby, rangé une fois par document (`readInstantScoreSeries`) : la même valeur que la fiche. */
+  /** Âges de lecture, scène des effets et calque de score, construits une fois par la colonne ou la rangée (`useCardScene`). */
+  scene: CardScene
+  /** Le score personnel de chaque joueur du lobby, rangé une fois par document (`readInstantScoreSeries`). */
   scores: InstantScoreSeries
-  fxScene: CardFxScene
+  /** L'allégeance du camp du joueur, vue du joueur regardé : la couleur de la pastille devant le nom. */
+  ally: Allegiance
   /**
-   * Le panneau de joueur : la fiche devient un bouton qui l'ouvre. `selected` = le panneau de CE joueur
-   * est ouvert. Absent = fiche inerte (page sans panneau).
+   * Vrai = le joueur regardé par la page (le point de vue). Il se lit comme le joueur que la caméra suit (`actions.followed`) :
+   * bordure à la couleur de suivi et nom souligné, sans mention écrite.
    */
-  panel?: { selected: boolean; onSelect: () => void }
-  /** Vrai = le joueur suivi (le joueur regardé par la page) : la bordure prend la couleur de suivi. */
   tracked?: boolean
-  /** Suivre et l'œil de CE joueur : absent = la tuile n'a pas ces boutons. */
+  /** Vrai = la fiche détaillée de ce joueur est ouverte (`aria-pressed`, bordure et voile). */
+  selected?: boolean
+  /** Un clic sur la fiche, avec la clé de roster du joueur. Absent = fiche inerte. */
+  onCard?: (xuid: string) => void
+  /** Suivre et l'œil de CE joueur : absent = la fiche n'a pas ces boutons. */
   actions?: TileActions
 }
 
-/** L'habit d'une fiche vivante, morte ou partie ; le joueur suivi y prend la bordure à la couleur de suivi. */
-function chromeOf(state: Pick<PlayerState, 'alive' | 'departed'>, tracked: boolean): CSSProperties {
-  const chrome = cardChrome(state.alive, state.departed)
-  return tracked ? { ...chrome, borderColor: 'var(--ring)' } : chrome
+/** Les classes de la boîte : sa forme, son état de vie, ses effets, et ce que la page en fait. */
+function boxClasses(parts: {
+  forme: FicheForme
+  alive: boolean
+  departed: boolean
+  stateClasses: string
+  press: boolean
+  selected: boolean
+  tracked: boolean
+  hidden: boolean
+  actions: boolean
+  breaking: boolean
+  respawning: boolean
+}): string {
+  return [
+    'rc',
+    `rc--${parts.forme}`,
+    // Un joueur PARTI n'est pas mort : sa fiche prend l'habit d'une place sans joueur.
+    parts.departed ? 'rc--seat rc--departed' : parts.alive ? '' : 'rc--dead',
+    parts.stateClasses,
+    parts.press ? 'rc--press' : '',
+    parts.press && parts.selected ? 'rc--sel' : '',
+    parts.tracked ? 'rc--fol' : '',
+    parts.hidden ? 'rc--hid' : '',
+    parts.actions ? 'group' : '',
+    parts.breaking ? 'rc--brk' : '',
+    parts.respawning ? 'rc--resp' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 export function ReplayPlayerCard({
-  player, doc, frame, presence, vitalityFade, readingFull, flashFrames, locale, scoreTimeline, scores, fxScene, panel,
-  tracked = false, actions,
+  forme, player, doc, frame, locale, scene, scores, ally, tracked = false, selected = false, onCard, actions,
 }: ReplayPlayerCardProps) {
   const t = REPLAY_TEXT[locale]
-  const { live, state, name, equipped, filmIndex, zones, objective, fx } = playerCardReadings({
-    player, doc, frame, presence, flashFrames, scoreTimeline, fxScene, text: t,
+  const read = playerCardReadings({
+    player, doc, frame, presence: scene.presence, flashFrames: scene.flashFrames,
+    vitalityWindows: scene.vitalityWindows, scoreTimeline: scene.scoreTimeline, fxScene: scene.fxScene, text: t,
   })
-  // LE TRIPLET vit sur la ligne des jauges — ou dans l'encadré « Éliminé » sur une fiche morte :
-  // la mort ne retire pas les compteurs, il reste visible mort ou vif.
-  const counters = (
-    <ReplayCountersBadge board={player.board} live={live} score={playerScoreAt(scores, player, frame)} locale={locale} gabarit={G} />
-  )
-  return (
-    // LA TUILE : chaque fiche porte sa bordure et son fond — dégradé court autour de `card` en
-    // vie, `card` teinté destructive en mort (cf. playerCardFx.cardChrome). `shrink-0` : une
-    // tuile ne se tasse jamais.
-    //
-    // AUCUNE MARQUE D'IDENTITÉ SUR LA FICHE : le glyphe « ami » reste au FIL des éliminations, où
-    // il sert à reconnaître un nom au milieu d'événements qui défilent ; sur une fiche, la
-    // colonne d'équipe et le nom disent déjà tout ce qu'il y a à savoir. AUCUN ÉTAT DE MOUVEMENT
-    // non plus : le document garde `stances[]`, la fiche ne le lit pas.
-    <TileFrame
-      chrome={chromeOf(state, tracked)}
-      title={fx.title}
-      press={panel ? { label: t.playerPanel.cardOpenFmt(name), selected: panel.selected, onActivate: panel.onSelect } : undefined}
-      group={actions !== undefined}
-      under={<CardUnderLayers fx={fx} objective={objective} radiusClass={LAYER_RADIUS} watermarkPx={G.watermarkPx} />}
-      nameLine={
-        <>
-          <span className={nameClass(!state.alive || actions?.hidden === true)} title={name}>
-            {name}
-          </span>
-          {actions?.hidden && <span className={HIDDEN_MENTION}>{t.playerPanel.tile.hiddenMention}</span>}
-        </>
-      }
-      body={
-        <CardBody
-          doc={doc}
-          frame={frame}
-          state={state}
-          equipped={equipped}
-          filmIndex={filmIndex}
-          readingFull={readingFull}
-          vitalityFade={vitalityFade}
-          locale={locale}
-          counters={counters}
-        />
-      }
-      over={
-        <>
-          <ZoneFxOverlay
-            zones={zones}
-            translocationDelay={fx.translocationDelay}
-            boltCount={G.boltCount}
-            radiusClass={LAYER_RADIUS}
-          />
-          {actions && <ReplayTileActionButtons name={name} actions={actions} locale={locale} className={ACTIONS_PLACE} />}
-        </>
-      }
-    />
-  )
-}
-
-interface CardBodyProps {
-  doc: ReplayDocumentReady
-  frame: number
-  state: PlayerState
-  equipped: EquippedReading | null
-  filmIndex: number | null
-  readingFull: number
-  vitalityFade: number
-  locale: ReplayLocale
-  /** Le triplet F/M/A, construit une fois par la fiche : il vit sur la ligne des jauges, ou dans l'encadré « Éliminé ». */
-  counters: ReactNode
-}
-
-/**
- * CardBody — LE CORPS À HAUTEUR FIXE d'une fiche (`bodyPx` 31 = jauges 12 + 3 + rangée 16), le même
- * vivant et mort. La mort remplace son CONTENU — l'encadré « Éliminé » remplit toute la zone —
- * jamais la zone : une fiche qui change de hauteur fait sauter toute la colonne à chaque mort.
- */
-function CardBody({
-  doc, frame, state, equipped, filmIndex, readingFull, vitalityFade, locale, counters,
-}: CardBodyProps) {
-  const t = REPLAY_TEXT[locale]
-  if (!state.alive) {
-    return <EliminatedBox state={state} doc={doc} frame={frame} locale={locale} bodyPx={G.bodyPx} counters={counters} />
+  const { live, state, fx, zones, name } = read
+  const press = onCard
+    ? { label: t.playerPanel.cardOpenFmt(name), selected, onActivate: () => onCard(player.xuid) }
+    : undefined
+  const respawning = fx.ringClass === 'rc-fx-resp'
+  const className = boxClasses({
+    forme,
+    alive: state.alive,
+    departed: state.departed,
+    stateClasses: fx.stateClasses,
+    press: press !== undefined,
+    selected,
+    tracked: tracked || actions?.followed === true,
+    hidden: actions?.hidden === true,
+    actions: actions !== undefined,
+    breaking: fx.breakDelay !== null,
+    respawning,
+  })
+  const style = {
+    ...ficheStyle(forme, campInk(ally)),
+    '--rc-brk-delay': fx.breakDelay ?? undefined,
+    '--rc-resp-delay': respawning ? (fx.flashDelay ?? undefined) : undefined,
   }
-  // Le bouclier AU-DESSUS de la santé : l'ordre dans lequel le jeu les encaisse, dit aussi par
-  // l'épaisseur (4 / 2). Sans `sh`/`hp` dans le document, aucune barre n'existe (`VitalityBar`
-  // rend null sur une lecture nulle).
-  const gauges = (
-    <div className={GAUGES}>
-      <VitalityBar reading={state.shield} fade={vitalityFade} name={t.shieldLabel} token="info" heightPx={G.gaugeShieldPx} />
-      <VitalityBar reading={state.health} fade={vitalityFade} name={t.healthLabel} token="success" heightPx={G.gaugeHealthPx} />
-    </div>
-  )
-  // C'est l'ARME EN MAIN qui dit ses munitions et les marques de la lecture d'inventaire, en
-  // infobulle : la fiche compose le texte (`model/handCellHint.ts`, une lecture d'inventaire de
-  // plus par fiche) et le confie à la rangée d'armes.
-  const handHint = state.life ? (handCellHint(t, doc, state.life.slot, frame, equipped) ?? undefined) : undefined
+  // Le nom d'un état n'est jamais écrit sur la fiche : la phrase de chaque état actif, puis le point de vue et le masquage, sont en infobulle.
+  const title = [fx.title, tracked ? t.roster.followed : null, actions?.hidden ? t.playerPanel.tile.hiddenMention : null]
+    .filter(Boolean)
+    .join(' · ')
+  const long = forme === 'ligne'
+  const shortText = !long && !state.departed
   return (
-    <>
-      <div className={VITALS_LINE}>
-        {gauges}
-        {counters}
-      </div>
-      {/* ARME ET INVENTAIRE SUR UNE GRILLE À CELLULES FIXES : chaque cellule a une largeur
-          constante — pour que les fiches s'alignent en colonnes. `flex-nowrap` +
-          `overflow-hidden` : la rangée ne se replie jamais. */}
-      <div className={ROW}>
-        <ReplayWeaponsRow
-          doc={doc}
-          state={state}
-          read={equipped}
-          frame={frame}
-          readingFull={readingFull}
-          filmIndex={filmIndex}
-          locale={locale}
-          gabarit={G}
-          handHint={handHint}
-        />
-        {state.life && (
-          <ReplayInventoryRow
-            doc={doc}
-            slot={state.life.slot}
-            frame={frame}
-            readingFull={readingFull}
-            locale={locale}
-            gabarit={G}
+    <div
+      data-replay-card={forme}
+      className={className}
+      style={style}
+      title={title || undefined}
+      {...(press ? pressProps(press) : {})}
+    >
+      <CardFxBackdrop fx={fx} />
+      <div className="rc-in">
+        <div className="rc-nm">
+          <span aria-hidden className="rc-dot" />
+          <b title={name}>{name}</b>
+          {player.bot === true && <span className="rc-bot" title={t.roster.botHint}>{t.roster.bot}</span>}
+        </div>
+        {forme !== 'mini' && (
+          <ReplayCardKit
+            base={{ doc, frame, locale, readingFull: scene.readingFull }}
+            slot={state.alive ? state.life?.slot : undefined}
+            equipped={read.equipped}
+            filmIndex={read.filmIndex}
+            equipment={read.equipment}
+            objective={read.objective}
           />
         )}
+        {forme !== 'mini' && (
+          <ReplayCountersBadge board={player.board} live={live} score={playerScoreAt(scores, player, frame)} locale={locale} />
+        )}
+        {state.alive ? (
+          <ReplayCardBars state={state} fade={scene.vitalityFade} locale={locale} overshield={fx.states.overshield} />
+        ) : (
+          <span className="rc-rsp">
+            <span title={shortText ? respawnText(state, doc, frame, t) : state.departed ? t.presenceLeft : t.eliminatedLabel}>
+              {shortText ? respawnShort(state, doc, frame, t) : respawnText(state, doc, frame, t)}
+            </span>
+          </span>
+        )}
       </div>
-    </>
-  )
-}
-
-/**
- * WaitingState — le corps d'une tuile d'attente : l'état, centré dans la hauteur FIXE d'une
- * fiche (la zone même où une fiche morte pose son encadré « Éliminé »).
- */
-function WaitingState({ label }: { label: string }) {
-  return (
-    <div className="flex h-full items-center justify-center">
-      <span className="truncate text-3xs uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="rc-act">
+        {fx.states.repair && <RepairCrosses />}
+        {actions && <ReplayTileActionButtons name={name} actions={actions} locale={locale} className="contents" />}
+      </span>
+      <CardFxRings fx={fx} zones={zones} />
     </div>
   )
 }
 
 /**
- * ReplaySeatWaiting — LA TUILE D'UNE PLACE SANS FICHE, au gabarit d'une fiche (même squelette) :
+ * ReplaySeatWaiting — LA FICHE D'UNE PLACE SANS FICHE, de même boîte et de même hauteur qu'une fiche (rien ne bouge) :
  *
- *	`occupant` nul — (Q20) LA PLACE LIBRE : personne ne la tient à l'instant lu, son occupant est
- *	  parti et son remplaçant n'est pas encore arrivé, ou elle attend son premier occupant. Elle
- *	  reste à l'écran parce que le nombre de places est FINI (règle des places) : la retirer ferait
- *	  croire à une équipe plus petite, et la grille sauterait d'un cran puis reviendrait. Elle ne
- *	  montre AUCUN nom — un joueur parti n'est jamais affiché : sa ligne du nom ne porte qu'un espace
- *	  insécable, qui la tient à la hauteur de celle d'une fiche sans rien écrire ;
- *	un `occupant` — (Q21) IL TIENT LA PLACE, SANS CORPS ENCORE : au coup d'envoi, ou à son arrivée,
- *	  avant sa première apparition. Son nom, écrit comme sur sa fiche (`cardName`), et rien
- *	  d'autre : ni vitalité, ni armes, ni compteurs — lui prêter un état serait inventer.
+ *	`occupant` nul — LA PLACE LIBRE : personne ne la tient à l'instant lu, son occupant est parti et son remplaçant n'est pas
+ *	  encore arrivé, ou elle attend son premier occupant. Elle reste à l'écran parce que le nombre de places est FINI
+ *	  (règle des places) : la retirer ferait croire à une équipe plus petite, et la grille sauterait d'un cran puis
+ *	  reviendrait. Elle ne montre AUCUN nom — un joueur parti n'est jamais affiché : sa ligne du nom ne porte qu'un espace
+ *	  insécable, qui la tient à la hauteur d'une fiche sans rien écrire ;
+ *	un `occupant` — IL TIENT LA PLACE, SANS CORPS ENCORE : au coup d'envoi, ou à son arrivée, avant sa première
+ *	  apparition. Son nom, écrit comme sur sa fiche (`cardName`), et son état à la place des barres : ni vitalité, ni
+ *	  armes, ni compteurs, ni actions — lui prêter un état serait inventer.
  */
-export function ReplaySeatWaiting({ occupant, locale }: { occupant: ReplayPlayer | null; locale: ReplayLocale }) {
+export function ReplaySeatWaiting({ forme, occupant, locale }: {
+  forme: FicheForme
+  occupant: ReplayPlayer | null
+  locale: ReplayLocale
+}) {
   const { name, label, hint } = seatWaitingReading(occupant, REPLAY_TEXT[locale])
   return (
-    <TileFrame
-      chrome={SEAT_WAITING_CHROME}
+    <div
+      data-replay-card={forme}
+      data-replay-seat=""
+      className={`rc rc--${forme} rc--seat${name === null ? ' rc--vacant' : ''}`}
+      style={ficheStyle(forme, 'var(--border)')}
       title={hint}
-      nameLine={
-        <span aria-hidden={name === null || undefined} className={nameClass(true)} title={name ?? undefined}>
-          {name ?? ' '}
-        </span>
-      }
-      body={<WaitingState label={label} />}
-    />
+    >
+      <div className="rc-in">
+        <div className="rc-nm">
+          <b aria-hidden={name === null || undefined} title={name ?? undefined}>{name ?? ' '}</b>
+        </div>
+        <span className="rc-rsp"><span>{label}</span></span>
+      </div>
+    </div>
   )
 }
