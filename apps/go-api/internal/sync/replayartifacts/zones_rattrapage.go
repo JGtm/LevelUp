@@ -285,7 +285,7 @@ func (r *RattrapageZones) TraiterCarte(ctx context.Context, id mapcatalog.Identi
 	case mapcatalog.VerdictSansLibelle:
 		out.Statut = ZonesSansLibelle
 	case mapcatalog.VerdictPubliable:
-		out.Statut, out.Err = r.publier(id.MapID, entry)
+		out.Statut, out.Err = r.publier(ctx, id.MapID, entry)
 	}
 	return out
 }
@@ -353,11 +353,11 @@ func (r *RattrapageZones) ecarterDuCache(ctx context.Context, mapID, chemin stri
 }
 
 // publier range une carte au catalogue genere (ou dit qu'elle y entrerait, a blanc).
-func (r *RattrapageZones) publier(mapID string, entry replay.MapCalloutsEntry) (StatutZones, error) {
+func (r *RattrapageZones) publier(ctx context.Context, mapID string, entry replay.MapCalloutsEntry) (StatutZones, error) {
 	if r.aBlanc {
 		return ZonesAjoutables, nil
 	}
-	err := mapcatalog.AddCalloutsOverlayEntry(r.overlay, r.titleSlug, mapID, entry)
+	err := mapcatalog.AddCalloutsOverlayEntry(ctx, r.overlay, r.titleSlug, mapID, entry)
 	switch {
 	case errors.Is(err, mapcatalog.ErrEntryExists):
 		// Un autre ecrivain (la CLI, un autre cycle) l'a ajoutee entre-temps : l'ajout seul a
