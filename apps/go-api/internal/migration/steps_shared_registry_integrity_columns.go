@@ -84,13 +84,13 @@ type planIntegrite struct {
 }
 
 func applyRegistryIntegrity(db *sql.DB, bitDemande bool) error {
-	return applyRegistryRetrait(db, colonnesIntegriteRetirees, bitDemande)
+	return applyRegistryRetrait(db, colonnesIntegriteRetirees, "colonnes d'intégrité", bitDemande)
 }
 
 // applyRegistryRetrait reconstruit match_registry sans les colonnes `aRetirer` qu'elle porte encore (swap sans
-// UPDATE, mêmes gardes) ; no-op sur une table qui ne les porte plus. Sert le retrait des colonnes d'intégrité et
-// celui des colonnes mortes du coup d'envoi (steps_shared_registry_kickoff_dead_columns.go).
-func applyRegistryRetrait(db *sql.DB, aRetirer []string, bitDemande bool) error {
+// UPDATE, mêmes gardes) ; no-op sur une table qui ne les porte plus. `motif` nomme le retrait dans l'erreur. Sert le retrait des colonnes d'intégrité et
+// celui des colonnes mortes du coup d'envoi (steps_shared_registry_retrait_coup_d_envoi.go).
+func applyRegistryRetrait(db *sql.DB, aRetirer []string, motif string, bitDemande bool) error {
 	ctx := bootCtx()
 	if err := recoverOrphanTable(ctx, db, registryTable, integriteSuffix); err != nil {
 		return err
@@ -107,7 +107,7 @@ func applyRegistryRetrait(db *sql.DB, aRetirer []string, bitDemande bool) error 
 	}
 	n, err := reconstruireRegistre(ctx, db, p)
 	if err != nil {
-		return fmt.Errorf("reconstruction de %s (colonnes d'intégrité): %w", registryTable, err)
+		return fmt.Errorf("reconstruction de %s (%s): %w", registryTable, motif, err)
 	}
 	slog.WarnContext(ctx, "migration: match_registry reconstruite (swap, sans UPDATE)",
 		"colonnes_retirees", p.retirees, "index_retires", p.indexOtes,

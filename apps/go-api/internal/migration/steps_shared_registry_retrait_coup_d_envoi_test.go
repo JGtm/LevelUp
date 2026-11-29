@@ -121,7 +121,7 @@ func TestRegistryRetraitCoupDEnvoi_RetireTroisColonnesSansToucherLeReste(t *test
 	}
 	oid := tableOID(t, db, registryTable)
 
-	if err := applyRegistryRetrait(db, colonnesCoupDEnvoiMortes, false); err != nil {
+	if err := applyRegistryRetrait(db, colonnesCoupDEnvoiMortes, "colonnes mortes du coup d'envoi", false); err != nil {
 		t.Fatalf("migration: %v", err)
 	}
 
@@ -176,11 +176,11 @@ func TestRegistryRetraitCoupDEnvoi_RetireTroisColonnesSansToucherLeReste(t *test
 // Un second passage sur une base déjà conforme n'écrit rien.
 func TestRegistryRetraitCoupDEnvoi_Idempotent(t *testing.T) {
 	db := openRegistreCoupDEnvoi(t)
-	if err := applyRegistryRetrait(db, colonnesCoupDEnvoiMortes, false); err != nil {
+	if err := applyRegistryRetrait(db, colonnesCoupDEnvoiMortes, "colonnes mortes du coup d'envoi", false); err != nil {
 		t.Fatal(err)
 	}
 	oid := tableOID(t, db, registryTable)
-	if err := applyRegistryRetrait(db, colonnesCoupDEnvoiMortes, false); err != nil {
+	if err := applyRegistryRetrait(db, colonnesCoupDEnvoiMortes, "colonnes mortes du coup d'envoi", false); err != nil {
 		t.Fatalf("second passage: %v", err)
 	}
 	if got := tableOID(t, db, registryTable); got != oid {

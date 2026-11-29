@@ -30,6 +30,8 @@ func init() {
 		TargetDB: TargetShared,
 		Description: "Retire match_registry.t0_quality, film_match_start_ms et playable_duration_seconds " +
 			"(swap sans UPDATE, vues rejouées)",
-		ApplySchema: func(db *sql.DB) error { return applyRegistryRetrait(db, colonnesCoupDEnvoiMortes, false) },
+		ApplySchema: func(db *sql.DB) error {
+			return applyRegistryRetrait(db, colonnesCoupDEnvoiMortes, "colonnes mortes du coup d'envoi", false)
+		},
 	})
 }
