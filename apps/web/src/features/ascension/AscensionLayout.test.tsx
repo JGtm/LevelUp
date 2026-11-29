@@ -1,8 +1,8 @@
 /**
  * AscensionLayout : le layout ne rend plus ni en-tête ni barre d'onglets (posés au-dessus par
  * `SectionHeader`, voir `components/shell/SectionHeader.test.tsx` pour les onglets, dont
- * « Tactique » derrière la capacité `replay`). Il garde le bandeau d'astuces, sous l'en-tête, puis
- * le contenu de l'onglet.
+ * « Tactique » derrière la capacité `replay`), ni le bandeau d'astuces (posé par `SectionHeader`, au-dessus
+ * de la barre d'onglets). Il ne rend que le contenu de l'onglet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
@@ -32,12 +32,12 @@ describe('AscensionLayout — le contenu sous l’en-tête de section', () => {
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-  it('le bandeau d’astuces précède le contenu de l’onglet', () => {
+  it('plus de bandeau d’astuces dans le layout : il est au-dessus de la barre d’onglets', () => {
     const { container } = renderWithProviders(<AscensionLayout />)
     const main = container.querySelector('main')
     const contenu = screen.getByTestId('contenu-onglet')
-    expect(main?.firstElementChild).not.toBe(contenu)
-    expect(main?.contains(contenu)).toBe(true)
+    expect(main?.firstElementChild).toBe(contenu)
+    expect(screen.queryByLabelText('Astuces de jeu pour progresser')).toBeNull()
   })
 })
 

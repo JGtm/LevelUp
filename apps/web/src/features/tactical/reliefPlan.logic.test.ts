@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { getTacticalText } from './i18n'
-import { calquesSansHauteur, mentionSansHauteur } from './reliefPlan.logic'
+import { calquesSansHauteur, noteSansHauteur } from './reliefPlan.logic'
 
 const TOUT_AFFICHE = { chaleur: true, murs: true, tueurs: true, coequipiers: true }
 
@@ -30,22 +30,27 @@ describe('calquesSansHauteur', () => {
   })
 })
 
-describe('mentionSansHauteur : le libellé de la maquette D.1, planche 3', () => {
+describe('noteSansHauteur : une seule phrase, les calques en liste', () => {
   it('en français', () => {
-    expect(mentionSansHauteur(getTacticalText('fr'), 'chaleur')).toBe(
-      'Chaleur : ce calque ne porte pas la hauteur, il reste affiché sur tous les étages.',
+    expect(noteSansHauteur(getTacticalText('fr'), ['chaleur', 'tueurs', 'coequipiers'])).toBe(
+      'Ces calques ne portent pas la hauteur et restent affichés sur tous les étages : Chaleur, Tueurs et victimes, Coéquipiers et trajets.',
     )
   })
 
   it('en anglais', () => {
-    expect(mentionSansHauteur(getTacticalText('en'), 'chaleur')).toBe(
-      'Heat: this layer carries no height and stays shown on every floor.',
+    expect(noteSansHauteur(getTacticalText('en'), ['chaleur'])).toBe(
+      'These layers carry no height and stay shown on every floor: Heat.',
     )
   })
 
-  it('chaque calque a son nom', () => {
+  it('aucun calque à nommer : pas d’infobulle', () => {
+    expect(noteSansHauteur(getTacticalText('fr'), [])).toBeNull()
+  })
+
+  it('chaque calque a son nom, distinct', () => {
     const t = getTacticalText('fr')
-    const noms = (['chaleur', 'murs', 'tueurs', 'coequipiers'] as const).map((c) => mentionSansHauteur(t, c).split(' : ')[0])
+    const note = noteSansHauteur(t, ['chaleur', 'murs', 'tueurs', 'coequipiers'])!
+    const noms = note.slice(note.indexOf(' : ') + 3, -1).split(', ')
     expect(new Set(noms).size).toBe(4)
   })
 })

@@ -7,6 +7,7 @@
  * `data-status`) est décidé par le routeur, un `Link` simulé ne montrerait pas le défaut où tout
  * préfixe de chemin allume l'onglet racine d'une sous-page.
  */
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import {
@@ -48,11 +49,11 @@ function setCapabilities(capabilities: string[]) {
 }
 
 /** Rend l'en-tête dans un routeur réel dont les routes sont celles des onglets (+ une sous-page). */
-async function renderAt(pathname: string, tabs?: readonly PageHeaderTab[], omitTabsRow = false) {
+async function renderAt(pathname: string, tabs?: readonly PageHeaderTab[], omitTabsRow = false, aboveTabs?: ReactNode) {
   const root = createRootRoute({
     component: () => (
       <>
-        <PageHeader title="Carrière" lead="Progression de rang." tabs={tabs} tabsAriaLabel="Onglets" omitTabsRow={omitTabsRow} />
+        <PageHeader title="Carrière" lead="Progression de rang." tabs={tabs} tabsAriaLabel="Onglets" omitTabsRow={omitTabsRow} aboveTabs={aboveTabs} />
         <Outlet />
       </>
     ),
@@ -123,6 +124,15 @@ describe('PageHeader : aucune page ne saute', () => {
     expect(ligneAvec.className).toContain('border-b')
     expect(ligneAvec.parentElement!.className).toContain('px-6')
     expect(ligneSans.parentElement!.className).toContain('px-6')
+  })
+
+  it('aboveTabs : le contenu est entre le chapeau et la barre d’onglets', async () => {
+    const { container } = await renderAt(HOME, TABS, false, <p data-testid="bandeau">astuce</p>)
+    const bandeau = screen.getByTestId('bandeau')
+    const chapeau = screen.getByText('Progression de rang.')
+    const barre = container.querySelector('nav')!
+    expect(chapeau.compareDocumentPosition(bandeau) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bandeau.compareDocumentPosition(barre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('omitTabsRow : sans onglets, aucune ligne réservée (la page pose sa barre plus bas)', async () => {
