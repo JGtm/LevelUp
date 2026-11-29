@@ -297,10 +297,10 @@ function effectPainters(
  */
 function writingPainters(ctx: CanvasRenderingContext2D, s: ReplaySceneInputs): Painters<'noms'> {
   const { view } = s
-  const { chatter } = s.layers
+  const { chatter, killFocus } = s.layers
   return {
     noms: (_c, fr, k) => {
-      const layout = solveWritings(ctx, writingsOf(ctx), { width: view.width, height: view.height, k }, { bubbles: chatter.sources(fr), focus: null })
+      const layout = solveWritings(ctx, writingsOf(ctx), { width: view.width, height: view.height, k }, { bubbles: chatter.sources(fr), focus: killFocus.source(k) })
       drawWrittenNames(ctx, layout)
     },
   }
