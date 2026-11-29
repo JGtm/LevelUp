@@ -223,34 +223,13 @@ func (r *DefaultResolver) fetchAndPersist(ctx context.Context, ref Ref) (Resolve
 
 	latency := time.Since(start)
 	fetchedAt := time.Now()
-	var etag string
-	var byteLen int
-
-	// Démo (netguard hors ligne) : le cache d'assets est enraciné sur le dépôt, en lecture seule. Une
-	// source locale (vignette tirée d'une image livrée) est servie, jamais écrite ni indexée.
-	readOnly := netguard.Offline()
-
-	// Étape 4 : persist FS si binaire.
-	if bin, ok := payload.(BinaryPayload); ok && r.binary != nil {
-		etag = bin.ETag
-		byteLen = len(bin.Bytes)
-		if readOnly {
-			slog.InfoContext(ctx, "assets: démo, image servie sans écriture du cache",
-				append(ref.LogAttrs(), "bytes", byteLen)...)
-			return Resolved{Payload: payload, Source: SourceRemote, FetchedAt: fetchedAt, ETag: etag}, nil
-		}
-		if persistErr := r.binary.PersistBinary(ctx, ref, bin); persistErr != nil {
-			slog.Error("assets: persist_fs_failed",
-				append(ref.LogAttrs(), "err", persistErr)...)
-			return Resolved{}, persistErr
-		}
+	meta, err := r.storePayload(ctx, ref, payload)
+	if err != nil {
+		return Resolved{}, err
 	}
-	if urlp, ok := payload.(URLPayload); ok {
-		etag = contentHash([]byte(urlp.URL))
-	}
-	if jsonp, ok := payload.(JSONPayload); ok {
-		etag = contentHash(jsonp.RawJSON)
-		byteLen = len(jsonp.RawJSON)
+	etag, byteLen := meta.etag, meta.byteLen
+	if meta.servedReadOnly {
+		return Resolved{Payload: payload, Source: SourceRemote, FetchedAt: fetchedAt, ETag: etag}, nil
 	}
 
 	slog.Info("assets: fetch_ok",
@@ -280,6 +259,45 @@ func (r *DefaultResolver) fetchAndPersist(ctx context.Context, ref Ref) (Resolve
 	}
 
 	return Resolved{Payload: payload, Source: SourceRemote, FetchedAt: fetchedAt, ETag: etag}, nil
+}
+
+// storedPayload décrit ce que storePayload a retenu d'un payload frais.
+type storedPayload struct {
+	etag    string
+	byteLen int
+	// servedReadOnly : démo, image servie sans écriture ni indexation.
+	servedReadOnly bool
+}
+
+// storePayload calcule l'empreinte du payload et persiste un binaire sur le FS.
+//
+// Démo (netguard hors ligne) : le cache d'assets est enraciné sur le dépôt, en lecture seule. Une
+// source locale (vignette tirée d'une image livrée) est servie, jamais écrite ni indexée.
+func (r *DefaultResolver) storePayload(ctx context.Context, ref Ref, payload Payload) (storedPayload, error) {
+	var meta storedPayload
+	if bin, ok := payload.(BinaryPayload); ok && r.binary != nil {
+		meta.etag = bin.ETag
+		meta.byteLen = len(bin.Bytes)
+		if netguard.Offline() {
+			slog.InfoContext(ctx, "assets: démo, image servie sans écriture du cache",
+				append(ref.LogAttrs(), "bytes", meta.byteLen)...)
+			meta.servedReadOnly = true
+			return meta, nil
+		}
+		if persistErr := r.binary.PersistBinary(ctx, ref, bin); persistErr != nil {
+			slog.Error("assets: persist_fs_failed",
+				append(ref.LogAttrs(), "err", persistErr)...)
+			return meta, persistErr
+		}
+	}
+	if urlp, ok := payload.(URLPayload); ok {
+		meta.etag = contentHash([]byte(urlp.URL))
+	}
+	if jsonp, ok := payload.(JSONPayload); ok {
+		meta.etag = contentHash(jsonp.RawJSON)
+		meta.byteLen = len(jsonp.RawJSON)
+	}
+	return meta, nil
 }
 
 // entryToPayload convertit une IndexEntry en Payload selon le Kind.
