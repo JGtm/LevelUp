@@ -19,7 +19,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { filmAllegianceOf } from '@/lib/replay/filmAllegiance'
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 
-import { COTES_FICHE_STANDARD } from '../model/cotesFicheStandard'
+import { COTES_FICHE_STANDARD, SELECTEUR_ANNEAU_TOTAL_PX } from '../model/cotesFicheStandard'
 import { COTES_COLONNE_STANDARD } from '../model/cotesStandard'
 import {
   INSTANT_ICONS, INSTANT_LAST_FRAME, instantDoc, instantFeed, instantPlayer, instantPlayers,
@@ -136,6 +136,12 @@ describe('fiche de la colonne — la zone qui défile et le pied fixé', () => {
     expect(section.style.gap).toBe(`${COTES_COLONNE_STANDARD.ecartBlocsPx}px`)
     expect(zone().style.gap).toBe(`${COTES_FICHE_STANDARD.ecartBlocsPx}px`)
     expect(zone().style.paddingRight).toBe(`${COTES_FICHE_STANDARD.margeBarrePx}px`)
+  })
+
+  it('la zone qui défile réserve à gauche la place du double anneau du premier joueur, sans décaler le contenu', () => {
+    setup()
+    expect(zone().style.paddingLeft).toBe(`${SELECTEUR_ANNEAU_TOTAL_PX}px`)
+    expect(zone().style.marginLeft).toBe(`-${SELECTEUR_ANNEAU_TOTAL_PX}px`)
   })
 
   it('porte le nom accessible de la fiche et le marqueur de couche d’Échap', () => {

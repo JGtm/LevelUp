@@ -27,7 +27,7 @@ import { useDismissable } from '@/lib/hooks/useDismissable'
 import { REPLAY_ESCAPE_LAYER_ATTR } from '../hooks/useReplayFullscreen'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { COTES_COLONNE_STANDARD } from '../model/cotesStandard'
-import { COTES_FICHE_STANDARD } from '../model/cotesFicheStandard'
+import { COTES_FICHE_STANDARD, SELECTEUR_ANNEAU_TOTAL_PX } from '../model/cotesFicheStandard'
 import { cardName } from '../model/playerCardReadings'
 import { ReplayPlayerPanelBody, type ReplayPlayerPanelBodyProps } from './ReplayPlayerPanelBody'
 import { PRESS_GUARDS } from './replayPressGuards'
@@ -131,7 +131,14 @@ export function ReplayPlayerPanel({ onClose, column, ...body }: ReplayPlayerPane
       <div
         data-replay-fiche-scroll=""
         className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-        style={{ gap: COTES_FICHE_STANDARD.ecartBlocsPx, paddingRight: COTES_FICHE_STANDARD.margeBarrePx }}
+        style={{
+          gap: COTES_FICHE_STANDARD.ecartBlocsPx,
+          paddingRight: COTES_FICHE_STANDARD.margeBarrePx,
+          // La zone qui défile rogne ce qui dépasse son bord : elle réserve à gauche la place du double anneau du
+          // premier joueur du sélecteur, et la reprend en marge pour que rien ne bouge.
+          paddingLeft: SELECTEUR_ANNEAU_TOTAL_PX,
+          marginLeft: -SELECTEUR_ANNEAU_TOTAL_PX,
+        }}
       >
         <ColumnHead close={close} locale={body.locale} />
         {column.picker}
