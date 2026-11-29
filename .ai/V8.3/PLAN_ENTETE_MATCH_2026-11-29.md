@@ -204,13 +204,13 @@ Part après le commit de contrat de B.3 (réglage de l'Explorateur tranché : D-
 ## Intégration, revue, fusion (pilote, revue Fable)
 
 - [x] I.1 Fusion des pistes B, C, D dans `feat/entete-match` ; branches de piste supprimées.
-- [ ] I.2 Gates globaux une fois : `npx vitest run` complet, `make check-types`, lint web,
+- [x] I.2 Gates globaux une fois : `npx vitest run` complet, `make check-types`, lint web,
   `cd apps/go-api && go test ./...`, golangci-lint (ratchet).
-- [ ] I.3 Revue adversariale Fable du diff cumulé (une ronde, P0/P1 corrigés, P2 au backlog).
-- [ ] I.4 Fusion dans `release/v8.3.0`, CI verte (`gh run list --branch release/v8.3.0 --workflow CI --limit 1`).
-- [ ] I.5 Lignes de contrôle à l'écran dans l'artefact des vérifications (en-tête, repli et image,
+- [x] I.3 Revue adversariale Fable du diff cumulé (une ronde, P0/P1 corrigés, P2 au backlog).
+- [x] I.4 Fusion dans `release/v8.3.0`, CI verte (`gh run list --branch release/v8.3.0 --workflow CI --limit 1`).
+- [x] I.5 Lignes de contrôle à l'écran dans l'artefact des vérifications (en-tête, repli et image,
   barre repliée, onglets collants des cinq pages, thème clair, match Halo 5).
-- [ ] I.6 Journal (`.ai/thought_log.md`), registre des reports, plan archivé.
+- [x] I.6 Journal (`.ai/thought_log.md`), registre des reports, plan archivé.
 
 ## Conception
 
@@ -671,3 +671,19 @@ Correctifs hors périmètre interdits : noter ici, ne pas traiter.
   `fetcher_discovery_map_variants.go` ne borne pas la mémoire. Hors constat : la fermeture prend ses
   jetons par `reg.AnyPlayerTokens`, chemin déjà emprunté par `/image` (ADR 0038 à garder en vue).
   Suites complètes : `go test ./...` vert (gardes archlint et netguard confirmés par le relecteur).
+
+## Clôture (2026-11-30)
+
+- I.2 : sur la branche réunie avec `origin/release/v8.3.0` : `go test ./...` vert, `go vet ./...` propre,
+  `go test -tags=integration -p 1 ./internal/platform/duckdb/...` vert, `openapi-gen -check` à jour ;
+  `npx vitest run` complet : 1 486 fichiers, 16 149 tests verts ; typecheck (cache purgé) propre ; lint
+  0 erreur (26 avertissements préexistants) ; couleurs et imports entre features propres. Après la
+  dernière réunion avec la release (25 commits, un conflit dans `registry_pages_home.go`) : tests ciblés
+  Go (`api/wire`, `service`, `assets`, `contracttest`) et web (759 fichiers, 6 998 tests) verts.
+- I.3 : deux relecteurs Fable (serveur, web) : 0 P0, 0 P1 ; 7 constats P2, 6 corrigés (trois régressions
+  visibles du lot, un test, deux fonctions trop longues, la source de la vignette figée par une
+  annulation), 1 au backlog (téléchargement non borné en mémoire, brique). Gardes globales du front
+  corrigées au passage (observateur de taille, plafond de longueur 237).
+- I.4 : poussée de `feat/entete-match` sur `release/v8.3.0`, CI : voir le journal.
+- I.5 : 5 lignes `entete-*` (ordre 1040 à 1044) dans l'artefact des vérifications, état « à venir ».
+- I.6 : journal, registre des reports, plan archivé sous `.ai/V8.3/`.
