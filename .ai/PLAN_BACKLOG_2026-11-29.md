@@ -678,3 +678,10 @@ piste dont la dépendance est close.
   figés qui échouent sans données de l'hôte (CI publique), trois alertes de lint, `MatchRules.Options` en pointeur
   (promesse de compatibilité de la v1), et ralentissement de +42 à +46 % du décodage d'un film du banc, bissecté sur la
   bande des slots de F4.1 : cause cherchée, correction seulement à sortie identique.
+- 2026-11-30 — F6.3, obstacles levés (`2192fb5`, `083403a`, `dec3eab`, `c5f39e2`) : tests des canaux figés sautés sans les
+  données de l'hôte, lint à 0, `MatchRules` reste comparable (gorelease : seules les constantes de schéma), coût de la bande
+  prolongée réduit de 19 à 23 % à sortie identique (recherche des en-têtes par mots de 64 bits). Décisions du pilote :
+  empreinte de la grammaire refigée à révision constante ; golden de forme corrigé à la main pour le seul champ
+  `Options` (le schéma 128 n'a jamais été publié ; règle de l'empreinte cuite intacte) ; écart de vitesse restant à la
+  v1.6.1 (environ +16 à +36 %, mesure non appariée sur machine chargée) accepté et écrit dans les notes (préférence du
+  user : la justesse avant le coût de génération) ; une recherche de vitesse va au backlog à la clôture.
