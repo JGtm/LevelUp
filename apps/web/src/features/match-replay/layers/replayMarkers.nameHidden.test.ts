@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ReplayTrackReady } from '../../../lib/replay/replayNormalize'
 import { recordingContext } from '../test/recordingContext'
+import { flushNames } from '../test/flushNames'
 import { drawTracksLayer, type MarkerStyle } from './replayMarkers'
 
 const VIEW = { bounds: { minX: 0, minY: 0, maxX: 10, maxY: 10 }, width: 200, height: 100, pad: 4 }
@@ -49,6 +50,7 @@ function style(over: Partial<MarkerStyle> = {}): MarkerStyle {
 function peint(track: ReplayTrackReady, over: Partial<MarkerStyle>) {
   const { ops, ctx } = recordingContext()
   drawTracksLayer(ctx, [track], VIEW, style(over))
+  flushNames(ctx, VIEW)
   return ops
 }
 

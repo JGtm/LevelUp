@@ -9,7 +9,8 @@
 import type { XY } from '../../../lib/replay/replayLogic'
 import { drawTitlePulse, labelStyleOf, occupantTitleDraw, type AntagonistMarks } from './antagonistMarks'
 import { drawOffscreenLabel } from './offscreenChevron'
-import { drawNameLabel } from './replayLabels'
+import { writingsOf } from './writingBoard'
+import { WRITING_COTES } from '../model/writingsLayout'
 
 /** Un occupant : son slot, et la clé du film que porte son épisode quand le document la dit. */
 export interface Occupant {
@@ -26,20 +27,38 @@ export interface OccupantLabel {
   antagonists?: AntagonistMarks
 }
 
+/** Écart entre deux noms empilés sous un véhicule, en pixels d'écran : la hauteur d'une boîte de nom et son jeu. */
+const LINE_STEP_PX = WRITING_COTES.name.height + WRITING_COTES.nameSep
+
 /**
- * drawOccupantName écrit le nom d'un occupant sous le véhicule (`edge` : le bord au-delà duquel il se pose), avec
- * ses titres devant et leurs anneaux autour du véhicule quand il vient de prendre un titre.
+ * queueOccupantName demande le nom de l'occupant écrit à la ligne `occupant.line` (0 = conducteur) sous le véhicule —
+ * `baseEdge` est le bord du véhicule — à la planche des écrits, qui le place ; ses titres sont devant et leurs anneaux
+ * autour du véhicule quand il vient de prendre un titre.
  */
-export function drawOccupantName(
+export function queueOccupantName(
+  ctx: CanvasRenderingContext2D,
+  c: XY,
+  baseEdge: number,
+  occupant: Occupant & { name: string; line: number },
+  label: OccupantLabel,
+): void {
+  const edge = baseEdge + LINE_STEP_PX * occupant.line * label.k
+  const titles = occupantTitleDraw(label.antagonists, occupant, label, label.color)
+  drawTitlePulse(ctx, c, titles, edge)
+  writingsOf(ctx).addName({
+    key: `v${occupant.slot}`, slot: occupant.slot, x: c.x, y: c.y, edge, text: occupant.name, color: label.color,
+    stroke: label.labelStroke, k: label.k, titles: titles?.titles,
+  })
+}
+
+/** queueVehicleLabel demande le libellé `label.text` d'un poste de tir vide (sans titres) à la planche des écrits ; `label.key` identifie l'écrit d'une image à l'autre. */
+export function queueVehicleLabel(
   ctx: CanvasRenderingContext2D,
   c: XY,
   edge: number,
-  occupant: Occupant & { name: string },
-  label: OccupantLabel,
+  label: Pick<OccupantLabel, 'color' | 'k' | 'labelStroke'> & { text: string; key: string },
 ): void {
-  const titles = occupantTitleDraw(label.antagonists, occupant, label, label.color)
-  drawTitlePulse(ctx, c, titles, edge)
-  drawNameLabel(ctx, c, occupant.name, labelStyleOf(label, titles), label.color, edge)
+  writingsOf(ctx).addName({ key: label.key, slot: null, x: c.x, y: c.y, edge, text: label.text, color: label.color, stroke: label.labelStroke, k: label.k })
 }
 
 /**

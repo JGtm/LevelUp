@@ -22,6 +22,7 @@ import type { ReplayVehicleAim, ReplayVehicleSample } from '@/lib/api/types'
 import { EXPLOSION_MS } from './explosionFx'
 import type { FxInk } from './fxInk'
 import { count, recordingContext, type CanvasOp } from '../test/recordingContext'
+import { flushNames } from '../test/flushNames'
 import { edgeMarkFor, OFFSCREEN_MARGIN_PX } from '../model/edgeClamp'
 import { project, type PlacementView } from './placementShapes'
 import type { ReplayVehicleRideReady, ReplayVehicleTrackReady } from '../../../lib/replay/replayNormalize'
@@ -119,6 +120,7 @@ function paint(
 ): CanvasOp[] {
   const { ops, ctx } = recordingContext()
   drawVehiclesLayer(ctx, tracks, VIEW, { frame: 50, k: 1, frameMs: 100, ...time }, st)
+  flushNames(ctx, VIEW)
   return ops
 }
 

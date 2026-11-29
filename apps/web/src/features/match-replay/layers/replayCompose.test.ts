@@ -131,13 +131,14 @@ const ORDRE_ATTENDU = [
   'pulses-objectif',
   'morts',
   'reapparition-reperes',
+  'noms',
   'repliques',
   'mise-en-valeur',
   'etiquettes-mise-en-valeur',
 ] as const
 
 describe('sceneLayers — l’ordre de la scène', () => {
-  it('rend les trente-quatre calques, dans l’ordre attendu, sans doublon ni oubli', () => {
+  it('rend les trente-cinq calques, dans l’ordre attendu, sans doublon ni oubli', () => {
     const layers = sceneLayers(scene())
     expect(layers.map((l) => l.id)).toEqual([...ORDRE_ATTENDU])
     // La table de la source ne s'écarte pas de l'oracle : le second garde le premier.
@@ -171,6 +172,12 @@ describe('sceneLayers — l’ordre de la scène', () => {
     expect(ordre.indexOf('reapparition-fond')).toBeLessThan(ordre.indexOf('trajectoires'))
     expect(ordre.indexOf('morts')).toBeLessThan(ordre.indexOf('reapparition-reperes'))
     expect(ordre.indexOf('reapparition-reperes')).toBeLessThan(ordre.indexOf('mise-en-valeur'))
+    // Les écrits : les noms (qui résolvent la mise en page commune) après les pions et leurs événements, avant les bulles, sous la
+    // mise en valeur d'un frag ; les plaques du frag ferment la scène, par-dessus le voile.
+    expect(ordre.indexOf('trajectoires')).toBeLessThan(ordre.indexOf('noms'))
+    expect(ordre.indexOf('vehicules')).toBeLessThan(ordre.indexOf('noms'))
+    expect(ordre.indexOf('morts')).toBeLessThan(ordre.indexOf('noms'))
+    expect(ordre.indexOf('noms')).toBeLessThan(ordre.indexOf('repliques'))
     // Les répliques (bulles et icônes) se lisent sur les joueurs et leurs événements, sous la mise en valeur d'un frag.
     expect(ordre.indexOf('trajectoires')).toBeLessThan(ordre.indexOf('repliques'))
     expect(ordre.indexOf('morts')).toBeLessThan(ordre.indexOf('repliques'))
@@ -325,6 +332,8 @@ describe('sceneLayers — un calque sans matière ne s’ouvre pas', () => {
       'crane-porte',
       'bombe-portee',
       'deflagration',
+      // Les noms résolvent la mise en page des écrits pour les trois calques suivants, même sans réplique ni frag.
+      'noms',
       // La mise en valeur d'une élimination n'a pas de condition d'ouverture : son peintre ne pose
       // rien tant qu'aucun clic n'a demandé de mise en valeur.
       'mise-en-valeur',

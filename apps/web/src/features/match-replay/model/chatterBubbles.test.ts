@@ -4,28 +4,34 @@ import {
   CHATTER_FADE_IN_MS,
   CHATTER_FADE_OUT_MS,
   CHATTER_LIFE_MS,
+  CHATTER_MIN_SCREEN_MS,
   chatterAlpha,
+  chatterLifeMs,
   liveChatter,
-  placeBubbles,
-  type Rect,
 } from './chatterBubbles'
 import type { ChatterLine } from './chatterLines'
 
 describe('chatterAlpha', () => {
   it('fond en 0,15 s, tient, puis sort en 0,5 s ; rien avant ni après sa vie de 2,6 s', () => {
-    expect(chatterAlpha(-1, false)).toBe(0)
-    expect(chatterAlpha(0, false)).toBe(0)
-    expect(chatterAlpha(CHATTER_FADE_IN_MS / 2, false)).toBeCloseTo(0.5)
-    expect(chatterAlpha(1000, false)).toBe(1)
-    expect(chatterAlpha(CHATTER_LIFE_MS - CHATTER_FADE_OUT_MS / 2, false)).toBeCloseTo(0.5)
-    expect(chatterAlpha(CHATTER_LIFE_MS, false)).toBe(0)
-    expect(chatterAlpha(CHATTER_LIFE_MS + 1, false)).toBe(0)
+    const L = CHATTER_LIFE_MS
+    expect(chatterAlpha(-1, L, false)).toBe(0)
+    expect(chatterAlpha(0, L, false)).toBe(0)
+    expect(chatterAlpha(CHATTER_FADE_IN_MS / 2, L, false)).toBeCloseTo(0.5)
+    expect(chatterAlpha(1000, L, false)).toBe(1)
+    expect(chatterAlpha(L - CHATTER_FADE_OUT_MS / 2, L, false)).toBeCloseTo(0.5)
+    expect(chatterAlpha(L, L, false)).toBe(0)
+    expect(chatterAlpha(L + 1, L, false)).toBe(0)
+  })
+
+  it('la sortie se cale sur la fin de la vie donnée', () => {
+    expect(chatterAlpha(4000 - CHATTER_FADE_OUT_MS / 2, 4000, false)).toBeCloseTo(0.5)
+    expect(chatterAlpha(3000, 4000, false)).toBe(1)
   })
 
   it('sans fondu en mouvement réduit : pleine pendant toute sa vie', () => {
-    expect(chatterAlpha(0, true)).toBe(1)
-    expect(chatterAlpha(CHATTER_LIFE_MS - 10, true)).toBe(1)
-    expect(chatterAlpha(CHATTER_LIFE_MS + 1, true)).toBe(0)
+    expect(chatterAlpha(0, CHATTER_LIFE_MS, true)).toBe(1)
+    expect(chatterAlpha(CHATTER_LIFE_MS - 10, CHATTER_LIFE_MS, true)).toBe(1)
+    expect(chatterAlpha(CHATTER_LIFE_MS + 1, CHATTER_LIFE_MS, true)).toBe(0)
   })
 })
 
@@ -55,24 +61,40 @@ describe('liveChatter', () => {
     expect(liveChatter([line(10, 'a')], 37, FRAME_MS, false, 1)).toHaveLength(0)
   })
 
-  it("à 4×, la bulle dure autant à l'ÉCRAN qu'à 1× : sa vie s'étire de la vitesse, en temps de match", () => {
-    // À 4× le film avance de 400 ms de match par 100 ms d'écran : 2 600 ms d'écran = 10 400 ms de match = 104 images.
-    expect(liveChatter([line(10, 'a')], 37, FRAME_MS, false, 4)).toHaveLength(1)
-    expect(liveChatter([line(10, 'a')], 10 + 103, FRAME_MS, false, 4)).toHaveLength(1)
-    expect(liveChatter([line(10, 'a')], 10 + 104, FRAME_MS, false, 4)).toHaveLength(0)
+  it('de 0,5× à 2× la bulle suit le film : sa vie reste de 2,6 s de film, donc 5,2 s, 2,6 s et 1,3 s à l’écran', () => {
+    for (const speed of [0.5, 1, 2]) {
+      expect(chatterLifeMs(speed)).toBe(CHATTER_LIFE_MS)
+      // 26 images de 100 ms : encore vivante à l'image 35 (2,5 s de film), éteinte à l'image 37 (2,7 s), quelle que soit la vitesse.
+      expect(liveChatter([line(10, 'a')], 35, FRAME_MS, false, speed)).toHaveLength(1)
+      expect(liveChatter([line(10, 'a')], 37, FRAME_MS, false, speed)).toHaveLength(0)
+    }
   })
 
-  it("à 4× le fondu d'entrée et de sortie durent aussi leur temps d'écran", () => {
-    const [entree] = liveChatter([line(10, 'a')], 10 + 3, FRAME_MS, false, 4) // 300 ms de match = 75 ms d'écran : mi-fondu de 150 ms
-    expect(entree.alpha).toBeCloseTo(0.5)
-    const sortie = liveChatter([line(10, 'a')], 10 + 104 - 5, FRAME_MS, false, 4)[0] // 500 ms de match = 125 ms d'écran, fondu de 500 ms
-    expect(sortie.alpha).toBeCloseTo(0.25)
+  it('jamais moins d’une seconde à l’écran, à aucune vitesse où la bulle s’affiche', () => {
+    for (const speed of [0.25, 0.5, 1, 1.5, 2]) {
+      expect(chatterLifeMs(speed) / speed).toBeGreaterThanOrEqual(CHATTER_MIN_SCREEN_MS)
+    }
+    // Le plancher protège aussi une vitesse intermédiaire que la liste des réglages n'offre pas : 1 s d'écran = 1 s x vitesse de film.
+    expect(chatterLifeMs(4)).toBe(4000)
   })
 
-  it("à 1× ou moins, rien ne change : la vie reste celle du film (la bulle dure plus longtemps à l'écran à 0,5×)", () => {
-    for (const speed of [1, 0.5, 0.25, 0, NaN]) {
+  it('au-delà de 2× (à 4×) AUCUNE bulle sur la carte, comme les voix : les répliques restent dans le fil', () => {
+    for (const speed of [2.01, 4, 8]) {
+      expect(liveChatter(lines, 30, FRAME_MS, false, speed)).toEqual([])
+      expect(liveChatter([line(10, 'a')], 12, FRAME_MS, false, speed)).toEqual([])
+    }
+    expect(liveChatter([line(10, 'a')], 12, FRAME_MS, false, 2)).toHaveLength(1)
+  })
+
+  it('une vitesse illisible vaut 1×', () => {
+    for (const speed of [0, NaN, -1]) {
       expect(liveChatter(lines, 30, FRAME_MS, false, speed)).toEqual(liveChatter(lines, 30, FRAME_MS, false))
     }
+  })
+
+  it('une seule bulle par joueur : la nouvelle réplique remplace l’ancienne', () => {
+    const live = liveChatter([line(10, 'a', 'vieille'), line(20, 'a', 'neuve')], 30, FRAME_MS, false, 2)
+    expect(live.map((l) => l.line.key)).toEqual(['neuve'])
   })
 
   it('porte le fondu de chaque bulle', () => {
@@ -80,41 +102,5 @@ describe('liveChatter', () => {
     expect(b).toBeUndefined() // âge 0 : opacité 0, pas encore visible
     const [c] = liveChatter([line(10, 'a')], 11, FRAME_MS, false)
     expect(c.alpha).toBe(0.6666666666666666)
-  })
-})
-
-describe('placeBubbles', () => {
-  const CANVAS = { width: 400, height: 300 }
-  const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-
-  it("pose la bulle au-dessus du pion quand rien ne gêne", () => {
-    const [r] = placeBubbles([{ w: 80, h: 24, anchorX: 200, anchorY: 150 }], [], CANVAS)
-    expect(r.y + r.h).toBeLessThan(150)
-    expect(r.x).toBe(160)
-  })
-
-  it('écarte deux bulles qui se recouvriraient', () => {
-    const rects = placeBubbles(
-      [
-        { w: 80, h: 24, anchorX: 200, anchorY: 150 },
-        { w: 80, h: 24, anchorX: 205, anchorY: 152 },
-      ],
-      [],
-      CANVAS,
-    )
-    expect(overlaps(rects[0], rects[1])).toBe(false)
-  })
-
-  it('reste dans la toile, même pour un pion au bord', () => {
-    const [r] = placeBubbles([{ w: 80, h: 24, anchorX: 2, anchorY: 4 }], [], CANVAS)
-    expect(r.x).toBeGreaterThanOrEqual(0)
-    expect(r.y).toBeGreaterThanOrEqual(0)
-    expect(r.x + r.w).toBeLessThanOrEqual(CANVAS.width)
-  })
-
-  it("évite un pion posé là où irait la bulle", () => {
-    const marker: Rect = { x: 160, y: 100, w: 80, h: 30 }
-    const [r] = placeBubbles([{ w: 80, h: 24, anchorX: 200, anchorY: 150 }], [marker], CANVAS)
-    expect(overlaps(r, marker)).toBe(false)
   })
 })

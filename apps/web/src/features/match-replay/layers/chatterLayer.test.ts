@@ -3,52 +3,17 @@ import { describe, expect, it } from 'vitest'
 import type { LiveChatter } from '../model/chatterBubbles'
 import type { ChatterLine } from '../model/chatterLines'
 import type { CanvasView } from '../model/replayView'
-import { drawChatter, wrapText, type ChatterPaint } from './chatterLayer'
-
-/** Un contexte témoin : il note le texte écrit, les opacités posées et les tracés fermés (`closes` : bulle et haut-parleur). */
-function recorder() {
-  const texts: string[] = []
-  let speakers = 0
-  const alphas: number[] = []
-  const state: Record<string, unknown> = {}
-  const ctx = new Proxy(state, {
-    get(target, prop: string) {
-      if (prop === 'measureText') return (s: string) => ({ width: s.length * 6 })
-      if (prop === 'fillText') return (s: string) => texts.push(s)
-      if (prop === 'closePath') return () => {
-        speakers += 1
-      }
-      if (prop === 'globalAlpha') return target.globalAlpha ?? 1
-      if (typeof target[prop] !== 'undefined') return target[prop]
-      return () => {}
-    },
-    set(target, prop: string, value) {
-      target[prop] = value
-      if (prop === 'globalAlpha') alphas.push(value as number)
-      return true
-    },
-  }) as unknown as CanvasRenderingContext2D
-  return { ctx, texts, alphas, closes: () => speakers }
-}
+import { recordingContext, type CanvasOp } from '../test/recordingContext'
+import { chatterSources, drawBubbles, drawSoloIcons, RETREAT_ALPHA, type ChatterSourceInput } from './chatterLayer'
+import { fontOf, wrapInk } from './textInk'
+import { solveWritings, writingsOf, type BoardLayout, type BubbleSource } from './writingBoard'
+import type { PlateInk } from './writingPaint'
 
 const VIEW: CanvasView = { bounds: { minX: 0, maxX: 100, minY: 0, maxY: 100 }, width: 400, height: 400, pad: 0 }
+const INK: PlateInk = { fill: '#fff', text: '#000', casing: '#111' }
 
 function line(xuid: string, text: string, voice: string | null): ChatterLine {
   return { key: xuid, frame: 0, xuid, sound: 's', family: 'enemy', text, voice }
-}
-
-function paint(over: Partial<ChatterPaint> & { live: readonly LiveChatter[] }): ChatterPaint {
-  return {
-    posOf: (xuid) => (xuid === 'absent' ? null : { x: 50, y: 50 }),
-    colorOf: () => '#abcdef',
-    frame: 5,
-    showBubble: true,
-    showIcon: true,
-    ink: { fill: '#fff', text: '#000' },
-    fallbackColor: '#888',
-    k: 1,
-    ...over,
-  }
 }
 
 const live = (xuid: string, text: string, voice: string | null, alpha = 1): LiveChatter => ({
@@ -57,70 +22,156 @@ const live = (xuid: string, text: string, voice: string | null, alpha = 1): Live
   alpha,
 })
 
-describe('wrapText', () => {
-  const measure = (s: string) => s.length * 6
+function input(over: Partial<ChatterSourceInput> & { live: readonly LiveChatter[] }): ChatterSourceInput {
+  return {
+    posOf: (xuid) => (xuid === 'absent' ? null : { x: 50, y: 50 }),
+    slotOf: () => null,
+    colorOf: () => '#abcdef',
+    frame: 5,
+    showIcon: true,
+    fallbackColor: '#888',
+    ...over,
+  }
+}
+
+/** Résout la planche avec ces bulles (aucun pion déposé) et rend le contexte enregistreur et la mise en page. */
+function laidOut(sources: readonly BubbleSource[], k = 1) {
+  const { ops, ctx } = recordingContext({ charWidth: 6 })
+  const board = writingsOf(ctx)
+  board.begin()
+  const layout = solveWritings(ctx, board, { width: VIEW.width, height: VIEW.height, k }, { bubbles: sources, focus: null })
+  return { ops, ctx, layout }
+}
+
+const de = (ops: CanvasOp[], op: string) => ops.filter((o) => o.op === op)
+const texts = (ops: CanvasOp[]) => de(ops, 'fillText').map((o) => o.args[0])
+
+describe('wrapInk', () => {
+  const { ctx } = recordingContext({ charWidth: 6 })
+  const font = fontOf(500, 12)
+  const wrap = (text: string, maxW: number, balance = false) => wrapInk(ctx, font, text, maxW, balance).map((l) => l.t)
+
   it('coupe aux espaces sous la largeur donnée', () => {
-    expect(wrapText(measure, 'Ennemi aperçu à proximité', 85)).toEqual(['Ennemi aperçu', 'à proximité'])
+    expect(wrap('Ennemi aperçu à proximité', 85)).toEqual(['Ennemi aperçu', 'à proximité'])
   })
-  it("ne garde que trois lignes et finit la dernière par une ellipse", () => {
-    const out = wrapText(measure, 'a bb cc dd ee ff gg hh ii jj kk ll', 30)
+  it('ne garde que trois lignes et finit la dernière par une ellipse', () => {
+    const out = wrap('a bb cc dd ee ff gg hh ii jj kk ll', 30)
     expect(out).toHaveLength(3)
     expect(out[2].endsWith('…')).toBe(true)
   })
   it('un mot plus long que la largeur reste entier sur sa ligne', () => {
-    expect(wrapText(measure, 'Extraordinairement long', 30)).toEqual(['Extraordinairement', 'long'])
+    expect(wrap('Extraordinairement long', 30)).toEqual(['Extraordinairement', 'long'])
+  })
+  it('équilibre les lignes sans en ajouter', () => {
+    const lines = wrap('un deux trois quatre cinq six', 150, true)
+    expect(lines.length).toBe(wrap('un deux trois quatre cinq six', 150).length)
+    const widths = lines.map((l) => l.length)
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(8)
+  })
+  it('mesure chaque texte une fois : la seconde coupe ne mesure plus rien', () => {
+    const rec = recordingContext({ charWidth: 6 })
+    wrapInk(rec.ctx, fontOf(500, 13), 'Un texte jamais vu auparavant pour la bulle', 100, true)
+    const first = rec.ops.filter((o) => o.op === 'measureText').length
+    wrapInk(rec.ctx, fontOf(500, 13), 'Un texte jamais vu auparavant pour la bulle', 100, true)
+    expect(first).toBeGreaterThan(0)
+    expect(rec.ops.filter((o) => o.op === 'measureText').length).toBe(first)
   })
 })
 
-describe('drawChatter', () => {
-  it('écrit le texte de la bulle de chaque joueur qui parle', () => {
-    const { ctx, texts } = recorder()
-    drawChatter(ctx, VIEW, paint({ live: [live('a', 'Ennemi', null), live('b', 'Boucliers', null)] }))
-    expect(texts.sort()).toEqual(['Boucliers', 'Ennemi'])
+describe('chatterSources', () => {
+  it('une source par joueur qui parle, projetée sur la toile, avec sa couleur et sa voix', () => {
+    const out = chatterSources(VIEW, input({ live: [live('a', 'Ennemi', 'v'), live('b', 'Boucliers', null)], slotOf: (x) => (x === 'a' ? 7 : null) }))
+    expect(out.map((s) => [s.key, s.slot, s.voice, s.text])).toEqual([
+      ['a', 7, true, 'Ennemi'],
+      ['b', null, false, 'Boucliers'],
+    ])
+    expect(out[0].x).toBeCloseTo(200)
+    expect(out[0].color).toBe('#abcdef')
+  })
+
+  it('saute un joueur dont le film ne donne pas la position à cette image', () => {
+    const out = chatterSources(VIEW, input({ live: [live('absent', 'Fantôme', null), live('a', 'Ennemi', null)] }))
+    expect(out.map((s) => s.text)).toEqual(['Ennemi'])
+  })
+
+  it('repli de couleur quand l’équipe n’est pas lue ; case d’icône selon l’interrupteur', () => {
+    const [s] = chatterSources(VIEW, input({ live: [live('a', 'x', null)], colorOf: () => null, showIcon: false }))
+    expect(s.color).toBe('#888')
+    expect(s.withIcon).toBe(false)
+  })
+
+  it('porte le fondu de chaque réplique', () => {
+    const [s] = chatterSources(VIEW, input({ live: [live('a', 'Ennemi', null, 0.4)] }))
+    expect(s.alpha).toBe(0.4)
+  })
+})
+
+describe('drawBubbles', () => {
+  const source = (over: Partial<BubbleSource> = {}): BubbleSource => ({
+    key: 'a', slot: null, x: 200, y: 200, color: '#abcdef', alpha: 1, ageMs: 500, text: 'Ennemi', voice: false, withIcon: true, ...over,
+  })
+
+  it('écrit le texte de la bulle de chaque joueur qui parle, une fois', () => {
+    const { ctx, ops, layout } = laidOut([source(), source({ key: 'b', x: 100, y: 100, text: 'Boucliers' })])
+    drawBubbles(ctx, layout, INK, 1)
+    expect(texts(ops).sort()).toEqual(['Boucliers', 'Ennemi'])
+  })
+
+  it('pose la bulle AU-DESSUS du pion, avec une queue vers lui', () => {
+    const { layout } = laidOut([source()])
+    const [b] = layout.bubbles
+    expect(b.rect.y + b.rect.h).toBeLessThan(200)
+    expect(b.tail.side).toBe('b')
+    expect(b.tail.len).toBeGreaterThanOrEqual(5)
+    expect(b.tail.len).toBeLessThanOrEqual(12)
+  })
+
+  it('un haut-parleur pour une réplique avec voix, un point pour une réplique sans voix, rien quand l’icône est éteinte', () => {
+    const arcs = (s: BubbleSource) => {
+      const { ctx, ops, layout } = laidOut([s])
+      drawBubbles(ctx, layout, INK, 1)
+      return { arc: de(ops, 'arc').length, closes: de(ops, 'closePath').length }
+    }
+    const voix = arcs(source({ voice: true }))
+    const sansVoix = arcs(source({ voice: false }))
+    const sansIcone = arcs(source({ voice: true, withIcon: false }))
+    expect(voix.arc).toBeGreaterThan(sansVoix.arc) // les deux ondes
+    expect(sansVoix.arc).toBeGreaterThan(sansIcone.arc) // le point
+    expect(voix.closes).toBeGreaterThan(sansIcone.closes) // le corps du haut-parleur
   })
 
   it('applique le fondu de chaque réplique', () => {
-    const { ctx, alphas } = recorder()
-    drawChatter(ctx, VIEW, paint({ live: [live('a', 'Ennemi', null, 0.4)] }))
-    expect(alphas).toContain(0.4)
+    const { ctx, ops, layout } = laidOut([source({ alpha: 0.4 })])
+    drawBubbles(ctx, layout, INK, 1)
+    expect(ops.filter((o) => o.op === 'set globalAlpha').map((o) => o.args[0])).toContain(0.4)
   })
 
-  it("ne dessine rien quand les deux affichages sont éteints", () => {
-    const { ctx, texts, closes } = recorder()
-    drawChatter(ctx, VIEW, paint({ live: [live('a', 'Ennemi', 'v')], showBubble: false, showIcon: false }))
-    expect(texts).toEqual([])
-    expect(closes()).toBe(0)
+  it('passe en retrait quand un frag est mis en valeur', () => {
+    const { ctx, ops, layout } = laidOut([source()])
+    const retreated: BoardLayout = { ...layout, focusActive: true }
+    drawBubbles(ctx, retreated, INK, 1)
+    const alphas = ops.filter((o) => o.op === 'set globalAlpha').map((o) => o.args[0] as number)
+    expect(alphas[0]).toBeCloseTo(RETREAT_ALPHA)
   })
 
-  it("n'écrit rien quand seule l'icône est demandée, et ne dessine l'icône que pour une réplique qui a une voix", () => {
-    const sans = recorder()
-    drawChatter(sans.ctx, VIEW, paint({ live: [live('a', 'Ennemi', null)], showBubble: false }))
-    expect(sans.closes()).toBe(0)
-    const avec = recorder()
-    drawChatter(avec.ctx, VIEW, paint({ live: [live('a', 'Ennemi', 'v')], showBubble: false }))
-    expect(avec.texts).toEqual([])
-    expect(avec.closes()).toBeGreaterThan(0)
+  it('une bulle sans place disparaît : elle n’est pas dessinée', () => {
+    const many = Array.from({ length: 40 }, (_, i) => source({ key: `k${i}`, x: 200, y: 200, ageMs: i * 10, text: 'Un message assez long pour tenir sur plusieurs lignes' }))
+    const { ctx, ops, layout } = laidOut(many)
+    drawBubbles(ctx, layout, INK, 1)
+    expect(layout.bubbles.length).toBeLessThan(many.length)
+    expect(texts(ops).length).toBeGreaterThan(0)
   })
+})
 
-  it("une bulle sans voix ne porte pas de haut-parleur : l'icône ne promet pas un son qui n'existe pas", () => {
-    const sans = recorder()
-    drawChatter(sans.ctx, VIEW, paint({ live: [live('a', 'Ennemi', null)] }))
-    const avec = recorder()
-    drawChatter(avec.ctx, VIEW, paint({ live: [live('a', 'Ennemi', 'v')] }))
-    expect(avec.closes()).toBeGreaterThan(sans.closes())
-  })
-
-  it("l'icône éteinte, la bulle d'une réplique avec voix n'a pas de haut-parleur", () => {
-    const a = recorder()
-    drawChatter(a.ctx, VIEW, paint({ live: [live('a', 'Ennemi', 'v')], showIcon: false }))
-    const b = recorder()
-    drawChatter(b.ctx, VIEW, paint({ live: [live('a', 'Ennemi', 'v')], showIcon: true }))
-    expect(b.closes()).toBeGreaterThan(a.closes())
-  })
-
-  it("saute un joueur dont le film ne donne pas la position à cette image", () => {
-    const { ctx, texts } = recorder()
-    drawChatter(ctx, VIEW, paint({ live: [live('absent', 'Fantôme', null), live('a', 'Ennemi', null)] }))
-    expect(texts).toEqual(['Ennemi'])
+describe('drawSoloIcons', () => {
+  it('ne dessine l’icône que pour une réplique qui a une voix, et n’écrit rien', () => {
+    const base: BubbleSource = { key: 'a', slot: null, x: 50, y: 50, color: '#abc', alpha: 1, ageMs: 0, text: 'Ennemi', voice: false, withIcon: true }
+    const sans = recordingContext({ charWidth: 6 })
+    drawSoloIcons(sans.ctx, [base], INK, 1)
+    expect(de(sans.ops, 'closePath')).toHaveLength(0)
+    const avec = recordingContext({ charWidth: 6 })
+    drawSoloIcons(avec.ctx, [{ ...base, voice: true }], INK, 1)
+    expect(de(avec.ops, 'closePath').length).toBeGreaterThan(0)
+    expect(texts(avec.ops)).toEqual([])
   })
 })

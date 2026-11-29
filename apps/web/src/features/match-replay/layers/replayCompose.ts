@@ -99,8 +99,11 @@ export const LAYER_ORDER = [
   // LES REPÈRES DE LA PROBABILITÉ DE RÉAPPARITION : l'anneau entoure la croix de mort, le point réel se
   // verrouille sur les pions ; sous la mise en valeur d'un frag, qui prime.
   'reapparition-reperes',
-  // LES RÉPLIQUES DES SPARTANS : bulles et icônes de voix posées sur le joueur qui parle, au-dessus de ses événements, sous la
-  // mise en valeur d'un frag qui prime.
+  // LES ÉCRITS DE LA CARTE, d'un seul langage et d'une seule mise en page (`writingBoard`) : les noms des pions et des
+  // véhicules d'abord — ce calque RÉSOUT la planche, il place les noms, les bulles et le frag mis en valeur sans qu'aucun
+  // écrit n'en recouvre un autre —, puis les répliques des Spartans (bulles et icônes de voix posées sur le joueur qui
+  // parle, au-dessus de ses événements), sous la mise en valeur d'un frag qui prime.
+  'noms',
   'repliques',
   // LA MISE EN VALEUR D'UNE ÉLIMINATION (clic sur une ligne de frag du fil), tout en haut : le
   // voile et les équerres au-dessus des pions et des événements, puis les étiquettes de nom
@@ -264,6 +267,8 @@ export function sceneLayers(scene: ReplayScene): ReplayLayer[] {
     'pulses-objectif': t.modeObjectives && h.objectivePulses,
     morts: t.killFx && h.killFx,
     'reapparition-reperes': t.respawnForecast && h.respawnForecast,
+    // Sans condition : ce calque résout la planche des écrits pour les trois suivants, même sans réplique ni frag.
+    noms: true,
     repliques: t.chatter && h.chatter,
     // Sans condition : le peintre ne pose rien tant qu'aucune élimination n'est mise en valeur.
     'mise-en-valeur': true,

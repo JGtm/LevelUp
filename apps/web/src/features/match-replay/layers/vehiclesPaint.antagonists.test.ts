@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SlotTitle } from '../model/antagonistTitles'
 import { edgeMarkFor, OFFSCREEN_MARGIN_PX } from '../model/edgeClamp'
 import { recordingContext, type CanvasOp } from '../test/recordingContext'
+import { flushNames } from '../test/flushNames'
 import type { ReplayVehicleRideReady, ReplayVehicleTrackReady } from '../../../lib/replay/replayNormalize'
 import { createTitleIcons, type AntagonistMarks } from './antagonistMarks'
 import type { PlacementView } from './placementShapes'
@@ -60,6 +61,7 @@ function style(over: Partial<VehicleStyle> = {}): VehicleStyle {
 function paint(tracks: ReplayVehicleTrackReady[], st: VehicleStyle): CanvasOp[] {
   const { ops, ctx } = recordingContext({ charWidth: 6 })
   drawVehiclesLayer(ctx, tracks, VIEW, { frame: 50, k: 1, frameMs: 100 }, st)
+  flushNames(ctx, VIEW)
   return ops
 }
 
