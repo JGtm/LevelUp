@@ -469,3 +469,9 @@ piste dont la dépendance est close.
 - 2026-11-29 — piste D rendue (D.1, D.3 à D.6 codés, 7 commits sur `bl29/d` ; intégration sync et scheduler, pool en
   `-race -count=20`, archlint, lint verts selon l'agent) ; revue adversariale lancée (deux relecteurs Sonnet : pool de
   jetons, écritures et compteurs) ; D.2 inscrite à l'artefact des vérifications.
+- 2026-11-29 — revue adversariale de la piste A (deux relecteurs Sonnet) : 7 constats recevables, 31 conditions tenues.
+  Retenus et renvoyés à l'agent : marque des notes levée sans rejeu si le second segment de lecture est refusé (P1) ;
+  en-têtes de rejeu écrits en `--liste` et `--dry-run` (P1) ; durée à 0 qui vide la fenêtre d'engagement (régression de
+  A.6) ; tests du chemin de publication de A.5 ; marque à la seconde ; commentaire et message faux de la migration ;
+  recalcul d'engagement des matchs réparés dans le bilan de la commande. Aucun constat jeté. Release locale rejointe à
+  l'origine après la fusion des quatre pistes de la session des retours à l'écran : la piste C peut partir.
