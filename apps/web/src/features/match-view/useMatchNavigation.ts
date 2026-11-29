@@ -6,7 +6,8 @@
  * posent chacune que des boutons. Un seul écouteur de clavier, jamais un par endroit d'affichage.
  */
 import { useCallback, useEffect, useRef } from 'react'
-import { useMatchNeighborsResolved } from '@/lib/match-nav/useMatchNeighborsResolved'
+import type { MatchNeighbors } from '@/lib/api/types'
+import { useMatchNeighborsResolved, type ResolvedNeighbors } from '@/lib/match-nav/useMatchNeighborsResolved'
 import { useNavigateToMatch } from '@/lib/match-nav/useNavigateToMatch'
 import { clearNavContext } from '@/lib/match-nav/navContext'
 import { MATCH_VIEW_TEXT, buildContextLabel, buildDescriptorLabel, type MatchViewLocale } from './i18n'
@@ -28,59 +29,19 @@ export interface MatchNavigation {
 /** Les paramètres d'URL qui portent un contexte de navigation. */
 const CONTEXT_PARAMS = ['playlist', 'mode', 'from', 'to', 'session', 'outcome', 'with_player']
 
-/** Null tant que les voisins du match ne sont pas connus : rien à afficher. */
-export function useMatchNavigation(
-  playerSlug: string,
-  matchId: string,
-  locale: MatchViewLocale,
-): MatchNavigation | null {
-  const t = MATCH_VIEW_TEXT[locale]
-  const navigateToMatch = useNavigateToMatch(playerSlug)
-  const { data: neighbors, source, contextLabel, contextDescriptor, navContext, isPlaceholder } =
-    useMatchNeighborsResolved(playerSlug, matchId)
-  // Pas demandé pendant que les voisins du match PRÉCÉDENT sont encore affichés (placeholder) : ils
-  // ne désignent pas les cibles de CE match. Le pas est retenu et joué dès que les bons voisins arrivent.
-  const pendingStep = useRef<'previous' | 'next' | null>(null)
+/** Purge le contexte de navigation de ce match : sessionStorage, state et paramètres d'URL. */
+function exitMatchContext(matchId: string) {
+  // Phase 2b : si l'URL contenait playlist/mode/from/..., on les retire
+  // pour que le hook cascade retombe sur l'API globale propre.
+  clearNavContext(matchId)
+  const url = new URL(window.location.href)
+  for (const k of CONTEXT_PARAMS) url.searchParams.delete(k)
+  window.history.replaceState({}, '', url.toString())
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
 
-  const goTo = useCallback(
-    (targetMatchId: string | null | undefined) => {
-      if (!targetMatchId) return
-      // Propage le contexte courant lors d'un prev/next : la liste matchIds
-      // reste valable, on continue dans le même périmètre filtré.
-      navigateToMatch(targetMatchId, navContext)
-    },
-    [navigateToMatch, navContext],
-  )
-
-  const exitContext = useCallback(() => {
-    // Purge sessionStorage + state + query params URL pour ce matchId.
-    // Phase 2b : si l'URL contenait playlist/mode/from/..., on les retire
-    // pour que le hook cascade retombe sur l'API globale propre.
-    clearNavContext(matchId)
-    const url = new URL(window.location.href)
-    for (const k of CONTEXT_PARAMS) url.searchParams.delete(k)
-    window.history.replaceState({}, '', url.toString())
-    window.dispatchEvent(new PopStateEvent('popstate'))
-  }, [matchId])
-
-  const step = useCallback(
-    (dir: 'previous' | 'next') => {
-      if (isPlaceholder) {
-        pendingStep.current = dir
-        return
-      }
-      goTo(dir === 'previous' ? neighbors?.previous_match_id : neighbors?.next_match_id)
-    },
-    [isPlaceholder, goTo, neighbors],
-  )
-
-  useEffect(() => {
-    if (isPlaceholder || !pendingStep.current) return
-    const dir = pendingStep.current
-    pendingStep.current = null
-    goTo(dir === 'previous' ? neighbors?.previous_match_id : neighbors?.next_match_id)
-  }, [isPlaceholder, goTo, neighbors])
-
+/** Un seul écouteur de clavier : flèche gauche = match précédent, flèche droite = match suivant. */
+function useArrowKeyStep(step: (direction: 'previous' | 'next') => void) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
@@ -90,9 +51,16 @@ export function useMatchNavigation(
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [step])
+}
 
-  if (!neighbors) return null
-
+/** Ce que la navigation affiche : compteurs, libellé de contexte, sortie, état des boutons. */
+function describeNavigation(
+  neighbors: MatchNeighbors,
+  resolved: ResolvedNeighbors,
+  locale: MatchViewLocale,
+): Omit<MatchNavigation, 'step' | 'exitContext'> {
+  const t = MATCH_VIEW_TEXT[locale]
+  const { source, contextLabel, contextDescriptor, navContext, isPlaceholder } = resolved
   // Cascade des labels (Phase 2c) :
   //   1. ContextDescriptor typé (préféré, depuis state/sessionStorage)
   //   2. filtersLabel pré-localisé legacy (Phase 2a)
@@ -117,7 +85,55 @@ export function useMatchNavigation(
     showExit: !!descriptorFragment || !!fallbackLabel,
     canPrevious: isPlaceholder || !!neighbors.previous_match_id,
     canNext: isPlaceholder || !!neighbors.next_match_id,
-    step,
-    exitContext,
   }
+}
+
+/** Null tant que les voisins du match ne sont pas connus : rien à afficher. */
+export function useMatchNavigation(
+  playerSlug: string,
+  matchId: string,
+  locale: MatchViewLocale,
+): MatchNavigation | null {
+  const navigateToMatch = useNavigateToMatch(playerSlug)
+  const resolved = useMatchNeighborsResolved(playerSlug, matchId)
+  const { data: neighbors, navContext, isPlaceholder } = resolved
+  // Pas demandé pendant que les voisins du match PRÉCÉDENT sont encore affichés (placeholder) : ils
+  // ne désignent pas les cibles de CE match. Le pas est retenu et joué dès que les bons voisins arrivent.
+  const pendingStep = useRef<'previous' | 'next' | null>(null)
+
+  const goTo = useCallback(
+    (targetMatchId: string | null | undefined) => {
+      if (!targetMatchId) return
+      // Propage le contexte courant lors d'un prev/next : la liste matchIds
+      // reste valable, on continue dans le même périmètre filtré.
+      navigateToMatch(targetMatchId, navContext)
+    },
+    [navigateToMatch, navContext],
+  )
+
+  const exitContext = useCallback(() => exitMatchContext(matchId), [matchId])
+
+  const step = useCallback(
+    (dir: 'previous' | 'next') => {
+      if (isPlaceholder) {
+        pendingStep.current = dir
+        return
+      }
+      goTo(dir === 'previous' ? neighbors?.previous_match_id : neighbors?.next_match_id)
+    },
+    [isPlaceholder, goTo, neighbors],
+  )
+
+  useEffect(() => {
+    if (isPlaceholder || !pendingStep.current) return
+    const dir = pendingStep.current
+    pendingStep.current = null
+    goTo(dir === 'previous' ? neighbors?.previous_match_id : neighbors?.next_match_id)
+  }, [isPlaceholder, goTo, neighbors])
+
+  useArrowKeyStep(step)
+
+  if (!neighbors) return null
+
+  return { ...describeNavigation(neighbors, resolved, locale), step, exitContext }
 }
