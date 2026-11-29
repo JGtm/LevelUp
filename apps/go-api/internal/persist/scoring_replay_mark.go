@@ -5,13 +5,16 @@
 // d'envoi pose alors, dans la transaction qui écrit le temps de jeu, la marque de ce joueur dans le `sync_meta`
 // de la base partagée ; le post-sync du joueur la lit, rejoue ses notes UNE fois pour toutes les marques
 // accumulées, puis la lève. La marque est une valeur de `sync_meta` (SELECT puis UPDATE ou INSERT, jamais d'ON
-// CONFLICT ni de DELETE) : l'instant de la pose quand elle est posée, vide quand elle est levée.
+// CONFLICT ni de DELETE) : l'instant de la pose (au nanoseconde, avec un compteur de pose, donc différent à chaque pose) quand elle est
+// posée, vide quand elle est levée.
 package persist
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"sync/atomic"
 	"time"
 
 	"levelup/go-api/pkg/duckdbkeys"
@@ -22,6 +25,15 @@ const scoringReplayMarkPrefix = "scoring_replay_pending:"
 
 // ScoringReplayMarkKey rend la clé `sync_meta` (base partagée) de la marque « notes à rejouer » du joueur.
 func ScoringReplayMarkKey(xuid string) string { return scoringReplayMarkPrefix + xuid }
+
+// marqueSeq rend la valeur d'une marque différente à chaque pose, dans le processus et entre processus : l'instant au
+// nanoseconde, suivi d'un compteur de pose. Deux poses d'une même seconde (ou d'un même instant) ne se confondent pas, et
+// la levée conditionnelle ([KickoffPersister.ClearScoringReplay]) distingue la marque lue de la marque reposée.
+var marqueSeq atomic.Uint64
+
+func nouvelleMarque(at time.Time) string {
+	return at.UTC().Format(time.RFC3339Nano) + "#" + strconv.FormatUint(marqueSeq.Add(1), 10)
+}
 
 // setSyncMeta range une valeur de `sync_meta` sur q : SELECT puis UPDATE ou INSERT.
 func setSyncMeta(ctx context.Context, q duckdbkeys.Querier, key, value string, at time.Time) error {

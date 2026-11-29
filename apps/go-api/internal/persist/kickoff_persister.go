@@ -118,7 +118,7 @@ func writePlayers(ctx context.Context, tx *sql.Tx, w MatchKickoffWrite) error {
 	}
 	now := time.Now().UTC()
 	for _, xuid := range w.ReplayMarks {
-		if err := setSyncMeta(ctx, tx, ScoringReplayMarkKey(xuid), now.Format(time.RFC3339), now); err != nil {
+		if err := setSyncMeta(ctx, tx, ScoringReplayMarkKey(xuid), nouvelleMarque(now), now); err != nil {
 			return fmt.Errorf("persist: WriteMatch marque de rejeu des notes %s/%s: %w", w.MatchID, xuid, err)
 		}
 	}

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"slices"
 	"testing"
-	"time"
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
@@ -96,11 +95,10 @@ func TestClearScoringReplay_NeLevePasUneMarqueReposee(t *testing.T) {
 	xuid := "1234567890123456"
 	poserMarque(t, sharedDB, xuid)
 	lue := marqueDe(t, sharedDB, xuid)
-	// Le temps passe : la marque reposée porte un autre instant.
-	time.Sleep(1100 * time.Millisecond)
+	// Reposée aussitôt, sans attendre : la valeur change à chaque pose.
 	poserMarque(t, sharedDB, xuid)
 	if marqueDe(t, sharedDB, xuid) == lue {
-		t.Fatal("la marque reposée porte le même instant : le test ne prouve rien")
+		t.Fatal("la marque reposée porte la même valeur : une levée avec la valeur lue ne se distinguerait pas")
 	}
 	if err := persist.NewKickoffPersister(sharedDB).ClearScoringReplay(context.Background(), xuid, lue); err != nil {
 		t.Fatalf("ClearScoringReplay: %v", err)

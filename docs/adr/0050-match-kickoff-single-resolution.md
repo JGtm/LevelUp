@@ -127,7 +127,7 @@ computed once, at sync, on the estimate, and never again when the replay brought
   LUSR on 5 of 20, by up to 2.5; on 40 matches with gaps under 3 s it changes on 2 of 40, by 0.9 point at most. So the
   limit is not harmless. The kickoff persister, in the transaction that writes a changed time played, sets one mark per
   human player whose time played moved by 5 s or more (`sync_meta` of the shared database, key
-  `scoring_replay_pending:<xuid>`; value = the instant it was set, empty once cleared; `persist.ScoringReplayMarkKey`).
+  `scoring_replay_pending:<xuid>`; value = the instant it was set plus a set counter, different at every set, empty once cleared; `persist.ScoringReplayMarkKey`).
   Only the replay publication and the truncated-duration repair set marks (`kickoff.PersistMarked`); the revision
   catch-up does not, since the scoring revision that follows it replays every player. Post-sync step 1.585
   (`scoring_replay`, after the replay publication of the same cycle) reads the player's mark, replays performance and
