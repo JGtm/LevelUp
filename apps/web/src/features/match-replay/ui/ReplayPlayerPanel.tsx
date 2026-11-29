@@ -4,8 +4,9 @@
  * l'écran). Au Cinéma, la fiche est une fenêtre (`ReplayPlayerPopover`).
  *
  * Le panneau est le CONTENEUR : la section qui remplit la colonne, son nom accessible, l'en-tête (retour « Équipes »),
- * le sélecteur de joueurs, le pied « Éliminations » et la sortie (Échap, retour, « Fil complet »). Tout le
- * contenu — tête, trois actions, bloc « À l'instant », listes de totaux de fin de match — est `ReplayPlayerPanelBody`, que la fenêtre monte à l'identique.
+ * le pied « Éliminations » et la sortie (Échap, retour, « Fil complet »). Tout le contenu — la rangée d'identité qui
+ * porte le sélecteur de joueurs, les actions, le bloc « À l'instant », les sections — est `ReplayPlayerPanelBody`, que
+ * la fenêtre monte à l'identique.
  *
  * LE PANNEAU NE DÉTRUIT NI LES ÉQUIPES NI LE FIL : la page les garde montés sous lui (masqués), si bien que le
  * filtre et le défilement sont retrouvés au retour. Il garde son joueur quand le temps avance.
@@ -15,34 +16,34 @@
  * couche plus intérieure ouverte (menu de vitesse, de filtre, panneau de la vue) se ferme d'abord : Échap ne ferme
  * qu'une couche à la fois.
  *
- * UNE SEULE ZONE DÉFILE : l'en-tête, le sélecteur et le corps défilent ENSEMBLE, et le pied reste fixé en bas, hors de
- * cette zone. Retour, Échap et « Fil complet » sortent par le même chemin et rendent la colonne, équipes et fil.
+ * UNE SEULE ZONE DÉFILE : l'en-tête et le corps défilent ENSEMBLE, à une exception près : la rangée d'identité (avec son
+ * sélecteur de joueurs) reste collée en haut de la zone, et un filet apparaît sous elle dès que la zone a défilé. Le pied
+ * reste fixé en bas, hors de cette zone. Retour, Échap et « Fil complet » sortent par le même chemin et rendent la colonne, équipes et fil.
  *
  * Aucun littéral de couleur : l'encre du camp et les neutres sont des jetons sémantiques.
  */
-import { useCallback, useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 import { useDismissable } from '@/lib/hooks/useDismissable'
 
 import { REPLAY_ESCAPE_LAYER_ATTR } from '../hooks/useReplayFullscreen'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { COTES_COLONNE_STANDARD } from '../model/cotesStandard'
-import { COTES_FICHE_STANDARD, SELECTEUR_ANNEAU_TOTAL_PX } from '../model/cotesFicheStandard'
+import { COTES_FICHE_STANDARD } from '../model/cotesFicheStandard'
+import { hasScrolled } from '../model/ficheScroll'
 import { cardName } from '../model/playerCardReadings'
 import { ReplayPlayerPanelBody, type ReplayPlayerPanelBodyProps } from './ReplayPlayerPanelBody'
 import { PRESS_GUARDS } from './replayPressGuards'
 
-/** Ce que la fiche de la colonne ajoute au corps commun : le sélecteur et le pied. */
+/** Ce que la fiche de la colonne ajoute au corps commun : le pied. */
 export interface ReplayPlayerPanelColumn {
-  /** Le sélecteur de joueurs, sous l'en-tête : il défile avec le corps. */
-  picker: ReactNode
   /** Le pied fixé en bas, hors de la zone qui défile ; il reçoit la sortie du panneau (la même que « Équipes »). */
   footer: (close: () => void) => ReactNode
 }
 
-export interface ReplayPlayerPanelProps extends Omit<ReplayPlayerPanelBodyProps, 'headEnd' | 'scroll'> {
+export interface ReplayPlayerPanelProps extends Omit<ReplayPlayerPanelBodyProps, 'headEnd' | 'scroll' | 'scrolled'> {
   onClose: () => void
-  /** Le sélecteur et le pied de la fiche, qui remplit toute la colonne du Standard. */
+  /** Le pied de la fiche, qui remplit toute la colonne du Standard. */
   column: ReplayPlayerPanelColumn
 }
 
@@ -114,6 +115,7 @@ export function ReplayPlayerPanel({ onClose, column, ...body }: ReplayPlayerPane
   const t = REPLAY_TEXT[body.locale]
   const rootRef = useRef<HTMLElement>(null)
   const close = usePanelClose(rootRef, onClose)
+  const [scrolled, setScrolled] = useState(false)
   return (
     <section
       ref={rootRef}
@@ -127,22 +129,22 @@ export function ReplayPlayerPanel({ onClose, column, ...body }: ReplayPlayerPane
         gap: COTES_COLONNE_STANDARD.ecartBlocsPx,
       }}
     >
-      {/* UNE SEULE ZONE QUI DÉFILE : retour, sélecteur, tête, actions et sections ; le pied n'y est pas. */}
+      {/* UNE SEULE ZONE QUI DÉFILE : retour, identité (collée), actions et sections ; le pied n'y est pas. */}
       <div
         data-replay-fiche-scroll=""
         className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+        onScroll={(e) => setScrolled(hasScrolled(e.currentTarget))}
         style={{
           gap: COTES_FICHE_STANDARD.ecartBlocsPx,
           paddingRight: COTES_FICHE_STANDARD.margeBarrePx,
-          // La zone qui défile rogne ce qui dépasse son bord : elle réserve à gauche la place du double anneau du
-          // premier joueur du sélecteur, et la reprend en marge pour que rien ne bouge.
-          paddingLeft: SELECTEUR_ANNEAU_TOTAL_PX,
-          marginLeft: -SELECTEUR_ANNEAU_TOTAL_PX,
+          // La zone qui défile rogne ce qui dépasse son bord : elle réserve à gauche la place du contour de focus du nom
+          // du joueur, et la reprend en marge pour que rien ne bouge.
+          paddingLeft: COTES_FICHE_STANDARD.margeFocusPx,
+          marginLeft: -COTES_FICHE_STANDARD.margeFocusPx,
         }}
       >
         <ColumnHead close={close} locale={body.locale} />
-        {column.picker}
-        <ReplayPlayerPanelBody {...body} scroll="outer" />
+        <ReplayPlayerPanelBody {...body} scroll="outer" scrolled={scrolled} />
       </div>
       {column.footer(close)}
     </section>

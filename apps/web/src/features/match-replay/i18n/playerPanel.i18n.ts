@@ -52,8 +52,14 @@ export interface PlayerPanelText {
   tile: PlayerTileText
   /** « Seul », dans la fiche. */
   solo: PlayerSoloText
-  /** « Prendre le point de vue », dans la fiche : le geste du menu de la frise, posé sur le joueur ouvert. */
-  viewpoint: { label: string; hint: string }
+  /**
+   * « Point de vue », dans la fiche : la commande qui lit le match depuis ce joueur. La barre de caméra ne propose que
+   * « Suivre » ; le point de vue se prend d'ici (ou depuis la frise). Chaque infobulle est UNE phrase : `hint` dit ce que la
+   * commande fait, `hintCurrent` dit pourquoi elle est grisée sur le joueur déjà lu.
+   */
+  viewpoint: { label: string; hint: string; hintCurrent: string }
+  /** Le sélecteur de joueurs de la rangée d'identité : les deux flèches et le nom de la liste des deux équipes. */
+  picker: { previous: string; next: string; list: string }
   /** La fiche du cadre Standard : le retour à la colonne des équipes (et du fil), le titre de l'extrait du fil et son lien. */
   backToTeams: string
   extractTitle: string
@@ -82,14 +88,16 @@ export const FR_PLAYER_PANEL = {
   },
   solo: {
     label: 'Seul',
-    labelActive: 'Seul · tout réafficher',
+    labelActive: 'Tout réafficher',
     hint: "Masque tous les autres joueurs. L'œil d'une tuile en réaffiche un.",
     hintActive: 'Réaffiche tous les joueurs.',
   },
   viewpoint: {
-    label: 'Prendre le point de vue',
-    hint: 'La carte, la frise et les camps se lisent par les yeux de ce joueur. La lecture ne bouge pas.',
+    label: 'Point de vue',
+    hint: 'Lit le match depuis ce joueur : son camp devient l’allié.',
+    hintCurrent: 'Le match est déjà lu depuis ce joueur.',
   },
+  picker: { previous: 'Joueur précédent', next: 'Joueur suivant', list: 'Joueurs' },
   backToTeams: 'Équipes',
   extractTitle: 'Éliminations',
   fullFeed: 'Fil complet',
@@ -117,14 +125,16 @@ export const EN_PLAYER_PANEL = {
   },
   solo: {
     label: 'Solo',
-    labelActive: 'Solo · show all',
+    labelActive: 'Show all',
     hint: "Hides every other player. A tile's eye shows one again.",
     hintActive: 'Shows every player again.',
   },
   viewpoint: {
-    label: 'Take the viewpoint',
-    hint: 'The map, the timeline and the camps read through this player’s eyes. Playback does not move.',
+    label: 'Point of view',
+    hint: 'Reads the match from this player: their team becomes the ally.',
+    hintCurrent: 'The match is already read from this player.',
   },
+  picker: { previous: 'Previous player', next: 'Next player', list: 'Players' },
   backToTeams: 'Teams',
   extractTitle: 'Kills',
   fullFeed: 'Full feed',

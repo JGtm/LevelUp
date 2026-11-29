@@ -16,7 +16,6 @@ import { vitalityPresence } from '@/lib/replay/playerState'
 
 import { ReplayPlayerCard } from './ReplayPlayerCard'
 import { ReplayPlayerNow } from './ReplayPlayerNow'
-import { EliminatedBox } from './ReplayVitality'
 import { useCardScene } from '../hooks/useCardScene'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import type { FicheForme } from '../model/cardGabarit'
@@ -90,34 +89,22 @@ describe('l’encadré et le bloc « À l’instant » d’un joueur parti', () 
   const doc = document1('deleted')
 
   it('le bloc « À l’instant » écrit « a quitté la partie » sans « Éliminé » ni « ne revient plus »', () => {
-    const player = buildPlayers(doc, []).find((p) => p.xuid === 'A')!
+    const players = buildPlayers(doc, [])
+    const player = players.find((p) => p.xuid === 'A')!
     const ages = { presence: vitalityPresence(doc), vitalityFade: 60, readingFull: 200 }
-    render(<ReplayPlayerNow player={player} doc={doc} frame={150} clock="0:15" ages={ages} locale="fr" />)
+    render(<ReplayPlayerNow player={player} players={players} doc={doc} frame={150} clock="0:15" ages={ages} locale="fr" />)
     expect(screen.getByText(T.presenceLeft)).toBeTruthy()
     expect(screen.queryByText(T.eliminatedLabel)).toBeNull()
     expect(screen.queryByText(T.goneValue)).toBeNull()
-  })
-
-  it('l’encadré dit le départ ; le mort garde « Éliminé » avec son compte', () => {
-    const parti = lecture(doc, 150).state
-    const vue = render(<EliminatedBox state={parti} doc={doc} frame={150} locale="fr" />)
-    expect(screen.getByText(T.presenceLeft)).toBeTruthy()
-    expect(screen.queryByText(T.eliminatedLabel)).toBeNull()
-    expect(screen.queryByText(T.goneLabel)).toBeNull()
-    vue.unmount()
-    const mortDoc = document1('released', true, true)
-    const mort = lecture(mortDoc, 150).state
-    render(<EliminatedBox state={mort} doc={mortDoc} frame={150} locale="fr" />)
-    expect(screen.getByText(T.eliminatedLabel)).toBeTruthy()
-    expect(screen.getByTitle(T.respawnIn)).toBeTruthy()
-    expect(screen.queryByText(T.presenceLeft)).toBeNull()
   })
 
   it('le texte de la fiche dit « a quitté la partie » ; un joueur mort n’est pas un joueur parti', () => {
     const parti = lecture(doc, 150).state
     expect(parti.departed).toBe(true)
     expect(respawnText(parti, doc, 150, T)).toBe(T.presenceLeft)
-    const mort = lecture(document1('released', true, true), 150).state
+    const mortDoc = document1('released', true, true)
+    const mort = lecture(mortDoc, 150).state
     expect(mort.departed).toBe(false)
+    expect(respawnText(mort, mortDoc, 150, T)).toContain(T.respawnIn)
   })
 })

@@ -1,13 +1,11 @@
 /**
  * Tests — cardGabarit : les cotes de la fiche en trois formes, valeur pour valeur.
  *
- * Si une cote change, la fixation DOM de la fiche casse — ce test dit LAQUELLE, sans lire le HTML. L'encadré
- * « Éliminé » du bloc « À l'instant » a sa hauteur dans `COTES_BLOC_INSTANT`.
+ * Si une cote change, la fixation DOM de la fiche casse — ce test dit LAQUELLE, sans lire le HTML.
  */
 import { describe, expect, it } from 'vitest'
 
 import {
-  COTES_BLOC_INSTANT,
   COTES_KIT,
   COTES_RANGEE,
   COTES_RANGEE_GRANDE_EQUIPE,
@@ -48,14 +46,9 @@ describe('cardGabarit', () => {
     expect(COTES_RANGEE_GRANDE_EQUIPE.ficheMinW).toBe(GABARIT_FICHE.mini.minW)
   })
 
-  it('l’encadré « Éliminé » du bloc « À l’instant » tient sur un corps de 35, cote propre au bloc', () => {
-    expect(COTES_BLOC_INSTANT.corpsEliminePx).toBe(35)
-  })
-
   it('les gabarits et les cotes sont gelés : une cote ne se corrige pas à la volée dans un composant', () => {
     for (const g of Object.values(GABARIT_FICHE)) expect(Object.isFrozen(g)).toBe(true)
     expect(Object.isFrozen(GABARIT_FICHE)).toBe(true)
     expect(Object.isFrozen(COTES_KIT)).toBe(true)
-    expect(Object.isFrozen(COTES_BLOC_INSTANT)).toBe(true)
   })
 })

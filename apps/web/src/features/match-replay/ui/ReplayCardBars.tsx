@@ -23,7 +23,12 @@ import type { PlayerState } from '../../../lib/replay/playerState'
 
 type Reading = { value: number; age: number } | null
 
-function Bar({ kind, reading, fade, name, overshield }: {
+/**
+ * Une barre seule : la même que celles de `ReplayCardBars`, exportée pour la fiche détaillée, qui range chaque barre dans sa rangée
+ * (libellé, barre, valeur) au lieu de les empiler. Ses classes (`rc-bar`, `rc-bsh`, `rc-bhp`) portent trace des dégâts, couche
+ * du surbouclier, flash du bris et pulsation de la recharge ; la hauteur vient de `--rc-shh` et `--rc-hph`.
+ */
+export function Bar({ kind, reading, fade, name, overshield }: {
   kind: 'bsh' | 'bhp'
   reading: Reading
   fade: number

@@ -84,7 +84,7 @@ function boxClasses(parts: {
   selected: boolean
   /** La caméra suit ce joueur. */
   followed: boolean
-  /** Le match est lu de son côté. */
+  /** Le point de vue du match est ce joueur. */
   viewpoint: boolean
   hidden: boolean
   actions: boolean

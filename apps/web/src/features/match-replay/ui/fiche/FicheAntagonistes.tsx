@@ -7,7 +7,8 @@
  *  - « Souffre-douleur » : l'adversaire que ce joueur a éliminé le plus de fois — « X, éliminé k fois » ;
  *  - à égalité de compte le titre reste à celui qui l'avait ; les autres adversaires au même compte s'écrivent
  *    après le tenant, « , à égalité avec Y » ;
- *  - l'icône de chaque titre en donne la définition en infobulle (`title`, comme sur la frise) ;
+ *  - l'icône de chaque titre en donne la définition en infobulle (`title`, comme sur la frise) ; c'est une PAIRE OPPOSÉE, donc la seule
+ *    couleur de la section : l'icône de la némésis est rouge, celle du souffre-douleur verte (`divergent-neg` / `divergent-pos`) ;
  *  - un titre sans tenant n'est pas écrit ; sans aucun titre, un cadre pointillé le dit ;
  *  - une valeur longue (« X, éliminé 1 fois, à égalité avec Y et Z ») passe sur plusieurs lignes, à droite du libellé.
  *
@@ -28,10 +29,14 @@ import { campInk } from '../../model/campInk'
 import { cardName } from '../../model/playerCardReadings'
 import type { ReplayAntagonists } from '../../model/replayAntagonists'
 import { AntagonistIcon } from '../AntagonistIcon'
+import { toneInk, type Tone } from '../../model/ficheTone'
 import { FicheEmpty, FicheRow, FicheRows, FicheSection } from './ficheParts'
 
 /** Le côté de l'icône à côté du libellé du titre. */
 const ICON_PX = 12
+
+/** Le ton de l'icône de chaque titre : la némésis est défavorable (rouge), le souffre-douleur favorable (vert). */
+const ICON_TONE: Record<AntagonistRole, Tone> = { nemesis: 'negative', victim: 'positive' }
 
 export interface FicheAntagonistesProps {
   /** Le joueur de la fiche : le sujet des deux titres. */
@@ -113,7 +118,7 @@ export function FicheAntagonistes({ player, antagonists, players, allegiance, no
                 label={text[role].label}
                 aside={
                   <span title={text[role].hintFmt(subject)} className="inline-flex">
-                    <AntagonistIcon role={role} size={ICON_PX} />
+                    <AntagonistIcon role={role} size={ICON_PX} ink={toneInk(ICON_TONE[role])} />
                   </span>
                 }
               >

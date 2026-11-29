@@ -96,6 +96,7 @@ function playerPopover(view: ReplayFrameView, disposition: CardRowLayout['dispos
       player={focus.player}
       solo={focus.solo}
       onSolo={() => playerPanel.onSolo(focus.player.xuid)}
+      onCard={playerPanel.onCard}
       takeViewpoint={ficheViewpointOf(focus.player, view.viewpoint)}
       onClose={playerPanel.onClose}
       doc={doc}

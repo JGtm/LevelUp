@@ -5,7 +5,7 @@
  *  - « Némésis » : l'adversaire qui l'a le plus éliminé, « X, k éliminations » (« 1 élimination ») ;
  *  - « Souffre-douleur » : l'adversaire qu'il a le plus éliminé, « X, éliminé k fois » ;
  *  - le suffixe « , à égalité avec Y » (« Y et Z », « Y, Z et W ») ;
- *  - l'infobulle de l'icône, qui définit le titre ;
+ *  - l'infobulle de l'icône, qui définit le titre, et sa couleur : némésis rouge, souffre-douleur vert (la paire opposée) ;
  *  - un cadre pointillé « Aucun antagoniste à cet instant. » quand le joueur n'a aucun titre.
  * Les noms portent l'encre du camp (jetons). Français et anglais.
  */
@@ -90,6 +90,13 @@ describe('FicheAntagonistes — les titres, en français', () => {
     expect(victim?.getAttribute('title')).toBe(
       "L'adversaire que JGtm a éliminé le plus de fois jusqu'à cet instant. En cas d'égalité, le titre reste à celui qui l'avait.",
     )
+  })
+
+  it('la paire est colorée : l icône de la némésis est rouge, celle du souffre-douleur verte (jetons divergents)', () => {
+    const { container } = monter(() => DEUX)
+    const encre = (role: string) => container.querySelector<HTMLElement>(`[data-antagonist-icon="${role}"]`)?.style.color
+    expect(encre('nemesis')).toBe('var(--ac-divergent-neg)')
+    expect(encre('victim')).toBe('var(--ac-divergent-pos)')
   })
 
   it('les noms portent l encre de leur camp : adversaire à l encre adverse, ami à l encre alliée', () => {

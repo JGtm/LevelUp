@@ -4,8 +4,9 @@
  * Ce qu'ils protègent :
  *  1. L'EN-TÊTE : le retour « Équipes » (chevron) ; le retour rend la colonne, pas « Retour au fil » ; aucune
  *     mention d'Échap à l'écran.
- *  2. UNE SEULE ZONE QUI DÉFILE : retour, sélecteur, tête, actions et sections y sont ensemble ; le pied
- *     « Éliminations » est fixé en bas, HORS de cette zone ; la partie basse du corps ne défile pas d'elle-même.
+ *  2. UNE SEULE ZONE QUI DÉFILE : retour, rangée d'identité (avec le sélecteur de joueurs), actions et sections y sont
+ *     ensemble ; le pied « Éliminations » est fixé en bas, HORS de cette zone ; la partie basse du corps ne défile pas
+ *     d'elle-même ; la rangée d'identité se colle en haut de la zone et un filet apparaît sous elle dès qu'elle a défilé.
  *  3. ÉCHAP est une couche (marqueur, une seule fermeture, une couche intérieure d'abord) et rend la colonne ; le
  *     focus est rendu à la fiche de la colonne, y compris quand elle n'est de nouveau visible qu'au retrait du
  *     panneau.
@@ -19,7 +20,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { filmAllegianceOf } from '@/lib/replay/filmAllegiance'
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 
-import { COTES_FICHE_STANDARD, SELECTEUR_ANNEAU_TOTAL_PX } from '../model/cotesFicheStandard'
+import { COTES_FICHE_INSTANT } from '../model/cotesFicheInstant'
+import { COTES_FICHE_STANDARD } from '../model/cotesFicheStandard'
 import { COTES_COLONNE_STANDARD } from '../model/cotesStandard'
 import {
   INSTANT_ICONS, INSTANT_LAST_FRAME, instantDoc, instantFeed, instantPlayer, instantPlayers,
@@ -41,6 +43,7 @@ function props(over: Partial<ReplayPlayerPanelProps> = {}): ReplayPlayerPanelPro
     player: PLAYER,
     solo: false,
     onSolo: vi.fn(),
+    onCard: vi.fn(),
     onClose: vi.fn(),
     doc: DOC,
     frame: 10,
@@ -53,7 +56,6 @@ function props(over: Partial<ReplayPlayerPanelProps> = {}): ReplayPlayerPanelPro
     weaponIcons: new Map(),
     antagonists: createReplayAntagonists([], []),
     column: {
-      picker: <div data-testid="selecteur">sélecteur</div>,
       footer: (close) => (
         <div data-testid="pied">
           <button type="button" onClick={close}>
@@ -95,12 +97,13 @@ describe('fiche de la colonne — l’en-tête', () => {
 })
 
 describe('fiche de la colonne — la zone qui défile et le pied fixé', () => {
-  it('retour, sélecteur, tête, actions et sections sont tous dans la même zone qui défile', () => {
+  it('retour, identité avec son sélecteur, actions et sections sont tous dans la même zone qui défile', () => {
     setup()
     const z = zone()
     expect(z.className).toContain('overflow-y-auto')
     expect(within(z).getByRole('button', { name: 'Équipes' })).toBeTruthy()
-    expect(within(z).getByTestId('selecteur')).toBeTruthy()
+    expect(within(z).getByRole('button', { name: 'Changer de joueur' })).toBeTruthy()
+    expect(within(z).getByRole('button', { name: 'Joueur suivant' })).toBeTruthy()
     expect(within(z).getByRole('group', { name: 'Alpha' })).toBeTruthy()
     expect(within(z).getByText('Seul')).toBeTruthy()
     expect(within(z).getByRole('region', { name: "À l'instant" })).toBeTruthy()
@@ -121,7 +124,7 @@ describe('fiche de la colonne — la zone qui défile et le pied fixé', () => {
   it('la partie basse du corps ne défile pas d’elle-même : le conteneur seul défile', () => {
     setup()
     const now = document.querySelector('[data-replay-player-now]') as HTMLElement
-    const basse = now.parentElement as HTMLElement
+    const basse = now.closest('section')?.parentElement as HTMLElement
     expect(basse.className).not.toContain('overflow-y-auto')
     expect(basse.className).not.toContain('flex-1')
     expect(zone().querySelectorAll('.overflow-y-auto')).toHaveLength(0)
@@ -138,10 +141,24 @@ describe('fiche de la colonne — la zone qui défile et le pied fixé', () => {
     expect(zone().style.paddingRight).toBe(`${COTES_FICHE_STANDARD.margeBarrePx}px`)
   })
 
-  it('la zone qui défile réserve à gauche la place du double anneau du premier joueur, sans décaler le contenu', () => {
+  it('la zone qui défile réserve à gauche la place du contour de focus du nom, sans décaler le contenu', () => {
     setup()
-    expect(zone().style.paddingLeft).toBe(`${SELECTEUR_ANNEAU_TOTAL_PX}px`)
-    expect(zone().style.marginLeft).toBe(`-${SELECTEUR_ANNEAU_TOTAL_PX}px`)
+    expect(zone().style.paddingLeft).toBe(`${COTES_FICHE_STANDARD.margeFocusPx}px`)
+    expect(zone().style.marginLeft).toBe(`-${COTES_FICHE_STANDARD.margeFocusPx}px`)
+  })
+
+  it('la rangée d’identité est collée en haut de la zone ; le filet n’apparaît que lorsque la zone a défilé', () => {
+    setup()
+    const identite = zone().querySelector('[data-fiche-identite]') as HTMLElement
+    const rangee = identite.querySelector('[data-fiche-identite-rangee]') as HTMLElement
+    expect(identite.className).toContain('sticky')
+    expect(rangee.style.boxShadow).toBe('')
+    Object.defineProperty(zone(), 'scrollTop', { value: COTES_FICHE_INSTANT.identite.filetApresPx + 10, configurable: true })
+    fireEvent.scroll(zone())
+    expect(rangee.style.boxShadow).toBe('0 1px 0 var(--border)')
+    Object.defineProperty(zone(), 'scrollTop', { value: 0, configurable: true })
+    fireEvent.scroll(zone())
+    expect(rangee.style.boxShadow).toBe('')
   })
 
   it('porte le nom accessible de la fiche et le marqueur de couche d’Échap', () => {
@@ -264,8 +281,8 @@ describe('fiche de la colonne — le corps commun, enrichi', () => {
       'Ramassages', 'Équipement', 'Médailles', 'Totaux du match', 'Gestes',
     ])
     expect(zone().contains(screen.getByTestId('pied'))).toBe(false)
-    // La colonne fait défiler toute la fiche : le corps ne porte aucun défilement propre, et son nom est à 17 px.
+    // La colonne fait défiler toute la fiche : le corps ne porte aucun défilement propre, et son nom est à 15,5 px.
     expect(zone().querySelectorAll('.overflow-y-auto')).toHaveLength(0)
-    expect(within(zone()).getByText('Alpha').style.fontSize).toBe('17px')
+    expect(within(zone()).getByText('Alpha').style.fontSize).toBe('15.5px')
   })
 })

@@ -73,7 +73,7 @@ describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
     expect(container.contains(fenetre)).toBe(false)
   })
 
-  it('« Prendre le point de vue » dans la fiche : le point de vue passe au joueur ouvert, et le bouton disparaît', async () => {
+  it('« Point de vue » dans la fiche : le point de vue passe au joueur ouvert, et la commande est grisée (jamais cachée)', async () => {
     const { container } = await mount(match(4), L4)
     goToFrame('cinema')
     const fiches = within(rangee(container) as HTMLElement)
@@ -83,7 +83,10 @@ describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
     // Le viseur quitte le joueur de la page et passe au joueur ouvert ; la fiche ouverte garde sa bordure de sélection.
     expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur0' }).className).not.toContain('rc--pov')
     expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur5' }).className).toContain('rc--pov')
-    expect(screen.queryByRole('button', { name: T.playerPanel.viewpoint.label })).toBeNull()
+    // La commande reste, grisée avec son infobulle : jamais cachée.
+    const lire = screen.getByRole('button', { name: T.playerPanel.viewpoint.label })
+    expect(lire).toHaveAttribute('aria-disabled', 'true')
+    expect(lire).toHaveAttribute('title', T.playerPanel.viewpoint.hintCurrent)
   })
 
   it('le joueur de la page est au point de vue : sa fiche porte le viseur', async () => {

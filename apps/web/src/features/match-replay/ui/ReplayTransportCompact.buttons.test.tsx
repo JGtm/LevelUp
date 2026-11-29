@@ -140,7 +140,7 @@ describe('le bouton caméra', () => {
   ]
   const camera = (followed: string | null) => (
     <ReplayCameraMenu
-      timeline={{ viewpoint: 'x1', viewpointGroups: groups, onSelectViewpoint: vi.fn() }}
+      timeline={{ viewpointGroups: groups }}
       cameraFollow={{ player: followed ? { xuid: followed, lives: [] } : null, onFollow: vi.fn() }}
       locale="fr"
     />
