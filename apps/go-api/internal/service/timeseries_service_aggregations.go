@@ -403,41 +403,19 @@ func buildOutcomesOverTime(matches []legacymatch.StatsMatchRow) []domain.Outcome
 	if len(matches) == 0 {
 		return []domain.OutcomesPeriodPoint{}
 	}
-	first := matches[0].StartTime
-	last := matches[len(matches)-1].StartTime
-	if last.Before(first) {
-		first, last = last, first
-	}
-	totalDays := int(last.Sub(first).Hours()/24) + 1
+	totalDays := analysis.ScopeSpanDays(matches[0].StartTime, matches[len(matches)-1].StartTime)
 	type bucket struct {
 		startDate  time.Time
 		label      string
 		w, l, t, d int
 	}
 	buckets := make(map[string]*bucket)
-	keyFn := func(t time.Time) (string, time.Time, string) {
-		switch {
-		case totalDays <= 14:
-			d := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
-			return d.Format("2006-01-02"), d, d.Format("02 Jan")
-		case totalDays <= 120:
-			y, w := t.ISOWeek()
-			// Lundi de la semaine ISO
-			jan4 := time.Date(y, 1, 4, 0, 0, 0, 0, time.UTC)
-			startISO := jan4.AddDate(0, 0, -int(jan4.Weekday()-time.Monday)+(w-1)*7)
-			label := fmt.Sprintf("%d-W%02d", y, w)
-			return label, startISO, label
-		default:
-			d := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
-			return d.Format("2006-01"), d, d.Format("Jan 06")
-		}
-	}
 	for _, m := range matches {
-		key, start, label := keyFn(m.StartTime)
-		b, ok := buckets[key]
+		p := analysis.PeriodOf(m.StartTime, totalDays)
+		b, ok := buckets[p.Key]
 		if !ok {
-			b = &bucket{startDate: start, label: label}
-			buckets[key] = b
+			b = &bucket{startDate: p.Start, label: p.Label}
+			buckets[p.Key] = b
 		}
 		if m.Outcome == nil {
 			b.d++

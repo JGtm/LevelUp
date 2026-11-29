@@ -48,6 +48,60 @@ en = "Skull grabs"
 fr = "Temps porteur (crâne)"
 en = "Skull carrier time"
 
+[timeseries.objectives.flag_carriers_killed]
+fr = "Porteurs de drapeau éliminés"
+en = "Flag carriers killed"
+
+[timeseries.objectives.flag_returners_killed]
+fr = "Rapatrieurs éliminés"
+en = "Flag returners killed"
+
+[timeseries.objectives.zone_offensive_kills]
+fr = "Éliminations en attaque de zone"
+en = "Zone offensive kills"
+
+[timeseries.objectives.zone_defensive_kills]
+fr = "Éliminations en défense de zone"
+en = "Zone defensive kills"
+
+[timeseries.objectives.skull_carriers_killed]
+fr = "Porteurs du crâne éliminés"
+en = "Skull carriers killed"
+
+[timeseries.objectives.vip_assists]
+fr = "Aides sur le VIP"
+en = "VIP assists"
+
+# ─── Éliminations liées à l'objectif, par match à objectif ────────────────────
+
+[timeseries.objective_kills.title]
+fr = "Éliminations liées à l’objectif, par match à objectif"
+en = "Objective kills per objective match"
+
+[timeseries.objective_kills.help]
+fr = "Porteurs de drapeau et du crâne, rapatrieurs, attaquants et défenseurs de zone éliminés, tous modes réunis, divisés par le nombre de matchs à objectif de la période. Les aides sur le VIP se comptent à part, dans les tuiles de cumul. Une période sans match à objectif interrompt la courbe."
+en = "Flag carriers, skull carriers, flag returners, zone attackers and zone defenders killed, all modes combined, divided by the number of objective matches in the period. VIP assists are counted apart, in the totals above. A period without an objective match breaks the line."
+
+[timeseries.objective_kills.series]
+fr = "Éliminations par match à objectif"
+en = "Kills per objective match"
+
+[timeseries.objective_kills.matches]
+fr = "Matchs à objectif"
+en = "Objective matches"
+
+[timeseries.objective_kills.kills]
+fr = "Éliminations"
+en = "Kills"
+
+[timeseries.objective_kills.week_of]
+fr = "Semaine du"
+en = "Week of"
+
+[timeseries.objective_kills.empty]
+fr = "Aucune élimination liée à l’objectif mesurée sur ce périmètre."
+en = "No objective kills measured in this scope."
+
 # ─── Tabs ──────────────────────────────────────────────────────────────────
 
 [timeseries.tabs.summary]

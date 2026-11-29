@@ -22,7 +22,7 @@ import (
 func tempPlayerHistory(t *testing.T) (playerHistory, string) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "player", "stats.duckdb")
-	return newPlayerHistory(path, "JGtm"), path
+	return newPlayerHistory(path, "JGtm", domain.HistoryLimit{}), path
 }
 
 func TestPlayerHistory_BasePoueurTemporaire(t *testing.T) {

@@ -103,9 +103,6 @@ func (r *ServiceRegistry) MatchHistoryCtx(ctx context.Context, slug string) (por
 		// Une variante de carte (« - Ranked », « Heavies ») compte sous sa carte de base : taux de
 		// victoire par carte et briefing.
 		WithMapGroups(r.mapGroupsFor(pdb))
-	if a := r.dataAdapterForPDB(pdb); a != nil {
-		svc = svc.WithDataAdapter(a)
-	}
 	// Lien page publique du match (Waypoint pour Infinite) via l'adapter du titre
 	// (F3) : nil pour un titre sans page publique (H5) → pas de lien mort.
 	if au := r.assetURLFor(pdb.TitleSlug); au != nil {

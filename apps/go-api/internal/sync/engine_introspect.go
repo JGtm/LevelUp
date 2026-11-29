@@ -50,6 +50,11 @@ func (e *SyncEngine) SessionOptionsForTest(ctx context.Context) domain.SessionCo
 	return e.sessionOptionsFor(ctx)
 }
 
+// HistoryLimitForTest rend la limite d'historique câblée par .WithHistoryLimit. Test-only.
+func (e *SyncEngine) HistoryLimitForTest() domain.HistoryLimit {
+	return e.historyLimit
+}
+
 // HasPostSyncRunner retourne true si .WithPostSyncRunner a été appelé.
 // Test-only.
 func (e *SyncEngine) HasPostSyncRunner() bool {
