@@ -17,7 +17,7 @@
  * La racine peut n'exister qu'après un chargement : la mesure se refait à chaque rendu, et ne rebranche
  * l'observateur que si le bandeau a changé.
  */
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { PAGE_HEADER_TABS_HEIGHT_REM } from '@/components/foundations/pageHeaderLogic'
 
 export interface StickyTopOptions {
@@ -46,21 +46,23 @@ export function useStickyTopBelowFilters(
   const [barHeight, setBarHeight] = useState(0)
   const watched = useRef<{ bar: HTMLElement; observer: ResizeObserver } | null>(null)
 
-  useEffect(() => {
+  // Rebranche l'observateur quand le bandeau a changé (la racine peut n'exister qu'après un chargement).
+  const follow = useCallback(() => {
     const bar = findFilterBar(rootRef.current, barSelector)
     if (bar === (watched.current?.bar ?? null)) return
     watched.current?.observer.disconnect()
     watched.current = null
-    if (!bar) {
-      setBarHeight(0)
-      return
-    }
-    const update = () => setBarHeight(bar.offsetHeight)
+    const update = () => setBarHeight(bar?.offsetHeight ?? 0)
     update()
-    if (typeof ResizeObserver === 'undefined') return
+    if (!bar || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(update)
     observer.observe(bar)
     watched.current = { bar, observer }
+  }, [rootRef, barSelector])
+
+  // Sans liste de dépendances : la racine posée par un rendu ultérieur doit être vue.
+  useEffect(() => {
+    follow()
   })
 
   useEffect(
