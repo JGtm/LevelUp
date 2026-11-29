@@ -115,14 +115,30 @@ func prepareIDs(ctx context.Context, q queryer, titleSlug string, ids []string, 
 
 // Persist écrit les plans qui changent quelque chose, un match par transaction, sur db (qui porte
 // le writer partagé). Rend le nombre de matchs écrits et les matchs en échec ; chaque échec est
-// journalisé et compté, les autres matchs ne sont pas retenus.
+// journalisé et compté, les autres matchs ne sont pas retenus. Le rattrapage de révision l'emploie :
+// la révision des notes qui le suit les rejoue, il ne pose aucune marque.
 func Persist(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan) (written int, failed []string) {
+	return persistPlans(ctx, db, titleSlug, plans, false)
+}
+
+// PersistMarked écrit comme [Persist] et pose, dans la transaction de chaque match, la marque « notes à
+// rejouer » des joueurs dont le temps de jeu change assez pour se voir ([Plan.ReplayMarks]) : la publication
+// d'un rejeu et la reprise des durées l'emploient, leurs notes ne se rejouent pas d'elles-mêmes.
+func PersistMarked(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan) (written int, failed []string) {
+	return persistPlans(ctx, db, titleSlug, plans, true)
+}
+
+func persistPlans(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan, mark bool) (written int, failed []string) {
 	p := persist.NewKickoffPersister(db)
 	for _, plan := range plans {
 		if plan.Unchanged() {
 			continue
 		}
-		if err := p.WriteMatch(ctx, plan.Write()); err != nil {
+		w := plan.Write()
+		if mark {
+			w.ReplayMarks = plan.ReplayMarks()
+		}
+		if err := p.WriteMatch(ctx, w); err != nil {
 			slog.WarnContext(ctx, "coup d'envoi : écriture du match échouée, retentée au passage suivant",
 				"titleSlug", titleSlug, "match_id", plan.MatchID, "err", err)
 			failed = append(failed, plan.MatchID)

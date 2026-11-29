@@ -99,3 +99,26 @@ func TestSuspect_Coherent(t *testing.T) {
 		t.Error("sans mesure, la durée relue est acceptée")
 	}
 }
+
+// Les notes d'un joueur humain sont à rejouer quand son temps de jeu change de 5 s ou plus, ou n'existait pas ;
+// un bot, ou un écart plus petit, n'en pose pas.
+func TestPlan_ReplayMarks(t *testing.T) {
+	p := Plan{TimePlayed: []TimePlayedChange{
+		{XUID: "2603225103667623", Before: ip(580), After: 585}, // 5 s : posée
+		{XUID: "2547408409520575", Before: ip(580), After: 575}, // -5 s : posée
+		{XUID: "2535000000000001", Before: ip(580), After: 584}, // 4 s : trop petit
+		{XUID: "2535000000000002", Before: nil, After: 600},     // sans temps de jeu avant : posée
+		{XUID: "bid(1.2)", Before: ip(100), After: 600},         // un bot n'a pas de notes
+		{XUID: "2535000000000003", Before: ip(580), After: 580}, // inchangé (ne devrait pas figurer)
+	}}
+	got := p.ReplayMarks()
+	want := []string{"2603225103667623", "2547408409520575", "2535000000000002"}
+	if len(got) != len(want) {
+		t.Fatalf("marques = %v, attendu %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("marques = %v, attendu %v", got, want)
+		}
+	}
+}

@@ -179,3 +179,54 @@ func TestKickoffPersister_LHeureDeFinGardeLaConventionDeLaLigne(t *testing.T) {
 		t.Fatalf("fin = %v (naïve), %v (UTC) ; attendu %v et %v", end.UTC(), endUTC.UTC(), fin.Add(time.Hour), fin)
 	}
 }
+
+// Les marques « notes à rejouer » se posent dans la transaction du match, une ligne par joueur (une marque
+// reposée met la valeur à jour), et se lèvent seulement si elles portent encore la valeur lue.
+func TestKickoffPersister_MarquesDeRejeuDesNotes(t *testing.T) {
+	db := openSharedTestDB(t)
+	semerMatchCoupDEnvoi(t, db, time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC))
+	p := NewKickoffPersister(db)
+	ctx := context.Background()
+	if err := p.WriteMatch(ctx, MatchKickoffWrite{MatchID: "m1",
+		TimePlayed:  []PlayerTimePlayed{{XUID: "1", Seconds: 573}},
+		ReplayMarks: []string{"1", "2"}}); err != nil {
+		t.Fatalf("WriteMatch: %v", err)
+	}
+	valeur := func(xuid string) string {
+		var v sql.NullString
+		err := db.QueryRowContext(ctx, `SELECT value FROM sync_meta WHERE key = ?`, ScoringReplayMarkKey(xuid)).Scan(&v)
+		if err != nil {
+			t.Fatalf("marque %s: %v", xuid, err)
+		}
+		return v.String
+	}
+	m1, m2 := valeur("1"), valeur("2")
+	if m1 == "" || m2 == "" {
+		t.Fatalf("marques = %q, %q ; attendu deux instants", m1, m2)
+	}
+	// Une marque seule suffit à écrire (aucun autre changement) et se repose sans doublon.
+	if err := p.WriteMatch(ctx, MatchKickoffWrite{MatchID: "m1", ReplayMarks: []string{"1"}}); err != nil {
+		t.Fatalf("WriteMatch (marque seule): %v", err)
+	}
+	var n int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM sync_meta WHERE key = ?`, ScoringReplayMarkKey("1")).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("lignes de la marque 1 = %d (err %v), attendu 1", n, err)
+	}
+
+	// Levée avec une valeur périmée : la marque reste ; avec la valeur lue : elle est levée.
+	if err := p.ClearScoringReplay(ctx, "2", "autre-valeur"); err != nil {
+		t.Fatalf("ClearScoringReplay (périmée): %v", err)
+	}
+	if valeur("2") != m2 {
+		t.Fatal("une levée avec une valeur périmée a levé la marque")
+	}
+	if err := p.ClearScoringReplay(ctx, "2", m2); err != nil {
+		t.Fatalf("ClearScoringReplay: %v", err)
+	}
+	if valeur("2") != "" {
+		t.Fatal("la marque n'est pas levée")
+	}
+	if err := p.ClearScoringReplay(ctx, "", m2); err == nil {
+		t.Fatal("xuid vide accepté")
+	}
+}

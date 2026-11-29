@@ -118,6 +118,24 @@ computed once, at sync, on the estimate, and never again when the replay brought
 - **D-8 — The API playable duration has no reader and no writer.** `match_registry.playable_duration_seconds` is no
   longer inserted by the sync, the OpenSpartan import or the demo corpus, no longer read, and its backfill scope
   (`--playable-duration`) is gone. The column stays in the table (see the known limits).
+- **D-9 — A published time played that moves a note marks the player; the notes replay once at the next sync.**
+  Measured on a copy of the workstation database (1 457 matches whose kickoff comes from a replay): the replay
+  kickoff differs from the arrival-based estimate by a median 5.1 s, a 5th percentile of -12.7 s, a 95th percentile of
+  39.5 s and a maximum of 154.9 s (907 matches by 5 s or more, 461 by 10 s or more). Performance and LUSR were then
+  replayed with the estimate-based time played on the 20 matches of one player with the largest gaps (47 to 76 s):
+  the displayed performance (rounded to the point) changes on 12 of 20 matches, by up to 4.6 points, and the displayed
+  LUSR on 5 of 20, by up to 2.5; on 40 matches with gaps under 3 s it changes on 2 of 40, by 0.9 point at most. So the
+  limit is not harmless. The kickoff persister, in the transaction that writes a changed time played, sets one mark per
+  human player whose time played moved by 5 s or more (`sync_meta` of the shared database, key
+  `scoring_replay_pending:<xuid>`; value = the instant it was set, empty once cleared; `persist.ScoringReplayMarkKey`).
+  Only the replay publication and the truncated-duration repair set marks (`kickoff.PersistMarked`); the revision
+  catch-up does not, since the scoring revision that follows it replays every player. Post-sync step 1.585
+  (`scoring_replay`, after the replay publication of the same cycle) reads the player's mark, replays performance and
+  LUSR in full (the pass of a match exclusion), then clears the mark only if it still holds the value it read, so a
+  publication that lands during the replay keeps its mark. A failed or partial replay keeps the mark. A player with a
+  mark gets the full post-sync even when no match was inserted. A regeneration of the whole fleet marks each affected
+  player once, and each is replayed once. The 5 s threshold is the measured sensitivity (about 0.08 performance point
+  per second of gap), not a derived constant: changing it is a new measurement.
 
 ## Guard rails
 
@@ -150,7 +168,7 @@ computed once, at sync, on the estimate, and never again when the replay brought
   twenty: their per-minute rates stay slightly low. No typical value is invented.
 - The time played keeps its truncation to the second, and a player whose presence is known but whose window is empty
   keeps the stored value: both are the formula of the sync, unchanged.
-- A replay publication that changes a time played by a few seconds after the notes were computed does not replay the
-  notes: they catch up at the next scoring revision or the next recomputation of that player.
+- A replay publication that changes a time played after the notes were computed makes them stale; they are replayed
+  once, at the end of the player's next sync (D-9), not at the publication itself.
 - A WAL batch written by an older binary and replayed after the upgrade inserts a kickoff without its source; the next
   revision change or `levelup backfill-kickoff` fills it.

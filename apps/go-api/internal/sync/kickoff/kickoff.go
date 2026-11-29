@@ -202,6 +202,35 @@ func keptFilm(m Match) timeline.Kickoff {
 	return k
 }
 
+// ReplayMinChangeSeconds : écart minimal de temps de jeu (en secondes, dans un sens ou dans l'autre) qui
+// rend les notes d'un joueur périmées. Les notes se calculent par minute jouée : sur le parc du poste, un écart
+// de 47 à 76 s déplace la note de performance affichée de 1 à 4,6 points et le LUSR jusqu'à 2,5, un écart de
+// moins de 3 s la déplace de 0,9 point au plus (2 matchs sur 40 changent d'entier). En dessous de 5 s l'écart
+// reste sous le point ; le rejeu complet d'un joueur ne se déclenche pas pour lui.
+const ReplayMinChangeSeconds = 5
+
+// ReplayMarks rend les joueurs dont les notes sont à rejouer : les joueurs humains dont le temps de jeu change
+// de ReplayMinChangeSeconds ou plus, ou qui n'en avaient pas (les notes ont alors supposé le repli sur 600 s).
+func (p Plan) ReplayMarks() []string {
+	var out []string
+	for _, c := range p.TimePlayed {
+		if !timeline.HumanXUID(c.XUID) {
+			continue
+		}
+		if c.Before == nil || absInt(c.After-*c.Before) >= ReplayMinChangeSeconds {
+			out = append(out, c.XUID)
+		}
+	}
+	return out
+}
+
+func absInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
 // Write rend l'écriture du persisteur pour ce plan (vide quand rien ne change).
 func (p Plan) Write() persist.MatchKickoffWrite {
 	w := persist.MatchKickoffWrite{MatchID: p.MatchID}

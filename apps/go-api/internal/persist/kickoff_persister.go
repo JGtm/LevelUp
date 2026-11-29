@@ -62,6 +62,9 @@ type MatchKickoffWrite struct {
 	Duration *MatchDuration
 	// TimePlayed : les joueurs dont le temps de jeu change.
 	TimePlayed []PlayerTimePlayed
+	// ReplayMarks : les joueurs dont les notes sont à rejouer parce que leur temps de jeu vient de changer
+	// (publication d'un rejeu, reprise des durées) ; posées dans la même transaction (cf. scoring_replay_mark.go).
+	ReplayMarks []string
 }
 
 // KickoffPersister écrit le coup d'envoi et le temps de jeu d'un match. `db` doit porter un write
@@ -81,7 +84,7 @@ func (p *KickoffPersister) WriteMatch(ctx context.Context, w MatchKickoffWrite) 
 	if w.MatchID == "" {
 		return errors.New("persist: KickoffPersister.WriteMatch: matchID vide")
 	}
-	if w.Kickoff == nil && w.Duration == nil && len(w.TimePlayed) == 0 {
+	if w.Kickoff == nil && w.Duration == nil && len(w.TimePlayed) == 0 && len(w.ReplayMarks) == 0 {
 		return nil
 	}
 	tx, err := p.db.BeginTx(ctx, nil)
@@ -113,6 +116,12 @@ func (p *KickoffPersister) WriteMatch(ctx context.Context, w MatchKickoffWrite) 
 			SET time_played_seconds = ?
 			WHERE match_id = ? AND xuid = ?`, tp.Seconds, w.MatchID, tp.XUID); err != nil {
 			return fmt.Errorf("persist: WriteMatch temps de jeu %s/%s: %w", w.MatchID, tp.XUID, err)
+		}
+	}
+	now := time.Now().UTC()
+	for _, xuid := range w.ReplayMarks {
+		if err := setSyncMeta(ctx, tx, ScoringReplayMarkKey(xuid), now.Format(time.RFC3339), now); err != nil {
+			return fmt.Errorf("persist: WriteMatch marque de rejeu des notes %s/%s: %w", w.MatchID, xuid, err)
 		}
 	}
 	if err := tx.Commit(); err != nil {

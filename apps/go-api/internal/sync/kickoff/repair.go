@@ -308,7 +308,7 @@ func repairOne(ctx context.Context, acc Access, o RepairOptions, fetch FetchFunc
 		line.Issue = IssueWouldWrite
 		return line
 	}
-	if _, failed := Persist(ctx, db, o.TitleSlug, []Plan{plan}); len(failed) > 0 {
+	if _, failed := PersistMarked(ctx, db, o.TitleSlug, []Plan{plan}); len(failed) > 0 {
 		line.Issue = IssueWriteFailed
 		return line
 	}

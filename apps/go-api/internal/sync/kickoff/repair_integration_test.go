@@ -131,3 +131,47 @@ func TestRepair_UnMatchDemandeHorsListeEstRelu(t *testing.T) {
 		t.Fatalf("bilan = %+v", rep.Lines)
 	}
 }
+
+func marquesPosees(t *testing.T, db *sql.DB) map[string]string {
+	t.Helper()
+	rows, err := db.QueryContext(context.Background(),
+		`SELECT key, value FROM sync_meta WHERE key LIKE 'scoring_replay_pending:%'`)
+	if err != nil {
+		t.Fatalf("marques: %v", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]string{}
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			t.Fatalf("scan: %v", err)
+		}
+		out[k] = v
+	}
+	return out
+}
+
+// La reprise des durées pose la marque « notes à rejouer » des joueurs dont le temps de jeu change assez ; le
+// rattrapage de révision, lui, n'en pose aucune (la révision des notes le suit).
+func TestRepair_PoseLesMarquesDeRejeuDesNotes_PasLeRattrapage(t *testing.T) {
+	db := baseMigree(t)
+	start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+	semerEcrete(t, db, start)
+	writes := 0
+	if _, err := Backfill(context.Background(), acces(db, &writes), Options{TitleSlug: "halo_infinite"}); err != nil {
+		t.Fatalf("Backfill: %v", err)
+	}
+	if m := marquesPosees(t, db); len(m) != 0 {
+		t.Fatalf("le rattrapage de révision a posé des marques : %v", m)
+	}
+	// Le rattrapage a déjà recalculé le temps de jeu sur la fenêtre (fausse) de 60 s ; on le remet au 40 s de semer.
+	exec(t, db, `UPDATE match_participants SET time_played_seconds = 40`)
+
+	if _, err := Repair(context.Background(), acces(db, &writes), RepairOptions{TitleSlug: "halo_infinite"}, faussaire(start)); err != nil {
+		t.Fatalf("Repair: %v", err)
+	}
+	m := marquesPosees(t, db)
+	if len(m) != 2 || m["scoring_replay_pending:2603225103667623"] == "" || m["scoring_replay_pending:2547408409520575"] == "" {
+		t.Fatalf("marques = %v, attendu les deux joueurs du match relu", m)
+	}
+}
