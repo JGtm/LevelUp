@@ -1,5 +1,5 @@
 /**
- * ReplayTeamsRow — LA RANGÉE DES ÉQUIPES du Cinéma et du Plein cadre, au-dessus du plan :
+ * ReplayTeamsRow — LA RANGÉE DES ÉQUIPES du Cinéma, au-dessus du plan :
  * `[fiches du camp de gauche] [score] [fiches du camp de droite]`. Le camp du joueur regardé est à gauche
  * (comme la barre alliée du bandeau) ; rien n'est écrit sous le score.
  *

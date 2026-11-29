@@ -67,18 +67,18 @@ export function persistFeedFilter(id: FeedFilterId): void {
  * LE FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN (option « Fil des éliminations » du panneau Vue) : un OUI/NON retenu
  * dans CE navigateur, jamais côté serveur, lu et écrit comme les autres interrupteurs par `usePersistedFlag`
  * (`readStoredFlag` ci-dessus : absent ou stockage refusé -> la valeur par défaut). AFFICHÉ par défaut : c'est
- * le fil que le Cinéma et le Plein cadre montrent quand la rangée de fiches est posée. L'option n'a d'effet que
+ * le fil que le Cinéma montrent quand la rangée de fiches est posée. L'option n'a d'effet que
  * là où ce fil peut se poser (le panneau ne la propose pas ailleurs) ; la clé et sa valeur valent pour tous les cadres.
  */
 export const PLAN_FEED_KEY = 'replay-show-plan-feed'
 export const PLAN_FEED_DEFAULT = true
 
 /**
- * LA BARRE DE LECTURE FINE AU PLEIN CADRE : un OUI/NON retenu dans CE navigateur, jamais côté serveur, lu et écrit
+ * LA BARRE DE LECTURE FINE AU CINÉMA : un OUI/NON retenu dans CE navigateur, jamais côté serveur, lu et écrit
  * comme les autres interrupteurs par `usePersistedFlag` (absent ou stockage refusé -> la valeur par défaut). ALLUMÉ par
- * défaut : au Plein cadre la barre est posée sur le bas du plan, fine et translucide pendant la lecture, pleine
- * quand on s'en sert. ÉTEINT, elle reste pleine, sous le plan, comme au Cinéma. La valeur n'a d'effet qu'au Plein
- * cadre : le Standard et le Cinéma gardent leur barre fixe quelle qu'elle soit.
+ * défaut : au Cinéma la barre est posée sur le bas du plan, fine et translucide pendant la lecture, pleine
+ * quand on s'en sert. ÉTEINT, elle reste pleine, sous le plan. La valeur n'a d'effet qu'au Cinéma : le Standard garde sa barre fixe
+ * quelle qu'elle soit.
  */
 export const THIN_BAR_KEY = 'replay-thin-bar-full-frame'
 export const THIN_BAR_DEFAULT = true

@@ -1,6 +1,6 @@
 /**
  * Tests — le CORPS COMMUN de la fiche du joueur (`ReplayPlayerPanelBody`), que montent la fenêtre du Cinéma et du
- * Plein cadre et la fiche en colonne du Standard.
+ * Cinéma et la fiche en colonne du Standard.
  *
  * Ce qu'ils protègent :
  *  1. L'IDENTITÉ : pastille de camp, nom, camp, frags / morts / assistances ; aucune bordure colorée.

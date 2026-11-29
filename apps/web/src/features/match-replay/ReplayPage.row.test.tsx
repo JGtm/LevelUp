@@ -1,5 +1,5 @@
 /**
- * Tests — LA RANGÉE DES ÉQUIPES du Cinéma et du Plein cadre, dans la vraie page.
+ * Tests — LA RANGÉE DES ÉQUIPES du Cinéma, dans la vraie page.
  *
  * Monte la vraie page, la vraie toile (contexte 2D enregistreur) et un document à deux camps AVEC calque de
  * score ; la largeur du corps du cadre est posée par le test (jsdom ne met rien en page) et suivie par un
@@ -45,7 +45,7 @@ afterEach(() => {
 })
 
 describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
-  it.each(['cinema', 'plein-cadre'] as const)('%s : la rangée est posée, le score est à son centre et plus sur la toile', async (frame) => {
+  it.each(['cinema'] as const)('%s : la rangée est posée, le score est à son centre et plus sur la toile', async (frame) => {
     const { container } = await mount(match(4), L4)
     goToFrame(frame)
     const ligne = rangee(container)
@@ -93,21 +93,17 @@ describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
     expect(fiches.getByRole('button', { name: 'Ouvrir la fiche de Joueur1' }).style.borderColor).toBe('var(--border)')
   })
 
-  it('Plein cadre : la marge de corps de 4 px fait tenir la rangée 40 px plus tôt qu’au Cinéma, au pixel près', async () => {
-    const demande = largeurRequiseRangee(4, 'plein-cadre')
-    expect(demande).toBe(L4 - 40)
+  it('Cinéma : la marge de corps de 4 px fait tenir la rangée 40 px plus tôt que ne le ferait le Standard, au pixel près', async () => {
+    const demande = largeurRequiseRangee(4, 'cinema')
+    expect(demande).toBe(largeurRequiseRangee(4, 'standard') - 40)
+    expect(demande).toBe(L4)
     const pose = await mount(match(4), demande)
-    goToFrame('plein-cadre')
+    goToFrame('cinema')
     expect(rangee(pose.container)).not.toBeNull()
     pose.unmount()
     const repli = await mount(match(4), demande - 1)
-    goToFrame('plein-cadre')
-    expect(rangee(repli.container)).toBeNull()
-    repli.unmount()
-    // La même largeur ne suffit pas au Cinéma.
-    const cinema = await mount(match(4), demande)
     goToFrame('cinema')
-    expect(rangee(cinema.container)).toBeNull()
+    expect(rangee(repli.container)).toBeNull()
   })
 
   it('trop étroit (un pixel de moins que la demande) : le repli, équipes en lignes dans la colonne, score dans l’en-tête', async () => {
@@ -122,7 +118,7 @@ describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
     expect(container.querySelector('[data-replay-header="cinema"] [data-replay-header-cell="centre"]')?.contains(banniere)).toBe(true)
   })
 
-  it.each(['cinema', 'plein-cadre'] as const)('%s, repli : le score est dans l’en-tête tant que le corps loge sa cellule de 440 px, sur la toile une fois la marge de bascule dépassée', async (frame) => {
+  it.each(['cinema'] as const)('%s, repli : le score est dans l’en-tête tant que le corps loge sa cellule de 440 px, sur la toile une fois la marge de bascule dépassée', async (frame) => {
     const requis = largeurRequiseEnteteScore(frame)
     const { container } = await mount(match(4), requis)
     goToFrame(frame)
@@ -158,7 +154,8 @@ describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
   })
 
   it('le Standard étroit (sous la place de la cellule du score) : le score est sur la toile, l’en-tête tient sur une ligne', async () => {
-    const { container } = await mount(match(4), LARGEUR_REQUISE_ENTETE_SCORE_PX - 1)
+    const requise = largeurRequiseEnteteScore('standard')
+    const { container } = await mount(match(4), requise - 1)
     expect(bandeaux(container).map((b) => b.getAttribute('data-replay-score-banner'))).toEqual(['scene'])
     expect(container.querySelector('section')?.contains(bandeaux(container)[0])).toBe(true)
     const entete = container.querySelector('[data-replay-header="standard"]') as HTMLElement
@@ -166,7 +163,7 @@ describe('ReplayPage : la rangée des équipes, 4 contre 4', () => {
     expect(entete.querySelector('[data-replay-header-cell="centre"]')).toBeNull()
     expect(entete.querySelector('[data-replay-header-cell="gauche"]')).not.toBeNull()
     expect(entete.querySelector('[data-replay-header-cell="droite"]')).not.toBeNull()
-    redimensionner(LARGEUR_REQUISE_ENTETE_SCORE_PX)
+    redimensionner(requise)
     expect(bandeaux(container).map((b) => b.getAttribute('data-replay-score-banner'))).toEqual(['entete'])
     expect(container.querySelector('[data-replay-header="standard"] [data-replay-header-cell="centre"]')).not.toBeNull()
   })
@@ -192,21 +189,21 @@ describe('ReplayPage : la rangée des équipes en Grande équipe', () => {
   })
 
   it('trop étroit pour la Grande équipe : le repli, équipes en paires dans la colonne, score dans l’en-tête', async () => {
-    const { container } = await mount(match(12), largeurRequiseRangeeGrandeEquipe('plein-cadre') - 1)
-    goToFrame('plein-cadre')
+    const { container } = await mount(match(12), largeurRequiseRangeeGrandeEquipe('cinema') - 1)
+    goToFrame('cinema')
     expect(rangee(container)).toBeNull()
     expect(colonneDesEquipes(container)).not.toBeNull()
     expect(bandeaux(container).map((b) => b.getAttribute('data-replay-score-banner'))).toEqual(['entete'])
-    expect(container.querySelector('[data-replay-header="plein-cadre"] [data-replay-header-cell="centre"]')?.contains(bandeaux(container)[0])).toBe(true)
+    expect(container.querySelector('[data-replay-header="cinema"] [data-replay-header-cell="centre"]')?.contains(bandeaux(container)[0])).toBe(true)
   })
 })
 
 describe('ReplayPage : la rangée ne remonte ni la toile ni le fil', () => {
-  it('Standard, Cinéma, Plein cadre, retour : la même toile et la même cellule du fil, rangée posée', async () => {
+  it('Standard, Cinéma, retour : la même toile et la même cellule du fil, rangée posée', async () => {
     const { container } = await mount(match(4), L4)
     const toile = container.querySelector('canvas')
     const fil = screen.getByTestId('replay-feed-slot')
-    for (const frame of ['cinema', 'plein-cadre', 'standard', 'plein-cadre', 'cinema', 'standard'] as const) {
+    for (const frame of ['cinema', 'standard', 'cinema', 'standard'] as const) {
       goToFrame(frame)
       expect(container.querySelector('canvas')).toBe(toile)
       expect(screen.getByTestId('replay-feed-slot')).toBe(fil)
@@ -239,16 +236,16 @@ describe('ReplayPage : la rangée ne remonte ni la toile ni le fil', () => {
 describe('ReplayPage : la marge de bascule de la rangée et du score', () => {
   const emplacementsDuScore = (c: HTMLElement) => bandeaux(c).map((b) => b.getAttribute('data-replay-score-banner'))
 
-  it.each(['cinema', 'plein-cadre'] as const)('%s, 4 contre 4 : 1290, 1275, 1290 px ne font pas clignoter la rangée (seuil 1286 px)', async (frame) => {
-    const { container } = await mount(match(4), 1290)
+  it.each(['cinema'] as const)('%s, 4 contre 4 : 1250, 1235, 1250 px ne font pas clignoter la rangée (seuil 1246 px)', async (frame) => {
+    const { container } = await mount(match(4), 1250)
     goToFrame(frame)
     expect(rangee(container)).not.toBeNull()
     const toile = container.querySelector('canvas')
-    redimensionner(1275)
+    redimensionner(1235)
     expect(rangee(container)).not.toBeNull()
     expect(colonneDesEquipes(container)).toBeNull()
     expect(emplacementsDuScore(container)).toEqual(['rangee'])
-    redimensionner(1290)
+    redimensionner(1250)
     expect(rangee(container)).not.toBeNull()
     expect(container.querySelector('canvas')).toBe(toile)
   })
@@ -266,17 +263,17 @@ describe('ReplayPage : la marge de bascule de la rangée et du score', () => {
     expect(rangee(container)).not.toBeNull()
   })
 
-  it('une colonne ne devient pas rangée sur la marge : monté à 1275 px, il faut 1286 px', async () => {
-    const { container } = await mount(match(4), 1275)
+  it('une colonne ne devient pas rangée sur la marge : monté à 1235 px, il faut 1246 px', async () => {
+    const { container } = await mount(match(4), 1235)
     goToFrame('cinema')
     expect(rangee(container)).toBeNull()
-    redimensionner(1285)
+    redimensionner(1245)
     expect(rangee(container)).toBeNull()
-    redimensionner(1286)
+    redimensionner(1246)
     expect(rangee(container)).not.toBeNull()
   })
 
-  it('le score reste dans l’en-tête entre 796 et 819 px, et ne remonte de la toile qu’à 820 px', async () => {
+  it('le score reste dans l’en-tête entre 756 et 779 px, et ne remonte de la toile qu’à 780 px', async () => {
     const { container } = await mount(match(4), LARGEUR_REQUISE_ENTETE_SCORE_PX)
     goToFrame('cinema')
     expect(emplacementsDuScore(container)).toEqual(['entete'])

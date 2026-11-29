@@ -1,5 +1,5 @@
 /**
- * Tests — LA FICHE DU JOUEUR EN FENÊTRE au Cinéma et au Plein cadre, dans la vraie page.
+ * Tests — LA FICHE DU JOUEUR EN FENÊTRE au Cinéma, dans la vraie page.
  *
  * Monte la vraie page, la vraie toile (contexte 2D enregistreur) et un match à deux camps ; la largeur du corps du
  * cadre et les rectangles de la fiche ouverte et de la toile sont posés par le test (jsdom ne met rien en page).
@@ -7,7 +7,7 @@
  *  - un clic sur une fiche de la rangée, ou sur une ligne de la colonne de repli, ouvre une fenêtre en portail,
  *    couche d'Échap, qui porte le corps commun de la fiche ; la colonne ne se montre jamais en rangée ;
  *  - la fenêtre est NON BLOQUANTE : un geste sur le plan ou sur la barre ne la ferme pas, la lecture continue ;
- *    elle se ferme par la croix, par Échap (avant le Plein cadre) ou en recliquant la même fiche ; une autre fiche
+ *    elle se ferme par la croix, par Échap (avant le Cinéma) ou en recliquant la même fiche ; une autre fiche
  *    change de joueur ;
  *  - elle s'ancre bord gauche sur la fiche (par la droite près du bord droit de la page) et sa hauteur est bornée
  *    par le bas du plan ;
@@ -118,7 +118,7 @@ const colonne = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-replay-c
 const frappe = (key: string) => fireEvent.keyDown(document.body, { key })
 
 describe('ReplayPage : la fiche en fenêtre, rangée posée', () => {
-  it.each(['cinema', 'plein-cadre'] as const)('%s : un clic sur une fiche de la rangée ouvre une fenêtre en portail, couche d’Échap, avec le corps commun', async (frame) => {
+  it.each(['cinema'] as const)('%s : un clic sur une fiche de la rangée ouvre une fenêtre en portail, couche d’Échap, avec le corps commun', async (frame) => {
     const { container } = await mount(L4)
     goToFrame(frame)
     fireEvent.click(carte('Joueur5'))
@@ -169,15 +169,15 @@ describe('ReplayPage : la fiche en fenêtre, rangée posée', () => {
     expect(carte('Joueur5')).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('Échap ferme la fenêtre ; au Plein cadre, la frappe suivante sort du cadre (une frappe, une couche)', async () => {
+  it('Échap ferme la fenêtre ; au Cinéma, la frappe suivante sort du cadre (une frappe, une couche)', async () => {
     const { container } = await mount(L4)
-    goToFrame('plein-cadre')
+    goToFrame('cinema')
     fireEvent.click(carte('Joueur5'))
     frappe('Escape')
     expect(document.querySelector('[data-replay-fiche-popover]')).toBeNull()
-    expect(cadre(container)).toBe('plein-cadre')
+    expect(cadre(container)).toBe('cinema')
     frappe('Escape')
-    expect(cadre(container)).not.toBe('plein-cadre')
+    expect(cadre(container)).not.toBe('cinema')
   })
 
   it('un geste sur le plan ou sur la barre ne ferme pas la fenêtre ; la lecture continue, Espace reste actif', async () => {
@@ -248,7 +248,7 @@ describe('ReplayPage : la fiche en fenêtre, rangée posée', () => {
 })
 
 describe('ReplayPage : la fiche en fenêtre, repli (équipes en colonne)', () => {
-  it.each(['cinema', 'plein-cadre'] as const)('%s : un clic sur une ligne de la colonne ouvre la fenêtre ; la colonne garde équipes et fil', async (frame) => {
+  it.each(['cinema'] as const)('%s : un clic sur une ligne de la colonne ouvre la fenêtre ; la colonne garde équipes et fil', async (frame) => {
     const { container } = await mount(largeurRequiseRangee(4, frame) - 1)
     goToFrame(frame)
     const fil = screen.getByTestId('replay-feed-slot')
@@ -345,37 +345,37 @@ describe('ReplayPage : les sous-couches du panneau Vue, une frappe d’Échap, u
   const panneau = () => screen.queryByRole('dialog', { name: 'Vue' })
   const ouvrirLaVue = () => fireEvent.click(screen.getByRole('button', { name: /^Vue / }))
 
-  it('Plein cadre : le formulaire « Enregistrer comme ma vue » se ferme SEUL, puis le panneau, puis le cadre', async () => {
+  it('Cinéma : le formulaire « Enregistrer comme ma vue » se ferme SEUL, puis le panneau, puis le cadre', async () => {
     const { container } = await mount(L4)
-    goToFrame('plein-cadre')
+    goToFrame('cinema')
     ouvrirLaVue()
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer comme ma vue' }))
     expect(screen.getByRole('textbox', { name: 'Nom de la vue' })).toBeInTheDocument()
     frappe('Escape')
     expect(screen.queryByRole('textbox', { name: 'Nom de la vue' })).toBeNull()
     expect(panneau()).not.toBeNull()
-    expect(cadre(container)).toBe('plein-cadre')
+    expect(cadre(container)).toBe('cinema')
     frappe('Escape')
     expect(panneau()).toBeNull()
-    expect(cadre(container)).toBe('plein-cadre')
+    expect(cadre(container)).toBe('cinema')
     frappe('Escape')
-    expect(cadre(container)).not.toBe('plein-cadre')
+    expect(cadre(container)).not.toBe('cinema')
   })
 
-  it('Plein cadre : la confirmation de « Réinitialiser » se ferme SEULE, puis le panneau, puis le cadre', async () => {
+  it('Cinéma : la confirmation de « Réinitialiser » se ferme SEULE, puis le panneau, puis le cadre', async () => {
     const { container } = await mount(L4)
-    goToFrame('plein-cadre')
+    goToFrame('cinema')
     ouvrirLaVue()
     fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }))
     expect(screen.getByText('Remettre les réglages d’usine ?')).toBeInTheDocument()
     frappe('Escape')
     expect(screen.queryByText('Remettre les réglages d’usine ?')).toBeNull()
     expect(panneau()).not.toBeNull()
-    expect(cadre(container)).toBe('plein-cadre')
+    expect(cadre(container)).toBe('cinema')
     frappe('Escape')
     expect(panneau()).toBeNull()
-    expect(cadre(container)).toBe('plein-cadre')
+    expect(cadre(container)).toBe('cinema')
     frappe('Escape')
-    expect(cadre(container)).not.toBe('plein-cadre')
+    expect(cadre(container)).not.toBe('cinema')
   })
 })

@@ -4,7 +4,7 @@
  * colonne des équipes et du fil.
  *
  * La largeur de la cellule du centre n'est PAS ici : c'est celle du bandeau de score à l'emplacement
- * `entete` (`model/cotesBandeauScore.ts`), qui en reste l'unique source. Le Cinéma et le Plein cadre
+ * `entete` (`model/cotesBandeauScore.ts`), qui en reste l'unique source. Le Cinéma
  * ne lisent aucune de ces cotes : ils prennent la largeur du corps.
  */
 import { COTES_LIGNE_FIL } from './cotesFeedLine'

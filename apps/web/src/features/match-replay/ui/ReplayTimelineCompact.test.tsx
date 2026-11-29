@@ -182,7 +182,6 @@ function BothFrises({ feed }: { feed: readonly ReplayFeedEntry[] }) {
     lead: { allyOf: (id: number) => id === 0, labelOf: (id: number) => `Équipe ${id}` },
     playback: PLAYBACK,
     toggleSound: () => {},
-    toggleFullFrame: () => {},
     toggleCinema: () => {},
     renderWidth: 480,
     scoreTimelineKind: '',

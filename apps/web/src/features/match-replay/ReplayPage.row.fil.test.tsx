@@ -1,5 +1,5 @@
 /**
- * Tests — LE FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN, quand la rangée des équipes est posée (Cinéma, Plein cadre), et
+ * Tests — LE FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN, quand la rangée des équipes est posée (Cinéma), et
  * l'option « Fil posé sur le plan » du panneau Vue. Suite de `ReplayPage.row.test.tsx` (même kit : `test/replayRowKit`).
  */
 import { fireEvent, screen, within } from '@testing-library/react'
@@ -37,7 +37,7 @@ const colonne = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-replay-c
 const TROIS_ELIMINATIONS = [elimination(0), elimination(0), elimination(0)]
 
 describe('ReplayPage : le fil des éliminations posé sur le plan', () => {
-  it.each(['cinema', 'plein-cadre'] as const)('%s, rangée posée : les éliminations passées sont SUR LE PLAN, dans le bloc de la toile', async (frame) => {
+  it.each(['cinema'] as const)('%s, rangée posée : les éliminations passées sont SUR LE PLAN, dans le bloc de la toile', async (frame) => {
     const { container } = await mount(match(4, 2, TROIS_ELIMINATIONS), L4)
     goToFrame(frame)
     const fil = filDuPlan(container)
@@ -85,7 +85,7 @@ describe('ReplayPage : le fil des éliminations posé sur le plan', () => {
 
   it('largeur non mesurée : le repli aussi', async () => {
     const { container } = await mount(match(4, 2, TROIS_ELIMINATIONS), 0)
-    goToFrame('plein-cadre')
+    goToFrame('cinema')
     expect(filDuPlan(container)).toBeNull()
     expect(colonne(container)?.getAttribute('data-replay-column')).toBe('affichee')
   })
@@ -144,13 +144,13 @@ describe("ReplayPage : l'option « Fil posé sur le plan » du panneau Vue", () 
 
   it('éteinte, elle le reste au remontage de la page', async () => {
     const premier = await mount(match(4, 2, TROIS_ELIMINATIONS), L4)
-    goToFrame('plein-cadre')
+    goToFrame('cinema')
     ouvrirLaVue()
     fireEvent.click(option() as HTMLElement)
     expect(filDuPlan(premier.container)).toBeNull()
     premier.unmount()
     const { container } = await mount(match(4, 2, TROIS_ELIMINATIONS), L4)
-    goToFrame('plein-cadre')
+    goToFrame('cinema')
     expect(filDuPlan(container)).toBeNull()
     ouvrirLaVue()
     expect(option()).toHaveAttribute('aria-checked', 'false')

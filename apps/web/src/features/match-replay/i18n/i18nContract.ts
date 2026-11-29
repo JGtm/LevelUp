@@ -197,7 +197,7 @@ export interface ReplayText {
   killFeedFocusHint: string
   /** Le panneau de joueur (lot 4) : ses textes vivent dans `playerPanel.i18n.ts`. */
   playerPanel: PlayerPanelText
-  /** Les trois cadres du lecteur : `frames.i18n.ts`. */
+  /** Les deux cadres du lecteur : `frames.i18n.ts`. */
   frames: FramesText
   /** Les joueurs dans la colonne et la rangée : `roster.i18n.ts`. */
   roster: RosterText
@@ -309,7 +309,7 @@ export interface ReplayText {
   viewButton: string
   viewClose: string
   /**
-   * LE MODE PLEIN ÉCRAN (bouton de la barre de lecture : le plein écran du système ; la touche F ouvre le Plein cadre) : un bouton à état, comme
+   * LE MODE PLEIN ÉCRAN (bouton de la barre de lecture : le plein écran du système ; la touche F ouvre le Cinéma) : un bouton à état, comme
    * lecture/pause — le nom accessible dit ce que le CLIC va faire. L'infobulle y ajoute le
    * raccourci entre parenthèses, comme les autres commandes de la barre.
    */

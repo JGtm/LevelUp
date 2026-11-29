@@ -39,7 +39,7 @@ export interface CotesBarreCompacte {
   /** Sur deux lignes : hauteur de la ligne de la frise, seule en haut, et marge verticale de chaque commande de la seconde ligne. */
   deuxLignesFriseHauteurPx: number
   deuxLignesCommandeMargeYPx: number
-  /** La forme fine (Plein cadre, en lecture) : hauteur de la barre, et échelle des commandes (la barre pleine, réduite). */
+  /** La forme fine (Cinéma, en lecture) : hauteur de la barre, et échelle des commandes (la barre pleine, réduite). */
   fineHauteurPx: number
   fineEchelle: number
   /** Combien de temps la barre garde sa forme pleine après le dernier geste (survol quitté, touche), en millisecondes. */

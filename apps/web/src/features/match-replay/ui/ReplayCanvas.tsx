@@ -185,7 +185,7 @@ interface ReplayCanvasProps {
    * de la barre de lecture.
    */
   fullscreen: ReplayFullscreen
-  /** Le cadre et ses gestes : la toile câble les touches T (Cinéma) et F (Plein cadre) et remet le tout à sa barre. */
+  /** Le cadre et ses gestes : la toile câble la touche F (Cinéma) et remet le tout à sa barre. */
   frameControl: ReplayFrameControl
   /**
    * LE ROSTER JOINT DU MATCH (`model.players`) et le geste qui pose le point de vue : les deux
@@ -580,7 +580,7 @@ export function ReplayCanvas({
   const timeline = useReplayTimeline({
     doc, playWindow, feedEntries, media, scoreTimelineKind, marks: marks ?? NO_MARKS, renderWidth, locale,
     lead: teamCascades, playback, toggleSound: sound.toggle, zoom,
-    toggleFullFrame: frameControl.toggleFullFrame, toggleCinema: frameControl.toggleCinema,
+    toggleCinema: frameControl.toggleCinema,
     // LE MENU DE POINT DE VUE (2026-09-07) : le canvas RELAIE, il ne résout rien. L'allégeance
     // est celle des calques (`model.allegiance`, lue dans le film et vue du point de vue) —
     // c'est elle qui dit qui est coéquipier du joueur regardé.
@@ -598,7 +598,7 @@ export function ReplayCanvas({
       zoneCount: calloutZones.length, placements, weaponPads, groundWeapons, objectiveCount: mapObjectives.length, flags, vipCrown, skullCarrier,
       bombCarrier, vehicles, hasWallPlan: !!mapImage?.plan, lives: lives.available, respawnForecast, chatter: chatter.available,
     }),
-    // LA BARRE FINE : l'option du panneau n'existe qu'où la barre peut se poser sur le plan (Plein cadre).
+    // LA BARRE FINE : l'option du panneau n'existe qu'où la barre peut se poser sur le plan (Cinéma).
     thinBarAvailable: barPlacement(frameControl.frame, true) === 'overlay',
   })
   // CE QUI SORT DU REJEU (image, vidéo) vit dans useReplayCapture : le canvas prête sa TOILE, son
@@ -613,7 +613,7 @@ export function ReplayCanvas({
     playback, settings, clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow,
     planFeedShown, thinBar: settings.thinBarAtFullFrame,
   })
-  // LA BARRE SUR LE PLAN (Plein cadre, préférence allumée) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
+  // LA BARRE SUR LE PLAN (Cinéma, préférence allumée) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
   const placement = barPlacement(frameControl.frame, settings.thinBarAtFullFrame)
   const barOverlay = placement === 'overlay'
 

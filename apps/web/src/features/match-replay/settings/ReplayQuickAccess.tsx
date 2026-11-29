@@ -7,7 +7,7 @@
  * interrupteurs s'épinglent (la table des réglages dit lesquels, `SettingDef.pinnable`).
  *
  * UN RÉGLAGE ÉPINGLÉ SANS OBJET reste affiché, grisé, avec la raison en infobulle (« Sans objet sur ce match », ou
- * « Disponible au Cinéma et au Plein cadre » pour le fil posé sur le plan) : la place épinglée ne bouge pas d'un match
+ * « Disponible au Cinéma » pour le fil posé sur le plan) : la place épinglée ne bouge pas d'un match
  * à l'autre, et rien d'impossible n'est cliquable.
  *
  * COULEURS : jetons sémantiques seulement ; le bouton allumé prend le fond d'accent, comme un bouton de barre pressé.

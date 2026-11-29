@@ -168,26 +168,8 @@ export function StandardFrameIcon() {
   )
 }
 
-/** Cadre Cinéma : un écran large, pleine largeur. */
+/** Cadre Cinéma : un cadre qui contient un cadre plein, la fenêtre tout entière. */
 export function CinemaFrameIcon() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      className="h-[15px] w-[15px]"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="1.5" y="4" width="13" height="8" rx="1.5" />
-    </svg>
-  )
-}
-
-/** Cadre Plein cadre : un cadre qui contient un cadre plein, la fenêtre tout entière. */
-export function FullFrameIcon() {
   return (
     <svg
       viewBox="0 0 16 16"

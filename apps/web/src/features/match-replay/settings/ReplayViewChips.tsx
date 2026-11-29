@@ -31,7 +31,7 @@ const BUTTON =
 
 /**
  * Le formulaire de nom d'une vue : une couche d'Échap (la pile de `useDismissable` ferme la plus récente SEULE : le
- * formulaire d'abord, le panneau à la frappe suivante, le Plein cadre ensuite). Aucun clic dehors ne le ferme.
+ * formulaire d'abord, le panneau à la frappe suivante, le Cinéma ensuite). Aucun clic dehors ne le ferme.
  */
 function SaveForm({
   name, onName, onSubmit, onCancel, nameRef, text,

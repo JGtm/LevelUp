@@ -2,8 +2,8 @@
  * Tests — LA FABRIQUE DES ANTAGONISTES arrive à chaque cadre de la page du rejeu.
  *
  * La page l'appelle une fois (`useReplayAntagonists`) et la pose dans la vue qu'elle remet aux
- * cadres (`ReplayFrameView.antagonists`). La scène des trois cadres (Standard, Cinéma, Plein
- * cadre) reçoit cette même vue : on l'observe à cet endroit, sans remplacer la scène.
+ * cadres (`ReplayFrameView.antagonists`). La scène des deux cadres (Standard, Cinéma)
+ * reçoit cette même vue : on l'observe à cet endroit, sans remplacer la scène.
  */
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,7 +43,7 @@ afterEach(() => {
 describe('ReplayPage : les cadres reçoivent la fabrique des antagonistes', () => {
   it('la vue de chaque cadre porte la même fabrique, qui sert un index par sujet', async () => {
     await mountReplayPage()
-    const frames: ReplayFrame[] = ['standard', 'cinema', 'plein-cadre']
+    const frames: ReplayFrame[] = ['standard', 'cinema']
     const parCadre = new Map<ReplayFrame, ReplayFrameView>()
     for (const frame of frames) {
       act(() => goToFrame(frame))
@@ -55,9 +55,8 @@ describe('ReplayPage : les cadres reçoivent la fabrique des antagonistes', () =
       expect(vue.antagonists.forSubject(null).at(0)).toEqual({ nemesis: null, victim: null })
     }
     // Une seule fabrique pour la page : changer de cadre ne la reconstruit pas.
-    const [standard, cinema, pleinCadre] = frames.map((f) => parCadre.get(f)!.antagonists)
+    const [standard, cinema] = frames.map((f) => parCadre.get(f)!.antagonists)
     expect(cinema).toBe(standard)
-    expect(pleinCadre).toBe(standard)
   })
 })
 

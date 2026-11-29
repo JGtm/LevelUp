@@ -102,7 +102,7 @@ describe('la structure du panneau', () => {
     expect(screen.getByRole('button', { name: /^Vue\b/ })).toHaveFocus()
   })
 
-  it('déclare la couche d’Échap pour que le Plein cadre ne parte pas avant le panneau', () => {
+  it('déclare la couche d’Échap pour que le Cinéma ne parte pas avant le panneau', () => {
     renderOpenPanel()
     expect(screen.getByRole('dialog', { name: 'Vue' })).toHaveAttribute('data-replay-escape-layer')
   })
@@ -398,7 +398,7 @@ describe('la rubrique Fil', () => {
     unmount()
     open({ planFeedAvailable: false })
     expect(screen.queryByRole('switch', { name: 'Fil posé sur le plan' })).toBeNull()
-    expect(screen.getByText('Le fil posé sur le plan se règle au Cinéma et au Plein cadre.')).toBeInTheDocument()
+    expect(screen.getByText('Le fil posé sur le plan se règle au Cinéma.')).toBeInTheDocument()
   })
 })
 
@@ -451,7 +451,7 @@ describe('la barre de lecture fine', () => {
     expect(screen.queryByRole('switch', { name: 'Barre de lecture fine' })).toBeNull()
   })
 
-  it('au Plein cadre : une ligne « Lecture » au pied du panneau, avec l’état retenu, qui bascule', () => {
+  it('au Cinéma : une ligne « Lecture » au pied du panneau, avec l’état retenu, qui bascule', () => {
     renderOpenPanel({ thinBarAvailable: true })
     expect(screen.getByText('Lecture')).toBeInTheDocument()
     expect(sw('Barre de lecture fine')).toHaveAttribute('aria-checked', 'true')

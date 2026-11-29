@@ -85,7 +85,7 @@ describe('ce que le match propose', () => {
     expect(isProposed('wallPlan', makeSettingsContext({ drawn: 'rendu', film: { ...FULL_FILM, wallPlan: false } }))).toBe(false)
   })
 
-  it('le fil posé sur le plan n’est proposé que là où le cadre le pose ; la barre fine, qu’au Plein cadre', () => {
+  it('le fil posé sur le plan n’est proposé que là où le cadre le pose ; la barre fine, qu’au Cinéma', () => {
     expect(isProposed('planFeed', makeSettingsContext({ planFeedAvailable: false }))).toBe(false)
     expect(isProposed('thinBar', makeSettingsContext())).toBe(false)
     expect(isProposed('thinBar', makeSettingsContext({ thinBarAvailable: true }))).toBe(true)

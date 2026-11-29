@@ -334,7 +334,7 @@ describe('useReplaySettings — fil des éliminations posé sur le plan', () => 
   })
 })
 
-describe('useReplaySettings — barre de lecture fine au Plein cadre', () => {
+describe('useReplaySettings — barre de lecture fine au Cinéma', () => {
   it('ALLUMÉE par défaut, sans rien avoir retenu', () => {
     const { result } = renderHook(() => useReplaySettings())
     expect(result.current.thinBarAtFullFrame).toBe(true)

@@ -7,7 +7,7 @@
  *  - le joueur suivi est coché et nommé dans le nom du bouton ; sans suivi, c'est « Aucun » qui est coché ;
  *  - choisir un joueur de « Suivre » est le geste de la fiche (clé de ROSTER, jamais la clé du point de vue d'un
  *    bot) ; choisir un point de vue pose le point de vue ; les deux gestes ne se mêlent pas ;
- *  - le panneau se ferme au choix, par Échap (avant de sortir d'un Plein cadre) et par clic dehors ; le focus
+ *  - le panneau se ferme au choix, par Échap (avant de sortir d'un Cinéma) et par clic dehors ; le focus
  *    revient au bouton après un choix ou Échap, et Espace lance toujours la lecture ensuite ;
  *  - sans aucun joueur, ni bouton ni liste : jamais une commande qui n'ouvre rien.
  */
@@ -206,13 +206,13 @@ describe('ReplayCameraMenu — fermer', () => {
     expect(screen.getByRole('group', { name: 'Caméra : suivre' })).toBeInTheDocument()
   })
 
-  it('le panneau se signale au mode plein écran : Échap le ferme AVANT de sortir du Plein cadre', () => {
+  it('le panneau se signale au mode plein écran : Échap le ferme AVANT de sortir du Cinéma', () => {
     const { result } = renderHook(() => {
       const frame = useReplayFrame('match-camera')
       return { frame, fullscreen: useReplayFullscreen(frame) }
     })
     setup()
-    act(() => result.current.frame.toggleFullFrame())
+    act(() => result.current.frame.toggleCinema())
     open()
     expect(screen.getByRole('group', { name: 'Caméra' })).toHaveAttribute(REPLAY_ESCAPE_LAYER_ATTR)
 
@@ -220,7 +220,7 @@ describe('ReplayCameraMenu — fermer', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
     expect(screen.queryByRole('group', { name: 'Caméra' })).toBeNull()
-    expect(result.current.frame.frame).toBe('plein-cadre')
+    expect(result.current.frame.frame).toBe('cinema')
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
@@ -234,7 +234,7 @@ describe('ReplayCameraMenu — le clavier du lecteur reste actif', () => {
   function Keyboard({ togglePlay, seekBy }: { togglePlay: () => void; seekBy: (s: number) => void }) {
     useReplayShortcuts({
       togglePlay, seekBy, stepFrames: vi.fn(), restart: vi.fn(), toggleSound: vi.fn(),
-      toggleFullFrame: vi.fn(), toggleCinema: vi.fn(), skipSeconds: 10, enabled: true,
+      toggleCinema: vi.fn(), skipSeconds: 10, enabled: true,
     })
     return null
   }

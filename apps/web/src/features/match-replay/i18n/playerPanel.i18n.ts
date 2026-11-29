@@ -1,7 +1,7 @@
 /**
  * playerPanel.i18n.ts — LES TEXTES DU PANNEAU DE JOUEUR (lot 4 du plan « maquettes du rejeu »)
  * et ceux des actions des tuiles : le contrat (`PlayerPanelText`) et ses deux langues. Un clic sur une fiche ouvre
- * la fiche du joueur : une fenêtre au Cinéma et au Plein cadre, la colonne entière au Standard. Suivre et l'œil
+ * la fiche du joueur : une fenêtre au Cinéma, la colonne entière au Standard. Suivre et l'œil
  * (Masquer / Afficher) sont sur les tuiles et les lignes ; « Seul » est dans la fiche.
  *
  * UN SOUS-DICTIONNAIRE À PART : `fr.ts` et `en.ts` sont au plafond de taille du dépôt, et ces textes
@@ -42,7 +42,7 @@ interface PlayerSoloText {
 }
 
 export interface PlayerPanelText {
-  /** La croix de la fiche en fenêtre (Cinéma, Plein cadre) : son nom accessible et son infobulle. */
+  /** La croix de la fiche en fenêtre (Cinéma) : son nom accessible et son infobulle. */
   close: string
   /** Le nom accessible du panneau d'un joueur. */
   labelFmt: (name: string) => string

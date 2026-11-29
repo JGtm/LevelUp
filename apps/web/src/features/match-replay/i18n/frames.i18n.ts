@@ -1,6 +1,6 @@
 /**
- * frames.i18n.ts — LES TEXTES DES TROIS CADRES DU LECTEUR (Standard, Cinéma, Plein cadre) : le
- * contrat (`FramesText`) et ses deux langues. Le choix du cadre, la sortie du Plein cadre, le retour, le lien vers la fiche,
+ * frames.i18n.ts — LES TEXTES DES DEUX CADRES DU LECTEUR (Standard, Cinéma) : le
+ * contrat (`FramesText`) et ses deux langues. Le choix du cadre, la sortie du Cinéma, le retour, le lien vers la fiche,
  * la position « Auto » de l'orientation et le commutateur 2D / 3D.
  *
  * UN SOUS-DICTIONNAIRE À PART, comme `playerPanel.i18n.ts` : `fr.ts` et `en.ts` sont au plafond de
@@ -14,14 +14,14 @@ export interface FramesText {
   groupLabel: string
   /**
    * Le nom accessible et l'infobulle de l'icône d'un cadre : le nom du cadre suivi de la touche qui
-   * y mène, entre parenthèses (« Cinéma (T) ») ; le nom seul pour un cadre sans touche.
+   * y mène, entre parenthèses (« Cinéma (F) ») ; le nom seul pour un cadre sans touche.
    */
   frameTip: (frame: ReplayFrame) => string
-  /** Le bouton qui sort du Plein cadre et rend le cadre d'où l'on vient. */
+  /** Le bouton qui sort du Cinéma et rend le Standard. */
   exit: string
-  /** Le nom de la touche qui sort du Plein cadre, écrit dans la capsule du bouton « Quitter ». */
+  /** Le nom de la touche qui sort du Cinéma, écrit dans la capsule du bouton « Quitter ». */
   escapeKey: string
-  /** Le nom accessible du bouton qui revient en arrière (en-têtes du Cinéma et du Plein cadre). */
+  /** Le nom accessible du bouton qui revient en arrière (en-tête du Cinéma). */
   back: string
   /** Le lien vers la fiche du match (en-tête du Cinéma), tel que son texte l'écrit. */
   sheet: string
@@ -33,13 +33,13 @@ export interface FramesText {
   /** L'option du panneau Vue qui pose le fil des éliminations sur le plan, et sa phrase d'aide (infobulle). */
   planFeed: string
   planFeedHint: string
-  /** L'option du panneau Vue qui garde la barre de lecture fine et translucide au Plein cadre, et sa phrase d'aide (infobulle). */
+  /** L'option du panneau Vue qui garde la barre de lecture fine et translucide au Cinéma, et sa phrase d'aide (infobulle). */
   thinBar: string
   thinBarHint: string
 }
 
-/** La touche de chaque cadre qui en a une : celles que `useReplayShortcuts` câble sur T et F. */
-const FRAME_KEYS: Partial<Record<ReplayFrame, string>> = { cinema: 'T', 'plein-cadre': 'F' }
+/** La touche de chaque cadre qui en a une : celle que `useReplayShortcuts` câble sur F. */
+const FRAME_KEYS: Partial<Record<ReplayFrame, string>> = { cinema: 'F' }
 
 /** Compose le nom d'un cadre et le rappel de sa touche, dans une langue. */
 function tipOf(names: Record<ReplayFrame, string>) {
@@ -49,8 +49,8 @@ function tipOf(names: Record<ReplayFrame, string>) {
   }
 }
 
-const FR_FRAME_NAMES: Record<ReplayFrame, string> = { standard: 'Standard', cinema: 'Cinéma', 'plein-cadre': 'Plein cadre' }
-const EN_FRAME_NAMES: Record<ReplayFrame, string> = { standard: 'Standard', cinema: 'Cinema', 'plein-cadre': 'Full frame' }
+const FR_FRAME_NAMES: Record<ReplayFrame, string> = { standard: 'Standard', cinema: 'Cinéma' }
+const EN_FRAME_NAMES: Record<ReplayFrame, string> = { standard: 'Standard', cinema: 'Cinema' }
 
 export const FR_FRAMES = {
   groupLabel: 'Cadre du lecteur',
@@ -66,7 +66,7 @@ export const FR_FRAMES = {
   planFeedHint: 'Les cinq dernières éliminations, posées en bas à gauche du plan.',
   thinBar: 'Barre de lecture fine',
   thinBarHint:
-    'Au Plein cadre, la barre de lecture se pose sur le bas du plan, fine et translucide pendant la lecture. Elle redevient pleine à la pause, au survol, au clavier et juste après une touche. Éteint, elle reste pleine, sous le plan.',
+    'Au Cinéma, la barre de lecture se pose sur le bas du plan, fine et translucide pendant la lecture. Elle redevient pleine à la pause, au survol, au clavier et juste après une touche. Éteint, elle reste pleine, sous le plan.',
 } satisfies FramesText
 
 export const EN_FRAMES = {
@@ -83,5 +83,5 @@ export const EN_FRAMES = {
   planFeedHint: 'The last five eliminations, laid over the bottom left of the map.',
   thinBar: 'Thin playback bar',
   thinBarHint:
-    'In Full frame, the playback bar sits over the bottom of the map, thin and translucent while playing. It goes back to full size on pause, on hover, with the keyboard and right after a key press. Off, it stays full size, below the map.',
+    'In Cinema, the playback bar sits over the bottom of the map, thin and translucent while playing. It goes back to full size on pause, on hover, with the keyboard and right after a key press. Off, it stays full size, below the map.',
 } satisfies FramesText

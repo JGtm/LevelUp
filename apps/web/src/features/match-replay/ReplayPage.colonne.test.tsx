@@ -176,12 +176,12 @@ describe('ReplayPage : la colonne du Standard', () => {
   })
 })
 
-describe('ReplayPage : Cinéma et Plein cadre gardent leur colonne', () => {
+describe('ReplayPage : le Cinéma garde sa colonne', () => {
   it('colonne souple de 30 rem, sans la largeur de colonne du Standard ; sans rangée posée, les équipes y sont en lignes', async () => {
     const { container } = await mountReady()
-    for (const frame of ['cinema', 'plein-cadre'] as const) {
-      goToFrame(frame)
-      const grid = container.querySelector<HTMLElement>(`[data-replay-grid="${frame}"]`)
+    {
+      goToFrame('cinema')
+      const grid = container.querySelector<HTMLElement>('[data-replay-grid="cinema"]')
       expect(grid?.className).toContain('minmax(0,30rem)')
       // Chaque plan garde son propre cadre et l'écart avec sa colonne.
       expect(grid?.classList.contains('gap-3')).toBe(true)
@@ -213,7 +213,7 @@ describe('ReplayPage : Cinéma et Plein cadre gardent leur colonne', () => {
   it('la cellule du fil survit au passage du Standard au Cinéma et retour', async () => {
     await mountReady()
     const feed = screen.getByTestId('replay-feed-slot')
-    for (const frame of ['cinema', 'standard', 'plein-cadre', 'standard'] as const) {
+    for (const frame of ['cinema', 'standard', 'cinema', 'standard'] as const) {
       goToFrame(frame)
       expect(screen.getByTestId('replay-feed-slot')).toBe(feed)
     }

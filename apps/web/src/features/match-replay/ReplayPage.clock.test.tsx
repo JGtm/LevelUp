@@ -48,10 +48,10 @@ describe('ReplayPage : l’horloge de la barre en pause', () => {
     expect(await attendreLHorloge()).toHaveLength(1)
   })
 
-  it.each(['cinema', 'plein-cadre'] as const)('en pause, du Standard vers le %s (barre compacte) : l’horloge y est, la même', async (cible) => {
+  it('en pause, du Standard vers le Cinéma (barre compacte) : l’horloge y est, la même', async () => {
     const { container } = await mountReplayPage(smallDoc())
     const avant = await attendreLHorloge()
-    goToFrame(cible)
+    goToFrame('cinema')
     const compacte = container.querySelector('[data-replay-transport="compact"]')
     expect(compacte).not.toBeNull()
     expect(compacte?.textContent).toMatch(/\d+:\d{2} \/ \d+:\d{2}/)
@@ -61,7 +61,7 @@ describe('ReplayPage : l’horloge de la barre en pause', () => {
   it('en pause, aller-retour entre les cadres : l’horloge est toujours là, sans geste', async () => {
     await mountReplayPage(smallDoc())
     const avant = await attendreLHorloge()
-    for (const frame of ['cinema', 'standard', 'plein-cadre', 'cinema', 'standard'] as const) {
+    for (const frame of ['cinema', 'standard', 'cinema', 'standard'] as const) {
       goToFrame(frame)
       expect(horloges(), frame).toEqual(avant)
     }

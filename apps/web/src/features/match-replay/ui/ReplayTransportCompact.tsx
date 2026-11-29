@@ -1,5 +1,5 @@
 /**
- * ReplayTransportCompact — LA BARRE DE LECTURE D'UNE LIGNE du Cinéma et du Plein cadre. Mêmes commandes
+ * ReplayTransportCompact — LA BARRE DE LECTURE D'UNE LIGNE du Cinéma. Mêmes commandes
  * que la barre complète (`ReplayTransport`), sur 56 px, de gauche à droite :
  *
  *  - la CAMÉRA (emplacement `camera`, voir ci-dessous) et le son ;
@@ -18,11 +18,11 @@
  * SUR UNE OU DEUX LIGNES (`barLines`) : quand la frise n'aurait plus sa largeur minimale, elle passe seule sur la
  * première ligne et les commandes sur la seconde. La barre mesure, la règle décide.
  *
- * SOUS LE BLOC OU SUR LUI (`barPlacement`) : au Cinéma, et au Plein cadre quand la barre fine est éteinte, la barre est
+ * SOUS LE BLOC OU SUR LUI (`barPlacement`) : au Cinéma quand la barre fine est éteinte, la barre est
  * SOUS le bloc arrondi du plan, sur le fond de la page : sans fond propre, à marge latérale étroite (`barMarginX`),
  * que la règle des lignes compte. Dans le bloc ou posée sur le plan, elle garde sa marge de socle.
  *
- * FINE OU PLEINE (`barForm`) : au Plein cadre, avec la préférence « barre fine », la barre est posée sur le plan par
+ * FINE OU PLEINE (`barForm`) : au Cinéma, avec la préférence « barre fine », la barre est posée sur le plan par
  * la toile (`overlaysTransportBar`) et prend la forme FINE pendant la lecture : la barre pleine réduite à
  * `fineEchelle`, plus basse, plus translucide, floutée derrière. Pause, survol, focus clavier ou geste récent la
  * rendent pleine ; mouvement réduit demandé, le passage est instantané. Une commande qui a le focus n'est donc

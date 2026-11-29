@@ -1,6 +1,6 @@
 /**
  * ReplayFeedOverlay — LE FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN, en bas à gauche du bloc de la toile (Cinéma et
- * Plein cadre, quand la rangée de fiches est posée : la colonne ne porte alors plus le fil).
+ * Cinéma, quand la rangée de fiches est posée : la colonne ne porte alors plus le fil).
  *
  * LES CINQ DERNIÈRES ÉLIMINATIONS à l'instant lu, la plus récente EN BAS, sans en-tête, sans menu, sans fond :
  * des lignes nues (instant, lieu de la victime, tueur, arme, victime ; pas de médailles), à la ligne et aux

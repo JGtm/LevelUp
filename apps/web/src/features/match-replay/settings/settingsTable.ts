@@ -170,7 +170,7 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   // La voix des répliques : une catégorie du son comme les autres (elle ne joue que si le son est activé), épinglable.
   toggle('chatterVoice', 'son', true, { sub: 'chatter' }),
 
-  // HORS RUBRIQUES : au pied du panneau, au Plein cadre seulement.
+  // HORS RUBRIQUES : au pied du panneau, au Cinéma seulement.
   toggle('thinBar', null, true, APART),
 ]
 

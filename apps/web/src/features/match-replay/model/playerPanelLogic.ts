@@ -3,7 +3,7 @@
  * la carte. Logique pure, sans React ni canvas (playerPanelLogic.test.ts).
  *
  * LE GESTE. Un clic sur une fiche de la colonne des équipes ouvre la fiche du joueur (une fenêtre au Cinéma et au
- * Plein cadre, la colonne entière au Standard) ; fermer la fiche la referme. Le panneau garde son joueur quand le
+ * Cinéma, la colonne entière au Standard) ; fermer la fiche la referme. Le panneau garde son joueur quand le
  * temps avance et change de contenu quand on clique une autre fiche. Rien de cela n'est mémorisé : l'état
  * naît avec la page, il est tenu par elle, et repart de zéro avec le match.
  *

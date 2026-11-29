@@ -7,7 +7,7 @@
  *  - `transport` : la barre de lecture, posée sous le bloc de la toile, dans la colonne que mesure
  *    `useReplayViewport` ;
  *  - `blockOverlays` : ce qui se pose DANS le bloc de la toile, à côté de la légende de la chaleur (la
- *    commande de zoom du Standard, le fil des éliminations du Cinéma et du Plein cadre).
+ *    commande de zoom du Standard, le fil des éliminations du Cinéma).
  *
  * Une autre barre ou une autre superposition pilote la même toile par ces commandes, sans que la toile la
  * connaisse. Les fonctions de rendu reçoivent en plus la CAMÉRA (`cameraFollow` : le joueur que la carte suit
@@ -56,7 +56,7 @@ export interface ReplayTransportCommands {
   frameControl: ReplayFrameControl
   /** Le zoom et le cadrage de la carte (paliers, déplacement). */
   zoom: ReplayZoom
-  /** La préférence « barre fine au Plein cadre » (cf. THIN_BAR_KEY) : seule la barre d'une ligne et la pose de la barre la lisent. */
+  /** La préférence « barre fine au Cinéma » (cf. THIN_BAR_KEY) : seule la barre d'une ligne et la pose de la barre la lisent. */
   thinBar: boolean
 }
 

@@ -1,5 +1,5 @@
 /**
- * ReplayFeedOrPanel — LA CELLULE DU FIL : le fil des événements, seul (Cinéma, Plein cadre), ou dans la colonne du
+ * ReplayFeedOrPanel — LA CELLULE DU FIL : le fil des événements, seul (Cinéma), ou dans la colonne du
  * Standard, où la fiche du joueur prend la place de toute la colonne.
  *
  * LA FICHE REMPLACE LE FIL À L'ÉCRAN, ELLE NE LE DÉTRUIT PAS. Le fil reste monté sous la fiche, `invisible` : cette
@@ -13,7 +13,7 @@
  * Comme le fil, il reste MONTÉ sous la fiche, `invisible` (boîte et défilement gardés, hors focus et hors lecture
  * d'écran), et la fiche, `absolute inset-0`, se place contre la colonne elle-même, que son conteneur pose en
  * `relative`. `min-h-[16rem]` ne vaut que fiche ouverte, pour que la cellule ne s'effondre pas quand le fil est
- * court sous `xl`. Sans `above`, la cellule ne porte que le fil : le Cinéma et le Plein cadre ouvrent la fiche en
+ * court sous `xl`. Sans `above`, la cellule ne porte que le fil : le Cinéma ouvrent la fiche en
  * fenêtre (`ReplayPlayerPopover`).
  */
 import { Fragment, type ReactNode } from 'react'

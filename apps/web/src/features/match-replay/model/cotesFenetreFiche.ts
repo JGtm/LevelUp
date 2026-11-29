@@ -1,5 +1,5 @@
 /**
- * cotesFenetreFiche.ts — LES COTES DE LA FICHE DU JOUEUR EN FENÊTRE (Cinéma et Plein cadre) : la fenêtre
+ * cotesFenetreFiche.ts — LES COTES DE LA FICHE DU JOUEUR EN FENÊTRE (Cinéma) : la fenêtre
  * alignée sur la fiche cliquée et posée sous le haut du plan, son contenu, et le pion cerclé du joueur ouvert sur le plan.
  *
  * La capsule « Échap » est celle de la fiche du Standard (`COTES_FICHE_STANDARD.capsule`, source unique).

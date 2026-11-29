@@ -26,9 +26,9 @@ export type FloorAvailability = 'none' | 'noMesh' | 'ready'
 /** Tout ce que le match, le cadre et le fond proposent. */
 export interface SettingsContext {
   film: FilmLayerAvailability
-  /** Le cadre peut poser le fil des éliminations sur le plan (Cinéma, Plein cadre). */
+  /** Le cadre peut poser le fil des éliminations sur le plan (Cinéma). */
   planFeedAvailable: boolean
-  /** Le cadre peut poser la barre de lecture sur le plan (Plein cadre). */
+  /** Le cadre peut poser la barre de lecture sur le plan (Cinéma). */
   thinBarAvailable: boolean
   /** Le fond RÉELLEMENT posé : le plan porte déjà les murs. */
   drawn: MapBackgroundVariant
