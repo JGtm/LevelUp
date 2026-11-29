@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { inputOf, overlapsOf, SCENES, type Scene, type SceneShot } from '../test/writingsScenarios'
 import { bracketHalf, layoutWritings, leaderTo, WRITING_COTES } from './writingsLayout'
-import { fragOrder, ORDER_FRAG, type PlacementMemory } from './writingsPlacement'
+import { createPlacementMemory, fragOrder, ORDER_FRAG, type PlacementMemory } from './writingsPlacement'
 
 const scene = (id: string): Scene => SCENES.find((s) => s.id === id) as Scene
 const shot = (over: Partial<SceneShot> = {}): SceneShot => ({ width: 900, height: 560, zoom: 2, rot: 0, k: 1, all: false, ...over })
-const fresh = (): PlacementMemory => new Map()
+const fresh = (): PlacementMemory => createPlacementMemory()
 
 describe('layoutWritings — aucun écrit ne recouvre un autre écrit, un pion ni une équerre, rien ne sort du cadre', () => {
   const sizes: ReadonlyArray<[number, number]> = [

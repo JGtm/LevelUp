@@ -67,7 +67,9 @@ export function nameTexts(text: string): readonly string[] {
   let t = textsCache.get(text)
   if (!t) {
     if (textsCache.size >= TEXTS_CACHE_MAX) textsCache.clear()
-    t = text.length <= NAME_PLAIN_MAX ? [text] : [text, `${text.slice(0, SHORT_HEAD)}…${text.slice(-SHORT_TAIL)}`]
+    // Par points de code : un nom en emoji ou en caractères hors du plan de base ne se coupe pas au milieu d'un caractère.
+    const chars = Array.from(text)
+    t = chars.length <= NAME_PLAIN_MAX ? [text] : [text, `${chars.slice(0, SHORT_HEAD).join('')}…${chars.slice(-SHORT_TAIL).join('')}`]
     textsCache.set(text, t)
   }
   return t
@@ -84,20 +86,23 @@ export function nameWidth(ctx: CanvasRenderingContext2D, d: NameDraw, text: stri
 
 /**
  * drawPlacedName écrit `text` (une des variantes de `d.text`) centré dans `rect` : les titres d'abord, puis le nom,
- * l'ensemble centré. Le contour sombre vient avant le remplissage.
+ * l'ensemble centré. Le contour sombre vient avant le remplissage. `alpha` : l'opacité du fondu d'un nom qui apparaît ou
+ * disparaît (1 au repos), appliquée aussi aux titres.
  */
-export function drawPlacedName(ctx: CanvasRenderingContext2D, d: NameDraw, text: string, rect: PixelRect): void {
+export function drawPlacedName(ctx: CanvasRenderingContext2D, d: NameDraw, text: string, rect: PixelRect, alpha = 1): void {
   const font = nameFont(d.k)
   const ink = inkOf(ctx, font, text)
   const cx = rect.x + rect.w / 2
   const cy = rect.y + rect.h / 2
-  ctx.globalAlpha = 1
+  ctx.globalAlpha = alpha
   let center = cx
   if (d.titles?.length) {
     ctx.font = font.css
-    const left = cx - (titleRunWidth(ctx, d.titles, d.k) + ink.ink) / 2
-    const x = drawTitleRun(ctx, d.titles, { x: left, y: cy }, { k: d.k, labelStroke: d.stroke }, d.color)
+    const titles = alpha < 1 ? d.titles.map((t) => ({ ...t, alpha: t.alpha * alpha })) : d.titles
+    const left = cx - (titleRunWidth(ctx, titles, d.k) + ink.ink) / 2
+    const x = drawTitleRun(ctx, titles, { x: left, y: cy }, { k: d.k, labelStroke: d.stroke }, d.color)
     center = x + ink.ink / 2
+    ctx.globalAlpha = alpha
   }
   ctx.font = font.css
   ctx.textAlign = 'left'
