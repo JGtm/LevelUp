@@ -298,7 +298,10 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       Aucun script d'évènements de mode dans l'installation (558 noms `.lua`, contrôle positif tenu) ; le film ne porte que
       les noms. Abandon décidé par le pilote (résultat négatif prouvé, section 8) : ni appel à l'API ni piste par hachage.
       Verdict « incomplet » juste sur les 76 films sans groupe reconnu.
-- [ ] F2.4 (S) Temps forts « mode » en Extraction : un film d'Extraction du parc mesuré ; `[!]` s'il n'y en a aucun.
+- [!] F2.4 (S) Temps forts « mode » en Extraction : un film d'Extraction du parc mesuré ; `[!]` s'il n'y en a aucun.
+      Pilote, sur les 1 457 rejeux publiés : groupe de scripts des actions de score lu par film, aucun `eevents.lua`
+      (1 025 Slayer, 179 Drapeau, 77 Bases, 48 Bastion, 45 Grande bataille Slayer, 7 Oddball, 76 sans groupe reconnu :
+      Grandes batailles à drapeau et Assaut, F2.1 et F2.3). Aucun film d'Extraction au parc : rien à mesurer.
 - Verdict « lecture complète » juste dans chaque mode traité ; tant qu'il est faux, le détail daté reste masqué.
 
 ### F3 — builds anciens et grammaire
