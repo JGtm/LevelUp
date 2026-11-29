@@ -31,12 +31,13 @@ package migration
 //	                    32 bits du dead-state. Insere en CHAINE DECIMALE (piege ubigintArg : un
 //	                    id dont le bit de poids fort vaut 1 serait NEGATIF en int64 signe).
 //
-// ─── ETAT : LA TABLE N A PLUS D ECRIVAIN ──────────────────────────────────────────────────
+// ─── ETAT : TABLE RETIREE PAR shared_drop_match_weapon_hit_distance_v1 ─────────────────────
 //
 // La passe du collecteur qui la remplissait depuis le film (precision par arme selon la distance) est
 // retiree : l'appariement tir-degat manquait ~40 % des touches, la precision par arme d'Infinite
-// n'est pas exposee. La table et sa vue `_latest` restent au schema : elles ne portent aucune ligne
-// sur une base neuve et celles des bases existantes ne sont lues par personne.
+// n'est pas exposee, et personne n'a jamais lu la table. Ce step reste enregistre (son nom est au
+// journal des bases existantes) ; le step de retrait la supprime juste apres, vide, avec sa vue
+// `_latest` et sa sequence (steps_shared_weapon_hit_distance_retrait.go).
 //
 // ─── APPEND-ONLY, MEME UNITE DE GENERATION QUE match_weapon_shots ─────────────────────────
 //

@@ -6,7 +6,7 @@
 //
 // Ce qui est verrouillé ici, table par table : passes multiples, match à une seule passe, passe
 // la plus récente dont le nom trie AVANT l'ancienne (l'arbitre est l'horloge, pas le nom), table
-// vide (`match_weapon_hit_distance`), doublon À L'INTÉRIEUR de la passe retenue que la vue de
+// vide (`match_lead_share`, laissée sans ligne), doublon À L'INTÉRIEUR de la passe retenue que la vue de
 // `kill_positions` écarte (gardé : DC.2), joueurs d'usage qui suivent la passe de leur film,
 // dernière ligne par clé (`match_bomb_stats`). Puis : sortie de chaque vue identique à l'octet
 // (lecture ordonnée complète), DDL des tables, index, vues, contraintes et séquences identiques,
@@ -31,7 +31,9 @@ import (
 // (goconst compte les occurrences du paquet, tests compris, et signale les sites de production).
 const (
 	tableKillPositions = "kill_positions"
-	passeDeDecodage    = "decode_pass"
+	// tableLaisseeVide : une table du registre que le test ne sème pas, pour prouver qu'une table vide est déjà compacte.
+	tableLaisseeVide = "match_lead_share"
+	passeDeDecodage  = "decode_pass"
 	// colonneDeGeneration : la colonne de génération des résumés (usage, journal des morts).
 	colonneDeGeneration = "summary_pass"
 	// tableTetesDeResume : la tête des résumés du journal, une ligne par génération (ADR 0039).
@@ -49,7 +51,7 @@ var colonneDePasse = map[string]string{
 	"match_player_positions": "positions_pass", "match_usage_films": colonneDeGeneration,
 	"match_usage_players": colonneDeGeneration, "match_pad_pickups_by_tier": passeDeDecodage,
 	"match_flag_grabs_net": passeDeDecodage, "match_vehicle_takes": passeDeDecodage,
-	"match_lead_share": passeDeDecodage,
+	tableLaisseeVide:   passeDeDecodage,
 	tableTetesDeResume: colonneDeGeneration, "match_kill_pairs": colonneDeGeneration,
 	"match_assist_pairs": colonneDeGeneration,
 	"match_bomb_stats":   "",
@@ -156,11 +158,13 @@ func semerPasse(t *testing.T, db *sql.DB, table string, cols []colonne, p passeS
 	}
 }
 
-// semerTout : les passes de chaque table du registre sauf `match_weapon_hit_distance` (laissée
-// vide), plus un doublon (killer_xuid, time_ms) dans la passe retenue de m1 pour kill_positions.
+// semerTout : les passes de chaque table du registre sauf [tableLaisseeVide], plus un doublon (killer_xuid, time_ms) dans la passe retenue de m1 pour kill_positions.
 func semerTout(t *testing.T, db *sql.DB) {
 	t.Helper()
 	for table := range colonneDePasse {
+		if table == tableLaisseeVide {
+			continue
+		}
 		cols := colonnesDe(t, db, table)
 		for _, p := range passesSemees {
 			if table == "match_usage_films" || table == tableTetesDeResume {
@@ -284,11 +288,11 @@ func TestCompaction_SchemaReel_BoutABout(t *testing.T) {
 // garde 7 (8, 3) ; la table vide est déjà compacte.
 func verifierRapport(t *testing.T, rs []migration.CompactionTable, statut string) {
 	t.Helper()
-	if len(rs) != len(colonneDePasse)+1 {
-		t.Fatalf("%d tables au rapport, attendu %d", len(rs), len(colonneDePasse)+1)
+	if len(rs) != len(colonneDePasse) {
+		t.Fatalf("%d tables au rapport, attendu %d", len(rs), len(colonneDePasse))
 	}
 	for _, r := range rs {
-		if r.Table == "match_weapon_hit_distance" {
+		if r.Table == tableLaisseeVide {
 			if r.Status != migration.CompactionDejaCompacte || r.Raw != 0 {
 				t.Fatalf("table vide : %+v", r)
 			}
