@@ -5,8 +5,8 @@
  */
 import { drawWrittenNames, solveWritings, writingsOf } from '../layers/writingBoard'
 
-/** Résout la planche de `ctx` (sans bulle ni frag) et écrit les noms déposés. */
-export function flushNames(ctx: CanvasRenderingContext2D, size: { width: number; height: number }, k = 1): void {
+/** Résout la planche du contexte (sans bulle ni frag) et écrit les noms déposés. */
+export function flushNames(ctx: Parameters<typeof solveWritings>[0], size: { width: number; height: number }, k = 1): void {
   const layout = solveWritings(ctx, writingsOf(ctx), { width: size.width, height: size.height, k }, { bubbles: [], focus: null })
   drawWrittenNames(ctx, layout)
 }
