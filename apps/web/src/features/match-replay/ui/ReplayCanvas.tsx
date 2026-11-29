@@ -313,7 +313,7 @@ export function ReplayCanvas({
   // verticale, projection partagée et trame d'altitudes : une seule chaîne de décision, qui
   // vit dans `useReplayView` (neuvième extraction imposée par le cliquet de taille). Les noms
   // sortent inchangés : le dessin en dessous lit exactement les mêmes valeurs qu'avant.
-  const { mapImage: baseImage, turns, autoTurned, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
+  const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
     doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop,
   })
   // LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE : le fond de base (rendu ou plan) devient le relief teinté,
@@ -610,7 +610,7 @@ export function ReplayCanvas({
 
   const commands = useReplayTransportCommands({
     playback, settings, clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow,
-    planFeedShown, autoTurned, orientation, thinBar: settings.thinBarAtFullFrame,
+    planFeedShown, thinBar: settings.thinBarAtFullFrame,
   })
   // LA BARRE SUR LE PLAN (Plein cadre, préférence allumée) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
   const placement = barPlacement(frameControl.frame, settings.thinBarAtFullFrame)

@@ -257,27 +257,23 @@ describe('useReplayView — l’orientation Auto', () => {
     window.localStorage.clear()
   })
 
-  it('sans choix retenu (null), tourne une carte haute dans une boîte large et le dit', () => {
+  it('sans choix retenu (null), tourne une carte haute dans une boîte large', () => {
     const { result } = renderHook(() => useReplayView({ doc: HAUTE, turns: null, width: 1200, freeHeight: 600 }))
     expect(result.current.turns).toBe(1)
-    expect(result.current.autoTurned).toBe(true)
     expect(result.current.canvasView.orient?.turns).toBe(1)
   })
 
   it('laisse droite une carte carrée', () => {
     const { result } = renderHook(() => useReplayView({ doc: CARREE, turns: null, width: 1200, freeHeight: 600 }))
     expect(result.current.turns).toBe(0)
-    expect(result.current.autoTurned).toBe(false)
     expect(result.current.canvasView.orient).toBeUndefined()
   })
 
   it('un choix retenu est respecté et jamais écrasé : 0 garde la carte haute droite', () => {
     const { result } = renderHook(() => useReplayView({ doc: HAUTE, turns: 0, width: 1200, freeHeight: 600 }))
     expect(result.current.turns).toBe(0)
-    expect(result.current.autoTurned).toBe(false)
     const deux = renderHook(() => useReplayView({ doc: HAUTE, turns: 2, width: 1200, freeHeight: 600 }))
     expect(deux.result.current.turns).toBe(2)
-    expect(deux.result.current.autoTurned).toBe(false)
   })
 
   it('UN SEUL POINT DE RÉSOLUTION : le cadrage Auto projette comme le même quart de tour retenu', () => {
@@ -299,7 +295,6 @@ describe('useReplayView — l’orientation Auto', () => {
     act(() => requestExportLayout(exportLayoutFor(exportFormatOf('720p'))))
     rerender({ width: 100 })
     expect(result.current.turns).toBe(1)
-    expect(result.current.autoTurned).toBe(true)
     act(() => requestExportLayout(null))
     expect(result.current.turns).toBe(0)
   })
@@ -325,12 +320,11 @@ describe('useReplayView — l’orientation Auto', () => {
       ({ width }: { width: number }) => useReplayView({ doc: HAUTE, turns: null, width, freeHeight: 600, onManualMove }),
       { initialProps: { width: 0 } },
     )
-    expect(result.current.autoTurned).toBe(false)
     act(() => result.current.zoom.zoomIn())
     expect(result.current.zoom.level).toBeGreaterThan(1)
     onManualMove.mockClear() // le geste du test est manuel ; ce qui compte est ce que l'Auto signale
     rerender({ width: 1200 })
-    expect(result.current.autoTurned).toBe(true)
+    expect(result.current.turns).toBe(1)
     expect(result.current.zoom.level).toBe(1)
     expect(onManualMove).not.toHaveBeenCalled()
     expect(window.localStorage.length).toBe(0)

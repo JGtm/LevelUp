@@ -24,7 +24,7 @@ const WITH_EXPORT = {
 }
 
 function renderBar(over: Partial<ReplayTransportCompactProps> = {}) {
-  return render(<ReplayTransportCompact {...makeCommands({ autoRotation: null, ...over })} camera={over.camera} />)
+  return render(<ReplayTransportCompact {...makeCommands(over)} camera={over.camera} />)
 }
 
 /** Les classes de fond posées AU REPOS (hors variantes `hover:`). */

@@ -1,7 +1,7 @@
 /**
  * ReplayCompactBarControls — LES COMMANDES DE LA BARRE DE LECTURE D'UNE LIGNE, dans l'ordre de la barre (cf.
  * l'en-tête de `ReplayTransportCompact`) : caméra et son ; lecture, recommencer, sauts, temps, lecture
- * automatique ; la frise ; vitesse, « Plan tourné », zoom ; capture, export, cadres. Des éléments frères de la
+ * automatique ; la frise ; vitesse, zoom ; capture, export, cadres. Des éléments frères de la
  * rangée que `ReplayTransportCompact` tient : la rangée les mesure (`useTransportBarLines`), la frise est le seul
  * qui porte `data-replay-bar-timeline`.
  *
@@ -21,7 +21,6 @@ import { ReplayAutoPlayToggle } from './ReplayAutoPlayToggle'
 import { ReplayCaptureButtons } from './ReplayCaptureButtons'
 import { ReplayFrameButtons } from './ReplayFrameButtons'
 import { ReplayPlayButton } from './ReplayPlayButton'
-import { ReplayRotatedButton } from './ReplayRotatedButton'
 import { ReplayRoundButton } from './ReplayRoundButton'
 import { ReplaySpeedMenu } from './ReplaySpeedMenu'
 import { ReplayTimelineCompact } from './ReplayTimelineCompact'
@@ -47,7 +46,7 @@ function timelineSlotStyle(lines: BarLines): CSSProperties | undefined {
 
 export function ReplayCompactBarControls({
   playing, onTogglePlay, onRestart, onSeekBy, clockRef, timeline, autoPlay, onToggleAutoPlay,
-  speed, onSetSpeed, sound, capture, locale, fullscreen, frameControl, zoom, autoRotation, camera, lines,
+  speed, onSetSpeed, sound, capture, locale, fullscreen, frameControl, zoom, camera, lines,
 }: ReplayTransportCommands & { camera?: ReactNode; lines: BarLines }) {
   const busy = isCaptureBusy(capture)
   const t = REPLAY_TEXT[locale]
@@ -94,7 +93,6 @@ export function ReplayCompactBarControls({
 
       <ReplaySpeedMenu speed={speed} onSetSpeed={onSetSpeed} locale={locale} compact />
       <GroupSeparator />
-      {autoRotation && <ReplayRotatedButton onKeepUpright={autoRotation.onKeepUpright} locale={locale} />}
       <div role="group" aria-label={t.zoomGroup} className="flex shrink-0 items-center" style={{ columnGap: C.ecartPx }}>
         <ReplayRoundButton onClick={zoom.zoomOut} label={t.zoomOut} compact disabled={!zoom.canZoomOut}>
           <span className="text-[15px] leading-none">−</span>

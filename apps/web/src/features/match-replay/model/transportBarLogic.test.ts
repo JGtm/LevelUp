@@ -85,7 +85,7 @@ describe('barLines — une ligne tant que la frise tient, sinon deux', () => {
     expect(barLines({ availableWidth: 900, groupWidths: [] }, null)).toBe(1)
   })
 
-  it('un groupe de plus (« Plan tourné ») relève le seuil', () => {
+  it('un groupe de plus relève le seuil', () => {
     const plusUn = [...GROUPS, 118]
     expect(requiredWidthOneLine(plusUn)).toBeGreaterThan(REQUIRED)
     expect(barLines({ availableWidth: REQUIRED, groupWidths: plusUn }, null)).toBe(2)

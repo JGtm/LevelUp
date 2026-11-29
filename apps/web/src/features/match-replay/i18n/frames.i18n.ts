@@ -1,7 +1,7 @@
 /**
  * frames.i18n.ts — LES TEXTES DES TROIS CADRES DU LECTEUR (Standard, Cinéma, Plein cadre) : le
- * contrat (`FramesText`) et ses deux langues. Le choix du cadre, la sortie du Plein cadre, le retour, le lien vers la fiche et l'état
- * « plan tourné » de la vue, la position « Auto » de l'orientation et le commutateur 2D / 3D.
+ * contrat (`FramesText`) et ses deux langues. Le choix du cadre, la sortie du Plein cadre, le retour, le lien vers la fiche,
+ * la position « Auto » de l'orientation et le commutateur 2D / 3D.
  *
  * UN SOUS-DICTIONNAIRE À PART, comme `playerPanel.i18n.ts` : `fr.ts` et `en.ts` sont au plafond de
  * taille du dépôt. Servi par `REPLAY_TEXT[locale].frames` ; la parité FR/EN reste tenue par le typage
@@ -25,10 +25,6 @@ export interface FramesText {
   back: string
   /** Le lien vers la fiche du match (en-tête du Cinéma), tel que son texte l'écrit. */
   sheet: string
-  /** L'état de la vue quand le plan est tourné d'un quart de tour pour mieux remplir la zone. */
-  rotatedPlan: string
-  /** L'infobulle du bouton « Plan tourné » de la barre d'une ligne : ce que l'Auto a fait, et ce que le clic rend. */
-  rotatedPlanTip: string
   /** La position « Auto » de l'orientation dans le panneau Vue, et sa phrase d'aide (infobulle). */
   orientationAuto: string
   orientationAutoHint: string
@@ -63,8 +59,6 @@ export const FR_FRAMES = {
   escapeKey: 'Échap',
   back: 'Retour',
   sheet: 'Fiche',
-  rotatedPlan: 'Plan tourné',
-  rotatedPlanTip: "Plan tourné automatiquement pour mieux remplir la zone. Cliquer pour revenir à l'orientation d'origine.",
   orientationAuto: 'Auto',
   orientationAutoHint: "Le plan se tourne tout seul quand il y gagne de la place à l'écran. Aucun choix n'est retenu pour cette carte.",
   dimensionGroup: 'Dimension du rejeu',
@@ -82,8 +76,6 @@ export const EN_FRAMES = {
   escapeKey: 'Esc',
   back: 'Back',
   sheet: 'Details',
-  rotatedPlan: 'Rotated map',
-  rotatedPlanTip: 'Map rotated automatically to fill the area better. Click to return to the original orientation.',
   orientationAuto: 'Auto',
   orientationAutoHint: 'The map turns by itself when it gains room on screen. No choice is remembered for this map.',
   dimensionGroup: 'Replay dimension',

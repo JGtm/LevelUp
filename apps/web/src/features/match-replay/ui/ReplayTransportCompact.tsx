@@ -6,7 +6,7 @@
  *  - le transport : lecture / pause (rond plein), recommencer, −10, +10, le temps « instant / durée »,
  *    l'interrupteur de lecture automatique ;
  *  - la FRISE (`ReplayTimelineCompact`), qui prend la largeur restante ;
- *  - la vitesse ; le bouton « Plan tourné » quand l'Auto a tourné le plan (`ReplayRotatedButton`) ; le zoom − et +
+ *  - la vitesse ; le zoom − et +
  *    (la commande de zoom flottante n'est pas rendue dans ces cadres) ;
  *  - capture et export (`ReplayCaptureButtons`), icônes de cadre et plein écran du système
  *    (`ReplayFrameButtons`).
