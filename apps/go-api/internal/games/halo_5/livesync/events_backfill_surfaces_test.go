@@ -150,6 +150,46 @@ func ebAssertSurfaces(t *testing.T, db *sql.DB) {
 	}
 }
 
+// Une assistance écrite sans joueur (alias inconnu au premier passage) puis réénumérée avec son joueur
+// résolu ne s'écrit pas deux fois : la ligne sans joueur satisfait, une fois, la même (type, instant).
+// Une seconde assistance au même instant, elle, n'est pas perdue.
+func TestWriteEventDerivedSurfaces_AssistanceSansJoueurPuisResolue(t *testing.T) {
+	db := openEventsBackfillDB(t)
+	defer db.Close()
+	ctx := context.Background()
+
+	premier := []persist.HighlightEventInsert{
+		{MatchID: "m1", EventType: "assist", TimeMS: 1300, XUID: nil}, // alias absent
+	}
+	if _, e, err := WriteEventDerivedSurfaces(ctx, db, "m1", nil, premier); err != nil || e != 1 {
+		t.Fatalf("premier passage : e=%d err=%v, attendu 1 ligne", e, err)
+	}
+
+	second := []persist.HighlightEventInsert{
+		{MatchID: "m1", EventType: "assist", TimeMS: 1300, XUID: ebStr("xM")}, // même assistance, joueur résolu
+		{MatchID: "m1", EventType: "assist", TimeMS: 1300, XUID: ebStr("xN")}, // une seconde, d'un autre joueur
+		{MatchID: "m1", EventType: "assist", TimeMS: 1500, XUID: ebStr("xM")}, // une autre, plus tard
+	}
+	_, e, err := WriteEventDerivedSurfaces(ctx, db, "m1", nil, second)
+	if err != nil {
+		t.Fatalf("second passage : %v", err)
+	}
+	if e != 2 {
+		t.Errorf("second passage : %d ligne(s) insérée(s), attendu 2 (la première est la ligne sans joueur)", e)
+	}
+	if n := ebCount(t, db, `SELECT COUNT(*) FROM highlight_events WHERE match_id='m1' AND event_type='assist' AND time_ms=1300`); n != 2 {
+		t.Errorf("assistances à 1300 = %d, attendu 2 (aucun doublon, aucune perte)", n)
+	}
+	if n := ebCount(t, db, `SELECT COUNT(*) FROM highlight_events WHERE match_id='m1' AND time_ms=1300 AND xuid IS NULL`); n != 1 {
+		t.Errorf("la ligne sans joueur doit rester seule (ni UPDATE ni DELETE) : %d", n)
+	}
+
+	// Un troisième passage, identique, n'ajoute rien.
+	if _, e, err := WriteEventDerivedSurfaces(ctx, db, "m1", nil, second); err != nil || e != 0 {
+		t.Errorf("troisième passage : e=%d err=%v, attendu 0", e, err)
+	}
+}
+
 func TestMatchesMissingWeaponAccuracy(t *testing.T) {
 	db := openEventsBackfillDB(t)
 	defer db.Close()

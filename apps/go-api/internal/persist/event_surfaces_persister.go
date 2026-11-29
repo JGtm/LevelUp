@@ -107,6 +107,11 @@ func weaponAccuracySurplus(ctx context.Context, tx *sql.Tx, matchID string, rows
 
 // highlightSurplusRows rend les lignes de rows qui dépassent ce que le match porte déjà pour leur clé
 // (type, instant, joueur), dans l'ordre de rows, avec leurs champs d'origine (joueur absent, code, document).
+//
+// Une ligne déjà au match sans joueur (alias inconnu à la première écriture) satisfait, une fois, la même
+// clé (type, instant) d'une ligne dont le joueur est maintenant résolu : sans cette règle, le passage
+// suivant écrirait la même assistance une seconde fois, sans qu'on puisse retirer la première (jamais de
+// DELETE, jamais d'UPDATE).
 func highlightSurplusRows(ctx context.Context, tx *sql.Tx, matchID string, rows []HighlightEventInsert) ([]HighlightEventInsert, error) {
 	if len(rows) == 0 {
 		return nil, nil
@@ -122,9 +127,51 @@ func highlightSurplusRows(ctx context.Context, tx *sql.Tx, matchID string, rows 
 			keys[i].XUID = *r.XUID
 		}
 	}
+	kept, existing := absorbNullPlayerRows(keys, existing)
 	var out []HighlightEventInsert
-	for _, i := range highlightSurplusIdx(keys, existing) {
-		out = append(out, rows[i])
+	for _, i := range highlightSurplusIdx(selectKeys(keys, kept), existing) {
+		out = append(out, rows[kept[i]])
 	}
 	return out, nil
+}
+
+// absorbNullPlayerRows retire de la liste les lignes à joueur résolu qu'une ligne existante sans joueur de
+// même (type, instant) satisfait, à raison d'une ligne existante par ligne retirée. Rend les rangs gardés,
+// dans l'ordre, et les lignes existantes diminuées d'autant (copie : l'argument n'est pas modifié).
+func absorbNullPlayerRows(keys []HLEventCompletion, existing existingHighlight) ([]int, existingHighlight) {
+	groups := make(map[highlightGroup]int, len(existing.groups))
+	for k, v := range existing.groups {
+		groups[k] = v
+	}
+	left := make(map[highlightGroup]int, len(groups))
+	for k, v := range groups {
+		left[k] = v
+	}
+	kept := make([]int, 0, len(keys))
+	for i, k := range keys {
+		g := highlightGroup{k.EventType, k.TimeMS, k.XUID}
+		if left[g] > 0 {
+			left[g]--
+			kept = append(kept, i)
+			continue
+		}
+		null := highlightGroup{k.EventType, k.TimeMS, ""}
+		if k.XUID != "" && left[null] > 0 {
+			left[null]--
+			groups[null]--
+			continue // satisfaite par la ligne sans joueur déjà au match
+		}
+		kept = append(kept, i)
+	}
+	existing.groups = groups
+	return kept, existing
+}
+
+// selectKeys rend les clés de rangs `kept`, dans l'ordre.
+func selectKeys(keys []HLEventCompletion, kept []int) []HLEventCompletion {
+	out := make([]HLEventCompletion, len(kept))
+	for j, i := range kept {
+		out[j] = keys[i]
+	}
+	return out
 }
