@@ -36,8 +36,10 @@ import (
 
 // ReplayResult agrège les compteurs d'un cycle de replay highlight events.
 type ReplayResult struct {
-	Total          int
-	Healed         int
+	Total  int
+	Healed int
+	// AlreadyFilled : le film est là et ses événements sont déjà tous au match, rien n'a été ajouté.
+	AlreadyFilled  int
 	NoFilm         int
 	ParseAnomaly   int
 	Errors         int
@@ -100,15 +102,16 @@ func FindBrokenHighlightEventMatches(ctx context.Context, db *sql.DB, limit int)
 // callback ReplayProgressFn. Utilisés aussi par les tests d'intégration pour
 // asserter le résultat.
 const (
-	replayStatusHealed       = "healed"
-	replayStatusNoFilm       = "no_film"
-	replayStatusParseAnomaly = "parse_anomaly"
-	replayStatusError        = "error"
+	replayStatusHealed        = "healed"
+	replayStatusAlreadyFilled = "already_filled"
+	replayStatusNoFilm        = "no_film"
+	replayStatusParseAnomaly  = "parse_anomaly"
+	replayStatusError         = "error"
 )
 
 // ReplayProgressFn est un callback optionnel appelé pour chaque match traité.
 // `done` et `total` permettent au caller d'afficher une progression.
-// `status` est l'un de "healed", "no_film", "parse_anomaly", "error" — utile
+// `status` est l'un de "healed", "already_filled", "no_film", "parse_anomaly", "error" — utile
 // pour structurer un log côté caller.
 type ReplayProgressFn func(done, total int, matchID, status string)
 
@@ -158,7 +161,12 @@ func ReplayHighlightEventsForMatches(
 		}
 
 		dummy := &domain.SyncResult{}
-		err := ProcessHighlightEvents(ctx, client, sharedDB, matchID, dummy)
+		// collect puis flush (comme ProcessHighlightEvents) : le statut a besoin de savoir si le film a
+		// livré des événements, ce que le seul nombre d'insertions ne dit pas.
+		collected, err := collectHighlightEvents(ctx, client, matchID)
+		if err == nil {
+			err = flushHighlightEvents(ctx, sharedDB, collected, dummy)
+		}
 
 		var status string
 		switch {
@@ -174,6 +182,10 @@ func ReplayHighlightEventsForMatches(
 		case len(dummy.Warnings) > 0:
 			res.ParseAnomaly++
 			status = replayStatusParseAnomaly
+		case collected.chunkUsable() && len(collected.events) > 0:
+			// Film lu, événements parsés, rien à insérer : le match était déjà rempli.
+			res.AlreadyFilled++
+			status = replayStatusAlreadyFilled
 		default:
 			res.NoFilm++
 			status = replayStatusNoFilm
