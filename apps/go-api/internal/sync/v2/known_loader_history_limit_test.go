@@ -20,10 +20,10 @@ func TestKnownLoaderV2_LimiteElargieRouvreLeRattrapage(t *testing.T) {
 		wantIncomplete  bool
 	}{
 		{"même limite : complet", last(100), last(100), false},
-		{"limite resserrée : complet, rien n'est rejoué", last(100), last(40), false},
+		{"limite resserrée : le rattrapage reparcourt, sans rien récupérer", last(100), last(40), true},
 		{"limite élargie : le rattrapage reprend", last(100), last(300), true},
 		{"limite levée : le rattrapage reprend", last(100), all, true},
-		{"fin vue sans limite, limite choisie ensuite : complet", all, last(10), false},
+		{"fin vue sans limite, limite choisie ensuite : reparcourt", all, last(10), true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			ctx := context.Background()

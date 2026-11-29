@@ -4,19 +4,24 @@
 package v2
 
 import (
+	"strings"
 	"testing"
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/sync/historystate"
 )
 
+// limitSeen rend la limite rangée avec la fin d'historique (le second champ de sa valeur ; vide sans fin rangée).
 func (e *histEnv) limitSeen() string {
 	e.t.Helper()
-	v, _, err := syncMetaGet(e.db, historystate.LimitKey)
+	v, _, err := syncMetaGet(e.db, historystate.Key)
 	if err != nil {
 		e.t.Fatal(err)
 	}
-	return v
+	if f := strings.Fields(v); len(f) > 1 {
+		return f[1]
+	}
+	return ""
 }
 
 func TestCycleHistory_LimiteRangeLaFinPuisSElargit(t *testing.T) {
@@ -39,13 +44,15 @@ func TestCycleHistory_LimiteRangeLaFinPuisSElargit(t *testing.T) {
 		t.Errorf("cycle suivant : %d lectures et %d connus, want un delta d'une page et rien de plus", len(e.client.starts), e.knownCount())
 	}
 
-	// Resserrer à 20 : rien n'est supprimé ni rejoué, la fin reste vue.
+	// Resserrer à 20 : rien n'est supprimé, rien n'est récupéré ; la passe reparcourt la tête de la liste (les
+	// matchs connus sont sautés) et range la fin sous la limite plus étroite.
 	e.limit = domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 20}
 	if _, err := e.cycle(); err != nil {
 		t.Fatal(err)
 	}
-	if e.knownCount() != 50 || !e.complete() || len(e.client.starts) != 1 {
-		t.Errorf("limite resserrée : %d connus, fin rangée %v, %d lectures, want 50, oui, 1", e.knownCount(), e.complete(), len(e.client.starts))
+	if e.knownCount() != 50 || !e.complete() || e.limitSeen() != "last:20" || int(e.fetcher.totalCalls.Load()) != 50 {
+		t.Errorf("limite resserrée : %d connus, fin rangée %v, limite rangée %q, %d récupérations, want 50, oui, last:20, 50 (aucune de plus)",
+			e.knownCount(), e.complete(), e.limitSeen(), int(e.fetcher.totalCalls.Load()))
 	}
 
 	// Élargir à 100 : le rattrapage reprend seul, ne lit que ce qui manque et range la fin sous la nouvelle limite.

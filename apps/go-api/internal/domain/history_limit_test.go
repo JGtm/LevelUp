@@ -97,32 +97,6 @@ func TestHistoryLimit_Excludes(t *testing.T) {
 	}
 }
 
-func TestHistoryLimit_Covers(t *testing.T) {
-	all := HistoryLimit{Kind: HistoryLimitAll}
-	since := func(d string) HistoryLimit { return HistoryLimit{Kind: HistoryLimitSince, Since: d} }
-	last := func(n int) HistoryLimit { return HistoryLimit{Kind: HistoryLimitLast, Matches: n} }
-	for _, c := range []struct {
-		name         string
-		rangee, veut HistoryLimit
-		want         bool
-	}{
-		{"tout couvre tout", all, since("2026-01-01"), true},
-		{"valeur zéro vaut tout", HistoryLimit{}, last(10), true},
-		{"resserrer : une date plus récente", since("2025-01-01"), since("2026-01-01"), true},
-		{"élargir : une date plus ancienne", since("2026-01-01"), since("2025-01-01"), false},
-		{"même date", since("2026-01-01"), since("2026-01-01"), true},
-		{"resserrer : moins de matchs", last(200), last(50), true},
-		{"élargir : plus de matchs", last(50), last(200), false},
-		{"élargir jusqu'à tout", last(50), all, false},
-		{"une date ne couvre pas un nombre", since("2020-01-01"), last(5), false},
-		{"un nombre ne couvre pas une date", last(50_000), since("2026-01-01"), false},
-	} {
-		if got := c.rangee.Covers(c.veut); got != c.want {
-			t.Errorf("%s : %v, want %v", c.name, got, c.want)
-		}
-	}
-}
-
 // La page de la liste de l'API est coupée à la première entrée que la limite exclut, la position étant
 // absolue (début de la page compris) ; sans limite ou sans entrée exclue, la page est rendue entière.
 func TestHistoryLimit_CutIndex(t *testing.T) {

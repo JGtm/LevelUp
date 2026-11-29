@@ -150,22 +150,3 @@ func (l HistoryLimit) CutIndex(start, count int, startTime func(i int) string) (
 	}
 	return count, false
 }
-
-// Covers dit que l'historique parcouru sous la limite `l` contient tout ce que `want` demande : une fin
-// d'historique rangée sous `l` reste vraie quand le joueur choisit `want`. « Tout » couvre tout ; deux
-// dates ou deux nombres se comparent ; une date et un nombre ne se comparent pas (faux : la passe
-// suivante reparcourt, les matchs connus sont sautés, et range la fin sous la nouvelle limite).
-func (l HistoryLimit) Covers(want HistoryLimit) bool {
-	switch {
-	case l.IsAll():
-		return true
-	case want.IsAll():
-		return false
-	case l.Kind == HistoryLimitSince && want.Kind == HistoryLimitSince:
-		return l.Since <= want.Since // AAAA-MM-JJ : l'ordre du texte est l'ordre des dates
-	case l.Kind == HistoryLimitLast && want.Kind == HistoryLimitLast:
-		return l.Matches >= want.Matches
-	default:
-		return false
-	}
-}

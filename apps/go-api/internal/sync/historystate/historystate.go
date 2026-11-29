@@ -43,15 +43,11 @@ import (
 
 const (
 	// Key est la clé de `sync_meta` qui porte, par joueur, l'instant où une passe a vu la fin de
-	// l'historique du titre. Absente ou vide : l'historique n'a jamais été parcouru jusqu'au bout (ou a
-	// été rouvert par [Reopen]). Le nom
-	// est inchangé depuis son introduction : un joueur déjà marqué le reste.
+	// l'historique du titre, suivi de la limite d'historique sous laquelle elle l'a vue (« <horodatage> <limite> »,
+	// voir [MarkComplete]). Absente ou vide : l'historique n'a jamais été parcouru jusqu'au bout (ou a
+	// été rouvert par [Reopen]). Le nom est inchangé depuis son introduction : un joueur déjà marqué le reste
+	// (sa valeur, un horodatage seul, vaut « tout l'historique »).
 	Key = "history_complete_at"
-
-	// LimitKey est la clé de `sync_meta` qui porte, avec [Key], la limite d'historique sous laquelle la fin a
-	// été vue (domain.HistoryLimit.Key : « all », « since:2026-01-01 », « last:100 »). Absente : la fin a
-	// été vue sans limite (joueurs marqués avant la limite). Elle ne vaut que si [Key] est rangée.
-	LimitKey = "history_limit_seen"
 
 	// MaxDepth borne la profondeur d'un parcours de l'historique : au-delà, la passe s'arrête avec
 	// un avertissement, sans ranger la fin d'historique. Très au-dessus du plus grand historique
@@ -69,14 +65,17 @@ func PassBudget() int {
 var ErrNoPlayerDB = errors.New("historystate: base joueur absente")
 
 // Complete dit si la fin de l'historique a déjà été vue pour ce joueur SOUS LA LIMITE DEMANDÉE : (vrai, nil)
-// clé rangée et limite rangée qui couvre `limit` (domain.HistoryLimit.Covers : une fin vue sous « tout »
-// couvre toute limite, une fin vue sous « les 50 derniers » ne couvre pas « les 200 derniers » : élargir la
-// limite rouvre le rattrapage de lui-même), (faux, nil) clé absente ou vide ([Reopen] la vide) ou limite
-// élargie. Une limite rangée illisible ne couvre rien : la passe reparcourt, les matchs connus sont
-// sautés, et range la fin sous la limite courante. Une lecture en échec (ou une base absente, ErrNoPlayerDB)
-// rend (faux, erreur) : l'état est INCONNU, jamais « complet ». L'appelant ne rattrape pas et n'écrit
-// rien de l'état à cette passe (delta ordinaire), garde le joueur « en attente » pour que la
-// cadence courte réessaie, et journalise l'erreur.
+// clé rangée dont la limite est exactement `limit`, (faux, nil) clé absente ou vide ([Reopen] la vide) ou fin
+// vue sous une autre limite. La valeur de la clé porte sa limite (« <horodatage> <limite> », voir
+// [MarkComplete]) ; une valeur sans limite (joueur marqué avant la limite) vaut « tout l'historique ».
+//
+// Élargir la limite rouvre le rattrapage, et RESSERRER aussi : la passe reparcourt, saute les matchs connus,
+// ne récupère rien et range la fin sous la limite plus étroite. Une fin qui resterait valable sous une limite
+// plus large après un resserrement laisserait un trou que rien ne rouvre (plus de N matchs joués avant un
+// élargissement ultérieur). Une limite rangée illisible ne vaut pour aucune limite. Une lecture en échec (ou
+// une base absente, ErrNoPlayerDB) rend (faux, erreur) : l'état est INCONNU, jamais « complet ». L'appelant ne
+// rattrape pas et n'écrit rien de l'état à cette passe (delta ordinaire), garde le joueur « en attente » pour
+// que la cadence courte réessaie, et journalise l'erreur.
 func Complete(ctx context.Context, db *sql.DB, limit domain.HistoryLimit) (bool, error) {
 	if db == nil {
 		return false, ErrNoPlayerDB
@@ -85,40 +84,33 @@ func Complete(ctx context.Context, db *sql.DB, limit domain.HistoryLimit) (bool,
 	if err != nil {
 		return false, fmt.Errorf("historystate: lecture de %s: %w", Key, err)
 	}
-	if !ok || strings.TrimSpace(value) == "" {
+	fields := strings.Fields(value)
+	if !ok || len(fields) == 0 {
 		return false, nil
 	}
-	seen, ok, err := syncmeta.Get(ctx, db, LimitKey)
-	if err != nil {
-		return false, fmt.Errorf("historystate: lecture de %s: %w", LimitKey, err)
-	}
 	recorded := domain.HistoryLimit{Kind: domain.HistoryLimitAll}
-	if ok && strings.TrimSpace(seen) != "" {
-		if recorded, ok = domain.ParseHistoryLimitKey(seen); !ok {
-			slog.WarnContext(ctx, "sync: limite d'historique rangée illisible — l'historique sera reparcouru",
-				"key", LimitKey, "value", seen)
+	if len(fields) > 1 {
+		if recorded, ok = domain.ParseHistoryLimitKey(fields[1]); !ok {
+			slog.WarnContext(ctx, "sync: limite rangée avec la fin d'historique illisible — l'historique sera reparcouru",
+				"key", Key, "value", value)
 			return false, nil
 		}
 	}
-	return recorded.Covers(limit), nil
+	return recorded.Key() == limit.Key(), nil
 }
 
-// MarkComplete range l'instant de fin d'historique dans la base joueur, avec la limite sous laquelle la
-// fin a été vue (`limit`, lue par [Complete]). L'appelant tient le bail d'écriture du joueur (voir le doc du
-// paquet). Un échec est journalisé : la passe suivante reparcourra l'historique (coût borné, les matchs
-// connus sont sautés). Rend vrai quand la clé est rangée, faux sinon : l'appelant s'en sert pour dire si la
-// passe laisse l'historique en attente. La limite se range AVANT la fin : une fin sans limite lisible se
-// lit « tout », elle ne doit jamais précéder une limite plus étroite.
+// MarkComplete range l'instant de fin d'historique dans la base joueur, suivi de la limite sous laquelle la
+// fin a été vue (`limit`, lue par [Complete]) : « <horodatage RFC 3339> <limite> ». Une SEULE écriture porte
+// les deux, donc jamais un état où la limite serait rangée sans la fin ou la fin sans sa limite. L'appelant tient
+// le bail d'écriture du joueur (voir le doc du paquet). Un échec est journalisé : la passe suivante
+// reparcourra l'historique (coût borné, les matchs connus sont sautés). Rend vrai quand la clé est rangée,
+// faux sinon : l'appelant s'en sert pour dire si la passe laisse l'historique en attente.
 func MarkComplete(ctx context.Context, db *sql.DB, gamertag string, limit domain.HistoryLimit) bool {
 	if db == nil {
 		slog.WarnContext(ctx, "sync: fin d'historique vue mais base joueur indisponible — non rangée", "gamertag", gamertag)
 		return false
 	}
-	if err := syncmeta.Set(ctx, db, LimitKey, limit.Key()); err != nil {
-		slog.WarnContext(ctx, "sync: écriture de la limite d'historique échouée — fin non rangée", "gamertag", gamertag, "err", err)
-		return false
-	}
-	if err := syncmeta.Set(ctx, db, Key, time.Now().UTC().Format(time.RFC3339)); err != nil {
+	if err := syncmeta.Set(ctx, db, Key, time.Now().UTC().Format(time.RFC3339)+" "+limit.Key()); err != nil {
 		slog.WarnContext(ctx, "sync: écriture de la fin d'historique échouée", "gamertag", gamertag, "err", err)
 		return false
 	}

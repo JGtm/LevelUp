@@ -327,7 +327,7 @@ func TestHistoryComplete_SousLaLimiteDuJoueur(t *testing.T) {
 		want  bool
 	}{
 		{"même limite", domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 100}, true},
-		{"limite resserrée", domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 30}, true},
+		{"limite resserrée : la fin se range sous la limite plus étroite", domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 30}, false},
 		{"limite élargie", domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 500}, false},
 		{"limite levée", domain.HistoryLimit{Kind: domain.HistoryLimitAll}, false},
 	} {
