@@ -327,7 +327,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 - [x] F3.5 (S, découverte) Coup d'envoi environ 0,9 s plus tôt sur trois anciens builds : cause établie dans le film.
       Sous-piste `gestes`, commit `763b81a` : cause = première lecture d'horloge déjà entamée (12 films, pas « trois builds » ni
       `startRead`) ; coup d'envoi = plus tardif des départs déduits de la même marche ; +0,3 à +0,4 s sur ces films, les autres
-      inchangés. Borne de 32 lectures mesurée : éprouvée sans elle à la demande du pilote (R-2), en cours.
+      inchangés. Borne de 32 lectures éprouvée sans elle (R-2) : sans borne, la dérive de la minuterie (1 ms par lecture)
+      fait passer 138 films sur 148 après leur départ lu ; borne gardée, contrat en commentaire (commit `cbb9a37`).
 
 ### F4 — vies, identités, véhicules, équipement
 
@@ -472,6 +473,7 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 ## 9. Découvertes
 
 - (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (gestes) La CLI `duckdb` n'est pas installée sur le poste, alors que les consignes et `CLAUDE.md` la citent.
 - (outils) Gestes absents des jeux d'entrées figés : le pas des commandes tenues n'est pas figé.
 - (outils) Option de variante `0x8d9d0ac5` sans nom, présente sur 36 films sur 41.
 - (drapeau) Nommage d'un bot par l'entrée de l'entité : 2 films gardent des prises sans nom (6 et 5).
