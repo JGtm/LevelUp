@@ -120,7 +120,7 @@ describe('ReplayCameraMenu — une seule liste, « Suivre »', () => {
     cleanup()
     setup({ locale: 'en' })
     fireEvent.click(screen.getByRole('button', { name: /^Camera/ }))
-    expect(screen.getByText("The viewpoint is set from a player's card.")).toBeInTheDocument()
+    expect(screen.getByText("The point of view is set from a player's card.")).toBeInTheDocument()
   })
 
   it('sans joueur suivi, « Aucun » est coché ; le joueur suivi est coché, et lui seul', () => {

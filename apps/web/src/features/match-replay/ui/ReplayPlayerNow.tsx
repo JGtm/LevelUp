@@ -140,7 +140,7 @@ function boxClasses(state: PlayerState, fx: CardFx, respawning: boolean): string
     .join(' ')
 }
 
-/** Vrai quand la lecture porte au moins un objet : sans lui, le joueur n'a pas de paquetage à montrer et les cases ne s'écrivent pas. */
+/** Vrai quand la lecture porte au moins un objet. Un joueur vivant garde ses cases même vides ; seul un joueur sans aucune vie n'en écrit pas. */
 function hasInventory(read: PlayerNowReadings): boolean {
   return read.weapons.length > 0 || read.grenades.length > 0 || read.ability !== null
 }
@@ -185,7 +185,7 @@ export function ReplayPlayerNow({ player, players, doc, frame, clock, ages, loca
         <div className="relative">
           <Gauges live={live} out={out} overshield={fx.states.overshield} doc={doc} frame={frame} ages={ages} locale={locale} />
         </div>
-        {hasInventory(inventory) && (
+        {(live.state.alive || hasInventory(inventory)) && (
           <>
             <div data-now-weapons="" className="relative grid grid-cols-2" style={{ gap: C.cases.ecartPx, ...switchedOff }}>
               <WeaponCases ctx={ctx} />

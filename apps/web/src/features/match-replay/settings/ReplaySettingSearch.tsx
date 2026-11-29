@@ -30,6 +30,13 @@ export function SettingSearchField({
         placeholder={label}
         aria-label={label}
         onChange={(e) => onQuery(e.target.value)}
+        // Échap vide d'abord la saisie ; champ vide, la touche remonte et ferme le panneau.
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || query === '') return
+          e.stopPropagation()
+          e.preventDefault()
+          onQuery('')
+        }}
         className="min-w-0 flex-1 bg-transparent text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground"
       />
     </label>

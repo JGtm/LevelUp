@@ -56,7 +56,7 @@ export interface ReplayTeamsRowProps {
   locale: ReplayLocale
   /** L'allégeance lue dans le film, vue du joueur regardé : le camp allié est à gauche, la pastille a la couleur du camp. */
   allegiance: FilmAllegiance
-  /** Le joueur suivi (le joueur regardé par la page, `playerPanel.tracked`) : sa fiche prend la bordure de suivi. */
+  /** Le joueur au point de vue (le joueur regardé par la page, `playerPanel.tracked`) : la pastille de camp de sa fiche est évidée. */
   tracked: ReplayPlayer | null
   /** Un clic sur la fiche d'un joueur présent (`playerPanel.onCard`), avec sa clé de roster. Absent = fiches inertes. */
   onCard?: (xuid: string) => void
