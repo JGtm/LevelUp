@@ -463,3 +463,6 @@ piste dont la dépendance est close.
   relancées avec un instrument par genre, borné à 6 décodages.
 - 2026-11-29 — sous-piste `score` close : F2.2 et la partie 1.10 de F3.1 `[!]` (hypothèse des 13 bits, 3 lectures prouvées
   cassées) ; abandon en l'état décidé par le pilote. Sous-piste `gestes` lancée (F3.5, F3.3, F3.2 ; Sonnet).
+- 2026-11-29 — piste A rendue (A.1 à A.7 codés, 10 commits sur `bl29/a`, lint vert, intégration persist/sync/migration
+  verte au premier passage, archlint vert après corrections) ; cases non cochées avant la revue adversariale (deux
+  relecteurs Sonnet, lentilles écritures et justesse) et la suite d'intégration `sync` relancée par le pilote.
