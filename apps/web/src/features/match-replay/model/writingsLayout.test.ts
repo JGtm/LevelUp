@@ -115,6 +115,24 @@ describe('layoutWritings — faute de place', () => {
     expect(overlapsOf(built, layout).collisions).toBe(0)
   })
 
+  it('un nom trop large pour le cadre s’abrège : la variante courte prend la place', () => {
+    const input = {
+      width: 150, height: 200, k: 1, pawns: [{ x: 75, y: 100, edge: 5.1 }], actors: [], bubbles: [],
+      names: [{ key: 'n', slot: 1, x: 75, y: 100, gap: 8, widths: [220, 40] }],
+    }
+    const [n] = layoutWritings(input, fresh()).names
+    expect(n?.variant).toBe(1)
+    expect(n?.rect.x).toBeGreaterThanOrEqual(0)
+  })
+
+  it('un nom dont aucune variante ne tient disparaît', () => {
+    const input = {
+      width: 150, height: 200, k: 1, pawns: [{ x: 75, y: 100, edge: 5.1 }], actors: [], bubbles: [],
+      names: [{ key: 'n', slot: 1, x: 75, y: 100, gap: 8, widths: [220, 190] }],
+    }
+    expect(layoutWritings(input, fresh()).names).toEqual([null])
+  })
+
   it('une bulle sans place disparaît, et la plus ancienne la première', () => {
     const built = inputOf(scene('bataille'), shot({ zoom: 2, width: 368, height: 420 }))
     // Trois bulles larges sur un petit cadre : toutes ne tiennent pas.

@@ -30,6 +30,7 @@ import { readFxInk, type FxInk } from './fxInk'
 import type { MarkerOutlineInk } from './markerOutline'
 import type { RiftInk } from './placementRift'
 import type { ShroudInk } from './placementShroud'
+import type { PlateInk } from './writingPaint'
 import type { PadFamily } from '../model/weaponPadFamilies'
 
 /** Fond de carte : token neutre, sans connotation directionnelle (le sujet = les joueurs). */
@@ -202,8 +203,8 @@ export interface ReplayInks {
   markerOutline: MarkerOutlineInk
   /** Double contour et halo du joueur de la page (cf. SELF_TOKEN). */
   self: string
-  /** La bulle d'une réplique : le fond de la carte du système de design et son texte (`--card`, `--foreground`). */
-  bubble: { fill: string; text: string }
+  /** Les plaques écrites sur la carte (bulle de réplique, plaque de frag) : le fond de la carte du système de design, son texte (`--card`, `--foreground`) et le contour sombre des traits sans plaque. */
+  bubble: PlateInk
   /** Arc du mur de protection : un token FIXE, plus la couleur d'équipe (cf. WALL_TOKEN). */
   wall: string
   /** Les deux encres FIXES de la faille du translocateur (cf. RIFT_RIM_TOKEN). */
@@ -265,7 +266,7 @@ export function useReplayInks(paletteVersion: number): ReplayInks {
       onScrim: readInk('--on-scrim'),
       markerOutline: { band: resolveToken(MARKER_OUTLINE_BAND_TOKEN), rim: resolveToken(MARKER_OUTLINE_RIM_TOKEN) },
       self: resolveToken(SELF_TOKEN),
-      bubble: { fill: readInk('--card'), text: readInk('--foreground') },
+      bubble: { fill: readInk('--card'), text: readInk('--foreground'), casing: readInk('--replay-label-stroke') },
       wall: resolveToken(WALL_TOKEN),
       rift: { rim: resolveToken(RIFT_RIM_TOKEN), core: resolveToken(RIFT_CORE_TOKEN) },
       shroud: shroudInk(resolveToken(SHROUD_GLOW_TOKEN)),

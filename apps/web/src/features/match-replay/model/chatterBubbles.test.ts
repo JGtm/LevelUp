@@ -6,8 +6,6 @@ import {
   CHATTER_LIFE_MS,
   chatterAlpha,
   liveChatter,
-  placeBubbles,
-  type Rect,
 } from './chatterBubbles'
 import type { ChatterLine } from './chatterLines'
 
@@ -80,41 +78,5 @@ describe('liveChatter', () => {
     expect(b).toBeUndefined() // âge 0 : opacité 0, pas encore visible
     const [c] = liveChatter([line(10, 'a')], 11, FRAME_MS, false)
     expect(c.alpha).toBe(0.6666666666666666)
-  })
-})
-
-describe('placeBubbles', () => {
-  const CANVAS = { width: 400, height: 300 }
-  const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-
-  it("pose la bulle au-dessus du pion quand rien ne gêne", () => {
-    const [r] = placeBubbles([{ w: 80, h: 24, anchorX: 200, anchorY: 150 }], [], CANVAS)
-    expect(r.y + r.h).toBeLessThan(150)
-    expect(r.x).toBe(160)
-  })
-
-  it('écarte deux bulles qui se recouvriraient', () => {
-    const rects = placeBubbles(
-      [
-        { w: 80, h: 24, anchorX: 200, anchorY: 150 },
-        { w: 80, h: 24, anchorX: 205, anchorY: 152 },
-      ],
-      [],
-      CANVAS,
-    )
-    expect(overlaps(rects[0], rects[1])).toBe(false)
-  })
-
-  it('reste dans la toile, même pour un pion au bord', () => {
-    const [r] = placeBubbles([{ w: 80, h: 24, anchorX: 2, anchorY: 4 }], [], CANVAS)
-    expect(r.x).toBeGreaterThanOrEqual(0)
-    expect(r.y).toBeGreaterThanOrEqual(0)
-    expect(r.x + r.w).toBeLessThanOrEqual(CANVAS.width)
-  })
-
-  it("évite un pion posé là où irait la bulle", () => {
-    const marker: Rect = { x: 160, y: 100, w: 80, h: 30 }
-    const [r] = placeBubbles([{ w: 80, h: 24, anchorX: 200, anchorY: 150 }], [marker], CANVAS)
-    expect(overlaps(r, marker)).toBe(false)
   })
 })
