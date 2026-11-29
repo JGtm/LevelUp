@@ -3,6 +3,8 @@
  * les rubriques (`settingsSearch`), et la liste des réponses, chacune sous son chemin (« Joueurs · Vies »). Une réponse est
  * la ligne du réglage elle-même (même commande, même disponibilité, même épingle) : on règle sans quitter la recherche.
  */
+import { useDismissable } from '@/lib/hooks/useDismissable'
+
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { SettingRow } from './ReplaySettingRows'
 import { searchSettings } from './settingsSearch'
@@ -18,8 +20,10 @@ export function SettingSearchField({
   onQuery: (value: string) => void
 }) {
   const label = REPLAY_TEXT[model.locale].settings.searchLabel
+  // Une saisie en cours est une couche d'Échap : la touche la vide d'abord, le panneau se ferme à la frappe suivante.
+  const ref = useDismissable<HTMLLabelElement>(query !== '', () => onQuery(''), { outside: null })
   return (
-    <label className="flex h-[30px] items-center gap-1.5 rounded-md border border-input bg-background px-2 text-muted-foreground focus-within:ring-2 focus-within:ring-ring/40">
+    <label ref={ref} data-replay-escape-layer={query !== '' ? '' : undefined} className="flex h-[30px] items-center gap-1.5 rounded-md border border-input bg-background px-2 text-muted-foreground focus-within:ring-2 focus-within:ring-ring/40">
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" className="shrink-0">
         <circle cx="7" cy="7" r="4.5" />
         <path d="M10.5 10.5L14 14" />
@@ -30,13 +34,6 @@ export function SettingSearchField({
         placeholder={label}
         aria-label={label}
         onChange={(e) => onQuery(e.target.value)}
-        // Échap vide d'abord la saisie ; champ vide, la touche remonte et ferme le panneau.
-        onKeyDown={(e) => {
-          if (e.key !== 'Escape' || query === '') return
-          e.stopPropagation()
-          e.preventDefault()
-          onQuery('')
-        }}
         className="min-w-0 flex-1 bg-transparent text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground"
       />
     </label>
