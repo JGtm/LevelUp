@@ -32,7 +32,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => {
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./queries', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./queries')>()),
-  useTacticalMapBackgroundImage: () => ({ url: 'blob:fond', variante: 'plan' }),
+  useTacticalMapBackgroundImage: () => ({ url: 'blob:fond', variante: 'plan', pending: false }),
 }))
 
 const t = getTacticalText('fr')

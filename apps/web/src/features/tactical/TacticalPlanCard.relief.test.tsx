@@ -36,7 +36,7 @@ vi.mock('./queries', async (importOriginal) => {
   return {
     ...actual,
     useTacticalMapBackgroundFrame: () => null,
-    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond-plan', variante: 'plan' }),
+    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond-plan', variante: 'plan', pending: false }),
     useTacticalMapPlanImage: () => ({ planImage: 'plan.webp', pending: false }),
     useTacticalMapBackgroundSidecarQuery: () => ({ data: mocks.sidecar.value, isPending: false }),
   }
@@ -320,5 +320,67 @@ describe('le texte des commandes', () => {
     expect(ouvrirLePanneau().getByRole('radiogroup', { name: T.backgroundLabel })).toBeInTheDocument()
     expect(ouvrirLePanneau().getByRole('radiogroup', { name: T.floorLabel })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Traits du relief/ })).toBeNull()
+  })
+})
+
+describe('l’attente d’un étage : le plan précédent reste posé, atténué', () => {
+  const etage = () => groupe('Étage')
+  /** Le calculateur répond encore pour « Tout » : la coupe demandée n'a pas sa frame. */
+  const calculateurEnRetard = () => mocks.render.mockReturnValue(rendreLaDemande(null))
+  const calculateurALHeure = () => mocks.render.mockImplementation((_data, _blob, request) => rendreLaDemande(request))
+  const carteOccupee = () => screen.getByTestId('tactical-plan-frame').closest('[aria-busy]')
+
+  it('hors attente : ni mention, ni atténuation, la carte n’est pas occupée', () => {
+    rendre()
+    expect(screen.queryByTestId('tactical-analysis-updating')).toBeNull()
+    expect(carteOccupee()).toHaveAttribute('aria-busy', 'false')
+    expect(screen.getByTestId('tactical-plan-frame').querySelector('img')?.className).not.toContain('opacity-50')
+  })
+
+  it('la frame de la coupe tarde : « Mise à jour… » discret, le fond de base reste visible mais atténué, la carte est occupée', () => {
+    rendre()
+    calculateurEnRetard()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 1' }))
+    expect(screen.getByTestId('tactical-analysis-updating')).toHaveTextContent(t.analysisUpdating)
+    // Rien ne se vide ni ne se déplace : la mention est posée sur le fond, sans place propre.
+    expect(screen.getByTestId('tactical-analysis-updating').className).toContain('absolute')
+    const image = screen.getByTestId('tactical-plan-frame').querySelector('img')
+    expect(image?.className).toContain('opacity-50')
+    expect(image).not.toHaveStyle({ visibility: 'hidden' })
+    expect(screen.getByTestId('tactical-plan-canvas').className).toContain('opacity-50')
+    expect(carteOccupee()).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('la frame arrive : la surface est posée, la mention et l’atténuation disparaissent', () => {
+    rendre()
+    calculateurEnRetard()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 1' }))
+    calculateurALHeure()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 2' }))
+    expect(screen.queryByTestId('tactical-analysis-updating')).toBeNull()
+    expect(screen.getByTestId('tactical-plan-surface').className).not.toContain('opacity-50')
+    expect(carteOccupee()).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('un autre étage pendant qu’un premier est posé : la surface précédente reste, atténuée, jamais le fond non modulé', () => {
+    rendre()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 1' }))
+    expect(screen.getByTestId('tactical-plan-surface')).toBeInTheDocument()
+    calculateurEnRetard()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 2' }))
+    expect(screen.getByTestId('tactical-analysis-updating')).toBeInTheDocument()
+    const surface = screen.getByTestId('tactical-plan-surface')
+    expect(surface.className).toContain('opacity-50')
+    expect(screen.getByTestId('tactical-plan-frame').querySelector('img')).toHaveStyle({ visibility: 'hidden' })
+  })
+
+  it('la mention est celle de la relecture : une seule, discrète, avec ses animations coupées si l’on demande moins de mouvement', () => {
+    rendre()
+    calculateurEnRetard()
+    fireEvent.click(etage().getByRole('radio', { name: 'Étage 1' }))
+    expect(screen.getAllByTestId('tactical-analysis-updating')).toHaveLength(1)
+    for (const el of screen.getByTestId('tactical-plan-frame').querySelectorAll('.animate-pulse')) {
+      expect(el.className).toContain('motion-reduce:animate-none')
+    }
   })
 })

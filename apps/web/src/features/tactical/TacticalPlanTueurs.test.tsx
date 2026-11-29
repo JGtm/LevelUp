@@ -22,7 +22,7 @@ vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./tueursPaint', () => ({ peindreLaCouche: vi.fn() }))
 vi.mock('./queries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./queries')>()
-  return { ...actual, useTacticalMapBackgroundFrame: () => null, useTacticalMapBackgroundImage: () => ({ url: null, variante: 'rendu' }), useTacticalMapPlanImage: () => ({ planImage: undefined, pending: false }) }
+  return { ...actual, useTacticalMapBackgroundFrame: () => null, useTacticalMapBackgroundImage: () => ({ url: null, variante: 'rendu', pending: false }), useTacticalMapPlanImage: () => ({ planImage: undefined, pending: false }) }
 })
 
 const t = getTacticalText('fr')

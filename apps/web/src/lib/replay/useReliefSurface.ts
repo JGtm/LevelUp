@@ -8,6 +8,9 @@
  *
  * La surface retenue ne vaut que pour la source de fichiers qui l'a produite : une autre carte ne montre jamais celle
  * de la précédente.
+ *
+ * `pending` DIT QUE LA SURFACE EST EN RETARD : une surface est voulue et celle qui est posée n'est pas encore celle de la demande (la
+ * frame de la bonne coupe se calcule, le fond de base se décode, le relief se charge). L'appelant peut atténuer le plan et le dire.
  */
 import { useMemo, useState } from 'react'
 
@@ -39,7 +42,13 @@ export interface ReliefSurfaceInput {
   baseIsPlan: boolean
 }
 
-export function useReliefSurface(input: ReliefSurfaceInput): ReliefSurface | null {
+export interface ReliefSurfaceState {
+  surface: ReliefSurface | null
+  /** Une surface est voulue et celle qui est posée n'est pas encore celle de la demande. */
+  pending: boolean
+}
+
+export function useReliefSurface(input: ReliefSurfaceInput): ReliefSurfaceState {
   const { source, frame, wantsSurface, relief, appliedCut, baseImage, baseIsPlan } = input
   const [canvases] = useState(() => new ReliefCanvases())
   const fresh = useMemo<ReliefSurface | null>(() => {
@@ -59,6 +68,6 @@ export function useReliefSurface(input: ReliefSurfaceInput): ReliefSurface | nul
   if (fresh !== null && (held === null || held.carte !== carte || held.surface.frame !== fresh.frame)) setHeld({ carte, surface: fresh })
   else if (!wantsSurface && held !== null) setHeld(null)
 
-  if (fresh !== null) return fresh
-  return wantsSurface && held !== null && held.carte === carte ? held.surface : null
+  if (fresh !== null) return { surface: fresh, pending: false }
+  return { surface: wantsSurface && held !== null && held.carte === carte ? held.surface : null, pending: wantsSurface }
 }

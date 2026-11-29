@@ -112,14 +112,21 @@ export function TacticalReapparitionsPlan({
   const zonesCoupees = useMemo(() => zonesInCut(zones, relief.floor.cut), [zones, relief.floor.cut])
   // Les zones que la coupe retire du plan : la pilule « Zone tenue » les dit, elle ne les présente pas comme tenues.
   const horsCoupe = useMemo(() => zonesHorsCoupe(zones, zonesCoupees), [zones, zonesCoupees])
-  const estompe = etat === 'relecture' ? ` ${ESTOMPE}` : ''
+  // Une relecture, ou un fond / un étage qui se prépare : le plan précédent reste posé, atténué, sous « Mise à jour… ».
+  const enMiseAJour = etat === 'relecture' || relief.pending
+  const estompe = enMiseAJour ? ` ${ESTOMPE}` : ''
   const surLePlan = !!(repere && cadre && zones.length > 0 && etat !== 'echec')
   const info = modele
     ? t.reappPlanInfo(modele.plancher.joueursPourTenir, modele.plancher.matchs, modele.plancher.reapparitions)
     : null
 
   return (
-    <div ref={carteRef} className={cadrePage.plein ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0'} data-testid="tactical-reapp-plan">
+    <div
+      ref={carteRef}
+      className={cadrePage.plein ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0'}
+      aria-busy={enMiseAJour}
+      data-testid="tactical-reapp-plan"
+    >
       <SectionCard
         className={cadrePage.plein ? 'min-h-0 flex-1' : undefined}
         title={titre}
@@ -164,6 +171,7 @@ export function TacticalReapparitionsPlan({
             cadreRef={cadreRef}
             cadrage={cadrage}
             surface={relief.surface}
+            enAttente={relief.pending}
           >
             {surLePlan && repere && cadre && (
               <>
@@ -184,7 +192,7 @@ export function TacticalReapparitionsPlan({
             <AvisSurLeFond t={t} etat={etat} inconnus={inconnus} estompe={estompe}>
               {null}
             </AvisSurLeFond>
-            <IndicateurDeLecture t={t} etat={etat} />
+            <IndicateurDeLecture t={t} etat={etat} fondEnAttente={relief.pending} />
             {modele?.etat === 'vide' && modele.zone && (
               <p
                 className="pointer-events-none absolute bottom-2.5 left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2 rounded-lg border-[1.5px] border-dashed border-placeholder-border bg-card/90 px-2.5 py-1.5 text-center text-[11.5px] text-muted-foreground"

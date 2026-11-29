@@ -12,7 +12,7 @@ import type { ReliefSurface } from '@/lib/replay/useReliefView'
 
 import type { CadrageDuFond } from './plan.logic'
 
-export function TacticalPlanSurface({ surface, cadrage }: { surface: ReliefSurface; cadrage: CadrageDuFond }) {
+export function TacticalPlanSurface({ surface, cadrage, attenue = '' }: { surface: ReliefSurface; cadrage: CadrageDuFond; attenue?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Avant la peinture : une toile vide d'une image ferait clignoter le fond.
   useLayoutEffect(() => {
@@ -32,7 +32,7 @@ export function TacticalPlanSurface({ surface, cadrage }: { surface: ReliefSurfa
     <canvas
       ref={canvasRef}
       aria-hidden
-      className="absolute max-w-none"
+      className={`absolute max-w-none${attenue}`}
       style={cadrage}
       data-testid="tactical-plan-surface"
     />

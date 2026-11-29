@@ -89,6 +89,8 @@ export interface ReliefView {
   surface: ReliefSurface | null
   /** `surface` est le relief teinté : le fond posé est le Relief. */
   reliefShown: boolean
+  /** Le relief se prépare : une coupe ou le fond Relief est voulu et la surface posée n'est pas encore celle de la demande (la précédente, ou le fond de base, reste posée). */
+  pending: boolean
   /** Les traits à tracer par-dessus ; `null` = pas de traits. */
   linesLayer: ReliefLinesInput | null
 }
@@ -126,7 +128,7 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
 
   const data = usable ? files.data : null
   const state = useMemo(() => (data ? viewFloorState(data) : NO_FLOOR), [data])
-  const surface = useReliefSurface({
+  const { surface, pending } = useReliefSurface({
     source,
     frame: render.frame,
     wantsSurface: usable && (selected === 'relief' || cut !== null),
@@ -161,6 +163,7 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
     floor: { state, cut: state.state === 'ready' ? cut : null, selectAll, selectRank, setHeight },
     surface,
     reliefShown: surface !== null && selected === 'relief',
+    pending,
     linesLayer,
   }
 }

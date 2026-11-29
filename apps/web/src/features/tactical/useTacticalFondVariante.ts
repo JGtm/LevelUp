@@ -8,6 +8,8 @@
  *
  * Avec le réglage plan, rien n'est demandé avant que le sidecar du fond ait dit si la carte a une image
  * plan (sinon le rendu serait téléchargé pour rien).
+ *
+ * `pending` : l'image demandée se télécharge, le fond précédent reste posé en attendant (cf. `useTacticalMapBackgroundImage`).
  */
 import { useMapViewPreferences } from '@/features/match-replay/settings/useMapViewPreferences'
 import { resolveBackgroundVariant, type MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
@@ -17,7 +19,7 @@ import { useTacticalMapBackgroundImage, useTacticalMapPlanImage } from './querie
 export function useTacticalFondVariante(
   playerSlug: string,
   mapId: string,
-): { url: string | null; variante: MapBackgroundImageVariant } {
+): { url: string | null; variante: MapBackgroundImageVariant; pending: boolean } {
   const { backgroundStyle } = useMapViewPreferences(mapId)
   const { planImage, pending } = useTacticalMapPlanImage(playerSlug, mapId)
   const demandee = resolveBackgroundVariant(backgroundStyle, planImage)

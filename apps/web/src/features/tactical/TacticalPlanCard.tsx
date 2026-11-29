@@ -199,7 +199,9 @@ export function TacticalPlanCard({
   // Les zones nommées portent une hauteur : la coupe les filtre (liste fermée, `reliefPlan.logic`).
   const zonesCoupees = useMemo(() => zonesInCut(zones, coupe), [zones, coupe])
   const zonesPeintes = reglages.zonesVisibles ? zonesCoupees : AUCUNE_ZONE
-  const estompe = etat === 'relecture' ? ` ${ESTOMPE}` : ''
+  // Une relecture, ou un fond / un étage qui se prépare : le plan précédent reste posé, atténué, sous « Mise à jour… ».
+  const enMiseAJour = etat === 'relecture' || relief.pending
+  const estompe = enMiseAJour ? ` ${ESTOMPE}` : ''
   const peintes = peinture.grid?.filled ?? 0
   const raisonVide = lue ? planEmptyReason(peintes, lue.matchs_retenus, lue.matchs_filtres) : null
   const messages = lue ? statusMessages(t, lue.matchs_en_attente ?? 0) : []
@@ -233,7 +235,7 @@ export function TacticalPlanCard({
   )
 
   return (
-    <div ref={carteRef} className={cadre.plein ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0'}>
+    <div ref={carteRef} className={cadre.plein ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0'} aria-busy={enMiseAJour}>
       <SectionCard
         className={cadre.plein ? 'min-h-0 flex-1' : undefined}
         title={titre}
@@ -281,6 +283,7 @@ export function TacticalPlanCard({
             cadreRef={cadreRef}
             cadrage={cadrageDuFond(scene, fenetre, turns)}
             surface={relief.surface}
+            enAttente={relief.pending}
           >
             {lue && raisonVide === null && (
               <CalqueDuPlan
@@ -322,7 +325,7 @@ export function TacticalPlanCard({
             <AvisSurLeFond t={t} etat={etat} inconnus={inconnus} estompe={estompe}>
               {lue && raisonVide ? titreDuPlanVide(t, raisonVide) : null}
             </AvisSurLeFond>
-            <IndicateurDeLecture t={t} etat={etat} />
+            <IndicateurDeLecture t={t} etat={etat} fondEnAttente={relief.pending} />
             {mapId && <ReplayZoomControl zoom={zoom} locale={locale} />}
           </TacticalPlanFond>
           <RampeVerticale

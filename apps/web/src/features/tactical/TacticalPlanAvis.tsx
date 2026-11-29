@@ -59,9 +59,11 @@ export function AvisSurLeFond({
 /**
  * IndicateurDeLecture — ce qui se pose PAR-DESSUS le fond selon l'état de la lecture : l'indicateur
  * du premier chargement (visuel seul, sans texte d'attente : l'occupation est dite par `aria-busy`
- * sur le corps de la vue), ou la mention « Mise à jour… » d'une relecture. Jamais À LA PLACE du fond.
+ * sur le corps de la vue), ou la mention « Mise à jour… » : une relecture, ou un fond / un étage qui se prépare (`fondEnAttente`).
+ * Jamais À LA PLACE du fond, ni un saut de mise en page : une pastille discrète dans l'angle haut gauche et un filet de 2 px en haut du
+ * cadre, qui ne prennent aucune place (le plan précédent reste en dessous, atténué). Avec « réduire les animations », rien ne bouge.
  */
-export function IndicateurDeLecture({ t, etat }: { t: TacticalText; etat: EtatDuPlan }) {
+export function IndicateurDeLecture({ t, etat, fondEnAttente }: { t: TacticalText; etat: EtatDuPlan; fondEnAttente: boolean }) {
   if (etat === 'attente') {
     return (
       <div className="absolute inset-0 flex items-center justify-center" data-testid="tactical-analysis-pending">
@@ -69,17 +71,21 @@ export function IndicateurDeLecture({ t, etat }: { t: TacticalText; etat: EtatDu
       </div>
     )
   }
-  if (etat === 'relecture') {
+  if (etat === 'relecture' || fondEnAttente) {
     return (
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <>
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-0.5 overflow-hidden" aria-hidden>
+          <span className="block h-full w-1/3 animate-pulse bg-primary motion-reduce:animate-none" />
+        </div>
         <p
           role="status"
-          className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground shadow-sm"
+          className="pointer-events-none absolute left-2 top-2 z-[2] inline-flex items-center gap-1.5 rounded-md border border-border bg-card/90 px-2 py-1 text-[11.5px] text-foreground shadow-sm"
           data-testid="tactical-analysis-updating"
         >
+          <span className="h-2 w-2 animate-pulse rounded-full bg-primary motion-reduce:animate-none" aria-hidden />
           {t.analysisUpdating}
         </p>
-      </div>
+      </>
     )
   }
   return null

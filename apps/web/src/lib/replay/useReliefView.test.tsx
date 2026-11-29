@@ -289,3 +289,53 @@ describe('une seule peinture par changement de coupe', () => {
     expect(result.current.surface).toBeNull()
   })
 })
+
+describe('la surface en retard : `pending`', () => {
+  it('rien à préparer sans coupe ni fond Relief : jamais en attente', () => {
+    const { result } = renderHook(() => useReliefView(options()))
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('la bonne frame est là : plus en attente', () => {
+    const { result } = renderHook(() => useReliefView(options({ cut: 2.2 })))
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('la coupe change et la frame de l’ancienne coupe est encore en place : en attente, la surface précédente reste posée', () => {
+    let cut: number | null = 2.2
+    const { result, rerender } = renderHook(() => useReliefView(options({ cut })))
+    const avant = result.current.surface
+    cut = 4.4
+    mocks.render.mockReturnValue({ status: 'ready', info: null, frame: readyFor({ cut: 2.2 } as ReliefRenderRequest).frame, error: null })
+    rerender()
+    expect(result.current.pending).toBe(true)
+    expect(result.current.surface).toBe(avant)
+    mocks.render.mockReturnValue({ status: 'ready', info: null, frame: readyFor({ cut: 4.4 } as ReliefRenderRequest).frame, error: null })
+    rerender()
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('le fond de base de la coupe n’est pas encore décodé : en attente, sans surface ni saut', () => {
+    const { result } = renderHook(() => useReliefView(options({ cut: 2.2, baseImage: null })))
+    expect(result.current.pending).toBe(true)
+    expect(result.current.surface).toBeNull()
+  })
+
+  it('le relief se charge (aucune frame encore) : en attente tant que le fond Relief est voulu', () => {
+    mocks.render.mockReturnValue({ status: 'loading', info: null, frame: null, error: null })
+    const { result } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
+    expect(result.current.pending).toBe(true)
+  })
+
+  it('un relief illisible n’attend rien : le repli sur le plan est posé, sans attente éternelle', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.render.mockReturnValue({ status: 'failed', info: null, frame: null, error: new Error('worker') })
+    const { result } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('une carte sans relief offert n’attend rien non plus', () => {
+    const { result } = renderHook(() => useReliefView(options({ files: null, cut: 2.2 })))
+    expect(result.current.pending).toBe(false)
+  })
+})
