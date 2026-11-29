@@ -1,44 +1,153 @@
-# Maquette des fiches de joueur du rejeu (retours du 29/11)
+# Maquette des fiches de joueur du rejeu : version finale
 
-Maquette : `index.html` (autonome). Trois directions (A, B, C), deux cadres, trois formats, lecture animée, déclencheurs à la main.
+Maquette : `index.html` (autonome). Il ne reste qu'une fiche, en trois formes : ligne (Standard), tuile (Cinéma) et mini (12 contre 12).
+- Géométrie : celle de C2.
+- Effets : ceux de C2 bis, sauf l'objectif porté, rendu comme dans C2 (icône dans sa cellule, sans filigrane).
+- Commandes conservées : Standard / Cinéma, écran du Cinéma (1440 / 1920 px), formats de match, lecture, déclencheurs, thème, mouvement réduit, et un sélecteur « Palette » qui reprend les quatre palettes d'accessibilité de l'app.
+- Une légende repliable, « Dans l'app aujourd'hui » / « Retenu », reprend le tableau ci-dessous.
 
-## Ce que le code actuel fait (relu dans `apps/web/src/features/match-replay`)
+## Décisions appliquées
 
-- Retour 1 : les cadres d'effet (surbouclier, réparation, écran occultant, verre) sont des `box-shadow` *inset* de 2 px sur une couche `inset-0` (`model/playerCardFx.ts`, `ui/ReplayCardFx.tsx`). La ligne du Standard n'a aucune marge intérieure (`ROW_BASE` = bordure seule, `ui/ReplayRosterRow.tsx`) : le cadre tombe sur le nom et les icônes du bord.
-- Retour 2 : la ligne du joueur suivi se déplie (`ui/ReplayRosterRowDetail.tsx`) ; un joueur mort n'a pas de dépli, d'où le saut de hauteur.
-- Retour 4 : la grille de la ligne centre l'arme sur les 34 px de la ligne (`items-center`), alors que le nom est sur la première des deux lignes de sa cellule.
-- Retour 5 : le Cinéma rend `ui/ReplayPlayerCard.tsx` (tuile 115 × 62, nom en capitales, triplet en pastille, encadré « Éliminé ») et `ui/ReplayCompactCard.tsx` en Grande bataille : un autre dessin que la ligne. Les boutons y sont posés en `absolute` sur la ligne du nom (`ACTIONS_PLACE`).
+1. Effets de C2 bis, objectif en C2 : le drapeau est une icône dans sa cellule réservée, au bout des armes.
+2. Une seule fiche : le sélecteur de variante et la vue « Comparer » sont retirés.
+3. Couleur des camps : `--camp-a` et `--camp-e` ne lisent que `--ac-team-ally` et `--ac-team-enemy`. Ces deux jetons sont définis par palette, aux valeurs de `apps/web/src/lib/accessibility/palettes/*.ts` :
 
-## Les trois directions
+   | Palette (libellé de l'app) | Allié | Adverse |
+   |---|---|---|
+   | Standard (défaut) | `#3B82F6` | `#EF4444` |
+   | Okabe-Ito (daltonisme) | `#0072B2` | `#D55E00` |
+   | Cividis (séquentiel CVD) | `#0072B2` | `#D55E00` |
+   | Tol Bright (catégoriel) | `#4477AA` | `#EE6677` |
 
-Socle commun aux trois : une seule anatomie pour la ligne (Standard), la tuile (Cinéma) et la mini-fiche (12 contre 12). Une colonne d'actions réservée, toujours là, où Suivre et Masquer apparaissent au survol. Une hauteur fixe, que l'état ne change pas. L'arme est sur la ligne du nom. La sélection ouvre la fiche détaillée, qui porte le paquetage complet ; la tuile ne le recopie pas. Un joueur parti laisse une « Place libre » de même boîte.
+   Les autres jetons lus par la fiche suivent aussi la palette : `info`, `success`, `destructive`, `legendary`, `warning`, `bonus`, `stat-kills`, `stat-deaths`, `stat-assists`. Les libellés viennent de `features/settings/i18n/fr.ts`. La palette Spartan existe dans le dossier, mais elle n'est pas proposée par le sélecteur de l'app (`app/providers/palette-picker.ts`) : elle n'est pas reprise.
+4. Règle des places, celle de `model/seatLogic.ts` et `seatWaitingReading` (`model/playerCardReadings.ts`). Un parti n'est jamais affiché.
+   - Sa place reste, tiretée, à la même taille : « Place libre », sans nom (texte de `seatVacant`).
+   - Un occupant sans corps : son nom et « Pas encore apparu » (`seatNotSpawned`). Les infobulles sont celles de l'app.
+   - Ni vitalité, ni armes, ni compteurs, ni actions sur ces places.
+   - Le déclencheur « Départ et remplacement » joue : départ, place libre pendant 2,5 s, un bot nommé « Pas encore apparu » pendant 1,5 s, puis son apparition. La séquence de lecture le fait à 15 s.
+   - Une fiche ouverte ou un suivi caméra sur le partant se ferment.
+   - Le traitement « nom éteint + a quitté la partie » est retiré.
 
-### A · Visière (recommandée)
-- Parti pris : un viseur de jeu. Ligne 1 : nom, arme en main, seconde arme, grenade, équipement, F / M / A. Dessous : une visière pleine largeur, bouclier en segments et santé en filet. Une bande d'état au bout de la visière (drapeau, surbouclier, capteur...). La sélection est un verrou de visée aux quatre coins, dessiné dans la marge. L'encre du camp est un filet en haut de la tuile.
-- Retours : 1, effets dans la visière ou la marge, jamais sur un texte ; les éclats de bouclier, la recharge et les dégâts récents (fantôme qui retombe) se lisent sur la barre. 2, plus de dépli ; mort, la visière devient le compte à rebours, le reste ne bouge pas. 3, segments, éclats et verrou donnent une identité de jeu. 4, arme et nom sur la même ligne. 5, même dessin dans les deux cadres, actions dans leur colonne.
-- Coût : moyen. Une tuile unique remplace `ReplayPlayerCard`, `ReplayRosterRow` et `ReplayCompactCard` (trois gabarits dans `model/cardGabarit.ts` ramenés à trois cotes d'une même forme). `playerCardFx.ts` passe d'ombres *inset* à des classes d'état. Les animations se réécrivent dans `styles/globals.css` (segments, éclats, verrou). On supprime `ReplayRosterRowDetail.tsx` et le dépli. `ReplayTileActionButtons.tsx` est gardé, seule sa place change. Les tests de DOM des tuiles (`ReplayPlayerCard.*.test.tsx`, `ReplayRosterRow.*`, `ReplayTeamsRow.places`) sont à réécrire.
+## Légende des effets
 
-### B · Médaillon
-- Parti pris : la tuile reprend le pion de la carte. Un médaillon à l'encre du camp, avec la lettre du joueur, porte bouclier et santé en deux anneaux. Tous les effets se jouent sur lui : anneau doré qui tourne, tirets rouges du capteur, fumée, croix, crâne et compte à rebours en anneau.
-- Retours : 1, rien ne touche le texte. 2 et 4 comme A. 3, c'est la direction la plus marquée, et elle relie la tuile au pion. 5, même dessin partout.
-- Coût : le plus élevé. Mêmes fichiers que A, plus des anneaux en SVG (traits pointillés animés) et un état mort en anneau. Les anneaux se lisent moins vite qu'une barre : à vérifier à l'œil en 12 contre 12 (anneaux de 24 px).
+| État | Dans l'app aujourd'hui | Retenu |
+|---|---|---|
+| Surbouclier | Cadre doré 2 px à l'intérieur (`legendary`) + halo 10 px à 60 %, fixe | Cadre doré 2 px sur le bord + halo 10 px à 60 % ; couche dorée sur la barre de bouclier ; icône dorée à la place de l'équipement |
+| Camouflage | Verre : flou 6 px, voile 12 %, deux reflets à 115°, liseré, filet clair en haut ; fixe | Même verre dans le fond, sous le contenu ; pointillés décollés de 3 px ; bouclier évidé ; icône à la place de l'équipement |
+| Coup fatal, mort | Fond qui clignote rouge 42 % / 10 %, 3 × 0,62 s ; puis teinte rouge 6 %, bordure rouge 28 %, encadré « Éliminé » | Même clignotement + anneau rouge synchronisé hors du bord ; même teinte et même bordure ; « Réapparition dans N s » à la place des barres |
+| Réapparition | Éclat vert 52 % qui s'éteint en 1,2 s | Même éclat + anneau vert qui s'éteint sur 1,2 s + barres qui se remplissent en 0,9 s |
+| Champ de réparation | Cadre vert 2 px à l'intérieur + halo 8 px à 45 % ; trois croix qui montent par-dessus le contenu (2,4 s) | Cadre vert 2 px sur le bord + halo 8 px à 45 % ; santé qui pulse (1,2 s) ; croix dans la colonne des actions |
+| Écran occultant | Flou 3 px, voile sombre 14 %, cadre sombre 2 px ; nuage et trois éclairs bleus par-dessus le contenu (2,6 s ; décalages 0 / 1,3 / 2,05 s) | Voile 14 % ; cadre sombre sur le bord extérieur, qui s'éclaire en bleu aux trois instants des éclairs ; barres qui vacillent (1,3 s) |
+| Capteur adverse | Tirets rouges 1,5 px, battement 0,95 à 0,35 en 1,8 s (révélation 41,7 %) | Mêmes tirets et même battement, décollés de 3 px |
+| Translocation | Lumière `bonus` puis `warning` qui tourne sur la bordure, 0,9 s par tour, éteinte en 1,2 s | Même lumière sur un anneau dans l'ourlet, à 5 px du bord |
+| Porteur d'objectif | Filigrane du drapeau 34 px, `extreme` à 22 %, derrière le contenu | Icône du drapeau (`legendary`) dans sa cellule ; pas de filigrane |
+| Permutation d'arme | Vignette entrante qui glisse de la largeur de sa cellule, 0,34 s | Inchangé |
+| Grenade lancée | Badge qui naît (0,55 vers 1), 0,18 s | L'icône de grenade naît de la même façon, 0,18 s |
+| Dégâts, bouclier brisé, recharge | Rien sur la fiche, la barre change seule | Halo rouge 0,45 s ; flash de la barre au bris ; pulsation pendant la recharge ; trace des dégâts récents |
+| Fiche ouverte | Bordure à l'encre de texte + voile 10 % | Inchangé |
+| Joueur suivi | Bordure `ring` | Bordure `ring` (hors sélection) + nom souligné |
+| Parti, remplaçant | Règle des places | Inchangé, à la géométrie de la fiche |
 
-### C · Ourlet
-- Parti pris : la tuile actuelle, corrigée. Une marge intérieure réservée. Les effets passent à l'extérieur, en halo décollé du bord d'un filet de fond. Les états sont nommés par des pastilles (icône, plus le mot en ligne).
-- Retours : 1, 2, 4 et 5 réglés. 3 ne l'est qu'à moitié : propre, mais encore « du texte posé là ».
-- Coût : faible. Une marge et une place d'actions dans les trois composants, les ombres passées *outset* dans `playerCardFx.ts`, une rangée de pastilles. Le dépli est retiré. `ReplayPlayerCard` est aligné sur la ligne.
+## Pour le codage
 
-## Recommandation
+### Composants à remplacer ou modifier (`apps/web/src/features/match-replay`)
 
-A. Elle règle les cinq retours, garde les barres (lisibles d'un coup d'œil) et donne une identité de jeu sans le coût des anneaux de B. On peut prendre à B le crâne et le compte à rebours sur l'élément de vitalité ; c'est déjà le cas dans A.
+Remplacés par une seule fiche en trois formes (même squelette, gabarit par forme) :
+- `ui/ReplayRosterRow.tsx` : la ligne du Standard. `ReplayRosterWaitingRow` devient la place en attente de la même fiche.
+- `ui/ReplayPlayerCard.tsx` : la tuile du Cinéma. `TileFrame` et `ReplaySeatWaiting` sont à réécrire ; les boutons quittent `ACTIONS_PLACE` (position absolue) pour une colonne réservée.
+- `ui/ReplayCompactCard.tsx` : la mini-fiche du 12 contre 12, dans ses deux emplois (paires dans la colonne, piles de deux dans la rangée).
 
-## Questions à trancher (trois au plus)
+Supprimé :
+- `ui/ReplayRosterRowDetail.tsx` (dépli du joueur suivi) et `COTES_DEPLI_LIGNE`, avec leurs tests. Le paquetage complet reste dans la fiche détaillée.
 
-1. Encre des camps : vert / rouge (comme le demandait le retour) ou bleu / rouge (palette actuelle, `team-ally` = `#3B82F6`) ? Avec le bleu, l'encre alliée a la couleur du bouclier (`info` = `#3B82F6`) ; avec le vert, elle a la couleur de la santé. La maquette peut basculer de l'une à l'autre (« Encre des camps »).
-2. Le joueur sélectionné ne voit plus son paquetage sur la tuile, seulement dans la fiche détaillée (ouverte au clic) : est-ce acceptable dans le Cinéma, où la fiche couvre une partie de la carte ?
-3. En 12 contre 12, les mini-fiches n'ont ni armes ni F / M / A (comme aujourd'hui). Faut-il au moins l'arme en main ?
+Modifiés :
+- `model/cardGabarit.ts` : `GABARIT_COMPACT`, `GABARIT_LIGNE` et `GABARIT_FICHE_COMPACTE` deviennent trois cotes d'une même fiche (cotes ci-dessous). `COTES_RANGEE.ficheMinW` passe de 115 à 128 px, `COTES_RANGEE_GRANDE_EQUIPE.ficheMinW` de 80 à 84 px.
+- `model/rowLayout.ts` : la règle de tenue relit ces minimums. Les nombres de fiches par rangée annoncés ici supposent des largeurs FIXES, alors que l'app répartit la place en parts égales.
+- `model/playerCardFx.ts` :
+  - `cardChrome` perd son dégradé (aplat) ;
+  - les cadres internes (surbouclier, réparation, écran) deviennent des cadres sur le bord (`border-color` + 1 px d'ombre externe) ;
+  - le cadre de l'écran passe à l'extérieur ;
+  - `CardFx` porte les nouvelles classes d'état.
+- `ui/ReplayCardFx.tsx` :
+  - `CardUnderLayers` ne garde que le fond (verre, voiles, éclats) et ne rend plus le filigrane (`ReplayObjectiveMark`) sur la fiche ;
+  - `ZoneFxOverlay` perd le nuage et les éclairs ;
+  - les croix vont dans la colonne des actions, le fourreau de translocation sur un anneau extérieur (`inset:-5px`).
+- `ui/ReplayTileActionButtons.tsx` : inchangé sur le fond ; il reçoit une place (colonne réservée de 18 px, 16 px en mini).
+- `ui/ReplayWeaponsRow.tsx`, `ui/ReplayRosterCells.tsx`, `ui/ReplayInventoryRow.tsx` : cellules à largeur fixe, plus une cellule d'objectif (`ReplayObjectiveGlyph`). L'équipement actif (surbouclier, camouflage) prend la cellule de l'équipement.
+- `ui/ReplayCountersBadge.tsx` : le triplet devient la colonne F / M / A de la fiche, sans pastille de fond.
+- `ui/ReplayVitality.tsx` : `VitalityBar` aux nouvelles hauteurs ; `EliminatedBox` est remplacé par la ligne de texte dans la zone des barres.
+- `ui/ReplayTeamsRow.tsx`, `ui/ReplayRosterColumn.tsx` : largeurs de fiche fixes, écarts ci-dessous.
+- `apps/web/src/styles/globals.css` : les animations retenues (ci-dessous), à côté des `replay-flash-*` et `replay-zone-*` existants. On retire `replay-zone-cloud` et `replay-zone-bolt` côté fiche, s'ils n'ont plus d'autre usage (à vérifier par recherche).
+- Tests à réécrire (déduit, à confirmer en lançant la suite) :
+  - `ReplayPlayerCard.*.test.tsx`, `ReplayRosterRow*.test.tsx`, `ReplayCompactCard*.test.tsx`, `ReplayTeamsRow.places.test.tsx`, `ReplayRosterColumn*.test.tsx` ;
+  - `playerCardFx.test.ts` ;
+  - les gardes `ui/cardGabarit.guard.test.ts` et `ui/rosterHeight.guard.test.ts`.
+
+### Cotes de la fiche (px)
+
+Communes aux trois formes :
+- bordure 1 px, rayon 8 ;
+- marge intérieure 7 en haut, 6 en bas, 8 à gauche, 4 à droite (mini : 6 en haut, 5 en bas) ;
+- écart entre colonnes 4 ; écart entre rangées 4 (mini : 3).
+
+Cellules d'armes (ligne et tuile), 96 px en tout :
+- arme en main 26 (vignette 26 × 10) ;
+- seconde arme 14 (vignette 14 × 6, opacité 0,45) ;
+- grenade 18 (icône 11 + nombre en 10 px mono) ;
+- équipement 16 (icône 11 + charges) ;
+- objectif 10 (icône 10) ;
+- écart 3.
+
+Barres (ligne et tuile) : zone de 12 px, bouclier 4 au-dessus, santé 3, écart 2, pleine largeur.
+
+| Forme | Largeur | Hauteur | Colonnes | Rangées | Texte | Actions |
+|---|---|---|---|---|---|---|
+| Ligne (Standard) | 274 | 47 | nom 84 · armes 96 · F/M/A 54 · actions 18 | nom/armes/F/M/A 16 · barres 12 | nom 12,5 demi-gras ; F/M/A 12 mono | 2 boutons 16 × 16, icônes 11, écart 3 |
+| Tuile (Cinéma) | 128 | 65 | nom 54 · F/M/A 38 (armes 96 en dessous) · actions 18 | nom/F/M/A 14 · armes 16 · barres 12 | nom 11,5 ; F/M/A 10,5 mono | idem |
+| Mini (12 contre 12) | 84 | 39 | nom 54 · actions 16 | nom 14 · barres 9 (bouclier 3, santé 2) | nom 11 | 2 boutons 13 × 13, icônes 9, écart 2 |
+
+Autres cotes :
+- Disposition : colonne du Standard = largeur de la fiche + 2 × 10 ; écart 6 entre lignes et entre mini-fiches.
+- Rangée du Cinéma : écart 8 entre tuiles (6 en 12 contre 12, piles de deux mini-fiches écartées de 6), cellule de score 270, écart 10 entre cellules, marges 16.
+- Place à 1440 px : 4 fiches par camp en 4 contre 4, 12 en 12 contre 12. À 1920 px : 5 et 16.
+- Ourlet extérieur à réserver : jusqu'à 5 px hors du bord (anneau de translocation) ; anneau de focus à 6 px.
+- Texte de la mort et des places, dans la zone des barres :
+  - mort : « Réapparition dans N s » en 10,5 px `destructive` (« Réapp. N s » en tuile et en mini, 10 px) ;
+  - places en attente : 9,5 px en capitales, espacement 0,06 em, `muted-foreground`.
+
+### Effets retenus : paramètres
+
+| Effet | Couleur (jeton) | Durée, rythme | Où il se dessine |
+|---|---|---|---|
+| Surbouclier | `legendary` ; halo `legendary` à 60 % | fixe pendant l'épisode | bord : `border-color` + ombre externe 1 px + halo 10 px ; barre : couche `legendary` de largeur = surbouclier restant ; cellule d'équipement : icône `legendary` |
+| Camouflage | voile `foreground` 12 % sur `card` ; reflets `foreground` 9 % ; filet haut `foreground` 28 % ; pointillés `foreground` 70 % | fixe, aucune animation ; flou 6 px | fond (sous le contenu) : reflets à 115° entre 30-46 % et 58-64 % ; contour 1,5 px en pointillés à 3 px du bord ; barre de bouclier évidée (contour 1 px `info`) |
+| Capteur adverse | `destructive`, puis `destructive` à 30 % | 1,8 s en boucle, éclat de 0 à 42 % du cycle, phase du ping | contour 1,5 px en tirets à 3 px du bord |
+| Écran occultant | voile `label-stroke` 14 % ; cadre `label-stroke` ; éclairs `info` | cycle de 2,6 s, trois doubles battements à 8-14 %, 30-35 %, 59-64 % du cycle ; barres qui vacillent sur 1,3 s (0,75 / 0,35) | fond ; cadre de 2 px hors du bord qui s'éclaire d'un anneau `info` de 1,5 px et d'une lueur de 8 à 10 px |
+| Champ de réparation | `success` ; halo `success` à 45 % ; croix `success` | fixe ; santé qui pulse sur 1,2 s (opacité 0,55) ; croix sur 2,4 s, décalées de -0,3 / -1,1 / -1,9 s, montée de 38 px | bord (`border-color` + ombre externe 1 px + halo 8 px) ; croix de 10 px dans la colonne des actions |
+| Surbouclier et réparation ensemble | `legendary` puis `success` | fixe | cadre doré sur le bord, puis 3 px de vide, puis anneau `success` de 1,5 px |
+| Coup fatal | `destructive` 42 % / 10 % sur `card` ; anneau `destructive` | 3 × 0,62 s en marches (1,86 s), délai négatif = avancement réel | fond de la tuile + anneau de 2 px à 2 px du bord |
+| Mort (état) | fond `destructive` 6 % sur `card` assombri de 10 % (`label-stroke`) ; bordure `destructive` 28 % | jusqu'à la réapparition | fond et bordure ; armes à 30 % en gris, F/M/A à 60 %, nom `muted-foreground` |
+| Réapparition | fond `success` 52 % sur `card`, vers l'aplat ; anneau `success` | 1,2 s, sortie amortie ; barres qui se remplissent en 0,9 s | fond + anneau de 1,5 px à 2 px du bord ; barres (agrandissement depuis la gauche) |
+| Translocation | `bonus` puis `warning` | rotation 0,9 s en boucle, extinction 1,2 s (opacité pleine jusqu'à 75 %) | anneau de 2 px à 5 px du bord (masque, propriété d'angle enregistrée) |
+| Dégâts | anneau `destructive` + lueur `destructive` 60 % | 0,45 s ; trace des dégâts récents `foreground` 55 % qui retombe en 0,55 s après 0,3 s | hors du bord ; barres |
+| Bouclier brisé | `on-scrim` vers la piste | 0,5 s en deux marches | barre de bouclier |
+| Recharge | `info` | pulsation de 0,9 s (opacité 0,55) tant que le bouclier remonte | barre de bouclier |
+| Permutation d'arme | aucune | 0,34 s, `cubic-bezier(.22,.61,.36,1)`, glissement de la largeur de la cellule (26 px), opacité de 0,25 à 1 | cellule de l'arme en main |
+| Grenade lancée | aucune | 0,18 s, échelle de 0,55 à 1 | cellule de grenade |
+| Objectif porté | `legendary` | apparition de 0,5 s à la prise | cellule d'objectif |
+| Fiche ouverte | bordure `foreground` ; voile `foreground` 10 % | fixe | bordure et fond |
+| Joueur suivi | bordure `ring` ; soulignement `ring` 1,5 px | fixe | bordure (hors sélection) et nom |
+| Mouvement réduit | mêmes couleurs | aucune animation ni transition ; dégâts et coup fatal en anneau fixe le temps de l'éclat ; croix posées à 0,7 | inchangé |
+
+## Questions à trancher
+
+Aucune décision nouvelle n'est nécessaire pour coder.
 
 ## Non vérifié
 
-- Le rendu n'a pas été vu dans un navigateur (consigne : aucun navigateur). Vérifié : la syntaxe du script, et une passe automatique dans un DOM simulé (18 combinaisons direction × cadre × format, tous les déclencheurs, sélection, Suivre, Masquer, mort scriptée, zéro erreur). Les animations, les masques CSS et les effets visuels ne sont donc pas vérifiés à l'œil.
-- Silhouettes d'armes et d'équipements dessinées à la main, approximatives. L'app utilise les vraies icônes du jeu (`WeaponIcon`).
+- Rien n'a été vu dans un navigateur (consigne). Ce qui est vérifié :
+  - `node --check` du script ;
+  - une passe automatique dans un DOM simulé, zéro erreur : 48 combinaisons vue × format × écran × palette, tous les déclencheurs, sélection, Suivre, Masquer ;
+  - la séquence de départ : la place est libre et sans nom, puis « Bot 1 » avec « Pas encore apparu », puis le bot présent, à largeur constante (274 px) ;
+  - aucune couleur écrite hors des blocs de thème et de palette.
+- Non vérifié : le rendu réel des cadres, du verre, du clignotement, des éclairs sur le bord, de la lumière qui tourne et des croix ; la lisibilité de chaque palette à l'œil (en Cividis, `info` est un gris-bleu sombre, à regarder) ; la largeur réelle des noms.
