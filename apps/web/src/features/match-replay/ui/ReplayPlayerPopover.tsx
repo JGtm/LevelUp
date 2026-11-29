@@ -25,12 +25,12 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useDismissable } from '@/lib/hooks/useDismissable'
+import { useAnchoredPanel } from '@/lib/layout/useAnchoredPanel'
 
 import { REPLAY_ESCAPE_LAYER_ATTR } from '../hooks/useReplayFullscreen'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { COTES_FENETRE_FICHE } from '../model/cotesFenetreFiche'
 import { cardName } from '../model/playerCardReadings'
-import { useAnchoredPanel } from '../settings/useAnchoredPanel'
 import { ReplayPlayerPanelBody, type ReplayPlayerPanelBodyProps } from './ReplayPlayerPanelBody'
 import { PRESS_GUARDS } from './replayPressGuards'
 
