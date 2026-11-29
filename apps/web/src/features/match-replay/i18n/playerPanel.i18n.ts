@@ -52,8 +52,14 @@ export interface PlayerPanelText {
   tile: PlayerTileText
   /** « Seul », dans la fiche. */
   solo: PlayerSoloText
-  /** « Prendre le point de vue », dans la fiche : le geste du menu de la frise, posé sur le joueur ouvert. */
-  viewpoint: { label: string; hint: string }
+  /**
+   * « Lire de son côté », dans la fiche : la commande du point de vue. La barre de caméra ne propose que « Suivre » ;
+   * le côté de lecture se prend d'ici (ou depuis la frise). Chaque infobulle est UNE phrase : `hint` dit la différence
+   * avec « Suivre », `hintCurrent` dit pourquoi la commande est grisée sur le joueur déjà lu, `readFromFmt` est la mention posée sur la carte.
+   */
+  viewpoint: { label: string; hint: string; hintCurrent: string; readFromFmt: (name: string) => string }
+  /** Le sélecteur de joueurs de la rangée d'identité : les deux flèches et le nom de la liste des deux équipes. */
+  picker: { previous: string; next: string; list: string }
   /** La fiche du cadre Standard : le retour à la colonne des équipes (et du fil), le titre de l'extrait du fil et son lien. */
   backToTeams: string
   extractTitle: string
@@ -82,14 +88,17 @@ export const FR_PLAYER_PANEL = {
   },
   solo: {
     label: 'Seul',
-    labelActive: 'Seul · tout réafficher',
+    labelActive: 'Tout réafficher',
     hint: "Masque tous les autres joueurs. L'œil d'une tuile en réaffiche un.",
     hintActive: 'Réaffiche tous les joueurs.',
   },
   viewpoint: {
-    label: 'Prendre le point de vue',
-    hint: 'La carte, la frise et les camps se lisent par les yeux de ce joueur. La lecture ne bouge pas.',
+    label: 'Lire de son côté',
+    hint: 'Lit le match de son côté (couleurs, frise, statistiques) ; Suivre ne fait que cadrer la caméra.',
+    hintCurrent: 'Le match se lit déjà de son côté.',
+    readFromFmt: (name) => `Lu du côté de ${name}`,
   },
+  picker: { previous: 'Joueur précédent', next: 'Joueur suivant', list: 'Joueurs' },
   backToTeams: 'Équipes',
   extractTitle: 'Éliminations',
   fullFeed: 'Fil complet',
@@ -117,14 +126,17 @@ export const EN_PLAYER_PANEL = {
   },
   solo: {
     label: 'Solo',
-    labelActive: 'Solo · show all',
+    labelActive: 'Show all',
     hint: "Hides every other player. A tile's eye shows one again.",
     hintActive: 'Shows every player again.',
   },
   viewpoint: {
-    label: 'Take the viewpoint',
-    hint: 'The map, the timeline and the camps read through this player’s eyes. Playback does not move.',
+    label: 'Read from their side',
+    hint: 'Reads the match from their side (colours, timeline, stats); Follow only frames the camera.',
+    hintCurrent: 'The match is already read from their side.',
+    readFromFmt: (name) => `Read from ${name}'s side`,
   },
+  picker: { previous: 'Previous player', next: 'Next player', list: 'Players' },
   backToTeams: 'Teams',
   extractTitle: 'Kills',
   fullFeed: 'Full feed',
