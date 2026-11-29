@@ -57,6 +57,51 @@ describe('SquadObjectiveSection', () => {
     expect(screen.queryByTestId('objective-evenings')).toBeNull()
   })
 
+  it('éliminations liées à l’objectif : la carte suit le rapport de force dans la section, état vide sans match mesuré', async () => {
+    const b = block0709()
+    const premier = (b.matches ?? [])[0]
+    renderSection({
+      ...b,
+      objective_kills: [
+        {
+          xuid: b.main_xuid ?? '', totals: { flag_carriers_killed: 5 }, measured_matches: 1, kills: 5, per_match: 5,
+          matches: [{ match_id: premier.match_id, kills: 5 }],
+        },
+      ],
+    })
+    const section = screen.getByTestId('squad-objective-section')
+    const carte = within(section).getByTestId('objective-kills')
+    expect(carte).toHaveTextContent('Éliminations liées à l’objectif, par match à objectif')
+    expect(screen.getByTestId('objective-fil').compareDocumentPosition(carte) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(carte).getByTestId('objective-kills-totals')).toHaveTextContent('5')
+  })
+
+  it('éliminations mesurées à zéro, aucune feuille d’objectif publiée : la carte dit « 0 par match à objectif », pas le constat « aucun match à objectif »', async () => {
+    const b = block0709()
+    renderSection({
+      ...b,
+      matches: [],
+      objective_kills: [
+        {
+          xuid: b.main_xuid ?? '', totals: {}, measured_matches: 2, kills: 0, per_match: 0,
+          matches: [{ match_id: 'z1', kills: 0, start_time: '2026-11-02T10:00:00Z' }, { match_id: 'z2', kills: 0, start_time: '2026-11-02T10:10:00Z' }],
+        },
+      ],
+    })
+    const section = screen.getByTestId('squad-objective-section')
+    expect(within(section).getByTestId('objective-kills-totals')).toHaveTextContent('2 matchs à objectif')
+    expect(within(section).getByTestId('objective-kills-totals')).toHaveTextContent('0')
+    expect(screen.queryByTestId('squad-objective-empty')).toBeNull()
+    expect(screen.queryByTestId('objective-kills-empty')).toBeNull()
+  })
+
+  it('éliminations liées à l’objectif : sans valeur du serveur, la carte garde son titre et un état vide', () => {
+    renderSection(block0709())
+    expect(within(screen.getByTestId('squad-objective-section')).getByTestId('objective-kills-empty')).toHaveTextContent(
+      'Aucune élimination liée à l’objectif mesurée',
+    )
+  })
+
   it('rapport de force : un cadre par famille, « Bases · 4 matchs », actions sous Prendre / Défendre / Tenir', () => {
     renderSection(block0709())
     const bases = screen.getByTestId('objective-balance-family-zones_strongholds')

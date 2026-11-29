@@ -26,6 +26,7 @@ import { YieldCard } from '@/features/squad/emprise/YieldCard'
 import { FORMES_CARDS_TEXT } from '@/features/squad/formes/cardsI18n'
 import { FORMES_TEXT, type FormesText } from '@/features/squad/formes/i18n'
 import { ObjectiveBalanceCard } from '@/features/squad/objectif/ObjectiveBalanceCard'
+import { ObjectiveKillsCard } from '@/features/squad/objectif/ObjectiveKillsCard'
 import { ObjectiveSoloSheetCard } from '@/features/squad/objectif/ObjectiveSoloSheetCard'
 import { EquipmentOutcomesCard } from '@/features/timeseries/usages/EquipmentOutcomesCard'
 import { LivesNearTeammateCard } from '@/features/timeseries/usages/LivesNearTeammateCard'
@@ -82,9 +83,9 @@ export function useSessionEmpriseCards(
   )
   // Les cartes qui dessinent quelque chose, et les cartes d'ancrage qui portent « film non lu » à la place
   // d'une famille entièrement absente (même lecture que les rangées partagées et les intertitres).
-  const drawn = useMemo(() => drawnCards({ entry, matches, emprise }, models), [entry, matches, emprise, models])
+  const drawn = useMemo(() => drawnCards({ entry, matches, emprise, formes }, models), [entry, matches, emprise, formes, models])
   const gaps = useMemo(() => sessionFilmGaps({ emprise }, drawn), [emprise, drawn])
-  const empties = useMemo(() => sessionScopeEmpties({ entry }, models, drawn), [entry, models, drawn])
+  const empties = useMemo(() => sessionScopeEmpties({ entry, formes }, models, drawn), [entry, formes, models, drawn])
   const gapText = FILM_GAP_TEXT[locale]
   const player = sessionPlayerName(col, fallbackName)
   const playerName = useCallback(
@@ -188,6 +189,9 @@ function cardRenderers(x: CardsContext): Record<keyof SessionCardsPresence, () =
           compact={compact}
         />
       ),
+    objective_kills: () => (
+      <ObjectiveKillsCard block={m.objective ?? col.formes} playerName={(xuid) => x.playerName(xuid) || x.sheetName} locale={x.locale} compact={compact} />
+    ),
     equipment: () => <EquipmentOutcomesCard rows={m.equipment} familyLabel={x.equipmentLabel} player={x.player} ut={t.cards} compact={cc?.equipment} />,
   }
 }

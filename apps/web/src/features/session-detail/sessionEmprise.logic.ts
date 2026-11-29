@@ -30,6 +30,7 @@ import { buildControlRows, buildMatchGrid, buildResourceFil } from '@/features/s
 import { gridHasFilmRows } from '@/features/squad/emprise/empriseContent'
 import { buildProductionRows, buildYieldRows, type ProductionRow, type YieldRow } from '@/features/squad/emprise/production.logic'
 import { buildSquadToolRows, type SquadToolKindLabels } from '@/features/squad/charts/squadFragTools'
+import { hasObjectiveKills } from '@/features/squad/objectif/objectiveKills.logic'
 import { objectiveMatches } from '@/features/squad/formes/model/objectives'
 import {
   buildObjectiveBalance,
@@ -186,6 +187,7 @@ export interface SessionCardsPresence {
   lives: boolean
   objective_balance: boolean
   objective_sheet: boolean
+  objective_kills: boolean
   equipment: boolean
 }
 
@@ -265,7 +267,7 @@ export function sessionCardsPresence(col: SessionColumnBlocks, m: SessionEmprise
  * n'a rien à dire.
  */
 export function sessionScopeEmpties(
-  col: Pick<SessionColumnBlocks, 'entry'>,
+  col: Pick<SessionColumnBlocks, 'entry' | 'formes'>,
   m: Pick<SessionEmpriseModels, 'objectiveGap'>,
   drawn: SessionCardsPresence,
 ): Partial<Record<keyof SessionCardsPresence, ScopeEmptyKind>> {
@@ -275,7 +277,8 @@ export function sessionScopeEmpties(
     // Sans frag, « Outils de destruction » n'a rien non plus : sa carte reste avec l'état vide de son graphe.
     if (!drawn.tools) out.tools = 'frags'
   }
-  if (m.objectiveGap) out.objective_balance = m.objectiveGap
+  // Des éliminations d'objectif mesurées disent qu'il y a des matchs à objectif : le constat « aucun match à objectif » se tait.
+  if (m.objectiveGap && !hasObjectiveKills(col.formes)) out.objective_balance = m.objectiveGap
   return out
 }
 
@@ -297,6 +300,8 @@ export function drawnCards(col: SessionColumnBlocks, m: SessionEmpriseModels): S
     lives: m.lives != null,
     objective_balance: m.balance.length > 0,
     objective_sheet: m.soloSheet != null,
+    // Des éliminations mesurées, y compris à zéro (même sans feuille d'objectif publiée) ; sinon la carte dit elle-même qu'aucune n'est mesurée dès que la colonne a un match à objectif.
+    objective_kills: hasObjectiveKills(col.formes) || m.objective != null,
     equipment: m.equipment.length > 0,
   }
 }

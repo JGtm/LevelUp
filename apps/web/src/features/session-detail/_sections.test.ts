@@ -30,6 +30,7 @@ const TOUT: SessionSectionPresence = {
   lives: true,
   objective_balance: true,
   objective_sheet: true,
+  objective_kills: true,
   equipment: true,
 }
 
@@ -46,6 +47,7 @@ const CARTES = [
   'lives',
   'objective_balance',
   'objective_sheet',
+  'objective_kills',
   'equipment',
 ]
 
@@ -91,14 +93,14 @@ describe('groupSessionSections — groupes et sous-groupes', () => {
       ['resources', ['control', 'fil', 'grid', 'mine']],
       ['prendre', ['production', 'yield']],
       ['lives', ['lives']],
-      ['objectif', ['objective_balance', 'objective_sheet']],
+      ['objectif', ['objective_balance', 'objective_sheet', 'objective_kills']],
       ['equipment', ['equipment']],
     ])
   })
 
   it('un sous-groupe sans carte n’existe pas (pas d’intertitre au-dessus de rien)', () => {
     const runs = groupSessionSections(
-      sessionSectionKeys({ ...TOUT, objective_balance: false, objective_sheet: false }),
+      sessionSectionKeys({ ...TOUT, objective_balance: false, objective_sheet: false, objective_kills: false }),
     )
     const ku = runs.find((r) => r.group === 'kills_usage')
     expect(ku?.subruns.map((s) => s.subgroup)).not.toContain('objectif')
@@ -126,7 +128,7 @@ describe('sessionRowOpenings — l’intertitre se pose sur la première clé PR
 
 describe('mergeSessionSectionKeys — union des deux colonnes', () => {
   it('l’ordre est l’ordre canonique, pas celui de la colonne de gauche', () => {
-    const gauche = sessionSectionKeys({ ...TOUT, objective_balance: false, objective_sheet: false })
+    const gauche = sessionSectionKeys({ ...TOUT, objective_balance: false, objective_sheet: false, objective_kills: false })
     const droite = sessionSectionKeys({ ...TOUT, mine: false })
     const union = mergeSessionSectionKeys(gauche, droite)
     expect(union).toEqual(sessionSectionKeys(TOUT))
@@ -148,6 +150,7 @@ describe('pairSessionKeys — les paires de la pleine page', () => {
       ['lives'],
       ['objective_balance'],
       ['objective_sheet'],
+      ['objective_kills'],
       ['equipment'],
     ])
   })

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/sync/historystate"
 	"levelup/go-api/internal/sync/knownset"
 )
@@ -67,7 +68,7 @@ func (l *knownLoaderV2) LoadKnown(ctx context.Context, p PlayerProfile) (KnownSt
 	if err != nil {
 		return KnownState{}, fmt.Errorf("known set %s: %w", p.Gamertag, err)
 	}
-	return KnownState{Set: set, History: readHistoryState(ctx, playerDB, p.Gamertag)}, nil
+	return KnownState{Set: set, History: readHistoryState(ctx, playerDB, p.Gamertag, p.HistoryLimit)}, nil
 }
 
 // readHistoryState lit l'état de l'historique du joueur sur sa base ouverte : complet (delta
@@ -76,9 +77,9 @@ func (l *knownLoaderV2) LoadKnown(ctx context.Context, p PlayerProfile) (KnownSt
 // des matchs à ne plus demander (historystate.LoadSkipSet) se lit sur la même ouverture, quel que soit
 // l'état ; illisible, il est vide (journalisé par historystate). Ses abandons échus sont rendus à part
 // (HistoryState.Retry).
-func readHistoryState(ctx context.Context, playerDB *sql.DB, gamertag string) HistoryState {
+func readHistoryState(ctx context.Context, playerDB *sql.DB, gamertag string, limit domain.HistoryLimit) HistoryState {
 	skips := historystate.LoadSkipSet(ctx, playerDB)
-	complete, err := historystate.Complete(ctx, playerDB)
+	complete, err := historystate.Complete(ctx, playerDB, limit)
 	if err != nil {
 		slog.WarnContext(ctx, "sync.v2: état de l'historique illisible — delta ordinaire, rien n'est rangé, joueur gardé en attente",
 			"player", gamertag, "err", err)

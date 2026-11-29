@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/platform/dblease"
 	syncpkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/historystate"
@@ -39,10 +40,12 @@ type HistoryStore interface {
 type playerHistory struct {
 	playerDBPath string
 	gamertag     string
+	// limit : la profondeur d'historique choisie par le joueur ; la fin vue ne vaut que sous elle.
+	limit domain.HistoryLimit
 }
 
-func newPlayerHistory(playerDBPath, gamertag string) playerHistory {
-	return playerHistory{playerDBPath: playerDBPath, gamertag: gamertag}
+func newPlayerHistory(playerDBPath, gamertag string, limit domain.HistoryLimit) playerHistory {
+	return playerHistory{playerDBPath: playerDBPath, gamertag: gamertag, limit: limit}
 }
 
 // read ouvre la base joueur le temps de fn. Seule l'ouverture remonte en erreur ici ; une lecture de
@@ -85,7 +88,7 @@ func (h playerHistory) write(ctx context.Context, what string, fn func(db *sql.D
 func (h playerHistory) Complete(ctx context.Context) (bool, error) {
 	var complete bool
 	var readErr error
-	if err := h.read(func(db *sql.DB) { complete, readErr = historystate.Complete(ctx, db) }); err != nil {
+	if err := h.read(func(db *sql.DB) { complete, readErr = historystate.Complete(ctx, db, h.limit) }); err != nil {
 		return false, err
 	}
 	if readErr != nil {
@@ -96,7 +99,7 @@ func (h playerHistory) Complete(ctx context.Context) (bool, error) {
 
 func (h playerHistory) MarkComplete(ctx context.Context) bool {
 	return h.write(ctx, "fin", func(db *sql.DB) bool {
-		if !historystate.MarkComplete(ctx, db, h.gamertag) {
+		if !historystate.MarkComplete(ctx, db, h.gamertag, h.limit) {
 			return false
 		}
 		historystate.ClearStreak(ctx, db)

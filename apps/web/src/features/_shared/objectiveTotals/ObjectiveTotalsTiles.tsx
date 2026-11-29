@@ -1,6 +1,8 @@
 /**
- * TimeseriesObjectiveCard — les tuiles du CUMUL objectif (CTF/Zones/Oddball) du joueur suivi sur le
- * périmètre (data.objective_stats), en tête du bloc « Objectif » de l'onglet Usages.
+ * ObjectiveTotalsTiles — les tuiles du CUMUL objectif (CTF/Zones/Oddball/VIP) d'un joueur sur un périmètre
+ * (domain.ObjectiveAggregate) : les actions, puis les éliminations liées à l'objectif par mode. Partagées
+ * par les Séries temporelles (bloc « Objectif » de l'onglet Usages, `data.objective_stats`), Sessions et
+ * l'Escouade (`objective_kills[].totals`) : une seule lecture du cumul, jamais une copie par page.
  *
  * Le bloc qui la monte n'existe que si le périmètre a au moins un match à objectif ; ses états vides
  * (aucun match à objectif, lecture en échec) sont les siens. Seules les actions qui valent plus de
@@ -19,7 +21,7 @@ interface Props {
   locale: Locale
 }
 
-export function TimeseriesObjectiveCard({ stats, locale }: Props) {
+export function ObjectiveTotalsTiles({ stats, locale }: Props) {
   const t = (key: TimeseriesManifestKey) => formatMessage(timeseriesManifest, key, locale)
   const numLoc = intlLocale(locale)
   const num = (v: number) => v.toLocaleString(numLoc)
@@ -32,7 +34,7 @@ export function TimeseriesObjectiveCard({ stats, locale }: Props) {
     <div
       aria-label={t('timeseries.objectives.title')}
       className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4"
-      data-testid="timeseries-objectives"
+      data-testid="objective-totals"
       role="group"
     >
       {cards.map((c) => (
@@ -45,7 +47,7 @@ export function TimeseriesObjectiveCard({ stats, locale }: Props) {
   )
 }
 
-/** Les KPI du cumul d'objectif (drapeau, zones, crânes) : seuls ceux qui valent plus de zéro. */
+/** Les KPI du cumul d'objectif (drapeau, zones, crânes, VIP) : seuls ceux qui valent plus de zéro. */
 function pushObjectiveCards(
   cards: { label: string; value: string }[],
   stats: ObjectiveAggregate,
@@ -61,4 +63,11 @@ function pushObjectiveCards(
   if ((stats.zone_seconds ?? 0) > 0) cards.push({ label: t('timeseries.objectives.zone_time'), value: formatDurationMMSS(stats.zone_seconds) })
   if ((stats.skull_grabs ?? 0) > 0) cards.push({ label: t('timeseries.objectives.skull_grabs'), value: num(stats.skull_grabs!) })
   if ((stats.skull_carrier_seconds ?? 0) > 0) cards.push({ label: t('timeseries.objectives.skull_carrier_time'), value: formatDurationMMSS(stats.skull_carrier_seconds) })
+  // Éliminations liées à l'objectif, par mode (la courbe les réunit) puis les aides sur le VIP, comptées à part.
+  if ((stats.flag_carriers_killed ?? 0) > 0) cards.push({ label: t('timeseries.objectives.flag_carriers_killed'), value: num(stats.flag_carriers_killed!) })
+  if ((stats.flag_returners_killed ?? 0) > 0) cards.push({ label: t('timeseries.objectives.flag_returners_killed'), value: num(stats.flag_returners_killed!) })
+  if ((stats.zone_offensive_kills ?? 0) > 0) cards.push({ label: t('timeseries.objectives.zone_offensive_kills'), value: num(stats.zone_offensive_kills!) })
+  if ((stats.zone_defensive_kills ?? 0) > 0) cards.push({ label: t('timeseries.objectives.zone_defensive_kills'), value: num(stats.zone_defensive_kills!) })
+  if ((stats.skull_carriers_killed ?? 0) > 0) cards.push({ label: t('timeseries.objectives.skull_carriers_killed'), value: num(stats.skull_carriers_killed!) })
+  if ((stats.vip_assists ?? 0) > 0) cards.push({ label: t('timeseries.objectives.vip_assists'), value: num(stats.vip_assists!) })
 }

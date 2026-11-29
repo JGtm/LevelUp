@@ -720,7 +720,7 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 			func(titleSlug, gamertag string) string { return config.PlayerDBPath(cfg, titleSlug, gamertag) },
 			func(titleSlug string) platform_duckdb.SharedReader {
 				return playerresolve.SharedReaderForTitle(cfg, titleSlug)
-			})
+			}).WithLimit(cfg.HistoryLimitFor)
 		historySvc = service.NewHistorySyncService(cfg, historyRepo, autoSyncScheduler, func(titleSlug string) string {
 			if desc := titleRegistry.Get(titleSlug); desc != nil {
 				return desc.Name

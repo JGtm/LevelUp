@@ -81,6 +81,7 @@ export const SESSION_SECTION_ORDER: readonly SessionSectionKey[] = [
   'lives',
   'objective_balance',
   'objective_sheet',
+  'objective_kills',
   'equipment',
   'matches',
 ]
@@ -117,6 +118,7 @@ const KILLS_USAGE_KEYS: readonly SessionCardKey[] = [
   'lives',
   'objective_balance',
   'objective_sheet',
+  'objective_kills',
   'equipment',
 ]
 
@@ -165,6 +167,7 @@ const SESSION_SECTION_SUBGROUPS: Partial<Record<SessionSectionKey, SessionSubgro
   lives: 'lives',
   objective_balance: 'objectif',
   objective_sheet: 'objectif',
+  objective_kills: 'objectif',
   equipment: 'equipment',
 }
 
