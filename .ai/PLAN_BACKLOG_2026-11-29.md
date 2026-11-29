@@ -84,6 +84,9 @@ régénéré une fois ; CI de `release/v8.3.0` verte ; chaque changement visible
   films du poste pour leurs mesures, un seul à la fois sur toute la machine : chaque décodage passe par le lanceur
   `Scripts/dec-v170-recup/decode-solo.ps1` (verrou exclusif partagé, 4 Go libres exigés ; essayé le 2026-11-29 : un second
   lancement attend la fin du premier). Consignes : `.ai/annexes_backlog_1129/consignes_decodeur.md`.
+- **D-22 — morts sans trajet (2026-11-29, message du user : « je suis ok avec ta reco »).** Les corps que le film
+  n'écrit à aucune position (cause A de F4.1, 70 des 88 morts sans vie) restent comptés par
+  `coverage.tracks.bodiesWithoutPosition`, sans vie publiée ; pas de recherche dans l'état de création en v1.7.0.
 - **D-21 — gate 0 tranché par le user (2026-11-29, recommandations retenues).** B.3 : une courbe « éliminations liées à
   l'objectif par match à objectif », tous modes réunis, aides sur le VIP à part, détail par mode en tuiles de cumul.
   B.4 : dans Réglages, fiche de synchronisation, par titre (« Tout l'historique », « Depuis le… », « Les … derniers
@@ -314,7 +317,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       `220c00a6` 98 -> 99, `fb1a1a72` inchangé ; recompté par le pilote). Cause A `[!]` (70 des 88) : le corps existe mais le
       film n'écrit aucune position pour lui ; la position de départ est dans l'état de création, que le décodeur ne lit
       qu'en partie : compteur `coverage.tracks.bodiesWithoutPosition` ajouté, aucune vie publiée (R-3 : pas de vie sans
-      points, qui toucherait les lecteurs web). Le critère « 145 vies sur `fb1a1a72` » n'est pas atteignable (cause A).
+      points, qui toucherait les lecteurs web). Le critère « 145 vies sur `fb1a1a72` » n'est pas atteignable (cause A). Cause A laissée
+      comptée, sans vie publiée : accord du user le 2026-11-29 (D-22).
 - [x] F4.2 (S) « Vies publiées sans identité » sur 4 films du banc : compte par film et par occupant, absence de lecture ou
       état normal du jeu. Sous-piste `vies` : au parc, 1 466 vies sans nom, toutes dans 5 films sans section
       d'identification (état normal du format) ; l'alerte devient un avertissement qui nomme la cause dans ce seul cas.
