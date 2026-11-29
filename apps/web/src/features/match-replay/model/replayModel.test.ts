@@ -44,11 +44,11 @@ function doc() {
     ],
     tracks: [
       {
-        slot: 1, team: -1, xuid: 'me', startFrame: 0, endFrame: 2_000,
+        slot: 1, team: -1, xuid: 'me', startFrame: 0, endFrame: 2_000, endReason: 'deleted',
         points: [{ t: 0, x: 0, y: 0 }, { t: 2_000, x: 5, y: 5 }],
       },
       {
-        slot: 2, team: -1, xuid: 'adv', startFrame: 0, endFrame: 900,
+        slot: 2, team: -1, xuid: 'adv', startFrame: 0, endFrame: 900, endReason: 'released', releaseFrame: 901,
         points: [{ t: 0, x: 1, y: 1 }, { t: 900, x: 2, y: 2 }],
       },
     ],
@@ -115,13 +115,11 @@ describe('buildReplayModel — sans donnée, rien n’est inventé', () => {
     expect(m.scoreboard).toEqual([])
     expect(m.score).toBeNull()
     // LE FIL N'EST PAS VIDE POUR AUTANT, et c'est une mesure : sans kill de la base, il ne
-    // reste que les morts que le FILM date lui-même — les deux vies se ferment bien avant
-    // l'horizon du document (images 900 et 2 000 sur 2 999), donc deux lignes neutres.
+    // reste que les morts que le FILM prouve lui-même. Les deux vies se ferment bien avant l'horizon du document
+    // (images 900 et 2 000 sur 2 999), mais seule celle de « adv » finit par un lâcher de commande : le corps de « me »
+    // est supprimé encore commandé (fin de manche ou départ), ce que le film n'établit pas comme une mort.
     expect(m.feed.filter((e) => e.kill)).toEqual([])
-    expect(m.feed.map((e) => [e.death?.xuid, e.replayMs])).toEqual([
-      ['adv', 90_000],
-      ['me', 200_000],
-    ])
+    expect(m.feed.map((e) => [e.death?.xuid, e.replayMs])).toEqual([['adv', 90_000]])
     expect(m.t0Ms).toBe(0)
     // Le roster du film, lui, existe : il ne demande rien à la base.
     expect(m.players.map((p) => p.xuid)).toEqual(['me', 'adv'])

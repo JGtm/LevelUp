@@ -184,6 +184,15 @@ export interface ReplayDeath {
   proven: boolean
 }
 
+/**
+ * Une ligne « mort » sans tueur ne s'écrit que si le film la PROUVE (`proven`) ou en donne le type (`kind`). Une fin de vie
+ * que rien ne prouve (corps supprimé en fin de manche, départ suivi d'un retour) n'est pas dite : le fil n'affirme pas une
+ * mort que le film n'établit pas.
+ */
+export function isDeathLine(d: ReplayDeath): boolean {
+  return d.proven || d.kind !== ''
+}
+
 /** Le fil recalé : kills alignés, morts neutres, décalage appliqué. */
 export interface AlignedFeed {
   kills: ReplayKill[]
@@ -510,7 +519,7 @@ export function buildFeedEntries(
       death: null,
     })
   })
-  alignedFeed.deaths.forEach((d, i) => {
+  alignedFeed.deaths.filter(isDeathLine).forEach((d, i) => {
     entries.push({
       key: `d-${d.xuid}-${d.replayMs}-${i}`,
       replayMs: d.replayMs,

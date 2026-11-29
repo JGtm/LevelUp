@@ -379,8 +379,11 @@ describe('buildFeedEntries — rattachement des médailles', () => {
 describe('buildFeedEntries — avec document : pistes, morts neutres, une seule horloge', () => {
   const kills = [kill(2_500, 'k1', 'V'), kill(8_500, 'k2', 'V')]
 
-  it('assemble kills alignés ET morts neutres, triés chronologiquement', () => {
-    const entries = buildFeedEntries(kills, [], 0, docWithLives())
+  it('assemble kills alignés ET morts neutres PROUVÉES, triés chronologiquement', () => {
+    // W finit à la frame 50 (5 000 ms) : un compte à rebours de réapparition qui commence à la frame 52 prouve la mort.
+    const countdown = { filmIndex: 3, from: 52, to: 132, seconds: 8, startRead: true, endRead: true }
+    const doc = testReplayDoc({ ...docSpec(), roster: [{ xuid: 'W', filmIndex: 3, name: 'Wiski' }], respawnCountdowns: [countdown] })
+    const entries = buildFeedEntries(kills, [], 0, doc)
     expect(entries.map((e) => [e.replayMs, e.kill ? 'kill' : 'death'])).toEqual([
       [2_000, 'kill'],
       [5_000, 'death'],
@@ -493,4 +496,51 @@ describe('la preuve de mort d’une mort neutre', () => {
       expect(proven(spec(), path)).toEqual([['W', false]])
     })
   }
+})
+
+/**
+ * Le fil n'écrit une ligne « mort » que pour une fin de vie que le film PROUVE (lâcher de commande, compte à rebours) ou
+ * dont il donne le type : une fin de manche (corps supprimé encore commandé) ou un départ suivi d'un retour n'est pas
+ * une mort, et un document qui ne publie aucun signal ne prouve rien.
+ */
+describe('buildFeedEntries — aucune ligne « mort » non prouvée', () => {
+  const kills = [kill(2_500, 'k1', 'V'), kill(8_500, 'k2', 'V')]
+  const base = docSpec()
+  const avecFinDeW = (endReason?: string, releaseFrame?: number, over: Record<string, unknown> = {}) =>
+    testReplayDoc({
+      ...base,
+      originMs: 500,
+      roster: [{ xuid: 'W', filmIndex: 3, name: 'Wiski' }],
+      tracks: base.tracks.map((t) => (t.xuid === 'W' ? { ...t, endReason, releaseFrame } : t)),
+      ...over,
+    })
+  const morts = (doc: ReturnType<typeof testReplayDoc>) => buildFeedEntries(kills, [], 0, doc).filter((e) => e.death)
+
+  it('un corps supprimé encore commandé, sans compte à rebours (fin de manche) : aucune ligne', () => {
+    expect(morts(avecFinDeW('deleted'))).toEqual([])
+  })
+
+  it('un document qui ne publie aucun signal ne prouve rien : aucune ligne', () => {
+    expect(morts(avecFinDeW())).toEqual([])
+  })
+
+  it('un lâcher de commande à la fin de la vie : la ligne est écrite', () => {
+    expect(morts(avecFinDeW('released', 51)).map((e) => e.death?.xuid)).toEqual(['W'])
+  })
+
+  it('un compte à rebours de réapparition au début de la vie suivante : la ligne est écrite', () => {
+    const countdown = { filmIndex: 3, from: 52, to: 132, seconds: 8, startRead: true, endRead: true }
+    expect(morts(avecFinDeW('deleted', undefined, { respawnCountdowns: [countdown] })).map((e) => e.death?.xuid)).toEqual(['W'])
+  })
+
+  it('une fin sans preuve dont le document donne le type (chute, suicide) garde sa ligne', () => {
+    const chute = { xuid: 'W', feedMs: 5_500, kind: 'environment', img: '/s/env.png', tinted: true }
+    const lignes = morts(avecFinDeW('deleted', undefined, { neutralDeaths: [chute] }))
+    expect(lignes.map((e) => [e.death?.xuid, e.death?.kind])).toEqual([['W', 'environment']])
+  })
+
+  it('les kills et leur ordre ne changent pas : seule la ligne non prouvée disparaît', () => {
+    const entries = buildFeedEntries(kills, [], 0, avecFinDeW('deleted'))
+    expect(entries.map((e) => e.kill?.xuid)).toEqual(['k1', 'k2'])
+  })
 })
