@@ -103,8 +103,12 @@ func loadExistingHighlights(ctx context.Context, tx *sql.Tx, matchID string) (ex
 // highlightSurplus rend, dans l'ordre du lot, les lignes à insérer : celles qui dépassent ce que la base
 // porte déjà pour leur clé. Fonction pure.
 func highlightSurplus(events []HLEventCompletion, ex existingHighlight) []HLEventCompletion {
-	var out []HLEventCompletion
-	for _, i := range highlightSurplusIdx(events, ex) {
+	idx := highlightSurplusIdx(events, ex)
+	if len(idx) == 0 {
+		return nil
+	}
+	out := make([]HLEventCompletion, 0, len(idx))
+	for _, i := range idx {
 		out = append(out, events[i])
 	}
 	return out

@@ -30,6 +30,27 @@ const (
 	perToken429WarnCooldown = 30 * time.Second
 )
 
+// cooldownDuration rend la durée du cooldown global : max(Retry-After, backoff exponentiel sur
+// globalCooldown), planchée à globalCooldown et bornée à maxCooldown. cooldownMu tenu par l'appelant
+// (consecutive429).
+func (p *poolImpl) cooldownDuration(retryAfter time.Duration) time.Duration {
+	shift := p.consecutive429
+	if shift > maxBackoffShift {
+		shift = maxBackoffShift
+	}
+	dur := p.globalCooldown << shift
+	if retryAfter > dur {
+		dur = retryAfter
+	}
+	if dur < p.globalCooldown {
+		dur = p.globalCooldown // plancher : jamais sous le cooldown de base
+	}
+	if dur > maxCooldown {
+		dur = maxCooldown
+	}
+	return dur
+}
+
 // OnHTTPError signale une erreur HTTP (429/503) et déclenche un cooldown global.
 // Non-bloquant : tous les tokens sont marqués malsains et le refresher est suspendu.
 // retryAfter > 0 = durée du header Retry-After (prioritaire) ; sinon backoff
@@ -66,20 +87,7 @@ func (p *poolImpl) OnHTTPError(statusCode int, retryAfter time.Duration) {
 	// (pas dans la branche « ignoré pendant un cooldown plus long ») — sinon un
 	// burst de 429 concurrents sur-escaladerait le backoff jusqu'à maxCooldown.
 	honored := retryAfter > 0
-	shift := p.consecutive429
-	if shift > maxBackoffShift {
-		shift = maxBackoffShift
-	}
-	dur := p.globalCooldown << shift
-	if retryAfter > dur {
-		dur = retryAfter
-	}
-	if dur < p.globalCooldown {
-		dur = p.globalCooldown // plancher : jamais sous le cooldown de base
-	}
-	if dur > maxCooldown {
-		dur = maxCooldown
-	}
+	dur := p.cooldownDuration(retryAfter)
 	newUntil := time.Now().Round(0).Add(dur) // horloge murale, voir tokencache.cacheExpiryFor
 
 	// Déjà en cooldown : n'écraser QUE si le nouveau délai est plus tardif (un
