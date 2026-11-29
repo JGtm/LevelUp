@@ -57,10 +57,10 @@ export const FR_FRAMES = {
   back: 'Retour',
   sheet: 'Détails du match',
   orientationAuto: 'Auto',
-  orientationAutoHint: "Le plan se tourne tout seul quand il y gagne de la place à l'écran. Aucun choix n'est retenu pour cette carte.",
+  orientationAutoHint: 'La carte se tourne seule quand elle gagne de la place.',
   dimensionGroup: 'Dimension du rejeu',
   planFeed: 'Fil posé sur le plan',
-  planFeedHint: 'Les cinq dernières éliminations, posées en bas à gauche du plan.',
+  planFeedHint: 'Les cinq dernières éliminations, en bas à gauche du plan.',
 } satisfies FramesText
 
 export const EN_FRAMES = {
@@ -71,8 +71,8 @@ export const EN_FRAMES = {
   back: 'Back',
   sheet: 'Match details',
   orientationAuto: 'Auto',
-  orientationAutoHint: 'The map turns by itself when it gains room on screen. No choice is remembered for this map.',
+  orientationAutoHint: 'The map turns by itself when it gains room.',
   dimensionGroup: 'Replay dimension',
   planFeed: 'Feed on the map',
-  planFeedHint: 'The last five eliminations, laid over the bottom left of the map.',
+  planFeedHint: 'The last five eliminations, at the bottom left of the map.',
 } satisfies FramesText

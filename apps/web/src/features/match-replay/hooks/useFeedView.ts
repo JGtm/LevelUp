@@ -4,10 +4,9 @@
  * de la recomposer chacun de son côté.
  *
  * CE QU'ELLE COMPOSE. Le fil de la page (`entries`, jamais modifié : la frise et les effets de mort
- * le lisent entier) plus les lignes d'événement du document (objectifs, prises, véhicules), passé au
- * filtre APPLIQUÉ — le choix retenu dans le navigateur s'il est proposé pour ce match, Tout sinon —,
- * puis coupé à l'instant lu. Le filtre est une préférence partagée : tout affichage qui la lit suit
- * le choix fait dans un autre.
+ * le lisent entier) plus les lignes d'événement du document (objectifs, prises, véhicules), passé aux
+ * cases cochées du fil (une préférence retenue dans le navigateur, répliques comprises), puis coupé à l'instant lu. Les cases
+ * sont partagées : tout affichage qui les lit suit le choix fait dans un autre.
  *
  * L'ORDRE EST CELUI DU FIL : de la plus récente à la plus ancienne. Un affichage qui veut la plus
  * récente en bas renverse la liste ; il ne la refiltre pas.
@@ -23,11 +22,13 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayLocale } from '../i18n/i18n'
 import { withEventLines } from '../model/feedEventLines'
 import {
-  availableFeedFilters,
-  effectiveFeedFilter,
+  availableFeedCategories,
   filterFeedEntries,
-  type FeedFilterId,
-  type FeedFilterOption,
+  summarizeFeedCategories,
+  type FeedCategories,
+  type FeedCategoriesSummary,
+  type FeedCategoryId,
+  type FeedCategoryOption,
 } from '../model/feedFilterLogic'
 import { chatterShownFor } from '../model/chatterLines'
 import { feedAt, type ReplayFeedEntry } from '../model/killFeedLogic'
@@ -35,8 +36,8 @@ import { focusTargetOf } from '../model/killFocusLogic'
 import { NO_WEAPON_ICONS, type WeaponIconsByKey } from '../model/killSourceIcons'
 import { usePlaybackFocus, type PlaybackStore } from '../model/playbackStore'
 import type { HiddenPlayers } from '../model/playerPanelLogic'
-import { useFeedFilter } from '../settings/useFeedFilter'
-import { useChatterFeedLines } from './useChatterLines'
+import { useFeedCategories } from '../settings/useFeedCategories'
+import { useChatterLines } from './useChatterLines'
 import { useFeedEventEntries } from './useFeedEventEntries'
 
 export interface FeedViewInput {
@@ -60,12 +61,17 @@ export interface FeedViewInput {
 export interface FeedView {
   /** Les lignes visibles à l'instant lu, filtrées, de la plus récente à la plus ancienne. */
   lines: ReplayFeedEntry[]
-  /** Les filtres proposés pour ce match, avec leur nombre de lignes dans tout le match. */
-  options: FeedFilterOption[]
-  /** Le filtre appliqué, et le geste qui le change (et le retient). */
-  filter: FeedFilterId
-  chooseFilter: (id: FeedFilterId) => void
-  /** Vrai quand le filtre appliqué n'a AUCUNE ligne dans tout le match (et pas seulement à cet instant). */
+  /** Les cases proposées pour ce match, avec leur nombre de lignes dans tout le match. */
+  options: FeedCategoryOption[]
+  /** Les cases cochées, ce qu'en dit le titre, et les gestes qui les changent (et les retiennent). */
+  categories: FeedCategories
+  summary: FeedCategoriesSummary
+  toggleCategory: (id: FeedCategoryId) => void
+  /** Coche (ou décoche) toutes les cases proposées. */
+  setAllCategories: (on: boolean) => void
+  /** Aucune case cochée : le fil est vide par choix, pas faute de lignes. */
+  noneChecked: boolean
+  /** Vrai quand les cases cochées n'ont AUCUNE ligne dans tout le match (et pas seulement à cet instant). */
   matchHasNone: boolean
   /** La clé de la ligne mise en valeur, ou `null`. */
   selectedKey: string | null
@@ -84,22 +90,27 @@ export function useFeedView({
   hiddenPlayers = null,
 }: FeedViewInput): FeedView {
   const campIds = useMemo(() => allegiance.camps.map((c) => c.team), [allegiance])
-  const chatter = useChatterFeedLines(doc, locale)
+  const chatter = useChatterLines(doc, locale)
   const events = useFeedEventEntries(doc, locale, weaponIcons, campIds, chatter)
   const fullFeed = useMemo(() => withEventLines(entries, events), [entries, events])
-  const options = useMemo(() => availableFeedFilters(fullFeed), [fullFeed])
-  const [storedFilter, chooseFilter] = useFeedFilter()
-  const filter = effectiveFeedFilter(storedFilter, options)
+  const options = useMemo(() => availableFeedCategories(fullFeed), [fullFeed])
+  const { cats: categories, toggle: toggleCategory, setMany } = useFeedCategories()
+  const summary = useMemo(() => summarizeFeedCategories(options, categories), [options, categories])
+  const setAllCategories = useCallback(
+    (on: boolean) => setMany(options.filter((o) => o.available).map((o) => o.id), on),
+    [options, setMany],
+  )
+  const kept = useMemo(() => filterFeedEntries(fullFeed, categories), [fullFeed, categories])
   const shown = useMemo(() => {
-    const filtered = filterFeedEntries(fullFeed, filter)
     const chatterShown = chatterShownFor(hiddenPlayers)
     // Une réplique est à son joueur : masqué, il emporte sa ligne du fil (les autres lignes ne changent pas).
     return chatterShown
-      ? filtered.filter((e) => e.event?.family !== 'replies' || chatterShown({ xuid: e.event.xuid }))
-      : filtered
-  }, [fullFeed, filter, hiddenPlayers])
+      ? kept.filter((e) => e.event?.family !== 'replies' || chatterShown({ xuid: e.event.xuid }))
+      : kept
+  }, [kept, hiddenPlayers])
   const lines = useMemo(() => feedAt(shown, nowMs), [shown, nowMs])
-  const matchHasNone = (options.find((o) => o.id === filter)?.count ?? 0) === 0
+  const noneChecked = summary.kind === 'none'
+  const matchHasNone = kept.length === 0
 
   const selectedKey = usePlaybackFocus(playbackStore)?.entryKey ?? null
   const selectable = playbackStore !== undefined && doc != null
@@ -113,5 +124,8 @@ export function useFeedView({
     [playbackStore, doc],
   )
 
-  return { lines, options, filter, chooseFilter, matchHasNone, selectedKey, select: selectable ? select : null }
+  return {
+    lines, options, categories, summary, toggleCategory, setAllCategories, noneChecked, matchHasNone, selectedKey,
+    select: selectable ? select : null,
+  }
 }

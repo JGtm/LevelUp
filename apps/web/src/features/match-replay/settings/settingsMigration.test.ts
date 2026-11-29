@@ -1,7 +1,8 @@
 /**
  * settingsMigration.test.ts — LA REPRISE DES PRÉFÉRENCES D'AVANT, ancien état -> nouvel état : valeurs absentes,
  * invalides, clé du préréglage, idempotence. Les clés des réglages ne changent pas de nom : seul ce qui change de
- * sens est repris (les traces des vies que le préréglage allumait d'office, le groupe « Vies » qui ne se replie plus).
+ * sens est repris (les traces des vies que le préréglage allumait d'office, le groupe « Vies » qui ne se replie plus, le filtre
+ * unique du fil devenu des cases, les réglages retirés).
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -97,12 +98,112 @@ describe('le groupe « Vies » ne se replie plus', () => {
   })
 })
 
+describe('le filtre unique du fil devient des cases à cocher', () => {
+  const cases = () => ['kills', 'objectives', 'pickups', 'vehicles', 'medals', 'assists'].map((c) => get(`replay-feed-cat-${c}`))
+
+  it('aucun filtre retenu : rien n’est écrit, toutes les cases restent cochées par défaut', () => {
+    migrateReplayPreferences()
+    expect(cases()).toEqual([null, null, null, null, null, null])
+  })
+
+  it('« Tout » laisse toutes les cases cochées, et l’ancienne clé disparaît', () => {
+    set('replay-feed-filter', 'tout')
+    migrateReplayPreferences()
+    expect(cases()).toEqual(['true', 'true', 'true', 'true', 'true', 'true'])
+    expect(get('replay-feed-filter')).toBeNull()
+  })
+
+  it.each([
+    ['kills', ['true', 'false', 'false', 'false', 'false', 'false']],
+    ['objectives', ['false', 'true', 'false', 'false', 'false', 'false']],
+    ['pickups', ['false', 'false', 'true', 'false', 'false', 'false']],
+    ['vehicles', ['false', 'false', 'false', 'true', 'false', 'false']],
+    ['medals', ['false', 'false', 'false', 'false', 'true', 'false']],
+    ['assists', ['false', 'false', 'false', 'false', 'false', 'true']],
+    ['replies', ['false', 'false', 'false', 'false', 'false', 'false']],
+  ])('une famille isolée (%s) ne laisse cochée que sa case, et l’ancienne clé disparaît', (filter, expected) => {
+    set('replay-feed-filter', filter)
+    migrateReplayPreferences()
+    expect(cases()).toEqual(expected)
+    expect(get('replay-feed-filter')).toBeNull()
+  })
+
+  it('« Répliques » ne touche pas à « Lignes dans le fil », qui est l’autre nom de la case Répliques', () => {
+    set('replay-feed-filter', 'replies')
+    migrateReplayPreferences()
+    expect(get('replay-show-chatter-feed')).toBeNull()
+  })
+
+  it('ne réécrit jamais une case déjà posée', () => {
+    set('replay-feed-filter', 'kills')
+    set('replay-feed-cat-pickups', 'true')
+    migrateReplayPreferences()
+    expect(get('replay-feed-cat-pickups')).toBe('true')
+    expect(get('replay-feed-cat-vehicles')).toBe('false')
+  })
+
+  it('une valeur que l’ancien filtre n’a jamais portée est ignorée, et sa clé effacée', () => {
+    set('replay-feed-filter', 'inconnu')
+    migrateReplayPreferences()
+    expect(cases()).toEqual([null, null, null, null, null, null])
+    expect(get('replay-feed-filter')).toBeNull()
+  })
+
+  it('un navigateur déjà repris par la version 2 est repris aussi, sans rejouer les traces des vies', () => {
+    set(PREFS_VERSION_KEY, '2')
+    set('replay-feed-filter', 'objectives')
+    set(VIEW_ACTIVE_KEY, 'combat')
+    layers(COMBAT_ON)
+    migrateReplayPreferences()
+    expect(get('replay-feed-cat-objectives')).toBe('true')
+    expect(get('replay-feed-cat-kills')).toBe('false')
+    expect(get('replay-show-deaths')).toBeNull()
+    expect(get(PREFS_VERSION_KEY)).toBe('3')
+  })
+})
+
+describe('les réglages retirés', () => {
+  it('perdent leur clé : familles de répliques, fréquence et objets non identifiés', () => {
+    for (const key of [
+      'replay-chatter-family-enemy', 'replay-chatter-family-shields', 'replay-chatter-family-squad-down',
+      'replay-chatter-family-praise', 'replay-chatter-family-other', 'replay-chatter-frequency', 'replay-show-unnamed-placements',
+    ]) set(key, 'false')
+    set('replay-show-aim', 'false')
+    migrateReplayPreferences()
+    expect(window.localStorage.length).toBe(2)
+    expect(get('replay-show-aim')).toBe('false')
+    expect(get(PREFS_VERSION_KEY)).toBe('3')
+  })
+
+  it('une vue enregistrée qui les porte est lue sans erreur : le réglage retiré est ignoré, l’ancien filtre se lit en cases', () => {
+    set(VIEWS_KEY, JSON.stringify([{
+      id: 'v1', name: 'Ancienne', mode: null,
+      values: { aim: false, famEnemy: false, chatterFreq: 'rare', placeUnnamed: true, volume: 0.3, feedFilter: 'medals' },
+    }]))
+    const [view] = readViewsState().views
+    expect(view.name).toBe('Ancienne')
+    expect(view.values).toEqual({
+      aim: false, feedKills: false, feedObjectives: false, feedPickups: false, feedVehicles: false, feedMedals: true, feedAssists: false,
+    })
+  })
+
+  it('une vue enregistrée qui ne porte que des réglages retirés reste une vue valide', () => {
+    set(VIEWS_KEY, JSON.stringify([{ id: 'v2', name: 'Vide', mode: null, values: { famEnemy: false, volume: 1, thinBar: true } }]))
+    expect(readViewsState().views).toEqual([{ id: 'v2', name: 'Vide', mode: null, values: {} }])
+  })
+
+  it('une épingle qui porte un réglage retiré est écartée, sans erreur', () => {
+    set(PINS_KEY, JSON.stringify(['aim', 'famEnemy', 'placeUnnamed', 'volume', 'feedFilter', 'chatterFreq', 'zones']))
+    expect(readPinnedSettings()).toEqual(['aim', 'zones'])
+  })
+})
+
 describe('la reprise est idempotente', () => {
   it('écrit sa marque de version, et ne touche plus à rien ensuite', () => {
     set(VIEW_ACTIVE_KEY, 'combat')
     layers(COMBAT_ON)
     migrateReplayPreferences()
-    expect(get(PREFS_VERSION_KEY)).toBe('2')
+    expect(get(PREFS_VERSION_KEY)).toBe('3')
     // Le lecteur éteint les morts : un second passage ne les rallume pas.
     set('replay-show-deaths', 'false')
     set('replay-lives-group-open', 'true')
@@ -114,7 +215,7 @@ describe('la reprise est idempotente', () => {
   it('sur un navigateur neuf : ne crée que sa marque', () => {
     migrateReplayPreferences()
     expect(window.localStorage.length).toBe(1)
-    expect(get(PREFS_VERSION_KEY)).toBe('2')
+    expect(get(PREFS_VERSION_KEY)).toBe('3')
   })
 
   it('la clé du préréglage reste lue telle quelle par la mémoire des vues', () => {

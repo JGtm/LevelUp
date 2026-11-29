@@ -12,9 +12,11 @@ interface SondeProps {
   open: boolean
   setOpen: (open: boolean) => void
   activeIndex?: number
+  /** Un raccourci (rôle `menuitem`) avant les cases, comme « Tout » et « Aucune ». */
+  withShortcut?: boolean
 }
 
-function Sonde({ open, setOpen, activeIndex = 1 }: SondeProps) {
+function Sonde({ open, setOpen, activeIndex = 1, withShortcut = false }: SondeProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const { onMenuKeyDown, onTriggerKeyDown } = useFeedFilterMenuKeys({ open, setOpen, menuRef, triggerRef })
@@ -23,8 +25,9 @@ function Sonde({ open, setOpen, activeIndex = 1 }: SondeProps) {
       <button ref={triggerRef} data-testid="declencheur" onKeyDown={onTriggerKeyDown} />
       {open && (
         <div ref={menuRef} role="menu" data-testid="menu" onKeyDown={onMenuKeyDown}>
+          {withShortcut && <button role="menuitem" data-testid="tout" />}
           {['a', 'b', 'c'].map((id, i) => (
-            <button key={id} role="menuitemradio" aria-checked={i === activeIndex} data-testid={id} />
+            <button key={id} role="menuitemcheckbox" aria-checked={i === activeIndex} data-testid={id} />
           ))}
         </div>
       )}
@@ -55,22 +58,33 @@ describe('nextMenuIndex', () => {
 })
 
 describe('useFeedFilterMenuKeys', () => {
-  it('à l’ouverture, le focus va à l’entrée active, à la première sinon', () => {
+  it('à l’ouverture, le focus va à la première case, cochée ou non', () => {
     const { rerender } = render(<Sonde open={false} setOpen={vi.fn()} />)
     rerender(<Sonde open setOpen={vi.fn()} />)
-    expect(screen.getByTestId('b')).toHaveFocus()
+    expect(screen.getByTestId('a')).toHaveFocus()
     rerender(<Sonde open={false} setOpen={vi.fn()} activeIndex={-1} />)
     rerender(<Sonde open setOpen={vi.fn()} activeIndex={-1} />)
     expect(screen.getByTestId('a')).toHaveFocus()
+  })
+
+  it('les raccourcis du menu (rôle menuitem) se parcourent aux flèches avec les cases, et le focus d’ouverture reste à la première case', () => {
+    render(<Sonde open setOpen={vi.fn()} withShortcut />)
+    const menu = screen.getByTestId('menu')
+    expect(screen.getByTestId('a')).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'ArrowUp' })
+    expect(screen.getByTestId('tout')).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'End' })
+    expect(screen.getByTestId('c')).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'Home' })
+    expect(screen.getByTestId('tout')).toHaveFocus()
   })
 
   it('les flèches haut et bas déplacent le focus en boucle, Début et Fin vont aux extrémités', () => {
     render(<Sonde open setOpen={vi.fn()} />)
     const menu = screen.getByTestId('menu')
     fireEvent.keyDown(menu, { key: 'ArrowDown' })
-    expect(screen.getByTestId('c')).toHaveFocus()
-    fireEvent.keyDown(menu, { key: 'ArrowDown' })
-    expect(screen.getByTestId('a')).toHaveFocus()
+    expect(screen.getByTestId('b')).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'ArrowUp' })
     fireEvent.keyDown(menu, { key: 'ArrowUp' })
     expect(screen.getByTestId('c')).toHaveFocus()
     fireEvent.keyDown(menu, { key: 'Home' })

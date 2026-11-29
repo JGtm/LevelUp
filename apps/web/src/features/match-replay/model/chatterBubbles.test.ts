@@ -30,7 +30,7 @@ describe('chatterAlpha', () => {
 })
 
 function line(frame: number, xuid: string, key = `k${frame}${xuid}`): ChatterLine {
-  return { key, frame, xuid, sound: 's', family: 'enemy', text: key, voice: null, count: 1 }
+  return { key, frame, xuid, sound: 's', family: 'enemy', text: key, voice: null }
 }
 
 describe('liveChatter', () => {

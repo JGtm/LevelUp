@@ -271,7 +271,7 @@ export function ReplayCanvas({
   const orientation = useReplayOrientation(mapId)
   const {
     showAim, showZones, showTrail, showHeatmap, heatmapMode, heatmapSpan,
-    showShotFx, showKillFx, showPlacements, showUnnamedPlacements, showDroppedPlacements,
+    showShotFx, showKillFx, showPlacements, showDroppedPlacements,
     showWeaponPads, showGroundWeapons, showGroundWeaponsSpecialOnly, showGroundWeaponsStarting, showModeObjectives, showFlagCarries, showVipCrown, showSkullCarrier, showBombCarrier, showVehicles, backgroundStyle, speed: multiplier,
     markerColors,
   } = settings
@@ -451,7 +451,6 @@ export function ReplayCanvas({
   // d'autre — plus de garde de mode par-dessus (2026-08-20).
   const placements = useReplayPlacements({
     doc, view: canvasView, frameRef, enabled: showPlacements,
-    showUnnamed: showUnnamedPlacements,
     showDropped: showDroppedPlacements,
     focusFilter: focusShown,
   })

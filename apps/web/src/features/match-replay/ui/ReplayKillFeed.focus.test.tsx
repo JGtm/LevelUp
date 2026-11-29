@@ -23,7 +23,7 @@ import { filmAllegianceOf } from '@/lib/replay/filmAllegiance'
 
 import { buildFeedEntries } from '../model/killFeedLogic'
 import { createPlaybackStore, type PlaybackStore } from '../model/playbackStore'
-import { FEED_FILTER_KEY } from '../settings/replayPreferences'
+import { resetFeedCategories, showOnlyFeed } from '../test/feedCategoriesFixtures'
 import { testReplayDoc } from '../test/testDoc'
 import { ReplayKillFeed } from './ReplayKillFeed'
 
@@ -86,8 +86,8 @@ function renderFeed(over: { store?: PlaybackStore | null; doc?: typeof DOC | nul
   return { store, ...view }
 }
 
-beforeEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
-afterEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
+beforeEach(resetFeedCategories)
+afterEach(resetFeedCategories)
 
 describe('quelles lignes sont cliquables', () => {
   it('chaque ligne de frag est un bouton à état (aria-pressed), les autres lignes non', () => {
@@ -217,7 +217,7 @@ describe('le clavier et la souris', () => {
 
 describe('le filtre du lot 1 reste intact', () => {
   it('une ligne affichée par un filtre se clique pareil', () => {
-    window.localStorage.setItem(FEED_FILTER_KEY, 'kills')
+    showOnlyFeed('kills')
     const { store } = renderFeed()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     fireEvent.click(screen.getAllByRole('button', { pressed: false })[0])

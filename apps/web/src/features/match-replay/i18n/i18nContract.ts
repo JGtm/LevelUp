@@ -10,7 +10,7 @@
  * LA PARITÉ FR/EN RESTE TENUE PAR LE TYPAGE : `Record<ReplayLocale, ReplayText>` dans
  * `i18n.ts` refuse toute langue à laquelle il manque un champ.
  */
-import type { FeedFilterId } from '../model/feedFilterLogic'
+import type { FeedCategoryId } from '../model/feedFilterLogic'
 import type { ObjectiveFeedStat } from '../model/objectiveFeedLogic'
 import type { FeedLinesText } from './feedLines.i18n'
 import type { EquipmentUsageText } from './equipmentUsage.i18n'
@@ -146,14 +146,20 @@ export interface ReplayText {
   keySpace: string
   /** Kill feed synchronisé sur l'horloge du rejeu. */
   /**
-   * Le MENU DU FIL : le titre est le bouton qui ouvre la liste des filtres, et porte le nom du
-   * filtre actif. Un libellé par filtre (`FeedFilterId`) ; le typage refuse un filtre sans nom.
+   * Le MENU DU FIL : le titre est le bouton qui ouvre la liste des cases à cocher, et dit ce qui est coché (« Tout »,
+   * « Aucune » ou « n sur m »). Un libellé par catégorie (`FeedCategoryId`) ; le typage refuse une catégorie sans nom.
    */
-  feedFilterLabel: Record<FeedFilterId, string>
-  /** Nom accessible du menu de filtre du fil (déclencheur et liste). */
+  feedFilterLabel: Record<FeedCategoryId, string>
+  /** Nom accessible du menu des catégories du fil (déclencheur et liste). */
   feedFilterMenuLabel: string
-  /** Séparateur du menu, avant les familles proposées en plus de Tout / Éliminations / Objectifs. */
-  feedFilterMoreHeading: string
+  feedFilterTitle: string
+  /** L'en-tête de la liste, et ses deux raccourcis : tout cocher, tout décocher (ils servent aussi de mots du titre). */
+  feedFilterHeading: string
+  feedFilterAll: string
+  feedFilterNone: string
+  feedFilterSomeFmt: (on: number, total: number) => string
+  /** Pourquoi une case reste grisée : le match n'a aucune ligne de cette famille. */
+  feedFilterUnavailable: Record<'objectives' | 'replies', string>
   /**
    * LES DEUX ÉTATS VIDES DU FIL, DEUX TEXTES (le bloc vide en pointillé du projet). « Rien à cet
    * instant » : le match a des lignes pour ce filtre, mais plus tard dans la lecture. « Aucune
@@ -164,6 +170,9 @@ export interface ReplayText {
   killFeedEmptyHint: string
   feedEmptyMatch: string
   feedEmptyMatchHint: string
+  /** Aucune case cochée : le fil est vide par choix. */
+  feedNoneChecked: string
+  feedNoneCheckedHint: string
   /**
    * L'action d'une ligne d'OBJECTIF, après le nom du joueur : un libellé pour CHAQUE action de la
    * liste fermée du décodeur (`ObjectiveFeedStat`, tenue par un garde-rail qui relit `named.go`).
@@ -305,7 +314,6 @@ export interface ReplayText {
    * trouver derrière : les préréglages de calques, puis les calques, les effets, la chaleur, la
    * couleur des points et le son.
    */
-  viewButton: string
   viewClose: string
   /**
    * LE MODE PLEIN ÉCRAN (bouton de la barre de lecture : le plein écran du système ; la touche F ouvre le Cinéma) : un bouton à état, comme
@@ -359,11 +367,10 @@ export interface ReplayText {
   layerTrailHint: string
   layerShotFx: string
   layerShotFxHint: string
-  layerShotFxCoverage: string
   layerKillFx: string
   layerKillFxHint: string
   /**
-   * POSES D'ÉQUIPEMENT (schéma 10) : le calque, sa bascule d'objets non identifiés, et les
+   * POSES D'ÉQUIPEMENT (schéma 10) : le calque et les
    * NOMS des familles que le calque sait dessiner. Les clés de `placementFamily` sont les
    * RÈGLES DE RENDU (`PlacementKind`), pas les familles du document : deux familles qui
    * partageraient un tracé partageraient son libellé, et une famille que le calque ne dessine
@@ -374,9 +381,9 @@ export interface ReplayText {
    * fiches : « traqueur de menaces » (rang 12), « champ de réparation » (rang 23),
    * « translocateur quantique » (rang 11) dont la BALISE est l'objet posé.
    *
-   * LA RÈGLE `unnamed` N'Y FIGURE PAS : c'est le défaut du serveur, dessiné en point neutre et
-   * nommé par `placementUnnamedLabel`. Le garde-rail `placementFamily.guard.test.ts` tient
-   * cette liste alignée sur `PLACEMENT_RENDER` (calque) et sur `equipmentFamilies` (Go).
+   * LA FAMILLE `other` N'Y FIGURE PAS : c'est le défaut du serveur, jamais dessiné. Le garde-rail
+   * `placementFamily.guard.test.ts` tient cette liste alignée sur `PLACEMENT_RENDER` (calque) et sur
+   * `equipmentFamilies` (Go).
    */
   layerPlacements: string
   layerPlacementsHint: string
@@ -388,10 +395,8 @@ export interface ReplayText {
    */
   layerPlacementsDropped: string
   layerPlacementsDroppedHint: string
-  layerPlacementsUnnamed: string
-  layerPlacementsUnnamedHint: string
   placementFamily: Record<'wall' | 'sensor' | 'rift' | 'shroud' | 'seeker' | 'field', string>
-  /** Ce que dit le point neutre d'un objet dont la nature n'est pas établie. */
+  /** Le nom d'un objet d'équipement dont la nature n'est pas établie (la section d'usage de l'équipement le nomme ; la carte ne le dessine pas). */
   placementUnnamedLabel: string
   /** Ligne « posé par <joueur> » de l'infobulle ; le poseur est une MESURE (proximité). */
   placementOwnerFmt: (name: string) => string

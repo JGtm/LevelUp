@@ -51,7 +51,6 @@ export const FR_TEXT = {
   speedMuted: 'son coupé',
   keySpace: 'Espace',
   feedFilterLabel: {
-    tout: 'Tout',
     kills: 'Éliminations',
     objectives: 'Objectifs',
     pickups: 'Armes et bonus',
@@ -60,12 +59,22 @@ export const FR_TEXT = {
     assists: 'Assistances',
     replies: 'Répliques',
   },
-  feedFilterMenuLabel: 'Filtrer le fil',
-  feedFilterMoreHeading: 'Proposées en plus',
+  feedFilterMenuLabel: 'Catégories du fil',
+  feedFilterTitle: 'Fil',
+  feedFilterHeading: 'Catégories affichées',
+  feedFilterAll: 'Tout',
+  feedFilterNone: 'Aucune',
+  feedFilterSomeFmt: (on, total) => `${on} sur ${total}`,
+  feedFilterUnavailable: {
+    objectives: 'Ce match n’a pas de ligne d’objectif.',
+    replies: 'Ce match n’a pas de répliques.',
+  },
   killFeedEmpty: 'Rien à cet instant du match.',
-  killFeedEmptyHint: 'Ce filtre a des lignes plus loin dans le match : elles apparaissent au fil de la lecture.',
+  killFeedEmptyHint: 'Ces catégories ont des lignes plus loin dans le match : elles apparaissent au fil de la lecture.',
   feedEmptyMatch: 'Aucune entrée pour ce match',
-  feedEmptyMatchHint: "Ce match n'a aucune ligne pour ce filtre.",
+  feedEmptyMatchHint: "Ce match n'a aucune ligne pour ces catégories.",
+  feedNoneChecked: 'Aucune catégorie cochée',
+  feedNoneCheckedHint: 'Cochez une catégorie dans le menu du titre du fil.',
   feedObjectiveAction: {
     flag_captures: 'a capturé le drapeau',
     flag_capture_assists: 'a aidé à capturer le drapeau',
@@ -125,8 +134,7 @@ export const FR_TEXT = {
   presenceJoinedDerivedHint: 'Arrivée tardive déduite des vies du film.',
   presenceLeftDerivedHint: 'Départ ou élimination définitive, déduit des vies du film.',
   sound: 'Son',
-  soundHint:
-    "Sons d'armes sur les éliminations, les lancers de grenade et les activations d'équipement, coupés à la seconde. Une arme sans son enregistré reste muette. Coupé par défaut.",
+  soundHint: 'Les sons d’armes, de grenades et d’équipements.',
   soundVolume: 'Volume des sons',
   soundVolumeMutedHint:
     'Son coupé : le volume est à zéro. Rallumer le son rend le niveau réglé précédemment.',
@@ -145,15 +153,13 @@ export const FR_TEXT = {
     "L'enregistrement filme le rejeu tel qu'il défile : changer de vitesse ou déplacer le curseur se voit dans le fichier. Démarrer relance la lecture si elle est en pause ; mettre en pause ou laisser le film finir arrête l'enregistrement et télécharge le clip.",
   // « REC » et « Arrêter » : la convention des lecteurs, identique dans les deux langues
   // pour la première — c'est le mot qu'on cherche du regard sur un bouton d'enregistrement.
-  viewButton: 'Vue',
-  viewClose: 'Fermer la vue',
+  viewClose: 'Fermer les réglages',
   fullscreenEnter: 'Plein écran',
   fullscreenExit: 'Quitter le plein écran',
   autoPlay: 'Lecture automatique',
   autoPlayHint: "Lance le rejeu tout seul à l'ouverture d'un match.",
   layerAim: 'Visée',
-  layerAimHint:
-    "Cône de regard : la direction où le joueur regarde, décodée du même enregistrement que la position. Le jeu ne la retransmet que lorsqu'elle change : une mesure ancienne pâlit au lieu de disparaître, et rien n'est dessiné au-delà de cinq secondes. Un trait court se pose à la POINTE du cône quand la visée n'est pas à plat : vers l'extérieur si le joueur lève la tête, vers l'intérieur s'il pique. Le cône raccourcit dans les deux cas — sa longueur seule ne les distinguerait pas.",
+  layerAimHint: 'Le cône de regard de chaque joueur.',
   zoomGroup: 'Cadrage de la carte',
   zoomIn: 'Grossir (+ ou molette)',
   zoomOut: 'Réduire (− ou molette)',
@@ -164,37 +170,24 @@ export const FR_TEXT = {
   panLeft: 'Déplacer vers la gauche (Maj + flèche gauche)',
   panRight: 'Déplacer vers la droite (Maj + flèche droite)',
   layerZones: 'Zones nommées',
-  layerZonesHint:
-    'Zones nommées officielles de la carte, extraites du jeu. Les grandes zones pavent le terrain ; les contours pointillés sont des étages imbriqués.',
+  layerZonesHint: 'Les zones nommées de la carte, avec leur nom.',
   layerBackground: 'Fond',
   layerBackgroundRender: 'Rendu',
-  layerBackgroundRenderHint: 'Le fond de la carte, en image rendue.',
+  layerBackgroundRenderHint: 'Le fond en image rendue.',
   layerBackgroundPlan: 'Plan',
-  layerBackgroundPlanHint:
-    'La vue plan à hauteurs : silhouette du sol teintée par altitude, murs, étages recouverts en pointillé. Le choix vaut pour toutes les cartes et toutes les vues 2D.',
+  layerBackgroundPlanHint: 'La silhouette du sol et les murs.',
   orientationTitle: 'Orientation',
-  orientationHint:
-    "Tourne la carte par quarts de tour, dans le sens des aiguilles d'une montre. Le choix est retenu pour cette carte.",
+  orientationHint: 'Tourne la carte par quarts de tour, retenu pour cette carte.',
   layerTrail: 'Traînée',
-  layerTrailHint:
-    "Les sept dernières secondes parcourues, derrière chaque marqueur. L'opacité monte vers la tête : la trace la plus visible est celle de l'instant, et c'est ce qui donne le sens du déplacement.",
+  layerTrailHint: 'Les sept dernières secondes derrière chaque point.',
   layerShotFx: 'Effets de tirs',
-  layerShotFxHint:
-    'Éclair de bouche sur chaque tir décodé, dans la teinte de la décharge (cinétique, plasma, énergie).',
-  layerShotFxCoverage:
-    "Un tir s'affiche lorsqu'il applique un dégât.",
+  layerShotFxHint: 'Un éclair de bouche à chaque tir qui touche.',
   layerKillFx: 'Effets de mort',
-  layerKillFxHint:
-    "Trait orienté du tueur vers la victime, à l'instant de l'élimination. Allumé par défaut.",
+  layerKillFxHint: 'Un trait du tueur vers la victime à l’élimination.',
   layerPlacements: 'Équipements posés',
-  layerPlacementsHint:
-    "Les objets qu'un joueur a DÉPLOYÉS en cours de vie : mur de protection, capteur de menaces, traqueur de menaces, écran occultant, balise du translocateur quantique, champ de réparation. La BALISE est le point de retour que pose le translocateur quantique — ce n'est pas le marquage d'un ennemi, que le jeu appelle « ping ». Le champ de réparation porte une croix qui respire : elle dit que l'objet soigne, elle ne compte rien — le film ne publie aucune cadence de soin, et son cercle pointillé garde la réserve sur sa portée. Ce que la mesure classe autrement ne se dessine pas — près de neuf poses sur dix sont en réalité l'équipement et les grenades qu'un joueur lâche en mourant, et ce n'est pas un usage. Le capteur, le traqueur, l'écran occultant et le champ de réparation se dessinent là où l'objet s'est posé, lu dans son vol (l'écran, là où naît sa bulle quand le film l'écrit) ; un objet dont le film ne donne pas le lieu de repos ne se dessine pas. Le film écrit la suppression du capteur, du champ de réparation et du mur, et celle de la bulle de l'écran occultant : ils restent affichés jusqu'à cette suppression (de l'atterrissage pour le capteur et le champ, de la pose pour le mur, de la naissance de la bulle pour l'écran). Sans suppression lue, le capteur se tient à ses 15 s officielles, le mur à environ douze secondes et demie et l'écran à 7,5 s. Le film ne date rien d'autre : les autres poses restent affichées jusqu'à la fin du rejeu. L'arc du mur est orienté par le regard du poseur ; quand la pose ne porte pas ce cap (un peu plus d'une fois sur huit), il suit la dernière direction de déplacement du poseur, et à défaut sa dernière visée connue — un arc déduit se trace alors en pointillé. Le capteur balaie sa portée toutes les 1,8 s — chiffres officiels du jeu, le film n'en porte aucun — et marque brièvement les adversaires du poseur qui s'y trouvent au passage de l'onde ; le traqueur, lui, n'émet qu'une seule impulsion.",
+  layerPlacementsHint: 'Mur, capteur, traqueur, écran occultant, faille et champ de réparation.',
   layerPlacementsDropped: 'Objets lâchés',
-  layerPlacementsDroppedHint:
-    "Les objets de PUISSANCE qu'un joueur laisse au sol en mourant : power-ups (surbouclier, camouflage) et équipements déployables (mur de protection, capteur, traqueur, balise, champ de réparation). Ils sont RAMASSABLES — savoir qu'ils traînent change la lecture de l'échange suivant. Un anneau pointillé et atténué, jamais la forme de l'objet actif : au sol, l'objet n'exerce ni portée ni effet. Les grenades et les capacités lâchées restent hors carte : elles représentent près de neuf poses sur dix et ne diraient rien du terrain. Allumé par défaut.",
-  layerPlacementsUnnamed: 'Objets non identifiés',
-  layerPlacementsUnnamedHint:
-    "Les objets d'équipement que la mesure situe sans pouvoir les nommer : un point neutre, sans forme empruntée aux familles nommées. Ceux-là s'affichent quelle que soit leur origine — on cherche justement à voir ce qu'on ne sait pas nommer. Éteint par défaut.",
+  layerPlacementsDroppedHint: 'Les bonus et équipements lâchés à la mort.',
   placementFamily: {
     wall: 'Mur de protection',
     sensor: 'Capteur de menaces',
@@ -209,18 +202,15 @@ export const FR_TEXT = {
   placementDroppedOwnerFmt: (name) => `Lâché par ${name}`,
   placementDroppedAtFmt: (clock) => `Au sol depuis ${clock}`,
   layerWeaponPads: "Emplacements d'arme",
-  layerWeaponPadsHint:
-    "Les endroits où une arme réapparaît au fil du match : l'arme y est dessinée en grand quand elle change une partie (fusil de précision, épée, marteau, roquettes, empaleur, crémateur, surbouclier, camouflage), en petit sinon. Socle au sol et râtelier mural partagent le même dessin. Après un ramassage, l'emplacement s'atténue pendant une vingtaine de secondes. Un compte à rebours accompagne la réapparition de l'arme.",
+  layerWeaponPadsHint: 'Les socles et râteliers où les armes réapparaissent.',
   padEquipmentFamily: {
     powerup_overshield: 'Surbouclier',
     powerup_camo: 'Camouflage actif',
   },
   layerModeObjectives: 'Objectifs du mode',
-  layerModeObjectivesHint:
-    "Zones et points d'objectif du mode joué (collines, bases, zones de capture, socles et points de livraison), aux couleurs des camps. Les anneaux autour d'un point et les contours autour d'une zone indiquent l'étage, comme pour les joueurs : plus il y en a, plus c'est haut.",
+  layerModeObjectivesHint: 'Bases, zones de capture et points de livraison, aux couleurs des camps.',
   layerFlagCarries: 'Drapeaux',
-  layerFlagCarriesHint:
-    "La vie des drapeaux de capture, lue dans le film : porté (le drapeau suit son porteur image par image), au sol à sa dernière position, ou à sa base. La base garde un drapeau atténué tant que le sien est ailleurs. Un portage qui court jusqu'à la fin du film s'affiche atténué lui aussi.",
+  layerFlagCarriesHint: 'La vie des drapeaux : pris, porté, lâché, rendu.',
   flagSide: {
     ally: 'Drapeau allié',
     enemy: 'Drapeau adverse',
@@ -238,23 +228,17 @@ export const FR_TEXT = {
   flagOpenNote:
     "Ce portage court jusqu'à la fin du film.",
   layerVipCrown: 'VIP',
-  layerVipCrownHint:
-    "La couronne du VIP courant, lue dans le film : chaque désignation ouvre une période de port, fermée par la mort du VIP ou la désignation suivante. La couronne suit son porteur image par image. Un port dont RIEN ne date la fin s'affiche atténué : son intervalle court jusqu'à la fin du film — c'est une borne haute, pas une mesure.",
+  layerVipCrownHint: 'La couronne du VIP courant.',
   layerSkullCarrier: 'Porteur du crâne',
-  layerSkullCarrierHint:
-    "Qui porte le crâne d'Oddball, lu dans le film : le porteur est le joueur dont les tics de score de mode montent, un train de tics étant une période de portage. Le crâne suit son porteur image par image. Un portage dont RIEN ne date la fin s'affiche atténué : son intervalle court jusqu'à la fin du film — c'est une borne haute, pas une mesure. Le crâne posé au sol, lui, reste dessiné par le calque des objets d'objectif.",
+  layerSkullCarrierHint: 'Qui porte le crâne.',
   layerBombCarrier: 'Bombe',
-  layerBombCarrierHint:
-    "La bombe d'Assaut, lue dans le film : une prise ouvre une période de portage, fermée par le lâcher — souvent la pose elle-même — ou par la mort du porteur. Portée, la bombe suit son porteur image par image ; lâchée, elle reste dessinée au dernier point de son lâcheur jusqu'à la reprise ou l'explosion. Un portage dont RIEN ne date la fin s'affiche atténué : son intervalle court jusqu'à la fin du film — c'est une borne haute, pas une mesure.",
+  layerBombCarrierHint: 'La bombe et son porteur.',
   layerGroundWeapons: 'Armes au sol',
-  layerGroundWeaponsHint:
-    "Les armes abandonnées au sol, lues dans le film : l'arme d'un mort, celle qu'on laisse en ramassant autre chose, ou celle qu'un râtelier a éjectée. Chacune est dessinée là où elle s'est arrêtée, dès qu'elle y tombe. Les armes SUR LEUR EMPLACEMENT ne sont pas ici : elles appartiennent au calque des emplacements d'arme. LA FIN est celle que le film montre, jamais une durée de table : un ramassage daté l'arrête exactement ; sinon l'arme est dessinée pleine tant qu'un relevé la voit encore, puis S'ESTOMPE jusqu'au premier relevé qui ne la voit plus — la disparition a eu lieu quelque part entre les deux, et rien n'est dessiné au-delà de cette borne.",
+  layerGroundWeaponsHint: 'Les armes abandonnées, là où elles sont tombées.',
   layerGroundWeaponsSpecialOnly: 'Armes spéciales seulement',
-  layerGroundWeaponsSpecialOnlyHint:
-    "N'affiche que les armes de puissance, de précision longue et hors gabarit (fusil de précision, épée, marteau, roquettes, empaleur, crémateur, aiguiseur, faisceau sentinelle...) : ce qu'un socle distribue et qu'un adversaire a intérêt à ramasser. Une arme dont le rôle n'est pas connu reste visible bascule éteinte, et disparaît bascule allumée — un rôle manquant ne s'affirme jamais spécial.",
+  layerGroundWeaponsSpecialOnlyHint: 'Garde seulement les armes de puissance.',
   layerGroundWeaponsStarting: 'Y compris les armes de départ',
-  layerGroundWeaponsStartingHint:
-    "Par défaut, une arme lâchée qui est une arme de départ du match (celle que tout le monde porte à l'apparition) n'est pas dessinée. Les armes posées par la carte restent toujours visibles.",
+  layerGroundWeaponsStartingHint: 'Réaffiche les armes de départ lâchées.',
   groundWeaponSpawned: 'apparue',
   groundWeaponDroppedByFmt: (name) => `lâchée par ${name}`,
   groundWeaponDropperUnknown: 'lâchée par un joueur non nommé',
@@ -266,8 +250,7 @@ export const FR_TEXT = {
   groundWeaponAmmoResFmt: (mag, res, age) =>
     `≈ ${mag} au chargeur et ${res} en réserve, lues ${age} avant le lâcher`,
   layerVehicles: 'Véhicules',
-  layerVehiclesHint:
-    "Les véhicules du match, lus dans le film : leur naissance, leur trajectoire orientée dans le sens du déplacement (le dernier cap connu à l'arrêt), et qui est à bord. Un véhicule sans occupant connu reste neutre ; un châssis que la table ne nomme pas encore se dessine en petit repère neutre, jamais avec le véhicule d'un voisin. Quand le film date la destruction d'un véhicule, le sprite cesse à cet instant, une explosion se joue à sa position et une ligne s'ajoute au fil (filtre Véhicules). Sans cette date, LA DISPARITION DU SPRITE N'EST PAS UNE DESTRUCTION : le véhicule reste dessiné jusqu'à la PREMIÈRE preuve mesurée de son absence (fenêtre d'environ 20 s après la dernière preuve de présence), puis s'efface — rien de plus.",
+  layerVehiclesHint: 'Les véhicules, leur trajet et leur occupant.',
   padCountdownFmt: (seconds) => `${Math.ceil(seconds)} s`,
   padRespawnMeasuredFmt: (seconds) => `Réapparition dans ${Math.ceil(seconds)} s`,
   padRespawnExpectedFmt: (seconds) => `Réapparition dans ≈ ${Math.ceil(seconds)} s`,
@@ -277,16 +260,15 @@ export const FR_TEXT = {
   vehicleCycleGapsFmt: (gaps) => `Sur ${gaps} cycle${gaps > 1 ? 's' : ''}`,
   vehicleCycleOccupied: 'Véhicule présent',
   layerHeatmap: 'Carte de chaleur',
-  layerHeatmapHint:
-    "Où le match s'est joué, sur tout le match. Une cellule jamais atteinte reste vide : « froid » veut dire peu fréquenté, l'absence de couleur veut dire jamais vu.",
+  layerHeatmapHint: 'Où le match s’est joué.',
   heatmapReading: 'Mesure',
   heatmapMode: {
     presence: 'Présence',
     kills: 'Éliminations',
   },
   heatmapModeHint: {
-    presence: 'Temps passé par les joueurs, lu dans les trajectoires du film.',
-    kills: "Morts comptées à l'endroit où la victime est tombée, pas d'où le tir partait.",
+    presence: 'Le temps passé par les joueurs.',
+    kills: 'Là où les victimes sont tombées.',
   },
   heatmapSpanTitle: 'Durée',
   heatmapSpan: {
@@ -294,10 +276,8 @@ export const FR_TEXT = {
     live: 'Progressif',
   },
   heatmapSpanHint: {
-    match:
-      "Le match entier, d'un bout à l'autre, quelle que soit l'image affichée : les zones chaudes se lisent d'un coup d'œil, comme une analyse d'après-match.",
-    live:
-      "Seulement ce qui a été joué jusqu'ici : la carte se remplit au fil de la lecture, et revenir en arrière la ramène à ce qu'elle était. Recalculée toutes les deux secondes de match.",
+    match: 'Le match entier, quelle que soit l’image.',
+    live: 'Seulement ce qui a été joué jusqu’ici.',
   },
   markerColorsTitle: 'Couleur des points',
   markerColorsMode: {
@@ -305,9 +285,8 @@ export const FR_TEXT = {
     player: 'Par joueur',
   },
   markerColorsHint: {
-    team: 'Chaque point porte la couleur de son camp (allié / adverse) — la lecture par défaut.',
-    player:
-      "Une couleur stable et distincte par joueur, pour en suivre un dans la mêlée. Le camp reste dit par les fiches, le fil et le bandeau.",
+    team: 'Chaque point prend la couleur de son camp.',
+    player: 'Une couleur par joueur, pour le suivre dans la mêlée.',
   },
   heatLegendLow: 'rare',
   heatLegendHigh: 'fréquent',
