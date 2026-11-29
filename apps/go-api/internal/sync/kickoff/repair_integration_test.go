@@ -1,0 +1,133 @@
+//go:build integration
+
+package kickoff
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"testing"
+	"time"
+)
+
+// semerEcrete range deux matchs de 700 s dont la durée rangée est fausse : `ecrete` (60 s) et `obstine` (60 s,
+// que l'API redonne à l'identique), plus `sain` (700 s). Le dernier temps fort de chacun tombe à 695 s.
+func semerEcrete(t *testing.T, db *sql.DB, start time.Time) {
+	t.Helper()
+	for _, c := range []struct {
+		id  string
+		dur int
+	}{{"ecrete", 60}, {"obstine", 60}, {"sain", 700}} {
+		end := start.Add(time.Duration(c.dur) * time.Second)
+		exec(t, db, `INSERT INTO match_registry (match_id, start_time, start_time_utc, end_time, end_time_utc, duration_seconds)
+			VALUES (?, ?, ?, ?, ?, ?)`, c.id, start, start, end, end, c.dur)
+		exec(t, db, `INSERT INTO highlight_events (match_id, event_type, time_ms, xuid) VALUES (?, 'kill', 695000, '2603225103667623')`, c.id)
+		exec(t, db, `INSERT INTO match_participants (match_id, xuid, present_at_beginning, first_joined_time, time_played_seconds)
+			VALUES (?, '2603225103667623', TRUE, ?, 40), (?, '2547408409520575', TRUE, ?, 40)`,
+			c.id, start.Add(20*time.Second), c.id, start.Add(20*time.Second))
+	}
+}
+
+// faussaire rend l'API : `ecrete` dit sa vraie durée, `obstine` redit 60 s, `absent` échoue.
+func faussaire(start time.Time) FetchFunc {
+	return func(_ context.Context, id string) (Reread, error) {
+		fin := start.Add(700 * time.Second)
+		switch id {
+		case "ecrete":
+			return Reread{DurationSeconds: ip(700), EndTime: &fin,
+				TimePlayed: map[string]int{"2603225103667623": 690, "2547408409520575": 690}}, nil
+		case "obstine":
+			return Reread{DurationSeconds: ip(60), TimePlayed: map[string]int{"2603225103667623": 40}}, nil
+		}
+		return Reread{}, errors.New("API indisponible")
+	}
+}
+
+func dureeEtFin(t *testing.T, db *sql.DB, id string) (int, time.Time, time.Time, int) {
+	t.Helper()
+	var dur, played int
+	var end, endUTC time.Time
+	if err := db.QueryRowContext(context.Background(), `
+		SELECT mr.duration_seconds, mr.end_time, mr.end_time_utc, MIN(mp.time_played_seconds)
+		FROM match_registry mr JOIN match_participants mp USING (match_id)
+		WHERE mr.match_id = ? GROUP BY ALL`, id).Scan(&dur, &end, &endUTC, &played); err != nil {
+		t.Fatalf("lecture %s: %v", id, err)
+	}
+	return dur, end.UTC(), endUTC.UTC(), played
+}
+
+func TestRepair_RelitEcritEtNeTouchePasLeReste(t *testing.T) {
+	db := baseMigree(t)
+	start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+	semerEcrete(t, db, start)
+	writes := 0
+	o := RepairOptions{TitleSlug: "halo_infinite"}
+
+	// La liste mesurée désigne les deux matchs écrêtés, pas le sain.
+	suspects, err := ListSuspects(context.Background(), acces(db, &writes), o)
+	if err != nil || len(suspects) != 2 || suspects[0].MatchID != "ecrete" || suspects[1].MatchID != "obstine" ||
+		!suspects[0].ByEvent || suspects[0].ByFilm {
+		t.Fatalf("liste = %+v (err %v), attendu ecrete et obstine, par le dernier temps fort", suspects, err)
+	}
+
+	// Simulation : la relecture a lieu, rien n'est écrit (aucun segment d'écriture ouvert).
+	sim := o
+	sim.DryRun = true
+	rep, err := Repair(context.Background(), acces(db, &writes), sim, faussaire(start))
+	if err != nil || writes != 0 || rep.Written != 0 || rep.Count(IssueWouldWrite) != 1 || rep.Count(IssueIncoherent) != 1 {
+		t.Fatalf("simulation : err=%v segments d'écriture=%d bilan=%+v", err, writes, rep.Lines)
+	}
+	if dur, _, _, played := dureeEtFin(t, db, "ecrete"); dur != 60 || played != 40 {
+		t.Fatalf("la simulation a écrit : durée %d, temps de jeu %d", dur, played)
+	}
+
+	// Application : `ecrete` est réécrit ; `obstine` (API toujours à 60 s) est refusé et laissé tel quel.
+	rep, err = Repair(context.Background(), acces(db, &writes), o, faussaire(start))
+	if err != nil || rep.Written != 1 {
+		t.Fatalf("application : err=%v ecrits=%d lignes=%+v", err, rep.Written, rep.Lines)
+	}
+	fin := start.Add(700 * time.Second)
+	if dur, end, endUTC, played := dureeEtFin(t, db, "ecrete"); dur != 700 || !end.Equal(fin) || !endUTC.Equal(fin) || played != 680 {
+		t.Fatalf("ecrete = durée %d, fin %v / %v, temps de jeu min %d ; attendu 700, %v, 680", dur, end, endUTC, played, fin)
+	}
+	if dur, end, _, played := dureeEtFin(t, db, "obstine"); dur != 60 || !end.Equal(start.Add(60*time.Second)) || played != 40 {
+		t.Fatalf("obstine modifié : durée %d, fin %v, temps de jeu %d", dur, end, played)
+	}
+	if dur, _, _, played := dureeEtFin(t, db, "sain"); dur != 700 || played != 40 {
+		t.Fatalf("sain modifié : durée %d, temps de jeu %d", dur, played)
+	}
+
+	// Second passage : `ecrete` n'est plus désigné, `obstine` reste refusé, rien ne s'écrit.
+	rep, err = Repair(context.Background(), acces(db, &writes), o, faussaire(start))
+	if err != nil || rep.Written != 0 || len(rep.Lines) != 1 || rep.Lines[0].MatchID != "obstine" || rep.Lines[0].Issue != IssueIncoherent {
+		t.Fatalf("second passage : err=%v lignes=%+v", err, rep.Lines)
+	}
+}
+
+func TestRepair_UneApiEnEchecNArreteNiNEcritRien(t *testing.T) {
+	db := baseMigree(t)
+	start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+	semerEcrete(t, db, start)
+	writes := 0
+	panne := func(context.Context, string) (Reread, error) { return Reread{}, errors.New("API indisponible") }
+	rep, err := Repair(context.Background(), acces(db, &writes), RepairOptions{TitleSlug: "halo_infinite"}, panne)
+	if err != nil || rep.Written != 0 || rep.Count(IssueFetchFailed) != 2 || writes != 0 {
+		t.Fatalf("err=%v ecrits=%d echecs=%d segments d'écriture=%d", err, rep.Written, rep.Count(IssueFetchFailed), writes)
+	}
+}
+
+func TestRepair_UnMatchDemandeHorsListeEstRelu(t *testing.T) {
+	db := baseMigree(t)
+	start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+	semerEcrete(t, db, start)
+	writes := 0
+	rep, err := Repair(context.Background(), acces(db, &writes),
+		RepairOptions{TitleSlug: "halo_infinite", MatchIDs: []string{"sain", "inconnu"}}, faussaire(start))
+	if err != nil || len(rep.Lines) != 2 {
+		t.Fatalf("err=%v lignes=%+v", err, rep.Lines)
+	}
+	// `sain` : l'API (faussaire) ne le connaît pas -> échec de relecture ; `inconnu` de même.
+	if rep.Count(IssueFetchFailed) != 2 || rep.Written != 0 {
+		t.Fatalf("bilan = %+v", rep.Lines)
+	}
+}

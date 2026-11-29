@@ -9,7 +9,9 @@
 //  2. une insertion dans `match_registry` ou `match_participants` qui pose une de ces colonnes ne vit
 //     que dans l'insertion de la synchronisation (internal/persist/shared_persister.go, valeurs posées
 //     par la résolution unique avant l'insertion), ou sur la liste d'exemptions datée ;
-//  3. `t0_quality` et `film_match_start_ms` ne sont plus ni écrites ni lues : leurs noms ne figurent
+//  3. un `UPDATE match_registry SET` de `duration_seconds`, `end_time` ou `end_time_utc` (la reprise des
+//     durées écrêtées) ne vit que dans ce même persisteur ;
+//  4. `t0_quality` et `film_match_start_ms` ne sont plus ni écrites ni lues : leurs noms ne figurent
 //     nulle part hors des migrations qui les ont créées (les colonnes restent en base, DuckDB refusant
 //     de les retirer d'une table indexée sans la reconstruire).
 package archlint
@@ -43,6 +45,10 @@ var (
 	// insertColsRE capture la liste de colonnes d'un INSERT dans une des deux tables.
 	insertColsRE  = regexp.MustCompile(`(?is)\bINSERT\s+(?:OR\s+\w+\s+)?INTO\s+(?:match_registry|match_participants)\s*\(([^)]*)\)`)
 	deadColumnsRE = regexp.MustCompile(`\b(t0_quality|film_match_start_ms)\b`)
+	// registryUpdateRE capture l'affectation d'un UPDATE de match_registry ; registryEndRE les colonnes de
+	// durée et de fin que seul le persisteur réécrit.
+	registryUpdateRE = regexp.MustCompile("(?is)\\bUPDATE\\s+match_registry\\s+SET\\b([^`\"]*?)(?:\\bWHERE\\b|`|\"|$)")
+	registryEndRE    = regexp.MustCompile(`\b(duration_seconds|end_time|end_time_utc)\b`)
 )
 
 // kickoffViolations rend les infractions d'un fichier de production (chemin relatif à apps/go-api).
@@ -52,6 +58,11 @@ func kickoffViolations(rel, src string) []string {
 	for _, m := range updateSetRE.FindAllStringSubmatch(code, -1) {
 		if kickoffColumnsRE.MatchString(m[1]) && rel != kickoffPersisterFile {
 			out = append(out, rel+" : UPDATE du coup d'envoi ou du temps de jeu hors du persisteur unique")
+		}
+	}
+	for _, m := range registryUpdateRE.FindAllStringSubmatch(code, -1) {
+		if registryEndRE.MatchString(m[1]) && rel != kickoffPersisterFile {
+			out = append(out, rel+" : UPDATE de la durée ou de l'heure de fin du registre hors du persisteur unique")
 		}
 	}
 	for _, m := range insertColsRE.FindAllStringSubmatch(code, -1) {
@@ -129,6 +140,14 @@ func TestKickoffViolations_Motifs(t *testing.T) {
 			"q := `UPDATE match_participants SET time_played_seconds = ? WHERE match_id = ?`", true},
 		{"update du persisteur", kickoffPersisterFile,
 			"q := `UPDATE match_registry SET real_start_time = ?, real_start_source = ? WHERE match_id = ?`", false},
+		{"update de la durée hors persisteur", "internal/sync/x.go",
+			"q := `UPDATE match_registry SET duration_seconds = ? WHERE match_id = ?`", true},
+		{"update de la fin hors persisteur", "internal/sync/x.go",
+			"q := `UPDATE match_registry SET end_time = ?, end_time_utc = ? WHERE match_id = ?`", true},
+		{"update de la durée du persisteur", kickoffPersisterFile,
+			"q := `UPDATE match_registry SET duration_seconds = ?, end_time = ? WHERE match_id = ?`", false},
+		{"update de la durée d'un média", "internal/ops/z.go",
+			"q := `UPDATE media_files SET duration_seconds = ? WHERE file_hash = ?`", false},
 		{"update d'une autre colonne", "internal/sync/x.go",
 			"q := `UPDATE match_registry SET match_intensity = ? WHERE real_start_time IS NULL`", false},
 		{"insertion hors synchronisation", "internal/ops/y.go",

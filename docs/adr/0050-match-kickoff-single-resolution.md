@@ -124,7 +124,10 @@ computed once, at sync, on the estimate, and never again when the replay brought
 - `archlint/kickoff_write_guard_test.go`: no `UPDATE` of `real_start_time`, `real_start_source` or `time_played_seconds`
   outside `internal/persist/kickoff_persister.go`; no insertion of these columns outside the sync insertion
   (`persist/shared_persister.go`) and a dated exemption list (demo corpus, Halo 5 roster rebuild); the names
-  `t0_quality` and `film_match_start_ms` appear nowhere outside the migrations.
+  `t0_quality` and `film_match_start_ms` appear nowhere outside the migrations; the same persister alone updates
+  `match_registry.duration_seconds`, `end_time` and `end_time_utc` (the truncated-duration repair,
+  `levelup backfill-durations`: the match is re-read from the API, and nothing is written when the re-read duration is
+  still shorter than the game).
 - `archlint/kickoff_read_guard_test.go`: `real_start_time`, `playable_duration_seconds`, `t0_quality` and
   `film_match_start_ms` are named only by the two fragments, the resolution (`sync/kickoff`), the persister and the
   migrations, plus a dated exemption list (the table definition of a fresh database and its test fixture);
