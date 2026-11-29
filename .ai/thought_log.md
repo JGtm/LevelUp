@@ -1,3 +1,9 @@
+## [2026-11-29] Plan du backlog du 29 novembre : écrit, go donné — En cours
+
+- **Décision** (user, 2026-11-29) : traiter dans la 8.3.0 la section 1 du backlog, les 27 entrées du décodeur et les découvertes des 22 et 23 novembre (preuve avant correctif) ; confidentialité, bouclier brisé et rejeux du site hébergé retirés du backlog ; limite d'historique par date ou par nombre de matchs, au choix du joueur ; une version du décodeur (v1.7.0) et une deuxième régénération du parc pour la 8.3.0.
+- **Résultats** : plan `.ai/PLAN_BACKLOG_2026-11-29.md` (étape 0, pistes A à G, clôture) ; backlog mis à jour (ligne 8.2.0 périmée retirée, quatre entrées retirées).
+- **Suite** : go du user le 2026-11-29 (recommandations D-8 à D-11 comprises) ; écarts de maquette retirés (D-16) ; worktree du coup d envoi vérifié, test non commité repris par E.10 (D-17) ; étape 0 par deux agents Fable.
+
 ## [2026-11-25] Temps forts : clips vidéo rendus depuis le rejeu 3D — Complété
 
 - **Décision** (user, 2026-11-25) : clips rendus sur l'application de bureau seulement, en arrière-plan ; vue subjective du joueur qui réalise le temps fort ; joueurs sélectionnés, le joueur actif par défaut, les amis en option ; section à part dans la page Médias.

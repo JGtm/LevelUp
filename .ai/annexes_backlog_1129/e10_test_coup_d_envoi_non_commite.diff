@@ -1,0 +1,33 @@
+diff --git a/apps/go-api/internal/sync/kickoff/backfill_illisible_integration_test.go b/apps/go-api/internal/sync/kickoff/backfill_illisible_integration_test.go
+index 8963cc76b2..4a946a9f2f 100644
+--- a/apps/go-api/internal/sync/kickoff/backfill_illisible_integration_test.go
++++ b/apps/go-api/internal/sync/kickoff/backfill_illisible_integration_test.go
+@@ -92,16 +92,20 @@ func TestApplyRevision_RejeuxIllisiblesEtEcritureEnEchec_RevisionRetenue(t *test
+ 	}
+ }
+ 
+-// Une écriture de match refusée (échec d'un match, pas du segment) retient la révision et nomme le match.
+-func TestApplyRevision_EcritureDeMatchRefusee_RevisionRetenue(t *testing.T) {
++// Une écriture de match refusée est un échec du match, pas un traitement réussi : [Persist] le rend dans les échecs, d'où
++// [ErrPartial] et la révision retenue. Un rejeu illisible n'en ajoute aucun.
++func TestPersist_EcritureRefusee_MatchEnEchec(t *testing.T) {
+ 	db := baseMigree(t)
+ 	start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+ 	semer(t, db, start)
+-	// Le registre de `api` devient illisible pour le persisteur : une contrainte refuse l'écriture de ce match.
+-	exec(t, db, `DROP VIEW IF EXISTS v_ecriture_refusee`)
+-	rep := newReport()
+-	rep.fail("api")
+-	if rep.Failures != 1 || rep.FailedExample != "api" {
+-		t.Fatalf("bilan = %+v", rep)
++	plans, _, err := Prepare(context.Background(), db, "halo_infinite", map[string]Film{"api": {State: FilmUnreadable}, "film": {State: FilmAbsent}})
++	if err != nil {
++		t.Fatal(err)
++	}
++	ctx, annuler := context.WithCancel(context.Background())
++	annuler()
++	written, failed := Persist(ctx, db, "halo_infinite", plans)
++	if written != 0 || len(failed) == 0 {
++		t.Fatalf("écrits=%d échecs=%v, attendu des échecs d'écriture", written, failed)
+ 	}
+ }

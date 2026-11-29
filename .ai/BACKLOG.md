@@ -5,11 +5,7 @@
 ## 🔄 En cours
 
 - **Backlog du 24 novembre (plan `.ai/PLAN_BACKLOG_2026-11-24.md`)** : plan exécuté et relu (revue finale : aucun P0, deux P1 corrigés), fusionné dans `release/v8.3.0`, CI verte. Restent : les contrôles à l'écran du user (artefact des vérifications, chantier « Backlog du 24 novembre (8.3.0) »), `make gate-push` avec la comparaison complète des tests, puis `main`. Reports : `.ai/REGISTRE_REPORTS.md` ; gestes de production : `.ai/gestes_prod_8_3_0.md` (sections A et B).
-- **Version 8.2.0 (branche `release/v8.2.0`, plan `.ai/PLAN_V8_1_2_2026-11-09.md`)** : plan exécuté et relu (relecture
-  finale sans P0 ni P1). Restent les gestes du user : contrôles à l'écran (items 5.9 et 7.2 du plan, artefact des
-  vérifications), fusion vers `main`, tag et gestes de production (`.ai/V8.3/annexes_v8_1_2/gestes_prod_8_2_0.md`). L'item 7.4
-  du plan (numéros de version, notes de version, runbook) n'est pas statué au plan ; ses brouillons sont sous
-  `.ai/V8.3/annexes_v8_1_2/brouillon_versions_8_2_0_{FR,EN}.md`.
+- **Backlog du 29 novembre (plan `.ai/PLAN_BACKLOG_2026-11-29.md`)** : écrit le 2026-11-29, go du user le même jour, exécution en cours. Périmètre : la section 1 ci-dessous, la section 3 (décodeur) et les découvertes des 22 et 23 novembre ; cible 8.3.0.
 - **Plans de la racine de `.ai/` dont le statut dit encore « en cours » ou dont des cases restent vides** (relevé du
   2026-11-14, cases non vérifiées une à une) : `PLAN_REJEU_30IPS_COMPRESSION_2026-11-10.md` (compression par la PR #199,
   cuisson à 30 images par seconde par la PR #207 ; cases B4 à E2 à statuer par la session du chantier, C1 à C4 sont des
@@ -22,11 +18,11 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 : 63 entrées en quatre sections. Dans une section, l'ordre est celui d'arrivée, pas une priorité.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Dans une section, l'ordre est celui d'arrivée, pas une priorité.
 
 ---
 
-## 1. À faire dans LevelUp (25)
+## 1. À faire dans LevelUp (21)
 
 Sujets que LevelUp peut traiter seul : restes et découvertes du plan du 24 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -138,14 +134,6 @@ Sujets que LevelUp peut traiter seul : restes et découvertes du plan du 24 nove
 
 ---
 
-### [déploiement] Rejeux du site hébergé à l'ancien schéma, sans film
-
-**Relevé le 2026-11-24, instruit le même jour (priorité abaissée : non bloquant). Mis à jour le 2026-11-25** (plan du 2026-11-24, C.6, `2d9a7367ef`) : fait : le panneau de la vue d'ensemble d'administration compte les rejeux par schéma, avec la date du décompte ; reste : la reconstitution des films. Environ 2 080 rejeux du serveur n'ont pas d'équivalent local, et l'archive des films du serveur a été vidée le 2026-11-23 : ces rejeux ne peuvent être ni copiés ni régénérés. Lecture du code (vérifié) : la 8.3.0 SERT un rejeu à l'ancien schéma tel quel (`apps/go-api/internal/service/replay_service.go`, `GetReplay`, aucune comparaison de schéma, désérialisation tolérante, calques récents simplement absents) ; la régénération à la demande est réservée au bureau et au développement (`apps/go-api/internal/config/deployment.go`, capacité `GenerateReplays`).
-
-**Ce qui reste :** ces rejeux n'auront jamais les calques neufs (répliques, gestes, vitalités, apparence, collages). Pour reprendre : reconstituer les films si l'archive est un jour rétablie. Voir `.ai/gestes_prod_8_3_0.md` (section du décodeur v1.6.1). **Effort : à estimer. Priorité : basse.**
-
----
-
 ### [match/équipement] Équipements « lâchés en mourant » sous-comptés dans la grille d'usage
 
 **Relevé le 2026-11-17** (refonte de la page du rejeu, lecture de l'équipement à l'instant). Un lâcher est daté à la fin de la vie plus une image, mais il est attribué par le propriétaire de la place À CETTE IMAGE, lecture stricte : quand la place n'a plus de propriétaire à cet instant, le lâcher n'est attribué à personne. Sur le seul document de test complet, 19 lâchers sur 29 sont attribués ; avec la lecture « dernier propriétaire connu » (`ownerAtFrameOrLast`, prévue pour ce cas dans `rosterLogic`), les 29 le seraient. Les sept autres documents de test, amincis, vont de 0 sur 4 à 21 sur 89. La grille « Usage d'équipement, par joueur » de la page du match et la future section « Équipement » de la fiche du joueur du rejeu lisent la même fonction : corriger l'une corrige l'autre, et change les totaux affichés (plus de « lâchés », donc plus d'« objets pris »). Aucun rejeu à régénérer. **Décision du user du 2026-11-17 : « ok corrige le sous-compte des équipements lâchés »** ; correction lancée le soir même sur la branche de la refonte de la page du rejeu (attribution au joueur qui vient de mourir, cas limites testés) ; **Corrigé le 2026-11-17** sur la branche de la refonte (`gestureOwner` : occupant de l'image précédente, sinon dernier propriétaire connu) : 79 lâchers attribués sur 338 avant, 338 sur 338 après, sur huit documents réels. Contrôlé le 2026-11-17 par lecture du code : les résumés d'usage des Sessions, de l'Escouade et des Tendances sont calculés par le décodeur (`replay.BuildUsageSummary`, attribution par « la vie qui couvre l'image, sinon la dernière vie terminée avant »), qui n'a PAS ce défaut. Reste un cas de bord côté décodeur, sans test : une place reprise à l'image même du lâcher crédite le nouvel occupant, là où le site crédite le mort ; et, pour les poses déployées, le décodeur lit « ou juste avant » quand le site lit strictement, donc l'« utilisé » du mur peut différer entre la page du match et les Sessions. Fréquence non mesurée ; à verser au chantier décodeur.
@@ -157,12 +145,6 @@ Sujets que LevelUp peut traiter seul : restes et découvertes du plan du 24 nove
 ### [divers] Test instable sous charge des suites de l'audit (2026-11-17)
 
 **Relevé le 2026-11-17** (suites de l'audit des versions 8.2.0 à 8.3.0, `.ai/PLAN_SUITES_AUDIT_2026-11-16.md`, section Découvertes). **Reformulée le 2026-11-23** (plan `.ai/V8.3/PLAN_BACKLOG_2026-11-18.md`, K.4, diagnostic seul) : `TestBackfillRegistryNames_BaseTenueParUnAutreProcessus` (`apps/go-api/cmd/levelup`) échoue quand la machine est chargée et passe seul. Aucune course trouvée ; la sortie d'erreur du processus fils, qui était perdue, est maintenant branchée, la lecture du « prêt » a un délai explicite et la sortie du fils est jointe à l'échec. À reprendre s'il échoue de nouveau, avec cette sortie. **Effort : à estimer.**
-
----
-
-### [rejeu/fiche] Bouclier brisé : badge narratif « os de verre » et frags sans bouclier
-
-**Demande de l'utilisateur (2026-11-16).** La fiche détaillée du rejeu comptera, à l'instant lu, combien de fois le joueur a perdu son bouclier. Ce compte se dérive de la valeur de bouclier publiée à chaque point du film : un passage à zéro = un bouclier brisé. Le film n'écrit pas d'événement « bouclier brisé » (vérifié le 2026-11-16 dans le décodeur LevelUp et dans libfilmshell). Idées à instruire à partir de ce compte : un badge narratif de type « os de verre » dans la matrice d'impact de la page du match (joueur qui perd souvent son bouclier), et une stat « frags réalisés sans bouclier ». **Condition de reprise :** le compte des boucliers brisés livré dans la fiche (refonte de la page du rejeu, 8.3.0) et décision du user. **Effort : à estimer.**
 
 ---
 
@@ -192,18 +174,6 @@ Relevé le 2026-11-16 (montée du décodeur v1.4.1). **Reformulée le 2026-11-17
 
 ---
 
-### [licences/tests] Surnoms dérivés de pseudos réels dans des identifiants de tests
-
-Relevé le 2026-11-10. Noté pendant la v8.1.2, périmètre figé. Après la pseudonymisation des fixtures sous `apps/` (v8.1.2, item 5.4), des surnoms tirés de gamertags réels restent dans des noms de tests et des libellés (plusieurs centaines d'occurrences, liste dans les tables hors dépôt de la pseudonymisation). La table de remplacement ne remplace que des gamertags entiers. **Mis à jour le 2026-11-25** (plan du 2026-11-24, E.4, `389c8731ca`, décision D-14 du user) : fait : trois noms de tests qui portaient un pseudo, renommés avec leurs 13 lignes de la référence des tests ; le périmètre du plan est limité à ces trois noms. Reste : tous les autres surnoms, non bornables sans les tables hors dépôt. **Condition de reprise :** à planifier ; décision du user. **Effort : M.**
-
----
-
-### [licences] Pseudos réels hors de `apps/`
-
-Relevé le 2026-11-10. Noté pendant la v8.1.2, périmètre figé. `.claude/skills/db-schema/SKILL.md`, `.gitignore`, `config/titles/halo_infinite/constants.toml`, `docs/` et `.ai/` portent encore des gamertags réels. Un chemin Windows personnel reste dans `apps/go-api/cmd/restore_one_player/main.go`. Le pseudo du mainteneur (`JGtm`) est conservé par décision du même jour. **Mis à jour le 2026-11-25** (plan du 2026-11-24, E.4, décision D-14 du user) : rien de cela n'a été traité : le périmètre du plan est limité à trois noms de tests (voir « Surnoms dérivés de pseudos réels dans des identifiants de tests »). La passe a relevé en plus qu'un pseudo reste dans `.gitignore`, dans deux scripts de banc et dans l'ADR 0018. **Condition de reprise :** à planifier ; décision du user. **Effort : M.**
-
----
-
 ### [unités] Les « mètres » de l'application sont des unités du jeu d'environ 3 m
 
 **Relevé le 2026-11-18** (conception du fond Relief, `.ai/V8.3/annexes_fonds_relief/conception.md` §9, mesure sur 1,55 million de points de rejeux : course à 2,2-2,4 unités par seconde, saut de 0,82 à 0,89 unité). **Mis à jour le 2026-11-25** (plan du 2026-11-24, 0.6, B.6 et B.7 ; décisions D-11, D-14, D-16 du user) : une unité du jeu vaut 3,048 m (10 pieds ; trois mesures la donnent à environ 3 m, 3,0 et 3,048 ne se séparent pas). Fait : toute distance affichée est convertie par un seul helper (web et jumeau Go, avec garde-rails) : 11 familles de distances ; les 22 champs d'API nommés en mètres ne sont pas renommés, ils sont documentés comme unités du jeu ; le radar de la Tactique compare désormais un rayon en vrais mètres à des distances converties (les comptes « isolé » changent : rayon ramené d'environ 55 m à 18 m, à dire dans les notes de version) ; Emprise : la portée du radar est convertie avant d'être transmise au décodeur (`27a9de07e0`). **Recalcul fait sur le poste le 2026-11-25** (`levelup backfill-killsource`, accord du user) : 1 456 films relus en 34 min 41 s, 0 erreur ; 1 453 matchs à la révision `placement-2026-11-24`, 1 match resté à l'ancienne (film absent) ; part hors radar moyenne d'une vie : 17,3 s. Reste : le serveur, où les films n'existent plus, garde ses anciennes valeurs.
@@ -228,7 +198,7 @@ Chez Den (`OpenSpartan/films-ui`, MIT, `src/floor.ts` et `drawTerrain`), les str
 
 ---
 
-## 2. En attente du user ou d'une ressource (3)
+## 2. En attente du user ou d'une ressource (2)
 
 Rien à coder tant que la vérification à l'écran n'est pas faite ou que la ressource n'est pas arrivée.
 
@@ -243,12 +213,6 @@ Deux étapes distinctes : le repérage des moments, calcul côté serveur à par
 **À instruire à l'ouverture du plan des temps forts :** durée et bornes d'un clip, plafond de clips par match, place sur le disque, moment du rendu (à la fin de la synchronisation ou à la demande), sort des clips sur le site hébergé.
 
 **Effort : L. Priorité : après le rejeu 3D.**
-
----
-
-### [rejeu/maquette] Écarts avec les maquettes à juger à l'écran après livraison
-
-**Relevé le 2026-11-18, reformulé le 2026-11-23. Mis à jour le 2026-11-25** (plan du 2026-11-24, 0.5) : fait : les trois points sont inscrits à l'artefact des vérifications (trois lignes : où regarder, ce qui est à juger, ce qui est attendu) ; reste : le jugement du user à l'écran. Les trois points, sans dessin : les pictogrammes et le marquage actif des icônes de cadre ; le curseur de volume gardé dans la barre d'une ligne (la maquette n'a qu'une icône) ; le fond d'accent du bouton caméra quand un joueur est suivi. Huit écarts sur onze avaient été réglés ou décidés (plan `.ai/V8.3/PLAN_BACKLOG_2026-11-18.md`, Q.1 et Q.2 ; grille `.ai/V8.3/annexes_refonte_ui_rejeu/conformite_maquettes.md`). Aucun des trois n'est un défaut constaté. **Effort : faible. Priorité basse.**
 
 ---
 
@@ -758,14 +722,3 @@ section : à la reprise, relire les décisions datées du 2026-11-22 de `config/
 - **Baisse acceptée du BR75** (user, 2026-11-22 : « Oui on accepte, j'ai un autre chantier à prévoir avec des idées pour la précision ») : deux joueurs de moins à 10 % de l'API après la règle du numéro de tir en retard.
 - **Ancienne précision par film retirée de LevelUp** avec la montée du décodeur v1.5.0 : la table `match_weapon_hit_distance` reste au schéma sans écrivain ni lecteur ; la supprimer ou la réemployer se décide avec ce chantier.
 - **Bilan des tirs par joueur après la régénération (2026-11-24)** : il se rapproche de l'API sur 250 films, mais s'en éloigne de plus de 50 tirs sur 151 films, parfois en passant sous l'API (trop haut en 1.10, trop bas en 1.11 et en Super Fiesta : hypothèse, estimation par la couverture des messages, non vérifiée). Pour reprendre : comparer `shotStats.coverage` à la part de messages non lus sur les dix pires films. Pièce : `.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md`, section 3.1 point 4. Priorité moyenne.
-
-## Confidentialité du dépôt public (2026-11-23)
-
-Constat relevé à la relecture du plan du backlog ; non traité, hors de ce plan.
-
-- Les pseudos de joueurs figurent dans 228 fichiers du dépôt (3 182 lignes) : archives de `.ai/`, journaux de décisions, maquettes, 8 décisions d'architecture, 5 fichiers de tests web.
-- Le chemin du poste de travail figure dans 240 fichiers de la branche principale.
-- Ces contenus sont antérieurs au plan et déjà publics ; le plan n'en ajoute pas.
-- **Décidé le 2026-11-23** : les fichiers actuels sont anonymisés « au maximum en étant prudent » (documents faits en trois passes ; code, tests et configurations en cours). **L'historique git n'est pas purgé** : message du user du 2026-11-23, trop lourd pour un projet amateur (tous les numéros de commit changeraient, 61 étiquettes et 37 releases à repousser, tous les dossiers de travail à recréer, et les forks garderaient l'ancien historique). Ne pas reproposer cette purge sans demande du user. Ce qui reste donc visible dans l'historique : anciens contenus des fichiers, messages de commit, identités d'auteur.
-- Passes du code faites le 2026-11-23 (103 fichiers, puis l'identifiant du joueur source dans les deux manifestes de la démo). Restent, parce qu'ils servent : les fichiers d'attribution ; les chemins par défaut de cinq outils (`cmd/diag_weapons_v3`, `cmd/h5-metadata-fetch`, `cmd/probe-h5`, `scripts/check_syncmeta`, `scripts/audit_bp.sh`) et d'un test de repli ; `scripts/bench-pages.*` ; les outils Cheat Engine `tools/ce/filmdec_*.lua` ; deux motifs de `.gitignore` et deux lignes de `.gitleaks.toml` ; la référence ancienne des tests lue par la CI (`.ai/baselines/tests_pre_migration.jsonl`, chemins du poste et trois noms de tests) ; un pseudo de forme générique dans douze tests du rejeu.
-- Règle pour la suite : ne rien ajouter de neuf (libellés neutres pour les joueurs, pas de prénom, pas de chemin du poste dans un fichier versionné ni dans un message de commit).
