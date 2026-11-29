@@ -37,6 +37,7 @@ const PAGES_A_ONGLETS_COLLANTS: readonly string[] = [
   'features/admin/AdminLayout.tsx',
   'features/help/HelpPage.tsx',
   'features/settings/SettingsPage.tsx',
+  'features/squad/SquadLayout.tsx',
   'features/timeseries/TimeseriesPage.tsx',
 ]
 

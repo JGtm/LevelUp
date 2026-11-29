@@ -104,7 +104,7 @@ export function SquadFilterBar({
   } = useSquadFilterBarState({ playerSlug, locale, pickedSquadSessionLabels, compositionSessions })
 
   return (
-    <div className="sticky top-0 z-30 px-6" style={{ background: 'var(--background)' }}>
+    <div data-squad-filter-bar="" className="sticky top-0 z-30 px-6" style={{ background: 'var(--background)' }}>
       <div className="flex min-h-10 items-center gap-1.5 overflow-visible border-b border-border py-1.5">
 
         {/* Joueur actif (pill de tête non-supprimable) + coéquipiers (multi-select
