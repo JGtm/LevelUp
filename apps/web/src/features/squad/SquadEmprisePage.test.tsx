@@ -449,7 +449,7 @@ describe('Groupé ou isolé (lot V4 du plan Emprise vies)', () => {
     // Pleine largeur : les deux cartes s'empilent, aucune grille à deux colonnes.
     expect(vie.parentElement).toBe(quarts.parentElement)
     expect(vie.parentElement?.className).not.toContain('grid-cols-2')
-    expect(within(vie).getByText('Distance au coéquipier le plus proche et frags, par vie')).toBeInTheDocument()
+    expect(within(vie).getByText('Distance au coéquipier, par vie')).toBeInTheDocument()
     expect(within(quarts).getByText('Part des vies par placement')).toBeInTheDocument()
     for (const card of [vie, quarts]) expect(within(card).getByTestId('echarts-mock')).toBeInTheDocument()
   })
@@ -459,7 +459,7 @@ describe('Groupé ou isolé (lot V4 du plan Emprise vies)', () => {
     mount({ pageData: withPlacement() })
     const section = screen.getByTestId('emprise-section-placement')
     expect(within(section).getByText('Grouped or isolated')).toBeInTheDocument()
-    expect(within(section).getByText('Distance to the nearest teammate and kills, per life')).toBeInTheDocument()
+    expect(within(section).getByText('Distance to teammate, per life')).toBeInTheDocument()
     expect(within(section).getByText('Share of lives by placement')).toBeInTheDocument()
   })
 

@@ -1,6 +1,6 @@
 /**
  * placementStrings.ts — les textes du bloc « Groupé ou isolé » de l'onglet Emprise (spécification
- * §2 : « Distance au coéquipier le plus proche et frags, par vie » en carte de chaleur, et
+ * §2 : « Distance au coéquipier, par vie » en carte de chaleur, et
  * « Part des vies par placement »). Fichier à part : `empriseStrings.ts` frôle le seuil de
  * taille. Aides ⓘ : trois phrases au plus, ce qui est tracé et sur quel périmètre, sans personne.
  * Parité FR / EN garantie par le typage `Record<Locale, …>`. Les nombres arrivent déjà formatés (séparateur de la langue).
@@ -56,7 +56,7 @@ export interface PlacementText {
 const FR: PlacementText = {
   section: 'Groupé ou isolé',
   life: {
-    title: 'Distance au coéquipier le plus proche et frags, par vie',
+    title: 'Distance au coéquipier, par vie',
     info:
       'Chaque case donne la part des vies de l’escouade ; l’unité est la vie, de l’apparition à la mort. ' +
       'Abscisse : médiane de la distance au coéquipier vivant le plus proche, en portées de radar du match, ' +
@@ -99,7 +99,7 @@ const FR: PlacementText = {
 const EN: PlacementText = {
   section: 'Grouped or isolated',
   life: {
-    title: 'Distance to the nearest teammate and kills, per life',
+    title: 'Distance to teammate, per life',
     info:
       'Each cell gives the share of the squad’s lives; the unit is the life, from spawn to death. ' +
       'Horizontal position: median distance to the nearest living teammate, in radar ranges of the match, ' +
