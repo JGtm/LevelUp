@@ -30,6 +30,7 @@ import (
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/api/wire"
 	"levelup/go-api/internal/assets"
+	"levelup/go-api/internal/assets/static"
 	"levelup/go-api/internal/authz"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
@@ -1564,7 +1565,7 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 		// Discovery UGC, gouvernés par la capability map.derived_images du titre ; la vignette part de
 		// l'image locale curée (static/maps) quand elle existe.
 		MapImageBytesFetcher: mapImageBytesFetcher(reg.AnyPlayerTokens, func(t *domain.HaloTokens) mapImageSource { return mapImageProvider.WithTokens(t) }, reg.CapabilitiesForTitle),
-		StaticRoot:           filepath.Join(cfg.RepoRoot, "static"),
+		StaticRoot:           static.AbsRoot(cfg.PathResolver().ResourcesRoot()),
 		// Versions de carte jouées : lues dans la base partagée du titre demandé (lecteur
 		// du provider), elles rendent l'image de carte d'un vrai match récupérable par tous.
 		PlayedMapVersions: func(ctx context.Context, titleID string, visit func(mapID, versionID string)) error {
