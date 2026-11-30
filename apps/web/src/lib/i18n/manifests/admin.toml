@@ -2583,8 +2583,8 @@ fr = "Échecs"
 en = "Failures"
 
 [admin.tasks.r3d.space_label]
-fr = "Place occupée"
-en = "Space used"
+fr = "Cartes sur le plafond"
+en = "Maps against the cap"
 
 [admin.tasks.r3d.space_over_cap]
 fr = "au-dessus du plafond"
@@ -2749,10 +2749,6 @@ en = "Waiting for the game to end"
 [admin.tasks.r3d.wait_film]
 fr = "Attend le film, prochaine tentative à"
 en = "Waiting for the film, next attempt at"
-
-[admin.tasks.r3d.wait_film_soon]
-fr = "Attend le film"
-en = "Waiting for the film"
 
 [admin.tasks.r3d.not_retryable]
 fr = "Pas de nouvel essai possible d'ici"

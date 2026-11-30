@@ -441,4 +441,5 @@ func (h *hosted) setActiveInfo(info matchInfo) {
 	if h.active != nil {
 		h.active.info = info
 	}
+	h.meta[info.FullID] = info
 }

@@ -51,6 +51,8 @@ function job(match_id: string, over: Partial<Replay3DDesktopState['queue'][numbe
 
 const busyState = {
   queue_length: 3,
+  failures_total: 2,
+  ready_total: 1,
   libraries: { state: 'ready', message: 'Éléments communs prêts.' },
   maps_bytes: 3 * 10 ** 9,
   libraries_bytes: 2 * 10 ** 9,
@@ -130,7 +132,7 @@ describe('AdminTasksPage', () => {
     for (const title of ['Aucune préparation en cours', 'File vide', 'Aucun échec récent', 'Aucun rejeu 3D préparé']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
-    expect(screen.getByText('Pas encore construites')).toBeInTheDocument()
+    expect(screen.getByText(/Pas encore construites/)).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
@@ -149,6 +151,26 @@ describe('AdminTasksPage', () => {
 
     expect(screen.getByText('Film du match absent de l’archive.')).toBeInTheDocument()
     expect(screen.getByText('1 min 30 s')).toBeInTheDocument()
+  })
+
+  it('les compteurs portent sur tout l’index, pas sur les listes bornées', async () => {
+    serveReplay3D({ desktop: { ...busyState, failures_total: 130, ready_total: 87 } })
+    renderWithProviders(<AdminTasksPage />)
+    await screen.findByRole('progressbar')
+    expect(screen.getByText('Prêts').parentElement).toHaveTextContent('Prêts 87')
+    expect(screen.getByText('Échecs').parentElement).toHaveTextContent('Échecs 130')
+  })
+
+  it('la place montre les cartes face au plafond, les bibliothèques à part, et le dépassement', async () => {
+    serveReplay3D({ desktop: { ...busyState, over_cap_bytes: 10 ** 9 } })
+    renderWithProviders(<AdminTasksPage />)
+    await screen.findByRole('progressbar')
+    const cartes = screen.getByText('Cartes sur le plafond').parentElement as HTMLElement
+    expect(cartes).toHaveTextContent('3 Go / 20 Go')
+    expect(cartes).toHaveTextContent('au-dessus du plafond')
+    const bibliotheques = screen.getByText('Bibliothèques communes').parentElement as HTMLElement
+    expect(bibliotheques).toHaveTextContent('2 Go')
+    expect(screen.queryByText(/5 Go/)).not.toBeInTheDocument()
   })
 
   it('chaque match ouvre son rejeu en 3D, par le joueur du travail', async () => {

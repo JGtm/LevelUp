@@ -18,6 +18,7 @@ import (
 
 	"levelup/go-api/internal/analysis/replay3dqueue"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/platform/atomicfile"
 )
 
@@ -87,6 +88,9 @@ type indexQuality struct {
 	At         time.Time `json:"at,omitzero"`
 	StartedAt  time.Time `json:"started_at,omitzero"`
 	DurationMS int64     `json:"duration_ms,omitempty"`
+	// XUID est le joueur dont le jeton a servi à cette préparation : un réessai ne sert que celui-là (ADR 0038). Vide
+	// pour une issue notée avant lui, qui ne se réessaie pas depuis la page des tâches.
+	XUID string `json:"xuid,omitempty"`
 }
 
 // Dernier état noté dans l'index, en plus des états de domain.
@@ -100,11 +104,11 @@ const (
 // indexMatch est un match enregistré auprès de la scène.
 type indexMatch struct {
 	TitleSlug string `json:"title_slug"`
-	// XUID, MapName, ModeName et PlayedAt sont ce que la page des tâches montre d'un match qui n'est plus en file :
-	// notés avec son issue, vides pour un match noté avant eux.
-	XUID       string       `json:"xuid,omitempty"`
-	MapName    string       `json:"map_name,omitempty"`
-	ModeName   string       `json:"mode_name,omitempty"`
+	// MapNames, ModeNames et PlayedAt sont ce que la page des tâches montre d'un match qui n'est plus en file : les
+	// libellés d'affichage par langue (choisis à la lecture par la langue de la requête) et la fin du match, notés
+	// avec l'issue, vides pour un match noté avant eux.
+	MapNames   i18n.Text    `json:"map_names,omitempty"`
+	ModeNames  i18n.Text    `json:"mode_names,omitempty"`
 	PlayedAt   time.Time    `json:"played_at,omitzero"`
 	Registered bool         `json:"registered"`
 	LastOpened time.Time    `json:"last_opened,omitzero"`
@@ -253,12 +257,10 @@ func (h *hosted) noteRun(ctx context.Context, it queueItem, st indexQuality, run
 		st.StartedAt, st.DurationMS = run.started, max(st.At.Sub(run.started).Milliseconds(), 0)
 	}
 	m := h.matchLocked(it.MatchID, it.TitleSlug)
-	if it.XUID != "" {
-		m.XUID = it.XUID
-	}
+	st.XUID = it.XUID
 	switch {
 	case run.match.Known:
-		m.MapName, m.ModeName = run.match.MapName, run.match.ModeName
+		m.MapNames, m.ModeNames = run.match.MapLabels, run.match.ModeLabels
 		m.PlayedAt = run.match.EndedAt
 	case m.PlayedAt.IsZero():
 		m.PlayedAt = it.EndedAt

@@ -109,8 +109,12 @@ export interface Replay3DDesktopState {
   active?: Replay3DJobActive
   /** File ordonnée des demandes qui attendent, la suivante d'abord. */
   queue: Replay3DJobQueued[]
-  /** Échecs récents, le plus récent d'abord. */
+  /** Échecs récents, le plus récent d'abord (liste bornée). */
   failures: Replay3DJobFailed[]
+  /** Échecs que l'index tient, au-delà de la liste bornée. */
+  failures_total: number
+  /** Rejeux 3D prêts que l'index tient, au-delà de la liste bornée. */
+  ready_total: number
   /** Derniers rejeux 3D préparés, le plus récent d'abord. */
   recent: Replay3DJobDone[]
   /**

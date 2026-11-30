@@ -33,7 +33,7 @@ export function Replay3DJobsSummary({ state }: { state: Replay3DDesktopState }) 
         <span>
           {tA('admin.tasks.r3d.space_label')}{' '}
           <span className="font-semibold tabular-nums text-foreground">
-            {formatBytes(space.usedBytes, locale)} / {formatBytes(space.capBytes, locale)}
+            {formatBytes(space.mapsBytes, locale)} / {formatBytes(space.capBytes, locale)}
           </span>
           {space.overCap && (
             <span className="ml-1 text-xs" style={{ color: tokenCssVar('warning') }}>
@@ -47,8 +47,9 @@ export function Replay3DJobsSummary({ state }: { state: Replay3DDesktopState }) 
         </span>
         <span>
           {tA('admin.tasks.r3d.libraries_label')}{' '}
-          <span className="font-semibold text-foreground">
-            {libraryShowsServerMessage(state.libraries) ? state.libraries.message : tA(libraryStateKey(state.libraries.state))}
+          <span className="font-semibold tabular-nums text-foreground">{formatBytes(space.librariesBytes, locale)}</span>
+          <span className="ml-1 text-xs">
+            ({libraryShowsServerMessage(state.libraries) ? state.libraries.message : tA(libraryStateKey(state.libraries.state))})
           </span>
         </span>
       </div>

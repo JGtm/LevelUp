@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/replay3d"
 )
@@ -27,7 +28,7 @@ func (h *harness) modedMatch(id string, ended time.Time, mode string) {
 	h.infoMu.Lock()
 	defer h.infoMu.Unlock()
 	info := h.infos[id]
-	info.ModeName = mode
+	info.ModeLabels = i18n.Text{i18n.Fallback: mode}
 	h.infos[id] = info
 }
 
@@ -238,9 +239,9 @@ func TestJobs_IssueRangeDebutFinDuree(t *testing.T) {
 	}
 	var ix struct {
 		Matches map[string]struct {
-			XUID     string `json:"xuid"`
-			MapName  string `json:"map_name"`
+			MapNames map[string]string `json:"map_names"`
 			Standard struct {
+				XUID       string    `json:"xuid"`
 				At         time.Time `json:"at"`
 				StartedAt  time.Time `json:"started_at"`
 				DurationMS int64     `json:"duration_ms"`
@@ -251,7 +252,7 @@ func TestJobs_IssueRangeDebutFinDuree(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := ix.Matches["m00"]
-	if m.XUID != jobXUID || m.MapName != "Recharge" || !m.Standard.StartedAt.Equal(t0) ||
+	if m.Standard.XUID != jobXUID || m.MapNames[string(i18n.Fallback)] != "Recharge" || !m.Standard.StartedAt.Equal(t0) ||
 		!m.Standard.At.Equal(t0.Add(90*time.Second)) || m.Standard.DurationMS != 90_000 {
 		t.Errorf("index = %+v", m)
 	}
@@ -389,8 +390,8 @@ func TestJobs_Annuler(t *testing.T) {
 
 func failedEntry(xuid, reason string, retryable bool, at time.Time) map[string]any {
 	return map[string]any{
-		"title_slug": "halo_infinite", "registered": false, "xuid": xuid,
-		"standard": map[string]any{"state": "failed", "reason": reason, "retryable": retryable, "at": at},
+		"title_slug": "halo_infinite", "registered": false,
+		"standard": map[string]any{"state": "failed", "reason": reason, "retryable": retryable, "at": at, "xuid": xuid},
 	}
 }
 
