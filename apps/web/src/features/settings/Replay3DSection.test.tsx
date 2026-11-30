@@ -3,7 +3,7 @@
  * « Pas maintenant » laisse l'interrupteur éteint ; désactiver enregistre l'état refusé ; dossier des fichiers
  * 3D et plafond enregistrés ; bloc pointillé à la place de la place occupée.
  */
-import { describe, it, expect, afterEach, beforeEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '@/test/render-utils'
 import { serveReplay3D } from '@/test/replay3d'
@@ -11,6 +11,15 @@ import { desktopCapabilities, testCapabilities } from '@/test/capabilities'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { Replay3DSection } from './Replay3DSection'
 import { useSaveFeedbackStore } from './saveFeedbackStore'
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({ children, to, className }: { children?: React.ReactNode; to: string; className?: string }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
+}))
 
 const JEU = 'C:/Jeux/Halo Infinite/deploy'
 
@@ -28,7 +37,7 @@ describe('Replay3DSection', () => {
   afterEach(() => {
     useSaveFeedbackStore.getState().clear()
     act(() => {
-      useAppShellStore.setState({ locale: 'fr', capabilities: null })
+      useAppShellStore.setState({ locale: 'fr', capabilities: null, isAdmin: false })
     })
   })
 
@@ -126,6 +135,15 @@ describe('Replay3DSection', () => {
     fireEvent.change(champ, { target: { value: '12' } })
     fireEvent.click(enregistrer)
     await waitFor(() => expect(fake.patches).toEqual([{ plafond_cache: 12 * 2 ** 30 }]))
+  })
+
+  it('renvoie vers l’onglet Tâches, pour un administrateur et quand le rejeu 3D est actif', async () => {
+    act(() => useAppShellStore.setState({ isAdmin: true }))
+    serveReplay3D({ state: { etat: 'actif', deploy: JEU, jeu_trouve: true } })
+    renderWithProviders(<Replay3DSection />)
+    expect(await screen.findByRole('link', { name: /onglet Tâches/ })).toHaveAttribute('href', '/admin/tasks')
+    act(() => useAppShellStore.setState({ isAdmin: false }))
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('signale un serveur sans lecteur 3D compilé', async () => {

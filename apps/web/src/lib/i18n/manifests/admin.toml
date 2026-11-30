@@ -30,6 +30,10 @@ en = "Data"
 fr = "Sync"
 en = "Sync"
 
+[admin.nav.tasks]
+fr = "Tâches"
+en = "Tasks"
+
 [admin.nav.system]
 fr = "Système"
 en = "System"
@@ -2539,3 +2543,245 @@ en = "The lock could not be changed."
 [admin.identities.lock_forced]
 fr = "Le verrou est forcé par l'environnement du serveur (LEVELUP_INSTANCE_LOCKED) : il ne peut pas être levé depuis cette page."
 en = "The lock is forced by the server environment (LEVELUP_INSTANCE_LOCKED): it cannot be lifted from this page."
+
+# ─── Onglet Tâches : suivi et gestion des tâches de fond (D-37) ────────────
+
+[admin.tasks.empty_title]
+fr = "Aucune tâche de fond suivie ici"
+en = "No background task tracked here"
+
+[admin.tasks.empty_desc]
+fr = "Les tâches de fond de ce poste, comme la génération des rejeux 3D, apparaissent ici quand elles sont disponibles."
+en = "This computer's background tasks, such as 3D replay generation, show up here when they are available."
+
+[admin.tasks.r3d.section]
+fr = "Rejeu 3D"
+en = "3D replay"
+
+[admin.tasks.r3d.unavailable]
+fr = "L'état du rejeu 3D est illisible pour le moment."
+en = "The 3D replay state cannot be read right now."
+
+[admin.tasks.r3d.command_failed]
+fr = "La commande n'a pas pu être exécutée."
+en = "The command could not be carried out."
+
+[admin.tasks.r3d.counts_queued]
+fr = "En file"
+en = "Queued"
+
+[admin.tasks.r3d.counts_running]
+fr = "En cours"
+en = "Running"
+
+[admin.tasks.r3d.counts_ready]
+fr = "Prêts"
+en = "Ready"
+
+[admin.tasks.r3d.counts_failed]
+fr = "Échecs"
+en = "Failures"
+
+[admin.tasks.r3d.space_label]
+fr = "Place occupée"
+en = "Space used"
+
+[admin.tasks.r3d.space_over_cap]
+fr = "au-dessus du plafond"
+en = "over the cap"
+
+[admin.tasks.r3d.free_label]
+fr = "Espace libre"
+en = "Free space"
+
+[admin.tasks.r3d.libraries_label]
+fr = "Bibliothèques communes"
+en = "Shared libraries"
+
+[admin.tasks.r3d.lib_unavailable]
+fr = "Indisponibles"
+en = "Unavailable"
+
+[admin.tasks.r3d.lib_absent]
+fr = "Pas encore construites"
+en = "Not built yet"
+
+[admin.tasks.r3d.lib_queued]
+fr = "En file"
+en = "Queued"
+
+[admin.tasks.r3d.lib_building]
+fr = "En construction"
+en = "Building"
+
+[admin.tasks.r3d.lib_ready]
+fr = "Prêtes"
+en = "Ready"
+
+[admin.tasks.r3d.lib_outdated]
+fr = "D'une version précédente"
+en = "From a previous version"
+
+[admin.tasks.r3d.lib_failed]
+fr = "Échec"
+en = "Failed"
+
+[admin.tasks.r3d.lib_no_space]
+fr = "Place insuffisante"
+en = "Not enough space"
+
+[admin.tasks.r3d.active_title]
+fr = "En cours"
+en = "Running"
+
+[admin.tasks.r3d.active_empty_title]
+fr = "Aucune préparation en cours"
+en = "No preparation running"
+
+[admin.tasks.r3d.active_empty_desc]
+fr = "La préparation suivante démarre dès qu'une demande attend dans la file."
+en = "The next preparation starts as soon as a request is waiting in the queue."
+
+[admin.tasks.r3d.queue_title]
+fr = "En file"
+en = "Queued"
+
+[admin.tasks.r3d.queue_empty_title]
+fr = "File vide"
+en = "Empty queue"
+
+[admin.tasks.r3d.queue_empty_desc]
+fr = "Les rejeux 3D demandés, et ceux des matchs que la synchronisation vient d'ajouter, attendent ici leur tour."
+en = "Requested 3D replays, and those of matches the sync just added, wait here for their turn."
+
+[admin.tasks.r3d.failures_title]
+fr = "Échecs récents"
+en = "Recent failures"
+
+[admin.tasks.r3d.failures_empty_title]
+fr = "Aucun échec récent"
+en = "No recent failure"
+
+[admin.tasks.r3d.failures_empty_desc]
+fr = "Une préparation qui échoue, ou que le manque de place refuse, est listée ici avec sa cause."
+en = "A preparation that fails, or that lack of space refuses, is listed here with its cause."
+
+[admin.tasks.r3d.recent_title]
+fr = "Derniers prêts"
+en = "Latest ready"
+
+[admin.tasks.r3d.recent_empty_title]
+fr = "Aucun rejeu 3D préparé"
+en = "No 3D replay prepared"
+
+[admin.tasks.r3d.recent_empty_desc]
+fr = "Les rejeux 3D préparés apparaissent ici, avec le temps que chacun a demandé."
+en = "Prepared 3D replays show up here, with the time each one took."
+
+[admin.tasks.r3d.col_rank]
+fr = "Rang"
+en = "Rank"
+
+[admin.tasks.r3d.col_match]
+fr = "Match"
+en = "Match"
+
+[admin.tasks.r3d.col_quality]
+fr = "Qualité"
+en = "Quality"
+
+[admin.tasks.r3d.col_origin]
+fr = "Origine"
+en = "Origin"
+
+[admin.tasks.r3d.col_wait]
+fr = "Attente"
+en = "Waiting"
+
+[admin.tasks.r3d.col_step]
+fr = "Étape"
+en = "Step"
+
+[admin.tasks.r3d.col_progress]
+fr = "Avancement"
+en = "Progress"
+
+[admin.tasks.r3d.col_started]
+fr = "Début"
+en = "Started"
+
+[admin.tasks.r3d.col_cause]
+fr = "Cause"
+en = "Cause"
+
+[admin.tasks.r3d.col_when]
+fr = "Date"
+en = "Date"
+
+[admin.tasks.r3d.col_duration]
+fr = "Durée"
+en = "Duration"
+
+[admin.tasks.r3d.col_actions]
+fr = "Actions"
+en = "Actions"
+
+[admin.tasks.r3d.quality_standard]
+fr = "Standard"
+en = "Standard"
+
+[admin.tasks.r3d.quality_high]
+fr = "Haute définition"
+en = "High definition"
+
+[admin.tasks.r3d.origin_requested]
+fr = "Demande du joueur"
+en = "Player request"
+
+[admin.tasks.r3d.origin_auto]
+fr = "Automatique"
+en = "Automatic"
+
+[admin.tasks.r3d.wait_game]
+fr = "Attend la fin de la partie"
+en = "Waiting for the game to end"
+
+[admin.tasks.r3d.wait_film]
+fr = "Attend le film, prochaine tentative à"
+en = "Waiting for the film, next attempt at"
+
+[admin.tasks.r3d.wait_film_soon]
+fr = "Attend le film"
+en = "Waiting for the film"
+
+[admin.tasks.r3d.not_retryable]
+fr = "Pas de nouvel essai possible d'ici"
+en = "No new attempt possible from here"
+
+[admin.tasks.r3d.open_3d]
+fr = "Ouvrir le rejeu en 3D"
+en = "Open the 3D replay"
+
+[admin.tasks.r3d.action_cancel]
+fr = "Annuler"
+en = "Cancel"
+
+[admin.tasks.r3d.action_remove]
+fr = "Retirer"
+en = "Remove"
+
+[admin.tasks.r3d.action_generate_now]
+fr = "Générer maintenant"
+en = "Generate now"
+
+[admin.tasks.r3d.action_retry]
+fr = "Réessayer"
+en = "Retry"
+
+[admin.tasks.r3d.action_retry_all]
+fr = "Tout réessayer"
+en = "Retry all"
+
+[admin.tasks.r3d.action_clear]
+fr = "Effacer la liste"
+en = "Clear the list"

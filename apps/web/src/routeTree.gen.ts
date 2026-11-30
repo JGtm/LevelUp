@@ -32,6 +32,7 @@ import { Route as AdminLogsRouteImport } from './routes/admin/logs'
 import { Route as AdminManagementRouteImport } from './routes/admin/management'
 import { Route as AdminSyncRouteImport } from './routes/admin/sync'
 import { Route as AdminSystemRouteImport } from './routes/admin/system'
+import { Route as AdminTasksRouteImport } from './routes/admin/tasks'
 import { Route as AdminTitlesRouteImport } from './routes/admin/titles'
 import { Route as LabChartsRouteImport } from './routes/lab/charts'
 import { Route as OnboardingOpenspartanRouteImport } from './routes/onboarding.openspartan'
@@ -196,6 +197,11 @@ const AdminSyncRoute = AdminSyncRouteImport.update({
 const AdminSystemRoute = AdminSystemRouteImport.update({
   id: '/system',
   path: '/system',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTasksRoute = AdminTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTitlesRoute = AdminTitlesRouteImport.update({
@@ -581,6 +587,7 @@ export interface FileRoutesByFullPath {
   '/admin/management': typeof AdminManagementRoute
   '/admin/sync': typeof AdminSyncRoute
   '/admin/system': typeof AdminSystemRoute
+  '/admin/tasks': typeof AdminTasksRoute
   '/admin/titles': typeof AdminTitlesRoute
   '/lab/charts': typeof LabChartsRoute
   '/onboarding/openspartan': typeof OnboardingOpenspartanRoute
@@ -655,6 +662,7 @@ export interface FileRoutesByTo {
   '/admin/management': typeof AdminManagementRoute
   '/admin/sync': typeof AdminSyncRoute
   '/admin/system': typeof AdminSystemRoute
+  '/admin/tasks': typeof AdminTasksRoute
   '/admin/titles': typeof AdminTitlesRoute
   '/lab/charts': typeof LabChartsRoute
   '/onboarding/openspartan': typeof OnboardingOpenspartanRoute
@@ -728,6 +736,7 @@ export interface FileRoutesById {
   '/admin/management': typeof AdminManagementRoute
   '/admin/sync': typeof AdminSyncRoute
   '/admin/system': typeof AdminSystemRoute
+  '/admin/tasks': typeof AdminTasksRoute
   '/admin/titles': typeof AdminTitlesRoute
   '/lab/charts': typeof LabChartsRoute
   '/onboarding/openspartan': typeof OnboardingOpenspartanRoute
@@ -805,6 +814,7 @@ export interface FileRouteTypes {
     | '/admin/management'
     | '/admin/sync'
     | '/admin/system'
+    | '/admin/tasks'
     | '/admin/titles'
     | '/lab/charts'
     | '/onboarding/openspartan'
@@ -879,6 +889,7 @@ export interface FileRouteTypes {
     | '/admin/management'
     | '/admin/sync'
     | '/admin/system'
+    | '/admin/tasks'
     | '/admin/titles'
     | '/lab/charts'
     | '/onboarding/openspartan'
@@ -951,6 +962,7 @@ export interface FileRouteTypes {
     | '/admin/management'
     | '/admin/sync'
     | '/admin/system'
+    | '/admin/tasks'
     | '/admin/titles'
     | '/lab/charts'
     | '/onboarding/openspartan'
@@ -1185,6 +1197,13 @@ declare module '@tanstack/react-router' {
       path: '/system'
       fullPath: '/admin/system'
       preLoaderRoute: typeof AdminSystemRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tasks': {
+      id: '/admin/tasks'
+      path: '/tasks'
+      fullPath: '/admin/tasks'
+      preLoaderRoute: typeof AdminTasksRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/titles': {
@@ -1551,6 +1570,7 @@ interface AdminRouteChildren {
   AdminManagementRoute: typeof AdminManagementRoute
   AdminSyncRoute: typeof AdminSyncRoute
   AdminSystemRoute: typeof AdminSystemRoute
+  AdminTasksRoute: typeof AdminTasksRoute
   AdminTitlesRoute: typeof AdminTitlesRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -1566,6 +1586,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminManagementRoute: AdminManagementRoute,
   AdminSyncRoute: AdminSyncRoute,
   AdminSystemRoute: AdminSystemRoute,
+  AdminTasksRoute: AdminTasksRoute,
   AdminTitlesRoute: AdminTitlesRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

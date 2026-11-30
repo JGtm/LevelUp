@@ -13,6 +13,7 @@
  * des réglages, les refus du serveur s'affichent tels quels (ils arrivent rédigés dans la langue de la requête).
  */
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
@@ -35,6 +36,7 @@ type SaveFn = (req: Replay3DUpdate, onDone?: () => void) => void
 
 export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
   const offered = useDeploymentCapability('can_use_game_install')
+  const isAdmin = useAppShellStore((s) => s.isAdmin)
   const locale = useAppShellStore((s) => s.locale)
   const t = getReplay3DText(locale)
   const { data: status } = useReplay3DStatus(offered)
@@ -110,8 +112,18 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
         ) : (
           <EmptyStateNotice size="compact" title={t.filesEmptyTitle} description={t.filesEmpty} />
         )}
+        {isAdmin && isActive(status) && <JobsLink text={t.jobsLink} />}
       </CardContent>
     </Card>
+  )
+}
+
+/** Le lien vers l’onglet Tâches de l’administration, où la file de préparation se suit. */
+function JobsLink({ text }: { text: string }) {
+  return (
+    <Link to="/admin/tasks" className="text-xs text-primary hover:underline">
+      {text}
+    </Link>
   )
 }
 
