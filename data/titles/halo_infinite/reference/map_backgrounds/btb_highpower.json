@@ -11,7 +11,7 @@
   ],
   "image": "btb_highpower.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:46:10.3104792Z",
+  "generatedAt": "2026-11-30T17:19:27.8679401Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.06298965406417846,
@@ -24,7 +24,7 @@
   "stats": {
     "anchors": 61,
     "anchorsInFrame": 61,
-    "anchorsWithGround": 44,
+    "anchorsWithGround": 45,
     "anchorMedianGapM": -0.2932009641306692,
     "instancesDrawn": 7062,
     "instancesScenery": 1198,

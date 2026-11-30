@@ -7,7 +7,7 @@
   ],
   "image": "ctf_forbidden.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:48:27.1570156Z",
+  "generatedAt": "2026-11-30T17:21:44.2587175Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.045,

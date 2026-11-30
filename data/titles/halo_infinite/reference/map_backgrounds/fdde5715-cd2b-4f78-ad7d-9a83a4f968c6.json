@@ -6,8 +6,8 @@
     "fdde5715-cd2b-4f78-ad7d-9a83a4f968c6_map"
   ],
   "image": "fdde5715-cd2b-4f78-ad7d-9a83a4f968c6.webp",
-  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:51:31.3877184Z",
+  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu) ; fond publie rogne a la silhouette du maillage (marge 0.5 m, 16.6 % de la matiere retiree)",
+  "generatedAt": "2026-11-30T17:11:17.839429Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.047242486953735355,
@@ -32,6 +32,7 @@
     "waterCells": 0,
     "coveredShare": 0.1471146871658354,
     "covered": false,
+    "cellsClipped": 236127,
     "forgeObjects": 3543,
     "forgeObjectsDrawn": 3457,
     "forgeObjectsWithoutModel": 71,

@@ -6,8 +6,8 @@
     "domicile_map"
   ],
   "image": "921aebb1-783d-45e4-bacd-7ad869fa8dae.webp",
-  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:41:11.3882146Z",
+  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu) ; fond publie rogne a la silhouette du maillage (marge 0.5 m, 19.6 % de la matiere retiree)",
+  "generatedAt": "2026-11-30T17:11:15.9125942Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.04122143236796061,
@@ -33,6 +33,7 @@
     "coveredShare": 0.8518945347237599,
     "covered": true,
     "cellsSubstituted": 545837,
+    "cellsClipped": 151363,
     "forgeObjects": 5539,
     "forgeObjectsDrawn": 5454,
     "forgeObjectsWithoutModel": 58,

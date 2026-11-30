@@ -13,7 +13,7 @@
   ],
   "image": "btb_exiled.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:45:29.5626594Z",
+  "generatedAt": "2026-11-30T17:18:45.1347515Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.06756666692097982,
@@ -26,8 +26,8 @@
   "stats": {
     "anchors": 53,
     "anchorsInFrame": 53,
-    "anchorsWithGround": 42,
-    "anchorMedianGapM": -4.383230418661338,
+    "anchorsWithGround": 43,
+    "anchorMedianGapM": -4.25970359175318,
     "instancesDrawn": 9057,
     "instancesScenery": 675,
     "playLevelZ": 24.448630294799806,
@@ -35,7 +35,7 @@
     "boundaryPlanes": 12,
     "boundaryCellsCleared": 3240636,
     "waterVolumes": 12,
-    "waterCells": 178158,
+    "waterCells": 178378,
     "coveredShare": 0.2786724929897341,
     "covered": false,
     "cellsAssumedFloor": 806729

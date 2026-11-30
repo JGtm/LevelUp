@@ -7,7 +7,7 @@
   ],
   "image": "chasm.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:47:29.6035728Z",
+  "generatedAt": "2026-11-30T17:20:42.6766174Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.059,

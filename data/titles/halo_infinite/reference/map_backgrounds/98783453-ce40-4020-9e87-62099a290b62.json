@@ -6,8 +6,8 @@
     "smallhalla_map"
   ],
   "image": "98783453-ce40-4020-9e87-62099a290b62.webp",
-  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:41:49.2797815Z",
+  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu) ; fond publie rogne a la silhouette du maillage (marge 0.5 m, 6.0 % de la matiere retiree)",
+  "generatedAt": "2026-11-30T17:11:16.4622651Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.0433212890625,
@@ -33,6 +33,7 @@
     "coveredShare": 0.9822639894322936,
     "covered": true,
     "cellsSubstituted": 324763,
+    "cellsClipped": 23606,
     "forgeObjects": 3901,
     "forgeObjectsDrawn": 3696,
     "forgeObjectsWithoutModel": 177,

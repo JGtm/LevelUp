@@ -9,7 +9,7 @@
   ],
   "image": "ctf_breaker.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:48:10.5444936Z",
+  "generatedAt": "2026-11-30T17:21:26.6255629Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.06250227228800456,

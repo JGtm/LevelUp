@@ -1,3 +1,9 @@
+## [2026-11-30] Recuisson des fonds : rognage des avis du user rétabli — Complété
+
+- **Décision** : la recuisson du même jour avait perdu le rognage à la silhouette du maillage décidé par le user (fichiers d'avis du 13 et du 14/11) ; les 60 cartes ordinaires sont recuites avec `--avis` (les deux fichiers) ; 7 cartes dont le fond publié était rogné après cuisson (option `-rogne-publie`, retirée du code) reçoivent le rognage rejoué sur la recuisson, même marge (0,5 m), même calage ; 3 cartes que les avis laissent telles quelles (Vallaheim Firefight : ignorer, Yuletide : publié, une carte sans maillage) reprennent leurs fichiers publiés
+- **Résultats** : calage identique au publié sur les 67 cartes touchées ; la mention de rognage de `source` revient à l'identique sauf Smallhalla (6,0 % retiré au lieu de 8,6 %, matière de cuisson différente) ; l'option retirée a été rejouée dans un binaire temporaire hors dépôt, rien n'en reste dans le code
+- **Suite** : décider du sort des 44 cartes à calage différent (inchangé)
+
 ## [2026-11-30] Recuisson des fonds de carte avec les briques des cartes v1.5.0 et des fichiers v1.3.0 — Complété
 
 - **Décision** : on garde les calages publiés ; une carte dont le calage recuit diffère est sautée (fond publié conservé), les autres sont recuites une à une (Rendu et Relief ; le Plan sort identique au pixel)

@@ -7,7 +7,7 @@
   ],
   "image": "89dd4003-455c-4a1c-bcea-43acd514b20d.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:40:44.9050295Z",
+  "generatedAt": "2026-11-30T17:16:42.9484473Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.061749422709147135,
@@ -20,8 +20,8 @@
   "stats": {
     "anchors": 42,
     "anchorsInFrame": 42,
-    "anchorsWithGround": 39,
-    "anchorMedianGapM": -0.29303927233395655,
+    "anchorsWithGround": 42,
+    "anchorMedianGapM": -0.3016965096496591,
     "instancesDrawn": 0,
     "instancesScenery": 0,
     "playLevelZ": 90.04656311035156,

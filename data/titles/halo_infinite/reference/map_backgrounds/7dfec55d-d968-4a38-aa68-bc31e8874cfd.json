@@ -7,7 +7,7 @@
   ],
   "image": "7dfec55d-d968-4a38-aa68-bc31e8874cfd.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:40:08.5343802Z",
+  "generatedAt": "2026-11-30T17:16:08.0791161Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.04243333435058594,

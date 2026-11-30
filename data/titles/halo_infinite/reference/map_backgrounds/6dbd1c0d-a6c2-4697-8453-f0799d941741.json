@@ -7,7 +7,7 @@
   ],
   "image": "6dbd1c0d-a6c2-4697-8453-f0799d941741.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:39:05.0014199Z",
+  "generatedAt": "2026-11-30T17:15:53.5947673Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.06294163576761881,
@@ -33,7 +33,7 @@
     "coveredShare": 0.9961258735666398,
     "covered": true,
     "cellsSubstituted": 238518,
-    "cellsAssumedFloor": 240925,
+    "cellsAssumedFloor": 217153,
     "forgeObjects": 5466,
     "forgeObjectsDrawn": 5352,
     "forgeObjectsWithoutModel": 79,

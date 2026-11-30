@@ -7,7 +7,7 @@
   ],
   "image": "ridgeline.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-30T16:51:55.6387009Z",
+  "generatedAt": "2026-11-30T17:23:27.2536049Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.050068010965983074,
@@ -20,8 +20,8 @@
   "stats": {
     "anchors": 24,
     "anchorsInFrame": 24,
-    "anchorsWithGround": 19,
-    "anchorMedianGapM": -0.3213047900233179,
+    "anchorsWithGround": 22,
+    "anchorMedianGapM": -0.4699124863668436,
     "instancesDrawn": 4861,
     "instancesScenery": 1100,
     "playLevelZ": -2.4589453125,
