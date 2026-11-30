@@ -7,7 +7,7 @@
   ],
   "image": "sgh_crystalcaves.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:29:45.5539426Z",
+  "generatedAt": "2026-11-30T16:52:22.1292954Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.037,
@@ -20,8 +20,8 @@
   "stats": {
     "anchors": 20,
     "anchorsInFrame": 20,
-    "anchorsWithGround": 16,
-    "anchorMedianGapM": -0.2992325403700882,
+    "anchorsWithGround": 15,
+    "anchorMedianGapM": -0.28802669565009964,
     "instancesDrawn": 3997,
     "instancesScenery": 541,
     "playLevelZ": 17.702101669311524,
@@ -29,12 +29,12 @@
     "boundaryPlanes": 20,
     "boundaryCellsCleared": 9625620,
     "waterVolumes": 2,
-    "waterCells": 10946,
-    "coveredShare": 0.6723436383417076,
+    "waterCells": 10980,
+    "coveredShare": 0.6723287480410935,
     "covered": true,
-    "cellsSubstituted": 469267,
-    "cellsClipped": 216714,
-    "cellsAssumedFloor": 226964
+    "cellsSubstituted": 469146,
+    "cellsClipped": 216915,
+    "cellsAssumedFloor": 227281
   },
   "planImage": "sgh_crystalcaves.plan.webp",
   "reliefImage": "sgh_crystalcaves.relief.webp",

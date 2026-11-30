@@ -6,8 +6,8 @@
     "dredge_map"
   ],
   "image": "e4bb06db-065f-4902-b93b-d8dac315eac4.webp",
-  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu) ; fond publie rogne a la silhouette du maillage (marge 0.5 m, 2.7 % de la matiere retiree)",
-  "generatedAt": "2026-11-14T00:39:53.6204553Z",
+  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
+  "generatedAt": "2026-11-30T16:50:15.6866616Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.042335209528605144,
@@ -30,13 +30,12 @@
     "boundaryCellsCleared": 0,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.28663469134956193,
+    "coveredShare": 0.9701950880365167,
     "covered": true,
-    "cellsSubstituted": 1257780,
-    "cellsClipped": 13745,
+    "cellsSubstituted": 407045,
     "forgeObjects": 5479,
-    "forgeObjectsDrawn": 5410,
-    "forgeObjectsWithoutModel": 44,
+    "forgeObjectsDrawn": 5394,
+    "forgeObjectsWithoutModel": 60,
     "forgeDeathVolumes": 25
   },
   "planImage": "e4bb06db-065f-4902-b93b-d8dac315eac4.plan.webp",

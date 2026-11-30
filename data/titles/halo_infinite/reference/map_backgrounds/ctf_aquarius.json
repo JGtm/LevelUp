@@ -9,7 +9,7 @@
   ],
   "image": "ctf_aquarius.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:30:30.9589212Z",
+  "generatedAt": "2026-11-30T16:47:46.7635648Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.027,
@@ -22,21 +22,21 @@
   "stats": {
     "anchors": 25,
     "anchorsInFrame": 25,
-    "anchorsWithGround": 24,
-    "anchorMedianGapM": -0.29152128323352056,
-    "instancesDrawn": 14761,
-    "instancesScenery": 241,
+    "anchorsWithGround": 25,
+    "anchorMedianGapM": -0.29130920995967013,
+    "instancesDrawn": 14753,
+    "instancesScenery": 249,
     "playLevelZ": 4.08974739074707,
     "boundaryApplied": true,
     "boundaryPlanes": 12,
     "boundaryCellsCleared": 21955872,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.8338475067246017,
+    "coveredShare": 0.8415038462927517,
     "covered": true,
-    "cellsSubstituted": 793840,
-    "cellsClipped": 47655,
-    "cellsAssumedFloor": 130111
+    "cellsSubstituted": 815496,
+    "cellsClipped": 26027,
+    "cellsAssumedFloor": 104730
   },
   "degradations": [
     "eau : aucun volume d'eau dans le sddt de ctf_aquarius-rtx-new.module"

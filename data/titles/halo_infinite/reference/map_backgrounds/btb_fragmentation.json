@@ -9,7 +9,7 @@
   ],
   "image": "btb_fragmentation.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:28:54.5715917Z",
+  "generatedAt": "2026-11-30T16:45:47.7765297Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.06331084060668946,
@@ -23,18 +23,18 @@
     "anchors": 45,
     "anchorsInFrame": 45,
     "anchorsWithGround": 30,
-    "anchorMedianGapM": -16.392629094439727,
-    "instancesDrawn": 3753,
-    "instancesScenery": 684,
+    "anchorMedianGapM": -16.392622238742284,
+    "instancesDrawn": 3627,
+    "instancesScenery": 810,
     "playLevelZ": 5.8100003814697265,
     "boundaryApplied": true,
     "boundaryPlanes": 60,
     "boundaryCellsCleared": 4005941,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.22887454813753547,
+    "coveredShare": 0.22881694481358586,
     "covered": false,
-    "cellsAssumedFloor": 874207
+    "cellsAssumedFloor": 878425
   },
   "degradations": [
     "eau : aucun volume d'eau dans le sddt de btb_fragmentation-rtx-new.module"

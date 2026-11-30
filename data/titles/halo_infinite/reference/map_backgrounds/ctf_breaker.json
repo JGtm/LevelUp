@@ -9,7 +9,7 @@
   ],
   "image": "ctf_breaker.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:30:57.2702923Z",
+  "generatedAt": "2026-11-30T16:48:10.5444936Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.06250227228800456,
@@ -23,19 +23,19 @@
     "anchors": 47,
     "anchorsInFrame": 47,
     "anchorsWithGround": 41,
-    "anchorMedianGapM": -0.29240673657603367,
-    "instancesDrawn": 7563,
-    "instancesScenery": 232,
+    "anchorMedianGapM": -0.2931937209694162,
+    "instancesDrawn": 7533,
+    "instancesScenery": 262,
     "playLevelZ": 16.074946365356446,
     "boundaryApplied": true,
     "boundaryPlanes": 12,
     "boundaryCellsCleared": 4463118,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.4587227480035028,
+    "coveredShare": 0.4591187027347354,
     "covered": true,
-    "cellsSubstituted": 335416,
-    "cellsAssumedFloor": 276330
+    "cellsSubstituted": 335762,
+    "cellsAssumedFloor": 274718
   },
   "degradations": [
     "eau : aucun volume d'eau dans le sddt de ctf_breaker-rtx-new.module"

@@ -7,7 +7,7 @@
   ],
   "image": "chasm.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:31:39.7894005Z",
+  "generatedAt": "2026-11-30T16:47:29.6035728Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.059,
@@ -21,7 +21,7 @@
     "anchors": 22,
     "anchorsInFrame": 22,
     "anchorsWithGround": 22,
-    "anchorMedianGapM": -0.08757632543466798,
+    "anchorMedianGapM": -0.2399793672812507,
     "instancesDrawn": 1507,
     "instancesScenery": 97,
     "playLevelZ": -136.7401953125,
@@ -30,9 +30,9 @@
     "boundaryCellsCleared": 2844842,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.7691362482238114,
+    "coveredShare": 0.7738982070561018,
     "covered": true,
-    "cellsSubstituted": 163920
+    "cellsSubstituted": 165373
   },
   "degradations": [
     "eau : aucun volume d'eau dans le sddt de chasm-rtx-new.module"

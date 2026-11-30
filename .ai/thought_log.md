@@ -1,3 +1,9 @@
+## [2026-11-30] Recuisson des fonds de carte avec les briques des cartes v1.5.0 et des fichiers v1.3.0 — Complété
+
+- **Décision** : on garde les calages publiés ; une carte dont le calage recuit diffère est sautée (fond publié conservé), les autres sont recuites une à une (Rendu et Relief ; le Plan sort identique au pixel)
+- **Résultats** : 70 cartes installées sur 114, 44 sautées (42 Forge, 2 natives : sgh_blueprint, sgh_interlock) pour un calage différent ; le calage de la carte Isolation sort pareil avec les anciennes briques (v1.4.0 et v1.2.0), l'écart ne vient donc pas des nouvelles briques ; dossier publié 99,0 Mo -> 98,7 Mo ; tests des sidecars, du service, des gestionnaires et de l'archlint verts
+- **Suite** : décider du sort des 44 cartes sautées (écart de calage préexistant : recuire et décaler les repères, ou laisser)
+
 ## [2026-11-30] Plan du backlog du 29 novembre : exécuté — Complété
 
 - **Décision** : le plan `.ai/PLAN_BACKLOG_2026-11-29.md` s'exécute en pistes (A à E dans LevelUp, F dans le décodeur, G autour du décodeur), preuve avant correctif (D-13), une seule version du décodeur pour la 8.3.0 : la v1.7.0, puis la v1.7.1 (correctif sans changement de sortie : lecture d'octets passée par la couche `source`, instantané du catalogue à jour). Décisions du user : D-21 (courbe des éliminations d'objectif, limite d'historique, notes sans temps de jeu, limite de la révision des notes), D-22 (corps sans position : comptés, sans vie publiée), D-23 (trois écarts du gate du corpus acceptés avec leurs filets, deux recherches au backlog), D-24 (régénération du parc). Chaque résultat négatif prouvé clôt son item `[!]` : aucune règle de secours ni heuristique ajoutée sans cause lue dans le film.

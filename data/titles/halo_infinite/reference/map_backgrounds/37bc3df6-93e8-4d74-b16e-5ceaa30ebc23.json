@@ -7,7 +7,7 @@
   ],
   "image": "37bc3df6-93e8-4d74-b16e-5ceaa30ebc23.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-13T13:05:22.3929659Z",
+  "generatedAt": "2026-11-30T16:36:35.2079173Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.0658952465057373,
@@ -21,7 +21,7 @@
     "anchors": 36,
     "anchorsInFrame": 36,
     "anchorsWithGround": 36,
-    "anchorMedianGapM": -0.10854619246295272,
+    "anchorMedianGapM": -0.1522384987066232,
     "instancesDrawn": 0,
     "instancesScenery": 0,
     "playLevelZ": 54.02853485107422,
@@ -30,14 +30,17 @@
     "boundaryCellsCleared": 0,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.5673848803733843,
+    "coveredShare": 0.5669845599139802,
     "covered": true,
-    "cellsSubstituted": 2330959,
+    "cellsSubstituted": 2339051,
     "forgeObjects": 5004,
-    "forgeObjectsDrawn": 4807,
-    "forgeObjectsWithoutModel": 123,
+    "forgeObjectsDrawn": 4703,
+    "forgeObjectsWithoutModel": 227,
     "forgeDeathVolumes": 74
   },
+  "degradations": [
+    "aucun maillage de navigation au depot (navmesh.blob absent)"
+  ],
   "reliefImage": "37bc3df6-93e8-4d74-b16e-5ceaa30ebc23.relief.webp",
   "reliefData": "37bc3df6-93e8-4d74-b16e-5ceaa30ebc23.relief.json.gz"
 }

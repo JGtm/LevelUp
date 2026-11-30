@@ -7,7 +7,7 @@
   ],
   "image": "btb_engine.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:29:32.308597Z",
+  "generatedAt": "2026-11-30T16:45:17.4360513Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.057199998219807945,
@@ -21,7 +21,7 @@
     "anchors": 23,
     "anchorsInFrame": 23,
     "anchorsWithGround": 21,
-    "anchorMedianGapM": -0.32614921138455566,
+    "anchorMedianGapM": -0.32545312616832356,
     "instancesDrawn": 6287,
     "instancesScenery": 181,
     "playLevelZ": -0.6704960250854493,
@@ -29,11 +29,11 @@
     "boundaryPlanes": 44,
     "boundaryCellsCleared": 3899655,
     "waterVolumes": 10,
-    "waterCells": 19899,
-    "coveredShare": 0.43796439251481184,
+    "waterCells": 19898,
+    "coveredShare": 0.4388398871156475,
     "covered": true,
-    "cellsSubstituted": 630168,
-    "cellsAssumedFloor": 257442
+    "cellsSubstituted": 631720,
+    "cellsAssumedFloor": 256788
   },
   "planImage": "btb_engine.plan.webp",
   "reliefImage": "btb_engine.relief.webp",

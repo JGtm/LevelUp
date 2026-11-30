@@ -7,7 +7,7 @@
   ],
   "image": "ctf_bazaar.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:29:54.9986832Z",
+  "generatedAt": "2026-11-30T16:47:57.7387161Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.034,
@@ -22,17 +22,17 @@
     "anchorsInFrame": 17,
     "anchorsWithGround": 17,
     "anchorMedianGapM": -4.054238540756997,
-    "instancesDrawn": 8483,
-    "instancesScenery": 272,
+    "instancesDrawn": 8482,
+    "instancesScenery": 273,
     "playLevelZ": 1.1847501611709594,
     "boundaryApplied": true,
     "boundaryPlanes": 12,
     "boundaryCellsCleared": 12404357,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.274847172179264,
+    "coveredShare": 0.27588710983361,
     "covered": false,
-    "cellsSubstituted": 54775
+    "cellsSubstituted": 54784
   },
   "degradations": [
     "eau : aucun volume d'eau dans le sddt de ctf_bazaar-rtx-new.module"

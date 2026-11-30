@@ -7,7 +7,7 @@
   ],
   "image": "va_behemoth.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:32:42.065543Z",
+  "generatedAt": "2026-11-30T16:53:40.4825754Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.049644819895426434,
@@ -30,9 +30,9 @@
     "boundaryCellsCleared": 4844141,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.2157716865366389,
+    "coveredShare": 0.21366309734873581,
     "covered": false,
-    "cellsAssumedFloor": 473108
+    "cellsAssumedFloor": 464898
   },
   "degradations": [
     "eau : aucun volume d'eau dans le sddt de va_behemoth-rtx-new.module"
