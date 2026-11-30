@@ -51,3 +51,4 @@ schema_version = 1
 "film.weapon_shots"       = "not_exposed"
 "film.kill_positions"     = "not_exposed"
 "film.spawn_forecast"      = "not_exposed"
+"film.replay_3d"           = "not_exposed"

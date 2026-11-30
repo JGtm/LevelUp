@@ -111,6 +111,9 @@ type UpdateSettingsRequest struct {
 	DesktopUpdate
 	// DataUpdate : sauvegarde et plafond mémoire de l'application de bureau (lot L22), clés aplaties.
 	DataUpdate
+	// Replay3D : réglage « Rejeu 3D » de l'application de bureau, écriture partielle de l'objet.
+	Replay3D *Replay3DUpdate `json:"replay_3d,omitempty"`
+
 	Lang                 *string `json:"lang,omitempty"`
 	DiscordLang          *string `json:"discord_lang,omitempty"`
 	UserTimezone         *string `json:"user_timezone,omitempty"`

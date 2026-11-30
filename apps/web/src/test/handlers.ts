@@ -198,6 +198,18 @@ export const filmArchiveFixture = {
   measured_at: '2026-11-02T10:00:00Z',
 }
 
+/** Rejeu 3D : question pas encore posée, aucun jeu choisi (GET /settings/replay-3d). */
+export const replay3dFixture = {
+  etat: 'non_demande',
+  deploy: '',
+  plafond_cache: 20 * 2 ** 30,
+  dossier: '',
+  dossier_defaut: '/donnees/cache/replay3d',
+  dossier_effectif: '/donnees/cache/replay3d',
+  jeu_trouve: false,
+  scene_compilee: true,
+}
+
 const emptyKPIs = {
   match_count: 0, wins: 0, kd_ratio: null, win_rate: 0.0,
   accuracy: null, kills_per_game: null, assists_per_game: null,
@@ -335,6 +347,7 @@ export const handlers = [
   }),
 
   http.get(p('/settings/film-archive'), () => HttpResponse.json(filmArchiveFixture)),
+  http.get(p('/settings/replay-3d'), () => HttpResponse.json(replay3dFixture)),
   http.get(p('/settings/desktop'), () => HttpResponse.json(desktopStatusFixture)),
   http.get(p('/settings/data'), () => HttpResponse.json(dataStatusFixture)),
   http.get(p('/desktop/resources'), () => HttpResponse.json({ phase: 'idle', percent: 0, restart_needed: false })),

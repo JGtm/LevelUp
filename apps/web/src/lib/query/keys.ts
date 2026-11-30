@@ -53,6 +53,8 @@ export const queryKeys = {
   settingsBackupStatus: ['settings', 'backup-status'] as const,
   // Occupation et emplacement de l'archive des films (GET /settings/film-archive).
   filmArchive: ['film-archive'] as const,
+  // Réglage « Rejeu 3D » et état de l'installation du jeu (GET /settings/replay-3d).
+  replay3d: ['replay-3d'] as const,
   // État vivant de l'intégration au poste (GET /settings/desktop) : le jeu tourne-t-il.
   desktopStatus: ['desktop-status'] as const,
   // État de la sauvegarde périodique et de la mémoire (GET /settings/data) : codes seulement, pas de libellé localisé.

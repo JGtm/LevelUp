@@ -253,6 +253,9 @@ func fallbackCapabilities() games.CapabilityMap {
 		// La PREVISION DE REAPPARITION (modele de choix du point, poids sous reference/) : se mesure sur
 		// les artefacts mais s arme a part (cf. capabilities.toml).
 		games.CapFilmSpawnForecast: games.CapSupported,
+		// Le REJEU 3D : carte et pièces construites depuis l installation locale du jeu (bureau seulement ;
+		// cf. capabilities.toml).
+		games.CapFilmReplay3D: games.CapSupported,
 		// Les ZONES NOMMEES des cartes Forge, lues dans la variante .mvar de la carte et rangees
 		// au catalogue genere des zones. Gouverne le rattrapage au fetch de film et la commande
 		// backfill-map-callouts (cf. capabilities.toml).

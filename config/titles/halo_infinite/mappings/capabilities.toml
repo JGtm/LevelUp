@@ -219,6 +219,12 @@ schema_version = 1
 # ABSENTE pour Halo 5 : aucun artefact, donc aucune mesure — silence propre.
 # Clé FINE, même doctrine que les film.* ci-dessus : elle gouverne le modèle et ses lectures, rien d'autre.
 "film.spawn_forecast"    = "supported"
+# film.replay_3d — le REJEU 3D : la carte et les pièces du match se construisent depuis l installation locale
+# du jeu (réglage « Rejeu 3D », application de bureau seulement, capacité de déploiement can_use_game_install).
+# ABSENTE pour Halo 5 : autre format de film, aucune scène 3D — silence propre.
+# Clé FINE, même doctrine que les film.* ci-dessus : elle gouverne la préparation et le service des fichiers
+# 3D, pas le rejeu 2D (film.replay_artifact).
+"film.replay_3d"          = "supported"
 # map.forge_callouts — les ZONES NOMMEES (callouts) des cartes Forge, lues dans la variante
 # .mvar de l asset UGC de la carte, et rangees au catalogue GENERE des zones
 # (reference/generated/map_callouts.json, non versionne). Elle gouverne la PRODUCTION : le

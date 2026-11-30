@@ -374,6 +374,7 @@ func buildCapabilities(cfg *config.AppConfig, settings map[string]interface{}, t
 		CanRevealFilesInExplorer: dc.RevealFilesInExplorer,
 		CanTrashMediaSources:     dc.TrashMediaSources,
 		CanPickFolder:            dc.PickFolder,
+		CanUseGameInstall:        dc.UseGameInstall,
 		Deployment:               string(cfg.Deployment),
 	}
 }

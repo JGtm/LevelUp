@@ -332,9 +332,18 @@ export interface BackfillStartRequest {
 
 export type SettingsResponse = components['schemas']['SettingsResponse']
 
+/**
+ * Écriture partielle de la clé `replay_3d` du PATCH /settings (réglage « Rejeu 3D »). Le corps du PATCH n'est
+ * pas un schéma du contrat : les noms suivent ceux de `Replay3DStatus`.
+ */
+export type Replay3DUpdate = Partial<
+  Pick<components['schemas']['Replay3DStatus'], 'etat' | 'deploy' | 'plafond_cache' | 'dossier'>
+>
+
 export type UpdateSettingsRequest = Partial<
   Omit<SettingsResponse, 'discord_webhook_url_present'> & {
     discord_webhook_url?: string
+    replay_3d?: Replay3DUpdate
   }
 >
 

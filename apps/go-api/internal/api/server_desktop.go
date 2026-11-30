@@ -13,6 +13,7 @@ import (
 	"levelup/go-api/internal/config"
 	auth_platform "levelup/go-api/internal/platform/auth"
 	session_platform "levelup/go-api/internal/platform/session"
+	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/replayregen"
 	"levelup/go-api/internal/resourcepack"
 	"levelup/go-api/internal/service"
@@ -134,5 +135,14 @@ func mountDesktopResources(r chi.Router, cfg *config.AppConfig, opts ...humacore
 func mountDesktopReplayRegen(r chi.Router, cfg *config.AppConfig, opts ...humacore.MountOption) {
 	if cfg.Capabilities.ReplayRegen {
 		handlers.NewDesktopReplayRegenHandler(replayregen.Default()).Mount(r, opts...)
+	}
+}
+
+// mountDesktopGameInstall monte la recherche de l'installation locale de Halo Infinite (POST
+// /api/v1/desktop/game-install/search) sous la capacité UseGameInstall ; le cookie de la coquille est exigé par le
+// garde racine.
+func mountDesktopGameInstall(r chi.Router, cfg *config.AppConfig, svc port.GameInstallService, opts ...humacore.MountOption) {
+	if cfg.Capabilities.UseGameInstall {
+		handlers.NewDesktopGameInstallHandler(svc).Mount(r, opts...)
 	}
 }

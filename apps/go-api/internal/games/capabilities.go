@@ -43,6 +43,7 @@ func AllCapabilityKeys() []CapabilityKey {
 		CapFilmLeadShare,
 		CapFilmReplayArtifact,
 		CapFilmSpawnForecast,
+		CapFilmReplay3D,
 		CapMapForgeCallouts,
 	}
 }

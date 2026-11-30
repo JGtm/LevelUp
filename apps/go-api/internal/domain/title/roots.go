@@ -32,6 +32,9 @@ type Roots struct {
 	// FilmArchive : dossier de l'archive des films (setting `film_archive_dir`, lot L14), chemin
 	// absolu ; vide = <Data>/cache, la disposition d'avant le réglage. Cf. FilmArchiveDir.
 	FilmArchive string
+	// Replay3D : dossier des fichiers 3D du rejeu (réglage `replay_3d.dossier`), chemin absolu ; vide =
+	// <Data>/cache/replay3d. Cf. Replay3DRoot.
+	Replay3D string
 }
 
 // DefaultRoots rend les racines d'un checkout enraciné en resources.
@@ -86,6 +89,9 @@ func (p *PathResolver) Roots() Roots { return p.roots }
 // ResourcesRoot rend la racine des ressources livrées avec le programme.
 func (p *PathResolver) ResourcesRoot() string { return p.roots.Resources }
 
+// Replay3DRoot rend le dossier des fichiers 3D du rejeu (cf. la méthode de [Roots]).
+func (p *PathResolver) Replay3DRoot() string { return p.roots.Replay3DRoot() }
+
 // FilmArchiveDir rend la racine de l'ARCHIVE DES FILMS : le dossier qui contient `film_chunks/` ET
 // `film_manifests/` (l'unité d'archive est le film, ADR 0045 D-12). Le réglage `film_archive_dir`
 // la pose ; sans lui c'est la racine du cache applicatif (<Data>/cache), exactement le chemin
@@ -109,6 +115,35 @@ func (r Roots) FilmArchiveDir() string {
 	}
 	return r.DefaultFilmArchiveDir()
 }
+
+// Replay3DRoot rend le dossier des fichiers 3D de ces racines : le réglage `replay_3d.dossier`, pris à chaud
+// par [SetReplay3DRuntime] ou lu au démarrage, sinon [Roots.DefaultReplay3DRoot].
+func (r Roots) Replay3DRoot() string {
+	if o := replay3DRuntime.Load(); o != nil {
+		if *o == "" {
+			return r.DefaultReplay3DRoot()
+		}
+		return *o
+	}
+	if r.Replay3D != "" {
+		return r.Replay3D
+	}
+	return r.DefaultReplay3DRoot()
+}
+
+// DefaultReplay3DRoot rend l'emplacement des fichiers 3D sans réglage : <Data>/cache/replay3d.
+func (r Roots) DefaultReplay3DRoot() string { return filepath.Join(r.Data, "cache", "replay3d") }
+
+// replay3DRuntime : le dossier des fichiers 3D posé À CHAUD par les réglages, même mécanisme que
+// filmArchiveRuntime. Vide (pointeur non nul, chaîne vide) = emplacement par défaut.
+var replay3DRuntime atomic.Pointer[string]
+
+// SetReplay3DRuntime pose le dossier des fichiers 3D pour la vie du processus ("" = défaut). Le réglage
+// `replay_3d.dossier` est enregistré par l'appelant : au démarrage suivant, c'est lui qui fait foi.
+func SetReplay3DRuntime(dir string) { replay3DRuntime.Store(&dir) }
+
+// ResetReplay3DRuntime retire la valeur posée à chaud (tests).
+func ResetReplay3DRuntime() { replay3DRuntime.Store(nil) }
 
 // filmArchiveRuntime : le dossier de l'archive posé À CHAUD par les réglages (lot L14, revue
 // adversariale). Une archive VIDE peut changer d'emplacement sans redémarrage — c'est le cas de

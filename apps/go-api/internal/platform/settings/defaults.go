@@ -178,5 +178,6 @@ func defaultSettings() *AppSettings {
 		FilmArchiveSettings:         domain.FilmArchiveSettings{ArchiveFilms: true},
 		DesktopSettings:             domain.DesktopSettings{GameProcessWatch: true},
 		DataSettings:                domain.DataSettings{BackupKeep: DefaultBackupKeep},
+		Replay3D:                    defaultReplay3D(),
 	}
 }

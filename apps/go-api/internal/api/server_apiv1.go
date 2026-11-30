@@ -57,8 +57,10 @@ import (
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/progression/coach_advisor"
 	"levelup/go-api/internal/progression/profile"
+	"levelup/go-api/internal/scene3d"
 	"levelup/go-api/internal/scheduler"
 	"levelup/go-api/internal/service"
+	"levelup/go-api/internal/service/gameinstall"
 	"levelup/go-api/internal/service/replayview"
 	"levelup/go-api/internal/watcher"
 	"levelup/go-api/internal/worldenrich"
@@ -569,6 +571,8 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 	mountDesktopStrings(r, cfg, apiOpt)
 	mountDesktopDiagnostic(r, cfg, apiOpt)
 	mountDesktopReplayRegen(r, cfg, apiOpt)
+	gameInstall := gameinstall.New()
+	mountDesktopGameInstall(r, cfg, gameInstall, apiOpt)
 	mountDesktopResources(r, cfg, apiOpt)
 	mountSiteImport(r, cfg, apiOpt)
 	mountExportDesktop(r, cfg, apiOpt)
@@ -637,6 +641,8 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 		WithSessionsRecalc(syncJobs).
 		WithDatabaseMemory(platform_duckdb.MemoryLimit{}).
 		WithBackupScheduler(backupScheduler).
+		WithGameInstall(gameInstall).
+		WithSceneCompiled(scene3d.Compiled).
 		WithUserLookup(users)
 	// Fraîcheur A4.2 : le runner monitoring lit l'âge du dernier backup depuis
 	// le même scheduler (manifest duckdbbackup) — nil toléré (section absente).

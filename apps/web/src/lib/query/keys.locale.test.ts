@@ -275,6 +275,7 @@ const nePasDependreDeLaLangue: Record<string, string> = {
   settings: "réglages d'instance (valeurs)",
   settingsBackupStatus: 'état du scheduler de sauvegarde (dates, nombres, codes fixes ; aucun libellé)',
   filmArchive: "occupation de l'archive des films (nombres et chemins, aucun libellé)",
+  replay3d: 'réglage Rejeu 3D et état du jeu installé (états en codes fixes, chemins et nombres ; aucun libellé)',
   desktopStatus: "état vivant de l'intégration au poste (un booléen : le jeu tourne, aucun libellé)",
   dataStatus: 'sauvegarde et mémoire du poste (nombres, dates et codes fixes ; aucun libellé)',
   syncCycle: 'un cycle de synchronisation tourne (un booléen ; aucun libellé)',

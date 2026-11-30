@@ -205,6 +205,10 @@ type DeploymentCapabilities struct {
 	// choisir un dossier (une seule commande IPC, limitée à la boucle locale, ADR 0045). Vraie sur le
 	// profil desktop seulement : un navigateur n'a pas ce pont, le champ reste alors un texte à saisir.
 	PickFolder bool
+	// UseGameInstall : l application peut chercher et lire l installation locale de Halo Infinite (réglage « Rejeu 3D »,
+	// fichiers 3D construits depuis le jeu). Vraie sur le profil desktop seulement : un serveur n a pas le jeu
+	// installé, et son navigateur ne peut pas le chercher.
+	UseGameInstall bool
 	// CompactPassesAtStartup : au démarrage, après les migrations et avant l'ouverture des bases partagées
 	// (le processus en est alors l'écrivain unique), le serveur compacte les passes de décodage supersédées
 	// d'une base dont la jauge dépasse migration.SeuilPassesParMatch. Vraie sur le profil desktop, qui n'a
@@ -350,6 +354,7 @@ func capabilitiesOf(cfg *AppConfig) DeploymentCapabilities {
 		RevealFilesInExplorer:  desktop,
 		TrashMediaSources:      desktop,
 		PickFolder:             desktop,
+		UseGameInstall:         desktop,
 		CompactPassesAtStartup: desktop,
 		DecoderThreads:         decoderThreadsOf(cfg.Deployment),
 		FilmCatchUp:            desktop,

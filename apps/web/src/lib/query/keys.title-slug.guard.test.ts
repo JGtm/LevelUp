@@ -186,6 +186,7 @@ const agnosticKeys = new Set<string>([
   'settings',
   'settingsBackupStatus', // sauvegarde de l'instance : un scheduler pour tous les titres
   'filmArchive', // archive des films : une par instance, tous titres confondus
+  'replay3d', // réglage Rejeu 3D : un seul pour l'instance, indépendant du titre
   'desktopStatus', // intégration au poste : état du poste, indépendant du titre
   'dataStatus', // sauvegarde et mémoire du processus : état du poste, indépendant du titre
   'syncCycle', // cycle de synchronisation : un seul pour tous les joueurs et titres suivis

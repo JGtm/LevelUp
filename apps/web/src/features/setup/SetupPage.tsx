@@ -23,6 +23,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 import { FilmArchivePanel } from '@/features/settings/FilmArchivePanel'
+import { GameInstallWizardStep } from '@/features/settings/GameInstallWizardStep'
 import { StepDeviceCode } from './StepDeviceCode'
 import { StepPlayer } from './StepPlayer'
 import { StepInitialSync } from './StepInitialSync'
@@ -84,6 +85,7 @@ export function SetupPage() {
               {/* Premier lancement : le choix de l'archive des films se fait avant le premier
                   film téléchargé (ADR 0045 D-12), jamais dans l'installeur. */}
               <FilmArchivePanel variant="wizard" />
+              <GameInstallWizardStep />
               <StepDeviceCode />
             </div>
           )}

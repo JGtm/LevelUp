@@ -37,7 +37,8 @@ var rootEnvKeys = map[string]bool{
 //   - Resources : LEVELUP_RESOURCES_DIR, puis LEVELUP_REPO_ROOT, puis la détection (autoDetectRepoRoot) ;
 //   - Data : LEVELUP_DATA_DIR, défaut <Resources>/data ;
 //   - Logs : LEVELUP_LOGS_DIR, défaut <Resources>/logs ;
-//   - FilmArchive : app_settings.json:film_archive_dir (chemin absolu), défaut <Data>/cache.
+//   - FilmArchive : app_settings.json:film_archive_dir (chemin absolu), défaut <Data>/cache ;
+//   - Replay3D : app_settings.json:replay_3d.dossier (chemin absolu), défaut <Data>/cache/replay3d.
 func ResolveRoots() title.Roots {
 	resources := getEnvOrDefault(EnvResourcesDir, getEnvOrDefault(EnvRepoRoot, ""))
 	if resources == "" {
@@ -54,7 +55,9 @@ func ResolveRoots() title.Roots {
 	if settingsPath == "" {
 		settingsPath = filepath.Join(roots.StateFilesDir(), "app_settings.json")
 	}
-	roots.FilmArchive = filmArchiveFromSettings(settingsPath)
+	keys := settingsKeys(settingsPath)
+	roots.FilmArchive = filmArchiveFromSettings(settingsPath, keys)
+	roots.Replay3D = replay3DDirFromSettings(settingsPath, keys)
 	return roots
 }
 
@@ -63,36 +66,65 @@ func ResolveRoots() title.Roots {
 // la clé se lit ici dans le JSON brut, une seule fois.
 const SettingFilmArchiveDir = "film_archive_dir"
 
-// filmArchiveFromSettings lit `film_archive_dir` dans app_settings.json. Un fichier absent ou sans
-// la clé donne "" (disposition par défaut). Une valeur illisible ou non absolue est IGNORÉE avec
-// un avertissement : un réglage corrompu ne doit pas envoyer l'archive dans le dossier courant.
-func filmArchiveFromSettings(path string) string {
+// settingsKeys lit les clés de premier niveau de app_settings.json, une seule fois pour toutes les
+// racines qui en dépendent. Un fichier absent donne nil sans bruit ; un fichier illisible ou invalide
+// donne nil avec un avertissement : un réglage corrompu ne doit déplacer aucune racine.
+func settingsKeys(path string) map[string]json.RawMessage {
 	raw, err := os.ReadFile(path) //nolint:gosec // chemin d'état du programme
 	if errors.Is(err, fs.ErrNotExist) {
-		return ""
+		return nil
 	}
 	if err != nil {
-		slog.Warn("film_archive_dir: app_settings.json illisible, archive à l'emplacement par défaut",
-			"file", path, "err", err)
-		return ""
+		slog.Warn("racines: app_settings.json illisible, emplacements par défaut", "file", path, "err", err)
+		return nil
 	}
 	var keys map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &keys); err != nil {
-		slog.Warn("film_archive_dir: app_settings.json invalide, archive à l'emplacement par défaut",
-			"file", path, "err", err)
-		return ""
+		slog.Warn("racines: app_settings.json invalide, emplacements par défaut", "file", path, "err", err)
+		return nil
 	}
+	return keys
+}
+
+// absoluteDir rend le dossier absolu désigné par value (la valeur JSON d'une clé), "" si la clé est
+// absente, vide, illisible ou non absolue : un chemin relatif serait résolu depuis le dossier courant,
+// jamais voulu. Le cas non absolu est journalisé sous le nom du réglage.
+func absoluteDir(path, name string, value json.RawMessage, present bool) string {
 	var dir string
-	if v, ok := keys[SettingFilmArchiveDir]; !ok || json.Unmarshal(v, &dir) != nil {
+	if !present || json.Unmarshal(value, &dir) != nil {
 		return ""
 	}
 	dir = strings.TrimSpace(dir)
 	if dir != "" && !filepath.IsAbs(dir) {
-		slog.Warn("film_archive_dir: chemin non absolu ignoré, archive à l'emplacement par défaut",
-			"file", path, "film_archive_dir", dir)
+		slog.Warn(name+": chemin non absolu ignoré, emplacement par défaut", "file", path, name, dir)
 		return ""
 	}
 	return dir
+}
+
+// filmArchiveFromSettings rend `film_archive_dir` (chemin absolu), "" sans la clé (disposition par défaut).
+func filmArchiveFromSettings(path string, keys map[string]json.RawMessage) string {
+	v, ok := keys[SettingFilmArchiveDir]
+	return absoluteDir(path, SettingFilmArchiveDir, v, ok)
+}
+
+// SettingReplay3D : la clé de app_settings.json qui porte le réglage « Rejeu 3D » ; son champ `dossier`
+// pose le dossier des fichiers 3D.
+const SettingReplay3D = "replay_3d"
+
+// replay3DDirFromSettings rend `replay_3d.dossier` (chemin absolu), "" sans la clé ou si l'objet est illisible.
+func replay3DDirFromSettings(path string, keys map[string]json.RawMessage) string {
+	v, ok := keys[SettingReplay3D]
+	if !ok {
+		return ""
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(v, &obj); err != nil {
+		slog.Warn("replay_3d: réglage illisible, fichiers 3D à l'emplacement par défaut", "file", path, "err", err)
+		return ""
+	}
+	d, ok := obj["dossier"]
+	return absoluteDir(path, SettingReplay3D+".dossier", d, ok)
 }
 
 // Roots rend les trois racines de la configuration. Une AppConfig construite à la main (tests)
