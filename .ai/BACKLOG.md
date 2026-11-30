@@ -22,9 +22,37 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (21)
+## 1. À faire dans LevelUp (23)
 
 Sujets que LevelUp peut traiter seul : restes et découvertes du plan du 24 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [rejeu/tactique] Restes du plan des retours à l'écran du 29 novembre
+
+Noté le 2026-11-30 (plan `.ai/PLAN_RETOURS_ECRAN_2026-11-29.md`, section « Découvertes du jalon 3 »). Restes
+mineurs laissés par les trois rondes de revue, aucun n'est un défaut bloquant : colonne des médailles du fil
+trop étroite pour une médaille sans image ou un « +N » à deux chiffres ; clignotement résiduel de 6 à 9 images
+des noms en foule très dense ; calcul de la mesure précédente de vitalité des fiches à borner ; quatre fichiers
+au-delà de 500 lignes (`ReplayCanvas.tsx`, `vehiclesPaint.ts`, `i18n/i18nContract.ts`,
+`ReplayRosterColumn.test.tsx`) ; champ `plan` du sidecar des fonds servi sans lecteur web (à retirer côté
+serveur ou à justifier) ; clés de stockage du navigateur restées sans lecteur (`replay-relief-lines.*`,
+`replay-show-wall-plan`, `replay-thin-bar-full-frame`) ; `TestProviders` qui recrée le client de requêtes à
+chaque rendu ; `ReliefPills` utilisé par une seule page.
+
+---
+
+### [fonds/perf] Lenteur du changement de fond et d'étage : mesurer dans un navigateur avant tout correctif
+
+Noté le 2026-11-30. Diagnostic hors navigateur fait le 29/11 (carte synthétique de 2,8 Mpx) : le calque de la
+Tactique repeint pour rien est corrigé (cadre du fond mémoïsé, 2 repeintures -> 0). Restent deux candidats
+communs au rejeu, à la Tactique et à « Occupation du terrain », NON corrigés faute de mesure : la clé des tranches
+du moteur du relief inclut l'orientation, donc un étage choisi sur une carte tournée recalcule un ombrage inutile
+(320 à 370 ms au lieu de 24 ms mesurés) ; le premier chargement paie décodage, création du worker et, si le worker
+n'annonce pas son démarrage, un repli sur le fil principal après 5 s. Procédure : version de production
+(`vite build` puis serveur), onglet Performance, relever la première tâche longue pour Plan -> Relief,
+Relief -> Plan, premier Rendu, premier étage, étage suivant ; chercher `[replay-relief] worker indisponible` en
+console.
 
 ---
 
@@ -704,6 +732,24 @@ Réglages Discord sans interrupteur web : relais du coach, rejeu prêt, reconnex
 | 2026-07-17 | **[chantier Relations UX] Plan 2026-07 CLOS** — lots A (tri colonnes), B (duels cliquables → match view via `matchIndexAtX`), C (toggle « jamais affrontés », défaut masqué, migrate store v2), F (CoreCards supprimées + lien Escouade), D (volet « Quoi de neuf » : `is_revived` SQL+DTO+strip front), E (notification `rival_encounter` post-sync par watermark, garde-fous 3/sync et 7 j), H régularisé `[~]`, G `[!]` (0 % couverture CSR rivaux). Plan archivé : `.ai/archive/V7/PLAN_RELATIONS_UX_2026-07.md`. Commits `91649c01d`→`e38592ca9`. |
 | 2026-07-17 | **[sécurité] BOLA acteur prestige clos** — 14 routes non-squad réconcilient l'acteur body/query avec la session (`authorizeActor`, 403 `player_forbidden`), garde-rail AST structurel anti-régression, tests 403+verts par endpoint. Commit `b8e97cb43`. Résiduel objet-level → item backlog. |
 | 2026-07-17 | **[coach/prestige] V2.1 + V3 livrés** — colonne `source` (challenge + prestige_telemetry, migration `prestige_add_source_columns_v1`), source renseignée aux 4 origines (coach/user/pilot_mode/preset), endpoint diag `GET /_diag/prestige/telemetry/{slug}` ; analyseur `cmd/prestige-tuning-analyze` (recommandations grammaire, seuils 30 %/50, validation manuelle) ; canal Discord webhook pour notifications coach (opt-in `discord_notify_coach`, OFF par défaut, best-effort). Commits `709bac9ad`, `7fa643699`, `02797d4cb`, `2f30e180d`. |
+
+## 2026-11-29 — Découvertes du chantier de l'en-tête du match (notées, non traitées)
+
+Plan : `.ai/PLAN_ENTETE_MATCH_2026-11-29.md`, section « Découvertes ».
+
+- **Téléchargement d'une image de carte non borné en mémoire** : `DownloadBlob` de la brique `halo-api`
+  (`infinite/blob.go:123`) lit tout le corps par `io.ReadAll` ; le plafond de 16 Mo de
+  `apps/go-api/internal/assets/fetcher_discovery_map_variants.go` ne se vérifie qu'après. Correctif : une
+  limite de lecture passée à la brique (nouvelle version mineure) ou un `io.LimitReader` côté appelant.
+- **`AlertDialog` sans portail** (`apps/web/src/components/ui/alert-dialog.tsx`) : rendu sur place en
+  `fixed` ; sous un ancêtre `inert`, transformé ou masqué il disparaît (corrigé pour l'en-tête du match par
+  un portail local). Ses `id` fixes (`alert-dialog-title`, `alert-dialog-description`) se dupliquent si
+  deux dialogues sont ouverts.
+- **`apps/go-api/internal/assets/wire.go`** avale une erreur (`_ = err`) à la création de la table d'index.
+- **`apps/web/e2e/match-view-combat.spec.ts`** cherche encore un onglet « Combat » (périmé).
+- **Clé i18n `match_view.header.outcome_label`** apparemment sans lecteur.
+- **Barre de l'Escouade** : `SquadLayout.tsx` et `SquadFilterBar.tsx` portent `data-squad-filter-bar` pour
+  que le hook de mesure retrouve la barre ; plus simple si la barre donnait sa mesure elle-même.
 
 ## 2026-11-23 — Découvertes du plan du backlog des 17 et 18 novembre (notées, non traitées)
 

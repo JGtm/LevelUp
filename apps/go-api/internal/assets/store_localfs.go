@@ -20,6 +20,7 @@ const (
 // Extensions de fichier des assets binaires.
 const (
 	ExtensionPNG  = ".png"
+	ExtensionJPEG = ".jpg"
 	ExtensionJSON = ".json"
 )
 
@@ -130,6 +131,9 @@ func extensionForKind(k Kind) string {
 		KindCareerRankImage,
 		KindAchievementImage:
 		return ExtensionPNG
+	case KindMapHero, KindMapThumb:
+		// Images dérivées : toujours encodées en JPEG par encodeMapImage.
+		return ExtensionJPEG
 	default:
 		return ExtensionJSON
 	}

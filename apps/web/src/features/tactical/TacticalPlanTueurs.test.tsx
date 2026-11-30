@@ -13,14 +13,16 @@ import { renderWithProviders } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
 import { peindreLePlan } from './planPaint'
-import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { TacticalPlanCard } from './TacticalPlanCard'
+import { REGLAGES as REGLAGES_D_ORIGINE } from './test/reglages'
 import { peindreLaCouche } from './tueursPaint'
+import { CADRE_STANDARD, MENU_CARTES_VIDE } from './test/cadre'
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./tueursPaint', () => ({ peindreLaCouche: vi.fn() }))
 vi.mock('./queries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./queries')>()
-  return { ...actual, useTacticalMapBackgroundFrame: () => null, useTacticalMapBackgroundImage: () => ({ url: null, variante: 'rendu' }), useTacticalMapPlanImage: () => ({ planImage: undefined, pending: false }) }
+  return { ...actual, useTacticalMapBackgroundFrame: () => null, useTacticalMapBackgroundImage: () => ({ url: null, variante: 'rendu', pending: false }), useTacticalMapPlanImage: () => ({ planImage: undefined, pending: false }) }
 })
 
 const t = getTacticalText('fr')
@@ -42,21 +44,7 @@ const LECTURE: TacticalRaster = {
   points_ignores: 0,
 }
 
-const REGLAGES: ReglagesDuPlan = {
-  question: 'solde',
-  onQuestionChange: () => {},
-  qui: 'moi',
-  onQuiChange: () => {},
-  escouadeDisponible: false,
-  escouadeEnAttente: false,
-  spawn: '',
-  onSpawnChange: () => {},
-  vies: 'depart',
-  onViesChange: () => {},
-  zonesVisibles: true,
-  onZonesVisiblesChange: () => {},
-  grappes: [],
-}
+const REGLAGES = { ...REGLAGES_D_ORIGINE, question: 'solde' as const }
 
 function contribution(extra: Partial<TacticalContribution>): TacticalContribution {
   return {
@@ -86,6 +74,8 @@ interface Reglage {
 function carte(props: Reglage, onSurvol: (i: number | null) => void, onChoisir: (i: number) => void = () => {}) {
   return (
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
+      menuCartes={MENU_CARTES_VIDE}
       t={t}
       locale="fr"
       playerSlug="JGtm"

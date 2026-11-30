@@ -29,7 +29,7 @@
  * — la liste de `match_id` de A partait alors sur les lectures de B, et la réponse
  * s'affichait comme celle de B.
  */
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api/client'
@@ -182,13 +182,17 @@ export function useTacticalMaps(
  * `variante` : `rendu` (défaut, l'image du fond) ou `plan` (la vue plan à hauteurs, même calage et mêmes
  * dimensions, donc le cadre et le calque ne bougent pas). Une clé de cache par variante. Les vignettes
  * de la grille demandent le plan d'abord : une carte sans vue plan répond 404 et retombe sur le rendu.
+ *
+ * LE FOND PRÉCÉDENT RESTE POSÉ pendant que le nouveau se télécharge : demander le rendu quand seul le plan est en cache garde le plan
+ * (`variante` dit alors `plan`), jamais un cadre vide. `pending` dit que l'image demandée n'est pas encore là (ni en échec) : le plan
+ * peut s'atténuer et le dire.
  */
 export function useTacticalMapBackgroundImage(
   playerSlug: string,
   mapId: string,
   actif = true,
   variante: MapBackgroundImageVariant = 'rendu',
-): { url: string | null; variante: MapBackgroundImageVariant } {
+): { url: string | null; variante: MapBackgroundImageVariant; pending: boolean } {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   const load = (v: MapBackgroundImageVariant) => ({
     queryKey: queryKeys.tacticalMapBackground(titleSlug, mapId, v),
@@ -210,8 +214,11 @@ export function useTacticalMapBackgroundImage(
   // affichée ; pendant son chargement, le rendu déjà en cache reste en place.
   const plan = useQuery({ ...load('plan'), enabled: pret && variante === 'plan' })
   const rendu = useQuery({ ...load('rendu'), enabled: pret && (variante === 'rendu' || plan.isError) })
-  const { image, variante: chargee } = loadedBackground(variante, plan.data ?? undefined, rendu.data ?? undefined)
-  return { url: image, variante: chargee }
+  const chargee = loadedBackground(variante, plan.data ?? undefined, rendu.data ?? undefined)
+  const gardee = chargee.image === null && variante === 'rendu' && plan.data ? { image: plan.data, variante: 'plan' as const } : chargee
+  // Le plan qui échoue demande le rendu : c'est lui qu'on attend alors.
+  const attendu = variante === 'plan' && plan.isError ? rendu : variante === 'plan' ? plan : rendu
+  return { url: gardee.image, variante: gardee.variante, pending: pret && attendu.data === undefined && !attendu.isError }
 }
 
 /**
@@ -244,8 +251,10 @@ export function useTacticalMapPlanImage(
  * propres bornes.
  */
 export function useTacticalMapBackgroundFrame(playerSlug: string, mapId: string): MapFrame | null {
-  const data = useTacticalMapBackgroundSidecar(playerSlug, mapId)
-  return data?.calibration ? mapFrame(data.calibration) : null
+  const calibration = useTacticalMapBackgroundSidecar(playerSlug, mapId)?.calibration
+  // LE CADRE EST MÉMOÏSÉ SUR SON CALAGE : un objet neuf à chaque rendu ferait passer le repère, la grille et le calque
+  // entier (chaleur lissée, zones, traits) pour changés, donc repeints, à chaque rendu React.
+  return useMemo(() => (calibration ? mapFrame(calibration) : null), [calibration])
 }
 
 /** Le sidecar du fond (calage, images offertes) : UNE requête, partagée par tous les hooks du fond. */

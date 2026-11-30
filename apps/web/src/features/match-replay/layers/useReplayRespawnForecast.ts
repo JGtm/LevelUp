@@ -35,6 +35,7 @@ import {
 } from '../model/respawnForecast.logic'
 import type { NamedLayerPainter } from './replayCompose'
 import { drawForecastLegend } from './respawnForecastLegend'
+import type { PlateInk } from './writingPaint'
 import { drawForecastMarks } from './respawnForecastMarks'
 import { drawForecastPoints } from './respawnForecastPoints'
 import type { ForecastInk, ForecastPaint, ForecastWording, ForecastZone } from './respawnForecastPaint'
@@ -61,7 +62,7 @@ export interface RespawnForecastOptions {
   callouts: readonly CalloutZoneReady[]
   identity: Pick<SlotIdentity, 'colorOfXuid' | 'nameOfXuid'>
   /** Voile et texte sur voile (jetons `scrim` / `on-scrim`), liseré sombre, repli neutre. */
-  ink: { scrim: string; onScrim: string; labelStroke: string; neutral: string }
+  ink: { scrim: string; onScrim: string; labelStroke: string; neutral: string; plate: PlateInk }
   /** Seul et Masquer : faux = la probabilité de ce joueur est retirée de la carte. Absent = rien n'est filtré. */
   shownAuthor?: (xuid: string) => boolean
   /** Retire de la teinte ce qui sort du plan de la carte ; absent = zones non rognées. */
@@ -118,14 +119,14 @@ export function useReplayRespawnForecast(o: RespawnForecastOptions): ReplayRespa
   }, [forecast, callouts])
   const frameMs = durationFrameMs(doc)
   const { colorOfXuid, nameOfXuid } = identity
-  const { scrim, onScrim, labelStroke, neutral } = ink
+  const { scrim, onScrim, labelStroke, neutral, plate } = ink
   const wording = useMemo(() => forecastWording(locale), [locale])
   const clip = useMemo<ZoneClip | undefined>(
     () => (clipMask ? { mask: clipMask, scratch: createForecastScratch() } : undefined),
     [clipMask],
   )
   const inputs = useMemo(() => {
-    const paintInk: ForecastInk = { panel: scrim, onPanel: onScrim, underlay: labelStroke, neutral }
+    const paintInk: ForecastInk = { panel: scrim, onPanel: onScrim, underlay: labelStroke, neutral, plate }
     return {
       draw,
       ink: paintInk,
@@ -134,7 +135,7 @@ export function useReplayRespawnForecast(o: RespawnForecastOptions): ReplayRespa
       colorOf: (xuid: string) => colorOfXuid(xuid) ?? neutral,
       nameOf: (xuid: string) => nameOfXuid(xuid) ?? UNKNOWN_NAME,
     } satisfies Omit<ForecastPaint, 'k'>
-  }, [draw, scrim, onScrim, labelStroke, neutral, wording, zones, colorOfXuid, nameOfXuid])
+  }, [draw, scrim, onScrim, labelStroke, neutral, plate, wording, zones, colorOfXuid, nameOfXuid])
 
   const ready = forecast !== null && zones.size > 0
   // Les deux peintres lisent les mêmes morts à la même image : une lecture par image, pas deux. La mémoire

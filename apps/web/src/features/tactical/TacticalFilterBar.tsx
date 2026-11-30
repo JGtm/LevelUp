@@ -61,6 +61,7 @@ export interface DemandeDeComposition {
   enCours: boolean
 }
 
+
 export function TacticalFilterBar({
   playerSlug,
   locale,
@@ -267,8 +268,8 @@ function BarreExtras({
  * saisie libre revenait à accepter un nom pour le refuser une seconde plus tard, la grille bloquée
  * sur « Coéquipier introuvable ».
  *
- * MIS EN AVANT tant qu'une demande (angle « Escouade » cliqué) attend une composition : l'anneau
- * et l'ouverture du popover désignent le contrôle à régler.
+ * MIS EN AVANT tant qu'une demande (angle « Escouade » cliqué) attend une composition : l'anneau et l'ouverture du popover désignent le
+ * contrôle à régler.
  */
 function SelecteurDeComposition({
   playerSlug,

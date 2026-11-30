@@ -23,8 +23,8 @@ import { projectionDuPlan, vueDuPlan, type FenetreDuPlan, type RepereTactique } 
 
 /** Ce que le plan peint, une fois la lecture réindexée sur son repère. */
 export interface PeintureDuPlan {
-  /** La grille à peindre (déjà lissée), réindexée sur le repère. */
-  grid: TacticalGrid
+  /** La grille à peindre (déjà lissée), réindexée sur le repère ; `null` = pas de chaleur (le calque est éteint). */
+  grid: TacticalGrid | null
   ramp: readonly string[]
   /** Les zones nommées servies avec la lecture ([] quand le titre ou la carte n'en a pas). */
   zones: readonly CalloutZoneReady[]
@@ -52,6 +52,6 @@ export function peindreLePlan(
   const { zones, locale, encre, reliefLines } = peinture
   if (reliefLines) drawReliefLinesLayer(ctx, reliefLines, projection)
   drawCalloutsShapes(ctx, zones, projection, { bigColors: [encre], fineInk: encre, locale })
-  peindreLaChaleurLissee(ctx, peinture.grid, vue, peinture.ramp, flouDeLaChaleur(repere.pasM, vue.scale))
+  if (peinture.grid) peindreLaChaleurLissee(ctx, peinture.grid, vue, peinture.ramp, flouDeLaChaleur(repere.pasM, vue.scale))
   drawCalloutsLabels(ctx, zones, projection, locale)
 }

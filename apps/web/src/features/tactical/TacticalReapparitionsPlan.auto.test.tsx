@@ -14,6 +14,8 @@ import { renderWithProviders } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
 import { TacticalReapparitionsPlan } from './TacticalReapparitionsPlan'
+import { REGLAGES } from './test/reglages'
+import { CADRE_STANDARD, MENU_CARTES_VIDE } from './test/cadre'
 
 // Une carte HAUTE : 50 x 100 m.
 const FOND = { originX: 0, originY: 100, widthM: 50, heightM: 100 }
@@ -26,7 +28,7 @@ vi.mock('./queries', async (importOriginal) => {
   return {
     ...actual,
     useTacticalMapBackgroundFrame: () => FOND,
-    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond', variante: 'rendu' as const }),
+    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond', variante: 'rendu' as const, pending: false }),
     useTacticalMapPlanImage: () => ({ planImage: undefined, pending: false }),
   }
 })
@@ -53,6 +55,8 @@ const LECTURE: TacticalRaster = {
 function rendre() {
   return renderWithProviders(
     <TacticalReapparitionsPlan
+      cadrePage={CADRE_STANDARD}
+      menuCartes={MENU_CARTES_VIDE}
       t={t}
       locale="fr"
       playerSlug="JGtm"
@@ -63,7 +67,7 @@ function rendre() {
       inconnus={null}
       modele={null}
       zones={[]}
-      pilule={null}
+      reglages={REGLAGES}
       zonesProposees={[]}
       choisie={null}
       onChoisir={() => {}}

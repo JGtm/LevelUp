@@ -377,7 +377,7 @@ export function ReplayCanvas({
   // LA MISE EN VALEUR D'UNE ÉLIMINATION (clic sur une ligne de frag) : demande lue au magasin, deux
   // calques tout en haut de la scène, et le nom du pion qui lui cède la place (cf. le hook).
   const killFocus = useReplayKillFocus({
-    doc, view: canvasView, store: playbackStore, scrimInk: scrim, labelInk: labelStroke,
+    doc, view: canvasView, store: playbackStore, scrimInk: scrim, plateInk: bubbleInk,
     seatedOfXuid, colorOfXuid, nameOfXuid, reducedMotion, shownAtSlot, redraw,
   })
   // LES TITRES D'ANTAGONISTE du point de vue, devant le nom des deux joueurs qui les tiennent (cf. le hook).
@@ -444,7 +444,7 @@ export function ReplayCanvas({
   const respawnForecast = useReplayRespawnForecast({
     doc, view: canvasView, enabled: settings.showRespawnForecast, draw: settings.respawnForecastDraw, playerSlug, matchId, locale, callouts: calloutZones,
     clipMask: usePlanClipMask(planDuFond), // la teinte est rognée au plan, comme les zones nommées
-    identity: { colorOfXuid, nameOfXuid }, ink: { scrim, onScrim, labelStroke, neutral: neutralInk }, shownAuthor: focusShown?.author,
+    identity: { colorOfXuid, nameOfXuid }, ink: { scrim, onScrim, labelStroke, neutral: neutralInk, plate: bubbleInk }, shownAuthor: focusShown?.author,
   })
   // LES POSES D'ÉQUIPEMENT (schéma 10) : comptes, axe de temps, bascules et survol dans un
   // seul hook (useReplayPlacements). Les LÂCHÉS DE PUISSANCE suivent leur bascule, et rien

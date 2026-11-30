@@ -5,12 +5,12 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createTestQueryClient } from '@/test/render-utils'
 import { useAppShellStore } from '@/stores/appShellStore'
 
-import { tacticalReliefSource, useTacticalMapOffers } from './queriesRelief'
+import { tacticalReliefSource, useTacticalBackgroundElement, useTacticalMapOffers } from './queriesRelief'
 
 const get = vi.fn()
 vi.mock('@/lib/api/client', async (importOriginal) => {
@@ -62,5 +62,46 @@ describe('useTacticalMapOffers', () => {
     const { result } = renderHook(() => useTacticalMapOffers('JGtm', 'streets'), { wrapper })
     await waitFor(() => expect(get).toHaveBeenCalled())
     expect(result.current).toEqual({ planImage: undefined, reliefOffered: false })
+  })
+})
+
+describe('useTacticalBackgroundElement', () => {
+  /** Une `Image` qui se charge, ou échoue, dès qu'on lui donne une adresse. */
+  function imageQui(issue: 'ok' | 'echec') {
+    class FausseImage {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_url: string) {
+        queueMicrotask(() => (issue === 'ok' ? this.onload?.() : this.onerror?.()))
+      }
+    }
+    vi.stubGlobal('Image', FausseImage)
+  }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('décodé : l’élément, sans échec', async () => {
+    imageQui('ok')
+    const { result } = renderHook(() => useTacticalBackgroundElement('streets', 'plan', 'blob:fond', true), { wrapper })
+    await waitFor(() => expect(result.current.element).not.toBeNull())
+    expect(result.current.failed).toBe(false)
+  })
+
+  it('le décodage échoue : « échec » est dit (le plan cesse d’attendre) et journalisé UNE fois, jamais avalé', async () => {
+    imageQui('echec')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { result, rerender } = renderHook(() => useTacticalBackgroundElement('streets', 'plan', 'blob:fond', true), { wrapper })
+    await waitFor(() => expect(result.current.failed).toBe(true))
+    expect(result.current.element).toBeNull()
+    rerender()
+    rerender()
+    expect(warn.mock.calls.filter(([m]) => String(m).includes('[relief-view] décodage du fond de base impossible'))).toHaveLength(1)
+    warn.mockRestore()
+  })
+
+  it('non demandé (aucune coupe à moduler) : ni élément ni échec', () => {
+    imageQui('echec')
+    const { result } = renderHook(() => useTacticalBackgroundElement('streets', 'plan', 'blob:fond', false), { wrapper })
+    expect(result.current).toEqual({ element: null, failed: false })
   })
 })

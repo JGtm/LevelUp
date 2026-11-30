@@ -24,13 +24,13 @@ import { useId, useRef, useState, type KeyboardEvent, type RefObject } from 'rea
 import { createPortal } from 'react-dom'
 
 import { useDismissable } from '@/lib/hooks/useDismissable'
+import { useAnchoredPanel } from '@/lib/layout/useAnchoredPanel'
 
 import { useFeedFilterMenuKeys } from '../hooks/useFeedFilterMenuKeys'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import type { FeedCategories, FeedCategoriesSummary, FeedCategoryId, FeedCategoryOption } from '../model/feedFilterLogic'
 import { FEED_FILTER_GLYPH } from '../model/feedGlyphs'
 import { HUD_BAND_CLASS, hudBandStyle } from '../model/hudBand'
-import { useAnchoredPanel } from '../settings/useAnchoredPanel'
 import { EventGlyph } from './ReplayEventGlyph'
 
 /** Largeur de la liste, en px : l'ancrage la connaît pour la ramener dans la fenêtre. */

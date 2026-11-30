@@ -1,8 +1,7 @@
 /**
- * TacticalPlanCard — la carte du plan de l'écran unique : bandeau (nom de la carte, aide ⓘ, trois
- * réglages en pilules), bandeau d'état des lectures d'artefact, puis le fond de la carte, le calque
- * de la lecture par-dessus, la commande de zoom dans l'angle bas-droit et la rampe verticale de la
- * légende au bord droit.
+ * TacticalPlanCard — la carte du plan de l'écran unique : bandeau (nom de la carte, aide ⓘ, résumé de ce qui est dessiné, bouton des
+ * réglages), bandeau d'état des lectures d'artefact, puis le fond de la carte, le calque de la lecture par-dessus, la commande de zoom
+ * dans l'angle bas-droit et la rampe verticale de la légende au bord droit. Les réglages sont UN panneau (`TacticalSettings`).
  *
  * ─── LE FOND NE BOUGE JAMAIS (retours rejeu L2, 2026-09-23) ──────────────────────────────────
  *
@@ -35,73 +34,63 @@
  */
 import { useMemo, useRef } from 'react'
 
-import { heatmapRampTokens } from '@/components/charts/heatmapColors'
+import { RELIEF_VIEW_TEXT } from '@/components/map-relief/text'
 import { SectionCard } from '@/components/ui/section-card'
 import { titleWithInfo } from '@/components/ui/title-with-info'
 import { ReplayZoomControl } from '@/features/match-replay/ui/ReplayZoomControl'
-import { resolveToken } from '@/lib/accessibility/resolveToken'
-import { useColorPaletteVersion } from '@/lib/accessibility/useColorPaletteVersion'
 import type { TacticalContribution, TacticalGrappe, TacticalRaster } from '@/lib/api/types'
-import { intlLocale } from '@/lib/formatters'
 import type { Locale } from '@/lib/i18n/locale'
 import { normalizeCalloutZones, type CalloutZoneReady } from '@/lib/replay/calloutsPaint'
-import { heatRamp, heatRampDivergent } from '@/lib/replay/heatPaint'
 
-import { RAMPE_HAUTEUR_PX } from './cockpit.logic'
 import type { TacticalText } from './i18n'
-import {
-  cadrageDuFond,
-  infoDuPlan,
-  legendeDuPlan,
-  MARGE_LEGENDE,
-  rampeVerticale,
-  type BornesDeLegende,
-  type EtatDuPlan,
-} from './plan.logic'
+import { cadrageDuFond, infoDuPlan, MARGE_LEGENDE, type EtatDuPlan } from './plan.logic'
 import { useTacticalMapBackgroundFrame } from './queries'
 import { aspectDuPlan, dimensionsDuPlan, ESTOMPE } from './tacticalLecture.logic'
-import { AvisSurLeFond, IndicateurDeLecture } from './TacticalPlanAvis'
+import { AvisSurLeFond, IndicateurDeLecture, PastilleDEtage } from './TacticalPlanAvis'
 import { CalqueDuPlan, EtiquetteDeZone } from './TacticalPlanCalque'
 import { TacticalPlanFond } from './TacticalPlanFond'
 import { CoucheDesCoequipiers, PiedDuPlan, type LectureDeLaToile } from './TacticalPlanCoequipiers'
 import { CoucheDesTueurs } from './TacticalPlanTueurs'
 import {
-  grilleDuPlan,
   planEmptyReason,
   titreDuPlanVide,
   repereDuPlan,
   statusMessages,
   unitForQuestion,
-  type RepereTactique,
   type TacticalQuestion,
   type TacticalQui,
 } from './tacticalView.logic'
 import { pointsDeLaCouche, rolesPresents } from './tueurs.logic'
 import type { EtatDeLaSequence } from './sequenceCause.logic'
 import { zonesInCut } from '@/lib/replay/reliefViewLogic'
-import { useCadrageDuPlan } from './useCadrageDuPlan'
+import { useCadrageDuPlan, useMemoireDuCadrage, type MemoireDuCadrage } from './useCadrageDuPlan'
 import { useOrientationDuPlan } from './useOrientationDuPlan'
-import { useTacticalRelief, type TacticalRelief } from './useTacticalRelief'
+import { useTacticalRelief } from './useTacticalRelief'
 import { SCENE_VIDE } from './mort.logic'
-import { ETIQUETTE, PILULE } from './pilules'
-import { LECTURE_REAPPARITIONS } from './reapparitions.logic'
-import { TacticalPilulesFond } from './TacticalPilulesFond'
-import { calquesSansHauteur, type CalqueSansHauteur } from './reliefPlan.logic'
-import { PiluleLecture } from './TacticalPiluleLecture'
-import { PilulesDeReapparition } from './TacticalPlanVies'
+import { calquesSansHauteur, nomDeLEtage } from './reliefPlan.logic'
+import { BoutonsDuCadre } from './TacticalFullFrame'
+import { TacticalMenuDesCartes, type MenuDesCartes } from './TacticalMenuDesCartes'
+import { TacticalSettings } from './TacticalSettings'
+import type { CadreDeLaPage } from './useCadreDeLaPage'
+import { usePeinture } from './usePeinture'
+import { RampeVerticale } from './TacticalPlanLegende'
 import type { TacticalVies } from './vies.logic'
 import { sceneDeLaVue, type VueDeMort } from './vueDeMort'
 
-/** Les trois réglages du bandeau (état local de la vue). */
+/** Les calques de la vue que le panneau allume et éteint (les zones nommées ont leur propre champ). */
+export type CalqueDeLaVue = 'chaleur' | 'tueurs' | 'coequipiers'
+
+/** Les réglages du plan que la vue tient (état local, jamais dans l'URL) et que le panneau lit et écrit. */
 export interface ReglagesDuPlan {
   question: TacticalQuestion
   onQuestionChange: (question: TacticalQuestion) => void
-  /** La pilule « Lecture » est survolée ou prend le focus : l'intention de changer de lecture. */
+  /** Le panneau s'ouvre : l'intention de changer de lecture, qui précharge celles que le cache n'a pas. */
   onQuestionIntent?: () => void
   qui: TacticalQui
   onQuiChange: (qui: TacticalQui) => void
+  /** Une composition d'escouade est choisie dans la barre de filtres. */
   escouadeDisponible: boolean
-  /** « Escouade » demandé sans composition : la lecture reste sur « Moi » et le bandeau le dit. */
+  /** « Escouade » est demandé sans composition : la lecture reste sur « Moi », la ligne le dit et le sélecteur de la barre s'ouvre. */
   escouadeEnAttente: boolean
   spawn: string
   onSpawnChange: (spawn: string) => void
@@ -112,10 +101,25 @@ export interface ReglagesDuPlan {
   /** Les contours et noms des zones nommées sont peints sur le plan. */
   zonesVisibles: boolean
   onZonesVisiblesChange: (visibles: boolean) => void
-  /** « Réapparitions adverses » est proposée dans la pilule « Lecture » (capability `spawn_forecast` du titre). */
+  /** La chaleur, la couche des tueurs et victimes et la scène des coéquipiers sont peintes (tous allumés d'origine). */
+  chaleurVisible: boolean
+  tueursVisibles: boolean
+  coequipiersVisibles: boolean
+  onCalqueChange: (calque: CalqueDeLaVue, visible: boolean) => void
+  /** « Réapparitions adverses » est proposée dans la liste « Lecture » (capability `spawn_forecast` du titre). */
   reapparitionsDisponibles?: boolean
-  /** « Réapparitions adverses » est choisie dans la pilule : la vue d'analyse change de lecture. */
+  /** « Réapparitions adverses » est choisie dans la liste : la vue d'analyse change de lecture. */
   onReapparitions?: () => void
+  /** Le panneau des réglages est ouvert. Il vit dans la vue, pas dans la carte : changer de lecture remplace la carte du plan, pas le panneau. */
+  panneauOuvert: boolean
+  onPanneauOuvert: (ouvert: boolean) => void
+  /** La coupe par étage (`null` = « Tout »), tenue par la vue pour la même raison ; une autre carte repart de « Tout ». */
+  coupe: number | null
+  onCoupe: (z: number | null) => void
+  /** Le cadrage du plan de placement (zoom, centre) quand on le quitte pour une autre lecture : il le retrouve au retour. */
+  memoireDuCadrage: MemoireDuCadrage
+  /** Remet les réglages de la vue à leur état d'origine (le fond et l'orientation, partagés avec le rejeu, le sont par le panneau). */
+  onReset: () => void
 }
 
 export interface TacticalPlanCardProps {
@@ -152,6 +156,10 @@ export interface TacticalPlanCardProps {
   vue?: VueDeMort | null
   /** L'état de la zone « séquence » du pied du plan pour la contribution choisie ; `null` = aucune zone. */
   etatSequence?: EtatDeLaSequence | null
+  /** Le plein cadre et la colonne repliable, tenus par la page : au plein cadre, le plan prend toute la place que la page lui laisse. */
+  cadre: CadreDeLaPage
+  /** Les cartes jouées : au plein cadre, le nom de la carte les propose (la colonne des cartes y est masquée). */
+  menuCartes: MenuDesCartes
 }
 
 export function TacticalPlanCard({
@@ -175,35 +183,41 @@ export function TacticalPlanCard({
   onChoisir,
   vue = null,
   etatSequence = null,
+  cadre,
+  menuCartes,
 }: TacticalPlanCardProps) {
   // LE CADRE DU FOND EST LE REPÈRE, quand il existe. Sans lecture, il donne encore le rapport.
   const cadreFond = useTacticalMapBackgroundFrame(playerSlug, mapId)
   const lue = etat === 'pret' || etat === 'relecture' ? lecture : undefined
   const carteRef = useRef<HTMLDivElement>(null)
   const cadreRef = useRef<HTMLDivElement>(null)
-  // L'ORIENTATION EST CELLE DU REJEU 2D (même préférence, lue seulement) : une carte
-  // tournée dans le rejeu l'est ici. Sans choix retenu
+  // L'ORIENTATION EST CELLE DU REJEU 2D (même préférence, lue et écrite) : une carte
+  // tournée dans le rejeu l'est ici, et inversement. Sans choix retenu
   // (Auto), la règle du rejeu s'applique à la zone de CE plan (`useOrientationDuPlan`).
-  const { turns, hauteurMax, zoneRef } = useOrientationDuPlan(
+  const { turns, hauteurMax, zoneRef, orientation } = useOrientationDuPlan(
     mapId,
     dimensionsDuPlan(cadreFond, lue?.bornes),
     carteRef,
     cadreRef,
+    cadre.plein,
   )
   // LE RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE.
-  const relief = useTacticalRelief(playerSlug, mapId, turns)
+  const relief = useTacticalRelief(playerSlug, mapId, turns, reglages.coupe, reglages.onCoupe)
   const coupe = relief.floor.cut
   const repere = useMemo(
     () => (lue ? repereDuPlan(cadreFond, lue.bornes, lue.pas_m, turns) : null),
     [cadreFond, lue, turns],
   )
   const { scene, zoom, fenetre } = useCadrageDuPlan(repere, cadreFond, turns)
+  useMemoireDuCadrage(zoom, repere !== null, reglages.memoireDuCadrage)
   const peinture = usePeinture(t, locale, question, lue, repere)
   const zones = useMemo(() => normalizeCalloutZones(lue?.zones), [lue?.zones])
   // Les zones nommées portent une hauteur : la coupe les filtre (liste fermée, `reliefPlan.logic`).
   const zonesCoupees = useMemo(() => zonesInCut(zones, coupe), [zones, coupe])
   const zonesPeintes = reglages.zonesVisibles ? zonesCoupees : AUCUNE_ZONE
-  const estompe = etat === 'relecture' ? ` ${ESTOMPE}` : ''
+  // Une relecture, ou un fond / un étage qui se prépare : le plan précédent reste posé, atténué, sous « Mise à jour… ».
+  const enMiseAJour = etat === 'relecture' || relief.pending
+  const estompe = enMiseAJour ? ` ${ESTOMPE}` : ''
   const peintes = peinture.grid?.filled ?? 0
   const raisonVide = lue ? planEmptyReason(peintes, lue.matchs_retenus, lue.matchs_filtres) : null
   const messages = lue ? statusMessages(t, lue.matchs_en_attente ?? 0) : []
@@ -224,9 +238,9 @@ export function TacticalPlanCard({
   // La toile suit la tête de lecture tant qu'une étape de la séquence est affichée (et non l'instantané).
   // Les calques que la coupe laisse entiers, listés dans l'infobulle du choix d'étage quand une coupe est choisie.
   const mentions = calquesSansHauteur(coupe, {
-    chaleur: !!lue && raisonVide === null,
-    tueurs: pointsTueurs.length > 0,
-    coequipiers: sceneMort.marques.length > 0 || sceneMort.cercle !== null,
+    chaleur: !!lue && raisonVide === null && reglages.chaleurVisible,
+    tueurs: pointsTueurs.length > 0 && reglages.tueursVisibles,
+    coequipiers: (sceneMort.marques.length > 0 || sceneMort.cercle !== null) && reglages.coequipiersVisibles,
   })
   const sequenceLue = vue?.sequence ?? null
   const lectureDeVue = vue?.lecture ?? null
@@ -237,13 +251,33 @@ export function TacticalPlanCard({
   )
 
   return (
-    <div ref={carteRef} className="min-w-0">
+    <div ref={carteRef} className={cadre.plein ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0'} aria-busy={enMiseAJour}>
       <SectionCard
+        className={cadre.plein ? 'min-h-0 flex-1' : undefined}
         title={titre}
         label={titre || undefined}
         titleAdornment={titleWithInfo(lue ? infoDuPlan(t, locale, question, lue, peintes) : null, {
-          trailing: <ReglagesEnPilules t={t} zonesDisponibles={zones.length > 0} locale={locale} relief={relief} calquesSansHauteur={mentions} {...reglages} />,
+          trailing: (
+            <span className="flex items-center gap-2">
+              <span className="text-[11.5px] font-normal text-muted-foreground" data-testid="tactical-plan-resume">
+                {resumeDuPlan(t, reglages)}
+              </span>
+              <TacticalSettings
+                t={t}
+                locale={locale}
+                reglages={reglages}
+                lecture={reglages.question}
+                relief={relief}
+                orientation={orientation}
+                zonesDisponibles={zones.length > 0}
+                zoneChoisie={selected !== null}
+                calquesSansHauteur={mentions}
+              />
+              <BoutonsDuCadre t={t} cadre={cadre} />
+            </span>
+          ),
           testId: 'tactical-plan-title',
+          labelNode: cadre.plein ? <TacticalMenuDesCartes t={t} titre={titre} menu={menuCartes} /> : undefined,
         })}
       >
         {messages.length > 0 && (
@@ -253,7 +287,11 @@ export function TacticalPlanCard({
             ))}
           </div>
         )}
-        <div ref={zoneRef} className="relative mx-3 mb-3 mt-2.5 flex justify-center" style={{ paddingRight: MARGE_LEGENDE }}>
+        <div
+          ref={zoneRef}
+          className={`relative mx-3 mb-3 mt-2.5 flex justify-center${cadre.plein ? ' min-h-0 flex-1 items-center' : ''}`}
+          style={{ paddingRight: MARGE_LEGENDE }}
+        >
           <TacticalPlanFond
             playerSlug={playerSlug}
             mapId={mapId}
@@ -262,10 +300,12 @@ export function TacticalPlanCard({
             cadreRef={cadreRef}
             cadrage={cadrageDuFond(scene, fenetre, turns)}
             surface={relief.surface}
+            enAttente={relief.pending}
           >
             {lue && raisonVide === null && (
               <CalqueDuPlan
                 grid={peinture.grid}
+                chaleur={reglages.chaleurVisible}
                 repere={repere}
                 fenetre={fenetre}
                 zoom={zoom}
@@ -278,7 +318,7 @@ export function TacticalPlanCard({
                 estompe={estompe}
               />
             )}
-            {repere && pointsTueurs.length > 0 && (
+            {repere && pointsTueurs.length > 0 && reglages.tueursVisibles && (
               <CoucheDesTueurs
                 t={t}
                 locale={locale}
@@ -293,7 +333,7 @@ export function TacticalPlanCard({
                 estompe={estompe}
               />
             )}
-            {repere && (sceneMort.marques.length > 0 || sceneMort.cercle !== null) && (
+            {repere && reglages.coequipiersVisibles && (sceneMort.marques.length > 0 || sceneMort.cercle !== null) && (
               <CoucheDesCoequipiers repere={repere} fenetre={fenetre} scene={sceneMort} estompe={estompe} lecture={lectureDeLaToile} />
             )}
             {repere && selected && etiquette && !mortSelectionnee && (
@@ -302,12 +342,13 @@ export function TacticalPlanCard({
             <AvisSurLeFond t={t} etat={etat} inconnus={inconnus} estompe={estompe}>
               {lue && raisonVide ? titreDuPlanVide(t, raisonVide) : null}
             </AvisSurLeFond>
-            <IndicateurDeLecture t={t} etat={etat} />
+            <IndicateurDeLecture t={t} etat={etat} fondEnAttente={relief.pending} />
+            <PastilleDEtage t={t} etage={nomDeLEtage(relief.floor, RELIEF_VIEW_TEXT[locale].floorRankFmt)} />
             {mapId && <ReplayZoomControl zoom={zoom} locale={locale} />}
           </TacticalPlanFond>
           <RampeVerticale
             t={t}
-            legende={lue && raisonVide === null ? peinture.legende : null}
+            legende={lue && raisonVide === null && reglages.chaleurVisible ? peinture.legende : null}
             ramp={peinture.ramp}
             unite={unitForQuestion(t, question)}
             estompe={estompe}
@@ -321,167 +362,9 @@ export function TacticalPlanCard({
 
 const AUCUNE_ZONE: readonly CalloutZoneReady[] = []
 
-const QUI_VALEURS: readonly TacticalQui[] = ['moi', 'escouade', 'adv']
-
-/**
- * ReglagesEnPilules — « Lecture », « Joueurs », puis « Réapparition » et « Vies » (`PilulesDeReapparition`),
- * chacun en pilule (étiquette atténuée + valeur). « Escouade » reste CLIQUABLE sans composition : le clic ouvre le sélecteur de
- * composition de la barre (`onQuiChange`, cf. `useReglages`), la valeur reste atténuée et un texte
- * visible dit qu'aucune composition n'est choisie — la lecture, elle, reste sur « Moi ».
- */
-function ReglagesEnPilules({
-  t,
-  question,
-  onQuestionChange,
-  onQuestionIntent,
-  qui,
-  onQuiChange,
-  escouadeDisponible,
-  escouadeEnAttente,
-  spawn,
-  onSpawnChange,
-  vies,
-  onViesChange,
-  grappes,
-  zonesVisibles,
-  onZonesVisiblesChange,
-  reapparitionsDisponibles = false,
-  onReapparitions,
-  zonesDisponibles,
-  locale,
-  relief,
-  calquesSansHauteur,
-}: ReglagesDuPlan & {
-  t: TacticalText
-  zonesDisponibles: boolean
-  locale: Locale
-  relief: TacticalRelief
-  calquesSansHauteur: readonly CalqueSansHauteur[]
-}) {
-  const libelleQui: Record<TacticalQui, string> = { moi: t.whoMe, escouade: t.whoSquad, adv: t.whoOpponents }
-  return (
-    <span className="flex flex-wrap items-center gap-2" data-testid="tactical-plan-pills">
-      <PiluleLecture
-        t={t}
-        valeur={question}
-        onChange={(lecture) => (lecture === LECTURE_REAPPARITIONS ? onReapparitions?.() : onQuestionChange(lecture))}
-        onIntent={onQuestionIntent}
-        avecReapparitions={reapparitionsDisponibles}
-      />
-      <span role="group" aria-label={t.pillPlayers} className={PILULE}>
-        <span className={ETIQUETTE}>{t.pillPlayers}</span>
-        {QUI_VALEURS.map((valeur, i) => {
-          const sansComposition = valeur === 'escouade' && !escouadeDisponible
-          return (
-            <button
-              key={valeur}
-              type="button"
-              aria-pressed={qui === valeur}
-              onClick={() => onQuiChange(valeur)}
-              className={`px-[7px] aria-pressed:bg-primary aria-pressed:font-medium aria-pressed:text-primary-foreground ${sansComposition ? 'text-muted-foreground' : 'text-foreground'}${i > 0 ? ' border-l border-input' : ''}`}
-            >
-              {libelleQui[valeur]}
-            </button>
-          )
-        })}
-      </span>
-      {escouadeEnAttente && (
-        <span role="status" className="text-xs text-muted-foreground" data-testid="tactical-escouade-attente">
-          {t.planSquadPending}
-        </span>
-      )}
-      <PilulesDeReapparition
-        t={t}
-        spawn={spawn}
-        onSpawnChange={onSpawnChange}
-        grappes={grappes}
-        vies={vies}
-        onViesChange={onViesChange}
-      />
-      <TacticalPilulesFond locale={locale} relief={relief} note={{ t, calques: calquesSansHauteur }} />
-      {zonesDisponibles && (
-        <button
-          type="button"
-          aria-pressed={zonesVisibles}
-          onClick={() => onZonesVisiblesChange(!zonesVisibles)}
-          className="inline-flex h-7 items-center justify-center rounded-md border border-input bg-background px-2.5 text-[11.5px] font-normal leading-none text-muted-foreground aria-pressed:bg-primary aria-pressed:font-medium aria-pressed:text-primary-foreground"
-        >
-          {t.pillZones}
-        </button>
-      )}
-    </span>
-  )
-}
-
-/**
- * usePeinture — la légende, la rampe et la grille de peinture d'une lecture. La rampe est résolue
- * une fois par changement de palette d'accessibilité, jamais par cellule ; la légende la prélève.
- */
-function usePeinture(
-  t: TacticalText,
-  locale: Locale,
-  question: TacticalQuestion,
-  lecture: TacticalRaster | undefined,
-  repere: RepereTactique | null,
-) {
-  const paletteVersion = useColorPaletteVersion()
-  const numFmt = useMemo(() => new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 2 }), [locale])
-  const legende = lecture ? legendeDuPlan(lecture.echelle, unitForQuestion(t, question), (n) => numFmt.format(n)) : null
-  const modeRampe = legende?.mode ?? 'intensity'
-  const ramp = useMemo(() => {
-    void paletteVersion
-    const tokens = heatmapRampTokens(modeRampe).map(resolveToken)
-    return modeRampe === 'divergent' ? heatRampDivergent(tokens) : heatRamp(tokens)
-  }, [paletteVersion, modeRampe])
-  const grid = useMemo(
-    () => (lecture && repere ? grilleDuPlan(lecture.cellules ?? [], repere, lecture.echelle) : null),
-    [lecture, repere],
-  )
-  return { legende, ramp, grid }
-}
-
-/**
- * RampeVerticale — la légende au bord droit, indépendante du fond : la rampe peinte en hauteur fixe,
- * la borne haute et l'unité en haut, la borne basse en bas. Sans lecture à décrire, la rampe
- * atténuée et l'unité seules.
- */
-function RampeVerticale({
-  t,
-  legende,
-  ramp,
-  unite,
-  estompe,
-}: {
-  t: TacticalText
-  legende: BornesDeLegende | null
-  ramp: readonly string[]
-  unite: string
-  estompe: string
-}) {
-  return (
-    <div
-      className={`pointer-events-none absolute right-0 top-1/2 w-[82px] -translate-y-1/2 text-[11px] leading-[14px] tabular-nums text-muted-foreground${estompe}`}
-      style={{ height: RAMPE_HAUTEUR_PX }}
-      data-testid="tactical-plan-legend"
-    >
-      {legende ? (
-        <span
-          role="img"
-          aria-label={t.planLegendLabel(legende.lo, legende.hi)}
-          data-mode={legende.mode}
-          className="absolute bottom-0 left-0 top-0 w-2 rounded-full"
-          style={{ background: rampeVerticale(ramp) }}
-        />
-      ) : (
-        <span className="absolute bottom-0 left-0 top-0 w-2 rounded-full opacity-35" style={{ background: rampeVerticale(ramp) }} />
-      )}
-      <span className="absolute left-3.5 right-0 top-0">
-        {legende && <b className="block font-medium text-foreground">{legende.hiNombre}</b>}
-        {unite}
-      </span>
-      <span className="absolute bottom-0 left-3.5 right-0">
-        <b className="block font-medium text-foreground">{legende ? legende.lo : '—'}</b>
-      </span>
-    </div>
-  )
+/** Ce que le plan dessine, en quelques mots : « Morts · Moi ». */
+function resumeDuPlan(t: TacticalText, reglages: ReglagesDuPlan): string {
+  const lecture = t.analysisQuestions.find((q) => q.id === reglages.question)?.label ?? ''
+  const joueurs = { moi: t.whoMe, escouade: t.whoSquad, adv: t.whoOpponents }[reglages.qui]
+  return `${lecture} · ${joueurs}`
 }

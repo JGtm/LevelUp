@@ -11,7 +11,9 @@ package haloadapter
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"net/http"
 
 	"levelup/go-api/internal/domain"
 
@@ -56,6 +58,52 @@ func (p *Provider) FetchAsset(ctx context.Context, assetType AssetType, _ string
 	api := p.api(ctx, surfaceDiscoveryGet, infinite.RetryDiscovery(), infinite.CleDiscoveryUGC)
 	return api.FetchAsset(ctx, authDe(p.staticTokens),
 		infinite.RequeteActif{Type: assetType, AssetID: assetID, VersionID: versionID, Langue: lang})
+}
+
+// FetchMapImage récupère les octets de l'image publiée d'une carte : la grande image de présentation
+// (`hero`, à défaut `screenshot`) si grande est vrai, la miniature sinon. Un actif Discovery qui
+// n'existe pas, ou qui ne publie pas cette image, ou un blob absent du CDN (404, 410) rendent
+// (nil, nil) : l'image n'existe pas, ce n'est pas une panne. Toute autre erreur (jetons, Discovery,
+// CDN, refus du garde de la démo) est rendue telle quelle. Le blob est public : aucun jeton n'y part.
+func (p *Provider) FetchMapImage(ctx context.Context, mapID, versionID string, grande bool) ([]byte, error) {
+	a, err := p.FetchAsset(ctx, AssetTypeMap, "", mapID, versionID, "en-US")
+	if err != nil {
+		if statutAbsent(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if a == nil {
+		return nil, nil
+	}
+	url := a.ImageURL
+	if grande {
+		url = a.HeroURL
+	}
+	if url == "" {
+		return nil, nil
+	}
+	raw, _, err := p.api(ctx, surfaceAPIBlob, infinite.RetryDiscovery()).DownloadBlob(ctx, url, 0)
+	if err != nil {
+		if statutAbsent(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return raw, nil
+}
+
+// statutAbsent dit si err est un 404 ou un 410 de Discovery ou du CDN : la ressource n'existe pas.
+func statutAbsent(err error) bool {
+	var disc *infinite.HTTPError
+	if errors.As(err, &disc) {
+		return disc.StatusCode == http.StatusNotFound || disc.StatusCode == http.StatusGone
+	}
+	var blob *infinite.BlobHTTPError
+	if errors.As(err, &blob) {
+		return blob.StatusCode == http.StatusNotFound || blob.StatusCode == http.StatusGone
+	}
+	return false
 }
 
 // FetchMatchStats récupère les stats complètes d'un match (JSON brut) par le chemin joueur, avec

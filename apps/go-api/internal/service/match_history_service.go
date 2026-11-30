@@ -122,6 +122,8 @@ type MatchHistoryService struct {
 	// mapGroups (optionnel) : table des groupes de cartes (une variante est comptée sous sa carte de
 	// base). Nil → chaque identifiant de carte reste seul.
 	mapGroups port.MapGroupReader
+	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte des lignes. Nil -> pas de vignette.
+	mapThumb domain.MapThumbURLFunc
 }
 
 // NewMatchHistoryService crée un MatchHistoryService.
@@ -215,7 +217,7 @@ func (s *MatchHistoryService) replayAvailability(ctx context.Context) port.Repla
 // replays : ensemble des matchs ayant un artefact de rejeu, résolu une fois par
 // requête par l'appelant (nil = aucun rejeu publié sur les lignes).
 func (s *MatchHistoryService) rowFormatters(replays port.ReplayAvailability, groups domain.GroupesDeCartes) rowFormatters {
-	f := rowFormatters{replays: replays, mapGroups: groups}
+	f := rowFormatters{replays: replays, mapGroups: groups, mapThumb: s.mapThumb}
 	// Libellé de playlist résolu via le chokepoint unique (strip + override) —
 	// même « Super Fiesta » que la Match View / les tuiles home.
 	cfg := s.playlistDisplay

@@ -423,6 +423,16 @@
     }
   }
 
+  /* Cellule « Carte » des tableaux (components/ui/MapNameCell) : l'image se fond vers la gauche
+     (`full`) ; le nom posé sur le fond-image voilé (`dense`) porte une ombre légère du voile. */
+  .map-cell-fade {
+    -webkit-mask-image: linear-gradient(to right, transparent, black 70%);
+    mask-image: linear-gradient(to right, transparent, black 70%);
+  }
+  .map-cell-name {
+    text-shadow: 0 1px 2px color-mix(in oklab, var(--scrim) 60%, transparent);
+  }
+
   /* Text-shadow adaptatif : noir en dark, blanc en light — pour textes sur images de bannière. */
   :root[data-theme='dark'] .text-shadow-adaptive {
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);

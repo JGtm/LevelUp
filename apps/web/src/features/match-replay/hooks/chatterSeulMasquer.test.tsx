@@ -24,6 +24,7 @@ vi.mock('../model/carrierPosition', async (importOriginal) => ({
 import type { HiddenPlayers } from '../model/playerPanelLogic'
 import type { CanvasView } from '../model/replayView'
 import { useReplayChatter } from '../layers/useReplayChatter'
+import { solveWritings, writingsOf } from '../layers/writingBoard'
 import { testReplayDoc } from '../test/testDoc'
 import { useChatterVoices } from './useChatterVoices'
 import { useReplayPlayerFocus } from './useReplayPlayerFocus'
@@ -80,14 +81,14 @@ function recorder() {
 }
 
 /** La carte ET la voix, pour une même liste de joueurs masqués. */
-function mount(initial: HiddenPlayers | null) {
+function mount(initial: HiddenPlayers | null, speed = 1) {
   return renderHook(
     ({ hidden }: { hidden: HiddenPlayers | null }) => {
       const focus = useReplayPlayerFocus({ doc: DOC, focus: null, hidden, followPlayer: null, frameRef: { current: 15 }, zoom: ZOOM })
       const chatter = useReplayChatter({
         doc: DOC, locale: 'fr', view: VIEW, showBubbles: true, showIcon: false,
-        ink: { fill: '#fff', text: '#000' }, fallbackColor: '#888', identity: { colorOfXuid: () => '#abcdef' },
-        shownAuthor: focus.shown?.author, reducedMotion: false, speed: 1,
+        ink: { fill: '#fff', text: '#000', casing: '#111' }, fallbackColor: '#888', identity: { colorOfXuid: () => '#abcdef' },
+        shownAuthor: focus.shown?.author, reducedMotion: false, speed,
       })
       const voices = useChatterVoices(DOC, 'fr', hidden)
       return { chatter, voices }
@@ -99,6 +100,10 @@ function mount(initial: HiddenPlayers | null) {
 /** Les phrases dont la bulle se dessine à l'image 15, et les voix que la piste peut jouer. */
 function seen(r: ReturnType<typeof mount>['result']): { bubbles: string[]; voices: string[] } {
   const { ctx, texts } = recorder()
+  // La bulle se place avec les autres écrits : la planche est résolue avant que le calque ne dessine.
+  const board = writingsOf(ctx)
+  board.begin()
+  solveWritings(ctx, board, { width: VIEW.width, height: VIEW.height, k: 1 }, { bubbles: r.current.chatter.sources(15), focus: null })
   r.current.chatter.layers[0].paint(ctx, 15, 1)
   return { bubbles: texts.sort(), voices: r.current.voices.map((v) => v.stem ?? '').sort() }
 }
@@ -133,6 +138,15 @@ describe('Seul / Masquer sur les répliques', () => {
     const { result } = mount([A, B])
     await waitFor(() => expect(result.current.chatter.available.count).toBe(2))
     expect(seen(result)).toEqual({ bubbles: [], voices: [] })
+  })
+
+  it('au-delà de 2× (à 4×) aucune bulle sur la carte, comme les voix ; le film porte toujours ses répliques', async () => {
+    const { result } = mount(null, 4)
+    await waitFor(() => expect(result.current.chatter.available.count).toBe(2))
+    expect(seen(result).bubbles).toEqual([])
+    const { result: deux } = mount(null, 2)
+    await waitFor(() => expect(deux.current.chatter.available.count).toBe(2))
+    expect(seen(deux).bubbles).toEqual(BOTH.bubbles)
   })
 
   it('réafficher les joueurs ramène les bulles et les voix', async () => {

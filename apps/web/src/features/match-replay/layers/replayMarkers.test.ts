@@ -24,6 +24,7 @@ import {
   valuesOf,
   type CanvasOp,
 } from "../test/recordingContext";
+import { flushNames } from "../test/flushNames";
 
 const VIEW = {
   bounds: { minX: 0, minY: 0, maxX: 10, maxY: 10 },
@@ -90,6 +91,7 @@ function trace(
 ): CanvasOp[] {
   const { ops, ctx } = recordingContext();
   drawTracksLayer(ctx, [track], VIEW, style(over));
+  flushNames(ctx, VIEW);
   return ops;
 }
 
@@ -115,16 +117,18 @@ describe("étiquette de nom (D4)", () => {
     expect(ops.indexOf(joins[joins.length - 1])).toBeLessThan(stroke);
   });
 
-  it("centre le texte sous le point et l aligne par son HAUT (il descend, jamais il ne remonte)", () => {
+  it("centre le texte sous le point par son encre et le pose SOUS lui (la ligne de base descend, jamais elle ne remonte)", () => {
     const ops = trace();
+    // Le texte part de la gauche (l'abscisse centre l'encre mesurée) et se pose par sa ligne de base.
     expect(
-      ops.some((o) => o.op === "set textAlign" && o.args[0] === "center"),
+      ops.some((o) => o.op === "set textAlign" && o.args[0] === "left"),
     ).toBe(true);
     expect(
-      ops.some((o) => o.op === "set textBaseline" && o.args[0] === "top"),
+      ops.some((o) => o.op === "set textBaseline" && o.args[0] === "alphabetic"),
     ).toBe(true);
     const fill = ops[indexOfOp(ops, "fillText")];
     const arc = ops[indexOfOp(ops, "arc")];
+    expect(fill.args[1] as number).toBeLessThan(arc.args[0] as number);
     expect(fill.args[2] as number).toBeGreaterThan(arc.args[1] as number);
   });
 

@@ -38,10 +38,10 @@ describe('le bouton des réglages', () => {
     renderOpenPanel()
     fireEvent.click(screen.getByRole('switch', { name: 'Visée' }))
     const btn = screen.getByRole('button', { name: 'Réglages (différents de la vue)' })
-    expect(btn.querySelector('[data-replay-settings-dot]')).not.toBeNull()
+    expect(btn.querySelector('[data-settings-dot]')).not.toBeNull()
     expect(btn.textContent).toBe('')
     fireEvent.click(screen.getByRole('switch', { name: 'Visée' }))
-    expect(screen.getByRole('button', { name: 'Réglages' }).querySelector('[data-replay-settings-dot]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Réglages' }).querySelector('[data-settings-dot]')).toBeNull()
   })
 
   it('Échap ferme le panneau et le focus revient au bouton', () => {

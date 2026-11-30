@@ -8,6 +8,8 @@
  *
  * Pur : aucun React, aucune langue (les noms viennent de `TacticalText`).
  */
+import { nearestChip, type ViewFloorState } from '@/lib/replay/reliefViewLogic'
+
 import type { TacticalText } from './i18n'
 
 /** Les calques dessinés qui ne portent pas la hauteur, dans l'ordre de leur mention. */
@@ -47,4 +49,11 @@ function nomDuCalque(t: TacticalText, calque: CalqueSansHauteur): string {
 export function noteSansHauteur(t: TacticalText, calques: readonly CalqueSansHauteur[]): string | null {
   if (calques.length === 0) return null
   return t.floorNote(calques.map((calque) => nomDuCalque(t, calque)).join(', '))
+}
+
+/** Le nom de l'étage que la coupe désigne (le plus proche : « Bas », « Étage 1 »…) ; `null` sans coupe ou sans étage détecté. La pastille du plan le dit. */
+export function nomDeLEtage(floor: { state: ViewFloorState; cut: number | null }, rankFmt: (rank: number) => string): string | null {
+  if (floor.cut === null || floor.state.state !== 'ready') return null
+  const chip = nearestChip(floor.state.chips, floor.cut)
+  return chip === null ? null : rankFmt(chip.rank)
 }

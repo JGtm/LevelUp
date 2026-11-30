@@ -2,7 +2,7 @@
  * cotesFenetreFiche.ts — LES COTES DE LA FICHE DU JOUEUR EN FENÊTRE (Cinéma) : la fenêtre
  * alignée sur la fiche cliquée et posée sous le haut du plan, son contenu, et le pion cerclé du joueur ouvert sur le plan.
  *
- * L'écart du panneau à son déclencheur et la hauteur minimale sont ceux de `settings/useAnchoredPanel`.
+ * L'écart du panneau à son déclencheur et la hauteur minimale sont ceux de `lib/layout/useAnchoredPanel`.
  */
 export const COTES_FENETRE_FICHE = Object.freeze({
   /** Largeur de la fenêtre, px. */

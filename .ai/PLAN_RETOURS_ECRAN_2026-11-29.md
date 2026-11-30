@@ -142,9 +142,9 @@ Prototypes interactifs, au plus près de l'application.
 - [x] M2 Panneau des réglages : D-3, D-4, D-5, D-11, D-13, D-14 ; réglages retrouvables (zones
       nommées, probabilité de réapparition, tueur) ; panneau qui survole les fiches et le fil ;
       barre du bas qui ne recouvre rien ; curseur d'étage toujours visible.
-- [ ] M3 Fiche détaillée : boutons plus légers, couleurs (D-8), santé et bouclier aux couleurs des
+- [x] M3 Fiche détaillée : boutons plus légers, couleurs (D-8), santé et bouclier aux couleurs des
       fiches, inventaire.
-- [ ] M4 Bulles de réplique et étiquettes d'élimination sur la carte, sans chevauchement de noms.
+- [x] M4 Bulles de réplique et étiquettes d'élimination sur la carte, sans chevauchement de noms.
 - [~] M5 (jointe à M3) Caméra et point de vue (D-6).
 - [x] M6 Relations par jour et moment : maquette validée le 29/11 (D-10).
 
@@ -153,15 +153,37 @@ Prototypes interactifs, au plus près de l'application.
 - [x] E1 Plan des murs retiré des trois vues (D-16). Découverte : le champ `plan` du sidecar reste servi par le
       serveur sans lecteur web ; son retrait côté Go est à décider.
 - [x] E2 Réglage « Barre de lecture fine » retiré (D-17).
-- [ ] F Code des fiches de joueur (D-19), d'après la maquette.
-- [ ] G Code du panneau des réglages (D-18), d'après la maquette, après E.
-- [ ] H Code de la fiche détaillée et de la caméra, après validation de sa maquette.
-- [ ] I Code des bulles et étiquettes sur la carte, après validation de sa maquette. Découverte de la maquette :
+- [x] F Code des fiches de joueur (D-19), d'après la maquette.
+- [x] G Code du panneau des réglages (D-18), d'après la maquette, après E.
+- [x] H Code de la fiche détaillée et de la caméra, après validation de sa maquette.
+- [x] I Code des bulles et étiquettes sur la carte, après validation de sa maquette. Découverte de la maquette :
       le voile de la mise en valeur d'un frag se referme là où les deux trous se recouvrent (mêlée).
 
 Détaillé item par item à la validation de chaque maquette. Y entrent aussi : la rationalisation des
 réglages de la Tactique sur le modèle de M2, son mode plein cadre, et la lenteur du changement de
 fond ou d'étage (à mesurer avant tout correctif).
+
+- [x] J Page Tactique : panneau de réglages unique, plein cadre à colonne repliable, état d'attente, cadre du
+      fond mémoïsé (maquette `maquette_tactique`). Briques du panneau mises en commun (`components/settings-panel/`).
+- [x] K Libellés de probabilité de réapparition et étiquettes des flèches de bord placés par la planche commune.
+
+Clôture du 30/11 : jalons 1 à 3 fusionnés dans `release/v8.3.0`, suite web complète verte avant chaque poussée,
+une ronde de revue adversariale par jalon (aucun P0 ; P1 corrigés : stabilité du placement des écrits, remise à
+zéro de la Tactique qui écrasait des réglages partagés). Restent au user : les vérifications à l'écran.
+
+## Découvertes du jalon 3 (notées au backlog le 30/11)
+
+- Lenteur des fonds : le recalcul d'ombrage inutile du moteur du relief (carte tournée, étage choisi) et le
+  démarrage du worker attendent une mesure en navigateur, sur une version de production.
+- Champ `plan` du sidecar des fonds : toujours servi par le serveur, sans lecteur web.
+- Placement des écrits : en foule très dense, clignotements résiduels de 6 à 9 images quand deux pions se croisent vite.
+- Fiches de joueur : calcul de la mesure précédente de vitalité à borner ; la Grande bataille reste à 12 mini-fiches
+  par camp.
+- Fichiers au-delà de 500 lignes allongés ou non réduits : `ReplayCanvas.tsx`, `vehiclesPaint.ts`,
+  `i18n/i18nContract.ts`, `ReplayRosterColumn.test.tsx`.
+- Tests : `TestProviders` recrée le client de requêtes à chaque rendu ; `ReliefPills` ne sert plus que
+  « Occupation du terrain ».
+- Fil : colonne des médailles trop étroite pour une médaille sans image ou un « +N » à deux chiffres.
 
 ## Découvertes et items non traités (jalon 1, fusionné le 29/11)
 

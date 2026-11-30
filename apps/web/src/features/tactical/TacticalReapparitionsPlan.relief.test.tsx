@@ -14,8 +14,11 @@ import { normalizeCalloutZones } from '@/lib/replay/calloutsPaint'
 import { renderWithProviders } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
-import { canvasDuRelief, donneesDuRelief, frameDuRelief, sidecarDuRelief, ZONES_A_HAUTEUR } from './test/reliefPlan'
+import { canvasDuRelief, donneesDuRelief, rendreLaDemande, sidecarDuRelief, ZONES_A_HAUTEUR } from './test/reliefPlan'
 import { TacticalReapparitionsPlan } from './TacticalReapparitionsPlan'
+import { AvecReglages } from './test/AvecReglages'
+import { groupe, ouvrirLePanneau } from './test/panneau'
+import { CADRE_STANDARD, MENU_CARTES_VIDE } from './test/cadre'
 
 const FOND = { originX: 0, originY: 1, widthM: 4, heightM: 1 }
 const mocks = vi.hoisted(() => ({
@@ -30,14 +33,14 @@ vi.mock('./queries', async (importOriginal) => {
   return {
     ...actual,
     useTacticalMapBackgroundFrame: () => FOND,
-    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond-plan', variante: 'plan' as const }),
+    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond-plan', variante: 'plan' as const, pending: false }),
     useTacticalMapPlanImage: () => ({ planImage: 'plan.webp', pending: false }),
     useTacticalMapBackgroundSidecarQuery: () => ({ data: mocks.sidecar.value, isPending: false }),
   }
 })
 vi.mock('./queriesRelief', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./queriesRelief')>()),
-  useTacticalBackgroundElement: () => 'image-du-fond',
+  useTacticalBackgroundElement: () => ({ element: 'image-du-fond', failed: false }),
 }))
 vi.mock('./TacticalReapparitionsZones', () => ({
   TacticalReapparitionsZones: ({ zones }: { zones: readonly { volumeIndex: number }[] }) => (
@@ -87,7 +90,11 @@ const PROPOSEES = [
 
 function rendre(choisie: number | null = null) {
   return renderWithProviders(
+    <AvecReglages>
+      {(r) => (
     <TacticalReapparitionsPlan
+      cadrePage={CADRE_STANDARD}
+      menuCartes={MENU_CARTES_VIDE}
       t={t}
       locale="fr"
       playerSlug="JGtm"
@@ -98,12 +105,14 @@ function rendre(choisie: number | null = null) {
       inconnus={null}
       modele={null}
       zones={ZONES}
-      pilule={null}
+      reglages={r}
       zonesProposees={PROPOSEES}
       choisie={choisie}
       onChoisir={() => {}}
       plan={{ href: null, decide: true }}
-    />,
+    />
+      )}
+    </AvecReglages>,
   )
 }
 
@@ -112,7 +121,7 @@ const zonesRecues = () => screen.getByTestId('zones-recues').textContent
 beforeEach(() => {
   window.localStorage.clear()
   mocks.files.mockReset()
-  mocks.render.mockReset().mockReturnValue({ status: 'ready', info: { width: 40, height: 10, hasMesh: true }, frame: frameDuRelief(), error: null })
+  mocks.render.mockReset().mockImplementation((_data, _blob, request) => rendreLaDemande(request))
   carte(true)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: vi.fn(), drawImage: vi.fn() } as never)
 })
@@ -120,12 +129,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('TacticalReapparitionsPlan — le fond Relief et la coupe par étage', () => {
-  it('pose les deux commandes du fond : Plan, Rendu, Relief, et étage', () => {
+  it('le panneau pose les deux commandes du fond : Plan, Rendu, Relief, et étage', () => {
     rendre()
-    const fond = screen.getByTestId('tactical-plan-fond-pilule')
-    expect(within(fond).getAllByRole('button').map((b) => b.textContent)).toEqual(['Plan', 'Rendu', 'Relief'])
+    expect(within(ouvrirLePanneau().getByRole('radiogroup', { name: 'Fond' })).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Plan', 'Rendu', 'Relief'])
     expect(screen.queryByTestId('tactical-plan-traits')).toBeNull()
-    expect(screen.getByTestId('tactical-plan-etage')).toBeInTheDocument()
+    expect(ouvrirLePanneau().getByRole('radiogroup', { name: 'Étage' })).toBeInTheDocument()
   })
 
   it('« Tout » : toutes les zones nommées sont à la couche', () => {
@@ -135,62 +143,69 @@ describe('TacticalReapparitionsPlan — le fond Relief et la coupe par étage', 
 
   it('un étage ne laisse à la couche que les zones dont la tranche de hauteur croise sa bande', () => {
     rendre()
-    const etage = screen.getByTestId('tactical-plan-etage')
-    fireEvent.click(within(etage).getByRole('button', { name: 'Bas' }))
+    fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Bas' }))
     expect(zonesRecues()).toBe('1')
-    fireEvent.click(within(etage).getByRole('button', { name: 'Étage 2' }))
+    fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Étage 2' }))
     expect(zonesRecues()).toBe('2')
+  })
+
+  it('une coupe active se voit panneau fermé : la pastille de l’étage est sur le plan', () => {
+    rendre()
+    expect(screen.queryByTestId('tactical-plan-etage-actif')).toBeNull()
+    fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Étage 2' }))
+    expect(screen.getByTestId('tactical-plan-etage-actif')).toHaveTextContent('Étage : Étage 2')
   })
 
   it('la coupe module le fond : la toile du relief remplace l’image', () => {
     rendre()
-    fireEvent.click(within(screen.getByTestId('tactical-plan-etage')).getByRole('button', { name: 'Étage 1' }))
+    fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Étage 1' }))
     expect(screen.getByTestId('tactical-plan-surface')).toBeInTheDocument()
   })
 
   describe('la zone tenue choisie que la coupe retire du plan', () => {
-    const select = () => screen.getByTestId('tactical-reapp-zone-select') as HTMLSelectElement
-    const optionsDuSelect = () => within(select()).getAllByRole('option').map((o) => o.textContent)
+    const liste = () => ouvrirLePanneau().getByLabelText('Zone tenue') as HTMLSelectElement
+    const optionsDeLaListe = () => within(liste()).getAllByRole('option').map((o) => o.textContent)
+    const ligne = () => liste().closest('[data-setting]') as HTMLElement
 
     it('sans coupe, aucune zone n’est dite hors de l’étage', () => {
       rendre(1)
-      expect(optionsDuSelect()).toEqual(['Aucune', 'Base', 'Pont'])
-      expect(select().value).toBe('1')
-      expect(select().closest('label')).not.toHaveAttribute('title')
+      expect(optionsDeLaListe()).toEqual(['Aucune', 'Base', 'Pont'])
+      expect(liste().value).toBe('1')
+      expect(ligne()).toHaveAttribute('title', t.settings.hints.held)
     })
 
-    it('la coupe retire la zone choisie : la pilule la dit hors de l’étage, grisée et expliquée, sans défaire le choix', () => {
+    it('la coupe retire la zone choisie : la liste la dit hors de l’étage, avec son explication, sans défaire le choix', () => {
       rendre(1)
-      fireEvent.click(within(screen.getByTestId('tactical-plan-etage')).getByRole('button', { name: 'Étage 2' }))
+      fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Étage 2' }))
       expect(zonesRecues()).toBe('2')
-      expect(optionsDuSelect()).toEqual(['Aucune', t.reappHeldOffFloor('Base'), 'Pont'])
-      expect(select().value).toBe('1')
-      expect(select().className).toContain('text-muted-foreground')
-      expect(select().closest('label')).toHaveAttribute('title', t.reappHeldOffFloorHint)
+      expect(optionsDeLaListe()).toEqual(['Aucune', t.reappHeldOffFloor('Base'), 'Pont'])
+      expect(liste().value).toBe('1')
+      expect(ligne()).toHaveAttribute('title', t.reappHeldOffFloorHint)
     })
 
     it('une zone choisie qui reste sur l’étage n’est pas annoncée hors de l’étage', () => {
       rendre(2)
-      fireEvent.click(within(screen.getByTestId('tactical-plan-etage')).getByRole('button', { name: 'Étage 2' }))
-      expect(select().className).not.toContain('text-muted-foreground')
-      expect(select().closest('label')).not.toHaveAttribute('title')
+      fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Étage 2' }))
+      expect(ligne()).toHaveAttribute('title', t.settings.hints.held)
     })
 
     it('lever la coupe rend la zone : la mention disparaît', () => {
       rendre(1)
-      const etage = within(screen.getByTestId('tactical-plan-etage'))
-      fireEvent.click(etage.getByRole('button', { name: 'Étage 2' }))
-      fireEvent.click(etage.getByRole('button', { name: 'Tout' }))
-      expect(optionsDuSelect()).toEqual(['Aucune', 'Base', 'Pont'])
-      expect(select().closest('label')).not.toHaveAttribute('title')
+      fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Étage 2' }))
+      fireEvent.click(groupe('Étage').getByRole('radio', { name: 'Tout' }))
+      expect(optionsDeLaListe()).toEqual(['Aucune', 'Base', 'Pont'])
+      expect(ligne()).toHaveAttribute('title', t.settings.hints.held)
     })
   })
 
-  it('carte sans relief : ni traits ni étage, les zones restent entières', () => {
+  it('carte sans relief : le fond Relief est proposé grisé, l’étage est grisé avec sa raison, les zones restent entières', () => {
     carte(false)
     rendre()
     expect(screen.queryByTestId('tactical-plan-traits')).toBeNull()
-    expect(screen.queryByTestId('tactical-plan-etage')).toBeNull()
+    expect(groupe('Fond').getByRole('radio', { name: 'Relief' })).toHaveAttribute('aria-disabled', 'true')
+    const etage = ouvrirLePanneau().getByRole('radiogroup', { name: 'Étage' }).closest('[data-setting]') as HTMLElement
+    expect(etage).toHaveAttribute('aria-disabled', 'true')
+    expect(etage).toHaveAttribute('title', t.settings.reasons.noMesh)
     expect(zonesRecues()).toBe('1,2')
   })
 })

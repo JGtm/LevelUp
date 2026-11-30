@@ -258,8 +258,8 @@ describe('useReplayRelief — la coupe par étage', () => {
     expect(result.current.floor.cut).toBeNull()
   })
 
-  it('un fond Plan coupé est modulé par le masque du plan, un fond Rendu par celui du rendu', () => {
-    mocks.render.mockReturnValue(rendered({ frame: frame({ cut: 2.2, alpha: new Uint8Array(1), planAlpha: new Uint8Array(1) }) }))
+  it('un fond Plan coupé est modulé par le masque du plan, un fond Rendu par celui du rendu (la frame porte la coupe arrondie au quart d’unité)', () => {
+    mocks.render.mockReturnValue(rendered({ frame: frame({ cut: 2.25, alpha: new Uint8Array(1), planAlpha: new Uint8Array(1) }) }))
     const plan = renderHook(() => useReplayRelief(options({ style: 'plan' })))
     act(() => plan.result.current.floor.selectRank(2.2))
     expect(plan.result.current.background).toMatchObject({ image: 'canvas-masque-plan', variante: 'plan' })
