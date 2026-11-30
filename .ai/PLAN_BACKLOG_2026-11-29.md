@@ -739,3 +739,12 @@ piste dont la dépendance est close.
   rejouer » se posent aussi pour les joueurs non suivis d'un match corrigé et ne sont jamais levées (lignes sans lecteur
   dans `sync_meta`, règle 18 ; déjà écrit dans l'ADR 0050 D-9). P2 : au backlog à la clôture (restreindre aux joueurs
   suivis, la liste venant de l'appelant).
+- 2026-11-30 — Z.1 : `go test -tags=integration ./...` complet : 235 paquets `ok`, un seul rouge, le test de l'ouvrier réel
+  déjà corrigé dans `bl29/z`. Z.2 rendue : relecteur Fable (interactions) 2 P2, 14 conditions tenues ; relecteur web 4 P2,
+  18 conditions tenues ; relecteur écritures 1 P2. Retenus et corrigés avant la clôture (défauts du code neuf de ce
+  plan, visibles) : marque des notes posée pour tous les joueurs humains quand la DURÉE d'un match change (poids du LUSR) ;
+  `backfill-kickoff` par l'écriture marquée ; commentaires faux sur la limite d'historique ; Escouade : section vide et
+  carte inatteignable quand seules des éliminations d'objectif sont mesurées ; Sessions : noms de joueurs faux sans
+  film ; un texte sans lecteur. Au backlog : marques posées pour des joueurs non suivis (lignes sans lecteur).
+  Vérifié pour la régénération du parc : le coup d'envoi n'a déplacé que des temps de jeu de -1 s (sous le seuil de 5 s),
+  donc aucune note n'est restée périmée par ce chemin.
