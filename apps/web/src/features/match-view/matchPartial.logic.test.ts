@@ -87,6 +87,21 @@ describe('matchViewPollInterval', () => {
     expect(MATCH_SOURCE_RETRY_MS).toBe(30_000)
   })
 
+  it("5 s tant que la dernière erreur est une base occupée : prime sur la source en panne et l'analyse", () => {
+    const busy = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    expect(matchViewPollInterval(undefined, busy)).toBe(5_000)
+    expect(matchViewPollInterval({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] }, busy)).toBe(5_000)
+    expect(
+      matchViewPollInterval({ is_partial: false, header: { analysis_pending: true } } as never, busy),
+    ).toBe(5_000)
+    // Une autre erreur ne change rien à la politique de la réponse en cache.
+    const interne = { status: 500, code: 'internal_error', message: 'boom', retryable: true }
+    expect(matchViewPollInterval(undefined, interne)).toBe(false)
+    expect(
+      matchViewPollInterval({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] }, interne),
+    ).toBe(MATCH_SOURCE_RETRY_MS)
+  })
+
   it("60 s tant que l'analyse est en cours, sinon plus de rechargement", () => {
     expect(matchViewPollInterval({ is_partial: false, header: { analysis_pending: true } } as never)).toBe(60_000)
     expect(matchViewPollInterval({ is_partial: false, header: { analysis_pending: false } } as never)).toBe(false)

@@ -35,7 +35,9 @@ import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
 import type { MatchViewTab } from './tabs'
 import type { MatchViewRadarSeries, MatchViewResponse } from '@/lib/api/types'
 import { PageUnavailable } from '@/components/ui/page-unavailable'
+import { DataUpdating } from '@/components/ui/data-updating'
 import { apiErrorCode } from '@/lib/api/client'
+import { isDbBusyError } from '@/lib/api/dbBusy'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 // Libellés résolus au rendu via MATCH_VIEW_TEXT (GH2-B2 : bilingue). Les ids
@@ -147,23 +149,28 @@ export function MatchViewPage() {
           action={<MatchNavigationBar playerSlug={playerSlug} matchId={matchId} locale={locale} />}
         />
         <div className="p-6">
-          <Card>
-            <CardContent className="py-8 text-center">
-              <p className="font-medium text-destructive">
-                {t.pageErrorTitle}
-              </p>
-              {error && (error as { message?: string }).message && (
-                <p className="mt-1 text-xs text-muted-foreground font-mono">
-                  {(error as { message: string }).message}
+          {isDbBusyError(error) ? (
+            // Base occupée (503 db_busy) : la vue se relance seule toutes les 5 s (matchViewPollInterval).
+            <DataUpdating testId="match-data-updating" />
+          ) : (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <p className="font-medium text-destructive">
+                  {t.pageErrorTitle}
                 </p>
-              )}
-              <div className="mt-4">
-                <Button variant="outline" size="sm" onClick={() => refetch()}>
-                  {t.pageRetry}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                {error && (error as { message?: string }).message && (
+                  <p className="mt-1 text-xs text-muted-foreground font-mono">
+                    {(error as { message: string }).message}
+                  </p>
+                )}
+                <div className="mt-4">
+                  <Button variant="outline" size="sm" onClick={() => refetch()}>
+                    {t.pageRetry}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     )

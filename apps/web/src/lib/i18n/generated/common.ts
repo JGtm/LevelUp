@@ -186,6 +186,8 @@ export const commonManifest = {
   "common.charts.intensity_tooltip_team": { fr: "Deux repères neutres se superposent : la courbe « Lobby » en pointillé montre le même profil pour tout le match (les deux camps) ; à partir de 3 joueurs, la courbe « Équipe » en trait fin montre celui de l'équipe alliée. Au-dessus d'un repère, le joueur est plus actif que cette population sur la tranche.", en: "Two neutral references are overlaid: the dashed \"Lobby\" curve shows the same profile for the whole match (both sides); from 3 players on, the thin \"Team\" curve shows the allied team. Above a reference, the player is more active than that population on the slice." },
   "common.community.accounts_only_body": { fr: "Cette page compare plusieurs comptes ; l'application de bureau n'en suit qu'un.", en: "This page compares several accounts; the desktop application follows only one." },
   "common.community.accounts_only_title": { fr: "Pas de comparaison entre comptes", en: "No comparison between accounts" },
+  "common.data_updating.retry": { fr: "Nouvel essai automatique", en: "Automatic retry" },
+  "common.data_updating.title": { fr: "Données en cours de mise à jour", en: "Data update in progress" },
   "common.device_code.err_expired": { fr: "Le code a expiré.", en: "The code expired." },
   "common.device_code.err_generic": { fr: "Échec de l'authentification.", en: "Authentication failed." },
   "common.device_code.err_halo": { fr: "Halo a refusé l'accès à ce compte. Vérifiez le compte choisi et son profil Xbox.", en: "Halo refused access for this account. Check the chosen account and its Xbox profile." },
