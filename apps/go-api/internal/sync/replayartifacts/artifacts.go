@@ -301,7 +301,8 @@ func Run(ctx context.Context, d Deps, insertedIDs []string) {
 func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 	titre := ctxkeys.TitleSlug(ctx)
 	work, retard := selectionnerLeTravail(ctx, d, insertedIDs)
-	// LES MATCHS INSÉRÉS QUE L'ÉTAPE RETIENT, une fois le film à l'archive (la sortie du cycle, quel qu'en soit le chemin) :
+	// LES MATCHS INSÉRÉS QUE L'ÉTAPE RETIENT, à la sortie du cycle quel qu'en soit le chemin ; leur film n'est pas
+	// forcément à l'archive (la préparation 3D reprend seule ceux qui n'y sont pas, voir enregistres.go) :
 	// ordonnés par la date que la sélection vient de lire, jamais par l'ordre de la liste du cycle (cf. enregistres.go).
 	defer notifierMatchsEnregistres(ctx, d.TitleSlug, d.XUID, inseresRecentsDAbord(work))
 	observability.AddIntT(titre, CompteurSelectionnes, int64(len(work)))

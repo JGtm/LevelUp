@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 
 	"levelup/go-api/internal/analysis/replay3dcache"
 	"levelup/go-api/internal/analysis/replay3dqueue"
@@ -74,6 +75,9 @@ func (s *Service) waiting(h *hosted, key string, loc i18n.Locale) (domain.Replay
 	for i, r := range replay3dqueue.Order(rulesOf(h.items)) {
 		if r.Key != key {
 			continue
+		}
+		if it := h.items[slices.IndexFunc(h.items, func(q queueItem) bool { return q.key() == key })]; it.FilmRetries > 0 {
+			return filmWaitingState(loc), true // le film n'est pas encore à l'archive : la reprise se fait seule
 		}
 		st := domain.Replay3DQualityState{State: domain.Replay3DBuildQueued, Position: i + 1}
 		st.WaitingForGame = !r.Requested && !s.cfg.Prep.heavyAllowed()
@@ -157,11 +161,20 @@ func failedState(loc i18n.Locale, reason string, retryable bool) domain.Replay3D
 	case domain.Replay3DReasonGameFilesMissing:
 		st.Message = i18n.Msg(loc, "replay3d.failed.game_files_missing", nil)
 	case domain.Replay3DReasonFilmMissing:
-		st.Message = i18n.Msg(loc, "replay3d.failed.film_missing", nil)
+		st.Message = i18n.Msg(loc, "replay3d.failed.film_missing_final", nil)
 	default:
 		st.Message = i18n.Msg(loc, "replay3d.failed.retryable", nil)
 	}
 	return st
+}
+
+// filmWaitingState : la demande attend l'arrivée du film à l'archive et reprend seule. L'état est `failed`
+// réessayable : la page offre « Réessayer », qui rend la main tout de suite, et dit que la préparation reprendra seule.
+func filmWaitingState(loc i18n.Locale) domain.Replay3DQualityState {
+	return domain.Replay3DQualityState{
+		State: domain.Replay3DBuildFailed, Reason: domain.Replay3DReasonFilmMissing, Retryable: true,
+		Message: i18n.Msg(loc, "replay3d.failed.film_missing", nil),
+	}
 }
 
 // buildingMessage : « préparation des données » avant le premier pourcentage, le pourcentage ensuite.

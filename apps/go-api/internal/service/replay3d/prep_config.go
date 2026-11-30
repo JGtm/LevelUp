@@ -18,6 +18,12 @@ const (
 	// defaultUsageTTL est la durée pendant laquelle la mesure du dossier se réutilise : elle parcourt tous les
 	// fichiers construits, et la page de l'onglet Jeux relit l'état toutes les deux secondes.
 	defaultUsageTTL = 30 * time.Second
+	// DefaultFilmRetryEvery est le délai avant la première reprise d'un match dont le film n'est pas à l'archive ;
+	// il double à chaque reprise, jusqu'à [maxFilmRetryDelay].
+	DefaultFilmRetryEvery = time.Minute
+	maxFilmRetryDelay     = 30 * time.Minute
+	// DefaultFilmMaxRetries borne les reprises : avec les délais par défaut, environ deux heures d'attente.
+	DefaultFilmMaxRetries = 8
 )
 
 // PrepConfig est ce que la préparation 3D demande au serveur. Chaque champ vide prend son défaut ou désarme la
@@ -45,6 +51,10 @@ type PrepConfig struct {
 	PollEvery time.Duration
 	// UsageTTL ; zéro = 30 s.
 	UsageTTL time.Duration
+	// FilmRetryEvery : délai avant la première reprise d'un match dont le film n'est pas à l'archive ; zéro =
+	// [DefaultFilmRetryEvery]. FilmMaxRetries : nombre de reprises avant d'abandonner ; zéro = [DefaultFilmMaxRetries].
+	FilmRetryEvery time.Duration
+	FilmMaxRetries int
 	// Now rend l'instant présent ; nil = [time.Now].
 	Now func() time.Time
 }
@@ -75,6 +85,28 @@ func (c PrepConfig) usageTTL() time.Duration {
 		return c.UsageTTL
 	}
 	return defaultUsageTTL
+}
+
+func (c PrepConfig) filmMaxRetries() int {
+	if c.FilmMaxRetries > 0 {
+		return c.FilmMaxRetries
+	}
+	return DefaultFilmMaxRetries
+}
+
+// filmRetryDelay est l'attente avant la reprise numéro n (1 pour la première) : le délai de base, doublé à chaque
+// reprise, plafonné.
+func (c PrepConfig) filmRetryDelay(n int) time.Duration {
+	base := c.FilmRetryEvery
+	if base <= 0 {
+		base = DefaultFilmRetryEvery
+	}
+	ceiling := max(maxFilmRetryDelay, base)
+	d := base
+	for range n - 1 {
+		d = min(d*2, ceiling)
+	}
+	return d
 }
 
 func (c PrepConfig) heavyAllowed() bool { return c.HeavyAllowed == nil || c.HeavyAllowed() }

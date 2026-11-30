@@ -31,7 +31,9 @@ const (
 	MetricFailed    = "replay3d_failed_total"
 	MetricNoSpace   = "replay3d_no_space_total"
 	MetricCancelled = "replay3d_cancelled_total"
-	MetricEvicted   = "replay3d_evicted_maps_total"
+	// MetricFilmRetried compte les demandes remises en file parce que le film du match n'était pas encore à l'archive.
+	MetricFilmRetried = "replay3d_film_retried_total"
+	MetricEvicted     = "replay3d_evicted_maps_total"
 )
 
 // Issues d'une demande qui ne s'inscrivent pas à l'index.
@@ -41,6 +43,9 @@ const (
 	outcomeDropped = "dropped"
 	// outcomeInterrupted : l'arrêt du service coupe la demande ; elle reste au fichier et reprend à l'ouverture suivante.
 	outcomeInterrupted = "interrupted"
+	// outcomeFilmWait : le film du match n'est pas encore à l'archive ; la demande se remet en file pour plus tard
+	// (requeueForFilm), jusqu'à la borne des reprises.
+	outcomeFilmWait = "film_wait"
 )
 
 // activeItem est la demande que la boucle traite.
@@ -111,6 +116,9 @@ func (s *Service) claim(ctx context.Context, h *hosted) (queueItem, bool) {
 		if !it.Requested && !gameFree {
 			continue
 		}
+		if !it.NotBefore.IsZero() && s.now().Before(it.NotBefore) {
+			continue // attend l'arrivée du film : prochaine reprise plus tard
+		}
 		h.items = slices.Delete(h.items, i, i+1)
 		h.active = &activeItem{item: it, step: domain.Replay3DStepRegistering}
 		return it, true
@@ -172,6 +180,12 @@ func (s *Service) process(ctx context.Context, h *hosted, it queueItem) {
 	if out.state == outcomeInterrupted {
 		return // la demande reste la demande en cours : toute écriture de la file la garde jusqu'au redémarrage
 	}
+	if out.state == outcomeFilmWait {
+		out = s.requeueForFilm(ctx, h, it)
+		if out.state == outcomeFilmWait {
+			return
+		}
+	}
 	h.mu.Lock()
 	h.active = nil
 	h.persistQueueLocked(ctx)
@@ -180,6 +194,36 @@ func (s *Service) process(ctx context.Context, h *hosted, it queueItem) {
 		out = s.holdCap(ctx, h, it, out)
 	}
 	s.record(ctx, h, it, out)
+}
+
+// requeueForFilm remet en file la demande dont le film n'est pas encore à l'archive, plus tard (délai croissant),
+// et rend outcomeFilmWait. Passé la borne des reprises elle rend l'échec `film_missing`, que la page lit comme un
+// échec réessayable à la main. Une demande que le joueur vient d'annuler ne se remet pas en file.
+func (s *Service) requeueForFilm(ctx context.Context, h *hosted, it queueItem) outcome {
+	retries := it.FilmRetries + 1
+	h.mu.Lock()
+	cancelled := h.active != nil && h.active.cancelled
+	giveUp := retries > s.cfg.Prep.filmMaxRetries()
+	if !cancelled && !giveUp {
+		it.FilmRetries = retries
+		it.NotBefore = s.now().Add(s.cfg.Prep.filmRetryDelay(retries))
+		h.items = append(h.items, it)
+	}
+	h.active = nil
+	h.persistQueueLocked(ctx)
+	h.mu.Unlock()
+	switch {
+	case cancelled:
+		return outcome{state: indexCancelled}
+	case giveUp:
+		slog.WarnContext(ctx, "replay3d: film toujours absent de l'archive, reprises épuisées",
+			"title_slug", it.TitleSlug, "match_id", it.MatchID, "retries", it.FilmRetries)
+		return failed(domain.Replay3DReasonFilmMissing, true)
+	}
+	observability.IncCounter(MetricFilmRetried)
+	slog.InfoContext(ctx, "replay3d: film pas encore à l'archive, reprise plus tard",
+		"title_slug", it.TitleSlug, "match_id", it.MatchID, "retry", retries, "not_before", it.NotBefore)
+	return outcome{state: outcomeFilmWait}
 }
 
 // record range l'issue à l'index et la compte.
@@ -233,7 +277,7 @@ func (s *Service) build(ctx context.Context, h *hosted, it queueItem) outcome {
 	chunk0, err := cfg.ReadChunk0(it.TitleSlug, info.FullID)
 	if err != nil {
 		if errors.Is(err, domain.ErrReplay3DFilmMissing) {
-			return failed(domain.Replay3DReasonFilmMissing, true)
+			return outcome{state: outcomeFilmWait}
 		}
 		slog.ErrorContext(ctx, "replay3d: premier morceau du film illisible", "match_id", info.FullID, "err", err)
 		return failed(domain.Replay3DReasonBuildFailed, true)

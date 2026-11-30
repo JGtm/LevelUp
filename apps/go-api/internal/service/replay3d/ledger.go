@@ -47,6 +47,10 @@ type queueItem struct {
 	// EndedAt est la fin du match, lue au registre ; nulle tant qu'elle n'est pas connue (lecture pas faite, en
 	// échec, ou registre sans date).
 	EndedAt time.Time `json:"ended_at,omitzero"`
+	// FilmRetries compte les reprises faites parce que le film du match n'était pas encore à l'archive ; NotBefore
+	// est l'instant avant lequel la demande n'est pas reprise. Les deux sont nuls pour une demande qui n'a pas attendu de film.
+	FilmRetries int       `json:"film_retries,omitempty"`
+	NotBefore   time.Time `json:"not_before,omitzero"`
 }
 
 // date est la date du match pour l'ordre de la file : sa fin quand elle est connue, sinon l'entrée en file.

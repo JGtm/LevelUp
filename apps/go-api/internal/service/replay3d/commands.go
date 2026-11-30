@@ -140,6 +140,9 @@ func (h *hosted) promoteLocked(it queueItem) bool {
 		h.items[i].Requested, h.items[i].Seq = true, h.seq
 		h.items[i].XUID = it.XUID
 	}
+	if it.Requested {
+		h.items[i].NotBefore, h.items[i].FilmRetries = time.Time{}, 0 // « Réessayer » n'attend pas le délai de reprise du film et repart d'un budget entier
+	}
 	return true
 }
 
