@@ -55,6 +55,9 @@ type activeItem struct {
 	step string
 	// cancelled : le joueur a annulé la demande en cours.
 	cancelled bool
+	// started est le début de la préparation ; info ce que le registre dit du match, une fois lu.
+	started time.Time
+	info    matchInfo
 }
 
 // outcome est l'issue d'une demande.
@@ -121,7 +124,7 @@ func (s *Service) claim(ctx context.Context, h *hosted) (queueItem, bool) {
 			continue // attend l'arrivée du film : prochaine reprise plus tard
 		}
 		h.items = slices.Delete(h.items, i, i+1)
-		h.active = &activeItem{item: it, step: domain.Replay3DStepRegistering}
+		h.active = &activeItem{item: it, step: domain.Replay3DStepRegistering, started: s.now()}
 		return it, true
 	}
 	return queueItem{}, false
@@ -178,6 +181,7 @@ func (s *Service) resolveEndedAt(ctx context.Context, h *hosted) {
 // process traite une demande jusqu'à son issue, qu'il range à l'index, puis la clôt.
 func (s *Service) process(ctx context.Context, h *hosted, it queueItem) {
 	out := s.build(ctx, h, it)
+	run := h.currentRun()
 	if out.state == outcomeInterrupted {
 		return // la demande reste la demande en cours : toute écriture de la file la garde jusqu'au redémarrage
 	}
@@ -194,7 +198,7 @@ func (s *Service) process(ctx context.Context, h *hosted, it queueItem) {
 	if out.state == indexReady {
 		out = s.holdCap(ctx, h, it, out)
 	}
-	s.record(ctx, h, it, out)
+	s.record(ctx, h, it, out, run)
 }
 
 // requeueForFilm remet en file la demande dont le film n'est pas encore à l'archive, plus tard (délai croissant),
@@ -228,7 +232,7 @@ func (s *Service) requeueForFilm(ctx context.Context, h *hosted, it queueItem) o
 }
 
 // record range l'issue à l'index et la compte.
-func (s *Service) record(ctx context.Context, h *hosted, it queueItem, out outcome) {
+func (s *Service) record(ctx context.Context, h *hosted, it queueItem, out outcome, run runInfo) {
 	attrs := []any{"title_slug", it.TitleSlug, "match_id", it.MatchID, "quality", it.Quality, "requested", it.Requested}
 	switch out.state {
 	case outcomeDropped:
@@ -237,7 +241,7 @@ func (s *Service) record(ctx context.Context, h *hosted, it queueItem, out outco
 	case indexReady:
 		observability.IncCounter(MetricReady)
 		slog.InfoContext(ctx, "replay3d: rejeu 3D prêt", attrs...)
-		h.noteQuality(ctx, it, indexQuality{State: indexReady})
+		h.noteRun(ctx, it, indexQuality{State: indexReady}, run)
 		return
 	case indexNoSpace:
 		observability.IncCounter(MetricNoSpace)
@@ -249,7 +253,7 @@ func (s *Service) record(ctx context.Context, h *hosted, it queueItem, out outco
 		observability.IncCounter(MetricFailed)
 		slog.WarnContext(ctx, "replay3d: rejeu 3D non préparé", append(attrs, "reason", out.reason, "retryable", out.retryable)...)
 	}
-	h.noteQuality(ctx, it, indexQuality{State: out.state, Reason: out.reason, Retryable: out.retryable, MissingBytes: out.missing})
+	h.noteRun(ctx, it, indexQuality{State: out.state, Reason: out.reason, Retryable: out.retryable, MissingBytes: out.missing}, run)
 }
 
 // build exécute les étapes d'une demande et rend son issue.
@@ -272,6 +276,7 @@ func (s *Service) build(ctx context.Context, h *hosted, it queueItem) outcome {
 			"title_slug", it.TitleSlug, "match_id", it.MatchID, "known", info.Known, "unmanaged_mode", info.UnmanagedMode)
 		return outcome{state: outcomeDropped}
 	}
+	h.setActiveInfo(info)
 	if d, checked := s.spaceDecision(ctx, h, it.Quality); checked && !d.Allowed {
 		return outcome{state: indexNoSpace, missing: d.MissingBytes}
 	}
@@ -414,4 +419,23 @@ func (s *Service) freeSpaceDecision(ctx context.Context, h *hosted, estimated in
 		return replay3dcache.SpaceDecision{Allowed: true}, false
 	}
 	return replay3dcache.CheckFreeSpace(free, estimated, s.cfg.Prep.minFree()), true
+}
+
+// currentRun rend le début et le match lu de la demande en cours, à lire avant qu'elle ne quitte la boucle.
+func (h *hosted) currentRun() runInfo {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.active == nil {
+		return runInfo{}
+	}
+	return runInfo{started: h.active.started, match: h.active.info}
+}
+
+// setActiveInfo range ce que le registre dit du match de la demande en cours, et le garde pour la page des travaux.
+func (h *hosted) setActiveInfo(info matchInfo) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.active != nil {
+		h.active.info = info
+	}
 }

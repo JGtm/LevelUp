@@ -31,6 +31,12 @@ type controle3D struct {
 	desktop  domain.Replay3DDesktopState
 	purged   domain.Replay3DPurgeRequest
 	purgeRes domain.Replay3DPurgeResult
+
+	// Commandes des travaux : ce que le port a reçu.
+	promoted     domain.Replay3DJobRef
+	cancelledJob domain.Replay3DJobRef
+	retried      *domain.Replay3DJobRef
+	cleared      bool
 }
 
 func (c *controle3D) MatchState(_ context.Context, ref port.Replay3DRef) (domain.Replay3DMatchState, error) {
@@ -49,6 +55,26 @@ func (c *controle3D) Cancel(_ context.Context, ref port.Replay3DRef, q string) (
 }
 
 func (c *controle3D) DesktopState(context.Context) (domain.Replay3DDesktopState, error) {
+	return c.desktop, c.err
+}
+
+func (c *controle3D) PromoteJob(_ context.Context, ref domain.Replay3DJobRef) (domain.Replay3DDesktopState, error) {
+	c.promoted = ref
+	return c.desktop, c.err
+}
+
+func (c *controle3D) CancelJob(_ context.Context, ref domain.Replay3DJobRef) (domain.Replay3DDesktopState, error) {
+	c.cancelledJob = ref
+	return c.desktop, c.err
+}
+
+func (c *controle3D) RetryFailed(_ context.Context, job *domain.Replay3DJobRef) (domain.Replay3DDesktopState, error) {
+	c.retried = job
+	return c.desktop, c.err
+}
+
+func (c *controle3D) ClearFailures(context.Context) (domain.Replay3DDesktopState, error) {
+	c.cleared = true
 	return c.desktop, c.err
 }
 
@@ -208,5 +234,65 @@ func TestDesktopReplay3D_EtatEtLiberation(t *testing.T) {
 	c.err = domain.ErrReplay3DBuilding
 	if w := call(h, http.MethodPost, "/desktop/replay-3d/purge", `{}`); w.Code != http.StatusConflict || dataErrCode(t, w.Body.String()) != "replay_3d_building" {
 		t.Errorf("pendant une construction : %d %s", w.Code, w.Body.String())
+	}
+}
+
+// Les quatre commandes de la page « Travaux » transmettent leur corps au port et rendent l'état d'ensemble mis à jour.
+func TestDesktopReplay3D_CommandesDesTravaux(t *testing.T) {
+	c := &controle3D{desktop: domain.Replay3DDesktopState{
+		Queue:    []domain.Replay3DJobQueued{{Position: 1, Match: domain.Replay3DJobMatch{MatchID: match3D}, Quality: "standard", Requested: true}},
+		Failures: []domain.Replay3DJobFailed{}, Recent: []domain.Replay3DJobDone{}, Maps: []domain.Replay3DMapEntry{},
+	}}
+	h := routeur3D(c, documentFixe{}, true, "2533")
+	body := `{"title_slug":"halo_infinite","match_id":"` + match3D + `","quality":"high"}`
+	want := domain.Replay3DJobRef{TitleSlug: "halo_infinite", MatchID: match3D, Quality: "high"}
+
+	for _, tc := range []struct {
+		route string
+		body  string
+		saw   func() bool
+	}{
+		{"promote", body, func() bool { return c.promoted == want }},
+		{"cancel", body, func() bool { return c.cancelledJob == want }},
+		{"retry", `{"job":` + body + `}`, func() bool { return c.retried != nil && *c.retried == want }},
+		{"clear-failures", ``, func() bool { return c.cleared }},
+	} {
+		w := call(h, http.MethodPost, "/desktop/replay-3d/jobs/"+tc.route, tc.body)
+		if w.Code != http.StatusOK || !bytes.Contains(w.Body.Bytes(), []byte(`"queue":[{"position":1`)) || !tc.saw() {
+			t.Errorf("%s : %d %s", tc.route, w.Code, w.Body.String())
+		}
+	}
+	c.retried = &domain.Replay3DJobRef{}
+	if w := call(h, http.MethodPost, "/desktop/replay-3d/jobs/retry", `{}`); w.Code != http.StatusOK || c.retried != nil {
+		t.Errorf("sans job, tous les échecs se relancent : %d %s", w.Code, w.Body.String())
+	}
+}
+
+func TestDesktopReplay3D_RefusDesTravaux(t *testing.T) {
+	body := `{"title_slug":"halo_infinite","match_id":"` + match3D + `","quality":"standard"}`
+	for _, tc := range []struct {
+		nom    string
+		err    error
+		status int
+		code   string
+	}{
+		{"demande absente", domain.ErrReplay3DJobNotFound, http.StatusNotFound, "replay_3d_job_not_found"},
+		{"scène fermée", domain.ErrReplay3DUnavailable, http.StatusServiceUnavailable, "replay_3d_unavailable_scene"},
+		{"qualité inconnue", domain.ErrReplay3DInvalidQuality, http.StatusBadRequest, "replay_3d_invalid_quality"},
+	} {
+		t.Run(tc.nom, func(t *testing.T) {
+			h := routeur3D(&controle3D{err: tc.err}, documentFixe{}, true, "2533")
+			w := call(h, http.MethodPost, "/desktop/replay-3d/jobs/promote", body)
+			if w.Code != tc.status || dataErrCode(t, w.Body.String()) != tc.code {
+				t.Errorf("%d %s", w.Code, w.Body.String())
+			}
+		})
+	}
+	// La qualité et les identifiants sont validés avant le port.
+	h := routeur3D(&controle3D{}, documentFixe{}, true, "2533")
+	for _, bad := range []string{`{"title_slug":"halo_infinite","match_id":"m","quality":"ultra"}`, `{"title_slug":"","match_id":"m","quality":"high"}`, `{}`} {
+		if w := call(h, http.MethodPost, "/desktop/replay-3d/jobs/cancel", bad); w.Code != http.StatusUnprocessableEntity && w.Code != http.StatusBadRequest {
+			t.Errorf("corps %s accepté : %d", bad, w.Code)
+		}
 	}
 }

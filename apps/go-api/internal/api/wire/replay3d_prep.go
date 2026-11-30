@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io/fs"
 
+	"levelup/go-api/internal/analysis/modelabel"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/platform/diskfree"
@@ -54,7 +55,7 @@ func (r *ServiceRegistry) replay3DMatchInfo(ctx context.Context, titleSlug, matc
 		return port.Replay3DMatchInfo{}, err
 	}
 	return port.Replay3DMatchInfo{
-		Known: true, FullID: hit.ID, MapName: hit.RawMapName, EndedAt: endedAt, UnmanagedMode: hit.UnmanagedMode,
+		Known: true, FullID: hit.ID, MapName: hit.RawMapName, ModeName: modelabel.StripMapSuffix(hit.PairName), EndedAt: endedAt, UnmanagedMode: hit.UnmanagedMode,
 		ArtifactPresent: replayartifact.Exists(r.cfg.PathResolver().ReplayArtifactPath(titleSlug, hit.ID)),
 	}, nil
 }

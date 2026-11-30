@@ -71,6 +71,8 @@ type Replay3DMatchInfo struct {
 	FullID string
 	// MapName : le nom de carte brut du registre ; vide si absent.
 	MapName string
+	// ModeName : le nom du mode du registre, sans son suffixe de carte ; vide si absent.
+	ModeName string
 	// EndedAt : l'heure de fin du match (UTC) ; zéro si le registre ne la porte pas.
 	EndedAt time.Time
 	// UnmanagedMode : le rejeu ne fabrique pas le mode du match.
@@ -102,6 +104,16 @@ type Replay3DControl interface {
 	DesktopState(ctx context.Context) (domain.Replay3DDesktopState, error)
 	// Purge libère de la place. Erreurs : [domain.ErrReplay3DUnavailable], [domain.ErrReplay3DBuilding].
 	Purge(ctx context.Context, req domain.Replay3DPurgeRequest) (domain.Replay3DPurgeResult, error)
+	// PromoteJob fait passer une demande de la file en tête. Erreurs : [domain.ErrReplay3DInvalidQuality],
+	// [domain.ErrReplay3DUnavailable], [domain.ErrReplay3DJobNotFound]. Rend l'état d'ensemble mis à jour.
+	PromoteJob(ctx context.Context, ref domain.Replay3DJobRef) (domain.Replay3DDesktopState, error)
+	// CancelJob retire une demande de la file ou arrête sa construction. Mêmes erreurs que Cancel.
+	CancelJob(ctx context.Context, ref domain.Replay3DJobRef) (domain.Replay3DDesktopState, error)
+	// RetryFailed remet en file les échecs réessayables, ou celui que job désigne ; [domain.ErrReplay3DJobNotFound]
+	// quand job ne désigne aucun échec réessayable.
+	RetryFailed(ctx context.Context, job *domain.Replay3DJobRef) (domain.Replay3DDesktopState, error)
+	// ClearFailures efface la liste des échecs récents ; les fichiers construits ne sont pas touchés.
+	ClearFailures(ctx context.Context) (domain.Replay3DDesktopState, error)
 }
 
 // ReplayFullDocument rend le document STOCKÉ d'un rejeu, tous ses champs de décodeur, avec la clé `killCauses`

@@ -38,7 +38,14 @@ func TestReplay3DState_ChampsServisAvecLecteur(t *testing.T) {
 		{"état des bibliothèques", Replay3DLibrariesState{}, []string{"message", "state"}},
 		{"carte construite", Replay3DMapEntry{}, []string{"map_key"}},
 		{"état d'ensemble", Replay3DDesktopState{},
-			[]string{"cap_bytes", "free_bytes", "libraries", "libraries_bytes", "maps", "maps_bytes", "over_cap_bytes", "queue_length"}},
+			[]string{"active", "cap_bytes", "failures", "free_bytes", "libraries", "libraries_bytes", "maps", "maps_bytes", "over_cap_bytes", "queue", "queue_length", "recent"}},
+		{"préparation en cours", Replay3DJobActive{}, []string{"match", "message", "progress", "quality", "started_at", "step"}},
+		{"demande en file", Replay3DJobQueued{}, []string{"match", "next_attempt_at", "position", "quality", "requested", "waiting_for"}},
+		{"échec récent", Replay3DJobFailed{}, []string{"failed_at", "match", "message", "quality", "retryable"}},
+		{"rejeu prêt", Replay3DJobDone{}, []string{"duration_ms", "finished_at", "match", "quality"}},
+		{"match d'un travail", Replay3DJobMatch{}, []string{"map_name", "match_id", "mode_name", "played_at", "title_slug", "xuid"}},
+		{"référence d'une demande", Replay3DJobRef{}, []string{"match_id", "quality", "title_slug"}},
+		{"corps de la relance", Replay3DRetryRequest{}, []string{"job"}},
 		{"réponse de la libération", Replay3DPurgeResult{}, []string{"message"}},
 	} {
 		t.Run(tc.nom, func(t *testing.T) {

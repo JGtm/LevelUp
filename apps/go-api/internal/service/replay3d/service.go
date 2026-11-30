@@ -74,6 +74,11 @@ type hosted struct {
 	seq        int64
 	index      map[string]*indexMatch
 	endedTried map[string]bool // dates de fin déjà demandées au registre dans ce processus
+	// meta : ce que le registre dit des matchs vus par la page des travaux (par identifiant complet) ; metaTried : les
+	// matchs dont la lecture a déjà été tentée dans ce processus, qu'elle ait réussi ou non.
+	meta       map[string]matchInfo
+	metaTried  map[string]bool
+	now        func() time.Time
 	openMatch  string
 	indexDirty bool
 	indexSaved time.Time
@@ -237,7 +242,7 @@ func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *ho
 		return nil
 	}
 	h := &hosted{scene: scene, at: at, handler: scene.Handler(), index: map[string]*indexMatch{}, endedTried: map[string]bool{},
-		wake: make(chan struct{}, 1), done: make(chan struct{})}
+		meta: map[string]matchInfo{}, metaTried: map[string]bool{}, now: s.now, wake: make(chan struct{}, 1), done: make(chan struct{})}
 	h.loadLedger(ctx)
 	s.rw.Lock()
 	s.cur = h

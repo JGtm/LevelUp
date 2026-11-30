@@ -38,6 +38,7 @@ const (
 	codeReplay3DNoReplay         = "replay_3d_needs_replay"
 	codeReplay3DError            = "replay_3d_error"
 	codeReplay3DBusy             = "replay_3d_building"
+	codeReplay3DJobNotFound      = "replay_3d_job_not_found"
 	codeReplay3DPlayerNoXUID     = "replay_3d_player_unknown"
 	probeReplay3D                = "replay.3d"
 )
@@ -168,7 +169,7 @@ func (h *Replay3DHandler) ref(ctx context.Context, playerSlug, matchID string) (
 }
 
 // refuseReplay3D traduit un refus du service : qualité inconnue (400), match inconnu (404), sans rejeu 2D (409),
-// scène fermée (503). Toute autre erreur passe par [mapServiceError].
+// scène fermée (503), demande des travaux introuvable (404). Toute autre erreur passe par [mapServiceError].
 func refuseReplay3D(ctx context.Context, err error) error {
 	if mapped, ok := MapCapabilityError(ctx, err, probeReplay3D); ok {
 		return mapped
@@ -182,6 +183,8 @@ func refuseReplay3D(ctx context.Context, err error) error {
 		return humacore.NewErrorFrom(ctx, http.StatusConflict, codeReplay3DNoReplay, err)
 	case errors.Is(err, domain.ErrReplay3DUnavailable):
 		return humacore.NewErrorFrom(ctx, http.StatusServiceUnavailable, codeReplay3DSceneUnavailable, err)
+	case errors.Is(err, domain.ErrReplay3DJobNotFound):
+		return humacore.NewErrorFrom(ctx, http.StatusNotFound, codeReplay3DJobNotFound, err)
 	case errors.Is(err, domain.ErrReplay3DBuilding):
 		return humacore.NewErrorFrom(ctx, http.StatusConflict, codeReplay3DBusy, err)
 	}
