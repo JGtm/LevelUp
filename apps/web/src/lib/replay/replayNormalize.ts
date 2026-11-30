@@ -255,8 +255,6 @@ export function normalizeReplayDocument(raw: ReplayDocument): ReplayDocumentRead
     gestures: raw.gestures ?? [],
     // Les répliques des Spartans (schéma 127) : un tableau plat ; absent = film sans réplique lue.
     chatter: raw.chatter ?? [],
-    // Les causes des frags (bureau seulement) : absentes = aucun fichier de causes pour ce rejeu.
-    killCauses: raw.killCauses ?? [],
     roundClock: raw.roundClock ?? [],
     respawnCountdowns: raw.respawnCountdowns ?? [],
     // Le calque d'actions d'objectif traverse la frontière comme les autres tableaux ;

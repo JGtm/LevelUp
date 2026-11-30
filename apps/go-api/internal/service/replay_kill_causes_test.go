@@ -1,14 +1,13 @@
 package service
 
-// replay_kill_causes_test.go — les causes des frags rangees a cote du rejeu s'ajoutent au document servi sous la cle
-// `killCauses`, au bureau seulement ; un rejeu sans fichier, ou hors bureau, se sert a l'octet comme avant.
+// replay_kill_causes_test.go — les causes des frags rangees a cote du rejeu ne se servent que par le document complet
+// de la scene 3D (replay_full_document_test.go) ; le document 2D de la page ne les porte jamais.
 
 import (
 	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"reflect"
 	"testing"
 
 	"levelup/go-api/internal/domain/replaydoc"
@@ -63,77 +62,28 @@ func serviEnOctets(t *testing.T, root string, opts ...ReplayOption) []byte {
 	return raw
 }
 
-func TestKillCauses_SansFichierLeDocumentNeChangePas(t *testing.T) {
+// Le document 2D que la page lit ne porte jamais les causes des frags, fichier présent ou non : la scène les lit dans le
+// document complet.
+func TestKillCauses_LeDocument2DNeLesPorteJamais(t *testing.T) {
 	root := racineAvecRejeu(t)
-	sans := serviEnOctets(t, root)
-	avecOption := serviEnOctets(t, root, WithReplayKillCauses())
-	if string(sans) != string(avecOption) {
-		t.Errorf("un rejeu sans fichier de causes se sert autrement avec l'option :\n%s\n%s", sans, avecOption)
+	base := serviEnOctets(t, root)
+	poserLesCauses(t, root, causesDuTest())
+	avec := serviEnOctets(t, root)
+	if string(avec) != string(base) {
+		t.Errorf("un fichier de causes change le document 2D :\n%s\n%s", base, avec)
 	}
 	var m map[string]json.RawMessage
-	if err := json.Unmarshal(avecOption, &m); err != nil {
+	if err := json.Unmarshal(avec, &m); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := m["killCauses"]; ok {
-		t.Error("la cle killCauses est presente sans fichier")
+		t.Error("la cle killCauses est dans le document 2D")
 	}
 }
 
-func TestKillCauses_AvecFichierSeuleLaCleSAjoute(t *testing.T) {
-	root := racineAvecRejeu(t)
-	base := serviEnOctets(t, root)
-	poserLesCauses(t, root, causesDuTest())
-	avec := serviEnOctets(t, root, WithReplayKillCauses())
-
-	var mBase, mAvec map[string]json.RawMessage
-	if err := json.Unmarshal(base, &mBase); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(avec, &mAvec); err != nil {
-		t.Fatal(err)
-	}
-	brut, ok := mAvec["killCauses"]
-	if !ok {
-		t.Fatalf("la cle killCauses manque : %s", avec)
-	}
-	var causes []replaydoc.KillCause
-	if err := json.Unmarshal(brut, &causes); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(causes, causesDuTest()) {
-		t.Errorf("killCauses = %+v, attendu %+v", causes, causesDuTest())
-	}
-	delete(mAvec, "killCauses")
-	if !reflect.DeepEqual(mAvec, mBase) {
-		t.Errorf("une autre cle a change :\n%s\n%s", base, avec)
-	}
-	// Meme document, meme ordre des cles : le corps sans la cle se serialise a l'octet comme avant.
-	got, err := NewReplayService(title.DefaultSlug, root, nil, nil, WithReplayKillCauses()).GetReplay(context.Background(), matchCauses)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got.ReplayDocument.KillCauses = nil
-	retire, err := json.Marshal(got.ReplayDocument)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(retire) != string(base) {
-		t.Error("le corps sans killCauses n'est pas identique a l'octet au document servi sans fichier")
-	}
-}
-
-func TestKillCauses_HorsBureauRienNEstAjoute(t *testing.T) {
-	root := racineAvecRejeu(t)
-	base := serviEnOctets(t, root)
-	poserLesCauses(t, root, causesDuTest())
-	if sans := serviEnOctets(t, root); string(sans) != string(base) {
-		t.Errorf("sans l'option (hors bureau), un fichier de causes change le document :\n%s\n%s", base, sans)
-	}
-}
-
+// Un fichier de causes illisible se journalise et le document complet se sert sans elles, à l'octet de l'artefact.
 func TestKillCauses_FichierIllisibleSeSertSansLesCauses(t *testing.T) {
 	root := racineAvecRejeu(t)
-	base := serviEnOctets(t, root)
 	path := title.NewPathResolver(root).KillCausesPath(title.DefaultSlug, matchCauses)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
@@ -141,7 +91,7 @@ func TestKillCauses_FichierIllisibleSeSertSansLesCauses(t *testing.T) {
 	if err := os.WriteFile(path, []byte("pas du gzip"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := serviEnOctets(t, root, WithReplayKillCauses()); string(got) != string(base) {
-		t.Errorf("un fichier de causes illisible change le document :\n%s\n%s", base, got)
+	if got := completEnOctets(t, root); string(got) != string(stocke(t, root)) {
+		t.Errorf("un fichier de causes illisible change le document complet :\n%s", got)
 	}
 }

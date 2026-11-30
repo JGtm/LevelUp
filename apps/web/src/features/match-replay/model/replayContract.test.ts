@@ -240,8 +240,6 @@ const NULLABLE_ARRAYS = [
   'reloads',
   // `chatter` (schéma 127, servi depuis la piste des répliques) : une ligne par réplique d'un Spartan ; absent = film sans réplique lue.
   'chatter',
-  // `killCauses` (servi au bureau seulement, rangé à part par la cuisson) : une ligne par frag ; absent = aucun fichier de causes.
-  'killCauses',
 ] as const
 
 /** (1) La liste couvre EXACTEMENT les tableaux nullables du contrat — ni plus, ni moins. */
@@ -344,7 +342,6 @@ const NULLABLE_ARRAY_PATHS = [
   // `carriedEquipment` (schéma 95) : trois tableaux IMBRIQUÉS, `energy`, `uses` et `tracked` (schéma 96).
   'carriedEquipment',
   'chatter',
-  'killCauses',
   'carriedEquipment[].energy',
   'carriedEquipment[].uses',
   'carriedEquipment[].tracked',

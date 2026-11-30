@@ -1,7 +1,7 @@
 package service
 
 // replay_full_document_test.go — le document complet de la scène 3D : l'artefact stocké à l'octet, plus la clé
-// `killCauses` quand le match en a, au bureau seulement.
+// `killCauses` quand le match en a.
 
 import (
 	"context"
@@ -16,15 +16,10 @@ import (
 	"levelup/go-api/internal/replayartifact"
 )
 
-// completEnOctets rend le document complet ; sansCauses lit le service hors bureau, qui n'a pas l'option des causes.
-func completEnOctets(t *testing.T, root string, sansCauses ...bool) []byte {
+// completEnOctets rend le document complet.
+func completEnOctets(t *testing.T, root string) []byte {
 	t.Helper()
-	var svc port.ReplayFullDocument = NewReplayFullDocumentService(title.DefaultSlug, root, nil)
-	if len(sansCauses) > 0 && sansCauses[0] {
-		svc = &replayService{titleSlug: title.DefaultSlug, repoRoot: root,
-			artifactsDir: title.NewPathResolver(root).ReplayArtifactsDir(title.DefaultSlug)}
-	}
-	raw, err := svc.GetFullReplay(context.Background(), matchCauses)
+	raw, err := NewReplayFullDocumentService(title.DefaultSlug, root, nil).GetFullReplay(context.Background(), matchCauses)
 	if err != nil {
 		t.Fatalf("GetFullReplay : %v", err)
 	}
@@ -81,14 +76,6 @@ func TestGetFullReplay_AvecCausesSeuleLaCleSAjouteEtLesChampsInconnusRestent(t *
 	delete(avec, "killCauses")
 	if !reflect.DeepEqual(avec, m) {
 		t.Error("une autre clé a changé")
-	}
-}
-
-func TestGetFullReplay_HorsBureauLesCausesNeSontPasLues(t *testing.T) {
-	root := racineAvecRejeu(t)
-	poserLesCauses(t, root, causesDuTest())
-	if got := completEnOctets(t, root, true); string(got) != string(stocke(t, root)) {
-		t.Error("sans l'option (hors bureau), les causes sont ajoutées")
 	}
 }
 

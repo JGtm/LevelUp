@@ -5,7 +5,11 @@ package service
 // Le document servi à la page est une projection du document stocké : il ne porte pas les champs que seule la
 // scène lit (tirs, gestes, rechargements, armes tirées, lectures de munitions, dégâts par emplacement). La scène
 // reçoit donc le document stocké lui-même, tous les champs du décodeur, avec les causes des frags sous la clé
-// `killCauses`. Aucun enrichissement du titre n'y est fait, et le document public n'est pas élargi.
+// `killCauses`. Aucun enrichissement du titre n'y est fait, et le document public n'est pas élargi : les causes
+// des frags ne se servent QUE par cette route, jamais avec le document 2D de la page.
+//
+// La cuisson du rejeu range la cause de chaque frag dans un fichier à côté de l'artefact (`replaybuild`,
+// kill_causes.go) ; elle n'écrit rien dans l'artefact. Le service lit ce petit fichier à la requête, sans décodage.
 
 import (
 	"bytes"
@@ -13,18 +17,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 
+	"levelup/go-api/internal/domain/replaydoc"
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/replayartifact"
 )
 
-// NewReplayFullDocumentService construit le service du document complet d'un titre. Il ne sert que le bureau : il lit
-// les causes des frags, et ne passe jamais par la démo.
+// NewReplayFullDocumentService construit le service du document complet d'un titre. Il ne sert que le bureau
+// (le câblage ne le pose que là) et ne passe jamais par la démo.
 func NewReplayFullDocumentService(titleSlug, repoRoot string, maps port.ReplayMapNameRepo) port.ReplayFullDocument {
-	return applyReplayOptions(&replayService{titleSlug: titleSlug, repoRoot: repoRoot,
-		artifactsDir: title.NewPathResolver(repoRoot).ReplayArtifactsDir(titleSlug), maps: maps}, []ReplayOption{WithReplayKillCauses()})
+	return &replayService{titleSlug: titleSlug, repoRoot: repoRoot,
+		artifactsDir: title.NewPathResolver(repoRoot).ReplayArtifactsDir(titleSlug), maps: maps}
 }
 
 // GetFullReplay rend le document stocké du match, avec ses causes des frags quand le fichier existe. Sans cause,
@@ -49,6 +55,19 @@ func (s *replayService) GetFullReplay(ctx context.Context, matchID string) ([]by
 		return nil, fmt.Errorf("sérialisation des causes des frags %s: %w", matchID, err)
 	}
 	return withKillCausesKey(raw, enc)
+}
+
+// killCausesOf rend les causes des frags rangées pour ce match, nil sans fichier. Un fichier illisible est journalisé
+// (et compté par la porte) puis ignoré : le rejeu se sert sans ses causes.
+func (s *replayService) killCausesOf(ctx context.Context, matchID string) []replaydoc.KillCause {
+	path := title.KillCausesFileIn(s.artifactsDir, title.FilmShortMatchID(matchID))
+	causes, err := replayartifact.ReadKillCauses(path)
+	if err != nil {
+		slog.WarnContext(ctx, "rejeu : causes des frags illisibles — document servi sans elles",
+			"match_id", matchID, "path", path, "err", err)
+		return nil
+	}
+	return causes
 }
 
 // withKillCausesKey ajoute `"killCauses":<causes>` à la fin d'un document JSON objet, sans le relire ni le

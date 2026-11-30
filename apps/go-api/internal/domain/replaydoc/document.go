@@ -103,9 +103,6 @@ type ReplayDocument struct {
 	// `weaponTiers`, `vehicleLabels`, `medalLabels`, `vehicleWeapons`, `vehicleScenery`) n y figurent jamais : la cuisson ne les
 	// ecrit pas.
 	Layers map[string]string `json:"layers,omitempty"`
-	// KillCauses : la cause de chaque frag, rangee a part par la cuisson et servie au bureau seulement
-	// (cf. kill_cause.go). Dernier champ du document : un champ servi seul s ajoute en queue.
-	KillCauses []KillCause `json:"killCauses,omitempty"`
 }
 
 // Bounds est l'étendue alignée sur les axes de tous les points de trajectoire, dans le

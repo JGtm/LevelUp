@@ -55,8 +55,6 @@ type replayService struct {
 	// nul = aucune table de médailles.
 	medalNames port.MedalNameLookup
 	medalDefs  port.MedalDefinitionsRepository
-	// servesKillCauses : le document servi porte les causes des frags rangées à côté de l'artefact (replay_kill_causes.go).
-	servesKillCauses bool
 }
 
 // NewReplayService construit le service de rejeu pour un titre (résolu depuis le joueur).
@@ -262,8 +260,6 @@ func (s *replayService) GetReplay(ctx context.Context, matchID string) (port.Ser
 	served.ShieldCycles = shieldCyclesOf(&doc)
 	// LES IMAGES OU LE FILM LIT UNE MORT (`vitals[].dead`), par joueur : le canal entier n'est pas servi (cf. replay_dead_reads.go).
 	served.DeadReads = deadReadsOf(&doc)
-	// LES CAUSES DES FRAGS, rangées à part par la cuisson et servies au bureau seulement (replay_kill_causes.go).
-	served.KillCauses = s.killCausesOf(ctx, matchID)
 	// LA FRAÎCHEUR DE CADENCE se décide ici, sur le pas du document lu, et voyage avec lui : le masque de
 	// démo ne touche pas au pas.
 	stale := !replaybuild.CadenceUpToDate(served.FrameIntervalMS)

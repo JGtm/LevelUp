@@ -9,7 +9,7 @@ package replaybuild
 //
 // Le calcul est celui de la scene 3D (`internal/scene3d`, derriere l'etiquette `scene3d`), joint par l interface
 // [KillCauseSource] : ce paquet n'importe pas la scene. Sans source posee ([Builder.WithKillCauses]), rien ne
-// se calcule et rien ne s'ecrit. Le fichier se sert au bureau seulement (`service` : `WithReplayKillCauses`).
+// se calcule et rien ne s'ecrit. Le fichier se sert par le document complet de la scène 3D seulement (`service` : `NewReplayFullDocumentService`).
 //
 // MEME DISCIPLINE QUE LES FAITS : ecriture atomique, echec journalise et NON FATAL (l'artefact est deja construit),
 // jamais d'ecriture quand le puits d'artefact refuserait l'artefact de cette cuisson (les causes d'un document
