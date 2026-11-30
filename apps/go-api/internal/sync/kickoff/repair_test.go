@@ -1,10 +1,12 @@
 package kickoff
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
 	"levelup/go-api/internal/analysis/timeline"
+	"levelup/go-api/internal/persist"
 )
 
 // matchEcrete : un match de 700 s dont la durée rangée est de 60 s (durée de l'API écrêtée) et dont le temps
@@ -120,5 +122,48 @@ func TestPlan_ReplayMarks(t *testing.T) {
 		if got[i] != want[i] {
 			t.Fatalf("marques = %v, attendu %v", got, want)
 		}
+	}
+}
+
+// Quand la durée rangée change, le poids de CHAQUE joueur humain du match change (temps de jeu / durée) : tous sont
+// marqués, même celui dont le temps de jeu ne bouge pas ; un bot n'en pose pas, et un joueur déjà marqué par son temps
+// de jeu ne l'est qu'une fois.
+func TestPlan_ReplayMarks_DureeChangee(t *testing.T) {
+	parti, reste, bot := "2603225103667623", "2547408409520575", "bid(1.2)"
+	p := Plan{
+		Duration:        &persist.MatchDuration{DurationSeconds: 700},
+		DurationPlayers: []string{parti, reste, bot},
+		TimePlayed:      []TimePlayedChange{{XUID: reste, Before: ip(40), After: 690}},
+	}
+	got := p.ReplayMarks()
+	want := []string{parti, reste}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("marques = %v, attendu %v", got, want)
+	}
+	// Sans changement de durée, la liste des joueurs du match ne pose rien.
+	p.Duration = nil
+	if got := p.ReplayMarks(); !reflect.DeepEqual(got, []string{reste}) {
+		t.Fatalf("durée inchangée : marques = %v, attendu le seul joueur dont le temps de jeu bouge", got)
+	}
+}
+
+// ResolveReread désigne tous les joueurs humains du match quand la durée change, et aucun quand elle ne change pas.
+func TestResolveReread_DureeChangeeDesigneLesHumains(t *testing.T) {
+	start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+	join := start.Add(20 * time.Second)
+	m := Match{
+		MatchID: "m", StartUTC: start, DurationSeconds: ip(600),
+		Participants: []Participant{
+			{XUID: "2603225103667623", FirstJoined: &join, PresentAtBeginning: true, TimePlayed: ip(580)},
+			{XUID: "bid(1.2)", FirstJoined: &join, PresentAtBeginning: true, TimePlayed: ip(580)},
+		},
+	}
+	p := ResolveReread(m, Film{State: FilmAbsent}, Reread{DurationSeconds: ip(700)})
+	if p.Duration == nil || !reflect.DeepEqual(p.DurationPlayers, []string{"2603225103667623"}) {
+		t.Fatalf("durée=%v joueurs=%v, attendu la durée et le seul humain", p.Duration, p.DurationPlayers)
+	}
+	p = ResolveReread(m, Film{State: FilmAbsent}, Reread{DurationSeconds: ip(600)})
+	if p.Duration != nil || len(p.DurationPlayers) != 0 {
+		t.Fatalf("durée inchangée : durée=%v joueurs=%v, attendu rien", p.Duration, p.DurationPlayers)
 	}
 }
