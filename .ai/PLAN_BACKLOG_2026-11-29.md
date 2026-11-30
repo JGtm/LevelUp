@@ -691,3 +691,9 @@ piste dont la dépendance est close.
 - 2026-11-30 — F6.3 close : CI de la PR 36 verte (lint, govulncheck, course sur grammar et replay, module entier, tests des
   couches Ubuntu et Windows), fusion squash (`1aabb0d`, contenu identique à la branche), tag `v1.7.0` sur ce commit,
   release GitHub publiée avec les notes. G.2 : montée du `require` en cours dans `bl29/g2`.
+- 2026-11-30 — G.2 : `require` monté à v1.7.0 (`7ddf93faf9`) ; sans workspace, deux gardes rouges que le passage avec
+  workspace n'avait pas vues (le correctif de vitesse et le registre du Stalker Rifle sont arrivés après lui) : instantané
+  du catalogue du titre dans le décodeur, et lecture d'octets bruts hors de la couche `source` (ADR 0034 D-2). Décision du
+  pilote : correctif v1.7.1 du décodeur, sans changement de sortie, lecture du mot de 64 bits passée par `source` (pas
+  d'exception dans la garde) ; cette fois TOUT LevelUp passe contre le correctif avant le tag. La régénération attend la
+  v1.7.1 (même sortie, mais une seule montée par version de LevelUp).
