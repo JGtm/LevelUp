@@ -32,7 +32,7 @@ import { matchModeKey, type SettingsContext } from './settingsAvailability'
 import { bindSettings } from './settingsBinding'
 import { activeViewLabel, type ActiveViewLabel } from './viewLabel'
 import { useFeedCategories } from './useFeedCategories'
-import { useReplayDimension, type ReplayDimensionState } from './useReplayDimension'
+import type { ReplayDimensionState } from './useReplayDimension'
 import type { ReplayOrientation } from './useReplayOrientation'
 import type { ReplaySettings } from './useReplaySettings'
 import { useViewsController } from './useViewsController'
@@ -58,6 +58,8 @@ export interface ReplayViewMenuOptions {
   feed: { doc: ReplayDocumentReady; entries: readonly ReplayFeedEntry[]; allegiance: FilmAllegiance }
   /** L'identité du rejeu ouvert : la vue d'ouverture ne s'applique qu'une fois par rejeu. */
   matchKey: string
+  /** Le commutateur 2D / 3D : tenu par la couche 3D du canevas, qui monte la scène (`useReplay3dLayer`). */
+  dimension: ReplayDimensionState
 }
 
 /** Ce que le canvas reçoit : l'état du panneau, ce qui l'ouvre, et de quoi le peindre. */
@@ -96,7 +98,6 @@ function settingsContextOf(o: ReplayViewMenuOptions, feedObjectives: boolean): S
 export function useReplayViewMenu(o: ReplayViewMenuOptions): ReplayViewMenuState {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const dimension = useReplayDimension()
   const feedOptions = useFeedOptions(o.feed.doc, o.locale, o.feed.allegiance, o.feed.entries)
   const feedCats = useFeedCategories()
   const feedObjectives = feedOptions.some((f) => f.id === 'objectives' && f.available)
@@ -118,5 +119,5 @@ export function useReplayViewMenu(o: ReplayViewMenuOptions): ReplayViewMenuState
     floor: o.relief.floor, meshPercent: o.relief.meshPercent,
   }
   const label = activeViewLabel(REPLAY_TEXT[o.locale].settings, views)
-  return { open, toggle, close, buttonRef, label, model, dimension }
+  return { open, toggle, close, buttonRef, label, model, dimension: o.dimension }
 }

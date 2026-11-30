@@ -66,7 +66,16 @@ func (h *Host) Close(grace time.Duration) {
 // Register enregistre un match auprès de la scène, avec le jeton du joueur xuid pour ses lectures de l'API
 // Halo ([WithPlayer]). m.Chunk0 est le premier morceau du film, décompressé.
 func (h *Host) Register(ctx context.Context, xuid string, m domain.Replay3DMatch) error {
-	return h.h.Register(WithPlayer(ctx, xuid), theater.Match{ID: m.ID, MapName: m.MapName, ModeName: m.ModeName, Chunk0: m.Chunk0})
+	return registerError(h.h.Register(WithPlayer(ctx, xuid), theater.Match{ID: m.ID, MapName: m.MapName, ModeName: m.ModeName, Chunk0: m.Chunk0}))
+}
+
+// registerError range le refus d'une carte inconnue (theater.ErrMapUnknown) sous l'erreur de domaine, qui garde
+// le message de la scène pour le journal ; tout autre échec passe tel quel.
+func registerError(err error) error {
+	if errors.Is(err, theater.ErrMapUnknown) {
+		return fmt.Errorf("%w: %w", domain.ErrReplay3DMapUnknown, err)
+	}
+	return err
 }
 
 // StartBuild met en file les constructions du match à la qualité et rend l'état aussitôt.

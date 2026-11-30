@@ -34,6 +34,7 @@ function mount(over: Partial<ReplayViewMenuOptions> = {}, film: FilmLayerAvailab
         locale: 'fr',
         feed: { doc: DOC, entries: [], allegiance: ALLEGIANCE },
         matchKey: props.matchKey,
+        dimension: { available: false, value: '2d', onChange: vi.fn() },
         ...over,
       })
       return { settings, menu }

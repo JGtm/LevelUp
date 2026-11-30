@@ -1,0 +1,119 @@
+/**
+ * scene3d.i18n.ts — LES TEXTES DE LA VUE 3D du rejeu : le bandeau de préparation, la barre de la haute définition,
+ * la caméra, l'export. Le contrat (`Scene3dText`) et ses deux langues ; servi par `REPLAY_TEXT[locale].scene3d`.
+ * Les mots sont ceux du prototype validé (L0.3) : « haute définition », « générer », jamais « High » ni « cuire ».
+ *
+ * Les textes qui viennent du serveur (échec, place insuffisante) arrivent résolus dans la langue de la requête et
+ * s'affichent tels quels ; ceux d'ici ne servent que de repli quand le serveur n'en donne pas.
+ */
+export interface Scene3dText {
+  /** Rappel sous chaque bandeau : la vue 2D reste le chemin quand la 3D n'est pas prête. */
+  stays2d: string
+  loading: string
+  loadError: string
+  documentError: string
+  unavailable: string
+  absent: string
+  generate: string
+  queuedWaiting: string
+  queuedPosition: (position: number) => string
+  generateNow: string
+  removeFromQueue: string
+  preparing: string
+  building: (percent: number) => string
+  cancel: string
+  retry: string
+  failedFallback: string
+  noSpaceFallback: string
+  freeSpace: string
+  outdated: string
+  /** La barre sous la scène. */
+  highActive: string
+  highBuilding: (percent: number) => string
+  highPreparing: string
+  highQueued: (position: number) => string
+  highOffer: string
+  highCancel: string
+  standardNote: string
+  /** Commandes de la scène. */
+  cameraGroup: string
+  cameraFirst: string
+  cameraThird: string
+  cameraFree: string
+  topView: string
+  minimapLabel: string
+  /** Export : le nom de la scène dans le message d'attente. */
+  exportWaitsForScene: string
+}
+
+export const FR_SCENE3D = {
+  stays2d: 'La vue 2D reste disponible.',
+  loading: 'Chargement de la vue 3D…',
+  loadError: 'La vue 3D n’a pas pu se charger.',
+  documentError: 'Les données de ce rejeu 3D n’ont pas pu être lues.',
+  unavailable: 'La vue 3D n’est pas disponible pour ce match pour le moment.',
+  absent: 'Ce rejeu 3D n’est pas encore généré.',
+  generate: 'Générer le rejeu 3D',
+  queuedWaiting: 'En attente de la fin de la partie.',
+  queuedPosition: (position) => `Rejeu 3D en file d’attente : position ${position}.`,
+  generateNow: 'Générer maintenant',
+  removeFromQueue: 'Retirer de la file',
+  preparing: 'Préparation des données du match…',
+  building: (percent) => `Génération du rejeu 3D : ${percent} %`,
+  cancel: 'Annuler',
+  retry: 'Réessayer',
+  failedFallback: 'La génération du rejeu 3D a échoué.',
+  noSpaceFallback: 'Place insuffisante pour générer ce rejeu 3D.',
+  freeSpace: 'Libérer l’espace',
+  outdated: 'Ce rejeu 3D date d’une version précédente. Il se régénère avant de s’ouvrir.',
+  highActive: 'Haute définition active.',
+  highBuilding: (percent) => `Haute définition : ${percent} %`,
+  highPreparing: 'Haute définition : préparation…',
+  highQueued: (position) => `Haute définition en file : position ${position}.`,
+  highOffer: 'Passer en haute définition',
+  highCancel: 'Annuler la haute définition',
+  standardNote: 'La scène s’affiche en qualité standard.',
+  cameraGroup: 'Caméra de la vue 3D',
+  cameraFirst: 'Première personne',
+  cameraThird: 'Troisième personne',
+  cameraFree: 'Caméra libre',
+  topView: 'Vue de dessus',
+  minimapLabel: 'Mini-carte : la vue 2D du rejeu',
+  exportWaitsForScene: 'Attente du chargement de la scène 3D…',
+} satisfies Scene3dText
+
+export const EN_SCENE3D = {
+  stays2d: 'The 2D view stays available.',
+  loading: 'Loading the 3D view…',
+  loadError: 'The 3D view could not load.',
+  documentError: 'The data of this 3D replay could not be read.',
+  unavailable: 'The 3D view is not available for this match right now.',
+  absent: 'This 3D replay has not been generated yet.',
+  generate: 'Generate the 3D replay',
+  queuedWaiting: 'Waiting for the game to end.',
+  queuedPosition: (position) => `3D replay queued: position ${position}.`,
+  generateNow: 'Generate now',
+  removeFromQueue: 'Remove from the queue',
+  preparing: 'Preparing the match data…',
+  building: (percent) => `Generating the 3D replay: ${percent}%`,
+  cancel: 'Cancel',
+  retry: 'Try again',
+  failedFallback: 'Generating the 3D replay failed.',
+  noSpaceFallback: 'Not enough space to generate this 3D replay.',
+  freeSpace: 'Free up space',
+  outdated: 'This 3D replay comes from a previous version. It regenerates before it opens.',
+  highActive: 'High definition active.',
+  highBuilding: (percent) => `High definition: ${percent}%`,
+  highPreparing: 'High definition: preparing…',
+  highQueued: (position) => `High definition queued: position ${position}.`,
+  highOffer: 'Switch to high definition',
+  highCancel: 'Cancel high definition',
+  standardNote: 'The scene shows in standard quality.',
+  cameraGroup: '3D view camera',
+  cameraFirst: 'First person',
+  cameraThird: 'Third person',
+  cameraFree: 'Free camera',
+  topView: 'Top view',
+  minimapLabel: 'Minimap: the replay’s 2D view',
+  exportWaitsForScene: 'Waiting for the 3D scene to load…',
+} satisfies Scene3dText

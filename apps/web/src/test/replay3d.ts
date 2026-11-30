@@ -5,6 +5,7 @@
  */
 import { http, HttpResponse } from 'msw'
 import { replay3dFixture } from './handlers'
+import { replay3dDesktopFixture } from './replay3dDesktopFixture'
 import { server } from './setup'
 
 const API = '/api/v1'
@@ -16,20 +17,41 @@ export interface Replay3DServer {
   patches: Record<string, unknown>[]
   /** Les boutiques cherchées. */
   searches: string[]
+  /** L'état d'ensemble de la préparation 3D servi par GET /desktop/replay-3d/state. */
+  desktop: typeof replay3dDesktopFixture
+  /** Les purges reçues de POST /desktop/replay-3d/purge, dans l'ordre. */
+  purges: Record<string, unknown>[]
 }
 
 interface Options {
   state?: Partial<typeof replay3dFixture>
   /** Candidats rendus par boutique ; absent = liste vide. */
   candidates?: Record<string, string[]>
+  /** L'état d'ensemble de la préparation 3D du poste. */
+  desktop?: Partial<typeof replay3dDesktopFixture>
   /** Refus rendu par le PATCH au lieu d'écrire. */
   refusal?: { status: number; code: string; message: string }
 }
 
 export function serveReplay3D(options: Options = {}): Replay3DServer {
-  const fake: Replay3DServer = { state: { ...replay3dFixture, ...options.state }, patches: [], searches: [] }
+  const fake: Replay3DServer = {
+    state: { ...replay3dFixture, ...options.state },
+    patches: [],
+    searches: [],
+    desktop: { ...replay3dDesktopFixture, ...options.desktop },
+    purges: [],
+  }
   server.use(
     http.get(`${API}/settings/replay-3d`, () => HttpResponse.json(fake.state)),
+    http.get(`${API}/desktop/replay-3d/state`, () => HttpResponse.json(fake.desktop)),
+    http.post(`${API}/desktop/replay-3d/purge`, async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>
+      fake.purges.push(body)
+      const key = body.map_key
+      const gone = fake.desktop.maps.filter((m) => m.map_key === key || key === undefined)
+      fake.desktop = { ...fake.desktop, maps: fake.desktop.maps.filter((m) => !gone.includes(m)) }
+      return HttpResponse.json({ freed_bytes: gone.reduce((n, m) => n + m.bytes, 0), removed_maps: gone.length, satisfied: true, message: 'Place libérée.' })
+    }),
     http.patch(`${API}/settings`, async ({ request }) => {
       const body = (await request.json()) as { replay_3d?: Record<string, unknown> }
       if (options.refusal) {

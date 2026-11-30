@@ -4,6 +4,7 @@
  * FOURNIT, il ne juge pas : aucune assertion. Partagé par les tests du panneau, de l'accès rapide et du bouton.
  */
 import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { vi } from 'vitest'
 
 import { DEFAULT_LOCALE } from '@/lib/i18n/locale'
@@ -18,6 +19,7 @@ import { NO_SOUND } from '../test/soundFixtures'
 import { testReplayDoc } from '../test/testDoc'
 import type { FilmLayerAvailability } from './filmLayerAvailability'
 import { ReplayViewMenu } from './ReplayViewMenu'
+import type { ReplayDimension } from './useReplayDimension'
 import type { ReplayOrientation } from './useReplayOrientation'
 import { useReplaySettings } from './useReplaySettings'
 import { useReplayViewMenu } from './useReplayViewMenu'
@@ -31,6 +33,8 @@ export interface HarnessOptions {
   heatKillsAvailable?: boolean
   locale?: ReplayLocale
   matchKey?: string
+  /** La vue 3D est offerte : le segment 2D / 3D se rend (le choix est tenu par le harnais, comme le fait la couche 3D du canevas). */
+  dimensionAvailable?: boolean
 }
 
 const DOC = testReplayDoc()
@@ -40,7 +44,9 @@ const NO_ORIENTATION: ReplayOrientation = { retained: null, setTurns: vi.fn(), a
 // eslint-disable-next-line react-refresh/only-export-components -- fabrique de test : le composant monté n est pas exporté, seules les fonctions de rendu le sont.
 function Harness(o: HarnessOptions) {
   const settings = useReplaySettings()
+  const [dimension, setDimension] = useState<ReplayDimension>('2d')
   const view = useReplayViewMenu({
+    dimension: { available: o.dimensionAvailable ?? false, value: dimension, onChange: setDimension },
     settings,
     orientation: o.orientation ?? NO_ORIENTATION,
     sound: o.sound ?? NO_SOUND,

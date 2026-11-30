@@ -12,6 +12,7 @@ import { EN_RESPAWN_FORECAST } from './respawnForecast.i18n'
 import { EN_PLAYER_PANEL } from './playerPanel.i18n'
 import { EN_EQUIPMENT_USAGE } from './equipmentUsage.i18n'
 import { EN_FRAMES } from './frames.i18n'
+import { EN_SCENE3D } from './scene3d.i18n'
 import { EN_ROSTER } from './roster.i18n'
 import { EN_PLAYER_INSTANT } from './playerInstant.i18n'
 
@@ -108,6 +109,7 @@ export const EN_TEXT = {
   killFeedFocusHint: 'Show this moment on the map',
   playerPanel: EN_PLAYER_PANEL,
   frames: EN_FRAMES,
+  scene3d: EN_SCENE3D,
   roster: EN_ROSTER,
   playerInstant: EN_PLAYER_INSTANT,
   chatter: EN_CHATTER,

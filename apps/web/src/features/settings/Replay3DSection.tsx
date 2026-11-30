@@ -4,9 +4,10 @@
  * place.
  *
  * Activer demande d'abord où le jeu est installé (`GameInstallQuestion`) quand aucun dossier valide n'est
- * enregistré ; désactiver enregistre l'état `refuse`, que la question ne ressortira pas d'elle-même. La place
- * occupée, l'espace libre du disque et « Libérer l'espace » dépendent de la préparation des fichiers 3D : tant
- * qu'elle n'existe pas, un bloc pointillé dit qu'aucun fichier n'est construit, sans bouton inactif.
+ * enregistré ; désactiver enregistre l'état `refuse`, que la question ne ressortira pas d'elle-même, après avoir
+ * demandé s'il faut supprimer aussi les fichiers 3D quand il y en a (`Replay3DDeactivate`). La place occupée, l'espace
+ * libre du disque, le dépassement du plafond et « Libérer l'espace » (`Replay3DUsage`) se lisent sur l'état d'ensemble
+ * de la préparation ; sans fichier construit, un bloc pointillé le dit, sans bouton inactif.
  *
  * Chaque enregistrement part tout de suite en PATCH /settings ; le succès passe par le badge flottant partagé
  * des réglages, les refus du serveur s'affichent tels quels (ils arrivent rédigés dans la langue de la requête).
@@ -20,9 +21,12 @@ import { apiErrorMessage } from '@/lib/api/client'
 import type { Replay3DUpdate } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
+import { useReplay3DDesktopState } from '@/features/_shared/replay3d/desktop'
 import { GameInstallQuestion } from './GameInstallQuestion'
+import { Replay3DDeactivate } from './Replay3DDeactivate'
+import { Replay3DUsage } from './Replay3DUsage'
 import { ToggleRow } from './_settingsShared'
-import { bytesToGiB, gibToBytes, isActive, parseCapGiB } from './replay3dLogic'
+import { bytesToGiB, gibToBytes, hasFiles, isActive, parseCapGiB } from './replay3dLogic'
 import { useReplay3DStatus, useReplay3DUpdate, type Replay3DStatus } from './replay3dQueries'
 import { getReplay3DText, type Replay3DText } from './replay3dText'
 import { flashSaveStatus } from './saveFeedbackStore'
@@ -35,7 +39,9 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
   const t = getReplay3DText(locale)
   const { data: status } = useReplay3DStatus(offered)
   const update = useReplay3DUpdate()
+  const { data: desktop } = useReplay3DDesktopState(offered && isActive(status))
   const [asking, setAsking] = useState(false)
+  const [deactivating, setDeactivating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!offered || !status) return null
 
@@ -56,7 +62,10 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
   }
 
   function toggle(on: boolean) {
-    if (!on) return save({ etat: 'refuse' })
+    if (!on) {
+      if (hasFiles(desktop) && desktop.maps.length > 0) return setDeactivating(true)
+      return save({ etat: 'refuse' })
+    }
     if (status?.deploy && status.jeu_trouve) return save({ etat: 'actif' })
     setAsking(true)
   }
@@ -79,21 +88,43 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
             </span>
           }
         />
+        {deactivating && hasFiles(desktop) && (
+          <Replay3DDeactivate
+            state={desktop}
+            t={t}
+            disabled={locked}
+            onConfirm={() => save({ etat: 'refuse' }, () => setDeactivating(false))}
+            onCancel={() => setDeactivating(false)}
+          />
+        )}
         {asking && <GameInstallQuestion currentDeploy={status.deploy} onAnswered={() => setAsking(false)} />}
         {status.deploy !== '' && !asking && (
           <GameFolderRow status={status} t={t} disabled={locked} onChange={() => setAsking(true)} />
         )}
         <FilesFolderField status={status} t={t} disabled={locked} onSave={save} />
         <CapField status={status} t={t} disabled={locked} onSave={save} />
-        {error && (
-          <p role="alert" className="text-xs text-destructive">
-            {error}
-          </p>
+        <SectionNotices error={error} sceneCompiled={status.scene_compilee} t={t} />
+        {hasFiles(desktop) ? (
+          <Replay3DUsage state={desktop} t={t} disabled={locked} />
+        ) : (
+          <EmptyStateNotice size="compact" title={t.filesEmptyTitle} description={t.filesEmpty} />
         )}
-        {!status.scene_compilee && <p className="text-xs text-muted-foreground">{t.sceneAbsent}</p>}
-        <EmptyStateNotice size="compact" title={t.filesEmptyTitle} description={t.filesEmpty} />
       </CardContent>
     </Card>
+  )
+}
+
+/** Le refus du serveur à l'enregistrement, et le mot qui dit que cette version de l'application n'embarque pas la scène. */
+function SectionNotices({ error, sceneCompiled, t }: { error: string | null; sceneCompiled: boolean; t: Replay3DText }) {
+  return (
+    <>
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+      {!sceneCompiled && <p className="text-xs text-muted-foreground">{t.sceneAbsent}</p>}
+    </>
   )
 }
 

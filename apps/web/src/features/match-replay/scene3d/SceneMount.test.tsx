@@ -27,7 +27,7 @@ function hostOf(matchId: string): SceneHost {
     view: '3d',
     quality: 'standard',
     locale: 'fr',
-    action: {},
+    action: {} as SceneHost['action'],
   }
 }
 

@@ -5,6 +5,7 @@ package replay3d_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -209,7 +210,7 @@ func TestEchecsDEnregistrement(t *testing.T) {
 		reason    string
 		retryable bool
 	}{
-		{"carte non reconnue", errors.New("register m00: map identity: unknown map"), domain.Replay3DReasonMapUnknown, false},
+		{"carte non reconnue", fmt.Errorf("register m00: %w: map identity", domain.ErrReplay3DMapUnknown), domain.Replay3DReasonMapUnknown, false},
 		{"réseau", errors.New("register m00: match data: timeout"), domain.Replay3DReasonBuildFailed, true},
 	} {
 		t.Run(tc.nom, func(t *testing.T) {

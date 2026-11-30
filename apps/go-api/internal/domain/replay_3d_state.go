@@ -150,6 +150,8 @@ var (
 	ErrReplay3DUnknownMatch = errors.New("replay 3d: match inconnu")
 	// ErrReplay3DBuilding : une construction lit ces fichiers, rien n'a été retiré.
 	ErrReplay3DBuilding = errors.New("replay 3d: construction en cours sur ces fichiers")
+	// ErrReplay3DMapUnknown : la scène ne reconnaît pas la carte du match (typé par la scène, sans lecture de texte).
+	ErrReplay3DMapUnknown = errors.New("replay 3d: carte non reconnue")
 )
 
 // ErrReplay3DNoReplay : le match n'a pas de rejeu 2D, que la 3D suppose.

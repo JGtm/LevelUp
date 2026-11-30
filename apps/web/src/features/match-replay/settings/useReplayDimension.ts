@@ -1,34 +1,33 @@
 /**
- * useReplayDimension — L'EMPLACEMENT DU COMMUTATEUR 2D / 3D du rejeu : si le serveur offre la vue 3D, et
- * laquelle des deux vues est choisie.
+ * useReplayDimension — L'EMPLACEMENT DU COMMUTATEUR 2D / 3D du rejeu : si la vue 3D est offerte, et laquelle des
+ * deux vues est choisie.
  *
- * L'EMPLACEMENT N'EXISTE À L'ÉCRAN QUE PAR LA CAPACITÉ : `replay3dCapabilityOf` est le SEUL endroit qui la
- * lit, et elle vaut `false` tant que le serveur ne la publie pas. Ni drapeau ni constante « à activer » : le
- * segment (`ReplayDimensionSwitch`) ne se rend pas sans elle.
+ * L'EMPLACEMENT N'EXISTE À L'ÉCRAN QUE SI LE SERVEUR OFFRE LA 3D : la capacité du bootstrap `can_view_replay_3d`
+ * (scène ouverte et titre avec `film.replay_3d`, décidé par le serveur, ADR 0044) est la SEULE lecture, et le segment
+ * (`ReplayDimensionSwitch`) ne se rend pas sans elle : ni bouton inactif, ni espace.
  *
- * HYPOTHÈSE À CONFIRMER PAR LE LOT 3D : le nom du champ de `capabilities` (`can_view_replay_3d`). Le contrat de
- * l'API ne le porte pas aujourd'hui ; la lecture est donc défensive (un booléen vrai, et rien d'autre) et ne
- * s'appuie sur aucun type généré. Le jour où le serveur publie la capacité sous son vrai nom, seule la
- * constante change, ou la lecture passe par `useDeploymentCapability`.
+ * LE CHOIX EST MÉMORISÉ (`replayPreferences`) et PARTAGÉ PAR SA CLÉ : le canevas, qui monte la vue 3D, et le menu
+ * « Vue », qui porte le segment, lisent chacun leur instance de ce hook et bougent ensemble. Un lien `?view=3d` ne vaut
+ * que pour l'ouverture (`dimensionOpening`) : il passe avant le choix mémorisé sans l'écrire. Sans offre, la vue est
+ * toujours la 2D, quel que soit le choix retenu ou demandé.
  *
- * Ce hook ne porte AUCUNE logique de vue 3D : il tient le choix (`value`, 2D au départ) que le segment montre
- * et que la vue 3D lira pour poser son contenu à la place de la toile.
+ * Ce hook ne porte AUCUNE logique de vue 3D : il tient le choix que le segment montre et que le canevas lira.
  */
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-import { useAppShellStore } from '@/stores/appShellStore'
+import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 
-/** Les deux vues du rejeu. */
-export type ReplayDimension = '2d' | '3d'
+import { setDimensionOpening, useDimensionOpening } from './dimensionOpening'
+import {
+  dimensionOfStored,
+  persistDimension,
+  readDimension,
+  REPLAY_DIMENSION_KEY,
+  subscribePreference,
+  type ReplayDimension,
+} from './replayPreferences'
 
-/** Le champ de `capabilities` (`/bootstrap`) qui offre la vue 3D : un nom supposé, pas encore servi. */
-export const REPLAY_3D_CAPABILITY_KEY = 'can_view_replay_3d'
-
-/** La vue 3D est-elle offerte ? Vrai seulement pour un booléen vrai ; absent, autre type ou pas de bootstrap : faux. */
-export function replay3dCapabilityOf(capabilities: object | null | undefined): boolean {
-  if (!capabilities) return false
-  return (capabilities as Record<string, unknown>)[REPLAY_3D_CAPABILITY_KEY] === true
-}
+export type { ReplayDimension }
 
 /** Ce que le segment reçoit : si l'emplacement existe, la vue choisie, et le geste qui la change. */
 export interface ReplayDimensionState {
@@ -38,7 +37,28 @@ export interface ReplayDimensionState {
 }
 
 export function useReplayDimension(): ReplayDimensionState {
-  const available = useAppShellStore((s) => replay3dCapabilityOf(s.capabilities))
-  const [value, onChange] = useState<ReplayDimension>('2d')
-  return { available, value, onChange }
+  const available = useDeploymentCapability('can_view_replay_3d')
+  const [stored, setStored] = useState<ReplayDimension>(readDimension)
+  const opening = useDimensionOpening()
+  useEffect(() => subscribePreference(REPLAY_DIMENSION_KEY, (raw) => setStored(dimensionOfStored(raw))), [])
+  const onChange = useCallback((value: ReplayDimension) => {
+    // Le choix du joueur remplace la demande du lien, et se mémorise.
+    setDimensionOpening(null)
+    setStored(value)
+    persistDimension(value)
+  }, [])
+  return { available, value: available ? (opening ?? stored) : '2d', onChange }
+}
+
+/**
+ * useOpenInDimension — LE LIEN QUI OUVRE EN 3D : la page demande la dimension de l'adresse (`?view=3d`) pour CETTE
+ * ouverture, sans toucher au choix mémorisé ; la demande se lève à la sortie de la page. Une vue 3D non offerte ne
+ * l'applique jamais (le lien ouvre alors la 2D).
+ */
+export function useOpenInDimension(requested: ReplayDimension | undefined): void {
+  useEffect(() => {
+    if (!requested) return
+    setDimensionOpening(requested)
+    return () => setDimensionOpening(null)
+  }, [requested])
 }

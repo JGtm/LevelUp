@@ -7,7 +7,8 @@
  * (`sceneImportBoundary.guard.test.ts`).
  *
  * Une seule scene par page : `mountScene` leve une erreur si une autre est montee. Le composant monte au
- * premier rendu, applique chaque nouvel `host` par `update`, et demonte a la sortie.
+ * premier rendu, applique chaque nouvel `host` par `update`, et demonte a la sortie. Il remet sa poignee a
+ * `onHandle` (`null` au demontage) : l'export la lit pour rendre la scene image par image.
  */
 import { useEffect, useRef } from 'react'
 
@@ -32,19 +33,23 @@ export interface SceneMountProps {
   host: SceneHost
   /** Appele quand le paquet ne se charge pas ou que le montage echoue : jamais d'erreur avalee. */
   onError: (error: unknown) => void
+  /** Recoit la poignee de la scene montee (son source d'export), puis `null` quand elle est demontee. */
+  onHandle?: (handle: SceneHandle | null) => void
   className?: string
 }
 
-export function SceneMount({ host, onError, className }: SceneMountProps) {
+export function SceneMount({ host, onError, onHandle, className }: SceneMountProps) {
   const elRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<SceneHandle | null>(null)
   const hostRef = useRef(host)
   const onErrorRef = useRef(onError)
+  const onHandleRef = useRef(onHandle)
 
   // Les refs suivent les propriétés en effet, avant l'effet de montage (les effets courent dans l'ordre).
   useEffect(() => {
     hostRef.current = host
     onErrorRef.current = onError
+    onHandleRef.current = onHandle
   })
 
   useEffect(() => {
@@ -56,6 +61,7 @@ export function SceneMount({ host, onError, className }: SceneMountProps) {
         if (cancelled || !el) return
         handle = mountScene(el, hostRef.current)
         handleRef.current = handle
+        onHandleRef.current?.(handle)
       })
       .catch((error: unknown) => {
         if (!cancelled) onErrorRef.current(error)
@@ -64,6 +70,7 @@ export function SceneMount({ host, onError, className }: SceneMountProps) {
       cancelled = true
       handle?.unmount()
       handleRef.current = null
+      onHandleRef.current?.(null)
     }
   }, [])
 

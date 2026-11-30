@@ -15,6 +15,7 @@ import type { ObjectiveFeedStat } from '../model/objectiveFeedLogic'
 import type { FeedLinesText } from './feedLines.i18n'
 import type { EquipmentUsageText } from './equipmentUsage.i18n'
 import type { FramesText } from './frames.i18n'
+import type { Scene3dText } from './scene3d.i18n'
 import type { HillSequenceText } from './hillSequence.i18n'
 import type { ChatterText } from './chatter.i18n'
 import type { LivesText } from './lives.i18n'
@@ -208,6 +209,8 @@ export interface ReplayText {
   playerPanel: PlayerPanelText
   /** Les deux cadres du lecteur : `frames.i18n.ts`. */
   frames: FramesText
+  /** La vue 3D (bandeau de préparation, haute définition, caméra) : `scene3d.i18n.ts`. */
+  scene3d: Scene3dText
   /** Les joueurs dans la colonne et la rangée : `roster.i18n.ts`. */
   roster: RosterText
   /** La fiche du joueur à l'instant lu : `playerInstant.i18n.ts`. */

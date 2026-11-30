@@ -3,12 +3,9 @@
  * de la vue, qui annonce par `aria-expanded` si le panneau est ouvert, l'ouvre et le ferme à la souris comme au clavier, et Échap le ferme en
  * rendant le focus au bouton. L'emplacement du commutateur 2D / 3D vit dans le même conteneur, à sa gauche.
  */
-import { act, fireEvent, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { fireEvent, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
 
-import { useAppShellStore } from '@/stores/appShellStore'
-
-import { testCapabilities } from '../../../test/capabilities'
 import { renderOpenPanel, renderViewMenu } from './replayViewPanelHarness'
 
 describe('le bouton des réglages', () => {
@@ -94,28 +91,18 @@ describe('le fil posé sur le plan, retenu', () => {
 
 describe('l’emplacement du commutateur 2D / 3D', () => {
   const groupe = () => screen.queryByRole('radiogroup', { name: 'Dimension du rejeu' })
-  const avec3d = (valeur: unknown = true) =>
-    act(() => useAppShellStore.setState({ capabilities: Object.assign(testCapabilities(), { can_view_replay_3d: valeur }) }))
 
-  beforeEach(() => {
-    window.localStorage.clear()
-    act(() => useAppShellStore.setState({ capabilities: testCapabilities() }))
-  })
+  beforeEach(() => window.localStorage.clear())
 
-  afterEach(() => {
-    act(() => useAppShellStore.setState({ capabilities: null }))
-  })
-
-  it('capacité absente (le serveur ne la publie pas) : rien n’est rendu, le bouton des réglages reste seul', () => {
+  it('vue 3D non offerte : rien n’est rendu, le bouton des réglages reste seul', () => {
     renderViewMenu()
     expect(groupe()).toBeNull()
     expect(screen.queryByRole('radio', { name: '3D' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Réglages' })).toBeInTheDocument()
   })
 
-  it('capacité vraie : le segment est rendu À GAUCHE du bouton des réglages, dans le même conteneur', () => {
-    avec3d()
-    renderViewMenu()
+  it('vue 3D offerte : le segment est rendu À GAUCHE du bouton des réglages, dans le même conteneur', () => {
+    renderViewMenu({ dimensionAvailable: true })
     const segment = groupe()
     const vue = screen.getByRole('button', { name: 'Réglages' })
     expect(segment).toBeTruthy()
@@ -124,18 +111,11 @@ describe('l’emplacement du commutateur 2D / 3D', () => {
   })
 
   it('la bascule change la dimension choisie, sans toucher au panneau des réglages', () => {
-    avec3d()
-    renderViewMenu()
+    renderViewMenu({ dimensionAvailable: true })
     expect(screen.getByRole('radio', { name: '2D' })).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(screen.getByRole('radio', { name: '3D' }))
     expect(screen.getByRole('radio', { name: '3D' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: '2D' })).toHaveAttribute('aria-checked', 'false')
     expect(screen.getByRole('button', { name: 'Réglages' })).toHaveAttribute('aria-expanded', 'false')
-  })
-
-  it('une capacité qui n’est pas un booléen vrai ne montre rien', () => {
-    avec3d('oui')
-    renderViewMenu()
-    expect(groupe()).toBeNull()
   })
 })

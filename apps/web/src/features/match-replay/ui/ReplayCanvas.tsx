@@ -25,7 +25,8 @@ import { useColorPaletteVersion } from '@/lib/accessibility/useColorPaletteVersi
 import type { Antagonists } from '@/lib/antagonists/antagonists'
 import type { MatchScoreboardRow } from '@/lib/api/types'
 
-import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
+import { buildFilmAllegiance, type FilmAllegiance } from '@/lib/replay/filmAllegiance'
+import { meXUIDOf } from '@/features/match-view/xuidMeta'
 import { useReliefInks } from '@/lib/replay/useReliefInks'
 
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
@@ -37,10 +38,13 @@ import { barPlacement } from '../model/transportBarLogic'
 import { useTeamCascades } from '../hooks/useTeamCascades'
 import { normalizeMapObjectives } from '../layers/objectivesLayer'
 import { useReplayAbilityFx } from '../layers/useReplayAbilityFx'
+import { Replay3dStage } from '../scene3d/Replay3dStage'
+import { useReplay3dLayer } from '../scene3d/useReplay3dLayer'
+import { useScene3dAction } from '../scene3d/useScene3dAction'
 import { ReplayCanvasBlock } from './ReplayCanvasBlock'
 import { ReplayCanvasTips } from './ReplayCanvasTips'
 import { useReplayPlacements } from '../layers/useReplayPlacements'
-import { EMPTY_FEED, EMPTY_MEDIA, EMPTY_PLAYERS, EMPTY_ZONES, NO_VIEWPOINT_SELECT } from '../layers/replayCanvasConfig'
+import { EMPTY_FEED, EMPTY_MEDIA, EMPTY_PLAYERS, EMPTY_ZONES, MINIMAP_CLASS, MINIMAP_STYLE, NO_VIEWPOINT_SELECT } from '../layers/replayCanvasConfig'
 import { useDistinctPlayerColors, useZoneSeriesColors } from '../layers/useSeriesColors'
 import { useReplayObjectiveObjects } from '../layers/useReplayObjectiveObjects'
 import { useReplayVipCrown } from '../layers/useReplayVipCrown'
@@ -286,11 +290,12 @@ export function ReplayCanvas({
 
   const paletteVersion = useColorPaletteVersion()
   // TOUTES LES ENCRES DU REJEU, résolues une fois par palette — voir l'en-tête d'useReplayInks.
+  const inks = useReplayInks(paletteVersion)
   const {
     teamColorOf, geometry: geometryColor, shot: shotColor, grenade: grenadeColor, neutral: neutralInk, pad: padInk,
     floor: floorStyle, fx: fxInk, grapple: grappleInk, labelStroke, scrim, self: selfInk, markerOutline, wall: wallInk, rift: riftInk, shroud: shroudInk, mark: markInk,
     zone: zoneInk, onScrim, bubble: bubbleInk,
-  } = useReplayInks(paletteVersion)
+  } = inks
   // Les deux encres du fond Relief (teinte de base, liseré), les mêmes que celles de la Tactique et d'« Occupation du terrain ».
   const reliefInk = useReliefInks()
   // COULEURS DISTINCTES PAR JOUEUR (option du panneau de la vue, 2026-08-24) : une série stable par joueur
@@ -580,10 +585,27 @@ export function ReplayCanvas({
     // c'est elle qui dit qui est coéquipier du joueur regardé.
     viewpoint: viewpoint ?? null, allegiance, players, onSelectViewpoint,
   })
+  // LA VUE 3D, À LA PLACE DE LA TOILE (D-8) : la page lui donne ce que la 2D a déjà calculé (même action, mêmes
+  // joueurs masqués, même horloge) ; la toile 2D devient sa mini-carte quand la scène est à l'écran (D-34).
+  const pageAllegiance = useMemo(() => buildFilmAllegiance(players, meXUIDOf(scoreboard ?? [])), [players, scoreboard])
+  const sceneAction = useScene3dAction({
+    shotFx, kills: feedKills, mapObjectives, allegiance, pageAllegiance, inks, baseFps,
+    shotHoldFrames, deathHoldFrames: timing.death, colorOfSlot, colorOfXuid, nameOfSlot, nameOfXuid, seatedOfXuid, locale,
+    show: {
+      shotFx: showShotFx, killFx: showKillFx, weaponPads: showWeaponPads, groundWeapons: showGroundWeapons,
+      groundWeaponsSpecialOnly: showGroundWeaponsSpecialOnly, groundWeaponsStarting: showGroundWeaponsStarting,
+      placements: showPlacements, vehicles: showVehicles, modeObjectives: showModeObjectives,
+      flagCarries: showFlagCarries, vipCrown: showVipCrown, bombCarrier: showBombCarrier,
+    },
+  })
+  const layer3d = useReplay3dLayer({
+    playerSlug, matchId, frameRef, locale, action: sceneAction, playWindow, players, viewpoint, cameraFollow,
+    playerFocus, hiddenPlayers,
+  })
   // LE BOUTON « VUE » ET SON PANNEAU, groupés de même (useReplayViewMenu) : les disponibilités
   // viennent des calques, les bascules de `useReplaySettings`, et l'ouverture du hook lui-même.
   const viewMenu = useReplayViewMenu({
-    settings, orientation, sound, locale, planFeedAvailable: planFeed,
+    settings, orientation, sound, locale, planFeedAvailable: planFeed, dimension: layer3d.dimension,
     feed: { doc, entries: feedEntries, allegiance }, matchKey: `${playerSlug ?? ''}/${matchId ?? ''}`,
     // LE FOND ET SON RELIEF : les fonds proposés et la commande d'étage.
     relief,
@@ -598,7 +620,7 @@ export function ReplayCanvas({
   const capture = useReplayCapture({
     canvasRef, doc, frameRef, playing: playback.playing, play: playback.togglePlay,
     audioTrack: sound.recordingTrack, soundTrack: sound.exportTrack, soundVolume: sound.volume, soundOn: sound.on,
-    redraw, playWindow, scoreboard, allegiance, outcome, viewpoint, locale, zoomLevel: zoom.level,
+    redraw, playWindow, scoreboard, allegiance, outcome, viewpoint, locale, zoomLevel: zoom.level, scene3d: layer3d.exportTarget,
   })
 
   const commands = useReplayTransportCommands({
@@ -613,22 +635,24 @@ export function ReplayCanvas({
     <ReplayCanvasBlock containerRef={containerRef} placement={placement} transport={transport(commands)}>
       {/* QUATRE CALQUES SURVOLABLES SUR UNE SEULE BALISE (poses, emplacements d'arme, drapeaux, armes au sol) :
           chacun rejoue le survol sur SA donnée, le canvas passe le geste. */}
-      <div className="relative mx-auto" style={{ width: screen.width || '100%' }}>
+      <div className="relative mx-auto" style={{ width: screen.width || '100%', height: layer3d.minimap ? screen.height : undefined }}>
         <canvas
           ref={canvasRef}
-          className="block"
+          className={layer3d.minimap ? MINIMAP_CLASS : 'block'}
           // LA BOÎTE D'ÉCRAN, PAS LA TAILLE DE DESSIN : pendant un export la toile se dessine en
           // 16:9 et `contain` l'y inscrit sans la déformer (cf. `ReplayView.screen`). Quand une zone se replie
           // (`refitting`), la boîte rejoint sa nouvelle hauteur en `FOLD_MS` : la scène est dessinée une fois, à la
           // hauteur finale, et `contain` la grossit sans la déformer pendant le trajet.
-          style={{
+          style={layer3d.minimap ? MINIMAP_STYLE : {
             width: screen.width || '100%',
             height: screen.height,
             objectFit: 'contain',
             transition: refitting ? `height ${FOLD_MS}ms ease` : undefined,
           }}
+          aria-label={layer3d.minimap ? REPLAY_TEXT[locale].scene3d.minimapLabel : undefined}
           {...hoverHandlers([placements.hover, weaponPads, flags, groundWeapons, vehicles], drag)}
         />
+        {layer3d.stage && <Replay3dStage {...layer3d.stage} locale={locale} />}
         {/* Les infobulles des CINQ calques survolables (cf. ReplayCanvasTips). */}
         <ReplayCanvasTips
           locale={locale} width={renderWidth} ownerNameOf={nameOfSlot} playWindow={playWindow}

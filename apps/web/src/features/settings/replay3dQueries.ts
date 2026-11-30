@@ -7,14 +7,14 @@
  * `GameInstallSearchResult` est écrit à la main : la route de recherche n'est montée que sous la capacité et
  * n'entre donc pas dans le contrat généré (liste MANUAL_CAPABILITY_TYPES de lib/api/response-types.guard.test.ts).
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
-import type { components } from '@/lib/api/generated'
 import type { Replay3DUpdate } from '@/lib/api/types'
 import { useUpdateSettings } from './queries'
 
-export type Replay3DStatus = components['schemas']['Replay3DStatus']
+// Le réglage se lit aussi depuis la page de rejeu : la lecture vit dans le partagé, ré-exportée ici pour l'onglet Jeux.
+export { useReplay3DStatus, type Replay3DStatus } from '@/features/_shared/replay3d/status'
 
 /** Boutique où le jeu a été acheté, telle que la route de recherche l'attend. */
 export type GameStore = 'steam' | 'xbox'
@@ -24,16 +24,6 @@ export interface GameInstallSearchResult {
   store: GameStore
   /** Dossiers deploy valides trouvés ; vide quand rien n'est trouvé. */
   candidates: string[]
-}
-
-/** Lecture du réglage ; ne part que sous la capacité (`enabled`). */
-export function useReplay3DStatus(enabled: boolean) {
-  return useQuery({
-    queryKey: queryKeys.replay3d,
-    queryFn: () => api.get<Replay3DStatus>('/settings/replay-3d'),
-    enabled,
-    staleTime: 30 * 1000,
-  })
 }
 
 /** Recherche des installations d'une boutique : lue au clic seulement, jamais d'elle-même. */

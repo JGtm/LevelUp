@@ -1,0 +1,121 @@
+/**
+ * useReplay3dLayer.test.tsx — ce que le canevas reçoit de la couche 3D : rien en 2D ; en 3D, l'objet que la scène lit
+ * (document, horloge de la page, joueur suivi, langue, listes « Seul » / « Masquer » / contour, mini-carte de la scène
+ * éteinte, qualité), la toile 2D réduite en mini-carte quand la scène est à l'écran, et la cible de l'export.
+ * La préparation et le choix 2D / 3D sont simulés : ils ont leurs propres tests.
+ */
+import { renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { PageAction3dInputs } from '@jgtm/infinite-theater-3d-scene'
+
+import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
+
+import type { Replay3dPreparation } from './useReplay3dPreparation'
+import { useReplay3dLayer, type Replay3dLayerInput } from './useReplay3dLayer'
+
+const dimension = vi.hoisted(() => ({ value: { available: true, value: '3d' as '2d' | '3d', onChange: () => {} } }))
+const prep = vi.hoisted(() => ({ value: null as unknown }))
+
+vi.mock('../settings/useReplayDimension', () => ({ useReplayDimension: () => dimension.value }))
+vi.mock('./useReplay3dPreparation', () => ({ useReplay3dPreparation: () => prep.value }))
+
+const player = (xuid: string): ReplayPlayer => ({ xuid, lives: [] }) as unknown as ReplayPlayer
+const [A, B, C] = [player('x-a'), player('x-b'), player('x-c')]
+const DOC = { matchId: 'm' } as unknown as NonNullable<Replay3dPreparation['document']>
+const ACTION = {} as PageAction3dInputs
+
+function preparation(over: Partial<Replay3dPreparation> = {}): Replay3dPreparation {
+  return {
+    state: { standard: { state: 'ready' }, high: { state: 'absent' } } as Replay3dPreparation['state'],
+    view: { kind: 'scene', quality: 'standard' },
+    document: DOC,
+    high: { kind: 'offer' },
+    commands: { prepare: vi.fn(), cancel: vi.fn(), freeSpace: vi.fn() },
+    ...over,
+  }
+}
+
+function input(over: Partial<Replay3dLayerInput> = {}): Replay3dLayerInput {
+  return {
+    playerSlug: 'jg', matchId: 'm-1', frameRef: { current: 12 }, locale: 'fr', action: ACTION, playWindow: null,
+    players: [A, B, C], viewpoint: 'x-a', cameraFollow: { player: null, onFollow: vi.fn() }, playerFocus: null,
+    hiddenPlayers: null, ...over,
+  }
+}
+
+beforeEach(() => {
+  dimension.value = { available: true, value: '3d', onChange: () => {} }
+  prep.value = preparation()
+})
+
+describe('useReplay3dLayer', () => {
+  it('en 2D : aucune couche, aucune mini-carte, aucune cible d’export', () => {
+    dimension.value = { available: true, value: '2d', onChange: () => {} }
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    expect(result.current.stage).toBeNull()
+    expect(result.current.minimap).toBe(false)
+    expect(result.current.exportTarget).toBeNull()
+  })
+
+  it('en 3D, scène prête : l’hôte de la scène porte l’horloge de la page, le joueur suivi, la langue et la mini-carte éteinte', () => {
+    const frameRef = { current: 7 }
+    const { result } = renderHook(() => useReplay3dLayer(input({ frameRef, locale: 'en' })))
+    const host = result.current.stage?.host
+    expect(host).toMatchObject({
+      serverBase: '/api/v1/scene3d', matchId: 'm-1', followedXuid: 'x-a', cameraMode: 'fp', view: '3d', quality: 'standard',
+      locale: 'en', minimap: false, solo: [], hidden: [], highlighted: [],
+    })
+    expect(host?.frameRef).toBe(frameRef)
+    expect(host?.doc).toBe(DOC)
+    expect(host?.action).toBe(ACTION)
+    expect(result.current.minimap).toBe(true)
+  })
+
+  it('« Seul », « Masquer » et le contour viennent des mêmes ensembles que la 2D', () => {
+    const solo = renderHook(() => useReplay3dLayer(input({ hiddenPlayers: [B, C] }))).result.current.stage?.host
+    expect(solo).toMatchObject({ solo: ['x-a'], hidden: [] })
+    const masked = renderHook(() => useReplay3dLayer(input({ hiddenPlayers: [C], playerFocus: { player: A, solo: false, hidden: false } })))
+    expect(masked.result.current.stage?.host).toMatchObject({ solo: [], hidden: ['x-c'], highlighted: ['x-a'] })
+  })
+
+  it('la caméra de la page qui suit un joueur donne le point de vue de la scène', () => {
+    const { result } = renderHook(() => useReplay3dLayer(input({ cameraFollow: { player: B, onFollow: vi.fn() } })))
+    expect(result.current.stage?.host?.followedXuid).toBe('x-b')
+  })
+
+  it('haute définition prête : la scène s’ouvre en haute définition', () => {
+    prep.value = preparation({ state: { standard: { state: 'ready' }, high: { state: 'ready' } } as Replay3dPreparation['state'] })
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    expect(result.current.stage?.host?.quality).toBe('high')
+  })
+
+  it('la cible de l’export porte la caméra et le joueur suivi de l’écran', () => {
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    expect(result.current.exportTarget).toMatchObject({ camera: 'fp', pov: 'x-a' })
+    expect(result.current.exportTarget?.source()).toBeNull() // la scène n'a pas remis sa poignée
+  })
+
+  it('pendant un bandeau : pas de mini-carte (la toile 2D garde sa place), pas de cible d’export', () => {
+    prep.value = preparation({ view: { kind: 'band', band: { kind: 'queued', waiting: false, position: 2 } }, document: undefined, high: null })
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    expect(result.current.stage?.view.kind).toBe('band')
+    expect(result.current.minimap).toBe(false)
+    expect(result.current.exportTarget).toBeNull()
+  })
+
+  it('3D non offerte : toujours rien, même si le choix retenu est la 3D', () => {
+    dimension.value = { available: false, value: '2d', onChange: () => {} }
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    expect(result.current.stage).toBeNull()
+  })
+
+  it('le paquet de la scène qui ne se charge pas devient un bandeau d’erreur, sans mini-carte', () => {
+    const { result, rerender } = renderHook(() => useReplay3dLayer(input()))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    result.current.stage?.onError(new Error('boom'))
+    rerender()
+    expect(result.current.stage?.view).toEqual({ kind: 'band', band: { kind: 'loadError' } })
+    expect(result.current.minimap).toBe(false)
+  })
+})

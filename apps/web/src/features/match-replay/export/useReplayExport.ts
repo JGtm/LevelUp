@@ -88,6 +88,7 @@ import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import type { ReplaySoundEvent } from '../sound/replaySoundVariants'
 import type { EnginePlan } from '../sound/vehicleEngineSound'
 import { readVictory } from '../model/victoryLogic'
+import { open3dExport, readTagPaint, type Scene3dExportTarget, type Scene3dFrames } from './export3dFrames'
 
 /** Cadence de publication de la progression, en images encodées. */
 const PROGRESS_EVERY = 15
@@ -150,6 +151,12 @@ export interface ReplayExportOptions {
    * page (un son coupé à l'écran donne un clip muet par défaut, jamais une surprise). Absent : allumé, le défaut d'avant.
    */
   soundOn?: boolean
+  /**
+   * LA VUE 3D EST À L'ÉCRAN (D-17) : les images du clip viennent de la scène (`export3dFrames`), rendue à la taille du
+   * fichier ; la toile 2D n'est pas peinte (elle n'est que la mini-carte) et la mise en page d'export ne la touche pas.
+   * Absent ou `null` : la 2D, comme avant.
+   */
+  scene3d?: Scene3dExportTarget | null
 }
 
 /** Ce que l'appelant choisit au moment de lancer. Le son est INCLUS par défaut (décision D6). */
@@ -364,11 +371,13 @@ export function useReplayExport(o: ReplayExportOptions): ReplayExport {
       setState({ phase: 'prepare', done: 0, total: plan.frames.length, pct: 0 })
       let sink: VideoExportSink | null = null
       const format = exportFormatOf(options?.format)
+      const scene3d = o.scene3d ?? null
+      let frames3d: Scene3dFrames | null = null
       try {
         // LA TOILE EST TENUE DÈS LE DÉBUT DE LA PRÉPARATION (décision D7) : la demande éteint les
         // gestes de cadrage et le survol tout de suite, pas seulement une fois les sons décodés —
         // un zoom glissé pendant la préparation changerait sinon le cadrage du clip.
-        requestExportLayout(exportLayoutFor(format, options?.framing))
+        if (!scene3d) requestExportLayout(exportLayoutFor(format, options?.framing))
         // Les polices AVANT la première image : sans cette attente, le début du clip écrirait
         // les surimpressions dans une police de repli, et le reste dans la bonne.
         await document.fonts.ready
@@ -386,12 +395,20 @@ export function useReplayExport(o: ReplayExportOptions): ReplayExport {
         // n'entrent plus nulle part. La mise en page (demandee en tete du `try`) passe par un rendu
         // React : on ATTEND que la toile soit reellement au format avant d'ouvrir l'encodeur —
         // d'ou l'ordre : demande, attente, ouverture.
-        await waitForExportLayout(canvas, format, o.redraw)
+        if (!scene3d) await waitForExportLayout(canvas, format, o.redraw)
         const mix = options?.sound === false ? null : await mixExportAudio(o, bounds, plan)
         // LE MAINTIEN SE CALCULE UNE FOIS LE SON CONNU (cf. `holdMsFor`), et le plan se refait :
         // la derniere image doit tenir assez longtemps pour qu'on lise le verdict, et au moins
         // aussi longtemps que le son continue.
         plan = buildExportPlan(bounds, o.doc, EXPORT_FPS, holdMsFor(o, bounds, plan, mix))
+        // EN 3D, LA SCÈNE EST PRISE ICI (après le son : le rendu bloque l'écran) et attend la fin de ses chargements.
+        if (scene3d) {
+          frames3d = await open3dExport(scene3d, o.doc, format, bounds.startFrame, readTagPaint())
+          if (!frames3d) {
+            fail(setState, 'scene 3D non chargee')
+            return
+          }
+        }
         sink = await openVideoExport({
           width: format.width,
           height: format.height,
@@ -415,7 +432,9 @@ export function useReplayExport(o: ReplayExportOptions): ReplayExport {
         const total = plan.frames.length
         const debut = performance.now()
         setState({ phase: 'encode', done: 0, total, pct: 0 })
-        const ok = await encodeAll(canvas, o, source, { ink, fonts, backdrop }, plan.frames, {
+        const paintFrame = framePainter(canvas, o, source, { ink, fonts, backdrop }, frames3d)
+        const ok = await encodeAll(plan.frames, {
+          paintFrame,
           cancelled: () => cancelRef.current,
           progress: (done) =>
             setState({
@@ -450,6 +469,7 @@ export function useReplayExport(o: ReplayExportOptions): ReplayExport {
         // LA MISE EN PAGE D'ECRAN REVIENT, sur TOUS les chemins : laissee en place, la page
         // resterait dessinee au cadre du format jusqu'au prochain remontage. Le trace ci-dessous
         // repose l'image d'avant ; le rendu React qui suit la repeint a la taille de l'ecran.
+        frames3d?.end()
         requestExportLayout(null)
         // L'ENCODEUR SE REFERME SUR TOUS LES CHEMINS : `sink` n'est remis à `null` qu'une fois
         // le fichier assemblé. S'il est encore là, c'est qu'on sort par une erreur ou une
@@ -508,8 +528,10 @@ interface OverlayPaintContext {
   backdrop: string
 }
 
-/** Ce dont la boucle a besoin en plus des images : où pousser, et quand s'arrêter. */
+/** Ce dont la boucle a besoin en plus des images : comment en peindre une, où pousser, et quand s'arrêter. */
 interface EncodeHooks {
+  /** Peint l'image `frame` et rend la toile à encoder (la toile 2D, ou la toile composée de la scène 3D). */
+  paintFrame: (frame: number) => Promise<HTMLCanvasElement>
   cancelled: () => boolean
   progress: (done: number) => void
   sink: { addFrame: (c: HTMLCanvasElement, i: number) => Promise<void> }
@@ -522,18 +544,10 @@ interface EncodeHooks {
  * Rend `false` si l'utilisateur a annulé — c'est ce qui décide, chez l'appelant, entre remettre
  * un fichier et n'en remettre aucun.
  */
-async function encodeAll(
-  canvas: HTMLCanvasElement,
-  o: ReplayExportOptions,
-  source: OverlayPanelSource,
-  paint: OverlayPaintContext,
-  frames: readonly number[],
-  hooks: EncodeHooks,
-): Promise<boolean> {
+async function encodeAll(frames: readonly number[], hooks: EncodeHooks): Promise<boolean> {
   for (let i = 0; i < frames.length; i++) {
     if (hooks.cancelled()) return false
-    paintExportFrame(canvas, o, source, paint, frames[i])
-    await hooks.sink.addFrame(canvas, i)
+    await hooks.sink.addFrame(await hooks.paintFrame(frames[i]), i)
     if (i % PROGRESS_EVERY !== 0) continue
     hooks.progress(i)
     // LA MAIN REVIENT À LA PAGE ICI, et par le canal non bridé : sans cela la barre de
@@ -542,6 +556,37 @@ async function encodeAll(
   }
   hooks.progress(frames.length)
   return true
+}
+
+/** framePainter : la peinture d'une image du clip, celle de la scène 3D quand elle est prise, sinon celle de la toile 2D. */
+function framePainter(
+  canvas: HTMLCanvasElement,
+  o: ReplayExportOptions,
+  source: OverlayPanelSource,
+  paint: OverlayPaintContext,
+  frames3d: Scene3dFrames | null,
+): (frame: number) => Promise<HTMLCanvasElement> {
+  if (frames3d) return scene3dPainter(frames3d, source, paint)
+  return async (frame) => {
+    paintExportFrame(canvas, o, source, paint, frame)
+    return canvas
+  }
+}
+
+/**
+ * scene3dPainter peint une image du clip EN 3D : l'image de la scène, ses étiquettes, puis la surimpression du verdict
+ * quand l'instant la porte (le même panneau que la 2D). Pas de fond peint : l'image de la scène est pleine.
+ */
+function scene3dPainter(
+  frames: Scene3dFrames,
+  source: OverlayPanelSource,
+  paint: Pick<OverlayPaintContext, 'ink' | 'fonts'>,
+): (frame: number) => Promise<HTMLCanvasElement> {
+  return (frame) =>
+    frames.frameAt(frame, (ctx, width, height) => {
+      const panel = source.panelAt(frame)
+      if (panel) paintOverlayPanel(ctx, { width, height }, panel, paint.fonts, paint.ink)
+    })
 }
 
 /**

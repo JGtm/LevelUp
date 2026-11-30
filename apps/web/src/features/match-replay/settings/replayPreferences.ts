@@ -121,3 +121,27 @@ export function readBackgroundStyle(): MapBackgroundVariant {
 export function persistBackgroundStyle(style: MapBackgroundVariant): void {
   persistPreference(BACKGROUND_STYLE_KEY, style)
 }
+
+/**
+ * LA DIMENSION DU REJEU (`2d` ou `3d`, commutateur à gauche du bouton « Vue ») : retenue dans CE navigateur, jamais
+ * côté serveur, valable pour tous les matchs. La lecture est VALIDÉE contre les deux valeurs : absente, inconnue ou
+ * écrite par une autre version -> `2d`. Le choix `3d` ne s'applique que si la vue 3D est offerte (`useReplayDimension`).
+ */
+export const REPLAY_DIMENSION_KEY = 'replay-dimension'
+export const REPLAY_DIMENSIONS = ['2d', '3d'] as const
+export type ReplayDimension = (typeof REPLAY_DIMENSIONS)[number]
+
+/** La dimension retenue, ou la 2D. */
+export function readDimension(): ReplayDimension {
+  return readStoredChoice(REPLAY_DIMENSION_KEY, '2d', REPLAY_DIMENSIONS)
+}
+
+/** Retient la dimension choisie. Stockage refusé : le choix vaut pour la session, sans erreur. */
+export function persistDimension(dimension: ReplayDimension): void {
+  persistPreference(REPLAY_DIMENSION_KEY, dimension)
+}
+
+/** Lit la valeur qu'un abonné de la clé reçoit (chaîne brute) : tout ce qui n'est pas `3d` vaut `2d`. */
+export function dimensionOfStored(raw: string): ReplayDimension {
+  return raw === '3d' ? '3d' : '2d'
+}

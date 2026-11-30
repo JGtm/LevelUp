@@ -7,8 +7,8 @@ package replay3d
 
 import (
 	"context"
+	"errors"
 	"log/slog"
-	"strings"
 
 	"levelup/go-api/internal/analysis/replay3dcache"
 	"levelup/go-api/internal/analysis/replay3dqueue"
@@ -19,11 +19,10 @@ import (
 
 type matchInfo = port.Replay3DMatchInfo
 
-// isMapUnknown dit si l'échec d'enregistrement vient d'une carte que la scène ne reconnaît pas. La façade n'en
-// rend pas de sentinelle : la cause se lit dans le texte de ses deux refus d'identité de carte.
+// isMapUnknown dit si l'échec d'enregistrement vient d'une carte que la scène ne reconnaît pas : l'hôte range
+// ce refus (typé par la scène) sous `domain.ErrReplay3DMapUnknown`.
 func isMapUnknown(err error) bool {
-	msg := err.Error()
-	return strings.Contains(msg, "map identity") || strings.Contains(msg, "no map module")
+	return errors.Is(err, domain.ErrReplay3DMapUnknown)
 }
 
 // matchState rend l'état du match aux deux qualités.

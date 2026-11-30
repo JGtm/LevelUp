@@ -5,10 +5,13 @@ package scene3d
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/llampwall/infinite-theater-3d/theater"
 
 	"levelup/go-api/internal/domain"
 )
@@ -98,5 +101,22 @@ func TestAvecEtiquetteLesCommandesDePreparationRendentDesEtatsDeDomaine(t *testi
 	}
 	if err := h.Register(context.Background(), "2533274800000001", domain.Replay3DMatch{ID: "pas-un-match"}); err == nil {
 		t.Error("Register d'un identifiant invalide doit échouer")
+	}
+}
+
+// Le refus d'une carte inconnue, typé par la scène, devient l'erreur de domaine que le service lit ; un autre
+// échec passe tel quel, et le message de la scène reste dans l'erreur pour le journal.
+func TestAvecEtiquetteRegisterRangeLaCarteInconnueSousLErreurDeDomaine(t *testing.T) {
+	refus := fmt.Errorf("register m00: %w", theater.ErrMapUnknown)
+	got := registerError(refus)
+	if !errors.Is(got, domain.ErrReplay3DMapUnknown) || !errors.Is(got, theater.ErrMapUnknown) {
+		t.Errorf("carte inconnue = %v : attendu l'erreur de domaine et la cause de la scène", got)
+	}
+	autre := errors.New("register m00: match data: timeout")
+	if got := registerError(autre); got != autre || errors.Is(got, domain.ErrReplay3DMapUnknown) {
+		t.Errorf("un autre échec doit passer tel quel : %v", got)
+	}
+	if registerError(nil) != nil {
+		t.Error("registerError(nil) doit rendre nil")
 	}
 }

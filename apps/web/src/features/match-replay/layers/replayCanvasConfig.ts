@@ -78,3 +78,11 @@ export const EMPTY_PLAYERS: ReplayPlayer[] = []
  * Référence stable, pour ne pas remémoïser la frise à chaque rendu.
  */
 export const NO_VIEWPOINT_SELECT = (): void => {}
+
+/**
+ * LA TOILE 2D EN MINI-CARTE DE LA VUE 3D (D-34) : la même toile, réduite dans le coin bas gauche de la scène, sur la
+ * même horloge. Environ 22 % de la largeur, écartée des bords (marges de l'échelle d'espacement) ; la hauteur suit les
+ * proportions de la carte. Au-dessus de la scène (`z-10`), sous les commandes de la scène (`z-20`).
+ */
+export const MINIMAP_CLASS = 'absolute bottom-3 left-3 z-10 w-[22%] rounded-md border border-border shadow-sm'
+export const MINIMAP_STYLE = { height: 'auto', objectFit: 'contain' } as const

@@ -133,4 +133,92 @@ describe('Replay3DSection', () => {
     renderWithProviders(<Replay3DSection />)
     expect(await screen.findByText(/lecteur 3D n'est pas inclus/)).toBeInTheDocument()
   })
+
+  describe('fichiers 3D construits', () => {
+    const GO = 2 ** 30
+    const DESKTOP = {
+      maps: [
+        { map_key: 'carte-a', name: 'Carte A', bytes: 3 * GO },
+        { map_key: 'carte-b', name: 'Carte B', bytes: 2 * GO },
+      ],
+      maps_bytes: 5 * GO,
+      libraries_bytes: 2.5 * GO,
+      free_bytes: 80 * GO,
+    }
+    const ACTIF = { etat: 'actif', deploy: JEU, jeu_trouve: true }
+
+    it('montre la place des éléments communs, des cartes sur le plafond et l’espace libre, avec « Libérer l’espace »', async () => {
+      serveReplay3D({ state: ACTIF, desktop: DESKTOP })
+      renderWithProviders(<Replay3DSection />)
+      const bloc = await screen.findByTestId('replay3d-usage')
+      expect(bloc).toHaveTextContent('Éléments communs (jamais supprimés)')
+      expect(bloc).toHaveTextContent('2.5 Go')
+      expect(bloc).toHaveTextContent('5 Go / 20 Go')
+      expect(bloc).toHaveTextContent('80 Go')
+      expect(screen.getByRole('button', { name: "Libérer l'espace" })).toBeInTheDocument()
+      expect(screen.queryByText('Aucun fichier 3D construit pour le moment.')).not.toBeInTheDocument()
+    })
+
+    it('dit le dépassement du plafond', async () => {
+      serveReplay3D({ state: ACTIF, desktop: { ...DESKTOP, over_cap_bytes: 4 * GO } })
+      renderWithProviders(<Replay3DSection />)
+      expect(await screen.findByText(/Au-dessus du plafond : 4 Go/)).toBeInTheDocument()
+    })
+
+    it('« Libérer l’espace » appelle la purge et affiche son message', async () => {
+      const fake = serveReplay3D({ state: ACTIF, desktop: DESKTOP })
+      renderWithProviders(<Replay3DSection />)
+      fireEvent.click(await screen.findByRole('button', { name: "Libérer l'espace" }))
+      expect(await screen.findByText('Place libérée.')).toBeInTheDocument()
+      expect(fake.purges).toEqual([{}])
+    })
+
+    it('éléments communs seuls : la place se lit, mais aucun bouton « Libérer l’espace » (rien à retirer)', async () => {
+      serveReplay3D({ state: ACTIF, desktop: { libraries_bytes: GO } })
+      renderWithProviders(<Replay3DSection />)
+      await screen.findByTestId('replay3d-usage')
+      expect(screen.queryByRole('button', { name: "Libérer l'espace" })).not.toBeInTheDocument()
+    })
+
+    it('désactiver avec des cartes construites demande s’il faut supprimer les fichiers, sans rien écrire avant la réponse', async () => {
+      const fake = serveReplay3D({ state: ACTIF, desktop: DESKTOP })
+      renderWithProviders(<Replay3DSection />)
+      await screen.findByTestId('replay3d-usage')
+      fireEvent.click(toggleButton())
+      expect(await screen.findByText('Supprimer aussi les fichiers 3D ?')).toBeInTheDocument()
+      expect(fake.patches).toEqual([])
+      expect(fake.purges).toEqual([])
+    })
+
+    it('« Supprimer les fichiers » retire chaque carte puis désactive', async () => {
+      const fake = serveReplay3D({ state: ACTIF, desktop: DESKTOP })
+      renderWithProviders(<Replay3DSection />)
+      await screen.findByTestId('replay3d-usage')
+      fireEvent.click(toggleButton())
+      fireEvent.click(await screen.findByRole('button', { name: 'Supprimer les fichiers' }))
+      await waitFor(() => expect(fake.patches).toEqual([{ etat: 'refuse' }]))
+      expect(fake.purges).toEqual([{ map_key: 'carte-a' }, { map_key: 'carte-b' }])
+    })
+
+    it('« Les garder » désactive sans rien supprimer', async () => {
+      const fake = serveReplay3D({ state: ACTIF, desktop: DESKTOP })
+      renderWithProviders(<Replay3DSection />)
+      await screen.findByTestId('replay3d-usage')
+      fireEvent.click(toggleButton())
+      fireEvent.click(await screen.findByRole('button', { name: 'Les garder' }))
+      await waitFor(() => expect(fake.patches).toEqual([{ etat: 'refuse' }]))
+      expect(fake.purges).toEqual([])
+    })
+
+    it('« Annuler » laisse le rejeu 3D activé', async () => {
+      const fake = serveReplay3D({ state: ACTIF, desktop: DESKTOP })
+      renderWithProviders(<Replay3DSection />)
+      await screen.findByTestId('replay3d-usage')
+      fireEvent.click(toggleButton())
+      fireEvent.click(await screen.findByRole('button', { name: 'Annuler' }))
+      await waitFor(() => expect(screen.queryByText('Supprimer aussi les fichiers 3D ?')).not.toBeInTheDocument())
+      expect(fake.patches).toEqual([])
+      expect(screen.getByText('Activé')).toBeInTheDocument()
+    })
+  })
 })

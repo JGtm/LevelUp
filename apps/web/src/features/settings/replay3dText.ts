@@ -43,6 +43,17 @@ export interface Replay3DText {
   filesEmptyTitle: string
   filesEmpty: string
   sceneAbsent: string
+  usageLibraries: string
+  usageMaps: string
+  usageFree: string
+  usageOverCap: string
+  freeSpace: string
+  freeing: string
+  deactivateTitle: string
+  deactivateBody: string
+  deleteFiles: string
+  keepFiles: string
+  cancelDeactivate: string
   wizardSummaryOn: string
   wizardSummaryOff: string
 }
@@ -83,6 +94,18 @@ const FR: Replay3DText = {
   filesEmptyTitle: 'Fichiers 3D',
   filesEmpty: 'Aucun fichier 3D construit pour le moment.',
   sceneAbsent: "Le lecteur 3D n'est pas inclus dans cette version de l'application.",
+  usageLibraries: 'Éléments communs (jamais supprimés)',
+  usageMaps: 'Cartes et calques',
+  usageFree: 'Espace libre du disque',
+  usageOverCap: 'Au-dessus du plafond : {size}. Les cartes les plus anciennes seront retirées.',
+  freeSpace: "Libérer l'espace",
+  freeing: 'Libération en cours…',
+  deactivateTitle: 'Supprimer aussi les fichiers 3D ?',
+  deactivateBody:
+    'Les cartes et les calques construits occupent {size}. Les éléments communs sont gardés. Les supprimer libère la place ; les garder évite de les reconstruire si le rejeu 3D est réactivé.',
+  deleteFiles: 'Supprimer les fichiers',
+  keepFiles: 'Les garder',
+  cancelDeactivate: 'Annuler',
   wizardSummaryOn: 'Rejeu 3D activé.',
   wizardSummaryOff: 'Rejeu 3D désactivé. Il peut être activé plus tard dans les réglages, onglet Jeux.',
 }
@@ -122,6 +145,18 @@ const EN: Replay3DText = {
   filesEmptyTitle: '3D files',
   filesEmpty: 'No 3D files built yet.',
   sceneAbsent: 'The 3D player is not included in this version of the application.',
+  usageLibraries: 'Shared elements (never deleted)',
+  usageMaps: 'Maps and layers',
+  usageFree: 'Free disk space',
+  usageOverCap: 'Over the limit: {size}. The oldest maps will be removed.',
+  freeSpace: 'Free up space',
+  freeing: 'Freeing up space…',
+  deactivateTitle: 'Also delete the 3D files?',
+  deactivateBody:
+    'The built maps and layers take {size}. The shared elements are kept. Deleting them frees the space; keeping them avoids rebuilding if 3D replay is turned back on.',
+  deleteFiles: 'Delete the files',
+  keepFiles: 'Keep them',
+  cancelDeactivate: 'Cancel',
   wizardSummaryOn: '3D replay is on.',
   wizardSummaryOff: '3D replay is off. It can be turned on later in the settings, Games tab.',
 }

@@ -22,7 +22,7 @@ const MAX_PARAMS = 5
 const MAX_CODE_LINES = 80
 
 /** Valeurs mesurées à la clôture de E.11 : ne font que descendre. */
-const PLAFOND_PARAMETRES = 44
+const PLAFOND_PARAMETRES = 43
 const PLAFOND_LONGUEUR = 236
 
 interface FunctionHit {

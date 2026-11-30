@@ -36,6 +36,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
 import { buildCaptureFilename, captureCanvasImage, triggerDownload } from './replayCapture'
+import { capture3dImage, readTagPaint, type Scene3dExportTarget } from './export3dFrames'
 import {
   CAPTURE_FPS,
   canRecordCanvas,
@@ -109,6 +110,12 @@ export interface ReplayCaptureOptions {
   soundOn?: boolean
   /** Le palier de zoom de l'écran, pour le choix du cadrage de l'export (cf. `useReplayExport`). */
   zoomLevel?: number
+  /**
+   * LA VUE 3D EST À L'ÉCRAN (D-17) : l'image et le clip viennent de la scène (`export3dFrames`), jamais de la toile 2D,
+   * qui n'est alors que la mini-carte. Absent ou `null` : la 2D, comme avant. L'enregistrement en temps réel n'existe
+   * pas en 3D : la scène se rend image par image, sa toile n'est pas lue par l'hôte.
+   */
+  scene3d?: Scene3dExportTarget | null
 }
 
 /** Ce que la barre de lecture reçoit (même forme que `ReplaySound` : un objet, pas des props). */
@@ -182,10 +189,8 @@ function openRecording(
 }
 
 /** Sous-hook : la capture d'image. Rien d'asynchrone à tenir, donc pas d'état. */
-function useImageCapture(
-  canvasRef: RefObject<HTMLCanvasElement | null>,
-  filenameFor: FilenameFor,
-): () => void {
+function useImageCapture(o: ReplayCaptureOptions, filenameFor: FilenameFor): () => void {
+  const { canvasRef, doc, frameRef, scene3d } = o
   return useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -193,12 +198,14 @@ function useImageCapture(
     // courir pendant ce temps. Nommer après rendrait un fichier daté d'un instant qui n'est
     // pas celui qu'il montre.
     const filename = filenameFor('png')
-    void captureCanvasImage(canvas).then((blob) => {
+    // EN 3D, L'IMAGE EST CELLE DE LA SCÈNE ; la toile 2D n'est que sa mini-carte.
+    const pending = scene3d ? capture3dImage(scene3d, doc, frameRef.current, readTagPaint()) : captureCanvasImage(canvas)
+    void pending.then((blob) => {
       // Pas de blob = toile vierge ou encodage refusé : rien à remettre. Un fichier vide
       // serait pire que pas de fichier (cf. `captureCanvasImage`).
       if (blob) triggerDownload(blob, filename)
     })
-  }, [canvasRef, filenameFor])
+  }, [canvasRef, doc, frameRef, scene3d, filenameFor])
 }
 
 /** Sous-hook : l'enregistrement vidéo, son état, et ses trois sorties (cf. l'en-tête). */
@@ -213,7 +220,7 @@ function useVideoRecording(
   // l'enregistreur, pas déposer un fichier que plus personne n'attend.
   const liveRef = useRef(true)
   // La capacité ne dépend que du navigateur : elle ne change pas d'un rendu à l'autre.
-  const supported = useMemo(() => canRecordCanvas(), [])
+  const supported = useMemo(() => canRecordCanvas() && !o.scene3d, [o.scene3d])
 
   const stop = useCallback(() => {
     const recorder = recorderRef.current
@@ -267,14 +274,14 @@ function useVideoRecording(
 }
 
 export function useReplayCapture(o: ReplayCaptureOptions): ReplayCapture {
-  const { canvasRef, doc, frameRef } = o
+  const { doc, frameRef } = o
   // L'INSTANT SE LIT AU MOMENT DU NOMMAGE, jamais au rendu : image et vidéo partagent la même
   // règle de nom (décision 8), et c'est la seule chose qu'elles ont réellement en commun.
   const filenameFor = useCallback<FilenameFor>(
     (ext) => buildCaptureFilename(doc.matchId, frameToMs(frameRef.current, doc), ext, new Date()),
     [doc, frameRef],
   )
-  const captureImage = useImageCapture(canvasRef, filenameFor)
+  const captureImage = useImageCapture(o, filenameFor)
   const video = useVideoRecording(o, filenameFor)
   const videoExport = useExportSeam(o)
 
@@ -334,6 +341,7 @@ function useExportSeam(o: ReplayCaptureOptions): ReplayExport | null {
     soundVolume: o.soundVolume,
     soundOn: o.soundOn,
     zoomLevel: o.zoomLevel,
+    scene3d: o.scene3d ?? null,
   })
   return redraw ? exportable : null
 }
