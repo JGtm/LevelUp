@@ -94,7 +94,6 @@ const (
 // indexMatch est un match enregistré auprès de la scène.
 type indexMatch struct {
 	TitleSlug  string       `json:"title_slug"`
-	MapName    string       `json:"map_name,omitempty"`
 	Registered bool         `json:"registered"`
 	LastOpened time.Time    `json:"last_opened,omitzero"`
 	Standard   indexQuality `json:"standard"`
@@ -224,14 +223,10 @@ func (h *hosted) noteQuality(ctx context.Context, it queueItem, st indexQuality)
 }
 
 // markRegistered note que la scène a enregistré le match.
-func (h *hosted) markRegistered(ctx context.Context, it queueItem, mapName string) {
+func (h *hosted) markRegistered(ctx context.Context, it queueItem) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	m := h.matchLocked(it.MatchID, it.TitleSlug)
-	m.Registered = true
-	if mapName != "" {
-		m.MapName = mapName
-	}
+	h.matchLocked(it.MatchID, it.TitleSlug).Registered = true
 	h.persistIndexLocked(ctx)
 }
 

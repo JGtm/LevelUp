@@ -5,6 +5,7 @@ package replay3d_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"levelup/go-api/internal/domain"
@@ -73,7 +74,7 @@ func TestElementsCommuns_RefusLuParUnRejeu(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Standard.State != domain.Replay3DBuildNoSpace || st.Standard.MissingBytes != gib {
+	if st.Standard.State != domain.Replay3DBuildNoSpace || !strings.Contains(st.Standard.Message, "il manque 1,0 Go") {
 		t.Errorf("état = %+v", st.Standard)
 	}
 	if got := h.registered(); len(got) != 0 {

@@ -185,34 +185,39 @@ func (s *Service) removeMap(ctx context.Context, h *hosted, u domain.Replay3DUsa
 	return freed, nil
 }
 
+// purged est ce qu'une libération a retiré : la place rendue et le nombre de cartes retirées.
+type purged struct {
+	freed   int64
+	removed int
+}
+
 // purge libère de la place à la demande du joueur : une carte, les fichiers d'un match, ou, sans précision, les
 // cartes ouvertes il y a le plus longtemps jusqu'à retrouver la place d'une construction Standard.
-func (s *Service) purge(ctx context.Context, h *hosted, req domain.Replay3DPurgeRequest) (domain.Replay3DPurgeResult, error) {
+func (s *Service) purge(ctx context.Context, h *hosted, req domain.Replay3DPurgeRequest) (purged, error) {
 	defer h.invalidateUsage()
 	switch {
 	case req.MapKey != "":
 		u, _ := s.measure(ctx, h, true)
 		freed, err := s.removeMap(ctx, h, u, req.MapKey)
-		return s.purgeResult(ctx, h, freed, 1, err)
+		return purged{freed: freed, removed: 1}, err
 	case req.MatchID != "":
 		freed, err := h.scene.RemoveMatch(req.MatchID)
 		if err == nil {
 			h.markUnregistered(ctx, req.MatchID)
 		}
-		return s.purgeResult(ctx, h, freed, 0, err)
+		return purged{freed: freed}, err
 	}
 	return s.purgeOldest(ctx, h)
 }
 
 // purgeOldest retire les cartes, la plus anciennement ouverte d'abord, jusqu'à ce que la garde d'espace accepte une
 // construction Standard. Une carte en construction est sautée.
-func (s *Service) purgeOldest(ctx context.Context, h *hosted) (domain.Replay3DPurgeResult, error) {
+func (s *Service) purgeOldest(ctx context.Context, h *hosted) (purged, error) {
 	u, ok := s.measure(ctx, h, true)
 	if !ok {
-		return domain.Replay3DPurgeResult{}, errors.New("replay3d: usage unreadable")
+		return purged{}, errors.New("replay3d: usage unreadable")
 	}
-	var freed int64
-	removed := 0
+	var out purged
 	for _, key := range replay3dcache.PlanEviction(h.mapEntries(u, ""), 0, "").Keys {
 		if d, checked := s.spaceDecision(ctx, h, domain.Replay3DQualityStandard); checked && d.Allowed {
 			break
@@ -222,19 +227,8 @@ func (s *Service) purgeOldest(ctx context.Context, h *hosted) (domain.Replay3DPu
 			slog.WarnContext(ctx, "replay3d: carte non retirée par la libération", "map_key", key, "err", err)
 			continue
 		}
-		freed += n
-		removed++
+		out.freed += n
+		out.removed++
 	}
-	return s.purgeResult(ctx, h, freed, removed, nil)
-}
-
-// purgeResult compose la réponse de la libération.
-func (s *Service) purgeResult(ctx context.Context, h *hosted, freed int64, removed int, err error) (domain.Replay3DPurgeResult, error) {
-	if err != nil {
-		return domain.Replay3DPurgeResult{}, err
-	}
-	d, checked := s.spaceDecision(ctx, h, domain.Replay3DQualityStandard)
-	res := domain.Replay3DPurgeResult{FreedBytes: freed, RemovedMaps: removed, Satisfied: !checked || d.Allowed}
-	res.Message = purgeMessage(ctx, freed, removed)
-	return res, nil
+	return out, nil
 }

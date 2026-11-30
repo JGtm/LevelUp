@@ -33,9 +33,6 @@ export type Replay3DBuildState =
   | 'failed'
   | 'no_space'
 
-/** Raison d'un échec (état `failed` seulement). */
-export type Replay3DFailureReason = 'map_unknown' | 'game_files_missing' | 'build_failed' | 'film_missing'
-
 /** L'état d'un match pour une qualité. */
 export interface Replay3DQualityState {
   state: Replay3DBuildState
@@ -47,11 +44,8 @@ export interface Replay3DQualityState {
   progress: number
   /** La file automatique attend la fin de la partie en cours. */
   waiting_for_game: boolean
-  reason?: Replay3DFailureReason
   /** Un nouvel essai peut aboutir (état `failed` seulement). */
   retryable: boolean
-  /** Place qui manque sur le disque, en octets (état `no_space` seulement). */
-  missing_bytes: number
   /** Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte. */
   message: string
 }

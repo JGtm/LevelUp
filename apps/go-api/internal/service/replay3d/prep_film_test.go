@@ -51,7 +51,7 @@ func TestFilmAbsent_LaPreparationReprendQuandLeFilmArrive(t *testing.T) {
 	eventually(t, "attente du film", func() bool { return a.reads.Load() >= 2 })
 	st := h.state("m00").Standard
 	want := i18n.Msg(i18n.FromContext(context.Background()), "replay3d.failed.film_missing", nil)
-	if st.State != domain.Replay3DBuildFailed || st.Reason != domain.Replay3DReasonFilmMissing || !st.Retryable || st.Message != want {
+	if st.State != domain.Replay3DBuildFailed || !st.Retryable || st.Message != want {
 		t.Errorf("pendant l'attente : %+v", st)
 	}
 	if got := h.registered(); len(got) != 0 {
@@ -83,7 +83,8 @@ func TestFilmAbsent_LaRepriseEstBornee(t *testing.T) {
 	if n := a.reads.Load(); n != 4 {
 		t.Errorf("lectures du film = %d, attendu 1 + 3 reprises", n)
 	}
-	if st := h.state("m00").Standard; !st.Retryable || st.Reason != domain.Replay3DReasonFilmMissing {
+	final := i18n.Msg(i18n.FromContext(context.Background()), "replay3d.failed.film_missing_final", nil)
+	if st := h.state("m00").Standard; !st.Retryable || st.Message != final {
 		t.Errorf("état final = %+v", st)
 	}
 }
@@ -100,7 +101,8 @@ func TestFilmAbsent_ReessayerNAttendPasLeDelai(t *testing.T) {
 
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
 	eventually(t, "première lecture", func() bool { return a.reads.Load() == 1 })
-	eventually(t, "en attente", func() bool { return h.state("m00").Standard.Reason == domain.Replay3DReasonFilmMissing })
+	waiting := i18n.Msg(i18n.FromContext(context.Background()), "replay3d.failed.film_missing", nil)
+	eventually(t, "en attente", func() bool { return h.state("m00").Standard.Message == waiting })
 
 	a.present.Store(true)
 	if _, err := h.s.Prepare(context.Background(), h.ref("m00"), domain.Replay3DQualityStandard); err != nil {

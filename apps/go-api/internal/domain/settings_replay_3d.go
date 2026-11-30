@@ -60,8 +60,6 @@ type Replay3DStatus struct {
 	Replay3DSettings
 	// DefaultDir : l'emplacement des fichiers 3D quand `dossier` est vide.
 	DefaultDir string `json:"dossier_defaut" doc:"Emplacement des fichiers 3D quand le réglage est vide."`
-	// EffectiveDir : le dossier que le processus utilise en ce moment.
-	EffectiveDir string `json:"dossier_effectif" doc:"Dossier des fichiers 3D utilisé par le serveur en ce moment."`
 	// GameFound : `deploy` désigne, à l'instant de la lecture, une racine deploy valide.
 	GameFound bool `json:"jeu_trouve" doc:"Vrai quand le dossier du jeu enregistré existe et contient les cartes de Halo Infinite."`
 	// SceneCompiled : la scène 3D est compilée dans ce serveur (build de bureau avec l'étiquette scene3d).

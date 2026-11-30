@@ -39,7 +39,7 @@ const (
 	Replay3DStepBuilding    = "building"
 )
 
-// Raisons d'un échec (`Replay3DQualityState.Reason`).
+// Raisons d'un échec : elles fixent le texte que la page affiche (`Replay3DQualityState.Message`) et ne se servent pas.
 const (
 	// Replay3DReasonMapUnknown : la scène ne reconnaît pas la carte du match (définitif).
 	Replay3DReasonMapUnknown = "map_unknown"
@@ -68,9 +68,7 @@ type Replay3DQualityState struct {
 	Step           string  `json:"step,omitempty" enum:"registering,building" doc:"Étape en cours (état building seulement)."`
 	Progress       float64 `json:"progress" doc:"Avancement de la construction, de 0 à 1 (étape building seulement)."`
 	WaitingForGame bool    `json:"waiting_for_game" doc:"La file automatique attend la fin de la partie en cours."`
-	Reason         string  `json:"reason,omitempty" enum:"map_unknown,game_files_missing,build_failed,film_missing" doc:"Raison de l'échec (état failed seulement)."`
 	Retryable      bool    `json:"retryable" doc:"Un nouvel essai peut aboutir (état failed seulement)."`
-	MissingBytes   int64   `json:"missing_bytes" doc:"Place qui manque sur le disque, en octets (état no_space seulement)."`
 	Message        string  `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte."`
 }
 
@@ -87,44 +85,25 @@ type Replay3DPrepareRequest struct {
 
 // Replay3DLibrariesState : l'état des bibliothèques communes (armes, armures, bras, peintures).
 type Replay3DLibrariesState struct {
-	State    string  `json:"state" enum:"unavailable,absent,queued,building,ready,outdated,failed,no_space" doc:"État de la première construction des bibliothèques communes."`
-	Progress float64 `json:"progress" doc:"Avancement, de 0 à 1."`
-	Message  string  `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte."`
-}
-
-// Replay3DQueueItem : une demande de la file de LevelUp.
-type Replay3DQueueItem struct {
-	TitleSlug string `json:"title_slug" doc:"Titre du match."`
-	MatchID   string `json:"match_id" doc:"Identifiant complet du match."`
-	Quality   string `json:"quality" enum:"standard,high" doc:"Qualité demandée."`
-	Position  int    `json:"position" doc:"Rang dans la file (1 = le suivant) ; 0 pour la demande en cours."`
-	Requested bool   `json:"requested" doc:"Demande du joueur (passe devant la préparation automatique)."`
-	Active    bool   `json:"active" doc:"Demande en cours de traitement."`
+	State   string `json:"state" enum:"unavailable,absent,queued,building,ready,outdated,failed,no_space" doc:"État de la première construction des bibliothèques communes."`
+	Message string `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte."`
 }
 
 // Replay3DMapEntry : une carte construite que « Libérer l'espace » peut retirer.
 type Replay3DMapEntry struct {
-	MapKey     string `json:"map_key" doc:"Clé de la carte dans le dossier des fichiers 3D."`
-	Name       string `json:"name" doc:"Nom de la carte quand un match enregistré le porte ; vide sinon."`
-	Bytes      int64  `json:"bytes" doc:"Place occupée par la carte et les calques de ses matchs, en octets."`
-	LastOpened string `json:"last_opened,omitempty" doc:"Dernière ouverture d'un rejeu sur cette carte (RFC 3339) ; absent si inconnue."`
+	MapKey string `json:"map_key" doc:"Clé de la carte dans le dossier des fichiers 3D."`
 }
 
 // Replay3DDesktopState : l'état d'ensemble de la préparation 3D, pour l'onglet Jeux.
 type Replay3DDesktopState struct {
-	Enabled        bool                   `json:"enabled" doc:"La scène 3D est ouverte dans ce processus."`
 	Libraries      Replay3DLibrariesState `json:"libraries" doc:"État des bibliothèques communes."`
 	QueueLength    int                    `json:"queue_length" doc:"Demandes en file, demande en cours comprise."`
-	ActiveMatchID  string                 `json:"active_match_id,omitempty" doc:"Match en cours de préparation ; absent sinon."`
-	WaitingForGame bool                   `json:"waiting_for_game" doc:"La file automatique attend la fin de la partie en cours."`
-	Queue          []Replay3DQueueItem    `json:"queue" doc:"La file, dans l'ordre de traitement."`
 	Maps           []Replay3DMapEntry     `json:"maps" doc:"Cartes construites, la plus anciennement ouverte d'abord."`
 	MapsBytes      int64                  `json:"maps_bytes" doc:"Place des cartes et des calques de leurs matchs, en octets."`
 	OverCapBytes   int64                  `json:"over_cap_bytes" doc:"Place des cartes au-dessus du plafond, en octets ; zéro quand le plafond est tenu."`
 	LibrariesBytes int64                  `json:"libraries_bytes" doc:"Place des bibliothèques communes, jamais supprimées, en octets."`
 	CapBytes       int64                  `json:"cap_bytes" doc:"Plafond du cache des cartes, en octets."`
 	FreeBytes      int64                  `json:"free_bytes" doc:"Espace libre du disque qui porte le dossier des fichiers 3D, en octets."`
-	MinFreeBytes   int64                  `json:"min_free_bytes" doc:"Espace à garder libre après une construction, en octets."`
 }
 
 // Replay3DPurgeRequest : le corps de POST /desktop/replay-3d/purge. Sans clé, la purge retire les cartes les
@@ -136,10 +115,7 @@ type Replay3DPurgeRequest struct {
 
 // Replay3DPurgeResult : la réponse de la purge.
 type Replay3DPurgeResult struct {
-	FreedBytes  int64  `json:"freed_bytes" doc:"Place libérée, en octets."`
-	RemovedMaps int    `json:"removed_maps" doc:"Nombre de cartes retirées."`
-	Satisfied   bool   `json:"satisfied" doc:"La place d'une construction est retrouvée."`
-	Message     string `json:"message" doc:"Texte à afficher, dans la langue de la requête."`
+	Message string `json:"message" doc:"Texte à afficher, dans la langue de la requête."`
 }
 
 // Erreurs de la préparation 3D ; leur identité fixe le code d'API que les handlers rendent.

@@ -147,14 +147,14 @@ func (s *Service) noSpaceState(ctx context.Context, h *hosted, quality string, l
 
 func noSpaceStateOf(loc i18n.Locale, missing int64) domain.Replay3DQualityState {
 	return domain.Replay3DQualityState{
-		State: domain.Replay3DBuildNoSpace, MissingBytes: missing,
+		State:   domain.Replay3DBuildNoSpace,
 		Message: i18n.Msg(loc, "replay3d.no_space", i18n.Params{"size": sizeText(loc, missing)}),
 	}
 }
 
 // failedState rend un échec avec son texte : trois causes définitives ou réessayables, un texte chacune.
 func failedState(loc i18n.Locale, reason string, retryable bool) domain.Replay3DQualityState {
-	st := domain.Replay3DQualityState{State: domain.Replay3DBuildFailed, Reason: reason, Retryable: retryable}
+	st := domain.Replay3DQualityState{State: domain.Replay3DBuildFailed, Retryable: retryable}
 	switch reason {
 	case domain.Replay3DReasonMapUnknown:
 		st.Message = i18n.Msg(loc, "replay3d.failed.map_unknown", nil)
@@ -172,7 +172,7 @@ func failedState(loc i18n.Locale, reason string, retryable bool) domain.Replay3D
 // réessayable : la page offre « Réessayer », qui rend la main tout de suite, et dit que la préparation reprendra seule.
 func filmWaitingState(loc i18n.Locale) domain.Replay3DQualityState {
 	return domain.Replay3DQualityState{
-		State: domain.Replay3DBuildFailed, Reason: domain.Replay3DReasonFilmMissing, Retryable: true,
+		State: domain.Replay3DBuildFailed, Retryable: true,
 		Message: i18n.Msg(loc, "replay3d.failed.film_missing", nil),
 	}
 }
@@ -206,13 +206,12 @@ func purgeMessage(ctx context.Context, freed int64, removed int) string {
 
 // librariesState rend l'état des bibliothèques communes.
 func librariesState(loc i18n.Locale, sc domain.Replay3DBuildStatus) domain.Replay3DLibrariesState {
-	st := domain.Replay3DLibrariesState{State: sc.State, Progress: sc.Progress}
+	st := domain.Replay3DLibrariesState{State: sc.State}
 	switch sc.State {
 	case domain.Replay3DBuildBuilding, domain.Replay3DBuildQueued:
 		st.State = domain.Replay3DLibrariesBuilding
 		st.Message = i18n.Msg(loc, "replay3d.libraries.building", i18n.Params{"percent": percent(sc.Progress)})
 	case domain.Replay3DBuildReady:
-		st.Progress = 1
 		st.Message = i18n.Msg(loc, "replay3d.libraries.ready", nil)
 	case domain.Replay3DBuildFailed:
 		st.Message = i18n.Msg(loc, "replay3d.libraries.failed", nil)

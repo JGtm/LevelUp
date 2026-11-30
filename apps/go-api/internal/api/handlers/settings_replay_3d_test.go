@@ -76,8 +76,8 @@ func TestReplay3D_EtatParDefaut(t *testing.T) {
 	if st.State != domain.Replay3DStateNotAsked || st.Deploy != "" || st.CacheCap != domain.Replay3DDefaultCapBytes || st.GameFound {
 		t.Errorf("défauts = %+v", st)
 	}
-	if want := filepath.Join(root, "data", "cache", "replay3d"); st.DefaultDir != want || st.EffectiveDir != want {
-		t.Errorf("dossiers = %q / %q, attendu %q", st.DefaultDir, st.EffectiveDir, want)
+	if want := filepath.Join(root, "data", "cache", "replay3d"); st.DefaultDir != want || titlePkg.NewPathResolver(root).Replay3DRoot() != want {
+		t.Errorf("dossier par défaut = %q, dossier effectif = %q, attendu %q", st.DefaultDir, titlePkg.NewPathResolver(root).Replay3DRoot(), want)
 	}
 	if !st.SceneCompiled {
 		t.Errorf("scene_compilee = false, attendu le drapeau du câblage")
@@ -154,19 +154,20 @@ func TestReplay3D_Refus400(t *testing.T) {
 }
 
 func TestReplay3D_DossierPrisACHaud(t *testing.T) {
-	f, _ := newReplay3DFixture(t, gameInstallCaps)
+	f, root := newReplay3DFixture(t, gameInstallCaps)
+	effectif := func() string { return titlePkg.NewPathResolver(root).Replay3DRoot() }
 	cible := filepath.Join(t.TempDir(), "fichiers3d")
 	if w := f.patch(t, map[string]any{"replay_3d": map[string]any{"dossier": cible}}); w.Code != http.StatusOK {
 		t.Fatalf("dossier : %d %s", w.Code, w.Body.String())
 	}
-	if st := f.status(t); st.Dir != cible || st.EffectiveDir != cible {
-		t.Errorf("dossier = %q, effectif = %q, attendu %q (sans redémarrage)", st.Dir, st.EffectiveDir, cible)
+	if st := f.status(t); st.Dir != cible || effectif() != cible {
+		t.Errorf("dossier = %q, effectif = %q, attendu %q (sans redémarrage)", st.Dir, effectif(), cible)
 	}
 	if w := f.patch(t, map[string]any{"replay_3d": map[string]any{"dossier": ""}}); w.Code != http.StatusOK {
 		t.Fatalf("retour au défaut : %d %s", w.Code, w.Body.String())
 	}
-	if st := f.status(t); st.EffectiveDir != st.DefaultDir {
-		t.Errorf("effectif = %q, attendu le défaut %q", st.EffectiveDir, st.DefaultDir)
+	if st := f.status(t); effectif() != st.DefaultDir {
+		t.Errorf("effectif = %q, attendu le défaut %q", effectif(), st.DefaultDir)
 	}
 }
 

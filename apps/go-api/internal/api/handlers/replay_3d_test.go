@@ -129,10 +129,10 @@ func TestReplay3D_DemandeEtAnnulationTransmettentLaQualite(t *testing.T) {
 // Un refus d'espace est un état rendu en 200, jamais une erreur.
 func TestReplay3D_PlaceInsuffisanteRendue200(t *testing.T) {
 	c := &controle3D{state: domain.Replay3DMatchState{
-		Standard: domain.Replay3DQualityState{State: domain.Replay3DBuildNoSpace, MissingBytes: 2 << 30, Message: "Place insuffisante"},
+		Standard: domain.Replay3DQualityState{State: domain.Replay3DBuildNoSpace, Message: "Place insuffisante"},
 	}}
 	w := call(routeur3D(c, documentFixe{}, true, "2533"), http.MethodPost, "/players/jgtm/matches/"+match3D+"/replay/3d/prepare", `{"quality":"standard"}`)
-	if w.Code != http.StatusOK || !bytes.Contains(w.Body.Bytes(), []byte(`"missing_bytes":2147483648`)) {
+	if w.Code != http.StatusOK || !bytes.Contains(w.Body.Bytes(), []byte(`"state":"no_space"`)) {
 		t.Errorf("%d %s", w.Code, w.Body.String())
 	}
 }
@@ -193,16 +193,16 @@ func TestReplay3D_Document(t *testing.T) {
 
 func TestDesktopReplay3D_EtatEtLiberation(t *testing.T) {
 	c := &controle3D{
-		desktop:  domain.Replay3DDesktopState{Enabled: true, CapBytes: 20 << 30, Queue: []domain.Replay3DQueueItem{}, Maps: []domain.Replay3DMapEntry{}},
-		purgeRes: domain.Replay3DPurgeResult{FreedBytes: 1 << 30, RemovedMaps: 1, Satisfied: true, Message: "1,0 Go libérés."},
+		desktop:  domain.Replay3DDesktopState{CapBytes: 20 << 30, Maps: []domain.Replay3DMapEntry{}},
+		purgeRes: domain.Replay3DPurgeResult{Message: "1,0 Go libérés."},
 	}
 	h := routeur3D(c, documentFixe{}, true, "2533")
 	w := call(h, http.MethodGet, "/desktop/replay-3d/state", "")
-	if w.Code != http.StatusOK || !bytes.Contains(w.Body.Bytes(), []byte(`"cap_bytes":21474836480`)) || !bytes.Contains(w.Body.Bytes(), []byte(`"queue":[]`)) {
+	if w.Code != http.StatusOK || !bytes.Contains(w.Body.Bytes(), []byte(`"cap_bytes":21474836480`)) || !bytes.Contains(w.Body.Bytes(), []byte(`"maps":[]`)) {
 		t.Errorf("état : %d %s", w.Code, w.Body.String())
 	}
 	w = call(h, http.MethodPost, "/desktop/replay-3d/purge", `{"map_key":"streets"}`)
-	if w.Code != http.StatusOK || c.purged.MapKey != "streets" || !bytes.Contains(w.Body.Bytes(), []byte(`"removed_maps":1`)) {
+	if w.Code != http.StatusOK || c.purged.MapKey != "streets" || !bytes.Contains(w.Body.Bytes(), []byte(`"message":"1,0 Go libérés."`)) {
 		t.Errorf("libération : %d %s (%+v)", w.Code, w.Body.String(), c.purged)
 	}
 	c.err = domain.ErrReplay3DBuilding

@@ -138,8 +138,8 @@ describe('Replay3DSection', () => {
     const GO = 2 ** 30
     const DESKTOP = {
       maps: [
-        { map_key: 'carte-a', name: 'Carte A', bytes: 3 * GO },
-        { map_key: 'carte-b', name: 'Carte B', bytes: 2 * GO },
+        { map_key: 'carte-a' },
+        { map_key: 'carte-b' },
       ],
       maps_bytes: 5 * GO,
       libraries_bytes: 2.5 * GO,
@@ -161,7 +161,7 @@ describe('Replay3DSection', () => {
 
     it('dit que les éléments communs attendent de la place sur le disque', async () => {
       const message = 'Place insuffisante pour préparer les éléments communs de la 3D : il manque 1,0 Go sur le disque.'
-      serveReplay3D({ state: ACTIF, desktop: { libraries: { state: 'no_space', progress: 0, message } } })
+      serveReplay3D({ state: ACTIF, desktop: { libraries: { state: 'no_space', message } } })
       renderWithProviders(<Replay3DSection />)
       expect(await screen.findByTestId('replay3d-libraries-no-space')).toHaveTextContent(message)
     })

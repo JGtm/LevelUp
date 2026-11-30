@@ -50,7 +50,7 @@ export function serveReplay3D(options: Options = {}): Replay3DServer {
       const key = body.map_key
       const gone = fake.desktop.maps.filter((m) => m.map_key === key || key === undefined)
       fake.desktop = { ...fake.desktop, maps: fake.desktop.maps.filter((m) => !gone.includes(m)) }
-      return HttpResponse.json({ freed_bytes: gone.reduce((n, m) => n + m.bytes, 0), removed_maps: gone.length, satisfied: true, message: 'Place libérée.' })
+      return HttpResponse.json({ message: 'Place libérée.' })
     }),
     http.patch(`${API}/settings`, async ({ request }) => {
       const body = (await request.json()) as { replay_3d?: Record<string, unknown> }

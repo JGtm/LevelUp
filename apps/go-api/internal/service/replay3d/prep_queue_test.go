@@ -81,14 +81,14 @@ func TestEnqueueAuto_BorneDeDix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.QueueLength != 10 || !st.WaitingForGame {
-		t.Fatalf("file = %d (attendu 10), attente de la partie = %v", st.QueueLength, st.WaitingForGame)
+	if st.QueueLength != 10 || !h.state("m00").Standard.WaitingForGame {
+		t.Fatalf("file = %d (attendu 10), attente de la partie = %v", st.QueueLength, h.state("m00").Standard.WaitingForGame)
 	}
 	// Les dates d'entrée sont égales (un seul cycle) : l'ordre où le cycle liste ses matchs décide, les deux
 	// derniers listés, les plus anciens, sortent.
-	for _, it := range st.Queue {
-		if it.MatchID == "m10" || it.MatchID == "m11" {
-			t.Errorf("%s devait sortir de la file", it.MatchID)
+	for _, id := range []string{"m10", "m11"} {
+		if got := h.state(id).Standard.State; got != domain.Replay3DBuildAbsent {
+			t.Errorf("%s devait sortir de la file : %s", id, got)
 		}
 	}
 }
@@ -174,7 +174,7 @@ func TestEnqueueAuto_SansCapaciteOuSansScene(t *testing.T) {
 	h2.b.settings = domain.Replay3DSettings{State: domain.Replay3DStateRefused}
 	h2.start()
 	h2.s.EnqueueAuto(context.Background(), "halo_infinite", "x", []string{"m00"})
-	if st, _ := h2.s.DesktopState(context.Background()); st.Enabled || st.QueueLength != 0 {
+	if st, _ := h2.s.DesktopState(context.Background()); st.Libraries.State != domain.Replay3DBuildUnavailable || st.QueueLength != 0 {
 		t.Fatalf("sans scène : %+v", st)
 	}
 }
@@ -195,7 +195,7 @@ func TestUnEchecNArretePasLaFile(t *testing.T) {
 
 	eventually(t, "m01 prêt", func() bool { return h.state("m01").Standard.State == domain.Replay3DBuildReady })
 	st := h.state("m00").Standard
-	if st.State != domain.Replay3DBuildFailed || st.Reason != domain.Replay3DReasonBuildFailed || !st.Retryable {
+	if st.State != domain.Replay3DBuildFailed || !st.Retryable {
 		t.Errorf("m00 = %+v", st)
 	}
 	if st.Message != "La génération du rejeu 3D a échoué." {
@@ -207,11 +207,11 @@ func TestEchecsDEnregistrement(t *testing.T) {
 	for _, tc := range []struct {
 		nom       string
 		err       error
-		reason    string
+		message   string
 		retryable bool
 	}{
-		{"carte non reconnue", fmt.Errorf("register m00: %w: map identity", domain.ErrReplay3DMapUnknown), domain.Replay3DReasonMapUnknown, false},
-		{"réseau", errors.New("register m00: match data: timeout"), domain.Replay3DReasonBuildFailed, true},
+		{"carte non reconnue", fmt.Errorf("register m00: %w: map identity", domain.ErrReplay3DMapUnknown), "replay3d.failed.map_unknown", false},
+		{"réseau", errors.New("register m00: match data: timeout"), "replay3d.failed.retryable", true},
 	} {
 		t.Run(tc.nom, func(t *testing.T) {
 			h := newHarness(t)
@@ -221,7 +221,7 @@ func TestEchecsDEnregistrement(t *testing.T) {
 			h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
 			eventually(t, "échec noté", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildFailed })
 			st := h.state("m00").Standard
-			if st.Reason != tc.reason || st.Retryable != tc.retryable {
+			if want := i18n.Msg(i18n.FromContext(context.Background()), tc.message, nil); st.Message != want || st.Retryable != tc.retryable {
 				t.Errorf("état = %+v", st)
 			}
 			if strings.Contains(st.Message, "map identity") || strings.Contains(st.Message, "timeout") {
@@ -238,7 +238,8 @@ func TestFilmAbsentDeLArchive(t *testing.T) {
 	h.start()
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
 	eventually(t, "échec noté", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildFailed })
-	if st := h.state("m00").Standard; st.Reason != domain.Replay3DReasonFilmMissing || !st.Retryable {
+	want := i18n.Msg(i18n.FromContext(context.Background()), "replay3d.failed.film_missing", nil)
+	if st := h.state("m00").Standard; st.Message != want || !st.Retryable {
 		t.Errorf("état = %+v", st)
 	}
 	if got := h.registered(); len(got) != 0 {
@@ -309,16 +310,8 @@ func TestEtatEnConstruction(t *testing.T) {
 	if err != nil || en.Standard.Message != "Generating the 3D replay: 64%" {
 		t.Errorf("message en = %q (%v)", en.Standard.Message, err)
 	}
-	if active := h.activeMatch(); active != "m00" {
-		t.Errorf("match actif = %q", active)
-	}
 	h.b.m.setStatus("m00", "standard", domain.Replay3DBuildStatus{State: domain.Replay3DBuildReady})
 	eventually(t, "prêt", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildReady })
-}
-
-func (h *harness) activeMatch() string {
-	st, _ := h.s.DesktopState(context.Background())
-	return st.ActiveMatchID
 }
 
 // Demander un rejeu déjà prêt ne relance aucune construction.
@@ -356,19 +349,14 @@ func TestFilePleine_LePlusAncienSortPasLeNeuf(t *testing.T) {
 
 	h.setClock(t0.Add(101 * time.Hour))
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"neuf"})
-	st, err := h.s.DesktopState(context.Background())
-	if err != nil {
-		t.Fatal(err)
+	if st, err := h.s.DesktopState(context.Background()); err != nil || st.QueueLength != 10 {
+		t.Fatalf("file = %d (%v), attendu 10", st.QueueLength, err)
 	}
-	var queued []string
-	for _, it := range st.Queue {
-		queued = append(queued, it.MatchID)
+	if got := h.state("m00").Standard.State; got != domain.Replay3DBuildAbsent {
+		t.Errorf("le plus ancien (m00) sort de la file : %s", got)
 	}
-	if len(queued) != 10 || !slices.Contains(queued, "neuf") || slices.Contains(queued, "m00") {
-		t.Errorf("file = %v : le plus ancien (m00) sort, le neuf reste", queued)
-	}
-	if queued[0] != "neuf" {
-		t.Errorf("le neuf est le plus récent : file = %v", queued)
+	if neuf := h.state("neuf").Standard; neuf.State != domain.Replay3DBuildQueued || neuf.Position != 1 {
+		t.Errorf("le neuf reste, et passe en premier (le plus récent) : %+v", neuf)
 	}
 }
 
@@ -472,7 +460,7 @@ func TestAnnulationPendantLEnregistrement(t *testing.T) {
 		t.Fatal(err)
 	}
 	if d, _ := h.s.DesktopState(context.Background()); d.QueueLength != 2 {
-		t.Fatalf("file = %d, attendu la demande annulée en cours et la nouvelle : %+v", d.QueueLength, d.Queue)
+		t.Fatalf("file = %d, attendu la demande annulée en cours et la nouvelle", d.QueueLength)
 	}
 	h.chunkHook = nil
 	release()
@@ -556,7 +544,7 @@ func TestFermetureGardeLaDemandeInterrompueMemeSiLaFileSEcritApres(t *testing.T)
 	h.b.m.mu.Unlock()
 	h.s.Start(context.Background())
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
-	eventually(t, "m00 en construction", func() bool { return h.activeMatch() == "m00" })
+	eventually(t, "m00 en construction", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildBuilding })
 
 	// Une demande du joueur est déjà entrée dans le service (elle lit l'état de la scène) quand l'arrêt survient.
 	done := make(chan struct{})

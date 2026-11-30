@@ -311,7 +311,7 @@ func (s *Service) registerAndPrepare(ctx context.Context, h *hosted, it queueIte
 			if err := h.scene.Register(ctx, it.XUID, m); err != nil {
 				return s.registerFailure(ctx, fullID, err)
 			}
-			h.markRegistered(ctx, it, m.MapName)
+			h.markRegistered(ctx, it)
 		}
 		if h.wasCancelled() {
 			return outcome{state: indexCancelled}

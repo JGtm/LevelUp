@@ -16,45 +16,22 @@ import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
 
-/** Une demande de la file de LevelUp. */
-export interface Replay3DQueueItem {
-  title_slug: string
-  match_id: string
-  quality: 'standard' | 'high'
-  /** Rang dans la file (1 = le suivant) ; 0 pour la demande en cours. */
-  position: number
-  /** Demande du joueur (passe devant la préparation automatique). */
-  requested: boolean
-  active: boolean
-}
-
 /** Une carte construite que « Libérer l'espace » peut retirer. */
 export interface Replay3DMapEntry {
   map_key: string
-  /** Nom de la carte quand un match enregistré le porte ; vide sinon. */
-  name: string
-  bytes: number
-  /** Dernière ouverture d'un rejeu sur cette carte (RFC 3339) ; absent si inconnue. */
-  last_opened?: string
 }
 
 /** L'état des bibliothèques communes (armes, armures, bras, peintures). */
 export interface Replay3DLibrariesState {
   state: 'unavailable' | 'absent' | 'queued' | 'building' | 'ready' | 'outdated' | 'failed' | 'no_space'
-  /** De 0 à 1. */
-  progress: number
   message: string
 }
 
 /** L'état d'ensemble de la préparation 3D du poste. */
 export interface Replay3DDesktopState {
-  /** La scène 3D est ouverte dans ce processus. */
-  enabled: boolean
   libraries: Replay3DLibrariesState
+  /** Demandes en file, demande en cours comprise. */
   queue_length: number
-  active_match_id?: string
-  waiting_for_game: boolean
-  queue: Replay3DQueueItem[]
   maps: Replay3DMapEntry[]
   /** Place des cartes et des calques de leurs matchs, en octets. */
   maps_bytes: number
@@ -65,8 +42,6 @@ export interface Replay3DDesktopState {
   cap_bytes: number
   /** Espace libre du disque qui porte le dossier des fichiers 3D, en octets. */
   free_bytes: number
-  /** Espace à garder libre après une construction, en octets. */
-  min_free_bytes: number
 }
 
 /** Le corps de POST /desktop/replay-3d/purge ; sans clé, la purge retire les plus anciennes cartes jusqu'à retrouver la place. */
@@ -75,12 +50,8 @@ export interface Replay3DPurgeRequest {
   match_id?: string
 }
 
-/** Ce que la purge a libéré. */
+/** La réponse de la purge : le texte à afficher. */
 export interface Replay3DPurgeResult {
-  freed_bytes: number
-  removed_maps: number
-  /** La place d'une construction est retrouvée. */
-  satisfied: boolean
   message: string
 }
 

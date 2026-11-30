@@ -20,7 +20,7 @@ const MATCH = '11111111-2222-4333-8444-555555555555'
 const PATH = `${API}/players/jg/matches/${MATCH}/replay/3d`
 
 const q = (over: Partial<Replay3DQualityState> = {}): Replay3DQualityState => ({
-  state: 'absent', position: 0, progress: 0, waiting_for_game: false, retryable: false, missing_bytes: 0, message: '', ...over,
+  state: 'absent', position: 0, progress: 0, waiting_for_game: false, retryable: false, message: '', ...over,
 })
 const state = (standard: Partial<Replay3DQualityState>, high: Partial<Replay3DQualityState> = {}): Replay3DMatchState => ({
   standard: q(standard), high: q(high),
@@ -109,7 +109,7 @@ describe('useReplay3dPreparation', () => {
   })
 
   it('« Libérer l’espace » purge puis redemande la génération standard', async () => {
-    const fake = serve(state({ state: 'no_space', missing_bytes: 5, message: 'Il manque 5 octets.' }))
+    const fake = serve(state({ state: 'no_space', message: 'Il manque 5 octets.' }))
     const { result } = mount(true)
     await waitFor(() => expect(result.current.view).toMatchObject({ band: { kind: 'no_space' } }))
     act(() => result.current.commands.freeSpace())

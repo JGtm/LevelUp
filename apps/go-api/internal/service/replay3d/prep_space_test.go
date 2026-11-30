@@ -29,7 +29,7 @@ func TestPlaceInsuffisanteEstUnEtatRendu(t *testing.T) {
 	if err != nil {
 		t.Fatalf("un refus d'espace n'est pas une erreur : %v", err)
 	}
-	if st.Standard.State != domain.Replay3DBuildNoSpace || st.Standard.MissingBytes != gib/2 {
+	if st.Standard.State != domain.Replay3DBuildNoSpace || !strings.Contains(st.Standard.Message, "il manque 0,5 Go") {
 		t.Fatalf("état = %+v", st.Standard)
 	}
 	if want := "Place insuffisante pour générer ce rejeu 3D : il manque 0,5 Go sur le disque."; st.Standard.Message != want {
@@ -42,7 +42,7 @@ func TestPlaceInsuffisanteEstUnEtatRendu(t *testing.T) {
 		t.Errorf("rien ne s'enregistre : %v", got)
 	}
 	// La haute définition demande plus de place : 1,5 Go.
-	if hi, _ := h.s.Prepare(context.Background(), h.ref("m00"), domain.Replay3DQualityHigh); hi.High.MissingBytes != gib {
+	if hi, _ := h.s.Prepare(context.Background(), h.ref("m00"), domain.Replay3DQualityHigh); !strings.Contains(hi.High.Message, "il manque 1,0 Go") {
 		t.Errorf("haute définition : %+v", hi.High)
 	}
 	// La place libérée, le match se demande de nouveau.
@@ -146,8 +146,8 @@ func TestAnnulationDeLaDemandeEnCours(t *testing.T) {
 		st := h.state("m00").Standard
 		return st.State == domain.Replay3DBuildAbsent && st.Message == "Génération annulée."
 	})
-	if h.activeMatch() != "" {
-		t.Error("plus aucune demande en cours")
+	if d, _ := h.s.DesktopState(context.Background()); d.QueueLength != 0 {
+		t.Errorf("plus aucune demande en cours : %d", d.QueueLength)
 	}
 }
 
@@ -161,7 +161,7 @@ func TestReprisApresArret(t *testing.T) {
 	}
 	h.s.Start(context.Background())
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00", "m01"})
-	eventually(t, "m00 en construction", func() bool { return h.activeMatch() == "m00" })
+	eventually(t, "m00 en construction", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildBuilding })
 	h.s.Close(context.Background())
 
 	// Même dossier, nouveau service, scène neuve : tout reprend, le plus récent d'abord.
@@ -230,8 +230,8 @@ func TestPurgeJusquALaPlaceRetrouvee(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.RemovedMaps != 1 || res.FreedBytes != gib || !res.Satisfied {
-		t.Errorf("une carte suffit : %+v", res)
+	if got := h.b.m.snapshot(func(m *sceneModel) []string { return m.removedMaps }); !slices.Equal(got, []string{"a"}) {
+		t.Errorf("une carte suffit : %v", got)
 	}
 	if res.Message != "1,0 Go libérés." {
 		t.Errorf("message = %q", res.Message)
@@ -245,11 +245,14 @@ func TestPurgeCibleEtRefusPendantUneConstruction(t *testing.T) {
 	ctx := context.Background()
 
 	res, err := h.s.Purge(ctx, domain.Replay3DPurgeRequest{MapKey: "a"})
-	if err != nil || res.RemovedMaps != 1 || res.FreedBytes != gib {
+	if err != nil || res.Message != "1,0 Go libérés." {
 		t.Fatalf("carte : %+v, %v", res, err)
 	}
-	if res, err := h.s.Purge(ctx, domain.Replay3DPurgeRequest{MatchID: "ma"}); err != nil || res.FreedBytes != 100 {
-		t.Fatalf("match : %+v, %v", res, err)
+	if _, err := h.s.Purge(ctx, domain.Replay3DPurgeRequest{MatchID: "ma"}); err != nil {
+		t.Fatalf("match : %v", err)
+	}
+	if got := h.b.m.snapshot(func(m *sceneModel) []string { return m.removedIDs }); !slices.Equal(got, []string{"ma"}) {
+		t.Errorf("match retiré : %v", got)
 	}
 	h.b.m.mu.Lock()
 	h.b.m.removeErr = domain.ErrReplay3DBuilding
@@ -275,8 +278,8 @@ func TestEtatDeLApplication(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !st.Enabled || st.MapsBytes != 3*gib || st.LibrariesBytes != 3*gib || st.CapBytes != 20*gib ||
-		st.FreeBytes != 50*gib || st.MinFreeBytes != 10*gib || len(st.Maps) != 2 {
+	if st.MapsBytes != 3*gib || st.LibrariesBytes != 3*gib || st.CapBytes != 20*gib ||
+		st.FreeBytes != 50*gib || len(st.Maps) != 2 {
 		t.Errorf("état = %+v", st)
 	}
 	if st.Libraries.State != domain.Replay3DLibrariesBuilding || st.Libraries.Message != "Préparation des éléments communs : 42 %" {
@@ -288,7 +291,7 @@ func TestEtatDeLApplication(t *testing.T) {
 	off.free.Store(7 * gib)
 	off.start()
 	st, _ = off.s.DesktopState(context.Background())
-	if st.Enabled || st.CapBytes != 20*gib || st.FreeBytes != 7*gib || st.Libraries.State != domain.Replay3DBuildUnavailable {
+	if st.CapBytes != 20*gib || st.FreeBytes != 7*gib || st.Libraries.State != domain.Replay3DBuildUnavailable {
 		t.Errorf("sans scène : %+v", st)
 	}
 }
@@ -306,7 +309,7 @@ func TestIndexGardeLesMatchsEnregistresEtLaDerniereOuverture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"m00"`, `"registered":true`, `"map_name":"Recharge"`, `"last_opened"`} {
+	for _, want := range []string{`"m00"`, `"registered":true`, `"last_opened"`} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("l'index ne porte pas %s : %s", want, raw)
 		}
@@ -320,7 +323,7 @@ func TestFichierDeFileIllisible(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.start()
-	if st, _ := h.s.DesktopState(context.Background()); !st.Enabled || st.QueueLength != 0 {
+	if st, _ := h.s.DesktopState(context.Background()); st.Libraries.State == domain.Replay3DBuildUnavailable || st.QueueLength != 0 {
 		t.Errorf("état = %+v", st)
 	}
 }

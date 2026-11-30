@@ -30,11 +30,12 @@ type IncompatibleKeys<Served, Scene> = {
 /**
  * Écarts connus (2026-11-30), par raison :
  * - absents du document servi, que le décodeur écrit : `ammoReads`, `drawnWeapons` ;
+ * - les causes des frags, que seule la route du document complet sert (`killCauses`) ;
  * - lignes de dégâts sans la victime (`slot`) ni l'auteur (`by`), que la scène exige : `damages` ;
  * - champs de pose absents des lignes servies : `shots` (`o`), `gestures` et `reloads` (`ms`) ;
  * - dérivée des gestes et rechargements en ms, donc vide tant qu'ils n'ont pas `ms` : `actions`.
  */
-type KnownGaps = 'ammoReads' | 'drawnWeapons' | 'damages' | 'shots' | 'gestures' | 'reloads' | 'actions'
+type KnownGaps = 'ammoReads' | 'drawnWeapons' | 'killCauses' | 'damages' | 'shots' | 'gestures' | 'reloads' | 'actions'
 
 describe('document servi et document de la scène', () => {
   it('les clés incompatibles sont exactement les écarts connus', () => {
@@ -43,7 +44,7 @@ describe('document servi et document de la scène', () => {
   })
 
   it('l’affectation complète est refusée tant qu’un écart reste ouvert', () => {
-    // @ts-expect-error les sept écarts de KnownGaps ; retirer cette ligne quand `KnownGaps` est vide.
+    // @ts-expect-error les huit écarts de KnownGaps ; retirer cette ligne quand `KnownGaps` est vide.
     const scene: SceneDoc = {} as ServedDoc
     expect(scene).toBeDefined()
   })

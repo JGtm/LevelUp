@@ -114,7 +114,7 @@ type replay3DStatusOutput struct {
 	Body *domain.Replay3DStatus
 }
 
-// handleGetReplay3D expose le réglage « Rejeu 3D », le dossier effectif des fichiers 3D, si l'installation
+// handleGetReplay3D expose le réglage « Rejeu 3D », le dossier par défaut des fichiers 3D, si l'installation
 // enregistrée est encore valide et si la scène est compilée dans ce serveur.
 // GET /settings/replay-3d
 func (h *SettingsHandler) handleGetReplay3D(ctx context.Context, _ *struct{}) (*replay3DStatusOutput, error) {
@@ -126,7 +126,6 @@ func (h *SettingsHandler) handleGetReplay3D(ctx context.Context, _ *struct{}) (*
 	out := &domain.Replay3DStatus{
 		Replay3DSettings: cfg.Replay3D,
 		DefaultDir:       pr.Roots().DefaultReplay3DRoot(),
-		EffectiveDir:     pr.Replay3DRoot(),
 		SceneCompiled:    h.sceneCompiled,
 	}
 	if cfg.Replay3D.Deploy != "" && h.gameInstall != nil {

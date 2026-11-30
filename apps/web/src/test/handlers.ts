@@ -205,7 +205,6 @@ export const replay3dFixture = {
   plafond_cache: 20 * 2 ** 30,
   dossier: '',
   dossier_defaut: '/donnees/cache/replay3d',
-  dossier_effectif: '/donnees/cache/replay3d',
   jeu_trouve: false,
   scene_compilee: true,
 }

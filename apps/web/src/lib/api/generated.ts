@@ -12187,8 +12187,6 @@ export interface components {
             dossier: string;
             /** @description Emplacement des fichiers 3D quand le réglage est vide. */
             dossier_defaut: string;
-            /** @description Dossier des fichiers 3D utilisé par le serveur en ce moment. */
-            dossier_effectif: string;
             /**
              * @description État du rejeu 3D : question pas encore posée, refusée, ou activée.
              * @enum {string}

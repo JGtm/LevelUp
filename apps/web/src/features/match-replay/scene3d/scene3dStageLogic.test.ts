@@ -8,7 +8,7 @@ import type { Replay3DMatchState, Replay3DQualityState } from './replay3dQueries
 import { bandOf, highBarOf, percentOf, stageViewOf } from './scene3dStageLogic'
 
 const q = (over: Partial<Replay3DQualityState> = {}): Replay3DQualityState => ({
-  state: 'absent', position: 0, progress: 0, waiting_for_game: false, retryable: false, missing_bytes: 0, message: '', ...over,
+  state: 'absent', position: 0, progress: 0, waiting_for_game: false, retryable: false, message: '', ...over,
 })
 const match = (standard: Partial<Replay3DQualityState>, high: Partial<Replay3DQualityState> = {}): Replay3DMatchState => ({
   standard: q(standard), high: q(high),

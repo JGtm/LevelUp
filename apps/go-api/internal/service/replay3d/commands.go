@@ -247,16 +247,15 @@ func (h *hosted) trimAutoLocked(maxAuto int) int {
 	return len(drop)
 }
 
-// DesktopState rend l'état d'ensemble pour l'onglet Jeux : la file, la place occupée, le plafond, l'espace libre et
-// l'état des bibliothèques. Sans scène ouverte, seuls le plafond et l'espace du dossier par défaut se lisent.
+// DesktopState rend l'état d'ensemble pour l'onglet Jeux : le nombre de demandes en file, la place occupée, le plafond,
+// l'espace libre et l'état des bibliothèques. Sans scène ouverte, seuls le plafond et l'espace du dossier par défaut se
+// lisent.
 func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState, error) {
 	loc := i18n.FromContext(ctx)
 	st := domain.Replay3DDesktopState{
-		Libraries:    domain.Replay3DLibrariesState{State: domain.Replay3DBuildUnavailable},
-		Queue:        []domain.Replay3DQueueItem{},
-		Maps:         []domain.Replay3DMapEntry{},
-		CapBytes:     s.capBytes(),
-		MinFreeBytes: s.cfg.Prep.minFree(),
+		Libraries: domain.Replay3DLibrariesState{State: domain.Replay3DBuildUnavailable},
+		Maps:      []domain.Replay3DMapEntry{},
+		CapBytes:  s.capBytes(),
 	}
 	h, done, ok := s.acquire()
 	defer done()
@@ -264,7 +263,6 @@ func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState
 		st.FreeBytes = s.freeBytesOf(ctx, s.cfg.DataDir())
 		return st, nil
 	}
-	st.Enabled = true
 	st.FreeBytes = s.freeBytesOf(ctx, h.at.DataDir)
 	st.Libraries = librariesState(loc, h.scene.LibrariesStatus())
 	if missing := h.librariesMissing(); missing > 0 {
@@ -273,7 +271,7 @@ func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState
 			Message: i18n.Msg(loc, "replay3d.libraries.no_space", i18n.Params{"size": sizeText(loc, missing)}),
 		}
 	}
-	s.fillQueue(h, &st)
+	st.QueueLength = h.queueLength()
 	if u, known := s.measure(ctx, h, false); known {
 		s.fillUsage(h, u, &st)
 	}
@@ -292,69 +290,35 @@ func (s *Service) freeBytesOf(ctx context.Context, dir string) int64 {
 	return free
 }
 
-// fillQueue range la file, la demande en cours d'abord, puis le reste dans l'ordre de traitement.
-func (s *Service) fillQueue(h *hosted, st *domain.Replay3DDesktopState) {
+// queueLength rend le nombre de demandes en file, la demande en cours comprise.
+func (h *hosted) queueLength() int {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	n := len(h.items)
 	if h.active != nil {
-		st.ActiveMatchID = h.active.item.MatchID
-		st.Queue = append(st.Queue, queueEntry(h.active.item, 0, true))
+		n++
 	}
-	byKey := make(map[string]queueItem, len(h.items))
-	for _, it := range h.items {
-		byKey[it.key()] = it
-	}
-	hasAuto := false
-	for i, r := range replay3dqueue.Order(rulesOf(h.items)) {
-		st.Queue = append(st.Queue, queueEntry(byKey[r.Key], i+1, false))
-		hasAuto = hasAuto || !r.Requested
-	}
-	st.QueueLength = len(st.Queue)
-	st.WaitingForGame = hasAuto && !s.cfg.Prep.heavyAllowed()
-}
-
-func queueEntry(it queueItem, position int, active bool) domain.Replay3DQueueItem {
-	return domain.Replay3DQueueItem{
-		TitleSlug: it.TitleSlug, MatchID: it.MatchID, Quality: it.Quality, Position: position, Requested: it.Requested, Active: active,
-	}
+	return n
 }
 
 // fillUsage range la place occupée et les cartes, la plus anciennement ouverte d'abord.
 func (s *Service) fillUsage(h *hosted, u domain.Replay3DUsage, st *domain.Replay3DDesktopState) {
 	st.LibrariesBytes = u.Libraries
-	byKey := make(map[string]domain.Replay3DMapUsage, len(u.Maps))
 	for _, m := range u.Maps {
 		st.MapsBytes += m.Bytes
-		byKey[m.MapKey] = m
 	}
 	st.OverCapBytes = max(st.MapsBytes-st.CapBytes, 0)
 	order := replay3dcache.PlanEviction(h.mapEntries(u, ""), 0, "").Keys
-	h.mu.Lock()
-	defer h.mu.Unlock()
 	listed := make(map[string]bool, len(order))
 	for _, key := range order {
 		listed[key] = true
-		st.Maps = append(st.Maps, h.mapEntryLocked(byKey[key]))
+		st.Maps = append(st.Maps, domain.Replay3DMapEntry{MapKey: key})
 	}
 	for _, m := range u.Maps {
 		if !listed[m.MapKey] {
-			st.Maps = append(st.Maps, h.mapEntryLocked(m))
+			st.Maps = append(st.Maps, domain.Replay3DMapEntry{MapKey: m.MapKey})
 		}
 	}
-}
-
-// mapEntryLocked rend la ligne d'une carte : son nom et sa dernière ouverture viennent des matchs enregistrés.
-func (h *hosted) mapEntryLocked(m domain.Replay3DMapUsage) domain.Replay3DMapEntry {
-	e := domain.Replay3DMapEntry{MapKey: m.MapKey, Bytes: m.Bytes}
-	for _, id := range m.MatchIDs {
-		if im := h.index[id]; im != nil && e.Name == "" {
-			e.Name = im.MapName
-		}
-	}
-	if last := h.mapLastOpenedLocked(m); !last.IsZero() {
-		e.LastOpened = last.Format(time.RFC3339)
-	}
-	return e
 }
 
 // Purge libère de la place. Sans scène ouverte, rien ne se libère : [domain.ErrReplay3DUnavailable].
@@ -365,11 +329,10 @@ func (s *Service) Purge(ctx context.Context, req domain.Replay3DPurgeRequest) (d
 	if !ok {
 		return domain.Replay3DPurgeResult{}, domain.ErrReplay3DUnavailable
 	}
-	res, err := s.purge(ctx, h, req)
+	done2, err := s.purge(ctx, h, req)
 	if err != nil {
 		return domain.Replay3DPurgeResult{}, err
 	}
-	slog.InfoContext(ctx, "replay3d: place libérée à la demande du joueur",
-		"freed_bytes", res.FreedBytes, "removed_maps", res.RemovedMaps, "satisfied", res.Satisfied)
-	return res, nil
+	slog.InfoContext(ctx, "replay3d: place libérée à la demande du joueur", "freed_bytes", done2.freed, "removed_maps", done2.removed)
+	return domain.Replay3DPurgeResult{Message: purgeMessage(ctx, done2.freed, done2.removed)}, nil
 }
