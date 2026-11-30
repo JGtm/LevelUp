@@ -44,7 +44,7 @@
 //
 // # CE QUI EST FIGÉ COMME MESURE, ET POURQUOI C'EST LÉGITIME
 //
-// L'origine de l'horloge, le coup d'envoi, la grille (781 frames à 100 ms), le nombre de vies et
+// L'origine de l'horloge, le coup d'envoi, la grille (2 370 frames à 33 ms), le nombre de vies et
 // leur répartition par joueur n'ont AUCUN oracle extérieur : ce sont des mesures du film. Elles
 // sont recopiées à la main ci-dessous, telles que mesurées le 2026-09-05 sur ce fixture. Leur
 // rôle n'est pas de prouver qu'elles sont justes — c'est de faire ÉCHOUER tout changement qui
@@ -182,18 +182,11 @@ var valeurJoueursApparies = []string{
 	"2715607967843624",
 }
 
-// valeursDeGrille : ce que la grille du document change sur ce film, mesuré à chaque pas de cuisson que LevelUp a
-// pratiqué. FrameCount et DurationMS suivent le pas ; T0FilmMS est le coup d envoi mesuré dans le film : depuis le
-// décodeur v1.5.0 il est lu à l horloge de la première manche, et il ne dépend pas du pas (34 819 ms aux deux pas ;
-// la ligne de 100 ms portait 35 170 ms, mesuré avant la v1.5.0 : écart voulu, décision du corpus `t0FilmMs`) ;
-// Courbe est la SEULE courbe d équipe publiée sur ce film, frame par frame — les
-// trois captures, dont le dernier point vaut le score du vainqueur à l API (3). Un pas sans mesure fait échouer le
-// test : la figer avant de changer la cadence.
-//
-// Le pas de 100 ms ne tourne dans aucun test : l ouvrier réel cuit au pas courant de LevelUp, et son processus ne
-// reçoit pas de pas imposé. Sa ligne a été REMESURÉE le 2026-11-29 en construisant ce film dans le processus du
-// test (`Builder.WithFrameInterval(100)`, mêmes morceaux, mêmes faits) : 781 images, 78 100 ms, coup d envoi 34 819 ms ;
-// la même mesure au pas de 33 ms rend la ligne de 33 ms à l identique, ce qui valide la méthode.
+// valeursDeGrille : ce que la grille du document vaut sur ce film au pas de cuisson courant de LevelUp.
+// FrameCount et DurationMS suivent le pas ; T0FilmMS est le coup d envoi mesuré dans le film, lu à l horloge de la
+// première manche (il ne dépend pas du pas) ; Courbe est la SEULE courbe d équipe publiée sur ce film, frame par
+// frame — les trois captures, dont le dernier point vaut le score du vainqueur à l API (3). Un pas sans mesure
+// fait échouer le test : la figer avant de changer la cadence.
 type valeursDeGrille struct {
 	FrameCount int
 	DureeMS    int
@@ -203,11 +196,9 @@ type valeursDeGrille struct {
 
 // Decodeur v1.7.x : la bande des slots de bipedes est prolongee par les creations de corps lues, ce qui
 // allonge la grille de 4 images au pas de 33 ms (2366 -> 2370, 78 078 -> 78 210 ms) ; le coup d envoi et la
-// courbe de score ne bougent pas. La ligne de 100 ms n est pas rejouee par ce test : elle date d avant
-// cette prolongation et est a remesurer avant de s en servir.
+// courbe de score ne bougent pas. L ouvrier reel cuit au pas courant, que son processus ne se laisse pas imposer.
 var valeursParPas = map[int]valeursDeGrille{
-	100: {781, 78100, 34819, []replaydoc.ScoreTick{{T: 195, V: 1}, {T: 485, V: 2}, {T: 706, V: 3}}},
-	33:  {2370, 78210, 34819, []replaydoc.ScoreTick{{T: 591, V: 1}, {T: 1470, V: 2}, {T: 2141, V: 3}}},
+	33: {2370, 78210, 34819, []replaydoc.ScoreTick{{T: 591, V: 1}, {T: 1470, V: 2}, {T: 2141, V: 3}}},
 }
 
 // valeursDeLaCuisson rend les valeurs figées du pas de cuisson courant.
