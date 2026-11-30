@@ -498,8 +498,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 - [x] Z.1 Suite web complète une fois (`npx vitest run`), `go test ./...`, `go test -tags=integration ./...`.
 - [x] Z.2 Revue finale Fable et deux Sonnet du diff cumulé (skills `adversarial-review` et `levelup-revue`), une ronde ; P0 et
       P1 corrigés, P2 au backlog.
-- [ ] Z.3 Skills `delivery-checklist` et `levelup-livraison` ; CI de la release lue.
-- [ ] Z.4 Backlog (entrées traitées en « Récemment complété ») ; registre des reports ; journal ; gestes de production ;
+- [x] Z.3 Skills `delivery-checklist` et `levelup-livraison` ; CI de la release lue.
+- [x] Z.4 Backlog (entrées traitées en « Récemment complété ») ; registre des reports ; journal ; gestes de production ;
       lignes de l'artefact des vérifications ; caches de compilation rendus (`scripts/disk-hygiene.ps1 -Lot bl29-<piste> -Apply`) ;
       worktrees retirés dans un tour à part, jonctions d'abord.
 
@@ -766,3 +766,11 @@ piste dont la dépendance est close.
   seul rouge, le test de l'ouvrier réel, corrigé) ; Z.2 close (7 constats P2, 6 corrigés dans `bl29/z2` et `bl29/z3`, 1 au
   backlog) ; clôture documentaire faite (`cb6d8ea7d3` : 46 entrées closes, 14 ajoutées, 13 reports). Gates finaux sur
   l'intégration en cours, puis Z.3 et Z.4.
+- 2026-11-30 — Z.3 close : check-list de livraison relue (aucun TODO ni impression de débogage ajoutés, gates rejoués dans
+  la session avec codes de sortie, branche d'intégration, ajouts par chemin) ; gates finaux verts (build, vet, `go test`
+  complet et intégration des paquets touchés, lint, gardes, typecheck, vitest 16 461) ; CI de la release : rouge sur 105
+  erreurs nées d'un test de la Tactique d'une autre session (corrigé par elle), le reste vert. Z.4 close : backlog,
+  registre, gestes, journal (`cb6d8ea7d3`) ; artefact des vérifications à jour (7 lignes à faire, une neuve pour le parc
+  régénéré) ; worktrees du plan et du décodeur retirés (aucune jonction, vérifié avant), branches locales supprimées ;
+  caches de compilation des lots rendus (environ 45 Go). Gardés : le worktree d'intégration, le clone du décodeur, et le
+  dossier de récupération (sauvegarde d'avant régénération). Plan clos ; reste D.2 (constat du user).
