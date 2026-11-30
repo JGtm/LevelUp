@@ -1769,6 +1769,41 @@ Un test du film qui exige les données versionnées du dépôt hôte en prend la
 `DECODEUR_FILM_RACINE_DONNEES` (une copie de travail de LevelUp) et se saute sans elle ; une valeur qui ne mène nulle
 part fait échouer le test.
 
+#### Mettre à jour la scène 3D (ADR 0051)
+
+La scène du rejeu 3D vient du fork public `JGtm/installation-08` (module
+`github.com/llampwall/infinite-theater-3d`), en deux moitiés qui doivent venir du MÊME commit du fork : le
+module Go (`apps/go-api/go.mod`, compilé seulement avec l'étiquette de build `scene3d`) et le paquet web
+(`@jgtm/infinite-theater-3d-scene`, une archive installée par son adresse). `<court>` désigne les 8
+premiers caractères du commit du fork à prendre, sur sa branche `integration/levelup`.
+
+1. **Sur le fork.** `go test ./theater -run TestContract -count=1` ; puis, dans `web/`,
+   `npm run test:run -- src/embed` et `npm run build:embed` (sortie dans `web/dist-embed/`). Emballer un
+   dossier `package/` qui contient `scene3d.js`, `scene3d.css`, `assets/basis_transcoder.js`,
+   `assets/basis_transcoder.wasm`, `README.md`, `LICENSE` et un `package.json` dont `version` vaut
+   `0.0.0-integration.<court>` et dont `sourceCommit` est le commit complet, par `tar czf
+   infinite-theater-3d-scene-0.0.0-integration.<court>.tgz package`. Publier une pré-version GitHub
+   `scene-<court>` sur `JGtm/installation-08` avec ce fichier en pièce jointe, puis lire l'empreinte de
+   l'archive : `sha512-` suivi de `openssl dgst -sha512 -binary <fichier> | openssl base64 -A`.
+2. **Dans LevelUp.** Dans `apps/go-api` : obtenir la pseudo-version par
+   `GOWORK=off go list -m github.com/JGtm/installation-08@<court>`, l'écrire dans le `require` de
+   `github.com/llampwall/infinite-theater-3d` ET dans son `replace` (même valeur), puis `make tidy`. Dans
+   `apps/web` : pointer `@jgtm/infinite-theater-3d-scene` de `package.json` vers la nouvelle pièce jointe et
+   lancer `npm install` ; l'`integrity` écrite dans `package-lock.json` doit être celle lue à l'étape 1. Tant
+   que les deux moitiés ne désignent pas le même commit,
+   `npx vitest run src/features/match-replay/scene3d/sceneFreshness.test.ts` reste rouge.
+3. **Quand LevelUp monte le décodeur de film ou une autre brique**, jouer d'ABORD le test de contrat du fork
+   contre la nouvelle version, dans une copie jetable du fork (`go get github.com/JGtm/<brique>@vX.Y.Z` puis
+   `go test ./theater -run TestContract -count=1`). Un échec revient au mainteneur avant la montée.
+4. **Gates.** Depuis `apps/go-api` : `go build ./cmd/server` et `go build -tags=scene3d ./cmd/server`
+   (`go list -deps ./cmd/server | grep -c infinite-theater-3d` vaut 0 sans l'étiquette), puis
+   `go test -tags=scene3d ./internal/scene3d/... ./internal/service/replay3d/...`, `make go-api-test` et
+   `make go-api-lint`. Depuis `apps/web` : `npx vitest run src/features/match-replay`. Puis une ligne de
+   vérification à l'écran (`verifs`) nommée « scène après montée ».
+5. **Quand le contributeur fusionne la façade** dans son dépôt (ADR 0051) : retirer le `replace`, exiger la
+   version étiquetée du contributeur, rejouer les étapes 2 et 4. S'il ne fusionne pas, le fork reste la source
+   et le crédit est conservé.
+
 #### Corpus du tag de build `gamefiles` (cartes **et** catalogues commis)
 
 Deux familles de tests lisent le **jeu installé**, toutes deux derrière `//go:build gamefiles` :
