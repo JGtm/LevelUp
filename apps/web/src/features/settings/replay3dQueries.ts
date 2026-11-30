@@ -34,7 +34,11 @@ export function useGameInstallSearch() {
   })
 }
 
-/** Écriture partielle de `replay_3d` ; relit l'état du réglage une fois enregistrée. */
+/**
+ * Écriture partielle de `replay_3d` ; relit l'état du réglage et le bootstrap une fois enregistrée. Le serveur ouvre
+ * ou ferme la scène 3D pendant le PATCH, et `can_view_replay_3d` en dépend : sans relecture du bootstrap, la vue 3D
+ * resterait absente jusqu'au redémarrage de l'application.
+ */
 export function useReplay3DUpdate() {
   const qc = useQueryClient()
   const update = useUpdateSettings()
@@ -46,6 +50,7 @@ export function useReplay3DUpdate() {
         {
           onSuccess: () => {
             void qc.invalidateQueries({ queryKey: queryKeys.replay3d })
+            void qc.invalidateQueries({ queryKey: queryKeys.bootstrap })
             options?.onSuccess?.()
           },
           onError: options?.onError,
