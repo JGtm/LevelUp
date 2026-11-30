@@ -120,7 +120,7 @@ console.
 
 ---
 
-## 2. En attente du user ou d'une ressource (2)
+## 2. En attente du user ou d'une ressource (3)
 
 Rien à coder tant que la vérification à l'écran n'est pas faite ou que la ressource n'est pas arrivée.
 
@@ -150,7 +150,13 @@ Deux étapes distinctes : le repérage des moments, calcul côté serveur à par
 
 ---
 
-## 3. Décodeur de film (8)
+### [rejeu 3D] Idées parquées le 2026-11-29 : carte connue avant la fin du match, précision par arme depuis les tirs
+
+**Idées de l'utilisateur, parquées le 2026-11-29** (jugées difficiles ; à reprendre quand le rejeu 3D sera intégré). (1) Connaître la carte jouée pendant le match par la présence Xbox ou Discord, pour lancer la préparation du rejeu 3D avant la fin du match. Non vérifié : on ne sait pas si la présence Xbox de Halo Infinite nomme la carte ; pour reprendre, lire une vraie présence pendant un match. Le contributeur de la 3D n'a pas répondu sur ce point. (2) Calculer la précision par arme à partir des projectiles que dessine la scène 3D. Le contributeur dit avoir des pistes non testées. Côté LevelUp, le sujet rejoint l'entrée « [données/précision] Touches et précision lues par l'ancien appariement des tirs ». **Effort : à estimer. Priorité : basse.**
+
+---
+
+## 3. Décodeur de film (10)
 
 Chaque entrée demande une version de la brique `halo-infinite-film-decoder`, puis une montée dans LevelUp (sauf la première, qui est une mesure). Les restes `[!]` du plan du 29 novembre, dont la reprise dépend d'une condition, sont au registre des reports (`.ai/REGISTRE_REPORTS.md`).
 
@@ -205,6 +211,20 @@ Chaque entrée demande une version de la brique `halo-infinite-film-decoder`, pu
 ### [décodeur/tests] Les jeux d'entrées figés ne portent pas les gestes
 
 **Relevé le 2026-11-29** (item F5.3 du plan du 29 novembre). La version 1.7.0 fige cinq canaux de faits pour les 8 builds de test (40 fichiers) ; les gestes n'en font pas partie : le pas des commandes tenues n'est pas figé, donc les gestes ne se publient pas dans les fixtures de contrat. **Pour reprendre :** figer le pas des commandes tenues, puis ajouter les gestes aux jeux (le plafond des fixtures de contrat, relevé à 11,5 Mio, est à revoir). **Effort : M. Priorité : basse.**
+
+---
+
+### [décodeur] Messages d'erreur et de journal du décodeur en anglais
+
+**Décision de l'utilisateur du 2026-11-29.** Les messages d'erreur et de journal du décodeur publié sont en français. Le décodeur est un projet public, lu par d'autres applications : ses messages passent en anglais. La copie du décodeur que tenait le contributeur du rejeu 3D en avait traduit 164 (marques `LOCAL-CHANGE` de traduction dans son dépôt public `llampwall/installation-08`, dossier `third_party/film-decoder` avant sa PR n°2), qui peuvent servir de point de départ, avec crédit. Vérifier avant de changer un message qu'aucun lecteur, dans LevelUp ou dans les tests du décodeur, ne compare son texte. Un changement de texte seul ne change pas le document de rejeu.
+
+**Effort : M. Priorité : moyenne.**
+
+---
+
+### [décodeur] Victime absente sur une partie des éliminations du document de rejeu
+
+Dans environ 1 % des éliminations, présentes dans 9 matchs sur 29 d'un échantillon de 30 matchs récents, le document de rejeu ne nomme pas la victime : la distance et l'arme du temps fort manquent alors. Constat du détecteur large des temps forts le 2026-11-30 (`.ai/annexes_temps_forts/detecteur_large/`). Décision du user le 2026-11-30 : temps forts moins riches acceptés pour l'instant, champ demandé au décodeur, à verser à la v1.7.0 si son plan le permet. Preuve avant correctif : compter sur le parc les éliminations sans victime, par mode et par effectif.
 
 ---
 
