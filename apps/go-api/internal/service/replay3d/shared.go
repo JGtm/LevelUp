@@ -48,11 +48,28 @@ func (s *Service) markOpened(ctx context.Context, h *hosted, titleSlug, matchID 
 	}
 }
 
-// refreshOpened redate la carte du rejeu ouvert en dernier quand sa date commune a plus de [sharedRefreshEvery].
-func (s *Service) refreshOpened(ctx context.Context, h *hosted) {
+// refreshLoop redate la carte du rejeu ouvert en dernier, jusqu'à l'annulation de ctx. Elle tourne à côté de la boucle
+// de préparation, qu'une longue suite de constructions occupe sans repos. Elle se réveille au rythme de la relève de la
+// boucle (la lecture est une comparaison de dates en mémoire) et n'écrit au fichier commun qu'au plus toutes les
+// [sharedRefreshEvery], d'après l'horloge du service.
+func (s *Service) refreshLoop(ctx context.Context, h *hosted) {
 	if h.shared == nil {
 		return
 	}
+	tick := time.NewTicker(s.cfg.Prep.pollEvery())
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			s.refreshOpened(ctx, h)
+		}
+	}
+}
+
+// refreshOpened redate la carte du rejeu ouvert en dernier quand sa date commune a plus de [sharedRefreshEvery].
+func (s *Service) refreshOpened(ctx context.Context, h *hosted) {
 	if key := h.dates.currentOpenKey(); key != "" {
 		h.touchShared(ctx, key, s.now(), sharedRefreshEvery)
 	}

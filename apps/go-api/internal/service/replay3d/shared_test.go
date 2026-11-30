@@ -312,3 +312,38 @@ func TestEvictionPurgeLesVerrousOrphelins(t *testing.T) {
 		t.Error("le verrou tenu a été pris par un autre")
 	}
 }
+
+// Une carte affichée est redatée toutes les dix minutes même quand la file ne s'arrête jamais : pendant une préparation
+// qui dure (ici sans fin), l'autre serveur ne voit pas la carte sortir de sa fenêtre de protection.
+func TestOuvertureRedateeMemeQuandLaFileTravaille(t *testing.T) {
+	dir := t.TempDir()
+	h := sharedHarness(t, dir)
+	now := t0.Add(time.Hour)
+	h.setClock(now)
+	h.match("m00", t0)
+	h.match("mx", t0)
+	h.b.m.usage = domain.Replay3DUsage{Maps: []domain.Replay3DMapUsage{
+		{MapKey: "built", Bytes: gib, MatchIDs: []string{"m00"}},
+		{MapKey: "affichee", Bytes: gib, MatchIDs: []string{"mx"}},
+	}}
+	h.b.m.setStatus("mx", domain.Replay3DQualityStandard, domain.Replay3DBuildStatus{State: domain.Replay3DBuildReady, Progress: 1})
+	h.b.m.prepare = func(string, string) domain.Replay3DBuildStatus {
+		return domain.Replay3DBuildStatus{State: domain.Replay3DBuildBuilding, Progress: 0.1}
+	}
+	h.start()
+
+	if _, err := h.s.Prepare(context.Background(), h.ref("mx"), domain.Replay3DQualityStandard); err != nil {
+		t.Fatal(err)
+	}
+	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
+	eventually(t, "préparation en cours", func() bool {
+		return slices.Contains(h.b.m.snapshot(func(m *sceneModel) []string { return m.prepared }), "m00/standard")
+	})
+
+	later := now.Add(11 * time.Minute)
+	h.setClock(later)
+	eventually(t, "carte affichée redatée pendant la préparation", func() bool {
+		dates, err := scene3d.Shared{}.OpenedAt(dir, []string{"affichee"})
+		return err == nil && dates["affichee"].Equal(later)
+	})
+}

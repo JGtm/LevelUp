@@ -15,6 +15,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"sync"
 	"time"
 
 	"levelup/go-api/internal/analysis/replay3dcache"
@@ -77,6 +78,14 @@ func failed(reason string, retryable bool) outcome {
 // feed est la boucle de l'hôte h, jusqu'à l'annulation de ctx.
 func (s *Service) feed(ctx context.Context, h *hosted) {
 	defer close(h.done)
+	// Le redatage de la carte affichée ne dépend pas de la file : il tourne pendant les préparations aussi.
+	var refresh sync.WaitGroup
+	refresh.Add(1)
+	go func() {
+		defer refresh.Done()
+		s.refreshLoop(ctx, h)
+	}()
+	defer refresh.Wait()
 	for ctx.Err() == nil {
 		if s.formatSuperseded(ctx, h) {
 			// Un autre serveur a posé un format plus récent dans ce dossier : rien ne s'y construit, le service
@@ -97,7 +106,6 @@ func (s *Service) feed(ctx context.Context, h *hosted) {
 // idle attend un réveil (nouvelle demande), la prochaine relève, ou l'arrêt.
 func (s *Service) idle(ctx context.Context, h *hosted) {
 	h.flushIndex(ctx)
-	s.refreshOpened(ctx, h)
 	s.retryLibraries(ctx, h)
 	select {
 	case <-ctx.Done():
