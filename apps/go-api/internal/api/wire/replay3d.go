@@ -72,6 +72,7 @@ func (r *ServiceRegistry) OpenReplay3D(ctx context.Context) {
 	if r == nil || r.replay3D == nil {
 		return
 	}
+	r.connectReplay3DSync()
 	r.replay3D.Start(ctx)
 }
 
@@ -81,5 +82,6 @@ func (r *ServiceRegistry) CloseReplay3D(ctx context.Context) {
 	if r == nil || r.replay3D == nil {
 		return
 	}
+	disconnectReplay3DSync()
 	r.replay3D.Close(ctx)
 }

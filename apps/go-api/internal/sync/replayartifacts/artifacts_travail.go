@@ -7,7 +7,10 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"slices"
+	"time"
 
+	"levelup/go-api/internal/domain"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/replaybuild"
@@ -21,6 +24,33 @@ type buildWork struct {
 	facts    port.MatchFacts
 	// priorite : rang dans la file de l'ouvrier (domain.BuildPriority*), posé par la sélection.
 	priorite int
+	// start : le début canonique du match au registre, lu par la sélection des matchs insérés ; nul quand le
+	// registre n'en porte pas ou que le match vient du rattrapage.
+	start time.Time
+}
+
+// inseresRecentsDAbord rend les identifiants des matchs que le cycle vient d'insérer et que l'étape retient, du plus
+// récent au plus ancien d'après le registre que la sélection a déjà lu : la lecture SQL n'est pas ordonnée, et
+// l'ordre de la liste du cycle de synchronisation n'est pas garanti (la synchronisation V2 la bâtit en parcourant
+// une table associative). Un match sans date suit les datés, dans l'ordre de la sélection.
+func inseresRecentsDAbord(work []buildWork) []string {
+	var dated, undated []buildWork
+	for _, w := range work {
+		if w.priorite != domain.BuildPriorityInsere {
+			continue
+		}
+		if w.start.IsZero() {
+			undated = append(undated, w)
+		} else {
+			dated = append(dated, w)
+		}
+	}
+	slices.SortStableFunc(dated, func(a, b buildWork) int { return b.start.Compare(a.start) })
+	ids := make([]string, 0, len(dated)+len(undated))
+	for _, w := range append(dated, undated...) {
+		ids = append(ids, w.matchID)
+	}
+	return ids
 }
 
 // attachMatchFacts lit, DANS LE MÊME SEGMENT DE LECTURE que la sélection, ce que la base sait

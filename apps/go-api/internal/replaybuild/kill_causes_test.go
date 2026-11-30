@@ -130,7 +130,7 @@ func TestRangerLesCauses_UnResultatVideRetireLeFichierEnPlace(t *testing.T) {
 }
 
 // TestLesCausesNeSontCalculeesQuUneFoisParCuisson : l'appel du port est unique dans le code de production, il n'est
-// fait que par `rangerLesCauses`, et `BuildBytes` n'appelle que celle-ci, une fois, avec le resultat killsource que la
+// fait que par `causesDe` (que `rangerLesCauses` et `CausesDepuisLesFaits` appellent), et `BuildBytes` n'appelle que celle-ci, une fois, avec le resultat killsource que la
 // cuisson tient deja (`src.kills`) : aucun decodage ne se declenche pour les causes, sur l'un ou l'autre chemin.
 func TestLesCausesNeSontCalculeesQuUneFoisParCuisson(t *testing.T) {
 	appels := 0
@@ -147,7 +147,7 @@ func TestLesCausesNeSontCalculeesQuUneFoisParCuisson(t *testing.T) {
 		}
 	}
 	if appels != 1 {
-		t.Errorf("%d appel(s) du port des causes dans le paquet, attendu 1 (rangerLesCauses)", appels)
+		t.Errorf("%d appel(s) du port des causes dans le paquet, attendu 1 (causesDe)", appels)
 	}
 	corps := corpsDeFonction(t, "BuildBytes")
 	if n := strings.Count(corps, "b.rangerLesCauses(ctx, matchID, built.Blob, src.kills, cuit.doc)"); n != 1 {

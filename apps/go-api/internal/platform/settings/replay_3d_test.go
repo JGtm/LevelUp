@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"levelup/go-api/internal/analysis/replay3dcache"
 	"levelup/go-api/internal/domain"
 )
 
@@ -25,13 +24,6 @@ func TestReplay3D_DefautSansLaCle(t *testing.T) {
 	want := domain.Replay3DSettings{State: domain.Replay3DStateNotAsked, CacheCap: domain.Replay3DDefaultCapBytes}
 	if cfg.Replay3D != want {
 		t.Errorf("replay_3d = %+v, attendu %+v", cfg.Replay3D, want)
-	}
-}
-
-// Le plafond par défaut du réglage est celui des règles pures du cache : une seule valeur de 20 Go.
-func TestReplay3D_PlafondParDefautEgalCeluiDuCache(t *testing.T) {
-	if domain.Replay3DDefaultCapBytes != replay3dcache.DefaultCapBytes {
-		t.Errorf("plafond par défaut du réglage = %d, du cache = %d", domain.Replay3DDefaultCapBytes, replay3dcache.DefaultCapBytes)
 	}
 }
 

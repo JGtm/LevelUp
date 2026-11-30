@@ -18,6 +18,10 @@ import (
 	"levelup/go-api/internal/port"
 )
 
+// feedStopWait borne l'attente de l'arrêt de la boucle de préparation à la fermeture : elle sort aussitôt que ses
+// appels (qui portent son contexte) rendent la main.
+const feedStopWait = 10 * time.Second
+
 // DefaultGrace est le délai laissé à une construction en cours pour s'arrêter quand la scène se ferme.
 const DefaultGrace = 3 * time.Second
 
@@ -34,6 +38,9 @@ type Config struct {
 	DataDir func() string
 	// Grace est le délai de fermeture d'un hôte ; vide : [DefaultGrace].
 	Grace time.Duration
+
+	// Prep est ce que la préparation 3D (file, index, garde d'espace) demande au serveur ; voir [PrepConfig].
+	Prep PrepConfig
 }
 
 // Service implémente [port.Replay3DService].
@@ -50,12 +57,29 @@ type Service struct {
 	cur *hosted
 }
 
-// hosted est un hôte ouvert, avec les requêtes qu'il sert en ce moment.
+// hosted est un hôte ouvert, avec les requêtes qu'il sert en ce moment et la préparation qu'il porte (file, index,
+// boucle qui donne les matchs à la scène un par un : voir feed.go).
 type hosted struct {
 	scene    port.Scene3D
 	at       port.Scene3DPlacement
 	handler  http.Handler
 	inflight sync.WaitGroup
+
+	// mu garde tout ce qui suit.
+	mu         sync.Mutex
+	items      []queueItem // demandes en attente, hors la demande en cours
+	active     *activeItem
+	seq        int64
+	index      map[string]*indexMatch
+	endedTried map[string]bool // dates de fin déjà demandées au registre dans ce processus
+	openMatch  string
+	indexDirty bool
+	indexSaved time.Time
+	usage      usageCache
+
+	wake   chan struct{}
+	cancel context.CancelFunc
+	done   chan struct{}
 }
 
 var _ port.Replay3DService = (*Service)(nil)
@@ -68,8 +92,9 @@ func New(cfg Config) *Service {
 	return &Service{cfg: cfg}
 }
 
-// Start ouvre la scène selon le réglage enregistré. Il ne met pas en file les bibliothèques : elles le sont au
-// passage à l'état actif ([Service.SettingsChanged]).
+// Start ouvre la scène selon le réglage enregistré. Les bibliothèques communes sont mises en file à chaque
+// ouverture : une bibliothèque interrompue par une fermeture repart, et la scène nettoie au passage les fichiers
+// temporaires d'une construction tuée.
 func (s *Service) Start(ctx context.Context) {
 	s.op.Lock()
 	defer s.op.Unlock()
@@ -81,7 +106,7 @@ func (s *Service) Start(ctx context.Context) {
 		slog.ErrorContext(ctx, "replay3d: réglage illisible, la scène 3D n'est pas ouverte", "err", err)
 		return
 	}
-	s.reconcile(ctx, st)
+	s.openedNow(ctx, s.reconcile(ctx, st), false)
 }
 
 // SettingsChanged met la scène en accord avec le réglage enregistré. Les bibliothèques communes sont mises en
@@ -93,15 +118,18 @@ func (s *Service) SettingsChanged(ctx context.Context, prev, next domain.Replay3
 	if s.closed || !s.cfg.Capable {
 		return
 	}
-	before := s.current()
-	s.reconcile(ctx, next)
-	after := s.current()
-	if after == nil || after == before {
+	s.openedNow(ctx, s.reconcile(ctx, next), prev.State != domain.Replay3DStateActive)
+}
+
+// openedNow met en file les bibliothèques communes d'un hôte qui vient de s'ouvrir (rien quand reconcile n'en a pas
+// ouvert) : une bibliothèque qu'une fermeture a interrompue repart, et le ménage des fichiers temporaires d'une
+// construction tuée se fait à chaque ouverture, au passage.
+func (s *Service) openedNow(ctx context.Context, h *hosted, activation bool) {
+	if h == nil {
 		return
 	}
-	slog.InfoContext(ctx, "replay3d: bibliothèques communes mises en file",
-		"activation", prev.State != domain.Replay3DStateActive)
-	after.scene.PrepareLibraries()
+	slog.InfoContext(ctx, "replay3d: bibliothèques communes mises en file", "activation", activation)
+	h.scene.PrepareLibraries()
 }
 
 // Close ferme la scène ouverte, après les requêtes qu'elle sert (dans la limite du délai), et empêche toute
@@ -144,28 +172,35 @@ func (s *Service) wanted(st domain.Replay3DSettings) (port.Scene3DPlacement, boo
 	return port.Scene3DPlacement{DataDir: s.cfg.DataDir(), GameRoot: st.Deploy}, true
 }
 
-// reconcile ouvre, rouvre ou ferme la scène pour qu'elle corresponde au réglage. Appelé sous s.op.
-func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) {
+// reconcile ouvre, rouvre ou ferme la scène pour qu'elle corresponde au réglage. Appelé sous s.op. Rend l'hôte
+// qu'il vient d'ouvrir, nil quand rien ne s'est ouvert.
+func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *hosted {
 	at, want := s.wanted(st)
 	cur := s.current()
 	if want && cur != nil && cur.at == at {
-		return
+		return nil
 	}
 	s.release(ctx)
 	if !want {
-		return
+		return nil
 	}
 	scene, err := s.cfg.Open(ctx, at)
 	if err != nil {
 		slog.ErrorContext(ctx, "replay3d: ouverture de la scène 3D impossible, le rejeu 2D reste disponible",
 			"err", err, "data_dir", at.DataDir)
-		return
+		return nil
 	}
-	h := &hosted{scene: scene, at: at, handler: scene.Handler()}
+	h := &hosted{scene: scene, at: at, handler: scene.Handler(), index: map[string]*indexMatch{}, endedTried: map[string]bool{},
+		wake: make(chan struct{}, 1), done: make(chan struct{})}
+	h.loadLedger(ctx)
 	s.rw.Lock()
 	s.cur = h
 	s.rw.Unlock()
+	feedCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	h.cancel = cancel
+	go s.feed(feedCtx, h)
 	slog.InfoContext(ctx, "replay3d: scène 3D ouverte", "data_dir", at.DataDir)
+	return h
 }
 
 // release retire l'hôte courant du service, attend les requêtes qu'il sert dans la limite du délai, puis le
@@ -178,6 +213,15 @@ func (s *Service) release(ctx context.Context) {
 	if h == nil {
 		return
 	}
+	// La boucle de préparation s'arrête d'abord : elle appelle la scène, qui ne doit pas se fermer sous elle. Une
+	// demande en cours reste dans le fichier de la file et reprend à l'ouverture suivante.
+	h.cancel()
+	select {
+	case <-h.done:
+	case <-time.After(feedStopWait):
+		slog.WarnContext(ctx, "replay3d: la boucle de préparation ne s'arrête pas, fermeture de la scène quand même")
+	}
+	h.flushIndex(ctx)
 	drained := make(chan struct{})
 	go func() {
 		h.inflight.Wait()

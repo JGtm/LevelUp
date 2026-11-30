@@ -17,6 +17,24 @@ type Scene3D interface {
 	// PrepareLibraries met en file les bibliothèques communes de la scène qui ne sont pas déjà
 	// construites, et rend aussitôt.
 	PrepareLibraries()
+	// Register enregistre un match auprès de la scène : lectures de l'API Halo avec le jeton du joueur xuid, puis
+	// identité de la carte lue dans le premier morceau du film. Un match déjà enregistré l'est de nouveau.
+	Register(ctx context.Context, xuid string, m domain.Replay3DMatch) error
+	// StartBuild met en file les constructions du match à la qualité (standard ou high) et rend l'état aussitôt.
+	StartBuild(matchID, quality string) domain.Replay3DBuildStatus
+	// Status rend l'état des constructions du match à la qualité.
+	Status(matchID, quality string) domain.Replay3DBuildStatus
+	// Cancel retire de la file ou arrête les constructions du match à la qualité.
+	Cancel(matchID, quality string) domain.Replay3DBuildStatus
+	// LibrariesStatus rend l'état de la première construction des bibliothèques communes.
+	LibrariesStatus() domain.Replay3DBuildStatus
+	// Usage mesure la place occupée par le dossier des fichiers 3D.
+	Usage() (domain.Replay3DUsage, error)
+	// RemoveMatch retire les fichiers construits d'un match ; sa carte reste. [domain.ErrReplay3DBuilding] quand une
+	// construction les lit, rien n'étant alors retiré.
+	RemoveMatch(matchID string) (freedBytes int64, err error)
+	// RemoveMap retire une carte et les calques de ses matchs. Mêmes erreurs que RemoveMatch.
+	RemoveMap(mapKey string) (freedBytes int64, err error)
 	// Close arrête la file de constructions, en laissant grace à celle qui tourne pour s'arrêter.
 	Close(grace time.Duration)
 }
@@ -43,4 +61,53 @@ type Replay3DService interface {
 	// plus actif. Le passage à l'état actif met aussi en file les bibliothèques communes. Une scène qui ne
 	// s'ouvre pas est journalisée et laisse la 2D intacte.
 	SettingsChanged(ctx context.Context, prev, next domain.Replay3DSettings)
+}
+
+// Replay3DMatchInfo est ce que le registre des matchs dit d'un match pour sa préparation 3D.
+type Replay3DMatchInfo struct {
+	// Known : le match est au registre (et son préfixe n'est pas ambigu).
+	Known bool
+	// FullID : l'identifiant complet du registre.
+	FullID string
+	// MapName : le nom de carte brut du registre ; vide si absent.
+	MapName string
+	// EndedAt : l'heure de fin du match (UTC) ; zéro si le registre ne la porte pas.
+	EndedAt time.Time
+	// UnmanagedMode : le rejeu ne fabrique pas le mode du match.
+	UnmanagedMode bool
+	// ArtifactPresent : le rejeu 2D du match est rangé.
+	ArtifactPresent bool
+}
+
+// Replay3DRef désigne un match de la préparation 3D : son titre, son identifiant et le joueur dont le
+// jeton sert aux lectures de l'API Halo.
+type Replay3DRef struct {
+	TitleSlug string
+	MatchID   string
+	XUID      string
+}
+
+// Replay3DControl est la préparation du rejeu 3D vue par les handlers : l'état d'un match, les demandes du
+// joueur, l'état d'ensemble de l'application de bureau et la libération de la place.
+type Replay3DControl interface {
+	// MatchState rend l'état du match aux deux qualités. Sans scène ouverte, les deux sont `unavailable`.
+	MatchState(ctx context.Context, ref Replay3DRef) (domain.Replay3DMatchState, error)
+	// Prepare met la demande du joueur devant la file ; un refus faute de place est un état rendu, jamais une
+	// erreur. Erreurs : [domain.ErrReplay3DInvalidQuality], [domain.ErrReplay3DUnavailable],
+	// [domain.ErrReplay3DUnknownMatch].
+	Prepare(ctx context.Context, ref Replay3DRef, quality string) (domain.Replay3DMatchState, error)
+	// Cancel retire la demande de la file ou arrête sa construction. Mêmes erreurs que Prepare.
+	Cancel(ctx context.Context, ref Replay3DRef, quality string) (domain.Replay3DMatchState, error)
+	// DesktopState rend la file, la place occupée, le plafond, l'espace libre et l'état des bibliothèques.
+	DesktopState(ctx context.Context) (domain.Replay3DDesktopState, error)
+	// Purge libère de la place. Erreurs : [domain.ErrReplay3DUnavailable], [domain.ErrReplay3DBuilding].
+	Purge(ctx context.Context, req domain.Replay3DPurgeRequest) (domain.Replay3DPurgeResult, error)
+}
+
+// ReplayFullDocument rend le document STOCKÉ d'un rejeu, tous ses champs de décodeur, avec la clé `killCauses`
+// ajoutée quand le match en a : ce que la scène 3D du bureau lit, que le document servi à la page ne porte pas en
+// entier. Une interface à part de [ReplayService] : la page n'en a pas l'usage.
+type ReplayFullDocument interface {
+	// GetFullReplay rend les octets du document JSON. [ErrReplayNotAvailable] sans rejeu ou pour un mode non géré.
+	GetFullReplay(ctx context.Context, matchID string) ([]byte, error)
 }

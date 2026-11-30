@@ -14,9 +14,6 @@ import "time"
 const bytesPerGiB int64 = 1 << 30
 
 const (
-	// DefaultCapBytes est le plafond par défaut du cache 3D : 20 Go.
-	DefaultCapBytes = 20 * bytesPerGiB
-
 	// DefaultMinFreeBytes est l'espace à garder libre sur le disque après une construction :
 	// 10 Go.
 	DefaultMinFreeBytes = 10 * bytesPerGiB

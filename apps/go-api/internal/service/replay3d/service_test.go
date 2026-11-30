@@ -27,6 +27,7 @@ func (f *fakeScene) Close(time.Duration)   { f.bench.log("close:" + f.at.DataDir
 
 // bench réunit l'hôte simulé, le réglage et le dossier 3D que le service lit.
 type bench struct {
+	m        sceneModel
 	mu       sync.Mutex
 	events   []string
 	openErr  error
@@ -93,7 +94,8 @@ func serve(s *replay3d.Service) (int, bool) {
 }
 
 // Au démarrage, la scène s'ouvre quand le profil l'offre et que le rejeu 3D est actif avec un jeu désigné ; les
-// bibliothèques ne sont pas mises en file (elles le sont à l'activation).
+// bibliothèques communes sont mises en file à chaque ouverture (une bibliothèque qu'une fermeture a interrompue
+// repart, et le ménage des fichiers temporaires se fait).
 func TestStartOuvreLaSceneSeulementActiveSurLeBureau(t *testing.T) {
 	for _, tc := range []struct {
 		nom      string
@@ -113,7 +115,7 @@ func TestStartOuvreLaSceneSeulementActiveSurLeBureau(t *testing.T) {
 			s := b.service(tc.capable)
 			s.Start(context.Background())
 			if tc.opened {
-				equalLog(t, b.journal(), []string{"open:/3d|/jeu"})
+				equalLog(t, b.journal(), []string{"open:/3d|/jeu", "prepare:/3d"})
 				if code, served := serve(s); !served || code != http.StatusTeapot {
 					t.Fatalf("la scène ouverte doit servir : servi=%v code=%d", served, code)
 				}
@@ -194,7 +196,7 @@ func TestChangementDeDossierFermeAvantDeRouvrir(t *testing.T) {
 	s.SettingsChanged(context.Background(), b.settings, b.settings)
 
 	equalLog(t, b.journal(), []string{
-		"open:/3d|/jeu",
+		"open:/3d|/jeu", "prepare:/3d",
 		"close:/3d", "open:/3d|/autre-jeu", "prepare:/3d",
 		"close:/3d", "open:/3d-bis|/autre-jeu", "prepare:/3d-bis",
 	})
@@ -209,7 +211,7 @@ func TestDesactivationFermeLaScene(t *testing.T) {
 
 	refuse := domain.Replay3DSettings{State: domain.Replay3DStateRefused, Deploy: "/jeu"}
 	s.SettingsChanged(context.Background(), b.settings, refuse)
-	equalLog(t, b.journal(), []string{"open:/3d|/jeu", "close:/3d"})
+	equalLog(t, b.journal(), []string{"open:/3d|/jeu", "prepare:/3d", "close:/3d"})
 	if _, served := serve(s); served {
 		t.Fatal("scène fermée : ServeScene doit rendre faux")
 	}
@@ -258,10 +260,10 @@ func TestCloseAttendLesRequetesEnCoursPuisInterditLaReouverture(t *testing.T) {
 	close(release)
 	<-done
 	<-closed
-	equalLog(t, b.journal(), []string{"open", "close:/3d"})
+	equalLog(t, b.journal(), []string{"open", "prepare:/3d", "close:/3d"})
 
 	s.SettingsChanged(context.Background(), domain.Replay3DSettings{}, b.settings)
-	equalLog(t, b.journal(), []string{"open", "close:/3d"})
+	equalLog(t, b.journal(), []string{"open", "prepare:/3d", "close:/3d"})
 }
 
 // Une requête qui ne finit pas ne retient pas la fermeture au-delà du délai.
@@ -281,5 +283,5 @@ func TestCloseNeDepasseJamaisLeDelai(t *testing.T) {
 	if elapsed := time.Since(start); elapsed > 2*time.Second {
 		t.Fatalf("Close a retenu %s, le délai est 50 ms", elapsed)
 	}
-	equalLog(t, b.journal(), []string{"open:/3d|/jeu", "close:/3d"})
+	equalLog(t, b.journal(), []string{"open:/3d|/jeu", "prepare:/3d", "close:/3d"})
 }

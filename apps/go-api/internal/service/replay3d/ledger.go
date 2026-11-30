@@ -1,0 +1,272 @@
+package replay3d
+
+// ledger.go — la mémoire de la préparation 3D : la file des demandes et l'index des matchs enregistrés, chacun
+// dans un fichier du dossier des fichiers 3D, écrits par le service seul (jamais en base). La file survit à
+// l'arrêt : une demande n'en sort que lorsqu'elle est close, celle qu'un arrêt interrompt reprend à l'ouverture
+// suivante. L'index garde ce que la scène oublie (matchs enregistrés, échecs, dernière ouverture).
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"time"
+
+	"levelup/go-api/internal/analysis/replay3dqueue"
+	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/platform/atomicfile"
+)
+
+const (
+	// QueueFileName et IndexFileName sont les fichiers de la préparation, à la racine du dossier des fichiers 3D.
+	QueueFileName = "levelup-queue.json"
+	IndexFileName = "levelup-index.json"
+	// ledgerVersion est la version du format des deux fichiers ; un fichier d'une autre version est ignoré.
+	ledgerVersion = 1
+	// touchFlushEvery borne les écritures de l'index dues aux seules ouvertures de rejeu.
+	touchFlushEvery = 10 * time.Minute
+)
+
+// queueItem est une demande de préparation d'un match à une qualité.
+type queueItem struct {
+	TitleSlug string `json:"title_slug"`
+	// MatchID est l'identifiant complet du registre.
+	MatchID string `json:"match_id"`
+	// XUID est le joueur dont le jeton sert aux lectures de l'API Halo.
+	XUID    string `json:"xuid"`
+	Quality string `json:"quality"`
+	// Requested : demande du joueur (passe devant la préparation automatique, ne compte pas dans sa borne).
+	Requested bool  `json:"requested"`
+	Seq       int64 `json:"seq"`
+	// EnqueuedAt est la date d'entrée de la demande en file : posée à l'arrivée, jamais modifiée. C'est la date du
+	// match tant que le registre ne donne pas sa fin.
+	EnqueuedAt time.Time `json:"enqueued_at,omitzero"`
+	// EndedAt est la fin du match, lue au registre ; nulle tant qu'elle n'est pas connue (lecture pas faite, en
+	// échec, ou registre sans date).
+	EndedAt time.Time `json:"ended_at,omitzero"`
+}
+
+// date est la date du match pour l'ordre de la file : sa fin quand elle est connue, sinon l'entrée en file.
+func (q queueItem) date() time.Time {
+	if !q.EndedAt.IsZero() {
+		return q.EndedAt
+	}
+	return q.EnqueuedAt
+}
+
+func (q queueItem) key() string { return q.TitleSlug + "/" + q.MatchID + "/" + q.Quality }
+
+func (q queueItem) rule() replay3dqueue.Item {
+	return replay3dqueue.Item{Key: q.key(), Requested: q.Requested, Seq: q.Seq, Date: q.date()}
+}
+
+type queueFile struct {
+	Version int         `json:"version"`
+	Seq     int64       `json:"seq"`
+	Items   []queueItem `json:"items"`
+}
+
+// indexQuality est le dernier état connu d'un match à une qualité, hors ce que la scène sait elle-même.
+type indexQuality struct {
+	// State : vide, `ready`, `failed`, `no_space` ou `cancelled`.
+	State        string    `json:"state,omitempty"`
+	Reason       string    `json:"reason,omitempty"`
+	Retryable    bool      `json:"retryable,omitempty"`
+	MissingBytes int64     `json:"missing_bytes,omitempty"`
+	At           time.Time `json:"at,omitzero"`
+}
+
+// Dernier état noté dans l'index, en plus des états de domain.
+const (
+	indexReady     = domain.Replay3DBuildReady
+	indexFailed    = domain.Replay3DBuildFailed
+	indexNoSpace   = domain.Replay3DBuildNoSpace
+	indexCancelled = "cancelled"
+)
+
+// indexMatch est un match enregistré auprès de la scène.
+type indexMatch struct {
+	TitleSlug  string       `json:"title_slug"`
+	MapName    string       `json:"map_name,omitempty"`
+	Registered bool         `json:"registered"`
+	LastOpened time.Time    `json:"last_opened,omitzero"`
+	Standard   indexQuality `json:"standard"`
+	High       indexQuality `json:"high"`
+}
+
+func (m *indexMatch) quality(q string) *indexQuality {
+	if q == domain.Replay3DQualityHigh {
+		return &m.High
+	}
+	return &m.Standard
+}
+
+type indexFile struct {
+	Version int                    `json:"version"`
+	Matches map[string]*indexMatch `json:"matches"`
+}
+
+// loadLedger relit la file et l'index du dossier. Un fichier absent est le cas nominal ; un fichier illisible ou
+// d'une autre version se journalise et repart d'un état vide (la scène reste la référence des fichiers construits).
+func (h *hosted) loadLedger(ctx context.Context) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var q queueFile
+	if readLedgerFile(ctx, filepath.Join(h.at.DataDir, QueueFileName), &q, func() int { return q.Version }) {
+		h.items, h.seq = dropIncomplete(ctx, q.Items), q.Seq
+		for i := range h.items {
+			if h.items[i].EnqueuedAt.IsZero() {
+				h.items[i].EnqueuedAt = time.Now().UTC() // fichier d'avant la date d'entrée
+			}
+		}
+	}
+	var ix indexFile
+	if readLedgerFile(ctx, filepath.Join(h.at.DataDir, IndexFileName), &ix, func() int { return ix.Version }) && ix.Matches != nil {
+		h.index = ix.Matches
+	}
+}
+
+func readLedgerFile(ctx context.Context, path string, into any, version func() int) bool {
+	raw, err := os.ReadFile(path) //nolint:gosec // chemin du dossier des fichiers 3D, composé par le service
+	if errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	if err != nil {
+		slog.WarnContext(ctx, "replay3d: fichier de préparation illisible, état vide", "path", path, "err", err)
+		return false
+	}
+	if err := json.Unmarshal(raw, into); err != nil {
+		slog.WarnContext(ctx, "replay3d: fichier de préparation invalide, état vide", "path", path, "err", err)
+		return false
+	}
+	if v := version(); v != ledgerVersion {
+		slog.WarnContext(ctx, "replay3d: fichier de préparation d'une autre version, état vide", "path", path, "version", v)
+		return false
+	}
+	return true
+}
+
+// dropIncomplete écarte, en le journalisant, les demandes que le fichier porte sans match, titre ou qualité.
+func dropIncomplete(ctx context.Context, items []queueItem) []queueItem {
+	var kept []queueItem
+	for _, it := range items {
+		if it.TitleSlug == "" || it.MatchID == "" || !validQuality(it.Quality) {
+			slog.WarnContext(ctx, "replay3d: demande persistée incomplète, écartée",
+				"title_slug", it.TitleSlug, "match_id", it.MatchID, "quality", it.Quality)
+			continue
+		}
+		kept = append(kept, it)
+	}
+	return kept
+}
+
+func validQuality(q string) bool {
+	return q == domain.Replay3DQualityStandard || q == domain.Replay3DQualityHigh
+}
+
+// persistQueueLocked écrit la file : la demande en cours d'abord (sauf si le joueur l'a annulée), puis celles qui
+// attendent. La demande qu'un arrêt a interrompue reste la demande en cours : toute écriture qui suit la sortie de
+// la boucle la garde au fichier jusqu'au redémarrage. h.mu est tenu.
+// Un échec se journalise : la mémoire reste juste, seule la reprise après arrêt en pâtit.
+func (h *hosted) persistQueueLocked(ctx context.Context) {
+	items := make([]queueItem, 0, len(h.items)+1)
+	if h.active != nil && !h.active.cancelled {
+		items = append(items, h.active.item)
+	}
+	items = append(items, h.items...)
+	writeLedgerFile(ctx, filepath.Join(h.at.DataDir, QueueFileName), queueFile{Version: ledgerVersion, Seq: h.seq, Items: items})
+}
+
+// persistIndexLocked écrit l'index. h.mu est tenu.
+func (h *hosted) persistIndexLocked(ctx context.Context) {
+	writeLedgerFile(ctx, filepath.Join(h.at.DataDir, IndexFileName), indexFile{Version: ledgerVersion, Matches: h.index})
+	h.indexDirty, h.indexSaved = false, time.Now()
+}
+
+func writeLedgerFile(ctx context.Context, path string, doc any) {
+	raw, err := json.Marshal(doc)
+	if err == nil {
+		err = os.MkdirAll(filepath.Dir(path), 0o755)
+	}
+	if err == nil {
+		err = atomicfile.WriteFile(ctx, path, raw, 0o644)
+	}
+	if err != nil {
+		slog.WarnContext(ctx, "replay3d: fichier de préparation non écrit, reprise après arrêt compromise",
+			"path", filepath.Base(path), "err", err)
+	}
+}
+
+// matchLocked rend la fiche de l'index d'un match, créée au besoin. h.mu est tenu.
+func (h *hosted) matchLocked(matchID, titleSlug string) *indexMatch {
+	m := h.index[matchID]
+	if m == nil {
+		m = &indexMatch{TitleSlug: titleSlug}
+		h.index[matchID] = m
+	}
+	return m
+}
+
+// noteQuality range le dernier état d'un match à une qualité et écrit l'index.
+func (h *hosted) noteQuality(ctx context.Context, it queueItem, st indexQuality) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	st.At = time.Now().UTC()
+	*h.matchLocked(it.MatchID, it.TitleSlug).quality(it.Quality) = st
+	h.persistIndexLocked(ctx)
+}
+
+// markRegistered note que la scène a enregistré le match.
+func (h *hosted) markRegistered(ctx context.Context, it queueItem, mapName string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	m := h.matchLocked(it.MatchID, it.TitleSlug)
+	m.Registered = true
+	if mapName != "" {
+		m.MapName = mapName
+	}
+	h.persistIndexLocked(ctx)
+}
+
+// markUnregistered note que la scène ne tient plus le match (fichiers retirés, ou perdus).
+func (h *hosted) markUnregistered(ctx context.Context, matchID string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if m := h.index[matchID]; m != nil {
+		m.Registered = false
+		m.Standard, m.High = indexQuality{}, indexQuality{}
+		h.persistIndexLocked(ctx)
+	}
+}
+
+// isRegistered dit si l'index tient le match pour enregistré auprès de la scène.
+func (h *hosted) isRegistered(matchID string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	m := h.index[matchID]
+	return m != nil && m.Registered
+}
+
+// touch note l'ouverture d'un rejeu : la carte du match ne sera pas retirée par le plafond. L'index n'est écrit
+// qu'à intervalle borné pour les seules ouvertures.
+func (h *hosted) touch(ctx context.Context, titleSlug, matchID string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	m := h.matchLocked(matchID, titleSlug)
+	m.LastOpened, h.openMatch, h.indexDirty = time.Now().UTC(), matchID, true
+	if time.Since(h.indexSaved) >= touchFlushEvery {
+		h.persistIndexLocked(ctx)
+	}
+}
+
+// flushIndex écrit l'index quand des ouvertures en attendent l'écriture.
+func (h *hosted) flushIndex(ctx context.Context) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.indexDirty {
+		h.persistIndexLocked(ctx)
+	}
+}

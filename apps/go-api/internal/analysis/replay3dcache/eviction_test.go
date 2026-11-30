@@ -178,9 +178,6 @@ func TestPlanEvictionIndependantDeLOrdreEtNeModifiePasLEntree(t *testing.T) {
 }
 
 func TestConstantesParDefaut(t *testing.T) {
-	if DefaultCapBytes != 20*1024*1024*1024 {
-		t.Errorf("DefaultCapBytes = %d", DefaultCapBytes)
-	}
 	if DefaultMinFreeBytes != 10*1024*1024*1024 {
 		t.Errorf("DefaultMinFreeBytes = %d", DefaultMinFreeBytes)
 	}

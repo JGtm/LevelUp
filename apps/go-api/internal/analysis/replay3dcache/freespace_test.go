@@ -37,3 +37,12 @@ func TestCheckFreeSpace(t *testing.T) {
 		})
 	}
 }
+
+func TestEstimatedSize(t *testing.T) {
+	if got := EstimatedSize(false); got != 1<<30 {
+		t.Errorf("standard = %d", got)
+	}
+	if got := EstimatedSize(true); got != 3<<29 {
+		t.Errorf("haute définition = %d", got)
+	}
+}

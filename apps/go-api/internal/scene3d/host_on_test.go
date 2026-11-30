@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"levelup/go-api/internal/domain"
 )
 
 func TestAvecEtiquetteLHoteSOuvreEtSeFerme(t *testing.T) {
@@ -60,4 +62,41 @@ func TestAvecEtiquetteLeGestionnaireNeSertQueLesRoutesDeLaPage(t *testing.T) {
 		t.Errorf("la route d'état d'un match doit exister (obtenu 404)")
 	}
 	h.PrepareLibraries() // sans jeu : ne fait rien, ne bloque pas
+}
+
+// Sur un dossier neuf et sans jeu, les commandes de préparation de l'hôte réel rendent des états de domaine :
+// rien n'est construit, rien n'occupe de place, une carte ou un match absents se retirent sans erreur, et une
+// qualité inconnue est un échec.
+func TestAvecEtiquetteLesCommandesDePreparationRendentDesEtatsDeDomaine(t *testing.T) {
+	h, err := Open(context.Background(), Config{DataDir: t.TempDir(), BuildRevision: "test"})
+	if err != nil {
+		t.Fatalf("Open : %v", err)
+	}
+	defer h.Close(time.Second)
+
+	if st := h.Status("00000000-0000-4000-8000-000000000001", domain.Replay3DQualityStandard); st.State != domain.Replay3DBuildAbsent && st.State != domain.Replay3DBuildUnavailable {
+		t.Errorf("Status d'un match inconnu = %+v", st)
+	}
+	if st := h.Status("m", "ultra"); st.State != domain.Replay3DBuildFailed {
+		t.Errorf("qualité inconnue = %+v", st)
+	}
+	if st := h.LibrariesStatus(); st.State == "" {
+		t.Errorf("LibrariesStatus = %+v", st)
+	}
+	u, err := h.Usage()
+	if err != nil || len(u.Maps) != 0 || u.Libraries != 0 {
+		t.Errorf("Usage d'un dossier neuf = %+v, %v", u, err)
+	}
+	if freed, err := h.RemoveMap("inconnue"); err != nil || freed != 0 {
+		t.Errorf("RemoveMap inconnue = %d, %v", freed, err)
+	}
+	if freed, err := h.RemoveMatch("00000000-0000-4000-8000-000000000001"); err != nil || freed != 0 {
+		t.Errorf("RemoveMatch inconnu = %d, %v", freed, err)
+	}
+	if st := h.Cancel("00000000-0000-4000-8000-000000000001", domain.Replay3DQualityHigh); st.State == "" {
+		t.Errorf("Cancel = %+v", st)
+	}
+	if err := h.Register(context.Background(), "2533274800000001", domain.Replay3DMatch{ID: "pas-un-match"}); err == nil {
+		t.Error("Register d'un identifiant invalide doit échouer")
+	}
 }

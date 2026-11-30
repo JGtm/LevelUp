@@ -575,6 +575,7 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 	mountDesktopReplayRegen(r, cfg, apiOpt)
 	gameInstall := gameinstall.New(scene3d.NewGameInstall())
 	mountDesktopGameInstall(r, cfg, gameInstall, apiOpt)
+	mountDesktopReplay3D(r, cfg, reg.Replay3D(), apiOpt)
 	mountDesktopResources(r, cfg, apiOpt)
 	mountSiteImport(r, cfg, apiOpt)
 	mountExportDesktop(r, cfg, apiOpt)
@@ -934,6 +935,12 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 			// La GENERATION a la demande du rejeu d un match qui n en a pas (bureau et poste de developpement) : sous les
 			// memes gardes, et seulement sous la capacite GenerateReplays.
 			mountReplayGeneration(r, cfg, reg.ReplayGeneration, participated, playerOpt)
+			// La PREPARATION DU REJEU 3D (etat, demande, annulation, document complet de la scene) : bureau seulement.
+			mountReplay3D(r, cfg, replay3DRoutes{
+				control: reg.Replay3D(), xuid: handlers.PlayerXUIDResolver(playerOwnershipXUIDResolver(cfg)),
+				newDoc: reg.ReplayFullDocument, supports: titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D),
+				participated: participated,
+			}, playerOpt)
 			// La SEQUENCE D UNE MORT (onglet Tactique, vue D) lit les memes trajectoires : elle vit sous
 			// les MEMES gardes que le rejeu, pour qu elle soit servie dans les memes conditions.
 			handlers.NewTacticalSequenceHandler(reg.Tactical).Mount(r, playerOpt)
@@ -1446,6 +1453,8 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 		WithRadarRange(radarRange).
 		WithScoreTimelineKind(scoreTimelineKind).
 		WithReplay3D(wire.NewReplay3DService(cfg, settingsStore))
+	// La préparation du rejeu 3D (file, index, garde d'espace) lit le registre des matchs et l'archive des films.
+	reg.ConfigureReplay3D(titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D))
 
 	// V72-27 : câble le résolveur de libellé de rang (une langue à la fois) consommé par les
 	// notifications post-sync (career_rank) — même RankCatalog HI que

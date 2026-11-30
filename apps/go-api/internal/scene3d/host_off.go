@@ -6,6 +6,8 @@ import (
 	"context"
 	"net/http"
 	"time"
+
+	"levelup/go-api/internal/domain"
 )
 
 // Compiled dit si la scène est compilée dans ce serveur : faux sans l'étiquette `scene3d`.
@@ -27,3 +29,31 @@ func (*Host) PrepareLibraries() {}
 
 // Close ne fait rien : sans la scène, aucun hôte n'est ouvert.
 func (*Host) Close(_ time.Duration) {}
+
+// Register rend [ErrUnavailable] : sans la scène, aucun match ne s'enregistre.
+func (*Host) Register(context.Context, string, domain.Replay3DMatch) error { return ErrUnavailable }
+
+// StartBuild rend l'état « indisponible » : sans la scène, rien ne se construit.
+func (*Host) StartBuild(string, string) domain.Replay3DBuildStatus { return unavailableStatus() }
+
+// Status rend l'état « indisponible ».
+func (*Host) Status(string, string) domain.Replay3DBuildStatus { return unavailableStatus() }
+
+// Cancel rend l'état « indisponible ».
+func (*Host) Cancel(string, string) domain.Replay3DBuildStatus { return unavailableStatus() }
+
+// LibrariesStatus rend l'état « indisponible ».
+func (*Host) LibrariesStatus() domain.Replay3DBuildStatus { return unavailableStatus() }
+
+// Usage rend [ErrUnavailable] : sans la scène, aucun dossier de fichiers 3D n'est mesuré.
+func (*Host) Usage() (domain.Replay3DUsage, error) { return domain.Replay3DUsage{}, ErrUnavailable }
+
+// RemoveMatch rend [ErrUnavailable].
+func (*Host) RemoveMatch(string) (int64, error) { return 0, ErrUnavailable }
+
+// RemoveMap rend [ErrUnavailable].
+func (*Host) RemoveMap(string) (int64, error) { return 0, ErrUnavailable }
+
+func unavailableStatus() domain.Replay3DBuildStatus {
+	return domain.Replay3DBuildStatus{State: domain.Replay3DBuildUnavailable, Error: ErrUnavailable.Error()}
+}

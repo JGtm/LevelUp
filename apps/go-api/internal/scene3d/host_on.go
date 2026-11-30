@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"time"
 
+	"levelup/go-api/internal/domain"
+
 	"github.com/llampwall/infinite-theater-3d/theater"
 )
 
@@ -59,4 +61,67 @@ func (h *Host) Close(grace time.Duration) {
 		return
 	}
 	h.h.Close(grace)
+}
+
+// Register enregistre un match auprès de la scène, avec le jeton du joueur xuid pour ses lectures de l'API
+// Halo ([WithPlayer]). m.Chunk0 est le premier morceau du film, décompressé.
+func (h *Host) Register(ctx context.Context, xuid string, m domain.Replay3DMatch) error {
+	return h.h.Register(WithPlayer(ctx, xuid), theater.Match{ID: m.ID, MapName: m.MapName, ModeName: m.ModeName, Chunk0: m.Chunk0})
+}
+
+// StartBuild met en file les constructions du match à la qualité et rend l'état aussitôt.
+func (h *Host) StartBuild(matchID, quality string) domain.Replay3DBuildStatus {
+	return buildStatus(h.h.Prepare(matchID, theater.Quality(quality)))
+}
+
+// Status rend l'état des constructions du match à la qualité.
+func (h *Host) Status(matchID, quality string) domain.Replay3DBuildStatus {
+	return buildStatus(h.h.Status(matchID, theater.Quality(quality)))
+}
+
+// Cancel retire de la file ou arrête les constructions du match à la qualité.
+func (h *Host) Cancel(matchID, quality string) domain.Replay3DBuildStatus {
+	return buildStatus(h.h.Cancel(matchID, theater.Quality(quality)))
+}
+
+// LibrariesStatus rend l'état de la première construction des bibliothèques communes.
+func (h *Host) LibrariesStatus() domain.Replay3DBuildStatus {
+	return buildStatus(h.h.LibrariesStatus())
+}
+
+// Usage mesure la place occupée par le dossier des fichiers 3D.
+func (h *Host) Usage() (domain.Replay3DUsage, error) {
+	u, err := h.h.Usage()
+	if err != nil {
+		return domain.Replay3DUsage{}, fmt.Errorf("scene3d: mesure du dossier: %w", err)
+	}
+	out := domain.Replay3DUsage{Libraries: u.Libraries, Textures: u.Textures, Other: u.Other}
+	for _, m := range u.Maps {
+		out.Maps = append(out.Maps, domain.Replay3DMapUsage{MapKey: m.MapKey, Bytes: m.Bytes, MatchIDs: m.MatchIDs})
+	}
+	return out, nil
+}
+
+// RemoveMatch retire les fichiers construits d'un match ; sa carte reste.
+func (h *Host) RemoveMatch(matchID string) (int64, error) {
+	freed, err := h.h.RemoveMatch(matchID)
+	return freed, removalError(err)
+}
+
+// RemoveMap retire une carte et les calques de ses matchs.
+func (h *Host) RemoveMap(mapKey string) (int64, error) {
+	freed, err := h.h.RemoveMap(mapKey)
+	return freed, removalError(err)
+}
+
+func buildStatus(s theater.Status) domain.Replay3DBuildStatus {
+	return domain.Replay3DBuildStatus{State: s.State, Progress: s.Progress, Error: s.Error}
+}
+
+// removalError traduit le refus de la scène pendant une construction en erreur de domaine.
+func removalError(err error) error {
+	if errors.Is(err, theater.ErrBuilding) {
+		return domain.ErrReplay3DBuilding
+	}
+	return err
 }

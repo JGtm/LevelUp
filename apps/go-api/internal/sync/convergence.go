@@ -666,6 +666,7 @@ func (s postSyncFilmSteps) runReplayArtifacts(ctx context.Context, insertedIDs [
 		RepoRoot:        e.repoRoot,
 		TitleSlug:       e.titleSlug,
 		Gamertag:        e.gamertag,
+		XUID:            e.xuid,
 		CacheRoot:       e.replayArtifacts.CacheRoot,
 		FilmRoot:        e.replayArtifacts.Film(),
 		SansArchive:     !e.replayArtifacts.Archive(),
