@@ -472,9 +472,13 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       perdue ; placement identique sur 23 (35 lignes remplacées par 41). Sans `--force`, ces vies ne seraient pas en base.
       entre dans la décision de saut (étape 0 : la révision lue n'a pas bougé depuis le 10 novembre, sans quoi les vies
       corrigées par F4.1 n'arriveraient jamais en base).
-- [ ] G.5 (M) Écarts du gate du corpus depuis la v1.3.9 : les 19 témoins du manifeste remesurés sur v1.7.0 (29 décisions
+- [x] G.5 (M) Écarts du gate du corpus depuis la v1.3.9 : les 19 témoins du manifeste remesurés sur v1.7.0 (29 décisions
       relues), cause de chaque écart restant
       dans le film, zéro repli actif visé.
+      Les 19 témoins remesurés sur v1.7.x (trois passages du gate, 19 ok au dernier) ; chaque écart instruit dans
+      `dec-v170-recup/g2/gate_corpus.md` et rattaché à un changement annoncé ou à D-23 ; les 29 décisions « sans effet »
+      retirées du manifeste (`acd0c5c9b5`, 21 restantes). « Zéro repli actif » non atteignable sur les deux films sans
+      section d'identification (étape 0) ; 128 replis au registre, aucun neuf.
 - [x] G.6 (user) Régénération du parc : go du user, un film à la fois (jamais en lot). D-24 ; 1 457 rejeux sur 1 457 au schéma 128 (décodeur v1.7.1) en 1 h 16, 0 échec,
       pic mémoire 2,56 Gio ; sauvegarde d'avant dans `dec-v170-recup/regen/sauvegarde` (recontrôlé : 1 457 rejeux, schéma 128
       sur un échantillon, aucun processus, aucun `.wal` de la base partagée).
