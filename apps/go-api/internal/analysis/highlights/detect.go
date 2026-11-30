@@ -44,6 +44,8 @@ type candidate struct {
 	first      int
 	ev         evaluation
 	start, end int
+	// acts : les actes du moment, par image croissante.
+	acts []act
 }
 
 // momentsOf rend les moments d'un joueur.
@@ -59,12 +61,12 @@ func (m *matchCtx) momentsOf(xuid string) []Moment {
 			continue
 		}
 		start, end := m.bounds(xuid, c)
-		cands = append(cands, candidate{first: c.first(), ev: ev, start: start, end: end})
+		cands = append(cands, candidate{first: c.first(), ev: ev, start: start, end: end, acts: c})
 	}
 	kept := m.pick(m.merge(cands))
 	out := make([]Moment, 0, len(kept))
 	for i, cd := range kept {
-		out = append(out, m.moment(i+1, cd))
+		out = append(out, m.moment(xuid, i+1, cd))
 	}
 	return out
 }
@@ -117,6 +119,7 @@ func (m *matchCtx) fuse(a, b candidate) candidate {
 		first: min(a.first, b.first),
 		start: min(a.start, b.start),
 		end:   max(a.end, b.end),
+		acts:  mergeActs(a.acts, b.acts),
 		ev: evaluation{
 			signals: signals, kind: kind, kills: a.ev.kills + b.ev.kills,
 			score: max(a.ev.score, b.ev.score) + m.p.Weights.MergeBonus,
@@ -166,8 +169,10 @@ func (m *matchCtx) nextDeath(xuid string, frame int) int {
 	return -1
 }
 
-func (m *matchCtx) moment(rank int, cd candidate) Moment {
+// moment construit le moment rangé : sa fenêtre, ses signaux, son identité et ses actes.
+func (m *matchCtx) moment(xuid string, rank int, cd candidate) Moment {
 	return Moment{
+		ID:         MomentID(m.in.MatchID, xuid, m.anchorSecond(cd.acts)),
 		Rank:       rank,
 		Kind:       cd.ev.kind,
 		Signals:    cd.ev.signals,
@@ -178,5 +183,6 @@ func (m *matchCtx) moment(rank int, cd candidate) Moment {
 		EndFrame:   cd.end,
 		FocusFrame: cd.first,
 		Kills:      cd.ev.kills,
+		Acts:       m.momentActs(xuid, cd.acts),
 	}
 }

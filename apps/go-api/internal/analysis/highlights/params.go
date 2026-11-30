@@ -7,7 +7,7 @@ package highlights
 // un fichier d'une autre révision se recalcule. Elle monte à chaque changement d'une valeur de
 // [DefaultParams], d'une règle de ce paquet ou d'une table de classes de l'appelant. La montée est
 // imposée aux paramètres par l'empreinte de `TestRevisionTientLesParametres`.
-const Revision = 2
+const Revision = 3
 
 // Weights : ce que chaque signal ajoute à la note d'un moment. Deux signaux s'additionnent. Les
 // valeurs rangent les signaux en quatre paliers (clutch ; série, geste, tir à 50 m ; objectif, fin de

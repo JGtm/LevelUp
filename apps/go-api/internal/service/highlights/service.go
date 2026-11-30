@@ -31,7 +31,7 @@ import (
 
 // FileSchemaVersion est la version de la FORME du fichier de temps forts. Elle ne change qu'avec la forme ;
 // la révision du détecteur, elle, change avec ses règles.
-const FileSchemaVersion = 1
+const FileSchemaVersion = 2
 
 // Service produit et sert les temps forts des matchs d'UN titre.
 type Service struct {
@@ -112,12 +112,14 @@ func (s *Service) ComputeFromDocument(ctx context.Context, matchID string, doc *
 	if err != nil {
 		return err
 	}
+	matchID = firstNonEmpty(doc.MatchID, matchID)
 	in := inputFromDocument(doc, roles)
+	in.MatchID = matchID
 	players := detector.Detect(in, detector.DefaultParams())
 	file := port.MatchHighlights{
 		SchemaVersion:         FileSchemaVersion,
 		DetectorRevision:      detector.Revision,
-		MatchID:               firstNonEmpty(doc.MatchID, matchID),
+		MatchID:               matchID,
 		ArtifactSchemaVersion: doc.SchemaVersion,
 		FrameIntervalMs:       in.FrameMs,
 		ClockKnown:            doc.OriginMs != nil && doc.T0FilmMs != nil,

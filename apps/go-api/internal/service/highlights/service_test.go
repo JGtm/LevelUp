@@ -325,3 +325,42 @@ func TestEnTeteDuFichier(t *testing.T) {
 		t.Error("un fichier absent n'a pas d'en-tête")
 	}
 }
+
+// Le fichier porte l'identité de chaque moment et le détail de ses actes ; un second calcul du même document
+// rend les mêmes identités.
+func TestCompute_IdentiteEtActesDansLeFichier(t *testing.T) {
+	e := newEnv(t, supported)
+	doc := testDoc(matchA)
+	doc.Hits = []replay.Hit{{T: 995, Shooter: "11", Victim: "22", Weapon: "arme_test"}}
+	doc.Medals = []replay.Medal{{T: 1003, XUID: "11", Name: medalPerfect}}
+	e.storeArtifact(t, matchA, doc)
+	read := func() detector.Moment {
+		t.Helper()
+		if err := e.svc.Compute(context.Background(), matchA); err != nil {
+			t.Fatalf("Compute : %v", err)
+		}
+		got, err := e.svc.Get(context.Background(), matchA)
+		if err != nil {
+			t.Fatalf("Get : %v", err)
+		}
+		for _, p := range got.Players {
+			if p.XUID == "11" && len(p.Moments) == 1 {
+				return p.Moments[0]
+			}
+		}
+		t.Fatalf("moment du joueur absent : %+v", got.Players)
+		return detector.Moment{}
+	}
+	first := read()
+	if first.ID != read().ID || first.ID == "" {
+		t.Errorf("identité %q instable d'un calcul à l'autre", first.ID)
+	}
+	if len(first.Acts) != 2 {
+		t.Fatalf("actes : %+v", first.Acts)
+	}
+	a := first.Acts[0]
+	if a.Type != detector.ActTypeKill || a.Victim != "22" || a.Weapon != "arme_test" || a.Frame != 1000 ||
+		len(a.Medals) != 1 || a.Medals[0] != medalPerfect {
+		t.Errorf("premier acte : %+v", a)
+	}
+}

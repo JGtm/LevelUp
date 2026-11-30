@@ -23,10 +23,13 @@ type act struct {
 	value int
 	// distanceM : la distance au moment du coup ; 0 quand elle n'est pas mesurable (victime non nommée,
 	// position inconnue). Jamais lue comme un tir proche.
-	distanceM  float64
-	precision  bool // arme de précision
-	shieldZero bool
-	objective  ObjectiveKind
+	distanceM float64
+	precision bool // arme de précision
+	// weapon : l'identifiant d'arme du film, "" quand il n'est pas lu ; victim : le xuid de la victime, "" quand
+	// le film ne la nomme pas.
+	weapon, victim string
+	shieldZero     bool
+	objective      ObjectiveKind
 }
 
 // actsOf rend les actes de `xuid`, du plus ancien au plus récent.
@@ -59,7 +62,7 @@ func (m *matchCtx) killAct(xuid string, e Elimination) (act, bool) {
 			return act{}, false
 		}
 	}
-	a := act{frame: e.T, kind: actKill}
+	a := act{frame: e.T, kind: actKill, victim: e.Victim}
 	killerTrack := m.trackAt(xuid, e.T, m.p.KillerTrackToleranceFrames)
 	m.readShot(&a, xuid, e, killerTrack)
 	m.readShield(&a, killerTrack, e.T)
@@ -77,6 +80,7 @@ func (m *matchCtx) readShot(a *act, xuid string, e Elimination, killerTrack *Tra
 		a.distanceM = distanceM(pa, pv)
 	}
 	if w := m.weaponOf(xuid, e.Victim, e.T); w != "" {
+		a.weapon = w
 		a.precision = m.in.PrecisionWeapons[w]
 	}
 }

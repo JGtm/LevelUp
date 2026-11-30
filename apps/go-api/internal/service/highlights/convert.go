@@ -81,7 +81,7 @@ func inputFromDocument(doc *replay.ReplayDocument, roles func(weaponID string) s
 	}
 	for _, m := range doc.Medals {
 		if f := medalFlags(m.Name); f != 0 {
-			in.Medals = append(in.Medals, detector.Medal{T: m.T, XUID: m.XUID, Flags: f})
+			in.Medals = append(in.Medals, detector.Medal{T: m.T, XUID: m.XUID, Name: m.Name, Flags: f})
 		}
 	}
 	for _, s := range doc.ScoreActions {

@@ -39,6 +39,8 @@ const (
 
 // Input est le match tel que le détecteur le lit.
 type Input struct {
+	// MatchID : l'identifiant du match ; il entre dans l'identité d'un moment ([MomentID]).
+	MatchID string
 	// FrameMs : durée d'une image du document, en millisecondes (0 ou moins : 33).
 	FrameMs int
 	// ClockOffsetMs : l'écart entre l'axe des images et l'horloge du match (originMs − t0FilmMs).
@@ -108,8 +110,10 @@ type Elimination struct {
 
 // Medal est une médaille gagnée, déjà classée.
 type Medal struct {
-	T     int
-	XUID  string
+	T    int
+	XUID string
+	// Name : le nom de la médaille dans le jeu ; vide, la médaille classe le moment sans être nommée dans ses actes.
+	Name  string
 	Flags MedalFlags
 }
 
@@ -188,8 +192,45 @@ const (
 	SignalTightGap        Signal = "tight_gap"
 )
 
+// ActType est la nature d'un acte d'un moment.
+type ActType string
+
+// Les natures d'acte : l'élimination, et les actes d'objectif ([ObjectiveKind]).
+const (
+	ActTypeKill           ActType = "kill"
+	ActTypeFlagCapture    ActType = "flag_capture"
+	ActTypeFlagReturn     ActType = "flag_return"
+	ActTypeCarrierKill    ActType = "carrier_kill"
+	ActTypeFlagSteal      ActType = "flag_steal"
+	ActTypeZoneTake       ActType = "zone_take"
+	ActTypeZoneSecure     ActType = "zone_secure"
+	ActTypeVehicleDestroy ActType = "vehicle_destroy"
+	ActTypeVehicleHijack  ActType = "vehicle_hijack"
+)
+
+// MomentAct est un acte d'un moment, tel que la fiche du match et le rejeu le montrent.
+type MomentAct struct {
+	// Frame et Ms : l'instant de l'acte, sur l'axe des images du document et sur l'horloge du match.
+	Frame int     `json:"frame"`
+	Ms    int64   `json:"ms"`
+	Type  ActType `json:"type"`
+	// Weapon : l'identifiant d'arme du film du dernier tir qui a touché la victime ; absent quand il n'est
+	// pas lu.
+	Weapon string `json:"weapon,omitempty"`
+	// Victim : le xuid de la victime ; absent quand le film ne la nomme pas.
+	Victim string `json:"victim,omitempty"`
+	// DistanceM : la distance au moment du coup, au dixième de mètre ; absente quand elle n'est pas
+	// mesurable.
+	DistanceM float64 `json:"distance_m,omitempty"`
+	// Medals : les noms des médailles classées gagnées sur cet acte, dans l'ordre du temps.
+	Medals []string `json:"medals,omitempty"`
+}
+
 // Moment est un temps fort d'un joueur. Les balises JSON sont celles du fichier de temps forts d'un match.
 type Moment struct {
+	// ID : l'identité du moment, identique d'un recalcul à l'autre tant que son acte d'ancrage ne change
+	// pas ([MomentID]).
+	ID string `json:"id"`
 	// Rank : 1 pour le mieux noté du joueur.
 	Rank int  `json:"rank"`
 	Kind Kind `json:"kind"`
@@ -206,6 +247,8 @@ type Moment struct {
 	FocusFrame int `json:"focus_frame"`
 	// Kills : le nombre d'éliminations de l'enchaînement.
 	Kills int `json:"kills"`
+	// Acts : les actes du moment, du premier au dernier.
+	Acts []MomentAct `json:"acts"`
 }
 
 // PlayerMoments : les moments d'un joueur, du mieux noté au moins bien noté.

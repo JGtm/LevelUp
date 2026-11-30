@@ -137,6 +137,7 @@ func TestRolePrecisionEstCeluiDuRegistre(t *testing.T) {
 var empreintes = map[int]string{
 	1: "30bdbc7e495b82be",
 	2: "30bdbc7e495b82be",
+	3: "30bdbc7e495b82be",
 }
 
 func empreinteDesTables() string {

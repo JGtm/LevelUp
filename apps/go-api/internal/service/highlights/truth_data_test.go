@@ -185,6 +185,7 @@ func runMatch(t *testing.T, d localData, key string, roles func(string) string) 
 		t.Fatalf("%s : %v", key, err)
 	}
 	in := inputFromDocument(&doc, roles)
+	in.MatchID = key
 	res := detector.Detect(in, detector.DefaultParams())
 	run := matchRun{key: key, doc: &doc, players: map[string][]detector.Moment{}, elims: map[string][]float64{}}
 	for _, pm := range res {

@@ -124,7 +124,12 @@ func checkInvariants(t *testing.T, runs map[string]matchRun) {
 				withMoments++
 			}
 			total += len(ms)
+			ids := map[string]bool{}
 			for i, m := range ms {
+				if m.ID == "" || ids[m.ID] || len(m.Acts) == 0 || killActs(m) != m.Kills {
+					t.Errorf("%s : moment %d sans identité unique ou aux actes incohérents : %+v", key, i, m)
+				}
+				ids[m.ID] = true
 				if m.Rank != i+1 || m.EndFrame < m.StartFrame || m.FocusFrame < m.StartFrame || m.FocusFrame > m.EndFrame ||
 					len(m.Signals) == 0 || m.Kind == "" {
 					t.Errorf("%s joueur %s : moment %d incohérent : %+v", key, strings.Repeat("*", 4), i, m)
@@ -310,4 +315,15 @@ func safeRatio(n, d int) float64 {
 		return 0
 	}
 	return float64(n) / float64(d)
+}
+
+// killActs compte les éliminations parmi les actes d'un moment.
+func killActs(m detector.Moment) int {
+	n := 0
+	for _, a := range m.Acts {
+		if a.Type == detector.ActTypeKill {
+			n++
+		}
+	}
+	return n
 }
