@@ -1,7 +1,7 @@
 // Package persist — scoring_replay_mark.go : la marque « notes à rejouer » d'un joueur (ADR 0050).
 //
-// Quand la publication d'un rejeu ou la reprise des durées change le temps de jeu d'un joueur d'un écart qui se
-// voit dans ses notes, les notes déjà calculées (performance, LUSR) sont périmées. Le persisteur du coup
+// Quand la publication d'un rejeu, la reprise des durées ou la commande `levelup backfill-kickoff` change le temps
+// de jeu d'un joueur d'un écart qui se voit dans ses notes (ou, pour la reprise des durées, la durée de son match), les notes déjà calculées (performance, LUSR) sont périmées. Le persisteur du coup
 // d'envoi pose alors, dans la transaction qui écrit le temps de jeu, la marque de ce joueur dans le `sync_meta`
 // de la base partagée ; le post-sync du joueur la lit, rejoue ses notes UNE fois pour toutes les marques
 // accumulées, puis la lève. La marque est une valeur de `sync_meta` (SELECT puis UPDATE ou INSERT, jamais d'ON

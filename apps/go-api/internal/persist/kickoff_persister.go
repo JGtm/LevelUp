@@ -62,8 +62,8 @@ type MatchKickoffWrite struct {
 	Duration *MatchDuration
 	// TimePlayed : les joueurs dont le temps de jeu change.
 	TimePlayed []PlayerTimePlayed
-	// ReplayMarks : les joueurs dont les notes sont à rejouer parce que leur temps de jeu vient de changer
-	// (publication d'un rejeu, reprise des durées) ; posées dans la même transaction (cf. scoring_replay_mark.go).
+	// ReplayMarks : les joueurs dont les notes sont à rejouer parce que leur temps de jeu ou la durée de leur match
+	// vient de changer (publication d'un rejeu, reprise des durées, commande `backfill-kickoff`) ; posées dans la même transaction (cf. scoring_replay_mark.go).
 	ReplayMarks []string
 }
 

@@ -6,7 +6,8 @@ package main
 // C'EST LA MÊME FONCTION QUE LE DÉMARRAGE DU SERVEUR (`kickoff.Backfill`) : la commande sert à
 // simuler avant une mise à jour, ou à rattraper une base serveur arrêté. Elle ne décode aucun film :
 // le coup d'envoi de source `film` est lu dans les artefacts de rejeu déjà rangés, tel qu'ils le
-// publient. Sans `--dry-run`, elle range aussi la révision `timeline.KickoffRev` dans `sync_meta`
+// publient. À la différence du démarrage, aucune révision des notes ne la suit : elle pose la marque « notes à
+// rejouer » des joueurs dont le temps de jeu change de 5 s ou plus, que leur prochain post-sync rejoue. Sans `--dry-run`, elle range aussi la révision `timeline.KickoffRev` dans `sync_meta`
 // après un passage complet sans échec : le démarrage suivant n'a alors plus rien à faire.
 //
 // Usage :
@@ -96,7 +97,8 @@ func runBackfillKickoff(cfg *config.AppConfig, args []string) error {
 
 // kickoffBackfillOptions : le chemin des artefacts n'existe que pour un titre qui déclare le rejeu.
 func kickoffBackfillOptions(cfg *config.AppConfig, pr *titlePkg.PathResolver, o kickoffOptions) (kickoff.Options, error) {
-	opts := kickoff.Options{TitleSlug: o.titleSlug, DryRun: o.dryRun, LotSize: o.lot}
+	// MarkReplay : aucune révision des notes ne suit cette commande, le post-sync de chaque joueur marqué les rejoue.
+	opts := kickoff.Options{TitleSlug: o.titleSlug, DryRun: o.dryRun, LotSize: o.lot, MarkReplay: true}
 	caps, err := capabilitesDuTitre(cfg, o.titleSlug)
 	if err != nil {
 		return opts, err
