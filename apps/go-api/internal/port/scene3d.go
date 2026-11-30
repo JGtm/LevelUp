@@ -66,6 +66,23 @@ type Scene3DFormatRead func(dataDir string) (f domain.Replay3DFormat, found bool
 // un format plus ancien ; il ne touche à rien sinon. Son adaptateur est `scene3d.RaiseFormat`.
 type Scene3DFormatRaise func(ctx context.Context, dataDir string, f domain.Replay3DFormat) (wrote bool, err error)
 
+// Scene3DShared est ce que deux serveurs qui partagent un dossier des fichiers 3D se disent par des fichiers de ce
+// dossier (aucun document commun, donc aucune écriture perdue). Son adaptateur est `scene3d.Shared`, que l'étiquette
+// `scene3d` ne change pas.
+type Scene3DShared interface {
+	// TouchOpened date à at l'ouverture de la carte mapKey, pour tous les serveurs du dossier dataDir.
+	TouchOpened(dataDir, mapKey string, at time.Time) error
+	// OpenedAt rend la dernière ouverture, lue au fichier commun, de chacune des cartes mapKeys ; une carte dont le
+	// fichier manque n'est pas dans le résultat.
+	OpenedAt(dataDir string, mapKeys []string) (map[string]time.Time, error)
+	// ForgetOpened retire la date d'ouverture d'une carte qui n'existe plus.
+	ForgetOpened(dataDir, mapKey string) error
+	// PurgeBuildLocks supprime les fichiers de verrou de construction dont ni la carte ni le match n'existent dans
+	// maps et que personne ne tient ; rend leur nombre. Un verrou tenu, la présence des hôtes et le tampon de format
+	// ne sont jamais touchés.
+	PurgeBuildLocks(dataDir string, maps []domain.Replay3DMapUsage) (removed int, err error)
+}
+
 // Replay3DService tient la scène du rejeu 3D : son ouverture selon le réglage « Rejeu 3D », son service
 // HTTP et la préparation de ses bibliothèques.
 type Replay3DService interface {

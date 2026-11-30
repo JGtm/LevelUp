@@ -96,7 +96,7 @@ func (s *Service) settled(ctx context.Context, h *hosted, fullID, titleSlug, qua
 	sc := h.scene.Status(fullID, quality)
 	switch sc.State {
 	case domain.Replay3DBuildReady:
-		h.touch(ctx, titleSlug, fullID)
+		s.markOpened(ctx, h, titleSlug, fullID)
 		return domain.Replay3DQualityState{State: domain.Replay3DBuildReady, Progress: 1}
 	case domain.Replay3DBuildBuilding, domain.Replay3DBuildQueued:
 		st := domain.Replay3DQualityState{State: domain.Replay3DBuildBuilding, Step: domain.Replay3DStepBuilding, Progress: sc.Progress}

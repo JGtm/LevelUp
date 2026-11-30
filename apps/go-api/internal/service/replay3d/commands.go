@@ -93,7 +93,7 @@ func (s *Service) Prepare(ctx context.Context, ref port.Replay3DRef, quality str
 	}
 	it := queueItem{TitleSlug: ref.TitleSlug, MatchID: info.FullID, XUID: ref.XUID, Quality: quality, Requested: true, EnqueuedAt: s.now()}
 	if h.scene.Status(info.FullID, quality).State == domain.Replay3DBuildReady {
-		h.touch(ctx, ref.TitleSlug, info.FullID) // déjà prêt : rien à construire, le rejeu s'ouvre
+		s.markOpened(ctx, h, ref.TitleSlug, info.FullID) // déjà prêt : rien à construire, le rejeu s'ouvre
 		return s.matchState(ctx, h, info, ref.TitleSlug), nil
 	}
 	if d, checked := s.spaceDecision(ctx, h, quality); checked && !d.Allowed {
@@ -103,7 +103,7 @@ func (s *Service) Prepare(ctx context.Context, ref port.Replay3DRef, quality str
 			"match_id", it.MatchID, "quality", quality, "missing_bytes", d.MissingBytes)
 		return s.matchState(ctx, h, info, ref.TitleSlug), nil
 	}
-	h.touch(ctx, ref.TitleSlug, info.FullID)
+	s.markOpened(ctx, h, ref.TitleSlug, info.FullID)
 	h.noteRun(ctx, it, indexQuality{}, runInfo{match: info})
 	h.enqueue(ctx, it)
 	slog.InfoContext(ctx, "replay3d: demande du joueur en file", "match_id", it.MatchID, "quality", quality)
@@ -278,7 +278,7 @@ func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState
 	st.QueueLength = h.queueLength()
 	s.fillJobs(ctx, h, &st)
 	if u, known := s.measure(ctx, h, false); known {
-		s.fillUsage(h, u, &st)
+		s.fillUsage(ctx, h, u, &st)
 	}
 	return st, nil
 }
@@ -307,13 +307,13 @@ func (h *hosted) queueLength() int {
 }
 
 // fillUsage range la place occupée et les cartes, la plus anciennement ouverte d'abord.
-func (s *Service) fillUsage(h *hosted, u domain.Replay3DUsage, st *domain.Replay3DDesktopState) {
+func (s *Service) fillUsage(ctx context.Context, h *hosted, u domain.Replay3DUsage, st *domain.Replay3DDesktopState) {
 	st.LibrariesBytes = u.Libraries
 	for _, m := range u.Maps {
 		st.MapsBytes += m.Bytes
 	}
 	st.OverCapBytes = max(st.MapsBytes-st.CapBytes, 0)
-	order := replay3dcache.PlanEviction(h.mapEntries(u, ""), 0, "").Keys
+	order := replay3dcache.OldestFirst(s.mapEntries(ctx, h, u, ""))
 	listed := make(map[string]bool, len(order))
 	for _, key := range order {
 		listed[key] = true

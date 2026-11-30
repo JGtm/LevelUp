@@ -157,10 +157,15 @@ func (g *Gate) pathOf(key string) string {
 	return filepath.Join(g.dir, gateFileName(key))
 }
 
-// gateFileName code une clé en nom de fichier sûr sous Windows : une part lisible (lettres, chiffres et tiret,
-// le reste devenu « _ », car les clés portent « : » et « . ») et l'empreinte de la clé exacte, qui seule la
-// distingue d'une autre (le système de fichiers de Windows ignore la casse, l'empreinte non).
+// gateFileName rend le nom du fichier de verrou de construction de key.
 func gateFileName(key string) string {
+	return gateFilePrefix + encodeKey(key) + lockFileSuffix
+}
+
+// encodeKey code une clé de la scène en nom de fichier sûr sous Windows : une part lisible (lettres, chiffres et
+// tiret, le reste devenu « _ », car les clés portent « : » et « . ») et l'empreinte de la clé exacte, qui seule la
+// distingue d'une autre (le système de fichiers de Windows ignore la casse, l'empreinte non).
+func encodeKey(key string) string {
 	readable := make([]rune, 0, readableKeyMax)
 	for _, r := range key {
 		if len(readable) == readableKeyMax {
@@ -174,5 +179,5 @@ func gateFileName(key string) string {
 		}
 	}
 	sum := sha256.Sum256([]byte(key))
-	return gateFilePrefix + string(readable) + "-" + hex.EncodeToString(sum[:8]) + lockFileSuffix
+	return string(readable) + "-" + hex.EncodeToString(sum[:8])
 }

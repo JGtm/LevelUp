@@ -51,9 +51,10 @@ func (h *hosted) invalidateUsage() {
 	h.usage.mu.Unlock()
 }
 
-// mapEntries rend les cartes de la mesure comme entrées du cache, avec leur dernière ouverture. La carte de
-// protectedKey compte dans la place sans pouvoir être retirée (l'entrée vaut alors une bibliothèque).
-func (h *hosted) mapEntries(u domain.Replay3DUsage, protectedKey string) []replay3dcache.Entry {
+// mapEntries rend les cartes de la mesure comme entrées du cache, avec leur dernière ouverture : celle de l'index de
+// ce serveur et, quand elle existe, celle du fichier commun (shared, par clé de carte). La carte de protectedKey
+// compte dans la place sans pouvoir être retirée (l'entrée vaut alors une bibliothèque).
+func (h *hosted) mapEntries(u domain.Replay3DUsage, protectedKey string, shared map[string]time.Time) []replay3dcache.Entry {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	entries := make([]replay3dcache.Entry, 0, len(u.Maps))
@@ -63,7 +64,7 @@ func (h *hosted) mapEntries(u domain.Replay3DUsage, protectedKey string) []repla
 			kind = replay3dcache.KindLibrary
 		}
 		entries = append(entries, replay3dcache.Entry{
-			Key: m.MapKey, Kind: kind, SizeBytes: m.Bytes, LastOpened: h.mapLastOpenedLocked(m),
+			Key: m.MapKey, Kind: kind, SizeBytes: m.Bytes, LastOpened: h.mapLastOpenedLocked(m), SharedOpened: shared[m.MapKey],
 		})
 	}
 	return entries
@@ -130,36 +131,86 @@ func (s *Service) holdCap(ctx context.Context, h *hosted, it queueItem, out outc
 	return out
 }
 
-// enforceCap ramène le cache des cartes sous le plafond du réglage : les cartes ouvertes il y a le plus longtemps
-// partent d'abord ; la carte de builtMatch et celle du rejeu ouvert ne sont jamais retirées, ni une carte que l'on
-// construit (la scène refuse). Les matchs d'une carte retirée restent enregistrés : elle se reconstruit à la
-// demande. Rend le dépassement qui reste, en octets : zéro quand le plafond est tenu.
+// enforceCap ramène le cache des cartes sous le plafond du réglage de CE serveur : les cartes ouvertes il y a le plus
+// longtemps, par n'importe quel serveur du dossier, partent d'abord ; la carte de builtMatch, celle du rejeu ouvert
+// et toute carte ouverte depuis moins de [replay3dcache.ProtectedWindow] ne sont jamais retirées. Une carte que la
+// scène refuse de retirer (un autre processus la construit) est comptée, laissée et suivie de la carte suivante dans
+// l'ordre. Les matchs d'une carte retirée restent enregistrés : elle se reconstruit à la demande. Rend le dépassement
+// qui reste, en octets : zéro quand le plafond est tenu.
+//
+// Au même moment, les fichiers de verrou de construction que plus aucune carte ni aucun match n'appelle se purgent.
 func (s *Service) enforceCap(ctx context.Context, h *hosted, builtMatch string) int64 {
 	u, ok := s.measure(ctx, h, true)
 	if !ok {
 		return 0
 	}
 	builtKey := mapKeyOf(u, builtMatch)
-	plan := replay3dcache.PlanEviction(h.mapEntries(u, h.openMapKey(u)), s.capBytes(), builtKey)
-	sizes := make(map[string]int64, len(u.Maps))
+	if builtKey != "" {
+		h.touchShared(ctx, builtKey, s.now(), 0) // la carte qui vient d'être construite compte comme ouverte pour tous
+	}
+	removed := s.evict(ctx, h, u, s.mapEntries(ctx, h, u, h.openMapKey(u)), builtKey)
+	s.purgeLocks(ctx, h, u, removed)
 	var total int64
 	for _, m := range u.Maps {
-		sizes[m.MapKey] = m.Bytes
-		total += m.Bytes
-	}
-	for _, key := range plan.Keys {
-		if _, err := s.removeMap(ctx, h, u, key); err != nil {
-			slog.WarnContext(ctx, "replay3d: carte non retirée par le plafond", "map_key", key, "err", err)
-			continue
+		if _, gone := removed[m.MapKey]; !gone {
+			total += m.Bytes
 		}
-		observability.IncCounter(MetricEvicted)
-		total -= sizes[key]
-		slog.InfoContext(ctx, "replay3d: carte retirée par le plafond du cache", "map_key", key, "cap_bytes", s.capBytes())
-	}
-	if len(plan.Keys) > 0 {
-		h.invalidateUsage()
 	}
 	return max(total-s.capBytes(), 0)
+}
+
+// evict retire des cartes d'entries, dans l'ordre du plan, jusqu'à tenir le plafond. Un refus de la scène sort la
+// carte du plan suivant (elle reste sur le disque, comptée dans la place) : le plan se refait sans elle, et chaque
+// tour retire ou écarte au moins une carte, donc la boucle s'arrête. Rend les cartes retirées et leur taille.
+func (s *Service) evict(ctx context.Context, h *hosted, u domain.Replay3DUsage, entries []replay3dcache.Entry, builtKey string) map[string]int64 {
+	sizes := make(map[string]int64, len(u.Maps))
+	for _, m := range u.Maps {
+		sizes[m.MapKey] = m.Bytes
+	}
+	removed := map[string]int64{}
+	stuck := map[string]bool{}
+	for {
+		live := make([]replay3dcache.Entry, 0, len(entries))
+		for _, e := range entries {
+			if _, gone := removed[e.Key]; gone {
+				continue
+			}
+			if stuck[e.Key] {
+				e.Kind = replay3dcache.KindLibrary
+			}
+			live = append(live, e)
+		}
+		plan := replay3dcache.PlanEviction(live, s.capBytes(), builtKey, s.now())
+		refused := false
+		for _, key := range plan.Keys {
+			if _, err := s.removeMap(ctx, h, u, key); err != nil {
+				stuck[key], refused = true, true
+				s.evictionRefused(ctx, key, err)
+				continue
+			}
+			observability.IncCounter(MetricEvicted)
+			removed[key] = sizes[key]
+			slog.InfoContext(ctx, "replay3d: carte retirée par le plafond du cache", "map_key", key, "cap_bytes", s.capBytes())
+		}
+		if !refused {
+			break
+		}
+	}
+	if len(removed) > 0 {
+		h.invalidateUsage()
+	}
+	return removed
+}
+
+// evictionRefused note le refus de la scène de retirer une carte : un autre processus la construit (comptée), ou une
+// panne (journalisée) ; dans les deux cas la carte reste et l'éviction passe à la suivante.
+func (s *Service) evictionRefused(ctx context.Context, mapKey string, err error) {
+	if errors.Is(err, domain.ErrReplay3DBuilding) {
+		observability.IncCounter(MetricEvictRefused)
+		slog.InfoContext(ctx, "replay3d: carte en construction, non retirée par le plafond", "map_key", mapKey)
+		return
+	}
+	slog.WarnContext(ctx, "replay3d: carte non retirée par le plafond", "map_key", mapKey, "err", err)
 }
 
 // removeMap retire une carte par la scène et remet à zéro l'état noté de ses matchs (ils restent enregistrés).
@@ -169,6 +220,7 @@ func (s *Service) removeMap(ctx context.Context, h *hosted, u domain.Replay3DUsa
 	if err != nil {
 		return 0, err
 	}
+	h.forgetShared(ctx, mapKey)
 	h.mu.Lock()
 	for _, m := range u.Maps {
 		if m.MapKey != mapKey {
@@ -218,7 +270,7 @@ func (s *Service) purgeOldest(ctx context.Context, h *hosted) (purged, error) {
 		return purged{}, errors.New("replay3d: usage unreadable")
 	}
 	var out purged
-	for _, key := range replay3dcache.PlanEviction(h.mapEntries(u, ""), 0, "").Keys {
+	for _, key := range replay3dcache.PlanEviction(s.mapEntries(ctx, h, u, ""), 0, "", s.now()).Keys {
 		if d, checked := s.spaceDecision(ctx, h, domain.Replay3DQualityStandard); checked && d.Allowed {
 			break
 		}

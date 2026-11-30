@@ -30,6 +30,9 @@ var (
 	_ port.Scene3DFormatRaise = scene3d.RaiseFormat
 )
 
+// scene3d.Shared tient les dernières ouvertures communes et le ménage des verrous du dossier des fichiers 3D.
+var _ port.Scene3DShared = scene3d.Shared{}
+
 // NewReplay3DService assemble le service de la scène 3D. Sous un profil sans la capacité
 // `UseGameInstall` (tout sauf le bureau), il n'ouvre jamais rien.
 func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store) *replay3d.Service {
@@ -48,6 +51,7 @@ func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store) *
 			StateDir:    func() string { return cfg.PathResolver().Replay3DStateDir() },
 			DefaultDir:  func() string { return cfg.PathResolver().Roots().DefaultReplay3DRoot() },
 			Presence:    scene3d.HostPresent,
+			Shared:      scene3d.Shared{},
 			Format:      scene3d.CompiledFormat(),
 			ReadFormat:  scene3d.ReadFormat,
 			RaiseFormat: scene3d.RaiseFormat,

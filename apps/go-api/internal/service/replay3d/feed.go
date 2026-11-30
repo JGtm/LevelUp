@@ -34,6 +34,8 @@ const (
 	// MetricFilmRetried compte les demandes remises en file parce que le film du match n'était pas encore à l'archive.
 	MetricFilmRetried = "replay3d_film_retried_total"
 	MetricEvicted     = "replay3d_evicted_maps_total"
+	// MetricEvictRefused compte les cartes que la scène a refusé de retirer parce qu'un autre processus les construit.
+	MetricEvictRefused = "replay3d_evict_refused_total"
 )
 
 // Issues d'une demande qui ne s'inscrivent pas à l'index.
@@ -88,6 +90,7 @@ func (s *Service) feed(ctx context.Context, h *hosted) {
 // idle attend un réveil (nouvelle demande), la prochaine relève, ou l'arrêt.
 func (s *Service) idle(ctx context.Context, h *hosted) {
 	h.flushIndex(ctx)
+	s.refreshOpened(ctx, h)
 	s.retryLibraries(ctx, h)
 	select {
 	case <-ctx.Done():

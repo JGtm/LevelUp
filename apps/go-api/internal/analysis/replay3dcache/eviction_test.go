@@ -8,6 +8,9 @@ import (
 
 var t0 = time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
 
+// testNow est loin après toutes les dates des cartes de test : la fenêtre de protection n'y joue pas.
+var testNow = t0.AddDate(1, 0, 0)
+
 func carte(key string, size int64, jours int) Entry {
 	return Entry{Key: key, Kind: KindMap, SizeBytes: size, LastOpened: t0.AddDate(0, 0, jours)}
 }
@@ -148,7 +151,7 @@ func TestPlanEviction(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := PlanEviction(tc.entries, tc.cap, tc.openKey)
+			got := PlanEviction(tc.entries, tc.cap, tc.openKey, testNow)
 			if !reflect.DeepEqual(got.Keys, tc.wantKeys) {
 				t.Errorf("Keys = %v, attendu %v", got.Keys, tc.wantKeys)
 			}
@@ -167,8 +170,8 @@ func TestPlanEvictionIndependantDeLOrdreEtNeModifiePasLEntree(t *testing.T) {
 	b := []Entry{a[3], a[1], a[0], a[2]}
 	copieA := append([]Entry(nil), a...)
 
-	pa := PlanEviction(a, 60, "")
-	pb := PlanEviction(b, 60, "")
+	pa := PlanEviction(a, 60, "", testNow)
+	pb := PlanEviction(b, 60, "", testNow)
 	if !reflect.DeepEqual(pa, pb) {
 		t.Errorf("l'ordre d'entree change le resultat : %v contre %v", pa, pb)
 	}
@@ -180,5 +183,83 @@ func TestPlanEvictionIndependantDeLOrdreEtNeModifiePasLEntree(t *testing.T) {
 func TestConstantesParDefaut(t *testing.T) {
 	if DefaultMinFreeBytes != 10*1024*1024*1024 {
 		t.Errorf("DefaultMinFreeBytes = %d", DefaultMinFreeBytes)
+	}
+}
+
+// partagee : une carte dont l'index de ce serveur est vieux et dont le fichier commun porte une ouverture plus récente.
+func partagee(key string, size int64, indexJours, communJours int) Entry {
+	e := carte(key, size, indexJours)
+	e.SharedOpened = t0.AddDate(0, 0, communJours)
+	return e
+}
+
+// L'autre serveur a ouvert « a » après tous les autres : sa date commune la range en dernier, malgré un index ancien.
+func TestPlanEvictionOrdreParDatesCommunes(t *testing.T) {
+	entries := []Entry{partagee("a", 40, 1, 9), carte("b", 40, 3), carte("c", 40, 5)}
+	got := PlanEviction(entries, 40, "", testNow)
+	if want := []string{"b", "c"}; !reflect.DeepEqual(got.Keys, want) {
+		t.Errorf("Keys = %v, attendu %v : la carte ouverte en dernier par l'autre serveur part la dernière", got.Keys, want)
+	}
+	if want := []string{"b", "c", "a"}; !reflect.DeepEqual(OldestFirst(entries), want) {
+		t.Errorf("OldestFirst = %v, attendu %v", OldestFirst(entries), want)
+	}
+}
+
+// Sans fichier commun la date de l'index fait foi ; un fichier commun plus ancien que l'index ne la recule pas.
+func TestPlanEvictionRepliSurLIndex(t *testing.T) {
+	vieuxFichier := partagee("b", 40, 8, 2) // l'index dit le jour 8, le fichier commun le jour 2
+	entries := []Entry{carte("a", 40, 5), vieuxFichier, carte("c", 40, 7)}
+	got := PlanEviction(entries, 40, "", testNow)
+	if want := []string{"a", "c"}; !reflect.DeepEqual(got.Keys, want) {
+		t.Errorf("Keys = %v, attendu %v", got.Keys, want)
+	}
+	if got := vieuxFichier.Opened(); !got.Equal(t0.AddDate(0, 0, 8)) {
+		t.Errorf("Opened = %v, attendu la date de l'index", got)
+	}
+	if got := (Entry{SharedOpened: t0}).Opened(); !got.Equal(t0) {
+		t.Errorf("Opened sans index = %v, attendu la date commune", got)
+	}
+}
+
+// Une carte ouverte depuis moins de quinze minutes n'est jamais proposée, même quand le plafond est dépassé de
+// beaucoup ; à quinze minutes pile elle peut partir.
+func TestPlanEvictionFenetreDeProtection(t *testing.T) {
+	now := t0.AddDate(0, 0, 30)
+	ouverte := func(key string, depuis time.Duration) Entry {
+		return Entry{Key: key, Kind: KindMap, SizeBytes: 50, SharedOpened: now.Add(-depuis)}
+	}
+	cases := []struct {
+		name    string
+		entries []Entry
+		want    []string
+		sat     bool
+	}{
+		{"ouverte il y a 14 min 59 s : gardee", []Entry{ouverte("a", ProtectedWindow-time.Second)}, nil, false},
+		{"ouverte il y a 15 min : retiree", []Entry{ouverte("a", ProtectedWindow)}, []string{"a"}, true},
+		{"date dans le futur : gardee", []Entry{ouverte("a", -time.Hour)}, nil, false},
+		{"jamais ouverte : retiree", []Entry{{Key: "a", Kind: KindMap, SizeBytes: 50}}, []string{"a"}, true},
+		{
+			"l'ancienne part, la recente reste",
+			[]Entry{ouverte("recente", time.Minute), ouverte("ancienne", time.Hour)},
+			[]string{"ancienne"}, false,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := PlanEviction(tc.entries, 0, "", now)
+			if !reflect.DeepEqual(got.Keys, tc.want) || got.Satisfied != tc.sat {
+				t.Errorf("Keys = %v, Satisfied = %v ; attendu %v, %v", got.Keys, got.Satisfied, tc.want, tc.sat)
+			}
+		})
+	}
+}
+
+// La fenêtre se lit sur la date commune comme sur celle de l'index.
+func TestPlanEvictionFenetreLitLesDeuxDates(t *testing.T) {
+	now := t0.AddDate(0, 0, 30)
+	parIndex := Entry{Key: "i", Kind: KindMap, SizeBytes: 50, LastOpened: now.Add(-time.Minute)}
+	parFichier := Entry{Key: "f", Kind: KindMap, SizeBytes: 50, SharedOpened: now.Add(-time.Minute)}
+	if got := PlanEviction([]Entry{parIndex, parFichier}, 0, "", now); len(got.Keys) != 0 {
+		t.Errorf("Keys = %v : les deux cartes ouvertes il y a une minute restent", got.Keys)
 	}
 }

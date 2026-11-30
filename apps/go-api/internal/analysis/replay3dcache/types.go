@@ -19,6 +19,11 @@ const (
 	DefaultMinFreeBytes = 10 * bytesPerGiB
 )
 
+// ProtectedWindow est le délai pendant lequel une carte ouverte n'est jamais retirée par le plafond : une carte
+// ouverte depuis moins longtemps, par n'importe quel serveur qui partage le dossier, reste. Le serveur qui retire
+// ne voit pas l'autre afficher la carte, seule sa date d'ouverture commune le lui dit.
+const ProtectedWindow = 15 * time.Minute
+
 // Kind distingue ce que représente une entrée du cache.
 type Kind int
 
@@ -38,7 +43,20 @@ type Entry struct {
 	Kind Kind
 	// SizeBytes est la place occupée sur le disque ; une valeur négative compte pour 0.
 	SizeBytes int64
-	// LastOpened est l'instant de la dernière ouverture d'un rejeu sur cette entrée ; la valeur
-	// nulle est l'instant le plus ancien possible.
+	// LastOpened est l'instant de la dernière ouverture d'un rejeu sur cette entrée, d'après l'index de ce
+	// serveur ; la valeur nulle est l'instant le plus ancien possible.
 	LastOpened time.Time
+	// SharedOpened est la dernière ouverture lue au fichier commun aux serveurs qui partagent le dossier, nulle
+	// quand le fichier manque (la date de l'index fait alors foi).
+	SharedOpened time.Time
+}
+
+// Opened est la dernière ouverture connue de l'entrée : la plus récente de celle de l'index de ce serveur et de
+// celle du fichier commun. Le fichier commun porte aussi les ouvertures de ce serveur ; la plus récente des deux
+// couvre une écriture du fichier qui aurait échoué.
+func (e Entry) Opened() time.Time {
+	if e.SharedOpened.After(e.LastOpened) {
+		return e.SharedOpened
+	}
+	return e.LastOpened
 }

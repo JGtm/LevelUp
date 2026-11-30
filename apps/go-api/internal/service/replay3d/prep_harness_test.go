@@ -30,6 +30,7 @@ type sceneModel struct {
 	prepare     func(id, q string) domain.Replay3DBuildStatus
 	usage       domain.Replay3DUsage
 	removeErr   error
+	removeErrs  map[string]error // refus par carte, en plus de removeErr
 	libraries   domain.Replay3DBuildStatus
 	onRemove    func(freed int64)
 	statusHook  func(id string) // appelé avant de rendre un état, hors du verrou
@@ -138,6 +139,9 @@ func (f *fakeScene) RemoveMap(mapKey string) (int64, error) {
 	defer m.mu.Unlock()
 	if m.removeErr != nil {
 		return 0, m.removeErr
+	}
+	if err := m.removeErrs[mapKey]; err != nil {
+		return 0, err
 	}
 	var freed int64
 	kept := m.usage.Maps[:0:0]

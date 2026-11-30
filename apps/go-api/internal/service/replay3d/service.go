@@ -71,6 +71,8 @@ type Service struct {
 type hosted struct {
 	scene    port.Scene3D
 	at       port.Scene3DPlacement
+	shared   port.Scene3DShared // dates d'ouverture communes et ménage des verrous du dossier ; nil : désarmé
+	dates    sharedDates
 	stateDir string // dossier d'état de ce serveur : file et index ; vide, rien ne se range sur disque
 	handler  http.Handler
 	inflight sync.WaitGroup
@@ -261,7 +263,8 @@ func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *ho
 	}
 	s.stampFormat(ctx, at.DataDir)
 	h := &hosted{scene: scene, at: at, stateDir: stateDir, handler: scene.Handler(), index: map[string]*indexMatch{}, endedTried: map[string]bool{},
-		meta: map[string]matchInfo{}, metaTried: map[string]bool{}, now: s.now, wake: make(chan struct{}, 1), done: make(chan struct{})}
+		meta: map[string]matchInfo{}, metaTried: map[string]bool{}, now: s.now, wake: make(chan struct{}, 1), done: make(chan struct{}),
+		shared: s.cfg.Folder.Shared, dates: sharedDates{touched: map[string]time.Time{}}}
 	h.loadLedger(ctx)
 	s.rw.Lock()
 	s.cur = h
