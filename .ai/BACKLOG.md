@@ -18,11 +18,11 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 31 entrées (12 en section 1, 2 en section 2, 8 en section 3, 9 en section 4), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 32 entrées (13 en section 1, 2 en section 2, 8 en section 3, 9 en section 4), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité.
 
 ---
 
-## 1. À faire dans LevelUp (12)
+## 1. À faire dans LevelUp (13)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -113,6 +113,10 @@ console.
 ### [outillage/gate] `replay-equiv` et `replay-corpus-gate` ignorent `film_archive_dir` et compilent le décodeur sans espace de travail
 
 **Relevé le 2026-11-29** (item G.2 du plan du 29 novembre). Les deux outils cherchent les films par la racine du projet seule : le réglage `film_archive_dir` n'est pas lu, donc une archive déplacée n'est pas trouvée (G.2 a dû copier 28 films et deux bases dans son worktree). Ils compilent aussi le décodeur sans l'espace de travail local, ce qui oblige à poser `GOWORK` à la main pour juger un décodeur non publié. **Pour reprendre :** lire le réglage par le résolveur de chemins, et faire passer `GOWORK` aux compilations des outils. **Effort : S à M. Priorité : basse.**
+
+### [migrations] Avertissement « match_registry reconstruite » à chaque ouverture d'une base neuve
+
+**Constaté le 2026-11-30.** Sur le poste, la migration qui retire trois colonnes mortes du registre des matchs a reconstruit la vraie base une fois (2 050 lignes, colonnes retirées). Ensuite, à chaque commande, elle journalise en avertissement une reconstruction à 0 ligne avec les trois mêmes colonnes. Lecture du code (`apps/go-api/internal/migration/steps_shared_registry_integrity_columns.go`, fonction `applyRegistryRetrait`) : l'étape de création pose encore ces colonnes sur une base neuve, que l'étape de retrait reconstruit aussitôt ; il s'agit probablement d'une base neuve ouverte par chaque commande (à identifier). **Sans effet sur les données.** **Pour reprendre :** journaliser seulement quand des lignes sont reconstruites, ou ne plus créer ces colonnes sur une base neuve, pour que la production ne lise pas un avertissement trompeur à chaque démarrage. **Effort : S. Priorité : basse.**
 
 ---
 

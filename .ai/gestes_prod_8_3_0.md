@@ -258,6 +258,8 @@ première écriture sur le poste (registre des matchs de 49 à 46 colonnes, 2 05
 
 ### C1. Sur le POSTE, par l'utilisateur, serveur arrêté, dans cet ordre
 
+Fait le 2026-11-30 : citations recalculées pour les 4 joueurs suivis (3 208 matchs, 0 échec) ; 20 durées écrêtées reprises de l'API (0 refusée), Mainmise rejouée sur ces 20 matchs (14 mesurés, 6 non mesurés faute d'événements de mode) ; 2 578 scores d'engagement recalculés ; sauvegarde d'avant gardée hors du dépôt.
+
 Chaque commande écrit dans la base du poste : un seul processus écrivain (ADR 0013), donc serveur et outils arrêtés.
 
 1. Recalcul des citations (la citation « Annexion forcée » ne compte plus que les captures et les morts du joueur) :
