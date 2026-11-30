@@ -512,6 +512,18 @@ une révision, ouvrir la vue d'un match pendant le recalcul ; elle se charge, ou
   la vue d'un match n'y figure pas). E3 ne touche jamais ces deux fichiers ; il se fonde sur le code `db_busy` déjà
   servi ailleurs.
 
+## Lots suivants (décidés par l'utilisateur le 2026-11-30, à inscrire au backlog en E5)
+
+1. **Verrou de la base du joueur** (D-3) : tenu d'un seul tenant par le recalcul puis le post-sync ; persistance et
+   écritures de l'accueil en échec pendant ce temps. Commence par un diagnostic sur pièces.
+2. **Rejeux 2D partagés entre développement et bureau, rangés par version** (accord de l'utilisateur, « Oui »,
+   2026-11-30). Constat vérifié : le rejeu d'un même match fabriqué par le bureau et par le développement à la même
+   version est identique octet pour octet (seule la fiche `.meta` diffère). Gain : la régénération complète du parc
+   au bureau à chaque release. Contrainte : un dossier commun SANS clé de version ferait s'écraser deux versions
+   différentes ; ranger par empreinte des versions de couches (fiche `.meta`), nettoyer les versions orphelines,
+   relire la règle « une régénération du parc par version ». Dossier proposé : `D:\LevelUp\rejeux`.
+3. **Dossier 3D partagé** : instruit par le chantier du rejeu 3D (autre session), décision présentée par elle.
+
 ## Exécution
 
 - Contrat : skill `plan-execution` + complément `levelup-plan`. Statuts : `[x]` fait, `[~]` couvert ailleurs (avec
