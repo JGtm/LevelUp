@@ -246,7 +246,9 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
       `.ai/annexes_backlog_1129/e10_test_coup_d_envoi_non_commite.diff` ; pas de cherry-pick de la branche), le test doit échouer
       si `Persist` ne rend pas l'échec (mutation vérifiée) ; puis jonctions contrôlées, worktree retiré dans un tour à part,
       branche locale supprimée.
-- [ ] E.11 (S, H, après G.2) Lots de CI `film-grammar-lourd` et `film-replay-reste` de `.github/ci/go-shards.txt`
+- [x] E.11 (S, H, après G.2) Lots de CI `film-grammar-lourd` et `film-replay-reste` de `.github/ci/go-shards.txt`
+      Mesuré sur la CI de la release (run 46328236686) : `film-grammar-lourd` 4 min 02, `film-replay-reste` 4 min 28, pour
+      un délai de 10 min ; rien à recouper.
       recoupés (environ 8 minutes pour un délai de 10), mesure des durées sur la CI de la release.
 - **Gate E :** gates Go et web, `go test ./...` complet, `go test -tags=integration ./internal/sync/kickoff/...`.
 
@@ -723,3 +725,8 @@ piste dont la dépendance est close.
   `backfill-killsource --force` ; les gestes réservés au user (citations, durées, engagement) ne sont pas lancés.
 - 2026-11-30 — G.4, G.6, G.7 closes : parc régénéré sans échec, passes dérivées vertes, vies corrigées arrivées en base
   par `--force`. Restent F7.1, G.1b, G.5, E.11, la mesure en lecture de C.3, D.2 (user) et la clôture Z.
+- 2026-11-30 — CI de la release ROUGE après la poussée de G.2 (run 46341141703) : `internal/api/wire`
+  `TestOuvrierReel_ConstruitEtLivre` (tag `integration`, que la suite locale sans tag ne joue pas) fige les valeurs d'une
+  fixture d'avant la v1.7.0 (21 trajectoires, 2 366 images) ; le décodeur en lit 23 et 2 370 (bande prolongée de F4.1,
+  à prouver). Correction en cours dans `bl29/z` ; la suite d'intégration complète (Z.1) tourne sur l'intégration. E.11
+  close (lots de CI sous 5 min).
