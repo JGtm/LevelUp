@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"time"
 
+	"levelup/go-api/internal/api/wire"
 	"levelup/go-api/internal/assetnames"
 	"levelup/go-api/internal/cronstore"
 	"levelup/go-api/internal/domain"
@@ -74,18 +75,18 @@ func launchMonitoring(st *bootState) {
 	// étapes indépendantes (rejeu des KPI après un changement de formule ; recalage du départ des
 	// campagnes de l'axe Objectif après un changement de sa mesure), sans effet quand la révision
 	// rangée d'une étape est celle du binaire. Un joueur dont un cycle de synchronisation est en vol garde
-	// ses notes pour le post-sync de ce cycle.
-	boot.launch(scoringRevisionTask(schedulerCtx, reg.NewScoringRevision(st.syncCycleGate())))
+	// ses notes pour le post-sync de ce cycle, que ce cycle vienne du watcher, du HTTP ou de l'auto-sync.
+	boot.launch(scoringRevisionTask(schedulerCtx, reg.NewScoringRevision(st.syncCycleSources())))
 }
 
-// syncCycleGate rend le suivi des cycles de synchronisation en vol (watcher, auto-sync, HTTP) de
-// l'ordonnanceur d'auto-sync ; nil, c'est-à-dire aucun suivi, sans ordonnanceur. Il est lu après le démarrage
-// du watcher, qui y branche le coordinateur.
-func (st *bootState) syncCycleGate() syncpkg.SyncGate {
+// syncCycleSources rend les deux suivis des cycles de synchronisation en vol : le gate de l'ordonnanceur
+// d'auto-sync (le coordinateur du watcher, que startWatcher y branche avant ; un NopSyncGate sans watcher) et
+// les cycles de l'auto-sync eux-mêmes, vus même sans watcher. Sans ordonnanceur : aucun suivi (nil, nil).
+func (st *bootState) syncCycleSources() (syncpkg.SyncGate, wire.CycleEnVolSource) {
 	if st.autoScheduler == nil {
-		return nil
+		return nil, nil
 	}
-	return st.autoScheduler.Gate()
+	return st.autoScheduler.Gate(), st.autoScheduler
 }
 
 // launchCatalogCrons lance le cron catalogue hebdomadaire et le balayage des noms d'assets.

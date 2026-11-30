@@ -71,3 +71,32 @@ func TestScoringRevisionPlayers_ProfilAvecBaseJoueur(t *testing.T) {
 		t.Fatalf("HasPlayerDB = (%v, %v), attendu (true, nil)", present, err)
 	}
 }
+
+// cyclesFixes : les cycles d'auto-sync en vol, par couple (titre, gamertag).
+type cyclesFixes map[[2]string]bool
+
+func (c cyclesFixes) CycleEnVol(titleSlug, gamertag string) bool {
+	return c[[2]string{titleSlug, gamertag}]
+}
+
+// Watcher éteint (NopSyncGate : le gate ne voit rien) : un cycle de l'auto-sync en vol pour le joueur compte, un
+// cycle d'un autre joueur ou d'un autre titre non, et sans aucune source de cycles rien n'est en vol.
+func TestScoringRevisionPlayers_SyncInFlightVoitLesCyclesDeLAutoSyncSansWatcher(t *testing.T) {
+	joueur := domain.PlayerSummary{Gamertag: "Joueur", XUID: "1"}
+	cycles := cyclesFixes{{"halo_infinite", "Joueur"}: true}
+	p := scoringRevisionPlayers{r: &ServiceRegistry{}, gate: syncpkg.NopSyncGate{}, cycles: cycles}
+
+	if !p.SyncInFlight("halo_infinite", joueur) {
+		t.Error("cycle de l'auto-sync en vol, watcher éteint : attendu en vol")
+	}
+	if p.SyncInFlight("halo_5", joueur) {
+		t.Error("cycle d'un autre titre : attendu pas en vol")
+	}
+	if p.SyncInFlight("halo_infinite", domain.PlayerSummary{Gamertag: "Autre", XUID: "2"}) {
+		t.Error("cycle d'un autre joueur : attendu pas en vol")
+	}
+	rien := scoringRevisionPlayers{r: &ServiceRegistry{}, gate: syncpkg.NopSyncGate{}}
+	if rien.SyncInFlight("halo_infinite", joueur) {
+		t.Error("aucun cycle suivi : attendu pas en vol")
+	}
+}

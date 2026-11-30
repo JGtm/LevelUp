@@ -150,6 +150,10 @@ type AutoSyncScheduler struct {
 	// → le cycle bascule sur le filet structurel syncPlayer de boot (cf. shouldUseV2).
 	cycleOrchestrator syncv2.CycleOrchestrator
 
+	// cycleMembers : les joueurs du cycle en cours (auto_sync_inflight.go), sous cycleMembersMu.
+	cycleMembersMu gosync.Mutex
+	cycleMembers   map[string]struct{}
+
 	// Snapshot par joueur du dernier cycle — pour l'endpoint admin diagnostic.
 	snapshotMu      gosync.RWMutex
 	lastCycleAt     time.Time

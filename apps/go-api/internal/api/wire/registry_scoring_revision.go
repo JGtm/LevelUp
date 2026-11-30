@@ -30,20 +30,27 @@ import (
 // serveur lance son passage unique sur le contexte des tâches de fond (cmd/server). Le câblage injecte
 // les profils et les deux étapes ; l'ordre et l'indépendance des étapes sont décidés par le service.
 //
-// gate est le suivi des cycles de synchronisation en vol : l'étape des notes d'un joueur dont un cycle est en
-// vol est laissée à son post-sync. Nil vaut « aucun cycle suivi ».
-func (r *ServiceRegistry) NewScoringRevision(gate syncpkg.SyncGate) *scoringrevision.Service {
+// gate est le suivi des cycles de synchronisation du watcher et du HTTP (un NopSyncGate sans watcher) et cycles
+// celui des cycles de l'auto-sync, qui existe même sans watcher : l'étape des notes d'un joueur dont l'un des deux
+// voit un cycle en vol est laissée à son post-sync. Nil vaut « rien de suivi ».
+func (r *ServiceRegistry) NewScoringRevision(gate syncpkg.SyncGate, cycles CycleEnVolSource) *scoringrevision.Service {
 	if gate == nil {
 		gate = syncpkg.NopSyncGate{}
 	}
-	return scoringrevision.New(scoringRevisionPlayers{r: r, gate: gate}, kickoffRevisionStep{r: r},
+	return scoringrevision.New(scoringRevisionPlayers{r: r, gate: gate, cycles: cycles}, kickoffRevisionStep{r: r},
 		kpiRevisionStep{r: r}, campaignRevisionStep{r: r})
 }
 
 // scoringRevisionPlayers implémente port.ScoringRevisionPlayers sur le registre et le suivi des cycles en vol.
 type scoringRevisionPlayers struct {
-	r    *ServiceRegistry
-	gate syncpkg.SyncGate
+	r      *ServiceRegistry
+	gate   syncpkg.SyncGate
+	cycles CycleEnVolSource // nil : aucun cycle d'auto-sync suivi
+}
+
+// CycleEnVolSource : les cycles d'auto-sync en cours (`*scheduler.AutoSyncScheduler`), en lecture seule.
+type CycleEnVolSource interface {
+	CycleEnVol(titleSlug, gamertag string) bool
 }
 
 var _ port.ScoringRevisionPlayers = scoringRevisionPlayers{}
@@ -63,9 +70,13 @@ func (p scoringRevisionPlayers) HasPlayerDB(titleSlug string, player domain.Play
 	return true, nil
 }
 
-// SyncInFlight dit si un cycle de synchronisation du joueur est en vol sur ce titre (watcher, auto-sync ou HTTP).
+// SyncInFlight dit si un cycle de synchronisation du joueur est en vol sur ce titre : un cycle du watcher ou du
+// HTTP (le suivi du gate, vide sans watcher), ou un cycle de l'auto-sync (son propre suivi, indépendant du gate).
 func (p scoringRevisionPlayers) SyncInFlight(titleSlug string, player domain.PlayerSummary) bool {
-	return p.gate.IsInFlightT(titleSlug, player.Gamertag)
+	if p.gate.IsInFlightT(titleSlug, player.Gamertag) {
+		return true
+	}
+	return p.cycles != nil && p.cycles.CycleEnVol(titleSlug, player.Gamertag)
 }
 
 // kpiRevisionStep : l'étape des notes, sur le recalculateur de match (base partagée du titre par son
