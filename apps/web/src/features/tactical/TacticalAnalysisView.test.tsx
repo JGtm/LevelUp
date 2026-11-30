@@ -57,6 +57,9 @@ vi.mock('./queries', async (importOriginal) => {
     ...actual,
     useTacticalRaster: (...args: unknown[]) => useTacticalRaster(...args),
     useTacticalCellule: (...args: unknown[]) => useTacticalCellule(...args),
+    // Le préchargement des lectures voisines a ses propres tests : ici il partirait sur le réseau et journaliserait
+    // son échec après la fin du test.
+    usePrechargementDesLectures: () => () => {},
   }
 })
 
