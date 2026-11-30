@@ -102,7 +102,11 @@ const (
 	// fixture, une des 22 pistes etait la seconde moitie d une vie coupee par un tel trou sans mort
 	// entre les deux ; elle est recollee a la premiere, le trou devient une LACUNE comptee
 	// (`coverage.tracks.gaps`). Le joueur concerne est `2630521749790773` (cf. valeurViesParXUID).
-	valeurNbTracks = 21
+	//
+	// Decodeur v1.7.x : la bande des slots de bipedes est prolongee jusqu a la derniere creation de corps
+	// lue. Deux corps crees apres la derniere image-cle (slots 535 et 538, au-dela du slot 533 que la
+	// bande des images-cles atteignait) ont leur vie : 21 -> 23 pistes.
+	valeurNbTracks = 23
 	// valeurNbAnonymes : les vies que MEME le nommage final ne resout pas.
 	//
 	// 2 -> 1 au schema 47 (2026-09-07). Depuis la decision produit « les vies anonymes
@@ -142,9 +146,12 @@ var valeurViesParXUID = map[string]int{
 	// 5 -> 4 au schema 60 (lot 1.9.13, 2026-09-17) : ce joueur a 4 morts a l API (oracle ci-dessus),
 	// donc au plus 5 vies ; sa 5e « vie » etait le morceau d une vie coupee par un trou de
 	// replication SANS mort ecrite — recollee, avec sa lacune, a la vie qui la precede.
-	"2630521749790773": 4,
+	// Decodeur v1.7.x : 4 -> 5, la bande prolongee par les creations lues donne au joueur la vie de son
+	// dernier corps (slot 538, images 2131 a 2369), creee apres la derniere image-cle.
+	"2630521749790773": 5,
 	"2588623217004373": 3,
-	"2639041738602226": 2,
+	// Decodeur v1.7.x : 2 -> 3, vie du slot 535 (images 1978 a 2100), creee apres la derniere image-cle.
+	"2639041738602226": 3,
 	"2569104772637498": 3,
 	"2805158871119453": 2,
 	"2715607967843624": 3,
@@ -194,9 +201,13 @@ type valeursDeGrille struct {
 	Courbe     []replaydoc.ScoreTick
 }
 
+// Decodeur v1.7.x : la bande des slots de bipedes est prolongee par les creations de corps lues, ce qui
+// allonge la grille de 4 images au pas de 33 ms (2366 -> 2370, 78 078 -> 78 210 ms) ; le coup d envoi et la
+// courbe de score ne bougent pas. La ligne de 100 ms n est pas rejouee par ce test : elle date d avant
+// cette prolongation et est a remesurer avant de s en servir.
 var valeursParPas = map[int]valeursDeGrille{
 	100: {781, 78100, 34819, []replaydoc.ScoreTick{{T: 195, V: 1}, {T: 485, V: 2}, {T: 706, V: 3}}},
-	33:  {2366, 78078, 34819, []replaydoc.ScoreTick{{T: 591, V: 1}, {T: 1470, V: 2}, {T: 2141, V: 3}}},
+	33:  {2370, 78210, 34819, []replaydoc.ScoreTick{{T: 591, V: 1}, {T: 1470, V: 2}, {T: 2141, V: 3}}},
 }
 
 // valeursDeLaCuisson rend les valeurs figées du pas de cuisson courant.
