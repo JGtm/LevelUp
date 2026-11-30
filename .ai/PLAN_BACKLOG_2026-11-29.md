@@ -460,14 +460,22 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 - [x] G.3 (S, sans attendre F6 : F7.2 ; réduit par l'étape 0 : `hits.go`, le mapper, le persister et `ConfigureFilmAccuracy`
       n'existent plus, recontrôlé) Retrait de la table vide `match_weapon_hit_distance` par migration, et de ses dernières
       mentions (schéma, inventaire `.ai/V8.3/annexes_backlog_1117/verification_0_3.md`, section F).
-- [ ] G.4 (S) `backfill-killsource` : vies, placement et tirs comparés sur 30 films copiés ; la révision de la grammaire
+- [x] G.4 (S) `backfill-killsource` : vies, placement et tirs comparés sur 30 films copiés ; la révision de la grammaire
+      Décision du pilote : `--force` en G.7 (la révision de la grammaire n'entre pas dans la clé de saut sans un symbole de
+      façade de plus). Sur 30 films : tirs identiques (30 sur 30), vies identiques sur 24, six films gagnent une vie, aucune
+      perdue ; placement identique sur 23 (35 lignes remplacées par 41). Sans `--force`, ces vies ne seraient pas en base.
       entre dans la décision de saut (étape 0 : la révision lue n'a pas bougé depuis le 10 novembre, sans quoi les vies
       corrigées par F4.1 n'arriveraient jamais en base).
 - [ ] G.5 (M) Écarts du gate du corpus depuis la v1.3.9 : les 19 témoins du manifeste remesurés sur v1.7.0 (29 décisions
       relues), cause de chaque écart restant
       dans le film, zéro repli actif visé.
-- [ ] G.6 (user) Régénération du parc : go du user, un film à la fois (jamais en lot).
-- [ ] G.7 (user) `levelup backfill-killsource` sur le poste : recalcule aussi la part « hors radar » de l'Emprise (entrée
+- [x] G.6 (user) Régénération du parc : go du user, un film à la fois (jamais en lot). D-24 ; 1 457 rejeux sur 1 457 au schéma 128 (décodeur v1.7.1) en 1 h 16, 0 échec,
+      pic mémoire 2,56 Gio ; sauvegarde d'avant dans `dec-v170-recup/regen/sauvegarde` (recontrôlé : 1 457 rejeux, schéma 128
+      sur un échantillon, aucun processus, aucun `.wal` de la base partagée).
+- [x] G.7 (user) `levelup backfill-killsource` sur le poste : recalcule aussi la part « hors radar » de l'Emprise (entrée
+      Fait avec la régénération (`--force`, 1 h 15) : 1 462 films écrits, 0 erreur ; passes dérivées toutes vertes ; coup
+      d'envoi : 12 matchs changent (288 à 437 ms), 54 temps de jeu à -1 s. Migrations de la release jouées à la première
+      écriture (registre 49 -> 46 colonnes, 2 050 lignes ; table vide retirée).
       « mètres », reste 1).
 - **Gate G :** gates Go, `go test -tags=integration ./internal/sync/... ./internal/persist/... ./internal/migration/...`,
   `replay-equiv` et gate du corpus sur le parc régénéré, CI de la release.
@@ -713,3 +721,5 @@ piste dont la dépendance est close.
   pilote (aucun processus LevelUp, aucun `.wal`, 235 Go libres, 1 457 rejeux, aucune variable `LEVELUP_*`, pas de
   `film_archive_dir`) ; binaire compilé depuis l'intégration, sauvegarde d'abord, un film à la fois, passes dérivées,
   `backfill-killsource --force` ; les gestes réservés au user (citations, durées, engagement) ne sont pas lancés.
+- 2026-11-30 — G.4, G.6, G.7 closes : parc régénéré sans échec, passes dérivées vertes, vies corrigées arrivées en base
+  par `--force`. Restent F7.1, G.1b, G.5, E.11, la mesure en lecture de C.3, D.2 (user) et la clôture Z.
