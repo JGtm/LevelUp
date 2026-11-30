@@ -29,13 +29,22 @@ import (
 // NewScoringRevision construit le service de rejeu des KPI après un changement de formule. Le
 // serveur lance son passage unique sur le contexte des tâches de fond (cmd/server). Le câblage injecte
 // les profils et les deux étapes ; l'ordre et l'indépendance des étapes sont décidés par le service.
-func (r *ServiceRegistry) NewScoringRevision() *scoringrevision.Service {
-	return scoringrevision.New(scoringRevisionPlayers{r: r}, kickoffRevisionStep{r: r},
+//
+// gate est le suivi des cycles de synchronisation en vol : l'étape des notes d'un joueur dont un cycle est en
+// vol est laissée à son post-sync. Nil vaut « aucun cycle suivi ».
+func (r *ServiceRegistry) NewScoringRevision(gate syncpkg.SyncGate) *scoringrevision.Service {
+	if gate == nil {
+		gate = syncpkg.NopSyncGate{}
+	}
+	return scoringrevision.New(scoringRevisionPlayers{r: r, gate: gate}, kickoffRevisionStep{r: r},
 		kpiRevisionStep{r: r}, campaignRevisionStep{r: r})
 }
 
-// scoringRevisionPlayers implémente port.ScoringRevisionPlayers sur le registre.
-type scoringRevisionPlayers struct{ r *ServiceRegistry }
+// scoringRevisionPlayers implémente port.ScoringRevisionPlayers sur le registre et le suivi des cycles en vol.
+type scoringRevisionPlayers struct {
+	r    *ServiceRegistry
+	gate syncpkg.SyncGate
+}
 
 var _ port.ScoringRevisionPlayers = scoringRevisionPlayers{}
 
@@ -52,6 +61,11 @@ func (p scoringRevisionPlayers) HasPlayerDB(titleSlug string, player domain.Play
 		return false, err
 	}
 	return true, nil
+}
+
+// SyncInFlight dit si un cycle de synchronisation du joueur est en vol sur ce titre (watcher, auto-sync ou HTTP).
+func (p scoringRevisionPlayers) SyncInFlight(titleSlug string, player domain.PlayerSummary) bool {
+	return p.gate.IsInFlightT(titleSlug, player.Gamertag)
 }
 
 // kpiRevisionStep : l'étape des notes, sur le recalculateur de match (base partagée du titre par son

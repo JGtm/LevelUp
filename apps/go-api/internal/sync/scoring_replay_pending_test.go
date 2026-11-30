@@ -10,6 +10,7 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/persist"
+	"levelup/go-api/internal/sync/skill"
 )
 
 // basesDeTest rend une base joueur et une base partagée en mémoire ; la base partagée porte `sync_meta`, que ses
@@ -79,6 +80,7 @@ func TestRunPendingScoringReplay_RejoueUneFoisPuisLeveLaMarque(t *testing.T) {
 func TestRunPendingScoringReplay_NeLitQueLaMarqueDuJoueur(t *testing.T) {
 	playerDB, sharedDB := basesDeTest(t)
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456"}
+	rangerRevision(t, playerDB, skill.ScoringRevision()) // la révision à jour ne déclenche aucun rejeu
 	poserMarque(t, sharedDB, "9999999999999999")
 	var r domain.PostSyncResult
 	if n := e.runPendingScoringReplay(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), &r); n != 0 {

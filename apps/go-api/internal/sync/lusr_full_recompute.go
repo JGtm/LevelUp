@@ -115,17 +115,25 @@ func MedalExploitOption(metadataDBPath, xuid string) skill.ShadowOption {
 	})
 }
 
-// ÉTAPE 1.585 du post-sync : les notes d'un joueur dont le temps de jeu a changé
-// depuis leur calcul sont rejouées UNE fois (ADR 0050).
+// ÉTAPE 1.585 du post-sync : les notes d'un joueur dont le temps de jeu a changé, ou dont la révision de formule
+// rangée diffère de celle du binaire, sont rejouées UNE fois (ADR 0047, ADR 0050).
 //
 // La publication d'un rejeu et la reprise des durées changent le temps de jeu des joueurs d'un match, parfois
 // de plus d'une minute ; les notes de performance et le LUSR se calculent par minute jouée, donc celles déjà
 // rangées sont périmées. Le persisteur du coup d'envoi pose alors une marque par joueur concerné
-// (`persist.ScoringReplayMarkKey`, dans le `sync_meta` de la base partagée) ; cette étape la lit, rejoue les
-// notes du joueur en entier (la même passe que le rejeu d'une exclusion de match) pour TOUTES les marques
-// accumulées, puis la lève. Un rejeu en échec ou partiel laisse la marque : le post-sync suivant recommence.
+// (`persist.ScoringReplayMarkKey`, dans le `sync_meta` de la base partagée) ; cette étape la lit.
+//
+// Le rejeu de cette étape est aussi le rejeu de révision : quand la révision rangée du joueur
+// (`skill.SyncMetaScoringRevision`, `sync_meta` de sa base) diffère de `skill.ScoringRevision()`, l'étape rejoue
+// même sans marque, puis range la révision. Le passage de démarrage lui laisse la place quand un cycle du
+// joueur est en vol : le temps de jeu que ce cycle publie aurait périmé un recalcul fait avant lui.
+//
+// Les notes se rejouent en entier (la même passe que le rejeu d'une exclusion de match) pour TOUTES les marques
+// accumulées, puis la révision est rangée si elle différait et la marque levée. Un rejeu en échec ou partiel
+// ne range rien et laisse la marque : le post-sync suivant recommence.
 
-// CompteurRejeuNotesPublication : joueurs dont les notes ont été rejouées parce qu'un temps de jeu avait changé.
+// CompteurRejeuNotesPublication : joueurs dont les notes ont été rejouées par le post-sync, parce qu'un temps de
+// jeu avait changé ou que leur révision de formule différait.
 const CompteurRejeuNotesPublication = "scoring_replay_publication_total"
 
 // readScoringReplayMark rend la valeur de la marque du joueur ; vide = aucune marque posée (ou levée).
@@ -152,9 +160,28 @@ func hasPendingScoringReplay(ctx context.Context, sharedDB *sql.DB, xuid string)
 	return v != ""
 }
 
-// runPendingScoringReplay rejoue les notes du joueur quand sa marque est posée, puis la lève. Rend 1 quand un
-// rejeu complet a eu lieu. Les lectures de la base partagée passent par des segments courts : jamais un segment de
-// lecture ouvert quand le rejeu demande une rafale d'écriture.
+// hasStaleScoringRevision dit si la révision de formule rangée du joueur diffère de celle du binaire : le
+// post-sync complet doit alors tourner même sans nouveau match et sans marque. Seuls les titres qui portent le
+// LUSR sont concernés, comme le passage de démarrage. Une révision illisible ne déclenche rien : l'étape ne
+// rejoue pas sur une lecture en échec, le passage de démarrage suivant reprend.
+func (e *SyncEngine) hasStaleScoringRevision(ctx context.Context, playerDB *sql.DB) bool {
+	if !slugHasLUSR(e.titleSlug) {
+		return false
+	}
+	stored, err := readScoringRevision(ctx, playerDB)
+	if err != nil {
+		slog.WarnContext(ctx, "post-sync: révision des formules rangée illisible, pas de rejeu de révision",
+			"gamertag", e.gamertag, "err", err)
+		return false
+	}
+	return stored != skill.ScoringRevision()
+}
+
+// runPendingScoringReplay rejoue les notes du joueur quand sa marque est posée ou que sa révision de formule
+// diffère, puis range la révision et lève la marque. Rend 1 quand un rejeu complet a eu lieu. Les lectures de la
+// base partagée passent par des segments courts : jamais un segment de lecture ouvert quand le rejeu demande
+// une rafale d'écriture. Le `sync_meta` du joueur s'écrit sur le handle du post-sync, qui tient déjà le verrou
+// d'écriture de sa base.
 func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.DB, shared *SharedAccess, r *domain.PostSyncResult) int {
 	ctx = ctxkeys.WithTitleSlug(e.pinTitle(ctx), e.titleSlug)
 	var seen string
@@ -166,13 +193,32 @@ func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.
 		}
 		seen = v
 	})
-	if seen == "" {
+	staleRevision := e.hasStaleScoringRevision(ctx, playerDB)
+	if seen == "" && !staleRevision {
 		return 0
 	}
-	slog.InfoContext(ctx, "post-sync: temps de jeu changé depuis le calcul des notes, rejeu complet",
-		"gamertag", e.gamertag, "marque_posee_le", seen)
+	slog.InfoContext(ctx, "post-sync: notes périmées (temps de jeu changé ou révision des formules différente), rejeu complet",
+		"gamertag", e.gamertag, "marque_posee_le", seen, "revision_differente", staleRevision)
 
-	// La marque ne se lève que si le rejeu a réellement tourné : un segment de lecture refusé n'exécute pas la
+	if !e.replayScores(ctx, playerDB, shared, r) {
+		return 0
+	}
+	if staleRevision {
+		e.storeScoringRevision(ctx, playerDB)
+	}
+	if seen != "" {
+		e.clearScoringReplayMark(ctx, shared, seen)
+	}
+	e.flushReadCaches(ctx)
+	observability.IncCounterT(e.titleSlug, CompteurRejeuNotesPublication)
+	return 1
+}
+
+// replayScores rejoue les notes de performance puis, pour un titre qui porte le LUSR, le LUSR ; rend true quand
+// le rejeu a tourné en entier. Un échec ou un rejeu partiel est journalisé et rend false : ni la marque ni la
+// révision ne bougent.
+func (e *SyncEngine) replayScores(ctx context.Context, playerDB *sql.DB, shared *SharedAccess, r *domain.PostSyncResult) bool {
+	// Le rejeu n'est réputé fait que s'il a réellement tourné : un segment de lecture refusé n'exécute pas la
 	// closure, et ne laisse ni erreur ni preuve de passage.
 	var perfErr error
 	perfRan := false
@@ -182,28 +228,36 @@ func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.
 			loadMedalExploitMap(ctx, e.metadataDBPath, sharedDB, e.xuid), true)
 	})
 	if !perfRan || perfErr != nil {
-		slog.WarnContext(ctx, "post-sync: rejeu des notes de performance non fait ou échoué, marque conservée",
+		slog.WarnContext(ctx, "post-sync: rejeu des notes de performance non fait ou échoué, marque et révision conservées",
 			"gamertag", e.gamertag, "segment_ouvert", perfRan, "err", perfErr)
 		if perfErr != nil {
 			trackFatalErr(r, "scoring replay perf", perfErr)
 		}
-		return 0
+		return false
 	}
-	if slugHasLUSR(e.titleSlug) {
-		var failed atomic.Int64
-		_, err := RecomputeLUSRCanonicalWithAccess(ctx, playerDB, shared, e.xuid,
-			MedalExploitOption(e.metadataDBPath, e.xuid), skill.WithMatchFailureCounter(&failed))
-		// Une écriture de note tenue compte comme un match en échec : le rejeu est partiel, la marque reste.
-		if n := failed.Load(); n > 0 || err != nil {
-			slog.WarnContext(ctx, "post-sync: rejeu du LUSR incomplet, marque conservée",
-				"gamertag", e.gamertag, "matchs_en_echec", n, "err", err)
-			return 0
-		}
+	if !slugHasLUSR(e.titleSlug) {
+		return true
 	}
-	e.clearScoringReplayMark(ctx, shared, seen)
-	e.flushReadCaches(ctx)
-	observability.IncCounterT(e.titleSlug, CompteurRejeuNotesPublication)
-	return 1
+	var failed atomic.Int64
+	_, err := RecomputeLUSRCanonicalWithAccess(ctx, playerDB, shared, e.xuid,
+		MedalExploitOption(e.metadataDBPath, e.xuid), skill.WithMatchFailureCounter(&failed))
+	// Une écriture de note tenue compte comme un match en échec : le rejeu est partiel, marque et révision restent.
+	if n := failed.Load(); n > 0 || err != nil {
+		slog.WarnContext(ctx, "post-sync: rejeu du LUSR incomplet, marque et révision conservées",
+			"gamertag", e.gamertag, "matchs_en_echec", n, "err", err)
+		return false
+	}
+	return true
+}
+
+// storeScoringRevision range la révision courante dans le `sync_meta` du joueur, par le chemin du passage de
+// démarrage (`writeScoringRevision`). Un échec est journalisé : la révision reste différente, le rejeu se refera
+// au post-sync suivant ou au démarrage suivant.
+func (e *SyncEngine) storeScoringRevision(ctx context.Context, playerDB *sql.DB) {
+	if err := writeScoringRevision(ctx, playerDB, skill.ScoringRevision()); err != nil {
+		slog.WarnContext(ctx, "post-sync: révision des formules non rangée après le rejeu, rejeu à refaire",
+			"gamertag", e.gamertag, "err", err)
+	}
 }
 
 // clearScoringReplayMark lève la marque dans une rafale d'écriture courte ; un échec est journalisé (la marque

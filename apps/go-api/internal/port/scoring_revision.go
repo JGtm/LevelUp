@@ -15,6 +15,11 @@ type ScoringRevisionPlayers interface {
 	// HasPlayerDB dit si le profil a une base joueur. Un profil jamais synchronisé n'en a pas : faux, sans
 	// erreur, et la base n'est pas créée. Une erreur dit que le fichier est illisible.
 	HasPlayerDB(titleSlug string, player domain.PlayerSummary) (bool, error)
+	// SyncInFlight dit si un cycle de synchronisation du joueur est en vol (watcher, auto-sync ou HTTP). Le
+	// post-sync d'un cycle en vol rejoue lui-même les notes quand leur révision diffère, après avoir publié le
+	// temps de jeu du cycle : le passage de démarrage ne les rejoue pas avant lui. Lecture à l'instant, sans
+	// garantie contre un cycle qui démarre juste après ; sans suivi des cycles (watcher coupé), toujours faux.
+	SyncInFlight(titleSlug string, player domain.PlayerSummary) bool
 }
 
 // ErrSharedRevisionPartial : le rattrapage de la base partagée a traité la base, mais au moins un match a

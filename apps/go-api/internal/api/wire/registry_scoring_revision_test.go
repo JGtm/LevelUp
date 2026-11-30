@@ -7,7 +7,37 @@ import (
 
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
+	syncpkg "levelup/go-api/internal/sync"
 )
+
+// gateEnVol : un suivi des cycles qui note le titre et le gamertag demandés et rend une réponse fixe.
+type gateEnVol struct {
+	syncpkg.NopSyncGate
+	enVol           bool
+	titre, gamertag string
+}
+
+func (g *gateEnVol) IsInFlightT(titleSlug, gamertag string) bool {
+	g.titre, g.gamertag = titleSlug, gamertag
+	return g.enVol
+}
+
+// SyncInFlight interroge le suivi des cycles avec le titre et le gamertag du joueur, et rend sa réponse.
+func TestScoringRevisionPlayers_SyncInFlightLitLeTitreEtLeGamertag(t *testing.T) {
+	for _, enVol := range []bool{true, false} {
+		g := &gateEnVol{enVol: enVol}
+		p := scoringRevisionPlayers{r: &ServiceRegistry{}, gate: g}
+
+		got := p.SyncInFlight("halo_5", domain.PlayerSummary{Gamertag: "Joueur", XUID: "1"})
+
+		if got != enVol {
+			t.Errorf("SyncInFlight = %v, attendu %v", got, enVol)
+		}
+		if g.titre != "halo_5" || g.gamertag != "Joueur" {
+			t.Errorf("interrogé avec (%q, %q), attendu (halo_5, Joueur)", g.titre, g.gamertag)
+		}
+	}
+}
 
 // Un profil sans fichier de base joueur n'a pas de base : faux sans erreur, et la base n'est pas créée.
 func TestScoringRevisionPlayers_ProfilSansBaseJoueur(t *testing.T) {
