@@ -100,6 +100,10 @@ type Plan struct {
 	// Duration : la durée et l'heure de fin du registre à corriger (reprise des durées écrêtées,
 	// [ResolveReread]) ; nil pour tout autre rattrapage, qui ne les touche pas.
 	Duration *persist.MatchDuration
+	// DurationPlayers : les joueurs humains du match quand Duration est posée. Le poids d'un joueur dans ses
+	// notes est son temps de jeu rapporté à la durée du match : une durée corrigée déplace les notes de tous, même
+	// de celui dont le temps de jeu ne bouge pas ([Plan.ReplayMarks]). Vide quand Duration est nil.
+	DurationPlayers []string
 	// FilmKept : le coup d'envoi rangé, de source `film`, est conservé parce que le rejeu n'a rien
 	// dit de neuf (absent ou illisible) ; le registre n'est pas réécrit, le temps de jeu suit ce coup d'envoi.
 	FilmKept bool
@@ -210,15 +214,26 @@ func keptFilm(m Match) timeline.Kickoff {
 const ReplayMinChangeSeconds = 5
 
 // ReplayMarks rend les joueurs dont les notes sont à rejouer : les joueurs humains dont le temps de jeu change
-// de ReplayMinChangeSeconds ou plus, ou qui n'en avaient pas (les notes ont alors supposé le repli sur 600 s).
+// de ReplayMinChangeSeconds ou plus, ou qui n'en avaient pas (les notes ont alors supposé le repli sur 600 s) ; et,
+// quand la durée du match change, tous ses joueurs humains ([Plan.DurationPlayers]), puisque leur poids est leur
+// temps de jeu rapporté à cette durée. Chaque joueur n'est rendu qu'une fois.
 func (p Plan) ReplayMarks() []string {
 	var out []string
-	for _, c := range p.TimePlayed {
-		if !timeline.HumanXUID(c.XUID) {
-			continue
+	seen := map[string]bool{}
+	add := func(xuid string) {
+		if timeline.HumanXUID(xuid) && !seen[xuid] {
+			seen[xuid] = true
+			out = append(out, xuid)
 		}
+	}
+	if p.Duration != nil {
+		for _, xuid := range p.DurationPlayers {
+			add(xuid)
+		}
+	}
+	for _, c := range p.TimePlayed {
 		if c.Before == nil || absInt(c.After-*c.Before) >= ReplayMinChangeSeconds {
-			out = append(out, c.XUID)
+			add(c.XUID)
 		}
 	}
 	return out

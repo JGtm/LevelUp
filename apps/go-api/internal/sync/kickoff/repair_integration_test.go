@@ -243,3 +243,35 @@ func TestRepair_ListeEtSimulationNEcriventAucunFichier(t *testing.T) {
 		t.Fatalf("la simulation a modifié le dossier des rejeux :\navant %v\naprès %v", avant, apres)
 	}
 }
+
+// Un joueur parti tôt dont le temps de jeu ne bouge pas quand la durée du match est corrigée est marqué quand même :
+// son poids dans les notes (temps de jeu / durée) change avec la durée.
+func TestRepair_DureeCorrigee_MarqueLeJoueurDontLeTempsDeJeuNeBougePas(t *testing.T) {
+	db := baseMigree(t)
+	start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+	const parti, reste = "2603225103667623", "2547408409520575"
+	exec(t, db, `INSERT INTO match_registry (match_id, start_time, start_time_utc, end_time, end_time_utc, duration_seconds)
+		VALUES ('ecrete', ?, ?, ?, ?, 60)`, start, start, start.Add(60*time.Second), start.Add(60*time.Second))
+	exec(t, db, `INSERT INTO highlight_events (match_id, event_type, time_ms, xuid) VALUES ('ecrete', 'kill', 695000, ?)`, parti)
+	exec(t, db, `INSERT INTO match_participants (match_id, xuid, present_at_beginning, first_joined_time, last_leave_time, time_played_seconds)
+		VALUES ('ecrete', ?, TRUE, ?, ?, 40), ('ecrete', ?, TRUE, ?, NULL, 40)`,
+		parti, start.Add(20*time.Second), start.Add(60*time.Second), reste, start.Add(20*time.Second))
+	fetch := func(context.Context, string) (Reread, error) {
+		fin := start.Add(700 * time.Second)
+		// L'API ne redonne que le temps de jeu de `reste` ; `parti` (parti à 60 s) garde ses 40 s.
+		return Reread{DurationSeconds: ip(700), EndTime: &fin, TimePlayed: map[string]int{reste: 680}}, nil
+	}
+	writes := 0
+	if _, err := Repair(context.Background(), acces(db, &writes), RepairOptions{TitleSlug: "halo_infinite"}, fetch); err != nil {
+		t.Fatalf("Repair: %v", err)
+	}
+	var tp int
+	if err := db.QueryRowContext(context.Background(),
+		`SELECT time_played_seconds FROM match_participants WHERE match_id = 'ecrete' AND xuid = ?`, parti).Scan(&tp); err != nil || tp != 40 {
+		t.Fatalf("temps de jeu du joueur parti = %d (err %v), attendu 40 inchangé", tp, err)
+	}
+	m := marquesPosees(t, db)
+	if m["scoring_replay_pending:"+parti] == "" || m["scoring_replay_pending:"+reste] == "" || len(m) != 2 {
+		t.Fatalf("marques = %v, attendu les deux joueurs humains du match", m)
+	}
+}

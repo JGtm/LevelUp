@@ -5,6 +5,11 @@ package kickoff
 // ([ApplyRevision], quand la révision rangée diffère de timeline.KickoffRev) et à la commande
 // `levelup backfill-kickoff` (avec une simulation qui n'écrit rien).
 //
+// NOTES : au démarrage, la révision des notes qui suit le rattrapage rejoue tous les joueurs, le rattrapage ne
+// pose donc aucune marque. La commande tourne seule, sans révision derrière elle : elle pose la marque « notes à
+// rejouer » ([Options.MarkReplay]) des joueurs dont le temps de jeu change assez pour se voir, et le post-sync
+// de chacun les rejoue.
+//
 // REPRISE : rien n'est mémorisé entre deux passages, et il n'en est pas besoin. Un lot écrit ne
 // change plus rien au passage suivant (la résolution rend ce que la base porte déjà), donc un
 // passage interrompu se reprend en relançant le même rattrapage ; la révision n'est rangée
@@ -48,6 +53,11 @@ type Options struct {
 	DryRun bool
 	// LotSize : matchs par burst ; <= 0 vaut DefaultLotSize.
 	LotSize int
+	// MarkReplay : pose la marque « notes à rejouer » des joueurs dont le temps de jeu change assez pour se voir
+	// ([Plan.ReplayMarks]), dans la transaction de chaque match ([PersistMarked]). Vrai pour la commande
+	// `levelup backfill-kickoff`, que rien ne suit ; faux pour le rattrapage de révision du démarrage
+	// ([ApplyRevision]), que la révision des notes suit et qui rejoue tous les joueurs.
+	MarkReplay bool
 }
 
 // Backfill recalcule coup d'envoi, source et temps de jeu de tous les matchs de la base et écrit
@@ -132,7 +142,11 @@ func runLot(ctx context.Context, acc Access, o Options, ids []string, rep *Repor
 	if o.DryRun {
 		return nil
 	}
-	written, failed := Persist(ctx, db, o.TitleSlug, plans)
+	persistPlans := Persist
+	if o.MarkReplay {
+		persistPlans = PersistMarked
+	}
+	written, failed := persistPlans(ctx, db, o.TitleSlug, plans)
 	rep.Written += written
 	for _, id := range failed {
 		rep.fail(id)
@@ -179,6 +193,7 @@ func ApplyRevision(ctx context.Context, acc Access, o Options) (bool, Report, er
 		return false, Report{}, nil
 	}
 	o.DryRun = false
+	o.MarkReplay = false // la révision des notes qui suit rejoue tous les joueurs
 	rep, err := Backfill(ctx, acc, o)
 	if err != nil {
 		return false, rep, err

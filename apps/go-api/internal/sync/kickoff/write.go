@@ -135,15 +135,17 @@ func prepareIDs(ctx context.Context, q queryer, titleSlug string, ids []string, 
 
 // Persist écrit les plans qui changent quelque chose, un match par transaction, sur db (qui porte
 // le writer partagé). Rend le nombre de matchs écrits et les matchs en échec ; chaque échec est
-// journalisé et compté, les autres matchs ne sont pas retenus. Le rattrapage de révision l'emploie :
-// la révision des notes qui le suit les rejoue, il ne pose aucune marque.
+// journalisé et compté, les autres matchs ne sont pas retenus. Ne pose aucune marque : le rattrapage de révision
+// l'emploie au démarrage du serveur, où la révision des notes qui le suit rejoue tous les joueurs ; hors de ce
+// cas, l'appelant écrit par [PersistMarked].
 func Persist(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan) (written int, failed []string) {
 	return persistPlans(ctx, db, titleSlug, plans, false)
 }
 
 // PersistMarked écrit comme [Persist] et pose, dans la transaction de chaque match, la marque « notes à
 // rejouer » des joueurs dont le temps de jeu change assez pour se voir ([Plan.ReplayMarks]) : la publication
-// d'un rejeu et la reprise des durées l'emploient, leurs notes ne se rejouent pas d'elles-mêmes.
+// d'un rejeu, la reprise des durées et la commande `levelup backfill-kickoff` ([Options.MarkReplay]) l'emploient,
+// leurs notes ne se rejouent pas d'elles-mêmes.
 func PersistMarked(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan) (written int, failed []string) {
 	return persistPlans(ctx, db, titleSlug, plans, true)
 }

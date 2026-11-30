@@ -20,8 +20,8 @@ type PlayerProfile struct {
 	// Vide = halo_infinite (fallback DefaultSlug au point de construction).
 	TitleSlug string
 	// HistoryLimit : la profondeur d'historique que le joueur veut suivre sur ce titre (fiche de
-	// db_profiles.json). Lue par le rattrapage de l'historique, jamais par le delta des nouveaux matchs.
-	// Zéro = tout l'historique.
+	// db_profiles.json). Lue par le rattrapage de l'historique et par le delta des nouveaux matchs
+	// (listDelta s'arrête à la première entrée hors de la limite). Zéro = tout l'historique.
 	HistoryLimit domain.HistoryLimit
 }
 

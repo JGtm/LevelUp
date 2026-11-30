@@ -35,6 +35,7 @@ import (
 	"strconv"
 	"time"
 
+	"levelup/go-api/internal/analysis/timeline"
 	"levelup/go-api/internal/persist"
 	"levelup/go-api/internal/replayartifact"
 	"levelup/go-api/internal/replaybuild"
@@ -366,6 +367,11 @@ func ResolveReread(m Match, f Film, r Reread) Plan {
 	}
 	if r.DurationSeconds != nil && !sameInt(r.DurationSeconds, m.DurationSeconds) {
 		p.Duration = &persist.MatchDuration{DurationSeconds: *r.DurationSeconds, EndTime: r.EndTime}
+		for _, part := range m.Participants {
+			if timeline.HumanXUID(part.XUID) {
+				p.DurationPlayers = append(p.DurationPlayers, part.XUID)
+			}
+		}
 	}
 	return p
 }
