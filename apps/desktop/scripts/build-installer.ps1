@@ -90,7 +90,7 @@ $binaries = Join-Path $tauri 'binaries'
 New-Item -ItemType Directory -Force -Path $binaries | Out-Null
 $server = Join-Path $binaries "levelup-server-$triple.exe"
 Push-Location (Join-Path $repo 'apps\go-api')
-try { Invoke-Native 'go build du serveur' { go build -ldflags "-s -w -X main.version=$version -X main.resourcesFingerprint=$fingerprint" -o $server ./cmd/server } }
+try { Invoke-Native 'go build du serveur' { go build '-tags=scene3d' -ldflags "-s -w -X main.version=$version -X main.resourcesFingerprint=$fingerprint" -o $server ./cmd/server } }
 finally { Pop-Location }
 
 function Build-Installer {
