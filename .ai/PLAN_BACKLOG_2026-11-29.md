@@ -701,3 +701,10 @@ piste dont la dépendance est close.
   lecture du mot de 64 bits par `source.U64BE`, instantané du catalogue à jour ; sortie identique à l'octet, vitesse dans le
   bruit (moins de 0,5 %), `gorelease` sans incompatibilité ; toute la suite Go de LevelUp verte contre lui avant le tag.
   G.2 : montée à v1.7.1 et gates sans workspace en cours.
+- 2026-11-30 — G.2 fusionnée dans l'intégration (conflit sur la garde des binaires résolu : structure de la release par
+  fichiers suivis + couverture des canaux figés et des licences de G.2 + saut du lien `.git` d'un worktree ; motif à
+  points échappés), gates complets sans workspace en cours avant la poussée. Décision du pilote pour G.4 : la révision de la
+  grammaire n'entre pas dans la décision de saut de `backfill-killsource` pour cette version (il faudrait un symbole de
+  façade de plus, donc un décodeur v1.7.2) ; G.7 passe avec `--force` après la régénération, et la comparaison des vies,
+  du placement et des tirs se fait sur ce passage. L'entrée structurelle (grammaire et profil dans la clé de saut) va au
+  backlog à la clôture.
