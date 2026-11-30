@@ -9,7 +9,7 @@
  *
  * LES ECARTS DU DOCUMENT sont ceux qu'une compilation du vrai type du fork contre celui de LevelUp a
  * trouves ; `sceneDocument.types.test.ts` les fige (un ecart refermé ou neuf fait rougir le typage), et
- * `.ai/annexes_rejeu_3d/ecart_document.md` dit lesquels demandent un changement du document servi.
+ * un écart qui demande un changement du document servi est une décision du produit.
  * A reprendre le jour ou le paquet livre ses propres types.
  */
 declare module '@jgtm/infinite-theater-3d-scene' {

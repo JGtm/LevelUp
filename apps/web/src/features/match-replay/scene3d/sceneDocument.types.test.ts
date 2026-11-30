@@ -8,8 +8,8 @@
  *
  * LE TEST FIGE L'ÉCART PAR CLÉ. `KnownGaps` liste les clés de premier niveau incompatibles ; un champ
  * ajouté au document servi (écart refermé) ou un champ neuf demandé par la scène (écart ouvert) change
- * cette liste et fait rougir le typage de `make check-types`. Le détail champ par champ, et ce qu'il faut
- * changer pour chaque écart, est dans `.ai/annexes_rejeu_3d/ecart_document.md`.
+ * cette liste et fait rougir le typage de `make check-types` ; chaque écart qui demande un changement du
+ * document servi est une décision du produit, prise avant tout code.
  */
 import type { ReplayDocumentReady as SceneDoc } from '@jgtm/infinite-theater-3d-scene'
 import { describe, expect, expectTypeOf, it } from 'vitest'

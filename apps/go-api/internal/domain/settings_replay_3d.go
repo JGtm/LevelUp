@@ -31,6 +31,8 @@ var (
 	ErrGameInstallUnknownStore = errors.New("game install: boutique inconnue")
 	// ErrGameInstallInvalid : le dossier n'est pas une racine `deploy` de Halo Infinite.
 	ErrGameInstallInvalid = errors.New("game install: dossier deploy invalide")
+	// ErrGameInstallUnavailable : ce serveur ne lit pas l'installation du jeu (build sans l'étiquette `scene3d`).
+	ErrGameInstallUnavailable = errors.New("game install: lecture de l'installation indisponible dans ce serveur")
 )
 
 // Replay3DSettings : ce que app_settings.json porte du rejeu 3D.
@@ -65,6 +67,12 @@ type Replay3DStatus struct {
 	// SceneCompiled : la scène 3D est compilée dans ce serveur (build de bureau avec l'étiquette scene3d).
 	SceneCompiled bool `json:"scene_compilee" doc:"Vrai quand la scène 3D est compilée dans ce serveur."`
 }
+
+// Boutiques que la recherche de l'installation du jeu accepte (valeurs de GameInstallSearchRequest.Store).
+const (
+	GameStoreSteam = "steam"
+	GameStoreXbox  = "xbox"
+)
 
 // GameInstallSearchRequest : le corps de POST /desktop/game-install/search.
 type GameInstallSearchRequest struct {

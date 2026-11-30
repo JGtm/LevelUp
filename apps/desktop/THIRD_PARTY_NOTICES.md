@@ -39,6 +39,20 @@ application. They are used for thumbnails, video encoding and stream conversion.
 - The libraries are dynamic: you may replace the `.dll` files and the executables by another
   build of the same FFmpeg version; LevelUp looks for them first in its own folder.
 
+## Oodle decoder (GPLv3)
+
+The server of this application reads the game's module files with a decoder for the Oodle compression
+(Kraken, Mermaid, Selkie, Leviathan blocks), used to build the 3D replay from the player's own installation of the
+game. It is C++ code derived from ooz by Powzix, under the GNU General Public License, version 3, and it is linked
+into the server of this application (the hosted instance of LevelUp does not carry it). LevelUp itself is under the
+GNU Affero General Public License, version 3, which section 13 of the GPLv3 allows to combine with it.
+
+- Upstream project: ooz, https://github.com/powzix/ooz (GPLv3).
+- Local modifications and the binding code: package `ooz` of https://github.com/JGtm/halo-infinite-files-reader
+  (file `ooz/NOTICE.md` lists them).
+- Corresponding source of the whole application, decoder included: https://github.com/JGtm/LevelUp and the
+  module versions named in `apps/go-api/go.mod`.
+
 ## Font
 
 Roboto, Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic),

@@ -66,6 +66,17 @@ with a game installed and a graphics card to look at the result. The hosted serv
   No game asset is distributed: everything the scene serves is built on the player's machine from the player's own
   installation. The dependency is declared by LevelUp, itself AGPL-3.0, with the contributor's credit unchanged.
 
+## Licensing
+
+Decision of the user, 2026-11-30. The desktop server built with the `scene3d` tag links GPLv3 code: the Oodle
+decoder (`ooz`, derived from powzix/ooz) of the files-reader brick, reached through the scene module and through the
+map-images brick (`himap -> himodule -> ooz`), and through the adapter's own reading of the game installation
+(`internal/scene3d`). This is allowed because LevelUp is AGPL-3.0 and section 13 of the GPLv3 permits combining a
+GPLv3 work with an AGPLv3 one. The hosted server never links it: it is built without the tag, and
+`cmd/server/licence_gplv3_test.go` enforces it on two walks of the import graph (without the tag, no forbidden
+package at all; with the tag, `ooz` only through `internal/scene3d`). The decoder and its upstream source are listed
+in `apps/desktop/THIRD_PARTY_NOTICES.md`, which the desktop package ships.
+
 ## Consequences
 
 - The hosted server and every test run without the tag compile no C++ from the scene and carry no import of it

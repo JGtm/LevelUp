@@ -17,3 +17,16 @@ type GameInstallService interface {
 	// enveloppe domain.ErrGameInstallInvalid.
 	ValidateDeploy(path string) error
 }
+
+// GameInstallSystem lit le système de l'ordinateur pour GameInstallService : c'est la seule porte vers la
+// brique des images de carte, que le serveur hébergé ne doit pas lier (licence, voir
+// cmd/server/licence_gplv3_test.go). L'implémentation vit dans `internal/scene3d` : réelle avec
+// l'étiquette `scene3d`, bouchon sans elle.
+type GameInstallSystem interface {
+	// Candidates rend les dossiers que le système désigne pour la boutique (domain.GameStoreSteam ou
+	// domain.GameStoreXbox), vérifiés ou non. Bouchon : liste vide.
+	Candidates(store string) ([]string, error)
+	// ValidateDeploy dit si le chemin est une racine `deploy` ; sinon l'erreur enveloppe
+	// domain.ErrGameInstallInvalid. Bouchon : domain.ErrGameInstallUnavailable.
+	ValidateDeploy(path string) error
+}

@@ -573,7 +573,7 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 	mountDesktopStrings(r, cfg, apiOpt)
 	mountDesktopDiagnostic(r, cfg, apiOpt)
 	mountDesktopReplayRegen(r, cfg, apiOpt)
-	gameInstall := gameinstall.New()
+	gameInstall := gameinstall.New(scene3d.NewGameInstall())
 	mountDesktopGameInstall(r, cfg, gameInstall, apiOpt)
 	mountDesktopResources(r, cfg, apiOpt)
 	mountSiteImport(r, cfg, apiOpt)

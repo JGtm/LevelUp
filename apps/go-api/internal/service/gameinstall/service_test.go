@@ -3,68 +3,59 @@ package gameinstall
 import (
 	"context"
 	"errors"
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
-
-	"github.com/JGtm/halo-infinite-map-images/himap"
 
 	"levelup/go-api/internal/domain"
 )
 
-// fauxDeploy bâtit un faux arbre `deploy` (une variante avec son dossier de cartes) sous t.TempDir().
-func fauxDeploy(t *testing.T) string {
-	t.Helper()
-	root := filepath.Join(t.TempDir(), "deploy")
-	if err := os.MkdirAll(filepath.Join(root, "pc", "levels", "multi"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	return root
+// fauxSysteme est une lecture du système scriptée : les chemins de `valides` sont des racines deploy.
+type fauxSysteme struct {
+	candidats  []string
+	errLecture error
+	valides    map[string]bool
+	demandee   string
 }
 
-func TestValidateDeploy(t *testing.T) {
-	s := New()
-	if err := s.ValidateDeploy(fauxDeploy(t)); err != nil {
-		t.Fatalf("faux arbre valide refusé : %v", err)
+func (f *fauxSysteme) Candidates(store string) ([]string, error) {
+	f.demandee = store
+	return f.candidats, f.errLecture
+}
+
+func (f *fauxSysteme) ValidateDeploy(path string) error {
+	if f.valides[path] {
+		return nil
 	}
-	vide := t.TempDir()
-	if err := s.ValidateDeploy(vide); !errors.Is(err, domain.ErrGameInstallInvalid) {
-		t.Errorf("dossier sans cartes : %v, attendu domain.ErrGameInstallInvalid", err)
+	return domain.ErrGameInstallInvalid
+}
+
+func TestValidateDeploy_RendLErreurDuSysteme(t *testing.T) {
+	s := New(&fauxSysteme{valides: map[string]bool{"/ok": true}})
+	if err := s.ValidateDeploy("/ok"); err != nil {
+		t.Fatalf("racine valide refusée : %v", err)
 	}
-	absent := filepath.Join(t.TempDir(), "nulle-part")
-	if err := s.ValidateDeploy(absent); !errors.Is(err, domain.ErrGameInstallInvalid) {
-		t.Errorf("dossier absent : %v, attendu domain.ErrGameInstallInvalid", err)
+	if err := s.ValidateDeploy("/non"); !errors.Is(err, domain.ErrGameInstallInvalid) {
+		t.Errorf("racine invalide : %v, attendu domain.ErrGameInstallInvalid", err)
 	}
 }
 
 func TestSearch_FiltreLesCandidatsParLaVerification(t *testing.T) {
-	bon := fauxDeploy(t)
-	mauvais := t.TempDir()
-	var demandee himap.Boutique
-	s := &Service{
-		candidates: func(b himap.Boutique) ([]string, error) { demandee = b; return []string{mauvais, bon}, nil },
-		validate:   himap.ValideDeploy,
-	}
-	got, err := s.Search(context.Background(), "steam")
+	f := &fauxSysteme{candidats: []string{"/mauvais", "/bon"}, valides: map[string]bool{"/bon": true}}
+	got, err := New(f).Search(context.Background(), "steam")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if demandee != himap.BoutiqueSteam {
-		t.Errorf("boutique demandée à la brique = %q", demandee)
+	if f.demandee != domain.GameStoreSteam {
+		t.Errorf("boutique demandée au système = %q", f.demandee)
 	}
-	if want := []string{bon}; !reflect.DeepEqual(got.Candidates, want) || got.Store != "steam" {
+	if want := []string{"/bon"}; !reflect.DeepEqual(got.Candidates, want) || got.Store != "steam" {
 		t.Errorf("résultat = %+v, attendu le seul dossier valide %v", got, want)
 	}
 }
 
 func TestSearch_ErreurDeLectureNArretePasLaRecherche(t *testing.T) {
-	bon := fauxDeploy(t)
-	s := &Service{
-		candidates: func(himap.Boutique) ([]string, error) { return []string{bon}, errors.New("registre illisible") },
-		validate:   himap.ValideDeploy,
-	}
-	got, err := s.Search(context.Background(), "xbox")
+	f := &fauxSysteme{candidats: []string{"/bon"}, errLecture: errors.New("registre illisible"), valides: map[string]bool{"/bon": true}}
+	got, err := New(f).Search(context.Background(), "xbox")
 	if err != nil {
 		t.Fatalf("une erreur de lecture ne doit pas devenir une erreur de recherche : %v", err)
 	}
@@ -74,11 +65,7 @@ func TestSearch_ErreurDeLectureNArretePasLaRecherche(t *testing.T) {
 }
 
 func TestSearch_RienTrouveRendUneListeVideNonNulle(t *testing.T) {
-	s := &Service{
-		candidates: func(himap.Boutique) ([]string, error) { return nil, nil },
-		validate:   himap.ValideDeploy,
-	}
-	got, err := s.Search(context.Background(), "xbox")
+	got, err := New(&fauxSysteme{}).Search(context.Background(), "xbox")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,8 +75,12 @@ func TestSearch_RienTrouveRendUneListeVideNonNulle(t *testing.T) {
 }
 
 func TestSearch_BoutiqueInconnue(t *testing.T) {
-	_, err := New().Search(context.Background(), "epic")
+	f := &fauxSysteme{}
+	_, err := New(f).Search(context.Background(), "epic")
 	if !errors.Is(err, domain.ErrGameInstallUnknownStore) {
 		t.Errorf("boutique inconnue : %v, attendu domain.ErrGameInstallUnknownStore", err)
+	}
+	if f.demandee != "" {
+		t.Errorf("le système ne doit pas être interrogé pour une boutique inconnue (demandée : %q)", f.demandee)
 	}
 }
