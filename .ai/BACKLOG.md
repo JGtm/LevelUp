@@ -22,9 +22,37 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (21)
+## 1. À faire dans LevelUp (23)
 
 Sujets que LevelUp peut traiter seul : restes et découvertes du plan du 24 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [rejeu/tactique] Restes du plan des retours à l'écran du 29 novembre
+
+Noté le 2026-11-30 (plan `.ai/PLAN_RETOURS_ECRAN_2026-11-29.md`, section « Découvertes du jalon 3 »). Restes
+mineurs laissés par les trois rondes de revue, aucun n'est un défaut bloquant : colonne des médailles du fil
+trop étroite pour une médaille sans image ou un « +N » à deux chiffres ; clignotement résiduel de 6 à 9 images
+des noms en foule très dense ; calcul de la mesure précédente de vitalité des fiches à borner ; quatre fichiers
+au-delà de 500 lignes (`ReplayCanvas.tsx`, `vehiclesPaint.ts`, `i18n/i18nContract.ts`,
+`ReplayRosterColumn.test.tsx`) ; champ `plan` du sidecar des fonds servi sans lecteur web (à retirer côté
+serveur ou à justifier) ; clés de stockage du navigateur restées sans lecteur (`replay-relief-lines.*`,
+`replay-show-wall-plan`, `replay-thin-bar-full-frame`) ; `TestProviders` qui recrée le client de requêtes à
+chaque rendu ; `ReliefPills` utilisé par une seule page.
+
+---
+
+### [fonds/perf] Lenteur du changement de fond et d'étage : mesurer dans un navigateur avant tout correctif
+
+Noté le 2026-11-30. Diagnostic hors navigateur fait le 29/11 (carte synthétique de 2,8 Mpx) : le calque de la
+Tactique repeint pour rien est corrigé (cadre du fond mémoïsé, 2 repeintures -> 0). Restent deux candidats
+communs au rejeu, à la Tactique et à « Occupation du terrain », NON corrigés faute de mesure : la clé des tranches
+du moteur du relief inclut l'orientation, donc un étage choisi sur une carte tournée recalcule un ombrage inutile
+(320 à 370 ms au lieu de 24 ms mesurés) ; le premier chargement paie décodage, création du worker et, si le worker
+n'annonce pas son démarrage, un repli sur le fil principal après 5 s. Procédure : version de production
+(`vite build` puis serveur), onglet Performance, relever la première tâche longue pour Plan -> Relief,
+Relief -> Plan, premier Rendu, premier étage, étage suivant ; chercher `[replay-relief] worker indisponible` en
+console.
 
 ---
 
