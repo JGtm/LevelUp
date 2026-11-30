@@ -7,6 +7,7 @@ package replay3d_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -29,6 +30,22 @@ func sharedHarness(t *testing.T, dir string) *harness {
 	h.folder = func(f *replay3d.FolderConfig) { f.Shared = scene3d.Shared{} }
 	h.s = h.service()
 	return h
+}
+
+// withPeer fait de h un serveur qui partage son dossier avec un second hôte : la présence des autres hôtes est vraie, et
+// le nom du fichier de présence que le service passe (le sien, que l'adaptateur ne doit pas compter) est noté dans *own.
+func withPeer(h *harness, own *string) {
+	prev := h.folder
+	h.folder = func(f *replay3d.FolderConfig) {
+		if prev != nil {
+			prev(f)
+		}
+		f.PeerPresence = func(_, ownFile string) (bool, error) {
+			*own = ownFile
+			return true, nil
+		}
+	}
+	h.s = h.service()
 }
 
 // otherServerOpened date au fichier commun l'ouverture de la carte key par « l'autre serveur ».
@@ -120,6 +137,8 @@ func TestEvictionRepliSurLIndexSansFichierCommun(t *testing.T) {
 func TestEvictionFenetreDeQuinzeMinutes(t *testing.T) {
 	dir := t.TempDir()
 	h := sharedHarness(t, dir)
+	var own string
+	withPeer(h, &own)
 	now := t0.Add(2 * time.Hour)
 	h.setClock(now)
 	h.cap.Store(gib)
@@ -135,6 +154,9 @@ func TestEvictionFenetreDeQuinzeMinutes(t *testing.T) {
 	}
 	if st, _ := h.s.DesktopState(context.Background()); st.OverCapBytes != gib {
 		t.Errorf("dépassement = %d, attendu 1 Go (la carte construite et la carte protégée restent, 2 Go pour un plafond de 1 Go)", st.OverCapBytes)
+	}
+	if own != fakePresenceFile {
+		t.Errorf("le service doit passer le nom de la présence de son propre hôte : %q", own)
 	}
 }
 
@@ -241,6 +263,8 @@ func TestOuvertureParUnServeurProtegeLaCarteContreLAutre(t *testing.T) {
 	}
 
 	evictor := sharedHarness(t, dir)
+	var own string
+	withPeer(evictor, &own)
 	evictor.setClock(now.Add(10 * time.Minute)) // dix minutes plus tard : dans la fenêtre
 	evictor.cap.Store(gib)
 	builtUsage(evictor, "ouverte-ailleurs", "autre")
@@ -346,4 +370,70 @@ func TestOuvertureRedateeMemeQuandLaFileTravaille(t *testing.T) {
 		dates, err := scene3d.Shared{}.OpenedAt(dir, []string{"affichee"})
 		return err == nil && dates["affichee"].Equal(later)
 	})
+}
+
+// Un serveur seul sur son dossier (aucun autre hôte n'y tient de présence) ne s'impose aucune fenêtre : une carte
+// ouverte il y a cinq minutes se retire comme avant, le plafond se tient.
+func TestEvictionServeurSeulSansFenetre(t *testing.T) {
+	dir := t.TempDir()
+	h := sharedHarness(t, dir)
+	now := t0.Add(2 * time.Hour)
+	h.setClock(now)
+	h.cap.Store(gib)
+	builtUsage(h, "x", "y", "z")
+	otherServerOpened(t, dir, "x", now.Add(-5*time.Minute))
+
+	build(t, h)
+	eventually(t, "trois cartes retirées", func() bool { return len(removedMaps(h)) == 3 })
+	if got := removedMaps(h); !slices.Equal(got, []string{"x", "y", "z"}) {
+		t.Errorf("cartes retirées = %v : sans autre serveur, la carte ouverte il y a 5 minutes part aussi", got)
+	}
+	if st, _ := h.s.DesktopState(context.Background()); st.OverCapBytes != 0 {
+		t.Errorf("dépassement = %d, attendu 0 : le plafond se tient comme avant", st.OverCapBytes)
+	}
+}
+
+// « Libérer l'espace » sans précision, serveur seul : la carte ouverte il y a cinq minutes se retire si la place le
+// demande.
+func TestPurgeServeurSeulSansFenetre(t *testing.T) {
+	dir := t.TempDir()
+	h := sharedHarness(t, dir)
+	now := t0.Add(2 * time.Hour)
+	h.setClock(now)
+	h.free.Store(10 * gib)
+	h.b.m.usage = domain.Replay3DUsage{Maps: []domain.Replay3DMapUsage{{MapKey: "a", Bytes: gib, MatchIDs: []string{"ma"}}}}
+	h.b.m.onRemove = func(freed int64) { h.free.Add(freed) }
+	otherServerOpened(t, dir, "a", now.Add(-5*time.Minute))
+	h.start()
+
+	if _, err := h.s.Purge(context.Background(), domain.Replay3DPurgeRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := removedMaps(h); !slices.Equal(got, []string{"a"}) {
+		t.Errorf("cartes retirées = %v, attendu la carte ouverte il y a 5 minutes", got)
+	}
+}
+
+// Une présence qu'on ne sait pas lire se tient pour un autre hôte : la carte ouverte il y a cinq minutes reste.
+func TestEvictionPresenceIllisibleGardeLaFenetre(t *testing.T) {
+	dir := t.TempDir()
+	h := sharedHarness(t, dir)
+	prev := h.folder
+	h.folder = func(f *replay3d.FolderConfig) {
+		prev(f)
+		f.PeerPresence = func(string, string) (bool, error) { return false, errors.New("verrou illisible") }
+	}
+	h.s = h.service()
+	now := t0.Add(2 * time.Hour)
+	h.setClock(now)
+	h.cap.Store(gib)
+	builtUsage(h, "x", "y")
+	otherServerOpened(t, dir, "x", now.Add(-5*time.Minute))
+
+	build(t, h)
+	eventually(t, "une carte retirée", func() bool { return len(removedMaps(h)) == 1 })
+	time.Sleep(50 * time.Millisecond)
+	if got := removedMaps(h); !slices.Equal(got, []string{"y"}) {
+		t.Errorf("cartes retirées = %v : x reste, la présence des autres hôtes est inconnue", got)
+	}
 }

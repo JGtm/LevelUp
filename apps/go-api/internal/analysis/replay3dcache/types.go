@@ -19,9 +19,10 @@ const (
 	DefaultMinFreeBytes = 10 * bytesPerGiB
 )
 
-// ProtectedWindow est le délai pendant lequel une carte ouverte n'est jamais retirée par le plafond : une carte
-// ouverte depuis moins longtemps, par n'importe quel serveur qui partage le dossier, reste. Le serveur qui retire
-// ne voit pas l'autre afficher la carte, seule sa date d'ouverture commune le lui dit.
+// ProtectedWindow est le délai pendant lequel une carte ouverte n'est jamais retirée par le plafond quand un autre
+// serveur partage le dossier : une carte ouverte depuis moins longtemps, par n'importe quel serveur, reste. Le serveur
+// qui retire ne voit pas l'autre afficher la carte, seule sa date d'ouverture commune le lui dit. Un serveur seul sur
+// son dossier n'a personne à ménager : il n'applique aucune fenêtre.
 const ProtectedWindow = 15 * time.Minute
 
 // Kind distingue ce que représente une entrée du cache.

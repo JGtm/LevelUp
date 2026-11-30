@@ -132,9 +132,9 @@ func (s *Service) holdCap(ctx context.Context, h *hosted, it queueItem, out outc
 }
 
 // enforceCap ramène le cache des cartes sous le plafond du réglage de CE serveur : les cartes ouvertes il y a le plus
-// longtemps, par n'importe quel serveur du dossier, partent d'abord ; la carte de builtMatch, celle du rejeu ouvert
-// et toute carte ouverte depuis moins de [replay3dcache.ProtectedWindow] ne sont jamais retirées. Une carte que la
-// scène refuse de retirer (un autre processus la construit) est comptée, laissée et suivie de la carte suivante dans
+// longtemps, par n'importe quel serveur du dossier, partent d'abord ; la carte de builtMatch et celle du rejeu ouvert ne
+// sont jamais retirées, ni, quand un autre serveur est ouvert sur le dossier, toute carte ouverte depuis moins de
+// [replay3dcache.ProtectedWindow] (un serveur seul ne s'impose aucune fenêtre). Une carte que la scène refuse de retirer (un autre processus la construit) est comptée, laissée et suivie de la carte suivante dans
 // l'ordre. Les matchs d'une carte retirée restent enregistrés : elle se reconstruit à la demande. Rend le dépassement
 // qui reste, en octets : zéro quand le plafond est tenu.
 //
@@ -169,6 +169,7 @@ func (s *Service) evict(ctx context.Context, h *hosted, u domain.Replay3DUsage, 
 	}
 	removed := map[string]int64{}
 	stuck := map[string]bool{}
+	window := s.protectedWindow(ctx, h)
 	for {
 		live := make([]replay3dcache.Entry, 0, len(entries))
 		for _, e := range entries {
@@ -180,7 +181,7 @@ func (s *Service) evict(ctx context.Context, h *hosted, u domain.Replay3DUsage, 
 			}
 			live = append(live, e)
 		}
-		plan := replay3dcache.PlanEviction(live, s.capBytes(), builtKey, s.now())
+		plan := replay3dcache.PlanEviction(live, s.capBytes(), builtKey, s.now(), window)
 		refused := false
 		for _, key := range plan.Keys {
 			if _, err := s.removeMap(ctx, h, u, key); err != nil {
@@ -270,7 +271,8 @@ func (s *Service) purgeOldest(ctx context.Context, h *hosted) (purged, error) {
 		return purged{}, errors.New("replay3d: usage unreadable")
 	}
 	var out purged
-	for _, key := range replay3dcache.PlanEviction(s.mapEntries(ctx, h, u, ""), 0, "", s.now()).Keys {
+	plan := replay3dcache.PlanEviction(s.mapEntries(ctx, h, u, ""), 0, "", s.now(), s.protectedWindow(ctx, h))
+	for _, key := range plan.Keys {
 		if d, checked := s.spaceDecision(ctx, h, domain.Replay3DQualityStandard); checked && d.Allowed {
 			break
 		}

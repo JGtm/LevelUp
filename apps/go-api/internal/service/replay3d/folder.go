@@ -40,6 +40,10 @@ type FolderConfig struct {
 	DefaultDir func() string
 	// Presence dit si un autre hôte est ouvert sur un dossier. Nil : l'ancienne file n'est jamais adoptée.
 	Presence port.Scene3DPresence
+	// PeerPresence dit si un hôte AUTRE que celui de ce serveur est ouvert sur le dossier (ce serveur compte sa propre
+	// présence). Elle décide de la fenêtre de protection des cartes ouvertes, qui ne vaut que face à un autre serveur.
+	// Nil : aucun autre serveur n'est connu, aucune fenêtre.
+	PeerPresence port.Scene3DPeerPresence
 	// Format est le format des fichiers que ce serveur construit. Le zéro (inconnu) désarme la garde de format.
 	Format domain.Replay3DFormat
 	// Shared tient les dates d'ouverture communes des cartes et le ménage des verrous de construction du dossier

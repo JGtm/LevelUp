@@ -25,6 +25,11 @@ func (f *fakeScene) Handler() http.Handler { return f.handler }
 func (f *fakeScene) PrepareLibraries()     { f.bench.log("prepare:" + f.at.DataDir) }
 func (f *fakeScene) Close(time.Duration)   { f.bench.log("close:" + f.at.DataDir) }
 
+// fakePresenceFile est le nom du fichier de présence que la scène simulée dit tenir.
+const fakePresenceFile = "presence-simulee.lock"
+
+func (f *fakeScene) PresenceFile() string { return fakePresenceFile }
+
 // bench réunit l'hôte simulé, le réglage et le dossier 3D que le service lit.
 type bench struct {
 	m        sceneModel

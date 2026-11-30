@@ -71,6 +71,9 @@ func (h *Host) Handler() http.Handler { return h.h.Handler() }
 // peintures) qui ne sont pas déjà construites, et rend aussitôt. Sans jeu, ne fait rien.
 func (h *Host) PrepareLibraries() { h.h.PrepareLibraries() }
 
+// PresenceFile rend le nom du fichier de présence de cet hôte, que [OtherHostPresent] ne compte pas.
+func (h *Host) PresenceFile() string { return h.presence.fileName() }
+
 // Close arrête la file de constructions, en laissant grace à une construction en cours pour
 // s'arrêter, rend la présence de l'hôte, puis permet d'ouvrir un autre hôte. Sans effet sur un hôte nil.
 func (h *Host) Close(grace time.Duration) {

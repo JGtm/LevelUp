@@ -21,14 +21,16 @@ type EvictionPlan struct {
 
 // PlanEviction choisit les cartes à supprimer pour ramener la place totale de entries sous
 // capBytes (égalité au plafond comprise : le plafond est atteignable, pas dépassable). now est
-// l'instant présent, que la fenêtre de protection compare aux dates d'ouverture.
+// l'instant présent, que la fenêtre de protection compare aux dates d'ouverture ; window est la durée de cette
+// fenêtre, [ProtectedWindow] quand un autre serveur partage le dossier, zéro (aucune protection) sinon.
 //
 // Règles :
 //   - la carte ouverte il y a le plus longtemps part la première, l'ouverture étant la plus récente
 //     de celle de l'index et de celle du fichier commun ([Entry.Opened]) ; à instant égal, l'ordre des
 //     clés tranche, de sorte que le résultat ne dépend pas de l'ordre de entries ;
-//   - une carte ouverte depuis moins de [ProtectedWindow] n'est jamais proposée, quel que soit le
-//     serveur qui l'a ouverte (une date dans le futur, d'une horloge en avance, protège aussi) ;
+//   - une carte ouverte depuis moins de window n'est jamais proposée, quel que soit le
+//     serveur qui l'a ouverte (une date dans le futur, d'une horloge en avance, protège aussi) ; une
+//     fenêtre nulle ou négative ne protège rien ;
 //   - la carte de clé openKey (vide = aucune) n'est jamais proposée ;
 //   - une bibliothèque commune n'est jamais proposée ;
 //   - une carte sans taille ne libère rien et n'est jamais proposée ;
@@ -36,7 +38,7 @@ type EvictionPlan struct {
 //   - on s'arrête dès que le total repasse sous le plafond.
 //
 // entries n'est pas modifié. Aucune erreur : un plafond inatteignable se lit dans Satisfied.
-func PlanEviction(entries []Entry, capBytes int64, openKey string, now time.Time) EvictionPlan {
+func PlanEviction(entries []Entry, capBytes int64, openKey string, now time.Time, window time.Duration) EvictionPlan {
 	capBytes = max(capBytes, 0)
 
 	var total int64
@@ -48,7 +50,7 @@ func PlanEviction(entries []Entry, capBytes int64, openKey string, now time.Time
 	}
 
 	var plan EvictionPlan
-	for _, e := range evictable(entries, openKey, now) {
+	for _, e := range evictable(entries, openKey, now, window) {
 		if total <= capBytes {
 			break
 		}
@@ -75,11 +77,11 @@ func OldestFirst(entries []Entry) []string {
 
 // evictable rend les cartes supprimables, de la plus anciennement ouverte à la plus récente : celles que ni la
 // carte ouverte ni la fenêtre de protection n'écartent.
-func evictable(entries []Entry, openKey string, now time.Time) []Entry {
+func evictable(entries []Entry, openKey string, now time.Time, window time.Duration) []Entry {
 	all := oldestFirst(entries, openKey)
 	out := all[:0]
 	for _, e := range all {
-		if !protected(e, now) {
+		if !protected(e, now, window) {
 			out = append(out, e)
 		}
 	}
@@ -108,10 +110,11 @@ func oldestFirst(entries []Entry, openKey string) []Entry {
 	return out
 }
 
-// protected dit si la carte a été ouverte depuis moins de [ProtectedWindow]. Une carte jamais ouverte ne l'est pas.
-func protected(e Entry, now time.Time) bool {
+// protected dit si la carte a été ouverte depuis moins de window. Une carte jamais ouverte ne l'est pas ; sans
+// fenêtre (window <= 0), aucune carte ne l'est, pas même celle dont la date est dans le futur.
+func protected(e Entry, now time.Time, window time.Duration) bool {
 	opened := e.Opened()
-	return !opened.IsZero() && now.Sub(opened) < ProtectedWindow
+	return window > 0 && !opened.IsZero() && now.Sub(opened) < window
 }
 
 // entrySize est la taille d'une entrée, bornée à zéro par le bas.

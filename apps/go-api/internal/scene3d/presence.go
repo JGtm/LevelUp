@@ -65,6 +65,14 @@ func takePresence(dataDir string) (*presenceHold, error) {
 	return nil, fmt.Errorf("scene3d: présence de l'hôte: %w", last)
 }
 
+// fileName rend le nom du fichier de présence, tel que [OtherHostPresent] le désigne ; vide sans présence.
+func (p *presenceHold) fileName() string {
+	if p == nil {
+		return ""
+	}
+	return filepath.Base(p.path)
+}
+
 // release rend le verrou puis supprime le fichier. Idempotent ; sans effet sur nil.
 func (p *presenceHold) release() {
 	if p == nil {
@@ -84,7 +92,13 @@ func (p *presenceHold) release() {
 // commande qui tourne dans son propre processus, vrai veut dire « un autre hôte ». Un dossier sans verrous
 // vaut faux. Si un fichier ne se lit pas ou ne se supprime pas, l'erreur est rendue avec le verdict des autres
 // fichiers.
-func HostPresent(dataDir string) (bool, error) {
+func HostPresent(dataDir string) (bool, error) { return OtherHostPresent(dataDir, "") }
+
+// OtherHostPresent dit si un hôte de la scène, autre que celui dont le fichier de présence se nomme own, tient sa
+// présence sur le dossier dataDir. Un serveur qui a ouvert son hôte sur le dossier se voit lui-même par
+// [HostPresent] : il passe le nom de son fichier ([presenceHold]) pour ne compter que ses voisins. Le fichier own
+// n'est jamais verrouillé à l'essai ni supprimé ; own vide : tout hôte compte, comme pour [HostPresent].
+func OtherHostPresent(dataDir, own string) (bool, error) {
 	dir := filepath.Join(dataDir, lockDirName)
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -98,7 +112,7 @@ func HostPresent(dataDir string) (bool, error) {
 		errs    []error
 	)
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasPrefix(e.Name(), presenceFilePrefix) || !strings.HasSuffix(e.Name(), lockFileSuffix) {
+		if e.IsDir() || e.Name() == own || !strings.HasPrefix(e.Name(), presenceFilePrefix) || !strings.HasSuffix(e.Name(), lockFileSuffix) {
 			continue
 		}
 		path := filepath.Join(dir, e.Name())

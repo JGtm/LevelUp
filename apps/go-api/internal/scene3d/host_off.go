@@ -30,6 +30,9 @@ func (*Host) PrepareLibraries() {}
 // Close ne fait rien : sans la scène, aucun hôte n'est ouvert.
 func (*Host) Close(_ time.Duration) {}
 
+// PresenceFile rend un nom vide : sans la scène, aucun hôte ne tient de présence.
+func (*Host) PresenceFile() string { return "" }
+
 // Register rend [ErrUnavailable] : sans la scène, aucun match ne s'enregistre.
 func (*Host) Register(context.Context, string, domain.Replay3DMatch) error { return ErrUnavailable }
 

@@ -108,3 +108,40 @@ func TestHostPresent_SupprimeLesRestes(t *testing.T) {
 		t.Errorf("un verrou de construction ne se supprime pas : %v", err)
 	}
 }
+
+// OtherHostPresent ne compte pas la présence du demandeur : un hôte seul sur le dossier n'a pas de voisin, un second
+// hôte (autre fichier) s'en fait un, et il cesse de l'être à sa fermeture. Sans nom, tout hôte compte.
+func TestOtherHostPresent_ExclutLaPresenceDuDemandeur(t *testing.T) {
+	dir := t.TempDir()
+	a, err := takePresence(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := filepath.Base(a.path)
+	if other, err := OtherHostPresent(dir, own); err != nil || other {
+		t.Fatalf("hôte seul : OtherHostPresent = %v, %v ; attendu faux", other, err)
+	}
+	if held, err := OtherHostPresent(dir, ""); err != nil || !held {
+		t.Fatalf("sans nom : OtherHostPresent = %v, %v ; attendu vrai (tout hôte compte)", held, err)
+	}
+
+	b, err := takePresence(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other, err := OtherHostPresent(dir, own); err != nil || !other {
+		t.Fatalf("second hôte : OtherHostPresent = %v, %v ; attendu vrai", other, err)
+	}
+	if other, err := OtherHostPresent(dir, filepath.Base(b.path)); err != nil || !other {
+		t.Fatalf("vu du second hôte : OtherHostPresent = %v, %v ; attendu vrai (le premier)", other, err)
+	}
+
+	b.release()
+	if other, err := OtherHostPresent(dir, own); err != nil || other {
+		t.Fatalf("second hôte fermé : OtherHostPresent = %v, %v ; attendu faux", other, err)
+	}
+	if n := len(presenceFiles(t, dir)); n != 1 {
+		t.Errorf("%d fichiers de présence, attendu 1 : la demande ne retire jamais celui du demandeur", n)
+	}
+	a.release()
+}

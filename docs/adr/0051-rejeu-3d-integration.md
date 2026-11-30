@@ -116,11 +116,15 @@ single job works on the graphics card by default; a setting for more is planned 
 - **Format stamp.** `<3D folder>/levelup-format.json` holds the newest build format and variant revision any server
   put there. It is never lowered: a server writes it only when newer than itself. A server whose format is older
   opens the scene on its own default folder instead, logs it and says it in the Games tab (`format_notice` of the
-  overall state), so that it does not rebuild the newer files on every alternation.
+  overall state), so that it does not rebuild the newer files on every alternation. The stamp is read again on every
+  pass of the preparation loop, before any build it launches: a server already open on the shared folder when another
+  one stamps a newer format closes its host and reopens the scene on its default folder, leaving its queue intact.
 - **Common last opening and cleaning.** Each opening of a map touches one empty file under
   `<3D folder>/levelup-opened/`; its modification date is the common last opening. The cap eviction orders maps on it,
-  falls back on the server's own index when it is missing, and never removes a map opened less than 15 minutes ago
-  (`replay3dcache.ProtectedWindow`), by any server. A removal the scene refuses because another process builds the map
+  falls back on the server's own index when it is missing, and, while ANOTHER host holds a presence on the folder,
+  never removes a map opened less than 15 minutes ago (`replay3dcache.ProtectedWindow`), by any server; a server alone
+  on its folder applies no window and keeps the cap as before. The date of the map on display is touched again every
+  10 minutes by a loop of its own, whatever the queue is doing. A removal the scene refuses because another process builds the map
   is counted (`replay3d_evict_refused_total`), left in place, and the plan goes on with the next map. In the same pass,
   the build lock files that no map, match or library calls any more and that nobody holds are purged
   (`Shared.PurgeBuildLocks`).

@@ -36,6 +36,9 @@ type Scene3D interface {
 	RemoveMatch(matchID string) (freedBytes int64, err error)
 	// RemoveMap retire une carte et les calques de ses matchs. Mêmes erreurs que RemoveMatch.
 	RemoveMap(mapKey string) (freedBytes int64, err error)
+	// PresenceFile rend le nom du fichier de présence que cet hôte tient dans le dossier des fichiers 3D (vide : aucun),
+	// pour que [Scene3DPeerPresence] ne le compte pas parmi les autres hôtes.
+	PresenceFile() string
 	// Close arrête la file de constructions, en laissant grace à celle qui tourne pour s'arrêter.
 	Close(grace time.Duration)
 }
@@ -57,6 +60,12 @@ type Scene3DOpener func(ctx context.Context, at Scene3DPlacement) (Scene3D, erro
 // morts sont supprimés au passage. Son adaptateur est `scene3d.HostPresent`, que l'étiquette `scene3d` ne
 // change pas : il se consulte aussi sur un serveur compilé sans la scène.
 type Scene3DPresence func(dataDir string) (held bool, err error)
+
+// Scene3DPeerPresence dit si un hôte de la scène AUTRE que celui dont le fichier de présence se nomme ownFile tient
+// sa présence sur le dossier des fichiers 3D dataDir : un second serveur qui partage le dossier. Un serveur qui a
+// ouvert son hôte se voit lui-même par [Scene3DPresence] ; celle-ci ne compte que ses voisins. Son adaptateur est
+// `scene3d.OtherHostPresent`.
+type Scene3DPeerPresence func(dataDir, ownFile string) (held bool, err error)
 
 // Scene3DFormatRead lit le tampon de format du dossier des fichiers 3D dataDir : le format le plus récent qu'un serveur
 // y ait posé, found faux quand il n'y en a pas. Un tampon illisible est une erreur, que l'appelant traite en absent.

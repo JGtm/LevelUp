@@ -22,7 +22,10 @@ import (
 var _ port.Scene3D = (*scene3d.Host)(nil)
 
 // scene3d.HostPresent est la consultation de présence d'un dossier des fichiers 3D.
-var _ port.Scene3DPresence = scene3d.HostPresent
+var (
+	_ port.Scene3DPresence     = scene3d.HostPresent
+	_ port.Scene3DPeerPresence = scene3d.OtherHostPresent
+)
 
 // scene3d.ReadFormat et scene3d.RaiseFormat sont le tampon de format du dossier des fichiers 3D.
 var (
@@ -48,13 +51,14 @@ func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store) *
 		},
 		DataDir: func() string { return cfg.PathResolver().Replay3DRoot() },
 		Folder: replay3d.FolderConfig{
-			StateDir:    func() string { return cfg.PathResolver().Replay3DStateDir() },
-			DefaultDir:  func() string { return cfg.PathResolver().Roots().DefaultReplay3DRoot() },
-			Presence:    scene3d.HostPresent,
-			Shared:      scene3d.Shared{},
-			Format:      scene3d.CompiledFormat(),
-			ReadFormat:  scene3d.ReadFormat,
-			RaiseFormat: scene3d.RaiseFormat,
+			StateDir:     func() string { return cfg.PathResolver().Replay3DStateDir() },
+			DefaultDir:   func() string { return cfg.PathResolver().Roots().DefaultReplay3DRoot() },
+			Presence:     scene3d.HostPresent,
+			PeerPresence: scene3d.OtherHostPresent,
+			Shared:       scene3d.Shared{},
+			Format:       scene3d.CompiledFormat(),
+			ReadFormat:   scene3d.ReadFormat,
+			RaiseFormat:  scene3d.RaiseFormat,
 		},
 	})
 }

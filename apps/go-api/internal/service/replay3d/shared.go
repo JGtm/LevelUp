@@ -75,6 +75,26 @@ func (s *Service) refreshOpened(ctx context.Context, h *hosted) {
 	}
 }
 
+// protectedWindow rend la durée pendant laquelle une carte ouverte n'est pas retirée : [replay3dcache.ProtectedWindow]
+// quand un AUTRE hôte tient une présence sur le dossier (il peut afficher la carte sans que ce serveur le voie), zéro
+// sinon : un serveur seul se comporte comme avant le partage du dossier. Une présence illisible se tient pour un autre
+// hôte (journalisé) : mieux vaut garder une carte de trop qu'en retirer une qu'un autre serveur affiche.
+func (s *Service) protectedWindow(ctx context.Context, h *hosted) time.Duration {
+	if h.shared == nil || s.cfg.Folder.PeerPresence == nil {
+		return 0
+	}
+	other, err := s.cfg.Folder.PeerPresence(h.at.DataDir, h.scene.PresenceFile())
+	if err != nil {
+		slog.WarnContext(ctx, "replay3d: présence des autres hôtes illisible, fenêtre de protection des cartes appliquée",
+			"data_dir", h.at.DataDir, "err", err)
+		return replay3dcache.ProtectedWindow
+	}
+	if other {
+		return replay3dcache.ProtectedWindow
+	}
+	return 0
+}
+
 // mapEntries rend les cartes de la mesure comme entrées du cache, avec leur dernière ouverture commune lue au
 // fichier partagé (repli sur l'index de ce serveur quand il manque ou ne se lit pas).
 func (s *Service) mapEntries(ctx context.Context, h *hosted, u domain.Replay3DUsage, protectedKey string) []replay3dcache.Entry {
