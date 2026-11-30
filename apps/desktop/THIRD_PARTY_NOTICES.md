@@ -157,7 +157,10 @@ Third-party libraries keep their own licences:
 - Rust dependencies of the application shell: the list with versions and licences is
   `THIRD_PARTY_CARGO.md`, installed next to this file.
 - Go dependencies of the server (DuckDB, chi, Huma and others): `apps/go-api/go.mod` and
-  the `go.mod` of the four bricks it requires (dedicated repositories under github.com/JGtm).
+  the `go.mod` of the four bricks it requires (dedicated repositories under github.com/JGtm),
+  and, in the desktop build, the `go.mod` of the 3D replay scene module (github.com/JGtm/installation-08),
+  which brings among others the Zstandard decoder (klauspost/compress, BSD-3-Clause and MIT) and
+  the BCn texture decoder (woozymasta/bcn, MIT).
 - JavaScript dependencies of the interface (React, TanStack, ECharts and others):
   `apps/web/package-lock.json` in the source repository.
 - Microsoft Edge WebView2 runtime, installed if missing, under Microsoft's licence terms
