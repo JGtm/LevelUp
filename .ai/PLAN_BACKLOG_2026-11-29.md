@@ -730,3 +730,8 @@ piste dont la dépendance est close.
   fixture d'avant la v1.7.0 (21 trajectoires, 2 366 images) ; le décodeur en lit 23 et 2 370 (bande prolongée de F4.1,
   à prouver). Correction en cours dans `bl29/z` ; la suite d'intégration complète (Z.1) tourne sur l'intégration. E.11
   close (lots de CI sous 5 min).
+- 2026-11-30 — test de l'ouvrier réel corrigé dans `bl29/z` (`29acc7d6ae`, `b0fb84fc4e`) : cause prouvée par un double
+  décodage avec et sans la seule prolongation de la bande (deux corps au-delà de l'ancienne bande, slots 535 et 538, les
+  21 autres pistes identiques), valeurs mises à jour, ligne de valeurs à 100 ms retirée (aucun lecteur). Z.2 lancée : revue
+  finale Fable (interactions entre pistes) et deux Sonnet (écritures et synchronisation ; web et affichage) sur `bl29/z`.
+  Z.1 (`go test -tags=integration ./...` complet) en cours sur l'intégration.
