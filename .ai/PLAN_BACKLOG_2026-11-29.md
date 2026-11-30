@@ -697,3 +697,7 @@ piste dont la dépendance est close.
   pilote : correctif v1.7.1 du décodeur, sans changement de sortie, lecture du mot de 64 bits passée par `source` (pas
   d'exception dans la garde) ; cette fois TOUT LevelUp passe contre le correctif avant le tag. La régénération attend la
   v1.7.1 (même sortie, mais une seule montée par version de LevelUp).
+- 2026-11-30 — décodeur v1.7.1 publié (PR 37, CI verte, fusion squash `f3f063c` identique à la branche, tag, release) :
+  lecture du mot de 64 bits par `source.U64BE`, instantané du catalogue à jour ; sortie identique à l'octet, vitesse dans le
+  bruit (moins de 0,5 %), `gorelease` sans incompatibilité ; toute la suite Go de LevelUp verte contre lui avant le tag.
+  G.2 : montée à v1.7.1 et gates sans workspace en cours.
