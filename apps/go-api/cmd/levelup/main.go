@@ -27,6 +27,7 @@
 //	levelup identity       list | purge <xuid> [--yes]
 //	levelup pool-sharing   list | grandfather --players GT1,GT2 | --all [--yes]
 //	levelup film           recompress [--dry-run] [--films ID,ID] | archive-move (--to DIR | --default) [--resume]
+//	levelup replay3d       move (--to DIR | --default | --adopt DIR) [--resume]
 //
 // Variables d'environnement : LEVELUP_REPO_ROOT (auto-detecte si absent).
 //
@@ -204,6 +205,8 @@ func main() {
 		exitErr = runPoolSharing(cfg, args)
 	case "film":
 		exitErr = runFilm(cfg, args)
+	case "replay3d":
+		exitErr = runReplay3D(cfg, args)
 	case "help", "--help", "-h":
 		printUsage()
 	default:
@@ -359,6 +362,10 @@ Commandes:
                   film recompress [--dry-run] [--films ID,ID] (passe en zstd-3 les chunks bruts et zlib, un film a la fois,
                   ecriture atomique, reprenable ; --dry-run chiffre le gain sans ecrire) et film archive-move
                   (--to DIR | --default) [--resume] (range les films dans un autre dossier puis enregistre film_archive_dir)
+  replay3d        Dossier des fichiers 3D, geste de l utilisateur (serveur arrete, scene fermee dans TOUS les serveurs, jamais
+                  lance automatiquement) : replay3d move (--to DIR | --default) [--resume] (copie verifiee vers un dossier absent
+                  ou vide, puis enregistre replay_3d.dossier, puis retire l origine ; la file et l index restent dans le dossier
+                  d etat du serveur) ou replay3d move --adopt DIR (rejoint un dossier 3D existant sans rien copier, second serveur)
 
 Options globales:
   LEVELUP_REPO_ROOT        Racine du repo (auto-detecte si absent)
