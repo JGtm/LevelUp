@@ -4,7 +4,8 @@
  * page Escouade tronquée relançait le même calcul lourd côté serveur. Les erreurs serveur
  * (500) et la base occupée (503, transitoire) gardent leurs deux nouvelles tentatives.
  */
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { QueryObserver } from '@tanstack/react-query'
 import { queryClient } from './queryClient'
 
 type RetryDecision = (failureCount: number, error: unknown) => boolean
@@ -44,5 +45,80 @@ describe('queryClient — rejeu des requêtes', () => {
     expect(retry(0, network)).toBe(true)
     expect(retry(1, network)).toBe(true)
     expect(retry(2, network)).toBe(false)
+  })
+})
+
+describe('queryClient — nouvel essai quand la base est occupée (db_busy)', () => {
+  const BASE_OCCUPEE = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+
+  type IntervalDecision = (query: { state: { error: unknown } }) => number | false | undefined
+
+  function intervalPolicy(): IntervalDecision {
+    const interval = queryClient.getDefaultOptions().queries?.refetchInterval
+    expect(typeof interval).toBe('function')
+    return interval as unknown as IntervalDecision
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+    queryClient.clear()
+  })
+
+  it('5 s sur erreur db_busy, aucun rechargement sur toute autre erreur ou sans erreur', () => {
+    const interval = intervalPolicy()
+    expect(interval({ state: { error: BASE_OCCUPEE } })).toBe(5_000)
+    expect(interval({ state: { error: { ...BASE_OCCUPEE, code: 'capability_not_supported' } } })).toBe(false)
+    expect(interval({ state: { error: { status: 500, code: 'internal_error' } } })).toBe(false)
+    expect(interval({ state: { error: new TypeError('Failed to fetch') } })).toBe(false)
+    expect(interval({ state: { error: null } })).toBe(false)
+  })
+
+  it('une requête en db_busy se relance toutes les 5 s, puis cesse de sonder une fois rétablie', async () => {
+    vi.useFakeTimers()
+    let busy = true
+    const queryFn = vi.fn(async () => {
+      if (busy) throw BASE_OCCUPEE
+      return 'ok'
+    })
+    const observer = new QueryObserver(queryClient, { queryKey: ['db-busy-poll'], queryFn, retry: false })
+    const unsubscribe = observer.subscribe(() => {})
+    try {
+      await vi.advanceTimersByTimeAsync(0)
+      expect(queryFn).toHaveBeenCalledTimes(1)
+      expect(observer.getCurrentResult().isError).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(4_999)
+      expect(queryFn).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(queryFn).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(queryFn).toHaveBeenCalledTimes(3)
+
+      busy = false
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(queryFn).toHaveBeenCalledTimes(4)
+      expect(observer.getCurrentResult().data).toBe('ok')
+
+      // Rétablie : plus de sondage.
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(queryFn).toHaveBeenCalledTimes(4)
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('une autre erreur (500) ne déclenche aucun sondage', async () => {
+    vi.useFakeTimers()
+    const queryFn = vi.fn(async () => {
+      throw { status: 500, code: 'internal_error', message: 'boom', retryable: true }
+    })
+    const observer = new QueryObserver(queryClient, { queryKey: ['db-busy-500'], queryFn, retry: false })
+    const unsubscribe = observer.subscribe(() => {})
+    try {
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(queryFn).toHaveBeenCalledTimes(1)
+    } finally {
+      unsubscribe()
+    }
   })
 })

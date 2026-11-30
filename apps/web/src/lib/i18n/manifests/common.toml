@@ -2923,3 +2923,14 @@ en = "{count, plural, one {# win} other {# wins}}"
 [common.encounter_split.losses]
 fr = "{count, plural, one {# défaite} other {# défaites}}"
 en = "{count, plural, one {# loss} other {# losses}}"
+
+# ─── Données en cours de mise à jour (base occupée, 503 db_busy) ────────
+# Lu par components/ui/data-updating.tsx : texte écrit une fois, pas dans les dictionnaires de feature.
+
+[common.data_updating.title]
+fr = "Données en cours de mise à jour"
+en = "Data update in progress"
+
+[common.data_updating.retry]
+fr = "Nouvel essai automatique"
+en = "Automatic retry"

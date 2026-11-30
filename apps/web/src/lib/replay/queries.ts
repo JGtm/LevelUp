@@ -106,8 +106,9 @@ export function useMatchReplay(playerSlug: string, matchId: string, enabled = tr
  * (GET .../matches/{matchId}/replay/context). La vue complète du match n'est pas demandée.
  *
  * Même politique de rafraîchissement que la vue complète (`matchRefreshPolicy`) : nouvel essai
- * toutes les 30 s tant qu'une lecture serveur a échoué (`source_unavailable`), rechargement
- * toutes les 60 s tant que l'analyse du film est en cours (`header.analysis_pending`).
+ * toutes les 5 s tant que la base est occupée (503 `db_busy`), toutes les 30 s tant qu'une lecture
+ * serveur a échoué (`source_unavailable`), rechargement toutes les 60 s tant que l'analyse du film
+ * est en cours (`header.analysis_pending`).
  */
 export function useMatchReplayContext(playerSlug: string, matchId: string) {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
@@ -121,7 +122,7 @@ export function useMatchReplayContext(playerSlug: string, matchId: string) {
       ),
     enabled: !!playerSlug && !!matchId,
     staleTime: (query) => replayContextStaleTime(query.state.data),
-    refetchInterval: (query) => replayContextRefetchInterval(query.state.data),
+    refetchInterval: (query) => replayContextRefetchInterval(query.state.data, query.state.error),
   })
 }
 

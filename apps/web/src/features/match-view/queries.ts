@@ -22,9 +22,9 @@ export function useMatchView(playerSlug: string, matchId: string) {
     // Une vue avec une source en panne n'est jamais conservée (D-9) : périmée d'emblée. Idem
     // tant que l'analyse du film est en cours : la vue ne reste pas figée 10 min.
     staleTime: (query) => matchViewStaleTime(query.state.data),
-    // Nouvel essai toutes les 30 s tant qu'une source est en panne, puis 60 s tant que l'analyse du
-    // film est en cours, puis arrêt (matchViewPollInterval).
-    refetchInterval: (query) => matchViewPollInterval(query.state.data),
+    // Nouvel essai toutes les 5 s tant que la base est occupée, puis 30 s tant qu'une source est en
+    // panne, puis 60 s tant que l'analyse du film est en cours, puis arrêt (matchViewPollInterval).
+    refetchInterval: (query) => matchViewPollInterval(query.state.data, query.state.error),
   })
 }
 

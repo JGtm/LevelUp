@@ -35,6 +35,8 @@ import { useSquadPageRequests } from './useSquadPageRequests'
 import { useSquadSessionSelection } from './useSquadSessionSelection'
 import { useFiltersResolve } from '@/features/filters/queries'
 import { EmptyStateCard } from '@/components/ui/empty-state'
+import { DataUpdating } from '@/components/ui/data-updating'
+import { isDbBusyError } from '@/lib/api/dbBusy'
 import { AddFriendModal } from '@/features/friends/AddFriendFlow'
 import { getSquadText } from './i18n'
 import { formatMessage } from '@/lib/i18n/format'
@@ -320,7 +322,14 @@ export function SquadLayout() {
         </div>
       )}
 
-      {!isPending && isError && (
+      {/* Base occupée (503 db_busy) : la requête se relance seule toutes les 5 s (défaut du queryClient). */}
+      {!isPending && isError && isDbBusyError(error) && (
+        <div className="p-6">
+          <DataUpdating testId="squad-data-updating" />
+        </div>
+      )}
+
+      {!isPending && isError && !isDbBusyError(error) && (
         <div className="p-6 text-center text-destructive">
           {t.errors.loadError(formatError(error))}
         </div>

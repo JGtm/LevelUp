@@ -25,6 +25,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { StickyTabBar } from '@/components/foundations/StickyTabBar'
 import { useStickyTopBelowFilters } from '@/components/shell/useStickyTopBelowFilters'
 import { EmptyStateCard } from '@/components/ui/empty-state'
+import { DataUpdating } from '@/components/ui/data-updating'
+import { isDbBusyError } from '@/lib/api/dbBusy'
 import { useTimeseriesPage } from './queries'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
 import { useExplorerMatches } from '@/features/explorer/queries'
@@ -91,7 +93,7 @@ export function TimeseriesPage() {
     [filterContext],
   )
 
-  const { data, isLoading, isError, refetch } = useTimeseriesPage(
+  const { data, isLoading, isError, error, refetch } = useTimeseriesPage(
     playerSlug,
     { filters: soloFilterContext },
     filterContextHash,
@@ -115,6 +117,15 @@ export function TimeseriesPage() {
   )
 
   if (isLoading) return null
+
+  if (isError && isDbBusyError(error)) {
+    // Base occupée (503 db_busy) : la page se relance seule toutes les 5 s (défaut du queryClient).
+    return (
+      <div className="p-6">
+        <DataUpdating testId="timeseries-data-updating" />
+      </div>
+    )
+  }
 
   if (isError) {
     return (
