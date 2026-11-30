@@ -107,6 +107,8 @@ type Replay3DDesktopState struct {
 	Active         *Replay3DJobActive     `json:"active,omitempty" doc:"Préparation en cours ; absente quand la boucle est au repos."`
 	Queue          []Replay3DJobQueued    `json:"queue" doc:"File ordonnée des demandes qui attendent, la suivante d'abord."`
 	Failures       []Replay3DJobFailed    `json:"failures" doc:"Échecs récents, le plus récent d'abord."`
+	FailuresTotal  int                    `json:"failures_total" doc:"Échecs que l'index tient, au-delà de la liste bornée."`
+	ReadyTotal     int                    `json:"ready_total" doc:"Rejeux 3D prêts que l'index tient, au-delà de la liste bornée."`
 	Recent         []Replay3DJobDone      `json:"recent" doc:"Derniers rejeux 3D préparés, le plus récent d'abord."`
 }
 

@@ -40,7 +40,7 @@ type settledRow struct {
 }
 
 func (r settledRow) retryable() bool {
-	return (r.rec.State == indexNoSpace || r.rec.Retryable) && r.match.XUID != ""
+	return (r.rec.State == indexNoSpace || r.rec.Retryable) && r.rec.XUID != ""
 }
 
 func (r settledRow) key() string {
@@ -58,14 +58,15 @@ func (s *Service) fillJobs(ctx context.Context, h *hosted, st *domain.Replay3DDe
 		active = *h.active
 		st.Active = h.jobActiveLocked(active, loc)
 	}
-	st.Queue = h.jobQueueLocked(gameFree)
+	st.Queue = h.jobQueueLocked(loc, gameFree)
 	failures, ready := h.settledRowsLocked()
+	st.FailuresTotal, st.ReadyTotal = len(failures), len(ready)
 	for _, r := range failures[:min(len(failures), RecentFailuresMax)] {
 		st.Failures = append(st.Failures, h.jobFailedLocked(r, loc))
 	}
 	for _, r := range ready[:min(len(ready), RecentReadyMax)] {
 		st.Recent = append(st.Recent, domain.Replay3DJobDone{
-			Match: h.jobMatchLocked(r.match.TitleSlug, r.matchID, nil), Quality: r.quality,
+			Match: h.jobMatchLocked(loc, r.match.TitleSlug, r.matchID, r.rec.XUID, nil), Quality: r.quality,
 			FinishedAt: r.rec.At, DurationMS: r.rec.DurationMS,
 		})
 	}
@@ -76,24 +77,20 @@ func (s *Service) fillJobs(ctx context.Context, h *hosted, st *domain.Replay3DDe
 	}
 }
 
-// jobMatchLocked rend le match d'un travail : ce que le registre en a dit (lu pour la page, ou noté à l'index avec
-// l'issue), puis la date de fin portée par la demande. h.mu est tenu.
-func (h *hosted) jobMatchLocked(titleSlug, matchID string, it *queueItem) domain.Replay3DJobMatch {
-	m := domain.Replay3DJobMatch{TitleSlug: titleSlug, MatchID: matchID}
+// jobMatchLocked rend le match d'un travail : la carte et le mode dans la langue loc, tels que le registre les a dits
+// (lus pour la page, ou notés à l'index avec l'issue), puis la date de fin portée par la demande. xuid est le joueur de
+// la demande ou de l'issue. h.mu est tenu.
+func (h *hosted) jobMatchLocked(loc i18n.Locale, titleSlug, matchID, xuid string, it *queueItem) domain.Replay3DJobMatch {
+	m := domain.Replay3DJobMatch{TitleSlug: titleSlug, MatchID: matchID, XUID: xuid}
 	var played time.Time
 	if im := h.index[matchID]; im != nil {
-		m.XUID, m.MapName, m.ModeName, played = im.XUID, im.MapName, im.ModeName, im.PlayedAt
+		m.MapName, m.ModeName, played = im.MapNames.PickOptional(loc), im.ModeNames.PickOptional(loc), im.PlayedAt
 	}
 	if mi, ok := h.meta[matchID]; ok && mi.Known {
-		m.MapName, m.ModeName, played = mi.MapName, mi.ModeName, mi.EndedAt
+		m.MapName, m.ModeName, played = mi.MapLabels.PickOptional(loc), mi.ModeLabels.PickOptional(loc), mi.EndedAt
 	}
-	if it != nil {
-		if m.XUID == "" {
-			m.XUID = it.XUID
-		}
-		if played.IsZero() {
-			played = it.EndedAt
-		}
+	if it != nil && played.IsZero() {
+		played = it.EndedAt
 	}
 	if !played.IsZero() {
 		m.PlayedAt = &played
@@ -107,25 +104,25 @@ func (h *hosted) jobActiveLocked(a activeItem, loc i18n.Locale) *domain.Replay3D
 	it := a.item
 	st := domain.Replay3DQualityState{Step: a.step}
 	return &domain.Replay3DJobActive{
-		Match: h.jobMatchLocked(it.TitleSlug, it.MatchID, &it), Quality: it.Quality, Step: a.step,
+		Match: h.jobMatchLocked(loc, it.TitleSlug, it.MatchID, it.XUID, &it), Quality: it.Quality, Step: a.step,
 		StartedAt: a.started, Message: buildingMessage(loc, st),
 	}
 }
 
 // jobQueueLocked : les demandes en file, dans l'ordre de traitement. h.mu est tenu.
-func (h *hosted) jobQueueLocked(gameFree bool) []domain.Replay3DJobQueued {
+func (h *hosted) jobQueueLocked(loc i18n.Locale, gameFree bool) []domain.Replay3DJobQueued {
 	out := make([]domain.Replay3DJobQueued, 0, len(h.items))
+	now := h.now()
 	for i, r := range replay3dqueue.Order(rulesOf(h.items)) {
 		it := h.items[slices.IndexFunc(h.items, func(q queueItem) bool { return q.key() == r.Key })]
 		q := domain.Replay3DJobQueued{
-			Position: i + 1, Match: h.jobMatchLocked(it.TitleSlug, it.MatchID, &it), Quality: it.Quality, Requested: it.Requested,
+			Position: i + 1, Match: h.jobMatchLocked(loc, it.TitleSlug, it.MatchID, it.XUID, &it), Quality: it.Quality, Requested: it.Requested,
 		}
 		switch {
-		case it.FilmRetries > 0:
-			q.WaitingFor = domain.Replay3DWaitFilm
-			if !it.NotBefore.IsZero() {
-				q.NextAttemptAt = &it.NotBefore
-			}
+		case it.FilmRetries > 0 && it.NotBefore.After(now):
+			// L'attente du film ne se montre que tant que la prochaine tentative est à venir : passée l'heure, la
+			// demande est due et attend son tour comme les autres.
+			q.WaitingFor, q.NextAttemptAt = domain.Replay3DWaitFilm, &it.NotBefore
 		case !it.Requested && !gameFree:
 			q.WaitingFor = domain.Replay3DWaitGame
 		}
@@ -178,7 +175,7 @@ func (h *hosted) jobFailedLocked(r settledRow, loc i18n.Locale) domain.Replay3DJ
 		st = failedState(loc, r.rec.Reason, r.rec.Retryable)
 	}
 	return domain.Replay3DJobFailed{
-		Match: h.jobMatchLocked(r.match.TitleSlug, r.matchID, nil), Quality: r.quality,
+		Match: h.jobMatchLocked(loc, r.match.TitleSlug, r.matchID, r.rec.XUID, nil), Quality: r.quality,
 		Message: st.Message, Retryable: r.retryable(), FailedAt: r.rec.At,
 	}
 }
@@ -192,11 +189,15 @@ func (s *Service) readMissingMeta(ctx context.Context, h *hosted) {
 	}
 	h.mu.Lock()
 	var todo []queueItem
-	for _, it := range h.items {
+	pending := slices.Clone(h.items)
+	if h.active != nil {
+		pending = append([]queueItem{h.active.item}, pending...) // la préparation en cours se nomme avant la file
+	}
+	for _, it := range pending {
 		if len(todo) == metaReadsPerState {
 			break
 		}
-		if im := h.index[it.MatchID]; (im != nil && im.MapName != "") || h.metaTried[it.MatchID] || slices.ContainsFunc(todo,
+		if im := h.index[it.MatchID]; (im != nil && !im.MapNames.Empty()) || h.metaTried[it.MatchID] || slices.ContainsFunc(todo,
 			func(q queueItem) bool { return q.MatchID == it.MatchID }) {
 			continue
 		}
@@ -278,7 +279,7 @@ func (s *Service) RetryFailed(ctx context.Context, job *domain.Replay3DJobRef) (
 	}
 	retried := 0
 	for _, r := range rows {
-		ref := port.Replay3DRef{TitleSlug: r.match.TitleSlug, MatchID: r.matchID, XUID: r.match.XUID}
+		ref := port.Replay3DRef{TitleSlug: r.match.TitleSlug, MatchID: r.matchID, XUID: r.rec.XUID}
 		if _, err := s.Prepare(ctx, ref, r.quality); err != nil {
 			slog.WarnContext(ctx, "replay3d: échec non remis en file", "match_id", r.matchID, "quality", r.quality, "err", err)
 			continue

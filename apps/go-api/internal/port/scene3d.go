@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/i18n"
 )
 
 // Scene3D est la scène du rejeu 3D ouverte dans ce processus, vue par l'orchestration du rejeu 3D. Son
@@ -71,8 +72,10 @@ type Replay3DMatchInfo struct {
 	FullID string
 	// MapName : le nom de carte brut du registre ; vide si absent.
 	MapName string
-	// ModeName : le nom du mode du registre, sans son suffixe de carte ; vide si absent.
-	ModeName string
+	// MapLabels et ModeLabels sont les libellés d'affichage de la carte et du mode, un par langue (i18n.Text, à
+	// choisir par la langue de la requête) : jamais le pair_name brut. Vides quand le registre ne les a pas.
+	MapLabels  i18n.Text
+	ModeLabels i18n.Text
 	// EndedAt : l'heure de fin du match (UTC) ; zéro si le registre ne la porte pas.
 	EndedAt time.Time
 	// UnmanagedMode : le rejeu ne fabrique pas le mode du match.

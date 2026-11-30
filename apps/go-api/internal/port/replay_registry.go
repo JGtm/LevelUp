@@ -15,6 +15,9 @@ type ReplayRegistryMatch struct {
 	MapID string
 	// PairName est le nom de mode brut du registre (`pair_name`), sans espaces de bord ; vide si absent.
 	PairName string
+	// PairID est l'identifiant stable de la paire (`pair_id`) ; vide si absent. Il sert à nommer le mode dans la
+	// langue de la requête (asset_translations).
+	PairID string
 	// UnmanagedMode dit que le rejeu ne fabrique pas le mode du match (règle du prédicat
 	// sqlfrag.SQLModeNonGere).
 	UnmanagedMode bool

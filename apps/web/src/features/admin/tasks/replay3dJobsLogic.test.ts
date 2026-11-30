@@ -55,14 +55,16 @@ const state = (over: Partial<Replay3DDesktopState> = {}): Replay3DDesktopState =
   ({ ...replay3dDesktopFixture, ...over }) as Replay3DDesktopState
 
 describe('jobCountsOf', () => {
-  it('compte la file, la préparation en cours, les prêts et les échecs', () => {
+  it('compte la file, la préparation en cours, et les prêts et échecs de tout l’index (pas des listes bornées)', () => {
     const s = state({
       queue: [queued(), queued({ position: 3 })],
       active: { match: match(), quality: 'high', step: 'building', progress: 0.4, started_at: '2026-11-30T12:00:00Z', message: '' },
       recent: [{ match: match(), quality: 'standard', finished_at: '2026-11-30T12:00:00Z', duration_ms: 1 }],
       failures: [failed(), failed(), failed()],
+      ready_total: 87,
+      failures_total: 130,
     })
-    expect(jobCountsOf(s)).toEqual({ queued: 2, running: 1, ready: 1, failed: 3 })
+    expect(jobCountsOf(s)).toEqual({ queued: 2, running: 1, ready: 87, failed: 130 })
   })
 
   it('rend zéro partout sans préparation', () => {
@@ -71,9 +73,9 @@ describe('jobCountsOf', () => {
 })
 
 describe('spaceUsageOf', () => {
-  it('additionne les cartes et les bibliothèques, face au plafond', () => {
+  it('compte les cartes face au plafond, qui ne porte qu’elles, et les bibliothèques à part', () => {
     const s = state({ maps_bytes: 6, libraries_bytes: 4, cap_bytes: 20, free_bytes: 50, over_cap_bytes: 0 })
-    expect(spaceUsageOf(s)).toEqual({ usedBytes: 10, capBytes: 20, freeBytes: 50, overCap: false })
+    expect(spaceUsageOf(s)).toEqual({ mapsBytes: 6, capBytes: 20, librariesBytes: 4, freeBytes: 50, overCap: false })
   })
 
   it('signale le dépassement du plafond', () => {
@@ -116,12 +118,11 @@ describe('waitLabelOf', () => {
     expect(waitLabelOf(queued({ waiting_for: 'game' }))).toEqual({ key: 'admin.tasks.r3d.wait_game' })
   })
 
-  it('une attente du film porte l’heure de la prochaine tentative, quand elle est connue', () => {
+  it('une attente du film porte l’heure de la prochaine tentative', () => {
     expect(waitLabelOf(queued({ waiting_for: 'film', next_attempt_at: '2026-11-30T12:05:00Z' }))).toEqual({
       key: 'admin.tasks.r3d.wait_film',
       at: '2026-11-30T12:05:00Z',
     })
-    expect(waitLabelOf(queued({ waiting_for: 'film' }))).toEqual({ key: 'admin.tasks.r3d.wait_film_soon' })
   })
 
   it('rien à dire d’une demande qui n’attend que son tour', () => {

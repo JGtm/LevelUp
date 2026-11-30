@@ -14,7 +14,7 @@ import type {
   Replay3DLibrariesState,
 } from '@/features/_shared/replay3d/desktop'
 
-/** Les quatre compteurs d'en-tête : en file, en cours, prêts, échecs. */
+/** Les quatre compteurs d'en-tête : en file, en cours, prêts et échecs (les totaux de l'index, pas les listes bornées). */
 export interface JobCounts {
   queued: number
   running: number
@@ -26,23 +26,25 @@ export function jobCountsOf(state: Replay3DDesktopState): JobCounts {
   return {
     queued: state.queue.length,
     running: state.active ? 1 : 0,
-    ready: state.recent.length,
-    failed: state.failures.length,
+    ready: state.ready_total,
+    failed: state.failures_total,
   }
 }
 
-/** La place occupée par les fichiers 3D (cartes et bibliothèques communes), face au plafond des cartes. */
+/** La place des fichiers 3D, comme les réglages la lisent : les cartes face au plafond (qui ne porte qu'elles), les bibliothèques à part. */
 export interface SpaceUsage {
-  usedBytes: number
+  mapsBytes: number
   capBytes: number
+  librariesBytes: number
   freeBytes: number
   overCap: boolean
 }
 
 export function spaceUsageOf(state: Replay3DDesktopState): SpaceUsage {
   return {
-    usedBytes: state.maps_bytes + state.libraries_bytes,
+    mapsBytes: state.maps_bytes,
     capBytes: state.cap_bytes,
+    librariesBytes: state.libraries_bytes,
     freeBytes: state.free_bytes,
     overCap: state.over_cap_bytes > 0,
   }
@@ -86,18 +88,14 @@ export function qualityKey(quality: Replay3DJobQuality): AdminManifestKey {
 /** Ce qu'une demande en file attend, en clé de libellé et heure éventuelle de la prochaine tentative. */
 export interface WaitLabel {
   key: AdminManifestKey
-  /** Heure (ISO 8601) à écrire à la suite du libellé. */
+  /** Heure (ISO 8601) de la prochaine tentative, à écrire à la suite du libellé. */
   at?: string
 }
 
 /** `null` : la demande n'attend rien d'autre que son tour. */
 export function waitLabelOf(item: Replay3DJobQueued): WaitLabel | null {
   if (item.waiting_for === 'game') return { key: 'admin.tasks.r3d.wait_game' }
-  if (item.waiting_for === 'film') {
-    return item.next_attempt_at
-      ? { key: 'admin.tasks.r3d.wait_film', at: item.next_attempt_at }
-      : { key: 'admin.tasks.r3d.wait_film_soon' }
-  }
+  if (item.waiting_for === 'film') return { key: 'admin.tasks.r3d.wait_film', at: item.next_attempt_at }
   return null
 }
 

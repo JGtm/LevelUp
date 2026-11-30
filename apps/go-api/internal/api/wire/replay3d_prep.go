@@ -10,10 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 
-	"levelup/go-api/internal/analysis/modelabel"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/platform/diskfree"
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/gameproc"
@@ -54,10 +55,24 @@ func (r *ServiceRegistry) replay3DMatchInfo(ctx context.Context, titleSlug, matc
 	if err != nil || hit == nil {
 		return port.Replay3DMatchInfo{}, err
 	}
+	maps, modes := r.replay3DDisplayLabels(ctx, titleSlug, *hit)
 	return port.Replay3DMatchInfo{
-		Known: true, FullID: hit.ID, MapName: hit.RawMapName, ModeName: modelabel.StripMapSuffix(hit.PairName), EndedAt: endedAt, UnmanagedMode: hit.UnmanagedMode,
+		Known: true, FullID: hit.ID, MapName: hit.RawMapName, MapLabels: maps, ModeLabels: modes, EndedAt: endedAt, UnmanagedMode: hit.UnmanagedMode,
 		ArtifactPresent: replayartifact.Exists(r.cfg.PathResolver().ReplayArtifactPath(titleSlug, hit.ID)),
 	}, nil
+}
+
+// replay3DDisplayLabels rend les libellés d'affichage de la carte et du mode du match, par langue (ReplayRegistryRepo.
+// DisplayLabels) : la page des tâches les choisit par la langue de la requête. Une base illisible est journalisée et
+// laisse la carte et le mode sans libellé : la ligne s'affiche avec l'identifiant court du match.
+func (r *ServiceRegistry) replay3DDisplayLabels(ctx context.Context, titleSlug string, hit port.ReplayRegistryMatch) (maps, modes i18n.Text) {
+	h, err := r.dataQualityHandles(ctx, titleSlug)
+	if err != nil {
+		slog.WarnContext(ctx, "replay3d: libellés de la carte et du mode illisibles", "title_slug", titleSlug, "match_id", hit.ID, "err", err)
+		return nil, nil
+	}
+	defer h.Close()
+	return duckdb.NewReplayRegistryRepo(h.Shared, h.Meta).DisplayLabels(ctx, hit)
 }
 
 // replay3DChunk0 lit le premier morceau du film à l'archive des films et le rend décompressé (il est rangé en

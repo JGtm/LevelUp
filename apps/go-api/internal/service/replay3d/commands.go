@@ -164,15 +164,18 @@ func (s *Service) Cancel(ctx context.Context, ref port.Replay3DRef, quality stri
 	}
 	it := queueItem{TitleSlug: ref.TitleSlug, MatchID: info.FullID, Quality: quality}
 	h.mu.Lock()
+	queued := len(h.items)
 	h.items = slices.DeleteFunc(h.items, func(q queueItem) bool { return q.key() == it.key() })
+	removed := len(h.items) != queued
 	if h.active != nil && h.active.item.key() == it.key() {
-		h.active.cancelled = true
+		h.active.cancelled, removed = true, true
 	}
 	h.persistQueueLocked(ctx)
 	h.mu.Unlock()
 	st := h.scene.Cancel(info.FullID, quality)
 	slog.InfoContext(ctx, "replay3d: préparation annulée par le joueur", "match_id", it.MatchID, "quality", quality, "scene_state", st.State)
-	if !h.isActive(it.key()) {
+	// Une annulation qui ne trouve rien à annuler n'écrit rien : elle écraserait l'état final (prêt, échec) de l'index.
+	if removed && !h.isActive(it.key()) {
 		h.noteQuality(ctx, it, indexQuality{State: indexCancelled})
 	}
 	return s.matchState(ctx, h, info, ref.TitleSlug), nil

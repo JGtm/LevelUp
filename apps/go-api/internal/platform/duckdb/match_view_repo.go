@@ -248,13 +248,25 @@ func (r *MatchViewRepo) resolveModeNames(ctx context.Context, row *domain.MatchM
 	if r.pdb.Metadata != nil && row.PairAssetID != nil {
 		pair = r.assetNames(ctx, assetTypePair, *row.PairAssetID)
 	}
-	rawPairName := derefString(row.PairName)
-	normRaw := analysis.NormalizeModeLabel(rawPairName)
+	row.ModeNames = resolveModeNameTexts(derefString(row.PairName), row.PairNames, pair,
+		loadKnownModes(ctx, r.pdb.Metadata),
+		func(keys []string) map[i18n.Locale]map[string]string {
+			return modeTextsByLocale(ctx, r.pdb.Metadata, keys)
+		})
+}
 
-	// Rattrapage des variantes non canoniques ("Legacy Slayer BR" → "Slayer") via extraction du
-	// mode connu (liste mode_en de mode_name_tr). Appliqué APRÈS NormalizeModeLabel pour préserver
-	// les préfixes d'identité de playlist (Super Fiesta…). Cf. analysis.ExtractKnownMode.
-	knownModes := loadKnownModes(ctx, r.pdb.Metadata)
+// resolveModeNameTexts rend le libellé du mode dans chaque langue autre que la langue de repli : le mode
+// canonique extrait du nom brut ou du nom de la paire (rattrapage des variantes non canoniques, « Legacy Slayer BR »
+// → « Slayer », appliqué APRÈS NormalizeModeLabel pour préserver les identités de playlist) traduit par mode_name_tr,
+// sinon la cascade analysis.ResolvePairName. rawPairName est le pair_name du registre, pairFR la colonne traduite
+// du registre, pair les noms de la paire (asset_translations), knownModes les modes canoniques connus et
+// loadModes les traductions par langue des clés demandées. Source unique pour la page d'un match et la page
+// des tâches du rejeu 3D.
+func resolveModeNameTexts(
+	rawPairName string, pairFR, pair i18n.Text, knownModes []string,
+	loadModes func(keys []string) map[i18n.Locale]map[string]string,
+) i18n.Text {
+	normRaw := analysis.NormalizeModeLabel(rawPairName)
 	type perLocale struct{ asset, extracted string }
 	byLocale := map[i18n.Locale]perLocale{}
 	keys := map[string]struct{}{}
@@ -275,20 +287,22 @@ func (r *MatchViewRepo) resolveModeNames(ctx context.Context, row *domain.MatchM
 			}
 		}
 	}
-	modes := modeTextsByLocale(ctx, r.pdb.Metadata, setKeys(keys))
+	modes := loadModes(setKeys(keys))
 
 	// Priorité au mode canonique extrait + traduit (variante → mode connu), sinon cascade
 	// historique ResolvePairName (modes standards / cas limites).
+	var out i18n.Text
 	for l, p := range byLocale {
 		switch {
 		case p.extracted != "" && modes[l][p.extracted] != "":
-			row.ModeNames.Set(l, modes[l][p.extracted])
+			out.Set(l, modes[l][p.extracted])
 		default:
-			if name := analysis.ResolvePairName(rawPairName, row.PairNames[l], p.asset, modes[l]); name != "" {
-				row.ModeNames.Set(l, name)
+			if name := analysis.ResolvePairName(rawPairName, pairFR[l], p.asset, modes[l]); name != "" {
+				out.Set(l, name)
 			}
 		}
 	}
+	return out
 }
 
 // lookupMapImageURL retourne l'URL de l'image de map depuis map_images_registry
