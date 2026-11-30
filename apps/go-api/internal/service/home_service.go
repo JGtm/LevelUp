@@ -85,6 +85,9 @@ type HomeService struct {
 	// jamais un accès disque par tuile. Nil → HasReplay reste faux partout (titre sans
 	// rejeu construit — dégradation gracieuse, aucun lien mort sur les tuiles).
 	replaySvc port.ReplayService
+	// replay3D (optionnel) : lecture en mémoire de la scène 3D du bureau, pour le repère « rejeu 3D » des
+	// tuiles. Nil → aucun repère.
+	replay3D port.Replay3DAvailabilitySource
 	// analysisPending (optionnel) : résolveur du signal `analysis_pending` des tuiles. Nil (titre
 	// sans la capability du film, tests) → le champ reste faux partout.
 	analysisPending *AnalysisPendingResolver

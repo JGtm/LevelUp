@@ -85,3 +85,15 @@ func (r *ServiceRegistry) CloseReplay3D(ctx context.Context) {
 	disconnectReplay3DSync()
 	r.replay3D.Close(ctx)
 }
+
+// replay3DSourceFor rend la lecture de la scène 3D pour un titre, consommée par les services de listes (repère
+// « rejeu 3D » et filtre « Avec rejeu 3D »). La scène est lue à chaque requête : elle s'ouvre et se ferme avec le
+// réglage. Sans service attaché, ou sans scène ouverte, la lecture est vide.
+func (r *ServiceRegistry) replay3DSourceFor(titleSlug string) port.Replay3DAvailabilitySource {
+	return func() port.Replay3DAvailability {
+		if r.replay3D == nil {
+			return port.Replay3DAvailability{}
+		}
+		return r.replay3D.Availability(titleSlug)
+	}
+}

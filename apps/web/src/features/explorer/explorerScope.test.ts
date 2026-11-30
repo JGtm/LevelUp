@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest'
 
 import {
+  REPLAY_SCOPE_LABEL_KEY,
   decodeExplorerScope,
+  effectiveReplayScope,
   encodeExplorerScope,
   explorerScopeToFilterSpec,
   explorerSearchSchema,
+  replayScopeValues,
   type ExplorerScope,
 } from './explorerScope'
 
@@ -190,5 +193,38 @@ describe('explorerScopeToFilterSpec : libellés', () => {
     const spec = explorerScopeToFilterSpec(scope)
     expect(spec?.playlist_labels).toBeUndefined()
     expect(spec?.mode_labels).toBeUndefined()
+  })
+})
+
+describe('filtre « Rejeu » : avec rejeu 3D', () => {
+  it('accepte with_3d et le sérialise dans l’URL', () => {
+    expect(decodeExplorerScope({ replay: 'with_3d' }).replayScope).toBe('with_3d')
+    expect(encodeExplorerScope({ ...decodeExplorerScope({}), replayScope: 'with_3d' }).replay).toBe('with_3d')
+    const s = { ...decodeExplorerScope({}), replayScope: 'with_3d' as const }
+    expect(decodeExplorerScope(encodeExplorerScope(s)).replayScope).toBe('with_3d')
+  })
+
+  it('la route accepte replay=with_3d', () => {
+    const schema = explorerSearchSchema as unknown as { parse: (v: unknown) => { replay?: string } }
+    expect(schema.parse({ replay: 'with_3d' }).replay).toBe('with_3d')
+  })
+
+  it('le sélecteur ne propose with_3d que quand le rejeu 3D est offert, dans l’ordre', () => {
+    expect(replayScopeValues(true)).toEqual(['', 'with', 'with_3d', 'without'])
+    expect(replayScopeValues(false)).toEqual(['', 'with', 'without'])
+    for (const v of replayScopeValues(true)) expect(REPLAY_SCOPE_LABEL_KEY[v]).toMatch(/^explorer\.filters\.replay_/)
+  })
+
+  it('hors bureau ou rejeu 3D inactif, with_3d retombe sur with (URL ou valeur mémorisée d’un autre poste)', () => {
+    expect(effectiveReplayScope('with_3d', { replay: true, replay3D: false })).toBe('with')
+    expect(effectiveReplayScope('with_3d', { replay: true, replay3D: true })).toBe('with_3d')
+    expect(effectiveReplayScope('with', { replay: true, replay3D: false })).toBe('with')
+    expect(effectiveReplayScope('without', { replay: true, replay3D: false })).toBe('without')
+    expect(effectiveReplayScope('', { replay: true, replay3D: false })).toBe('')
+  })
+
+  it('un titre sans rejeu neutralise tout, 3D comprise', () => {
+    expect(effectiveReplayScope('with_3d', { replay: false, replay3D: true })).toBe('')
+    expect(effectiveReplayScope('with', { replay: false, replay3D: false })).toBe('')
   })
 })

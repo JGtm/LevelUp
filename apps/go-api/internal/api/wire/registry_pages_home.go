@@ -40,6 +40,7 @@ func (r *ServiceRegistry) HomeCtx(ctx context.Context, slug string) (port.HomeSe
 		// l'endpoint /replay et l'Explorer — une seule résolution de chemin dans le
 		// dépôt. Seul AvailableSet est appelé : un listing de dossier par requête.
 		WithReplay(r.replayServiceFor(pdb)).
+		WithReplay3D(r.replay3DSourceFor(pdb.TitleSlug)).
 		// La carte favorite compte une variante de carte sous sa carte de base.
 		WithMapGroups(r.mapGroupsFor(pdb)).
 		WithAnalysisPending(r.analysisPendingFor(pdb)).
@@ -100,6 +101,7 @@ func (r *ServiceRegistry) MatchHistoryCtx(ctx context.Context, slug string) (por
 		// que l'endpoint /replay et la Match View — une seule résolution de chemin dans
 		// le dépôt. Seul AvailableSet est appelé : un listing de dossier par requête.
 		WithReplay(r.replayServiceFor(pdb)).
+		WithReplay3D(r.replay3DSourceFor(pdb.TitleSlug)).
 		// Une variante de carte (« - Ranked », « Heavies ») compte sous sa carte de base : taux de
 		// victoire par carte et briefing.
 		WithMapGroups(r.mapGroupsFor(pdb)).
@@ -226,6 +228,7 @@ func (r *ServiceRegistry) TeammatesCtx(ctx context.Context, slug string) (port.T
 		// /replay et la Match View (une seule résolution de chemin dans le dépôt).
 		// Seul AvailableSet est appelé : un listing de dossier par requête.
 		WithReplay(r.replayServiceFor(pdb)).
+		WithReplay3D(r.replay3DSourceFor(pdb.TitleSlug)).
 		// Score en MANCHES du tableau historique de l'escouade : MÊME table que la vue
 		// match et l'Explorateur, pour que les trois surfaces s'accordent.
 		WithRoundsDecide(r.roundsDecideFor(pdb)).

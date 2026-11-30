@@ -12,6 +12,7 @@ export const FR_TEXT = {
   copyShort: 'Copier ID',
   copyTooltip: "Copier l'identifiant unique de ce match dans le presse-papier",
   replayTooltip: 'Voir le rejeu 2D de ce match (vue du dessus)',
+  replayTooltip3D: 'Voir le rejeu de ce match en 3D',
   scoreRoundsHint:
     "Ce mode se joue en manches : le score affiché est le nombre de manches gagnées et perdues. Le score en points renvoyé par l'API est indiqué à côté — sur ces modes, il peut donner l'avantage à l'équipe qui a perdu.",
   scorePointsAside: (label: string) => `${label} points`,

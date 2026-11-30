@@ -204,6 +204,7 @@ export function MatchHeaderActions({ header, matchId, playerSlug, locale, size }
       {canWrite && <FavoriteButton {...part} />}
       <ReplayLink
         available={header.replay_available === true}
+        available3D={header.has_replay_3d === true}
         matchId={matchId}
         playerSlug={playerSlug}
         locale={locale}

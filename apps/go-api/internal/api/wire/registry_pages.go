@@ -122,6 +122,7 @@ func (r *ServiceRegistry) MatchView(ctx context.Context, slug string) (port.Matc
 		// chemin dans le dépôt). Seule IsAvailable est appelée par la Match View,
 		// pour publier `replay_available` sans lire l'artefact.
 		WithReplay(r.replayServiceFor(pdb)).
+		WithReplay3D(r.replay3DSourceFor(pdb.TitleSlug)).
 		// Indicateur « analyse du film en cours » de l'en-tête (porte de titre :
 		// registry_analysis_pending.go).
 		WithAnalysisPending(r.analysisPendingFor(pdb))

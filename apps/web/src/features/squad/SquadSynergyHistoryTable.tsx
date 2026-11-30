@@ -227,6 +227,7 @@ export function SquadSynergyHistoryTable({ rows, playerSlug }: SquadSynergyHisto
               cell: (ctx) => (
                 <MatchReplayLink
                   available={!!ctx.row.original.has_replay}
+                  available3D={!!ctx.row.original.has_replay_3d}
                   matchId={ctx.row.original.match_id}
                   playerSlug={playerSlug}
                   label={labels.replayAriaLabel}

@@ -5889,6 +5889,8 @@ export interface components {
             /** @description Sauvegarde restic des bases. */
             can_use_restic: boolean;
             can_view_media: boolean;
+            /** @description Rejeu 3D offert : application de bureau, réglage « Rejeu 3D » actif, scène ouverte et titre courant qui sait le fabriquer. Branche le commutateur 2D / 3D, le repère et le filtre « Avec rejeu 3D » des listes. */
+            can_view_replay_3d: boolean;
             /** @description Détection du jeu en cours (mode jeu : cuisson et tâches lourdes suspendues pendant la partie, synchronisation à sa fermeture). */
             can_watch_game_process: boolean;
             /**
@@ -7655,7 +7657,7 @@ export interface components {
             /** @enum {string} */
             ranked_context?: "" | "ranked" | "unranked";
             /** @enum {string} */
-            replay_scope?: "" | "with" | "without";
+            replay_scope?: "" | "with" | "without" | "with_3d";
             skill_tiers?: string[] | null;
             sort_dir?: string;
             sort_field?: string;
@@ -7692,6 +7694,7 @@ export interface components {
             /** @description Un coéquipier était un bot. Exposé sur les best_matches de la carrière (les LOSS avec bot sont exclus côté backend). */
             had_bot_teammate?: boolean;
             has_replay?: boolean;
+            has_replay_3d?: boolean;
             is_overtime?: boolean;
             is_with_friends: boolean;
             /** Format: double */
@@ -9755,7 +9758,7 @@ export interface components {
             /** @enum {string} */
             ranked_context?: "" | "ranked" | "unranked";
             /** @enum {string} */
-            replay_scope?: "" | "with" | "without";
+            replay_scope?: "" | "with" | "without" | "with_3d";
             skill_tiers?: string[] | null;
             sort_dir?: string;
             sort_field?: string;
@@ -9795,6 +9798,7 @@ export interface components {
             enemy_mmr: number | null;
             experience_type_label?: string;
             has_replay?: boolean;
+            has_replay_3d?: boolean;
             is_excluded: boolean;
             is_overtime?: boolean;
             is_with_friends: boolean;
@@ -10421,6 +10425,7 @@ export interface components {
             /** Format: int64 */
             gameplay_duration_seconds?: number;
             had_bot_teammate: boolean;
+            has_replay_3d?: boolean;
             is_excluded: boolean;
             is_favorite: boolean;
             is_overtime?: boolean;
@@ -13809,6 +13814,7 @@ export interface components {
             /** Format: int64 */
             gameplay_duration_seconds?: number;
             has_replay?: boolean;
+            has_replay_3d?: boolean;
             /** Format: int64 */
             kills: number;
             map_thumb_url?: string;

@@ -264,6 +264,9 @@
   --ac-assist-given: #7C3AED;
   /* Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) */
   --ac-legendary: #FBBF24;
+  /* Repère « rejeu 3D » des listes : pastille ambre et son texte */
+  --ac-replay-3d: #F59E0B;
+  --ac-replay-3d-text: #1C1917;
   /* Badges narratifs */
   --ac-narrative-dominant:               #00DC82;
   --ac-narrative-dominant-text:          #052E16;

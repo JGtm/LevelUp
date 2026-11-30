@@ -29,6 +29,7 @@ func BuildExplorerRowFromMatchHistory(item domain.MatchHistoryRow) domain.Explor
 		ExperienceTypeLabel: item.ExperienceTypeLabel,
 		MatchURL:            item.MatchURL,
 		HasReplay:           item.HasReplay,
+		HasReplay3D:         item.HasReplay3D,
 		Kills:               item.Kills,
 		Deaths:              item.Deaths,
 		Assists:             item.Assists,

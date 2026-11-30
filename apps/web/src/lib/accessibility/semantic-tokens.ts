@@ -107,6 +107,12 @@ export type SemanticToken =
   // autres paliers de rareté n'ont pas d'usage hors Battlepass à ce jour.
   | 'legendary'
 
+  // ── Repère « rejeu 3D » des listes (2) — pastille ambre posée dans la colonne « Rejeu » ──
+  // `replay-3d` est le fond de la pastille, `replay-3d-text` le texte posé dessus (même couple que les
+  // badges narratifs). Dit « ce match s'ouvre en 3D, carte reconnue » : jamais une gravité (`warning`).
+  | 'replay-3d'
+  | 'replay-3d-text'
+
   // ── Extrême rare (1) — le sommet d'une rampe d'intensité ──────────────────
   // Accent VIOLET pour ce qui sort de l'ordinaire par le HAUT, au-delà de la zone
   // « chaude » : le dernier palier d'une carte de chaleur, là où une poignée de
@@ -248,6 +254,7 @@ export const ALL_TOKENS: readonly SemanticToken[] = [
   'bonus',
   'stat-kills', 'stat-deaths', 'stat-assists', 'assist-received', 'assist-given',
   'legendary',
+  'replay-3d', 'replay-3d-text',
   'extreme',
   'narrative-dominant', 'narrative-humiliation', 'narrative-remontada',
   'narrative-debacle', 'narrative-contre-remontada',

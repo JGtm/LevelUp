@@ -554,6 +554,8 @@ export const commonManifest = {
   "common.reauth.message": { fr: "La connexion Xbox a expiré — la synchronisation des données est en pause.", en: "The Xbox connection has expired — data sync is paused." },
   "common.replay.back_to_match": { fr: "← Retour au match", en: "← Back to match" },
   "common.replay.in_development": { fr: "Le rejouer le match en 2D est en cours de développement.", en: "The 2D match replay is under development." },
+  "common.replay3d.badge": { fr: "3D", en: "3D" },
+  "common.replay3d.open": { fr: "Ouvrir le rejeu en 3D de ce match", en: "Open the 3D replay of this match" },
   "common.root.api_check_server_prefix": { fr: "Vérifiez que le serveur Go est démarré (", en: "Make sure the Go server is running (" },
   "common.root.api_check_server_suffix": { fr: ").", en: ")." },
   "common.root.api_retry": { fr: "Réessayer", en: "Retry" },

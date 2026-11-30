@@ -82,6 +82,9 @@ type TeammatesService struct {
 	// lister les matchs ayant un artefact (colonne « Rejeu » du tableau historique de
 	// l'escouade). Nil → aucune ligne ne porte de rejeu (dégradation gracieuse).
 	replaySvc port.ReplayService
+	// replay3D (optionnel) : lecture en mémoire de la scène 3D du bureau, pour le repère « rejeu 3D » des lignes.
+	// Nil → aucun repère.
+	replay3D port.Replay3DAvailabilitySource
 	// mapGroups (optionnel) : groupes de cartes (variantes comptées sous leur base). nil : cartes seules.
 	mapGroups port.MapGroupReader
 	// radarRange / placementRepo (optionnels) : la table des portées de radar du titre et le
@@ -181,6 +184,21 @@ func (s *TeammatesService) WithObjectiveTeamRepo(repo port.ObjectiveTeamReposito
 func (s *TeammatesService) WithReplay(svc port.ReplayService) *TeammatesService {
 	s.replaySvc = svc
 	return s
+}
+
+// WithReplay3D injecte la lecture de la scène 3D du bureau : les lignes du tableau portent has_replay_3d. Sans
+// injection, ou hors bureau, aucune ligne ne porte le repère.
+func (s *TeammatesService) WithReplay3D(src port.Replay3DAvailabilitySource) *TeammatesService {
+	s.replay3D = src
+	return s
+}
+
+// replay3DScene rend la lecture de la scène 3D pour la requête : en mémoire, jamais un accès disque.
+func (s *TeammatesService) replay3DScene() port.Replay3DAvailability {
+	if s.replay3D == nil {
+		return port.Replay3DAvailability{}
+	}
+	return s.replay3D()
 }
 
 // replayAvailability liste les matchs ayant un artefact de rejeu. Service non câblé

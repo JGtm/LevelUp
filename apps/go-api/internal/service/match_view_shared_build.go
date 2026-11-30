@@ -87,6 +87,7 @@ func (s *MatchViewService) assembleMatchHeader(
 	applyMatchHeaderScoreTimeline(&header, meta, s.scoreTimelineKind)
 	// Présence de l'artefact de rejeu 2D : un os.Stat, jamais une lecture.
 	applyMatchHeaderReplay(ctx, &header, matchID, s.replaySvc)
+	applyMatchHeaderReplay3D(&header, matchID, s.replay3D)
 	// « Analyse du film en cours » : lit ReplayAvailable posé juste au-dessus.
 	s.applyHeaderAnalysisPending(ctx, &header)
 	// Mainmise du match pour l'équipe du joueur : absente = non mesurée.

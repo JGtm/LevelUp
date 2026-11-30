@@ -7,6 +7,9 @@
 import { Link } from '@tanstack/react-router'
 
 import { ReplayGenerateAction } from '@/features/_shared/replayGeneration/ReplayGenerateAction'
+import { tokenCssVar } from '@/lib/accessibility'
+import { formatMessage } from '@/lib/i18n/format'
+import { commonManifest } from '@/lib/i18n/generated/common'
 import { themedIconSrc } from '@/lib/themedIcon'
 import { useTitleSlug } from '@/lib/title-routing'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
@@ -17,6 +20,8 @@ import { onImageIconButtonClass, onImageTextButtonClass } from './MatchHeader.on
 interface ReplayLinkProps {
   /** `header.replay_available` : la PRÉSENCE de l'artefact, résolue par un os.Stat côté API. */
   available: boolean
+  /** `header.has_replay_3d` : le match s'ouvre en 3D (carte reconnue par la scène du bureau) : pastille « 3D » sur le bouton, lien en vue 3D. */
+  available3D?: boolean
   matchId: string
   playerSlug: string
   locale: MatchViewLocale
@@ -35,7 +40,7 @@ const REPLAY_LINK_CLASS =
  * artefact n'a été construit, et un lien qui mène à une page vide se lit comme une panne. Sans artefact
  * ni capacité de générer : aucun lien, et rien à expliquer.
  */
-export function ReplayLink({ available, matchId, playerSlug, locale, onImage }: ReplayLinkProps) {
+export function ReplayLink({ available, available3D = false, matchId, playerSlug, locale, onImage }: ReplayLinkProps) {
   const t = MATCH_VIEW_TEXT[locale]
   const titleSlug = useTitleSlug()
   // Le thème LOCAL, celui que le store a déjà tranché (`dark` | `light`) : l'icône est un
@@ -55,11 +60,22 @@ export function ReplayLink({ available, matchId, playerSlug, locale, onImage }: 
     <Link
       to="/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay"
       params={{ titleSlug, playerSlug, matchId }}
-      title={t.replayTooltip}
-      aria-label={t.replayTooltip}
-      className={onImage ? onImageIconButtonClass(onImage.size) : REPLAY_LINK_CLASS}
+      {...(available3D ? { search: { view: '3d' as const } } : {})}
+      title={available3D ? t.replayTooltip3D : t.replayTooltip}
+      aria-label={available3D ? t.replayTooltip3D : t.replayTooltip}
+      className={`${onImage ? onImageIconButtonClass(onImage.size) : REPLAY_LINK_CLASS}${available3D ? ' relative' : ''}`}
     >
       <img src={themedIconSrc('replay', onImage ? 'dark' : theme)} alt="" aria-hidden className="h-5 w-auto" />
+      {available3D && (
+        <span
+          aria-hidden
+          data-replay-3d-badge
+          className="absolute -bottom-1 -right-1 rounded-sm px-[3px] text-[8px] font-bold leading-[10px]"
+          style={{ backgroundColor: tokenCssVar('replay-3d'), color: tokenCssVar('replay-3d-text') }}
+        >
+          {formatMessage(commonManifest, 'common.replay3d.badge', locale)}
+        </span>
+      )}
     </Link>
   )
 }

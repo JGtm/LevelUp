@@ -289,6 +289,7 @@ export function MatchCard({ match: m, locale = DEFAULT_LOCALE, timezone = 'UTC',
           {playerSlug && (
             <MatchReplayLink
               available={m.has_replay === true}
+              available3D={m.has_replay_3d === true}
               matchId={m.match_id}
               playerSlug={playerSlug}
               label={t('common.match_card.replay_aria')}

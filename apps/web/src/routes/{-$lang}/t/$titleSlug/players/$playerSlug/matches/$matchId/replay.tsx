@@ -24,6 +24,9 @@
  * recul de `OUVERTURE_AVANT_EVENEMENT_MS`), et positionne `ReplayCanvas` via `openAtFrame`.
  * `clock=match` sur un artefact sans origine du film : le rejeu s'ouvre au début et affiche un
  * avis — JAMAIS un saut approximatif présenté comme exact.
+ *
+ * `?view=3d` OUVRE LE REJEU EN VUE 3D (lien du repère « rejeu 3D » de `MatchReplayLink` et du bouton de la page
+ * match) ; absent, la vue est celle que le joueur a mémorisée.
  */
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -57,6 +60,9 @@ export const Route = createFileRoute(
       .optional()
       .catch(undefined),
     clock: z.enum(['match', 'film']).optional().catch(undefined),
+    // `view=3d` ouvre le rejeu directement en vue 3D (repère « rejeu 3D » des listes). Toute autre valeur
+    // retombe sur la vue mémorisée : jamais une page en erreur.
+    view: z.enum(['3d']).optional().catch(undefined),
   }),
   component: () => (
     <RouteCapabilityGate capability="matchmaking">

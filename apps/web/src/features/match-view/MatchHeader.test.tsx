@@ -523,6 +523,24 @@ describe('MatchHeaderCard — lien vers le rejeu 2D', () => {
     expect(screen.queryByRole('link', { name: /rejeu 2D/i })).not.toBeInTheDocument()
   })
 
+  it('affiche le lien 3D FR avec la pastille quand le match s’ouvre en 3D', () => {
+    const { container } = renderHeader({ ...baseHeader, replay_available: true, has_replay_3d: true }, 'fr')
+    const lien = screen.getByRole('link', { name: /en 3D/i })
+    expect(lien.querySelector('[data-replay-3d-badge]')).not.toBeNull()
+    expect(container.querySelectorAll('[data-replay-3d-badge]')).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: /rejeu 2D/i })).not.toBeInTheDocument()
+  })
+
+  it('affiche le lien 3D EN avec la pastille quand le match s’ouvre en 3D', () => {
+    renderHeader({ ...baseHeader, replay_available: true, has_replay_3d: true }, 'en')
+    expect(screen.getByRole('link', { name: /3D replay/i }).querySelector('[data-replay-3d-badge]')).not.toBeNull()
+  })
+
+  it('sans rejeu 2D, has_replay_3d ne pose rien', () => {
+    const { container } = renderHeader({ ...baseHeader, replay_available: false, has_replay_3d: true }, 'fr')
+    expect(container.querySelector('[data-replay-3d-badge]')).toBeNull()
+  })
+
   // LE LOGO EST UN RASTER À DEUX VARIANTES (plan d'habillage 4.2) : un PNG ne se teinte pas
   // en `currentColor` comme le SVG qu'il remplace, c'est donc le thème qui choisit le fichier.
   function replayLogoSrc(container: HTMLElement): string | undefined {

@@ -356,7 +356,10 @@ type SquadMatchHistoryRow struct {
 	// HasReplay : un artefact de rejeu 2D existe pour ce match → la ligne porte un
 	// lien vers la page de rejeu. Résolu en UN listing de dossier par requête, jamais
 	// un accès disque par ligne. Faux/absent = rien n'est rendu (pas de lien mort).
-	HasReplay       bool `json:"has_replay,omitempty"`
+	HasReplay bool `json:"has_replay,omitempty"`
+	// HasReplay3D : la ligne ouvre le rejeu en 3D (rejeu 2D présent et carte reconnue par la scène 3D du
+	// bureau). Absent hors bureau ou « Rejeu 3D » inactif.
+	HasReplay3D     bool `json:"has_replay_3d,omitempty"`
 	DurationSeconds int  `json:"duration_seconds,omitempty"`
 	// GameplayDurationSeconds : durée réelle de gameplay (countdown retranché),
 	// préférée par le front pour l'affichage de la durée du match.

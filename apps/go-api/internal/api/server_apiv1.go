@@ -1458,6 +1458,12 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 		WithReplay3D(wire.NewReplay3DService(cfg, settingsStore))
 	// La préparation du rejeu 3D (file, index, garde d'espace) lit le registre des matchs et l'archive des films.
 	reg.ConfigureReplay3D(titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D))
+	// Le rejeu 3D est offert à l'interface (commutateur, repère et filtre des listes) quand la scène est ouverte
+	// et que le titre courant sait le fabriquer.
+	if bootSvc != nil {
+		supports3D := titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D)
+		bootSvc.WithReplay3DOffer(func(titleSlug string) bool { return reg.Replay3D().Opened() && supports3D(titleSlug) })
+	}
 
 	// V72-27 : câble le résolveur de libellé de rang (une langue à la fois) consommé par les
 	// notifications post-sync (career_rank) — même RankCatalog HI que

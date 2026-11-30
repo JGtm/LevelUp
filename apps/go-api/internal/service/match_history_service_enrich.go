@@ -15,7 +15,6 @@ import (
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/i18n"
-	"levelup/go-api/internal/port"
 )
 
 func toFilterMatchRow(r domain.MatchHistoryRawRow) domain.FilterMatchRow {
@@ -105,7 +104,7 @@ type rowFormatters struct {
 	// replays : ensemble des matchs ayant un artefact de rejeu 2D, construit UNE FOIS
 	// par requête (un listing de dossier) et consulté en O(1) par ligne. Vide → aucune
 	// ligne ne porte de rejeu, ce qui est l'état d'un titre sans film cuit.
-	replays port.ReplayAvailability
+	replays *replayPresence
 	// mapThumb : résolveur d'URL de vignette de carte (capability `map.derived_images`). Nil -> aucune
 	// vignette sur les lignes.
 	mapThumb domain.MapThumbURLFunc
@@ -145,6 +144,11 @@ func (f rowFormatters) playlistLabelFor(loc i18n.Locale, name string) string {
 // construit une fois par requête : aucun accès disque ici.
 func (f rowFormatters) hasReplayFor(matchID string) bool {
 	return f.replays.Has(matchID)
+}
+
+// hasReplay3DFor dit si le match porte le repère « rejeu 3D » : lookup en mémoire, aucun accès disque.
+func (f rowFormatters) hasReplay3DFor(matchID string) bool {
+	return f.replays.Opens3D(matchID)
 }
 
 // outcomeKeyFor rend la CLÉ CANONIQUE d'issue de la ligne (win|loss|tie|dnf). Le résolveur
@@ -263,6 +267,7 @@ func enrichRow(r domain.MatchHistoryRawRow, mapWR map[string][2]int, fmts rowFor
 		OvertimeSeconds:          overtimeSeconds,
 		MatchURL:                 matchURL,
 		HasReplay:                fmts.hasReplayFor(r.MatchID),
+		HasReplay3D:              fmts.hasReplay3DFor(r.MatchID),
 		IsExcluded:               r.IsExcluded,
 		IsWithFriends:            r.IsWithFriends,
 		ExperienceTypeLabel:      explorerExperienceType(r),

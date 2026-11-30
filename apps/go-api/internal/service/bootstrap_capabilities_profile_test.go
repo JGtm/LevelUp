@@ -324,3 +324,16 @@ func TestBuildCapabilities_InstallationDuJeuSeulementEnDesktop(t *testing.T) {
 		})
 	}
 }
+
+// TestReplay3DOffered_SansPredicatFaux : `can_view_replay_3d` est faux sans prédicat injecté (serveur hébergé :
+// aucune scène), et suit le prédicat par titre quand il l'est.
+func TestReplay3DOffered_SansPredicatFaux(t *testing.T) {
+	s := &BootstrapService{}
+	if s.replay3DOffered("a") {
+		t.Error("sans prédicat, le rejeu 3D n'est pas offert")
+	}
+	s.WithReplay3DOffer(func(slug string) bool { return slug == "a" })
+	if !s.replay3DOffered("a") || s.replay3DOffered("b") {
+		t.Error("le prédicat injecté doit décider par titre")
+	}
+}

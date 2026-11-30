@@ -13,6 +13,8 @@ export interface MatchViewText {
   copyShort: string
   copyTooltip: string
   replayTooltip: string
+  /** Infobulle du bouton de rejeu quand le match s'ouvre en 3D (repère « rejeu 3D »). */
+  replayTooltip3D: string
   /**
    * Aide du score quand le mode se joue en MANCHES : le nombre affiché est le compte de
    * manches gagnées / perdues, pas le score en points de l'API — lequel, sur ces modes,

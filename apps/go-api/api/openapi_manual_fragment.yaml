@@ -3130,7 +3130,7 @@ components:
           enum: ['', solo, squad]
         replay_scope:
           type: string
-          enum: ['', with, without]
+          enum: ['', with, without, with_3d]
         match_id_search:
           type: string
         match_ids:
@@ -3352,7 +3352,7 @@ components:
           enum: ['', solo, squad]
         replay_scope:
           type: string
-          enum: ['', with, without]
+          enum: ['', with, without, with_3d]
         match_id_search:
           type: string
         match_ids:

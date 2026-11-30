@@ -22,6 +22,7 @@
 import { z } from 'zod'
 
 import { csvToSet, setToCsv } from '@/lib/page-scope/serialize'
+import type { ExplorerManifestKey } from '@/lib/i18n/generated/explorer'
 import {
   labelsFor,
   type MatchFilterLabels,
@@ -30,8 +31,39 @@ import {
 } from '@/lib/match-nav/navContext'
 
 export type SquadScope = '' | 'solo' | 'squad'
-/** Présence d'un rejeu 2D : tous / avec / sans. Même forme à 3 états que SquadScope. */
-export type ReplayScope = '' | 'with' | 'without'
+/**
+ * Présence d'un rejeu : tous / avec (rejeu 2D) / avec 3D (s'ouvre en 3D, carte reconnue) / sans. `with_3d` n'est
+ * proposé qu'au bureau avec « Rejeu 3D » actif : voir [effectiveReplayScope].
+ */
+export type ReplayScope = '' | 'with' | 'with_3d' | 'without'
+
+/** Les valeurs proposées par le sélecteur « Rejeu », dans l'ordre : `with_3d` seulement quand le rejeu 3D est offert. */
+export function replayScopeValues(replay3D: boolean): readonly ReplayScope[] {
+  return replay3D ? ['', 'with', 'with_3d', 'without'] : ['', 'with', 'without']
+}
+
+/** Le libellé (manifeste Explorateur) de chaque valeur du filtre « Rejeu ». */
+export const REPLAY_SCOPE_LABEL_KEY: Record<ReplayScope, ExplorerManifestKey> = {
+  '': 'explorer.filters.replay_all',
+  with: 'explorer.filters.replay_with',
+  with_3d: 'explorer.filters.replay_with_3d',
+  without: 'explorer.filters.replay_without',
+}
+
+/**
+ * La valeur du filtre « Rejeu » réellement appliquée (miroir, URL, charge utile, bandeau des filtres actifs) :
+ * un titre sans rejeu neutralise tout ; `with_3d` retombe sur `with` quand le rejeu 3D n'est pas offert (serveur
+ * hébergé, réglage inactif) : un lien ou une valeur mémorisée d'un autre poste ne filtre jamais sur une 3D
+ * absente. La valeur mémorisée n'est pas effacée.
+ */
+export function effectiveReplayScope(
+  memorised: ReplayScope,
+  offered: { replay: boolean; replay3D: boolean },
+): ReplayScope {
+  if (!offered.replay) return ''
+  if (memorised === 'with_3d' && !offered.replay3D) return 'with'
+  return memorised
+}
 
 /** État riche consommé par ExplorerPage. */
 export interface ExplorerScope {
@@ -108,7 +140,7 @@ export function decodeExplorerScope(raw: Partial<EncodedExplorerScope>): Explore
     startDate: raw.start ?? '',
     endDate: raw.end ?? '',
     squadScope: sc === 'solo' || sc === 'squad' ? sc : '',
-    replayScope: rp === 'with' || rp === 'without' ? rp : '',
+    replayScope: rp === 'with' || rp === 'with_3d' || rp === 'without' ? rp : '',
     matchIDSearch: raw.mid ?? '',
     expTypes: csvToSet(raw.exp),
     playlists: csvToSet(raw.pl),
@@ -135,7 +167,7 @@ export const explorerSearchSchema = z.object({
   start: z.string().optional(),
   end: z.string().optional(),
   scope: z.enum(['solo', 'squad']).optional(),
-  replay: z.enum(['with', 'without']).optional(),
+  replay: z.enum(['with', 'with_3d', 'without']).optional(),
   mid: z.string().optional(),
   exp: z.string().optional(),
   pl: z.string().optional(),

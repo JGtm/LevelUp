@@ -338,3 +338,21 @@ describe('SquadSynergyHistoryTable — colonne Carte (image fondue à droite)', 
     expect(document.querySelector('tbody img[alt=""][loading="lazy"]')).toBeNull()
   })
 })
+
+describe('SquadSynergyHistoryTable — repère « rejeu 3D »', () => {
+  it('has_replay_3d : la pastille 3D est dans la cellule de l’icône de rejeu', () => {
+    const { container } = renderWithProviders(
+      <SquadSynergyHistoryTable rows={[makeRow({ has_replay: true, has_replay_3d: true })]} playerSlug="me" />,
+    )
+    const lien = screen.getByRole('link', { name: 'Ouvrir le rejeu en 3D de ce match' })
+    expect(lien.querySelector('[data-replay-3d-badge]')).not.toBeNull()
+    expect(container.querySelectorAll('[data-replay-3d-badge]')).toHaveLength(1)
+  })
+
+  it('sans has_replay_3d : aucune pastille', () => {
+    const { container } = renderWithProviders(
+      <SquadSynergyHistoryTable rows={[makeRow({ has_replay: true })]} playerSlug="me" />,
+    )
+    expect(container.querySelector('[data-replay-3d-badge]')).toBeNull()
+  })
+})

@@ -188,7 +188,10 @@ type MatchHistoryRow struct {
 	// porter un lien vers la page de rejeu. Résolu en UN listing de dossier par requête
 	// (port.ReplayAvailability), jamais un accès disque par ligne. Faux/absent quand le
 	// titre n'a pas de rejeu construit : le front n'affiche alors rien (pas de lien mort).
-	HasReplay           bool   `json:"has_replay,omitempty"`
+	HasReplay bool `json:"has_replay,omitempty"`
+	// HasReplay3D : la ligne ouvre le rejeu en 3D (rejeu 2D présent et carte reconnue par la scène 3D du
+	// bureau). Absent hors bureau ou « Rejeu 3D » inactif.
+	HasReplay3D         bool   `json:"has_replay_3d,omitempty"`
 	IsExcluded          bool   `json:"is_excluded"`
 	IsWithFriends       bool   `json:"is_with_friends"`
 	ExperienceTypeLabel string `json:"experience_type_label,omitempty"`
@@ -263,7 +266,7 @@ type MatchHistoryQueryRequest struct {
 	MapNames        []string   `json:"map_names,omitempty"`
 	ModeNames       []string   `json:"mode_names,omitempty"`
 	SquadScope      string     `json:"squad_scope,omitempty"`
-	// ReplayScope : présence d'un rejeu 2D — "" (tous) | "with" | "without".
+	// ReplayScope : présence d'un rejeu — "" (tous) | "with" (rejeu 2D) | "without" | "with_3d" (s'ouvre en 3D).
 	// Même forme à 3 états que SquadScope. Filtré côté Go depuis l'ensemble des
 	// artefacts listé une fois par requête (jamais un accès disque par ligne).
 	ReplayScope   string `json:"replay_scope,omitempty"`

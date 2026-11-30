@@ -20,7 +20,6 @@ import (
 	"strconv"
 
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/port"
 )
 
 // perfTierLabel retourne le label FR canonique pour un palier perf (1..5).
@@ -82,7 +81,7 @@ func skillTierLabel(en string) string {
 // 2026-09-07). candidates est une liste fixe de codes Halo (dette multi-titre existante de
 // ce fichier, hors périmètre).
 func computeAvailableOutcomes(
-	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays port.ReplayAvailability,
+	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays *replayPresence,
 ) []domain.LabelValue {
 	candidates := []int{2, 3, 1, 4}
 	selected := intSliceToSet(req.OutcomeFilter)
@@ -105,7 +104,7 @@ func computeAvailableOutcomes(
 
 // computeAvailablePerfTiers : count par palier perf (1..5), sémantique OR.
 func computeAvailablePerfTiers(
-	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays port.ReplayAvailability,
+	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays *replayPresence,
 ) []domain.LabelValue {
 	candidates := []int{1, 2, 3, 4, 5}
 	selected := intSliceToSet(req.PerfTiers)
@@ -131,7 +130,7 @@ func computeAvailablePerfTiers(
 // Si RankedContext est vide, tous les counts valent 0 (skill_tier nécessite
 // un contexte ranked/unranked pour être appliqué — voir filterBySkillTier).
 func computeAvailableSkillTiers(
-	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays port.ReplayAvailability,
+	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays *replayPresence,
 ) []domain.LabelValue {
 	candidates := []string{csrTierBronze, csrTierSilver, csrTierGold, csrTierPlatinum, csrTierDiamond, csrTierOnyx}
 	selected := stringSliceToSet(req.SkillTiers)
@@ -163,7 +162,7 @@ func computeAvailableSkillTiers(
 // Pour "ranked"/"unranked" on remet aussi les filtres skill_tier (qui en
 // dépendent) ; pour "" (all) on désactive le filtre skill_tier.
 func computeAvailableRankedContexts(
-	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays port.ReplayAvailability,
+	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays *replayPresence,
 ) []domain.LabelValue {
 	contexts := []struct {
 		Value string
@@ -194,7 +193,7 @@ func computeAvailableRankedContexts(
 //
 // Single-select : applique tous les filtres + force squad_scope = X.
 func computeAvailableSquadScopes(
-	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays port.ReplayAvailability,
+	base []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays *replayPresence,
 ) []domain.LabelValue {
 	scopes := []struct {
 		Value string

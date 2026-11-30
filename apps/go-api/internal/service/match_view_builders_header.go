@@ -233,6 +233,15 @@ func applyMatchHeaderReplay(
 	h.ReplayAvailable = svc.IsAvailable(ctx, matchID)
 }
 
+// applyMatchHeaderReplay3D renseigne HasReplay3D : le match s'ouvre en 3D (rejeu 2D posé par applyMatchHeaderReplay
+// et carte reconnue par la scène). Lecture en mémoire ; src nil → aucun repère.
+func applyMatchHeaderReplay3D(h *domain.MatchViewHeader, matchID string, src port.Replay3DAvailabilitySource) {
+	if h == nil || src == nil {
+		return
+	}
+	h.HasReplay3D = src().OpensIn3D(matchID, h.ReplayAvailable)
+}
+
 // applyMatchHeaderOvertime renseigne IsOvertime / OvertimeSeconds — deuxième
 // marqueur narratif du header, à côté du badge dominance (les deux coexistent).
 //

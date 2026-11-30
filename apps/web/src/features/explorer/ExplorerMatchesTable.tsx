@@ -483,6 +483,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
         cell: (ctx) => (
           <MatchReplayLink
             available={!!ctx.row.original.has_replay}
+            available3D={!!ctx.row.original.has_replay_3d}
             matchId={ctx.row.original.match_id}
             playerSlug={playerSlug}
             label={t('explorer.matches.col_replay_aria')}

@@ -11387,6 +11387,9 @@ components:
           type: boolean
         can_view_media:
           type: boolean
+        can_view_replay_3d:
+          description: 'Rejeu 3D offert : application de bureau, réglage « Rejeu 3D » actif, scène ouverte et titre courant qui sait le fabriquer. Branche le commutateur 2D / 3D, le repère et le filtre « Avec rejeu 3D » des listes.'
+          type: boolean
         can_watch_game_process:
           description: 'Détection du jeu en cours (mode jeu : cuisson et tâches lourdes suspendues pendant la partie, synchronisation à sa fermeture).'
           type: boolean
@@ -11439,6 +11442,7 @@ components:
         - can_trash_media_sources
         - can_pick_folder
         - can_use_game_install
+        - can_view_replay_3d
         - deployment
       type: object
     CareerCSRRank:
@@ -15490,6 +15494,7 @@ components:
             - ""
             - with
             - without
+            - with_3d
           type: string
         skill_tiers:
           items:
@@ -15563,6 +15568,8 @@ components:
           description: Un coéquipier était un bot. Exposé sur les best_matches de la carrière (les LOSS avec bot sont exclus côté backend).
           type: boolean
         has_replay:
+          type: boolean
+        has_replay_3d:
           type: boolean
         is_overtime:
           type: boolean
@@ -20399,6 +20406,7 @@ components:
             - ""
             - with
             - without
+            - with_3d
           type: string
         skill_tiers:
           items:
@@ -20521,6 +20529,8 @@ components:
         experience_type_label:
           type: string
         has_replay:
+          type: boolean
+        has_replay_3d:
           type: boolean
         is_excluded:
           type: boolean
@@ -21889,6 +21899,8 @@ components:
           format: int64
           type: integer
         had_bot_teammate:
+          type: boolean
+        has_replay_3d:
           type: boolean
         is_excluded:
           type: boolean
@@ -30351,6 +30363,8 @@ components:
           format: int64
           type: integer
         has_replay:
+          type: boolean
+        has_replay_3d:
           type: boolean
         kills:
           format: int64
