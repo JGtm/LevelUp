@@ -8,6 +8,8 @@ const (
 	EstimatedStandardBuildBytes = bytesPerGiB
 	// EstimatedHighBuildBytes : 1,5 Go.
 	EstimatedHighBuildBytes = bytesPerGiB + bytesPerGiB/2
+	// EstimatedLibrariesBuildBytes : 3 Go pour les éléments communs (armes, bras, armures, peintures ; 2,5 Go mesurés).
+	EstimatedLibrariesBuildBytes = 3 * bytesPerGiB
 )
 
 // EstimatedSize rend la taille estimée d'une construction en haute définition (high) ou en Standard.

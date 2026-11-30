@@ -104,6 +104,11 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
         <FilesFolderField status={status} t={t} disabled={locked} onSave={save} />
         <CapField status={status} t={t} disabled={locked} onSave={save} />
         <SectionNotices error={error} sceneCompiled={status.scene_compilee} t={t} />
+        {desktop?.libraries.state === 'no_space' && (
+          <p role="status" className="text-xs text-warning" data-testid="replay3d-libraries-no-space">
+            {desktop.libraries.message}
+          </p>
+        )}
         {hasFiles(desktop) ? (
           <Replay3DUsage state={desktop} t={t} disabled={locked} />
         ) : (

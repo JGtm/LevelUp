@@ -57,6 +57,8 @@ const (
 	Replay3DLibrariesBuilding = Replay3DBuildBuilding
 	Replay3DLibrariesReady    = Replay3DBuildReady
 	Replay3DLibrariesFailed   = Replay3DBuildFailed
+	// Replay3DLibrariesNoSpace : la garde d'espace libre a refusé la construction (`message` dit la place qui manque).
+	Replay3DLibrariesNoSpace = Replay3DBuildNoSpace
 )
 
 // Replay3DQualityState : l'état d'un match pour une qualité de construction.

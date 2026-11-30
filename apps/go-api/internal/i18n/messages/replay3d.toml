@@ -59,6 +59,10 @@ en = "Not enough room to generate this 3D replay: {size} missing on the disk."
 fr = "{whole},{tenth} Go"
 en = "{whole}.{tenth} GB"
 
+[replay3d.libraries.no_space]
+fr = "Place insuffisante pour préparer les éléments communs de la 3D : il manque {size} sur le disque."
+en = "Not enough room to prepare the shared 3D elements: {size} missing on the disk."
+
 [replay3d.libraries.building]
 fr = "Préparation des éléments communs : {percent} %"
 en = "Preparing the shared elements: {percent}%"

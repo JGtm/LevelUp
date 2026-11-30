@@ -267,6 +267,12 @@ func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState
 	st.Enabled = true
 	st.FreeBytes = s.freeBytesOf(ctx, h.at.DataDir)
 	st.Libraries = librariesState(loc, h.scene.LibrariesStatus())
+	if missing := h.librariesMissing(); missing > 0 {
+		st.Libraries = domain.Replay3DLibrariesState{
+			State:   domain.Replay3DLibrariesNoSpace,
+			Message: i18n.Msg(loc, "replay3d.libraries.no_space", i18n.Params{"size": sizeText(loc, missing)}),
+		}
+	}
 	s.fillQueue(h, &st)
 	if u, known := s.measure(ctx, h, false); known {
 		s.fillUsage(h, u, &st)

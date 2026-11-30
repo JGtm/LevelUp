@@ -85,6 +85,7 @@ func (s *Service) feed(ctx context.Context, h *hosted) {
 // idle attend un réveil (nouvelle demande), la prochaine relève, ou l'arrêt.
 func (s *Service) idle(ctx context.Context, h *hosted) {
 	h.flushIndex(ctx)
+	s.retryLibraries(ctx, h)
 	select {
 	case <-ctx.Done():
 	case <-h.wake:
@@ -391,7 +392,19 @@ func (h *hosted) wasCancelled() bool {
 
 // spaceDecision applique la garde d'espace libre à une construction de cette qualité. checked faux : l'espace libre
 // n'a pas pu être lu (journalisé), la garde ne décide rien.
+//
+// Tant que les éléments communs sont refusés faute de place, la construction d'un match l'est aussi : la décision
+// reprend leur manque, qui est le même disque.
 func (s *Service) spaceDecision(ctx context.Context, h *hosted, quality string) (replay3dcache.SpaceDecision, bool) {
+	if missing := h.librariesMissing(); missing > 0 {
+		return replay3dcache.SpaceDecision{MissingBytes: missing}, true
+	}
+	return s.freeSpaceDecision(ctx, h, replay3dcache.EstimatedSize(quality == domain.Replay3DQualityHigh))
+}
+
+// freeSpaceDecision applique la garde d'espace libre à une construction de estimated octets. checked faux : l'espace
+// libre n'a pas pu être lu (journalisé), la garde ne décide rien.
+func (s *Service) freeSpaceDecision(ctx context.Context, h *hosted, estimated int64) (replay3dcache.SpaceDecision, bool) {
 	if s.cfg.Prep.FreeBytes == nil {
 		return replay3dcache.SpaceDecision{Allowed: true}, false
 	}
@@ -400,6 +413,5 @@ func (s *Service) spaceDecision(ctx context.Context, h *hosted, quality string) 
 		slog.WarnContext(ctx, "replay3d: espace libre illisible, garde non appliquée", "data_dir", h.at.DataDir, "err", err)
 		return replay3dcache.SpaceDecision{Allowed: true}, false
 	}
-	est := replay3dcache.EstimatedSize(quality == domain.Replay3DQualityHigh)
-	return replay3dcache.CheckFreeSpace(free, est, s.cfg.Prep.minFree()), true
+	return replay3dcache.CheckFreeSpace(free, estimated, s.cfg.Prep.minFree()), true
 }

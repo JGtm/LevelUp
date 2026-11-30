@@ -159,6 +159,13 @@ describe('Replay3DSection', () => {
       expect(screen.queryByText('Aucun fichier 3D construit pour le moment.')).not.toBeInTheDocument()
     })
 
+    it('dit que les éléments communs attendent de la place sur le disque', async () => {
+      const message = 'Place insuffisante pour préparer les éléments communs de la 3D : il manque 1,0 Go sur le disque.'
+      serveReplay3D({ state: ACTIF, desktop: { libraries: { state: 'no_space', progress: 0, message } } })
+      renderWithProviders(<Replay3DSection />)
+      expect(await screen.findByTestId('replay3d-libraries-no-space')).toHaveTextContent(message)
+    })
+
     it('dit le dépassement du plafond', async () => {
       serveReplay3D({ state: ACTIF, desktop: { ...DESKTOP, over_cap_bytes: 4 * GO } })
       renderWithProviders(<Replay3DSection />)

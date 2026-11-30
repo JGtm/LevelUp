@@ -14,7 +14,9 @@ import (
 	"sync"
 	"time"
 
+	"levelup/go-api/internal/analysis/replay3dcache"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/port"
 )
 
@@ -76,6 +78,9 @@ type hosted struct {
 	indexDirty bool
 	indexSaved time.Time
 	usage      usageCache
+	// libMissing : place qui manque pour construire les éléments communs, que la garde d'espace a refusés ; zéro
+	// quand rien n'est refusé. La boucle de préparation relance la construction dès que la place est revenue.
+	libMissing int64
 
 	wake   chan struct{}
 	cancel context.CancelFunc
@@ -129,7 +134,48 @@ func (s *Service) openedNow(ctx context.Context, h *hosted, activation bool) {
 		return
 	}
 	slog.InfoContext(ctx, "replay3d: bibliothèques communes mises en file", "activation", activation)
+	s.prepareLibraries(ctx, h)
+}
+
+// prepareLibraries met en file la construction des éléments communs sous la même garde d'espace libre que les
+// matchs (ADR 0051 D-4) : des éléments déjà construits ne demandent rien ; sinon, sans la place, rien ne se
+// construit et le refus se lit sur l'état d'ensemble (`no_space`) comme sur celui des matchs, jusqu'à ce que la
+// boucle de préparation voie la place revenue.
+func (s *Service) prepareLibraries(ctx context.Context, h *hosted) {
+	if h.scene.LibrariesStatus().State != domain.Replay3DBuildReady {
+		d, checked := s.freeSpaceDecision(ctx, h, replay3dcache.EstimatedLibrariesBuildBytes)
+		if checked && !d.Allowed {
+			h.setLibrariesMissing(d.MissingBytes)
+			observability.IncCounter(MetricNoSpace)
+			slog.WarnContext(ctx, "replay3d: place insuffisante, éléments communs non construits", "missing_bytes", d.MissingBytes)
+			return
+		}
+	}
+	h.setLibrariesMissing(0)
 	h.scene.PrepareLibraries()
+}
+
+// retryLibraries relance la construction des éléments communs que la garde d'espace avait refusée, quand la place est revenue.
+func (s *Service) retryLibraries(ctx context.Context, h *hosted) {
+	h.mu.Lock()
+	refused := h.libMissing > 0
+	h.mu.Unlock()
+	if refused {
+		s.prepareLibraries(ctx, h)
+	}
+}
+
+func (h *hosted) setLibrariesMissing(missing int64) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.libMissing = missing
+}
+
+// librariesMissing rend la place qui manque aux éléments communs refusés ; zéro quand rien n'est refusé.
+func (h *hosted) librariesMissing() int64 {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.libMissing
 }
 
 // Close ferme la scène ouverte, après les requêtes qu'elle sert (dans la limite du délai), et empêche toute
