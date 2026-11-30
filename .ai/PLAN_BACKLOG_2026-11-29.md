@@ -453,7 +453,7 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       compteurs par famille que la brique publie (sous-piste « vies » du décodeur : un socle publié n'a pas de famille
       aujourd'hui, étape 0). Partie décodeur faite (sous-piste `vies`, commit `7d6ae91`) : `coverage.padDating.families` et
       `coverage.groundWeapons.families`, somme des familles = total sur deux films ; reste la comparaison dans l'outil.
-- [ ] G.2 (S) Montée du `require` à v1.7.0 ; appel `replaybuild/matchfacts.go:156` vers `EntreeDuDrapeauAvecScripts`
+- [x] G.2 (S) Montée du `require` à v1.7.0 ; appel `replaybuild/matchfacts.go:156` vers `EntreeDuDrapeauAvecScripts`
       (scripts du film passés au drapeau), 2 ou 3 des 46 films remesurés ; lecteurs LevelUp d'un porteur `bid(N.0)` au lieu
       d'un xuid (temps de porteur, placement des vies) contrôlés ; liste des champs « servis seuls » : n'y restent que les champs calculés par
       LevelUp à la requête (`ShieldCycles` et voisins), chacun avec son motif.
@@ -708,3 +708,8 @@ piste dont la dépendance est close.
   façade de plus, donc un décodeur v1.7.2) ; G.7 passe avec `--force` après la régénération, et la comparaison des vies,
   du placement et des tirs se fait sur ce passage. L'entrée structurelle (grammaire et profil dans la clé de saut) va au
   backlog à la clôture.
+- 2026-11-30 — G.2 close : gates complets sans workspace sur l'intégration (build, vet, `go test ./...` complet, typecheck,
+  vitest complet 16 457) verts ; poussée dans la release. G.6 et G.7 lancées (D-24) : préconditions vérifiées par le
+  pilote (aucun processus LevelUp, aucun `.wal`, 235 Go libres, 1 457 rejeux, aucune variable `LEVELUP_*`, pas de
+  `film_archive_dir`) ; binaire compilé depuis l'intégration, sauvegarde d'abord, un film à la fois, passes dérivées,
+  `backfill-killsource --force` ; les gestes réservés au user (citations, durées, engagement) ne sont pas lancés.
