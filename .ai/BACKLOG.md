@@ -18,11 +18,11 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 32 entrées (13 en section 1, 2 en section 2, 8 en section 3, 9 en section 4), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité.
 
 ---
 
-## 1. À faire dans LevelUp (13)
+## 1. À faire dans LevelUp (14)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -117,6 +117,23 @@ console.
 ### [migrations] Avertissement « match_registry reconstruite » à chaque ouverture d'une base neuve
 
 **Constaté le 2026-11-30.** Sur le poste, la migration qui retire trois colonnes mortes du registre des matchs a reconstruit la vraie base une fois (2 050 lignes, colonnes retirées). Ensuite, à chaque commande, elle journalise en avertissement une reconstruction à 0 ligne avec les trois mêmes colonnes. Lecture du code (`apps/go-api/internal/migration/steps_shared_registry_integrity_columns.go`, fonction `applyRegistryRetrait`) : l'étape de création pose encore ces colonnes sur une base neuve, que l'étape de retrait reconstruit aussitôt ; il s'agit probablement d'une base neuve ouverte par chaque commande (à identifier). **Sans effet sur les données.** **Pour reprendre :** journaliser seulement quand des lignes sont reconstruites, ou ne plus créer ces colonnes sur une base neuve, pour que la production ne lise pas un avertissement trompeur à chaque démarrage. **Effort : S. Priorité : basse.**
+
+---
+
+### [rejeu 3D] Constats P2 de la revue finale du 2026-11-30
+
+Noté le 2026-11-30 (revue finale de la branche `feat/rejeu-3d`, lecture seule, une ronde). Huit constats de gravité P2, à traiter après la 8.3.0 :
+
+- C-1 : le site hébergé livre le code web de la scène 3D et le transcodeur Basis, que plus aucune page ne charge. `apps/web/vite.scene3d.ts:31`
+- C-2 : la route des réglages 3D répond aussi hors du bureau et renvoie les chemins de dossiers du serveur. `apps/go-api/internal/api/handlers/settings_replay_3d.go:120`
+- C-5 : le plafond des fichiers 3D ne compte pas le dépôt de textures, et l'onglet Jeux n'affiche pas cette place. `apps/go-api/internal/service/replay3d/space.go:144`
+- C-6 : changer le dossier des fichiers 3D laisse l'ancien dossier intact sans le signaler, et rien ne le déplace. `apps/go-api/internal/api/handlers/settings_replay_3d.go:102`
+- C-7 : « Supprimer les fichiers » à la désactivation peut laisser des cartes sur le disque sans aucun message. `apps/web/src/features/settings/Replay3DDeactivate.tsx:27`
+- C-8 : la carte « Où est installé Halo Infinite ? » apparaît sur l'accueil de Halo 5, qui n'a pas cette fonction. `apps/web/src/features/settings/GameInstallHomeCard.tsx:16`
+- C-10 : l'échec d'export en vue 3D affiche un message en français sans accents, quelle que soit la langue, au lieu du texte traduit prévu. `apps/web/src/features/match-replay/export/useReplayExport.ts:408`
+- C-14 : « Libérer l'espace » retire toutes les cartes 3D sans confirmation quand le disque est plein pour une autre raison, et la place n'est pas rendue. `apps/go-api/internal/service/replay3d/space.go:209`
+
+Source : `.ai/annexes_rejeu_3d/revue_finale.md`. **Effort : à estimer. Priorité : basse, après la 8.3.0 sauf mention.**
 
 ---
 
@@ -228,7 +245,7 @@ Dans environ 1 % des éliminations, présentes dans 9 matchs sur 29 d'un échant
 
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (9)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (10)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
@@ -340,6 +357,16 @@ explicite d'inventer le schéma par analogie.
 Ces traits doivent être calculés à la cuisson, à partir du maillage de navigation : nouvelle version de la brique `halo-infinite-map-images` (tag posé sur son dépôt dédié), montée du `require` dans LevelUp, puis nouvelle cuisson des reliefs du parc. Crédit à Den à conserver.
 
 **Pour reprendre :** après la sortie de la 8.3.0. **Effort : à estimer. Priorité : à décider par le user.**
+
+---
+
+### [fonds de carte] 44 cartes au calage dérivé, gardées au fond publié
+
+**Relevé le 2026-11-30.** La recuisson des fonds Rendu et Relief avec les briques `halo-infinite-map-images` v1.5.0 et `halo-infinite-files-reader` v1.3.0 a installé 70 cartes sur 114. Les 44 autres (42 cartes Forge, plus les natives `sgh_blueprint` et `sgh_interlock`) sortent avec un calage différent du publié (taille du cadre, origine ; une carte Forge change d'échelle) et gardent leur fond publié.
+
+Vérifié sur Isolation : les anciennes briques donnent le même écart, donc les fonds publiés viennent d'une cuisson plus ancienne, faite avec d'autres entrées (déduit pour les 43 autres). Les recuire décale les repères posés sur ces cartes. À faire carte par carte, avec vérification à l'écran, en relisant d'abord les avis par carte (`data/titles/halo_infinite/reference/map_fond_avis_2026-11-13.json` et `map_fond_avis_lot2_2026-11-14.json`). Décision du user du 2026-11-30 : après la 8.3.0. Liste des cartes et des deux calages : `.ai/annexes_rejeu_3d/fonds_sautes_2026-11-30.txt`.
+
+**Effort : moyen. Priorité : basse.**
 
 ---
 
