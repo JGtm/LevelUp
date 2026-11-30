@@ -8,7 +8,7 @@
  *   - lib/query/prefetch : utilisé via useQueryClient() (hooks React)
  */
 import { MutationCache, QueryClient } from '@tanstack/react-query'
-import { dbBusyRefetchInterval } from '@/lib/api/dbBusy'
+import { dbBusyRefetchInterval, isDbBusyError } from '@/lib/api/dbBusy'
 import { handleDemoRefusal } from '@/lib/api/demoReadOnly'
 import { useAppShellStore } from '@/stores/appShellStore'
 
@@ -16,7 +16,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
  * Statuts de passerelle jamais rejoués (plan perf 2026-09-23, D3.3) : 502 (réponse
  * coupée ou proxy sans réponse) et 504 (délai du proxy dépassé). Le 2026-09-23, une page
  * Escouade tronquée par le serveur remontait en 502 et le rejeu relançait deux fois le
- * même calcul lourd. 500 et 503 (base occupée, transitoire) restent rejoués.
+ * même calcul lourd. 500 et 503 restent rejoués, sauf la base occupée (voir `retry`).
  */
 const GATEWAY_STATUSES_NOT_RETRIED = new Set([502, 504])
 
@@ -35,7 +35,11 @@ export const queryClient = new QueryClient({
         // 4xx : la requête elle-même est en cause, la rejouer ne changerait rien.
         if (status != null && status < 500) return false
         if (status != null && GATEWAY_STATUSES_NOT_RETRIED.has(status)) return false
-        // 500, 503 et erreurs réseau sans statut : deux nouvelles tentatives.
+        // Base occupée (503 `db_busy`) : le serveur a déjà attendu et répond `Retry-After: 5`. Rejouer
+        // aussitôt (1 s, 2 s) rallongerait l'attente sans rien y changer ; le sondage de 5 s du
+        // `refetchInterval` ci-dessous relance, et `useDbBusy` tient le message entre deux essais.
+        if (isDbBusyError(error)) return false
+        // 500, autres 503 et erreurs réseau sans statut : deux nouvelles tentatives.
         return failureCount < 2
       },
       retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10_000),

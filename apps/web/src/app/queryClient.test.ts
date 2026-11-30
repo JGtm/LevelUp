@@ -2,7 +2,8 @@
  * Politique de rejeu des requêtes (plan perf 2026-09-23, D3.3) : une passerelle coupée
  * (502) ou en délai dépassé (504) n'est jamais rejouée — le 2026-09-23, chaque rejeu d'une
  * page Escouade tronquée relançait le même calcul lourd côté serveur. Les erreurs serveur
- * (500) et la base occupée (503, transitoire) gardent leurs deux nouvelles tentatives.
+ * (500) et les 503 ordinaires gardent leurs deux nouvelles tentatives ; la base occupée
+ * (503 `db_busy`) n'est pas rejouée aussitôt : le sondage de 5 s la relance.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryObserver } from '@tanstack/react-query'
@@ -23,13 +24,24 @@ describe('queryClient — rejeu des requêtes', () => {
     expect(retry(0, { status: 504, code: 'unknown_error', retryable: true })).toBe(false)
   })
 
-  it('rejoue deux fois un 500 et un 503 (base occupée), pas une troisième', () => {
+  it('rejoue deux fois un 500 et un 503 ordinaire, pas une troisième', () => {
     const retry = retryPolicy()
-    for (const status of [500, 503]) {
-      expect(retry(0, { status, retryable: true })).toBe(true)
-      expect(retry(1, { status, retryable: true })).toBe(true)
-      expect(retry(2, { status, retryable: true })).toBe(false)
+    for (const error of [
+      { status: 500, retryable: true },
+      { status: 503, retryable: true },
+      { status: 503, code: 'capability_not_supported', retryable: false },
+    ]) {
+      expect(retry(0, error)).toBe(true)
+      expect(retry(1, error)).toBe(true)
+      expect(retry(2, error)).toBe(false)
     }
+  })
+
+  it('ne rejoue pas aussitôt une base occupée (503 db_busy) : le sondage de 5 s relance', () => {
+    const retry = retryPolicy()
+    const baseOccupee = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    expect(retry(0, baseOccupee)).toBe(false)
+    expect(retry(1, baseOccupee)).toBe(false)
   })
 
   it('ne rejoue jamais une erreur client (4xx)', () => {

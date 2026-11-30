@@ -20,7 +20,10 @@ vi.mock('./queries', () => ({
     data: undefined,
     isLoading: false,
     isError: true,
+    status: 'error',
     error: hoisted.error,
+    failureReason: hoisted.error,
+    errorUpdatedAt: 1,
     refetch: vi.fn(),
   }),
 }))

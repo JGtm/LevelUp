@@ -27,7 +27,10 @@ const hoisted = vi.hoisted(() => ({
     data: undefined as unknown,
     isPending: false,
     isError: true,
+    status: 'error',
     error: { code: 'match_not_found', message: 'match introuvable : m1' } as unknown,
+    failureReason: null as unknown,
+    errorUpdatedAt: 1,
     refetch: vi.fn(),
   },
 }))

@@ -26,7 +26,7 @@ import { StickyTabBar } from '@/components/foundations/StickyTabBar'
 import { useStickyTopBelowFilters } from '@/components/shell/useStickyTopBelowFilters'
 import { EmptyStateCard } from '@/components/ui/empty-state'
 import { DataUpdating } from '@/components/ui/data-updating'
-import { isDbBusyError } from '@/lib/api/dbBusy'
+import { useDbBusy } from '@/lib/api/useDbBusy'
 import { useTimeseriesPage } from './queries'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
 import { useExplorerMatches } from '@/features/explorer/queries'
@@ -93,11 +93,13 @@ export function TimeseriesPage() {
     [filterContext],
   )
 
-  const { data, isLoading, isError, error, refetch } = useTimeseriesPage(
+  const timeseriesQuery = useTimeseriesPage(
     playerSlug,
     { filters: soloFilterContext },
     filterContextHash,
   )
+  const { data, isLoading, isError, refetch } = timeseriesQuery
+  const dbBusy = useDbBusy(timeseriesQuery)
 
   // Tableau historique de matchs (reproduit l'Explorer mode "Matchs") affiché
   // en bas de l'onglet Progression. Suit le scope du filtre global solo pour
@@ -116,16 +118,17 @@ export function TimeseriesPage() {
     activeTab === 'progression',
   )
 
-  if (isLoading) return null
-
-  if (isError && isDbBusyError(error)) {
-    // Base occupée (503 db_busy) : la page se relance seule toutes les 5 s (défaut du queryClient).
+  if (dbBusy) {
+    // Base occupée (503 db_busy) : la page se relance seule toutes les 5 s (défaut du queryClient) et
+    // le message tient entre deux essais, avant la branche de chargement.
     return (
       <div className="p-6">
         <DataUpdating testId="timeseries-data-updating" />
       </div>
     )
   }
+
+  if (isLoading) return null
 
   if (isError) {
     return (
