@@ -88,9 +88,13 @@ export function useSessionEmpriseCards(
   const empties = useMemo(() => sessionScopeEmpties({ entry, formes }, models, drawn), [entry, formes, models, drawn])
   const gapText = FILM_GAP_TEXT[locale]
   const player = sessionPlayerName(col, fallbackName)
+  // Le nom d'un joueur : le film s'il est lu, sinon l'escouade du bloc d'objectif (présente sans film). Jamais le nom d'un
+  // autre : sans nom connu, la carte retombe sur l'identifiant du joueur.
+  const squad = formes?.squad
   const playerName = useCallback(
-    (xuid: string) => emprise?.players?.find((p) => p.xuid === xuid)?.gamertag ?? '',
-    [emprise],
+    (xuid: string) =>
+      emprise?.players?.find((p) => p.xuid === xuid)?.gamertag || squad?.find((p) => p.xuid === xuid)?.gamertag || '',
+    [emprise, squad],
   )
   const families = FORMES_CARDS_TEXT[locale].families
   const familyLabel = useCallback((f: string) => families[f] ?? f, [families])
@@ -190,7 +194,7 @@ function cardRenderers(x: CardsContext): Record<keyof SessionCardsPresence, () =
         />
       ),
     objective_kills: () => (
-      <ObjectiveKillsCard block={m.objective ?? col.formes} playerName={(xuid) => x.playerName(xuid) || x.sheetName} locale={x.locale} compact={compact} />
+      <ObjectiveKillsCard block={m.objective ?? col.formes} playerName={x.playerName} locale={x.locale} compact={compact} />
     ),
     equipment: () => <EquipmentOutcomesCard rows={m.equipment} familyLabel={x.equipmentLabel} player={x.player} ut={t.cards} compact={cc?.equipment} />,
   }

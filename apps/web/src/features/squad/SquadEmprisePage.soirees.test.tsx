@@ -235,3 +235,29 @@ describe('Objectif (arrivé de Contributions)', () => {
     expect(empriseTabHasContent({ squad_emprise: undefined, formes_retenues: undefined })).toBe(false)
   })
 })
+
+describe('Éliminations d’objectif mesurées sans autre contenu', () => {
+  const killsOnly = (): SquadFormesBlock => ({
+    available: true,
+    matches_measured: 0,
+    matches_total: 2,
+    main_xuid: XUID.jgtm,
+    matches: [],
+    objective_kills: [
+      {
+        xuid: XUID.jgtm, totals: {}, measured_matches: 1, kills: 0, per_match: 0,
+        matches: [{ match_id: 'z1', kills: 0, start_time: '2026-11-02T10:00:00Z' }],
+      },
+    ],
+  }) as unknown as SquadFormesBlock
+
+  it('l’onglet reste visible : le prédicat lit aussi les éliminations mesurées', () => {
+    expect(empriseTabHasContent({ squad_emprise: undefined, formes_retenues: killsOnly() })).toBe(true)
+  })
+
+  it('la page montre la carte « par match à objectif », pas « aucun film décodé »', () => {
+    mount({ pageData: { ...page(), squad_emprise: undefined, formes_retenues: killsOnly() } as TeammatesPageResponse })
+    expect(screen.queryByText('Aucun film décodé')).toBeNull()
+    expect(screen.getByTestId('objective-kills-totals')).toHaveTextContent('1 match à objectif')
+  })
+})
