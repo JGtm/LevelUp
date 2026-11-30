@@ -39,9 +39,9 @@ func TestEnqueueAuto_PrepareLeMatchDeBoutEnBout(t *testing.T) {
 	if st := h.state("m00"); st.High.State != domain.Replay3DBuildAbsent {
 		t.Errorf("la haute définition ne se prépare pas d'elle-même : %+v", st.High)
 	}
-	// La file et l'index sont des fichiers du dossier des fichiers 3D.
+	// La file et l'index sont des fichiers du dossier d'état du serveur, pas du dossier des fichiers 3D.
 	for _, name := range []string{replay3d.QueueFileName, replay3d.IndexFileName} {
-		if _, err := os.Stat(filepath.Join(h.dir, name)); err != nil {
+		if _, err := os.Stat(filepath.Join(h.stateDir, name)); err != nil {
 			t.Errorf("%s n'est pas écrit : %v", name, err)
 		}
 	}
@@ -413,7 +413,7 @@ func TestFermetureNEcritAucuneDate(t *testing.T) {
 	time.Sleep(20 * time.Millisecond)
 	close(release)
 	eventually(t, "scène fermée", func() bool { return slices.Contains(h.b.journal(), "close:"+h.dir) })
-	raw, err := os.ReadFile(filepath.Join(h.dir, replay3d.QueueFileName))
+	raw, err := os.ReadFile(filepath.Join(h.stateDir, replay3d.QueueFileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -510,7 +510,7 @@ func TestAnnulationNEstPlusDansLeFichierDeLaFile(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	raw, err := os.ReadFile(filepath.Join(h.dir, replay3d.QueueFileName))
+	raw, err := os.ReadFile(filepath.Join(h.stateDir, replay3d.QueueFileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -558,7 +558,7 @@ func TestFermetureGardeLaDemandeInterrompueMemeSiLaFileSEcritApres(t *testing.T)
 	close(release)
 	<-done
 
-	raw, err := os.ReadFile(filepath.Join(h.dir, replay3d.QueueFileName))
+	raw, err := os.ReadFile(filepath.Join(h.stateDir, replay3d.QueueFileName))
 	if err != nil {
 		t.Fatal(err)
 	}

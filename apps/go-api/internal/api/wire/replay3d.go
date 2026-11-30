@@ -24,6 +24,12 @@ var _ port.Scene3D = (*scene3d.Host)(nil)
 // scene3d.HostPresent est la consultation de présence d'un dossier des fichiers 3D.
 var _ port.Scene3DPresence = scene3d.HostPresent
 
+// scene3d.ReadFormat et scene3d.RaiseFormat sont le tampon de format du dossier des fichiers 3D.
+var (
+	_ port.Scene3DFormatRead  = scene3d.ReadFormat
+	_ port.Scene3DFormatRaise = scene3d.RaiseFormat
+)
+
 // NewReplay3DService assemble le service de la scène 3D. Sous un profil sans la capacité
 // `UseGameInstall` (tout sauf le bureau), il n'ouvre jamais rien.
 func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store) *replay3d.Service {
@@ -38,6 +44,14 @@ func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store) *
 			return s.Replay3D, nil
 		},
 		DataDir: func() string { return cfg.PathResolver().Replay3DRoot() },
+		Folder: replay3d.FolderConfig{
+			StateDir:    func() string { return cfg.PathResolver().Replay3DStateDir() },
+			DefaultDir:  func() string { return cfg.PathResolver().Roots().DefaultReplay3DRoot() },
+			Presence:    scene3d.HostPresent,
+			Format:      scene3d.CompiledFormat(),
+			ReadFormat:  scene3d.ReadFormat,
+			RaiseFormat: scene3d.RaiseFormat,
+		},
 	})
 }
 

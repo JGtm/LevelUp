@@ -20,4 +20,5 @@ export const replay3dDesktopFixture = {
   queue: [] as Replay3DJobQueued[],
   failures: [] as Replay3DJobFailed[],
   recent: [] as Replay3DJobDone[],
+  format_notice: undefined as string | undefined,
 }

@@ -1,9 +1,10 @@
 package replay3d
 
 // ledger.go — la mémoire de la préparation 3D : la file des demandes et l'index des matchs enregistrés, chacun
-// dans un fichier du dossier des fichiers 3D, écrits par le service seul (jamais en base). La file survit à
-// l'arrêt : une demande n'en sort que lorsqu'elle est close, celle qu'un arrêt interrompt reprend à l'ouverture
-// suivante. L'index garde ce que la scène oublie (matchs enregistrés, échecs, dernière ouverture).
+// dans un fichier du dossier d'état de CE serveur (`Roots.Replay3DStateDir`, jamais le dossier des fichiers 3D, que
+// deux serveurs peuvent partager ; jamais en base), écrits par le service seul. La file survit à l'arrêt : une
+// demande n'en sort que lorsqu'elle est close, celle qu'un arrêt interrompt reprend à l'ouverture suivante.
+// L'index garde ce que la scène oublie (matchs enregistrés, échecs, dernière ouverture).
 
 import (
 	"context"
@@ -21,7 +22,8 @@ import (
 )
 
 const (
-	// QueueFileName et IndexFileName sont les fichiers de la préparation, à la racine du dossier des fichiers 3D.
+	// QueueFileName et IndexFileName sont les fichiers de la préparation, à la racine du dossier d'état du serveur ;
+	// les versions d'avant ce dossier les rangeaient à la racine du dossier des fichiers 3D (voir folder.go).
 	QueueFileName = "levelup-queue.json"
 	IndexFileName = "levelup-index.json"
 	// ledgerVersion est la version du format des deux fichiers ; un fichier d'une autre version est ignoré.
@@ -122,13 +124,13 @@ type indexFile struct {
 	Matches map[string]*indexMatch `json:"matches"`
 }
 
-// loadLedger relit la file et l'index du dossier. Un fichier absent est le cas nominal ; un fichier illisible ou
+// loadLedger relit la file et l'index du dossier d'état. Un fichier absent est le cas nominal ; un fichier illisible ou
 // d'une autre version se journalise et repart d'un état vide (la scène reste la référence des fichiers construits).
 func (h *hosted) loadLedger(ctx context.Context) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	var q queueFile
-	if readLedgerFile(ctx, filepath.Join(h.at.DataDir, QueueFileName), &q, func() int { return q.Version }) {
+	if readLedgerFile(ctx, h.ledgerPath(QueueFileName), &q, func() int { return q.Version }) {
 		h.items, h.seq = dropIncomplete(ctx, q.Items), q.Seq
 		for i := range h.items {
 			if h.items[i].EnqueuedAt.IsZero() {
@@ -137,12 +139,15 @@ func (h *hosted) loadLedger(ctx context.Context) {
 		}
 	}
 	var ix indexFile
-	if readLedgerFile(ctx, filepath.Join(h.at.DataDir, IndexFileName), &ix, func() int { return ix.Version }) && ix.Matches != nil {
+	if readLedgerFile(ctx, h.ledgerPath(IndexFileName), &ix, func() int { return ix.Version }) && ix.Matches != nil {
 		h.index = ix.Matches
 	}
 }
 
 func readLedgerFile(ctx context.Context, path string, into any, version func() int) bool {
+	if path == "" {
+		return false
+	}
 	raw, err := os.ReadFile(path) //nolint:gosec // chemin du dossier des fichiers 3D, composé par le service
 	if errors.Is(err, fs.ErrNotExist) {
 		return false
@@ -190,16 +195,19 @@ func (h *hosted) persistQueueLocked(ctx context.Context) {
 		items = append(items, h.active.item)
 	}
 	items = append(items, h.items...)
-	writeLedgerFile(ctx, filepath.Join(h.at.DataDir, QueueFileName), queueFile{Version: ledgerVersion, Seq: h.seq, Items: items})
+	writeLedgerFile(ctx, h.ledgerPath(QueueFileName), queueFile{Version: ledgerVersion, Seq: h.seq, Items: items})
 }
 
 // persistIndexLocked écrit l'index. h.mu est tenu.
 func (h *hosted) persistIndexLocked(ctx context.Context) {
-	writeLedgerFile(ctx, filepath.Join(h.at.DataDir, IndexFileName), indexFile{Version: ledgerVersion, Matches: h.index})
+	writeLedgerFile(ctx, h.ledgerPath(IndexFileName), indexFile{Version: ledgerVersion, Matches: h.index})
 	h.indexDirty, h.indexSaved = false, time.Now()
 }
 
 func writeLedgerFile(ctx context.Context, path string, doc any) {
+	if path == "" {
+		return
+	}
 	raw, err := json.Marshal(doc)
 	if err == nil {
 		err = os.MkdirAll(filepath.Dir(path), 0o755)
@@ -305,4 +313,13 @@ func (h *hosted) flushIndex(ctx context.Context) {
 	if h.indexDirty {
 		h.persistIndexLocked(ctx)
 	}
+}
+
+// ledgerPath rend le chemin d'un fichier de la préparation dans le dossier d'état ; vide quand le serveur n'en
+// a pas (rien ne se lit ni ne s'écrit alors).
+func (h *hosted) ledgerPath(name string) string {
+	if h.stateDir == "" {
+		return ""
+	}
+	return filepath.Join(h.stateDir, name)
 }

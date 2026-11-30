@@ -165,7 +165,9 @@ type harness struct {
 	t        *testing.T
 	b        *bench
 	s        *replay3d.Service
-	dir      string
+	dir      string                       // dossier des fichiers 3D
+	stateDir string                       // dossier d'état du serveur : file et index
+	folder   func(*replay3d.FolderConfig) // réglage du partage du dossier, appliqué après les valeurs par défaut
 	infos    map[string]port.Replay3DMatchInfo
 	free     atomic.Int64
 	game     atomic.Bool // vrai : partie en cours
@@ -186,7 +188,7 @@ const (
 
 func newHarness(t *testing.T, mutate ...func(*replay3d.PrepConfig)) *harness {
 	t.Helper()
-	h := &harness{t: t, b: newBench(), dir: t.TempDir(), infos: map[string]port.Replay3DMatchInfo{}}
+	h := &harness{t: t, b: newBench(), dir: t.TempDir(), stateDir: t.TempDir(), infos: map[string]port.Replay3DMatchInfo{}}
 	h.b.dataDir = h.dir
 	h.b.settings = actif("/jeu")
 	h.free.Store(freeLarge)
@@ -253,9 +255,14 @@ func (h *harness) service(mutate ...func(*replay3d.PrepConfig)) *replay3d.Servic
 	for _, m := range mutate {
 		m(&prep)
 	}
+	folder := replay3d.FolderConfig{StateDir: func() string { return h.stateDir }}
+	if h.folder != nil {
+		h.folder(&folder)
+	}
 	svc := replay3d.New(replay3d.Config{
-		Capable: true, Grace: 50 * time.Millisecond, Prep: prep,
+		Capable: true, Grace: 50 * time.Millisecond, Prep: prep, Folder: folder,
 		Open: func(_ context.Context, at port.Scene3DPlacement) (port.Scene3D, error) {
+			h.b.log("open:" + at.DataDir)
 			return &fakeScene{bench: h.b, at: at, handler: h.b.handler}, nil
 		},
 		Settings: func() (domain.Replay3DSettings, error) {

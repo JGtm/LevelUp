@@ -108,6 +108,7 @@ type Replay3DDesktopState struct {
 	Queue          []Replay3DJobQueued    `json:"queue" doc:"File ordonnée des demandes qui attendent, la suivante d'abord."`
 	Failures       []Replay3DJobFailed    `json:"failures" doc:"Échecs récents, le plus récent d'abord."`
 	Recent         []Replay3DJobDone      `json:"recent" doc:"Derniers rejeux 3D préparés, le plus récent d'abord."`
+	FormatNotice   string                 `json:"format_notice,omitempty" doc:"Texte, dans la langue de la requête, qui dit que ce serveur travaille sur son dossier par défaut des fichiers 3D parce qu'un autre serveur a rangé dans le dossier choisi des fichiers d'une version plus récente ; absent sinon."`
 }
 
 // Replay3DPurgeRequest : le corps de POST /desktop/replay-3d/purge. Sans clé, la purge retire les cartes les
@@ -141,3 +142,23 @@ var ErrReplay3DNoReplay = errors.New("replay 3d: le match n'a pas de rejeu 2D")
 
 // ErrReplay3DFilmMissing : le film du match n'est pas dans l'archive des films.
 var ErrReplay3DFilmMissing = errors.New("replay 3d: film absent de l'archive")
+
+// Replay3DFormat est le format des fichiers 3D que construit une version de la scène : le format des cartes et
+// des calques, puis la révision de construction des calques d'objets. Deux versions de numéros différents se
+// reconstruisent les fichiers l'une de l'autre ; le tampon que chaque serveur laisse dans le dossier commun
+// garde le plus récent vu. Le zéro (aucun numéro) veut dire « format inconnu ».
+type Replay3DFormat struct {
+	Build   int `json:"build_format"`
+	Variant int `json:"variant_revision"`
+}
+
+// Known dit si le format porte un numéro : un serveur compilé sans la scène n'en a pas.
+func (f Replay3DFormat) Known() bool { return f.Build > 0 || f.Variant > 0 }
+
+// Newer dit si f est plus récent que other : le format des cartes d'abord, la révision des calques ensuite.
+func (f Replay3DFormat) Newer(other Replay3DFormat) bool {
+	if f.Build != other.Build {
+		return f.Build > other.Build
+	}
+	return f.Variant > other.Variant
+}

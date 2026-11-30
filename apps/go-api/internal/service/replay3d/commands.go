@@ -260,10 +260,11 @@ func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState
 		Recent:    []domain.Replay3DJobDone{},
 		CapBytes:  s.capBytes(),
 	}
+	st.FormatNotice = s.formatNotice(loc)
 	h, done, ok := s.acquire()
 	defer done()
 	if !ok {
-		st.FreeBytes = s.freeBytesOf(ctx, s.cfg.DataDir())
+		st.FreeBytes = s.freeBytesOf(ctx, s.effectiveDir())
 		return st, nil
 	}
 	st.FreeBytes = s.freeBytesOf(ctx, h.at.DataDir)

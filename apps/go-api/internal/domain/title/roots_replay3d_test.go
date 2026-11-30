@@ -46,3 +46,19 @@ func TestReplay3DRoot_NeDeplacePasLArchiveDesFilms(t *testing.T) {
 		t.Errorf("archive = %q, cache = %q : inchangés", pr.FilmArchiveDir(), pr.CacheRootDir())
 	}
 }
+
+// Le dossier d'état du rejeu 3D est propre au serveur : sous sa racine de données, que ni le réglage du dossier des
+// fichiers 3D ni sa valeur à chaud ne déplacent.
+func TestReplay3DStateDir_SousLaRacineDeDonneesIndependantDuDossier3D(t *testing.T) {
+	t.Cleanup(ResetReplay3DRuntime)
+	ResetReplay3DRuntime()
+	pr := NewPathResolverRoots(Roots{Resources: "/res", Data: "/donnees", Replay3D: filepath.Join("/disque-externe", "fichiers3d")})
+	want := filepath.Join("/donnees", "replay3d-state")
+	if got := pr.Replay3DStateDir(); got != want {
+		t.Fatalf("Replay3DStateDir = %q, attendu %q", got, want)
+	}
+	SetReplay3DRuntime(filepath.Join("/autre", "dossier"))
+	if got := pr.Replay3DStateDir(); got != want {
+		t.Fatalf("Replay3DStateDir après changement du dossier 3D = %q, attendu %q", got, want)
+	}
+}

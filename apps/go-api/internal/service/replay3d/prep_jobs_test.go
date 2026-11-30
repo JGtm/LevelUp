@@ -232,7 +232,7 @@ func TestJobs_IssueRangeDebutFinDuree(t *testing.T) {
 		t.Errorf("prêt = %+v", d)
 	}
 
-	raw, err := os.ReadFile(filepath.Join(h.dir, replay3d.IndexFileName))
+	raw, err := os.ReadFile(filepath.Join(h.stateDir, replay3d.IndexFileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -273,7 +273,7 @@ func TestJobs_ListesBorneesEtIndexAncien(t *testing.T) {
 			"standard": map[string]any{"state": "ready", "at": t0.Add(time.Duration(i) * time.Minute)},
 		}
 	}
-	writeIndex(t, h.dir, matches)
+	writeIndex(t, h.stateDir, matches)
 	h.start()
 
 	st := h.desktop()
@@ -400,7 +400,7 @@ func TestJobs_ToutReessayer(t *testing.T) {
 	for _, id := range []string{"a", "b", "carte", "sansjoueur"} {
 		h.match(id, t0)
 	}
-	writeIndex(t, h.dir, map[string]any{
+	writeIndex(t, h.stateDir, map[string]any{
 		"a":          failedEntry(jobXUID, "build_failed", true, t0),
 		"b":          failedEntry(jobXUID, "film_missing", true, t0.Add(time.Minute)),
 		"carte":      failedEntry(jobXUID, "map_unknown", false, t0.Add(2*time.Minute)),
@@ -434,7 +434,7 @@ func TestJobs_ReessayerUnEchec(t *testing.T) {
 	for _, id := range []string{"a", "b", "carte"} {
 		h.match(id, t0)
 	}
-	writeIndex(t, h.dir, map[string]any{
+	writeIndex(t, h.stateDir, map[string]any{
 		"a":     failedEntry(jobXUID, "build_failed", true, t0),
 		"b":     failedEntry(jobXUID, "build_failed", true, t0.Add(time.Minute)),
 		"carte": failedEntry(jobXUID, "map_unknown", false, t0.Add(2*time.Minute)),
@@ -468,7 +468,7 @@ func TestJobs_EffacerLesEchecs(t *testing.T) {
 	h := newHarness(t)
 	h.match("a", t0)
 	h.match("pret", t0)
-	writeIndex(t, h.dir, map[string]any{
+	writeIndex(t, h.stateDir, map[string]any{
 		"a": failedEntry(jobXUID, "build_failed", true, t0),
 		"pret": map[string]any{
 			"title_slug": "halo_infinite", "registered": true,
@@ -490,7 +490,7 @@ func TestJobs_EffacerLesEchecs(t *testing.T) {
 	if got := h.state("a").Standard.State; got != domain.Replay3DBuildAbsent {
 		t.Errorf("a = %s, attendu absent", got)
 	}
-	raw, err := os.ReadFile(filepath.Join(h.dir, replay3d.IndexFileName))
+	raw, err := os.ReadFile(filepath.Join(h.stateDir, replay3d.IndexFileName))
 	if err != nil {
 		t.Fatal(err)
 	}

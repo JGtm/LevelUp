@@ -184,6 +184,23 @@ describe('Replay3DSection', () => {
       expect(await screen.findByTestId('replay3d-libraries-no-space')).toHaveTextContent(message)
     })
 
+    it('dit que le serveur travaille sur son dossier par défaut quand le dossier choisi est d’une version plus récente', async () => {
+      const message =
+        "Le dossier des fichiers 3D choisi (D:/3d) contient des fichiers d'une version plus récente de LevelUp. Cette version travaille dans son dossier par défaut (C:/donnees/cache/replay3d) pour ne pas les reconstruire."
+      serveReplay3D({ state: ACTIF, desktop: { format_notice: message } })
+      renderWithProviders(<Replay3DSection />)
+      const notice = await screen.findByTestId('replay3d-format-notice')
+      expect(notice).toHaveTextContent(message)
+      expect(notice).toHaveAttribute('role', 'status')
+    })
+
+    it('ne dit rien du format quand le dossier choisi est celui qui sert', async () => {
+      serveReplay3D({ state: ACTIF, desktop: DESKTOP })
+      renderWithProviders(<Replay3DSection />)
+      await screen.findByTestId('replay3d-usage')
+      expect(screen.queryByTestId('replay3d-format-notice')).not.toBeInTheDocument()
+    })
+
     it('dit le dépassement du plafond', async () => {
       serveReplay3D({ state: ACTIF, desktop: { ...DESKTOP, over_cap_bytes: 4 * GO } })
       renderWithProviders(<Replay3DSection />)

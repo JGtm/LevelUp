@@ -113,6 +113,11 @@ export interface Replay3DDesktopState {
   failures: Replay3DJobFailed[]
   /** Derniers rejeux 3D préparés, le plus récent d'abord. */
   recent: Replay3DJobDone[]
+  /**
+   * Présent quand ce serveur travaille sur son dossier par défaut des fichiers 3D parce qu'un autre serveur a rangé,
+   * dans le dossier choisi, des fichiers d'une version plus récente : le texte, dans la langue de la requête.
+   */
+  format_notice?: string
 }
 
 /** Le corps de POST /desktop/replay-3d/purge ; sans clé, la purge retire les plus anciennes cartes jusqu'à retrouver la place. */

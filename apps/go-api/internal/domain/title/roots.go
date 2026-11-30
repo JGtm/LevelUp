@@ -92,6 +92,10 @@ func (p *PathResolver) ResourcesRoot() string { return p.roots.Resources }
 // Replay3DRoot rend le dossier des fichiers 3D du rejeu (cf. la méthode de [Roots]).
 func (p *PathResolver) Replay3DRoot() string { return p.roots.Replay3DRoot() }
 
+// Replay3DStateDir rend le dossier d'état du rejeu 3D PROPRE à ce serveur : sa file de préparation et son index,
+// qui ne se partagent pas avec un autre serveur ouvert sur le même dossier des fichiers 3D (cf. la méthode de [Roots]).
+func (p *PathResolver) Replay3DStateDir() string { return p.roots.Replay3DStateDir() }
+
 // FilmArchiveDir rend la racine de l'ARCHIVE DES FILMS : le dossier qui contient `film_chunks/` ET
 // `film_manifests/` (l'unité d'archive est le film, ADR 0045 D-12). Le réglage `film_archive_dir`
 // la pose ; sans lui c'est la racine du cache applicatif (<Data>/cache), exactement le chemin
@@ -133,6 +137,11 @@ func (r Roots) Replay3DRoot() string {
 
 // DefaultReplay3DRoot rend l'emplacement des fichiers 3D sans réglage : <Data>/cache/replay3d.
 func (r Roots) DefaultReplay3DRoot() string { return filepath.Join(r.Data, "cache", "replay3d") }
+
+// Replay3DStateDir rend le dossier d'état du rejeu 3D de ces racines : <Data>/replay3d-state. Il vit sous la racine
+// de données du serveur, jamais dans le dossier des fichiers 3D, que deux serveurs peuvent partager : la file des
+// demandes et l'index des matchs sont ceux de CE serveur.
+func (r Roots) Replay3DStateDir() string { return filepath.Join(r.Data, "replay3d-state") }
 
 // replay3DRuntime : le dossier des fichiers 3D posé À CHAUD par les réglages, même mécanisme que
 // filmArchiveRuntime. Vide (pointeur non nul, chaîne vide) = emplacement par défaut.

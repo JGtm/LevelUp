@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"levelup/go-api/internal/analysis/replay3dcache"
@@ -41,6 +42,9 @@ type Config struct {
 	// Grace est le délai de fermeture d'un hôte ; vide : [DefaultGrace].
 	Grace time.Duration
 
+	// Folder est ce que le service demande au serveur pour partager le dossier des fichiers 3D ; voir [FolderConfig].
+	Folder FolderConfig
+
 	// Prep est ce que la préparation 3D (file, index, garde d'espace) demande au serveur ; voir [PrepConfig].
 	Prep PrepConfig
 }
@@ -57,6 +61,9 @@ type Service struct {
 	// rw garde cur, que les requêtes lisent sans attendre un changement d'état.
 	rw  sync.RWMutex
 	cur *hosted
+
+	// fallback est la raison pour laquelle la scène est ouverte sur le dossier par défaut (garde de format), nil sinon.
+	fallback atomic.Pointer[formatFallback]
 }
 
 // hosted est un hôte ouvert, avec les requêtes qu'il sert en ce moment et la préparation qu'il porte (file, index,
@@ -64,6 +71,7 @@ type Service struct {
 type hosted struct {
 	scene    port.Scene3D
 	at       port.Scene3DPlacement
+	stateDir string // dossier d'état de ce serveur : file et index ; vide, rien ne se range sur disque
 	handler  http.Handler
 	inflight sync.WaitGroup
 
@@ -229,19 +237,30 @@ func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *ho
 	at, want := s.wanted(st)
 	cur := s.current()
 	if want && cur != nil && cur.at == at {
-		return nil
+		return nil // ouvert sur le dossier choisi : la garde de format a été passée à son ouverture
+	}
+	if want {
+		at = s.guardFormat(ctx, at)
+		if cur != nil && cur.at == at {
+			return nil // déjà ouvert sur le dossier par défaut où la garde l'a replié
+		}
+	} else {
+		s.fallback.Store(nil)
 	}
 	s.release(ctx)
 	if !want {
 		return nil
 	}
+	stateDir := s.stateDir()
+	s.adoptLegacyLedger(ctx, stateDir, at.DataDir)
 	scene, err := s.cfg.Open(ctx, at)
 	if err != nil {
 		slog.ErrorContext(ctx, "replay3d: ouverture de la scène 3D impossible, le rejeu 2D reste disponible",
 			"err", err, "data_dir", at.DataDir)
 		return nil
 	}
-	h := &hosted{scene: scene, at: at, handler: scene.Handler(), index: map[string]*indexMatch{}, endedTried: map[string]bool{},
+	s.stampFormat(ctx, at.DataDir)
+	h := &hosted{scene: scene, at: at, stateDir: stateDir, handler: scene.Handler(), index: map[string]*indexMatch{}, endedTried: map[string]bool{},
 		meta: map[string]matchInfo{}, metaTried: map[string]bool{}, now: s.now, wake: make(chan struct{}, 1), done: make(chan struct{})}
 	h.loadLedger(ctx)
 	s.rw.Lock()

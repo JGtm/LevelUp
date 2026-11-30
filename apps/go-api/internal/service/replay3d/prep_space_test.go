@@ -165,7 +165,7 @@ func TestReprisApresArret(t *testing.T) {
 	h.s.Close(context.Background())
 
 	// Même dossier, nouveau service, scène neuve : tout reprend, le plus récent d'abord.
-	h2 := &harness{t: t, b: newBench(), dir: h.dir, infos: h.infos}
+	h2 := &harness{t: t, b: newBench(), dir: h.dir, stateDir: h.stateDir, infos: h.infos}
 	h2.b.dataDir = h.dir
 	h2.b.settings = actif("/jeu")
 	h2.free.Store(freeLarge)
@@ -305,7 +305,7 @@ func TestIndexGardeLesMatchsEnregistresEtLaDerniereOuverture(t *testing.T) {
 	eventually(t, "prêt", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildReady })
 	h.s.Close(context.Background())
 
-	raw, err := os.ReadFile(filepath.Join(h.dir, replay3d.IndexFileName))
+	raw, err := os.ReadFile(filepath.Join(h.stateDir, replay3d.IndexFileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +319,7 @@ func TestIndexGardeLesMatchsEnregistresEtLaDerniereOuverture(t *testing.T) {
 // Un fichier de file illisible laisse une file vide et la scène ouverte.
 func TestFichierDeFileIllisible(t *testing.T) {
 	h := newHarness(t)
-	if err := os.WriteFile(filepath.Join(h.dir, replay3d.QueueFileName), []byte("pas du json"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(h.stateDir, replay3d.QueueFileName), []byte("pas du json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	h.start()

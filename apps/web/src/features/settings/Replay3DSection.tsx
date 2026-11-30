@@ -107,6 +107,7 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
         <CapField status={status} t={t} disabled={locked} onSave={save} />
         <SectionNotices error={error} sceneCompiled={status.scene_compilee} t={t} />
         <LibrariesNoSpaceNotice state={desktop} />
+        <FormatNotice state={desktop} />
         {hasFiles(desktop) ? (
           <Replay3DUsage state={desktop} t={t} disabled={locked} />
         ) : (
@@ -133,6 +134,19 @@ function LibrariesNoSpaceNotice({ state }: { state: Replay3DDesktopState | undef
   return (
     <p role="status" className="text-xs text-warning" data-testid="replay3d-libraries-no-space">
       {state.libraries.message}
+    </p>
+  )
+}
+
+/**
+ * Le dossier choisi porte des fichiers d'une version plus récente de l'application : ce serveur travaille dans son
+ * dossier par défaut. Le texte du serveur, dit tel quel.
+ */
+function FormatNotice({ state }: { state: Replay3DDesktopState | undefined }) {
+  if (!state?.format_notice) return null
+  return (
+    <p role="status" className="text-xs text-warning" data-testid="replay3d-format-notice">
+      {state.format_notice}
     </p>
   )
 }

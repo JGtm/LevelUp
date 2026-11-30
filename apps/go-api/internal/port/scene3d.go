@@ -57,6 +57,15 @@ type Scene3DOpener func(ctx context.Context, at Scene3DPlacement) (Scene3D, erro
 // change pas : il se consulte aussi sur un serveur compilé sans la scène.
 type Scene3DPresence func(dataDir string) (held bool, err error)
 
+// Scene3DFormatRead lit le tampon de format du dossier des fichiers 3D dataDir : le format le plus récent qu'un serveur
+// y ait posé, found faux quand il n'y en a pas. Un tampon illisible est une erreur, que l'appelant traite en absent.
+// Son adaptateur est `scene3d.ReadFormat`.
+type Scene3DFormatRead func(dataDir string) (f domain.Replay3DFormat, found bool, err error)
+
+// Scene3DFormatRaise porte le tampon de format du dossier dataDir au format f s'il manque, est illisible ou annonce
+// un format plus ancien ; il ne touche à rien sinon. Son adaptateur est `scene3d.RaiseFormat`.
+type Scene3DFormatRaise func(ctx context.Context, dataDir string, f domain.Replay3DFormat) (wrote bool, err error)
+
 // Replay3DService tient la scène du rejeu 3D : son ouverture selon le réglage « Rejeu 3D », son service
 // HTTP et la préparation de ses bibliothèques.
 type Replay3DService interface {

@@ -78,3 +78,7 @@ en = "{size} freed."
 [replay3d.purge.nothing]
 fr = "Plus aucune carte à supprimer."
 en = "No map left to delete."
+
+[replay3d.format_fallback]
+fr = "Le dossier des fichiers 3D choisi ({chosen}) contient des fichiers d'une version plus récente de LevelUp. Cette version travaille dans son dossier par défaut ({dir}) pour ne pas les reconstruire."
+en = "The 3D files folder you chose ({chosen}) holds files from a newer version of LevelUp. This version works in its default folder ({dir}) so it does not rebuild them."
