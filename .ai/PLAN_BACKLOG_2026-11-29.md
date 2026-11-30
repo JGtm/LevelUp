@@ -403,10 +403,13 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F7 — tirs (D-10)
 
-- [ ] F7.1 (M) Causes des écarts de tirs entre le film et l'API (bilan par joueur, `shotStats.coverage`) dans l'annexe ; aucune
+- [x] F7.1 (M) Causes des écarts de tirs entre le film et l'API (bilan par joueur, `shotStats.coverage`) dans l'annexe ; aucune
       règle de tir changée. La part des joueurs à lecture suffisante est déjà recomptée après la régénération du 24 novembre :
       57,63 % contre 46,12 % (`.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md:109`, recontrôlé) ; recompte
       sur le parc v1.7.0 après G.6.
+      Annexe `.ai/annexes_backlog_1129/f7_tirs_v171.md` : 57,53 % de joueurs à lecture suffisante sur le parc v1.7.1 (57,63 %
+      avant), tirs inchangés ; causes classées (couverture sous 0,7 : 20,6 % ; doublons : 13,7 % ; lecture arrêtée des
+      builds 1.8 à 1.10 : 7,4 %) ; le mode pèse plus que le build (Super Fiesta et Grande bataille) ; causes par arme déduites.
 - [!] F7.2 (sans objet, étape 0 recontrôlée : les deux replis ne sont plus au registre de la brique, leurs constantes
       exportées sont dépréciées, `decfilm/replis_obsoletes.go:19-21` ; les retirer est un changement cassant, réservé à une
       v2 (ADR 0043) ; G.3 n'attend donc plus le décodeur) Les deux replis de précision retirés de la déclaration.
@@ -492,8 +495,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ## 7. Clôture
 
-- [ ] Z.1 Suite web complète une fois (`npx vitest run`), `go test ./...`, `go test -tags=integration ./...`.
-- [ ] Z.2 Revue finale Fable et deux Sonnet du diff cumulé (skills `adversarial-review` et `levelup-revue`), une ronde ; P0 et
+- [x] Z.1 Suite web complète une fois (`npx vitest run`), `go test ./...`, `go test -tags=integration ./...`.
+- [x] Z.2 Revue finale Fable et deux Sonnet du diff cumulé (skills `adversarial-review` et `levelup-revue`), une ronde ; P0 et
       P1 corrigés, P2 au backlog.
 - [ ] Z.3 Skills `delivery-checklist` et `levelup-livraison` ; CI de la release lue.
 - [ ] Z.4 Backlog (entrées traitées en « Récemment complété ») ; registre des reports ; journal ; gestes de production ;
@@ -759,3 +762,7 @@ piste dont la dépendance est close.
 - 2026-11-30 — C.3 point 3 (appels de peinture par image en lecture) : `[~]` couvert par `ReplayCanvas.sceneStable.test.tsx`
   et `useSceneLayers.test.tsx` (0 scène neuve sur 10 rendus ; un calque dont le peintre change donne une scène neuve) ;
   la fluidité en lecture reste à l'artefact des vérifications. G.1b `[!]` (décision écrite sous l'item).
+- 2026-11-30 — F7.1 close (annexe des tirs) ; Z.1 close (`go test ./...`, `-tags=integration ./...`, vitest complet :
+  seul rouge, le test de l'ouvrier réel, corrigé) ; Z.2 close (7 constats P2, 6 corrigés dans `bl29/z2` et `bl29/z3`, 1 au
+  backlog) ; clôture documentaire faite (`cb6d8ea7d3` : 46 entrées closes, 14 ajoutées, 13 reports). Gates finaux sur
+  l'intégration en cours, puis Z.3 et Z.4.
