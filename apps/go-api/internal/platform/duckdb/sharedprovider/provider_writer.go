@@ -38,7 +38,7 @@ func (p *providerImpl) AcquireWriter(ctx context.Context) (*WriterHandle, error)
 
 	swapStart := time.Now()
 
-	if err := p.gateToDraining(); err != nil {
+	if err := p.gateToDraining(ctx); err != nil {
 		lease.Release()
 		return nil, err
 	}
@@ -126,10 +126,14 @@ func (p *providerImpl) logSwapPhase(ctx context.Context, msg string, d time.Dura
 	slog.DebugContext(ctx, msg, attrs...)
 }
 
-// gateToDraining transitionne l'état RO → Draining sous p.mu pour gater
-// les nouveaux Get(). Retourne ErrProviderClosed si une race avec Close()
-// a été détectée. Phase 1 de AcquireWriter.
-func (p *providerImpl) gateToDraining() error {
+// gateToDraining laisse d'abord passer les lectures en attente (accorderTourAuxLecteurs), puis
+// transitionne l'état RO → Draining sous p.mu pour gater les nouveaux Get(). Retourne
+// ErrProviderClosed si une race avec Close() a été détectée, l'erreur de ctx s'il est annulé
+// pendant le tour des lecteurs. Phase 1 de AcquireWriter.
+func (p *providerImpl) gateToDraining(ctx context.Context) error {
+	if err := p.accorderTourAuxLecteurs(ctx); err != nil {
+		return err
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	prev := State(p.state.Load())
