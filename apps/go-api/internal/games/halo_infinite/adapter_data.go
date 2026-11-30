@@ -257,6 +257,8 @@ func fallbackCapabilities() games.CapabilityMap {
 		// au catalogue genere des zones. Gouverne le rattrapage au fetch de film et la commande
 		// backfill-map-callouts (cf. capabilities.toml).
 		games.CapMapForgeCallouts: games.CapSupported,
+		// Les temps forts du match (cf. capabilities.toml).
+		games.CapHighlights: games.CapSupported,
 	}
 }
 

@@ -227,3 +227,9 @@ schema_version = 1
 # ABSENTE pour Halo 5 : pas de variante .mvar dans ce format — silence propre.
 # Clé FINE, distincte de film.replay_artifact : les zones viennent de la carte, pas du film.
 "map.forge_callouts"     = "supported"
+
+# highlights — les temps forts d'un match (épisodes saillants repérés par le détecteur).
+# Halo 5 : clé ABSENTE (aucun détecteur branché sur son format), donc refus propre
+# (ErrCapabilityNotSupported côté appelant), pas une dégradation.
+# Clé FINE : elle gouverne la production des temps forts, rien d'autre.
+"highlights"             = "supported"

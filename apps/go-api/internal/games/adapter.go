@@ -345,6 +345,12 @@ const (
 	// ⚠ Clé FINE, distincte de `film.replay_artifact` : les zones ne viennent pas du film mais
 	// de la carte, et elles servent aussi l'onglet Tactique. Ne pas l'élargir.
 	CapMapForgeCallouts CapabilityKey = "map.forge_callouts"
+
+	// CapHighlights : les temps forts d'un match (épisodes saillants repérés par le détecteur).
+	// Halo Infinite : supported. Halo 5 : ABSENTE, aucun détecteur branché sur son format.
+	//
+	// Clé FINE : elle gouverne la production des temps forts, rien d'autre. Ne pas l'élargir.
+	CapHighlights CapabilityKey = "highlights"
 )
 
 // CapabilityMap décrit l'état des capabilities produit d'un adapter à un instant T.
