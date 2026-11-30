@@ -178,5 +178,8 @@ computed once, at sync, on the estimate, and never again when the replay brought
   keeps the stored value: both are the formula of the sync, unchanged.
 - A replay publication that changes a time played after the notes were computed makes them stale; they are replayed
   once, at the end of the player's next sync (D-9), not at the publication itself.
+  Amendment (2026-11-30): the post-sync that reads this mark now also stores the scoring revision, and the startup pass
+  defers its own notes step when a cycle of the player is in flight, so a startup that changes both a formula and a
+  time played runs one full recomputation instead of two (ADR 0047, amendment 2026-11-30).
 - A WAL batch written by an older binary and replayed after the upgrade inserts a kickoff without its source; the next
   revision change or `levelup backfill-kickoff` fills it.

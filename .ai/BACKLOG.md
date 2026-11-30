@@ -18,7 +18,7 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 32 entrées (13 en section 1, 2 en section 2, 8 en section 3, 9 en section 4), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 32 entrées (13 en section 1, 2 en section 2, 8 en section 3, 9 en section 4), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (37 entrées).
 
 ---
 
@@ -228,7 +228,7 @@ Dans environ 1 % des éliminations, présentes dans 9 matchs sur 29 d'un échant
 
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (9)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (14)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
@@ -340,6 +340,51 @@ explicite d'inventer le schéma par analogie.
 Ces traits doivent être calculés à la cuisson, à partir du maillage de navigation : nouvelle version de la brique `halo-infinite-map-images` (tag posé sur son dépôt dédié), montée du `require` dans LevelUp, puis nouvelle cuisson des reliefs du parc. Crédit à Den à conserver.
 
 **Pour reprendre :** après la sortie de la 8.3.0. **Effort : à estimer. Priorité : à décider par le user.**
+
+---
+
+### [sync/bureau] Verrou d'écriture de la base du joueur tenu d'un seul tenant
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Le recalcul des notes (environ 2 minutes) puis le post-sync (environ 10 minutes) tiennent le verrou d'écriture de la base du joueur d'un seul tenant : pendant ce temps, la persistance des matchs du cycle échoue (6 lots le 2026-11-30, repris par le journal de reprise), et les défis et le passe de combat de l'accueil ne s'écrivent pas. Lot suivant décidé par le user, sur sa propre branche, qui commence par un diagnostic sur pièces. Lié : le verrou d'écriture `dblease` attend par essais toutes les 5 ms, si bien que l'écrivain qui reprend tout de suite passe devant ceux qui attendent (file de persistance bloquée 60 s, balayage des noms en échec).
+
+---
+
+### [rejeu 2D] Rejeux 2D partagés entre le développement et l'app de bureau, rangés par version
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Décidé par le user le 2026-11-30 (« Oui »), à faire après le lot du verrou de la base du joueur, avec un plan présenté avant de coder. Constat vérifié : un même match fabriqué par l'app de bureau et par le serveur de développement, à la même version, donne un rejeu identique octet pour octet (seule la fiche `.meta` diffère). Gain : la régénération complète du parc au bureau à chaque release. Contrainte : un dossier commun sans clé de version ferait s'écraser deux versions différentes. Ranger par empreinte des versions de couches (fiche `.meta`), nettoyer les versions que plus personne n'utilise, et relire la règle « une régénération du parc par version ». Les films sont déjà partagés (dossier d'archive commun, réglage `film_archive_dir`, depuis le 2026-11-30).
+
+---
+
+### [sync/bureau] « Halo tourne sur ce PC » déclenche la vérification rapide des nouveaux matchs
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Chantier à part, décidé par le user le 2026-11-30. Aujourd'hui, la détection du jeu au bureau sert seulement à mettre en pause les tâches lourdes et à synchroniser à la fermeture du jeu. Le suivi de présence d'origine (présence Xbox toutes les 10 s, puis historique des matchs toutes les 30 s tant que le joueur est en jeu) est désactivé par défaut partout. Idée : quand le jeu tourne sur le poste, lancer la même vérification toutes les 30 s, sans passer par la présence Xbox, pour que les matchs arrivent en 30 à 60 s (délai de l'API Halo). Ne couvre que le joueur du poste ; la présence reste utile pour les autres joueurs suivis. Question ouverte au user : activer aussi le suivi de présence par défaut au bureau.
+
+---
+
+### [rejeu 3D/sync] Savoir qu'un match commence, et sur quelle carte, pour préparer la carte 3D pendant le match
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Chantier à part, décidé par le user le 2026-11-30. Aujourd'hui LevelUp ne le sait pas : la présence Xbox telle qu'elle est lue (`internal/presence`) ne retient que en ligne, titre, actif. Pistes à vérifier : (a) le texte de présence du Xbox Live (ce que les amis voient), peut-être porteur du mode et de la carte : enregistrer une réponse brute pendant un match ; (b) sur le poste, les fichiers que le jeu charge au lancement d'une carte (plus fragile). Usage : construire la carte 3D (600 à 900 Mo) pendant la partie pour qu'elle soit prête à la fin. À trancher avec le chantier 3D : pendant une partie, les tâches lourdes sont mises en pause ; la construction d'une carte en fait-elle partie ?
+
+---
+
+### [lecture/serveur] Découvertes du lot « lectures pendant le rattrapage »
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Découvertes du lot, à traiter une par une :
+
+- budget de lecture de 3 s compté par lecture et non par requête : une page qui enchaîne 5 lectures peut attendre 5 fois 3 s avant d'échouer ;
+- premier essai du rattrapage du coup d'envoi refusé au démarrage, parce qu'une référence de lecture tenue hors du fournisseur a fait refuser l'ouverture en écriture (le fournisseur est resté une seconde en erreur) ;
+- recalcul complet des notes à chaque cycle qui publie un rejeu, tant que le parc de rejeux se construit par tranches ;
+- niveau ERREUR pour une base occupée dans `service/replay_generation_service.go`, alors que le handler écrit un avertissement pour la même cause ;
+- côté web, l'accueil, les tuiles, la tactique et les réglages posent leur propre intervalle de rechargement et ne profitent pas du nouvel essai toutes les 5 s sur base occupée ; l'accueil a ses propres codes `home_page_db_busy` et `home_page_db_recovering` ;
+- « Chargement… » écrit en dur en français dans `features/squad/SquadLayout.tsx` ;
+- vue d'un match : une page déjà chargée est remplacée par l'erreur, ou par « Données en cours de mise à jour », quand un rechargement échoue (comportement antérieur) ;
+- un joueur sans révision des notes rangée compte comme périmé : son premier post-sync rejoue tout une fois ;
+- le report du recalcul de démarrage ne voit pas un cycle de l'auto-sync qui n'a pas encore ouvert sa liste de joueurs (premier tick au plus tôt 5 s après le démarrage) : deux recalculs restent alors possibles.
 
 ---
 

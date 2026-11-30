@@ -403,12 +403,13 @@ performance se classent contre l'historique et le LUSR est une chaîne : chantie
 
 | Fichier | Changement |
 |---|---|
-| `apps/go-api/internal/sync/engine_postsync_scoring_replay.go` (nouveau) | Reçoit l'étape 1.585 déplacée depuis `engine_postsync_scoring.go` (495 lignes, au seuil), plus le déclenchement sur révision et le rangement de la révision. |
+| `apps/go-api/internal/sync/lusr_full_recompute.go` | Reçoit l'étape 1.585 déplacée depuis `engine_postsync_scoring.go` (495 lignes, au seuil), plus le déclenchement sur révision et le rangement de la révision. Pas de fichier neuf : plafond de fichiers du paquet `sync` (garde-rail `TestSyncRootPackageFrozen`). |
 | `apps/go-api/internal/sync/engine_postsync_scoring.go` | Perd le bloc 1.585 (lignes 390 à 495). |
 | `apps/go-api/internal/sync/engine_postsync.go` (459 lignes) | Pré-contrôle : révision différente comptée. |
 | `apps/go-api/internal/port/scoring_revision.go` | `SyncInFlight`. |
 | `apps/go-api/internal/service/scoringrevision/service.go` | Issue « différée », compteur, journal. |
 | `apps/go-api/internal/api/wire/registry_scoring_revision.go` | Câblage de `SyncInFlight`. |
+| `apps/go-api/cmd/server/boot_crons.go`, `apps/go-api/internal/scheduler/auto_sync_inflight.go` | Le passage de démarrage reçoit le gate et la méthode `CycleEnVol` de `AutoSyncScheduler` (cycles de l'auto-sync vus même sans watcher). |
 | `docs/adr/0047-scoring-revision-replay.md`, `docs/adr/0050-match-kickoff-single-resolution.md` | Amendements datés (EN). |
 
 Aucune formule ne change : `PerformanceScoreRev` et `LUSRRev` ne bougent pas.
@@ -473,12 +474,12 @@ une révision, ouvrir la vue d'un match pendant le recalcul ; elle se charge, ou
 
 ## Statut des items
 
-- [ ] E0 témoins avant
-- [ ] E1 item 1
-- [ ] E2 items 2 (serveur) et 3
-- [ ] E3 item 2 (web)
-- [ ] E4 item 4
-- [ ] E5 intégration, ADR, journal, backlog
+- [~] E0 témoins avant : faits par chaque piste, sorties dans le scratchpad du pilote
+- [x] E1 item 1 : `7271e43135` (fusion `a2212e5050`)
+- [x] E2 items 2 (serveur) et 3 : `696f7ebe4e` (fusion `24ba8b9d51`)
+- [x] E3 item 2 (web) : `b3e748d86d` (fusion `200f246020`)
+- [x] E4 item 4 : `616a59886d`, `1747c6ace0` et `c4d84a3e19` (fusion `48e973d838`)
+- [x] E5 intégration, ADR, journal, backlog : documentation seulement (amendements des ADR 0016, 0047 et 0050, entrée du journal, découvertes) ; gates d'intégration : voir le journal
 - [ ] E6 revue adversariale
 
 ## Découvertes hors périmètre (à noter dans `.ai/BACKLOG.md` à l'étape E5, ne pas traiter ici)
@@ -497,6 +498,8 @@ une révision, ouvrir la vue d'un match pendant le recalcul ; elle se charge, ou
    tranches (budget de passe épuisé le 2026-11-30), chaque cycle suivant peut relancer 2 minutes de rafales.
 6. **Niveau ERREUR pour une base occupée** dans `replay_generation_service.go:110`, alors que le handler écrit un
    avertissement pour la même cause.
+
+Reportées au backlog le 2026-11-30 (section 4).
 
 ## Décisions (tranchées par le pilote le 2026-11-30, sur le feu vert de l'utilisateur au lot)
 
