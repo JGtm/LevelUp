@@ -431,7 +431,7 @@ func (h *hosted) currentRun() runInfo {
 	return runInfo{started: h.active.started, match: h.active.info}
 }
 
-// setActiveInfo range ce que le registre dit du match de la demande en cours, et le garde pour la page des travaux.
+// setActiveInfo range ce que le registre dit du match de la demande en cours, et le garde pour la page des tâches.
 func (h *hosted) setActiveInfo(info matchInfo) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

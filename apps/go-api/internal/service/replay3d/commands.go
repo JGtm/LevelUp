@@ -248,7 +248,7 @@ func (h *hosted) trimAutoLocked(maxAuto int) int {
 }
 
 // DesktopState rend l'état d'ensemble pour l'onglet Jeux : le nombre de demandes en file, la place occupée, le plafond,
-// l'espace libre, l'état des bibliothèques et le détail des travaux (jobs.go). Sans scène ouverte, seuls le plafond et
+// l'espace libre, l'état des bibliothèques et le détail des tâches (jobs.go). Sans scène ouverte, seuls le plafond et
 // l'espace du dossier par défaut se lisent.
 func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState, error) {
 	loc := i18n.FromContext(ctx)

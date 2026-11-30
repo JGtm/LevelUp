@@ -74,7 +74,7 @@ type hosted struct {
 	seq        int64
 	index      map[string]*indexMatch
 	endedTried map[string]bool // dates de fin déjà demandées au registre dans ce processus
-	// meta : ce que le registre dit des matchs vus par la page des travaux (par identifiant complet) ; metaTried : les
+	// meta : ce que le registre dit des matchs vus par la page des tâches (par identifiant complet) ; metaTried : les
 	// matchs dont la lecture a déjà été tentée dans ce processus, qu'elle ait réussi ou non.
 	meta       map[string]matchInfo
 	metaTried  map[string]bool

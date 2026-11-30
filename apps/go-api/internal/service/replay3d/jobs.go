@@ -1,6 +1,6 @@
 package replay3d
 
-// jobs.go — la page « Travaux » de l'administration : le détail de la préparation (en cours, file ordonnée, échecs
+// jobs.go — la page « Tâches » de l'administration : le détail de la préparation (en cours, file ordonnée, échecs
 // récents, derniers prêts) que l'état d'ensemble sert, et les commandes de cette page (passer devant, annuler,
 // réessayer, effacer la liste des échecs). Les règles d'ordre sont celles de la file ([replay3dqueue.Order]) ; ce
 // fichier ne décide rien de neuf, il montre ce que la boucle sait et lui passe les ordres du joueur.
@@ -207,7 +207,7 @@ func (s *Service) readMissingMeta(ctx context.Context, h *hosted) {
 	for _, it := range todo {
 		info, err := s.cfg.Prep.MatchInfo(ctx, it.TitleSlug, it.MatchID)
 		if err != nil {
-			slog.WarnContext(ctx, "replay3d: carte et mode du match illisibles pour la page des travaux",
+			slog.WarnContext(ctx, "replay3d: carte et mode du match illisibles pour la page des tâches",
 				"title_slug", it.TitleSlug, "match_id", it.MatchID, "err", err)
 			continue
 		}

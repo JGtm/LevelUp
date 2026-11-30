@@ -32,7 +32,7 @@ type controle3D struct {
 	purged   domain.Replay3DPurgeRequest
 	purgeRes domain.Replay3DPurgeResult
 
-	// Commandes des travaux : ce que le port a reçu.
+	// Commandes des tâches : ce que le port a reçu.
 	promoted     domain.Replay3DJobRef
 	cancelledJob domain.Replay3DJobRef
 	retried      *domain.Replay3DJobRef
@@ -237,8 +237,8 @@ func TestDesktopReplay3D_EtatEtLiberation(t *testing.T) {
 	}
 }
 
-// Les quatre commandes de la page « Travaux » transmettent leur corps au port et rendent l'état d'ensemble mis à jour.
-func TestDesktopReplay3D_CommandesDesTravaux(t *testing.T) {
+// Les quatre commandes de la page « Tâches » transmettent leur corps au port et rendent l'état d'ensemble mis à jour.
+func TestDesktopReplay3D_CommandesDesTâches(t *testing.T) {
 	c := &controle3D{desktop: domain.Replay3DDesktopState{
 		Queue:    []domain.Replay3DJobQueued{{Position: 1, Match: domain.Replay3DJobMatch{MatchID: match3D}, Quality: "standard", Requested: true}},
 		Failures: []domain.Replay3DJobFailed{}, Recent: []domain.Replay3DJobDone{}, Maps: []domain.Replay3DMapEntry{},
@@ -268,7 +268,7 @@ func TestDesktopReplay3D_CommandesDesTravaux(t *testing.T) {
 	}
 }
 
-func TestDesktopReplay3D_RefusDesTravaux(t *testing.T) {
+func TestDesktopReplay3D_RefusDesTâches(t *testing.T) {
 	body := `{"title_slug":"halo_infinite","match_id":"` + match3D + `","quality":"standard"}`
 	for _, tc := range []struct {
 		nom    string

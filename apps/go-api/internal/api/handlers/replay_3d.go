@@ -169,7 +169,7 @@ func (h *Replay3DHandler) ref(ctx context.Context, playerSlug, matchID string) (
 }
 
 // refuseReplay3D traduit un refus du service : qualité inconnue (400), match inconnu (404), sans rejeu 2D (409),
-// scène fermée (503), demande des travaux introuvable (404). Toute autre erreur passe par [mapServiceError].
+// scène fermée (503), demande des tâches introuvable (404). Toute autre erreur passe par [mapServiceError].
 func refuseReplay3D(ctx context.Context, err error) error {
 	if mapped, ok := MapCapabilityError(ctx, err, probeReplay3D); ok {
 		return mapped

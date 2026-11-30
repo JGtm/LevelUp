@@ -1,6 +1,6 @@
 package replay3d_test
 
-// prep_jobs_test.go — le détail des travaux que l'état d'ensemble sert à la page « Travaux » (en cours, file ordonnée,
+// prep_jobs_test.go — le détail des tâches que l'état d'ensemble sert à la page « Tâches » (en cours, file ordonnée,
 // échecs récents, derniers prêts) et ses commandes (passer devant, annuler, réessayer, effacer les échecs).
 
 import (

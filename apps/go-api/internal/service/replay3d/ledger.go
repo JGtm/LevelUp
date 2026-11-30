@@ -98,7 +98,7 @@ const (
 // indexMatch est un match enregistré auprès de la scène.
 type indexMatch struct {
 	TitleSlug string `json:"title_slug"`
-	// XUID, MapName, ModeName et PlayedAt sont ce que la page des travaux montre d'un match qui n'est plus en file :
+	// XUID, MapName, ModeName et PlayedAt sont ce que la page des tâches montre d'un match qui n'est plus en file :
 	// notés avec son issue, vides pour un match noté avant eux.
 	XUID       string       `json:"xuid,omitempty"`
 	MapName    string       `json:"map_name,omitempty"`

@@ -1,5 +1,5 @@
 // Package handlers — desktop_replay_3d.go : l'état d'ensemble de la préparation du rejeu 3D, la libération de la
-// place et les commandes de la page « Travaux » de l'administration (application de bureau) :
+// place et les commandes de la page « Tâches » de l'administration (application de bureau) :
 //
 //	GET  /api/v1/desktop/replay-3d/state                 la file, la place occupée, le plafond, l'espace libre, les bibliothèques
 //	POST /api/v1/desktop/replay-3d/purge                 « Libérer l'espace » : une carte, un match, ou les cartes les plus anciennes
@@ -8,7 +8,7 @@
 //	POST /api/v1/desktop/replay-3d/jobs/retry            réessayer un échec, ou tous les échecs réessayables
 //	POST /api/v1/desktop/replay-3d/jobs/clear-failures   effacer la liste des échecs récents
 //
-// L'état d'ensemble porte aussi le détail des travaux (en cours, file ordonnée, échecs récents, derniers prêts) ; les
+// L'état d'ensemble porte aussi le détail des tâches (en cours, file ordonnée, échecs récents, derniers prêts) ; les
 // quatre commandes de la page rendent l'état mis à jour. Les routes ne sont montées que sous la capacité
 // UseGameInstall et exigent le cookie de la coquille (garde racine). La libération est une commande de l'utilisateur :
 // le serveur ne retire jamais de lui-même autre chose que ce que le plafond du cache lui fait retirer.
@@ -25,7 +25,7 @@ import (
 	"levelup/go-api/internal/port"
 )
 
-// DesktopReplay3DHandler sert l'état d'ensemble, la libération de la place et les commandes des travaux.
+// DesktopReplay3DHandler sert l'état d'ensemble, la libération de la place et les commandes des tâches.
 type DesktopReplay3DHandler struct {
 	control port.Replay3DControl
 }

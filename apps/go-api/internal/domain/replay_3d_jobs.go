@@ -1,6 +1,6 @@
 package domain
 
-// replay_3d_jobs.go — le détail de la préparation du rejeu 3D que l'état d'ensemble sert à la page « Travaux » de
+// replay_3d_jobs.go — le détail de la préparation du rejeu 3D que l'état d'ensemble sert à la page « Tâches » de
 // l'administration : la préparation en cours, la file ordonnée, les échecs récents et les derniers rejeux prêts,
 // et les références que les commandes de cette page reçoivent. Les textes (`message`) sont résolus dans la
 // langue de la requête (catalogue `replay3d.*`) ; les codes restent ceux que le web branche.
