@@ -5,7 +5,7 @@ import type { ChatterLine } from '../model/chatterLines'
 import type { CanvasView } from '../model/replayView'
 import { recordingContext, type CanvasOp } from '../test/recordingContext'
 import { chatterSources, drawBubbles, drawSoloIcons, RETREAT_ALPHA, type ChatterSourceInput } from './chatterLayer'
-import { fontOf, wrapInk } from './textInk'
+import { capHeightOf, fontOf, inkOf, wrapInk } from './textInk'
 import { solveWritings, writingsOf, type BoardLayout, type BubbleSource } from './writingBoard'
 import type { PlateInk } from './writingPaint'
 
@@ -75,6 +75,36 @@ describe('wrapInk', () => {
     wrapInk(rec.ctx, fontOf(500, 13), 'Un texte jamais vu auparavant pour la bulle', 100, true)
     expect(first).toBeGreaterThan(0)
     expect(rec.ops.filter((o) => o.op === 'measureText').length).toBe(first)
+  })
+})
+
+describe('textInk — la mesure ne dépend pas de l’état laissé par un autre calque', () => {
+  it('mesure à gauche, ligne de base alphabétique, dans un save/restore', () => {
+    const { ops, ctx } = recordingContext({ charWidth: 6 })
+    inkOf(ctx, fontOf(500, 17), 'Un texte à mesurer')
+    capHeightOf(ctx, fontOf(500, 17))
+    const names = ops.map((o) => o.op)
+    const measures = names.flatMap((n, i) => (n === 'measureText' ? [i] : []))
+    expect(measures.length).toBeGreaterThanOrEqual(2)
+    for (const i of measures) {
+      const before = names.slice(0, i)
+      expect(before.lastIndexOf('save')).toBeGreaterThan(before.lastIndexOf('restore'))
+      expect(ops.slice(before.lastIndexOf('save'), i).map((o) => `${o.op}:${String(o.args[0])}`)).toEqual(
+        expect.arrayContaining(['set textAlign:left', 'set textBaseline:alphabetic']),
+      )
+    }
+    expect(names.filter((n) => n === 'save').length).toBe(names.filter((n) => n === 'restore').length)
+  })
+
+  it('le vidage du cache des coupes d’essai n’emporte pas les mesures des textes écrits', () => {
+    const rec = recordingContext({ charWidth: 6 })
+    const font = fontOf(500, 13)
+    inkOf(rec.ctx, font, 'Nom du joueur')
+    // Beaucoup de textes distincts coupés avec équilibrage : leurs coupes d'essai dépassent la taille du cache des coupes.
+    for (let i = 0; i < 400; i++) wrapInk(rec.ctx, font, `mot${i} alpha beta gamma delta epsilon zeta eta theta iota kappa lambda`, 120, true)
+    const before = rec.ops.filter((o) => o.op === 'measureText').length
+    inkOf(rec.ctx, font, 'Nom du joueur')
+    expect(rec.ops.filter((o) => o.op === 'measureText').length).toBe(before)
   })
 })
 

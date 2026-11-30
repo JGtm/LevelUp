@@ -90,6 +90,7 @@ export function toExplorerRow(m: SessionDetailMatchRow, withFriends: boolean): E
     start_time: m.start_time,
     start_time_label: '',
     map_ui: m.map_name ?? '',
+    map_thumb_url: m.map_thumb_url,
     mode_ui: m.mode_ui || m.pair_name || '',
     playlist_label: m.playlist_name ?? '',
     outcome_code: m.outcome ?? 4,

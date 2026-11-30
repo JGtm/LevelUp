@@ -705,6 +705,24 @@ Réglages Discord sans interrupteur web : relais du coach, rejeu prêt, reconnex
 | 2026-07-17 | **[sécurité] BOLA acteur prestige clos** — 14 routes non-squad réconcilient l'acteur body/query avec la session (`authorizeActor`, 403 `player_forbidden`), garde-rail AST structurel anti-régression, tests 403+verts par endpoint. Commit `b8e97cb43`. Résiduel objet-level → item backlog. |
 | 2026-07-17 | **[coach/prestige] V2.1 + V3 livrés** — colonne `source` (challenge + prestige_telemetry, migration `prestige_add_source_columns_v1`), source renseignée aux 4 origines (coach/user/pilot_mode/preset), endpoint diag `GET /_diag/prestige/telemetry/{slug}` ; analyseur `cmd/prestige-tuning-analyze` (recommandations grammaire, seuils 30 %/50, validation manuelle) ; canal Discord webhook pour notifications coach (opt-in `discord_notify_coach`, OFF par défaut, best-effort). Commits `709bac9ad`, `7fa643699`, `02797d4cb`, `2f30e180d`. |
 
+## 2026-11-29 — Découvertes du chantier de l'en-tête du match (notées, non traitées)
+
+Plan : `.ai/PLAN_ENTETE_MATCH_2026-11-29.md`, section « Découvertes ».
+
+- **Téléchargement d'une image de carte non borné en mémoire** : `DownloadBlob` de la brique `halo-api`
+  (`infinite/blob.go:123`) lit tout le corps par `io.ReadAll` ; le plafond de 16 Mo de
+  `apps/go-api/internal/assets/fetcher_discovery_map_variants.go` ne se vérifie qu'après. Correctif : une
+  limite de lecture passée à la brique (nouvelle version mineure) ou un `io.LimitReader` côté appelant.
+- **`AlertDialog` sans portail** (`apps/web/src/components/ui/alert-dialog.tsx`) : rendu sur place en
+  `fixed` ; sous un ancêtre `inert`, transformé ou masqué il disparaît (corrigé pour l'en-tête du match par
+  un portail local). Ses `id` fixes (`alert-dialog-title`, `alert-dialog-description`) se dupliquent si
+  deux dialogues sont ouverts.
+- **`apps/go-api/internal/assets/wire.go`** avale une erreur (`_ = err`) à la création de la table d'index.
+- **`apps/web/e2e/match-view-combat.spec.ts`** cherche encore un onglet « Combat » (périmé).
+- **Clé i18n `match_view.header.outcome_label`** apparemment sans lecteur.
+- **Barre de l'Escouade** : `SquadLayout.tsx` et `SquadFilterBar.tsx` portent `data-squad-filter-bar` pour
+  que le hook de mesure retrouve la barre ; plus simple si la barre donnait sa mesure elle-même.
+
 ## 2026-11-23 — Découvertes du plan du backlog des 17 et 18 novembre (notées, non traitées)
 
 Source : journal du plan `.ai/V8.3/PLAN_BACKLOG_2026-11-18.md`, section « Découvertes ».

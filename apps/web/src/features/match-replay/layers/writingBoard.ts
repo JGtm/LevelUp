@@ -30,9 +30,10 @@ import {
   type LayoutBubble,
   type LayoutLabel,
   type LayoutName,
+  type NamePlaced,
 } from '../model/writingsLayout'
 import type { PixelRect } from '@/lib/replay/roundedRect'
-import type { Box, PlacementMemory } from '../model/writingsPlacement'
+import { createPlacementMemory, resetPlacementMemory, type Box, type PlacementMemory } from '../model/writingsPlacement'
 
 /** Un pion dessiné cette image : sa zone interdite aux écrits. `edge` = bord extérieur de tout ce qu'il dessine. */
 export interface PawnMark {
@@ -80,6 +81,8 @@ export interface PlacedName {
   draw: NameDraw
   text: string
   rect: PixelRect
+  /** Opacité du fondu d'un nom qui apparaît ou disparaît faute de place (1 au repos). */
+  alpha: number
 }
 
 export interface PlacedBubble {
@@ -127,6 +130,10 @@ export interface WritingBoard {
   names: NameDraw[]
   /** Les étiquettes de flèche de bord : leur place est fixe (centrées sur leur ancre). */
   edgeLabels: NameDraw[]
+  /** Le fondu de chaque nom connu : son opacité, et son dernier dessin pour le laisser s'éteindre. */
+  fades: Map<string, NameFade>
+  /** L'image de la dernière résolution : un saut dans le film remet la mémoire à zéro. */
+  lastFrame: number | null
   labels: LabelDraw[]
   obstacles: Box[]
   memory: PlacementMemory
@@ -149,9 +156,11 @@ function createBoard(): WritingBoard {
     pawns: [],
     names: [],
     edgeLabels: [],
+    fades: new Map(),
+    lastFrame: null,
     labels: [],
     obstacles: [],
-    memory: new Map(),
+    memory: createPlacementMemory(),
     layout: null,
     begin() {
       board.pawns.length = 0
@@ -190,12 +199,30 @@ export function writingsOf(ctx: object): WritingBoard {
   return b
 }
 
-/** La taille et la densité de la toile pour laquelle on résout. */
+/** Le fondu d'un nom : son opacité et, tant qu'il s'éteint, le dessin qu'on laisse. */
+interface NameFade {
+  alpha: number
+  last: { draw: NameDraw; text: string; rect: PixelRect } | null
+}
+
+/** La taille et la densité de la toile pour laquelle on résout, et l'image du film. */
 export interface BoardFrame {
   width: number
   height: number
   k: number
+  /** L'image du film : un saut de plus de `JUMP_MS` de film repart de zéro (places, états de nom, fondus). Absent = aucune détection. */
+  frame?: number
+  /** La durée d'une image du film (ms), pour mesurer un saut ; 100 par défaut. */
+  frameMs?: number
+  /** Mouvement réduit : un nom apparaît et disparaît sans fondu. */
+  reducedMotion?: boolean
 }
+
+/** Un saut de plus de cette durée de film (ms) n'est pas une lecture continue : mémoire des places, états de nom et fondus repartent de zéro. */
+const JUMP_MS = 600
+const DEFAULT_FRAME_MS = 100
+/** Un fondu dure autant d'images dessinées (environ 130 ms à 60 images par seconde). */
+const FADE_DRAWS = 8
 
 /** Ce que les hooks ajoutent aux dépôts des pions : les bulles vivantes et le frag mis en valeur. */
 export interface WritingSources {
@@ -246,7 +273,7 @@ function edgeLabelBoxes(ctx: CanvasRenderingContext2D, board: WritingBoard, k: n
   return board.edgeLabels.map((draw) => {
     const w = nameWidth(ctx, draw, draw.text) + c.halo * k
     const h = c.height * k
-    return { draw, text: draw.text, rect: { x: draw.x - w / 2, y: draw.y - h / 2, w, h } }
+    return { draw, text: draw.text, rect: { x: draw.x - w / 2, y: draw.y - h / 2, w, h }, alpha: 1 }
   })
 }
 
@@ -311,6 +338,13 @@ export function solveWritings(
   sources: WritingSources,
 ): BoardLayout {
   const k = f.k
+  if (f.frame !== undefined) {
+    if (board.lastFrame !== null && Math.abs(f.frame - board.lastFrame) * (f.frameMs ?? DEFAULT_FRAME_MS) > JUMP_MS) {
+      resetPlacementMemory(board.memory)
+      board.fades.clear()
+    }
+    board.lastFrame = f.frame
+  }
   const defaultEdge = markerOuterEdge(0) * k
   const edge = edgeLabelBoxes(ctx, board, k)
   const bubbleFonts = sources.bubbles.map((b) => bubbleLayout(ctx, b, edgeOfSlot(board.pawns, b.slot, defaultEdge), f))
@@ -333,10 +367,7 @@ export function solveWritings(
   )
 
   const layout: BoardLayout = { names: [...edge], bubbles: [], plates: [], brackets: [], labels: [], focusActive: actors.length > 0 }
-  board.names.forEach((draw, i) => {
-    const p = res.names[i]
-    if (p) layout.names.push({ draw, text: nameTexts(draw.text)[p.variant], rect: p.rect })
-  })
+  fadeNames(board, res.names, layout.names, f.reducedMotion ?? false)
   sources.bubbles.forEach((source, i) => {
     const p = res.bubbles[i]
     if (!p) return
@@ -358,8 +389,38 @@ export function solveWritings(
   return layout
 }
 
+/**
+ * fadeNames range les noms posés avec leur fondu : un nom qui REVIENT (il était masqué faute de place) monte de 0 à 1, un nom
+ * qui disparaît s'éteint à sa dernière place, un nom vu pour la première fois est plein tout de suite. Au mouvement réduit,
+ * chaque changement est immédiat. Les noms qui ne sont plus déposés (le joueur est parti) sont oubliés.
+ */
+function fadeNames(board: WritingBoard, placed: readonly (NamePlaced | null)[], out: PlacedName[], reduced: boolean): void {
+  const step = reduced ? 1 : 1 / FADE_DRAWS
+  const kept = new Set<string>()
+  board.names.forEach((draw, i) => {
+    kept.add(draw.key)
+    const p = placed[i]
+    let fade = board.fades.get(draw.key)
+    if (p) {
+      const text = nameTexts(draw.text)[p.variant]
+      const alpha = fade ? Math.min(1, fade.alpha + step) : 1
+      fade = { alpha, last: { draw, text, rect: p.rect } }
+      board.fades.set(draw.key, fade)
+      out.push({ draw, text, rect: p.rect, alpha })
+      return
+    }
+    if (!fade) {
+      board.fades.set(draw.key, { alpha: 0, last: null })
+      return
+    }
+    fade.alpha = Math.max(0, fade.alpha - step)
+    if (fade.alpha > 0 && fade.last) out.push({ ...fade.last, alpha: fade.alpha })
+  })
+  for (const key of board.fades.keys()) if (!kept.has(key)) board.fades.delete(key)
+}
+
 /** drawWrittenNames écrit les noms (et les étiquettes de flèche de bord) puis les libellés de l'image, chacun à la place que la résolution lui a trouvée. */
 export function drawWrittenNames(ctx: CanvasRenderingContext2D, layout: BoardLayout): void {
-  for (const n of layout.names) drawPlacedName(ctx, n.draw, n.text, n.rect)
+  for (const n of layout.names) drawPlacedName(ctx, n.draw, n.text, n.rect, n.alpha)
   for (const l of layout.labels) drawPlacedLabel(ctx, l)
 }

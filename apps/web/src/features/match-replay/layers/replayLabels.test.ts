@@ -51,7 +51,7 @@ describe('un nom sans titre', () => {
   it('s’écrit centré sous le pion, par son encre, sans poser d’image', () => {
     const ops = peint('Brasier')
     expect(de(ops, 'drawImage')).toEqual([])
-    expect(ops.filter((o) => o.op === 'set textAlign').map((o) => o.args[0])).toEqual(['left'])
+    expect(new Set(ops.filter((o) => o.op === 'set textAlign').map((o) => o.args[0]))).toEqual(new Set(['left']))
     const nom = de(ops, 'fillText')[0]
     expect(nom.args[0]).toBe('Brasier')
     expect((nom.args[1] as number) + ('Brasier'.length * CHAR) / 2).toBeCloseTo(C.x, 6)
@@ -72,6 +72,14 @@ describe('un nom sans titre', () => {
   it('un nom long a une variante abrégée, un nom court n’en a pas', () => {
     expect(nameTexts('Brasier')).toEqual(['Brasier'])
     expect(nameTexts('Joueur Longueur')).toEqual(['Joueur Longueur', 'Joue…eur'])
+  })
+
+  it('l’abréviation coupe par points de code : jamais au milieu d’un caractère hors du plan de base', () => {
+    const nom = '𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝'
+    const [complet, court] = nameTexts(nom)
+    expect(complet).toBe(nom)
+    expect(Array.from(court)).toHaveLength(8)
+    expect(court).not.toMatch(/[�-�](?![�-�])|(?<![�-�])[�-�]/)
   })
 })
 

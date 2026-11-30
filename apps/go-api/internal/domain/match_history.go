@@ -139,6 +139,7 @@ type MatchHistoryRow struct {
 	MapUI                    *string  `json:"map_ui"`
 	ModeUI                   *string  `json:"mode_ui"`
 	PlaylistLabel            *string  `json:"playlist_label"`
+	MapThumbURL              *string  `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
 	TeamMMR                  *float64 `json:"team_mmr"`
 	EnemyMMR                 *float64 `json:"enemy_mmr"`
 	DeltaMMR                 *float64 `json:"delta_mmr"`

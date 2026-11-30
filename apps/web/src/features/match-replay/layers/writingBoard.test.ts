@@ -43,12 +43,12 @@ describe('la planche des écrits', () => {
     board.markPawn({ slot: 1, x: 100, y: 100, edge: 5.1 })
     board.addName(name('a', 1, 100, 100))
     solveWritings(ctx, board, FRAME, { bubbles: [], focus: null })
-    expect(board.memory.size).toBeGreaterThan(0)
+    expect(board.memory.spots.size).toBeGreaterThan(0)
     board.begin()
     expect(board.pawns).toHaveLength(0)
     expect(board.names).toHaveLength(0)
     expect(board.layout).toBeNull()
-    expect(board.memory.size).toBeGreaterThan(0)
+    expect(board.memory.spots.size).toBeGreaterThan(0)
   })
 
   it('un nom se pose sous son pion et s’écrit à cette place', () => {
@@ -169,5 +169,75 @@ describe('le coût de la planche sur 24 pions', () => {
       solveWritings(ctx, board, FRAME, sources)
     }
     expect((performance.now() - t0) / runs).toBeLessThan(5)
+  })
+})
+
+describe('le fondu des noms : disparition et retour en douceur, rien au mouvement réduit', () => {
+  const BLOCK = { x: 150, y: 100, w: 300, h: 200 }
+
+  /** Une image : un pion et son nom, éventuellement noyé sous une zone interdite. */
+  function draw(rec: ReturnType<typeof setup>, frame: number, blocked: boolean, reduced = false) {
+    rec.board.begin()
+    rec.board.markPawn({ slot: 1, x: 300, y: 200, edge: 5.1 })
+    rec.board.addName(name('a', 1, 300, 200))
+    if (blocked) rec.board.markObstacle(BLOCK)
+    return solveWritings(rec.ctx, rec.board, { ...FRAME, frame, reducedMotion: reduced }, { bubbles: [], focus: null }).names
+  }
+
+  it('un nom vu pour la première fois est plein tout de suite', () => {
+    const rec = setup()
+    expect(draw(rec, 0, false).map((n) => n.alpha)).toEqual([1])
+  })
+
+  it('un nom qui n’a plus de place s’éteint en 8 images à sa dernière place, puis disparaît', () => {
+    const rec = setup()
+    draw(rec, 0, false)
+    const alphas: number[] = []
+    for (let i = 1; i <= 10; i++) alphas.push(draw(rec, i, true)[0]?.alpha ?? 0)
+    expect(alphas.slice(0, 7).every((a, i) => Math.abs(a - (1 - (i + 1) / 8)) < 1e-9)).toBe(true)
+    expect(alphas.slice(7)).toEqual([0, 0, 0])
+  })
+
+  it('il revient ensuite en fondu, après le délai de retour', () => {
+    const rec = setup()
+    draw(rec, 0, false)
+    for (let i = 1; i <= 12; i++) draw(rec, i, true)
+    const alphas: number[] = []
+    for (let i = 13; i < 13 + 80; i++) {
+      const n = draw(rec, i, false)
+      alphas.push(n[0]?.alpha ?? 0)
+    }
+    const first = alphas.findIndex((a) => a > 0)
+    expect(first).toBeGreaterThanOrEqual(29) // le délai de retour : 30 images
+    expect(alphas[first]).toBeCloseTo(1 / 8, 9)
+    expect(alphas[first + 7]).toBe(1)
+    expect(alphas.slice(first).every((a, i, all) => i === 0 || a >= all[i - 1])).toBe(true)
+  })
+
+  it('au mouvement réduit : disparition et retour sans fondu', () => {
+    const rec = setup()
+    draw(rec, 0, false, true)
+    expect(draw(rec, 1, true, true)).toEqual([])
+    let back = -1
+    for (let i = 2; i < 100 && back < 0; i++) if (draw(rec, i, false, true).length) back = i
+    expect(back).toBeGreaterThan(30)
+    expect(draw(rec, back + 1, false, true)[0].alpha).toBe(1)
+  })
+
+  it('un saut dans le film remet à zéro les états et les fondus : le nom revient tout de suite', () => {
+    const rec = setup()
+    draw(rec, 0, false)
+    for (let i = 1; i <= 12; i++) draw(rec, i, true)
+    expect(draw(rec, 13, true)).toEqual([])
+    expect(draw(rec, 200, false).map((n) => n.alpha)).toEqual([1])
+  })
+
+  it('la planche écrit le nom à l’opacité du fondu', () => {
+    const rec = setup()
+    draw(rec, 0, false)
+    const names = draw(rec, 1, true)
+    rec.ops.length = 0
+    drawWrittenNames(rec.ctx, { names, bubbles: [], plates: [], brackets: [], labels: [], focusActive: false })
+    expect(rec.ops.filter((o) => o.op === 'set globalAlpha').map((o) => o.args[0])).toContain(names[0].alpha)
   })
 })

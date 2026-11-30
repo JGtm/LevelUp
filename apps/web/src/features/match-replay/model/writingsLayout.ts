@@ -21,9 +21,13 @@ import {
   ORDER_CENTER,
   ORDER_NAME,
   placeSlot,
+  MAX_PENALTY,
+  CALM_DRAWS,
+  RETURN_DRAWS,
   RINGS_FAR,
   RINGS_NEAR,
   type Box,
+  type NameState,
   type PlaceState,
   type Placed,
   type PlacementMemory,
@@ -31,6 +35,10 @@ import {
 } from './writingsPlacement'
 
 /** Les cotes des écrits, en pixels d'écran. */
+/** Un nom qu'on n'a pas relu depuis ce nombre d'images repart de l'état complet ; et la borne de la mémoire des noms. */
+const NAME_STALE_TICKS = 12
+const NAME_MEMORY_MAX = 512
+
 export const WRITING_COTES = {
   /** Marge au cadre d'une plaque ou d'une bulle ; d'un nom. */
   margin: 6,
@@ -53,6 +61,8 @@ export const WRITING_COTES = {
 /** Un pion dessiné : de quoi construire sa zone interdite. `edge` = bord extérieur de tout ce qu'il dessine. */
 export interface LayoutPawn extends XY {
   edge: number
+  /** Le slot du joueur : son nom ne compte pas son propre pion comme un voisin. */
+  slot?: number | null
 }
 
 /** Le tueur ou la victime du frag mis en valeur ; `plateW` nul = pas de plaque (nom inconnu). */
@@ -273,39 +283,91 @@ function placePlates(inp: LayoutInput, brackets: Bracket[], st: PlaceState, out:
   })
 }
 
-function placeNames(
-  names: readonly LayoutName[],
-  want: (n: LayoutName) => boolean,
-  inp: LayoutInput,
-  st: PlaceState,
-  out: (NamePlaced | null)[],
-): void {
-  const k = inp.k
+function nameSlot(n: LayoutName, variant: number, k: number, self: Box | undefined): Slot {
   const c = WRITING_COTES
-  names.forEach((n, i) => {
-    if (!want(n)) return
-    for (let v = 0; v < n.widths.length; v++) {
-      const slot: Slot = {
-        key: `n:${n.key}:${v}`,
-        ax: n.x,
-        ay: n.y,
-        w: n.widths[v] + c.name.halo * k,
-        h: c.name.height * k,
-        gap: n.gap,
-        diagMin: (c.pawnKeep + 1) * k,
-        margin: c.nameMargin * k,
-        sep: c.nameSep * k,
-        canOmit: true,
-        maxShift: c.nameMaxShift * k,
-        order: ORDER_NAME,
-        rings: RINGS_NEAR,
-      }
-      const res = placeSlot(slot, st)
-      if (!res) continue
-      st.placed.push(res.rect)
-      out[i] = { ...res, variant: v }
-      return
+  return {
+    key: `n:${n.key}:${variant}`,
+    ax: n.x,
+    ay: n.y,
+    w: n.widths[variant] + c.name.halo * k,
+    h: c.name.height * k,
+    gap: n.gap,
+    diagMin: (c.pawnKeep + 1) * k,
+    margin: c.nameMargin * k,
+    sep: c.nameSep * k,
+    canOmit: true,
+    maxShift: c.nameMaxShift * k,
+    order: ORDER_NAME,
+    rings: RINGS_NEAR,
+    self,
+  }
+}
+
+/** La mémoire de l'état d'un nom : neuve pour un nom qu'on n'a pas vu depuis longtemps (état complet par défaut). */
+function nameState(n: LayoutName, mem: PlacementMemory): NameState {
+  const known = mem.names.get(n.key)
+  if (known && mem.tick - known.seen <= NAME_STALE_TICKS) return known
+  if (mem.names.size >= NAME_MEMORY_MAX) mem.names.clear()
+  const fresh: NameState = { state: 0, up: 0, seen: mem.tick, penalty: 0, calm: 0 }
+  mem.names.set(n.key, fresh)
+  return fresh
+}
+
+/**
+ * placeName pose un nom dans l'état qu'il avait (variante complète, abrégée, ou masqué : le dernier état), ou dans un
+ * état moins complet si celui-là n'a plus de place — la dégradation est immédiate, rien ne se recouvre. Le retour à l'état
+ * plus complet n'a lieu qu'après `RETURN_DRAWS` images consécutives où cet état était possible : en foule dense un nom
+ * ne clignote pas d'une image à l'autre et ne passe pas du complet à l'abrégé et retour.
+ */
+function placeName(n: LayoutName, k: number, st: PlaceState, self: Box | undefined): NamePlaced | null {
+  const variants = n.widths.length
+  const mem = nameState(n, st.memory)
+  mem.seen = st.memory.tick
+  let from = Math.min(mem.state, variants)
+  if (from > 0) {
+    mem.up = placeSlot(nameSlot(n, from - 1, k, self), st, true) ? mem.up + 1 : 0
+    if (mem.up >= RETURN_DRAWS * (1 + mem.penalty)) {
+      from--
+      mem.up = 0
     }
+  }
+  for (let v = from; v < variants; v++) {
+    const res = placeSlot(nameSlot(n, v, k, self), st)
+    if (!res) continue
+    settle(mem, v)
+    st.placed.push(res.rect)
+    return { ...res, variant: v }
+  }
+  settle(mem, variants)
+  return null
+}
+
+/**
+ * settle range l'état d'un nom à cette image : un état plus dégradé qu'avant est une dégradation de force (elle allonge le délai
+ * de retour), un état plus complet un retour ; après `CALM_DRAWS` images sans dégradation le délai redevient celui de base.
+ */
+function settle(mem: NameState, state: number): void {
+  if (state > mem.state) {
+    mem.penalty = Math.min(MAX_PENALTY, mem.penalty + 1)
+    mem.calm = 0
+  } else if (++mem.calm >= CALM_DRAWS) {
+    mem.penalty = Math.max(0, mem.penalty - 1)
+    mem.calm = 0
+  }
+  if (state !== mem.state) mem.up = 0
+  mem.state = state
+}
+
+/** Ce qu'une passe de noms lit : la densité, l'état de la passe et la zone interdite du pion de chaque slot. */
+interface NamePass {
+  k: number
+  st: PlaceState
+  pawnBoxes: ReadonlyMap<number, Box>
+}
+
+function placeNames(names: readonly LayoutName[], want: (n: LayoutName) => boolean, pass: NamePass, out: (NamePlaced | null)[]): void {
+  names.forEach((n, i) => {
+    if (want(n)) out[i] = placeName(n, pass.k, pass.st, n.slot === null ? undefined : pass.pawnBoxes.get(n.slot))
   })
 }
 
@@ -368,14 +430,20 @@ function placeLabels(inp: LayoutInput, st: PlaceState, out: (LabelPlaced | null)
 }
 
 /**
- * layoutWritings place tous les écrits d'une image. `memory` garde d'une image à l'autre la place libre de
- * chaque écrit (un écrit ne saute pas tant que sa place reste libre) ; elle appartient à l'appelant.
+ * layoutWritings place tous les écrits d'une image. `memory` garde d'une image à l'autre la place de chaque écrit et l'état de
+ * chaque nom (`writingsPlacement`, `placeName`) : un écrit ne bouge pas tant que sa place reste libre ; elle appartient à l'appelant.
  */
 export function layoutWritings(inp: LayoutInput, memory: PlacementMemory): Layout {
   const k = inp.k
   const c = WRITING_COTES
+  memory.tick++
   const obstacles: Box[] = [...inp.fixed]
-  for (const p of inp.pawns) obstacles.push(box(p.x, p.y, Math.max(c.pawnKeep * k, p.edge + c.pawnPad * k)))
+  const pawnBoxes = new Map<number, Box>()
+  for (const p of inp.pawns) {
+    const b = box(p.x, p.y, Math.max(c.pawnKeep * k, p.edge + c.pawnPad * k))
+    obstacles.push(b)
+    if (p.slot !== undefined && p.slot !== null) pawnBoxes.set(p.slot, b)
+  }
   const brackets: Bracket[] = inp.actors.map((a) => {
     const other = inp.actors.find((o) => o !== a)
     const half = bracketHalf(a.edge, k, other ? Math.hypot(a.x - other.x, a.y - other.y) : null)
@@ -388,11 +456,12 @@ export function layoutWritings(inp: LayoutInput, memory: PlacementMemory): Layou
   const speakers = new Set<number>()
   for (const b of inp.bubbles) if (b.slot !== null) speakers.add(b.slot)
   const names: (NamePlaced | null)[] = inp.names.map(() => null)
-  placeNames(inp.names, (n) => n.slot !== null && speakers.has(n.slot), inp, st, names)
+  const pass: NamePass = { k, st, pawnBoxes }
+  placeNames(inp.names, (n) => n.slot !== null && speakers.has(n.slot), pass, names)
   const bubbles: (BubblePlaced | null)[] = inp.bubbles.map(() => null)
   placeBubbles(inp, st, bubbles)
   const labels: (LabelPlaced | null)[] = inp.labels.map(() => null)
   placeLabels(inp, st, labels)
-  placeNames(inp.names, (n) => n.slot === null || !speakers.has(n.slot), inp, st, names)
+  placeNames(inp.names, (n) => n.slot === null || !speakers.has(n.slot), pass, names)
   return { brackets, plates, bubbles, labels, names, evaluated: st.evaluated }
 }

@@ -23,9 +23,11 @@
  * Routes enfants : /squad/synergies · /squad/contributions · /squad/dynamique · /squad/emprise
  * (/squad/usages, l'ancien nom de l'onglet, redirige vers /squad/emprise).
  */
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { Outlet, useParams, useMatchRoute } from '@tanstack/react-router'
 import { PageHeader, PageHeaderTabStrip } from '@/components/foundations/PageHeader'
+import { StickyTabRow } from '@/components/foundations/StickyTabBar'
+import { useStickyTopBelowFilters } from '@/components/shell/useStickyTopBelowFilters'
 import type { PageHeaderTab } from '@/components/foundations/pageHeaderLogic'
 import { useSquadFilterStore } from '@/stores/squadFilterStore'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -234,6 +236,11 @@ export function SquadLayout() {
     [t, showEmprise],
   )
 
+  // Les onglets collent sous la barre de filtres (collante en haut : l'en-tête de la section n'a pas de ligne
+  // d'onglets collante, ils sont posés plus bas) ; sa hauteur varie, elle est mesurée.
+  const contentRef = useRef<HTMLDivElement>(null)
+  const tabsTop = useStickyTopBelowFilters(contentRef, { barSelector: '[data-squad-filter-bar]', belowTabsRow: false })
+
   // ── Gestion chargement / erreur ──────────────────────────────────────────
   // La barre de filtres (sticky) est toujours rendue; seul le contenu est
   // conditionnel pour ne pas faire disparaître les contrôles lors d'un refetch.
@@ -358,7 +365,7 @@ export function SquadLayout() {
       )}
 
       {!isPending && !isError && data && !(hasTeammates && compositionSessions.length === 0) && (
-        <div className="flex flex-col gap-6 p-6">
+        <div ref={contentRef} className="flex flex-col gap-6 p-6">
           {/* SessionBriefing — KPIs + verdict squad + drill-down click */}
           {/* Remplace l'ancienne section "Synergies avec les coéquipiers sélectionnés"
              (KPIBlock par teammate) — meme info accessible via le drill-down click sur
@@ -389,11 +396,14 @@ export function SquadLayout() {
           {/* « Cap d'escouade » (Enregistrer cette compo), commun à tous les onglets. */}
           <SquadFocusStrip />
 
-          {/* Barre d'onglets : sous les indicateurs et le cap d'escouade, au-dessus du contenu de l'onglet. */}
-          <PageHeaderTabStrip
-            tabs={headerTabs}
-            ariaLabel={tCommon('common.nav.section_tabs_aria', { section: tCommon('common.nav.section_squad') })}
-          />
+          {/* Barre d'onglets : sous les indicateurs et le cap d'escouade, au-dessus du contenu de l'onglet.
+              Collante sous la barre de filtres ; les indicateurs et le cap défilent au-dessus. */}
+          <StickyTabRow top={tabsTop} bleed>
+            <PageHeaderTabStrip
+              tabs={headerTabs}
+              ariaLabel={tCommon('common.nav.section_tabs_aria', { section: tCommon('common.nav.section_squad') })}
+            />
+          </StickyTabRow>
 
           <Outlet />
         </div>

@@ -100,7 +100,7 @@ describe('SquadLayout — barre d\'onglets', () => {
     expect(screen.getByText(formatMessage(commonManifest, 'common.page_lead.squad', 'fr'))).toBeInTheDocument()
   })
 
-  it('la barre d’onglets est sous les indicateurs et le cap d’escouade : hors de l’en-tête, avant le contenu de l’onglet, non collante', async () => {
+  it('la barre d’onglets est sous les indicateurs et le cap d’escouade : hors de l’en-tête, avant le contenu de l’onglet, et COLLANTE (D-18)', async () => {
     await monter()
     const barre = screen.getByRole('navigation', {
       name: formatMessage(commonManifest, 'common.nav.section_tabs_aria', 'fr', {
@@ -112,7 +112,34 @@ describe('SquadLayout — barre d\'onglets', () => {
     expect(entete.contains(barre)).toBe(false)
     expect(entete.compareDocumentPosition(barre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(barre.compareDocumentPosition(contenu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(barre.closest('.sticky')).toBeNull()
+    // D-18 : depuis le correctif D4 (2026-11-29) elle n'était plus collante ; elle l'est de nouveau, sous la
+    // barre de filtres, de bord à bord. L'en-tête de page (titre, chapeau) n'est jamais collant.
+    const rangee = barre.closest('.sticky') as HTMLElement
+    expect(rangee).not.toBeNull()
+    expect(rangee).toHaveClass('-mx-6')
+    expect(entete.closest('.sticky')).toBeNull()
+  })
+
+  it('D-18 : elle colle juste sous la barre de filtres collante, à sa hauteur mesurée (sans ligne d’onglets d’en-tête)', async () => {
+    const lecture = vi
+      .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-squad-filter-bar') ? 57 : 0
+      })
+    await monter()
+    const barre = screen.getByRole('navigation', {
+      name: formatMessage(commonManifest, 'common.nav.section_tabs_aria', 'fr', {
+        section: formatMessage(commonManifest, 'common.nav.section_squad', 'fr'),
+      }),
+    })
+    const filtres = document.querySelector('[data-squad-filter-bar]') as HTMLElement
+    expect(filtres).toHaveClass('sticky', 'top-0')
+    const rangee = barre.closest('.sticky') as HTMLElement
+    expect(rangee.style.top).toBe('57px')
+    // La barre de filtres est au-dessus (z-30) de la ligne d'onglets (z-20) : ses menus la recouvrent.
+    expect(filtres).toHaveClass('z-30')
+    expect(rangee).toHaveClass('z-20')
+    lecture.mockRestore()
   })
 
   it('rend QUATRE onglets, dans l\'ordre, vers les quatre sous-routes', async () => {

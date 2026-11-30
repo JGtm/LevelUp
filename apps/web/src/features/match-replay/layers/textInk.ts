@@ -48,6 +48,8 @@ interface InkCaches {
   inks: WeakMap<FontSpec, Map<string, Ink>>
   caps: WeakMap<FontSpec, number>
   wraps: WeakMap<FontSpec, Map<string, InkLine[]>>
+  /** Les largeurs des coupes d'essai de l'équilibrage des lignes : un cache à part, son vidage ne touche pas `inks` (noms, plaques). */
+  cuts: WeakMap<FontSpec, Map<string, number>>
 }
 
 const cachesOf = new WeakMap<object, InkCaches>()
@@ -55,7 +57,7 @@ const cachesOf = new WeakMap<object, InkCaches>()
 function caches(ctx: object): InkCaches {
   let c = cachesOf.get(ctx)
   if (!c) {
-    c = { inks: new WeakMap(), caps: new WeakMap(), wraps: new WeakMap() }
+    c = { inks: new WeakMap(), caps: new WeakMap(), wraps: new WeakMap(), cuts: new WeakMap() }
     cachesOf.set(ctx, c)
   }
   return c
@@ -73,9 +75,22 @@ export function fontOf(weight: number, sizePx: number): FontSpec {
   return f
 }
 
-function measure(ctx: CanvasRenderingContext2D, font: FontSpec, text: string): Ink {
+/**
+ * Mesure `text` dans `font` avec un alignement explicite (`left`, ligne de base alphabétique) : `actualBoundingBoxLeft` et
+ * `Right` se lisent depuis l'alignement posé, qu'un autre calque a pu laisser autrement. Le contexte est restitué.
+ */
+function metricsOf(ctx: CanvasRenderingContext2D, font: FontSpec, text: string): TextMetrics | undefined {
+  ctx.save()
   ctx.font = font.css
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
   const m = ctx.measureText(text) as TextMetrics | undefined
+  ctx.restore()
+  return m
+}
+
+function measure(ctx: CanvasRenderingContext2D, font: FontSpec, text: string): Ink {
+  const m = metricsOf(ctx, font, text)
   const w = typeof m?.width === 'number' ? m.width : text.length * font.size * FALLBACK_CHAR_RATIO
   let l = m?.actualBoundingBoxLeft ?? 0
   let r = m?.actualBoundingBoxRight ?? 0
@@ -108,8 +123,7 @@ export function capHeightOf(ctx: CanvasRenderingContext2D, font: FontSpec): numb
   const { caps } = caches(ctx)
   let c = caps.get(font)
   if (c === undefined) {
-    ctx.font = font.css
-    const asc = (ctx.measureText('H') as TextMetrics | undefined)?.actualBoundingBoxAscent ?? 0
+    const asc = metricsOf(ctx, font, 'H')?.actualBoundingBoxAscent ?? 0
     c = asc > 0 ? asc : font.size * FALLBACK_CAP_RATIO
     caps.set(font, c)
   }
@@ -142,6 +156,23 @@ function wrapGreedy(widthOf: (t: string) => number, text: string, maxW: number):
   return lines
 }
 
+/** La largeur d'encre d'une coupe d'essai, dans le cache des coupes (pas celui des textes écrits). */
+function cutWidth(ctx: CanvasRenderingContext2D, font: FontSpec, text: string): number {
+  const { cuts } = caches(ctx)
+  let perFont = cuts.get(font)
+  if (!perFont) {
+    perFont = new Map()
+    cuts.set(font, perFont)
+  }
+  let w = perFont.get(text)
+  if (w === undefined) {
+    if (perFont.size >= CACHE_MAX) perFont.clear()
+    w = measure(ctx, font, text).ink
+    perFont.set(text, w)
+  }
+  return w
+}
+
 /**
  * wrapInk coupe `text` en lignes d'au plus `maxW` pixels d'encre, trois au plus (la dernière finit par une
  * ellipse). `balance` resserre la largeur tant que le nombre de lignes ne change pas, pour des lignes égales.
@@ -163,7 +194,7 @@ export function wrapInk(
   const key = `${Math.round(maxW)}|${balance ? 1 : 0}|${text}`
   const cached = perFont.get(key)
   if (cached) return cached
-  const widthOf = (t: string) => inkOf(ctx, font, t).ink
+  const widthOf = (t: string) => cutWidth(ctx, font, t)
   let lines = wrapGreedy(widthOf, text, maxW)
   const n = lines.length
   if (n > MAX_LINES) {

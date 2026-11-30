@@ -104,6 +104,10 @@ en = "No objective kills measured in this scope."
 
 # ─── Tabs ──────────────────────────────────────────────────────────────────
 
+[timeseries.tabs.aria]
+fr = "Onglets des séries temporelles"
+en = "Time series tabs"
+
 [timeseries.tabs.summary]
 fr = "Synthèse"
 en = "Summary"

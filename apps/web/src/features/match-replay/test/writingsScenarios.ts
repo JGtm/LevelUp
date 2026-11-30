@@ -7,7 +7,14 @@
 import { markerOuterEdge } from '../layers/markerOutline'
 import type { Layout, LayoutInput } from '../model/writingsLayout'
 import { WRITING_COTES } from '../model/writingsLayout'
-import { overlapArea, type Box } from '../model/writingsPlacement'
+import type { Box } from '../model/writingsPlacement'
+
+/** La surface commune de `a` élargi de `m` et de `b` (0 si rien). */
+export function overlapArea(a: Box, b: Box, m: number): number {
+  const dx = Math.min(a.x + a.w + m, b.x + b.w) - Math.max(a.x - m, b.x)
+  const dy = Math.min(a.y + a.h + m, b.y + b.h) - Math.max(a.y - m, b.y)
+  return dx > 0 && dy > 0 ? dx * dy : 0
+}
 
 export const MAP_W = 760
 export const MAP_H = 564

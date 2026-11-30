@@ -42,7 +42,6 @@ const BRACKET_WIDTH_PX = 1
 const BRACKET_CASING_PX = 2.6
 const BRACKET_CASING_ALPHA = 0.4
 const PLATE_RADIUS_PX = 2
-const WEAPON_ICON_W_PX = 17
 const WEAPON_ICON_H_PX = 8
 const WEAPON_ALPHA = 0.8
 const CROSS_WIDTH_PX = 1.2
@@ -196,7 +195,7 @@ function drawWeaponIcon(
   midY: number,
   k: number,
 ): void {
-  const boxW = WEAPON_ICON_W_PX * k
+  const boxW = WRITING_COTES.frag.weaponW * k
   const boxH = WEAPON_ICON_H_PX * k
   const ratio = icon.width > 0 && icon.height > 0 ? icon.width / icon.height : boxW / boxH
   const w = Math.min(boxW, boxH * ratio)

@@ -54,14 +54,70 @@ const SOFT_WEIGHT = 0.5
 const HARD_WEIGHT = 1000
 const ORDER_WEIGHT = 0.4
 
-/** La place retenue la dernière fois pour un écrit : sa direction et son cran. */
+/**
+ * LA STABILITÉ D'UN ÉCRIT QUI BOUGE AVEC SON PION. Les pions se déplacent d'environ un pixel par image : sans mémoire, une
+ * bulle saute d'un côté à l'autre dès qu'une place plus tôt dans l'ordre d'essai se libère. Deux règles, que
+ * `RETURN_DRAWS` mesure en images DESSINÉES (le rythme de l'écran, pas celui du film : rien à convertir avec le pas du document) :
+ *  - une place libre est GARDÉE, à n'importe quel cran, tant qu'elle reste libre ;
+ *  - un retour vers une place meilleure (plus tôt dans l'ordre d'essai) n'a lieu qu'après `RETURN_DRAWS` images
+ *    consécutives où CETTE place est libre. À 60 images par seconde, c'est une demi-seconde : assez pour qu'un pion qui
+ *    frôle une place ne la fasse pas battre, assez court pour qu'un écrit regagne sa place naturelle après un croisement.
+ * Un nom abrégé ou masqué suit la même règle pour retrouver un état plus complet (`NameState`).
+ */
+export const RETURN_DRAWS = 30
+
+/**
+ * La marge qu'une place meilleure doit avoir pour qu'on y revienne (pixels d'écran) : un pion qui avance d'un à deux pixels par
+ * image referme une place qui n'a qu'un pixel de jeu en quelques images, et l'écrit reviendrait pour repartir aussitôt.
+ */
+export const RETURN_MARGIN_PX = 8
+
+/** Un nom qui s'est dégradé de force attend `RETURN_DRAWS` de plus par dégradation récente, au plus `MAX_PENALTY` fois ; il se calme après `CALM_DRAWS` sans dégradation. */
+export const MAX_PENALTY = 2
+export const CALM_DRAWS = 4 * RETURN_DRAWS
+
+/** Une mémoire qu'on n'a pas relue depuis ce nombre d'images est oubliée (le joueur est mort, l'écrit a disparu). */
+const STALE_TICKS = 12
+
+/** La place retenue la dernière fois pour un écrit : sa direction et son cran, et la meilleure place qui attend son retour. */
 export interface PlacementSpot {
   d: Dir
   ring: number
+  /** La dernière image où cette mémoire a servi. */
+  seen: number
+  /** La place meilleure qui était libre à la dernière image, et depuis combien d'images consécutives. */
+  better: { d: Dir; ring: number } | null
+  up: number
 }
 
-/** La mémoire des places d'une image à l'autre : un écrit qui avait une place libre la garde. */
-export type PlacementMemory = Map<string, PlacementSpot>
+/** L'état d'un nom : la variante écrite (0 = complète, 1 = abrégée, la dernière = masqué) et l'attente d'un retour. */
+export interface NameState {
+  state: number
+  up: number
+  seen: number
+  /** Les dégradations subies depuis le dernier calme : chacune allonge d'autant le délai de retour (jusqu'à `MAX_PENALTY`). */
+  penalty: number
+  /** Les images consécutives sans dégradation. */
+  calm: number
+}
+
+/** La mémoire des places et des états de nom d'une image à l'autre. */
+export interface PlacementMemory {
+  spots: Map<string, PlacementSpot>
+  names: Map<string, NameState>
+  /** Le nombre d'images résolues. */
+  tick: number
+}
+
+export function createPlacementMemory(): PlacementMemory {
+  return { spots: new Map(), names: new Map(), tick: 0 }
+}
+
+/** Oublie tout : après un saut dans le film, les places d'avant n'ont plus de sens. */
+export function resetPlacementMemory(m: PlacementMemory): void {
+  m.spots.clear()
+  m.names.clear()
+}
 
 /** Au-delà, la mémoire est vidée : les clés d'un autre match ne s'y accumulent pas. */
 const MEMORY_MAX = 512
@@ -87,6 +143,10 @@ export interface Slot {
   maxShift: number
   order: readonly Dir[]
   rings: number
+  /** Jeu de plus autour des écrits et des zones interdites : un essai « de retour » exige de la marge (pixels de toile). */
+  slack?: number
+  /** La zone interdite du pion de l'écrit : le jeu de `slack` ne s'y applique pas (le nom se pose à un pixel de son propre pion). */
+  self?: Box
 }
 
 /** L'état d'une passe : le cadre, les écrits posés, les zones interdites, la mémoire et le décompte des essais. */
@@ -128,11 +188,6 @@ function overlapXY(x: number, y: number, w: number, h: number, b: Box, m: number
   const dx = Math.min(x + w + m, b.x + b.w) - Math.max(x - m, b.x)
   const dy = Math.min(y + h + m, b.y + b.h) - Math.max(y - m, b.y)
   return dx > 0 && dy > 0 ? dx * dy : 0
-}
-
-/** La surface commune de `a` élargi de `m` et de `b` (0 si rien). */
-export function overlapArea(a: Box, b: Box, m: number): number {
-  return overlapXY(a.x, a.y, a.w, a.h, b, m)
 }
 
 /** L'ordre d'essai d'une plaque de frag : les places qui s'éloignent de l'autre acteur d'abord. */
@@ -178,15 +233,16 @@ function evaluate(it: Slot, d: Dir, ring: number, st: PlaceState, t: Trial): voi
   t.shift = Math.abs(cx - x) + Math.abs(cy - y)
   t.hard = 0
   t.soft = 0
+  const slack = it.slack ?? 0
   for (let i = 0; i < st.placed.length; i++) {
-    const a = overlapXY(cx, cy, it.w, it.h, st.placed[i], it.sep)
+    const a = overlapXY(cx, cy, it.w, it.h, st.placed[i], it.sep + slack)
     if (a > OVERLAP_EPSILON) {
       t.hard++
       t.soft += a
     }
   }
   for (let i = 0; i < st.obstacles.length; i++) {
-    const a = overlapXY(cx, cy, it.w, it.h, st.obstacles[i], 0)
+    const a = overlapXY(cx, cy, it.w, it.h, st.obstacles[i], st.obstacles[i] === it.self ? 0 : slack)
     if (a > OVERLAP_EPSILON) {
       t.hard++
       t.soft += a
@@ -206,26 +262,82 @@ function copyTrial(from: Trial, to: Trial): void {
 
 const isFree = (t: Trial): boolean => t.hard === 0 && t.shift < SHIFT_EPSILON
 
-/**
- * place rend la place de `it`, ou `null` quand il disparaît (omissible, sans place libre ou trop repoussé).
- * La place libre retenue à l'image précédente est reprise d'abord : un écrit ne saute pas d'une image à l'autre
- * tant que sa place reste libre. La mémoire n'est mise à jour que pour un écrit posé ; l'appelant ajoute la boîte
- * rendue à `st.placed`.
- */
-export function placeSlot(it: Slot, st: PlaceState): Placed | null {
-  const cur: Trial = { x: 0, y: 0, d: 'B', ring: 0, shift: 0, hard: 0, soft: 0 }
-  const best: Trial = { x: 0, y: 0, d: 'B', ring: 0, shift: 0, hard: 0, soft: 0 }
-  const mem = st.memory.get(it.key)
-  let found = false
-  if (mem && mem.ring === 0) {
-    evaluate(it, mem.d, 0, st, cur)
-    if (isFree(cur)) {
-      copyTrial(cur, best)
-      found = true
+const newTrial = (): Trial => ({ x: 0, y: 0, d: 'B', ring: 0, shift: 0, hard: 0, soft: 0 })
+
+/** Le rang d'essai de la place `d` au cran `ring` dans l'ordre de `it` (-1 : cette direction n'est pas dans l'ordre). */
+function trialIndex(it: Slot, d: Dir, ring: number): number {
+  const i = it.order.indexOf(d)
+  return i < 0 ? -1 : ring * it.order.length + i
+}
+
+/** La première place libre PLUS TÔT que le rang `before` dans l'ordre d'essai, ou `null`. */
+function betterFree(it: Slot, st: PlaceState, before: number, t: Trial): boolean {
+  const roomy: Slot = { ...it, slack: RETURN_MARGIN_PX * st.k }
+  let index = 0
+  for (let ring = 0; ring < it.rings; ring++) {
+    for (let i = 0; i < it.order.length; i++, index++) {
+      if (index >= before) return false
+      if (ring > 0 && it.order[i] === 'C') continue
+      evaluate(roomy, it.order[i], ring, st, t)
+      if (isFree(t)) return true
     }
   }
+  return false
+}
+
+function result(it: Slot, t: Trial): Placed {
+  return { rect: { x: t.x, y: t.y, w: it.w, h: it.h }, dir: t.d, ring: t.ring }
+}
+
+/** Écrit la mémoire d'une place choisie. */
+function remember(it: Slot, st: PlaceState, t: Trial): void {
+  const spots = st.memory.spots
+  if (spots.size >= MEMORY_MAX && !spots.has(it.key)) spots.clear()
+  spots.set(it.key, { d: t.d, ring: t.ring, seen: st.memory.tick, better: null, up: 0 })
+}
+
+/**
+ * La place libre retenue à l'image précédente, reprise à n'importe quel cran. Une place meilleure qui se libère n'est
+ * reprise qu'après `RETURN_DRAWS` images consécutives. `null` : pas de mémoire, mémoire périmée, ou place devenue occupée.
+ */
+function keepMemorised(it: Slot, st: PlaceState, out: Trial): boolean {
+  const mem = st.memory.spots.get(it.key)
+  if (!mem || st.memory.tick - mem.seen > STALE_TICKS) return false
+  evaluate(it, mem.d, mem.ring, st, out)
+  if (!isFree(out)) return false
+  mem.seen = st.memory.tick
+  const at = trialIndex(it, mem.d, mem.ring)
+  const probe = newTrial()
+  if (at > 0 && betterFree(it, st, at, probe)) {
+    const same = mem.better !== null && mem.better.d === probe.d && mem.better.ring === probe.ring
+    mem.up = same ? mem.up + 1 : 1
+    mem.better = { d: probe.d, ring: probe.ring }
+    if (mem.up >= RETURN_DRAWS) {
+      copyTrial(probe, out)
+      remember(it, st, out)
+    }
+  } else {
+    mem.up = 0
+    mem.better = null
+  }
+  return true
+}
+
+/**
+ * place rend la place de `it`, ou `null` quand il disparaît (omissible, sans place libre ou trop repoussé).
+ * La place libre retenue à l'image précédente est gardée tant qu'elle reste libre, à n'importe quel cran, et un
+ * retour vers une place meilleure se fait avec hystérésis (`RETURN_DRAWS`) : un écrit qui accompagne un pion en mouvement
+ * ne saute pas d'un côté à l'autre. La mémoire n'est mise à jour que pour un écrit posé ; l'appelant ajoute la boîte
+ * rendue à `st.placed`. `probe` : essai à blanc, la mémoire n'est ni lue ni écrite (savoir si une place existerait).
+ */
+export function placeSlot(it: Slot, st: PlaceState, probe = false): Placed | null {
+  const cur = newTrial()
+  if (probe) it = { ...it, slack: RETURN_MARGIN_PX * st.k }
+  if (!probe && keepMemorised(it, st, cur)) return result(it, cur)
+  const best = newTrial()
   let bestScore = Infinity
   let index = 0
+  let found = false
   for (let ring = 0; ring < it.rings && !found; ring++) {
     for (let i = 0; i < it.order.length && !found; i++, index++) {
       // Le centre n'a qu'un cran : les crans suivants l'essaieraient au même endroit.
@@ -244,7 +356,6 @@ export function placeSlot(it: Slot, st: PlaceState): Placed | null {
     }
   }
   if (it.canOmit && (best.hard > 0 || best.shift > it.maxShift)) return null
-  if (st.memory.size >= MEMORY_MAX && !st.memory.has(it.key)) st.memory.clear()
-  st.memory.set(it.key, { d: best.d, ring: best.ring })
-  return { rect: { x: best.x, y: best.y, w: it.w, h: it.h }, dir: best.d, ring: best.ring }
+  if (!probe) remember(it, st, best)
+  return result(it, best)
 }

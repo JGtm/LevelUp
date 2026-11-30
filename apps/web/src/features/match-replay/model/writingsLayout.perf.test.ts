@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { inputOf, overlapsOf, SCENES, type Scene } from '../test/writingsScenarios'
 import { layoutWritings } from './writingsLayout'
-import type { PlacementMemory } from './writingsPlacement'
+import { createPlacementMemory, type PlacementMemory } from './writingsPlacement'
 
 /**
  * LE COÛT DU PLACEMENT, BORNÉ. Il tourne à chaque image dessinée : sur une grande bataille (24 pions, trois bulles,
@@ -23,7 +23,7 @@ describe('layoutWritings — le coût sur 24 pions', () => {
   })
 
   it('essaie au plus quelques centaines de places à froid, et moins avec la mémoire des places', () => {
-    const memory: PlacementMemory = new Map()
+    const memory: PlacementMemory = createPlacementMemory()
     const cold = layoutWritings(built.input, memory).evaluated
     const warm = layoutWritings(built.input, memory).evaluated
     // 2 plaques x 25 places, 3 bulles x 25, 22 noms x 2 variantes x 9 : le pire cas, avant toute mémoire.
@@ -35,7 +35,7 @@ describe('layoutWritings — le coût sur 24 pions', () => {
     const repa = SCENES.find((s) => s.id === 'reapparition') as Scene
     const dense = { ...repa, pawns: [...repa.pawns, ...bataille.pawns.slice(0, 18).map((p) => ({ ...p, id: `x${p.id}`, x: p.x - 8, y: p.y + 2 }))] }
     const b = inputOf(dense, { width: 900, height: 560, zoom: 2, rot: 0, k: 1, all: false })
-    const memory: PlacementMemory = new Map()
+    const memory: PlacementMemory = createPlacementMemory()
     const cold = layoutWritings(b.input, memory).evaluated
     const warm = layoutWritings(b.input, memory).evaluated
     // 2 plaques et 8 libellés à 3 crans de 9 places, 23 noms de 2 variantes, 2 bulles : bornés par essai, jamais par image.
@@ -49,7 +49,7 @@ describe('layoutWritings — le coût sur 24 pions', () => {
   })
 
   it('reste sous quelques millisecondes par image en moyenne', () => {
-    const memory: PlacementMemory = new Map()
+    const memory: PlacementMemory = createPlacementMemory()
     layoutWritings(built.input, memory)
     const runs = 300
     const t0 = performance.now()
@@ -59,11 +59,12 @@ describe('layoutWritings — le coût sur 24 pions', () => {
   })
 
   it('la mémoire des places reste bornée même sur des milliers de clés', () => {
-    const memory: PlacementMemory = new Map()
+    const memory: PlacementMemory = createPlacementMemory()
     for (let i = 0; i < 2000; i++) {
       const input = { ...built.input, names: built.input.names.map((n) => ({ ...n, key: `${n.key}:${i}` })) }
       layoutWritings({ ...input, bubbles: [], actors: [] }, memory)
     }
-    expect(memory.size).toBeLessThanOrEqual(512)
+    expect(memory.spots.size).toBeLessThanOrEqual(512)
+    expect(memory.names.size).toBeLessThanOrEqual(512)
   })
 })
