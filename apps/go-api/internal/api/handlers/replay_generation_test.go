@@ -214,3 +214,16 @@ func TestReplayGeneration_BaseOccupeeRend503AvecRetryAfter(t *testing.T) {
 		}
 	}
 }
+
+// Lecture de l'indicateur de film en échec parce que la base est occupée : 503 db_busy, jamais un état
+// `film_unavailable` (une lecture ratée ne dit rien du film).
+func TestReplayGeneration_LectureDeLIndicateurEnEchec_503JamaisFilmIndisponible(t *testing.T) {
+	err := fmt.Errorf("lecture de l'indicateur de film absent du match: %w", sharedprovider.ErrSwapTimeout)
+	w := doGeneration(newGenerationRouter(&fakeReplayGeneration{err: err}, nil), http.MethodGet, genTestMatch)
+	if w.Code != http.StatusServiceUnavailable || decodeGeneration(t, w).Code != codeDBBusy {
+		t.Fatalf("statut %d corps %s, attendu 503 db_busy", w.Code, w.Body.String())
+	}
+	if strings.Contains(w.Body.String(), string(domain.ReplayGenerationFilmUnavailable)) {
+		t.Errorf("aucun état de film ne doit être servi : %s", w.Body.String())
+	}
+}
