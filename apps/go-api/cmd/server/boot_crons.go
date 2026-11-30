@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"time"
 
+	"levelup/go-api/internal/api/wire"
 	"levelup/go-api/internal/assetnames"
 	"levelup/go-api/internal/cronstore"
 	"levelup/go-api/internal/domain"
@@ -20,6 +21,7 @@ import (
 	"levelup/go-api/internal/platform/auth/pool"
 	"levelup/go-api/internal/platform/duckdb/worldrepo"
 	"levelup/go-api/internal/scheduler"
+	syncpkg "levelup/go-api/internal/sync"
 )
 
 // launchMonitoring ouvre le store monitoring puis lance les boucles de détection, de surveillance
@@ -72,8 +74,19 @@ func launchMonitoring(st *bootState) {
 	// Révisions de mesure changées depuis le dernier démarrage : une passe, joueur par joueur, de deux
 	// étapes indépendantes (rejeu des KPI après un changement de formule ; recalage du départ des
 	// campagnes de l'axe Objectif après un changement de sa mesure), sans effet quand la révision
-	// rangée d'une étape est celle du binaire.
-	boot.launch(scoringRevisionTask(schedulerCtx, reg.NewScoringRevision()))
+	// rangée d'une étape est celle du binaire. Un joueur dont un cycle de synchronisation est en vol garde
+	// ses notes pour le post-sync de ce cycle, que ce cycle vienne du watcher, du HTTP ou de l'auto-sync.
+	boot.launch(scoringRevisionTask(schedulerCtx, reg.NewScoringRevision(st.syncCycleSources())))
+}
+
+// syncCycleSources rend les deux suivis des cycles de synchronisation en vol : le gate de l'ordonnanceur
+// d'auto-sync (le coordinateur du watcher, que startWatcher y branche avant ; un NopSyncGate sans watcher) et
+// les cycles de l'auto-sync eux-mêmes, vus même sans watcher. Sans ordonnanceur : aucun suivi (nil, nil).
+func (st *bootState) syncCycleSources() (syncpkg.SyncGate, wire.CycleEnVolSource) {
+	if st.autoScheduler == nil {
+		return nil, nil
+	}
+	return st.autoScheduler.Gate(), st.autoScheduler
 }
 
 // launchCatalogCrons lance le cron catalogue hebdomadaire et le balayage des noms d'assets.

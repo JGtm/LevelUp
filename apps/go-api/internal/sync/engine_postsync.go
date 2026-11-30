@@ -109,8 +109,10 @@ func (e *SyncEngine) runConditionalPostSync(
 		// Convergence : même sans nouveau match, le sync n'a pas "fini" tant qu'il
 		// reste des matchs events/weapons incomplets (ex. matchs joués en escouade
 		// insérés par le watcher d'un teammate). Idempotent + borné.
+		// Une marque de rejeu des notes ou une révision de formule périmée compte aussi : sans elles le
+		// chemin léger sauterait l'étape 1.585, seule à rejouer les notes d'un joueur sans nouveau match.
 		backlog = needsScoreRefresh || hasConvergenceBacklog(ctx, playerDB, roDB, e.xuid) ||
-			hasPendingScoringReplay(ctx, roDB, e.xuid)
+			hasPendingScoringReplay(ctx, roDB, e.xuid) || e.hasStaleScoringRevision(ctx, playerDB)
 		roRelease()
 	} else {
 		slog.WarnContext(ctx, "sync: pré-checks post-sync — lecture shared indisponible, chemin léger",

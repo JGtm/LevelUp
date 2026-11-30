@@ -15,6 +15,10 @@
 // sont pas) ; son échec ne retient ni les autres étapes ni les autres joueurs. Les compteurs et le
 // journal sont par étape.
 //
+// Quand un cycle de synchronisation du joueur est en vol au moment du passage, l'étape des notes est différée
+// au post-sync de ce cycle (il rejoue les notes après avoir publié ses temps de jeu, ce qui évite un second
+// recalcul complet) ; l'étape des campagnes se joue comme d'habitude.
+//
 // Ce paquet décide de l'ordre des étapes (notes, puis campagnes) et de leur indépendance : le câblage
 // du serveur ne fait qu'injecter les étapes.
 package scoringrevision
@@ -36,6 +40,9 @@ const (
 	CompteurAppliquee = "scoring_revision_appliquee_total"
 	CompteurAJour     = "scoring_revision_a_jour_total"
 	CompteurErreurs   = "scoring_revision_erreurs_total"
+	// CompteurDifferee : étapes des notes laissées au post-sync parce qu'un cycle de synchronisation du joueur
+	// était en vol. Le service ne connaît pas la révision rangée : l'étape est comptée même si elle était à jour.
+	CompteurDifferee = "scoring_revision_differee_total"
 	// Issues de l'étape de la base partagée, une par titre et par démarrage.
 	CompteurPartageeAppliquee = "scoring_revision_base_partagee_appliquee_total"
 	CompteurPartageeAJour     = "scoring_revision_base_partagee_a_jour_total"
@@ -59,12 +66,14 @@ const (
 )
 
 // Outcome est l'issue d'une étape pour un joueur : recalcul effectué (Applied), à jour (ni Applied ni
-// Err) ou échec (Err). Une étape en échec garde sa révision rangée et est retentée au démarrage suivant ;
-// les étapes réussies du même joueur ne le sont pas.
+// Err), différée (Deferred) ou échec (Err). Une étape en échec garde sa révision rangée et est retentée au
+// démarrage suivant ; les étapes réussies du même joueur ne le sont pas. Une étape différée n'a pas été jouée :
+// ni appliquée ni en erreur, sa révision rangée est inchangée.
 type Outcome struct {
-	Step    Step
-	Applied bool
-	Err     error
+	Step     Step
+	Applied  bool
+	Deferred bool
+	Err      error
 }
 
 // Service : le passage unique de rejeu.
@@ -168,6 +177,10 @@ func (s *Service) appliquer(ctx context.Context, slug string, p domain.PlayerSum
 			observability.IncCounterT(slug, CompteurErreurs)
 			slog.WarnContext(ctx, "scoring revision: étape échouée, retentée au prochain démarrage",
 				"step", string(o.Step), "err", o.Err, "player", p.Gamertag, "titleSlug", slug)
+		case o.Deferred:
+			observability.IncCounterT(slug, CompteurDifferee)
+			slog.InfoContext(ctx, "scoring revision: cycle de synchronisation du joueur en vol, notes laissées à son post-sync",
+				"step", string(o.Step), "player", p.Gamertag, "titleSlug", slug)
 		case o.Applied:
 			observability.IncCounterT(slug, CompteurAppliquee)
 			slog.InfoContext(ctx, "scoring revision: étape appliquée après changement de formule ou de mesure",
@@ -194,10 +207,19 @@ func (s *Service) etapesDuJoueur(ctx context.Context, slug string, p domain.Play
 			"player", p.Gamertag, "titleSlug", slug)
 		return nil
 	}
-	kpi, kpiErr := s.kpi.Apply(ctx, slug, p)
+	notes := s.etapeNotes(ctx, slug, p)
 	campaigns, campaignErr := s.campaigns.Apply(ctx, slug, p)
-	return []Outcome{
-		{Step: StepKPI, Applied: kpi, Err: kpiErr},
-		{Step: StepCampaigns, Applied: campaigns, Err: campaignErr},
+	return []Outcome{notes, {Step: StepCampaigns, Applied: campaigns, Err: campaignErr}}
+}
+
+// etapeNotes joue l'étape des notes, sauf quand un cycle de synchronisation du joueur est en vol : le post-sync
+// de ce cycle publie des temps de jeu qui périmeraient un recalcul fait maintenant, et rejoue lui-même les notes
+// quand leur révision diffère (étape 1.585 du post-sync). L'issue est alors « différée » : la révision rangée
+// ne bouge pas, et si le cycle échoue avant cette étape, le post-sync suivant ou le démarrage suivant reprend.
+func (s *Service) etapeNotes(ctx context.Context, slug string, p domain.PlayerSummary) Outcome {
+	if s.players.SyncInFlight(slug, p) {
+		return Outcome{Step: StepKPI, Deferred: true}
 	}
+	applied, err := s.kpi.Apply(ctx, slug, p)
+	return Outcome{Step: StepKPI, Applied: applied, Err: err}
 }

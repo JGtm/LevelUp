@@ -20,6 +20,7 @@ import (
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/migration"
+	"levelup/go-api/internal/sync/skill"
 	"levelup/go-api/internal/sync/syncmeta"
 )
 
@@ -260,6 +261,8 @@ func TestSyncOptions_Validation(t *testing.T) {
 // étape 0 montrait 13s/joueur tenues pour rien dans ce régime exact.
 func TestRunPostSyncPipeline_StationaryBurst_NoWriterAcquire(t *testing.T) {
 	playerDB, sharedDB := newInMemoryDBs(t)
+	// Joueur à jour : une révision de formule différente ferait rejouer les notes (étape 1.585), donc écrire.
+	rangerRevision(t, playerDB, skill.ScoringRevision())
 	mock := &mockHaloClient{}
 
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456"}
@@ -369,6 +372,8 @@ func TestEnrichCareerRankFromMetadata(t *testing.T) {
 // ID est désormais géré live par service.CareerLiveService.
 func TestRunConditionalPostSync_NoInsertedMatches_DoesNotSyncCareer(t *testing.T) {
 	playerDB, sharedDB := newInMemoryDBs(t)
+	// Joueur à jour : une révision de formule différente lancerait le post-sync complet (étape 1.585).
+	rangerRevision(t, playerDB, skill.ScoringRevision())
 
 	mock := &mockHaloClient{
 		careerData: &CareerRankData{
