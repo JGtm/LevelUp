@@ -52,6 +52,7 @@ type SettingsHandler struct {
 	memory         port.DatabaseMemory     // plafond mémoire des bases, réglable à chaud (settings_data.go) ; nil = non branché
 	gameInstall    port.GameInstallService // vérification de l'installation du jeu (settings_replay_3d.go) ; nil = non branché
 	sceneCompiled  bool                    // la scène 3D est compilée dans ce serveur (GET /settings/replay-3d)
+	replay3D       port.Replay3DService    // scène du rejeu 3D, mise en accord avec le réglage enregistré (settings_replay_3d.go) ; nil = non branché
 }
 
 // NewSettingsHandler crée un SettingsHandler sur l'indexeur de médias donné (en production
@@ -289,6 +290,7 @@ func (h *SettingsHandler) handlePatchSettings(ctx context.Context, in *settingsB
 	}
 	h.applyDataRuntime(ctx, &req, cfg)
 	h.applyReplay3DRuntime(ctx, &prev, cfg)
+	h.notifyReplay3D(ctx, &req, &prev, cfg)
 	if cfg.FilmArchiveDir != prev.FilmArchiveDir {
 		// Archive vide (sinon la validation a refusé) : le nouveau dossier sert tout de suite.
 		titlePkg.SetFilmArchiveRuntime(cfg.FilmArchiveDir)

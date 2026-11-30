@@ -81,6 +81,11 @@ func buildRouter(st *bootState) {
 	// démarre quelques lignes plus haut — au pire les tout premiers artefacts d'un cycle
 	// déjà en cours au boot ne sont pas annoncés, jamais un artefact perdu.
 	reg.InstallReplayNotify()
+
+	// Scène du rejeu 3D (bureau, réglage « Rejeu 3D » actif) : ouverte avant l'ouverture du port aux requêtes,
+	// pour que la première page de rejeu la trouve. Un échec est journalisé et laisse le rejeu 2D intact ;
+	// phaseScene3D la ferme à l'arrêt.
+	reg.OpenReplay3D(st.ctx)
 }
 
 // wireSyncPipeline câble le runner post-sync, la file des rejeux, le hook Prestige et

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"github.com/llampwall/infinite-theater-3d/theater"
@@ -23,7 +24,16 @@ type Host struct {
 // Open ouvre l'hôte de la scène sur cfg.DataDir et démarre sa file de constructions. Un seul hôte
 // existe par processus : un second [Open] rend [ErrAlreadyOpen] tant que le premier n'est pas fermé.
 func Open(ctx context.Context, cfg Config) (*Host, error) {
-	h, err := theater.Open(theater.Config{DataDir: cfg.DataDir, GameRoot: cfg.GameRoot})
+	tc := theater.Config{
+		DataDir:       cfg.DataDir,
+		GameRoot:      cfg.GameRoot,
+		AllowOrigin:   cfg.AllowOrigin,
+		BuildRevision: cfg.BuildRevision,
+	}
+	if cfg.Source != nil {
+		tc.Source = cfg.Source
+	}
+	h, err := theater.Open(tc)
 	if errors.Is(err, theater.ErrAlreadyOpen) {
 		return nil, ErrAlreadyOpen
 	}
@@ -33,6 +43,14 @@ func Open(ctx context.Context, cfg Config) (*Host, error) {
 	slog.InfoContext(ctx, "scene3d: hôte ouvert", "data_dir", cfg.DataDir, "jeu_present", cfg.GameRoot != "")
 	return &Host{h: h}, nil
 }
+
+// Handler rend les routes que la page de la scène lit ; l'hôte les monte sous son préfixe, derrière sa
+// propre session. Toute autre route répond 404 : la scène n'a ni connexion, ni liste de matchs.
+func (h *Host) Handler() http.Handler { return h.h.Handler() }
+
+// PrepareLibraries met en file les bibliothèques communes de la scène (armes, bras, armures,
+// peintures) qui ne sont pas déjà construites, et rend aussitôt. Sans jeu, ne fait rien.
+func (h *Host) PrepareLibraries() { h.h.PrepareLibraries() }
 
 // Close arrête la file de constructions, en laissant grace à une construction en cours pour
 // s'arrêter, puis permet d'ouvrir un autre hôte. Sans effet sur un hôte nil.

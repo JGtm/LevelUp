@@ -4,6 +4,7 @@ package scene3d
 
 import (
 	"context"
+	"net/http"
 	"time"
 )
 
@@ -17,6 +18,12 @@ type Host struct{}
 func Open(_ context.Context, _ Config) (*Host, error) {
 	return nil, ErrUnavailable
 }
+
+// Handler rend un gestionnaire qui répond 404 à tout : sans la scène, aucune route n'existe.
+func (*Host) Handler() http.Handler { return http.NotFoundHandler() }
+
+// PrepareLibraries ne fait rien : sans la scène, aucune bibliothèque ne se construit.
+func (*Host) PrepareLibraries() {}
 
 // Close ne fait rien : sans la scène, aucun hôte n'est ouvert.
 func (*Host) Close(_ time.Duration) {}

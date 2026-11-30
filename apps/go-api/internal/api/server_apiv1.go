@@ -474,6 +474,8 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 		r.Use(middleware.RequireAuth(cfg.DemoMode, cfg.AuthMode))
 		groupsHandler.Mount(r, apiOpt) // 7 routes /groups migrées vers Huma (V72-01 / H5)
 		poolSharingHandler.Mount(r, apiOpt)
+		// Scène du rejeu 3D (bureau) : sous la même session que les routes du groupe.
+		mountScene3D(r, cfg, reg.Replay3D(), titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D))
 	})
 
 	// ProfileService PARTAGÉ : writer UNIQUE de db_profiles.json. Le store
@@ -643,6 +645,7 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 		WithBackupScheduler(backupScheduler).
 		WithGameInstall(gameInstall).
 		WithSceneCompiled(scene3d.Compiled).
+		WithReplay3D(reg.Replay3D()).
 		WithUserLookup(users)
 	// Fraîcheur A4.2 : le runner monitoring lit l'âge du dernier backup depuis
 	// le même scheduler (manifest duckdbbackup) — nil toléré (section absente).
@@ -1441,7 +1444,8 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 		WithRegulationSeconds(regulationSeconds).
 		WithRoundsDecide(roundsDecide).
 		WithRadarRange(radarRange).
-		WithScoreTimelineKind(scoreTimelineKind)
+		WithScoreTimelineKind(scoreTimelineKind).
+		WithReplay3D(wire.NewReplay3DService(cfg, settingsStore))
 
 	// V72-27 : câble le résolveur de libellé de rang (une langue à la fois) consommé par les
 	// notifications post-sync (career_rank) — même RankCatalog HI que

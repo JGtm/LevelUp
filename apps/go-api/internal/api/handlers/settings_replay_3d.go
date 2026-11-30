@@ -134,3 +134,20 @@ func (h *SettingsHandler) handleGetReplay3D(ctx context.Context, _ *struct{}) (*
 	}
 	return &replay3DStatusOutput{Body: out}, nil
 }
+
+// WithReplay3D branche la scène du rejeu 3D : elle est mise en accord avec le réglage à chaque PATCH qui porte
+// la clé `replay_3d` (ouverture, réouverture, fermeture, bibliothèques communes à l'activation).
+func (h *SettingsHandler) WithReplay3D(svc port.Replay3DService) *SettingsHandler {
+	h.replay3D = svc
+	return h
+}
+
+// notifyReplay3D passe à la scène le réglage qui vient d'être enregistré, après la prise en compte à chaud du
+// dossier des fichiers 3D (la scène lit le dossier effectif). Une scène qui ne s'ouvre pas est journalisée par
+// le service : le PATCH est déjà enregistré et reste réussi.
+func (h *SettingsHandler) notifyReplay3D(ctx context.Context, req *domain.UpdateSettingsRequest, prev, next *settings_platform.AppSettings) {
+	if h.replay3D == nil || req.Replay3D == nil {
+		return
+	}
+	h.replay3D.SettingsChanged(ctx, prev.Replay3D, next.Replay3D)
+}
