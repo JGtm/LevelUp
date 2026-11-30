@@ -568,6 +568,43 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # resumes an int
   downloads the film again anyway: the server's Halo client has no film cache). The counter `killsource_films_non_archives` counts the films not written.
 - To measure the gain on your machine: `du -sh data/cache/film_chunks` before and after `film recompress`.
 
+### 3D replay files (relocation — `levelup replay3d move`)
+
+The 3D scene keeps its files (maps, matches, weapon and armour libraries) in one folder: `replay_3d.dossier`,
+or `<data>/cache/replay3d` by default. Two servers (the installed application and `make desktop-dev`) can share
+one folder. Changing the setting moves nothing; `replay3d move` is the gesture that moves the folder, or joins
+an existing one. **Yours to launch, with the server stopped**: nothing runs it on its own.
+
+```bash
+go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d            # copies to an absent or empty folder, then records the setting, then removes the origin
+go run ./cmd/levelup replay3d move --default                           # brings the folder back to <data>/cache/replay3d
+go run ./cmd/levelup replay3d move --adopt D:\LevelUp\replay3d         # joins an existing 3D folder without copying (second server)
+go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d --resume   # resumes an interrupted move
+```
+
+- **Scene closed everywhere.** A scene holds a presence lock in the folder it uses (`.verrous/`); the command
+  refuses if one is held, in this server or in another, on the origin or on the target (`--adopt` too). Close the
+  application or the server that uses the folder first.
+- **Target absent or empty** (a leftover `.verrous/` folder is ignored); a target inside the origin, containing it,
+  or inside the server's state folder is refused. `--adopt` needs an existing folder recognised as a 3D folder
+  (a readable `levelup-format.json` stamp, or one of the scene's folders such as `maps/` or `matches/`).
+- **Verified copy.** Each entry at the root of the folder is renamed in one step when both folders are on the same
+  volume, otherwise copied file by file (temporary name, fsync, size check, modification date kept). No link is
+  followed: a link in the tree refuses the move before anything is written. Before the setting is written, every
+  file of the origin must be at the target with the same size, and the target must hold the same number of files.
+- **Order and resume.** A marker file in the target (`.deplacement-3d-en-cours`, holding the origin) lasts from the
+  first write to the removal of the origin. The setting is written last, then the origin is removed, then the
+  marker. After an interruption, rerun the same command with `--resume`: files already there are skipped; if the
+  setting was already written, only the removal of the origin is finished. Without the marker, `--resume` changes
+  nothing and the target is checked as usual.
+- **Not copied.** The `.verrous/` folder (the scene recreates it) and any old `levelup-queue.json` /
+  `levelup-index.json` left at the root by earlier versions: the queue and the index belong to one server and live in
+  its state folder (`<data>/replay3d-state/`), never in the 3D folder. The command lists such files; they stay at the
+  origin.
+- **After a move,** any other server that used the old folder must join the new one with `--adopt`; the saved folder
+  applies at the next start.
+- `--adopt` only writes the setting: nothing is copied, nothing is removed, the previous folder is left as is.
+
 ### Replay artifacts (compression)
 
 A replay artifact is stored as `data/cache/replays/<title>/<short8>.json.gz` (gzip, level 6 of the Go

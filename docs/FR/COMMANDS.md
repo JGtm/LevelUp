@@ -590,6 +590,45 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # reprend un dé
   films non écrits.
 - Pour mesurer le gain sur son poste : `du -sh data/cache/film_chunks` avant et après `film recompress`.
 
+### Fichiers du rejeu 3D (déplacement — `levelup replay3d move`)
+
+La scène 3D range ses fichiers (cartes, matchs, bibliothèques d'armes et d'armures) dans un seul dossier :
+`replay_3d.dossier`, ou `<données>/cache/replay3d` par défaut. Deux serveurs (l'application installée et
+`make desktop-dev`) peuvent partager un même dossier. Changer le réglage ne déplace rien ; `replay3d move` est le
+geste qui déplace le dossier, ou qui rejoint un dossier existant. **À lancer soi-même, serveur arrêté** : rien ne le
+lance tout seul.
+
+```bash
+go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d            # copie vers un dossier absent ou vide, puis enregistre le réglage, puis retire l'origine
+go run ./cmd/levelup replay3d move --default                           # ramène le dossier sous <données>/cache/replay3d
+go run ./cmd/levelup replay3d move --adopt D:\LevelUp\replay3d         # rejoint un dossier 3D existant sans copier (second serveur)
+go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d --resume   # reprend un déplacement interrompu
+```
+
+- **Scène fermée partout.** Une scène tient un verrou de présence dans le dossier qu'elle utilise (`.verrous/`) ; la
+  commande refuse si l'un est tenu, dans ce serveur ou dans un autre, sur l'origine ou sur la cible (`--adopt`
+  aussi). Fermer d'abord l'application ou le serveur qui utilise le dossier.
+- **Cible absente ou vide** (un dossier `.verrous/` résiduel est ignoré) ; une cible dans l'origine, qui la contient,
+  ou dans le dossier d'état du serveur est refusée. `--adopt` exige un dossier existant reconnu comme dossier 3D (un
+  tampon `levelup-format.json` lisible, ou l'un des dossiers de la scène comme `maps/` ou `matches/`).
+- **Copie vérifiée.** Chaque entrée de la racine du dossier est renommée d'un seul geste quand les deux dossiers
+  sont sur le même volume, sinon copiée fichier par fichier (nom temporaire, fsync, contrôle de la taille, date de
+  modification conservée). Aucun lien n'est suivi : un lien dans l'arbre refuse le déplacement avant toute écriture.
+  Avant l'écriture du réglage, chaque fichier de l'origine doit être à la cible à la même taille, et la cible porter
+  le même nombre de fichiers.
+- **Ordre et reprise.** Un marqueur dans la cible (`.deplacement-3d-en-cours`, qui porte l'origine) dure de la
+  première écriture au retrait de l'origine. Le réglage s'écrit en dernier, puis l'origine est retirée, puis le
+  marqueur. Après une interruption, relancer la même commande avec `--resume` : les fichiers déjà là sont sautés ; si
+  le réglage était déjà écrit, seul le retrait de l'origine s'achève. Sans marqueur, `--resume` ne change rien et la
+  cible est contrôlée comme d'habitude.
+- **Non copiés.** Le dossier `.verrous/` (la scène le recrée) et les anciens `levelup-queue.json` /
+  `levelup-index.json` que d'anciennes versions rangeaient à la racine : la file et l'index sont ceux d'un serveur et
+  vivent dans son dossier d'état (`<données>/replay3d-state/`), jamais dans le dossier 3D. La commande liste ces
+  fichiers ; ils restent à l'origine.
+- **Après un déplacement,** tout autre serveur qui utilisait l'ancien dossier doit rejoindre le nouveau par
+  `--adopt` ; le dossier enregistré sert au démarrage suivant.
+- `--adopt` n'écrit que le réglage : rien n'est copié, rien n'est retiré, l'ancien dossier reste tel quel.
+
 ### Artefacts de rejeu (compression)
 
 Un artefact de rejeu se range `data/cache/replays/<titre>/<short8>.json.gz` (gzip, niveau 6 de la
