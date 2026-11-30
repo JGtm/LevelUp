@@ -164,11 +164,11 @@ declare module '@jgtm/infinite-theater-3d-scene' {
     timeLimitMs?: number | null
     /** Construit la carte de la scene quand le serveur la dit absente ; faux par defaut (LevelUp prepare par sa propre file). */
     autoBuild?: boolean
-    /** Seuls ces joueurs (xuid) sont montres, avec ce qui n'appartient a personne ; vide ou absent : pas de « Seul ». */
+    /** Seuls ces joueurs (xuid, ou `bot:<nom>` pour un bot) sont montres, avec ce qui n'appartient a personne ; vide ou absent : pas de « Seul ». */
     solo?: string[]
-    /** Ces joueurs (xuid) ne sont pas montres ; un joueur dans les deux listes est cache. */
+    /** Ces joueurs (xuid, ou `bot:<nom>` pour un bot) ne sont pas montres ; un joueur dans les deux listes est cache. */
     hidden?: string[]
-    /** Ces joueurs (xuid) ont un contour plus fort. */
+    /** Ces joueurs (xuid, ou `bot:<nom>` pour un bot) ont un contour plus fort. */
     highlighted?: string[]
     /** Faux masque la mini-carte propre a la scene (LevelUp dessine la sienne, sa vue 2D reduite). */
     minimap?: boolean

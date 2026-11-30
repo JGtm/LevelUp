@@ -4,20 +4,20 @@
  *
  * LES MÊMES ENSEMBLES QUE LA 2D (L4.7). La 2D tient UN ensemble de joueurs masqués (`PlayerPanelState.hidden`) ;
  * « Seul » n'est que cet ensemble quand il masque tous les joueurs du roster sauf un (`isSolo`). La scène a une
- * liste « seul » à elle (`SceneHost.solo`), ce qui compte pour un bot : un bot n'a pas de xuid, une liste
- * « masquer » ne peut pas le nommer, un « seul » le masque. Donc :
- *  - quand un seul joueur du roster reste affiché ET qu'il a un xuid, la scène reçoit `solo = [ce joueur]` ;
- *  - sinon elle reçoit `hidden` = les joueurs masqués qui ont un xuid ;
+ * liste « seul » à elle (`SceneHost.solo`). La scène nomme un joueur par son xuid et un bot par sa clé de roster
+ * `bot:<nom>` (la même que `rosterEntryKey`) : les clés de `ReplayPlayer.xuid` passent telles quelles. Donc :
+ *  - quand un seul joueur du roster reste affiché, la scène reçoit `solo = [ce joueur]` (un bot compris : les autres
+ *    bots sont alors masqués) ;
+ *  - sinon elle reçoit `hidden` = les joueurs masqués ;
  *  - le joueur dont la fiche est ouverte (et qui n'est pas masqué) reçoit le contour renforcé.
- * Tout ce qui n'appartient à aucun joueur reste affiché : c'est la règle de la scène, pas celle d'ici. Les clés de
- * roster d'un bot (`bot:<nom>`) ne sont jamais passées : la scène ne nomme que des xuid.
+ * Tout ce qui n'appartient à aucun joueur reste affiché : c'est la règle de la scène, pas celle d'ici.
  */
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 
 import type { CameraFollow } from '../model/cameraMenu'
 import { trackedPlayerOf, type HiddenPlayers, type PlayerFocus } from '../model/playerPanelLogic'
 
-/** Les trois listes de la scène : des xuid, jamais une clé de bot. */
+/** Les trois listes de la scène : des xuid, et des clés `bot:<nom>` pour les bots. */
 export interface SceneVisibilityLists {
   solo: string[]
   hidden: string[]
@@ -29,9 +29,14 @@ export const NO_SCENE_LISTS: SceneVisibilityLists = { solo: [], hidden: [], high
 
 const BOT_PREFIX = 'bot:'
 
-/** Une clé de roster nomme un joueur que la scène peut nommer : un xuid, pas un bot. */
+/** Une clé de roster est un xuid, pas un bot : seul un xuid sert de point de vue à la scène. */
 function isSceneXuid(key: string): boolean {
   return key !== '' && !key.startsWith(BOT_PREFIX)
+}
+
+/** Une clé de roster que la scène sait nommer (un xuid, ou la clé d'un bot) : tout sauf la clé vide. */
+function isSceneKey(key: string): boolean {
+  return key !== ''
 }
 
 /**
@@ -43,14 +48,14 @@ export function sceneListsOf(
   hidden: HiddenPlayers | null,
   focus: PlayerFocus | null,
 ): SceneVisibilityLists {
-  const highlighted = focus && !focus.hidden && isSceneXuid(focus.player.xuid) ? [focus.player.xuid] : []
+  const highlighted = focus && !focus.hidden && isSceneKey(focus.player.xuid) ? [focus.player.xuid] : []
   if (!hidden || hidden.length === 0) return highlighted.length === 0 ? NO_SCENE_LISTS : { ...NO_SCENE_LISTS, highlighted }
   const hiddenKeys = new Set(hidden.map((p) => p.xuid))
   const shown = players.filter((p) => !hiddenKeys.has(p.xuid))
-  if (shown.length === 1 && isSceneXuid(shown[0].xuid)) {
+  if (shown.length === 1 && isSceneKey(shown[0].xuid)) {
     return { solo: [shown[0].xuid], hidden: [], highlighted }
   }
-  return { solo: [], hidden: [...hiddenKeys].filter(isSceneXuid), highlighted }
+  return { solo: [], hidden: [...hiddenKeys].filter(isSceneKey), highlighted }
 }
 
 /**
