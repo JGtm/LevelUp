@@ -440,7 +440,7 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       `TestDocumentShapeMatchesGolden`, `TestGoldenAssembly`, `TestGoldenBuildsAssembly`, `TestContractFixturesMatchCommitted`.
       Rouges attendus de `gestes` : `TestGoldenBuildsAssembly/HI_1_4_1/a521164d`,
       `TestContractFixturesMatchCommitted/HI_1_4_1/a521164d` (coup d'envoi seul).
-- [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
+- [x] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
 
@@ -688,3 +688,6 @@ piste dont la dépendance est close.
 - 2026-11-30 — références refigées (`1d73f25`, `1937d58`), décodeur : 0 FAIL avec et sans les données de l'hôte, lint,
   vet, gofmt propres. Contrôles du pilote sur le diff public : aucun xuid, aucun chemin du poste. Branche `feat/v1.7.0`
   poussée, PR 36 ouverte (corps = notes de version), CI de la brique en cours ; puis fusion, tag et release.
+- 2026-11-30 — F6.3 close : CI de la PR 36 verte (lint, govulncheck, course sur grammar et replay, module entier, tests des
+  couches Ubuntu et Windows), fusion squash (`1aabb0d`, contenu identique à la branche), tag `v1.7.0` sur ce commit,
+  release GitHub publiée avec les notes. G.2 : montée du `require` en cours dans `bl29/g2`.
