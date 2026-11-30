@@ -11,8 +11,6 @@ import type { ObjectifNotice } from './objectifStrings'
 export interface ObjectiveKillsText {
   title: string
   info: string
-  /** Légende de la série d'un joueur seul. */
-  seriesSingle: string
   /** Valeur normalisée de la vue compacte (la moyenne par match à objectif). */
   perMatch: string
   /** « 3 matchs à objectif » : le dénominateur de la moyenne. */
@@ -31,7 +29,6 @@ const FR: ObjectiveKillsText = {
     'Porteurs de drapeau et du crâne, rapatrieurs, attaquants et défenseurs de zone éliminés, tous modes réunis. ' +
     'Une barre par match à objectif ; la moyenne divise par le nombre de matchs où ces éliminations sont mesurées. ' +
     'Les aides sur le VIP se comptent à part, dans les totaux.',
-  seriesSingle: 'Éliminations liées à l’objectif',
   perMatch: 'Par match à objectif',
   matchesFmt: (n) => (n > 1 ? `${n} matchs à objectif` : `${n} match à objectif`),
   barTip: (match, player, kills) => `${match}\n${player} : ${kills}`,
@@ -49,7 +46,6 @@ const EN: ObjectiveKillsText = {
     'Flag carriers, skull carriers, flag returners, zone attackers and zone defenders killed, all modes combined. ' +
     'One bar per objective match; the average divides by the number of matches where these kills are measured. ' +
     'VIP assists are counted apart, in the totals.',
-  seriesSingle: 'Objective kills',
   perMatch: 'Per objective match',
   matchesFmt: (n) => (n > 1 ? `${n} objective matches` : `${n} objective match`),
   barTip: (match, player, kills) => `${match}\n${player}: ${kills}`,
