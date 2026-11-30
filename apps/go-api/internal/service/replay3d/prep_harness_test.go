@@ -23,6 +23,7 @@ type sceneModel struct {
 	mu          sync.Mutex
 	registered  []string // "id@xuid" dans l'ordre
 	prepared    []string // "id/qualité" dans l'ordre
+	builtIn     []string // dossier des fichiers 3D de l'hôte qui a lancé chaque construction, dans l'ordre
 	cancelled   []string
 	removedMaps []string
 	removedIDs  []string
@@ -69,6 +70,7 @@ func (f *fakeScene) StartBuild(id, q string) domain.Replay3DBuildStatus {
 	m := &f.bench.m
 	m.mu.Lock()
 	m.prepared = append(m.prepared, key(id, q))
+	m.builtIn = append(m.builtIn, f.at.DataDir)
 	fn := m.prepare
 	m.mu.Unlock()
 	st := domain.Replay3DBuildStatus{State: domain.Replay3DBuildReady, Progress: 1}

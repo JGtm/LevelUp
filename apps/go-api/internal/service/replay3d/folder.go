@@ -151,22 +151,15 @@ func moveLedger(ctx context.Context, from, to string, names []string) error {
 // d'ensemble sert. Un tampon illisible compte pour absent ; une garde désarmée laisse le dossier choisi.
 func (s *Service) guardFormat(ctx context.Context, at port.Scene3DPlacement) port.Scene3DPlacement {
 	f := s.cfg.Folder
-	s.fallback.Store(nil)
-	if !f.Format.Known() || f.ReadFormat == nil || f.DefaultDir == nil {
+	stamp, newer, err := s.newerStamp(at.DataDir)
+	if err != nil {
+		slog.WarnContext(ctx, "replay3d: tampon de format du dossier des fichiers 3D illisible, tenu pour absent", "data_dir", at.DataDir, "err", err)
+	}
+	if !newer {
+		s.fallback.Store(nil)
 		return at
 	}
 	def := f.DefaultDir()
-	if sameDir(at.DataDir, def) {
-		return at
-	}
-	stamp, found, err := f.ReadFormat(at.DataDir)
-	if err != nil {
-		slog.WarnContext(ctx, "replay3d: tampon de format du dossier des fichiers 3D illisible, tenu pour absent", "data_dir", at.DataDir, "err", err)
-		return at
-	}
-	if !found || !stamp.Newer(f.Format) {
-		return at
-	}
 	slog.WarnContext(ctx, "replay3d: le dossier des fichiers 3D porte un format plus récent que celui de ce serveur, dossier par défaut utilisé",
 		"chosen_dir", at.DataDir, "used_dir", def,
 		"dossier_build_format", stamp.Build, "dossier_variant_revision", stamp.Variant,
@@ -174,6 +167,60 @@ func (s *Service) guardFormat(ctx context.Context, at port.Scene3DPlacement) por
 	s.fallback.Store(&formatFallback{chosen: at.DataDir, used: def})
 	at.DataDir = def
 	return at
+}
+
+// newerStamp lit le tampon du dossier dir et dit s'il annonce un format plus récent que celui de ce serveur. Faux, sans
+// lire, quand la garde est désarmée ou que dir est le dossier par défaut (privé : sans tampon). Un tampon illisible
+// vaut absent : faux, avec l'erreur, que l'appelant journalise.
+func (s *Service) newerStamp(dir string) (stamp domain.Replay3DFormat, newer bool, err error) {
+	f := s.cfg.Folder
+	if !f.Format.Known() || f.ReadFormat == nil || f.DefaultDir == nil || sameDir(dir, f.DefaultDir()) {
+		return domain.Replay3DFormat{}, false, nil
+	}
+	stamp, found, err := f.ReadFormat(dir)
+	if err != nil || !found {
+		return domain.Replay3DFormat{}, false, err
+	}
+	return stamp, stamp.Newer(f.Format), nil
+}
+
+// formatSuperseded relit le tampon du dossier où l'hôte h est ouvert : vrai quand un autre serveur y a posé un format
+// plus récent que celui de ce serveur depuis l'ouverture. Appelé par la boucle de préparation avant chaque
+// construction qu'elle lance : une construction dans un dossier de format plus récent reconstruirait, sur place, les
+// cartes de l'autre serveur. Une lecture en échec se journalise une fois par série (le tampon vaut alors absent).
+func (s *Service) formatSuperseded(ctx context.Context, h *hosted) bool {
+	_, newer, err := s.newerStamp(h.at.DataDir)
+	switch {
+	case err == nil:
+		h.formatReadFailing.Store(false)
+	case h.formatReadFailing.CompareAndSwap(false, true):
+		slog.WarnContext(ctx, "replay3d: tampon de format du dossier des fichiers 3D illisible, tenu pour absent", "data_dir", h.at.DataDir, "err", err)
+	}
+	return newer
+}
+
+// refold rejoue la garde de format hors de la boucle de préparation, qui ne peut pas fermer son propre hôte : le
+// changement d'état attend l'arrêt de cette boucle. Un seul repli à la fois par hôte ; sans effet quand l'hôte n'est
+// plus le courant (réglage changé entre-temps) ou que le service est fermé.
+func (s *Service) refold(ctx context.Context, h *hosted) {
+	if !h.refolding.CompareAndSwap(false, true) {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	go func() {
+		defer h.refolding.Store(false)
+		s.op.Lock()
+		defer s.op.Unlock()
+		if s.closed || s.current() != h {
+			return
+		}
+		st, err := s.cfg.Settings()
+		if err != nil {
+			slog.ErrorContext(ctx, "replay3d: réglage illisible, repli sur le dossier par défaut abandonné", "err", err)
+			return
+		}
+		s.openedNow(ctx, s.reconcile(ctx, st), false)
+	}()
 }
 
 // stampFormat porte le tampon du dossier dir au format de ce serveur, une fois la scène ouverte. Le dossier par défaut

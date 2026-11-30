@@ -78,6 +78,13 @@ func failed(reason string, retryable bool) outcome {
 func (s *Service) feed(ctx context.Context, h *hosted) {
 	defer close(h.done)
 	for ctx.Err() == nil {
+		if s.formatSuperseded(ctx, h) {
+			// Un autre serveur a posé un format plus récent dans ce dossier : rien ne s'y construit, le service
+			// referme cet hôte et rouvre la scène sur le dossier par défaut ; la file reste intacte.
+			s.refold(ctx, h)
+			s.pause(ctx)
+			continue
+		}
 		it, ok := s.claim(ctx, h)
 		if !ok {
 			s.idle(ctx, h)
@@ -95,6 +102,14 @@ func (s *Service) idle(ctx context.Context, h *hosted) {
 	select {
 	case <-ctx.Done():
 	case <-h.wake:
+	case <-time.After(s.cfg.Prep.pollEvery()):
+	}
+}
+
+// pause attend la prochaine passe (ou l'arrêt) sans rien relever : le tour de la boucle où elle ne doit pas construire.
+func (s *Service) pause(ctx context.Context) {
+	select {
+	case <-ctx.Done():
 	case <-time.After(s.cfg.Prep.pollEvery()):
 	}
 }

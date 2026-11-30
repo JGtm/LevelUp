@@ -395,3 +395,65 @@ func TestGardeDeFormat_RejoueeAuChangementDeReglage(t *testing.T) {
 		t.Errorf("le message doit disparaître : %q", got.FormatNotice)
 	}
 }
+
+// L'autre serveur (format plus récent) pose son tampon APRES l'ouverture de celui-ci sur le dossier commun : avant la
+// construction suivante, ce serveur relit le tampon et se replie sur son dossier par défaut. Rien ne se construit dans
+// le dossier commun (il reconstruirait les cartes de l'autre) ; la demande en file se construit dans le dossier par
+// défaut, et l'état d'ensemble dit pourquoi.
+func TestGardeDeFormat_TamponPlusRecentPoseApresOuverture(t *testing.T) {
+	h, store, def := formatHarness(t, format7)
+	h.match("m00", t0)
+	h.start()
+	if !opened(h, h.dir) {
+		t.Fatalf("le dossier commun devait s'ouvrir d'abord : %v", h.b.journal())
+	}
+
+	store.set(h.dir, format8)
+	h.s.EnqueueAuto(context.Background(), "halo_infinite", folderXUID, []string{"m00"})
+
+	eventually(t, "repli sur le dossier par défaut", func() bool { return opened(h, def) })
+	eventually(t, "match prêt", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildReady })
+	for _, dir := range h.b.m.snapshot(func(m *sceneModel) []string { return m.builtIn }) {
+		if dir == h.dir {
+			t.Errorf("une construction a été lancée dans le dossier commun après le tampon plus récent : %v", h.b.m.builtIn)
+		}
+	}
+	st, err := h.s.DesktopState(i18n.WithContext(context.Background(), i18n.LocaleFR))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(st.FormatNotice, h.dir) || !strings.Contains(st.FormatNotice, def) {
+		t.Errorf("le message doit nommer les deux dossiers : %q", st.FormatNotice)
+	}
+	if got, _ := store.stamp(h.dir); got != format8 {
+		t.Errorf("le tampon du dossier commun a changé : %+v", got)
+	}
+}
+
+// La relecture ne dépend pas d'une demande en file : à chaque passe de la boucle de préparation, file vide comprise.
+func TestGardeDeFormat_TamponPlusRecentPoseApresOuvertureFileVide(t *testing.T) {
+	h, store, def := formatHarness(t, format7)
+	h.start()
+	store.set(h.dir, format8)
+	eventually(t, "repli sur le dossier par défaut", func() bool { return opened(h, def) })
+	if st, _ := h.s.DesktopState(context.Background()); st.FormatNotice == "" {
+		t.Error("le message du repli manque")
+	}
+}
+
+// La relecture ne replie pas ce serveur quand le tampon ne dépasse pas son format : la construction se fait dans le
+// dossier commun, la scène ne se rouvre pas.
+func TestGardeDeFormat_RelectureSansRepliQuandLeTamponNeDepassePas(t *testing.T) {
+	h, store, _ := formatHarness(t, format7)
+	h.match("m00", t0)
+	h.start()
+	store.set(h.dir, format7)
+	h.s.EnqueueAuto(context.Background(), "halo_infinite", folderXUID, []string{"m00"})
+	eventually(t, "match prêt", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildReady })
+	if n := strings.Count(strings.Join(h.b.journal(), " "), "open:"); n != 1 {
+		t.Errorf("la scène ne doit pas se rouvrir : %v", h.b.journal())
+	}
+	if st, _ := h.s.DesktopState(context.Background()); st.FormatNotice != "" {
+		t.Errorf("rien à dire : %q", st.FormatNotice)
+	}
+}

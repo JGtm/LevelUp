@@ -97,6 +97,11 @@ type hosted struct {
 	// quand rien n'est refusé. La boucle de préparation relance la construction dès que la place est revenue.
 	libMissing int64
 
+	// refolding : un repli sur le dossier par défaut est en cours (voir [Service.refold]) ; formatReadFailing : la
+	// dernière lecture du tampon de format a échoué (une seule journalisation par série d'échecs).
+	refolding         atomic.Bool
+	formatReadFailing atomic.Bool
+
 	wake   chan struct{}
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -238,13 +243,11 @@ func (s *Service) wanted(st domain.Replay3DSettings) (port.Scene3DPlacement, boo
 func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *hosted {
 	at, want := s.wanted(st)
 	cur := s.current()
-	if want && cur != nil && cur.at == at {
-		return nil // ouvert sur le dossier choisi : la garde de format a été passée à son ouverture
-	}
 	if want {
+		// La garde se rejoue même sur un hôte déjà ouvert : un autre serveur a pu poser un tampon plus récent depuis.
 		at = s.guardFormat(ctx, at)
 		if cur != nil && cur.at == at {
-			return nil // déjà ouvert sur le dossier par défaut où la garde l'a replié
+			return nil // déjà ouvert à l'emplacement que la garde laisse (le dossier choisi, ou le dossier par défaut de son repli)
 		}
 	} else {
 		s.fallback.Store(nil)
