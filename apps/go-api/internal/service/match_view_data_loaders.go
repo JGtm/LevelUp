@@ -85,10 +85,11 @@ type matchViewData struct {
 }
 
 // loadMatchViewDataParallel lance en parallèle (errgroup) tous les chargements
-// secondaires nécessaires à GetMatchView. Toutes les erreurs sont loggées en
-// warn et ignorées (dégradation gracieuse, le builder gère les nil/vides).
+// secondaires nécessaires à GetMatchView. Les erreurs de chargeur sont loggées
+// et ignorées (dégradation gracieuse, le builder gère les nil/vides).
 //
-// Seul `g.Wait()` peut remonter une erreur (annulation ctx).
+// Seules remontent une erreur : `g.Wait()` (annulation ctx) et errUnreadable (les quatre sources
+// à raison dédiée ont toutes échoué).
 //
 //nolint:funlen,cyclop // routage errgroup linéaire ~20 chargements concurrents — découper davantage ne réduit pas la complexité réelle.
 func (s *MatchViewService) loadMatchViewDataParallel(ctx context.Context, matchID string) (matchViewData, error) {
@@ -235,6 +236,11 @@ func (s *MatchViewService) loadMatchViewDataParallel(ctx context.Context, matchI
 	// raisons `_unavailable` fausses et rouvrirait des lectures ; on rend l'erreur de contexte.
 	if cerr := ctx.Err(); cerr != nil {
 		return matchViewData{}, fmt.Errorf("match_view: requête interrompue pour %s: %w", matchID, cerr)
+	}
+	// Les quatre sources principales ont échoué : rien n'a été lu, l'appelant classe la cause
+	// (base occupée : réessayer) au lieu de servir une vue vide.
+	if err := d.failures.errUnreadable(matchID); err != nil {
+		return matchViewData{}, err
 	}
 	return d, nil
 }

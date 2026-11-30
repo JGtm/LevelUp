@@ -20665,6 +20665,7 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["DbBusy"];
             /** @description Error */
             default: {
                 headers: {

@@ -90,11 +90,11 @@ func (p *replayMatchProbe) ProbeReplayMatch(ctx context.Context, titleSlug, matc
 		FullID: hit.ID, Known: true, UnmanagedMode: hit.UnmanagedMode, EndedAt: endedAt,
 		ArtifactPresent: replayartifact.Exists(paths.ReplayArtifactPath(titleSlug, hit.ID)),
 	}
-	probes, err := duckdb.NewAnalysisProbeRepo(p.pdb).LoadAnalysisProbes(ctx, []string{hit.ID})
+	filmAbsent, err := readFilmAbsent(ctx, duckdb.NewAnalysisProbeRepo(p.pdb), hit.ID)
 	if err != nil {
-		return port.ReplayMatchProbeResult{}, fmt.Errorf("bit film absent du match: %w", err)
+		return port.ReplayMatchProbeResult{}, err
 	}
-	res.FilmAbsent = probes[hit.ID].FilmAbsent
+	res.FilmAbsent = filmAbsent
 	complete, err := filmcache.FilmComplet(paths.FilmArchiveDir(), title.FilmShortMatchID(hit.ID))
 	if err != nil {
 		slog.WarnContext(ctx, "replay_generation: état du film à l'archive illisible, film lu non archivé",
@@ -102,6 +102,18 @@ func (p *replayMatchProbe) ProbeReplayMatch(ctx context.Context, titleSlug, matc
 	}
 	res.FilmArchived = complete
 	return res, nil
+}
+
+// readFilmAbsent lit l'indicateur « film absent » d'un match. Un échec est celui de la LECTURE de
+// l'indicateur, jamais un film absent : le libellé le dit, la cause reste chaînée (%w) pour que le
+// classement HTTP reconnaisse une base occupée (503) et que l'état du film ne soit jamais déduit d'une
+// lecture ratée.
+func readFilmAbsent(ctx context.Context, probes port.AnalysisProbeRepository, matchID string) (bool, error) {
+	out, err := probes.LoadAnalysisProbes(ctx, []string{matchID})
+	if err != nil {
+		return false, fmt.Errorf("lecture de l'indicateur de film absent du match: %w", err)
+	}
+	return out[matchID].FilmAbsent, nil
 }
 
 // registryMatch lit le match au registre de la base partagée du titre, avec son heure de fin (zéro quand le registre ne
