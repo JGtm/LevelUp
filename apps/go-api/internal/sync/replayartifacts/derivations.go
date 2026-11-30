@@ -181,6 +181,8 @@ func Deriver(ctx context.Context, dd DerivationsDeps, ranges []ArtefactRange) {
 	// trois autres garantit que si le writer devient indisponible en cours de route, ce sont les
 	// donnees les moins couteuses a rejouer qui manquent.
 	persisterPositions(ctx, d, b, lus)
+	// LES TEMPS FORTS, dernière projection : un fichier posé à côté de l'artefact, sans base (temps_forts.go).
+	projeterTempsForts(ctx, dd.TitleSlug, lus)
 	marquerDerivations(ctx, dd.TitleSlug, b, lus)
 }
 

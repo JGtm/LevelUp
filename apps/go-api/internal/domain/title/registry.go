@@ -195,6 +195,15 @@ const (
 	// qui est la meme question : leur egalite est verrouillee par TestSpawnForecastCoarseFineMirror
 	// (internal/games). Le bootstrap ne sert au web que les capabilities de titre.
 	CapSpawnForecast Capability = "spawn_forecast"
+
+	// CapHighlights — le titre produit les TEMPS FORTS de ses matchs : le détecteur lit le rejeu rangé et
+	// écrit un fichier par match (service/highlights). Sans elle, ni calcul après une génération de rejeu,
+	// ni rattrapage au démarrage, ni lecture ; un appelant reçoit games.ErrCapabilityNotSupported. Halo 5
+	// ne la déclare pas : aucun détecteur n'est branché sur son format.
+	//
+	// Pendant title-level de la capability de donnée `highlights` (capabilities.toml), qui est la même
+	// question : leur égalité est verrouillée par TestHighlightsCoarseFineMirror (internal/games).
+	CapHighlights Capability = "highlights"
 )
 
 // TitleDescriptor décrit un titre supporté avec ses métadonnées.
@@ -401,6 +410,8 @@ func NewRegistry() *Registry {
 			// Reapparitions et debuts de manche dans les fichiers tactiques : bascule
 			// « Toutes les vies » de la Tactique. Halo 5 ne la declare pas.
 			CapSpawnForecast,
+			// Temps forts des matchs : détecteur et fichier par match. Halo 5 ne la declare pas.
+			CapHighlights,
 			// Précision par arme (CapWeaponAccuracy) : REMISÉE le 2026-09-01 — NON déclarée
 			// par Infinite. Elle avait été ajoutée au Lot 3 pour allumer les charts a/c depuis
 			// un numérateur reconstruit du film, mais ce numérateur s'est révélé NON FIABLE au

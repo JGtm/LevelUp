@@ -55,6 +55,11 @@ const CounterUnreadable = "replay_artifact_unreadable_total"
 // dernier compteur juste.
 const CounterTacticalUnreadable = "replay_tactical_unreadable_total"
 
+// CounterHighlightsUnreadable : fichiers de temps forts (sous-dossier [title.SousDossierHighlights]) présents
+// dont les octets ne se décodent pas. Distinct des deux autres : un fichier de temps forts se refait depuis
+// l'artefact, qui reste lisible.
+const CounterHighlightsUnreadable = "replay_highlights_unreadable_total"
+
 // gzipLevel : le niveau de compression de l'écriture. gzip de la bibliothèque standard, sans dépendance.
 const gzipLevel = 6
 
@@ -129,6 +134,11 @@ func reportUnreadable(path string, err error) error {
 	if errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
+	if isHighlightsFile(path) {
+		observability.IncCounter(CounterHighlightsUnreadable)
+		slog.ErrorContext(context.Background(), "replayartifact: fichier de temps forts illisible", "path", path, "err", err)
+		return fmt.Errorf("fichier de temps forts %s : %w", path, err)
+	}
 	if isTacticalFile(path) {
 		observability.IncCounter(CounterTacticalUnreadable)
 		slog.ErrorContext(context.Background(), "replayartifact: fichier tactique illisible", "path", path, "err", err)
@@ -142,6 +152,11 @@ func reportUnreadable(path string, err error) error {
 // isTacticalFile dit si `path` est un fichier du sous-dossier des fichiers tactiques ([title.SousDossierRasters]).
 func isTacticalFile(path string) bool {
 	return filepath.Base(filepath.Dir(path)) == title.SousDossierRasters
+}
+
+// isHighlightsFile dit si `path` est un fichier du sous-dossier des temps forts ([title.SousDossierHighlights]).
+func isHighlightsFile(path string) bool {
+	return filepath.Base(filepath.Dir(path)) == title.SousDossierHighlights
 }
 
 // decode rend le JSON d'octets stockés. Un fichier vide, ou sans l'en-tête gzip, est une erreur : ce n'est pas

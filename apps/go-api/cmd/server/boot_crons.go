@@ -74,6 +74,8 @@ func launchMonitoring(st *bootState) {
 	// campagnes de l'axe Objectif après un changement de sa mesure), sans effet quand la révision
 	// rangée d'une étape est celle du binaire.
 	boot.launch(scoringRevisionTask(schedulerCtx, reg.NewScoringRevision()))
+	// Temps forts des matchs : calcul à chaque rejeu rangé, rattrapage du dossier des rejeux au départ.
+	boot.launch(highlightsTask(schedulerCtx, reg.NewHighlights()))
 }
 
 // launchCatalogCrons lance le cron catalogue hebdomadaire et le balayage des noms d'assets.

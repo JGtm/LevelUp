@@ -34,6 +34,7 @@ import (
 	"levelup/go-api/internal/platform/friendstore"
 	"levelup/go-api/internal/platform/groupstore"
 	"levelup/go-api/internal/service/citationsrelance"
+	"levelup/go-api/internal/service/highlights"
 	"levelup/go-api/internal/service/scoringrevision"
 	syncpkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/replayartifacts"
@@ -65,6 +66,7 @@ const (
 	taskCitationsRelance = "relance des citations du film"
 	taskMediaReconcile   = "alignement des médias sur le disque"
 	taskScoringRevision  = "recalcul des KPI après changement de formule"
+	taskHighlights       = "temps forts des matchs (calcul et rattrapage)"
 	taskCatalogCron      = "cron catalogue"
 	taskAssetNameSweep   = "balayage des noms d'assets"
 	taskSpartanCron      = "cron Spartan"
@@ -128,6 +130,7 @@ var taskPolicies = map[string]profilePolicies{
 	taskCitationsRelance: exceptDemo,
 	taskMediaReconcile:   exceptDemo,
 	taskScoringRevision:  exceptDemo,
+	taskHighlights:       exceptDemo,
 	taskCatalogCron:      exceptDemo,
 	taskAssetNameSweep:   exceptDemo,
 	taskSpartanCron:      exceptDemo,
@@ -239,6 +242,20 @@ func citationsRelanceTask(ctx context.Context, relance *citationsrelance.Service
 		replayartifacts.SetNotifieurDerivations(relance.Soumettre)
 		defer replayartifacts.SetNotifieurDerivations(nil)
 		relance.Run(ctx)
+	}}
+}
+
+// highlightsTask : les temps forts des matchs. Elle branche le calcul qui suit le rangement d'un artefact de
+// rejeu, puis rattrape, un artefact à la fois, les fichiers absents ou d'une autre révision du détecteur ;
+// le projecteur reste branché jusqu'à l'arrêt. Aucune base n'est ouverte (un fichier par match, à côté de
+// l'artefact), donc elle n'est pas suivie par le groupe d'attente du scheduler. Coupée en démo : les rejeux
+// y sont ceux du dépôt figé.
+func highlightsTask(ctx context.Context, set *highlights.Set) backgroundTask {
+	return backgroundTask{name: taskHighlights, tracked: false, run: func() {
+		replayartifacts.SetProjecteurTempsForts(set.Project)
+		defer replayartifacts.SetProjecteurTempsForts(nil)
+		set.Backfill(ctx)
+		<-ctx.Done()
 	}}
 }
 

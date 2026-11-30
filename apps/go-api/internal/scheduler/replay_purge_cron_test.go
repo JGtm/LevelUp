@@ -123,6 +123,17 @@ func TestPurge_ArtefactPurgeEmporteSonSidecar(t *testing.T) {
 	if err := os.WriteFile(ancienPurgeable, []byte(`{"schema_version":7}`), 0o644); err != nil {
 		t.Fatalf("poser le fichier tactique ancien: %v", err)
 	}
+	// Les temps forts de chaque match, eux aussi un dérivé de l'artefact.
+	tempsForts := map[string]string{
+		"aaaa0001": titlePkg.HighlightsFileIn(artifactsDir, "aaaa0001"),
+		"bbbb0002": titlePkg.HighlightsFileIn(artifactsDir, "bbbb0002"),
+	}
+	for _, p := range tempsForts {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatalf("mkdir highlights: %v", err)
+		}
+		poserFichierTactique(t, p)
+	}
 
 	purged, kept, _, err := purgeReplayArtifactsForTitle(
 		context.Background(), cronstore.New(nil), sharedPath, artifactsDir, time.Now().UTC().AddDate(0, -6, 0))
@@ -140,6 +151,12 @@ func TestPurge_ArtefactPurgeEmporteSonSidecar(t *testing.T) {
 	}
 	if _, err := os.Stat(garde); err != nil {
 		t.Fatalf("le sidecar d'un artefact GARDE a ete supprime : %v", err)
+	}
+	if _, err := os.Stat(tempsForts["aaaa0001"]); !os.IsNotExist(err) {
+		t.Fatalf("les temps forts de l'artefact purge survivent (err = %v)", err)
+	}
+	if _, err := os.Stat(tempsForts["bbbb0002"]); err != nil {
+		t.Fatalf("les temps forts d'un artefact GARDE ont ete supprimes : %v", err)
 	}
 }
 
