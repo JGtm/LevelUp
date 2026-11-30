@@ -21,7 +21,7 @@ import { apiErrorMessage } from '@/lib/api/client'
 import type { Replay3DUpdate } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
-import { useReplay3DDesktopState } from '@/features/_shared/replay3d/desktop'
+import { useReplay3DDesktopState, type Replay3DDesktopState } from '@/features/_shared/replay3d/desktop'
 import { GameInstallQuestion } from './GameInstallQuestion'
 import { Replay3DDeactivate } from './Replay3DDeactivate'
 import { Replay3DUsage } from './Replay3DUsage'
@@ -104,11 +104,7 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
         <FilesFolderField status={status} t={t} disabled={locked} onSave={save} />
         <CapField status={status} t={t} disabled={locked} onSave={save} />
         <SectionNotices error={error} sceneCompiled={status.scene_compilee} t={t} />
-        {desktop?.libraries.state === 'no_space' && (
-          <p role="status" className="text-xs text-warning" data-testid="replay3d-libraries-no-space">
-            {desktop.libraries.message}
-          </p>
-        )}
+        <LibrariesNoSpaceNotice state={desktop} />
         {hasFiles(desktop) ? (
           <Replay3DUsage state={desktop} t={t} disabled={locked} />
         ) : (
@@ -116,6 +112,16 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** Les éléments communs de la 3D attendent de la place sur le disque : le texte du serveur, dit tel quel. */
+function LibrariesNoSpaceNotice({ state }: { state: Replay3DDesktopState | undefined }) {
+  if (state?.libraries.state !== 'no_space') return null
+  return (
+    <p role="status" className="text-xs text-warning" data-testid="replay3d-libraries-no-space">
+      {state.libraries.message}
+    </p>
   )
 }
 
