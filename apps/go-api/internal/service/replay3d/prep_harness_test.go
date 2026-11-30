@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/replay3d"
 )
@@ -278,7 +279,7 @@ func (h *harness) start() {
 func (h *harness) match(id string, ended time.Time) {
 	h.infoMu.Lock()
 	defer h.infoMu.Unlock()
-	h.infos[id] = port.Replay3DMatchInfo{Known: true, FullID: id, MapName: "Recharge", EndedAt: ended, ArtifactPresent: true}
+	h.infos[id] = port.Replay3DMatchInfo{Known: true, FullID: id, MapName: "Recharge", MapLabels: i18n.Text{i18n.Fallback: "Recharge"}, EndedAt: ended, ArtifactPresent: true}
 }
 
 func (h *harness) ref(id string) port.Replay3DRef {
