@@ -55,8 +55,13 @@ var binairesCouverts = []binaireCouvert{
 	{regexp.MustCompile(`^replay/testdata/degats_[0-9a-f]{8}\.bin\.gz$`),
 		"messages de degat : index de joueur du film et unite blessee, aucun champ xuid (golden_degats_test.go) ; " +
 			"codec encodeDegats"},
-	{regexp.MustCompile(`^(damageeffects|medalname|reponsesdejeu)/data/LICENSE-libfilmshell$`),
-		"texte de la licence MIT de libfilmshell, livre avec les tables reprises : aucun identifiant de joueur"},
+	{regexp.MustCompile(`^(damageeffects|medalname|reponsesdejeu|internal/variantoption)/data/LICENSE-libfilmshell$|^internal/grammar/testdata/LICENSE-libfilmshell$`),
+		"texte de la licence MIT de libfilmshell, livre avec les tables reprises (dont les noms d options de la variante, v1.7.0) : " +
+			"aucun identifiant de joueur ; octets identiques a ceux de damageeffects/data/LICENSE-libfilmshell, deja couvert"},
+	{regexp.MustCompile(`^replay/testdata/(repliques|gestes|vitalites|collages|apparence)_[0-9a-f]{8}.bin.gz$`),
+		"cinq canaux figes du complement des entrees (decodeur v1.7.0) : libs/film/replay TestGoldenCanauxPorteDesXuidsFictifs " +
+			"(chaque fichier decompresse et decode par le codec de production : chaque xuid au registre fictif ; aucune suite de " +
+			"seize chiffres ASCII dans le fichier decompresse)"},
 	{regexp.MustCompile(`^internal/grammar/testdata/fuzz/FuzzFilmRecordReaders/seed_[0-9]+$`),
 		"payloads de records de la mini-bobine fictive, sans table d identite ; mesure du 2026-11-08, " +
 			"0 des 420 originaux apres decodage des graines"},
@@ -112,6 +117,11 @@ func binairesSansCouverture(racine string, extensions map[string]bool, liste []b
 			return err
 		}
 		rel = filepath.ToSlash(rel)
+		// `.git` a la racine d une brique clonee en worktree (espace de travail local) est un FICHIER de lien, jamais un
+		// fichier du depot publie.
+		if rel == ".git" {
+			return nil
+		}
 		if suivis != nil && !suivis[rel] {
 			return nil
 		}

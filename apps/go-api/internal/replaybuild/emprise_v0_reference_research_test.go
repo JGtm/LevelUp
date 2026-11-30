@@ -179,7 +179,7 @@ func v0Document(t *testing.T, b *Builder, id string, ident v0Identite, filmDir s
 		t.Fatalf("%s : la bascule n'a pas rendu la branche DECODE", id)
 	}
 	facts := ident.Faits
-	stats := assemblerFilmStats(ctx, id, src.statborg, facts, src.deaths)
+	stats := assemblerFilmStats(ctx, id, src, facts)
 	b.poserLeReglementDuScore(stats.score, facts.GameVariantName)
 	cat := b.collecterEntreesCatalogue(ctx, id, ident.Noms, facts, &stats, src)
 	opts := b.buildReplayOptions(ctx, entry, facts, cat, &stats)

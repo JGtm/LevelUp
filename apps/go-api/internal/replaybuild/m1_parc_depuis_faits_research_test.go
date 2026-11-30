@@ -133,7 +133,7 @@ func m1Reconstruire(b *Builder, in m1Entree) string {
 	src := entreesDeCuisson{faits: f, entete: entete, statborg: f.Statborg,
 		deaths: filmDeaths{list: f.Facts.Deaths}, kills: f.Kills}
 	facts := port.MatchFacts{}
-	stats := assemblerFilmStats(ctx, matchID, src.statborg, facts, src.deaths)
+	stats := assemblerFilmStats(ctx, matchID, src, facts)
 	b.poserLeReglementDuScore(stats.score, facts.GameVariantName)
 	cat := b.collecterEntreesCatalogue(context.Background(), matchID, []string{in.carte}, facts, &stats, src)
 	// AUCUN FILM (lot J3.4) : des faits cuits sous d autres gardes de l appelant (un roster de la

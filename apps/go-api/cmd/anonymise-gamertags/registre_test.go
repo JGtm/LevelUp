@@ -91,6 +91,9 @@ func estSuivi(racine, p string, suivis map[string]bool) bool {
 var nombresHorsXuid = map[string]string{
 	"00090000DEADBEEF": "motif de bits d'un test du resolveur de familles du decodeur (weaponv3/pi_resolver_bits_test.go), " +
 		"lu par le balayage du module du decodeur : une constante, pas un identifiant",
+	"2724256322181971": "suite de seize chiffres decimaux au milieu d une empreinte SHA-256 hexadecimale de 64 caracteres " +
+		"(`ac2fdb691a4f` + ce nombre + `ad8b01e2...`, etape `flag` de replay/testdata/equivalence/53ce4390.tsv, colonne de l empreinte) : " +
+		"un hasard de l empreinte, pas un identifiant ; elle change avec la reference, l entree alors se retire",
 }
 
 // extensionsTexte : les fichiers que le garde-rail lit (les films, binaires, n en font pas partie).

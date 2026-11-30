@@ -93,6 +93,9 @@ type entreesDeCuisson struct {
 	statborg replay.FilmStatborg
 	deaths   filmDeaths
 	kills    *decfilm.Result
+	// scripts : les noms de fichier des scripts de mode que le chunk 0 du film declare (nil : aucun
+	// lu). Le film les lit ([replay.ScriptsDuFilm]), les faits relus les portent (`FilmInputs.Scripts`).
+	scripts []string
 	// contexte : le contexte de film du décodage de la source de dégât, quand il a abouti sur le
 	// chemin du film ([Builder.decodeKillSource]). nil sur le chemin des faits.
 	contexte *decfilm.FilmContext
@@ -126,7 +129,8 @@ func (b *Builder) entreesDeLaCuisson(ctx context.Context, matchID, filmDir strin
 	tKS := time.Now()
 	kills, contexte := b.decodeKillSource(ctx, matchID, entry, film)
 	logPhase(ctx, "killsource", matchID, tKS)
-	return entreesDeCuisson{film: film, statborg: statborg, deaths: deaths, kills: kills, contexte: contexte}, nil
+	return entreesDeCuisson{film: film, statborg: statborg, deaths: deaths, kills: kills,
+		scripts: replay.ScriptsDuFilm(film), contexte: contexte}, nil
 }
 
 // chargerLeFilmDeLaCuisson charge le film SOUS SES GARDES : manifeste finalise, morceaux decrits,
@@ -221,7 +225,7 @@ func (b *Builder) documentDeLaCuisson(ctx context.Context, matchID, filmDir stri
 // une lecture reussie ») etait faux : le decodage n echoue pas sur un fil illisible, il le publie.
 func entreesDesFaits(f *replay.FilmFactsFile) entreesDeCuisson {
 	return entreesDeCuisson{faits: f, statborg: f.Statborg,
-		deaths: filmDeaths{list: f.Facts.Deaths, err: f.Facts.DeathsFeed.Erreur()}, kills: f.Kills}
+		deaths: filmDeaths{list: f.Facts.Deaths, err: f.Facts.DeathsFeed.Erreur()}, kills: f.Kills, scripts: f.Facts.Scripts}
 }
 
 // refuserManifesteNonFinalise rend [finalise.ErrFilmNonFinalise] enveloppee quand le manifeste du

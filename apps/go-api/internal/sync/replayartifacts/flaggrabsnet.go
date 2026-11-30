@@ -47,6 +47,7 @@ import (
 	"sort"
 	"time"
 
+	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/mappings"
@@ -112,13 +113,18 @@ func ProjeterPrisesNettes(matchID string, doc *replay.ReplayDocument, window tim
 // indistinguable d'un joueur d'un match sans film — les deux rendraient « non mesure » a
 // l'ecran. La ligne a zero est ce qui separe les deux.
 //
-// LES BOTS N'EN ONT PAS : un bot n'a pas de xuid (`RosterEntry.Bot`, XUID vide), et la table
-// est clef par xuid. Leur absence n'est pas un zero, c'est une identite que la base ne porte
+// LES BOTS N EN ONT PAS : un bot n a pas de xuid (`RosterEntry.Bot`, XUID vide ; ses portages portent son
+// `bid(N.0)`, que la mesure ecarte), et la table est clef par xuid. Leur absence n'est pas un zero, c'est une identite que la base ne porte
 // pas — exactement ce que dit le schema de `match_bomb_stats`.
 func completerRosterAZero(doc *replay.ReplayDocument, mesures []decfilm.FlagGrabsNetPlayer) []persist.FlagGrabsNetRow {
 	out := make([]persist.FlagGrabsNetRow, 0, len(mesures)+len(doc.Roster))
 	vus := make(map[string]bool, len(mesures))
 	for _, p := range mesures {
+		if analysis.IsBot(p.XUID) {
+			// Depuis le decodeur v1.7.0 un portage de bot est publie sous son `bid(N.0)` : la table est clef par
+			// xuid, un bot n y a pas de ligne.
+			continue
+		}
 		out = append(out, persist.FlagGrabsNetRow{XUID: p.XUID, Raw: p.Raw, Net: p.Net})
 		vus[p.XUID] = true
 	}

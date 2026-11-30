@@ -130,3 +130,4 @@
 // v125 (2026-11-15, trois apports en une version : les sieges de la table du film lus aux listes de la session, le delai de retour du drapeau et la jauge lue
 // v126 (2026-11-22, treize apports en une version : un trajet de vehicule porte le joueur du corps qui monte, le coup d envoi se lit sur l horloge de manche du
 // v127 (2026-11-23, vingt et un apports en une version : les repliques des Spartans et les annonces, les gestes du joueur et les copies d un rechargement, l accroupi et le saut tenus, les
+// v128 (2026-11-29, version v1.7.0, six sous-pistes en une version : les vies, le drapeau, les marqueurs de zone, les options de la variante et la seconde famille du Stalker Rifle, les builds anciens et la cadence des gestes, le genre 117 sur HI_1_11_0). Les

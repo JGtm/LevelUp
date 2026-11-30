@@ -482,8 +482,178 @@ date     = "2026-11-24"
 raison   = "portages du drapeau lus en plus (decodeur v1.6.0) : 23 sur 23 puis 41 sur 41, soit tous les portages avant comme apres ; le denominateur grandit, rien ne regresse. Accepte par l utilisateur le 2026-11-24 (« j accepte les 4 ecarts », en reponse au tableau des ecarts voulus)."
 
 [[decision]]
+mesure   = "coverage.flagCarries.flagNotNamedByTeam"
+temoins  = ["084a804d"]
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "nom neuf de carrierTeamUnknown (decodeur v1.7.0, ecrit en double pendant la v1.x, meme valeur : 41 sur 41, soit tous les portages) ; la decision du 2026-11-24 sur l ancien nom, acceptee par l utilisateur ce jour-la, vaut pour le compteur sous son nouveau nom. Reinscrite par le pilote du plan du backlog du 29 novembre (G.2)."
+
+[[decision]]
 mesure   = "R-1 repli repli_tireur_par_le_siege_de_la_place"
 temoins  = ["4f77afc1"]
 decodeur = "v1.6.0"
 date     = "2026-11-24"
 raison   = "repli neuf du tireur par le siege de sa place (decodeur v1.6.0) : six tirs du siege 2, attribues au joueur qui tient aussi cette place sur 329 autres tirs ; le nombre de replis suit (coverage.fallbacks/n). Accepte par l utilisateur le 2026-11-24 (« j accepte les 4 ecarts », en reponse au tableau des ecarts voulus)."
+
+# --- Decisions de l'utilisateur, message du 2026-11-29 (montee du decodeur v1.7.0) -----------------
+# Chaque decision est bornee a la valeur mesuree (champ valeur) : un autre ecart sur la meme grandeur reste bloquant.
+
+[[decision]]
+mesure   = "O-V1 morts par les vies (faux positifs)"
+temoins  = ["c75f33b8"]
+valeur   = "VP 59 / FP 10 / FN 3"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "FAUX accepte : vie de plus reelle publiee par la bande des slots prolongee (corps cree apres la derniere image-cle, F4.1). L oracle des morts compte vies moins un, faux en mode a manches (fin de manche = respawn sans mort). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.tracks.aimOnlyNoLife"
+temoins  = ["c75f33b8"]
+valeur   = "550"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet qui accompagne la vie de plus reelle publiee par la bande des slots prolongee (corps cree apres la derniere image-cle, F4.1). Visees seules hors de la fenetre de la vie neuve (549 -> 550). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "O-V2 fins de vie (sans identite) (faux positifs)"
+temoins  = ["111fa685"]
+valeur   = "VP 193 / FP 1 / FN 0"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "FAUX accepte : la vie de deux images (slot 724, supprimee apres deux images), vie de plus reelle publiee par la bande des slots prolongee (corps cree apres la derniere image-cle, F4.1). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.equipmentChanges.published"
+temoins  = ["111fa685"]
+valeur   = "56"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet qui accompagne la vie de deux images : un changement d equipement passe de pris a apparu (57 -> 56). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.gestures.withoutPlayer"
+temoins  = ["111fa685"]
+valeur   = "2"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Messages de geste ecrits sans index de joueur, mis au jour par la levee de la porte de cadence (F3.3) ; la feuille reste en echec dans la table de polarite (0 -> 2). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "R-1 repli repli_drapeau_seul_en_jeu"
+temoins  = ["4f77afc1"]
+valeur   = "1"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "FAUX accepte : un declenchement, sur un film desormais reconnu comme film de drapeau (F1.1) ; le repli est au registre depuis la v1.6.1. Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_lacher_prend_la_prise"
+temoins  = ["4f77afc1"]
+valeur   = "1"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "FAUX accepte : un declenchement, sur un film desormais reconnu comme film de drapeau (F1.1) ; le repli est au registre depuis la v1.6.1. Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.fallbacks/n"
+temoins  = ["4f77afc1"]
+valeur   = "43"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet qui accompagne les deux replis acceptes du film de drapeau (41 -> 43). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.flagCarries.gaugeReadsUnpublished"
+temoins  = ["4f77afc1"]
+valeur   = "21"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet du film de drapeau desormais reconnu : la couche du drapeau tourne, ses compteurs ne valaient 0 que faute de couche (0 -> 21). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.flagCarries.gaugeSlotsFewReads"
+temoins  = ["4f77afc1"]
+valeur   = "3"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet du film de drapeau desormais reconnu (0 -> 3). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.flagCarries.gaugeSlotsOffDrops"
+temoins  = ["4f77afc1"]
+valeur   = "1"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet du film de drapeau desormais reconnu (0 -> 1). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.flagCarries.ownFlagRefused"
+temoins  = ["4f77afc1"]
+valeur   = "1"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet du film de drapeau desormais reconnu (0 -> 1). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.gestures.withoutPlayer"
+temoins  = ["4f77afc1"]
+valeur   = "6"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Messages de geste ecrits sans index de joueur, mis au jour par la levee de la porte de cadence (F3.3) ; la feuille reste en echec dans la table de polarite (0 -> 6). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.tracks.aimOnlyNoLife"
+temoins  = ["bfecd02b"]
+valeur   = "8792"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet qui accompagne la vie de plus reelle publiee par la bande des slots prolongee (corps cree apres la derniere image-cle, F4.1). Visees seules hors de la fenetre de la vie neuve (8777 -> 8792). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.placements.byCause.none"
+temoins  = ["bfecd02b"]
+valeur   = "2"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet qui accompagne la vie de plus reelle publiee par la bande des slots prolongee (corps cree apres la derniere image-cle, F4.1). Deux poses passent de poseur inconnu (no_owner) a poseur mesure sans signal (none) : 5 -> 3 et 0 -> 2. Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.birthLoadouts.unconfirmed"
+temoins  = ["50247b26"]
+valeur   = "94"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet qui accompagne la vie de plus reelle publiee par la bande des slots prolongee (corps cree apres la derniere image-cle, F4.1). Film sans section d identification : la vie neuve n a pas d identite (93 -> 94). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.bridge.unnamedLives"
+temoins  = ["50247b26"]
+valeur   = "245"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet qui accompagne la vie de plus reelle publiee par la bande des slots prolongee (corps cree apres la derniere image-cle, F4.1). Film sans section d identification : la vie neuve n a pas d identite (244 -> 245). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.tracks.lifeEnds.unread"
+temoins  = ["50247b26"]
+valeur   = "245"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Filet qui accompagne la vie de plus reelle publiee par la bande des slots prolongee (corps cree apres la derniere image-cle, F4.1). Fin de la vie neuve non lue (244 -> 245). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.gestures.withoutPlayer"
+temoins  = ["084a804d"]
+valeur   = "29"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Messages de geste ecrits sans index de joueur, mis au jour par la levee de la porte de cadence (F3.3) ; la feuille reste en echec dans la table de polarite (0 -> 29). Decision de l utilisateur, message du 2026-11-29."
+
+[[decision]]
+mesure   = "coverage.gestures.withoutPlayer"
+temoins  = ["11de8353"]
+valeur   = "3"
+decodeur = "v1.7.0"
+date     = "2026-11-29"
+raison   = "Messages de geste ecrits sans index de joueur, mis au jour par la levee de la porte de cadence (F3.3) ; la feuille reste en echec dans la table de polarite (0 -> 3). Decision de l utilisateur, message du 2026-11-29."
