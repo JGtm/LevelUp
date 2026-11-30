@@ -242,3 +242,71 @@ du poste.
 
 Le temps de jeu écrêté des matchs à durée fausse (35 matchs, environ 550 joueurs sur le poste) : entrée du
 backlog « Temps de jeu écrêté sur les matchs dont la durée au registre est fausse ».
+
+## Plan du backlog du 29 novembre (données, notes, décodeur v1.7.1)
+
+Écrit le 2026-11-30 à la clôture du plan `.ai/PLAN_BACKLOG_2026-11-29.md` (item Z.4). Rien n'est exécuté par ce texte.
+Ce plan change ce que fait la 8.3.0 sur trois points : le décodeur passe à la v1.7.1 (schéma des rejeux 128, 1 457 rejeux
+au parc du poste), trois colonnes mortes du registre des matchs et une table vide sont retirées, et trois recalculs
+sont à lancer à la main. Les sections « Décodeur de film v1.6.1 » (D1 à D7) restent valables, avec deux changements :
+le schéma attendu est 128 et non 127, et le parc compte 1 457 rejeux et non 1 455.
+
+Déjà fait sur le poste par la session du plan, avec l'accord du user (D-24, 2026-11-30) : régénération des 1 457 rejeux au
+schéma 128 (1 h 16, 0 échec), passes dérivées (sans les trois recalculs ci-dessous), `levelup backfill-killsource --force`
+(1 h 15, 1 462 films écrits, 0 erreur), sauvegarde des rejeux d'avant. Les migrations de la release ont joué à la
+première écriture sur le poste (registre des matchs de 49 à 46 colonnes, 2 050 lignes ; table vide retirée).
+
+### C1. Sur le POSTE, par l'utilisateur, serveur arrêté, dans cet ordre
+
+Chaque commande écrit dans la base du poste : un seul processus écrivain (ADR 0013), donc serveur et outils arrêtés.
+
+1. Recalcul des citations (la citation « Annexion forcée » ne compte plus que les captures et les morts du joueur) :
+   `levelup backfill --all --citations-recompute-all`
+   Contrôle : le bilan imprimé, avec les vérifications V1 à V4 des citations, sans échec.
+2. Reprise des durées écrêtées (20 matchs mesurés sur le poste), en quatre temps :
+   1. `levelup backfill-durations --liste` : la liste mesurée, aucun appel à l'API, base en lecture seule.
+   2. `levelup backfill-durations --gamertag <joueur> --dry-run` : relit l'API, n'écrit rien. `<joueur>` est un joueur suivi
+      dont les jetons servent à relire l'API (magasin de jetons, jamais de re-capture).
+   3. `levelup backfill-durations --gamertag <joueur>` : relit l'API et écrit ; un match dont la durée relue reste plus
+      courte que le jeu n'est pas écrit.
+   4. La ligne de suite que la commande imprime en fin de bilan : la Mainmise des matchs corrigés
+      (`levelup backfill-lead-share --force --match <identifiants>`), puis le recalcul des scores d'engagement (voir 3).
+   Contrôle : le bilan de l'étape 3 ne compte aucun match refusé sans explication ; relancer l'étape 1 ne liste plus
+   les matchs réparés (déduit, non rejoué). La reprise pose la marque « notes à rejouer » des joueurs concernés : leurs notes se rejouent
+   une fois à la synchronisation suivante (ADR 0050 D-9), rien à lancer.
+3. Recalcul des scores d'engagement (la fenêtre d'engagement se borne sur le début plus la durée, non plus sur l'heure
+   de fin de l'API) : `levelup backfill --all --engagement-scores --force`. À lancer une fois, après la reprise des
+   durées. Contrôle : le bilan imprimé, sans échec.
+
+### C2. En PRODUCTION, au déploiement de la 8.3.0 (l'utilisateur prévenu avant, serveur arrêté pour les écritures)
+
+Règles inchangées : jamais de copie d'une base locale vers la production ; seuls les rejeux se copient (D2). Rien n'est
+lancé sans l'accord de l'utilisateur.
+
+1. Avant de déployer, en lecture seule : vérifier que la table `match_weapon_hit_distance` de la base partagée de
+   Halo Infinite est vide (`SELECT COUNT(*) FROM match_weapon_hit_distance`, résultat attendu 0). La migration
+   `shared_drop_match_weapon_hit_distance_v1` ne la supprime que vide : sinon elle reste, avec un avertissement au
+   journal, et la décision de la vider ou de la garder revient à l'utilisateur. Compter aussi, pour comparer après : les
+   lignes et les clés distinctes du registre des matchs (`match_registry`).
+2. Au premier démarrage de la 8.3.0, sans geste : les migrations retirent trois colonnes du registre des matchs
+   (`t0_quality`, `film_match_start_ms`, `playable_duration_seconds`) par reconstruction de la table, et retirent la table
+   vide de l'étape 1. Contrôle : le journal de démarrage ; le registre garde le même nombre de lignes et de clés
+   distinctes qu'avant (sur le poste : 2 050 et 2 050).
+3. Les mêmes recalculs que sur le poste, dans le même ordre (C1, étapes 1 à 3), serveur arrêté, avec le préfixe `LU` de
+   la section « Règles de la 8.2.x ». La liste mesurée de production peut différer de celle du poste : la relire à
+   l'étape C1.2.1 avant d'écrire.
+4. Requête de contrôle des temps de jeu manquants (décision D-21 : rien ne change sur le poste, la requête se rejoue ici) :
+   requête du compte rendu de A.4 (`.ai/annexes_backlog_1129/etape0_levelup.md`, section 2, item A.4), soit les lignes de
+   `match_participants` dont `time_played_seconds` est NULL ou 0, réparties entre bots et humains.
+   ```sql
+   SELECT COUNT(*) FROM match_participants WHERE time_played_seconds IS NULL OR time_played_seconds = 0;
+   ```
+   Sur le poste : 44 lignes sur 29 149, toutes des bots. Contrôle : aucun joueur humain. Si elle en trouve : rouvrir
+   l'entrée (la durée du match remplace les 600 s supposées de la note de performance, D-21).
+5. Régénération des rejeux de production : selon la procédure du poste, par la voie (a) de D2 de la section « Décodeur de
+   film v1.6.1 » : copier les rejeux régénérés du poste (jamais une base), dossier d'attente sous `data/`, simulation
+   puis `--apply` de la bascule, en remplaçant le schéma attendu 127 par 128 et le décompte 1 455 par 1 457. La montée
+   de schéma de 127 à 128 rend de nouveau périmés les rejeux de la démonstration : même étape que D1 (déduit de D1 ;
+   vérifier au déploiement par le journal de `seed-demo`). Les passes dérivées de D3 se rejouent après la bascule ;
+   `backfill-killsource` reste sans objet en production (pas de films).
+6. Le push sur `main` déclenche le déploiement : l'utilisateur est prévenu, et ce geste est le sien.
