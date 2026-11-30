@@ -384,7 +384,10 @@ Découvertes du lot, à traiter une par une :
 - « Chargement… » écrit en dur en français dans `features/squad/SquadLayout.tsx` ;
 - vue d'un match : une page déjà chargée est remplacée par l'erreur, ou par « Données en cours de mise à jour », quand un rechargement échoue (comportement antérieur) ;
 - un joueur sans révision des notes rangée compte comme périmé : son premier post-sync rejoue tout une fois ;
-- le report du recalcul de démarrage ne voit pas un cycle de l'auto-sync qui n'a pas encore ouvert sa liste de joueurs (premier tick au plus tôt 5 s après le démarrage) : deux recalculs restent alors possibles.
+- le report du recalcul de démarrage ne voit pas un cycle de l'auto-sync qui n'a pas encore ouvert sa liste de joueurs (premier tick au plus tôt 5 s après le démarrage) : deux recalculs restent alors possibles ;
+- revue du lot (P2) : `platform/duckdb/sharedprovider/provider_writer.go:39`, l'horloge de la bascule est posée avant le tour des lecteurs ; le compteur `shared_provider_swap_duration_ms_total{ro_to_rw}` et la ligne « swap RO→RW terminé » incluent jusqu'à 650 ms d'attente volontaire (la durée moyenne d'une bascule paraît plus longue sans l'être) ;
+- revue du lot (à mesurer) : au premier cycle après une nouvelle révision des formules, les post-syncs de plusieurs joueurs rejouent leurs notes en parallèle (phase 6 du cycle V2) au lieu de l'un après l'autre au démarrage ; mêmes écritures au total, rafales entremêlées sur la base partagée ;
+- revue du lot : quand une page a déjà ses données et qu'un rechargement en arrière-plan reçoit `db_busy`, le message « Données en cours de mise à jour » remplace le contenu jusqu'au succès suivant (comportement antérieur pour la vue d'un match) ; à trancher : garder les données affichées avec un bandeau.
 
 ---
 

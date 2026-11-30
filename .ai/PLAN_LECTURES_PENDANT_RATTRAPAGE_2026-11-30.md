@@ -480,7 +480,11 @@ une révision, ouvrir la vue d'un match pendant le recalcul ; elle se charge, ou
 - [x] E3 item 2 (web) : `b3e748d86d` (fusion `200f246020`)
 - [x] E4 item 4 : `616a59886d`, `1747c6ace0` et `c4d84a3e19` (fusion `48e973d838`)
 - [x] E5 intégration, ADR, journal, backlog : documentation seulement (amendements des ADR 0016, 0047 et 0050, entrée du journal, découvertes) ; gates d'intégration : voir le journal
-- [ ] E6 revue adversariale
+- [x] E6 revue adversariale (une ronde, trois relecteurs à contexte frais, un par lentille : tour des lecteurs (Fable),
+      recalcul unique des notes, base occupée côté API et pages). 3 constats recevables : 1 P1 corrigé (`267228c4a8` :
+      le message « base occupée » clignotait avec une page vide entre deux tentatives ; test rouge avant, vert après ;
+      `db_busy` n'est plus rejoué aussitôt), 2 P2 au backlog ; 1 observation à mesurer au backlog. Aucun P0, pas de
+      seconde ronde.
 
 ## Découvertes hors périmètre (à noter dans `.ai/BACKLOG.md` à l'étape E5, ne pas traiter ici)
 
