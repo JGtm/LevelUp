@@ -9,8 +9,8 @@ import (
 func TestAllCapabilityKeys_Count(t *testing.T) {
 	// Garde-fou : si une CapabilityKey est ajoutée sans mettre à jour
 	// AllCapabilityKeys(), ce compteur le signale.
-	if got := len(AllCapabilityKeys()); got != 33 {
-		t.Errorf("AllCapabilityKeys() = %d clés, want 33 (mettre à jour si ajout de capability)", got)
+	if got := len(AllCapabilityKeys()); got != 34 {
+		t.Errorf("AllCapabilityKeys() = %d clés, want 34 (mettre à jour si ajout de capability)", got)
 	}
 }
 
