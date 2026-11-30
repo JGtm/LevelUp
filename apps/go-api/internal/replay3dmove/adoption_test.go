@@ -71,13 +71,21 @@ func TestAdopter_TamponIllisibleCompteCommeAbsent(t *testing.T) {
 	}
 }
 
-func TestAdopter_RefuseUneSceneOuverteEtLeMemeDossier(t *testing.T) {
+func TestAdopter_AccepteUneSceneOuverteSurLaCible(t *testing.T) {
 	origine, cible := dossier3D(t), dossier3D(t)
 	e := nouvelEssai(t)
 	e.presenceFor = func(dir string) bool { return dir == cible }
-	if _, err := Adopter(t.Context(), origine, cible, e.dep); !errors.Is(err, ErrSceneOuverte) {
-		t.Fatalf("erreur = %v, attendu ErrSceneOuverte", err)
+	if _, err := Adopter(t.Context(), origine, cible, e.dep); err != nil {
+		t.Fatalf("adoption refusée alors que seule la cible est ouverte par l'autre serveur : %v", err)
 	}
+	if len(e.reglage) != 1 || e.reglage[0] != cible {
+		t.Errorf("réglage = %v", e.reglage)
+	}
+}
+
+func TestAdopter_RefuseUneSceneOuverteSurLOrigineEtLeMemeDossier(t *testing.T) {
+	origine, cible := dossier3D(t), dossier3D(t)
+	e := nouvelEssai(t)
 	e.presenceFor = func(dir string) bool { return dir == origine }
 	if _, err := Adopter(t.Context(), origine, cible, e.dep); !errors.Is(err, ErrSceneOuverte) {
 		t.Fatalf("scène ouverte à l'origine : %v, attendu ErrSceneOuverte", err)

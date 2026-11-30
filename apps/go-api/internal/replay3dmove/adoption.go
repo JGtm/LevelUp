@@ -23,8 +23,10 @@ var ErrDossierInconnu = errors.New("replay3dmove: ce dossier n'est pas un dossie
 var sousDossiersDeScene = []string{"maps", "matches", "weapons", "first-person", "spartan-pieces", "ekur", "variant-cache"}
 
 // Adopter pose le réglage sur le dossier des fichiers 3D cible, qui doit exister et être reconnu (un tampon de
-// format lisible, ou l'un des dossiers de la scène). Les scènes de l'origine (le dossier actuel de ce serveur) et de
-// la cible doivent être fermées. Rend ce qui a fait reconnaître le dossier. L'origine n'est pas touchée.
+// format lisible, ou l'un des dossiers de la scène). La scène de l'origine (le dossier que ce serveur quitte) doit
+// être fermée. Celle de la cible n'est PAS contrôlée : le dossier commun est fait pour être ouvert par l'autre
+// serveur pendant qu'on l'adopte, et l'adoption n'y écrit rien (les verrous de construction et l'éviction partagée
+// protègent ce cas). Rend ce qui a fait reconnaître le dossier. L'origine n'est pas touchée.
 func Adopter(ctx context.Context, origine, cible string, dep Dependances) (string, error) {
 	origine, cible = filepath.Clean(origine), filepath.Clean(cible)
 	if err := controlerCible(cible, dep.DossierEtat); err != nil {
@@ -46,7 +48,7 @@ func Adopter(ctx context.Context, origine, cible string, dep Dependances) (strin
 	if err != nil {
 		return "", err
 	}
-	if err := refuserSiSceneOuverte(dep.Presence, origine, cible); err != nil {
+	if err := refuserSceneSur(dep.Presence, "l'origine", origine); err != nil {
 		return "", err
 	}
 	if err := dep.Enregistrer(cible); err != nil {

@@ -120,7 +120,7 @@ func replay3DMove(cfg *config.AppConfig, args []string, out io.Writer) error {
 
 // replay3DAdopter pose le réglage sur un dossier 3D existant.
 func replay3DAdopter(ctx context.Context, s *sortie, origine, cible string, dep replay3dmove.Dependances) error {
-	s.printf("replay3d move --adopt : %s -> %s (aucune scène ouverte, rien n'est copié)\n", origine, cible)
+	s.printf("replay3d move --adopt : %s -> %s (aucune scène ouverte sur l'origine, rien n'est copié)\n", origine, cible)
 	raison, err := replay3dmove.Adopter(ctx, origine, cible, dep)
 	if err != nil {
 		slog.ErrorContext(ctx, "replay3d move: adoption refusée", "origine", origine, "cible", cible, "err", err)

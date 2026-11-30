@@ -583,8 +583,10 @@ go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d --resume   # resumes
 ```
 
 - **Scene closed everywhere.** A scene holds a presence lock in the folder it uses (`.verrous/`); the command
-  refuses if one is held, in this server or in another, on the origin or on the target (`--adopt` too). Close the
-  application or the server that uses the folder first.
+  refuses if one is held, in this server or in another, on the origin or on the target. Close the application or the
+  server that uses the folder first. `--adopt` only checks the origin (the folder this server leaves): the shared
+  folder may be open in the other server while it is adopted, since nothing is written there (the build locks and
+  the shared eviction protect that case).
 - **Target absent or empty** (a leftover `.verrous/` folder is ignored); a target inside the origin, containing it,
   or inside the server's state folder is refused. `--adopt` needs an existing folder recognised as a 3D folder
   (a readable `levelup-format.json` stamp, or one of the scene's folders such as `maps/` or `matches/`).

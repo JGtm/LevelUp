@@ -245,6 +245,41 @@ func TestReplay3DMove_AdopteUnDossier3DExistantSansRienCopier(t *testing.T) {
 	}
 }
 
+// Adoption : le dossier commun peut être ouvert par l'autre serveur (verrou de présence tenu sur la cible), mais pas
+// le dossier que ce serveur quitte.
+func TestReplay3DMove_AdopterToleraLaCibleOuverteMaisPasLOrigine(t *testing.T) {
+	cfg := configReplay3D(t)
+	source := cfg.PathResolver().Replay3DRoot()
+	remplirDossier3D(t, source)
+	commun := filepath.Join(t.TempDir(), "commun")
+	remplirDossier3D(t, commun)
+
+	presenceTenue(t, source)
+	err := runReplay3DTo(cfg, []string{subcmdReplay3DMove, "--adopt", commun}, &bytes.Buffer{})
+	if !errors.Is(err, replay3dmove.ErrSceneOuverte) {
+		t.Fatalf("origine ouverte : %v, attendu ErrSceneOuverte", err)
+	}
+	if _, serr := os.Stat(cfg.AppSettingsPath); serr == nil {
+		t.Fatal("une adoption refusée a écrit le réglage")
+	}
+}
+
+func TestReplay3DMove_AdopterAvecUneSceneOuverteSurLaCible(t *testing.T) {
+	cfg := configReplay3D(t)
+	remplirDossier3D(t, cfg.PathResolver().Replay3DRoot())
+	commun := filepath.Join(t.TempDir(), "commun")
+	remplirDossier3D(t, commun)
+
+	presenceTenue(t, commun)
+	var out bytes.Buffer
+	if err := runReplay3DTo(cfg, []string{subcmdReplay3DMove, "--adopt", commun}, &out); err != nil {
+		t.Fatalf("--adopt avec la cible ouverte par l'autre serveur : %v\n%s", err, out.String())
+	}
+	if got := dossierRegle(t, cfg); got != commun {
+		t.Fatalf("replay_3d.dossier = %q, attendu %q", got, commun)
+	}
+}
+
 func TestReplay3DMove_RefuseAdopterUnDossierQuelconque(t *testing.T) {
 	cfg := configReplay3D(t)
 	quelconque := t.TempDir()

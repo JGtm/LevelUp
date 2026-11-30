@@ -191,14 +191,20 @@ func deplacementEnCours(cible, origine string) bool {
 // refuserSiSceneOuverte rend [ErrSceneOuverte] si une scène tient l'origine ou la cible, dans ce serveur ou dans un
 // autre. Une présence qui ne se lit pas refuse aussi : sans elle, rien ne dit que la scène est fermée.
 func refuserSiSceneOuverte(presence port.Scene3DPresence, origine, cible string) error {
-	for _, d := range []struct{ role, dir string }{{"l'origine", origine}, {"la cible", cible}} {
-		tenue, err := presence(d.dir)
-		if err != nil {
-			return fmt.Errorf("replay3dmove: présence des scènes sur %s (%s) illisible: %w", d.role, d.dir, err)
-		}
-		if tenue {
-			return fmt.Errorf("%w sur %s (%s) : fermer l'application ou le serveur qui l'utilise", ErrSceneOuverte, d.role, d.dir)
-		}
+	if err := refuserSceneSur(presence, "l'origine", origine); err != nil {
+		return err
+	}
+	return refuserSceneSur(presence, "la cible", cible)
+}
+
+// refuserSceneSur rend [ErrSceneOuverte] si une scène tient le dossier dir (role le nomme dans le message).
+func refuserSceneSur(presence port.Scene3DPresence, role, dir string) error {
+	tenue, err := presence(dir)
+	if err != nil {
+		return fmt.Errorf("replay3dmove: présence des scènes sur %s (%s) illisible: %w", role, dir, err)
+	}
+	if tenue {
+		return fmt.Errorf("%w sur %s (%s) : fermer l'application ou le serveur qui l'utilise", ErrSceneOuverte, role, dir)
 	}
 	return nil
 }

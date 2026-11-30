@@ -606,8 +606,10 @@ go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d --resume   # reprend
 ```
 
 - **Scène fermée partout.** Une scène tient un verrou de présence dans le dossier qu'elle utilise (`.verrous/`) ; la
-  commande refuse si l'un est tenu, dans ce serveur ou dans un autre, sur l'origine ou sur la cible (`--adopt`
-  aussi). Fermer d'abord l'application ou le serveur qui utilise le dossier.
+  commande refuse si l'un est tenu, dans ce serveur ou dans un autre, sur l'origine ou sur la cible. Fermer d'abord
+  l'application ou le serveur qui utilise le dossier. `--adopt` ne contrôle que l'origine (le dossier que ce serveur
+  quitte) : le dossier commun peut être ouvert par l'autre serveur pendant qu'on l'adopte, puisque rien n'y est écrit
+  (les verrous de construction et l'éviction partagée protègent ce cas).
 - **Cible absente ou vide** (un dossier `.verrous/` résiduel est ignoré) ; une cible dans l'origine, qui la contient,
   ou dans le dossier d'état du serveur est refusée. `--adopt` exige un dossier existant reconnu comme dossier 3D (un
   tampon `levelup-format.json` lisible, ou l'un des dossiers de la scène comme `maps/` ou `matches/`).
