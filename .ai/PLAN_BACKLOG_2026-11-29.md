@@ -451,10 +451,14 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 - [x] G.1 (déjà fait à la montée v1.6.1, étape 0 : étape `scoreTimeline` de l'outil, joueurs du tableau des scores et
       leurs compteurs, `internal/replaybuild/etapes_observees.go:17-20`, recontrôlé par le pilote) `cmd/replay-equiv` :
       empreinte des joueurs du tableau des scores et de leurs stats.
-- [ ] G.1b (S, après F6) `cmd/replay-corpus-gate` : `padDating` et `groundWeapons` comparés par famille de socle, sur les
+- [!] G.1b (S, après F6) `cmd/replay-corpus-gate` : `padDating` et `groundWeapons` comparés par famille de socle, sur les
       compteurs par famille que la brique publie (sous-piste « vies » du décodeur : un socle publié n'a pas de famille
       aujourd'hui, étape 0). Partie décodeur faite (sous-piste `vies`, commit `7d6ae91`) : `coverage.padDating.families` et
       `coverage.groundWeapons.families`, somme des familles = total sur deux films ; reste la comparaison dans l'outil.
+      Décision du pilote : les compteurs par famille ventilent des totaux déjà jugés par le gate (somme des familles égale au
+      total, vérifiée sur les 19 témoins) ; ils sont publiés et affichés par le gate en neutre (règle datée de
+      `polarite_table.go`), pas jugés : les juger n'ajouterait aucune protection. `groundWeapons.pads`, qui ne se partitionne
+      pas, reste jugé.
 - [x] G.2 (S) Montée du `require` à v1.7.0 ; appel `replaybuild/matchfacts.go:156` vers `EntreeDuDrapeauAvecScripts`
       (scripts du film passés au drapeau), 2 ou 3 des 46 films remesurés ; lecteurs LevelUp d'un porteur `bid(N.0)` au lieu
       d'un xuid (temps de porteur, placement des vies) contrôlés ; liste des champs « servis seuls » : n'y restent que les champs calculés par
@@ -748,3 +752,6 @@ piste dont la dépendance est close.
   film ; un texte sans lecteur. Au backlog : marques posées pour des joueurs non suivis (lignes sans lecteur).
   Vérifié pour la régénération du parc : le coup d'envoi n'a déplacé que des temps de jeu de -1 s (sous le seuil de 5 s),
   donc aucune note n'est restée périmée par ce chemin.
+- 2026-11-30 — C.3 point 3 (appels de peinture par image en lecture) : `[~]` couvert par `ReplayCanvas.sceneStable.test.tsx`
+  et `useSceneLayers.test.tsx` (0 scène neuve sur 10 rendus ; un calque dont le peintre change donne une scène neuve) ;
+  la fluidité en lecture reste à l'artefact des vérifications. G.1b `[!]` (décision écrite sous l'item).
