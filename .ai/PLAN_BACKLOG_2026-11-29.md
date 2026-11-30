@@ -685,3 +685,6 @@ piste dont la dépendance est close.
   `Options` (le schéma 128 n'a jamais été publié ; règle de l'empreinte cuite intacte) ; écart de vitesse restant à la
   v1.6.1 (environ +16 à +36 %, mesure non appariée sur machine chargée) accepté et écrit dans les notes (préférence du
   user : la justesse avant le coût de génération) ; une recherche de vitesse va au backlog à la clôture.
+- 2026-11-30 — références refigées (`1d73f25`, `1937d58`), décodeur : 0 FAIL avec et sans les données de l'hôte, lint,
+  vet, gofmt propres. Contrôles du pilote sur le diff public : aucun xuid, aucun chemin du poste. Branche `feat/v1.7.0`
+  poussée, PR 36 ouverte (corps = notes de version), CI de la brique en cours ; puis fusion, tag et release.
