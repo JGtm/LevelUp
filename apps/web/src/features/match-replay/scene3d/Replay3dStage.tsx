@@ -13,9 +13,9 @@ import { SceneMount } from './SceneMount'
 import type { Replay3dStageProps } from './useReplay3dLayer'
 
 export function Replay3dStage({
-  view, host, high, commands, camera, onError, onHandle, locale,
+  view, host, high, commands, camera, onError, onHandle, onClose, locale,
 }: Replay3dStageProps & { locale: ReplayLocale }) {
-  if (view.kind === 'band') return <Replay3dBand band={view.band} commands={commands} locale={locale} />
+  if (view.kind === 'band') return <Replay3dBand band={view.band} commands={commands} locale={locale} onClose={onClose} />
   return (
     <>
       {host && <SceneMount host={host} onError={onError} onHandle={onHandle} className="absolute inset-0 z-0" />}

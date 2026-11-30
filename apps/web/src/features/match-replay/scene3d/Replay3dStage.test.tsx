@@ -22,11 +22,16 @@ function commands() {
   return { prepare: vi.fn(), cancel: vi.fn(), freeSpace: vi.fn() }
 }
 
+/** Les boutons d'action du bandeau, hors la croix qui rend la vue 2D (toujours là). */
+function actionButtons(): HTMLElement[] {
+  return screen.queryAllByRole('button').filter((b) => b.getAttribute('aria-label') !== 'Revenir à la vue 2D')
+}
+
 function props(view: StageView, over: Partial<Replay3dStageProps & { locale: 'fr' | 'en' }> = {}): Replay3dStageProps & { locale: 'fr' | 'en' } {
   return {
     view, host: null, high: null, commands: commands(),
     camera: { mode: 'fp', setMode: vi.fn(), top: false, toggleTop: vi.fn() },
-    loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), locale: 'fr', ...over,
+    loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), onClose: vi.fn(), locale: 'fr', ...over,
   }
 }
 
@@ -85,7 +90,7 @@ describe('bandeau de préparation', () => {
     unmount()
     band({ kind: 'failed', retryable: false, message: 'Cette carte n’a pas de rejeu 3D pour l’instant.' })
     expect(screen.getByText('Cette carte n’a pas de rejeu 3D pour l’instant.')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(actionButtons()).toHaveLength(0)
   })
 
   it('place insuffisante : « Libérer l’espace » ; la vue n’est pas servie : un mot, aucun bouton', () => {
@@ -95,13 +100,13 @@ describe('bandeau de préparation', () => {
     expect(p.commands.freeSpace).toHaveBeenCalled()
     unmount()
     band({ kind: 'unavailable' })
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(actionButtons()).toHaveLength(0)
   })
 
   it('ancien format : le mot, sans bouton (il se refait seul)', () => {
     band({ kind: 'outdated' })
     expect(screen.getByText(/date d’une version précédente/)).toBeInTheDocument()
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(actionButtons()).toHaveLength(0)
   })
 
   it('en anglais : les mots anglais', () => {

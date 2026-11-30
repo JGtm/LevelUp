@@ -9,6 +9,8 @@
 export interface Scene3dText {
   /** Rappel sous chaque bandeau : la vue 2D reste le chemin quand la 3D n'est pas prête. */
   stays2d: string
+  /** La croix du bandeau : ferme la vue 3D et revient à la 2D. */
+  back2d: string
   loading: string
   loadError: string
   documentError: string
@@ -48,6 +50,7 @@ export interface Scene3dText {
 
 export const FR_SCENE3D = {
   stays2d: 'La vue 2D reste disponible.',
+  back2d: 'Revenir à la vue 2D',
   loading: 'Chargement de la vue 3D…',
   loadError: 'La vue 3D n’a pas pu se charger.',
   documentError: 'Les données de ce rejeu 3D n’ont pas pu être lues.',
@@ -84,6 +87,7 @@ export const FR_SCENE3D = {
 
 export const EN_SCENE3D = {
   stays2d: 'The 2D view stays available.',
+  back2d: 'Back to the 2D view',
   loading: 'Loading the 3D view…',
   loadError: 'The 3D view could not load.',
   documentError: 'The data of this 3D replay could not be read.',

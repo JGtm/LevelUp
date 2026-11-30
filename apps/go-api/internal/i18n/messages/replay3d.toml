@@ -43,12 +43,8 @@ fr = "Fichiers de Halo Infinite introuvables : vérifier le dossier du jeu dans 
 en = "Halo Infinite files not found: check the game folder in the Games tab."
 
 [replay3d.failed.film_missing]
-fr = "Le film de ce match n'est pas encore dans l'archive : le rejeu 3D se prépare dès qu'il y est."
-en = "The film of this match is not in the archive yet: the 3D replay is prepared as soon as it is."
-
-[replay3d.failed.film_missing_final]
-fr = "Le film de ce match n'est toujours pas dans l'archive : réessayer plus tard."
-en = "The film of this match is still not in the archive: try again later."
+fr = "Film du match absent de l'archive."
+en = "Match film missing from the archive."
 
 [replay3d.no_space]
 fr = "Place insuffisante pour générer ce rejeu 3D : il manque {size} sur le disque."

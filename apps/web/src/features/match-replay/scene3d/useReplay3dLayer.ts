@@ -26,7 +26,8 @@ import type { ReplayLocale } from '../i18n/i18n'
 import type { CameraFollow } from '../model/cameraMenu'
 import type { HiddenPlayers, PlayerFocus } from '../model/playerPanelLogic'
 import type { ReplayWindowBounds } from '../model/replayWindow'
-import { useReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
+import { setDimensionOpening, useDimensionOpening } from '../settings/dimensionOpening'
+import { useReplayDimension, type ReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
 import type { StageView } from './scene3dStageLogic'
 import { useReplay3dPreparation, type Replay3dCommands } from './useReplay3dPreparation'
@@ -59,6 +60,8 @@ export interface Replay3dStageProps {
   loadFailed: boolean
   onError: (error: unknown) => void
   onHandle: (handle: SceneHandle | null) => void
+  /** La croix du bandeau : rend la vue 2D. */
+  onClose: () => void
 }
 
 export interface Replay3dLayer {
@@ -71,11 +74,36 @@ export interface Replay3dLayer {
   exportTarget: Scene3dExportTarget | null
 }
 
+/**
+ * LA 3D NE S'OUVRE D'ELLE-MÊME QUE SUR UN MATCH QUI L'A : le choix 3D retenu ouvre la scène quand le rejeu 3D du match
+ * est prêt ; sinon la vue reste la 2D, et le segment le montre. Choisir 3D sur ce match (segment) ouvre la vue 3D même
+ * sans rejeu prêt, avec son bandeau (générer, file, échec) ; ce choix vaut pour ce match seulement, comme un lien
+ * `?view=3d`. Revenir en 2D depuis le bandeau ne change pas le choix retenu ; depuis une scène prête, il le remplace.
+ */
+function useEffectiveDimension(dimension: ReplayDimensionState, matchId: string, ready: boolean) {
+  const [chosenFor, setChosenFor] = useState<string | null>(null)
+  const linked = useDimensionOpening() === '3d'
+  const want3d = dimension.available && dimension.value === '3d' && (ready || linked || chosenFor === matchId)
+  const { onChange: change } = dimension
+  const onChange = useCallback(
+    (value: ReplayDimension) => {
+      setChosenFor(value === '3d' ? matchId : null)
+      if (value === '2d') setDimensionOpening(null)
+      if (value === '3d' || ready) change(value)
+    },
+    [matchId, ready, change],
+  )
+  const effective: ReplayDimensionState = { available: dimension.available, value: want3d ? '3d' : '2d', onChange }
+  return { dimension: effective, want3d }
+}
+
 export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const { playerSlug = '', matchId = '', frameRef, locale, action, playWindow, players, viewpoint, cameraFollow, playerFocus, hiddenPlayers } = input
-  const dimension = useReplayDimension()
-  const want3d = dimension.available && dimension.value === '3d'
-  const prep = useReplay3dPreparation(playerSlug, matchId, want3d)
+  const chosen = useReplayDimension()
+  const prefers3d = chosen.available && chosen.value === '3d'
+  const prep = useReplay3dPreparation(playerSlug, matchId, prefers3d)
+  const ready = prep.state?.standard.state === 'ready' || prep.state?.high.state === 'ready'
+  const { dimension, want3d } = useEffectiveDimension(chosen, matchId, ready)
   const [mode, setMode] = useState<CameraMode3d>('fp')
   const [top, setTop] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -119,6 +147,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     stage: {
       view: stageView, host, high: prep.high, commands: prep.commands,
       camera: { mode, setMode, top, toggleTop }, loadFailed, onError, onHandle,
+      onClose: () => dimension.onChange('2d'),
     },
     minimap: onScreen,
     exportTarget,

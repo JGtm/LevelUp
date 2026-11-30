@@ -4,7 +4,7 @@
  * éteinte, qualité), la toile 2D réduite en mini-carte quand la scène est à l'écran, et la cible de l'export.
  * La préparation et le choix 2D / 3D sont simulés : ils ont leurs propres tests.
  */
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PageAction3dInputs } from '@jgtm/infinite-theater-3d-scene'
@@ -24,6 +24,7 @@ const player = (xuid: string): ReplayPlayer => ({ xuid, lives: [] }) as unknown 
 const [A, B, C] = [player('x-a'), player('x-b'), player('x-c')]
 const DOC = { matchId: 'm' } as unknown as NonNullable<Replay3dPreparation['document']>
 const ACTION = {} as PageAction3dInputs
+const NOT_READY = { standard: { state: 'absent' }, high: { state: 'absent' } } as Replay3dPreparation['state']
 
 function preparation(over: Partial<Replay3dPreparation> = {}): Replay3dPreparation {
   return {
@@ -102,6 +103,30 @@ describe('useReplay3dLayer', () => {
     expect(result.current.stage?.view.kind).toBe('band')
     expect(result.current.minimap).toBe(false)
     expect(result.current.exportTarget).toBeNull()
+  })
+
+  it('choix 3D retenu, rejeu 3D du match pas prêt : la vue reste la 2D et le segment montre la 2D', () => {
+    prep.value = preparation({ state: NOT_READY, view: { kind: 'band', band: { kind: 'absent' } }, document: undefined, high: null })
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    expect(result.current.stage).toBeNull()
+    expect(result.current.dimension.value).toBe('2d')
+  })
+
+  it('choisir la 3D sur ce match ouvre le bandeau ; la croix rend la 2D sans toucher au choix retenu', () => {
+    const change = vi.fn()
+    dimension.value = { available: true, value: '3d', onChange: change }
+    prep.value = preparation({ state: NOT_READY, view: { kind: 'band', band: { kind: 'absent' } }, document: undefined, high: null })
+    const { result, rerender } = renderHook((p: Replay3dLayerInput) => useReplay3dLayer(p), { initialProps: input() })
+    act(() => result.current.dimension.onChange('3d'))
+    expect(result.current.stage?.view.kind).toBe('band')
+    expect(result.current.dimension.value).toBe('3d')
+    act(() => result.current.stage?.onClose())
+    expect(result.current.stage).toBeNull()
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(change).toHaveBeenCalledWith('3d')
+    act(() => result.current.dimension.onChange('3d'))
+    rerender(input({ matchId: 'm-2' }))
+    expect(result.current.stage).toBeNull() // le choix fait sur un match ne vaut pas pour le suivant
   })
 
   it('3D non offerte : toujours rien, même si le choix retenu est la 3D', () => {

@@ -161,7 +161,7 @@ func failedState(loc i18n.Locale, reason string, retryable bool) domain.Replay3D
 	case domain.Replay3DReasonGameFilesMissing:
 		st.Message = i18n.Msg(loc, "replay3d.failed.game_files_missing", nil)
 	case domain.Replay3DReasonFilmMissing:
-		st.Message = i18n.Msg(loc, "replay3d.failed.film_missing_final", nil)
+		st.Message = i18n.Msg(loc, "replay3d.failed.film_missing", nil)
 	default:
 		st.Message = i18n.Msg(loc, "replay3d.failed.retryable", nil)
 	}

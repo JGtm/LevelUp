@@ -65,7 +65,7 @@ func TestFilmAbsent_LaPreparationReprendQuandLeFilmArrive(t *testing.T) {
 	}
 }
 
-// Un film qui n'arrive pas : la reprise s'arrête après sa borne, l'échec est noté et son texte ne promet plus rien.
+// Un film qui n'arrive pas : la reprise s'arrête après sa borne et l'échec reste réessayable à la main.
 func TestFilmAbsent_LaRepriseEstBornee(t *testing.T) {
 	a := &filmArchive{}
 	h := newHarness(t, withFilmArchive(a, 3))
@@ -74,17 +74,13 @@ func TestFilmAbsent_LaRepriseEstBornee(t *testing.T) {
 
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
 
-	waiting := i18n.Msg(i18n.FromContext(context.Background()), "replay3d.failed.film_missing", nil)
-	eventually(t, "reprises épuisées", func() bool {
-		st := h.state("m00").Standard
-		return st.State == domain.Replay3DBuildFailed && st.Message != waiting
-	})
+	eventually(t, "reprises épuisées", func() bool { return a.reads.Load() >= 4 })
 	time.Sleep(60 * time.Millisecond)
 	if n := a.reads.Load(); n != 4 {
 		t.Errorf("lectures du film = %d, attendu 1 + 3 reprises", n)
 	}
-	final := i18n.Msg(i18n.FromContext(context.Background()), "replay3d.failed.film_missing_final", nil)
-	if st := h.state("m00").Standard; !st.Retryable || st.Message != final {
+	missing := i18n.Msg(i18n.FromContext(context.Background()), "replay3d.failed.film_missing", nil)
+	if st := h.state("m00").Standard; st.State != domain.Replay3DBuildFailed || !st.Retryable || st.Message != missing {
 		t.Errorf("état final = %+v", st)
 	}
 }
