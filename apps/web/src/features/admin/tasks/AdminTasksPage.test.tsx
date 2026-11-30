@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
-import type { Replay3DDesktopState } from '@/features/_shared/replay3d/desktop'
+import { REPLAY_3D_DESKTOP_IDLE_POLL_MS, type Replay3DDesktopState } from '@/features/_shared/replay3d/desktop'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { desktopCapabilities, testCapabilities } from '@/test/capabilities'
 import { renderWithProviders } from '@/test/render-utils'
@@ -134,6 +134,23 @@ describe('AdminTasksPage', () => {
     }
     expect(screen.getByText(/Pas encore construites/)).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('au repos, relit l’état lentement : une préparation qui démarre seule apparaît sans geste', async () => {
+    const fake = serveReplay3D()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      renderWithProviders(<AdminTasksPage />)
+      expect(await screen.findByText('Aucune préparation en cours')).toBeInTheDocument()
+
+      fake.desktop = { ...fake.desktop, ...busyState }
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(REPLAY_3D_DESKTOP_IDLE_POLL_MS + 1_000)
+      })
+      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('liste la préparation en cours avec sa barre, la file ordonnée, les échecs et les prêts avec leur durée', async () => {

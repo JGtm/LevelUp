@@ -7,7 +7,11 @@
  * les décomptes et les libellés sont dans `replay3dJobsLogic`.
  */
 import { Button } from '@/components/ui/button'
-import { useReplay3DDesktopState, type Replay3DDesktopState } from '@/features/_shared/replay3d/desktop'
+import {
+  REPLAY_3D_DESKTOP_IDLE_POLL_MS,
+  useReplay3DDesktopState,
+  type Replay3DDesktopState,
+} from '@/features/_shared/replay3d/desktop'
 import { useReplay3DJobCommand, type Replay3DJobCommand } from '@/features/_shared/replay3d/jobs'
 import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
 
@@ -45,7 +49,7 @@ function FailuresActions({
 
 export function Replay3DJobsSection() {
   const tA = useAdminT()
-  const { data: state, isError } = useReplay3DDesktopState(true)
+  const { data: state, isError } = useReplay3DDesktopState(true, REPLAY_3D_DESKTOP_IDLE_POLL_MS)
   const command = useReplay3DJobCommand()
 
   if (isError || !state) {

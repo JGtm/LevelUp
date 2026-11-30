@@ -9,7 +9,8 @@
  * généré (liste MANUAL_CAPABILITY_TYPES de lib/api/response-types.guard.test.ts). Les noms suivent ceux de
  * `domain/replay_3d_state.go`. Les textes (`message`) arrivent résolus dans la langue de la requête.
  *
- * L'état se relit toutes les 3 s tant que la file travaille, jamais sinon.
+ * L'état se relit toutes les 3 s tant que la file travaille ; au repos, jamais, sauf pour un lecteur qui demande une
+ * relecture lente (l'onglet « Tâches », où une préparation automatique peut démarrer pendant qu'il est ouvert).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -138,19 +139,31 @@ export interface Replay3DPurgeResult {
 /** Période de relecture de l'état pendant que la file travaille, en ms. */
 export const REPLAY_3D_DESKTOP_POLL_MS = 3_000
 
+/** Période de relecture de l'état quand la file est au repos et que le lecteur demande une relecture lente, en ms. */
+export const REPLAY_3D_DESKTOP_IDLE_POLL_MS = 15_000
+
 /** La file travaille : une demande est en file ou en cours, ou les bibliothèques se construisent. */
 export function desktopWorking(state: Replay3DDesktopState | undefined): boolean {
   return !!state && (state.queue_length > 0 || state.libraries.state === 'building')
 }
 
-/** L'état d'ensemble ; `enabled` : la capacité de déploiement est vraie et le réglage actif. */
-export function useReplay3DDesktopState(enabled: boolean) {
+/** Période de relecture de l'état : rapide tant que la file travaille, `idlePollMs` au repos (aucune relecture sans lui). */
+export function desktopPollInterval(state: Replay3DDesktopState | undefined, idlePollMs?: number): number | false {
+  if (desktopWorking(state)) return REPLAY_3D_DESKTOP_POLL_MS
+  return idlePollMs ?? false
+}
+
+/**
+ * L'état d'ensemble ; `enabled` : la capacité de déploiement est vraie et le réglage actif ; `idlePollMs` : relire
+ * aussi à ce rythme quand la file est au repos.
+ */
+export function useReplay3DDesktopState(enabled: boolean, idlePollMs?: number) {
   const locale = useAppShellStore((s) => s.locale)
   return useQuery({
     queryKey: queryKeys.replay3dDesktop(locale),
     queryFn: () => api.get<Replay3DDesktopState>('/desktop/replay-3d/state'),
     enabled,
-    refetchInterval: (query) => (desktopWorking(query.state.data) ? REPLAY_3D_DESKTOP_POLL_MS : false),
+    refetchInterval: (query) => desktopPollInterval(query.state.data, idlePollMs),
     staleTime: 10_000,
   })
 }
