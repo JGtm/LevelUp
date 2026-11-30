@@ -603,6 +603,12 @@ go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d --resume   # resumes
   `levelup-index.json` left at the root by earlier versions: the queue and the index belong to one server and live in
   its state folder (`<data>/replay3d-state/`), never in the 3D folder. The command lists such files; they stay at the
   origin.
+- **Travels with the folder.** `levelup-format.json` (the format stamp) and `levelup-opened/` (one empty file per map,
+  dated at its last opening by either server: the shared eviction orders maps on it and spares any map opened less
+  than 15 minutes ago) are ordinary entries of the folder and are moved with it.
+- **Lock cleaning.** `.verrous/` also holds one build lock file per map, match and library. A running server purges,
+  at each cap eviction pass, the build lock files that no map, match or library calls any more and that nobody
+  holds; nothing to do by hand.
 - **After a move,** any other server that used the old folder must join the new one with `--adopt`; the saved folder
   applies at the next start.
 - `--adopt` only writes the setting: nothing is copied, nothing is removed, the previous folder is left as is.

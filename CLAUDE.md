@@ -536,7 +536,10 @@ git commit -m "refactor(phase2): ..."
   par les builds du serveur de bureau, jamais par le serveur hébergé, bouchon `ErrUnavailable` sans elle ; `internal/scene3d`
   seul paquet qui l'importe, fichiers étiquetés, tenu par `archlint.TestSceneImporteSeulementParSonAdaptateur` à liste vide ;
   première lecture du jeu par le serveur en production, chemin tiré du réglage et jamais de l'environnement ; dossier des
-  fichiers 3D choisi par le joueur ; `IT3D_EKUR_DIR` lue par la scène seule ; crédit du contributeur, clause 7(b)).
+  fichiers 3D choisi par le joueur ; `IT3D_EKUR_DIR` lue par la scène seule ; crédit du contributeur, clause 7(b) ;
+  amendement du 2026-11-30 : onglet Tâches `/admin/tasks` (routes `desktop/replay-3d/jobs/*`), dossier 3D commun à deux serveurs
+  (verrous de construction et présence sous `.verrous/`, file et index sous `<Data>/replay3d-state/`, tampon de format jamais
+  descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`)).
 
 READMEs catalogues : `apps/go-api/internal/analysis/{temporal,breakdown,narrative}/README.md`,
 `apps/web/src/components/charts/README.md` (wrappers ECharts).

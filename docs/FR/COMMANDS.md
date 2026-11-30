@@ -627,6 +627,12 @@ go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d --resume   # reprend
   `levelup-index.json` que d'anciennes versions rangeaient à la racine : la file et l'index sont ceux d'un serveur et
   vivent dans son dossier d'état (`<données>/replay3d-state/`), jamais dans le dossier 3D. La commande liste ces
   fichiers ; ils restent à l'origine.
+- **Voyagent avec le dossier.** `levelup-format.json` (le tampon de format) et `levelup-opened/` (un fichier vide par
+  carte, daté de sa dernière ouverture par l'un ou l'autre serveur : l'éviction partagée y classe les cartes et
+  épargne toute carte ouverte depuis moins de 15 minutes) sont des entrées ordinaires du dossier, déplacées avec lui.
+- **Ménage des verrous.** `.verrous/` porte aussi un fichier de verrou de construction par carte, match et
+  bibliothèque. Un serveur en marche supprime, à chaque passe d'éviction du plafond, les fichiers de verrou que plus
+  aucune carte, aucun match ni aucune bibliothèque n'appelle et que personne ne tient ; rien à faire à la main.
 - **Après un déplacement,** tout autre serveur qui utilisait l'ancien dossier doit rejoindre le nouveau par
   `--adopt` ; le dossier enregistré sert au démarrage suivant.
 - `--adopt` n'écrit que le réglage : rien n'est copié, rien n'est retiré, l'ancien dossier reste tel quel.

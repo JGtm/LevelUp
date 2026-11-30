@@ -1,6 +1,6 @@
 # ADR 0051 — 3D replay: how the contributor's scene is integrated
 
-Status: accepted (2026-11-30), first integration code (plan lot 1) written on the same date.
+Status: accepted (2026-11-30), first integration code (plan lot 1) written on the same date. Amended: 2026-11-30 (Tasks tab, 3D folder shared by two servers).
 Relates to: ADR 0043 (briques are published modules; the scene is not one), ADR 0045 (desktop shell and server
 sidecar), ADR 0044 (deployment profile, capabilities), ADR 0041 (module boundaries), ADR 0034 (the replay document the
 scene reads).
@@ -85,3 +85,49 @@ in `apps/desktop/THIRD_PARTY_NOTICES.md`, which the desktop package ships.
   `replace` together; the web package of the scene and the Go module must designate the same commit.
 - Opening the host, the registration of matches and the routes of the scene are wired in later lots of the plan; this
   ADR carries the rules they follow.
+
+## Amendment of 2026-11-30 — Tasks tab, and a 3D folder shared by two servers
+
+Current state, short. The server remains the only place that decides; the shell and the web page only show it.
+
+**Tasks tab (`/admin/tasks`).** The administration area has a "Tasks" tab that follows and manages the 3D preparation
+queue of the computer, one section per type of job (the 3D replay preparation today; the highlight clips join it
+later as a second section). It is offered only when the deployment gives the capability `can_use_game_install`
+(server side `UseGameInstall`, desktop profile); without it the tab says that no background task is followed here.
+The routes are mounted under the same capability, next to `GET /api/v1/desktop/replay-3d/state` (the overall state:
+queue, space used, cap, free space, libraries, recent failures and ready replays) and `POST .../purge`:
+`POST /api/v1/desktop/replay-3d/jobs/promote` (move a request to the front), `.../jobs/cancel` (remove a queued
+request or stop its build), `.../jobs/retry` (retry one failure, or every retryable failure) and
+`.../jobs/clear-failures` (empty the list of recent failures). The preparation loop takes one job at a time, so a
+single job works on the graphics card by default; a setting for more is planned with the clips.
+
+**One 3D folder for the installed application and `make desktop-dev`.** Two servers may open the same folder
+(`replay_3d.dossier`). What belongs to the folder is shared; what belongs to a server is not.
+
+- **Build gate.** The scene exposes `theater.BuildGate`, a hook added by commit `d242116b` of `integration/levelup`
+  (the pseudo-version of D-1). `internal/scene3d/gate.go` implements it with kernel file locks, one per build key,
+  under `<3D folder>/.verrous/`: two servers never build the same unit at once. `presence.go` adds one presence lock
+  per open host in the same folder (`HostPresent` answers "is a host open there, in any process", and removes the
+  leftover file of a dead host).
+- **Per-server state.** The queue and the index carry the tokens and matches of one server, so they live under
+  `<Data>/replay3d-state/` (`PathResolver.Replay3DStateDir()`), not in the 3D folder. The old location, at the root
+  of the 3D folder, is adopted once, only when the state folder holds neither file and no other host is present on
+  the 3D folder.
+- **Format stamp.** `<3D folder>/levelup-format.json` holds the newest build format and variant revision any server
+  put there. It is never lowered: a server writes it only when newer than itself. A server whose format is older
+  opens the scene on its own default folder instead, logs it and says it in the Games tab (`format_notice` of the
+  overall state), so that it does not rebuild the newer files on every alternation.
+- **Common last opening and cleaning.** Each opening of a map touches one empty file under
+  `<3D folder>/levelup-opened/`; its modification date is the common last opening. The cap eviction orders maps on it,
+  falls back on the server's own index when it is missing, and never removes a map opened less than 15 minutes ago
+  (`replay3dcache.ProtectedWindow`), by any server. A removal the scene refuses because another process builds the map
+  is counted (`replay3d_evict_refused_total`), left in place, and the plan goes on with the next map. In the same pass,
+  the build lock files that no map, match or library calls any more and that nobody holds are purged
+  (`Shared.PurgeBuildLocks`).
+- **One cap per server.** The size cap is the setting of each server; two servers on one folder each hold it, the
+  eviction seeing the whole folder.
+- **Relocation.** `levelup replay3d move --to <folder> | --default | --adopt <folder> [--resume]`
+  (`internal/replay3dmove`, a gesture of the user, never run by the program) moves the folder, brings it back to
+  the default, or joins an existing one. It refuses while a scene is open on the origin or the target; `--adopt`
+  checks the presence on the origin only, since nothing is written to the shared folder. `--resume` applies to
+  `--to` and `--default`. See `docs/COMMANDS.md`.
