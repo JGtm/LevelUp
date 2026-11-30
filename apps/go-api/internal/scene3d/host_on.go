@@ -18,32 +18,49 @@ import (
 // Compiled dit si la scène est compilée dans ce serveur : vrai avec l'étiquette `scene3d`.
 const Compiled = true
 
+// *Gate est le point d'accroche des constructions de la scène : la contrainte se vérifie à la compilation.
+var _ theater.BuildGate = (*Gate)(nil)
+
 // Host est l'hôte de la scène, ouvert sur le dossier des fichiers 3D.
 type Host struct {
-	h *theater.Host
+	h        *theater.Host
+	presence *presenceHold
 }
 
 // Open ouvre l'hôte de la scène sur cfg.DataDir et démarre sa file de constructions. Un seul hôte
 // existe par processus : un second [Open] rend [ErrAlreadyOpen] tant que le premier n'est pas fermé.
+// L'hôte construit sous le verrou entre processus du dossier ([Gate]) et y tient sa présence
+// ([HostPresent]) jusqu'à sa fermeture.
 func Open(ctx context.Context, cfg Config) (*Host, error) {
+	gate, err := NewGate(cfg.DataDir)
+	if err != nil {
+		return nil, err
+	}
+	presence, err := takePresence(cfg.DataDir)
+	if err != nil {
+		return nil, err
+	}
 	tc := theater.Config{
 		DataDir:       cfg.DataDir,
 		GameRoot:      cfg.GameRoot,
 		AllowOrigin:   cfg.AllowOrigin,
 		BuildRevision: cfg.BuildRevision,
+		BuildGate:     gate,
 	}
 	if cfg.Source != nil {
 		tc.Source = cfg.Source
 	}
 	h, err := theater.Open(tc)
 	if errors.Is(err, theater.ErrAlreadyOpen) {
+		presence.release()
 		return nil, ErrAlreadyOpen
 	}
 	if err != nil {
+		presence.release()
 		return nil, fmt.Errorf("scene3d: ouverture de l'hôte: %w", err)
 	}
 	slog.InfoContext(ctx, "scene3d: hôte ouvert", "data_dir", cfg.DataDir, "jeu_present", cfg.GameRoot != "")
-	return &Host{h: h}, nil
+	return &Host{h: h, presence: presence}, nil
 }
 
 // Handler rend les routes que la page de la scène lit ; l'hôte les monte sous son préfixe, derrière sa
@@ -55,12 +72,13 @@ func (h *Host) Handler() http.Handler { return h.h.Handler() }
 func (h *Host) PrepareLibraries() { h.h.PrepareLibraries() }
 
 // Close arrête la file de constructions, en laissant grace à une construction en cours pour
-// s'arrêter, puis permet d'ouvrir un autre hôte. Sans effet sur un hôte nil.
+// s'arrêter, rend la présence de l'hôte, puis permet d'ouvrir un autre hôte. Sans effet sur un hôte nil.
 func (h *Host) Close(grace time.Duration) {
 	if h == nil {
 		return
 	}
 	h.h.Close(grace)
+	h.presence.release()
 }
 
 // Register enregistre un match auprès de la scène, avec le jeton du joueur xuid pour ses lectures de l'API

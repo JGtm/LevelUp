@@ -50,6 +50,13 @@ type Scene3DPlacement struct {
 // erreur.
 type Scene3DOpener func(ctx context.Context, at Scene3DPlacement) (Scene3D, error)
 
+// Scene3DPresence dit si un hôte de la scène tient sa présence sur le dossier des fichiers 3D dataDir, dans ce
+// processus ou dans un autre. Une commande qui doit travailler scène fermée (le déplacement du dossier) la
+// consulte avant d'écrire ; dans son propre processus, vrai veut dire « un autre hôte ». Les restes d'hôtes
+// morts sont supprimés au passage. Son adaptateur est `scene3d.HostPresent`, que l'étiquette `scene3d` ne
+// change pas : il se consulte aussi sur un serveur compilé sans la scène.
+type Scene3DPresence func(dataDir string) (held bool, err error)
+
 // Replay3DService tient la scène du rejeu 3D : son ouverture selon le réglage « Rejeu 3D », son service
 // HTTP et la préparation de ses bibliothèques.
 type Replay3DService interface {

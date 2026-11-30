@@ -21,6 +21,9 @@ import (
 // *scene3d.Host est la scène que le service ouvre : la contrainte se vérifie dans les deux builds.
 var _ port.Scene3D = (*scene3d.Host)(nil)
 
+// scene3d.HostPresent est la consultation de présence d'un dossier des fichiers 3D.
+var _ port.Scene3DPresence = scene3d.HostPresent
+
 // NewReplay3DService assemble le service de la scène 3D. Sous un profil sans la capacité
 // `UseGameInstall` (tout sauf le bureau), il n'ouvre jamais rien.
 func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store) *replay3d.Service {
