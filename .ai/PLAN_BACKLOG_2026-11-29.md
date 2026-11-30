@@ -735,3 +735,7 @@ piste dont la dépendance est close.
   21 autres pistes identiques), valeurs mises à jour, ligne de valeurs à 100 ms retirée (aucun lecteur). Z.2 lancée : revue
   finale Fable (interactions entre pistes) et deux Sonnet (écritures et synchronisation ; web et affichage) sur `bl29/z`.
   Z.1 (`go test -tags=integration ./...` complet) en cours sur l'intégration.
+- 2026-11-30 — Z.2, relecteur « écritures et synchronisation » : 1 constat P2, 17 conditions tenues. Les marques « notes à
+  rejouer » se posent aussi pour les joueurs non suivis d'un match corrigé et ne sont jamais levées (lignes sans lecteur
+  dans `sync_meta`, règle 18 ; déjà écrit dans l'ADR 0050 D-9). P2 : au backlog à la clôture (restreindre aux joueurs
+  suivis, la liste venant de l'appelant).
