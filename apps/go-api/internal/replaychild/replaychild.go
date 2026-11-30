@@ -41,6 +41,7 @@ import (
 	"levelup/go-api/internal/filmrun"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/replaybuild"
+	"levelup/go-api/internal/scene3d"
 
 	"github.com/JGtm/halo-infinite-film-decoder/memguard"
 )
@@ -137,6 +138,10 @@ func RunChild(ctx context.Context, args []string) int {
 		builder = builder.SansEcritureDesFaits()
 	}
 	builder = appliquerFils(builder, req)
+	if scene3d.Compiled {
+		// Le serveur de bureau (scène compilée) range les causes des frags à côté de chaque rejeu cuit.
+		builder = builder.WithKillCauses(scene3d.NewKillCauseSource())
+	}
 	built, err := builder.BuildBytes(ctx, req.MatchID, req.MapNames, req.FilmDir, req.Facts)
 	if err != nil {
 		// UN REFUS VOULU (carte hors catalogue, cle de film inconnue, film non finalise) sort en

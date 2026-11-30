@@ -30,6 +30,9 @@ import (
 var ReplayChampsServisSeuls = map[string]string{
 	"ReplayDocument.ShieldCycles": "2026-11-22 : instants des bris et des recharges de bouclier de chaque joueur mesure, calcules a la requete " +
 		"par service/replay_shield_cycles.go depuis les pistes du document stocke avec analysis/shieldcycle (une seule definition).",
+	"ReplayDocument.KillCauses": "2026-11-30 : cause de chaque frag (nature de la source du degat fatal, modificateur), rangee a part par la " +
+		"cuisson (fichier `killcauses/`, replaybuild/kill_causes.go) et ajoutee au document servi au bureau seulement " +
+		"(service/replay_kill_causes.go) ; l'artefact n'en porte rien. Lecteur : la scene 3D.",
 }
 
 // BaliseServieDifferente : une balise JSON que le document servi ecrit autrement que le stocke, avec sa raison.
@@ -48,6 +51,7 @@ var ReplayBalisesServiesDifferentes = map[string]BaliseServieDifferente{}
 // chercher de jumeau stocke.
 var ReplayTypesServisSeuls = map[string]string{
 	"ShieldCycle": "2026-11-22 : valeur de `ReplayDocument.ShieldCycles`.",
+	"KillCause":   "2026-11-30 : valeur de `ReplayDocument.KillCauses`.",
 }
 
 // LES DECISIONS DE NON-PUBLICATION. Le sens inverse : ce que le document STOCKE ecrit et que l'API ne publie pas.

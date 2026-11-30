@@ -239,8 +239,8 @@ func contientUnArtefact(entries []os.DirEntry) bool {
 	return false
 }
 
-// supprimerSidecarRaster efface le sidecar d'occupation d'un match purgé, sous son extension courante
-// et sous celle d'une version ancienne (JSON brut, jamais lu).
+// supprimerSidecarRaster efface les fichiers voisins d un match purgé : le sidecar d occupation, sous son extension
+// courante et sous celle d une version ancienne (JSON brut, jamais lu), et le fichier des causes des frags.
 //
 // BEST-EFFORT ET JAMAIS BLOQUANT : l'absence est le cas NOMINAL (la grande majorité des
 // artefacts n'ont pas encore été projetés), et toute autre erreur est un WARN — la purge
@@ -249,6 +249,8 @@ func supprimerSidecarRaster(ctx context.Context, artifactsDir, short string) {
 	for _, path := range []string{
 		titlePkg.TacticalRasterFileIn(artifactsDir, short),
 		titlePkg.TacticalRasterLegacyFileIn(artifactsDir, short),
+		// Les causes des frags sont un dérivé du même ordre : un artefact purgé emporte son fichier.
+		titlePkg.KillCausesFileIn(artifactsDir, short),
 	} {
 		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			slog.WarnContext(ctx, "replay_purge_cron: sidecar de raster non supprimé",

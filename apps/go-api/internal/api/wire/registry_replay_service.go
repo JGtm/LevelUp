@@ -45,6 +45,10 @@ func replayServiceFrom(cfg *config.AppConfig, titleSlug string, maps port.Replay
 	opts ...service.ReplayOption) port.ReplayService {
 	root := cfg.RepoRoot
 	labels := NewReplayLabelSource(root)
+	if cfg.Capabilities.UseGameInstall {
+		// Au bureau seulement : les causes des frags rangées à côté du rejeu se servent avec lui.
+		opts = append(opts, service.WithReplayKillCauses())
+	}
 	if cfg.DemoMode {
 		return service.NewDemoReplayService(titleSlug, root, cfg.DemoLayout(), maps, labels, opts...)
 	}

@@ -55,6 +55,11 @@ const CounterUnreadable = "replay_artifact_unreadable_total"
 // dernier compteur juste.
 const CounterTacticalUnreadable = "replay_tactical_unreadable_total"
 
+// CounterKillCausesUnreadable : fichiers de causes des frags (sous-dossier [title.SousDossierCausesDesFrags]) présents
+// dont les octets ne se décodent pas. Distinct des deux autres : le fichier se réécrit à la prochaine génération du
+// rejeu, et le rejeu 2D se sert sans lui.
+const CounterKillCausesUnreadable = "replay_kill_causes_unreadable_total"
+
 // gzipLevel : le niveau de compression de l'écriture. gzip de la bibliothèque standard, sans dépendance.
 const gzipLevel = 6
 
@@ -128,6 +133,11 @@ func ReadBytes(path string) ([]byte, error) {
 func reportUnreadable(path string, err error) error {
 	if errors.Is(err, fs.ErrNotExist) {
 		return err
+	}
+	if isKillCausesFile(path) {
+		observability.IncCounter(CounterKillCausesUnreadable)
+		slog.ErrorContext(context.Background(), "replayartifact: causes des frags illisibles", "path", path, "err", err)
+		return fmt.Errorf("causes des frags %s : %w", path, err)
 	}
 	if isTacticalFile(path) {
 		observability.IncCounter(CounterTacticalUnreadable)

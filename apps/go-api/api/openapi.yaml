@@ -18295,6 +18295,25 @@ components:
         - slides
         - framedAbsentBipeds
       type: object
+    KillCause:
+      additionalProperties: false
+      properties:
+        category:
+          type: string
+        class:
+          type: string
+        feedMs:
+          format: int64
+          type: integer
+        killer:
+          type: string
+        victim:
+          type: string
+      required:
+        - feedMs
+        - killer
+        - class
+      type: object
     KillSourceIconEntry:
       additionalProperties: false
       properties:
@@ -26096,6 +26115,12 @@ components:
         inventory:
           items:
             $ref: '#/components/schemas/Inventory'
+          type:
+            - array
+            - "null"
+        killCauses:
+          items:
+            $ref: '#/components/schemas/KillCause'
           type:
             - array
             - "null"

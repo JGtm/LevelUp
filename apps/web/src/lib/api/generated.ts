@@ -8865,6 +8865,14 @@ export interface components {
             /** Format: int64 */
             slides: number;
         };
+        KillCause: {
+            category?: string;
+            class: string;
+            /** Format: int64 */
+            feedMs: number;
+            killer: string;
+            victim?: string;
+        };
         KillSourceIconEntry: {
             image_url: string;
             key: string;
@@ -12142,6 +12150,7 @@ export interface components {
             hits?: components["schemas"]["Hit"][] | null;
             identity?: components["schemas"]["IdentitySection"];
             inventory?: components["schemas"]["Inventory"][] | null;
+            killCauses?: components["schemas"]["KillCause"][] | null;
             killEffects?: {
                 [key: string]: string;
             };

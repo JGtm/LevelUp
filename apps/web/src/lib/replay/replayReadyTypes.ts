@@ -232,6 +232,7 @@ export type ReplayDocumentReady = Omit<
   | 'eliminations'
   | 'gestures'
   | 'chatter'
+  | 'killCauses'
   | 'grenades'
   | 'hits'
   | 'identity'
@@ -408,6 +409,8 @@ export type ReplayDocumentReady = Omit<
    * disposition). Vide = film sans réplique lue.
    */
   chatter: NonNullable<ReplayDocument['chatter']>
+  /** Les causes des frags rangées à part par la cuisson (bureau seulement) ; vide = rejeu sans fichier de causes ou serveur hébergé. */
+  killCauses: NonNullable<ReplayDocument['killCauses']>
   grenades: NonNullable<ReplayDocument['grenades']>
   hits: NonNullable<ReplayDocument['hits']>
   inventory: ReplayInventoryReady[]
