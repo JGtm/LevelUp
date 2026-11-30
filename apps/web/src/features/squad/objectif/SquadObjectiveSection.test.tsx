@@ -95,6 +95,29 @@ describe('SquadObjectiveSection', () => {
     expect(screen.queryByTestId('objective-kills-empty')).toBeNull()
   })
 
+  // Choix : le titre mesure l'objectif (des éliminations sont mesurées), seule la feuille manque : donnée absente, pas
+  // fonction absente. La section « Répartition » reste donc affichée, avec son constat dans un bloc parent en pointillé
+  // (« Aucune action d'objectif »), et non « Aucun match à objectif » qui serait faux ici.
+  it('éliminations mesurées, aucune feuille publiée : la section « Répartition » garde son intertitre et dit « aucune action d’objectif » dans un bloc', () => {
+    const b = block0709()
+    renderSection({
+      ...b,
+      matches: [],
+      objective_kills: [
+        {
+          xuid: b.main_xuid ?? '', totals: {}, measured_matches: 1, kills: 0, per_match: 0,
+          matches: [{ match_id: 'z1', kills: 0, start_time: '2026-11-02T10:00:00Z' }],
+        },
+      ],
+    })
+    const sheets = screen.getByTestId('squad-objective-sheets-section')
+    expect(sheets.querySelector('h3')).not.toBeNull()
+    const bloc = within(sheets).getByTestId('squad-objective-sheets-empty')
+    expect(bloc).toHaveTextContent('Aucune action d’objectif sur ce périmètre')
+    expect(bloc).not.toHaveTextContent('Aucun match à objectif')
+    expect(bloc.querySelector('.border-dashed')).not.toBeNull()
+  })
+
   it('éliminations liées à l’objectif : sans valeur du serveur, la carte garde son titre et un état vide', () => {
     renderSection(block0709())
     expect(within(screen.getByTestId('squad-objective-section')).getByTestId('objective-kills-empty')).toHaveTextContent(

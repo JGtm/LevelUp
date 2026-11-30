@@ -92,6 +92,9 @@ export function SquadObjectiveSection({
   const killsKnown = hasObjectiveKills(b)
   const gap = killsKnown ? null : objectiveGap(block)
   if (!measured && !killsKnown && gap == null) return null
+  // Des éliminations mesurées sans feuille publiée : le titre mesure l'objectif (fonction présente), la répartition
+  // n'a pas de donnée. Le bloc reste affiché avec son constat, qui n'est pas « aucun match à objectif » (il y en a).
+  const sheetsGap = gap ?? (measured ? null : 'objectiveActions')
 
   return (
     <>
@@ -124,7 +127,7 @@ export function SquadObjectiveSection({
         {measured ? (
           <ObjectiveSheetsCard sheets={sheets} identities={identities} familyLabel={familyLabel} columns={columns} t={t} />
         ) : (
-          gap && <ScopeEmptyCard kind={gap} locale={locale} testId="squad-objective-sheets-empty" />
+          sheetsGap && <ScopeEmptyCard kind={sheetsGap} locale={locale} testId="squad-objective-sheets-empty" />
         )}
       </section>
     </>
