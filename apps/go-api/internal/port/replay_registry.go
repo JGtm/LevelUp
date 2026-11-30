@@ -13,6 +13,8 @@ type ReplayRegistryMatch struct {
 	RawMapName string
 	// MapID est l'identifiant de carte, sans espaces de bord ; vide si absent.
 	MapID string
+	// PairName est le nom de mode brut du registre (`pair_name`), sans espaces de bord ; vide si absent.
+	PairName string
 	// UnmanagedMode dit que le rejeu ne fabrique pas le mode du match (règle du prédicat
 	// sqlfrag.SQLModeNonGere).
 	UnmanagedMode bool

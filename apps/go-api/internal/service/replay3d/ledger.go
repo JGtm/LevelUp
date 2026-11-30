@@ -76,11 +76,15 @@ type queueFile struct {
 // indexQuality est le dernier état connu d'un match à une qualité, hors ce que la scène sait elle-même.
 type indexQuality struct {
 	// State : vide, `ready`, `failed`, `no_space` ou `cancelled`.
-	State        string    `json:"state,omitempty"`
-	Reason       string    `json:"reason,omitempty"`
-	Retryable    bool      `json:"retryable,omitempty"`
-	MissingBytes int64     `json:"missing_bytes,omitempty"`
-	At           time.Time `json:"at,omitzero"`
+	State        string `json:"state,omitempty"`
+	Reason       string `json:"reason,omitempty"`
+	Retryable    bool   `json:"retryable,omitempty"`
+	MissingBytes int64  `json:"missing_bytes,omitempty"`
+	// At est la fin de la préparation (l'instant où l'issue est notée) ; StartedAt son début et DurationMS la durée
+	// entre les deux. Les trois manquent aux issues notées avant leur mesure : un index sans eux se relit sans erreur.
+	At         time.Time `json:"at,omitzero"`
+	StartedAt  time.Time `json:"started_at,omitzero"`
+	DurationMS int64     `json:"duration_ms,omitempty"`
 }
 
 // Dernier état noté dans l'index, en plus des états de domain.
@@ -93,7 +97,13 @@ const (
 
 // indexMatch est un match enregistré auprès de la scène.
 type indexMatch struct {
-	TitleSlug  string       `json:"title_slug"`
+	TitleSlug string `json:"title_slug"`
+	// XUID, MapName, ModeName et PlayedAt sont ce que la page des tâches montre d'un match qui n'est plus en file :
+	// notés avec son issue, vides pour un match noté avant eux.
+	XUID       string       `json:"xuid,omitempty"`
+	MapName    string       `json:"map_name,omitempty"`
+	ModeName   string       `json:"mode_name,omitempty"`
+	PlayedAt   time.Time    `json:"played_at,omitzero"`
 	Registered bool         `json:"registered"`
 	LastOpened time.Time    `json:"last_opened,omitzero"`
 	Standard   indexQuality `json:"standard"`
@@ -213,12 +223,39 @@ func (h *hosted) matchLocked(matchID, titleSlug string) *indexMatch {
 	return m
 }
 
+// runInfo est ce que la boucle sait d'une préparation à son issue : le début de la préparation (nul pour un état
+// noté hors d'une préparation) et le match lu au registre (vide si la lecture n'a pas eu lieu).
+type runInfo struct {
+	started time.Time
+	match   matchInfo
+}
+
 // noteQuality range le dernier état d'un match à une qualité et écrit l'index.
 func (h *hosted) noteQuality(ctx context.Context, it queueItem, st indexQuality) {
+	h.noteRun(ctx, it, st, runInfo{})
+}
+
+// noteRun range l'état d'un match à une qualité avec la mesure de sa préparation (début, fin, durée) et ce que le
+// registre dit du match, puis écrit l'index.
+func (h *hosted) noteRun(ctx context.Context, it queueItem, st indexQuality, run runInfo) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	st.At = time.Now().UTC()
-	*h.matchLocked(it.MatchID, it.TitleSlug).quality(it.Quality) = st
+	st.At = h.now()
+	if !run.started.IsZero() {
+		st.StartedAt, st.DurationMS = run.started, max(st.At.Sub(run.started).Milliseconds(), 0)
+	}
+	m := h.matchLocked(it.MatchID, it.TitleSlug)
+	if it.XUID != "" {
+		m.XUID = it.XUID
+	}
+	switch {
+	case run.match.Known:
+		m.MapName, m.ModeName = run.match.MapName, run.match.ModeName
+		m.PlayedAt = run.match.EndedAt
+	case m.PlayedAt.IsZero():
+		m.PlayedAt = it.EndedAt
+	}
+	*m.quality(it.Quality) = st
 	h.persistIndexLocked(ctx)
 }
 

@@ -21,6 +21,8 @@ export interface Scene3dText {
   queuedPosition: (position: number) => string
   generateNow: string
   removeFromQueue: string
+  /** Le lien de la file vers l’onglet Tâches de l’administration. */
+  seeJobs: string
   preparing: string
   building: (percent: number) => string
   cancel: string
@@ -61,6 +63,7 @@ export const FR_SCENE3D = {
   queuedPosition: (position) => `Rejeu 3D en file d’attente : position ${position}.`,
   generateNow: 'Générer maintenant',
   removeFromQueue: 'Retirer de la file',
+  seeJobs: 'Voir toutes les tâches',
   preparing: 'Préparation des données du match…',
   building: (percent) => `Génération du rejeu 3D : ${percent} %`,
   cancel: 'Annuler',
@@ -98,6 +101,7 @@ export const EN_SCENE3D = {
   queuedPosition: (position) => `3D replay queued: position ${position}.`,
   generateNow: 'Generate now',
   removeFromQueue: 'Remove from the queue',
+  seeJobs: 'See all tasks',
   preparing: 'Preparing the match data…',
   building: (percent) => `Generating the 3D replay: ${percent}%`,
   cancel: 'Cancel',

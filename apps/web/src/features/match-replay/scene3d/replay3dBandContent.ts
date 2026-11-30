@@ -13,6 +13,8 @@ export interface BandContent {
   actions?: { label: string; onClick: () => void; primary?: boolean }[]
   /** Le rappel « la vue 2D reste disponible » accompagne tout bandeau d'attente ou d'échec. */
   note?: boolean
+  /** Libellé du lien vers l’onglet Tâches de l’administration (file d’attente : le rang se suit là). */
+  jobsLink?: string
   dotted?: boolean
 }
 
@@ -31,6 +33,7 @@ export function contentOf(band: BandView, t: Scene3dText, c: Replay3dCommands): 
       return {
         title: band.waiting ? t.queuedWaiting : t.queuedPosition(band.position),
         note: true,
+        ...(band.waiting ? {} : { jobsLink: t.seeJobs }),
         actions: [
           ...(band.position === 1 && !band.waiting ? [] : [{ label: t.generateNow, onClick: () => c.prepare('standard'), primary: true }]),
           { label: t.removeFromQueue, onClick: () => c.cancel('standard') },

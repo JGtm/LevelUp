@@ -97,14 +97,14 @@ func (s *Service) Prepare(ctx context.Context, ref port.Replay3DRef, quality str
 		return s.matchState(ctx, h, info, ref.TitleSlug), nil
 	}
 	if d, checked := s.spaceDecision(ctx, h, quality); checked && !d.Allowed {
-		h.noteQuality(ctx, it, indexQuality{State: indexNoSpace, MissingBytes: d.MissingBytes})
+		h.noteRun(ctx, it, indexQuality{State: indexNoSpace, MissingBytes: d.MissingBytes}, runInfo{match: info})
 		observability.IncCounter(MetricNoSpace)
 		slog.WarnContext(ctx, "replay3d: place insuffisante, demande refusée",
 			"match_id", it.MatchID, "quality", quality, "missing_bytes", d.MissingBytes)
 		return s.matchState(ctx, h, info, ref.TitleSlug), nil
 	}
 	h.touch(ctx, ref.TitleSlug, info.FullID)
-	h.noteQuality(ctx, it, indexQuality{})
+	h.noteRun(ctx, it, indexQuality{}, runInfo{match: info})
 	h.enqueue(ctx, it)
 	slog.InfoContext(ctx, "replay3d: demande du joueur en file", "match_id", it.MatchID, "quality", quality)
 	return s.matchState(ctx, h, info, ref.TitleSlug), nil
@@ -248,13 +248,16 @@ func (h *hosted) trimAutoLocked(maxAuto int) int {
 }
 
 // DesktopState rend l'état d'ensemble pour l'onglet Jeux : le nombre de demandes en file, la place occupée, le plafond,
-// l'espace libre et l'état des bibliothèques. Sans scène ouverte, seuls le plafond et l'espace du dossier par défaut se
-// lisent.
+// l'espace libre, l'état des bibliothèques et le détail des tâches (jobs.go). Sans scène ouverte, seuls le plafond et
+// l'espace du dossier par défaut se lisent.
 func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState, error) {
 	loc := i18n.FromContext(ctx)
 	st := domain.Replay3DDesktopState{
 		Libraries: domain.Replay3DLibrariesState{State: domain.Replay3DBuildUnavailable},
 		Maps:      []domain.Replay3DMapEntry{},
+		Queue:     []domain.Replay3DJobQueued{},
+		Failures:  []domain.Replay3DJobFailed{},
+		Recent:    []domain.Replay3DJobDone{},
 		CapBytes:  s.capBytes(),
 	}
 	h, done, ok := s.acquire()
@@ -272,6 +275,7 @@ func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState
 		}
 	}
 	st.QueueLength = h.queueLength()
+	s.fillJobs(ctx, h, &st)
 	if u, known := s.measure(ctx, h, false); known {
 		s.fillUsage(h, u, &st)
 	}

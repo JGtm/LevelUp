@@ -42,6 +42,8 @@ export interface Replay3DText {
   save: string
   filesEmptyTitle: string
   filesEmpty: string
+  /** Le lien vers l’onglet Tâches de l’administration, où la file de préparation se suit. */
+  jobsLink: string
   sceneAbsent: string
   usageLibraries: string
   usageMaps: string
@@ -93,6 +95,7 @@ const FR: Replay3DText = {
   save: 'Enregistrer',
   filesEmptyTitle: 'Fichiers 3D',
   filesEmpty: 'Aucun fichier 3D construit pour le moment.',
+  jobsLink: 'Suivre la préparation des rejeux 3D dans l’onglet Tâches',
   sceneAbsent: "Le lecteur 3D n'est pas inclus dans cette version de l'application.",
   usageLibraries: 'Éléments communs (jamais supprimés)',
   usageMaps: 'Cartes et calques',
@@ -144,6 +147,7 @@ const EN: Replay3DText = {
   save: 'Save',
   filesEmptyTitle: '3D files',
   filesEmpty: 'No 3D files built yet.',
+  jobsLink: 'Follow the 3D replay preparation in the Tasks tab',
   sceneAbsent: 'The 3D player is not included in this version of the application.',
   usageLibraries: 'Shared elements (never deleted)',
   usageMaps: 'Maps and layers',

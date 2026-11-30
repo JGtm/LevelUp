@@ -1,8 +1,9 @@
 /**
  * TanStack Query de la préparation 3D du POSTE (application de bureau, capacité `can_use_game_install`) :
- * l'état d'ensemble (GET /desktop/replay-3d/state : file, place occupée, plafond, espace libre, cartes
- * construites) et « Libérer l'espace » (POST /desktop/replay-3d/purge), lus par l'onglet Jeux des réglages et par
- * le bandeau « place insuffisante » de la page de rejeu.
+ * l'état d'ensemble (GET /desktop/replay-3d/state : place occupée, plafond, espace libre, cartes construites, et le
+ * détail des tâches : préparation en cours, file, échecs récents, derniers prêts) et « Libérer l'espace »
+ * (POST /desktop/replay-3d/purge), lus par l'onglet Jeux des réglages, par le bandeau « place insuffisante » de la page
+ * de rejeu et par l'onglet « Tâches » de l'administration (commandes : `jobs.ts`).
  *
  * Types écrits à la main : ces routes ne sont montées que sous la capacité et n'entrent pas dans le contrat
  * généré (liste MANUAL_CAPABILITY_TYPES de lib/api/response-types.guard.test.ts). Les noms suivent ceux de
@@ -27,6 +28,68 @@ export interface Replay3DLibrariesState {
   message: string
 }
 
+/** Qualité d'une préparation. */
+export type Replay3DJobQuality = 'standard' | 'high'
+
+/** Le match d'un travail de préparation, avec ce que le registre en dit (carte et mode vides tant qu'il n'a pas été lu). */
+export interface Replay3DJobMatch {
+  title_slug: string
+  match_id: string
+  /** Joueur dont le jeton sert aux lectures de l'API Halo ; vide pour un match noté avant son suivi. */
+  xuid: string
+  map_name: string
+  mode_name: string
+  /** Fin du match, ISO 8601, quand le registre la donne. */
+  played_at?: string
+}
+
+/** La préparation que la boucle traite en ce moment. */
+export interface Replay3DJobActive {
+  match: Replay3DJobMatch
+  quality: Replay3DJobQuality
+  step: 'registering' | 'building'
+  /** Avancement de la construction, de 0 à 1 (étape `building` seulement). */
+  progress: number
+  /** Début de la préparation, ISO 8601. */
+  started_at: string
+  /** Texte de l'étape, dans la langue de la requête. */
+  message: string
+}
+
+/** Une demande qui attend dans la file. */
+export interface Replay3DJobQueued {
+  /** Rang dans la file (1 = la suivante). */
+  position: number
+  match: Replay3DJobMatch
+  quality: Replay3DJobQuality
+  /** Demande du joueur ; faux : préparation automatique. */
+  requested: boolean
+  /** Ce que la demande attend : la fin de la partie, ou l'arrivée du film à l'archive. */
+  waiting_for?: 'game' | 'film'
+  /** Heure de la prochaine tentative (ISO 8601), quand la demande attend le film. */
+  next_attempt_at?: string
+}
+
+/** Une préparation qui a échoué ou que le manque de place a refusée. */
+export interface Replay3DJobFailed {
+  match: Replay3DJobMatch
+  quality: Replay3DJobQuality
+  /** Cause en clair, dans la langue de la requête. */
+  message: string
+  /** Un nouvel essai peut aboutir et le joueur du match est connu. */
+  retryable: boolean
+  failed_at: string
+}
+
+/** Un rejeu 3D préparé. */
+export interface Replay3DJobDone {
+  match: Replay3DJobMatch
+  quality: Replay3DJobQuality
+  finished_at: string
+  /** Durée de la préparation en millisecondes ; zéro quand elle n'a pas été mesurée. */
+  duration_ms: number
+}
+
 /** L'état d'ensemble de la préparation 3D du poste. */
 export interface Replay3DDesktopState {
   libraries: Replay3DLibrariesState
@@ -42,6 +105,14 @@ export interface Replay3DDesktopState {
   cap_bytes: number
   /** Espace libre du disque qui porte le dossier des fichiers 3D, en octets. */
   free_bytes: number
+  /** Préparation en cours ; absente quand la boucle est au repos. */
+  active?: Replay3DJobActive
+  /** File ordonnée des demandes qui attendent, la suivante d'abord. */
+  queue: Replay3DJobQueued[]
+  /** Échecs récents, le plus récent d'abord. */
+  failures: Replay3DJobFailed[]
+  /** Derniers rejeux 3D préparés, le plus récent d'abord. */
+  recent: Replay3DJobDone[]
 }
 
 /** Le corps de POST /desktop/replay-3d/purge ; sans clé, la purge retire les plus anciennes cartes jusqu'à retrouver la place. */

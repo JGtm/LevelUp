@@ -21,6 +21,8 @@ export interface Replay3DServer {
   desktop: typeof replay3dDesktopFixture
   /** Les purges reçues de POST /desktop/replay-3d/purge, dans l'ordre. */
   purges: Record<string, unknown>[]
+  /** Les commandes des tâches reçues de POST /desktop/replay-3d/jobs/<route>, dans l'ordre. */
+  jobCommands: { route: string; body: unknown }[]
 }
 
 interface Options {
@@ -40,6 +42,7 @@ export function serveReplay3D(options: Options = {}): Replay3DServer {
     searches: [],
     desktop: { ...replay3dDesktopFixture, ...options.desktop },
     purges: [],
+    jobCommands: [],
   }
   server.use(
     http.get(`${API}/settings/replay-3d`, () => HttpResponse.json(fake.state)),
@@ -51,6 +54,11 @@ export function serveReplay3D(options: Options = {}): Replay3DServer {
       const gone = fake.desktop.maps.filter((m) => m.map_key === key || key === undefined)
       fake.desktop = { ...fake.desktop, maps: fake.desktop.maps.filter((m) => !gone.includes(m)) }
       return HttpResponse.json({ message: 'Place libérée.' })
+    }),
+    http.post(`${API}/desktop/replay-3d/jobs/:route`, async ({ params, request }) => {
+      const text = await request.text()
+      fake.jobCommands.push({ route: String(params.route), body: text ? JSON.parse(text) : undefined })
+      return HttpResponse.json(fake.desktop)
     }),
     http.patch(`${API}/settings`, async ({ request }) => {
       const body = (await request.json()) as { replay_3d?: Record<string, unknown> }

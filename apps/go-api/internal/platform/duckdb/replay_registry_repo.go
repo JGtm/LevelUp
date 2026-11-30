@@ -35,7 +35,7 @@ func NewReplayRegistryRepo(shared, meta *sql.DB) *ReplayRegistryRepo {
 // courte acceptée : match_registry est indexé par le match_id COMPLET).
 func (r *ReplayRegistryRepo) MatchesByIDOrPrefix(ctx context.Context, matchID string) ([]port.ReplayRegistryMatch, error) {
 	rows, err := r.shared.QueryContext(ctx,
-		`SELECT match_id, map_name, map_id, `+sqlfrag.SQLModeNonGere("")+` FROM match_registry
+		`SELECT match_id, map_name, map_id, pair_name, `+sqlfrag.SQLModeNonGere("")+` FROM match_registry
 		 WHERE match_id = ? OR match_id LIKE ? LIMIT 3`,
 		matchID, matchID+"%")
 	if err != nil {
@@ -45,13 +45,13 @@ func (r *ReplayRegistryRepo) MatchesByIDOrPrefix(ctx context.Context, matchID st
 	var hits []port.ReplayRegistryMatch
 	for rows.Next() {
 		var id string
-		var rawName, mapID sql.NullString
+		var rawName, mapID, pairName sql.NullString
 		var nonGere bool
-		if err := rows.Scan(&id, &rawName, &mapID, &nonGere); err != nil {
+		if err := rows.Scan(&id, &rawName, &mapID, &pairName, &nonGere); err != nil {
 			return nil, fmt.Errorf("lecture match_registry (scan): %w", err)
 		}
 		hits = append(hits, port.ReplayRegistryMatch{ID: id, RawMapName: strings.TrimSpace(rawName.String),
-			MapID: strings.TrimSpace(mapID.String), UnmanagedMode: nonGere})
+			MapID: strings.TrimSpace(mapID.String), PairName: strings.TrimSpace(pairName.String), UnmanagedMode: nonGere})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

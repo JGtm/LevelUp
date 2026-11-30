@@ -104,6 +104,10 @@ type Replay3DDesktopState struct {
 	LibrariesBytes int64                  `json:"libraries_bytes" doc:"Place des bibliothèques communes, jamais supprimées, en octets."`
 	CapBytes       int64                  `json:"cap_bytes" doc:"Plafond du cache des cartes, en octets."`
 	FreeBytes      int64                  `json:"free_bytes" doc:"Espace libre du disque qui porte le dossier des fichiers 3D, en octets."`
+	Active         *Replay3DJobActive     `json:"active,omitempty" doc:"Préparation en cours ; absente quand la boucle est au repos."`
+	Queue          []Replay3DJobQueued    `json:"queue" doc:"File ordonnée des demandes qui attendent, la suivante d'abord."`
+	Failures       []Replay3DJobFailed    `json:"failures" doc:"Échecs récents, le plus récent d'abord."`
+	Recent         []Replay3DJobDone      `json:"recent" doc:"Derniers rejeux 3D préparés, le plus récent d'abord."`
 }
 
 // Replay3DPurgeRequest : le corps de POST /desktop/replay-3d/purge. Sans clé, la purge retire les cartes les
