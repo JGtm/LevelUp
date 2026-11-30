@@ -30,8 +30,10 @@ const historyLimitDateLayout = "2006-01-02"
 
 // HistoryLimit est la profondeur d'historique qu'un joueur veut suivre sur un titre : tout, depuis une
 // date, ou les N derniers matchs. La valeur zéro vaut « tout » (comportement d'avant la limite). Rangée
-// dans la fiche du profil suivi (db_profiles.json), lue par le rattrapage de l'historique, jamais par
-// le delta des nouveaux matchs.
+// dans la fiche du profil suivi (db_profiles.json), lue par le rattrapage de l'historique ET par le delta
+// des nouveaux matchs : l'un et l'autre s'arrêtent à la première entrée de la liste de l'API que la limite
+// exclut ([HistoryLimit.Excludes], [HistoryLimit.CutIndex]), donc un match plus ancien que la limite n'entre pas
+// non plus par le delta.
 //
 // Resserrer la limite ne supprime aucun match déjà rangé ; l'élargir fait reprendre le rattrapage.
 type HistoryLimit struct {
