@@ -11,7 +11,7 @@
 // priorite basse.
 //
 // La lecon tient en une phrase : **la construction d'artefact est un amplificateur, et tout
-// appelant qui l'enchaine doit passer par `internal/filmrun` et `libs/film/memguard`** — un processus par film, un
+// appelant qui l'enchaine doit passer par `internal/filmrun` et `memguard` (brique du decodeur de film)** — un processus par film, un
 // plafond DUR par processus, une priorite CPU basse.
 //
 // # CE QUE CE RATCHET COMPTE, ET CE QU'IL NE PEUT PAS COMPTER
@@ -54,7 +54,7 @@ var filmBuildAllowedCallers = map[string]string{
 		"appelle BuildFromFilm, elle ne boucle sur rien",
 	"cmd/levelup/cmd_backfill_replay_child.go": "2026-08-26 — ENFANT de la passe bornee : un " +
 		"film par processus, sentinelle armee, le parent compte les issues. REGIME PRECISE LE " +
-		"2026-09-03 (PLAN_CUISSON_PERF 5.4/5.7) : le parent est desormais `internal/filmrun` et `libs/film/memguard` " +
+		"2026-09-03 (PLAN_CUISSON_PERF 5.4/5.7) : le parent est desormais `internal/filmrun` et `memguard` (brique du decodeur de film) " +
 		"(priorite CPU basse comprise, elle manquait), et cet enfant prend le VERROU SOLO EN " +
 		"ATTENTE BORNEE (10 min) — une passe n'a pas de cycle suivant, elle attend son tour " +
 		"plutot que d'echouer sur un chevauchement",
@@ -158,12 +158,12 @@ func TestNoUnboundedFilmLoop(t *testing.T) {
 // sentinelleTokens : la marque d'une sentinelle memoire armee dans un paquet.
 //
 // UNE SEULE FORME LEGITIME DEPUIS LE LOT v2 G.1 (2026-09-05) : `memguard.Arm`, la sentinelle
-// canonique (`libs/film/memguard/memguard.go`). Les deux `main` qui portaient chacun leur
+// canonique (`memguard/memguard.go` de la brique du decodeur). Les deux `main` qui portaient chacun leur
 // propre copie (`cmd/levelup/backfill_memlimit.go`, `cmd/replay-worker/memlimit.go`)
 // l'appelaient DEJA — `memguard` n'a aucun cout de dependance (pas d'import projet
 // non-stdlib) et son callback `onExceeded` porte precisement les deux doctrines d'arret qui
 // divergent legitimement (code de sortie enfant vs rapport au serveur). Un plafond souple pose
-// en direct hors de `internal/filmrun` et `libs/film/memguard` serait une TROISIEME copie qui rouvrirait le meme
+// en direct hors de `internal/filmrun` et `memguard` (brique du decodeur de film) serait une TROISIEME copie qui rouvrirait le meme
 // defaut : c'est [TestPasDeSentinelleBruteHorsFilmproc], plus bas, qui le rejette — retirer le
 // jeton d'ICI ne faisait que l'empecher de COMPTER comme preuve de sentinelle, pas de passer.
 var sentinelleTokens = []string{"memguard.Arm("}
@@ -263,7 +263,7 @@ const sentinellePaquetCanonique = racineBriqueFilm + "/memguard/"
 // sentinelleBruteAllowlist : les exceptions, chemin relatif a apps/go-api.
 //
 // ELLE EST VIDE, ET C'EST TOUT L'INTERET. Toute entree future doit porter sa justification
-// DATEE et sa date de retrait — un plafond souple pose hors de `internal/filmrun` et `libs/film/memguard` est une
+// DATEE et sa date de retrait — un plafond souple pose hors de `internal/filmrun` et `memguard` (brique du decodeur de film) est une
 // sentinelle qui ne dit pas son nom : elle ne mesure rien, ne tient aucun pic, n'a aucune
 // doctrine d'arret, et elle FAIT MENTIR le pic emis par la vraie sentinelle en changeant le
 // regime du GC sous elle.
@@ -271,7 +271,7 @@ var sentinelleBruteAllowlist = map[string]string{}
 
 // TestPasDeSentinelleBruteHorsFilmproc — LE RATCHET QUE LE JOURNAL DU LOT v2 G PROMETTAIT.
 //
-// Le journal annoncait qu'« un `debug.SetMemoryLimit(` brut hors `internal/filmrun` et `libs/film/memguard` est
+// Le journal annoncait qu'« un `debug.SetMemoryLimit(` brut hors `internal/filmrun` et `memguard` (brique du decodeur de film) est
 // desormais une violation du ratchet ». C'etait faux : retirer ce jeton de [sentinelleTokens]
 // l'a seulement empeche de COMPTER comme preuve de sentinelle dans
 // [TestPointsDEntreeDeDecodageArmentUneSentinelle] — aucune regle ne le rejetait, et un

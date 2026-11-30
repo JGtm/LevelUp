@@ -64,7 +64,6 @@ const SERVER_STARTING_STATUS = 503
 const STEP_MESSAGE_KEYS: Readonly<Record<string, CommonManifestKey>> = {
   migrations: 'common.root.server_step.migrations',
   databases: 'common.root.server_step.databases',
-  accounts: 'common.root.server_step.accounts',
   services: 'common.root.server_step.services',
 }
 

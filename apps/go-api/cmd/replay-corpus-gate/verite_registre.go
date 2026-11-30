@@ -49,7 +49,9 @@ func registreDeLaBase(ctx context.Context, goAPIDirBase, gocache, sortie string)
 	}
 	build := exec.CommandContext(ctx, "go", "build", "-o", sortie, "./"+cheminOutilDuBanc)
 	build.Dir = goAPIDirBase
-	build.Env = append(os.Environ(), "GOCACHE="+gocache, "CGO_ENABLED=0")
+	// La base se compile dans son propre worktree : un GOWORK herite y substituerait l espace de travail de l appelant
+	// (cf. [environnementSansGOWORK]) et la compilation echouerait, laissant le registre d avant inconnu.
+	build.Env = append(environnementSansGOWORK(os.Environ()), "GOCACHE="+gocache, "CGO_ENABLED=0")
 	var stderr bytes.Buffer
 	build.Stderr = &stderr
 	if err := build.Run(); err != nil {

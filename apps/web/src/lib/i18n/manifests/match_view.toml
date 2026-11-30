@@ -74,6 +74,24 @@ en = "Duration"
 fr = "Voir sur Halo Waypoint"
 en = "View on Halo Waypoint"
 
+# Cellules de la ligne de chiffres de la carte d'en-tête et nom de la barre repliée.
+
+[match_view.header.result_label]
+fr = "Résultat"
+en = "Result"
+
+[match_view.header.score_label]
+fr = "Score"
+en = "Score"
+
+[match_view.header.score_rounds_label]
+fr = "Score en manches"
+en = "Score in rounds"
+
+[match_view.header.folded_bar_aria]
+fr = "Résumé du match"
+en = "Match summary"
+
 # ─── Onglets ────────────────────────────────────────────────────────────────
 
 [match_view.tabs.summary]

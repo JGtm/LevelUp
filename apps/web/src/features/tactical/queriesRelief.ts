@@ -2,7 +2,7 @@
  * queriesRelief — LES LECTURES DU RELIEF DU FOND d'une carte de l'onglet Tactique.
  *
  *   - `useTacticalMapOffers` : ce que le sidecar du fond annonce (une image plan, un relief) ; même requête que
- *     le calage et le plan des murs, rien de plus n'est chargé ;
+ *     le calage, rien de plus n'est chargé ;
  *   - `tacticalReliefSource` : où lire les deux fichiers du relief (`…/tactical/{map}/background.relief.json` et
  *     `…/background.png?variante=relief`) et sous quelles clés, pour la lecture commune des vues 2D
  *     (`useReliefView`) ;
@@ -13,6 +13,7 @@
  * 404 sur le sidecar, cas nominal, jamais une erreur affichée.
  */
 import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { queryKeys } from '@/lib/query/keys'
 import { backgroundImagePath, reliefDataPath, type MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
@@ -57,16 +58,17 @@ function decodeImage(url: string): Promise<HTMLImageElement> {
 
 /**
  * useTacticalBackgroundElement décode le fond de base posé (`url`, l'URL d'objet de `useTacticalMapBackgroundImage`) quand
- * `enabled` ; `null` sinon ou tant qu'il se décode. Un échec laisse le fond non modulé : jamais d'erreur affichée.
+ * `enabled` ; `null` sinon ou tant qu'il se décode. Un échec laisse le fond non modulé : jamais d'erreur affichée, mais journalisé une fois
+ * (`failed` le dit, pour que le plan cesse d'attendre).
  */
 export function useTacticalBackgroundElement(
   mapId: string,
   variante: MapBackgroundImageVariant,
   url: string | null,
   enabled: boolean,
-): HTMLImageElement | null {
+): { element: HTMLImageElement | null; failed: boolean } {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: queryKeys.tacticalMapBackgroundElement(titleSlug, mapId, variante),
     queryFn: () => decodeImage(url ?? ''),
     enabled: enabled && !!url && !!mapId,
@@ -74,5 +76,8 @@ export function useTacticalBackgroundElement(
     gcTime: Infinity,
     retry: false,
   })
-  return data ?? null
+  useEffect(() => {
+    if (error) console.warn(`[relief-view] décodage du fond de base impossible, la coupe ne module plus le fond : ${String(error)}`)
+  }, [error])
+  return { element: data ?? null, failed: error !== null }
 }

@@ -12,10 +12,10 @@
  *  - `stances[]` de genre `crouchCommand` et `jumpCommand` : le bouton tenu, un intervalle par appui, porté par une
  *    VIE (le joueur est celui qui occupe le slot à `t0`, `buildSlotOwnership`). On compte les intervalles.
  *
- * LA PORTE DE CADENCE. Les gestes, l'accroupi et le saut ne se publient que sur un film dont les commandes sont
- * enregistrées à pleine cadence, c'est-à-dire la version actuelle du jeu. Sur un autre, le décodeur compte les gestes
- * lus comme retenus (`coverage.gestures.gated`) et ne publie ni geste ni commande tenue. Une grandeur que le document
- * ne permet pas d'établir est donc ABSENTE (`null`), jamais un zéro :
+ * LA PORTE DE CADENCE. L'accroupi et le saut ne se publient que sur un film dont les commandes sont enregistrées à pleine
+ * cadence, c'est-à-dire la version actuelle du jeu. Les gestes (mêlée, lancer) se publient à toute cadence depuis le
+ * schéma 128 ; un document plus ancien en retient sur un autre film (`coverage.gestures.gated`, déprécié et toujours
+ * à zéro depuis). Une grandeur que le document ne permet pas d'établir est donc ABSENTE (`null`), jamais un zéro :
  *  - mêlée et lancer : établis seulement si `coverage.gestures` existe et ne retient aucun geste (`gated` à zéro) ;
  *  - accroupi et saut : établis seulement si `coverage.stances.byKind` compte au moins un intervalle du genre.
  * Quand la grandeur est établie, « aucun geste pour ce joueur » est un zéro MESURÉ.

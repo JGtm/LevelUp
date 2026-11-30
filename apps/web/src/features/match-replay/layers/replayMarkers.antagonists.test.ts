@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SlotTitle } from '../model/antagonistTitles'
 import { recordingContext, valuesOf, type CanvasOp } from '../test/recordingContext'
+import { flushNames } from '../test/flushNames'
 import { createTitleIcons, type AntagonistMarks } from './antagonistMarks'
 import { drawTracksLayer, type MarkerStyle } from './replayMarkers'
 import type { ReplayTrackReady } from '../../../lib/replay/replayNormalize'
@@ -63,6 +64,7 @@ function style(over: Partial<MarkerStyle> = {}): MarkerStyle {
 function peint(track: ReplayTrackReady, over: Partial<MarkerStyle>): CanvasOp[] {
   const { ops, ctx } = recordingContext({ charWidth: CHAR })
   drawTracksLayer(ctx, [track], VIEW, style(over))
+  flushNames(ctx, VIEW)
   return ops
 }
 

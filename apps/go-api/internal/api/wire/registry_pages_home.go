@@ -102,10 +102,9 @@ func (r *ServiceRegistry) MatchHistoryCtx(ctx context.Context, slug string) (por
 		WithReplay(r.replayServiceFor(pdb)).
 		// Une variante de carte (« - Ranked », « Heavies ») compte sous sa carte de base : taux de
 		// victoire par carte et briefing.
-		WithMapGroups(r.mapGroupsFor(pdb))
-	if a := r.dataAdapterForPDB(pdb); a != nil {
-		svc = svc.WithDataAdapter(a)
-	}
+		WithMapGroups(r.mapGroupsFor(pdb)).
+		// Vignette de carte des lignes (map_thumb_url) : nil sans la capability map.derived_images.
+		WithMapThumbURL(r.mapThumbURLFor(pdb))
 	// Lien page publique du match (Waypoint pour Infinite) via l'adapter du titre
 	// (F3) : nil pour un titre sans page publique (H5) → pas de lien mort.
 	if au := r.assetURLFor(pdb.TitleSlug); au != nil {
@@ -230,6 +229,8 @@ func (r *ServiceRegistry) TeammatesCtx(ctx context.Context, slug string) (port.T
 		// Score en MANCHES du tableau historique de l'escouade : MÊME table que la vue
 		// match et l'Explorateur, pour que les trois surfaces s'accordent.
 		WithRoundsDecide(r.roundsDecideFor(pdb)).
+		// Vignette de carte du tableau historique (map_thumb_url) : nil sans la capability map.derived_images.
+		WithMapThumbURL(r.mapThumbURLFor(pdb)).
 		// « Groupés ou isolés » de l'Emprise (plan Emprise vies, lot V3) : la portée COURANTE du
 		// radar de chaque match, MÊME table que l'onglet Tactique (radarRangeFor).
 		WithRadarRange(r.radarRangeFor(pdb)).

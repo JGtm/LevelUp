@@ -68,7 +68,7 @@ schema_version = 1
 "match.events.spatial"   = "not_exposed"
 # Précision par arme d'Infinite : non exposée. Le film ne donne pas un numérateur assez fiable (l'appariement
 # tir↔dégât manque ~40 % des touches), et plus aucune passe de LevelUp ne le calcule : la table
-# match_weapon_hit_distance reste au schéma, sans écrivain. La précision GLOBALE est servie par l'API.
+# match_weapon_hit_distance est retirée du schéma. La précision GLOBALE est servie par l'API.
 # Halo 5 la déclare `supported` (compteurs de tirs natifs). Cohérent avec la note « le taux est
 # match.weapon.accuracy, et il est not_exposed » sur film.weapon_shots plus bas.
 "match.weapon.accuracy"  = "not_exposed"
@@ -233,3 +233,9 @@ schema_version = 1
 # ABSENTE pour Halo 5 : pas de variante .mvar dans ce format — silence propre.
 # Clé FINE, distincte de film.replay_artifact : les zones viennent de la carte, pas du film.
 "map.forge_callouts"     = "supported"
+# map.derived_images — les images de carte DERIVEES (grande image de presentation de l en-tete de
+# la fiche du match, vignette des tableaux qui listent des cartes), tirees de Discovery UGC et
+# gardees en cache disque. Gouverne les champs map_hero_url / map_thumb_url et les appels sortants.
+# ABSENTE pour Halo 5 : ses cartes ne sont pas publiees dans Discovery UGC — le web retombe sur
+# la miniature, puis sur un fond uni. Cle FINE : ne gouverne que ces deux images.
+"map.derived_images"     = "supported"

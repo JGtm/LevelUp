@@ -231,6 +231,12 @@ export interface SlotOwnership {
    * le rendu continu des marqueurs/vies : eux doivent rester `null` dans les trous.
    */
   ownerAtFrameOrLast(slot: number, frame: number): ReplayPlayer | null
+  /**
+   * firstOwnerOfSlot — le propriétaire de la PREMIÈRE vie du slot, ou null. Le dernier recours d'un geste daté avant toute
+   * vie publiée du slot (une pose déployée avant la première vie) : la règle du décodeur, qui crédite alors le premier
+   * occupant, jamais un occupant plus tardif.
+   */
+  firstOwnerOfSlot(slot: number): ReplayPlayer | null
 }
 
 /** Une vie possédée, réduite à sa fenêtre et à son propriétaire (l'index n'a besoin de rien d'autre). */
@@ -279,6 +285,9 @@ export function buildSlotOwnership(players: readonly ReplayPlayer[]): SlotOwners
         last = l.player // vie entièrement AVANT l'image : on retient la plus récente
       }
       return last // la vie juste précédente (le lâcheur / le tueur), ou null si aucune
+    },
+    firstOwnerOfSlot(slot) {
+      return bySlot.get(slot)?.[0]?.player ?? null
     },
   }
 }

@@ -59,6 +59,7 @@ type SessionDetailMatchRow struct {
 	LobbySize *int `json:"lobby_size,omitempty"`
 	// Champs enrichis pour le tableau détail (Phase 3), projetés depuis StatsMatchRow.
 	MapName          string   `json:"map_name,omitempty"`
+	MapThumbURL      *string  `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
 	DurationSeconds  *int     `json:"duration_seconds,omitempty"`
 	TeamMMR          *float64 `json:"team_mmr,omitempty"`
 	EnemyMMR         *float64 `json:"enemy_mmr,omitempty"`

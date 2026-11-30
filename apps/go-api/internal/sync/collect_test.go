@@ -348,3 +348,17 @@ func TestBuildBatchFromFetchedMatch_NoPveStats_BatchPVENil(t *testing.T) {
 		t.Errorf("batch.PVE doit être nil (PveStats absent), got %+v", batch.PVE)
 	}
 }
+
+// Le coup d'envoi résolu du match part avec son lot, pour être compté à l'insertion du registre.
+func TestBuildBatchFromFetchedMatch_PorteLeCoupDEnvoi(t *testing.T) {
+	obs := &domain.KickoffObservation{Source: "api", Estimate: "ok"}
+	fm := &fetchedMatch{MatchID: "m1", Registry: sampleRegistry("m1"), Kickoff: obs}
+
+	batch, err := buildBatchFromFetchedMatch(fm, "halo_infinite", "TestPlayer", "xuid1")
+	if err != nil {
+		t.Fatalf("buildBatchFromFetchedMatch: %v", err)
+	}
+	if batch.Kickoff != obs {
+		t.Fatalf("batch.Kickoff = %+v, attendu l'observation du match", batch.Kickoff)
+	}
+}

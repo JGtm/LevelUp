@@ -567,7 +567,9 @@ func (r *ServiceRegistry) newMatchViewRepo(pdb *duckdb.PlayerDB) *duckdb.MatchVi
 		// Statistiques d Assaut reconstruites du film (match_bomb_stats_latest) : gatees par
 		// la capability film.bomb_stats — absente pour Halo 5, qui n a pas de decodeur de
 		// film. Jamais slug==.
-		WithBombStats(r.capabilitiesForPDB(pdb).Has(games.CapFilmBombStats))
+		WithBombStats(r.capabilitiesForPDB(pdb).Has(games.CapFilmBombStats)).
+		// Grande image de la carte (map_hero_url) : capability map.derived_images, jamais slug==.
+		WithMapDerivedImages(r.capabilitiesForPDB(pdb).Has(games.CapMapDerivedImages))
 }
 
 // playlistLabelConfigFor construit la config d'affichage title-aware du libellé

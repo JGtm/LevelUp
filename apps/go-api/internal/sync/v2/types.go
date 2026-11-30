@@ -1,7 +1,11 @@
 // Package v2 — types.go : types publics partagés par les 6 phases.
 package v2
 
-import "time"
+import (
+	"time"
+
+	"levelup/go-api/internal/domain"
+)
 
 // PlayerProfile identifie un joueur tracké pour le cycle.
 // Champs strictement nécessaires à l'orchestration ; les détails (token,
@@ -15,6 +19,10 @@ type PlayerProfile struct {
 	// construise le moteur sur les bonnes DB (parité avec le path V1 scheduler).
 	// Vide = halo_infinite (fallback DefaultSlug au point de construction).
 	TitleSlug string
+	// HistoryLimit : la profondeur d'historique que le joueur veut suivre sur ce titre (fiche de
+	// db_profiles.json). Lue par le rattrapage de l'historique et par le delta des nouveaux matchs
+	// (listDelta s'arrête à la première entrée hors de la limite). Zéro = tout l'historique.
+	HistoryLimit domain.HistoryLimit
 }
 
 // CycleResult agrège le résultat d'un cycle V2 complet.

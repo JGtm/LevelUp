@@ -50,7 +50,7 @@ describe('la vue d’ouverture et les réglages proposés après l’ouverture',
     expect(result.current.values.forecast).toBe(false) // Combat éteint la probabilité
     expect(result.current.controller.changed).toEqual([])
     rerender({ ctx: WITH_CHATTER, matchKey: 'm2' })
-    expect(result.current.values).toMatchObject({ chatterBubbles: false, chatterFeed: false, chatterVoice: false, famEnemy: true, famPraise: false })
+    expect(result.current.values).toMatchObject({ chatterBubbles: false, chatterIcon: false, chatterFeed: false, chatterVoice: false })
     expect(result.current.controller.changed).toEqual([])
     expect(result.current.controller.state.activeId).toBe('combat')
   })

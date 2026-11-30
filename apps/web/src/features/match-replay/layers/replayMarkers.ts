@@ -41,7 +41,7 @@ import {
   type MarkerOutlineInk,
 } from './markerOutline'
 import { drawTitlePulse, labelStyleOf, titleDrawOf, type AntagonistMarks } from './antagonistMarks'
-import { drawNameLabel } from './replayLabels'
+import { writingsOf } from './writingBoard'
 import { drawSpawnRing, drawTrail } from './markerTrail'
 import { drawSelfHalo, drawSelfRings, selfRingsEdge } from './selfMarkerRings'
 import type { ReplayTrackReady } from '../../../lib/replay/replayNormalize'
@@ -57,7 +57,7 @@ import {
 import { type CanvasView, projectTo, turnsOfView } from '../model/replayView'
 import type { QuarterTurns } from '@/lib/replay/orientation'
 import { edgeMarkFor, OFFSCREEN_MARGIN_PX } from '../model/edgeClamp'
-import { drawOffscreenChevron, drawOffscreenLabel } from './offscreenChevron'
+import { drawOffscreenChevron, queueOffscreenLabel } from './offscreenChevron'
 
 // --- Durées, en frames, converties par l'appelant depuis le temps réel ---------------------
 
@@ -345,7 +345,7 @@ function drawLivingTrack(
     const name = style.nameOfSlot(track.slot, style.frame)
     if (name) {
       const text = style.offscreenLabelOf(name, mark.distanceM)
-      drawOffscreenLabel(ctx, mark.at, mark.angle, text, labelStyleOf(style, titles), color)
+      queueOffscreenLabel(ctx, mark, text, labelStyleOf(style, titles), color)
     }
     return
   }
@@ -360,13 +360,20 @@ function drawLivingTrack(
   // Vie EN COURS : l'image courante est dans sa fenêtre, elle désigne donc bien le propriétaire
   // de CETTE vie (les vies d'un slot sont disjointes).
   const shape = shapeOfMark(style.markOfSlot(track.slot, style.frame))
+  const edge = markerEdge(fl, style.k, shape)
   drawMarker(ctx, c, style, color, fl, shape, alpha)
-  drawTitlePulse(ctx, c, titles, markerEdge(fl, style.k, shape))
-  // LE NOM SOUS LE POINT, jamais à côté d'une croix de mort : la ligne ci-dessus n'est
-  // atteinte que pour une vie EN COURS (drawDeathMark rend avant).
+  drawTitlePulse(ctx, c, titles, edge)
+  // LE PION ET SON NOM SE DÉPOSENT SUR LA PLANCHE DES ÉCRITS (`writingBoard`) : le pion y devient une zone
+  // interdite, le nom une demande placée avec les bulles et les plaques de frag. Jamais à côté d'une
+  // croix de mort : cette ligne n'est atteinte que pour une vie EN COURS (drawDeathMark rend avant).
+  const board = writingsOf(ctx)
+  board.markPawn({ slot: track.slot, x: c.x, y: c.y, edge })
   const name = style.nameOfSlot(track.slot, style.frame)
   if (name && !style.nameHiddenAtSlot?.(track.slot)) {
-    drawNameLabel(ctx, c, name, labelStyleOf(style, titles), color, markerEdge(fl, style.k, shape))
+    board.addName({
+      key: `s${track.slot}`, slot: track.slot, x: c.x, y: c.y, edge, text: name, color,
+      stroke: style.labelStroke, k: style.k, titles: titles?.titles,
+    })
   }
 }
 

@@ -51,7 +51,6 @@ export const EN_TEXT = {
   speedMuted: 'sound off',
   keySpace: 'Space',
   feedFilterLabel: {
-    tout: 'All',
     kills: 'Kills',
     objectives: 'Objectives',
     pickups: 'Weapons and power-ups',
@@ -60,12 +59,22 @@ export const EN_TEXT = {
     assists: 'Assists',
     replies: 'Voice lines',
   },
-  feedFilterMenuLabel: 'Filter the feed',
-  feedFilterMoreHeading: 'Also available',
+  feedFilterMenuLabel: 'Feed categories',
+  feedFilterTitle: 'Feed',
+  feedFilterHeading: 'Categories shown',
+  feedFilterAll: 'All',
+  feedFilterNone: 'None',
+  feedFilterSomeFmt: (on, total) => `${on} of ${total}`,
+  feedFilterUnavailable: {
+    objectives: 'This match has no objective line.',
+    replies: 'This match has no voice lines.',
+  },
   killFeedEmpty: 'Nothing at this point of the match.',
-  killFeedEmptyHint: 'This filter has lines later in the match: they appear as the replay plays.',
+  killFeedEmptyHint: 'These categories have lines later in the match: they appear as the replay plays.',
   feedEmptyMatch: 'No entry for this match',
-  feedEmptyMatchHint: 'This match has no line for this filter.',
+  feedEmptyMatchHint: 'This match has no line for these categories.',
+  feedNoneChecked: 'No category ticked',
+  feedNoneCheckedHint: 'Tick a category in the feed title menu.',
   feedObjectiveAction: {
     flag_captures: 'captured the flag',
     flag_capture_assists: 'helped capture the flag',
@@ -125,8 +134,7 @@ export const EN_TEXT = {
   presenceJoinedDerivedHint: 'Late arrival, inferred from the film lives.',
   presenceLeftDerivedHint: 'Left or final elimination, inferred from the film lives.',
   sound: 'Sound',
-  soundHint:
-    'Weapon sounds on kills, grenade throws and equipment activations, cut at one second. A weapon with no recorded sound stays silent. Off by default.',
+  soundHint: 'Weapon, grenade and equipment sounds.',
   soundVolume: 'Sound volume',
   soundVolumeMutedHint:
     'Sound is off: the volume sits at zero. Turning the sound back on restores the level you had set.',
@@ -143,15 +151,13 @@ export const EN_TEXT = {
   stopRecording: 'Stop recording',
   recordHint:
     'Recording films the replay as it plays: changing speed or moving the cursor shows up in the file. Starting resumes playback if it is paused; pausing, or letting the film end, stops the recording and downloads the clip.',
-  viewButton: 'View',
-  viewClose: 'Close view',
+  viewClose: 'Close settings',
   fullscreenEnter: 'Full screen',
   fullscreenExit: 'Exit full screen',
   autoPlay: 'Auto-play',
   autoPlayHint: 'Starts the replay by itself when a match opens.',
   layerAim: 'Aim',
-  layerAimHint:
-    'Look cone: the direction the player is looking at, decoded from the same record as the position. The game only retransmits it when it changes: an older reading fades instead of vanishing, and nothing is drawn beyond five seconds. A short tick sits at the TIP of the cone when the aim is not level: outwards when the player looks up, inwards when they look down. The cone shortens either way — its length alone could not tell them apart.',
+  layerAimHint: 'Each player’s line of sight.',
   zoomGroup: 'Map framing',
   zoomIn: 'Zoom in (+ or wheel)',
   zoomOut: 'Zoom out (− or wheel)',
@@ -162,37 +168,24 @@ export const EN_TEXT = {
   panLeft: 'Pan left (Shift + left arrow)',
   panRight: 'Pan right (Shift + right arrow)',
   layerZones: 'Named zones',
-  layerZonesHint:
-    'Official named map zones, extracted from the game. Large zones tile the terrain; dashed outlines are nested floors.',
+  layerZonesHint: 'The map’s named zones, with their names.',
   layerBackground: 'Background',
   layerBackgroundRender: 'Render',
-  layerBackgroundRenderHint: 'The map background, as a rendered image.',
+  layerBackgroundRenderHint: 'The background as a rendered image.',
   layerBackgroundPlan: 'Plan',
-  layerBackgroundPlanHint:
-    'The height plan view: floor silhouette tinted by altitude, walls, covered floors dashed. The choice applies to every map and every 2D view.',
+  layerBackgroundPlanHint: 'The floor silhouette and the walls.',
   orientationTitle: 'Orientation',
-  orientationHint:
-    'Rotates the map in quarter turns, clockwise. The choice is remembered for this map.',
+  orientationHint: 'Turns the map by quarter turns, kept for this map.',
   layerTrail: 'Trail',
-  layerTrailHint:
-    'The last seven seconds travelled, behind every marker. Opacity rises towards the head: the most visible trace is always the current one, and that is what gives the direction of travel.',
+  layerTrailHint: 'The last seven seconds behind each point.',
   layerShotFx: 'Shot effects',
-  layerShotFxHint:
-    'Muzzle flash on every decoded shot, in the tint of the discharge (kinetic, plasma, energy).',
-  layerShotFxCoverage:
-    'A shot shows when it applies damage.',
+  layerShotFxHint: 'A muzzle flash on every shot that lands.',
   layerKillFx: 'Kill effects',
-  layerKillFxHint:
-    'Line drawn from killer to victim at the moment of the kill. On by default.',
+  layerKillFxHint: 'A line from killer to victim at the elimination.',
   layerPlacements: 'Deployed equipment',
-  layerPlacementsHint:
-    'The objects a player actually DEPLOYED while alive: drop wall, threat sensor, threat seeker, shroud screen, quantum translocator beacon, repair field. The BEACON is the return point dropped by the quantum translocator — not the enemy marking the game calls a “ping”. The repair field carries a breathing cross: it says the object heals, it counts nothing — the film publishes no healing cadence, and its dashed circle keeps the reservation about its radius. Anything the measurement classes otherwise stays off the map — nearly nine placements out of ten are in fact the equipment and grenades a player drops on death, and that is not a gesture. The sensor, the seeker, the shroud screen and the repair field are drawn where the object comes to rest, read from its flight (the screen, where its bubble is born when the film writes it); an object whose resting place the film does not give is not drawn. The film writes the removal of the sensor, of the repair field and of the drop wall, and that of the shroud screen bubble: they stay on screen until that removal (from landing for the sensor and the field, from the placement for the wall, from the bubble birth for the screen). With no removal read, the sensor keeps to its official 15 s, the wall to about twelve and a half seconds and the screen to 7.5 s. The film dates nothing else: the other placements stay on screen until the end of the replay. The wall arc is oriented by where the deployer was looking; when the placement carries no such heading (a little more than once in eight), it follows the deployer’s last direction of travel, and failing that their last known aim — a deduced arc is then drawn dashed. The sensor sweeps its radius every 1.8 s — official game figures, the film carries none — and briefly marks the deployer’s opponents caught by the wave; the seeker emits a single pulse.',
+  layerPlacementsHint: 'Wall, sensor, seeker, shroud screen, rift and repair field.',
   layerPlacementsDropped: 'Dropped objects',
-  layerPlacementsDroppedHint:
-    'The POWER objects a player leaves on the ground when they die: power-ups (overshield, camouflage) and deployable equipment (drop wall, sensor, seeker, beacon, repair field). They can be PICKED UP — knowing they are lying around changes how the next fight reads. A dashed, dimmed ring, never the shape of the active object: on the ground it exerts no radius and no effect. Dropped grenades and abilities stay off the map: they are nearly nine placements out of ten and would say nothing about the terrain. On by default.',
-  layerPlacementsUnnamed: 'Unidentified objects',
-  layerPlacementsUnnamedHint:
-    'Equipment objects the measurement locates without being able to name them: a neutral dot, borrowing no shape from the named families. These show whatever their origin — the point is precisely to see what cannot be named. Off by default.',
+  layerPlacementsDroppedHint: 'The bonuses and equipment dropped on death.',
   placementFamily: {
     wall: 'Drop wall',
     sensor: 'Threat sensor',
@@ -207,18 +200,15 @@ export const EN_TEXT = {
   placementDroppedOwnerFmt: (name) => `Dropped by ${name}`,
   placementDroppedAtFmt: (clock) => `On the ground since ${clock}`,
   layerWeaponPads: 'Weapon spots',
-  layerWeaponPadsHint:
-    'The spots where a weapon reappears during the match: the weapon is drawn large when it changes a game (sniper, sword, hammer, rockets, skewer, cindershot, overshield, camo), small otherwise. Floor pads and wall racks share the same drawing. After a pickup, the spot fades for about twenty seconds. A countdown comes with the weapon’s respawn.',
+  layerWeaponPadsHint: 'The pads and racks where weapons respawn.',
   padEquipmentFamily: {
     powerup_overshield: 'Overshield',
     powerup_camo: 'Active camouflage',
   },
   layerModeObjectives: 'Mode objectives',
-  layerModeObjectivesHint:
-    "Zones and objective points of the mode being played (hills, bases, capture zones, stands and delivery points), in the colours of the teams. The rings around a point and the outlines around a zone show the floor, as for players: the more there are, the higher it is.",
+  layerModeObjectivesHint: 'Bases, capture zones and delivery points, in team colours.',
   layerFlagCarries: 'Flags',
-  layerFlagCarriesHint:
-    'The life of capture flags, read from the film: carried (the flag follows its carrier frame by frame), on the ground at its last position, or at its base. A base keeps a faded flag for as long as its own is elsewhere. A carry that runs to the end of the film is faded too.',
+  layerFlagCarriesHint: 'The life of the flags: taken, carried, dropped, returned.',
   flagSide: {
     ally: 'Allied flag',
     enemy: 'Enemy flag',
@@ -236,23 +226,17 @@ export const EN_TEXT = {
   flagOpenNote:
     'This carry runs to the end of the film.',
   layerVipCrown: 'VIP',
-  layerVipCrownHint:
-    'The crown of the current VIP, read from the film: each selection opens a wearing period, closed by the VIP’s death or the next selection. The crown follows its bearer frame by frame. A wearing whose end NOTHING dates is faded: its interval runs to the end of the film — an upper bound, not a measurement.',
+  layerVipCrownHint: 'The current VIP’s crown.',
   layerSkullCarrier: 'Skull carrier',
-  layerSkullCarrierHint:
-    'Who carries the Oddball skull, read from the film: the carrier is the player whose mode-score ticks rise, a run of ticks being one carry period. The skull follows its carrier frame by frame. A carry whose end NOTHING dates is faded: its interval runs to the end of the film — an upper bound, not a measurement. The skull dropped on the ground is still drawn by the objective-objects layer.',
+  layerSkullCarrierHint: 'Who carries the skull.',
   layerBombCarrier: 'Bomb',
-  layerBombCarrierHint:
-    'The Assault bomb, read from the film: a pickup opens a carry period, closed by the drop — often the plant itself — or by the carrier’s death. Carried, the bomb follows its carrier frame by frame; dropped, it stays drawn at its dropper’s last point until the next pickup or the detonation. A carry whose end NOTHING dates is faded: its interval runs to the end of the film — an upper bound, not a measurement.',
+  layerBombCarrierHint: 'The bomb and its carrier.',
   layerGroundWeapons: 'Weapons on the ground',
-  layerGroundWeaponsHint:
-    'Weapons abandoned on the ground, read from the film: a weapon dropped by a dead player, left behind while picking up another, or ejected from a rack. Each one is drawn where it came to rest, from the moment it lands. Weapons ON THEIR SPOT are not here — they belong to the weapon-spots layer. The END is what the film shows, never a duration from a table: a dated pickup ends the display exactly; otherwise the weapon is drawn solid for as long as a key frame still records it, then FADES to the first key frame that no longer does — the disappearance happened somewhere in between, and nothing is drawn past that bound.',
+  layerGroundWeaponsHint: 'Abandoned weapons, where they fell.',
   layerGroundWeaponsSpecialOnly: 'Special weapons only',
-  layerGroundWeaponsSpecialOnlyHint:
-    "Only shows power weapons, long-range precision weapons and out-of-class weapons (sniper rifle, energy sword, gravity hammer, rocket launcher, skewer, cindershot, mangler, sentinel beam...): what a spot distributes and an opponent has a reason to pick up. A weapon whose role is unknown stays visible while the toggle is off, and disappears once it's on — a missing role never asserts itself as special.",
+  layerGroundWeaponsSpecialOnlyHint: 'Keeps only the power weapons.',
   layerGroundWeaponsStarting: 'Including starting weapons',
-  layerGroundWeaponsStartingHint:
-    'By default, a dropped weapon that is one of the match starting weapons (the ones everyone spawns with) is not drawn. Weapons placed by the map are always shown.',
+  layerGroundWeaponsStartingHint: 'Shows dropped starting weapons again.',
   groundWeaponSpawned: 'appeared',
   groundWeaponDroppedByFmt: (name) => `dropped by ${name}`,
   groundWeaponDropperUnknown: 'dropped by an unnamed player',
@@ -263,8 +247,7 @@ export const EN_TEXT = {
   groundWeaponAmmoResFmt: (mag, res, age) =>
     `≈ ${mag} in the magazine and ${res} in reserve, read ${age} before the drop`,
   layerVehicles: 'Vehicles',
-  layerVehiclesHint:
-    "The match's vehicles, read from the film: their birth, their trajectory oriented in the direction of travel (the last known heading while stopped), and who is aboard. A vehicle with no known occupant stays neutral; a chassis the table doesn't name yet is drawn as a small neutral marker, never with a neighbor's vehicle. When the film dates a vehicle's destruction, the sprite stops at that moment, an explosion plays at its position and a line is added to the feed (Vehicles filter). Without that date, THE SPRITE DISAPPEARING IS NOT A DESTRUCTION: the vehicle stays drawn until the FIRST measured proof of its absence (a window of about 20 s past the last proof of presence), then vanishes — nothing more.",
+  layerVehiclesHint: 'Vehicles, their path and their occupant.',
   padCountdownFmt: (seconds) => `${Math.ceil(seconds)} s`,
   padRespawnMeasuredFmt: (seconds) => `Respawn in ${Math.ceil(seconds)} s`,
   padRespawnExpectedFmt: (seconds) => `Respawn in ≈ ${Math.ceil(seconds)} s`,
@@ -274,16 +257,15 @@ export const EN_TEXT = {
   vehicleCycleGapsFmt: (gaps) => `Over ${gaps} cycle${gaps > 1 ? 's' : ''}`,
   vehicleCycleOccupied: 'Vehicle present',
   layerHeatmap: 'Heat map',
-  layerHeatmapHint:
-    'Where the match was played, over the whole match. A cell never reached stays empty: "cold" means seldom visited, no colour at all means never seen.',
+  layerHeatmapHint: 'Where the match was played.',
   heatmapReading: 'Measure',
   heatmapMode: {
     presence: 'Presence',
     kills: 'Kills',
   },
   heatmapModeHint: {
-    presence: 'Time spent by players, read from the film trails.',
-    kills: 'Deaths counted where the victim fell, not where the shot came from.',
+    presence: 'The time players spent there.',
+    kills: 'Where the victims fell.',
   },
   heatmapSpanTitle: 'Duration',
   heatmapSpan: {
@@ -291,10 +273,8 @@ export const EN_TEXT = {
     live: 'Progressive',
   },
   heatmapSpanHint: {
-    match:
-      'The entire match, end to end, whatever frame is showing: hot zones read at a glance, like a post-match analysis.',
-    live:
-      'Only what has been played so far: the map fills in as the replay runs, and stepping back returns it to what it was. Recomputed every two seconds of match time.',
+    match: 'The whole match, whatever the frame.',
+    live: 'Only what has been played so far.',
   },
   markerColorsTitle: 'Marker colors',
   markerColorsMode: {
@@ -302,9 +282,8 @@ export const EN_TEXT = {
     player: 'Per player',
   },
   markerColorsHint: {
-    team: 'Every marker carries its side colour (allied / enemy) — the default reading.',
-    player:
-      'A stable, distinct colour per player, to follow one through the fight. The side is still told by the cards, the feed and the banner.',
+    team: 'Each point takes its team’s colour.',
+    player: 'One colour per player, to follow them in the melee.',
   },
   heatLegendLow: 'rare',
   heatLegendHigh: 'frequent',

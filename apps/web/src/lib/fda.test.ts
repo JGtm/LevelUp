@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { FDA_ASSIST_WEIGHT, fdaTone, matchFda } from './fda'
+import { FDA_ASSIST_WEIGHT, matchFda } from './fda'
 
 describe('matchFda — le NET canonique sur UN match, jamais un quotient par les morts', () => {
   it('applique (frags + assistances/3 − morts) / 1', () => {
@@ -27,23 +27,5 @@ describe('matchFda — le NET canonique sur UN match, jamais un quotient par les
   it('trois assistances valent exactement un frag', () => {
     expect(FDA_ASSIST_WEIGHT * 3).toBeCloseTo(1, 10)
     expect(matchFda({ kills: 0, assists: 3, deaths: 0 })).toBeCloseTo(1, 10)
-  })
-})
-
-describe('fdaTone — les trois paliers de lecture', () => {
-  it('négatif -> destructive', () => {
-    expect(fdaTone(-0.01)).toBe('destructive')
-    expect(fdaTone(-7)).toBe('destructive')
-  })
-
-  it('de 0 à 1 INCLUS -> info (les bornes appartiennent au palier médian)', () => {
-    expect(fdaTone(0)).toBe('info')
-    expect(fdaTone(0.5)).toBe('info')
-    expect(fdaTone(1)).toBe('info')
-  })
-
-  it('strictement au-delà de 1 -> success', () => {
-    expect(fdaTone(1.001)).toBe('success')
-    expect(fdaTone(12)).toBe('success')
   })
 })

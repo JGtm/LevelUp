@@ -42,6 +42,19 @@ Tranchées par le user le 29/11 (« ok avec tes recos »), sauf mention.
 - D-14 Un réglage indisponible est grisé avec une infobulle, jamais remplacé par un texte ni masqué.
 - D-15 Une infobulle tient en une phrase courte.
 
+- D-16 (user, 29/11) Chaque fond de carte ne garde que ce qui lui est propre : plus de plan des murs tracé
+  par-dessus le Rendu ni le Relief, dans les trois vues. Remplace la fin de D-7.
+- D-17 (user, 29/11) Le réglage « Barre de lecture fine » est retiré ; le Cinéma garde la barre posée sur le plan.
+- D-18 (user, 29/11) Panneau des réglages : maquette `maquette_reglages_v2` validée telle quelle (menu des vues
+  dans le panneau, recherche, réglages grisés, quatre interrupteurs de répliques sans choix des familles,
+  « Non identifiés » retiré, une règle unique pour les réglages enfants, le clic en dehors ne ferme pas le panneau).
+- D-19 (user, 29/11) Fiches de joueur : maquette `maquette_fiches_joueur` validée (une seule fiche, barres
+  pleine largeur, effets d'origine posés sur le bord, objectif porté en simple icône, aucune pilule d'état) ;
+  couleurs des camps selon la palette de l'utilisateur ; règle des places inchangée.
+- D-20 (user, 29/11) Rôles de portée : un rôle dès le premier match assez fourni, fenêtre de 5 matchs au plus.
+- D-21 (user, 29/11) Le lien de l'en-tête s'appelle « Détails du match ».
+- D-22 Fil sans zones nommées sur la carte : aucune colonne réservée (comportement déjà en place, à vérifier à l'écran).
+
 Au user seul : la validation des maquettes du jalon 2, la fusion dans `main`.
 
 ## Jalon 1 : corrections sans choix de design
@@ -100,7 +113,7 @@ de ce fichier, sans la corriger.
 - [x] D3 Escouade : « Mainmise, match par match » devient « Mainmise », sur la même rangée que
       « Engagement équipe ».
 - [x] D4 Escouade : la barre des onglets revient sous la barre des indicateurs et des objectifs.
-- [!] D5 Escouade, Rôles de portée : diagnostiquer les deux premiers matchs vides, corriger si défaut.
+- [x] D5 Escouade, Rôles de portée : diagnostiquer les deux premiers matchs vides, corriger si défaut.
 - [!] D6 Escouade, Rang et MMR d'équipe : une courbe par joueur.
 - [x] D7 Escouade, distance au coéquipier le plus proche : titre court, texte rouge hors des cases,
       un clic sur un nom de la légende masque tout ce qui appartient au joueur.
@@ -123,23 +136,54 @@ Revue adversariale : une ronde Sonnet sur le diff cumulé du jalon.
 
 Prototypes interactifs, au plus près de l'application.
 
-- [ ] M1 Fiches de joueur : un seul style dans le Standard et le Cinéma, effets refaits sans
+- [x] M1 Fiches de joueur : un seul style dans le Standard et le Cinéma, effets refaits sans
       débordement, paquetage qui ne désaligne plus, icônes alignées avec le nom, boutons Suivre et
       Masquer qui ne recouvrent rien.
-- [ ] M2 Panneau des réglages : D-3, D-4, D-5, D-11, D-13, D-14 ; réglages retrouvables (zones
+- [x] M2 Panneau des réglages : D-3, D-4, D-5, D-11, D-13, D-14 ; réglages retrouvables (zones
       nommées, probabilité de réapparition, tueur) ; panneau qui survole les fiches et le fil ;
       barre du bas qui ne recouvre rien ; curseur d'étage toujours visible.
-- [ ] M3 Fiche détaillée : boutons plus légers, couleurs (D-8), santé et bouclier aux couleurs des
+- [x] M3 Fiche détaillée : boutons plus légers, couleurs (D-8), santé et bouclier aux couleurs des
       fiches, inventaire.
-- [ ] M4 Bulles de réplique et étiquettes d'élimination sur la carte, sans chevauchement de noms.
-- [ ] M5 Caméra et point de vue (D-6).
+- [x] M4 Bulles de réplique et étiquettes d'élimination sur la carte, sans chevauchement de noms.
+- [~] M5 (jointe à M3) Caméra et point de vue (D-6).
 - [x] M6 Relations par jour et moment : maquette validée le 29/11 (D-10).
 
 ## Jalon 3 : code des maquettes validées
 
+- [x] E1 Plan des murs retiré des trois vues (D-16). Découverte : le champ `plan` du sidecar reste servi par le
+      serveur sans lecteur web ; son retrait côté Go est à décider.
+- [x] E2 Réglage « Barre de lecture fine » retiré (D-17).
+- [x] F Code des fiches de joueur (D-19), d'après la maquette.
+- [x] G Code du panneau des réglages (D-18), d'après la maquette, après E.
+- [x] H Code de la fiche détaillée et de la caméra, après validation de sa maquette.
+- [x] I Code des bulles et étiquettes sur la carte, après validation de sa maquette. Découverte de la maquette :
+      le voile de la mise en valeur d'un frag se referme là où les deux trous se recouvrent (mêlée).
+
 Détaillé item par item à la validation de chaque maquette. Y entrent aussi : la rationalisation des
 réglages de la Tactique sur le modèle de M2, son mode plein cadre, et la lenteur du changement de
 fond ou d'étage (à mesurer avant tout correctif).
+
+- [x] J Page Tactique : panneau de réglages unique, plein cadre à colonne repliable, état d'attente, cadre du
+      fond mémoïsé (maquette `maquette_tactique`). Briques du panneau mises en commun (`components/settings-panel/`).
+- [x] K Libellés de probabilité de réapparition et étiquettes des flèches de bord placés par la planche commune.
+
+Clôture du 30/11 : jalons 1 à 3 fusionnés dans `release/v8.3.0`, suite web complète verte avant chaque poussée,
+une ronde de revue adversariale par jalon (aucun P0 ; P1 corrigés : stabilité du placement des écrits, remise à
+zéro de la Tactique qui écrasait des réglages partagés). Restent au user : les vérifications à l'écran.
+
+## Découvertes du jalon 3 (notées au backlog le 30/11)
+
+- Lenteur des fonds : le recalcul d'ombrage inutile du moteur du relief (carte tournée, étage choisi) et le
+  démarrage du worker attendent une mesure en navigateur, sur une version de production.
+- Champ `plan` du sidecar des fonds : toujours servi par le serveur, sans lecteur web.
+- Placement des écrits : en foule très dense, clignotements résiduels de 6 à 9 images quand deux pions se croisent vite.
+- Fiches de joueur : calcul de la mesure précédente de vitalité à borner ; la Grande bataille reste à 12 mini-fiches
+  par camp.
+- Fichiers au-delà de 500 lignes allongés ou non réduits : `ReplayCanvas.tsx`, `vehiclesPaint.ts`,
+  `i18n/i18nContract.ts`, `ReplayRosterColumn.test.tsx`.
+- Tests : `TestProviders` recrée le client de requêtes à chaque rendu ; `ReliefPills` ne sert plus que
+  « Occupation du terrain ».
+- Fil : colonne des médailles trop étroite pour une médaille sans image ou un « +N » à deux chiffres.
 
 ## Découvertes et items non traités (jalon 1, fusionné le 29/11)
 
@@ -149,8 +193,8 @@ fond ou d'étage (à mesurer avant tout correctif).
   le réglage « Auto » la rétablit. Une carte plus large que haute ne tourne jamais.
 - C8 Les rejeux portent leurs médailles (contrôlé sur un rejeu du poste) ; la section ne s'écrivait que si le joueur
   en avait déjà une à l'instant lu. Elle est maintenant toujours écrite.
-- D5 [!] Pas un défaut : le rôle se lit sur une fenêtre de 5 matchs, les 4 premiers restent vides. Proposition en
-  attente du user : griser ces cases avec une infobulle.
+- D5 Le rôle se lisait sur une fenêtre pleine de 5 matchs, les 4 premiers restaient vides. Décision du user
+  (29/11) : un rôle dès le premier match assez fourni, sur une fenêtre de 5 matchs au plus.
 - D6 [!] Le rang par joueur est déjà tracé quand il est servi ; le MMR servi est celui de l'équipe. Un MMR par
   joueur demande un champ serveur : non retenu sans demande du user.
 - B6 Le lien « Détails du match » n'existe pas dans le cadre Cinéma (l'ancien Plein cadre n'en avait pas) : ligne

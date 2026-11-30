@@ -5,7 +5,29 @@
  * Inclut : formatDuration() + cascade nextTierLabel() (anglais canonique +
  * chiffres romains + fallback digit).
  */
+import { tokenCssVar } from '@/lib/accessibility'
+import type { SemanticToken } from '@/lib/accessibility'
 import { PLACEMENT_TIER_SENTINEL } from '@/lib/skillTiers'
+import type { MatchViewHeader as MatchViewHeaderData } from '@/lib/api/types'
+
+/** La couleur de l'issue : le jeton servi, à défaut la couleur reçue. */
+export function headerOutcomeColor(header: MatchViewHeaderData): string | undefined {
+  return header.outcome_color_token
+    ? tokenCssVar(header.outcome_color_token as SemanticToken)
+    : (header.outcome_color ?? undefined)
+}
+
+/** La couleur de la performance : le jeton servi, à défaut la couleur reçue. */
+export function headerPerformanceColor(header: MatchViewHeaderData): string {
+  return header.performance_color_token
+    ? tokenCssVar(header.performance_color_token as SemanticToken)
+    : (header.performance_color ?? 'inherit')
+}
+
+/** La performance n'est montrée que mesurée (le serveur sert un tiret sinon). */
+export function hasHeaderPerformance(header: MatchViewHeaderData): boolean {
+  return Boolean(header.performance_display && header.performance_display !== '-')
+}
 
 export function formatDuration(secs: number): string {
   const m = Math.floor(secs / 60)

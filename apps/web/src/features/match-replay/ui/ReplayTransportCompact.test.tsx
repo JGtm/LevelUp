@@ -59,7 +59,7 @@ describe('ReplayTransportCompact — les commandes, dans l’ordre de la maquett
   })
 
   it('une rangée, 56 px, des séparateurs verticaux entre les groupes', () => {
-    const { container } = renderBar({ thinBar: false })
+    const { container } = renderBar({ playing: false })
     const bar = container.querySelector('[data-replay-transport="compact"]') as HTMLElement
     expect(bar.style.height).toBe('56px')
     const row = bar.firstElementChild as HTMLElement
@@ -280,11 +280,12 @@ describe('Le menu de la caméra : posé par les cadres à barre d’une ligne, �
     expect(onFollow).toHaveBeenCalledWith(null)
   })
 
-  it('le point de vue du menu est celui de la frise : `select` de la frise est appelé', () => {
+  it('le menu ne propose plus de point de vue : « Suivre » seul, et le point de vue de la frise n’est pas touché', () => {
     const onSelectViewpoint = vi.fn()
     renderSlot('cinema', { timeline: makeTimeline({ viewpointGroups: groups, viewpoint: null, onSelectViewpoint }) })
     fireEvent.click(screen.getByRole('button', { name: 'Caméra' }))
-    fireEvent.click(within(screen.getByRole('group', { name: 'Point de vue' })).getByRole('button', { name: 'JGtm' }))
-    expect(onSelectViewpoint).toHaveBeenCalledWith('x1')
+    expect(screen.queryByRole('group', { name: 'Point de vue' })).toBeNull()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Caméra : suivre' })).getByRole('button', { name: 'JGtm' }))
+    expect(onSelectViewpoint).not.toHaveBeenCalled()
   })
 })

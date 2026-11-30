@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jugement des temps forts</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #1c1f24; --muted: #596170; --line: #d6dae1; --panel: #f4f5f8;
+  --sel: #dfeaff; --accent: #2a5bd7; --on-accent: #ffffff; --field: #ffffff;
+  --bon: #1d7a3c; --bon-fond: #dff3e5;
+  --moyen: #8a5f00; --moyen-fond: #fbefcf;
+  --nul: #b3261e; --nul-fond: #fbe2df;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171c; --fg: #e6e9ee; --muted: #9aa3b2; --line: #343a45; --panel: #1d2128;
+    --sel: #1f3358; --accent: #7aa2ff; --on-accent: #0d1424; --field: #14171c;
+    --bon: #6fd08c; --bon-fond: #1b3a26;
+    --moyen: #f0c35a; --moyen-fond: #3d3216;
+    --nul: #ff8f86; --nul-fond: #43201d;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14171c; --fg: #e6e9ee; --muted: #9aa3b2; --line: #343a45; --panel: #1d2128;
+  --sel: #1f3358; --accent: #7aa2ff; --on-accent: #0d1424; --field: #14171c;
+  --bon: #6fd08c; --bon-fond: #1b3a26;
+  --moyen: #f0c35a; --moyen-fond: #3d3216;
+  --nul: #ff8f86; --nul-fond: #43201d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px 16px 96px; }
+h1 { font-size: 1.6rem; margin: 8px 0 4px; }
+h2 { font-size: 1.2rem; margin: 32px 0 8px; scroll-margin-top: 56px; }
+h3 { font-size: 1.05rem; margin: 0; }
+p { margin: 6px 0; }
+ul.puces { margin: 6px 0; padding-left: 20px; }
+.muet { color: var(--muted); }
+.petit { font-size: 0.85rem; }
+a { color: var(--accent); }
+#etat { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: 8px 16px; margin: 0 -16px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#etat span, #etat a { white-space: nowrap; }
+#avis { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+#avis[hidden] { display: none; }
+.intro { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 4px 14px 10px; margin: 12px 0; }
+.intro h3 { margin-top: 10px; }
+.section { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 12px; border-bottom: 1px solid var(--line); align-items: start; }
+.item:last-child { border-bottom: 0; }
+.item.fait { background: var(--sel); }
+.titre { font-weight: 600; }
+.instant { font-variant-numeric: tabular-nums; font-weight: 600; }
+.quoi { font-weight: 600; }
+.signaux { font-size: 0.85rem; color: var(--muted); }
+dl.fiche { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 6px 0 0; font-size: 0.92rem; }
+dl.fiche dt { color: var(--muted); }
+dl.fiche dd { margin: 0; }
+.actuel { display: inline-block; margin-top: 4px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line); font-size: 0.85rem; font-weight: 600; }
+.actuel[data-v="bon"] { color: var(--bon); border-color: var(--bon); }
+.actuel[data-v="moyen"] { color: var(--moyen); border-color: var(--moyen); }
+.actuel[data-v="nul"] { color: var(--nul); border-color: var(--nul); }
+.choix { display: flex; gap: 6px; flex-wrap: wrap; }
+.note { grid-column: 1 / 3; }
+.note input { width: 100%; }
+button, input[type="text"] { font: inherit; color: var(--fg); }
+button { min-height: 40px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--field); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"] { font-weight: 600; }
+button[data-v="bon"][aria-pressed="true"], button[data-v="garder"][aria-pressed="true"] { background: var(--bon-fond); color: var(--bon); border-color: var(--bon); }
+button[data-v="moyen"][aria-pressed="true"], button[data-v="a_revoir"][aria-pressed="true"] { background: var(--moyen-fond); color: var(--moyen); border-color: var(--moyen); }
+button[data-v="nul"][aria-pressed="true"], button[data-v="ecarter"][aria-pressed="true"] { background: var(--nul-fond); color: var(--nul); border-color: var(--nul); }
+input[type="text"] { min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+.erreur { color: var(--nul); }
+@media (max-width: 640px) {
+  .item { grid-template-columns: 1fr; }
+  .note { grid-column: 1; }
+  dl.fiche { grid-template-columns: 1fr; }
+  dl.fiche dd { margin-bottom: 4px; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Jugement des temps forts</h1>
+<p class="muet">Trois parties : juger les règles proposées, rejuger 28 moments déjà votés, noter 13 fins de match serrées. Chaque clic est enregistré tout de suite. Un second clic sur le même bouton annule la réponse.</p>
+
+<div id="etat" role="status" aria-live="polite">
+  <a href="#propositions" id="n-prop">Propositions : 0 sur 0</a>
+  <a href="#rejuge" id="n-rejuge">Moments rejugés : 0 sur 0</a>
+  <a href="#clutch" id="n-clutch">Fins serrées notées : 0 sur 0</a>
+  <span id="enreg" class="muet"></span>
+</div>
+<div id="avis" hidden></div>
+
+<div class="intro">
+  <h3>La règle du détecteur v3</h3>
+  <p>Un enchaînement du joueur devient un moment s'il porte au moins un de ces signaux : une série d'éliminations (P1), un geste d'adresse (P2), un tir à 30 m ou plus (P3, P6), un tir de précision (P4), un geste d'objectif (P5), un acte en fin de temps de capture du drapeau (P7), une fin de match serrée décisive (P8). Un frag simple, une médaille de cumul, un bouclier à zéro ou une arme de pouvoir ne suffisent pas (P10, P11, P15).</p>
+  <p>Les moments sont classés par signal, puis départagés par l'écart de score, la rafale de dégâts et la montée d'action (P12 à P14). Il y a de 0 à 5 moments par match, sans remplissage : un match sans moment notable n'en affiche aucun.</p>
+  <h3>Effet mesuré</h3>
+  <ul class="puces">
+    <li>Base : 57 « bon » sur 139 votes, soit 41 %. Tout taux se compare à ce chiffre.</li>
+    <li>Règle v3 : 45 « bon » sur 53 votes, soit 85 %, contre 58 % pour le détecteur actuel dans ses trois premiers moments (21 sur 36). Elle retrouve 79 % des « bon » (45 sur 57).</li>
+    <li>Réserve : la règle a été écrite sur ces mêmes votes, donc ces chiffres sont un plafond. Sur des matchs neufs, attendre 70 à 80 % de « bon ».</li>
+    <li>Le vote lui-même est bruité : sur 42 moments votés deux fois, 14 ont reçu deux avis différents. C'est ce que la deuxième partie veut mesurer.</li>
+  </ul>
+</div>
+
+<h2 id="propositions">1. Propositions</h2>
+<p class="muet petit">Pour chaque proposition : « garder » en fait un type de moment ou une règle du détecteur, « à revoir » demande une autre mesure, « écarter » l'abandonne. L'effet se lit « N bon sur M » parmi les moments votés ; « par match » est le nombre moyen pour le joueur actif.</p>
+<div class="section" id="liste-prop"></div>
+
+<h2 id="rejuge">2. Moments à rejuger</h2>
+<p class="muet petit">Ces moments ont déjà reçu un vote, mais les statistiques ne sont pas d'accord avec lui, ou le même instant a reçu deux avis. Le vote actuel est rappelé sous la description ; aucun bouton n'est présélectionné. Les instants sont ceux du chrono du match, les scores sont ceux de l'équipe du joueur actif en premier.</p>
+<div class="section" id="liste-rejuge"></div>
+
+<h2 id="clutch">3. Fins de match serrées à noter</h2>
+<p class="muet petit">Dans les dernières minutes d'une partie serrée, le joueur marque. Dites si l'acte est un vrai moment fort. Les scores sont ceux de l'équipe du joueur actif en premier ; « à l'horloge » est le temps restant sur la limite de 12:00 (un match en Assassin finit à 50 points, donc avant).</p>
+<div class="section" id="liste-clutch"></div>
+</main>
+
+<script type="application/json" id="donnees">{"note":"Scores : équipe du joueur actif en premier. « À l’horloge » = temps restant sur la limite de 12:00 ; un Assassin finit à 50 points, donc avant. Le rapport de rythme annonçait 14 actes de fin serrée marquée ; le recalcul sur ses sorties en trouve 13. Carte, arme et médaille de ces actes : absentes des sorties de l’axe rythme, non renseignées ici.","propositions":[{"id":"P1","titre":"Série","definition":"Au moins 2 éliminations rapprochées du joueur.","genre":"type de moment (déjà lu)","effet":"19 bon sur 20 (95 %), base 41 %","par_match":"0,5 (avec médaille Double Kill)","exemple":"M11 7:13","confiance":"solide"},{"id":"P2","titre":"Geste d’adresse","definition":"Moment qui porte une médaille de style ou d’adresse, hors 4 médailles de réaction (Back Smack, Reversal, From the Grave, Off the Rack).","genre":"type de moment","effet":"21 bon sur 24 (88 %) ; 22 sur 31 (71 %) sans la liste écartée","par_match":"1,6","exemple":"M10 4:22","confiance":"indicatif : liste écrite après lecture des votes"},{"id":"P3","titre":"Tir lointain","definition":"Élimination à 50 m ou plus.","genre":"type de moment (déjà lu)","effet":"8 bon sur 8","par_match":"0,4","exemple":"M27 5:27","confiance":"solide"},{"id":"P4","titre":"Tir de précision","definition":"Élimination au sniper, ou médaille de tir précis (Snipe, No Scope, Counter-snipe, Perfect, Sharpshooter).","genre":"type de moment","effet":"11 bon sur 12 (92 %)","par_match":"0,8","exemple":"M11 1:24","confiance":"indicatif : 12 cas"},{"id":"P5","titre":"Geste d’objectif","definition":"Moment qui porte une médaille de mode, par exemple le porteur du drapeau arrêté.","genre":"type de moment","effet":"6 bon sur 8 (75 %) ; « Interception » seule 4 sur 4","par_match":"0,4","exemple":"M24 8:07","confiance":"indicatif : 8 cas, dont 4 dans un match"},{"id":"P6","titre":"Tir à 30 m ou plus","definition":"Même règle que P3 avec un seuil plus large.","genre":"type de moment","effet":"13 bon sur 17 (76 %)","par_match":"1,3","exemple":"M29 2:47","confiance":"indicatif"},{"id":"P7","titre":"Fin de temps en capture du drapeau","definition":"Acte du joueur dans la dernière minute de l’horloge ou en prolongation.","genre":"type de moment","effet":"3 bon sur 3, un seul match","par_match":"0,5 sur 4 matchs sur 30","exemple":"M24 11:51","confiance":"indicatif : un seul match"},{"id":"P8","titre":"Clutch","definition":"Dans les 30 ou 60 dernières secondes d’une partie serrée, le joueur égalise, prend l’avantage ou marque le point de la victoire.","genre":"type de moment","effet":"aucun cas parmi les votes","par_match":"0,07 (2 sur 30 matchs)","exemple":"M19 8:05","confiance":"non mesurable : à voter (liste clutch)"},{"id":"P9","titre":"Fin serrée marquée","definition":"Dernière minute, écart de 10 % ou moins, le joueur marque.","genre":"étiquette","effet":"3 bon, 4 moyen (43 %) : ne trie pas","par_match":"0,4 (13 actes, 7 matchs)","exemple":"M11 7:20","confiance":"indicatif"},{"id":"P10","titre":"Plafond du frag simple","definition":"Une élimination sans médaille, à moins de 30 m et sans sniper ne fait jamais un moment seule.","genre":"filtre","effet":"9 bon sur 59 (15 %)","par_match":"écarte la majorité des candidats","exemple":"M30 10:21","confiance":"solide"},{"id":"P11","titre":"Médaille de cumul ou de réaction seule","definition":"Gunslinger, Marksman, Boxer, Killjoy, Killing Spree et réactions ne font pas un moment seules.","genre":"filtre","effet":"6 bon sur 25 (24 %)","par_match":"2,0 écartées","exemple":"M08 6:04","confiance":"indicatif"},{"id":"P12","titre":"Écart très serré","definition":"2 points ou moins sur 50 au moment du coup.","genre":"bonus de classement","effet":"19 bon sur 34 (56 %) ; sans autre signal 5 sur 14 moments","par_match":"3","exemple":"M12 5:16","confiance":"indicatif : seuil réglé sur les votes"},{"id":"P13","titre":"Rafale de dégâts","definition":"3 fois les dégâts d’une tranche moyenne du match, en 30 s.","genre":"bonus de classement","effet":"12 bon sur 14 (86 %), dont 10 séries","par_match":"0,8","exemple":"M11 7:13","confiance":"indicatif : redondant avec la série"},{"id":"P14","titre":"Montée d’action","definition":"L’action s’accélère dans les 30 s d’avant.","genre":"bonus de classement faible","effet":"21 bon sur 41 (51 %)","par_match":"3","exemple":"M29 5:35","confiance":"indicatif"},{"id":"P15","titre":"Bouclier à zéro seul","definition":"Élimination faite sans bouclier, sans autre signal.","genre":"à écarter comme signal","effet":"16 bon sur 40 (40 %) : ne sépare pas","par_match":"29 % des éliminations","exemple":"aucun","confiance":"solide"}],"a_rejuger":[{"cle":"M26-C23","match":"M26","instant":"2:55","description":"Élimination, bouclier à 18 %.","vote_actuel":"nul","pourquoi":"Suivie d’une autre élimination à 3:11 : à juger ensemble ; écart de score de 8 %, action en hausse."},{"cle":"M26-C25","match":"M26","instant":"3:11","description":"Élimination, bouclier à 0 %.","vote_actuel":"nul","pourquoi":"3 fois les dégâts moyens en 30 s ; même instant voté « moyen » sur l’autre page."},{"cle":"M12-C02","match":"M12","instant":"6:00","description":"Élimination, médaille « Parfait », avec le bouclier à zéro.","vote_actuel":"moyen","pourquoi":"« Parfait » est « bon » 6 fois sur 7 ; même instant voté « bon » sur l’autre page."},{"cle":"M24-C08","match":"M24","instant":"0:57","description":"Série de 2 éliminations en 5,7 s, dont une à 39 m.","vote_actuel":"moyen","pourquoi":"Une série est « bon » 19 fois sur 20 ; même instant voté « bon » sur l’autre page."},{"cle":"M29-C23","match":"M29","instant":"3:51","description":"Élimination à 31 m, médaille « Décisionnaire ».","vote_actuel":"moyen","pourquoi":"Tir à 30 m avec médaille de geste ; même instant voté « bon » sur l’autre page."},{"cle":"M30-C14","match":"M30","instant":"0:51","description":"Prise de zone.","vote_actuel":"nul","pourquoi":"Plus forte montée d’action des 139 moments ; aucune élimination."},{"cle":"M10-C08","match":"M10","instant":"0:48","description":"Médaille « Corbeau d’Odin », sans élimination.","vote_actuel":"nul","pourquoi":"Écart de score de 2 %, action en hausse ; médaille sans geste : désaccord faible."},{"cle":"M28-C23","match":"M28","instant":"4:20","description":"Élimination, bouclier à 0 %.","vote_actuel":"nul","pourquoi":"Écart de score de 2 % ; même instant voté « moyen » sur l’autre page."},{"cle":"M08-C14","match":"M08","instant":"2:45","description":"Élimination, bouclier à 17 %.","vote_actuel":"nul","pourquoi":"Stat de rythme moyenne ; même instant voté « moyen » sur l’autre page."},{"cle":"M30-C126","match":"M30","instant":"8:29","description":"Zone sécurisée avec une élimination.","vote_actuel":"nul","pourquoi":"Même instant voté « bon » sur l’autre page ; stats de combat moyennes."},{"cle":"M08-C03","match":"M08","instant":"6:04","description":"Élimination, médaille « Rodage ».","vote_actuel":"moyen","pourquoi":"Médaille rare pour le joueur (2,8 % de ses matchs), mais de réaction : désaccord faible."},{"cle":"M09-C03","match":"M09","instant":"9:13","description":"Élimination à moins de 1 m, score 47-49, dernière action du match.","vote_actuel":"bon","pourquoi":"Aucun signal de geste ; même instant voté « moyen » sur l’autre page ; match perdu 48-50."},{"cle":"M28-C04","match":"M28","instant":"5:30","description":"Élimination à 22 m.","vote_actuel":"bon","pourquoi":"Aucune médaille, ni distance, ni série ; seul l’écart de score est serré (4 %)."},{"cle":"M26-C03","match":"M26","instant":"7:39","description":"Élimination à 15 m.","vote_actuel":"bon","pourquoi":"Aucun signal ; même instant voté « moyen » sur l’autre page."},{"cle":"M12-C12","match":"M12","instant":"1:37","description":"Élimination avec un équipement actif, médaille « Killjoy ».","vote_actuel":"bon","pourquoi":"Médaille de cumul, dégâts ordinaires ; même instant voté « moyen » sur l’autre page."},{"cle":"M12-C54","match":"M12","instant":"5:16","description":"Élimination avec un équipement actif, à moins de 1 m.","vote_actuel":"bon","pourquoi":"Seul signal : écart de score de 4 % ; action en baisse."},{"cle":"M08-C49","match":"M08","instant":"8:08","description":"Série de 2 éliminations en 4 s, dernier point du vainqueur, 3 médailles.","vote_actuel":"bon","pourquoi":"Partie déjà jouée (49-26) : la série est forte, l’enjeu est nul."},{"cle":"M30-C97","match":"M30","instant":"6:37","description":"Série de 2 éliminations en 0,2 s, médaille « Double Kill ».","vote_actuel":"bon","pourquoi":"Série forte, mais écart de score de 29 % et action en baisse."},{"cle":"M11-C01","match":"M11","instant":"7:13","description":"Série de 2 éliminations en 2 s à 40 s de la fin, score 43-39.","vote_actuel":"bon","pourquoi":"Le rythme la classe bas, la fin serrée la retrouve : clutch probable, à confirmer."},{"cle":"M25-C02","match":"M25","instant":"5:06","description":"Élimination à 55 m.","vote_actuel":"bon","pourquoi":"Peu de dégâts en 30 s, ce qui est normal pour un tir unique : la distance confirme le vote."},{"cle":"M08-C01","match":"M08","instant":"4:56","description":"Élimination à 76 m.","vote_actuel":"bon","pourquoi":"Stats de combat basses, distance très forte : la distance confirme le vote."},{"cle":"M26-C01","match":"M26","instant":"0:14","description":"Élimination à 45 m, avec le bouclier à zéro.","vote_actuel":"bon","pourquoi":"Stats de combat basses, distance forte : la distance confirme le vote."},{"cle":"M24-C107","match":"M24","instant":"12:32","description":"Retour de drapeau en prolongation, sans élimination.","vote_actuel":"bon","pourquoi":"Stats de combat aveugles sur un acte d’objectif ; partie à 1-1."},{"cle":"M24-C03","match":"M24","instant":"11:51","description":"Élimination du porteur du drapeau en fin de temps réglementaire, médaille « Interception ».","vote_actuel":"bon","pourquoi":"Stats de combat basses ; le geste d’objectif confirme le vote."},{"cle":"M11-C03","match":"M11","instant":"6:30","description":"Élimination, 1 contre 3 à proximité.","vote_actuel":"moyen","pourquoi":"Voté deux fois, deux avis : « bon » sur l’autre page ; écart de score de 6 %. Non cité par les rapports."},{"cle":"M24-C01","match":"M24","instant":"9:35","description":"Élimination, médaille « Boxeur », avec le bouclier à zéro.","vote_actuel":"moyen","pourquoi":"Voté deux fois, deux avis : « bon » sur l’autre page ; médaille de cumul. Non cité par les rapports."},{"cle":"M25-C01","match":"M25","instant":"8:47","description":"Élimination, dernier point du vainqueur, médaille « À table », bouclier à zéro.","vote_actuel":"moyen","pourquoi":"Voté deux fois, deux avis : « bon » sur l’autre page ; partie déjà jouée (49-20). Non cité par les rapports."},{"cle":"M25-C03","match":"M25","instant":"8:04","description":"Élimination ; l’autre page y lit la médaille « Killing Spree ».","vote_actuel":"moyen","pourquoi":"Voté deux fois, deux avis : « bon » sur l’autre page ; médaille de série sans mort. Non cité par les rapports."}],"clutch_a_voter":[{"cle":"M19-K2","match":"M19","instant":"8:05","description":"Assassin, victoire 50-49. Score 48-49, 3:54 à l’horloge, fin du match 19 s plus tard. Une élimination du joueur égalise à 49-49. Sur les 30 s d’avant : +3 pour son équipe, +3 pour l’adversaire. Clutch strict."},{"cle":"M20-K1","match":"M20","instant":"13:19","description":"Capture du drapeau, victoire 2-1. Score 1-1, en prolongation depuis 12:00. Le joueur capture le drapeau : 2-1, fin du match. Il venait de faire 2 éliminations dans les 30 s d’avant. Clutch strict."},{"cle":"M19-K1","match":"M19","instant":"7:51","description":"Assassin, victoire 50-49. Score 46-49, 4:08 à l’horloge, fin du match 33 s plus tard. Une élimination du joueur fait 47-49. Sur les 30 s d’avant : +1 pour son équipe, +6 pour l’adversaire."},{"cle":"M28-K1","match":"M28","instant":"8:45","description":"Assassin, victoire 50-44. Score 44-43, 3:14 à l’horloge, fin du match 31 s plus tard. Une élimination du joueur fait 45-43. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire. Instant déjà voté « moyen »."},{"cle":"M09-K2","match":"M09","instant":"9:17","description":"Assassin, défaite 48-50. Score 47-49, 2:42 à l’horloge. Une élimination du joueur fait 48 ; au même instant l’adversaire marque son 50e point : fin du match. Instant déjà voté (« bon » et « moyen »)."},{"cle":"M09-K1","match":"M09","instant":"8:24","description":"Assassin, défaite 48-50. Score 42-46, 3:35 à l’horloge, fin du match 53 s plus tard. Une élimination du joueur fait 43-46. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire. Instant déjà voté « moyen »."},{"cle":"M11-K1","match":"M11","instant":"7:18","description":"Assassin, victoire 50-46. Score 43-39, 4:41 à l’horloge, fin du match 42 s plus tard. Une élimination du joueur fait 44-39. Sur les 30 s d’avant : +2 pour son équipe, 0 pour l’adversaire. Instant déjà voté « bon » (série de 7:13 à 7:24)."},{"cle":"M11-K2","match":"M11","instant":"7:20","description":"Assassin, victoire 50-46. Score 44-40, 4:39 à l’horloge, fin du match 40 s plus tard. Deuxième élimination du joueur en 2 s : 45-40. Instant déjà voté « bon » (série de 7:13 à 7:24)."},{"cle":"M14-K1","match":"M14","instant":"7:50","description":"Assassin, victoire 50-42. Score 45-42, 4:09 à l’horloge, fin du match 26 s plus tard. Une élimination du joueur fait 46-42. Sur les 30 s d’avant : +4 pour son équipe, +1 pour l’adversaire."},{"cle":"M14-K2","match":"M14","instant":"8:06","description":"Assassin, victoire 50-42. Score 47-42, 3:53 à l’horloge, fin du match 10 s plus tard. Une élimination du joueur fait 48-42. Sur les 30 s d’avant : +4 pour son équipe, +1 pour l’adversaire."},{"cle":"M01-K1","match":"M01","instant":"7:38","description":"Assassin, défaite 49-50. Score 40-44, 4:20 à l’horloge, fin du match 57 s plus tard. Une élimination du joueur fait 41-44, sa troisième en 30 s. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire."},{"cle":"M01-K2","match":"M01","instant":"7:50","description":"Assassin, défaite 49-50. Score 42-45, 4:09 à l’horloge, fin du match 45 s plus tard. Une élimination du joueur fait 43-45. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire."},{"cle":"M01-K3","match":"M01","instant":"7:56","description":"Assassin, défaite 49-50. Score 43-45, 4:03 à l’horloge, fin du match 40 s plus tard. Une élimination du joueur fait 44-45, sa quatrième en 30 s. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire."}]}</script>
+<script>
+"use strict";
+(function () {
+  var DONNEES = JSON.parse(document.getElementById("donnees").textContent);
+  var db = null;
+
+  var elEnreg = document.getElementById("enreg");
+  var elAvis = document.getElementById("avis");
+
+  function h(tag, attrs, enfants) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "texte") e.textContent = attrs[k];
+      else if (k === "classe") e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    });
+    (enfants || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function chaine(v) { return typeof v === "string" ? v : ""; }
+  function avis(msg) {
+    if (msg) { elAvis.textContent = msg; elAvis.hidden = false; } else { elAvis.textContent = ""; elAvis.hidden = true; }
+  }
+
+  // ---------- enregistrement : une écriture par clic, jamais au chargement ----------
+  var chaines = new Map();
+  var enAttente = 0;
+  function dire(s, erreur) {
+    elEnreg.textContent = s;
+    elEnreg.className = erreur ? "erreur" : "muet";
+  }
+  function messageErreur(e) {
+    var code = e && e.code ? e.code : "";
+    if (code === "quota_exceeded") return "Enregistrement refusé : la base est pleine.";
+    if (code === "invalid_argument") return "Enregistrement refusé : vous n'avez peut-être pas le droit d'écrire ici.";
+    if (code === "revoked") return "Enregistrement interrompu : l'accès a été retiré.";
+    return "Enregistrement impossible, réessayez" + (code ? " (" + code + ")" : "") + ".";
+  }
+  function tenter(f) {
+    return f().catch(function (e) {
+      if (e && e.code === "unavailable") {
+        return new Promise(function (ok) { setTimeout(ok, 300 + Math.random() * 700); }).then(f);
+      }
+      throw e;
+    });
+  }
+  function ecrire(chemin, action) {
+    if (!db) return;
+    enAttente++;
+    dire("Enregistrement…", false);
+    var avant = chaines.get(chemin) || Promise.resolve();
+    var p = avant.then(function () { return tenter(function () { return action(db.doc(chemin)); }); })
+      .then(function () { enAttente--; if (enAttente === 0) dire("Enregistré", false); },
+            function (e) { enAttente--; dire(messageErreur(e), true); });
+    chaines.set(chemin, p);
+  }
+
+  // ---------- un jeu = une collection, un champ de réponse, des boutons ----------
+  // etat : id -> { valeur, note } ; lignes : id -> { boutons, note, ligne }
+  function creerJeu(coll, champ, valeurs, idCompteur, libelleCompteur) {
+    return {
+      coll: coll, champ: champ, valeurs: valeurs,
+      ok: valeurs.reduce(function (acc, v) { acc[v[0]] = true; return acc; }, {}),
+      etat: new Map(), lignes: new Map(),
+      compteur: document.getElementById(idCompteur), libelle: libelleCompteur, total: 0
+    };
+  }
+  function enregistrer(jeu, id, valeur, note) {
+    var chemin = jeu.coll + "/" + id;
+    if (!valeur && !note) {
+      jeu.etat.delete(id);
+      ecrire(chemin, function (ref) { return ref.delete(); });
+    } else {
+      jeu.etat.set(id, { valeur: valeur, note: note });
+      var doc = {};
+      doc[jeu.champ] = valeur;
+      doc.note = note;
+      ecrire(chemin, function (ref) { return ref.set(doc); });
+    }
+    rafraichir(jeu);
+  }
+  function controles(jeu, id, sujet) {
+    var boutons = {};
+    var zone = h("div", { classe: "choix", role: "group", "aria-label": "Réponse pour " + sujet });
+    jeu.valeurs.forEach(function (v) {
+      var b = h("button", { type: "button", "data-v": v[0], "aria-pressed": "false", texte: v[1] });
+      b.addEventListener("click", function () {
+        var cur = jeu.etat.get(id) || { valeur: "", note: "" };
+        enregistrer(jeu, id, cur.valeur === v[0] ? "" : v[0], cur.note);
+      });
+      boutons[v[0]] = b;
+      zone.appendChild(b);
+    });
+    var note = h("input", { type: "text", maxlength: "300", placeholder: "Remarque (facultative)", "aria-label": "Remarque sur " + sujet });
+    note.addEventListener("change", function () {
+      var cur = jeu.etat.get(id) || { valeur: "", note: "" };
+      enregistrer(jeu, id, cur.valeur, note.value.trim());
+    });
+    return { zone: zone, note: h("div", { classe: "note" }, [note]), boutons: boutons, champNote: note };
+  }
+  function ajouterLigne(jeu, id, ligne, ctl) {
+    jeu.lignes.set(id, { boutons: ctl.boutons, note: ctl.champNote, ligne: ligne });
+    jeu.total++;
+  }
+  function rafraichir(jeu) {
+    var faits = 0;
+    jeu.lignes.forEach(function (l, id) {
+      var cur = jeu.etat.get(id);
+      var repondu = !!(cur && jeu.ok[cur.valeur]);
+      if (repondu) faits++;
+      Object.keys(l.boutons).forEach(function (v) {
+        l.boutons[v].setAttribute("aria-pressed", cur && cur.valeur === v ? "true" : "false");
+      });
+      l.ligne.className = "item" + (repondu ? " fait" : "");
+      var attendu = cur ? cur.note : "";
+      if (document.activeElement !== l.note && l.note.value !== attendu) l.note.value = attendu;
+    });
+    jeu.compteur.textContent = jeu.libelle + " : " + faits + " sur " + jeu.total;
+  }
+
+  var JEU_PROP = creerJeu("propositions", "decision",
+    [["garder", "garder"], ["a_revoir", "à revoir"], ["ecarter", "écarter"]], "n-prop", "Propositions");
+  var JEU_REJ = creerJeu("rejuge", "vote",
+    [["bon", "bon"], ["moyen", "moyen"], ["nul", "nul"]], "n-rejuge", "Moments rejugés");
+  var JEU_CLU = creerJeu("clutch", "vote",
+    [["bon", "bon"], ["moyen", "moyen"], ["nul", "nul"]], "n-clutch", "Fins serrées notées");
+
+  // ---------- construction des trois listes ----------
+  function ligneFiche(dt, dd) {
+    return [h("dt", { texte: dt }), h("dd", { texte: dd })];
+  }
+  function construireProps() {
+    var cible = document.getElementById("liste-prop");
+    DONNEES.propositions.forEach(function (p) {
+      var sujet = "la proposition " + p.id + " (" + p.titre + ")";
+      var ctl = controles(JEU_PROP, p.id, sujet);
+      var fiche = h("dl", { classe: "fiche" });
+      [["Genre", p.genre], ["Effet mesuré", p.effet], ["Par match", p.par_match],
+       ["Exemple", p.exemple], ["Confiance", p.confiance]].forEach(function (kv) {
+        ligneFiche(kv[0], chaine(kv[1])).forEach(function (n) { fiche.appendChild(n); });
+      });
+      var contenu = h("div", null, [
+        h("h3", { texte: p.id + " · " + p.titre }),
+        h("p", { texte: p.definition }),
+        fiche
+      ]);
+      var ligne = h("div", { classe: "item" }, [contenu, ctl.zone, ctl.note]);
+      ajouterLigne(JEU_PROP, p.id, ligne, ctl);
+      cible.appendChild(ligne);
+    });
+  }
+  function construireRejuge() {
+    var cible = document.getElementById("liste-rejuge");
+    DONNEES.a_rejuger.forEach(function (m) {
+      var sujet = "le moment " + m.match + " à " + m.instant;
+      var ctl = controles(JEU_REJ, m.cle, sujet);
+      var contenu = h("div", null, [
+        h("div", null, [h("span", { classe: "instant", texte: m.match + " · " + m.instant })]),
+        h("div", { classe: "quoi", texte: m.description }),
+        h("span", { classe: "actuel", "data-v": m.vote_actuel, texte: "Vote actuel : " + m.vote_actuel }),
+        h("div", { classe: "signaux", texte: "Pourquoi les stats ne sont pas d'accord : " + m.pourquoi })
+      ]);
+      var ligne = h("div", { classe: "item" }, [contenu, ctl.zone, ctl.note]);
+      ajouterLigne(JEU_REJ, m.cle, ligne, ctl);
+      cible.appendChild(ligne);
+    });
+  }
+  function construireClutch() {
+    var cible = document.getElementById("liste-clutch");
+    var manque = /non renseign/.test(chaine(DONNEES.note));
+    DONNEES.clutch_a_voter.forEach(function (a) {
+      var sujet = "la fin serrée " + a.match + " à " + a.instant;
+      var ctl = controles(JEU_CLU, a.cle, sujet);
+      var contenu = h("div", null, [
+        h("div", null, [h("span", { classe: "instant", texte: a.match + " · " + a.instant })]),
+        h("div", { classe: "quoi", texte: a.description }),
+        manque ? h("div", { classe: "signaux", texte: "Carte, arme et médaille : non renseignées pour cet acte." }) : null
+      ]);
+      var ligne = h("div", { classe: "item" }, [contenu, ctl.zone, ctl.note]);
+      ajouterLigne(JEU_CLU, a.cle, ligne, ctl);
+      cible.appendChild(ligne);
+    });
+  }
+
+  // ---------- base partagée ----------
+  var attente = 0, minuteur = null;
+  function finirAttente() {
+    attente--;
+    if (attente <= 0) { clearTimeout(minuteur); avis(""); }
+  }
+  function ecouter(source, recu) {
+    var premier = true;
+    return source.onSnapshot(function (snap) {
+      recu(snap);
+      if (premier && snap.metadata && snap.metadata.fromCache === false) { premier = false; finirAttente(); }
+    }, function (e) {
+      if (premier) { premier = false; finirAttente(); }
+      dire(messageErreur(e), true);
+    });
+  }
+  function suivre(jeu) {
+    ecouter(db.collection(jeu.coll), function (snap) {
+      var nouveaux = new Map();
+      snap.docs.forEach(function (doc) {
+        if (!jeu.lignes.has(doc.id)) return;
+        var d = doc.data() || {};
+        var v = chaine(d[jeu.champ]);
+        nouveaux.set(doc.id, { valeur: jeu.ok[v] ? v : "", note: chaine(d.note) });
+      });
+      jeu.etat = nouveaux;
+      rafraichir(jeu);
+    });
+  }
+  function branchee(base) {
+    db = base;
+    attente = 3;
+    minuteur = setTimeout(function () {
+      avis("Les réponses enregistrées ne répondent pas encore : ce qui s'affiche peut être incomplet ou ancien. Vos nouveaux clics restent pris en compte.");
+    }, 10000);
+    suivre(JEU_PROP);
+    suivre(JEU_REJ);
+    suivre(JEU_CLU);
+  }
+
+  construireProps();
+  construireRejuge();
+  construireClutch();
+  rafraichir(JEU_PROP);
+  rafraichir(JEU_REJ);
+  rafraichir(JEU_CLU);
+
+  var cap = null;
+  try { cap = window.claude && typeof window.claude.use === "function" ? window.claude.use("db") : null; } catch (e) { cap = null; }
+  Promise.resolve(cap).then(function (base) {
+    if (base) { branchee(base); }
+    else { dire("Enregistrement indisponible", true); avis("Enregistrement indisponible : la page reste utilisable, mais vos choix ne seront pas conservés."); }
+  }, function () {
+    dire("Enregistrement indisponible", true);
+    avis("Enregistrement indisponible : la page reste utilisable, mais vos choix ne seront pas conservés.");
+  });
+})();
+</script>
+</body>
+</html>

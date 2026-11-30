@@ -342,6 +342,17 @@ go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit
 go run ./cmd/levelup backfill-kickoff --dry-run [--db PATH] [--replays-dir DIR] [--title S]
 go run ./cmd/levelup backfill-kickoff [--lot N] [--db PATH] [--replays-dir DIR] [--title S]
 
+# 4 ter-bis. Truncated durations: matches whose registry duration is shorter than the game (last
+#    highlight event more than 60 s after the duration, OR stored replay longer than the duration by
+#    more than 30 s). --liste prints that measured list WITHOUT any API call. Otherwise the matches
+#    are re-read from the Halo API (tokens of --gamertag, token store, no re-capture) and their
+#    duration, end time and players' time played are rewritten by the single kickoff persister; a match
+#    whose re-read duration is still shorter than the game is refused and left untouched. A second run
+#    writes nothing. --dry-run re-reads and resolves without writing (read-only database). Without it:
+#    SERVER STOPPED. The matches written are followed by the line to replay their lead share.
+go run ./cmd/levelup backfill-durations --liste [--db PATH] [--replays-dir DIR] [--title S]
+go run ./cmd/levelup backfill-durations --gamertag X [--dry-run] [--match ID,ID] [--rps N] [--db PATH] [--replays-dir DIR]
+
 # 4 quater. Named zones (callouts) of the Forge maps played that have none -> the GENERATED
 #    catalogue reference/generated/map_callouts.json (git-ignored; the committed
 #    map_callouts.json is never written). Each map's variant (.mvar) is read from the cache

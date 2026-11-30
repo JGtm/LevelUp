@@ -25,7 +25,7 @@ import {
   spawnedObjectPlacements,
 } from './spawnedObjects'
 
-const TOGGLES: PlacementToggles = { showUnnamed: false, showDropped: true }
+const TOGGLES: PlacementToggles = { showDropped: true }
 const TIME = { frameMs: 100, frames: 1000 }
 
 const LABELS = {
@@ -246,7 +246,7 @@ describe('spawnedObjectDeployments — un objet engendré = un déploiement de s
 })
 
 describe('branchements : zones, survol et révélation lisent les poses fabriquées', () => {
-  const HOVER = { showUnnamed: false, showDropped: true, ...TIME }
+  const HOVER = { showDropped: true, ...TIME }
   const campOfSlot = (slot: number) => (slot === 540 ? 0 : 1)
 
   it('la présence en zone suit la fenêtre du champ : dedans entre le repos et la fin lue, pas après', () => {

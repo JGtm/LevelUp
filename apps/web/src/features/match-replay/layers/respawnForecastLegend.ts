@@ -24,6 +24,7 @@ import {
 import type { CanvasView } from '../model/replayView'
 import { forecastFont, type ForecastPaint } from './respawnForecastPaint'
 import { revealLines } from './respawnForecastMarks'
+import { writingsOf } from './writingBoard'
 
 const MARGIN_PX = 10
 const WIDTH_PX = 236
@@ -158,6 +159,8 @@ export function drawForecastLegend(
   const h = pad * 2 + (lineOf(TITLE_PX) + lineOf(BODY_PX) + blocks + lineOf(SMALL_PX)) * k
   const y = view.height - MARGIN_PX * k - h
   const color = p.colorOf(m.death.xuid)
+  // Le panneau est une zone interdite aux écrits de la planche (noms, bulles, plaques, libellés).
+  writingsOf(ctx).markObstacle({ x, y, w, h })
 
   ctx.save()
   ctx.globalAlpha = PANEL_ALPHA * m.opacity

@@ -39,6 +39,8 @@ type SessionPageService struct {
 	// (sunburst v2) de la session. Optionnel — nil → FragDistribution best-effort
 	// (classes API servies, ventilation gun retombant dans « Non attribué »).
 	weaponKillsRepo port.WeaponKillsRepository
+	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte des lignes de match. Nil -> pas de vignette.
+	mapThumb domain.MapThumbURLFunc
 	// weaponAccuracyRepo : loader weapon_accuracy agrégé pour le graphe « Précision
 	// par arme » de la session (Halo 5 natif, MIROIR de weaponKillsRepo). Optionnel —
 	// nil ou capability absente (Infinite) → WeaponAccuracy best-effort nil (le front
@@ -253,6 +255,8 @@ func (s *SessionPageService) GetPage(
 		NextSessionLabel:     nextLabel,
 	}
 
+	attachSessionMapThumbs(resp.Matches, currentMatches, s.mapThumb)
+
 	// Répartition des frags (sunburst v2) de la session courante — nouveau chemin de
 	// données P5 (weapon_kills + compteurs kill-type canoniques du scope session).
 	s.attachSessionFragDistribution(ctx, resp.CurrentSession, canonicalRows, matchIDsFromStatsRows(currentMatches))
@@ -267,6 +271,7 @@ func (s *SessionPageService) GetPage(
 			resp.CompareMetrics = buildCompareMetrics(currentMatches, compareMatches)
 			resp.CompareMatches = buildSessionDetailRows(compareMatches, resp.CompareSession.DominantCategory, req.Locale,
 				computeExpectedAssistsBatch(ctx, s.expectedAssistsModels, s.expectedAssistsCoefs, compareMatches), careerXPEras)
+			attachSessionMapThumbs(resp.CompareMatches, compareMatches, s.mapThumb)
 			s.attachSessionFragDistribution(ctx, resp.CompareSession, canonicalRows, matchIDsFromStatsRows(compareMatches))
 		} else {
 			resp.CompareEnabled = false

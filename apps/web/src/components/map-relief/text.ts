@@ -28,6 +28,9 @@ export interface ReliefViewText {
   floorRankFmt: (rank: number) => string
   /** Nom accessible du curseur de hauteur. */
   floorHeightAria: string
+  /** Le libellé du curseur de hauteur (panneau des réglages), et pourquoi il est grisé quand aucune coupe n'est choisie. */
+  floorHeight: string
+  floorHeightNeedsCut: string
 }
 
 export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
@@ -46,6 +49,8 @@ export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
     floorAllHint: 'Aucune coupe : tous les étages en plein.',
     floorRankFmt: (rank) => (rank === 0 ? 'Bas' : `Étage ${rank}`),
     floorHeightAria: 'Hauteur de la coupe',
+    floorHeight: 'Hauteur',
+    floorHeightNeedsCut: 'Choisissez un étage pour régler la hauteur.',
   },
   en: {
     backgroundLabel: 'Background',
@@ -62,5 +67,7 @@ export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
     floorAllHint: 'No cut: every floor drawn in full.',
     floorRankFmt: (rank) => (rank === 0 ? 'Low' : `Floor ${rank}`),
     floorHeightAria: 'Cut height',
+    floorHeight: 'Height',
+    floorHeightNeedsCut: 'Choose a floor to set the height.',
   },
 }

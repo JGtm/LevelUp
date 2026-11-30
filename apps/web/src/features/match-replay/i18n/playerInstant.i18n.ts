@@ -75,6 +75,8 @@ export interface PlayerInstantText {
   shotsAndDamage: string
   shotAccuracy: string
   damageDealtTaken: string
+  /** Le nom accessible de la barre d'équilibre sous une paire infligé / subi : les deux valeurs, déjà écrites. */
+  damageBalanceFmt: (dealt: string, taken: string) => string
   shotsFmt: (n: number) => string
   /** Les dégâts d'une arme, le nombre étant déjà écrit dans la langue de la page. */
   damageFmt: (written: string) => string
@@ -159,6 +161,7 @@ export const FR_PLAYER_INSTANT = {
   shotsAndDamage: 'Tirs et dégâts',
   shotAccuracy: 'Précision',
   damageDealtTaken: 'Dégâts infligés / subis',
+  damageBalanceFmt: (dealt, taken) => `Infligés ${dealt}, subis ${taken}`,
   shotsFmt: (n) => (n === 1 ? '1 tir' : `${n} tirs`),
   damageFmt: (written) => `${written} dégâts`,
   grenadesThrown: 'Grenades lancées',
@@ -226,6 +229,7 @@ export const EN_PLAYER_INSTANT = {
   shotsAndDamage: 'Shots and damage',
   shotAccuracy: 'Accuracy',
   damageDealtTaken: 'Damage dealt / taken',
+  damageBalanceFmt: (dealt, taken) => `Dealt ${dealt}, taken ${taken}`,
   shotsFmt: (n) => (n === 1 ? '1 shot' : `${n} shots`),
   damageFmt: (written) => `${written} damage`,
   grenadesThrown: 'Grenades thrown',

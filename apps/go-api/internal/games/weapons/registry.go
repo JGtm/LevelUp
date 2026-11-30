@@ -688,6 +688,9 @@ var weaponRegistryInfiniteFilmshell = []weaponNumericID{
 	{"hinf_mutilator", 0xd791556542c9679f},
 	{"hinf_pulse_carbine", 0x30484ea642c9679f},
 	{"hinf_stalker_rifle", 0xdaf193c742c9679f},
+	// Seconde famille du Stalker Rifle, la « standard » (decodeur v1.7.0, F8.1) : meme arme, autre identifiant de film ; le nom
+	// est prouve par l effet de degat de sa touche, nomme « Stalker Rifle ». Elle se publie sous la meme cle.
+	{"hinf_stalker_rifle", 0xadb7822542c9679f},
 	{"hinf_vestige_carbine", 0x3e07021742c9679f},
 	{"hinf_frag_grenade", 0xb6dbead842c9679f},
 	{"hinf_plasma_grenade", 0xc1e1bab042c9679f},

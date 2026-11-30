@@ -297,3 +297,44 @@ describe('SquadSynergyHistoryTable — colonnes d\'escouade (D-7)', () => {
     expect(cells.some((c) => c.textContent === '0')).toBe(false)
   })
 })
+
+describe('SquadSynergyHistoryTable — colonne Carte (image fondue à droite)', () => {
+  const THUMB = '/api/v1/assets/maps/halo_infinite/live_fire/thumb'
+
+  it('la ligne porte map_thumb_url : image décorative fondue à droite, cellule large et positionnée', () => {
+    renderWithProviders(
+      <SquadSynergyHistoryTable rows={[makeRow({ map_thumb_url: THUMB })]} playerSlug="me" />,
+    )
+    const img = document.querySelector(`tbody img[src="${THUMB}"]`) as HTMLImageElement
+    expect(img).not.toBeNull()
+    expect(img).toHaveAttribute('alt', '')
+    expect(img).toHaveAttribute('aria-hidden', 'true')
+    expect(img.className).toContain('map-cell-fade')
+    const td = img.closest('td') as HTMLElement
+    expect(td).toHaveClass('relative', 'min-w-48')
+    expect(td.className).not.toMatch(/rounded/)
+    // Traitement `full` : pas de voile, le nom garde la couleur du thème.
+    expect(td.querySelector('span[aria-hidden]')).toBeNull()
+    expect(td.textContent).toBe('Live Fire')
+    expect(screen.getByText('Live Fire')).not.toHaveClass('text-on-scrim')
+  })
+
+  it('sans map_thumb_url : le nom seul, sans largeur minimale imposée', () => {
+    renderWithProviders(<SquadSynergyHistoryTable rows={[makeRow()]} playerSlug="me" />)
+    const td = screen.getByText('Live Fire').closest('td') as HTMLElement
+    expect(td.querySelector('img')).toBeNull()
+    expect(td).not.toHaveClass('min-w-48')
+  })
+
+  it('image en erreur : le nom seul', () => {
+    renderWithProviders(<SquadSynergyHistoryTable rows={[makeRow({ map_thumb_url: THUMB })]} playerSlug="me" />)
+    fireEvent.error(document.querySelector(`tbody img[src="${THUMB}"]`) as HTMLImageElement)
+    const td = screen.getByText('Live Fire').closest('td') as HTMLElement
+    expect(td.querySelector('img')).toBeNull()
+  })
+
+  it('carte absente : tiret, sans image', () => {
+    renderWithProviders(<SquadSynergyHistoryTable rows={[makeRow({ map_ui: '' })]} playerSlug="me" />)
+    expect(document.querySelector('tbody img[alt=""][loading="lazy"]')).toBeNull()
+  })
+})

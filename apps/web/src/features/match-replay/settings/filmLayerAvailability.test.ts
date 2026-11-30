@@ -12,7 +12,7 @@ const OFF = { available: false }
 
 const FULL: FilmLayerSources = {
   zoneCount: 3,
-  placements: { counts: { drawable: 4, unnamed: 1, dropped: 2 } },
+  placements: { counts: { drawable: 4, dropped: 2 } },
   weaponPads: ON, groundWeapons: ON, objectiveCount: 2, flags: ON, vipCrown: ON, skullCarrier: ON, bombCarrier: ON, vehicles: ON,
   lives: { spawns: true, deaths: true, killers: false, followedKnown: true },
   respawnForecast: ON,
@@ -23,7 +23,7 @@ describe('filmLayerAvailability', () => {
   it('un film complet ouvre tous les calques', () => {
     expect(filmLayerAvailability(FULL)).toEqual({
       zones: true,
-      placements: { drawable: true, unnamed: true, dropped: true },
+      placements: { drawable: true, dropped: true },
       weaponPads: true, groundWeapons: true, modeObjectives: true, flagCarries: true, vipCrown: true, skullCarrier: true, bombCarrier: true,
       vehicles: true,
       lives: { spawns: true, deaths: true, killers: false, followedKnown: true },
@@ -39,8 +39,8 @@ describe('filmLayerAvailability', () => {
   })
 
   it('un compte nul n’ouvre pas son calque', () => {
-    const a = filmLayerAvailability({ ...FULL, zoneCount: 0, objectiveCount: 0, placements: { counts: { drawable: 0, unnamed: 0, dropped: 0 } } })
-    expect([a.zones, a.modeObjectives, a.placements]).toEqual([false, false, { drawable: false, unnamed: false, dropped: false }])
+    const a = filmLayerAvailability({ ...FULL, zoneCount: 0, objectiveCount: 0, placements: { counts: { drawable: 0, dropped: 0 } } })
+    expect([a.zones, a.modeObjectives, a.placements]).toEqual([false, false, { drawable: false, dropped: false }])
   })
 
   it('chaque hook garde sa propre clé : couper l’un ne touche pas les autres', () => {

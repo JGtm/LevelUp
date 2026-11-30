@@ -20,7 +20,7 @@ import {
   WALL_DURATION_MS,
   WALL_OPENING_RAD,
   WALL_PANEL_IDS,
-  WALL_RADIUS_M,
+  WALL_RADIUS_WU,
   wallArcWorld,
   wallHeading,
   wallRadiusM,
@@ -80,13 +80,13 @@ describe('wallRingWorld — sans cap, aucune orientation inventée', () => {
 
 describe('wallRadiusM — le plancher de lisibilité', () => {
   it('à grande échelle, le rayon du plan est servi tel quel', () => {
-    expect(wallRadiusM(VIEW)).toBeCloseTo(WALL_RADIUS_M, 6)
+    expect(wallRadiusM(VIEW)).toBeCloseTo(WALL_RADIUS_WU, 6)
   })
 
   it('sur une carte immense, le rayon monde est relevé pour rester visible', () => {
     // 400 m de côté sur 100 px : 0,25 px/m — 1,6 m ferait 0,4 px de rayon.
     const wide = { ...VIEW, bounds: { minX: 0, minY: 0, maxX: 400, maxY: 400 } }
-    expect(wallRadiusM(wide)).toBeGreaterThan(WALL_RADIUS_M)
+    expect(wallRadiusM(wide)).toBeGreaterThan(WALL_RADIUS_WU)
   })
 })
 
@@ -189,7 +189,7 @@ describe('les PANNEAUX du mur contre son APPAREIL', () => {
   it("l'APPAREIL déployé ne dessine RIEN : un mur déployé produit deux poses, pas deux arcs", () => {
     const appareil = pose({ id: DEVICE_ID, h: 45 })
     expect(placementIsDeployedObject(appareil)).toBe(false)
-    expect(placementKind(appareil, { showUnnamed: true, showDropped: true })).toBeNull()
+    expect(placementKind(appareil, { showDropped: true })).toBeNull()
     expect(painted([appareil])).toBe(0)
   })
 

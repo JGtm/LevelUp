@@ -805,14 +805,19 @@ var replaySchemas = []struct {
 //	                      deja publie par le decodeur de film (schema 127) et desormais servi : la page du rejeu
 //	                      affiche les repliques parlees. Un champ de tete.
 //
-//	82 (2026-11-30) : `killCauses` : la cause de chaque frag (`KillCause` : instant sur l'horloge du fil, tueur,
+//	82 (2026-11-29) : `deadReads` : les images ou le film lit la mort de chaque joueur (`vitals[].dead`), CALCULEES A LA
+//	                      REQUETE par `service/replay_dead_reads.go` depuis le canal des santes du document stocke, qui
+//	                      n est pas servi (champ du document SERVI seul, sans montee de schema) : la preuve de mort du
+//	                      fil du rejeu.
+//
+//	83 (2026-11-30) : `killCauses` : la cause de chaque frag (`KillCause` : instant sur l'horloge du fil, tueur,
 //	                      victime, nature de la source du degat fatal, modificateur), rangee a part par la cuisson et
 //	                      ajoutee au document servi au bureau seulement (champ du document SERVI seul, absent du
 //	                      document stocke, sans montee de schema). Lecteur : la scene 3D.
 //
 // Les trente et une fois, ce test a ATTRAPE l ecart : une branche publiait le champ avant que le
 // chiffre ne le dise. Contrat regenere (`make openapi-gen`), jamais ecrit a la main.
-const wantReplayDocumentFields = 82
+const wantReplayDocumentFields = 83
 
 // TestReplayContractDescribesEveryPublishedField : AUCUN CHAMP PUBLIE SANS DESCRIPTION, ET
 // AUCUNE DESCRIPTION SANS CHAMP.

@@ -125,8 +125,10 @@ func chargerPontSiege(t *testing.T) pontSiegeEntrees {
 // tombe a 231 179 ms).
 func TestSiegeRecycleBcb6d393(t *testing.T) {
 	in := chargerPontSiege(t)
-	fs := assemblerFilmStats(context.Background(), pontSiegeMatch,
-		replay.FilmStatborg{Records: in.Records, ChunkStartMS: map[int]int{0: 0}}, in.Facts, filmDeaths{list: in.Deaths})
+	fs := assemblerFilmStats(context.Background(), pontSiegeMatch, entreesDeCuisson{
+		statborg: replay.FilmStatborg{Records: in.Records, ChunkStartMS: map[int]int{0: 0}},
+		deaths:   filmDeaths{list: in.Deaths},
+	}, in.Facts)
 	parInstant := map[int]map[int]string{}
 	for _, e := range fs.objectives {
 		if parInstant[e.TimeMS] == nil {

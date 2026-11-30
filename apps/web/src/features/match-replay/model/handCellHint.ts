@@ -2,12 +2,11 @@
  * handCellHint.ts — L'INFOBULLE DE LA CELLULE D'ARME : les munitions de la main, les marques de
  * la lecture d'inventaire et l'état vide, dits en toutes lettres, avec leurs valeurs et leurs âges.
  *
- * POURQUOI CE MODULE. La rangée d'inventaire de la tuile n'a pas de cellule de munitions et
+ * POURQUOI CE MODULE. La fiche n'a pas de cellule de munitions et
  * n'écrit aucune marque en texte : les munitions de la main, « dégainée ? », et l'état vide
  * (« Mort » / « Inventaire indisponible », avec ses DEUX âges) passent dans l'infobulle de l'arme
  * en main — la seule cellule qui reste pour les porter. Or cette cellule vit dans
- * `ReplayWeaponsRow`, qui ne lit pas l'inventaire : c'est la FICHE qui compose le texte ici et
- * le lui confie (`handHint`) ; la colonne des équipes le réemploie.
+ * `ReplayCardKit`, qui compose le texte ici ; la colonne des équipes et la rangée le réemploient tel quel.
  *
  * LES RÈGLES, dans cet ordre :
  *   - arme À CHARGE en main (familles plasma / mêlée / énergie) : le pour-cent RESTANT, jamais

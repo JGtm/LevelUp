@@ -53,10 +53,11 @@ type Bornes struct {
 	MaxY float64 `json:"maxY"`
 }
 
-// Piste est UNE VIE d'un corps : un slot, un xuid (absent = vie anonyme), des points.
+// Piste est UNE VIE d un corps : un slot, un xuid (absent = vie anonyme ; un bot porte son nom dans `bot`), des points.
 type Piste struct {
 	Slot       int     `json:"slot"`
 	XUID       string  `json:"xuid"`
+	Bot        string  `json:"bot"`
 	Points     []Point `json:"points"`
 	StartFrame *int    `json:"startFrame"`
 	EndFrame   int     `json:"endFrame"`
@@ -124,7 +125,10 @@ type Translocation struct {
 
 // Inscrit est une entree du roster et ses intervalles de presence.
 type Inscrit struct {
-	XUID     string     `json:"xuid"`
+	XUID string `json:"xuid"`
+	// Name et Bid : le nom d un bot et son identifiant `bid(N.0)`, sous lequel le decodeur publie ses portages de drapeau.
+	Name     string     `json:"name"`
+	Bid      string     `json:"bid"`
 	Presence []Presence `json:"presence"`
 }
 

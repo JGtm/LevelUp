@@ -18,11 +18,10 @@
  * SUR UNE OU DEUX LIGNES (`barLines`) : quand la frise n'aurait plus sa largeur minimale, elle passe seule sur la
  * première ligne et les commandes sur la seconde. La barre mesure, la règle décide.
  *
- * SOUS LE BLOC OU SUR LUI (`barPlacement`) : au Cinéma quand la barre fine est éteinte, la barre est
- * SOUS le bloc arrondi du plan, sur le fond de la page : sans fond propre, à marge latérale étroite (`barMarginX`),
- * que la règle des lignes compte. Dans le bloc ou posée sur le plan, elle garde sa marge de socle.
+ * DANS LE BLOC OU SUR LE PLAN (`barPlacement`) : en Standard la barre est dans le bloc, au Cinéma elle est posée
+ * sur le plan ; dans les deux cas elle garde sa marge de socle, que la règle des lignes compte.
  *
- * FINE OU PLEINE (`barForm`) : au Cinéma, avec la préférence « barre fine », la barre est posée sur le plan par
+ * FINE OU PLEINE (`barForm`) : au Cinéma, la barre est posée sur le plan par
  * la toile (`overlaysTransportBar`) et prend la forme FINE pendant la lecture : la barre pleine réduite à
  * `fineEchelle`, plus basse, plus translucide, floutée derrière. Pause, survol, focus clavier ou geste récent la
  * rendent pleine ; mouvement réduit demandé, le passage est instantané. Une commande qui a le focus n'est donc
@@ -43,7 +42,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useTransportBarForm } from '../hooks/useTransportBarForm'
 import { useTransportBarLines } from '../hooks/useTransportBarLines'
 import { COTES_BARRE_COMPACTE as C } from '../model/cotesBarreCompacte'
-import { barMarginX, barPlacement, type BarForm, type BarLines, type BarPlacement } from '../model/transportBarLogic'
+import { barPlacement, type BarForm, type BarLines, type BarPlacement } from '../model/transportBarLogic'
 import { ReplayCompactBarControls } from './ReplayCompactBarControls'
 import type { ReplayTransportCommands } from './replayTransportCommands'
 
@@ -52,9 +51,8 @@ export interface ReplayTransportCompactProps extends ReplayTransportCommands {
   camera?: ReactNode
 }
 
-/** Le fond de la barre : aucun sous le bloc (le fond de la page), léger dans le bloc, plein en surimpression, ou fin et flouté. */
+/** Le fond de la barre : léger dans le bloc, plein en surimpression, ou fin et flouté. */
 function backgroundClass(placement: BarPlacement, form: BarForm): string {
-  if (placement === 'below') return ''
   if (placement === 'in-block') return 'bg-background/40'
   return form === 'fine' ? 'bg-background/45 backdrop-blur-[6px]' : 'bg-background/70'
 }
@@ -75,11 +73,11 @@ function rowHeightOf(form: BarForm, lines: BarLines): number | string | undefine
 }
 
 /** La rangée des commandes : la barre pleine, ou — forme fine — la même, plus large d'autant qu'elle est réduite. */
-function rowStyle(form: BarForm, lines: BarLines, animated: boolean, marginX: number): CSSProperties {
+function rowStyle(form: BarForm, lines: BarLines, animated: boolean): CSSProperties {
   const fine = form === 'fine'
   return {
     columnGap: C.ecartPx,
-    padding: `0 ${marginX}px`,
+    padding: `0 ${C.margeXPx}px`,
     height: rowHeightOf(form, lines),
     width: fine ? `${100 / C.fineEchelle}%` : undefined,
     transform: fine ? `scale(${C.fineEchelle})` : undefined,
@@ -97,11 +95,10 @@ const ROW_CLASS: Record<BarLines, string> = {
 
 export function ReplayTransportCompact(props: ReplayTransportCompactProps) {
   const { camera, ...commands } = props
-  const { frameControl, thinBar, playing } = commands
-  const { form, handlers } = useTransportBarForm({ frame: frameControl.frame, thinPreferred: thinBar, playing })
-  const placement = barPlacement(frameControl.frame, thinBar)
-  const marginX = barMarginX(placement)
-  const { outerRef, rowRef, lines, rowHeight } = useTransportBarLines(marginX)
+  const { frameControl, playing } = commands
+  const { form, handlers } = useTransportBarForm({ frame: frameControl.frame, playing })
+  const placement = barPlacement(frameControl.frame)
+  const { outerRef, rowRef, lines, rowHeight } = useTransportBarLines()
   const animated = !useReducedMotion()
   return (
     <div
@@ -113,7 +110,7 @@ export function ReplayTransportCompact(props: ReplayTransportCompactProps) {
       data-replay-bar-lines={lines}
       {...handlers}
     >
-      <div ref={rowRef} className={ROW_CLASS[lines]} style={rowStyle(form, lines, animated, marginX)}>
+      <div ref={rowRef} className={ROW_CLASS[lines]} style={rowStyle(form, lines, animated)}>
         <ReplayCompactBarControls {...commands} camera={camera} lines={lines} />
       </div>
     </div>

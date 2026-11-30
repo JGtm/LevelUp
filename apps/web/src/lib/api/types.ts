@@ -508,6 +508,9 @@ export interface ExplorerMatchRow {
   start_time: string
   start_time_label: string
   map_ui: string
+  /** Vignette de la carte (route `/thumb`), lue par la colonne Carte (`MapNameCell`). Absente sans la
+   *  capability `map.derived_images` du titre, ou quand la ligne ne porte pas de carte. */
+  map_thumb_url?: string | null
   mode_ui: string
   playlist_label: string
   /** Clé canonique d'issue (MT-06) : le web localise via useOutcomeLabel/useOutcomeMapping. */
@@ -1248,6 +1251,10 @@ export type WeaponExcludedFromRecords = components['schemas']['WeaponExcludedFro
 
 // Cumul des stats objectifs (CTF/Zones/Oddball) sur un scope — partagé Synthèse/Escouade.
 export type ObjectiveAggregate = components['schemas']['ObjectiveAggregate']
+// Éliminations liées à l'objectif par match à objectif, par période (Séries temporelles).
+export type ObjectiveKillsSeries = components['schemas']['ObjectiveKillsSeries']
+export type SquadFormesObjectiveKills = components['schemas']['SquadFormesObjectiveKills']
+export type ObjectiveKillsPeriodPoint = components['schemas']['ObjectiveKillsPeriodPoint']
 
 export type SynthesisWeaponKillEntry = components['schemas']['SynthesisWeaponKillEntry']
 
@@ -2544,9 +2551,6 @@ export type ReplayDocument = components['schemas']['ReplayDocument'] &
 // calage a dû être retrouvé à la main sur des trajectoires de joueur.
 export type ReplayMapBackground = components['schemas']['MapBackground']
 export type ReplayMapBackgroundCalibration = components['schemas']['MapBackgroundCalibration']
-// Le PLAN DES MURS du fond : des arêtes monde [x1, y1, x2, y2] dans le repère du rejeu, absent des
-// cartes dont le plan n'a pas pu être extrait (Live Fire, deux cartes Forge).
-export type ReplayMapBackgroundPlan = components['schemas']['MapBackgroundPlan']
 
 // Les ZONES NOMMÉES (« callouts ») de la carte du match : polygones monde + libellés
 // FR/EN officiels, servies à part du document (résolution par carte au service, comme le
@@ -2684,3 +2688,7 @@ export type TrendsWinLossRow = components['schemas']['TrendsWinLossRow']
 export type TrendsMedalsBlock = components['schemas']['TrendsMedalsBlock']
 export type TrendsMedalRow = components['schemas']['TrendsMedalRow']
 export type TrendsMixBucket = components['schemas']['TrendsMixBucket']
+
+// Profondeur d'historique choisie par le joueur sur un titre (tout, depuis une date, N derniers matchs).
+export type HistoryLimit = components['schemas']['HistoryLimit']
+export type TitleHistoryLimitResult = components['schemas']['TitleHistoryLimitOutputBody']

@@ -5,14 +5,12 @@
  * doivent TOUTES prendre, pas seulement la dernière.
  */
 import { act, renderHook } from '@testing-library/react'
-import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/features/settings/queries', () => ({ useSettings: () => ({ data: undefined }) }))
 
 import { NO_ALLEGIANCE } from '@/lib/replay/filmAllegiance'
 
-import { effectiveFeedFilter, type FeedFilterId } from '../model/feedFilterLogic'
 import { useReplaySound } from '../sound/useReplaySound'
 import { installFakeAudio } from '../test/fakeAudio'
 import { CHATTER_FILM, makeSettingsContext } from '../test/settingsContextFixtures'
@@ -20,7 +18,7 @@ import { testReplayDoc } from '../test/testDoc'
 import { isProposed, masterWrites } from './settingsAvailability'
 import { bindSettings, type BindingInput } from './settingsBinding'
 import { PRESET_COVERED, type SettingId } from './settingsTable'
-import { useFeedFilter } from './useFeedFilter'
+import { useFeedCategories } from './useFeedCategories'
 import { useReplaySettings } from './useReplaySettings'
 import { useViewsController } from './useViewsController'
 import { PRESET_IDS, presetValues, type PresetId } from './viewPresets'
@@ -28,6 +26,9 @@ import { PRESET_IDS, presetValues, type PresetId } from './viewPresets'
 const CTX = makeSettingsContext({ film: CHATTER_FILM })
 const DOC = testReplayDoc({ frameIntervalMs: 100 })
 const SOUND_IDS: readonly SettingId[] = ['catWeapon', 'catGrenade', 'catMelee', 'catEquip', 'chatterVoice']
+
+/** Le son et les répliques : la voix est une catégorie du son, rangée dans la rubrique Répliques. */
+const soundWrites = (on: boolean) => [...masterWrites('son', CTX, on), ...masterWrites('repliques', CTX, on).filter(([id]) => id === 'chatterVoice')]
 
 const RELIEF = {
   selected: 'plan',
@@ -40,10 +41,10 @@ function mount() {
   return renderHook(() => {
     const settings = useReplaySettings()
     const sound = useReplaySound(DOC, [], 1, { allegiance: NO_ALLEGIANCE, endMatch: null, locale: undefined, chatterVoices: [{ ms: 1, stem: 'repliques/fr/a', chatter: true }] })
-    const [feed, setFeed] = useState<FeedFilterId>('tout')
+    const feedCats = useFeedCategories()
     const binding = bindSettings({
       settings, relief: RELIEF, orientation: ORIENTATION, sound,
-      feed: { value: feed, choose: setFeed }, heatMode: settings.heatmapMode, followedKnown: true,
+      feedCats, heatMode: settings.heatmapMode, followedKnown: true,
     })
     const controller = useViewsController({ ctx: CTX, binding, mode: 'flag', matchKey: 'm1' })
     return { controller, values: binding.values, sound, binding }
@@ -86,7 +87,8 @@ describe('les quatre préréglages, de chacun vers chacun, sur le vrai son', () 
       result.current.binding.set('catGrenade', false)
       result.current.binding.set('chatterVoice', false)
     })
-    expect(result.current.controller.changed).toEqual(['catWeapon', 'catGrenade', 'chatterVoice'])
+    // L'ordre est celui de la table : la voix (rubrique Répliques) précède les catégories du son.
+    expect(result.current.controller.changed).toEqual(['chatterVoice', 'catWeapon', 'catGrenade'])
     act(() => result.current.controller.revert())
     expect(result.current.controller.changed).toEqual([])
     expect(soundState(result.current.values)).toEqual({ catWeapon: true, catGrenade: true, catMelee: true, catEquip: true, chatterVoice: true })
@@ -96,23 +98,23 @@ describe('les quatre préréglages, de chacun vers chacun, sur le vrai son', () 
 describe('le maître de la rubrique Son et « Réinitialiser »', () => {
   it('le maître Son éteint tout en un geste, puis rallume tout en un geste', () => {
     const { result } = mount()
-    act(() => { for (const [id, v] of masterWrites('son', CTX, false)) result.current.binding.set(id, v) })
+    act(() => { for (const [id, v] of soundWrites(false)) result.current.binding.set(id, v) })
     expect(soundState(result.current.values)).toEqual({ catWeapon: false, catGrenade: false, catMelee: false, catEquip: false, chatterVoice: false })
     expect(result.current.sound.categories).toMatchObject({ weapon: false, grenade: false, melee: false, equipment: false, voice: false })
-    act(() => { for (const [id, v] of masterWrites('son', CTX, true)) result.current.binding.set(id, v) })
+    act(() => { for (const [id, v] of soundWrites(true)) result.current.binding.set(id, v) })
     expect(soundState(result.current.values)).toEqual({ catWeapon: true, catGrenade: true, catMelee: true, catEquip: true, chatterVoice: true })
   })
 
   it('« Réinitialiser » rétablit en un geste toutes les catégories coupées', () => {
     const { result } = mount()
-    act(() => { for (const [id, v] of masterWrites('son', CTX, false)) result.current.binding.set(id, v) })
+    act(() => { for (const [id, v] of soundWrites(false)) result.current.binding.set(id, v) })
     act(() => result.current.controller.reset())
     expect(soundState(result.current.values)).toEqual({ catWeapon: true, catGrenade: true, catMelee: true, catEquip: true, chatterVoice: true })
   })
 
   it('les catégories coupées survivent au rechargement (une seule écriture, la bonne)', () => {
     const first = mount()
-    act(() => { for (const [id, v] of masterWrites('son', CTX, false)) first.result.current.binding.set(id, v) })
+    act(() => { for (const [id, v] of soundWrites(false)) first.result.current.binding.set(id, v) })
     first.unmount()
     const second = mount()
     expect(second.result.current.sound.categories).toMatchObject({ weapon: false, grenade: false, melee: false, equipment: false, voice: false })
@@ -120,31 +122,36 @@ describe('le maître de la rubrique Son et « Réinitialiser »', () => {
 })
 
 describe('« Réinitialiser » et les préférences que ce match ne propose pas', () => {
-  /** Un match sans joueur suivi (« Qui = Point de vue » n'y est pas proposé) et sans ligne d'objectif (filtre « Objectifs » absent). */
-  function mountSansSuiviNiObjectif() {
+  /** Un match sans joueur suivi (« Qui = Point de vue » n'y est pas proposé). */
+  function mountSansSuivi() {
     return renderHook(() => {
       const settings = useReplaySettings()
       const sound = useReplaySound(DOC, [], 1, { allegiance: NO_ALLEGIANCE, endMatch: null, locale: undefined })
-      const [stored, choose] = useFeedFilter()
-      const binding = bindSettings({
-        settings, relief: RELIEF, orientation: ORIENTATION, sound,
-        feed: { value: effectiveFeedFilter(stored, [{ id: 'tout', count: 1 }, { id: 'kills', count: 1 }]), retained: stored, choose },
-        heatMode: settings.heatmapMode, followedKnown: false,
-      })
+      const feedCats = useFeedCategories()
+      const binding = bindSettings({ settings, relief: RELIEF, orientation: ORIENTATION, sound, feedCats, heatMode: settings.heatmapMode, followedKnown: false })
       const controller = useViewsController({ ctx: CTX, binding, mode: 'flag', matchKey: 'm1' })
       return { controller, settings, binding }
     })
   }
 
-  it('remet à l’usine « Qui = Point de vue » et le filtre « Objectifs » retenus, même quand ils ne s’appliquent pas ici', () => {
+  it('remet à l’usine « Qui = Point de vue » retenu, même quand il ne s’applique pas ici', () => {
     window.localStorage.setItem('replay-lives-who', 'followed')
-    window.localStorage.setItem('replay-feed-filter', 'objectives')
-    const { result } = mountSansSuiviNiObjectif()
+    const { result } = mountSansSuivi()
     expect(result.current.binding.values.livesWho).toBe('all') // la valeur appliquée : le repli
     expect(result.current.settings.livesWho).toBe('followed') // la valeur retenue : celle du lecteur
     act(() => result.current.controller.reset())
     expect(result.current.settings.livesWho).toBe('all')
     expect(window.localStorage.getItem('replay-lives-who')).toBe('all')
-    expect(window.localStorage.getItem('replay-feed-filter')).toBe('tout')
+  })
+
+  it('remet à l’usine les cases du fil décochées', () => {
+    const { result } = mountSansSuivi()
+    act(() => {
+      result.current.binding.set('feedPickups', false)
+      result.current.binding.set('feedVehicles', false)
+    })
+    expect(result.current.binding.values).toMatchObject({ feedPickups: false, feedVehicles: false })
+    act(() => result.current.controller.reset())
+    expect(result.current.binding.values).toMatchObject({ feedPickups: true, feedVehicles: true })
   })
 })

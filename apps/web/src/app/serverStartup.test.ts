@@ -42,7 +42,7 @@ describe('isServerStartingError', () => {
   it('erreur réseau, 502 du proxy et 503 server_starting : le serveur démarre', () => {
     expect(isServerStartingError(new TypeError('Failed to fetch'))).toBe(true)
     expect(isServerStartingError({ code: 'unknown_error', status: 502, retryable: true })).toBe(true)
-    expect(isServerStartingError(starting('accounts'))).toBe(true)
+    expect(isServerStartingError(starting('databases'))).toBe(true)
   })
 
   it('toute autre erreur : pas un démarrage', () => {
@@ -102,7 +102,7 @@ describe('démarrage échoué (503 server_start_failed, non réessayable)', () =
 
 describe('serverStartingStepKey', () => {
   it('étape connue : son libellé, présent en FR et en EN', () => {
-    for (const step of ['migrations', 'databases', 'accounts', 'services']) {
+    for (const step of ['migrations', 'databases', 'services']) {
       const key = serverStartingStepKey(starting(step))
       expect(key).toBe(`common.root.server_step.${step}`)
       expect(commonManifest[key!].fr).not.toBe('')
@@ -194,7 +194,7 @@ describe('entrée de la coquille desktop manquante (401 desktop_unauthorized)', 
 
 describe('createBootstrapRetryPolicy', () => {
   it('serveur qui démarre : chaque seconde, jusqu’à 120 s mesurées en temps', () => {
-    const { delays, stoppedAt } = runRetryLoop(repeat(200, () => starting('accounts')))
+    const { delays, stoppedAt } = runRetryLoop(repeat(200, () => starting('databases')))
     expect(stoppedAt).toBe(SERVER_STARTUP_MAX_WAIT_MS / SERVER_STARTUP_POLL_MS)
     expect(new Set(delays)).toEqual(new Set([SERVER_STARTUP_POLL_MS]))
   })
@@ -210,7 +210,7 @@ describe('createBootstrapRetryPolicy', () => {
     // 300 s de réponses « migrations » : jamais d’arrêt.
     expect(runRetryLoop(repeat(300, () => starting('migrations'))).stoppedAt).toBeNull()
     // Puis une autre étape : 120 s à compter de la dernière réponse « migrations » (rang 199).
-    const errors = [...repeat(200, () => starting('migrations')), ...repeat(200, () => starting('accounts'))]
+    const errors = [...repeat(200, () => starting('migrations')), ...repeat(200, () => starting('databases'))]
     expect(runRetryLoop(errors).stoppedAt).toBe(199 + SERVER_STARTUP_MAX_WAIT_MS / SERVER_STARTUP_POLL_MS)
   })
 

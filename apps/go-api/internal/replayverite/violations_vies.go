@@ -9,6 +9,7 @@ package replayverite
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 )
 
@@ -127,7 +128,11 @@ func violationsAbsents(d *Document) Violation {
 	presence := map[string][]Presence{}
 	for _, r := range d.Roster {
 		presence[r.XUID] = append(presence[r.XUID], r.Presence...)
+		if r.Bid != "" {
+			presence[r.Bid] = append(presence[r.Bid], r.Presence...)
+		}
 	}
+	viesDesBots := viesParBid(d)
 	tolerance := d.images(toleranceVieMS)
 	var out Violation
 	for _, a := range acteursNommes(d) {
@@ -136,7 +141,7 @@ func violationsAbsents(d *Document) Violation {
 			continue
 		}
 		for _, t := range a.vivantEn {
-			if !couvertPar(v.parXUID[a.xuid], t, tolerance) {
+			if !couvertPar(slices.Concat(v.parXUID[a.xuid], viesDesBots[a.xuid]), t, tolerance) {
 				out.Instances = append(out.Instances, fmt.Sprintf("%s %s @%d : sans vie", a.famille, a.xuid, t))
 				break
 			}
@@ -228,4 +233,28 @@ func finProche(fins []int, t, tolerance int) bool {
 		}
 	}
 	return false
+}
+
+// viesParBid indexe les vies des bots sous leur `bid(N.0)`, l'identifiant que le decodeur donne a un porteur de drapeau
+// qui est un bot : une vie de bot ne porte que le nom du bot, et ce nom ne rend un `bid` que s'il est unique au roster
+// (deux bots du meme nom ne se distinguent pas, aucune vie ne leur est prêtée).
+func viesParBid(d *Document) map[string][]intervalle {
+	bids := map[string]string{}
+	vus := map[string]int{}
+	for _, r := range d.Roster {
+		if r.Bid == "" || r.Name == "" {
+			continue
+		}
+		vus[r.Name]++
+		bids[r.Name] = r.Bid
+	}
+	out := map[string][]intervalle{}
+	for _, t := range d.Tracks {
+		if t.XUID != "" || t.Bot == "" || vus[t.Bot] != 1 {
+			continue
+		}
+		bid := bids[t.Bot]
+		out[bid] = append(out[bid], intervalle{a: t.Debut(), b: t.EndFrame})
+	}
+	return out
 }

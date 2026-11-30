@@ -12,6 +12,7 @@ import type { Locale } from '@/lib/i18n/locale'
 
 import { getMortText } from './mortText'
 import { getReapparitionsText } from './reapparitionsText'
+import { getTacticalSettingsText } from './tacticalSettingsText'
 
 export function getTacticalText(locale: Locale) {
   const m = (key: TacticalManifestKey, values?: Record<string, unknown>) =>
@@ -104,13 +105,12 @@ export function getTacticalText(locale: Locale) {
     whoMe: m('tactical.plan.who_me'),
     whoSquad: m('tactical.plan.who_squad'),
     whoOpponents: m('tactical.plan.who_opponents'),
-    planSquadPending: m('tactical.plan.squad_pending'),
     pillRespawn: m('tactical.plan.pill_respawn'),
     pillRespawnAll: m('tactical.plan.pill_respawn_all'),
     pillLives: m('tactical.plan.pill_lives'),
     livesStart: m('tactical.plan.lives_start'),
     livesAll: m('tactical.plan.lives_all'),
-    livesHint: m('tactical.plan.lives_hint'),
+    planSquadPending: m('tactical.plan.squad_pending'),
     pillZones: m('tactical.plan.pill_zones'),
 
     // ── Carte du plan : états posés sur le fond, légende, bandeau d'état ────
@@ -128,7 +128,6 @@ export function getTacticalText(locale: Locale) {
     // Coupe par étage : l'infobulle près du choix d'étage (`floorNote`, les calques en liste) et le nom de chacun de ces calques.
     floorNote: (layers: string) => m('tactical.plan.floor_note', { layers }),
     noHeightHeat: m('tactical.plan.no_height_heat'),
-    noHeightWalls: m('tactical.plan.no_height_walls'),
     noHeightKillers: m('tactical.plan.no_height_killers'),
     noHeightMates: m('tactical.plan.no_height_mates'),
     statusPending: (n: number) => m('tactical.status.pending', { n }),
@@ -173,6 +172,7 @@ export function getTacticalText(locale: Locale) {
     tileOpenReplay: (instant: string, secondes: number) => m('tactical.tile.open_replay', { instant, secondes }),
     ...getMortText(m),
     ...getReapparitionsText(m),
+    ...getTacticalSettingsText(m),
   }
 }
 

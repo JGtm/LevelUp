@@ -97,7 +97,6 @@ var tablesCompactables = []compactable{
 	dernierePasse("kill_openings", "decode_pass"),
 	dernierePasse("kill_positions", "decode_pass"),
 	dernierePasse("match_weapon_shots", "decode_pass"),
-	dernierePasse("match_weapon_hit_distance", "decode_pass"),
 	dernierePasse("match_player_positions", "positions_pass"),
 	dernierePasse("match_usage_films", "summary_pass"),
 	passeDeLaVueParente("match_usage_players", "match_usage_films_latest", "summary_pass"),

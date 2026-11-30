@@ -5,10 +5,10 @@
 import type { FilmLayerAvailability } from '../settings/filmLayerAvailability'
 import type { SettingsContext } from '../settings/settingsAvailability'
 
-/** Un film qui porte tout : zones, socles, armes au sol, poses, drapeaux, véhicules, vies, probabilité, plan des murs. */
+/** Un film qui porte tout : zones, socles, armes au sol, poses, drapeaux, véhicules, vies, probabilité. */
 export const FULL_FILM: FilmLayerAvailability = {
   zones: true,
-  placements: { drawable: true, unnamed: true, dropped: true },
+  placements: { drawable: true, dropped: true },
   weaponPads: true,
   groundWeapons: true,
   modeObjectives: true,
@@ -25,7 +25,7 @@ export const FULL_FILM: FilmLayerAvailability = {
 /** Un Assassin : ni zone, ni socle, ni objectif ; la visée et la traînée restent. */
 export const SLAYER_FILM: FilmLayerAvailability = {
   zones: false,
-  placements: { drawable: false, unnamed: false, dropped: false },
+  placements: { drawable: false, dropped: false },
   weaponPads: false,
   groundWeapons: false,
   modeObjectives: false,
@@ -50,13 +50,13 @@ export function makeSettingsContext(over: Partial<SettingsContext> = {}): Settin
   return {
     film: FULL_FILM,
     planFeedAvailable: true,
-    thinBarAvailable: false,
     backgroundOptions: ['plan', 'rendu', 'relief'],
     floor: 'ready',
+    floorFollowReady: true,
     orientationAvailable: true,
     soundAvailable: true,
     heatKillsAvailable: true,
-    feedFilters: ['tout', 'kills', 'objectives', 'pickups', 'vehicles', 'medals', 'assists'],
+    feedObjectives: true,
     ...over,
   }
 }

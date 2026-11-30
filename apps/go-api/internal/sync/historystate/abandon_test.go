@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/sync/historystate"
 	"levelup/go-api/internal/sync/syncmeta"
 )
@@ -115,7 +116,7 @@ func TestAddSkips_RenouvelleLAbandon_IntrouvableLeRendDefinitif(t *testing.T) {
 func TestReopen_RetireLaFinEtLEtat(t *testing.T) {
 	db := openMemDB(t, true)
 	ctx := context.Background()
-	historystate.MarkComplete(ctx, db, "gt")
+	historystate.MarkComplete(ctx, db, "gt", domain.HistoryLimit{})
 	historystate.SaveCursor(ctx, db, historystate.Cursor{Offset: 10, LastMatchID: "m-10"})
 	historystate.SaveStreak(ctx, db, historystate.Streak{Subject: "m-10", Attempts: 2})
 	historystate.NoteHole(ctx, db)
@@ -138,7 +139,7 @@ func TestReopen_RetireLaFinEtLEtat(t *testing.T) {
 		t.Error("le trou doit être effacé")
 	}
 	// Une fin rangée de nouveau prime.
-	historystate.MarkComplete(ctx, db, "gt")
+	historystate.MarkComplete(ctx, db, "gt", domain.HistoryLimit{})
 	if !mustComplete(t, ctx, db) {
 		t.Error("après un nouveau MarkComplete : Complete = faux, want vrai")
 	}

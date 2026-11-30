@@ -4,7 +4,7 @@
  * distinctes. Rien ici n'asserte.
  */
 import type { TacticalRaster } from '@/lib/api/types'
-import { parseReliefData, type ReliefFrame } from '@/lib/replay/relief'
+import { parseReliefData, quantizeCut, type ReliefFrame, type ReliefRenderRequest } from '@/lib/replay/relief'
 import { rawRelief, sceneCalibration } from '@/lib/replay/relief/reliefScene.testutil'
 
 /** Les données d'un relief de 40 x 10 pixels : trois blocs d'étages, ou aucun maillage. */
@@ -38,10 +38,23 @@ export function sidecarDuRelief(relief: boolean) {
   }
 }
 
-/** La frame qu'un calculateur rendrait : l'image teintée, aucun masque, des traits vides. */
-export function frameDuRelief(): ReliefFrame {
+/** La frame qu'un calculateur rendrait pour une coupe donnée (arrondie au quart d'unité, comme lui) : l'image teintée, aucun masque, des traits vides. */
+export function frameDuRelief(cut: number | null = null): ReliefFrame {
   const empty = { points: new Float32Array(0), offsets: new Uint32Array(1) }
-  return { width: 40, height: 10, cut: null, image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, walls: empty } }
+  return { width: 40, height: 10, cut: cut === null ? null : quantizeCut(cut), image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, walls: empty } }
+}
+
+const FRAMES_PAR_COUPE = new Map<number | null, ReliefFrame>()
+
+/** Ce que le calculateur rend à une demande : la frame de la coupe demandée, prête. La même frame d'un rendu à l'autre, comme le fait le vrai calculateur (une frame est un état). */
+export function rendreLaDemande(request: ReliefRenderRequest | null) {
+  const coupe = request?.cut == null ? null : quantizeCut(request.cut)
+  let frame = FRAMES_PAR_COUPE.get(coupe)
+  if (!frame) {
+    frame = frameDuRelief(coupe)
+    FRAMES_PAR_COUPE.set(coupe, frame)
+  }
+  return { status: 'ready' as const, info: { width: 40, height: 10, hasMesh: true }, frame, error: null }
 }
 
 /** Une toile de la taille du relief, que `ReliefCanvases` rendrait. */

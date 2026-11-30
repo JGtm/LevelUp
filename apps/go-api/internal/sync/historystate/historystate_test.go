@@ -45,7 +45,7 @@ func TestMarkComplete_PuisComplete(t *testing.T) {
 	db := openMemDB(t, true)
 	ctx := context.Background()
 
-	if !historystate.MarkComplete(ctx, db, "J900004") {
+	if !historystate.MarkComplete(ctx, db, "J900004", domain.HistoryLimit{}) {
 		t.Fatal("MarkComplete doit rendre vrai quand la clé est rangée")
 	}
 	if !mustComplete(t, ctx, db) {
@@ -58,7 +58,7 @@ func TestMarkComplete_PuisComplete(t *testing.T) {
 		t.Errorf("syncmeta.Get = (%q, %v, %v), attendu un horodatage", v, ok, err)
 	}
 	// Un second rangement met la clé à jour : une seule ligne.
-	if !historystate.MarkComplete(ctx, db, "J900004") {
+	if !historystate.MarkComplete(ctx, db, "J900004", domain.HistoryLimit{}) {
 		t.Fatal("second MarkComplete : attendu vrai")
 	}
 	var n int
@@ -70,7 +70,7 @@ func TestMarkComplete_PuisComplete(t *testing.T) {
 // mustComplete lit l'état de l'historique et échoue sur une erreur de lecture.
 func mustComplete(t *testing.T, ctx context.Context, db *sql.DB) bool {
 	t.Helper()
-	complete, err := historystate.Complete(ctx, db)
+	complete, err := historystate.Complete(ctx, db, domain.HistoryLimit{})
 	if err != nil {
 		t.Fatalf("Complete: %v", err)
 	}
@@ -81,17 +81,17 @@ func mustComplete(t *testing.T, ctx context.Context, db *sql.DB) bool {
 // jamais « complet » (D-25 : l'appelant ne rattrape pas, n'écrit rien et garde le joueur en attente).
 func TestComplete_LectureEnEchec_ErreurJamaisComplet(t *testing.T) {
 	ctx := context.Background()
-	if complete, err := historystate.Complete(ctx, openMemDB(t, false)); err == nil || complete {
+	if complete, err := historystate.Complete(ctx, openMemDB(t, false), domain.HistoryLimit{}); err == nil || complete {
 		t.Errorf("lecture en échec : (%v, %v), attendu (faux, erreur)", complete, err)
 	}
-	complete, err := historystate.Complete(ctx, nil)
+	complete, err := historystate.Complete(ctx, nil, domain.HistoryLimit{})
 	if !errors.Is(err, historystate.ErrNoPlayerDB) || complete {
 		t.Errorf("sans base : (%v, %v), attendu (faux, ErrNoPlayerDB)", complete, err)
 	}
 	// Poignée fermée (« sql: database is closed », constaté au rejeu du journal) : même règle.
 	closed := openMemDB(t, true)
 	_ = closed.Close()
-	if complete, err := historystate.Complete(ctx, closed); err == nil || complete {
+	if complete, err := historystate.Complete(ctx, closed, domain.HistoryLimit{}); err == nil || complete {
 		t.Errorf("poignée fermée : (%v, %v), attendu (faux, erreur)", complete, err)
 	}
 }
@@ -99,10 +99,10 @@ func TestComplete_LectureEnEchec_ErreurJamaisComplet(t *testing.T) {
 // Écriture impossible : rendu faux (la passe reste « en attente »), sans panic.
 func TestMarkComplete_EcritureEnEchec_RendFaux(t *testing.T) {
 	ctx := context.Background()
-	if historystate.MarkComplete(ctx, openMemDB(t, false), "J900004") {
+	if historystate.MarkComplete(ctx, openMemDB(t, false), "J900004", domain.HistoryLimit{}) {
 		t.Error("table absente : MarkComplete doit rendre faux")
 	}
-	if historystate.MarkComplete(ctx, nil, "J900004") {
+	if historystate.MarkComplete(ctx, nil, "J900004", domain.HistoryLimit{}) {
 		t.Error("sans base : MarkComplete doit rendre faux")
 	}
 }

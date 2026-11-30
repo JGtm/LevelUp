@@ -5,7 +5,7 @@
  * d'Oddball et la couronne VIP — mais sur leur MARQUEUR, au milieu des traces. La colonne des
  * fiches, elle, ne disait rien : on lisait « qui est vivant », jamais « qui tient l'objet qui
  * décide de la manche ». Ce module répond à cette question, et lui seule ; l'habillage
- * (filigrane, encre) vit dans `ReplayObjectiveMark.tsx`, la phrase d'infobulle dans
+ * (l'icône de sa cellule) vit dans `ReplayCardKit.tsx`, la phrase d'infobulle dans
  * `playerCardFx.titleOf`.
  *
  * DEUX RÉGIMES, PARCE QUE LA DONNÉE EN A DEUX (décision utilisateur du 2026-08-29) :

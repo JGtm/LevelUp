@@ -11,6 +11,7 @@ import { REPLAY_TEXT, type ReplayLocale } from '../../i18n/i18n'
 import { formatCount, formatDuration, formatPercent } from '../../model/ficheFormat'
 import type { GesturesView } from '../../model/playerInstantView'
 import type { PlayerMatchTotals } from '../../model/playerMatchTotals'
+import { FicheDegats } from './FicheDegats'
 import { EstimateCapsule, FicheEmpty, FicheRow, FicheRows, FicheSection, Note } from './ficheParts'
 
 export function FicheTotaux({ totals, locale }: { totals: PlayerMatchTotals | null; locale: ReplayLocale }) {
@@ -37,11 +38,7 @@ export function FicheTotaux({ totals, locale }: { totals: PlayerMatchTotals | nu
             )}
           </FicheRow>
         )}
-        {damage && (
-          <FicheRow label={t.damageDealtTaken}>
-            {count(damage.dealt)} / {count(damage.taken)}
-          </FicheRow>
-        )}
+        {damage && <FicheDegats dealt={damage.dealt} taken={damage.taken} locale={locale} />}
         {totals.score !== null && <FicheRow label={t.score}>{count(totals.score)}</FicheRow>}
         {totals.headshotKills !== null && <FicheRow label={t.headshotKills}>{count(totals.headshotKills)}</FicheRow>}
       </FicheRows>

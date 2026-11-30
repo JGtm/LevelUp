@@ -282,6 +282,37 @@ func TestReplayHighlightEventsForMatches_HealedNoFilmAnomaly(t *testing.T) {
 	}
 }
 
+// Rejouer un match dont les événements sont déjà tous au registre n'insère rien : le statut dit que le match
+// était rempli, pas que le film manque.
+func TestReplayHighlightEventsForMatches_MatchDejaRempli(t *testing.T) {
+	db := openReplayShared(t)
+	insertReplayMatch(t, db, "rempli", true, true)
+	mock := &mockHaloClient{
+		highlightChunkByMatch: map[string]highlightChunkResponse{
+			"rempli": {data: loadV41Fixture(t), version: 41, found: true},
+		},
+	}
+	ids := []string{"rempli"}
+
+	premier, err := ReplayHighlightEventsForMatches(context.Background(), mock, db, ids, nil)
+	if err != nil || premier.Healed != 1 {
+		t.Fatalf("première passe : err=%v Healed=%d, attendu 1", err, premier.Healed)
+	}
+
+	var statuts []string
+	progress := func(_, _ int, _, status string) { statuts = append(statuts, status) }
+	second, err := ReplayHighlightEventsForMatches(context.Background(), mock, db, ids, progress)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.AlreadyFilled != 1 || second.NoFilm != 0 || second.Healed != 0 || second.EventsInserted != 0 {
+		t.Errorf("seconde passe : %+v, attendu 1 AlreadyFilled et aucun NoFilm", second)
+	}
+	if len(statuts) != 1 || statuts[0] != replayStatusAlreadyFilled {
+		t.Errorf("statut = %v, attendu [%s]", statuts, replayStatusAlreadyFilled)
+	}
+}
+
 func TestReplayHighlightEventsForMatches_ProgressCallback(t *testing.T) {
 	db := openReplayShared(t)
 	for _, id := range []string{"a", "b", "c"} {

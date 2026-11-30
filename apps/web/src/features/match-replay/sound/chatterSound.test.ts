@@ -5,7 +5,7 @@ import { chatterVoiceEvents } from './chatterSound'
 import { withChatterVoices } from './exportSoundFamilies'
 
 function line(frame: number, voice: string | null): ChatterLine {
-  return { key: `k${frame}`, frame, xuid: 'A', sound: 's', family: 'enemy', text: 't', voice, count: 1 }
+  return { key: `k${frame}`, frame, xuid: 'A', sound: 's', family: 'enemy', text: 't', voice }
 }
 
 describe('chatterVoiceEvents', () => {

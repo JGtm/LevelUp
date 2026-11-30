@@ -37,8 +37,6 @@ const PERIMETRE = ['components', 'lib', 'features'] as const
 const EXEMPTIONS: Record<string, string> = {
   'features/asset-drawer/AssetDockedPanel.tsx':
     "2026-11-17 : Échap est lu par le gestionnaire clavier du volet lui-même et ne ferme que le volet ; un écouteur de document le ferait réagir hors du volet.",
-  'features/tactical/TacticalAnalysisView.tsx':
-    "2026-11-17 : deux Échap en pile avec condition (refermer la mort choisie, puis écarter la zone), ignorés quand la frappe est déjà traitée ou vient d'un champ de saisie.",
   'features/tactical/TacticalPlanTueurs.tsx':
     "2026-11-17 : appui sur la toile capté pour distinguer un clic d'un glisser ; aucune couche ne se ferme.",
   'features/squad/SquadFocusStrip.tsx':

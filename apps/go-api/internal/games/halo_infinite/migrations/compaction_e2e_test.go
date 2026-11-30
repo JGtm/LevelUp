@@ -6,7 +6,7 @@
 //
 // Ce qui est verrouillé ici, table par table : passes multiples, match à une seule passe, passe
 // la plus récente dont le nom trie AVANT l'ancienne (l'arbitre est l'horloge, pas le nom), table
-// vide (`match_weapon_hit_distance`), doublon À L'INTÉRIEUR de la passe retenue que la vue de
+// vide (cas de la mécanique, compaction_test.go du paquet migration : le registre n'a plus de table vide), doublon À L'INTÉRIEUR de la passe retenue que la vue de
 // `kill_positions` écarte (gardé : DC.2), joueurs d'usage qui suivent la passe de leur film,
 // dernière ligne par clé (`match_bomb_stats`). Puis : sortie de chaque vue identique à l'octet
 // (lecture ordonnée complète), DDL des tables, index, vues, contraintes et séquences identiques,
@@ -156,8 +156,7 @@ func semerPasse(t *testing.T, db *sql.DB, table string, cols []colonne, p passeS
 	}
 }
 
-// semerTout : les passes de chaque table du registre sauf `match_weapon_hit_distance` (laissée
-// vide), plus un doublon (killer_xuid, time_ms) dans la passe retenue de m1 pour kill_positions.
+// semerTout : les passes de chaque table du registre, plus un doublon (killer_xuid, time_ms) dans la passe retenue de m1 pour kill_positions.
 func semerTout(t *testing.T, db *sql.DB) {
 	t.Helper()
 	for table := range colonneDePasse {
@@ -281,19 +280,13 @@ func TestCompaction_SchemaReel_BoutABout(t *testing.T) {
 }
 
 // verifierRapport : chaque table semée a 13 brutes (14 pour kill_positions, 6 pour les films) et
-// garde 7 (8, 3) ; la table vide est déjà compacte.
+// garde 7 (8, 3).
 func verifierRapport(t *testing.T, rs []migration.CompactionTable, statut string) {
 	t.Helper()
-	if len(rs) != len(colonneDePasse)+1 {
-		t.Fatalf("%d tables au rapport, attendu %d", len(rs), len(colonneDePasse)+1)
+	if len(rs) != len(colonneDePasse) {
+		t.Fatalf("%d tables au rapport, attendu %d", len(rs), len(colonneDePasse))
 	}
 	for _, r := range rs {
-		if r.Table == "match_weapon_hit_distance" {
-			if r.Status != migration.CompactionDejaCompacte || r.Raw != 0 {
-				t.Fatalf("table vide : %+v", r)
-			}
-			continue
-		}
 		raw, kept, latest := int64(13), int64(7), int64(7)
 		switch r.Table {
 		case tableKillPositions:

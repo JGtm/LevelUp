@@ -394,6 +394,11 @@ type ReplayDocument struct {
 	// index. Absente hors des modes à zones, et quand l'appelant n'a fourni aucun catalogue de
 	// carte — `coverage.zones` distingue les deux silences.
 	ZoneStates []ZoneState `json:"zoneStates,omitempty"`
+	// ZoneMarkers est L'ETAT DE CHAQUE MARQUEUR D'ECRAN DES ZONES : la lettre, l'equipe qui tient l'objet et
+	// l'equipe qui capture, dans le temps (forme et limites : document_zone_markers.go). Sans lien a une zone du
+	// catalogue : le film n'en porte aucun. Absente hors des modes a zones, et quand le film ne porte aucun
+	// marqueur de zone — `coverage.zones.markers` distingue les silences.
+	ZoneMarkers []ZoneMarker `json:"zoneMarkers,omitempty"`
 	// VipCrown est LES PERIODES DE PORT DE LA COURONNE VIP, en intervalles de frames nommes par le
 	// xuid du VIP (forme, sources et garde de mode : document_vip_crown.go). La couronne est a la
 	// position de son porteur — le client la pose sur sa piste. Absente hors VIP —

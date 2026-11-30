@@ -26,7 +26,6 @@ import type { Antagonists } from '@/lib/antagonists/antagonists'
 import type { MatchScoreboardRow } from '@/lib/api/types'
 
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
-import { isWallPlanDrawn } from '@/lib/replay/mapBackgroundVariant'
 import { useReliefInks } from '@/lib/replay/useReliefInks'
 
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
@@ -80,6 +79,7 @@ import { useReplayCapture } from '../export/useReplayCapture'
 import { useReplayClock } from '../hooks/useReplayClock'
 import { useReplayPlayback } from '../hooks/useReplayPlayback'
 import { useReplayStaticLayers } from '../layers/useReplayStaticLayers'
+import { useSceneLayers } from '../layers/useSceneLayers'
 import { useReplaySettings } from '../settings/useReplaySettings'
 import { useReplayOrientation } from '../settings/useReplayOrientation'
 import { useReplaySound } from '../sound/useReplaySound'
@@ -228,7 +228,7 @@ interface ReplayCanvasProps {
   /** Le match affiché : il désigne la probabilité de réapparition à charger. Absents = pas de calque. */
   playerSlug?: string
   matchId?: string
-  /** LA BARRE DE LECTURE, fournie par le cadre : rendue sous le bloc, dans la colonne que mesure `useReplayViewport`. */
+  /** LA BARRE DE LECTURE, fournie par le cadre : rendue sous le bloc au Standard (dans la colonne que mesure `useReplayViewport`), sur le bas du plan au Cinéma. */
   transport: ReplayCommandsRender
   /** CE QUI SE POSE DANS LE BLOC, après la légende (commande de zoom, fil, commutateur de vue) ; absent = rien. */
   blockOverlays?: ReplayCommandsRender
@@ -272,7 +272,7 @@ export function ReplayCanvas({
   const orientation = useReplayOrientation(mapId)
   const {
     showAim, showZones, showTrail, showHeatmap, heatmapMode, heatmapSpan,
-    showShotFx, showKillFx, showPlacements, showUnnamedPlacements, showDroppedPlacements,
+    showShotFx, showKillFx, showPlacements, showDroppedPlacements,
     showWeaponPads, showGroundWeapons, showGroundWeaponsSpecialOnly, showGroundWeaponsStarting, showModeObjectives, showFlagCarries, showVipCrown, showSkullCarrier, showBombCarrier, showVehicles, backgroundStyle, speed: multiplier,
     markerColors,
   } = settings
@@ -289,7 +289,7 @@ export function ReplayCanvas({
   const {
     teamColorOf, geometry: geometryColor, shot: shotColor, grenade: grenadeColor, neutral: neutralInk, pad: padInk,
     floor: floorStyle, fx: fxInk, grapple: grappleInk, labelStroke, scrim, self: selfInk, markerOutline, wall: wallInk, rift: riftInk, shroud: shroudInk, mark: markInk,
-    zone: zoneInk, wallPlan: wallPlanInk, onScrim, bubble: bubbleInk,
+    zone: zoneInk, onScrim, bubble: bubbleInk,
   } = useReplayInks(paletteVersion)
   // Les deux encres du fond Relief (teinte de base, liseré), les mêmes que celles de la Tactique et d'« Occupation du terrain ».
   const reliefInk = useReliefInks()
@@ -325,8 +325,6 @@ export function ReplayCanvas({
   })
   const mapImage = relief.background
   const followStep = relief.followStep // le pas de « Suivre le joueur ouvert » : appelé par `draw`, à chaque image lue
-  // Les murs sont DÉJÀ dans l'image plan : posé le fond plan, le calque des murs se retire (et n'est pas cuit).
-  const wallPlanOn = isWallPlanDrawn(mapImage?.variante ?? 'rendu')
   const { shownAtSlot, shownProjectile, shown: focusShown, openPlayer } = useReplayPlayerFocus({ doc, focus: playerFocus, hidden: hiddenPlayers, followPlayer: cameraFollow.player, frameRef, zoom, turns })
 
   // Une couleur de série PAR grande zone : la rotation de teinte du POC, en tokens.
@@ -379,7 +377,7 @@ export function ReplayCanvas({
   // LA MISE EN VALEUR D'UNE ÉLIMINATION (clic sur une ligne de frag) : demande lue au magasin, deux
   // calques tout en haut de la scène, et le nom du pion qui lui cède la place (cf. le hook).
   const killFocus = useReplayKillFocus({
-    doc, view: canvasView, store: playbackStore, scrimInk: scrim, labelInk: labelStroke,
+    doc, view: canvasView, store: playbackStore, scrimInk: scrim, plateInk: bubbleInk,
     seatedOfXuid, colorOfXuid, nameOfXuid, reducedMotion, shownAtSlot, redraw,
   })
   // LES TITRES D'ANTAGONISTE du point de vue, devant le nom des deux joueurs qui les tiennent (cf. le hook).
@@ -388,15 +386,13 @@ export function ReplayCanvas({
   // LES CALQUES STATIQUES (sol, zones nommées, chaleur, objectifs), cuits hors écran et
   // recopiés par la boucle : quatre effets qui partageaient la même amorce et recopiaient
   // chacun le cadrage — ils vivent dans useReplayStaticLayers, qui lit `canvasView`.
-  const { wallPlanRef, reliefLinesRef, zonesRef, heatRef, objectivesRef, cookedRef } = useReplayStaticLayers({
+  const { reliefLinesRef, zonesRef, heatRef, objectivesRef, cookedRef } = useReplayStaticLayers({
     view: canvasView,
     redraw,
     frozen: drag.dragging,
     follow: cameraFollow.player !== null,
     zones: { zones: calloutZones, bigColors: zoneColors, fineInk: floorStyle.edge, locale, plan: planDuFond },
     heat: { grid: heat.grid, ramp: heat.ramp },
-    // Éteint, le plan n'est pas cuit : rien à recuire au zoom ni à l'orientation pour un calque invisible.
-    wallPlan: { plan: wallPlanOn ? (mapImage?.plan ?? null) : null, ink: wallPlanInk },
     reliefLines: relief.linesLayer,
     objectives: { elements: zones.staticElements, colorOfTeam: zones.colorOfTeam, neutralOutline: zoneInk.outline, z: zRange },
   })
@@ -431,8 +427,7 @@ export function ReplayCanvas({
   const vehicles = useReplayVehicles({
     doc, view: canvasView, enabled: showVehicles, locale, showNames: true, showAim, colorOfSlot,
     colorOfXuid, nameOfSlot, nameOfXuid,
-    offscreenLabelOf: (name, meters) => REPLAY_TEXT[locale].offscreenMarkerFmt(name, meters),
-    offscreenGroupLabelOf: (n, meters) => REPLAY_TEXT[locale].offscreenGroupMarkerFmt(n, meters),
+    offscreenLabelOf: REPLAY_TEXT[locale].offscreenMarkerFmt, offscreenGroupLabelOf: REPLAY_TEXT[locale].offscreenGroupMarkerFmt, // stables par langue : une lambda ici changerait la scène à chaque rendu
     neutralInk, mapElementInk: zoneInk.fill, labelStroke, markInk, explosionInk: fxInk, reducedMotion, redraw, frameRef, shown: focusShown, antagonists: antagonistMarks,
   }) // schéma 39 ; prédicat embarqué C7 ; cône du conducteur + nom ET couleur par xuid (2026-09-02) ; explosion de destruction (2026-09-03, en avance de phase).
   // LES TRACES DES VIES (apparitions, morts, tueurs) : marques bâties une fois, filtre qui / quand des réglages.
@@ -443,20 +438,19 @@ export function ReplayCanvas({
   // LES RÉPLIQUES DES SPARTANS : bulles et icônes de voix sur le joueur qui parle (familles, fréquence et masquage lus dans le hook).
   const chatter = useReplayChatter({
     doc, locale, view: canvasView, showBubbles: settings.showBubbles, showIcon: settings.showIcon, ink: bubbleInk,
-    fallbackColor: neutralInk, identity: { colorOfXuid }, shownAuthor: focusShown?.author, reducedMotion,
+    fallbackColor: neutralInk, identity: { colorOfXuid }, shownAuthor: focusShown?.author, reducedMotion, speed: multiplier,
   })
   // LA PROBABILITÉ DE RÉAPPARITION d'un joueur mort : chargée dès que la carte a des zones (la réponse décide de l'interrupteur), teinte sous les pions et repères au-dessus.
   const respawnForecast = useReplayRespawnForecast({
     doc, view: canvasView, enabled: settings.showRespawnForecast, draw: settings.respawnForecastDraw, playerSlug, matchId, locale, callouts: calloutZones,
     clipMask: usePlanClipMask(planDuFond), // la teinte est rognée au plan, comme les zones nommées
-    identity: { colorOfXuid, nameOfXuid }, ink: { scrim, onScrim, labelStroke, neutral: neutralInk }, shownAuthor: focusShown?.author,
+    identity: { colorOfXuid, nameOfXuid }, ink: { scrim, onScrim, labelStroke, neutral: neutralInk, plate: bubbleInk }, shownAuthor: focusShown?.author,
   })
   // LES POSES D'ÉQUIPEMENT (schéma 10) : comptes, axe de temps, bascules et survol dans un
   // seul hook (useReplayPlacements). Les LÂCHÉS DE PUISSANCE suivent leur bascule, et rien
   // d'autre — plus de garde de mode par-dessus (2026-08-20).
   const placements = useReplayPlacements({
     doc, view: canvasView, frameRef, enabled: showPlacements,
-    showUnnamed: showUnnamedPlacements,
     showDropped: showDroppedPlacements,
     focusFilter: focusShown,
   })
@@ -490,6 +484,10 @@ export function ReplayCanvas({
    * TOUT CE QUI DÉPEND DE L'IMAGE arrive en argument du peintre : la scène ne se recalcule que
    * quand les données, le cadrage ou le thème changent.
    */
+  const sceneLayers = useSceneLayers({
+    weaponPads, groundWeapons, vehicles, abilityFx, grenadeRest, flags, objectiveObjects,
+    vipCrown, skullCarrier, bombCarrier, bombBlast, killFocus, lives, respawnForecast, chatter,
+  })
   const scene = useMemo<ReplaySceneInputs>(
     () => ({
       doc,
@@ -499,13 +497,13 @@ export function ReplayCanvas({
       size: { width: renderWidth, height: viewH },
       zRange,
       background: mapImage,
-      cooked: { origin: cookedRef, wallPlan: wallPlanRef, reliefLines: reliefLinesRef, zones: zonesRef, heat: heatRef, objectives: objectivesRef },
+      cooked: { origin: cookedRef, reliefLines: reliefLinesRef, zones: zonesRef, heat: heatRef, objectives: objectivesRef },
       timing,
       eventHoldFrames,
       shotHoldFrames,
       show: {
         zones: showZones, shotFx: showShotFx, placements: showPlacements, killFx: showKillFx,
-        modeObjectives: showModeObjectives, wallPlan: wallPlanOn, aim: showAim, trail: showTrail,
+        modeObjectives: showModeObjectives, aim: showAim, trail: showTrail,
       },
       ink: {
         geometry: geometryColor, grenade: grenadeColor, shot: shotColor, fx: fxInk, floorEdge: floorStyle.edge,
@@ -522,24 +520,20 @@ export function ReplayCanvas({
       },
       // Le TRACÉ seul, jamais l'objet `hover` d'un hook : il change à chaque mouvement de pointeur,
       // et le mettre ici ferait recuire `draw` (donc toute la scène) pour une infobulle.
-      layers: {
-        weaponPads, groundWeapons, vehicles, abilityFx, grenadeRest, flags, objectiveObjects,
-        vipCrown, skullCarrier, bombCarrier, bombBlast, killFocus, lives, respawnForecast, chatter,
-      },
+      layers: sceneLayers,
     }),
     [
       doc, locale, reducedMotion, canvasView, renderWidth, viewH, zRange, mapImage,
       // Refs STABLES : la règle de dépendances ne le sait pas d'un hook maison.
-      cookedRef, wallPlanRef, reliefLinesRef, zonesRef, heatRef, objectivesRef,
+      cookedRef, reliefLinesRef, zonesRef, heatRef, objectivesRef,
       timing, eventHoldFrames, shotHoldFrames,
-      showZones, showShotFx, showPlacements, showKillFx, showModeObjectives, wallPlanOn, showAim, showTrail,
+      showZones, showShotFx, showPlacements, showKillFx, showModeObjectives, showAim, showTrail,
       geometryColor, grenadeColor, shotColor, fxInk, floorStyle.edge, wallInk, riftInk, shroudInk, selfInk, labelStroke, markerOutline,
       colorOfSlot, colorOfSlotOrLast, markOfSlot, nameOfSlot,
       campOfSlot, seatedAtSlot, shownAtSlot, shownProjectile, focusShown, openPlayer, antagonistMarks,
       shotFx, fireMarks, killFx, objectivePulses, zones,
       placements.all, placements.windowTime, placements.toggles, placements.rift, placements.counts.drawable,
-      weaponPads, groundWeapons, vehicles, abilityFx, grenadeRest, flags, objectiveObjects,
-      vipCrown, skullCarrier, bombCarrier, bombBlast, killFocus, lives, respawnForecast, chatter,
+      sceneLayers,
     ],
   )
 
@@ -598,8 +592,6 @@ export function ReplayCanvas({
       zoneCount: calloutZones.length, placements, weaponPads, groundWeapons, objectiveCount: mapObjectives.length, flags, vipCrown, skullCarrier,
       bombCarrier, vehicles, lives: lives.available, respawnForecast, chatter: chatter.available,
     }),
-    // LA BARRE FINE : l'option du panneau n'existe qu'où la barre peut se poser sur le plan (Cinéma).
-    thinBarAvailable: barPlacement(frameControl.frame, true) === 'overlay',
   })
   // CE QUI SORT DU REJEU (image, vidéo) vit dans useReplayCapture : le canvas prête sa TOILE, son
   // HORLOGE et sa lecture. `play` reçoit `togglePlay` — appelé sur une PAUSE seule, il vaut lecture.
@@ -611,10 +603,10 @@ export function ReplayCanvas({
 
   const commands = useReplayTransportCommands({
     playback, settings, clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow,
-    planFeedShown, thinBar: settings.thinBarAtFullFrame,
+    planFeedShown,
   })
-  // LA BARRE SUR LE PLAN (Cinéma, préférence allumée) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
-  const placement = barPlacement(frameControl.frame, settings.thinBarAtFullFrame)
+  // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
+  const placement = barPlacement(frameControl.frame)
   const barOverlay = placement === 'overlay'
 
   return (

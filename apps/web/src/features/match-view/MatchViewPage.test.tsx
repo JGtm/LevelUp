@@ -67,7 +67,10 @@ vi.mock('./MatchHeader', () => ({
   MatchBreadcrumb: () => <div data-testid="breadcrumb" />,
   MatchNavigationBar: () => <div data-testid="navbar" />,
   MatchHeaderCard: () => <div data-testid="header-card" />,
+  MatchNavInline: () => <div data-testid="nav-inline" />,
+  MatchFoldedBar: () => <div data-testid="folded-bar" />,
 }))
+vi.mock('./useMatchNavigation', () => ({ useMatchNavigation: () => null }))
 vi.mock('./MatchStatCards', () => ({
   MatchSummaryCardsSection: () => <div data-testid="summary-cards" />,
 }))
@@ -186,8 +189,10 @@ describe('MatchViewPage — zone de messages unique', () => {
     const zones = screen.getAllByTestId('match-notices')
     expect(zones).toHaveLength(1)
     const header = screen.getByTestId('header-card')
-    const navbar = screen.getByTestId('navbar')
-    const onglets = screen.getByRole('button', { name: MATCH_VIEW_TEXT.fr.tabGeneral })
+    // Depuis le 2026-11-29 la navigation entre matchs est sur la ligne du fil d'Ariane (emplacement `action`)
+    // et les onglets sont des `tab` : l'ordre vérifié est le même, sur les nouveaux repères.
+    const navbar = screen.getByTestId('breadcrumb')
+    const onglets = screen.getByRole('tab', { name: MATCH_VIEW_TEXT.fr.tabGeneral })
     expect(header.compareDocumentPosition(zones[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(zones[0].compareDocumentPosition(onglets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Plus rien au-dessus de la barre de navigation.

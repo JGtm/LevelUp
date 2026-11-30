@@ -2,7 +2,7 @@
  * Tests — useFeedView : la liste du fil vue à l'instant lu, lue à l'identique par tout affichage.
  *
  * Ce qu'ils protègent : la coupe à l'instant lu (la plus récente en tête), les lignes d'événement du
- * document, le filtre (appliqué, retenu, replié sur Tout quand il n'est pas proposé), la ligne choisie
+ * document, les cases du fil (cochées, retenues, partagées, Répliques = « Lignes dans le fil »), la ligne choisie
  * du magasin de lecture et le geste de clic (nul en lecture seule).
  */
 import { act, renderHook } from '@testing-library/react'
@@ -13,7 +13,7 @@ import { filmAllegianceOf } from '@/lib/replay/filmAllegiance'
 
 import { buildFeedEntries } from '../model/killFeedLogic'
 import { createPlaybackStore } from '../model/playbackStore'
-import { FEED_FILTER_KEY } from '../settings/replayPreferences'
+import { FEED_CATEGORY_KEYS } from '../settings/replayPreferences'
 import { testReplayDoc } from '../test/testDoc'
 import { useFeedView, type FeedViewInput } from './useFeedView'
 
@@ -53,13 +53,13 @@ function vue(over: Partial<FeedViewInput> = {}) {
   )
 }
 
-beforeEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
-afterEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
+beforeEach(() => window.localStorage.clear())
+afterEach(() => window.localStorage.clear())
 
 describe('la liste', () => {
   it('rend les éliminations ET les lignes d’événement du document, la plus récente en tête', () => {
     const { result } = vue()
-    expect(result.current.filter).toBe('tout')
+    expect(result.current.summary).toEqual({ kind: 'all' })
     expect(result.current.lines.map((l) => l.replayMs)).toEqual([9_000, 6_000, 2_050])
     expect(result.current.lines[1].event).toBeTruthy()
   })
@@ -90,31 +90,50 @@ describe('la liste', () => {
   })
 })
 
-describe('le filtre', () => {
-  it('le geste change la liste, la retient dans le navigateur et propose ses options', () => {
+describe('les cases du fil', () => {
+  it('décocher une case change la liste, la retient dans le navigateur et propose toutes les cases', () => {
     const { result } = vue()
     expect(result.current.options.map((o) => o.id)).toContain('kills')
-    act(() => result.current.chooseFilter('kills'))
-    expect(result.current.filter).toBe('kills')
+    act(() => result.current.toggleCategory('objectives'))
+    expect(result.current.categories.objectives).toBe(false)
     expect(result.current.lines.map((l) => l.replayMs)).toEqual([9_000, 2_050])
-    expect(window.localStorage.getItem(FEED_FILTER_KEY)).toBe('kills')
+    expect(window.localStorage.getItem(FEED_CATEGORY_KEYS.objectives)).toBe('false')
+    expect(result.current.summary).toEqual({ kind: 'some', on: 5, total: 6 })
   })
 
-  it('un filtre retenu mais non proposé pour ce match se replie sur Tout, sans réécrire la préférence', () => {
-    // Objectifs n'est proposé que si le match a une ligne d'objectif : sans document, il n'y en a aucune.
-    window.localStorage.setItem(FEED_FILTER_KEY, 'objectives')
+  it('plusieurs cases à la fois : « Tout » et « Aucune » écrivent toutes les cases proposées', () => {
+    const { result } = vue()
+    act(() => result.current.setAllCategories(false))
+    expect(result.current.lines).toEqual([])
+    expect(result.current.noneChecked).toBe(true)
+    act(() => result.current.setAllCategories(true))
+    expect(result.current.summary).toEqual({ kind: 'all' })
+    expect(result.current.lines).toHaveLength(3)
+  })
+
+  it('une case retenue pour une catégorie que le match n’a pas ne compte pas dans le titre et ne retire rien', () => {
+    // Objectifs n’est proposé que si le match a une ligne d’objectif : sans document, il n’y en a aucune.
+    window.localStorage.setItem(FEED_CATEGORY_KEYS.objectives, 'false')
     const { result } = vue({ doc: null })
-    expect(result.current.filter).toBe('tout')
-    expect(result.current.options.map((o) => o.id)).not.toContain('objectives')
-    expect(window.localStorage.getItem(FEED_FILTER_KEY)).toBe('objectives')
+    expect(result.current.options.find((o) => o.id === 'objectives')?.available).toBe(false)
+    expect(result.current.summary).toEqual({ kind: 'all' })
+    expect(result.current.lines.map((l) => l.replayMs)).toEqual([9_000, 2_050])
+    expect(window.localStorage.getItem(FEED_CATEGORY_KEYS.objectives)).toBe('false')
   })
 
-  it('matchHasNone : vrai seulement quand le filtre n’a aucune ligne dans tout le match', () => {
+  it('matchHasNone : vrai seulement quand les cases cochées n’ont aucune ligne dans tout le match', () => {
     const plein = vue({ nowMs: 0 })
     expect(plein.result.current.lines).toEqual([])
     expect(plein.result.current.matchHasNone).toBe(false)
     const vide = vue({ entries: [], doc: null })
     expect(vide.result.current.matchHasNone).toBe(true)
+  })
+
+  it('« Répliques » est le réglage « Lignes dans le fil » : le décocher écrit la même clé', () => {
+    const { result } = vue()
+    act(() => result.current.toggleCategory('replies'))
+    expect(window.localStorage.getItem('replay-show-chatter-feed')).toBe('false')
+    expect(result.current.categories.replies).toBe(false)
   })
 })
 

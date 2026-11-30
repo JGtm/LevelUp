@@ -101,9 +101,9 @@ func insertTestMatch(t *testing.T, db *sql.DB, matchID, xuid string, start time.
 	if _, err := db.Exec(`
 		INSERT INTO match_registry (
 			match_id, start_time, end_time, start_time_utc, end_time_utc,
-			mode_category, duration_seconds, playable_duration_seconds,
+			mode_category, duration_seconds,
 			first_sync_by, first_sync_at, last_updated_at, created_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, 'Other', 600, 600, 'test', ?, ?, ?, ?)`,
+		) VALUES (?, ?, ?, ?, ?, 'Other', 600, 'test', ?, ?, ?, ?)`,
 		matchID, start, start.Add(10*time.Minute), start.UTC(), start.UTC().Add(10*time.Minute),
 		time.Now().UTC(), time.Now().UTC(), time.Now().UTC(), time.Now().UTC(),
 	); err != nil {

@@ -106,6 +106,9 @@ type rowFormatters struct {
 	// par requête (un listing de dossier) et consulté en O(1) par ligne. Vide → aucune
 	// ligne ne porte de rejeu, ce qui est l'état d'un titre sans film cuit.
 	replays port.ReplayAvailability
+	// mapThumb : résolveur d'URL de vignette de carte (capability `map.derived_images`). Nil -> aucune
+	// vignette sur les lignes.
+	mapThumb domain.MapThumbURLFunc
 }
 
 // skillRankImageURLFor résout l'image du badge de palier d'une ligne brute via le
@@ -234,6 +237,7 @@ func enrichRow(r domain.MatchHistoryRawRow, mapWR map[string][2]int, fmts rowFor
 		MapUI:                    ptrStr(mapU),
 		ModeUI:                   modeUI,
 		PlaylistLabel:            ptrStr(playlist),
+		MapThumbURL:              fmts.mapThumb.Ptr(derefString(r.MapID)),
 		TeamMMR:                  r.TeamMMR,
 		EnemyMMR:                 r.EnemyMMR,
 		DeltaMMR:                 deltaMMR,

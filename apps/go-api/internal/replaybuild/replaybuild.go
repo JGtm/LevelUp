@@ -255,7 +255,7 @@ func (b *Builder) BuildBytes(ctx context.Context, matchID string, mapNames []str
 	if err != nil {
 		return Built{}, err
 	}
-	stats := assemblerFilmStats(ctx, matchID, src.statborg, facts, src.deaths)
+	stats := assemblerFilmStats(ctx, matchID, src, facts)
 	b.observe("score", stats.score)
 	b.observe("objectives", stats.objectives)
 	b.observe("vip", stats.vip)

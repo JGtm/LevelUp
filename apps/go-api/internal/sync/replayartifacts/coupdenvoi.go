@@ -181,7 +181,7 @@ func persisterCoupsDEnvoi(ctx context.Context, d Deps, b *bilanDerivations, db *
 			aJour++
 		}
 	}
-	ecrits, echecs := kickoff.Persist(ctx, db, d.TitleSlug, plans)
+	ecrits, echecs := kickoff.PersistMarked(ctx, db, d.TitleSlug, plans)
 	for _, id := range echecs {
 		b.echec(id)
 	}

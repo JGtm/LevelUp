@@ -191,6 +191,7 @@ const agnosticKeys = new Set<string>([
   'dataStatus', // sauvegarde et mémoire du processus : état du poste, indépendant du titre
   'syncCycle', // cycle de synchronisation : un seul pour tous les joueurs et titres suivis
   'historySyncStatus', // état de l'historique de TOUS les titres suivis d'un joueur : cross-titre par nature
+  'historySyncStatusOfPlayer', // préfixe d'invalidation du précédent : cross-titre de même
   'replayRegen', // régénération des rejeux : état du poste, tous titres confondus
   'desktopResources', // paquet de ressources de l'application : état du poste, tous titres confondus
   'siteImport', // import depuis le site : une instance, tous titres confondus

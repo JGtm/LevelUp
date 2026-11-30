@@ -232,7 +232,7 @@ describe('ReplayKillFeed — le fil sur le référentiel des pistes (document fo
     frameIntervalMs: 100,
     tracks: [
       { slot: 2, team: -1, xuid: 'foe', points: [{ t: 0, x: 0, y: 0 }], startFrame: 0, endFrame: 20 },
-      { slot: 2, team: -1, xuid: 'foe', points: [{ t: 40, x: 0, y: 0 }], startFrame: 40, endFrame: 80 },
+      { slot: 2, team: -1, xuid: 'foe', points: [{ t: 40, x: 0, y: 0 }], startFrame: 40, endFrame: 80, endReason: 'released', releaseFrame: 81 },
     ],
   }
   const doc = testReplayDoc(docSpec)
@@ -356,7 +356,7 @@ describe('ReplayKillFeed — aucune ligne ne porte de liseré gauche', () => {
       frameIntervalMs: 100,
       tracks: [
         { slot: 2, team: -1, xuid: 'foe', points: [{ t: 0, x: 0, y: 0 }], startFrame: 0, endFrame: 20 },
-        { slot: 2, team: -1, xuid: 'foe', points: [{ t: 40, x: 0, y: 0 }], startFrame: 40, endFrame: 80 },
+        { slot: 2, team: -1, xuid: 'foe', points: [{ t: 40, x: 0, y: 0 }], startFrame: 40, endFrame: 80, endReason: 'released', releaseFrame: 81 },
       ],
     })
     const kills = [kill({ tMs: 5_000, xuid: 'me', victimXuid: 'foe', victimGamertag: 'Cobra01' })]
@@ -621,7 +621,7 @@ describe('ReplayKillFeed — tout sur UNE ligne (V5, 2026-08-18)', () => {
       frameIntervalMs: 100,
       tracks: [
         { slot: 2, team: -1, xuid: 'foe', points: [{ t: 0, x: 0, y: 0 }], startFrame: 0, endFrame: 20 },
-        { slot: 2, team: -1, xuid: 'foe', points: [{ t: 40, x: 0, y: 0 }], startFrame: 40, endFrame: 80 },
+        { slot: 2, team: -1, xuid: 'foe', points: [{ t: 40, x: 0, y: 0 }], startFrame: 40, endFrame: 80, endReason: 'released', releaseFrame: 81 },
       ],
     })
     const kills = [kill({ tMs: 5_000, xuid: 'me', victimXuid: 'foe', victimGamertag: 'Cobra01' })]

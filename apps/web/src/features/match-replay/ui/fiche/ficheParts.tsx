@@ -3,12 +3,24 @@
  * la liste libellé / valeur et sa petite note, et le cadre pointillé d'une section sans donnée. Des composants de rendu, sans lecture : ce que la section écrit lui
  * est donné. Les cotes sont `COTES_FICHE_INSTANT`.
  *
- * L'ENCRE : libellés et notes en encre discrète, valeurs en encre du thème, filets à la bordure. Aucun littéral de
- * couleur.
+ * L'ENCRE : libellés et notes en encre discrète, valeurs en encre du thème, filets à la bordure. LA COULEUR NE SERT QUE LES
+ * PAIRES OPPOSÉES (infligés / subis, boucliers brisés / recharges et leur différentiel, némésis / souffre-douleur) : vert pour
+ * le favorable, rouge pour le défavorable, bleu quand les deux se valent (`Toned`, `model/ficheTone`, jetons `divergent-*`). Tout le
+ * reste est neutre. Aucun littéral de couleur.
  */
 import type { CSSProperties, ReactNode } from 'react'
 
 import { COTES_FICHE_INSTANT as C } from '../../model/cotesFicheInstant'
+import { pairTones, toneInk, type Tone } from '../../model/ficheTone'
+
+/** Une valeur d'une paire opposée, à l'encre de son ton. */
+export function Toned({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return (
+    <span data-fiche-ton={tone} style={{ color: toneInk(tone) }}>
+      {children}
+    </span>
+  )
+}
 
 /** Les deux formes de titre : le titre d'une section (`sub`), et celui d'un groupe séparé par un filet (`groupe`, en capitales). */
 type TitleKind = 'sub' | 'groupe'
@@ -121,5 +133,29 @@ export function FicheRow({ label, aside, children, title }: {
         {children}
       </dd>
     </>
+  )
+}
+
+/**
+ * La barre d'équilibre sous une paire opposée : deux segments de largeur proportionnelle (le favorable à gauche), séparés d'un
+ * petit écart, sur toute la largeur de la liste. Bleue des deux côtés à l'égalité. Un côté à zéro garde une largeur minimale :
+ * la barre se lit toujours en deux parts. Le nom accessible dit les deux valeurs, déjà écrites.
+ */
+export function FicheBalance({ favorable, unfavorable, label }: { favorable: number; unfavorable: number; label: string }) {
+  const E = C.equilibre
+  const [tonePos, toneNeg] = pairTones(favorable, unfavorable)
+  return (
+    <dd className="m-0" style={{ gridColumn: '1 / -1' }}>
+      <div
+        role="img"
+        aria-label={label}
+        data-fiche-equilibre=""
+        className="flex overflow-hidden"
+        style={{ height: E.hauteurPx, borderRadius: E.rayonPx, gap: E.ecartPx, background: `color-mix(in srgb, var(--foreground) ${E.pistePct}%, transparent)` }}
+      >
+        <i className="block h-full" style={{ flex: Math.max(favorable, 1), minWidth: E.minPx, background: toneInk(tonePos) }} />
+        <i className="block h-full" style={{ flex: Math.max(unfavorable, 1), minWidth: E.minPx, background: toneInk(toneNeg) }} />
+      </div>
+    </dd>
   )
 }

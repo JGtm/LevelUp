@@ -50,6 +50,8 @@ func (s *AutoSyncScheduler) runOnceV2(ctx context.Context, players []domain.Play
 			XUID:       p.XUID,
 			PlayerSlug: p.PlayerSlug,
 			TitleSlug:  resolveTitleSlug(p), // MT-11 / PMT-3 : porte le titre au pipeline V2
+			// La limite d'historique choisie par le joueur borne le rattrapage de ce couple (joueur, titre).
+			HistoryLimit: p.HistoryLimit,
 		})
 	}
 

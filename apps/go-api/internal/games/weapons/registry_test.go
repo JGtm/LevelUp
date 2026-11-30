@@ -50,8 +50,8 @@ func TestWeaponRegistry_SeedCardinalities(t *testing.T) {
 	if got := queryCount(t, db, "SELECT count(*) FROM weapon_families"); got != 54 {
 		t.Errorf("weapon_families = %d, want 54 (51 + famille equipment + famille mutilator le 2026-09-10 + famille unarmed le 2026-09-24)", got)
 	}
-	if got := queryCount(t, db, "SELECT count(*) FROM weapon_ids"); got != 106 {
-		t.Errorf("weapon_ids = %d, want 106 (40 filmshell + 66 stock_id ; id filmshell du Mutilator pose le 2026-09-13 ; mains nues et deux bobines a fusion UNSC le 2026-09-24)", got)
+	if got := queryCount(t, db, "SELECT count(*) FROM weapon_ids"); got != 107 {
+		t.Errorf("weapon_ids = %d, want 107 (41 filmshell + 66 stock_id ; id filmshell du Mutilator pose le 2026-09-13 ; mains nues et deux bobines a fusion UNSC le 2026-09-24 ; seconde famille du Stalker Rifle le 2026-11-30)", got)
 	}
 	if got := queryCount(t, db, "SELECT count(*) FROM weapon_ids WHERE id_kind='stock_id'"); got != 66 {
 		t.Errorf("weapon_ids stock_id = %d, want 66", got)
@@ -282,6 +282,17 @@ func TestWeaponRegistry_FilmshellResolution(t *testing.T) {
 			"SELECT count(*) FROM weapon_ids WHERE id_kind='filmshell' AND weapon_key=?", key)
 		if got != want {
 			t.Errorf("filmshell ids pour %s = %d, want %d", key, got, want)
+		}
+	}
+}
+
+// TestStalkerRifleADeuxFamillesDeFilm : les deux familles du Stalker Rifle (l'ancienne et la « standard » de la v1.7.0 du
+// decodeur) se publient sous la meme cle, donc sous le meme libelle francais et anglais.
+func TestStalkerRifleADeuxFamillesDeFilm(t *testing.T) {
+	cles := FilmshellWeaponKeysByFamily()
+	for _, famille := range []uint32{0xdaf193c7, 0xadb78225} {
+		if got := cles[famille]; got != "hinf_stalker_rifle" {
+			t.Errorf("famille %#x : cle %q, attendu hinf_stalker_rifle", famille, got)
 		}
 	}
 }

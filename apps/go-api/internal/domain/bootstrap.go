@@ -83,6 +83,9 @@ type PlayerSummary struct {
 	SyncEnabled bool `json:"sync_enabled"`
 	// InitialMaxMatches : nombre de matchs demandés à l'onboarding (0 = défaut).
 	InitialMaxMatches int `json:"initial_max_matches,omitempty"`
+	// HistoryLimit : la profondeur d'historique que le joueur veut suivre sur ce titre. Côté serveur
+	// seulement : l'écran la lit dans l'état de l'historique (TitleHistoryStatus.Limit).
+	HistoryLimit HistoryLimit `json:"-"`
 	// AuthOnly : profil existant uniquement pour la gestion des tokens auth (pas
 	// un vrai joueur suivi). Exclu des listes front-facing (sélecteur L1, favoris
 	// gamertag) par le BootstrapService ; conservé pour les usages serveur.

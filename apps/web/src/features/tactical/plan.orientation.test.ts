@@ -1,14 +1,13 @@
 /**
  * plan.orientation.test.ts — LE PLAN DE L'ONGLET TACTIQUE SUIT L'ORIENTATION DE LA CARTE (la même
  * que le rejeu 2D) : projection tournée d'un point connu, clic converti exactement en monde,
- * cellules et sélection tournées avec la carte, image du fond tournée autour de son centre, plan
- * des murs tracé sous les zones et la chaleur (rien sans plan).
+ * cellules et sélection tournées avec la carte, image du fond tournée autour de son centre, aucun
+ * trait posé sur le fond hors traits du relief et zones.
  */
 import { describe, expect, it } from 'vitest'
 
 import { buildTacticalGrid } from '@/lib/replay/heatPaint'
 import { orientAbout, QUARTER_TURNS, type QuarterTurns } from '@/lib/replay/orientation'
-import type { WallPlanReady } from '@/lib/replay/wallPlan'
 
 import { cadrageDuFond } from './plan.logic'
 import { peindreLePlan } from './planPaint'
@@ -185,7 +184,7 @@ describe('cadrageDuFond — l’image tourne autour de son centre', () => {
   })
 })
 
-describe('peindreLePlan — le plan des murs, sous tout le reste', () => {
+describe('peindreLePlan — rien de plus que le relief, les zones et la chaleur', () => {
   function contexte() {
     const appels: Array<{ op: string; args: unknown[] }> = []
     const etat: Record<string, unknown> = {}
@@ -210,42 +209,11 @@ describe('peindreLePlan — le plan des murs, sous tout le reste', () => {
     { lo: 1, hi: 5, signee: false },
     1,
   )
-  const PLAN: WallPlanReady = {
-    edges: [
-      [-20, 60, 60, 60],
-      [0, 30, 0, 50],
-    ],
-    dropped: 0,
-  }
-  const peinture = (plan: WallPlanReady | null) => ({ grid: GRILLE, ramp: ['a', 'b'], zones: [], locale: 'fr' as const, encre: 'encre', plan })
+  const peinture = { grid: GRILLE, ramp: ['a', 'b'], zones: [], locale: 'fr' as const, encre: 'encre' }
 
-  it.each(QUARTER_TURNS)('à %i quart(s) de tour : chaque arête est tracée entre les pixels de la projection tournée', (turns) => {
-    const repere = repereAt(turns)
-    const proj = projectionDuPlan(repere, CANVAS_L)!
+  it.each(QUARTER_TURNS)('à %i quart(s) de tour : sans traits du relief ni zones, aucun trait n’est posé sur le fond', (turns) => {
     const { ctx, appels } = contexte()
-    peindreLePlan(ctx, repere, CANVAS_L, peinture(PLAN))
-    const segments = appels.filter((a) => a.op === 'moveTo' || a.op === 'lineTo')
-    expect(segments).toHaveLength(4)
-    PLAN.edges.forEach(([x1, y1, x2, y2], i) => {
-      const a = proj({ x: x1, y: y1 })
-      const b = proj({ x: x2, y: y2 })
-      expect(segments[2 * i].args).toEqual([a.x, a.y])
-      expect(segments[2 * i + 1].args).toEqual([b.x, b.y])
-    })
-  })
-
-  it('le plan est tracé AVANT la chaleur et avant tout remplissage', () => {
-    const { ctx, appels } = contexte()
-    peindreLePlan(ctx, repereAt(0), CANVAS_L, peinture(PLAN))
-    const premierTrait = appels.findIndex((a) => a.op === 'stroke')
-    const premierRemplissage = appels.findIndex((a) => a.op === 'fillRect' || a.op === 'fill')
-    expect(premierTrait).toBeGreaterThanOrEqual(0)
-    if (premierRemplissage >= 0) expect(premierTrait).toBeLessThan(premierRemplissage)
-  })
-
-  it('sans plan (carte sans plan, ou interrupteur éteint) : aucune arête', () => {
-    const { ctx, appels } = contexte()
-    peindreLePlan(ctx, repereAt(1), CANVAS_L, peinture(null))
-    expect(appels.filter((a) => a.op === 'moveTo')).toHaveLength(0)
+    peindreLePlan(ctx, repereAt(turns), CANVAS_L, peinture)
+    expect(appels.filter((a) => a.op === 'moveTo' || a.op === 'lineTo' || a.op === 'stroke')).toHaveLength(0)
   })
 })

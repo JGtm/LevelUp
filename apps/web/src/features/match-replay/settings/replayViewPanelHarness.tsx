@@ -25,7 +25,6 @@ import { useReplayViewMenu } from './useReplayViewMenu'
 export interface HarnessOptions {
   film?: FilmLayerAvailability
   planFeedAvailable?: boolean
-  thinBarAvailable?: boolean
   relief?: ReplayRelief
   sound?: ReplaySound
   orientation?: ReplayOrientation
@@ -49,7 +48,6 @@ function Harness(o: HarnessOptions) {
     heat: { mode: 'presence', killsAvailable: o.heatKillsAvailable ?? true },
     relief: o.relief ?? makeReplayRelief(),
     planFeedAvailable: o.planFeedAvailable ?? true,
-    thinBarAvailable: o.thinBarAvailable ?? false,
     locale: o.locale ?? DEFAULT_LOCALE,
     feed: { doc: DOC, entries: [], allegiance: ALLEGIANCE },
     matchKey: o.matchKey ?? 'jg/m1',
@@ -69,7 +67,7 @@ export function renderViewMenu(options: HarnessOptions = {}) {
 /** Monte le bouton « Vue » et ouvre le panneau. */
 export function renderOpenPanel(options: HarnessOptions = {}) {
   const view = renderViewMenu(options)
-  fireEvent.click(screen.getByRole('button', { name: /^(Vue|View)\b/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^(Réglages|Settings)/ }))
   return view
 }
 

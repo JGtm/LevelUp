@@ -1,20 +1,26 @@
 /**
- * FicheIdentite — L'IDENTITÉ DU JOUEUR EN TÊTE DE LA FICHE : la pastille de son camp, son nom en gras, le nom de
- * son camp, puis ses frags / morts / assistances (ceux du film à l'instant lu, à défaut les totaux de la feuille). Ce
- * que la surface pose à droite (capsule « Échap », croix de la fenêtre) suit, à la même rangée.
+ * FicheIdentite — LA RANGÉE D'IDENTITÉ DU JOUEUR, collée en haut de la fiche dans les deux cadres, et qui porte le
+ * SÉLECTEUR DE JOUEURS : le nom (pastille de camp, nom, camp), qui ouvre la liste des deux équipes ; ses frags / morts /
+ * assistances aux couleurs des petites fiches (ceux du film à l'instant lu, à défaut les totaux de la feuille) ; les flèches
+ * joueur précédent / suivant ; puis ce que la surface pose à droite (la croix de la fenêtre). Le sélecteur est dans
+ * `FicheSelecteur`, la liste ordonnée par `model/pickerOrder`.
  *
- * Aucune bordure colorée : le camp se dit par la pastille et par son nom. Le nom est à 17 px dans la colonne du
- * Standard, à 16 px dans la fenêtre. Le rendu ne lit rien : tout est donné par props.
+ * Aucune bordure colorée : le camp se dit par la pastille et par son nom. Le rendu ne lit rien : tout est donné par props.
  *
- * LA RANGÉE RESTE EN HAUT : dans la colonne du Standard (`surface: 'outer'`), toute la fiche défile avec elle ; la
- * rangée se colle alors au haut de la zone qui défile, sur le fond de la colonne, et recouvre l'écart qui la sépare de
- * ce qui suit pour que rien ne se lise entre les deux. Dans la fenêtre, la rangée est hors de la région qui défile.
+ * LA RANGÉE RESTE EN HAUT : dans la colonne du Standard (`surface: 'outer'`), toute la fiche défile avec elle ; la rangée se colle
+ * alors au haut de la zone qui défile, sur le fond de la colonne, et recouvre l'écart qui la sépare de ce qui suit pour que rien ne se lise entre les
+ * deux. Dans la fenêtre du Cinéma, la rangée est hors de la région qui défile, sur le fond de la fenêtre. Dans les deux cas, un
+ * filet apparaît sous elle dès que le corps a défilé (`scrolled`, tenu par le conteneur qui défile).
  */
-import type { ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { REPLAY_TEXT, type ReplayLocale } from '../../i18n/i18n'
 import { COTES_FICHE_INSTANT, type FicheSurface } from '../../model/cotesFicheInstant'
+import { focusSelecteurSoon } from '../../model/pickerFocus'
+import { pickerGroups, pickerOrder, pickerStep } from '../../model/pickerOrder'
 import type { IdentityCounters } from '../../model/playerInstantView'
+import { SelecteurDeclencheur, SelecteurFleches, SelecteurListe, type FichePicker } from './FicheSelecteur'
+import { FicheTriplet } from './FicheTriplet'
 
 const C = COTES_FICHE_INSTANT.identite
 
@@ -23,6 +29,12 @@ const PINNED_CLASS = 'sticky top-0 z-10 bg-card'
 
 /** L'écart sous la rangée collée : la rangée le couvre (marge négative égale à sa marge basse). */
 const PINNED_COVER_PX = COTES_FICHE_INSTANT.ecartSectionsPx.outer
+
+/** Le fond de la rangée : celui de la surface qui la porte (la colonne, ou la fenêtre). */
+const ROW_BACKGROUND: Record<FicheSurface, string> = { outer: 'bg-card', internal: 'bg-popover' }
+
+/** Le filet sous la rangée, une fois le corps défilé : la bordure du thème. */
+const ROW_RULE = '0 1px 0 var(--border)'
 
 export interface FicheIdentiteProps {
   name: string
@@ -33,56 +45,65 @@ export interface FicheIdentiteProps {
   counters: IdentityCounters | null
   surface: FicheSurface
   locale: ReplayLocale
-  /** Ce que la surface pose à droite de l'identité. */
+  /** Ce que le sélecteur lit de la page. */
+  picker: FichePicker
+  /** Vrai quand le corps de la fiche a défilé : le filet apparaît sous la rangée. */
+  scrolled: boolean
+  /** Ce que la surface pose à droite de l'identité (la croix de la fenêtre). */
   headEnd?: ReactNode
 }
 
-export function FicheIdentite({ name, camp, ink, counters, surface, locale, headEnd }: FicheIdentiteProps) {
+export function FicheIdentite({ name, camp, ink, counters, surface, locale, picker, scrolled, headEnd }: FicheIdentiteProps) {
   const t = REPLAY_TEXT[locale]
   const pinned = surface === 'outer'
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const groups = useMemo(() => pickerGroups(picker.players, picker.allegiance, t), [picker.players, picker.allegiance, t])
+  const order = useMemo(() => pickerOrder(groups), [groups])
+
+  function step(by: -1 | 1) {
+    const target = pickerStep(order, picker.selectedXuid, by)
+    if (!target || target.xuid === picker.selectedXuid) return
+    picker.onCard(target.xuid)
+    focusSelecteurSoon(by < 0 ? 'previous' : 'next')
+  }
+
   return (
     <div
-      className={pinned ? `flex items-center ${PINNED_CLASS}` : 'flex items-center'}
-      style={pinned ? { gap: C.ecartPx, paddingBottom: PINNED_COVER_PX, marginBottom: -PINNED_COVER_PX } : { gap: C.ecartPx }}
+      className={pinned ? PINNED_CLASS : undefined}
+      style={pinned ? { paddingBottom: PINNED_COVER_PX, marginBottom: -PINNED_COVER_PX } : undefined}
       data-fiche-identite=""
     >
-      <span
-        aria-hidden
-        className="inline-block shrink-0"
-        style={{ width: C.pastillePx, height: C.pastillePx, borderRadius: C.pastilleRayonPx, background: ink }}
-      />
-      <b className="min-w-0 truncate font-bold text-foreground" style={{ fontSize: C.nomPx[surface] }} title={name}>
-        {name}
-      </b>
-      {camp && (
-        <small className="shrink-0 text-muted-foreground" style={{ fontSize: C.campPx }}>
-          {camp}
-        </small>
-      )}
-      <div className="ml-auto flex shrink-0 items-center" style={{ gap: C.ecartPx }}>
+      <div
+        className={`relative flex items-center transition-shadow motion-reduce:transition-none ${ROW_BACKGROUND[surface]}`}
+        style={{ height: C.hauteurPx, gap: C.ecartPx, boxShadow: scrolled ? ROW_RULE : undefined }}
+        data-fiche-identite-rangee=""
+        data-scrolled={scrolled ? 'true' : undefined}
+      >
+        <SelecteurDeclencheur name={name} camp={camp} ink={ink} open={open} onToggle={() => setOpen((v) => !v)} locale={locale} innerRef={triggerRef} />
         {counters && (
-          <span
-            className="font-semibold tabular-nums text-foreground"
-            style={{ fontSize: C.triplePx }}
-            title={counters.fromFilm ? t.countersLive : t.countersMatch}
-          >
-            {counters.kills}
-            <Separator />
-            {counters.deaths}
-            <Separator />
-            {counters.assists}
+          <span className="ml-auto shrink-0" title={counters.fromFilm ? t.countersLive : t.countersMatch}>
+            <FicheTriplet values={counters} fontPx={C.triplePx} separatorMarginPx={C.separateurMargePx} />
           </span>
         )}
-        {headEnd}
+        <span className={counters ? 'flex shrink-0 items-center' : 'ml-auto flex shrink-0 items-center'} style={{ gap: C.ecartPx }}>
+          <SelecteurFleches locale={locale} onStep={step} />
+          {headEnd}
+        </span>
+        {open && (
+          <SelecteurListe
+            groups={groups}
+            picker={picker}
+            locale={locale}
+            triggerRef={triggerRef}
+            onClose={(reason) => {
+              setOpen(false)
+              if (reason === 'escape') triggerRef.current?.focus({ preventScroll: true })
+              else if (reason === 'choice') focusSelecteurSoon('name')
+            }}
+          />
+        )}
       </div>
     </div>
-  )
-}
-
-function Separator() {
-  return (
-    <span className="font-normal text-muted-foreground" style={{ marginInline: C.separateurMargePx }}>
-      /
-    </span>
   )
 }

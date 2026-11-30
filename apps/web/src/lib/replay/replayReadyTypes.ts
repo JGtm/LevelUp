@@ -229,6 +229,7 @@ export type ReplayDocumentReady = Omit<
   | 'grenadeLabels'
   | 'grenadeReads'
   | 'damage'
+  | 'deadReads'
   | 'eliminations'
   | 'gestures'
   | 'chatter'
@@ -401,6 +402,8 @@ export type ReplayDocumentReady = Omit<
    */
   grenadeReads: ReplayGrenadeReadReady[]
   damage: NonNullable<ReplayDocument['damage']>
+  /** Les images où le film lit la mort de chaque joueur (xuid -> images triées) ; vide = aucune santé lue (`lifeEndProof`, S3). */
+  deadReads: NonNullable<ReplayDocument['deadReads']>
   eliminations: ReplayEliminationReady[]
   gestures: NonNullable<ReplayDocument['gestures']>
   /**

@@ -275,7 +275,7 @@ describe('playerEquipmentStats — attribution', () => {
   })
 })
 
-describe('playerEquipmentStats — à qui revient un équipement lâché', () => {
+describe('playerEquipmentStats — à qui revient un équipement lâché ou déployé', () => {
   // Un lâcher à la mort se date à la fin de la vie du mort plus une image : il lui revient, pas au suivant du slot.
   const mur = (slot: number, t0: number) => poseAt(t0, 'wall', 'dropped', slot)
 
@@ -333,10 +333,21 @@ describe('playerEquipmentStats — à qui revient un équipement lâché', () =>
     compare(doc, SB, 'place sans propriétaire')
   })
 
-  it('les épisodes et les poses déployées gardent la résolution stricte : une pose après la fin de vie ne revient à personne', () => {
+  it('une pose déployée après la fin de vie de son poseur lui revient, comme dans le bilan du décodeur', () => {
+    const doc = docWith({
+      tracks: [vie(1, 'a1', 0, 50), vie(2, 'a2', 0, 150)],
+      equipmentPlacements: [poseAt(51, 'wall', 'deployed', 1, '0x528fce46')],
+    })
+    const lire = lecteur(doc)
+    expect(lire('a1', 1_000)).toEqual({ families: [famille('wall', 1, 1, 0)] })
+    expect(lire('a2', 1_000)).toEqual({ families: [] })
+    compare(doc, SB, 'pose après la mort du poseur')
+  })
+
+  it('un épisode garde la résolution stricte : sa date est bornée à la vie, rien ne le rattache à une vie finie', () => {
     const doc = docWith({
       tracks: [vie(1, 'a1', 0, 50)],
-      equipmentPlacements: [poseAt(51, 'wall', 'deployed', 1, '0x528fce46')],
+      equipmentEpisodes: [{ slot: 1, fam: 'camo', t0: 60, t1: 70 }],
     })
     expect(lecteur(doc)('a1', 1_000)).toEqual({ families: [] })
   })

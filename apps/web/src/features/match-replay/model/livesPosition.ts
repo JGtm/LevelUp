@@ -136,6 +136,16 @@ export function buildLivesByXuid(tracks: readonly ReplayTrackReady[]): Map<strin
 }
 
 /**
+ * slotOfXuidAt — le slot de la vie d'un joueur qui couvre une image (`null` : aucune vie à cette image). Le pont
+ * joueur -> slot de la mise en valeur d'un frag et des bulles de réplique, qui s'accordent avec le nom écrit sous le pion.
+ */
+export function slotOfXuidAt(
+  lives: ReadonlyMap<string, readonly ReplayTrackReady[]>,
+): (xuid: string, frame: number) => number | null {
+  return (xuid, frame) => lives.get(xuid)?.find((life) => isAliveAt(life, frame))?.slot ?? null
+}
+
+/**
  * buildLivesBySlot — l'index des vies par SLOT, construit UNE fois par document.
  *
  * POURQUOI PAR SLOT ET PAS PAR XUID (registre 2026-09-05, K1). Les EFFETS attachés à un geste

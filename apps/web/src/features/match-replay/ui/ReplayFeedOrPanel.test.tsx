@@ -20,7 +20,8 @@ import { filmAllegianceOf } from '@/lib/replay/filmAllegiance'
 
 import { buildFeedEntries } from '../model/killFeedLogic'
 import { createPlaybackStore, type PlaybackStore } from '../model/playbackStore'
-import { FEED_FILTER_KEY } from '../settings/replayPreferences'
+import { FEED_CATEGORY_KEYS } from '../settings/replayPreferences'
+import { resetFeedCategories } from '../test/feedCategoriesFixtures'
 import { testReplayDoc } from '../test/testDoc'
 import { ReplayFeedOrPanel } from './ReplayFeedOrPanel'
 import { ReplayKillFeed } from './ReplayKillFeed'
@@ -68,8 +69,8 @@ function feed(store: PlaybackStore) {
 const PANEL = <div data-testid="panneau">panneau</div>
 const EQUIPES = <p>équipes</p>
 
-beforeEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
-afterEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
+beforeEach(resetFeedCategories)
+afterEach(resetFeedCategories)
 
 describe('ReplayFeedOrPanel', () => {
   it('sans panneau, le fil est affiché normalement', () => {
@@ -92,12 +93,12 @@ describe('ReplayFeedOrPanel', () => {
     const store = createPlaybackStore()
     const { rerender } = render(<ReplayFeedOrPanel feed={feed(store)} panel={null} above={EQUIPES} />)
 
-    // Le user choisit le filtre « Éliminations » et fait défiler la liste.
-    fireEvent.click(screen.getByRole('button', { name: /Filtrer le fil/ }))
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Éliminations/ }))
+    // Le user décoche la case « Assistances » et fait défiler la liste.
+    fireEvent.click(screen.getByRole('button', { name: /Catégories du fil/ }))
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Assistances/ }))
     const liste = screen.getByRole('list')
     liste.scrollTop = 120
-    const filtreAvant = window.localStorage.getItem(FEED_FILTER_KEY)
+    const casesAvant = window.localStorage.getItem(FEED_CATEGORY_KEYS.assists)
 
     rerender(<ReplayFeedOrPanel feed={feed(store)} panel={PANEL} above={EQUIPES} />)
     expect(screen.getByRole('list', { hidden: true })).toBe(liste)
@@ -106,7 +107,7 @@ describe('ReplayFeedOrPanel', () => {
     rerender(<ReplayFeedOrPanel feed={feed(store)} panel={null} above={EQUIPES} />)
     expect(screen.getByRole('list')).toBe(liste)
     expect(liste.scrollTop).toBe(120)
-    expect(window.localStorage.getItem(FEED_FILTER_KEY)).toBe(filtreAvant)
+    expect(window.localStorage.getItem(FEED_CATEGORY_KEYS.assists)).toBe(casesAvant)
   })
 
   it('la mise en valeur d’une élimination reste posée panneau ouvert, et sa ligne est retrouvée au retour', () => {

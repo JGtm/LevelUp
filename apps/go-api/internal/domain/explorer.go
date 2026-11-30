@@ -465,6 +465,7 @@ type ExplorerMatchesRow struct {
 	MapUI          *string   `json:"map_ui"`
 	ModeUI         *string   `json:"mode_ui"`
 	PlaylistLabel  *string   `json:"playlist_label"`
+	MapThumbURL    *string   `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
 	OutcomeCode    int       `json:"outcome_code"`
 	// Outcome : clé canonique d'issue (win|loss|tie|dnf, MT-06) ; vide si non mappée. Le
 	// web localise via useOutcomeLabel — jamais de texte servi ici.

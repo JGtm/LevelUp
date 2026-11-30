@@ -145,3 +145,38 @@ export function ChevronIcon({ up }: { up?: boolean }) {
     </svg>
   )
 }
+
+export function PencilIcon() {
+  return (
+    <Svg size={13}>
+      <path d="M2.5 13.5l.7-3L10.8 3a1.4 1.4 0 0 1 2 0l.2.2a1.4 1.4 0 0 1 0 2L5.5 12.8z" />
+      <path d="M9.5 4.3l2.2 2.2" />
+    </Svg>
+  )
+}
+
+/** La disquette de sauvegarde. */
+export function DiskIcon() {
+  return (
+    <Svg size={14}>
+      <path d="M3 2.5h8.2L13.5 5v8a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5z" />
+      <path d="M5 2.5v3h5v-3M5 13.5v-4h6v4" />
+    </Svg>
+  )
+}
+
+export function CheckIcon() {
+  return (
+    <Svg size={13}>
+      <path d="M3 8.5l3.2 3.2L13 4.8" />
+    </Svg>
+  )
+}
+
+export function UndoIcon() {
+  return (
+    <Svg size={13}>
+      <path d="M3.5 6.5h6a3.5 3.5 0 0 1 0 7H6M3.5 6.5L6 4M3.5 6.5L6 9" />
+    </Svg>
+  )
+}

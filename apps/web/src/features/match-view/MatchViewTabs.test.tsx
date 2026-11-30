@@ -95,7 +95,10 @@ vi.mock('./MatchHeader', () => ({
   MatchBreadcrumb: () => <div data-testid="breadcrumb" />,
   MatchNavigationBar: () => <div data-testid="navbar" />,
   MatchHeaderCard: () => <div data-testid="header-card" />,
+  MatchNavInline: () => <div data-testid="nav-inline" />,
+  MatchFoldedBar: () => <div data-testid="folded-bar" />,
 }))
+vi.mock('./useMatchNavigation', () => ({ useMatchNavigation: () => null }))
 vi.mock('./MatchStatCards', () => ({
   MatchSummaryCardsSection: () => <div data-testid="summary-cards" />,
 }))
@@ -281,15 +284,19 @@ describe('schéma de recherche de la route match', () => {
 })
 
 describe('MatchViewPage — barre des 4 onglets', () => {
+  // Depuis le 2026-11-29 la ligne d'onglets est le composant partagé StickyTabBar : ses boutons portent le
+  // rôle `tab` (et non plus `button`), l'onglet courant porte `aria-selected`.
   it('affiche Général, Chronologie, Armes et terrain et Joueurs (FR)', () => {
     renderWithProviders(<MatchViewPage />)
 
-    expect(screen.getByRole('button', { name: 'Général' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Chronologie' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Armes et terrain' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Joueurs' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Détails' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Contrôle' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Général' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Chronologie' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Armes et terrain' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Joueurs' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Général' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Joueurs' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.queryByRole('tab', { name: 'Détails' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Contrôle' })).not.toBeInTheDocument()
   })
 })
 

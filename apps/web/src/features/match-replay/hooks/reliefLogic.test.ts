@@ -95,7 +95,7 @@ describe('composeReliefBackground', () => {
     expect(composeReliefBackground(BASE, null, false)).toBe(BASE)
   })
 
-  it('un fond Plan ou Rendu modulé par la coupe garde sa variante, donc le sort du calque des murs', () => {
+  it('un fond Plan ou Rendu modulé par la coupe garde sa variante', () => {
     const out = composeReliefBackground(BASE, SURFACE, false)
     expect(out).toMatchObject({ image: SURFACE.image, variante: 'plan' })
   })

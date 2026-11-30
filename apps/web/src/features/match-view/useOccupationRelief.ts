@@ -35,11 +35,8 @@ export interface OccupationReliefOptions {
   base: { image: CanvasImageSource | null; variante: MapBackgroundImageVariant }
 }
 
-/** Ce que le bloc lit : la vue du relief, plus le fond RÉELLEMENT posé. */
-export interface OccupationRelief extends ReliefView {
-  /** Le fond RÉELLEMENT posé : le relief quand il est peint, sinon l'image de base chargée (plan ou rendu). */
-  drawn: MapBackgroundVariant
-}
+/** Ce que le bloc lit : la vue commune du relief. */
+export type OccupationRelief = ReliefView
 
 export function useOccupationRelief(o: OccupationReliefOptions): OccupationRelief {
   const { playerSlug, matchId, mapId, background, style, turns, base } = o
@@ -50,7 +47,7 @@ export function useOccupationRelief(o: OccupationReliefOptions): OccupationRelie
   const [cut, onCut] = useScopedCut(mapId || matchId)
   const files = useMatchReliefSource(playerSlug, matchId, reliefOffered)
   const ink = useReliefInks()
-  const view = useReliefView({
+  return useReliefView({
     files,
     cut,
     onCut,
@@ -62,5 +59,4 @@ export function useOccupationRelief(o: OccupationReliefOptions): OccupationRelie
     baseImage: base.image,
     baseIsPlan: base.variante === 'plan',
   })
-  return { ...view, drawn: view.reliefShown ? 'relief' : base.variante }
 }

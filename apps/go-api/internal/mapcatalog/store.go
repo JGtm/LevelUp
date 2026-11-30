@@ -50,6 +50,7 @@ package mapcatalog
 // pendu sur un catalogue de cartes.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -110,11 +111,11 @@ var ouvrirVerrou = func(chemin string) (*os.File, error) {
 //
 // Il ne rend JAMAIS d'erreur : au pire il force le passage en le journalisant. Faire echouer
 // une ecriture parce qu'un `.lock` traine serait transformer un garde-fou en panne.
-func prendreVerrou(chemin string) func() {
+func prendreVerrou(ctx context.Context, chemin string) func() {
 	verrou := chemin + ".lock"
 	dossier := filepath.Dir(chemin)
 	if err := os.MkdirAll(dossier, 0o755); err != nil {
-		slog.Warn("mapcatalog: dossier du catalogue non creable — passage force, ecriture sans verrou",
+		slog.WarnContext(ctx, "mapcatalog: dossier du catalogue non creable — passage force, ecriture sans verrou",
 			"dossier", dossier, "err", err,
 			"consequence", "une ecriture concurrente pourrait perdre une entree")
 		return func() {}
@@ -127,13 +128,13 @@ func prendreVerrou(chemin string) func() {
 			return func() { _ = os.Remove(verrou) }
 		}
 		if !verrouTenu(err) {
-			slog.Warn("mapcatalog: verrou d'ecriture impossible a poser — passage force",
+			slog.WarnContext(ctx, "mapcatalog: verrou d'ecriture impossible a poser — passage force",
 				"verrou", verrou, "err", err,
 				"consequence", "une ecriture concurrente pourrait perdre une entree")
 			return func() {}
 		}
 		if time.Now().After(fin) {
-			slog.Warn("mapcatalog: verrou d'ecriture tenu trop longtemps — passage force",
+			slog.WarnContext(ctx, "mapcatalog: verrou d'ecriture tenu trop longtemps — passage force",
 				"verrou", verrou, "attente", dureeAttenteVerrou,
 				"consequence", "une ecriture concurrente pourrait perdre une entree")
 			return func() {}
@@ -171,8 +172,8 @@ func verrouTenu(err error) bool {
 //
 // LIRE-MODIFIER-ECRIRE SOUS VERROU : sans lui, deux ecrivains concurrents publiaient chacun un
 // fichier sans la carte de l'autre.
-func AddOverlayEntry(overlay, titleSlug, mapID string, entry replay.MapWeaponPadsEntry) error {
-	defer prendreVerrou(overlay)()
+func AddOverlayEntry(ctx context.Context, overlay, titleSlug, mapID string, entry replay.MapWeaponPadsEntry) error {
+	defer prendreVerrou(ctx, overlay)()
 	cat, err := chargerOuCreerOverlay(overlay, titleSlug)
 	if err != nil {
 		return err

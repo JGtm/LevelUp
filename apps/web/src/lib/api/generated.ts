@@ -1073,6 +1073,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/maps/{title_id}/{map_id}/hero": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur) */
+        get: operations["getMapHeroAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assets/maps/{title_id}/{map_id}/image": {
         parameters: {
             query?: never;
@@ -1082,6 +1099,23 @@ export interface paths {
         };
         /** Sert l'image d'une carte */
         get: operations["getMapAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/maps/{title_id}/{map_id}/thumb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur) */
+        get: operations["getMapThumbAsset"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4032,6 +4066,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/profiles/{player_slug}/titles/{slug}/history-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set the history depth followed for a title */
+        patch: operations["setTitleHistoryLimit"];
         trace?: never;
     };
     "/profiles/{player_slug}/titles/{slug}/sync": {
@@ -7647,6 +7698,7 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
@@ -8474,6 +8526,20 @@ export interface components {
             /** Format: int64 */
             count: number;
             value: string;
+        };
+        HistoryLimit: {
+            /**
+             * @description all : tout l'historique ; since : depuis une date ; last : les N derniers matchs.
+             * @enum {string}
+             */
+            kind: "all" | "since" | "last";
+            /**
+             * Format: int64
+             * @description Nombre de matchs les plus récents, pour kind=last.
+             */
+            matches?: number;
+            /** @description Date de début (AAAA-MM-JJ, UTC), pour kind=since. */
+            since?: string;
         };
         HistoryPass: {
             /**
@@ -9736,6 +9802,7 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
@@ -10362,6 +10429,7 @@ export interface components {
             lead_changes?: number;
             /** Format: double */
             lead_share?: number;
+            map_hero_url?: string;
             map_id?: string;
             map_image_url?: string;
             map_ui: string;
@@ -11040,15 +11108,27 @@ export interface components {
             /** Format: double */
             flag_carrier_seconds?: number;
             /** Format: int64 */
+            flag_carriers_killed?: number;
+            /** Format: int64 */
+            flag_returners_killed?: number;
+            /** Format: int64 */
             flag_returns?: number;
             /** Format: int64 */
             flag_steals?: number;
             /** Format: double */
             skull_carrier_seconds?: number;
             /** Format: int64 */
+            skull_carriers_killed?: number;
+            /** Format: int64 */
             skull_grabs?: number;
             /** Format: int64 */
+            vip_assists?: number;
+            /** Format: int64 */
             zone_captures?: number;
+            /** Format: int64 */
+            zone_defensive_kills?: number;
+            /** Format: int64 */
+            zone_offensive_kills?: number;
             /** Format: double */
             zone_seconds?: number;
             /** Format: int64 */
@@ -11073,6 +11153,27 @@ export interface components {
         ObjectiveEventPlayerDTO: {
             role: string;
             xuid: string;
+        };
+        ObjectiveKillsPeriodPoint: {
+            /** Format: int64 */
+            kills: number;
+            /** Format: int64 */
+            matches: number;
+            /** Format: int64 */
+            measured_matches: number;
+            /** Format: double */
+            per_match?: number;
+            /** @description Premier jour de la période (AAAA-MM-JJ). */
+            start_date: string;
+        };
+        ObjectiveKillsSeries: {
+            /**
+             * @description Largeur d'une période : jour, semaine ISO ou mois.
+             * @enum {string}
+             */
+            granularity: "day" | "week" | "month";
+            /** @description Une période par élément, du plus ancien au plus récent. */
+            points: components["schemas"]["ObjectiveKillsPeriodPoint"][] | null;
         };
         ObjectiveMarkerDTO: {
             role: string;
@@ -12127,6 +12228,9 @@ export interface components {
             chatter?: components["schemas"]["Chatter"][] | null;
             coverage?: components["schemas"]["Coverage"];
             damage?: components["schemas"]["Damage"][] | null;
+            deadReads?: {
+                [key: string]: number[] | null;
+            };
             /** Format: int64 */
             durationMs?: number;
             eliminations?: components["schemas"]["Elimination"][] | null;
@@ -12777,6 +12881,7 @@ export interface components {
             /** Format: int64 */
             lobby_size?: number;
             map_name?: string;
+            map_thumb_url?: string;
             match_id: string;
             mode_ui?: string;
             /** Format: double */
@@ -13515,6 +13620,7 @@ export interface components {
             matches_measured: number;
             /** Format: int64 */
             matches_total: number;
+            objective_kills?: components["schemas"]["SquadFormesObjectiveKills"][] | null;
             squad?: components["schemas"]["SessionUsageSquadPlayer"][] | null;
             unavailable_reason?: string;
         };
@@ -13540,6 +13646,24 @@ export interface components {
             key: string;
             optional?: boolean;
             role: string;
+        };
+        SquadFormesObjectiveKills: {
+            /** Format: int64 */
+            kills: number;
+            matches: components["schemas"]["SquadFormesObjectiveKillsMatch"][] | null;
+            /** Format: int64 */
+            measured_matches: number;
+            /** Format: double */
+            per_match?: number;
+            totals: components["schemas"]["ObjectiveAggregate"];
+            xuid: string;
+        };
+        SquadFormesObjectiveKillsMatch: {
+            /** Format: int64 */
+            kills: number;
+            match_id: string;
+            mode_label?: string;
+            start_time?: string;
         };
         SquadFormesObjectivePlayer: {
             /** Format: int64 */
@@ -13687,6 +13811,7 @@ export interface components {
             has_replay?: boolean;
             /** Format: int64 */
             kills: number;
+            map_thumb_url?: string;
             map_ui: string;
             match_id: string;
             mode_ui?: string;
@@ -15089,6 +15214,7 @@ export interface components {
             lives_near_teammate?: components["schemas"]["TimeseriesLivesNearTeammate"];
             map_breakdown: components["schemas"]["MapBreakdownRow"][] | null;
             match_rows: components["schemas"]["TimeseriesMatchRow"][] | null;
+            objective_kills_over_time?: components["schemas"]["ObjectiveKillsSeries"];
             objective_stats?: components["schemas"]["ObjectiveAggregate"];
             outcomes_over_time: components["schemas"]["OutcomesPeriodPoint"][] | null;
             player_emblem_url?: string;
@@ -15131,11 +15257,20 @@ export interface components {
             /** Format: int64 */
             warn_count: number;
         };
+        TitleHistoryLimitOutputBody: {
+            gamertag: string;
+            limit: components["schemas"]["HistoryLimit"];
+            title_slug: string;
+        };
         TitleHistoryStatus: {
             /** @description Des films du titre restent à analyser (source des frags, rejeux) : tant que c'est vrai, l'historique n'est pas affiché comme complet. */
             films_pending: boolean;
             /** @description Dernière passe de synchronisation connue du joueur sur ce titre, conservée d'un redémarrage du serveur à l'autre ; absente si aucune n'est enregistrée. */
             last_pass?: components["schemas"]["HistoryPass"];
+            /** @description Profondeur d'historique choisie par le joueur sur ce titre ; « all » sans choix. */
+            limit: components["schemas"]["HistoryLimit"];
+            /** @description Libellé de la limite, dans la langue de la requête (« Tout l'historique », « Depuis le … », « Les N derniers matchs »). */
+            limit_label: string;
             /**
              * Format: int64
              * @description Matchs du joueur enregistrés dans la base partagée du titre.
@@ -18385,6 +18520,58 @@ export interface operations {
             };
         };
     };
+    getMapHeroAsset: {
+        parameters: {
+            query: {
+                /** @description Version de la carte (UUID). */
+                v: string;
+            };
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version absente ou mal formée */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte ou version inconnue, ou aucune grande image publiée */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMapAsset: {
         parameters: {
             query?: never;
@@ -18399,6 +18586,48 @@ export interface operations {
         responses: {
             /** @description Binary image */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMapThumbAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte inconnue ou aucune image disponible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24395,6 +24624,42 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    setTitleHistoryLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoryLimit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleHistoryLimitOutputBody"];
+                };
+            };
             /** @description Error */
             default: {
                 headers: {

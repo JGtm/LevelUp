@@ -19,10 +19,11 @@
  * attendant des wrappers ECharts dédiés (différé Phase 3). i18n via
  * `timeseriesManifest` + `formatMessage`.
  */
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { StickyTabBar } from '@/components/foundations/StickyTabBar'
+import { useStickyTopBelowFilters } from '@/components/shell/useStickyTopBelowFilters'
 import { EmptyStateCard } from '@/components/ui/empty-state'
 import { useTimeseriesPage } from './queries'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
@@ -63,6 +64,9 @@ export function TimeseriesPage() {
   const setActiveTab = (next: TabId) => {
     navigate({ search: (prev) => ({ ...prev, tab: next }), replace: true }).catch(() => {})
   }
+  // La ligne d'onglets colle sous les onglets de section ET le bandeau des filtres (trois lignes collantes).
+  const rootRef = useRef<HTMLDivElement>(null)
+  const tabsTop = useStickyTopBelowFilters(rootRef)
   const locale = useAppShellStore((s) => s.locale)
   const t = (key: TimeseriesManifestKey) => formatMessage(timeseriesManifest, key, locale)
   const { data: fieldMappings } = useFieldMappings()
@@ -141,7 +145,7 @@ export function TimeseriesPage() {
   }
 
   return (
-    <div className="flex flex-col">
+    <div ref={rootRef} className="flex flex-col">
       {/* Briefing — KPI bar mode solo (rail + grid 7 cards, pas de verdict) */}
       {data.briefing_kpis && (
         <div className="px-6 pt-6 pb-6">
@@ -149,24 +153,14 @@ export function TimeseriesPage() {
         </div>
       )}
 
-      {/* Onglets */}
-      <div className="flex gap-0 border-b bg-background px-6">
-        {TAB_KEYS.map((tab) => (
-          <Button
-            key={tab.id}
-            variant="ghost"
-            size="sm"
-            onClick={() => setActiveTab(tab.id)}
-            className={`rounded-none border-b-2 px-4 py-3 text-sm ${
-              activeTab === tab.id
-                ? 'border-primary font-semibold text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {t(tab.key)}
-          </Button>
-        ))}
-      </div>
+      {/* Onglets : collés sous les onglets de section et le bandeau des filtres ; le briefing défile. */}
+      <StickyTabBar
+        tabs={TAB_KEYS.map((tab) => ({ id: tab.id, label: t(tab.key) }))}
+        active={activeTab}
+        onChange={setActiveTab}
+        ariaLabel={t('timeseries.tabs.aria')}
+        top={tabsTop}
+      />
 
       <div className="p-6 space-y-6">
         {activeTab === 'summary' && (

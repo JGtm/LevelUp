@@ -229,7 +229,12 @@ import (
 // RESSERRE A 21 LE 2026-11-15 (montee du decodeur, base `010e65bbc4` re-mesuree : 22 avant, 21 apres) : le bloc
 // de datums quitte `grammar` pour son sous-paquet `grammar/datums` et emporte sa sentinelle `ErrBlocDeDatums` ;
 // aucune variable n est supprimee, une est deplacee.
-const filmdecVarsGeles = 21
+//
+// PORTE A 23 LE 2026-11-29 (montee du decodeur v1.7.0, base `11cd1b53b5` re-mesuree : 21 avant, 23 apres) : DEUX TABLES DE GRAMMAIRE
+// deguisees en `var` (Go n a pas de `const` composite), qu aucun code n ecrit : `navpointStateGroupNames` (les noms des groupes
+// d etat des marqueurs de zone) et `idsDeChampDEmplacement` (les identifiants des champs d une definition d emplacement du
+// tableau des scores). Aucune variable ecrite : le second ratchet de ce fichier reste a zero.
+const filmdecVarsGeles = 23
 
 // TestFilmdecPackageVarsNeCroitPas — LE RATCHET.
 func TestFilmdecPackageVarsNeCroitPas(t *testing.T) {
@@ -239,7 +244,7 @@ func TestFilmdecPackageVarsNeCroitPas(t *testing.T) {
 	case compte > filmdecVarsGeles:
 		t.Fatalf("l'etat global de `grammar` a CRU : %d variables de paquet, gelees a %d "+
 			"(D10 de PLAN_CUISSON_PERF, mesure du 2026-09-03).\n%s\n"+
-			"Un nouveau reglage de decodage se passe en PARAMETRE (`filmdec.ContexteDeLecture`, "+
+			"Un nouveau reglage de decodage se passe en PARAMETRE (`grammar.ContexteDeLecture`, "+
 			"`ScanFilmOptions`, `FilmContext`), pas en variable de paquet : deux films se decodent "+
 			"en parallele depuis le lot 2.3, et une variable de paquet ecrite les remettrait a la "+
 			"queue leu leu.",
@@ -345,9 +350,9 @@ func TestAucunVarDePaquetEcriteDansFilmdec(t *testing.T) {
 	t.Fatalf("UNE VARIABLE DE PAQUET DE `grammar` EST ECRITE (%d) :\n  %s\n\n"+
 		"Le decodeur n'en a plus AUCUNE depuis le lot 2.3 : c'est ce qui permet a deux films de\n"+
 		"se decoder en parallele, et ce qui a permis de retirer le verrou de paquet.\n"+
-		"Ce qu'il faut a la place : porter la valeur dans `filmdec.ProfilDeBalayage` (si elle\n"+
-		"DECIDE d'une largeur) ou dans `filmdec.Observation` (si elle ne fait que RECEVOIR), et\n"+
-		"la passer par `filmdec.ContexteDeLecture`.",
+		"Ce qu'il faut a la place : porter la valeur dans `grammar.ProfilDeBalayage` (si elle\n"+
+		"DECIDE d'une largeur) ou dans `grammar.Observation` (si elle ne fait que RECEVOIR), et\n"+
+		"la passer par `grammar.ContexteDeLecture`.",
 		len(ecrites), strings.Join(ecrites, "\n  "))
 }
 

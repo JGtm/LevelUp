@@ -193,4 +193,17 @@ describe('SettingsPage', () => {
     await screen.findByRole('tab', { name: 'Compte' })
     expect(screen.queryByText("Exporter vers l'application de bureau")).not.toBeInTheDocument()
   })
+
+  it('les onglets sont une liste nommée, collée en haut au défilement, avant le contenu', async () => {
+    vi.mocked(useRouterState).mockReturnValue({
+      location: { pathname: '/settings', search: '?tab=account' },
+    } as ReturnType<typeof useRouterState>)
+    renderWithProviders(<SettingsPage />)
+    const liste = await screen.findByRole('tablist', { name: 'Onglets paramètres' })
+    const rangee = liste.parentElement as HTMLElement
+    expect(rangee).toHaveClass('sticky')
+    expect(rangee.style.top).toBe('0px')
+    expect(screen.getByRole('tab', { name: 'Compte' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByRole('tab').length).toBeGreaterThanOrEqual(6)
+  })
 })

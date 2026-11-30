@@ -18,9 +18,6 @@ export interface CotesBarreCompacte {
   barreHauteurPx: number
   ecartPx: number
   margeXPx: number
-  /** Barre sous le bloc du plan, sur le fond de la page : sa marge latérale, et l'écart qui la sépare du bloc. */
-  margeXHorsBlocPx: number
-  blocBarreEcartPx: number
   /** Le bouton de lecture, rond et plein. */
   lecturePx: number
   /** Une commande ordinaire : carré de `boutonPx`, rayon `boutonRayonPx`, sans bordure ni fond au repos (le fond ne vient qu'au survol). */
@@ -66,8 +63,6 @@ export const COTES_BARRE_COMPACTE: CotesBarreCompacte = Object.freeze({
   barreHauteurPx: 56,
   ecartPx: 6,
   margeXPx: 12,
-  margeXHorsBlocPx: 2,
-  blocBarreEcartPx: 6,
   lecturePx: 36,
   boutonPx: 30,
   boutonRayonPx: 8,
