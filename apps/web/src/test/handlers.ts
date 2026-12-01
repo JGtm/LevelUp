@@ -507,6 +507,16 @@ export const handlers = [
         { xuid: '1', gamertag: 'DuoAlpha', hour: 14, count: 9 },
         { xuid: '1', gamertag: 'DuoAlpha', hour: 9, count: 4 },
       ],
+      heatmap_dow: [
+        { xuid: '4', gamertag: 'NemesisBravo', day_of_week: 5, count: 15 },
+        { xuid: '1', gamertag: 'DuoAlpha', day_of_week: 1, count: 13 },
+      ],
+      heatmap_day_moment: [
+        { xuid: '4', gamertag: 'NemesisBravo', day_of_week: 5, moment: 2, count: 12 },
+        { xuid: '4', gamertag: 'NemesisBravo', day_of_week: 5, moment: 3, count: 3 },
+        { xuid: '1', gamertag: 'DuoAlpha', day_of_week: 1, moment: 1, count: 9 },
+        { xuid: '1', gamertag: 'DuoAlpha', day_of_week: 1, moment: 0, count: 4 },
+      ],
       rivalries: [
         {
           xuid: '4',

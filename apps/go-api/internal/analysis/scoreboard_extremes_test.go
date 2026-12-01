@@ -86,3 +86,35 @@ func TestComputeMVPLVP_ExcludesMechanicKills(t *testing.T) {
 		})
 	}
 }
+
+// TestComputeMVPLVP_PondereNonDecompte verrouille la définition unique du MVP et
+// du LVP, servie à l'écran : les colonnes pèsent (KDA et score 3, frags, morts et
+// dégâts 2, le reste 1) ; un joueur qui gagne plus de colonnes légères ne devance
+// pas celui qui gagne les colonnes lourdes.
+//
+// Trois joueurs, frags et morts égaux (colonnes ignorées). a gagne quatre colonnes
+// légères (passes, précision, tirs à la tête, série : poids 4) ; b gagne seulement
+// KDA et score (poids 6). Un décompte par colonne désignerait a MVP (4 contre 2) ; la
+// pondération désigne b. c perd KDA, score et passes (poids 7) : il est LVP, ce qui
+// tient la règle « MVP différent du LVP » hors du départage testé ici.
+func TestComputeMVPLVP_PondereNonDecompte(t *testing.T) {
+	ip := func(v int) *int { return &v }
+	fp := func(v float64) *float64 { return &v }
+	const xuidA, xuidB, xuidC = "2533274800000001", "2533274800000002", "2533274800000003"
+
+	rows := []domain.ScoreboardRaw{
+		{XUID: xuidA, Kills: 10, Deaths: 10, Assists: 12, KDA: fp(1.0), Accuracy: fp(0.60),
+			PersonalScore: fp(1000), HeadshotKills: ip(9), MaxKillingSpree: ip(7)},
+		{XUID: xuidB, Kills: 10, Deaths: 10, Assists: 5, KDA: fp(4.0), Accuracy: fp(0.30),
+			PersonalScore: fp(3000), HeadshotKills: ip(2), MaxKillingSpree: ip(3)},
+		{XUID: xuidC, Kills: 10, Deaths: 10, Assists: 3, KDA: fp(0.5), Accuracy: fp(0.45),
+			PersonalScore: fp(500), HeadshotKills: ip(5), MaxKillingSpree: ip(5)},
+	}
+	got := ComputeMVPLVP(rows)
+	if got.MVPXUID != xuidB {
+		t.Errorf("MVP = %q, want %q (colonnes lourdes KDA + score)", got.MVPXUID, xuidB)
+	}
+	if got.LVPXUID != xuidC {
+		t.Errorf("LVP = %q, want %q", got.LVPXUID, xuidC)
+	}
+}

@@ -201,6 +201,15 @@ function ratioValue(kills: number | null | undefined, deaths: number | null | un
   return kills / deaths
 }
 
+/**
+ * Style d'un tableau posé dans une carte de section (carte grise, tableau bord à bord) : en-tête
+ * légèrement teinté, filets horizontaux fins, aucune grille de cellules. La dernière ligne n'a pas
+ * de filet (`ENCOUNTER_TBODY`) : la bordure de la carte le remplace.
+ */
+const ENCOUNTER_TH = 'border-b border-border bg-accent/45 px-2.5 py-1.5 text-2xs font-semibold uppercase tracking-wide'
+const ENCOUNTER_TD = 'border-b border-border/50 px-2.5 py-1.5'
+const ENCOUNTER_TBODY = '[&_tr:last-child_td]:border-b-0'
+
 /** En-tête de colonne triable (I16, pattern DetectionsPanel minimal — clic direct
  *  sur le <th>, pas de bouton dédié). Partagé par les 2 rendus (hideCardWrapper
  *  true/false, sinon même style dupliqué 2× dans ce fichier). */
@@ -210,7 +219,7 @@ function EncounterTh({ header, idx }: { header: Header<MatchEncounterRow, unknow
   const align = idx === 0 ? 'text-left' : 'text-right'
   return (
     <th
-      className={`border border-border border-b-2 px-2 pb-1 pt-1 ${align} ${canSort ? 'cursor-pointer select-none' : ''}`}
+      className={`${ENCOUNTER_TH} ${align} ${canSort ? 'cursor-pointer select-none' : ''}`}
       onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
       aria-sort={canSort ? ariaSortOf(sortDir) : undefined}
     >
@@ -454,7 +463,7 @@ export function MatchEncountersTable({
 
   if (!rows || rows.length === 0) {
     if (hideCardWrapper) {
-      return <p className="text-xs text-muted-foreground">{labels.empty}</p>
+      return <p className="p-3 text-xs text-muted-foreground">{labels.empty}</p>
     }
     return (
       <div className="rounded-lg border border-border bg-card overflow-hidden">
@@ -483,13 +492,13 @@ export function MatchEncountersTable({
               </tr>
             ))}
           </thead>
-          <tbody>
+          <tbody className={ENCOUNTER_TBODY}>
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id} className="hover:bg-accent/40 transition-colors">
                 {row.getVisibleCells().map((cell, idx) => (
                   <td
                     key={cell.id}
-                    className={`border border-border px-2 py-1.5 ${idx === 0 ? 'text-left' : 'text-right'}`}
+                    className={`${ENCOUNTER_TD} ${idx === 0 ? 'text-left' : 'text-right'}`}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
@@ -509,11 +518,6 @@ export function MatchEncountersTable({
         {labels.title}
       </div>
       <div className="overflow-x-auto">
-        {/*
-          Grille complète : table border 2px (extérieur), cellules border 1px,
-          header border-b-2 plus marqué. border-collapse fait que la bordure
-          partagée prend la plus large.
-        */}
         <table className="w-full border-collapse text-xs">
             <thead>
               {table.getHeaderGroups().map((hg) => (
@@ -524,13 +528,13 @@ export function MatchEncountersTable({
                 </tr>
               ))}
             </thead>
-            <tbody>
+            <tbody className={ENCOUNTER_TBODY}>
               {table.getRowModel().rows.map((row) => (
                 <tr key={row.id} className="hover:bg-accent/40 transition-colors">
                   {row.getVisibleCells().map((cell, idx) => (
                     <td
                       key={cell.id}
-                      className={`border border-border px-2 py-1.5 ${idx === 0 ? 'text-left' : 'text-right'}`}
+                      className={`${ENCOUNTER_TD} ${idx === 0 ? 'text-left' : 'text-right'}`}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>

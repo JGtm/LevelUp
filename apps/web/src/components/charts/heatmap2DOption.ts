@@ -102,6 +102,12 @@ export interface HeatmapAxisTuning {
   /** Écart entre les étiquettes X et le trait d'axe. */
   xLabelMargin?: number
   /**
+   * Texte écrit sous chaque colonne, à la place de sa catégorie. La catégorie reste
+   * l'IDENTITÉ de la colonne (unique, lue par l'infobulle) ; ce réglage ne change que ce qui
+   * s'affiche : une grille « jour et moment » identifie « Lun matin » mais n'écrit que « Matin ».
+   */
+  xLabelFormatter?: (category: string, index: number) => string
+  /**
    * Position du titre de l'axe Y. `'start'` le pose EN TÊTE d'axe : sur un axe inversé
    * dont les étiquettes sont des gamertags, `'middle'` tombe hors du canvas.
    */
@@ -382,6 +388,7 @@ export function buildHeatmap2DOption(
         ...(axisTuning?.xLabelRotate != null ? { rotate: axisTuning.xLabelRotate } : {}),
         ...(axisTuning?.xLabelInterval != null ? { interval: axisTuning.xLabelInterval } : {}),
         ...(axisTuning?.xLabelMargin != null ? { margin: axisTuning.xLabelMargin } : {}),
+        ...(axisTuning?.xLabelFormatter ? { formatter: axisTuning.xLabelFormatter } : {}),
       },
       ...axisNameOpts(axisNames?.x, 28),
     },
