@@ -150,6 +150,11 @@ Critère de succès observable :
 - D-14. `StepInitialSync` et son choix de profondeur d'historique ne sont pas modifiés : leur
   accessibilité est une Découverte, hors de ce plan.
 
+- D-16. (utilisateur, 2026-12-01, après la revue finale) Sur une instance à comptes, le choix « Langue »
+  de la page Réglages range la langue du joueur sur son compte, comme l'assistant, administrateur compris ;
+  la langue par défaut de l'instance ne se règle plus à l'écran (configuration du serveur). Sans comptes et
+  en démo : inchangé.
+
 Ce qui revient à l'utilisateur seul : la fusion vers `main` et le tag de la 8.3.0.
 
 ## Pistes, modèles, coût
