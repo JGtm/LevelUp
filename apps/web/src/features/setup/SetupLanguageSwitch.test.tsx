@@ -77,6 +77,23 @@ describe('SetupLanguageSwitch', () => {
     expect(rec.patched).toEqual([])
   })
 
+  it('journalise l’échec de l’enregistrement dans le réglage d’instance, comme pour le compte', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    server.use(
+      http.patch('/api/v1/settings', () =>
+        HttpResponse.json({ code: 'settings_failed', message: 'refusé', retryable: false }, { status: 500 }),
+      ),
+    )
+    renderWithProviders(<SetupLanguageSwitch storage="instance_setting" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+
+    await waitFor(() => expect(warn).toHaveBeenCalled())
+    expect(String(warn.mock.calls[0][0])).toContain('[setup]')
+    expect(useAppShellStore.getState().locale).toBe('fr')
+    warn.mockRestore()
+  })
+
   it('ne change la langue qu’à l’écran, sans rien envoyer, quand rien ne peut la ranger (démo)', async () => {
     const rec = recordWrites()
     renderWithProviders(<SetupLanguageSwitch storage="none" />)

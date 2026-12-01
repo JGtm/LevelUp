@@ -28,8 +28,13 @@ export function SetupLanguageSwitch({ storage, disabled = false }: SetupLanguage
 
   function choose(next: Locale) {
     if (next === locale) return
-    if (storage === 'instance_setting') updateSettings.mutate({ lang: next })
-    else if (storage === 'account') setAccountLocale.mutate(next)
+    if (storage === 'instance_setting') {
+      // Même traitement que la voie compte : un refus est journalisé, la langue de l'écran reste celle d'avant.
+      updateSettings.mutate(
+        { lang: next },
+        { onError: (err) => console.warn('[setup] langue de l’instance non enregistrée', err) },
+      )
+    } else if (storage === 'account') setAccountLocale.mutate(next)
     else setLocale(next)
   }
 
