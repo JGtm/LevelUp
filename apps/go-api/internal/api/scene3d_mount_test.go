@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"levelup/go-api/internal/api/handlers"
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
@@ -131,5 +132,12 @@ func TestTitleCapability_FilmReplay3D(t *testing.T) {
 		if got := supports(slug); got != want {
 			t.Errorf("titleCapability(%q) = %v, attendu %v", slug, got, want)
 		}
+	}
+}
+
+// TestScene3DReadPrefix_SuitLePointDeMontage : le préfixe exempté du limiteur est celui où la scène se monte.
+func TestScene3DReadPrefix_SuitLePointDeMontage(t *testing.T) {
+	if want := apiV1BasePath + handlers.Scene3DMountPath + "/"; middleware.Scene3DReadPrefix != want {
+		t.Fatalf("middleware.Scene3DReadPrefix = %q, attendu %q (point de montage de la scène)", middleware.Scene3DReadPrefix, want)
 	}
 }
