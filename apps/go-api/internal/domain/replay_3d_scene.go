@@ -26,8 +26,14 @@ type Replay3DUsage struct {
 
 // Replay3DMapUsage est la part d'une carte : ses fichiers, les calques de ses matchs enregistrés et leurs copies.
 type Replay3DMapUsage struct {
-	MapKey   string
-	Bytes    int64
+	MapKey string
+	Bytes  int64
+	// MapBytes : les fichiers de la carte elle-même (maillage et index de rayons). Zéro quand elle a été retirée.
+	MapBytes int64
+	// LayerBytes : les calques d'objets des matchs de la carte, copies communes comprises (compris dans Bytes). Zéro
+	// quand aucun match de la carte n'a de rejeu 3D construit.
+	LayerBytes int64
+	// MatchIDs : les matchs ENREGISTRÉS auprès de la scène sur cette carte, qu'ils aient ou non des fichiers construits.
 	MatchIDs []string
 }
 

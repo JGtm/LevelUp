@@ -17,8 +17,9 @@ func (s *Service) Opened() bool { return s.current() != nil }
 // refusé faute de place ou annulé n'y est pas ; ni celui dont les fichiers ont été retirés, par le plafond du cache
 // ou par une libération, qui remettent son état à « non prêt » (voir `removeMap` et `markUnregistered`).
 //
-// Seule limite : un retrait fait par un AUTRE serveur sur un dossier 3D partagé n'est pas vu par l'index de celui-ci,
-// qui garde le match pour prêt jusqu'à ce que son propre état soit remis à jour.
+// Un retrait fait par un AUTRE serveur sur un dossier 3D partagé (ou à la main) n'est pas vu ici sur le coup : l'index
+// est corrigé au démarrage de la boucle de préparation (mesure du dossier) et à l'ouverture du match (scène « absente »),
+// voir stale.go ; entre les deux, le repère reste. Cette lecture ne touche jamais le disque.
 func (s *Service) Availability(titleSlug string) port.Replay3DAvailability {
 	h := s.current()
 	if h == nil {

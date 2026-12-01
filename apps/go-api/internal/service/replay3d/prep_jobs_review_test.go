@@ -98,6 +98,9 @@ func TestJobs_TotauxDeLIndexAuDelaDesListes(t *testing.T) {
 		}
 	}
 	writeIndex(t, h.stateDir, matches)
+	for i := range replay3d.RecentReadyMax + 5 {
+		h.sceneHolds(fmt.Sprintf("r%03d", i))
+	}
 	h.start()
 
 	st := h.desktop()
@@ -121,6 +124,8 @@ func TestJobs_AnnulerSansRienAAnnulerNEcraseRien(t *testing.T) {
 		},
 		"echec": failedEntry(jobXUID, "build_failed", true, t0),
 	})
+	h.sceneHolds("pret")
+	h.b.m.setStatus("pret", domain.Replay3DQualityStandard, domain.Replay3DBuildStatus{State: domain.Replay3DBuildReady, Progress: 1})
 	h.start()
 	ctx := context.Background()
 

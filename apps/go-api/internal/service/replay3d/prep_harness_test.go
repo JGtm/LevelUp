@@ -101,6 +101,10 @@ func (f *fakeScene) Cancel(id, q string) domain.Replay3DBuildStatus {
 	m := &f.bench.m
 	m.mu.Lock()
 	m.cancelled = append(m.cancelled, key(id, q))
+	if cur, ok := m.status[key(id, q)]; ok && cur.State == domain.Replay3DBuildReady {
+		m.mu.Unlock()
+		return cur // annuler ne défait pas une construction terminée
+	}
 	m.mu.Unlock()
 	st := domain.Replay3DBuildStatus{State: domain.Replay3DBuildAbsent}
 	m.setStatus(id, q, st)
@@ -293,6 +297,14 @@ func (h *harness) match(id string, ended time.Time) {
 	h.infoMu.Lock()
 	defer h.infoMu.Unlock()
 	h.infos[id] = port.Replay3DMatchInfo{Known: true, FullID: id, MapName: "Recharge", MapLabels: i18n.Text{i18n.Fallback: "Recharge"}, EndedAt: ended, ArtifactPresent: true}
+}
+
+// sceneHolds déclare à la mesure du dossier les matchs de l'index que la scène tient construits : sans cela, le
+// démarrage remet à « non prêt » tout match prêt de l'index dont aucun fichier n'est mesuré.
+func (h *harness) sceneHolds(ids ...string) {
+	h.b.m.mu.Lock()
+	defer h.b.m.mu.Unlock()
+	h.b.m.usage.Maps = append(h.b.m.usage.Maps, domain.Replay3DMapUsage{MapKey: "tenue", Bytes: gib, MapBytes: gib, MatchIDs: ids})
 }
 
 func (h *harness) ref(id string) port.Replay3DRef {

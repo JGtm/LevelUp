@@ -75,12 +75,11 @@ func TestAvailability_PasDeRepereAvantQueLeMatchSoitPret(t *testing.T) {
 	eventually(t, "m00 prêt", func() bool { return h.marker("m00") })
 
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", xuidTest, []string{"m01", "m02"})
-	eventually(t, "m01 en préparation, m02 en file", func() bool {
-		return h.state("m01").Standard.State == domain.Replay3DBuildBuilding && h.state("m02").Standard.State == domain.Replay3DBuildQueued
+	// m01 doit être enregistré auprès de la scène, puis en construction, pour que le cas compte.
+	eventually(t, "m01 enregistré et en construction, m02 en file", func() bool {
+		return len(h.registered()) == 2 && h.state("m01").Standard.Step == domain.Replay3DStepBuilding &&
+			h.state("m02").Standard.State == domain.Replay3DBuildQueued
 	})
-	if got := h.registered(); len(got) != 2 {
-		t.Fatalf("m01 doit être enregistré auprès de la scène pour que le cas compte : %v", got)
-	}
 	if h.marker("m01") {
 		t.Error("match enregistré mais en préparation : pas de repère")
 	}
@@ -208,5 +207,64 @@ func TestAvailability_PlusDeRepereApresLaLiberation(t *testing.T) {
 	}
 	if !h.marker("m02") {
 		t.Error("un match non concerné garde son repère")
+	}
+}
+
+// Un autre serveur du dossier commun a retiré les fichiers d'un match que l'index tient pour prêt : à l'ouverture du
+// match, la scène répond « absent » et l'index le remet à « non prêt » ; un match réellement présent garde son repère.
+func TestAvailability_OuvertureRetireLeRepereDUnMatchDontLesFichiersOntDisparu(t *testing.T) {
+	h := newHarness(t)
+	h.match("m00", t0)
+	h.match("m01", t0)
+	h.start()
+	h.s.EnqueueAuto(context.Background(), "halo_infinite", xuidTest, []string{"m00", "m01"})
+	eventually(t, "deux matchs prêts à l'index", func() bool { return h.marker("m00") && h.marker("m01") })
+
+	// Retrait fait par l'autre serveur : l'index de celui-ci ne le sait pas.
+	h.b.m.setStatus("m00", domain.Replay3DQualityStandard, domain.Replay3DBuildStatus{State: domain.Replay3DBuildAbsent})
+	if !h.marker("m00") {
+		t.Fatal("l'index n'a rien vu : le repère reste tant que le match n'est pas rouvert")
+	}
+	if st := h.state("m00").Standard; st.State != domain.Replay3DBuildAbsent {
+		t.Fatalf("la scène dit absent : %+v", st)
+	}
+	if h.marker("m00") {
+		t.Error("scène absente à l'ouverture : plus de repère")
+	}
+	if got := h.state("m01").Standard.State; got != domain.Replay3DBuildReady || !h.marker("m01") {
+		t.Errorf("m01 est réellement présent : état %q, repère %v", got, h.marker("m01"))
+	}
+}
+
+// Au démarrage, un match que l'index tient pour prêt mais dont aucun fichier n'est mesuré dans le dossier repasse à
+// « non prêt » : match que la scène n'enregistre plus, ou carte dont les fichiers ont été retirés. Un match dont la
+// carte est construite garde son repère. Aucune relecture du statut de chaque match : la mesure du dossier suffit.
+func TestAvailability_DemarrageRetireLeRepereDesMatchsSansFichiers(t *testing.T) {
+	h := newHarness(t)
+	for _, id := range []string{"m00", "m01", "m02"} {
+		h.match(id, t0)
+	}
+	h.start()
+	h.s.EnqueueAuto(context.Background(), "halo_infinite", xuidTest, []string{"m00", "m01", "m02"})
+	eventually(t, "trois matchs prêts", func() bool { return h.marker("m00") && h.marker("m01") && h.marker("m02") })
+	h.s.Close(context.Background())
+
+	// Même dossier d'état, nouveau service : m00 n'est plus enregistré (retiré par l'autre serveur), la carte de m01 n'a
+	// plus de fichiers (retirée), celle de m02 est construite.
+	h2 := &harness{t: t, b: newBench(), dir: h.dir, stateDir: h.stateDir, infos: h.infos}
+	h2.b.dataDir = h.dir
+	h2.b.settings = actif("/jeu")
+	h2.free.Store(freeLarge)
+	h2.cap.Store(20 * gib)
+	h2.b.m.usage = domain.Replay3DUsage{Maps: []domain.Replay3DMapUsage{
+		{MapKey: "retiree", Bytes: 100, MatchIDs: []string{"m01"}},
+		{MapKey: "construite", Bytes: 5 * gib, MapBytes: gib, LayerBytes: gib, MatchIDs: []string{"m02"}},
+	}}
+	h2.s = h2.service()
+	h2.start()
+
+	eventually(t, "m00 et m01 retirés de l'index", func() bool { return !h2.marker("m00") && !h2.marker("m01") })
+	if !h2.marker("m02") {
+		t.Error("m02 a ses fichiers : le repère reste")
 	}
 }

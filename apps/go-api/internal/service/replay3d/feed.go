@@ -86,6 +86,7 @@ func (s *Service) feed(ctx context.Context, h *hosted) {
 		s.refreshLoop(ctx, h)
 	}()
 	defer refresh.Wait()
+	s.dropReadyWithoutFiles(ctx, h)
 	for ctx.Err() == nil {
 		if s.formatSuperseded(ctx, h) {
 			// Un autre serveur a posé un format plus récent dans ce dossier : rien ne s'y construit, le service
