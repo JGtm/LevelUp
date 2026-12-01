@@ -113,7 +113,7 @@ describe('SetupPage', () => {
       })
 
       renderWithProviders(<SetupPage />)
-      expect(await screen.findByText(/Confirmer et créer mon profil/i)).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'Continuer' })).toBeInTheDocument()
       expect(screen.queryByText(/Conserver les films/i)).not.toBeInTheDocument()
     })
 
@@ -133,7 +133,7 @@ describe('SetupPage', () => {
       useAppShellStore.setState({ ...profilLie, capabilities: testCapabilities(demoCapabilities()) })
 
       renderWithProviders(<SetupPage />)
-      expect(await screen.findByText(/Confirmer et créer mon profil/i)).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'Continuer' })).toBeInTheDocument()
       expect(screen.queryByText(/Conserver les films/i)).not.toBeInTheDocument()
     })
   })
@@ -273,15 +273,35 @@ describe('SetupPage', () => {
     })
     renderWithProviders(<SetupPage />)
 
-    fireEvent.click(await screen.findByRole('button', { name: /Confirmer et créer mon profil/i }))
+    // Écran du profil, puis écran de profondeur : le profil n'est créé qu'à la validation du second.
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }))
     // Le bootstrap relu après la création : un profil existe, l'instance est prête.
-    await waitFor(() => expect(useSetupFlowStore.getState().selectedTitleSlugs).toEqual(['halo_infinite']))
+    await waitFor(() => expect(useSetupFlowStore.getState().personalisationPending).toBe(true))
     act(() => {
       useAppShellStore.setState({ setupRequired: false, setupState: 'ready' })
     })
 
     expect(await screen.findByRole('heading', { name: 'Personnalisation' })).toBeInTheDocument()
     expect(navigateMock).not.toHaveBeenCalled()
+  })
+
+  it('ramène à l’écran du profil avec ses saisies quand on revient de la profondeur', async () => {
+    useAppShellStore.setState({
+      isBootstrapped: true,
+      setupRequired: true,
+      setupState: 'halo_linked_no_profile',
+      availableTitles: [{ slug: 'halo_infinite', name: 'Halo Infinite', status: 'active', is_default: true } as never],
+    })
+    renderWithProviders(<SetupPage />)
+
+    fireEvent.change(await screen.findByPlaceholderText(/Gamertag/i), { target: { value: 'MonGT' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(await screen.findByRole('heading', { name: 'Profondeur de l’historique' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }))
+
+    expect(await screen.findByPlaceholderText(/Gamertag/i)).toHaveValue('MonGT')
   })
 
   it('ne quitte pas l’assistant quand le bootstrap est relu pendant « Personnalisation »', async () => {

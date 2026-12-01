@@ -143,6 +143,8 @@ export interface CreatePlayerProfileRequest {
   // Multi-titre : cible le titre (prime sur le header) + nb de matchs initiaux.
   title_slug?: string
   initial_max_matches?: number
+  // Profondeur d'historique du couple joueur-titre ; omise = tout l'historique (comportement du serveur).
+  history_limit?: HistoryLimit
 }
 
 export type CreatePlayerProfileResponse = components['schemas']['CreatePlayerProfileResponse']

@@ -3,7 +3,8 @@
  *
  * Machine d'état (source : GET /bootstrap, champ setup_state) :
  *   no_halo_link            → StepDeviceCode
- *   halo_linked_no_profile  → StepPlayer (carte de confirmation si linkedHaloIdentity)
+ *   halo_linked_no_profile  → StepPlayer (carte de confirmation si linkedHaloIdentity), puis
+ *                             StepHistoryDepth (le profil n'est créé qu'à sa validation)
  *   profile_ready_no_sync   → StepInitialSync
  *   ready                   → redirect vers /
  *
@@ -29,6 +30,7 @@ import { useSetupFlowStore } from '@/stores/setupFlowStore'
 import { SetupLanguageSwitch } from './SetupLanguageSwitch'
 import { StepDeviceCode } from './StepDeviceCode'
 import { StepPlayer } from './StepPlayer'
+import { StepHistoryDepth } from './StepHistoryDepth'
 import { StepInitialSync } from './StepInitialSync'
 import { StepPersonalisation } from './StepPersonalisation'
 import { localeStorage, needsOwnProfile, resolveSetupStep, shouldLeaveSetup } from './setupRouting'
@@ -88,6 +90,7 @@ export function SetupPage() {
         <CardContent>
           {step === 'device_code' && <StepDeviceCode />}
           {step === 'player' && <StepPlayer />}
+          {step === 'history_depth' && <StepHistoryDepth />}
           {step === 'initial_sync' && currentPlayer && (
             <StepInitialSync playerSlug={currentPlayer.player_slug} />
           )}

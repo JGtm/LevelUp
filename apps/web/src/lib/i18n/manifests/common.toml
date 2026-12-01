@@ -1562,14 +1562,6 @@ en = "MyGamertag"
 fr = "Création…"
 en = "Creating…"
 
-[common.setup.confirm_create_profile]
-fr = "Confirmer et créer mon profil"
-en = "Confirm and create my profile"
-
-[common.setup.add_action]
-fr = "Ajouter"
-en = "Add"
-
 [common.setup.back]
 fr = "Retour"
 en = "Back"
