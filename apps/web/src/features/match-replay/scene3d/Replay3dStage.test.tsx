@@ -1,7 +1,7 @@
 /**
  * Replay3dStage.test.tsx — la vue 3D à la place de la toile : un bandeau par état de préparation, avec ses mots et ses
- * boutons (jamais un bouton inactif), la scène montée quand elle est prête, et la barre de la haute définition. La scène
- * est simulée : `SceneMount` ne charge rien ici.
+ * boutons (jamais un bouton inactif ni de croix), la scène montée quand elle est prête, la caméra et le segment SD / HD.
+ * La scène est simulée : `SceneMount` ne charge rien ici.
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -22,16 +22,17 @@ function commands() {
   return { prepare: vi.fn(), cancel: vi.fn(), freeSpace: vi.fn() }
 }
 
-/** Les boutons d'action du bandeau, hors la croix qui rend la vue 2D (toujours là). */
+/** Les boutons d'action du bandeau. */
 function actionButtons(): HTMLElement[] {
-  return screen.queryAllByRole('button').filter((b) => b.getAttribute('aria-label') !== 'Revenir à la vue 2D')
+  return screen.queryAllByRole('button')
 }
 
 function props(view: StageView, over: Partial<Replay3dStageProps & { locale: 'fr' | 'en' }> = {}): Replay3dStageProps & { locale: 'fr' | 'en' } {
   return {
     view, host: null, high: null, commands: commands(),
     camera: { mode: 'fp', setMode: vi.fn(), top: false, toggleTop: vi.fn() },
-    loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), onClose: vi.fn(), locale: 'fr', ...over,
+    quality: { chosen: 'high', choose: vi.fn(), standardReady: true },
+    loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), locale: 'fr', ...over,
   }
 }
 
@@ -128,33 +129,75 @@ describe('scène prête', () => {
     expect(p.camera.toggleTop).toHaveBeenCalled()
   })
 
-  it('« Passer en haute définition » demande la haute définition', () => {
+  it('la caméra : pictogramme et mot court affichés, nom complet en infobulle', () => {
+    render(<Replay3dStage {...props(scene, { host, high: { kind: 'offer' } })} />)
+    const third = screen.getByRole('radio', { name: 'Troisième personne' })
+    expect(third).toHaveTextContent('3e')
+    expect(third).toHaveAttribute('title', 'Troisième personne')
+    expect(screen.getByRole('button', { name: 'Vue de dessus' })).toHaveTextContent('Dessus')
+  })
+
+  it('rien de demandé : SD coché, un clic sur HD demande la haute définition', () => {
     const p = props(scene, { host, high: { kind: 'offer' } })
     render(<Replay3dStage {...p} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Passer en haute définition' }))
+    expect(screen.getByRole('radio', { name: 'Définition standard' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Passer en haute définition' }))
     expect(p.commands.prepare).toHaveBeenCalledWith('high')
+    expect(p.quality.choose).toHaveBeenCalledWith('high')
   })
 
   it.each<[string, HighBar, string]>([
-    ['en construction', { kind: 'building', preparing: false, progress: 0.5 }, 'Haute définition : 50 %'],
-    ['en file', { kind: 'queued', position: 2 }, 'Haute définition en file : position 2.'],
-  ])('haute définition %s : son état et « Annuler la haute définition »', (_n, high, text) => {
+    ['en construction', { kind: 'building', preparing: false, progress: 0.5 }, 'Haute définition : 50 %. Cliquer pour annuler.'],
+    ['en file', { kind: 'queued', position: 2 }, 'Haute définition en file : position 2. Cliquer pour annuler.'],
+  ])('haute définition %s : l’état en infobulle, un clic sur HD annule', (_n, high, name) => {
     const p = props(scene, { host, high })
     render(<Replay3dStage {...p} />)
-    expect(screen.getByText(text)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler la haute définition' }))
+    fireEvent.click(screen.getByRole('radio', { name }))
     expect(p.commands.cancel).toHaveBeenCalledWith('high')
+    expect(p.commands.prepare).not.toHaveBeenCalled()
   })
 
-  it('haute définition active : le mot, aucun bouton de demande', () => {
-    render(<Replay3dStage {...props(scene, { host, high: { kind: 'active' } })} />)
-    expect(screen.getByText('Haute définition active.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /haute définition/i })).toBeNull()
+  it('en construction : le pourcentage s’écrit dans le segment', () => {
+    render(<Replay3dStage {...props(scene, { host, high: { kind: 'building', preparing: false, progress: 0.42 } })} />)
+    expect(screen.getByText('42 %')).toBeInTheDocument()
   })
 
-  it('échec définitif de la haute définition : le texte du serveur, aucun bouton', () => {
-    render(<Replay3dStage {...props(scene, { host, high: { kind: 'failed', retryable: false, message: 'Impossible.' } })} />)
-    expect(screen.getByText('Impossible.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Réessayer|haute définition/i })).toBeNull()
+  it('haute définition prête : HD coché ; SD reprend la main', () => {
+    const p = props(scene, { host, high: { kind: 'active' } })
+    render(<Replay3dStage {...p} />)
+    expect(screen.getByRole('radio', { name: 'Haute définition' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Définition standard' }))
+    expect(p.quality.choose).toHaveBeenCalledWith('standard')
+  })
+
+  it('haute définition prête sans le standard : pas de SD', () => {
+    render(<Replay3dStage {...props(scene, { host, high: { kind: 'active' }, quality: { chosen: 'high', choose: vi.fn(), standardReady: false } })} />)
+    expect(screen.queryByRole('radio', { name: 'Définition standard' })).toBeNull()
+  })
+
+  it('échec réessayable : le message du serveur et « Cliquer pour réessayer », le clic réessaie', () => {
+    const p = props(scene, { host, high: { kind: 'failed', retryable: true, message: 'Échec.' } })
+    render(<Replay3dStage {...p} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Échec. Cliquer pour réessayer.' }))
+    expect(p.commands.prepare).toHaveBeenCalledWith('high')
+  })
+
+  it('échec définitif : le clic ouvre le détail, sans rien demander', () => {
+    const p = props(scene, { host, high: { kind: 'failed', retryable: false, message: 'Impossible.' } })
+    render(<Replay3dStage {...p} />)
+    const hd = screen.getByRole('radio', { name: 'Impossible.' })
+    expect(hd).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(hd)
+    expect(hd).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('Impossible.')
+    expect(p.commands.prepare).not.toHaveBeenCalled()
+  })
+
+  it('place insuffisante : le détail offre « Libérer l’espace »', () => {
+    const p = props(scene, { host, high: { kind: 'no_space', message: 'Il manque 3 Go.' } })
+    render(<Replay3dStage {...p} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Il manque 3 Go.' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Libérer l’espace' }))
+    expect(p.commands.freeSpace).toHaveBeenCalled()
   })
 })

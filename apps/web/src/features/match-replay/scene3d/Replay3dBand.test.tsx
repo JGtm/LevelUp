@@ -1,8 +1,8 @@
 /**
- * Replay3dBand.test.tsx — le bandeau de la vue 3D se ferme par sa croix (`onClose`, qui rend la vue 2D) : sans elle, un
- * match dont la 3D attend (film absent, file) laissait le bandeau sur la toile 2D sans autre sortie que le menu « Vue ».
+ * Replay3dBand.test.tsx — le bandeau de la vue 3D n'a que ses actions, sans croix (le segment 2D / 3D de la page, posé
+ * au-dessus, rend la vue 2D), et renvoie la file d'attente vers l'onglet Tâches pour un administrateur.
  */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { act } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -26,35 +26,26 @@ describe('Replay3dBand', () => {
     act(() => useAppShellStore.setState({ isAdmin: false }))
   })
 
-  it('la croix ferme le bandeau', () => {
-    const onClose = vi.fn()
-    render(
-      <Replay3dBand
-        band={{ kind: 'failed', retryable: true, message: 'Film absent de l’archive.' }}
-        commands={{ prepare: vi.fn(), cancel: vi.fn(), freeSpace: vi.fn() }}
-        locale="fr"
-        onClose={onClose}
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Revenir à la vue 2D' }))
-    expect(onClose).toHaveBeenCalledTimes(1)
+  it('aucune croix : le seul bouton est l’action du bandeau', () => {
+    render(<Replay3dBand band={{ kind: 'failed', retryable: true, message: 'Film absent de l’archive.' }} commands={COMMANDS} locale="fr" />)
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Réessayer'])
   })
 
   it('la file d’attente à un rang renvoie vers l’onglet Tâches, pour un administrateur', () => {
     act(() => useAppShellStore.setState({ isAdmin: true }))
-    render(<Replay3dBand band={{ kind: 'queued', waiting: false, position: 3 }} commands={COMMANDS} locale="fr" onClose={vi.fn()} />)
+    render(<Replay3dBand band={{ kind: 'queued', waiting: false, position: 3 }} commands={COMMANDS} locale="fr" />)
     expect(screen.getByRole('link', { name: 'Voir toutes les tâches' })).toHaveAttribute('href', '/admin/tasks')
   })
 
   it('sans rang (attente de la fin de la partie), ou hors administration, aucun lien', () => {
     act(() => useAppShellStore.setState({ isAdmin: true }))
     const { unmount } = render(
-      <Replay3dBand band={{ kind: 'queued', waiting: true, position: 1 }} commands={COMMANDS} locale="fr" onClose={vi.fn()} />,
+      <Replay3dBand band={{ kind: 'queued', waiting: true, position: 1 }} commands={COMMANDS} locale="fr" />,
     )
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     unmount()
     act(() => useAppShellStore.setState({ isAdmin: false }))
-    render(<Replay3dBand band={{ kind: 'queued', waiting: false, position: 3 }} commands={COMMANDS} locale="fr" onClose={vi.fn()} />)
+    render(<Replay3dBand band={{ kind: 'queued', waiting: false, position: 3 }} commands={COMMANDS} locale="fr" />)
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })

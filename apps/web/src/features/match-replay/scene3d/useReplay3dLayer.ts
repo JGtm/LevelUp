@@ -29,7 +29,7 @@ import type { ReplayWindowBounds } from '../model/replayWindow'
 import { setDimensionOpening, useDimensionOpening } from '../settings/dimensionOpening'
 import { useReplayDimension, type ReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
-import type { StageView } from './scene3dStageLogic'
+import type { SceneQuality, StageView } from './scene3dStageLogic'
 import { useReplay3dPreparation, type Replay3dCommands } from './useReplay3dPreparation'
 import type { HighBar } from './scene3dStageLogic'
 
@@ -56,12 +56,12 @@ export interface Replay3dStageProps {
   high: HighBar | null
   commands: Replay3dCommands
   camera: { mode: CameraMode3d; setMode: (mode: CameraMode3d) => void; top: boolean; toggleTop: () => void }
+  /** Le choix SD / HD : une HD prête s'affiche tant que l'utilisateur ne choisit pas SD. */
+  quality: { chosen: SceneQuality; choose: (quality: SceneQuality) => void; standardReady: boolean }
   /** Le paquet de la scène n'a pas pu se charger : le bandeau le dit. */
   loadFailed: boolean
   onError: (error: unknown) => void
   onHandle: (handle: SceneHandle | null) => void
-  /** La croix du bandeau : rend la vue 2D. */
-  onClose: () => void
 }
 
 export interface Replay3dLayer {
@@ -106,6 +106,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const { dimension, want3d } = useEffectiveDimension(chosen, matchId, ready)
   const [mode, setMode] = useState<CameraMode3d>('fp')
   const [top, setTop] = useState(false)
+  const [chosenQuality, setChosenQuality] = useState<SceneQuality>('high')
   const [loadFailed, setLoadFailed] = useState(false)
   const handleRef = useRef<SceneHandle | null>(null)
   const onHandle = useCallback((handle: SceneHandle | null) => {
@@ -120,7 +121,9 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
 
   const lists = useMemo(() => sceneListsOf(players, hiddenPlayers, playerFocus), [players, hiddenPlayers, playerFocus])
   const followedXuid = followedXuidOf(cameraFollow, viewpoint, players)
-  const quality = prep.state?.high.state === 'ready' ? 'high' : 'standard'
+  const standardReady = prep.state?.standard.state === 'ready'
+  const highReady = prep.state?.high.state === 'ready'
+  const quality: SceneQuality = highReady && (chosenQuality === 'high' || !standardReady) ? 'high' : 'standard'
   const view: SceneView3d = top ? 'top' : '3d'
   const doc = prep.document
   const host = useMemo<SceneHost | null>(
@@ -146,8 +149,9 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     dimension,
     stage: {
       view: stageView, host, high: prep.high, commands: prep.commands,
-      camera: { mode, setMode, top, toggleTop }, loadFailed, onError, onHandle,
-      onClose: () => dimension.onChange('2d'),
+      camera: { mode, setMode, top, toggleTop },
+      quality: { chosen: chosenQuality, choose: setChosenQuality, standardReady },
+      loadFailed, onError, onHandle,
     },
     minimap: onScreen,
     exportTarget,

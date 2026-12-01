@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Replay3DMatchState, Replay3DQualityState } from './replay3dQueries'
-import { bandOf, highBarOf, percentOf, stageViewOf } from './scene3dStageLogic'
+import { bandOf, highBarOf, percentOf, qualitySegmentOf, stageViewOf } from './scene3dStageLogic'
 
 const q = (over: Partial<Replay3DQualityState> = {}): Replay3DQualityState => ({
   state: 'absent', position: 0, progress: 0, waiting_for_game: false, retryable: false, message: '', ...over,
@@ -84,5 +84,29 @@ describe('percentOf', () => {
     expect(percentOf(0.426)).toBe(43)
     expect(percentOf(-1)).toBe(0)
     expect(percentOf(3)).toBe(100)
+  })
+})
+
+describe('qualitySegmentOf', () => {
+  it('HD prête : affichée par défaut, SD reprend la main sur choix, sans SD si le standard manque', () => {
+    expect(qualitySegmentOf({ kind: 'active' }, 'high', true)).toEqual({ shown: 'high', standardOffered: true, mark: 'none', click: 'show' })
+    expect(qualitySegmentOf({ kind: 'active' }, 'standard', true).shown).toBe('standard')
+    expect(qualitySegmentOf({ kind: 'active' }, 'standard', false)).toMatchObject({ shown: 'high', standardOffered: false })
+  })
+
+  it('attente et génération : la scène reste en standard, un clic sur HD annule', () => {
+    expect(qualitySegmentOf({ kind: 'queued', position: 2 }, 'high', true)).toMatchObject({ shown: 'standard', mark: 'queued', click: 'cancel' })
+    expect(qualitySegmentOf({ kind: 'building', preparing: true, progress: 0 }, 'high', true).mark).toBe('preparing')
+    expect(qualitySegmentOf({ kind: 'building', preparing: false, progress: 0.4 }, 'high', true)).toMatchObject({ mark: 'building', click: 'cancel' })
+  })
+
+  it('échecs : triangle quand un geste reste (réessayer, libérer la place), croix pour l’échec définitif', () => {
+    expect(qualitySegmentOf({ kind: 'failed', retryable: true, message: '' }, 'high', true)).toMatchObject({ mark: 'warning', click: 'prepare' })
+    expect(qualitySegmentOf({ kind: 'no_space', message: '' }, 'high', true)).toMatchObject({ mark: 'warning', click: 'detail' })
+    expect(qualitySegmentOf({ kind: 'failed', retryable: false, message: '' }, 'high', true)).toMatchObject({ mark: 'failed', click: 'detail' })
+  })
+
+  it('rien de demandé : SD affiché, un clic sur HD demande la haute définition', () => {
+    expect(qualitySegmentOf({ kind: 'offer' }, 'high', true)).toEqual({ shown: 'standard', standardOffered: true, mark: 'none', click: 'prepare' })
   })
 })

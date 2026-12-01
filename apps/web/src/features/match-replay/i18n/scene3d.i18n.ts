@@ -1,6 +1,6 @@
 /**
- * scene3d.i18n.ts — LES TEXTES DE LA VUE 3D du rejeu : le bandeau de préparation, la barre de la haute définition,
- * la caméra, l'export. Le contrat (`Scene3dText`) et ses deux langues ; servi par `REPLAY_TEXT[locale].scene3d`.
+ * scene3d.i18n.ts — LES TEXTES DE LA VUE 3D du rejeu : le bandeau de préparation, le segment SD / HD, la caméra,
+ * l'export. Le contrat (`Scene3dText`) et ses deux langues ; servi par `REPLAY_TEXT[locale].scene3d`.
  * Les mots sont ceux du prototype validé (L0.3) : « haute définition », « générer », jamais « High » ni « cuire ».
  *
  * Les textes qui viennent du serveur (échec, place insuffisante) arrivent résolus dans la langue de la requête et
@@ -9,8 +9,6 @@
 export interface Scene3dText {
   /** Rappel sous chaque bandeau : la vue 2D reste le chemin quand la 3D n'est pas prête. */
   stays2d: string
-  /** La croix du bandeau : ferme la vue 3D et revient à la 2D. */
-  back2d: string
   loading: string
   loadError: string
   documentError: string
@@ -31,20 +29,30 @@ export interface Scene3dText {
   noSpaceFallback: string
   freeSpace: string
   outdated: string
-  /** La barre sous la scène. */
-  highActive: string
-  highBuilding: (percent: number) => string
-  highPreparing: string
-  highQueued: (position: number) => string
+  /** Le segment SD / HD : nom du groupe, mots courts du segment, infobulles complètes. */
+  qualityGroup: string
+  standardShort: string
+  highShort: string
+  standardTitle: string
+  highTitle: string
   highOffer: string
-  highCancel: string
-  standardNote: string
-  /** Commandes de la scène. */
+  highQueued: (position: number) => string
+  highPreparing: string
+  highBuilding: (percent: number) => string
+  /** Le pourcentage écrit dans le segment pendant la génération. */
+  percent: (percent: number) => string
+  /** Ajouté au message d'échec quand un nouvel essai est possible. */
+  clickToRetry: string
+  /** Commandes de la scène : nom complet (infobulle, lecteur d'écran) et mot court affiché. */
   cameraGroup: string
   cameraFirst: string
+  cameraFirstShort: string
   cameraThird: string
+  cameraThirdShort: string
   cameraFree: string
+  cameraFreeShort: string
   topView: string
+  topViewShort: string
   minimapLabel: string
   /** Export : le nom de la scène dans le message d'attente. */
   exportWaitsForScene: string
@@ -52,7 +60,6 @@ export interface Scene3dText {
 
 export const FR_SCENE3D = {
   stays2d: 'La vue 2D reste disponible.',
-  back2d: 'Revenir à la vue 2D',
   loading: 'Chargement de la vue 3D…',
   loadError: 'La vue 3D n’a pas pu se charger.',
   documentError: 'Les données de ce rejeu 3D n’ont pas pu être lues.',
@@ -72,25 +79,32 @@ export const FR_SCENE3D = {
   noSpaceFallback: 'Place insuffisante pour générer ce rejeu 3D.',
   freeSpace: 'Libérer l’espace',
   outdated: 'Ce rejeu 3D date d’une version précédente. Il se régénère avant de s’ouvrir.',
-  highActive: 'Haute définition active.',
-  highBuilding: (percent) => `Haute définition : ${percent} %`,
-  highPreparing: 'Haute définition : préparation…',
-  highQueued: (position) => `Haute définition en file : position ${position}.`,
+  qualityGroup: 'Qualité de la scène',
+  standardShort: 'SD',
+  highShort: 'HD',
+  standardTitle: 'Définition standard',
+  highTitle: 'Haute définition',
   highOffer: 'Passer en haute définition',
-  highCancel: 'Annuler la haute définition',
-  standardNote: 'La scène s’affiche en qualité standard.',
+  highQueued: (position) => `Haute définition en file : position ${position}. Cliquer pour annuler.`,
+  highPreparing: 'Haute définition : préparation… Cliquer pour annuler.',
+  highBuilding: (percent) => `Haute définition : ${percent} %. Cliquer pour annuler.`,
+  percent: (percent) => `${percent} %`,
+  clickToRetry: 'Cliquer pour réessayer.',
   cameraGroup: 'Caméra de la vue 3D',
   cameraFirst: 'Première personne',
+  cameraFirstShort: '1re',
   cameraThird: 'Troisième personne',
+  cameraThirdShort: '3e',
   cameraFree: 'Caméra libre',
+  cameraFreeShort: 'Libre',
   topView: 'Vue de dessus',
+  topViewShort: 'Dessus',
   minimapLabel: 'Mini-carte : la vue 2D du rejeu',
   exportWaitsForScene: 'Attente du chargement de la scène 3D…',
 } satisfies Scene3dText
 
 export const EN_SCENE3D = {
   stays2d: 'The 2D view stays available.',
-  back2d: 'Back to the 2D view',
   loading: 'Loading the 3D view…',
   loadError: 'The 3D view could not load.',
   documentError: 'The data of this 3D replay could not be read.',
@@ -110,18 +124,26 @@ export const EN_SCENE3D = {
   noSpaceFallback: 'Not enough space to generate this 3D replay.',
   freeSpace: 'Free up space',
   outdated: 'This 3D replay comes from a previous version. It regenerates before it opens.',
-  highActive: 'High definition active.',
-  highBuilding: (percent) => `High definition: ${percent}%`,
-  highPreparing: 'High definition: preparing…',
-  highQueued: (position) => `High definition queued: position ${position}.`,
+  qualityGroup: 'Scene quality',
+  standardShort: 'SD',
+  highShort: 'HD',
+  standardTitle: 'Standard definition',
+  highTitle: 'High definition',
   highOffer: 'Switch to high definition',
-  highCancel: 'Cancel high definition',
-  standardNote: 'The scene shows in standard quality.',
+  highQueued: (position) => `High definition queued: position ${position}. Click to cancel.`,
+  highPreparing: 'High definition: preparing… Click to cancel.',
+  highBuilding: (percent) => `High definition: ${percent}%. Click to cancel.`,
+  percent: (percent) => `${percent}%`,
+  clickToRetry: 'Click to try again.',
   cameraGroup: '3D view camera',
   cameraFirst: 'First person',
+  cameraFirstShort: '1st',
   cameraThird: 'Third person',
+  cameraThirdShort: '3rd',
   cameraFree: 'Free camera',
+  cameraFreeShort: 'Free',
   topView: 'Top view',
+  topViewShort: 'Top',
   minimapLabel: 'Minimap: the replay’s 2D view',
   exportWaitsForScene: 'Waiting for the 3D scene to load…',
 } satisfies Scene3dText

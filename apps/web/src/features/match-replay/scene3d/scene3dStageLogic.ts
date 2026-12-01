@@ -8,9 +8,9 @@
  * file de LevelUp décide. Un échec définitif (carte inconnue, fichiers du jeu absents) n'offre aucune action
  * impossible ; la 2D reste le chemin.
  *
- * LA BARRE DE LA HAUTE DÉFINITION (`highBarOf`) ne se montre que sous la scène : « Passer en haute définition »
- * quand rien n'est demandé, l'avancement et « Annuler » pendant la construction, « Haute définition active » une
- * fois prête. Le bouton n'existe pas quand la demande est impossible (la 3D n'est pas servie).
+ * LA HAUTE DÉFINITION (`highBarOf`, `qualitySegmentOf`) ne se montre que sur la scène, dans le segment SD / HD :
+ * un clic sur HD la demande, l’avancement s’écrit dans le segment et un nouveau clic l’annule ; une fois prête, SD et
+ * HD basculent sans attente. Le segment n’existe pas quand la scène n’est pas à l’écran.
  */
 import type { Replay3DMatchState, Replay3DQuality, Replay3DQualityState } from './replay3dQueries'
 
@@ -76,17 +76,17 @@ export function stageViewOf(state: Replay3DMatchState | undefined, documentStatu
   return { kind: 'scene', quality }
 }
 
-/** La barre de la haute définition sous la scène. */
+/** L’état de la haute définition, lu par le segment SD / HD. */
 export type HighBar =
   | { kind: 'active' }
   | { kind: 'building'; preparing: boolean; progress: number }
   | { kind: 'queued'; position: number }
   | { kind: 'failed'; retryable: boolean; message: string }
   | { kind: 'no_space'; message: string }
-  /** Rien n'est demandé : le bouton « Passer en haute définition ». */
+  /** Rien n'est demandé : un clic sur HD demande la haute définition. */
   | { kind: 'offer' }
 
-/** highBarOf : la barre de la haute définition, depuis l'état de cette qualité. */
+/** highBarOf : l’état de la haute définition, depuis l’état de cette qualité. */
 export function highBarOf(high: Replay3DQualityState): HighBar {
   switch (high.state) {
     case 'ready':
@@ -107,4 +107,47 @@ export function highBarOf(high: Replay3DQualityState): HighBar {
 /** Le pourcentage affiché d'une progression de 0 à 1, borné. */
 export function percentOf(progress: number): number {
   return Math.min(100, Math.max(0, Math.round(progress * 100)))
+}
+
+/** La qualité que la scène affiche, choisie dans le segment SD / HD. */
+export type SceneQuality = Replay3DQuality
+
+/** La marque du segment HD : rien, l'attente, l'avancement, ou l'échec (triangle si un geste reste, croix sinon). */
+export type HighMark = 'none' | 'queued' | 'preparing' | 'building' | 'warning' | 'failed'
+
+/** Ce que fait un clic sur HD : demander la HD, l'annuler, l'afficher, ou ouvrir le détail d'un échec. */
+export type HighClick = 'prepare' | 'cancel' | 'show' | 'detail'
+
+export interface QualitySegment {
+  /** La position cochée du segment : la qualité réellement affichée. */
+  shown: SceneQuality
+  /** SD n'est offert que si la qualité standard est prête : la scène ne lit jamais une qualité absente. */
+  standardOffered: boolean
+  mark: HighMark
+  click: HighClick
+}
+
+/**
+ * qualitySegmentOf : le segment SD / HD depuis l'état de la haute définition et le choix de l'utilisateur. Une HD
+ * prête s'affiche tant que l'utilisateur ne choisit pas SD ; tout autre état laisse la scène en standard. Un échec qui
+ * admet un nouvel essai ou une place à libérer porte le triangle ; un échec définitif porte la croix.
+ */
+export function qualitySegmentOf(high: HighBar, chosen: SceneQuality, standardReady: boolean): QualitySegment {
+  const seg = (shown: SceneQuality, mark: HighMark, click: HighClick): QualitySegment => ({
+    shown, standardOffered: standardReady, mark, click,
+  })
+  switch (high.kind) {
+    case 'active':
+      return seg(standardReady ? chosen : 'high', 'none', 'show')
+    case 'queued':
+      return seg('standard', 'queued', 'cancel')
+    case 'building':
+      return seg('standard', high.preparing ? 'preparing' : 'building', 'cancel')
+    case 'failed':
+      return high.retryable ? seg('standard', 'warning', 'prepare') : seg('standard', 'failed', 'detail')
+    case 'no_space':
+      return seg('standard', 'warning', 'detail')
+    case 'offer':
+      return seg('standard', 'none', 'prepare')
+  }
 }

@@ -85,10 +85,22 @@ describe('useReplay3dLayer', () => {
     expect(result.current.stage?.host?.followedXuid).toBe('x-b')
   })
 
-  it('haute définition prête : la scène s’ouvre en haute définition', () => {
+  it('haute définition prête : la scène s’ouvre en haute définition, SD la ramène en standard, HD la remet', () => {
     prep.value = preparation({ state: { standard: { state: 'ready' }, high: { state: 'ready' } } as Replay3dPreparation['state'] })
     const { result } = renderHook(() => useReplay3dLayer(input()))
     expect(result.current.stage?.host?.quality).toBe('high')
+    act(() => result.current.stage?.quality.choose('standard'))
+    expect(result.current.stage?.host?.quality).toBe('standard')
+    act(() => result.current.stage?.quality.choose('high'))
+    expect(result.current.stage?.host?.quality).toBe('high')
+  })
+
+  it('haute définition prête sans le standard : SD choisi ne demande jamais une qualité absente', () => {
+    prep.value = preparation({ state: { standard: { state: 'absent' }, high: { state: 'ready' } } as Replay3dPreparation['state'] })
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    act(() => result.current.stage?.quality.choose('standard'))
+    expect(result.current.stage?.host?.quality).toBe('high')
+    expect(result.current.stage?.quality.standardReady).toBe(false)
   })
 
   it('la cible de l’export porte la caméra et le joueur suivi de l’écran', () => {
@@ -112,7 +124,7 @@ describe('useReplay3dLayer', () => {
     expect(result.current.dimension.value).toBe('2d')
   })
 
-  it('choisir la 3D sur ce match ouvre le bandeau ; la croix rend la 2D sans toucher au choix retenu', () => {
+  it('choisir la 3D sur ce match ouvre le bandeau ; le segment 2D rend la 2D sans toucher au choix retenu', () => {
     const change = vi.fn()
     dimension.value = { available: true, value: '3d', onChange: change }
     prep.value = preparation({ state: NOT_READY, view: { kind: 'band', band: { kind: 'absent' } }, document: undefined, high: null })
@@ -120,7 +132,7 @@ describe('useReplay3dLayer', () => {
     act(() => result.current.dimension.onChange('3d'))
     expect(result.current.stage?.view.kind).toBe('band')
     expect(result.current.dimension.value).toBe('3d')
-    act(() => result.current.stage?.onClose())
+    act(() => result.current.dimension.onChange('2d'))
     expect(result.current.stage).toBeNull()
     expect(change).toHaveBeenCalledTimes(1)
     expect(change).toHaveBeenCalledWith('3d')

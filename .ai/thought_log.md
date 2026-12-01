@@ -1,3 +1,9 @@
+## [2026-12-01] Vue 3D : commandes de la scène en pictogrammes et segment SD / HD — Complété
+
+- **Décision** : maquette validée par le user le 2026-12-01 (`.ai/annexes_rejeu_3d/maquette_commandes_3d/` du dépôt principal). Caméra et vue de dessus en pictogramme et mot court (« 1re », « 3e », « Libre », « Dessus »), nom complet en infobulle ; segment SD / HD au gabarit du 2D / 3D (`qualitySegmentOf`) : un clic sur HD demande, annule pendant l'attente ou la génération (avancement dans le segment), réessaie, ou ouvre le détail ; triangle pour un échec réessayable et la place insuffisante, croix rouge pour l'échec définitif ; SD reprend la main sur une HD prête (choix local à la couche 3D, jamais une qualité absente). La croix du bandeau disparaît : le segment 2D / 3D est posé au-dessus de lui
+- **Résultats** : `tsc -b` vert ; vitest `features/match-replay` et `lib/i18n` 514 fichiers verts ; lint des couleurs propre
+- **Suite** : vérifier à l'écran (survol des infobulles, génération HD en cours, bascule SD / HD)
+
 ## [2026-12-01] Vue 3D du bureau : plein débit des pistes et des projectiles relu avant la scène — Complété
 
 - **Décision** : `sceneDocumentOf` relit, comme la frontière de la scène, `tracks[].fullRate` et `projectiles[].fullRate` (colonnes différentielles : somme cumulée puis division), la hauteur `z` des projectiles (gardée si elle suit `p`), la pose `attach` (quanta en unités du monde) et la détonation `grenades[].deto` (gardée si complète) ; modules `scene3d/sceneFullRate.ts` et `scene3d/sceneBoundary.ts`, la frontière de LevelUp (qui sert la 2D) reste inchangée
