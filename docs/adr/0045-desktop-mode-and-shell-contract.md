@@ -386,6 +386,13 @@ synchronization really is requested. The existing presence trigger (live match p
 acts at the closing, so the two do not duplicate. Turning the setting off drops the mode without a sync; an enumeration that fails keeps
 the previous state and is logged once.
 
+**Presence tracking on by default (amendment, 2026-12-01).** Decision of the user, 2026-12-01: `watcher_presence_enabled` is **on
+by default in `desktop`** (capability `PresenceWatchByDefault`, `settings.Store.WithPresenceWatchDefault`, absent key only, a written
+value always wins), so the matches of a session arrive while it is played instead of all at the closing of the game. The tracker
+account of the presence daemon is adopted from the multi-user token store when its own state file is empty: an account with a valid
+XSTS first, else an account that has a refresh token **and** consented to pooling (ADR 0038), whose tokens the startup refresh then
+obtains. Before this, a desktop install (no tracker state file, stored XSTS long expired) never started the daemon.
+
 **Events and commands (L21.b, L21.c).** Two events join D-2, **one line each, same single writer**:
 `{"event":"notification","title","body","kind"}` and
 `{"event":"shell_settings","native_notifications","close_to_tray","start_with_windows","locale"}` (written once the server is ready, then

@@ -664,6 +664,7 @@ func NewRouter(
 		WithEnforcedDefaults(authz.Enforced(cfg.DemoMode, cfg.AuthMode)).
 		WithSystemDefaults(cfg.SystemLocale).
 		WithAutoSyncDefault(cfg.Capabilities.AutoSyncByDefault).
+		WithPresenceWatchDefault(cfg.Capabilities.PresenceWatchByDefault).
 		WithArchiveFilmsDefault(cfg.Capabilities.ArchiveFilmsByDefault)
 	jobsPath := cfg.RuntimePaths().JobsCachePath() // démo : sous `<démo>/runtime/` (lot B5.5)
 	jobStore := jobs_platform.NewStore(jobsPath)

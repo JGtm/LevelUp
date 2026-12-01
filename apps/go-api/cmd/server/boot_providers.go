@@ -221,6 +221,7 @@ func initSettingsAndAuth(st *bootState) {
 		WithEnforcedDefaults(authz.Enforced(cfg.DemoMode, cfg.AuthMode)).
 		WithSystemDefaults(cfg.SystemLocale).
 		WithAutoSyncDefault(cfg.Capabilities.AutoSyncByDefault).
+		WithPresenceWatchDefault(cfg.Capabilities.PresenceWatchByDefault).
 		WithArchiveFilmsDefault(cfg.Capabilities.ArchiveFilmsByDefault)
 	// Propage le réglage global "rendement sans assistances" au package analysis
 	// dès le boot (sinon le défaut false s'applique jusqu'au premier PATCH).
