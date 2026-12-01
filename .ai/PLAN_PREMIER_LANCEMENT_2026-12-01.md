@@ -4,7 +4,7 @@ Branche : `feat/premier-lancement`, tirée de `release/v8.3.0` (6585d93fbf), wor
 `Downloads/Scripts/LevelUp-wt-premier-lancement`. Intégration : fusion locale dans `release/v8.3.0`.
 `main` reste un geste de l'utilisateur.
 Contrat d'exécution : skills `plan-execution` et `levelup-plan`.
-Statut : plan v3, accordé par l'utilisateur le 2026-12-01 (D-12, D-13 validés ; écran de profondeur
+Statut : étape 0 close le 2026-12-01 ; plan v3, accordé par l'utilisateur le 2026-12-01 (D-12, D-13 validés ; écran de profondeur
 d'historique ajouté, D-15). Aucun code modifié.
 
 ## Objectif
@@ -102,19 +102,18 @@ Critère de succès observable :
 
   | Clé | fr | en |
   |---|---|---|
-  | `language_label` | Langue | Language |
   | `personalisation_title` | Personnalisation | Personalisation |
   | `personalisation_intro` | Choix appliqués tout de suite. Tout se change plus tard dans Réglages. | Applied right away. Everything can be changed later in Settings. |
   | `display_title` | Affichage | Display |
   | `theme_dark` | Sombre | Dark |
   | `theme_light` | Clair | Light |
-  | `sync_background` | La synchronisation continue en arrière-plan. | The sync keeps running in the background. |
+  | `sync_running` | Synchronisation en cours | Sync in progress |
   | `preview_map_label` | Aperçu des couleurs d'équipe sur une carte | Team colours preview on a map |
 
   Écran de profondeur : titre et aide de `historyLimitText` (`setupTitle`, `setupHint`) ; boutons
-  « Retour » et « Continuer » par les clés communes existantes (0.4 les nomme), sinon
+  « Retour » et « Continuer » par des clés neuves (aucune clé commune n'existe, 0.4) :
   `common.setup.back` (Retour / Back) et `common.setup.continue` (Continuer / Continue).
-  Réutilisés : « Thème » (`common.shell.nav_theme`), « Aperçu », palettes, couleurs alliés et ennemis,
+  Réutilisés : « Langue » (`langLabel` des textes de réglages), « Thème » (`common.shell.nav_theme`), « Aperçu », palettes, couleurs alliés et ennemis,
   victoire et défaite (textes de l'onglet Accessibilité). Ces textes vouvoient, ceux du jeton tutoient :
   le mélange de registres existe déjà dans Réglages et n'est pas traité ici (Découverte).
 - D-15. Écran « Profondeur de l'historique » entre le profil et « Personnalisation » (demande de
@@ -123,7 +122,8 @@ Critère de succès observable :
   matchs), un bloc par titre choisi. Le profil n'est créé qu'à la validation de cet écran : « Continuer »
   de l'écran du profil passe à l'écran de profondeur sans rien envoyer, et « Continuer » de l'écran de
   profondeur crée les profils puis range la limite de chaque titre, avant toute synchronisation.
-  Ordre de rangement, selon l'étape 0 (point 0.5) :
+  Retenu par l'étape 0 (0.5) : troisième branche, la limite part dans la requête de création.
+  Branches examinées :
   - si la création de profil accepte déjà une limite, elle part dans la même requête ;
   - sinon, si 0.5 montre qu'aucune synchronisation ne peut démarrer entre la création et le
     `PATCH …/history-limit`, la limite part juste après chaque création ;
@@ -135,9 +135,18 @@ Critère de succès observable :
   `setupFlowStore` un drapeau `personalisationPending` ; tant qu'il est vrai, `shouldLeaveSetup` rend
   faux et l'étape est `personalisation`. Le drapeau tombe au clic sur « Ouvrir l'application ». Vaut
   pour le bureau comme pour un invité du site.
-- D-13. **(validé)** « Ouvrir l'application » est actif tout de suite : la synchronisation tourne en
-  arrière-plan et continue après l'ouverture. La progression s'affiche quand un travail de
-  synchronisation est connu (`activeSyncJobId`), sinon la phrase `sync_background`.
+- D-13. **(validé, précisé après l'étape 0)** « Ouvrir l'application » est actif tout de suite : la
+  synchronisation continue après l'ouverture. `activeSyncJobId` n'étant jamais servi par le serveur
+  (0.2), l'état vient de `usePlayerSyncStatus` (`GET /players/{slug}/sync/status`, mêmes primitives que
+  `features/home/HomeFirstSync.tsx`) :
+  - un travail suivi existe (`status.job`) : barre de progression et compteur de matchs ;
+  - `status.syncing` sans travail suivi (bureau : cycle lancé à la création) : « Synchronisation en
+    cours » sans pourcentage ;
+  - rien ne tourne (invité du site en mode Xbox) et le joueur peut écrire sur son profil : l'écran lance
+    une fois la synchronisation par `useStartDeltaSync`, comme le bouton de l'accueil, puis suit le
+    travail ; c'est l'objectif de l'utilisateur (« des matchs synchronisés pendant les choix ») ;
+  - lancement refusé (reconnexion requise, délai d'attente) : la phrase d'état correspondante de
+    l'accueil, sans bloquer l'écran.
 - D-14. `StepInitialSync` et son choix de profondeur d'historique ne sont pas modifiés : leur
   accessibilité est une Découverte, hors de ce plan.
 
@@ -160,16 +169,27 @@ Chemin critique : piste B. Dépendances web par `npm ci`, jamais une jonction. C
 
 ## Étape 0 — preuves (Fable)
 
-- [ ] 0.1 Prouver F-3 en lecture (chaîne `StepPlayer` → bootstrap → `shouldLeaveSetup` → navigation,
+- [x] 0.1 Prouver F-3 en lecture (chaîne `StepPlayer` → bootstrap → `shouldLeaveSetup` → navigation,
   et cas existants de `setupRouting.test.ts`), sans écrire de code. Le test qui rejoue la séquence est
   écrit en premier par la piste B (2.11) : rouge avant D-12, vert après.
-- [ ] 0.2 Dire d'où vient `activeSyncJobId` au premier lancement du bureau (auto-synchronisation) et pour
+  Résultat : confirmé (`StepPlayer.tsx:63-73`, `bootstrap_service.go:165`, `setupRouting.ts:104-105`,
+  `setupRouting.test.ts:101-104`).
+- [x] 0.2 Dire d'où vient `activeSyncJobId` au premier lancement du bureau (auto-synchronisation) et pour
   un invité du site, avec fichier:ligne. S'il n'existe dans aucun des deux cas, D-13 garde la phrase
   seule et le plan le note.
-- [ ] 0.3 Confirmer la chaîne de la langue du compte : `POST /session/context` → `userstore.SetLocale`
+  Résultat : jamais servi (aucun écrivain Go ; remis à `null` à chaque bootstrap,
+  `appShellStore.ts:165`). Bureau : cycle automatique lancé par la création (`onboard.go:98-100` →
+  `scheduler/pool_rescan.go:43-48`), sans travail suivi. Invité du site en mode Xbox : rien ne part à la
+  création (prochain cycle périodique, 6 h). D-13 précisé en conséquence.
+- [x] 0.3 Confirmer la chaîne de la langue du compte : `POST /session/context` → `userstore.SetLocale`
   → `User.Locale` → session à la connexion (`user_auth.go:172`, `xbox_auth_service.go:175`).
-- [ ] 0.4 Confirmer qu'aucune clé de D-11 n'existe déjà (`grep` de `common.toml`).
-- [ ] 0.5 Pour D-15 : la création de profil (`POST /setup/players` et son service) accepte-t-elle une
+  Résultat : chaîne confirmée (`session_context.go:140-172`, `userstore/store.go:352-371`). Ratchet
+  exact dans les deux sens : `bootstrap_service.go` reste à 8 lectures de `.DemoMode` et 2 de `.AuthMode` ;
+  la lecture de la ligne 237 est remplacée par une seule, passée à la fonction pure.
+- [x] 0.4 Confirmer qu'aucune clé de D-11 n'existe déjà (`grep` de `common.toml`).
+  Résultat : toutes libres ; aucune clé commune « Retour » / « Continuer » ; « Langue » réutilisée depuis
+  `langLabel` (`features/settings/i18n/fr.ts:53`).
+- [x] 0.5 Pour D-15 : la création de profil (`POST /setup/players` et son service) accepte-t-elle une
   limite d'historique ? Sinon, qu'est-ce qui déclenche la première synchronisation après la création
   (bureau : auto-synchronisation ; site : planificateur), et peut-elle démarrer avant un `PATCH
   …/history-limit` envoyé juste après ? Le point tranche la branche de D-15, écrite ici.
@@ -184,9 +204,10 @@ Gate : chaque point coché avec fichier:ligne. Une contradiction qui change une 
 - [ ] 1.2 Tests : compte sans langue → instance ; compte `en`, instance `fr` → `en` ; compte avec langue
   inconnue → instance ; session anonyme → instance ; sans comptes, compte `en` → instance ; démo
   (avec et sans comptes) → langue de démo.
-- [ ] 1.3 Seulement si 0.5 retient la troisième branche de D-15 : champ facultatif `history_limit` dans
+- [ ] 1.3 (retenu par 0.5 : troisième branche de D-15, le bureau lance la synchronisation pendant la
+  création, la limite est lue au début du cycle, `auto_sync_v2.go:54`) : champ facultatif `history_limit` dans
   la requête de création de profil, validé comme `PATCH …/history-limit` (même fonction), rangé dans la
-  même écriture que le profil ; tests handler et service ; `make generate-types`. Sinon `[~]` avec renvoi à 0.5.
+  même écriture que le profil ; tests handler et service ; `make generate-types`.
 
 Gate :
 ```
@@ -204,9 +225,10 @@ src/features/settings/AccessibilityTab.test.tsx src/components/shell --maxWorker
 - [ ] 2.1 Extraire `PaletteOption`, `ColorSwatch`, `OutlineColorPicker` vers
   `features/settings/appearance/`. Témoin : `AccessibilityTab.test.tsx` vert sans modification.
 - [ ] 2.2 `setupRouting.ts` : `canEditSettings` dans `SetupAudience` (et à l'appel de `__root.tsx`),
+  `__root.tsx` affiche l'assistant sans le shell tant que `personalisationPending` (lignes 287-310),
   `canSetInstanceSettings` (D-5), `localeStorage` (D-3), étape `personalisation` et règle de sortie
   (D-10, D-12) ; tests dans `setupRouting.test.ts`.
-- [ ] 2.3 `setupFlowStore.ts` : brouillon du profil (gamertag, titres, nombres) et étape locale
+- [ ] 2.3 `stores/setupFlowStore.ts` : brouillon du profil (gamertag, titres, nombres) et étape locale
   `history_depth` ; drapeau `personalisationPending` (posé après création, retiré par « Ouvrir
   l'application ») ; tout inclus dans `reset`.
 - [ ] 2.4 `features/setup/queries.ts` : mutation `useSetAccountLocale` (`POST /session/context
@@ -218,8 +240,8 @@ src/features/settings/AccessibilityTab.test.tsx src/components/shell --maxWorker
 - [ ] 2.6b `features/setup/StepHistoryDepth.tsx` (D-15) : un `HistoryLimitField` par titre choisi,
   validation par `limitFromDraft` avant tout envoi, « Retour » et « Continuer » ; `StepPlayer` ne crée
   plus le profil lui-même et confie gamertag, titres et nombres au `setupFlowStore` ; création puis
-  limites selon la branche de D-15 retenue en 0.5 ; `personalisationPending` posé au succès. Tests :
-  saisie refusée sans envoi, ordre création puis limite (ou requête unique), retour sans perte, échec de
+  limite envoyée dans la requête de création (champ `history_limit` de 1.3) ; `personalisationPending` posé au succès. Tests :
+  saisie refusée sans envoi, limite présente dans la requête de création, retour sans perte, échec de
   création affiché sans quitter l'écran.
 - [ ] 2.7 `PoolSharingChoice.tsx` (D-8) et `PoolSharingBanner` qui l'utilise. Tests : aucun bouton
   présélectionné si `undecided`, mutation existante appelée, état en ligne affiché, bandeau inchangé à
@@ -275,6 +297,9 @@ Aucun processus vitest ne survit à l'agent.
 
 Notées ici, jamais corrigées dans ce plan.
 
+- (2026-12-01, étape 0) Deux titres choisis : le cycle lancé à la première création peut ne pas voir le
+  second profil, et la seconde création ne relance rien (`auth_completion.go:176`).
+- (2026-12-01, étape 0) `activeSyncJobId` du bootstrap n'a aucun écrivain côté serveur.
 - (2026-12-01, relecture du plan) L'écran `initial_sync` de l'assistant et son choix de profondeur
   d'historique ne sont jamais affichés (F-3).
 - (2026-12-01, relecture du plan) Réglages mélange vouvoiement (Accessibilité) et tutoiement (jeton).
