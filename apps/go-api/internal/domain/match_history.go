@@ -189,7 +189,7 @@ type MatchHistoryRow struct {
 	// (port.ReplayAvailability), jamais un accès disque par ligne. Faux/absent quand le
 	// titre n'a pas de rejeu construit : le front n'affiche alors rien (pas de lien mort).
 	HasReplay bool `json:"has_replay,omitempty"`
-	// HasReplay3D : la ligne ouvre le rejeu en 3D (rejeu 2D présent et carte reconnue par la scène 3D du
+	// HasReplay3D : la ligne ouvre le rejeu en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène 3D du
 	// bureau). Absent hors bureau ou « Rejeu 3D » inactif.
 	HasReplay3D         bool   `json:"has_replay_3d,omitempty"`
 	IsExcluded          bool   `json:"is_excluded"`

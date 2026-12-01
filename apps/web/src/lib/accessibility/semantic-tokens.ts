@@ -109,7 +109,7 @@ export type SemanticToken =
 
   // ── Repère « rejeu 3D » des listes (2) — pastille ambre posée dans la colonne « Rejeu » ──
   // `replay-3d` est le fond de la pastille, `replay-3d-text` le texte posé dessus (même couple que les
-  // badges narratifs). Dit « ce match s'ouvre en 3D, carte reconnue » : jamais une gravité (`warning`).
+  // badges narratifs). Dit « le rejeu 3D de ce match est prêt » : jamais une gravité (`warning`).
   | 'replay-3d'
   | 'replay-3d-text'
 

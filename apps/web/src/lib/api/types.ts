@@ -570,7 +570,7 @@ export interface ExplorerMatchRow {
   /** Un artefact de rejeu 2D existe pour ce match → la ligne porte un lien vers la
    *  page de rejeu. Absent/false = rien n'est rendu (jamais de lien vers un 404). */
   has_replay?: boolean
-  /** Le match s'ouvre en 3D (rejeu 2D et carte reconnue par la scène 3D du bureau) : repère « 3D » de la colonne « Rejeu ». Absent hors bureau. */
+  /** Le match s'ouvre en 3D (rejeu 2D et rejeu 3D prêt dans la scène 3D du bureau) : repère « 3D » de la colonne « Rejeu ». Absent hors bureau. */
   has_replay_3d?: boolean
   /** 0=none, 1=domination, 2=humiliation, 3=remontada, 4=débandade, 5=contre-remontada. */
   dominance_flag?: number
@@ -805,7 +805,7 @@ export interface RecentMatchItem {
   /** Un artefact de rejeu 2D existe pour ce match : la tuile porte le lien vers la page
    *  de rejeu (résolu côté back en un listing de dossier par requête, cf. Explorer). */
   has_replay?: boolean
-  /** Le match s'ouvre en 3D (rejeu 2D et carte reconnue par la scène 3D du bureau) : repère « 3D » de la tuile. Absent hors bureau. */
+  /** Le match s'ouvre en 3D (rejeu 2D et rejeu 3D prêt dans la scène 3D du bureau) : repère « 3D » de la tuile. Absent hors bureau. */
   has_replay_3d?: boolean
   /** Le match est synchronisé mais l'analyse de son film n'est pas finie (frags assistés,
    *  citations ou rejeu 2D pas encore produits) : la tuile le dit au lieu d'afficher des trous.

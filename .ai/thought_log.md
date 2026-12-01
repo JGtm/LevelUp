@@ -9,6 +9,11 @@
 - **Décision** : `sceneDocumentOf` relit, comme la frontière de la scène, `tracks[].fullRate` et `projectiles[].fullRate` (colonnes différentielles : somme cumulée puis division), la hauteur `z` des projectiles (gardée si elle suit `p`), la pose `attach` (quanta en unités du monde) et la détonation `grenades[].deto` (gardée si complète) ; modules `scene3d/sceneFullRate.ts` et `scene3d/sceneBoundary.ts`, la frontière de LevelUp (qui sert la 2D) reste inchangée
 - **Résultats** : le message « The 3D map could not be loaded » venait d'une piste dont `fullRate` n'a pas `aimT` (`aimAt` lisait `undefined.length`) ; les autres pistes recevaient des positions et des visées différentielles lues comme absolues ; tests de `sceneDocument` rouges avant, verts après
 - **Suite** : vérifier à l'écran dans l'application de bureau
+## [2026-12-01] Repère « rejeu 3D » des listes : seulement quand le rejeu 3D est prêt — Complété
+
+- **Décision** (user, 01/12, remplace la règle D-13 du 17/11) : le repère des listes et le filtre « Avec rejeu 3D » valent pour un match dont le rejeu 2D existe, la scène est ouverte et la préparation Standard est prête (index de la préparation 3D, `Standard.State == ready`) ; un match en file, en préparation, en échec, refusé faute de place, annulé ou dont les fichiers ont été retirés (plafond du cache, libération) n'a plus le repère. Règle pure `analysis.ReplayOpensIn3D` (entrée `StandardReady`), lecture `port.Replay3DAvailability` (liste des matchs prêts), alimentée par `replay3d.Service.Availability`.
+- **Résultats** : le retrait par le plafond (`removeMap`) et la libération (carte : `removeMap`, match : `markUnregistered`) remettaient déjà l'état noté à zéro, donc pas de correction côté retrait ; le match reste enregistré auprès de la scène mais n'est plus prêt. Une préparation sur une carte déjà construite aboutit par le même chemin (`await` puis `record`, état `ready`) : même repère. Limite connue : un retrait fait par un autre serveur sur un dossier 3D commun, ou un dossier vidé à la main, n'est pas vu par l'index de ce serveur, qui garde le repère jusqu'à une remise à jour de son état.
+- **Suite** : réconcilier l'index avec la scène (au démarrage ou à l'ouverture d'un match) si le cas du second serveur se confirme gênant.
 
 ## [2026-11-30] Recuisson des fonds : rognage des avis du user rétabli — Complété
 

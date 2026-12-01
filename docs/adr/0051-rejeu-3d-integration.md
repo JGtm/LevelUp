@@ -113,6 +113,12 @@ single job works on the graphics card by default; a setting for more is planned 
   `<Data>/replay3d-state/` (`PathResolver.Replay3DStateDir()`), not in the 3D folder. The old location, at the root
   of the 3D folder, is adopted once, only when the state folder holds neither file and no other host is present on
   the 3D folder.
+- **Ready replays removed by another server.** The index of a server marks a match ready until it sees its files go; a
+  removal made by ANOTHER server on a shared 3D folder, or by hand, leaves no trace in it. Two re-reads correct it, both
+  written to this server's own index only: when a match is opened and the scene answers "absent" for a quality the index
+  holds ready, that quality goes back to not ready; when the preparation loop starts, before it builds anything, every
+  ready match whose map shows no built file in the folder measure (or that the scene no longer registers) goes back to
+  not ready. The list markers of the match tables read the index only, so they follow these two corrections.
 - **Format stamp.** `<3D folder>/levelup-format.json` holds the newest build format and variant revision any server
   put there. It is never lowered: a server writes it only when newer than itself. A server whose format is older
   opens the scene on its own default folder instead, logs it and says it in the Games tab (`format_notice` of the

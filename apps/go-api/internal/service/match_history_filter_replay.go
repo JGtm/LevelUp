@@ -9,7 +9,7 @@ import (
 )
 
 // Les états du filtre rejeu, miroir exact du scope escouade : vide = tous. `with_3d` ne garde que les
-// matchs qui s'ouvrent en 3D (rejeu 2D et carte reconnue par la scène 3D du bureau).
+// matchs qui s'ouvrent en 3D (rejeu 2D et rejeu 3D prêt dans la scène 3D du bureau).
 const (
 	scopeWithReplay    = "with"
 	scopeWithoutReplay = "without"

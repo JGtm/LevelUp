@@ -277,7 +277,7 @@ func (h *hosted) markRegistered(ctx context.Context, it queueItem) {
 	h.persistIndexLocked(ctx)
 }
 
-// markUnregistered note que la scène ne tient plus le match (fichiers retirés, ou perdus).
+// markUnregistered note que la scène ne tient plus le match (fichiers retirés, ou perdus) : il n'est plus prêt.
 func (h *hosted) markUnregistered(ctx context.Context, matchID string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

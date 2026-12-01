@@ -234,7 +234,7 @@ func applyMatchHeaderReplay(
 }
 
 // applyMatchHeaderReplay3D renseigne HasReplay3D : le match s'ouvre en 3D (rejeu 2D posé par applyMatchHeaderReplay
-// et carte reconnue par la scène). Lecture en mémoire ; src nil → aucun repère.
+// et rejeu 3D prêt dans la scène). Lecture en mémoire ; src nil → aucun repère.
 func applyMatchHeaderReplay3D(h *domain.MatchViewHeader, matchID string, src port.Replay3DAvailabilitySource) {
 	if h == nil || src == nil {
 		return

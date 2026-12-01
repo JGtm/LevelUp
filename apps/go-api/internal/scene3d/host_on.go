@@ -127,7 +127,9 @@ func (h *Host) Usage() (domain.Replay3DUsage, error) {
 	}
 	out := domain.Replay3DUsage{Libraries: u.Libraries, Textures: u.Textures, Other: u.Other}
 	for _, m := range u.Maps {
-		out.Maps = append(out.Maps, domain.Replay3DMapUsage{MapKey: m.MapKey, Bytes: m.Bytes, MatchIDs: m.MatchIDs})
+		out.Maps = append(out.Maps, domain.Replay3DMapUsage{
+			MapKey: m.MapKey, Bytes: m.Bytes, MapBytes: m.MapBytes, LayerBytes: m.LayerBytes, MatchIDs: m.MatchIDs,
+		})
 	}
 	return out, nil
 }

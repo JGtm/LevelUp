@@ -14,7 +14,7 @@
  *      seul listing de dossier par requête (jamais un accès disque par ligne).
  *
  * REPÈRE « REJEU 3D » : quand le match s'ouvre en 3D (`available3D`, `has_replay_3d` : rejeu 2D présent ET
- * carte reconnue par la scène 3D du bureau, règle unique côté serveur), l'icône porte une petite pastille
+ * rejeu 3D prêt dans la scène 3D du bureau, règle unique côté serveur), l'icône porte une petite pastille
  * ambre « 3D » dans la même cellule, et le lien ouvre le rejeu en vue 3D (`?view=3d`). Le serveur ne sert
  * le champ qu'au bureau avec « Rejeu 3D » actif : ailleurs, rien ne change.
  *
@@ -86,8 +86,8 @@ interface MatchReplayLinkProps {
   /** aria-label + tooltip, fourni par l'i18n de la feature appelante (FR/EN). Remplacé par le texte « 3D » commun quand `available3D`. */
   label: string
   /**
-   * `has_replay_3d` de la ligne : le match s'ouvre en 3D (rejeu 2D présent et carte reconnue par la scène du
-   * bureau). Absent/faux (hébergé, « Rejeu 3D » inactif, match jamais préparé) : le lien reste celui de la 2D.
+   * `has_replay_3d` de la ligne : le match s'ouvre en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène du
+   * bureau). Absent/faux (hébergé, « Rejeu 3D » inactif, rejeu 3D pas prêt) : le lien reste celui de la 2D.
    */
   available3D?: boolean
   /** Présentation (défaut `icon` : la cellule de tableau, cas d'origine). */

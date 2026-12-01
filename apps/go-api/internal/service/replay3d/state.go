@@ -110,6 +110,9 @@ func (s *Service) settled(ctx context.Context, h *hosted, fullID, titleSlug, qua
 	if sc.State == domain.Replay3DBuildFailed {
 		slog.WarnContext(ctx, "replay3d: construction échouée dans la scène", "match_id", fullID, "quality", quality, "scene_error", sc.Error)
 	}
+	if sc.State == domain.Replay3DBuildAbsent {
+		h.forgetStaleReady(ctx, fullID, quality)
+	}
 	return s.remembered(ctx, h, fullID, quality, sc.State == domain.Replay3DBuildFailed, loc)
 }
 

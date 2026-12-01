@@ -275,6 +275,9 @@ func TestJobs_ListesBorneesEtIndexAncien(t *testing.T) {
 		}
 	}
 	writeIndex(t, h.stateDir, matches)
+	for i := range replay3d.RecentReadyMax + 5 {
+		h.sceneHolds(fmt.Sprintf("r%03d", i))
+	}
 	h.start()
 
 	st := h.desktop()
@@ -476,6 +479,7 @@ func TestJobs_EffacerLesEchecs(t *testing.T) {
 			"standard": map[string]any{"state": "ready", "at": t0},
 		},
 	})
+	h.sceneHolds("pret")
 	h.start()
 	if len(h.desktop().Failures) != 1 {
 		t.Fatal("un échec attendu au départ")
