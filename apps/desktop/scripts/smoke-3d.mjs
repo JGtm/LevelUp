@@ -278,16 +278,40 @@ export function scrubIds(text) {
   return String(text ?? '').replace(/\d{8,}/g, (digits) => `...${digits.slice(-4)}`)
 }
 
-const isBotPlayer = (p) => p.bot === true || p.isBot === true || p.is_bot === true || /^bot$/i.test(String(p.kind ?? p.type ?? ''))
+/** Raisons de `status: "default"` qui ne sont pas un defaut des donnees : un bot, ou un joueur dont l'apparence est cachee ou absente. */
+const IGNORED_REASON = 'bot'
+const WARNING_REASONS = new Set(['private', 'no_armor'])
+
+/**
+ * Classe un joueur du roster (`{xuid, status: "armor"|"default", reason?}`, xuid vide pour un bot) :
+ *  - `ok`      : status `armor`
+ *  - `ignored` : reason `bot` ; reason `unknown_player` avec un xuid vide ou non numerique (un bot vu comme `bid(...)`)
+ *  - `warning` : reason `private` ou `no_armor` (le joueur masque son apparence ou n'en a pas : legitime)
+ *  - `failure` : tout le reste (`api_error`, `no_token`, `capability_missing`, `unknown_player` d'un vrai xuid, raison inconnue)
+ */
+export function classifySpartan(p) {
+  if (p.status === 'armor') return 'ok'
+  if (p.reason === IGNORED_REASON) return 'ignored'
+  if (p.reason === 'unknown_player' && !/^\d+$/.test(String(p.xuid ?? '').trim())) return 'ignored'
+  if (WARNING_REASONS.has(p.reason)) return 'warning'
+  return 'failure'
+}
+
+const spartanLine = (p) => {
+  const why = [`status ${JSON.stringify(scrubIds(p.status ?? null))}`]
+  if (typeof p.reason === 'string' && p.reason) why.push(`reason ${JSON.stringify(scrubIds(p.reason).slice(0, 60))}`)
+  return `joueur ${maskXuid(p.xuid)} : ${why.join(', ')}`
+}
 
 /**
  * Reponse du roster {status, text} (statut HTTP et corps) -> controle. ECHEC si le roster est absent ou vide
- * (`players: []` : armures et armes grises), ou si un joueur non bot n'a pas `status: "armor"`.
- * Rend {ok, failures (resumes, pour le verdict), details (une ligne par constat, identifiants tronques), players, bots, armor}.
+ * (`players: []` : armures et armes grises), ou si un joueur est en echec (voir classifySpartan).
+ * Rend {ok, failures (resumes, pour le verdict), details (une ligne par echec, identifiants tronques),
+ * warnings (une ligne par avertissement), players, bots (ignores), armor}.
  */
 export function checkSpartans({ status, text }) {
-  const none = { players: 0, bots: 0, armor: 0 }
-  const fail = (headline, details = [headline]) => ({ ok: false, failures: [headline], details, ...none })
+  const none = { players: 0, bots: 0, armor: 0, warnings: [] }
+  const fail = (headline) => ({ ok: false, failures: [headline], details: [headline], ...none })
   if (status !== 200) return fail(`roster de la scene : HTTP ${status}`)
   let body
   try {
@@ -298,17 +322,17 @@ export function checkSpartans({ status, text }) {
   const players = Array.isArray(body?.players) ? body.players : null
   if (!players) return fail('roster de la scene : pas de liste `players` dans la reponse')
   if (players.length === 0) return fail('roster de la scene vide (`players: []`) : armures et armes grises, le roster manque au match enregistre')
-  const humans = players.filter((p) => !isBotPlayer(p))
-  const bad = humans.filter((p) => p.status !== 'armor')
-  const info = { players: players.length, bots: players.length - humans.length, armor: humans.length - bad.length }
-  if (bad.length === 0) return { ok: true, failures: [], details: [], ...info }
-  const details = bad.map((p) => {
-    const why = [`status ${JSON.stringify(scrubIds(p.status ?? null))}`]
-    const extra = p.reason ?? p.error ?? p.message
-    if (typeof extra === 'string' && extra) why.push(scrubIds(extra).slice(0, 160))
-    return `joueur ${maskXuid(p.xuid ?? p.id)} : ${why.join(', ')}`
-  })
-  return { ok: false, failures: [`${bad.length} joueur(s) sur ${humans.length} sans armure (status different de "armor")`], details, ...info }
+  const byClass = { ok: [], ignored: [], warning: [], failure: [] }
+  for (const p of players) byClass[classifySpartan(p)].push(p)
+  const info = { players: players.length, bots: byClass.ignored.length, armor: byClass.ok.length, warnings: byClass.warning.map(spartanLine) }
+  if (byClass.failure.length === 0) return { ok: true, failures: [], details: [], ...info }
+  const counted = players.length - byClass.ignored.length
+  return {
+    ok: false,
+    failures: [`${byClass.failure.length} joueur(s) sur ${counted} sans armure pour une raison anormale`],
+    details: byClass.failure.map(spartanLine),
+    ...info,
+  }
 }
 
 /** Cartes de peinture d'armes avec au moins un repli : [{label, fallbacks, ...}]. */
@@ -384,8 +408,9 @@ function dataLines(data, events) {
   if (!data && maps.length === 0) return []
   const lines = ['Donnees de la scene :']
   if (data) {
-    lines.push(`  roster : ${data.players} joueur(s) dont ${data.bots} bot(s), ${data.armor} humain(s) avec armure`)
+    lines.push(`  roster : ${data.players} joueur(s), ${data.armor} avec armure, ${data.bots} ignore(s) (bots), ${data.warnings.length} avertissement(s)`)
     for (const d of data.details) lines.push(`  ECHEC ${d}`)
+    for (const w of data.warnings) lines.push(`  AVERTISSEMENT ${w}`)
   }
   const fallbacks = weaponFallbacks(events)
   lines.push(`  cartes d'armes lues dans la console : ${maps.length}, dont ${fallbacks.length} avec des replis`)
@@ -594,7 +619,7 @@ async function checkSceneData(cdp, match) {
   } catch (err) {
     if (cdp.closedReason) throw err
     const headline = `controle du roster impossible : ${err.message}`
-    return { ok: false, failures: [headline], details: [headline], players: 0, bots: 0, armor: 0 }
+    return { ok: false, failures: [headline], details: [headline], players: 0, bots: 0, armor: 0, warnings: [] }
   }
 }
 
