@@ -11,7 +11,7 @@ function job(status: string): NonNullable<PlayerSyncStatus['job']> {
   return { job_id: 'j1', job_type: 'sync', status }
 }
 
-const base: SyncProgressInput = { status: repos, reauthRequired: false, canWrite: true }
+const base: SyncProgressInput = { status: repos, reauthRequired: false, canWrite: true, syncObserved: false }
 
 describe('resolveSyncProgress', () => {
   it('attend la première réponse du serveur', () => {
@@ -35,6 +35,15 @@ describe('resolveSyncProgress', () => {
 
   it('annonce un lancement quand rien ne tourne et que le joueur peut écrire sur son profil', () => {
     expect(resolveSyncProgress(base)).toBe('starting')
+  })
+
+  it('dit « terminé » sans relancer quand l’écran a vu une synchronisation tourner puis plus rien', () => {
+    expect(resolveSyncProgress({ ...base, syncObserved: true })).toBe('done')
+    expect(resolveSyncProgress({ ...base, syncObserved: true, status: { ...repos, cooldown_retry_after_s: 120 } })).toBe('done')
+    // Un travail terminé en échec garde son état : l'observation n'efface pas l'échec.
+    expect(resolveSyncProgress({ ...base, syncObserved: true, status: { ...repos, job: job('failed') } })).toBe('failed')
+    // Tant qu'elle tourne, rien ne change.
+    expect(resolveSyncProgress({ ...base, syncObserved: true, status: { ...repos, syncing: true } })).toBe('running')
   })
 
   it('demande la reconnexion quand elle est requise, sans lancer', () => {

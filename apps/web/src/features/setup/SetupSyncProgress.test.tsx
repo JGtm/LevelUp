@@ -3,11 +3,13 @@
  * lancement unique quand rien ne tourne.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { renderWithProviders } from '@/test/render-utils'
 import { server } from '@/test/setup'
 import { useAppShellStore } from '@/stores/appShellStore'
+import { queryKeys } from '@/lib/query/keys'
 import { SetupSyncProgress } from './SetupSyncProgress'
 
 const SLUG = 'gt'
@@ -73,6 +75,25 @@ describe('SetupSyncProgress', () => {
     await waitFor(() => expect(calls.count).toBe(1))
     await waitFor(() => expect(useAppShellStore.getState().activeSyncJobId).toBe('j9'))
     expect(calls.count).toBe(1)
+  })
+
+  it('ne relance pas une synchronisation vue en cours puis arrêtée : état « terminé »', async () => {
+    const calls = serveStart()
+    serveStatus({ syncing: true })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <SetupSyncProgress playerSlug={SLUG} />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Synchronisation en cours')).toBeInTheDocument()
+
+    // Le cycle du bureau se termine : plus rien ne tourne, aucun travail suivi.
+    serveStatus({})
+    await client.invalidateQueries({ queryKey: queryKeys.playerSyncStatus(SLUG, useAppShellStore.getState().currentTitleSlug) })
+
+    expect(await screen.findByText(/Synchronisation terminée/)).toBeInTheDocument()
+    expect(calls.count).toBe(0)
   })
 
   it('ne lance rien sur un profil où le joueur ne peut pas écrire', async () => {
