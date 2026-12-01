@@ -1632,6 +1632,7 @@ server binary.
 powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-SigningKey <file> [-SigningPassword <pw>]] [-OutDir <dir>]
 powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> -FfmpegDir <dir> [-ArchiveDir <dir>] [-Version <X.Y.Z>]
 powershell -File apps/desktop/scripts/e2e-install.ps1 -Installer <LevelUp_X.Y.Z_x64-setup.exe> [-EngineInstaller <LevelUp_X.Y.Z_x64-engine-setup.exe>]
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-App <levelup-desktop.exe>] [-StrictNetwork]
 bash apps/desktop/scripts/check-version.sh <X.Y.Z> [<server.exe> [<pack fingerprint>]]
 cd apps/go-api && go run ./cmd/resources-manifest -dir <pack dir> [-version <X.Y.Z>] [-zip <archive.zip>]
 ```
@@ -1663,6 +1664,30 @@ cd apps/go-api && go run ./cmd/resources-manifest -dir <pack dir> [-version <X.Y
   has a password, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; without the key the job fails before compiling), plays the
   end-to-end test, then publishes the engine installer, the pack (`levelup-resources-<fingerprint>.zip`) with its signature and `latest.json` (the file
   the updater reads: it points at the engine installer and carries a `resources` block with the fingerprint, URL, SHA-256, size and signature of the pack) to the single `updates` release. The version page carries the full installer and the servers. A push on `release/**` builds the installer unsigned and plays the end-to-end test only.
+
+#### 3D view smoke test (`smoke-3d.ps1`)
+
+Two failures of the 3D replay were only ever seen on a screen. This test opens a real replay in 3D inside the desktop window and fails if the scene does
+not load. Play it **before handing over a test installer**, with the application **closed** (the script refuses to start if `levelup-desktop` or
+`levelup-server` is running, notification area included).
+
+```powershell
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <match>
+```
+
+- It starts the installed application (`-App`, default `%LOCALAPPDATA%\Programs\LevelUp\levelup-desktop.exe`) with WebView2's debugging port open (`-Port`,
+  default 9333; set for that process only, the calling shell is left untouched), then `smoke-3d.mjs` (Node 22 or later, no dependency) opens
+  `/<Lang>/t/<Title>/players/<player>/matches/<match>/replay?view=3d` and follows the `data-it3d-scene-load` attribute of the document root until
+  `ready`, `error*` or `-TimeoutSec`. The report gives the time of each loading phase, the exceptions with their stack, the warnings and the verdict.
+- It **fails** when the final state is not `ready` (error, stall, timeout), when an exception (`Runtime.exceptionThrown`) or a `console.error` occurred, or when
+  the application does not shut down cleanly. HTTP responses of 400 or more and network failures are only **warnings** (known ones: HUD fonts missing);
+  `-StrictNetwork` makes them blocking.
+- Clean shutdown: whatever the outcome, the shell process `levelup-desktop` is stopped (closing the window would only hide it), the server stops on the end of its
+  standard input; the script waits for it (60 s) then requires a new `arrêt: terminé` line with `clean=true` in the server logs under `<data>/logs` and no `*.wal`
+  file under `<data>/titles`. The data folder is `LEVELUP_DATA_DIR` if set, else `%LOCALAPPDATA%/LevelUp`: it is the real one (the replay must exist there), the script
+  itself writes nothing in it. Exit code 0 or 1.
+- The pure part of the probe (message classification, verdict, phase times) is tested without the application:
+  `node --test apps/desktop/scripts/smoke-3d.test.mjs`.
 
 ---
 

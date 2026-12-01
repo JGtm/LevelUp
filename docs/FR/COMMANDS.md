@@ -1708,6 +1708,7 @@ un binaire serveur absent.
 powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-SigningKey <fichier> [-SigningPassword <mdp>]] [-OutDir <dossier>]
 powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> -FfmpegDir <dossier> [-ArchiveDir <dossier>] [-Version <X.Y.Z>]
 powershell -File apps/desktop/scripts/e2e-install.ps1 -Installer <LevelUp_X.Y.Z_x64-setup.exe> [-EngineInstaller <LevelUp_X.Y.Z_x64-engine-setup.exe>]
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-App <levelup-desktop.exe>] [-StrictNetwork]
 bash apps/desktop/scripts/check-version.sh <X.Y.Z> [<serveur.exe> [<empreinte du paquet>]]
 cd apps/go-api && go run ./cmd/resources-manifest -dir <dossier du paquet> [-version <X.Y.Z>] [-zip <archive.zip>]
 ```
@@ -1739,6 +1740,30 @@ cd apps/go-api && go run ./cmd/resources-manifest -dir <dossier du paquet> [-ver
   clé a un mot de passe, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` ; sans la clé le job échoue avant de compiler), joue le
   test de bout en bout, puis publie l'installeur moteur, le paquet (`levelup-resources-<empreinte>.zip`) avec sa signature et `latest.json` (le fichier que lit l'updater : il
   désigne l'installeur moteur et porte un bloc `resources` avec l'empreinte, l'URL, la somme SHA-256, la taille et la signature du paquet) dans la publication unique `updates`. La page de la version porte l'installeur complet et les serveurs. Un push sur `release/**` compile l'installeur sans signature et ne joue que le test de bout en bout.
+
+#### Essai de la vue 3D (`smoke-3d.ps1`)
+
+Deux pannes du rejeu 3D n'ont été vues que sur un écran. Cet essai ouvre un vrai rejeu en 3D dans la fenêtre de l'application de bureau et échoue si la scène ne
+se charge pas. À jouer **avant de remettre un installeur de test**, application **fermée** (le script refuse de partir si `levelup-desktop` ou
+`levelup-server` tourne, zone de notification comprise).
+
+```powershell
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <match>
+```
+
+- Il lance l'application installée (`-App`, défaut `%LOCALAPPDATA%/Programs/LevelUp/levelup-desktop.exe`) avec le port de débogage de WebView2 ouvert (`-Port`,
+  défaut 9333 ; posé pour ce seul processus, le shell appelant n'est pas modifié), puis `smoke-3d.mjs` (Node 22 ou plus, sans dépendance) ouvre
+  `/<Lang>/t/<Title>/players/<joueur>/matches/<match>/replay?view=3d` et suit l'attribut `data-it3d-scene-load` de la racine du document jusqu'à
+  `ready`, `error*` ou `-TimeoutSec`. Le rapport donne le temps de chaque phase de chargement, les exceptions avec leur pile, les avertissements et le verdict.
+- Il **échoue** si l'état final n'est pas `ready` (erreur, blocage, délai), si une exception (`Runtime.exceptionThrown`) ou un `console.error` est survenu, ou si l'application
+  ne s'arrête pas proprement. Les réponses HTTP à 400 ou plus et les échecs réseau sont de simples **avertissements** (connus : polices du HUD absentes) ;
+  `-StrictNetwork` les rend bloquants.
+- Arrêt propre : dans tous les cas, le processus de la coquille `levelup-desktop` est arrêté (fermer la fenêtre ne ferait que la cacher), le serveur s'arrête sur la fin de son
+  entrée standard ; le script l'attend (60 s) puis exige une nouvelle ligne `arrêt: terminé` avec `clean=true` dans les journaux du serveur sous `<données>/logs` et aucun fichier `*.wal`
+  sous `<données>/titles`. Le dossier de données est `LEVELUP_DATA_DIR` s'il est posé, sinon `%LOCALAPPDATA%/LevelUp` : c'est le vrai (le rejeu doit y exister), le script
+  n'y écrit rien lui-même. Code de sortie 0 ou 1.
+- La partie pure de la sonde (classement des messages, verdict, temps par phase) se teste sans l'application :
+  `node --test apps/desktop/scripts/smoke-3d.test.mjs`.
 
 ---
 
