@@ -178,7 +178,7 @@ func watcherPresenceEnabled(settingsStore *settings.Store) bool {
 }
 
 // loadWatcherTokens charge l'état du tracker (mono-user) ; s'il est vide, adopte un compte du
-// store multi-user dont le XSTS est valide.
+// store multi-user (adoptTracker) : un XSTS valide, sinon un compte rafraîchissable et consentant.
 func loadWatcherTokens(cfg *config.AppConfig) (*auth.TokenStore, *auth.StoredTokens, bool) {
 	tokenStorePath := cfg.PathResolver().WatcherTokensPath()
 	slog.Debug("watcher: tokens path", "path", tokenStorePath)
@@ -188,43 +188,33 @@ func loadWatcherTokens(cfg *config.AppConfig) (*auth.TokenStore, *auth.StoredTok
 		slog.Info("watcher: pas de token store, daemon désactivé", "path", tokenStorePath, "err", err)
 		return nil, nil, false
 	}
-
-	// PR 2.5b — Fallback : si l'état watcher mono-user est vide, scanner le store
-	// multi-user (data/auth/watcher_tokens/{xuid}.json) pour trouver un user avec
-	// un XSTS valide à utiliser comme tracker initial. Le 1er user trouvé devient
-	// le tracker ; les autres seront subscribés via Daemon.AddPlayer (post-login
-	// pour les nouveaux, ou au prochain boot pour les existants).
-	if tokens.XSTSToken == "" {
-		multiDir := cfg.PathResolver().WatcherTokensDir()
-		multi := auth.NewMultiUserTokenStore(multiDir)
-		all, scanErr := multi.LoadAll()
-		if scanErr != nil {
-			slog.Warn("watcher: scan multi-user token store échoué", "err", scanErr)
-		}
-		for xuid, ut := range all {
-			if !ut.IsXSTSValid(0) {
-				continue
-			}
-			slog.Info("watcher: fallback sur tokens multi-user pour le tracker initial",
-				"xuid", xuid, "gamertag", ut.Gamertag, "xsts_expires_at", ut.XSTSExpiresAt)
-			tokens = &auth.StoredTokens{
-				XSTSToken:      ut.XSTSToken,
-				XSTSUserHash:   ut.XSTSUserHash,
-				XSTSGamertag:   ut.Gamertag,
-				XSTSXUID:       ut.XUID,
-				XSTSExpiresAt:  ut.XSTSExpiresAt,
-				AccessToken:    ut.AccessToken,
-				OAuthExpiresAt: ut.OAuthExpiresAt,
-			}
-			// Persister dans l'état watcher mono-user : permet aux prochains boots
-			// de retrouver directement le tracker via le chemin habituel.
-			if saveErr := store.Save(tokens); saveErr != nil {
-				slog.Warn("watcher: persistance fallback tokens dans legacy échouée", "err", saveErr)
-			}
-			break
-		}
+	if tokens.XSTSToken != "" || tokens.XSTSGamertag != "" {
+		return store, tokens, true
 	}
-	return store, tokens, true
+
+	multi := auth.NewMultiUserTokenStore(cfg.PathResolver().WatcherTokensDir())
+	all, scanErr := multi.LoadAll()
+	if scanErr != nil {
+		slog.Warn("watcher: scan multi-user token store échoué", "err", scanErr)
+	}
+	adopted, how := adoptTracker(all)
+	switch how {
+	case trackerValidXSTS:
+		slog.Info("watcher: tracker repris du store multi-user (XSTS valide)",
+			"xuid", adopted.XSTSXUID, "gamertag", adopted.XSTSGamertag, "xsts_expires_at", adopted.XSTSExpiresAt)
+		// Persisté : les prochains démarrages retrouvent le tracker par le chemin habituel.
+		if saveErr := store.Save(adopted); saveErr != nil {
+			slog.Warn("watcher: persistance du tracker repris échouée", "err", saveErr)
+		}
+		return store, adopted, true
+	case trackerRefreshable:
+		// Rien de valide à persister : le rafraîchissement qui suit écrit l'access token puis le XSTS.
+		slog.Info("watcher: tracker repris du store multi-user (à rafraîchir)",
+			"xuid", adopted.XSTSXUID, "gamertag", adopted.XSTSGamertag)
+		return store, adopted, true
+	default:
+		return store, tokens, true
+	}
 }
 
 // refreshWatcherTokens rafraîchit l'access_token puis le XSTS RTA du tracker avant le test de

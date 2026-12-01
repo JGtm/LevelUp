@@ -23,6 +23,8 @@ type absentDefaults struct {
 	system config.SystemLocale
 	// autoSync : la synchronisation automatique est active tant que rien n'est écrit (WithAutoSyncDefault).
 	autoSync bool
+	// presenceWatch : le suivi de présence est actif tant que rien n'est écrit (WithPresenceWatchDefault).
+	presenceWatch bool
 	// archiveFilmsOff : l'archive des films est COUPÉE tant que rien n'est écrit (WithArchiveFilmsDefault(false)).
 	// Le zéro garde le défaut historique, archiver.
 	archiveFilmsOff bool
@@ -67,6 +69,14 @@ func (s *Store) WithAutoSyncDefault(on bool) *Store {
 	return s
 }
 
+// WithPresenceWatchDefault déclare le suivi de présence ACTIF par défaut : la clé `watcher_presence_enabled`
+// ABSENTE d'app_settings.json vaut alors true (profil desktop, capacité PresenceWatchByDefault). Une valeur
+// explicite du fichier, true ou false, gagne toujours. Aucune réécriture du fichier.
+func (s *Store) WithPresenceWatchDefault(on bool) *Store {
+	s.absent.presenceWatch = on
+	return s
+}
+
 // WithArchiveFilmsDefault déclare si la clé `archive_films` ABSENTE d'app_settings.json vaut oui ou non
 // (capacité ArchiveFilmsByDefault du profil de déploiement). Sans cet appel, le défaut reste oui : un film
 // expire côté serveur Halo, on ne le jette pas sans l'avoir demandé. Une valeur explicite du fichier,
@@ -96,6 +106,9 @@ func applyAbsentDefaults(cfg *AppSettings, raw map[string]json.RawMessage, d abs
 	}
 	if _, ok := raw["spnkr_auto_sync_enabled"]; !ok && d.autoSync {
 		cfg.SpnkrAutoSyncEnabled = true
+	}
+	if _, ok := raw["watcher_presence_enabled"]; !ok && d.presenceWatch {
+		cfg.WatcherPresenceEnabled = true
 	}
 	if _, ok := raw["instance_locked"]; !ok && enforced {
 		cfg.InstanceLocked = true

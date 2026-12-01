@@ -18,7 +18,7 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées).
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées).
 
 ---
 
@@ -245,7 +245,7 @@ Dans environ 1 % des éliminations, présentes dans 9 matchs sur 29 d'un échant
 
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (15)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (16)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
@@ -387,7 +387,7 @@ Décidé par le user le 2026-11-30 (« Oui »), à faire après le lot du verrou
 ### [sync/bureau] « Halo tourne sur ce PC » déclenche la vérification rapide des nouveaux matchs
 
 Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
-Chantier à part, décidé par le user le 2026-11-30. Aujourd'hui, la détection du jeu au bureau sert seulement à mettre en pause les tâches lourdes et à synchroniser à la fermeture du jeu. Le suivi de présence d'origine (présence Xbox toutes les 10 s, puis historique des matchs toutes les 30 s tant que le joueur est en jeu) est désactivé par défaut partout. Idée : quand le jeu tourne sur le poste, lancer la même vérification toutes les 30 s, sans passer par la présence Xbox, pour que les matchs arrivent en 30 à 60 s (délai de l'API Halo). Ne couvre que le joueur du poste ; la présence reste utile pour les autres joueurs suivis. Question ouverte au user : activer aussi le suivi de présence par défaut au bureau.
+Chantier à part, décidé par le user le 2026-11-30. Aujourd'hui, la détection du jeu au bureau sert seulement à mettre en pause les tâches lourdes et à synchroniser à la fermeture du jeu. Le suivi de présence d'origine (présence Xbox toutes les 10 s, puis historique des matchs toutes les 30 s tant que le joueur est en jeu) est désactivé par défaut partout. Idée : quand le jeu tourne sur le poste, lancer la même vérification toutes les 30 s, sans passer par la présence Xbox, pour que les matchs arrivent en 30 à 60 s (délai de l'API Halo). Ne couvre que le joueur du poste ; la présence reste utile pour les autres joueurs suivis. Suivi de présence actif par défaut au bureau : décidé par le user le 2026-12-01 (« Oui ») et fait le même jour (branche `fix/suivi-presence-bureau`, amendement de l'ADR 0045) ; le démarrage du suivi sur un poste sans état de tracker est corrigé avec. Le reste de l'entrée (vérification rapide pilotée par le jeu) reste à faire.
 
 ---
 
@@ -415,6 +415,12 @@ Découvertes du lot, à traiter une par une :
 - revue du lot (P2) : `platform/duckdb/sharedprovider/provider_writer.go:39`, l'horloge de la bascule est posée avant le tour des lecteurs ; le compteur `shared_provider_swap_duration_ms_total{ro_to_rw}` et la ligne « swap RO→RW terminé » incluent jusqu'à 650 ms d'attente volontaire (la durée moyenne d'une bascule paraît plus longue sans l'être) ;
 - revue du lot (à mesurer) : au premier cycle après une nouvelle révision des formules, les post-syncs de plusieurs joueurs rejouent leurs notes en parallèle (phase 6 du cycle V2) au lieu de l'un après l'autre au démarrage ; mêmes écritures au total, rafales entremêlées sur la base partagée ;
 - revue du lot : quand une page a déjà ses données et qu'un rechargement en arrière-plan reçoit `db_busy`, le message « Données en cours de mise à jour » remplace le contenu jusqu'au succès suivant (comportement antérieur pour la vue d'un match) ; à trancher : garder les données affichées avec un bandeau.
+
+---
+
+### [auth/watcher] Consentement du compte tracker du suivi de présence : relu seulement à l'adoption
+
+Noté le 2026-12-01 (revue du lot « suivi de présence actif par défaut au bureau », P2). Le compte qui sert de tracker au suivi de présence n'est choisi sur consentement de mise en commun (ADR 0038) que lorsque le fichier d'état du tracker est vide (`cmd/server/boot_watcher_tracker.go`). (1) Aux démarrages suivants, `cmd/server/boot_watcher.go` (retour anticipé de `loadWatcherTokens`) garde ce compte sans relire son consentement : un retrait de consentement n'est pas suivi. (2) Le rafraîchissement retrouve le refresh token par gamertag (`LoadByGamertag`), pas par xuid : deux fichiers de jetons au même gamertag peuvent faire servir le jeton d'un compte non consentant. Sans effet au bureau (un seul compte, le sien) ; concerne une instance hébergée où l'administrateur active le suivi. Correctif attendu : relire `SharesWithPool` du tracker à chaque démarrage et chercher le refresh token par xuid.
 
 ---
 
