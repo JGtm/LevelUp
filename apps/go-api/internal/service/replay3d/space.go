@@ -214,8 +214,8 @@ func (s *Service) evictionRefused(ctx context.Context, mapKey string, err error)
 	slog.WarnContext(ctx, "replay3d: carte non retirée par le plafond", "map_key", mapKey, "err", err)
 }
 
-// removeMap retire une carte par la scène et remet à zéro l'état noté de ses matchs (ils restent enregistrés).
-// u est la mesure qui nomme les matchs de la carte.
+// removeMap retire une carte par la scène et remet à zéro l'état noté de ses matchs (ils restent enregistrés, mais
+// ne sont plus prêts : plus de repère « rejeu 3D » dans les listes). u est la mesure qui nomme les matchs de la carte.
 func (s *Service) removeMap(ctx context.Context, h *hosted, u domain.Replay3DUsage, mapKey string) (int64, error) {
 	freed, err := h.scene.RemoveMap(mapKey)
 	if err != nil {

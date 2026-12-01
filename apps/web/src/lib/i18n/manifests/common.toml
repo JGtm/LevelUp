@@ -2925,7 +2925,7 @@ fr = "{count, plural, one {# défaite} other {# défaites}}"
 en = "{count, plural, one {# loss} other {# losses}}"
 
 # Repere « rejeu 3D » des listes de matchs (lib/match-nav/MatchReplayLink) : pastille posee dans la
-# colonne « Rejeu » quand le match s'ouvre en 3D (rejeu 2D present et carte reconnue par la scene du bureau).
+# colonne « Rejeu » quand le match s'ouvre en 3D (rejeu 2D present et rejeu 3D pret dans la scene du bureau).
 [common.replay3d.open]
 fr = "Ouvrir le rejeu en 3D de ce match"
 en = "Open the 3D replay of this match"

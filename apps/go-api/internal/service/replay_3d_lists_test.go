@@ -7,23 +7,21 @@ import (
 	"levelup/go-api/internal/port"
 )
 
-// Les tuiles de l'Accueil portent has_replay_3d : rejeu 2D ET carte reconnue, sur la bonne tuile seulement ; une
+// Les tuiles de l'Accueil portent has_replay_3d : rejeu 2D ET rejeu 3D prêt, sur la bonne tuile seulement ; une
 // scène fermée (type zéro) ne pose rien.
 func TestApplyReplayAvailabilityToRecentItems_Repere3D(t *testing.T) {
 	two := port.ReplayAvailability{"aaaa1111": {}, "cccc3333": {}}
-	scene := port.NewReplay3DAvailability(map[string]port.Replay3DMatch{
-		m3DEnregistre: {}, m3DSans2D: {},
-	})
+	scene := port.NewReplay3DAvailability([]string{m3DEnregistre, m3DSans2D})
 	items := []domain.RecentMatchItem{{MatchID: m3DEnregistre}, {MatchID: m3DSans2D}, {MatchID: m3DAncien}}
 	applyReplayAvailabilityToRecentItems(two, scene, items)
 	if !items[0].HasReplay || !items[0].HasReplay3D {
-		t.Errorf("rejeu 2D + carte reconnue : %+v", items[0])
+		t.Errorf("rejeu 2D + rejeu 3D prêt : %+v", items[0])
 	}
 	if items[1].HasReplay3D {
 		t.Error("sans rejeu 2D : pas de repère")
 	}
 	if !items[2].HasReplay || items[2].HasReplay3D {
-		t.Errorf("rejeu 2D jamais préparé en 3D : repère absent, rejeu présent : %+v", items[2])
+		t.Errorf("rejeu 2D dont le rejeu 3D n'est pas prêt : repère absent, rejeu présent : %+v", items[2])
 	}
 
 	closed := []domain.RecentMatchItem{{MatchID: m3DEnregistre}}
@@ -39,7 +37,7 @@ func TestApplyMatchHeaderReplay3D(t *testing.T) {
 	h := domain.MatchViewHeader{ReplayAvailable: true}
 	applyMatchHeaderReplay3D(&h, m3DEnregistre, scene)
 	if !h.HasReplay3D {
-		t.Error("rejeu 2D + carte reconnue : repère attendu")
+		t.Error("rejeu 2D + rejeu 3D prêt : repère attendu")
 	}
 	h = domain.MatchViewHeader{ReplayAvailable: false}
 	applyMatchHeaderReplay3D(&h, m3DEnregistre, scene)

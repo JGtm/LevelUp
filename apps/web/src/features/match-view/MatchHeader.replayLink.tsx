@@ -20,7 +20,7 @@ import { onImageIconButtonClass, onImageTextButtonClass } from './MatchHeader.on
 interface ReplayLinkProps {
   /** `header.replay_available` : la PRÉSENCE de l'artefact, résolue par un os.Stat côté API. */
   available: boolean
-  /** `header.has_replay_3d` : le match s'ouvre en 3D (carte reconnue par la scène du bureau) : pastille « 3D » sur le bouton, lien en vue 3D. */
+  /** `header.has_replay_3d` : le match s'ouvre en 3D (rejeu 3D prêt dans la scène du bureau) : pastille « 3D » sur le bouton, lien en vue 3D. */
   available3D?: boolean
   matchId: string
   playerSlug: string

@@ -13,17 +13,13 @@ import (
 )
 
 const (
-	m3DEnregistre = "aaaa1111-0000-4000-8000-000000000001" // rejeu 2D, carte reconnue
-	m3DSans2D     = "bbbb2222-0000-4000-8000-000000000002" // enregistré mais sans rejeu 2D
-	m3DAncien     = "cccc3333-0000-4000-8000-000000000003" // rejeu 2D, jamais passé par la file
+	m3DEnregistre = "aaaa1111-0000-4000-8000-000000000001" // rejeu 2D, rejeu 3D prêt
+	m3DSans2D     = "bbbb2222-0000-4000-8000-000000000002" // rejeu 3D prêt mais sans rejeu 2D
+	m3DAncien     = "cccc3333-0000-4000-8000-000000000003" // rejeu 2D, rejeu 3D pas prêt (jamais passé par la file, en file ou en préparation)
 )
 
 func sceneAvec(ids ...string) port.Replay3DAvailabilitySource {
-	matches := map[string]port.Replay3DMatch{}
-	for _, id := range ids {
-		matches[id] = port.Replay3DMatch{}
-	}
-	scene := port.NewReplay3DAvailability(matches)
+	scene := port.NewReplay3DAvailability(ids)
 	return func() port.Replay3DAvailability { return scene }
 }
 
@@ -36,7 +32,7 @@ func serviceReplay3D(src port.Replay3DAvailabilitySource) *MatchHistoryService {
 	return svc
 }
 
-// has_replay_3d : rejeu 2D ET carte reconnue, sur la bonne ligne seulement.
+// has_replay_3d : rejeu 2D ET rejeu 3D prêt, sur la bonne ligne seulement.
 func TestGetPage_HasReplay3D_RejeuEtCarteReconnue(t *testing.T) {
 	svc := serviceReplay3D(sceneAvec(m3DEnregistre, m3DSans2D))
 	resp, err := svc.GetPage(context.Background(), domain.MatchHistoryQueryRequest{})
@@ -48,13 +44,13 @@ func TestGetPage_HasReplay3D_RejeuEtCarteReconnue(t *testing.T) {
 		got[it.MatchID] = it.HasReplay3D
 	}
 	if !got[m3DEnregistre] {
-		t.Error("rejeu 2D + carte reconnue : has_replay_3d attendu")
+		t.Error("rejeu 2D + rejeu 3D prêt : has_replay_3d attendu")
 	}
 	if got[m3DSans2D] {
-		t.Error("sans rejeu 2D : pas de repère, même enregistré")
+		t.Error("sans rejeu 2D : pas de repère, même prêt en 3D")
 	}
 	if got[m3DAncien] {
-		t.Error("match jamais passé par la file : pas de repère")
+		t.Error("rejeu 3D pas prêt : pas de repère")
 	}
 }
 

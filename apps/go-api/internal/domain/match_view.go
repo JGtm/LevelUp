@@ -137,7 +137,7 @@ type MatchViewHeader struct {
 	// front ne pose le lien « Rejeu 2D » que quand ce booléen est vrai, sans quoi
 	// il mènerait à un 404. Faux aussi quand le titre ne produit pas de rejeu.
 	ReplayAvailable bool `json:"replay_available"`
-	// HasReplay3D : le match s'ouvre en 3D (rejeu 2D présent et carte reconnue par la scène 3D du bureau) : le
+	// HasReplay3D : le match s'ouvre en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène 3D du bureau) : le
 	// bouton de rejeu de la page porte alors le repère 3D. Absent hors bureau ou « Rejeu 3D » inactif.
 	HasReplay3D bool `json:"has_replay_3d,omitempty"`
 	// AnalysisPending : le match est synchronisé mais l'analyse de son film n'est pas finie

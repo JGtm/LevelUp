@@ -481,7 +481,7 @@ type ExplorerMatchesRow struct {
 	// HasReplay : un artefact de rejeu 2D existe pour ce match → la ligne porte un
 	// lien vers la page de rejeu. Faux/absent = rien n'est rendu (pas de lien mort).
 	HasReplay bool `json:"has_replay,omitempty"`
-	// HasReplay3D : ce match s'ouvre en 3D (rejeu 2D présent et carte reconnue par la scène 3D du bureau) ;
+	// HasReplay3D : ce match s'ouvre en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène 3D du bureau) ;
 	// la colonne « Rejeu » ajoute alors le repère 3D. Absent hors bureau ou « Rejeu 3D » inactif.
 	HasReplay3D bool `json:"has_replay_3d,omitempty"`
 	// Combat stats
