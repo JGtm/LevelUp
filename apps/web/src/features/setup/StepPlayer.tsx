@@ -1,22 +1,20 @@
 /**
- * StepPlayer — étape 2 du wizard SetupPage : création du profil joueur.
+ * StepPlayer — étape 2 du wizard SetupPage : déclaration du profil joueur.
  *
  * Multi-titre (Pass C lot 3) : l'utilisateur choisit les jeux à suivre + le
- * nombre de matchs à synchroniser par jeu (au moins un). Un profil est créé par
- * jeu coché (séquentiellement) ; le bootstrap n'est invalidé qu'une fois tous les
- * profils créés (évite un re-render intermédiaire du wizard). Le sélecteur de
+ * nombre de matchs à synchroniser par jeu (au moins un). Le sélecteur de
  * jeu n'apparaît que s'il y a plus d'un titre actif (single-titre = juste le
- * volume de matchs).
+ * volume de matchs). L'écran ne crée rien : « Continuer » range les saisies dans
+ * `setupFlowStore` (elles survivent à un « Retour ») et ouvre l'écran de profondeur
+ * de l'historique (StepHistoryDepth), qui crée les profils.
  */
-import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { FilmArchivePanel } from '@/features/settings/FilmArchivePanel'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useSetupFlowStore } from '@/stores/setupFlowStore'
-import { queryKeys } from '@/lib/query/keys'
-import { useCreatePlayer } from './queries'
-import { getApiErrorMessage } from './_helpers'
+import { canSetInstanceSettings } from './setupRouting'
+import { useSetupAudience } from './useSetupAudience'
 import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 
@@ -30,52 +28,31 @@ function clampMatches(n: number): number {
 export function StepPlayer() {
   const linkedHaloIdentity = useAppShellStore((s) => s.linkedHaloIdentity)
   const availableTitles = useAppShellStore((s) => s.availableTitles)
+  const draft = useSetupFlowStore((s) => s.profileDraft)
+  const setProfileDraft = useSetupFlowStore((s) => s.setProfileDraft)
   const setSelectedTitles = useSetupFlowStore((s) => s.setSelectedTitles)
-  const [gamertagInput, setGamertagInput] = useState('')
-  const queryClient = useQueryClient()
-  const createPlayer = useCreatePlayer()
-  const gamertag = linkedHaloIdentity?.gamertag ?? gamertagInput
+  const setHistoryDepthOpen = useSetupFlowStore((s) => s.setHistoryDepthOpen)
+  const gamertag = linkedHaloIdentity?.gamertag ?? draft.gamertag
   const locale = useAppShellStore((s) => s.locale)
   const t = (key: CommonManifestKey) => formatMessage(commonManifest, key, locale)
+  const showFilmArchive = canSetInstanceSettings(useSetupAudience())
 
   // Titres sélectionnables = actifs uniquement. Overrides locaux (robustes au
   // chargement async du store : on lit l'override sinon le défaut du titre).
   const activeTitles = availableTitles.filter((x) => x.status === 'active')
-  const [checkedOverride, setCheckedOverride] = useState<Record<string, boolean>>({})
-  const [maxOverride, setMaxOverride] = useState<Record<string, number>>({})
-  const [creating, setCreating] = useState(false)
-  const [createError, setCreateError] = useState<string | null>(null)
-
-  const isChecked = (slug: string, isDefault: boolean) => checkedOverride[slug] ?? isDefault
-  const getMax = (slug: string) => maxOverride[slug] ?? DEFAULT_MAX_MATCHES
+  const isChecked = (slug: string, isDefault: boolean) => draft.checked[slug] ?? isDefault
+  const getMax = (slug: string) => draft.maxMatches[slug] ?? DEFAULT_MAX_MATCHES
   const selected = activeTitles.filter((x) => isChecked(x.slug, x.is_default))
   const showCheckboxes = activeTitles.length > 1
 
-  async function handleCreate() {
-    if (!gamertag.trim() || selected.length === 0 || creating) return
-    setCreating(true)
-    setCreateError(null)
-    const slugs = selected.map((x) => x.slug)
+  const canContinue = gamertag.trim() !== '' && selected.length > 0
+
+  function handleContinue() {
+    if (!canContinue) return
     const maxByTitle: Record<string, number> = {}
     for (const x of selected) maxByTitle[x.slug] = getMax(x.slug)
-    try {
-      // Création séquentielle d'un profil par titre choisi.
-      for (const slug of slugs) {
-        await createPlayer.mutateAsync({
-          gamertag: gamertag.trim(),
-          xuid: linkedHaloIdentity?.xuid ?? undefined,
-          title_slug: slug,
-          initial_max_matches: maxByTitle[slug],
-        })
-      }
-      setSelectedTitles(slugs, maxByTitle)
-      // Invalidation UNIQUE après tous les profils → le wizard bascule proprement.
-      await queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap })
-    } catch (e) {
-      setCreateError(getApiErrorMessage(e, t('common.setup.create_profile_error')))
-    } finally {
-      setCreating(false)
-    }
+    setSelectedTitles(selected.map((x) => x.slug), maxByTitle)
+    setHistoryDepthOpen(true)
   }
 
   return (
@@ -93,10 +70,10 @@ export function StepPlayer() {
         <>
           <p className="text-sm text-muted-foreground">{t('common.setup.enter_gamertag')}</p>
           <Input
-            value={gamertagInput}
-            onChange={(e) => setGamertagInput(e.target.value)}
+            value={draft.gamertag}
+            onChange={(e) => setProfileDraft({ gamertag: e.target.value })}
             placeholder={t('common.setup.gamertag_placeholder')}
-            onKeyDown={(e) => { if (e.key === 'Enter') void handleCreate() }}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleContinue() }}
           />
         </>
       )}
@@ -116,7 +93,7 @@ export function StepPlayer() {
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={(e) => setCheckedOverride((p) => ({ ...p, [tt.slug]: e.target.checked }))}
+                        onChange={(e) => setProfileDraft({ checked: { ...draft.checked, [tt.slug]: e.target.checked } })}
                       />
                     )}
                     <span>{tt.name}</span>
@@ -130,7 +107,9 @@ export function StepPlayer() {
                       value={getMax(tt.slug)}
                       disabled={!checked}
                       onChange={(e) =>
-                        setMaxOverride((p) => ({ ...p, [tt.slug]: clampMatches(parseInt(e.target.value, 10)) }))
+                        setProfileDraft({
+                          maxMatches: { ...draft.maxMatches, [tt.slug]: clampMatches(parseInt(e.target.value, 10)) },
+                        })
                       }
                       className="w-20"
                     />
@@ -142,17 +121,12 @@ export function StepPlayer() {
         </div>
       )}
 
-      {createError && <p className="text-destructive text-sm">{createError}</p>}
+      {/* Le choix de l'archive des films se fait avant le premier film téléchargé (ADR 0045 D-12),
+          jamais dans l'installeur ; il n'est proposé qu'à qui peut lire les réglages de l'instance. */}
+      {showFilmArchive && <FilmArchivePanel variant="wizard" />}
 
-      <Button
-        onClick={() => void handleCreate()}
-        disabled={!gamertag.trim() || selected.length === 0 || creating}
-      >
-        {creating
-          ? t('common.setup.creating_ellipsis')
-          : linkedHaloIdentity
-          ? t('common.setup.confirm_create_profile')
-          : t('common.setup.add_action')}
+      <Button onClick={handleContinue} disabled={!canContinue}>
+        {t('common.setup.continue')}
       </Button>
     </div>
   )
