@@ -24,6 +24,17 @@ export interface ColDef {
   tooltip?: string
 }
 
+/**
+ * L'issue d'une équipe : celle de ses joueurs restés jusqu'au bout. Un joueur parti en cours de match porte sa propre
+ * issue (« dnf ») ; elle ne devient celle de l'équipe que si aucun autre joueur n'en a. Les bots n'ont pas d'issue
+ * propre : ils ne servent qu'en dernier recours.
+ */
+export function teamOutcomeOf(rows: readonly Pick<MatchScoreboardRow, 'is_bot' | 'outcome'>[]): MatchScoreboardRow['outcome'] {
+  const humans = rows.filter((r) => !r.is_bot && r.outcome)
+  const pool = humans.length > 0 ? humans : rows.filter((r) => r.outcome)
+  return (pool.find((r) => r.outcome !== 'dnf') ?? pool[0])?.outcome
+}
+
 export type Extremes = { min: number | null; max: number | null }
 
 export function getExtremes(rows: MatchScoreboardRow[], key: keyof MatchScoreboardRow): Extremes {

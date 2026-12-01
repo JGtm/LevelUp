@@ -54,6 +54,7 @@ import {
   cellState,
   cellStyle,
   getExtremes,
+  teamOutcomeOf,
   type CellState,
   type ColDef,
   type Extremes,
@@ -535,8 +536,8 @@ function TeamScoreboard({
   // (`MatchScoreboardTeamTitle`) ; le LOGO et le NOM officiels restent, l'identité de l'équipe se
   // lit là. Le nom et l'issue prennent la couleur de l'issue.
   const teamColor = teamTokenCssVar(isMyTeam)
-  // Issue de l'équipe : celle de ses joueurs (tous la partagent) ; les bots n'ont pas d'issue propre.
-  const teamOutcome = (rows.find((r) => !r.is_bot && r.outcome) ?? rows.find((r) => r.outcome))?.outcome
+  // Issue de l'équipe : celle de ses joueurs restés jusqu'au bout (`teamOutcomeOf`).
+  const teamOutcome = teamOutcomeOf(rows)
   // Logo d'équipe : `/titles/{slug}/teams/{id}.png`. null si slug/team_id absent → pas de
   // logo ; onError masque proprement les team_id sans asset.
   const teamLogoSrc = teamLogoPath(slug, teamID)

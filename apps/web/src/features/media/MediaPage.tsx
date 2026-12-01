@@ -19,7 +19,7 @@ import { MediaMissingDialog } from './MediaMissingDialog'
 import { MediaFolderNotice } from './MediaFolderNotice'
 import { useMediaPicker } from './useMediaPicker'
 import { usePlayerGamertag } from './usePlayerGamertag'
-import { resolveAuthorSlugs } from './mediaAuthors.logic'
+import { authorsPending, resolveAuthorSlugs } from './mediaAuthors.logic'
 import { UploadButton } from './UploadButton'
 import { useCanWritePlayer } from '@/lib/players/playerWriteAccess'
 import { getMediaText, type MediaText } from './i18n'
@@ -195,13 +195,19 @@ export function MediaPage() {
   const [missingOpen, setMissingOpen] = useState(false)
   const [autoChain, setAutoChain] = useState(false)
 
-  const { data: authorsData } = useMediaAuthors(playerSlug)
+  const { data: authorsData, isError: authorsFailed } = useMediaAuthors(playerSlug)
   const authors = useMemo(() => authorsData?.authors ?? [], [authorsData])
-  // Choix retenu restreint aux auteurs disponibles de ce profil (liste connue une fois chargée).
-  const authorSlugs = useMemo(
-    () => resolveAuthorSlugs(storedAuthorSlugs, playerSlug, authorsData ? authors.map((a) => a.player_slug) : null),
-    [storedAuthorSlugs, playerSlug, authorsData, authors],
+  // Auteurs disponibles de ce profil : null tant que la liste n'est pas chargée ; [] si elle a échoué.
+  const availableAuthors = useMemo(
+    () => (authorsData ? authors.map((a) => a.player_slug) : authorsFailed ? [] : null),
+    [authorsData, authors, authorsFailed],
   )
+  // Choix retenu restreint aux auteurs disponibles de ce profil ; un choix précis attend leur liste.
+  const authorSlugs = useMemo(
+    () => resolveAuthorSlugs(storedAuthorSlugs, playerSlug, availableAuthors),
+    [storedAuthorSlugs, playerSlug, availableAuthors],
+  )
+  const waitingAuthors = authorsPending(storedAuthorSlugs, availableAuthors)
 
   const request: MediaQueryRequest = {
     sort: sortKey,
@@ -217,7 +223,7 @@ export function MediaPage() {
     pagination: { page, page_size: PAGE_SIZE },
   }
 
-  const { data, isLoading, isError, error, isFetching } = useMediaPage(playerSlug, request, page)
+  const { data, isLoading, isError, error, isFetching } = useMediaPage(playerSlug, request, page, !waitingAuthors)
   const toggleMediaLike = useToggleMediaLike(playerSlug)
   const deleteMedia = useDeleteMedia(playerSlug)
   // Profil d'ami (lecture seule) : ni envoi, ni suppression, ni association. Le cœur reste

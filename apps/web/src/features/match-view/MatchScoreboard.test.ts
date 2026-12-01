@@ -11,6 +11,7 @@ import {
   cellState,
   getExtremes,
   type Extremes,
+  teamOutcomeOf,
 } from './MatchScoreboard.logic'
 import type { MatchScoreboardRow } from '@/lib/api/types'
 
@@ -70,5 +71,26 @@ describe('cellState', () => {
     expect(cellState(null, ex, false)).toBe('neutral')
     expect(cellState(10, { min: 10, max: 10 }, false)).toBe('neutral')
     expect(cellState(10, { min: null, max: null }, false)).toBe('neutral')
+  })
+})
+
+describe('teamOutcomeOf', () => {
+  it("l'issue de l'équipe ignore un joueur parti en cours de match", () => {
+    const rows = [
+      { is_bot: false, outcome: 'dnf' as const },
+      { is_bot: false, outcome: 'win' as const },
+      { is_bot: false, outcome: 'win' as const },
+    ]
+    expect(teamOutcomeOf(rows)).toBe('win')
+  })
+
+  it('« dnf » seulement quand aucun joueur n’a d’autre issue', () => {
+    expect(teamOutcomeOf([{ is_bot: false, outcome: 'dnf' as const }])).toBe('dnf')
+  })
+
+  it("les bots ne servent qu'en dernier recours", () => {
+    expect(teamOutcomeOf([{ is_bot: true, outcome: 'loss' as const }, { is_bot: false, outcome: 'win' as const }])).toBe('win')
+    expect(teamOutcomeOf([{ is_bot: true, outcome: 'loss' as const }])).toBe('loss')
+    expect(teamOutcomeOf([])).toBeUndefined()
   })
 })
