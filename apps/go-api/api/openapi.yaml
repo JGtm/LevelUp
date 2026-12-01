@@ -25724,6 +25724,29 @@ components:
         - hour
         - count
       type: object
+    RelationHeatmapDayMomentCell:
+      additionalProperties: false
+      properties:
+        count:
+          format: int64
+          type: integer
+        day_of_week:
+          format: int64
+          type: integer
+        gamertag:
+          type: string
+        moment:
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - gamertag
+        - day_of_week
+        - moment
+        - count
+      type: object
     RelationHeatmapDowCell:
       additionalProperties: false
       properties:
@@ -25922,6 +25945,12 @@ components:
           type:
             - array
             - "null"
+        heatmap_day_moment:
+          items:
+            $ref: '#/components/schemas/RelationHeatmapDayMomentCell'
+          type:
+            - array
+            - "null"
         heatmap_dow:
           items:
             $ref: '#/components/schemas/RelationHeatmapDowCell'
@@ -25940,6 +25969,7 @@ components:
       required:
         - heatmap
         - heatmap_dow
+        - heatmap_day_moment
         - rivalries
         - top_relations
       type: object
