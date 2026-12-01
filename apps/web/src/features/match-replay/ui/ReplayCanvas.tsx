@@ -99,6 +99,7 @@ import { useReplayViewport } from '../hooks/useReplayViewport'
 import type { ReplayFullscreen } from '../hooks/useReplayFullscreen'
 import type { ReplayFrameControl } from '../hooks/useReplayFrame'
 import { useReplayWheelZoom } from '../hooks/useReplayWheelZoom'
+import { useMinimapFraming } from '../hooks/useMinimapFraming'
 import { useReplayDrag } from '../hooks/useReplayDrag'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useReplayPlayerFocus } from '../hooks/useReplayPlayerFocus'
@@ -148,6 +149,11 @@ interface ReplayCanvasProps {
    * retenue (`useReplayOrientation`). Absente = pas de commande d'orientation.
    */
   mapId?: string | null
+  /**
+   * LA PORTÉE DU RADAR du mode joué, en mètres (`header.radar_range_m`) : la mini-carte du rejeu 3D ne montre que
+   * cette portée autour du joueur que la scène suit. Absente = inconnue : la mini-carte montre la carte entière.
+   */
+  radarRangeM?: number | null
   /**
    * Zones nommées de la carte (callouts officiels), déjà normalisées par la route —
    * la même liste nomme la zone du tueur dans le fil des éliminations. Vide = la carte n'en a pas (cas
@@ -241,7 +247,7 @@ interface ReplayCanvasProps {
 }
 
 export function ReplayCanvas({
-  doc, locale, playWindow, playbackStore, openAtFrame, background, mapId, callouts, scoreboard, marks,
+  doc, locale, playWindow, playbackStore, openAtFrame, background, mapId, radarRangeM, callouts, scoreboard, marks,
   allegiance, viewpoint, fullscreen, frameControl, endMatch, outcome, feedEntries = EMPTY_FEED, media = EMPTY_MEDIA, scoreTimelineKind,
   players = EMPTY_PLAYERS, onSelectViewpoint = NO_VIEWPOINT_SELECT, mapOverlays = null, playerFocus = null, hiddenPlayers = null, cameraFollow = NO_CAMERA_FOLLOW, onFollowStop,
   playerSlug, matchId, transport, blockOverlays, planFeed = false, antagonists,
@@ -315,40 +321,12 @@ export function ReplayCanvas({
   // PRÉFÉRENCE DE MOUVEMENT RÉDUIT : un canvas dessiné en JS n'est atteint par aucune règle CSS.
   const reducedMotion = useReducedMotion()
 
-  // LE CADRAGE — fond retenu ou écarté, bornes de la scène, largeur de dessin, amplitude
-  // verticale, projection partagée et trame d'altitudes : une seule chaîne de décision, qui
-  // vit dans `useReplayView` (neuvième extraction imposée par le cliquet de taille). Les noms
-  // sortent inchangés : le dessin en dessous lit exactement les mêmes valeurs qu'avant.
-  const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
-    doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop,
-  })
-  // LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE : le fond de base (rendu ou plan) devient le relief teinté,
-  // ou reste posé, modulé par la coupe. Ni les bornes ni l'orientation n'en dépendent ; la coupe ne masque aucun joueur.
-  const relief = useReplayRelief({
-    base: baseImage, playerSlug, matchId, scopeKey: mapId ?? matchId ?? '', style: backgroundStyle, turns, zRange, ink: reliefInk,
-    follow: { doc, player: playerFocus?.player ?? null, frameRef },
-  })
-  const mapImage = relief.background
-  const followStep = relief.followStep // le pas de « Suivre le joueur ouvert » : appelé par `draw`, à chaque image lue
-  const { shownAtSlot, shownProjectile, shown: focusShown, openPlayer } = useReplayPlayerFocus({ doc, focus: playerFocus, hidden: hiddenPlayers, followPlayer: cameraFollow.player, frameRef, zoom, turns })
-
-  // Une couleur de série PAR grande zone : la rotation de teinte du POC, en tokens.
-  const calloutZones = callouts ?? EMPTY_ZONES
-  const zoneColors = useZoneSeriesColors(calloutZones, paletteVersion)
-
+  // LA VUE 3D EN AMONT DU CADRAGE (D-8, D-34) : la toile se cadre autrement quand elle est la mini-carte (joueur suivi,
+  // portée de son radar), donc la couche 3D se décide AVANT `useReplayView`. Ses entrées — durées, effets du film,
+  // identités — ne dépendent d'aucun cadrage.
   // Les OBJECTIFS STATIQUES du mode arrivent AVEC le document (`mapObjectives`, servi à
   // la requête) : normalisés une fois, comme les callouts. Absents = pas de calque.
   const mapObjectives = useMemo(() => normalizeMapObjectives(doc.mapObjectives), [doc.mapObjectives])
-  // L'ÉTAT VIVANT DES ZONES (schémas 16-18) : encres, jointure du catalogue, tenue de la jauge (useZoneStates).
-  // L'ENCRE DU « AUCUN CAMP » DES ZONES N'EST PLUS `neutralInk` DEPUIS LE 2026-09-08 : celui-ci
-  // vaut `divergent-neutral`, que la palette par défaut rend BLEU — indistinguable de l'allié sur
-  // une carte (retour utilisateur). `zoneInk.fill` est achromatique dans toutes les palettes.
-  // Les autres lecteurs de `neutralInk` (marques, socles, véhicules) ne sont PAS touchés : leur
-  // neutre ne se pose pas sur un fond de carte en face d'une couleur d'équipe.
-  const zones = useZoneStates(mapObjectives, allegiance, teamColorOf, zoneInk.fill, doc)
-
-  const teamCascades = useTeamCascades(scoreboard, allegiance, locale)
-
   // Traînée, cône, croix de mort, apparition, rémanences et fins de vol : toutes les durées
   // du rejeu, converties une fois pour ce document (useReplayTiming).
   const { baseFps, timing, eventHoldFrames, shotHoldFrames, restWindow } = useReplayTiming(doc)
@@ -359,6 +337,58 @@ export function ReplayCanvas({
   // au-dessous, où les deux gestes de capacité sont bâtis ET peints ensemble.
   const { shotFx, fireMarks, killFx, grenadeRestFx, objectivePulses } =
     useReplayFx(doc, feedKills, timing.aimHold, mapObjectives, { seatedAtSlot, seatedOfXuid })
+  // LA VUE 3D, À LA PLACE DE LA TOILE (D-8) : la page lui donne ce que la 2D a déjà calculé (même action, mêmes
+  // joueurs masqués, même horloge) ; la toile 2D devient sa mini-carte quand la scène est à l'écran (D-34).
+  const pageAllegiance = useMemo(() => buildFilmAllegiance(players, meXUIDOf(scoreboard ?? [])), [players, scoreboard])
+  const sceneAction = useScene3dAction({
+    shotFx, kills: feedKills, mapObjectives, allegiance, pageAllegiance, inks, baseFps,
+    shotHoldFrames, deathHoldFrames: timing.death, colorOfSlot, colorOfXuid, nameOfSlot, nameOfXuid, seatedOfXuid, locale,
+    show: {
+      shotFx: showShotFx, killFx: showKillFx, weaponPads: showWeaponPads, groundWeapons: showGroundWeapons,
+      groundWeaponsSpecialOnly: showGroundWeaponsSpecialOnly, groundWeaponsStarting: showGroundWeaponsStarting,
+      placements: showPlacements, vehicles: showVehicles, modeObjectives: showModeObjectives,
+      flagCarries: showFlagCarries, vipCrown: showVipCrown, bombCarrier: showBombCarrier,
+    },
+  })
+  const layer3d = useReplay3dLayer({
+    playerSlug, matchId, frameRef, locale, action: sceneAction, playWindow, players, viewpoint, cameraFollow,
+    playerFocus, hiddenPlayers,
+  })
+  // LE CADRAGE — fond retenu ou écarté, bornes de la scène, largeur de dessin, amplitude
+  // verticale, projection partagée et trame d'altitudes : une seule chaîne de décision, qui
+  // vit dans `useReplayView` (neuvième extraction imposée par le cliquet de taille). Les noms
+  // sortent inchangés : le dessin en dessous lit exactement les mêmes valeurs qu'avant.
+  // LA MINI-CARTE : toile réduite dans la vue 3D, cadrée sur le joueur suivi par la scène (le zoom de la 2D n'est pas touché).
+  const minimap = useMinimapFraming({
+    doc, active: layer3d.minimap, followedXuid: layer3d.followedXuid, players, radarRangeM, frameRef,
+  })
+  const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
+    doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop, minimap,
+  })
+  // LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE : le fond de base (rendu ou plan) devient le relief teinté,
+  // ou reste posé, modulé par la coupe. Ni les bornes ni l'orientation n'en dépendent ; la coupe ne masque aucun joueur.
+  const relief = useReplayRelief({
+    base: baseImage, playerSlug, matchId, scopeKey: mapId ?? matchId ?? '', style: backgroundStyle, turns, zRange, ink: reliefInk,
+    follow: { doc, player: playerFocus?.player ?? null, frameRef },
+  })
+  const mapImage = relief.background
+  const followStep = relief.followStep // le pas de « Suivre le joueur ouvert » : appelé par `draw`, à chaque image lue
+  const { shownAtSlot, shownProjectile, shown: focusShown, openPlayer } = useReplayPlayerFocus({ doc, focus: playerFocus, hidden: hiddenPlayers, followPlayer: minimap ? null : cameraFollow.player, frameRef, zoom, turns })
+
+  // Une couleur de série PAR grande zone : la rotation de teinte du POC, en tokens.
+  const calloutZones = callouts ?? EMPTY_ZONES
+  const zoneColors = useZoneSeriesColors(calloutZones, paletteVersion)
+
+  // L'ÉTAT VIVANT DES ZONES (schémas 16-18) : encres, jointure du catalogue, tenue de la jauge (useZoneStates).
+  // L'ENCRE DU « AUCUN CAMP » DES ZONES N'EST PLUS `neutralInk` DEPUIS LE 2026-09-08 : celui-ci
+  // vaut `divergent-neutral`, que la palette par défaut rend BLEU — indistinguable de l'allié sur
+  // une carte (retour utilisateur). `zoneInk.fill` est achromatique dans toutes les palettes.
+  // Les autres lecteurs de `neutralInk` (marques, socles, véhicules) ne sont PAS touchés : leur
+  // neutre ne se pose pas sur un fond de carte en face d'une couleur d'équipe.
+  const zones = useZoneStates(mapObjectives, allegiance, teamColorOf, zoneInk.fill, doc)
+
+  const teamCascades = useTeamCascades(scoreboard, allegiance, locale)
+
   // LES GESTES DE CAPACITÉ SUR LEUR PORTEUR (grappin, propulseur) : bâtis et peints par un
   // seul hook — ils ne posent rien au sol, ils se lisent sur le pion (cf. useReplayAbilityFx).
   const abilityFx = useReplayAbilityFx({ doc, view: canvasView, grappleInk, colorOfSlot, shownAtSlot, focusFilter: focusShown, reducedMotion })
@@ -395,7 +425,7 @@ export function ReplayCanvas({
     view: canvasView,
     redraw,
     frozen: drag.dragging,
-    follow: cameraFollow.player !== null,
+    follow: cameraFollow.player !== null || minimap?.at != null,
     zones: { zones: calloutZones, bigColors: zoneColors, fineInk: floorStyle.edge, locale, plan: planDuFond },
     heat: { grid: heat.grid, ramp: heat.ramp },
     reliefLines: relief.linesLayer,
@@ -584,23 +614,6 @@ export function ReplayCanvas({
     // est celle des calques (`model.allegiance`, lue dans le film et vue du point de vue) —
     // c'est elle qui dit qui est coéquipier du joueur regardé.
     viewpoint: viewpoint ?? null, allegiance, players, onSelectViewpoint,
-  })
-  // LA VUE 3D, À LA PLACE DE LA TOILE (D-8) : la page lui donne ce que la 2D a déjà calculé (même action, mêmes
-  // joueurs masqués, même horloge) ; la toile 2D devient sa mini-carte quand la scène est à l'écran (D-34).
-  const pageAllegiance = useMemo(() => buildFilmAllegiance(players, meXUIDOf(scoreboard ?? [])), [players, scoreboard])
-  const sceneAction = useScene3dAction({
-    shotFx, kills: feedKills, mapObjectives, allegiance, pageAllegiance, inks, baseFps,
-    shotHoldFrames, deathHoldFrames: timing.death, colorOfSlot, colorOfXuid, nameOfSlot, nameOfXuid, seatedOfXuid, locale,
-    show: {
-      shotFx: showShotFx, killFx: showKillFx, weaponPads: showWeaponPads, groundWeapons: showGroundWeapons,
-      groundWeaponsSpecialOnly: showGroundWeaponsSpecialOnly, groundWeaponsStarting: showGroundWeaponsStarting,
-      placements: showPlacements, vehicles: showVehicles, modeObjectives: showModeObjectives,
-      flagCarries: showFlagCarries, vipCrown: showVipCrown, bombCarrier: showBombCarrier,
-    },
-  })
-  const layer3d = useReplay3dLayer({
-    playerSlug, matchId, frameRef, locale, action: sceneAction, playWindow, players, viewpoint, cameraFollow,
-    playerFocus, hiddenPlayers,
   })
   // LE BOUTON « VUE » ET SON PANNEAU, groupés de même (useReplayViewMenu) : les disponibilités
   // viennent des calques, les bascules de `useReplaySettings`, et l'ouverture du hook lui-même.

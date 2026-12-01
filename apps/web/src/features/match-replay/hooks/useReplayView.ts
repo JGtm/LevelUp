@@ -27,6 +27,7 @@ import type { ReplayBounds, ReplayMapBackgroundCalibration } from '@/lib/api/typ
 
 import { coversPlayedArea } from '../layers/mapBackground'
 import { frameBounds, sceneBounds, usefulHeight, visibleBounds } from '../../../lib/replay/replayLogic'
+import { minimapBounds, type MinimapRadar } from '../model/minimapFrame'
 import { type CanvasView } from '../model/replayView'
 import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import { orientAbout, orientBounds, viewOrientation, type QuarterTurns } from '@/lib/replay/orientation'
@@ -117,6 +118,13 @@ export interface ReplayViewOptions {
    * (`zoom.focusOn`) ne l'appelle pas.
    */
   onManualMove?: () => void
+  /**
+   * LA MINI-CARTE DU REJEU 3D : la toile est réduite dans un coin de la vue 3D et se cadre sur le joueur que la scène
+   * suit (`model/minimapFrame`). Le cadrage se pose À LA PLACE de celui du zoom, SANS écrire dans son état : le palier
+   * et le centre de l'utilisateur sont retrouvés tels quels au retour en 2D, et les gestes de cadrage sont éteints
+   * tant que la mini-carte est à l'écran. `null`/absent = la 2D. Sans effet pendant un export.
+   */
+  minimap?: MinimapRadar | null
 }
 
 /** Le cadrage complet, dans l'ordre où il se décide. */
@@ -164,6 +172,7 @@ export function useReplayView({
   width,
   freeHeight,
   onManualMove,
+  minimap = null,
 }: ReplayViewOptions): ReplayView {
   // LE FOND DE CARTE PREND LA PLACE DU SOL RECONSTRUIT, il ne s'y ajoute pas : l'image
   // porte la carte telle que le jeu la dessine, la trame d'altitudes n'en est que
@@ -244,7 +253,8 @@ export function useReplayView({
   // cadrage « carte entière » rend la fenêtre à 1x SANS toucher à l'état du zoom — l'utilisateur
   // le retrouve tel quel à la fin. « Cadrage actuel » garde palier et centre.
   const exporting = exportLayout !== null
-  const gestureZoom = exporting ? lockedZoom(userZoom) : userZoom
+  const framing = exporting ? null : minimap
+  const gestureZoom = exporting || framing ? lockedZoom(userZoom) : userZoom
   const handZoom = onManualMove ? withManualMove(gestureZoom, onManualMove) : gestureZoom
   // LE CADRAGE PROGRAMMÉ PARLE MONDE : « Suivre » donne la position du joueur dans le repère du
   // film, et le zoom raisonne dans celui de la carte tournée. La conversion est ICI, une fois.
@@ -253,8 +263,8 @@ export function useReplayView({
     : handZoom
   const shownLevel = exportLayout?.framing === 'whole' ? 1 : zoom.level
   const viewBounds = useMemo(
-    () => visibleBounds(frame, shownLevel, zoom.center.x, zoom.center.y),
-    [frame, shownLevel, zoom.center],
+    () => (framing ? minimapBounds(frame, orient, framing) : visibleBounds(frame, shownLevel, zoom.center.x, zoom.center.y)),
+    [frame, shownLevel, zoom.center, framing, orient],
   )
   // `exportLayout` EST UNE DÉPENDANCE MÊME QUAND LES TAILLES NE CHANGENT PAS : la densité de
   // rendu, elle, change — un nouveau cadrage force la recuisson des calques statiques à la

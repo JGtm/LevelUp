@@ -21936,6 +21936,10 @@ components:
           type: string
         playlist_label:
           type: string
+        radar_range_m:
+          description: Portée du radar du mode joué, en mètres ; absente si elle n'est pas connue.
+          format: double
+          type: number
         replay_available:
           type: boolean
         score_kind:

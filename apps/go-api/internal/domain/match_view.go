@@ -172,6 +172,11 @@ type MatchViewHeader struct {
 	// La règle vit en DONNÉE (config/titles/{slug}/mappings/regulation.toml), appariée sur
 	// le `pair_name` BRUT (suffixe de carte retiré), jamais dans un `slug ==`.
 	ScoreTimelineKind string `json:"score_timeline_kind,omitempty"`
+	// RadarRangeM : la PORTÉE DU RADAR du mode joué, en VRAIS MÈTRES (regulation.toml
+	// `[radar_range_m]`, 18 m en arène, 24 m en Grande bataille) — pas en unités du jeu. Lue par la
+	// mini-carte du rejeu 3D, qui ne montre que ce que le radar du joueur suivi montre. ABSENT = variante
+	// sans portée connue (ou titre sans table) : le lecteur montre la carte entière, jamais un rayon deviné.
+	RadarRangeM *float64 `json:"radar_range_m,omitempty" doc:"Portée du radar du mode joué, en mètres ; absente si elle n'est pas connue."`
 	// T0Ms : coup d'envoi du match, en millisecondes depuis son début (le countdown pré-match,
 	// cf. domain.MatchTimeline). 0 quand il est inconnu.
 	//

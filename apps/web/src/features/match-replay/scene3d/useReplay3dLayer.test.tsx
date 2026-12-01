@@ -73,6 +73,16 @@ describe('useReplay3dLayer', () => {
     expect(result.current.minimap).toBe(true)
   })
 
+  it('donne à la mini-carte le joueur que la scène suit : la caméra de la page d’abord, sinon le point de vue', () => {
+    const viaViewpoint = renderHook(() => useReplay3dLayer(input({ viewpoint: 'x-b' })))
+    expect(viaViewpoint.result.current.followedXuid).toBe('x-b')
+    const viaCamera = renderHook(() => useReplay3dLayer(input({ viewpoint: 'x-b', cameraFollow: { player: C, onFollow: vi.fn() } })))
+    expect(viaCamera.result.current.followedXuid).toBe('x-c')
+    expect(viaCamera.result.current.stage?.host?.followedXuid).toBe('x-c')
+    const nobody = renderHook(() => useReplay3dLayer(input({ viewpoint: null })))
+    expect(nobody.result.current.followedXuid).toBeNull()
+  })
+
   it('« Seul », « Masquer » et le contour viennent des mêmes ensembles que la 2D', () => {
     const solo = renderHook(() => useReplay3dLayer(input({ hiddenPlayers: [B, C] }))).result.current.stage?.host
     expect(solo).toMatchObject({ solo: ['x-a'], hidden: [] })

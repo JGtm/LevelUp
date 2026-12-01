@@ -9,7 +9,8 @@
  *
  * LA MINI-CARTE EST LA VUE 2D DE LEVELUP (D-34) : la toile 2D, réduite dans un coin de la vue 3D, sur la même
  * horloge ; celle de la scène est éteinte (`minimap: false`). Elle ne se réduit que lorsque la scène est à l'écran ;
- * pendant un bandeau, la toile 2D garde sa place et reste utilisable.
+ * pendant un bandeau, la toile 2D garde sa place et reste utilisable. Elle se centre sur le joueur que la scène suit
+ * (`followedXuid`) et ne montre que la portée de son radar (`model/minimapFrame`).
  *
  * L'EXPORT PREND LA SCÈNE (D-17) : `exportTarget` donne à l'export la source de la scène (image par image), sa caméra
  * et son joueur suivi ; `null` en 2D et tant que la scène n'est pas à l'écran.
@@ -70,6 +71,8 @@ export interface Replay3dLayer {
   stage: Replay3dStageProps | null
   /** La toile 2D se réduit en mini-carte : la scène est à l'écran. */
   minimap: boolean
+  /** Le joueur que la scène suit (xuid), que la mini-carte cadre ; `null` = personne, ou un bot que la scène ne nomme pas. */
+  followedXuid: string | null
   /** Ce que l'export prend à la scène ; `null` quand la scène n'est pas à l'écran (l'export reste celui de la 2D). */
   exportTarget: Scene3dExportTarget | null
 }
@@ -144,7 +147,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     () => (onScreen ? { source: exportSource, camera: mode, pov: followedXuid } : null),
     [onScreen, exportSource, mode, followedXuid],
   )
-  if (!want3d) return { dimension, stage: null, minimap: false, exportTarget }
+  if (!want3d) return { dimension, stage: null, minimap: false, followedXuid, exportTarget }
   return {
     dimension,
     stage: {
@@ -154,6 +157,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
       loadFailed, onError, onHandle,
     },
     minimap: onScreen,
+    followedXuid,
     exportTarget,
   }
 }
