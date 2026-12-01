@@ -18,7 +18,10 @@ import {
   pickPage,
   judgePlayback,
   parseClock,
+  sceneClip,
   sceneFrozen,
+  sceneInView,
+  scrollBlockFor,
   shotName,
   shotSchedule,
 } from './smoke-3d.mjs'
@@ -303,4 +306,32 @@ test('options : parametres de la lecture', () => {
   assert.deepEqual([c.playSec, c.shotEverySec, c.outDir], [0, 5, 'x'])
   assert.throws(() => parseOptions(['--player', 'p', '--match', 'm', '--play-sec=-1']), /nul/)
   assert.throws(() => parseOptions(['--player', 'p', '--match', 'm', '--shot-every-sec', '0']), /positif/)
+})
+
+const VP = { width: 1280, height: 720 }
+
+test('scene a l\'ecran : entierement dans la fenetre, ou calee en coin si trop grande', () => {
+  assert.equal(sceneInView({ x: 0, y: 0, width: 1280, height: 600 }, VP), true)
+  assert.equal(sceneInView({ x: 10, y: 80, width: 900, height: 600 }, VP), true)
+  // Coupee en haut (defilee) ou en bas (bande visible seulement).
+  assert.equal(sceneInView({ x: 0, y: -240, width: 1280, height: 600 }, VP), false)
+  assert.equal(sceneInView({ x: 0, y: 500, width: 1280, height: 600 }, VP), false)
+  // Plus haute que la fenetre : bien placee quand le coin haut gauche est au coin.
+  assert.equal(sceneInView({ x: 0, y: 0, width: 1280, height: 900 }, VP), true)
+  assert.equal(sceneInView({ x: 0, y: 120, width: 1280, height: 900 }, VP), false)
+  assert.equal(sceneInView(null, VP), false)
+})
+
+test('defilement : centree si elle tient, calee en haut sinon', () => {
+  assert.equal(scrollBlockFor({ height: 600 }, VP), 'center')
+  assert.equal(scrollBlockFor({ height: 720 }, VP), 'center')
+  assert.equal(scrollBlockFor({ height: 900 }, VP), 'start')
+})
+
+test('clip de la scene : rogne a la fenetre, decalage du defilement ajoute', () => {
+  assert.deepEqual(sceneClip({ x: 0, y: 80, width: 900, height: 600 }, VP, { x: 0, y: 0 }), { x: 0, y: 80, width: 900, height: 600, scale: 1 })
+  assert.deepEqual(sceneClip({ x: 0, y: 80, width: 900, height: 600 }, VP, { x: 0, y: 300 }), { x: 0, y: 380, width: 900, height: 600, scale: 1 })
+  assert.deepEqual(sceneClip({ x: 0, y: -100, width: 1280, height: 500 }, VP, { x: 0, y: 0 }), { x: 0, y: 0, width: 1280, height: 400, scale: 1 })
+  assert.deepEqual(sceneClip({ x: 0, y: 600, width: 1280, height: 500 }, VP, { x: 0, y: 0 }), { x: 0, y: 600, width: 1280, height: 120, scale: 1 })
+  assert.equal(sceneClip({ x: 0, y: 800, width: 1280, height: 500 }, VP, { x: 0, y: 0 }), null)
 })

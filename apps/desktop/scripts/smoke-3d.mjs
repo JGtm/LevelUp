@@ -206,6 +206,36 @@ export function sceneFrozen(hashes) {
   return hashes.length >= 2 && hashes.every((h) => h === hashes[0])
 }
 
+/**
+ * La zone de la scene (rectangle du viewport {x, y, width, height}) est-elle entierement dans la fenetre `vp`
+ * ({width, height}) ? Une scene plus haute ou plus large que la fenetre ne peut pas l'etre : elle est alors
+ * bien placee quand son coin haut gauche est au coin de la fenetre.
+ */
+export function sceneInView(rect, vp, tol = 1) {
+  if (!rect) return false
+  const fits = rect.width <= vp.width + tol && rect.height <= vp.height + tol
+  if (!fits) return Math.abs(rect.x) <= tol && Math.abs(rect.y) <= tol
+  return rect.x >= -tol && rect.y >= -tol && rect.x + rect.width <= vp.width + tol && rect.y + rect.height <= vp.height + tol
+}
+
+/** Alignement du defilement qui ramene la scene : centree si elle tient dans la fenetre, calee en haut sinon. */
+export function scrollBlockFor(rect, vp) {
+  return rect.height <= vp.height ? 'center' : 'start'
+}
+
+/**
+ * Le clip de Page.captureScreenshot (coordonnees du document) pour la zone de la scene, rogne a la fenetre : une zone qui
+ * deborde de la fenetre ne se capture pas hors ecran. Rend null si rien n'est visible.
+ */
+export function sceneClip(rect, vp, scroll) {
+  const x = Math.max(rect.x, 0)
+  const y = Math.max(rect.y, 0)
+  const width = Math.min(rect.x + rect.width, vp.width) - x
+  const height = Math.min(rect.y + rect.height, vp.height) - y
+  if (width <= 0 || height <= 0) return null
+  return { x: x + scroll.x, y: y + scroll.y, width, height, scale: 1 }
+}
+
 /** Instants des captures, en secondes depuis le depart de la lecture : 0, puis tous les `everySec` jusqu'a `playSec`. */
 export function shotSchedule(playSec, everySec) {
   const times = []
@@ -384,6 +414,11 @@ const READ_STATE = `document.location.pathname + '|' + (document.documentElement
  * la zone de la scene (le plus grand <canvas> visible : la mini-carte 2D est plus petite). Les coordonnees du bouton
  * sont celles du viewport (Input.dispatchMouseEvent), celles de la scene y ajoutent le defilement (Page.captureScreenshot).
  */
+const SCENE_CANVAS = `[...document.querySelectorAll('canvas')]
+  .map((c) => ({ c, r: c.getBoundingClientRect() }))
+  .filter(({ r }) => r.width > 0 && r.height > 0)
+  .sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)[0]?.c`
+
 const PROBE_PAGE = `(() => {
   const labels = ${JSON.stringify({ play: PLAY_LABELS, pause: PAUSE_LABELS })}
   const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }
@@ -394,12 +429,13 @@ const PROBE_PAGE = `(() => {
   const pause = named(labels.pause)
   const pattern = new RegExp(${JSON.stringify(CLOCK_PATTERN)})
   const clock = [...document.querySelectorAll('span')].map((e) => e.textContent).find((t) => pattern.test(t || ''))
-  const canvases = [...document.querySelectorAll('canvas')].filter(shown).sort((a, b) => b.width * b.height - a.width * a.height)
+  const canvas = ${SCENE_CANVAS}
   return {
+    viewport: { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
     play: play ? { disabled: play.disabled, rect: rect(play) } : null,
     playing: Boolean(pause),
     clock: clock ?? '',
-    scene: canvases[0] ? { ...rect(canvases[0]), scrollX: window.scrollX, scrollY: window.scrollY } : null,
+    scene: canvas ? { ...rect(canvas), scrollX: window.scrollX, scrollY: window.scrollY } : null,
   }
 })()`
 
@@ -439,6 +475,26 @@ async function startPlayback(cdp) {
   }
 }
 
+/**
+ * Ramene la scene (le plus grand canvas) dans la fenetre, puis verifie qu'elle y est entierement ; sinon defile de
+ * nouveau (quelques essais : le defilement peut etre anime ou gagne par une mise en page qui bouge).
+ * Rend la derniere sonde et `inView`.
+ */
+async function bringSceneIntoView(cdp) {
+  let probe = await probePage(cdp)
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (!probe?.scene) return { probe, inView: false }
+    if (sceneInView(probe.scene, probe.viewport)) return { probe, inView: true }
+    const block = scrollBlockFor(probe.scene, probe.viewport)
+    await cdp.send('Runtime.evaluate', {
+      expression: `(${SCENE_CANVAS})?.scrollIntoView({ block: '${block}', inline: 'nearest', behavior: 'instant' })`,
+    })
+    await sleep(200)
+    probe = await probePage(cdp)
+  }
+  return { probe, inView: Boolean(probe?.scene) && sceneInView(probe.scene, probe.viewport) }
+}
+
 const capture = async (cdp, params = {}) => (await cdp.send('Page.captureScreenshot', { format: 'png', ...params })).data
 
 /**
@@ -456,17 +512,19 @@ async function watchPlayback(cdp, { playSec, shotEverySec, outDir }) {
   let shots = 0
   let totalMs = 0
   let noScene = false
+  let outOfView = 0
   const start = Date.now()
   for (;;) {
     const elapsed = (Date.now() - start) / 1000
     if (nextShot < schedule.length && elapsed >= schedule[nextShot]) {
+      // Le clic sur Lecture, ou une mise en page qui bouge, fait defiler la page : la scene revient d'abord a l'ecran.
+      const { probe: view, inView } = await bringSceneIntoView(cdp)
       await writeFile(join(outDir, shotName(schedule[nextShot])), Buffer.from(await capture(cdp), 'base64'))
       shots++
-      const zoneProbe = await probePage(cdp)
-      if (zoneProbe?.scene) {
-        const { x, y, width, height, scrollX, scrollY } = zoneProbe.scene
-        const zone = await capture(cdp, { clip: { x: x + scrollX, y: y + scrollY, width, height, scale: 1 } })
-        hashes.push(createHash('sha1').update(zone).digest('hex'))
+      const clip = view?.scene ? sceneClip(view.scene, view.viewport, { x: view.scene.scrollX, y: view.scene.scrollY }) : null
+      if (clip) {
+        hashes.push(createHash('sha1').update(await capture(cdp, { clip })).digest('hex'))
+        if (!inView) outOfView++
       } else noScene = true
       nextShot++
     }
@@ -483,7 +541,7 @@ async function watchPlayback(cdp, { playSec, shotEverySec, outDir }) {
   if (frozen) failures.push(`image de la scene figee : ${hashes.length} captures identiques a l'octet pres`)
   const sceneNote = noScene
     ? 'zone de la scene introuvable (comparaison des images sautee)'
-    : `${hashes.length} zone(s) de scene comparee(s), ${frozen ? 'FIGEES' : 'image mobile'}`
+    : `${hashes.length} zone(s) de scene comparee(s), ${frozen ? 'FIGEES' : 'image mobile'}${outOfView > 0 ? `, ${outOfView} capture(s) avec la scene PAS entierement dans la fenetre` : ''}`
   return { judge, failures, shots, sceneNote, playSec }
 }
 

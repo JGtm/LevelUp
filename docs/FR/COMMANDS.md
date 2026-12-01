@@ -1758,7 +1758,8 @@ powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <ma
 - **Il regarde le rejeu tourner avant tout verdict.** Une fois `ready`, il clique sur le bouton de lecture du lecteur comme le ferait l'utilisateur (clic de souris CDP sur le bouton
   trouvé par son nom accessible, `Lecture` / `Play` ; pas de clic si la lecture automatique l'a déjà lancée), à la vitesse courante, pendant `-PlaySec` secondes (défaut 15 ; 0 saute
   cette étape). Il capture la fenêtre (`Page.captureScreenshot`, PNG) au départ puis toutes les `-ShotEverySec` secondes (défaut 3) dans `-OutDir` (défaut : un dossier daté sous
-  `%TEMP%/levelup-smoke-3d/`), en `t00.png`, `t03.png`, ... ; le dossier est affiché à la fin. L'horloge du lecteur (`0:03 / 7:44`) est lue en continu.
+  `%TEMP%/levelup-smoke-3d/`), en `t00.png`, `t03.png`, ... ; le dossier est affiché à la fin. Avant chaque capture, la scène (le plus grand `canvas`) est ramenée à l'écran par défilement et vérifiée entièrement dans
+  la fenêtre (nouveau défilement sinon), car le clic sur Lecture fait défiler la page. L'horloge du lecteur (`0:03 / 7:44`) est lue en continu.
 - Il **échoue** si l'état final n'est pas `ready` (erreur, blocage, délai), si l'horloge du rejeu n'avance pas (moins d'une seconde de rejeu sur toute la lecture, ou immobile pendant
   les 6 dernières secondes avant la fin du film) ou si l'image de la scène est figée (la zone de la scène est identique à l'octet près sur toutes les captures), si une exception
   (`Runtime.exceptionThrown`) ou un `console.error` est survenu (au chargement ou à la lecture), ou si l'application ne s'arrête pas proprement. Les réponses HTTP à 400 ou plus et les échecs réseau sont de simples **avertissements** (connus : polices du HUD absentes) ;

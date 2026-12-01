@@ -1682,7 +1682,8 @@ powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <ma
 - **It watches the replay play before any verdict.** Once `ready`, it clicks the player's play button as the user would (CDP mouse click on the button found by its accessible
   name, `Lecture` / `Play`; no click if autoplay already started it), at the current speed, for `-PlaySec` seconds (default 15; 0 skips this step). It captures the window
   (`Page.captureScreenshot`, PNG) at the start then every `-ShotEverySec` seconds (default 3) into `-OutDir` (default: a dated folder under `%TEMP%/levelup-smoke-3d/`) as
-  `t00.png`, `t03.png`, ...; the folder is printed at the end. The player's clock (`0:03 / 7:44`) is read throughout.
+  `t00.png`, `t03.png`, ...; the folder is printed at the end. Before each capture the scene (the largest `canvas`) is scrolled back into view and checked to be entirely inside
+  the window (scrolling again if not), because the click on play scrolls the page. The player's clock (`0:03 / 7:44`) is read throughout.
 - It **fails** when the final state is not `ready` (error, stall, timeout), when the replay clock does not advance (under 1 s of replay over the whole run, or frozen for the last
   6 s before the end of the film) or the scene image is frozen (the scene area is byte-identical on every capture), when an exception (`Runtime.exceptionThrown`) or a
   `console.error` occurred (loading or playback), or when the application does not shut down cleanly. HTTP responses of 400 or more and network failures are only **warnings** (known ones: HUD fonts missing);
