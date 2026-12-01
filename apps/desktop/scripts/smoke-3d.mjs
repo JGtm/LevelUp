@@ -70,7 +70,17 @@ function exceptionText(details) {
 }
 
 /**
+ * Ligne de la scene `weapon map (<arme>): N materials painted, M fallbacks` -> {label, painted, fallbacks} ; null sinon.
+ * Un repli (M > 0) = une matiere d'arme sans peinture propre : l'arme s'affiche grise.
+ */
+export function parseWeaponMapLine(text) {
+  const m = /weapon map \((.*)\):\s*(\d+) materials? painted,\s*(\d+) fallbacks?/.exec(String(text ?? ''))
+  return m ? { label: m[1], painted: Number(m[2]), fallbacks: Number(m[3]) } : null
+}
+
+/**
  * Un message CDP {method, params} -> un evenement classe, ou null s'il n'en est pas un.
+ *  - `weapon-map`   : console.info de la scene, carte de peinture d'une arme (avertissement si des replis)
  *  - `exception`    : Runtime.exceptionThrown                       (bloquant)
  *  - `console-error`: console.error, ou entree de journal d'erreur  (bloquant)
  *  - `http`         : reponse HTTP >= 400                           (avertissement)
@@ -84,9 +94,13 @@ export function classifyMessage(message, urlOf = () => '') {
   switch (message.method) {
     case 'Runtime.exceptionThrown':
       return { kind: 'exception', text: exceptionText(p.exceptionDetails ?? {}) }
-    case 'Runtime.consoleAPICalled':
-      if (p.type !== 'error') return null
-      return { kind: 'console-error', text: (p.args ?? []).map(argText).join(' ') }
+    case 'Runtime.consoleAPICalled': {
+      const text = (p.args ?? []).map(argText).join(' ')
+      if (p.type === 'error') return { kind: 'console-error', text }
+      if (p.type !== 'info' && p.type !== 'log') return null
+      const map = parseWeaponMapLine(text)
+      return map ? { kind: 'weapon-map', text, ...map } : null
+    }
     case 'Log.entryAdded': {
       const entry = p.entry ?? {}
       if (entry.level !== 'error' || entry.source === 'network') return null
@@ -108,7 +122,7 @@ export function classifyMessage(message, urlOf = () => '') {
 /** Accumule les evenements classes ; garde l'adresse des requetes pour nommer celles qui echouent. */
 export function createRecorder() {
   const urls = new Map()
-  const events = { exception: [], 'console-error': [], http: [], network: [] }
+  const events = { exception: [], 'console-error': [], http: [], network: [], 'weapon-map': [] }
   return {
     events,
     /** Oublie ce qui a ete vu (appele juste avant la navigation de l'essai). */
@@ -248,6 +262,58 @@ export function shotName(sec) {
   return `t${String(Math.round(sec)).padStart(2, '0')}.png`
 }
 
+// --- Pur : controle des donnees de la scene ---------------------------------------------------------------
+
+/** Route du roster que la scene lit (servie sous la meme origine, la session de la page y suffit). */
+export const spartansPath = (match) => `/api/v1/scene3d/api/matches/${encodeURIComponent(match)}/spartans`
+
+/** Un identifiant de joueur ne sort jamais en entier : les 4 derniers chiffres seulement. */
+export function maskXuid(id) {
+  const digits = String(id ?? '').replace(/\D/g, '')
+  return digits ? `...${digits.slice(-4)}` : '(sans identifiant)'
+}
+
+/** Tout nombre de 8 chiffres ou plus d'un texte libre (raison, statut) est reduit a ses 4 derniers chiffres. */
+export function scrubIds(text) {
+  return String(text ?? '').replace(/\d{8,}/g, (digits) => `...${digits.slice(-4)}`)
+}
+
+const isBotPlayer = (p) => p.bot === true || p.isBot === true || p.is_bot === true || /^bot$/i.test(String(p.kind ?? p.type ?? ''))
+
+/**
+ * Reponse du roster {status, text} (statut HTTP et corps) -> controle. ECHEC si le roster est absent ou vide
+ * (`players: []` : armures et armes grises), ou si un joueur non bot n'a pas `status: "armor"`.
+ * Rend {ok, failures (resumes, pour le verdict), details (une ligne par constat, identifiants tronques), players, bots, armor}.
+ */
+export function checkSpartans({ status, text }) {
+  const none = { players: 0, bots: 0, armor: 0 }
+  const fail = (headline, details = [headline]) => ({ ok: false, failures: [headline], details, ...none })
+  if (status !== 200) return fail(`roster de la scene : HTTP ${status}`)
+  let body
+  try {
+    body = JSON.parse(text)
+  } catch {
+    return fail('roster de la scene : reponse qui n\'est pas du JSON')
+  }
+  const players = Array.isArray(body?.players) ? body.players : null
+  if (!players) return fail('roster de la scene : pas de liste `players` dans la reponse')
+  if (players.length === 0) return fail('roster de la scene vide (`players: []`) : armures et armes grises, le roster manque au match enregistre')
+  const humans = players.filter((p) => !isBotPlayer(p))
+  const bad = humans.filter((p) => p.status !== 'armor')
+  const info = { players: players.length, bots: players.length - humans.length, armor: humans.length - bad.length }
+  if (bad.length === 0) return { ok: true, failures: [], details: [], ...info }
+  const details = bad.map((p) => {
+    const why = [`status ${JSON.stringify(scrubIds(p.status ?? null))}`]
+    const extra = p.reason ?? p.error ?? p.message
+    if (typeof extra === 'string' && extra) why.push(scrubIds(extra).slice(0, 160))
+    return `joueur ${maskXuid(p.xuid ?? p.id)} : ${why.join(', ')}`
+  })
+  return { ok: false, failures: [`${bad.length} joueur(s) sur ${humans.length} sans armure (status different de "armor")`], details, ...info }
+}
+
+/** Cartes de peinture d'armes avec au moins un repli : [{label, fallbacks, ...}]. */
+export const weaponFallbacks = (events) => (events['weapon-map'] ?? []).filter((e) => e.fallbacks > 0)
+
 /** Adresse du rejeu en 3D. */
 export function buildReplayUrl(origin, { lang, title, player, match }) {
   const seg = (s) => encodeURIComponent(s)
@@ -259,15 +325,16 @@ export function buildReplayUrl(origin, { lang, title, player, match }) {
  * les avertissements reseau ne comptent qu'avec `strictNetwork`.
  * `lostReason` : la connexion ou l'application a disparu avant la fin.
  * `playbackFailures` : ce que la lecture a constate (bouton introuvable, horloge qui n'avance pas, image figee).
+ * `dataFailures` : ce que le controle des donnees de la scene a constate (roster vide, joueur sans armure).
  */
-export function computeVerdict({ finalState, timedOut = false, lostReason = '', events, strictNetwork = false, playbackFailures = [] }) {
+export function computeVerdict({ finalState, timedOut = false, lostReason = '', events, strictNetwork = false, playbackFailures = [], dataFailures = [] }) {
   const reasons = []
   if (lostReason) reasons.push(lostReason)
   if (finalState !== 'ready') {
     if (timedOut) reasons.push(`delai depasse, dernier etat de la scene : ${finalState}`)
     else if (!lostReason) reasons.push(`etat final de la scene : ${finalState} (attendu : ready)`)
   }
-  reasons.push(...playbackFailures)
+  reasons.push(...dataFailures, ...playbackFailures)
   if (events.exception.length > 0) reasons.push(`${events.exception.length} exception(s)`)
   if (events['console-error'].length > 0) reasons.push(`${events['console-error'].length} console.error`)
   if (strictNetwork) {
@@ -311,8 +378,23 @@ function playbackLines({ judge, shots, sceneNote, playSec }) {
   return lines
 }
 
+/** Section "Donnees de la scene" : roster (identifiants tronques) et cartes de peinture d'armes avec replis. */
+function dataLines(data, events) {
+  const maps = events['weapon-map'] ?? []
+  if (!data && maps.length === 0) return []
+  const lines = ['Donnees de la scene :']
+  if (data) {
+    lines.push(`  roster : ${data.players} joueur(s) dont ${data.bots} bot(s), ${data.armor} humain(s) avec armure`)
+    for (const d of data.details) lines.push(`  ECHEC ${d}`)
+  }
+  const fallbacks = weaponFallbacks(events)
+  lines.push(`  cartes d'armes lues dans la console : ${maps.length}, dont ${fallbacks.length} avec des replis`)
+  for (const e of fallbacks) lines.push(`  AVERTISSEMENT arme ${scrubIds(e.label)} : ${e.painted} matiere(s) peinte(s), ${e.fallbacks} repli(s)`)
+  return lines
+}
+
 /** Le rapport lisible : phases, exceptions et erreurs avec leur pile, avertissements, verdict. */
-export function formatReport({ timeline, events, verdict, finalState, location = '', playback = null }) {
+export function formatReport({ timeline, events, verdict, finalState, location = '', playback = null, data = null }) {
   const lines = []
   lines.push('Phases de chargement (temps depuis la navigation) :')
   if (timeline.length === 0) lines.push('  aucune : la scene n\'a jamais pose son etat')
@@ -320,6 +402,7 @@ export function formatReport({ timeline, events, verdict, finalState, location =
     lines.push(`  ${row.state.padEnd(36)} vue a ${seconds(row.firstMs).padStart(6)} s, ${seconds(row.totalMs).padStart(6)} s dans l'etat`)
   }
   lines.push(`Etat final : ${finalState}${location ? ` (page ${location})` : ''}`)
+  lines.push(...dataLines(data, events))
   if (playback) lines.push(...playbackLines(playback))
   listSection(lines, `Exceptions (${events.exception.length}) :`, events.exception)
   listSection(lines, `console.error (${events['console-error'].length}) :`, events['console-error'])
@@ -495,6 +578,26 @@ async function bringSceneIntoView(cdp) {
   return { probe, inView: Boolean(probe?.scene) && sceneInView(probe.scene, probe.viewport) }
 }
 
+/**
+ * Controle des donnees de la scene, fait DANS la page (la session y est) : le roster que la scene lit.
+ * Une panne du controle (fetch refuse, exception) est un echec, pas un silence.
+ */
+async function checkSceneData(cdp, match) {
+  const expression = `(async () => {
+    const r = await fetch(${JSON.stringify(spartansPath(match))}, { credentials: 'same-origin' })
+    return { status: r.status, text: await r.text() }
+  })()`
+  try {
+    const r = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails) throw new Error(scrubIds(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text))
+    return checkSpartans(r.result.value)
+  } catch (err) {
+    if (cdp.closedReason) throw err
+    const headline = `controle du roster impossible : ${err.message}`
+    return { ok: false, failures: [headline], details: [headline], players: 0, bots: 0, armor: 0 }
+  }
+}
+
 const capture = async (cdp, params = {}) => (await cdp.send('Page.captureScreenshot', { format: 'png', ...params })).data
 
 /**
@@ -571,6 +674,8 @@ export async function run(options) {
   let lostReason = ''
   let playback = null
   const playbackFailures = []
+  const dataFailures = []
+  let data = null
   try {
     const nav = await cdp.send('Page.navigate', { url: target })
     if (nav.errorText) throw new Error(`navigation refusee : ${nav.errorText}`)
@@ -599,7 +704,12 @@ export async function run(options) {
         break
       }
     }
-    // La scene est prete : on la regarde tourner avant tout verdict.
+    // La scene est prete : on controle ses donnees, puis on la regarde tourner, avant tout verdict.
+    if (finalState === 'ready') {
+      data = await checkSceneData(cdp, options.match)
+      dataFailures.push(...data.failures)
+      console.log(`[smoke-3d] donnees de la scene : ${data.ok ? 'roster complet' : 'ECHEC'}`)
+    }
     if (finalState === 'ready' && playSec > 0) {
       try {
         playback = await watchPlayback(cdp, { playSec, shotEverySec, outDir })
@@ -619,9 +729,9 @@ export async function run(options) {
     // connexion deja fermee
   }
 
-  const verdict = computeVerdict({ finalState, timedOut, lostReason, events: recorder.events, strictNetwork, playbackFailures })
+  const verdict = computeVerdict({ finalState, timedOut, lostReason, events: recorder.events, strictNetwork, playbackFailures, dataFailures })
   console.log('')
-  console.log(formatReport({ timeline: phaseTimeline(samples, endMs), events: recorder.events, verdict, finalState, location, playback }))
+  console.log(formatReport({ timeline: phaseTimeline(samples, endMs), events: recorder.events, verdict, finalState, location, playback, data }))
   if (playback) console.log('Captures : ' + outDir)
   return verdict.ok ? 0 : 1
 }
