@@ -22,9 +22,34 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (14)
+## 1. À faire dans LevelUp (17)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [media] Régénérer le HLS d'un clip qui en a déjà un, et marge du seuil d'activité des pistes
+
+Noté le 2026-12-01 (plan `.ai/PLAN_RETOURS_ECRAN_2026-12-01.md`, piste B). Aucun outil ne régénère un clip qui a déjà
+son arbre HLS : il faut supprimer son dossier HLS, lancer un balayage des médias, puis `cmd/backfill-media-hls` serveur
+arrêté (déduit du code, non essayé). Deux clips du poste attendent ce geste depuis la nouvelle élection de la piste
+« jeu » (24/07 et 01/09). Le seuil d'activité absolu de -70 dB (`hls_audio_analyze.go`, partagé avec la détection du
+mix complet) n'a qu'un dB de marge sur le clip du 01/09 ; la garde relative de 30 dB le couvre désormais.
+
+---
+
+### [web] Branche sans `hideCardWrapper` de `MatchEncountersTable` sans appelant
+
+Noté le 2026-12-01 (piste A du plan du 01/12). Les deux appelants (`CareerTopEncountersSection`, `MatchViewTabPlayers`)
+passent `hideCardWrapper` ; l'autre rendu est du code mort (règle 7) à retirer avec ses tests.
+
+---
+
+### [rejeu] Zones nommées absentes du fil sur l'application de bureau (match 38900a5e)
+
+Noté le 2026-12-01 (plan du 01/12, item C1). Données, catalogue, document de rejeu et code web contrôlés sans défaut
+(71 frags sur 76 nommés par le vrai code sur le vrai document). Attend la capture du user : calque « Zones » visible ou
+non, colonne du lieu absente ou vide, cadre utilisé.
 
 ---
 
@@ -251,13 +276,18 @@ Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas l
 
 ---
 
-### [relations] Rythme des rencontres : vue « Par jour et moment », par défaut
+### [mvp] MVP et LVP dans le temps : code des cinq pages
 
-Noté le 2026-11-29 (retours à l'écran du user, plan `.ai/PLAN_RETOURS_ECRAN_2026-11-29.md`, D-10).
-Troisième découpage de la grille, ouvert par défaut : chaque jour porte quatre colonnes, matin
-(6 h à 12 h), après-midi (12 h à 18 h), soir (18 h à minuit) et nuit (minuit à 6 h, rattachée au
-jour d'avant). Maquette validée : `.ai/annexes_retours_1129/maquette_relations_moments.html`.
-Le serveur doit servir le compte par joueur, jour et moment (fuseau canonique).
+Noté le 2026-12-01 (plan `.ai/PLAN_RETOURS_ECRAN_2026-12-01.md`, item M7). Maquette validée par le user le 01/12 :
+`.ai/annexes_retours_1201/maquette_mvp_dans_le_temps.html` (version 5). Cible : après la 8.3.0 (user, 01/12).
+Définition unique : le calcul pondéré du serveur (`analysis/scoreboard_extremes.go`), déjà seule source du tableau
+des scores depuis le 01/12. Trois rôles à chaque instant (MVP, LVP, aucun), couleur binaire, titres « MVP / LVP … »,
+rien sous un graphe que sa légende. Page du match : carte de chaleur par joueur, tranches de 30 secondes, classement
+cumulé depuis le début. Sessions : un anneau du temps passé dans chaque rôle, aussi dans le tiroir de comparaison
+(place réservée). Séries temporelles : barres empilées à 100 % par période. Escouade : part de chaque rôle par membre.
+Explorer : colonne « Placement » à largeur fixe et « Contexte » en symbole. Tendances : lignes « Part MVP » et
+« Part LVP ». Le temps dans un rôle se lit dans les films : le plan de code dira la source et le repli des matchs
+sans film.
 
 ---
 
