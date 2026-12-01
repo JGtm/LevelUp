@@ -12,7 +12,7 @@
  * testée ici — même parti pris que MatchViewTabs.test.tsx.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, within } from '@testing-library/react'
 
 import { MATCH_VIEW_TEXT } from './i18n'
 import { MatchViewTabPlayers } from './MatchViewTabPlayers'
@@ -101,5 +101,19 @@ describe('MatchViewTabPlayers — les colonnes du flux des assistances', () => {
     const carte = afficher(BLOC_ASSISTANCES, 'en').getByTestId('assistances')
     expect(carte.getAttribute('data-assistant')).toBe('Assister: sets up the kill')
     expect(carte.getAttribute('data-finisseur')).toBe('Finisher: completes the kill')
+  })
+})
+describe('MatchViewTabPlayers — cartes grises du tableau des scores et de l’historique', () => {
+  it('« Historique des rencontres » est une carte de section qui porte le tableau, sans titre hors carte', () => {
+    const vue = afficher(undefined)
+    const carte = vue.getByRole('region', { name: MATCH_VIEW_TEXT.fr.sectionEncounters })
+    expect(within(carte).getByRole('heading', { name: MATCH_VIEW_TEXT.fr.sectionEncounters })).toBeInTheDocument()
+    // Le titre n'existe qu'une fois : celui du bandeau de la carte.
+    expect(vue.getAllByText(MATCH_VIEW_TEXT.fr.sectionEncounters)).toHaveLength(1)
+  })
+
+  it('« Tableau des scores » garde son titre de section au-dessus des cartes d’équipe', () => {
+    const vue = afficher(undefined)
+    expect(vue.getByRole('heading', { name: MATCH_VIEW_TEXT.fr.scoreboardTitle })).toBeInTheDocument()
   })
 })

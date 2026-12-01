@@ -9,6 +9,9 @@
  *    ne pose JAMAIS le bloc `assists` sur ses lignes — la colonne n'afficherait que des « — », avec
  *    une infobulle d'en-tête et un tri sans objet.
  *
+ * Le tableau est posé bord à bord dans la carte (aucune marge, aucun second cadre) ; la carte rogne
+ * ses coins arrondis (`overflow-hidden`).
+ *
  * Dix résultats au plus, amis configurés (FriendGamertags) exclus côté backend.
  */
 import { useNavigate, useParams } from '@tanstack/react-router'
@@ -46,6 +49,7 @@ export function CareerTopEncountersSection() {
       title={t('career.top_encounters.section_title')}
       label={t('career.top_encounters.section_title')}
       titleAdornment={titleWithInfo(t('career.top_encounters.info'))}
+      className="overflow-hidden"
     >
       {isLoading && (
         <div className="flex h-24 items-center justify-center">
@@ -61,15 +65,13 @@ export function CareerTopEncountersSection() {
         />
       )}
       {!isLoading && !isError && items.length > 0 && (
-        <div className="p-3">
-          <MatchEncountersTable
-            rows={items}
-            locale={locale}
-            onPlayerClick={handlePlayerClick}
-            hideCardWrapper
-            showAssists={false}
-          />
-        </div>
+        <MatchEncountersTable
+          rows={items}
+          locale={locale}
+          onPlayerClick={handlePlayerClick}
+          hideCardWrapper
+          showAssists={false}
+        />
       )}
     </SectionCard>
   )
