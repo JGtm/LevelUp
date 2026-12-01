@@ -1,12 +1,13 @@
 /**
- * Tests — le cadrage de la mini-carte du rejeu 3D : centrée sur le joueur suivi, demi-largeur = portée de son radar.
+ * Tests — le cadrage de la mini-carte du rejeu 3D : centrée sur le joueur suivi, plus petit demi-côté = portée de son radar.
  *
  * Ce qu'ils protègent :
- *  1. Joueur suivi ET portée connue : la fenêtre est centrée sur lui, sa demi-largeur vaut la portée en unités du jeu.
+ *  1. Joueur suivi ET portée connue : la fenêtre est centrée sur lui, son plus petit demi-côté vaut la portée en unités
+ *     du jeu (le cercle entier du radar est visible), que le cadre soit plus large que haut ou plus haut que large.
  *  2. L'orientation choisie pour la carte est respectée : la fenêtre se lit dans le repère tourné, et le même joueur
  *     y tombe au même endroit que dans la projection 2D.
  *  3. Pas de joueur (ou pas de position), ou portée absente : la carte entière, jamais un rayon deviné.
- *  4. Une portée plus large que la carte retombe sur la carte entière.
+ *  4. Une portée dont le diamètre couvre déjà le plus petit côté du cadre retombe sur la carte entière.
  *  5. La portée en mètres se convertit par le facteur du dépôt, et une portée inexploitable est une portée inconnue.
  */
 import { describe, expect, it } from 'vitest'
@@ -22,22 +23,44 @@ const SCENE: ReplayBounds = { minX: 0, maxX: 400, minY: 0, maxY: 200, minZ: -5, 
 const span = (b: ReplayBounds) => ({ w: b.maxX - b.minX, h: b.maxY - b.minY })
 const centre = (b: ReplayBounds) => ({ x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 })
 
-/** Le cadre d'une toile 1000 x 500 (marge 24) sur la scène tournée de `turns` quarts de tour. */
-function frameOf(turns: QuarterTurns) {
+/** Le cadre d'une toile (1000 x 500 par défaut, marge 24) sur la scène tournée de `turns` quarts de tour. */
+function frameOf(turns: QuarterTurns, canvas: { w: number; h: number } = { w: 1000, h: 500 }) {
   const turned = orientBounds(SCENE, turns)
-  return { frame: frameBounds(turned, 1000, 500, 24), orient: viewOrientation(turns, SCENE) }
+  return { frame: frameBounds(turned, canvas.w, canvas.h, 24), orient: viewOrientation(turns, SCENE) }
 }
+const smallest = (b: ReplayBounds) => Math.min(span(b).w, span(b).h)
 
 describe('minimapBounds', () => {
-  it('centre la fenêtre sur le joueur, demi-largeur = la portée du radar', () => {
-    const { frame, orient } = frameOf(0)
+  it('cadre plus large que haut : la hauteur vaut deux fois la portée, la largeur suit la forme du cadre', () => {
+    const { frame, orient } = frameOf(0, { w: 1000, h: 500 })
+    expect(span(frame).w).toBeGreaterThan(span(frame).h)
+    const b = minimapBounds(frame, orient, { at: { x: 150, y: 80 }, radiusUnits: 10 })
+    expect(centre(b)).toEqual({ x: 150, y: 80 })
+    expect(span(b).h).toBeCloseTo(20, 9)
+    expect(span(b).w).toBeCloseTo(20 * (span(frame).w / span(frame).h), 9)
+    expect(b.minZ).toBe(SCENE.minZ)
+    expect(b.maxZ).toBe(SCENE.maxZ)
+  })
+
+  it('cadre plus haut que large : la largeur vaut deux fois la portée, la hauteur suit la forme du cadre', () => {
+    const { frame, orient } = frameOf(0, { w: 500, h: 1000 })
+    expect(span(frame).h).toBeGreaterThan(span(frame).w)
     const b = minimapBounds(frame, orient, { at: { x: 150, y: 80 }, radiusUnits: 10 })
     expect(centre(b)).toEqual({ x: 150, y: 80 })
     expect(span(b).w).toBeCloseTo(20, 9)
-    // Même forme que la toile : la hauteur suit la largeur au rapport du cadre.
-    expect(span(b).h / span(b).w).toBeCloseTo(span(frame).h / span(frame).w, 9)
-    expect(b.minZ).toBe(SCENE.minZ)
-    expect(b.maxZ).toBe(SCENE.maxZ)
+    expect(span(b).h).toBeCloseTo(20 * (span(frame).h / span(frame).w), 9)
+  })
+
+  it('le cercle entier du radar tient dans la fenêtre, sur les trois formes de cadre', () => {
+    for (const canvas of [{ w: 1000, h: 500 }, { w: 500, h: 1000 }, { w: 600, h: 600 }]) {
+      const { frame, orient } = frameOf(0, canvas)
+      const b = minimapBounds(frame, orient, { at: { x: 150, y: 80 }, radiusUnits: 10 })
+      expect(smallest(b)).toBeCloseTo(20, 9)
+      expect(b.minX).toBeLessThanOrEqual(140 + 1e-9)
+      expect(b.maxX).toBeGreaterThanOrEqual(160 - 1e-9)
+      expect(b.minY).toBeLessThanOrEqual(70 + 1e-9)
+      expect(b.maxY).toBeGreaterThanOrEqual(90 - 1e-9)
+    }
   })
 
   it('reste centrée sur le joueur au bord de la carte, sans se décaler', () => {
@@ -50,7 +73,7 @@ describe('minimapBounds', () => {
     const { frame, orient } = frameOf(turns)
     const at = { x: 120, y: 60 }
     const b = minimapBounds(frame, orient, { at, radiusUnits: 10 })
-    expect(span(b).w).toBeCloseTo(20, 9)
+    expect(smallest(b)).toBeCloseTo(20, 9)
     // Le joueur, tourné comme la carte, est au centre de la fenêtre.
     const turned = orient ? rotated(at, orient.turns, orient.pivot) : at
     expect(centre(b).x).toBeCloseTo(turned.x, 9)
@@ -69,10 +92,14 @@ describe('minimapBounds', () => {
     expect(b).toEqual(visibleBounds(frame, 1, centre(frame).x, centre(frame).y))
   })
 
-  it('une portée plus large que la carte retombe sur la carte entière', () => {
-    const { frame, orient } = frameOf(0)
-    const b = minimapBounds(frame, orient, { at: { x: 150, y: 80 }, radiusUnits: span(frame).w })
-    expect(b).toEqual(visibleBounds(frame, 1, centre(frame).x, centre(frame).y))
+  it.each([{ w: 1000, h: 500 }, { w: 500, h: 1000 }])('une portée dont le diamètre couvre déjà le plus petit côté du cadre ($w x $h) : la carte entière', (canvas) => {
+    const { frame, orient } = frameOf(0, canvas)
+    const entiere = visibleBounds(frame, 1, centre(frame).x, centre(frame).y)
+    const radar = (radiusUnits: number) => ({ at: { x: 150, y: 80 }, radiusUnits })
+    expect(minimapBounds(frame, orient, radar(smallest(frame) / 2))).toEqual(entiere)
+    expect(minimapBounds(frame, orient, radar(span(frame).w + span(frame).h))).toEqual(entiere)
+    // Juste en dessous : la fenêtre cadre de nouveau le joueur.
+    expect(minimapBounds(frame, orient, radar(smallest(frame) / 2 - 1))).not.toEqual(entiere)
   })
 })
 

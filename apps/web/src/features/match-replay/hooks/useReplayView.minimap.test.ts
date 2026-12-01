@@ -2,7 +2,7 @@
  * useReplayView.minimap.test.ts — LE CADRAGE DE LA TOILE QUAND ELLE EST LA MINI-CARTE du rejeu 3D.
  *
  * Ce qui se verrouille :
- *  1. la fenêtre est centrée sur le joueur suivi, sa demi-largeur vaut la portée de son radar ;
+ *  1. la fenêtre est centrée sur le joueur suivi, son plus petit demi-côté vaut la portée de son radar (le cercle entier du radar est visible) ;
  *  2. l'orientation retenue pour la carte est celle de la mini-carte : le joueur y tombe au centre, quel que
  *     soit le nombre de quarts de tour ;
  *  3. LE CADRAGE DE LA 2D N'EST PAS TOUCHÉ : palier et centre du zoom de l'utilisateur sont intacts pendant la
@@ -25,6 +25,7 @@ const DOC = testReplayDoc({
   bounds: { minX: 0, minY: 0, maxX: 400, maxY: 200 },
 })
 const span = (b: { minX: number; maxX: number }) => b.maxX - b.minX
+const smallest = (b: { minX: number; maxX: number; minY: number; maxY: number }) => Math.min(b.maxX - b.minX, b.maxY - b.minY)
 
 function mount(minimap: MinimapRadar | null, turns: QuarterTurns = 0) {
   return renderHook(
@@ -34,10 +35,10 @@ function mount(minimap: MinimapRadar | null, turns: QuarterTurns = 0) {
 }
 
 describe('useReplayView — la mini-carte', () => {
-  it('centre la fenêtre sur le joueur suivi ; la demi-largeur vaut la portée du radar', () => {
+  it('centre la fenêtre sur le joueur suivi ; le plus petit demi-côté vaut la portée du radar', () => {
     const { result } = mount({ at: { x: 150, y: 80 }, radiusUnits: 10 })
     const b = result.current.canvasView.bounds
-    expect(span(b)).toBeCloseTo(20, 9)
+    expect(smallest(b)).toBeCloseTo(20, 9)
     expect((b.minX + b.maxX) / 2).toBeCloseTo(150, 9)
     expect((b.minY + b.maxY) / 2).toBeCloseTo(80, 9)
     // Le joueur tombe au milieu de la toile.
@@ -53,7 +54,7 @@ describe('useReplayView — la mini-carte', () => {
     const px = projectTo(v, { x: 150, y: 80 })
     expect(px.x).toBeCloseTo(result.current.renderWidth / 2, 6)
     expect(px.y).toBeCloseTo(result.current.renderHeight / 2, 6)
-    expect(span(v.bounds)).toBeCloseTo(20, 9)
+    expect(smallest(v.bounds)).toBeCloseTo(20, 9)
     // La carte ne tourne pas avec le joueur : un autre point garde sa place relative d'après le quart de tour retenu.
     const a = projectTo(v, { x: 160, y: 80 })
     const turned = turnWorld({ x: 160, y: 80 }, turns, DOC.bounds)
@@ -73,7 +74,7 @@ describe('useReplayView — la mini-carte', () => {
     expect(level).toBe(2)
 
     rerender({ mm: { at: { x: 300, y: 150 }, radiusUnits: 10 } })
-    expect(span(result.current.canvasView.bounds)).toBeCloseTo(20, 9)
+    expect(smallest(result.current.canvasView.bounds)).toBeCloseTo(20, 9)
     expect(result.current.zoom.level).toBe(level)
     expect(result.current.zoom.center).toEqual(center)
     // Les gestes de cadrage sont éteints tant que la mini-carte est à l'écran.
