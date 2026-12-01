@@ -458,3 +458,23 @@ func buildRankBlock(sr *domain.SkillRankRaw, assetURL games.TitleAssetURLAdapter
 	rank.IconURL = resolveSkillIconURL(sr.Tier, sr.SubTier, assetURL)
 	return rank
 }
+
+// matchRadarKey est la clé du match unique que l'on passe à la résolution par match de la portée.
+const matchRadarKey = "match"
+
+// applyMatchHeaderRadarRange renseigne RadarRangeM : la portée du radar de la variante jouée, en
+// mètres. La table `variante -> mètres` est celle du titre (`regulation.toml [radar_range_m]`,
+// injectée par `WithRadarRange`, la même que l'onglet Tactique) ; la résolution (clé nettoyée,
+// portée nulle refusée) est celle du dépôt, `mappings.PorteesDuRadarParMatch`.
+//
+// UNE VARIANTE SANS PORTÉE LAISSE LE CHAMP ABSENT : table nulle (titre sans radar), variante absente
+// de la table ou inconnue du match. Le lecteur y lit « portée inconnue » et ne devine rien.
+func applyMatchHeaderRadarRange(h *domain.MatchViewHeader, meta *domain.MatchMetaRaw, table map[string]int) {
+	if h == nil || meta == nil || meta.GameVariantName == nil {
+		return
+	}
+	portees, _ := mappings.PorteesDuRadarParMatch(table, map[string]string{matchRadarKey: *meta.GameVariantName})
+	if metres, ok := portees[matchRadarKey]; ok {
+		h.RadarRangeM = &metres
+	}
+}

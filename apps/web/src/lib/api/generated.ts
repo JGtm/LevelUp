@@ -10445,6 +10445,11 @@ export interface components {
             performance_color_token?: string;
             performance_display: string;
             playlist_label: string;
+            /**
+             * Format: double
+             * @description Portée du radar du mode joué, en mètres ; absente si elle n'est pas connue.
+             */
+            radar_range_m?: number;
             replay_available: boolean;
             score_kind?: string;
             score_label?: string;

@@ -94,6 +94,8 @@ func (s *MatchViewService) assembleMatchHeader(
 	s.applyHeaderLeadShare(ctx, &header)
 	// Catégorie custom du mode (taxonomie injectée) : la garde Fiesta du rejeu s'y corrèle.
 	applyMatchHeaderModeCategory(&header, meta, s.modeTaxonomy)
+	// Portée du radar du mode joué (mètres) : la mini-carte du rejeu 3D s'y cadre ; absente = carte entière.
+	applyMatchHeaderRadarRange(&header, meta, s.emprise.radarRange)
 	return header, outcomes
 }
 
