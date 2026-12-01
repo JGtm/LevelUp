@@ -4,7 +4,7 @@ Branche : `feat/premier-lancement`, tirée de `release/v8.3.0` (6585d93fbf), wor
 `Downloads/Scripts/LevelUp-wt-premier-lancement`. Intégration : fusion locale dans `release/v8.3.0`.
 `main` reste un geste de l'utilisateur.
 Contrat d'exécution : skills `plan-execution` et `levelup-plan`.
-Statut : étapes 0, 1 et 2 closes, étape 3 jusqu'à 3.5 le 2026-12-01 ; revue Fable : 0 P0, 1 P1 (D-16), 3 P2 et 1 écart de seuil corrigés, plus C6 (message d'échec de la langue) et C7 (avertissement de lint) ; étapes 0 et 1 closes le 2026-12-01 (piste A : 5c8669e5d5, b0f22fb159) ; plan v3, accordé par l'utilisateur le 2026-12-01 (D-12, D-13 validés ; écran de profondeur
+Statut : CLOS le 2026-12-02 (CI verte sur release/v8.3.0) ; reste les deux contrôles à l'écran du user (lignes premier-lancement-* des vérifications).
 d'historique ajouté, D-15). Aucun code modifié.
 
 ## Objectif
@@ -284,11 +284,11 @@ Aucun processus vitest ne survit à l'agent.
   compte : en-tête avec langue, écran du profil avec archive, « Personnalisation » ; captures.
 - [x] 3.5 Entrée `.ai/thought_log.md`, ligne de D-4 et des Découvertes dans `.ai/BACKLOG.md`, statut
   de chaque item de ce plan ; commit sur `feat/premier-lancement`.
-- [ ] 3.6 Fusion dans `release/v8.3.0`, poussée, lecture de la CI
+- [x] 3.6 (poussé en e4a858dc71 après réunion avec la release, CI 46762606669 verte) Fusion dans `release/v8.3.0`, poussée, lecture de la CI
   (`gh run list --branch release/v8.3.0 --workflow CI --limit 1`).
 - [x] 3.7 Lignes dans l'artefact des vérifications (collection `verifs`) : premier lancement réel du
   bureau ; compte invité neuf sur le site.
-- [ ] 3.8 Nettoyage : `powershell -File scripts/disk-hygiene.ps1 -Lot premierlancement -Apply`,
+- [x] 3.8 Nettoyage : `powershell -File scripts/disk-hygiene.ps1 -Lot premierlancement -Apply`,
   worktrees d'agent retirés (aucune jonction dedans).
 
 ## Statuts, ordre, clôture
