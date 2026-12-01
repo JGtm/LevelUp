@@ -45,9 +45,9 @@ export function SetupSyncProgress({ playerSlug }: SetupSyncProgressProps) {
   const kind = resolveSyncProgress({ status, reauthRequired, canWrite, syncObserved })
 
   // Une synchronisation vue en cours ferme la porte au lancement automatique pour toute l'ouverture.
-  useEffect(() => {
-    if (kind === 'tracked' || kind === 'running') setSyncObserved(true)
-  }, [kind])
+  // État ajusté pendant le rendu (conditionnel, une seule fois) : l'écran qui voit « rien ne tourne »
+  // après « en cours » ne passe jamais par une image « lancer ».
+  if (!syncObserved && (kind === 'tracked' || kind === 'running')) setSyncObserved(true)
 
   // Une seule tentative de lancement par montage, réussie ou refusée.
   const attempted = useRef(false)
