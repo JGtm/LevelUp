@@ -1,0 +1,682 @@
+// Sonde de l'essai smoke-3d : ouvre un rejeu en 3D dans la fenetre de l'application de bureau, par le
+// port de debogage de WebView2 (protocole CDP), et rend un verdict sur le chargement de la scene.
+//
+// Lancee par smoke-3d.ps1, qui demarre l'application et la ferme. Usage direct (application deja lancee
+// avec WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>) :
+//
+//   node apps/desktop/scripts/smoke-3d.mjs --port 9333 --player <joueur> --match <match> [--title halo_infinite]
+//        [--lang fr] [--timeout 180] [--page-timeout 240] [--strict-network] [--app-pid <pid>]
+//
+// Etat lu : l'attribut `data-it3d-scene-load` de la racine du document, que la scene pose :
+// `loading:<phase>`, `ready`, `error`, `error:stalled:<phase>`. Code de sortie 0 (reussi) ou 1.
+//
+// La logique pure (classement des messages CDP, temps par phase, verdict, rapport) est exportee et testee par
+// smoke-3d.test.mjs sans lancer l'application.
+
+import { createHash } from 'node:crypto'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { parseArgs } from 'node:util'
+import { pathToFileURL } from 'node:url'
+
+export const SCENE_ATTRIBUTE = 'data-it3d-scene-load'
+/** Pas de lecture de l'etat de la scene, en millisecondes. */
+export const POLL_MS = 500
+/** Attente apres l'etat final, pour recueillir les exceptions tardives, en millisecondes. */
+export const SETTLE_MS = 2000
+
+// --- Pur : etat de la scene -------------------------------------------------------------------------------
+
+/** `ready` ou tout etat `error*` : la scene n'evoluera plus. */
+export function isTerminalState(state) {
+  return state === 'ready' || state === 'error' || state.startsWith('error:')
+}
+
+/** Valeur de l'attribut absente (la scene n'a pas encore monte). */
+export const NO_STATE = '-'
+
+/**
+ * Releves {t, state} dans l'ordre -> une ligne par etat (hors absence), dans l'ordre de premiere apparition :
+ * `firstMs` = premier instant vu, `totalMs` = temps cumule passe dans cet etat (jusqu'au releve suivant d'un
+ * autre etat, ou jusqu'a `endMs` pour le dernier).
+ */
+export function phaseTimeline(samples, endMs) {
+  const rows = new Map()
+  for (let i = 0; i < samples.length; i++) {
+    const { t, state } = samples[i]
+    if (state === NO_STATE) continue
+    const next = i + 1 < samples.length ? samples[i + 1].t : endMs
+    const row = rows.get(state) ?? { state, firstMs: t, totalMs: 0 }
+    row.totalMs += Math.max(0, next - t)
+    rows.set(state, row)
+  }
+  return [...rows.values()]
+}
+
+// --- Pur : classement des messages CDP --------------------------------------------------------------------
+
+function argText(arg) {
+  if (arg.value !== undefined) return String(arg.value)
+  return arg.description ?? arg.type ?? ''
+}
+
+function exceptionText(details) {
+  const text = details.exception?.description ?? details.text ?? 'exception sans texte'
+  const frames = details.stackTrace?.callFrames ?? []
+  if (details.exception?.description || frames.length === 0) return text
+  const pile = frames.map((f) => `    at ${f.functionName || '<anonyme>'} (${f.url}:${f.lineNumber + 1}:${f.columnNumber + 1})`)
+  return [text, ...pile].join('\n')
+}
+
+/**
+ * Un message CDP {method, params} -> un evenement classe, ou null s'il n'en est pas un.
+ *  - `exception`    : Runtime.exceptionThrown                       (bloquant)
+ *  - `console-error`: console.error, ou entree de journal d'erreur  (bloquant)
+ *  - `http`         : reponse HTTP >= 400                           (avertissement)
+ *  - `network`      : requete echouee, hors annulation             (avertissement)
+ * Une entree de journal `network` n'est pas comptee : la meme panne arrive par Network.*, classee en
+ * avertissement (sans cela, tout 404 d'une police deviendrait une erreur de console).
+ * `urlOf(requestId)` rend l'adresse d'une requete deja vue (ou une chaine vide).
+ */
+export function classifyMessage(message, urlOf = () => '') {
+  const p = message.params ?? {}
+  switch (message.method) {
+    case 'Runtime.exceptionThrown':
+      return { kind: 'exception', text: exceptionText(p.exceptionDetails ?? {}) }
+    case 'Runtime.consoleAPICalled':
+      if (p.type !== 'error') return null
+      return { kind: 'console-error', text: (p.args ?? []).map(argText).join(' ') }
+    case 'Log.entryAdded': {
+      const entry = p.entry ?? {}
+      if (entry.level !== 'error' || entry.source === 'network') return null
+      return { kind: 'console-error', text: `${entry.text ?? ''} ${entry.url ?? ''}`.trim() }
+    }
+    case 'Network.responseReceived': {
+      const status = p.response?.status ?? 0
+      if (status < 400) return null
+      return { kind: 'http', text: `HTTP ${status} ${p.response.url ?? ''}`.trim() }
+    }
+    case 'Network.loadingFailed':
+      if (p.canceled) return null
+      return { kind: 'network', text: `${p.errorText ?? 'echec'} ${urlOf(p.requestId)}`.trim() }
+    default:
+      return null
+  }
+}
+
+/** Accumule les evenements classes ; garde l'adresse des requetes pour nommer celles qui echouent. */
+export function createRecorder() {
+  const urls = new Map()
+  const events = { exception: [], 'console-error': [], http: [], network: [] }
+  return {
+    events,
+    /** Oublie ce qui a ete vu (appele juste avant la navigation de l'essai). */
+    reset() {
+      urls.clear()
+      for (const list of Object.values(events)) list.length = 0
+    },
+    feed(message, tMs) {
+      if (message.method === 'Network.requestWillBeSent') {
+        urls.set(message.params.requestId, message.params.request?.url ?? '')
+        return null
+      }
+      const event = classifyMessage(message, (id) => urls.get(id) ?? '')
+      if (event) events[event.kind].push({ ...event, tMs })
+      return event
+    },
+  }
+}
+
+// --- Pur : choix de la page, adresse, verdict -------------------------------------------------------------
+
+/**
+ * Dans la liste `/json` du port de debogage, la page de l'application : de type `page`, servie par 127.0.0.1,
+ * hors `/desktop/enter` (l'entree qui pose le cookie, avant sa redirection). Rend {page, origin} ou null.
+ */
+export function pickPage(list) {
+  for (const page of list) {
+    if (page.type !== 'page') continue
+    let url
+    try {
+      url = new URL(page.url)
+    } catch {
+      continue
+    }
+    if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1') continue
+    if (url.pathname.startsWith('/desktop/enter')) continue
+    return { page, origin: url.origin }
+  }
+  return null
+}
+
+// --- Pur : lecture du rejeu -------------------------------------------------------------------------------
+
+/**
+ * Noms accessibles du bouton de lecture du lecteur (`ReplayPlayButton` : le nom dit ce que le clic va faire, donc
+ * `Lecture` / `Play` a l'arret et `Pause` en lecture), une entree par langue de config/locales.toml. Le bouton se
+ * trouve par son nom, quelle que soit la langue de l'adresse.
+ */
+export const PLAY_LABELS = ['Lecture', 'Play']
+export const PAUSE_LABELS = ['Pause']
+/** Texte de l'horloge du lecteur : `3:51 / 7:45` (l'instant tronque a la seconde, puis la duree). */
+export const CLOCK_PATTERN = '^\\s*(\\d+(?::\\d{2})?:\\d{2})\\s*/\\s*(\\d+(?::\\d{2})?:\\d{2})\\s*$'
+/** Avance minimale de l'horloge sur toute la lecture, en millisecondes. */
+export const MIN_ADVANCE_MS = 1000
+/** Horloge immobile sur ce dernier laps de la lecture = figee (la plus lente des vitesses change la seconde en 2 s). */
+export const FROZEN_TAIL_MS = 6000
+
+const clockMs = (text) => text.split(':').reduce((acc, part) => acc * 60 + Number(part), 0) * 1000
+
+/** `0:03 / 7:44` -> {nowMs, totalMs} ; null si le texte n'est pas l'horloge du lecteur. */
+export function parseClock(text) {
+  const m = new RegExp(CLOCK_PATTERN).exec(String(text ?? ''))
+  return m ? { nowMs: clockMs(m[1]), totalMs: clockMs(m[2]) } : null
+}
+
+/**
+ * Releves {t, nowMs} de l'horloge pendant la lecture (t en ms depuis le debut de la lecture) -> decision.
+ * ECHEC si l'horloge n'a pas avance d'au moins MIN_ADVANCE_MS, ou si elle est immobile depuis FROZEN_TAIL_MS
+ * a la fin de la lecture (sauf si elle a atteint la fin du film). Pas de releve = horloge introuvable.
+ */
+export function judgePlayback(samples, { totalMs = 0 } = {}) {
+  const valid = samples.filter((s) => Number.isFinite(s.nowMs))
+  if (valid.length === 0) return { ok: false, reason: 'horloge du lecteur introuvable dans la page', startMs: 0, endMs: 0, advancedMs: 0 }
+  const startMs = valid[0].nowMs
+  const last = valid[valid.length - 1]
+  const endMs = last.nowMs
+  const advancedMs = endMs - startMs
+  const info = { startMs, endMs, advancedMs }
+  const ended = totalMs > 0 && endMs >= totalMs - 1000
+  if (advancedMs < MIN_ADVANCE_MS && !ended) {
+    return { ok: false, reason: `l'horloge du rejeu n'avance pas (${advancedMs} ms de lecture en ${Math.round((last.t - valid[0].t) / 1000)} s)`, ...info }
+  }
+  if (!ended) {
+    let since = last.t
+    for (let i = valid.length - 1; i >= 0 && valid[i].nowMs === endMs; i--) since = valid[i].t
+    if (last.t - since >= FROZEN_TAIL_MS) {
+      return { ok: false, reason: `l'horloge du rejeu est figee depuis ${Math.round((last.t - since) / 1000)} s a ${endMs} ms`, ...info }
+    }
+  }
+  return { ok: true, reason: '', ...info }
+}
+
+/** Empreintes des captures de la zone de la scene : image figee si au moins deux captures, toutes identiques a l'octet pres. */
+export function sceneFrozen(hashes) {
+  return hashes.length >= 2 && hashes.every((h) => h === hashes[0])
+}
+
+/**
+ * La zone de la scene (rectangle du viewport {x, y, width, height}) est-elle entierement dans la fenetre `vp`
+ * ({width, height}) ? Une scene plus haute ou plus large que la fenetre ne peut pas l'etre : elle est alors
+ * bien placee quand son coin haut gauche est au coin de la fenetre.
+ */
+export function sceneInView(rect, vp, tol = 1) {
+  if (!rect) return false
+  const fits = rect.width <= vp.width + tol && rect.height <= vp.height + tol
+  if (!fits) return Math.abs(rect.x) <= tol && Math.abs(rect.y) <= tol
+  return rect.x >= -tol && rect.y >= -tol && rect.x + rect.width <= vp.width + tol && rect.y + rect.height <= vp.height + tol
+}
+
+/** Alignement du defilement qui ramene la scene : centree si elle tient dans la fenetre, calee en haut sinon. */
+export function scrollBlockFor(rect, vp) {
+  return rect.height <= vp.height ? 'center' : 'start'
+}
+
+/**
+ * Le clip de Page.captureScreenshot (coordonnees du document) pour la zone de la scene, rogne a la fenetre : une zone qui
+ * deborde de la fenetre ne se capture pas hors ecran. Rend null si rien n'est visible.
+ */
+export function sceneClip(rect, vp, scroll) {
+  const x = Math.max(rect.x, 0)
+  const y = Math.max(rect.y, 0)
+  const width = Math.min(rect.x + rect.width, vp.width) - x
+  const height = Math.min(rect.y + rect.height, vp.height) - y
+  if (width <= 0 || height <= 0) return null
+  return { x: x + scroll.x, y: y + scroll.y, width, height, scale: 1 }
+}
+
+/** Instants des captures, en secondes depuis le depart de la lecture : 0, puis tous les `everySec` jusqu'a `playSec`. */
+export function shotSchedule(playSec, everySec) {
+  const times = []
+  for (let s = 0; s <= playSec; s += everySec) times.push(s)
+  return times
+}
+
+/** `t00.png`, `t03.png`... : le nom porte l'instant de la capture, en secondes de lecture. */
+export function shotName(sec) {
+  return `t${String(Math.round(sec)).padStart(2, '0')}.png`
+}
+
+/** Adresse du rejeu en 3D. */
+export function buildReplayUrl(origin, { lang, title, player, match }) {
+  const seg = (s) => encodeURIComponent(s)
+  return `${origin}/${seg(lang)}/t/${seg(title)}/players/${seg(player)}/matches/${seg(match)}/replay?view=3d`
+}
+
+/**
+ * Verdict. ECHEC si l'etat final n'est pas `ready`, ou si une exception ou un console.error est survenu ;
+ * les avertissements reseau ne comptent qu'avec `strictNetwork`.
+ * `lostReason` : la connexion ou l'application a disparu avant la fin.
+ * `playbackFailures` : ce que la lecture a constate (bouton introuvable, horloge qui n'avance pas, image figee).
+ */
+export function computeVerdict({ finalState, timedOut = false, lostReason = '', events, strictNetwork = false, playbackFailures = [] }) {
+  const reasons = []
+  if (lostReason) reasons.push(lostReason)
+  if (finalState !== 'ready') {
+    if (timedOut) reasons.push(`delai depasse, dernier etat de la scene : ${finalState}`)
+    else if (!lostReason) reasons.push(`etat final de la scene : ${finalState} (attendu : ready)`)
+  }
+  reasons.push(...playbackFailures)
+  if (events.exception.length > 0) reasons.push(`${events.exception.length} exception(s)`)
+  if (events['console-error'].length > 0) reasons.push(`${events['console-error'].length} console.error`)
+  if (strictNetwork) {
+    const n = events.http.length + events.network.length
+    if (n > 0) reasons.push(`${n} avertissement(s) reseau (-StrictNetwork)`)
+  }
+  return { ok: reasons.length === 0, reasons }
+}
+
+// --- Pur : rapport ----------------------------------------------------------------------------------------
+
+const seconds = (ms) => (ms / 1000).toFixed(1)
+
+/** Regroupe les textes identiques : [{text, count, tMs}] dans l'ordre de premiere apparition. */
+export function groupEvents(list) {
+  const groups = new Map()
+  for (const e of list) {
+    const g = groups.get(e.text)
+    if (g) g.count++
+    else groups.set(e.text, { text: e.text, count: 1, tMs: e.tMs })
+  }
+  return [...groups.values()]
+}
+
+function listSection(lines, heading, list, indent = '  ') {
+  if (list.length === 0) return
+  lines.push(heading)
+  for (const g of groupEvents(list)) {
+    const [first, ...rest] = g.text.split('\n')
+    lines.push(`${indent}[${seconds(g.tMs).padStart(6)} s]${g.count > 1 ? ` (x${g.count})` : ''} ${first}`)
+    for (const line of rest) lines.push(`${indent}    ${line.trim()}`)
+  }
+}
+
+function playbackLines({ judge, shots, sceneNote, playSec }) {
+  const lines = [`Lecture (${playSec} s a la vitesse courante) :`]
+  if (judge) {
+    lines.push(`  horloge du lecteur : de ${seconds(judge.startMs)} s a ${seconds(judge.endMs)} s (+${seconds(judge.advancedMs)} s) : ${judge.ok ? 'avance' : 'ECHEC, ' + judge.reason}`)
+  }
+  lines.push(`  ${shots} capture(s) de la fenetre${sceneNote ? `, ${sceneNote}` : ''}`)
+  return lines
+}
+
+/** Le rapport lisible : phases, exceptions et erreurs avec leur pile, avertissements, verdict. */
+export function formatReport({ timeline, events, verdict, finalState, location = '', playback = null }) {
+  const lines = []
+  lines.push('Phases de chargement (temps depuis la navigation) :')
+  if (timeline.length === 0) lines.push('  aucune : la scene n\'a jamais pose son etat')
+  for (const row of timeline) {
+    lines.push(`  ${row.state.padEnd(36)} vue a ${seconds(row.firstMs).padStart(6)} s, ${seconds(row.totalMs).padStart(6)} s dans l'etat`)
+  }
+  lines.push(`Etat final : ${finalState}${location ? ` (page ${location})` : ''}`)
+  if (playback) lines.push(...playbackLines(playback))
+  listSection(lines, `Exceptions (${events.exception.length}) :`, events.exception)
+  listSection(lines, `console.error (${events['console-error'].length}) :`, events['console-error'])
+  const warnings = [...events.http, ...events.network].sort((a, b) => a.tMs - b.tMs)
+  listSection(lines, `AVERTISSEMENTS reseau (${warnings.length}) :`, warnings)
+  lines.push(verdict.ok ? 'VERDICT : REUSSI' : `VERDICT : ECHEC - ${verdict.reasons.join(' ; ')}`)
+  return lines.join('\n')
+}
+
+// --- Branchement CDP (non teste : demande l'application) ---------------------------------------------------
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function appAlive(pid) {
+  if (!pid) return true
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return err.code === 'EPERM'
+  }
+}
+
+async function waitForPage(port, timeoutMs, pid) {
+  const deadline = Date.now() + timeoutMs
+  let lastError = 'aucune reponse'
+  while (Date.now() < deadline) {
+    if (!appAlive(pid)) throw new Error('l\'application s\'est arretee avant d\'avoir ouvert sa fenetre')
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
+      const found = pickPage(list)
+      if (found) return found
+      lastError = 'aucune page servie par 127.0.0.1'
+    } catch (err) {
+      lastError = String(err.cause?.code ?? err.cause?.errors?.[0]?.code ?? err.message)
+    }
+    await sleep(POLL_MS)
+  }
+  throw new Error(`delai depasse (${Math.round(timeoutMs / 1000)} s) : page de l'application introuvable sur le port ${port} (${lastError})`)
+}
+
+function openCdp(url, onMessage) {
+  const ws = new WebSocket(url)
+  const pending = new Map()
+  let nextId = 0
+  let closedReason = ''
+  const failPending = (reason) => {
+    closedReason = reason
+    for (const { reject } of pending.values()) reject(new Error(reason))
+    pending.clear()
+  }
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data)
+    if (m.id && pending.has(m.id)) {
+      const { resolve, reject } = pending.get(m.id)
+      pending.delete(m.id)
+      if (m.error) reject(new Error(`${m.error.message ?? 'erreur CDP'}`))
+      else resolve(m.result ?? {})
+      return
+    }
+    onMessage(m)
+  }
+  const opened = new Promise((resolve, reject) => {
+    ws.onopen = resolve
+    ws.onerror = () => {
+      failPending('connexion au port de debogage impossible ou perdue')
+      reject(new Error(closedReason))
+    }
+  })
+  ws.onclose = () => failPending('connexion au port de debogage perdue (application fermee ?)')
+  return {
+    opened,
+    ws,
+    get closedReason() {
+      return closedReason
+    },
+    send(method, params = {}) {
+      if (closedReason) return Promise.reject(new Error(closedReason))
+      return new Promise((resolve, reject) => {
+        const id = ++nextId
+        pending.set(id, { resolve, reject })
+        ws.send(JSON.stringify({ id, method, params }))
+      })
+    },
+  }
+}
+
+const READ_STATE = `document.location.pathname + '|' + (document.documentElement.getAttribute('${SCENE_ATTRIBUTE}') || '${NO_STATE}')`
+
+/**
+ * Lu dans la page : le bouton de lecture (par son nom accessible), l'horloge du lecteur (le texte `m:ss / m:ss`) et
+ * la zone de la scene (le plus grand <canvas> visible : la mini-carte 2D est plus petite). Les coordonnees du bouton
+ * sont celles du viewport (Input.dispatchMouseEvent), celles de la scene y ajoutent le defilement (Page.captureScreenshot).
+ */
+const SCENE_CANVAS = `[...document.querySelectorAll('canvas')]
+  .map((c) => ({ c, r: c.getBoundingClientRect() }))
+  .filter(({ r }) => r.width > 0 && r.height > 0)
+  .sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)[0]?.c`
+
+const PROBE_PAGE = `(() => {
+  const labels = ${JSON.stringify({ play: PLAY_LABELS, pause: PAUSE_LABELS })}
+  const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }
+  const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+  const buttons = [...document.querySelectorAll('button[aria-label]')].filter(shown)
+  const named = (names) => buttons.find((b) => names.includes(b.getAttribute('aria-label')))
+  const play = named(labels.play)
+  const pause = named(labels.pause)
+  const pattern = new RegExp(${JSON.stringify(CLOCK_PATTERN)})
+  const clock = [...document.querySelectorAll('span')].map((e) => e.textContent).find((t) => pattern.test(t || ''))
+  const canvas = ${SCENE_CANVAS}
+  return {
+    viewport: { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
+    play: play ? { disabled: play.disabled, rect: rect(play) } : null,
+    playing: Boolean(pause),
+    clock: clock ?? '',
+    scene: canvas ? { ...rect(canvas), scrollX: window.scrollX, scrollY: window.scrollY } : null,
+  }
+})()`
+
+const SCROLL_TO_PLAY = `[...document.querySelectorAll('button[aria-label]')]
+  .find((b) => ${JSON.stringify(PLAY_LABELS)}.includes(b.getAttribute('aria-label')))?.scrollIntoView({ block: 'center' })`
+
+const probePage = async (cdp) => (await cdp.send('Runtime.evaluate', { expression: PROBE_PAGE, returnByValue: true })).result?.value
+
+/** Clic de souris comme le ferait l'utilisateur : le pointeur arrive sur le bouton, appuie, relache. */
+async function clickAt(cdp, x, y) {
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 })
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 })
+}
+
+/** Lance la lecture si elle ne court pas deja (lecture automatique) : clic sur le bouton de lecture. Rend une note. */
+async function startPlayback(cdp) {
+  const deadline = Date.now() + 10000
+  for (;;) {
+    const probe = await probePage(cdp)
+    if (probe?.playing && !probe.play) return 'lecture deja en cours (lecture automatique), pas de clic'
+    if (probe?.play && !probe.play.disabled) {
+      await cdp.send('Runtime.evaluate', { expression: SCROLL_TO_PLAY })
+      const { x, y, width, height } = (await probePage(cdp)).play.rect
+      await clickAt(cdp, x + width / 2, y + height / 2)
+      const confirmBy = Date.now() + 5000
+      while (Date.now() < confirmBy) {
+        await sleep(250)
+        if ((await probePage(cdp))?.playing) return 'clic sur le bouton de lecture'
+      }
+      throw new Error("le clic sur le bouton de lecture n'a pas lance la lecture (le bouton ne passe pas a Pause)")
+    }
+    if (Date.now() >= deadline) {
+      throw new Error('bouton de lecture introuvable ou inactif dans la page (noms essayes : ' + PLAY_LABELS.join(', ') + ')')
+    }
+    await sleep(250)
+  }
+}
+
+/**
+ * Ramene la scene (le plus grand canvas) dans la fenetre, puis verifie qu'elle y est entierement ; sinon defile de
+ * nouveau (quelques essais : le defilement peut etre anime ou gagne par une mise en page qui bouge).
+ * Rend la derniere sonde et `inView`.
+ */
+async function bringSceneIntoView(cdp) {
+  let probe = await probePage(cdp)
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (!probe?.scene) return { probe, inView: false }
+    if (sceneInView(probe.scene, probe.viewport)) return { probe, inView: true }
+    const block = scrollBlockFor(probe.scene, probe.viewport)
+    await cdp.send('Runtime.evaluate', {
+      expression: `(${SCENE_CANVAS})?.scrollIntoView({ block: '${block}', inline: 'nearest', behavior: 'instant' })`,
+    })
+    await sleep(200)
+    probe = await probePage(cdp)
+  }
+  return { probe, inView: Boolean(probe?.scene) && sceneInView(probe.scene, probe.viewport) }
+}
+
+const capture = async (cdp, params = {}) => (await cdp.send('Page.captureScreenshot', { format: 'png', ...params })).data
+
+/**
+ * Regarde la lecture playSec secondes : captures de la fenetre (tNN.png dans outDir), releves de l'horloge du lecteur
+ * et empreintes de la zone de la scene. Rend ce qu'il faut au rapport et les echecs constates.
+ */
+async function watchPlayback(cdp, { playSec, shotEverySec, outDir }) {
+  await mkdir(outDir, { recursive: true })
+  const note = await startPlayback(cdp)
+  console.log(`[smoke-3d] lecture : ${note} (${playSec} s)`)
+  const schedule = shotSchedule(playSec, shotEverySec)
+  const samples = []
+  const hashes = []
+  let nextShot = 0
+  let shots = 0
+  let totalMs = 0
+  let noScene = false
+  let outOfView = 0
+  const start = Date.now()
+  for (;;) {
+    const elapsed = (Date.now() - start) / 1000
+    if (nextShot < schedule.length && elapsed >= schedule[nextShot]) {
+      // Le clic sur Lecture, ou une mise en page qui bouge, fait defiler la page : la scene revient d'abord a l'ecran.
+      const { probe: view, inView } = await bringSceneIntoView(cdp)
+      await writeFile(join(outDir, shotName(schedule[nextShot])), Buffer.from(await capture(cdp), 'base64'))
+      shots++
+      const clip = view?.scene ? sceneClip(view.scene, view.viewport, { x: view.scene.scrollX, y: view.scene.scrollY }) : null
+      if (clip) {
+        hashes.push(createHash('sha1').update(await capture(cdp, { clip })).digest('hex'))
+        if (!inView) outOfView++
+      } else noScene = true
+      nextShot++
+    }
+    const clock = parseClock((await probePage(cdp))?.clock)
+    if (clock) totalMs = clock.totalMs
+    samples.push({ t: Date.now() - start, nowMs: clock ? clock.nowMs : NaN })
+    if (elapsed >= playSec && nextShot >= schedule.length) break
+    await sleep(250)
+  }
+  const judge = judgePlayback(samples, { totalMs })
+  const failures = []
+  if (!judge.ok) failures.push(judge.reason)
+  const frozen = sceneFrozen(hashes)
+  if (frozen) failures.push(`image de la scene figee : ${hashes.length} captures identiques a l'octet pres`)
+  const sceneNote = noScene
+    ? 'zone de la scene introuvable (comparaison des images sautee)'
+    : `${hashes.length} zone(s) de scene comparee(s), ${frozen ? 'FIGEES' : 'image mobile'}${outOfView > 0 ? `, ${outOfView} capture(s) avec la scene PAS entierement dans la fenetre` : ''}`
+  return { judge, failures, shots, sceneNote, playSec }
+}
+
+export async function run(options) {
+  const { port, timeoutSec, pageTimeoutSec, strictNetwork, appPid, playSec, shotEverySec, outDir } = options
+  const recorder = createRecorder()
+  const t0 = { value: Date.now() }
+  const now = () => Date.now() - t0.value
+
+  console.log(`[smoke-3d] attente de la fenetre de l'application (port de debogage ${port})`)
+  const { page, origin } = await waitForPage(port, pageTimeoutSec * 1000, appPid)
+  console.log(`[smoke-3d] application trouvee : ${origin}`)
+
+  const cdp = openCdp(page.webSocketDebuggerUrl, (m) => recorder.feed(m, now()))
+  await cdp.opened
+  for (const domain of ['Runtime', 'Log', 'Network', 'Page']) await cdp.send(`${domain}.enable`)
+
+  const target = buildReplayUrl(origin, options)
+  const targetPath = new URL(target).pathname
+  console.log(`[smoke-3d] navigation vers ${targetPath}?view=3d (delai ${timeoutSec} s)`)
+  recorder.reset()
+  t0.value = Date.now()
+  const samples = []
+  let finalState = NO_STATE
+  let location = ''
+  let timedOut = false
+  let lostReason = ''
+  let playback = null
+  const playbackFailures = []
+  try {
+    const nav = await cdp.send('Page.navigate', { url: target })
+    if (nav.errorText) throw new Error(`navigation refusee : ${nav.errorText}`)
+    const deadline = Date.now() + timeoutSec * 1000
+    let last = ''
+    for (;;) {
+      if (Date.now() >= deadline) {
+        timedOut = true
+        break
+      }
+      await sleep(POLL_MS)
+      if (!appAlive(appPid)) throw new Error('l\'application s\'est arretee pendant l\'essai')
+      const r = await cdp.send('Runtime.evaluate', { expression: READ_STATE, returnByValue: true })
+      const [path, state] = String(r.result?.value ?? `|${NO_STATE}`).split('|')
+      location = path
+      // Tant que le document est encore l'ancien (avant la navigation), son etat ne compte pas.
+      if (path !== targetPath) continue
+      samples.push({ t: now(), state })
+      finalState = state
+      if (state !== last) {
+        console.log(`[smoke-3d] ${seconds(now()).padStart(6)} s  ${state}`)
+        last = state
+      }
+      if (isTerminalState(state)) {
+        await sleep(SETTLE_MS)
+        break
+      }
+    }
+    // La scene est prete : on la regarde tourner avant tout verdict.
+    if (finalState === 'ready' && playSec > 0) {
+      try {
+        playback = await watchPlayback(cdp, { playSec, shotEverySec, outDir })
+        playbackFailures.push(...playback.failures)
+      } catch (err) {
+        if (cdp.closedReason) throw err
+        playbackFailures.push(err.message)
+      }
+    }
+  } catch (err) {
+    lostReason = err.message
+  }
+  const endMs = now()
+  try {
+    cdp.ws.close()
+  } catch {
+    // connexion deja fermee
+  }
+
+  const verdict = computeVerdict({ finalState, timedOut, lostReason, events: recorder.events, strictNetwork, playbackFailures })
+  console.log('')
+  console.log(formatReport({ timeline: phaseTimeline(samples, endMs), events: recorder.events, verdict, finalState, location, playback }))
+  if (playback) console.log('Captures : ' + outDir)
+  return verdict.ok ? 0 : 1
+}
+
+export function parseOptions(argv) {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      port: { type: 'string', default: '9333' },
+      player: { type: 'string' },
+      match: { type: 'string' },
+      title: { type: 'string', default: 'halo_infinite' },
+      lang: { type: 'string', default: 'fr' },
+      timeout: { type: 'string', default: '180' },
+      'page-timeout': { type: 'string', default: '240' },
+      'strict-network': { type: 'boolean', default: false },
+      'app-pid': { type: 'string', default: '' },
+      'play-sec': { type: 'string', default: '15' },
+      'shot-every-sec': { type: 'string', default: '3' },
+      'out-dir': { type: 'string', default: '' },
+    },
+  })
+  if (!values.player || !values.match) throw new Error('--player et --match sont obligatoires')
+  const num = (name, v) => {
+    const n = Number(v)
+    if (!Number.isFinite(n) || n <= 0) throw new Error(`--${name} doit etre un nombre positif : ${v}`)
+    return n
+  }
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
+  const playSec = Number(values['play-sec'])
+  if (!Number.isFinite(playSec) || playSec < 0) throw new Error('--play-sec doit etre un nombre positif ou nul : ' + values['play-sec'])
+  return {
+    playSec,
+    shotEverySec: num('shot-every-sec', values['shot-every-sec']),
+    outDir: values['out-dir'] || join(tmpdir(), 'levelup-smoke-3d', stamp),
+    port: num('port', values.port),
+    player: values.player,
+    match: values.match,
+    title: values.title,
+    lang: values.lang,
+    timeoutSec: num('timeout', values.timeout),
+    pageTimeoutSec: num('page-timeout', values['page-timeout']),
+    strictNetwork: values['strict-network'],
+    appPid: values['app-pid'] ? num('app-pid', values['app-pid']) : 0,
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  let code = 1
+  try {
+    code = await run(parseOptions(process.argv.slice(2)))
+  } catch (err) {
+    console.log(`[smoke-3d] ECHEC : ${err.message}`)
+  }
+  process.exitCode = code
+  // Filet : si une poignee retient le processus, on sort quand meme apres le rapport.
+  setTimeout(() => process.exit(code), 3000).unref()
+}
