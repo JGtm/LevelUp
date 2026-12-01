@@ -5,8 +5,9 @@
  *
  * Le profil n'est créé qu'ici : « Continuer » valide d'abord toutes les saisies (`limitFromDraft`, rien
  * n'est envoyé tant qu'une est refusée), puis crée un profil par titre, l'un après l'autre, avec la
- * limite dans la même requête (omise pour « tout l'historique », comportement du serveur inchangé). La
- * création est « créer ou mettre à jour » : un nouvel essai après un échec partiel est sans danger. Une
+ * limite dans la même requête, toujours envoyée, « tout l'historique » compris : le serveur la valide et la
+ * range, si bien qu'une fiche limitée par un essai précédent repasse à tout l'historique. La création est
+ * « créer ou mettre à jour » : un nouvel essai après un échec partiel est sans danger. Une
  * fois tout créé, « Personnalisation » prend la suite avant que le bootstrap soit relu, une seule fois.
  * « Retour » rouvre l'écran du profil sans rien envoyer ; les saisies des deux écrans sont gardées.
  */
@@ -70,7 +71,7 @@ export function StepHistoryDepth() {
           xuid: linkedHaloIdentity?.xuid ?? undefined,
           title_slug: slug,
           initial_max_matches: maxByTitle[slug],
-          ...(limit && limit.kind !== 'all' ? { history_limit: limit } : {}),
+          history_limit: limit ?? undefined,
         })
       }
       // « Personnalisation » prend la suite : posé avant la relecture du bootstrap, qui dit « prêt ».

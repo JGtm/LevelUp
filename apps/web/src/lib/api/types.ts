@@ -143,7 +143,9 @@ export interface CreatePlayerProfileRequest {
   // Multi-titre : cible le titre (prime sur le header) + nb de matchs initiaux.
   title_slug?: string
   initial_max_matches?: number
-  // Profondeur d'historique du couple joueur-titre ; omise = tout l'historique (comportement du serveur).
+  // Profondeur d'historique du couple joueur-titre. L'assistant l'envoie toujours, `{ kind: 'all' }` compris : le
+  // serveur la valide et la range, et une fiche déjà limitée repasse ainsi à tout l'historique. Omise (autres
+  // appelants) : le serveur laisse la limite de la fiche telle qu'elle est.
   history_limit?: HistoryLimit
 }
 

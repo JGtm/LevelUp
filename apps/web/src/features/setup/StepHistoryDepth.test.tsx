@@ -112,7 +112,7 @@ describe('StepHistoryDepth', () => {
     })
   })
 
-  it('n’envoie pas de limite pour « tout l’historique » (comportement du serveur inchangé)', async () => {
+  it('envoie toujours la limite, « tout l’historique » compris (le serveur la valide et la range)', async () => {
     const bodies = serveCreate()
     renderStep()
 
@@ -120,7 +120,7 @@ describe('StepHistoryDepth', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
 
     await waitFor(() => expect(bodies).toHaveLength(1))
-    expect(bodies[0]).not.toHaveProperty('history_limit')
+    expect(bodies[0]).toMatchObject({ history_limit: { kind: 'all' } })
   })
 
   it('crée un profil par titre, chacun avec sa propre limite, l’un après l’autre', async () => {
@@ -136,8 +136,7 @@ describe('StepHistoryDepth', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
 
     await waitFor(() => expect(bodies).toHaveLength(2))
-    expect(bodies[0]).toMatchObject({ title_slug: 'halo_infinite' })
-    expect(bodies[0]).not.toHaveProperty('history_limit')
+    expect(bodies[0]).toMatchObject({ title_slug: 'halo_infinite', history_limit: { kind: 'all' } })
     expect(bodies[1]).toMatchObject({ title_slug: 'halo_5', history_limit: { kind: 'since', since: '2024-01-15' } })
   })
 
@@ -175,6 +174,36 @@ describe('StepHistoryDepth', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     await waitFor(() => expect(useSetupFlowStore.getState().personalisationPending).toBe(true))
     expect(bodies).toHaveLength(2)
+  })
+
+  it('nouvel essai après un échec partiel, limite repassée à « tout l’historique » : la limite est renvoyée', async () => {
+    useSetupFlowStore.setState({
+      selectedTitleSlugs: ['halo_infinite', 'halo_5'],
+      maxMatchesByTitle: { halo_infinite: 300, halo_5: 100 },
+    })
+    let failHalo5 = true
+    const bodies = serveCreate((body) =>
+      failHalo5 && body.title_slug === 'halo_5'
+        ? HttpResponse.json({ code: 'create_failed', message: 'Le profil n’a pas pu être créé.', retryable: true }, { status: 500 })
+        : HttpResponse.json({ player: { player_slug: 'gt' }, db_created: true, warnings: [] }),
+    )
+    renderStep()
+
+    // Premier essai : Halo Infinite limité aux 50 derniers matchs, créé ; Halo 5 échoue.
+    fireEvent.click(fieldOf('halo_infinite').querySelector<HTMLInputElement>('input[value="last"]')!)
+    fireEvent.change(screen.getByLabelText('Nombre de matchs'), { target: { value: '50' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(await screen.findByText('Le profil n’a pas pu être créé.')).toBeInTheDocument()
+    expect(bodies[0]).toMatchObject({ title_slug: 'halo_infinite', history_limit: { kind: 'last', matches: 50 } })
+
+    // Nouvel essai : la limite de Halo Infinite redevient « tout l'historique ».
+    failHalo5 = false
+    fireEvent.click(fieldOf('halo_infinite').querySelector<HTMLInputElement>('input[value="all"]')!)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+
+    await waitFor(() => expect(useSetupFlowStore.getState().personalisationPending).toBe(true))
+    const retried = bodies.filter((b) => b.title_slug === 'halo_infinite').at(-1)
+    expect(retried).toMatchObject({ history_limit: { kind: 'all' } })
   })
 
   it('« Retour » rouvre l’écran du profil sans rien envoyer et garde les saisies', () => {
