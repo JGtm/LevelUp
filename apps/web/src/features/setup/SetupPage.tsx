@@ -21,12 +21,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { useAppShellStore } from '@/stores/appShellStore'
-import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
-import { FilmArchivePanel } from '@/features/settings/FilmArchivePanel'
+import { SetupLanguageSwitch } from './SetupLanguageSwitch'
 import { StepDeviceCode } from './StepDeviceCode'
 import { StepPlayer } from './StepPlayer'
 import { StepInitialSync } from './StepInitialSync'
-import { needsOwnProfile, resolveSetupStep, shouldLeaveSetup } from './setupRouting'
+import { localeStorage, needsOwnProfile, resolveSetupStep, shouldLeaveSetup } from './setupRouting'
+import { useSetupAudience } from './useSetupAudience'
 import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 
@@ -39,18 +39,10 @@ export function SetupPage() {
   const t = (key: CommonManifestKey) => formatMessage(commonManifest, key, locale)
 
   const setupRequired = useAppShellStore((s) => s.setupRequired)
-  const canUseAccounts = useDeploymentCapability('can_use_accounts')
-  const currentUsername = useAppShellStore((s) => s.currentUsername)
-  const isAdmin = useAppShellStore((s) => s.isAdmin)
-  const availablePlayers = useAppShellStore((s) => s.availablePlayers)
   const linkedHaloIdentity = useAppShellStore((s) => s.linkedHaloIdentity)
+  const audience = useSetupAudience()
 
-  const needsOwn = needsOwnProfile({
-    canUseAccounts,
-    currentUsername,
-    isAdmin,
-    availablePlayerCount: availablePlayers.length,
-  })
+  const needsOwn = needsOwnProfile(audience)
   const step = resolveSetupStep(setupState, needsOwn, !!linkedHaloIdentity)
 
   // Rediriger vers l'accueil si le setup n'est pas requis ou est terminé — sauf
@@ -63,7 +55,8 @@ export function SetupPage() {
 
   if (!isBootstrapped) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6">
+        <SetupLanguageSwitch storage="none" disabled />
         <Spinner size="lg" label={t('common.setup.config_loading')} />
       </div>
     )
@@ -73,20 +66,16 @@ export function SetupPage() {
     <div className="flex min-h-screen items-center justify-center bg-muted">
       <Card className="w-full max-w-lg mx-4">
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <img src="/logo.png" alt="LevelUp" className="h-8 w-8 rounded-full" />
-            <CardTitle>{t('common.setup.config_title')}</CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <img src="/logo.png" alt="LevelUp" className="h-8 w-8 rounded-full" />
+              <CardTitle>{t('common.setup.config_title')}</CardTitle>
+            </div>
+            <SetupLanguageSwitch storage={localeStorage(audience)} />
           </div>
         </CardHeader>
         <CardContent>
-          {step === 'device_code' && (
-            <div className="space-y-6">
-              {/* Premier lancement : le choix de l'archive des films se fait avant le premier
-                  film téléchargé (ADR 0045 D-12), jamais dans l'installeur. */}
-              <FilmArchivePanel variant="wizard" />
-              <StepDeviceCode />
-            </div>
-          )}
+          {step === 'device_code' && <StepDeviceCode />}
           {step === 'player' && <StepPlayer />}
           {step === 'initial_sync' && currentPlayer && (
             <StepInitialSync playerSlug={currentPlayer.player_slug} />

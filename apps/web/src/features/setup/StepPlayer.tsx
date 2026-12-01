@@ -12,11 +12,14 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { FilmArchivePanel } from '@/features/settings/FilmArchivePanel'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useSetupFlowStore } from '@/stores/setupFlowStore'
 import { queryKeys } from '@/lib/query/keys'
 import { useCreatePlayer } from './queries'
 import { getApiErrorMessage } from './_helpers'
+import { canSetInstanceSettings } from './setupRouting'
+import { useSetupAudience } from './useSetupAudience'
 import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 
@@ -37,6 +40,7 @@ export function StepPlayer() {
   const gamertag = linkedHaloIdentity?.gamertag ?? gamertagInput
   const locale = useAppShellStore((s) => s.locale)
   const t = (key: CommonManifestKey) => formatMessage(commonManifest, key, locale)
+  const showFilmArchive = canSetInstanceSettings(useSetupAudience())
 
   // Titres sélectionnables = actifs uniquement. Overrides locaux (robustes au
   // chargement async du store : on lit l'override sinon le défaut du titre).
@@ -141,6 +145,10 @@ export function StepPlayer() {
           </div>
         </div>
       )}
+
+      {/* Le choix de l'archive des films se fait avant le premier film téléchargé (ADR 0045 D-12),
+          jamais dans l'installeur ; il n'est proposé qu'à qui peut lire les réglages de l'instance. */}
+      {showFilmArchive && <FilmArchivePanel variant="wizard" />}
 
       {createError && <p className="text-destructive text-sm">{createError}</p>}
 
