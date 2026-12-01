@@ -22,6 +22,15 @@ describe('buildHeatmap2DOption', () => {
     },
   ]
 
+  it("axisTuning.xLabelFormatter écrit autre chose que la catégorie, sans changer l'axe", () => {
+    const opt = buildHeatmap2DOption(series, {
+      axisTuning: { xLabelInterval: 0, xLabelFormatter: (_c, i) => `col${i}` },
+    }) as { xAxis: { data: string[]; axisLabel: { formatter: (c: string, i: number) => string; interval: number } } }
+    expect(opt.xAxis.data).toEqual(['Aquarius', 'Recharge'])
+    expect(opt.xAxis.axisLabel.interval).toBe(0)
+    expect(opt.xAxis.axisLabel.formatter('Aquarius', 1)).toBe('col1')
+  })
+
   it('extrait les axes uniques', () => {
     const opt = buildHeatmap2DOption(series) as {
       xAxis: { data: string[] }

@@ -12048,6 +12048,16 @@ export interface components {
             hour: number;
             xuid: string;
         };
+        RelationHeatmapDayMomentCell: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            day_of_week: number;
+            gamertag: string;
+            /** Format: int64 */
+            moment: number;
+            xuid: string;
+        };
         RelationHeatmapDowCell: {
             /** Format: int64 */
             count: number;
@@ -12118,6 +12128,7 @@ export interface components {
         };
         RelationsMomentsResponse: {
             heatmap: components["schemas"]["RelationHeatmapCell"][] | null;
+            heatmap_day_moment: components["schemas"]["RelationHeatmapDayMomentCell"][] | null;
             heatmap_dow: components["schemas"]["RelationHeatmapDowCell"][] | null;
             rivalries: components["schemas"]["RelationRivalry"][] | null;
             /** Format: int64 */

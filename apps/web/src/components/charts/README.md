@@ -102,7 +102,7 @@ Single-series 2D grid from `ChartSeries<HeatmapCellPoint>[]` (`{ x, y, value, de
 
 The option builder lives next door in `heatmap2DOption.ts` (the component file was over the 500-line threshold); `Heatmap2DChart.tsx` re-exports `buildHeatmap2DOption` and the types, so importers are unchanged.
 
-Props : `paletteMode: 'sequential' | 'divergent' | 'frequency'`, `valueRange?: [min, max]`, `saturationCap?`, `formatTooltip?`, `cellLabelColor?`, `showCellLabel?`, `showVisualMap?`, `visualMapPieces?` (discrete tiers instead of a continuous ramp), `visualMapOrient/Formatter/Text?`, `yAxisInverse?`, `axisNames?`, `axisTuning?` (x-label rotation/interval/margin, y-name at axis head), `gridOverride?`, `emptyCells?: 'hatched' | 'hidden' | 'blank'`, `legend?` (DOM legend replacing the empty-cell one).
+Props : `paletteMode: 'sequential' | 'divergent' | 'frequency'`, `valueRange?: [min, max]`, `saturationCap?`, `formatTooltip?`, `cellLabelColor?`, `showCellLabel?`, `showVisualMap?`, `visualMapPieces?` (discrete tiers instead of a continuous ramp), `visualMapOrient/Formatter/Text?`, `yAxisInverse?`, `axisNames?`, `axisTuning?` (x-label rotation/interval/margin/formatter, y-name at axis head), `gridOverride?`, `emptyCells?: 'hatched' | 'hidden' | 'blank'`, `legend?` (DOM legend replacing the empty-cell one).
 
 ### `<RadarChart>`
 

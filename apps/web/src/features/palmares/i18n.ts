@@ -129,12 +129,20 @@ export interface PalmaresText {
       heatmapEmpty: string
       heatmapByHour: string
       heatmapByDay: string
+      heatmapByDayMoment: string
       tooltipPlayer: string
       tooltipHourSlot: string
       tooltipDaySlot: string
+      tooltipDayMomentSlot: string
       tooltipMatches: string
       tooltipEmptyCell: string
       dayLabels: string[]
+      /** Noms des quatre moments (matin, après-midi, soir, nuit), dans l'ordre du serveur. */
+      momentLabels: string[]
+      /** Formes courtes des moments, pour les colonnes de la grille. */
+      momentShortLabels: string[]
+      /** Bornes de chaque moment, dans le même ordre (légende du découpage). */
+      momentHelp: string[]
       rivalriesTitle: string
       rivalriesEmpty: string
       enemyMatches: (count: string) => string
@@ -340,9 +348,11 @@ export function getPalmaresText(loc: Locale): PalmaresText {
         heatmapEmpty: t(loc, 'palmares.relations.moments.heatmap_empty'),
         heatmapByHour: t(loc, 'palmares.relations.moments.heatmap_by_hour'),
         heatmapByDay: t(loc, 'palmares.relations.moments.heatmap_by_day'),
+        heatmapByDayMoment: t(loc, 'palmares.relations.moments.heatmap_by_day_moment'),
         tooltipPlayer: t(loc, 'palmares.relations.moments.tooltip_player'),
         tooltipHourSlot: t(loc, 'palmares.relations.moments.tooltip_hour_slot'),
         tooltipDaySlot: t(loc, 'palmares.relations.moments.tooltip_day_slot'),
+        tooltipDayMomentSlot: t(loc, 'palmares.relations.moments.tooltip_day_moment_slot'),
         tooltipMatches: t(loc, 'palmares.relations.moments.tooltip_matches'),
         tooltipEmptyCell: t(loc, 'palmares.relations.moments.tooltip_empty_cell'),
         dayLabels: [
@@ -353,6 +363,24 @@ export function getPalmaresText(loc: Locale): PalmaresText {
           t(loc, 'palmares.relations.moments.day_4'),
           t(loc, 'palmares.relations.moments.day_5'),
           t(loc, 'palmares.relations.moments.day_6'),
+        ],
+        momentLabels: [
+          t(loc, 'palmares.relations.moments.moment_morning'),
+          t(loc, 'palmares.relations.moments.moment_afternoon'),
+          t(loc, 'palmares.relations.moments.moment_evening'),
+          t(loc, 'palmares.relations.moments.moment_night'),
+        ],
+        momentShortLabels: [
+          t(loc, 'palmares.relations.moments.moment_morning_short'),
+          t(loc, 'palmares.relations.moments.moment_afternoon_short'),
+          t(loc, 'palmares.relations.moments.moment_evening_short'),
+          t(loc, 'palmares.relations.moments.moment_night_short'),
+        ],
+        momentHelp: [
+          t(loc, 'palmares.relations.moments.moment_help_morning'),
+          t(loc, 'palmares.relations.moments.moment_help_afternoon'),
+          t(loc, 'palmares.relations.moments.moment_help_evening'),
+          t(loc, 'palmares.relations.moments.moment_help_night'),
         ],
         rivalriesTitle: t(loc, 'palmares.relations.moments.rivalries_title'),
         rivalriesEmpty: t(loc, 'palmares.relations.moments.rivalries_empty'),
