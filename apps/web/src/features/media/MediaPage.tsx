@@ -7,6 +7,7 @@ import { useParams } from '@tanstack/react-router'
 import { Card, CardContent } from '@/components/ui/card'
 import type { LabelValue, NormalizedMediaItem, MediaQueryRequest } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
+import { useMediaPrefsStore } from '@/stores/mediaPrefsStore'
 import type { ManifestLocale } from '@/lib/i18n/format'
 import { intlLocale } from '@/lib/formatters'
 import { MediaLightbox, MediaThumbnailCard } from './MediaViewer'
@@ -18,6 +19,7 @@ import { MediaMissingDialog } from './MediaMissingDialog'
 import { MediaFolderNotice } from './MediaFolderNotice'
 import { useMediaPicker } from './useMediaPicker'
 import { usePlayerGamertag } from './usePlayerGamertag'
+import { resolveAuthorSlugs } from './mediaAuthors.logic'
 import { UploadButton } from './UploadButton'
 import { useCanWritePlayer } from '@/lib/players/playerWriteAccess'
 import { getMediaText, type MediaText } from './i18n'
@@ -172,20 +174,34 @@ export function MediaPage() {
   const currentPlayerGamertag = usePlayerGamertag(playerSlug)
   const text = getMediaText(locale)
   const [page, setPage] = useState(1)
-  const [kindFilter, setKindFilter] = useState('')
-  // Défaut explicite = joueur courant sélectionné. [] = tous les auteurs (pas de filtre player_slug).
-  const [authorSlugs, setAuthorSlugs] = useState<string[]>([playerSlug])
+  // Retenus d'une visite à l'autre (D-5) : auteurs, type, tri, regroupement, « aimés ».
+  // Carte, mode, liste de lecture et « sans match » restent propres à la visite.
+  const kindFilter = useMediaPrefsStore((s) => s.kindFilter)
+  const setKindFilter = useMediaPrefsStore((s) => s.setKindFilter)
+  const storedAuthorSlugs = useMediaPrefsStore((s) => s.authorSlugs)
+  const setAuthorSlugs = useMediaPrefsStore((s) => s.setAuthorSlugs)
+  const groupBy = useMediaPrefsStore((s) => s.groupBy)
+  const setGroupBy = useMediaPrefsStore((s) => s.setGroupBy)
+  const sortKey = useMediaPrefsStore((s) => s.sortKey)
+  const setSortKey = useMediaPrefsStore((s) => s.setSortKey)
+  const likedOnly = useMediaPrefsStore((s) => s.likedOnly)
+  const setLikedOnly = useMediaPrefsStore((s) => s.setLikedOnly)
   const [playlistFilter, setPlaylistFilter] = useState('')
   const [mapFilter, setMapFilter] = useState('')
   const [modeFilter, setModeFilter] = useState('')
-  const [groupBy, setGroupBy] = useState('')
-  const [sortKey, setSortKey] = useState('date_desc')
-  const [likedOnly, setLikedOnly] = useState(false)
   const [unassignedOnly, setUnassignedOnly] = useState(false)
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
   const picker = useMediaPicker()
   const [missingOpen, setMissingOpen] = useState(false)
   const [autoChain, setAutoChain] = useState(false)
+
+  const { data: authorsData } = useMediaAuthors(playerSlug)
+  const authors = useMemo(() => authorsData?.authors ?? [], [authorsData])
+  // Choix retenu restreint aux auteurs disponibles de ce profil (liste connue une fois chargée).
+  const authorSlugs = useMemo(
+    () => resolveAuthorSlugs(storedAuthorSlugs, playerSlug, authorsData ? authors.map((a) => a.player_slug) : null),
+    [storedAuthorSlugs, playerSlug, authorsData, authors],
+  )
 
   const request: MediaQueryRequest = {
     sort: sortKey,
@@ -202,8 +218,6 @@ export function MediaPage() {
   }
 
   const { data, isLoading, isError, error, isFetching } = useMediaPage(playerSlug, request, page)
-  const { data: authorsData } = useMediaAuthors(playerSlug)
-  const authors = authorsData?.authors ?? []
   const toggleMediaLike = useToggleMediaLike(playerSlug)
   const deleteMedia = useDeleteMedia(playerSlug)
   // Profil d'ami (lecture seule) : ni envoi, ni suppression, ni association. Le cœur reste
