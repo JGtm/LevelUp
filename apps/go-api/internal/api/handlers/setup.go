@@ -198,6 +198,11 @@ func (h *SetupHandler) handleCreatePlayer(ctx context.Context, in *setupCreatePl
 	if req.Gamertag == "" || len(req.Gamertag) > 50 {
 		return nil, humacore.NewError(http.StatusBadRequest, "invalid_gamertag", "Le gamertag est vide ou trop long.")
 	}
+	// La limite d'historique se valide comme PATCH …/history-limit, avant toute création.
+	historyLimit, err := normalizeCreateHistoryLimit(ctx, req)
+	if err != nil {
+		return nil, err
+	}
 	if req.ProfileMode == "" {
 		req.ProfileMode = authModeXbox
 	}
@@ -252,6 +257,7 @@ func (h *SetupHandler) handleCreatePlayer(ctx context.Context, in *setupCreatePl
 		Gamertag:          req.Gamertag,
 		XUID:              req.XUID,
 		InitialMaxMatches: req.InitialMaxMatches,
+		HistoryLimit:      historyLimit,
 		ActorUsername:     actorUsername(ctx),
 		ActorIsAdmin:      actorIsAdmin,
 	})
@@ -464,4 +470,20 @@ func onboardFailure(ctx context.Context, gamertag string, err error) error {
 	slog.ErrorContext(ctx, "setup.Onboard: failed", "gamertag", gamertag, "err", err)
 	return humacore.NewError(http.StatusInternalServerError, "profile_create_error",
 		"Impossible de créer le profil joueur.")
+}
+
+// normalizeCreateHistoryLimit valide la limite d'historique facultative de la demande par la même
+// fonction que PATCH …/history-limit (domain.HistoryLimit.Normalized) et la rend sous sa forme
+// canonique. Absente : nil. Refusée : 400 history_limit_invalid, la création n'a pas lieu.
+func normalizeCreateHistoryLimit(ctx context.Context, req domain.CreatePlayerProfileRequest) (*domain.HistoryLimit, error) {
+	if req.HistoryLimit == nil {
+		return nil, nil
+	}
+	norm, err := req.HistoryLimit.Normalized()
+	if err != nil {
+		slog.WarnContext(ctx, "setup: limite d'historique refusée à la création du profil",
+			"gamertag", req.Gamertag, "err", err)
+		return nil, humacore.NewError(http.StatusBadRequest, "history_limit_invalid", "The history limit is not valid.")
+	}
+	return &norm, nil
 }

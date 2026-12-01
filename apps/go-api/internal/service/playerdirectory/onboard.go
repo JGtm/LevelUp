@@ -83,6 +83,7 @@ func (d *Directory) Onboard(ctx context.Context, req domain.OnboardRequest) (dom
 		XUID:              req.XUID,
 		TitleSlug:         titleSlug,
 		InitialMaxMatches: req.InitialMaxMatches,
+		HistoryLimit:      req.HistoryLimit,
 		AllowXUIDChange:   req.ActorIsAdmin,
 	})
 	if err != nil {

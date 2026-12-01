@@ -468,3 +468,71 @@ func TestSetupHandler_LockedWithGrant_PinsIdentityToHolder(t *testing.T) {
 		t.Fatalf("demande transmise a l annuaire = %+v, want xuid guest-x (epingle au porteur) et gamertag guest", svc.lastReq)
 	}
 }
+
+func postSetupPlayers(t *testing.T, r *chi.Mux, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/setup/players", bytes.NewReader([]byte(body)))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	return w
+}
+
+// history_limit valide : rangé sous sa forme canonique et relayé à l'annuaire avec la création.
+func TestSetupHandler_CreatePlayer_HistoryLimitRelayee(t *testing.T) {
+	svc := &mockDirectory{playerKey: "TestPlayer"}
+	r := newSetupRouter(t, true, svc)
+
+	w := postSetupPlayers(t, r, `{"gamertag":"TestPlayer","profile_mode":"manual","history_limit":{"kind":"last","matches":150}}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", w.Code, w.Body.String())
+	}
+	got := svc.lastReq.HistoryLimit
+	if got == nil || got.Kind != domain.HistoryLimitLast || got.Matches != 150 {
+		t.Fatalf("limite relayée = %+v, want last/150", got)
+	}
+}
+
+// Absence du champ : comportement inchangé, aucune limite relayée.
+func TestSetupHandler_CreatePlayer_SansHistoryLimit(t *testing.T) {
+	svc := &mockDirectory{playerKey: "TestPlayer"}
+	r := newSetupRouter(t, true, svc)
+
+	w := postSetupPlayers(t, r, `{"gamertag":"TestPlayer","profile_mode":"manual"}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", w.Code, w.Body.String())
+	}
+	if svc.lastReq.HistoryLimit != nil {
+		t.Fatalf("limite relayée = %+v, want nil", svc.lastReq.HistoryLimit)
+	}
+}
+
+// Limite refusée par la validation du PATCH …/history-limit : 400 clair et aucune création.
+func TestSetupHandler_CreatePlayer_HistoryLimitInvalide(t *testing.T) {
+	for name, limit := range map[string]string{
+		"genre inconnu":        `{"kind":"nope"}`,
+		"last sans nombre":     `{"kind":"last"}`,
+		"last hors bornes":     `{"kind":"last","matches":999999}`,
+		"since mal formee":     `{"kind":"since","since":"hier"}`,
+		"all avec un nombre":   `{"kind":"all","matches":5}`,
+		"since dans le futur":  `{"kind":"since","since":"2999-01-01"}`,
+		"last avec une date":   `{"kind":"last","matches":5,"since":"2026-01-01"}`,
+		"since avec un nombre": `{"kind":"since","since":"2026-01-01","matches":5}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			svc := &mockDirectory{playerKey: "TestPlayer"}
+			r := newSetupRouter(t, true, svc)
+
+			w := postSetupPlayers(t, r, `{"gamertag":"TestPlayer","profile_mode":"manual","history_limit":`+limit+`}`)
+			if w.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d: %s", w.Code, w.Body.String())
+			}
+			if !bytes.Contains(w.Body.Bytes(), []byte("history_limit_invalid")) {
+				t.Errorf("code history_limit_invalid attendu, body: %s", w.Body.String())
+			}
+			if svc.lastReq.Gamertag != "" {
+				t.Errorf("Onboard appelé malgré le refus : %+v", svc.lastReq)
+			}
+		})
+	}
+}

@@ -4336,6 +4336,9 @@ export interface paths {
          *     Onboarding multi-titre : appeler une fois par titre choisi, avec son
          *     title_slug et son initial_max_matches. title_slug du body prime sur le
          *     titre du contexte (header X-LevelUp-Title).
+         *     history_limit (facultatif) : profondeur d'historique du couple, validée comme
+         *     PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+         *     n'est créé) et rangée avec le profil, avant la première synchronisation.
          */
         post: operations["postSetupPlayers"];
         delete?: never;
@@ -25078,6 +25081,7 @@ export interface operations {
             content: {
                 "application/json": {
                     gamertag: string;
+                    history_limit?: components["schemas"]["HistoryLimit"];
                     /** @description Nb de matchs à synchroniser à l'onboarding (0 = défaut) */
                     initial_max_matches?: number;
                     /** @description xbox | azure_manual */
