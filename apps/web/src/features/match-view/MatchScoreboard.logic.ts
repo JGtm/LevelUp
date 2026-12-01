@@ -1,15 +1,14 @@
 /**
  * MatchScoreboard.logic — logique pure du scoreboard, séparée du rendu.
  *
- * Extraite de MatchScoreboard.tsx pour respecter la limite de 500 lignes par
- * module (CLAUDE.md §14) et faciliter le test unitaire (cf. CLAUDE.md §17 :
- * SRP — un fichier = une responsabilité).
+ * Contrat : ces fonctions ne décident que des cases vertes et rouges par colonne
+ * (meilleure / pire valeur du lobby). Le MVP et le LVP ne se calculent pas ici :
+ * le serveur les désigne (`is_mvp` / `is_lvp` de chaque ligne).
  *
- * Contient uniquement des fonctions stateless :
+ * Fonctions stateless :
  *   - getExtremes        : min/max d'une colonne sur le lobby
  *   - cellState          : best/worst/neutral d'une cellule (gère `inverted`)
  *   - cellStyle          : style CSS d'une cellule selon son état
- *   - getMvpLvp          : sélection MVP/LVP au LOBBY (≥2 best / ≥2 worst)
  *   - formatRank/Score   : formatters communs au scoreboard
  *
  * Tests : MatchScoreboard.test.ts (tests unitaires sans rendu).
@@ -28,38 +27,9 @@ export interface ColDef {
 export type Extremes = { min: number | null; max: number | null }
 
 export function getExtremes(rows: MatchScoreboardRow[], key: keyof MatchScoreboardRow): Extremes {
-  return getExtremesFromValues(rows.map((r) => r[key] as number | null))
-}
-
-/**
- * min/max d'une série de valeurs (nulls ignorés). {null,null} si moins de 2
- * valeurs comparables. Sert aussi bien aux colonnes brutes (getExtremes) qu'à la
- * colonne de frags AJUSTÉE pour le départage MVP/LVP (voir mvpKills / getMvpLvp).
- */
-export function getExtremesFromValues(values: (number | null)[]): Extremes {
-  const vals = values.filter((v): v is number => v != null)
+  const vals = rows.map((r) => r[key] as number | null).filter((v): v is number => v != null)
   if (vals.length < 2) return { min: null, max: null }
   return { min: Math.min(...vals), max: Math.max(...vals) }
-}
-
-/** Clé de la colonne « Frags » — la seule dont la valeur de départage MVP/LVP est ajustée. */
-const KILLS_KEY: keyof MatchScoreboardRow = 'kills'
-
-/**
- * Frags retenus pour DÉPARTAGER le MVP/LVP : frags bruts moins les mécaniques de
- * kill exclues (assassinat, charge spartane / shoulder_bash, coup au sol /
- * ground_pound), qui ne reflètent pas la performance de tir. Retourne null si les
- * frags bruts sont absents. Borné à 0.
- *
- * N'affecte QUE la sélection MVP/LVP : la colonne Frags affichée et son highlight
- * best/worst gardent la valeur brute. Title-agnostic : ces champs sont nil hors
- * Halo 5 → aucun effet sur Infinite. Miroir de analysis.mvpKills côté back.
- */
-export function mvpKills(r: MatchScoreboardRow): number | null {
-  if (r.kills == null) return null
-  const excluded =
-    (r.assassination_kills ?? 0) + (r.shoulder_bash_kills ?? 0) + (r.ground_pound_kills ?? 0)
-  return Math.max(0, r.kills - excluded)
 }
 
 export type CellState = 'best' | 'worst' | 'neutral'
@@ -95,56 +65,6 @@ export function cellStyle(state: CellState, intensityPct: number = 28): React.CS
     color: tokenVar,
     fontWeight: state === 'best' ? 600 : 500,
   }
-}
-
-/**
- * MVP/LVP basé sur le nombre de cellules best/worst par joueur sur les
- * colonnes comparables (mock 4b). Seuil ≥2 best / ≥2 worst pour éviter les
- * faux positifs sur de petits scoreboards. Tie → premier du tri stable.
- *
- * Calculé sur l'ensemble du LOBBY (toutes équipes confondues, hors bots) —
- * le caller filtre les bots avant de passer `rows`. Un seul MVP + un seul
- * LVP par lobby (pas par équipe).
- */
-export function getMvpLvp(
-  rows: MatchScoreboardRow[],
-  cols: ColDef[],
-  extremesByKey: Record<string, Extremes>,
-): { mvp: string | null; lvp: string | null } {
-  if (rows.length < 2) return { mvp: null, lvp: null }
-  // Colonne Frags AJUSTÉE (hors assassinat / charge spartane / coup au sol) :
-  // recalcule ses propres extremes pour ne pas départager le MVP/LVP sur des
-  // kills « gratuits ». Les autres colonnes gardent leurs extremes bruts. Aucune
-  // incidence sur la valeur/highlight affichés (uniquement le comptage MVP/LVP).
-  const adjustedKills = rows.map(mvpKills)
-  const adjustedKillsExtremes = getExtremesFromValues(adjustedKills)
-  let mvpXuid: string | null = null
-  let mvpBest = 1
-  let lvpXuid: string | null = null
-  let lvpWorst = 1
-  for (let i = 0; i < rows.length; i += 1) {
-    const r = rows[i]
-    let best = 0
-    let worst = 0
-    for (const c of cols) {
-      const isKills = c.key === KILLS_KEY
-      const ex = isKills ? adjustedKillsExtremes : extremesByKey[String(c.key)]
-      if (!ex) continue
-      const value = isKills ? adjustedKills[i] : (r[c.key] as number | null)
-      const state = cellState(value, ex, c.inverted)
-      if (state === 'best') best += 1
-      else if (state === 'worst') worst += 1
-    }
-    if (best >= 2 && best > mvpBest) {
-      mvpBest = best
-      mvpXuid = r.xuid
-    }
-    if (worst >= 2 && worst > lvpWorst) {
-      lvpWorst = worst
-      lvpXuid = r.xuid
-    }
-  }
-  return { mvp: mvpXuid, lvp: lvpXuid }
 }
 
 export function formatRank(rank: number | null): string {

@@ -189,12 +189,12 @@ describe('MatchScoreboard — une carte grise par équipe', () => {
     }
   })
 
-  it('MVP et LVP restent posés sur la cellule du joueur', () => {
+  it('MVP et LVP restent posés sur la cellule du joueur désigné par le serveur', () => {
     renderScoreboard(
       <MatchScoreboard
         rows={[
-          makeRow({ xuid: 'a', gamertag: 'Haut', team_side: '0', kills: 20, deaths: 1, score: 3000 }),
-          makeRow({ xuid: 'b', gamertag: 'Bas', team_side: '1', kills: 1, deaths: 20, score: 10, outcome: 'loss' }),
+          makeRow({ xuid: 'a', gamertag: 'Haut', team_side: '0', kills: 20, deaths: 1, score: 3000, is_mvp: true }),
+          makeRow({ xuid: 'b', gamertag: 'Bas', team_side: '1', kills: 1, deaths: 20, score: 10, outcome: 'loss', is_lvp: true }),
         ]}
         t={MATCH_VIEW_TEXT.fr}
       />,
@@ -202,5 +202,54 @@ describe('MatchScoreboard — une carte grise par équipe', () => {
     const [carteHaut, carteBas] = screen.getAllByRole('region')
     expect(within(carteHaut).getByText('Haut').closest('td')?.getAttribute('style')).toContain('--ac-outcome-win')
     expect(within(carteBas).getByText('Bas').closest('td')?.getAttribute('style')).toContain('--ac-outcome-loss')
+  })
+
+  it('le badge suit is_mvp / is_lvp servis, pas le nombre de colonnes gagnées', () => {
+    // « Detail » gagne quatre colonnes (frags, passes, morts, dégâts) : un décompte
+    // par colonne le désignerait MVP. Le serveur pondère et désigne « Lourd »
+    // (meilleur score) ; « Mid » est LVP. Seul le serveur fait foi.
+    renderScoreboard(
+      <MatchScoreboard
+        rows={[
+          makeRow({ xuid: 'a', gamertag: 'Detail', team_side: '0', kills: 20, assists: 10, deaths: 1, damage_dealt: 5000, score: 100 }),
+          makeRow({ xuid: 'b', gamertag: 'Lourd', team_side: '0', kills: 5, assists: 2, deaths: 5, damage_dealt: 1000, score: 900, is_mvp: true }),
+          makeRow({ xuid: 'c', gamertag: 'Mid', team_side: '0', kills: 10, assists: 5, deaths: 8, damage_dealt: 2000, score: 500, is_lvp: true }),
+        ]}
+        t={MATCH_VIEW_TEXT.fr}
+      />,
+    )
+    const cellule = (nom: string) => screen.getByText(nom).closest('td') as HTMLElement
+    expect(cellule('Lourd')).toHaveTextContent('MVP')
+    expect(cellule('Lourd')).not.toHaveTextContent('LVP')
+    expect(cellule('Mid')).toHaveTextContent('LVP')
+    expect(cellule('Detail')).not.toHaveTextContent(/MVP|LVP/)
+    expect(cellule('Detail').getAttribute('style') ?? '').not.toContain('inset')
+  })
+
+  it('sans is_mvp / is_lvp servis, aucun badge et aucun recalcul dans le navigateur', () => {
+    renderScoreboard(
+      <MatchScoreboard
+        rows={[
+          makeRow({ xuid: 'a', gamertag: 'Haut', team_side: '0', kills: 20, assists: 10, deaths: 1, damage_dealt: 5000 }),
+          makeRow({ xuid: 'b', gamertag: 'Bas', team_side: '1', kills: 1, assists: 0, deaths: 20, damage_dealt: 100, outcome: 'loss' }),
+        ]}
+        t={MATCH_VIEW_TEXT.fr}
+      />,
+    )
+    expect(screen.queryByText('MVP')).toBeNull()
+    expect(screen.queryByText('LVP')).toBeNull()
+  })
+
+  it('un bot n’affiche jamais de badge, même servi', () => {
+    renderScoreboard(
+      <MatchScoreboard
+        rows={[
+          makeRow({ xuid: 'a', gamertag: 'Humain', team_side: '0' }),
+          makeRow({ xuid: 'bid(1)', gamertag: 'Robot', team_side: '0', is_bot: true, is_mvp: true }),
+        ]}
+        t={MATCH_VIEW_TEXT.fr}
+      />,
+    )
+    expect(screen.queryByText('MVP')).toBeNull()
   })
 })

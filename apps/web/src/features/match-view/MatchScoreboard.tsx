@@ -2,6 +2,12 @@
 /**
  * MatchScoreboard — tableau de score du match.
  *
+ * MVP et LVP : un seul de chaque par match, désignés par le serveur
+ * (`is_mvp` / `is_lvp` de chaque ligne, calcul pondéré de `analysis.ComputeMVPLVP`).
+ * Une ligne sans ces champs ne porte pas de badge ; le navigateur ne recalcule rien.
+ * Les cases vertes et rouges par colonne (meilleure / pire valeur du lobby) restent
+ * calculées ici : elles ne désignent pas le MVP.
+ *
  * Ordre des colonnes : Joueur · Rang · Score · Frags · Morts · Assist. · FDA
  *   · Outil de destr. · Folie meurt. · Tirs à la Tête · Frags parfaits
  *   · Tirs · Tirs au but · Précision · Corps à corps · Armes lourdes
@@ -48,7 +54,6 @@ import {
   cellState,
   cellStyle,
   getExtremes,
-  getMvpLvp,
   type CellState,
   type ColDef,
   type Extremes,
@@ -173,17 +178,12 @@ export function MatchScoreboard({ rows, killerVictim, citations, header, rank, t
     () => rows.find((r) => r.is_me)?.team_side ?? null,
     [rows],
   )
-  // Best/worst + MVP/LVP calculés au niveau LOBBY (toutes équipes confondues),
-  // pas par équipe. Bots exclus (un bot avec le plus de kills ne doit pas
-  // voler le badge MVP). Le résultat est partagé par tous les TeamScoreboard.
+  // Best/worst calculés au niveau LOBBY (toutes équipes confondues), pas par
+  // équipe, bots exclus. Partagés par tous les TeamScoreboard.
   const humanRows = useMemo(() => rows.filter((r) => !r.is_bot), [rows])
   const extremesByKey = useMemo(
     () => Object.fromEntries(highlightCols.map((c) => [String(c.key), getExtremes(humanRows, c.key)])),
     [humanRows, highlightCols],
-  )
-  const { mvp: mvpXuid, lvp: lvpXuid } = useMemo(
-    () => getMvpLvp(humanRows, highlightCols, extremesByKey),
-    [humanRows, highlightCols, extremesByKey],
   )
 
   // Masquage data-driven des colonnes : une colonne statistique dont AUCUNE
@@ -245,8 +245,6 @@ export function MatchScoreboard({ rows, killerVictim, citations, header, rank, t
           presentKeys={presentKeys}
           playerColWidth={playerColWidth}
           extremesByKey={extremesByKey}
-          mvpXuid={mvpXuid}
-          lvpXuid={lvpXuid}
           expandedXuid={expandedXuid}
           onToggleExpand={(xuid) => setExpandedXuid((cur) => (cur === xuid ? null : xuid))}
           onPlayerClick={(gt, e) => goToExplorer(gt, e)}
@@ -280,9 +278,6 @@ interface TeamScoreboardProps {
   playerColWidth: string
   /** Extremes (min/max) par colonne, calculés au niveau LOBBY (toutes équipes). */
   extremesByKey: Record<string, Extremes>
-  /** MVP/LVP du LOBBY (un seul de chaque, partagé par tous les TeamScoreboard). */
-  mvpXuid: string | null
-  lvpXuid: string | null
   expandedXuid: string | null
   onToggleExpand: (xuid: string) => void
   onPlayerClick: (gamertag: string, e: React.MouseEvent) => void
@@ -303,8 +298,6 @@ function TeamScoreboard({
   presentKeys,
   playerColWidth,
   extremesByKey,
-  mvpXuid: mvp,
-  lvpXuid: lvp,
   expandedXuid,
   onToggleExpand,
   onPlayerClick,
@@ -333,11 +326,11 @@ function TeamScoreboard({
         return {
           ...r,
           _cellStates: states,
-          _isMvp: !r.is_bot && r.xuid === mvp,
-          _isLvp: !r.is_bot && r.xuid === lvp,
+          _isMvp: !r.is_bot && r.is_mvp === true,
+          _isLvp: !r.is_bot && r.is_lvp === true,
         }
       }),
-    [rows, highlightCols, extremesByKey, mvp, lvp],
+    [rows, highlightCols, extremesByKey],
   )
 
   const isRanked = !!header?.is_ranked
