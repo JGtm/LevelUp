@@ -176,4 +176,10 @@ connaître les auteurs du profil ; test Go du MVP pondéré qui passait par une 
 Jalon 2 : maquette MVP v5 validée, code reporté après la 8.3.0 (M7, backlog). Restent au user : la capture du fil
 (C1), la régénération des deux clips, les vérifications à l'écran, `main`.
 
+CI de `release/v8.3.0` (01/12) : première poussée (`fd593222bf`) rouge sur deux lints que les gates d'intégration ne
+lançaient pas (ESLint `max-lines` sur `apps/web/src/test/handlers.ts`, `gocyclo` sur `electGameComponent`) ; corrigés
+sans changement de comportement (`c7e328613c`), CI verte (run 46760751678). Leçon : le gate d'intégration d'une piste
+web lance aussi ESLint sur les fichiers touchés et les fichiers de test partagés ; une piste Go lance golangci-lint sur
+ses paquets.
+
 ## Découvertes
