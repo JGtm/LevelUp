@@ -12,7 +12,8 @@ Colonnes, par composante (0:a:1 est la première piste après le mix complet 0:a
 - Niveau : 90e centile de l'enveloppe RMS par trame de 100 ms, en dB. Active = niveau au-dessus de -70 dB.
 - Silence : part de trames plus de 25 dB sous le niveau fort de la composante elle-même (relative à sa propre piste).
 - Jeu avant : composante élue par la règle d'avant (la plus continue d'après Silence). Jeu après : règle de D-6 (candidates =
-  Active et Part >= 0,05 ; parmi elles la plus continue ; titre de piste prioritaire). « - » : le mix complet n'est pas
+  Active, Part >= 0,05 et niveau à au plus 30 dB sous la composante la plus forte du clip ; parmi elles la plus continue ;
+  titre de piste prioritaire). « - » : le mix complet n'est pas
   détecté, l'élection ne sert pas.
 
 ## Tableau
@@ -112,3 +113,7 @@ Colonnes, par composante (0:a:1 est la première piste après le mix complet 0:a
   une série quasi constante absorbe le niveau moyen du mix : la part seule ne suffit pas, d'où le filtre Active.
 - Point fragile : la piste 3 du clip 27 est à -71,0 dB contre un seuil d'activité à -70 dB (1 dB de marge). Le seuil n'a pas été
   touché (il décide aussi de la détection du mix complet).
+- Garde de niveau relatif (ajout) : écart entre le niveau fort de chaque composante et celui de la plus forte du clip, sur les
+  clips où le mix complet est détecté. Composantes retenues comme jeu : de 0 à 20,7 dB sous la plus forte (clip 25 : 20,7 dB ;
+  clip 26 : 15,4 dB). Pistes muettes ou quasi muettes : de 51,5 dB (clip 27) à 80 dB. La borne est à 30 dB. Relancé sur les 27
+  sources après l'ajout : la liste des clips dont l'élection change reste les clips 16 et 27.
