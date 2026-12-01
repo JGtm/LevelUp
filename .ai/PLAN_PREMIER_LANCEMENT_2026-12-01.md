@@ -4,7 +4,7 @@ Branche : `feat/premier-lancement`, tirée de `release/v8.3.0` (6585d93fbf), wor
 `Downloads/Scripts/LevelUp-wt-premier-lancement`. Intégration : fusion locale dans `release/v8.3.0`.
 `main` reste un geste de l'utilisateur.
 Contrat d'exécution : skills `plan-execution` et `levelup-plan`.
-Statut : étapes 0 et 1 closes le 2026-12-01 (piste A : 5c8669e5d5, b0f22fb159) ; plan v3, accordé par l'utilisateur le 2026-12-01 (D-12, D-13 validés ; écran de profondeur
+Statut : étapes 0, 1 et 2 closes, étape 3 jusqu'à 3.5 le 2026-12-01 ; revue Fable : 0 P0, 1 P1 (D-16), 3 P2 et 1 écart de seuil corrigés, plus C6 (message d'échec de la langue) et C7 (avertissement de lint) ; étapes 0 et 1 closes le 2026-12-01 (piste A : 5c8669e5d5, b0f22fb159) ; plan v3, accordé par l'utilisateur le 2026-12-01 (D-12, D-13 validés ; écran de profondeur
 d'historique ajouté, D-15). Aucun code modifié.
 
 ## Objectif
@@ -227,36 +227,36 @@ git diff --stat -- api/openapi.yaml   # vide, sauf si 1.3 est fait (alors seul l
 Témoins capturés avant tout changement : sorties de `npx vitest run src/features/setup
 src/features/settings/AccessibilityTab.test.tsx src/components/shell --maxWorkers=2`.
 
-- [ ] 2.1 Extraire `PaletteOption`, `ColorSwatch`, `OutlineColorPicker` vers
+- [x] 2.1 Extraire `PaletteOption`, `ColorSwatch`, `OutlineColorPicker` vers
   `features/settings/appearance/`. Témoin : `AccessibilityTab.test.tsx` vert sans modification.
-- [ ] 2.2 `setupRouting.ts` : `canEditSettings` dans `SetupAudience` (et à l'appel de `__root.tsx`),
+- [x] 2.2 `setupRouting.ts` : `canEditSettings` dans `SetupAudience` (et à l'appel de `__root.tsx`),
   `__root.tsx` affiche l'assistant sans le shell tant que `personalisationPending` (lignes 287-310),
   `canSetInstanceSettings` (D-5), `localeStorage` (D-3), étape `personalisation` et règle de sortie
   (D-10, D-12) ; tests dans `setupRouting.test.ts`.
-- [ ] 2.3 `stores/setupFlowStore.ts` : brouillon du profil (gamertag, titres, nombres) et étape locale
+- [x] 2.3 `stores/setupFlowStore.ts` : brouillon du profil (gamertag, titres, nombres) et étape locale
   `history_depth` ; drapeau `personalisationPending` (posé après création, retiré par « Ouvrir
   l'application ») ; tout inclus dans `reset`.
-- [ ] 2.4 `features/setup/queries.ts` : mutation `useSetAccountLocale` (`POST /session/context
+- [x] 2.4 `features/setup/queries.ts` : mutation `useSetAccountLocale` (`POST /session/context
   {locale}`, puis `setLocale` et invalidation au succès ; échec journalisé, l'assistant n'est pas bloqué).
-- [ ] 2.5 `features/setup/SetupLanguageSwitch.tsx` dans l'en-tête de `SetupPage` (D-2, D-3). Tests :
+- [x] 2.5 `features/setup/SetupLanguageSwitch.tsx` dans l'en-tête de `SetupPage` (D-2, D-3). Tests :
   bonne voie selon l'audience (réglage d'instance, compte, aucune).
-- [ ] 2.6 Archive des films : retirée de `device_code`, ajoutée à `StepPlayer` sous le choix des titres,
+- [x] 2.6 Archive des films : retirée de `device_code`, ajoutée à `StepPlayer` sous le choix des titres,
   gardée par `canSetInstanceSettings`. Tests : visible pour l'installateur, absente pour un invité.
-- [ ] 2.6b `features/setup/StepHistoryDepth.tsx` (D-15) : un `HistoryLimitField` par titre choisi,
+- [x] 2.6b `features/setup/StepHistoryDepth.tsx` (D-15) : un `HistoryLimitField` par titre choisi,
   validation par `limitFromDraft` avant tout envoi, « Retour » et « Continuer » ; `StepPlayer` ne crée
   plus le profil lui-même et confie gamertag, titres et nombres au `setupFlowStore` ; création puis
   limite envoyée dans la requête de création (champ `history_limit` de 1.3) ; `personalisationPending` posé au succès. Tests :
   saisie refusée sans envoi, limite présente dans la requête de création, retour sans perte, échec de
   création affiché sans quitter l'écran.
-- [ ] 2.7 `PoolSharingChoice.tsx` (D-8) et `PoolSharingBanner` qui l'utilise. Tests : aucun bouton
+- [x] 2.7 `PoolSharingChoice.tsx` (D-8) et `PoolSharingBanner` qui l'utilise. Tests : aucun bouton
   présélectionné si `undecided`, mutation existante appelée, état en ligne affiché, bandeau inchangé à
   l'écran (son test existant vert).
-- [ ] 2.8 `features/setup/TeamColorPreview.tsx` (D-7).
-- [ ] 2.9 `features/setup/StepPersonalisation.tsx` : progression (D-13), « Affichage » (D-6), partage
+- [x] 2.8 `features/setup/TeamColorPreview.tsx` (D-7).
+- [x] 2.9 `features/setup/StepPersonalisation.tsx` : progression (D-13), « Affichage » (D-6), partage
   (D-8), « Ouvrir l'application ». Rendu par `SetupPage` à l'étape `personalisation`.
-- [ ] 2.10 Textes D-11 dans `common.toml`, puis `node apps/web/scripts/build_i18n_manifests.mjs`
+- [x] 2.10 Textes D-11 dans `common.toml`, puis `node apps/web/scripts/build_i18n_manifests.mjs`
   (fichiers générés versionnés).
-- [ ] 2.11 Test témoin de 0.1 passé au vert (l'assistant reste sur « Personnalisation » après la
+- [x] 2.11 Test témoin de 0.1 passé au vert (l'assistant reste sur « Personnalisation » après la
   création du profil) ; test de D-10 (une invalidation du bootstrap ne fait pas quitter l'assistant).
 
 Gate (agent) :
@@ -272,21 +272,21 @@ Aucun processus vitest ne survit à l'agent.
 
 ## Étape 3 — intégration (pilote) et revue finale (Fable)
 
-- [ ] 3.1 Fusionner les branches A et B dans `feat/premier-lancement` après vérification de la tête de
+- [x] 3.1 Fusionner les branches A et B dans `feat/premier-lancement` après vérification de la tête de
   chaque worktree ; supprimer les branches d'agent intégrées.
-- [ ] 3.2 Gates du pilote : `npx vitest run --maxWorkers=4` (suite complète, une fois), purge de
+- [x] 3.2 Gates du pilote : `npx vitest run --maxWorkers=4` (suite complète, une fois), purge de
   `node_modules\.tmp` puis `npm run typecheck`, `npm run lint`, `node tools/lint-cross-feature-imports.mjs`,
   `cd apps/go-api ; go test ./...`. Lire la sortie entière.
-- [ ] 3.3 Revue adversariale du diff cumulé (skills `adversarial-review` et `levelup-revue`), Fable, une
+- [x] 3.3 Revue adversariale du diff cumulé (skills `adversarial-review` et `levelup-revue`), Fable, une
   ronde. P0 et P1 corrigés et rejoués comme du code neuf ; P2 au backlog.
-- [ ] 3.4 Contrôle à l'écran par le pilote sur un serveur lancé sur une COPIE des données, chemins des
+- [x] 3.4 (fait sur serveur isolé à dossier de données vide, pas sur une copie : seul l'écran de connexion est atteignable sans vraie connexion Xbox ; langue FR / EN appliquée et rangée ; écrans suivants couverts par les tests et par les lignes `premier-lancement-*` des vérifications) Contrôle à l'écran par le pilote sur un serveur lancé sur une COPIE des données, chemins des
   réglages neutralisés avant le lancement (archive des films, médias), sans code d'appareil ni vrai
   compte : en-tête avec langue, écran du profil avec archive, « Personnalisation » ; captures.
-- [ ] 3.5 Entrée `.ai/thought_log.md`, ligne de D-4 et des Découvertes dans `.ai/BACKLOG.md`, statut
+- [x] 3.5 Entrée `.ai/thought_log.md`, ligne de D-4 et des Découvertes dans `.ai/BACKLOG.md`, statut
   de chaque item de ce plan ; commit sur `feat/premier-lancement`.
 - [ ] 3.6 Fusion dans `release/v8.3.0`, poussée, lecture de la CI
   (`gh run list --branch release/v8.3.0 --workflow CI --limit 1`).
-- [ ] 3.7 Lignes dans l'artefact des vérifications (collection `verifs`) : premier lancement réel du
+- [x] 3.7 Lignes dans l'artefact des vérifications (collection `verifs`) : premier lancement réel du
   bureau ; compte invité neuf sur le site.
 - [ ] 3.8 Nettoyage : `powershell -File scripts/disk-hygiene.ps1 -Lot premierlancement -Apply`,
   worktrees d'agent retirés (aucune jonction dedans).

@@ -645,3 +645,15 @@ section : à la reprise, relire les décisions datées du 2026-11-22 de `config/
 - **Baisse acceptée du BR75** (user, 2026-11-22 : « Oui on accepte, j'ai un autre chantier à prévoir avec des idées pour la précision ») : deux joueurs de moins à 10 % de l'API après la règle du numéro de tir en retard.
 - **Ancienne précision par film retirée de LevelUp** avec la montée du décodeur v1.5.0 : la table `match_weapon_hit_distance` restait au schéma sans écrivain ni lecteur. **Mis à jour le 2026-11-30** (plan du 29 novembre, G.3) : la migration `shared_drop_match_weapon_hit_distance_v1` la retire quand elle est vide (gardée avec un avertissement sinon) ; ce chantier ne la réemploie pas sans la recréer.
 - **Bilan des tirs par joueur après la régénération (2026-11-24)** : il se rapproche de l'API sur 250 films, mais s'en éloigne de plus de 50 tirs sur 151 films, parfois en passant sous l'API (trop haut en 1.10, trop bas en 1.11 et en Super Fiesta : hypothèse, estimation par la couverture des messages, non vérifiée). Pour reprendre : comparer `shotStats.coverage` à la part de messages non lus sur les dix pires films. Pièce : `.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md`, section 3.1 point 4. Priorité moyenne.
+
+## Premier lancement (2026-12-01, plan PLAN_PREMIER_LANCEMENT_2026-12-01)
+
+- Page de connexion du site : pas de choix de langue avant tout compte (D-4) ; le lien /en/ reste le seul moyen.
+- L'ancien écran « synchronisation initiale » de l'assistant (`features/setup/StepInitialSync.tsx`) n'est plus atteint : à supprimer ou à rebrancher.
+- Deux jeux choisis : le cycle lancé à la première création peut ne pas voir le second profil, et la seconde création ne relance rien (`auth_completion.go:176`).
+- `activeSyncJobId` du bootstrap n'a aucun écrivain serveur.
+- Registres mêlés : textes d'Accessibilité au vouvoiement, partage du jeton et connexion Microsoft au tutoiement (« Rends-toi … et entrez »).
+- Écran du profil : « Un profil local sera créé » décrit maintenant l'écran suivant.
+- `usePlayerSyncStatus` vit dans `features/home` et sert aussi l'assistant (exception de lint datée) : à déplacer sous `_shared`.
+- Test `SettingsPage.test.tsx` « appelle la mutation immédiatement lors du changement de langue » : ne vérifie rien (ternaire toujours vrai).
+- `TestProviders` (`test/render-utils.tsx`) recrée un `QueryClient` à chaque rendu.
