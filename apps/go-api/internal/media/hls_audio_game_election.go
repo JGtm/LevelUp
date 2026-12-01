@@ -42,18 +42,56 @@ const gameMaxLevelGapDB = 30.0
 // dec porte Shares, Active et P90 (indexés par composante) ; silence[j] est le taux de
 // silence de la composante j. Hypothèse : au moins une composante.
 func electGameComponent(titles []string, dec fullMixDecision, silence []float64) int {
+	if j := gameComponentByTitle(titles); j >= 0 {
+		return j + 1
+	}
+	candidates := gameCandidates(dec, len(silence))
+	first, best, second := mostContinuous(candidates, silence)
+	switch {
+	case best < 0:
+		return 1
+	case second >= 0 && silence[second]-silence[best] < gameClassifyMarginRatio:
+		return first + 1
+	default:
+		return best + 1
+	}
+}
+
+// gameComponentByTitle retourne l'index (0-based) de la première composante dont le
+// titre de piste désigne le jeu, -1 sinon. Pur.
+func gameComponentByTitle(titles []string) int {
 	for j, title := range titles {
 		if titleIsGame(title) {
-			return j + 1
+			return j
 		}
 	}
+	return -1
+}
+
+// gameCandidates retourne, dans l'ordre des composantes, les index des composantes
+// actives dont la part du mix atteint gameMinMixShare et dont le niveau fort est à au
+// plus gameMaxLevelGapDB sous la plus forte. n est le nombre de composantes mesurées en
+// silence ; un index absent d'une des séries de dec n'est jamais candidat. Pur.
+func gameCandidates(dec fullMixDecision, n int) []int {
 	loudest := loudestLevelDB(dec.P90)
-	first, best, second := -1, -1, -1
-	for j := range silence {
-		if j >= len(dec.Shares) || j >= len(dec.Active) || j >= len(dec.P90) ||
-			!dec.Active[j] || dec.Shares[j] < gameMinMixShare || loudest-dec.P90[j] > gameMaxLevelGapDB {
+	var out []int
+	for j := 0; j < n; j++ {
+		if j >= len(dec.Shares) || j >= len(dec.Active) || j >= len(dec.P90) {
 			continue
 		}
+		if dec.Active[j] && dec.Shares[j] >= gameMinMixShare && loudest-dec.P90[j] <= gameMaxLevelGapDB {
+			out = append(out, j)
+		}
+	}
+	return out
+}
+
+// mostContinuous retourne la première candidate, la plus continue (taux de silence le
+// plus bas, la première en cas d'égalité stricte) et la seconde plus continue ; -1 pour
+// chacune quand elle n'existe pas. Pur.
+func mostContinuous(candidates []int, silence []float64) (first, best, second int) {
+	first, best, second = -1, -1, -1
+	for _, j := range candidates {
 		if first < 0 {
 			first = j
 		}
@@ -64,14 +102,7 @@ func electGameComponent(titles []string, dec fullMixDecision, silence []float64)
 			second = j
 		}
 	}
-	switch {
-	case best < 0:
-		return 1
-	case second >= 0 && silence[second]-silence[best] < gameClassifyMarginRatio:
-		return first + 1
-	default:
-		return best + 1
-	}
+	return first, best, second
 }
 
 // loudestLevelDB retourne le plus fort niveau de la série (rmsFloorDB si vide). Pur.
