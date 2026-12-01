@@ -265,6 +265,7 @@ desktop-build:
 desktop-test:
 	cd apps/desktop/src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
 	cd apps/desktop/testdata/fake-sidecar && GOWORK=off go vet ./... && GOWORK=off go test -count=1 ./...
+	node --test apps/desktop/scripts/smoke-3d.test.mjs
 
 ## Coquille desktop en developpement : compile le serveur, lance `tauri dev` sur la racine du
 ## depot et sur %LOCALAPPDATA%\LevelUp-dev (jamais les donnees de l application installee).
