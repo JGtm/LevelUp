@@ -7,11 +7,10 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { PageAction3dInputs } from '@jgtm/infinite-theater-3d-scene'
-
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 
 import type { Replay3dPreparation } from './useReplay3dPreparation'
+import type { PageAction } from './scene3dAction'
 import { useReplay3dLayer, type Replay3dLayerInput } from './useReplay3dLayer'
 
 const dimension = vi.hoisted(() => ({ value: { available: true, value: '3d' as '2d' | '3d', onChange: () => {} } }))
@@ -23,7 +22,7 @@ vi.mock('./useReplay3dPreparation', () => ({ useReplay3dPreparation: () => prep.
 const player = (xuid: string): ReplayPlayer => ({ xuid, lives: [] }) as unknown as ReplayPlayer
 const [A, B, C] = [player('x-a'), player('x-b'), player('x-c')]
 const DOC = { matchId: 'm' } as unknown as NonNullable<Replay3dPreparation['document']>
-const ACTION = {} as PageAction3dInputs
+const ACTION = { shotFx: [] } as unknown as PageAction
 const NOT_READY = { standard: { state: 'absent' }, high: { state: 'absent' } } as Replay3dPreparation['state']
 
 function preparation(over: Partial<Replay3dPreparation> = {}): Replay3dPreparation {
@@ -68,8 +67,8 @@ describe('useReplay3dLayer', () => {
       locale: 'en', minimap: false, solo: [], hidden: [], highlighted: [],
     })
     expect(host?.frameRef).toBe(frameRef)
-    expect(host?.doc).toBe(DOC)
-    expect(host?.action).toBe(ACTION)
+    expect(host?.document).toBe(DOC)
+    expect(host?.action).toMatchObject({ shotFx: [] })
     expect(result.current.minimap).toBe(true)
   })
 

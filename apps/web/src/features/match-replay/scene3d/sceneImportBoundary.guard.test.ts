@@ -9,8 +9,8 @@
  *
  * LA RÈGLE : aucun fichier de `src/`, hors `SceneMount.tsx`, n'importe le paquet ni sa feuille de style
  * à l'exécution (`import … from`, `import()`, `require`). Un `import type` est effacé à la compilation et
- * reste permis : il ne charge rien. La déclaration de types du paquet (`sceneModule.d.ts`) n'est pas un
- * import.
+ * reste permis : il ne charge rien. Les types viennent de la déclaration que livre le paquet
+ * (`scene3d.d.ts`) : aucune déclaration écrite à la main (`sceneContract.guard.test.ts`).
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'

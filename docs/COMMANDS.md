@@ -1750,7 +1750,8 @@ fork commit to take, on its `integration/levelup` branch.
 
 1. **On the fork.** `go test ./theater -run TestContract -count=1`; then, in `web/`,
    `npm run test:run -- src/embed` and `npm run build:embed` (output in `web/dist-embed/`). Pack a `package/`
-   folder holding `scene3d.js`, `scene3d.css`, `assets/basis_transcoder.js`, `assets/basis_transcoder.wasm`,
+   folder holding `scene3d.js`, `scene3d.css`, `scene3d.d.ts` (the types, one file with no import, named by the
+   `types` field of `package.json`), `assets/basis_transcoder.js`, `assets/basis_transcoder.wasm`,
    `README.md`, `LICENSE` and a `package.json` whose `version` is `0.0.0-integration.<short>` and whose
    `sourceCommit` is the full commit, with `tar czf infinite-theater-3d-scene-0.0.0-integration.<short>.tgz
    package`. Publish a GitHub pre-release `scene-<short>` on `JGtm/installation-08` with that file as its
@@ -1768,7 +1769,8 @@ fork commit to take, on its `integration/levelup` branch.
 4. **Gates.** From `apps/go-api`: `go build ./cmd/server` and `go build -tags=scene3d ./cmd/server`
    (`go list -deps ./cmd/server | grep -c infinite-theater-3d` is 0 without the tag), then
    `go test -tags=scene3d ./internal/scene3d/... ./internal/service/replay3d/...`, `make go-api-test` and
-   `make go-api-lint`. From `apps/web`: `npx vitest run src/features/match-replay`. Then one screen-check line
+   `make go-api-lint`. From `apps/web`: `npx tsc -b` (the compiler checks LevelUp's adaptation of the scene's inputs
+   against the types the package ships) and `npx vitest run src/features/match-replay`. Then one screen-check line
    (`verifs`) named "scene after bump".
 5. **When the contributor merges the facade** into their repository (ADR 0051): remove the `replace`, require the
    contributor's tagged version, and replay steps 2 and 4. If they never merge, the fork stays the source and

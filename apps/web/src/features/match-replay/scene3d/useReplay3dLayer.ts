@@ -4,8 +4,9 @@
  *
  * Il tient le choix 2D / 3D (`useReplayDimension`), la préparation du match (`useReplay3dPreparation`), la caméra
  * de la scène (première personne, troisième personne, libre, vue du dessus), et fabrique l'objet que la scène reçoit
- * de la page (`SceneHost`) : le document complet, l'horloge de la page (`frameRef`), le joueur suivi, la langue,
- * l'action déjà calculée pour la 2D, et les listes « Seul », « Masquer » et « contour renforcé » (`scene3dHostLogic`).
+ * de la page (`SceneHost`) : le document du bureau EXACTEMENT comme le serveur le sert (la scène le prépare elle-même,
+ * l'hôte n'en copie rien), l'horloge de la page (`frameRef`), le joueur suivi, la langue, l'action déjà calculée pour la 2D
+ * (les tirs datés par ce document, `sceneActionOf`), et les listes « Seul », « Masquer » et « contour renforcé » (`scene3dHostLogic`).
  *
  * LA MINI-CARTE EST LA VUE 2D DE LEVELUP (D-34) : la toile 2D, réduite dans un coin de la vue 3D, sur la même
  * horloge ; celle de la scène est éteinte (`minimap: false`). Elle ne se réduit que lorsque la scène est à l'écran ;
@@ -17,7 +18,7 @@
  */
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
 
-import type { CameraMode3d, PageAction3dInputs, SceneHandle, SceneHost, SceneView3d } from '@jgtm/infinite-theater-3d-scene'
+import type { CameraMode3d, SceneHandle, SceneHost, SceneView3d } from '@jgtm/infinite-theater-3d-scene'
 
 import { scene3dServerBase } from '@/lib/api/scene3d'
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
@@ -29,6 +30,7 @@ import type { HiddenPlayers, PlayerFocus } from '../model/playerPanelLogic'
 import type { ReplayWindowBounds } from '../model/replayWindow'
 import { setDimensionOpening, useDimensionOpening } from '../settings/dimensionOpening'
 import { useReplayDimension, type ReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
+import { sceneActionOf, type PageAction } from './scene3dAction'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
 import type { SceneQuality, StageView } from './scene3dStageLogic'
 import { useReplay3dPreparation, type Replay3dCommands } from './useReplay3dPreparation'
@@ -40,7 +42,7 @@ export interface Replay3dLayerInput {
   frameRef: RefObject<number>
   locale: ReplayLocale
   /** L'action que la 2D a déjà calculée (`useScene3dAction`). */
-  action: PageAction3dInputs
+  action: PageAction
   playWindow: ReplayWindowBounds | null
   players: readonly ReplayPlayer[]
   /** Le joueur regardé par la page (point de vue) ; `null` : celui de la page. */
@@ -128,17 +130,18 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const highReady = prep.state?.high.state === 'ready'
   const quality: SceneQuality = highReady && (chosenQuality === 'high' || !standardReady) ? 'high' : 'standard'
   const view: SceneView3d = top ? 'top' : '3d'
-  const doc = prep.document
+  const served = prep.document
+  const sceneAction = useMemo(() => (served ? sceneActionOf(action, served) : null), [action, served])
   const host = useMemo<SceneHost | null>(
     () =>
-      doc
+      served && sceneAction
         ? {
-            serverBase: scene3dServerBase(), matchId, doc, frameRef: frameRef as { current: number }, followedXuid,
-            cameraMode: mode, view, quality, locale, action, playWindow,
+            serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
+            cameraMode: mode, view, quality, locale, action: sceneAction, playWindow,
             solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: false,
           }
         : null,
-    [doc, matchId, frameRef, followedXuid, mode, view, quality, locale, action, playWindow, lists],
+    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists],
   )
 
   const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view

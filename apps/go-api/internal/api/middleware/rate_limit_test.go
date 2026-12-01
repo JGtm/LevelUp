@@ -259,3 +259,47 @@ func TestRateLimitMiddleware_429NotCountedWhenExempt(t *testing.T) {
 		t.Errorf("compteur 429 = +%d sur des chemins exemptés, attendu 0", delta)
 	}
 }
+
+// TestRateLimitMiddleware_Scene3DReads : les lectures (GET, HEAD) de la scène du rejeu 3D ne
+// consomment pas le bucket (une rafale de fichiers locaux d'une seule page) ; les écritures, un
+// chemin ambigu et un préfixe voisin restent limités.
+func TestRateLimitMiddleware_Scene3DReads(t *testing.T) {
+	const limit = 50
+	cases := []struct {
+		name   string
+		method string
+		path   string
+		exempt bool
+	}{
+		{"GET api", http.MethodGet, "/api/v1/scene3d/api/matches/m1/mesh/state", true},
+		{"GET static", http.MethodGet, "/api/v1/scene3d/static/first-person/texture-1.ktx2", true},
+		{"HEAD", http.MethodHead, "/api/v1/scene3d/static/weapons/fx-1.png", true},
+		{"PUT bvh", http.MethodPut, "/api/v1/scene3d/api/matches/m1/bvh", false},
+		{"POST", http.MethodPost, "/api/v1/scene3d/api/matches/m1/build", false},
+		{"GET ambigu", http.MethodGet, "/api/v1/scene3d/static/../../players/x", false},
+		{"GET prefixe voisin", http.MethodGet, "/api/v1/scene3dx/api/matches", false},
+	}
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			handler := middleware.RateLimit(false, limit)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			}))
+			rejected := 0
+			for n := 0; n < limit+20; n++ {
+				req := httptest.NewRequest(tc.method, tc.path, nil)
+				req.RemoteAddr = "10.1.0." + string(rune('1'+i)) + ":12345"
+				w := httptest.NewRecorder()
+				handler.ServeHTTP(w, req)
+				if w.Code == http.StatusTooManyRequests {
+					rejected++
+				}
+			}
+			if tc.exempt && rejected != 0 {
+				t.Errorf("%s %s : %d refus 429, attendu 0 (lecture de la scène exemptée)", tc.method, tc.path, rejected)
+			}
+			if !tc.exempt && rejected == 0 {
+				t.Errorf("%s %s : aucun 429, attendu une limitation", tc.method, tc.path)
+			}
+		})
+	}
+}
