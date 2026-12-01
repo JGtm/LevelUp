@@ -15,10 +15,17 @@
          (http://127.0.0.1:<port de l'application>), navigue vers
          <origine>/<Lang>/t/<Title>/players/<Player>/matches/<MatchId>/replay?view=3d et suit l'attribut
          data-it3d-scene-load de la racine du document jusqu'a `ready`, `error*` ou le delai ;
-      3. verdict. ECHEC si l'etat final n'est pas `ready`, ou si une exception (Runtime.exceptionThrown) ou un
-         console.error est survenu. Les reponses HTTP >= 400 et les echecs reseau sont listes en AVERTISSEMENT
+      3. une fois la scene `ready`, la sonde REGARDE la lecture avant tout verdict : clic CDP sur le bouton de
+         lecture du lecteur (trouve par son nom accessible, comme le ferait l'utilisateur ; pas de clic si la lecture
+         automatique l'a deja lancee), a la vitesse courante, pendant -PlaySec secondes. Capture de la fenetre
+         (Page.captureScreenshot, PNG) au depart puis toutes les -ShotEverySec secondes, ecrites dans -OutDir
+         (t00.png, t03.png...) ; le dossier est affiche a la fin. L'horloge du lecteur ("0:03 / 7:44") doit avancer ;
+         une image de la scene identique a l'octet pres sur toutes les captures la dit figee ;
+      4. verdict. ECHEC si l'etat final n'est pas `ready`, si l'horloge du rejeu n'avance pas ou si la scene est
+         figee, ou si une exception (Runtime.exceptionThrown) ou un console.error est survenu (au chargement ou a la
+         lecture). Les reponses HTTP >= 400 et les echecs reseau sont listes en AVERTISSEMENT
          (il y en a de connus : polices du HUD absentes), bloquants avec -StrictNetwork ;
-      4. fermeture de l'application dans tous les cas : le processus de la coquille levelup-desktop est arrete
+      5. fermeture de l'application dans tous les cas : le processus de la coquille levelup-desktop est arrete
          (fermer la fenetre la cacherait seulement : reglage "fermer dans la zone de notification"), le serveur
          s'arrete alors sur la fin de son entree standard. Le script attend la fin du serveur (60 s), puis exige,
          dans les journaux du serveur sous <donnees>\logs, une ligne `arret: termine` NOUVELLE avec clean=true
@@ -49,6 +56,15 @@
 .PARAMETER Lang
     Langue de l'adresse (defaut fr).
 
+.PARAMETER PlaySec
+    Duree de lecture regardee apres `ready`, en secondes (defaut 15 ; 0 = ne pas lancer la lecture).
+
+.PARAMETER ShotEverySec
+    Intervalle des captures pendant la lecture, en secondes (defaut 3).
+
+.PARAMETER OutDir
+    Dossier des captures (defaut : un dossier date sous %TEMP%\levelup-smoke-3d\).
+
 .PARAMETER StrictNetwork
     Les reponses HTTP >= 400 et les echecs reseau font echouer l'essai.
 
@@ -64,11 +80,15 @@ param(
     [int]$TimeoutSec = 180,
     [int]$Port = 9333,
     [string]$Lang = 'fr',
+    [int]$PlaySec = 15,
+    [int]$ShotEverySec = 3,
+    [string]$OutDir = '',
     [switch]$StrictNetwork
 )
 
 $ErrorActionPreference = 'Stop'
 if (-not $App) { $App = Join-Path $env:LOCALAPPDATA 'Programs\LevelUp\levelup-desktop.exe' }
+if (-not $OutDir) { $OutDir = Join-Path (Join-Path $env:TEMP 'levelup-smoke-3d') (Get-Date -Format 'yyyyMMdd-HHmmss') }
 $Probe = Join-Path $PSScriptRoot 'smoke-3d.mjs'
 # Delai pour que la fenetre apparaisse : le premier demarrage peut migrer des bases (meme budget que e2e-install.ps1).
 $StartupTimeoutSec = 240
@@ -110,6 +130,8 @@ function Get-Preconditions {
         $problems += 'LevelUp est deja lance (pid ' + (($running | ForEach-Object Id) -join ', ') + ') : fermez l''application (zone de notification comprise), puis relancez l''essai'
     }
     if (-not (Test-Path $Probe)) { $problems += "$Probe absent" }
+    if ($PlaySec -lt 0) { $problems += '-PlaySec doit etre positif ou nul' }
+    if ($ShotEverySec -lt 1) { $problems += '-ShotEverySec doit etre au moins 1' }
     $node = Get-Command node -ErrorAction SilentlyContinue
     if (-not $node) { $problems += 'node est introuvable dans le PATH (Node 22 ou plus requis)' }
     else {
@@ -154,7 +176,8 @@ try {
     $startedAt = [datetime]::UtcNow
 
     $probeArgs = @($Probe, '--port', $Port, '--player', $Player, '--match', $MatchId, '--title', $Title, '--lang', $Lang,
-        '--timeout', $TimeoutSec, '--page-timeout', $StartupTimeoutSec, '--app-pid', $shell.Id)
+        '--timeout', $TimeoutSec, '--page-timeout', $StartupTimeoutSec, '--app-pid', $shell.Id,
+        '--play-sec', $PlaySec, '--shot-every-sec', $ShotEverySec, '--out-dir', $OutDir)
     if ($StrictNetwork) { $probeArgs += '--strict-network' }
     & node @probeArgs
     if ($LASTEXITCODE -ne 0) { $failures += "la scene 3D n'est pas saine (code $LASTEXITCODE, voir le rapport ci-dessus)" }
@@ -190,6 +213,7 @@ finally {
     }
 }
 
+if (Test-Path $OutDir) { Write-Host "[smoke-3d] captures : $OutDir" }
 if ($failures.Count -gt 0) {
     foreach ($failure in $failures) { Write-Host "[smoke-3d] ECHEC : $failure" }
     exit 1

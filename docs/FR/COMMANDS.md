@@ -1708,7 +1708,7 @@ un binaire serveur absent.
 powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-SigningKey <fichier> [-SigningPassword <mdp>]] [-OutDir <dossier>]
 powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> -FfmpegDir <dossier> [-ArchiveDir <dossier>] [-Version <X.Y.Z>]
 powershell -File apps/desktop/scripts/e2e-install.ps1 -Installer <LevelUp_X.Y.Z_x64-setup.exe> [-EngineInstaller <LevelUp_X.Y.Z_x64-engine-setup.exe>]
-powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-App <levelup-desktop.exe>] [-StrictNetwork]
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-PlaySec 15] [-ShotEverySec 3] [-OutDir <dossier>] [-App <levelup-desktop.exe>] [-StrictNetwork]
 bash apps/desktop/scripts/check-version.sh <X.Y.Z> [<serveur.exe> [<empreinte du paquet>]]
 cd apps/go-api && go run ./cmd/resources-manifest -dir <dossier du paquet> [-version <X.Y.Z>] [-zip <archive.zip>]
 ```
@@ -1755,8 +1755,13 @@ powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <ma
   défaut 9333 ; posé pour ce seul processus, le shell appelant n'est pas modifié), puis `smoke-3d.mjs` (Node 22 ou plus, sans dépendance) ouvre
   `/<Lang>/t/<Title>/players/<joueur>/matches/<match>/replay?view=3d` et suit l'attribut `data-it3d-scene-load` de la racine du document jusqu'à
   `ready`, `error*` ou `-TimeoutSec`. Le rapport donne le temps de chaque phase de chargement, les exceptions avec leur pile, les avertissements et le verdict.
-- Il **échoue** si l'état final n'est pas `ready` (erreur, blocage, délai), si une exception (`Runtime.exceptionThrown`) ou un `console.error` est survenu, ou si l'application
-  ne s'arrête pas proprement. Les réponses HTTP à 400 ou plus et les échecs réseau sont de simples **avertissements** (connus : polices du HUD absentes) ;
+- **Il regarde le rejeu tourner avant tout verdict.** Une fois `ready`, il clique sur le bouton de lecture du lecteur comme le ferait l'utilisateur (clic de souris CDP sur le bouton
+  trouvé par son nom accessible, `Lecture` / `Play` ; pas de clic si la lecture automatique l'a déjà lancée), à la vitesse courante, pendant `-PlaySec` secondes (défaut 15 ; 0 saute
+  cette étape). Il capture la fenêtre (`Page.captureScreenshot`, PNG) au départ puis toutes les `-ShotEverySec` secondes (défaut 3) dans `-OutDir` (défaut : un dossier daté sous
+  `%TEMP%/levelup-smoke-3d/`), en `t00.png`, `t03.png`, ... ; le dossier est affiché à la fin. L'horloge du lecteur (`0:03 / 7:44`) est lue en continu.
+- Il **échoue** si l'état final n'est pas `ready` (erreur, blocage, délai), si l'horloge du rejeu n'avance pas (moins d'une seconde de rejeu sur toute la lecture, ou immobile pendant
+  les 6 dernières secondes avant la fin du film) ou si l'image de la scène est figée (la zone de la scène est identique à l'octet près sur toutes les captures), si une exception
+  (`Runtime.exceptionThrown`) ou un `console.error` est survenu (au chargement ou à la lecture), ou si l'application ne s'arrête pas proprement. Les réponses HTTP à 400 ou plus et les échecs réseau sont de simples **avertissements** (connus : polices du HUD absentes) ;
   `-StrictNetwork` les rend bloquants.
 - Arrêt propre : dans tous les cas, le processus de la coquille `levelup-desktop` est arrêté (fermer la fenêtre ne ferait que la cacher), le serveur s'arrête sur la fin de son
   entrée standard ; le script l'attend (60 s) puis exige une nouvelle ligne `arrêt: terminé` avec `clean=true` dans les journaux du serveur sous `<données>/logs` et aucun fichier `*.wal`

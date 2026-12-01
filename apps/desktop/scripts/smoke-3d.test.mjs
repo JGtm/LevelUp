@@ -16,6 +16,11 @@ import {
   parseOptions,
   phaseTimeline,
   pickPage,
+  judgePlayback,
+  parseClock,
+  sceneFrozen,
+  shotName,
+  shotSchedule,
 } from './smoke-3d.mjs'
 
 const empty = () => ({ exception: [], 'console-error': [], http: [], network: [] })
@@ -208,4 +213,94 @@ test('options : defauts, obligatoires, nombres', () => {
   assert.equal(parseOptions(['--player', 'p', '--match', 'm', '--strict-network', '--app-pid', '42']).appPid, 42)
   assert.throws(() => parseOptions(['--match', 'm']), /obligatoires/)
   assert.throws(() => parseOptions(['--player', 'p', '--match', 'm', '--timeout', 'abc']), /nombre positif/)
+})
+
+test('horloge du lecteur : m:ss / m:ss, h:mm:ss, autre texte refuse', () => {
+  assert.deepEqual(parseClock('3:51 / 7:45'), { nowMs: 231000, totalMs: 465000 })
+  assert.deepEqual(parseClock('  0:00 / 7:44 '), { nowMs: 0, totalMs: 464000 })
+  assert.deepEqual(parseClock('0:03 / 1:02:03'), { nowMs: 3000, totalMs: 3723000 })
+  assert.equal(parseClock('0:03'), null)
+  assert.equal(parseClock('Score 12 / 50'), null)
+  assert.equal(parseClock(''), null)
+  assert.equal(parseClock(undefined), null)
+})
+
+const clockSamples = (pairs) => pairs.map(([t, nowMs]) => ({ t, nowMs }))
+
+test('lecture : l\'horloge avance = ok', () => {
+  const j = judgePlayback(clockSamples([[0, 10000], [4000, 12000], [8000, 16000], [12000, 20000], [15000, 23000]]), { totalMs: 464000 })
+  assert.equal(j.ok, true)
+  assert.equal(j.advancedMs, 13000)
+  assert.equal(j.startMs, 10000)
+  assert.equal(j.endMs, 23000)
+})
+
+test('lecture : horloge immobile sur toute la lecture = echec', () => {
+  const j = judgePlayback(clockSamples([[0, 5000], [5000, 5000], [10000, 5000], [15000, 5000]]), { totalMs: 464000 })
+  assert.equal(j.ok, false)
+  assert.match(j.reason, /n'avance pas/)
+})
+
+test('lecture : avance puis figee sur la fin = echec ; courte immobilite toleree', () => {
+  const frozen = judgePlayback(clockSamples([[0, 0], [3000, 3000], [6000, 4000], [9000, 4000], [12000, 4000], [15000, 4000]]), { totalMs: 464000 })
+  assert.equal(frozen.ok, false)
+  assert.match(frozen.reason, /figee depuis 9 s/)
+  // Vitesse lente : la seconde affichee change toutes les 2 s, jamais 6 s d'immobilite.
+  const slow = judgePlayback(clockSamples([[0, 0], [2000, 1000], [4000, 1000], [6000, 2000], [8000, 2000], [10000, 3000]]), { totalMs: 464000 })
+  assert.equal(slow.ok, true)
+  // Intro : horloge a 0 au debut puis elle part.
+  const intro = judgePlayback(clockSamples([[0, 0], [3000, 0], [6000, 0], [9000, 2000], [12000, 5000], [15000, 8000]]), { totalMs: 464000 })
+  assert.equal(intro.ok, true)
+})
+
+test('lecture : fin du film atteinte = ok meme immobile ; horloge absente = echec', () => {
+  const end = judgePlayback(clockSamples([[0, 460000], [3000, 463500], [9000, 464000], [15000, 464000]]), { totalMs: 464000 })
+  assert.equal(end.ok, true)
+  const none = judgePlayback(clockSamples([[0, NaN], [3000, NaN]]), { totalMs: 0 })
+  assert.equal(none.ok, false)
+  assert.match(none.reason, /introuvable/)
+  assert.equal(judgePlayback([], {}).ok, false)
+})
+
+test('image de la scene : figee seulement si toutes les captures sont identiques', () => {
+  assert.equal(sceneFrozen([]), false)
+  assert.equal(sceneFrozen(['a']), false)
+  assert.equal(sceneFrozen(['a', 'a', 'a']), true)
+  assert.equal(sceneFrozen(['a', 'a', 'b']), false)
+  assert.equal(sceneFrozen(['a', 'b', 'b']), false)
+})
+
+test('captures : instants et noms', () => {
+  assert.deepEqual(shotSchedule(15, 3), [0, 3, 6, 9, 12, 15])
+  assert.deepEqual(shotSchedule(10, 4), [0, 4, 8])
+  assert.deepEqual(shotSchedule(0, 3), [0])
+  assert.equal(shotName(0), 't00.png')
+  assert.equal(shotName(3), 't03.png')
+  assert.equal(shotName(120), 't120.png')
+})
+
+test('verdict : un constat de lecture fait echouer meme avec ready', () => {
+  const v = computeVerdict({ finalState: 'ready', events: empty(), playbackFailures: ["l'horloge du rejeu n'avance pas"] })
+  assert.equal(v.ok, false)
+  assert.deepEqual(v.reasons, ["l'horloge du rejeu n'avance pas"])
+})
+
+test('rapport : section Lecture', () => {
+  const judge = { ok: true, reason: '', startMs: 10000, endMs: 24000, advancedMs: 14000 }
+  const text = formatReport({
+    timeline: [], events: empty(), verdict: { ok: true, reasons: [] }, finalState: 'ready',
+    playback: { judge, shots: 6, sceneNote: '6 zone(s) de scene comparee(s), image mobile', playSec: 15 },
+  })
+  assert.match(text, /Lecture \(15 s a la vitesse courante\) :\n {2}horloge du lecteur : de 10\.0 s a 24\.0 s \(\+14\.0 s\) : avance\n {2}6 capture\(s\)/)
+})
+
+test('options : parametres de la lecture', () => {
+  const o = parseOptions(['--player', 'p', '--match', 'm'])
+  assert.equal(o.playSec, 15)
+  assert.equal(o.shotEverySec, 3)
+  assert.match(o.outDir.split(/[\\/]/).slice(-2).join('/'), /^levelup-smoke-3d\/\d{8}-\d{6}$/)
+  const c = parseOptions(['--player', 'p', '--match', 'm', '--play-sec', '0', '--shot-every-sec', '5', '--out-dir', 'x'])
+  assert.deepEqual([c.playSec, c.shotEverySec, c.outDir], [0, 5, 'x'])
+  assert.throws(() => parseOptions(['--player', 'p', '--match', 'm', '--play-sec=-1']), /nul/)
+  assert.throws(() => parseOptions(['--player', 'p', '--match', 'm', '--shot-every-sec', '0']), /positif/)
 })

@@ -1632,7 +1632,7 @@ server binary.
 powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-SigningKey <file> [-SigningPassword <pw>]] [-OutDir <dir>]
 powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> -FfmpegDir <dir> [-ArchiveDir <dir>] [-Version <X.Y.Z>]
 powershell -File apps/desktop/scripts/e2e-install.ps1 -Installer <LevelUp_X.Y.Z_x64-setup.exe> [-EngineInstaller <LevelUp_X.Y.Z_x64-engine-setup.exe>]
-powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-App <levelup-desktop.exe>] [-StrictNetwork]
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-PlaySec 15] [-ShotEverySec 3] [-OutDir <folder>] [-App <levelup-desktop.exe>] [-StrictNetwork]
 bash apps/desktop/scripts/check-version.sh <X.Y.Z> [<server.exe> [<pack fingerprint>]]
 cd apps/go-api && go run ./cmd/resources-manifest -dir <pack dir> [-version <X.Y.Z>] [-zip <archive.zip>]
 ```
@@ -1679,8 +1679,13 @@ powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <ma
   default 9333; set for that process only, the calling shell is left untouched), then `smoke-3d.mjs` (Node 22 or later, no dependency) opens
   `/<Lang>/t/<Title>/players/<player>/matches/<match>/replay?view=3d` and follows the `data-it3d-scene-load` attribute of the document root until
   `ready`, `error*` or `-TimeoutSec`. The report gives the time of each loading phase, the exceptions with their stack, the warnings and the verdict.
-- It **fails** when the final state is not `ready` (error, stall, timeout), when an exception (`Runtime.exceptionThrown`) or a `console.error` occurred, or when
-  the application does not shut down cleanly. HTTP responses of 400 or more and network failures are only **warnings** (known ones: HUD fonts missing);
+- **It watches the replay play before any verdict.** Once `ready`, it clicks the player's play button as the user would (CDP mouse click on the button found by its accessible
+  name, `Lecture` / `Play`; no click if autoplay already started it), at the current speed, for `-PlaySec` seconds (default 15; 0 skips this step). It captures the window
+  (`Page.captureScreenshot`, PNG) at the start then every `-ShotEverySec` seconds (default 3) into `-OutDir` (default: a dated folder under `%TEMP%/levelup-smoke-3d/`) as
+  `t00.png`, `t03.png`, ...; the folder is printed at the end. The player's clock (`0:03 / 7:44`) is read throughout.
+- It **fails** when the final state is not `ready` (error, stall, timeout), when the replay clock does not advance (under 1 s of replay over the whole run, or frozen for the last
+  6 s before the end of the film) or the scene image is frozen (the scene area is byte-identical on every capture), when an exception (`Runtime.exceptionThrown`) or a
+  `console.error` occurred (loading or playback), or when the application does not shut down cleanly. HTTP responses of 400 or more and network failures are only **warnings** (known ones: HUD fonts missing);
   `-StrictNetwork` makes them blocking.
 - Clean shutdown: whatever the outcome, the shell process `levelup-desktop` is stopped (closing the window would only hide it), the server stops on the end of its
   standard input; the script waits for it (60 s) then requires a new `arrêt: terminé` line with `clean=true` in the server logs under `<data>/logs` and no `*.wal`

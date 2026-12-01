@@ -13,6 +13,10 @@
 // La logique pure (classement des messages CDP, temps par phase, verdict, rapport) est exportee et testee par
 // smoke-3d.test.mjs sans lancer l'application.
 
+import { createHash } from 'node:crypto'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 
@@ -146,6 +150,74 @@ export function pickPage(list) {
   return null
 }
 
+// --- Pur : lecture du rejeu -------------------------------------------------------------------------------
+
+/**
+ * Noms accessibles du bouton de lecture du lecteur (`ReplayPlayButton` : le nom dit ce que le clic va faire, donc
+ * `Lecture` / `Play` a l'arret et `Pause` en lecture), une entree par langue de config/locales.toml. Le bouton se
+ * trouve par son nom, quelle que soit la langue de l'adresse.
+ */
+export const PLAY_LABELS = ['Lecture', 'Play']
+export const PAUSE_LABELS = ['Pause']
+/** Texte de l'horloge du lecteur : `3:51 / 7:45` (l'instant tronque a la seconde, puis la duree). */
+export const CLOCK_PATTERN = '^\\s*(\\d+(?::\\d{2})?:\\d{2})\\s*/\\s*(\\d+(?::\\d{2})?:\\d{2})\\s*$'
+/** Avance minimale de l'horloge sur toute la lecture, en millisecondes. */
+export const MIN_ADVANCE_MS = 1000
+/** Horloge immobile sur ce dernier laps de la lecture = figee (la plus lente des vitesses change la seconde en 2 s). */
+export const FROZEN_TAIL_MS = 6000
+
+const clockMs = (text) => text.split(':').reduce((acc, part) => acc * 60 + Number(part), 0) * 1000
+
+/** `0:03 / 7:44` -> {nowMs, totalMs} ; null si le texte n'est pas l'horloge du lecteur. */
+export function parseClock(text) {
+  const m = new RegExp(CLOCK_PATTERN).exec(String(text ?? ''))
+  return m ? { nowMs: clockMs(m[1]), totalMs: clockMs(m[2]) } : null
+}
+
+/**
+ * Releves {t, nowMs} de l'horloge pendant la lecture (t en ms depuis le debut de la lecture) -> decision.
+ * ECHEC si l'horloge n'a pas avance d'au moins MIN_ADVANCE_MS, ou si elle est immobile depuis FROZEN_TAIL_MS
+ * a la fin de la lecture (sauf si elle a atteint la fin du film). Pas de releve = horloge introuvable.
+ */
+export function judgePlayback(samples, { totalMs = 0 } = {}) {
+  const valid = samples.filter((s) => Number.isFinite(s.nowMs))
+  if (valid.length === 0) return { ok: false, reason: 'horloge du lecteur introuvable dans la page', startMs: 0, endMs: 0, advancedMs: 0 }
+  const startMs = valid[0].nowMs
+  const last = valid[valid.length - 1]
+  const endMs = last.nowMs
+  const advancedMs = endMs - startMs
+  const info = { startMs, endMs, advancedMs }
+  const ended = totalMs > 0 && endMs >= totalMs - 1000
+  if (advancedMs < MIN_ADVANCE_MS && !ended) {
+    return { ok: false, reason: `l'horloge du rejeu n'avance pas (${advancedMs} ms de lecture en ${Math.round((last.t - valid[0].t) / 1000)} s)`, ...info }
+  }
+  if (!ended) {
+    let since = last.t
+    for (let i = valid.length - 1; i >= 0 && valid[i].nowMs === endMs; i--) since = valid[i].t
+    if (last.t - since >= FROZEN_TAIL_MS) {
+      return { ok: false, reason: `l'horloge du rejeu est figee depuis ${Math.round((last.t - since) / 1000)} s a ${endMs} ms`, ...info }
+    }
+  }
+  return { ok: true, reason: '', ...info }
+}
+
+/** Empreintes des captures de la zone de la scene : image figee si au moins deux captures, toutes identiques a l'octet pres. */
+export function sceneFrozen(hashes) {
+  return hashes.length >= 2 && hashes.every((h) => h === hashes[0])
+}
+
+/** Instants des captures, en secondes depuis le depart de la lecture : 0, puis tous les `everySec` jusqu'a `playSec`. */
+export function shotSchedule(playSec, everySec) {
+  const times = []
+  for (let s = 0; s <= playSec; s += everySec) times.push(s)
+  return times
+}
+
+/** `t00.png`, `t03.png`... : le nom porte l'instant de la capture, en secondes de lecture. */
+export function shotName(sec) {
+  return `t${String(Math.round(sec)).padStart(2, '0')}.png`
+}
+
 /** Adresse du rejeu en 3D. */
 export function buildReplayUrl(origin, { lang, title, player, match }) {
   const seg = (s) => encodeURIComponent(s)
@@ -156,14 +228,16 @@ export function buildReplayUrl(origin, { lang, title, player, match }) {
  * Verdict. ECHEC si l'etat final n'est pas `ready`, ou si une exception ou un console.error est survenu ;
  * les avertissements reseau ne comptent qu'avec `strictNetwork`.
  * `lostReason` : la connexion ou l'application a disparu avant la fin.
+ * `playbackFailures` : ce que la lecture a constate (bouton introuvable, horloge qui n'avance pas, image figee).
  */
-export function computeVerdict({ finalState, timedOut = false, lostReason = '', events, strictNetwork = false }) {
+export function computeVerdict({ finalState, timedOut = false, lostReason = '', events, strictNetwork = false, playbackFailures = [] }) {
   const reasons = []
   if (lostReason) reasons.push(lostReason)
   if (finalState !== 'ready') {
     if (timedOut) reasons.push(`delai depasse, dernier etat de la scene : ${finalState}`)
     else if (!lostReason) reasons.push(`etat final de la scene : ${finalState} (attendu : ready)`)
   }
+  reasons.push(...playbackFailures)
   if (events.exception.length > 0) reasons.push(`${events.exception.length} exception(s)`)
   if (events['console-error'].length > 0) reasons.push(`${events['console-error'].length} console.error`)
   if (strictNetwork) {
@@ -198,8 +272,17 @@ function listSection(lines, heading, list, indent = '  ') {
   }
 }
 
+function playbackLines({ judge, shots, sceneNote, playSec }) {
+  const lines = [`Lecture (${playSec} s a la vitesse courante) :`]
+  if (judge) {
+    lines.push(`  horloge du lecteur : de ${seconds(judge.startMs)} s a ${seconds(judge.endMs)} s (+${seconds(judge.advancedMs)} s) : ${judge.ok ? 'avance' : 'ECHEC, ' + judge.reason}`)
+  }
+  lines.push(`  ${shots} capture(s) de la fenetre${sceneNote ? `, ${sceneNote}` : ''}`)
+  return lines
+}
+
 /** Le rapport lisible : phases, exceptions et erreurs avec leur pile, avertissements, verdict. */
-export function formatReport({ timeline, events, verdict, finalState, location = '' }) {
+export function formatReport({ timeline, events, verdict, finalState, location = '', playback = null }) {
   const lines = []
   lines.push('Phases de chargement (temps depuis la navigation) :')
   if (timeline.length === 0) lines.push('  aucune : la scene n\'a jamais pose son etat')
@@ -207,6 +290,7 @@ export function formatReport({ timeline, events, verdict, finalState, location =
     lines.push(`  ${row.state.padEnd(36)} vue a ${seconds(row.firstMs).padStart(6)} s, ${seconds(row.totalMs).padStart(6)} s dans l'etat`)
   }
   lines.push(`Etat final : ${finalState}${location ? ` (page ${location})` : ''}`)
+  if (playback) lines.push(...playbackLines(playback))
   listSection(lines, `Exceptions (${events.exception.length}) :`, events.exception)
   listSection(lines, `console.error (${events['console-error'].length}) :`, events['console-error'])
   const warnings = [...events.http, ...events.network].sort((a, b) => a.tMs - b.tMs)
@@ -295,8 +379,116 @@ function openCdp(url, onMessage) {
 
 const READ_STATE = `document.location.pathname + '|' + (document.documentElement.getAttribute('${SCENE_ATTRIBUTE}') || '${NO_STATE}')`
 
+/**
+ * Lu dans la page : le bouton de lecture (par son nom accessible), l'horloge du lecteur (le texte `m:ss / m:ss`) et
+ * la zone de la scene (le plus grand <canvas> visible : la mini-carte 2D est plus petite). Les coordonnees du bouton
+ * sont celles du viewport (Input.dispatchMouseEvent), celles de la scene y ajoutent le defilement (Page.captureScreenshot).
+ */
+const PROBE_PAGE = `(() => {
+  const labels = ${JSON.stringify({ play: PLAY_LABELS, pause: PAUSE_LABELS })}
+  const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }
+  const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+  const buttons = [...document.querySelectorAll('button[aria-label]')].filter(shown)
+  const named = (names) => buttons.find((b) => names.includes(b.getAttribute('aria-label')))
+  const play = named(labels.play)
+  const pause = named(labels.pause)
+  const pattern = new RegExp(${JSON.stringify(CLOCK_PATTERN)})
+  const clock = [...document.querySelectorAll('span')].map((e) => e.textContent).find((t) => pattern.test(t || ''))
+  const canvases = [...document.querySelectorAll('canvas')].filter(shown).sort((a, b) => b.width * b.height - a.width * a.height)
+  return {
+    play: play ? { disabled: play.disabled, rect: rect(play) } : null,
+    playing: Boolean(pause),
+    clock: clock ?? '',
+    scene: canvases[0] ? { ...rect(canvases[0]), scrollX: window.scrollX, scrollY: window.scrollY } : null,
+  }
+})()`
+
+const SCROLL_TO_PLAY = `[...document.querySelectorAll('button[aria-label]')]
+  .find((b) => ${JSON.stringify(PLAY_LABELS)}.includes(b.getAttribute('aria-label')))?.scrollIntoView({ block: 'center' })`
+
+const probePage = async (cdp) => (await cdp.send('Runtime.evaluate', { expression: PROBE_PAGE, returnByValue: true })).result?.value
+
+/** Clic de souris comme le ferait l'utilisateur : le pointeur arrive sur le bouton, appuie, relache. */
+async function clickAt(cdp, x, y) {
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 })
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 })
+}
+
+/** Lance la lecture si elle ne court pas deja (lecture automatique) : clic sur le bouton de lecture. Rend une note. */
+async function startPlayback(cdp) {
+  const deadline = Date.now() + 10000
+  for (;;) {
+    const probe = await probePage(cdp)
+    if (probe?.playing && !probe.play) return 'lecture deja en cours (lecture automatique), pas de clic'
+    if (probe?.play && !probe.play.disabled) {
+      await cdp.send('Runtime.evaluate', { expression: SCROLL_TO_PLAY })
+      const { x, y, width, height } = (await probePage(cdp)).play.rect
+      await clickAt(cdp, x + width / 2, y + height / 2)
+      const confirmBy = Date.now() + 5000
+      while (Date.now() < confirmBy) {
+        await sleep(250)
+        if ((await probePage(cdp))?.playing) return 'clic sur le bouton de lecture'
+      }
+      throw new Error("le clic sur le bouton de lecture n'a pas lance la lecture (le bouton ne passe pas a Pause)")
+    }
+    if (Date.now() >= deadline) {
+      throw new Error('bouton de lecture introuvable ou inactif dans la page (noms essayes : ' + PLAY_LABELS.join(', ') + ')')
+    }
+    await sleep(250)
+  }
+}
+
+const capture = async (cdp, params = {}) => (await cdp.send('Page.captureScreenshot', { format: 'png', ...params })).data
+
+/**
+ * Regarde la lecture playSec secondes : captures de la fenetre (tNN.png dans outDir), releves de l'horloge du lecteur
+ * et empreintes de la zone de la scene. Rend ce qu'il faut au rapport et les echecs constates.
+ */
+async function watchPlayback(cdp, { playSec, shotEverySec, outDir }) {
+  await mkdir(outDir, { recursive: true })
+  const note = await startPlayback(cdp)
+  console.log(`[smoke-3d] lecture : ${note} (${playSec} s)`)
+  const schedule = shotSchedule(playSec, shotEverySec)
+  const samples = []
+  const hashes = []
+  let nextShot = 0
+  let shots = 0
+  let totalMs = 0
+  let noScene = false
+  const start = Date.now()
+  for (;;) {
+    const elapsed = (Date.now() - start) / 1000
+    if (nextShot < schedule.length && elapsed >= schedule[nextShot]) {
+      await writeFile(join(outDir, shotName(schedule[nextShot])), Buffer.from(await capture(cdp), 'base64'))
+      shots++
+      const zoneProbe = await probePage(cdp)
+      if (zoneProbe?.scene) {
+        const { x, y, width, height, scrollX, scrollY } = zoneProbe.scene
+        const zone = await capture(cdp, { clip: { x: x + scrollX, y: y + scrollY, width, height, scale: 1 } })
+        hashes.push(createHash('sha1').update(zone).digest('hex'))
+      } else noScene = true
+      nextShot++
+    }
+    const clock = parseClock((await probePage(cdp))?.clock)
+    if (clock) totalMs = clock.totalMs
+    samples.push({ t: Date.now() - start, nowMs: clock ? clock.nowMs : NaN })
+    if (elapsed >= playSec && nextShot >= schedule.length) break
+    await sleep(250)
+  }
+  const judge = judgePlayback(samples, { totalMs })
+  const failures = []
+  if (!judge.ok) failures.push(judge.reason)
+  const frozen = sceneFrozen(hashes)
+  if (frozen) failures.push(`image de la scene figee : ${hashes.length} captures identiques a l'octet pres`)
+  const sceneNote = noScene
+    ? 'zone de la scene introuvable (comparaison des images sautee)'
+    : `${hashes.length} zone(s) de scene comparee(s), ${frozen ? 'FIGEES' : 'image mobile'}`
+  return { judge, failures, shots, sceneNote, playSec }
+}
+
 export async function run(options) {
-  const { port, timeoutSec, pageTimeoutSec, strictNetwork, appPid } = options
+  const { port, timeoutSec, pageTimeoutSec, strictNetwork, appPid, playSec, shotEverySec, outDir } = options
   const recorder = createRecorder()
   const t0 = { value: Date.now() }
   const now = () => Date.now() - t0.value
@@ -319,6 +511,8 @@ export async function run(options) {
   let location = ''
   let timedOut = false
   let lostReason = ''
+  let playback = null
+  const playbackFailures = []
   try {
     const nav = await cdp.send('Page.navigate', { url: target })
     if (nav.errorText) throw new Error(`navigation refusee : ${nav.errorText}`)
@@ -347,6 +541,16 @@ export async function run(options) {
         break
       }
     }
+    // La scene est prete : on la regarde tourner avant tout verdict.
+    if (finalState === 'ready' && playSec > 0) {
+      try {
+        playback = await watchPlayback(cdp, { playSec, shotEverySec, outDir })
+        playbackFailures.push(...playback.failures)
+      } catch (err) {
+        if (cdp.closedReason) throw err
+        playbackFailures.push(err.message)
+      }
+    }
   } catch (err) {
     lostReason = err.message
   }
@@ -357,9 +561,10 @@ export async function run(options) {
     // connexion deja fermee
   }
 
-  const verdict = computeVerdict({ finalState, timedOut, lostReason, events: recorder.events, strictNetwork })
+  const verdict = computeVerdict({ finalState, timedOut, lostReason, events: recorder.events, strictNetwork, playbackFailures })
   console.log('')
-  console.log(formatReport({ timeline: phaseTimeline(samples, endMs), events: recorder.events, verdict, finalState, location }))
+  console.log(formatReport({ timeline: phaseTimeline(samples, endMs), events: recorder.events, verdict, finalState, location, playback }))
+  if (playback) console.log('Captures : ' + outDir)
   return verdict.ok ? 0 : 1
 }
 
@@ -376,6 +581,9 @@ export function parseOptions(argv) {
       'page-timeout': { type: 'string', default: '240' },
       'strict-network': { type: 'boolean', default: false },
       'app-pid': { type: 'string', default: '' },
+      'play-sec': { type: 'string', default: '15' },
+      'shot-every-sec': { type: 'string', default: '3' },
+      'out-dir': { type: 'string', default: '' },
     },
   })
   if (!values.player || !values.match) throw new Error('--player et --match sont obligatoires')
@@ -384,7 +592,13 @@ export function parseOptions(argv) {
     if (!Number.isFinite(n) || n <= 0) throw new Error(`--${name} doit etre un nombre positif : ${v}`)
     return n
   }
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
+  const playSec = Number(values['play-sec'])
+  if (!Number.isFinite(playSec) || playSec < 0) throw new Error('--play-sec doit etre un nombre positif ou nul : ' + values['play-sec'])
   return {
+    playSec,
+    shotEverySec: num('shot-every-sec', values['shot-every-sec']),
+    outDir: values['out-dir'] || join(tmpdir(), 'levelup-smoke-3d', stamp),
     port: num('port', values.port),
     player: values.player,
     match: values.match,
