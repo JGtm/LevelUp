@@ -4,7 +4,7 @@ Branche : `feat/premier-lancement`, tirée de `release/v8.3.0` (6585d93fbf), wor
 `Downloads/Scripts/LevelUp-wt-premier-lancement`. Intégration : fusion locale dans `release/v8.3.0`.
 `main` reste un geste de l'utilisateur.
 Contrat d'exécution : skills `plan-execution` et `levelup-plan`.
-Statut : étape 0 close le 2026-12-01 ; plan v3, accordé par l'utilisateur le 2026-12-01 (D-12, D-13 validés ; écran de profondeur
+Statut : étapes 0 et 1 closes le 2026-12-01 (piste A : 5c8669e5d5, b0f22fb159) ; plan v3, accordé par l'utilisateur le 2026-12-01 (D-12, D-13 validés ; écran de profondeur
 d'historique ajouté, D-15). Aucun code modifié.
 
 ## Objectif
@@ -144,7 +144,7 @@ Critère de succès observable :
     cours » sans pourcentage ;
   - rien ne tourne (invité du site en mode Xbox) et le joueur peut écrire sur son profil : l'écran lance
     une fois la synchronisation par `useStartDeltaSync`, comme le bouton de l'accueil, puis suit le
-    travail ; c'est l'objectif de l'utilisateur (« des matchs synchronisés pendant les choix ») ;
+    travail ; validé par l'utilisateur le 2026-12-01 ; c'est l'objectif de l'utilisateur (« des matchs synchronisés pendant les choix ») ;
   - lancement refusé (reconnexion requise, délai d'attente) : la phrase d'état correspondante de
     l'accueil, sans bloquer l'écran.
 - D-14. `StepInitialSync` et son choix de profondeur d'historique ne sont pas modifiés : leur
@@ -198,13 +198,13 @@ Gate : chaque point coché avec fichier:ligne. Une contradiction qui change une 
 
 ## Étape 1 — piste A, Go (Sonnet)
 
-- [ ] 1.1 `internal/service/bootstrap_locale.go` : fonction pure `resolveBootstrapLocale(useAccounts,
+- [x] 1.1 `internal/service/bootstrap_locale.go` : fonction pure `resolveBootstrapLocale(useAccounts,
   demo, accountLocale, instanceLang)` ; `Build` l'appelle avec la valeur démo déjà lue (aucune lecture de
   `.DemoMode` ou `.AuthMode` en plus) et `User.Locale` lu par `userLookup` comme `currentUserHasPassword`.
-- [ ] 1.2 Tests : compte sans langue → instance ; compte `en`, instance `fr` → `en` ; compte avec langue
+- [x] 1.2 Tests : compte sans langue → instance ; compte `en`, instance `fr` → `en` ; compte avec langue
   inconnue → instance ; session anonyme → instance ; sans comptes, compte `en` → instance ; démo
   (avec et sans comptes) → langue de démo.
-- [ ] 1.3 (retenu par 0.5 : troisième branche de D-15, le bureau lance la synchronisation pendant la
+- [x] 1.3 (retenu par 0.5 : troisième branche de D-15, le bureau lance la synchronisation pendant la
   création, la limite est lue au début du cycle, `auto_sync_v2.go:54`) : champ facultatif `history_limit` dans
   la requête de création de profil, validé comme `PATCH …/history-limit` (même fonction), rangé dans la
   même écriture que le profil ; tests handler et service ; `make generate-types`.
