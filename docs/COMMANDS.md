@@ -1684,7 +1684,13 @@ powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <ma
   (`Page.captureScreenshot`, PNG) at the start then every `-ShotEverySec` seconds (default 3) into `-OutDir` (default: a dated folder under `%TEMP%/levelup-smoke-3d/`) as
   `t00.png`, `t03.png`, ...; the folder is printed at the end. Before each capture the scene (the largest `canvas`) is scrolled back into view and checked to be entirely inside
   the window (scrolling again if not), because the click on play scrolls the page. The player's clock (`0:03 / 7:44`) is read throughout.
-- It **fails** when the final state is not `ready` (error, stall, timeout), when the replay clock does not advance (under 1 s of replay over the whole run, or frozen for the last
+- **It checks the scene's data**, once `ready`, from inside the page (a `fetch` through CDP: the session is there). `GET /api/v1/scene3d/api/matches/<match>/spartans` must list at
+  least one player (an empty `players: []` means grey armours and weapons: the roster is missing from the recorded match). Per player (`status: "armor"|"default"`, optional `reason`):
+  `armor` is good; `reason: bot` is ignored, and so is `unknown_player` with an empty or non-numeric xuid (a bot seen as `bid(...)`); `private` and `no_armor` are **warnings**
+  (the player hides their look or has none); anything else fails (`api_error`, `no_token`, `capability_missing`, `unknown_player` with a real xuid, no known reason).
+  Players are listed by the last 4 digits of their xuid only (the full identifier never reaches the output) with the reason. The scene's `console.info` lines
+  `3D replay: weapon map (<id>): N materials painted, M fallbacks` are collected too: an `M > 0` is only a **warning**, listed.
+- It **fails** when the final state is not `ready` (error, stall, timeout), when the scene data check fails, when the replay clock does not advance (under 1 s of replay over the whole run, or frozen for the last
   6 s before the end of the film) or the scene image is frozen (the scene area is byte-identical on every capture), when an exception (`Runtime.exceptionThrown`) or a
   `console.error` occurred (loading or playback), or when the application does not shut down cleanly. HTTP responses of 400 or more and network failures are only **warnings** (known ones: HUD fonts missing);
   `-StrictNetwork` makes them blocking.

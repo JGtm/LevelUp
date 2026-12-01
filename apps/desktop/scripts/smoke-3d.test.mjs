@@ -18,7 +18,14 @@ import {
   pickPage,
   judgePlayback,
   parseClock,
+  checkSpartans,
+  classifySpartan,
+  maskXuid,
+  parseWeaponMapLine,
+  scrubIds,
   sceneClip,
+  spartansPath,
+  weaponFallbacks,
   sceneFrozen,
   sceneInView,
   scrollBlockFor,
@@ -26,7 +33,7 @@ import {
   shotSchedule,
 } from './smoke-3d.mjs'
 
-const empty = () => ({ exception: [], 'console-error': [], http: [], network: [] })
+const empty = () => ({ exception: [], 'console-error': [], http: [], network: [], 'weapon-map': [] })
 const withEvents = (patch) => ({ ...empty(), ...patch })
 const evt = (text, tMs = 0) => ({ text, tMs })
 
@@ -334,4 +341,134 @@ test('clip de la scene : rogne a la fenetre, decalage du defilement ajoute', () 
   assert.deepEqual(sceneClip({ x: 0, y: -100, width: 1280, height: 500 }, VP, { x: 0, y: 0 }), { x: 0, y: 0, width: 1280, height: 400, scale: 1 })
   assert.deepEqual(sceneClip({ x: 0, y: 600, width: 1280, height: 500 }, VP, { x: 0, y: 0 }), { x: 0, y: 600, width: 1280, height: 120, scale: 1 })
   assert.equal(sceneClip({ x: 0, y: 800, width: 1280, height: 500 }, VP, { x: 0, y: 0 }), null)
+})
+
+// Identifiants INVENTES (aucun vrai xuid).
+const X1 = '1111222233334444'
+const X2 = '5555666677778888'
+const answer = (players, status = 200) => ({ status, text: JSON.stringify({ players }) })
+
+test('roster : route de la scene, identifiant tronque', () => {
+  assert.equal(spartansPath('m-1'), '/api/v1/scene3d/api/matches/m-1/spartans')
+  assert.equal(maskXuid(X1), '...4444')
+  assert.equal(maskXuid(`xuid(${X2})`), '...8888')
+  assert.equal(maskXuid(undefined), '(sans identifiant)')
+  assert.equal(scrubIds(`erreur pour ${X1} et 12345`), 'erreur pour ...4444 et 12345')
+})
+
+test('roster : armure partout, bots ignores = ok', () => {
+  const r = checkSpartans(answer([
+    { xuid: X1, status: 'armor' },
+    { xuid: X2, status: 'armor' },
+    { xuid: '', status: 'default', reason: 'bot' },
+  ]))
+  assert.equal(r.ok, true)
+  assert.deepEqual([r.players, r.bots, r.armor, r.warnings.length], [3, 1, 2, 0])
+  assert.deepEqual(r.failures, [])
+})
+
+test('roster : players vide = echec explicite', () => {
+  const r = checkSpartans(answer([]))
+  assert.equal(r.ok, false)
+  assert.match(r.failures[0], /vide.*players: \[\]/)
+})
+
+test('roster : classement d\'un joueur selon le statut et la raison', () => {
+  const c = (p) => classifySpartan(p)
+  assert.equal(c({ xuid: X1, status: 'armor' }), 'ok')
+  assert.equal(c({ xuid: '', status: 'default', reason: 'bot' }), 'ignored')
+  assert.equal(c({ xuid: X1, status: 'default', reason: 'private' }), 'warning')
+  assert.equal(c({ xuid: X1, status: 'default', reason: 'no_armor' }), 'warning')
+  for (const reason of ['api_error', 'no_token', 'capability_missing']) assert.equal(c({ xuid: X1, status: 'default', reason }), 'failure')
+  // Un statut default sans raison connue n'est pas un cas legitime.
+  assert.equal(c({ xuid: X1, status: 'default' }), 'failure')
+  assert.equal(c({ xuid: X1, status: 'default', reason: 'autre' }), 'failure')
+})
+
+test('roster : unknown_player ignore sans xuid numerique, echec avec un vrai xuid', () => {
+  const c = (xuid) => classifySpartan({ xuid, status: 'default', reason: 'unknown_player' })
+  assert.equal(c(''), 'ignored')
+  assert.equal(c(undefined), 'ignored')
+  assert.equal(c('bid(bot-12)'), 'ignored')
+  assert.equal(c(X1), 'failure')
+  assert.equal(c(` ${X1} `), 'failure')
+})
+
+test('roster : private et no_armor avertissent sans faire echouer', () => {
+  const r = checkSpartans(answer([
+    { xuid: X1, status: 'armor' },
+    { xuid: X2, status: 'default', reason: 'private' },
+    { xuid: '3333', status: 'default', reason: 'no_armor' },
+  ]))
+  assert.equal(r.ok, true)
+  assert.equal(r.warnings.length, 2)
+  assert.equal(r.warnings[0], 'joueur ...8888 : status "default", reason "private"')
+  assert.equal(r.warnings[1], 'joueur ...3333 : status "default", reason "no_armor"')
+})
+
+test('roster : joueur en echec = echec, identifiant tronque et raison', () => {
+  const r = checkSpartans(answer([
+    { xuid: X1, status: 'armor' },
+    { xuid: X2, status: 'default', reason: 'api_error' },
+    { xuid: '', status: 'default', reason: 'bot' },
+  ]))
+  assert.equal(r.ok, false)
+  assert.match(r.failures[0], /1 joueur\(s\) sur 2 sans armure/)
+  assert.deepEqual(r.details, ['joueur ...8888 : status "default", reason "api_error"'])
+  assert.equal(JSON.stringify(r).includes(X2), false)
+  assert.equal(JSON.stringify(r).includes(X1), false)
+})
+
+test('roster : un joueur sans identifiant mais sans raison de bot echoue, nomme sans identifiant', () => {
+  const r = checkSpartans(answer([{ xuid: '', status: 'default', reason: 'no_token' }]))
+  assert.equal(r.ok, false)
+  assert.deepEqual(r.details, ['joueur (sans identifiant) : status "default", reason "no_token"'])
+})
+
+test('roster : les champs devines (isBot, kind) ne font plus un bot', () => {
+  assert.equal(classifySpartan({ xuid: X1, status: 'default', isBot: true, kind: 'bot' }), 'failure')
+})
+
+test('roster : statut HTTP, JSON invalide, liste absente', () => {
+  assert.match(checkSpartans({ status: 404, text: '' }).failures[0], /HTTP 404/)
+  assert.match(checkSpartans({ status: 200, text: '<html>' }).failures[0], /pas du JSON/)
+  assert.match(checkSpartans({ status: 200, text: '{}' }).failures[0], /pas de liste/)
+})
+
+test('cartes d\'armes : ligne de la console, replis', () => {
+  assert.deepEqual(parseWeaponMapLine('3D replay: weapon map (2fb21c87): 12 materials painted, 0 fallbacks'), { label: '2fb21c87', painted: 12, fallbacks: 0 })
+  assert.deepEqual(parseWeaponMapLine('3D replay: weapon map (Sidekick (alt)): 3 materials painted, 2 fallbacks'), { label: 'Sidekick (alt)', painted: 3, fallbacks: 2 })
+  assert.equal(parseWeaponMapLine('autre message'), null)
+  assert.equal(parseWeaponMapLine(undefined), null)
+})
+
+test('cartes d\'armes : console.info et console.log classes, les repli listes en avertissement', () => {
+  const rec = createRecorder()
+  const say = (type, text) => rec.feed({ method: 'Runtime.consoleAPICalled', params: { type, args: [{ value: text }] } }, 100)
+  say('info', '3D replay: weapon map (a1b2c3d4): 5 materials painted, 0 fallbacks')
+  say('log', '3D replay: weapon map (b2c3d4e5): 4 materials painted, 2 fallbacks')
+  say('warning', '3D replay: weapon map (c3d4e5f6): 1 materials painted, 9 fallbacks')
+  say('info', 'rien a voir')
+  assert.equal(rec.events['weapon-map'].length, 2)
+  assert.deepEqual(weaponFallbacks(rec.events).map((e) => [e.label, e.fallbacks]), [['b2c3d4e5', 2]])
+  assert.equal(rec.events['console-error'].length, 0)
+  assert.deepEqual(weaponFallbacks({}), [])
+})
+
+test('verdict : un constat sur les donnees fait echouer, des replis d\'armes seulement avertissent', () => {
+  const events = { ...empty(), 'weapon-map': [{ label: 'B', painted: 4, fallbacks: 2, tMs: 1, text: 't' }] }
+  assert.equal(computeVerdict({ finalState: 'ready', events }).ok, true)
+  const v = computeVerdict({ finalState: 'ready', events, dataFailures: ['roster de la scene vide'] })
+  assert.equal(v.ok, false)
+  assert.deepEqual(v.reasons, ['roster de la scene vide'])
+})
+
+test('rapport : section Donnees de la scene, sans identifiant complet', () => {
+  const data = checkSpartans(answer([{ xuid: X1, status: 'armor' }, { xuid: X2, status: 'default', reason: 'api_error' }, { xuid: '4242', status: 'default', reason: 'private' }]))
+  const events = { ...empty(), 'weapon-map': [{ label: 'B', painted: 4, fallbacks: 2, tMs: 1, text: 't' }, { label: 'A', painted: 5, fallbacks: 0, tMs: 1, text: 't' }] }
+  const text = formatReport({ timeline: [], events, verdict: computeVerdict({ finalState: 'ready', events, dataFailures: data.failures }), finalState: 'ready', data })
+  assert.match(text, /Donnees de la scene :\n {2}roster : 3 joueur\(s\), 1 avec armure, 0 ignore\(s\) \(bots\), 1 avertissement\(s\)\n {2}ECHEC joueur \.\.\.8888 : status "default", reason "api_error"\n {2}AVERTISSEMENT joueur \.\.\.4242 : status "default", reason "private"/)
+  assert.match(text, /cartes d'armes lues dans la console : 2, dont 1 avec des replis\n {2}AVERTISSEMENT arme B : 4 matiere\(s\) peinte\(s\), 2 repli\(s\)/)
+  assert.equal(text.includes(X2), false)
+  assert.equal(formatReport({ timeline: [], events: empty(), verdict: { ok: true, reasons: [] }, finalState: 'ready' }).includes('Donnees de la scene'), false)
 })

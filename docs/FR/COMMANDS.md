@@ -1760,7 +1760,13 @@ powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <ma
   cette étape). Il capture la fenêtre (`Page.captureScreenshot`, PNG) au départ puis toutes les `-ShotEverySec` secondes (défaut 3) dans `-OutDir` (défaut : un dossier daté sous
   `%TEMP%/levelup-smoke-3d/`), en `t00.png`, `t03.png`, ... ; le dossier est affiché à la fin. Avant chaque capture, la scène (le plus grand `canvas`) est ramenée à l'écran par défilement et vérifiée entièrement dans
   la fenêtre (nouveau défilement sinon), car le clic sur Lecture fait défiler la page. L'horloge du lecteur (`0:03 / 7:44`) est lue en continu.
-- Il **échoue** si l'état final n'est pas `ready` (erreur, blocage, délai), si l'horloge du rejeu n'avance pas (moins d'une seconde de rejeu sur toute la lecture, ou immobile pendant
+- **Il contrôle les données de la scène**, une fois `ready`, depuis la page (un `fetch` par CDP : la session y est). `GET /api/v1/scene3d/api/matches/<match>/spartans` doit rendre au
+  moins un joueur (un `players: []` vide donne des armures et des armes grises : le roster manque au match enregistré). Par joueur (`status: "armor"|"default"`, `reason` facultative) :
+  `armor` est bon ; `reason: bot` est ignorée, de même que `unknown_player` avec un xuid vide ou non numérique (un bot vu comme `bid(...)`) ; `private` et `no_armor` sont des **avertissements**
+  (le joueur masque son apparence ou n'en a pas) ; tout le reste échoue (`api_error`, `no_token`, `capability_missing`, `unknown_player` avec un vrai xuid, raison inconnue).
+  Les joueurs sont listés par les 4 derniers chiffres de leur xuid seulement (l'identifiant complet n'arrive jamais dans la sortie) avec la raison. Les lignes `console.info` de la scène
+  `3D replay: weapon map (<id>): N materials painted, M fallbacks` sont aussi relevées : un `M > 0` n'est qu'un **avertissement**, listé.
+- Il **échoue** si l'état final n'est pas `ready` (erreur, blocage, délai), si le contrôle des données de la scène échoue, si l'horloge du rejeu n'avance pas (moins d'une seconde de rejeu sur toute la lecture, ou immobile pendant
   les 6 dernières secondes avant la fin du film) ou si l'image de la scène est figée (la zone de la scène est identique à l'octet près sur toutes les captures), si une exception
   (`Runtime.exceptionThrown`) ou un `console.error` est survenu (au chargement ou à la lecture), ou si l'application ne s'arrête pas proprement. Les réponses HTTP à 400 ou plus et les échecs réseau sont de simples **avertissements** (connus : polices du HUD absentes) ;
   `-StrictNetwork` les rend bloquants.
