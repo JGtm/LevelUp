@@ -344,3 +344,28 @@ func TestOnboard_SansXUIDNeRejouePas(t *testing.T) {
 		t.Errorf("aucun rejeu sans xuid, reçu %v", seeder.xuids)
 	}
 }
+
+// La limite d'historique de la demande part dans la requête de création du profil (même écriture que
+// le profil, donc avant SeedCredentials et le premier cycle de synchronisation) ; sans limite, la
+// requête n'en porte pas.
+func TestOnboard_RelaieLaLimiteDHistorique(t *testing.T) {
+	creator := newFakeCreator("Joueur")
+	d := newTestDirectory(t, Deps{Profiles: &fakeProfiles{}, FS: &fakeFS{}, Creator: creator})
+
+	limit := &domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 40}
+	req := onboardRequest()
+	req.HistoryLimit = limit
+	if _, err := d.Onboard(context.Background(), req); err != nil {
+		t.Fatalf("Onboard: %v", err)
+	}
+	if got := creator.lastReq.HistoryLimit; got == nil || *got != *limit {
+		t.Fatalf("limite transmise = %+v, want %+v", got, limit)
+	}
+
+	if _, err := d.Onboard(context.Background(), onboardRequest()); err != nil {
+		t.Fatalf("Onboard sans limite: %v", err)
+	}
+	if creator.lastReq.HistoryLimit != nil {
+		t.Fatalf("limite transmise sans demande : %+v", creator.lastReq.HistoryLimit)
+	}
+}
