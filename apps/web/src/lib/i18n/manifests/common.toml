@@ -1570,6 +1570,42 @@ en = "Confirm and create my profile"
 fr = "Ajouter"
 en = "Add"
 
+[common.setup.back]
+fr = "Retour"
+en = "Back"
+
+[common.setup.continue]
+fr = "Continuer"
+en = "Continue"
+
+[common.setup.personalisation_title]
+fr = "Personnalisation"
+en = "Personalisation"
+
+[common.setup.personalisation_intro]
+fr = "Choix appliqués tout de suite. Tout se change plus tard dans Réglages."
+en = "Applied right away. Everything can be changed later in Settings."
+
+[common.setup.display_title]
+fr = "Affichage"
+en = "Display"
+
+[common.setup.theme_dark]
+fr = "Sombre"
+en = "Dark"
+
+[common.setup.theme_light]
+fr = "Clair"
+en = "Light"
+
+[common.setup.sync_running]
+fr = "Synchronisation en cours"
+en = "Sync in progress"
+
+[common.setup.preview_map_label]
+fr = "Aperçu des couleurs d'équipe sur une carte"
+en = "Team colours preview on a map"
+
 # ─── Auth Xbox login page ───────────────────────────────────────────────
 
 [common.auth.xbox_admin_login]
