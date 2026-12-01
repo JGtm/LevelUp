@@ -10,6 +10,7 @@ import { renderWithProviders } from '@/test/render-utils'
 import { server } from '@/test/setup'
 import { accountsCapabilities, demoCapabilities, testCapabilities } from '@/test/capabilities'
 import { useAppShellStore } from '@/stores/appShellStore'
+import type { SettingsResponse } from '@/lib/api/types'
 import { getSettingsText } from './i18n'
 import { InterfaceCard } from './_settingsCards'
 
@@ -24,7 +25,7 @@ function setCapabilities(overrides: Parameters<typeof testCapabilities>[0]) {
   })
 }
 
-function renderCard(merged: { lang?: string } = { lang: 'fr' }) {
+function renderCard(merged: Partial<SettingsResponse> = { lang: 'fr' }) {
   const handleChange = vi.fn()
   const t = getSettingsText('fr')
   renderWithProviders(
