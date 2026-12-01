@@ -94,6 +94,44 @@ describe('SetupLanguageSwitch', () => {
     warn.mockRestore()
   })
 
+  const FAILED = "La langue n'a pas pu être enregistrée."
+
+  it.each([
+    ['instance_setting', 'patch'],
+    ['account', 'post'],
+  ] as const)('dit l’échec de l’enregistrement sous le sélecteur (voie %s), effacé au choix suivant', async (storage, verb) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const path = verb === 'patch' ? '/api/v1/settings' : '/api/v1/session/context'
+    let failing = true
+    server.use(
+      http[verb](path, () =>
+        failing
+          ? HttpResponse.json({ code: 'save_failed', message: 'refusé', retryable: false }, { status: 500 })
+          : HttpResponse.json(verb === 'patch' ? { lang: 'en' } : { locale: 'en' }),
+      ),
+    )
+    renderWithProviders(<SetupLanguageSwitch storage={storage} />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(FAILED)
+
+    failing = false
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    await waitFor(() => expect(useAppShellStore.getState().locale).toBe('en'))
+  })
+
+  it('n’affiche aucun message quand l’enregistrement réussit', async () => {
+    recordWrites()
+    renderWithProviders(<SetupLanguageSwitch storage="account" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+
+    await waitFor(() => expect(useAppShellStore.getState().locale).toBe('en'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('ne change la langue qu’à l’écran, sans rien envoyer, quand rien ne peut la ranger (démo)', async () => {
     const rec = recordWrites()
     renderWithProviders(<SetupLanguageSwitch storage="none" />)

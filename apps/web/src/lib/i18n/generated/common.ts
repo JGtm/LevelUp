@@ -607,6 +607,7 @@ export const commonManifest = {
   "common.setup.halo_identity_linked": { fr: "Identité Halo liée à cette session :", en: "Halo identity linked to this session:" },
   "common.setup.initial_sync_intro": { fr: "Nous allons télécharger tes matchs Halo Infinite et calculer tes premières statistiques.", en: "We will download your Halo Infinite matches and compute your first statistics." },
   "common.setup.initial_sync_title": { fr: "Synchronisation initiale", en: "Initial sync" },
+  "common.setup.language_save_failed": { fr: "La langue n'a pas pu être enregistrée.", en: "The language could not be saved." },
   "common.setup.local_profile_will_be_created": { fr: "Un profil local sera créé pour ce compte.", en: "A local profile will be created for this account." },
   "common.setup.matches_imported": { fr: "matchs importés.", en: "matches imported." },
   "common.setup.matches_retrieved": { fr: "matchs récupérés", en: "matches retrieved" },

@@ -1550,6 +1550,10 @@ fr = "Jeu {current} sur {total}"
 en = "Game {current} of {total}"
 
 # StepPlayer.tsx — bilan fork ChaseWoodhams 2026-09-11, point 6.
+[common.setup.language_save_failed]
+fr = "La langue n'a pas pu être enregistrée."
+en = "The language could not be saved."
+
 [common.setup.create_profile_error]
 fr = "Erreur lors de la création du profil."
 en = "Error while creating the profile."
