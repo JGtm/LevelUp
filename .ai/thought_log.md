@@ -1,3 +1,9 @@
+## [2026-12-01] Vue 3D du bureau : plein débit des pistes et des projectiles relu avant la scène — Complété
+
+- **Décision** : `sceneDocumentOf` relit, comme la frontière de la scène, `tracks[].fullRate` et `projectiles[].fullRate` (colonnes différentielles : somme cumulée puis division), la hauteur `z` des projectiles (gardée si elle suit `p`), la pose `attach` (quanta en unités du monde) et la détonation `grenades[].deto` (gardée si complète) ; modules `scene3d/sceneFullRate.ts` et `scene3d/sceneBoundary.ts`, la frontière de LevelUp (qui sert la 2D) reste inchangée
+- **Résultats** : le message « The 3D map could not be loaded » venait d'une piste dont `fullRate` n'a pas `aimT` (`aimAt` lisait `undefined.length`) ; les autres pistes recevaient des positions et des visées différentielles lues comme absolues ; tests de `sceneDocument` rouges avant, verts après
+- **Suite** : vérifier à l'écran dans l'application de bureau
+
 ## [2026-11-30] Recuisson des fonds : rognage des avis du user rétabli — Complété
 
 - **Décision** : la recuisson du même jour avait perdu le rognage à la silhouette du maillage décidé par le user (fichiers d'avis du 13 et du 14/11) ; les 60 cartes ordinaires sont recuites avec `--avis` (les deux fichiers) ; 7 cartes dont le fond publié était rogné après cuisson (option `-rogne-publie`, retirée du code) reçoivent le rognage rejoué sur la recuisson, même marge (0,5 m), même calage ; 3 cartes que les avis laissent telles quelles (Vallaheim Firefight : ignorer, Yuletide : publié, une carte sans maillage) reprennent leurs fichiers publiés

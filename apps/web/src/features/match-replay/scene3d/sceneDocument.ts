@@ -9,7 +9,11 @@
  * scène attend en plus et que la frontière de LevelUp ne produit pas :
  *  - `damages` : la liste `damage` renommée, sans les lignes qui n'ont pas de victime (`slot`) ;
  *  - `actions` : les gestes et rechargements donnés à la vie de leur auteur (`filmActionsOf`) ;
- *  - `shots[].o` : le décalage dans l'image, 0 quand il manque.
+ *  - `shots[].o` : le décalage dans l'image, 0 quand il manque ;
+ *  - `tracks[].fullRate` et `projectiles[].fullRate` : les colonnes différentielles du plein débit, relues en images,
+ *    unités du monde et degrés (`sceneFullRate.ts`), une seule fois ; une vie sans visée en sort avec `aimT: []` ;
+ *  - `projectiles[].z` (gardée si elle suit `p`), `projectiles[].attach` (pose déquantifiée) et `grenades[].deto`
+ *    (gardée si complète) : `sceneBoundary.ts`.
  * Le reste (`ammoReads`, `drawnWeapons`, `killCauses`, `attachments`) traverse tel que le décodeur l'écrit.
  */
 import type { ReplayDocumentReady as SceneDocument } from '@jgtm/infinite-theater-3d-scene'
@@ -18,6 +22,7 @@ import type { ReplayDocument } from '@/lib/api/types'
 import { normalizeReplayDocument } from '@/lib/replay/replayNormalize'
 
 import { filmActionsOf, type FilmActionSource } from './filmActions'
+import { sceneGrenades, sceneProjectiles, sceneTracks } from './sceneBoundary'
 
 /** Le document complet du bureau, tel que la route le sert. */
 export type FullReplayJson = Omit<ReplayDocument, 'shots' | 'damage' | 'gestures' | 'reloads'> &
@@ -35,6 +40,9 @@ export function sceneDocumentOf(raw: FullReplayJson): SceneDocument {
   const ready = normalizeReplayDocument(raw)
   return {
     ...ready,
+    tracks: sceneTracks(ready.tracks, raw.frameIntervalMs),
+    projectiles: sceneProjectiles(ready.projectiles, raw.frameIntervalMs),
+    grenades: sceneGrenades(ready.grenades),
     shots: (raw.shots ?? []).map((s) => ({ ...s, o: s.o ?? 0 })),
     damages: (raw.damage ?? []).flatMap((d) => (d.slot === undefined ? [] : [{ ...d, slot: d.slot }])),
     actions: filmActionsOf(raw),
