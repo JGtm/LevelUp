@@ -283,4 +283,30 @@ describe('SetupPage', () => {
     expect(await screen.findByRole('heading', { name: 'Personnalisation' })).toBeInTheDocument()
     expect(navigateMock).not.toHaveBeenCalled()
   })
+
+  it('ne quitte pas l’assistant quand le bootstrap est relu pendant « Personnalisation »', async () => {
+    useAppShellStore.setState({ isBootstrapped: true, setupRequired: false, setupState: 'ready' })
+    useSetupFlowStore.getState().setPersonalisationPending(true)
+
+    renderWithProviders(<SetupPage />)
+    expect(await screen.findByRole('heading', { name: 'Personnalisation' })).toBeInTheDocument()
+
+    // Une relecture du bootstrap (par exemple après le choix du partage du jeton) ne change rien.
+    act(() => {
+      useAppShellStore.setState({ setupRequired: false, setupState: 'ready', isBootstrapped: true })
+    })
+    expect(screen.getByRole('heading', { name: 'Personnalisation' })).toBeInTheDocument()
+    expect(navigateMock).not.toHaveBeenCalled()
+  })
+
+  it('rend la main à l’accueil au clic sur « Ouvrir l’application »', async () => {
+    useAppShellStore.setState({ isBootstrapped: true, setupRequired: false, setupState: 'ready' })
+    useSetupFlowStore.getState().setPersonalisationPending(true)
+
+    renderWithProviders(<SetupPage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Ouvrir l'application/ }))
+
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/{-$lang}' })
+    expect(useSetupFlowStore.getState().personalisationPending).toBe(false)
+  })
 })

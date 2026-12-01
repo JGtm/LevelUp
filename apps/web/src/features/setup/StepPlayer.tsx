@@ -34,6 +34,7 @@ export function StepPlayer() {
   const linkedHaloIdentity = useAppShellStore((s) => s.linkedHaloIdentity)
   const availableTitles = useAppShellStore((s) => s.availableTitles)
   const setSelectedTitles = useSetupFlowStore((s) => s.setSelectedTitles)
+  const setPersonalisationPending = useSetupFlowStore((s) => s.setPersonalisationPending)
   const [gamertagInput, setGamertagInput] = useState('')
   const queryClient = useQueryClient()
   const createPlayer = useCreatePlayer()
@@ -73,6 +74,8 @@ export function StepPlayer() {
         })
       }
       setSelectedTitles(slugs, maxByTitle)
+      // L'écran « Personnalisation » prend la suite : posé avant la relecture du bootstrap, qui dit « prêt ».
+      setPersonalisationPending(true)
       // Invalidation UNIQUE après tous les profils → le wizard bascule proprement.
       await queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap })
     } catch (e) {
