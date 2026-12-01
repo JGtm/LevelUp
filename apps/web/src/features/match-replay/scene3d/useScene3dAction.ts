@@ -5,13 +5,11 @@
  */
 import { useMemo } from 'react'
 
-import type { PageAction3dInputs } from '@jgtm/infinite-theater-3d-scene'
-
-import { pageAction3dOf } from './scene3dAction'
+import { pageAction3dOf, type PageAction } from './scene3dAction'
 
 type ActionInput = Parameters<typeof pageAction3dOf>[0]
 
-export function useScene3dAction(input: ActionInput): PageAction3dInputs {
+export function useScene3dAction(input: ActionInput): PageAction {
   const {
     shotFx, kills, mapObjectives, allegiance, pageAllegiance, inks, show, shotHoldFrames, baseFps, deathHoldFrames,
     colorOfSlot, colorOfXuid, nameOfSlot, nameOfXuid, seatedOfXuid, locale,

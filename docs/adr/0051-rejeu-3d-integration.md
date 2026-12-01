@@ -141,3 +141,21 @@ single job works on the graphics card by default; a setting for more is planned 
   the default, or joins an existing one. It refuses while a scene is open on the origin or the target; `--adopt`
   checks the presence on the origin only, since nothing is written to the shared folder. `--resume` applies to
   `--to` and `--default`. See `docs/COMMANDS.md`.
+
+## Amendment of 2026-12-01 — The web contract is the package's, not a copy of it
+
+Current state, short. LevelUp writes no adapter of the scene's web contract by hand.
+
+- **Types.** The web package ships its own declaration (`scene3d.d.ts`, the `types` field of its `package.json`).
+  LevelUp declares no module for it: a local declaration would hide the package's and the gaps between the two
+  would stop being visible to the compiler. The guard `scene3d/sceneContract.guard.test.ts` refuses a
+  `declare module '@jgtm/infinite-theater-3d-scene'` anywhere in `apps/web`.
+- **Document.** The page hands the scene the document EXACTLY as `GET .../replay/3d/document` serves it
+  (`host.document`, type `ServedReplayDocument` of the package, which LevelUp imports and does not copy). The scene
+  prepares it itself, once per document object. LevelUp keeps no copy of that preparation (the same guard refuses its
+  names) and does not pass the document through the 2D boundary (`normalizeReplayDocument`) for the scene.
+- **What LevelUp still adapts.** Only what belongs to LevelUp: the action the 2D already computed
+  (`scene3d/scene3dAction.ts`). It gives the scene the inks only the 3D reads (the overshield carried by the body,
+  the cell edge of the shroud bubble, the `plasma_green` tint that LevelUp's server never publishes), dates each shot
+  at the fractional frame from the `o` offset of the raw document, and renames the vehicle shot source and its mount
+  to the scene's names. The compiler checks all of it against the package's types.

@@ -4,7 +4,7 @@
  * et .../replay/3d/cancel, qui rendent l'état à jour), et le document complet que la scène lit
  * (GET .../replay/3d/document, D-35).
  *
- * Types écrits à la main : ces routes ne sont montées que sous la capacité et n'entrent pas dans le contrat
+ * Types de l'état écrits à la main (le document est celui du paquet de la scène) : ces routes ne sont montées que sous la capacité et n'entrent pas dans le contrat
  * généré (liste MANUAL_CAPABILITY_TYPES de lib/api/response-types.guard.test.ts). Les noms suivent ceux de
  * `domain/replay_3d_state.go`.
  *
@@ -13,11 +13,11 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { ServedReplayDocument } from '@jgtm/infinite-theater-3d-scene'
+
 import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
-
-import { sceneDocumentOf, type FullReplayJson } from './sceneDocument'
 
 /** Les qualités d'une préparation. */
 export type Replay3DQuality = 'standard' | 'high'
@@ -101,15 +101,15 @@ export function useReplay3dCommand(playerSlug: string, matchId: string, command:
 }
 
 /**
- * Le document complet pour la scène : il ne se charge qu'une fois la scène demandée (`enabled`), se fabrique une
- * fois (`select`) et ne se relit pas pendant la vie de la page.
+ * Le document complet pour la scène, EXACTEMENT comme le serveur le sert (`ServedReplayDocument`, type du paquet de
+ * la scène, qui le prépare elle-même) : il ne se charge qu'une fois la scène demandée (`enabled`) et ne se relit pas
+ * pendant la vie de la page.
  */
 export function useReplay3dDocument(playerSlug: string, matchId: string, enabled: boolean) {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   return useQuery({
     queryKey: queryKeys.matchReplay3dDocument(playerSlug, titleSlug, matchId),
-    queryFn: () => api.get<FullReplayJson>(replay3dPath(playerSlug, matchId, 'document')),
-    select: sceneDocumentOf,
+    queryFn: () => api.get<ServedReplayDocument>(replay3dPath(playerSlug, matchId, 'document')),
     enabled: enabled && !!playerSlug && !!matchId,
     // Un document de plusieurs Mio : pas de comparaison profonde entre deux lectures, une seule vit en cache.
     structuralSharing: false,

@@ -20,7 +20,7 @@ function hostOf(matchId: string): SceneHost {
   return {
     serverBase: '/api/v1/scene3d',
     matchId,
-    doc: {} as SceneHost['doc'],
+    document: {} as SceneHost['document'],
     frameRef: { current: 0 },
     followedXuid: null,
     cameraMode: 'free',
