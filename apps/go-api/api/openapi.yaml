@@ -3752,6 +3752,36 @@ paths:
       summary: Toggle le statut favori d'un match
       tags:
         - match-view
+  /players/{player_slug}/matches/{match_id}/highlights:
+    get:
+      operationId: getMatchHighlights
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: match_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchHighlightsPage'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Highlights of a match, every player of the film
+      tags:
+        - match-view
   /players/{player_slug}/matches/{match_id}/neighbors:
     get:
       operationId: getMatchNeighbors
@@ -5295,6 +5325,37 @@ paths:
       summary: Profil d'encounter avec un joueur cible
       tags:
         - explorer
+  /players/{player_slug}/pages/highlights/query:
+    post:
+      operationId: queryHighlights
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HighlightsScopeQuery'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HighlightsScopeResponse'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Highlights of the matches in a scope (paginated list)
+      tags:
+        - highlights
   /players/{player_slug}/pages/home:
     get:
       operationId: getHomePage
@@ -17473,6 +17534,60 @@ components:
         - label
         - count
       type: object
+    HighlightMoment:
+      additionalProperties: false
+      properties:
+        clip_duration_s:
+          format: int64
+          type: integer
+        end_match_ms:
+          format: int64
+          type: integer
+        end_replay_ms:
+          format: int64
+          type: integer
+        gamertag:
+          type: string
+        id:
+          type: string
+        kind:
+          enum:
+            - clutch
+            - series
+            - gesture
+            - long_shot
+            - objective
+            - end_of_time
+            - tight_finish
+            - precision
+          type: string
+        kind_label:
+          type: string
+        rank:
+          format: int64
+          type: integer
+        score:
+          format: double
+          type: number
+        start_match_ms:
+          format: int64
+          type: integer
+        start_replay_ms:
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - id
+        - rank
+        - kind
+        - kind_label
+        - score
+        - xuid
+        - start_replay_ms
+        - end_replay_ms
+        - clip_duration_s
+      type: object
     HighlightPlaylistCount:
       additionalProperties: false
       properties:
@@ -17499,6 +17614,100 @@ components:
       required:
         - value
         - count
+      type: object
+    HighlightsScopeQuery:
+      additionalProperties: false
+      properties:
+        filters:
+          $ref: '#/components/schemas/FilterContextInput'
+        pagination:
+          $ref: '#/components/schemas/PaginationRequest'
+        picked_solo_session_labels:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        sort_dir:
+          enum:
+            - asc
+            - desc
+          type: string
+        sort_field:
+          type: string
+        teammate_xuids:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      type: object
+    HighlightsScopeResponse:
+      additionalProperties: false
+      properties:
+        available_sort_fields:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        summary:
+          $ref: '#/components/schemas/HighlightsScopeSummary'
+        table:
+          $ref: '#/components/schemas/HighlightsScopeTable'
+      required:
+        - summary
+        - table
+        - available_sort_fields
+      type: object
+    HighlightsScopeRow:
+      additionalProperties: false
+      properties:
+        match:
+          $ref: '#/components/schemas/ExplorerMatchesRow'
+        moment:
+          $ref: '#/components/schemas/HighlightMoment'
+      required:
+        - match
+        - moment
+      type: object
+    HighlightsScopeSummary:
+      additionalProperties: false
+      properties:
+        matches_awaiting_highlights:
+          format: int64
+          type: integer
+        matches_with_moments:
+          format: int64
+          type: integer
+        scoped_matches:
+          format: int64
+          type: integer
+        total_moments:
+          format: int64
+          type: integer
+        truncated:
+          type: boolean
+      required:
+        - total_moments
+        - matches_with_moments
+        - scoped_matches
+        - matches_awaiting_highlights
+      type: object
+    HighlightsScopeTable:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/HighlightsScopeRow'
+          type:
+            - array
+            - "null"
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+      required:
+        - items
+        - pagination
       type: object
     HistoryLimit:
       additionalProperties: false
@@ -20263,6 +20472,28 @@ components:
           type: string
       required:
         - event_type
+      type: object
+    MatchHighlightsPage:
+      additionalProperties: false
+      properties:
+        clock_known:
+          type: boolean
+        frame_interval_ms:
+          format: int64
+          type: integer
+        match_id:
+          type: string
+        moments:
+          items:
+            $ref: '#/components/schemas/HighlightMoment'
+          type:
+            - array
+            - "null"
+      required:
+        - match_id
+        - clock_known
+        - frame_interval_ms
+        - moments
       type: object
     MatchHistoryExportRequest:
       properties:
@@ -24001,16 +24232,22 @@ components:
         - has_prev
       type: object
     PaginationRequest:
+      additionalProperties: false
       properties:
         page:
           default: 1
+          format: int64
           minimum: 1
           type: integer
         page_size:
           default: 50
+          format: int64
           maximum: 500
           minimum: 1
           type: integer
+      required:
+        - page
+        - page_size
       type: object
     ParticipationAxisValue:
       additionalProperties: false

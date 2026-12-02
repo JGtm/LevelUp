@@ -54,6 +54,7 @@ import (
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/scheduler"
 	"levelup/go-api/internal/service"
+	"levelup/go-api/internal/service/highlights"
 	"levelup/go-api/internal/service/replay3d"
 	sync_pkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/replayartifacts"
@@ -140,6 +141,8 @@ type ServiceRegistry struct {
 	backupScheduler      *duckdbbackup.Scheduler              // fraîcheur A4.2 : âge du dernier backup (nil → section absente)
 	startedAt            time.Time                            // boot du process (uptime overview — posé par NewServiceRegistry)
 	metaHandles          []*duckdb.DB                         // handles RW "annexes" sur metadata.duckdb (seasons/playlists catalog, ouverts hors pool joueur dans NewRouter) fermés au shutdown via Close() — sinon fuite de refCount sur le cache duckdb.openDBs (cf. INCIDENT_2026-05-21)
+	highlightsOnce       sync.Once                            // construit highlightsSet une fois (registry_highlights.go)
+	highlightsSet        *highlights.Set                      // services de temps forts par titre, partagés par la tâche de fond et les routes
 	snapReaders          sync.Map                             // titleSlug → *sync.SnapshotPreferredSharedReader (pilote lecture snapshot SCOPED MatchView) — singleton par titre, cache de queriers :memory: partagé entre requêtes, fermé au shutdown
 
 	// Seams de test de la mise en file de rejeu 2D (EnqueueReplayBuild) — nil = chemin

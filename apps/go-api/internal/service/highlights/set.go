@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/port"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 )
@@ -21,6 +22,16 @@ type Set struct {
 
 // NewSet construit l'ensemble des services, par slug de titre.
 func NewSet(byTitle map[string]*Service) *Set { return &Set{byTitle: byTitle} }
+
+// Reader rend le lecteur de temps forts du titre, ou nil quand le titre n'en produit pas (le nil est un vrai
+// nil d'interface : un service qui le reçoit rend games.ErrCapabilityNotSupported).
+func (s *Set) Reader(titleSlug string) port.HighlightsReader {
+	svc, ok := s.byTitle[titleSlug]
+	if !ok {
+		return nil
+	}
+	return svc
+}
 
 // Project écrit le fichier de temps forts d'un artefact qui vient d'être rangé, depuis son document déjà lu.
 // Un titre sans service, ou sans la capacité, est une absence voulue : rien n'est écrit, rien n'est signalé

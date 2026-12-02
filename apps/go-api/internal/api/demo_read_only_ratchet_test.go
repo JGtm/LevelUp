@@ -53,6 +53,7 @@ var demoLetThroughRoutes = []string{
 	"POST /api/v1/players/{player_slug}/pages/compare",
 	"POST /api/v1/players/{player_slug}/pages/explorer/matches-query",
 	"POST /api/v1/players/{player_slug}/pages/explorer/player-query",
+	"POST /api/v1/players/{player_slug}/pages/highlights/query",
 	"POST /api/v1/players/{player_slug}/pages/match-history/query",
 	"POST /api/v1/players/{player_slug}/pages/medals",
 	"POST /api/v1/players/{player_slug}/pages/media",

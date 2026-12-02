@@ -953,6 +953,16 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 		// timeline d'events on-demand (kill-feed/timeline), capability-gated.
 		handlers.NewMatchEventsHandler(reg.MatchEvents).Mount(r.With(participated), playerOpt)
 
+		// Temps forts des matchs : GET .../matches/{match_id}/highlights (tous les joueurs du film, sous la garde de
+		// participation au match) et POST .../pages/highlights/query (liste d'un périmètre, onglet Médias). Sous la
+		// capacité de titre `highlights` : un titre qui n'en produit pas répond 503 capability_unavailable.
+		highlightsHandler := handlers.NewHighlightsHandler(reg.MatchHighlights, reg.HighlightsScope)
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.RequireCapability(titleRegistry, titlePkg.CapHighlights))
+			highlightsHandler.MountMatch(r.With(participated), playerOpt)
+			highlightsHandler.MountScope(r, playerOpt)
+		})
+
 		// Onglet Tactique : POST .../tactical/maps + POST .../tactical/{map_id}/raster
 		// (les deux LECTURES, en POST depuis le 2026-09-06 : leur périmètre est une
 		// LISTE de match_id, qui ne tient pas dans une query string)

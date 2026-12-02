@@ -1,24 +1,32 @@
 // Package wire — registry_highlights.go : les services de temps forts, un par titre qui les produit.
 //
-// Le serveur en tire deux usages (cmd/server) : brancher le calcul qui suit le rangement d'un artefact de
-// rejeu, et lancer le rattrapage du dossier des rejeux. Aucune base n'est ouverte : un fichier par match, à
-// côté de l'artefact.
+// Le serveur en tire trois usages : brancher le calcul qui suit le rangement d'un artefact de rejeu et lancer
+// le rattrapage du dossier des rejeux (cmd/server), servir les temps forts d'un match, et lister ceux d'un
+// périmètre. Aucune base n'est ouverte pour les produire : un fichier par match, à côté de l'artefact.
 package wire
 
 import (
+	"context"
 	"log/slog"
 
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/gameproc"
+	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/highlights"
 )
 
-// NewHighlights construit l'ensemble des services de temps forts : les titres actifs qui déclarent la
-// capacité de titre `highlights` ET dont les capabilities de donnée la servent (les deux sont la même
-// question, `TestHighlightsCoarseFineMirror`). Une configuration de titre illisible se journalise et écarte
-// le titre.
+// NewHighlights rend l'ensemble des services de temps forts : les titres actifs qui déclarent la capacité de
+// titre `highlights` ET dont les capabilities de donnée la servent (les deux sont la même question,
+// `TestHighlightsCoarseFineMirror`). Une configuration de titre illisible se journalise et écarte le titre.
+// L'ensemble est construit une fois : la tâche de fond et les routes en partagent les services.
 func (r *ServiceRegistry) NewHighlights() *highlights.Set {
+	r.highlightsOnce.Do(func() { r.highlightsSet = r.buildHighlights() })
+	return r.highlightsSet
+}
+
+func (r *ServiceRegistry) buildHighlights() *highlights.Set {
 	repoRoot := r.cfg.Roots().Resources
 	paths := r.cfg.PathResolver()
 	labels := NewReplayLabelSource(repoRoot)
@@ -36,4 +44,36 @@ func (r *ServiceRegistry) NewHighlights() *highlights.Set {
 			WithHeavyGate(gameproc.Default().HeavyWorkAllowed)
 	}
 	return highlights.NewSet(byTitle)
+}
+
+// MatchHighlights rend le service des temps forts d'un match pour le joueur du chemin : le lecteur du titre du
+// joueur, et l'annuaire des noms du match.
+func (r *ServiceRegistry) MatchHighlights(ctx context.Context, slug string) (port.MatchHighlightsService, error) {
+	pdb, err := r.resolve(ctx, slug)
+	if err != nil {
+		return nil, err
+	}
+	return highlights.NewView(r.NewHighlights().Reader(pdb.TitleSlug), duckdb.NewGamertagRepo(pdb.SharedReadDB())), nil
+}
+
+// HighlightsScope rend le service de la liste des temps forts d'un périmètre pour le joueur du chemin : la
+// lecture de l'Explorer (même service que POST match-history/query), les fichiers de temps forts du titre,
+// l'annuaire des noms et le cache de lecture du joueur.
+func (r *ServiceRegistry) HighlightsScope(ctx context.Context, slug string) (port.HighlightsScopeService, error) {
+	pdb, err := r.resolve(ctx, slug)
+	if err != nil {
+		return nil, err
+	}
+	history, _, _, err := r.MatchHistoryCtx(ctx, slug)
+	if err != nil {
+		return nil, err
+	}
+	return highlights.NewBrowser(highlights.BrowserDeps{
+		History:        history,
+		Reader:         r.NewHighlights().Reader(pdb.TitleSlug),
+		Names:          duckdb.NewGamertagRepo(pdb.SharedReadDB()),
+		Cache:          duckdb.NewHighlightsScopeCache(pdb),
+		ActiveXUID:     pdb.XUID,
+		ActiveGamertag: pdb.Gamertag,
+	}), nil
 }
