@@ -112,6 +112,7 @@ export function ReplayStage({
         outcome={{ code: header?.outcome_code, finalScore: model.score }}
         feedEntries={model.feed}
         media={model.media}
+        highlightMoments={view.highlightMoments}
         scoreTimelineKind={header ? (header.score_timeline_kind ?? '') : undefined}
         mapOverlays={<StageMapOverlays view={view} />}
         transport={slots.transport}

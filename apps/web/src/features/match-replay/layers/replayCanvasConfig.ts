@@ -9,6 +9,7 @@
 import type { CSSProperties } from 'react'
 
 import type { SemanticToken } from '@/lib/accessibility/semantic-tokens'
+import type { HighlightMoment } from '@/lib/api/types'
 
 import type { CalloutZoneReady } from '../../../lib/replay/calloutsPaint'
 import type { ReplayFeedEntry } from '../model/killFeedLogic'
@@ -37,6 +38,12 @@ export const EMPTY_ZONES: CalloutZoneReady[] = []
  * les zones : il reconstruirait le placement de la piste à chaque rendu.
  */
 export const EMPTY_MEDIA: ReplayMediaItem[] = []
+
+/**
+ * Référence STABLE pour « pas de temps forts » (canevas monté sans la page, titre sans la capacité, match sans
+ * fichier) : la même raison que `EMPTY_MEDIA` — un `[]` inline reconstruirait les repères à chaque rendu.
+ */
+export const EMPTY_MOMENTS: HighlightMoment[] = []
 
 /**
  * Référence STABLE pour « pas de fil » : le canvas peut être monté sans que la page ait encore

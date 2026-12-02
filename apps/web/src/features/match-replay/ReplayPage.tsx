@@ -33,6 +33,9 @@ import { useReplayViewpoint } from '@/features/match-replay/hooks/useReplayViewp
 import { usePlayerPanel } from '@/features/match-replay/hooks/usePlayerPanel'
 import { useReplayFullscreen } from '@/features/match-replay/hooks/useReplayFullscreen'
 import { useReplayFrame } from '@/features/match-replay/hooks/useReplayFrame'
+import { useOpenFollow } from '@/features/match-replay/hooks/useOpenFollow'
+import { EMPTY_MOMENTS } from '@/features/match-replay/layers/replayCanvasConfig'
+import { useMatchHighlights } from '@/lib/highlights/useMatchHighlights'
 import {
   useMatchReplay,
   useMatchReplayContext,
@@ -158,6 +161,12 @@ export function ReplayPage() {
   // LE PANNEAU DE JOUEUR : son état naît avec la page et avec le match, jamais mémorisé, et NE TOUCHE PAS
   // au point de vue. Le joueur SUIVI est ce même joueur regardé (`viewpoint.xuid`).
   const playerPanel = usePlayerPanel(matchId, model.players, viewpoint.xuid)
+  // LE LIEN D'UN TEMPS FORT (`?follow=`) : la caméra suit ce joueur à l'ouverture, quand le roster est lu.
+  useOpenFollow(matchId, search.follow, playerPanel.onFollow, model.players)
+  // LES TEMPS FORTS : un repère chacun sur la frise des deux barres. Titre sans la capacité, match sans fichier ou
+  // lecture en échec : pas de repère, et le rejeu s'affiche entier.
+  const highlights = useMatchHighlights(playerSlug, matchId)
+  const highlightMoments = highlights.kind === 'ready' ? highlights.moments : EMPTY_MOMENTS
   // LA ZONE DE LA VICTIME de chaque frag du fil : calculée UNE fois sur le fil aligné (instant brut).
   const feedZoneOf = useFeedZones(model.feed, data, callouts, locale, model.players)
   // Les pictogrammes d'arme du titre : les lignes « a détruit » du fil y retrouvent l'arme de la cause.
@@ -218,6 +227,7 @@ export function ReplayPage() {
           endMatchSound,
           openAtFrame,
           showMissingOriginNotice,
+          highlightMoments,
           feedZoneOf,
           weaponIcons,
           fullscreen,

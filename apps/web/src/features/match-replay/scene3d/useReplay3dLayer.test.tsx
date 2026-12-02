@@ -165,3 +165,30 @@ describe('useReplay3dLayer', () => {
     expect(result.current.minimap).toBe(false)
   })
 })
+
+// Un saut sur un temps fort suit le joueur du moment : en 3D la caméra quitte la vue de dessus et la caméra libre.
+describe('useReplay3dLayer — caméra après un saut sur un temps fort', () => {
+  it('vue de dessus : première personne, vue de dessus quittée', () => {
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    act(() => result.current.stage?.camera.setMode('tp'))
+    act(() => result.current.stage?.camera.toggleTop())
+    expect(result.current.stage?.camera).toMatchObject({ mode: 'tp', top: true })
+    act(() => result.current.settleCamera())
+    expect(result.current.stage?.camera).toMatchObject({ mode: 'fp', top: false })
+    expect(result.current.stage?.host).toMatchObject({ cameraMode: 'fp', view: '3d' })
+  })
+
+  it('caméra libre : première personne', () => {
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    act(() => result.current.stage?.camera.setMode('free'))
+    act(() => result.current.settleCamera())
+    expect(result.current.stage?.camera.mode).toBe('fp')
+  })
+
+  it('troisième personne : la caméra ne bouge pas', () => {
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    act(() => result.current.stage?.camera.setMode('tp'))
+    act(() => result.current.settleCamera())
+    expect(result.current.stage?.camera).toMatchObject({ mode: 'tp', top: false })
+  })
+})

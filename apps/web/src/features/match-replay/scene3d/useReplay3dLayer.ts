@@ -30,6 +30,7 @@ import type { HiddenPlayers, PlayerFocus } from '../model/playerPanelLogic'
 import type { ReplayWindowBounds } from '../model/replayWindow'
 import { setDimensionOpening, useDimensionOpening } from '../settings/dimensionOpening'
 import { useReplayDimension, type ReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
+import { cameraAfterHighlight } from './highlightCamera'
 import { sceneActionOf, type PageAction } from './scene3dAction'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
 import type { SceneQuality, StageView } from './scene3dStageLogic'
@@ -77,6 +78,12 @@ export interface Replay3dLayer {
   followedXuid: string | null
   /** Ce que l'export prend à la scène ; `null` quand la scène n'est pas à l'écran (l'export reste celui de la 2D). */
   exportTarget: Scene3dExportTarget | null
+  /**
+   * La caméra se met en position de suivre un joueur après un saut sur son temps fort : première personne si elle
+   * était en vue de dessus ou libre (`cameraAfterHighlight`). Sans effet en 2D : la caméra de la scène n'est pas
+   * touchée tant que la scène n'est pas choisie.
+   */
+  settleCamera: () => void
 }
 
 /**
@@ -150,7 +157,13 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     () => (onScreen ? { source: exportSource, camera: mode, pov: followedXuid } : null),
     [onScreen, exportSource, mode, followedXuid],
   )
-  if (!want3d) return { dimension, stage: null, minimap: false, followedXuid, exportTarget }
+  const settleCamera = () => {
+    if (!want3d) return
+    const next = cameraAfterHighlight({ mode, top })
+    if (next.mode !== mode) setMode(next.mode)
+    if (next.top !== top) setTop(next.top)
+  }
+  if (!want3d) return { dimension, stage: null, minimap: false, followedXuid, exportTarget, settleCamera }
   return {
     dimension,
     stage: {
@@ -162,5 +175,6 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     minimap: onScreen,
     followedXuid,
     exportTarget,
+    settleCamera,
   }
 }

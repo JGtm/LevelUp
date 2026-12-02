@@ -14,6 +14,9 @@
  * des couches décoratives qui ne captent pas le pointeur ; seuls les repères de médias, qui sont des boutons,
  * le captent.
  *
+ * LES TEMPS FORTS sont des repères-boutons (`ReplayHighlightMarks`), sur la bande du haut comme les médias : leur zone
+ * cliquable descend jusqu'au rail, le pictogramme reste en haut.
+ *
  * LA GÉOMÉTRIE EST CELLE DES MARQUES (`trackLeft`, `trackWidth`, `trackLeftVar`) : un repère tombe sous le
  * centre du curseur à l'instant qu'il désigne. La progression se pose sur la racine par la variable que
  * `useReplayPlayback.writeCursor` écrit (`data-replay-cursor-host`). Les cotes sont `COTES_BARRE_COMPACTE`.
@@ -26,6 +29,7 @@ import { REPLAY_TEXT } from '../i18n/i18n'
 import { campInk, dominanceInk } from '../model/campInk'
 import { COTES_BARRE_COMPACTE as C, friseVars } from '../model/cotesBarreCompacte'
 import { trackLeft, trackLeftVar, trackWidth } from '../model/replayTimelineTracksLogic'
+import { ReplayHighlightBand } from './ReplayHighlightMarks'
 import { ReplayMediaLightbox } from './ReplayMediaLightbox'
 
 /**
@@ -59,7 +63,7 @@ const CURSOR_DOT: CSSProperties = {
 export function ReplayTimelineCompact({ timeline }: { timeline: ReplayTimeline }) {
   const {
     sliderRef, minFrame, maxFrame, onScrub, fragMarks = [], dominance, allyOf, media, showMediaTrack,
-    playing, onRequestPause, locale,
+    highlights, onSelectHighlight, playing, onRequestPause, locale,
   } = timeline
   const t = REPLAY_TEXT[locale]
   const [openId, setOpenId] = useState<string | null>(null)
@@ -137,6 +141,9 @@ export function ReplayTimelineCompact({ timeline }: { timeline: ReplayTimeline }
           ))}
         </div>
       )}
+
+      {/* LES TEMPS FORTS : au-dessus du champ comme les repères de médias, qui sont aussi des boutons. */}
+      <ReplayHighlightBand highlights={highlights} onSelect={onSelectHighlight} />
 
       {open && <ReplayMediaLightbox item={open.item} locale={locale} onClose={() => setOpenId(null)} />}
     </div>
