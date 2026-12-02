@@ -5,7 +5,8 @@
  * Barre de filtres : celle de l'Escouade et de l'Explorer (`useLocalFilterBar` : période, saison, expérience,
  * playlists, modes) avec la composition — le joueur actif fixe et ses coéquipiers — et les sessions
  * (`HighlightsBarExtras`). La composition d'arrivée est celle que la page Escouade a retenue pour ce joueur : les
- * coéquipiers déjà choisis sont cochés. Les moments listés sont ceux du joueur actif et de ces coéquipiers.
+ * coéquipiers déjà choisis sont cochés. Les moments listés sont ceux du joueur actif et de ceux de ces coéquipiers qui sont
+ * ses amis : le serveur ne liste pas un coéquipier hors amis.
  *
  * Le périmètre part au serveur avec le même `filters` que l'Explorer ; la composition y part en xuids. Un
  * coéquipier que l'annuaire ne sait pas traduire arrête la lecture (l'ignorer rendrait une liste différente de

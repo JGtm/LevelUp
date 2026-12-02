@@ -3779,7 +3779,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: Error
-      summary: Highlights of a match, every player of the film
+      summary: Highlights of a match, the player and their friends
       tags:
         - match-view
   /players/{player_slug}/matches/{match_id}/neighbors:

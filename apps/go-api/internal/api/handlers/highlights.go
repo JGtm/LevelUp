@@ -1,6 +1,6 @@
 // Package handlers — HighlightsHandler : les temps forts des matchs.
 //
-//	GET  /players/{player_slug}/matches/{match_id}/highlights   les temps forts d'un match, tous les joueurs du film
+//	GET  /players/{player_slug}/matches/{match_id}/highlights   les temps forts d'un match : le joueur et ses amis
 //	POST /players/{player_slug}/pages/highlights/query          les temps forts d'un périmètre de matchs (Médias)
 //
 // La POST est une LECTURE (périmètre = liste de filtres, qui ne tient pas dans une query string), exemptée de la
@@ -40,7 +40,7 @@ func NewHighlightsHandler(
 func (h *HighlightsHandler) MountMatch(r chi.Router, opts ...humacore.MountOption) {
 	api := humacore.NewAPI(r, opts...)
 	huma.Get(api, "/matches/{match_id}/highlights", h.handleGetMatchHighlights,
-		humacore.Op("getMatchHighlights", "Highlights of a match, every player of the film", "match-view"))
+		humacore.Op("getMatchHighlights", "Highlights of a match, the player and their friends", "match-view"))
 }
 
 // MountScope enregistre la route d'un périmètre de matchs.

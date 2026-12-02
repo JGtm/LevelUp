@@ -24,7 +24,7 @@ export type AppInfo = components['schemas']['AppInfo']
 /** Un temps fort d'un joueur : bornes sur l'axe du rejeu et au chrono du match, nature et libellé résolu. */
 export type HighlightMoment = components['schemas']['HighlightMoment']
 export type HighlightInstant = components['schemas']['HighlightInstant']
-/** Réponse de la route des temps forts d'un match : les moments de tous les joueurs nommés du film. */
+/** Réponse de la route des temps forts d'un match : les moments du joueur de la page et de ses amis. */
 export type MatchHighlightsPage = components['schemas']['MatchHighlightsPage']
 
 // Diagnostic apparence Spartan ID (admin, volet 2) — re-exports du contrat

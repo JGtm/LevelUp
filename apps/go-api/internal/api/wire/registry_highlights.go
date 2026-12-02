@@ -15,6 +15,7 @@ import (
 	"levelup/go-api/internal/platform/gameproc"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/highlights"
+	"levelup/go-api/internal/service/teammates"
 )
 
 // NewHighlights rend l'ensemble des services de temps forts : les titres actifs qui déclarent la capacité de
@@ -53,7 +54,7 @@ func (r *ServiceRegistry) MatchHighlights(ctx context.Context, slug string) (por
 	if err != nil {
 		return nil, err
 	}
-	return highlights.NewView(r.NewHighlights().Reader(pdb.TitleSlug), duckdb.NewGamertagRepo(pdb.SharedReadDB())), nil
+	return highlights.NewView(r.NewHighlights().Reader(pdb.TitleSlug), duckdb.NewGamertagRepo(pdb.SharedReadDB()), r.highlightsAudience(pdb)), nil
 }
 
 // HighlightsScope rend le service de la liste des temps forts d'un périmètre pour le joueur du chemin : la
@@ -75,5 +76,33 @@ func (r *ServiceRegistry) HighlightsScope(ctx context.Context, slug string) (por
 		Cache:          duckdb.NewHighlightsScopeCache(pdb),
 		ActiveXUID:     pdb.XUID,
 		ActiveGamertag: pdb.Gamertag,
+		Audience:       r.highlightsAudience(pdb),
 	}), nil
+}
+
+// highlightsAudience rend de qui les temps forts se lisent pour le joueur du chemin : lui-même et ses amis, jamais un
+// inconnu. C'est le point de câblage unique du filtre : la route d'un match, la liste d'un périmètre et la demande de
+// clips y passent.
+//
+// Les amis sont ceux de la liste d'amis du joueur (gamertags, relue à chaque lecture), résolus en xuids comme ceux des
+// rencontres de la Carrière : d'abord les profils suivis du titre (xuid connu, aucune lecture), puis une seule lecture de
+// l'annuaire des noms et des participants de l'historique du joueur pour les autres. Sans store d'amis, aucun ami.
+func (r *ServiceRegistry) highlightsAudience(pdb *duckdb.PlayerDB) *highlights.Audience {
+	amis := r.friendGamertagsResolver(pdb.XUID)
+	if amis == nil {
+		return highlights.NewAudience(pdb.XUID, nil)
+	}
+	suivis := r.followedPlayersXUIDs(pdb.TitleSlug)
+	lire := duckdb.NewCareerRepo(pdb).ResolveFriendXUIDs
+	return highlights.NewAudience(pdb.XUID, func(ctx context.Context) map[string]struct{} {
+		var registre map[string]string
+		if suivis != nil {
+			registre = suivis(ctx)
+		}
+		out := map[string]struct{}{}
+		for xuid := range teammates.ResolveFriendXUIDs(ctx, "highlights", amis(ctx), registre, lire) {
+			out[xuid] = struct{}{}
+		}
+		return out
+	})
 }

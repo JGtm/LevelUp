@@ -101,7 +101,8 @@ func scopeEnv() (*Browser, *fakeHistory, *fakeReader, *fakeNames) {
 	names := &fakeNames{byMatch: map[string]map[string]string{
 		"M3": {"1002": "Bravo", "1003": "Charlie"}, "M1": {"1002": "Bravo"},
 	}}
-	b := NewBrowser(BrowserDeps{History: history, Reader: reader, Names: names, ActiveXUID: "1001", ActiveGamertag: "Alpha"})
+	b := NewBrowser(BrowserDeps{History: history, Reader: reader, Names: names, ActiveXUID: "1001", ActiveGamertag: "Alpha",
+		Audience: NewAudience("1001", friends("1002", "1003"))})
 	return b, history, reader, names
 }
 
@@ -245,11 +246,11 @@ func TestScope_CacheSansTriNiPage(t *testing.T) {
 	if cache.variants[0] != cache.variants[1] || cache.variants[1] != cache.variants[2] {
 		t.Errorf("la clé de cache change avec le tri ou la page : %v", cache.variants)
 	}
-	other, _ := scopeVariant("fr", domain.HighlightsScopeQuery{}, b.selectedPlayers([]string{"1002"}))
+	other, _ := scopeVariant("fr", domain.HighlightsScopeQuery{}, b.selectedPlayers(context.Background(), []string{"1002"}))
 	if other == cache.variants[0] {
 		t.Error("la clé de cache ignore les joueurs choisis")
 	}
-	if en, _ := scopeVariant("en", domain.HighlightsScopeQuery{}, b.selectedPlayers(nil)); en == cache.variants[0] {
+	if en, _ := scopeVariant("en", domain.HighlightsScopeQuery{}, b.selectedPlayers(context.Background(), nil)); en == cache.variants[0] {
 		t.Error("la clé de cache ignore la langue")
 	}
 }
@@ -334,5 +335,37 @@ func TestSortRecords_ClipParLaDureeDuMoment(t *testing.T) {
 	sortRecords(rows, domain.HighlightsSortClipDuration, "desc")
 	if got := rows[0].Moment.ID + " " + rows[1].Moment.ID + " " + rows[2].Moment.ID; got != "long moyen court" {
 		t.Errorf("tri décroissant = %s, attendu long moyen court", got)
+	}
+}
+
+func TestScope_CoequipierHorsAmisNonListe(t *testing.T) {
+	b, _, _, _ := scopeEnv()
+	b.deps.Audience = NewAudience("1001", friends("1002")) // 1003 est dans la composition sans être un ami
+	page, err := b.QueryScope(context.Background(), domain.HighlightsScopeQuery{TeammateXUIDs: []string{"1002", "1003"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range page.Records {
+		if r.Moment.XUID == "1003" {
+			t.Fatalf("le moment %s d'un coéquipier hors amis est listé", r.Moment.ID)
+		}
+	}
+	if want := []string{"a3", "b3", "a3b", "b1", "a1"}; !equal(ids(page), want) {
+		t.Errorf("moments = %v, attendu %v (le joueur actif et son ami)", ids(page), want)
+	}
+}
+
+func TestScope_SansAudienceLeJoueurActifSeul(t *testing.T) {
+	b, _, _, _ := scopeEnv()
+	b.deps.Audience = nil
+	b = NewBrowser(b.deps)
+	page, err := b.QueryScope(context.Background(), domain.HighlightsScopeQuery{TeammateXUIDs: []string{"1002"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range page.Records {
+		if r.Moment.XUID != "1001" {
+			t.Fatalf("sans audience, seul le joueur actif se liste : %s de %s", r.Moment.ID, r.Moment.XUID)
+		}
 	}
 }

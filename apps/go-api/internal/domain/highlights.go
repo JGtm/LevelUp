@@ -59,8 +59,8 @@ type HighlightInstant struct {
 	FDA *float64 `json:"fda,omitempty"`
 }
 
-// MatchHighlightsPage est la réponse de GET .../matches/{match_id}/highlights : les temps forts de tous les
-// joueurs nommés du film, dans l'ordre du rejeu.
+// MatchHighlightsPage est la réponse de GET .../matches/{match_id}/highlights : les temps forts du joueur de la page
+// et de ses amis, dans l'ordre du rejeu. Un joueur du film qui n'est ni l'un ni l'autre n'y figure pas.
 type MatchHighlightsPage struct {
 	MatchID string `json:"match_id"`
 	// ClockKnown : le chrono du match est lu (les champs `*_match_ms` des moments sont servis).
@@ -109,7 +109,8 @@ const (
 // Le périmètre se dit comme à l'Explorer : `filters` (période, sessions, modes et cartes de la cascade ; le même
 // objet, complet quand il est présent) et les sessions solo choisies. Tout le corps est facultatif : `{}` liste les
 // temps forts du joueur actif sur tout son historique. Les moments listés sont ceux du joueur actif (celui du chemin) et des coéquipiers
-// nommés dans `teammate_xuids` ; la liste vide ne garde que le joueur actif.
+// nommés dans `teammate_xuids` qui sont ses amis ; un coéquipier qui n'est pas un ami n'est pas listé, et la liste vide ne
+// garde que le joueur actif.
 type HighlightsScopeQuery struct {
 	Filters                 FilterContextInput `json:"filters,omitempty"`
 	PickedSoloSessionLabels []string           `json:"picked_solo_session_labels,omitempty"`

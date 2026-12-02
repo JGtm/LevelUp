@@ -14,6 +14,7 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/platform/friendstore"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/replayartifact"
 	"levelup/go-api/internal/service/clips"
@@ -143,5 +144,47 @@ func TestBindClips_RelieEtReprend(t *testing.T) {
 	}
 	if st.ClipCount != 0 || st.UsedBytes != 0 || st.WarnBytes != domain.ClipDefaultWarnBytes {
 		t.Errorf("dépôt vide : %+v", st)
+	}
+}
+
+// Seuls les moments du joueur et de ses amis se filment : celui d'un inconnu du film est refusé comme un moment introuvable.
+func TestClipMoment_RefuseLeMomentDUnInconnu(t *testing.T) {
+	reg := clipsRegistry(t)
+	paths := reg.cfg.PathResolver()
+	file := port.MatchHighlights{
+		SchemaVersion: highlights.FileSchemaVersion, DetectorRevision: detector.Revision, MatchID: clipsTestMatch, FrameIntervalMs: 100,
+		Players: []detector.PlayerMoments{
+			{XUID: "111", Moments: []detector.Moment{{ID: "aaaa0000aaaa0001", StartFrame: 200, EndFrame: 320}}},
+			{XUID: "222", Moments: []detector.Moment{{ID: "aaaa0000aaaa0002", StartFrame: 400, EndFrame: 520}}},
+			{XUID: "333", Moments: []detector.Moment{{ID: "aaaa0000aaaa0003", StartFrame: 600, EndFrame: 720}}},
+		},
+	}
+	raw, err := json.Marshal(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := replayartifact.Write(context.Background(), paths.HighlightsPath(clipsTestTitle, clipsTestMatch), raw); err != nil {
+		t.Fatal(err)
+	}
+	profiles := `{"version":"3.0","profiles":{"` + clipsTestTitle + `":{` +
+		`"JoueurA":{"db_path":"a.duckdb","xuid":"111"},"Ami":{"db_path":"b.duckdb","xuid":"222"},"Inconnu":{"db_path":"c.duckdb","xuid":"333"}}}}`
+	reg.cfg.DBProfilesPath = filepath.Join(reg.cfg.RepoRoot, "db_profiles.json")
+	if err := os.WriteFile(reg.cfg.DBProfilesPath, []byte(profiles), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := friendstore.NewFriendStore(filepath.Join(t.TempDir(), "player_friends.json"))
+	if _, err := store.Set("111", "JoueurA", []string{"Ami"}); err != nil {
+		t.Fatal(err)
+	}
+	reg.WithFriendStore(store)
+
+	for _, c := range []struct {
+		moment string
+		want   error
+	}{{"aaaa0000aaaa0001", nil}, {"aaaa0000aaaa0002", nil}, {"aaaa0000aaaa0003", domain.ErrClipMomentNotFound}} {
+		_, err := reg.clipMoment(context.Background(), clipsTestTitle, "JoueurA", clipsTestMatch, c.moment)
+		if !errors.Is(err, c.want) {
+			t.Errorf("moment %s : err = %v, attendu %v", c.moment, err, c.want)
+		}
 	}
 }

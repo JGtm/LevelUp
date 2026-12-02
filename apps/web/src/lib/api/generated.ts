@@ -2181,7 +2181,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Highlights of a match, every player of the film */
+        /** Highlights of a match, the player and their friends */
         get: operations["getMatchHighlights"];
         put?: never;
         post?: never;
