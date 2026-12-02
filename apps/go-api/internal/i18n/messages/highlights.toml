@@ -22,8 +22,8 @@ fr = "Geste d'objectif"
 en = "Objective play"
 
 [highlights.kind.end_of_time]
-fr = "Fin de temps"
-en = "End of regulation"
+fr = "Dernières secondes"
+en = "Final seconds"
 
 [highlights.kind.tight_finish]
 fr = "Fin de match serrée"
