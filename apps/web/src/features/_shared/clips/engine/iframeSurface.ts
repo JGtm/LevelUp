@@ -33,7 +33,7 @@ function framePage(frame: HTMLIFrameElement): { doc: Document | null; win: ClipP
   try {
     return { doc: frame.contentDocument, win: frame.contentWindow as ClipPageWindow | null }
   } catch (err) {
-    console.error('[clip-render] page de rendu illisible', err)
+    console.error('[clip-render] page de rendu inaccessible', err)
     return null
   }
 }
@@ -41,7 +41,7 @@ function framePage(frame: HTMLIFrameElement): { doc: Document | null; win: ClipP
 /** Ce que l'iframe montre : l'attribut de son document, puis son résultat quand il a fini. */
 function readFrame(frame: HTMLIFrameElement): SurfaceSnapshot {
   const page = framePage(frame)
-  if (!page) return { kind: 'error', reason: 'surface-unreadable' }
+  if (!page) return { kind: 'error', reason: 'surface-inaccessible' }
   const { doc, win } = page
   const status = parseClipStatus(doc?.documentElement?.getAttribute(CLIP_RENDER_ATTRIBUTE))
   if (!status || status.kind === 'loading') return { kind: 'loading' }
