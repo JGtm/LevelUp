@@ -1,10 +1,10 @@
 /**
- * clipAudio.test.ts — le son d'un clip : mixé sur la fenêtre du clip, puis coupé à sa durée exacte, pour que le
- * fichier ait la durée de ses images et non celle de la queue du dernier son.
+ * clipAudio.test.ts — le son d'un clip : mixé sur la fenêtre du clip, puis coupé sur une frontière de trame AAC sous sa
+ * durée, pour que le fichier ait la durée de ses images et non celle de la queue du dernier son ni de la trame de bouclage.
  */
 import { describe, expect, it, vi } from 'vitest'
 
-import { mixClipAudio, trimAudioBuffer, type ClipAudioBuffer, type ClipSoundTrack } from './clipAudio'
+import { AAC_FRAME_SAMPLES, mixClipAudio, trimAudioBuffer, type ClipAudioBuffer, type ClipSoundTrack } from './clipAudio'
 
 /** Un tampon inventé : deux canaux de `length` échantillons, valeur = index du canal + 1. */
 function fakeBuffer(length: number, sampleRate = 1000): ClipAudioBuffer {
@@ -35,26 +35,65 @@ function fakeFactory() {
   }
 }
 
+/** La durée annoncée d'une piste AAC de `samples` échantillons : l'encodeur complète la dernière trame de silence. */
+function aacTrackSeconds(samples: number, sampleRate: number): number {
+  return (Math.ceil(samples / AAC_FRAME_SAMPLES) * AAC_FRAME_SAMPLES) / sampleRate
+}
+
 describe('trimAudioBuffer', () => {
-  it('rend le tampon tel quel quand il tient déjà dans la durée', () => {
+  it('rend le tampon tel quel quand il tient déjà dans la limite', () => {
     const buf = fakeBuffer(1000)
     expect(trimAudioBuffer(buf, 1000, fakeFactory())).toBe(buf)
     expect(trimAudioBuffer(buf, 5000, fakeFactory())).toBe(buf)
   })
 
-  it('coupe la queue : la durée du tampon est celle du clip', () => {
-    const buf = fakeBuffer(3000)
-    const out = trimAudioBuffer(buf, 2000, fakeFactory())
-    expect(out.length).toBe(2000)
-    expect(out.duration).toBe(2)
+  it('coupe la queue sur une frontière de trame AAC, sous la durée du clip', () => {
+    const buf = fakeBuffer(5000)
+    const out = trimAudioBuffer(buf, 3000, fakeFactory())
+    expect(out.length).toBe(2 * AAC_FRAME_SAMPLES)
+    expect(out.length % AAC_FRAME_SAMPLES).toBe(0)
+    expect(out.duration).toBeLessThanOrEqual(3)
     expect(out.numberOfChannels).toBe(2)
   })
 
+  it('un clip de 15 s à 48 kHz : 703 trames pleines, la piste annoncée ne dépasse pas les bornes', () => {
+    const rate = 48_000
+    const clip = 15
+    const mixed = fakeBuffer(clip * rate + 11 * rate, rate)
+    const out = trimAudioBuffer(mixed, clip * 1000, fakeFactory())
+    expect(out.length).toBe(703 * AAC_FRAME_SAMPLES)
+    expect(aacTrackSeconds(out.length, rate)).toBeLessThanOrEqual(clip)
+    // Sans l'alignement : la durée brute coupe à 720 000 échantillons, soit 704 trames, 15,019 s.
+    expect(aacTrackSeconds(clip * rate, rate)).toBeCloseTo(15.0187, 4)
+  })
+
+  it('la piste annoncée ne dépasse jamais les bornes et reste à une trame AAC près au plus', () => {
+    const rate = 48_000
+    for (const ms of [1_000, 2_500, 7_333, 12_345, 15_000, 30_000, 59_999]) {
+      const bound = (ms / 1000) * rate
+      const out = trimAudioBuffer(fakeBuffer(bound + 20_000, rate), ms, fakeFactory())
+      const track = aacTrackSeconds(out.length, rate)
+      expect(track).toBeLessThanOrEqual(ms / 1000)
+      expect(ms / 1000 - track).toBeLessThan(AAC_FRAME_SAMPLES / rate)
+    }
+  })
+
+  it('un tampon plus court que la limite alignée est rendu tel quel', () => {
+    const rate = 48_000
+    const court = fakeBuffer(100_000, rate)
+    expect(trimAudioBuffer(court, 15_000, fakeFactory())).toBe(court)
+  })
+
+  it("une limite de moins d'une trame n'est pas alignée (jamais un tampon vide)", () => {
+    const out = trimAudioBuffer(fakeBuffer(5000, 48_000), 10, fakeFactory())
+    expect(out.length).toBe(480)
+  })
+
   it('garde les échantillons du début, canal par canal', () => {
-    const buf = fakeBuffer(3000)
-    const out = trimAudioBuffer(buf, 2000, fakeFactory())
+    const buf = fakeBuffer(5000)
+    const out = trimAudioBuffer(buf, 3000, fakeFactory())
     expect(out.getChannelData(0)[0]).toBe(1)
-    expect(out.getChannelData(1)[1999]).toBe(2)
+    expect(out.getChannelData(1)[out.length - 1]).toBe(2)
   })
 })
 
@@ -76,18 +115,18 @@ describe('mixClipAudio', () => {
     expect(mix).not.toHaveBeenCalled()
   })
 
-  it('mixe sur la fenêtre du clip, sans la conclusion du match, et coupe à la durée', async () => {
-    const full = fakeBuffer(12_000)
+  it('mixe sur la fenêtre du clip, sans la conclusion du match, et coupe à la durée du clip, sur une trame AAC', async () => {
+    const full = fakeBuffer(20 * 48_000, 48_000)
     const mix = vi.fn().mockResolvedValue({ full, families: [] })
-    const out = await mixClipAudio(track, { startMs: 5000, durationMs: 8000 }, 0.7, mix, fakeFactory())
+    const out = await mixClipAudio(track, { startMs: 5000, durationMs: 15_000 }, 0.7, mix, fakeFactory())
     expect(mix).toHaveBeenCalledTimes(1)
     const [timeline, bounds, options] = mix.mock.calls[0]
     expect(timeline).toBe(track.timeline)
-    expect(bounds).toEqual({ startMs: 5000, endMs: 13_000 })
+    expect(bounds).toEqual({ startMs: 5000, endMs: 20_000 })
     expect(options.endMatchStems).toEqual([])
     expect(options.volume).toBe(0.7)
     expect(options.variationPercent).toBe(10)
-    expect(out?.length).toBe(8000)
+    expect(out?.length).toBe(703 * AAC_FRAME_SAMPLES)
   })
 
   it('rend null quand le mixage n’a rien à poser', async () => {

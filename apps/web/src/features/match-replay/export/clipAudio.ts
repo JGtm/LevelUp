@@ -9,8 +9,10 @@
  *
  * LA COUPE À LA DURÉE DU CLIP EST VOULUE : `mixReplayAudio` rend la durée plus la QUEUE du dernier son (une fanfare
  * de onze secondes), que l'export 2D couvre par un maintien de la dernière image. Un clip n'a pas de maintien : un
- * fichier dont la piste dépasse l'image aurait une durée qui n'est pas celle de ses bornes. Les conclusions du
- * match (voix de l'annonceur, fanfare) ne sont pas posées : un clip de moment ne se termine pas sur la fin de partie.
+ * fichier dont la piste dépasse l'image aurait une durée qui n'est pas celle de ses bornes. La coupe tombe sur une
+ * frontière de trame AAC (`trimAudioBuffer`), sinon la trame de bouclage allonge la piste de quelques millisecondes.
+ * Les conclusions du match (voix de l'annonceur, fanfare) ne sont pas posées : un clip de moment ne se termine pas sur
+ * la fin de partie.
  */
 import { mixReplayAudio, soundUrlOf } from '../sound/replayAudioMix'
 import type { ReplaySoundEvent } from '../sound/replaySoundVariants'
@@ -46,16 +48,29 @@ function isEmpty(track: ClipSoundTrack): boolean {
   return track.timeline.length === 0 && track.engines.length === 0
 }
 
+/** Les échantillons d'une trame AAC : l'encodeur n'émet que des trames entières de cette taille. */
+export const AAC_FRAME_SAMPLES = 1024
+
 /**
- * trimAudioBuffer rend `buffer` coupé à `durationMs`. Un tampon qui tient déjà dans la durée est rendu tel quel : on
- * ne rallonge pas une piste plus courte que l'image.
+ * trimAudioBuffer rend `buffer` coupé pour que la piste AAC encodée ne dépasse pas `durationMs`. Un tampon qui tient
+ * déjà dans cette limite est rendu tel quel : on ne rallonge pas une piste plus courte que l'image.
+ *
+ * LA LIMITE EST ALIGNÉE SUR LES TRAMES, PAS SUR LA DURÉE BRUTE : l'encodeur AAC complète la dernière trame par du
+ * silence, donc la piste annonce `ceil(échantillons / 1024) * 1024` échantillons. Coupée à la durée brute, une piste
+ * de 15 s (720 000 échantillons à 48 kHz, soit 703,125 trames) devient 704 trames, 15,019 s, plus d'une image de
+ * 60 i/s au-delà des bornes. Coupée à un multiple de 1024 (719 872 échantillons), elle fait 703 trames pleines,
+ * 14,997 s : au plus une trame AAC de moins que les bornes, jamais plus. Un tampon de moins d'une trame n'est pas
+ * aligné (la limite serait nulle).
  */
 export function trimAudioBuffer<B extends ClipAudioBuffer>(
   buffer: B,
   durationMs: number,
   create: CreateBuffer = browserBuffer,
+  frameSamples: number = AAC_FRAME_SAMPLES,
 ): ClipAudioBuffer {
-  const length = Math.max(1, Math.round((durationMs / 1000) * buffer.sampleRate))
+  const bound = Math.max(1, Math.round((durationMs / 1000) * buffer.sampleRate))
+  const whole = Math.floor(bound / frameSamples) * frameSamples
+  const length = whole > 0 ? whole : bound
   if (buffer.length <= length) return buffer
   const out = create({ length, sampleRate: buffer.sampleRate, numberOfChannels: buffer.numberOfChannels })
   for (let c = 0; c < buffer.numberOfChannels; c++) out.copyToChannel(buffer.getChannelData(c).subarray(0, length), c)
