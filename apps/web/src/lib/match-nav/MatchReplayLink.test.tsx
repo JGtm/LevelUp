@@ -200,3 +200,24 @@ describe('MatchReplayLink — repère « rejeu 3D »', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })
+
+// Lien d'un temps fort : l'instant sur l'axe du film sans recul (`clock=moment`) et le joueur que la caméra suit.
+describe('MatchReplayLink — lien d’un temps fort', () => {
+  it('le lien porte ?t=&clock=moment&follow=', () => {
+    setTitleCaps(['replay'])
+    renderWithProviders(
+      <MatchReplayLink
+        available
+        matchId="match-1"
+        playerSlug="me"
+        label={LABEL}
+        search={{ t: '3300', clock: 'moment', follow: '2533274800000001' }}
+      />,
+    )
+    const href = screen.getByRole('link', { name: LABEL }).getAttribute('href') as string
+    const query = new URLSearchParams(href.split('?')[1])
+    expect(query.get('t')).toBe('3300')
+    expect(query.get('clock')).toBe('moment')
+    expect(query.get('follow')).toBe('2533274800000001')
+  })
+})

@@ -52,3 +52,26 @@ describe('rejeu — paramètre de vue `view`', () => {
     expect(rechercheValidee('?view=true')).toEqual({})
   })
 })
+
+describe('rejeu — lien d’un temps fort (`clock=moment`, `follow`)', () => {
+  it('`clock=moment` et `follow` sont conservés ensemble', () => {
+    expect(rechercheValidee('?t=3300&clock=moment&follow=%222533274800000001%22')).toEqual({
+      t: '3300',
+      clock: 'moment',
+      follow: '2533274800000001',
+    })
+  })
+
+  it('le lien produit par l’app (chaîne citée) garde le xuid entier', () => {
+    const chaine = defaultStringifySearch({ t: '3300', clock: 'moment', follow: '2533274800000001' })
+    expect(rechercheValidee(chaine)).toEqual({ t: '3300', clock: 'moment', follow: '2533274800000001' })
+  })
+
+  it('un xuid écrit en nombre (précision perdue) ne désigne personne', () => {
+    expect(rechercheValidee('?follow=2533274800000001')).toEqual({})
+  })
+
+  it('un `follow` vide retombe sur « personne », sans erreur', () => {
+    expect(rechercheValidee('?follow=%22%22')).toEqual({})
+  })
+})
