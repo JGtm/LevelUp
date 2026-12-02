@@ -381,6 +381,31 @@ sous `rayon_m` et `rayons_radar_m`).
   de parité tient les deux valeurs égales.
 - **Cas persisté** : `match_life_placement.beyond_ms` (part d'une vie passée hors du radar) est calculé au sync par le décodeur de film, qui compare des distances en unités du jeu à la portée qu'on lui donne : le collecteur lui transmet donc la portée déjà convertie (`killcollector.entreeDuPlacement`), et `radar_m` reste en vrais mètres.
 
+### 3.8 Gabarits de page et grilles sur le conteneur
+
+Les mêmes règles valent pour le site et pour l'application de bureau.
+
+- **Trois gabarits par route**, déclarés par la donnée statique de route `gabarit` (lue par `gabaritDeLaRoute`,
+  `components/shell/piedDePage.ts`) : `lecture` (textes et formulaires, contenu de 1 040 px au plus), `tableau`
+  (défaut, tableaux de bord, 1 920 px au plus) et `pleine` (pages à canevas : Rejeu, Tactique ; sans plafond). Une
+  route neuve n'a rien à déclarer, sauf si c'est une page de texte ou une page à canevas.
+- **Deux conteneurs de requêtes** (`styles/globals.css`) : `main` est le conteneur `coquille`, où se calculent la marge
+  et le plafond ; la boîte de contenu est le conteneur `page`. La coquille ajoute de chaque côté
+  `max(0px, clamp(24px, 3.5cqi, 80px) - 40px)`, en plus de la marge intérieure de la page : rien sous environ
+  1 150 px de coquille, 40 px au plus.
+- **Les grilles de page lisent le conteneur `page`, pas la fenêtre.** Seuils nommés : `@grille-sm/page:` (600 px),
+  `@grille-md/page:` (720), `@grille-lg/page:` (960) et `@grille-xl/page:` (1 080). Un préfixe de fenêtre
+  (`lg:grid-cols-…`) dans `features/` est gelé par `features/grillesSurConteneur.guard.test.ts` ; seules les grilles
+  internes à une carte, un dialogue ou une infobulle en gardent un, avec leur motif dans la liste du garde. Un bloc
+  qui change de largeur sans la page (les moitiés de la comparaison des sessions) utilise une piste `auto-fit` ou son
+  propre conteneur.
+- **Aucune information ne dépend de la largeur.** Un tableau garde toutes ses colonnes et défile sur le côté ; aucun
+  `hidden lg:…` sur une valeur ; une vue étroite ou de comparaison affiche les mêmes valeurs, libellés et légendes que
+  la pleine page, seulement disposés autrement.
+- **Une image de fond n'est jamais agrandie** : `components/ui/ImageDeFondCadree.tsx` l'affiche à sa taille d'origine,
+  centrée, avec une copie floutée qui remplit les côtés (jusqu'à 115 % seulement pour remplir un cadre plus haut que
+  l'image). `components/ui/imageDeFond.guard.test.ts` interdit ailleurs `bg-cover` et les fonds en `url(`.
+
 ---
 
 ## 4. Exemple de bout en bout

@@ -373,6 +373,29 @@ radar ranges announced by the game (18 m in Arena, 24 m in BTB; `regulation.toml
   parity test keeps the two values equal.
 - **Persisted case**: `match_life_placement.beyond_ms` (share of a life spent beyond the radar) is computed at sync by the film decoder, which compares game-unit distances with the range it is given: the collector therefore passes the range already converted (`killcollector.entreeDuPlacement`), and `radar_m` stays in real meters.
 
+### 3.8 Page width templates and container grids
+
+The same rules apply to the website and the desktop app.
+
+- **Three templates per route**, declared by the static route data `gabarit` (read by `gabaritDeLaRoute`,
+  `components/shell/piedDePage.ts`): `lecture` (text and forms, content at most 1,040 px), `tableau` (default,
+  dashboards, at most 1,920 px) and `pleine` (canvas pages: Replay, Tactics; no cap). A new route needs nothing
+  unless it is a text page or a canvas page.
+- **Two query containers** (`styles/globals.css`): `main` is the `coquille` container, where the side margin and the
+  cap are computed; the content box is the `page` container. The shell adds `max(0px, clamp(24px, 3.5cqi, 80px) - 40px)`
+  on each side, on top of the page's own padding: nothing below about 1,150 px of shell, at most 40 px.
+- **Page grids read the `page` container, not the window.** Use the named thresholds `@grille-sm/page:` (600 px),
+  `@grille-md/page:` (720), `@grille-lg/page:` (960) and `@grille-xl/page:` (1,080). A window prefix (`lg:grid-cols-…`)
+  in `features/` is frozen by `features/grillesSurConteneur.guard.test.ts`; only grids inside a card, a dialog or a
+  tooltip keep one, with their reason in the guard's list. A block that changes width without the page (the halves of
+  the session comparison) uses an `auto-fit` track or its own container.
+- **No information depends on the width.** A table keeps all its columns and scrolls sideways; no `hidden lg:…` on a
+  value; a narrow or comparison view shows the same values, labels and legends as the full page, only arranged
+  differently.
+- **Background images are never enlarged**: `components/ui/ImageDeFondCadree.tsx` shows the image at its original
+  size, centred, with a blurred copy filling the sides (up to 115 % only to fill a frame taller than the image).
+  `components/ui/imageDeFond.guard.test.ts` forbids `bg-cover` and `url(` backgrounds elsewhere.
+
 ---
 
 ## 4. End-to-end example
