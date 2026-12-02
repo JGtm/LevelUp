@@ -5,7 +5,9 @@
  * `imageDeFondGeometrie.ts`.
  *
  * Deux sources :
- *  - une adresse d'image (`src`) : la taille d'origine est lue au chargement ;
+ *  - une adresse d'image (`src`) : la taille d'origine est lue au chargement, sauf si l'appelant la connaît
+ *    d'avance et la passe en propriété `tailleOrigine` (elle prime alors) : un cadre à proportions fixes a sa
+ *    hauteur juste dès le premier rendu, sans saut quand l'image arrive ;
  *  - un enfant canevas (`children`, par exemple `RecoloredMask`) avec sa taille d'origine en propriété
  *    `tailleOrigine`. L'enfant est rendu deux fois, net puis flou : il porte `h-full w-full object-cover`.
  *
@@ -15,6 +17,7 @@
  * jusqu'à la largeur d'origine de l'image, puis à sa hauteur d'origine.
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { observeSize } from '@/lib/layout/observeSize'
 import { copieFloutee, disposerFond, masqueDeFondu, type DispositionFond, type Taille } from './imageDeFondGeometrie'
 
 export type { Taille } from './imageDeFondGeometrie'
@@ -37,7 +40,7 @@ interface PropsCommunes {
 
 type PropsImageDeFondCadree = PropsCommunes &
   (
-    | { src?: string | null; children?: undefined; tailleOrigine?: undefined }
+    | { src?: string | null; children?: undefined; tailleOrigine?: Taille }
     | { children: ReactNode; tailleOrigine: Taille; src?: undefined }
   )
 
@@ -56,10 +59,7 @@ function useTailleCadre(ref: RefObject<HTMLElement | null>): Taille | null {
     }
     // Première mesure avant la peinture : sans elle, l'image s'afficherait un instant en repli.
     lire()
-    if (typeof ResizeObserver === 'undefined') return
-    const observateur = new ResizeObserver(lire)
-    observateur.observe(el)
-    return () => observateur.disconnect()
+    return observeSize(el, lire)
   }, [ref])
   return taille
 }
@@ -100,7 +100,7 @@ export function ImageDeFondCadree({
   const cadre = useTailleCadre(racineRef)
   const [lue, setLue] = useState<{ src: string; taille: Taille } | null>(null)
 
-  const origine = children !== undefined ? tailleOrigine : lue !== null && lue.src === src ? lue.taille : null
+  const origine = tailleOrigine ?? (lue !== null && lue.src === src ? lue.taille : null)
   const disposition = disposerFond(cadre, origine, proportions !== undefined)
   const decoratif = alt === ''
 

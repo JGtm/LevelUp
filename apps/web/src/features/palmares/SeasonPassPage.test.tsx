@@ -152,6 +152,8 @@ describe('SeasonPassPage', () => {
     // Hero : image du passe à proportions fixes, texte alternatif conservé.
     const hero = screen.getByAltText('Operation Alpha').closest('[data-disposition]') as HTMLElement
     expect(hero.style.aspectRatio).not.toBe('')
+    // La taille d'origine du bandeau est connue d'avance : la hauteur est juste avant le chargement de l'image.
+    expect(hero.style.maxHeight).toBe('248px')
     // Carte d'un autre passe : le zoom de survol reste porté par la couche d'image.
     const fondCarte = document.querySelector('img[src="https://example.com/bg-b.png"]')?.closest('[data-disposition]')
     expect(fondCarte).toHaveClass('transition-transform', 'group-hover:scale-105')

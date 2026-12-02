@@ -146,6 +146,15 @@ describe('ImageDeFondCadree', () => {
     expect(flou(container)).toBeNull()
   })
 
+  it('taille d’origine connue d’avance pour une adresse : la hauteur est juste dès le premier rendu, sans saut au chargement', () => {
+    cadre(986, 248)
+    const { container } = render(<ImageDeFondCadree src={SRC} proportions={986 / 248} tailleOrigine={{ largeur: 986, hauteur: 248 }} />)
+    const cadreRacine = racine(container)
+    expect(cadreRacine.style.maxHeight).toBe('248px')
+    charger(nette(container), 986, 248)
+    expect(cadreRacine.style.maxHeight).toBe('248px')
+  })
+
   it('cadre à proportions fixes plus large que l’image : hauteur d’origine, côtés flous', () => {
     cadre(1400, 248)
     const { container } = render(<ImageDeFondCadree src={SRC} proportions={986 / 248} />)

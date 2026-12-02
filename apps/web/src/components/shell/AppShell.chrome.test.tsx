@@ -146,14 +146,14 @@ describe('AppShell — largeur du contenu', () => {
   // Les trois gabarits se posent à l'identique au bureau et sur le site : la coquille
   // marque la boîte de contenu par `data-gabarit`, les plafonds vivent dans `globals.css`.
   const cas = [
-    { nom: 'lecture', staticData: { gabarit: 'lecture' as const } },
-    { nom: 'tableau', staticData: { gabarit: 'tableau' as const } },
-    { nom: 'pleine', staticData: { gabarit: 'pleine' as const } },
+    { nom: 'lecture', staticData: { gabarit: 'lecture' as const }, motif: 'déclaré' },
+    { nom: 'tableau', staticData: { gabarit: 'tableau' as const }, motif: 'déclaré' },
+    { nom: 'pleine', staticData: { gabarit: 'pleine' as const }, motif: 'déclaré' },
     { nom: 'tableau', staticData: {}, motif: 'défaut sans déclaration' },
   ]
 
   describe.each([false, true])('bureau : %s', (desktop) => {
-    it.each(cas)('gabarit  ()', ({ nom, staticData }) => {
+    it.each(cas)('gabarit $nom ($motif)', ({ nom, staticData }) => {
       mockMatches = [{ staticData }]
       setCapabilities(desktop)
       const { container } = renderWithProviders(<AppShell />)

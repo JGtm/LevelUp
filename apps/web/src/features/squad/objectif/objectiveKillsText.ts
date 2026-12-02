@@ -11,7 +11,7 @@ import type { ObjectifNotice } from './objectifStrings'
 export interface ObjectiveKillsText {
   title: string
   info: string
-  /** Valeur normalisée de la vue compacte (la moyenne par match à objectif). */
+  /** Libellé de la moyenne par match à objectif, dans les totaux de la carte. */
   perMatch: string
   /** « 3 matchs à objectif » : le dénominateur de la moyenne. */
   matchesFmt: (n: number) => string

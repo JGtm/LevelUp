@@ -136,6 +136,8 @@ describe('HomeBattlePassPanel — image du passe à proportions fixes', () => {
     expect(image.getAttribute('alt')).not.toBe('')
     const cadre = image.closest('[data-disposition]') as HTMLElement
     expect(cadre.style.aspectRatio).not.toBe('')
+    // La taille d'origine du bandeau est connue d'avance : la hauteur est juste avant le chargement de l'image.
+    expect(cadre.style.maxHeight).toBe('248px')
     expect(cadre.className).toContain('w-full')
   })
 })
