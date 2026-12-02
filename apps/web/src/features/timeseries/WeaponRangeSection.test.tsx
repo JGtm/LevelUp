@@ -114,7 +114,7 @@ describe('WeaponRangeSection — rendu nominal', () => {
     expect(screen.queryByRole('region', { name: "Hauteur d'engagement" })).not.toBeInTheDocument()
     // Une ChartCard : le canvas lui-même est chargé en `lazy`, on pince la carte.
     expect(screen.getAllByTestId('chart-card')).toHaveLength(1)
-    expect(card.closest('.lg\\:grid-cols-2')).not.toBeNull()
+    expect(card.closest('[class*="@grille-lg/page:grid-cols-2"]')).not.toBeNull()
   })
 
   it('les quatre tuiles portent leur valeur, SANS dénominateur de couverture', () => {
