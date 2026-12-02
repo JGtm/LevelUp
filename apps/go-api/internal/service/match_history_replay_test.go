@@ -83,6 +83,14 @@ func (s *stubReplayService) MapBackgroundReliefDataForMap(context.Context, strin
 	return nil, port.ErrMapBackgroundNotAvailable
 }
 
+func (s *stubReplayService) MapBackgroundVue3DImage(context.Context, string) ([]byte, string, error) {
+	return nil, "", port.ErrMapBackgroundNotAvailable
+}
+
+func (s *stubReplayService) StoreMapBackgroundVue3D(context.Context, string, port.MapVue3DUpload) error {
+	return port.ErrMapBackgroundNotAvailable
+}
+
 func (s *stubReplayService) SpawnForecast(context.Context, string) (replaydoc.SpawnForecast, error) {
 	return replaydoc.SpawnForecast{}, port.ErrReplayNotAvailable
 }

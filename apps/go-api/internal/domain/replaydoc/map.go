@@ -121,6 +121,11 @@ type MapBackground struct {
 	// compressé en gzip sur disque), servi décompressé par la route sœur
 	// `.../background.relief.json`. Va avec ReliefImage ; vide quand la carte n'a pas de relief.
 	ReliefData string `json:"reliefData,omitempty"`
+	// Vue3DImage : nom du fichier de l'image « Vue 3D » de la carte (la carte vue de dessus par la scène 3D, au calage
+	// de l'image du fond), servie par la route de l'image du fond avec `?variante=vue3d`. Présent seulement au bureau,
+	// quand l'image a été produite ET que le calage auquel elle a été rendue est celui du fond : une image périmée est
+	// absente d'ici, et la route répond comme pour une image absente.
+	Vue3DImage string `json:"vue3dImage,omitempty"`
 }
 
 // MapBackgroundPlan est le plan d'une carte tiré de son maillage de navigation : les arêtes de

@@ -56,6 +56,11 @@ type mockReplayService struct {
 	planErr error
 	// reliefErr : l'erreur des quatre lectures du relief (images et données, par match et par carte).
 	reliefErr error
+	// vue3dErr : l'erreur de la lecture de l'image « Vue 3D » ; vue3dPutErr : celle du dépôt, dont `vue3dPut` retient
+	// ce que le handler a transmis au service.
+	vue3dErr    error
+	vue3dPutErr error
+	vue3dPut    *port.MapVue3DUpload
 }
 
 // contentTypeOuDefaut rend "image/png" quand aucun type n'a été fixé explicitement — le
@@ -118,6 +123,16 @@ func (m *mockReplayService) MapBackgroundReliefData(_ context.Context, _ string)
 func (m *mockReplayService) MapBackgroundReliefDataForMap(_ context.Context, mapID string) ([]byte, error) {
 	m.vuMapID = mapID
 	return []byte(`{"donnees":"carte"}`), m.reliefErr
+}
+
+// MapBackgroundVue3DImage rend des octets distincts de ceux des autres fonds.
+func (m *mockReplayService) MapBackgroundVue3DImage(_ context.Context, _ string) ([]byte, string, error) {
+	return []byte("vue3d-match"), "image/webp", m.vue3dErr
+}
+
+func (m *mockReplayService) StoreMapBackgroundVue3D(_ context.Context, _ string, up port.MapVue3DUpload) error {
+	m.vue3dPut = &up
+	return m.vue3dPutErr
 }
 
 func (m *mockReplayService) SpawnForecast(_ context.Context, _ string) (replaydoc.SpawnForecast, error) {

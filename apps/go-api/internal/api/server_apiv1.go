@@ -930,7 +930,10 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RequireCapability(titleRegistry, titlePkg.CapReplay))
 			r.Use(handlers.ReplayGate(demoReplayGate(reg)))
-			handlers.NewReplayHandler(reg.Replay, replayview.EncodeColumns).Mount(r.With(participated), playerOpt)
+			replayHandler := handlers.NewReplayHandler(reg.Replay, replayview.EncodeColumns)
+			replayHandler.Mount(r.With(participated), playerOpt)
+			// L'IMAGE « VUE 3D » d'une carte, rendue par la scène du poste et déposée par la page : bureau seulement.
+			mountReplayVue3D(r, cfg, replayHandler, participated)
 			// Le CONTEXTE DE MATCH du rejeu (en-tête, tableau de score, fil, médias) : lu par la
 			// seule page de rejeu, il vit sous ses gardes — même handler que la vue match, dont
 			// il partage le service et la transformation des médias.

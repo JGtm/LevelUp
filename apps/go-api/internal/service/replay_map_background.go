@@ -76,7 +76,15 @@ func (s *replayService) MapBackground(ctx context.Context, matchID string) (*rep
 	if err != nil {
 		return nil, err
 	}
-	return s.servedMapBackground(ctx, key)
+	served, err := s.servedMapBackground(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	// L'image « Vue 3D » ne s'annonce que par match : la route de l'image qui la sert l'est aussi.
+	served.Vue3DImage = s.vue3dImageName(ctx, key, calageDeFond{MetersPerPixel: served.Calibration.MetersPerPixel,
+		OriginX: served.Calibration.OriginX, OriginY: served.Calibration.OriginY,
+		WidthPx: served.Calibration.WidthPx, HeightPx: served.Calibration.HeightPx})
+	return served, nil
 }
 
 // MapBackgroundImage retourne les octets du fond de carte du match, et le type MIME sous

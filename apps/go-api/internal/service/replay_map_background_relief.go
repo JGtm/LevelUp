@@ -42,9 +42,9 @@ const versionSchemaRelief = 1
 // moins de 2 Mo). Le fichier est un contenu de disque : la borne protège la mémoire d'un fichier piégé.
 const tailleMaxDonneesRelief = 32 << 20
 
-// calageDuRelief est le calage que les données du relief recopient : celui du fond publié auquel le
-// relief a été projeté.
-type calageDuRelief struct {
+// calageDeFond est le calage qu'un fichier dérivé du fond recopie : celui du fond publié auquel il a été
+// projeté (les données du relief, l'image « Vue 3D »).
+type calageDeFond struct {
 	MetersPerPixel float64 `json:"metersPerPixel"`
 	OriginX        float64 `json:"originX"`
 	OriginY        float64 `json:"originY"`
@@ -54,9 +54,14 @@ type calageDuRelief struct {
 
 // estCelui dit si ce calage est celui du sidecar : même origine, même échelle, mêmes dimensions.
 // L'égalité est exacte : le relief recopie les nombres du sidecar, et un écart d'un pixel le décale.
-func (c calageDuRelief) estCelui(fond replay.MapBackgroundCalibration) bool {
-	return c.MetersPerPixel == fond.MetersPerPixel && c.OriginX == fond.OriginX &&
-		c.OriginY == fond.OriginY && c.WidthPx == fond.WidthPx && c.HeightPx == fond.HeightPx
+func (c calageDeFond) estCelui(fond replay.MapBackgroundCalibration) bool {
+	return c == calageDe(fond)
+}
+
+// calageDe extrait d'un calage du décodeur les cinq nombres qui placent une image dans le repère monde.
+func calageDe(c replay.MapBackgroundCalibration) calageDeFond {
+	return calageDeFond{MetersPerPixel: c.MetersPerPixel, OriginX: c.OriginX, OriginY: c.OriginY,
+		WidthPx: c.WidthPx, HeightPx: c.HeightPx}
 }
 
 // MapBackgroundReliefImage retourne les octets de l'image du relief de la carte du match, et son type
@@ -162,8 +167,8 @@ func (s *replayService) readReliefDataOf(ctx context.Context, key string, full *
 // et projetées dans le calage du sidecar. Un manquement est journalisé.
 func (s *replayService) donneesReliefAuCalage(ctx context.Context, key string, full *mapfondsidecar.MapBackground, blob []byte) bool {
 	var donnees struct {
-		SchemaVersion int            `json:"schemaVersion"`
-		Calibration   calageDuRelief `json:"calibration"`
+		SchemaVersion int          `json:"schemaVersion"`
+		Calibration   calageDeFond `json:"calibration"`
 	}
 	if err := json.Unmarshal(blob, &donnees); err != nil {
 		slog.WarnContext(ctx, "rejeu 2D : données du relief illisibles, relief tenu pour absent",

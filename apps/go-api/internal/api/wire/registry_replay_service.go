@@ -45,6 +45,11 @@ func replayServiceFrom(cfg *config.AppConfig, titleSlug string, maps port.Replay
 	opts ...service.ReplayOption) port.ReplayService {
 	root := cfg.RepoRoot
 	labels := NewReplayLabelSource(root)
+	// L'image « Vue 3D » des cartes (rendue par la scène 3D du poste) ne se range et ne se sert que sous la capacité du
+	// bureau : l'hébergé n'a ni la scène ni le dossier.
+	if cfg.Capabilities.UseGameInstall {
+		opts = append(opts, service.WithReplayMapVue3D())
+	}
 	if cfg.DemoMode {
 		return service.NewDemoReplayService(titleSlug, root, cfg.DemoLayout(), maps, labels, opts...)
 	}

@@ -178,7 +178,7 @@ func TestMapBackgroundRelief_DonneesRefuseUnNomDangereux(t *testing.T) {
 // Un relief dont le calage recopié n'est plus celui du sidecar est périmé : réponse comme pour un
 // relief absent, un champ du calage à la fois, pour les données ET pour l'image : les deux routes
 // appliquent le même contrôle (port, ADR 0049 D-15).
-// Mutation jouée : retirer l'un des cinq termes de calageDuRelief.estCelui.
+// Mutation jouée : retirer l'un des cinq termes de calageDeFond.estCelui.
 func TestMapBackgroundRelief_CalageDifferentEstUnReliefPerime(t *testing.T) {
 	calages := map[string]string{
 		"échelle":     `{"metersPerPixel":0.093,"originX":-57.3,"originY":78.87,"widthPx":1633,"heightPx":1627}`,
