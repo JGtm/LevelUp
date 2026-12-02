@@ -140,6 +140,27 @@ describe('Replay3DSection', () => {
     await waitFor(() => expect(fake.patches).toEqual([{ dossier: 'D:/fichiers3d' }]))
   })
 
+  it('dit que changer de dossier ne déplace pas les fichiers déjà construits, et par quelle commande les déplacer', async () => {
+    serveReplay3D()
+    renderWithProviders(<Replay3DSection />)
+    const champ = await screen.findByLabelText('Dossier des fichiers 3D')
+    const aide = champ.closest('div')?.parentElement?.textContent ?? ''
+    expect(aide).toContain('ne déplace pas les fichiers déjà construits')
+    expect(aide).toContain('ancien dossier')
+    expect(aide).toContain('levelup replay3d move')
+  })
+
+  it('dit la même chose en anglais', async () => {
+    act(() => useAppShellStore.setState({ locale: 'en' }))
+    serveReplay3D()
+    renderWithProviders(<Replay3DSection />)
+    const champ = await screen.findByLabelText('3D files folder')
+    const aide = champ.closest('div')?.parentElement?.textContent ?? ''
+    expect(aide).toContain('does not move the files already built')
+    expect(aide).toContain('old folder')
+    expect(aide).toContain('levelup replay3d move')
+  })
+
   it('enregistre le plafond en octets, et refuse une saisie sous 1 Go', async () => {
     const fake = serveReplay3D()
     renderWithProviders(<Replay3DSection />)

@@ -36,6 +36,7 @@ export interface Replay3DText {
   filesFolderLabel: string
   filesFolderPlaceholder: string
   filesFolderHint: string
+  filesFolderMoveNote: string
   capLabel: string
   capUnit: string
   capHint: string
@@ -93,6 +94,8 @@ const FR: Replay3DText = {
   filesFolderLabel: 'Dossier des fichiers 3D',
   filesFolderPlaceholder: 'Emplacement par défaut',
   filesFolderHint: 'Chemin absolu. Vide : emplacement par défaut.',
+  filesFolderMoveNote:
+    'Changer de dossier ne déplace pas les fichiers déjà construits : ils restent dans l’ancien dossier. Pour les déplacer, utilisez la commande « levelup replay3d move ».',
   capLabel: 'Place maximale pour les fichiers 3D',
   capUnit: 'Go',
   capHint: 'Au moins 1 Go.',
@@ -149,6 +152,8 @@ const EN: Replay3DText = {
   filesFolderLabel: '3D files folder',
   filesFolderPlaceholder: 'Default location',
   filesFolderHint: 'Absolute path. Empty: default location.',
+  filesFolderMoveNote:
+    'Changing the folder does not move the files already built: they stay in the old folder. To move them, use the “levelup replay3d move” command.',
   capLabel: 'Maximum space for 3D files',
   capUnit: 'GB',
   capHint: 'At least 1 GB.',

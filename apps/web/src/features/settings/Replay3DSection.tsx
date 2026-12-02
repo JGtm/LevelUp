@@ -251,6 +251,7 @@ function FilesFolderField({ status, t, disabled, onSave }: RowProps & { onSave: 
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">{t.filesFolderHint}</p>
+      <p className="text-xs text-muted-foreground">{t.filesFolderMoveNote}</p>
     </div>
   )
 }
