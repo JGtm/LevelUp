@@ -165,9 +165,10 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   )
   const settleCamera = () => {
     if (!want3d) return
-    const next = cameraAfterHighlight({ mode, top })
-    if (next.mode !== mode) setMode(next.mode)
-    if (next.top !== top) setTop(next.top)
+    setCameraState((s) => {
+      const next = cameraAfterHighlight(s)
+      return next.mode === s.mode && next.top === s.top ? s : { ...s, mode: next.mode, top: next.top }
+    })
   }
   if (!want3d) return { dimension, stage: null, minimap: false, followedXuid, exportTarget, settleCamera }
   return {
