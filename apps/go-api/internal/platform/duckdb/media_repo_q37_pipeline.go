@@ -37,6 +37,9 @@ type mediaCandidateRow struct {
 	Liked      bool
 	MatchID    *string // nil si aucune assoc
 	PlayerSlug *string // nil en schéma legacy (pas de player_slug sur media_files)
+	// Origin : la nature d'un média que l'application a fabriqué (domain.MediaOriginReplay3DClip) ; nil pour un
+	// fichier déposé par l'utilisateur.
+	Origin *string
 }
 
 // effectiveCaptureTime retourne la meilleure approximation du timestamp de
@@ -104,12 +107,12 @@ func (r *MediaRepo) loadMediaCandidates(
 	var out []mediaCandidateRow
 	for rows.Next() {
 		var row mediaCandidateRow
-		var thumbnail, matchID, playerSlug sql.NullString
+		var thumbnail, matchID, playerSlug, origin sql.NullString
 		var captureStart, captureEnd, mtime, indexedAt sql.NullTime
 		if err := rows.Scan(
 			&row.FilePath, &row.FileName, &row.Kind, &thumbnail,
 			&captureStart, &captureEnd, &mtime, &indexedAt,
-			&row.Liked, &matchID, &playerSlug,
+			&row.Liked, &matchID, &playerSlug, &origin,
 		); err != nil {
 			return nil, fmt.Errorf("loadMediaCandidates: scan: %w", err)
 		}
@@ -140,6 +143,10 @@ func (r *MediaRepo) loadMediaCandidates(
 		if playerSlug.Valid && playerSlug.String != "" {
 			s := playerSlug.String
 			row.PlayerSlug = &s
+		}
+		if origin.Valid && origin.String != "" {
+			s := origin.String
+			row.Origin = &s
 		}
 		out = append(out, row)
 	}
@@ -180,7 +187,8 @@ func buildMediaCandidatesQuery(f domain.MediaFilters, cfg mediaQueryConfig) (str
     mf.indexed_at AS indexed_at,
     ` + mediaViewerLikedExpr + ` AS liked,
     mma.match_id,
-    mf.player_slug AS player_slug
+    mf.player_slug AS player_slug,
+    mf.origin AS origin
 ` + from + `
 ` + whereClause
 

@@ -467,6 +467,9 @@ func seedSharedSocialSchema(t *testing.T, db *DB) {
 			mtime TIMESTAMPTZ,
 			indexed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 			status VARCHAR,
+			origin VARCHAR,
+			clip_moment_id VARCHAR,
+			clip_xuid VARCHAR,
 			created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 			updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 		)`,

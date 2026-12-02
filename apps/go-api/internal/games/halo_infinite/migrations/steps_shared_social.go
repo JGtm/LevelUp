@@ -347,6 +347,8 @@ func sharedSocialSteps() []migration.Migration {
 		// Retrait de media_files.liked / liked_at : steps_shared_social_media_files_drop_liked.go
 		// (fichier dédié — le DROP doit démonter puis remonter les index de media_files).
 		mediaFilesDropLikedStep(),
+		// Origine d'un média (clip généré depuis le rejeu 3D) : steps_shared_social_media_files_origin.go.
+		mediaFilesOriginStep(),
 		// ─── famille records append-only (player_records → player_records_history) ───
 		{
 			Name:        "create_player_records_history_append_only",

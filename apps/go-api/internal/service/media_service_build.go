@@ -36,6 +36,7 @@ func buildMediaItems(rows []domain.MediaFileRow, currentPlayerSlug string) []dom
 			MapName:        r.MapName,
 			ModeName:       r.ModeName,
 			OwnerGamertag:  r.PlayerSlug,
+			Origin:         r.Origin,
 			Section:        section,
 			Liked:          r.Liked,
 			LikeCount:      boolToLikeCount(r.Liked),

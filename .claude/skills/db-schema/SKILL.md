@@ -246,6 +246,7 @@ perdu). Une ligne par table :
 - Identité = `file_hash` ; `file_path` est l'emplacement courant (change au renommage). Les likes (`media_likes_history`) suivent `file_path` : toute reprise de chemin les transfère par INSERT.
 - `source_path VARCHAR`, `source_size BIGINT`, `source_mtime_ns BIGINT` : chemin stocké de l'original, taille et date de modification au dernier relevé. `source_path` NULL = aucun original attendu. Colonnes non indexées.
 - `status` : NULL = présent ; `'missing'` = fichier absent du disque à la dernière passe (réversible, retour du fichier = NULL) ; `'deleted'` = masqué par l'app (retiré de la galerie). Lire uniquement via `MediaVisiblePredicate` ou `MediaNotDeletedPredicate`.
+- `origin VARCHAR`, `clip_moment_id VARCHAR`, `clip_xuid VARCHAR` : NULL = fichier déposé par l'utilisateur ; `origin = 'replay_3d_clip'` = clip rendu depuis le rejeu 3D (moment des temps forts, joueur dont il montre la vue). Colonnes non indexées, posées à l'insertion par `ops.IngestRenderedClip` (rattachement MANUEL au match dans la même transaction), jamais mises à jour. Migration `add_origin_to_media_files_v1`.
 - `file_stem` est figé à l'insertion : jamais d'`UPDATE`, ni sur `file_stem`, `player_slug`, `created_at`. Aucune suppression physique de ligne ; `media_likes_history` en INSERT seul.
 
 ## stats.duckdb (par joueur — data/titles/{slug}/players/{gamertag}/)

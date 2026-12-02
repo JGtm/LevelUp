@@ -59,6 +59,13 @@ var mediaFilesAddedColumns = []mediaFilesColumn{
 	// de crash — un 'processing' plus vieux que transcodeStaleAfter redevient
 	// éligible au balayage (media_hls_sweep.go).
 	{"transcode_started_at", colTypeTimestampTZ},
+	// Origine : origin = nature d'un média que l'application a fabriqué (domain.MediaOriginReplay3DClip ; NULL = fichier
+	// déposé par l'utilisateur), clip_moment_id / clip_xuid = le moment des temps forts et le joueur dont le clip montre la
+	// vue. Posées à l'insertion (media_clip.go), jamais mises à jour ; non indexées. La migration
+	// add_origin_to_media_files_v1 les ajoute aux bases existantes avant toute lecture de la galerie.
+	{"origin", colTypeVarchar},
+	{"clip_moment_id", colTypeVarchar},
+	{"clip_xuid", colTypeVarchar},
 }
 
 // ensureMediaTables assure le schéma médias de shared_social (tables, colonnes, vue _latest des
