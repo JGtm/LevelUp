@@ -81,7 +81,7 @@ func (h *ReplayHandler) handlePutBackgroundVue3D(w http.ResponseWriter, r *http.
 		writeError(ctx, w, http.StatusNotFound, "map_background_not_available", "aucun fond de carte pour ce match")
 	case errors.Is(err, port.ErrMapVue3DStale):
 		writeError(ctx, w, http.StatusConflict, "map_vue3d_stale_calibration",
-			"le calage du fond a changé : relire le fond avant de rendre l'image")
+			"background calibration changed: read the background again before rendering")
 	case errors.Is(err, port.ErrMapVue3DInvalid):
 		writeError(ctx, w, http.StatusUnprocessableEntity, "map_vue3d_invalid_image",
 			"image PNG ou WebP aux dimensions du calage attendue")
