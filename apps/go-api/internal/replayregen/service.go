@@ -104,6 +104,14 @@ func (s *Service) Status() domain.ReplayRegenStatus {
 	return s.statusLocked()
 }
 
+// Busy dit si la file travaille : un lot actif et non mis en pause, ou une demande explicite de génération en vol (en
+// file ou en cours). Les clips des temps forts passent après elle : ils attendent tant que Busy est vrai.
+func (s *Service) Busy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return (s.running && !s.userPaused) || len(s.demands) > 0
+}
+
 // Rescan lance un décompte en arrière-plan, sous la porte du mode jeu (démarrage du serveur, demande explicite de
 // l'utilisateur). Sans effet pendant la file (elle refait le décompte à sa fin) ou si un décompte est déjà en
 // cours. Rend l'état courant : `checked` vaut faux jusqu'à la fin du décompte.
