@@ -662,6 +662,16 @@ export interface ExplorerWeaponKill {
 
 export type ExplorerMatchesQueryResponse = components['schemas']['ExplorerMatchesQueryResponse']
 
+/**
+ * Temps forts d'un périmètre de matchs (onglet « Temps forts » de Médias). La requête porte le même
+ * `filters` que l'Explorer (type complet de `FilterContextInput`), la réponse une ligne par moment avec les
+ * colonnes de son match au format de l'Explorer.
+ */
+export type HighlightsScopeQuery = Omit<components['schemas']['HighlightsScopeQuery'], 'filters'> & { filters?: FilterContextInput }
+export type HighlightsScopeResponse = components['schemas']['HighlightsScopeResponse']
+export type HighlightsScopeRow = components['schemas']['HighlightsScopeRow']
+export type HighlightMoment = components['schemas']['HighlightMoment']
+
 // ─── Bandeau de briefing (mode Matchs) — alias des schémas auto-dérivés ────────
 export type ExplorerBriefing = components['schemas']['ExplorerBriefing']
 export type ExplorerBriefingScope = components['schemas']['ExplorerBriefingScope']

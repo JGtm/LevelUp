@@ -211,3 +211,44 @@ describe('activeTabKey', () => {
     expect(activeTabKey(null, TABS)).toBeNull()
   })
 })
+
+describe('onglets distingués par un paramètre de recherche (une seule route, deux onglets)', () => {
+  const MEDIA = `${BASE}/media`
+  const ONGLETS: PageHeaderTab[] = [
+    { key: 'galerie', label: 'Galerie', to: MEDIA },
+    { key: 'temps-forts', label: 'Temps forts', to: MEDIA, search: { onglet: 'temps-forts' }, capability: 'highlights' },
+  ]
+
+  it('activeTabKey : l’onglet à paramètre n’est actif que si le paramètre y est ; sinon l’onglet nu', () => {
+    expect(activeTabKey('/media', ONGLETS, {})).toBe('galerie')
+    expect(activeTabKey('/media', ONGLETS, { onglet: 'temps-forts' })).toBe('temps-forts')
+    expect(activeTabKey('/media', ONGLETS, { onglet: 'inconnu' })).toBe('galerie')
+    // Sans la connaissance de la recherche, le comportement historique est conservé.
+    expect(activeTabKey('/media', ONGLETS)).toBe('galerie')
+  })
+
+  it('les liens portent leur paramètre, et le lien nu n’emporte pas le paramètre courant', async () => {
+    setCapabilities(['highlights'])
+    await renderAt('/t/un_titre/players/p/media?onglet=temps-forts', ONGLETS)
+    expect(screen.getByRole('link', { name: 'Galerie' })).toHaveAttribute('href', '/t/un_titre/players/p/media')
+    expect(screen.getByRole('link', { name: 'Temps forts' })).toHaveAttribute(
+      'href',
+      '/t/un_titre/players/p/media?onglet=temps-forts',
+    )
+  })
+
+  it('un seul onglet est « page courante », selon le paramètre de l’URL', async () => {
+    setCapabilities(['highlights'])
+    const sur = await renderAt('/t/un_titre/players/p/media?onglet=temps-forts', ONGLETS)
+    expect(actifs()).toEqual(['Temps forts'])
+    sur.unmount()
+    await renderAt('/t/un_titre/players/p/media', ONGLETS)
+    expect(actifs()).toEqual(['Galerie'])
+  })
+
+  it('sans la capacité highlights, l’onglet Temps forts n’est pas rendu', async () => {
+    setCapabilities([])
+    await renderAt('/t/un_titre/players/p/media', ONGLETS)
+    expect(screen.queryByText('Temps forts')).toBeNull()
+  })
+})

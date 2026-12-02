@@ -113,6 +113,8 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   // Médias (feuilles ; mediaBase est un préfixe large -> agnostique).
   media: () => queryKeys.media(P, T, 'h', 'fr'),
   mediaRail: () => queryKeys.mediaRail(P, T, 5, 'fr'),
+  // Temps forts d'un périmètre (onglet de Médias).
+  highlightsScope: () => queryKeys.highlightsScope(P, T, 'r', 'fr'),
   mediaAuthors: () => queryKeys.mediaAuthors(P, T),
   mediaAudioConfig: () => queryKeys.mediaAudioConfig(P, T),
   mediaMissing: () => queryKeys.mediaMissing(P, T),

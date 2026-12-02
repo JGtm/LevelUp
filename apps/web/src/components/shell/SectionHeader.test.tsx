@@ -79,7 +79,7 @@ describe('SectionHeader : chaque section L1 rend son en-tête', () => {
   const rendues = L1_SECTIONS.filter((s) => s.key !== 'home' && !s.headerInLayout)
 
   it('couvre toutes les sections hors accueil et hors en-tête de layout', () => {
-    expect(rendues.map((s) => s.key)).toEqual(['stats', 'career', 'ascension', 'community', 'media', 'explorer'])
+    expect(rendues.map((s) => s.key)).toEqual(['stats', 'career', 'ascension', 'community', 'explorer'])
   })
 
   for (const section of rendues) {
@@ -121,7 +121,7 @@ describe('SectionHeader : une section dont le layout rend l’en-tête', () => {
   })
 
   it('la liste de ces sections est connue : chacune a son rendu réel d’en-tête dans son layout', () => {
-    expect(dansLeLayout.map((s) => s.key)).toEqual(['squad'])
+    expect(dansLeLayout.map((s) => s.key)).toEqual(['squad', 'media'])
   })
 })
 
@@ -245,13 +245,13 @@ describe('SectionHeader : onglets', () => {
     expect(screen.getByRole('link', { name: 'Classements' })).toBeInTheDocument()
   })
 
-  it('Médias et Explorer : pas d’onglets, mais la ligne est réservée (même hauteur que Carrière)', () => {
+  it('Explorer : pas d’onglets, mais la ligne est réservée (même hauteur que Carrière)', () => {
     mockPathname = '/t/un_titre/players/p/career'
     const carriere = renderWithProviders(<SectionHeader />)
     const hauteurCarriere = carriere.container.querySelector(`.${PAGE_HEADER_TABS_HEIGHT_CLASS}`)
     expect(hauteurCarriere).not.toBeNull()
     carriere.unmount()
-    for (const path of ['/t/un_titre/players/p/media', '/t/un_titre/players/p/explorer']) {
+    for (const path of ['/t/un_titre/players/p/explorer']) {
       mockPathname = path
       const { container, unmount } = renderWithProviders(<SectionHeader />)
       expect(container.querySelector('nav')).toBeNull()

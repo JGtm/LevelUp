@@ -25,6 +25,7 @@ import { useEffect, useMemo } from 'react'
 
 import type { GamertagSuggestionSource } from '@/components/ui/GamertagCombobox'
 import { SessionMultiSelect } from '@/components/ui/SessionMultiSelect'
+import { lignesDeLaComposition, sessionsProposees } from '@/features/_shared/compositionResolve'
 import { useLocalFilterBar, type LocalFilterBarState } from '@/features/_shared/useLocalFilterBar'
 import { SquadCompositionPicker } from '@/features/squad/SquadCompositionPicker'
 import type { CompositionOptions } from '@/features/squad/useCompositionOptions'
@@ -33,7 +34,7 @@ import type { Locale } from '@/lib/i18n/locale'
 import { reconcileSquadSessionLabels } from '@/lib/sessions/sessionLabels'
 
 import type { TacticalText } from './i18n'
-import { lignesDeLaComposition, sessionsHorsListe, sessionsProposees } from './tacticalLogic'
+import { sessionsHorsListe } from './tacticalLogic'
 import { MAX_COEQUIPIERS, type TacticalScope } from './tacticalScope'
 
 /** Les sources que cette page sait traduire en XUID : les profils suivis et la liste proposée. */

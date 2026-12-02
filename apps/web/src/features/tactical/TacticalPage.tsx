@@ -33,6 +33,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useParams } from '@tanstack/react-router'
 
+import { resoudreComposition } from '@/features/_shared/compositionResolve'
 import { useCompositionOptions } from '@/features/squad/useCompositionOptions'
 import type { TacticalMapCard } from '@/lib/api/types'
 import { usePageScope } from '@/lib/page-scope/usePageScope'
@@ -45,7 +46,7 @@ import { TacticalFilterBar, type DemandeDeComposition } from './TacticalFilterBa
 import { TacticalMapsColumn } from './TacticalMapsColumn'
 import { useCadreDeLaPage } from './useCadreDeLaPage'
 import { useTacticalMaps, useTacticalMatchIDs } from './queries'
-import { contexteFiltre, resoudreComposition } from './tacticalLogic'
+import { contexteFiltre } from './tacticalLogic'
 import {
   decodeTacticalScope,
   encodeTacticalScope,

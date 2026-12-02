@@ -7,7 +7,7 @@
  *
  * Aucun saut de page : la zone titre + chapeau a une hauteur MINIMALE fixe, et la ligne d'onglets
  * (hauteur fixe, trait de séparation) est RÉSERVÉE même quand la section n'a pas d'onglets
- * (Médias, Explorer : ligne vide). Deux sections successives posent donc leur premier bloc de
+ * (Explorer : ligne vide). Deux sections successives posent donc leur premier bloc de
  * contenu à la même ordonnée.
  *
  * Quand la section a des onglets, la ligne est collante (`top-0`, au-dessus du contenu qui défile) :
@@ -49,7 +49,8 @@ export function PageHeaderTabStrip({ tabs, ariaLabel }: { tabs: readonly PageHea
   const { playerSlug } = useParams({ strict: false }) as { playerSlug?: string }
   const titleSlug = useTitleSlug()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const activeKey = activeTabKey(playerRelativePath(pathname), tabs)
+  const urlSearch = useRouterState({ select: (s) => s.location.search }) as Record<string, unknown>
+  const activeKey = activeTabKey(playerRelativePath(pathname), tabs, urlSearch)
   const { ref, edges, onScroll } = useTabStripScroll(activeKey ?? '')
   return (
     <nav
@@ -66,6 +67,8 @@ export function PageHeaderTabStrip({ tabs, ariaLabel }: { tabs: readonly PageHea
             key={tab.key}
             to={tab.to}
             params={{ titleSlug, playerSlug: playerSlug ?? '' }}
+            // Le lien n'emporte que ses propres paramètres : « Galerie » (sans) quitte « Temps forts ».
+            {...(tab.search ? { search: tab.search as never } : {})}
             // Correspondance exacte : par défaut le routeur marque actif tout préfixe de chemin et
             // pose `aria-current` sur l'onglet racine d'une sous-page ; l'onglet actif est décidé par
             // `activeTabKey`, un seul.

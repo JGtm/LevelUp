@@ -14,6 +14,12 @@ export interface PageHeaderTab {
   to: RouteTo
   /** Capacité de titre requise : l'onglet n'est pas rendu quand le titre ne la déclare pas. */
   capability?: TitleCapability
+  /**
+   * Paramètres de recherche du lien, pour deux onglets d'une MÊME route (Médias : Galerie et Temps
+   * forts). L'onglet n'est actif que si l'URL les porte tous ; l'onglet voisin sans paramètre est celui
+   * de la route nue.
+   */
+  search?: Readonly<Record<string, string>>
 }
 
 /**
@@ -37,15 +43,28 @@ export const PAGE_HEADER_TABS_HEIGHT_REM = 2.75
 /**
  * L'onglet actif pour le suffixe de chemin relatif au joueur : celui dont le chemin est exactement
  * le suffixe ; à défaut, celui dont le chemin est le plus long préfixe de segments du suffixe (une
- * sous-page d'un onglet garde son onglet allumé). Pur.
+ * sous-page d'un onglet garde son onglet allumé). `search` départage deux onglets d'une même route
+ * (cf. `PageHeaderTab.search`). Pur.
  */
-export function activeTabKey(suffix: string | null, tabs: readonly PageHeaderTab[]): string | null {
+export function activeTabKey(
+  suffix: string | null,
+  tabs: readonly PageHeaderTab[],
+  search: Readonly<Record<string, unknown>> = {},
+): string | null {
   if (suffix === null) return null
-  let best: { key: string; length: number } | null = null
+  let best: { key: string; length: number; precise: boolean } | null = null
   for (const tab of tabs) {
     const tabSuffix = routeTemplateSuffix(tab.to)
-    const matches = suffix === tabSuffix || (tabSuffix !== '' && suffix.startsWith(`${tabSuffix}/`))
-    if (matches && (best === null || tabSuffix.length > best.length)) best = { key: tab.key, length: tabSuffix.length }
+    const pathMatches = suffix === tabSuffix || (tabSuffix !== '' && suffix.startsWith(`${tabSuffix}/`))
+    if (!pathMatches) continue
+    const entries = Object.entries(tab.search ?? {})
+    // Un onglet à paramètres demande l'URL qui les porte tous.
+    if (!entries.every(([name, value]) => search[name] === value)) continue
+    const candidate = { key: tab.key, length: tabSuffix.length, precise: entries.length > 0 }
+    // Le plus long chemin gagne ; à chemin égal, l'onglet à paramètres l'emporte sur l'onglet nu.
+    if (best === null || candidate.length > best.length || (candidate.length === best.length && candidate.precise && !best.precise)) {
+      best = candidate
+    }
   }
   return best?.key ?? null
 }
