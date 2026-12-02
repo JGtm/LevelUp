@@ -15,7 +15,7 @@
  * c'est `SessionColumnBody` qui pose les titres, aux mêmes rangées des deux côtés de la
  * comparaison.
  *
- * - `compact` : colonne divisée (drawer ouvert) — donuts en % interne, sunburst frags empilé.
+ * - `compact` : colonne divisée (drawer ouvert) — barres du partage de la tête plus fines, axe plus petit.
  * - `participationSide` / `participationColor` : l'axe du profil de participation est à
  *   DROITE + couleur A en vue single, à GAUCHE + couleur B dans le drawer → effet miroir.
  */
@@ -64,41 +64,31 @@ import { SessionOcdrBars } from './SessionOcdrBars'
 import { SessionCareerXP } from './SessionCareerXP'
 
 /**
- * pairGridClass — LE GABARIT DE LA RANGEE DE DEUX GRAPHES, et il n'y en a qu'un.
+ * PAIR_GRID_CLASS — LE GABARIT DE LA RANGEE DE DEUX GRAPHES, et il n'y en a qu'un.
  *
- * DEUX COLONNES EN PLEINE PAGE, UNE SEULE EN COLONNE DIVISEE (`compact`). C'est la
- * grammaire de TOUTES les rangées à deux blocs de la colonne (paires de cartes de « Frags et
- * usages » dans `SessionColumnBody`) : quand le drawer de comparaison s'ouvre, la rangee a deux
- * blocs s'empile.
+ * LE NOMBRE DE COLONNES SE DIT SUR LA LARGEUR DE LA RANGEE ELLE-MEME, jamais sur la fenetre ni sur
+ * un drapeau de la page : une piste ne descend pas sous 22 rem (une carte de graphe y reste lisible),
+ * donc deux colonnes des que la rangee mesure 45,5 rem (728 px) et une seule en dessous. La rangee
+ * vit aussi bien dans la colonne pleine page que dans chaque moitie de la comparaison, et chacune
+ * choisit ainsi d'apres sa propre largeur — sans conteneur a poser sur une piste de la grille
+ * partagee (`grid-rows-subgrid`).
  *
- * POURQUOI CE N'EST PAS UNE AFFAIRE DE PALIER `xl:`. Un palier Tailwind se lit sur la
- * FENETRE, pas sur le conteneur. Or le contenu de l'app est plafonne a 1320 px
- * (`.app-shell-width`, `styles/globals.css`) : des 1280 px de fenetre, `xl:` est vrai pour
- * toujours, et la largeur reelle ne bouge plus. Drawer ouvert, la colonne tombe a ~660 px
- * (~612 px sous le `p-6`) pendant que `xl:grid-cols-2` reste vrai — deux pistes de ~294 px
- * pour des cartes de graphe dessinees pour la pleine page. C'est LA raison pour laquelle
- * les graphes de gauche ne retrecissaient pas avec leur colonne alors que tout le reste de
- * la colonne le faisait : eux seuls decidaient leur mise en page sur la fenetre au lieu de
- * la decider sur l'etat de la page.
- *
- * `min-w-0` DES DEUX COTES DE LA FRONTIERE, et ca reste necessaire. Drawer ouvert, la
- * colonne de gauche cesse d'etre un bloc pour devenir une grille (`xl:grid` +
- * `grid-rows-subgrid`, lot D16) : tout ce qu'elle contient devient un ELEMENT DE GRILLE, et
- * un element de grille a `min-width: auto` — il refuse de descendre sous la largeur
+ * `min-w-0` DES DEUX COTES DE LA FRONTIERE. Drawer ouvert, la colonne de gauche cesse d'etre un
+ * bloc pour devenir une grille (`grid-rows-subgrid`) : tout ce qu'elle contient devient un ELEMENT DE
+ * GRILLE, et un element de grille a `min-width: auto` — il refuse de descendre sous la largeur
  * intrinseque de son contenu. Le `min-w-0` sur la rangee laisse la rangee retrecir ; le
  * `[&>*]:min-w-0` laisse retrecir la ou les cartes qu'elle porte.
  *
- * Cinq rangees partageaient ce littéral (regle CLAUDE.md n°6, <= 2 copies) : l'aide est la
+ * Cinq rangees partageaient ce littéral (regle CLAUDE.md n°6, <= 2 copies) : la constante est la
  * source unique, et `sessionShrink.guard.test.ts` interdit le retour du littéral.
  */
-export function pairGridClass(compact: boolean): string {
-  return `grid min-w-0 gap-6 [&>*]:min-w-0${compact ? '' : ' xl:grid-cols-2'}`
-}
+export const PAIR_GRID_CLASS =
+  'grid min-w-0 gap-6 [&>*]:min-w-0 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]'
 
 interface Props {
   entry: SessionCompareEntry | null
   matches: SessionDetailMatchRow[]
-  /** Colonne divisée (vue compacte / drawer) : donuts en % interne (pas d'étiquette externe). */
+  /** Colonne divisée (vue compacte / drawer) : seule la disposition du partage de la tête change. */
   compact?: boolean
   participationSide?: 'left' | 'right'
   participationColor?: SemanticToken
@@ -129,14 +119,13 @@ export function useSessionChartSections({
   const hasFilmDecoder = useCapability('replay')
 
   const outcomeDonut = (
-    <SessionOutcomeDonut title={t('session.detail.chart_outcomes_title')} matches={matches} compact={compact} />
+    <SessionOutcomeDonut title={t('session.detail.chart_outcomes_title')} matches={matches} />
   )
   const killsDonut = (
     <SessionKillsDonut
       title={t('session.detail.chart_kills_donut_title')}
       matches={matches}
       kda={entry?.kda ?? null}
-      compact={compact}
     />
   )
   const modeBreakdown = (
@@ -278,32 +267,31 @@ export function useSessionChartSections({
 
   // Gabarit des rangees a deux graphes : deux colonnes en pleine page, une seule des que
   // la colonne est divisee (drawer de comparaison ouvert).
-  const pairGrid = pairGridClass(compact)
-
+  
   // Chaque entree = UNE section de la colonne (cle stable de `_sections.ts`). Les
   // regroupements deux-colonnes historiques (donuts, radars, ...) restent des sections
   // uniques : le rendu pleine page est strictement identique a avant.
   const sections: Partial<Record<SessionSectionKey, ReactNode>> = {
     outcomes_kills: (
-      <div className={pairGrid}>
+      <div className={PAIR_GRID_CLASS}>
         {outcomeDonut}
         {killsDonut}
       </div>
     ),
     mode_placement: (
-      <div className={pairGrid}>
+      <div className={PAIR_GRID_CLASS}>
         {modeBreakdown}
         {placementBreakdown}
       </div>
     ),
     fda_radars: (
-      <div className={pairGrid}>
+      <div className={PAIR_GRID_CLASS}>
         {fdaRadar}
         {fragsRadar}
       </div>
     ),
     netscore_fda: (
-      <div className={pairGrid}>
+      <div className={PAIR_GRID_CLASS}>
         {netScore}
         {fdaBars}
       </div>
@@ -317,7 +305,7 @@ export function useSessionChartSections({
     first_blood: firstBlood,
     participation,
     mmr_ocdr: mmr ? (
-      <div className={pairGrid}>
+      <div className={PAIR_GRID_CLASS}>
         {mmr}
         {ocdr}
       </div>

@@ -194,6 +194,12 @@ describe('SessionColumnBody — le tiroir monte les mêmes groupes', () => {
     expect(titresRendus()).toEqual(titresPlein)
   })
 
+  it('compact : la bande d’indicateurs garde le libellé de la pleine page', () => {
+    monter(session2209(), true)
+    expect(screen.getByText('Rendement / Résistance')).toBeInTheDocument()
+    expect(screen.queryByText('Rend. / Résist.')).not.toBeInTheDocument()
+  })
+
   it('compact : chaque carte est en vue compacte (A : le même anneau, sans gamertag)', () => {
     monter(session2209(), true)
     const donut = screen.getByTestId('session-frag-donut')
