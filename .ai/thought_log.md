@@ -15,6 +15,11 @@
 - **Résultats** : build, vet, tests de `cmd/server`, `platform/settings`, `config` et `archlint` verts ; golangci-lint sans constat sur les lignes neuves. Réglage du bureau du user passé à actif à la main (le fichier portait `false` écrit). Le correctif de démarrage n'agit qu'avec une application de bureau construite après ce commit.
 - **Revue** : une ronde, un relecteur Sonnet (jetons et consentement) : aucun P0 ni P1 ; chaîne de démarrage vérifiée sur 11 conditions. Deux P2 réunis au backlog (consentement du tracker relu seulement à l'adoption ; refresh token cherché par gamertag) ; deux trous de test de confort jetés.
 - **Suite** : à l'écran du user, après la prochaine construction de l'application de bureau : le journal `general.log` dit « watcher: daemon démarré », et un match joué apparaît dans la minute qui suit sa fin.
+## [2026-12-02] Rejeu : le fil ne fait plus grandir la page — Complété
+
+- **Décision** : deux causes, deux corrections. (1) Les libellés `sr-only` « (Moi) » du fil, en position absolue, se plaçaient contre un ancêtre positionné hors de la liste qui défile : la zone de défilement de la page s'allongeait de toute la longueur du fil (9 380 px en Cinéma, disposition en colonne). Le nom du fil et la liste du fil deviennent `relative`. (2) Sous `xl`, la colonne posée sous la carte était bornée par `max-h-[80vh]` et grandissait avec le fil pendant la lecture ; elle a désormais une hauteur fixe `h-[80vh]` (Standard et Cinéma), tenue par un test de `rosterHeight.guard.test.ts`.
+- **Résultats** : vérifié dans le navigateur sur un match chacun pour soi : Cinéma de 9 380 à 1 700 px ; sous `xl`, page stable pendant la lecture, équipes à leur hauteur. 6 745 tests match-replay verts (2 captures HTML du fil mises à jour : seul ajout, `relative`), tsc vert, lint sans nouvel avertissement.
+- **Suite** : report sur `feat/rejeu-3d`, puis vérification à l'écran dans l'application de bureau rebâtie.
 
 ## [2026-12-01] Retours à l'écran du 1er décembre : cartes grises, MVP du serveur, Relations par jour et moment, Médias — Complété
 

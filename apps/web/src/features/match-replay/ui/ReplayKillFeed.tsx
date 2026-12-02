@@ -143,7 +143,9 @@ export function ReplayKillFeed({
         onScroll={(e) => {
           atTopRef.current = e.currentTarget.scrollTop <= AT_TOP_PX
         }}
-        className="mt-2 flex min-h-[4.5rem] flex-1 flex-col overflow-y-auto"
+        // `relative` : la liste est le repère de tout ce que ses lignes posent en absolu (libellés `sr-only`) ; sans
+        // lui, ces éléments échappent à son défilement et allongent celui de la page.
+        className="relative mt-2 flex min-h-[4.5rem] flex-1 flex-col overflow-y-auto"
         aria-live="off"
       >
         {count === 0 && (

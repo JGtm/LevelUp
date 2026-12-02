@@ -14,8 +14,9 @@
  *    fil, comme le Standard.
  * LA FICHE D'UN JOUEUR NE PREND JAMAIS LA COLONNE : dans les deux dispositions un clic sur une fiche de la rangée,
  * ou sur une ligne de la colonne, ouvre `ReplayPlayerPopover`, une fenêtre ancrée sous elle qui laisse le plan,
- * le fil et la barre utilisables. La colonne est à droite du plan (sous lui sous `xl`), sa hauteur est celle du
- * plan ; elle descend jusqu'au bas du cadre. Passer d'une disposition à l'autre ne remonte ni
+ * le fil et la barre utilisables. La colonne est à droite du plan, sa hauteur est celle du plan ; elle descend
+ * jusqu'au bas du cadre. Sous `xl` elle passe sous le plan, HAUTE de 80 % de l'écran (pas bornée : tirée du
+ * contenu, elle grandirait avec le fil pendant la lecture). Passer d'une disposition à l'autre ne remonte ni
  * la toile ni la cellule du fil : elles gardent leur place dans l'arbre.
  */
 import type { ReactNode } from 'react'
@@ -40,7 +41,7 @@ import type { ReplayFrameChrome, ReplayFrameView, ReplayFrameZoneContent } from 
 function cinemaColumn(view: ReplayFrameView, withTeams: boolean, popover: ReactNode) {
   const { doc, model, playerPanel, playFrame, nowMs, locale } = view
   return (
-    <div className="flex max-h-[80vh] flex-col gap-3 xl:absolute xl:inset-0 xl:max-h-none">
+    <div className="flex h-[80vh] flex-col gap-3 xl:absolute xl:inset-0 xl:h-auto">
       {withTeams && (
         <div className="flex max-h-[60vh] min-h-0 flex-col overflow-hidden xl:max-h-[30rem]">
           <ReplayRosterColumn
