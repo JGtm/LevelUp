@@ -235,6 +235,10 @@ en = "By mode"
 fr = "Par session"
 en = "By session"
 
+[media.toolbar.group.by_match]
+fr = "Par match"
+en = "By match"
+
 # ─── Thumbnail card ────────────────────────────────────────────────────────
 
 [media.thumbnail.no_match_associated]

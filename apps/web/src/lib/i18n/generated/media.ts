@@ -40,6 +40,7 @@ export const mediaManifest = {
   "media.toolbar.clips": { fr: "Clips", en: "Clips" },
   "media.toolbar.filter_label": { fr: "Filtres :", en: "Filters:" },
   "media.toolbar.group.by_map": { fr: "Par carte", en: "By map" },
+  "media.toolbar.group.by_match": { fr: "Par match", en: "By match" },
   "media.toolbar.group.by_mode": { fr: "Par mode", en: "By mode" },
   "media.toolbar.group.by_owner": { fr: "Par auteur", en: "By author" },
   "media.toolbar.group.by_session": { fr: "Par session", en: "By session" },

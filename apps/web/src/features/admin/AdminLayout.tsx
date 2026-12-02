@@ -14,11 +14,11 @@ import { Outlet, Link, useNavigate, useMatchRoute } from '@tanstack/react-router
 import { Button } from '@/components/ui/button'
 import { StickyTabRow } from '@/components/foundations/StickyTabBar'
 import { useAppShellStore } from '@/stores/appShellStore'
-import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
+import { TabBadgePill } from '@/components/ui/tab-badge-pill'
 import type { AdminManifestKey } from '@/lib/i18n/generated/admin'
 import { useT, useAdminT } from './useAdminText'
 import { useMonitoringOverview } from './monitoring/queries'
-import { computeTabBadges, type TabBadge } from './tabBadges'
+import { computeTabBadges } from './tabBadges'
 
 interface AdminTab {
   to: string
@@ -97,7 +97,7 @@ export function AdminLayout() {
                   }`}
                 >
                   {tA(tab.labelKey)}
-                  {badges[tab.to] && <TabBadgePill badge={badges[tab.to]} />}
+                  {badges[tab.to] && <TabBadgePill {...badges[tab.to]} />}
                 </Link>
               )
             })}
@@ -107,24 +107,5 @@ export function AdminLayout() {
 
       <Outlet />
     </div>
-  )
-}
-
-/**
- * Pastille de compteur sur un onglet (flat hard-edge, fond muted + couleur
- * sémantique sur le texte/dot — même grammaire que StatusBadge).
- */
-function TabBadgePill({ badge }: { badge: TabBadge }) {
-  const color = tokenCssVar(badge.token)
-  return (
-    <span
-      className="inline-flex min-w-[1.125rem] items-center justify-center gap-1 rounded-sm bg-muted px-1 py-0.5 text-[10px] font-semibold leading-none tabular-nums"
-      style={{ color }}
-    >
-      {badge.pulse && (
-        <span aria-hidden className="h-1.5 w-1.5 flex-none animate-pulse" style={{ backgroundColor: color }} />
-      )}
-      {badge.count}
-    </span>
   )
 }

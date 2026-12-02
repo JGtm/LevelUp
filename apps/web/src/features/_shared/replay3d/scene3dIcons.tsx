@@ -3,6 +3,9 @@
  * première personne, silhouette pour la troisième, flèches de déplacement pour la caméra libre, flèche sur un plan
  * pour la vue de dessus ; sablier, cercle d'avancement, triangle et croix pour le segment HD. Trait de la couleur du
  * texte (`currentColor`) : la couleur vient du bouton qui les porte. Décoratifs : le nom est sur le bouton.
+ *
+ * Dans le dossier partagé : la colonne « État » des clips des temps forts (Médias, page du match) reprend les mêmes
+ * sablier, anneau, triangle et croix pour dire l'état d'un clip.
  */
 import type { ReactNode } from 'react'
 

@@ -7,6 +7,7 @@ import type { MediaText } from './i18n'
 import { MediaAudioConfigButton } from './MediaAudioConfigButton'
 import { getMediaModalsText } from './i18n-modals'
 import { NO_AUTHORS_SENTINEL } from './mediaAuthors.logic'
+import { GROUP_BY_MATCH } from './mediaGroups.logic'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 interface MediaToolbarProps {
@@ -268,6 +269,7 @@ export function MediaToolbar({
     { value: 'map', label: text.toolbar.byMap },
     { value: 'mode', label: text.toolbar.byMode },
     { value: 'session', label: text.toolbar.bySession },
+    { value: GROUP_BY_MATCH, label: text.toolbar.byMatch },
   ]
   const safePlaylistOptions = withSelectedOption(playlistOptions, playlistFilter)
   const safeMapOptions = withSelectedOption(mapOptions, mapFilter)

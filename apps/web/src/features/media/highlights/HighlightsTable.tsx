@@ -1,7 +1,8 @@
 /**
  * HighlightsTable — le tableau de l'Explorer (`ExplorerMatchesTable`) allégé pour une liste de moments : les
  * colonnes du match qui parlent d'un moment (Rejeu, Date, Carte, Mode, Résultat, F, D, A, FDA, Perf, Rang), les
- * colonnes du moment (Moment, Type, Joueur, Clip), et le lien « Voir dans le rejeu » à l'instant de la ligne.
+ * colonnes du moment (Moment, Type, Joueur, Clip), et le lien « Voir dans le rejeu » à l'instant de la ligne. Avec les clips :
+ * une case à cocher par moment avant « Rejeu » et la colonne « État » avant « Joueur » (`clipColumns`).
  *
  * Tri et pagination sont ceux du serveur : le tableau rend la page reçue. « Rang » s'affiche mais ne se trie
  * pas (le serveur n'a pas de tri par rang). Pagination et compteur au format de l'Explorer.
@@ -9,9 +10,11 @@
 import { useMemo, type ReactNode } from 'react'
 import type { SortingState } from '@tanstack/react-table'
 
+import { useClipSupport } from '@/features/_shared/clips/useClips'
 import { ExplorerMatchesTable, type ExplorerServerList } from '@/features/explorer/ExplorerMatchesTable'
 import type { ExplorerMatchRow } from '@/lib/api/types'
 
+import { buildClipLeadingColumns, buildClipStateColumns, clipRowClassName, pickedMomentOf } from './clipColumns'
 import { buildHighlightColumns, HIGHLIGHT_COLUMNS_AFTER, HIGHLIGHT_HIDDEN_COLUMNS } from './highlightColumns'
 import { HIGHLIGHTS_PAGE_SIZE, momentOf, momentReplaySearch } from './highlightsLogic'
 import type { HighlightsText } from './i18n'
@@ -44,7 +47,15 @@ export function HighlightsTable({
   sortFields,
   footer,
 }: HighlightsTableProps) {
-  const columns = useMemo(() => buildHighlightColumns(t), [t])
+  const clips = useClipSupport()
+  const { available, canGenerate, t: clipsText } = clips
+  const columns = useMemo(
+    () => buildHighlightColumns(t, buildClipStateColumns(available, clipsText)),
+    [t, available, clipsText],
+  )
+  const pageMoments = useMemo(() => rows.flatMap((r) => pickedMomentOf(r) ?? []), [rows])
+  const leadingColumns = useMemo(() => buildClipLeadingColumns(canGenerate, pageMoments), [canGenerate, pageMoments])
+  const rowClassName = useMemo(() => clipRowClassName(clips), [clips])
   // Mémoïsé : le tableau en dépend pour dessiner la colonne « Rejeu ».
   const replayLink = useMemo(
     () => ({
@@ -76,6 +87,8 @@ export function HighlightsTable({
       server={server}
       columnVisibility={HIGHLIGHT_HIDDEN_COLUMNS}
       extraColumns={columns}
+      leadingColumns={leadingColumns}
+      rowClassName={rowClassName}
       extraColumnsAfterId={HIGHLIGHT_COLUMNS_AFTER}
       replayLink={replayLink}
       footerLeadingSlot={footer}

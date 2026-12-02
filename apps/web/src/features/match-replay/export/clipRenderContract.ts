@@ -17,11 +17,10 @@
  * `error:<raison>` ; `window.__clipRenderResult` porte les mesures et l'adresse de l'objet du fichier ;
  * `window.__clipRenderBlob` porte le fichier lui-même (le harnais le lit par tranches).
  */
+import { CLIP_RENDER_ATTRIBUTE, clipStatusText, type ClipStatus } from '@/features/_shared/clips/renderPageContract'
+
 import type { ClipWindow } from './clipWindow'
 import type { ClipFps, ClipRenderMetrics } from './clip3dRender'
-
-/** L'attribut de la racine du document qui dit où en est le rendu. */
-export const CLIP_RENDER_ATTRIBUTE = 'data-clip-render'
 
 /** Les paramètres de recherche que la page lit (des chaînes : le routeur les range ainsi). */
 export interface ClipSearch {
@@ -99,24 +98,6 @@ export function parseClipRequest(search: ClipSearch): ParsedClip | null {
   }
 }
 
-/** L'état du rendu, tel que le document le publie. */
-export type ClipStatus =
-  | { kind: 'loading' }
-  | { kind: 'rendering'; done: number; total: number }
-  | { kind: 'done' }
-  | { kind: 'error'; reason: string }
-
-export function clipStatusText(status: ClipStatus): string {
-  switch (status.kind) {
-    case 'rendering':
-      return `rendering:${status.done}/${status.total}`
-    case 'error':
-      return `error:${status.reason}`
-    default:
-      return status.kind
-  }
-}
-
 /** Ce que le navigateur sait faire du côté de l'encodage, relevé avant le rendu. */
 export interface ClipEnv {
   /** `VideoEncoder` et `VideoFrame` existent (`canExportVideo`). */
@@ -146,6 +127,9 @@ export interface ClipRenderOutcome {
 }
 
 type ClipWindowGlobals = Window & { __clipRenderResult?: ClipRenderOutcome; __clipRenderBlob?: Blob }
+
+/** Le vocabulaire du document est écrit une fois, dans `_shared/clips/renderPageContract` (le moteur de la coquille le lit). */
+export { CLIP_RENDER_ATTRIBUTE, clipStatusText, type ClipStatus }
 
 /** Pose l'état sur la racine du document. */
 export function publishClipStatus(status: ClipStatus, root: HTMLElement = document.documentElement): void {

@@ -221,7 +221,7 @@ function getLocaleHeader(): Record<string, string> {
 
 interface RequestOptions {
   body?: unknown
-  /** Corps BINAIRE envoyé tel quel (pas de JSON) ; son type MIME part en `Content-Type`. Voir `api.putBlob`. */
+  /** Corps BINAIRE envoyé tel quel (pas de JSON) ; son type MIME part en `Content-Type` (celui du blob, ou celui passé à `api.putBlob`). */
   rawBody?: Blob
   headers?: Record<string, string>
   /**
@@ -392,10 +392,12 @@ export const api = {
     request<T>('PUT', path, { body, headers }),
 
   /**
-   * PUT d'un corps BINAIRE (une image) : le blob part tel quel, avec son type MIME en `Content-Type`. Même client que
-   * `put` : mêmes en-têtes de titre et de locale, mêmes cookies, même mapping d'erreurs ; la réponse attendue est un 204.
+   * PUT d'un corps BINAIRE (image, vidéo) : le blob part tel quel, avec son type MIME en `Content-Type` (celui du blob, ou
+   * `contentType` s'il est donné). Même client que `put` : mêmes en-têtes de titre et de locale, mêmes cookies, même
+   * mapping d'erreurs. Usages : l'image du fond « Vue 3D », le MP4 d'un clip rendu.
    */
-  putBlob: (path: string, blob: Blob) => request<void>('PUT', path, { rawBody: blob }),
+  putBlob: <T = void>(path: string, blob: Blob, contentType?: string) =>
+    request<T>('PUT', path, { rawBody: blob, headers: contentType ? { 'Content-Type': contentType } : undefined }),
 
   delete: <T>(path: string, headers?: Record<string, string>) =>
     request<T>('DELETE', path, { headers }),

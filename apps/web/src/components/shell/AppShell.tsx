@@ -30,6 +30,7 @@ import { piedDePageAffiche } from './piedDePage'
 import { NotificationsToastBridge } from '@/features/notifications/toastBridge'
 import { AssetDockedPanel, AssetDrawer, useDockedPanelInset } from '@/features/asset-drawer'
 import { FeedbackDrawer } from '@/features/feedback-drawer'
+import { ClipRenderEngine } from '@/features/_shared/clips/engine/ClipRenderEngine'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
 /** Bandeaux d'état de la session, au-dessus du contenu. */
@@ -92,6 +93,9 @@ function ShellOverlays({ compact }: { compact: boolean }) {
 
       {/* Feedback Drawer — second panneau latéral sous AssetDrawer (mini-tab + form) */}
       <FeedbackDrawer />
+
+      {/* Moteur de rendu des clips : invisible, monté seulement quand l'instance rend des clips (can_render_clips) */}
+      <ClipRenderEngine />
     </>
   )
 }

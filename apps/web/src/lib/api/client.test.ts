@@ -356,3 +356,36 @@ describe('api client — putBlob (corps binaire)', () => {
     })
   })
 })
+
+describe('api client — putBlob (type passé par l’appelant)', () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    setApiTitleSlug(null)
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    )
+  })
+
+  afterEach(() => {
+    fetchSpy.mockRestore()
+  })
+
+  it('envoie le fichier tel quel, avec le type donné, sous le préfixe de l’API, cookies inclus', async () => {
+    const blob = new Blob(['mp4'])
+    await api.putBlob('/desktop/clips/render/j1/video?claim=c', blob, 'video/mp4')
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(`${API_BASE_URL}/desktop/clips/render/j1/video?claim=c`)
+    expect(init.method).toBe('PUT')
+    expect(init.body).toBe(blob)
+    expect(init.credentials).toBe('include')
+    expect(new Headers(init.headers).get('content-type')).toBe('video/mp4')
+  })
+
+  it('rejette une erreur HTTP par une ApiError', async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ code: 'clip_claim_lost', message: 'prise perdue' }), { status: 409 }),
+    )
+    await expect(api.putBlob('/x', new Blob(['a']), 'video/mp4')).rejects.toMatchObject({ code: 'clip_claim_lost', status: 409 })
+  })
+})

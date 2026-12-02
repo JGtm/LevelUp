@@ -11,6 +11,9 @@ import { intlLocale } from '@/lib/formatters'
 import type { ManifestLocale } from '@/lib/i18n/format'
 import type { NormalizedMediaItem } from '@/lib/api/types'
 import { ownerTagColor } from './mediaOwnerColors'
+import { FilmIcon } from '@/components/icons/lucide'
+import { CLIPS_TEXT } from '@/features/_shared/clips/i18n'
+import { MEDIA_ORIGIN_REPLAY_3D_CLIP } from './mediaOrigin'
 
 export { CoverFlowModal as MediaLightbox }
 
@@ -287,6 +290,17 @@ export function MediaThumbnailCard({
             style={{ color: playerColorMap?.[effectiveOwner!] ?? ownerTagColor(effectiveOwner!) }}
           >
             {ownerTag}
+          </span>
+        )}
+        {item.origin === MEDIA_ORIGIN_REPLAY_3D_CLIP && (
+          <span
+            role="img"
+            aria-label={CLIPS_TEXT[locale].generatedBadge}
+            title={CLIPS_TEXT[locale].generatedBadge}
+            data-testid="generated-clip-badge"
+            className="absolute bottom-1.5 left-1.5 grid h-6 w-6 place-items-center rounded-full bg-card/70 text-foreground backdrop-blur-sm"
+          >
+            <FilmIcon className="h-3.5 w-3.5" />
           </span>
         )}
         <MediaLikeButton

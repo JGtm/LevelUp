@@ -133,6 +133,19 @@ describe('renderClip — l’ordre des gestes', () => {
     })
   })
 
+  it('donne à la scène les calques qu’elle compose elle-même, quand la requête les demande', async () => {
+    const { scene } = fakeScene()
+    await renderClip(request(scene, 1, { overlays: { minimap: true, hud: true } }), deps(fakeSink()))
+    expect(scene.beginExport).toHaveBeenCalledWith(expect.objectContaining({ overlays: { minimap: true, hud: true } }))
+  })
+
+  it('ne pose aucun calque de la scène quand la requête n’en demande pas', async () => {
+    const { scene } = fakeScene()
+    await renderClip(request(scene, 1), deps(fakeSink()))
+    const setup = scene.beginExport.mock.calls[0][0] as Record<string, unknown>
+    expect('overlays' in setup).toBe(false)
+  })
+
   it('ouvre l’encodeur à la taille et à la cadence demandées', async () => {
     const { scene } = fakeScene()
     const d = deps(fakeSink())

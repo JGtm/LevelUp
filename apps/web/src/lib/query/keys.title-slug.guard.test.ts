@@ -196,6 +196,8 @@ const agnosticKeys = new Set<string>([
   'replay3d', // réglage Rejeu 3D : un seul pour l'instance, indépendant du titre
   'replay3dDesktop', // préparation 3D du poste : file et disque de l'instance, tous titres confondus
   'replay3dDesktopAll', // préfixe d'invalidation du précédent : tous titres confondus de même
+  'clipQueue', // file des clips : un rendu à la fois pour le poste, tous titres confondus
+  'clipQueueAll', // préfixe d'invalidation du précédent : tous titres confondus de même
   'desktopStatus', // intégration au poste : état du poste, indépendant du titre
   'dataStatus', // sauvegarde et mémoire du processus : état du poste, indépendant du titre
   'syncCycle', // cycle de synchronisation : un seul pour tous les joueurs et titres suivis

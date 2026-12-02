@@ -5,8 +5,9 @@
  * Colonnes : « Rejeu » (l'icône du rejeu, qui ouvre le rejeu au début du moment avec son joueur suivi), « Moment » (le
  * chrono du match, M:SS comme partout dans le rejeu), « Type », « Joueur », « Clip » (la durée proposée).
  *
- * `extraColumns` : l'emplacement des colonnes qu'un autre lot ajoute (case à cocher, état du clip, « Ignorer »), sans
- * refaire le tableau. Rien n'est posé ici pour elles tant qu'elles n'existent pas : aucune case, aucune action impossible.
+ * `extraColumns` : l'emplacement des colonnes des clips (case à cocher en tête, état du clip avant « Joueur », voir
+ * `matchClipColumns`), sans refaire le tableau ; `rowClassName` teinte la ligne cochée. Sans clips, rien n'est posé : aucune
+ * case, aucune action impossible.
  *
  * Le tri est celui des tableaux simples du dépôt (`useColumnSort` + `SortableTh`, TanStack Table sous le capot) ; les
  * lignes sont celles de la page, toutes chargées d'un coup : un match en compte quelques-unes, aucune pagination.
@@ -62,10 +63,12 @@ export interface HighlightsTableProps {
   replay3d: boolean
   locale: Locale
   extraColumns?: readonly HighlightExtraColumn[]
+  /** Classe ajoutée à la ligne d'un moment (ligne cochée : fond teinté). */
+  rowClassName?: (moment: HighlightMoment) => string | undefined
 }
 
 export function HighlightsTable({
-  moments, playerSlug, matchId, replayAvailable, replay3d, locale, extraColumns,
+  moments, playerSlug, matchId, replayAvailable, replay3d, locale, extraColumns, rowClassName,
 }: HighlightsTableProps) {
   const sort = useColumnSort(moments, HIGHLIGHT_SORT_COLUMNS)
   const columns = orderedColumns(extraColumns)
@@ -126,7 +129,7 @@ export function HighlightsTable({
         </thead>
         <tbody className="divide-y divide-border">
           {sort.rows.map((m) => (
-            <tr key={m.id} className="group/row transition-colors hover:bg-primary/10">
+            <tr key={m.id} className={`group/row transition-colors hover:bg-primary/10 ${rowClassName?.(m) ?? ''}`.trim()}>
               {columns.map((c) =>
                 c.kind === 'extra' ? (
                   <td key={c.extra.id} className={TD_CLASS}>{c.extra.cell(m)}</td>

@@ -101,6 +101,13 @@ describe('runClipRender — le rendu qui réussit', () => {
     expect((req.sound as { volume: number }).volume).toBe(0.7)
   })
 
+  it('garde l’affichage de la scène dans le clip : son radar et son HUD, à chaque rendu', async () => {
+    const h = harness()
+    const src = source()
+    await runClipRender({ request: request(), getSource: () => src, signal: new AbortController().signal }, io(h), h.deps)
+    expect(h.render.mock.calls[0][0]).toMatchObject({ overlays: { minimap: true, hud: true } })
+  })
+
   it('prend le joueur de la page quand la demande n’en nomme pas', async () => {
     const h = harness()
     const src = source()

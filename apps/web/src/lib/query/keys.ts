@@ -60,6 +60,11 @@ export const queryKeys = {
   replay3dDesktop: (locale: string) => ['replay-3d-desktop', locale] as const,
   // Préfixe d'invalidation du précédent : toutes les langues.
   replay3dDesktopAll: ['replay-3d-desktop'] as const,
+  // File des clips des temps forts (GET /desktop/clips) : clips en cours, en attente et récents, place occupée ; les textes
+  // (motif de pause, avertissement) y sont résolus dans la langue de la requête : la langue est le dernier segment.
+  clipQueue: (locale: string) => ['clip-queue', locale] as const,
+  // Préfixe d'invalidation du précédent : toutes les langues.
+  clipQueueAll: ['clip-queue'] as const,
   // État vivant de l'intégration au poste (GET /settings/desktop) : le jeu tourne-t-il.
   desktopStatus: ['desktop-status'] as const,
   // État de la sauvegarde périodique et de la mémoire (GET /settings/data) : codes seulement, pas de libellé localisé.

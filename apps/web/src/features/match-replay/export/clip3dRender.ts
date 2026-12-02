@@ -20,7 +20,7 @@
  * LE SON SE MIXE AVANT D'OUVRIR LE CONTENEUR (il déclare ses pistes une fois pour toutes), hors ligne et coupé à la
  * durée du clip (`clipAudio.ts`). Un son demandé mais impossible ne perd pas le clip : il sort muet et la mesure le dit.
  */
-import type { CameraMode3d, Replay3DExportSource } from '@jgtm/infinite-theater-3d-scene'
+import type { CameraMode3d, Export3dOverlays, Replay3DExportSource } from '@jgtm/infinite-theater-3d-scene'
 
 import { frameToMs, msToFrames } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
@@ -66,6 +66,8 @@ export interface ClipRenderRequest {
   /** Le joueur dont la scène prend le point de vue (`followedXuid`). */
   pov: string | null
   supersample?: 1 | 2
+  /** Ce que la scène compose elle-même dans chaque image (son radar, son affichage) ; absent : la scène seule. */
+  overlays?: Export3dOverlays
   sound?: ClipSoundRequest
   signal?: AbortSignal
   /** Reçoit `(images faites, images à faire)` : `0` au départ, le total à la fin. */
@@ -213,6 +215,7 @@ async function paintFrames(
       frame: plan.startFrame,
       frameMs: frameToMs(1, doc),
       supersample: req.supersample ?? 1,
+      ...(req.overlays ? { overlays: req.overlays } : {}),
     })
     for (let i = 0; i < total; i++) {
       throwIfAborted(req.signal)
