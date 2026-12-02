@@ -200,27 +200,33 @@ describe('SessionColumnBody — le tiroir monte les mêmes groupes', () => {
     expect(screen.queryByText('Rend. / Résist.')).not.toBeInTheDocument()
   })
 
-  it('compact : chaque carte est en vue compacte (A : le même anneau, sans gamertag)', () => {
+  it('compact : les cartes de « Frags et usages » écrivent les mêmes valeurs que la pleine page', () => {
+    const plein = monter(session2209())
+    const textes = (id: string) => screen.getByTestId(id).textContent
+    const attendus = ['emprise-control', 'emprise-production', 'usages-mine', 'usages-lives'].map((id) => [id, textes(id)])
+    plein.unmount()
+    monter(session2209(), true)
+    for (const [id, texte] of attendus) expect(textes(id as string), id as string).toBe(texte)
+  })
+
+  it('compact : mêmes valeurs, aides et légendes que la pleine page (A : le même anneau, sans gamertag)', () => {
     monter(session2209(), true)
     const donut = screen.getByTestId('session-frag-donut')
     expect(donut.querySelector('[data-testid="frag-sunburst"]')).not.toBeNull()
     expect(donut.textContent).toContain('65')
     expect(donut.textContent).not.toContain('JGtm')
-    // Le jeu de textes de la vue compacte : légende de la grille réduite (maquette `makeGrid`, `cp`).
-    expect(screen.getByText('Plus de 50 %')).toBeInTheDocument()
-    expect(screen.queryByText('Plus que l’adversaire')).not.toBeInTheDocument()
+    // La légende de la grille est celle de la pleine page.
+    expect(screen.getByText('Plus que l’adversaire')).toBeInTheDocument()
+    expect(screen.queryByText('Plus de 50 %')).not.toBeInTheDocument()
   })
 
-  it('compact, 07/09 : le rapport de force par rôle (Bases, prendre : 46 % / 54 %, MESURES §3)', () => {
-    monter(session0709(), true)
-    const row = screen.getByTestId('objective-balance-row-zones_strongholds-take')
-    expect([...row.querySelectorAll('[data-fit-label]')].map((l) => l.textContent)).toEqual(['46 %', '54 %'])
-  })
-
-  it('pleine page, 07/09 : les actions, pas la barre par rôle', () => {
-    monter(session0709())
-    expect(screen.queryByTestId('objective-balance-row-zones_strongholds-take')).not.toBeInTheDocument()
-    expect(screen.getByTestId('objective-balance')).toBeInTheDocument()
+  it('07/09, pleine page et compact : les actions, jamais une barre par rôle', () => {
+    for (const compact of [false, true]) {
+      const { unmount } = monter(session0709(), compact)
+      expect(screen.queryByTestId('objective-balance-row-zones_strongholds-take')).not.toBeInTheDocument()
+      expect(screen.getByTestId('objective-balance')).toBeInTheDocument()
+      unmount()
+    }
   })
 })
 

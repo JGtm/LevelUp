@@ -1,7 +1,7 @@
 /**
  * ObjectiveKillsCard.test — « Éliminations liées à l'objectif, par match à objectif » (Escouade, Sessions) :
  * le modèle range les valeurs du serveur sur l'axe des matchs mesurés ; la carte garde son titre et un état
- * vide en pointillé sans match mesuré ; la vue compacte ne montre que la valeur normalisée.
+ * vide en pointillé sans match mesuré.
  */
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -136,22 +136,6 @@ describe('ObjectiveKillsCard', () => {
     await screen.findByTestId('echarts-mock')
     expect(screen.queryByRole('list')).toBeNull()
     expect(screen.queryByText('Alpha')).toBeNull()
-  })
-
-  it('vue compacte : la valeur normalisée seule, sans graphe ni totaux', () => {
-    renderWithProviders(<ObjectiveKillsCard block={SOLO} playerName={name} locale="fr" compact />)
-    const c = screen.getByTestId('objective-kills-compact')
-    expect(c).toHaveTextContent('Par match à objectif')
-    expect(c).toHaveTextContent('3')
-    expect(c).toHaveTextContent('2 matchs à objectif')
-    expect(screen.queryByTestId('echarts-mock')).toBeNull()
-    expect(screen.queryByTestId('objective-kills-totals')).toBeNull()
-  })
-
-  it('compacte à plusieurs joueurs : une valeur par joueur, nommé', () => {
-    renderWithProviders(<ObjectiveKillsCard block={BLOCK} playerName={name} locale="fr" compact />)
-    expect(screen.getByText('Alpha')).toBeInTheDocument()
-    expect(screen.getByText('Bravo')).toBeInTheDocument()
   })
 
   it('sans match mesuré : la carte garde son titre et le dit dans un bloc en pointillé', () => {

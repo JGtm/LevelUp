@@ -4,8 +4,8 @@
  *
  * La forme d'avant la reconstruction de la page aux formes de l'Emprise, rétablie à la demande du
  * user (2026-10-07) : une barre empilée à un seul joueur ne dit rien de plus qu'un anneau et répète
- * le gamertag, alors que la page ne montre JAMAIS qu'un joueur. Même carte en pleine page et en vue
- * compacte du tiroir de comparaison (l'anneau se lit à toute largeur).
+ * le gamertag, alors que la page ne montre JAMAIS qu'un joueur. Même carte en pleine page et dans
+ * chaque moitié de la comparaison.
  *
  * Le graphe est `FragSunburst` nu, sa légende des classes `FragClassLegend`, centrée en bas de la
  * carte, sans filet ; survol lié entre les deux. Couleurs : classes de frag (`fragClassColor`).

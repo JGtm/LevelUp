@@ -15,8 +15,8 @@
  * un groupe ou un sous-groupe sans carte disparaît, titre compris.
  *
  * PLEINE PAGE : les paires A|B, C|D, G|H partagent une rangée (`PAIR_GRID_CLASS`) ; aucune mention
- * de couverture sous les intertitres. COMPARAISON : une rangée par carte, chaque
- * colonne en vue compacte, la carte absente d'un côté remplacée par le marqueur « Sans équivalent
+ * de couverture sous les intertitres. COMPARAISON : une rangée par carte, les mêmes valeurs, aides et
+ * légendes que la pleine page, la carte absente d'un côté remplacée par le marqueur « Sans équivalent
  * dans cette session ».
  *
  * LA BANDE KPI RESTE SANS TITRE, comme le Home : c'est l'en-tête de la colonne, pas une
@@ -58,8 +58,8 @@ interface Props {
   blocks: SessionColumnBlocks
   playerSlug: string
   /**
-   * Colonne divisée (drawer ouvert) : cartes de « Frags et usages » en vue compacte, tableau paginé par dix
-   * lignes. La bande d'indicateurs, leurs libellés et les étiquettes des anneaux sont ceux de la pleine page.
+   * Colonne divisée (drawer ouvert) : tableau paginé par dix lignes, graphiques resserrés. Les valeurs, les
+   * libellés, les aides et les légendes sont ceux de la pleine page.
    */
   compact: boolean
   /** Côté de l'axe du profil de participation : 'right' (colonne principale) / 'left' (drawer). */
@@ -98,9 +98,9 @@ function useSessionColumnSections(props: Props): Partial<Record<SessionSectionKe
     intensityRows: props.intensityRows,
     firstBlood: props.firstBlood,
   })
-  // SECTION « Frags et usages » — les cartes A à L, chacune sa clé, chacune en vue compacte quand
-  // la colonne l'est (drawer ouvert = vue compacte DES DEUX CÔTÉS).
-  const empriseCards = useSessionEmpriseCards(blocks, compact, playerSlug, locale)
+  // SECTION « Frags et usages » — les cartes A à L, chacune sa clé, les mêmes dans la pleine page et dans
+  // chaque moitié de la comparaison.
+  const empriseCards = useSessionEmpriseCards(blocks, playerSlug, locale)
 
   const sections: Partial<Record<SessionSectionKey, ReactNode>> = {
     summary: <SessionSummaryCard entry={entry} />,

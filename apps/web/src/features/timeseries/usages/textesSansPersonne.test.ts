@@ -97,16 +97,13 @@ function collect(v: unknown, out: string[]): void {
  * destruction, `SessionToolsCard`) et `empty` (état vide de ces deux cartes) ; seules ces trois
  * parties sont vérifiées, le reste appartient à la page Escouade.
  */
-type SessionView = (typeof SESSION_CARD_TEXT)['fr']['full']
+type SessionView = (typeof SESSION_CARD_TEXT)['fr']
 const sessionView = (v: SessionView) => ({
   ...v,
   squad: { performanceCharts: v.squad.performanceCharts, weaponKills: v.squad.weaponKills, empty: v.squad.empty },
 })
 const SESSION_TEXTS = Object.fromEntries(
-  Object.entries(SESSION_CARD_TEXT).map(([locale, t]) => [
-    locale,
-    { full: sessionView(t.full), compact: sessionView(t.compact), compactCards: t.compactCards },
-  ]),
+  Object.entries(SESSION_CARD_TEXT).map(([locale, t]) => [locale, sessionView(t)]),
 )
 
 /** La carte « Usage d'équipements, par joueur » de la Vue match : la seule partie du dictionnaire du rejeu qu'elle lit. */

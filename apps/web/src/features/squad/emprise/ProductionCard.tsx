@@ -25,14 +25,6 @@ import type { ProductionRow } from './production.logic'
 import { resourceInk } from './resourceColors'
 
 /**
- * Vue compacte du tiroir de comparaison de Sessions : les parts entières seules dans les segments, et
- * la ligne d'exposition écrite en parts par `exposureLine` (« prises sur les socles : 38 % »).
- */
-interface ProductionCompact {
-  exposureLine: (name: string, pct: string) => string
-}
-
-/**
  * Une ressource sans barre épaisse (Vue match) : le constat à sa place (« aucun frag pendant
  * l'effet d'un bonus », « aucun bonus actif »), et la barre fine de l'exposition quand elle existe.
  */
@@ -45,14 +37,13 @@ export interface ProductionPending {
 interface Props {
   rows: ProductionRow[]
   t: EmpriseText
-  compact?: ProductionCompact
   /** Lignes de constat (Vue match), rangées avec les autres dans l'ordre des ressources. */
   pending?: ProductionPending[]
   /** Une ligne atténuée sous la barre d'une ressource (Vue match : « aucune prise d'arme spéciale »). */
   notes?: Partial<Record<string, string>>
 }
 
-export function ProductionCard({ rows, t, compact, pending, notes }: Props) {
+export function ProductionCard({ rows, t, pending, notes }: Props) {
   const legend = useMemo(
     () => (
       <ObjectifLegend
@@ -71,21 +62,21 @@ export function ProductionCard({ rows, t, compact, pending, notes }: Props) {
   )
   const pistes = useMemo<PisteCampsRow[]>(() => {
     const out = [
-      ...rows.map((r) => withNote(pisteOf(r, t, compact), notes?.[r.resource])),
-      ...(pending ?? []).map((p) => pendingOf(p, t, compact)),
+      ...rows.map((r) => withNote(pisteOf(r, t), notes?.[r.resource])),
+      ...(pending ?? []).map((p) => pendingOf(p, t)),
     ]
     return out.sort((a, b) => RESOURCE_ORDER.indexOf(a.key) - RESOURCE_ORDER.indexOf(b.key))
-  }, [rows, pending, notes, t, compact])
+  }, [rows, pending, notes, t])
   return (
     <ObjectifFrame title={t.production.title} info={t.production.info} legend={legend} testId="emprise-production">
       <div className="mt-2" aria-label={t.production.ariaLabel} role="group">
-        <PisteCampsForm rows={pistes} pctFmt={compact ? t.pctIntFmt : t.pctFmt} axisMaxLabel={t.pctIntFmt(100)} pctOnly={!!compact} />
+        <PisteCampsForm rows={pistes} pctFmt={t.pctFmt} axisMaxLabel={t.pctIntFmt(100)} />
       </div>
     </ObjectifFrame>
   )
 }
 
-function pisteOf(r: ProductionRow, t: EmpriseText, compact: ProductionCompact | undefined): PisteCampsRow {
+function pisteOf(r: ProductionRow, t: EmpriseText): PisteCampsRow {
   const title = t.resources[r.resource].productionTitle
   const n = r.kills.us + r.kills.them
   const share = (r.kills.us / n) * 100
@@ -97,11 +88,11 @@ function pisteOf(r: ProductionRow, t: EmpriseText, compact: ProductionCompact | 
     them: r.kills.them,
     usTip: t.production.segmentTip(t.ourSide, title, r.kills.us, n, t.pctFmt(share)),
     themTip: t.production.segmentTip(t.opponent, title, r.kills.them, n, t.pctFmt(100 - share)),
-    below: r.exposure ? <ExposureLines exposure={r.exposure} resource={r.resource} t={t} compact={compact} /> : undefined,
+    below: r.exposure ? <ExposureLines exposure={r.exposure} resource={r.resource} t={t} /> : undefined,
   }
 }
 
-function pendingOf(p: ProductionPending, t: EmpriseText, compact: ProductionCompact | undefined): PisteCampsRow {
+function pendingOf(p: ProductionPending, t: EmpriseText): PisteCampsRow {
   return {
     key: p.resource,
     label: t.resources[p.resource].productionTitle,
@@ -111,7 +102,7 @@ function pendingOf(p: ProductionPending, t: EmpriseText, compact: ProductionComp
     usTip: '',
     themTip: '',
     pending: p.text,
-    below: p.exposure ? <ExposureLines exposure={p.exposure} resource={p.resource} t={t} compact={compact} /> : undefined,
+    below: p.exposure ? <ExposureLines exposure={p.exposure} resource={p.resource} t={t} /> : undefined,
   }
 }
 
@@ -135,21 +126,17 @@ function ExposureLines({
   exposure,
   resource,
   t,
-  compact,
 }: {
   exposure: NonNullable<ProductionRow['exposure']>
   resource: string
   t: EmpriseText
-  compact: ProductionCompact | undefined
 }) {
   const ex = t.production.exposure[exposure.kind]
   if (!ex) return null
   const { us, them } = exposure.value
   const share = (us / (us + them)) * 100
-  const line = compact
-    ? compact.exposureLine(ex.name, t.pctIntFmt(share))
-    : t.production.exposureLine(ex.name, ex.fmt(us), t.pctFmt(share))
-  const right = compact ? t.pctIntFmt(100 - share) : ex.fmt(them)
+  const line = t.production.exposureLine(ex.name, ex.fmt(us), t.pctFmt(share))
+  const right = ex.fmt(them)
   return (
     <>
       <ThinCampTrack

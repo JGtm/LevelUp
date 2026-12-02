@@ -39,8 +39,8 @@ describe('SessionColumnBody — noms des éliminations d’objectif sans film', 
     renderWithProviders(
       <SessionColumnBody blocks={{ ...sessionSolo(), emprise: null, formes: FORMES }} playerSlug="moi" compact />,
     )
-    const compact = within(screen.getByTestId('objective-kills')).getByTestId('objective-kills-compact')
-    expect(within(compact).getByText('Alpha')).toBeInTheDocument()
-    expect(within(compact).getByText('Bravo')).toBeInTheDocument()
+    const carte = within(screen.getByTestId('objective-kills'))
+    expect(carte.getAllByText('Alpha').length).toBeGreaterThan(0)
+    expect(carte.getAllByText('Bravo').length).toBeGreaterThan(0)
   })
 })

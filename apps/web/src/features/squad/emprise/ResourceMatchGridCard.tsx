@@ -48,11 +48,6 @@ interface Props {
   locale: Locale
   t: EmpriseText
   /**
-   * Vue compacte du tiroir de comparaison de Sessions : en-tête réduit à l'heure, la carte et
-   * l'initiale du résultat (score et dominance dans l'infobulle), table compacte.
-   */
-  compact?: boolean
-  /**
    * Affiche l'heure de début de chaque match (en-tête et infobulle). Vrai par défaut (Sessions) ;
    * l'Escouade la retire : les matchs d'une soirée se distinguent par la carte et le mode.
    */
@@ -67,7 +62,6 @@ export function ResourceMatchGridCard({
   outcomeLabels,
   locale,
   t,
-  compact = false,
   namedOnly = false,
   showTime = true,
 }: Props) {
@@ -86,11 +80,7 @@ export function ResourceMatchGridCard({
   )
   const columns: GridColumn[] = grid.columns.map((m) => ({
     key: m.matchId,
-    head: compact ? (
-      <CompactMatchHead m={m} outcomeLabels={outcomeLabels} locale={locale} showTime={showTime} />
-    ) : (
-      <MatchHead m={m} dominanceLabels={dominanceLabels} outcomeLabels={outcomeLabels} locale={locale} t={t} showTime={showTime} />
-    ),
+    head: <MatchHead m={m} dominanceLabels={dominanceLabels} outcomeLabels={outcomeLabels} locale={locale} t={t} showTime={showTime} />,
     tipHead: t.grid.matchHead(
       showTime ? formatMatchTime(m.startTime, locale) : '',
       m.map,
@@ -107,36 +97,8 @@ export function ResourceMatchGridCard({
       .join(', ')
   return (
     <ObjectifFrame title={t.grid.title} info={t.grid.info} legend={legend} testId="emprise-grid">
-      <ResourceGridTable columns={columns} sections={grid.sections} itemName={itemName} whoText={whoText} t={t} compact={compact} />
+      <ResourceGridTable columns={columns} sections={grid.sections} itemName={itemName} whoText={whoText} t={t} />
     </ObjectifFrame>
-  )
-}
-
-/**
- * L'en-tête compact d'un match : l'heure, la carte (tronquée), l'initiale du résultat dans sa couleur
- * d'issue (l'initiale du libellé du titre : « V », « D » ; « W », « L » en anglais).
- */
-function CompactMatchHead({
-  m,
-  outcomeLabels,
-  locale,
-  showTime,
-}: {
-  m: EmpriseMatchInfo
-  outcomeLabels: Record<OutcomeValue, string>
-  locale: Locale
-  showTime: boolean
-}) {
-  return (
-    <div className="min-w-0 pb-[3px] text-center text-[10.5px] leading-tight text-muted-foreground" data-testid={`emprise-grid-head-${m.matchId}`}>
-      {showTime && <b className="block font-medium text-foreground">{formatMatchTime(m.startTime, locale)}</b>}
-      <span className={showTime ? 'block truncate' : 'block truncate font-medium text-foreground'}>{m.map}</span>
-      {m.outcome && (
-        <b className="block font-bold" style={{ color: tokenCssVar(OUTCOME_TOKENS[m.outcome]) }} data-testid={`emprise-grid-result-${m.matchId}`}>
-          {outcomeLabels[m.outcome].charAt(0).toLocaleUpperCase(locale)}
-        </b>
-      )}
-    </div>
   )
 }
 

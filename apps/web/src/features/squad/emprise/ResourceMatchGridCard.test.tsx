@@ -1,7 +1,6 @@
 /**
- * ResourceMatchGridCard.test.tsx — la grille « match par match » en vue compacte (tiroir de
- * Sessions, maquette `renderGridCompact`) : en-tête réduit à l'heure, la carte et l'initiale du
- * résultat ; table compacte. La pleine page est couverte par `SquadEmprisePage.test.tsx`.
+ * ResourceMatchGridCard.test.tsx — la grille « match par match » : en-tête (résultat, score, heure).
+ * La table est couverte par `SquadEmprisePage.test.tsx`.
  */
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -21,16 +20,8 @@ const props = {
   t: EMPRISE_TEXT.fr,
 }
 
-describe('ResourceMatchGridCard — compact', () => {
-  it('en-tête : la carte et l’initiale du résultat, sans mode, score ni dominance', () => {
-    render(<ResourceMatchGridCard {...props} compact />)
-    const head = screen.getByTestId('emprise-grid-head-m1')
-    expect(head.textContent).toContain('Starboard')
-    expect(screen.getByTestId('emprise-grid-result-m1').textContent).toBe('V')
-    expect(screen.queryByTestId('emprise-grid-dominance-m1')).toBeNull()
-  })
-
-  it('pleine page inchangée : résultat et score en clair', () => {
+describe('ResourceMatchGridCard — en-tête', () => {
+  it('résultat et score en clair', () => {
     render(<ResourceMatchGridCard {...props} />)
     expect(screen.getByTestId('emprise-grid-result-m1').textContent).toBe('Victoire 3–0')
   })

@@ -64,9 +64,6 @@ import type { ScopeEmptyKind } from '@/components/ui/scope-empty-text'
 import { filmGapOfBlock, type FilmGap } from '@/features/_shared/filmGap/filmGap.logic'
 import { outcomeCodeToValue } from '@/lib/outcome'
 
-/** Les outils montrés en vue compacte (maquette `makeTools` : les six plus meurtriers). */
-export const SESSION_TOOLS_TOP = 6
-
 /** Les blocs d'UNE colonne de session, tels que la réponse de page les sert (aucune requête). */
 export interface SessionColumnBlocks {
   entry: SessionCompareEntry | null
@@ -242,8 +239,8 @@ export function sessionPlayerName(col: SessionColumnBlocks, fallback: string): s
 /**
  * sessionCardsPresence — LA présence de chaque carte d'une colonne. Une carte n'existe que si elle
  * dessine quelque chose (S10) — ou porte l'état « film non lu » de sa famille (`sessionFilmGaps`) :
- *   - A : des frags par classe ; B : au moins un outil NOMMÉ (« Non attribué » seul ne se dessine
- *     pas en vue compacte, la carte ne s'ouvre donc nulle part) ; B' : la précision par arme native ;
+ *   - A : des frags par classe ; B : au moins un outil (« Non attribué » compris, comme la carte
+ *     le dessine) ; B' : la précision par arme native ;
  *   - C, D : des prises de ressource ; E : au moins une ligne lue au film ; F : au moins une prise de
  *     l’équipe ; G, H : leurs lignes ; I : au moins une vie rangée ; J, K : un match à objectif ;
  *   - L : au moins une famille d'équipement tenue.
@@ -286,7 +283,7 @@ export function sessionScopeEmpties(
 export function drawnCards(col: SessionColumnBlocks, m: SessionEmpriseModels): SessionCardsPresence {
   const entry = col.entry
   const classes = entry?.frag_distribution?.classes ?? []
-  const tools = buildSquadToolRows(entry?.weapon_tools, { labels: COUNT_ONLY_TOOL_LABELS, top: SESSION_TOOLS_TOP })
+  const tools = buildSquadToolRows(entry?.weapon_tools, { labels: COUNT_ONLY_TOOL_LABELS })
   return {
     frag_donut: (entry?.frag_distribution?.total_kills ?? 0) > 0 && classes.some((c) => c.kills > 0),
     tools: tools != null,

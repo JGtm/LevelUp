@@ -5,9 +5,8 @@
  * la classe devant l'outil ; aucun gamertag dans l'infobulle : la page ne montre qu'un joueur.
  *
  * Le graphe de l'Escouade (`SquadWeaponKillsChart` + `buildSquadToolRows`) sur le bloc
- * `weapon_tools` de la session (D6). Pleine page : tous les outils, le compte au bout. Vue compacte
- * (maquette `makeTools`, `cp`) : les six premiers, « Non attribué » exclu, la part de TOUS les frags du joueur
- * au bout (dénominateur : la somme des lignes du serveur, reliquat compris — la feuille de match).
+ * `weapon_tools` de la session (D6) : tous les outils, le compte au bout, dans la pleine page comme dans
+ * chaque moitié de la comparaison.
  */
 import { useMemo } from 'react'
 
@@ -18,7 +17,6 @@ import { SquadWeaponKillsChart } from '@/features/squad/SquadWeaponKillsChart'
 import type { SquadWeaponTools } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 
-import { SESSION_TOOLS_TOP } from './sessionEmprise.logic'
 import type { SessionCardTexts } from './sessionEmpriseText'
 
 interface Props {
@@ -27,23 +25,17 @@ interface Props {
   player: string
   locale: Locale
   texts: SessionCardTexts
-  compact: boolean
 }
 
-export function SessionToolsCard({ tools, player, locale, texts, compact }: Props) {
+export function SessionToolsCard({ tools, player, locale, texts }: Props) {
   const t = texts.squad
   // Les natures sans nom de registre : la source unique `toolKindLabels` (manifeste `frags`, textes
   // de l'Escouade pour les deux catégories de source du film).
   const rows = useMemo(
-    () => buildSquadToolRows(tools, { labels: toolKindLabels(locale, t.weaponKills), top: compact ? SESSION_TOOLS_TOP : undefined }),
-    [tools, locale, compact, t.weaponKills],
+    () => buildSquadToolRows(tools, { labels: toolKindLabels(locale, t.weaponKills) }),
+    [tools, locale, t.weaponKills],
   )
   const colors = useMemo(() => getSquadPlayerColors(player, []), [player])
-  const shareTotals = useMemo(() => {
-    if (!compact) return undefined
-    const all = (tools?.lines ?? []).reduce((a, l) => a + (l.kills_by_player[player] ?? 0), 0)
-    return { [player]: all }
-  }, [compact, tools, player])
   return (
     <SquadWeaponKillsChart
       title={
@@ -56,9 +48,6 @@ export function SessionToolsCard({ tools, player, locale, texts, compact }: Prop
       data={rows}
       colorByPlayer={colors}
       valueText={t.weaponKills.killsShare}
-      valueLabel={compact ? 'share' : 'count'}
-      shareTotals={shareTotals}
-      minLabelShare={compact ? 0 : undefined}
       soloByClass
     />
   )
