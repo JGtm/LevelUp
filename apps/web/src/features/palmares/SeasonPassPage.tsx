@@ -18,6 +18,7 @@ import { BattlePassRewardLightbox, type RewardLightboxData } from './BattlePassR
 import { getPalmaresText } from './i18n'
 import { PassContentSummary, type ContentLabels } from './PassContentSummary'
 import { useSeasonPassPage } from './queries'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
 import { SeasonPassBadge } from './SeasonPassBadge'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility/semantic-tokens'
 import { isArmorItemType, rarityLabel, rarityStyle, type RarityTier } from './rarity'
@@ -306,11 +307,7 @@ function SeasonPassCard({ pass, intlLocale, statusLabel, labels, contentLabels, 
     >
       {background && (
         <>
-          <div
-            className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
-            style={{ backgroundImage: `url(${background})` }}
-            aria-hidden="true"
-          />
+          <ImageDeFondCadree src={background} className="transition-transform duration-500 group-hover:scale-105" />
           <div className="absolute inset-0 bg-gradient-to-t from-scrim/80 via-scrim/40 to-scrim/50" aria-hidden="true" />
         </>
       )}
@@ -426,11 +423,7 @@ function PassShowcase({
       {/* Hero : image du pass avec infos en overlay */}
       {pass.background_image_url ? (
         <div className="relative overflow-hidden rounded-2xl">
-          <img
-            src={pass.background_image_url}
-            alt={pass.name}
-            className="aspect-[986/248] w-full object-cover"
-          />
+          <ImageDeFondCadree src={pass.background_image_url} alt={pass.name} proportions={986 / 248} />
           <div className="absolute inset-0 bg-gradient-to-t from-scrim/60 via-scrim/5 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
             <div className="flex items-center gap-1.5">

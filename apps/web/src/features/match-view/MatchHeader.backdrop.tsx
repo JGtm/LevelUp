@@ -1,6 +1,6 @@
 /**
- * MatchHeaderBackdrop — le fond du bandeau d'en-tête du match : l'image de la carte, nette, en plein cadre sous
- * un voile sombre. Il sert la carte d'en-tête ET la barre repliée.
+ * MatchHeaderBackdrop — le fond du bandeau d'en-tête du match : l'image de la carte, à sa taille d'origine et
+ * centrée, côtés floutés quand le bandeau est plus large, sous un voile sombre. Il sert la carte d'en-tête ET la barre repliée.
  *
  * Cascade de l'image (D-6) : la grande image de présentation (`heroUrl`), à défaut ou en cas d'échec de chargement
  * la miniature (`thumbUrl`), puis plus d'image : le bandeau reste un fond uni sombre. Le bandeau est sombre dans
@@ -8,6 +8,7 @@
  * clair, voir `MatchHeader.onImage.ts`.
  */
 import { useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
 
 interface MatchHeaderBackdropProps {
   /** `header.map_hero_url` : la grande image de la carte, absente si le titre n'en publie pas. */
@@ -30,13 +31,10 @@ export function MatchHeaderBackdrop({ heroUrl, thumbUrl, className = '', style, 
     <div ref={containerRef} className={`relative overflow-hidden bg-scrim text-on-scrim ${className}`} style={style}>
       {src && (
         <>
-          <img
+          <ImageDeFondCadree
             src={src}
-            alt=""
-            aria-hidden="true"
-            decoding="async"
-            data-testid="match-header-backdrop-image"
-            className="absolute inset-0 h-full w-full object-cover object-[center_45%]"
+            positionVerticale={45}
+            testId="match-header-backdrop-image"
             onError={() => setFailed((previous) => [...previous, src])}
           />
           <div aria-hidden="true" className="absolute inset-0 bg-scrim/60" />

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { DEFAULT_TITLE_SLUG } from '@/lib/staticAssets'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
 
 /**
  * Images headers par titre (slug → liste de chemins dans /public/titles/{slug}/).
@@ -20,7 +21,6 @@ const HEADER_IMAGES_BY_TITLE: Record<string, string[]> = {
 }
 
 const ROTATION_INTERVAL_MS = 45_000
-const FADE_DURATION_MS = 900
 
 function pickOther(images: string[], current: string): string {
   const others = images.filter((img) => img !== current)
@@ -81,8 +81,8 @@ export function HomeHeroBanner() {
         return next
       })
 
-      // 2. Double rAF : laisser le navigateur peindre le background-image sur la couche
-      //    inactive avant de déclencher le cross-fade (évite tout flash)
+      // 2. Double rAF : laisser le navigateur peindre l'image sur la couche inactive
+      //    avant de déclencher le cross-fade (évite tout flash)
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           setActiveIdx(nextIdx)
@@ -105,17 +105,10 @@ export function HomeHeroBanner() {
 
       <div className="relative h-36 w-full sm:h-48 lg:h-56">
         {srcs.map((src, i) => (
-          <div
+          <ImageDeFondCadree
             key={i}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              backgroundImage: src ? `url(${src})` : undefined,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              transition: `opacity ${FADE_DURATION_MS}ms ease`,
-              opacity: activeIdx === i ? 1 : 0,
-            }}
+            src={src}
+            className={`transition-opacity duration-900 ease-in-out motion-reduce:transition-none ${activeIdx === i ? 'opacity-100' : 'opacity-0'}`}
           />
         ))}
       </div>
