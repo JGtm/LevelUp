@@ -16,6 +16,8 @@ export const highlightsManifest = {
   "highlights.error.title": { fr: "Les temps forts n'ont pas pu être chargés", en: "The highlights could not be loaded" },
   "highlights.marker.label": { fr: "Temps fort : {kind} à {clock}, {player}", en: "Highlight: {kind} at {clock}, {player}" },
   "highlights.marker.label_no_player": { fr: "Temps fort : {kind} à {clock}", en: "Highlight: {kind} at {clock}" },
+  "highlights.pending.description": { fr: "Ils apparaîtront ici dès que le rejeu du match sera généré et analysé.", en: "They will appear here once the match replay is generated and analysed." },
+  "highlights.pending.title": { fr: "Temps forts pas encore calculés pour ce match", en: "Highlights not yet computed for this match" },
   "highlights.replay.open": { fr: "Voir dans le rejeu : {kind} à {clock}", en: "View in the replay: {kind} at {clock}" },
   "highlights.section.title": { fr: "Temps forts", en: "Highlights" },
   "highlights.section.title_count": { fr: "Temps forts · {count}", en: "Highlights · {count}" },

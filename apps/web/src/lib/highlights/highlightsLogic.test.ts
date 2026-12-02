@@ -45,9 +45,9 @@ describe('highlightsAvailability', () => {
     expect(highlightsAvailability({ ...ok, isPending: true, data: undefined })).toEqual({ kind: 'loading' })
   })
 
-  it('404 highlights_not_available : état vide', () => {
+  it('404 highlights_not_available : pas encore calculés, jamais « aucun moment »', () => {
     const error = { code: 'highlights_not_available', status: 404, message: '' }
-    expect(highlightsAvailability({ ...ok, error, data: undefined })).toEqual({ kind: 'empty' })
+    expect(highlightsAvailability({ ...ok, error, data: undefined })).toEqual({ kind: 'pending' })
   })
 
   it('503 capability_not_supported : rien du tout', () => {

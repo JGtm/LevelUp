@@ -5,8 +5,10 @@
  *
  * LES TROIS ÉTATS DE LA ROUTE (`lib/highlights`) :
  *  - le titre n'a pas de temps forts (capacité absente, ou 503) : RIEN, pas même la carte ;
- *  - le match n'en a aucun (404, ou liste vide) : la carte existe, et dépliée dit « Aucun moment marquant détecté »
- *    dans un bloc pointillé ;
+ *  - le match n'a pas de fichier de temps forts (404 : rien n'a été cherché) : la carte existe, sans compte, et dépliée dit
+ *    « Temps forts pas encore calculés pour ce match » dans un bloc pointillé, sans action ;
+ *  - le fichier est lu et ne porte aucun moment : la carte existe (« Temps forts · 0 »), et dépliée dit « Aucun moment
+ *    marquant détecté » dans un bloc pointillé ;
  *  - un incident de lecture : la carte existe, et dépliée le dit comme tel (jamais l'état vide qui le déguiserait).
  *
  * LE REPLI EST UN BOUTON DANS LE TITRE (`aria-expanded`, `aria-controls`) : la carte garde le gabarit des autres
@@ -103,6 +105,9 @@ export function MatchHighlightsSection({ playerSlug, matchId, replayAvailable, r
           )}
           {highlights.kind === 'empty' && (
             <EmptyStateNotice title={text('highlights.empty.title')} description={text('highlights.empty.description')} />
+          )}
+          {highlights.kind === 'pending' && (
+            <EmptyStateNotice title={text('highlights.pending.title')} description={text('highlights.pending.description')} />
           )}
           {highlights.kind === 'error' && (
             <EmptyStateNotice title={text('highlights.error.title')} description={text('highlights.error.description')} />

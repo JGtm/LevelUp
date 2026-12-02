@@ -21,6 +21,14 @@ en = "No highlight detected"
 fr = "Aucun moment marquant détecté sur ce match."
 en = "No highlight was detected on this match."
 
+[highlights.pending.title]
+fr = "Temps forts pas encore calculés pour ce match"
+en = "Highlights not yet computed for this match"
+
+[highlights.pending.description]
+fr = "Ils apparaîtront ici dès que le rejeu du match sera généré et analysé."
+en = "They will appear here once the match replay is generated and analysed."
+
 [highlights.table.aria]
 fr = "Temps forts du match"
 en = "Match highlights"

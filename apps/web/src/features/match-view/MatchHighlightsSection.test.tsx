@@ -183,13 +183,25 @@ describe('MatchHighlightsSection — le tableau déplié', () => {
 })
 
 describe('MatchHighlightsSection — les états sans tableau', () => {
-  it('404 : la carte existe, dépliée elle dit qu’aucun moment n’a été détecté, en bloc pointillé', async () => {
-    serve(null)
+  it('404 : la carte existe, dépliée elle dit que les temps forts ne sont pas encore calculés, en bloc pointillé, sans compte ni action', async () => {
+    serve(null, 404)
+    monter()
+    const bouton = await screen.findByRole('button', { name: 'Temps forts' })
+    expect(screen.queryByRole('button', { name: 'Temps forts · 0' })).not.toBeInTheDocument()
+    fireEvent.click(bouton)
+    expect(screen.getByText('Temps forts pas encore calculés pour ce match')).toBeInTheDocument()
+    expect(screen.queryByText('Aucun moment marquant détecté')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('match-highlights-body')).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('fichier lu sans moment : « Aucun moment marquant détecté », avec son compte', async () => {
+    serve([])
     monter()
     const bouton = await screen.findByRole('button', { name: 'Temps forts · 0' })
     fireEvent.click(bouton)
     expect(screen.getByText('Aucun moment marquant détecté')).toBeInTheDocument()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByText('Temps forts pas encore calculés pour ce match')).not.toBeInTheDocument()
   })
 
   it('503 : rien du tout, pas même la carte', async () => {

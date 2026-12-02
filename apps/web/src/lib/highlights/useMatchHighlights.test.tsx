@@ -79,13 +79,13 @@ describe('useMatchHighlights', () => {
     expect(apiGet).not.toHaveBeenCalled()
   })
 
-  it('404 highlights_not_available : état vide, sans nouvel essai', async () => {
+  it('404 highlights_not_available : pas encore calculés, sans nouvel essai', async () => {
     poserTitre(['highlights'])
     apiGet.mockRejectedValue({ code: 'highlights_not_available', status: 404, message: 'x' })
     const client = new QueryClient()
     const { result } = renderHook(() => useMatchHighlights('joueur', 'm1'), { wrapper: wrapperOf(client) })
 
-    await waitFor(() => expect(result.current).toEqual({ kind: 'empty' }))
+    await waitFor(() => expect(result.current).toEqual({ kind: 'pending' }))
     expect(apiGet).toHaveBeenCalledTimes(1)
   })
 
