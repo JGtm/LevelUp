@@ -39,9 +39,6 @@
  * - le DÉLAI (`VIEWPORT_SETTLE_MS`) : un glissement de bord de fenêtre ne cuit qu'une fois, à la
  *   fin du geste, au lieu d'une fois par image.
  *
- * Le plafond dur (`CANVAS_HEIGHT_CEILING`) est le troisième garde-fou, celui de la mémoire : il
- * borne la surface des quatre calques quelle que soit la taille de l'écran.
- *
  * # POURQUOI DEUX SOURCES D'ÉVÉNEMENTS
  *
  * Le `ResizeObserver` seul ne suffit pas. Rétrécir une fenêtre EN HAUTEUR ne change pas la
@@ -54,11 +51,7 @@ import { observeSize } from '@/lib/layout/observeSize'
 
 import { FOLD_ATTR, FOLD_MS, FOLD_OPEN_ATTR } from './useFoldPresence'
 import { useReducedMotion } from './useReducedMotion'
-import {
-  CANVAS_HEIGHT_CEILING,
-  CANVAS_HEIGHT_DEFAULT,
-  CANVAS_HEIGHT_MIN,
-} from './useReplayView'
+import { CANVAS_HEIGHT_DEFAULT, CANVAS_HEIGHT_MIN } from './useReplayView'
 
 /** Le blanc laissé sous la carte : sans lui, elle touche le bas de la fenêtre. */
 export const VIEWPORT_BOTTOM_MARGIN = 16
@@ -70,7 +63,7 @@ export const VIEWPORT_SETTLE_MS = 120
 export interface ReplayViewport {
   /** Largeur du conteneur en px CSS ; 0 tant qu'il n'est pas mesuré. */
   width: number
-  /** Hauteur que l'écran laisse au terrain, entre le plancher et le plafond dur. */
+  /** Hauteur que l'écran laisse au terrain, au moins le plancher ; aucun plafond. */
   freeHeight: number
   /**
    * Vrai pendant que le terrain rejoint sa nouvelle hauteur après le repli ou le dépliage d'une zone (`FOLD_ATTR`) :
@@ -81,15 +74,16 @@ export interface ReplayViewport {
 }
 
 /**
- * fitCanvasHeight — de l'espace libre à la hauteur offerte : quantifier, puis borner.
+ * fitCanvasHeight — de l'espace libre à la hauteur offerte : quantifier, puis relever au plancher.
  *
  * PURE ET EXPORTÉE, parce que c'est ICI qu'est la décision et que c'est elle qu'on teste. Sous
  * le plancher on ne rétrécit plus : une carte de 200 px ne se lit pas, mieux vaut laisser la
- * page défiler — le défilement montre alors quelque chose, ce qui est son rôle.
+ * page défiler — le défilement montre alors quelque chose, ce qui est son rôle. Au-dessus, aucun
+ * plafond : la carte prend ce que la fenêtre laisse.
  */
 export function fitCanvasHeight(free: number): number {
   const stepped = Math.floor(free / VIEWPORT_HEIGHT_STEP) * VIEWPORT_HEIGHT_STEP
-  return Math.min(Math.max(stepped, CANVAS_HEIGHT_MIN), CANVAS_HEIGHT_CEILING)
+  return Math.max(stepped, CANVAS_HEIGHT_MIN)
 }
 
 /**

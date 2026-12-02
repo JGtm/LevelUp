@@ -60,8 +60,8 @@ export const REPLAY_ESCAPE_LAYER_ATTR = 'data-replay-escape-layer'
  * languettes fixes de l'application, au-dessous du tiroir de réglages (`z-50`, en portail).
  *
  * `[align-content:safe_center]` CENTRE LA RANGÉE DANS LE CADRE (régression constatée le
- * 2026-10-21) : la hauteur de la rangée suit la carte, plafonnée par `CANVAS_HEIGHT_CEILING`
- * (720 px, garde-fou mémoire) — sur un écran plus haut que ça en plein écran, la grille (une
+ * 2026-10-21) : la hauteur de la rangée suit la carte, bornée par sa hauteur utile (`usefulHeight`) —
+ * sur un écran plus haut que ça en plein écran, la grille (une
  * seule rangée, pas de `grid-template-rows`) restait plus courte que le cadre, et un conteneur
  * bloc aligne son contenu en haut par défaut : la carte se retrouvait collée en haut, avec du
  * vide sous elle au lieu d'être centrée. `safe` évite le symétrique sur un cadre plus COURT que

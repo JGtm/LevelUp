@@ -24,7 +24,7 @@
  * lui-même, `useReplayViewport` mesure la hauteur offerte au terrain par rapport à lui. Son corps se
  * centre dans la hauteur restante sous l'en-tête (marge automatique : elle se réduit à zéro quand le
  * contenu déborde, et c'est le cadre qui défile). Le Standard reste dans le flux de
- * l'application : c'est une page bornée et centrée (`standardPage`), son en-tête et son corps dans la même boîte.
+ * l'application : c'est une page qui prend la largeur de la coquille (`standardPage`), son en-tête et son corps dans la même boîte.
  */
 import type { CSSProperties, ReactNode, Ref } from 'react'
 
@@ -50,7 +50,7 @@ export interface ReplayFrameLayoutProps {
 
 /** Les classes de chaque zone par cadre : la table est fermée, un cadre ajouté la complète à la compilation. */
 const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperties; body: string; bodyStyle?: CSSProperties }> = {
-  // Le Standard est une page bornée et centrée : la boîte de `standardPage` porte la largeur et les marges.
+  // Le Standard prend la largeur de la coquille : la boîte de `standardPage` porte la marge latérale.
   standard: { root: 'flex flex-col', body: `space-y-4 pb-3 ${STANDARD_PAGE_CLASS}`, bodyStyle: STANDARD_PAGE_STYLE },
   // Le cadre d'écran pose déjà 12 px de chaque côté et en bas (`REPLAY_FULLSCREEN_FRAME`) : le corps y ajoute sa marge
   // propre (16 px au bord de l'écran, comme l'en-tête) et le bas du cadre descend à sa cote.

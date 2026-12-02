@@ -1,27 +1,24 @@
 /**
- * cotesStandard.ts — LES COTES DE LA PAGE DU CADRE STANDARD : la largeur bornée du contenu et l'en-tête
+ * cotesStandard.ts — LES COTES DE LA PAGE DU CADRE STANDARD : la marge latérale de la page et l'en-tête
  * en trois cellules (retour et titre à gauche, bandeau de score au centre, commandes à droite), puis la
  * colonne des équipes et du fil.
  *
+ * LA PAGE N'A AUCUNE LARGEUR MAXIMALE : elle prend celle de la coquille (gabarit « pleine » de la route), et
+ * seule la colonne des équipes et du fil a une largeur fixe ; la carte prend tout le reste.
+ *
  * La largeur de la cellule du centre n'est PAS ici : c'est celle du bandeau de score à l'emplacement
  * `entete` (`model/cotesBandeauScore.ts`), qui en reste l'unique source. Le Cinéma
- * ne lisent aucune de ces cotes : ils prennent la largeur du corps.
+ * ne lit aucune de ces cotes : il prend la largeur du corps.
  */
 import { COTES_LIGNE_FIL } from './cotesFeedLine'
 
 export const COTES_PAGE_STANDARD = Object.freeze({
-  /** Largeur maximale du contenu, px : au-delà, la page se centre et les marges grandissent. */
-  contenuMaxPx: 1200,
-  /** Marge latérale de la page, de chaque côté du contenu. */
+  /** Marge latérale de la page, de chaque côté du contenu (celle que la coquille ajoute vient en plus). */
   margeLateralePx: 24,
   /** Hauteur de l'en-tête, et écart entre ses trois cellules. */
   enteteHauteurPx: 64,
   enteteEcartPx: 16,
 } as const)
-
-/** La boîte de la page, marges latérales comprises : le contenu garde `contenuMaxPx` une fois les marges retirées. */
-export const BOITE_PAGE_STANDARD_MAX_PX =
-  COTES_PAGE_STANDARD.contenuMaxPx + 2 * COTES_PAGE_STANDARD.margeLateralePx
 
 /**
  * LES COTES DE LA COLONNE du Standard, à droite de la carte (équipes puis fil) : sa largeur fixe, sa marge
