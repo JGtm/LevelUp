@@ -88,7 +88,7 @@
  * habillée remplit derrière lui) et, depuis le 2026-09-06, `--played-r` — la MÊME position,
  * mais en ratio brut, que la géométrie de piste sait consommer. Les séparer les ferait
  * diverger au premier chemin oublié — c'est pourquoi la boucle, les sauts, le rembobinage, le
- * glissé manuel et la pose initiale l'appellent tous, sans exception.
+ * glissé manuel, la pose initiale et la naissance d'une frise (`syncCursor`) l'appellent tous, sans exception.
  */
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react'
 
@@ -262,6 +262,12 @@ export interface ReplayPlayback {
    * en cliquant sur un repère pendant qu'on regarde.
    */
   seekToFrame: (frame: number) => void
+  /**
+   * REPOSER LE CURSEUR À LA POSITION COURANTE (`writeCursor(frameRef.current)`), sans rien déplacer ni peindre. Une frise qui
+   * naît (changement de cadre, remontage) l'appelle à son montage : elle naît à sa valeur de départ, et en pause rien d'autre
+   * ne l'écrirait avant le saut ou la lecture suivants (`useSyncCursorOnMount`). Identité stable tant que les bornes ne changent pas.
+   */
+  syncCursor: () => void
 }
 
 /** Les bornes de la lecture : le coup d'envoi, la fin, et le préambule où la lecture se pose (cf. l'en-tête). */
@@ -339,6 +345,7 @@ export function useReplayPlayback(o: ReplayPlaybackOptions): ReplayPlayback {
     (frame: number) => placeCursor(sliderRef.current, frame, startFrame, endFrame),
     [startFrame, endFrame],
   )
+  const syncCursor = useCallback(() => writeCursor(frameRef.current), [writeCursor, frameRef])
   useInitialCursor({ appliedOpenAtFrameRef, leadInFrame, frameRef, draw, writeCursor })
   usePlaybackLoop({ playing, setPlaying, doc, baseFps, speed, renderWidth, endFrame, frameRef, writeCursor, draw, soundTick, onEnded, onAdvance })
 
@@ -396,5 +403,5 @@ export function useReplayPlayback(o: ReplayPlaybackOptions): ReplayPlayback {
     playing, setPlaying, frameRef, baseFps, endFrame, leadInFrame, seekTo, rewind, onUserMove, onTransportGesture, onStarted,
   })
 
-  return { playing, startFrame, endFrame, sliderRef, togglePlay, restart, onScrub, seekBy, stepFrames, seekToFrame }
+  return { playing, startFrame, endFrame, sliderRef, togglePlay, restart, onScrub, seekBy, stepFrames, seekToFrame, syncCursor }
 }

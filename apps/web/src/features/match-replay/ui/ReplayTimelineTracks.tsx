@@ -96,6 +96,7 @@ import { highlightsManifest } from '@/lib/i18n/generated/highlights'
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
 
 import { CURSOR_RATIO_VAR } from '../hooks/useReplayPlayback'
+import { useSyncCursorOnMount } from '../hooks/useSyncCursorOnMount'
 import { dominanceInk } from '../model/campInk'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { ReplayHighlightMarks } from './ReplayHighlightMarks'
@@ -136,6 +137,8 @@ interface ReplayTimelineTracksProps {
   minFrame: number
   maxFrame: number
   onScrub: (e: ChangeEvent<HTMLInputElement>) => void
+  /** Reposer le curseur à la position courante au montage de la frise (`useSyncCursorOnMount`) ; absent = rien (frise montée à la main). */
+  syncCursor?: () => void
   /** Les marques du joueur regardé, celles de ses coéquipiers (cf. buildEventTracks). */
   own: readonly TrackMark[]
   teammates: readonly TrackMark[]
@@ -194,7 +197,7 @@ interface ReplayTimelineTracksProps {
 }
 
 export function ReplayTimelineTracks({
-  sliderRef, minFrame, maxFrame, onScrub,
+  sliderRef, minFrame, maxFrame, onScrub, syncCursor,
   own, teammates, shades, absence, allegiance, onSeekFrame,
   viewpoint, viewpointGroups, onSelectViewpoint,
   dominance, score, allyOf, labelOf, media, showMediaTrack,
@@ -203,6 +206,7 @@ export function ReplayTimelineTracks({
   playing, onRequestPause, clockRef, locale,
 }: ReplayTimelineTracksProps) {
   const t = REPLAY_TEXT[locale]
+  useSyncCursorOnMount(syncCursor)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = media.find((m) => m.item.id === openId) ?? null
 
