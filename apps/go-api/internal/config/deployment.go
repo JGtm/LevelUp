@@ -19,6 +19,8 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+
+	"levelup/go-api/internal/authz"
 )
 
 // Deployment : la manière dont ce processus serveur est lancé.
@@ -407,4 +409,14 @@ func (c *AppConfig) PublishedAuthMode() string {
 		return defaultAuthMode
 	}
 	return c.AuthMode
+}
+
+// LocalUserIsAdmin : l'unique utilisateur de l'instance administre-t-il d'office ? Vrai quand
+// l'authentification est coupée (none, ou desktop dérivé) hors démo : aucun compte n'existe, et
+// les routes d'administration laissent passer ([authz.AuthDisabled], middleware.RequireAdmin).
+// Faux en démo, qui refuse l'administration quel que soit le mode, et sur une instance à
+// comptes, où le rôle du compte décide. /bootstrap publie `is_admin` d'après cette règle, pour
+// que l'interface montre ce que le serveur accepte.
+func (c *AppConfig) LocalUserIsAdmin() bool {
+	return !c.DemoMode && authz.AuthDisabled(c.AuthMode)
 }

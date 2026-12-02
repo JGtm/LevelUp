@@ -211,7 +211,10 @@ type BootstrapResponse struct {
 	// HasPassword : l'utilisateur connecté a défini un mot de passe (opt-in PR-C).
 	// Le front l'utilise pour proposer « définir » vs « changer » et masquer la
 	// proposition en onboarding une fois faite.
-	HasPassword     bool    `json:"has_password"`
+	HasPassword bool `json:"has_password"`
+	// IsAdmin : la main d'administration. Vrai pour le compte administrateur d'une instance à comptes, et
+	// pour l'unique utilisateur d'une instance sans comptes (config.AppConfig.LocalUserIsAdmin, même règle
+	// que middleware.RequireAdmin) ; la démo ne le donne pas d'office.
 	IsAdmin         bool    `json:"is_admin"`
 	CurrentUsername *string `json:"current_username"`
 	FirstLaunch     bool    `json:"first_launch"`

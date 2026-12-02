@@ -16,13 +16,14 @@ import (
 
 // demoModeReadAllowlist : les seules lectures brutes admises, avec leur raison.
 //
-//   - deployment.go (2) : le résolveur du profil de déploiement lit la valeur DÉCLARÉE du mode
-//     (profil demo, refus avec -mode desktop) et refusesUnsafeConfig le garde-fou de production
-//     de Validate, pas un choix de source de données ; le mode déclaré est celui de
+//   - deployment.go (3) : le résolveur du profil de déploiement lit la valeur DÉCLARÉE du mode
+//     (profil demo, refus avec -mode desktop), refusesUnsafeConfig le garde-fou de production
+//     de Validate, et LocalUserIsAdmin la règle de middleware.RequireAdmin (le mode démo déclaré
+//     refuse l'administration), pas un choix de source de données ; le mode déclaré est celui de
 //     l'environnement, y compris pour un binaire opérateur (2026-10-16, déplacé de config.go le
-//     2026-11-01 avec le garde-fou, ADR 0044).
+//     2026-11-01 avec le garde-fou, ADR 0044 ; LocalUserIsAdmin ajouté le 2026-12-03).
 var demoModeReadAllowlist = map[string]int{
-	"deployment.go": 2,
+	"deployment.go": 3,
 }
 
 var demoModeRead = regexp.MustCompile(`\.DemoMode\b`)
