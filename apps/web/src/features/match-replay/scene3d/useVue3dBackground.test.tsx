@@ -63,7 +63,7 @@ function sceneWith(render: SceneHandle['renderTopDownImage'], ready = true) {
 }
 
 // Le `Blob` de jsdom n'est pas celui que le `fetch` de Node sait envoyer (il partirait en texte) : le test fabrique celui de Node.
-const IMAGE = (_req: TopDownImageRequest) => Promise.resolve(new NodeBlob(['webp-bytes'], { type: 'image/webp' }) as unknown as Blob)
+const IMAGE: (req: TopDownImageRequest) => Promise<Blob> = () => Promise.resolve(new NodeBlob(['webp-bytes'], { type: 'image/webp' }) as unknown as Blob)
 
 /** Le relief que `useReplayRelief` rend : les bornes des sols de sa commande d'étage, et s'il est réglé. */
 function reliefOf(floors: { min: number; max: number } | null, settled: boolean): Vue3dBackgroundInput['relief'] {
