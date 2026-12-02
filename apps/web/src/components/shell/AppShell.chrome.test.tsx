@@ -143,7 +143,7 @@ describe('AppShell — largeur du contenu', () => {
     })
   })
 
-  // Les trois gabarits se posent à l'identique au bureau et sur le site (D-2) : la coquille
+  // Les trois gabarits se posent à l'identique au bureau et sur le site : la coquille
   // marque la boîte de contenu par `data-gabarit`, les plafonds vivent dans `globals.css`.
   const cas = [
     { nom: 'lecture', staticData: { gabarit: 'lecture' as const } },
