@@ -189,15 +189,26 @@ du bandeau de l'Accueil, `sm:flex-row` de l'en-tête de la page Sessions (dispos
   `-mx-6 -mt-6` des en-têtes collants ne changent pas, ni le remplissage `p-6` des colonnes.
 - Mode compact : la bande d'indicateurs garde le libellé « Rendement / Résistance » (clé `stat_off_def_short`
   supprimée des manifestes, module généré rafraîchi), les deux anneaux (issues, frags) gardent leurs
-  étiquettes externes (propriété `compact` retirée de `DonutChart`, qui n'avait plus d'autre appelant).
-- `compact` reste dans `_chartSections.tsx` pour le seul graphique de la mainmise (largeur des barres et
-  taille de l'axe : disposition, pas contenu).
+  étiquettes externes (propriété `compact` retirée de `DonutChart`, qui n'avait plus d'autre appelant) et les
+  cartes de « Frags et usages » écrivent les mêmes valeurs que la pleine page (cas traité plus bas).
+- `compact` reste pour le graphique de la mainmise (largeur des barres et taille de l'axe), la hauteur de la
+  carte de portée et les largeurs des jauges de coordination : disposition, pas contenu.
 
 ## Cas arrêtés (changeraient ce que voit l'utilisateur au-delà de la disposition)
 
-- Cartes de « Frags et usages » en vue compacte (`useSessionEmpriseCards`, `sessionEmpriseText.ts`) : en
-  comparaison, elles écrivent des parts à la place des comptes, avec d'autres aides et d'autres légendes
-  (`compactCards`, `compact.*`). Retirer cet écart change des valeurs affichées : non touché, à trancher.
+- TRAITÉ (décision du pilote) : cartes de « Frags et usages » en vue compacte. Elles écrivaient des parts à la
+  place des comptes, avec d'autres aides et légendes. Elles affichent désormais les mêmes valeurs (comptes),
+  aides et légendes qu'en pleine page, dans chaque moitié de la comparaison ; les parts de la vue compacte
+  n'existaient qu'à la place des comptes (la pleine page écrit déjà « compte · part »), rien n'est donc ajouté.
+  Retirés avec leurs tests : les variantes `compact` de `ResourceControlCard`, `ResourceFilCard` (et l'axe
+  match compact de `empriseCharts`), `ResourceMatchGridCard` / `ResourceGridTable`, `PisteCampsForm`
+  (`pctOnly`), `ProductionCard`, `ObjectiveBalanceCard` (`buildBalanceByRole`), `ObjectiveSoloSheetCard`
+  (`campRoleTotals`), `ObjectiveKillsCard`, `MinePickupsCard` (`mineByResource`), `LivesNearTeammateCard`,
+  `EquipmentOutcomesCard`, « Outils de destruction » (six premiers outils et parts : option `top` de
+  `buildSquadToolRows`, options `shareTotals` et `minLabelShare` du graphe) ; les textes compacts de
+  `sessionEmpriseText.ts` (`SESSION_CARD_TEXT` devient une seule vue par langue). Conséquence : « Non
+  attribué » seul fait désormais une carte d'outils, comme la pleine page la dessine. La table de la grille
+  « match par match » garde sa largeur minimale et défile sur le côté dans une moitié étroite.
 - Tableau des matchs : la pagination par dix lignes en comparaison (`variant === 'compact'`) est conservée
   (les colonnes, elles, sont celles de la pleine page depuis le lot C).
 - Conflit D-3 / D-16 : `CompareWeaponsRange` (deux graphes) dans chaque moitié de la comparaison à deux
@@ -207,8 +218,10 @@ du bandeau de l'Accueil, `sm:flex-row` de l'en-tête de la page Sessions (dispos
 
 ## Découvertes (hors périmètre, non corrigées)
 
-- features/match-view/MatchHeader.foldedBar.tsx:43 et :178 masquent encore le groupe résultat, performance et
-  mainmise sous `lg` (`hidden ... lg:flex`) : même défaut que les trois masquages de D-17, hors de la liste.
+- TRAITÉ (décision du pilote) : features/match-view/MatchHeader.foldedBar.tsx masquait le groupe résultat,
+  performance et mainmise sous `lg` (`hidden ... lg:flex`) et le séparateur du titre. Les classes `hidden` sont
+  retirées (groupe en `flex shrink-0`, titre tronquable) ; un test vérifie qu'aucun ancêtre de ces
+  informations ni aucun séparateur ne porte `hidden`.
 - features/match-view/MatchViewPage.tsx:319 et :344 et features/explorer/ExplorerBriefingModules.tsx:153
   (grilles `auto-fit`, `sm:` seulement) : converties sur `@grille-sm/page:` avec le reste ; elles ne comptent pas
   dans le garde-rail (pas de `grid-cols-`).
@@ -217,7 +230,9 @@ du bandeau de l'Accueil, `sm:flex-row` de l'en-tête de la page Sessions (dispos
 
 ## D.5 (masquages selon la largeur retirés)
 
-- features/match-view/MatchHeader.foldedBar.tsx:192 : `hidden xl:flex` devient `flex` (le rang de la barre repliée).
+- features/match-view/MatchHeader.foldedBar.tsx:192 : `hidden xl:flex` devient `flex` (le rang de la barre repliée) ;
+  le groupe résultat, performance et mainmise (`hidden ... lg:flex`) et le séparateur du titre n'ont plus de
+  classe `hidden` non plus.
 - features/synthesis/SynthesisHighlightsSection.tsx:53 : `hidden sm:inline` retiré (« Perf » toujours affiché).
 - features/leaderboard/LeaderboardBlock.tsx:49-50 : constantes `COL_HIDE_SM` et `COL_HIDE_LG` retirées avec leurs
   dix emplois (en-têtes et cellules) ; le tableau garde son `overflow-x-auto`.
