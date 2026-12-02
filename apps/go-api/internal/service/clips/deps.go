@@ -62,6 +62,9 @@ type Deps struct {
 	// Preparation3DBusy : une construction 3D tourne (jamais une demande qui attend, ni son film). Elle retient la prise
 	// d'un clip ET coupe un rendu en cours qu'elle surprend : le clip repart en tête, comme pour une partie.
 	Preparation3DBusy func() bool
+	// Scene3DStarting : la scène 3D voulue par le réglage n'est pas encore ouverte, le démarrage du serveur est en train de
+	// l'ouvrir. Retient la prise d'un clip le temps de cette ouverture (quelques secondes) au lieu de le faire échouer.
+	Scene3DStarting func() bool
 	// FreeBytes : l'espace libre du disque qui porte les clips. En erreur, la garde s'efface (journalisé) : un disque
 	// qui ne se lit pas ne bloque pas la file pour toujours.
 	FreeBytes func() (int64, error)

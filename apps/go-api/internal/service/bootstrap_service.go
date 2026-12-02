@@ -53,10 +53,10 @@ type BootstrapService struct {
 	// replayArtifactTitle : le titre sait fabriquer un rejeu (capacité `film.replay_artifact`), injecté au câblage
 	// (WithReplayArtifactTitleCheck). nil = faux : sans lui, can_generate_replays est faux.
 	replayArtifactTitle func(titleSlug string) bool
-	// replay3DOffer : le rejeu 3D est offert pour ce titre (scène ouverte au bureau et capacité `film.replay_3d`),
+	// replay3DOffer : le rejeu 3D est offert pour ce titre (réglage actif au bureau et capacité `film.replay_3d`),
 	// injecté au câblage (WithReplay3DOffer). nil = faux : sans lui, can_view_replay_3d est faux.
 	replay3DOffer func(titleSlug string) bool
-	// clipsOffer : le rendu de clips est offert pour ce titre (scène 3D ouverte et capacité `highlights` du titre),
+	// clipsOffer : le rendu de clips est offert pour ce titre (rejeu 3D actif dans les réglages et capacité `highlights` du titre),
 	// injecté au câblage (WithClipsOffer). nil = faux : sans lui, can_render_clips est faux.
 	clipsOffer func(titleSlug string) bool
 }
@@ -107,14 +107,14 @@ func (s *BootstrapService) WithReplayArtifactTitleCheck(fn func(titleSlug string
 	return s
 }
 
-// WithReplay3DOffer injecte le prédicat « le rejeu 3D est offert pour ce titre » (scène 3D ouverte et capacité
+// WithReplay3DOffer injecte le prédicat « le rejeu 3D est offert pour ce titre » (réglage « Rejeu 3D » actif et capacité
 // `film.replay_3d` du titre), qui fait `can_view_replay_3d`. Lu à chaque bootstrap : le réglage se change à chaud.
 func (s *BootstrapService) WithReplay3DOffer(fn func(titleSlug string) bool) *BootstrapService {
 	s.replay3DOffer = fn
 	return s
 }
 
-// WithClipsOffer injecte le prédicat « le rendu de clips est offert pour ce titre » (scène 3D ouverte et capacité de
+// WithClipsOffer injecte le prédicat « le rendu de clips est offert pour ce titre » (rejeu 3D actif dans les réglages et capacité de
 // titre `highlights`). `can_render_clips` y ajoute la capacité de profil RenderClips : le prédicat seul ne suffit jamais.
 func (s *BootstrapService) WithClipsOffer(fn func(titleSlug string) bool) *BootstrapService {
 	s.clipsOffer = fn

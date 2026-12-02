@@ -18,6 +18,10 @@ en = "Waiting for the synchronisation to finish."
 fr = "En attente de la préparation du rejeu 3D."
 en = "Waiting for the 3D replay preparation."
 
+[clips.wait.scene_3d_starting]
+fr = "En attente de l'ouverture de la scène 3D, qui démarre avec l'application."
+en = "Waiting for the 3D scene to open, which starts with the application."
+
 [clips.wait.low_disk]
 fr = "Aucun clip n'est rendu : il reste {free} libres sur le disque, moins que les {min} nécessaires."
 en = "No clip is rendered: {free} left on the disk, less than the {min} needed."

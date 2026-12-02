@@ -13,6 +13,8 @@ export interface Scene3dText {
   loadError: string
   documentError: string
   unavailable: string
+  /** La scène 3D s'ouvre encore au démarrage de l'application : la page relit l'état. */
+  starting: string
   absent: string
   generate: string
   queuedWaiting: string
@@ -63,6 +65,7 @@ export const FR_SCENE3D = {
   loadError: 'La vue 3D n’a pas pu se charger.',
   documentError: 'Les données de ce rejeu 3D n’ont pas pu être lues.',
   unavailable: 'La vue 3D n’est pas disponible pour ce match pour le moment.',
+  starting: 'La scène 3D démarre avec l’application, quelques secondes.',
   absent: 'Ce rejeu 3D n’est pas encore généré.',
   generate: 'Générer le rejeu 3D',
   queuedWaiting: 'En attente de la fin de la partie.',
@@ -107,6 +110,7 @@ export const EN_SCENE3D = {
   loadError: 'The 3D view could not load.',
   documentError: 'The data of this 3D replay could not be read.',
   unavailable: 'The 3D view is not available for this match right now.',
+  starting: 'The 3D scene is starting with the application, a few seconds.',
   absent: 'This 3D replay has not been generated yet.',
   generate: 'Generate the 3D replay',
   queuedWaiting: 'Waiting for the game to end.',

@@ -140,6 +140,7 @@ type env struct {
 	regen    atomic.Bool
 	syncing  atomic.Bool
 	prep3d   atomic.Bool
+	starting atomic.Bool // vrai : la scène 3D n'a pas fini de s'ouvrir au démarrage
 	free     atomic.Int64
 	high     atomic.Int32 // HighState
 	moment   Moment
@@ -170,6 +171,7 @@ func newEnv(t *testing.T) *env {
 		SyncRunning:       e.syncing.Load,
 		ReplayRegenBusy:   e.regen.Load,
 		Preparation3DBusy: e.prep3d.Load,
+		Scene3DStarting:   e.starting.Load,
 		FreeBytes:         func() (int64, error) { return e.free.Load(), nil },
 		Usage:             func(ctx context.Context) (port.ClipUsage, error) { return e.media.usage, nil },
 		TempDir:           func(context.Context, string, string) string { return filepath.Join(e.dir, "captures", testPlayer) },

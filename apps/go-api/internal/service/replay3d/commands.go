@@ -61,14 +61,18 @@ func (s *Service) MatchState(ctx context.Context, ref port.Replay3DRef) (domain.
 	h, done, ok := s.acquire()
 	defer done()
 	if !ok {
-		return unavailableMatch(ctx), nil
+		return s.sceneAbsentMatch(ctx), nil
 	}
 	return s.matchState(ctx, h, info, ref.TitleSlug), nil
 }
 
-func unavailableMatch(ctx context.Context) domain.Replay3DMatchState {
-	st := domain.Replay3DQualityState{
-		State: domain.Replay3DBuildUnavailable, Message: i18n.Msg(i18n.FromContext(ctx), "replay3d.unavailable", nil),
+// sceneAbsentMatch : l'état d'un match quand aucune scène n'est ouverte : « starting » tant que le démarrage du serveur ouvre
+// celle que le réglage veut, « unavailable » sinon.
+func (s *Service) sceneAbsentMatch(ctx context.Context) domain.Replay3DMatchState {
+	loc := i18n.FromContext(ctx)
+	st := domain.Replay3DQualityState{State: domain.Replay3DBuildUnavailable, Message: i18n.Msg(loc, "replay3d.unavailable", nil)}
+	if s.Starting() {
+		st = domain.Replay3DQualityState{State: domain.Replay3DBuildStarting, Message: i18n.Msg(loc, "replay3d.starting", nil)}
 	}
 	return domain.Replay3DMatchState{Standard: st, High: st}
 }

@@ -3,6 +3,8 @@
 //	GET  /players/{player_slug}/matches/{match_id}/highlights   les temps forts d'un match, tous les joueurs du film
 //	POST /players/{player_slug}/pages/highlights/query          les temps forts d'un périmètre de matchs (Médias)
 //
+// Le corps de la POST est lu en brut (`RawBody`, décodé par `decodeRawBody`), comme celui de l'Explorer : un corps typé
+// par Huma refusait en 422 l'objet de filtres que le web envoie. Le schéma publié est dans le fragment OpenAPI manuel.
 // La POST est une LECTURE (périmètre = liste de filtres, qui ne tient pas dans une query string), exemptée de la
 // garde d'écriture par le préfixe `/pages/`. Les deux routes se montent sous la capacité de titre `highlights` et,
 // pour la route d'un match, sous la garde de participation au match.
@@ -84,7 +86,7 @@ func (h *HighlightsHandler) handleGetMatchHighlights(ctx context.Context, in *ma
 
 type highlightsScopeInput struct {
 	PlayerSlug string `path:"player_slug"`
-	Body       domain.HighlightsScopeQuery
+	RawBody    []byte
 }
 
 type highlightsScopeOutput struct {
@@ -97,10 +99,14 @@ func (h *HighlightsHandler) handleQueryScope(ctx context.Context, in *highlights
 	if err != nil {
 		return nil, humacore.NewErrorFrom(ctx, http.StatusNotFound, "player_not_found", err)
 	}
-	if err := in.Body.Validate(); err != nil {
+	req, err := decodeRawBody[domain.HighlightsScopeQuery](ctx, in.RawBody)
+	if err != nil {
+		return nil, err
+	}
+	if err := req.Validate(); err != nil {
 		return nil, humacore.NewErrorFrom(ctx, http.StatusBadRequest, "invalid_request", err)
 	}
-	page, err := svc.QueryScope(ctx, in.Body)
+	page, err := svc.QueryScope(ctx, req)
 	if err != nil {
 		if mapped, ok := MapCapabilityError(ctx, err, "highlights.scope"); ok {
 			return nil, mapped

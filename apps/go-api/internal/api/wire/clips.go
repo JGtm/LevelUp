@@ -56,6 +56,7 @@ func (r *ServiceRegistry) clipsDeps(syncRunning func() bool) clips.Deps {
 		SyncRunning:       syncRunning,
 		ReplayRegenBusy:   replayregen.Default().Busy,
 		Preparation3DBusy: r.preparation3DBusy,
+		Scene3DStarting:   r.scene3DStarting,
 		FreeBytes:         func() (int64, error) { return freeBytesAt(r.clipsDiskPath()) },
 		Usage:             r.clipsUsage,
 		TempDir:           r.clipsTempDir,
@@ -103,7 +104,7 @@ func (r *ServiceRegistry) clipHighState(ctx context.Context, cj domain.ClipJob) 
 	switch st.High.State {
 	case domain.Replay3DBuildReady:
 		return clips.HighReady, nil
-	case domain.Replay3DBuildQueued, domain.Replay3DBuildBuilding:
+	case domain.Replay3DBuildQueued, domain.Replay3DBuildBuilding, domain.Replay3DBuildStarting:
 		return clips.HighPending, nil
 	case domain.Replay3DBuildAbsent, domain.Replay3DBuildOutdated:
 		return r.requestHigh(ctx, ref, cj)
@@ -142,6 +143,27 @@ func (r *ServiceRegistry) preparation3DBusy() bool {
 		return false
 	}
 	return r.replay3D.ConstructionRunning()
+}
+
+// scene3DStarting dit que la scène 3D voulue par le réglage n'a pas fini de s'ouvrir au démarrage : la file retient alors ses
+// clips au lieu de les faire échouer (la scène fermée vaut « ne se prépare pas », voir [ServiceRegistry.clipHighState]).
+func (r *ServiceRegistry) scene3DStarting() bool {
+	return r.replay3D != nil && r.replay3D.Starting()
+}
+
+// Replay3DOffered : le rejeu 3D est offert d'après la configuration, scène ouverte ou non (voir [replay3d.Service.Enabled]) ;
+// le titre courant s'y ajoute au bootstrap. Une scène pas encore ouverte au lancement est un état d'attente de la page
+// ([domain.Replay3DBuildStarting]), pas une absence de capacité.
+func (r *ServiceRegistry) Replay3DOffered() bool {
+	return r.replay3D != nil && r.replay3D.Enabled()
+}
+
+// ClipsOffered : le rendu de clips est offert pour ce titre d'après la configuration, scène ouverte ou non : le rejeu 3D est
+// actif dans les réglages (profil bureau, jeu désigné) et le titre produit des temps forts. Une scène pas encore ouverte
+// n'est pas une absence de capacité mais une attente de la file ([domain.ClipWaitScene3DStarting]) : l'application lit
+// ses capacités à son lancement, avant l'ouverture de la scène, et ne les relit qu'à un changement de réglage.
+func (r *ServiceRegistry) ClipsOffered(desc *title.TitleDescriptor) bool {
+	return r.replay3D != nil && r.replay3D.Enabled() && desc != nil && desc.HasCapability(title.CapHighlights)
 }
 
 // *replay3d.Service est la préparation 3D que la file des clips consulte, par son port.

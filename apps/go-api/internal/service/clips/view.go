@@ -135,6 +135,8 @@ func blockMessage(loc i18n.Locale, reason string, free int64) string {
 		return i18n.Msg(loc, "clips.wait.sync", nil)
 	case domain.ClipWaitPreparation3D:
 		return i18n.Msg(loc, "clips.wait.preparation_3d", nil)
+	case domain.ClipWaitScene3DStarting:
+		return i18n.Msg(loc, "clips.wait.scene_3d_starting", nil)
 	case domain.ClipWaitLowDisk:
 		return i18n.Msg(loc, "clips.wait.low_disk", i18n.Params{
 			"free": sizeText(loc, free), "min": sizeText(loc, domain.ClipMinFreeBytes),

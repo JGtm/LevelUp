@@ -17,6 +17,9 @@ const (
 const (
 	// Replay3DBuildUnavailable : aucune scène ne sert ce match (réglage inactif, jeu absent, scène non ouverte).
 	Replay3DBuildUnavailable = "unavailable"
+	// Replay3DBuildStarting : la scène voulue par le réglage n'a pas fini de s'ouvrir au démarrage du serveur (quelques
+	// secondes) ; la page relit l'état jusqu'à ce qu'elle soit ouverte.
+	Replay3DBuildStarting = "starting"
 	// Replay3DBuildAbsent : ni construit ni en file.
 	Replay3DBuildAbsent = "absent"
 	// Replay3DBuildQueued : en file chez LevelUp.

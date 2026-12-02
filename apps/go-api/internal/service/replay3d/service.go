@@ -62,6 +62,9 @@ type Service struct {
 	rw  sync.RWMutex
 	cur *hosted
 
+	// started : Start a fini (la scène est ouverte ou ne l'a pas pu), voir [Service.Starting].
+	started atomic.Bool
+
 	// fallback est la raison pour laquelle la scène est ouverte sur le dossier par défaut (garde de format), nil sinon.
 	fallback atomic.Pointer[formatFallback]
 }
@@ -125,6 +128,7 @@ func New(cfg Config) *Service {
 // ouverture : une bibliothèque interrompue par une fermeture repart, et la scène nettoie au passage les fichiers
 // temporaires d'une construction tuée.
 func (s *Service) Start(ctx context.Context) {
+	defer s.started.Store(true)
 	s.op.Lock()
 	defer s.op.Unlock()
 	if s.closed || !s.cfg.Capable {
