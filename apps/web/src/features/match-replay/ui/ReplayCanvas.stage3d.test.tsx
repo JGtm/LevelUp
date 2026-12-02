@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../test/render-utils'
 import type { ReplayViewport } from '../hooks/useReplayViewport'
 import * as forecast from '../layers/useReplayRespawnForecast'
+import * as availability from '../settings/filmLayerAvailability'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { baseProps, installCanvasDoubles, smallDoc } from '../test/canvasTestKit'
 import * as layer3d from '../scene3d/useReplay3dLayer'
@@ -23,6 +24,7 @@ const viewportCalls: { boxRef: { current: HTMLElement | null } }[] = []
 let viewport: ReplayViewport = { width: 1600, freeHeight: 720, roomHeight: 900, refitting: false }
 let sceneOnScreen = false
 const forecastEnabled: boolean[] = []
+const forecastOffered: boolean[] = []
 
 vi.mock('../hooks/useReplayViewport', () => ({
   useReplayViewport: (_container: unknown, boxRef: { current: HTMLElement | null }) => {
@@ -48,13 +50,27 @@ vi.mock('../layers/useReplayRespawnForecast', async (importOriginal) => {
     ...original,
     useReplayRespawnForecast: (o: Parameters<typeof forecast.useReplayRespawnForecast>[0]) => {
       forecastEnabled.push(o.enabled)
-      return original.useReplayRespawnForecast(o)
+      // La réponse est servie : le calque a de quoi se proposer, c'est la vue qui décide de l'offrir.
+      return { ...original.useReplayRespawnForecast(o), available: true }
+    },
+  }
+})
+
+vi.mock('../settings/filmLayerAvailability', async (importOriginal) => {
+  const original = await importOriginal<typeof availability>()
+  return {
+    ...original,
+    filmLayerAvailability: (s: Parameters<typeof availability.filmLayerAvailability>[0]) => {
+      const out = original.filmLayerAvailability(s)
+      forecastOffered.push(out.respawnForecast || out.respawnForecastRefusal !== null)
+      return out
     },
   }
 })
 
 beforeEach(() => {
   installCanvasDoubles()
+  forecastOffered.length = 0
   viewportCalls.length = 0
   forecastEnabled.length = 0
   viewport = { width: 1600, freeHeight: 720, roomHeight: 900, refitting: false }
@@ -109,6 +125,12 @@ describe('ReplayCanvas : la scène 3D à l’écran', () => {
     expect(zoomGroup(view.container)).toBeNull()
   })
 
+  it('l’interrupteur de la probabilité de réapparition et son motif de refus ne sont pas proposés', () => {
+    mount()
+    expect(forecastOffered.length).toBeGreaterThan(0)
+    expect(forecastOffered.every((offered) => offered === false)).toBe(true)
+  })
+
   it('la probabilité de réapparition est éteinte', () => {
     mount()
     expect(forecastEnabled.length).toBeGreaterThan(0)
@@ -128,5 +150,6 @@ describe('ReplayCanvas : la 2D', () => {
     const { view } = mount()
     expect(zoomGroup(view.container)).not.toBeNull()
     expect(forecastEnabled.some((on) => on === true)).toBe(true)
+    expect(forecastOffered.some((offered) => offered)).toBe(true)
   })
 })

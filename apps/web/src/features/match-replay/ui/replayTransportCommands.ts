@@ -56,6 +56,8 @@ export interface ReplayTransportCommands {
   frameControl: ReplayFrameControl
   /** Le zoom et le cadrage de la carte (paliers, déplacement). */
   zoom: ReplayZoom
+  /** Les commandes de zoom (flottante du Standard, − et + de la barre d'une ligne) sont-elles montrées ? Décidé par la vue (`model/viewOverlays`) : absentes en vue 3D. */
+  zoomControlShown: boolean
 }
 
 /** Ce que la toile remet aux fonctions de rendu de ses emplacements : les commandes de la barre, et la caméra. */
@@ -63,8 +65,6 @@ export interface ReplaySlotCommands extends ReplayTransportCommands {
   cameraFollow: CameraFollow
   /** Le fil des éliminations est-il montré sur le plan ? Le cadre le pose ET l'option de la vue est allumée : la toile le décide. */
   planFeedShown: boolean
-  /** La commande de zoom flottante est-elle montrée ? Décidée par la vue (`model/viewOverlays`) : absente en vue 3D. */
-  zoomControlShown: boolean
 }
 
 /** Une fonction de rendu d'un emplacement de la toile : pure, sans hook, elle ne retient aucune commande. */

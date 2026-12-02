@@ -635,7 +635,9 @@ export function ReplayCanvas({
     heat: { mode: heat.mode, killsAvailable: heat.killsAvailable },
     available: filmLayerAvailability({
       zoneCount: calloutZones.length, placements, weaponPads, groundWeapons, objectiveCount: mapObjectives.length, flags, vipCrown, skullCarrier,
-      bombCarrier, vehicles, lives: lives.available, respawnForecast, chatter: chatter.available,
+      bombCarrier, vehicles, lives: lives.available, chatter: chatter.available,
+      // L'interrupteur et le motif de refus ne se proposent que là où le calque agit (`overlaysOfView`).
+      respawnForecast: overlays.respawnForecast ? respawnForecast : { available: false, refusal: null },
     }),
   })
   // CE QUI SORT DU REJEU (image, vidéo) vit dans useReplayCapture : le canvas prête sa TOILE, son
