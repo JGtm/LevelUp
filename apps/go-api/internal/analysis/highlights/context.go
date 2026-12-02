@@ -14,6 +14,15 @@ import (
 // defaultFrameMs : le pas du document quand il ne le dit pas.
 const defaultFrameMs = 33
 
+// FrameStepMs rend le pas, en millisecondes, que le détecteur applique à un document dont `frameMs` est le pas
+// déclaré (0 ou moins : le pas par défaut). Les bornes en images d'un moment se convertissent avec lui.
+func FrameStepMs(frameMs int) int {
+	if frameMs <= 0 {
+		return defaultFrameMs
+	}
+	return frameMs
+}
+
 // matchCtx est l'entrée indexée d'un match, pour une exécution.
 type matchCtx struct {
 	in      Input
@@ -37,10 +46,7 @@ type matchCtx struct {
 }
 
 func newMatchCtx(in Input, p Params) *matchCtx {
-	m := &matchCtx{in: in, p: p, frameMs: in.FrameMs, regEnd: -1}
-	if m.frameMs <= 0 {
-		m.frameMs = defaultFrameMs
-	}
+	m := &matchCtx{in: in, p: p, frameMs: FrameStepMs(in.FrameMs), regEnd: -1}
 	m.indexPlayers()
 	m.indexShots()
 	m.indexScore()

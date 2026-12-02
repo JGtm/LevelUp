@@ -1,0 +1,34 @@
+# Messages des temps forts d'un match. Catalogue des messages Go (ADR 0040) : une feuille par message, une valeur
+# par langue de config/locales.toml. Une feuille par nature de moment (analysis/highlights, type Kind).
+
+[highlights.kind.clutch]
+fr = "Coup décisif"
+en = "Decisive play"
+
+[highlights.kind.series]
+fr = "Série d'éliminations"
+en = "Elimination streak"
+
+[highlights.kind.gesture]
+fr = "Geste d'adresse"
+en = "Skill play"
+
+[highlights.kind.long_shot]
+fr = "Tir lointain"
+en = "Long shot"
+
+[highlights.kind.objective]
+fr = "Geste d'objectif"
+en = "Objective play"
+
+[highlights.kind.end_of_time]
+fr = "Fin de temps"
+en = "End of regulation"
+
+[highlights.kind.tight_finish]
+fr = "Fin de match serrée"
+en = "Tight finish"
+
+[highlights.kind.precision]
+fr = "Tir de précision"
+en = "Precision shot"

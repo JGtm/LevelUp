@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/analysis/highlights"
+	"levelup/go-api/internal/domain"
 )
 
 // highlights.go — LES TEMPS FORTS D'UN MATCH : ce que le détecteur a repéré dans son rejeu, rangé dans un
@@ -56,4 +57,33 @@ type HighlightsProducer interface {
 	// Backfill (re)calcule, un artefact à la fois, les fichiers absents, d'une autre révision ou plus
 	// anciens que leur artefact. Il rend la main quand le contexte est annulé.
 	Backfill(ctx context.Context) (HighlightsBackfillReport, error)
+}
+
+// MatchHighlightsService sert les temps forts d'un match à l'API : tous les joueurs nommés du film, les libellés
+// dans la langue de la requête, les gamertags résolus.
+//
+// GetMatchHighlights rend games.ErrCapabilityNotSupported quand le titre ne produit pas de temps forts et
+// ErrHighlightsNotAvailable quand le match n'a pas de fichier.
+type MatchHighlightsService interface {
+	GetMatchHighlights(ctx context.Context, matchID string) (domain.MatchHighlightsPage, error)
+}
+
+// HighlightsScopeService liste les temps forts des matchs d'un périmètre (onglet « Temps forts » de Médias).
+//
+// QueryScope rend games.ErrCapabilityNotSupported quand le titre ne produit pas de temps forts. Un périmètre
+// sans match, ou sans moment, rend une page vide, jamais une erreur.
+type HighlightsScopeService interface {
+	QueryScope(ctx context.Context, q domain.HighlightsScopeQuery) (domain.HighlightsScopePage, error)
+}
+
+// HighlightsScopeCache garde, par joueur suivi et par périmètre, les lignes d'une liste de temps forts : la
+// construction relit tous les fichiers du périmètre, les pages suivantes et les tris ne la refont pas. Les
+// entrées d'un joueur sont retirées avec celles de ses autres lectures (PlayerReadCacheInvalidator, appelé en
+// fin de synchronisation).
+type HighlightsScopeCache interface {
+	// Load rend une copie des lignes gardées pour `variant`, ou les construit par `build`. `build` rend
+	// `degraded` vrai quand le résultat est incomplet (un fichier illisible) : il est alors servi mais jamais
+	// gardé.
+	Load(ctx context.Context, variant string,
+		build func(context.Context) (set domain.HighlightsScopeSet, degraded bool, err error)) (domain.HighlightsScopeSet, error)
 }
