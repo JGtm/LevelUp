@@ -1,3 +1,9 @@
+## [2026-12-02] Retours du 1er décembre : zones du fil vues, deux clips régénérés — Complété
+
+- **Décision** : le user voit les zones dans le fil sur le bureau (match du constat C1) : pas de défaut, C1 clos, C2 sans objet, entrée du backlog retirée. Régénération des deux clips (24/07 et 01/09) par le pilote, accord du user : l'application de bureau installée porte encore l'ancienne élection de la piste « jeu », donc arbres HLS reconstruits par `media.BuildHLS` du code de la release dans un dossier à part, vérifiés par ffprobe, puis substitués ; aucune écriture en base.
+- **Résultats** : composante « jeu » 1 sur les deux clips ; pistes `game` et `voices` changées, `full` et vidéo identiques. Anciens arbres gardés dans le dossier temporaire de la session.
+- **Suite** : vérifications à l'écran du user ; recompiler l'application de bureau depuis la release pour que les nouveaux clips suivent la nouvelle élection.
+
 ## [2026-12-01] Assistant de premier lancement regroupé (8.3.0) — Complété
 **Statut :** Complété (contrôles à l'écran du user à venir, lignes `premier-lancement-*` de l'artefact des vérifications).
 **Décision technique principale :** l'assistant devient connexion avec langue, profil avec archive des films, profondeur de l'historique (limite envoyée DANS la création du profil, le bureau synchronisant dès la création), puis « Personnalisation » gardée ouverte jusqu'à « Ouvrir l'application » (état de synchro par `sync/status`, synchro lancée par l'écran si rien ne tourne, thème, palette, couleurs d'équipe avec aperçu, partage du jeton sur le site). Langue rangée par `PATCH /settings` sans comptes, sur le compte avec comptes (assistant et Réglages, D-16) ; le bootstrap sert la langue du compte quand elle est connue. Plan `.ai/PLAN_PREMIER_LANCEMENT_2026-12-01.md`.

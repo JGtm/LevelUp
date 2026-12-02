@@ -90,13 +90,10 @@ Découverte : aucun outil ne régénère un clip qui a déjà son HLS (il faut s
 
 ### Piste C : zones du fil (web, Sonnet)
 
-- [!] C1 Constat du 01/12 (vérifié) : sur le match 38900a5e, le catalogue des zones installé, le document de rejeu et
+- [x] C1 Constat du 01/12 (vérifié) : sur le match 38900a5e, le catalogue des zones installé, le document de rejeu et
       les événements du match sont identiques entre l'application de bureau et le dépôt ; le code web réel nomme 71
-      frags sur 76 (les 5 autres : bots joints par la feuille de match, absente de l'essai) ; le bundle installé porte
-      la même règle ; aucun 404 sur les zones dans les journaux du bureau. Cause non établie : il faut l'écran. Attend la
-      capture du user (blocage : donnée que seul le user possède) (calque « Zones » sur la carte visible ou non ; colonne du lieu absente ou vide ; cadre utilisé).
-- [!] C2 Correctif selon C1, avec un test qui reproduit le cas. Bloqué par C1 (capture du user) ; entrée au backlog
-      (section 1, « Zones nommées absentes du fil sur l'application de bureau »).
+      frags sur 76. Le 02/12, le user voit les zones dans le fil sur le bureau : pas de défaut.
+- [~] C2 Sans objet (C1 : pas de défaut) ; entrée du backlog retirée.
 
 ## Jalon 2 : maquettes du MVP dans le temps (pilote, validation du user avant tout code)
 
@@ -173,8 +170,8 @@ Sonnet à contexte frais (serveur et calculs ; web et tests) : aucun P0. Trois c
 et corrigés avec test dans `4bd6902a9d` : bandeau d'équipe qui prenait l'issue d'un joueur parti (« dnf ») pour celle
 de l'équipe (résultat faux à l'écran) ; page Médias qui interrogeait le serveur avec un choix d'auteurs précis avant de
 connaître les auteurs du profil ; test Go du MVP pondéré qui passait par une égalité. 28 conditions vérifiées tenues.
-Jalon 2 : maquette MVP v5 validée, code reporté après la 8.3.0 (M7, backlog). Restent au user : la capture du fil
-(C1), la régénération des deux clips, les vérifications à l'écran, `main`.
+Jalon 2 : maquette MVP v5 validée, code reporté après la 8.3.0 (M7, backlog). Le 02/12 : zones du fil vues par le user (C1 clos sans défaut) ; les deux clips sont régénérés (voir
+ci-dessous). Restent au user : les vérifications à l'écran, `main`.
 
 CI de `release/v8.3.0` (01/12) : première poussée (`fd593222bf`) rouge sur deux lints que les gates d'intégration ne
 lançaient pas (ESLint `max-lines` sur `apps/web/src/test/handlers.ts`, `gocyclo` sur `electGameComponent`) ; corrigés
@@ -183,3 +180,10 @@ web lance aussi ESLint sur les fichiers touchés et les fichiers de test partag�
 ses paquets.
 
 ## Découvertes
+
+Régénération des deux clips (02/12, pilote, accord du user) : l'application de bureau installée porte encore l'ancienne
+élection (binaire construit sans les commits du 01/12), une régénération depuis l'application aurait refait le même
+choix. Arbres HLS reconstruits par `media.BuildHLS` du code de la release dans un dossier à part, vérifiés lisibles
+(ffprobe), puis substitués au dossier du clip ; aucune écriture en base (le chemin du master ne change pas). Résultat :
+composante « jeu » 1 sur les deux clips ; pistes `game` et `voices` changées, `full` et vidéo identiques. Anciens arbres
+gardés dans le dossier temporaire de la session.

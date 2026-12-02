@@ -22,7 +22,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (17)
+## 1. À faire dans LevelUp (16)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -31,10 +31,10 @@ Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découver
 ### [media] Régénérer le HLS d'un clip qui en a déjà un, et marge du seuil d'activité des pistes
 
 Noté le 2026-12-01 (plan `.ai/PLAN_RETOURS_ECRAN_2026-12-01.md`, piste B). Aucun outil ne régénère un clip qui a déjà
-son arbre HLS : il faut supprimer son dossier HLS, lancer un balayage des médias, puis `cmd/backfill-media-hls` serveur
-arrêté (déduit du code, non essayé). Deux clips du poste attendent ce geste depuis la nouvelle élection de la piste
-« jeu » (24/07 et 01/09). Le seuil d'activité absolu de -70 dB (`hls_audio_analyze.go`, partagé avec la détection du
-mix complet) n'a qu'un dB de marge sur le clip du 01/09 ; la garde relative de 30 dB le couvre désormais.
+son arbre HLS. Les deux clips du poste concernés par la nouvelle élection de la piste « jeu » (24/07 et 01/09) ont été
+régénérés à la main le 02/12 (arbre reconstruit à part par `media.BuildHLS`, puis substitué ; aucune écriture en base).
+Reste à offrir ce geste dans l'outil. Le seuil d'activité absolu de -70 dB (`hls_audio_analyze.go`, partagé avec la
+détection du mix complet) n'a qu'un dB de marge sur le clip du 01/09 ; la garde relative de 30 dB le couvre désormais.
 
 ---
 
@@ -42,14 +42,6 @@ mix complet) n'a qu'un dB de marge sur le clip du 01/09 ; la garde relative de 3
 
 Noté le 2026-12-01 (piste A du plan du 01/12). Les deux appelants (`CareerTopEncountersSection`, `MatchViewTabPlayers`)
 passent `hideCardWrapper` ; l'autre rendu est du code mort (règle 7) à retirer avec ses tests.
-
----
-
-### [rejeu] Zones nommées absentes du fil sur l'application de bureau (match 38900a5e)
-
-Noté le 2026-12-01 (plan du 01/12, item C1). Données, catalogue, document de rejeu et code web contrôlés sans défaut
-(71 frags sur 76 nommés par le vrai code sur le vrai document). Attend la capture du user : calque « Zones » visible ou
-non, colonne du lieu absente ou vide, cadre utilisé.
 
 ---
 
