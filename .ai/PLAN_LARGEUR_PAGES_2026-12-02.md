@@ -18,8 +18,9 @@ d'origine.
 
 **Critère de succès (mesuré par le pilote, à 1 366, 1 920 et 2 560 px de fenêtre, au bureau et sur le site) :**
 
-- sur un écran de 2 560 px, la carte du Rejeu (cadre Standard) et le plan de la Tactique dépassent 1 200 px de côté,
-  contre 807 et 697 px aujourd'hui (mesures de la maquette, à refaire sur l'app en témoin avant) ;
+- à 2 560 px, le côté utile de la carte du Rejeu (cadre Standard) et celui du plan de la Tactique grandissent d'au
+  moins 30 % par rapport aux témoins avant (720 et 435 px, `.ai/annexes_largeur/temoins_avant.md`) ; à 1 366 px,
+  ils ne diminuent pas ;
 - aucune grille de page ne perd de colonne par rapport à aujourd'hui, à aucune des trois largeurs ;
 - aucune image de fond n'est affichée au-delà de 100 % de sa taille d'origine ;
 - la comparaison côte à côte des Sessions reste utilisable ;
@@ -90,6 +91,68 @@ d'origine.
   largeur. Un écart à cette règle trouvé en cours de route est une découverte, notée en section 7, pas corrigée
   hors de C.2.
 
+### Décisions ajoutées après la relecture de l'étape 0 (2026-12-02, pilote)
+
+La relecture sur pièces (Fable) a corrigé des faits et relevé des choix laissés à l'exécutant. Ce bloc prime
+sur les sections qu'il contredit.
+
+- **Faits corrigés.** Préfixes de fenêtre sur `grid-cols-` : 156 occurrences dans 89 fichiers (tests compris),
+  79 hors tests, dont `components/ui/pair-row.ts`. Le plafond du Rejeu est appliqué dans
+  `features/match-replay/ui/frames/standardPage.ts:13-16`. La colonne de droite de la Recherche de joueur fait
+  16 à 18 rem. `SessionMatchesTable` masque aussi `score_label` en pleine page (`SESSION_HIDDEN_COLUMNS`), sans
+  lien avec la largeur : hors périmètre (choix produit antérieur). Le script des frontières est à la racine du
+  dépôt : `node ../../tools/lint-cross-feature-imports.mjs` depuis `apps/web`. Tableaux de matchs à ajouter à
+  C.1 : `CareerHighlightMatchesSection.tsx:254`, `TimeseriesPage.progression.tsx:309`,
+  `ExplorerPage.playerMode.tsx:202` et `:224` (tous par `ExplorerMatchesTable`), `SessionMatrix.tsx:125`.
+- **Vérifié par le pilote** : dans Chromium 158 (moteur de WebView2), `container-type: inline-size` ne fait PAS
+  de la boîte le repère d'un descendant `position: fixed` (essai : un `fixed inset-0` dans un conteneur de 300 px
+  garde la largeur de la fenêtre). Le plein cadre de la Tactique et les fenêtres sans portail ne sont pas touchés.
+- **D-13 — Conditions de mesure.** Fenêtre de largeur W et de hauteur W × 9 / 16. Bureau : barre latérale dans
+  son état automatique (dépliée dès 1 100 px), volet des référentiels non épinglé. Le bureau est simulé sur le
+  serveur de développement en forçant la capacité `can_use_compact_chrome` dans la réponse de `/bootstrap`
+  (côté navigateur du pilote seulement).
+- **D-14 — Deux conteneurs.** `main` est le conteneur `coquille` : la marge et le plafond de D-1 s'y calculent.
+  La boîte de contenu est le conteneur `page` : les grilles de page s'y lisent. Marge ajoutée par la coquille :
+  `max(0px, clamp(24px, 3.5cqi, 80px) - 24px)` de chaque côté ; les pages gardent leur propre marge intérieure
+  (24 px pour la plupart, 16 px pour quelques-unes, inchangée). Le pied de page suit le gabarit de la route. La
+  marge s'applique aussi au gabarit Pleine largeur.
+- **D-15 — Rejeu.** `contenuMaxPx` et `BOITE_PAGE_STANDARD_MAX_PX` sont supprimés ; le test « la page bornée et
+  centrée » (`ReplayPage.frames.test.tsx:412-419`) devient « la page suit la largeur de la coquille, colonne de
+  360 px ». Les témoins avant montrent deux autres bornes que le lot B doit trouver et lever : la carte du Rejeu
+  ne dépasse pas 720 px de haut, quelle que soit la hauteur de la fenêtre (838 × 720 à 1 920 comme à 2 560) ; le
+  plan de la Tactique reste dans une colonne de 435 px de large et 719 px de haut. Critère de B : celui de la
+  section 1 (+30 % de côté utile à 2 560 px, rien de perdu à 1 366 px).
+- **D-16 — Grilles concernées par D.2.** Une grille de page est une grille dont les enfants sont des blocs de la
+  page (cartes, graphes, tuiles, colonnes). Elle lit le conteneur `page`, sauf si elle vit dans une moitié ou une
+  colonne qui change de largeur sans la page (moitiés des Sessions, colonne de la Tactique) : elle lit alors un
+  conteneur local posé sur cette moitié. Les autres préfixes de fenêtre (`flex-row`, `col-span`, `row-span`,
+  `basis-`) d'un fichier converti sont convertis avec sa grille, pour rester cohérents. Une grille interne à un
+  composant (contenu d'une carte, d'un dialogue, d'une infobulle) garde ses préfixes.
+- **D-17 — Masquages selon la largeur retirés (D-12).** Liste fermée, traitée en D.5 :
+  `MatchHeader.foldedBar.tsx:192` (`hidden xl:flex` sur le rang), `SynthesisHighlightsSection.tsx:53`
+  (`hidden sm:inline` sur « Perf »), `LeaderboardBlock.tsx:49-50` (deux colonnes masquées). La barre de
+  `components/ui/combat-yield-display.tsx` reste masquée quand le bloc est étroit : ses chiffres restent
+  affichés, aucune information n'est perdue.
+- **D-18 — Mode comparaison des Sessions (D-12).** Le mode compact ne change plus le contenu : mêmes colonnes
+  (D-10), mêmes libellés (`SessionSummaryCard.tsx:114`), mêmes indicateurs (`SessionColumnBody.tsx:60`), mêmes
+  étiquettes de donuts (`_chartSections.tsx:101`). Seule la disposition change (D.3).
+- **D-19 — Images de fond, cas particuliers.** (1) Le composant accepte une image (adresse) ou un canevas
+  (`RecoloredMask`) avec sa taille d'origine passée en propriété. (2) Un cadre à proportions fixes
+  (`aspect-[986/248] w-full`) garde ses proportions jusqu'à la largeur d'origine de l'image ; au-delà, sa hauteur
+  reste celle de l'image et les côtés se remplissent de flou. (3) Le zoom de 5 % au survol de
+  `SeasonPassPage.tsx:310` est conservé : c'est un effet passager, pas l'affichage au repos. (4) Une source plus
+  étroite que la moitié du cadre (vignette de repli de `MatchHeader.backdrop.tsx:27`) s'affiche seulement en
+  couche floue, sans centre net. (5) Les fonds décoratifs à opacité réduite suivent la même règle. (6) Un cadre
+  plus haut que l'image (bannières de joueur de 1 048 × 196 px dans un cadre de 218 à 220 px, témoins avant) :
+  l'image est agrandie juste assez pour remplir la hauteur, au plus 115 % (c'est l'affichage d'aujourd'hui,
+  112 %) ; au-delà de la largeur ainsi obtenue, les côtés se remplissent de flou.
+- **D-20 — Garde-rail des images (E.2).** Il interdit, dans `features/` et `components/` hors du composant,
+  `bg-cover` et toute valeur `backgroundImage` qui contient `url(` (quelle que soit l'écriture), avec une liste
+  d'exceptions datée pour les sprites (`components/ui/MedalIcon.tsx`, `features/asset-drawer/AssetCard.tsx`).
+  Les `<img object-cover>` de la liste E.1 sont tenus par les tests de leurs composants.
+- **D-21 — Routes non listées** : `groups.tsx`, `players/$.tsx`, `admin/*` et toute route future sont en Tableau de
+  bord (défaut).
+
 ## 4. Pistes, ordre et modèles
 
 Chemin critique : lot A (le socle des gabarits), puis lot B. Après A, trois pistes parallèles, chacune dans son
@@ -111,15 +174,17 @@ développement, aux trois largeurs (les agents n'ouvrent pas de navigateur).
 
 ### Étape 0 — Ouverture (Fable)
 
-- [ ] 0.1 Relire ce plan sur pièces : chaque ligne citée en section 2 existe encore à l'endroit dit.
-- [ ] 0.2 Témoins avant (pilote) : aux trois largeurs, au bureau, largeur du contenu, côté de la carte du Rejeu,
+- [x] 0.1 Relire ce plan sur pièces : chaque ligne citée en section 2 existe encore à l'endroit dit. Relecture
+  Fable du 2026-12-02 ; écarts et choix laissés ouverts intégrés en section 3 (D-13 à D-21, faits corrigés).
+- [x] 0.2 Témoins avant (pilote) : aux trois largeurs, au bureau, largeur du contenu, côté de la carte du Rejeu,
   côté du plan de la Tactique, nombre de colonnes des grilles de l'Accueil, de la Synthèse, des Sessions (volet
   ouvert et fermé), de la fiche du match, colonnes du tableau de l'Explorateur lisibles sans défiler,
   agrandissement de chaque image de fond de la liste E. Sortie rangée dans
-  `.ai/annexes_largeur/temoins_avant.md`.
-- [ ] 0.3 Même relevé sur le site aux trois largeurs.
+  `.ai/annexes_largeur/temoins_avant.md`. Image de la page du passe de combat non mesurable (page vide pour le
+  joueur mesuré) ; celle du widget de l'Accueil est mesurée.
+- [x] 0.3 Même relevé sur le site aux trois largeurs (même fichier).
 
-Gate : les deux fichiers de témoins existent et couvrent chaque mesure listée.
+Gate : le fichier de témoins existe et couvre chaque mesure listée. Passé le 2026-12-02.
 
 ### Lot A — Socle des gabarits (chemin critique)
 
@@ -151,8 +216,8 @@ Gate : `npx vitest run src/features/match-replay src/features/tactical --maxWork
 
 ### Lot C — Tableaux de matchs (piste P2)
 
-- [ ] C.1 Vérifier sur pièces que les six tableaux de la section 2 gardent toutes leurs colonnes et défilent sur
-  le côté sous les trois gabarits (aucune modification attendue).
+- [ ] C.1 Vérifier sur pièces que les tableaux de la section 2 et les cinq ajoutés en section 3 (faits corrigés)
+  gardent toutes leurs colonnes et défilent sur le côté sous les trois gabarits (aucune modification attendue).
 - [ ] C.2 `SessionMatchesTable` en mode compact : mêmes colonnes qu'en pleine page, défilement sur le côté (D-10) ;
   retirer `COMPACT_HIDDEN_COLUMNS` s'il n'a plus d'usage, et le test qui le tenait.
 
@@ -173,7 +238,11 @@ Gate : `npx vitest run src/features/session-detail src/features/explorer --maxWo
   6. `features/palmares/SeasonPassPage.tsx:310` ;
   7. `features/palmares/SeasonPassPage.tsx:432` ;
   8. `features/home/HomeAscensionWidget.tsx:63-64` ;
-  9. `features/home/HomePrestigeSection.tsx:169-170`.
+  9. `features/home/HomePrestigeSection.tsx:169-170` ;
+  10. `features/home/HomeSpartanIdentityBanner.tsx:130-135` (plaque Halo 5, `RecoloredMask`, source 1 296 × 272) ;
+  11. `features/explorer/ExplorerTargetIdentityBanner.tsx:158-163` (même cas) ;
+  12. `features/explorer/ExplorerTargetIdentityBanner.tsx:83-90` (même cas, branche sans identité).
+  Cas particuliers : D-19.
 - [ ] E.2 Garde-rail `*.guard.test.ts` : aucun `bg-cover` ni `backgroundImage: url(` dans `features/` hors du
   composant (liste d'exceptions datée, vide si possible ; les sprites de médailles et d'assets ne sont pas des
   images de fond cadrées et restent hors du garde-rail, motif écrit dans le test).
@@ -188,19 +257,21 @@ mesure du pilote : aucun agrandissement > 100 % aux trois largeurs.
   `grep -rlE "(sm|md|lg|xl|2xl):grid-cols-" apps/web/src --include=*.tsx` (hors tests), fichier par fichier ;
   les grilles qui ne dépendent pas de la page (contenu d'un dialogue, d'une infobulle) restent telles quelles,
   avec leur motif noté dans la liste d'avancement `.ai/annexes_largeur/grilles.md`.
-- [ ] D.3 Sessions : les deux moitiés décident sur leur propre largeur ; retirer l'aide `compact` de
+- [ ] D.3 Sessions : les deux moitiés décident sur leur propre largeur ; le mode compact ne change plus le
+  contenu (D-18) ; retirer l'aide `compact` de
   `_chartSections.tsx` si les requêtes de conteneur la remplacent, avec son garde-rail
   `sessionShrink.guard.test.ts` réécrit pour la nouvelle règle (pas de code mort).
 - [ ] D.4 Garde-rail : compteur gelé des préfixes de fenêtre sur `grid-cols-` dans `features/`, qui ne peut que
   baisser.
+- [ ] D.5 Retirer les trois masquages selon la largeur de D-17 (l'information reste affichée à toute largeur).
 
-Gate : `npx tsc -b`, `npm run lint`, `node tools/lint-cross-feature-imports.mjs`, tests des dossiers touchés ;
+Gate : `npx tsc -b`, `npm run lint`, `node ../../tools/lint-cross-feature-imports.mjs`, tests des dossiers touchés ;
 mesure du pilote : aucun nombre de colonnes inférieur au témoin avant, aux trois largeurs, bureau et site.
 
 ### Clôture
 
 - [ ] F.1 Pilote : `npx vitest run` complet une fois sur `feat/largeur-pages`, `npm run typecheck`, `npm run lint`,
-  `npm run lint:colors`, `node tools/lint-cross-feature-imports.mjs` (depuis `apps/web`).
+  `npm run lint:colors`, `node ../../tools/lint-cross-feature-imports.mjs` (depuis `apps/web`).
 - [ ] F.2 Témoins après aux trois largeurs, comparés aux témoins avant ; écart non voulu = item rouvert.
 - [ ] F.3 Revue adversariale du diff cumulé (Fable, skills `adversarial-review` et `levelup-revue`).
 - [ ] F.4 `docs/FOUNDATIONS_GUIDE.md` (anglais et français) : paragraphe « gabarits de page et grilles sur le
