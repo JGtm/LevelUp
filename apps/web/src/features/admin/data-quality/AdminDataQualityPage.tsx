@@ -64,7 +64,7 @@ export function AdminDataQualityPage() {
     <div className="space-y-8">
       <section className="space-y-3">
         <SectionHeader title={tA('admin.dq.counts_section')} />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 @grille-lg/page:grid-cols-5">
           {/* Accent : 0 = vert, > 0 = warning ('info' pour les compteurs informatifs). */}
           <AdminKpi label={tA('admin.dq.kpi_raw_uuids')} value={data.raw_uuid_total} accent={data.raw_uuid_total > 0 ? 'warning' : 'success'} delta={counterDelta(previous, 'raw_uuids', data.raw_uuid_total)} />
           <AdminKpi label={`${tA('admin.dq.kpi_untranslated')} (${data.locale})`} value={data.untranslated_modes} accent={data.untranslated_modes > 0 ? 'warning' : 'success'} delta={counterDelta(previous, 'untranslated', data.untranslated_modes)} />

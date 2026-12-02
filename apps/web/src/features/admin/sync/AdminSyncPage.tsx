@@ -147,7 +147,7 @@ function SchedulerSummary({
   }
   const res = snap.last_cycle_result
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 @grille-lg/page:grid-cols-6">
       <AdminKpi
         size="sm"
         label={tA('admin.sync.last_cycle')}
