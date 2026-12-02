@@ -1,3 +1,9 @@
+## [2026-12-02] Largeur des pages : maquette, plan et go — En cours
+
+- **Décision** : trois gabarits de page (Lecture 1 040 px, Tableau de bord 1 920 px, Pleine largeur) au lieu du plafond unique de 1 320 px, au bureau ET sur le site (user, 2026-12-02) ; grilles décidées sur leur conteneur, sans perte de colonne ; tableaux de matchs avec toutes leurs colonnes et défilement sur le côté, y compris celui d'une session en comparaison ; images de fond à leur taille d'origine, côtés remplis par une copie floutée ; le contenu ne change pas, seule la disposition change ; ordre Rejeu et Tactique, tableaux, tableaux de bord ; cible 8.3.0. Plan : `.ai/PLAN_LARGEUR_PAGES_2026-12-02.md`, branche `feat/largeur-pages`.
+- **Résultats** : maquette interactive en quatre versions, validée par étapes. Mesures de la maquette à 2 560 px : carte du Rejeu de 807 à 1 284 px de côté, plan de la Tactique de 697 à 1 279 px. En-têtes de l'Accueil (site) : 1 600 × 450 px. Au bureau, l'Accueil affiche la bannière du joueur, de taille encore inconnue.
+- **Suite** : étape 0 (relecture sur pièces, témoins avant), puis lot A.
+
 ## [2026-12-02] Retours du 1er décembre : zones du fil vues, deux clips régénérés — Complété
 
 - **Décision** : le user voit les zones dans le fil sur le bureau (match du constat C1) : pas de défaut, C1 clos, C2 sans objet, entrée du backlog retirée. Régénération des deux clips (24/07 et 01/09) par le pilote, accord du user : l'application de bureau installée porte encore l'ancienne élection de la piste « jeu », donc arbres HLS reconstruits par `media.BuildHLS` du code de la release dans un dossier à part, vérifiés par ffprobe, puis substitués ; aucune écriture en base.
