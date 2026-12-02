@@ -1345,6 +1345,8 @@ export interface NormalizedMediaItem {
   likers?: string[]
   /** Nombre total de personnes ayant liké */
   total_likers?: number
+  /** Origine du média : `replay_3d_clip` pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé. */
+  origin?: components['schemas']['MediaItem']['origin']
 }
 
 export interface MediaAvailableFilters {

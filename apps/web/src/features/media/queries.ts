@@ -60,6 +60,7 @@ function normalizeMediaItem(item: NormalizedMediaItem): NormalizedMediaItem {
     like_count: item.like_count ?? (liked ? 1 : 0),
     likers: item.likers,
     total_likers: item.total_likers,
+    origin: item.origin,
   }
 }
 

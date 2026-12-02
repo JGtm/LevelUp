@@ -18,7 +18,17 @@ import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 
-import { cellStateOf, isInQueue, isSelectable, jobsByMoment, momentKey, totalSeconds, type ClipCellState } from './clipStateLogic'
+import {
+  cellStateOf,
+  isInQueue,
+  isRendering,
+  isSelectable,
+  jobsByMoment,
+  momentKey,
+  queueCount,
+  totalSeconds,
+  type ClipCellState,
+} from './clipStateLogic'
 import { CLIPS_TEXT, type ClipsText } from './i18n'
 import { useClipSelectionStore, type PickedMoment } from './clipSelectionStore'
 import type { ClipJobView, ClipQueueState, ClipRequestOutcome } from './types'
@@ -190,3 +200,10 @@ export function isMomentPicked(support: ClipSupport, matchId: string, momentId: 
 
 /** La classe de la ligne d'un moment coché : un fond teinté, plus fort que le survol. */
 export const PICKED_ROW_CLASS = 'bg-primary/20!'
+
+/** Ce que la pastille de l'onglet « Galerie » compte : les clips en file, et si l'un d'eux se rend en ce moment. */
+export function useClipQueueBadge(): { count: number; rendering: boolean } {
+  const { available } = useClipsAvailability()
+  const { data: queue } = useClipQueue(available)
+  return { count: available ? queueCount(queue) : 0, rendering: available && isRendering(queue) }
+}
