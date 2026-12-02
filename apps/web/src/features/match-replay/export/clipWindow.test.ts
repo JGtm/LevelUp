@@ -4,14 +4,9 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import {
-  CLIP_DEATH_TAIL_MS,
-  CLIP_MAX_MS,
-  CLIP_MIN_MS,
-  clipWindow,
-  type ClipMoment,
-  type ClipWindowDoc,
-} from './clipWindow'
+import { CLIP_MAX_MS, CLIP_MIN_MS, clipSecondsOf } from '@/lib/highlights/clipDuration'
+
+import { CLIP_DEATH_TAIL_MS, clipWindow, type ClipMoment, type ClipWindowDoc } from './clipWindow'
 
 const POV = '1000000000000001'
 const OTHER = '1000000000000002'
@@ -150,5 +145,15 @@ describe('clipWindow — arrêt 1,5 s après la mort du joueur suivi', () => {
     expect(w.endMs).toBe(34500)
     expect(w.durationMs).toBe(8000)
     expect(w.startMs).toBe(26500)
+  })
+})
+
+describe('clipWindow et la durée affichée', () => {
+  it('la page de rendu produit la durée que les colonnes « Clip » affichent (sans mort, au milieu du film)', () => {
+    for (const lengthS of [0.5, 3, 5, 8, 12, 20, 25, 30, 60]) {
+      const w = clipWindow(moment(40, 40 + lengthS, [41]), doc(), POV)
+      const shown = clipSecondsOf({ start_replay_ms: 40_000, end_replay_ms: 40_000 + lengthS * 1000 })
+      expect(w.durationMs, `moment de ${lengthS} s`).toBe(shown * 1000)
+    }
   })
 })

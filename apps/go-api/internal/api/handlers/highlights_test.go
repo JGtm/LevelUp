@@ -73,7 +73,7 @@ func sampleMatchPage() domain.MatchHighlightsPage {
 		MatchID: "m1", ClockKnown: true, FrameIntervalMs: 33,
 		Moments: []domain.HighlightMoment{{
 			ID: "h1", Rank: 1, Kind: "clutch", KindLabel: "Coup décisif", Score: 91.5, XUID: "1001", Gamertag: "Alpha",
-			StartReplayMs: 3300, EndReplayMs: 4290, StartMatchMs: &start, ClipDurationS: 4,
+			StartReplayMs: 3300, EndReplayMs: 4290, StartMatchMs: &start,
 		}},
 	}
 }
@@ -95,10 +95,13 @@ func TestHighlightsMatch_Champs(t *testing.T) {
 	moments := got["moments"].([]any)
 	m := moments[0].(map[string]any)
 	for _, k := range []string{"id", "rank", "kind", "kind_label", "score", "xuid", "gamertag",
-		"start_replay_ms", "end_replay_ms", "start_match_ms", "clip_duration_s"} {
+		"start_replay_ms", "end_replay_ms", "start_match_ms"} {
 		if _, ok := m[k]; !ok {
 			t.Errorf("champ %q absent : %v", k, m)
 		}
+	}
+	if _, ok := m["clip_duration_s"]; ok {
+		t.Error("clip_duration_s servi : la durée d'un clip est celle du web, appliquée aux bornes du moment")
 	}
 	if _, ok := m["end_match_ms"]; ok {
 		t.Error("end_match_ms servi alors qu'il est vide")
@@ -153,7 +156,7 @@ func sampleScopePage() domain.HighlightsScopePage {
 				MatchID: "m1", StartTime: time.Date(2026, 12, 1, 21, 5, 0, 0, time.UTC), MapUI: &mapName, ModeUI: &mode,
 				Outcome: "win", OutcomeCode: 2, Kills: 22, Deaths: 14, Assists: 4, KDA: &kda, PerformanceScoreRelative: &perf, PerfTier: 2,
 			},
-			Moment: domain.HighlightMoment{ID: "h1", Kind: "series", KindLabel: "Série d'éliminations", XUID: "1001", ClipDurationS: 8},
+			Moment: domain.HighlightMoment{ID: "h1", Kind: "series", KindLabel: "Série d'éliminations", XUID: "1001"},
 		}},
 		Pagination: domain.PaginationMeta{Total: 1, Page: 1, PageSize: 20},
 	}
@@ -200,7 +203,7 @@ func TestHighlightsScope_LignesAuFormatDeLExplorer(t *testing.T) {
 			t.Errorf("colonne d'Explorer %q absente : %v", k, row.Match)
 		}
 	}
-	if row.Moment["kind_label"] != "Série d'éliminations" || row.Moment["clip_duration_s"].(float64) != 8 {
+	if row.Moment["kind_label"] != "Série d'éliminations" {
 		t.Errorf("moment = %v", row.Moment)
 	}
 	if got.Summary["matches_awaiting_highlights"].(float64) != 3 || len(got.AvailableSortFields) != len(domain.HighlightsSortFields) {

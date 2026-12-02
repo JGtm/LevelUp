@@ -72,4 +72,9 @@ describe('clipJobsLogic', () => {
     expect(replayClockOf(-5)).toBe('0:00')
     expect(momentSecondsOf(job({ start_replay_ms: 1000, end_replay_ms: 9000 }))).toBe(8)
   })
+
+  it('affiche la durée du clip que le rendu produira : 8 s au moins, 20 s au plus', () => {
+    expect(momentSecondsOf(job({ start_replay_ms: 100_000, end_replay_ms: 105_000 }))).toBe(8)
+    expect(momentSecondsOf(job({ start_replay_ms: 100_000, end_replay_ms: 130_000 }))).toBe(20)
+  })
 })

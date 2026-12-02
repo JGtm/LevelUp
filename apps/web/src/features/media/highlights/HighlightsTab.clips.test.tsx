@@ -90,9 +90,8 @@ function ligne(momentId: string, kind: string, clock: number, clip: number) {
       rank: 1,
       score: 0.8,
       start_replay_ms: 50_000,
-      end_replay_ms: 62_000,
+      end_replay_ms: 50_000 + clip * 1000,
       start_match_ms: clock,
-      clip_duration_s: clip,
     },
   }
 }

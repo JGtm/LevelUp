@@ -53,13 +53,12 @@ function moment(over: Partial<HighlightMoment>): HighlightMoment {
     end_replay_ms: 48_000,
     start_match_ms: 32_000,
     end_match_ms: 40_000,
-    clip_duration_s: 8,
     ...over,
   }
 }
 
 const MOMENTS = [
-  moment({ id: 'tard', kind_label: 'Précision', gamertag: 'Bob', xuid: '2533274800000002', start_replay_ms: 130_000, start_match_ms: 122_000, clip_duration_s: 12 }),
+  moment({ id: 'tard', kind_label: 'Précision', gamertag: 'Bob', xuid: '2533274800000002', start_replay_ms: 130_000, start_match_ms: 122_000, end_replay_ms: 142_000 }),
   moment({ id: 'tot' }),
 ]
 

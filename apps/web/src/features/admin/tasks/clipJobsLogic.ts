@@ -5,6 +5,7 @@
  */
 import { isInQueue, jobPercent } from '@/features/_shared/clips/clipStateLogic'
 import type { ClipJobState, ClipJobView, ClipQueueState } from '@/features/_shared/clips/types'
+import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import type { AdminManifestKey } from '@/lib/i18n/generated/admin'
 
 import type { AdminStatus } from '../statusDisplay'
@@ -94,7 +95,7 @@ export function replayClockOf(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
 
-/** La durée du moment en secondes entières. */
+/** La durée du clip de ce moment, en secondes : celle que la page de rendu produit (de 8 à 20 s). */
 export function momentSecondsOf(job: ClipJobView): number {
-  return Math.max(0, Math.round((job.end_replay_ms - job.start_replay_ms) / 1000))
+  return clipSecondsOf(job)
 }

@@ -36,7 +36,6 @@ const PAGE: MatchHighlightsPage = {
       xuid: '1',
       start_replay_ms: 1000,
       end_replay_ms: 2000,
-      clip_duration_s: 8,
     },
   ],
 }

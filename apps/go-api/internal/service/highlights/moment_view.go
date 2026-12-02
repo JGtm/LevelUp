@@ -11,13 +11,8 @@ import (
 )
 
 // moment_view.go — D'UN MOMENT DU FICHIER À UN MOMENT SERVI : bornes en temps de rejeu et au chrono du match,
-// libellé de nature dans la langue de la requête, durée de clip proposée.
-
-// msPerSecond : millisecondes par seconde.
-const msPerSecond = 1000
-
-// minClipDurationS : la plus courte durée de clip proposée, en secondes.
-const minClipDurationS = 1
+// libellé de nature dans la langue de la requête. La durée d'un clip n'est pas servie : le web l'applique aux bornes
+// du moment, par la règle du rendu (de 8 à 20 s).
 
 // knownKinds : les natures de moment dont le catalogue porte un libellé (`highlights.kind.<nature>`). Une
 // nature absente d'ici vient d'un détecteur plus récent que ce serveur : elle est servie sous sa clé brute.
@@ -41,16 +36,6 @@ func kindLabel(loc i18n.Locale, kind detector.Kind) string {
 	return i18n.Msg(loc, "highlights.kind."+string(kind), nil)
 }
 
-// clipDurationS rend la durée proposée d'un clip : les bornes du moment, arrondies à la seconde supérieure,
-// d'au moins [minClipDurationS].
-func clipDurationS(startMs, endMs int64) int {
-	span := endMs - startMs
-	if span <= 0 {
-		return minClipDurationS
-	}
-	return max(minClipDurationS, int((span+msPerSecond-1)/msPerSecond))
-}
-
 // momentOf convertit un moment du fichier de `file` en moment servi. `gamertag` peut être vide.
 func momentOf(loc i18n.Locale, file port.MatchHighlights, xuid, gamertag string, m detector.Moment) domain.HighlightMoment {
 	step := int64(detector.FrameStepMs(file.FrameIntervalMs))
@@ -64,7 +49,6 @@ func momentOf(loc i18n.Locale, file port.MatchHighlights, xuid, gamertag string,
 		Gamertag:      gamertag,
 		StartReplayMs: int64(m.StartFrame) * step,
 		EndReplayMs:   int64(m.EndFrame) * step,
-		ClipDurationS: clipDurationS(m.StartMs, m.EndMs),
 	}
 	if file.ClockKnown {
 		start, end := m.StartMs, m.EndMs

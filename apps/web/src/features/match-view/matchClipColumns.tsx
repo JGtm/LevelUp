@@ -12,6 +12,7 @@ import { ClipPickAllBox, ClipPickBox } from '@/features/_shared/clips/ClipPickBo
 import { ClipMomentStateCell } from '@/features/_shared/clips/ClipStateCell'
 import type { ClipsText } from '@/features/_shared/clips/i18n'
 import type { HighlightMoment } from '@/lib/api/types'
+import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import { momentClockMs } from '@/lib/highlights/highlightsLogic'
 import { formatClock } from '@/lib/replay/replayLogic'
 
@@ -19,7 +20,7 @@ import type { HighlightExtraColumn } from './highlightsTable.logic'
 
 /** Le moment d'un match sous la forme que la sélection garde. */
 export function pickedMomentOfMatch(matchId: string, moment: HighlightMoment): PickedMoment {
-  return { key: momentKey(matchId, moment.id), matchId, momentId: moment.id, durationS: moment.clip_duration_s }
+  return { key: momentKey(matchId, moment.id), matchId, momentId: moment.id, durationS: clipSecondsOf(moment) }
 }
 
 export interface MatchClipColumnsInput {

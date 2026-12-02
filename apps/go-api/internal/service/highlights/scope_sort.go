@@ -70,13 +70,16 @@ func compareByField(a, b domain.HighlightsScopeRecord, field string, desc bool) 
 	case domain.HighlightsSortPlayer:
 		return directed(compareText(a.Moment.Gamertag, b.Moment.Gamertag), desc)
 	case domain.HighlightsSortClipDuration:
-		return directed(compareOrdered(a.Moment.ClipDurationS, b.Moment.ClipDurationS), desc)
+		return directed(compareOrdered(momentSpanMs(a.Moment), momentSpanMs(b.Moment)), desc)
 	case domain.HighlightsSortScore:
 		return directed(compareOrdered(a.Moment.Score, b.Moment.Score), desc)
 	default: // start_time
 		return directed(compareTime(a, b), desc)
 	}
 }
+
+// momentSpanMs : la durée d'un moment sur l'axe du rejeu ; la durée d'un clip en est une fonction croissante.
+func momentSpanMs(m domain.HighlightMoment) int64 { return m.EndReplayMs - m.StartReplayMs }
 
 func compareTime(a, b domain.HighlightsScopeRecord) int {
 	switch {

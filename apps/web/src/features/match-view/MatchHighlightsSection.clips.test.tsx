@@ -51,15 +51,14 @@ function moment(over: Partial<HighlightMoment>): HighlightMoment {
     end_replay_ms: 48_000,
     start_match_ms: 32_000,
     end_match_ms: 40_000,
-    clip_duration_s: 8,
     ...over,
   }
 }
 
 const MOMENTS = [
   moment({ id: 'a' }),
-  moment({ id: 'b', kind_label: 'Précision', start_replay_ms: 130_000, start_match_ms: 122_000, clip_duration_s: 12 }),
-  moment({ id: 'c', kind_label: 'Objectif', start_replay_ms: 230_000, start_match_ms: 222_000, clip_duration_s: 20 }),
+  moment({ id: 'b', kind_label: 'Précision', start_replay_ms: 130_000, start_match_ms: 122_000, end_replay_ms: 142_000 }),
+  moment({ id: 'c', kind_label: 'Objectif', start_replay_ms: 230_000, start_match_ms: 222_000, end_replay_ms: 250_000 }),
 ]
 
 const POSTS: unknown[] = []

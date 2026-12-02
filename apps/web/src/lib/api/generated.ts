@@ -8560,8 +8560,6 @@ export interface components {
         };
         HighlightMoment: {
             /** Format: int64 */
-            clip_duration_s: number;
-            /** Format: int64 */
             end_match_ms?: number;
             /** Format: int64 */
             end_replay_ms: number;

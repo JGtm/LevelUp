@@ -316,3 +316,23 @@ func TestPaginateRecords(t *testing.T) {
 		t.Errorf("dernière page = %d lignes, %+v", len(out), m)
 	}
 }
+
+// La colonne « Clip » se trie sur la durée du moment (ses bornes sur l'axe du rejeu) : le serveur ne sert plus de durée
+// de clip, c'est le web qui l'applique aux bornes (de 8 à 20 s, ordre inchangé).
+func TestSortRecords_ClipParLaDureeDuMoment(t *testing.T) {
+	mk := func(id string, startMs, endMs int64) domain.HighlightsScopeRecord {
+		return domain.HighlightsScopeRecord{
+			Match:  matchRow(id, 1, 0),
+			Moment: domain.HighlightMoment{ID: id, StartReplayMs: startMs, EndReplayMs: endMs},
+		}
+	}
+	rows := []domain.HighlightsScopeRecord{mk("long", 10_000, 40_000), mk("court", 5_000, 8_000), mk("moyen", 0, 12_000)}
+	sortRecords(rows, domain.HighlightsSortClipDuration, "asc")
+	if got := rows[0].Moment.ID + " " + rows[1].Moment.ID + " " + rows[2].Moment.ID; got != "court moyen long" {
+		t.Errorf("tri croissant = %s, attendu court moyen long", got)
+	}
+	sortRecords(rows, domain.HighlightsSortClipDuration, "desc")
+	if got := rows[0].Moment.ID + " " + rows[1].Moment.ID + " " + rows[2].Moment.ID; got != "long moyen court" {
+		t.Errorf("tri décroissant = %s, attendu long moyen court", got)
+	}
+}

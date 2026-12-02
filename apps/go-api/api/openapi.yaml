@@ -17543,9 +17543,6 @@ components:
     HighlightMoment:
       additionalProperties: false
       properties:
-        clip_duration_s:
-          format: int64
-          type: integer
         end_match_ms:
           format: int64
           type: integer
@@ -17592,7 +17589,6 @@ components:
         - xuid
         - start_replay_ms
         - end_replay_ms
-        - clip_duration_s
       type: object
     HighlightPlaylistCount:
       additionalProperties: false

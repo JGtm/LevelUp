@@ -17,13 +17,10 @@
  *
  * LES INSTANTS SONT CEUX DU FILM : `frameToMs(image, doc)`, l'axe du document que l'export lit (`replayExportPlan`).
  */
+import { CLIP_MAX_MS, CLIP_MIN_MS } from '../../../lib/highlights/clipDuration'
 import { frameToMs, msToFrames } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 
-/** Durée minimale d'un clip, en millisecondes de film (C.0 : « de 8 à 20 s »). */
-export const CLIP_MIN_MS = 8_000
-/** Durée maximale d'un clip, en millisecondes de film. */
-export const CLIP_MAX_MS = 20_000
 /** Ce que le clip garde après la mort du joueur suivi. */
 export const CLIP_DEATH_TAIL_MS = 1_500
 /** L'amorce que la fenêtre de 20 s prend avant un acte pour le montrer venir. */

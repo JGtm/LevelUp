@@ -28,7 +28,6 @@ const MOMENT: HighlightMoment = {
   end_replay_ms: 48_000,
   start_match_ms: 32_000,
   end_match_ms: 40_000,
-  clip_duration_s: 8,
 }
 
 function monter(extraColumns?: readonly HighlightExtraColumn[]) {
@@ -67,5 +66,30 @@ describe('HighlightsTable — colonnes ajoutées', () => {
   it('l’en-tête d’une colonne ajoutée n’est pas un bouton de tri', () => {
     const table = monter([{ id: 'etat', after: 'clip', header: 'Etat', cell: () => '' }])
     expect(within(table).queryByRole('button', { name: 'Etat' })).not.toBeInTheDocument()
+  })
+})
+
+describe('HighlightsTable — durée de la colonne « Clip »', () => {
+  function duree(startMs: number, endMs: number) {
+    renderWithProviders(
+      <HighlightsTable
+        moments={[{ ...MOMENT, start_replay_ms: startMs, end_replay_ms: endMs }]}
+        playerSlug="jgtm"
+        matchId="m1"
+        replayAvailable={false}
+        replay3d={false}
+        locale="fr"
+      />,
+    )
+    const cellules = within(within(screen.getByRole('table')).getAllByRole('row')[1]).getAllByRole('cell')
+    return cellules[cellules.length - 1].textContent
+  }
+
+  it('un moment de 5 s affiche 8 s, la durée du clip que la page de rendu produira', () => {
+    expect(duree(40_000, 45_000)).toBe('8 s')
+  })
+
+  it('un moment de 30 s affiche 20 s', () => {
+    expect(duree(40_000, 70_000)).toBe('20 s')
   })
 })

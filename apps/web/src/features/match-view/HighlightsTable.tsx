@@ -16,6 +16,7 @@ import type { ReactNode } from 'react'
 
 import { SortableTh } from '@/components/ui/sortable-th'
 import type { HighlightMoment } from '@/lib/api/types'
+import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import { momentClockMs, momentReplayLinkSearch } from '@/lib/highlights/highlightsLogic'
 import { formatMessage } from '@/lib/i18n/format'
 import { highlightsManifest, type HighlightsManifestKey } from '@/lib/i18n/generated/highlights'
@@ -97,7 +98,7 @@ export function HighlightsTable({
       case 'player':
         return m.gamertag ?? <span className="text-muted-foreground">-</span>
       case 'clip':
-        return <span className="font-mono tabular-nums">{text('highlights.clip.seconds', { seconds: m.clip_duration_s })}</span>
+        return <span className="font-mono tabular-nums">{text('highlights.clip.seconds', { seconds: clipSecondsOf(m) })}</span>
     }
   }
 

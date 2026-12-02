@@ -87,12 +87,6 @@ func TestView_TousLesJoueursDansLOrdreDuRejeu(t *testing.T) {
 	if a.StartMatchMs == nil || *a.StartMatchMs != 8300 || *a.EndMatchMs != 9290 {
 		t.Errorf("chrono du match = %v..%v", a.StartMatchMs, a.EndMatchMs)
 	}
-	if a.ClipDurationS != 1 {
-		t.Errorf("durée de clip = %d, attendu 1 (990 ms)", a.ClipDurationS)
-	}
-	if b := page.Moments[1]; b.ClipDurationS != 10 {
-		t.Errorf("durée de clip = %d, attendu 10 (9,9 s)", b.ClipDurationS)
-	}
 	if !page.ClockKnown || page.FrameIntervalMs != 33 || page.MatchID != "M1" {
 		t.Errorf("en-tête = %+v", page)
 	}
@@ -176,17 +170,5 @@ func TestView_AnnuaireEnEchecLaissePasserLesMoments(t *testing.T) {
 	page, err := NewView(reader, &fakeNames{err: errors.New("lecture")}).GetMatchHighlights(context.Background(), "M1")
 	if err != nil || len(page.Moments) != 2 {
 		t.Fatalf("page = %+v, err = %v", page, err)
-	}
-}
-
-func TestClipDurationS(t *testing.T) {
-	cases := []struct {
-		start, end int64
-		want       int
-	}{{0, 0, 1}, {0, -5, 1}, {0, 1, 1}, {0, 1000, 1}, {0, 1001, 2}, {1000, 9000, 8}, {0, 45000, 45}}
-	for _, c := range cases {
-		if got := clipDurationS(c.start, c.end); got != c.want {
-			t.Errorf("clipDurationS(%d,%d) = %d, attendu %d", c.start, c.end, got, c.want)
-		}
 	}
 }

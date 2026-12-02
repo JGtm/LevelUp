@@ -9,6 +9,7 @@
 import type { ColumnDef } from '@tanstack/react-table'
 
 import type { ExplorerMatchRow, HighlightMoment } from '@/lib/api/types'
+import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import { formatClock } from '@/lib/replay/replayLogic'
 
 import type { HighlightsText } from './i18n'
@@ -84,11 +85,14 @@ export function buildHighlightColumns(
     },
     {
       id: 'clip_duration',
-      accessorFn: (r) => momentOf(r)?.clip_duration_s,
+      accessorFn: (r) => {
+        const m = momentOf(r)
+        return m ? clipSecondsOf(m) : undefined
+      },
       header: t.columns.clip,
       meta: { headerTooltip: t.columns.clipHelp },
       cell: (ctx) => (
-        <span className="font-mono tabular-nums">{cellule(ctx.row.original, (m) => `${m.clip_duration_s} s`)}</span>
+        <span className="font-mono tabular-nums">{cellule(ctx.row.original, (m) => `${clipSecondsOf(m)} s`)}</span>
       ),
     },
   ]

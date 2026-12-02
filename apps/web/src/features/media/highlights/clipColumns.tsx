@@ -13,6 +13,7 @@ import { ClipMomentStateCell } from '@/features/_shared/clips/ClipStateCell'
 import type { ClipsText } from '@/features/_shared/clips/i18n'
 import { isMomentPicked, PICKED_ROW_CLASS, type ClipSupport } from '@/features/_shared/clips/useClips'
 import type { ExplorerMatchRow } from '@/lib/api/types'
+import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import { formatClock } from '@/lib/replay/replayLogic'
 
 import { momentClockMs, momentOf } from './highlightsLogic'
@@ -25,7 +26,7 @@ export function pickedMomentOf(row: ExplorerMatchRow): PickedMoment | undefined 
     key: momentKey(row.match_id, moment.id),
     matchId: row.match_id,
     momentId: moment.id,
-    durationS: moment.clip_duration_s,
+    durationS: clipSecondsOf(moment),
   }
 }
 

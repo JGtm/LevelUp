@@ -13,6 +13,7 @@
 import type { ReactNode } from 'react'
 
 import type { HighlightMoment } from '@/lib/api/types'
+import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import { momentClockMs } from '@/lib/highlights/highlightsLogic'
 import type { SortColumn } from '@/lib/table/useColumnSort'
 
@@ -28,7 +29,7 @@ export const HIGHLIGHT_SORT_COLUMNS: Readonly<Record<HighlightSortKey, SortColum
   kind: { value: (m) => m.kind_label, firstDir: 'asc' },
   // Un joueur sans nom passe en dernier dans les deux sens (`useColumnSort`).
   player: { value: (m) => m.gamertag ?? null, firstDir: 'asc' },
-  clip: { value: (m) => m.clip_duration_s, firstDir: 'desc' },
+  clip: { value: clipSecondsOf, firstDir: 'desc' },
 }
 
 /** Une colonne ajoutée par l'appelant, hors des cinq de base. */

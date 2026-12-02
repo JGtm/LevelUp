@@ -32,8 +32,6 @@ type HighlightMoment struct {
 	// coup d'envoi n'est pas lu dans le film : le chrono du match n'est alors pas connu.
 	StartMatchMs *int64 `json:"start_match_ms,omitempty"`
 	EndMatchMs   *int64 `json:"end_match_ms,omitempty"`
-	// ClipDurationS : la durée proposée d'un clip de ce moment, en secondes entières (les bornes du moment).
-	ClipDurationS int `json:"clip_duration_s"`
 }
 
 // MatchHighlightsPage est la réponse de GET .../matches/{match_id}/highlights : les temps forts de tous les
