@@ -50,7 +50,7 @@ function HighlightRow({ item, playerSlug, groupMatchIds }: HighlightRowProps) {
         </span>
         <span className="text-muted-foreground">K/D : <strong className="text-foreground">{kda}</strong></span>
         {perf != null && (
-          <span className="text-muted-foreground hidden sm:inline">
+          <span className="text-muted-foreground">
             Perf : <strong className="text-foreground">{perf}</strong>
           </span>
         )}
@@ -95,7 +95,7 @@ export function SynthesisHighlightsSection({ highlights, playerSlug }: Synthesis
   const worstIds = worst.map((m) => m.match_id)
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 @grille-md/page:grid-cols-2 gap-4">
       {best.length > 0 && (
         <Card>
           <CardHeader><CardTitle>{t('synthesis.highlights.best_matches')}</CardTitle></CardHeader>
