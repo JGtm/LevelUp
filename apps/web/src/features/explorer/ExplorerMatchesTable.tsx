@@ -964,8 +964,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
 
   // Visibilité de la colonne « Ouvrir sur Halo Waypoint » : capability ET
   // préférence locale. Fusionnée avec `columnVisibility` (prop consommateur),
-  // qui garde PRIORITÉ (ex: SessionMatchesTable variant="compact" peut la
-  // masquer explicitement via COMPACT_HIDDEN_COLUMNS).
+  // qui garde PRIORITÉ (une vue peut la masquer explicitement par ce prop).
   const internalColumnVisibility = useMemo(
     () => ({
       waypoint: waypointCapability && showWaypointColumnPref,
