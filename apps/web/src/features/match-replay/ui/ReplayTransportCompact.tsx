@@ -19,7 +19,8 @@
  * première ligne et les commandes sur la seconde. La barre mesure, la règle décide.
  *
  * DANS LE BLOC OU SUR LE PLAN (`barPlacement`) : en Standard la barre est dans le bloc, au Cinéma elle est posée
- * sur le plan ; dans les deux cas elle garde sa marge de socle, que la règle des lignes compte.
+ * sur le plan ; dans les deux cas elle garde sa marge de socle, que la règle des lignes compte. Posée sur le plan, elle
+ * rapporte sa hauteur pleine à la toile (`useReportBarReserve`) : mini-carte, légende et fil se posent au-dessus.
  *
  * FINE OU PLEINE (`barForm`) : au Cinéma, la barre est posée sur le plan par
  * la toile (`overlaysTransportBar`) et prend la forme FINE pendant la lecture : la barre pleine réduite à
@@ -38,11 +39,12 @@
  */
 import type { CSSProperties, ReactNode } from 'react'
 
+import { useReportBarReserve } from '../hooks/useBarReserve'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useTransportBarForm } from '../hooks/useTransportBarForm'
 import { useTransportBarLines } from '../hooks/useTransportBarLines'
 import { COTES_BARRE_COMPACTE as C } from '../model/cotesBarreCompacte'
-import { barPlacement, type BarForm, type BarLines, type BarPlacement } from '../model/transportBarLogic'
+import { barPlacement, barReservePx, type BarForm, type BarLines, type BarPlacement } from '../model/transportBarLogic'
 import { ReplayCompactBarControls } from './ReplayCompactBarControls'
 import type { ReplayTransportCommands } from './replayTransportCommands'
 
@@ -100,6 +102,8 @@ export function ReplayTransportCompact(props: ReplayTransportCompactProps) {
   const placement = barPlacement(frameControl.frame)
   const { outerRef, rowRef, lines, rowHeight } = useTransportBarLines()
   const animated = !useReducedMotion()
+  // LA PLACE QUE LA BARRE PREND SUR LE PLAN, rapportée à la toile : les calques du bas se posent au-dessus (`useBarReserve`).
+  useReportBarReserve(barReservePx(placement, lines, rowHeight))
   return (
     <div
       ref={outerRef}

@@ -19,7 +19,7 @@
  * joueurs sur le film témoin), et un joueur changeait donc de teinte à chaque réapparition.
  * Les tokens de série ne servent plus qu'aux ZONES NOMMÉES, qui sont des lieux, pas des gens.
  */
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { useColorPaletteVersion } from '@/lib/accessibility/useColorPaletteVersion'
 import type { Antagonists } from '@/lib/antagonists/antagonists'
@@ -380,8 +380,10 @@ export function ReplayCanvas({
   // LA BOÎTE DE LA SCÈNE 3D : le 16:9 entier (`fitStageBox`, sans la forme de la carte). Avec elle,
   // la règle unique (`overlaysOfView`) dit la mini-carte (carré posé dans cette boîte) et le décalage du fil des éliminations ;
   // elle retire aussi les cadres de la carte 2D (commande de zoom, probabilité de réapparition) quand la scène est à l'écran.
+  // La barre posée sur le bas du plan (Cinéma) rapporte sa hauteur (`useBarReserve`) : les calques du bas se posent au-dessus d'elle.
+  const [barReserve, setBarReserve] = useState(0)
   const stageBox = fitStageBox(width, freeHeight)
-  const overlays = overlaysOfView(layer3d.minimap, stageBox.height)
+  const overlays = overlaysOfView(layer3d.minimap, stageBox.height, barReserve)
   const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
     doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop, minimap,
     minimapSidePx: layer3d.minimap ? overlays.minimapSidePx : null,
@@ -499,7 +501,7 @@ export function ReplayCanvas({
   })
   // LA PROBABILITÉ DE RÉAPPARITION d'un joueur mort : chargée dès que la carte a des zones (la réponse décide de l'interrupteur), teinte sous les pions et repères au-dessus.
   const respawnForecast = useReplayRespawnForecast({
-    doc, view: canvasView, enabled: settings.showRespawnForecast && overlays.respawnForecast, draw: settings.respawnForecastDraw, playerSlug, matchId, locale, callouts: calloutZones,
+    doc, view: canvasView, enabled: settings.showRespawnForecast && overlays.respawnForecast, draw: settings.respawnForecastDraw, playerSlug, matchId, locale, callouts: calloutZones, bottomInsetPx: barReserve,
     clipMask: usePlanClipMask(planDuFond), // la teinte est rognée au plan, comme les zones nommées
     identity: { colorOfXuid, nameOfXuid }, ink: { scrim, onScrim, labelStroke, neutral: neutralInk, plate: bubbleInk }, shownAuthor: focusShown?.author,
   })
@@ -682,7 +684,7 @@ export function ReplayCanvas({
   const barOverlay = placement === 'overlay'
 
   return (
-    <ReplayCanvasBlock containerRef={containerRef} placement={placement} transport={transport(commands)}>
+    <ReplayCanvasBlock containerRef={containerRef} placement={placement} transport={transport(commands)} onBarReserve={setBarReserve}>
       {/* QUATRE CALQUES SURVOLABLES SUR UNE SEULE BALISE (poses, emplacements d'arme, drapeaux, armes au sol) :
           chacun rejoue le survol sur SA donnée, le canvas passe le geste. */}
       <div ref={boxRef} className="relative mx-auto" style={{ width: box.width || '100%', height: layer3d.minimap ? box.height : undefined }}>
@@ -693,7 +695,7 @@ export function ReplayCanvas({
           // 16:9 et `contain` l'y inscrit sans la déformer (cf. `ReplayView.screen`). Quand une zone se replie
           // (`refitting`), la boîte rejoint sa nouvelle hauteur en `FOLD_MS` : la scène est dessinée une fois, à la
           // hauteur finale, et `contain` la grossit sans la déformer pendant le trajet.
-          style={layer3d.minimap ? minimapStyle(overlays.minimapSidePx ?? 0) : {
+          style={layer3d.minimap ? minimapStyle(overlays.minimapSidePx ?? 0, overlays.minimapBottomPx) : {
             width: screen.width || '100%',
             height: screen.height,
             objectFit: 'contain',

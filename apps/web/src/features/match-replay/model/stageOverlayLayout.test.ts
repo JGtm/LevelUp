@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { COTES_FIL_PLAN } from './cotesFilPlan'
-import { COTES_MINIMAP, minimapSidePx, planFeedOffsetPx } from './stageOverlayLayout'
+import { COTES_MINIMAP, minimapBottomPx, minimapSidePx, planFeedOffsetPx } from './stageOverlayLayout'
 
 const F = COTES_FIL_PLAN.hauteurMaxPx
 
@@ -90,5 +90,44 @@ describe('planFeedOffsetPx', () => {
     const centre = h / 2 + planFeedOffsetPx(h, side)
     const une = COTES_FIL_PLAN.ligneHauteurPx
     expect(centre + une / 2).toBeLessThanOrEqual(h - COTES_MINIMAP.margePx - side)
+  })
+})
+
+describe('la barre de lecture posée sur le bas de la boîte (Cinéma) : ce que les calques du bas lui laissent', () => {
+  const BARRES = [0, 57, 77] as const
+
+  it('la mini-carte se pose au-dessus de la barre : sa marge basse s ajoute à la place de la barre', () => {
+    expect(minimapBottomPx(0)).toBe(COTES_MINIMAP.margePx)
+    expect(minimapBottomPx(57)).toBe(COTES_MINIMAP.margePx + 57)
+  })
+
+  it('son côté reste 34 % de la hauteur de la boîte quand la boîte est haute, barre ou non', () => {
+    for (const h of [720, 900, 1024, 1440]) {
+      for (const barre of BARRES) expect(minimapSidePx(h, barre), `h=${h} barre=${barre}`).toBe(minimapSidePx(h))
+    }
+  })
+
+  it('PROPRIÉTÉ : la mini-carte ne passe jamais sous la barre et le fil ne la chevauche jamais, de 200 à 2200 px de haut', () => {
+    const { margePx } = COTES_MINIMAP
+    for (const barre of BARRES) {
+      for (let h = 200; h <= 2200; h += 1) {
+        const side = minimapSidePx(h, barre)
+        if (side === 0) continue
+        const miniBas = h - minimapBottomPx(barre)
+        const miniHaut = miniBas - side
+        expect(h - miniBas, `h=${h} barre=${barre}`).toBeGreaterThanOrEqual(barre)
+        const centre = h / 2 + planFeedOffsetPx(h, side, barre)
+        expect(centre + F / 2, `h=${h} barre=${barre}`).toBeLessThanOrEqual(miniHaut)
+        expect(centre - F / 2, `h=${h} barre=${barre}`).toBeGreaterThanOrEqual(margePx)
+      }
+    }
+  })
+
+  it('en 2D (pas de mini-carte), le fil plein centré ne descend jamais sous la barre : il monte si la boîte est basse', () => {
+    expect(planFeedOffsetPx(900, null, 77)).toBe(0)
+    const h = 220
+    const offset = planFeedOffsetPx(h, null, 77)
+    expect(offset).toBeLessThan(0)
+    expect(h / 2 + offset + F / 2).toBeLessThanOrEqual(h - 77)
   })
 })

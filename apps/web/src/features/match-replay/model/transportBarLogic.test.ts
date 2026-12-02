@@ -11,6 +11,7 @@ import {
   barForm,
   barLines,
   barPlacement,
+  barReservePx,
   overlaysTransportBar,
   requiredWidthOneLine,
   type BarFormInput,
@@ -128,5 +129,28 @@ describe('barPlacement — où la barre se pose par rapport au bloc du plan', ()
 
   it('la surimpression est exactement la place « overlay »', () => {
     for (const frame of FRAMES) expect(overlaysTransportBar(frame)).toBe(barPlacement(frame) === 'overlay')
+  })
+})
+
+describe('barReservePx — la hauteur du plan que la barre posée dessus peut cacher', () => {
+  it('dans le bloc (Standard), la barre est sous le plan : rien n est réservé', () => {
+    expect(barReservePx('in-block', 1, 56)).toBe(0)
+    expect(barReservePx('in-block', 2, 76)).toBe(0)
+  })
+
+  it('en surimpression sur une ligne : la barre pleine et le liseré d un pixel du cadre', () => {
+    expect(barReservePx('overlay', 1, 0)).toBe(C.barreHauteurPx + 1)
+  })
+
+  it('en surimpression sur deux lignes : la hauteur mesurée de la rangée, plus le liseré', () => {
+    expect(barReservePx('overlay', 2, 76)).toBe(77)
+  })
+
+  it('sur deux lignes sans mesure encore (0), elle ne réserve jamais moins que la barre d une ligne', () => {
+    expect(barReservePx('overlay', 2, 0)).toBe(C.barreHauteurPx + 1)
+  })
+
+  it('ne dépend pas de la forme (fine ou pleine) : la place est celle de la forme pleine, sans saut au survol', () => {
+    expect(barReservePx('overlay', 1, 40)).toBe(barReservePx('overlay', 1, 56))
   })
 })

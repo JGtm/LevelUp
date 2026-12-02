@@ -20,7 +20,9 @@ import * as forecast from '../layers/useReplayRespawnForecast'
 import * as availability from '../settings/filmLayerAvailability'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { baseProps, installCanvasDoubles, planFeedViewOf, smallDoc } from '../test/canvasTestKit'
+import { makeFrameControl } from '../test/frameControlStub'
 import { COTES_FIL_PLAN } from '../model/cotesFilPlan'
+import { COTES_BARRE_COMPACTE } from '../model/cotesBarreCompacte'
 import { COTES_MINIMAP, minimapSidePx } from '../model/stageOverlayLayout'
 import * as layer3d from '../scene3d/useReplay3dLayer'
 import { canvasSlotsOf } from './frames/replayFrameSlots'
@@ -30,6 +32,7 @@ const viewportCalls: { boxRef: { current: HTMLElement | null } }[] = []
 let viewport: ReplayViewport = { width: 1600, freeHeight: 900, refitting: false }
 let sceneOnScreen = false
 const forecastEnabled: boolean[] = []
+const forecastInsets: (number | undefined)[] = []
 const forecastOffered: boolean[] = []
 
 vi.mock('../hooks/useReplayViewport', () => ({
@@ -56,6 +59,7 @@ vi.mock('../layers/useReplayRespawnForecast', async (importOriginal) => {
     ...original,
     useReplayRespawnForecast: (o: Parameters<typeof forecast.useReplayRespawnForecast>[0]) => {
       forecastEnabled.push(o.enabled)
+      forecastInsets.push(o.bottomInsetPx)
       // La réponse est servie : le calque a de quoi se proposer, c'est la vue qui décide de l'offrir.
       return { ...original.useReplayRespawnForecast(o), available: true }
     },
@@ -79,6 +83,7 @@ beforeEach(() => {
   forecastOffered.length = 0
   viewportCalls.length = 0
   forecastEnabled.length = 0
+  forecastInsets.length = 0
   viewport = { width: 1600, freeHeight: 900, refitting: false }
   sceneOnScreen = false
 })
@@ -99,16 +104,19 @@ function mount() {
 
 type SlotsFrame = Parameters<typeof canvasSlotsOf>[0]
 
-/** Monte la toile dans le cadre donné, fil des éliminations posé sur le plan quand le cadre le porte. */
+/** Monte la toile dans le cadre donné (barre de lecture comprise : posée sur le plan au Cinéma), fil des éliminations posé sur le plan quand le cadre le porte. */
 function mountFrame(frame: SlotsFrame) {
   const doc = smallDoc()
   const slots = canvasSlotsOf(frame, frame === 'cinema' ? planFeedViewOf(doc) : null)
   const view = renderWithProviders(
-    <ReplayCanvas {...baseProps(doc)} transport={slots.transport} blockOverlays={slots.blockOverlays} stageOverlays={slots.stageOverlays} planFeed={slots.planFeed} />,
+    <ReplayCanvas {...baseProps(doc)} frameControl={makeFrameControl(frame)} transport={slots.transport} blockOverlays={slots.blockOverlays} stageOverlays={slots.stageOverlays} planFeed={slots.planFeed} />,
   )
   const canvas = view.container.querySelector('canvas') as HTMLCanvasElement
   return { view, canvas, box: canvas.parentElement as HTMLElement }
 }
+
+/** La hauteur que la barre d une ligne réserve en surimpression : sa forme pleine et le liseré du cadre (jsdom mesure une ligne). */
+const BARRE_CINEMA_PX = COTES_BARRE_COMPACTE.barreHauteurPx + 1
 
 const zoomGroup = (root: HTMLElement) => root.querySelector(`[role="group"][aria-label="${REPLAY_TEXT.fr.zoomGroup}"]`)
 
@@ -184,12 +192,24 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
     }
   })
 
-  it('a la même forme et la même place dans le Standard et le Cinéma pour une même boîte', () => {
+  it('a la même forme et le même côté dans le Standard et le Cinéma pour une même boîte', () => {
     const standard = mountFrame('standard').canvas
-    const forme = (c: HTMLCanvasElement) => [c.style.width, c.style.height, c.style.left, c.style.bottom, c.width, c.height]
+    const forme = (c: HTMLCanvasElement) => [c.style.width, c.style.height, c.style.left, c.width, c.height]
     const dansStandard = forme(standard)
     cleanup()
     expect(forme(mountFrame('cinema').canvas)).toEqual(dansStandard)
+  })
+
+  it('Standard : la marge basse est la marge fixe, la barre est sous la scène', () => {
+    expect(mountFrame('standard').canvas.style.bottom).toBe(`${COTES_MINIMAP.margePx}px`)
+  })
+
+  it('Cinéma : la barre de lecture est posée sur le bas de la scène, la mini-carte est relevée de sa hauteur et son bas reste visible', () => {
+    const { canvas, view } = mountFrame('cinema')
+    const barre = BARRE_CINEMA_PX
+    expect(view.container.querySelector('[data-replay-bar-slot="overlay"]')).not.toBeNull()
+    expect(canvas.style.bottom).toBe(`${COTES_MINIMAP.margePx + barre}px`)
+    expect(canvas.style.width).toBe(`${minimapSidePx(900)}px`)
   })
 
   it('suit la hauteur de la boîte : 34 % de sa hauteur, sans plafond', () => {
@@ -240,6 +260,16 @@ describe('ReplayCanvas : la 2D', () => {
     expect(viewportCalls[viewportCalls.length - 1].boxRef.current).toBe(box)
     expect(box.style.height).toBe('')
     expect(canvas.className).toBe('block')
+  })
+
+  it('Cinéma : la légende de la probabilité est relevée de la hauteur de la barre posée sur le bas de la toile', () => {
+    mountFrame('cinema')
+    expect(forecastInsets[forecastInsets.length - 1]).toBe(BARRE_CINEMA_PX)
+  })
+
+  it('Standard : la légende garde le bas de la toile, la barre est sous la scène', () => {
+    mountFrame('standard')
+    expect(forecastInsets.every((inset) => !inset)).toBe(true)
   })
 
   it('garde la commande de zoom et la probabilité de réapparition', () => {

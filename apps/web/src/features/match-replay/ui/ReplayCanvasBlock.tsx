@@ -13,9 +13,13 @@
  *    (`ReplayFrameLayout`) ; la barre complète va bord à bord sous le plan, dans le flux ;
  *  - `overlay` (Cinéma) : le bloc est arrondi, et la barre est posée sur le bas du plan, dans le
  *    cadre, hors du flux : le terrain reprend toute sa hauteur.
+ *
+ * LA BARRE POSÉE SUR LE PLAN RAPPORTE SA HAUTEUR (`onBarReserve`, via `BarReserveContext`) : la toile en déduit la place que
+ * les calques du bas lui laissent (`useBarReserve`).
  */
 import type { ReactNode, Ref } from 'react'
 
+import { BarReserveContext, type BarReserveReporter } from '../hooks/useBarReserve'
 import type { BarPlacement } from '../model/transportBarLogic'
 
 /**
@@ -40,11 +44,13 @@ const BAR_CLASS: Record<BarPlacement, string | undefined> = {
 }
 
 export function ReplayCanvasBlock({
-  containerRef, placement, transport, children,
+  containerRef, placement, transport, onBarReserve, children,
 }: {
   containerRef: Ref<HTMLDivElement>
   placement: BarPlacement
   transport: ReactNode
+  /** Reçoit la hauteur que la barre posée sur le plan réserve ; absent = personne ne la lit. */
+  onBarReserve?: BarReserveReporter
   children: ReactNode
 }) {
   return (
@@ -55,7 +61,7 @@ export function ReplayCanvasBlock({
         <div className="relative p-3 pb-0">{children}</div>
       </div>
       <div className={BAR_CLASS[placement]} data-replay-bar-slot={placement}>
-        {transport}
+        <BarReserveContext.Provider value={onBarReserve ?? null}>{transport}</BarReserveContext.Provider>
       </div>
     </div>
   )

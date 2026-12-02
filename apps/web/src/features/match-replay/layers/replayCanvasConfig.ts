@@ -92,9 +92,9 @@ export const NO_VIEWPOINT_SELECT = (): void => {}
 /**
  * LA TOILE 2D EN MINI-CARTE DE LA VUE 3D : la même toile, réduite en carré dans le coin bas gauche de la BOÎTE de la
  * scène, sur la même horloge. Sa taille et sa marge sont celles de `model/stageOverlayLayout`, identiques dans les trois
- * cadres. Au-dessus de la scène (`z-10`), sous les commandes de la scène (`z-20`).
+ * cadres ; au Cinéma son bas est relevé de la hauteur de la barre posée sur le plan (`bottomPx`). Au-dessus de la scène (`z-10`), sous les commandes de la scène (`z-20`).
  */
 export const MINIMAP_CLASS = 'absolute z-10 rounded-md border border-border shadow-sm'
-export function minimapStyle(sidePx: number): CSSProperties {
-  return { left: COTES_MINIMAP.margePx, bottom: COTES_MINIMAP.margePx, width: sidePx, height: sidePx, objectFit: 'contain' }
+export function minimapStyle(sidePx: number, bottomPx: number = COTES_MINIMAP.margePx): CSSProperties {
+  return { left: COTES_MINIMAP.margePx, bottom: bottomPx, width: sidePx, height: sidePx, objectFit: 'contain' }
 }

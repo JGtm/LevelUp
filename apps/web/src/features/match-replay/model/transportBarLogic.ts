@@ -70,6 +70,22 @@ export function barPlacement(frame: ReplayFrame): BarPlacement {
   return overlaysTransportBar(frame) ? 'overlay' : 'in-block'
 }
 
+/** Le liseré d'un pixel du cadre du plan, sous la barre posée en surimpression (`bottom-px` de `ReplayCanvasBlock`). */
+const BAR_FRAME_EDGE_PX = 1
+
+/**
+ * barReservePx rend la hauteur du bas du plan que la barre posée dessus peut cacher : les calques du bas (mini-carte de la
+ * 3D, légende de la probabilité de réapparition, fil des éliminations) se posent au-dessus. Dans le bloc (Standard) la barre est sous
+ * le plan : 0. En surimpression (Cinéma) : la hauteur de la barre PLEINE (une ligne : `barreHauteurPx` ; deux : la hauteur
+ * mesurée de la rangée, jamais moins), plus le liseré d'un pixel du cadre sous elle. La forme fine, plus basse, ne compte
+ * pas : une place qui changerait au survol ferait sauter les calques à chaque passage du pointeur.
+ */
+export function barReservePx(placement: BarPlacement, lines: BarLines, rowHeight: number): number {
+  if (placement === 'in-block') return 0
+  const fullBar = lines === 1 ? C.barreHauteurPx : Math.max(rowHeight, C.barreHauteurPx)
+  return fullBar + BAR_FRAME_EDGE_PX
+}
+
 /** Ce que la règle de forme lit : le cadre, la lecture, et ce que l'utilisateur fait de la barre. */
 export interface BarFormInput {
   frame: ReplayFrame

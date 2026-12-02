@@ -10,7 +10,7 @@
  * La même décision dit la mini-carte (son côté) et ce qu'elle impose au fil des éliminations (son décalage) : la
  * règle de place est dans `stageOverlayLayout`.
  */
-import { minimapSidePx, planFeedOffsetPx } from './stageOverlayLayout'
+import { minimapBottomPx, minimapSidePx, planFeedOffsetPx } from './stageOverlayLayout'
 
 /** Les cadres de la carte, affichés ou non dans la vue courante, et leur place. */
 export interface ViewOverlays {
@@ -20,20 +20,24 @@ export interface ViewOverlays {
   respawnForecast: boolean
   /** Le côté carré de la mini-carte en px CSS ; `null` en 2D (la toile est la carte). */
   minimapSidePx: number | null
+  /** La distance du bas de la mini-carte au bas de la boîte, au-dessus de la barre de lecture posée sur le bas (Cinéma). */
+  minimapBottomPx: number
   /** Le décalage vertical du centre du fil des éliminations (négatif = vers le haut) : 0 en 2D. */
   planFeedOffsetPx: number
 }
 
 /**
  * overlaysOfView : `sceneOnScreen` = la scène 3D est à l'écran (la toile est sa mini-carte) ; `stageHeight` = la
- * hauteur de la boîte du plan, que la mini-carte et le fil se partagent.
+ * hauteur de la boîte du plan, que la mini-carte et le fil se partagent ; `barInsetPx` = la hauteur de la barre de
+ * lecture posée sur le bas de la boîte (Cinéma), 0 quand elle est sous la scène (`transportBarLogic.barReservePx`).
  */
-export function overlaysOfView(sceneOnScreen: boolean, stageHeight: number): ViewOverlays {
-  const side = sceneOnScreen ? minimapSidePx(stageHeight) : null
+export function overlaysOfView(sceneOnScreen: boolean, stageHeight: number, barInsetPx = 0): ViewOverlays {
+  const side = sceneOnScreen ? minimapSidePx(stageHeight, barInsetPx) : null
   return {
     zoomControl: !sceneOnScreen,
     respawnForecast: !sceneOnScreen,
     minimapSidePx: side,
-    planFeedOffsetPx: planFeedOffsetPx(stageHeight, side),
+    minimapBottomPx: minimapBottomPx(barInsetPx),
+    planFeedOffsetPx: planFeedOffsetPx(stageHeight, side, barInsetPx),
   }
 }
