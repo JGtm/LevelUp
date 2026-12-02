@@ -29,7 +29,6 @@ import type { EmpriseMatchIndex, ControlRow, MatchGrid, ResourceFil } from '@/fe
 import { buildControlRows, buildMatchGrid, buildResourceFil } from '@/features/squad/emprise/emprise.logic'
 import { gridHasFilmRows } from '@/features/squad/emprise/empriseContent'
 import { buildProductionRows, buildYieldRows, type ProductionRow, type YieldRow } from '@/features/squad/emprise/production.logic'
-import { buildSquadToolRows, type SquadToolKindLabels } from '@/features/squad/charts/squadFragTools'
 import { hasObjectiveKills } from '@/features/squad/objectif/objectiveKills.logic'
 import { objectiveMatches } from '@/features/squad/formes/model/objectives'
 import {
@@ -58,6 +57,7 @@ import type {
   SoloEmpriseBlock,
   SquadEmpriseObject,
   SquadFormesBlock,
+  SquadWeaponTools,
   TimeseriesLivesNearTeammate,
 } from '@/lib/api/types'
 import type { ScopeEmptyKind } from '@/components/ui/scope-empty-text'
@@ -219,16 +219,16 @@ export function sessionFilmGaps(
   return out
 }
 
-/** Libellés NEUTRES : ils servent à COMPTER les outils, jamais à les afficher. */
-const COUNT_ONLY_TOOL_LABELS: SquadToolKindLabels = {
-  melee: 'melee',
-  grenade: 'grenade',
-  assassination: 'assassination',
-  ground_pound: 'ground_pound',
-  shoulder_bash: 'shoulder_bash',
-  explosive_object: 'explosive_object',
-  environment: 'environment',
-  unattributed: 'unattributed',
+/** Nature du reliquat de la répartition des outils (contrat Go `domain.SquadToolKindUnattributed`). */
+const UNATTRIBUTED_KIND = 'unattributed'
+
+/**
+ * La carte « Outils de destruction » existe quand au moins un outil est attribué : « Non attribué » seul (le
+ * reliquat que la carte ajoute à ses lignes) ne la fait pas apparaître, en pleine page comme en comparaison.
+ */
+function hasAttributedTools(tools: SquadWeaponTools | null | undefined): boolean {
+  if ((tools?.players ?? []).length === 0) return false
+  return (tools?.lines ?? []).some((line) => line.kind !== UNATTRIBUTED_KIND)
 }
 
 /** Le nom du joueur de la page, tel que les outils le portent (sinon l'Emprise, sinon la repli). */
@@ -239,8 +239,8 @@ export function sessionPlayerName(col: SessionColumnBlocks, fallback: string): s
 /**
  * sessionCardsPresence — LA présence de chaque carte d'une colonne. Une carte n'existe que si elle
  * dessine quelque chose (S10) — ou porte l'état « film non lu » de sa famille (`sessionFilmGaps`) :
- *   - A : des frags par classe ; B : au moins un outil (« Non attribué » compris, comme la carte
- *     le dessine) ; B' : la précision par arme native ;
+ *   - A : des frags par classe ; B : au moins un outil attribué (« Non attribué » seul ne fait pas la
+ *     carte) ; B' : la précision par arme native ;
  *   - C, D : des prises de ressource ; E : au moins une ligne lue au film ; F : au moins une prise de
  *     l’équipe ; G, H : leurs lignes ; I : au moins une vie rangée ; J, K : un match à objectif ;
  *   - L : au moins une famille d'équipement tenue.
@@ -283,10 +283,9 @@ export function sessionScopeEmpties(
 export function drawnCards(col: SessionColumnBlocks, m: SessionEmpriseModels): SessionCardsPresence {
   const entry = col.entry
   const classes = entry?.frag_distribution?.classes ?? []
-  const tools = buildSquadToolRows(entry?.weapon_tools, { labels: COUNT_ONLY_TOOL_LABELS })
   return {
     frag_donut: (entry?.frag_distribution?.total_kills ?? 0) > 0 && classes.some((c) => c.kills > 0),
-    tools: tools != null,
+    tools: hasAttributedTools(entry?.weapon_tools),
     weapon_accuracy: (entry?.weapon_accuracy ?? []).length > 0,
     control: m.controlRows.length > 0,
     fil: m.fil != null && m.controlRows.length > 0,

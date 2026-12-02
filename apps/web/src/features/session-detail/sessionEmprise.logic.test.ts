@@ -161,11 +161,22 @@ describe('sessionCardsPresence — une carte n’existe que si elle dessine quel
     ])
   })
 
-  it('« Non attribué » seul fait une carte d’outils : la carte le dessine', () => {
+  it('« Non attribué » seul ne fait pas une carte d’outils ; un outil attribué la fait', () => {
     const col = session2209()
     col.entry = {
       ...col.entry,
       weapon_tools: { players: [ME_GAMERTAG], lines: [{ kind: 'unattributed', class: 'unattributed', kills_by_player: { [ME_GAMERTAG]: 4 }, total_squad: 4 }] },
+    } as unknown as SessionCompareEntry
+    expect(sessionColumnPresence(col).tools).toBe(false)
+    col.entry = {
+      ...col.entry,
+      weapon_tools: {
+        players: [ME_GAMERTAG],
+        lines: [
+          { kind: 'melee', class: 'melee', kills_by_player: { [ME_GAMERTAG]: 2 }, total_squad: 2 },
+          { kind: 'unattributed', class: 'unattributed', kills_by_player: { [ME_GAMERTAG]: 4 }, total_squad: 4 },
+        ],
+      },
     } as unknown as SessionCompareEntry
     expect(sessionColumnPresence(col).tools).toBe(true)
   })
