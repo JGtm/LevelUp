@@ -13,6 +13,9 @@ export interface Taille {
   hauteur: number
 }
 
+/** Taille d'origine des bandeaux de pass de saison (986 × 248) : elle fixe les proportions du cadre et sa hauteur dès le premier rendu. */
+export const TAILLE_BANDEAU_DE_PASS: Taille = { largeur: 986, hauteur: 248 }
+
 /** Agrandissement maximal d'une image dans un cadre plus haut qu'elle (la bannière de joueur de Halo est agrandie de 112 %). */
 export const ECHELLE_MAX_HAUTEUR = 1.15
 
