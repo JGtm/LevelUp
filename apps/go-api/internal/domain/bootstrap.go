@@ -64,7 +64,7 @@ type CapabilityMap struct {
 	CanTrashMediaSources     bool `json:"can_trash_media_sources" doc:"Suppression d'un média : l'original part à la Corbeille du système quand le support en a une."`
 	CanPickFolder            bool `json:"can_pick_folder" doc:"Choix d'un dossier par la boîte « Parcourir » du système, demandée à la coquille de bureau."`
 	CanUseGameInstall        bool `json:"can_use_game_install" doc:"Recherche et lecture de l'installation locale de Halo Infinite (réglage « Rejeu 3D »), au bureau seulement."`
-	CanRenderClips           bool `json:"can_render_clips" doc:"Rendu de clips des temps forts offert : application de bureau, rejeu 3D actif (scène ouverte) et titre courant qui produit des temps forts. Branche la section « Clips » de Médias, « Créer le clip » et l'état de la file. Absent du serveur hébergé : aucune route de clips n'y existe."`
+	CanRenderClips           bool `json:"can_render_clips" doc:"Rendu de clips des temps forts : bureau, rejeu 3D actif et titre avec temps forts. Branche la section « Clips » de Médias et « Créer le clip »."`
 	CanViewReplay3D          bool `json:"can_view_replay_3d" doc:"Rejeu 3D offert : application de bureau, réglage « Rejeu 3D » actif, scène ouverte et titre courant qui sait le fabriquer. Branche le commutateur 2D / 3D, le repère et le filtre « Avec rejeu 3D » des listes."`
 
 	// Deployment : nom du profil de déploiement, pour l'affichage et le diagnostic SEULEMENT.
