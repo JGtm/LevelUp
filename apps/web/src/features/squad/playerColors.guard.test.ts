@@ -25,7 +25,7 @@ const CANONIQUES = new Set(['colors.ts', 'useSquadPlayerPalette.ts'])
 /** Fichier → identifiants permis, avec la date et la raison. */
 const PERMIS: Readonly<Record<string, { motifs: readonly string[]; raison: string }>> = {
   'SquadCompositionPicker.tsx': {
-    motifs: ['getSquadTeammateColors'],
+    motifs: ['getSquadTeammateInks'],
     raison:
       '2026-10-07 — les slots du combobox de sélection SONT l’ordre de la sélection : leurs couleurs définissent l’attribution, elles ne la recopient pas (déplacé de SquadFilterBar.tsx le 2026-10-09 avec le sélecteur partagé)',
   },
@@ -34,7 +34,7 @@ const PERMIS: Readonly<Record<string, { motifs: readonly string[]; raison: strin
 /** Ce qui attribue une couleur de joueur. */
 const MOTIFS: readonly { nom: string; re: RegExp }[] = [
   { nom: 'getSquadPlayerColors', re: /\bgetSquadPlayerColors\b/ },
-  { nom: 'getSquadTeammateColors', re: /\bgetSquadTeammateColors\b/ },
+  { nom: 'getSquadTeammateInks', re: /\bgetSquadTeammateInks\b/ },
   { nom: 'SQUAD_TEAMMATE_COLOR_TOKENS', re: /\bSQUAD_TEAMMATE_COLOR_TOKENS\b/ },
   { nom: 'squadPlayerPalette', re: /\bsquadPlayerPalette\b/ },
   { nom: 'squad-player-2..4', re: /squad-player-[2-9]/ },

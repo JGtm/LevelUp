@@ -13,7 +13,7 @@ import {
   SQUAD_MAIN_PLAYER_TOKEN,
   SQUAD_TEAMMATE_COLOR_TOKENS,
   getSquadPlayerColors,
-  getSquadTeammateColors,
+  getSquadTeammateInks,
   squadPlayerPalette,
 } from './colors'
 
@@ -27,13 +27,17 @@ describe('SQUAD_MAIN_PLAYER_TOKEN / SQUAD_TEAMMATE_COLOR_TOKENS', () => {
   })
 })
 
-describe('getSquadTeammateColors', () => {
-  it('retourne 3 couleurs résolues par défaut', () => {
-    expect(getSquadTeammateColors()).toEqual([
-      'hex(squad-player-2)',
-      'hex(squad-player-3)',
-      'hex(squad-player-4)',
+describe('getSquadTeammateInks', () => {
+  it("retourne 3 variables CSS par défaut, dans l'ordre des slots", () => {
+    expect(getSquadTeammateInks()).toEqual([
+      'var(--squad-player-2)',
+      'var(--squad-player-3)',
+      'var(--squad-player-4)',
     ])
+  })
+
+  it('se limite au nombre de slots demandé', () => {
+    expect(getSquadTeammateInks(2)).toEqual(['var(--squad-player-2)', 'var(--squad-player-3)'])
   })
 })
 
