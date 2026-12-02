@@ -14,6 +14,8 @@ import type { HomeSkillPeakSummary, HomeSpartanIdentity } from '@/lib/api/types'
 import { getSpartanIdentityText } from './spartanIdentity.i18n'
 import { HomeSkillPeakCard } from './HomeSkillPeakCard'
 import { resolveSkillPeakState } from './skillPeakState'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
+import { NameplateFond } from '@/features/spartan-customizer/NameplateFond'
 import { RecoloredMask } from '@/features/spartan-customizer/RecoloredMask'
 import { useSpartanAppearance } from '@/features/spartan-customizer/store'
 
@@ -92,12 +94,11 @@ export function HomeSpartanIdentityBanner({
       <div
         data-testid="home-spartan-banner-surface"
         className={[
-          'overflow-hidden rounded-lg border border-border bg-muted/60 bg-cover bg-center shadow-sm',
+          'relative overflow-hidden rounded-lg border border-border bg-muted/60 shadow-sm',
           onSpartanClick
             ? 'cursor-pointer transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
             : '',
         ].join(' ')}
-        style={activeBannerUrl ? { backgroundImage: `url('${activeBannerUrl}')` } : undefined}
         role={onSpartanClick ? 'button' : undefined}
         tabIndex={onSpartanClick ? 0 : undefined}
         aria-label={onSpartanClick ? spartanCustomizeLabel : undefined}
@@ -113,6 +114,7 @@ export function HomeSpartanIdentityBanner({
             : undefined
         }
       >
+        {activeBannerUrl && <ImageDeFondCadree src={activeBannerUrl} />}
         <div
           data-testid="home-spartan-identity-banner"
           className="relative overflow-hidden"
@@ -127,11 +129,10 @@ export function HomeSpartanIdentityBanner({
             // Halo 5 : le nameplate recolorisé (apparence choisie-ou-défaut) sert de fond,
             // + un scrim sémantique à gauche pour la lisibilité du gamertag/rang par-dessus.
             <>
-              <RecoloredMask
-                src={`/titles/${currentTitleSlug}/spartan/nameplates/${spartanNameplateId}.webp`}
+              <NameplateFond
+                titleSlug={currentTitleSlug}
+                nameplateId={spartanNameplateId}
                 colors={spartanApp.nameplateColors}
-                alt=""
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
               />
               <div
                 data-testid="home-spartan-nameplate-scrim"

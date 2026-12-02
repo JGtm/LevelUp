@@ -21,6 +21,8 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { intlLocale } from '@/lib/formatters'
 import { useCapabilityStrict } from '@/lib/capabilities/capabilities'
 import type { HomeSpartanIdentity } from '@/lib/api/types'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
+import { NameplateFond } from '@/features/spartan-customizer/NameplateFond'
 import { RecoloredMask } from '@/features/spartan-customizer/RecoloredMask'
 import { useSpartanAppearance } from '@/features/spartan-customizer/store'
 
@@ -82,11 +84,10 @@ export function ExplorerTargetIdentityBanner({
       return (
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
           <div className="relative overflow-hidden">
-            <RecoloredMask
-              src={`/titles/${currentTitleSlug}/spartan/nameplates/${spartanNameplateId}.webp`}
+            <NameplateFond
+              titleSlug={currentTitleSlug}
+              nameplateId={spartanNameplateId}
               colors={spartanApp.nameplateColors}
-              alt=""
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
             />
             <div
               className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/85 via-background/40 to-background/15"
@@ -143,23 +144,22 @@ export function ExplorerTargetIdentityBanner({
     >
       <div
         data-testid="explorer-target-banner-image"
-        className="overflow-hidden rounded-lg border border-border bg-card bg-cover bg-center shadow-sm"
-        style={bannerUrl ? { backgroundImage: `url('${bannerUrl}')` } : undefined}
+        className="relative overflow-hidden rounded-lg border border-border bg-card shadow-sm"
       >
+        {bannerUrl && <ImageDeFondCadree src={bannerUrl} />}
         {/* Wrapper hero interne (parité HomeSpartanIdentityBanner) : fournit un
             contexte de clip RECTANGULAIRE pour les enfants absolus (gradient +
-            adornment), tandis que le background-image vit sur l'outer div ARRONDI.
+            adornment), tandis que l'image de fond vit sur l'outer div ARRONDI.
             Sans ce wrapper, les couches absolues étaient clippées par les coins
             arrondis de l'outer → liseré/trou à gauche sur certaines nameplates
             (régression récurrente du fork dégradé du banner Home). */}
         <div className="relative overflow-hidden">
           {synthesizeBanner && (
             <>
-              <RecoloredMask
-                src={`/titles/${currentTitleSlug}/spartan/nameplates/${spartanNameplateId}.webp`}
+              <NameplateFond
+                titleSlug={currentTitleSlug}
+                nameplateId={spartanNameplateId}
                 colors={spartanApp.nameplateColors}
-                alt=""
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
               />
               <div
                 className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/85 via-background/40 to-background/15"

@@ -1,7 +1,7 @@
 /**
  * MatchHeaderBackdrop — la cascade de l'image de fond (D-6) : grande image, puis miniature, puis fond uni.
  */
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MatchHeaderBackdrop } from './MatchHeader.backdrop'
 
@@ -49,5 +49,37 @@ describe('MatchHeaderBackdrop', () => {
     expect(image()).toBeNull()
     rerender(<MatchHeaderBackdrop heroUrl="/api/v1/assets/maps/halo_infinite/autre/hero?v=2">contenu</MatchHeaderBackdrop>)
     expect(image()).toHaveAttribute('src', '/api/v1/assets/maps/halo_infinite/autre/hero?v=2')
+  })
+
+  describe('cadrage de l’image', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    function cadre(largeur: number, hauteur: number) {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(largeur)
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(hauteur)
+    }
+
+    function charger(largeur: number, hauteur: number) {
+      const img = image() as HTMLElement
+      Object.defineProperty(img, 'naturalWidth', { value: largeur, configurable: true })
+      Object.defineProperty(img, 'naturalHeight', { value: hauteur, configurable: true })
+      fireEvent.load(img)
+    }
+
+    it('bandeau plus large que la grande image : taille d’origine, copie floutée de chaque côté, une seule image nette', () => {
+      cadre(1900, 260)
+      const { container } = render(<MatchHeaderBackdrop heroUrl={HERO}>contenu</MatchHeaderBackdrop>)
+      charger(1516, 852)
+      expect(container.querySelector('[data-disposition]')).toHaveAttribute('data-disposition', 'net')
+      expect(container.querySelector('[data-image-de-fond="flou"] img')).toHaveAttribute('src', HERO)
+      expect(screen.getAllByTestId('match-header-backdrop-image')).toHaveLength(1)
+    })
+
+    it('miniature plus étroite que la moitié du bandeau : couche floue seule', () => {
+      cadre(1200, 260)
+      const { container } = render(<MatchHeaderBackdrop thumbUrl={THUMB}>contenu</MatchHeaderBackdrop>)
+      charger(400, 225)
+      expect(container.querySelector('[data-disposition]')).toHaveAttribute('data-disposition', 'flou-seul')
+    })
   })
 })
