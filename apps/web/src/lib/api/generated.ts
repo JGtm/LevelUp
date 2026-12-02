@@ -9338,6 +9338,7 @@ export interface components {
             source: string;
             stats: components["schemas"]["MapBackgroundStats"];
             style: string;
+            vue3dImage?: string;
         };
         MapBackgroundCalibration: {
             convention: string;
@@ -21062,10 +21063,11 @@ export interface operations {
                  * @description Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
                  *     des composantes du maillage de navigation, mêmes dimensions et même calage que le
                  *     fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
-                 *     dimensions et même calage), qui va avec ses données `background.relief.json`. Toute
-                 *     autre valeur est refusée.
+                 *     dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+                 *     l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; bureau seulement, absente
+                 *     quand elle n'a pas été produite ou que le fond a changé depuis). Toute autre valeur est refusée.
                  */
-                variante?: "plan" | "relief";
+                variante?: "plan" | "relief" | "vue3d";
             };
             header?: never;
             path: {
@@ -21090,7 +21092,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Aucun fond de carte figé pour la carte de ce match (ou, avec `variante`, aucun plan ni relief) */
+            /** @description Aucun fond de carte figé pour la carte de ce match (ou, avec `variante`, aucun plan, relief ou image Vue 3D) */
             404: {
                 headers: {
                     [name: string]: unknown;
