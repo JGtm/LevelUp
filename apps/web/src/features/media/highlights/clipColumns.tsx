@@ -7,11 +7,11 @@
 import type { ColumnDef } from '@tanstack/react-table'
 
 import type { PickedMoment } from '@/features/_shared/clips/clipSelectionStore'
-import { isSelectable, momentKey } from '@/features/_shared/clips/clipStateLogic'
+import { momentKey } from '@/features/_shared/clips/clipStateLogic'
 import { ClipPickAllBox, ClipPickBox } from '@/features/_shared/clips/ClipPickBoxes'
 import { ClipMomentStateCell } from '@/features/_shared/clips/ClipStateCell'
 import type { ClipsText } from '@/features/_shared/clips/i18n'
-import type { ClipSupport } from '@/features/_shared/clips/useClips'
+import { isMomentPicked, PICKED_ROW_CLASS, type ClipSupport } from '@/features/_shared/clips/useClips'
 import type { ExplorerMatchRow } from '@/lib/api/types'
 import { formatClock } from '@/lib/replay/replayLogic'
 
@@ -74,9 +74,7 @@ export function buildClipStateColumns(available: boolean, t: ClipsText): ColumnD
 /** Le fond teinté d'une ligne cochée : celle dont la case est cochée et dont le moment se génère encore. */
 export function clipRowClassName(support: ClipSupport): (row: ExplorerMatchRow) => string | undefined {
   return (row) => {
-    if (!support.canGenerate) return undefined
     const picked = pickedMomentOf(row)
-    if (!picked || !(picked.key in support.picked)) return undefined
-    return isSelectable(support.stateOf(picked.matchId, picked.momentId)) ? 'bg-primary/20!' : undefined
+    return picked && isMomentPicked(support, picked.matchId, picked.momentId) ? PICKED_ROW_CLASS : undefined
   }
 }
