@@ -46,6 +46,7 @@ import {
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { useReplayExport, type ReplayExport, type ReplayExportOptions } from './useReplayExport'
+import { usePublishClipRenderSource, type ClipRenderSource } from './clipRenderBridge'
 import type { ExportOutcome } from './exportOverlayPanels'
 import { readVictory } from '../model/victoryLogic'
 import { useOutcomeMapping } from '@/lib/i18n/fieldMappings'
@@ -324,6 +325,19 @@ function useExportSeam(o: ReplayCaptureOptions): ReplayExport | null {
   }, [playing, play])
   const bidon = useCallback(() => {}, [])
   const outcome = useViewedOutcome(o)
+  // LA PAGE DE RENDU D'UN CLIP LIT D'ICI la scène, la piste du son et la pause (`clipRenderBridge`).
+  const clipSource = useMemo<ClipRenderSource>(
+    () => ({
+      doc,
+      locale: o.locale ?? DEFAULT_LOCALE,
+      scene3d: o.scene3d ?? null,
+      soundTrack: o.soundTrack,
+      soundVolume: o.soundVolume ?? 1,
+      pause,
+    }),
+    [doc, o.locale, o.scene3d, o.soundTrack, o.soundVolume, pause],
+  )
+  usePublishClipRenderSource(clipSource)
   const exportable = useReplayExport({
     canvasRef,
     frameRef,

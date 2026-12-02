@@ -52,3 +52,25 @@ describe('rejeu — paramètre de vue `view`', () => {
     expect(rechercheValidee('?view=true')).toEqual({})
   })
 })
+
+describe('rejeu — rendu d’un clip `clip=render`', () => {
+  it('conserve la demande, nombres écrits à la main compris, en chaînes', () => {
+    expect(rechercheValidee('?clip=render&clipStart=120000&clipEnd=135000&clipFps=30&clipRes=720&clipRules=exact')).toEqual({
+      clip: 'render',
+      clipStart: '120000',
+      clipEnd: '135000',
+      clipFps: '30',
+      clipRes: '720',
+      clipRules: 'exact',
+    })
+  })
+
+  it('le joueur cité garde ses chiffres, la liste d’actes reste une chaîne', () => {
+    const chaine = defaultStringifySearch({ clip: 'render', clipPov: '1000000000000001', clipActs: '2000,4500' })
+    expect(rechercheValidee(chaine)).toEqual({ clip: 'render', clipPov: '1000000000000001', clipActs: '2000,4500' })
+  })
+
+  it('toute autre valeur de `clip` retombe sur « pas de rendu », sans erreur', () => {
+    expect(rechercheValidee('?clip=export')).toEqual({})
+  })
+})
