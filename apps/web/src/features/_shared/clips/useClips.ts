@@ -182,3 +182,11 @@ export function useClipSupport(): ClipSupport {
     [available, canGenerate, t, jobOf, stateOf, picked, toggle, setMany],
   )
 }
+
+/** La ligne de ce moment est cochée : générer est permis, la case est cochée et le moment se génère encore. */
+export function isMomentPicked(support: ClipSupport, matchId: string, momentId: string): boolean {
+  return support.canGenerate && momentKey(matchId, momentId) in support.picked && isSelectable(support.stateOf(matchId, momentId))
+}
+
+/** La classe de la ligne d'un moment coché : un fond teinté, plus fort que le survol. */
+export const PICKED_ROW_CLASS = 'bg-primary/20!'

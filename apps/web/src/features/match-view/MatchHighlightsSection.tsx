@@ -13,11 +13,15 @@
  * (`SectionCard`), réduite à son bandeau quand elle est repliée (`titleOnly`). L'état est celui de la visite : il ne se
  * retient pas d'un match à l'autre.
  *
- * LES COLONNES DES CLIPS (case, état, génération) ne sont pas là : elles viennent avec les clips, par
- * `extraColumns` du tableau.
+ * LES CLIPS : la case à cocher en tête de chaque ligne et la colonne « État » avant « Joueur » (`matchClipColumns`, par
+ * `extraColumns` du tableau), et sous le tableau la barre d'action « Générer les clips » restreinte aux moments de ce match.
+ * Hors application de bureau, une phrase dit que la génération demande le poste : les temps forts restent consultables.
  */
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 
+import { ClipActionBar } from '@/features/_shared/clips/ClipActionBar'
+import { ClipAvailabilityNotice } from '@/features/_shared/clips/ClipAvailabilityNotice'
+import { isMomentPicked, PICKED_ROW_CLASS, useClipSupport } from '@/features/_shared/clips/useClips'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
 import { SectionCard } from '@/components/ui/section-card'
 import { useMatchHighlights } from '@/lib/highlights/useMatchHighlights'
@@ -26,6 +30,7 @@ import { highlightsManifest, type HighlightsManifestKey } from '@/lib/i18n/gener
 import type { Locale } from '@/lib/i18n/locale'
 
 import { HighlightsTable } from './HighlightsTable'
+import { buildMatchClipColumns } from './matchClipColumns'
 
 export interface MatchHighlightsSectionProps {
   playerSlug: string
@@ -39,13 +44,23 @@ export function MatchHighlightsSection({ playerSlug, matchId, replayAvailable, r
   const highlights = useMatchHighlights(playerSlug, matchId)
   const [open, setOpen] = useState(false)
   const bodyId = useId()
+  const clips = useClipSupport()
+  const moments = highlights.kind === 'ready' ? highlights.moments : null
+  const { available, canGenerate, t: clipsText } = clips
+  const extraColumns = useMemo(
+    () => (moments ? buildMatchClipColumns({ matchId, moments, available, canGenerate, t: clipsText }) : []),
+    [matchId, moments, available, canGenerate, clipsText],
+  )
   if (highlights.kind === 'hidden') return null
 
   const text = (key: HighlightsManifestKey, vars?: Record<string, string | number>) =>
     formatMessage(highlightsManifest, key, locale, vars)
   // Le nombre n'est connu que pour une réponse lue : en chargement ou en échec, le titre est nu.
   const count = highlights.kind === 'ready' ? highlights.moments.length : highlights.kind === 'empty' ? 0 : null
-  const title = count === null ? text('highlights.section.title') : text('highlights.section.title_count', { count })
+  const base = count === null ? text('highlights.section.title') : text('highlights.section.title_count', { count })
+  // Replié, le titre dit aussi combien de moments de ce match sont cochés.
+  const picked = moments ? moments.filter((m) => isMomentPicked(clips, matchId, m.id)).length : 0
+  const title = picked > 0 ? `${base} · ${clipsText.sectionPicked(picked)}` : base
 
   return (
     <SectionCard
@@ -71,14 +86,20 @@ export function MatchHighlightsSection({ playerSlug, matchId, replayAvailable, r
       {open && (
         <div id={bodyId} className="p-3" data-testid="match-highlights-body">
           {highlights.kind === 'ready' && (
-            <HighlightsTable
-              moments={highlights.moments}
-              playerSlug={playerSlug}
-              matchId={matchId}
-              replayAvailable={replayAvailable}
-              replay3d={replay3d}
-              locale={locale}
-            />
+            <div className="flex flex-col gap-3">
+              <ClipAvailabilityNotice includeReadOnly={false} />
+              <HighlightsTable
+                moments={highlights.moments}
+                playerSlug={playerSlug}
+                matchId={matchId}
+                replayAvailable={replayAvailable}
+                replay3d={replay3d}
+                locale={locale}
+                extraColumns={extraColumns}
+                rowClassName={(m) => (isMomentPicked(clips, matchId, m.id) ? PICKED_ROW_CLASS : undefined)}
+              />
+              <ClipActionBar playerSlug={playerSlug} scopeMatchId={matchId} />
+            </div>
           )}
           {highlights.kind === 'empty' && (
             <EmptyStateNotice title={text('highlights.empty.title')} description={text('highlights.empty.description')} />

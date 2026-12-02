@@ -39,6 +39,8 @@ export interface ClipsText {
     running: (percent: number) => string
     waiting: (count: number) => string
   }
+  /** Titre replié de la section d'un match : « Temps forts · 6 · 2 cochés ». */
+  sectionPicked: (count: number) => string
   /** Résultat d'une demande. */
   requested: (created: number, already: number) => string
   refused: (count: number) => string
@@ -88,6 +90,7 @@ export const CLIPS_TEXT: Record<Locale, ClipsText> = {
       running: (p) => `Rendu en cours : ${p} %`,
       waiting: (n) => `${n} en attente`,
     },
+    sectionPicked: (n) => `${n} ${plural(n, 'coché', 'cochés')}`,
     requested: (created, already) =>
       already > 0
         ? `${created} ${plural(created, 'clip mis en file', 'clips mis en file')}, ${already} déjà ${plural(already, 'demandé', 'demandés')}.`
@@ -130,6 +133,7 @@ export const CLIPS_TEXT: Record<Locale, ClipsText> = {
       running: (p) => `Rendering: ${p}%`,
       waiting: (n) => `${n} waiting`,
     },
+    sectionPicked: (n) => `${n} ticked`,
     requested: (created, already) =>
       already > 0
         ? `${created} ${plural(created, 'clip queued', 'clips queued')}, ${already} already requested.`
