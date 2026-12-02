@@ -443,7 +443,7 @@ export function ComparePage() {
           <PlayerHeader data={leftData} text={text} locale={locale} />
 
           {(leftData.metrics?.length ?? 0) > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-8">
+            <div className="grid grid-cols-1 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-3 gap-x-10 gap-y-8">
               <CategoryColumn
                 title={text.catCombat}
                 rows={getCategoryRows(leftData.metrics ?? [], CATEGORY_KEYS.combat)}
