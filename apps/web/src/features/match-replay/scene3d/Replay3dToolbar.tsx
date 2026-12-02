@@ -1,7 +1,7 @@
 /**
  * Replay3dToolbar — LES COMMANDES POSÉES SUR LA SCÈNE, en haut à gauche, sur une ligne (maquette validée le
  * 2026-12-01) : la caméra (première personne, troisième personne, libre), la vue de dessus, puis le segment SD / HD.
- * Chaque bouton porte un pictogramme et un mot court ; le nom complet est son nom accessible et son infobulle. Le coin
+ * Chaque bouton de caméra porte un pictogramme et un mot court ; la vue de dessus est un pictogramme seul, dans le même segment et au même gabarit. Le nom complet est le nom accessible et l'infobulle de chacun. Le coin
  * haut droit reste au segment 2D / 3D et au bouton « Vue » de la page, le coin bas gauche à la mini-carte.
  *
  * LE SEGMENT SD / HD a le gabarit du segment 2D / 3D. Un clic sur HD demande la haute définition, l'annule pendant
@@ -36,8 +36,8 @@ function segmentClass(active: boolean): string {
 
 function CameraGroup({ camera, t }: { camera: Replay3dStageProps['camera']; t: Scene3dText }) {
   return (
-    <>
-      <div role="radiogroup" aria-label={t.cameraGroup} className={`inline-flex h-8 items-center gap-0.5 p-0.5 ${PANEL}`}>
+    <div className={`inline-flex h-8 items-center gap-0.5 p-0.5 ${PANEL}`}>
+      <div role="radiogroup" aria-label={t.cameraGroup} className="inline-flex h-full items-center gap-0.5">
         {CAMERAS.map((c) => (
           <button
             key={c.mode}
@@ -60,12 +60,11 @@ function CameraGroup({ camera, t }: { camera: Replay3dStageProps['camera']; t: S
         aria-label={t.topView}
         title={t.topView}
         onClick={camera.toggleTop}
-        className={`h-8 ${PANEL} ${segmentClass(camera.top)}`}
+        className={segmentClass(camera.top)}
       >
         <Scene3dIcon name="top" />
-        {t.topViewShort}
       </button>
-    </>
+    </div>
   )
 }
 

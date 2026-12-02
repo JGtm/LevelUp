@@ -134,7 +134,9 @@ describe('scène prête', () => {
     const third = screen.getByRole('radio', { name: 'Troisième personne' })
     expect(third).toHaveTextContent('3e')
     expect(third).toHaveAttribute('title', 'Troisième personne')
-    expect(screen.getByRole('button', { name: 'Vue de dessus' })).toHaveTextContent('Dessus')
+    const dessus = screen.getByRole('button', { name: 'Vue de dessus' })
+    expect(dessus.textContent).toBe('')
+    expect(dessus).toHaveAttribute('title', 'Vue de dessus')
   })
 
   it('rien de demandé : SD coché, un clic sur HD demande la haute définition', () => {
