@@ -47,6 +47,7 @@ import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { useReplayExport, type ReplayExport, type ReplayExportOptions } from './useReplayExport'
 import { usePublishClipRenderSource, type ClipRenderSource } from './clipRenderBridge'
+import { useReportCaptureBusy } from './captureBusy'
 import type { ExportOutcome } from './exportOverlayPanels'
 import { readVictory } from '../model/victoryLogic'
 import { useOutcomeMapping } from '@/lib/i18n/fieldMappings'
@@ -285,6 +286,7 @@ export function useReplayCapture(o: ReplayCaptureOptions): ReplayCapture {
   const captureImage = useImageCapture(o, filenameFor)
   const video = useVideoRecording(o, filenameFor)
   const videoExport = useExportSeam(o)
+  useReportCaptureBusy({ videoExport })
 
   return {
     captureImage,
