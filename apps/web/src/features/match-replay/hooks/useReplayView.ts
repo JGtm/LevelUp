@@ -224,7 +224,7 @@ export function useReplayView({
   const exportLayout = useExportLayout()
   // LA MINI-CARTE SE DESSINE DANS UN CARRÉ FIXE (comme le radar du jeu, et non à la forme du conteneur) : le plafond de
   // hauteur de la 2D. Le style la réduit au côté affiché (`model/stageOverlayLayout`), donc les pions et les traits
-  // gardent leur proportion d'une mini-carte de 160 à 300 px. Sans effet tant que la largeur n'est pas mesurée.
+  // gardent leur proportion d'une mini-carte de 120 px ou plus. Sans effet tant que la largeur n'est pas mesurée.
   const squareSide = minimap !== null && screenWidth > 0 ? CANVAS_HEIGHT_CEILING : null
   const renderWidth = exportLayout ? exportLayout.width : (squareSide ?? screenWidth)
   const renderHeight = exportLayout ? exportLayout.height : (squareSide ?? screenHeight)

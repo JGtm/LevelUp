@@ -190,8 +190,8 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
     expect(forme(mountFrame('cinema').canvas)).toEqual(dansStandard)
   })
 
-  it('suit la hauteur de la boîte : 30 % entre 160 et 300 px', () => {
-    for (const [roomHeight, side] of [[450, 160], [720, 216], [900, 270], [1400, 300]] as const) {
+  it('suit la hauteur de la boîte : 34 % de sa hauteur, sans plafond', () => {
+    for (const [roomHeight, side] of [[450, 153], [720, 245], [900, 306], [1400, 476]] as const) {
       viewport = { ...viewport, width: 4000, roomHeight }
       const { canvas } = mount()
       expect(canvas.style.width).toBe(`${side}px`)
