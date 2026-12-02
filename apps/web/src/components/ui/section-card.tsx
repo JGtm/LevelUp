@@ -45,6 +45,11 @@ export interface SectionCardProps {
    * = le libellé nu.
    */
   titleAdornment?: (label: string) => ReactNode
+  /**
+   * Carte réduite à son bandeau (section repliée) : pas de filet sous le titre, qui ne séparerait rien. Le titre garde
+   * son gabarit ; l'appelant qui replie la carte lui passe aussi le bouton de repli par `titleAdornment`.
+   */
+  titleOnly?: boolean
   /** Corps de la carte, posé tel quel sous le bandeau. */
   children: ReactNode
   /**
@@ -61,6 +66,7 @@ export function SectionCard({
   title,
   label,
   titleAdornment,
+  titleOnly = false,
   children,
   footer,
   className = '',
@@ -72,7 +78,7 @@ export function SectionCard({
       className={`relative flex min-w-0 flex-col rounded-lg border border-border bg-card${className ? ` ${className}` : ''}`}
       aria-label={label}
     >
-      <h3 className="flex-none border-b border-border px-3 py-2 text-sm font-medium">
+      <h3 className={`flex-none px-3 py-2 text-sm font-medium${titleOnly ? '' : ' border-b border-border'}`}>
         {titleAdornment ? titleAdornment(title) : title}
       </h3>
       {children}

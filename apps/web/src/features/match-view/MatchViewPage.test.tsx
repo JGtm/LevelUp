@@ -96,6 +96,11 @@ vi.mock('./MatchMediaTab', () => ({
   ),
 }))
 
+// La section « Temps forts » (repliée) est montée juste sous le bloc Médias ; son contenu a ses propres tests.
+vi.mock('./MatchHighlightsSection', () => ({
+  MatchHighlightsSection: () => <section data-testid="highlights-section" />,
+}))
+
 describe('MatchViewPage — match_not_found (pas encore synchronisé)', () => {
   it('affiche l\'état dédié « pas encore synchronisé », pas l\'erreur générique', () => {
     hoisted.matchView.error = { code: 'match_not_found', message: 'match introuvable : m1' }
@@ -178,13 +183,15 @@ describe('MatchViewPage — onglet Général : structure des rangées', () => {
     // Le bloc Médias n'est PAS dans cette grille…
     const mediaTab = screen.getByTestId('media-tab')
     expect(grid.contains(mediaTab)).toBe(false)
-    // …c'est le DERNIER bloc de la pile summary, sa propre section titrée, frère de la
-    // section « Récompenses » qui porte la grille (pleine largeur).
+    // …c'est le DERNIER bloc de contenu de la pile summary, sa propre section titrée, frère de la
+    // section « Récompenses » qui porte la grille (pleine largeur) ; la section repliée « Temps forts » le suit.
     const rewardsSection = grid.closest('section') as HTMLElement
     const summaryStack = rewardsSection.parentElement as HTMLElement
     const mediaSection = mediaTab
     expect(mediaSection.parentElement).toBe(summaryStack)
-    expect(summaryStack.lastElementChild).toBe(mediaSection)
+    const highlights = screen.getByTestId('highlights-section')
+    expect(mediaSection.nextElementSibling).toBe(highlights)
+    expect(summaryStack.lastElementChild).toBe(highlights)
     expect(screen.getByText('Médias')).toBeInTheDocument()
     expect(screen.getByText('Récompenses')).toBeInTheDocument()
   })
