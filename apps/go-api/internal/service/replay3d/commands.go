@@ -206,7 +206,7 @@ func (s *Service) EnqueueAuto(ctx context.Context, titleSlug, xuid string, match
 	h.mu.Lock()
 	for _, id := range matchIDs {
 		it := queueItem{TitleSlug: titleSlug, MatchID: id, XUID: xuid, Quality: domain.Replay3DQualityStandard, EnqueuedAt: now}
-		if h.knownLocked(it) {
+		if h.promoteBackgroundLocked(it) || h.knownLocked(it) {
 			continue
 		}
 		h.seq++
@@ -226,6 +226,17 @@ func (s *Service) EnqueueAuto(ctx context.Context, titleSlug, xuid string, match
 	slog.InfoContext(ctx, "replay3d: préparation automatique en file",
 		"title_slug", titleSlug, "matches", len(matchIDs), "added", added, "dropped_over_cap", dropped)
 	h.kick()
+}
+
+// promoteBackgroundLocked fait de la préparation de fond en attente du même match une préparation automatique de la
+// synchronisation : elle passe devant le fond. Rend vrai quand il y en avait une.
+func (h *hosted) promoteBackgroundLocked(it queueItem) bool {
+	i := slices.IndexFunc(h.items, func(q queueItem) bool { return q.key() == it.key() && q.background() })
+	if i < 0 {
+		return false
+	}
+	h.items[i].Origin = ""
+	return true
 }
 
 // knownLocked : le match est déjà prêt à cette qualité, en cours ou en file.

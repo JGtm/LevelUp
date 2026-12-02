@@ -341,7 +341,7 @@ export type SettingsResponse = components['schemas']['SettingsResponse']
  * pas un schéma du contrat : les noms suivent ceux de `Replay3DStatus`.
  */
 export type Replay3DUpdate = Partial<
-  Pick<components['schemas']['Replay3DStatus'], 'etat' | 'deploy' | 'plafond_cache' | 'dossier'>
+  Pick<components['schemas']['Replay3DStatus'], 'etat' | 'deploy' | 'plafond_cache' | 'dossier' | 'meme_carte_auto'>
 >
 
 export type UpdateSettingsRequest = Partial<

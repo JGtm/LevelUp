@@ -256,7 +256,7 @@ func (s *Service) purge(ctx context.Context, h *hosted, req domain.Replay3DPurge
 	case req.MatchID != "":
 		freed, err := h.scene.RemoveMatch(req.MatchID)
 		if err == nil {
-			h.markUnregistered(ctx, req.MatchID)
+			h.markReleased(ctx, req.MatchID)
 		}
 		return purged{freed: freed}, err
 	}

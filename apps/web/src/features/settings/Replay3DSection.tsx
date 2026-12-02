@@ -90,6 +90,17 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
             </span>
           }
         />
+        {isActive(status) && (
+          <div>
+            <ToggleRow
+              label={t.sameMapLabel}
+              value={status.meme_carte_auto}
+              onChange={(on) => save({ meme_carte_auto: on })}
+              disabled={locked}
+            />
+            <p className="text-xs text-muted-foreground">{t.sameMapHint}</p>
+          </div>
+        )}
         {deactivating && hasFiles(desktop) && (
           <Replay3DDeactivate
             state={desktop}

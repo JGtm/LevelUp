@@ -45,14 +45,19 @@ type Replay3DSettings struct {
 	CacheCap int64 `json:"plafond_cache" doc:"Plafond du cache des fichiers 3D, en octets (20 Go par défaut, 1 Go au minimum)."`
 	// Dir : dossier des fichiers 3D, chemin absolu ; vide = emplacement par défaut (voir Replay3DStatus).
 	Dir string `json:"dossier" doc:"Dossier des fichiers 3D (chemin absolu). Vide = emplacement par défaut."`
+	// SameMapAuto : quand la carte d'un match vient d'être préparée, les autres matchs des 30 derniers jours joués sur la
+	// même carte se préparent d'eux-mêmes, en tâche de fond ([port.Replay3DSameMapWindow]). Vrai par défaut ; faux vide
+	// aussi la file de ces préparations.
+	SameMapAuto bool `json:"meme_carte_auto" doc:"Prépare d'elle-même la 3D des autres matchs des 30 derniers jours d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut."`
 }
 
-// Replay3DUpdate : les quatre clés, en écriture partielle (PATCH /settings, clé `replay_3d`).
+// Replay3DUpdate : les clés du réglage, en écriture partielle (PATCH /settings, clé `replay_3d`).
 type Replay3DUpdate struct {
-	State    *string `json:"etat,omitempty"`
-	Deploy   *string `json:"deploy,omitempty"`
-	CacheCap *int64  `json:"plafond_cache,omitempty"`
-	Dir      *string `json:"dossier,omitempty"`
+	State       *string `json:"etat,omitempty"`
+	Deploy      *string `json:"deploy,omitempty"`
+	CacheCap    *int64  `json:"plafond_cache,omitempty"`
+	Dir         *string `json:"dossier,omitempty"`
+	SameMapAuto *bool   `json:"meme_carte_auto,omitempty"`
 }
 
 // Replay3DStatus est la réponse de GET /settings/replay-3d : le réglage et ce que le serveur en déduit.

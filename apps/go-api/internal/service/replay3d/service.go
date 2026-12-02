@@ -84,6 +84,8 @@ type hosted struct {
 	seq        int64
 	index      map[string]*indexMatch
 	endedTried map[string]bool // dates de fin déjà demandées au registre dans ce processus
+	// bgTried : les demandes (clés) déjà rangées de fond dans ce processus ; une demande n'est rangée de fond qu'une fois.
+	bgTried map[string]bool
 	// meta : ce que le registre dit des matchs vus par la page des tâches (par identifiant complet) ; metaTried : les
 	// matchs dont la lecture a déjà été tentée dans ce processus, qu'elle ait réussi ou non.
 	meta       map[string]matchInfo
@@ -99,7 +101,9 @@ type hosted struct {
 
 	// refolding : un repli sur le dossier par défaut est en cours (voir [Service.refold]) ; formatReadFailing : la
 	// dernière lecture du tampon de format a échoué (une seule journalisation par série d'échecs).
-	refolding         atomic.Bool
+	refolding atomic.Bool
+	// catchUp : un passage de la préparation de fond sur toutes les cartes construites est demandé (voir same_map.go).
+	catchUp           atomic.Bool
 	formatReadFailing atomic.Bool
 
 	wake   chan struct{}
@@ -144,6 +148,7 @@ func (s *Service) SettingsChanged(ctx context.Context, prev, next domain.Replay3
 		return
 	}
 	s.openedNow(ctx, s.reconcile(ctx, next), prev.State != domain.Replay3DStateActive)
+	s.sameMapSettingChanged(ctx, prev, next)
 }
 
 // openedNow met en file les bibliothèques communes d'un hôte qui vient de s'ouvrir (rien quand reconcile n'en a pas
@@ -265,10 +270,11 @@ func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *ho
 		return nil
 	}
 	s.stampFormat(ctx, at.DataDir)
-	h := &hosted{scene: scene, at: at, stateDir: stateDir, handler: scene.Handler(), index: map[string]*indexMatch{}, endedTried: map[string]bool{},
+	h := &hosted{scene: scene, at: at, stateDir: stateDir, handler: scene.Handler(), index: map[string]*indexMatch{}, endedTried: map[string]bool{}, bgTried: map[string]bool{},
 		meta: map[string]matchInfo{}, metaTried: map[string]bool{}, now: s.now, wake: make(chan struct{}, 1), done: make(chan struct{}),
 		shared: s.cfg.Folder.Shared, dates: sharedDates{touched: map[string]time.Time{}}}
 	h.loadLedger(ctx)
+	h.catchUp.Store(true)
 	s.rw.Lock()
 	s.cur = h
 	s.rw.Unlock()

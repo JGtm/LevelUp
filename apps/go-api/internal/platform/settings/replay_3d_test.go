@@ -21,7 +21,7 @@ func TestReplay3D_DefautSansLaCle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := domain.Replay3DSettings{State: domain.Replay3DStateNotAsked, CacheCap: domain.Replay3DDefaultCapBytes}
+	want := domain.Replay3DSettings{State: domain.Replay3DStateNotAsked, CacheCap: domain.Replay3DDefaultCapBytes, SameMapAuto: true}
 	if cfg.Replay3D != want {
 		t.Errorf("replay_3d = %+v, attendu %+v", cfg.Replay3D, want)
 	}
@@ -72,7 +72,7 @@ func TestReplay3D_PatchPersisteSansToucherAuxAutresCles(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := domain.Replay3DSettings{
-		State: domain.Replay3DStateActive, Deploy: `C:\jeu\deploy`, Dir: `D:\3d`, CacheCap: domain.Replay3DDefaultCapBytes,
+		State: domain.Replay3DStateActive, Deploy: `C:\jeu\deploy`, Dir: `D:\3d`, CacheCap: domain.Replay3DDefaultCapBytes, SameMapAuto: true,
 	}
 	if got.Replay3D != want {
 		t.Errorf("replay_3d relu = %+v, attendu %+v", got.Replay3D, want)
@@ -84,6 +84,41 @@ func TestReplay3D_PatchPersisteSansToucherAuxAutresCles(t *testing.T) {
 	}
 	if string(m["cle_inconnue"]) != "42" {
 		t.Errorf("clé inconnue perdue : %s", raw)
+	}
+}
+
+// La préparation des autres matchs d'une carte est active quand la clé manque, y compris dans un objet partiel ; une
+// valeur écrite par le PATCH est relue telle quelle, et le PATCH d'une autre clé ne la touche pas.
+func TestReplay3D_MemeCarteAutoActifParDefautEtReglable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "app_settings.json")
+	if err := os.WriteFile(path, []byte(`{"replay_3d":{"etat":"actif"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := NewStore(path).Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Replay3D.SameMapAuto {
+		t.Fatalf("meme_carte_auto absente d'un objet partiel : %+v, attendu actif", cfg.Replay3D)
+	}
+	s := NewStore(path)
+	off := domain.UpdateSettingsRequest{Replay3D: &domain.Replay3DUpdate{SameMapAuto: ptr(false)}}
+	if _, err := s.Update(func(c *AppSettings) error { Apply(c, &off); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	got, err := NewStore(path).Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Replay3D.SameMapAuto || got.Replay3D.State != domain.Replay3DStateActive {
+		t.Fatalf("après le PATCH meme_carte_auto=false : %+v", got.Replay3D)
+	}
+	other := domain.UpdateSettingsRequest{Replay3D: &domain.Replay3DUpdate{Dir: ptr(`D:\3d`)}}
+	if _, err := s.Update(func(c *AppSettings) error { Apply(c, &other); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = NewStore(path).Load(); got.Replay3D.SameMapAuto {
+		t.Fatalf("le PATCH d'une autre clé a rétabli meme_carte_auto : %+v", got.Replay3D)
 	}
 }
 

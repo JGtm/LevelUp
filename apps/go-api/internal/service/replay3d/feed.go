@@ -95,6 +95,9 @@ func (s *Service) feed(ctx context.Context, h *hosted) {
 			s.pause(ctx)
 			continue
 		}
+		if h.takeCatchUp() {
+			s.fillSameMap(ctx, h, mapRef{})
+		}
 		it, ok := s.claim(ctx, h)
 		if !ok {
 			s.idle(ctx, h)
@@ -226,6 +229,9 @@ func (s *Service) process(ctx context.Context, h *hosted, it queueItem) {
 		out = s.holdCap(ctx, h, it, out)
 	}
 	s.record(ctx, h, it, out, run)
+	if out.state == indexReady && it.Quality == domain.Replay3DQualityStandard {
+		s.fillSameMap(ctx, h, mapRef{title: it.TitleSlug, mapID: run.match.MapID})
+	}
 }
 
 // requeueForFilm remet en file la demande dont le film n'est pas encore à l'archive, plus tard (délai croissant),
@@ -286,6 +292,9 @@ func (s *Service) record(ctx context.Context, h *hosted, it queueItem, out outco
 // build exécute les étapes d'une demande et rend son issue.
 func (s *Service) build(ctx context.Context, h *hosted, it queueItem) outcome {
 	cfg := s.cfg.Prep
+	if it.background() && !s.backgroundAllowed(ctx, h, it) {
+		return outcome{state: outcomeDropped}
+	}
 	if cfg.MatchInfo == nil || cfg.ReadChunk0 == nil {
 		slog.ErrorContext(ctx, "replay3d: préparation non câblée, demande écartée", "match_id", it.MatchID)
 		return outcome{state: outcomeDropped}

@@ -99,3 +99,35 @@ func TestOrder_UneDateNulleNEstJamaisLaPlusAncienne(t *testing.T) {
 		t.Errorf("écartée = %v : la demande sans date ne sort pas la première", got)
 	}
 }
+
+// Une préparation de fond (autres matchs d'une carte déjà construite) passe après toute préparation automatique,
+// même plus récente, et après toute demande du joueur ; entre elles, la plus récente d'abord.
+func TestOrder_LeFondPasseApresLesAutomatiques(t *testing.T) {
+	items := []Item{
+		{Key: "fond-recent", Background: true, Seq: 1, Date: t0.Add(5 * time.Hour)},
+		{Key: "auto-ancien", Seq: 2, Date: t0},
+		{Key: "fond-ancien", Background: true, Seq: 3, Date: t0.Add(time.Hour)},
+		{Key: "demande", Requested: true, Seq: 4, Date: t0.Add(-time.Hour)},
+		{Key: "auto-recent", Seq: 5, Date: t0.Add(2 * time.Hour)},
+	}
+	got := keys(Order(items))
+	want := []string{"demande", "auto-recent", "auto-ancien", "fond-recent", "fond-ancien"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("ordre = %v, attendu %v", got, want)
+	}
+}
+
+// La borne de la préparation automatique ne compte pas le fond et ne l'écarte pas : il a sa propre borne, tenue
+// par celui qui le range (DefaultMaxBackground).
+func TestTrimAuto_IgnoreLeFond(t *testing.T) {
+	items := []Item{{Key: "a", Seq: 1, Date: t0}, {Key: "b", Seq: 2, Date: t0.Add(time.Minute)}}
+	for i := range 30 {
+		items = append(items, Item{Key: string(rune('A' + i)), Background: true, Seq: int64(10 + i), Date: t0.Add(time.Duration(i) * time.Minute)})
+	}
+	if got := TrimAuto(items, 2); len(got) != 0 {
+		t.Fatalf("écartées = %v : le fond ne compte pas dans la borne des automatiques", got)
+	}
+	if got := TrimAuto(items, 1); !slices.Equal(got, []string{"a"}) {
+		t.Fatalf("écartées = %v, attendu seulement le plus ancien des automatiques", got)
+	}
+}
