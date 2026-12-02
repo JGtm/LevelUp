@@ -41,6 +41,10 @@ type job struct {
 	// receiving : le MP4 du clip est en cours de réception et de rangement (de l'arrivée du PUT à son résultat, quel qu'il
 	// soit). La surveillance ne reprend pas un clip en réception ; un seul envoi à la fois. Jamais persisté.
 	receiving bool
+	// verify : le clip était « en cours » au fichier de la file (un arrêt a coupé son rendu) et la bibliothèque n'a pas
+	// encore dit si son média y est déjà (voir [Service.verifyResumed]). Tant qu'il est posé, le clip ne se rend pas.
+	// Jamais persisté.
+	verify bool
 }
 
 // Service est la file des clips ; il implémente [port.ClipQueue]. Un seul rendu à la fois, jamais deux en parallèle.
@@ -74,7 +78,8 @@ func (s *Service) Bind(ctx context.Context, wg *sync.WaitGroup, deps Deps) {
 }
 
 // Resume relit la file persistée à l'ouverture, remet en file le rendu que l'arrêt a interrompu (en tête, sans le
-// compter comme un échec) et lance la surveillance du rendu en cours. Sans liaison, ne fait rien.
+// compter comme un échec, après avoir vérifié que son média n'est pas déjà dans la bibliothèque) et lance la
+// surveillance du rendu en cours. Sans liaison, ne fait rien.
 func (s *Service) Resume() {
 	s.mu.Lock()
 	if !s.bound {
@@ -84,6 +89,7 @@ func (s *Service) Resume() {
 	s.loadLocked(s.ctx)
 	ctx, wg := s.ctx, s.wg
 	s.mu.Unlock()
+	s.verifyResumed(ctx)
 	wg.Add(1)
 	go s.supervise(ctx, wg)
 }
@@ -123,7 +129,7 @@ func (s *Service) loadLocked(ctx context.Context) {
 		j := &job{ClipJob: cj}
 		switch cj.State {
 		case domain.ClipStateRunning:
-			j.State, resumed = domain.ClipStateQueued, resumed+1
+			j.State, j.verify, resumed = domain.ClipStateQueued, true, resumed+1
 			s.jobs = append(s.jobs, j)
 		case domain.ClipStateQueued:
 			s.jobs = append(s.jobs, j)

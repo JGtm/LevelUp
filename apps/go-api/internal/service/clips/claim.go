@@ -77,6 +77,9 @@ func (s *Service) NextTask(ctx context.Context) (domain.ClipNextResponse, error)
 		return domain.ClipNextResponse{}, err
 	}
 	for range maxNextSkips {
+		if s.verifyResumed(ctx) {
+			return s.waitResponse(ctx, waitIdle), nil
+		}
 		head, state := s.headOrWait()
 		if state != "" {
 			return s.waitResponse(ctx, state), nil

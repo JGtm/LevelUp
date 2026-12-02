@@ -286,3 +286,45 @@ func TestJobID_StableEtIndependantDeLaFormeDuMatch(t *testing.T) {
 		t.Errorf("deux moments d'un même match doivent avoir deux identifiants")
 	}
 }
+
+// Un arrêt entre le rangement du média et la clôture du clip laisse le clip « en cours » au fichier alors que son média est
+// déjà dans la bibliothèque : à la reprise, la bibliothèque décide, le clip est clos prêt sur ce média, sans second rendu.
+func TestResume_ClipDontLeMediaEstDejaRangeNEstPasRendu(t *testing.T) {
+	e := newEnv(t)
+	id := e.request(testMatch1, "de01").Job.ID
+	if task := e.next().Task; task == nil || task.JobID != id {
+		t.Fatalf("tâche = %+v", task)
+	}
+	e.media.addClip(testMatch1, "de01", testXUID, testPlayer+"/clips/LevelUp-clip-de01.mp4") // rangé, puis l'arrêt
+
+	e.rebind()
+
+	if r := e.next(); r.Task != nil {
+		t.Fatalf("le média existe : aucun nouveau rendu, tâche = %+v", r.Task)
+	}
+	j := e.state().Jobs[0]
+	if j.ID != id || j.State != domain.ClipStateReady || j.MediaPath != testPlayer+"/clips/LevelUp-clip-de01.mp4" {
+		t.Errorf("clip = %+v, attendu prêt sur le média rangé", j)
+	}
+}
+
+// Sans média dans la bibliothèque, le rendu interrompu reprend ; une bibliothèque illisible ne laisse rien se rendre à
+// l'aveugle, et le rendu part dès qu'elle se lit.
+func TestResume_BibliothequeIllisibleRetientLeRendu(t *testing.T) {
+	e := newEnv(t)
+	id := e.request(testMatch1, "df01").Job.ID
+	e.next()
+	e.rebind()
+	e.media.mu.Lock()
+	e.media.findErr = errors.New("base verrouillée")
+	e.media.mu.Unlock()
+	if r := e.next(); r.Task != nil {
+		t.Fatalf("bibliothèque illisible : aucun rendu à l'aveugle, tâche = %+v", r.Task)
+	}
+	e.media.mu.Lock()
+	e.media.findErr = nil
+	e.media.mu.Unlock()
+	if r := e.next(); r.Task == nil || r.Task.JobID != id {
+		t.Errorf("sans média, le rendu interrompu reprend : %+v", r)
+	}
+}

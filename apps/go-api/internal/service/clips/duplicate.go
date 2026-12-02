@@ -10,6 +10,7 @@ import (
 	"log/slog"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/port"
 )
 
@@ -54,6 +55,59 @@ func (s *Service) settledByLibrary(ctx context.Context, cj domain.ClipJob, res *
 	v := s.adoptReady(ctx, cj, media)
 	res.Job = &v
 	return true
+}
+
+// verifyResumed dit à la bibliothèque de trancher pour chaque clip repris après un arrêt : le MP4 a pu être rangé avant que
+// le fichier de la file ne note le clip prêt. Un média présent clôt le clip prêt, sans nouveau rendu ; sans média, le
+// rendu interrompu reprend. Rend vrai tant qu'un clip repris n'a pas été tranché (bibliothèque illisible, journalisé) :
+// la file ne rend alors rien à l'aveugle.
+func (s *Service) verifyResumed(ctx context.Context) (pending bool) {
+	s.mu.Lock()
+	var todo []domain.ClipJob
+	for _, j := range s.jobs {
+		if j.verify {
+			todo = append(todo, j.ClipJob)
+		}
+	}
+	s.mu.Unlock()
+	for _, cj := range todo {
+		if s.deps.Media == nil {
+			s.settleResumed(ctx, cj, nil)
+			continue
+		}
+		media, found, err := s.deps.Media.Find(ctx, cj.TitleSlug, cj.MatchID, cj.MomentID, cj.XUID)
+		if err != nil {
+			slog.WarnContext(ctx, "clips: bibliothèque illisible, le clip repris attend", "id", cj.ID, "match_id", cj.MatchID, "err", err)
+			pending = true
+			continue
+		}
+		if !found {
+			s.settleResumed(ctx, cj, nil)
+			continue
+		}
+		s.settleResumed(ctx, cj, &media)
+	}
+	return pending
+}
+
+// settleResumed clôt la vérification d'un clip repris : sur le média trouvé, le clip est prêt ; sans média, il reste en
+// file. Un clip qui n'est plus en attente (annulé entre-temps) reste tel quel.
+func (s *Service) settleResumed(ctx context.Context, cj domain.ClipJob, media *port.ClipMediaResult) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	j, active := s.findLocked(cj.ID)
+	if j == nil || !active || !j.verify {
+		return
+	}
+	j.verify = false
+	if media == nil || j.State != domain.ClipStateQueued {
+		return
+	}
+	j.MediaID, j.MediaPath, j.SizeBytes = media.MediaID, media.FilePath, media.SizeBytes
+	s.finishLocked(ctx, j, domain.ClipStateReady, "")
+	observability.IncCounter(MetricDone)
+	slog.InfoContext(ctx, "clips: média du clip repris déjà dans la bibliothèque, aucun nouveau rendu", "id", cj.ID,
+		"match_id", cj.MatchID, "moment_id", cj.MomentID, "media_id", media.MediaID, "media_path", media.FilePath)
 }
 
 // adoptReady inscrit le clip comme prêt sur le média de la bibliothèque, en tête des terminés, sauf s'il l'est déjà sur
