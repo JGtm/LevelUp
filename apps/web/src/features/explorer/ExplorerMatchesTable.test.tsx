@@ -40,7 +40,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 import { renderWithProviders } from '@/test/render-utils'
 
 import { ExplorerMatchesTable } from './ExplorerMatchesTable'
-import { makeRow, makeRows, resetTitleAndWaypointPref } from './ExplorerMatchesTable.testutil'
+import { makeRow, makeRows, resetTitleAndWaypointPref } from './ExplorerMatchesTable.fixtures'
 
 beforeEach(resetTitleAndWaypointPref)
 afterEach(resetTitleAndWaypointPref)

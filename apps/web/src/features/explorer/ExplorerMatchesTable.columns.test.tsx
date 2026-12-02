@@ -37,7 +37,7 @@ import { renderWithProviders } from '@/test/render-utils'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
 import { ExplorerMatchesTable } from './ExplorerMatchesTable'
-import { makeRow, resetTitleAndWaypointPref, setTitleCaps } from './ExplorerMatchesTable.testutil'
+import { makeRow, resetTitleAndWaypointPref, setTitleCaps } from './ExplorerMatchesTable.fixtures'
 
 beforeEach(resetTitleAndWaypointPref)
 afterEach(resetTitleAndWaypointPref)
