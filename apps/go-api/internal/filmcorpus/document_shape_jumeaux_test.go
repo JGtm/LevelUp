@@ -18,6 +18,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -57,7 +58,15 @@ var cheminGoldenDeForme = filepath.Join("replay", "testdata", "document_shape.go
 func TestDocumentShapeTwinsAgree(t *testing.T) {
 	stocke := reflect.TypeFor[replay.ReplayDocument]()
 	servi := reflect.TypeFor[replaydoc.ReplayDocument]()
-	for _, pb := range testutil.ReplayServisSeulsIncoherents(inventaireServi(servi)) {
+	// Les listes datees valent pour les TROIS racines servies (le document, le calage du fond, les zones nommees) :
+	// une entree sur un champ du calage du fond (`MapBackground.Vue3DImage`) se retrouve dans leur inventaire.
+	champs, types := inventaireServi(servi)
+	for _, autre := range []reflect.Type{reflect.TypeFor[replaydoc.MapBackground](), reflect.TypeFor[replaydoc.MapCalloutsEntry]()} {
+		c, ty := inventaireServi(autre)
+		maps.Copy(champs, c)
+		maps.Copy(types, ty)
+	}
+	for _, pb := range testutil.ReplayServisSeulsIncoherents(champs, types) {
 		t.Error(pb)
 	}
 	if msg := ecartDesFormesJumelles(stocke, servi, exceptionsDeForme{

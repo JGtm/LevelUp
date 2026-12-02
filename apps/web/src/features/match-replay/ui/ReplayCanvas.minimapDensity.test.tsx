@@ -33,7 +33,7 @@ vi.mock('../scene3d/useReplay3dLayer', async (importOriginal) => {
     ...original,
     useReplay3dLayer: (...args: Parameters<typeof layer3d.useReplay3dLayer>) =>
       sceneOnScreen
-        ? { dimension: { available: true, value: '3d', onChange: () => {} }, stage: null, minimap: true, followedXuid: null, exportTarget: null }
+        ? { dimension: { available: true, value: '3d', onChange: () => {} }, stage: null, minimap: true, followedXuid: null, exportTarget: null, scene: { ready: false, handle: () => null } }
         : original.useReplay3dLayer(...args),
   }
 })

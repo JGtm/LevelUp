@@ -230,6 +230,16 @@ type ReplayService interface {
 	MapBackgroundReliefImageForMap(ctx context.Context, mapID string) ([]byte, string, error)
 	MapBackgroundReliefData(ctx context.Context, matchID string) ([]byte, error)
 	MapBackgroundReliefDataForMap(ctx context.Context, mapID string) ([]byte, error)
+	// MapBackgroundVue3DImage sert l'image « Vue 3D » de la carte du match : la carte vue de dessus par la scène 3D, au
+	// calage du fond (bureau seulement). ErrMapBackgroundNotAvailable quand le fond n'existe pas, que l'image n'a pas
+	// été produite, qu'elle est périmée (calage différent de celui du fond : le web retombe sur le Plan) ou que
+	// l'instance n'est pas un bureau.
+	MapBackgroundVue3DImage(ctx context.Context, matchID string) ([]byte, string, error)
+	// StoreMapBackgroundVue3D range l'image « Vue 3D » que la scène a rendue pour la carte du match, avec une copie du
+	// calage auquel elle l'a rendue. ErrMapBackgroundNotAvailable : pas de fond, ou instance sans la capacité ;
+	// ErrMapVue3DStale : le calage envoyé n'est plus celui du fond ; ErrMapVue3DInvalid : l'image n'en est pas une, ou
+	// n'a pas les dimensions du calage.
+	StoreMapBackgroundVue3D(ctx context.Context, matchID string, up MapVue3DUpload) error
 	// MapCallouts retourne les ZONES NOMMÉES officielles de la carte du match
 	// (polygones monde + libellés FR/EN, catalogue de référence versionné complété du
 	// catalogue généré au fil de l'eau). Retourne ErrMapCalloutsNotAvailable quand la
@@ -242,6 +252,31 @@ type ReplayService interface {
 	// le titre ne declare pas `film.spawn_forecast`.
 	SpawnForecast(ctx context.Context, matchID string) (replaydoc.SpawnForecast, error)
 }
+
+// MapVue3DUpload est ce que la page envoie pour ranger l'image « Vue 3D » d'une carte : l'image, son type MIME et le
+// calage auquel la scène l'a rendue (celui que le serveur lui avait servi pour le fond).
+type MapVue3DUpload struct {
+	Calibration MapVue3DCalibration
+	ContentType string
+	Data        []byte
+}
+
+// MapVue3DCalibration est le calage d'un fond tel que la page le connaît : l'origine monde du coin haut gauche, le
+// pas en unités du jeu par pixel et les dimensions de l'image. Comparé EXACTEMENT à celui du fond.
+type MapVue3DCalibration struct {
+	MetersPerPixel float64
+	OriginX        float64
+	OriginY        float64
+	WidthPx        int
+	HeightPx       int
+}
+
+// ErrMapVue3DStale : le calage envoyé avec l'image « Vue 3D » n'est plus celui du fond (le fond a été recuit entre le
+// moment où la page l'a lu et celui où elle envoie l'image). L'image n'est pas rangée.
+var ErrMapVue3DStale = errors.New("replay: calage de l'image Vue 3D différent de celui du fond")
+
+// ErrMapVue3DInvalid : le corps envoyé n'est pas une image PNG ou WebP, ou ses dimensions ne sont pas celles du calage.
+var ErrMapVue3DInvalid = errors.New("replay: image Vue 3D illisible ou aux mauvaises dimensions")
 
 // ErrMapBackgroundNotAvailable est renvoyé quand aucun fond de carte figé n'existe pour la
 // carte du match. C'est une ABSENCE NORMALE, pas une panne : toutes les cartes n'ont pas

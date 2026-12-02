@@ -213,6 +213,12 @@ export const queryKeys = {
     matchId: string,
     variante: MapBackgroundImageVariant = 'rendu',
   ) => ['match-replay-background-image', playerSlug, titleSlug, matchId, variante] as const,
+  // Les PRÉFIXES des deux clés ci-dessus, pour tous les matchs du joueur : l'image « Vue 3D » d'une carte, produite une
+  // fois, concerne le calage et l'image de chaque match joué sur cette carte (`useVue3dBackground`).
+  matchReplayBackgrounds: (playerSlug: string, titleSlug: string) =>
+    ['match-replay-background', playerSlug, titleSlug] as const,
+  matchReplayBackgroundImages: (playerSlug: string, titleSlug: string) =>
+    ['match-replay-background-image', playerSlug, titleSlug] as const,
   // LE RELIEF du fond (deux fichiers, deux clés) : les données (JSON : étages, sols, traits, 50 à 126 Ko
   // compressés) se chargent avec le calage, l'IMAGE des hauteurs seulement quand une commande s'en sert
   // (fond Relief, traits, coupe). Propres à la carte et figés entre deux cuissons, comme le fond ;

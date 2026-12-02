@@ -38,6 +38,16 @@ func mountReplay3D(r chi.Router, cfg *config.AppConfig, rt replay3DRoutes, opts 
 	handlers.NewReplay3DHandler(rt.control, rt.xuid, rt.newDoc, rt.supports).Mount(r.With(rt.participated), opts...)
 }
 
+// mountReplayVue3D monte le dépôt de l'image « Vue 3D » d'une carte (`PUT .../replay/background.vue3d`) sur le groupe du
+// rejeu, avec la garde de participation au match : bureau seulement (capacité UseGameInstall), l'hébergé n'a pas la
+// route.
+func mountReplayVue3D(r chi.Router, cfg *config.AppConfig, h *handlers.ReplayHandler, participated func(http.Handler) http.Handler) {
+	if !cfg.Capabilities.UseGameInstall {
+		return
+	}
+	h.MountVue3D(r.With(participated))
+}
+
 // mountDesktopReplay3D monte GET /desktop/replay-3d/state et POST /desktop/replay-3d/purge ; le cookie de la coquille
 // est exigé par le garde racine.
 func mountDesktopReplay3D(r chi.Router, cfg *config.AppConfig, control port.Replay3DControl, opts ...humacore.MountOption) {

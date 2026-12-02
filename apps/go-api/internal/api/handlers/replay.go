@@ -214,8 +214,8 @@ func (h *ReplayHandler) handleGetSpawnForecast(ctx context.Context, in *replayIn
 	return &spawnForecastOutput{Body: forecast}, nil
 }
 
-// handleGetBackgroundImage sert l'image du fond de carte, ou son image plan ou son relief avec
-// `?variante=plan` / `?variante=relief`.
+// handleGetBackgroundImage sert l'image du fond de carte, ou son image plan, son relief ou son image « Vue 3D » avec
+// `?variante=plan` / `?variante=relief` / `?variante=vue3d`.
 //
 // Route chi nue (cf. Mount) : la charge utile est binaire. Elle rend les mêmes 404 que le
 // calage, et pour les mêmes raisons — l'image et son calage vont toujours ensemble.
@@ -232,14 +232,22 @@ func (h *ReplayHandler) handleGetBackgroundImage(w http.ResponseWriter, r *http.
 		writeError(ctx, w, http.StatusBadRequest, "missing_match_id", "match_id est requis")
 		return
 	}
-	variante, ok := varianteFond(ctx, w, r)
+	variante, ok := varianteFondRejeu(ctx, w, r)
 	if !ok {
 		return
 	}
-	blob, contentType, err := imageDeFond(variante,
-		func() ([]byte, string, error) { return svc.MapBackgroundImage(ctx, matchID) },
-		func() ([]byte, string, error) { return svc.MapBackgroundPlanImage(ctx, matchID) },
-		func() ([]byte, string, error) { return svc.MapBackgroundReliefImage(ctx, matchID) })
+	cache := cacheFondDeCarte
+	var blob []byte
+	var contentType string
+	if variante == varianteVue3D {
+		cache = cacheVue3D
+		blob, contentType, err = svc.MapBackgroundVue3DImage(ctx, matchID)
+	} else {
+		blob, contentType, err = imageDeFond(variante,
+			func() ([]byte, string, error) { return svc.MapBackgroundImage(ctx, matchID) },
+			func() ([]byte, string, error) { return svc.MapBackgroundPlanImage(ctx, matchID) },
+			func() ([]byte, string, error) { return svc.MapBackgroundReliefImage(ctx, matchID) })
+	}
 	if errors.Is(err, port.ErrMapBackgroundNotAvailable) {
 		writeError(ctx, w, http.StatusNotFound, "map_background_not_available",
 			"aucun fond de carte pour ce match")
@@ -253,7 +261,7 @@ func (h *ReplayHandler) handleGetBackgroundImage(w http.ResponseWriter, r *http.
 	// (cache_http.go) : cf. plan étape 1, D7-D9. Le format (PNG ou WebP) est une propriété de
 	// la donnée, pas de cette route (D4) : le nom de la route reste `background.png` quel que
 	// soit le Content-Type réellement servi.
-	servirBlobAvecETag(w, r, blob, contentType, cacheFondDeCarte)
+	servirBlobAvecETag(w, r, blob, contentType, cache)
 }
 
 // handleGetBackgroundReliefData sert les données du relief du fond de carte (JSON de la cuisson,

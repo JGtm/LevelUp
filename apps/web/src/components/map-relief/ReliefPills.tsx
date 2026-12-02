@@ -37,7 +37,7 @@ export interface ReliefBackgroundPillProps {
 /** ReliefBackgroundPill — la pilule « Fond », dans l'ordre Plan, Rendu, Relief. */
 export function ReliefBackgroundPill({ text, options, selected, onSelect, meshPercent, testId }: ReliefBackgroundPillProps) {
   if (options.length === 0) return null
-  const label: Record<MapBackgroundVariant, string> = { plan: text.plan, rendu: text.render, relief: text.relief }
+  const label: Record<MapBackgroundVariant, string> = { plan: text.plan, rendu: text.render, relief: text.relief, vue3d: text.vue3d }
   const hint = meshPercent === null ? text.reliefHint : `${text.reliefHint} ${text.reliefMeshFmt(meshPercent)}`
   return (
     <span role="group" aria-label={text.backgroundLabel} className={PILULE} data-testid={testId}>

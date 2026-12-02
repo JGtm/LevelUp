@@ -32,6 +32,8 @@ var ReplayChampsServisSeuls = map[string]string{
 		"service/replay_dead_reads.go depuis le canal des sante du document stocke, qui n'est pas servi (preuve de mort du fil du rejeu).",
 	"ReplayDocument.ShieldCycles": "2026-11-22 : instants des bris et des recharges de bouclier de chaque joueur mesure, calcules a la requete " +
 		"par service/replay_shield_cycles.go depuis les pistes du document stocke avec analysis/shieldcycle (une seule definition).",
+	"MapBackground.Vue3DImage": "2026-12-02 : nom de l'image « Vue 3D » de la carte, rendue par la scene 3D du poste et rangee par le serveur du " +
+		"bureau (service/replay_map_background_vue3d.go) ; absent du sidecar de fond publie, et vide hors du bureau ou quand l'image est perimee.",
 }
 
 // BaliseServieDifferente : une balise JSON que le document servi ecrit autrement que le stocke, avec sa raison.

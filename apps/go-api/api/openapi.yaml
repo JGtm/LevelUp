@@ -3981,8 +3981,9 @@ paths:
             Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
             des composantes du maillage de navigation, mêmes dimensions et même calage que le
             fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
-            dimensions et même calage), qui va avec ses données `background.relief.json`. Toute
-            autre valeur est refusée.
+            dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+            l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; bureau seulement, absente
+            quand elle n'a pas été produite ou que le fond a changé depuis). Toute autre valeur est refusée.
           in: query
           name: variante
           required: false
@@ -3990,6 +3991,7 @@ paths:
             enum:
               - plan
               - relief
+              - vue3d
             type: string
       responses:
         "200":
@@ -3997,7 +3999,7 @@ paths:
         "400":
           description: Valeur de `variante` inconnue
         "404":
-          description: Aucun fond de carte figé pour la carte de ce match (ou, avec `variante`, aucun plan ni relief)
+          description: Aucun fond de carte figé pour la carte de ce match (ou, avec `variante`, aucun plan, relief ou image Vue 3D)
       summary: Sert l'image du fond de carte du rejeu 2D
       tags:
         - match-view
@@ -19565,6 +19567,8 @@ components:
         stats:
           $ref: '#/components/schemas/MapBackgroundStats'
         style:
+          type: string
+        vue3dImage:
           type: string
       required:
         - schemaVersion

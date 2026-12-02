@@ -1,6 +1,6 @@
 # ADR 0051 — 3D replay: how the contributor's scene is integrated
 
-Status: accepted (2026-11-30), first integration code (plan lot 1) written on the same date. Amended: 2026-11-30 (Tasks tab, 3D folder shared by two servers).
+Status: accepted (2026-11-30), first integration code (plan lot 1) written on the same date. Amended: 2026-11-30 (Tasks tab, 3D folder shared by two servers), 2026-12-02 (3D view, a fourth 2D background).
 Relates to: ADR 0043 (briques are published modules; the scene is not one), ADR 0045 (desktop shell and server
 sidecar), ADR 0044 (deployment profile, capabilities), ADR 0041 (module boundaries), ADR 0034 (the replay document the
 scene reads).
@@ -185,3 +185,36 @@ match is ready in Standard, LevelUp queues the other matches of the same map wit
   whole at each change) and the Tasks tab readable. One job at a time, none starts during a game, free-space guard: all
   unchanged. A background job is queued, and started, only when a Standard build still fits under the cache cap and the
   free-space guard: background work never evicts a map the player opened.
+
+## Amendment of 2026-12-02 — The map seen from above is a fourth 2D background, "3D view"
+
+Current state, short. The 2D replay offers a fourth background next to Plan, Render and Relief: the map alone seen from
+above by the 3D scene, with the game's materials. Desktop only.
+
+- **Where it comes from.** The scene renders it in the player's browser (`SceneHandle.renderTopDownImage`: an
+  orthographic camera straight down whose rectangle is exactly the published calibration of the map's background, same
+  origin, same step, same pixel size), cut by the heights of the walkable floors of the map's relief (`floors.min`,
+  `floors.max`). Nothing renders on the server: it has no graphics card and no installed game.
+- **When it is made.** The first time a map is opened in 3D, once the scene has loaded the map, in the background, at
+  rest: never during an export, a recording or playback, and once per map and calibration per session (`useVue3dBackground`,
+  rule in `vue3dBackgroundLogic`). The page then sends the image to the desktop server and reads the background's
+  calibration again, which now announces it (`vue3dImage`).
+- **Where it is stored.** `PUT /players/{slug}/matches/{id}/replay/background.vue3d`, mounted only under the deployment
+  capability `UseGameInstall` (read on `/bootstrap` as `can_use_game_install`, never from the profile). The body is the
+  image (PNG or WebP, 24 MiB at most); the page sends the calibration it rendered with, which must equal the background's
+  exactly (409 otherwise), and the server checks that the body decodes as the declared type at the calibration's size
+  (422 otherwise). The image and a copy of the calibration go to `<Data>/titles/{title}/map_vue3d/` (`PathResolver.MapVue3DDir`):
+  never in the published backgrounds tree (ADR 0049 D-6 would take a `.json` there for a sidecar) and never in the repository.
+  It is served by `background.png?variante=vue3d` on the replay route only (the Tactical route refuses the variant),
+  revalidated at each read since it is rewritten under the same address.
+- **A stale background is an absent background (ADR 0049 D-15).** At every read the stored calibration is compared with
+  the published sidecar's. Different, unreadable, unknown version or missing image: the route answers as for an absent
+  background, `vue3dImage` leaves the served calibration, the 2D falls back on the Plan, and the next opening of the map in
+  3D makes the image again. A recooked background that moves its origin or size therefore retires the image by itself.
+- **The 2D.** "3D view" joins the choice of backgrounds only when the served calibration announces the image. It is laid
+  like the Render (same calibration, same opacity mask of the floor cut, ADR 0049 D-3), has no lines and no relief of its own,
+  and is the last of the choices. The other 2D views (Tactical, "Ground occupation") never offer it and lay the Plan in
+  its place when it is the retained preference.
+- **No game element is distributed (D-8 unchanged).** The image is built on the player's machine from the player's own
+  installation and stays there; it is not published, not copied to the repository and not served by the hosted server. Publishing
+  such images (a Tactical or hosted use) would be a separate decision, since it contradicts D-8 to the letter.

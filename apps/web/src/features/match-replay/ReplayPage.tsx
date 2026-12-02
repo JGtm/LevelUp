@@ -24,7 +24,7 @@ import { useReplayModel } from '@/features/match-replay/model/useReplayModel'
 import { baseImageVariant, resolveBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import { useBackgroundStyle } from '@/features/match-replay/settings/useBackgroundStyle'
 import { useOpenInDimension } from '@/features/match-replay/settings/useReplayDimension'
-import { buildMapBackgroundLayer, hasRelief } from '@/features/match-replay/hooks/mapBackgroundLayerLogic'
+import { buildMapBackgroundLayer, hasRelief, hasVue3d } from '@/features/match-replay/hooks/mapBackgroundLayerLogic'
 import { useFeedZones } from '@/features/match-replay/hooks/useFeedZones'
 import { useReplayAntagonists } from '@/features/match-replay/hooks/useReplayAntagonists'
 import { useCardRowLayout } from '@/features/match-replay/hooks/useCardRowLayout'
@@ -139,7 +139,13 @@ export function ReplayPage() {
   // cette liste : il se charge et se dessine dans le canvas (`useReplayRelief`), et la page ne charge alors
   // que l'image de base (le plan s'il existe), posée en attendant le relief ou à sa place s'il échoue.
   const [backgroundStyle] = useBackgroundStyle()
-  const voulu = resolveBackgroundVariant(backgroundStyle, background?.planImage, { available: hasRelief(background), failed: false })
+  // La VUE 3D n'est offerte que si le calage servi l'annonce (bureau, image produite et fraîche) : elle se charge alors comme le rendu.
+  const voulu = resolveBackgroundVariant(
+    backgroundStyle,
+    background?.planImage,
+    { available: hasRelief(background), failed: false },
+    hasVue3d(background),
+  )
   const demandee = baseImageVariant(voulu, background?.planImage)
   // La variante RÉELLEMENT chargée (repli sur le rendu si le plan échoue) dit quel fond de base le relief module.
   const { image: mapImage, variante } = useReplayMapImage(playerSlug, matchId, !!background, demandee)

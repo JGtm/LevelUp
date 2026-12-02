@@ -24,6 +24,11 @@ export interface MapBackgroundInputs {
   planVariante: MapBackgroundImageVariant
 }
 
+/** Le calage servi annonce-t-il l'image « Vue 3D » ? Le serveur ne l'annonce que sur le bureau, produite et au calage du fond. */
+export function hasVue3d(background: Pick<ReplayMapBackground, 'vue3dImage'> | undefined): boolean {
+  return !!background?.vue3dImage
+}
+
 /** Le sidecar annonce-t-il un relief ? Il faut les deux fichiers : l'image des hauteurs et ses données. */
 export function hasRelief(background: Pick<ReplayMapBackground, 'reliefImage' | 'reliefData'> | undefined): boolean {
   return !!background?.reliefImage && !!background.reliefData
@@ -48,6 +53,7 @@ export function buildMapBackgroundLayer(inputs: MapBackgroundInputs): ReplayMapB
     variante,
     planAvailable: !!background.planImage,
     reliefAvailable: hasRelief(background),
+    vue3dAvailable: hasVue3d(background),
     zonesClip: zonesClipOf(background, planImage, planVariante),
   }
 }
