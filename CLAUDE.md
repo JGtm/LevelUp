@@ -104,6 +104,7 @@ Tous les chemins passent par `PathResolver` (`internal/domain/title/registry.go`
 | Enrichissements joueur | `data/titles/{slug}/players/{gamertag}/stats.duckdb` |
 | Aliases Xbox globaux | `data/global/xbox_aliases.duckdb` |
 | Archive des films (chunks zstd-3/brut/zlib + manifestes) | `PathResolver.FilmArchiveDir()` : `film_chunks/{short8}/` et `film_manifests/` (réglage `film_archive_dir`, défaut `data/cache`) ; recompression et déplacement = commandes de l'utilisateur (`levelup film recompress`, `film archive-move`), jamais automatiques |
+| Images « Vue 3D » des cartes (bureau seulement ; image rendue par la scène + copie du calage, fond périmé = fond absent, ADR 0051) | `PathResolver.MapVue3DDir(slug)` : `data/titles/{slug}/map_vue3d/` ; jamais dans l'arbre des fonds publiés ni dans le dépôt |
 | Tokens auth (source unique) | `data/auth/watcher_tokens/{xuid}.json` |
 | Comptes utilisateurs (rôle, mot de passe, xuid lié) | `data/auth/users.json` |
 | Groupes / escouades | `data/auth/groups.json` |
