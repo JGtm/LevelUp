@@ -31,6 +31,12 @@ import { audioTrackUsable, canExportAudio, canExportVideo, videoEncoderConfig } 
 /** L'attribut que la scène pose sur la racine du document : `loading:<phase>`, `ready`, `error`, `error:stalled:<phase>`. */
 const SCENE_STATE_ATTRIBUTE = 'data-it3d-scene-load'
 
+/**
+ * Ce que la scène compose elle-même dans chaque image du clip : son radar et son affichage (bouclier, arme, munitions,
+ * chrono, score, fil des éliminations). Un clip ressemble au jeu ; LevelUp, lui, n'ajoute aucun calque.
+ */
+export const CLIP_SCENE_OVERLAYS = { minimap: true, hud: true } as const
+
 /** Le délai de l'attente de la scène : le chargement d'une carte lourde à froid peut prendre plusieurs minutes. */
 const SCENE_TIMEOUT_MS = 180_000
 const SCENE_POLL_MS = 250
@@ -168,6 +174,7 @@ export async function runClipRender(o: ClipRunOptions, io: ClipRunIo, deps: Clip
       camera: 'fp',
       pov,
       sound: { track: () => source.soundTrack?.(), volume: source.soundVolume, name: REPLAY_TEXT[source.locale].exportTrackMix },
+      overlays: CLIP_SCENE_OVERLAYS,
       signal: o.signal,
       onProgress: (done, total) => io.status({ kind: 'rendering', done, total }),
       decorate: deps.compose(scene, request.size),
