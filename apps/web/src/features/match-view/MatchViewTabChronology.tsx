@@ -84,7 +84,7 @@ export function MatchViewTabChronology({
     /* §1 — Déroulé du match (lecture chronologique) */
     <DetailSection title={t.sectionFlow}>
       {/* Faits marquants | Frags cumulés */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[180px_1fr]">
+      <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-[180px_1fr]">
         <MatchImpactBadgesBar
           badges={impactBadges}
           scoreboard={scoreboard}
@@ -165,7 +165,7 @@ export function MatchViewTabChronology({
       />
 
       {/* Dominance | Cadence des frags */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
         <MatchTugOfWarChart
           bins={tugOfWar}
           events={highlightEvents}

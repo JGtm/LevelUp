@@ -251,9 +251,7 @@ export function MatchSummaryCardsSection({
     <div className="space-y-2">
       {/* Répartition fluide : auto-fit + minmax(1fr) → les cartes RÉELLEMENT
           rendues se partagent équitablement la largeur, sans trous quand des
-          cartes sont masquées (H5 : pas de MMR/Résistance). Remplace la grille fixe
-          xl:grid-cols-8 qui laissait
-          des colonnes vides à droite. */}
+          cartes sont masquées (H5 : pas de MMR/Résistance). */}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
       {providesTeamMmr && (
         <MatchVsStatCard

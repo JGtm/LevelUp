@@ -233,6 +233,15 @@ describe('MatchFoldedBar — la barre repliée', () => {
     expect(within(region).getByTestId('match-header-dominance-badge')).toBeInTheDocument()
   })
 
+  it('le rang reste affiché à toute largeur : aucune classe ne le masque', () => {
+    renderWithClient(bar(true))
+    const region = screen.getByTestId('match-folded-bar')
+    const rang = screen.getByText('CSR 1452', { exact: false })
+    for (let noeud: HTMLElement | null = rang; noeud && noeud !== region; noeud = noeud.parentElement) {
+      expect(noeud.className, noeud.tagName).not.toMatch(/(^|\s)hidden(\s|$)/)
+    }
+  })
+
   it('navigation et boutons gardent leur nom ; la navigation passe par le hook partagé', () => {
     renderWithClient(bar(true))
     fireEvent.click(screen.getByRole('button', { name: 'Match suivant' }))

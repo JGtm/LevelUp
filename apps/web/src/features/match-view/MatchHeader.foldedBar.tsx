@@ -189,7 +189,7 @@ export function MatchFoldedBar({ header, rank, matchId, playerSlug, matchTitle, 
                 {showsLeadShare(leadShare) && <BarLeadShare header={header} locale={locale} />}
               </div>
               {rank.rating_type !== 'none' && (
-                <div className="hidden xl:flex">
+                <div className="flex">
                   <RankCell rank={rank} locale={locale} compact />
                 </div>
               )}
