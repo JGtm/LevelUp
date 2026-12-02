@@ -70,6 +70,7 @@ func TestNextTask_Attentes(t *testing.T) {
 		{"régénération des rejeux", func(e *env, on bool) { e.regen.Store(on) }, domain.ClipWaitReplayRegen},
 		{"synchronisation", func(e *env, on bool) { e.syncing.Store(on) }, domain.ClipWaitSync},
 		{"préparation 3D", func(e *env, on bool) { e.prep3d.Store(on) }, domain.ClipWaitPreparation3D},
+		{"scène 3D qui démarre", func(e *env, on bool) { e.starting.Store(on) }, domain.ClipWaitScene3DStarting},
 	}
 	for _, c := range cases {
 		t.Run(c.nom, func(t *testing.T) {

@@ -10,7 +10,7 @@
 export type ClipJobState = 'queued' | 'paused' | 'running' | 'ready' | 'failed' | 'cancelled'
 
 /** Ce qui retient la file : la partie en cours d'abord, puis les rejeux, la synchronisation, la préparation 3D, la place. */
-export type ClipPauseReason = 'game' | 'replay_regen' | 'sync' | 'preparation_3d' | 'low_disk'
+export type ClipPauseReason = 'game' | 'replay_regen' | 'sync' | 'preparation_3d' | 'scene_3d_starting' | 'low_disk'
 
 /** Un clip de la file. */
 export interface ClipJobView {

@@ -1480,12 +1480,9 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 	if bootSvc != nil {
 		supports3D := titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D)
 		bootSvc.WithReplay3DOffer(func(titleSlug string) bool { return reg.Replay3D().Opened() && supports3D(titleSlug) })
-		// Le rendu de clips est offert quand la scene est ouverte et que le titre courant produit des temps forts ;
-		// la capacite de profil RenderClips (bureau) s'y ajoute dans le bootstrap.
-		bootSvc.WithClipsOffer(func(titleSlug string) bool {
-			desc := titleRegistry.Get(titleSlug)
-			return reg.Replay3D().Opened() && desc != nil && desc.HasCapability(titlePkg.CapHighlights)
-		})
+		// Le rendu de clips est offert d'après la configuration (rejeu 3D actif, titre à temps forts), pas d'après l'ouverture
+		// de la scène : voir ServiceRegistry.ClipsOffered. La capacité de profil RenderClips (bureau) s'y ajoute dans le bootstrap.
+		bootSvc.WithClipsOffer(func(titleSlug string) bool { return reg.ClipsOffered(titleRegistry.Get(titleSlug)) })
 	}
 
 	// V72-27 : câble le résolveur de libellé de rang (une langue à la fois) consommé par les

@@ -24,13 +24,15 @@ const (
 
 // Causes qui retiennent la file (`ClipQueueBlock.Reason`, `ClipJobView.PauseReason`), de la plus prioritaire à la
 // moins prioritaire : la partie en cours prend la carte graphique, puis les rejeux 2D, la synchronisation et la
-// préparation 3D passent avant les clips (ordre : rejeux, préparation 3D, clips).
+// préparation 3D passent avant les clips (ordre : rejeux, préparation 3D, clips). La scène 3D qui démarre est la dernière :
+// elle ne dure que les secondes de l'ouverture, au lancement du serveur.
 const (
-	ClipWaitGame          = "game"
-	ClipWaitReplayRegen   = "replay_regen"
-	ClipWaitSync          = "sync"
-	ClipWaitPreparation3D = "preparation_3d"
-	ClipWaitLowDisk       = "low_disk"
+	ClipWaitGame            = "game"
+	ClipWaitReplayRegen     = "replay_regen"
+	ClipWaitSync            = "sync"
+	ClipWaitPreparation3D   = "preparation_3d"
+	ClipWaitScene3DStarting = "scene_3d_starting"
+	ClipWaitLowDisk         = "low_disk"
 )
 
 // Raisons d'un échec (`ClipJob.Reason`) : elles fixent le texte que le web affiche, jamais la cause brute.
@@ -132,7 +134,7 @@ type ClipJobView struct {
 
 // ClipQueueBlock : ce qui retient la file en ce moment ; vide quand rien ne la retient.
 type ClipQueueBlock struct {
-	Reason  string `json:"reason" enum:",game,replay_regen,sync,preparation_3d,low_disk" doc:"Cause qui retient la file ; vide quand rien ne la retient."`
+	Reason  string `json:"reason" enum:",game,replay_regen,sync,preparation_3d,scene_3d_starting,low_disk" doc:"Cause qui retient la file ; vide quand rien ne la retient."`
 	Message string `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand rien ne retient la file."`
 }
 
@@ -214,7 +216,7 @@ type ClipNextResponse struct {
 	Task *ClipTask `json:"task,omitempty" doc:"Le clip à rendre ; absent quand il n'y a rien à rendre maintenant."`
 	// Wait : la cause quand aucune tâche n'est donnée : une cause de ClipWait*, `busy` (un rendu est déjà en cours)
 	// ou `idle` (la file est vide).
-	Wait    string `json:"wait,omitempty" enum:"game,replay_regen,sync,preparation_3d,low_disk,busy,idle" doc:"Pourquoi aucune tâche n'est donnée."`
+	Wait    string `json:"wait,omitempty" enum:"game,replay_regen,sync,preparation_3d,scene_3d_starting,low_disk,busy,idle" doc:"Pourquoi aucune tâche n'est donnée."`
 	Message string `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand la file est simplement vide."`
 	// RetryAfterS : le délai conseillé avant de redemander.
 	RetryAfterS int `json:"retry_after_s" doc:"Délai conseillé avant de redemander une tâche, en secondes."`

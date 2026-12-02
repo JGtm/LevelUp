@@ -12,12 +12,14 @@ import (
 	detector "levelup/go-api/internal/analysis/highlights"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/replayartifact"
 	"levelup/go-api/internal/service/clips"
 	"levelup/go-api/internal/service/highlights"
+	"levelup/go-api/internal/service/replay3d"
 )
 
 const (
@@ -143,5 +145,37 @@ func TestBindClips_RelieEtReprend(t *testing.T) {
 	}
 	if st.ClipCount != 0 || st.UsedBytes != 0 || st.WarnBytes != domain.ClipDefaultWarnBytes {
 		t.Errorf("dépôt vide : %+v", st)
+	}
+}
+
+// L'offre de rendu de clips se décide sur la configuration : le rejeu 3D est actif dans les réglages et le titre produit
+// des temps forts. La scène n'est pas ouverte : l'application lit le bootstrap dès son lancement, des secondes avant
+// qu'elle le soit, et ne le relit pas.
+func TestClipsOffered_SurLaConfigurationAvantLOuvertureDeLaScene(t *testing.T) {
+	titreAvecTempsForts := &title.TitleDescriptor{Slug: clipsTestTitle, Capabilities: []title.Capability{title.CapHighlights}}
+	titreSans := &title.TitleDescriptor{Slug: "autre"}
+	reglage := domain.Replay3DSettings{State: domain.Replay3DStateActive, Deploy: "/jeu"}
+	svc := replay3d.New(replay3d.Config{
+		Capable:  true,
+		Settings: func() (domain.Replay3DSettings, error) { return reglage, nil },
+		DataDir:  func() string { return "/3d" },
+	})
+	reg := &ServiceRegistry{replay3D: svc}
+
+	if svc.Opened() {
+		t.Fatal("pré-requis : la scène n'est pas ouverte")
+	}
+	if !reg.ClipsOffered(titreAvecTempsForts) {
+		t.Error("rejeu 3D actif et titre à temps forts : le rendu est offert, scène ouverte ou non")
+	}
+	if reg.ClipsOffered(titreSans) || reg.ClipsOffered(nil) {
+		t.Error("un titre sans temps forts n'offre pas de clips")
+	}
+	reglage = domain.Replay3DSettings{State: domain.Replay3DStateRefused}
+	if reg.ClipsOffered(titreAvecTempsForts) {
+		t.Error("le rejeu 3D coupé dans les réglages retire l'offre, comme can_view_replay_3d")
+	}
+	if (&ServiceRegistry{}).ClipsOffered(titreAvecTempsForts) {
+		t.Error("sans service de scène, rien n'est offert")
 	}
 }

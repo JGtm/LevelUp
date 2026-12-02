@@ -218,7 +218,8 @@ type DeploymentCapabilities struct {
 	// RenderClips : le serveur peut rendre des clips des temps forts depuis le rejeu 3D (file de `service/clips`, page de
 	// rendu du bureau, MP4 rangé dans la bibliothèque des médias). Bureau seulement : il faut la carte graphique, le jeu
 	// installé et la scène 3D de l'utilisateur. C'est une capacité de PROFIL ; l'offre finale à l'interface
-	// (`can_render_clips`) y ajoute la scène 3D ouverte et un titre qui produit des temps forts, lus à chaque bootstrap.
+	// (`can_render_clips`) y ajoute le réglage « Rejeu 3D » actif et un titre qui produit des temps forts, lus à chaque bootstrap ;
+	// la scène 3D qui n'est pas encore ouverte au lancement est une attente de la file, pas une absence de capacité.
 	RenderClips bool
 	// CompactPassesAtStartup : au démarrage, après les migrations et avant l'ouverture des bases partagées
 	// (le processus en est alors l'écrivain unique), le serveur compacte les passes de décodage supersédées

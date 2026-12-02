@@ -28,7 +28,7 @@ const (
 const maxFailureDetail = 500
 
 // blockReason lit ce qui retient la file maintenant, dans l'ordre de priorité : la partie, les rejeux, la
-// synchronisation, la préparation 3D. Vide : rien ne la retient.
+// synchronisation, la préparation 3D, l'ouverture de la scène 3D. Vide : rien ne la retient.
 func (s *Service) blockReason() string {
 	d := s.deps
 	switch {
@@ -40,6 +40,8 @@ func (s *Service) blockReason() string {
 		return domain.ClipWaitSync
 	case d.Preparation3DBusy != nil && d.Preparation3DBusy():
 		return domain.ClipWaitPreparation3D
+	case d.Scene3DStarting != nil && d.Scene3DStarting():
+		return domain.ClipWaitScene3DStarting
 	}
 	return ""
 }

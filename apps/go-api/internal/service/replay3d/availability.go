@@ -5,6 +5,8 @@ package replay3d
 // tout quand aucune scène n'est ouverte.
 
 import (
+	"log/slog"
+
 	"levelup/go-api/internal/port"
 )
 
@@ -34,4 +36,29 @@ func (s *Service) Availability(titleSlug string) port.Replay3DAvailability {
 		}
 	}
 	return port.NewReplay3DAvailability(ready)
+}
+
+// Enabled dit si le rejeu 3D est utilisable d'après la CONFIGURATION seule : le profil offre l'installation du jeu et le
+// réglage « Rejeu 3D » est actif avec une installation désignée. La scène n'a pas à être ouverte : elle l'est quelques
+// secondes après le démarrage du serveur, alors que l'application lit ses capacités dès son lancement. Le réglage est
+// relu à chaque appel, il se change à chaud ; un réglage illisible vaut faux, journalisé.
+func (s *Service) Enabled() bool {
+	if !s.cfg.Capable {
+		return false
+	}
+	st, err := s.cfg.Settings()
+	if err != nil {
+		slog.Warn("replay3d: réglage illisible, le rejeu 3D est tenu pour inactif", "err", err)
+		return false
+	}
+	_, want := s.wanted(st)
+	return want
+}
+
+// Starting dit que la scène voulue n'est pas encore ouverte parce que le démarrage du serveur ne l'a pas encore
+// tentée : [Service.Enabled] est vrai, [Service.Start] n'a pas fini et aucune scène n'est tenue. Faux dès que
+// l'ouverture a abouti, et aussi quand elle a échoué : une scène qui ne s'ouvre pas ne se prépare plus, ce qui dépend
+// d'elle échoue au lieu d'attendre sans fin.
+func (s *Service) Starting() bool {
+	return !s.started.Load() && s.current() == nil && s.Enabled()
 }
