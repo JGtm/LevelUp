@@ -1,16 +1,16 @@
 /**
- * standardPage — LA BOÎTE BORNÉE ET CENTRÉE DU CADRE STANDARD, posée à l'identique sur son en-tête et sur son
- * corps : même largeur maximale, mêmes marges latérales, donc les deux bords tombent l'un sur l'autre.
- * Le Cinéma n'en lit rien.
+ * standardPage — LA BOÎTE DU CADRE STANDARD, posée à l'identique sur son en-tête et sur son corps : même
+ * marge latérale, donc les deux bords tombent l'un sur l'autre. Elle prend toute la largeur que la coquille
+ * donne à la page (gabarit « pleine » de la route) : aucune largeur maximale, aucun centrage. Le Cinéma n'en
+ * lit rien.
  */
 import type { CSSProperties } from 'react'
 
-import { BOITE_PAGE_STANDARD_MAX_PX, COTES_PAGE_STANDARD } from '../../model/cotesStandard'
+import { COTES_PAGE_STANDARD } from '../../model/cotesStandard'
 
-/** `w-full` + `mx-auto` : pleine largeur jusqu'au plafond, puis centrée. */
-export const STANDARD_PAGE_CLASS = 'mx-auto w-full'
+/** `w-full` : toute la largeur de la coquille. */
+export const STANDARD_PAGE_CLASS = 'w-full'
 
 export const STANDARD_PAGE_STYLE: CSSProperties = Object.freeze({
-  maxWidth: BOITE_PAGE_STANDARD_MAX_PX,
   paddingInline: COTES_PAGE_STANDARD.margeLateralePx,
 })

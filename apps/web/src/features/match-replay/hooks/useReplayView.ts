@@ -51,15 +51,15 @@ import { useExportLayout } from '../export/exportLayoutStore'
  * Le PLANCHER est le seuil sous lequel une carte vue du dessus cesse d'etre lisible. En dessous,
  * on laisse la page defiler : le defilement a alors quelque chose a montrer.
  *
- * Le PLAFOND DUR n'est PAS le plafond utile — il ne borne que la memoire des quatre calques
- * statiques cuits hors ecran, dont la taille croit avec la surface. Le plafond qui compte est
- * calcule PAR CARTE par `usefulHeight` : au-dela, un pixel de hauteur de plus n'agrandit plus la
- * carte, il ajoute une bande vide (cf. `replayLogic.usefulHeight`).
+ * AUCUN PLAFOND FIXE : la hauteur offerte est celle que la fenetre laisse, et seule la hauteur utile
+ * de la carte la borne, PAR CARTE, par `usefulHeight` : au-dela, un pixel de hauteur de plus
+ * n'agrandit plus la carte, il ajoute une bande vide (cf. `replayLogic.usefulHeight`). La memoire des
+ * quatre calques statiques cuits hors ecran croit avec la surface, que la largeur porte autant que la
+ * hauteur : un plafond de hauteur seul ne la borne pas, et une grande fenetre doit donner une grande carte.
  *
  * Le DEFAUT est la hauteur servie avant toute mesure, le temps d'un rendu.
  */
 export const CANVAS_HEIGHT_MIN = 360
-export const CANVAS_HEIGHT_CEILING = 720
 export const CANVAS_HEIGHT_DEFAULT = 480
 export const CANVAS_PAD = 24
 

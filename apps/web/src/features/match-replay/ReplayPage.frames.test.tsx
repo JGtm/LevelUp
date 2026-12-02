@@ -29,7 +29,7 @@ import { requestExportLayout } from './export/exportLayoutStore'
 import { REPLAY_TEXT } from './i18n/i18n'
 import { COTES_BANDEAU_SCORE } from './model/cotesBandeauScore'
 import { COTES_ENTETE_SCORE } from './model/cotesEnteteScore'
-import { BOITE_PAGE_STANDARD_MAX_PX, COTES_PAGE_STANDARD } from './model/cotesStandard'
+import { COTES_COLONNE_STANDARD, COTES_PAGE_STANDARD } from './model/cotesStandard'
 import type { ReplayFrame } from './model/replayFrame'
 import {
   goToFrame,
@@ -409,13 +409,26 @@ describe('ReplayPage : l’en-tête du Standard en trois cellules', () => {
   })
 })
 
-describe('ReplayPage : la page bornée et centrée du Standard', () => {
-  it('l’en-tête et le corps du Standard portent la même largeur maximale, marges comprises', async () => {
+describe('ReplayPage : la page du Standard suit la largeur de la coquille', () => {
+  it('l’en-tête et le corps du Standard n’ont aucune largeur maximale et gardent la même marge latérale', async () => {
     const { container } = await mountReplayPage()
-    const box = `${BOITE_PAGE_STANDARD_MAX_PX}px`
-    expect(container.querySelector<HTMLElement>('[data-replay-body="standard"]')?.style.maxWidth).toBe(box)
-    expect(container.querySelector<HTMLElement>('[data-replay-header="standard"]')?.style.maxWidth).toBe(box)
-    expect(BOITE_PAGE_STANDARD_MAX_PX).toBe(COTES_PAGE_STANDARD.contenuMaxPx + 2 * COTES_PAGE_STANDARD.margeLateralePx)
+    for (const boite of [
+      container.querySelector<HTMLElement>('[data-replay-body="standard"]'),
+      container.querySelector<HTMLElement>('[data-replay-header="standard"]'),
+    ]) {
+      expect(boite).not.toBeNull()
+      expect(boite?.style.maxWidth).toBe('')
+      expect(boite?.style.paddingInline).toBe(`${COTES_PAGE_STANDARD.margeLateralePx}px`)
+      expect(boite?.classList.contains('w-full')).toBe(true)
+    }
+  })
+
+  it('la colonne des équipes et du fil garde 360 px : la carte prend tout le reste', async () => {
+    const { container } = await mountReplayPage()
+    expect(COTES_COLONNE_STANDARD.largeurPx).toBe(360)
+    const grille = container.querySelector<HTMLElement>('[data-replay-grid="standard"]')
+    expect(grille?.style.getPropertyValue('--replay-colonne-standard')).toBe('360px')
+    expect(grille?.className).toContain('xl:grid-cols-[minmax(0,1fr)_var(--replay-colonne-standard)]')
   })
 
   it('le Cinéma prend la largeur du corps : aucune largeur maximale posée', async () => {

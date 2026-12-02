@@ -5,8 +5,9 @@
  *
  * 1. QUE LE TERRAIN GRANDIT. C'était la demande explicite du 2026-09-02 : sur un grand écran,
  *    une carte servie à 480 px gaspille de la résolution qu'on a déjà téléchargée (les fonds
- *    de carte pèsent jusqu'à 1,4 Mio). Un test échoue si l'offre replafonne à l'ancienne
- *    constante.
+ *    de carte pèsent jusqu'à 1,4 Mio). Aucun plafond de hauteur : l'offre suit la fenêtre, quelle
+ *    que soit sa hauteur : un grand écran donne une grande carte. Un test échoue si un plafond
+ *    revient.
  *    (L'export, lui, ne suit plus la toile du tout depuis le 2026-09-16 : il sort au format
  *    choisi, cf. `export/exportFormats.test.ts`.)
  * 2. LE PLANCHER, sous lequel on laisse la page défiler plutôt que rendre une carte illisible.
@@ -22,11 +23,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 
-import {
-  CANVAS_HEIGHT_CEILING,
-  CANVAS_HEIGHT_DEFAULT,
-  CANVAS_HEIGHT_MIN,
-} from './useReplayView'
+import { CANVAS_HEIGHT_DEFAULT, CANVAS_HEIGHT_MIN } from './useReplayView'
 import { FOLD_ATTR, FOLD_MS, FOLD_OPEN_ATTR } from './useFoldPresence'
 import {
   fitCanvasHeight,
@@ -38,9 +35,10 @@ import {
 } from './useReplayViewport'
 
 describe('fitCanvasHeight — quantifier, puis borner', () => {
-  it('laisse le terrain DÉPASSER l ancienne constante quand l écran le permet', () => {
-    expect(fitCanvasHeight(10_000)).toBe(CANVAS_HEIGHT_CEILING)
-    expect(CANVAS_HEIGHT_CEILING).toBeGreaterThan(CANVAS_HEIGHT_DEFAULT)
+  it('laisse le terrain DÉPASSER l ancienne constante quand l écran le permet, sans plafond', () => {
+    expect(fitCanvasHeight(10_000)).toBe(10_000)
+    expect(fitCanvasHeight(1_032)).toBe(1_032)
+    expect(fitCanvasHeight(1_032)).toBeGreaterThan(720)
   })
 
   it('ne descend JAMAIS sous le plancher, si petit que soit l écran', () => {
@@ -124,6 +122,11 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+/** La hauteur offerte par une fenêtre de `fenetre` px de haut, une fois le haut du conteneur, le chrome et la marge basse retirés. */
+function offerte(fenetre: number): number {
+  return fitCanvasHeight(fenetre - TOP - CHROME - VIEWPORT_BOTTOM_MARGIN)
+}
+
 /** Monte le hook et tient la hauteur peinte à jour, comme le ferait le rendu. */
 function renderViewport() {
   const ref = { current: host as HTMLElement | null }
@@ -142,11 +145,18 @@ describe('useReplayViewport', () => {
 
   // LA DEMANDE DU 2026-09-02, TENUE PAR UN TEST : sur un grand écran, le terrain doit dépasser
   // l'ancienne constante — sinon on gaspille une résolution déjà téléchargée.
-  it('sur un grand écran, il offre PLUS que l ancienne hauteur fixe', () => {
+  it('sur un grand écran, il offre PLUS que l ancienne hauteur fixe : tout ce que la fenêtre laisse', () => {
     window.innerHeight = 1200
     const { result } = renderViewport()
     expect(result.current.freeHeight).toBeGreaterThan(CANVAS_HEIGHT_DEFAULT)
-    expect(result.current.freeHeight).toBe(CANVAS_HEIGHT_CEILING)
+    expect(result.current.freeHeight).toBe(offerte(1200))
+  })
+
+  it('sur une fenêtre de 1 440 px de haut, il dépasse 720 px : aucun plafond ne borne la carte', () => {
+    window.innerHeight = 1440
+    const { result } = renderViewport()
+    expect(result.current.freeHeight).toBe(offerte(1440))
+    expect(result.current.freeHeight).toBeGreaterThan(720)
   })
 
   it('sur un écran contraint, le terrain rétrécit à ce qui reste', () => {
@@ -168,7 +178,7 @@ describe('useReplayViewport', () => {
   it('suit un rétrécissement VERTICAL de la fenêtre, que l observateur ne voit pas', () => {
     window.innerHeight = 1200
     const { result } = renderViewport()
-    expect(result.current.freeHeight).toBe(CANVAS_HEIGHT_CEILING)
+    expect(result.current.freeHeight).toBe(offerte(1200))
 
     act(() => {
       window.innerHeight = 800
@@ -192,12 +202,12 @@ describe('useReplayViewport', () => {
         vi.advanceTimersByTime(VIEWPORT_SETTLE_MS - 10)
       }
     })
-    expect(result.current.freeHeight).toBe(CANVAS_HEIGHT_CEILING)
+    expect(result.current.freeHeight).toBe(offerte(1200))
 
     act(() => {
       vi.advanceTimersByTime(VIEWPORT_SETTLE_MS)
     })
-    expect(result.current.freeHeight).toBeLessThan(CANVAS_HEIGHT_CEILING)
+    expect(result.current.freeHeight).toBeLessThan(offerte(1200))
   })
 
   // LA BOUCLE QUI DOIT S ARRÊTER : ajuster la hauteur change la taille du conteneur, donc
@@ -206,7 +216,7 @@ describe('useReplayViewport', () => {
     window.innerHeight = 800
     const { result } = renderViewport()
     const settled = result.current.freeHeight
-    expect(settled).toBeLessThan(CANVAS_HEIGHT_CEILING)
+    expect(settled).toBeLessThan(offerte(1200))
 
     act(() => {
       observed?.()
