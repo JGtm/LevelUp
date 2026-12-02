@@ -37,8 +37,9 @@ type ClipQueue interface {
 	Progress(ctx context.Context, jobID, claim string, progress float64) (domain.ClipProgressResponse, error)
 	// Fail déclare l'échec du rendu (code de domain.ClipFailCodeRender ; detail pour le journal seulement).
 	Fail(ctx context.Context, jobID, claim, code, detail string) error
-	// Receive reçoit le MP4 du clip en flux, le range dans la bibliothèque et clôt le clip.
-	Receive(ctx context.Context, jobID, claim string, body io.Reader) (domain.ClipReceivedResponse, error)
+	// Receive reçoit le MP4 du clip en flux, le range dans la bibliothèque et clôt le clip. Rien n'est rendu en retour : la
+	// page de rendu n'a besoin que du succès, et l'état du clip (prêt, chemin du média) se lit par State.
+	Receive(ctx context.Context, jobID, claim string, body io.Reader) error
 }
 
 // ClipMedia : ce qu'il faut savoir d'un clip pour le ranger comme média.

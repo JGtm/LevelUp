@@ -61,13 +61,13 @@ func (f *fakeClipQueue) Fail(_ context.Context, id, claim, code, detail string) 
 	f.failed = domain.ClipFailRequest{Claim: claim, Code: code, Detail: detail}
 	return f.err
 }
-func (f *fakeClipQueue) Receive(_ context.Context, id, claim string, body io.Reader) (domain.ClipReceivedResponse, error) {
+func (f *fakeClipQueue) Receive(_ context.Context, id, claim string, body io.Reader) error {
 	f.recvJob, f.recvClaim = id, claim
 	if f.recvErr != nil {
-		return domain.ClipReceivedResponse{}, f.recvErr
+		return f.recvErr
 	}
 	f.received, _ = io.ReadAll(body)
-	return domain.ClipReceivedResponse{JobID: id, MediaPath: "JoueurA/LevelUp clips/x.mp4", SizeBytes: int64(len(f.received)), Created: true}, nil
+	return nil
 }
 
 func clipsRouter(q port.ClipQueue) http.Handler {
@@ -175,8 +175,7 @@ func TestDesktopClips_PutVideo(t *testing.T) {
 	q := &fakeClipQueue{}
 	mp4 := append([]byte{0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'}, "contenu"...)
 	w := clipsDo(clipsRouter(q), http.MethodPut, "/desktop/clips/render/abc/video?claim=tok", "video/mp4", bytes.NewReader(mp4))
-	var res domain.ClipReceivedResponse
-	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &res) != nil || !res.Created || res.MediaPath == "" {
+	if w.Code != http.StatusNoContent || w.Body.Len() != 0 {
 		t.Fatalf("PUT = %d %s", w.Code, w.Body.String())
 	}
 	if q.recvJob != "abc" || q.recvClaim != "tok" || !bytes.Equal(q.received, mp4) {
@@ -184,7 +183,7 @@ func TestDesktopClips_PutVideo(t *testing.T) {
 	}
 	// Le type est celui du fichier, paramètres admis.
 	w = clipsDo(clipsRouter(q), http.MethodPut, "/desktop/clips/render/abc/video?claim=tok", "video/mp4; codecs=avc1", bytes.NewReader(mp4))
-	if w.Code != http.StatusOK {
+	if w.Code != http.StatusNoContent {
 		t.Errorf("PUT avec paramètre = %d", w.Code)
 	}
 }

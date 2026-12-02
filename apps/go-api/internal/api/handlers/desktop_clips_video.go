@@ -38,7 +38,7 @@ func (h *DesktopClipsHandler) MountVideo(r chi.Router) {
 	r.Put(clipsRenderVideoRoute, h.PutVideo)
 }
 
-// PutVideo reçoit le MP4 d'un clip. 200 avec le média rangé ; 404 clip inconnu ; 409 prise perdue ; 413 trop volumineux ;
+// PutVideo reçoit le MP4 d'un clip. 204 sans corps une fois le média rangé ; 404 clip inconnu ; 409 prise perdue ; 413 trop volumineux ;
 // 415 type refusé (annoncé ou contenu) ; 503 file non reliée.
 func (h *DesktopClipsHandler) PutVideo(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -55,12 +55,12 @@ func (h *DesktopClipsHandler) PutVideo(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, domain.ClipMaxBytes+clipBodySlack)
 
-	res, err := h.queue.Receive(ctx, chi.URLParam(r, "job_id"), r.URL.Query().Get(clipClaimParam), r.Body)
+	err := h.queue.Receive(ctx, chi.URLParam(r, "job_id"), r.URL.Query().Get(clipClaimParam), r.Body)
 	if err != nil {
 		refuseClipVideo(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, res)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // refuseClipVideo écrit le refus du dépôt : la cause va au journal, le client reçoit un code.

@@ -251,14 +251,6 @@ type ClipSettingsRequest struct {
 	WarnBytes int64 `json:"warn_bytes" minimum:"1" doc:"Nouveau seuil d'avertissement du total occupé par les clips, en octets."`
 }
 
-// ClipReceivedResponse : la réponse du dépôt du MP4 d'un clip.
-type ClipReceivedResponse struct {
-	JobID     string `json:"job_id"`
-	MediaPath string `json:"media_path" doc:"Chemin du clip dans la bibliothèque des médias."`
-	SizeBytes int64  `json:"size_bytes"`
-	Created   bool   `json:"created" doc:"Faux quand un média de même contenu existait déjà : aucun doublon n'est créé."`
-}
-
 // Erreurs de la file des clips ; leur identité fixe le code d'API que les handlers rendent.
 var (
 	// ErrClipUnavailable : la file n'est pas reliée à ce serveur.

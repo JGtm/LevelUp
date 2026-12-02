@@ -46,9 +46,9 @@ func (q *clipsMountQueue) Fail(context.Context, string, string, string, string) 
 	q.calls++
 	return nil
 }
-func (q *clipsMountQueue) Receive(_ context.Context, id, _ string, _ io.Reader) (domain.ClipReceivedResponse, error) {
+func (q *clipsMountQueue) Receive(context.Context, string, string, io.Reader) error {
 	q.calls++
-	return domain.ClipReceivedResponse{JobID: id, MediaPath: "x"}, nil
+	return nil
 }
 
 func clipsMountRouter(renderClips bool, q port.ClipQueue) http.Handler {

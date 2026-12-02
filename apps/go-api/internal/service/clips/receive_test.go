@@ -39,12 +39,11 @@ func TestReceive_RangeLeClipEtLeCloture(t *testing.T) {
 	a := e.request(testMatch1, testMoment).Job.ID
 	task := e.next().Task
 
-	res, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("contenu du clip")))
-	if err != nil {
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("contenu du clip"))); err != nil {
 		t.Fatalf("Receive: %v", err)
 	}
-	if !res.Created || res.MediaPath == "" || res.SizeBytes != int64(len(mp4("contenu du clip"))) {
-		t.Errorf("réponse = %+v", res)
+	if e.media.ingested != 1 {
+		t.Errorf("%d médias créés, attendu 1", e.media.ingested)
 	}
 	req := e.media.lastReq
 	if req.MatchID != testMatch1 || req.MomentID != testMoment || req.XUID != testXUID || req.PlayerSlug != testPlayer || req.TitleSlug != testTitle {
@@ -54,7 +53,7 @@ func TestReceive_RangeLeClipEtLeCloture(t *testing.T) {
 		t.Errorf("nom = %q", req.Stem)
 	}
 	j := e.state().Jobs[0]
-	if j.State != domain.ClipStateReady || e.mediaPathOf(j.ID) != res.MediaPath || j.FinishedAt == nil {
+	if j.State != domain.ClipStateReady || e.mediaPathOf(j.ID) == "" || j.FinishedAt == nil {
 		t.Errorf("clip = %+v, attendu prêt", j)
 	}
 	if stored != 1 {
@@ -71,20 +70,18 @@ func TestReceive_MemeContenuUnSeulMedia(t *testing.T) {
 	a := e.request(testMatch1, "bb11").Job.ID
 	b := e.request(testMatch1, "bb12").Job.ID
 	first := e.next().Task
-	r1, err := e.svc.Receive(context.Background(), a, first.Claim, bytes.NewReader(mp4("identique")))
-	if err != nil || !r1.Created {
-		t.Fatalf("premier envoi = %+v, %v", r1, err)
+	if err := e.svc.Receive(context.Background(), a, first.Claim, bytes.NewReader(mp4("identique"))); err != nil {
+		t.Fatalf("premier envoi: %v", err)
 	}
 	second := e.next().Task
 	if second == nil || second.JobID != b {
 		t.Fatalf("second = %+v", second)
 	}
-	r2, err := e.svc.Receive(context.Background(), b, second.Claim, bytes.NewReader(mp4("identique")))
-	if err != nil {
+	if err := e.svc.Receive(context.Background(), b, second.Claim, bytes.NewReader(mp4("identique"))); err != nil {
 		t.Fatal(err)
 	}
-	if r2.Created || r2.MediaPath != r1.MediaPath {
-		t.Errorf("second envoi = %+v, attendu le média existant %s sans création", r2, r1.MediaPath)
+	if p1, p2 := e.mediaPathOf(a), e.mediaPathOf(b); p1 == "" || p2 != p1 {
+		t.Errorf("second envoi : média %q, attendu le média existant %q sans création", p2, p1)
 	}
 	if e.media.ingested != 1 {
 		t.Errorf("%d médias créés, attendu 1", e.media.ingested)
@@ -101,7 +98,7 @@ func TestReceive_TaillePlafonnee(t *testing.T) {
 	task := e.next().Task
 
 	big := mp4(strings.Repeat("x", 2000))
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(big)); !errors.Is(err, domain.ErrClipTooLarge) {
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(big)); !errors.Is(err, domain.ErrClipTooLarge) {
 		t.Fatalf("err = %v, attendu ErrClipTooLarge", err)
 	}
 	if left := restants(t, e); len(left) != 0 {
@@ -115,7 +112,7 @@ func TestReceive_TaillePlafonnee(t *testing.T) {
 	}
 	// Pile au plafond : accepté.
 	exact := mp4(strings.Repeat("x", 1024-len(mp4(""))))
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(exact)); err != nil {
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(exact)); err != nil {
 		t.Errorf("un fichier au plafond exact doit passer : %v", err)
 	}
 }
@@ -132,7 +129,7 @@ func TestReceive_TypeRefuse(t *testing.T) {
 			e := newEnv(t)
 			a := e.request(testMatch1, testMoment).Job.ID
 			task := e.next().Task
-			if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(body)); !errors.Is(err, domain.ErrClipBadType) {
+			if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(body)); !errors.Is(err, domain.ErrClipBadType) {
 				t.Fatalf("err = %v, attendu ErrClipBadType", err)
 			}
 			if left := restants(t, e); len(left) != 0 {
@@ -150,16 +147,16 @@ func TestReceive_PrisePerdue(t *testing.T) {
 	e := newEnv(t)
 	a := e.request(testMatch1, testMoment).Job.ID
 	task := e.next().Task
-	if _, err := e.svc.Receive(context.Background(), a, "autre-prise", bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipClaimLost) {
+	if err := e.svc.Receive(context.Background(), a, "autre-prise", bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipClaimLost) {
 		t.Errorf("prise étrangère : err = %v", err)
 	}
-	if _, err := e.svc.Receive(context.Background(), "inconnu", task.Claim, bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipNotFound) {
+	if err := e.svc.Receive(context.Background(), "inconnu", task.Claim, bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipNotFound) {
 		t.Errorf("clip inconnu : err = %v", err)
 	}
 	if _, err := e.svc.Cancel(context.Background(), a); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipClaimLost) {
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipClaimLost) {
 		t.Errorf("clip annulé : err = %v", err)
 	}
 	if left := restants(t, e); len(left) != 0 {
@@ -174,7 +171,7 @@ func TestReceive_EchecDeRangement(t *testing.T) {
 	e.media.failWith = errors.New("shared_social verrouillée")
 	a := e.request(testMatch1, testMoment).Job.ID
 	task := e.next().Task
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); err == nil {
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); err == nil {
 		t.Fatal("l'échec de rangement doit remonter")
 	}
 	if left := restants(t, e); len(left) != 0 {
@@ -188,7 +185,7 @@ func TestReceive_EchecDeRangement(t *testing.T) {
 		t.Errorf("le clip en échec ne repart pas en rendu : %+v", r)
 	}
 	e.media.failWith = nil
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipClaimLost) {
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipClaimLost) {
 		t.Errorf("la prise d'un clip en échec est perdue : err = %v", err)
 	}
 	if again := e.request(testMatch1, testMoment); !again.Created {
@@ -216,7 +213,7 @@ func TestReceive_RangementLentNEstPasReprisParLaSurveillance(t *testing.T) {
 	e.media.entered, e.media.gate = make(chan struct{}), make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
-		_, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("rangement lent")))
+		err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("rangement lent")))
 		done <- err
 	}()
 	<-e.media.entered
@@ -236,7 +233,7 @@ func TestReceive_RangementLentNEstPasReprisParLaSurveillance(t *testing.T) {
 		t.Errorf("aucune page ne reprend le clip en réception : %+v", r)
 	}
 	// Un second envoi de la même prise pendant la réception est refusé : il n'y a qu'une réception à la fois.
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("second"))); !errors.Is(err, domain.ErrClipClaimLost) {
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("second"))); !errors.Is(err, domain.ErrClipClaimLost) {
 		t.Errorf("second envoi : err = %v, attendu ErrClipClaimLost", err)
 	}
 
@@ -256,7 +253,7 @@ func TestReceive_LeDrapeauEstRetireApresUnEnvoiRefuse(t *testing.T) {
 	a := e.request(testMatch1, testMoment).Job.ID
 	task := e.next().Task
 	e.advance(90 * time.Second)
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader([]byte("pas un mp4 du tout"))); !errors.Is(err, domain.ErrClipBadType) {
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader([]byte("pas un mp4 du tout"))); !errors.Is(err, domain.ErrClipBadType) {
 		t.Fatalf("err = %v, attendu ErrClipBadType", err)
 	}
 	e.advance(90 * time.Second) // 3 min depuis la prise, 90 s depuis la fin de la réception

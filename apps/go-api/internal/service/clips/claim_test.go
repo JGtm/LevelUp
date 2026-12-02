@@ -50,7 +50,7 @@ func TestNextTask_UnRenduALaFoisDansLOrdre(t *testing.T) {
 	if first == nil || first.JobID != a {
 		t.Fatalf("premier = %+v", first)
 	}
-	if _, err := e.svc.Receive(context.Background(), a, first.Claim, strings.NewReader(string(mp4("a")))); err != nil {
+	if err := e.svc.Receive(context.Background(), a, first.Claim, strings.NewReader(string(mp4("a")))); err != nil {
 		t.Fatal(err)
 	}
 	if second := e.next().Task; second == nil || second.JobID != b {

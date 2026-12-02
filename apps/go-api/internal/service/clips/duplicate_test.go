@@ -10,19 +10,19 @@ import (
 	"levelup/go-api/internal/domain"
 )
 
-// render demande un moment, le fait rendre et recevoir : le clip est prêt et son média est dans la bibliothèque.
-func (e *env) render(matchID, momentID string) domain.ClipReceivedResponse {
+// render demande un moment, le fait rendre et recevoir : le clip est prêt et son média est dans la bibliothèque. Rend
+// l'identifiant du clip.
+func (e *env) render(matchID, momentID string) string {
 	e.t.Helper()
 	id := e.request(matchID, momentID).Job.ID
 	task := e.next().Task
 	if task == nil || task.JobID != id {
 		e.t.Fatalf("tâche = %+v, attendu le clip %s", task, id)
 	}
-	res, err := e.svc.Receive(context.Background(), id, task.Claim, bytes.NewReader(mp4("clip "+momentID)))
-	if err != nil {
+	if err := e.svc.Receive(context.Background(), id, task.Claim, bytes.NewReader(mp4("clip "+momentID))); err != nil {
 		e.t.Fatalf("Receive: %v", err)
 	}
-	return res
+	return id
 }
 
 // Les clips prêts ne sortent jamais de la file : l'interface lit leur état « prêt », et un clip présent dans la Galerie
@@ -31,17 +31,18 @@ func (e *env) render(matchID, momentID string) domain.ClipReceivedResponse {
 func TestRequest_ClipsPretsJamaisElagues(t *testing.T) {
 	e := newEnv(t)
 	const total = 250
-	first := e.render(testMatch1, fmt.Sprintf("%016x", 1))
+	firstID := e.render(testMatch1, fmt.Sprintf("%016x", 1))
 	for i := 2; i <= total; i++ {
 		e.render(testMatch1, fmt.Sprintf("%016x", i))
 	}
+	firstPath := e.mediaPathOf(firstID)
 	ready := 0
 	var firstSeen bool
 	for _, j := range e.state().Jobs {
 		if j.State == domain.ClipStateReady {
 			ready++
 		}
-		if e.mediaPathOf(j.ID) == first.MediaPath {
+		if e.mediaPathOf(j.ID) == firstPath {
 			firstSeen = true
 		}
 	}
@@ -49,8 +50,8 @@ func TestRequest_ClipsPretsJamaisElagues(t *testing.T) {
 		t.Fatalf("%d clips prêts dans la file (le premier y est : %v), attendu %d", ready, firstSeen, total)
 	}
 	again := e.request(testMatch1, fmt.Sprintf("%016x", 1))
-	if again.Created || again.Job == nil || again.Job.State != domain.ClipStateReady || e.mediaPathOf(again.Job.ID) != first.MediaPath {
-		t.Fatalf("redemande = %+v, attendu un doublon prêt sur %s", again, first.MediaPath)
+	if again.Created || again.Job == nil || again.Job.State != domain.ClipStateReady || e.mediaPathOf(again.Job.ID) != firstPath {
+		t.Fatalf("redemande = %+v, attendu un doublon prêt sur %s", again, firstPath)
 	}
 	if e.media.ingested != total {
 		t.Errorf("%d médias créés, attendu %d", e.media.ingested, total)
@@ -63,7 +64,7 @@ func TestFinish_SeulsLesEchecsEtAnnulationsAnciensSortent(t *testing.T) {
 	e := newEnv(t)
 	readyID := e.request(testMatch1, fmt.Sprintf("%016x", 1)).Job.ID
 	task := e.next().Task
-	if _, err := e.svc.Receive(context.Background(), readyID, task.Claim, bytes.NewReader(mp4("prêt"))); err != nil {
+	if err := e.svc.Receive(context.Background(), readyID, task.Claim, bytes.NewReader(mp4("prêt"))); err != nil {
 		t.Fatal(err)
 	}
 	var oldestCancelled, newestCancelled string

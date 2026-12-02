@@ -56,21 +56,21 @@ func (s *Service) endReceive(jobID string) {
 }
 
 // Receive reçoit le MP4 du clip, le range dans la bibliothèque et clôt le clip.
-func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Reader) (domain.ClipReceivedResponse, error) {
+func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Reader) error {
 	if err := s.requireBound(); err != nil {
-		return domain.ClipReceivedResponse{}, err
+		return err
 	}
 	if s.deps.Media == nil || s.deps.TempDir == nil {
-		return domain.ClipReceivedResponse{}, domain.ErrClipUnavailable
+		return domain.ErrClipUnavailable
 	}
 	cj, err := s.claimedJob(jobID, claim)
 	if err != nil {
-		return domain.ClipReceivedResponse{}, err
+		return err
 	}
 	defer s.endReceive(jobID)
 	tmp, size, err := s.stage(ctx, cj, body)
 	if err != nil {
-		return domain.ClipReceivedResponse{}, err
+		return err
 	}
 	res, err := s.deps.Media.Ingest(ctx, port.ClipMedia{
 		TitleSlug: cj.TitleSlug, PlayerSlug: cj.PlayerSlug, MatchID: cj.MatchID, MomentID: cj.MomentID, XUID: cj.XUID,
@@ -80,7 +80,7 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 		removeStaged(ctx, tmp)
 		slog.ErrorContext(ctx, "clips: clip non rangé dans la bibliothèque", "id", jobID, "match_id", cj.MatchID, "err", err)
 		s.markStoreFailed(ctx, jobID, claim)
-		return domain.ClipReceivedResponse{}, fmt.Errorf("rangement du clip: %w", err)
+		return fmt.Errorf("rangement du clip: %w", err)
 	}
 	s.markReady(ctx, jobID, res)
 	if s.deps.MediaStored != nil {
@@ -88,7 +88,7 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 	}
 	slog.InfoContext(ctx, "clips: clip prêt", "id", jobID, "match_id", cj.MatchID, "moment_id", cj.MomentID,
 		"media_id", res.MediaID, "media_path", res.FilePath, "size_bytes", size, "created", res.Created)
-	return domain.ClipReceivedResponse{JobID: jobID, MediaPath: res.FilePath, SizeBytes: res.SizeBytes, Created: res.Created}, nil
+	return nil
 }
 
 // stage écrit le corps dans un fichier temporaire du dossier des médias du joueur. Plafond [domain.ClipMaxBytes] et
