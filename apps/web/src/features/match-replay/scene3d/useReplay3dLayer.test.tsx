@@ -11,6 +11,7 @@ import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 
 import type { Replay3dPreparation } from './useReplay3dPreparation'
 import type { PageAction } from './scene3dAction'
+import { setClipRenderMode } from '../export/clipRenderBridge'
 import { useReplay3dLayer, type Replay3dLayerInput } from './useReplay3dLayer'
 
 const dimension = vi.hoisted(() => ({ value: { available: true, value: '3d' as '2d' | '3d', onChange: () => {} } }))
@@ -70,6 +71,14 @@ describe('useReplay3dLayer', () => {
     expect(host?.document).toBe(DOC)
     expect(host?.action).toMatchObject({ shotFx: [] })
     expect(result.current.minimap).toBe(true)
+  })
+
+  it('en rendu de clip : la scène garde son radar et son fil, LevelUp n’affiche pas sa mini-carte', () => {
+    act(() => setClipRenderMode(true))
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    expect(result.current.stage?.host).toMatchObject({ minimap: true, killFeed: true })
+    expect(result.current.minimap).toBe(false)
+    act(() => setClipRenderMode(false))
   })
 
   it('donne à la mini-carte le joueur que la scène suit : la caméra de la page d’abord, sinon le point de vue', () => {

@@ -31,6 +31,7 @@ import type { HiddenPlayers, PlayerFocus } from '../model/playerPanelLogic'
 import type { ReplayWindowBounds } from '../model/replayWindow'
 import { setDimensionOpening, useDimensionOpening } from '../settings/dimensionOpening'
 import { useReplayDimension, type ReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
+import { useClipRenderMode } from '../export/clipRenderBridge'
 import { sceneActionOf, type PageAction } from './scene3dAction'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
 import type { SceneQuality, StageView } from './scene3dStageLogic'
@@ -132,6 +133,8 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const quality: SceneQuality = highReady && (chosenQuality === 'high' || !standardReady) ? 'high' : 'standard'
   const view: SceneView3d = top ? 'top' : '3d'
   const served = prep.document
+  // UN CLIP RESSEMBLE AU JEU : la scène garde son radar et son fil, LevelUp n'en ajoute aucun (`ClipRenderHost`).
+  const clip = useClipRenderMode()
   const sceneAction = useMemo(() => (served ? sceneActionOf(action, served) : null), [action, served])
   const host = useMemo<SceneHost | null>(
     () =>
@@ -139,10 +142,10 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
         ? {
             serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
             cameraMode: mode, view, quality, locale, action: sceneAction, playWindow,
-            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: false, killFeed: false,
+            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: clip, killFeed: clip,
           }
         : null,
-    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists],
+    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists, clip],
   )
 
   const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view
@@ -160,7 +163,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
       quality: { chosen: chosenQuality, choose: setChosenQuality, standardReady },
       loadFailed, onError, onHandle,
     },
-    minimap: onScreen,
+    minimap: onScreen && !clip,
     followedXuid,
     exportTarget,
   }

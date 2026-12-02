@@ -12,7 +12,7 @@
  */
 import { useEffect, type ReactNode } from 'react'
 
-import { currentClipRenderSource } from './clipRenderBridge'
+import { currentClipRenderSource, setClipRenderMode } from './clipRenderBridge'
 import {
   publishClipOutcome,
   publishClipStatus,
@@ -71,6 +71,12 @@ export function ClipRenderHost({ parsed, blocked, stage }: ClipRenderHostProps) 
     )
     return () => controller.abort()
   }, [request, blocked, parsed])
+
+  // Tant que la page de rendu est montée, la scène garde son radar et son fil, et LevelUp n'ajoute aucun calque.
+  useEffect(() => {
+    setClipRenderMode(true)
+    return () => setClipRenderMode(false)
+  }, [])
 
   // L'objet du fichier ne vit que le temps de la page.
   useEffect(

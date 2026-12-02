@@ -64,3 +64,26 @@ export function usePublishClipRenderSource(source: ClipRenderSource | null): voi
     return () => publishClipRenderSource(null)
   }, [source])
 }
+
+let clipMode = false
+const modeListeners = new Set<() => void>()
+
+function subscribeMode(fn: () => void): () => void {
+  modeListeners.add(fn)
+  return () => modeListeners.delete(fn)
+}
+
+/**
+ * Pose le mode rendu de clip : la scène garde alors SON radar et SON fil des éliminations (un clip ressemble au jeu), et
+ * la page n'affiche aucun calque de LevelUp (ni sa mini-carte 2D ni son fil). Posé par `ClipRenderHost` tant qu'il est monté.
+ */
+export function setClipRenderMode(on: boolean): void {
+  if (clipMode === on) return
+  clipMode = on
+  for (const fn of modeListeners) fn()
+}
+
+/** La page rend-elle un clip ? Lue par la couche 3D pour régler l'hôte de la scène. */
+export function useClipRenderMode(): boolean {
+  return useSyncExternalStore(subscribeMode, () => clipMode, () => false)
+}

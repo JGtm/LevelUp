@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   currentClipRenderSource,
   publishClipRenderSource,
+  setClipRenderMode,
+  useClipRenderMode,
   useClipRenderSource,
   usePublishClipRenderSource,
   type ClipRenderSource,
@@ -17,7 +19,10 @@ function source(tag: string): ClipRenderSource {
   return { doc: { tag } as never, locale: 'fr', scene3d: null, soundVolume: 0.7, pause: vi.fn() }
 }
 
-afterEach(() => publishClipRenderSource(null))
+afterEach(() => {
+  publishClipRenderSource(null)
+  setClipRenderMode(false)
+})
 
 describe('clipRenderBridge', () => {
   it('ne publie rien avant qu’une toile soit montée', () => {
@@ -49,5 +54,14 @@ describe('clipRenderBridge', () => {
     expect(currentClipRenderSource()).toBe(a)
     rerender({ s: b })
     expect(currentClipRenderSource()).toBe(b)
+  })
+
+  it('le mode rendu de clip se lit et se lève', () => {
+    const reader = renderHook(() => useClipRenderMode())
+    expect(reader.result.current).toBe(false)
+    act(() => setClipRenderMode(true))
+    expect(reader.result.current).toBe(true)
+    act(() => setClipRenderMode(false))
+    expect(reader.result.current).toBe(false)
   })
 })
