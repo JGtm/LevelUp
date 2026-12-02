@@ -5888,6 +5888,8 @@ export interface components {
             can_read_local_data: boolean;
             /** @description Régénération des rejeux en retard sur la version de l'application, sur demande (file de fond, un film à la fois). */
             can_regenerate_replays: boolean;
+            /** @description Rendu de clips des temps forts : bureau, rejeu 3D actif et titre avec temps forts. Branche la section « Clips » de Médias et « Créer le clip ». */
+            can_render_clips: boolean;
             /** @description Rapport de diagnostic (archive de journaux et d'état, sans secret) à joindre à un signalement. */
             can_report_diagnostic: boolean;
             can_reset_media_index: boolean;
@@ -10781,6 +10783,11 @@ export interface components {
             /** Format: date-time */
             match_start_time?: string;
             mode_name?: string;
+            /**
+             * @description Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l'utilisateur.
+             * @enum {string}
+             */
+            origin?: "replay_3d_clip";
             owner_gamertag?: string;
             section: string;
             thumbnail_path?: string;
