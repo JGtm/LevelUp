@@ -61,7 +61,7 @@ async () => {
 
   async function mesurer(win, doc) {
     const main = doc.querySelector('main') || doc.body
-    const box = doc.querySelector('.app-shell-width') || main
+    const box = doc.querySelector('.gabarit-boite') || doc.querySelector('.app-shell-width') || main
     const r = (el) => el.getBoundingClientRect()
     const out = { url: win.location.pathname.replace(P, ''), bureau: !!win.__patch && !doc.querySelector('header nav a[href*="explorer"]') , contenu: Math.round(r(box).width), main: Math.round(r(main).width) }
     const grids = []
@@ -102,13 +102,13 @@ async () => {
       const bg = win.getComputedStyle(el).backgroundImage
       const m = bg && bg.match(/url\("?([^")]+)"?\)/)
       const b = r(el)
-      if (!m || b.width < 300) continue
+      if (!m || b.width < 300 || win.getComputedStyle(el).filter.includes('blur')) continue
       const n = await nat(m[1])
       if (n) imgs.push(`${m[1].split('/').pop().slice(0, 40)}|${Math.round(b.width)}x${Math.round(b.height)}|${n[0]}x${n[1]}|${Math.round(Math.max(b.width / n[0], b.height / n[1]) * 100)}%`)
     }
     for (const el of main.querySelectorAll('img')) {
       const b = r(el)
-      if (b.width < 300 || !el.naturalWidth) continue
+      if (b.width < 300 || !el.naturalWidth || win.getComputedStyle(el).filter.includes('blur') || (el.parentElement && win.getComputedStyle(el.parentElement).filter.includes('blur'))) continue
       imgs.push(`${el.src.split('/').pop().slice(0, 40)}|${Math.round(b.width)}x${Math.round(b.height)}|${el.naturalWidth}x${el.naturalHeight}|${Math.round(Math.max(b.width / el.naturalWidth, b.height / el.naturalHeight) * 100)}%`)
     }
     out.images = imgs

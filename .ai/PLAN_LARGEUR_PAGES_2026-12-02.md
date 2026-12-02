@@ -152,6 +152,16 @@ sur les sections qu'il contredit.
   Les `<img object-cover>` de la liste E.1 sont tenus par les tests de leurs composants.
 - **D-21 — Routes non listées** : `groups.tsx`, `players/$.tsx`, `admin/*` et toute route future sont en Tableau de
   bord (défaut).
+- **D-22 — Marge de la Pleine largeur (pilote, 2026-12-02, après le lot B).** Avec la marge commune, le plan de
+  la Tactique au bureau à 1 366 px perdait 10 px de côté (348 → 338). Les pages à canevas passent d'abord : en
+  Pleine largeur, la coquille n'ajoute de marge qu'au-delà de 40 px de marge totale
+  (`max(0px, clamp(24px, 3.5cqi, 80px) - 40px)`). Mesuré : côtés inchangés à 1 366 px.
+- **D-23 — Plus de plafond de hauteur pour la carte (pilote, 2026-12-02).** Le lot B a retiré le plafond fixe de
+  720 px (`CANVAS_HEIGHT_CEILING`, présenté comme garde-fou de mémoire des calques). Mesuré par le pilote sur le
+  Rejeu en lecture, à 2 560 × 1 440 et une densité de 1,75 : toile de 3 598 × 1 806 px ; 60 images/s sur deux
+  passages, 50 images/s (p95 50 ms) sur un troisième, machine chargée ; ancienne version, même fenêtre :
+  1 467 × 1 260 px, 60 images/s. Pas de nouveau plafond sans mesure qui le justifie (pas de sur-correction) ;
+  la fluidité du Rejeu sur grand écran entre dans les vérifications à l'écran du user.
 
 ## 4. Pistes, ordre et modèles
 
@@ -210,31 +220,41 @@ script de mesure est corrigé.
 
 ### Lot B — Rejeu et Tactique (piste P1)
 
-- [ ] B.1 Cadre Standard du Rejeu : le contenu n'est plus plafonné à 1 200 px ; la colonne équipes et
+- [x] B.1 Cadre Standard du Rejeu : le contenu n'est plus plafonné à 1 200 px ; la colonne équipes et
   fil garde 360 px ; la carte prend le reste, bornée par la hauteur. Mettre à jour
   `ReplayPage.frames.test.tsx:415-418` et le commentaire de `cotesStandard.ts`.
-- [ ] B.2 Cadre Cinéma : vérifier qu'il prend toute la largeur du corps sous le gabarit Pleine largeur (aucun
+- [x] B.2 Cadre Cinéma : vérifier qu'il prend toute la largeur du corps sous le gabarit Pleine largeur (aucun
   changement attendu).
-- [ ] B.3 Tactique : le corps et le plan suivent la largeur du conteneur ; la colonne de zone garde sa largeur.
+- [x] B.3 Tactique : le corps et le plan suivent la largeur du conteneur ; la colonne de zone garde sa largeur.
   Le plein cadre existant est inchangé.
 
 Gate : `npx vitest run src/features/match-replay src/features/tactical --maxWorkers=2` ; mesure du pilote :
-à 2 560 px, carte et plan > 1 200 px de côté ; à 1 366 px, côtés au moins égaux aux témoins avant.
+à 2 560 px, carte et plan > 1 200 px de côté ; à 1 366 px, côtés au moins égaux aux témoins avant (critère
+remplacé par celui de la section 1 et de D-15 : +30 %).
+**Passé le 2026-12-02** (commit `65d9252e4e`, marge D-22 `696c528626`) : 535 fichiers et 7 516 tests verts rejoués
+par le pilote sur la branche intégrée ; six témoins du moteur de la toile régénérés (le banc offre 752 px de haut
+au lieu du plafond de 720). Mesures du pilote (côté utile, avant → après) : Rejeu site 360 → 360, 672 → 672,
+720 → 1 032 (+43 %) ; bureau 424 → 424, 720 → 736, 720 → 1 096 (+52 %). Tactique site 360 → 360, 377 → 624,
+435 → 984 (+126 %) ; bureau 348 → 348, 435 → 536, 435 → 898 (+106 %). Fluidité : D-23.
 
 ### Lot C — Tableaux de matchs (piste P2)
 
-- [ ] C.1 Vérifier sur pièces que les tableaux de la section 2 et les cinq ajoutés en section 3 (faits corrigés)
+- [x] C.1 Vérifier sur pièces que les tableaux de la section 2 et les cinq ajoutés en section 3 (faits corrigés)
   gardent toutes leurs colonnes et défilent sur le côté sous les trois gabarits (aucune modification attendue).
-- [ ] C.2 `SessionMatchesTable` en mode compact : mêmes colonnes qu'en pleine page, défilement sur le côté (D-10) ;
-  retirer `COMPACT_HIDDEN_COLUMNS` s'il n'a plus d'usage, et le test qui le tenait.
+  Les neuf tableaux défilent (enveloppes relevées) ; aucune colonne ne dépend de la largeur.
+- [x] C.2 `SessionMatchesTable` en mode compact : mêmes colonnes qu'en pleine page, défilement sur le côté (D-10) ;
+  retirer `COMPACT_HIDDEN_COLUMNS` s'il n'a plus d'usage, et le test qui le tenait. Retiré ; tests réécrits.
 
 Gate : `npx vitest run src/features/session-detail src/features/explorer --maxWorkers=2`.
+**Passé le 2026-12-02** (commits `4a8e6fbfdb`, `b951314b63`) : 523 tests verts, typecheck 0 ; renvois au plan
+retirés des commentaires par le pilote. Mesure du pilote : tableau de la Recherche de joueur 25/25 colonnes
+lisibles à 2 560 px.
 
 ### Lot E — Images de fond (piste P3, avant D)
 
-- [ ] E.0 Mesurer la taille d'origine de chaque source de la liste E.1 (bannière du joueur : plusieurs exemples
+- [x] E.0 Mesurer la taille d'origine de chaque source de la liste E.1 (bannière du joueur : plusieurs exemples
   du parc) ; résultat dans `.ai/annexes_largeur/images_de_fond.md`.
-- [ ] E.1 Composant partagé `ImageDeFondCadree` sous `components/ui/` (règle D-5 ; taille d'origine lue au
+- [x] E.1 Composant partagé `ImageDeFondCadree` sous `components/ui/` (règle D-5 ; taille d'origine lue au
   chargement de l'image ; repli sans flou tant qu'elle n'est pas chargée ; respect de la réduction des
   animations pour le fondu d'`HomeHeroBanner`). Les neuf usages, liste fermée :
   1. `features/home/HomeHeroBanner.tsx:113` (les deux couches du fondu enchaîné) ;
@@ -250,12 +270,19 @@ Gate : `npx vitest run src/features/session-detail src/features/explorer --maxWo
   11. `features/explorer/ExplorerTargetIdentityBanner.tsx:158-163` (même cas) ;
   12. `features/explorer/ExplorerTargetIdentityBanner.tsx:83-90` (même cas, branche sans identité).
   Cas particuliers : D-19.
-- [ ] E.2 Garde-rail `*.guard.test.ts` : aucun `bg-cover` ni `backgroundImage: url(` dans `features/` hors du
+- [x] E.2 Garde-rail `*.guard.test.ts` : aucun `bg-cover` ni `backgroundImage: url(` dans `features/` hors du
   composant (liste d'exceptions datée, vide si possible ; les sprites de médailles et d'assets ne sont pas des
   images de fond cadrées et restent hors du garde-rail, motif écrit dans le test).
 
 Gate : `npx vitest run src/components/ui src/features/home src/features/explorer src/features/match-view src/features/palmares --maxWorkers=2` ;
 mesure du pilote : aucun agrandissement > 100 % aux trois largeurs.
+**Passé le 2026-12-02** (commit `6ceff0b6b8`) : E.0, E.1 (douze usages, plus `NameplateFond` pour les trois
+plaques Halo 5) et E.2 faits ; 1 600 tests verts (dossiers du gate plus `spartan-customizer`) ; le garde-rail
+échouait sur l'état d'avant (11 occurrences dans 6 fichiers). Mesure du pilote à 2 560 px (site) : en-tête
+1 600 × 450 à 100 %, image de carte 1 516 × 852 à 100 %, widget du passe 986 × 248 à 100 %, `prestige-bg` à
+100 % ; bannières de joueur à 111-112 % et `auntie-dot` à 113 %, cadres plus hauts que l'image (D-19, ≤ 115 %).
+Rendu des côtés floutés vu à l'écran sur l'Accueil à 2 560 px. Reste à contrôler par le user : le fondu en
+dégradé (non vérifiable sous jsdom).
 
 ### Lot D — Grilles des tableaux de bord (piste P3, après E)
 
