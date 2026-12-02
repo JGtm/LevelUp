@@ -19,7 +19,7 @@
  */
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
 
-import type { CameraMode3d, SceneHandle, SceneHost, SceneView3d } from '@jgtm/infinite-theater-3d-scene'
+import type { CameraMode3d, LoadState, SceneHandle, SceneHost, SceneView3d } from '@jgtm/infinite-theater-3d-scene'
 
 import { scene3dServerBase } from '@/lib/api/scene3d'
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
@@ -35,6 +35,7 @@ import { sceneActionOf, type PageAction } from './scene3dAction'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
 import { activeCameraOf, cameraAfterPick, cameraAfterTopToggle, type CameraState, type SceneQuality, type StageView } from './scene3dStageLogic'
 import { useReplay3dPreparation, type Replay3dCommands } from './useReplay3dPreparation'
+import type { Vue3dScene } from './useVue3dBackground'
 import type { HighBar } from './scene3dStageLogic'
 
 export interface Replay3dLayerInput {
@@ -79,6 +80,8 @@ export interface Replay3dLayer {
   followedXuid: string | null
   /** Ce que l'export prend à la scène ; `null` quand la scène n'est pas à l'écran (l'export reste celui de la 2D). */
   exportTarget: Scene3dExportTarget | null
+  /** La scène : a-t-elle chargé sa carte, et sa poignée (`useVue3dBackground` lui demande l'image de la carte vue de dessus). */
+  scene: Vue3dScene
 }
 
 /**
@@ -116,9 +119,15 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const [chosenQuality, setChosenQuality] = useState<SceneQuality>('high')
   const [loadFailed, setLoadFailed] = useState(false)
   const handleRef = useRef<SceneHandle | null>(null)
+  // LA SCÈNE A CHARGÉ SA CARTE : l'état de chargement que la scène annonce (`onLoadState`) ; il retombe quand la scène se démonte.
+  const [sceneReady, setSceneReady] = useState(false)
+  const onLoadState = useCallback((state: LoadState) => setSceneReady(state.kind === 'ready'), [])
   const onHandle = useCallback((handle: SceneHandle | null) => {
     handleRef.current = handle
+    if (!handle) setSceneReady(false)
   }, [])
+  const sceneHandle = useCallback(() => handleRef.current, [])
+  const sceneState = useMemo<Vue3dScene>(() => ({ ready: sceneReady, handle: sceneHandle }), [sceneReady, sceneHandle])
   const onError = useCallback((error: unknown) => {
     console.error('[replay-3d] la scène n’a pas pu se charger', error)
     setLoadFailed(true)
@@ -141,10 +150,10 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
         ? {
             serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
             cameraMode: mode, view, quality, locale, action: sceneAction, playWindow,
-            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: false, killFeed: false,
+            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: false, killFeed: false, onLoadState,
           }
         : null,
-    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists],
+    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists, onLoadState],
   )
 
   const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view
@@ -153,7 +162,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     () => (onScreen ? { source: exportSource, camera: mode, pov: followedXuid } : null),
     [onScreen, exportSource, mode, followedXuid],
   )
-  if (!want3d) return { dimension, stage: null, minimap: false, followedXuid, exportTarget }
+  if (!want3d) return { dimension, stage: null, minimap: false, followedXuid, exportTarget, scene: sceneState }
   return {
     dimension,
     stage: {
@@ -165,5 +174,6 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     minimap: onScreen,
     followedXuid,
     exportTarget,
+    scene: sceneState,
   }
 }

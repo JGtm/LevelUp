@@ -319,3 +319,40 @@ describe('api client — getText et getStatic', () => {
     await expect(api.getStatic('/titles/halo_5/spartan/absent.json')).rejects.toMatchObject({ status: 404 })
   })
 })
+
+describe('api client — putBlob (corps binaire)', () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    setApiTitleSlug('halo_infinite')
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }))
+  })
+
+  afterEach(() => {
+    fetchSpy.mockRestore()
+    setApiTitleSlug(null)
+  })
+
+  it('envoie le blob tel quel, avec son type MIME en Content-Type et les en-têtes de titre et de langue', async () => {
+    const image = new Blob(['octets'], { type: 'image/webp' })
+    await expect(api.putBlob('/players/jg/matches/m/replay/background.vue3d?width_px=1', image)).resolves.toBeUndefined()
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(`${API_BASE_URL}/players/jg/matches/m/replay/background.vue3d?width_px=1`)
+    expect(init.method).toBe('PUT')
+    expect(init.body).toBe(image)
+    const headers = new Headers(init.headers)
+    expect(headers.get('Content-Type')).toBe('image/webp')
+    expect(headers.get('X-LevelUp-Title')).toBe('halo_infinite')
+    expect(headers.has('X-LevelUp-Locale')).toBe(true)
+  })
+
+  it('un refus lève une ApiError avec son code', async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ code: 'map_vue3d_stale_calibration', message: 'x' }), { status: 409 }),
+    )
+    await expect(api.putBlob('/x', new Blob(['a'], { type: 'image/png' }))).rejects.toMatchObject({
+      status: 409,
+      code: 'map_vue3d_stale_calibration',
+    })
+  })
+})

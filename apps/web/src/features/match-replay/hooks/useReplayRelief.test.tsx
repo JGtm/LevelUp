@@ -46,6 +46,7 @@ function baseLayer(over: Partial<ReplayMapBackgroundLayer> = {}): ReplayMapBackg
     variante: 'plan',
     planAvailable: true,
     reliefAvailable: true,
+    vue3dAvailable: false,
     zonesClip: null,
     ...over,
   }
@@ -126,6 +127,27 @@ describe('useReplayRelief — le fond posé et proposé', () => {
     const { result } = renderHook(() => useReplayRelief(options({ base, style: 'relief' })))
     expect(result.current.selected).toBe('rendu')
     expect(result.current.options).toEqual([])
+  })
+
+  it('la Vue 3D offerte et voulue est le fond retenu : posée comme le Rendu (image de base, aucun trait), proposée en dernier', () => {
+    const base = baseLayer({ vue3dAvailable: true, variante: 'vue3d' })
+    const { result } = renderHook(() => useReplayRelief(options({ base, style: 'vue3d' })))
+    expect(result.current.selected).toBe('vue3d')
+    expect(result.current.options).toEqual(['plan', 'rendu', 'relief', 'vue3d'])
+    expect(result.current.background).toMatchObject({ image: BASE_IMAGE, variante: 'vue3d' })
+    expect(result.current.linesLayer).toBeNull()
+  })
+
+  it('la Vue 3D voulue mais non offerte (carte jamais ouverte en 3D, image périmée) : le Plan est posé, elle n’est pas proposée', () => {
+    const { result } = renderHook(() => useReplayRelief(options({ base: baseLayer({ vue3dAvailable: false }), style: 'vue3d' })))
+    expect(result.current.selected).toBe('plan')
+    expect(result.current.options).toEqual(['plan', 'rendu', 'relief'])
+  })
+
+  it('la Vue 3D offerte mais un autre fond voulu : le choix de l’utilisateur est gardé', () => {
+    const base = baseLayer({ vue3dAvailable: true })
+    expect(renderHook(() => useReplayRelief(options({ base, style: 'plan' }))).result.current.selected).toBe('plan')
+    expect(renderHook(() => useReplayRelief(options({ base, style: 'relief' }))).result.current.selected).toBe('relief')
   })
 
   it('pas de fond de base : pas de fond', () => {
@@ -291,7 +313,7 @@ describe('useReplayRelief — la coupe ne masque AUCUN joueur', () => {
   it('le hook ne rend que des fonds, des traits et des commandes : aucun filtre ni masque de position ou de joueur', () => {
     const { result } = renderHook(() => useReplayRelief(options({ style: 'relief' })))
     act(() => result.current.floor.selectRank(2.2))
-    expect(Object.keys(result.current).sort()).toEqual(['background', 'floor', 'followStep', 'linesLayer', 'meshPercent', 'options', 'selected'].sort())
+    expect(Object.keys(result.current).sort()).toEqual(['background', 'floor', 'followStep', 'linesLayer', 'meshPercent', 'options', 'selected', 'settled'].sort())
     expect(Object.keys(result.current.floor).sort()).toEqual(['cut', 'follow', 'selectAll', 'selectRank', 'setHeight', 'state'])
   })
 })

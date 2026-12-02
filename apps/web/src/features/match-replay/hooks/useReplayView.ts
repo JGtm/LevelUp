@@ -74,7 +74,7 @@ export interface ReplayMapBackgroundLayer {
   /** L'image posée : celle du rendu ou du plan, ou le canvas du relief teinté / d'un fond que la coupe par étage module. */
   image: CanvasImageSource
   /**
-   * L'image posée : `plan` (vue plan à hauteurs, qui porte ses murs), `rendu` ou `relief` (le terrain teinté).
+   * L'image posée : `plan` (vue plan à hauteurs, qui porte ses murs), `rendu`, `vue3d` ou `relief` (le terrain teinté).
    * Même calage, mêmes dimensions : seul le choix du fond de base du relief dépend de cette valeur.
    */
   variante: MapBackgroundVariant
@@ -82,6 +82,8 @@ export interface ReplayMapBackgroundLayer {
   planAvailable: boolean
   /** Le fond porte-t-il un relief (image des hauteurs et données) ? Le fond « Relief », ses traits et la coupe par étage n'existent que s'il en a un. */
   reliefAvailable: boolean
+  /** Le fond porte-t-il une image « Vue 3D » (la carte vue de dessus par la scène 3D, bureau seulement) ? Elle s'ajoute alors aux choix de la commande « Fond ». */
+  vue3dAvailable: boolean
   /** L'image plan décodée et le calage qui la pose : le masque des zones nommées (`lib/replay/planMask`) ; `null` = zones entières. */
   zonesClip: { calibration: ReplayMapBackgroundCalibration; image: CanvasImageSource } | null
 }

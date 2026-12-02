@@ -248,11 +248,12 @@ function HeldRow({ base, props }: { base: Chrome; props: TacticalSettingsProps }
 function BackgroundRow({ base, props, ctx }: { base: Chrome; props: TacticalSettingsProps; ctx: TacticalPanelContext }) {
   const { t, locale, relief } = props
   const text = RELIEF_VIEW_TEXT[locale]
-  const names: Record<MapBackgroundVariant, string> = { plan: text.plan, rendu: text.render, relief: text.relief }
+  const names: Record<MapBackgroundVariant, string> = { plan: text.plan, rendu: text.render, relief: text.relief, vue3d: text.vue3d }
   const hints: Record<MapBackgroundVariant, string> = {
     plan: t.settings.backgroundHints.plan,
     rendu: t.settings.backgroundHints.rendu,
     relief: text.reliefHint + (relief.meshPercent === null ? '' : ` ${text.reliefMeshFmt(relief.meshPercent)}`),
+    vue3d: '',
   }
   return (
     <SegmentedRow

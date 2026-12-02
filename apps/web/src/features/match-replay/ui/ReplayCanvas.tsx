@@ -40,6 +40,7 @@ import { normalizeMapObjectives } from '../layers/objectivesLayer'
 import { useReplayAbilityFx } from '../layers/useReplayAbilityFx'
 import { Replay3dStage } from '../scene3d/Replay3dStage'
 import { useReplay3dLayer } from '../scene3d/useReplay3dLayer'
+import { useVue3dBackground } from '../scene3d/useVue3dBackground'
 import { useScene3dAction } from '../scene3d/useScene3dAction'
 import { ReplayCanvasBlock } from './ReplayCanvasBlock'
 import { ReplayCanvasTips } from './ReplayCanvasTips'
@@ -79,6 +80,7 @@ import { useReplayHeatmap } from '../layers/useReplayHeatmap'
 import { useReplayInks } from '../layers/useReplayInks'
 import { hoverHandlers } from '../layers/hoverLayers'
 import type { ExportOutcome } from '../export/exportOverlayPanels'
+import { isCaptureBusy } from '../export/captureBusy'
 import { useReplayCapture } from '../export/useReplayCapture'
 import { useReplayClock } from '../hooks/useReplayClock'
 import { useReplayPlayback } from '../hooks/useReplayPlayback'
@@ -650,6 +652,12 @@ export function ReplayCanvas({
     canvasRef, doc, frameRef, playing: playback.playing, play: playback.togglePlay,
     audioTrack: sound.recordingTrack, soundTrack: sound.exportTrack, soundVolume: sound.volume, soundOn: sound.on,
     redraw, playWindow, scoreboard, allegiance, outcome, viewpoint, locale, zoomLevel: zoom.level, scene3d: layer3d.exportTarget,
+  })
+
+  // L'IMAGE « VUE 3D » DE LA CARTE (bureau) : produite par la scène, au repos, la première fois que la carte s'ouvre en 3D.
+  useVue3dBackground({
+    playerSlug, matchId, scene: layer3d.scene, idle: !playback.playing && !capture.recording && !isCaptureBusy(capture),
+    background: baseImage, relief,
   })
 
   const commands = useReplayTransportCommands({

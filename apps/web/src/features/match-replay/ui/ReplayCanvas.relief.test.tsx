@@ -65,6 +65,7 @@ function background(over: Partial<ReplayMapBackgroundLayer> = {}): ReplayMapBack
     variante: 'plan',
     planAvailable: true,
     reliefAvailable: true,
+    vue3dAvailable: false,
     zonesClip: null,
     ...over,
   }

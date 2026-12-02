@@ -63,7 +63,7 @@ export interface SettingDef {
   readonly master: boolean
 }
 
-const BACKGROUNDS: readonly MapBackgroundVariant[] = ['plan', 'rendu', 'relief']
+const BACKGROUNDS: readonly MapBackgroundVariant[] = ['plan', 'rendu', 'relief', 'vue3d']
 
 /**
  * LES RÉGLAGES PARTAGÉS AVEC UNE AUTRE PAGE : le fond et l'orientation de la carte sont

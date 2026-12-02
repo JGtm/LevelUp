@@ -11,13 +11,14 @@ import {
 } from './mapBackgroundVariant'
 
 describe('MAP_BACKGROUND_VARIANTS', () => {
-  it('propose les fonds dans l’ordre Plan, Rendu, Relief, le défaut en premier', () => {
-    expect(MAP_BACKGROUND_VARIANTS).toEqual(['plan', 'rendu', 'relief'])
+  it('propose les fonds dans l’ordre Plan, Rendu, Relief, Vue 3D, le défaut en premier', () => {
+    expect(MAP_BACKGROUND_VARIANTS).toEqual(['plan', 'rendu', 'relief', 'vue3d'])
   })
 })
 
 describe('normalizeBackgroundStyle', () => {
-  it('reconnait plan, rendu et relief ; tout le reste est le défaut, le plan', () => {
+  it('reconnait plan, rendu, relief et vue3d ; tout le reste est le défaut, le plan', () => {
+    expect(normalizeBackgroundStyle('vue3d')).toBe('vue3d')
     expect(normalizeBackgroundStyle('plan')).toBe('plan')
     expect(normalizeBackgroundStyle('rendu')).toBe('rendu')
     expect(normalizeBackgroundStyle('relief')).toBe('relief')
@@ -79,11 +80,43 @@ describe('resolveBackgroundVariant — le relief et ses replis', () => {
   })
 })
 
+describe('resolveBackgroundVariant — la Vue 3D', () => {
+  const offert = { available: true, failed: false }
+  const absent = { available: false, failed: false }
+
+  it('pose la Vue 3D quand elle est voulue ET offerte', () => {
+    expect(resolveBackgroundVariant('vue3d', 'plan.png', offert, true)).toBe('vue3d')
+    expect(resolveBackgroundVariant('vue3d', undefined, absent, true)).toBe('vue3d')
+  })
+
+  it('retombe sur le plan quand elle n’est pas offerte (carte jamais ouverte en 3D, image périmée, hébergé), le rendu sans plan', () => {
+    expect(resolveBackgroundVariant('vue3d', 'plan.png', offert, false)).toBe('plan')
+    expect(resolveBackgroundVariant('vue3d', 'plan.png', offert)).toBe('plan')
+    expect(resolveBackgroundVariant('vue3d', undefined, absent, false)).toBe('rendu')
+  })
+
+  it('les vues qui ne l’offrent pas (deux arguments) ne la posent jamais, même avec la préférence vue3d', () => {
+    expect(resolveBackgroundVariant('vue3d', 'plan.png')).toBe('plan')
+    expect(resolveBackgroundVariant('vue3d', undefined)).toBe('rendu')
+  })
+
+  it('offerte, elle ne change rien aux autres fonds voulus', () => {
+    expect(resolveBackgroundVariant('plan', 'plan.png', offert, true)).toBe('plan')
+    expect(resolveBackgroundVariant('rendu', 'plan.png', offert, true)).toBe('rendu')
+    expect(resolveBackgroundVariant('relief', 'plan.png', offert, true)).toBe('relief')
+  })
+})
+
 describe('baseImageVariant', () => {
   it('le relief voulu charge l’image plan quand elle existe (posée en attendant, ou à sa place), le rendu sinon', () => {
     expect(baseImageVariant('relief', 'plan.png')).toBe('plan')
     expect(baseImageVariant('relief', true)).toBe('plan')
     expect(baseImageVariant('relief', undefined)).toBe('rendu')
+  })
+
+  it('la Vue 3D se charge telle quelle, comme une image', () => {
+    expect(baseImageVariant('vue3d', 'plan.png')).toBe('vue3d')
+    expect(baseImageVariant('vue3d', undefined)).toBe('vue3d')
   })
 
   it('le plan et le rendu se chargent tels quels', () => {
@@ -97,6 +130,7 @@ describe('backgroundImagePath', () => {
     expect(backgroundImagePath('/a/background.png', 'rendu')).toBe('/a/background.png')
     expect(backgroundImagePath('/a/background.png', 'plan')).toBe('/a/background.png?variante=plan')
     expect(backgroundImagePath('/a/background.png', 'relief')).toBe('/a/background.png?variante=relief')
+    expect(backgroundImagePath('/a/background.png', 'vue3d')).toBe('/a/background.png?variante=vue3d')
   })
 })
 
@@ -120,7 +154,22 @@ describe('loadedBackground', () => {
     expect(loadedBackground('rendu', 'P', 'R')).toEqual({ image: 'R', variante: 'rendu' })
   })
 
+  it('Vue 3D demandée et chargée : la Vue 3D, variante vue3d', () => {
+    expect(loadedBackground('vue3d', 'P', 'R', 'V')).toEqual({ image: 'V', variante: 'vue3d' })
+  })
+
+  it('Vue 3D demandée mais échouée : le plan en repli, puis le rendu', () => {
+    expect(loadedBackground('vue3d', 'P', 'R', undefined)).toEqual({ image: 'P', variante: 'plan' })
+    expect(loadedBackground('vue3d', undefined, 'R', undefined)).toEqual({ image: 'R', variante: 'rendu' })
+  })
+
+  it('plan ou rendu demandé : la Vue 3D en cache ne les remplace pas', () => {
+    expect(loadedBackground('plan', 'P', 'R', 'V')).toEqual({ image: 'P', variante: 'plan' })
+    expect(loadedBackground('rendu', 'P', 'R', 'V')).toEqual({ image: 'R', variante: 'rendu' })
+  })
+
   it('rien de chargé : pas d’image, la variante demandée', () => {
+    expect(loadedBackground('vue3d', undefined, undefined, undefined)).toEqual({ image: null, variante: 'vue3d' })
     expect(loadedBackground('plan', undefined, undefined)).toEqual({ image: null, variante: 'plan' })
     expect(loadedBackground('rendu', undefined, undefined)).toEqual({ image: null, variante: 'rendu' })
   })

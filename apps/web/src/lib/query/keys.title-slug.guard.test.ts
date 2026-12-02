@@ -66,6 +66,8 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   playerSyncStatus: () => queryKeys.playerSyncStatus(P, T),
   matchReplayBackground: () => queryKeys.matchReplayBackground(P, T, 'm'),
   matchReplayBackgroundImage: () => queryKeys.matchReplayBackgroundImage(P, T, 'm'),
+  matchReplayBackgrounds: () => queryKeys.matchReplayBackgrounds(P, T),
+  matchReplayBackgroundImages: () => queryKeys.matchReplayBackgroundImages(P, T),
   matchReplayReliefData: () => queryKeys.matchReplayReliefData(P, T, 'm'),
   matchReplayReliefImage: () => queryKeys.matchReplayReliefImage(P, T, 'm'),
   matchReplayCallouts: () => queryKeys.matchReplayCallouts(P, T, 'm'),

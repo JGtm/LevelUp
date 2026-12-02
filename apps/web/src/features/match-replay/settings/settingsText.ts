@@ -93,6 +93,7 @@ export function choiceText(locale: ReplayLocale, id: SettingId, option: string, 
     case 'bg': {
       if (option === 'plan') return entry(t.layerBackgroundPlan, t.layerBackgroundPlanHint)
       if (option === 'rendu') return entry(t.layerBackgroundRender, t.layerBackgroundRenderHint)
+      if (option === 'vue3d') return entry(t.relief.vue3d, t.relief.vue3dHint)
       return entry(t.relief.background, meshPercent === null ? t.relief.backgroundHint : t.relief.backgroundMeshFmt(meshPercent))
     }
     case 'orientation':

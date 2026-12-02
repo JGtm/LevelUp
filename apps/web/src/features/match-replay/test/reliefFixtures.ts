@@ -23,6 +23,7 @@ export function makeReplayRelief(over: Partial<ReplayRelief> = {}): ReplayRelief
     meshPercent: null,
     floor: { state: { state: 'none' }, cut: null, selectAll: vi.fn(), selectRank: vi.fn(), setHeight: vi.fn(), follow: { available: false, on: false, onToggle: vi.fn() } },
     linesLayer: null,
+    settled: true,
     followStep: vi.fn(),
     ...over,
   }
