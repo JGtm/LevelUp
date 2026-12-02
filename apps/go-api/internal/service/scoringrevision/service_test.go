@@ -22,6 +22,7 @@ type faux struct {
 	listeErr map[string]error                  // par titre
 	sansBase map[string]bool                   // par xuid : profil jamais synchronisé
 	baseErr  map[string]error                  // par xuid : base joueur illisible
+	enVol    map[string]bool                   // par xuid : un cycle de synchronisation du joueur est en vol
 
 	kpiAppliquee, campagnesAppliquee map[string]bool  // par xuid
 	kpiErrs, campagnesErrs           map[string]error // par xuid
@@ -51,6 +52,8 @@ func (f *faux) HasPlayerDB(_ string, p domain.PlayerSummary) (bool, error) {
 	}
 	return !f.sansBase[p.XUID], nil
 }
+
+func (f *faux) SyncInFlight(_ string, p domain.PlayerSummary) bool { return f.enVol[p.XUID] }
 
 // etape : une étape dont l'issue vient des tables du faux.
 type etape struct {
@@ -350,5 +353,84 @@ func TestRun_RattrapagePartielNotesJouees(t *testing.T) {
 	}
 	if observability.LoadCounterT("sr-p", CompteurPartageePartielle) != avant+1 {
 		t.Fatal("le rattrapage partiel n'est pas compte")
+	}
+}
+
+// Un joueur dont un cycle est en vol : l'étape des notes n'est pas jouée (issue différée, compteur à 1, ni
+// appliquée ni à jour ni en erreur), l'étape des campagnes se joue comme d'habitude.
+func TestRun_CycleEnVol_NotesDifferees_CampagnesJouees(t *testing.T) {
+	f := &faux{
+		joueurs: map[string][]domain.PlayerSummary{"sr-vol": {joueur("x1")}},
+		enVol:   map[string]bool{"x1": true},
+	}
+	differeeAvant := observability.LoadCounterT("sr-vol", CompteurDifferee)
+	appliqueeAvant := observability.LoadCounterT("sr-vol", CompteurAppliquee)
+	erreursAvant := observability.LoadCounterT("sr-vol", CompteurErreurs)
+	aJourAvant := observability.LoadCounterT("sr-vol", CompteurAJour)
+
+	nouveau(f, "sr-vol").Run(context.Background())
+
+	if len(f.appels) != 0 {
+		t.Fatalf("étape des notes jouée malgré le cycle en vol : %v", f.appels)
+	}
+	if len(f.journal) != 1 || f.journal[0] != "campagnes" {
+		t.Fatalf("étapes jouées = %v, attendu seulement les campagnes", f.journal)
+	}
+	if got := observability.LoadCounterT("sr-vol", CompteurDifferee) - differeeAvant; got != 1 {
+		t.Errorf("différées : +%d, attendu +1", got)
+	}
+	if got := observability.LoadCounterT("sr-vol", CompteurAppliquee) - appliqueeAvant; got != 0 {
+		t.Errorf("appliquées : +%d, attendu +0", got)
+	}
+	if got := observability.LoadCounterT("sr-vol", CompteurErreurs) - erreursAvant; got != 0 {
+		t.Errorf("erreurs : +%d, attendu +0 (différer n'est pas une erreur)", got)
+	}
+	if got := observability.LoadCounterT("sr-vol", CompteurAJour) - aJourAvant; got != 1 {
+		t.Errorf("à jour : +%d, attendu +1 (les campagnes seulement)", got)
+	}
+}
+
+// Joueur pas en vol : comportement inchangé, l'étape des notes se joue et aucune issue n'est différée.
+func TestRun_PasDeCycleEnVol_NotesJouees(t *testing.T) {
+	f := &faux{
+		joueurs:      map[string][]domain.PlayerSummary{"sr-calme": {joueur("x1")}},
+		kpiAppliquee: map[string]bool{"x1": true},
+	}
+	differeeAvant := observability.LoadCounterT("sr-calme", CompteurDifferee)
+	appliqueeAvant := observability.LoadCounterT("sr-calme", CompteurAppliquee)
+
+	nouveau(f, "sr-calme").Run(context.Background())
+
+	if len(f.appels) != 1 || f.appels[0] != "sr-calme/x1" {
+		t.Fatalf("appels = %v, attendu l'étape des notes jouée", f.appels)
+	}
+	if got := observability.LoadCounterT("sr-calme", CompteurDifferee) - differeeAvant; got != 0 {
+		t.Errorf("différées : +%d, attendu +0", got)
+	}
+	if got := observability.LoadCounterT("sr-calme", CompteurAppliquee) - appliqueeAvant; got != 1 {
+		t.Errorf("appliquées : +%d, attendu +1", got)
+	}
+}
+
+// Deux joueurs dont un en vol : chacun a sa propre issue.
+func TestRun_DeuxJoueursDontUnEnVol_ChacunSonIssue(t *testing.T) {
+	f := &faux{
+		joueurs:      map[string][]domain.PlayerSummary{"sr-deux": {joueur("x1"), joueur("x2")}},
+		enVol:        map[string]bool{"x1": true},
+		kpiAppliquee: map[string]bool{"x2": true},
+	}
+	differeeAvant := observability.LoadCounterT("sr-deux", CompteurDifferee)
+	appliqueeAvant := observability.LoadCounterT("sr-deux", CompteurAppliquee)
+
+	nouveau(f, "sr-deux").Run(context.Background())
+
+	if len(f.appels) != 1 || f.appels[0] != "sr-deux/x2" {
+		t.Fatalf("appels = %v, attendu seulement le joueur qui n'est pas en vol", f.appels)
+	}
+	if got := observability.LoadCounterT("sr-deux", CompteurDifferee) - differeeAvant; got != 1 {
+		t.Errorf("différées : +%d, attendu +1", got)
+	}
+	if got := observability.LoadCounterT("sr-deux", CompteurAppliquee) - appliqueeAvant; got != 1 {
+		t.Errorf("appliquées : +%d, attendu +1", got)
 	}
 }

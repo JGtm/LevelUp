@@ -144,7 +144,10 @@ const relationsMomentsPath = "/players/" + testPlayerSlug + "/pages/palmares/rel
 // Sous-endpoint Moments : corps absent → 200, réponse {heatmap, rivalries}.
 func TestRelationsHandler_Moments_OK(t *testing.T) {
 	mock := &mockRelationsService{moments: domain.RelationsMomentsResponse{
-		Heatmap:      []domain.RelationHeatmapCell{{XUID: "x1", Gamertag: "Foe", Hour: 19, Count: 7}},
+		Heatmap: []domain.RelationHeatmapCell{{XUID: "x1", Gamertag: "Foe", Hour: 19, Count: 7}},
+		HeatmapDayMoment: []domain.RelationHeatmapDayMomentCell{
+			{XUID: "x1", Gamertag: "Foe", DayOfWeek: 0, Moment: 3, Count: 2},
+		},
 		Rivalries:    []domain.RelationRivalry{{XUID: "x1", Gamertag: "Foe", EnemyMatches: 12}},
 		TopRelations: 8,
 	}}
@@ -166,6 +169,25 @@ func TestRelationsHandler_Moments_OK(t *testing.T) {
 	}
 	if len(resp.Rivalries) != 1 || resp.Rivalries[0].EnemyMatches != 12 {
 		t.Fatalf("rivalries=%+v", resp.Rivalries)
+	}
+	// Contrat du découpage « jour et moment » : clés JSON exactes.
+	var raw struct {
+		HeatmapDayMoment []map[string]any `json:"heatmap_day_moment"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &raw); err != nil {
+		t.Fatalf("decode brut: %v", err)
+	}
+	cells := raw.HeatmapDayMoment
+	if len(cells) != 1 {
+		t.Fatalf("heatmap_day_moment=%+v", cells)
+	}
+	for _, k := range []string{"xuid", "gamertag", "day_of_week", "moment", "count"} {
+		if _, ok := cells[0][k]; !ok {
+			t.Fatalf("clé %q absente de heatmap_day_moment: %+v", k, cells[0])
+		}
+	}
+	if cells[0]["moment"] != float64(3) || cells[0]["count"] != float64(2) {
+		t.Fatalf("heatmap_day_moment[0]=%+v", cells[0])
 	}
 }
 

@@ -193,3 +193,39 @@ across 320 playlist config fetches, then `RunCatalogUGCDrain` across its Discove
 now read the shared file in a short segment (`playlistsVuesEnMatch`, `recenserCatalogue`) and
 release it before any network call; `dataQualityHandles` is split into `lectureSharedDuTitre` and
 `metadataDuTitre` for that purpose.
+
+## Amendment 2026-11-30 — readers get a turn before the gate closes
+
+**Status** : Accepted. Adds a step to `AcquireWriter`, phase 1 (`gateToDraining`); the state machine and
+`swapToRW` are unchanged.
+
+### What broke
+
+During the chained write bursts of the full recomputation of the scores (about 2 s each, one every 2.1 s), pages
+of the desktop app came back empty at the first startup of a version. A reader woken by `ready` still has to be
+scheduled and to take `p.mu` again. The writer releases and acquires again in the same goroutine, so it could
+reach `gateToDraining` first, close the gate without looking at who was waiting, and put the reader back to
+sleep for a whole burst. Nothing guaranteed a reader a turn, and the read budget of a page (3 s) expired. A test
+reproduces it: 20 failures out of 20 runs before the change, 0 after.
+
+### Decision
+
+- Before closing the gate, `gateToDraining` calls `accorderTourAuxLecteurs` (`reader_turn.go`). The provider
+  counts the `Get` calls asleep because the state is not read-only. While some wait, the writer waits until they
+  are all admitted or gone, at most `defaultReaderTurnTimeout` (500 ms). At the expiry it continues, logs a WARN
+  and counts `shared_provider_reader_turn_timeout_total`.
+- It then leaves a read window of `defaultReaderWindow` (150 ms), counted from the admission of the last reader
+  that was waiting (a reader admitted just before the writer looked counts as much as one still asleep). A page
+  chains several reads one after the other; without the window each would wait for a whole burst.
+- With no reader waiting there is no delay at all: the behaviour is unchanged.
+- A cancelled context of the caller during the wait returns its error, and `AcquireWriter` releases the writer
+  lease as it already does when `gateToDraining` fails. A reader whose budget expires, or a closed provider, leaves
+  the count.
+
+### Invariants kept
+
+- One writer only: during the wait the writer already holds the `dblease` lock, so no other writer can enter.
+- Read and write handles are never open together: during the wait the handle stays read-only; closing it and
+  opening it read-write remain in `swapToRW`, after the in-flight readers have drained.
+- No new database open, no `OpenReadWrite` added, no SQL write touched. The nominal case logs at DEBUG only.
+- The extra cost is at most 650 ms per burst, and only when a reader was waiting.

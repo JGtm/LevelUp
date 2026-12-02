@@ -171,11 +171,24 @@ type RelationHeatmapCell struct {
 }
 
 // RelationHeatmapDowCell : variante par JOUR DE SEMAINE du heatmap « Quand tu
-// les croises » (une relation × un jour). DayOfWeek : 0=dimanche … 6=samedi (UTC).
+// les croises » (une relation × un jour). DayOfWeek : 0=dimanche … 6=samedi (fuseau utilisateur).
 type RelationHeatmapDowCell struct {
 	XUID      string `json:"xuid"`
 	Gamertag  string `json:"gamertag"`
 	DayOfWeek int    `json:"day_of_week"`
+	Count     int    `json:"count"`
+}
+
+// RelationHeatmapDayMomentCell : variante par JOUR ET MOMENT du heatmap « Quand tu
+// les croises » (une relation × un jour × un des quatre moments). DayOfWeek : 0=dimanche
+// … 6=samedi, comme RelationHeatmapDowCell. Moment : 0=matin (6-12 h), 1=après-midi
+// (12-18 h), 2=soir (18-24 h), 3=nuit (0-6 h, rattachée au jour d'AVANT : un match du
+// lundi à 2 h compte dans « dimanche, nuit »). Fuseau utilisateur.
+type RelationHeatmapDayMomentCell struct {
+	XUID      string `json:"xuid"`
+	Gamertag  string `json:"gamertag"`
+	DayOfWeek int    `json:"day_of_week"`
+	Moment    int    `json:"moment"`
 	Count     int    `json:"count"`
 }
 
@@ -226,10 +239,12 @@ type RelationRivalry struct {
 
 // RelationsMomentsResponse : réponse du sous-endpoint « Moments & Rivalités ».
 type RelationsMomentsResponse struct {
-	Heatmap      []RelationHeatmapCell    `json:"heatmap"`
-	HeatmapDow   []RelationHeatmapDowCell `json:"heatmap_dow"` // même top-N, agrégé par jour de semaine
-	Rivalries    []RelationRivalry        `json:"rivalries"`
-	TopRelations int                      `json:"top_relations"` // N relations dans le heatmap
+	Heatmap    []RelationHeatmapCell    `json:"heatmap"`
+	HeatmapDow []RelationHeatmapDowCell `json:"heatmap_dow"` // même top-N, agrégé par jour de semaine
+	// HeatmapDayMoment : même top-N, agrégé par jour de semaine et moment de la journée.
+	HeatmapDayMoment []RelationHeatmapDayMomentCell `json:"heatmap_day_moment"`
+	Rivalries        []RelationRivalry              `json:"rivalries"`
+	TopRelations     int                            `json:"top_relations"` // N relations dans le heatmap
 }
 
 // RivalEncounter : un nouveau duel (match en ennemi) détecté en post-sync contre

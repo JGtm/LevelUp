@@ -1,6 +1,9 @@
 package sharedprovider
 
-import "time"
+import (
+	"sync"
+	"time"
+)
 
 // Helpers test-only exposés dans le scope `_test` du package (compilés
 // uniquement quand `go test` est invoqué). Permettent aux tests black-box
@@ -77,4 +80,40 @@ func SlowReadersForTest() int64 {
 func SetHoldAlarmForTest(p Provider, d time.Duration) {
 	impl := p.(*providerImpl)
 	impl.rwHoldAlarm, impl.readerAlarm = d, d
+}
+
+// SetReaderTurnForTest configure l'attente maximale du passage des lectures en attente avant la
+// fermeture de la porte (timeout <= 0 : pas de tour) et la fenêtre de lecture qui le suit
+// (window <= 0 : pas de fenêtre). À appeler hors de toute prise d'écrivain.
+func SetReaderTurnForTest(p Provider, timeout, window time.Duration) {
+	impl := p.(*providerImpl)
+	impl.readerTurnTimeout, impl.readerWindow = timeout, window
+}
+
+// ReadersWaitingForTest rend le nombre de lectures endormies sur le provider.
+func ReadersWaitingForTest(p Provider) int {
+	impl := p.(*providerImpl)
+	impl.mu.Lock()
+	defer impl.mu.Unlock()
+	return impl.lecteursEnAttente
+}
+
+// HoldWaitingReaderForTest inscrit une lecture en attente fictive qui ne passe jamais d'elle-même ;
+// la fonction rendue la retire du compte.
+func HoldWaitingReaderForTest(p Provider) (rendre func()) {
+	impl := p.(*providerImpl)
+	impl.mu.Lock()
+	impl.lecteurEntreEnAttenteLocked()
+	impl.mu.Unlock()
+	return sync.OnceFunc(func() {
+		impl.mu.Lock()
+		impl.lecteurQuitteAttenteLocked()
+		impl.mu.Unlock()
+	})
+}
+
+// ReaderTurnTimeoutsForTest rend le compteur shared_provider_reader_turn_timeout_total, process-wide.
+func ReaderTurnTimeoutsForTest() int64 {
+	initMetrics()
+	return readerTurnTimeoutTotal.Value()
 }

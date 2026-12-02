@@ -224,7 +224,9 @@ func (r *MatchRecomputer) recomputePerformance(ctx context.Context, playerSQL *s
 // La révision n'est écrite qu'après le succès du recalcul : un échec (écriture des notes, rejeu
 // LUSR, écrivain refusé) laisse l'ancienne valeur et le prochain démarrage retente. Le recalcul
 // passe par la même coalescence que l'exclusion d'un match : jamais deux en parallèle sur la base
-// du joueur, et une exclusion en cours est attendue, pas doublée.
+// du joueur, et une exclusion en cours est attendue, pas doublée. L'étape 1.585 du post-sync
+// (`runPendingScoringReplay`) rejoue elle aussi quand la révision diffère et la range par
+// `writeScoringRevision` : le passage de démarrage lui laisse la place quand un cycle du joueur est en vol.
 func (r *MatchRecomputer) ApplyScoringRevision(ctx context.Context, rev string) (bool, error) {
 	ctx = r.titledCtx(ctx)
 	stored, err := r.storedScoringRevision(ctx)
@@ -256,12 +258,29 @@ func (r *MatchRecomputer) storedScoringRevision(ctx context.Context) (string, er
 		return "", fmt.Errorf("MatchRecomputer.ApplyScoringRevision lecture: %w", err)
 	}
 	defer release()
-	var v sql.NullString
-	err = db.QueryRowContext(ctx, `SELECT value FROM sync_meta WHERE key = ?`, skill.SyncMetaScoringRevision).Scan(&v)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	v, err := readScoringRevision(ctx, db)
+	if err != nil {
 		return "", fmt.Errorf("MatchRecomputer.ApplyScoringRevision lecture sync_meta: %w", err)
 	}
+	return v, nil
+}
+
+// readScoringRevision lit la révision de formule rangée dans le `sync_meta` d'une base joueur ("" si aucune).
+// Lecture unique du passage de démarrage et de l'étape de rejeu du post-sync.
+func readScoringRevision(ctx context.Context, playerDB *sql.DB) (string, error) {
+	var v sql.NullString
+	err := playerDB.QueryRowContext(ctx, `SELECT value FROM sync_meta WHERE key = ?`, skill.SyncMetaScoringRevision).Scan(&v)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", err
+	}
 	return v.String, nil
+}
+
+// writeScoringRevision range rev dans le `sync_meta` d'une base joueur. L'appelant tient le verrou d'écriture
+// de la base (le passage de démarrage le prend dans `storeScoringRevision`, le post-sync le tient déjà) ;
+// écriture unique des deux chemins.
+func writeScoringRevision(ctx context.Context, playerDB *sql.DB, rev string) error {
+	return syncmeta.Set(ctx, playerDB, skill.SyncMetaScoringRevision, rev)
 }
 
 // storeScoringRevision range rev sous le lease d'écriture de la base joueur.
@@ -276,7 +295,7 @@ func (r *MatchRecomputer) storeScoringRevision(ctx context.Context, rev string) 
 		return fmt.Errorf("MatchRecomputer.ApplyScoringRevision OpenPlayerDB: %w", err)
 	}
 	defer handle.Close()
-	if err := syncmeta.Set(ctx, handle.SQLDb(), skill.SyncMetaScoringRevision, rev); err != nil {
+	if err := writeScoringRevision(ctx, handle.SQLDb(), rev); err != nil {
 		return fmt.Errorf("MatchRecomputer.ApplyScoringRevision: %w", err)
 	}
 	return nil

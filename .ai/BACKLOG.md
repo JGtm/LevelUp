@@ -18,13 +18,30 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 32 entrées (13 en section 1, 2 en section 2, 8 en section 3, 9 en section 4), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées).
 
 ---
 
-## 1. À faire dans LevelUp (13)
+## 1. À faire dans LevelUp (16)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [media] Régénérer le HLS d'un clip qui en a déjà un, et marge du seuil d'activité des pistes
+
+Noté le 2026-12-01 (plan `.ai/PLAN_RETOURS_ECRAN_2026-12-01.md`, piste B). Aucun outil ne régénère un clip qui a déjà
+son arbre HLS. Les deux clips du poste concernés par la nouvelle élection de la piste « jeu » (24/07 et 01/09) ont été
+régénérés à la main le 02/12 (arbre reconstruit à part par `media.BuildHLS`, puis substitué ; aucune écriture en base).
+Reste à offrir ce geste dans l'outil. Le seuil d'activité absolu de -70 dB (`hls_audio_analyze.go`, partagé avec la
+détection du mix complet) n'a qu'un dB de marge sur le clip du 01/09 ; la garde relative de 30 dB le couvre désormais.
+
+---
+
+### [web] Branche sans `hideCardWrapper` de `MatchEncountersTable` sans appelant
+
+Noté le 2026-12-01 (piste A du plan du 01/12). Les deux appelants (`CareerTopEncountersSection`, `MatchViewTabPlayers`)
+passent `hideCardWrapper` ; l'autre rendu est du code mort (règle 7) à retirer avec ses tests.
 
 ---
 
@@ -117,6 +134,23 @@ console.
 ### [migrations] Avertissement « match_registry reconstruite » à chaque ouverture d'une base neuve
 
 **Constaté le 2026-11-30.** Sur le poste, la migration qui retire trois colonnes mortes du registre des matchs a reconstruit la vraie base une fois (2 050 lignes, colonnes retirées). Ensuite, à chaque commande, elle journalise en avertissement une reconstruction à 0 ligne avec les trois mêmes colonnes. Lecture du code (`apps/go-api/internal/migration/steps_shared_registry_integrity_columns.go`, fonction `applyRegistryRetrait`) : l'étape de création pose encore ces colonnes sur une base neuve, que l'étape de retrait reconstruit aussitôt ; il s'agit probablement d'une base neuve ouverte par chaque commande (à identifier). **Sans effet sur les données.** **Pour reprendre :** journaliser seulement quand des lignes sont reconstruites, ou ne plus créer ces colonnes sur une base neuve, pour que la production ne lise pas un avertissement trompeur à chaque démarrage. **Effort : S. Priorité : basse.**
+
+---
+
+### [rejeu 3D] Constats P2 de la revue finale du 2026-11-30
+
+Noté le 2026-11-30 (revue finale de la branche `feat/rejeu-3d`, lecture seule, une ronde). Huit constats de gravité P2, à traiter après la 8.3.0 :
+
+- C-1 : le site hébergé livre le code web de la scène 3D et le transcodeur Basis, que plus aucune page ne charge. `apps/web/vite.scene3d.ts:31`
+- C-2 : la route des réglages 3D répond aussi hors du bureau et renvoie les chemins de dossiers du serveur. `apps/go-api/internal/api/handlers/settings_replay_3d.go:120`
+- C-5 : le plafond des fichiers 3D ne compte pas le dépôt de textures, et l'onglet Jeux n'affiche pas cette place. `apps/go-api/internal/service/replay3d/space.go:144`
+- C-6 : changer le dossier des fichiers 3D laisse l'ancien dossier intact sans le signaler, et rien ne le déplace. `apps/go-api/internal/api/handlers/settings_replay_3d.go:102`
+- C-7 : « Supprimer les fichiers » à la désactivation peut laisser des cartes sur le disque sans aucun message. `apps/web/src/features/settings/Replay3DDeactivate.tsx:27`
+- C-8 : la carte « Où est installé Halo Infinite ? » apparaît sur l'accueil de Halo 5, qui n'a pas cette fonction. `apps/web/src/features/settings/GameInstallHomeCard.tsx:16`
+- C-10 : l'échec d'export en vue 3D affiche un message en français sans accents, quelle que soit la langue, au lieu du texte traduit prévu. `apps/web/src/features/match-replay/export/useReplayExport.ts:408`
+- C-14 : « Libérer l'espace » retire toutes les cartes 3D sans confirmation quand le disque est plein pour une autre raison, et la place n'est pas rendue. `apps/go-api/internal/service/replay3d/space.go:209`
+
+Source : `.ai/annexes_rejeu_3d/revue_finale.md`. **Effort : à estimer. Priorité : basse, après la 8.3.0 sauf mention.**
 
 ---
 
@@ -228,19 +262,24 @@ Dans environ 1 % des éliminations, présentes dans 9 matchs sur 29 d'un échant
 
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (9)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (16)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
 ---
 
-### [relations] Rythme des rencontres : vue « Par jour et moment », par défaut
+### [mvp] MVP et LVP dans le temps : code des cinq pages
 
-Noté le 2026-11-29 (retours à l'écran du user, plan `.ai/PLAN_RETOURS_ECRAN_2026-11-29.md`, D-10).
-Troisième découpage de la grille, ouvert par défaut : chaque jour porte quatre colonnes, matin
-(6 h à 12 h), après-midi (12 h à 18 h), soir (18 h à minuit) et nuit (minuit à 6 h, rattachée au
-jour d'avant). Maquette validée : `.ai/annexes_retours_1129/maquette_relations_moments.html`.
-Le serveur doit servir le compte par joueur, jour et moment (fuseau canonique).
+Noté le 2026-12-01 (plan `.ai/PLAN_RETOURS_ECRAN_2026-12-01.md`, item M7). Maquette validée par le user le 01/12 :
+`.ai/annexes_retours_1201/maquette_mvp_dans_le_temps.html` (version 5). Cible : après la 8.3.0 (user, 01/12).
+Définition unique : le calcul pondéré du serveur (`analysis/scoreboard_extremes.go`), déjà seule source du tableau
+des scores depuis le 01/12. Trois rôles à chaque instant (MVP, LVP, aucun), couleur binaire, titres « MVP / LVP … »,
+rien sous un graphe que sa légende. Page du match : carte de chaleur par joueur, tranches de 30 secondes, classement
+cumulé depuis le début. Sessions : un anneau du temps passé dans chaque rôle, aussi dans le tiroir de comparaison
+(place réservée). Séries temporelles : barres empilées à 100 % par période. Escouade : part de chaque rôle par membre.
+Explorer : colonne « Placement » à largeur fixe et « Contexte » en symbole. Tendances : lignes « Part MVP » et
+« Part LVP ». Le temps dans un rôle se lit dans les films : le plan de code dira la source et le repli des matchs
+sans film.
 
 ---
 
@@ -340,6 +379,70 @@ explicite d'inventer le schéma par analogie.
 Ces traits doivent être calculés à la cuisson, à partir du maillage de navigation : nouvelle version de la brique `halo-infinite-map-images` (tag posé sur son dépôt dédié), montée du `require` dans LevelUp, puis nouvelle cuisson des reliefs du parc. Crédit à Den à conserver.
 
 **Pour reprendre :** après la sortie de la 8.3.0. **Effort : à estimer. Priorité : à décider par le user.**
+
+---
+
+### [fonds de carte] 44 cartes au calage dérivé, gardées au fond publié
+
+**Relevé le 2026-11-30.** La recuisson des fonds Rendu et Relief avec les briques `halo-infinite-map-images` v1.5.0 et `halo-infinite-files-reader` v1.3.0 a installé 70 cartes sur 114. Les 44 autres (42 cartes Forge, plus les natives `sgh_blueprint` et `sgh_interlock`) sortent avec un calage différent du publié (taille du cadre, origine ; une carte Forge change d'échelle) et gardent leur fond publié.
+
+Vérifié sur Isolation : les anciennes briques donnent le même écart, donc les fonds publiés viennent d'une cuisson plus ancienne, faite avec d'autres entrées (déduit pour les 43 autres). Les recuire décale les repères posés sur ces cartes. À faire carte par carte, avec vérification à l'écran, en relisant d'abord les avis par carte (`data/titles/halo_infinite/reference/map_fond_avis_2026-11-13.json` et `map_fond_avis_lot2_2026-11-14.json`). Décision du user du 2026-11-30 : après la 8.3.0. Liste des cartes et des deux calages : `.ai/annexes_rejeu_3d/fonds_sautes_2026-11-30.txt`.
+
+**Effort : moyen. Priorité : basse.**
+
+---
+
+### [sync/bureau] Verrou d'écriture de la base du joueur tenu d'un seul tenant
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Le recalcul des notes (environ 2 minutes) puis le post-sync (environ 10 minutes) tiennent le verrou d'écriture de la base du joueur d'un seul tenant : pendant ce temps, la persistance des matchs du cycle échoue (6 lots le 2026-11-30, repris par le journal de reprise), et les défis et le passe de combat de l'accueil ne s'écrivent pas. Lot suivant décidé par le user, sur sa propre branche, qui commence par un diagnostic sur pièces. Lié : le verrou d'écriture `dblease` attend par essais toutes les 5 ms, si bien que l'écrivain qui reprend tout de suite passe devant ceux qui attendent (file de persistance bloquée 60 s, balayage des noms en échec).
+
+---
+
+### [rejeu 2D] Rejeux 2D partagés entre le développement et l'app de bureau, rangés par version
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Décidé par le user le 2026-11-30 (« Oui »), à faire après le lot du verrou de la base du joueur, avec un plan présenté avant de coder. Constat vérifié : un même match fabriqué par l'app de bureau et par le serveur de développement, à la même version, donne un rejeu identique octet pour octet (seule la fiche `.meta` diffère). Gain : la régénération complète du parc au bureau à chaque release. Contrainte : un dossier commun sans clé de version ferait s'écraser deux versions différentes. Ranger par empreinte des versions de couches (fiche `.meta`), nettoyer les versions que plus personne n'utilise, et relire la règle « une régénération du parc par version ». Les films sont déjà partagés (dossier d'archive commun, réglage `film_archive_dir`, depuis le 2026-11-30).
+
+---
+
+### [sync/bureau] « Halo tourne sur ce PC » déclenche la vérification rapide des nouveaux matchs
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Chantier à part, décidé par le user le 2026-11-30. Aujourd'hui, la détection du jeu au bureau sert seulement à mettre en pause les tâches lourdes et à synchroniser à la fermeture du jeu. Le suivi de présence d'origine (présence Xbox toutes les 10 s, puis historique des matchs toutes les 30 s tant que le joueur est en jeu) est désactivé par défaut partout. Idée : quand le jeu tourne sur le poste, lancer la même vérification toutes les 30 s, sans passer par la présence Xbox, pour que les matchs arrivent en 30 à 60 s (délai de l'API Halo). Ne couvre que le joueur du poste ; la présence reste utile pour les autres joueurs suivis. Suivi de présence actif par défaut au bureau : décidé par le user le 2026-12-01 (« Oui ») et fait le même jour (branche `fix/suivi-presence-bureau`, amendement de l'ADR 0045) ; le démarrage du suivi sur un poste sans état de tracker est corrigé avec. Le reste de l'entrée (vérification rapide pilotée par le jeu) reste à faire.
+
+---
+
+### [rejeu 3D/sync] Savoir qu'un match commence, et sur quelle carte, pour préparer la carte 3D pendant le match
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Chantier à part, décidé par le user le 2026-11-30. Aujourd'hui LevelUp ne le sait pas : la présence Xbox telle qu'elle est lue (`internal/presence`) ne retient que en ligne, titre, actif. Pistes à vérifier : (a) le texte de présence du Xbox Live (ce que les amis voient), peut-être porteur du mode et de la carte : enregistrer une réponse brute pendant un match ; (b) sur le poste, les fichiers que le jeu charge au lancement d'une carte (plus fragile). Usage : construire la carte 3D (600 à 900 Mo) pendant la partie pour qu'elle soit prête à la fin. À trancher avec le chantier 3D : pendant une partie, les tâches lourdes sont mises en pause ; la construction d'une carte en fait-elle partie ?
+
+---
+
+### [lecture/serveur] Découvertes du lot « lectures pendant le rattrapage »
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Découvertes du lot, à traiter une par une :
+
+- budget de lecture de 3 s compté par lecture et non par requête : une page qui enchaîne 5 lectures peut attendre 5 fois 3 s avant d'échouer ;
+- premier essai du rattrapage du coup d'envoi refusé au démarrage, parce qu'une référence de lecture tenue hors du fournisseur a fait refuser l'ouverture en écriture (le fournisseur est resté une seconde en erreur) ;
+- recalcul complet des notes à chaque cycle qui publie un rejeu, tant que le parc de rejeux se construit par tranches ;
+- niveau ERREUR pour une base occupée dans `service/replay_generation_service.go`, alors que le handler écrit un avertissement pour la même cause ;
+- côté web, l'accueil, les tuiles, la tactique et les réglages posent leur propre intervalle de rechargement et ne profitent pas du nouvel essai toutes les 5 s sur base occupée ; l'accueil a ses propres codes `home_page_db_busy` et `home_page_db_recovering` ;
+- « Chargement… » écrit en dur en français dans `features/squad/SquadLayout.tsx` ;
+- vue d'un match : une page déjà chargée est remplacée par l'erreur, ou par « Données en cours de mise à jour », quand un rechargement échoue (comportement antérieur) ;
+- un joueur sans révision des notes rangée compte comme périmé : son premier post-sync rejoue tout une fois ;
+- le report du recalcul de démarrage ne voit pas un cycle de l'auto-sync qui n'a pas encore ouvert sa liste de joueurs (premier tick au plus tôt 5 s après le démarrage) : deux recalculs restent alors possibles ;
+- revue du lot (P2) : `platform/duckdb/sharedprovider/provider_writer.go:39`, l'horloge de la bascule est posée avant le tour des lecteurs ; le compteur `shared_provider_swap_duration_ms_total{ro_to_rw}` et la ligne « swap RO→RW terminé » incluent jusqu'à 650 ms d'attente volontaire (la durée moyenne d'une bascule paraît plus longue sans l'être) ;
+- revue du lot (à mesurer) : au premier cycle après une nouvelle révision des formules, les post-syncs de plusieurs joueurs rejouent leurs notes en parallèle (phase 6 du cycle V2) au lieu de l'un après l'autre au démarrage ; mêmes écritures au total, rafales entremêlées sur la base partagée ;
+- revue du lot : quand une page a déjà ses données et qu'un rechargement en arrière-plan reçoit `db_busy`, le message « Données en cours de mise à jour » remplace le contenu jusqu'au succès suivant (comportement antérieur pour la vue d'un match) ; à trancher : garder les données affichées avec un bandeau.
+
+---
+
+### [auth/watcher] Consentement du compte tracker du suivi de présence : relu seulement à l'adoption
+
+Noté le 2026-12-01 (revue du lot « suivi de présence actif par défaut au bureau », P2). Le compte qui sert de tracker au suivi de présence n'est choisi sur consentement de mise en commun (ADR 0038) que lorsque le fichier d'état du tracker est vide (`cmd/server/boot_watcher_tracker.go`). (1) Aux démarrages suivants, `cmd/server/boot_watcher.go` (retour anticipé de `loadWatcherTokens`) garde ce compte sans relire son consentement : un retrait de consentement n'est pas suivi. (2) Le rafraîchissement retrouve le refresh token par gamertag (`LoadByGamertag`), pas par xuid : deux fichiers de jetons au même gamertag peuvent faire servir le jeton d'un compte non consentant. Sans effet au bureau (un seul compte, le sien) ; concerne une instance hébergée où l'administrateur active le suivi. Correctif attendu : relire `SharesWithPool` du tracker à chaque démarrage et chercher le refresh token par xuid.
 
 ---
 
@@ -570,3 +673,15 @@ section : à la reprise, relire les décisions datées du 2026-11-22 de `config/
 - **Baisse acceptée du BR75** (user, 2026-11-22 : « Oui on accepte, j'ai un autre chantier à prévoir avec des idées pour la précision ») : deux joueurs de moins à 10 % de l'API après la règle du numéro de tir en retard.
 - **Ancienne précision par film retirée de LevelUp** avec la montée du décodeur v1.5.0 : la table `match_weapon_hit_distance` restait au schéma sans écrivain ni lecteur. **Mis à jour le 2026-11-30** (plan du 29 novembre, G.3) : la migration `shared_drop_match_weapon_hit_distance_v1` la retire quand elle est vide (gardée avec un avertissement sinon) ; ce chantier ne la réemploie pas sans la recréer.
 - **Bilan des tirs par joueur après la régénération (2026-11-24)** : il se rapproche de l'API sur 250 films, mais s'en éloigne de plus de 50 tirs sur 151 films, parfois en passant sous l'API (trop haut en 1.10, trop bas en 1.11 et en Super Fiesta : hypothèse, estimation par la couverture des messages, non vérifiée). Pour reprendre : comparer `shotStats.coverage` à la part de messages non lus sur les dix pires films. Pièce : `.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md`, section 3.1 point 4. Priorité moyenne.
+
+## Premier lancement (2026-12-01, plan PLAN_PREMIER_LANCEMENT_2026-12-01)
+
+- Page de connexion du site : pas de choix de langue avant tout compte (D-4) ; le lien /en/ reste le seul moyen.
+- L'ancien écran « synchronisation initiale » de l'assistant (`features/setup/StepInitialSync.tsx`) n'est plus atteint : à supprimer ou à rebrancher.
+- Deux jeux choisis : le cycle lancé à la première création peut ne pas voir le second profil, et la seconde création ne relance rien (`auth_completion.go:176`).
+- `activeSyncJobId` du bootstrap n'a aucun écrivain serveur.
+- Registres mêlés : textes d'Accessibilité au vouvoiement, partage du jeton et connexion Microsoft au tutoiement (« Rends-toi … et entrez »).
+- Écran du profil : « Un profil local sera créé » décrit maintenant l'écran suivant.
+- `usePlayerSyncStatus` vit dans `features/home` et sert aussi l'assistant (exception de lint datée) : à déplacer sous `_shared`.
+- Test `SettingsPage.test.tsx` « appelle la mutation immédiatement lors du changement de langue » : ne vérifie rien (ternaire toujours vrai).
+- `TestProviders` (`test/render-utils.tsx`) recrée un `QueryClient` à chaque rendu.

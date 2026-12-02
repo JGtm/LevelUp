@@ -621,6 +621,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DbBusy'
   /players/{player_slug}/matches/{match_id}/exclusion:
     patch:
       description: |
@@ -713,6 +715,9 @@ paths:
         Onboarding multi-titre : appeler une fois par titre choisi, avec son
         title_slug et son initial_max_matches. title_slug du body prime sur le
         titre du contexte (header X-LevelUp-Title).
+        history_limit (facultatif) : profondeur d'historique du couple, validée comme
+        PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+        n'est créé) et rangée avec le profil, avant la première synchronisation.
       requestBody:
         required: true
         content:
@@ -735,6 +740,8 @@ paths:
                 initial_max_matches:
                   type: integer
                   description: Nb de matchs à synchroniser à l'onboarding (0 = défaut)
+                history_limit:
+                  $ref: '#/components/schemas/HistoryLimit'
       responses:
         '201':
           description: Profil créé

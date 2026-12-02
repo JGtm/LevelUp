@@ -3595,6 +3595,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         "500":
           $ref: '#/components/responses/InternalError'
+        "503":
+          $ref: '#/components/responses/DbBusy'
         default:
           content:
             application/json:
@@ -7737,6 +7739,9 @@ paths:
         Onboarding multi-titre : appeler une fois par titre choisi, avec son
         title_slug et son initial_max_matches. title_slug du body prime sur le
         titre du contexte (header X-LevelUp-Title).
+        history_limit (facultatif) : profondeur d'historique du couple, validée comme
+        PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+        n'est créé) et rangée avec le profil, avant la première synchronisation.
       operationId: postSetupPlayers
       requestBody:
         content:
@@ -7745,6 +7750,8 @@ paths:
               properties:
                 gamertag:
                   type: string
+                history_limit:
+                  $ref: '#/components/schemas/HistoryLimit'
                 initial_max_matches:
                   description: Nb de matchs à synchroniser à l'onboarding (0 = défaut)
                   type: integer
@@ -25761,6 +25768,29 @@ components:
         - hour
         - count
       type: object
+    RelationHeatmapDayMomentCell:
+      additionalProperties: false
+      properties:
+        count:
+          format: int64
+          type: integer
+        day_of_week:
+          format: int64
+          type: integer
+        gamertag:
+          type: string
+        moment:
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - gamertag
+        - day_of_week
+        - moment
+        - count
+      type: object
     RelationHeatmapDowCell:
       additionalProperties: false
       properties:
@@ -25959,6 +25989,12 @@ components:
           type:
             - array
             - "null"
+        heatmap_day_moment:
+          items:
+            $ref: '#/components/schemas/RelationHeatmapDayMomentCell'
+          type:
+            - array
+            - "null"
         heatmap_dow:
           items:
             $ref: '#/components/schemas/RelationHeatmapDowCell'
@@ -25977,6 +26013,7 @@ components:
       required:
         - heatmap
         - heatmap_dow
+        - heatmap_day_moment
         - rivalries
         - top_relations
       type: object

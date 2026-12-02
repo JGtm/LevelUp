@@ -101,3 +101,32 @@ the revision by hand.
 
 **Measured effect** (copy of the local parc, 684 objective matches of tracked players): median change +0.6 point, 90th
 percentile of the absolute gap 11.8, 32 % of the matches change tier (35 / 50 / 65 / 80); the other chains do not move.
+
+## Amendment 2026-11-30 — one full recomputation at startup, the post-sync stores the revision (release v8.3.0)
+
+**Relates to** — the Mechanism above (one stored revision, one recomputation) and ADR 0050 D-9.
+
+At the first startup of a version that changes a formula and a time played, the startup pass replayed the notes
+while the cycle of the same player was already running, then the post-sync of that cycle replayed them again
+because the publication of the replays had changed the time played: two full recomputations (about 2 minutes of
+write bursts each, on 2026-11-30).
+
+- **The post-sync replay also replays the revision.** Step 1.585 of the post-sync (`runPendingScoringReplay`,
+  `internal/sync/lusr_full_recompute.go`) fires when the replay mark is set OR when the revision stored in the
+  player `sync_meta` differs from `skill.ScoringRevision()` (titles that carry the LUSR only, like the startup
+  pass). After a complete replay it stores the revision (`writeScoringRevision`, the same write as the startup
+  pass) and then clears the mark if it read one. A failed or partial replay stores nothing and keeps the mark.
+  The check that decides between the light and the full post-sync (`runConditionalPostSync`) also counts a
+  different revision (`hasStaleScoringRevision`); without it a player with no new match would skip the step.
+- **The startup pass defers its notes step when a cycle of the player is in flight.** The port
+  `ScoringRevisionPlayers` gains `SyncInFlight(titleSlug, player)`, wired on the sync gate (watcher and HTTP
+  cycles) and on `AutoSyncScheduler.CycleEnVol` (auto-sync cycles, seen even without a watcher). In flight, the
+  notes step is neither applied nor an error: outcome `Deferred`, an Info log, the counter
+  `scoring_revision_differee_total`, the stored revision untouched. The campaigns step runs as before. If the
+  cycle fails before step 1.585, the revision stays different and the next post-sync, or the next startup, replays.
+  Without a cycle in flight nothing changes.
+
+**Known limit.** The check is a reading at an instant. A cycle that has not yet opened its list of players (or
+that starts just after the check) is not seen, and the notes are then replayed twice, as before this amendment.
+What verifies it: `scoring_revision_differee_total` at 1 and a single complete burst series in the log of the
+next startup that changes a revision.

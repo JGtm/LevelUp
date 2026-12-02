@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement, type ReactNode } from 'react'
 
 import { api } from '@/lib/api/client'
+import { DB_BUSY_RETRY_MS } from '@/lib/api/dbBusy'
 import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
 
@@ -87,6 +88,40 @@ describe('useReplayGenerationStatus', () => {
 
     await act(() => vi.advanceTimersByTimeAsync(REPLAY_GENERATION_POLL_MS * 4))
     expect(get).toHaveBeenCalledTimes(3)
+  })
+
+  it('base occupée (503 db_busy) : relit toutes les 5 s, puis reprend sa période dès la lecture rétablie', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const busy = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    get
+      .mockRejectedValueOnce(busy)
+      .mockRejectedValueOnce(busy)
+      .mockResolvedValueOnce(status({ state: 'generatable' }))
+    const { result } = renderHook(() => useReplayGenerationStatus(PLAYER, MATCH, true), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(get).toHaveBeenCalledTimes(1)
+
+    await act(() => vi.advanceTimersByTimeAsync(DB_BUSY_RETRY_MS - 500))
+    expect(get).toHaveBeenCalledTimes(1)
+    await act(() => vi.advanceTimersByTimeAsync(600))
+    expect(get).toHaveBeenCalledTimes(2)
+
+    await act(() => vi.advanceTimersByTimeAsync(DB_BUSY_RETRY_MS + 100))
+    await waitFor(() => expect(result.current.data?.state).toBe('generatable'))
+    expect(get).toHaveBeenCalledTimes(3)
+
+    // Rétablie sur un état qui n'attend rien : plus de relecture.
+    await act(() => vi.advanceTimersByTimeAsync(DB_BUSY_RETRY_MS * 4))
+    expect(get).toHaveBeenCalledTimes(3)
+  })
+
+  it('une autre erreur (500) ne déclenche aucune relecture', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    get.mockRejectedValue({ status: 500, code: 'internal_error', message: 'boom', retryable: true })
+    const { result } = renderHook(() => useReplayGenerationStatus(PLAYER, MATCH, true), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    await act(() => vi.advanceTimersByTimeAsync(DB_BUSY_RETRY_MS * 4))
+    expect(get).toHaveBeenCalledTimes(1)
   })
 
   it('ne relit jamais un état qui n’attend rien', async () => {

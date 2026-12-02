@@ -27,7 +27,10 @@ const hoisted = vi.hoisted(() => ({
     data: undefined as unknown,
     isPending: false,
     isError: true,
+    status: 'error',
     error: { code: 'match_not_found', message: 'match introuvable : m1' } as unknown,
+    failureReason: null as unknown,
+    errorUpdatedAt: 1,
     refetch: vi.fn(),
   },
 }))
@@ -114,6 +117,30 @@ describe('MatchViewPage — match_not_found (pas encore synchronisé)', () => {
     expect(screen.getByRole('button', { name: 'Accueil' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Précédent' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Matchs' })).toBeInTheDocument()
+  })
+
+  it("base occupée (503 db_busy) : « Données en cours de mise à jour », pas l'erreur générique", () => {
+    hoisted.matchView.error = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    renderWithProviders(<MatchViewPage />)
+
+    expect(screen.getByTestId('match-data-updating')).toHaveTextContent('Données en cours de mise à jour')
+    expect(screen.getByTestId('match-data-updating')).toHaveTextContent('Nouvel essai automatique')
+    expect(screen.queryByText('Match introuvable ou erreur de chargement.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Réessayer')).not.toBeInTheDocument()
+  })
+
+  it("autre erreur (500, 503 d'un autre code) : erreur générique inchangée, pas le message de mise à jour", () => {
+    for (const error of [
+      { status: 500, code: 'internal_error', message: 'boom' },
+      { status: 503, code: 'match_history_unavailable', message: 'non câblé' },
+    ]) {
+      hoisted.matchView.error = error
+      const { unmount } = renderWithProviders(<MatchViewPage />)
+      expect(screen.getByText('Match introuvable ou erreur de chargement.')).toBeInTheDocument()
+      expect(screen.getByText('Réessayer')).toBeInTheDocument()
+      expect(screen.queryByTestId('match-data-updating')).not.toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('conserve la branche existante match_not_participant (ADR 0029, non régressée)', () => {

@@ -89,6 +89,15 @@ func (s *ProfileService) CreatePlayer(req domain.CreatePlayerProfileRequest) (st
 		if req.InitialMaxMatches > 0 {
 			entry.InitialMaxMatches = req.InitialMaxMatches
 		}
+		if req.HistoryLimit != nil {
+			// Même validation et même forme rangée que SetTitleHistoryLimit ; une limite refusée annule la
+			// mutation entière (aucun profil écrit).
+			norm, err := req.HistoryLimit.Normalized()
+			if err != nil {
+				return err
+			}
+			entry.HistoryLimit, entry.HistorySince, entry.HistoryLastMatches = historyLimitKind(norm), norm.Since, norm.Matches
+		}
 		f.Set(titleSlug, key, entry)
 		return nil
 	})

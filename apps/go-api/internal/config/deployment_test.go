@@ -118,7 +118,7 @@ func TestDeployment_CapacitesParProfil(t *testing.T) {
 			ParquetBackup: true, ImportFromSite: true, DiagnosticReport: true, MemoryLimit: true, ReplayRegen: true,
 			KeepMediaSources: true, RevealFilesInExplorer: true, TrashMediaSources: true, PickFolder: true, UseGameInstall: true,
 			CompactPassesAtStartup: true, GenerateReplays: true, DecoderThreads: 4, FilmCatchUp: true,
-			ArchiveFilmsByDefault: true}},
+			ArchiveFilmsByDefault: true, PresenceWatchByDefault: true}},
 	}
 	for _, c := range cas {
 		t.Run(string(c.profil), func(t *testing.T) {

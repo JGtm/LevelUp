@@ -1,5 +1,5 @@
 /** MatchViewPage — détail d'un match (4 onglets : Général, Chronologie, Armes et terrain, Joueurs). */
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useParams, useSearch, useNavigate, useRouter } from '@tanstack/react-router'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -35,7 +35,9 @@ import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
 import type { MatchViewTab } from './tabs'
 import type { MatchViewRadarSeries, MatchViewResponse } from '@/lib/api/types'
 import { PageUnavailable } from '@/components/ui/page-unavailable'
+import { DataUpdating } from '@/components/ui/data-updating'
 import { apiErrorCode } from '@/lib/api/client'
+import { useDbBusy } from '@/lib/api/useDbBusy'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 // Libellés résolus au rendu via MATCH_VIEW_TEXT (GH2-B2 : bilingue). Les ids
@@ -64,7 +66,9 @@ export function MatchViewPage() {
   const setActiveTab = (next: MatchViewTab) => {
     navigate({ search: (prev) => ({ ...prev, tab: next }), replace: true }).catch(() => {})
   }
-  const { data, isPending, isError, error, refetch } = useMatchView(playerSlug, matchId)
+  const matchViewQuery = useMatchView(playerSlug, matchId)
+  const { data, isPending, isError, error, refetch } = matchViewQuery
+  const dbBusy = useDbBusy(matchViewQuery)
   // Deux calques décodés du film, best-effort : un titre sans film répond 503 et
   // `data` reste undefined — la page s'affiche entière, sans placeholder mort.
   // Chacun n'est tiré QUE sur l'onglet qui le consomme : les événements d'objectif
@@ -77,6 +81,25 @@ export function MatchViewPage() {
   const friendGamertags = useFriendGamertags(playerSlug)
   const locale = useAppShellStore((s) => s.locale)
   const t = MATCH_VIEW_TEXT[locale]
+
+  // Page sans contenu (base occupée, erreur) : la barre de navigation reste, pour continuer à naviguer entre les matchs.
+  const withNavigation = (body: ReactNode) => (
+    <div className="flex flex-col">
+      <MatchBreadcrumb
+        playerSlug={playerSlug}
+        matchLabel={t.mapUnknown}
+        locale={locale}
+        action={<MatchNavigationBar playerSlug={playerSlug} matchId={matchId} locale={locale} />}
+      />
+      <div className="p-6">{body}</div>
+    </div>
+  )
+
+  if (dbBusy) {
+    // Base occupée (503 db_busy) : la vue se relance seule toutes les 5 s (matchViewPollInterval) et le
+    // message tient entre deux essais, avant la branche de chargement.
+    return withNavigation(<DataUpdating testId="match-data-updating" />)
+  }
 
   if (isPending) return null
 
@@ -136,36 +159,23 @@ export function MatchViewPage() {
         />
       )
     }
-    // 404 strict ou erreur réseau. On garde la barre de navigation pour
-    // permettre à l'utilisateur de continuer à naviguer entre les matchs.
-    return (
-      <div className="flex flex-col">
-        <MatchBreadcrumb
-          playerSlug={playerSlug}
-          matchLabel={t.mapUnknown}
-          locale={locale}
-          action={<MatchNavigationBar playerSlug={playerSlug} matchId={matchId} locale={locale} />}
-        />
-        <div className="p-6">
-          <Card>
-            <CardContent className="py-8 text-center">
-              <p className="font-medium text-destructive">
-                {t.pageErrorTitle}
-              </p>
-              {error && (error as { message?: string }).message && (
-                <p className="mt-1 text-xs text-muted-foreground font-mono">
-                  {(error as { message: string }).message}
-                </p>
-              )}
-              <div className="mt-4">
-                <Button variant="outline" size="sm" onClick={() => refetch()}>
-                  {t.pageRetry}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+    // 404 strict ou erreur réseau.
+    return withNavigation(
+      <Card>
+        <CardContent className="py-8 text-center">
+          <p className="font-medium text-destructive">{t.pageErrorTitle}</p>
+          {error && (error as { message?: string }).message && (
+            <p className="mt-1 text-xs text-muted-foreground font-mono">
+              {(error as { message: string }).message}
+            </p>
+          )}
+          <div className="mt-4">
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              {t.pageRetry}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>,
     )
   }
 

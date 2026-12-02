@@ -51,6 +51,74 @@ func TestGetRelationsMoments_HeatmapHours(t *testing.T) {
 	}
 }
 
+// Découpage jour et moment : la nuit est rattachée au jour d'avant, les comptes de
+// plusieurs heures du même moment s'additionnent, les cellules vides sont omises.
+func TestGetRelationsMoments_HeatmapDayMoment(t *testing.T) {
+	const (
+		dimanche = 0
+		lundi    = 1
+	)
+	repo := &mockRelationsRepo{
+		heatmapRows: []domain.RelationHeatmapRawRow{
+			{XUID: "x1", Gamertag: "Foe", Dow: lundi, Hour: 2, Count: 3},     // dimanche, nuit
+			{XUID: "x1", Gamertag: "Foe", Dow: dimanche, Hour: 4, Count: 1},  // samedi, nuit
+			{XUID: "x1", Gamertag: "Foe", Dow: dimanche, Hour: 23, Count: 5}, // dimanche, soir
+			{XUID: "x1", Gamertag: "Foe", Dow: dimanche, Hour: 19, Count: 2}, // dimanche, soir (somme 7)
+			{XUID: "x1", Gamertag: "Foe", Dow: lundi, Hour: 6, Count: 4},     // lundi, matin
+			{XUID: "x2", Gamertag: "Ally", Dow: lundi, Hour: 14, Count: 6},   // lundi, après-midi
+		},
+	}
+	svc := NewRelationsService(repo)
+	out, err := svc.GetRelationsMoments(context.Background(), domain.FilterContextInput{})
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	got := map[string]int{} // "gamertag/jour/moment" → count
+	for _, c := range out.HeatmapDayMoment {
+		got[c.Gamertag+"/"+itoa(c.DayOfWeek)+"/"+itoa(c.Moment)] = c.Count
+	}
+	want := map[string]int{
+		"Foe/0/3":  3, // lundi 2 h → dimanche, nuit
+		"Foe/6/3":  1, // dimanche 4 h → samedi, nuit
+		"Foe/0/2":  7, // dimanche 19 h + 23 h → dimanche, soir
+		"Foe/1/0":  4, // lundi 6 h → lundi, matin
+		"Ally/1/1": 6, // lundi 14 h → lundi, après-midi
+	}
+	if len(got) != len(want) {
+		t.Fatalf("cellules=%v want %v", got, want)
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Fatalf("%s=%d want %d (cellules=%v)", k, got[k], v, got)
+		}
+	}
+	// Le total par relation est conservé : aucun match perdu ni compté deux fois.
+	total := 0
+	for _, c := range out.HeatmapDayMoment {
+		total += c.Count
+	}
+	if total != 3+1+5+2+4+6 {
+		t.Fatalf("total=%d want 21", total)
+	}
+}
+
+// Une ligne hors plage est ignorée (journalisée), jamais rangée dans une mauvaise case.
+func TestGetRelationsMoments_HeatmapDayMoment_HorsPlage(t *testing.T) {
+	repo := &mockRelationsRepo{
+		heatmapRows: []domain.RelationHeatmapRawRow{
+			{XUID: "x1", Gamertag: "Foe", Dow: 9, Hour: 3, Count: 1},
+			{XUID: "x1", Gamertag: "Foe", Dow: 2, Hour: 10, Count: 2},
+		},
+	}
+	out, err := NewRelationsService(repo).GetRelationsMoments(context.Background(), domain.FilterContextInput{})
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if len(out.HeatmapDayMoment) != 1 || out.HeatmapDayMoment[0].Count != 2 {
+		t.Fatalf("heatmap_day_moment=%+v", out.HeatmapDayMoment)
+	}
+}
+
 func TestGetRelationsMoments_TopRivalsAndRevanche(t *testing.T) {
 	rows := []domain.RelationRawRow{
 		{XUID: "rivalA", Gamertag: "RivalA", EnemyCount: 20},

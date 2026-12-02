@@ -67,6 +67,8 @@ func (s *AutoSyncScheduler) runCycle(ctx context.Context, trigger string) *RunOn
 	// V2 (runOnceV2 reçoit la slice déjà filtrée).
 	players = domain.SyncablePlayers(players)
 	res.Total = len(players)
+	// Les joueurs du cycle sont en vol jusqu'à sa fin (CycleEnVol), même ceux que le cycle n'a pas atteints.
+	defer s.markCyclePlayers(players)()
 	// Position de l'historique et cumul de films avant le cycle : la garde de progrès les compare à ceux d'après.
 	watch := s.watchProgress(ctx, players)
 

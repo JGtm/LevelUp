@@ -35,6 +35,8 @@ import { useSquadPageRequests } from './useSquadPageRequests'
 import { useSquadSessionSelection } from './useSquadSessionSelection'
 import { useFiltersResolve } from '@/features/filters/queries'
 import { EmptyStateCard } from '@/components/ui/empty-state'
+import { DataUpdating } from '@/components/ui/data-updating'
+import { useDbBusy } from '@/lib/api/useDbBusy'
 import { AddFriendModal } from '@/features/friends/AddFriendFlow'
 import { getSquadText } from './i18n'
 import { formatMessage } from '@/lib/i18n/format'
@@ -142,10 +144,7 @@ export function SquadLayout() {
   // sessions pickées. `isPending` et non `isLoading` : tant qu'elle attend (composition
   // initiale inconnue, D4.2 ; ancrage pas encore décidé, L4b), la requête lourde est
   // DÉSACTIVÉE — « Chargement… », jamais l'état vide.
-  const {
-    teammates: { data, isPending, isError, error },
-    compositionSessions,
-  } = useSquadPageRequests({
+  const { teammates: pageQuery, compositionSessions } = useSquadPageRequests({
     playerSlug,
     request,
     filterContextHash,
@@ -155,6 +154,8 @@ export function SquadLayout() {
     pickedSquadSessionLabels,
     applySessionLabels,
   })
+  const { data, isPending, isError, error } = pageQuery
+  const dbBusy = useDbBusy(pageQuery)
   // `compositionSessions` (sélecteur, rail, état vide) : avec coéquipier(s), les sessions
   // de la COMPOSITION (intersection, historique complet) — jamais celles du joueur
   // principal quand elle est vide, on afficherait des sessions non jouées par la
@@ -314,13 +315,21 @@ export function SquadLayout() {
       />
 
       {/* ─── Contenu ─────────────────────────────────────────────────────────── */}
-      {isPending && (
+      {!dbBusy && isPending && (
         <div className="flex items-center justify-center p-12 text-sm text-muted-foreground">
           Chargement…
         </div>
       )}
 
-      {!isPending && isError && (
+      {/* Base occupée (503 db_busy) : la requête se relance seule toutes les 5 s (défaut du queryClient) ;
+          le message tient entre deux essais, avant « Chargement… ». */}
+      {dbBusy && (
+        <div className="p-6">
+          <DataUpdating testId="squad-data-updating" />
+        </div>
+      )}
+
+      {!isPending && isError && !dbBusy && (
         <div className="p-6 text-center text-destructive">
           {t.errors.loadError(formatError(error))}
         </div>

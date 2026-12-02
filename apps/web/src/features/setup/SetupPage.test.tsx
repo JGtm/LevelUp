@@ -6,20 +6,23 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { StrictMode } from 'react'
-import { screen, waitFor, render } from '@testing-library/react'
+import { screen, waitFor, render, fireEvent, act } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { renderWithProviders, createTestQueryClient } from '@/test/render-utils'
 import { server } from '@/test/setup'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useSetupFlowStore } from '@/stores/setupFlowStore'
+import { accountsCapabilities, demoCapabilities, testCapabilities } from '@/test/capabilities'
 import { SetupPage } from './SetupPage'
+
+const navigateMock = vi.hoisted(() => vi.fn())
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
     ...actual,
-    useNavigate: () => vi.fn(),
+    useNavigate: () => navigateMock,
     useParams: () => ({ playerSlug: 'test-player' }),
   }
 })
@@ -35,11 +38,15 @@ describe('SetupPage', () => {
       isBootstrapped: false,
       linkedHaloIdentity: null,
       activeSyncJobId: null,
+      capabilities: null,
+      currentUsername: null,
+      isAdmin: false,
     })
   }
 
   beforeEach(() => {
     resetStores()
+    navigateMock.mockClear()
   })
 
   afterEach(() => {
@@ -69,7 +76,7 @@ describe('SetupPage', () => {
     })
   })
 
-  it('propose le choix de l’archive des films au premier lancement, avant la connexion', async () => {
+  it('ne propose pas encore l’archive des films à l’étape de connexion', async () => {
     useAppShellStore.setState({
       isBootstrapped: true,
       setupRequired: true,
@@ -77,20 +84,70 @@ describe('SetupPage', () => {
     })
 
     renderWithProviders(<SetupPage />)
-    expect(await screen.findByText(/Conserver les films/i)).toBeInTheDocument()
-    expect(screen.getByLabelText("Dossier de l'archive")).toBeInTheDocument()
+    expect(await screen.findByText(/Connexion Microsoft/i)).toBeInTheDocument()
+    expect(screen.queryByText(/Conserver les films/i)).not.toBeInTheDocument()
   })
 
-  it('ne propose pas l’archive des films une fois la connexion faite', async () => {
-    useAppShellStore.setState({
+  describe('étape du profil : archive des films', () => {
+    const profilLie = {
       isBootstrapped: true,
       setupRequired: true,
-      setupState: 'halo_linked_no_profile',
+      setupState: 'halo_linked_no_profile' as const,
       linkedHaloIdentity: { gamertag: 'GT', xuid: '1' } as never,
+    }
+
+    it('propose l’archive des films à l’installateur, sous le choix des titres', async () => {
+      useAppShellStore.setState(profilLie)
+
+      renderWithProviders(<SetupPage />)
+      expect(await screen.findByText(/Conserver les films/i)).toBeInTheDocument()
+      expect(screen.getByLabelText("Dossier de l'archive")).toBeInTheDocument()
     })
 
+    it('ne la propose pas à un invité d’une instance à comptes (réglages réservés à l’administrateur)', async () => {
+      useAppShellStore.setState({
+        ...profilLie,
+        capabilities: testCapabilities(accountsCapabilities('xbox')),
+        currentUsername: 'invite',
+        isAdmin: false,
+      })
+
+      renderWithProviders(<SetupPage />)
+      expect(await screen.findByRole('button', { name: 'Continuer' })).toBeInTheDocument()
+      expect(screen.queryByText(/Conserver les films/i)).not.toBeInTheDocument()
+    })
+
+    it('la propose à l’administrateur d’une instance à comptes', async () => {
+      useAppShellStore.setState({
+        ...profilLie,
+        capabilities: testCapabilities(accountsCapabilities('xbox')),
+        currentUsername: 'admin',
+        isAdmin: true,
+      })
+
+      renderWithProviders(<SetupPage />)
+      expect(await screen.findByText(/Conserver les films/i)).toBeInTheDocument()
+    })
+
+    it('ne la propose pas quand les réglages sont figés (démo)', async () => {
+      useAppShellStore.setState({ ...profilLie, capabilities: testCapabilities(demoCapabilities()) })
+
+      renderWithProviders(<SetupPage />)
+      expect(await screen.findByRole('button', { name: 'Continuer' })).toBeInTheDocument()
+      expect(screen.queryByText(/Conserver les films/i)).not.toBeInTheDocument()
+    })
+  })
+
+  it('affiche le sélecteur de langue dans l’en-tête, y compris pendant le chargement', async () => {
     renderWithProviders(<SetupPage />)
-    await waitFor(() => expect(screen.queryByText(/Conserver les films/i)).not.toBeInTheDocument())
+    expect(screen.getByRole('group', { name: 'Langue' })).toBeInTheDocument()
+
+    act(() => {
+      useAppShellStore.setState({ isBootstrapped: true, setupRequired: true, setupState: 'no_halo_link' })
+    })
+    expect(await screen.findByText(/Connexion Microsoft/i)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Langue' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'EN' })).toBeEnabled()
   })
 
   it('affiche le code renvoyé par le Device Code Flow', async () => {
@@ -204,5 +261,72 @@ describe('SetupPage', () => {
 
     expect(await screen.findByText('Trop de connexions en cours. Réessaie dans une minute.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Réessayer/i })).toBeInTheDocument()
+  })
+
+  it('reste sur « Personnalisation » après la création du profil, même quand le bootstrap relu dit « prêt »', async () => {
+    useAppShellStore.setState({
+      isBootstrapped: true,
+      setupRequired: true,
+      setupState: 'halo_linked_no_profile',
+      linkedHaloIdentity: { gamertag: 'GT', xuid: '1' } as never,
+      availableTitles: [{ slug: 'halo_infinite', name: 'Halo Infinite', status: 'active', is_default: true } as never],
+    })
+    renderWithProviders(<SetupPage />)
+
+    // Écran du profil, puis écran de profondeur : le profil n'est créé qu'à la validation du second.
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }))
+    // Le bootstrap relu après la création : un profil existe, l'instance est prête.
+    await waitFor(() => expect(useSetupFlowStore.getState().personalisationPending).toBe(true))
+    act(() => {
+      useAppShellStore.setState({ setupRequired: false, setupState: 'ready' })
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Personnalisation' })).toBeInTheDocument()
+    expect(navigateMock).not.toHaveBeenCalled()
+  })
+
+  it('ramène à l’écran du profil avec ses saisies quand on revient de la profondeur', async () => {
+    useAppShellStore.setState({
+      isBootstrapped: true,
+      setupRequired: true,
+      setupState: 'halo_linked_no_profile',
+      availableTitles: [{ slug: 'halo_infinite', name: 'Halo Infinite', status: 'active', is_default: true } as never],
+    })
+    renderWithProviders(<SetupPage />)
+
+    fireEvent.change(await screen.findByPlaceholderText(/Gamertag/i), { target: { value: 'MonGT' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(await screen.findByRole('heading', { name: 'Profondeur de l’historique' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }))
+
+    expect(await screen.findByPlaceholderText(/Gamertag/i)).toHaveValue('MonGT')
+  })
+
+  it('ne quitte pas l’assistant quand le bootstrap est relu pendant « Personnalisation »', async () => {
+    useAppShellStore.setState({ isBootstrapped: true, setupRequired: false, setupState: 'ready' })
+    useSetupFlowStore.getState().setPersonalisationPending(true)
+
+    renderWithProviders(<SetupPage />)
+    expect(await screen.findByRole('heading', { name: 'Personnalisation' })).toBeInTheDocument()
+
+    // Une relecture du bootstrap (par exemple après le choix du partage du jeton) ne change rien.
+    act(() => {
+      useAppShellStore.setState({ setupRequired: false, setupState: 'ready', isBootstrapped: true })
+    })
+    expect(screen.getByRole('heading', { name: 'Personnalisation' })).toBeInTheDocument()
+    expect(navigateMock).not.toHaveBeenCalled()
+  })
+
+  it('rend la main à l’accueil au clic sur « Ouvrir l’application »', async () => {
+    useAppShellStore.setState({ isBootstrapped: true, setupRequired: false, setupState: 'ready' })
+    useSetupFlowStore.getState().setPersonalisationPending(true)
+
+    renderWithProviders(<SetupPage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Ouvrir l'application/ }))
+
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/{-$lang}' })
+    expect(useSetupFlowStore.getState().personalisationPending).toBe(false)
   })
 })

@@ -8,13 +8,15 @@
  * capacité ; ils entreront dans `generated.ts` avec le routeur de contrat (liste MANUAL_CAPABILITY_TYPES de
  * lib/api/response-types.guard.test.ts, qui le rappelle dès qu'ils y entrent).
  *
- * L'état se relit toutes les 3 s tant qu'une demande est en file ou en cours, jamais sinon. Au passage à `ready`,
+ * L'état se relit toutes les 3 s tant qu'une demande est en file ou en cours, toutes les 5 s tant que la
+ * dernière lecture a échoué sur une base occupée (503 `db_busy`), jamais sinon. Au passage à `ready`,
  * le rejeu, la vue du match et l'accueil se relisent : le rejeu s'affiche, `replay_available` devient vrai.
  */
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api/client'
+import { dbBusyRefetchInterval } from '@/lib/api/dbBusy'
 import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
 
@@ -88,7 +90,8 @@ export function useReplayGenerationStatus(playerSlug: string, matchId: string, e
     queryFn: () => api.get<ReplayGenerationStatus>(replayPath(playerSlug, matchId, 'generation')),
     enabled: enabled && !!playerSlug && !!matchId,
     staleTime: REPLAY_GENERATION_POLL_MS,
-    refetchInterval: (q) => (generationInFlight(q.state.data) ? REPLAY_GENERATION_POLL_MS : false),
+    refetchInterval: (q) =>
+      dbBusyRefetchInterval(q.state.error) || (generationInFlight(q.state.data) ? REPLAY_GENERATION_POLL_MS : false),
   })
   const ready = query.data?.state === 'ready'
   useEffect(() => {

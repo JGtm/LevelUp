@@ -1,0 +1,158 @@
+<title>Cartes grises des tableaux</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* VOICE work : l'application elle-même, sombre d'abord
+   IDEA les cartes de section de LevelUp (bandeau de titre, (i), corps)
+   PICTURE les blocs tels qu'ils apparaîtraient dans la page
+   COLOUR jetons de l'app : fond, carte gris foncé, filets, vert frags, rouge morts
+   TYPE Inter + JetBrains Mono pour les nombres
+   LAYOUT une colonne de 1200 px au plus, sections Carrière puis Match */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f8fb,#0a0a0a);--card:light-dark(#fdfdfe,#171717);--line:light-dark(#dfe3ea,#262626);
+  --fg:light-dark(#2b3140,#fafafa);--muted:light-dark(#6b7385,#a1a1a1);--accent:light-dark(#e6eaf3,#2a2a2a);
+  --info:light-dark(#1d8fbf,#3fb3db);--kills:#059669;--deaths:#F43F5E;--win:#10B981;--loss:#EF4444;
+  --sel:light-dark(#4f6ef7,#7c93ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,"Segoe UI",sans-serif;margin:0;overflow-x:clip;
+  padding-block:24px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+main{max-width:1200px;margin-inline:auto;display:flex;flex-direction:column;gap:20px}
+h1{font-size:22px;font-weight:700;margin:0}
+h2{font-size:16px;font-weight:600;margin:12px 0 0}
+.note{color:var(--muted);font-size:13px;max-width:75ch;margin:0}
+.seg{align-self:flex-start;display:inline-flex;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px;flex-wrap:wrap}
+.seg button{font:500 12px Inter,sans-serif;color:var(--muted);background:none;border:0;border-radius:6px;padding:5px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.card>header{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:8px 12px;font-size:14px;font-weight:500}
+.i{display:inline-flex;width:15px;height:15px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font-size:10px;font-weight:700;align-items:center;justify-content:center;cursor:help}
+.grid2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.grid2.side{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:7px 10px;text-align:right;white-space:nowrap;background:color-mix(in oklab,var(--accent) 45%,transparent);border-bottom:1px solid var(--line)}
+thead th:first-child,td:first-child{text-align:left}
+td{padding:6px 10px;text-align:right;border-bottom:1px solid color-mix(in oklab,var(--line) 55%,transparent);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in oklab,var(--accent) 55%,transparent)}
+.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.gt{color:var(--info);font-weight:600;cursor:pointer}
+.gt:hover{text-decoration:underline}
+.team td{background:color-mix(in oklab,var(--accent) 30%,transparent);font-weight:600;font-size:12px;text-align:left}
+.badge{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:10px;font-weight:700;color:#fff}
+.best{background:color-mix(in oklab,var(--win) 26%,transparent);color:var(--win)}
+.worst{background:color-mix(in oklab,var(--loss) 26%,transparent);color:var(--loss)}
+/* papillon */
+.bf{padding:12px}
+.bf .sides{display:flex;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.bf .sides div{flex:1}
+.bf .row{display:flex;align-items:center;height:32px;border-bottom:1px solid color-mix(in oklab,var(--line) 55%,transparent)}
+.bf .row:last-child{border-bottom:0}
+.bf .head{height:24px;border-bottom:1px solid var(--line);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.bf .half{flex:1;display:flex;align-items:center;gap:8px;height:100%}
+.bf .bar{flex:1;min-width:24px;height:12px;display:flex;align-items:center}
+.bf .bar i{display:block;height:100%;min-width:3px}
+.bf .mid{width:34px;align-self:stretch;position:relative;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.bf .mid::before{content:"";position:absolute;inset-block:0;left:50%;width:1px;background:var(--line)}
+.bf .mid span{position:relative;background:var(--card);padding:0 2px}
+.bf .v{font-size:12px;white-space:nowrap}
+.legend{color:var(--muted);font-size:12px;padding:8px 12px;border-top:1px solid var(--line)}
+@media(max-width:640px){.bf .stat{display:none}td,thead th{padding:6px 6px}}
+</style>
+
+<main>
+  <h1>Cartes grises : Carrière et page du match</h1>
+  <p class="note">Maquette des retours du 1er décembre. Joueurs et chiffres fictifs. Chaque bloc est une carte gris foncé de l'application : bandeau de titre avec son (i), puis le contenu posé bord à bord, sans second cadre dedans.</p>
+
+  <h2>Carrière</h2>
+  <p class="note">« Rivalités » retrouve son graphe en papillon (némésis à gauche, souffre-douleur à droite), dans la carte. « Joueurs les plus croisés » : le tableau EST la carte, sans marge ni cadre intérieur. Deux dispositions à comparer. Côte à côte, le tableau des joueurs croisés défile en largeur sur un écran de bureau courant : l'une sous l'autre est la recommandation.</p>
+  <div class="seg" role="group" aria-label="Disposition">
+    <button id="lay-stack" aria-pressed="true">L'une sous l'autre</button>
+    <button id="lay-side" aria-pressed="false">Côte à côte</button>
+  </div>
+  <div class="grid2" id="career">
+    <section class="card" aria-label="Joueurs les plus croisés">
+      <header>Joueurs les plus croisés <span class="i" title="Les dix joueurs croisés le plus souvent, amis exclus.">i</span></header>
+      <div class="scroll"><table id="enc"></table></div>
+    </section>
+    <section class="card" aria-label="Rivalités">
+      <header>Rivalités <span class="i" title="Némésis : les adversaires qui vous ont le plus éliminé. Souffre-douleur : ceux que vous avez le plus éliminés.">i</span></header>
+      <div class="bf" id="bf"></div>
+    </section>
+  </div>
+
+  <h2>Page du match, onglet Joueurs</h2>
+  <p class="note">Même traitement : le titre entre dans le bandeau de la carte, le tableau occupe tout le corps. Contenu inchangé.</p>
+  <p class="note">Tableau des scores (version 2, après le retour du 1er décembre) : un tableau par équipe, comme aujourd'hui, chacun dans sa carte grise ; le nom et l'issue de l'équipe dans le bandeau.</p>
+  <div id="sb" style="display:flex;flex-direction:column;gap:12px"></div>
+  <section class="card" aria-label="Historique des rencontres">
+    <header>Historique des rencontres <span class="i" title="Vos matchs passés avec chaque joueur de ce match, avec lui ou contre lui.">i</span></header>
+    <div class="scroll"><table id="hist"></table></div>
+  </section>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const pct = (v) => Math.round(v * 100) + ' %'
+const wr = (v) => `<span class="num" style="color:${v >= 0.5 ? 'var(--win)' : 'var(--loss)'}">${pct(v)}</span>`
+const ratioCol = (r) => (r >= 1 ? 'var(--win)' : 'var(--loss)')
+
+// Joueurs les plus croisés
+const ENC = [
+  ['Spartiate Nova', 41, 0.61, 0.44, '88 / 74', 1.19, 'il y a 2 j'], ['Orbital Ghost', 33, 0.55, 0.38, '61 / 70', 0.87, 'il y a 5 j'],
+  ['Ferrite', 29, 0.48, 0.52, '57 / 49', 1.16, 'hier'], ['Lune Basse', 24, 0.58, 0.41, '40 / 46', 0.87, 'il y a 9 j'],
+  ['Kestrel 7', 21, 0.52, 0.47, '39 / 31', 1.26, 'il y a 3 sem.'], ['Brume Zero', 19, 0.47, 0.56, '22 / 35', 0.63, 'il y a 1 mois'],
+  ['Tamarin', 17, 0.65, 0.35, '30 / 18', 1.67, 'il y a 4 j'], ['Vigie Nord', 15, 0.40, 0.53, '19 / 23', 0.83, 'il y a 2 sem.'],
+  ['Quartz Rouge', 14, 0.57, 0.50, '25 / 21', 1.19, 'il y a 6 j'], ['Atlas Mineur', 12, 0.50, 0.42, '14 / 17', 0.82, 'il y a 1 mois'],
+]
+$('enc').innerHTML = '<thead><tr><th>Joueur</th><th>Matchs</th><th>Victoires avec</th><th>Victoires contre</th><th>Frags / morts</th><th>Ratio</th><th>Dernière fois</th></tr></thead><tbody>' +
+  ENC.map((r) => `<tr><td><span class="gt">${esc(r[0])}</span></td><td class="num">${r[1]}</td><td>${wr(r[2])}</td><td>${wr(r[3])}</td><td class="num">${r[4]}</td><td class="num" style="font-weight:700;color:${ratioCol(r[5])}">${r[5].toFixed(2)}</td><td style="color:var(--muted)">${r[6]}</td></tr>`).join('') + '</tbody>'
+
+// Rivalités en papillon : [joueur, matchs, morts, frags, ratio]
+const NEM = [['Ferrite', 29, 64, 41, 0.64], ['Orbital Ghost', 33, 58, 49, 0.84], ['Brume Zero', 19, 47, 22, 0.47], ['Lune Basse', 24, 42, 37, 0.88], ['Vigie Nord', 15, 31, 19, 0.61], ['Atlas Mineur', 12, 26, 14, 0.54], ['Spectre Lent', 9, 22, 11, 0.5], ['Kestrel 7', 21, 20, 33, 1.65]]
+const VIC = [['Tamarin', 17, 18, 52, 2.89], ['Spartiate Nova', 41, 44, 49, 1.11], ['Quartz Rouge', 14, 21, 38, 1.81], ['Kestrel 7', 21, 20, 33, 1.65], ['Pollen', 8, 6, 27, 4.5], ['Ferrite', 29, 64, 41, 0.64], ['Saule Gris', 7, 9, 19, 2.11], ['Orbital Ghost', 33, 58, 17, 0.29]]
+const maxD = Math.max(...NEM.map((n) => n[2])), maxF = Math.max(...VIC.map((v) => v[3]))
+let html = `<div class="sides"><div style="text-align:right;padding-right:44px;color:var(--deaths)">← Némésis</div><div style="width:34px;flex:none"></div><div style="padding-left:44px;color:var(--kills)">Souffre-douleur →</div></div>`
+html += `<div class="row head"><div class="half"><span>Ratio</span><span class="stat">Morts · matchs</span></div><div class="mid"><span>#</span></div><div class="half" style="justify-content:flex-end"><span class="stat">Matchs · frags</span><span>Ratio</span></div></div>`
+for (let i = 0; i < Math.max(NEM.length, VIC.length); i++) {
+  const n = NEM[i], v = VIC[i]
+  const left = n ? `<span class="num v" style="font-weight:700;color:${ratioCol(n[4])}">${n[4].toFixed(2)}</span><span class="num v stat"><span style="color:var(--deaths)">${n[2]}</span><span style="color:var(--muted)"> · ${n[1]}</span></span><span class="gt v">${esc(n[0])}</span><div class="bar" style="justify-content:flex-end"><i style="width:${(n[2] / maxD) * 100}%;background:var(--deaths)"></i></div>` : '<span style="color:var(--muted)">—</span>'
+  const right = v ? `<div class="bar"><i style="width:${(v[3] / maxF) * 100}%;background:var(--kills)"></i></div><span class="gt v">${esc(v[0])}</span><span class="num v stat"><span style="color:var(--muted)">${v[1]} · </span><span style="color:var(--kills)">${v[3]}</span></span><span class="num v" style="font-weight:700;color:${ratioCol(v[4])}">${v[4].toFixed(2)}</span>` : '<span style="color:var(--muted)">—</span>'
+  html += `<div class="row"><div class="half">${left}</div><div class="mid"><span class="num">${i + 1}</span></div><div class="half">${right}</div></div>`
+}
+$('bf').innerHTML = html
+
+// Tableau des scores : [joueur, rang, score, F, M, A, précision, dégâts, mvp]
+const TEAMS = [
+  ['Aigle · Victoire 50 – 43', 'var(--win)', [['Joueur A', 'Onyx', 3120, 21, 12, 9, 0.52, 5480, 'MVP'], ['Tamarin', 'Diamant 6', 2410, 15, 13, 8, 0.47, 4310], ['Ferrite', 'Diamant 4', 1980, 9, 11, 12, 0.44, 3620], ['Lune Basse', 'Platine 6', 1520, 5, 14, 6, 0.39, 2580]]],
+  ['Cobra · Défaite', 'var(--loss)', [['Orbital Ghost', 'Onyx', 2890, 18, 14, 5, 0.50, 5020], ['Kestrel 7', 'Diamant 5', 2150, 14, 15, 7, 0.45, 4040], ['Brume Zero', 'Diamant 2', 1600, 8, 13, 9, 0.41, 3110], ['Vigie Nord', 'Platine 4', 940, 3, 15, 4, 0.33, 1890, 'LVP']]],
+]
+const all = TEAMS.flatMap((t) => t[2])
+const ext = (k, inv) => { const vals = all.map((r) => r[k]); return inv ? [Math.min(...vals), Math.max(...vals)] : [Math.max(...vals), Math.min(...vals)] }
+const cell = (r, k, fmt, inv) => { const [b, w] = ext(k, inv); const cls = r[k] === b ? 'best' : r[k] === w ? 'worst' : ''; return `<td class="num ${cls}">${fmt(r[k])}</td>` }
+const id = (x) => x
+let sb = ''
+for (const [name, col, rows] of TEAMS) {
+  sb += `<section class="card" aria-label="${esc(name)}"><header><span style="color:${col};font-weight:600">${esc(name)}</span>${sb ? '' : ' <span class="i" title="Meilleure et pire valeur de chaque colonne surlignées ; MVP et LVP sur l\'ensemble du lobby.">i</span>'}</header><div class="scroll"><table><thead><tr><th>Joueur</th><th>Rang</th><th>Score</th><th>F</th><th>M</th><th>A</th><th>Précision</th><th>Dégâts</th></tr></thead><tbody>`
+  sb += rows.map((r) => `<tr><td><span class="gt">${esc(r[0])}</span>${r[8] ? `<span class="badge" style="background:${r[8] === 'MVP' ? 'var(--win)' : 'var(--loss)'}">${r[8]}</span>` : ''}</td><td style="text-align:right;color:var(--muted)">${r[1]}</td>${cell(r, 2, id)}${cell(r, 3, id)}${cell(r, 4, id, true)}${cell(r, 5, id)}${cell(r, 6, pct)}${cell(r, 7, id)}</tr>`).join('') + '</tbody></table></div></section>'
+}
+$('sb').innerHTML = sb
+
+// Historique des rencontres
+const HIST = [['Tamarin', 'Coéquipier', 17, 0.65, null, '30 / 18', 'il y a 4 j'], ['Ferrite', 'Coéquipier', 29, 0.48, 0.52, '57 / 49', 'hier'], ['Orbital Ghost', 'Adversaire', 33, 0.55, 0.38, '61 / 70', 'il y a 5 j'], ['Kestrel 7', 'Adversaire', 21, 0.52, 0.47, '39 / 31', 'il y a 3 sem.'], ['Brume Zero', 'Adversaire', 19, 0.47, 0.56, '22 / 35', 'il y a 1 mois'], ['Vigie Nord', 'Adversaire', 15, 0.40, 0.53, '19 / 23', 'il y a 2 sem.']]
+$('hist').innerHTML = '<thead><tr><th>Joueur</th><th>Dans ce match</th><th>Matchs ensemble</th><th>Victoires avec</th><th>Victoires contre</th><th>Frags / morts</th><th>Dernière fois</th></tr></thead><tbody>' +
+  HIST.map((r) => `<tr><td><span class="gt">${esc(r[0])}</span></td><td style="color:var(--muted)">${r[1]}</td><td class="num">${r[2]}</td><td>${wr(r[3])}</td><td>${r[4] == null ? '<span style="color:var(--muted)">—</span>' : wr(r[4])}</td><td class="num">${r[5]}</td><td style="color:var(--muted)">${r[6]}</td></tr>`).join('') + '</tbody>'
+
+// Disposition de la Carrière
+const setLay = (side) => {
+  $('career').classList.toggle('side', side)
+  $('lay-stack').setAttribute('aria-pressed', String(!side))
+  $('lay-side').setAttribute('aria-pressed', String(side))
+}
+$('lay-stack').addEventListener('click', () => setLay(false))
+$('lay-side').addEventListener('click', () => setLay(true))
+}
+</script>

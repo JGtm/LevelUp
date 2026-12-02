@@ -4353,6 +4353,9 @@ export interface paths {
          *     Onboarding multi-titre : appeler une fois par titre choisi, avec son
          *     title_slug et son initial_max_matches. title_slug du body prime sur le
          *     titre du contexte (header X-LevelUp-Title).
+         *     history_limit (facultatif) : profondeur d'historique du couple, validée comme
+         *     PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+         *     n'est créé) et rangée avec le profil, avant la première synchronisation.
          */
         post: operations["postSetupPlayers"];
         delete?: never;
@@ -12077,6 +12080,16 @@ export interface components {
             hour: number;
             xuid: string;
         };
+        RelationHeatmapDayMomentCell: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            day_of_week: number;
+            gamertag: string;
+            /** Format: int64 */
+            moment: number;
+            xuid: string;
+        };
         RelationHeatmapDowCell: {
             /** Format: int64 */
             count: number;
@@ -12147,6 +12160,7 @@ export interface components {
         };
         RelationsMomentsResponse: {
             heatmap: components["schemas"]["RelationHeatmapCell"][] | null;
+            heatmap_day_moment: components["schemas"]["RelationHeatmapDayMomentCell"][] | null;
             heatmap_dow: components["schemas"]["RelationHeatmapDowCell"][] | null;
             rivalries: components["schemas"]["RelationRivalry"][] | null;
             /** Format: int64 */
@@ -20717,6 +20731,7 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["DbBusy"];
             /** @description Error */
             default: {
                 headers: {
@@ -25158,6 +25173,7 @@ export interface operations {
             content: {
                 "application/json": {
                     gamertag: string;
+                    history_limit?: components["schemas"]["HistoryLimit"];
                     /** @description Nb de matchs à synchroniser à l'onboarding (0 = défaut) */
                     initial_max_matches?: number;
                     /** @description xbox | azure_manual */

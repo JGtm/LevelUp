@@ -353,13 +353,16 @@ func TestMatchViewService_GetMatchView_ParticipationErrorIsBestEffort(t *testing
 	}
 }
 
+// Dégradation gracieuse : tant qu'une des quatre sources principales répond (ici le tableau des
+// scores), les autres lectures en échec n'empêchent pas la vue. Les quatre en échec ensemble
+// rendent une erreur : TestMatchView_QuatreSourcesEnEchec_ErreurQuiEnveloppeLaCause.
 func TestMatchViewService_GetMatchView_GracefulDegradation(t *testing.T) {
 	now := time.Now()
 	repo := &mockMatchViewRepo{
 		meta:      &domain.MatchMetaRaw{MatchID: "m1", StartTime: &now},
 		statsErr:  errors.New("no stats"),
 		enrichErr: errors.New("no enrich"),
-		boardErr:  errors.New("no board"),
+		board:     []domain.ScoreboardRaw{{XUID: "xuid1", Gamertag: "Player1"}},
 		medalsErr: errors.New("no medals"),
 		eventsErr: errors.New("no events"),
 		kvErr:     errors.New("no kv"),
