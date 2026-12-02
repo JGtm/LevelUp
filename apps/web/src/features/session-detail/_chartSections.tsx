@@ -265,9 +265,9 @@ export function useSessionChartSections({
     />
   )
 
-  // Gabarit des rangees a deux graphes : deux colonnes en pleine page, une seule des que
-  // la colonne est divisee (drawer de comparaison ouvert).
-  
+  // Gabarit des rangees a deux graphes (`PAIR_GRID_CLASS`) : une piste `auto-fit` de 22 rem au moins, donc
+  // deux graphes cote a cote quand la colonne a la place, un seul sinon (drawer de comparaison ouvert).
+
   // Chaque entree = UNE section de la colonne (cle stable de `_sections.ts`). Les
   // regroupements deux-colonnes historiques (donuts, radars, ...) restent des sections
   // uniques : le rendu pleine page est strictement identique a avant.
