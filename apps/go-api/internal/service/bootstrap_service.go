@@ -56,6 +56,9 @@ type BootstrapService struct {
 	// replay3DOffer : le rejeu 3D est offert pour ce titre (scène ouverte au bureau et capacité `film.replay_3d`),
 	// injecté au câblage (WithReplay3DOffer). nil = faux : sans lui, can_view_replay_3d est faux.
 	replay3DOffer func(titleSlug string) bool
+	// clipsOffer : le rendu de clips est offert pour ce titre (scène 3D ouverte et capacité `highlights` du titre),
+	// injecté au câblage (WithClipsOffer). nil = faux : sans lui, can_render_clips est faux.
+	clipsOffer func(titleSlug string) bool
 }
 
 // NewBootstrapService crée un BootstrapService.
@@ -109,6 +112,18 @@ func (s *BootstrapService) WithReplayArtifactTitleCheck(fn func(titleSlug string
 func (s *BootstrapService) WithReplay3DOffer(fn func(titleSlug string) bool) *BootstrapService {
 	s.replay3DOffer = fn
 	return s
+}
+
+// WithClipsOffer injecte le prédicat « le rendu de clips est offert pour ce titre » (scène 3D ouverte et capacité de
+// titre `highlights`). `can_render_clips` y ajoute la capacité de profil RenderClips : le prédicat seul ne suffit jamais.
+func (s *BootstrapService) WithClipsOffer(fn func(titleSlug string) bool) *BootstrapService {
+	s.clipsOffer = fn
+	return s
+}
+
+// clipsOffered : le rendu de clips est-il offert pour ce titre ? Faux sans prédicat injecté, et sans la capacité de profil.
+func (s *BootstrapService) clipsOffered(titleSlug string) bool {
+	return s.cfg.Capabilities.RenderClips && s.clipsOffer != nil && s.clipsOffer(titleSlug)
 }
 
 // replay3DOffered : le rejeu 3D est-il offert pour ce titre ? Faux sans prédicat injecté.
@@ -180,6 +195,7 @@ func (s *BootstrapService) Build(ctx context.Context, sess *domain.SessionData) 
 	setupRequired := !s.cfg.DemoMode && len(players) == 0
 	capabilities := buildCapabilities(s.cfg, appSettings, s.titleHasReplay(currentTitleSlug))
 	capabilities.CanViewReplay3D = s.replay3DOffered(currentTitleSlug)
+	capabilities.CanRenderClips = s.clipsOffered(currentTitleSlug)
 	settingsExcerpt := buildSettingsExcerpt(s.cfg, appSettings)
 	flags := buildFeatureFlags(s.cfg, appSettings)
 

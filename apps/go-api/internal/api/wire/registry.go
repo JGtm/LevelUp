@@ -54,6 +54,7 @@ import (
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/scheduler"
 	"levelup/go-api/internal/service"
+	"levelup/go-api/internal/service/clips"
 	"levelup/go-api/internal/service/highlights"
 	"levelup/go-api/internal/service/replay3d"
 	sync_pkg "levelup/go-api/internal/sync"
@@ -133,6 +134,8 @@ type ServiceRegistry struct {
 	drainTokenRefused    atomic.Bool                          // épisode de refus du jeton de lecture publique en cours (haloTokensForDrain) : l'avertissement part à l'entrée de l'épisode, pas à chaque prise
 	sessionStore         *session_platform.Store              // magasin des sessions HTTP du routeur (purge périodique : cmd/server)
 	replay3D             *replay3d.Service                    // scène du rejeu 3D (replay3d.go) ; nil → aucune scène, jamais ouverte
+	clips                *clips.Service                       // file des clips des temps forts (clips.go) ; créée à la première demande
+	clipsOnce            sync.Once                            // construit clips une fois (clips.go)
 	jobStore             *jobs_platform.Store                 // nil → transcoding HLS désactivé (médias servis via remux WebM live)
 	autoSyncScheduler    *scheduler.AutoSyncScheduler         // dashboard monitoring : snapshot scheduler agrégé dans l'overview (nil → section indisponible)
 	healthScheduler      *scheduler.HealthScheduler           // dashboard monitoring : dernier audit data health + action run (nil → section indisponible)

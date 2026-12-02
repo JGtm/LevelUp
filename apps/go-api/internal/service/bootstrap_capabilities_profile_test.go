@@ -337,3 +337,43 @@ func TestReplay3DOffered_SansPredicatFaux(t *testing.T) {
 		t.Error("le prédicat injecté doit décider par titre")
 	}
 }
+
+// TestClipsOffered : `can_render_clips` demande la capacité de profil (bureau seulement) ET le prédicat injecté (scène 3D
+// ouverte, titre qui produit des temps forts). Sans l'un des deux, faux : l'interface n'offre aucune section « Clips ».
+func TestClipsOffered(t *testing.T) {
+	cas := []struct {
+		nom      string
+		launch   string
+		env      string
+		demo     string
+		predicat func(string) bool
+		want     bool
+	}{
+		{"bureau, scène ouverte, titre avec temps forts", config.LaunchModeDesktop, "", "", func(string) bool { return true }, true},
+		{"bureau, scène fermée ou titre sans temps forts", config.LaunchModeDesktop, "", "", func(string) bool { return false }, false},
+		{"bureau sans prédicat", config.LaunchModeDesktop, "", "", nil, false},
+		{"hébergé, prédicat vrai", config.LaunchModeDefault, "production", "", func(string) bool { return true }, false},
+		{"développement, prédicat vrai", config.LaunchModeDefault, "", "", func(string) bool { return true }, false},
+		{"démo, prédicat vrai", config.LaunchModeDefault, "", "true", func(string) bool { return true }, false},
+	}
+	for _, c := range cas {
+		t.Run(c.nom, func(t *testing.T) {
+			s := NewBootstrapService(chargerPourBootstrap(t, c.launch, c.env, c.demo, ""), nil)
+			if c.predicat != nil {
+				s.WithClipsOffer(c.predicat)
+			}
+			if got := s.clipsOffered("halo_infinite"); got != c.want {
+				t.Errorf("clipsOffered = %v, attendu %v", got, c.want)
+			}
+		})
+	}
+}
+
+// Le prédicat de titre décide par titre : un titre sans temps forts (Halo 5) n'offre aucun clip.
+func TestClipsOffered_ParTitre(t *testing.T) {
+	s := NewBootstrapService(chargerPourBootstrap(t, config.LaunchModeDesktop, "", "", ""), nil).
+		WithClipsOffer(func(slug string) bool { return slug == "halo_infinite" })
+	if !s.clipsOffered("halo_infinite") || s.clipsOffered("halo_5") {
+		t.Error("le prédicat injecté doit décider par titre")
+	}
+}

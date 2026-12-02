@@ -11395,6 +11395,9 @@ components:
         can_regenerate_replays:
           description: Régénération des rejeux en retard sur la version de l'application, sur demande (file de fond, un film à la fois).
           type: boolean
+        can_render_clips:
+          description: 'Rendu de clips des temps forts : bureau, rejeu 3D actif et titre avec temps forts. Branche la section « Clips » de Médias et « Créer le clip ».'
+          type: boolean
         can_report_diagnostic:
           description: Rapport de diagnostic (archive de journaux et d'état, sans secret) à joindre à un signalement.
           type: boolean
@@ -11510,6 +11513,7 @@ components:
         - can_trash_media_sources
         - can_pick_folder
         - can_use_game_install
+        - can_render_clips
         - can_view_replay_3d
         - deployment
       type: object
@@ -22737,6 +22741,11 @@ components:
           format: date-time
           type: string
         mode_name:
+          type: string
+        origin:
+          description: 'Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l''utilisateur.'
+          enum:
+            - replay_3d_clip
           type: string
         owner_gamertag:
           type: string

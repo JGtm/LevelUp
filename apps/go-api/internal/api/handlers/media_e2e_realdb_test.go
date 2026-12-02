@@ -69,6 +69,8 @@ func realMediaPipelineSetup(t *testing.T) (*chi.Mux, string) {
 			-- l'item 3.1). Présente en prod via l'ALTER de steps_shared_social ;
 			-- toute lecture applicative la filtre (MediaVisiblePredicate).
 			status VARCHAR,
+			-- origin : nature d'un média fabriqué par l'application (add_origin_to_media_files_v1) ; la galerie la lit.
+			origin VARCHAR,
 			indexed_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 		);
 		CREATE TABLE IF NOT EXISTS media_match_associations (

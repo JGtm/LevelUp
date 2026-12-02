@@ -1,0 +1,375 @@
+package clips
+
+// queue.go — le service : l'état de la file en mémoire, sa persistance, la liaison au serveur, la demande, l'annulation
+// et le réglage du seuil. La prise d'un clip par la page de rendu est dans claim.go, le MP4 reçu dans receive.go, la
+// lecture de l'état dans view.go.
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"log/slog"
+	"sync"
+	"time"
+
+	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/observability"
+	"levelup/go-api/internal/port"
+)
+
+// Compteurs expvar de la file.
+const (
+	MetricQueued    = "clips_queued_total"
+	MetricStarted   = "clips_render_started_total"
+	MetricDone      = "clips_done_total"
+	MetricFailed    = "clips_failed_total"
+	MetricAbandoned = "clips_render_abandoned_total"
+	MetricCancelled = "clips_cancelled_total"
+)
+
+// job : un clip de la file avec ce que le processus sait en plus du fichier.
+type job struct {
+	domain.ClipJob
+	// claim : le jeton de la prise en cours ; vide hors du rendu.
+	claim string
+	// progress : l'avancement noté par la page ; lastBeat : la dernière fois que la page a donné signe de vie.
+	progress float64
+	lastBeat time.Time
+}
+
+// Service est la file des clips ; il implémente [port.ClipQueue]. Un seul rendu à la fois, jamais deux en parallèle.
+type Service struct {
+	mu   sync.Mutex
+	deps Deps
+	ctx  context.Context
+	wg   *sync.WaitGroup
+	// bound : Bind a été appelé. loaded : le fichier de la file a été lu (une fois par liaison).
+	bound, loaded bool
+	// jobs : le clip en cours (en tête, s'il existe) puis ceux qui attendent, dans l'ordre de la file.
+	jobs []*job
+	// done : les clips terminés, le plus récent d'abord, bornés par [maxDone].
+	done []*job
+	// warn : le seuil d'avertissement ; zéro = valeur par défaut.
+	warn int64
+	wake chan struct{}
+}
+
+var _ port.ClipQueue = (*Service)(nil)
+
+// New crée un service non relié : chaque appel rend [domain.ErrClipUnavailable] jusqu'à [Service.Bind].
+func New() *Service { return &Service{wake: make(chan struct{}, 1)} }
+
+// Bind relie le service au serveur : ctx arrête la surveillance, wg la fait attendre avant la fermeture des bases.
+func (s *Service) Bind(ctx context.Context, wg *sync.WaitGroup, deps Deps) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ctx, s.wg, s.deps, s.bound, s.loaded = ctx, wg, deps, true, false
+	s.jobs, s.done = nil, nil
+}
+
+// Resume relit la file persistée à l'ouverture, remet en file le rendu que l'arrêt a interrompu (en tête, sans le
+// compter comme un échec) et lance la surveillance du rendu en cours. Sans liaison, ne fait rien.
+func (s *Service) Resume() {
+	s.mu.Lock()
+	if !s.bound {
+		s.mu.Unlock()
+		return
+	}
+	s.loadLocked(s.ctx)
+	ctx, wg := s.ctx, s.wg
+	s.mu.Unlock()
+	wg.Add(1)
+	go s.supervise(ctx, wg)
+}
+
+func (s *Service) requireBound() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.bound {
+		return domain.ErrClipUnavailable
+	}
+	s.loadLocked(s.ctx)
+	return nil
+}
+
+// loadLocked relit le fichier UNE fois par liaison ; s.mu est tenu. Un fichier illisible se journalise et laisse la
+// file vide. Un clip « en cours » au fichier est un rendu qu'un arrêt a coupé : il repart en tête de file.
+func (s *Service) loadLocked(ctx context.Context) {
+	if s.loaded {
+		return
+	}
+	s.loaded = true
+	if s.deps.Store == nil {
+		return
+	}
+	snap, err := s.deps.Store.Load(ctx)
+	if err != nil {
+		slog.WarnContext(ctx, "clips: file illisible, démarrage à vide", "err", err)
+		return
+	}
+	s.warn = snap.WarnBytes
+	resumed := 0
+	for _, cj := range snap.Jobs {
+		if cj.ID == "" || cj.TitleSlug == "" || cj.MatchID == "" {
+			slog.WarnContext(ctx, "clips: demande persistée incomplète, écartée", "id", cj.ID, "match_id", cj.MatchID)
+			continue
+		}
+		j := &job{ClipJob: cj}
+		switch cj.State {
+		case domain.ClipStateRunning:
+			j.State, resumed = domain.ClipStateQueued, resumed+1
+			s.jobs = append(s.jobs, j)
+		case domain.ClipStateQueued:
+			s.jobs = append(s.jobs, j)
+		default:
+			s.done = append(s.done, j)
+		}
+	}
+	if resumed > 0 || len(s.jobs) > 0 {
+		slog.InfoContext(ctx, "clips: reprise de la file", "queued", len(s.jobs), "interrupted", resumed, "done", len(s.done))
+	}
+}
+
+// persistLocked écrit la file ; s.mu est tenu (petit fichier). Un échec se journalise : la file mémoire reste juste,
+// seule la reprise après arrêt en pâtit.
+func (s *Service) persistLocked(ctx context.Context) {
+	if s.deps.Store == nil {
+		return
+	}
+	all := make([]domain.ClipJob, 0, len(s.jobs)+len(s.done))
+	for _, j := range s.jobs {
+		all = append(all, j.ClipJob)
+	}
+	for _, j := range s.done {
+		all = append(all, j.ClipJob)
+	}
+	if err := s.deps.Store.Save(ctx, Snapshot{WarnBytes: s.warn, Jobs: all}); err != nil {
+		slog.WarnContext(ctx, "clips: file non écrite, reprise après arrêt compromise", "jobs", len(all), "err", err)
+	}
+}
+
+// findLocked cherche un clip de la file ou des terminés.
+func (s *Service) findLocked(id string) (j *job, active bool) {
+	for _, o := range s.jobs {
+		if o.ID == id {
+			return o, true
+		}
+	}
+	for _, o := range s.done {
+		if o.ID == id {
+			return o, false
+		}
+	}
+	return nil, false
+}
+
+// removeActiveLocked sort un clip de la file en cours / en attente.
+func (s *Service) removeActiveLocked(j *job) {
+	for i, o := range s.jobs {
+		if o == j {
+			s.jobs = append(s.jobs[:i], s.jobs[i+1:]...)
+			return
+		}
+	}
+}
+
+// removeDoneLocked retire un clip des terminés (une nouvelle demande le remplace).
+func (s *Service) removeDoneLocked(id string) {
+	for i, o := range s.done {
+		if o.ID == id {
+			s.done = append(s.done[:i], s.done[i+1:]...)
+			return
+		}
+	}
+}
+
+// finishLocked clôt un clip sur l'état donné : sortie de la file, tête des terminés, fichier réécrit.
+func (s *Service) finishLocked(ctx context.Context, j *job, state, reason string) {
+	s.removeActiveLocked(j)
+	s.removeDoneLocked(j.ID)
+	now := s.deps.now()
+	j.State, j.Reason, j.FinishedAt, j.claim, j.progress = state, reason, &now, "", 0
+	s.done = append([]*job{j}, s.done...)
+	if len(s.done) > maxDone {
+		s.done = s.done[:maxDone]
+	}
+	s.persistLocked(ctx)
+}
+
+// requeueHeadLocked remet un rendu interrompu en tête de la file : la prise est perdue, la page le saura à sa
+// prochaine progression.
+func (s *Service) requeueHeadLocked(j *job) {
+	s.removeActiveLocked(j)
+	j.State, j.claim, j.progress = domain.ClipStateQueued, "", 0
+	s.jobs = append([]*job{j}, s.jobs...)
+}
+
+// newClaim rend un jeton de prise.
+func newClaim() string {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic("clips: crypto/rand en echec: " + err.Error())
+	}
+	return hex.EncodeToString(b[:])
+}
+
+// Request met en file les clips des moments demandés.
+func (s *Service) Request(ctx context.Context, call port.ClipRequestCall) ([]domain.ClipRequestResult, error) {
+	if err := s.requireBound(); err != nil {
+		return nil, err
+	}
+	if len(call.Items) == 0 || len(call.Items) > domain.ClipMaxRequestItems || call.TitleSlug == "" || call.PlayerSlug == "" {
+		return nil, domain.ErrClipInvalid
+	}
+	out := make([]domain.ClipRequestResult, len(call.Items))
+	for i, it := range call.Items {
+		res, err := s.requestOne(ctx, call, it)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = res
+	}
+	return out, nil
+}
+
+// requestOne traite UN moment : garde de participation, doublon, résolution du moment, mise en file. Une erreur
+// rendue est celle d'un titre qui ne produit pas de temps forts ([games.ErrCapabilityNotSupported]) : elle vaut pour
+// toute la demande.
+func (s *Service) requestOne(ctx context.Context, call port.ClipRequestCall, it domain.ClipRequestItem) (domain.ClipRequestResult, error) {
+	res := domain.ClipRequestResult{MatchID: it.MatchID, MomentID: it.MomentID}
+	if !title.IsValidMatchID(it.MatchID) || !validMomentID(it.MomentID) {
+		res.Error = domain.ClipErrorInvalid
+		return res, nil
+	}
+	if s.deps.Participated == nil || s.deps.ResolveMoment == nil {
+		res.Error = domain.ClipErrorUnavailable
+		return res, nil
+	}
+	ok, err := s.deps.Participated(ctx, call.PlayerSlug, it.MatchID)
+	if err != nil {
+		slog.ErrorContext(ctx, "clips: participation au match illisible", "match_id", it.MatchID, "player", call.PlayerSlug, "err", err)
+		res.Error = domain.ClipErrorUnavailable
+		return res, nil
+	}
+	if !ok {
+		res.Error = domain.ClipErrorNotParticipant
+		return res, nil
+	}
+	id := jobID(call.TitleSlug, it.MatchID, it.MomentID)
+	if v, dup := s.duplicate(ctx, id); dup {
+		res.Job = &v
+		return res, nil
+	}
+	m, err := s.deps.ResolveMoment(ctx, call.TitleSlug, call.PlayerSlug, it.MatchID, it.MomentID)
+	switch {
+	case errors.Is(err, games.ErrCapabilityNotSupported):
+		return res, err
+	case errors.Is(err, domain.ErrClipMomentNotFound):
+		res.Error = domain.ClipErrorMomentNotFound
+		return res, nil
+	case err != nil:
+		slog.ErrorContext(ctx, "clips: moment illisible", "match_id", it.MatchID, "moment_id", it.MomentID, "err", err)
+		res.Error = domain.ClipErrorUnavailable
+		return res, nil
+	case !validBounds(m.StartReplayMs, m.EndReplayMs) || m.XUID == "":
+		res.Error = domain.ClipErrorMomentNotFound
+		return res, nil
+	}
+	cj := domain.ClipJob{
+		ID: id, TitleSlug: call.TitleSlug, MatchID: it.MatchID, PlayerSlug: call.PlayerSlug, MomentID: it.MomentID,
+		XUID: m.XUID, StartReplayMs: m.StartReplayMs, EndReplayMs: m.EndReplayMs, ActsMs: m.ActsMs,
+		FPS: s.deps.fps(), State: domain.ClipStateQueued, RequestedAt: s.deps.now(),
+	}
+	return s.enqueue(ctx, cj, res), nil
+}
+
+// duplicate dit si la demande est déjà prise en compte : en file, en cours, ou rendue dont le média existe encore.
+// Un clip rendu dont l'utilisateur a supprimé le média n'est plus un doublon : il se redemande.
+func (s *Service) duplicate(ctx context.Context, id string) (domain.ClipJobView, bool) {
+	s.mu.Lock()
+	j, active := s.findLocked(id)
+	if j == nil {
+		s.mu.Unlock()
+		return domain.ClipJobView{}, false
+	}
+	if active {
+		v := s.viewLocked(ctx, j, "")
+		s.mu.Unlock()
+		return v, true
+	}
+	ready, titleSlug, path := j.State == domain.ClipStateReady, j.TitleSlug, j.MediaPath
+	v := s.viewLocked(ctx, j, "")
+	s.mu.Unlock()
+	if !ready || s.deps.Media == nil {
+		return domain.ClipJobView{}, false
+	}
+	present, err := s.deps.Media.Present(ctx, titleSlug, path)
+	if err != nil {
+		slog.WarnContext(ctx, "clips: présence du média illisible, demande tenue pour un doublon", "path", path, "err", err)
+		return v, true
+	}
+	return v, present
+}
+
+// enqueue ajoute la demande en queue de file, sauf si une demande identique est entrée entre-temps.
+func (s *Service) enqueue(ctx context.Context, cj domain.ClipJob, res domain.ClipRequestResult) domain.ClipRequestResult {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if j, active := s.findLocked(cj.ID); j != nil && active {
+		v := s.viewLocked(ctx, j, "")
+		res.Job = &v
+		return res
+	}
+	s.removeDoneLocked(cj.ID)
+	j := &job{ClipJob: cj}
+	s.jobs = append(s.jobs, j)
+	s.persistLocked(ctx)
+	observability.IncCounter(MetricQueued)
+	slog.InfoContext(ctx, "clips: clip en file", "id", cj.ID, "title_slug", cj.TitleSlug, "match_id", cj.MatchID,
+		"moment_id", cj.MomentID, "player", cj.PlayerSlug, "xuid", cj.XUID, "position", len(s.jobs))
+	v := s.viewLocked(ctx, j, "")
+	res.Created, res.Job = true, &v
+	return res
+}
+
+// Cancel retire un clip de la file ou abandonne son rendu en cours.
+func (s *Service) Cancel(ctx context.Context, jobID string) (domain.ClipQueueState, error) {
+	if err := s.requireBound(); err != nil {
+		return domain.ClipQueueState{}, err
+	}
+	s.mu.Lock()
+	j, active := s.findLocked(jobID)
+	switch {
+	case j == nil:
+		s.mu.Unlock()
+		return domain.ClipQueueState{}, domain.ErrClipNotFound
+	case !active:
+		s.mu.Unlock()
+		return domain.ClipQueueState{}, domain.ErrClipNotCancellable
+	}
+	wasRunning := j.State == domain.ClipStateRunning
+	s.finishLocked(ctx, j, domain.ClipStateCancelled, "")
+	s.mu.Unlock()
+	observability.IncCounter(MetricCancelled)
+	slog.InfoContext(ctx, "clips: clip annulé", "id", jobID, "was_running", wasRunning)
+	return s.State(ctx)
+}
+
+// SetWarnBytes règle le seuil d'avertissement du total occupé par les clips.
+func (s *Service) SetWarnBytes(ctx context.Context, bytes int64) (domain.ClipQueueState, error) {
+	if err := s.requireBound(); err != nil {
+		return domain.ClipQueueState{}, err
+	}
+	if bytes <= 0 {
+		return domain.ClipQueueState{}, domain.ErrClipInvalid
+	}
+	s.mu.Lock()
+	s.warn = bytes
+	s.persistLocked(ctx)
+	s.mu.Unlock()
+	slog.InfoContext(ctx, "clips: seuil d'avertissement réglé", "warn_bytes", bytes)
+	return s.State(ctx)
+}

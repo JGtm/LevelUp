@@ -1,0 +1,147 @@
+package wire
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+
+	detector "levelup/go-api/internal/analysis/highlights"
+	"levelup/go-api/internal/config"
+	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/port"
+	"levelup/go-api/internal/replayartifact"
+	"levelup/go-api/internal/service/clips"
+	"levelup/go-api/internal/service/highlights"
+)
+
+const (
+	clipsTestTitle  = "halo_infinite"
+	clipsTestMatch  = "aaaa1111-0000-0000-0000-000000000001"
+	clipsTestMoment = "aabbccdd00112233"
+)
+
+// clipsRegistry : un registre sur un dépôt temporaire, dont le titre produit des temps forts ; le fichier de temps forts
+// du match contient un moment du joueur 111.
+func clipsRegistry(t *testing.T) *ServiceRegistry {
+	t.Helper()
+	root := t.TempDir()
+	reg := &ServiceRegistry{
+		cfg: &config.AppConfig{RepoRoot: root},
+		resolve: func(context.Context, string) (*duckdb.PlayerDB, error) {
+			return &duckdb.PlayerDB{XUID: "111", Gamertag: "JoueurA"}, nil
+		},
+	}
+	paths := reg.cfg.PathResolver()
+	set := highlights.NewSet(map[string]*highlights.Service{
+		clipsTestTitle: highlights.New(clipsTestTitle, paths, games.CapabilityMap{games.CapHighlights: games.CapSupported}, nil),
+	})
+	reg.highlightsOnce.Do(func() { reg.highlightsSet = set })
+	file := port.MatchHighlights{
+		SchemaVersion: highlights.FileSchemaVersion, DetectorRevision: detector.Revision, MatchID: clipsTestMatch, FrameIntervalMs: 100,
+		Players: []detector.PlayerMoments{{XUID: "111", Moments: []detector.Moment{{ID: clipsTestMoment, StartFrame: 200, EndFrame: 320, Acts: []detector.MomentAct{{Frame: 230}, {Frame: 300}}}}}},
+	}
+	raw, err := json.Marshal(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := replayartifact.Write(context.Background(), paths.HighlightsPath(clipsTestTitle, clipsTestMatch), raw); err != nil {
+		t.Fatal(err)
+	}
+	return reg
+}
+
+// Le moment d'un clip se retrouve par son identité dans les temps forts du match : le joueur qu'il montre et ses bornes.
+func TestClipMoment_RetrouveLeMoment(t *testing.T) {
+	reg := clipsRegistry(t)
+	m, err := reg.clipMoment(context.Background(), clipsTestTitle, "JoueurA", clipsTestMatch, clipsTestMoment)
+	if err != nil {
+		t.Fatalf("clipMoment : %v", err)
+	}
+	step := int64(detector.FrameStepMs(100))
+	if m.XUID != "111" || m.StartReplayMs != 200*step || m.EndReplayMs != 320*step {
+		t.Errorf("moment = %+v", m)
+	}
+	if len(m.ActsMs) != 2 || m.ActsMs[0] != 230*step || m.ActsMs[1] != 300*step {
+		t.Errorf("actes = %v", m.ActsMs)
+	}
+}
+
+// Un moment inconnu, ou un match sans fichier de temps forts, se rend « moment introuvable » : jamais une panne.
+func TestClipMoment_Introuvable(t *testing.T) {
+	reg := clipsRegistry(t)
+	if _, err := reg.clipMoment(context.Background(), clipsTestTitle, "JoueurA", clipsTestMatch, "ffff"); !errors.Is(err, domain.ErrClipMomentNotFound) {
+		t.Errorf("moment inconnu : err = %v", err)
+	}
+	if _, err := reg.clipMoment(context.Background(), clipsTestTitle, "JoueurA", "bbbb2222-0000-0000-0000-000000000002", clipsTestMoment); !errors.Is(err, domain.ErrClipMomentNotFound) {
+		t.Errorf("match sans fichier : err = %v", err)
+	}
+}
+
+// Halo 5 : un titre qui ne produit pas de temps forts rend games.ErrCapabilityNotSupported (dégradation propre).
+func TestClipMoment_TitreSansTempsForts(t *testing.T) {
+	reg := clipsRegistry(t)
+	_, err := reg.clipMoment(context.Background(), "halo_5", "JoueurA", clipsTestMatch, clipsTestMoment)
+	if !errors.Is(err, games.ErrCapabilityNotSupported) {
+		t.Errorf("err = %v, attendu ErrCapabilityNotSupported", err)
+	}
+}
+
+// Sans scène 3D (aucun service, ou scène non ouverte), la haute définition ne se prépare pas : le clip échoue avec sa
+// raison au lieu d'attendre sans fin.
+func TestClipHighState_SceneFermee(t *testing.T) {
+	reg := clipsRegistry(t)
+	cj := domain.ClipJob{ID: "j", TitleSlug: clipsTestTitle, MatchID: clipsTestMatch, PlayerSlug: "JoueurA"}
+	if st, err := reg.clipHighState(context.Background(), cj); err != nil || st != clips.HighFailed {
+		t.Errorf("sans service 3D : %v, %v ; attendu HighFailed", st, err)
+	}
+	if reg.preparation3DBusy() {
+		t.Error("sans scène, aucune préparation 3D n'occupe la machine")
+	}
+}
+
+// L'espace libre se lit sur le disque qui porte le dossier, même s'il n'existe pas encore (plus proche ancêtre).
+func TestFreeBytesAt(t *testing.T) {
+	dir := t.TempDir()
+	free, err := freeBytesAt(filepath.Join(dir, "pas", "encore", "cree"))
+	if err != nil || free <= 0 {
+		t.Fatalf("freeBytesAt = %d, %v", free, err)
+	}
+}
+
+// La file se relie au registre, reprend sa file persistée et reste utilisable ; le total des clips d'un dépôt vide est nul.
+func TestBindClips_RelieEtReprend(t *testing.T) {
+	reg := clipsRegistry(t)
+	if _, err := reg.ClipQueue().State(context.Background()); !errors.Is(err, domain.ErrClipUnavailable) {
+		t.Fatalf("avant la liaison : err = %v, attendu ErrClipUnavailable", err)
+	}
+	// Un fichier de file laissé par un arrêt précédent : un clip en cours.
+	paths := reg.cfg.PathResolver()
+	if err := os.MkdirAll(filepath.Dir(paths.ClipQueuePath()), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	persisted := `{"version":1,"jobs":[{"id":"abc","title_slug":"halo_infinite","match_id":"` + clipsTestMatch +
+		`","player_slug":"JoueurA","moment_id":"` + clipsTestMoment + `","xuid":"111","start_replay_ms":1,"end_replay_ms":9000,"fps":30,"state":"running","attempts":0,"requested_at":"2026-12-02T10:00:00Z"}]}`
+	if err := os.WriteFile(paths.ClipQueuePath(), []byte(persisted), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	var wg sync.WaitGroup
+	reg.BindClips(ctx, &wg, nil)
+	defer func() { cancel(); wg.Wait() }()
+	st, err := reg.ClipQueue().State(ctx)
+	if err != nil {
+		t.Fatalf("après la liaison : %v", err)
+	}
+	if len(st.Jobs) != 1 || st.Jobs[0].ID != "abc" || st.Jobs[0].State == domain.ClipStateRunning {
+		t.Errorf("un rendu interrompu par l'arrêt repart en file : %+v", st.Jobs)
+	}
+	if st.ClipCount != 0 || st.UsedBytes != 0 || st.WarnBytes != domain.ClipDefaultWarnBytes {
+		t.Errorf("dépôt vide : %+v", st)
+	}
+}

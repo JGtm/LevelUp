@@ -52,6 +52,9 @@ var stepDependencies = map[string]string{
 	// no-ope (garde tableExists) et les colonnes survivraient au provisioning, ce que
 	// le passage du like au par-viewer interdit.
 	"drop_media_files_liked_columns_v1": "create_base_shared_social_schema",
+	// add_origin_to_media_files_v1 (2026-12-02) ajoute des colonnes à media_files sans la créer : le créateur DOIT
+	// précéder, sinon, sur DB vierge, le step no-ope (garde tableExists) et les colonnes manqueraient au provisioning.
+	"add_origin_to_media_files_v1": "create_base_shared_social_schema",
 	// drop_psa_secondary_art_indexes_v1 (2026-09-20) ne crée pas personal_score_awards :
 	// il retire ses 3 derniers index. Le créateur DOIT précéder — même raisonnement que
 	// drop_arc_titles : un DROP INDEX IF EXISTS joué avant la création de la table serait

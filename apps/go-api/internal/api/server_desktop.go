@@ -151,6 +151,26 @@ func mountDesktopGameInstall(r chi.Router, cfg *config.AppConfig, svc port.GameI
 	}
 }
 
+// mountDesktopClips monte les routes de la file des clips des temps forts (état, annulation, seuil, tâche de la page de
+// rendu, progression, échec, dépôt du MP4) sous la capacité RenderClips : bureau seulement, ailleurs aucune route n'existe.
+// Le cookie de la coquille est exigé par le garde racine.
+func mountDesktopClips(r chi.Router, cfg *config.AppConfig, queue port.ClipQueue, opts ...humacore.MountOption) {
+	if !cfg.Capabilities.RenderClips {
+		return
+	}
+	h := handlers.NewDesktopClipsHandler(queue)
+	h.Mount(r, opts...)
+	h.MountVideo(r)
+}
+
+// mountClipsRequest monte POST .../clips (la demande de clips d'un joueur) sur le groupe du joueur, sous la capacité
+// RenderClips : les gardes du groupe (titre actif, propriété du joueur, capacité de titre `highlights`) s'appliquent.
+func mountClipsRequest(r chi.Router, cfg *config.AppConfig, queue port.ClipQueue, opts ...humacore.MountOption) {
+	if cfg.Capabilities.RenderClips {
+		handlers.NewClipsRequestHandler(queue).Mount(r, opts...)
+	}
+}
+
 // mountScene3D monte la scène du rejeu 3D sous /api/v1/scene3d/ (capacité UseGameInstall : application de
 // bureau seulement ; ailleurs la route n'existe pas). r est un routeur déjà derrière la session de LevelUp
 // (RequireAuth) : le profil de déploiement ne se lit qu'au résolveur, donc la garde ne se pose pas ici. La scène
