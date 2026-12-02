@@ -25,6 +25,7 @@ import (
 	"levelup/go-api/internal/replayregen"
 	"levelup/go-api/internal/service/clips"
 	"levelup/go-api/internal/service/highlights"
+	"levelup/go-api/internal/service/replay3d"
 )
 
 // ClipQueue rend la file des clips du processus : la même pour les routes et pour le démarrage. Elle reste non reliée
@@ -134,19 +135,17 @@ func highStateOfError(err error) (clips.HighState, error) {
 	return clips.HighPending, err
 }
 
-// preparation3DBusy dit qu'une préparation 3D est en cours ou en file, quelle que soit la carte. Une lecture impossible
-// se journalise et vaut « pas occupée » : l'attente de la scène haute définition reste la garde du rendu.
+// preparation3DBusy dit qu'une construction 3D tourne : la file des clips ne rend rien pendant ce temps. Une demande qui
+// attend dans la file de la préparation, ou son film absent, n'en est pas une.
 func (r *ServiceRegistry) preparation3DBusy() bool {
 	if r.replay3D == nil {
 		return false
 	}
-	st, err := r.replay3D.DesktopState(context.Background())
-	if err != nil {
-		slog.Warn("clips: état de la préparation 3D illisible", "err", err)
-		return false
-	}
-	return st.Active != nil || st.QueueLength > 0
+	return r.replay3D.ConstructionRunning()
 }
+
+// *replay3d.Service est la préparation 3D que la file des clips consulte, par son port.
+var _ port.Replay3DConstructionState = (*replay3d.Service)(nil)
 
 // clipsDiskPath : le dossier dont le disque porte les clips : la racine des captures choisie, sinon la racine des données.
 func (r *ServiceRegistry) clipsDiskPath() string {

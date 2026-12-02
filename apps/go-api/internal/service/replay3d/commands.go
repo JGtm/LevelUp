@@ -355,3 +355,18 @@ func (s *Service) Purge(ctx context.Context, req domain.Replay3DPurgeRequest) (d
 	slog.InfoContext(ctx, "replay3d: place libérée à la demande du joueur", "freed_bytes", done2.freed, "removed_maps", done2.removed)
 	return domain.Replay3DPurgeResult{Message: purgeMessage(ctx, done2.freed, done2.removed)}, nil
 }
+
+// ConstructionRunning dit si la scène construit un rejeu 3D à cet instant : une demande a été donnée à la scène (étape
+// `building`) et n'a pas fini. Une demande qui attend dans la file, ou qui attend son film absent, ne construit rien :
+// elle ne compte pas. Sans scène ouverte : faux. Lecture seule, sans effet sur la file ; la file des clips la consulte
+// (port [port.Replay3DConstructionState]).
+func (s *Service) ConstructionRunning() bool {
+	h, done, ok := s.acquire()
+	defer done()
+	if !ok {
+		return false
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.active != nil && h.active.step == domain.Replay3DStepBuilding
+}

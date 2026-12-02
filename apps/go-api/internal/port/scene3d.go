@@ -163,6 +163,14 @@ type Replay3DControl interface {
 	ClearFailures(ctx context.Context) (domain.Replay3DDesktopState, error)
 }
 
+// Replay3DConstructionState dit si la préparation 3D construit quelque chose à cet instant. C'est ce que la file des clips
+// lit : un rendu de clip ne tourne jamais en parallèle d'une construction 3D (carte graphique et mémoire partagées). Une
+// demande qui attend dans la file, ou son film, n'est pas une construction.
+type Replay3DConstructionState interface {
+	// ConstructionRunning : une construction 3D est donnée à la scène et n'a pas fini. Faux sans scène ouverte.
+	ConstructionRunning() bool
+}
+
 // ReplayFullDocument rend le document STOCKÉ d'un rejeu, tous ses champs de décodeur, avec la clé `killCauses`
 // ajoutée quand le match en a : ce que la scène 3D du bureau lit, que le document servi à la page ne porte pas en
 // entier. Une interface à part de [ReplayService] : la page n'en a pas l'usage.
