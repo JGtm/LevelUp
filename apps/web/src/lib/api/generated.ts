@@ -2174,6 +2174,23 @@ export interface paths {
         patch: operations["patchMatchFavorite"];
         trace?: never;
     };
+    "/players/{player_slug}/matches/{match_id}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Highlights of a match, every player of the film */
+        get: operations["getMatchHighlights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_slug}/matches/{match_id}/neighbors": {
         parameters: {
             query?: never;
@@ -3031,6 +3048,23 @@ export interface paths {
          * @description Retourne le profil d'encounter et les matchs communs avec un joueur cible.
          */
         post: operations["queryExplorerPlayer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{player_slug}/pages/highlights/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Highlights of the matches in a scope (paginated list) */
+        post: operations["queryHighlights"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8522,6 +8556,28 @@ export interface components {
             label: string;
             value: string;
         };
+        HighlightMoment: {
+            /** Format: int64 */
+            clip_duration_s: number;
+            /** Format: int64 */
+            end_match_ms?: number;
+            /** Format: int64 */
+            end_replay_ms: number;
+            gamertag?: string;
+            id: string;
+            /** @enum {string} */
+            kind: "clutch" | "series" | "gesture" | "long_shot" | "objective" | "end_of_time" | "tight_finish" | "precision";
+            kind_label: string;
+            /** Format: int64 */
+            rank: number;
+            /** Format: double */
+            score: number;
+            /** Format: int64 */
+            start_match_ms?: number;
+            /** Format: int64 */
+            start_replay_ms: number;
+            xuid: string;
+        };
         HighlightPlaylistCount: {
             /** Format: int64 */
             count: number;
@@ -8532,6 +8588,39 @@ export interface components {
             /** Format: int64 */
             count: number;
             value: string;
+        };
+        HighlightsScopeQuery: {
+            filters?: components["schemas"]["FilterContextInput"];
+            pagination?: components["schemas"]["PaginationRequest"];
+            picked_solo_session_labels?: string[] | null;
+            /** @enum {string} */
+            sort_dir?: "asc" | "desc";
+            sort_field?: string;
+            teammate_xuids?: string[] | null;
+        };
+        HighlightsScopeResponse: {
+            available_sort_fields: string[] | null;
+            summary: components["schemas"]["HighlightsScopeSummary"];
+            table: components["schemas"]["HighlightsScopeTable"];
+        };
+        HighlightsScopeRow: {
+            match: components["schemas"]["ExplorerMatchesRow"];
+            moment: components["schemas"]["HighlightMoment"];
+        };
+        HighlightsScopeSummary: {
+            /** Format: int64 */
+            matches_awaiting_highlights: number;
+            /** Format: int64 */
+            matches_with_moments: number;
+            /** Format: int64 */
+            scoped_matches: number;
+            /** Format: int64 */
+            total_moments: number;
+            truncated?: boolean;
+        };
+        HighlightsScopeTable: {
+            items: components["schemas"]["HighlightsScopeRow"][] | null;
+            pagination: components["schemas"]["PaginationMeta"];
         };
         HistoryLimit: {
             /**
@@ -9712,6 +9801,13 @@ export interface components {
             weapon_image_url?: string;
             weapon_key?: string;
             weapon_label?: string;
+        };
+        MatchHighlightsPage: {
+            clock_known: boolean;
+            /** Format: int64 */
+            frame_interval_ms: number;
+            match_id: string;
+            moments: components["schemas"]["HighlightMoment"][] | null;
         };
         MatchHistoryExportRequest: {
             columns?: string[] | null;
@@ -11339,9 +11435,15 @@ export interface components {
             total: number;
         };
         PaginationRequest: {
-            /** @default 1 */
+            /**
+             * Format: int64
+             * @default 1
+             */
             page: number;
-            /** @default 50 */
+            /**
+             * Format: int64
+             * @default 50
+             */
             page_size: number;
         };
         ParticipationAxisValue: {
@@ -20890,6 +20992,38 @@ export interface operations {
             };
         };
     };
+    getMatchHighlights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchHighlightsPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getMatchNeighbors: {
         parameters: {
             query?: never;
@@ -22471,6 +22605,41 @@ export interface operations {
             499: components["responses"]["ClientClosed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["DbBusy"];
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    queryHighlights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HighlightsScopeQuery"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightsScopeResponse"];
+                };
+            };
             /** @description Error */
             default: {
                 headers: {
