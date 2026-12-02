@@ -105,10 +105,10 @@ const REPONSE = {
   available_sort_fields: ['start_time'],
 }
 
-function setInstance(opts: { clips: boolean; admin: boolean }) {
+function setInstance(opts: { clips: boolean; admin: boolean; accounts?: boolean }) {
   act(() => {
     useAppShellStore.setState({
-      capabilities: { ...(baseCaps ?? {}), can_render_clips: opts.clips } as never,
+      capabilities: { ...(baseCaps ?? {}), can_render_clips: opts.clips, can_use_accounts: opts.accounts ?? true } as never,
       isAdmin: opts.admin,
       currentTitleSlug: TEST_TITLE,
       locale: 'fr',

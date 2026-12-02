@@ -42,12 +42,18 @@ export interface ClipsAvailability {
   available: boolean
   /** Générer des clips : la capacité, et être administrateur. */
   canGenerate: boolean
+  /**
+   * Les droits d'administration : le compte administrateur sur une instance à comptes, ou l'unique utilisateur d'une
+   * instance sans comptes (le bureau), comme le garde `RequireAdmin` du serveur, transparent sans authentification.
+   */
   isAdmin: boolean
 }
 
 export function useClipsAvailability(): ClipsAvailability {
   const available = useDeploymentCapability('can_render_clips')
-  const isAdmin = useAppShellStore((s) => s.isAdmin)
+  const canUseAccounts = useDeploymentCapability('can_use_accounts')
+  const adminAccount = useAppShellStore((s) => s.isAdmin)
+  const isAdmin = !canUseAccounts || adminAccount
   return { available, isAdmin, canGenerate: available && isAdmin }
 }
 
