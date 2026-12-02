@@ -69,7 +69,8 @@ type ClipUsage struct {
 	Bytes int64
 }
 
-// ClipMediaStore range le MP4 reçu dans la bibliothèque des médias, et mesure la place des clips.
+// ClipMediaStore range le MP4 reçu dans la bibliothèque des médias et retrouve le média d'un moment. La place occupée
+// par les clips se mesure par [ClipUsage] (voir `Deps.Usage` de la file).
 type ClipMediaStore interface {
 	// Ingest range le clip : un seul média par empreinte de contenu, rattaché au match, au joueur et au moment, et
 	// marqué comme clip généré depuis le rejeu 3D. Idempotent : un second appel avec le même contenu rend le média
@@ -79,6 +80,4 @@ type ClipMediaStore interface {
 	// existe : ni supprimé par l'utilisateur ni introuvable sur le disque. La file décide d'un doublon sur cette
 	// lecture, jamais sur un chemin (la réconciliation avec le disque le change). Faux sans erreur : aucun média.
 	Find(ctx context.Context, titleSlug, matchID, momentID, xuid string) (ClipMediaResult, bool, error)
-	// Usage compte les clips générés de ce titre et la place qu'ils occupent.
-	Usage(ctx context.Context, titleSlug string) (ClipUsage, error)
 }

@@ -6,13 +6,11 @@
  * `lib/api/response-types.guard.test.ts`.
  */
 
-/** L'état d'un clip dans la file. `paused` : un clip en attente que la file retient (voir `pause_reason`). */
+/** L'état d'un clip dans la file. `paused` : un clip en attente que la file retient (la cause est dans `message`). */
 export type ClipJobState = 'queued' | 'paused' | 'running' | 'ready' | 'failed' | 'cancelled'
 
 /** Ce qui retient la file : la partie en cours d'abord, puis les rejeux, la synchronisation, la préparation 3D, la place. */
 export type ClipPauseReason = 'game' | 'replay_regen' | 'sync' | 'preparation_3d' | 'low_disk'
-
-export type ClipFailReason = 'render_failed' | 'render_stalled' | 'moment_gone' | 'preparation_3d_failed' | 'store_failed'
 
 /** Un clip de la file. */
 export interface ClipJobView {
@@ -33,13 +31,10 @@ export interface ClipJobView {
   position: number
   /** Avancement du rendu, de 0 à 1 (clip en cours seulement). */
   progress: number
-  pause_reason?: ClipPauseReason
-  fail_reason?: ClipFailReason
-  /** Texte à afficher ; vide quand l'état se passe de texte. */
+  /** Texte à afficher : la cause d'une pause, la raison d'un échec ; vide quand l'état se passe de texte. */
   message: string
   requested_at: string
   finished_at?: string
-  media_path?: string
   size_bytes?: number
 }
 
@@ -60,7 +55,6 @@ export interface ClipQueueState {
   over_warn: boolean
   warn_message: string
   free_bytes: number
-  min_free_bytes: number
 }
 
 /** Un moment demandé. */

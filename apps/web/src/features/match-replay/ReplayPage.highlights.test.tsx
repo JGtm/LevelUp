@@ -32,7 +32,6 @@ function moment(id: string, frame: number) {
     start_replay_ms: frame * PAS_MS,
     end_replay_ms: (frame + 80) * PAS_MS,
     start_match_ms: frame * PAS_MS,
-    end_match_ms: (frame + 80) * PAS_MS,
   }
 }
 

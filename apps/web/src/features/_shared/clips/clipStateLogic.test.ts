@@ -67,7 +67,7 @@ describe('la file', () => {
 
   it('dit le rendu en cours, les clips qui attendent et le motif de pause', () => {
     const q = queue(
-      [job({ state: 'running', progress: 0.384 }), job({ id: 'b', state: 'queued' }), job({ id: 'c', state: 'paused', pause_reason: 'game' })],
+      [job({ state: 'running', progress: 0.384 }), job({ id: 'b', state: 'queued' }), job({ id: 'c', state: 'paused' })],
       { reason: 'game', message: 'Partie en cours.' },
     )
     expect(queueLine(q)).toEqual({ runningPercent: 38, waiting: 2, blockMessage: 'Partie en cours.' })

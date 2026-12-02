@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/port"
 )
 
@@ -127,8 +128,6 @@ func (m *fakeMedia) Present(_ context.Context, _, path string) (bool, error) {
 	return false, nil
 }
 
-func (m *fakeMedia) Usage(context.Context, string) (port.ClipUsage, error) { return m.usage, nil }
-
 // env : le décor d'un test : les portes ouvertes, un moment connu, un disque confortable.
 type env struct {
 	t        *testing.T
@@ -172,7 +171,7 @@ func newEnv(t *testing.T) *env {
 		ReplayRegenBusy:   e.regen.Load,
 		Preparation3DBusy: e.prep3d.Load,
 		FreeBytes:         func() (int64, error) { return e.free.Load(), nil },
-		Usage:             func(ctx context.Context) (port.ClipUsage, error) { return e.media.Usage(ctx, testTitle) },
+		Usage:             func(ctx context.Context) (port.ClipUsage, error) { return e.media.usage, nil },
 		TempDir:           func(context.Context, string, string) string { return filepath.Join(e.dir, "captures", testPlayer) },
 		Now:               func() time.Time { return time.Unix(0, e.clock.Load()).UTC() },
 		Every:             time.Hour,
@@ -232,4 +231,24 @@ func mp4(payload string) []byte {
 // writeFile écrit un fichier de test dans dir.
 func writeFile(dir, name, content string) error {
 	return os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644)
+}
+
+// pausedBy : le texte que la vue d'un clip en pause porte pour cette cause (la vue ne sert plus la cause à part).
+func pausedBy(reason string) string {
+	return blockMessage(i18n.FromContext(context.Background()), reason, 0)
+}
+
+// failedBy : le texte que la vue d'un clip en échec porte pour cette raison.
+func failedBy(reason string) string {
+	return failMessage(i18n.FromContext(context.Background()), reason)
+}
+
+// mediaPathOf : le chemin du média que la file garde pour ce clip (la vue servie ne le porte pas).
+func (e *env) mediaPathOf(id string) string {
+	e.svc.mu.Lock()
+	defer e.svc.mu.Unlock()
+	if j, _ := e.svc.findLocked(id); j != nil {
+		return j.MediaPath
+	}
+	return ""
 }

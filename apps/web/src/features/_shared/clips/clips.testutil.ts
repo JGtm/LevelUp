@@ -25,7 +25,7 @@ export function job(over: Partial<ClipJobView> = {}): ClipJobView {
 }
 
 export function queue(jobs: ClipJobView[], block: ClipQueueState['block'] = { reason: '', message: '' }): ClipQueueState {
-  return { jobs, block, clip_count: 0, used_bytes: 0, warn_bytes: 1, over_warn: false, warn_message: '', free_bytes: 1, min_free_bytes: 1 }
+  return { jobs, block, clip_count: 0, used_bytes: 0, warn_bytes: 1, over_warn: false, warn_message: '', free_bytes: 1 }
 }
 
 /** Une tâche de rendu telle que le serveur la donne. */

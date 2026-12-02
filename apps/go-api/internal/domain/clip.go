@@ -120,16 +120,13 @@ type ClipJobView struct {
 	StartReplayMs int64  `json:"start_replay_ms"`
 	EndReplayMs   int64  `json:"end_replay_ms"`
 	FPS           int    `json:"fps"`
-	State         string `json:"state" enum:"queued,paused,running,ready,failed,cancelled" doc:"État du clip. paused : en file, retenu par la cause pause_reason."`
+	State         string `json:"state" enum:"queued,paused,running,ready,failed,cancelled" doc:"État du clip. paused : en file, retenu par une cause que message dit."`
 	// Position : rang dans la file (1 = le suivant) ; 0 hors file.
 	Position    int        `json:"position" doc:"Rang dans la file (1 = le suivant) ; 0 hors de la file."`
 	Progress    float64    `json:"progress" doc:"Avancement du rendu, de 0 à 1 (clip en cours seulement)."`
-	PauseReason string     `json:"pause_reason,omitempty" enum:"game,replay_regen,sync,preparation_3d,low_disk" doc:"Cause qui retient le clip (état paused)."`
-	FailReason  string     `json:"fail_reason,omitempty" enum:"render_failed,render_stalled,moment_gone,preparation_3d_failed,store_failed" doc:"Raison de l'échec (état failed)."`
-	Message     string     `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte."`
+	Message     string     `json:"message" doc:"Texte à afficher, dans la langue de la requête : la cause qui retient un clip en pause, la raison d'un échec ; vide quand l'état se passe de texte."`
 	RequestedAt time.Time  `json:"requested_at"`
 	FinishedAt  *time.Time `json:"finished_at,omitempty"`
-	MediaPath   string     `json:"media_path,omitempty" doc:"Chemin du clip dans la bibliothèque des médias (clip prêt)."`
 	SizeBytes   int64      `json:"size_bytes,omitempty"`
 }
 
@@ -150,9 +147,9 @@ type ClipQueueState struct {
 	WarnBytes   int64  `json:"warn_bytes" doc:"Seuil d'avertissement du total occupé, en octets (10 Go par défaut)."`
 	OverWarn    bool   `json:"over_warn" doc:"Le total occupé dépasse le seuil d'avertissement."`
 	WarnMessage string `json:"warn_message" doc:"Avertissement à afficher quand le total dépasse le seuil ; vide sinon."`
-	// FreeBytes et MinFreeBytes : l'espace libre du disque des clips, et celui sous lequel aucun rendu ne démarre.
-	FreeBytes    int64 `json:"free_bytes" doc:"Espace libre du disque qui porte les clips, en octets ; 0 quand il ne se lit pas."`
-	MinFreeBytes int64 `json:"min_free_bytes" doc:"Espace libre sous lequel aucun rendu ne démarre, en octets."`
+	// FreeBytes : l'espace libre du disque des clips ; le minimum sous lequel aucun rendu ne démarre est dit par le message
+	// de la cause « place » (`Block.Message`).
+	FreeBytes int64 `json:"free_bytes" doc:"Espace libre du disque qui porte les clips, en octets ; 0 quand il ne se lit pas."`
 }
 
 // ClipRequestItem : un moment demandé.

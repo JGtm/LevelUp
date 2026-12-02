@@ -195,7 +195,7 @@ describe('ClipActionBar', () => {
     setInstance({ clips: true, admin: true })
     get.mockResolvedValue(
       queue(
-        [job({ state: 'running', progress: 0.38 }), job({ id: 'b', moment_id: 'x2', state: 'paused', pause_reason: 'game' })],
+        [job({ state: 'running', progress: 0.38 }), job({ id: 'b', moment_id: 'x2', state: 'paused' })],
         { reason: 'game', message: 'Partie en cours.' },
       ),
     )

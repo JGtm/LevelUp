@@ -28,10 +28,9 @@ type HighlightMoment struct {
 	// StartReplayMs et EndReplayMs : les bornes sur l'axe du rejeu (images du document x pas), en millisecondes.
 	StartReplayMs int64 `json:"start_replay_ms"`
 	EndReplayMs   int64 `json:"end_replay_ms"`
-	// StartMatchMs et EndMatchMs : les mêmes bornes au chrono du match, en millisecondes. Absentes quand le
-	// coup d'envoi n'est pas lu dans le film : le chrono du match n'est alors pas connu.
+	// StartMatchMs : le début du moment au chrono du match, en millisecondes. Absent quand le coup d'envoi n'est pas
+	// lu dans le film : le chrono du match n'est alors pas connu.
 	StartMatchMs *int64 `json:"start_match_ms,omitempty"`
-	EndMatchMs   *int64 `json:"end_match_ms,omitempty"`
 }
 
 // MatchHighlightsPage est la réponse de GET .../matches/{match_id}/highlights : les temps forts de tous les
@@ -39,11 +38,8 @@ type HighlightMoment struct {
 type MatchHighlightsPage struct {
 	MatchID string `json:"match_id"`
 	// ClockKnown : le chrono du match est lu (les champs `*_match_ms` des moments sont servis).
-	ClockKnown bool `json:"clock_known"`
-	// FrameIntervalMs : le pas du document de rejeu, en millisecondes (le temps de rejeu d'un moment est son
-	// image x ce pas).
-	FrameIntervalMs int               `json:"frame_interval_ms"`
-	Moments         []HighlightMoment `json:"moments"`
+	ClockKnown bool              `json:"clock_known"`
+	Moments    []HighlightMoment `json:"moments"`
 }
 
 // Champs de tri de la liste des temps forts d'un périmètre. Les colonnes du match gardent les identifiants du
@@ -148,8 +144,6 @@ type HighlightsScopeSummary struct {
 	// TotalMoments : les moments listés, toutes pages. MatchesWithMoments : les matchs qui en portent au moins un.
 	TotalMoments       int `json:"total_moments"`
 	MatchesWithMoments int `json:"matches_with_moments"`
-	// ScopedMatches : les matchs du périmètre (ceux que l'Explorer compterait avec les mêmes filtres).
-	ScopedMatches int `json:"scoped_matches"`
 	// MatchesAwaitingHighlights : les matchs du périmètre sans fichier de temps forts (rejeu pas encore généré,
 	// ou calcul pas encore passé). Ils n'apportent aucun moment.
 	MatchesAwaitingHighlights int `json:"matches_awaiting_highlights"`

@@ -28,9 +28,6 @@ func TestState_TotalEtAvertissement(t *testing.T) {
 	if err != nil || st.OverWarn || st.WarnBytes != 20<<30 {
 		t.Errorf("seuil relevé : %+v, %v", st, err)
 	}
-	if st.MinFreeBytes != domain.ClipMinFreeBytes {
-		t.Errorf("min_free_bytes = %d", st.MinFreeBytes)
-	}
 }
 
 // Les textes suivent la langue de la requête.

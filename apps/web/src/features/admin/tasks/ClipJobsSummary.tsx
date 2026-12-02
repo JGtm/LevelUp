@@ -59,6 +59,7 @@ export function ClipJobsSummary({ queue, busy, onSetWarn }: Props) {
     ['admin.tasks.clips.counts_running', counts.running],
     ['admin.tasks.clips.counts_ready', counts.ready],
     ['admin.tasks.clips.counts_failed', counts.failed],
+    ['admin.tasks.clips.counts_library', queue.clip_count],
   ] as const
   return (
     <>

@@ -35,7 +35,7 @@ export function serveHighlights(moments: object[] | null): void {
   server.use(
     http.get(HIGHLIGHTS_API, () =>
       moments
-        ? HttpResponse.json({ match_id: 'match-1', clock_known: true, frame_interval_ms: 100, moments })
+        ? HttpResponse.json({ match_id: 'match-1', clock_known: true, moments })
         : HttpResponse.json({ code: 'highlights_not_available', message: 'absent' }, { status: 404 }),
     ),
   )

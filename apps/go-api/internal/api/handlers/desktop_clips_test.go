@@ -91,7 +91,7 @@ func clipsDo(h http.Handler, method, path, contentType string, body io.Reader) *
 // L'état de la file est servi en lecture seule : un GET, sans effet.
 func TestDesktopClips_EtatEnLectureSeule(t *testing.T) {
 	q := &fakeClipQueue{state: domain.ClipQueueState{
-		Jobs:      []domain.ClipJobView{{ID: "abc", State: domain.ClipStatePaused, PauseReason: domain.ClipWaitGame}},
+		Jobs:      []domain.ClipJobView{{ID: "abc", State: domain.ClipStatePaused, Message: "En attente"}},
 		Block:     domain.ClipQueueBlock{Reason: domain.ClipWaitGame, Message: "En attente"},
 		UsedBytes: 5 << 30, WarnBytes: 10 << 30,
 	}}

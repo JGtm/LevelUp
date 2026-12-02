@@ -52,7 +52,6 @@ function moment(over: Partial<HighlightMoment>): HighlightMoment {
     start_replay_ms: 40_000,
     end_replay_ms: 48_000,
     start_match_ms: 32_000,
-    end_match_ms: 40_000,
     ...over,
   }
 }
@@ -66,7 +65,7 @@ function serve(moments: HighlightMoment[] | null, status = 200, code = 'highligh
   server.use(
     http.get(URL_HIGHLIGHTS, () =>
       moments
-        ? HttpResponse.json({ match_id: 'm1', clock_known: true, frame_interval_ms: 100, moments })
+        ? HttpResponse.json({ match_id: 'm1', clock_known: true, moments })
         : HttpResponse.json({ code, message: 'x' }, { status }),
     ),
   )

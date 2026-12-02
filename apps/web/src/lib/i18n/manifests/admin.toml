@@ -2812,6 +2812,10 @@ en = "Ready"
 fr = "Échecs"
 en = "Failures"
 
+[admin.tasks.clips.counts_library]
+fr = "Dans la bibliothèque"
+en = "In the library"
+
 [admin.tasks.clips.space_label]
 fr = "Place occupée par les clips"
 en = "Space used by the clips"

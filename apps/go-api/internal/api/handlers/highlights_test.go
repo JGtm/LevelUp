@@ -70,7 +70,7 @@ func serve(r http.Handler, method, target, body string) *httptest.ResponseRecord
 func sampleMatchPage() domain.MatchHighlightsPage {
 	start := int64(8300)
 	return domain.MatchHighlightsPage{
-		MatchID: "m1", ClockKnown: true, FrameIntervalMs: 33,
+		MatchID: "m1", ClockKnown: true,
 		Moments: []domain.HighlightMoment{{
 			ID: "h1", Rank: 1, Kind: "clutch", KindLabel: "Coup décisif", Score: 91.5, XUID: "1001", Gamertag: "Alpha",
 			StartReplayMs: 3300, EndReplayMs: 4290, StartMatchMs: &start,
@@ -104,9 +104,12 @@ func TestHighlightsMatch_Champs(t *testing.T) {
 		t.Error("clip_duration_s servi : la durée d'un clip est celle du web, appliquée aux bornes du moment")
 	}
 	if _, ok := m["end_match_ms"]; ok {
-		t.Error("end_match_ms servi alors qu'il est vide")
+		t.Error("end_match_ms servi alors qu'aucun lecteur ne l'utilise")
 	}
-	if got["clock_known"] != true || got["frame_interval_ms"].(float64) != 33 {
+	if _, ok := got["frame_interval_ms"]; ok {
+		t.Error("frame_interval_ms servi alors qu'aucun lecteur ne l'utilise")
+	}
+	if got["clock_known"] != true {
 		t.Errorf("en-tête = %v", got)
 	}
 }
@@ -150,7 +153,7 @@ func sampleScopePage() domain.HighlightsScopePage {
 	perf := 68
 	kda := 3.5
 	return domain.HighlightsScopePage{
-		Summary: domain.HighlightsScopeSummary{TotalMoments: 1, MatchesWithMoments: 1, ScopedMatches: 4, MatchesAwaitingHighlights: 3},
+		Summary: domain.HighlightsScopeSummary{TotalMoments: 1, MatchesWithMoments: 1, MatchesAwaitingHighlights: 3},
 		Records: []domain.HighlightsScopeRecord{{
 			Match: domain.MatchHistoryRow{
 				MatchID: "m1", StartTime: time.Date(2026, 12, 1, 21, 5, 0, 0, time.UTC), MapUI: &mapName, ModeUI: &mode,

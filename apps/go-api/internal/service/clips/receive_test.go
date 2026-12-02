@@ -54,7 +54,7 @@ func TestReceive_RangeLeClipEtLeCloture(t *testing.T) {
 		t.Errorf("nom = %q", req.Stem)
 	}
 	j := e.state().Jobs[0]
-	if j.State != domain.ClipStateReady || j.MediaPath != res.MediaPath || j.FinishedAt == nil {
+	if j.State != domain.ClipStateReady || e.mediaPathOf(j.ID) != res.MediaPath || j.FinishedAt == nil {
 		t.Errorf("clip = %+v, attendu prêt", j)
 	}
 	if stored != 1 {
@@ -181,7 +181,7 @@ func TestReceive_EchecDeRangement(t *testing.T) {
 		t.Errorf("fichier laissé : %v", left)
 	}
 	j := e.state().Jobs[0]
-	if j.State != domain.ClipStateFailed || j.FailReason != domain.ClipReasonStoreFailed || j.Message == "" || j.FinishedAt == nil {
+	if j.State != domain.ClipStateFailed || j.Message != failedBy(domain.ClipReasonStoreFailed) || j.FinishedAt == nil {
 		t.Fatalf("clip = %+v, attendu un échec store_failed avec son message", j)
 	}
 	if r := e.next(); r.Task != nil {

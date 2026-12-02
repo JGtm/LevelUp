@@ -83,7 +83,7 @@ function reponse(lignes: LigneServie[], summary: Partial<Record<string, unknown>
     summary: {
       total_moments: lignes.length,
       matches_with_moments: new Set(lignes.map((l) => l.matchId)).size,
-      scoped_matches: 4,
+     
       matches_awaiting_highlights: 0,
       ...summary,
     },

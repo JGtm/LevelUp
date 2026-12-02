@@ -84,10 +84,10 @@ func TestView_TousLesJoueursDansLOrdreDuRejeu(t *testing.T) {
 	if a.StartReplayMs != 3300 || a.EndReplayMs != 4290 {
 		t.Errorf("temps de rejeu = %d..%d", a.StartReplayMs, a.EndReplayMs)
 	}
-	if a.StartMatchMs == nil || *a.StartMatchMs != 8300 || *a.EndMatchMs != 9290 {
-		t.Errorf("chrono du match = %v..%v", a.StartMatchMs, a.EndMatchMs)
+	if a.StartMatchMs == nil || *a.StartMatchMs != 8300 {
+		t.Errorf("chrono du match = %v", a.StartMatchMs)
 	}
-	if !page.ClockKnown || page.FrameIntervalMs != 33 || page.MatchID != "M1" {
+	if !page.ClockKnown || page.MatchID != "M1" {
 		t.Errorf("en-tête = %+v", page)
 	}
 	if len(names.calls) != 1 {
@@ -102,7 +102,7 @@ func TestView_SansChronoDuMatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, m := range page.Moments {
-		if m.StartMatchMs != nil || m.EndMatchMs != nil {
+		if m.StartMatchMs != nil {
 			t.Errorf("chrono servi sans coup d'envoi lu : %+v", m)
 		}
 		if m.Gamertag != "" {

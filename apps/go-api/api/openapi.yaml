@@ -17543,9 +17543,6 @@ components:
     HighlightMoment:
       additionalProperties: false
       properties:
-        end_match_ms:
-          format: int64
-          type: integer
         end_replay_ms:
           format: int64
           type: integer
@@ -17682,9 +17679,6 @@ components:
         matches_with_moments:
           format: int64
           type: integer
-        scoped_matches:
-          format: int64
-          type: integer
         total_moments:
           format: int64
           type: integer
@@ -17693,7 +17687,6 @@ components:
       required:
         - total_moments
         - matches_with_moments
-        - scoped_matches
         - matches_awaiting_highlights
       type: object
     HighlightsScopeTable:
@@ -20487,9 +20480,6 @@ components:
       properties:
         clock_known:
           type: boolean
-        frame_interval_ms:
-          format: int64
-          type: integer
         match_id:
           type: string
         moments:
@@ -20501,7 +20491,6 @@ components:
       required:
         - match_id
         - clock_known
-        - frame_interval_ms
         - moments
       type: object
     MatchHistoryExportRequest:

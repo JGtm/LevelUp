@@ -97,7 +97,7 @@ function ligne(momentId: string, kind: string, clock: number, clip: number) {
 }
 
 const REPONSE = {
-  summary: { total_moments: 3, matches_with_moments: 1, scoped_matches: 1, matches_awaiting_highlights: 0 },
+  summary: { total_moments: 3, matches_with_moments: 1, matches_awaiting_highlights: 0 },
   table: {
     items: [ligne('a', 'Série', 42_000, 14), ligne('b', 'Multiple', 440_000, 10), ligne('c', 'Objectif', 600_000, 18)],
     pagination: { page: 1, page_size: 20, total: 3 },
@@ -229,7 +229,7 @@ describe('administrateur du bureau', () => {
     serveQueue(
       [
         job({ id: 'jb', match_id: 'm1', moment_id: 'b', state: 'running', progress: 0.38 }),
-        job({ id: 'jc', match_id: 'm1', moment_id: 'c', state: 'paused', pause_reason: 'game', message: 'Partie en cours.' }),
+        job({ id: 'jc', match_id: 'm1', moment_id: 'c', state: 'paused', message: 'Partie en cours.' }),
       ],
       { reason: 'game', message: 'Partie en cours.' },
     )

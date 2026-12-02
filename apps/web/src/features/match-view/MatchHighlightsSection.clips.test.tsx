@@ -50,7 +50,6 @@ function moment(over: Partial<HighlightMoment>): HighlightMoment {
     start_replay_ms: 40_000,
     end_replay_ms: 48_000,
     start_match_ms: 32_000,
-    end_match_ms: 40_000,
     ...over,
   }
 }
@@ -66,7 +65,7 @@ const POSTS: unknown[] = []
 function serve(jobs: ReturnType<typeof job>[] = []) {
   server.use(
     http.get(`${API_BASE_URL}/players/jgtm/matches/m1/highlights`, () =>
-      HttpResponse.json({ match_id: 'm1', clock_known: true, frame_interval_ms: 100, moments: MOMENTS }),
+      HttpResponse.json({ match_id: 'm1', clock_known: true, moments: MOMENTS }),
     ),
     http.get(`${API_BASE_URL}/desktop/clips`, () => HttpResponse.json(queue(jobs))),
     http.post(`${API_BASE_URL}/players/jgtm/clips`, async ({ request }) => {

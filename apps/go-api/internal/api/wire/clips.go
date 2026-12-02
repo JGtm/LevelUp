@@ -227,9 +227,3 @@ func (m clipMedia) Ingest(ctx context.Context, c port.ClipMedia) (port.ClipMedia
 func (m clipMedia) Find(ctx context.Context, titleSlug, matchID, momentID, xuid string) (port.ClipMediaResult, bool, error) {
 	return duckdb.ClipMediaRepo{}.FindRenderedClip(ctx, m.reg.cfg.PathResolver().SharedSocialDBPath(titleSlug), matchID, momentID, xuid)
 }
-
-// Usage compte les clips générés du titre et la place qu'ils occupent.
-func (m clipMedia) Usage(ctx context.Context, titleSlug string) (port.ClipUsage, error) {
-	u, err := ops.ClipMediaUsage(ctx, m.reg.cfg.PathResolver().SharedSocialDBPath(titleSlug))
-	return port.ClipUsage{Count: u.Count, Bytes: u.Bytes}, err
-}

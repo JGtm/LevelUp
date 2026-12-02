@@ -136,8 +136,7 @@ func (b *Browser) build(ctx context.Context, q domain.HighlightsScopeQuery, sele
 	}
 	matches := page.Table.Items
 	summary := domain.HighlightsScopeSummary{
-		ScopedMatches: page.Summary.TotalMatchesScoped,
-		Truncated:     page.Summary.TotalMatchesScoped > len(matches),
+		Truncated: page.Summary.TotalMatchesScoped > len(matches),
 	}
 	files, err := b.readFiles(ctx, matches)
 	if err != nil {

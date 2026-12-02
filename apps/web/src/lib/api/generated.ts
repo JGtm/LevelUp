@@ -8560,8 +8560,6 @@ export interface components {
         };
         HighlightMoment: {
             /** Format: int64 */
-            end_match_ms?: number;
-            /** Format: int64 */
             end_replay_ms: number;
             gamertag?: string;
             id: string;
@@ -8612,8 +8610,6 @@ export interface components {
             matches_awaiting_highlights: number;
             /** Format: int64 */
             matches_with_moments: number;
-            /** Format: int64 */
-            scoped_matches: number;
             /** Format: int64 */
             total_moments: number;
             truncated?: boolean;
@@ -9810,8 +9806,6 @@ export interface components {
         };
         MatchHighlightsPage: {
             clock_known: boolean;
-            /** Format: int64 */
-            frame_interval_ms: number;
             match_id: string;
             moments: components["schemas"]["HighlightMoment"][] | null;
         };

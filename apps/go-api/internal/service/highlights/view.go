@@ -51,10 +51,9 @@ func (v *View) GetMatchHighlights(ctx context.Context, matchID string) (domain.M
 	}
 	sortMoments(moments)
 	return domain.MatchHighlightsPage{
-		MatchID:         firstNonEmpty(file.MatchID, matchID),
-		ClockKnown:      file.ClockKnown,
-		FrameIntervalMs: file.FrameIntervalMs,
-		Moments:         moments,
+		MatchID:    firstNonEmpty(file.MatchID, matchID),
+		ClockKnown: file.ClockKnown,
+		Moments:    moments,
 	}, nil
 }
 

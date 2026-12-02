@@ -27,7 +27,6 @@ const MOMENT: HighlightMoment = {
   start_replay_ms: 40_000,
   end_replay_ms: 48_000,
   start_match_ms: 32_000,
-  end_match_ms: 40_000,
 }
 
 function monter(extraColumns?: readonly HighlightExtraColumn[]) {

@@ -20,7 +20,6 @@ function moment(over: Partial<HighlightMoment> = {}): HighlightMoment {
     start_replay_ms: 20_000,
     end_replay_ms: 28_000,
     start_match_ms: 12_000,
-    end_match_ms: 20_000,
     ...over,
   }
 }

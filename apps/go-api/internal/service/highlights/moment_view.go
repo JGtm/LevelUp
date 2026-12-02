@@ -51,8 +51,8 @@ func momentOf(loc i18n.Locale, file port.MatchHighlights, xuid, gamertag string,
 		EndReplayMs:   int64(m.EndFrame) * step,
 	}
 	if file.ClockKnown {
-		start, end := m.StartMs, m.EndMs
-		out.StartMatchMs, out.EndMatchMs = &start, &end
+		start := m.StartMs
+		out.StartMatchMs = &start
 	}
 	return out
 }

@@ -84,7 +84,7 @@ func TestNextTask_Attentes(t *testing.T) {
 			if st.Block.Reason != c.want || st.Block.Message == "" {
 				t.Errorf("blocage = %+v", st.Block)
 			}
-			if j := st.Jobs[0]; j.State != domain.ClipStatePaused || j.PauseReason != c.want || j.Message == "" {
+			if j := st.Jobs[0]; j.State != domain.ClipStatePaused || j.Message != pausedBy(c.want) {
 				t.Errorf("clip = %+v, attendu paused par %s", j, c.want)
 			}
 			c.set(e, false)
@@ -171,7 +171,7 @@ func TestNextTask_SceneHauteDefinition(t *testing.T) {
 			failed = j
 		}
 	}
-	if failed.State != domain.ClipStateFailed || failed.FailReason != domain.ClipReasonPreparation3DFailed || failed.Message == "" {
+	if failed.State != domain.ClipStateFailed || failed.Message != failedBy(domain.ClipReasonPreparation3DFailed) {
 		t.Errorf("clip %s = %+v, attendu un échec de préparation 3D", b, failed)
 	}
 }
@@ -214,7 +214,7 @@ func TestNextTask_MomentDisparuDesTempsForts(t *testing.T) {
 			failed = j
 		}
 	}
-	if failed.State != domain.ClipStateFailed || failed.FailReason != domain.ClipReasonMomentGone || failed.Message == "" {
+	if failed.State != domain.ClipStateFailed || failed.Message != failedBy(domain.ClipReasonMomentGone) {
 		t.Errorf("clip %s = %+v, attendu un échec moment_gone avec son message", a, failed)
 	}
 	if again := e.request(testMatch1, "ba01"); again.Created {
@@ -236,7 +236,7 @@ func TestNextTask_MomentSansBornesNiJoueur(t *testing.T) {
 			if r := e.next(); r.Task != nil {
 				t.Fatalf("aucune tâche attendue : %+v", r)
 			}
-			if j := e.state().Jobs[0]; j.ID != id || j.State != domain.ClipStateFailed || j.FailReason != domain.ClipReasonMomentGone {
+			if j := e.state().Jobs[0]; j.ID != id || j.State != domain.ClipStateFailed || j.Message != failedBy(domain.ClipReasonMomentGone) {
 				t.Errorf("clip = %+v, attendu un échec moment_gone", j)
 			}
 		})
@@ -259,7 +259,7 @@ func TestProgress_PartieDemarreAbandonneEtRemetEnTete(t *testing.T) {
 		t.Fatalf("partie lancée : %+v, %v ; attendu abort", ack, err)
 	}
 	st := e.state()
-	if st.Jobs[0].ID != a || st.Jobs[0].State != domain.ClipStatePaused || st.Jobs[0].PauseReason != domain.ClipWaitGame {
+	if st.Jobs[0].ID != a || st.Jobs[0].State != domain.ClipStatePaused || st.Jobs[0].Message != pausedBy(domain.ClipWaitGame) {
 		t.Fatalf("le clip abandonné doit être en tête, en pause pour la partie : %+v", st.Jobs)
 	}
 	if st.Jobs[0].Progress != 0 {
@@ -317,7 +317,7 @@ func TestSupervise_PageMuette(t *testing.T) {
 		}
 	}
 	j := e.state().Jobs[0]
-	if j.State != domain.ClipStateFailed || j.FailReason != domain.ClipReasonRenderStalled || j.Message == "" {
+	if j.State != domain.ClipStateFailed || j.Message != failedBy(domain.ClipReasonRenderStalled) {
 		t.Errorf("clip = %+v, attendu un échec render_stalled", j)
 	}
 }
@@ -334,7 +334,7 @@ func TestFail(t *testing.T) {
 		t.Fatal(err)
 	}
 	j := e.state().Jobs[0]
-	if j.State != domain.ClipStateFailed || j.FailReason != domain.ClipReasonRenderFailed || strings.Contains(j.Message, "boom") {
+	if j.State != domain.ClipStateFailed || j.Message != failedBy(domain.ClipReasonRenderFailed) || strings.Contains(j.Message, "boom") {
 		t.Errorf("clip = %+v", j)
 	}
 	if again := e.request(testMatch1, "ad01"); !again.Created {
@@ -388,7 +388,7 @@ func TestProgress_ConstructionDemarreAbandonneEtRemetEnTete(t *testing.T) {
 		t.Fatalf("construction démarrée : %+v, %v ; attendu abort", ack, err)
 	}
 	st := e.state()
-	if st.Jobs[0].ID != a || st.Jobs[0].State != domain.ClipStatePaused || st.Jobs[0].PauseReason != domain.ClipWaitPreparation3D {
+	if st.Jobs[0].ID != a || st.Jobs[0].State != domain.ClipStatePaused || st.Jobs[0].Message != pausedBy(domain.ClipWaitPreparation3D) {
 		t.Fatalf("le clip abandonné doit être en tête, en pause pour la préparation 3D : %+v", st.Jobs)
 	}
 	if got := observability.LoadCounter(MetricFailed) - failed; got != 0 {
@@ -420,7 +420,7 @@ func TestSupervise_ConstructionAbandonneLeRendu(t *testing.T) {
 	if ack, _ := e.svc.Progress(context.Background(), a, task.Claim, 0.1); !ack.Abort {
 		t.Errorf("la page doit apprendre l'abandon : %+v", ack)
 	}
-	if j := e.state().Jobs[0]; j.ID != a || j.State != domain.ClipStatePaused || j.PauseReason != domain.ClipWaitPreparation3D {
+	if j := e.state().Jobs[0]; j.ID != a || j.State != domain.ClipStatePaused || j.Message != pausedBy(domain.ClipWaitPreparation3D) {
 		t.Errorf("clip = %+v", j)
 	}
 }

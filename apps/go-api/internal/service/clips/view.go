@@ -35,7 +35,6 @@ func (s *Service) State(ctx context.Context) (domain.ClipQueueState, error) {
 		Jobs:      make([]domain.ClipJobView, 0, len(s.jobs)+len(s.done)),
 		Block:     domain.ClipQueueBlock{Reason: reason, Message: blockMessage(loc, reason, free)},
 		ClipCount: usage.Count, UsedBytes: usage.Bytes, WarnBytes: warn, OverWarn: usage.Bytes > warn,
-		MinFreeBytes: domain.ClipMinFreeBytes,
 	}
 	if freeKnown {
 		st.FreeBytes = free
@@ -80,17 +79,17 @@ func (s *Service) viewLocked(ctx context.Context, j *job, blockReason string) do
 	v := domain.ClipJobView{
 		ID: j.ID, TitleSlug: j.TitleSlug, MatchID: j.MatchID, PlayerSlug: j.PlayerSlug, MomentID: j.MomentID, XUID: j.XUID,
 		StartReplayMs: j.StartReplayMs, EndReplayMs: j.EndReplayMs, FPS: j.FPS, State: j.State, Progress: j.progress,
-		RequestedAt: j.RequestedAt, FinishedAt: j.FinishedAt, MediaPath: j.MediaPath, SizeBytes: j.SizeBytes,
+		RequestedAt: j.RequestedAt, FinishedAt: j.FinishedAt, SizeBytes: j.SizeBytes,
 	}
 	switch j.State {
 	case domain.ClipStateQueued:
 		v.Position = s.positionLocked(j)
 		if blockReason != "" {
-			v.State, v.PauseReason = domain.ClipStatePaused, blockReason
+			v.State = domain.ClipStatePaused
 			v.Message = blockMessage(loc, blockReason, 0)
 		}
 	case domain.ClipStateFailed:
-		v.FailReason, v.Message = j.Reason, failMessage(loc, j.Reason)
+		v.Message = failMessage(loc, j.Reason)
 	}
 	return v
 }

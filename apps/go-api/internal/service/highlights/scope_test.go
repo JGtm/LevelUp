@@ -131,7 +131,7 @@ func TestScope_JoueurActifSeulParDefaut(t *testing.T) {
 		t.Errorf("colonnes du match non reprises de la lecture de l'Explorer : %+v", page.Records[0].Match)
 	}
 	s := page.Summary
-	if s.TotalMoments != 3 || s.MatchesWithMoments != 2 || s.ScopedMatches != 3 || s.MatchesAwaitingHighlights != 1 || s.Truncated {
+	if s.TotalMoments != 3 || s.MatchesWithMoments != 2 || s.MatchesAwaitingHighlights != 1 || s.Truncated {
 		t.Errorf("résumé = %+v", s)
 	}
 	if len(names.calls) != 0 {

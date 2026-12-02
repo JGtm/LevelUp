@@ -25,13 +25,12 @@ function moment(over: Partial<HighlightMoment> = {}): HighlightMoment {
     start_replay_ms: 3300,
     end_replay_ms: 4290,
     start_match_ms: 1200,
-    end_match_ms: 2190,
     ...over,
   }
 }
 
 function page(moments: HighlightMoment[] | null): MatchHighlightsPage {
-  return { match_id: 'x', clock_known: true, frame_interval_ms: 33, moments }
+  return { match_id: 'x', clock_known: true, moments }
 }
 
 describe('highlightsAvailability', () => {

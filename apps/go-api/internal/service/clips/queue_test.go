@@ -303,7 +303,7 @@ func TestResume_ClipDontLeMediaEstDejaRangeNEstPasRendu(t *testing.T) {
 		t.Fatalf("le média existe : aucun nouveau rendu, tâche = %+v", r.Task)
 	}
 	j := e.state().Jobs[0]
-	if j.ID != id || j.State != domain.ClipStateReady || j.MediaPath != testPlayer+"/clips/LevelUp-clip-de01.mp4" {
+	if j.ID != id || j.State != domain.ClipStateReady || e.mediaPathOf(id) != testPlayer+"/clips/LevelUp-clip-de01.mp4" {
 		t.Errorf("clip = %+v, attendu prêt sur le média rangé", j)
 	}
 }

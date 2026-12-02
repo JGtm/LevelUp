@@ -25,7 +25,6 @@ const apiGet = vi.mocked(api.get)
 const PAGE: MatchHighlightsPage = {
   match_id: 'm1',
   clock_known: true,
-  frame_interval_ms: 33,
   moments: [
     {
       id: 'a',

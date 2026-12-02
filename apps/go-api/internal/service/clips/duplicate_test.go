@@ -41,7 +41,7 @@ func TestRequest_ClipsPretsJamaisElagues(t *testing.T) {
 		if j.State == domain.ClipStateReady {
 			ready++
 		}
-		if j.MediaPath == first.MediaPath {
+		if e.mediaPathOf(j.ID) == first.MediaPath {
 			firstSeen = true
 		}
 	}
@@ -49,7 +49,7 @@ func TestRequest_ClipsPretsJamaisElagues(t *testing.T) {
 		t.Fatalf("%d clips prêts dans la file (le premier y est : %v), attendu %d", ready, firstSeen, total)
 	}
 	again := e.request(testMatch1, fmt.Sprintf("%016x", 1))
-	if again.Created || again.Job == nil || again.Job.State != domain.ClipStateReady || again.Job.MediaPath != first.MediaPath {
+	if again.Created || again.Job == nil || again.Job.State != domain.ClipStateReady || e.mediaPathOf(again.Job.ID) != first.MediaPath {
 		t.Fatalf("redemande = %+v, attendu un doublon prêt sur %s", again, first.MediaPath)
 	}
 	if e.media.ingested != total {
@@ -111,8 +111,8 @@ func TestRequest_MediaDeplaceResteUnDoublon(t *testing.T) {
 	if again.Created || again.Job == nil || again.Job.State != domain.ClipStateReady {
 		t.Fatalf("redemande = %+v, attendu un doublon prêt", again)
 	}
-	if want := testPlayer + "/Autre dossier/LevelUp-clip-" + testMoment + ".mp4"; again.Job.MediaPath != want {
-		t.Errorf("chemin = %q, attendu le chemin courant %q", again.Job.MediaPath, want)
+	if want := testPlayer + "/Autre dossier/LevelUp-clip-" + testMoment + ".mp4"; e.mediaPathOf(again.Job.ID) != want {
+		t.Errorf("chemin = %q, attendu le chemin courant %q", e.mediaPathOf(again.Job.ID), want)
 	}
 	if n := len(e.state().Jobs); n != 1 {
 		t.Errorf("la file compte %d clips, attendu 1", n)
@@ -139,7 +139,7 @@ func TestRequest_MediaExistantSansTraceDansLaFile(t *testing.T) {
 	e := newEnv(t)
 	e.media.addClip(testMatch1, testMoment, testXUID, testPlayer+"/LevelUp clips/ancien.mp4")
 	res := e.request(testMatch1, testMoment)
-	if res.Created || res.Job == nil || res.Job.State != domain.ClipStateReady || res.Job.MediaPath != testPlayer+"/LevelUp clips/ancien.mp4" {
+	if res.Created || res.Job == nil || res.Job.State != domain.ClipStateReady || e.mediaPathOf(res.Job.ID) != testPlayer+"/LevelUp clips/ancien.mp4" {
 		t.Fatalf("demande = %+v, attendu un clip prêt sur le média existant", res)
 	}
 	if got := e.next(); got.Task != nil {

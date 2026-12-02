@@ -576,6 +576,7 @@ export const adminManifest = {
   "admin.tasks.clips.col_state": { fr: "État", en: "State" },
   "admin.tasks.clips.command_failed": { fr: "La commande n'a pas pu être exécutée.", en: "The command could not be carried out." },
   "admin.tasks.clips.counts_failed": { fr: "Échecs", en: "Failures" },
+  "admin.tasks.clips.counts_library": { fr: "Dans la bibliothèque", en: "In the library" },
   "admin.tasks.clips.counts_queued": { fr: "En file", en: "Queued" },
   "admin.tasks.clips.counts_ready": { fr: "Prêts", en: "Ready" },
   "admin.tasks.clips.counts_running": { fr: "En cours", en: "Running" },

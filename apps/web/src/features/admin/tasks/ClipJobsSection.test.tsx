@@ -38,7 +38,6 @@ function fileState(jobs: ReturnType<typeof job>[], over: Partial<ClipQueueState>
     used_bytes: 4 * 10 ** 9,
     warn_bytes: 10 * 10 ** 9,
     free_bytes: 120 * 10 ** 9,
-    min_free_bytes: 5 * 10 ** 9,
     ...over,
   }
 }
@@ -56,7 +55,7 @@ function serve(state: ClipQueueState) {
 const JOBS = [
   job({ id: 'r1', match_id: 'aaaaaaaa-1111', moment_id: 'x1', state: 'running', position: 0, progress: 0.4 }),
   job({ id: 'q1', match_id: 'bbbbbbbb-2222', moment_id: 'x2', state: 'queued', position: 2 }),
-  job({ id: 'p1', match_id: 'cccccccc-3333', moment_id: 'x3', state: 'paused', position: 3, pause_reason: 'game', message: 'La partie est en cours.' }),
+  job({ id: 'p1', match_id: 'cccccccc-3333', moment_id: 'x3', state: 'paused', position: 3, message: 'La partie est en cours.' }),
   job({ id: 'd1', match_id: 'dddddddd-4444', moment_id: 'x4', state: 'ready', position: 0, finished_at: '2026-12-02T10:30:00Z', size_bytes: 25_000_000 }),
   job({ id: 'f1', match_id: 'eeeeeeee-5555', moment_id: 'x5', state: 'failed', position: 0, message: 'Le rendu a échoué.', finished_at: '2026-12-02T10:20:00Z' }),
   job({ id: 'c1', match_id: 'ffffffff-6666', moment_id: 'x6', state: 'cancelled', position: 0, finished_at: '2026-12-02T10:10:00Z' }),
@@ -99,6 +98,7 @@ describe('section « Clips » de l’onglet Tâches', () => {
     expect(screen.getAllByText('En cours')[0].parentElement).toHaveTextContent('En cours 1')
     expect(screen.getByText('Prêts').parentElement).toHaveTextContent('Prêts 1')
     expect(screen.getByText('Échecs').parentElement).toHaveTextContent('Échecs 1')
+    expect(screen.getByText('Dans la bibliothèque').parentElement).toHaveTextContent('Dans la bibliothèque 3')
     expect(screen.getByText('Place occupée par les clips').parentElement).toHaveTextContent('4 Go / 10 Go')
     expect(screen.getByText('Espace libre').parentElement).toHaveTextContent('120 Go')
   })
