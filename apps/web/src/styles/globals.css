@@ -398,8 +398,29 @@
 }
 
 @layer components {
-  .app-shell-width {
-    max-width: 1320px;
+  /* Gabarits de page (largeur du contenu, identique au bureau et sur le site). Deux conteneurs
+     de requêtes : `main` est `coquille` (la marge et le plafond s'y calculent), la boîte de
+     contenu est `page` (les grilles de page s'y lisent). La coquille ajoute de chaque côté de la
+     boîte `max(0px, clamp(24px, 3.5cqi, 80px) - 24px)` : la page garde sa propre marge intérieure
+     (24 px la plupart du temps), le total de chaque côté vaut donc `clamp(24px, 3.5cqi, 80px)`.
+     `cqi` se lit sur le conteneur ancêtre le plus proche, donc sur `coquille` même pour la boîte
+     `page`, et ne passe jamais par une variable (elle se résoudrait chez le descendant qui la lit).
+     Le gabarit se déclare par la donnée statique `gabarit` de la route (`data-gabarit`). */
+  .coquille {
+    container: coquille / inline-size;
+  }
+  .gabarit-boite {
+    width: calc(100% - 2 * max(0px, clamp(24px, 3.5cqi, 80px) - 24px));
+    margin-inline: auto;
+  }
+  .gabarit-boite[data-gabarit='lecture'] {
+    max-width: 1040px;
+  }
+  .gabarit-boite[data-gabarit='tableau'] {
+    max-width: 1920px;
+  }
+  .gabarit-contenu {
+    container: page / inline-size;
   }
 
   /* Rangée de blocs de catalogue (Médailles / Citations) : les largeurs viennent du

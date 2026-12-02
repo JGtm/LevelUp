@@ -9,5 +9,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { DownloadPage } from '@/features/download/DownloadPage'
 
 export const Route = createFileRoute('/telecharger')({
+  staticData: { gabarit: 'lecture' },
   component: DownloadPage,
 })

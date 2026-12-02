@@ -34,6 +34,8 @@ import { RouteCapabilityGate } from '@/lib/capabilities/RouteCapabilityGate'
 export const Route = createFileRoute(
   '/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay',
 )({
+  // Le Rejeu prend toute la largeur de la coquille : aucun plafond de page.
+  staticData: { gabarit: 'pleine' },
   // `t` (instant_ms) + `clock` : cf. l'en-tête. Une valeur hostile ou mal formée retombe sur
   // `undefined` (`.catch`) plutôt que de faire échouer la route — un lien cassé ouvre le
   // rejeu au début, comme sans paramètre du tout, jamais une page en erreur.
