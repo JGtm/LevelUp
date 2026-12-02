@@ -4,7 +4,7 @@
  * vignette d'un clip généré depuis le rejeu 3D.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -49,17 +49,17 @@ const ITEMS = [
 
 const BODIES: unknown[] = []
 
-function serve() {
+function serve(items: ReturnType<typeof item>[] = ITEMS) {
   server.use(
     http.post('/api/v1/players/:playerSlug/pages/media', async ({ request }) => {
       BODIES.push(await request.json())
       return HttpResponse.json({
         items: {
-          items: ITEMS,
-          pagination: { total: ITEMS.length, page: 1, page_size: 24, has_next: false, has_prev: false },
+          items,
+          pagination: { total: items.length, page: 1, page_size: 24, has_next: false, has_prev: false },
           freshness: null,
         },
-        total_mine: ITEMS.length,
+        total_mine: items.length,
         total_teammates: 0,
         total_unassigned: 1,
         available_filters: { maps: [], modes: [] },
@@ -99,6 +99,27 @@ describe('MediaPage — Par match', () => {
       'match:__none__',
     ])
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull()
+  })
+
+  it('le diaporama suit l’ordre affiché : depuis un média, « suivant » ouvre le média suivant de la mosaïque, pas celui du serveur', async () => {
+    act(() => useMediaPrefsStore.setState({ groupBy: 'match', authorSlugs: [] }))
+    // Ordre du serveur : A (match 1), X (sans match), B (match 1). Mosaïque par match : A, B, puis X.
+    serve([
+      item('a.png', 'm1', { map_name: 'Recharge' }),
+      item('x.png', null, { map_name: 'Aquarius' }),
+      item('b.png', 'm1', { map_name: 'Streets' }),
+    ])
+    renderWithProviders(<MediaPage />)
+    await screen.findByTestId('media-match-bands')
+    fireEvent.click(screen.getByAltText('a.png'))
+    expect(await screen.findByText(/^1\/3 · Recharge/)).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByText(/^2\/3 · Streets/)).toBeInTheDocument()
+    // Le visualiseur ignore une flèche pendant l'animation du recentrage : on la renvoie jusqu'à l'arrivée.
+    await waitFor(() => {
+      fireEvent.keyDown(window, { key: 'ArrowRight' })
+      expect(screen.getByText(/^3\/3 · Aquarius/)).toBeInTheDocument()
+    })
   })
 
   it('ne transmet pas au serveur un regroupement qu’il ne connaît pas', async () => {

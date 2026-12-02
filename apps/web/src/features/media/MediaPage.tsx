@@ -157,6 +157,10 @@ export function MediaPage() {
     [mediaItems, groupBy, text, locale],
   )
 
+  // L'ordre du diaporama est celui de la mosaïque : les groupes mis bout à bout, pas l'ordre du serveur (« Par match »,
+  // par carte, par session… rassemblent des médias que le serveur sert séparés).
+  const displayItems = useMemo(() => groups.flatMap((group) => group.items), [groups])
+
   const playerColorMap = useMemo(
     () => buildOwnerColorMap(mediaItems, currentPlayerGamertag),
     [mediaItems, currentPlayerGamertag],
@@ -164,9 +168,9 @@ export function MediaPage() {
 
   const indexByPath = useMemo(() => {
     const map = new Map<string, number>()
-    mediaItems.forEach((item, index) => map.set(item.file_path, index))
+    displayItems.forEach((item, index) => map.set(item.file_path, index))
     return map
-  }, [mediaItems])
+  }, [displayItems])
 
   // Navigation contextuelle : quand on ouvre un match depuis la galerie, on
   // capte la liste des match_ids présents dans la page courante pour que les
@@ -259,7 +263,7 @@ export function MediaPage() {
     <div className="flex flex-col gap-6">
       {lightboxIdx !== null && (
         <MediaLightbox
-          items={mediaItems}
+          items={displayItems}
           onToggleLike={(item) => toggleMediaLike.mutate({ file_path: item.file_path, liked: !item.liked })}
           startIndex={lightboxIdx}
           onClose={() => setLightboxIdx(null)}
