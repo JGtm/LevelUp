@@ -121,7 +121,7 @@ export function ExplorerTargetProfileCard({ profile, gamertag, encounterStats, c
           gauche, surface 'ranked') + Matchs par saison (2/3, droite). Le bloc CSR
           est masqué pour un titre sans rang ; les matchs par saison passent alors
           pleine largeur (pas de colonne vide). Chaque sous-bloc gère son état vide. */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 @grille-lg/page:grid-cols-3">
         {hasRanked && (
           <ExplorerTargetSeasonCSR
             csrs={seasonCSRs}
@@ -130,7 +130,7 @@ export function ExplorerTargetProfileCard({ profile, gamertag, encounterStats, c
             liveStatus={seasonCSRsStatus}
           />
         )}
-        <div className={hasRanked ? 'lg:col-span-2' : 'lg:col-span-3'}>
+        <div className={hasRanked ? '@grille-lg/page:col-span-2' : '@grille-lg/page:col-span-3'}>
           <ExplorerTargetSeasonMatches
             seasons={matchesPerSeason}
             title={t('explorer.target_profile.matches_per_season_title')}
@@ -178,11 +178,11 @@ export function ExplorerTargetProfileCard({ profile, gamertag, encounterStats, c
 
           {/* Rangée 1 : « Répartition des frags » (2/3, seule dans sa colonne) +
               Cadence (1/3). La colonne gauche impose la hauteur, la cadence s'y adapte. */}
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2">
+          <div className="grid gap-4 @grille-lg/page:grid-cols-3">
+            <div className="@grille-lg/page:col-span-2">
               <ExplorerTargetSampleStats sampleStats={sampleStats} />
             </div>
-            <div className="lg:col-span-1">
+            <div className="@grille-lg/page:col-span-1">
               <ExplorerTargetCadence sampleStats={sampleStats} />
             </div>
           </div>
@@ -198,7 +198,7 @@ export function ExplorerTargetProfileCard({ profile, gamertag, encounterStats, c
               la portée s'étirait seule à côté : la rangée montrait trois blocs de trois
               hauteurs différentes. `items-stretch` égalise les colonnes, et chaque carte
               porte `h-full` pour remplir la sienne. */}
-          <div className="grid items-stretch gap-4 lg:grid-cols-3">
+          <div className="grid items-stretch gap-4 @grille-lg/page:grid-cols-3">
             <ExplorerTargetOutcome sampleStats={sampleStats} commonMatches={commonMatches} />
             <ExplorerTargetAssists encounterStats={encounterStats} />
             <ExplorerTargetFragRange encounterStats={encounterStats} gamertag={gamertag} />

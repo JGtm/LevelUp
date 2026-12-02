@@ -26,7 +26,7 @@ import type { ExplorerCommonMatchRow } from '@/lib/api/types'
 import { StackedTrack, type StackedTrackSegment } from '@/components/charts/StackedTrack'
 
 /** Hauteur de la bande des résultats — plus basse que le défaut (100) : la carte est
- *  empilée avec « Part des assistances » dans une colonne du `lg:grid-cols-3`. */
+ *  empilée avec « Part des assistances » dans une colonne d'une rangée de trois. */
 const TAPE_HEIGHT_PX = 72
 
 type OutcomeKind = 'win' | 'draw' | 'loss'

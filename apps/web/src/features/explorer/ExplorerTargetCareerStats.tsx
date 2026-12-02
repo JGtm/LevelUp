@@ -54,7 +54,7 @@ export function ExplorerTargetCareerStats({ careerStats }: ExplorerTargetCareerS
   // ExplorerTargetProfileCard) ; ici uniquement la grille de tuiles KPI (chacune
   // bordée), comme les cards de « Profil de combat ».
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 @grille-sm/page:grid-cols-3 @grille-lg/page:grid-cols-6">
       <KpiTile label={t('explorer.target_profile.label_matches')} value={fmtNumber(totalMatches, numberLocale, 0)} accent="chart-series-1" />
       <KpiTile label={t('explorer.target_profile.label_kda')} value={fmtNumber(careerStats.kda, numberLocale)} accent="perf-tier-2" />
       <KpiTile label={t('explorer.target_profile.label_win_rate')} value={fmtPct(careerStats.win_rate, numberLocale)} accent="outcome-win" />
