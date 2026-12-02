@@ -53,12 +53,10 @@ const (
 	MediaOriginReplay3DClip = "replay_3d_clip"
 )
 
-// Bornes du clip, en millisecondes, et plafonds du MP4 reçu.
+// Plafonds du MP4 reçu et réglages de rendu. La DURÉE du clip (de 8 à 20 s, fin raccourcie par la mort du joueur) n'est
+// pas décidée ici : le serveur donne les bornes du MOMENT et les instants de ses actes, la page de rendu applique les
+// règles de durée (features/match-replay/export/clipWindow.ts).
 const (
-	// ClipMinDurationMs : durée minimale d'un clip ; un moment plus court est allongé de sa fin.
-	ClipMinDurationMs int64 = 8_000
-	// ClipMaxDurationMs : durée maximale d'un clip ; un moment plus long perd le début de sa marge.
-	ClipMaxDurationMs int64 = 20_000
 	// ClipMaxBytes : taille maximale du MP4 reçu. Un clip de 20 s en 1080p à 60 images par seconde pèse environ
 	// 32 Mo : huit fois plus laisse la place à un débit élevé sans accepter un fichier quelconque.
 	ClipMaxBytes int64 = 256 << 20
@@ -68,9 +66,13 @@ const (
 	ClipDefaultWarnBytes int64 = 10 << 30
 	// ClipMaxRequestItems : nombre de moments d'une même demande ; ce n'est pas un plafond de clips par match.
 	ClipMaxRequestItems = 200
-	// ClipMaxFPS et ClipMinFPS : bornes de la cadence servie à la page de rendu.
-	ClipMaxFPS = 60
-	ClipMinFPS = 24
+	// ClipFPS30 et ClipFPS60 : les deux cadences que la page de rendu accepte.
+	ClipFPS30 = 30
+	ClipFPS60 = 60
+	// ClipResolution : la hauteur du rendu, en pixels (1080p ; la page accepte aussi 720).
+	ClipResolution = 1080
+	// ClipRulesMoment : les bornes servies sont celles d'un moment fort, la page y applique ses règles de durée.
+	ClipRulesMoment = "moment"
 )
 
 // ClipJob : un clip demandé, tel que la file le persiste (fichier `clip_queue.json`). Il ne porte aucun secret.
@@ -86,9 +88,11 @@ type ClipJob struct {
 	// MomentID : l'identité du moment (temps forts du match) ; XUID : le joueur dont le clip montre la vue.
 	MomentID string `json:"moment_id"`
 	XUID     string `json:"xuid"`
-	// StartReplayMs et EndReplayMs : les bornes du clip sur l'axe du rejeu, déjà ramenées à 8..20 s.
-	StartReplayMs int64 `json:"start_replay_ms"`
-	EndReplayMs   int64 `json:"end_replay_ms"`
+	// StartReplayMs et EndReplayMs : les bornes du MOMENT sur l'axe du rejeu (images du document x pas), telles que le
+	// détecteur les donne ; ActsMs : les instants de ses actes sur le même axe.
+	StartReplayMs int64   `json:"start_replay_ms"`
+	EndReplayMs   int64   `json:"end_replay_ms"`
+	ActsMs        []int64 `json:"acts_ms,omitempty"`
 	// FPS : la cadence du rendu.
 	FPS int `json:"fps"`
 	// State : queued, running, ready, failed ou cancelled (jamais paused : voir plus haut).
@@ -192,13 +196,19 @@ type ClipTask struct {
 	Claim     string `json:"claim"`
 	TitleSlug string `json:"title_slug"`
 	MatchID   string `json:"match_id"`
-	// XUID : le joueur dont la vue est rendue (suivi par la caméra).
-	XUID          string `json:"xuid"`
-	StartReplayMs int64  `json:"start_replay_ms"`
-	EndReplayMs   int64  `json:"end_replay_ms"`
-	DurationMs    int64  `json:"duration_ms" doc:"Durée du clip, en millisecondes (fin moins début)."`
-	FPS           int    `json:"fps" doc:"Cadence du rendu, en images par seconde."`
-	Quality       string `json:"quality" enum:"high" doc:"Qualité de la scène 3D du rendu : haute définition."`
+	// PlayerSlug : le joueur suivi dont la page de rejeu s'ouvre (le chemin de la page est celui de ce joueur).
+	PlayerSlug string `json:"player_slug" doc:"Joueur suivi dont la page de rejeu du match se rend."`
+	// XUID : le joueur dont la vue est rendue (clipPov de la page).
+	XUID string `json:"xuid" doc:"Joueur dont la vue est rendue (clipPov)."`
+	// StartReplayMs, EndReplayMs et ActsMs : le moment sur l'axe du film (clipStart, clipEnd, clipActs) ; la page applique
+	// ses règles de durée (clipRules = moment).
+	StartReplayMs int64   `json:"start_replay_ms" doc:"Début du moment sur l'axe du film, en millisecondes (clipStart)."`
+	EndReplayMs   int64   `json:"end_replay_ms" doc:"Fin du moment sur l'axe du film, en millisecondes (clipEnd)."`
+	ActsMs        []int64 `json:"acts_ms" doc:"Instants des actes du moment sur l'axe du film, en millisecondes (clipActs)."`
+	Rules         string  `json:"rules" enum:"moment" doc:"Règles de durée de la page : les bornes sont celles d'un moment fort (clipRules)."`
+	FPS           int     `json:"fps" enum:"30,60" doc:"Cadence du rendu, en images par seconde (clipFps)."`
+	Resolution    int     `json:"resolution" enum:"1080" doc:"Hauteur du rendu, en pixels (clipRes)."`
+	Quality       string  `json:"quality" enum:"high" doc:"Qualité de la scène 3D du rendu : haute définition."`
 }
 
 // ClipNextResponse : la réponse de POST /desktop/clips/render/next. `task` est absent quand il n'y a rien à rendre

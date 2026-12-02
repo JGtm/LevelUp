@@ -21,8 +21,9 @@ import (
 type Moment struct {
 	// XUID : le joueur qui réalise le moment ; sa vue est celle du clip.
 	XUID string
-	// StartReplayMs et EndReplayMs : les bornes du moment sur l'axe du rejeu.
+	// StartReplayMs et EndReplayMs : les bornes du moment sur l'axe du rejeu ; ActsMs : les instants de ses actes.
 	StartReplayMs, EndReplayMs int64
+	ActsMs                     []int64
 }
 
 // HighState : l'état de la scène 3D d'un match en haute définition, pour un clip.
@@ -73,7 +74,7 @@ type Deps struct {
 
 	// MaxBytes : la taille maximale du MP4 reçu ; zéro = [domain.ClipMaxBytes].
 	MaxBytes int64
-	// FPS : la cadence servie à la page de rendu ; zéro = [DefaultFPS].
+	// FPS : la cadence servie à la page de rendu, 30 ou 60 ; toute autre valeur = [DefaultFPS].
 	FPS int
 	// Every : la période de surveillance du rendu en cours ; zéro = [DefaultEvery].
 	Every time.Duration
@@ -88,7 +89,7 @@ type Deps struct {
 // Valeurs par défaut de la file.
 const (
 	// DefaultFPS : 30 images par seconde tant que la mesure du rendu (C.1) n'a pas validé 60.
-	DefaultFPS = 30
+	DefaultFPS = domain.ClipFPS30
 	// DefaultEvery : le pas de la surveillance du rendu en cours.
 	DefaultEvery = 5 * time.Second
 	// DefaultStaleAfter : un rendu qui n'a rien dit depuis deux minutes est repris.
@@ -102,8 +103,8 @@ const (
 )
 
 func (d Deps) fps() int {
-	if d.FPS > 0 {
-		return min(max(d.FPS, domain.ClipMinFPS), domain.ClipMaxFPS)
+	if d.FPS == domain.ClipFPS60 {
+		return domain.ClipFPS60
 	}
 	return DefaultFPS
 }

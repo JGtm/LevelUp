@@ -108,7 +108,7 @@ func TestDesktopClips_EtatEnLectureSeule(t *testing.T) {
 // La page de rendu prend sa tâche, note son avancement et apprend la perte de sa prise.
 func TestDesktopClips_BoucleDeLaPageDeRendu(t *testing.T) {
 	q := &fakeClipQueue{
-		next:     domain.ClipNextResponse{Task: &domain.ClipTask{JobID: "abc", Claim: "tok", MatchID: "m", XUID: "x", DurationMs: 12000, FPS: 30, Quality: "high"}},
+		next:     domain.ClipNextResponse{Task: &domain.ClipTask{JobID: "abc", Claim: "tok", MatchID: "m", XUID: "x", StartReplayMs: 1000, EndReplayMs: 13000, FPS: 30, Quality: "high"}},
 		progress: domain.ClipProgressResponse{Abort: true},
 	}
 	h := clipsRouter(q)

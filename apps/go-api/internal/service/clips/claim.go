@@ -132,10 +132,14 @@ func (s *Service) claim(ctx context.Context, id string) (domain.ClipTask, bool) 
 	observability.IncCounter(MetricStarted)
 	slog.InfoContext(ctx, "clips: rendu démarré", "id", j.ID, "title_slug", j.TitleSlug, "match_id", j.MatchID,
 		"moment_id", j.MomentID, "xuid", j.XUID, "fps", j.FPS, "attempt", j.Attempts+1)
+	acts := j.ActsMs
+	if acts == nil {
+		acts = []int64{}
+	}
 	return domain.ClipTask{
-		JobID: j.ID, Claim: j.claim, TitleSlug: j.TitleSlug, MatchID: j.MatchID, XUID: j.XUID,
-		StartReplayMs: j.StartReplayMs, EndReplayMs: j.EndReplayMs, DurationMs: j.EndReplayMs - j.StartReplayMs,
-		FPS: j.FPS, Quality: domain.Replay3DQualityHigh,
+		JobID: j.ID, Claim: j.claim, TitleSlug: j.TitleSlug, MatchID: j.MatchID, PlayerSlug: j.PlayerSlug, XUID: j.XUID,
+		StartReplayMs: j.StartReplayMs, EndReplayMs: j.EndReplayMs, ActsMs: acts, Rules: domain.ClipRulesMoment,
+		FPS: j.FPS, Resolution: domain.ClipResolution, Quality: domain.Replay3DQualityHigh,
 	}, true
 }
 

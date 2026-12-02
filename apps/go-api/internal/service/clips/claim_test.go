@@ -21,8 +21,14 @@ func TestNextTask_PriseEtOccupe(t *testing.T) {
 		t.Fatalf("tâche = %+v", r)
 	}
 	tk := r.Task
-	if tk.XUID != testXUID || tk.MatchID != testMatch1 || tk.DurationMs != 12_000 || tk.FPS != DefaultFPS || tk.Quality != domain.Replay3DQualityHigh {
-		t.Errorf("tâche = %+v", tk)
+	if tk.XUID != testXUID || tk.MatchID != testMatch1 || tk.PlayerSlug != testPlayer || tk.TitleSlug != testTitle {
+		t.Errorf("identité de la tâche = %+v", tk)
+	}
+	if tk.StartReplayMs != 100_000 || tk.EndReplayMs != 112_000 || len(tk.ActsMs) != 2 || tk.ActsMs[0] != 103_000 || tk.ActsMs[1] != 109_500 {
+		t.Errorf("le moment (bornes et actes) doit être servi tel quel : %+v", tk)
+	}
+	if tk.Rules != domain.ClipRulesMoment || tk.FPS != DefaultFPS || tk.Resolution != domain.ClipResolution || tk.Quality != domain.Replay3DQualityHigh {
+		t.Errorf("règles et réglages du rendu = %+v", tk)
 	}
 	if again := e.next(); again.Task != nil || again.Wait != waitBusy {
 		t.Errorf("pendant le rendu : %+v, attendu busy", again)

@@ -11,7 +11,7 @@ import (
 	"levelup/go-api/internal/port"
 )
 
-// Un clip demandé entre dans la file avec les bornes ramenées à 8..20 s, la cadence servie et la vue du joueur du moment.
+// Un clip demandé entre dans la file avec les bornes du moment, la cadence servie et la vue du joueur du moment.
 func TestRequest_MetEnFile(t *testing.T) {
 	e := newEnv(t)
 	res := e.request(testMatch1, testMoment)
@@ -22,7 +22,7 @@ func TestRequest_MetEnFile(t *testing.T) {
 	if j.State != domain.ClipStateQueued || j.Position != 1 || j.XUID != testXUID || j.PlayerSlug != testPlayer {
 		t.Errorf("clip = %+v", j)
 	}
-	if j.EndReplayMs-j.StartReplayMs != 12_000 || j.FPS != DefaultFPS {
+	if j.StartReplayMs != 100_000 || j.EndReplayMs != 112_000 || j.FPS != DefaultFPS {
 		t.Errorf("bornes/cadence = %d..%d à %d i/s", j.StartReplayMs, j.EndReplayMs, j.FPS)
 	}
 }
@@ -134,25 +134,38 @@ func TestService_NonRelie(t *testing.T) {
 	}
 }
 
-// Les bornes d'un clip : un moment court est allongé de sa fin à 8 s, un moment long perd le début de sa marge, un
-// moment de 8 à 20 s reste tel quel.
-func TestClipWindow(t *testing.T) {
-	cases := []struct {
-		start, end, wantStart, wantEnd int64
-		ok                             bool
-	}{
-		{10_000, 13_000, 10_000, 18_000, true},
-		{10_000, 18_000, 10_000, 18_000, true},
-		{10_000, 30_000, 10_000, 30_000, true},
-		{10_000, 45_000, 25_000, 45_000, true},
-		{10_000, 10_000, 0, 0, false},
-		{20_000, 10_000, 0, 0, false},
-		{-1, 5_000, 0, 0, false},
+// Le serveur ne décide pas de la durée du clip : les bornes du moment passent telles quelles, un moment court (3 s) comme un
+// moment long (45 s) ; la page de rendu applique ses règles de durée (de 8 à 20 s, mort du joueur, meilleure fenêtre).
+func TestRequest_LesBornesDuMomentPassentTellesQuelles(t *testing.T) {
+	for _, c := range []struct{ start, end int64 }{{10_000, 13_000}, {10_000, 18_000}, {10_000, 45_000}} {
+		e := newEnv(t)
+		e.moment = Moment{XUID: testXUID, StartReplayMs: c.start, EndReplayMs: c.end, ActsMs: []int64{c.start + 500}}
+		j := e.request(testMatch1, testMoment).Job
+		if j == nil || j.StartReplayMs != c.start || j.EndReplayMs != c.end {
+			t.Errorf("moment %d..%d servi %+v", c.start, c.end, j)
+		}
 	}
-	for _, c := range cases {
-		s, en, ok := ClipWindow(c.start, c.end)
-		if ok != c.ok || s != c.wantStart || en != c.wantEnd {
-			t.Errorf("ClipWindow(%d, %d) = %d, %d, %v ; attendu %d, %d, %v", c.start, c.end, s, en, ok, c.wantStart, c.wantEnd, c.ok)
+}
+
+// Des bornes vides, inversées ou négatives ne font pas un moment : le moment est refusé, rien n'entre en file.
+func TestRequest_BornesInvalides(t *testing.T) {
+	for _, c := range []struct{ start, end int64 }{{10_000, 10_000}, {20_000, 10_000}, {-1, 5_000}} {
+		e := newEnv(t)
+		e.moment = Moment{XUID: testXUID, StartReplayMs: c.start, EndReplayMs: c.end}
+		if res := e.request(testMatch1, testMoment); res.Created || res.Error != domain.ClipErrorMomentNotFound {
+			t.Errorf("bornes %d..%d : %+v", c.start, c.end, res)
+		}
+	}
+}
+
+// La cadence servie est 30 ou 60 (les deux que la page accepte) : 60 sur demande de la configuration, 30 sinon.
+func TestRequest_CadenceTrenteOuSoixante(t *testing.T) {
+	for fps, want := range map[int]int{0: 30, 30: 30, 45: 30, 60: 60, 120: 30} {
+		e := newEnv(t)
+		e.deps.FPS = fps
+		e.svc.Bind(context.Background(), &e.wg, e.deps)
+		if j := e.request(testMatch1, testMoment).Job; j == nil || j.FPS != want {
+			t.Errorf("FPS configuré %d : servi %+v, attendu %d", fps, j, want)
 		}
 	}
 }

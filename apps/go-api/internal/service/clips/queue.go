@@ -264,7 +264,6 @@ func (s *Service) requestOne(ctx context.Context, call port.ClipRequestCall, it 
 		return res, nil
 	}
 	m, err := s.deps.ResolveMoment(ctx, call.TitleSlug, call.PlayerSlug, it.MatchID, it.MomentID)
-	start, end, valid := ClipWindow(m.StartReplayMs, m.EndReplayMs)
 	switch {
 	case errors.Is(err, games.ErrCapabilityNotSupported):
 		return res, err
@@ -275,14 +274,14 @@ func (s *Service) requestOne(ctx context.Context, call port.ClipRequestCall, it 
 		slog.ErrorContext(ctx, "clips: moment illisible", "match_id", it.MatchID, "moment_id", it.MomentID, "err", err)
 		res.Error = domain.ClipErrorUnavailable
 		return res, nil
-	case !valid || m.XUID == "":
+	case !validBounds(m.StartReplayMs, m.EndReplayMs) || m.XUID == "":
 		res.Error = domain.ClipErrorMomentNotFound
 		return res, nil
 	}
 	cj := domain.ClipJob{
 		ID: id, TitleSlug: call.TitleSlug, MatchID: it.MatchID, PlayerSlug: call.PlayerSlug, MomentID: it.MomentID,
-		XUID: m.XUID, StartReplayMs: start, EndReplayMs: end, FPS: s.deps.fps(), State: domain.ClipStateQueued,
-		RequestedAt: s.deps.now(),
+		XUID: m.XUID, StartReplayMs: m.StartReplayMs, EndReplayMs: m.EndReplayMs, ActsMs: m.ActsMs,
+		FPS: s.deps.fps(), State: domain.ClipStateQueued, RequestedAt: s.deps.now(),
 	}
 	return s.enqueue(ctx, cj, res), nil
 }

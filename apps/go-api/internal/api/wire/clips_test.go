@@ -44,7 +44,7 @@ func clipsRegistry(t *testing.T) *ServiceRegistry {
 	reg.highlightsOnce.Do(func() { reg.highlightsSet = set })
 	file := port.MatchHighlights{
 		SchemaVersion: highlights.FileSchemaVersion, DetectorRevision: detector.Revision, MatchID: clipsTestMatch, FrameIntervalMs: 100,
-		Players: []detector.PlayerMoments{{XUID: "111", Moments: []detector.Moment{{ID: clipsTestMoment, StartFrame: 200, EndFrame: 320}}}},
+		Players: []detector.PlayerMoments{{XUID: "111", Moments: []detector.Moment{{ID: clipsTestMoment, StartFrame: 200, EndFrame: 320, Acts: []detector.MomentAct{{Frame: 230}, {Frame: 300}}}}}},
 	}
 	raw, err := json.Marshal(file)
 	if err != nil {
@@ -66,6 +66,9 @@ func TestClipMoment_RetrouveLeMoment(t *testing.T) {
 	step := int64(detector.FrameStepMs(100))
 	if m.XUID != "111" || m.StartReplayMs != 200*step || m.EndReplayMs != 320*step {
 		t.Errorf("moment = %+v", m)
+	}
+	if len(m.ActsMs) != 2 || m.ActsMs[0] != 230*step || m.ActsMs[1] != 300*step {
+		t.Errorf("actes = %v", m.ActsMs)
 	}
 }
 

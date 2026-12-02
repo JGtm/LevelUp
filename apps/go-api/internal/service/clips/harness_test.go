@@ -91,7 +91,7 @@ func newEnv(t *testing.T) *env {
 	e := &env{t: t, media: newFakeMedia(), dir: t.TempDir()}
 	e.store = NewFileStore(filepath.Join(e.dir, "clip_queue.json"))
 	e.free.Store(50 << 30)
-	e.moment = Moment{XUID: testXUID, StartReplayMs: 100_000, EndReplayMs: 112_000}
+	e.moment = Moment{XUID: testXUID, StartReplayMs: 100_000, EndReplayMs: 112_000, ActsMs: []int64{103_000, 109_500}}
 	e.clock.Store(time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC).UnixNano())
 	e.deps = Deps{
 		Store: e.store, Media: e.media,

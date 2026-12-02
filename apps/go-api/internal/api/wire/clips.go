@@ -75,11 +75,11 @@ func (r *ServiceRegistry) clipMoment(ctx context.Context, titleSlug, _, matchID,
 	if err != nil {
 		return clips.Moment{}, err
 	}
-	xuid, start, end, ok := highlights.MomentWindow(file, momentID)
+	span, ok := highlights.FindMoment(file, momentID)
 	if !ok {
 		return clips.Moment{}, domain.ErrClipMomentNotFound
 	}
-	return clips.Moment{XUID: xuid, StartReplayMs: start, EndReplayMs: end}, nil
+	return clips.Moment{XUID: span.XUID, StartReplayMs: span.StartMs, EndReplayMs: span.EndMs, ActsMs: span.ActsMs}, nil
 }
 
 // clipHighState dit si la scène 3D du match d'un clip est prête en haute définition (D-11) et la demande à la façade

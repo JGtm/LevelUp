@@ -5,26 +5,15 @@ import (
 	"encoding/hex"
 	"strings"
 
-	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/title"
 )
 
 // bounds.go — les bornes du clip et l'identité d'une demande.
 
-// ClipWindow ramène les bornes d'un moment à la durée d'un clip, de [domain.ClipMinDurationMs] à
-// [domain.ClipMaxDurationMs] : un moment plus court est allongé de sa fin, un moment plus long perd le début de sa
-// marge (la fin, où se joue l'action, est gardée). ok faux : bornes inversées ou vides.
-func ClipWindow(startMs, endMs int64) (start, end int64, ok bool) {
-	if startMs < 0 || endMs <= startMs {
-		return 0, 0, false
-	}
-	switch span := endMs - startMs; {
-	case span < domain.ClipMinDurationMs:
-		return startMs, startMs + domain.ClipMinDurationMs, true
-	case span > domain.ClipMaxDurationMs:
-		return endMs - domain.ClipMaxDurationMs, endMs, true
-	}
-	return startMs, endMs, true
+// validBounds : les bornes d'un moment sont un intervalle non vide du film. La durée du clip (de 8 à 20 s) n'est pas
+// décidée ici : la page de rendu applique ses règles de durée aux bornes du moment.
+func validBounds(startMs, endMs int64) bool {
+	return startMs >= 0 && endMs > startMs
 }
 
 // jobKey : la clé d'une demande, indépendante de la forme (courte ou complète) de l'identifiant du match.
