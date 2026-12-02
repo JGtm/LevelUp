@@ -30,7 +30,7 @@ function actionButtons(): HTMLElement[] {
 function props(view: StageView, over: Partial<Replay3dStageProps & { locale: 'fr' | 'en' }> = {}): Replay3dStageProps & { locale: 'fr' | 'en' } {
   return {
     view, host: null, high: null, commands: commands(),
-    camera: { mode: 'fp', setMode: vi.fn(), top: false, toggleTop: vi.fn() },
+    camera: { mode: 'fp', active: 'fp', setMode: vi.fn(), top: false, toggleTop: vi.fn() },
     quality: { chosen: 'high', choose: vi.fn(), standardReady: true },
     loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), locale: 'fr', ...over,
   }
@@ -134,7 +134,9 @@ describe('scène prête', () => {
     const third = screen.getByRole('radio', { name: 'Troisième personne' })
     expect(third).toHaveTextContent('3e')
     expect(third).toHaveAttribute('title', 'Troisième personne')
-    expect(screen.getByRole('button', { name: 'Vue de dessus' })).toHaveTextContent('Dessus')
+    const dessus = screen.getByRole('button', { name: 'Vue de dessus' })
+    expect(dessus.textContent).toBe('')
+    expect(dessus).toHaveAttribute('title', 'Vue de dessus')
   })
 
   it('rien de demandé : SD coché, un clic sur HD demande la haute définition', () => {

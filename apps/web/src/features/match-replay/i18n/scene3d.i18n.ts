@@ -52,7 +52,6 @@ export interface Scene3dText {
   cameraFree: string
   cameraFreeShort: string
   topView: string
-  topViewShort: string
   minimapLabel: string
   /** Export : le nom de la scène dans le message d'attente. */
   exportWaitsForScene: string
@@ -98,7 +97,6 @@ export const FR_SCENE3D = {
   cameraFree: 'Caméra libre',
   cameraFreeShort: 'Libre',
   topView: 'Vue de dessus',
-  topViewShort: 'Dessus',
   minimapLabel: 'Mini-carte : la vue 2D du rejeu',
   exportWaitsForScene: 'Attente du chargement de la scène 3D…',
 } satisfies Scene3dText
@@ -143,7 +141,6 @@ export const EN_SCENE3D = {
   cameraFree: 'Free camera',
   cameraFreeShort: 'Free',
   topView: 'Top view',
-  topViewShort: 'Top',
   minimapLabel: 'Minimap: the replay’s 2D view',
   exportWaitsForScene: 'Waiting for the 3D scene to load…',
 } satisfies Scene3dText

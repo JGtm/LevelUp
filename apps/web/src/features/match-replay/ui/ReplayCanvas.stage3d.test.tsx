@@ -7,7 +7,7 @@
  *  - la boîte de la scène est au 16:9 et suit la place offerte, sans le plafond de la 2D (720 px) ;
  *  - la commande de zoom et la probabilité de réapparition sont absentes en 3D, présentes en 2D ;
  *  - la mini-carte est un carré posé dans le coin bas gauche de la boîte de la scène, de la même taille dans les trois
- *    cadres pour une même boîte, dessiné dans un carré fixe de 720 px que le style réduit (la 2D garde sa taille de dessin) ;
+ *    cadres pour une même boîte, dessiné dans un repère carré fixe de 720 px, à la résolution du côté affiché (la 2D garde sa taille et sa densité de dessin) ;
  *  - le fil des éliminations est dans la boîte, au bord gauche et centré en hauteur, et ne recouvre pas la mini-carte.
  */
 import { cleanup } from '@testing-library/react'
@@ -172,11 +172,14 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
     expect(canvas.style.bottom).toBe(`${COTES_MINIMAP.margePx}px`)
   })
 
-  it('se dessine dans un carré fixe de 720 px, réduit par le style au côté affiché, pas à la forme du conteneur', () => {
+  it('se dessine dans un carré, à la résolution du côté affiché (densité de l’écran = 1 ici), pas à la forme du conteneur', () => {
+    // Le repère de dessin reste le carré de 720 px (`CANVAS_HEIGHT_CEILING`) ; seule la résolution suit l'affichage (voir
+    // `ReplayCanvas.minimapDensity.test.tsx`).
+    expect(CANVAS_HEIGHT_CEILING).toBe(720)
     for (const roomHeight of [450, 900]) {
       viewport = { ...viewport, width: 4000, roomHeight }
       const { canvas } = mount()
-      expect([canvas.width, canvas.height]).toEqual([CANVAS_HEIGHT_CEILING, CANVAS_HEIGHT_CEILING])
+      expect([canvas.width, canvas.height]).toEqual([minimapSidePx(roomHeight), minimapSidePx(roomHeight)])
       expect(canvas.style.width).toBe(`${minimapSidePx(roomHeight)}px`)
       cleanup()
     }
@@ -190,8 +193,8 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
     expect(forme(mountFrame('cinema').canvas)).toEqual(dansStandard)
   })
 
-  it('suit la hauteur de la boîte : 30 % entre 160 et 300 px', () => {
-    for (const [roomHeight, side] of [[450, 160], [720, 216], [900, 270], [1400, 300]] as const) {
+  it('suit la hauteur de la boîte : 34 % de sa hauteur, sans plafond', () => {
+    for (const [roomHeight, side] of [[450, 153], [720, 245], [900, 306], [1400, 476]] as const) {
       viewport = { ...viewport, width: 4000, roomHeight }
       const { canvas } = mount()
       expect(canvas.style.width).toBe(`${side}px`)

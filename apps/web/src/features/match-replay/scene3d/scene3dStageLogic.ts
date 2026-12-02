@@ -12,6 +12,8 @@
  * un clic sur HD la demande, l’avancement s’écrit dans le segment et un nouveau clic l’annule ; une fois prête, SD et
  * HD basculent sans attente. Le segment n’existe pas quand la scène n’est pas à l’écran.
  */
+import type { CameraMode3d } from '@jgtm/infinite-theater-3d-scene'
+
 import type { Replay3DMatchState, Replay3DQuality, Replay3DQualityState } from './replay3dQueries'
 
 /** Sous ce seuil de progression la construction se prépare encore (registre des données) : barre indéterminée. */
@@ -150,4 +152,29 @@ export function qualitySegmentOf(high: HighBar, chosen: SceneQuality, standardRe
     case 'offer':
       return seg('standard', 'none', 'prepare')
   }
+}
+
+/**
+ * LA CAMÉRA ET LA VUE DE DESSUS, une seule règle. `mode` est la caméra retenue (première personne, troisième personne,
+ * libre) ; `top` dit si la vue de dessus est active. La vue de dessus est un INTERRUPTEUR : « Dessus » la bascule, et la
+ * caméra retenue revient avec la vue 3D quand on la quitte.
+ */
+export interface CameraState {
+  mode: CameraMode3d
+  top: boolean
+}
+
+/** Choisir une caméra quitte la vue de dessus : on revient à la vue 3D avec cette caméra. */
+export function cameraAfterPick(_state: CameraState, picked: CameraMode3d): CameraState {
+  return { mode: picked, top: false }
+}
+
+/** « Dessus » bascule la vue de dessus et garde la caméra retenue. */
+export function cameraAfterTopToggle(state: CameraState): CameraState {
+  return { mode: state.mode, top: !state.top }
+}
+
+/** La caméra qui se montre active : aucune pendant la vue de dessus, c'est « Dessus » qui l'est. */
+export function activeCameraOf(state: CameraState): CameraMode3d | null {
+  return state.top ? null : state.mode
 }

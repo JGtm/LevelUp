@@ -105,14 +105,14 @@ export interface StaticLayers {
 
 /**
  * cookLayer — l'amorce commune : un canvas à la densité de la toile (celle de l'écran, ou celle
- * du format pendant un export — cf. `canvasPixelRatio`), la transformation posée, puis le tracé. Rend null quand le contexte n'est pas disponible (le canvas est alors éteint
+ * du format pendant un export — cf. `canvasPixelRatio` —, réduite pour la mini-carte : `CanvasView.pixelScale`), la transformation posée, puis le tracé. Rend null quand le contexte n'est pas disponible (le canvas est alors éteint
  * plutôt que laissé dans un état intermédiaire).
  */
 function cookLayer(
   view: CanvasView,
   paint: (ctx: CanvasRenderingContext2D, dpr: number) => void,
 ): HTMLCanvasElement | null {
-  const dpr = canvasPixelRatio()
+  const dpr = canvasPixelRatio() * (view.pixelScale ?? 1)
   const off = document.createElement('canvas')
   off.width = Math.round(view.width * dpr)
   off.height = Math.round(view.height * dpr)

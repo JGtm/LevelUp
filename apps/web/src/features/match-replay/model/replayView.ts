@@ -49,6 +49,14 @@ export interface CanvasView {
    * cadrage la suit sans le savoir.
    */
   orient?: ViewOrientation
+  /**
+   * LA DENSITÉ DE DESSIN, en part de celle de l'écran (`canvasPixelRatio`) ; absente = 1. Seule la mini-carte de la vue 3D
+   * la pose : sa toile se dessine dans un carré de repère fixe (`CANVAS_HEIGHT_CEILING`) mais s'affiche bien plus petite,
+   * et la dessiner à la densité entière peindrait de 4 à 20 fois plus de pixels qu'elle n'en montre. Avec cette part, la
+   * toile et les calques cuits ont autant de pixels que l'écran en montre (un pixel de toile = un pixel d'écran). Le repère
+   * de dessin ne change pas : seule la résolution du fond de toile change.
+   */
+  pixelScale?: number
 }
 
 /**
@@ -104,6 +112,8 @@ export const FOLLOW_COOK_MARGIN = 0.1
  */
 export function cookIsReusable(cooked: CanvasView, view: CanvasView): boolean {
   if (cooked.width !== view.width || cooked.height !== view.height || cooked.pad !== view.pad) return false
+  // Un calque cuit à une autre densité n'a pas la résolution que la toile affiche.
+  if ((cooked.pixelScale ?? 1) !== (view.pixelScale ?? 1)) return false
   // Un calque cuit pour une autre orientation (ou un autre pivot) n'est pas le même dessin décalé.
   if (turnsOfView(cooked) !== turnsOfView(view)) return false
   if (cooked.orient?.pivot.x !== view.orient?.pivot.x || cooked.orient?.pivot.y !== view.orient?.pivot.y) return false
