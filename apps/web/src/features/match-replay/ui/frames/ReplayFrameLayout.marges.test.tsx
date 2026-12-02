@@ -40,3 +40,19 @@ describe('les marges du corps par cadre', () => {
     expect(container.querySelector<HTMLElement>('[data-replay-body]')!.style.paddingInline).toBe(`${margeCorpsDe('cinema')}px`)
   })
 })
+
+describe('la largeur sur laquelle les grilles de chaque cadre décident', () => {
+  it('Cinéma : le cadre est son propre conteneur `page` (il couvre la fenêtre, pas la boîte de contenu de la coquille)', () => {
+    const { container } = mountLayout()
+    const racine = container.querySelector<HTMLElement>('[data-replay-frame="cinema"]')!
+    expect(racine.classList.contains('@container/page')).toBe(true)
+  })
+
+  it('Standard : le cadre reste dans la boîte de contenu de la coquille, sans conteneur propre', () => {
+    const { container } = render(
+      <ReplayFrameLayout frame="standard" tete={<header />} avis={null} rangee={null} scene={<div />} colonne={<div />} />,
+    )
+    const racine = container.querySelector<HTMLElement>('[data-replay-frame="standard"]')!
+    expect(racine.className).not.toContain('@container')
+  })
+})

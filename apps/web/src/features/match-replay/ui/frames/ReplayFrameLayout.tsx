@@ -54,8 +54,10 @@ const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperti
   standard: { root: 'flex flex-col', body: `space-y-4 pb-3 ${STANDARD_PAGE_CLASS}`, bodyStyle: STANDARD_PAGE_STYLE },
   // Le cadre d'écran pose déjà 12 px de chaque côté et en bas (`REPLAY_FULLSCREEN_FRAME`) : le corps y ajoute sa marge
   // propre (16 px au bord de l'écran, comme l'en-tête) et le bas du cadre descend à sa cote.
+  // Le cadre couvre la fenêtre : il est son propre conteneur `page`, pour que les classes `@grille-…/page:` de ses zones
+  // lisent sa largeur et non celle de la boîte de contenu de la coquille, cachée derrière lui (barre latérale, volet épinglé).
   cinema: {
-    root: `${REPLAY_FULLSCREEN_FRAME} flex flex-col`,
+    root: `@container/page ${REPLAY_FULLSCREEN_FRAME} flex flex-col`,
     rootStyle: { paddingBottom: COTES_CORPS_CADRE.cinema.margeBassePx },
     body: 'my-auto shrink-0 space-y-2',
     bodyStyle: { paddingInline: COTES_CORPS_CADRE.cinema.margeLateralePx },
@@ -64,8 +66,8 @@ const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperti
 
 /**
  * LA GRILLE DU PLAN ET DE SA COLONNE. C'est le plan qui impose la hauteur de la rangée : la colonne est
- * `relative` et son contenu `absolute inset-0` à partir de `xl`, donc un fil de 80 éliminations ou un BTB
- * à 24 fiches ne peuvent pas l'étirer. Sous 1280 px (`xl`) le plan reprend toute la largeur et la colonne
+ * `relative` et son contenu `absolute inset-0` à partir du seuil `xl` du conteneur `page`, donc un fil de 80 éliminations ou un BTB
+ * à 24 fiches ne peuvent pas l'étirer. Sous ce seuil le plan reprend toute la largeur et la colonne
  * passe dessous.
  *
  * LA LARGEUR DE LA COLONNE SE DIT PAR CADRE. Le Standard a une colonne fixe (`COTES_COLONNE_STANDARD`),
