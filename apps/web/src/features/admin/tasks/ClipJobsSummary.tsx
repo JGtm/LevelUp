@@ -26,6 +26,7 @@ function WarnForm({ queue, busy, onSetWarn }: Props) {
   const [edit, setEdit] = useState<{ base: string; value: string }>({ base: served, value: served })
   const value = edit.base === served ? edit.value : served
   const bytes = warnBytesOf(value)
+  // Le champ montre le seuil arrondi au dixième : « Régler » n'a de sens que si la saisie diffère de ce qui est affiché.
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (bytes !== null) onSetWarn(bytes)
@@ -43,7 +44,7 @@ function WarnForm({ queue, busy, onSetWarn }: Props) {
           className="w-32 rounded border border-border bg-background px-2 py-1 text-sm text-foreground"
         />
       </label>
-      <Button type="submit" size="sm" variant="outline" disabled={busy || bytes === null || bytes === queue.warn_bytes}>
+      <Button type="submit" size="sm" variant="outline" disabled={busy || bytes === null || value.trim() === served}>
         {tA('admin.tasks.clips.warn_apply')}
       </Button>
     </form>

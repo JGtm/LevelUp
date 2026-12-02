@@ -174,6 +174,20 @@ describe('section « Clips » de l’onglet Tâches', () => {
     expect(POSTS[0]).toEqual({ route: 'settings', body: { warn_bytes: 2_500_000_000 } })
   })
 
+  it('« Régler le seuil » n’est actif que si la saisie diffère de ce qui est affiché (seuil arrondi à l’affichage)', async () => {
+    // 10 Gio = 10,737 Go : le champ affiche « 10.7 », que la comparaison à la valeur exacte prenait pour un changement.
+    serve(fileState(JOBS, { warn_bytes: 10 * 1024 ** 3 }))
+    renderWithProviders(<AdminTasksPage />)
+    const field = await screen.findByLabelText("Seuil d'avertissement (Go)")
+    expect(field).toHaveValue(10.7)
+    const apply = screen.getByRole('button', { name: 'Régler le seuil' })
+    expect(apply).toBeDisabled()
+    fireEvent.change(field, { target: { value: '12' } })
+    expect(apply).toBeEnabled()
+    fireEvent.change(field, { target: { value: '10.7' } })
+    expect(apply).toBeDisabled()
+  })
+
   it('un seuil nul ou illisible ne se règle pas', async () => {
     serve(fileState(JOBS))
     renderWithProviders(<AdminTasksPage />)
