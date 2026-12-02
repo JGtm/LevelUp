@@ -257,7 +257,8 @@ func (s *Service) supervise(ctx context.Context, wg *sync.WaitGroup) {
 	}
 }
 
-// Supervise fait UN pas de surveillance (la boucle l'appelle à chaque période ; les tests l'appellent à la main).
+// Supervise fait UN pas de surveillance (la boucle l'appelle à chaque période ; les tests l'appellent à la main). Un clip en
+// réception n'est jamais repris.
 func (s *Service) Supervise(ctx context.Context) {
 	game := s.deps.HeavyAllowed != nil && !s.deps.HeavyAllowed()
 	s.mu.Lock()
@@ -268,6 +269,9 @@ func (s *Service) Supervise(ctx context.Context) {
 	for _, j := range s.jobs {
 		if j.State != domain.ClipStateRunning {
 			continue
+		}
+		if j.receiving {
+			return // le MP4 arrive ou se range : ni partie, ni silence ne reprennent un clip en réception
 		}
 		switch {
 		case game:

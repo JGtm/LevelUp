@@ -38,6 +38,9 @@ type job struct {
 	// progress : l'avancement noté par la page ; lastBeat : la dernière fois que la page a donné signe de vie.
 	progress float64
 	lastBeat time.Time
+	// receiving : le MP4 du clip est en cours de réception et de rangement (de l'arrivée du PUT à son résultat, quel qu'il
+	// soit). La surveillance ne reprend pas un clip en réception ; un seul envoi à la fois. Jamais persisté.
+	receiving bool
 }
 
 // Service est la file des clips ; il implémente [port.ClipQueue]. Un seul rendu à la fois, jamais deux en parallèle.
