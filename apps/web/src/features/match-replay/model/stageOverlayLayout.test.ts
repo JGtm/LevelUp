@@ -1,7 +1,7 @@
 /**
  * Tests — stageOverlayLayout (la place de la mini-carte et du fil des éliminations dans la boîte du plan).
  *
- * Ce qu'ils protègent : le côté de la mini-carte (30 % de la hauteur, entre 160 et 300 px) ; que le fil plein ne
+ * Ce qu'ils protègent : le côté de la mini-carte (34 % de la hauteur de la boîte, au plus bas 120 px, aucun plafond : même rapport à la vue 3D dans les trois cadres) ; que le fil plein ne
  * chevauche JAMAIS la mini-carte et reste dans la boîte, quelle que soit la hauteur ; que le fil reste centré tant
  * qu'il y a la place ; que la 2D n'est pas décalée.
  */
@@ -13,16 +13,35 @@ import { COTES_MINIMAP, minimapSidePx, planFeedOffsetPx } from './stageOverlayLa
 const F = COTES_FIL_PLAN.hauteurMaxPx
 
 describe('minimapSidePx', () => {
-  it('vaut 30 % de la hauteur de la boîte, arrondi', () => {
-    expect(minimapSidePx(720)).toBe(216)
-    expect(minimapSidePx(900)).toBe(270)
+  it('vaut 34 % de la hauteur de la boîte, arrondi', () => {
+    expect(minimapSidePx(720)).toBe(245)
+    expect(minimapSidePx(900)).toBe(306)
   })
 
-  it('est borné entre 160 et 300 px', () => {
-    expect(minimapSidePx(450)).toBe(COTES_MINIMAP.minPx)
-    expect(minimapSidePx(360)).toBe(COTES_MINIMAP.minPx)
-    expect(minimapSidePx(1200)).toBe(COTES_MINIMAP.maxPx)
-    expect(minimapSidePx(3000)).toBe(COTES_MINIMAP.maxPx)
+  it('a le même rapport à la boîte dans le Standard, le Cinéma et le plein écran, à 1 px près', () => {
+    // Hauteurs de boîte : Standard mesuré à l'écran (471), Cinéma (boîte 16:9 de 1600 px de large), plein écran (1080).
+    const standard = 471
+    const cote = minimapSidePx(standard)
+    expect(cote).toBe(160)
+    for (const h of [standard, 900, 1080, 1440, 2160]) {
+      const attendu = (cote / standard) * h
+      expect(Math.abs(minimapSidePx(h) - attendu), `h=${h}`).toBeLessThanOrEqual(1.5)
+    }
+  })
+
+  it('n est plafonné nulle part : le côté croît avec la boîte', () => {
+    let precedent = 0
+    for (let h = 400; h <= 3000; h += 50) {
+      const cote = minimapSidePx(h)
+      expect(cote, `h=${h}`).toBeGreaterThanOrEqual(precedent)
+      precedent = cote
+    }
+    expect(minimapSidePx(3000)).toBe(1020)
+  })
+
+  it('garde un plancher de 120 px pour les petites boîtes', () => {
+    expect(minimapSidePx(350)).toBe(COTES_MINIMAP.minPx)
+    expect(minimapSidePx(340)).toBe(COTES_MINIMAP.minPx)
   })
 
   it('cède de la taille quand une boîte très basse ne laisse pas la place du fil plein, jusqu à 0', () => {

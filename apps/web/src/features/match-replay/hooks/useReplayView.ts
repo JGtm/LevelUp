@@ -126,6 +126,12 @@ export interface ReplayViewOptions {
    * dans un carré de `CANVAS_HEIGHT_CEILING` px, que l'écran réduit ; la 2D garde sa taille de dessin.
    */
   minimap?: MinimapRadar | null
+  /**
+   * LE CÔTÉ AFFICHÉ DE LA MINI-CARTE, en px CSS (`overlaysOfView`) ; `null`/absent = 2D, ou pas encore de côté. Il règle la densité
+   * de dessin (`CanvasView.pixelScale`) : la toile de `CANVAS_HEIGHT_CEILING` px de repère est dessinée avec autant de pixels
+   * que l'écran lui en donne, sans en peindre de 4 à 20 fois plus. Sans effet pendant un export.
+   */
+  minimapSidePx?: number | null
 }
 
 /** Le cadrage complet, dans l'ordre où il se décide. */
@@ -174,6 +180,7 @@ export function useReplayView({
   freeHeight,
   onManualMove,
   minimap = null,
+  minimapSidePx = null,
 }: ReplayViewOptions): ReplayView {
   // LE FOND DE CARTE PREND LA PLACE DU SOL RECONSTRUIT, il ne s'y ajoute pas : l'image
   // porte la carte telle que le jeu la dessine, la trame d'altitudes n'en est que
@@ -224,7 +231,7 @@ export function useReplayView({
   const exportLayout = useExportLayout()
   // LA MINI-CARTE SE DESSINE DANS UN CARRÉ FIXE (comme le radar du jeu, et non à la forme du conteneur) : le plafond de
   // hauteur de la 2D. Le style la réduit au côté affiché (`model/stageOverlayLayout`), donc les pions et les traits
-  // gardent leur proportion d'une mini-carte de 160 à 300 px. Sans effet tant que la largeur n'est pas mesurée.
+  // gardent leur proportion d'une mini-carte de 120 px ou plus. Sans effet tant que la largeur n'est pas mesurée.
   const squareSide = minimap !== null && screenWidth > 0 ? CANVAS_HEIGHT_CEILING : null
   const renderWidth = exportLayout ? exportLayout.width : (squareSide ?? screenWidth)
   const renderHeight = exportLayout ? exportLayout.height : (squareSide ?? screenHeight)
@@ -274,12 +281,19 @@ export function useReplayView({
   // `exportLayout` EST UNE DÉPENDANCE MÊME QUAND LES TAILLES NE CHANGENT PAS : la densité de
   // rendu, elle, change — un nouveau cadrage force la recuisson des calques statiques à la
   // densité du format (`cookLayer` lit `canvasPixelRatio`), puis à celle de l'écran au retour.
+  // LA DENSITÉ DE LA MINI-CARTE : jamais au-delà de celle de l'écran (un pixel de toile par pixel d'écran, au plus), jamais pendant
+  // un export, et seulement quand la toile est ce carré fixe (`squareSide`) ; la 2D n'a pas cette clé.
+  const pixelScale =
+    squareSide !== null && !exporting && minimapSidePx !== null && minimapSidePx > 0
+      ? Math.min(1, minimapSidePx / squareSide)
+      : undefined
   const canvasView = useMemo(
     () => {
       void exportLayout
-      return { bounds: viewBounds, width: renderWidth, height: renderHeight, pad: CANVAS_PAD, orient }
+      const view: CanvasView = { bounds: viewBounds, width: renderWidth, height: renderHeight, pad: CANVAS_PAD, orient }
+      return pixelScale === undefined ? view : { ...view, pixelScale }
     },
-    [viewBounds, renderWidth, renderHeight, exportLayout, orient],
+    [viewBounds, renderWidth, renderHeight, exportLayout, orient, pixelScale],
   )
   const screen = useMemo(() => ({ width: screenWidth, height: screenHeight }), [screenWidth, screenHeight])
 

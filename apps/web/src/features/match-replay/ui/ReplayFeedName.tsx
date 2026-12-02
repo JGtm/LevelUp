@@ -56,7 +56,9 @@ export function feedNameInk(
 export function FeedName({ kind, name, color, locale, className }: Props) {
   const ink = feedNameInk(kind, color)
   return (
-    <span className={`truncate ${className ?? ''}`} style={ink ? { color: ink } : undefined}>
+    // `relative` : le libellé `sr-only` est en position absolue ; sans repère ici il se place contre le premier ancêtre
+    // positionné, HORS de la liste qui défile, et ses lignes cachées allongent la zone de défilement de la page.
+    <span className={`relative truncate ${className ?? ''}`} style={ink ? { color: ink } : undefined}>
       {name}
       {kind === 'me' && <span className="sr-only">{` (${REPLAY_TEXT[locale].markMe})`}</span>}
     </span>

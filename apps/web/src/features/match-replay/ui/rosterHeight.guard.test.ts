@@ -87,6 +87,15 @@ describe('garde-rail : la colonne du Standard n a plus de plafond en rem, ses é
     expect(readFileSync(resolve(__dirname, 'ReplayFeedOrPanel.tsx'), 'utf8')).toContain('minHeight: minHeightPx')
   })
 
+  it('sous xl la colonne a une HAUTEUR fixe, pas un plafond : le fil ne fait pas grandir la page pendant la lecture', () => {
+    // Avec `max-h-[80vh]`, la colonne posée sous la carte prenait la hauteur de son contenu : le fil grandissait
+    // à chaque élimination lue, la page avec lui, jusqu'au plafond (constaté le 2026-12-02 sur l'application de bureau).
+    for (const colonne of [source, readFileSync(CINEMA, 'utf8')]) {
+      expect(colonne).toMatch(/flex h-\[80vh\] flex-col[^"]*xl:absolute xl:inset-0 xl:h-auto/)
+      expect(colonne).not.toContain('max-h-[80vh]')
+    }
+  })
+
   it('les équipes ne sont pas posées dans un bloc qui ne rétrécit pas : c est leur part qui défile', () => {
     expect(source).not.toMatch(/shrink-0/)
     expect(source).toContain('<ReplayRosterColumn')

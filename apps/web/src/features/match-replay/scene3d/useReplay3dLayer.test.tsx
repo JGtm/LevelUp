@@ -121,6 +121,21 @@ describe('useReplay3dLayer', () => {
     expect(result.current.stage?.quality.standardReady).toBe(false)
   })
 
+  it('choisir une caméra depuis la vue de dessus revient à la vue 3D avec cette caméra ; « Dessus » reste un interrupteur', () => {
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    const camera = () => result.current.stage!.camera
+    const host = () => result.current.stage!.host!
+    expect([host().view, camera().active]).toEqual(['3d', 'fp'])
+    act(() => camera().toggleTop())
+    expect([host().view, camera().active, camera().top]).toEqual(['top', null, true])
+    act(() => camera().setMode('free'))
+    expect([host().view, host().cameraMode, camera().active, camera().top]).toEqual(['3d', 'free', 'free', false])
+    // Dessus puis Dessus : l'interrupteur rend la caméra retenue.
+    act(() => camera().toggleTop())
+    act(() => camera().toggleTop())
+    expect([host().view, host().cameraMode, camera().active]).toEqual(['3d', 'free', 'free'])
+  })
+
   it('la cible de l’export porte la caméra et le joueur suivi de l’écran', () => {
     const { result } = renderHook(() => useReplay3dLayer(input()))
     expect(result.current.exportTarget).toMatchObject({ camera: 'fp', pov: 'x-a' })

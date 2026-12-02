@@ -382,6 +382,7 @@ export function ReplayCanvas({
   const overlays = overlaysOfView(layer3d.minimap, stageBox.height)
   const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
     doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop, minimap,
+    minimapSidePx: layer3d.minimap ? overlays.minimapSidePx : null,
   })
   const box = layer3d.minimap ? stageBox : screen
   // LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE : le fond de base (rendu ou plan) devient le relief teinté,

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Replay3DMatchState, Replay3DQualityState } from './replay3dQueries'
-import { bandOf, highBarOf, percentOf, qualitySegmentOf, stageViewOf } from './scene3dStageLogic'
+import { bandOf, highBarOf, percentOf, qualitySegmentOf, stageViewOf, activeCameraOf, cameraAfterPick, cameraAfterTopToggle } from './scene3dStageLogic'
 
 const q = (over: Partial<Replay3DQualityState> = {}): Replay3DQualityState => ({
   state: 'absent', position: 0, progress: 0, waiting_for_game: false, retryable: false, message: '', ...over,
@@ -108,5 +108,32 @@ describe('qualitySegmentOf', () => {
 
   it('rien de demandé : SD affiché, un clic sur HD demande la haute définition', () => {
     expect(qualitySegmentOf({ kind: 'offer' }, 'high', true)).toEqual({ shown: 'standard', standardOffered: true, mark: 'none', click: 'prepare' })
+  })
+})
+
+describe('caméra et vue de dessus', () => {
+  const MODES = ['fp', 'tp', 'free'] as const
+
+  it.each(MODES)('choisir la caméra « %s » depuis la vue de dessus quitte la vue de dessus et revient à la vue 3D avec elle', (picked) => {
+    const apres = cameraAfterPick({ mode: 'tp', top: true }, picked)
+    expect(apres).toEqual({ mode: picked, top: false })
+    expect(activeCameraOf(apres)).toBe(picked)
+  })
+
+  it('choisir une caméra hors vue de dessus ne change que la caméra', () => {
+    expect(cameraAfterPick({ mode: 'fp', top: false }, 'free')).toEqual({ mode: 'free', top: false })
+  })
+
+  it('« Dessus » est un interrupteur : il garde la caméra retenue et la rend en quittant', () => {
+    const dessus = cameraAfterTopToggle({ mode: 'free', top: false })
+    expect(dessus).toEqual({ mode: 'free', top: true })
+    expect(cameraAfterTopToggle(dessus)).toEqual({ mode: 'free', top: false })
+  })
+
+  it('aucune caméra n’est active pendant la vue de dessus ; hors vue de dessus, c’est la caméra retenue', () => {
+    for (const mode of MODES) {
+      expect(activeCameraOf({ mode, top: true })).toBeNull()
+      expect(activeCameraOf({ mode, top: false })).toBe(mode)
+    }
   })
 })

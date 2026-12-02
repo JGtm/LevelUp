@@ -18,8 +18,9 @@
  * dans la colonne que dans le Cinéma : elle survit au changement de cadre.
  *
  * LA COLONNE EST `absolute inset-0` à partir de `xl` : la carte impose la hauteur, jamais un pourcentage
- * d'elle ni une formule CSS (`ui/rosterHeight.guard.test.ts`). Sous `xl` elle passe sous la carte, bornée à
- * 80 % de la hauteur d'écran. Elle est toujours positionnée (`relative` sous `xl`) : la fiche s'y place.
+ * d'elle ni une formule CSS (`ui/rosterHeight.guard.test.ts`). Sous `xl` elle passe sous la carte, HAUTE de
+ * 80 % de la hauteur d'écran, pas bornée à 80 % : une hauteur tirée du contenu grandirait avec le fil pendant la
+ * lecture, et la page avec elle. Elle est toujours positionnée (`relative` sous `xl`) : la fiche s'y place.
  */
 import { playerKeys } from '../../model/feedFollowed'
 import { COTES_COLONNE_STANDARD, FIL_STANDARD_HAUTEUR_MIN_PX } from '../../model/cotesStandard'
@@ -62,7 +63,7 @@ function standardColumn(view: ReplayFrameView) {
   const focus = playerPanel.focus
   return (
     <div
-      className="relative flex max-h-[80vh] flex-col border-t border-border xl:absolute xl:inset-0 xl:max-h-none xl:border-t-0 xl:border-l"
+      className="relative flex h-[80vh] flex-col border-t border-border xl:absolute xl:inset-0 xl:h-auto xl:border-t-0 xl:border-l"
       style={COLUMN_STYLE}
       data-replay-column="standard"
     >
