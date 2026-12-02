@@ -92,7 +92,7 @@ export function SquadContributionsPage() {
     <div className="space-y-4">
       {/* Graphes toujours montés : chaque ChartCard affiche son état vide
           (titre + message) au lieu de disparaître quand sa source est vide. */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 @grille-lg/page:grid-cols-2">
         <SquadPerMinuteChart
           title={
             hasDamagePerMinute ? (

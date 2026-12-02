@@ -111,7 +111,7 @@ describe('SquadEmprisePage — structure', () => {
     const control = screen.getByTestId('emprise-control')
     const fil = screen.getByTestId('emprise-fil')
     expect(control.parentElement).toBe(fil.parentElement)
-    expect(control.parentElement?.className).toContain('lg:grid-cols-2')
+    expect(control.parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     expect(control.compareDocumentPosition(fil) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -322,7 +322,7 @@ describe('Rendement des ressources', () => {
     const production = screen.getByTestId('emprise-production')
     const rendement = screen.getByTestId('emprise-yield')
     expect(production.parentElement).toBe(rendement.parentElement)
-    expect(production.parentElement?.className).toContain('lg:grid-cols-2')
+    expect(production.parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     expect(production.compareDocumentPosition(rendement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -401,7 +401,7 @@ describe('Halo 5, sans film (D10)', () => {
     expect(screen.queryByTestId('emprise-production-exposure-power_weapon')).toBeNull()
     expect(within(armes).getAllByRole('img')).toHaveLength(1)
     expect(screen.queryByTestId('emprise-yield')).toBeNull()
-    expect(card.parentElement?.className).toContain('lg:[&>*:only-child]:col-span-2')
+    expect(card.parentElement?.className).toContain('@grille-lg/page:[&>*:only-child]:col-span-2')
     expect(within(card).getByTestId('objectif-legend').textContent).not.toContain('Barre fine')
   })
 

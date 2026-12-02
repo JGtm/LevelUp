@@ -139,7 +139,7 @@ export function SquadPerformanceCharts({
   )
 
   const stacked = isMobile || xMatchLabels.length >= PAIR_LAYOUT_THRESHOLD
-  const pairClass = stacked ? 'space-y-4' : 'grid grid-cols-1 md:grid-cols-2 gap-4'
+  const pairClass = stacked ? 'space-y-4' : 'grid grid-cols-1 @grille-md/page:grid-cols-2 gap-4'
 
   const commonOpts = { colorByPlayer, playerOrder, xLabels: xMatchLabels }
 
