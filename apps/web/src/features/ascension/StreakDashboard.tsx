@@ -55,7 +55,7 @@ export function StreakDashboard({ playerSlug }: StreakDashboardProps) {
       <h2 id="streaks-section-heading" className="mb-3 text-lg font-semibold">
         {t.streaksSectionTitle}
       </h2>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-3">
         {sorted.map((s) => (
           <li key={s.id}>
             <StreakCard streak={s} locale={locale} t={t} />

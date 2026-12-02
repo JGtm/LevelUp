@@ -101,7 +101,7 @@ function InsightsRow({ strengths, improvements }: InsightsRowProps) {
   const { t } = useProfileI18n()
   if (!strengths?.length && !improvements?.length) return null
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 @grille-sm/page:grid-cols-2">
       <InsightColumn title={t('profile.insights.strengths')} items={strengths} tone="positive" />
       <InsightColumn
         title={t('profile.insights.improvements')}

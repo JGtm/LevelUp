@@ -185,7 +185,7 @@ function ChallengeGroup({
         )}
       </header>
       {loading ? (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-32 animate-pulse rounded-lg bg-muted" />
           ))}
@@ -196,7 +196,7 @@ function ChallengeGroup({
           {emptyCta}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-3">
           {challenges.map((c) => (
             <ObjectiveCard key={c.id} challenge={c} onAbandon={onAbandon} />
           ))}

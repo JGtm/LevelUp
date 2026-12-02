@@ -47,7 +47,7 @@ export function PatternContextGrid({
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {t.contextType?.[type] ?? type}
           </p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-3">
             {items.map((p) => (
               <ContextCard
                 key={`${p.type}-${p.key}`}
