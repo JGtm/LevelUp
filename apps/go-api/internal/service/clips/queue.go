@@ -240,78 +240,69 @@ func (s *Service) Request(ctx context.Context, call port.ClipRequestCall) ([]dom
 // toute la demande.
 func (s *Service) requestOne(ctx context.Context, call port.ClipRequestCall, it domain.ClipRequestItem) (domain.ClipRequestResult, error) {
 	res := domain.ClipRequestResult{MatchID: it.MatchID, MomentID: it.MomentID}
-	if !title.IsValidMatchID(it.MatchID) || !validMomentID(it.MomentID) {
-		res.Error = domain.ClipErrorInvalid
-		return res, nil
-	}
-	if s.deps.Participated == nil || s.deps.ResolveMoment == nil {
-		res.Error = domain.ClipErrorUnavailable
-		return res, nil
-	}
-	ok, err := s.deps.Participated(ctx, call.PlayerSlug, it.MatchID)
-	if err != nil {
-		slog.ErrorContext(ctx, "clips: participation au match illisible", "match_id", it.MatchID, "player", call.PlayerSlug, "err", err)
-		res.Error = domain.ClipErrorUnavailable
-		return res, nil
-	}
-	if !ok {
-		res.Error = domain.ClipErrorNotParticipant
+	if code := s.refusal(ctx, call, it); code != "" {
+		res.Error = code
 		return res, nil
 	}
 	id := jobID(call.TitleSlug, it.MatchID, it.MomentID)
-	if v, dup := s.duplicate(ctx, id); dup {
+	if v, ok := s.activeView(ctx, id); ok {
 		res.Job = &v
 		return res, nil
 	}
-	m, err := s.deps.ResolveMoment(ctx, call.TitleSlug, call.PlayerSlug, it.MatchID, it.MomentID)
-	switch {
-	case errors.Is(err, games.ErrCapabilityNotSupported):
-		return res, err
-	case errors.Is(err, domain.ErrClipMomentNotFound):
-		res.Error = domain.ClipErrorMomentNotFound
-		return res, nil
-	case err != nil:
-		slog.ErrorContext(ctx, "clips: moment illisible", "match_id", it.MatchID, "moment_id", it.MomentID, "err", err)
-		res.Error = domain.ClipErrorUnavailable
-		return res, nil
-	case !validBounds(m.StartReplayMs, m.EndReplayMs) || m.XUID == "":
-		res.Error = domain.ClipErrorMomentNotFound
+	known := s.doneJob(id)
+	if known != nil && s.settledByLibrary(ctx, *known, &res) {
 		return res, nil
 	}
-	cj := domain.ClipJob{
-		ID: id, TitleSlug: call.TitleSlug, MatchID: it.MatchID, PlayerSlug: call.PlayerSlug, MomentID: it.MomentID,
-		XUID: m.XUID, StartReplayMs: m.StartReplayMs, EndReplayMs: m.EndReplayMs, ActsMs: m.ActsMs,
-		FPS: s.deps.fps(), State: domain.ClipStateQueued, RequestedAt: s.deps.now(),
+	cj, code, err := s.resolveJob(ctx, call, it, id)
+	if err != nil || code != "" {
+		res.Error = code
+		return res, err
+	}
+	if (known == nil || known.XUID != cj.XUID) && s.settledByLibrary(ctx, cj, &res) {
+		return res, nil
 	}
 	return s.enqueue(ctx, cj, res), nil
 }
 
-// duplicate dit si la demande est déjà prise en compte : en file, en cours, ou rendue dont le média existe encore.
-// Un clip rendu dont l'utilisateur a supprimé le média n'est plus un doublon : il se redemande.
-func (s *Service) duplicate(ctx context.Context, id string) (domain.ClipJobView, bool) {
-	s.mu.Lock()
-	j, active := s.findLocked(id)
-	if j == nil {
-		s.mu.Unlock()
-		return domain.ClipJobView{}, false
+// refusal dit pourquoi un moment est refusé avant toute résolution (forme, participation) ; vide : il est accepté.
+func (s *Service) refusal(ctx context.Context, call port.ClipRequestCall, it domain.ClipRequestItem) string {
+	if !title.IsValidMatchID(it.MatchID) || !validMomentID(it.MomentID) {
+		return domain.ClipErrorInvalid
 	}
-	if active {
-		v := s.viewLocked(ctx, j, "")
-		s.mu.Unlock()
-		return v, true
+	if s.deps.Participated == nil || s.deps.ResolveMoment == nil {
+		return domain.ClipErrorUnavailable
 	}
-	ready, titleSlug, path := j.State == domain.ClipStateReady, j.TitleSlug, j.MediaPath
-	v := s.viewLocked(ctx, j, "")
-	s.mu.Unlock()
-	if !ready || s.deps.Media == nil {
-		return domain.ClipJobView{}, false
-	}
-	present, err := s.deps.Media.Present(ctx, titleSlug, path)
+	ok, err := s.deps.Participated(ctx, call.PlayerSlug, it.MatchID)
 	if err != nil {
-		slog.WarnContext(ctx, "clips: présence du média illisible, demande tenue pour un doublon", "path", path, "err", err)
-		return v, true
+		slog.ErrorContext(ctx, "clips: participation au match illisible", "match_id", it.MatchID, "player", call.PlayerSlug, "err", err)
+		return domain.ClipErrorUnavailable
 	}
-	return v, present
+	if !ok {
+		return domain.ClipErrorNotParticipant
+	}
+	return ""
+}
+
+// resolveJob résout le moment demandé depuis les temps forts et en fait le clip à mettre en file. Un refus rend son
+// code ; l'erreur rendue est celle d'un titre sans temps forts ([games.ErrCapabilityNotSupported]).
+func (s *Service) resolveJob(ctx context.Context, call port.ClipRequestCall, it domain.ClipRequestItem, id string) (domain.ClipJob, string, error) {
+	m, err := s.deps.ResolveMoment(ctx, call.TitleSlug, call.PlayerSlug, it.MatchID, it.MomentID)
+	switch {
+	case errors.Is(err, games.ErrCapabilityNotSupported):
+		return domain.ClipJob{}, "", err
+	case errors.Is(err, domain.ErrClipMomentNotFound):
+		return domain.ClipJob{}, domain.ClipErrorMomentNotFound, nil
+	case err != nil:
+		slog.ErrorContext(ctx, "clips: moment illisible", "match_id", it.MatchID, "moment_id", it.MomentID, "err", err)
+		return domain.ClipJob{}, domain.ClipErrorUnavailable, nil
+	case !validBounds(m.StartReplayMs, m.EndReplayMs) || m.XUID == "":
+		return domain.ClipJob{}, domain.ClipErrorMomentNotFound, nil
+	}
+	return domain.ClipJob{
+		ID: id, TitleSlug: call.TitleSlug, MatchID: it.MatchID, PlayerSlug: call.PlayerSlug, MomentID: it.MomentID,
+		XUID: m.XUID, StartReplayMs: m.StartReplayMs, EndReplayMs: m.EndReplayMs, ActsMs: m.ActsMs,
+		FPS: s.deps.fps(), State: domain.ClipStateQueued, RequestedAt: s.deps.now(),
+	}, "", nil
 }
 
 // enqueue ajoute la demande en queue de file, sauf si une demande identique est entrée entre-temps.

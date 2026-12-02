@@ -171,9 +171,8 @@ func TestIngestRenderedClip_NomPrisNEstJamaisEcrase(t *testing.T) {
 	}
 }
 
-// Un média supprimé par l'utilisateur ne compte plus : le même contenu se range à nouveau (nouvelle fiche), et la place
-// occupée et la présence suivent.
-func TestClipMedia_UsageEtPresence(t *testing.T) {
+// Un média supprimé par l'utilisateur ne compte plus dans la place occupée par les clips.
+func TestClipMedia_Usage(t *testing.T) {
 	e := newClipEnv(t)
 	ctx := context.Background()
 	if u, err := ClipMediaUsage(ctx, e.social); err != nil || u.Count != 0 || u.Bytes != 0 {
@@ -198,17 +197,11 @@ func TestClipMedia_UsageEtPresence(t *testing.T) {
 	if err != nil || u.Count != 2 || u.Bytes != a.SizeBytes+b.SizeBytes {
 		t.Fatalf("usage = %+v, %v ; attendu 2 clips et %d octets", u, err, a.SizeBytes+b.SizeBytes)
 	}
-	if ok, err := ClipMediaPresent(ctx, e.social, a.StoredPath); err != nil || !ok {
-		t.Fatalf("présence = %v, %v", ok, err)
-	}
 	e.query(t, func(db *sql.DB) {
 		if _, err := db.Exec(`UPDATE media_files SET status = 'deleted' WHERE id = ?`, a.MediaID); err != nil {
 			t.Fatal(err)
 		}
 	})
-	if ok, _ := ClipMediaPresent(ctx, e.social, a.StoredPath); ok {
-		t.Errorf("un média supprimé n'est plus présent")
-	}
 	if u, _ := ClipMediaUsage(ctx, e.social); u.Count != 1 || u.Bytes != b.SizeBytes {
 		t.Errorf("usage après suppression = %+v", u)
 	}

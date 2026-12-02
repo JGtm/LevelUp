@@ -75,8 +75,10 @@ type ClipMediaStore interface {
 	// marqué comme clip généré depuis le rejeu 3D. Idempotent : un second appel avec le même contenu rend le média
 	// existant (Created faux) et supprime le fichier temporaire.
 	Ingest(ctx context.Context, clip ClipMedia) (ClipMediaResult, error)
-	// Present dit si le média d'un clip prêt existe encore (l'utilisateur a pu le supprimer).
-	Present(ctx context.Context, titleSlug, mediaPath string) (bool, error)
+	// Find rend le média PRÉSENT du clip de ce moment (titre, match, moment et joueur dont le clip montre la vue), s'il
+	// existe : ni supprimé par l'utilisateur ni introuvable sur le disque. La file décide d'un doublon sur cette
+	// lecture, jamais sur un chemin (la réconciliation avec le disque le change). Faux sans erreur : aucun média.
+	Find(ctx context.Context, titleSlug, matchID, momentID, xuid string) (ClipMediaResult, bool, error)
 	// Usage compte les clips générés de ce titre et la place qu'ils occupent.
 	Usage(ctx context.Context, titleSlug string) (ClipUsage, error)
 }

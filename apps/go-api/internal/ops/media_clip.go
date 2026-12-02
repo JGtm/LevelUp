@@ -10,8 +10,8 @@ package ops
 // handle RW du cache process (`OpenReadWriteShared`, jamais un second process), INSERT de la ligne et INSERT du
 // rattachement dans `media_match_associations_history` (append-only, vue `_latest`, jamais d'UPDATE ni de DELETE), puis
 // CHECKPOINT dur (ADR 0021/0022 : sans lui un WAL perdu emporterait le média). La ligne est écrite EN UNE FOIS, origine
-// comprise : aucune fenêtre où le clip existerait sans son origine. Les lectures (place occupée, présence) passent par
-// `OpenReadForQuery` et portent le prédicat de visibilité.
+// comprise : aucune fenêtre où le clip existerait sans son origine. La lecture de la place occupée passe par
+// `OpenReadForQuery` et porte le prédicat de visibilité ; la lecture du média d'un moment vit dans platform/duckdb.
 
 import (
 	"context"
@@ -36,7 +36,7 @@ const ClipsSubdir = "LevelUp clips"
 // clipExt : l'extension d'un clip rangé.
 const clipExt = ".mp4"
 
-// clipReadTimeout : le temps accordé à une lecture de shared_social (place occupée, présence).
+// clipReadTimeout : le temps accordé à une lecture de shared_social (place occupée).
 const clipReadTimeout = 5 * time.Second
 
 // ClipIngestOptions : ce qu'il faut pour ranger un clip.
@@ -289,26 +289,6 @@ func ClipMediaUsage(ctx context.Context, sharedSocialDBPath string) (ClipUsage, 
 		return nil
 	})
 	return u, err
-}
-
-// ClipMediaPresent dit si le média de ce chemin est encore visible (l'utilisateur a pu le supprimer).
-func ClipMediaPresent(ctx context.Context, sharedSocialDBPath, storedPath string) (bool, error) {
-	present := false
-	err := withSharedSocialRead(ctx, sharedSocialDBPath, func(ctx context.Context, db *sql.DB) error {
-		var one int
-		err := db.QueryRowContext(ctx,
-			`SELECT 1 FROM media_files WHERE file_path = ? AND `+platform_duckdb.MediaVisiblePredicate("")+` LIMIT 1`,
-			storedPath).Scan(&one)
-		switch {
-		case errors.Is(err, sql.ErrNoRows):
-			return nil
-		case err != nil:
-			return fmt.Errorf("présence du média du clip: %w", err)
-		}
-		present = true
-		return nil
-	})
-	return present, err
 }
 
 // withSharedSocialRead exécute une lecture sur shared_social sans prendre le verrou d'indexation : la lecture ne

@@ -23,22 +23,41 @@ const (
 	testXUID   = "2533274800000001"
 )
 
-// fakeMedia : un rangement de médias qui compte, par empreinte de contenu, les médias créés.
+// fakeMedia : un rangement de médias qui compte, par empreinte de contenu, les médias créés, et qui retient les clips
+// présents dans la bibliothèque par (titre, match, moment, joueur) comme le fait la base.
 type fakeMedia struct {
 	mu       sync.Mutex
 	byHash   map[string]port.ClipMediaResult
+	clips    map[string]port.ClipMediaResult
 	ingested int
 	failWith error
-	present  bool
+	findErr  error
+	finds    int
 	usage    port.ClipUsage
 	lastReq  port.ClipMedia
+	// entered est fermé à l'entrée de Ingest, et Ingest attend gate quand il est posé : un rangement lent.
+	entered chan struct{}
+	gate    chan struct{}
 }
 
 func newFakeMedia() *fakeMedia {
-	return &fakeMedia{byHash: map[string]port.ClipMediaResult{}, present: true}
+	return &fakeMedia{byHash: map[string]port.ClipMediaResult{}, clips: map[string]port.ClipMediaResult{}}
+}
+
+func clipKey(titleSlug, matchID, momentID, xuid string) string {
+	return titleSlug + "|" + matchID + "|" + momentID + "|" + xuid
 }
 
 func (m *fakeMedia) Ingest(_ context.Context, c port.ClipMedia) (port.ClipMediaResult, error) {
+	m.mu.Lock()
+	entered, gate := m.entered, m.gate
+	m.mu.Unlock()
+	if entered != nil {
+		close(entered)
+	}
+	if gate != nil {
+		<-gate
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.lastReq = c
@@ -58,10 +77,55 @@ func (m *fakeMedia) Ingest(_ context.Context, c port.ClipMedia) (port.ClipMediaR
 	m.ingested++
 	res := port.ClipMediaResult{MediaID: int64(m.ingested), FilePath: testPlayer + "/clips/" + c.Stem + ".mp4", SizeBytes: int64(len(raw)), Created: true}
 	m.byHash[h] = res
+	m.clips[clipKey(c.TitleSlug, c.MatchID, c.MomentID, c.XUID)] = res
 	return res, nil
 }
 
-func (m *fakeMedia) Present(context.Context, string, string) (bool, error) { return m.present, nil }
+func (m *fakeMedia) Find(_ context.Context, titleSlug, matchID, momentID, xuid string) (port.ClipMediaResult, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.finds++
+	if m.findErr != nil {
+		return port.ClipMediaResult{}, false, m.findErr
+	}
+	res, ok := m.clips[clipKey(titleSlug, matchID, momentID, xuid)]
+	return res, ok, nil
+}
+
+// removeClips : l'utilisateur supprime tous les clips de la bibliothèque.
+func (m *fakeMedia) removeClips() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.clips = map[string]port.ClipMediaResult{}
+}
+
+// moveClips : la réconciliation change le chemin de tous les clips (déplacement ou renommage dans l'explorateur).
+func (m *fakeMedia) moveClips(dir string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for k, r := range m.clips {
+		r.FilePath = dir + "/" + filepath.Base(r.FilePath)
+		m.clips[k] = r
+	}
+}
+
+// addClip : un clip présent dans la bibliothèque que la file ne connaît pas.
+func (m *fakeMedia) addClip(matchID, momentID, xuid, path string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.clips[clipKey(testTitle, matchID, momentID, xuid)] = port.ClipMediaResult{MediaID: 99, FilePath: path, SizeBytes: 1234}
+}
+
+func (m *fakeMedia) Present(_ context.Context, _, path string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, r := range m.clips {
+		if r.FilePath == path {
+			return true, nil
+		}
+	}
+	return false, nil
+}
 
 func (m *fakeMedia) Usage(context.Context, string) (port.ClipUsage, error) { return m.usage, nil }
 

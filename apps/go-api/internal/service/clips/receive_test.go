@@ -186,20 +186,3 @@ func TestReceive_EchecDeRangement(t *testing.T) {
 		t.Errorf("le renvoi doit aboutir : %v", err)
 	}
 }
-
-// Un clip prêt dont l'utilisateur a supprimé le média se redemande ; tant que le média existe, c'est un doublon.
-func TestRequest_ClipPretSupprimeSeRedemande(t *testing.T) {
-	e := newEnv(t)
-	a := e.request(testMatch1, testMoment).Job.ID
-	task := e.next().Task
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); err != nil {
-		t.Fatal(err)
-	}
-	if dup := e.request(testMatch1, testMoment); dup.Created {
-		t.Fatalf("média présent : doublon attendu, %+v", dup)
-	}
-	e.media.present = false
-	if again := e.request(testMatch1, testMoment); !again.Created {
-		t.Errorf("média supprimé : le clip doit se redemander, %+v", again)
-	}
-}
