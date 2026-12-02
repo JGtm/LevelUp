@@ -676,7 +676,6 @@ export type ExplorerMatchesQueryResponse = components['schemas']['ExplorerMatche
 export type HighlightsScopeQuery = Omit<components['schemas']['HighlightsScopeQuery'], 'filters'> & { filters?: FilterContextInput }
 export type HighlightsScopeResponse = components['schemas']['HighlightsScopeResponse']
 export type HighlightsScopeRow = components['schemas']['HighlightsScopeRow']
-export type HighlightMoment = components['schemas']['HighlightMoment']
 
 // ─── Bandeau de briefing (mode Matchs) — alias des schémas auto-dérivés ────────
 export type ExplorerBriefing = components['schemas']['ExplorerBriefing']
