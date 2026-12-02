@@ -46,7 +46,7 @@ function timelineSlotStyle(lines: BarLines): CSSProperties | undefined {
 
 export function ReplayCompactBarControls({
   playing, onTogglePlay, onRestart, onSeekBy, clockRef, timeline, autoPlay, onToggleAutoPlay,
-  speed, onSetSpeed, sound, capture, locale, fullscreen, frameControl, zoom, camera, lines,
+  speed, onSetSpeed, sound, capture, locale, fullscreen, frameControl, zoom, zoomControlShown, camera, lines,
 }: ReplayTransportCommands & { camera?: ReactNode; lines: BarLines }) {
   const busy = isCaptureBusy(capture)
   const t = REPLAY_TEXT[locale]
@@ -93,15 +93,19 @@ export function ReplayCompactBarControls({
 
       <ReplaySpeedMenu speed={speed} onSetSpeed={onSetSpeed} locale={locale} compact />
       <GroupSeparator />
-      <div role="group" aria-label={t.zoomGroup} className="flex shrink-0 items-center" style={{ columnGap: C.ecartPx }}>
-        <ReplayRoundButton onClick={zoom.zoomOut} label={t.zoomOut} compact disabled={!zoom.canZoomOut}>
-          <span className="text-[15px] leading-none">−</span>
-        </ReplayRoundButton>
-        <ReplayRoundButton onClick={zoom.zoomIn} label={t.zoomIn} compact disabled={!zoom.canZoomIn}>
-          <span className="text-[15px] leading-none">+</span>
-        </ReplayRoundButton>
-      </div>
-      <GroupSeparator />
+      {zoomControlShown && (
+        <>
+          <div role="group" aria-label={t.zoomGroup} className="flex shrink-0 items-center" style={{ columnGap: C.ecartPx }}>
+            <ReplayRoundButton onClick={zoom.zoomOut} label={t.zoomOut} compact disabled={!zoom.canZoomOut}>
+              <span className="text-[15px] leading-none">−</span>
+            </ReplayRoundButton>
+            <ReplayRoundButton onClick={zoom.zoomIn} label={t.zoomIn} compact disabled={!zoom.canZoomIn}>
+              <span className="text-[15px] leading-none">+</span>
+            </ReplayRoundButton>
+          </div>
+          <GroupSeparator />
+        </>
+      )}
       <ReplayCaptureButtons capture={capture} locale={locale} compact />
       <ReplayFrameButtons frameControl={frameControl} fullscreen={fullscreen} locale={locale} compact />
     </>

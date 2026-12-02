@@ -106,6 +106,15 @@ describe('ReplayTransportCompact — chaque commande pilote la toile', () => {
     expect(commands.zoom.zoomIn).toHaveBeenCalledTimes(1)
   })
 
+  it('vue 3D : les boutons − et + du zoom ne sont pas rendus, le reste de la barre y est', () => {
+    const { container } = renderBar({ zoomControlShown: false })
+    const names = buttonNames(container)
+    expect(names).not.toContain(T.zoomOut)
+    expect(names).not.toContain(T.zoomIn)
+    expect(container.querySelector(`[role="group"][aria-label="${T.zoomGroup}"]`)).toBeNull()
+    expect(names).toContain(T.speed)
+  })
+
   it('le zoom − agit quand il est permis', () => {
     const { commands } = renderBar()
     fireEvent.click(screen.getByRole('button', { name: T.zoomOut }))

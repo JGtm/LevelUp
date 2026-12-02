@@ -28,14 +28,33 @@ import {
   CANVAS_HEIGHT_MIN,
 } from './useReplayView'
 import { FOLD_ATTR, FOLD_MS, FOLD_OPEN_ATTR } from './useFoldPresence'
+import { fitStageBox } from '../model/stageBox'
 import {
   fitCanvasHeight,
+  fitRoomHeight,
   foldChromeShift,
   useReplayViewport,
   VIEWPORT_BOTTOM_MARGIN,
   VIEWPORT_HEIGHT_STEP,
   VIEWPORT_SETTLE_MS,
 } from './useReplayViewport'
+
+describe('fitRoomHeight — la place, sans plafond', () => {
+  it('dépasse le plafond de la 2D : la boîte de la vue 3D grandit avec l écran', () => {
+    expect(fitRoomHeight(1_300)).toBeGreaterThan(CANVAS_HEIGHT_CEILING)
+    expect(fitCanvasHeight(1_300)).toBe(CANVAS_HEIGHT_CEILING)
+  })
+
+  it('quantifie par pas et ne descend pas sous le plancher, comme la 2D', () => {
+    expect(fitRoomHeight(1_003) % VIEWPORT_HEIGHT_STEP).toBe(0)
+    expect(fitRoomHeight(1_003)).toBeLessThanOrEqual(1_003)
+    expect(fitRoomHeight(-500)).toBe(CANVAS_HEIGHT_MIN)
+  })
+
+  it('sous le plafond, la 2D et la place sont la même valeur', () => {
+    for (const free of [0, 300, 433, 600, 720]) expect(fitCanvasHeight(free)).toBe(fitRoomHeight(free))
+  })
+})
 
 describe('fitCanvasHeight — quantifier, puis borner', () => {
   it('laisse le terrain DÉPASSER l ancienne constante quand l écran le permet', () => {
@@ -304,5 +323,76 @@ describe('useReplayViewport — le repli d’une zone', () => {
     } finally {
       window.matchMedia = matchMedia
     }
+  })
+})
+
+// ────────────────────────────────────────────────────────────────────────────
+// La vue 3D : la toile devient une mini-carte hors flux, la boîte de la scène fixe la hauteur.
+// ────────────────────────────────────────────────────────────────────────────
+
+const MINIMAP_HEIGHT = 120
+const STAGE_WIDTH = 2400
+
+/**
+ * Un conteneur en vue 3D : le conteneur compte la BOÎTE de la scène (`stageHeight`), et la mini-carte, sortie du flux,
+ * garde sa petite hauteur. Retourne de quoi régler la hauteur de la boîte comme le ferait le rendu.
+ */
+function mount3d() {
+  let stageHeight = CANVAS_HEIGHT_DEFAULT
+  const stage = document.createElement('div')
+  const minimap = document.createElement('canvas')
+  Object.defineProperty(host, 'offsetHeight', { configurable: true, get: () => CHROME + stageHeight })
+  host.getBoundingClientRect = () => ({ top: TOP, left: 0, width: STAGE_WIDTH, height: CHROME + stageHeight }) as DOMRect
+  stage.getBoundingClientRect = () => ({ top: TOP, left: 0, width: STAGE_WIDTH, height: stageHeight }) as DOMRect
+  minimap.getBoundingClientRect = () => ({ top: TOP, left: 0, width: 528, height: MINIMAP_HEIGHT }) as DOMRect
+  host.append(stage, minimap)
+  return { stage, minimap, setStageHeight: (h: number) => { stageHeight = h } }
+}
+
+/** Remesure `steps` fois en réglant la boîte sur la place offerte à chaque fois ; rend la hauteur de boîte de chaque pas. */
+function settle3d(measured: 'stage' | 'minimap', steps: number): number[] {
+  const rig = mount3d()
+  const ref = { current: host as HTMLElement | null }
+  const measuredRef = { current: (measured === 'stage' ? rig.stage : rig.minimap) as HTMLElement | null }
+  const { result } = renderHook(() => useReplayViewport(ref, measuredRef))
+  const heights: number[] = []
+  for (let i = 0; i < steps; i += 1) {
+    rig.setStageHeight(fitStageBox(result.current.width, result.current.roomHeight).height)
+    heights.push(rig.stage.getBoundingClientRect().height)
+    act(() => {
+      observed?.()
+      vi.advanceTimersByTime(VIEWPORT_SETTLE_MS)
+    })
+  }
+  return heights
+}
+
+describe('useReplayViewport — la vue 3D', () => {
+  beforeEach(() => {
+    window.innerHeight = 1200
+  })
+
+  it('offre une place au-delà du plafond de la 2D sur un grand écran, la 2D gardant son plafond', () => {
+    const rig = mount3d()
+    rig.setStageHeight(0)
+    const ref = { current: host as HTMLElement | null }
+    const { result } = renderHook(() => useReplayViewport(ref, { current: rig.stage }))
+    expect(result.current.roomHeight).toBe(fitRoomHeight(1200 - TOP - CHROME - VIEWPORT_BOTTOM_MARGIN))
+    expect(result.current.roomHeight).toBeGreaterThan(CANVAS_HEIGHT_CEILING)
+    expect(result.current.freeHeight).toBe(CANVAS_HEIGHT_CEILING)
+  })
+
+  // LE CHROME NE COMPTE PAS LA BOÎTE : mesuré sur la boîte réglée, il retombe sur la même valeur à chaque mesure.
+  it('mesuré sur la boîte de la scène : la hauteur se pose et ne bouge plus, d une mesure à l autre', () => {
+    const heights = settle3d('stage', 6)
+    expect(new Set(heights.slice(1)).size).toBe(1)
+    expect(heights[heights.length - 1]).toBe(fitRoomHeight(1200 - TOP - CHROME - VIEWPORT_BOTTOM_MARGIN))
+  })
+
+  // LE TÉMOIN DU DÉFAUT : sur la mini-carte (hors flux), le chrome est surestimé de l'écart des hauteurs, chaque ajustement
+  // déplace la mesure suivante, et la boîte rebondit sans se stabiliser.
+  it('mesuré sur la mini-carte hors flux : la hauteur rebondit (ce que la boîte mesurée évite)', () => {
+    const heights = settle3d('minimap', 6)
+    expect(new Set(heights.slice(1)).size).toBeGreaterThan(1)
   })
 })
