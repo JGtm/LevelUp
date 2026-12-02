@@ -40,7 +40,7 @@ interface MatchFoldedBarProps {
 }
 
 function Separator() {
-  return <span aria-hidden="true" className="hidden h-8 w-px shrink-0 bg-on-scrim/15 lg:block" />
+  return <span aria-hidden="true" className="h-8 w-px shrink-0 bg-on-scrim/15" />
 }
 
 /** Précédent, compteur, suivant : les boutons de `useMatchNavigation`, sans second écouteur de clavier. */
@@ -175,7 +175,7 @@ export function MatchFoldedBar({ header, rank, matchId, playerSlug, matchTitle, 
             <div aria-hidden="true" className="flex min-w-0 items-center gap-4">
               <Separator />
               <BarTitle header={header} matchTitle={matchTitle} />
-              <div className="hidden items-center gap-4 lg:flex">
+              <div className="flex shrink-0 items-center gap-4">
                 <Separator />
                 <BarResult header={header} locale={locale} />
                 {hasHeaderPerformance(header) && (
@@ -189,7 +189,7 @@ export function MatchFoldedBar({ header, rank, matchId, playerSlug, matchTitle, 
                 {showsLeadShare(leadShare) && <BarLeadShare header={header} locale={locale} />}
               </div>
               {rank.rating_type !== 'none' && (
-                <div className="flex">
+                <div className="flex shrink-0">
                   <RankCell rank={rank} locale={locale} compact />
                 </div>
               )}
