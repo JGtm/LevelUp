@@ -3779,7 +3779,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: Error
-      summary: Highlights of a match, every player of the film
+      summary: Highlights of a match, the player and their friends
       tags:
         - match-view
   /players/{player_slug}/matches/{match_id}/neighbors:
@@ -17527,6 +17527,46 @@ components:
         - value
         - count
       type: object
+    HighlightInstant:
+      additionalProperties: false
+      properties:
+        alive_opponent:
+          format: int64
+          type: integer
+        alive_own:
+          format: int64
+          type: integer
+        assists:
+          format: int64
+          type: integer
+        deaths:
+          format: int64
+          type: integer
+        dominance:
+          enum:
+            - own
+            - opponent
+            - tie
+          type: string
+        fda:
+          format: double
+          type: number
+        kills:
+          format: int64
+          type: integer
+        score_opponent:
+          format: int64
+          type: integer
+        score_own:
+          format: int64
+          type: integer
+        streak:
+          format: int64
+          type: integer
+        time_left_s:
+          format: int64
+          type: integer
+      type: object
     HighlightModeCount:
       additionalProperties: false
       properties:
@@ -17552,6 +17592,8 @@ components:
           type: string
         id:
           type: string
+        instant:
+          $ref: '#/components/schemas/HighlightInstant'
         kind:
           enum:
             - clutch

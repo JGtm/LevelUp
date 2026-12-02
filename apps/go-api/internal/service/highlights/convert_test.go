@@ -183,3 +183,50 @@ func TestLesTablesDeReactionEtDePrecisionSontConnues(t *testing.T) {
 		t.Error("catégorie de Perfect inattendue")
 	}
 }
+
+func TestInputFromDocument_EtatALInstant(t *testing.T) {
+	team0, team1 := 0, 1
+	place, eight := 7, 8
+	doc := &replay.ReplayDocument{
+		Coverage: &replay.Coverage{OriginResolved: true},
+		Roster: []replay.RosterEntry{
+			{XUID: "11", Team: &team0}, {XUID: "", Bot: true, FilmIndex: 7, Team: &team1}, {XUID: "", Bot: true, FilmIndex: 8},
+		},
+		Eliminations: []replay.Elimination{
+			{T: 10, XUID: "11", Victim: "22"},
+			{T: 20, Place: &place, Victim: "11"},
+			{T: 30, Place: &eight}, // bot que le roster ne place pas dans un camp
+		},
+		ScoreTimeline: &replay.ScoreTimeline{Players: []replay.PlayerScore{{
+			XUID:    "11",
+			Kills:   replay.ScoreSeries{Total: []replay.ScoreTick{{T: 10, V: 1}, {T: 50, V: 2}}},
+			Deaths:  replay.ScoreSeries{Total: []replay.ScoreTick{{T: 20, V: 1}}},
+			Assists: replay.ScoreSeries{},
+		}}},
+	}
+	in := inputFromDocument(doc, nil)
+	if in.ScoreUntrusted {
+		t.Error("origine résolue : le score est digne de confiance")
+	}
+	if in.Eliminations[0].BotTeam != nil || in.Eliminations[2].BotTeam != nil {
+		t.Errorf("un tueur humain ou un bot sans camp n'a pas de camp de bot : %+v", in.Eliminations)
+	}
+	if bt := in.Eliminations[1].BotTeam; bt == nil || *bt != 1 {
+		t.Errorf("le tueur bot de l'index 7 est du camp 1 : %v", bt)
+	}
+	if len(in.Counters) != 1 || in.Counters[0].XUID != "11" || len(in.Counters[0].Kills) != 2 || len(in.Counters[0].Assists) != 0 {
+		t.Errorf("compteurs du joueur publié mal rangés : %+v", in.Counters)
+	}
+}
+
+func TestInputFromDocument_HorlogeNonRecalee(t *testing.T) {
+	doc := &replay.ReplayDocument{Coverage: &replay.Coverage{OriginResolved: false}}
+	if !inputFromDocument(doc, nil).ScoreUntrusted {
+		t.Error("origine non résolue et absente : le score n'est pas digne de confiance")
+	}
+	origin := int64(10)
+	doc.OriginMs = &origin
+	if inputFromDocument(doc, nil).ScoreUntrusted {
+		t.Error("origine portée par le document : le score est digne de confiance")
+	}
+}

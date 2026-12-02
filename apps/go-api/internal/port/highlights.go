@@ -17,7 +17,7 @@ import (
 // jamais une panne.
 var ErrHighlightsNotAvailable = errors.New("temps forts indisponibles")
 
-// MatchHighlights est le contenu du fichier de temps forts d'un match : tous les joueurs nommés du film,
+// MatchHighlights est le contenu du fichier de temps forts d'un match : tous les joueurs nommés du film (la lecture n'en sert que le joueur de la page et ses amis, service/highlights.Audience),
 // chacun avec ses moments.
 type MatchHighlights struct {
 	SchemaVersion int `json:"schema_version"`
@@ -59,7 +59,7 @@ type HighlightsProducer interface {
 	Backfill(ctx context.Context) (HighlightsBackfillReport, error)
 }
 
-// MatchHighlightsService sert les temps forts d'un match à l'API : tous les joueurs nommés du film, les libellés
+// MatchHighlightsService sert les temps forts d'un match à l'API : ceux du joueur de la page et de ses amis, les libellés
 // dans la langue de la requête, les gamertags résolus.
 //
 // GetMatchHighlights rend games.ErrCapabilityNotSupported quand le titre ne produit pas de temps forts et

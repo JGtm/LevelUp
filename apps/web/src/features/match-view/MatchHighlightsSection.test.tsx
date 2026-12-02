@@ -38,6 +38,8 @@ import { server } from '@/test/setup'
 
 import { MatchHighlightsSection } from './MatchHighlightsSection'
 
+const INSTANT_EN = ['Score', 'Margin', 'Dominance', 'Alive', 'Time left', 'K', 'D', 'A', 'KDA', 'Streak'].map((n) => `${n} at the time`)
+
 const URL_HIGHLIGHTS = `${API_BASE_URL}/players/jgtm/matches/m1/highlights`
 
 function moment(over: Partial<HighlightMoment>): HighlightMoment {
@@ -133,7 +135,8 @@ describe('MatchHighlightsSection — le tableau déplié', () => {
   it('les colonnes d’un seul match : Rejeu, Moment, Type, Joueur, Clip — ni case, ni état, ni bouton de génération', async () => {
     const table = await deplier()
     const entetes = within(table).getAllByRole('columnheader').map((h) => h.textContent?.replace(/[▲▼]/g, '').trim())
-    expect(entetes).toEqual(['Rejeu', 'Moment', 'Type', 'Joueur', 'Clip'])
+    expect(entetes.slice(0, 5)).toEqual(['Rejeu', 'Moment', 'Type', 'Joueur', 'Clip'])
+    expect(entetes.slice(5).every((h) => h?.endsWith('à l’instant'))).toBe(true)
     expect(within(table).queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Générer/ })).not.toBeInTheDocument()
   })
@@ -143,9 +146,9 @@ describe('MatchHighlightsSection — le tableau déplié', () => {
     const lignes = within(table).getAllByRole('row').slice(1)
     expect(lignes).toHaveLength(2)
     const premiere = within(lignes[0]).getAllByRole('cell').map((c) => c.textContent)
-    expect(premiere).toEqual(['', '0:32', 'Série', 'Alice', '8 s'])
+    expect(premiere.slice(0, 5)).toEqual(['', '0:32', 'Série', 'Alice', '8 s'])
     const seconde = within(lignes[1]).getAllByRole('cell').map((c) => c.textContent)
-    expect(seconde).toEqual(['', '2:02', 'Précision', 'Bob', '12 s'])
+    expect(seconde.slice(0, 5)).toEqual(['', '2:02', 'Précision', 'Bob', '12 s'])
   })
 
   it('« Voir dans le rejeu » : début exact du moment, sur l’axe du film, avec son joueur suivi', async () => {
@@ -177,7 +180,7 @@ describe('MatchHighlightsSection — le tableau déplié', () => {
     monter({ locale: 'en' })
     fireEvent.click(await screen.findByRole('button', { name: 'Highlights · 2' }))
     const entetes = within(screen.getByRole('table', { name: 'Match highlights' })).getAllByRole('columnheader')
-    expect(entetes.map((h) => h.textContent?.replace(/[▲▼]/g, '').trim())).toEqual(['Replay', 'Moment', 'Type', 'Player', 'Clip'])
+    expect(entetes.map((h) => h.textContent?.replace(/[▲▼]/g, '').trim())).toEqual(['Replay', 'Moment', 'Type', 'Player', 'Clip', ...INSTANT_EN])
   })
 })
 

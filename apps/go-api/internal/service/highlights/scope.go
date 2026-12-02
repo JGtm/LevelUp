@@ -47,6 +47,8 @@ type BrowserDeps struct {
 	Cache port.HighlightsScopeCache
 	// ActiveXUID et ActiveGamertag : le joueur du chemin, dont les moments sont toujours listés.
 	ActiveXUID, ActiveGamertag string
+	// Audience dit quels coéquipiers demandés se listent : ses amis seulement. Nil : le joueur du chemin seul.
+	Audience *Audience
 }
 
 // Browser implémente port.HighlightsScopeService.
@@ -55,7 +57,12 @@ type Browser struct{ deps BrowserDeps }
 var _ port.HighlightsScopeService = (*Browser)(nil)
 
 // NewBrowser construit le service d'un joueur.
-func NewBrowser(deps BrowserDeps) *Browser { return &Browser{deps: deps} }
+func NewBrowser(deps BrowserDeps) *Browser {
+	if deps.Audience == nil {
+		deps.Audience = NewAudience(deps.ActiveXUID, nil)
+	}
+	return &Browser{deps: deps}
+}
 
 // QueryScope rend une page des temps forts du périmètre. Un périmètre sans match ou sans moment rend une page
 // vide.
@@ -63,7 +70,7 @@ func (b *Browser) QueryScope(ctx context.Context, q domain.HighlightsScopeQuery)
 	if b.deps.Reader == nil {
 		return domain.HighlightsScopePage{}, fmt.Errorf("temps forts d'un périmètre : %w", games.ErrCapabilityNotSupported)
 	}
-	selected := b.selectedPlayers(q.TeammateXUIDs)
+	selected := b.selectedPlayers(ctx, q.TeammateXUIDs)
 	variant, err := scopeVariant(i18n.FromContext(ctx), q, selected)
 	if err != nil {
 		return domain.HighlightsScopePage{}, err
@@ -85,17 +92,28 @@ func (b *Browser) QueryScope(ctx context.Context, q domain.HighlightsScopeQuery)
 	return domain.HighlightsScopePage{Summary: set.Summary, Records: records, Pagination: meta}, nil
 }
 
-// selectedPlayers rend l'ensemble des joueurs dont on liste les moments : le joueur actif et les coéquipiers
-// demandés (sans doublon ni xuid vide).
-func (b *Browser) selectedPlayers(teammates []string) map[string]struct{} {
+// selectedPlayers rend l'ensemble des joueurs dont on liste les moments : le joueur actif et ceux des coéquipiers
+// demandés que l'audience lit (ses amis ; sans doublon ni xuid vide). Un coéquipier de la composition qui n'est pas un
+// ami n'est pas listé.
+func (b *Browser) selectedPlayers(ctx context.Context, teammates []string) map[string]struct{} {
 	out := map[string]struct{}{}
 	if b.deps.ActiveXUID != "" {
 		out[b.deps.ActiveXUID] = struct{}{}
 	}
+	audience := b.deps.Audience.Players(ctx)
+	dropped := 0
 	for _, x := range teammates {
-		if x = strings.TrimSpace(x); x != "" {
-			out[x] = struct{}{}
+		if x = strings.TrimSpace(x); x == "" {
+			continue
 		}
+		if _, ok := audience[x]; ok {
+			out[x] = struct{}{}
+		} else {
+			dropped++
+		}
+	}
+	if dropped > 0 {
+		slog.DebugContext(ctx, "temps forts : coéquipiers de la composition hors amis non listés", "count", dropped)
 	}
 	return out
 }

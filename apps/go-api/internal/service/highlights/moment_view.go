@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"sort"
 
+	"levelup/go-api/internal/analysis"
 	detector "levelup/go-api/internal/analysis/highlights"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/i18n"
@@ -53,6 +54,25 @@ func momentOf(loc i18n.Locale, file port.MatchHighlights, xuid, gamertag string,
 	if file.ClockKnown {
 		start := m.StartMs
 		out.StartMatchMs = &start
+	}
+	out.Instant = instantOf(m.Instant)
+	return out
+}
+
+// instantOf convertit l'état du moment du fichier en état servi. Le FDA se déduit des trois compteurs par le calcul
+// canonique (analysis.AggregateKDA : net sur un match), jamais rangé dans le fichier.
+func instantOf(in *detector.Instant) *domain.HighlightInstant {
+	if in == nil {
+		return nil
+	}
+	out := &domain.HighlightInstant{
+		ScoreOwn: in.ScoreOwn, ScoreOpponent: in.ScoreOpponent, Dominance: string(in.Dominance),
+		Kills: in.Kills, Deaths: in.Deaths, Assists: in.Assists, Streak: in.Streak, TimeLeftS: in.TimeLeftS,
+		AliveOwn: in.AliveOwn, AliveOpponent: in.AliveOpponent,
+	}
+	if in.Kills != nil && in.Deaths != nil && in.Assists != nil {
+		fda := analysis.AggregateKDA(*in.Kills, *in.Assists, *in.Deaths, 1)
+		out.FDA = &fda
 	}
 	return out
 }

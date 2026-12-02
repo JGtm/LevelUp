@@ -957,7 +957,7 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 		// timeline d'events on-demand (kill-feed/timeline), capability-gated.
 		handlers.NewMatchEventsHandler(reg.MatchEvents).Mount(r.With(participated), playerOpt)
 
-		// Temps forts des matchs : GET .../matches/{match_id}/highlights (tous les joueurs du film, sous la garde de
+		// Temps forts des matchs : GET .../matches/{match_id}/highlights (le joueur et ses amis, sous la garde de
 		// participation au match) et POST .../pages/highlights/query (liste d'un périmètre, onglet Médias). Sous la
 		// capacité de titre `highlights` : un titre qui n'en produit pas répond 503 capability_unavailable.
 		highlightsHandler := handlers.NewHighlightsHandler(reg.MatchHighlights, reg.HighlightsScope)

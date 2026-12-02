@@ -52,6 +52,8 @@ import { asDominance } from '@/components/charts/outcomeSequence'
 import { DOMINANCE_COLOR_TOKENS, DOMINANCE_LABEL_KEYS } from '@/lib/narrative/dominance'
 import { OVERTIME_COLOR_TOKEN, overtimeLabel, overtimeTooltip } from '@/lib/narrative/overtime'
 import { mmrDeltaScale, kdaDivergentScale } from '@/lib/accessibility/scales'
+import { formatFda } from '@/lib/fda'
+import { INSTANT_COLUMN_IDS } from '@/lib/highlights/instantColumns'
 import { getOutcomeColor, outcomeKey } from '@/lib/outcome-color'
 import { formatDate, formatDurationMMSS, displayRatingLabel, intlLocale as toIntlLocale } from '@/lib/formatters'
 import { useNavigateToMatch } from '@/lib/match-nav/useNavigateToMatch'
@@ -227,6 +229,8 @@ const RIGHT_ALIGNED_COLUMNS = new Set<string>([
   // Colonnes injectées par la liste des temps forts (chrono du moment, durée du clip).
   'moment',
   'clip_duration',
+  // Les colonnes « à l'instant » de cette liste ; la dominance, du texte, reste à gauche.
+  ...INSTANT_COLUMN_IDS.filter((id) => id !== 'instant_dominance'),
 ])
 
 /** Colonnes dont le contenu est UNE icône plus étroite que leur en-tête : en-tête ET
@@ -301,11 +305,6 @@ function fmtDeltaMMR(v: number | null | undefined): ReactNode {
       {Math.round(v)}
     </span>
   )
-}
-
-function fmtKDA(v: number | null | undefined): string {
-  if (v === undefined || v === null) return '-'
-  return v.toFixed(2)
 }
 
 /** Split sur le 1er espace pour rendre l'en-tête sur 2 lignes (utile quand
@@ -725,7 +724,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
               className="font-mono tabular-nums font-semibold"
               style={{ color: tokenCssVar(colorToken) }}
             >
-              {fmtKDA(v)}
+              {formatFda(v)}
             </span>
           )
         },

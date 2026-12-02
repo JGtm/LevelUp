@@ -70,13 +70,19 @@ func inputFromDocument(doc *replay.ReplayDocument, roles func(weaponID string) s
 		Tracks:      tracksOf(doc.Tracks),
 		TeamScores:  teamScoresOf(doc.ScoreTimeline),
 		TargetScore: targetOf(doc.ScoreTimeline),
+		Counters:    countersOf(doc.ScoreTimeline),
+		// Le calque de score est daté depuis l'horloge du film : sans origine résolue, ses paliers sont décalés
+		// d'un écart inconnu (garde du web, lib/replay/scoreTimeline : filmClockTrusted).
+		ScoreUntrusted: doc.Coverage != nil && !doc.Coverage.OriginResolved && doc.OriginMs == nil,
 	}
 	if doc.OriginMs != nil && doc.T0FilmMs != nil {
 		in.ClockOffsetMs = *doc.OriginMs - *doc.T0FilmMs
 	}
+	botTeams := botTeamsOf(doc.Roster)
 	for _, e := range doc.Eliminations {
 		in.Eliminations = append(in.Eliminations, detector.Elimination{
 			T: e.T, Killer: e.XUID, Victim: e.Victim, Headshot: e.Headshot != nil && *e.Headshot,
+			BotTeam: botKillerTeam(e, botTeams),
 		})
 	}
 	for _, m := range doc.Medals {
@@ -176,6 +182,54 @@ func teamScoresOf(tl *replay.ScoreTimeline) []detector.TeamScore {
 			ts.Ticks = append(ts.Ticks, leadshare.Tick{Frame: p.T, Value: p.V})
 		}
 		out = append(out, ts)
+	}
+	return out
+}
+
+// botTeamsOf range le camp de chaque bot du roster, par son index de joueur dans le film.
+func botTeamsOf(roster []replay.RosterEntry) map[int]int {
+	out := map[int]int{}
+	for _, r := range roster {
+		if r.Bot && r.Team != nil {
+			out[r.FilmIndex] = *r.Team
+		}
+	}
+	return out
+}
+
+// botKillerTeam rend le camp du tueur d'une élimination quand c'est un bot ; nil pour un tueur humain ou un bot
+// que le roster ne place pas.
+func botKillerTeam(e replay.Elimination, botTeams map[int]int) *int {
+	if e.XUID != "" || e.Place == nil {
+		return nil
+	}
+	team, ok := botTeams[*e.Place]
+	if !ok {
+		return nil
+	}
+	return &team
+}
+
+// countersOf range les compteurs cumulés (éliminations, morts, assistances) des joueurs que le calque de score publie.
+func countersOf(tl *replay.ScoreTimeline) []detector.PlayerCounters {
+	if tl == nil {
+		return nil
+	}
+	ticks := func(s replay.ScoreSeries) []leadshare.Tick {
+		out := make([]leadshare.Tick, 0, len(s.Total))
+		for _, p := range s.Total {
+			out = append(out, leadshare.Tick{Frame: p.T, Value: p.V})
+		}
+		return out
+	}
+	out := make([]detector.PlayerCounters, 0, len(tl.Players))
+	for _, p := range tl.Players {
+		if p.XUID == "" {
+			continue
+		}
+		out = append(out, detector.PlayerCounters{
+			XUID: p.XUID, Kills: ticks(p.Kills), Deaths: ticks(p.Deaths), Assists: ticks(p.Assists),
+		})
 	}
 	return out
 }

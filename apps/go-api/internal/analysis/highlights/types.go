@@ -59,6 +59,13 @@ type Input struct {
 	ScoreActions []ScoreAction
 	// TeamScores : le score cumulé de chaque camp, par paliers.
 	TeamScores []TeamScore
+	// Counters : les compteurs cumulés (éliminations, morts, assistances) des joueurs que le calque de score du
+	// film publie. Un joueur absent n'a pas d'état à l'instant lisible ([Instant]).
+	Counters []PlayerCounters
+	// ScoreUntrusted : le calque de score est daté sur une horloge non recalée (origine du film non résolue) :
+	// ses paliers sont décalés d'un écart inconnu. Ni le score ni les compteurs ne se lisent alors à l'instant
+	// d'un moment.
+	ScoreUntrusted bool
 	// TargetScore : le score qui finit le match (0 : le plus haut score final).
 	TargetScore int
 	// Clock : l'horloge de manche du film, par échantillons.
@@ -106,6 +113,17 @@ type Elimination struct {
 	Killer   string
 	Victim   string
 	Headshot bool
+	// BotTeam : le camp du tueur quand c'est un bot (Killer vide), lu par son index dans le roster du film ; nil
+	// pour un tueur humain (son camp est celui du roster) ou quand le film ne le donne pas. Il ne sert qu'à la
+	// dominance aux frags ([Instant.Dominance]) : les bots comptent dans le camp qui frappe.
+	BotTeam *int
+}
+
+// PlayerCounters : les compteurs cumulés d'un joueur, par paliers (la valeur est tenue jusqu'au palier suivant,
+// 0 avant le premier).
+type PlayerCounters struct {
+	XUID                   string
+	Kills, Deaths, Assists []leadshare.Tick
 }
 
 // Medal est une médaille gagnée, déjà classée.
@@ -249,6 +267,8 @@ type Moment struct {
 	Kills int `json:"kills"`
 	// Acts : les actes du moment, du premier au dernier.
 	Acts []MomentAct `json:"acts"`
+	// Instant : l'état du match au début du moment (StartFrame) ; absent quand rien ne s'en lit.
+	Instant *Instant `json:"instant,omitempty"`
 }
 
 // PlayerMoments : les moments d'un joueur, du mieux noté au moins bien noté.

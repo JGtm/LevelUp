@@ -76,6 +76,7 @@ interface LigneServie {
   gamertag: string
   startMatchMs?: number
   clip: number
+  instant?: Record<string, unknown>
 }
 
 function reponse(lignes: LigneServie[], summary: Partial<Record<string, unknown>> = {}) {
@@ -118,6 +119,7 @@ function reponse(lignes: LigneServie[], summary: Partial<Record<string, unknown>
           start_replay_ms: 50_000,
           end_replay_ms: 50_000 + l.clip * 1000,
           start_match_ms: l.startMatchMs,
+          instant: l.instant,
         },
       })),
       pagination: { page: 1, page_size: 20, total: lignes.length },
@@ -179,6 +181,33 @@ describe('HighlightsTab : lecture et tableau', () => {
       JSON.stringify({ t: '42000', clock: 'match' }),
       JSON.stringify({ t: '440000', clock: 'match' }),
     ])
+  })
+
+  it('ajoute les colonnes « à l’instant » après « Clip », celles du match final restent', async () => {
+    const instant = {
+      score_own: 30, score_opponent: 25, dominance: 'opponent', alive_own: 4, alive_opponent: 3, time_left_s: 523, kills: 7,
+      deaths: 2, assists: 4, fda: 6.33, streak: 3,
+    }
+    post.mockResolvedValue(reponse([{ ...DEUX_LIGNES[0], instant }, DEUX_LIGNES[1]]))
+    renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
+    const tableau = await screen.findByTestId('explorer-matches-table')
+    const tete = within(tableau).getAllByRole('columnheader').map((c) => c.textContent?.replace(/[▲▼]/g, '').trim())
+    const debut = tete.findIndex((t) => t?.startsWith('Score à l’instant'))
+    expect(tete.slice(debut, debut + 10)).toEqual([
+      'Score à l’instant', 'Écart à l’instant', 'Dominance à l’instant', 'En vie à l’instant', 'Temps restant à l’instant',
+      'F à l’instant', 'D à l’instant', 'A à l’instant', 'FDA à l’instant', 'Série à l’instant',
+    ])
+    expect(tete[debut - 1]).toBe('Clip')
+    for (const nom of ['F', 'D', 'A', 'FDA']) expect(tete).toContain(nom)
+    const lignes = within(tableau).getAllByRole('row')
+    const cellules = (i: number) => within(lignes[i]).getAllByRole('cell').map((c) => c.textContent)
+    expect(cellules(1).slice(debut - 1)).toContain('30-25')
+    expect(cellules(1)).toContain('Adverse')
+    expect(cellules(1)).toContain('8:43')
+    expect(cellules(1)).toContain('+5')
+    expect(cellules(1)).toContain('4 v 3')
+    // le tableau de la ligne sans état : « - » à chaque colonne
+    expect(cellules(2).filter((c) => c === '-').length).toBeGreaterThanOrEqual(6)
   })
 
   it('sans chrono du match, aucune fausse heure : « - », et le rejeu s’ouvre sur l’axe du film', async () => {

@@ -65,8 +65,9 @@ func (r *ServiceRegistry) clipsDeps(syncRunning func() bool) clips.Deps {
 }
 
 // clipMoment rend le moment demandé depuis les temps forts du match : le joueur qu'il montre et ses bornes sur l'axe du
-// rejeu. Un titre qui ne produit pas de temps forts rend games.ErrCapabilityNotSupported.
-func (r *ServiceRegistry) clipMoment(ctx context.Context, titleSlug, _, matchID, momentID string) (clips.Moment, error) {
+// rejeu. Un titre qui ne produit pas de temps forts rend games.ErrCapabilityNotSupported ; le moment d'un joueur qui
+// n'est ni le joueur du clip ni l'un de ses amis rend domain.ErrClipMomentNotFound.
+func (r *ServiceRegistry) clipMoment(ctx context.Context, titleSlug, playerSlug, matchID, momentID string) (clips.Moment, error) {
 	reader := r.NewHighlights().Reader(titleSlug)
 	if reader == nil {
 		return clips.Moment{}, fmt.Errorf("temps forts du titre %q : %w", titleSlug, games.ErrCapabilityNotSupported)
@@ -80,6 +81,15 @@ func (r *ServiceRegistry) clipMoment(ctx context.Context, titleSlug, _, matchID,
 	}
 	span, ok := highlights.FindMoment(file, momentID)
 	if !ok {
+		return clips.Moment{}, domain.ErrClipMomentNotFound
+	}
+	// Le moment d'un inconnu est refusé : seuls ceux du joueur et de ses amis se filment (même audience que la liste).
+	pdb, err := r.resolve(ctxkeys.WithTitleSlug(ctx, titleSlug), playerSlug)
+	if err != nil {
+		return clips.Moment{}, fmt.Errorf("profil du clip: %w", err)
+	}
+	if !r.highlightsAudience(pdb).Allows(ctx, span.XUID) {
+		slog.InfoContext(ctx, "clips: moment d'un joueur hors amis refusé", "match_id", matchID, "moment_id", momentID, "player", playerSlug)
 		return clips.Moment{}, domain.ErrClipMomentNotFound
 	}
 	return clips.Moment{XUID: span.XUID, StartReplayMs: span.StartMs, EndReplayMs: span.EndMs, ActsMs: span.ActsMs}, nil

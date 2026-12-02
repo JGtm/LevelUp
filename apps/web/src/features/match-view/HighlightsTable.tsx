@@ -12,7 +12,7 @@
  * Le tri est celui des tableaux simples du dépôt (`useColumnSort` + `SortableTh`, TanStack Table sous le capot) ; les
  * lignes sont celles de la page, toutes chargées d'un coup : un match en compte quelques-unes, aucune pagination.
  */
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
 import { SortableTh } from '@/components/ui/sortable-th'
 import type { HighlightMoment } from '@/lib/api/types'
@@ -27,6 +27,7 @@ import { useColumnSort } from '@/lib/table/useColumnSort'
 
 import {
   HIGHLIGHT_SORT_COLUMNS,
+  instantExtraColumns,
   orderedColumns,
   type HighlightColumnId,
   type HighlightExtraColumn,
@@ -39,6 +40,11 @@ const TD_CLASS = 'px-1.5 py-1 whitespace-nowrap border-r border-border last:bord
 
 /** Les colonnes de chiffres : en-tête et cellules alignés à droite. */
 const RIGHT_ALIGNED: ReadonlySet<HighlightColumnId> = new Set(['moment', 'clip'])
+
+/** La classe d'une cellule ou d'un en-tête de colonne ajoutée : les colonnes de chiffres sont alignées à droite. */
+function extraClass(base: string, extra: HighlightExtraColumn): string {
+  return extra.numeric ? `${base} text-right` : base
+}
 
 const HEADER_KEY: Record<HighlightColumnId, HighlightsManifestKey> = {
   replay: 'highlights.col.replay',
@@ -72,7 +78,8 @@ export function HighlightsTable({
   moments, playerSlug, matchId, replayAvailable, replay3d, locale, extraColumns, rowClassName,
 }: HighlightsTableProps) {
   const sort = useColumnSort(moments, HIGHLIGHT_SORT_COLUMNS)
-  const columns = orderedColumns(extraColumns)
+  const instantColumns = useMemo(() => instantExtraColumns(locale), [locale])
+  const columns = orderedColumns([...(extraColumns ?? []), ...instantColumns])
   const text = (key: HighlightsManifestKey, vars?: Record<string, string | number>) =>
     formatMessage(highlightsManifest, key, locale, vars)
 
@@ -109,7 +116,7 @@ export function HighlightsTable({
           <tr>
             {columns.map((c) => {
               if (c.kind === 'extra') {
-                return <th key={c.extra.id} className={TH_CLASS}>{c.extra.header}</th>
+                return <th key={c.extra.id} title={c.extra.help} className={extraClass(TH_CLASS, c.extra)}>{c.extra.header}</th>
               }
               const label = text(HEADER_KEY[c.id])
               const hint = HINT_KEY[c.id]
@@ -133,7 +140,7 @@ export function HighlightsTable({
             <tr key={m.id} className={`group/row transition-colors hover:bg-primary/10 ${rowClassName?.(m) ?? ''}`.trim()}>
               {columns.map((c) =>
                 c.kind === 'extra' ? (
-                  <td key={c.extra.id} className={TD_CLASS}>{c.extra.cell(m)}</td>
+                  <td key={c.extra.id} className={extraClass(TD_CLASS, c.extra)}>{c.extra.cell(m)}</td>
                 ) : (
                   <td key={c.id} className={`${TD_CLASS} ${alignOf(c.id)}${c.id === 'replay' ? ' text-center' : ''}`}>
                     {baseCell(c.id, m)}

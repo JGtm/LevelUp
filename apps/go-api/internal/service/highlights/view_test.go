@@ -12,6 +12,9 @@ import (
 	"levelup/go-api/internal/port"
 )
 
+// viewAudience : le joueur de la page (1001) et son ami (1002).
+var viewAudience = NewAudience("1001", friends("1002"))
+
 type fakeReader struct {
 	files map[string]port.MatchHighlights
 	errs  map[string]error
@@ -70,7 +73,7 @@ func twoPlayerFile(matchID string, clockKnown bool) port.MatchHighlights {
 func TestView_TousLesJoueursDansLOrdreDuRejeu(t *testing.T) {
 	reader := &fakeReader{files: map[string]port.MatchHighlights{"M1": twoPlayerFile("M1", true)}}
 	names := &fakeNames{byMatch: map[string]map[string]string{"M1": {"1001": "Alpha", "1002": "Bravo"}}}
-	page, err := NewView(reader, names).GetMatchHighlights(context.Background(), "M1")
+	page, err := NewView(reader, names, viewAudience).GetMatchHighlights(context.Background(), "M1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +100,7 @@ func TestView_TousLesJoueursDansLOrdreDuRejeu(t *testing.T) {
 
 func TestView_SansChronoDuMatch(t *testing.T) {
 	reader := &fakeReader{files: map[string]port.MatchHighlights{"M1": twoPlayerFile("M1", false)}}
-	page, err := NewView(reader, nil).GetMatchHighlights(context.Background(), "M1")
+	page, err := NewView(reader, nil, viewAudience).GetMatchHighlights(context.Background(), "M1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +119,7 @@ func TestView_SansChronoDuMatch(t *testing.T) {
 
 func TestView_LibelleDansLaLangueDeLaRequete(t *testing.T) {
 	reader := &fakeReader{files: map[string]port.MatchHighlights{"M1": twoPlayerFile("M1", true)}}
-	view := NewView(reader, nil)
+	view := NewView(reader, nil, viewAudience)
 	seen := map[string]string{}
 	for _, l := range i18n.Locales() {
 		page, err := view.GetMatchHighlights(ctxkeys.WithLocale(context.Background(), string(l)), "M1")
@@ -153,22 +156,85 @@ func TestKindLabel_ChaqueNatureADesLibelles(t *testing.T) {
 
 func TestView_Erreurs(t *testing.T) {
 	ctx := context.Background()
-	if _, err := NewView(nil, nil).GetMatchHighlights(ctx, "M1"); !errors.Is(err, games.ErrCapabilityNotSupported) {
+	if _, err := NewView(nil, nil, viewAudience).GetMatchHighlights(ctx, "M1"); !errors.Is(err, games.ErrCapabilityNotSupported) {
 		t.Errorf("titre sans temps forts : %v", err)
 	}
-	if _, err := NewView(&fakeReader{}, nil).GetMatchHighlights(ctx, "M1"); !errors.Is(err, port.ErrHighlightsNotAvailable) {
+	if _, err := NewView(&fakeReader{}, nil, viewAudience).GetMatchHighlights(ctx, "M1"); !errors.Is(err, port.ErrHighlightsNotAvailable) {
 		t.Errorf("match sans fichier : %v", err)
 	}
 	boom := errors.New("disque")
-	if _, err := NewView(&fakeReader{errs: map[string]error{"M1": boom}}, nil).GetMatchHighlights(ctx, "M1"); !errors.Is(err, boom) {
+	if _, err := NewView(&fakeReader{errs: map[string]error{"M1": boom}}, nil, viewAudience).GetMatchHighlights(ctx, "M1"); !errors.Is(err, boom) {
 		t.Errorf("lecture en échec : %v", err)
 	}
 }
 
 func TestView_AnnuaireEnEchecLaissePasserLesMoments(t *testing.T) {
 	reader := &fakeReader{files: map[string]port.MatchHighlights{"M1": twoPlayerFile("M1", true)}}
-	page, err := NewView(reader, &fakeNames{err: errors.New("lecture")}).GetMatchHighlights(context.Background(), "M1")
+	page, err := NewView(reader, &fakeNames{err: errors.New("lecture")}, viewAudience).GetMatchHighlights(context.Background(), "M1")
 	if err != nil || len(page.Moments) != 2 {
 		t.Fatalf("page = %+v, err = %v", page, err)
+	}
+}
+
+func TestView_EtatALInstantEtFDACanonique(t *testing.T) {
+	kills, deaths, assists, own, opp, streak, left, aliveOwn, aliveOpp := 7, 2, 4, 30, 25, 3, 520, 4, 3
+	m := moment("m-a", 100, 130, detector.KindClutch)
+	m.Instant = &detector.Instant{
+		ScoreOwn: &own, ScoreOpponent: &opp, Dominance: detector.LeadOpponent, Kills: &kills, Deaths: &deaths, Assists: &assists, Streak: &streak, TimeLeftS: &left,
+		AliveOwn: &aliveOwn, AliveOpponent: &aliveOpp,
+	}
+	bare := moment("m-b", 200, 230, detector.KindSeries)
+	bare.Instant = &detector.Instant{Dominance: detector.LeadTie, Kills: &kills} // compteurs incomplets : pas de FDA
+	file := port.MatchHighlights{MatchID: "M1", FrameIntervalMs: 33, Players: []detector.PlayerMoments{
+		{XUID: "1001", Moments: []detector.Moment{m, bare}},
+	}}
+	page, err := NewView(&fakeReader{files: map[string]port.MatchHighlights{"M1": file}}, nil, viewAudience).GetMatchHighlights(context.Background(), "M1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := page.Moments[0].Instant
+	if got == nil || got.FDA == nil || got.Dominance != "opponent" || *got.ScoreOwn != 30 || *got.ScoreOpponent != 25 {
+		t.Fatalf("état à l'instant mal servi : %+v", got)
+	}
+	if got.Streak == nil || *got.Streak != 3 || got.TimeLeftS == nil || *got.TimeLeftS != 520 {
+		t.Errorf("série et temps restant mal servis : %+v", got)
+	}
+	if got.AliveOwn == nil || got.AliveOpponent == nil || *got.AliveOwn != 4 || *got.AliveOpponent != 3 {
+		t.Errorf("joueurs en vie mal servis : %+v", got)
+	}
+	// (7 + 4/3 - 2) : le net, jamais le quotient frags / morts (règle 9)
+	if want := 7 + 4.0/3 - 2; *got.FDA < want-1e-9 || *got.FDA > want+1e-9 {
+		t.Errorf("FDA = %v, attendu %v", *got.FDA, want)
+	}
+	if partial := page.Moments[1].Instant; partial == nil || partial.FDA != nil || partial.Dominance != "tie" {
+		t.Errorf("trois compteurs manquent : pas de FDA, mais la dominance reste servie : %+v", partial)
+	}
+}
+
+func TestView_LesInconnusNeSontPasServis(t *testing.T) {
+	file := twoPlayerFile("M1", true)
+	file.Players = append(file.Players, detector.PlayerMoments{
+		XUID: "1009", Moments: []detector.Moment{moment("m-inconnu", 300, 340, detector.KindPrecision)},
+	})
+	reader := &fakeReader{files: map[string]port.MatchHighlights{"M1": file}}
+	names := &fakeNames{byMatch: map[string]map[string]string{"M1": {"1001": "Alpha", "1002": "Bravo", "1009": "Inconnu"}}}
+	page, err := NewView(reader, names, viewAudience).GetMatchHighlights(context.Background(), "M1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Moments) != 2 {
+		t.Fatalf("%d moments, attendu 2 : le joueur de la page et son ami, pas l'inconnu : %+v", len(page.Moments), page.Moments)
+	}
+	for _, m := range page.Moments {
+		if m.XUID == "1009" {
+			t.Errorf("le moment %s de l'inconnu est servi", m.ID)
+		}
+	}
+	// l'annuaire n'est interrogé que pour les joueurs servis
+	if len(names.calls) != 1 {
+		t.Errorf("annuaire interrogé %d fois, attendu 1", len(names.calls))
+	}
+	if _, err := NewView(reader, names, nil).GetMatchHighlights(context.Background(), "M1"); err != nil {
+		t.Fatal(err)
 	}
 }

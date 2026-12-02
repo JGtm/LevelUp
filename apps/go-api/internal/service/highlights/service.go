@@ -31,7 +31,7 @@ import (
 
 // FileSchemaVersion est la version de la FORME du fichier de temps forts. Elle ne change qu'avec la forme ;
 // la révision du détecteur, elle, change avec ses règles.
-const FileSchemaVersion = 2
+const FileSchemaVersion = 3
 
 // Service produit et sert les temps forts des matchs d'UN titre.
 type Service struct {

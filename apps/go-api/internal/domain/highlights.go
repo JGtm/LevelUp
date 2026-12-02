@@ -31,10 +31,36 @@ type HighlightMoment struct {
 	// StartMatchMs : le début du moment au chrono du match, en millisecondes. Absent quand le coup d'envoi n'est pas
 	// lu dans le film : le chrono du match n'est alors pas connu.
 	StartMatchMs *int64 `json:"start_match_ms,omitempty"`
+	// Instant : l'état du match au début du moment. Absent quand rien ne s'en lit (rejeu sans calque de score, mode
+	// sans équipes) ; chaque champ de l'état est absent à son tour quand il n'est pas lisible.
+	Instant *HighlightInstant `json:"instant,omitempty"`
 }
 
-// MatchHighlightsPage est la réponse de GET .../matches/{match_id}/highlights : les temps forts de tous les
-// joueurs nommés du film, dans l'ordre du rejeu.
+// HighlightInstant est l'état du match au début d'un moment, du point de vue de son joueur.
+type HighlightInstant struct {
+	// ScoreOwn et ScoreOpponent : le score du mode de l'équipe du joueur et le meilleur score des autres équipes.
+	ScoreOwn      *int `json:"score_own,omitempty"`
+	ScoreOpponent *int `json:"score_opponent,omitempty"`
+	// Dominance : qui mène aux frags (de toute la salle) : own = l'équipe du joueur, opponent = une autre équipe,
+	// tie = égalité en tête, 0-0 du coup d'envoi compris. C'est la lecture de la ligne « Dominance » de la frise du rejeu.
+	Dominance string `json:"dominance,omitempty" enum:"own,opponent,tie"`
+	// Kills, Deaths, Assists : les compteurs du joueur depuis le début du match.
+	Kills   *int `json:"kills,omitempty"`
+	Deaths  *int `json:"deaths,omitempty"`
+	Assists *int `json:"assists,omitempty"`
+	// AliveOwn et AliveOpponent : les joueurs en vie de l'équipe du joueur et de la meilleure équipe adverse, bots compris.
+	AliveOwn      *int `json:"alive_own,omitempty"`
+	AliveOpponent *int `json:"alive_opponent,omitempty"`
+	// Streak : les éliminations du joueur depuis sa dernière mort.
+	Streak *int `json:"streak,omitempty"`
+	// TimeLeftS : le temps restant à l'horloge de manche, en secondes entières ; absent hors d'un mode à limite de temps.
+	TimeLeftS *int `json:"time_left_s,omitempty"`
+	// FDA : le FDA du joueur sur ces trois compteurs (analysis.AggregateKDA, un match). Absent quand l'un manque.
+	FDA *float64 `json:"fda,omitempty"`
+}
+
+// MatchHighlightsPage est la réponse de GET .../matches/{match_id}/highlights : les temps forts du joueur de la page
+// et de ses amis, dans l'ordre du rejeu. Un joueur du film qui n'est ni l'un ni l'autre n'y figure pas.
 type MatchHighlightsPage struct {
 	MatchID string `json:"match_id"`
 	// ClockKnown : le chrono du match est lu (les champs `*_match_ms` des moments sont servis).
@@ -83,7 +109,8 @@ const (
 // Le périmètre se dit comme à l'Explorer : `filters` (période, sessions, modes et cartes de la cascade ; le même
 // objet, complet quand il est présent) et les sessions solo choisies. Tout le corps est facultatif : `{}` liste les
 // temps forts du joueur actif sur tout son historique. Les moments listés sont ceux du joueur actif (celui du chemin) et des coéquipiers
-// nommés dans `teammate_xuids` ; la liste vide ne garde que le joueur actif.
+// nommés dans `teammate_xuids` qui sont ses amis ; un coéquipier qui n'est pas un ami n'est pas listé, et la liste vide ne
+// garde que le joueur actif.
 type HighlightsScopeQuery struct {
 	Filters                 FilterContextInput `json:"filters,omitempty"`
 	PickedSoloSessionLabels []string           `json:"picked_solo_session_labels,omitempty"`
