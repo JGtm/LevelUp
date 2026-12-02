@@ -31,7 +31,7 @@ import type { ReplayFrameView } from './replayFrameTypes'
 
 const FULL_BAR_SLOTS: ReplayCanvasSlots = {
   transport: (commands) => <ReplayTransport {...commands} />,
-  blockOverlays: ({ zoom, locale }) => <ReplayZoomControl zoom={zoom} locale={locale} />,
+  blockOverlays: ({ zoom, locale, zoomControlShown }) => zoomControlShown && <ReplayZoomControl zoom={zoom} locale={locale} />,
 }
 
 const COMPACT_BAR_SLOTS: ReplayCanvasSlots = {

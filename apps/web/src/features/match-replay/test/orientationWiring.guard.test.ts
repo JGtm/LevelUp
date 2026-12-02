@@ -61,7 +61,7 @@ describe('garde-rail : orientation câblée dans le canvas, aucun plan des murs 
   })
 
   it('la boîte de la toile ne s’anime qu’au repli d’une zone : la transition de hauteur suit `refitting`, jamais un état permanent', () => {
-    expect(canvas()).toMatch(/const \{ width, freeHeight, refitting \} = useReplayViewport\(/)
+    expect(canvas()).toMatch(/const \{ width, freeHeight, roomHeight, refitting \} = useReplayViewport\(/)
     expect(canvas()).toContain('transition: refitting ?')
   })
 

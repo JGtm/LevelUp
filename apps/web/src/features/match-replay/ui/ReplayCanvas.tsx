@@ -100,6 +100,8 @@ import type { ReplayFullscreen } from '../hooks/useReplayFullscreen'
 import type { ReplayFrameControl } from '../hooks/useReplayFrame'
 import { useReplayWheelZoom } from '../hooks/useReplayWheelZoom'
 import { useMinimapFraming } from '../hooks/useMinimapFraming'
+import { fitStageBox } from '../model/stageBox'
+import { overlaysOfView } from '../model/viewOverlays'
 import { useReplayDrag } from '../hooks/useReplayDrag'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useReplayPlayerFocus } from '../hooks/useReplayPlayerFocus'
@@ -265,6 +267,9 @@ export function ReplayCanvas({
   const feedKills = useMemo(() => killsOfFeed(feedEntries), [feedEntries])
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  // LA BOÎTE DONT ON RÈGLE LA HAUTEUR (la toile en 2D, la scène en 3D) : le viewport en déduit le chrome. Jamais la toile
+  // elle-même, qui devient la mini-carte, sortie du flux, quand la scène est à l'écran.
+  const boxRef = useRef<HTMLDivElement>(null)
   // LA CELLULE DE DESSIN : la boucle l'avance a la cadence de l'ecran et les calques
   // survolables la lisent sans rendu. C'est la SOURCE de la position ; ce que la page qui
   // entoure le canvas en voit passe par `playbackStore.publish` (cf. model/playbackStore).
@@ -273,7 +278,7 @@ export function ReplayCanvas({
   const { clockRef, tick: clockTick } = useReplayClock({ doc, playWindow, publish: playbackStore.publish })
 
   // CE QUE L'ÉCRAN OFFRE (useReplayViewport) ; ce que la carte en retient, c'est useReplayView.
-  const { width, freeHeight, refitting } = useReplayViewport(containerRef, canvasRef)
+  const { width, freeHeight, roomHeight, refitting } = useReplayViewport(containerRef, boxRef)
   // L'OBJET DE RÉGLAGES RESTE ENTIER (2026-08-28) : le panneau de la vue en consomme la quasi-totalité ;
   // le dessin ne lit que les valeurs — d'où cette destructuration-là (cf. useReplayViewMenu).
   const settings = useReplaySettings()
@@ -365,6 +370,11 @@ export function ReplayCanvas({
   const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
     doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop, minimap,
   })
+  // LA BOÎTE À L'ÉCRAN : la scène 3D la prend entière au 16:9 (`fitStageBox`, sans la forme de la carte ni le plafond de la 2D) ;
+  // la toile 2D, réduite en mini-carte, garde sa taille de dessin (`screen`, `renderWidth`).
+  const box = layer3d.minimap ? fitStageBox(width, roomHeight) : screen
+  // LES CADRES DE LA CARTE 2D (commande de zoom, probabilité de réapparition) : absents quand la scène 3D est à l'écran.
+  const overlays = overlaysOfView(layer3d.minimap)
   // LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE : le fond de base (rendu ou plan) devient le relief teinté,
   // ou reste posé, modulé par la coupe. Ni les bornes ni l'orientation n'en dépendent ; la coupe ne masque aucun joueur.
   const relief = useReplayRelief({
@@ -477,7 +487,7 @@ export function ReplayCanvas({
   })
   // LA PROBABILITÉ DE RÉAPPARITION d'un joueur mort : chargée dès que la carte a des zones (la réponse décide de l'interrupteur), teinte sous les pions et repères au-dessus.
   const respawnForecast = useReplayRespawnForecast({
-    doc, view: canvasView, enabled: settings.showRespawnForecast, draw: settings.respawnForecastDraw, playerSlug, matchId, locale, callouts: calloutZones,
+    doc, view: canvasView, enabled: settings.showRespawnForecast && overlays.respawnForecast, draw: settings.respawnForecastDraw, playerSlug, matchId, locale, callouts: calloutZones,
     clipMask: usePlanClipMask(planDuFond), // la teinte est rognée au plan, comme les zones nommées
     identity: { colorOfXuid, nameOfXuid }, ink: { scrim, onScrim, labelStroke, neutral: neutralInk, plate: bubbleInk }, shownAuthor: focusShown?.author,
   })
@@ -638,7 +648,7 @@ export function ReplayCanvas({
 
   const commands = useReplayTransportCommands({
     playback, settings, clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow,
-    planFeedShown,
+    planFeedShown, zoomControlShown: overlays.zoomControl,
   })
   // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
   const placement = barPlacement(frameControl.frame)
@@ -648,7 +658,7 @@ export function ReplayCanvas({
     <ReplayCanvasBlock containerRef={containerRef} placement={placement} transport={transport(commands)}>
       {/* QUATRE CALQUES SURVOLABLES SUR UNE SEULE BALISE (poses, emplacements d'arme, drapeaux, armes au sol) :
           chacun rejoue le survol sur SA donnée, le canvas passe le geste. */}
-      <div className="relative mx-auto" style={{ width: screen.width || '100%', height: layer3d.minimap ? screen.height : undefined }}>
+      <div ref={boxRef} className="relative mx-auto" style={{ width: box.width || '100%', height: layer3d.minimap ? box.height : undefined }}>
         <canvas
           ref={canvasRef}
           className={layer3d.minimap ? MINIMAP_CLASS : 'block'}

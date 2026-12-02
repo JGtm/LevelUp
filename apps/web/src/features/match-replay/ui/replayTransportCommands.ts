@@ -63,6 +63,8 @@ export interface ReplaySlotCommands extends ReplayTransportCommands {
   cameraFollow: CameraFollow
   /** Le fil des éliminations est-il montré sur le plan ? Le cadre le pose ET l'option de la vue est allumée : la toile le décide. */
   planFeedShown: boolean
+  /** La commande de zoom flottante est-elle montrée ? Décidée par la vue (`model/viewOverlays`) : absente en vue 3D. */
+  zoomControlShown: boolean
 }
 
 /** Une fonction de rendu d'un emplacement de la toile : pure, sans hook, elle ne retient aucune commande. */
@@ -93,6 +95,7 @@ export interface ReplayTransportCommandSources {
   zoom: ReplayZoom
   cameraFollow: CameraFollow
   planFeedShown: boolean
+  zoomControlShown: boolean
 }
 
 /**
@@ -102,16 +105,16 @@ export interface ReplayTransportCommandSources {
 export function useReplayTransportCommands(s: ReplayTransportCommandSources): ReplaySlotCommands {
   const { playing, togglePlay, restart, seekBy } = s.playback
   const { autoPlay, toggleAutoPlay, speed, setSpeed } = s.settings
-  const { clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown } = s
+  const { clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown, zoomControlShown } = s
   return useMemo(
     () => ({
       playing, onTogglePlay: togglePlay, onRestart: restart, onSeekBy: seekBy, clockRef, timeline,
       autoPlay, onToggleAutoPlay: toggleAutoPlay, speed, onSetSpeed: setSpeed, sound, capture, locale, fullscreen, frameControl, zoom,
-      cameraFollow, planFeedShown,
+      cameraFollow, planFeedShown, zoomControlShown,
     }),
     [
       playing, togglePlay, restart, seekBy, clockRef, timeline,
-      autoPlay, toggleAutoPlay, speed, setSpeed, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown,
+      autoPlay, toggleAutoPlay, speed, setSpeed, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown, zoomControlShown,
     ],
   )
 }
