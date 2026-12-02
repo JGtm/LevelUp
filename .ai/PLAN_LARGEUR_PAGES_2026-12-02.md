@@ -162,6 +162,18 @@ sur les sections qu'il contredit.
   passages, 50 images/s (p95 50 ms) sur un troisième, machine chargée ; ancienne version, même fenêtre :
   1 467 × 1 260 px, 60 images/s. Pas de nouveau plafond sans mesure qui le justifie (pas de sur-correction) ;
   la fluidité du Rejeu sur grand écran entre dans les vérifications à l'écran du user.
+- **D-24 — Une seule marge pour les trois gabarits (pilote, 2026-12-02, après le lot D ; remplace D-22).** La
+  marge commune faisait perdre au briefing de la Recherche de joueur ses 8 colonnes sur le site à 1 366 px (8 → 4 :
+  boîte de 1 304 px sous le seuil de 1 256 px de sa grille). La règle de D-22 s'applique à tous les gabarits :
+  `max(0px, clamp(24px, 3.5cqi, 80px) - 40px)`, rien sous ~1 150 px de coquille, au plus 40 px (64 px de marge
+  totale de chaque côté à 2 560 px). Mesuré à 1 366 px : boîte de 1 336 px sur le site (1 320 avant), 1 111 px au
+  bureau (1 111 avant), aucune grille avec moins de colonnes, côtés du Rejeu et de la Tactique inchangés.
+- **D-25 — Pas de colonne gagnée au-delà de 1 080 px de boîte (pilote, 2026-12-02).** Les grilles de page sont
+  des rangées de deux, des bandes de tuiles déjà complètes ou des listes de longueur variable : aucune ne remplit
+  la condition de D-3 (colonnes en plus qui divisent le nombre d'éléments). Sur grand écran, les cartes
+  s'élargissent sans se multiplier ; la Synthèse garde ses rangées de deux graphes (la maquette en montrait trois).
+  Les rangées de deux graphes des Sessions décident chacune sur leur largeur (`auto-fit`, piste de 22 rem) au lieu
+  d'un conteneur local par moitié (pistes `grid-rows-subgrid`, non vérifiables sans navigateur).
 
 ## 4. Pistes, ordre et modèles
 
@@ -286,21 +298,29 @@ dégradé (non vérifiable sous jsdom).
 
 ### Lot D — Grilles des tableaux de bord (piste P3, après E)
 
-- [ ] D.1 Seuils de conteneur nommés, une seule source dans `globals.css`, choisis selon D-3.
-- [ ] D.2 Convertir les grilles de page des 88 fichiers relevés par
+- [x] D.1 Seuils de conteneur nommés, une seule source dans `globals.css`, choisis selon D-3.
+- [x] D.2 Convertir les grilles de page des 88 fichiers relevés par
   `grep -rlE "(sm|md|lg|xl|2xl):grid-cols-" apps/web/src --include=*.tsx` (hors tests), fichier par fichier ;
   les grilles qui ne dépendent pas de la page (contenu d'un dialogue, d'une infobulle) restent telles quelles,
   avec leur motif noté dans la liste d'avancement `.ai/annexes_largeur/grilles.md`.
-- [ ] D.3 Sessions : les deux moitiés décident sur leur propre largeur ; le mode compact ne change plus le
+- [x] D.3 Sessions : les deux moitiés décident sur leur propre largeur ; le mode compact ne change plus le
   contenu (D-18) ; retirer l'aide `compact` de
   `_chartSections.tsx` si les requêtes de conteneur la remplacent, avec son garde-rail
   `sessionShrink.guard.test.ts` réécrit pour la nouvelle règle (pas de code mort).
-- [ ] D.4 Garde-rail : compteur gelé des préfixes de fenêtre sur `grid-cols-` dans `features/`, qui ne peut que
+- [x] D.4 Garde-rail : compteur gelé des préfixes de fenêtre sur `grid-cols-` dans `features/`, qui ne peut que
   baisser.
-- [ ] D.5 Retirer les trois masquages selon la largeur de D-17 (l'information reste affichée à toute largeur).
+- [x] D.5 Retirer les trois masquages selon la largeur de D-17 (l'information reste affichée à toute largeur).
 
 Gate : `npx tsc -b`, `npm run lint`, `node ../../tools/lint-cross-feature-imports.mjs`, tests des dossiers touchés ;
 mesure du pilote : aucun nombre de colonnes inférieur au témoin avant, aux trois largeurs, bureau et site.
+**Passé le 2026-12-02** (25 commits, de `307f530e71` à `c52e63b12c`, liste dans `.ai/annexes_largeur/grilles.md`) :
+quatre seuils nommés (600, 720, 960, 1 080 px de boîte) ; 100 grilles converties dans 78 fichiers, 12 gardées sur
+la fenêtre avec motif (contenus de carte et de dialogue), compteur gelé à 12 ; D.3 : la comparaison des Sessions
+affiche le contenu de la pleine page (libellés, anneaux, cartes « Frags et usages » en comptes, tous les outils),
+variantes `compact` retirées avec leurs tests ; D.5 : rang, résultat, performance et mainmise de la barre repliée,
+« Perf » de la Synthèse et deux colonnes du classement visibles à toute largeur. Gates des agents verts (typecheck,
+eslint, couleurs, frontières, 3 154 tests sur les derniers dossiers touchés). Mesure du pilote : aucune grille avec
+moins de colonnes aux six configurations, après D-24 (une perte à 1 366 px sur le site, corrigée par D-24).
 
 ### Clôture
 
