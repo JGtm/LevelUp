@@ -330,6 +330,15 @@ const (
 	// rien d'autre de l'artefact. Ne pas l'élargir.
 	CapFilmSpawnForecast CapabilityKey = "film.spawn_forecast"
 
+	// CapFilmReplay3D — le titre sait fabriquer un REJEU 3D : la carte et les pièces du match se construisent
+	// depuis l installation locale du jeu (réglage « Rejeu 3D », bureau seulement), et la scène 3D se sert.
+	// Elle gouverne la préparation et le service des fichiers 3D, pas le rejeu 2D (`film.replay_artifact`).
+	//
+	// Halo Infinite : supported. Halo 5 : ABSENTE — format de film différent, aucune scène 3D.
+	//
+	// Clé FINE, même doctrine que les `film.*` ci-dessus : ne pas l élargir.
+	CapFilmReplay3D CapabilityKey = "film.replay_3d"
+
 	// CapMapForgeCallouts — le titre sait lire les ZONES NOMMÉES (callouts) d'une carte Forge
 	// dans la variante de la carte (`.mvar` de l'asset UGC), et les range au catalogue GÉNÉRÉ
 	// des zones (`reference/generated/map_callouts.json`, PathResolver.MapCalloutsOverlayPath).

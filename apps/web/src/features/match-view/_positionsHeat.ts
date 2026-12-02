@@ -9,7 +9,7 @@
  * Tactique) et son CALAGE monde↔pixels : la grille se pose donc sur la carte, à l'échelle du
  * jeu, et la question devient lisible — quels endroits du terrain ont été tenus.
  *
- * LE PAS EST LE RAYON D'ENGAGEMENT DU REJEU (`HEAT_SIGMA_M`, 2 m — cf. `POSITIONS_CELL_M`), et
+ * LE PAS EST LE RAYON D'ENGAGEMENT DU REJEU (`HEAT_SIGMA_WU`, 2 unités du jeu — cf. `POSITIONS_CELL_WU`), et
  * c'est un PLANCHER : sur une très grande carte il grandit pour que la grille reste sous son
  * plafond de cellules, exactement comme `cellSizeFor` côté rejeu. Une cellule jamais atteinte
  * reste VIDE — pas « froide » : personne n'y est passé, l'écran ne doit pas peindre un zéro
@@ -24,7 +24,7 @@
 import type { MatchPlayerPosition, ReplayMapBackgroundCalibration } from '@/lib/api/types'
 import {
   buildTacticalGrid,
-  HEAT_SIGMA_M,
+  HEAT_SIGMA_WU,
   mapFrame as mapFrameDuNoyau,
   type MapFrame,
   type TacticalCell,
@@ -34,7 +34,7 @@ import {
 export type { MapFrame }
 
 /**
- * Pas de grille visé, en mètres monde : le RAYON D'ENGAGEMENT du rejeu (`HEAT_SIGMA_M`).
+ * Pas de grille visé, en unités du jeu (coordonnées monde) : le RAYON D'ENGAGEMENT du rejeu (`HEAT_SIGMA_WU`).
  *
  * POURQUOI PAS LES 0,5 m DE LA CARTE DU REJEU. Là-bas, la cellule de 0,5 m n'est lisible que
  * parce qu'un lissage gaussien d'écart-type 2 m étale ensuite chaque dépôt sur son voisinage.
@@ -44,7 +44,7 @@ export type { MapFrame }
  * elle-même le rayon d'engagement, ce que le lissage faisait là-bas : même échelle de lecture,
  * sans inventer une présence entre deux mesures.
  */
-export const POSITIONS_CELL_M = HEAT_SIGMA_M
+export const POSITIONS_CELL_WU = HEAT_SIGMA_WU
 
 /** Plafond de cellules : au-delà, le pas grandit (mémoire et temps de tracé bornés). */
 const MAX_CELLS = 200_000
@@ -71,7 +71,7 @@ export function mapFrame(cal: ReplayMapBackgroundCalibration): MapFrame {
 export function positionsCellSize(frame: MapFrame): number {
   const w = Math.max(frame.widthM, 1)
   const h = Math.max(frame.heightM, 1)
-  return Math.max(POSITIONS_CELL_M, Math.sqrt((w * h) / MAX_CELLS))
+  return Math.max(POSITIONS_CELL_WU, Math.sqrt((w * h) / MAX_CELLS))
 }
 
 function quantile(sorted: number[], q: number): number {

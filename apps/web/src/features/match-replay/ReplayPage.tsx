@@ -23,6 +23,7 @@ import { replayLoadState, type ReplayLoadState } from '@/features/match-replay/m
 import { useReplayModel } from '@/features/match-replay/model/useReplayModel'
 import { baseImageVariant, resolveBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import { useBackgroundStyle } from '@/features/match-replay/settings/useBackgroundStyle'
+import { useOpenInDimension } from '@/features/match-replay/settings/useReplayDimension'
 import { buildMapBackgroundLayer, hasRelief } from '@/features/match-replay/hooks/mapBackgroundLayerLogic'
 import { useFeedZones } from '@/features/match-replay/hooks/useFeedZones'
 import { useReplayAntagonists } from '@/features/match-replay/hooks/useReplayAntagonists'
@@ -102,6 +103,7 @@ export function ReplayPage() {
   // LE LIEN TACTIQUE (`?t=&clock=`) : converti UNIQUEMENT quand le document est chargé — lui seul porte
   // l'origine du film. Avant ça `openAtFrame` reste `null` et le rejeu se comporte comme sans paramètre.
   const search = routeApi.useSearch()
+  useOpenInDimension(search.view)
   const { openAtFrame, showMissingOriginNotice } = useMemo(
     () => resolveTacticalOpenAtFrame(search, data),
     [search, data],
@@ -125,7 +127,7 @@ export function ReplayPage() {
   const [backgroundStyle] = useBackgroundStyle()
   const voulu = resolveBackgroundVariant(backgroundStyle, background?.planImage, { available: hasRelief(background), failed: false })
   const demandee = baseImageVariant(voulu, background?.planImage)
-  // La variante qui compte pour les murs est celle RÉELLEMENT chargée (repli sur le rendu si le plan échoue).
+  // La variante RÉELLEMENT chargée (repli sur le rendu si le plan échoue) dit quel fond de base le relief module.
   const { image: mapImage, variante } = useReplayMapImage(playerSlug, matchId, !!background, demandee)
   // L'IMAGE PLAN, SOURCE DU MASQUE DES ZONES NOMMÉES (`lib/replay/planMask`), chargée quel que soit le fond
   // affiché ; même clé de cache que le fond plan. Carte sans image plan, ou plan en échec : zones entières.

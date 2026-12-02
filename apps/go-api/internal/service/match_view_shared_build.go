@@ -87,12 +87,15 @@ func (s *MatchViewService) assembleMatchHeader(
 	applyMatchHeaderScoreTimeline(&header, meta, s.scoreTimelineKind)
 	// Présence de l'artefact de rejeu 2D : un os.Stat, jamais une lecture.
 	applyMatchHeaderReplay(ctx, &header, matchID, s.replaySvc)
+	applyMatchHeaderReplay3D(&header, matchID, s.replay3D)
 	// « Analyse du film en cours » : lit ReplayAvailable posé juste au-dessus.
 	s.applyHeaderAnalysisPending(ctx, &header)
 	// Mainmise du match pour l'équipe du joueur : absente = non mesurée.
 	s.applyHeaderLeadShare(ctx, &header)
 	// Catégorie custom du mode (taxonomie injectée) : la garde Fiesta du rejeu s'y corrèle.
 	applyMatchHeaderModeCategory(&header, meta, s.modeTaxonomy)
+	// Portée du radar du mode joué (mètres) : la mini-carte du rejeu 3D s'y cadre ; absente = carte entière.
+	applyMatchHeaderRadarRange(&header, meta, s.emprise.radarRange)
 	return header, outcomes
 }
 

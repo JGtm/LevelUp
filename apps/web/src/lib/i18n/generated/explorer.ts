@@ -101,6 +101,7 @@ export const explorerManifest = {
   "explorer.filters.replay_all": { fr: "Rejeu : tous", en: "Replay: all" },
   "explorer.filters.replay_aria": { fr: "Filtrer par présence de rejeu 2D", en: "Filter by 2D replay availability" },
   "explorer.filters.replay_with": { fr: "Avec rejeu", en: "With replay" },
+  "explorer.filters.replay_with_3d": { fr: "Avec rejeu 3D", en: "With 3D replay" },
   "explorer.filters.replay_without": { fr: "Sans rejeu", en: "Without replay" },
   "explorer.filters.reset": { fr: "Réinitialiser les filtres", en: "Reset filters" },
   "explorer.filters.selected_count": { fr: "{n} sél.", en: "{n} sel." },

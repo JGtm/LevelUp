@@ -46,6 +46,8 @@ export const DEPLOYMENT_CAPABILITY_DEFAULTS = {
   can_reveal_files_in_explorer: false,
   can_trash_media_sources: false,
   can_pick_folder: false,
+  can_use_game_install: false,
+  can_view_replay_3d: false,
 } as const satisfies Partial<CapabilityMap>
 
 /** Clé d'une capacité de profil de déploiement (booléen de `capabilities`). */

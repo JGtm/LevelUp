@@ -17,7 +17,6 @@ import (
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/i18n"
-	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/mapgroups"
 )
 
@@ -320,7 +319,7 @@ func filterByMatchIDsWhitelist(rows []domain.MatchHistoryRawRow, ids []string) [
 // requête par l'appelant (nil = présence non résolue → le filtre replay_scope « avec
 // rejeu » ne garde rien).
 func applyExplorerMatchFilters(
-	rows []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays port.ReplayAvailability,
+	rows []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays *replayPresence,
 ) []domain.MatchHistoryRawRow {
 	rows = filterByMatchIDsWhitelist(rows, req.MatchIDs)
 	rows = filterByExplorerDateRange(rows, req.MatchStartDate, req.MatchEndDate)

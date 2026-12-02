@@ -7,6 +7,7 @@ package mapcatalog
 // et l'echec d'ECRITURE.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -79,7 +80,7 @@ func TestAddOverlayEntryRefuseUneCleExistante(t *testing.T) {
 	neuve.ObjectsN = 999
 	neuve.Pads = []replay.MapWeaponPadSpot{mcSocle(42, "0x6253CFC0", "rack")}
 
-	err = AddOverlayEntry(chemin, "halo_infinite", "deja", neuve)
+	err = AddOverlayEntry(context.Background(), chemin, "halo_infinite", "deja", neuve)
 	if !errors.Is(err, ErrEntryExists) {
 		t.Fatalf("AddOverlayEntry sur une cle existante = %v, attendu ErrEntryExists", err)
 	}
@@ -96,7 +97,7 @@ func TestAddOverlayEntryRefuseUneCleExistante(t *testing.T) {
 // TestAddOverlayEntryAjouteUneCleNeuve — le pendant : la fonction fait bien son travail.
 func TestAddOverlayEntryAjouteUneCleNeuve(t *testing.T) {
 	chemin := mcOverlay(t, t.TempDir(), "deja")
-	if err := AddOverlayEntry(chemin, "halo_infinite", "neuve", mcEntree("neuve")); err != nil {
+	if err := AddOverlayEntry(context.Background(), chemin, "halo_infinite", "neuve", mcEntree("neuve")); err != nil {
 		t.Fatalf("AddOverlayEntry sur une cle neuve = %v, attendu nil", err)
 	}
 	cat, err := replay.LoadMapWeaponPads(chemin)
@@ -122,7 +123,7 @@ func TestAddOverlayEntryAjouteUneCleNeuve(t *testing.T) {
 // a rattrape : le creer ne perd rien, et le refuser bloquerait le tout premier rattrapage.
 func TestAddOverlayEntryCreeLOverlayAbsent(t *testing.T) {
 	absent := filepath.Join(t.TempDir(), "generated", "map_weapon_pads.json")
-	if err := AddOverlayEntry(absent, "halo_infinite", "neuve", mcEntree("neuve")); err != nil {
+	if err := AddOverlayEntry(context.Background(), absent, "halo_infinite", "neuve", mcEntree("neuve")); err != nil {
 		t.Fatalf("AddOverlayEntry sur un overlay absent = %v, attendu nil (premier rattrapage)", err)
 	}
 	cat, err := replay.LoadMapWeaponPads(absent)
@@ -148,7 +149,7 @@ func TestAddOverlayEntryEchoueSurOverlayCorrompu(t *testing.T) {
 	if err := os.WriteFile(corrompu, []byte("{ pas du json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := AddOverlayEntry(corrompu, "halo_infinite", "x", mcEntree("x")); err == nil {
+	if err := AddOverlayEntry(context.Background(), corrompu, "halo_infinite", "x", mcEntree("x")); err == nil {
 		t.Error("AddOverlayEntry sur un overlay corrompu doit ECHOUER")
 	}
 	blob, err := os.ReadFile(corrompu)
@@ -179,7 +180,7 @@ func TestAddOverlayEntryNeTouchePasLeCatalogueVersionne(t *testing.T) {
 	}
 
 	overlay := filepath.Join(dir, "generated", "map_weapon_pads.json")
-	if err := AddOverlayEntry(overlay, "halo_infinite", "carte_rattrapee", mcEntree("carte_rattrapee")); err != nil {
+	if err := AddOverlayEntry(context.Background(), overlay, "halo_infinite", "carte_rattrapee", mcEntree("carte_rattrapee")); err != nil {
 		t.Fatalf("AddOverlayEntry = %v", err)
 	}
 
@@ -348,7 +349,7 @@ func TestAddOverlayEntryConcurrentNePerdPasDEntree(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			id := "carte" + strconv.Itoa(i)
-			if err := AddOverlayEntry(chemin, "halo_infinite", id, mcEntree(id)); err != nil {
+			if err := AddOverlayEntry(context.Background(), chemin, "halo_infinite", id, mcEntree(id)); err != nil {
 				t.Errorf("AddOverlayEntry(%s) = %v", id, err)
 			}
 		}(i)

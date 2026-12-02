@@ -94,7 +94,7 @@ describe('useReplayMapImage — variante', () => {
     )
   })
 
-  it('l’image plan qui ne se charge pas : le rendu est servi, et la variante dite est le rendu (les murs reviennent)', async () => {
+  it('l’image plan qui ne se charge pas : le rendu est servi, et la variante dite est le rendu', async () => {
     getBlob.mockImplementation((path: string) =>
       path === PLAN ? Promise.reject(new Error('404')) : Promise.resolve(new Blob(['x'])),
     )

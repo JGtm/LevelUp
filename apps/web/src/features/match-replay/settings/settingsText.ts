@@ -13,8 +13,8 @@ import type { ReplayText } from '../i18n/i18nContract'
 import { normalizeTurns, turnsToDegrees } from '@/lib/replay/orientation'
 
 import type { ReliefText } from '../i18n/relief.i18n'
-import type { ChatterFrequency } from '../model/chatterLines'
 import { nearestChip } from '@/lib/replay/reliefViewLogic'
+import type { Reason, SettingsContext } from './settingsAvailability'
 import type { SettingId } from './settingsTable'
 import type { ReplayFloorControls } from './viewPanelModel'
 
@@ -37,7 +37,7 @@ const TEXTS: Readonly<Record<SettingId, (t: ReplayText) => SettingText>> = {
   aim: (t) => entry(t.layerAim, t.layerAimHint),
   trail: (t) => entry(t.layerTrail, t.layerTrailHint),
   colors: (t) => entry(t.markerColorsTitle, t.settings.colorsHint),
-  shotFx: (t) => entry(t.layerShotFx, `${t.layerShotFxHint} ${t.layerShotFxCoverage}`),
+  shotFx: (t) => entry(t.layerShotFx, t.layerShotFxHint),
   killFx: (t) => entry(t.layerKillFx, t.layerKillFxHint),
   spawns: (t) => entry(t.lives.layerSpawns, t.lives.layerSpawnsHint),
   deaths: (t) => entry(t.lives.layerDeaths, t.lives.layerDeathsHint),
@@ -63,29 +63,25 @@ const TEXTS: Readonly<Record<SettingId, (t: ReplayText) => SettingText>> = {
   vehicles: (t) => entry(t.layerVehicles, t.layerVehiclesHint),
   placements: (t) => entry(t.layerPlacements, t.layerPlacementsHint),
   placeDropped: (t) => entry(t.layerPlacementsDropped, t.layerPlacementsDroppedHint),
-  placeUnnamed: (t) => entry(t.layerPlacementsUnnamed, t.layerPlacementsUnnamedHint),
   objectives: (t) => entry(t.layerModeObjectives, t.layerModeObjectivesHint),
   flags: (t) => entry(t.layerFlagCarries, t.layerFlagCarriesHint),
   vip: (t) => entry(t.layerVipCrown, t.layerVipCrownHint),
   skull: (t) => entry(t.layerSkullCarrier, t.layerSkullCarrierHint),
   bomb: (t) => entry(t.layerBombCarrier, t.layerBombCarrierHint),
-  feedFilter: (t) => entry(t.settings.feedFilterLabel),
   planFeed: (t) => entry(t.frames.planFeed, t.frames.planFeedHint),
   chatterFeed: (t) => entry(t.chatter.layerFeed, t.chatter.layerFeedHint),
-  famEnemy: (t) => entry(t.chatter.family.enemy, t.chatter.familyHint),
-  famShields: (t) => entry(t.chatter.family.shields, t.chatter.familyHint),
-  famSquadDown: (t) => entry(t.chatter.family.squadDown, t.chatter.familyHint),
-  famPraise: (t) => entry(t.chatter.family.praise, t.chatter.familyHint),
-  famOther: (t) => entry(t.chatter.family.other, t.chatter.familyHint),
-  chatterFreq: (t) => entry(t.chatter.frequencyLabel, t.chatter.frequencyHint),
   sound: (t) => entry(t.sound, t.soundHint),
-  volume: (t) => entry(t.settings.volumeLabel, t.soundVolume),
   catWeapon: (t) => entry(t.soundCategory.weapon),
   catGrenade: (t) => entry(t.soundCategory.grenade),
   catMelee: (t) => entry(t.soundCategory.melee),
   catEquip: (t) => entry(t.soundCategory.equipment),
   chatterVoice: (t) => entry(t.chatter.layerVoice, t.chatter.layerVoiceHint),
-  thinBar: (t) => entry(t.frames.thinBar, t.frames.thinBarHint),
+  feedKills: (t) => entry(t.feedFilterLabel.kills),
+  feedObjectives: (t) => entry(t.feedFilterLabel.objectives),
+  feedPickups: (t) => entry(t.feedFilterLabel.pickups),
+  feedVehicles: (t) => entry(t.feedFilterLabel.vehicles),
+  feedMedals: (t) => entry(t.feedFilterLabel.medals),
+  feedAssists: (t) => entry(t.feedFilterLabel.assists),
 }
 
 /** Un libellé d'option par option de chaque choix, et son infobulle quand le dictionnaire en porte une. */
@@ -97,8 +93,7 @@ export function choiceText(locale: ReplayLocale, id: SettingId, option: string, 
     case 'bg': {
       if (option === 'plan') return entry(t.layerBackgroundPlan, t.layerBackgroundPlanHint)
       if (option === 'rendu') return entry(t.layerBackgroundRender, t.layerBackgroundRenderHint)
-      const mesh = meshPercent === null ? '' : ` ${t.relief.backgroundMeshFmt(meshPercent)}`
-      return entry(t.relief.background, `${t.relief.backgroundHint}${mesh}`)
+      return entry(t.relief.background, meshPercent === null ? t.relief.backgroundHint : t.relief.backgroundMeshFmt(meshPercent))
     }
     case 'orientation':
       return option === 'auto'
@@ -114,18 +109,25 @@ export function choiceText(locale: ReplayLocale, id: SettingId, option: string, 
       return entry(t.lives.when[option as 'all' | 'sofar'], t.lives.whenHint[option as 'all' | 'sofar'])
     case 'forecastDraw':
       return entry(t.respawnForecast.draw[option as 'both' | 'zones' | 'points'], t.respawnForecast.drawHint[option as 'both' | 'zones' | 'points'])
-    case 'chatterFreq':
-      return entry(t.chatter.frequency[option as ChatterFrequency], t.chatter.frequencyOptionHint[option as ChatterFrequency])
     default:
       return entry(option)
   }
 }
 
-/** La note sous « Étage de la fiche ouverte » : l'explication du grisé, ou le rang suivi ; rien sinon. */
+/** La note sous « Étage de la fiche ouverte » : le rang suivi quand le suivi est allumé ; rien sinon. */
 export function followNote(t: ReliefText, floor: ReplayFloorControls): string | null {
-  if (!floor.follow.available) return t.floorFollowNone
+  if (!floor.follow.available) return null
   const { state, cut } = floor
   if (!floor.follow.on || state.state !== 'ready' || cut === null) return null
   const named = nearestChip(state.chips, cut)
   return named ? t.floorFollowOnFmt(t.floorRankFmt(named.rank)) : null
+}
+
+/** La phrase qui dit pourquoi un réglage est grisé : une phrase courte, au survol et au focus de sa ligne. */
+export function reasonText(locale: ReplayLocale, reason: Reason, ctx: SettingsContext): string {
+  const r = REPLAY_TEXT[locale].settings.reasons
+  if (reason.code === 'parent') return r.parentFmt(reason.parent ? settingText(locale, reason.parent).label : '')
+  // Le serveur dit lui-même pourquoi la probabilité n'est pas servie : sa phrase vaut mieux qu'une cause générale.
+  if (reason.code === 'forecast') return ctx.film.respawnForecastRefusal ?? r.forecast
+  return r[reason.code]
 }

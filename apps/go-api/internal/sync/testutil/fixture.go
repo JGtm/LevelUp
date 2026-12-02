@@ -48,7 +48,6 @@ func NewInMemoryShared(t *testing.T) *sql.DB {
 			is_ranked BOOLEAN DEFAULT FALSE,
 			is_firefight BOOLEAN DEFAULT FALSE,
 			duration_seconds INTEGER,
-			playable_duration_seconds INTEGER,
 			real_start_time TIMESTAMP,
 			real_start_source VARCHAR,
 			-- INTEGER : meme type que la DDL de production (cf. schema.go). Une fixture

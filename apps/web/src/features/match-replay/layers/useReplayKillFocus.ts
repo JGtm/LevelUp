@@ -13,19 +13,20 @@
  *    (`performance.now`), mesuré depuis le jeton du clic, et une boucle d'images d'écran ne
  *    demande de repeindre que PENDANT l'animation — elle s'arrête d'elle-même à `FOCUS_MOTION_MS`.
  *    `prefers-reduced-motion` : pas de boucle, les poses d'arrivée tout de suite.
- *  - L'ICÔNE DE L'ARME, chargée et teintée à l'encre d'étiquette (`loadedImage`, `tintedIconCanvas`),
+ *  - L'ICÔNE DE L'ARME, chargée et teintée à l'encre du texte des plaques (`loadedImage`, `tintedIconCanvas`),
  *    comme les vignettes des autres calques : le repeint passe par `redraw`, jamais par un rendu.
- *  - LE NOM DU PION : l'étiquette le REMPLACE. `nameHiddenAtSlot` dit au calque des joueurs quels
+ *  - LES ACTEURS À PLACER : `source` donne à la mise en page commune des écrits (`writingBoard`) les acteurs que la carte
+ *    montre ; les plaques et les équerres se dessinent ensuite à la place qu'elle leur a trouvée.
+ *  - LE NOM DU PION : la plaque le REMPLACE. `nameHiddenAtSlot` dit au calque des joueurs quels
  *    slots ne portent plus leur nom pendant la mise en valeur.
  *  - LE NETTOYAGE : un autre document (autre match) ou le démontage efface la mise en valeur.
  *
  * Deux calques, une seule résolution : le voile et les équerres (`mise-en-valeur`), puis les
- * étiquettes (`etiquettes-mise-en-valeur`), dans l'ordre de `replayCompose`.
+ * plaques de nom (`etiquettes-mise-en-valeur`), dans l'ordre de `replayCompose`.
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
-import { isAliveAt } from '../../../lib/replay/replayLogic'
 import { useCarrierPosAt } from '../model/carrierPosition'
 import {
   hiddenNameSlots,
@@ -33,21 +34,23 @@ import {
   type KillFocusResolvers,
 } from '../model/killFocusLogic'
 import { FOCUS_MOTION_MS } from '../model/killFocusMotion'
-import { buildLivesByXuid } from '../model/livesPosition'
+import { buildLivesByXuid, slotOfXuidAt } from '../model/livesPosition'
 import { usePlaybackFocus, type PlaybackStore } from '../model/playbackStore'
 import type { CanvasView } from '../model/replayView'
-import { drawKillFocusLabels, drawKillFocusVeil, type KillFocusInk } from './killFocusLayer'
+import { drawKillFocusPlates, drawKillFocusVeil, focusSource, type KillFocusInk } from './killFocusLayer'
 import { withLoadedImage } from './loadedImage'
 import type { NamedLayerPainter } from './replayCompose'
 import { tintedIconCanvas } from './replayDraw'
+import { writingsOf, type FocusSource } from './writingBoard'
+import type { PlateInk } from './writingPaint'
 
 export interface KillFocusOptions {
   doc: ReplayDocumentReady
   view: CanvasView
   store: PlaybackStore
-  /** Les encres : le voile (jeton `scrim`) et l'encre sombre des étiquettes (`labelStroke`). */
+  /** Les encres : le voile (jeton `scrim`) et celles des plaques (fond de la carte, texte, contour sombre). */
   scrimInk: string
-  labelInk: string
+  plateInk: PlateInk
   /** Les lectures de pion du canvas : fiche occupée, couleur et nom par joueur (`useSlotIdentity`). */
   seatedOfXuid: KillFocusResolvers['seated']
   colorOfXuid: KillFocusResolvers['colorOf']
@@ -62,14 +65,16 @@ export interface KillFocusOptions {
 export interface KillFocusLayers {
   veil: NamedLayerPainter<'mise-en-valeur'>
   labels: NamedLayerPainter<'etiquettes-mise-en-valeur'>
-  /** Vrai pour un slot dont l'étiquette pleine remplace le nom sous le pion. */
+  /** Vrai pour un slot dont la plaque remplace le nom sous le pion. */
   nameHiddenAtSlot: (slot: number) => boolean
+  /** Les acteurs de la mise en valeur que la carte montre, à placer avec les autres écrits ; `null` = aucune mise en valeur. */
+  source: (k: number) => FocusSource | null
 }
 
 export function useReplayKillFocus(o: KillFocusOptions): KillFocusLayers {
-  const { doc, view, store, scrimInk, labelInk, seatedOfXuid, colorOfXuid, nameOfXuid } = o
+  const { doc, view, store, scrimInk, plateInk, seatedOfXuid, colorOfXuid, nameOfXuid } = o
   const { reducedMotion, redraw, shownAtSlot } = o
-  const ink = useMemo<KillFocusInk>(() => ({ veil: scrimInk, label: labelInk }), [scrimInk, labelInk])
+  const ink = useMemo<KillFocusInk>(() => ({ veil: scrimInk, plate: plateInk }), [scrimInk, plateInk])
   const request = usePlaybackFocus(store)
   const posOf = useCarrierPosAt(doc)
   const lives = useMemo(() => buildLivesByXuid(doc.tracks), [doc.tracks])
@@ -81,7 +86,7 @@ export function useReplayKillFocus(o: KillFocusOptions): KillFocusLayers {
       seated: seatedOfXuid,
       colorOf: colorOfXuid,
       nameOf: nameOfXuid,
-      slotOf: (xuid, frame) => lives.get(xuid)?.find((life) => isAliveAt(life, frame))?.slot ?? null,
+      slotOf: slotOfXuidAt(lives),
       shownAtSlot,
     })
   }, [request, posOf, lives, seatedOfXuid, colorOfXuid, nameOfXuid, shownAtSlot])
@@ -110,7 +115,7 @@ export function useReplayKillFocus(o: KillFocusOptions): KillFocusLayers {
     [reducedMotion],
   )
 
-  // L'ICÔNE DE L'ARME DU TUEUR, teinte à l'encre d'étiquette (un masque) ou telle quelle (image finie).
+  // L'ICÔNE DE L'ARME DU TUEUR, teinte à l'encre du texte des plaques (un masque) ou telle quelle (image finie).
   const weaponUrl = resolved?.weapon.imageUrl ?? ''
   const weaponTinted = resolved?.weapon.tinted ?? false
   const iconRef = useRef<HTMLCanvasElement | HTMLImageElement | null>(null)
@@ -120,25 +125,28 @@ export function useReplayKillFocus(o: KillFocusOptions): KillFocusLayers {
     let stale = false
     withLoadedImage(weaponUrl, (im) => {
       if (stale) return
-      iconRef.current = weaponTinted ? tintedIconCanvas(im, ink.label) : im
+      iconRef.current = weaponTinted ? tintedIconCanvas(im, ink.plate.text) : im
       redraw()
     })
     return () => {
       stale = true
     }
-  }, [weaponUrl, weaponTinted, ink.label, redraw])
+  }, [weaponUrl, weaponTinted, ink.plate.text, redraw])
 
+  // LA PLACE DES ÉQUERRES ET DES PLAQUES est celle que la mise en page commune des écrits a trouvée à cette image : les deux
+  // peintres lisent la planche de la toile, sans rien recalculer.
+  const source = useCallback((k: number) => focusSource(resolved, view, k), [resolved, view])
   const veilPaint = useCallback(
     (ctx: CanvasRenderingContext2D, _frame: number, k: number) =>
-      drawKillFocusVeil(ctx, resolved, view, { k, elapsedMs: elapsed(), ink }),
-    [resolved, view, ink, elapsed],
+      drawKillFocusVeil(ctx, writingsOf(ctx).layout, { k, elapsedMs: elapsed(), ink, width: view.width, height: view.height }),
+    [view, ink, elapsed],
   )
   const labelsPaint = useCallback(
     (ctx: CanvasRenderingContext2D, _frame: number, k: number) =>
-      drawKillFocusLabels(ctx, resolved, view, {
-        k, elapsedMs: elapsed(), ink, weaponIcon: iconRef.current,
+      drawKillFocusPlates(ctx, writingsOf(ctx).layout, {
+        k, elapsedMs: elapsed(), ink, width: view.width, height: view.height, weaponIcon: iconRef.current,
       }),
-    [resolved, view, ink, elapsed],
+    [view, ink, elapsed],
   )
   const hidden = useMemo(() => hiddenNameSlots(resolved), [resolved])
   const nameHiddenAtSlot = useCallback((slot: number) => hidden.has(slot), [hidden])
@@ -148,7 +156,8 @@ export function useReplayKillFocus(o: KillFocusOptions): KillFocusLayers {
       veil: { id: 'mise-en-valeur' as const, paint: veilPaint },
       labels: { id: 'etiquettes-mise-en-valeur' as const, paint: labelsPaint },
       nameHiddenAtSlot,
+      source,
     }),
-    [veilPaint, labelsPaint, nameHiddenAtSlot],
+    [veilPaint, labelsPaint, nameHiddenAtSlot, source],
   )
 }

@@ -260,6 +260,9 @@ var canonicalOrder = []string{
 	"shared_registry_drop_integrity_columns_v1", // shared
 	// steps_shared_registry_kickoff_source.go trie juste après steps_shared_registry_integrity_columns.go.
 	"shared_registry_real_start_source_v1", // shared (source du coup d'envoi à côté de sa valeur, ADR 0050)
+	// Retire t0_quality, film_match_start_ms et playable_duration_seconds, sans lecteur ni écrivain (ADR 0050) : APRÈS
+	// real_start_source, qui lit t0_quality pour amorcer la source. Cf. steps_shared_registry_retrait_coup_d_envoi.go.
+	"shared_registry_drop_kickoff_dead_columns_v1", // shared
 	// Après add_highlight_events_autoincrement et drop_highlight_events_gamertag (la table a sa forme finale). Title-owned Halo Infinite.
 	"shared_highlight_events_dedupe_v1", // shared (2026-11-24 : lignes de highlight_events écrites deux fois, swap sans DELETE)
 	// Phase 1.5 b27 (reorder escaladé) : skill_v2 (créateur de lusr_hyperparams_v2)
@@ -357,9 +360,12 @@ var canonicalOrder = []string{
 	// (shared_weapon_kills_v3, present sur la branche precision, n'est PAS repris : la voie v3
 	// est morte sur feat/v75 — 9b8c52622, l'arme du kill vient de la source de degat.)
 	"shared_match_weapon_hit_distance_v1", // shared (distances des touches par arme, append-only + vue _latest)
-	"shared_match_weapon_shots_v1",        // shared (J4 : ventilation des tirs par arme, append-only + vue _latest)
-	"add_team_rounds_to_match_registry",   // shared (manches gagnées par camp — le score en points ne dit pas le résultat sur un mode à manches)
-	"refresh_views_after_team_rounds",     // shared (v_match_full fige son SELECT * à sa création : la recréer pour qu'elle expose les manches)
+	// Retire la table, sa vue et sa séquence (table vide, sans écrivain ni lecteur ; une table non vide est gardée) :
+	// APRÈS leur création. Cf. steps_shared_weapon_hit_distance_retrait.go.
+	"shared_drop_match_weapon_hit_distance_v1", // shared
+	"shared_match_weapon_shots_v1",             // shared (J4 : ventilation des tirs par arme, append-only + vue _latest)
+	"add_team_rounds_to_match_registry",        // shared (manches gagnées par camp — le score en points ne dit pas le résultat sur un mode à manches)
+	"refresh_views_after_team_rounds",          // shared (v_match_full fige son SELECT * à sa création : la recréer pour qu'elle expose les manches)
 	// S2 — DERNIERS de l'ordre A DESSEIN : ils réparent le DEFAULT de `written_at` sur
 	// les tables déjà créées, donc ils doivent suivre TOUTE création de table.
 	"written_at_default_utc_shared",        // shared

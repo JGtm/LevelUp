@@ -437,3 +437,20 @@ var (
 func stripComments(src string) string {
 	return reCommentaireLigne.ReplaceAllString(reCommentaireBloc.ReplaceAllString(src, ""), "")
 }
+
+// TestCompaction_TableVideDejaCompacte : une table sans aucune ligne est déjà compacte (rien à retirer, rien
+// d'échangé). Le registre n'en porte plus qui reste vide : la table et sa vue sont fictives, créées ici seulement.
+func TestCompaction_TableVideDejaCompacte(t *testing.T) {
+	db := openTmpDB(t)
+	mustExec(t, db, `CREATE TABLE table_factice_vide (id BIGINT PRIMARY KEY, match_id VARCHAR NOT NULL,
+		decode_pass VARCHAR NOT NULL, written_at TIMESTAMP NOT NULL)`)
+	c := dernierePasse("table_factice_vide", "decode_pass")
+	mustExec(t, db, `CREATE VIEW table_factice_vide_latest AS SELECT * FROM table_factice_vide `+c.keep)
+	r, err := compacterTable(context.Background(), db, c, false)
+	if err != nil {
+		t.Fatalf("compacterTable: %v", err)
+	}
+	if r.Status != CompactionDejaCompacte || r.Raw != 0 || r.Kept != 0 || r.After != 0 {
+		t.Fatalf("rapport = %+v, attendu deja-compacte sur 0 ligne", r)
+	}
+}

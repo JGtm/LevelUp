@@ -1,0 +1,166 @@
+/**
+ * useReplay3dLayer — LA COUCHE 3D DU CANEVAS : tout ce que le canevas du rejeu a besoin de savoir pour offrir la vue
+ * 3D à la place de sa toile, sans en porter la logique.
+ *
+ * Il tient le choix 2D / 3D (`useReplayDimension`), la préparation du match (`useReplay3dPreparation`), la caméra
+ * de la scène (première personne, troisième personne, libre, vue du dessus), et fabrique l'objet que la scène reçoit
+ * de la page (`SceneHost`) : le document du bureau EXACTEMENT comme le serveur le sert (la scène le prépare elle-même,
+ * l'hôte n'en copie rien), l'horloge de la page (`frameRef`), le joueur suivi, la langue, l'action déjà calculée pour la 2D
+ * (les tirs datés par ce document, `sceneActionOf`), et les listes « Seul », « Masquer » et « contour renforcé » (`scene3dHostLogic`).
+ *
+ * LA MINI-CARTE EST LA VUE 2D DE LEVELUP (D-34) : la toile 2D, réduite dans un coin de la vue 3D, sur la même
+ * horloge ; celle de la scène est éteinte (`minimap: false`). Elle ne se réduit que lorsque la scène est à l'écran ;
+ * pendant un bandeau, la toile 2D garde sa place et reste utilisable. Elle se centre sur le joueur que la scène suit
+ * (`followedXuid`) et ne montre que la portée de son radar (`model/minimapFrame`).
+ *
+ * L'EXPORT PREND LA SCÈNE (D-17) : `exportTarget` donne à l'export la source de la scène (image par image), sa caméra
+ * et son joueur suivi ; `null` en 2D et tant que la scène n'est pas à l'écran.
+ */
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
+
+import type { CameraMode3d, SceneHandle, SceneHost, SceneView3d } from '@jgtm/infinite-theater-3d-scene'
+
+import { scene3dServerBase } from '@/lib/api/scene3d'
+import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
+
+import type { Scene3dExportTarget } from '../export/export3dFrames'
+import type { ReplayLocale } from '../i18n/i18n'
+import type { CameraFollow } from '../model/cameraMenu'
+import type { HiddenPlayers, PlayerFocus } from '../model/playerPanelLogic'
+import type { ReplayWindowBounds } from '../model/replayWindow'
+import { setDimensionOpening, useDimensionOpening } from '../settings/dimensionOpening'
+import { useReplayDimension, type ReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
+import { sceneActionOf, type PageAction } from './scene3dAction'
+import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
+import type { SceneQuality, StageView } from './scene3dStageLogic'
+import { useReplay3dPreparation, type Replay3dCommands } from './useReplay3dPreparation'
+import type { HighBar } from './scene3dStageLogic'
+
+export interface Replay3dLayerInput {
+  playerSlug: string | undefined
+  matchId: string | undefined
+  frameRef: RefObject<number>
+  locale: ReplayLocale
+  /** L'action que la 2D a déjà calculée (`useScene3dAction`). */
+  action: PageAction
+  playWindow: ReplayWindowBounds | null
+  players: readonly ReplayPlayer[]
+  /** Le joueur regardé par la page (point de vue) ; `null` : celui de la page. */
+  viewpoint: string | null
+  cameraFollow: CameraFollow
+  playerFocus: PlayerFocus | null
+  hiddenPlayers: HiddenPlayers | null
+}
+
+/** Ce que le composant de la couche reçoit. */
+export interface Replay3dStageProps {
+  view: StageView
+  host: SceneHost | null
+  high: HighBar | null
+  commands: Replay3dCommands
+  camera: { mode: CameraMode3d; setMode: (mode: CameraMode3d) => void; top: boolean; toggleTop: () => void }
+  /** Le choix SD / HD : une HD prête s'affiche tant que l'utilisateur ne choisit pas SD. */
+  quality: { chosen: SceneQuality; choose: (quality: SceneQuality) => void; standardReady: boolean }
+  /** Le paquet de la scène n'a pas pu se charger : le bandeau le dit. */
+  loadFailed: boolean
+  onError: (error: unknown) => void
+  onHandle: (handle: SceneHandle | null) => void
+}
+
+export interface Replay3dLayer {
+  dimension: ReplayDimensionState
+  /** Les propriétés de la couche quand la vue 3D est choisie ; `null` en 2D. */
+  stage: Replay3dStageProps | null
+  /** La toile 2D se réduit en mini-carte : la scène est à l'écran. */
+  minimap: boolean
+  /** Le joueur que la scène suit (xuid), que la mini-carte cadre ; `null` = personne, ou un bot que la scène ne nomme pas. */
+  followedXuid: string | null
+  /** Ce que l'export prend à la scène ; `null` quand la scène n'est pas à l'écran (l'export reste celui de la 2D). */
+  exportTarget: Scene3dExportTarget | null
+}
+
+/**
+ * LA 3D NE S'OUVRE D'ELLE-MÊME QUE SUR UN MATCH QUI L'A : le choix 3D retenu ouvre la scène quand le rejeu 3D du match
+ * est prêt ; sinon la vue reste la 2D, et le segment le montre. Choisir 3D sur ce match (segment) ouvre la vue 3D même
+ * sans rejeu prêt, avec son bandeau (générer, file, échec) ; ce choix vaut pour ce match seulement, comme un lien
+ * `?view=3d`. Revenir en 2D depuis le bandeau ne change pas le choix retenu ; depuis une scène prête, il le remplace.
+ */
+function useEffectiveDimension(dimension: ReplayDimensionState, matchId: string, ready: boolean) {
+  const [chosenFor, setChosenFor] = useState<string | null>(null)
+  const linked = useDimensionOpening() === '3d'
+  const want3d = dimension.available && dimension.value === '3d' && (ready || linked || chosenFor === matchId)
+  const { onChange: change } = dimension
+  const onChange = useCallback(
+    (value: ReplayDimension) => {
+      setChosenFor(value === '3d' ? matchId : null)
+      if (value === '2d') setDimensionOpening(null)
+      if (value === '3d' || ready) change(value)
+    },
+    [matchId, ready, change],
+  )
+  const effective: ReplayDimensionState = { available: dimension.available, value: want3d ? '3d' : '2d', onChange }
+  return { dimension: effective, want3d }
+}
+
+export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
+  const { playerSlug = '', matchId = '', frameRef, locale, action, playWindow, players, viewpoint, cameraFollow, playerFocus, hiddenPlayers } = input
+  const chosen = useReplayDimension()
+  const prefers3d = chosen.available && chosen.value === '3d'
+  const prep = useReplay3dPreparation(playerSlug, matchId, prefers3d)
+  const ready = prep.state?.standard.state === 'ready' || prep.state?.high.state === 'ready'
+  const { dimension, want3d } = useEffectiveDimension(chosen, matchId, ready)
+  const [mode, setMode] = useState<CameraMode3d>('fp')
+  const [top, setTop] = useState(false)
+  const [chosenQuality, setChosenQuality] = useState<SceneQuality>('high')
+  const [loadFailed, setLoadFailed] = useState(false)
+  const handleRef = useRef<SceneHandle | null>(null)
+  const onHandle = useCallback((handle: SceneHandle | null) => {
+    handleRef.current = handle
+  }, [])
+  const onError = useCallback((error: unknown) => {
+    console.error('[replay-3d] la scène n’a pas pu se charger', error)
+    setLoadFailed(true)
+  }, [])
+  const exportSource = useCallback(() => handleRef.current?.exportSource() ?? null, [])
+  const toggleTop = useCallback(() => setTop((v) => !v), [])
+
+  const lists = useMemo(() => sceneListsOf(players, hiddenPlayers, playerFocus), [players, hiddenPlayers, playerFocus])
+  const followedXuid = followedXuidOf(cameraFollow, viewpoint, players)
+  const standardReady = prep.state?.standard.state === 'ready'
+  const highReady = prep.state?.high.state === 'ready'
+  const quality: SceneQuality = highReady && (chosenQuality === 'high' || !standardReady) ? 'high' : 'standard'
+  const view: SceneView3d = top ? 'top' : '3d'
+  const served = prep.document
+  const sceneAction = useMemo(() => (served ? sceneActionOf(action, served) : null), [action, served])
+  const host = useMemo<SceneHost | null>(
+    () =>
+      served && sceneAction
+        ? {
+            serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
+            cameraMode: mode, view, quality, locale, action: sceneAction, playWindow,
+            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: false,
+          }
+        : null,
+    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists],
+  )
+
+  const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view
+  const onScreen = want3d && stageView.kind === 'scene' && host !== null
+  const exportTarget = useMemo<Scene3dExportTarget | null>(
+    () => (onScreen ? { source: exportSource, camera: mode, pov: followedXuid } : null),
+    [onScreen, exportSource, mode, followedXuid],
+  )
+  if (!want3d) return { dimension, stage: null, minimap: false, followedXuid, exportTarget }
+  return {
+    dimension,
+    stage: {
+      view: stageView, host, high: prep.high, commands: prep.commands,
+      camera: { mode, setMode, top, toggleTop },
+      quality: { chosen: chosenQuality, choose: setChosenQuality, standardReady },
+      loadFailed, onError, onHandle,
+    },
+    minimap: onScreen,
+    followedXuid,
+    exportTarget,
+  }
+}

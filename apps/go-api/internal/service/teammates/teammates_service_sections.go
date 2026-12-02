@@ -101,6 +101,8 @@ func (s *TeammatesService) tableauxDeLaPopulation(
 		out.matchHistory = buildSquadMatchHistory(
 			p.rows, squadStatsToWinTotal(squadStats, p.groups), s.titleSlug,
 			s.replayAvailability(ctx), s.roundsDecide)
+		attachSquadReplay3D(out.matchHistory, s.replay3DScene())
+		attachSquadMapThumbs(out.matchHistory, p.rows, s.mapThumb)
 		attachSquadTotals(out.matchHistory, p.allies, p.playerXUID, p.selectedXUIDs)
 		stop()
 		stop = timing.FromContext(ctx).Section("session_timeline")

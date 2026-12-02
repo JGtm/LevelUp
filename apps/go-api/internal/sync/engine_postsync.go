@@ -109,7 +109,10 @@ func (e *SyncEngine) runConditionalPostSync(
 		// Convergence : même sans nouveau match, le sync n'a pas "fini" tant qu'il
 		// reste des matchs events/weapons incomplets (ex. matchs joués en escouade
 		// insérés par le watcher d'un teammate). Idempotent + borné.
-		backlog = needsScoreRefresh || hasConvergenceBacklog(ctx, playerDB, roDB, e.xuid)
+		// Une marque de rejeu des notes ou une révision de formule périmée compte aussi : sans elles le
+		// chemin léger sauterait l'étape 1.585, seule à rejouer les notes d'un joueur sans nouveau match.
+		backlog = needsScoreRefresh || hasConvergenceBacklog(ctx, playerDB, roDB, e.xuid) ||
+			hasPendingScoringReplay(ctx, roDB, e.xuid) || e.hasStaleScoringRevision(ctx, playerDB)
 		roRelease()
 	} else {
 		slog.WarnContext(ctx, "sync: pré-checks post-sync — lecture shared indisponible, chemin léger",
@@ -356,6 +359,10 @@ func (e *SyncEngine) runPostSyncPipeline(
 	// installé (VPS web : jamais). Cf. convergence.go.
 	films.runReplayArtifacts(ctx, insertedIDs)
 	clock.lap("replay_artifacts", 0)
+
+	// 1.585 notes rejouées quand un temps de jeu a changé depuis leur calcul (publication d'un rejeu, reprise
+	// des durées) : APRÈS 1.58, dont la publication pose la marque de ce cycle (cf. scoring_replay_pending.go).
+	clock.lap("scoring_replay", e.runPendingScoringReplay(ctx, playerDB, shared, &r))
 
 	// 1.6 Citations (après les films, cf. runCitations).
 	e.runCitations(ctx, playerDB, shared, &r)

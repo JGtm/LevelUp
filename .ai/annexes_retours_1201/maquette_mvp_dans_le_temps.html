@@ -1,0 +1,342 @@
+<title>MVP et LVP dans le temps</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* VOICE work : l'application elle-même, sombre d'abord
+   IDEA les cartes grises de LevelUp, une par page qui recevrait le rôle MVP / LVP
+   PICTURE pour chaque page, le graphe tel qu'il y serait posé
+   COLOUR jetons de l'app : vert MVP, rouge LVP, gris « aucun »
+   TYPE Inter + JetBrains Mono pour les nombres
+   LAYOUT une colonne de 1100 px, une section par page */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f8fb,#0a0a0a);--card:light-dark(#fdfdfe,#171717);--line:light-dark(#dfe3ea,#262626);
+  --fg:light-dark(#2b3140,#fafafa);--muted:light-dark(#6b7385,#a1a1a1);--accent:light-dark(#e6eaf3,#2a2a2a);
+  --info:light-dark(#1d8fbf,#3fb3db);--win:#10B981;--loss:#EF4444;--none:light-dark(#cfd5df,#3a3a3a);--sel:light-dark(#4f6ef7,#7c93ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,"Segoe UI",sans-serif;margin:0;overflow-x:clip;
+  padding-block:24px 56px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+main{max-width:1100px;margin-inline:auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:24px;font-weight:700;margin:0}
+h2{font-size:17px;font-weight:600;margin:18px 0 0}
+.note{color:var(--muted);font-size:13px;max-width:80ch;margin:0}
+.seg{align-self:flex-start;display:inline-flex;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px;flex-wrap:wrap}
+.seg button{font:500 12px Inter,sans-serif;color:var(--muted);background:none;border:0;border-radius:6px;padding:5px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.card>header{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:8px 12px;font-size:14px;font-weight:500;flex-wrap:wrap}
+.body{padding:12px}
+.i{display:inline-flex;width:15px;height:15px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font-size:10px;font-weight:700;align-items:center;justify-content:center;cursor:help}
+.legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;color:var(--muted);font-size:12px;padding:8px 12px;border-top:1px solid var(--line)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:7px 8px;text-align:right;white-space:nowrap;background:color-mix(in oklab,var(--accent) 45%,transparent);border-bottom:1px solid var(--line)}
+thead th:first-child,td:first-child{text-align:left}
+td{padding:6px 8px;text-align:right;border-bottom:1px solid color-mix(in oklab,var(--line) 55%,transparent);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:0 5px;border-radius:4px;font-size:10px;font-weight:700;color:#fff;line-height:16px}
+.b-mvp{background:var(--win)}.b-lvp{background:var(--loss)}
+.decision{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--card)}
+.decision p{margin:4px 0}
+.prow{display:grid;grid-template-columns:120px 1fr 150px;align-items:center;gap:10px;height:24px}
+.prow .nm{font-size:12px;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow.me .nm{color:var(--fg)}
+.strip{position:relative;height:14px;display:flex;border-radius:3px;overflow:hidden;background:var(--none)}
+.strip i{display:block;height:100%}
+.prow .tot{font-size:11px;color:var(--muted);text-align:right;white-space:nowrap}
+.phases{display:grid;grid-template-columns:120px 1fr 150px;gap:10px;font-size:11px;color:var(--muted);margin-bottom:4px}
+.phases div:nth-child(2){display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center}
+.phases div:nth-child(2) span{border-bottom:1px solid var(--line);padding-bottom:2px}
+.vline{position:absolute;top:0;bottom:0;width:2px;background:var(--card)}
+.sum{margin-top:12px;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+.donuts{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;padding:12px}
+.donut{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.donut svg{width:132px;height:132px}
+.heatgrid{display:grid;gap:2px}
+.heatgrid i{display:block;height:20px;border-radius:2px}
+.mgap{width:8px}
+.cmp{display:grid;gap:16px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.cmp .card{height:100%}
+.placeholder{width:100%;min-height:230px;justify-content:center}
+.ph{border:1px dashed var(--line);border-radius:8px;padding:16px;text-align:center;max-width:260px;min-height:200px;display:flex;align-items:center}
+@media(max-width:720px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.donut .lg{display:flex;gap:10px;font-size:12px}
+.fig{position:relative;height:240px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:11px Inter,sans-serif;fill:var(--muted)}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2}
+.hbar{display:grid;grid-template-columns:120px 1fr 110px;align-items:center;gap:10px;height:26px;font-size:12px}
+.hbar .nm{color:var(--fg);font-weight:600}
+.hbar .st{display:flex;height:14px;border-radius:3px;overflow:hidden}
+.hbar .st i{display:block;height:100%}
+.hbar .v{text-align:right;color:var(--muted);font-size:11px}
+.ctx{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center}
+.ctx svg{width:14px;height:14px}
+.place{display:inline-grid;grid-template-columns:44px 34px;align-items:center;gap:4px}
+.place .pos{text-align:right}
+.small{font-size:12px;color:var(--muted)}
+table.heat{border-collapse:separate;border-spacing:3px}
+table.heat td{border-bottom:0;border-radius:4px;height:30px}
+.newrow td:first-child::after{content:"nouveau";margin-left:6px;font-size:10px;font-weight:600;color:var(--sel)}
+@media(max-width:640px){.prow,.phases{grid-template-columns:80px 1fr 96px}}
+</style>
+
+<main>
+  <h1>MVP et LVP dans le temps</h1>
+  <p class="note">Maquette d'étude, version 5 : formes retenues le 1er décembre, titres harmonisés, rien sous les graphes que la légende. Joueurs et chiffres fictifs. Trois rôles à chaque instant : MVP (le meilleur du lobby), LVP (le moins bon), ou aucun des deux. Les bots ne portent pas le titre.</p>
+
+  <div class="decision">
+    <p><strong>Définition retenue : le calcul B (colonnes pondérées), celui du serveur.</strong></p>
+    <p class="small">Le calcul A vit dans la page du match : le tableau des scores recalcule lui-même le MVP et le LVP dans le navigateur (une voix par colonne gagnée), alors que le serveur envoie déjà les siens, pondérés, que personne ne lit. Harmonisation proposée : le tableau des scores affiche le MVP et le LVP du serveur, et le calcul du navigateur est supprimé. Les cases vertes et rouges par colonne restent comme aujourd'hui. Effet visible : sur certains matchs, le badge MVP ou LVP change de joueur.</p>
+  </div>
+
+  <h2>1. Page du match</h2>
+  <p class="note">Carte de chaleur, tranches de 30 secondes, classement depuis le début du match (retenus le 01/12).</p>
+  <section class="card" aria-label="MVP / LVP au fil du match">
+    <header>MVP / LVP au fil du match <span class="i" title="À la fin de chaque tranche, MVP et LVP sont recalculés sur les frags, morts, assistances et score cumulés depuis le début du match ; la tranche prend ce rôle.">i</span></header>
+    <div class="body">
+      <div class="phases"><div></div><div><span>Début</span><span>Milieu</span><span>Fin</span></div><div></div></div>
+      <div id="rows"></div>
+    </div>
+    <div class="legend" id="mv-leg"></div>
+  </section>
+
+  <h2>2. Sessions</h2>
+  <p class="note">Le joueur de la page seul, un anneau ; le tiroir de comparaison garde la même place réservée (bascule pour voir le cas sans données).</p>
+  <div class="seg" role="group" aria-label="Session comparée">
+    <button id="cmp-ok" aria-pressed="true">Session comparée avec données</button>
+    <button id="cmp-empty" aria-pressed="false">Session comparée sans données</button>
+  </div>
+  <div class="cmp">
+    <section class="card" aria-label="MVP / LVP sur la session">
+      <header>MVP / LVP sur la session <span class="i" title="Part du temps de jeu passé MVP, LVP ou aucun des deux, sur les matchs de la session.">i</span></header>
+      <div class="donuts" id="donutL"></div>
+      <div class="legend"><span><i class="sw" style="background:var(--win)"></i>MVP</span><span><i class="sw" style="background:var(--none)"></i>Aucun des deux</span><span><i class="sw" style="background:var(--loss)"></i>LVP</span></div>
+    </section>
+    <section class="card drawer" aria-label="MVP / LVP sur la session comparée">
+      <header>MVP / LVP sur la session</header>
+      <div class="donuts" id="donutR"></div>
+      <div class="legend">&nbsp;</div>
+    </section>
+  </div>
+
+  <h2>3. Séries temporelles</h2>
+  <p class="note">Barres empilées à 100 % par période, sans ligne « attendu » (retenu le 01/12).</p>
+  <section class="card" aria-label="MVP / LVP par période">
+    <header>MVP / LVP par période <span class="i" title="Part du temps de jeu passé dans chaque rôle, par semaine.">i</span></header>
+    <div class="body"><div class="fig" id="ts"></div></div>
+    <div class="legend"><span><i class="sw" style="background:var(--win)"></i>MVP</span><span><i class="sw" style="background:var(--none)"></i>Aucun des deux</span><span><i class="sw" style="background:var(--loss)"></i>LVP</span></div>
+  </section>
+
+  <h2>4. Escouade</h2>
+  <p class="note">Part de chaque rôle par membre (retenu le 01/12).</p>
+  <section class="card" aria-label="MVP / LVP par membre">
+    <header><span id="sq-title">MVP / LVP par membre</span> <span class="i" title="Sur les soirées de la période.">i</span></header>
+    <div class="body" id="sq-body"></div>
+    <div class="legend" id="sq-leg"></div>
+  </section>
+
+  <h2>5. Explorer</h2>
+  <p class="note">Colonne « Placement » à largeur fixe (place, puis case réservée au badge) et « Contexte » en symbole (retenus le 01/12).</p>
+  <section class="card" aria-label="Explorer">
+    <header>Matchs</header>
+    <div class="scroll"><table id="exp"></table></div>
+  </section>
+
+  <h2>6. Tendances</h2>
+  <p class="note">Deux lignes de plus dans « Indicateurs par mois et par horizon » (retenu le 01/12). Pour « Part LVP », une baisse est lue comme un mieux.</p>
+  <section class="card" aria-label="Indicateurs par mois">
+    <header>Indicateurs par mois et par horizon <span class="i" title="Chaque case compare le mois à ton niveau habituel : vert mieux, rouge moins bien, gris dans l'habitude.">i</span></header>
+    <div class="body scroll"><table class="heat" id="tend"></table></div>
+    <div class="legend"><span><i class="sw" style="background:color-mix(in oklab,var(--win) 70%,var(--none))"></i>Mieux que d'habitude</span><span><i class="sw" style="background:var(--none)"></i>Dans l'habitude</span><span><i class="sw" style="background:color-mix(in oklab,var(--loss) 70%,var(--none))"></i>Moins bien</span></div>
+  </section>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+// Calcul B : poids par colonne ; meilleur et pire stricts ; MVP = somme des poids gagnés d'au moins 2.
+function mvpLvp(rows, cols) {
+  const ex = {}
+  for (const [k, , inv] of cols) {
+    const v = rows.map((r) => r[k]); const hi = Math.max(...v), lo = Math.min(...v)
+    if (hi !== lo) ex[k] = inv ? [lo, hi] : [hi, lo]
+  }
+  const t = rows.map((r) => {
+    let b = 0, w = 0
+    for (const [k, wt] of cols) { if (!ex[k]) continue; if (r[k] === ex[k][0]) b += wt; if (r[k] === ex[k][1]) w += wt }
+    return { n: r.n, b, w }
+  })
+  const pick = (key) => t.filter((x) => x[key] >= 2).sort((x, y) => y[key] - x[key])[0]
+  const m = pick('b'), l = pick('w')
+  return { mvp: m && m.n, lvp: l && l.n }
+}
+
+// 1. Match : compteurs par tranche de 30 s (tirage déterministe), trois temps forts
+let seed = 7
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const PL = ['Joueur A', 'Tamarin', 'Ferrite', 'Lune Basse', 'Orbital Ghost', 'Kestrel 7', 'Brume Zero', 'Vigie Nord']
+const HALVES = 24
+const skill = [1.05, 1.35, 1.1, 0.7, 1.2, 0.95, 0.75, 0.55]
+const perHalf = []
+for (let h = 0; h < HALVES; h++) {
+  const m = Math.floor(h / 2) + 1
+  perHalf.push(PL.map((_, i) => {
+    const boost = (i === 4 && m <= 4 ? 1.9 : 1) * (i === 2 && m >= 4 && m <= 8 ? 3 : 1) * (i === 0 && m >= 8 ? 5.5 : 1) * (i === 1 && m < 4 ? 0.4 : 1)
+    const slump = i === 3 && m <= 3 ? 3 : i === 7 && m <= 3 ? 0.4 : 1
+    const k = Math.round(rnd() * 1.1 * skill[i] * boost), d = Math.round((rnd() * 1.1 * slump) / skill[i]), a = Math.round(rnd() * 0.6)
+    return { k, d, a, sc: k * 100 + a * 50 + Math.round(rnd() * 20) }
+  }))
+}
+const MCOLS = [['k', 2], ['d', 2, true], ['a', 1], ['sc', 3]]
+// Rôle à la fin de chaque demi-minute, classement cumulé depuis le début.
+const roleAtHalf = perHalf.map((_, idx) => {
+  const rows = PL.map((n, i) => { const r = { n, k: 0, d: 0, a: 0, sc: 0 }; for (let j = 0; j <= idx; j++) { const x = perHalf[j][i]; r.k += x.k; r.d += x.d; r.a += x.a; r.sc += x.sc } return r })
+  return mvpLvp(rows, MCOLS)
+})
+const PHASE = ['au début', 'au milieu', 'à la fin']
+const COL = { mvp: 'var(--win)', lvp: 'var(--loss)', none: 'var(--none)' }
+let matchView = 'heat', slice = 1
+const fmtT = (halves) => { const sec = halves * 30; return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` }
+function drawMatch() {
+  const nSl = HALVES / slice
+  // La tranche prend le rôle tenu à sa fin (binaire : MVP, LVP ou aucun).
+  const role = (n, t) => { const r = roleAtHalf[(t + 1) * slice - 1]; return r.mvp === n ? 'mvp' : r.lvp === n ? 'lvp' : 'none' }
+  $('rows').innerHTML = PL.map((n, pi) => {
+    const segs = Array.from({ length: nSl }, (_, t) => role(n, t))
+    const cnt = { mvp: 0, lvp: 0, none: 0 }; segs.forEach((x) => cnt[x]++)
+    const toMin = (c) => { const sec = c * slice * 30; return sec % 60 ? `${Math.floor(sec / 60)} min 30` : `${sec / 60} min` }
+    const cells = matchView === 'frise'
+      ? `<div class="strip">${segs.map((x, t) => `<i style="width:${100 / nSl}%;background:${COL[x]}" title="${fmtT(t * slice)} à ${fmtT((t + 1) * slice)}"></i>`).join('')}<span class="vline" style="left:33.33%"></span><span class="vline" style="left:66.66%"></span></div>`
+      : `<div class="heatgrid" style="grid-template-columns:repeat(${nSl},1fr)">${segs.map((x, t) => `<i style="background:${COL[x]};${t > 0 && (t * slice) % (HALVES / 3) === 0 ? 'box-shadow:-3px 0 0 var(--card)' : ''}" title="${esc(n)}, ${fmtT(t * slice)} à ${fmtT((t + 1) * slice)}${x === 'mvp' ? ' : MVP' : x === 'lvp' ? ' : LVP' : ''}"></i>`).join('')}</div>`
+    return `<div class="prow ${pi === 0 ? 'me' : ''}" style="height:${matchView === 'frise' ? 24 : 26}px"><div class="nm">${esc(n)}</div>${cells}<div class="tot"><span style="color:var(--win)">${toMin(cnt.mvp)}</span> · <span style="color:var(--loss)">${toMin(cnt.lvp)}</span> · ${toMin(cnt.none)}</div></div>`
+  }).join('') + '<div class="prow"><div></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>0:00</span><span>4:00</span><span>8:00</span><span>12:00</span></div><div class="tot">MVP · LVP · aucun</div></div>'
+  const me = Array.from({ length: nSl }, (_, t) => role(PL[0], t))
+  const per = nSl / 3
+  const where = (r) => [0, 1, 2].filter((p) => me.slice(p * per, p * per + per).includes(r)).map((p) => PHASE[p])
+  const mv = me.filter((r) => r === 'mvp').length * slice / 2, lv = me.filter((r) => r === 'lvp').length * slice / 2
+  const fin = roleAtHalf[HALVES - 1].mvp === PL[0] ? 'MVP' : roleAtHalf[HALVES - 1].lvp === PL[0] ? 'LVP' : 'aucun'
+  const fm = (v) => String(v).replace('.5', ' min 30').replace(/^(\d+)$/, '$1 min')
+  void `<strong>${esc(PL[0])}</strong> : MVP ${fm(mv)}${mv ? ' (' + where('mvp').join(', ') + ')' : ''}, LVP ${fm(lv)}${lv ? ' (' + where('lvp').join(', ') + ')' : ''}, aucun des deux ${fm(12 - mv - lv)}. Titre en fin de match : ${fin}.`
+  $('mv-leg').innerHTML = '<span><i class="sw" style="background:var(--win)"></i>MVP</span><span><i class="sw" style="background:var(--loss)"></i>LVP</span><span><i class="sw" style="background:var(--none)"></i>Aucun des deux</span>'
+}
+drawMatch()
+
+// 2. Sessions : anneaux
+function donut(parts, label, sub) {
+  const R = 52, C = 2 * Math.PI * R
+  let off = 0, arcs = ''
+  for (const [v, c] of parts) { arcs += `<circle r="${R}" cx="66" cy="66" fill="none" stroke="${c}" stroke-width="16" stroke-dasharray="${v * C} ${C}" stroke-dashoffset="${-off * C}" transform="rotate(-90 66 66)"/>`; off += v }
+  const pct = (v) => Math.round(v * 100) + ' %'
+  return `<div class="donut"><svg viewBox="0 0 132 132" role="img" aria-label="${esc(label)}">${arcs}<text x="66" y="64" text-anchor="middle" style="font-size:20px;font-weight:700;fill:var(--win)">${pct(parts[0][0])}</text><text x="66" y="82" text-anchor="middle">en MVP</text></svg>
+    <div class="lg"><span style="color:var(--win)">MVP ${pct(parts[0][0])}</span><span>aucun ${pct(parts[1][0])}</span><span style="color:var(--loss)">LVP ${pct(parts[2][0])}</span></div></div>`
+}
+$('donutL').innerHTML = donut([[0.22, 'var(--win)'], [0.69, 'var(--none)'], [0.09, 'var(--loss)']], 'Session du 01/12', '8 matchs, 1 h 34 de jeu')
+function drawCmp(ok) {
+  $('donutR').innerHTML = ok
+    ? donut([[0.11, 'var(--win)'], [0.74, 'var(--none)'], [0.15, 'var(--loss)']], 'Session du 28/11', '6 matchs, 1 h 07 de jeu')
+    : '<div class="donut placeholder"><div class="ph">Pas de rôles à montrer : les matchs de cette session n\'ont pas de film.</div></div>'
+  $('cmp-ok').setAttribute('aria-pressed', String(ok)); $('cmp-empty').setAttribute('aria-pressed', String(!ok))
+}
+$('cmp-ok').addEventListener('click', () => drawCmp(true))
+$('cmp-empty').addEventListener('click', () => drawCmp(false))
+drawCmp(true)
+
+// 3. Séries temporelles : barres empilées à 100 %
+const WEEKS = ['13/10', '20/10', '27/10', '03/11', '10/11', '17/11', '24/11', '01/12']
+const MV = [0.11, 0.14, 0.09, 0.17, 0.2, 0.16, 0.22, 0.19], LV = [0.15, 0.12, 0.13, 0.1, 0.08, 0.11, 0.07, 0.08], NM = [18, 22, 15, 24, 30, 19, 27, 21]
+const fig = $('ts')
+function drawTs() {
+  const W = fig.clientWidth, H = fig.clientHeight, ml = 40, mr = 10, mt = 8, mb = 24
+  if (W < 60) return
+  const bw = ((W - ml - mr) / WEEKS.length) * 0.62
+  const x = (i) => ml + ((i + 0.5) * (W - ml - mr)) / WEEKS.length, y = (v) => mt + (1 - v) * (H - mt - mb)
+  let s = '<svg role="img" aria-label="Part de chaque rôle par semaine">'
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) s += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end">${v * 100} %</text>`
+  WEEKS.forEach((w, i) => {
+    const lv = LV[i], mv = MV[i], no = 1 - lv - mv
+    s += `<rect x="${x(i) - bw / 2}" y="${y(lv)}" width="${bw}" height="${y(0) - y(lv)}" fill="var(--loss)"/>`
+    s += `<rect x="${x(i) - bw / 2}" y="${y(lv + no)}" width="${bw}" height="${y(lv) - y(lv + no)}" fill="var(--none)"/>`
+    s += `<rect x="${x(i) - bw / 2}" y="${y(1)}" width="${bw}" height="${y(lv + no) - y(1)}" fill="var(--win)"/>`
+    if (W > 520 || i % 2 === 0) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${w}</text>`
+    s += `<rect x="${x(i) - bw / 2}" y="${mt}" width="${bw}" height="${H - mt - mb}" fill="transparent" data-i="${i}" class="hit"/>`
+  })
+  fig.innerHTML = s + '</svg><div class="tip" hidden></div>'
+  const tip = fig.querySelector('.tip')
+  fig.querySelectorAll('.hit').forEach((r) => {
+    r.addEventListener('mouseenter', () => {
+      const i = +r.dataset.i; tip.hidden = false
+      tip.innerHTML = `Semaine du ${WEEKS[i]} · ${NM[i]} matchs<br><span style="color:var(--win)">MVP ${Math.round(MV[i] * 100)} %</span> · aucun ${Math.round((1 - MV[i] - LV[i]) * 100)} % · <span style="color:var(--loss)">LVP ${Math.round(LV[i] * 100)} %</span>`
+      tip.style.left = Math.max(0, Math.min(x(i) + bw / 2 + 6, W - 240)) + 'px'; tip.style.top = '10px'
+    })
+    r.addEventListener('mouseleave', () => { tip.hidden = true })
+  })
+}
+const tsObs = new ResizeObserver(drawTs); tsObs.observe(fig)
+
+// 4. Escouade
+const MEMB = [['Tamarin', 0.27, 0.05], ['Joueur A', 0.2, 0.1], ['Ferrite', 0.09, 0.12], ['Lune Basse', 0.02, 0.29]]
+const NIGHTS = ['18/11', '22/11', '25/11', '27/11', '29/11', '01/12']
+const SERIES = { Tamarin: [0.14, 0.33, 0.33, 0.12, 0.29, 0.38], 'Joueur A': [0.29, 0.11, 0, 0.38, 0.14, 0.25], Ferrite: [0, 0.11, 0.17, 0, 0.14, 0.12], 'Lune Basse': [0, 0, 0, 0.12, 0, 0] }
+const MCOL = ['#3b82f6', '#a855f7', '#f59e0b', '#14b8a6']
+function sqA() {
+  $('sq-body').innerHTML = MEMB.map(([n, m, l]) => `<div class="hbar"><div class="nm">${esc(n)}</div><div class="st"><i style="width:${m * 100}%;background:var(--win)"></i><i style="width:${(1 - m - l) * 100}%;background:var(--none)"></i><i style="width:${l * 100}%;background:var(--loss)"></i></div><div class="v"><span style="color:var(--win)">${Math.round(m * 100)} %</span> · <span style="color:var(--loss)">${Math.round(l * 100)} %</span></div></div>`).join('')
+  $('sq-leg').innerHTML = '<span><i class="sw" style="background:var(--win)"></i>MVP</span><span><i class="sw" style="background:var(--none)"></i>Aucun des deux</span><span><i class="sw" style="background:var(--loss)"></i>LVP</span>'
+}
+function sqB() {
+  $('sq-title').textContent = 'Part MVP par soirée'
+  $('sq-body').innerHTML = '<div class="fig" id="sqfig"></div>'
+  const f = $('sqfig'), W = f.clientWidth, H = f.clientHeight, ml = 40, mr = 14, mt = 10, mb = 24
+  const x = (i) => ml + (i * (W - ml - mr)) / (NIGHTS.length - 1), y = (v) => mt + (1 - v / 0.4) * (H - mt - mb)
+  let s = '<svg role="img" aria-label="Part MVP par soirée et par membre">'
+  for (const v of [0, 0.1, 0.2, 0.3, 0.4]) s += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)} %</text>`
+  NIGHTS.forEach((d, i) => { s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${d}</text>` })
+  Object.entries(SERIES).forEach(([, a], k) => { s += `<path d="${a.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('')}" fill="none" stroke="${MCOL[k]}" stroke-width="2.2"/>` + a.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${MCOL[k]}"/>`).join('') })
+  f.innerHTML = s + '</svg>'
+  $('sq-leg').innerHTML = Object.keys(SERIES).map((n, k) => `<span><i class="sw" style="background:${MCOL[k]}"></i>${esc(n)}</span>`).join('')
+}
+// Carte de chaleur binaire : membres × tranches de 2 minutes, match par match, sur la soirée choisie.
+const SQM = ['Tamarin', 'Joueur A', 'Ferrite', 'Lune Basse']
+const NIGHT_MATCHES = [['Bases', 6], ['Assassin', 5], ['Drapeau', 6], ['Assassin', 5], ['Oddball', 4]]
+let seed4 = 11
+const rnd4 = () => (seed4 = (seed4 * 16807) % 2147483647) / 2147483647
+// Rôle de chaque membre à chaque tranche : un MVP et un LVP par tranche dans le lobby (4 membres + 4 adversaires).
+const nightRoles = NIGHT_MATCHES.map(([, n]) => Array.from({ length: n }, () => {
+  const mvp = rnd4() < 0.55 ? Math.floor(rnd4() * 2.2) : -1
+  const lvp = rnd4() < 0.5 ? (rnd4() < 0.6 ? 3 : 2) : -1
+  return SQM.map((_, i) => (i === mvp ? 'mvp' : i === lvp && i !== mvp ? 'lvp' : 'none'))
+}))
+function sqC() {
+  $('sq-title').textContent = 'Rôles sur la soirée du 01/12'
+  const head = '<div></div>' + NIGHT_MATCHES.map(([mode, n], k) => `<div style="grid-column:span ${n};font-size:11px;color:var(--muted);text-align:center;border-bottom:1px solid var(--line)">#${k + 1} ${esc(mode)}</div>${k < NIGHT_MATCHES.length - 1 ? '<div></div>' : ''}`).join('')
+  const cols = '120px ' + NIGHT_MATCHES.map(([, n]) => `repeat(${n},minmax(14px,1fr))`).join(' 8px ')
+  const rows = SQM.map((name, i) => `<div style="font-size:12px;font-weight:600;color:var(--fg)">${esc(name)}</div>` + NIGHT_MATCHES.map(([, n], k) => nightRoles[k].map((t, j) => `<i style="background:${COL[t[i]]}" title="${esc(name)}, match ${k + 1}, ${j * 2}:00 à ${j * 2 + 2}:00${t[i] === 'mvp' ? ' : MVP' : t[i] === 'lvp' ? ' : LVP' : ''}"></i>`).join('') + (k < NIGHT_MATCHES.length - 1 ? '<div></div>' : '')).join('')).join('')
+  $('sq-body').innerHTML = `<div class="scroll"><div class="heatgrid" style="grid-template-columns:${cols};align-items:center;min-width:520px">${head}${rows}</div></div><p class="small" style="margin:10px 0 0">Une case = 2 minutes de jeu. Un sélecteur de soirée au-dessus (une soirée à la fois).</p>`
+  $('sq-leg').innerHTML = '<span><i class="sw" style="background:var(--win)"></i>MVP</span><span><i class="sw" style="background:var(--loss)"></i>LVP</span><span><i class="sw" style="background:var(--none)"></i>Aucun des deux</span>'
+}
+sqA()
+
+// 5. Explorer
+const SOLO = '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2.5 14c0-3 2.5-5 5.5-5s5.5 2 5.5 5z"/></svg>'
+const SQUAD = '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="4.5" r="2.4"/><circle cx="3.4" cy="6" r="2"/><circle cx="12.6" cy="6" r="2"/><path d="M4 14c0-2.6 1.8-4.4 4-4.4s4 1.8 4 4.4z"/><path d="M0 14c0-2.2 1.4-3.6 3.4-3.6 1 0 1.8.3 2.4.9C4.5 12.3 4 13.1 4 14z"/><path d="M16 14c0-2.2-1.4-3.6-3.4-3.6-1 0-1.8.3-2.4.9 1.3 1 1.8 1.8 1.8 2.7z"/></svg>'
+const EXP = [['01/12 21:40', 'Detachment', 'Bases', true, 'Victoire', 1, 8, 'MVP', '+1,7'], ['01/12 21:28', 'Aquarius', 'Assassin', true, 'Défaite', 4, 8, '', '-0,3'], ['01/12 21:15', 'Recharge', 'Drapeau', true, 'Défaite', 8, 8, 'LVP', '-1,4'], ['30/11 22:02', 'Streets', 'Assassin', false, 'Victoire', 2, 8, '', '+0,9'], ['30/11 21:49', 'Live Fire', 'Oddball', false, 'Victoire', 12, 24, '', '+0,2']]
+$('exp').innerHTML = '<thead><tr><th>Date</th><th>Carte</th><th>Mode</th><th style="text-align:center" title="Solo ou escouade">Ctx</th><th>Issue</th><th style="text-align:center">Placement</th><th>FDA</th></tr></thead><tbody>' +
+  EXP.map((r) => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td style="text-align:center"><span class="ctx" title="${r[3] ? 'Escouade' : 'Solo'}" style="color:${r[3] ? 'var(--info)' : 'var(--muted)'};background:color-mix(in oklab,${r[3] ? 'var(--info)' : 'var(--muted)'} 16%,transparent)">${r[3] ? SQUAD : SOLO}</span></td>` +
+    `<td style="color:${r[4] === 'Victoire' ? 'var(--win)' : 'var(--loss)'};font-weight:600">${r[4]}</td><td style="text-align:center"><span class="place"><span class="pos num">${r[5]}<span style="color:var(--muted)">/${r[6]}</span></span><span>${r[7] ? `<span class="badge ${r[7] === 'MVP' ? 'b-mvp' : 'b-lvp'}">${r[7]}</span>` : ''}</span></span></td><td class="num">${r[8]}</td></tr>`).join('') + '</tbody>'
+
+// 6. Tendances : écart au niveau habituel (z), par mois
+const MONTHS = ['juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+const TROWS = [['FDA', [0.4, -0.2, 0.8, 1.1, 0.3, 0.9]], ['Taux de victoire', [-0.3, 0.1, 0.6, 0.2, -0.5, 0.4]], ['Précision', [0.1, 0.2, -0.4, 0.5, 0.7, 0.6]], ['Part MVP', [-0.6, -0.2, 0.5, 1.2, 0.8, 1.4], true], ['Part LVP', [0.5, 0.2, -0.3, -0.9, -0.4, -1.1], true]]
+const zColor = (z) => { const a = Math.min(1, Math.abs(z) / 1.5); return z >= 0 ? `color-mix(in oklab, var(--win) ${Math.round(a * 75 + 4)}%, var(--none))` : `color-mix(in oklab, var(--loss) ${Math.round(a * 75 + 4)}%, var(--none))` }
+$('tend').innerHTML = '<thead><tr><th>Indicateur</th>' + MONTHS.map((m) => `<th style="text-align:center">${m}</th>`).join('') + '</tr></thead><tbody>' +
+  TROWS.map(([n, zs, isNew]) => {
+    const inv = n === 'Part LVP'
+    return `<tr class="${isNew ? 'newrow' : ''}"><td style="font-weight:600">${esc(n)}</td>` + zs.map((z, i) => `<td style="background:${zColor(inv ? -z : z)};width:72px" title="${esc(n)}, ${MONTHS[i]}"></td>`).join('') + '</tr>'
+  }).join('') + '</tbody>'
+}
+</script>

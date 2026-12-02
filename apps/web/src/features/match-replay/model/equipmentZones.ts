@@ -10,8 +10,8 @@
  * tait. Deux réponses divergentes à « cette zone existe-t-elle ? » seraient un défaut.
  *
  * TROIS ZONES, ET SEULEMENT TROIS — celles dont l'objet EXERCE un effet de surface :
- *  - le CHAMP DE RÉPARATION (rayon déclaré, cf. placementShapes.REPAIR_FIELD_RADIUS_M) et
- *    l'ÉCRAN OCCULTANT (rayon déclaré, SHROUD_RADIUS_M) valent pour TOUT LE MONDE : le dôme
+ *  - le CHAMP DE RÉPARATION (rayon déclaré, cf. placementShapes.REPAIR_FIELD_RADIUS_WU) et
+ *    l'ÉCRAN OCCULTANT (rayon déclaré, SHROUD_RADIUS_WU) valent pour TOUT LE MONDE : le dôme
  *    du jeu soigne quiconque s'y tient, la bulle cache dans les deux sens. Aucun camp n'entre
  *    dans la règle, et c'est fidèle au jeu, pas une simplification ;
  *  - le CAPTEUR DE MENACES ne concerne que les ADVERSAIRES du poseur, et la règle de camp est
@@ -34,9 +34,9 @@ import {
   type PlacementToggles,
   type PlacementWindowTime,
 } from '../layers/equipmentPlacementsLayer'
-import { REPAIR_FIELD_RADIUS_M } from '../layers/placementShapes'
-import { SHROUD_RADIUS_M } from '../layers/placementShroud'
-import { SENSOR_RADIUS_M, sensorPingAgeMs } from './threatSensor'
+import { REPAIR_FIELD_RADIUS_WU } from '../layers/placementShapes'
+import { SHROUD_RADIUS_WU } from '../layers/placementShroud'
+import { SENSOR_RADIUS_WU, sensorPingAgeMs } from './threatSensor'
 
 /** Ce que la fiche a besoin de LIRE : les poses, et le camp de la vie qui occupe un slot À UNE
  *  IMAGE (même contrat que `PlacementScene.campOfSlot` — null = camp inconnu, donc jamais un
@@ -86,18 +86,18 @@ export const NO_ZONES: ZonePresence = Object.freeze({
  * zones sont toutes des familles déployées, que ces bascules ne touchent pas — l'état d'un
  * joueur ne dépend pas d'un réglage d'affichage.
  */
-const NO_TOGGLES: PlacementToggles = { showUnnamed: false, showDropped: false }
+const NO_TOGGLES: PlacementToggles = { showDropped: false }
 
 /**
- * Rayon de CHAQUE zone, en mètres monde — les MÊMES constantes que le tracé de la carte, et
+ * Rayon de CHAQUE zone, en unités du jeu (coordonnées monde) — les MÊMES constantes que le tracé de la carte, et
  * chacune garde le statut que son fichier d'origine lui écrit : officielle pour le capteur,
  * déclarée (choix d'écran) pour le champ et l'écran. Une règle de rendu absente de cette
  * table n'est pas une zone : le mur est un arc, pas un disque, et un objet lâché n'agit pas.
  */
-const ZONE_RADIUS_M: Partial<Record<PlacementKind, number>> = {
-  field: REPAIR_FIELD_RADIUS_M,
-  shroud: SHROUD_RADIUS_M,
-  sensor: SENSOR_RADIUS_M,
+const ZONE_RADIUS_WU: Partial<Record<PlacementKind, number>> = {
+  field: REPAIR_FIELD_RADIUS_WU,
+  shroud: SHROUD_RADIUS_WU,
+  sensor: SENSOR_RADIUS_WU,
 }
 
 /**
@@ -121,7 +121,7 @@ export function zonePresenceAt(
   for (const p of scene.placements) {
     const kind = placementKind(p, NO_TOGGLES)
     if (!kind) continue
-    const radius = ZONE_RADIUS_M[kind]
+    const radius = ZONE_RADIUS_WU[kind]
     if (radius === undefined) continue
     if (!isPlacementActive(p, kind, query.frame, time)) continue
     const dx = query.x - p.x

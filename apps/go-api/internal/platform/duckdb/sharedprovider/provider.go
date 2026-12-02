@@ -183,10 +183,22 @@ type providerImpl struct {
 	enVol           map[uint64]lecteurEnVol
 	prochainLecteur uint64
 
+	// lecteursEnAttente compte les Get endormis sur `ready` (état non « lecture ») ; attentesVidesCh,
+	// créé à la demande par l'écrivain qui attend leur passage, est fermé quand le compte retombe à
+	// zéro. derniereAdmission date la dernière admission d'un lecteur qui avait attendu. Tous
+	// protégés par p.mu (cf. reader_turn.go).
+	lecteursEnAttente int
+	attentesVidesCh   chan struct{}
+	derniereAdmission time.Time
+
 	readyTimeout     time.Duration
 	retryBaseBackoff time.Duration
 	drainTimeout     time.Duration
 	rwHoldWatchdog   time.Duration
+	// readerTurnTimeout / readerWindow : attente maximale du passage des lectures en attente avant la
+	// fermeture de la porte, puis fenêtre de lecture qui le suit (<= 0 : tour désactivé / sans fenêtre).
+	readerTurnTimeout time.Duration
+	readerWindow      time.Duration
 	// rwHoldAlarm / readerAlarm : durée au-delà de laquelle une prise du writer ou une lecture est journalisée
 	// quel que soit l'épisode en cours (<= 0 : désactivé).
 	rwHoldAlarm time.Duration
@@ -225,6 +237,9 @@ func New(path string, timezone ...string) (Provider, error) {
 		rwHoldAlarm:      defaultHoldAlarm,
 		readerAlarm:      defaultHoldAlarm,
 
+		readerTurnTimeout: defaultReaderTurnTimeout,
+		readerWindow:      defaultReaderWindow,
+
 		slowSwapThreshold:   defaultSlowSwapThreshold,
 		slowReaderThreshold: defaultSlowReaderThreshold,
 	}
@@ -256,9 +271,17 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 	// sortie (évite le double-comptage entre itérations de la boucle).
 	var waitStart time.Time
 	compteeRetenue := false
+	// enAttente : ce Get figure au compte des lectures en attente (reader_turn.go). Il en sort sous
+	// p.mu dès qu'il est admis, ou par le defer sur toute autre sortie.
+	enAttente := false
 	defer func() {
 		if !waitStart.IsZero() {
 			readerStallNsTotal.Add(time.Since(waitStart).Nanoseconds())
+		}
+		if enAttente {
+			p.mu.Lock()
+			p.lecteurQuitteAttenteLocked()
+			p.mu.Unlock()
 		}
 	}()
 	for {
@@ -280,6 +303,10 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 			// Track le reader AVANT de relâcher mu — sinon race possible
 			// avec un swap qui drain trop tôt (sans nous attendre).
 			id := p.trackReaderLocked(nouveauLecteur())
+			if enAttente {
+				p.lecteurAdmisLocked()
+				enAttente = false
+			}
 			p.mu.Unlock()
 
 			db := handle.SQLDb()
@@ -291,6 +318,8 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 		if waitStart.IsZero() {
 			waitStart = time.Now()
 			readerDelayedTotal.Add(1)
+			p.lecteurEntreEnAttenteLocked()
+			enAttente = true
 		}
 		if s == StateRW && !compteeRetenue && p.rwHold != nil {
 			compteeRetenue = true
@@ -299,21 +328,8 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 		ready := p.ready
 		p.mu.Unlock()
 
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			getTimeoutTotal.Add(1)
-			return nil, nil, ErrSwapTimeout
-		}
-		timer := time.NewTimer(remaining)
-		select {
-		case <-ready:
-			timer.Stop()
-		case <-ctx.Done():
-			timer.Stop()
-			return nil, nil, ctx.Err()
-		case <-timer.C:
-			getTimeoutTotal.Add(1)
-			return nil, nil, ErrSwapTimeout
+		if err := attendreRetourLecture(ctx, ready, deadline); err != nil {
+			return nil, nil, err
 		}
 	}
 }

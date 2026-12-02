@@ -38,6 +38,7 @@ const FEATURE_LABEL: Record<TitleCapability, Record<Locale, string>> = {
   },
   citations: { fr: 'les citations calculées', en: 'computed citations' },
   spawn_forecast: { fr: 'toutes les vies de la Tactique', en: 'the Tactics all-lives view' },
+  highlights: { fr: 'les temps forts des matchs', en: 'match highlights' },
 }
 
 /** Titre et phrase du placeholder, par langue ; `feature` est le libellé de FEATURE_LABEL. */

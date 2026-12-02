@@ -7,6 +7,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sort"
 
 	"levelup/go-api/internal/analysis/relations"
@@ -37,7 +38,7 @@ func (s *RelationsService) GetRelationsMoments(ctx context.Context, input domain
 		return domain.RelationsMomentsResponse{}, fmt.Errorf("RelationsService.GetRelationsMoments: scope: %w", err)
 	}
 
-	heatmap, heatmapDow, err := s.buildHeatmap(ctx, scope)
+	views, err := s.buildHeatmap(ctx, scope)
 	if err != nil {
 		return domain.RelationsMomentsResponse{}, err
 	}
@@ -46,21 +47,33 @@ func (s *RelationsService) GetRelationsMoments(ctx context.Context, input domain
 		return domain.RelationsMomentsResponse{}, err
 	}
 	return domain.RelationsMomentsResponse{
-		Heatmap:      heatmap,
-		HeatmapDow:   heatmapDow,
-		Rivalries:    rivalries,
-		TopRelations: momentsHeatmapTopN,
+		Heatmap:          views.hours,
+		HeatmapDow:       views.dow,
+		HeatmapDayMoment: views.dayMoment,
+		Rivalries:        rivalries,
+		TopRelations:     momentsHeatmapTopN,
 	}, nil
 }
 
+// heatmapViews : les trois découpages d'une même lecture du heatmap.
+type heatmapViews struct {
+	hours     []domain.RelationHeatmapCell
+	dow       []domain.RelationHeatmapDowCell
+	dayMoment []domain.RelationHeatmapDayMomentCell
+}
+
 // buildHeatmap récupère les comptes relation × (heure, jour) (top-N) et les agrège
-// en deux vues : par heure (0..23) ET par jour de semaine.
-func (s *RelationsService) buildHeatmap(ctx context.Context, scope []string) ([]domain.RelationHeatmapCell, []domain.RelationHeatmapDowCell, error) {
+// en trois vues : par heure (0..23), par jour de semaine, par jour et moment.
+func (s *RelationsService) buildHeatmap(ctx context.Context, scope []string) (heatmapViews, error) {
 	raw, err := s.repo.GetRelationsHeatmap(ctx, scope, momentsHeatmapTopN)
 	if err != nil {
-		return nil, nil, fmt.Errorf("RelationsService.GetRelationsMoments: heatmap: %w", err)
+		return heatmapViews{}, fmt.Errorf("RelationsService.GetRelationsMoments: heatmap: %w", err)
 	}
-	return aggregateHeatmapHours(raw), aggregateHeatmapDow(raw), nil
+	return heatmapViews{
+		hours:     aggregateHeatmapHours(raw),
+		dow:       aggregateHeatmapDow(raw),
+		dayMoment: aggregateHeatmapDayMoment(ctx, raw),
+	}, nil
 }
 
 // aggregateHeatmapHours replie les comptes par heure (0..23) par relation.
@@ -124,6 +137,57 @@ func aggregateHeatmapDow(raw []domain.RelationHeatmapRawRow) []domain.RelationHe
 			return out[i].Gamertag < out[j].Gamertag
 		}
 		return out[i].DayOfWeek < out[j].DayOfWeek
+	})
+	return out
+}
+
+// aggregateHeatmapDayMoment replie les comptes par (jour de semaine, moment de la
+// journée) par relation, depuis les mêmes lignes brutes. Le rattachement de la nuit
+// au jour d'avant est fait par relations.DayMoment. Les comptes des lignes brutes
+// sont des matchs distincts par (heure, jour) : leur somme par (jour, moment) reste
+// exacte. Cellules vides omises. Tri stable (gamertag, xuid, jour, moment).
+func aggregateHeatmapDayMoment(ctx context.Context, raw []domain.RelationHeatmapRawRow) []domain.RelationHeatmapDayMomentCell {
+	type key struct {
+		xuid           string
+		day, momentIdx int
+	}
+	agg := map[key]int{}
+	meta := map[string]string{} // xuid → gamertag
+	skipped := 0
+	for _, r := range raw {
+		day, moment, ok := relations.DayMoment(r.Dow, r.Hour)
+		if !ok {
+			skipped++
+			continue
+		}
+		agg[key{xuid: r.XUID, day: day, momentIdx: moment}] += r.Count
+		meta[r.XUID] = r.Gamertag
+	}
+	if skipped > 0 {
+		slog.WarnContext(ctx, "relations moments: lignes hors plage ignorées", "count", skipped)
+	}
+	out := make([]domain.RelationHeatmapDayMomentCell, 0, len(agg))
+	for k, count := range agg {
+		out = append(out, domain.RelationHeatmapDayMomentCell{
+			XUID:      k.xuid,
+			Gamertag:  meta[k.xuid],
+			DayOfWeek: k.day,
+			Moment:    k.momentIdx,
+			Count:     count,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if a.Gamertag != b.Gamertag {
+			return a.Gamertag < b.Gamertag
+		}
+		if a.XUID != b.XUID {
+			return a.XUID < b.XUID
+		}
+		if a.DayOfWeek != b.DayOfWeek {
+			return a.DayOfWeek < b.DayOfWeek
+		}
+		return a.Moment < b.Moment
 	})
 	return out
 }

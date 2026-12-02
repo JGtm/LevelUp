@@ -64,6 +64,9 @@ type MatchMetaRaw struct {
 	// MapImageURL : URL résolue depuis map_images_registry par map_id (stable UUID).
 	// Nil si map_id absent du registry — le service retombe sur l'adapter name-based.
 	MapImageURL *string
+	// MapHeroURL : URL de la grande image de présentation (`/hero?v=`), posée par le dépôt quand le
+	// titre déclare `map.derived_images` et que MapVersionID est connu. Nil sinon.
+	MapHeroURL *string
 	// Team0Score / Team1Score : score de jeu de chaque équipe (match_registry).
 	// Ex: 50/47 pour Slayer, 3/1 pour CTF. Nil si FFA ou custom sans score.
 	Team0Score *int16

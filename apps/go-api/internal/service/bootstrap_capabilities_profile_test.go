@@ -75,7 +75,8 @@ func TestBuildCapabilities_CombinaisonsActuellesInchangees(t *testing.T) {
 						caps.CanKeepMediaSources != c.KeepMediaSources ||
 						caps.CanRevealFilesInExplorer != c.RevealFilesInExplorer ||
 						caps.CanTrashMediaSources != c.TrashMediaSources ||
-						caps.CanPickFolder != c.PickFolder {
+						caps.CanPickFolder != c.PickFolder ||
+						caps.CanUseGameInstall != c.UseGameInstall {
 						t.Errorf("capacités du profil non recopiées : %+v pour %+v", caps, c)
 					}
 				})
@@ -95,7 +96,7 @@ func TestBuildCapabilities_Desktop(t *testing.T) {
 	}
 	if caps.Deployment != "desktop" || caps.CanUseAccounts || caps.CanPoolTokens || caps.CanUseRestic ||
 		caps.CanUseDiscord || !caps.CanUpdateApp || caps.CanOfferWindowsDownload || !caps.CanUseCompactChrome ||
-		!caps.CanKeepMediaSources || !caps.CanRevealFilesInExplorer || !caps.CanTrashMediaSources || !caps.CanPickFolder {
+		!caps.CanKeepMediaSources || !caps.CanRevealFilesInExplorer || !caps.CanTrashMediaSources || !caps.CanPickFolder || !caps.CanUseGameInstall {
 		t.Errorf("capacités desktop inattendues : %+v", caps)
 	}
 }
@@ -295,6 +296,44 @@ func TestTitleHasReplay_SansPredicatFaux(t *testing.T) {
 	}
 	s.WithReplayArtifactTitleCheck(func(slug string) bool { return slug == "a" })
 	if !s.titleHasReplay("a") || s.titleHasReplay("b") {
+		t.Error("le prédicat injecté doit décider par titre")
+	}
+}
+
+// TestBuildCapabilities_InstallationDuJeuSeulementEnDesktop : la recherche de l'installation locale de
+// Halo Infinite n'est offerte que par le profil desktop (un serveur n'a pas le jeu installé).
+func TestBuildCapabilities_InstallationDuJeuSeulementEnDesktop(t *testing.T) {
+	cas := []struct {
+		nom    string
+		launch string
+		env    string
+		demo   string
+		want   bool
+	}{
+		{"hosted", config.LaunchModeDefault, "production", "", false},
+		{"dev", config.LaunchModeDefault, "", "", false},
+		{"demo", config.LaunchModeDefault, "", "true", false},
+		{"desktop", config.LaunchModeDesktop, "", "", true},
+	}
+	for _, c := range cas {
+		t.Run(c.nom, func(t *testing.T) {
+			caps := buildCapabilities(chargerPourBootstrap(t, c.launch, c.env, c.demo, ""), map[string]interface{}{}, false)
+			if caps.CanUseGameInstall != c.want {
+				t.Errorf("can_use_game_install = %v, attendu %v", caps.CanUseGameInstall, c.want)
+			}
+		})
+	}
+}
+
+// TestReplay3DOffered_SansPredicatFaux : `can_view_replay_3d` est faux sans prédicat injecté (serveur hébergé :
+// aucune scène), et suit le prédicat par titre quand il l'est.
+func TestReplay3DOffered_SansPredicatFaux(t *testing.T) {
+	s := &BootstrapService{}
+	if s.replay3DOffered("a") {
+		t.Error("sans prédicat, le rejeu 3D n'est pas offert")
+	}
+	s.WithReplay3DOffer(func(slug string) bool { return slug == "a" })
+	if !s.replay3DOffered("a") || s.replay3DOffered("b") {
 		t.Error("le prédicat injecté doit décider par titre")
 	}
 }

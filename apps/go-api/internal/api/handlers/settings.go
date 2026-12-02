@@ -50,6 +50,9 @@ type SettingsHandler struct {
 	users          authz.UserLookup        // relecture du rôle admin (settings_admin.go)
 	filmMeter      filmArchiveMeter        // occupation de l'archive des films, en cache (settings_film_archive.go)
 	memory         port.DatabaseMemory     // plafond mémoire des bases, réglable à chaud (settings_data.go) ; nil = non branché
+	gameInstall    port.GameInstallService // vérification de l'installation du jeu (settings_replay_3d.go) ; nil = non branché
+	sceneCompiled  bool                    // la scène 3D est compilée dans ce serveur (GET /settings/replay-3d)
+	replay3D       port.Replay3DService    // scène du rejeu 3D, mise en accord avec le réglage enregistré (settings_replay_3d.go) ; nil = non branché
 }
 
 // NewSettingsHandler crée un SettingsHandler sur l'indexeur de médias donné (en production
@@ -103,30 +106,9 @@ func (h *SettingsHandler) Mount(r chi.Router, opts ...humacore.MountOption) {
 	huma.Post(api, "/settings/data/backup/run", h.handlePostDataBackupRun, humacore.Op("postDataBackupRun", "Lance une sauvegarde en dossier maintenant (application de bureau)", "settings"),
 		humacore.DefaultStatus(http.StatusAccepted))
 	huma.Get(api, "/settings/film-archive", h.handleGetFilmArchive, humacore.Op("getFilmArchive", "Occupation et emplacement de l'archive des films", "settings"))
+	huma.Get(api, "/settings/replay-3d", h.handleGetReplay3D, humacore.Op("getReplay3D", "3D replay setting: game installation, size cap and folder of the 3D files (desktop app)", "settings"))
 	huma.Get(api, "/settings/backup/status", h.handleGetBackupStatus, humacore.Op("getBackupStatus", "Statut du scheduler de sauvegarde", "settings"))
 	huma.Post(api, "/settings/backup/run", h.handlePostBackupRun, humacore.Op("postBackupRun", "Déclenche un cycle de sauvegarde immédiat", "settings"))
-}
-
-// ─── Inputs/Outputs Huma ─────────────────────────────────────────────────────
-
-// settingsBodyInput : corps brut décodé maison (400 invalid_body sur JSON
-// malformé ou corps absent — body marqué optionnel pour que le décodage maison
-// reproduise le contrat EOF→400 de l'ancien json.NewDecoder).
-type settingsBodyInput struct {
-	RawBody []byte
-}
-
-// settingsJSONOutput : 200 avec un corps JSON quelconque (settings response,
-// backup status/run). Reproduit writeJSON(w, 200, ...).
-type settingsJSONOutput struct {
-	Body any
-}
-
-// asyncJobOutput : 202 Accepted avec un AsyncJobStatus (les 3 routes async de
-// settings partagent ce contrat ; le 202 est posé par humacore.DefaultStatus au
-// montage — source unique du statut, runtime ET document).
-type asyncJobOutput struct {
-	Body *domain.AsyncJobStatus
 }
 
 // ─── Endpoints ───────────────────────────────────────────────────────────────
@@ -292,6 +274,9 @@ func (h *SettingsHandler) handlePatchSettings(ctx context.Context, in *settingsB
 		if refus = h.validateFilmArchive(ctx, &req, &prev, cfg); refus != nil {
 			return refus
 		}
+		if refus = h.validateReplay3D(ctx, &req, cfg); refus != nil {
+			return refus
+		}
 		refus = h.validateData(ctx, &req, cfg)
 		return refus
 	})
@@ -304,6 +289,8 @@ func (h *SettingsHandler) handlePatchSettings(ctx context.Context, in *settingsB
 		return nil, humacore.NewError(http.StatusInternalServerError, "settings_save_error", "Impossible de sauvegarder la configuration.")
 	}
 	h.applyDataRuntime(ctx, &req, cfg)
+	h.applyReplay3DRuntime(ctx, &prev, cfg)
+	h.notifyReplay3D(ctx, &req, &prev, cfg)
 	if cfg.FilmArchiveDir != prev.FilmArchiveDir {
 		// Archive vide (sinon la validation a refusé) : le nouveau dossier sert tout de suite.
 		titlePkg.SetFilmArchiveRuntime(cfg.FilmArchiveDir)

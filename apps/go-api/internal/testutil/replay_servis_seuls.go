@@ -28,6 +28,8 @@ import (
 // date de la decision et son motif. Un calque resolu a la requete et declare par le decodeur est un champ
 // jumeau (`medalLabels`, depuis la v1.5.0), plus un champ servi seul.
 var ReplayChampsServisSeuls = map[string]string{
+	"ReplayDocument.DeadReads": "2026-11-29 : images ou le film lit la mort de chaque joueur (`vitals[].dead`), calculees a la requete par " +
+		"service/replay_dead_reads.go depuis le canal des sante du document stocke, qui n'est pas servi (preuve de mort du fil du rejeu).",
 	"ReplayDocument.ShieldCycles": "2026-11-22 : instants des bris et des recharges de bouclier de chaque joueur mesure, calcules a la requete " +
 		"par service/replay_shield_cycles.go depuis les pistes du document stocke avec analysis/shieldcycle (une seule definition).",
 }

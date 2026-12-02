@@ -1,0 +1,71 @@
+/**
+ * replay3dBandContent.ts — LE TEXTE, LA BARRE ET LES BOUTONS de chaque bandeau de la vue 3D (prototype validé L0.3),
+ * en logique pure : `Replay3dBand` ne fait que les dessiner.
+ */
+import type { Scene3dText } from '../i18n/scene3d.i18n'
+import { percentOf, type BandView } from './scene3dStageLogic'
+import type { Replay3dCommands } from './useReplay3dPreparation'
+
+export interface BandContent {
+  title: string
+  /** Avancement : une valeur de 0 à 1, `null` pour la barre indéterminée, absent sans barre. */
+  progress?: number | null
+  actions?: { label: string; onClick: () => void; primary?: boolean }[]
+  /** Le rappel « la vue 2D reste disponible » accompagne tout bandeau d'attente ou d'échec. */
+  note?: boolean
+  /** Libellé du lien vers l’onglet Tâches de l’administration (file d’attente : le rang se suit là). */
+  jobsLink?: string
+  dotted?: boolean
+}
+
+/** contentOf : le texte, la barre et les boutons de chaque bandeau. */
+export function contentOf(band: BandView, t: Scene3dText, c: Replay3dCommands): BandContent {
+  switch (band.kind) {
+    case 'loading':
+      return { title: t.loading, progress: null }
+    case 'loadError':
+      return { title: t.loadError, note: true }
+    case 'documentError':
+      return { title: t.documentError, note: true }
+    case 'unavailable':
+      return { title: t.unavailable, note: true }
+    case 'queued':
+      return {
+        title: band.waiting ? t.queuedWaiting : t.queuedPosition(band.position),
+        note: true,
+        ...(band.waiting ? {} : { jobsLink: t.seeJobs }),
+        actions: [
+          ...(band.position === 1 && !band.waiting ? [] : [{ label: t.generateNow, onClick: () => c.prepare('standard'), primary: true }]),
+          { label: t.removeFromQueue, onClick: () => c.cancel('standard') },
+        ],
+      }
+    case 'building':
+      return {
+        title: band.preparing ? t.preparing : t.building(percentOf(band.progress)),
+        progress: band.preparing ? null : band.progress,
+        note: true,
+        actions: [{ label: t.cancel, onClick: () => c.cancel('standard') }],
+      }
+    case 'failed':
+      return {
+        title: band.message || t.failedFallback,
+        note: true,
+        actions: band.retryable ? [{ label: t.retry, onClick: () => c.prepare('standard'), primary: true }] : [],
+      }
+    case 'no_space':
+      return {
+        title: band.message || t.noSpaceFallback,
+        note: true,
+        actions: [{ label: t.freeSpace, onClick: c.freeSpace, primary: true }],
+      }
+    case 'outdated':
+      return { title: t.outdated, progress: null }
+    case 'absent':
+      return {
+        title: t.absent,
+        note: true,
+        dotted: true,
+        actions: [{ label: t.generate, onClick: () => c.prepare('standard'), primary: true }],
+      }
+  }
+}

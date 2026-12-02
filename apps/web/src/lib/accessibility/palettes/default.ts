@@ -91,6 +91,8 @@ export const defaultPalette: Palette = {
   // l'app. Distinct de `warning` (#F59E0B, amber-500) : un ton plus clair/doré,
   // moins orangé — les deux ne se confondent pas côte à côte.
   'legendary': '#FBBF24', // amber-400
+  // Repère « rejeu 3D » des listes : pastille ambre et son texte (la pastille porte le texte, contraste ≥ 4.5)
+  'replay-3d': '#F59E0B', 'replay-3d-text': '#1C1917',
 
   // ── Extrême rare — l'accent violet du sommet d'une rampe d'intensité ──────
   // Fuchsia plutôt que purple : le violet prolonge le ROUGE vers le magenta, ce qui

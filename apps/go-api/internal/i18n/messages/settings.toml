@@ -59,3 +59,32 @@ en = "The backup folder is not writable: {dir}."
 [settings.data.dir_inside_data]
 fr = "Le dossier de sauvegarde ne peut pas se trouver dans le dossier des données de l'application : une sauvegarde placée là ne protège de rien."
 en = "The backup folder cannot be inside the application data folder: a backup stored there protects nothing."
+
+# Réglage « Rejeu 3D » de l'application de bureau : installation du jeu, plafond et dossier des fichiers 3D.
+[settings.replay_3d.not_offered]
+fr = "Le rejeu 3D n'existe que dans l'application de bureau."
+en = "3D replay is only available in the desktop application."
+
+[settings.replay_3d.state_invalid]
+fr = "L'état du rejeu 3D doit valoir « non_demande », « refuse » ou « actif »."
+en = "The 3D replay state must be \"non_demande\", \"refuse\" or \"actif\"."
+
+[settings.replay_3d.cap_invalid]
+fr = "Le plafond des fichiers 3D doit valoir au moins 1 Go."
+en = "The 3D files limit must be at least 1 GB."
+
+[settings.replay_3d.not_absolute]
+fr = "Le dossier doit être un chemin absolu."
+en = "The folder must be an absolute path."
+
+[settings.replay_3d.deploy_invalid]
+fr = "Ce dossier n'est pas une installation de Halo Infinite : {dir}. Choisir le dossier « deploy » du jeu."
+en = "This folder is not a Halo Infinite installation: {dir}. Choose the game's \"deploy\" folder."
+
+[settings.replay_3d.deploy_required]
+fr = "Activer le rejeu 3D demande de désigner d'abord le dossier où Halo Infinite est installé."
+en = "Turning on 3D replay requires choosing the folder where Halo Infinite is installed first."
+
+[settings.replay_3d.unavailable]
+fr = "L'installation du jeu ne peut pas être vérifiée pour le moment."
+en = "The game installation cannot be checked right now."

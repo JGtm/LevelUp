@@ -32,6 +32,7 @@ import (
 	"levelup/go-api/internal/playerresolve"
 	"levelup/go-api/internal/service"
 	syncpkg "levelup/go-api/internal/sync"
+	"levelup/go-api/internal/sync/kickoff"
 )
 
 // bootOpenDatabases ouvre la lecture partagée et la base metadata, résout la saison CSR
@@ -220,6 +221,7 @@ func initSettingsAndAuth(st *bootState) {
 		WithEnforcedDefaults(authz.Enforced(cfg.DemoMode, cfg.AuthMode)).
 		WithSystemDefaults(cfg.SystemLocale).
 		WithAutoSyncDefault(cfg.Capabilities.AutoSyncByDefault).
+		WithPresenceWatchDefault(cfg.Capabilities.PresenceWatchByDefault).
 		WithArchiveFilmsDefault(cfg.Capabilities.ArchiveFilmsByDefault)
 	// Propage le réglage global "rendement sans assistances" au package analysis
 	// dès le boot (sinon le défaut false s'applique jusqu'au premier PATCH).
@@ -255,6 +257,10 @@ func openPersistQueue(st *bootState) {
 	// mid-persist (le batch est journalisé sur disque AVANT le push channel).
 	// Cycle de vie : créée 1× au boot, drainée + fermée à shutdown via
 	// autoBatchQueue.Drain() + Close() AVANT duckdb.CloseAll() (ordre critique).
+	// Les coups d'envoi résolus se comptent à l'insertion réelle du registre, quel que soit le chemin
+	// d'écriture (file, direct, import) : le crochet est posé ici, avant la première écriture.
+	kickoff.InstallCounters()
+
 	var autoBatchQueue *persist.BatchQueue
 	if !boot.isCut(stepPersistQueue) && cfg.PersistBatchAsync {
 		walDir := pr.WALDir()

@@ -1,39 +1,40 @@
 /**
- * ReplayViewPanel.test.tsx — LE PANNEAU « VUE » en onglets verticaux, sur les vrais réglages : sa structure
- * (rôles, onglets, clavier, fermeture), le contenu de chaque rubrique selon ce que le match propose, les interrupteurs
- * maîtres et leur « N sur M », les épingles, la remise à zéro. Les vues (préréglages souples, Mes vues) sont dans
+ * ReplayViewPanel.test.tsx — LE PANNEAU DES RÉGLAGES en onglets verticaux, sur les vrais réglages : sa structure
+ * (rôles, onglets, clavier, fermeture), la rubrique Joueurs, les réglages GRISÉS à leur place avec leur raison (rien n'est
+ * masqué), la recherche, les interrupteurs maîtres et leur « N sur M », les épingles, la remise à zéro. Les autres
+ * rubriques sont dans `ReplayViewPanel.rubriques.test.tsx`, les vues (préréglages, menu des vues, sauvegarde) dans
  * `ReplayViewPanel.views.test.tsx`.
  */
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
-import { makeReplayRelief, THREE_FLOORS } from '../test/reliefFixtures'
 import { FULL_FILM, SLAYER_FILM } from '../test/settingsContextFixtures'
-import { makeSound } from '../test/soundFixtures'
 import { renderOpenPanel } from './replayViewPanelHarness'
 
 const tab = (name: string | RegExp) => screen.getByRole('tab', { name })
 const sw = (name: string | RegExp) => screen.getByRole('switch', { name })
 const radio = (name: string) => screen.getByRole('radio', { name })
+/** La ligne d'un réglage : celle qui porte la phrase de son infobulle et, grisée, `aria-disabled`. */
+const rowOf = (el: HTMLElement) => el.closest('[data-setting]') as HTMLElement
 
 beforeEach(() => window.localStorage.clear())
 
 describe('la structure du panneau', () => {
-  it('s’ouvre en dialogue « Vue » avec cinq rubriques en onglets verticaux, la première retenue', () => {
+  it('s’ouvre en dialogue avec cinq rubriques en onglets verticaux, la première retenue', () => {
     renderOpenPanel()
-    expect(screen.getByRole('dialog', { name: 'Vue' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toBeInTheDocument()
     const tablist = screen.getByRole('tablist')
     expect(tablist).toHaveAttribute('aria-orientation', 'vertical')
     expect(within(tablist).getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      'Joueurs5 sur 8', 'Carte1 sur 2', 'Objets7 sur 10', 'Fil1 sur 1',
+      'Joueurs5 sur 8', 'Carte2 sur 3', 'Objets7 sur 9', 'Répliques', 'Son',
     ])
     expect(tab(/Joueurs/)).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
   })
 
-  it('le son est la cinquième rubrique quand la piste en porte', () => {
-    renderOpenPanel({ sound: makeSound() })
-    expect(screen.getAllByRole('tab').map((t) => t.textContent?.replace(/\d+ sur \d+/, ''))).toEqual(['Joueurs', 'Carte', 'Objets', 'Fil', 'Son'])
+  it('les cinq rubriques sont toujours là, même sans son ni répliques : rien n’est masqué', () => {
+    renderOpenPanel({ film: SLAYER_FILM })
+    expect(screen.getAllByRole('tab').map((t) => t.textContent?.replace(/\d+ sur \d+/, ''))).toEqual(['Joueurs', 'Carte', 'Objets', 'Répliques', 'Son'])
   })
 
   it('une rubrique à la fois : choisir Carte montre ses lignes et cache celles de Joueurs', () => {
@@ -46,7 +47,7 @@ describe('la structure du panneau', () => {
   })
 
   it('les flèches changent de rubrique et lui rendent le focus, Début et Fin vont aux bouts, le tour se referme', () => {
-    renderOpenPanel({ sound: makeSound() })
+    renderOpenPanel()
     tab(/Joueurs/).focus()
     fireEvent.keyDown(tab(/Joueurs/), { key: 'ArrowDown' })
     expect(tab(/Carte/)).toHaveAttribute('aria-selected', 'true')
@@ -75,36 +76,72 @@ describe('la structure du panneau', () => {
     expect(tab(/Objets/)).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('la rubrique retenue qui n’existe pas pour ce match laisse la place à la première', () => {
-    window.localStorage.setItem('replay-view-tab', 'son')
-    renderOpenPanel()
-    expect(tab(/Joueurs/)).toHaveAttribute('aria-selected', 'true')
-  })
-
-  it('le bouton de fermeture, Échap et un clic dehors ferment ; un clic dedans ne ferme rien', () => {
+  it('la croix et Échap ferment ; un clic dehors ne ferme PAS le panneau, un clic dedans non plus', () => {
     renderOpenPanel()
     fireEvent.click(sw('Visée'))
-    expect(screen.getByRole('dialog', { name: 'Vue' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Fermer la vue' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /^Vue\b/ }))
-    fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /^Vue\b/ }))
+    expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toBeInTheDocument()
     fireEvent.pointerDown(document.body)
+    fireEvent.mouseDown(document.body)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer les réglages' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Réglages/ }))
+    fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('le focus entre au panneau à l’ouverture, et revient au bouton à la fermeture', () => {
     renderOpenPanel()
-    expect(screen.getByRole('dialog', { name: 'Vue' })).toHaveFocus()
+    expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toHaveFocus()
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.getByRole('button', { name: /^Vue\b/ })).toHaveFocus()
+    expect(screen.getByRole('button', { name: /^Réglages/ })).toHaveFocus()
   })
 
   it('déclare la couche d’Échap pour que le Cinéma ne parte pas avant le panneau', () => {
     renderOpenPanel()
-    expect(screen.getByRole('dialog', { name: 'Vue' })).toHaveAttribute('data-replay-escape-layer')
+    expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toHaveAttribute('data-replay-escape-layer')
+  })
+
+  it('le pied est une rangée à part : il ne se trouve jamais dans le corps qui défile, donc jamais sur le contenu', () => {
+    renderOpenPanel()
+    const pied = screen.getByRole('button', { name: 'Réinitialiser' })
+    expect(pied.closest('.overflow-y-auto')).toBeNull()
+    expect(screen.getByRole('tabpanel').closest('.overflow-y-auto')).not.toBeNull()
+    expect(screen.getByRole('dialog').className).not.toContain('overflow-y-auto')
+  })
+
+  it('le pied ne porte que « Réinitialiser » : ni « Enregistrer comme ma vue », ni section « Mes vues » parmi les réglages', () => {
+    renderOpenPanel()
+    expect(screen.getByRole('button', { name: 'Réinitialiser' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Enregistrer comme ma vue/ })).toBeNull()
+    expect(screen.queryByText(/modifié/)).toBeNull()
+    expect(screen.queryByRole('slider', { name: /Volume/ })).toBeNull()
+  })
+})
+
+describe('un réglage grisé reste à sa place et dit pourquoi', () => {
+  it('la ligne est atteignable au clavier, annoncée désactivée, et porte la phrase de sa raison', () => {
+    renderOpenPanel({ film: SLAYER_FILM })
+    const ligne = rowOf(sw('Morts'))
+    expect(ligne).toHaveAttribute('aria-disabled', 'true')
+    expect(ligne).toHaveAttribute('tabindex', '0')
+    expect(ligne).toHaveAttribute('title', 'Ce match ne porte pas les vies des joueurs.')
+    expect(sw('Morts')).toBeDisabled()
+  })
+
+  it('une ligne disponible porte son infobulle d’une phrase, et n’est pas désactivée', () => {
+    renderOpenPanel()
+    const ligne = rowOf(sw('Visée'))
+    expect(ligne).toHaveAttribute('title', 'Le cône de regard de chaque joueur.')
+    expect(ligne).not.toHaveAttribute('aria-disabled')
+    expect(ligne).not.toHaveAttribute('tabindex')
+  })
+
+  it('un clic sur une ligne grisée n’écrit rien', () => {
+    renderOpenPanel({ film: SLAYER_FILM })
+    fireEvent.click(screen.getByText('Morts'))
+    fireEvent.click(sw('Morts'))
+    expect(window.localStorage.getItem('replay-show-deaths')).toBeNull()
   })
 })
 
@@ -121,11 +158,14 @@ describe('la rubrique Joueurs', () => {
     expect(within(panel).getByRole('radiogroup', { name: 'Couleur des points' })).toBeInTheDocument()
   })
 
-  it('« qui » et « quand » ne se montrent qu’avec une trace allumée, « point de vue » sous leur nom neuf', () => {
+  it('« qui » et « quand » restent là, grisés tant qu’aucune trace n’est allumée, « point de vue » sous leur nom neuf', () => {
     renderOpenPanel()
-    expect(screen.queryByRole('radiogroup', { name: 'Qui' })).toBeNull()
-    fireEvent.click(sw('Morts'))
     const qui = screen.getByRole('radiogroup', { name: 'Qui' })
+    expect(rowOf(qui)).toHaveAttribute('aria-disabled', 'true')
+    expect(rowOf(qui)).toHaveAttribute('title', 'Allumez les apparitions, les morts ou les tueurs d’abord.')
+    for (const r of within(qui).getAllByRole('radio')) expect(r).toBeDisabled()
+    fireEvent.click(sw('Morts'))
+    expect(rowOf(qui)).not.toHaveAttribute('aria-disabled')
     expect(within(qui).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Tous', 'Mon équipe', 'Point de vue'])
     expect(screen.getByRole('radiogroup', { name: 'Quand' })).toBeInTheDocument()
   })
@@ -136,7 +176,7 @@ describe('la rubrique Joueurs', () => {
     expect(within(screen.getByRole('radiogroup', { name: 'Qui' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Tous', 'Mon équipe'])
   })
 
-  it('le dessin de la probabilité suit son interrupteur et propose Teintes et points, Teintes, Points', () => {
+  it('le dessin de la probabilité suit son interrupteur : grisé, expliqué, quand il est éteint', () => {
     renderOpenPanel()
     const dessin = screen.getByRole('radiogroup', { name: 'Dessin' })
     expect(within(dessin).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Teintes et points', 'Teintes', 'Points'])
@@ -144,7 +184,9 @@ describe('la rubrique Joueurs', () => {
     fireEvent.click(radio('Points'))
     expect(radio('Points')).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(sw('Probabilité de réapparition'))
-    expect(screen.queryByRole('radiogroup', { name: 'Dessin' })).toBeNull()
+    expect(rowOf(dessin)).toHaveAttribute('aria-disabled', 'true')
+    expect(rowOf(dessin)).toHaveAttribute('title', 'Allumez « Probabilité de réapparition » d’abord.')
+    expect(radio('Points')).toBeDisabled()
   })
 
   it('un interrupteur écrit son réglage, qui garde sa clé d’avant', () => {
@@ -163,17 +205,21 @@ describe('la rubrique Joueurs', () => {
     expect(sw('Traînée')).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('sur un Assassin : ni vies ni probabilité, mais regard, traînée et effets', () => {
+  it('sur un Assassin : les vies et la probabilité restent là, grisées avec leur raison ; le compte ne les compte pas', () => {
     renderOpenPanel({ film: SLAYER_FILM })
     const names = within(screen.getByRole('tabpanel')).getAllByRole('switch').map((s) => s.getAttribute('aria-label'))
-    expect(names).toEqual(['Tout activer ou désactiver : Joueurs', 'Visée', 'Traînée', 'Effets de tirs', 'Effets de mort'])
-    expect(screen.queryByText('Vies')).toBeNull()
+    expect(names).toContain('Probabilité de réapparition')
+    expect(names).toContain('Tueurs')
+    expect(sw('Probabilité de réapparition')).toBeDisabled()
+    expect(screen.getByText('Vies')).toBeInTheDocument()
+    expect(within(screen.getByRole('tabpanel')).getByText('4 sur 4')).toBeInTheDocument()
   })
 
-  it('la probabilité refusée dit son motif dans un bloc pointillé, sans interrupteur', () => {
+  it('la probabilité refusée dit son motif en infobulle de sa ligne grisée, jamais dans un bloc à la place', () => {
     renderOpenPanel({ film: { ...FULL_FILM, respawnForecast: false, respawnForecastRefusal: 'Cette carte n’a pas de zones nommées.' } })
-    expect(screen.queryByRole('switch', { name: 'Probabilité de réapparition' })).toBeNull()
-    expect(screen.getByText('Cette carte n’a pas de zones nommées.')).toBeInTheDocument()
+    expect(sw('Probabilité de réapparition')).toBeDisabled()
+    expect(rowOf(sw('Probabilité de réapparition'))).toHaveAttribute('title', 'Cette carte n’a pas de zones nommées.')
+    expect(screen.queryByText('Cette carte n’a pas de zones nommées.')).toBeNull()
   })
 })
 
@@ -205,257 +251,52 @@ describe('l’interrupteur maître d’une rubrique', () => {
   })
 })
 
-describe('la rubrique Carte', () => {
-  const relief = (over = {}) =>
-    makeReplayRelief({
-      options: ['plan', 'rendu', 'relief'], selected: 'plan', meshPercent: 46,
-      floor: { state: { state: 'ready', chips: THREE_FLOORS, min: 0, max: 4.4 }, cut: null, selectAll: vi.fn(), selectRank: vi.fn(), setHeight: vi.fn(), follow: { available: false, on: false, onToggle: vi.fn() } },
-      ...over,
-    })
-  const open = (o = {}) => {
-    const view = renderOpenPanel({ relief: relief(), orientation: { retained: null, setTurns: vi.fn(), available: true }, ...o })
-    fireEvent.click(tab(/Carte/))
-    return view
-  }
+describe('la recherche', () => {
+  const search = (value: string) => fireEvent.change(screen.getByRole('searchbox', { name: 'Chercher un réglage' }), { target: { value } })
 
-  it('propose Plan, Rendu, Relief dans cet ordre, le fond retenu pressé, l’infobulle du Relief dit le maillage', () => {
-    open()
-    const fond = screen.getByRole('radiogroup', { name: 'Fond' })
-    expect(within(fond).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Plan', 'Rendu', 'Relief'])
-    expect(radio('Plan')).toHaveAttribute('aria-checked', 'true')
-    expect(radio('Relief').title).toContain('46 % de la carte')
-  })
-
-  it('un clic sur un fond le retient dans la clé globale partagée avec la Tactique', () => {
-    open()
-    fireEvent.click(radio('Relief'))
-    expect(window.localStorage.getItem('replay-background-style')).toBe('relief')
-  })
-
-  it('sans choix de fond : pas de segmenté', () => {
-    open({ relief: relief({ options: [] }) })
-    expect(screen.queryByRole('radiogroup', { name: 'Fond' })).toBeNull()
-  })
-
-  it('« Traits du relief » et « Plan des murs » ne sont plus des réglages, quel que soit le fond', () => {
-    for (const style of ['plan', 'rendu', 'relief'] as const) {
-      const { unmount } = open({ relief: relief({ selected: style }) })
-      expect(screen.queryByRole('switch', { name: 'Traits du relief' })).toBeNull()
-      expect(screen.queryByRole('switch', { name: 'Plan des murs' })).toBeNull()
-      unmount()
-    }
-  })
-
-  it('l’étage : Tout puis un rang par étage, sans curseur tant qu’aucune coupe n’est active', () => {
-    const r = relief()
-    open({ relief: r })
-    const etage = screen.getByRole('radiogroup', { name: 'Étage' })
-    expect(within(etage).getAllByRole('radio').map((x) => x.textContent)).toEqual(['Tout', 'Bas', 'Étage 1', 'Étage 2'])
-    expect(radio('Tout')).toHaveAttribute('aria-checked', 'true')
-    expect(screen.queryByRole('slider', { name: 'Hauteur de la coupe' })).toBeNull()
-    fireEvent.click(radio('Étage 1'))
-    expect(r.floor.selectRank).toHaveBeenCalledWith(2.2)
-  })
-
-  it('une coupe active montre le curseur « Hauteur », qui dit le rang le plus proche', () => {
-    const r = relief({ floor: { ...relief().floor, cut: 2.2 } })
-    open({ relief: r })
-    const curseur = screen.getByRole('slider', { name: 'Hauteur de la coupe' })
-    expect(curseur).toHaveAttribute('step', '0.25')
-    expect(screen.getByText('Étage 1', { selector: 'output' })).toBeInTheDocument()
-    fireEvent.change(curseur, { target: { value: '3' } })
-    expect(r.floor.setHeight).toHaveBeenCalledWith(3)
-    expect(radio('Étage 1')).toHaveAttribute('aria-checked', 'true')
-  })
-
-  it('carte sans maillage : un bloc d’explication, aucun choix d’étage', () => {
-    open({ relief: relief({ floor: { ...relief().floor, state: { state: 'noMesh' } } }) })
-    expect(screen.queryByRole('radiogroup', { name: 'Étage' })).toBeNull()
-    expect(screen.getByText(/sans maillage de navigation/)).toBeInTheDocument()
-    expect(screen.queryByRole('switch', { name: 'Étage de la fiche ouverte' })).toBeNull()
-  })
-
-  it('« Étage de la fiche ouverte » : grisé et expliqué sans fiche, actif avec une fiche, la note dit le rang suivi', () => {
-    const off = relief()
-    const { unmount } = open({ relief: off })
-    expect(sw('Étage de la fiche ouverte')).toBeDisabled()
-    expect(screen.getByText(/Aucun joueur ouvert/)).toBeInTheDocument()
-    unmount()
-    const on = relief({ floor: { ...relief().floor, cut: 2.2, follow: { available: true, on: true, onToggle: vi.fn() } } })
-    open({ relief: on })
-    expect(sw('Étage de la fiche ouverte')).toBeEnabled()
-    expect(screen.getByText('Étage suivi : Étage 1')).toBeInTheDocument()
-    fireEvent.click(sw('Étage de la fiche ouverte'))
-    expect(on.floor.follow.onToggle).toHaveBeenCalledTimes(1)
-  })
-
-  it('l’orientation : Auto puis les quatre quarts de tour ; Auto efface le choix retenu', () => {
-    const setTurns = vi.fn()
-    open({ orientation: { retained: 1, setTurns, available: true } })
-    const groupe = screen.getByRole('radiogroup', { name: 'Orientation' })
-    expect(within(groupe).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Auto', '0°', '90°', '180°', '270°'])
-    expect(radio('90°')).toHaveAttribute('aria-checked', 'true')
-    fireEvent.click(radio('Auto'))
-    expect(setTurns).toHaveBeenLastCalledWith(null)
-    fireEvent.click(radio('270°'))
-    expect(setTurns).toHaveBeenLastCalledWith(3)
-  })
-
-  it('sans carte connue, pas d’orientation', () => {
-    open({ orientation: { retained: null, setTurns: vi.fn(), available: false } })
-    expect(screen.queryByRole('radiogroup', { name: 'Orientation' })).toBeNull()
-  })
-
-  it('la carte de chaleur : Mesure et Durée sous elle, allumée seulement ; pas d’« éliminations » sans mort localisable', () => {
-    open({ heatKillsAvailable: false })
-    expect(screen.queryByRole('radiogroup', { name: 'Durée' })).toBeNull()
-    fireEvent.click(sw('Carte de chaleur'))
-    expect(screen.getByRole('radiogroup', { name: 'Durée' })).toBeInTheDocument()
-    expect(screen.queryByRole('radiogroup', { name: 'Mesure' })).toBeNull()
-  })
-
-  it('la mesure propose Présence et Éliminations quand une mort est localisable, et la choisit', () => {
-    open()
-    fireEvent.click(sw('Carte de chaleur'))
-    expect(within(screen.getByRole('radiogroup', { name: 'Mesure' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Présence', 'Éliminations'])
-    fireEvent.click(radio('Éliminations'))
-    expect(window.localStorage.getItem('replay-heatmap-mode')).toBe('kills')
-  })
-})
-
-describe('la rubrique Objets', () => {
-  const open = (o = {}) => {
-    const view = renderOpenPanel(o)
-    fireEvent.click(tab(/Objets/))
-    return view
-  }
-
-  it('les filles se lisent sous leur mère, et disparaissent quand elle est éteinte', () => {
-    open()
-    expect(sw('Armes spéciales seulement')).toBeInTheDocument()
-    expect(sw('Y compris les armes de départ')).toBeInTheDocument()
-    expect(sw('Objets lâchés')).toBeInTheDocument()
-    expect(sw('Objets non identifiés')).toBeInTheDocument()
-    fireEvent.click(sw('Armes au sol'))
-    fireEvent.click(sw('Équipements posés'))
-    for (const fille of ['Armes spéciales seulement', 'Y compris les armes de départ', 'Objets lâchés', 'Objets non identifiés']) {
-      expect(screen.queryByRole('switch', { name: fille })).toBeNull()
-    }
-  })
-
-  it('« Drapeaux » reste atteignable quand « Objectifs du mode » est éteint : sa couche reste dessinée', () => {
-    open()
-    fireEvent.click(sw('Objectifs du mode'))
-    expect(sw('Drapeaux')).toHaveAttribute('aria-checked', 'true')
-    fireEvent.click(sw('Drapeaux'))
-    expect(window.localStorage.getItem('replay-show-flag-carries')).toBe('false')
-  })
-
-  it('un film qui porte un VIP, un crâne et une bombe les propose sous les objectifs', () => {
-    open({ film: { ...FULL_FILM, vipCrown: true, skullCarrier: true, bombCarrier: true } })
-    for (const nom of ['VIP', 'Porteur du crâne', 'Bombe']) expect(sw(nom)).toHaveAttribute('aria-checked', 'true')
-  })
-
-  it('un film sans pose dessinable : ni le calque ni ses filles ; sans socle : pas de bascule', () => {
-    open({ film: { ...FULL_FILM, placements: { drawable: false, unnamed: true, dropped: true }, weaponPads: false } })
-    for (const nom of ['Équipements posés', 'Objets lâchés', 'Objets non identifiés', 'Emplacements d’arme']) {
-      expect(screen.queryByRole('switch', { name: nom })).toBeNull()
-    }
-  })
-
-  it('un Assassin n’a pas de rubrique Objets', () => {
-    renderOpenPanel({ film: SLAYER_FILM })
-    expect(screen.queryByRole('tab', { name: /Objets/ })).toBeNull()
-  })
-})
-
-describe('la rubrique Fil', () => {
-  const open = (o = {}) => {
-    const view = renderOpenPanel(o)
-    fireEvent.click(tab(/^Fil/))
-    return view
-  }
-
-  it('le filtre du fil est une liste avec le nombre de lignes de chaque filtre ; Objectifs n’y est pas sans ligne d’objectif', () => {
-    open()
-    const liste = screen.getByRole('combobox', { name: 'Filtre du fil' })
-    const options = within(liste).getAllByRole('option').map((o) => o.textContent)
-    expect(options[0]).toBe('Tout (0)')
-    expect(options.join(' ')).not.toContain('Objectifs')
-  })
-
-  it('choisir un filtre le retient pour la colonne du fil, et la liste le relit', () => {
-    open()
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filtre du fil' }), { target: { value: 'kills' } })
-    expect(window.localStorage.getItem('replay-feed-filter')).toBe('kills')
-    expect(screen.getByRole('combobox', { name: 'Filtre du fil' })).toHaveValue('kills')
-  })
-
-  it('« Fil posé sur le plan » est proposé là où le cadre le pose, sinon une phrase dit où le régler', () => {
-    const { unmount } = open({ planFeedAvailable: true })
-    expect(sw('Fil posé sur le plan')).toHaveAttribute('aria-checked', 'true')
-    unmount()
-    open({ planFeedAvailable: false })
-    expect(screen.queryByRole('switch', { name: 'Fil posé sur le plan' })).toBeNull()
-    expect(screen.getByText('Le fil posé sur le plan se règle au Cinéma.')).toBeInTheDocument()
-  })
-})
-
-describe('la rubrique Son', () => {
-  const open = (sound = makeSound()) => {
-    const view = renderOpenPanel({ sound })
-    fireEvent.click(tab(/Son/))
-    return { view, sound }
-  }
-
-  it('sans piste sonore : ni rubrique ni commande', () => {
+  it('filtre les réglages par leur nom à travers toutes les rubriques, chacun sous son chemin', () => {
     renderOpenPanel()
-    expect(screen.queryByRole('tab', { name: /Son/ })).toBeNull()
+    search('chaleur')
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getByText('3 réglages')).toBeInTheDocument()
+    expect(sw('Carte de chaleur')).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Mesure' })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Durée' })).toBeInTheDocument()
+    // La recherche surligne ce qu'elle trouve dans le libellé.
+    expect(screen.getByText('chaleur', { selector: 'mark' })).toBeInTheDocument()
+    expect(screen.getByText('Carte', { selector: 'div' })).toBeInTheDocument()
   })
 
-  it('l’interrupteur du son, le volume et les quatre catégories, au même état que la barre', () => {
-    const { sound } = open()
-    expect(sw('Son')).toHaveAttribute('aria-checked', 'false')
-    fireEvent.click(sw('Son'))
-    expect(sound.toggle).toHaveBeenCalledTimes(1)
-    for (const c of ['Armes', 'Grenades', 'Mêlée', 'Équipements']) expect(sw(c)).toHaveAttribute('aria-checked', 'true')
-    fireEvent.click(sw('Mêlée'))
-    expect(sound.toggleCategory).toHaveBeenCalledWith('melee')
+  it('donne le chemin « rubrique · sous-titre » : « vies » trouve les sept réglages des vies sous Joueurs · Vies', () => {
+    renderOpenPanel()
+    search('vies')
+    expect(screen.getByText('Joueurs · Vies')).toBeInTheDocument()
+    expect(screen.getByText('7 réglages')).toBeInTheDocument()
   })
 
-  it('le volume est grisé et à zéro tant que le son est coupé ; allumé, il écrit le niveau', () => {
-    const { view, sound } = open()
-    expect(screen.getByRole('slider', { name: /Volume/ })).toBeDisabled()
-    expect(screen.getByText('0 %')).toBeInTheDocument()
-    view.unmount()
-    const on = makeSound({ on: true, volume: 0.4 })
-    open(on)
-    const curseur = screen.getByRole('slider', { name: /Volume/ })
-    expect(curseur).toBeEnabled()
-    expect(curseur).toHaveValue('40')
-    fireEvent.change(curseur, { target: { value: '65' } })
-    expect(on.setVolume).toHaveBeenCalledWith(0.65)
-    expect(sound.setVolume).not.toHaveBeenCalled()
+  it('ignore les accents et la casse, et trouve un réglage d’une autre rubrique', () => {
+    renderOpenPanel()
+    search('MELEE')
+    expect(screen.getByText('Son · Catégories')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Mêlée' })).toBeInTheDocument()
   })
 
-  it('le maître du son compte l’interrupteur du son et les quatre catégories', () => {
-    open()
-    expect(within(screen.getByRole('tabpanel')).getByText('4 sur 5')).toBeInTheDocument()
-  })
-})
-
-describe('la barre de lecture fine', () => {
-  it('absente quand le cadre ne peut pas poser la barre sur le plan', () => {
-    renderOpenPanel({ thinBarAvailable: false })
-    expect(screen.queryByRole('switch', { name: 'Barre de lecture fine' })).toBeNull()
+  it('une réponse est la ligne du réglage : même commande, même disponibilité grisée avec sa raison', () => {
+    renderOpenPanel({ film: SLAYER_FILM })
+    search('Zones')
+    expect(sw('Zones nommées')).toBeDisabled()
+    expect(rowOf(sw('Zones nommées'))).toHaveAttribute('title', 'Cette carte n’a pas de zones nommées.')
+    search('Visée')
+    fireEvent.click(sw('Visée'))
+    expect(window.localStorage.getItem('replay-show-aim')).toBe('false')
   })
 
-  it('au Cinéma : une ligne « Lecture » au pied du panneau, avec l’état retenu, qui bascule', () => {
-    renderOpenPanel({ thinBarAvailable: true })
-    expect(screen.getByText('Lecture')).toBeInTheDocument()
-    expect(sw('Barre de lecture fine')).toHaveAttribute('aria-checked', 'true')
-    fireEvent.click(sw('Barre de lecture fine'))
-    expect(window.localStorage.getItem('replay-thin-bar-full-frame')).toBe('false')
+  it('sans réponse, une phrase le dit ; vider le champ rend les rubriques', () => {
+    renderOpenPanel()
+    search('zzzz')
+    expect(screen.getByText('Aucun réglage ne porte ce nom.')).toBeInTheDocument()
+    search('')
+    expect(screen.getByRole('tablist')).toBeInTheDocument()
   })
 })
 
@@ -513,19 +354,20 @@ describe('réinitialiser', () => {
       fireEvent.keyDown(screen.getByRole('button', { name: 'Confirmer' }), { key: 'Escape' })
     })
     expect(screen.queryByText('Remettre les réglages d’usine ?')).toBeNull()
-    expect(screen.getByRole('dialog', { name: 'Vue' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toBeInTheDocument()
   })
 })
 
 describe('en anglais', () => {
-  it('les rubriques, les lignes renommées et le pied portent leur libellé anglais', () => {
-    renderOpenPanel({ locale: 'en', sound: makeSound() })
-    expect(screen.getByRole('dialog', { name: 'View' })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent?.replace(/\d+ of \d+/, ''))).toEqual(['Players', 'Map', 'Objects', 'Feed', 'Sound'])
+  it('les rubriques, les lignes, les raisons et le pied portent leur libellé anglais', () => {
+    renderOpenPanel({ locale: 'en', film: SLAYER_FILM })
+    expect(screen.getByRole('dialog', { name: 'Replay settings' })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent?.replace(/\d+ of \d+/, ''))).toEqual(['Players', 'Map', 'Objects', 'Voice lines', 'Sound'])
     expect(sw('Aim')).toBeInTheDocument()
     expect(sw('Turn all on or off: Players')).toBeInTheDocument()
-    fireEvent.click(tab(/Map/))
-    expect(sw('Named zones')).toBeInTheDocument()
+    expect(rowOf(sw('Deaths'))).toHaveAttribute('title', 'This match does not carry the players’ lives.')
+    expect(rowOf(sw('Aim'))).toHaveAttribute('title', 'Each player’s line of sight.')
+    expect(screen.getByRole('searchbox', { name: 'Search a setting' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument()
   })
 })

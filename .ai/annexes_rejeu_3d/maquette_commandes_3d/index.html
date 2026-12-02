@@ -1,0 +1,213 @@
+<title>Commandes de la vue 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work : maquette d'interface, sobre, au gabarit de l'app
+   IDEA les commandes posées sur la scène, comme dans la page du rejeu
+   PICTURE la scène 3D factice avec ses deux barres, avant puis après
+   COLOUR fond de page neutre, scène sombre, primaire bleu de l'app
+   TYPE system-ui partout, comme l'app
+   LAYOUT une colonne : avant, proposition interactive, tableau des états */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0f1115);--ink:light-dark(#14161a,#e8eaee);--mut:light-dark(#5b6270,#9aa1ad);--line:light-dark(#d9dde3,#2a2f38);--card:rgba(22,25,31,.85);--cardline:#343a45;--cink:#e8eaee;--cmut:#9aa1ad;--pri:#3b82f6;--prink:#fff;--warn:#f59e0b;--bad:#ef4444;--hov:#2b313b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.mut{color:var(--mut)}
+.scene{position:relative;height:360px;border-radius:10px;overflow:hidden;background:linear-gradient(#1b2433,#2c3a4f 55%,#3a3f36 55%,#262a22);border:1px solid var(--line)}
+.scene svg.floor{position:absolute;inset:0;width:100%;height:100%}
+.tl{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:60%;z-index:2}
+.tr{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:2}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.panel{background:var(--card);border:1px solid var(--cardline);border-radius:6px;backdrop-filter:blur(4px);color:var(--cink)}
+.seg{display:inline-flex;height:32px;align-items:center;gap:2px;padding:2px}
+.seg button,.tog{height:100%;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:4px;padding:0 10px;font:500 12px system-ui,sans-serif;color:var(--cmut);background:transparent;cursor:pointer;white-space:nowrap}
+.seg button:hover,.tog:hover{background:var(--hov);color:var(--cink)}
+.seg button[aria-checked=true],.tog[aria-pressed=true]{background:var(--pri);color:var(--prink)}
+.seg.icons button{padding:0 7px}
+.tog{height:32px;padding:0 7px}
+.tog.text{padding:0 10px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.x{height:32px;width:28px;justify-content:center;padding:0}
+.hdx{display:inline-flex;align-items:center}
+.ring{width:14px;height:14px;flex:none}
+.pct{font-variant-numeric:tabular-nums;font-size:11px;opacity:.9}
+.warn{color:var(--warn)}
+.bad{color:var(--bad)}
+.old{display:flex;flex-direction:column;gap:4px;padding:6px 10px;max-width:280px;font-size:12px}
+.old .btn{background:var(--pri);color:#fff;border:0;border-radius:5px;padding:5px 10px;font:500 12px system-ui;text-align:center}
+.tip{position:absolute;z-index:5;pointer-events:none;background:#0b0d10;color:#f2f4f7;font-size:12px;padding:4px 8px;border-radius:4px;white-space:nowrap;border:1px solid #333a45}
+.pop{position:absolute;z-index:4;max-width:260px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:6px}
+.pop button{align-self:flex-start;background:var(--pri);color:#fff;border:0;border-radius:5px;padding:4px 10px;font:500 12px system-ui;cursor:pointer}
+.status{position:absolute;left:8px;bottom:8px;z-index:2;font-size:12px;padding:4px 8px;color:var(--cmut)}
+.map2d{position:absolute;inset:0;display:none;background:#1d2230}
+.map2d svg{width:100%;height:100%}
+.scene.is2d .map2d{display:block}
+.scene.is2d .floor,.scene.is2d .tl,.scene.is2d .status,.scene.is2d .bandov,.scene.is2d .pop,.scene.is2d .tip{display:none!important}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ctrl button{font:14px system-ui;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.ctrl button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.ctrl span{align-self:center;color:var(--mut);font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:600}
+.chip{display:inline-flex;background:#16191f;border-radius:6px;padding:2px}
+@media(max-width:600px){.scene{height:420px}.tl{max-width:70%}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<div class="band">
+  <h1>Commandes de la vue 3D</h1>
+  <p class="mut">Version 3, après retours : icône et mot court pour la caméra et la vue de dessus, segment SD / HD au gabarit du segment 2D / 3D, échec définitif marqué d'une croix rouge, échec réessayable et place insuffisante d'un triangle orange, plus aucune croix grise. Le segment 2D / 3D fonctionne dans chaque scène. Le nom complet de chaque bouton s'affiche au survol.</p>
+</div>
+
+<div class="band">
+  <h2>Aujourd'hui</h2>
+  <div class="scene" aria-label="Commandes actuelles">
+    <svg class="floor" data-floor></svg>
+    <div class="map2d" aria-label="Vue 2D du rejeu"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet"><g fill="#2b3245" stroke="#4a5470" stroke-width="1.5"><rect x="40" y="30" width="120" height="60" rx="4"/><rect x="240" y="30" width="120" height="60" rx="4"/><rect x="150" y="110" width="100" height="60" rx="4"/><path d="M160 60h80M200 90v20" fill="none"/></g><g><circle cx="80" cy="60" r="5" fill="#3b82f6"/><circle cx="120" cy="50" r="5" fill="#3b82f6"/><circle cx="290" cy="70" r="5" fill="#ef4444"/><circle cx="330" cy="45" r="5" fill="#ef4444"/><circle cx="200" cy="140" r="5" fill="#3b82f6"/></g><text x="200" y="194" text-anchor="middle" fill="#9aa1ad" font-size="10" font-family="system-ui">Vue 2D</text></svg></div>
+    <div class="tl">
+      <div class="row">
+        <div class="panel seg"><button aria-checked="true">Première personne</button><button>Troisième personne</button><button>Caméra libre</button></div>
+        <button class="panel tog text">Vue de dessus</button>
+      </div>
+      <div class="panel old"><span>La scène s'affiche en qualité standard.</span><span class="btn">Passer en haute définition</span></div>
+    </div>
+    <div class="tr"><div class="panel seg"><button>2D</button><button aria-checked="true">3D</button></div><button class="panel tog text">Vue</button></div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Proposition, à essayer</h2>
+  <p class="mut">Cliquer sur HD lance la génération ; l'avancement s'affiche dans le segment ; recliquer sur HD pendant l'attente ou la génération l'annule. Une fois prête, SD et HD basculent instantanément. Les boutons sous la scène forcent un état.</p>
+    <div class="scene" id="proto">
+    <svg class="floor" data-floor></svg>
+    <div class="map2d" aria-label="Vue 2D du rejeu"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet"><g fill="#2b3245" stroke="#4a5470" stroke-width="1.5"><rect x="40" y="30" width="120" height="60" rx="4"/><rect x="240" y="30" width="120" height="60" rx="4"/><rect x="150" y="110" width="100" height="60" rx="4"/><path d="M160 60h80M200 90v20" fill="none"/></g><g><circle cx="80" cy="60" r="5" fill="#3b82f6"/><circle cx="120" cy="50" r="5" fill="#3b82f6"/><circle cx="290" cy="70" r="5" fill="#ef4444"/><circle cx="330" cy="45" r="5" fill="#ef4444"/><circle cx="200" cy="140" r="5" fill="#3b82f6"/></g><text x="200" y="194" text-anchor="middle" fill="#9aa1ad" font-size="10" font-family="system-ui">Vue 2D</text></svg></div>
+    <div class="tl"><div class="row" id="bar"></div></div>
+    <div class="tr"><div class="panel seg"><button data-tip="Vue 2D">2D</button><button aria-checked="true" data-tip="Vue 3D">3D</button></div><button class="panel tog text">Vue</button></div>
+    <div class="panel status" id="status"></div>
+  </div>
+  <div class="ctrl" id="states"><span>État de la HD :</span></div>
+</div>
+
+<div class="band">
+  <h2>Quand la 3D n'est pas prête</h2>
+  <p class="mut">Le bandeau perd sa croix « Revenir à la vue 2D » : le segment 2D / 3D reste au-dessus du bandeau et fait la même chose.</p>
+  <div class="scene" style="height:240px">
+    <svg class="floor" data-floor></svg>
+    <div class="map2d" aria-label="Vue 2D du rejeu"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet"><g fill="#2b3245" stroke="#4a5470" stroke-width="1.5"><rect x="40" y="30" width="120" height="60" rx="4"/><rect x="240" y="30" width="120" height="60" rx="4"/><rect x="150" y="110" width="100" height="60" rx="4"/><path d="M160 60h80M200 90v20" fill="none"/></g><g><circle cx="80" cy="60" r="5" fill="#3b82f6"/><circle cx="120" cy="50" r="5" fill="#3b82f6"/><circle cx="290" cy="70" r="5" fill="#ef4444"/><circle cx="330" cy="45" r="5" fill="#ef4444"/><circle cx="200" cy="140" r="5" fill="#3b82f6"/></g><text x="200" y="194" text-anchor="middle" fill="#9aa1ad" font-size="10" font-family="system-ui">Vue 2D</text></svg></div>
+    <div class="tr"><div class="panel seg"><button>2D</button><button aria-checked="true">3D</button></div><button class="panel tog text">Vue</button></div>
+    <div class="bandov" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:1">
+      <div class="panel" style="padding:14px 18px;text-align:center;font-size:14px;display:flex;flex-direction:column;gap:8px;max-width:340px">
+        <span>Ce rejeu 3D n'est pas encore généré.</span>
+        <span style="font-size:12px;color:var(--cmut)">La vue 2D reste disponible.</span>
+        <span class="btn" style="background:var(--pri);color:#fff;border-radius:5px;padding:5px 10px;font-size:12px;align-self:center">Générer le rejeu 3D</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Les états du segment HD</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>État</th><th>Segment</th><th>Survol</th><th>Clic sur HD</th></tr></thead>
+    <tbody id="legend"></tbody>
+  </table></div>
+  <p class="mut" style="margin-top:12px">La phrase « La scène s'affiche en qualité standard » disparaît : SD sélectionné le dit. Le bouton « Annuler la haute définition » disparaît : on annule en recliquant sur HD. Seule nouveauté de comportement : revenir en SD quand la HD est prête (aujourd'hui la HD s'impose dès qu'elle existe).</p>
+</div>
+
+<script>
+{
+const I={
+fp:'<circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+tp:'<circle cx="14" cy="7" r="3"/><path d="M8 21v-2a6 6 0 0 1 12 0v2"/><path d="M2 9l3 2-3 2"/>',
+free:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',
+top:'<path d="M12 2v8M9 7l3 3 3-3"/><path d="M3 16l9-4 9 4-9 4z"/>',
+hour:'<path d="M6 2h12M6 22h12M7 2c0 6 10 6 10 10s-10 4-10 10M17 2c0 6-10 6-10 10"/>',
+warn:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+fail:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const svg=(k,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24">${I[k]}</svg>`;
+const ring=p=>{const r=5.5,C=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 14 14"><circle cx="7" cy="7" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><circle cx="7" cy="7" r="${r}" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 7 7)"/></svg>`};
+const CAMS=[{m:'fp',t:'Première personne',s:'1re'},{m:'tp',t:'Troisième personne',s:'3e'},{m:'free',t:'Caméra libre',s:'Libre'}];
+const STATES=[
+{k:'offer',l:'Standard'},{k:'queued',l:'En file'},{k:'preparing',l:'Préparation'},{k:'building',l:'Génération'},{k:'ready',l:'Prête'},{k:'failed_retry',l:'Échec, réessayable'},{k:'failed',l:'Échec définitif'},{k:'no_space',l:'Place insuffisante'}];
+const st={cam:'fp',top:false,hd:'offer',use:'hd',p:0,pos:2,variant:'short',pop:null};
+let timer=null;
+const proto=document.getElementById('proto'),bar=document.getElementById('bar'),status=document.getElementById('status');
+function hdSeg(){
+  switch(st.hd){
+    case 'ready':return {inner:'HD',tip:'Haute définition',checked:st.use==='hd',cancel:false};
+    case 'queued':return {inner:svg('hour')+'HD',tip:`Haute définition en file : position ${st.pos}. Cliquer pour annuler.`};
+    case 'preparing':return {inner:ring(.08)+'HD',tip:'Haute définition : préparation… Cliquer pour annuler.'};
+    case 'building':return {inner:ring(st.p)+'HD <span class="pct">'+Math.round(st.p*100)+' %</span>',tip:`Haute définition : ${Math.round(st.p*100)} %. Cliquer pour annuler.`};
+    case 'failed_retry':return {inner:svg('warn','warn')+'HD',tip:'La génération a échoué. Cliquer pour réessayer.'};
+    case 'failed':return {inner:svg('fail','bad')+'HD',tip:'La génération a échoué. Cliquer pour le détail.'};
+    case 'no_space':return {inner:svg('warn','warn')+'HD',tip:'Place insuffisante. Cliquer pour le détail.'};
+    default:return {inner:'HD',tip:'Passer en haute définition'};
+  }
+}
+function render(){
+  const ic=st.variant==='icons';
+  const cams=CAMS.map(c=>`<button role="radio" aria-checked="${st.cam===c.m}" data-cam="${c.m}" data-tip="${c.t}" aria-label="${c.t}">${svg(c.m)}${ic?'':c.s}</button>`).join('');
+  const h=hdSeg(),sdOn=!(st.hd==='ready'&&st.use==='hd');
+  bar.innerHTML=`<div class="panel seg ${ic?'icons':''}" role="radiogroup" aria-label="Caméra de la vue 3D">${cams}</div>`+
+   `<button class="panel tog" aria-pressed="${st.top}" data-act="top" data-tip="Vue de dessus" aria-label="Vue de dessus">${svg('top')}${ic?'':'Dessus'}</button>`+
+   `<span class="hdx"><span class="panel seg" role="radiogroup" aria-label="Qualité de la scène"><button role="radio" aria-checked="${sdOn}" data-act="sd" data-tip="Définition standard">SD</button><button role="radio" aria-checked="${!sdOn}" data-act="hd" data-tip="${h.tip}">${h.inner}</button></span>`+
+   `</span>`;
+  const q=sdOn?'standard':'haute définition';
+  status.textContent=`Scène : caméra ${CAMS.find(c=>c.m===st.cam).t.toLowerCase()}${st.top?', vue de dessus':''}, qualité ${q}`;
+  document.querySelectorAll('#states button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.hd));
+  renderPop();
+}
+function renderPop(){
+  proto.querySelector('.pop')?.remove();
+  if(!st.pop)return;
+  const hd=bar.querySelector('[data-act=hd]'),pr=proto.getBoundingClientRect(),r=hd.getBoundingClientRect();
+  const d=document.createElement('div');d.className='panel pop';
+  d.style.left=(r.left-pr.left)+'px';d.style.top=(r.bottom-pr.top+6)+'px';
+  d.innerHTML=st.pop==='no_space'?'<span>Place insuffisante pour générer la haute définition.</span><button data-act="free">Libérer l’espace</button>':'<span>La génération de la haute définition a échoué : le film de ce match est incomplet.</span>';
+  proto.appendChild(d);
+}
+function stop(){clearInterval(timer);timer=null}
+function run(from){
+  stop();st.hd=from;st.p=0;st.pos=2;render();
+  timer=setInterval(()=>{
+    if(st.hd==='queued'){st.pos--;if(st.pos<1){st.hd='preparing'}}
+    else if(st.hd==='preparing'){st.hd='building';st.p=.05}
+    else if(st.hd==='building'){st.p=Math.min(1,st.p+.09);if(st.p>=1){st.hd='ready';st.use='hd';stop()}}
+    render();
+  },700);
+}
+proto.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cam){st.cam=b.dataset.cam;render();return}
+  const a=b.dataset.act;st.pop=null;
+  if(a==='top')st.top=!st.top;
+  else if(a==='sd'){if(st.hd==='ready')st.use='sd'}
+  else if(a==='hd'){
+    if(st.hd==='ready')st.use='hd';
+    else if(st.hd==='offer'||st.hd==='failed_retry'){run('queued');return}
+    else if(st.hd==='failed'||st.hd==='no_space')st.pop=st.hd;
+    else {stop();st.hd='offer'}
+  }
+  else if(a==='cancel'){stop();st.hd='offer'}
+  else if(a==='free'){st.hd='offer'}
+  render();
+});
+const sb=document.getElementById('states');
+STATES.forEach(s=>{const b=document.createElement('button');b.textContent=s.l;b.dataset.s=s.k;sb.appendChild(b)});
+sb.addEventListener('click',e=>{const s=e.target.dataset?.s;if(!s)return;stop();st.pop=null;st.hd=s;st.p=s==='building'?.42:0;st.pos=2;st.use='hd';render()});
+document.getElementById('variant')?.addEventListener('click',e=>{const v=e.target.dataset?.v;if(!v)return;st.variant=v;document.querySelectorAll('#variant button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render()});
+let tip=null;
+proto.addEventListener('pointerover',e=>{const b=e.target.closest('[data-tip]');tip?.remove();tip=null;if(!b)return;const pr=proto.getBoundingClientRect(),r=b.getBoundingClientRect();tip=document.createElement('div');tip.className='tip';tip.textContent=b.dataset.tip;proto.appendChild(tip);let x=r.left-pr.left;x=Math.min(x,pr.width-tip.offsetWidth-6);tip.style.left=Math.max(6,x)+'px';tip.style.top=(r.bottom-pr.top+6)+'px'});
+proto.addEventListener('pointerout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest?.('[data-tip]')){tip?.remove();tip=null}});
+document.querySelectorAll('[data-floor]').forEach(s=>{const draw=()=>{const W=s.clientWidth,H=s.clientHeight,hz=H*.55;let l='';for(let i=-12;i<=12;i++)l+=`<line x1="${W/2+i*W/24}" y1="${hz}" x2="${W/2+i*W/3}" y2="${H}"/>`;for(let j=1;j<8;j++){const y=hz+(H-hz)*(j/8)**1.6;l+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`}s.innerHTML=`<g stroke="#9fb0a0" stroke-opacity=".18">${l}</g><rect x="${W*.62}" y="${hz-70}" width="60" height="90" fill="#4a5568" opacity=".7"/><rect x="${W*.22}" y="${hz-40}" width="110" height="55" fill="#3f4a5a" opacity=".7"/>`};const ro=new ResizeObserver(draw);ro.observe(s)});
+const L=[['Standard','HD','Passer en haute définition','Lance la génération'],['En file',svg('hour')+'HD','Haute définition en file : position 2. Cliquer pour annuler.','Annule'],['Génération',ring(.42)+'HD 42 %','Haute définition : 42 %. Cliquer pour annuler.','Annule'],['Prête','SD | HD','Haute définition','Bascule instantanée'],['Échec, réessayable',svg('warn','warn')+'HD','Le message du serveur','Réessaie'],['Échec définitif',svg('fail','bad')+'HD','Le message du serveur','Ouvre le détail'],['Place insuffisante',svg('warn','warn')+'HD','Place insuffisante','Ouvre le détail et « Libérer l’espace »']];
+document.getElementById('legend').innerHTML=L.map(r=>`<tr><td>${r[0]}</td><td><span class="chip panel seg"><button style="height:26px">${r[1]}</button></span></td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+document.querySelectorAll('.tr .seg').forEach(seg=>{const bs=[...seg.querySelectorAll('button')];bs.forEach((b,i)=>{b.dataset.dim=i===0?'2d':'3d';b.setAttribute('role','radio');b.setAttribute('aria-checked',String(i===1))});seg.setAttribute('role','radiogroup');seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();bs.forEach(x=>x.setAttribute('aria-checked',String(x===b)));seg.closest('.scene').classList.toggle('is2d',b.dataset.dim==='2d')})});
+render();
+}
+</script>

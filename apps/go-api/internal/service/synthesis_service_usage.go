@@ -45,5 +45,15 @@ func (s *SynthesisService) loadObjectiveStats(
 			"player_xuid", s.playerXUID, "match_count", len(matchIDs), "err", err)
 		return nil
 	}
-	return byXUID[s.playerXUID]
+	agg := byXUID[s.playerXUID]
+	if agg == nil {
+		return nil
+	}
+	// La Synthèse ne lit que les actions et les durées : les six totaux d'élimination n'y sont pas servis (un
+	// champ servi a un lecteur). Un cumul qui n'en portait que ces totaux n'a plus rien à dire : bloc omis.
+	slim := agg.WithoutKillTotals()
+	if slim.IsEmpty() {
+		return nil
+	}
+	return &slim
 }

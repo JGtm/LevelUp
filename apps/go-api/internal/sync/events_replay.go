@@ -36,8 +36,10 @@ import (
 
 // ReplayResult agrège les compteurs d'un cycle de replay highlight events.
 type ReplayResult struct {
-	Total          int
-	Healed         int
+	Total  int
+	Healed int
+	// AlreadyFilled : le film est là et ses événements sont déjà tous au match, rien n'a été ajouté.
+	AlreadyFilled  int
 	NoFilm         int
 	ParseAnomaly   int
 	Errors         int
@@ -100,15 +102,16 @@ func FindBrokenHighlightEventMatches(ctx context.Context, db *sql.DB, limit int)
 // callback ReplayProgressFn. Utilisés aussi par les tests d'intégration pour
 // asserter le résultat.
 const (
-	replayStatusHealed       = "healed"
-	replayStatusNoFilm       = "no_film"
-	replayStatusParseAnomaly = "parse_anomaly"
-	replayStatusError        = "error"
+	replayStatusHealed        = "healed"
+	replayStatusAlreadyFilled = "already_filled"
+	replayStatusNoFilm        = "no_film"
+	replayStatusParseAnomaly  = "parse_anomaly"
+	replayStatusError         = "error"
 )
 
 // ReplayProgressFn est un callback optionnel appelé pour chaque match traité.
 // `done` et `total` permettent au caller d'afficher une progression.
-// `status` est l'un de "healed", "no_film", "parse_anomaly", "error" — utile
+// `status` est l'un de "healed", "already_filled", "no_film", "parse_anomaly", "error" — utile
 // pour structurer un log côté caller.
 type ReplayProgressFn func(done, total int, matchID, status string)
 
@@ -116,10 +119,11 @@ type ReplayProgressFn func(done, total int, matchID, status string)
 // liste de match_ids fournie. Pour chaque match :
 //
 //  1. Reset `events_loaded=FALSE` + clear bit `MBitEvents` dans
-//     `match_registry.backfill_completed` (pour que `ProcessHighlightEvents`
-//     traite le match comme à faire).
-//  2. Appelle `ProcessHighlightEvents` (parser bit-aligné + insert events +
-//     insert killer_victim_pairs honnête).
+//     `match_registry.backfill_completed` (pour que le match soit traité
+//     comme à faire).
+//  2. Collecte le film (collectHighlightEvents : parser bit-aligné) puis
+//     l'écrit (flushHighlightEvents : insertion du surplus des events +
+//     paires killer→victim), comme ProcessHighlightEvents qui compose les deux.
 //
 // Idempotent : sur un match qui a déjà ses événements, la complétion
 // (persist.EventsCompletionPersister) n'ajoute aucune ligne à `highlight_events`
@@ -158,14 +162,19 @@ func ReplayHighlightEventsForMatches(
 		}
 
 		dummy := &domain.SyncResult{}
-		err := ProcessHighlightEvents(ctx, client, sharedDB, matchID, dummy)
+		// collect puis flush (comme ProcessHighlightEvents) : le statut a besoin de savoir si le film a
+		// livré des événements, ce que le seul nombre d'insertions ne dit pas.
+		collected, err := collectHighlightEvents(ctx, client, matchID)
+		if err == nil {
+			err = flushHighlightEvents(ctx, sharedDB, collected, dummy)
+		}
 
 		var status string
 		switch {
 		case err != nil:
 			res.Errors++
 			status = replayStatusError
-			slog.WarnContext(ctx, "ReplayHighlightEvents: ProcessHighlightEvents échoué",
+			slog.WarnContext(ctx, "ReplayHighlightEvents: collecte ou écriture des événements échouée",
 				"match_id", matchID, "err", err)
 		case dummy.EventsInserted > 0:
 			res.Healed++
@@ -174,6 +183,10 @@ func ReplayHighlightEventsForMatches(
 		case len(dummy.Warnings) > 0:
 			res.ParseAnomaly++
 			status = replayStatusParseAnomaly
+		case collected.chunkUsable() && len(collected.events) > 0:
+			// Film lu, événements parsés, rien à insérer : le match était déjà rempli.
+			res.AlreadyFilled++
+			status = replayStatusAlreadyFilled
 		default:
 			res.NoFilm++
 			status = replayStatusNoFilm

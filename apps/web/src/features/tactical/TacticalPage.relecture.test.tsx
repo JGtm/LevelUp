@@ -34,6 +34,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { createTestQueryClient } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
+import { ouvrirLePanneau } from './test/panneau'
 import { TacticalPage } from './TacticalPage'
 
 let searchCourant: Record<string, unknown> = {}
@@ -358,7 +359,7 @@ describe('TacticalPage — un changement de filtre garde la page à l’écran',
     searchCourant = { carte: 'streets' }
     const page = monter()
     await screen.findByTestId('tactical-plan-canvas')
-    const question = screen.getByRole('combobox', { name: t.pillReading }) as HTMLSelectElement
+    const question = ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }) as HTMLSelectElement
     fireEvent.change(question, { target: { value: 'kills' } })
     expect(question.value).toBe('kills')
 
@@ -367,7 +368,7 @@ describe('TacticalPage — un changement de filtre garde la page à l’écran',
       expect(post).toHaveBeenCalledWith('/players/JGtm/tactical/aquarius/raster', expect.anything()),
     )
 
-    const questionApres = screen.getByRole('combobox', { name: t.pillReading }) as HTMLSelectElement
+    const questionApres = ouvrirLePanneau().getByRole('combobox', { name: t.pillReading }) as HTMLSelectElement
     expect(questionApres.value).toBe('morts')
     expect(screen.queryByTestId('tactical-analysis-updating')).toBeNull()
     expect(screen.queryByTestId('tactical-plan-canvas')).toBeNull()

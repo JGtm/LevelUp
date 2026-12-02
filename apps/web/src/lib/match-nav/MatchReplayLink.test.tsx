@@ -130,3 +130,73 @@ describe('MatchReplayLink — variante `large` avec instant', () => {
     expect(screen.queryByRole('link', { name: LABEL })).not.toBeInTheDocument()
   })
 })
+
+// Repère « rejeu 3D » : une petite pastille ambre dans la MÊME cellule que l'icône, et le lien ouvre le rejeu en
+// vue 3D. Les deux portes (titre, ligne) restent celles de la 2D : la 3D s'ajoute à un rejeu 2D, jamais seule.
+describe('MatchReplayLink — repère « rejeu 3D »', () => {
+  const NOM_3D = /3D/
+
+  function rendre3D(props: { available?: boolean; available3D?: boolean; variant?: 'icon' | 'button' | 'large' }) {
+    return renderWithProviders(
+      <MatchReplayLink
+        available={props.available ?? true}
+        available3D={props.available3D ?? true}
+        matchId="match-1"
+        playerSlug="me"
+        label={LABEL}
+        variant={props.variant}
+        search={{ t: '4200', clock: 'film' }}
+      />,
+    )
+  }
+
+  it.each(['icon', 'button', 'large'] as const)('variante %s : pastille 3D dans le lien, tokens sémantiques', (variant) => {
+    setTitleCaps(['replay'])
+    const { container } = rendre3D({ variant })
+    const lien = screen.getByRole('link', { name: NOM_3D })
+    const pastille = container.querySelector('[data-replay-3d-badge]') as HTMLElement
+    expect(pastille).not.toBeNull()
+    expect(lien.contains(pastille)).toBe(true)
+    expect(pastille.textContent).toBe('3D')
+    expect(pastille.style.backgroundColor).toBe('var(--ac-replay-3d)')
+    expect(pastille.style.color).toBe('var(--ac-replay-3d-text)')
+    // Une seule cellule, un seul lien : pas de second repère à côté de l'icône.
+    expect(container.querySelectorAll('a')).toHaveLength(1)
+  })
+
+  it('le lien ouvre le rejeu en 3D et garde l’instant demandé', () => {
+    setTitleCaps(['replay'])
+    rendre3D({ variant: 'icon' })
+    const href = screen.getByRole('link', { name: NOM_3D }).getAttribute('href') as string
+    expect(href).toContain('/matches/match-1/replay?')
+    const query = new URLSearchParams(href.split('?')[1])
+    expect(query.get('view')).toBe('3d')
+    expect(query.get('t')).toBe('4200')
+    expect(query.get('clock')).toBe('film')
+  })
+
+  it('le nom du lien dit la 3D (texte commun, pas celui de la 2D)', () => {
+    setTitleCaps(['replay'])
+    rendre3D({})
+    expect(screen.queryByRole('link', { name: LABEL })).not.toBeInTheDocument()
+  })
+
+  it('sans repère 3D : l’icône 2D seule, aucun paramètre de vue', () => {
+    setTitleCaps(['replay'])
+    const { container } = rendre3D({ available3D: false })
+    expect(container.querySelector('[data-replay-3d-badge]')).toBeNull()
+    expect(screen.getByRole('link', { name: LABEL }).getAttribute('href')).not.toContain('view=')
+  })
+
+  it('un repère 3D sans rejeu 2D ou sur un titre sans rejeu : rien', () => {
+    setTitleCaps(['replay'])
+    rendre3D({ available: false })
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('titre sans `replay` : rien, même avec le repère 3D', () => {
+    setTitleCaps(['ranked'])
+    rendre3D({})
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+})

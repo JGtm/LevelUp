@@ -1,7 +1,7 @@
 /**
  * useReplayStaticLayers — LES CALQUES QUI NE BOUGENT PAS, cuits hors écran une fois.
  *
- * POURQUOI ILS SONT ENSEMBLE. Le plan des murs, les zones nommées, la carte de chaleur et les
+ * POURQUOI ILS SONT ENSEMBLE. Les traits du relief, les zones nommées, la carte de chaleur et les
  * objectifs statiques ne dépendent NI de l'image courante NI de la lecture : ils ne changent que si leur donnée, le
  * cadrage ou leurs encres changent. Chacun se peint donc sur un canvas hors écran, que la boucle
  * d'animation se contente de RECOPIER.
@@ -17,7 +17,7 @@
  * prochaine addition au canvas (« extraire d'abord », 2026-08-16) : c'est fait ici, et
  * `cookLayer` porte l'amorce une seule fois.
  *
- * CE QUE LE HOOK NE FAIT PAS : dessiner à l'image. Il rend trois références de canvas ; c'est
+ * CE QUE LE HOOK NE FAIT PAS : dessiner à l'image. Il rend quatre références de canvas ; c'est
  * l'appelant qui les recopie dans son ordre de calques.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
@@ -27,8 +27,6 @@ import { drawHeatmapLayer, type HeatGrid } from '../../../lib/replay/heatPaint'
 import type { ReplayLocale } from '../i18n/i18n'
 import { drawObjectivesLayer, type ObjectiveElementReady } from './objectivesLayer'
 import { drawReliefLinesLayer, type ReliefLinesInput } from '@/lib/replay/relief/reliefLinesLayer'
-import { drawWallPlanLayer } from './wallPlanLayer'
-import type { WallPlanReady } from '@/lib/replay/wallPlan'
 import { cookIsReusable, projectFrameTo, projectTo, scaleOf as viewScale, type CanvasView } from '../model/replayView'
 import { clipToMapPlan, type MapBackgroundSource } from './mapBackgroundDraw'
 import { orientHeatGrid } from '@/lib/replay/orientation'
@@ -71,8 +69,6 @@ export interface StaticLayersInput {
     plan?: MapBackgroundSource | null
   }
   heat: { grid: HeatGrid | null; ramp: string[] }
-  /** Le plan des murs du fond retenu (`null` = pas de plan) et son encre. */
-  wallPlan: { plan: WallPlanReady | null; ink: string }
   /**
    * LES TRAITS DU RELIEF (ruptures, courbes, murs de la coupe, liseré) de la coupe courante, `null` =
    * éteints. Ils se recuisent avec le cadrage ET quand la coupe ou les encres changent.
@@ -92,7 +88,7 @@ export interface StaticLayersInput {
   }
 }
 
-/** Les CINQ canvas hors écran, dans l'ordre où ils se recopient (le sol est mort le 2026-09-03 ; les traits du relief sont venus avec le fond Relief). */
+/** Les QUATRE canvas hors écran (traits du relief, zones nommées, chaleur, objectifs), dans l'ordre où ils se recopient. */
 export interface StaticLayers {
   /**
    * LE CADRAGE AVEC LEQUEL LES CALQUES ONT ÉTÉ CUITS — `null` tant qu'aucune cuisson n'a eu
@@ -101,7 +97,6 @@ export interface StaticLayers {
    * décor resterait immobile pendant que les joueurs se déplacent.
    */
   cookedRef: RefObject<CanvasView | null>
-  wallPlanRef: RefObject<HTMLCanvasElement | null>
   reliefLinesRef: RefObject<HTMLCanvasElement | null>
   zonesRef: RefObject<HTMLCanvasElement | null>
   heatRef: RefObject<HTMLCanvasElement | null>
@@ -155,7 +150,6 @@ export function useReplayStaticLayers({
   redraw,
   zones,
   heat,
-  wallPlan,
   reliefLines,
   objectives,
   frozen = false,
@@ -174,24 +168,10 @@ export function useReplayStaticLayers({
   useEffect(() => {
     cookedRef.current = cookView
   }, [cookView])
-  const wallPlanRef = useRef<HTMLCanvasElement | null>(null)
   const reliefLinesRef = useCookedReliefLines(reliefLines, cookView, redraw)
   const zonesRef = useRef<HTMLCanvasElement | null>(null)
   const heatRef = useRef<HTMLCanvasElement | null>(null)
   const objectivesRef = useRef<HTMLCanvasElement | null>(null)
-
-  const { plan, ink: wallInk } = wallPlan
-  useEffect(() => {
-    if (!plan || cookView.width === 0) {
-      wallPlanRef.current = null
-      redraw()
-      return
-    }
-    wallPlanRef.current = cookLayer(cookView, (ctx) =>
-      drawWallPlanLayer(ctx, plan, cookView, { ink: wallInk }),
-    )
-    redraw()
-  }, [plan, wallInk, cookView, redraw])
 
   const { zones: zoneList, bigColors, fineInk, locale, plan: planDuFond = null } = zones
   useEffect(() => {
@@ -244,5 +224,5 @@ export function useReplayStaticLayers({
     redraw()
   }, [elements, colorOfTeam, neutralOutline, z, cookView, redraw])
 
-  return { wallPlanRef, reliefLinesRef, zonesRef, heatRef, objectivesRef, cookedRef }
+  return { reliefLinesRef, zonesRef, heatRef, objectivesRef, cookedRef }
 }

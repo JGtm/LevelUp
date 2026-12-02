@@ -15,9 +15,8 @@
  * fait rougir les quatre familles engendrées ; le mur et la faille, eux, restent verts — c'est
  * exactement leur non-régression.
  *
- * LA FAMILLE `other` (règle `unnamed`) EST EXEMPTÉE : c'est un outil de diagnostic, éteint par
- * défaut, qui ne désigne aucun objet nommé, et les sept documents témoins du schéma 105 n'en
- * portent aucune pose réelle.
+ * LA FAMILLE `other` (règle `unnamed`) EST EXEMPTÉE : elle ne se dessine jamais, ne désigne aucun objet nommé, et les sept
+ * documents témoins du schéma 105 n'en portent aucune pose réelle.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -33,7 +32,7 @@ import {
   type PlacementToggles,
 } from './equipmentPlacementsLayer'
 
-const TOGGLES: PlacementToggles = { showUnnamed: false, showDropped: true }
+const TOGGLES: PlacementToggles = { showDropped: true }
 const RIFT_FAMILY = 'translocator_beacon'
 
 /** Familles à règle de dessin d'objet nommé (hors `null` : décidé de ne rien dessiner ; hors `unnamed`). */

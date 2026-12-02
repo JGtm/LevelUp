@@ -1,4 +1,4 @@
-{"variant":"base","instant":"milieu","frame":7552,"opCount":9253}
+{"variant":"base","instant":"milieu","frame":7552,"opCount":9343}
 {"op":"setTransform","args":[1,0,0,1,0,0]}
 {"op":"clearRect","args":[0,0,960,720]}
 {"op":"drawImage","args":[{"canvas":{"w":960,"h":720,"ops":8665,"sha":"f02a3bec2d803907fc22b66aa87314631d03adb177ce03a828027505953efe3c"}},1.0658141036401503e-14,1.0658141036401503e-14,960,720]}
@@ -2480,16 +2480,6 @@
 {"op":"arc","args":[527.4117859073707,196.8138403315913,3.4,0,6.283185307179586]}
 {"op":"fill","args":[]}
 {"op":"set globalAlpha","args":[1]}
-{"op":"set font","args":["600 8.5px ui-sans-serif, system-ui, sans-serif"]}
-{"op":"set textAlign","args":["center"]}
-{"op":"set textBaseline","args":["top"]}
-{"op":"set globalAlpha","args":[1]}
-{"op":"set lineJoin","args":["round"]}
-{"op":"set lineWidth","args":[2.6]}
-{"op":"set strokeStyle","args":["#7604ad"]}
-{"op":"strokeText","args":["Jf01",527.4117859073707,204.4138403315913]}
-{"op":"set fillStyle","args":["#72ab77"]}
-{"op":"fillText","args":["Jf01",527.4117859073707,204.4138403315913]}
 {"op":"set strokeStyle","args":["#bfbb46"]}
 {"op":"set lineWidth","args":[1.6]}
 {"op":"set globalAlpha","args":[0.08478260869565217]}
@@ -3098,16 +3088,6 @@
 {"op":"arc","args":[507.30870427103986,694.4256622814921,3.4,0,6.283185307179586]}
 {"op":"fill","args":[]}
 {"op":"set globalAlpha","args":[1]}
-{"op":"set font","args":["600 8.5px ui-sans-serif, system-ui, sans-serif"]}
-{"op":"set textAlign","args":["center"]}
-{"op":"set textBaseline","args":["top"]}
-{"op":"set globalAlpha","args":[1]}
-{"op":"set lineJoin","args":["round"]}
-{"op":"set lineWidth","args":[2.6]}
-{"op":"set strokeStyle","args":["#7604ad"]}
-{"op":"strokeText","args":["Joueur000007",507.30870427103986,702.0256622814921]}
-{"op":"set fillStyle","args":["#bfbb46"]}
-{"op":"fillText","args":["Joueur000007",507.30870427103986,702.0256622814921]}
 {"op":"set strokeStyle","args":["#72ab77"]}
 {"op":"set lineWidth","args":[1.6]}
 {"op":"set globalAlpha","args":[0.08264423076923078]}
@@ -4181,16 +4161,6 @@
 {"op":"arc","args":[462.74283654712565,278.31609298972785,3.4,0,6.283185307179586]}
 {"op":"fill","args":[]}
 {"op":"set globalAlpha","args":[1]}
-{"op":"set font","args":["600 8.5px ui-sans-serif, system-ui, sans-serif"]}
-{"op":"set textAlign","args":["center"]}
-{"op":"set textBaseline","args":["top"]}
-{"op":"set globalAlpha","args":[1]}
-{"op":"set lineJoin","args":["round"]}
-{"op":"set lineWidth","args":[2.6]}
-{"op":"set strokeStyle","args":["#7604ad"]}
-{"op":"strokeText","args":["Joue ur00118",462.74283654712565,285.9160929897279]}
-{"op":"set fillStyle","args":["#72ab77"]}
-{"op":"fillText","args":["Joue ur00118",462.74283654712565,285.9160929897279]}
 {"op":"set strokeStyle","args":["#bfbb46"]}
 {"op":"set lineWidth","args":[1.6]}
 {"op":"set globalAlpha","args":[0.08259433962264151]}
@@ -5284,16 +5254,6 @@
 {"op":"arc","args":[571.7354478284376,433.57001261488557,3.4,0,6.283185307179586]}
 {"op":"fill","args":[]}
 {"op":"set globalAlpha","args":[1]}
-{"op":"set font","args":["600 8.5px ui-sans-serif, system-ui, sans-serif"]}
-{"op":"set textAlign","args":["center"]}
-{"op":"set textBaseline","args":["top"]}
-{"op":"set globalAlpha","args":[1]}
-{"op":"set lineJoin","args":["round"]}
-{"op":"set lineWidth","args":[2.6]}
-{"op":"set strokeStyle","args":["#7604ad"]}
-{"op":"strokeText","args":["J00 0086",571.7354478284376,441.1700126148856]}
-{"op":"set fillStyle","args":["#bfbb46"]}
-{"op":"fillText","args":["J00 0086",571.7354478284376,441.1700126148856]}
 {"op":"set strokeStyle","args":["#72ab77"]}
 {"op":"set lineWidth","args":[1.6]}
 {"op":"set globalAlpha","args":[0.08259433962264151]}
@@ -6408,16 +6368,6 @@
 {"op":"arc","args":[481.39268336637235,274.6830059470175,9.1,0,6.283185307179586]}
 {"op":"stroke","args":[]}
 {"op":"set globalAlpha","args":[1]}
-{"op":"set font","args":["600 8.5px ui-sans-serif, system-ui, sans-serif"]}
-{"op":"set textAlign","args":["center"]}
-{"op":"set textBaseline","args":["top"]}
-{"op":"set globalAlpha","args":[1]}
-{"op":"set lineJoin","args":["round"]}
-{"op":"set lineWidth","args":[2.6]}
-{"op":"set strokeStyle","args":["#7604ad"]}
-{"op":"strokeText","args":["Joueur000000204",481.39268336637235,288.4830059470175]}
-{"op":"set fillStyle","args":["#72ab77"]}
-{"op":"fillText","args":["Joueur000000204",481.39268336637235,288.4830059470175]}
 {"op":"set strokeStyle","args":["#bfbb46"]}
 {"op":"set lineWidth","args":[1.6]}
 {"op":"set globalAlpha","args":[0.08259433962264151]}
@@ -7511,16 +7461,6 @@
 {"op":"arc","args":[570.7666246170481,482.37448188862857,3.4,0,6.283185307179586]}
 {"op":"fill","args":[]}
 {"op":"set globalAlpha","args":[1]}
-{"op":"set font","args":["600 8.5px ui-sans-serif, system-ui, sans-serif"]}
-{"op":"set textAlign","args":["center"]}
-{"op":"set textBaseline","args":["top"]}
-{"op":"set globalAlpha","args":[1]}
-{"op":"set lineJoin","args":["round"]}
-{"op":"set lineWidth","args":[2.6]}
-{"op":"set strokeStyle","args":["#7604ad"]}
-{"op":"strokeText","args":["Joueur00 000006",570.7666246170481,489.9744818886286]}
-{"op":"set fillStyle","args":["#bfbb46"]}
-{"op":"fillText","args":["Joueur00 000006",570.7666246170481,489.9744818886286]}
 {"op":"set strokeStyle","args":["#72ab77"]}
 {"op":"set lineWidth","args":[1.6]}
 {"op":"set globalAlpha","args":[0.08429687500000001]}
@@ -8194,16 +8134,6 @@
 {"op":"arc","args":[558.1719228689855,282.79690034240406,3.4,0,6.283185307179586]}
 {"op":"fill","args":[]}
 {"op":"set globalAlpha","args":[1]}
-{"op":"set font","args":["600 8.5px ui-sans-serif, system-ui, sans-serif"]}
-{"op":"set textAlign","args":["center"]}
-{"op":"set textBaseline","args":["top"]}
-{"op":"set globalAlpha","args":[1]}
-{"op":"set lineJoin","args":["round"]}
-{"op":"set lineWidth","args":[2.6]}
-{"op":"set strokeStyle","args":["#7604ad"]}
-{"op":"strokeText","args":["Joueur000203",558.1719228689855,290.3969003424041]}
-{"op":"set fillStyle","args":["#72ab77"]}
-{"op":"fillText","args":["Joueur000203",558.1719228689855,290.3969003424041]}
 {"op":"set strokeStyle","args":["#bfbb46"]}
 {"op":"set lineWidth","args":[1.6]}
 {"op":"set globalAlpha","args":[0.08333333333333333]}
@@ -9062,16 +8992,6 @@
 {"op":"arc","args":[484.6624617048117,593.1836366912958,3.4,0,6.283185307179586]}
 {"op":"fill","args":[]}
 {"op":"set globalAlpha","args":[1]}
-{"op":"set font","args":["600 8.5px ui-sans-serif, system-ui, sans-serif"]}
-{"op":"set textAlign","args":["center"]}
-{"op":"set textBaseline","args":["top"]}
-{"op":"set globalAlpha","args":[1]}
-{"op":"set lineJoin","args":["round"]}
-{"op":"set lineWidth","args":[2.6]}
-{"op":"set strokeStyle","args":["#7604ad"]}
-{"op":"strokeText","args":["Joueur000000094",484.6624617048117,600.7836366912958]}
-{"op":"set fillStyle","args":["#bfbb46"]}
-{"op":"fillText","args":["Joueur000000094",484.6624617048117,600.7836366912958]}
 {"op":"set globalAlpha","args":[1]}
 {"op":"set lineCap","args":["round"]}
 {"op":"set strokeStyle","args":["#7604ad"]}
@@ -9252,3 +9172,173 @@
 {"op":"stroke","args":[]}
 {"op":"restore","args":[]}
 {"op":"set globalAlpha","args":[1]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Jf01"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joueur000007"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joue…007"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joue ur00118"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joue…118"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["J00 0086"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joueur000000204"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joue…204"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joueur00 000006"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joue…006"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joueur000203"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joue…203"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joueur000000094"]}
+{"op":"restore","args":[]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["Joue…094"]}
+{"op":"restore","args":[]}
+{"op":"set globalAlpha","args":[1]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"set lineJoin","args":["round"]}
+{"op":"save","args":[]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"measureText","args":["H"]}
+{"op":"restore","args":[]}
+{"op":"set lineWidth","args":[2.6]}
+{"op":"set strokeStyle","args":["#7604ad"]}
+{"op":"strokeText","args":["Jf01",515.4117859073707,214.05384033159132]}
+{"op":"set fillStyle","args":["#72ab77"]}
+{"op":"fillText","args":["Jf01",515.4117859073707,214.05384033159132]}
+{"op":"set globalAlpha","args":[1]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"set lineJoin","args":["round"]}
+{"op":"set lineWidth","args":[2.6]}
+{"op":"set strokeStyle","args":["#7604ad"]}
+{"op":"strokeText","args":["Joueur000007",471.30870427103986,711.6656622814921]}
+{"op":"set fillStyle","args":["#bfbb46"]}
+{"op":"fillText","args":["Joueur000007",471.30870427103986,711.6656622814921]}
+{"op":"set globalAlpha","args":[1]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"set lineJoin","args":["round"]}
+{"op":"set lineWidth","args":[2.6]}
+{"op":"set strokeStyle","args":["#7604ad"]}
+{"op":"strokeText","args":["Joue ur00118",381.24283654712565,281.55609298972786]}
+{"op":"set fillStyle","args":["#72ab77"]}
+{"op":"fillText","args":["Joue ur00118",381.24283654712565,281.55609298972786]}
+{"op":"set globalAlpha","args":[1]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"set lineJoin","args":["round"]}
+{"op":"set lineWidth","args":[2.6]}
+{"op":"set strokeStyle","args":["#7604ad"]}
+{"op":"strokeText","args":["J00 0086",547.7354478284376,450.8100126148856]}
+{"op":"set fillStyle","args":["#bfbb46"]}
+{"op":"fillText","args":["J00 0086",547.7354478284376,450.8100126148856]}
+{"op":"set globalAlpha","args":[1]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"set lineJoin","args":["round"]}
+{"op":"set lineWidth","args":[2.6]}
+{"op":"set strokeStyle","args":["#7604ad"]}
+{"op":"strokeText","args":["Joueur000000204",436.39268336637235,298.1230059470175]}
+{"op":"set fillStyle","args":["#72ab77"]}
+{"op":"fillText","args":["Joueur000000204",436.39268336637235,298.1230059470175]}
+{"op":"set globalAlpha","args":[1]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"set lineJoin","args":["round"]}
+{"op":"set lineWidth","args":[2.6]}
+{"op":"set strokeStyle","args":["#7604ad"]}
+{"op":"strokeText","args":["Joueur00 000006",525.7666246170481,499.6144818886286]}
+{"op":"set fillStyle","args":["#bfbb46"]}
+{"op":"fillText","args":["Joueur00 000006",525.7666246170481,499.6144818886286]}
+{"op":"set globalAlpha","args":[1]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"set lineJoin","args":["round"]}
+{"op":"set lineWidth","args":[2.6]}
+{"op":"set strokeStyle","args":["#7604ad"]}
+{"op":"strokeText","args":["Joueur000203",522.1719228689855,272.03690034240407]}
+{"op":"set fillStyle","args":["#72ab77"]}
+{"op":"fillText","args":["Joueur000203",522.1719228689855,272.03690034240407]}
+{"op":"set globalAlpha","args":[1]}
+{"op":"set font","args":["600 9px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["left"]}
+{"op":"set textBaseline","args":["alphabetic"]}
+{"op":"set lineJoin","args":["round"]}
+{"op":"set lineWidth","args":[2.6]}
+{"op":"set strokeStyle","args":["#7604ad"]}
+{"op":"strokeText","args":["Joueur000000094",439.6624617048117,610.4236366912958]}
+{"op":"set fillStyle","args":["#bfbb46"]}
+{"op":"fillText","args":["Joueur000000094",439.6624617048117,610.4236366912958]}

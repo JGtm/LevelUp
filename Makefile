@@ -249,7 +249,7 @@ go-api-test:
 ## transmet la variable telle qu'elle est posee dans l'environnement.
 go-api-test-gamefiles:
 	@[ -n "$$LEVELUP_HALO_DEPLOY" ] || echo "LEVELUP_HALO_DEPLOY non posee : les tests natifs de hinavmesh prennent leur t.Skip (le dossier deploy de Halo Infinite)"
-	cd $(GO_API_DIR) && CGO_ENABLED=1 go test -tags=gamefiles -count=1 -timeout 3600s github.com/JGtm/halo-infinite-map-images/himap/ github.com/JGtm/halo-infinite-files-reader/hinavmesh/ -v
+	cd $(GO_API_DIR) && CGO_ENABLED=1 go test -tags=gamefiles -count=1 -timeout 3600s github.com/JGtm/halo-infinite-map-images/himap/ github.com/JGtm/halo-infinite-files-reader/hinavmesh/ github.com/JGtm/halo-infinite-files-reader/himodule/ -v
 	cd $(GO_API_DIR) && CGO_ENABLED=1 go test -tags=gamefiles -count=1 -timeout 3600s \
 		./internal/gamefilescorpus/ \
 		./cmd/film-profiles-build/ ./cmd/mapfond-build/ ./cmd/mapstruct-build/ ./cmd/chatter-build/ -v
@@ -265,6 +265,7 @@ desktop-build:
 desktop-test:
 	cd apps/desktop/src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
 	cd apps/desktop/testdata/fake-sidecar && GOWORK=off go vet ./... && GOWORK=off go test -count=1 ./...
+	node --test apps/desktop/scripts/smoke-3d.test.mjs
 
 ## Coquille desktop en developpement : compile le serveur, lance `tauri dev` sur la racine du
 ## depot et sur %LOCALAPPDATA%\LevelUp-dev (jamais les donnees de l application installee).

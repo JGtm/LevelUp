@@ -6,6 +6,7 @@ import { useFieldMappings } from '@/lib/i18n/fieldMappings'
 import type { MediaText } from './i18n'
 import { MediaAudioConfigButton } from './MediaAudioConfigButton'
 import { getMediaModalsText } from './i18n-modals'
+import { NO_AUTHORS_SENTINEL } from './mediaAuthors.logic'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 interface MediaToolbarProps {
@@ -46,9 +47,6 @@ interface AuthorsMultiSelectProps {
   onChange: (slugs: string[]) => void
 }
 
-// Sentinelle pour exprimer "0 sélectionné" (sinon [] = tous, sémantique backend).
-const NONE_SENTINEL = '__no_authors_selected__'
-
 function AuthorsMultiSelect({ text, authors, selected, onChange }: AuthorsMultiSelectProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -60,7 +58,7 @@ function AuthorsMultiSelect({ text, authors, selected, onChange }: AuthorsMultiS
   })
 
   const allChecked = selected.length === 0
-  const noneChecked = selected.length === 1 && selected[0] === NONE_SENTINEL
+  const noneChecked = selected.length === 1 && selected[0] === NO_AUTHORS_SENTINEL
   const indeterminate = !allChecked && !noneChecked
 
   function isAuthorChecked(slug: string): boolean {
@@ -82,14 +80,14 @@ function AuthorsMultiSelect({ text, authors, selected, onChange }: AuthorsMultiS
   }
 
   function normalize(next: string[]): string[] {
-    if (next.length === 0) return [NONE_SENTINEL]
+    if (next.length === 0) return [NO_AUTHORS_SENTINEL]
     if (next.length === authors.length) return []
     return next
   }
 
   function toggleAll() {
     if (allChecked) {
-      onChange([NONE_SENTINEL])
+      onChange([NO_AUTHORS_SENTINEL])
     } else {
       onChange([])
     }

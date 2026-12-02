@@ -8,6 +8,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '@/test/render-utils'
 import { api } from '@/lib/api/client'
 import { useAppShellStore } from '@/stores/appShellStore'
+import { testCapabilities } from '@/test/capabilities'
 import type { ExplorerMatchesQueryResponse } from '@/lib/api/types'
 import type { ExplorerManifestKey } from '@/lib/i18n/generated/explorer'
 import { ExplorerPage } from './ExplorerPage'
@@ -93,6 +94,43 @@ describe('ExplorerPage — filtre « rejeu » gaté par la capability replay', (
       post.mock.calls.some(([, body]) => (body as Record<string, unknown>).replay_scope === 'with'),
     ).toBe(true)
     post.mockRestore()
+  })
+
+  // « AVEC REJEU 3D » : proposé et appliqué seulement au bureau avec « Rejeu 3D » actif (`can_view_replay_3d`).
+  describe('valeur « Avec rejeu 3D »', () => {
+    afterEach(() => {
+      useAppShellStore.setState({ capabilities: testCapabilities() })
+    })
+
+    it('rejeu 3D offert : l’option est proposée et ?replay=with_3d part au backend', async () => {
+      routerState.search = { replay: 'with_3d' }
+      useAppShellStore.setState({ capabilities: testCapabilities({ can_view_replay_3d: true }) })
+      const post = vi.spyOn(api, 'post').mockRejectedValue(new Error('hors sujet ici'))
+      setTitleCaps(['replay'])
+      renderWithProviders(<ExplorerPage />)
+      await waitFor(() => expect(screen.getByLabelText(FILTRE_REJEU)).toBeInTheDocument())
+      const options = Array.from(screen.getByLabelText(FILTRE_REJEU).querySelectorAll('option')).map((o) => o.getAttribute('value'))
+      expect(options).toEqual(['', 'with', 'with_3d', 'without'])
+      await waitFor(() => expect(post).toHaveBeenCalled())
+      expect(post.mock.calls.some(([, body]) => (body as Record<string, unknown>).replay_scope === 'with_3d')).toBe(true)
+      post.mockRestore()
+    })
+
+    it('rejeu 3D non offert (hébergé, réglage inactif) : l’option est absente et ?replay=with_3d retombe sur « with »', async () => {
+      routerState.search = { replay: 'with_3d' }
+      useAppShellStore.setState({ capabilities: testCapabilities({ can_view_replay_3d: false }) })
+      const post = vi.spyOn(api, 'post').mockRejectedValue(new Error('hors sujet ici'))
+      setTitleCaps(['replay'])
+      renderWithProviders(<ExplorerPage />)
+      await waitFor(() => expect(screen.getByLabelText(FILTRE_REJEU)).toBeInTheDocument())
+      const options = Array.from(screen.getByLabelText(FILTRE_REJEU).querySelectorAll('option')).map((o) => o.getAttribute('value'))
+      expect(options).toEqual(['', 'with', 'without'])
+      await waitFor(() => expect(post).toHaveBeenCalled())
+      const scopes = post.mock.calls.map(([, body]) => (body as Record<string, unknown>).replay_scope)
+      expect(scopes).toContain('with')
+      expect(scopes).not.toContain('with_3d')
+      post.mockRestore()
+    })
   })
 
   it('absent quand le titre ne la déclare pas', async () => {

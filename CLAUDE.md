@@ -508,7 +508,7 @@ git commit -m "refactor(phase2): ..."
   `0048` **fonds de carte tenus par le maillage de navigation** (même décodeur pour le natif, module `any`, et le Forge,
   `navmesh.blob` ; le fond riche reste la base, le maillage cadre par rognage et arbitre par la référence de sol ; plan des
   murs sous deux formes tirées du même maillage : l'image `<clé>.plan.webp`, fond « Plan » et défaut, et le vecteur `plan`
-  du sidecar, dessiné par-dessus le fond « Rendu » ; orientation par quarts de tour horaires dans la projection
+  du sidecar, servi mais plus dessiné par le client web (chaque fond ne garde que ce qui lui est propre) ; orientation par quarts de tour horaires dans la projection
   unique, par carte, partagée par le rejeu, la Tactique et « Occupation du terrain » ; carte sans maillage = dégradation
   nommée, chaîne historique, pas de plan ; maillage secondaire ignoré et compté ; `-plan-seul` ajoute le plan sans recuire ;
   `internal/mapfondsidecar` seul lecteur et écrivain du sidecar complet) ·
@@ -529,7 +529,17 @@ git commit -m "refactor(phase2): ..."
   de la synchronisation, seul `persist.KickoffPersister` écrit coup d'envoi, source et temps de jeu (garde-rail
   `archlint/kickoff_write_guard_test.go`) ; rattrapage unique `sync/kickoff.Backfill`, au démarrage quand la révision
   `kickoff_revision` du `sync_meta` partagé diffère de `timeline.KickoffRev` (avant le rejeu des notes) ou par
-  `levelup backfill-kickoff [--dry-run]` ; `t0_quality` et `film_match_start_ms` sans écrivain ni lecteur, restées en base).
+  `levelup backfill-kickoff [--dry-run]` ; `t0_quality` et `film_match_start_ms` sans écrivain ni lecteur, restées en base) ·
+  `0051` **intégration du rejeu 3D** (la scène du contributeur, module `github.com/llampwall/infinite-theater-3d`, exigée par
+  `replace` vers le fork public `JGtm/installation-08` à un commit de sa branche `integration/levelup`, retiré quand le
+  contributeur fusionne ; ce n'est pas une brique de l'ADR 0043 ; compilée seulement avec l'étiquette `-tags=scene3d`, posée
+  par les builds du serveur de bureau, jamais par le serveur hébergé, bouchon `ErrUnavailable` sans elle ; `internal/scene3d`
+  seul paquet qui l'importe, fichiers étiquetés, tenu par `archlint.TestSceneImporteSeulementParSonAdaptateur` à liste vide ;
+  première lecture du jeu par le serveur en production, chemin tiré du réglage et jamais de l'environnement ; dossier des
+  fichiers 3D choisi par le joueur ; `IT3D_EKUR_DIR` lue par la scène seule ; crédit du contributeur, clause 7(b) ;
+  amendement du 2026-11-30 : onglet Tâches `/admin/tasks` (routes `desktop/replay-3d/jobs/*`), dossier 3D commun à deux serveurs
+  (verrous de construction et présence sous `.verrous/`, file et index sous `<Data>/replay3d-state/`, tampon de format jamais
+  descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`)).
 
 READMEs catalogues : `apps/go-api/internal/analysis/{temporal,breakdown,narrative}/README.md`,
 `apps/web/src/components/charts/README.md` (wrappers ECharts).

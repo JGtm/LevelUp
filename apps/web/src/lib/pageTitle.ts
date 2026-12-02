@@ -113,6 +113,10 @@ const STATIC_ROUTE_TITLES: RouteTitleRule[] = [
     title: { fr: 'Administration — Sync', en: 'Administration — Sync' },
   },
   {
+    pattern: '/admin/tasks',
+    title: { fr: 'Administration — Tâches', en: 'Administration — Tasks' },
+  },
+  {
     pattern: '/admin/system',
     title: { fr: 'Administration — Système', en: 'Administration — System' },
   },

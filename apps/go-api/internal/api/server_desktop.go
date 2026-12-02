@@ -5,14 +5,19 @@
 package api
 
 import (
+	"log/slog"
+
 	"github.com/go-chi/chi/v5"
 
 	"levelup/go-api/internal/api/handlers"
 	"levelup/go-api/internal/api/humacore"
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/config"
+	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/games/mappings"
 	auth_platform "levelup/go-api/internal/platform/auth"
 	session_platform "levelup/go-api/internal/platform/session"
+	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/replayregen"
 	"levelup/go-api/internal/resourcepack"
 	"levelup/go-api/internal/service"
@@ -134,5 +139,41 @@ func mountDesktopResources(r chi.Router, cfg *config.AppConfig, opts ...humacore
 func mountDesktopReplayRegen(r chi.Router, cfg *config.AppConfig, opts ...humacore.MountOption) {
 	if cfg.Capabilities.ReplayRegen {
 		handlers.NewDesktopReplayRegenHandler(replayregen.Default()).Mount(r, opts...)
+	}
+}
+
+// mountDesktopGameInstall monte la recherche de l'installation locale de Halo Infinite (POST
+// /api/v1/desktop/game-install/search) sous la capacité UseGameInstall ; le cookie de la coquille est exigé par le
+// garde racine.
+func mountDesktopGameInstall(r chi.Router, cfg *config.AppConfig, svc port.GameInstallService, opts ...humacore.MountOption) {
+	if cfg.Capabilities.UseGameInstall {
+		handlers.NewDesktopGameInstallHandler(svc).Mount(r, opts...)
+	}
+}
+
+// mountScene3D monte la scène du rejeu 3D sous /api/v1/scene3d/ (capacité UseGameInstall : application de
+// bureau seulement ; ailleurs la route n'existe pas). r est un routeur déjà derrière la session de LevelUp
+// (RequireAuth) : le profil de déploiement ne se lit qu'au résolveur, donc la garde ne se pose pas ici. La scène
+// répond 404 tant qu'elle n'est pas ouverte et pour un titre qui ne porte pas la capacité (supports).
+func mountScene3D(r chi.Router, cfg *config.AppConfig, svc port.Replay3DService, supports func(titleSlug string) bool) {
+	if cfg.Capabilities.UseGameInstall {
+		handlers.NewScene3DHandler(svc, supports, apiV1BasePath).Mount(r)
+	}
+}
+
+// titleCapability rend le prédicat « ce titre porte cette capacité fine », lu dans les `capabilities.toml` du
+// registre des mappings. Un titre sans déclaration, ou dont la déclaration est illisible, ne la porte pas.
+func titleCapability(fm *mappings.Registry, key games.CapabilityKey) func(titleSlug string) bool {
+	return func(titleSlug string) bool {
+		set, ok := fm.GetCapabilities(titleSlug)
+		if !ok {
+			return false
+		}
+		caps, err := games.CapabilityMapFromMappings(set)
+		if err != nil {
+			slog.Warn("capacités du titre illisibles", "title_slug", titleSlug, "capability", string(key), "err", err)
+			return false
+		}
+		return caps.Has(key)
 	}
 }

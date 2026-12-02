@@ -2,10 +2,10 @@
  * Tests — la rangée des équipes du Cinéma (`ReplayTeamsRow`).
  *
  * Ce qu'ils protègent : l'ordre gauche | score | droite et le camp allié à gauche ; les colonnes à parts égales
- * (grille posée en `style`, jamais une largeur de fiche) ; la fiche ordinaire au gabarit compact, arme comprise ;
+ * (grille posée en `style`, jamais une largeur de fiche) ; la tuile ordinaire, arme comprise ;
  * le joueur suivi, le joueur mort, les places en attente ; le clic qui rend la page avec la bonne clé ; la Grande
- * équipe en emplacements de deux fiches empilées (le dernier peut n'en avoir qu'une) ; le score qu'on lui confie et
- * rien sous lui.
+ * équipe en emplacements de deux minis empilées (la dernière peut être seule) ; le score qu'on lui confie et
+ * rien sous lui ; 4 contre 4 et 12 contre 12 tiennent à 1440 px avec les largeurs minimales de la fiche.
  */
 import { useMemo } from 'react'
 import type { ComponentProps } from 'react'
@@ -17,7 +17,8 @@ import { NO_ALLEGIANCE, type FilmAllegiance } from '@/lib/replay/filmAllegiance'
 import { buildPlayers } from '@/lib/replay/rosterLogic'
 
 import { ReplayTeamsRow } from './ReplayTeamsRow'
-import { COTES_RANGEE, COTES_RANGEE_GRANDE_EQUIPE } from '../model/cardGabarit'
+import { COTES_RANGEE, COTES_RANGEE_GRANDE_EQUIPE, GABARIT_FICHE } from '../model/cardGabarit'
+import { dispositionEquipes } from '../model/rowLayout'
 import { trackedPlayerOf } from '../model/playerPanelLogic'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { scoreboardRow } from '../test/scoreboardRow'
@@ -100,9 +101,10 @@ describe('ReplayTeamsRow — 4 contre 4', () => {
     }
   })
 
-  it('la fiche garde l’arme en main (gabarit compact) et ses jauges', () => {
+  it('la tuile garde l’arme en main et ses barres sur toute la largeur', () => {
     render(<Rangee doc={documentParCamp(4)} scoreboard={feuille(8)} frame={10} locale="fr" onCard={vi.fn()} />)
     const premier = carte('Joueur0')
+    expect(premier.getAttribute('data-replay-card')).toBe('tuile')
     expect(within(premier).getByLabelText('Bouclier')).toBeTruthy()
     expect(within(premier).getByLabelText('Santé')).toBeTruthy()
     expect(within(premier).getByText('Fusil')).toBeTruthy()
@@ -140,10 +142,10 @@ describe('ReplayTeamsRow — 4 contre 4', () => {
 })
 
 describe('ReplayTeamsRow — joueur suivi, joueur ouvert, joueur mort', () => {
-  it('le joueur suivi a la bordure de suivi, les autres la bordure ordinaire', () => {
+  it('le joueur au point de vue a le viseur, les autres non', () => {
     render(<Rangee doc={documentParCamp(4)} scoreboard={feuille(8)} frame={10} locale="fr" onCard={vi.fn()} watched="X2" />)
-    expect(carte('Joueur2').style.borderColor).toBe('var(--ring)')
-    expect(carte('Joueur1').style.borderColor).toBe('var(--border)')
+    expect(carte('Joueur2').className).toContain('rc--pov')
+    expect(carte('Joueur1').className).not.toContain('rc--pov')
   })
 
   it('la fiche ouverte est pressée', () => {
@@ -152,7 +154,7 @@ describe('ReplayTeamsRow — joueur suivi, joueur ouvert, joueur mort', () => {
     expect(carte('Joueur0').getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('un joueur mort garde sa fiche : l’encadré éliminé prend la place des jauges, comme sur la fiche seule', () => {
+  it('un joueur mort garde sa fiche : son texte prend la place des barres, sans changer la boîte', () => {
     const doc = documentParCamp(4, {
       tracks: Array.from({ length: 8 }, (_, i) => ({
         slot: 512 + i, team: i < 4 ? 0 : 1, xuid: `X${i}`, startFrame: 0, endFrame: i === 1 ? 100 : 290, points: [{ t: 0, x: i, y: i, sh: 1, hp: 1 }],
@@ -161,6 +163,7 @@ describe('ReplayTeamsRow — joueur suivi, joueur ouvert, joueur mort', () => {
     const vue = render(<Rangee doc={doc} scoreboard={feuille(8)} frame={140} locale="fr" onCard={vi.fn()} />)
     const mort = carte('Joueur1')
     expect(within(mort).getByText(T.goneLabel)).toBeTruthy()
+    expect(mort.style.getPropertyValue('--rc-h')).toBe(carte('Joueur0').style.getPropertyValue('--rc-h'))
     expect(within(mort).queryByLabelText('Bouclier')).toBeNull()
     expect(within(mort).queryByLabelText('Santé')).toBeNull()
     expect(vue.container.querySelectorAll('[aria-label="Bouclier"]')).toHaveLength(7)
@@ -207,7 +210,7 @@ describe('ReplayTeamsRow — places en attente', () => {
 })
 
 describe('ReplayTeamsRow — Grande équipe', () => {
-  it('12 contre 12 : six emplacements de deux fiches empilées par camp, le score au centre', () => {
+  it('12 contre 12 : six emplacements de deux minis empilées par camp, le score au centre', () => {
     const vue = render(<Rangee doc={documentParCamp(12)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} grandeEquipe />)
     const rangee = vue.container.querySelector('[data-replay-teams-row]') as HTMLElement
     expect(rangee.getAttribute('data-replay-teams-row')).toBe('grande-equipe')
@@ -225,14 +228,15 @@ describe('ReplayTeamsRow — Grande équipe', () => {
     expect(within(rangee).getByTestId('score')).toBeTruthy()
   })
 
-  it('la fiche compacte n’a ni frags, morts, assistances ni arme', () => {
+  it('la mini n’a ni frags, morts, assistances ni arme ; son nom et ses barres', () => {
     const vue = render(<Rangee doc={documentParCamp(12)} scoreboard={feuille(24)} frame={10} locale="fr" onCard={vi.fn()} grandeEquipe />)
     expect(vue.container.textContent).not.toMatch(/\d\/\d\/\d/)
+    expect(carte('Joueur0').getAttribute('data-replay-card')).toBe('mini')
     expect(within(carte('Joueur0')).queryByText('Fusil')).toBeNull()
     expect(within(carte('Joueur0')).getByLabelText('Bouclier')).toBeTruthy()
   })
 
-  it('7 contre 7 : quatre emplacements par camp, le dernier n’a qu’une fiche', () => {
+  it('7 contre 7 : quatre emplacements par camp, le dernier n’a qu’une mini', () => {
     const vue = render(<Rangee doc={documentParCamp(7)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} grandeEquipe />)
     for (const camp of camps(vue.container)) {
       expect(camp.style.gridTemplateColumns).toBe('repeat(4, minmax(0, 1fr))')
@@ -242,11 +246,36 @@ describe('ReplayTeamsRow — Grande équipe', () => {
     expect(boutons(vue.container)).toHaveLength(14)
   })
 
-  it('un clic sur une fiche compacte rend la page avec la clé du joueur ; le joueur suivi a la bordure de suivi', () => {
+  it('un clic sur une mini rend la page avec la clé du joueur ; le joueur au point de vue a le viseur', () => {
     const onCard = vi.fn()
     render(<Rangee doc={documentParCamp(12)} scoreboard={[]} frame={10} locale="fr" onCard={onCard} watched="X3" grandeEquipe />)
     fireEvent.click(carte('Joueur13'))
     expect(onCard).toHaveBeenCalledWith('X13')
-    expect(carte('Joueur3').style.borderColor).toBe('var(--ring)')
+    expect(carte('Joueur3').className).toContain('rc--pov')
+  })
+})
+
+describe('ReplayTeamsRow — la rangée tient à 1440 px avec les largeurs de la fiche', () => {
+  const entree = (placesParCamp: number[], largeurCorps: number) => ({ frame: 'cinema' as const, camps: 2, placesParCamp, largeurCorps })
+
+  it('les largeurs minimales sont celles de la fiche : tuile 128 px, mini 84 px', () => {
+    expect(COTES_RANGEE.ficheMinW).toBe(GABARIT_FICHE.tuile.minW)
+    expect(COTES_RANGEE_GRANDE_EQUIPE.ficheMinW).toBe(GABARIT_FICHE.mini.minW)
+  })
+
+  it('4 contre 4 et 12 contre 12 tiennent sur une rangée à 1440 px ; 5 contre 5 attend 1920 px', () => {
+    expect(dispositionEquipes(entree([4, 4], 1440))).toBe('rangee')
+    expect(dispositionEquipes(entree([12, 12], 1440))).toBe('rangee-grande-equipe')
+    expect(dispositionEquipes(entree([5, 5], 1440))).toBe('colonne')
+    expect(dispositionEquipes(entree([5, 5], 1920))).toBe('rangee')
+  })
+
+  it('la part égale donne à chaque tuile au moins sa largeur minimale à 1440 px (corps de 1432 px)', () => {
+    const corps = 1440 - 2 * 4
+    const parCamp = (corps - COTES_RANGEE.scoreCellW - 2 * COTES_RANGEE.ecartFiches) / 2
+    const tuile = (parCamp - 3 * COTES_RANGEE.ecartFiches) / 4
+    const mini = (parCamp - 5 * COTES_RANGEE.ecartFiches) / 6
+    expect(tuile).toBeGreaterThanOrEqual(GABARIT_FICHE.tuile.minW)
+    expect(mini).toBeGreaterThanOrEqual(GABARIT_FICHE.mini.minW)
   })
 })

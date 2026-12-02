@@ -91,7 +91,7 @@ export const careerManifest = {
   "career.rivals.col_ratio": { fr: "Ratio", en: "Ratio" },
   "career.rivals.empty": { fr: "Pas encore assez de duels enregistrés.", en: "Not enough duels recorded yet." },
   "career.rivals.empty_title": { fr: "Aucun duel", en: "No duels" },
-  "career.rivals.info": { fr: "Némésis : les adversaires qui ont le plus éliminé le joueur. Souffre-douleur : les adversaires le plus souvent éliminés par le joueur. Dix lignes au plus par tableau ; ratio = frags ÷ morts dans ces duels.", en: "Nemesis: the opponents who eliminated the player most. Victim: the opponents the player eliminated most often. Ten rows at most per table; ratio = kills ÷ deaths in these duels." },
+  "career.rivals.info": { fr: "Némésis : les adversaires qui ont le plus éliminé le joueur. Souffre-douleur : les adversaires le plus souvent éliminés par le joueur. Dix lignes au plus par côté ; ratio = frags ÷ morts dans ces duels.", en: "Nemesis: the opponents who eliminated the player most. Victim: the opponents the player eliminated most often. Ten rows at most per side; ratio = kills ÷ deaths in these duels." },
   "career.rivals.nemesis_title": { fr: "Top némésis", en: "Top nemeses" },
   "career.rivals.section_title": { fr: "Rivalités", en: "Rivalries" },
   "career.rivals.victims_title": { fr: "Top souffre-douleur", en: "Top victims" },

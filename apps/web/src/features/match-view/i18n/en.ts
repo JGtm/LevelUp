@@ -17,6 +17,7 @@ export const EN_TEXT = {
   copyShort: 'Copy ID',
   copyTooltip: "Copy this match's unique identifier to clipboard",
   replayTooltip: 'Watch the 2D replay of this match (top-down view)',
+  replayTooltip3D: 'Watch the 3D replay of this match',
   scoreRoundsHint:
     'This mode is played in rounds: the score shown is the number of rounds won and lost. The point score returned by the API is shown next to it — in these modes it can favour the losing side.',
   scorePointsAside: (label: string) => `${label} points`,

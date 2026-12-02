@@ -8,7 +8,8 @@
  * actions, bloc « À l'instant », sections.
  *
  * LE BLOC « À L'INSTANT » A SA PROPRE FIXATION (`replayPlayerNow.<cas>.html`) : son sous-arbre, extrait du corps, doit
- * rester identique à l'octet quel que soit ce que la fiche ajoute autour de lui.
+ * rester identique à l'octet quel que soit ce que la fiche ajoute autour de lui. Les cases nommées (armes, grenades,
+ * équipement) l'ont redessiné : ses fixations ont été régénérées d'un coup, diff relu.
  *
  * Aucune valeur ne varie : l'image et l'instant sont fixés par les props, et les identifiants générés par React
  * (`useId`) sont normalisés avant la comparaison, car leur numéro dépend de l'ordre des rendus.
@@ -16,9 +17,6 @@
  * Régénération : `npx vitest run <ce fichier> -u`, pour les fixations du corps seulement. Jamais pour faire passer une
  * divergence, et jamais pour celles du bloc « À l'instant ».
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-
 import { describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
 
@@ -106,6 +104,7 @@ function htmlDuCorps(who: { player: ReplayPlayer; players: ReplayPlayer[] }, fra
       antagonists={createReplayAntagonists([], [])}
       solo={over.solo ?? false}
       onSolo={vi.fn()}
+      onCard={vi.fn()}
       doc={DOC}
       frame={frame}
       nowMs={frame * 100}
@@ -119,20 +118,20 @@ function htmlDuCorps(who: { player: ReplayPlayer; players: ReplayPlayer[] }, fra
 
 /** Le sous-arbre du bloc « À l'instant », sans section imbriquée : de son ouverture à sa première fermeture. */
 function blocALInstant(html: string): string {
-  const m = /<section aria-label="À l'instant" data-replay-player-now="".*?<\/section>/s.exec(html)
+  const m = /<section aria-label="À l'instant".*?<\/section>/s.exec(html)
   if (!m) throw new Error("le bloc « À l'instant » est absent du corps")
   return m[0]
 }
 
 const fixture = (nom: string) => `./__fixtures__/${nom}.html`
-const temoinDuBloc = (cas: string) => readFileSync(resolve(__dirname, '__fixtures__', `replayPlayerNow.${cas}.html`), 'utf8')
+const fixtureDuBloc = (cas: string) => `./__fixtures__/replayPlayerNow.${cas}.html`
 
 describe('ReplayPlayerPanelBody — fixations du corps', () => {
   it('un joueur complet : feuille lue, compteurs de l’instant, Seul pressé', async () => {
     const html = htmlDuCorps(joueur('A', FEUILLE), 50, { solo: true })
     expect(html).toContain('aria-label="Alpha"')
     expect(html).toContain('Totaux du match')
-    expect(blocALInstant(html)).toBe(temoinDuBloc('complet'))
+    await expect(blocALInstant(html)).toMatchFileSnapshot(fixtureDuBloc('complet'))
     await expect(html).toMatchFileSnapshot(fixture('replayPlayerPanelBody.complet'))
   })
 
@@ -141,21 +140,21 @@ describe('ReplayPlayerPanelBody — fixations du corps', () => {
     expect(html).toContain('Aucun total de match pour ce joueur.')
     expect(html).not.toContain('Précision')
     expect(html).not.toContain('Pas de statistiques de match pour ce joueur')
-    expect(blocALInstant(html)).toBe(temoinDuBloc('sansFeuille'))
+    await expect(blocALInstant(html)).toMatchFileSnapshot(fixtureDuBloc('sansFeuille'))
     await expect(html).toMatchFileSnapshot(fixture('replayPlayerPanelBody.sansFeuille'))
   })
 
   it('un bot avec feuille : ses totaux, sous la clé de roster synthétique', async () => {
     const html = htmlDuCorps(joueur('bot:Marc', scoreboardRow('bid(2.0)', 'Marc', 'b', { accuracy: 30, shots_hit: 3, shots_fired: 10 })), 50)
     expect(html).toContain('aria-label="Marc"')
-    expect(blocALInstant(html)).toBe(temoinDuBloc('bot'))
+    await expect(blocALInstant(html)).toMatchFileSnapshot(fixtureDuBloc('bot'))
     await expect(html).toMatchFileSnapshot(fixture('replayPlayerPanelBody.bot'))
   })
 
   it('un joueur mort à l’image lue : l’encadré « Éliminé » à la place des jauges', async () => {
     const html = htmlDuCorps(joueur('E', scoreboardRow('E', 'Echo', 'b', { accuracy: 20, shots_hit: 2, shots_fired: 10 })), 50)
     expect(html).toContain('aria-label="Echo"')
-    expect(blocALInstant(html)).toBe(temoinDuBloc('mort'))
+    await expect(blocALInstant(html)).toMatchFileSnapshot(fixtureDuBloc('mort'))
     await expect(html).toMatchFileSnapshot(fixture('replayPlayerPanelBody.mort'))
   })
 
@@ -171,6 +170,7 @@ describe('ReplayPlayerPanelBody — fixations du corps', () => {
         antagonists={createReplayAntagonists([], [])}
         solo={false}
         onSolo={vi.fn()}
+        onCard={vi.fn()}
         doc={doc}
         frame={INSTANT_LAST_FRAME}
         nowMs={INSTANT_LAST_FRAME * 100}

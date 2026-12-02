@@ -28,10 +28,12 @@ import { formatMessage } from '@/lib/i18n/format'
 import { explorerManifest, type ExplorerManifestKey } from '@/lib/i18n/generated/explorer'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useCapability } from '@/lib/capabilities/capabilities'
+import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 import { usePageScope } from '@/lib/page-scope/usePageScope'
 import {
   EXPLORER_URL_KEYS,
   decodeExplorerScope,
+  effectiveReplayScope,
   encodeExplorerScope,
   explorerScopeToFilterSpec,
   type EncodedExplorerScope,
@@ -121,8 +123,12 @@ export function ExplorerPage() {
   // seul endroit qui couvre a la fois le miroir, l'URL, la charge utile envoyee au backend et
   // le bandeau « filtres actifs ». La valeur memorisee n'est pas effacee — elle redevient
   // active telle quelle si le joueur repasse sur un titre qui a le rejeu.
+  //
+  // « Avec rejeu 3D » ne s'applique qu'au bureau avec « Rejeu 3D » actif (`can_view_replay_3d`) : ailleurs, une
+  // valeur d'URL ou mémorisée retombe sur « Avec rejeu » (effectiveReplayScope).
   const hasReplayCapability = useCapability('replay')
-  const replayScope = hasReplayCapability ? replayScopeMemorise : ''
+  const replay3DOffered = useDeploymentCapability('can_view_replay_3d')
+  const replayScope = effectiveReplayScope(replayScopeMemorise, { replay: hasReplayCapability, replay3D: replay3DOffered })
 
   // saisonOpen reste local : pur état d'ouverture de dropdown (pas du scope).
   const [saisonOpen, setSaisonOpen] = useState(false)

@@ -19,7 +19,7 @@ import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 import { useFeedView } from '../hooks/useFeedView'
 import { COTES_FICHE_STANDARD } from '../model/cotesFicheStandard'
 import { buildFeedEntries } from '../model/killFeedLogic'
-import { FEED_FILTER_KEY } from '../settings/replayPreferences'
+import { resetFeedCategories, showOnlyFeed } from '../test/feedCategoriesFixtures'
 import { testReplayDoc } from '../test/testDoc'
 import { ReplayFeedExtract, type ReplayFeedExtractProps } from './ReplayFeedExtract'
 
@@ -89,10 +89,10 @@ function setup(over: { nowMs?: number; locale?: 'fr' | 'en'; who?: ReplayPlayer 
 
 const rows = () => screen.getAllByRole('listitem')
 
-beforeEach(() => window.localStorage.setItem(FEED_FILTER_KEY, 'kills'))
+beforeEach(() => showOnlyFeed('kills'))
 afterEach(() => {
   cleanup()
-  window.localStorage.removeItem(FEED_FILTER_KEY)
+  resetFeedCategories()
 })
 
 describe('ReplayFeedExtract — le titre et le lien', () => {
@@ -156,7 +156,7 @@ describe('ReplayFeedExtract — les deux dernières lignes', () => {
   })
 
   it('l’extrait suit le filtre courant : « Tout » montre la prise d’objectif plus récente que les éliminations', () => {
-    window.localStorage.setItem(FEED_FILTER_KEY, 'tout')
+    resetFeedCategories()
     setup()
     const lignes = rows()
     expect(lignes).toHaveLength(2)

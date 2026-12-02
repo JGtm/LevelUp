@@ -179,6 +179,40 @@ func TestResolveRoots_ArchiveDesFilmsDepuisLesReglages(t *testing.T) {
 	}
 }
 
+// TestResolveRoots_DossierDuRejeu3DDepuisLesReglages : `replay_3d.dossier` d'app_settings.json pose le dossier
+// des fichiers 3D ; absent, vide, non absolu ou illisible, il reste sous le cache (<Data>/cache/replay3d).
+func TestResolveRoots_DossierDuRejeu3DDepuisLesReglages(t *testing.T) {
+	clearRootEnv(t)
+	t.Setenv("LEVELUP_APP_SETTINGS", "")
+	donnees := t.TempDir()
+	t.Setenv(EnvResourcesDir, t.TempDir())
+	t.Setenv(EnvDataDir, donnees)
+	reglages := filepath.Join(donnees, "app_settings.json")
+
+	defaut := filepath.Join(donnees, "cache", "replay3d")
+	if got := ResolveRoots(); got.Replay3D != "" || got.Replay3DRoot() != defaut {
+		t.Fatalf("sans fichier : %+v", got)
+	}
+	externe := filepath.Join(t.TempDir(), "fichiers3d")
+	cas := map[string]string{
+		`{"replay_3d": {"dossier": ` + jsonString(externe) + `}}`: externe,
+		`{"replay_3d": {"dossier": ""}}`:                          "",
+		`{"replay_3d": {"dossier": "relatif/3d"}}`:                "",
+		`{"replay_3d": {"etat": "actif"}}`:                        "",
+		`{"replay_3d": "pas un objet"}`:                           "",
+		`{"lang": "fr"}`:                                          "",
+		`{pas du json`:                                            "",
+	}
+	for contenu, attendu := range cas {
+		if err := os.WriteFile(reglages, []byte(contenu), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := ResolveRoots().Replay3D; got != attendu {
+			t.Errorf("%s : Replay3D = %q, attendu %q", contenu, got, attendu)
+		}
+	}
+}
+
 func jsonString(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)

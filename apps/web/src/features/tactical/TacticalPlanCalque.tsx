@@ -29,7 +29,6 @@ import type { Locale } from '@/lib/i18n/locale'
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
 import type { TacticalGrid } from '@/lib/replay/heatPaint'
 import type { ReliefLinesInput } from '@/lib/replay/relief/reliefLinesLayer'
-import type { WallPlanReady } from '@/lib/replay/wallPlan'
 
 import { lisserLaGrille } from '@/lib/replay/chaleurLissee'
 import { peindreLePlan } from './planPaint'
@@ -44,14 +43,14 @@ const ANNEAU_RAYON_CELLULE = 0.75
 export interface CalqueDuPlanProps {
   /** La grille servie, réindexée sur le repère ; `null` = rien à peindre. */
   grid: TacticalGrid | null
+  /** La chaleur est peinte (l'interrupteur du calque) ; éteinte, les zones et les traits se peignent seuls. */
+  chaleur: boolean
   repere: RepereTactique | null
   fenetre: ReplayBounds
   zoom: ReplayZoom
   ramp: readonly string[]
   zones: readonly CalloutZoneReady[]
-  /** Le plan des murs à tracer sous les zones et la chaleur ; `null` = pas de plan ou interrupteur éteint. */
-  plan?: WallPlanReady | null
-  /** Les traits du relief, sous le plan des murs ; `null` = éteints ou relief pas prêt. */
+  /** Les traits du relief, sous les zones et la chaleur ; `null` = éteints ou relief pas prêt. */
   reliefLines?: ReliefLinesInput | null
   locale: Locale
   selected: { col: number; row: number } | null
@@ -63,12 +62,12 @@ export interface CalqueDuPlanProps {
 /** CalqueDuPlan — le `<canvas>` des zones nommées et de la chaleur lissée, posé sur le fond, et ses gestes. */
 export function CalqueDuPlan({
   grid,
+  chaleur,
   repere,
   fenetre,
   zoom,
   ramp,
   zones,
-  plan = null,
   reliefLines = null,
   locale,
   selected,
@@ -81,7 +80,7 @@ export function CalqueDuPlan({
   const drag = useReplayDrag(zoom, view)
   useReplayWheelZoom(canvasRef, zoom, view)
   useReplayZoomKeys(canvasRef, zoom) // + / − / 0, plan survolé ou focus dedans
-  const lissee = useMemo(() => (grid ? lisserLaGrille(grid) : null), [grid])
+  const lissee = useMemo(() => (grid && chaleur ? lisserLaGrille(grid) : null), [grid, chaleur])
   const appui = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
@@ -90,16 +89,17 @@ export function CalqueDuPlan({
     const width = canvas.clientWidth
     const height = canvas.clientHeight
     if (width <= 0 || height <= 0) return
-    canvas.width = width
-    canvas.height = height
+    // Réaffecter la taille d'un canvas le vide et le réalloue : seulement si elle diffère.
+    if (canvas.width !== width) canvas.width = width
+    if (canvas.height !== height) canvas.height = height
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.clearRect(0, 0, width, height)
-    if (!lissee || !repere) return
+    if (!repere) return
     // L'ENCRE DU TEXTE (`text-foreground` lue par `getComputedStyle`) : contours des zones et repère
     // de la sélection ne disent aucune SIGNIFICATION qu'un jeton sémantique porterait — « ce lieu », « ici ».
     const encre = getComputedStyle(canvas).color
-    peindreLePlan(ctx, repere, width, { grid: lissee, ramp, zones, locale, encre, plan, reliefLines }, fenetre)
+    peindreLePlan(ctx, repere, width, { grid: lissee, ramp, zones, locale, encre, reliefLines }, fenetre)
     // L'ANNEAU DE LA ZONE CHOISIE, par-dessus les calques : le retour immédiat au clic.
     const cadre = rectSelection(selected, repere, width, fenetre)
     if (!cadre) return
@@ -108,7 +108,7 @@ export function CalqueDuPlan({
     ctx.beginPath()
     ctx.arc(cadre.x + cadre.size / 2, cadre.y + cadre.size / 2, cadre.size * ANNEAU_RAYON_CELLULE, 0, 2 * Math.PI)
     ctx.stroke()
-  }, [lissee, ramp, repere, fenetre, selected, zones, plan, reliefLines, locale, taille])
+  }, [lissee, ramp, repere, fenetre, selected, zones, reliefLines, locale, taille])
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
     appui.current = { x: event.clientX, y: event.clientY }

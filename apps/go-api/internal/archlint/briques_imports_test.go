@@ -226,7 +226,7 @@ var tiersHaloapi = map[string][]string{
 }
 
 // paquetsHimap : la brique « images de carte ». Elle importe `gamefiles`, rien d'autre.
-var paquetsHimap = []string{"libs/himap/himap"}
+var paquetsHimap = []string{"libs/himap/himap", "libs/himap/bitmapdecode"}
 
 // importsToleres : les fichiers d'une brique qui importent un paquet du dépôt hors de la brique,
 // par chemin relatif à la racine du dépôt, avec la DATE d'inscription, l'import visé et le LOT du

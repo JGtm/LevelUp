@@ -47,7 +47,7 @@ import type { Locale } from '@/lib/i18n/locale'
 import { dominanceLabels } from '@/lib/narrative/dominance'
 import { useAppShellStore } from '@/stores/appShellStore'
 
-import { empriseSections, type EmpriseSections } from './emprise/empriseContent'
+import { empriseSections, squadObjectiveShown, type EmpriseSections } from './emprise/empriseContent'
 import { EMPRISE_TEXT, type EmpriseText } from './emprise/empriseStrings'
 import { PickupSheetsCard } from './emprise/PickupSheetsCard'
 import type { PlacementBlock } from './emprise/placementCharts'
@@ -63,7 +63,6 @@ import { useEmpriseModels } from './emprise/useEmpriseModels'
 import { useOutcomeLabels } from './emprise/useOutcomeLabels'
 import { YieldCard } from './emprise/YieldCard'
 import { getSquadText } from './i18n'
-import { hasSquadObjective } from './objectif/objectif.logic'
 import { SquadObjectiveSection } from './objectif/SquadObjectiveSection'
 import { SquadPreviousSessionsSection } from './SquadPreviousSessionsSection'
 import { useSquadContext } from './SquadContext'
@@ -94,7 +93,7 @@ export function SquadEmprisePage() {
     )
   }
 
-  if (!Object.values(show).some(Boolean) && gap == null && !hasSquadObjective(pageData?.formes_retenues)) {
+  if (!Object.values(show).some(Boolean) && gap == null && !squadObjectiveShown(pageData?.formes_retenues)) {
     return <EmptyCard title={t.empty.noDecodedFilmTitle} description={t.empty.noDecodedFilmDescription} />
   }
 

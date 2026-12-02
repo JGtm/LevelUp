@@ -53,6 +53,9 @@ type BootstrapService struct {
 	// replayArtifactTitle : le titre sait fabriquer un rejeu (capacité `film.replay_artifact`), injecté au câblage
 	// (WithReplayArtifactTitleCheck). nil = faux : sans lui, can_generate_replays est faux.
 	replayArtifactTitle func(titleSlug string) bool
+	// replay3DOffer : le rejeu 3D est offert pour ce titre (scène ouverte au bureau et capacité `film.replay_3d`),
+	// injecté au câblage (WithReplay3DOffer). nil = faux : sans lui, can_view_replay_3d est faux.
+	replay3DOffer func(titleSlug string) bool
 }
 
 // NewBootstrapService crée un BootstrapService.
@@ -99,6 +102,18 @@ func (s *BootstrapService) WithMediaH264Missing(missing bool) *BootstrapService 
 func (s *BootstrapService) WithReplayArtifactTitleCheck(fn func(titleSlug string) bool) *BootstrapService {
 	s.replayArtifactTitle = fn
 	return s
+}
+
+// WithReplay3DOffer injecte le prédicat « le rejeu 3D est offert pour ce titre » (scène 3D ouverte et capacité
+// `film.replay_3d` du titre), qui fait `can_view_replay_3d`. Lu à chaque bootstrap : le réglage se change à chaud.
+func (s *BootstrapService) WithReplay3DOffer(fn func(titleSlug string) bool) *BootstrapService {
+	s.replay3DOffer = fn
+	return s
+}
+
+// replay3DOffered : le rejeu 3D est-il offert pour ce titre ? Faux sans prédicat injecté.
+func (s *BootstrapService) replay3DOffered(titleSlug string) bool {
+	return s.replay3DOffer != nil && s.replay3DOffer(titleSlug)
 }
 
 // titleHasReplay : le titre sait-il fabriquer un rejeu ? Faux sans prédicat injecté.
@@ -164,6 +179,7 @@ func (s *BootstrapService) Build(ctx context.Context, sess *domain.SessionData) 
 	// pas la propriété : on les calcule sur la liste complète.
 	setupRequired := !s.cfg.DemoMode && len(players) == 0
 	capabilities := buildCapabilities(s.cfg, appSettings, s.titleHasReplay(currentTitleSlug))
+	capabilities.CanViewReplay3D = s.replay3DOffered(currentTitleSlug)
 	settingsExcerpt := buildSettingsExcerpt(s.cfg, appSettings)
 	flags := buildFeatureFlags(s.cfg, appSettings)
 
@@ -228,18 +244,11 @@ func (s *BootstrapService) Build(ctx context.Context, sess *domain.SessionData) 
 		}
 	}
 
-	// Locale par défaut : en démo, on force la locale vitrine (cfg.DemoLocale, défaut
-	// "en" — audience internationale de la vitrine publique). Le visiteur peut toujours
-	// basculer la langue en session côté client (store appShell + header X-LevelUp-Locale) ;
-	// le PATCH /settings restant refusé en démo, ce choix n'est pas persisté côté serveur.
-	// Les tests E2E pinnent LEVELUP_DEMO_LOCALE=fr pour exercer l'UI française.
-	locale := settingsExcerpt.Lang
-	if s.cfg.DemoMode {
-		locale = s.cfg.DemoLocale
-		if locale == "" {
-			locale = "en"
-		}
-	}
+	// Langue servie : voir resolveBootstrapLocale (démo = langue de la vitrine, cfg.DemoLocale, défaut
+	// "en" ; instance à comptes = langue du compte connecté quand il en a choisi une ; sinon réglage
+	// d'instance). Les tests E2E pinnent LEVELUP_DEMO_LOCALE=fr pour exercer l'UI française.
+	locale := resolveBootstrapLocale(s.cfg.Capabilities.UseAccounts, s.cfg.DemoMode, s.cfg.DemoLocale,
+		s.currentUserLocale(ctx, sess), settingsExcerpt.Lang)
 
 	return &domain.BootstrapResponse{
 		SetupRequired:        setupRequired,
@@ -374,6 +383,7 @@ func buildCapabilities(cfg *config.AppConfig, settings map[string]interface{}, t
 		CanRevealFilesInExplorer: dc.RevealFilesInExplorer,
 		CanTrashMediaSources:     dc.TrashMediaSources,
 		CanPickFolder:            dc.PickFolder,
+		CanUseGameInstall:        dc.UseGameInstall,
 		Deployment:               string(cfg.Deployment),
 	}
 }

@@ -1,36 +1,58 @@
 /**
  * RelationsMomentsSection — section « Moments & Rivalités » (Phase 3a).
  *
- * Affichée en permanence : la donnée (heatmap relation × tranche/jour + cartes
- * revanche) est chargée d'office via useRelationsMoments. Heatmap « Quand tu les
- * croises » avec toggle tranche horaire / jour de semaine (#8). Frises + WR
+ * Affichée en permanence : la donnée (heatmap relation × heure / jour / jour et moment +
+ * cartes revanche) est chargée d'office via useRelationsMoments. Heatmap « Rythme des
+ * rencontres » avec trois découpages, « Par jour et moment » ouvert par défaut. Frises + WR
  * glissant via wrappers existants. Strings via palmares.toml (FR/EN).
  */
+import { Fragment, useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTitleSlug } from '@/lib/title-routing'
 
 import { Spinner } from '@/components/ui/spinner'
 import type { FilterContextInput } from '@/lib/api/types'
-import { useRelationsPrefsStore } from '@/stores/relationsPrefsStore'
+import { useRelationsPrefsStore, type RelationsHeatmapMode } from '@/stores/relationsPrefsStore'
 
 import type { PalmaresText } from './i18n'
 import { useRelationsMoments } from './queries'
-import {
-  RelationsMomentsHeatmap,
-  type HeatmapBucketCell,
-  type HeatmapTooltipText,
-} from './RelationsMomentsHeatmap'
+import { buildRelationsHeatmapView } from './relationsHeatmapView'
+import { RelationsMomentsHeatmap, type HeatmapTooltipText } from './RelationsMomentsHeatmap'
 import { RelationsRivalryCards } from './RelationsRivalryCards'
 
-// Libellés des 24 créneaux horaires (index = heure 0..23). Neutres FR/EN
-// (« 00h »…« 23h »), donc hors i18n — aligné sur ExplorerActivityHeatmapChart.
-const HOUR_LABELS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}h`)
+type MomentsText = PalmaresText['relations']['moments']
+
+// Ordre des boutons du sélecteur de découpage (celui de la maquette validée).
+const HEATMAP_MODES: readonly RelationsHeatmapMode[] = ['hour', 'day', 'daymoment']
+
+const MODE_LABELS: Record<RelationsHeatmapMode, (t: MomentsText) => string> = {
+  hour: (t) => t.heatmapByHour,
+  day: (t) => t.heatmapByDay,
+  daymoment: (t) => t.heatmapByDayMoment,
+}
+
+/** Bornes de chaque moment (la nuit suit le soir), sous la grille « Par jour et moment ». */
+function MomentsLegend({ text }: { text: MomentsText }) {
+  return (
+    <dl
+      className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-border bg-card p-4 text-sm"
+      data-testid="palmares-heatmap-moments-legend"
+    >
+      {text.momentLabels.map((label, i) => (
+        <Fragment key={label}>
+          <dt className="font-medium text-foreground">{label}</dt>
+          <dd className="text-muted-foreground">{text.momentHelp[i]}</dd>
+        </Fragment>
+      ))}
+    </dl>
+  )
+}
 
 interface Props {
   playerSlug: string
   filterContext: FilterContextInput
   filterHash: string
-  text: PalmaresText['relations']['moments']
+  text: MomentsText
 }
 
 export function RelationsMomentsSection({ playerSlug, filterContext, filterHash, text }: Props) {
@@ -48,27 +70,13 @@ export function RelationsMomentsSection({ playerSlug, filterContext, filterHash,
     })
   }
 
-  // Mapping vers la cellule générique (bucket) selon le mode du toggle.
-  // Mode jour : le back-end renvoie day_of_week avec 0=dimanche … 6=samedi. On
-  // décale en lundi-first pour l'affichage (lundi→0 … dimanche→6) et on fait
-  // tourner les labels d'un cran en miroir, pour garder données et étiquettes
-  // alignées (text.dayLabels reste en ordre back-end 0=Dim … 6=Sam).
-  const cells: HeatmapBucketCell[] =
-    mode === 'hour'
-      ? (data?.heatmap ?? []).map((c) => ({ xuid: c.xuid, gamertag: c.gamertag, bucket: c.hour, count: c.count }))
-      : (data?.heatmap_dow ?? []).map((c) => ({
-          xuid: c.xuid,
-          gamertag: c.gamertag,
-          bucket: (c.day_of_week + 6) % 7,
-          count: c.count,
-        }))
-  const bucketLabels =
-    mode === 'hour' ? HOUR_LABELS : [...text.dayLabels.slice(1), text.dayLabels[0]]
+  // Cellules, colonnes et titre d'axe du découpage choisi (logique pure : relationsHeatmapView).
+  const view = useMemo(() => buildRelationsHeatmapView(mode, data, text), [mode, data, text])
 
-  // Libellés du tooltip : l'étiquette du bucket suit le toggle (créneau / jour).
+  // Libellés du tooltip : l'étiquette du bucket suit le découpage (créneau / jour / jour et moment).
   const tooltipText: HeatmapTooltipText = {
     playerLabel: text.tooltipPlayer,
-    bucketTypeLabel: mode === 'hour' ? text.tooltipHourSlot : text.tooltipDaySlot,
+    bucketTypeLabel: view.bucketTypeLabel,
     matchesLabel: text.tooltipMatches,
     emptyCell: text.tooltipEmptyCell,
   }
@@ -92,7 +100,7 @@ export function RelationsMomentsSection({ playerSlug, filterContext, filterHash,
               className="inline-flex self-start rounded-lg border border-border bg-card p-0.5"
               data-testid="palmares-heatmap-mode"
             >
-              {(['hour', 'day'] as const).map((m) => (
+              {HEATMAP_MODES.map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -102,16 +110,18 @@ export function RelationsMomentsSection({ playerSlug, filterContext, filterHash,
                     mode === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  {m === 'hour' ? text.heatmapByHour : text.heatmapByDay}
+                  {MODE_LABELS[m](text)}
                 </button>
               ))}
             </div>
             <RelationsMomentsHeatmap
-              cells={cells}
-              bucketLabels={bucketLabels}
+              cells={view.cells}
+              bucketLabels={view.bucketLabels}
               emptyMessage={text.heatmapEmpty}
               tooltipText={tooltipText}
+              dayMoment={view.dayMoment}
             />
+            {mode === 'daymoment' && <MomentsLegend text={text} />}
           </div>
         )}
       </section>

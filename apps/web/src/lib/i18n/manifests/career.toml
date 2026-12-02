@@ -344,8 +344,8 @@ fr = "Aucun duel"
 en = "No duels"
 
 [career.rivals.info]
-fr = "Némésis : les adversaires qui ont le plus éliminé le joueur. Souffre-douleur : les adversaires le plus souvent éliminés par le joueur. Dix lignes au plus par tableau ; ratio = frags ÷ morts dans ces duels."
-en = "Nemesis: the opponents who eliminated the player most. Victim: the opponents the player eliminated most often. Ten rows at most per table; ratio = kills ÷ deaths in these duels."
+fr = "Némésis : les adversaires qui ont le plus éliminé le joueur. Souffre-douleur : les adversaires le plus souvent éliminés par le joueur. Dix lignes au plus par côté ; ratio = frags ÷ morts dans ces duels."
+en = "Nemesis: the opponents who eliminated the player most. Victim: the opponents the player eliminated most often. Ten rows at most per side; ratio = kills ÷ deaths in these duels."
 
 [career.lusr.no_data_description]
 fr = "Aucun checkpoint LUSR n'a été enregistré pour ce joueur."

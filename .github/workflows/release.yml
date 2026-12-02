@@ -221,13 +221,15 @@ jobs:
           $fingerprint = (Get-Content -Raw apps/desktop/src-tauri/pack-staging.fingerprint).Trim()
           "fingerprint=$fingerprint" >> $env:GITHUB_OUTPUT
 
-      # Serveur : même binaire que l'hébergé, nommé comme l'attend le bundler (externalBin). Il embarque la version
+      # Serveur : celui du bureau, avec l'étiquette `scene3d` (la scène du rejeu 3D, ADR 0051 ; le serveur hébergé reste
+      # sans), nommé comme l'attend le bundler (externalBin). Il embarque la version
       # ET l'empreinte du paquet livré avec lui (`-X main.resourcesFingerprint`) : c'est ce qui le lie à SON paquet.
       # `-s -w` : sans symboles ni DWARF, traces de panique intactes (L23.3-f ; détail sur l'étape du job build-go).
       - name: Build du serveur (CGO, DuckDB lié)
         working-directory: apps/go-api
         run: |
           go build \
+            -tags=scene3d \
             -ldflags "-s -w -X main.version=${{ steps.ver.outputs.version }} -X main.resourcesFingerprint=${{ steps.pack.outputs.fingerprint }}" \
             -o ../desktop/src-tauri/binaries/levelup-server-x86_64-pc-windows-msvc.exe \
             ./cmd/server/

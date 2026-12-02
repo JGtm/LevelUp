@@ -136,6 +136,8 @@ export const tolBrightPalette: Palette = {
   // (outcome-draw, chart-series-4, warning) : même pattern de partage que le
   // reste de cette palette (TOL_BLUE seul sert déjà 7 rôles).
   'legendary': TOL_YELLOW, // #CCBB44
+  // Repère « rejeu 3D » des listes : jaune du schéma Bright, texte noir
+  'replay-3d': TOL_YELLOW, 'replay-3d-text': '#000000',
 
   // ── Extrême rare — Purple du schéma Bright, CVD-safe par construction ─────
   'extreme': TOL_PURPLE,

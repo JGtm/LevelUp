@@ -10,7 +10,6 @@
  * recopier une troisième fois chacun de leur côté.
  */
 import { DEFAULT_EXPORT_FORMAT_ID, EXPORT_FORMAT_IDS, type ExportFormatId } from '../export/exportFormats'
-import { DEFAULT_FEED_FILTER, FEED_FILTER_IDS, type FeedFilterId } from '../model/feedFilterLogic'
 import { DEFAULT_MAP_BACKGROUND_VARIANT, MAP_BACKGROUND_VARIANTS, type MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import { normalizeTurns, QUARTER_TURNS, type QuarterTurns } from '@/lib/replay/orientation'
 import {
@@ -45,23 +44,18 @@ export function persistExportFormat(id: ExportFormatId): void {
 }
 
 /**
- * LE FILTRE DU FIL DES ÉLIMINATIONS (D-4 du plan « maquettes du rejeu ») : retenu dans CE
- * navigateur, jamais côté serveur. La lecture est VALIDÉE contre la liste fermée des filtres :
- * absente, inconnue ou écrite par une autre version -> Tout. Le filtre mémorisé qu'un match ne
- * propose pas (Objectifs sur un Assassin) n'est pas effacé : il se lit tel quel, et c'est
- * `effectiveFeedFilter` qui retombe sur Tout pour ce match seulement.
+ * LES CATÉGORIES DU FIL DES ÉLIMINATIONS : une case par catégorie (Éliminations, Objectifs, Armes et bonus, Véhicules,
+ * Médailles, Assistances), retenue dans CE navigateur, jamais côté serveur. Toutes cochées par défaut : le fil entier.
+ * La septième, Répliques, est le réglage « Lignes dans le fil » (`useChatterPrefs`) : elle n'a pas de clé ici.
  */
-export const FEED_FILTER_KEY = 'replay-feed-filter'
-
-/** Le filtre du fil retenu, ou Tout. */
-export function readFeedFilter(): FeedFilterId {
-  return readStoredChoice(FEED_FILTER_KEY, DEFAULT_FEED_FILTER, FEED_FILTER_IDS)
-}
-
-/** Retient le filtre choisi. Stockage refusé : le choix vaut pour la session, sans erreur. */
-export function persistFeedFilter(id: FeedFilterId): void {
-  persistPreference(FEED_FILTER_KEY, id)
-}
+export const FEED_CATEGORY_KEYS = {
+  kills: 'replay-feed-cat-kills',
+  objectives: 'replay-feed-cat-objectives',
+  pickups: 'replay-feed-cat-pickups',
+  vehicles: 'replay-feed-cat-vehicles',
+  medals: 'replay-feed-cat-medals',
+  assists: 'replay-feed-cat-assists',
+} as const
 
 /**
  * LE FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN (option « Fil des éliminations » du panneau Vue) : un OUI/NON retenu
@@ -72,16 +66,6 @@ export function persistFeedFilter(id: FeedFilterId): void {
  */
 export const PLAN_FEED_KEY = 'replay-show-plan-feed'
 export const PLAN_FEED_DEFAULT = true
-
-/**
- * LA BARRE DE LECTURE FINE AU CINÉMA : un OUI/NON retenu dans CE navigateur, jamais côté serveur, lu et écrit
- * comme les autres interrupteurs par `usePersistedFlag` (absent ou stockage refusé -> la valeur par défaut). ALLUMÉ par
- * défaut : au Cinéma la barre est posée sur le bas du plan, fine et translucide pendant la lecture, pleine
- * quand on s'en sert. ÉTEINT, elle reste pleine, sous le plan. La valeur n'a d'effet qu'au Cinéma : le Standard garde sa barre fixe
- * quelle qu'elle soit.
- */
-export const THIN_BAR_KEY = 'replay-thin-bar-full-frame'
-export const THIN_BAR_DEFAULT = true
 
 /**
  * L'ORIENTATION DE LA CARTE (`lib/replay/orientation`) est un réglage PAR CARTE : retenue dans CE
@@ -136,4 +120,28 @@ export function readBackgroundStyle(): MapBackgroundVariant {
 /** Retient le style choisi. Stockage refusé : le choix vaut pour la session, sans erreur. */
 export function persistBackgroundStyle(style: MapBackgroundVariant): void {
   persistPreference(BACKGROUND_STYLE_KEY, style)
+}
+
+/**
+ * LA DIMENSION DU REJEU (`2d` ou `3d`, commutateur à gauche du bouton « Vue ») : retenue dans CE navigateur, jamais
+ * côté serveur, valable pour tous les matchs. La lecture est VALIDÉE contre les deux valeurs : absente, inconnue ou
+ * écrite par une autre version -> `2d`. Le choix `3d` ne s'applique que si la vue 3D est offerte (`useReplayDimension`).
+ */
+export const REPLAY_DIMENSION_KEY = 'replay-dimension'
+export const REPLAY_DIMENSIONS = ['2d', '3d'] as const
+export type ReplayDimension = (typeof REPLAY_DIMENSIONS)[number]
+
+/** La dimension retenue, ou la 2D. */
+export function readDimension(): ReplayDimension {
+  return readStoredChoice(REPLAY_DIMENSION_KEY, '2d', REPLAY_DIMENSIONS)
+}
+
+/** Retient la dimension choisie. Stockage refusé : le choix vaut pour la session, sans erreur. */
+export function persistDimension(dimension: ReplayDimension): void {
+  persistPreference(REPLAY_DIMENSION_KEY, dimension)
+}
+
+/** Lit la valeur qu'un abonné de la clé reçoit (chaîne brute) : tout ce qui n'est pas `3d` vaut `2d`. */
+export function dimensionOfStored(raw: string): ReplayDimension {
+  return raw === '3d' ? '3d' : '2d'
 }

@@ -62,7 +62,6 @@ function background(over: Partial<ReplayMapBackgroundLayer> = {}): ReplayMapBack
   return {
     calibration: { widthPx: 200_000, heightPx: 200_000, metersPerPixel: 1, originX: -100_000, originY: 100_000, convention: 'x' } as never,
     image: document.createElement('canvas'),
-    plan: null,
     variante: 'plan',
     planAvailable: true,
     reliefAvailable: true,
@@ -115,9 +114,9 @@ const lastRequest = () => mocks.render.mock.calls.at(-1)?.[2] ?? null
 const lastNeedImage = (): boolean => mocks.files.mock.calls.at(-1)?.[1]
 
 function openPanel() {
-  fireEvent.click(screen.getByRole('button', { name: /^Vue/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Réglages/ }))
   fireEvent.click(screen.getByRole('tab', { name: /Carte/ }))
-  return screen.getByRole('dialog', { name: 'Vue' })
+  return screen.getByRole('dialog', { name: 'Réglages du rejeu' })
 }
 
 beforeEach(() => {
@@ -179,7 +178,7 @@ describe('ReplayCanvas — le panneau de la vue', () => {
     const request = lastRequest()
     expect(request.base).not.toBeNull()
     expect(request).toMatchObject({ cut: null, lines: true, masks: false })
-    expect(within(screen.getByRole('dialog', { name: 'Vue' })).queryByRole('switch', { name: 'Traits du relief' })).toBeNull()
+    expect(within(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).queryByRole('switch', { name: 'Traits du relief' })).toBeNull()
   })
 
   it('choisir un étage demande la coupe, avec les masques sur un fond Plan (le garde-rail dit qu’aucun joueur n’est filtré)', () => {
@@ -188,22 +187,23 @@ describe('ReplayCanvas — le panneau de la vue', () => {
     expect(lastRequest()).toMatchObject({ cut: 2.2, base: null, masks: true })
   })
 
-  it('une lecture du relief en échec replie sur le Plan : plus d’option Relief ni de commande d’étage', () => {
+  it('une lecture du relief en échec replie sur le Plan : plus d’option Relief, la ligne d’étage reste, grisée', () => {
     mocks.render.mockReturnValue({ status: 'failed', info: null, frame: null, error: new Error('data-invalid') })
     renderWithProviders(<ReplayCanvas {...props(smallDoc(), background())} />)
     const panel = openPanel()
     expect(within(within(panel).getByRole('radiogroup', { name: 'Fond' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Plan', 'Rendu'])
-    expect(within(panel).queryByRole('radiogroup', { name: 'Étage' })).toBeNull()
+    const etage = within(panel).getByRole('radiogroup', { name: 'Étage' })
+    expect(etage.closest('[data-setting]')).toHaveAttribute('aria-disabled', 'true')
     expect(within(panel).queryByRole('switch', { name: 'Traits du relief' })).toBeNull()
   })
 
-  it('un fond sans relief garde le panneau d’avant : Plan et Rendu, aucune commande de relief', () => {
+  it('un fond sans relief garde le panneau d’avant : Plan et Rendu, le curseur d’étage grisé', () => {
     mocks.files.mockReturnValue({ data: null, blob: null, loading: false, error: null })
     mocks.render.mockReturnValue({ status: 'idle', info: null, frame: null, error: null })
     renderWithProviders(<ReplayCanvas {...props(smallDoc(), background({ reliefAvailable: false }))} />)
     const panel = openPanel()
     expect(within(within(panel).getByRole('radiogroup', { name: 'Fond' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Plan', 'Rendu'])
-    expect(within(panel).queryByRole('slider')).toBeNull()
+    expect(within(panel).getByRole('slider', { name: 'Hauteur de la coupe' })).toBeDisabled()
   })
 })
 

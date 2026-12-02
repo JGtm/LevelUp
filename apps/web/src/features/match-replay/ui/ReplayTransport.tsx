@@ -36,8 +36,8 @@ import { ReplayTimelineTracks } from './ReplayTimelineTracks'
 import { RestartIcon } from './ReplayTransportIcons'
 import type { ReplayTransportCommands } from './replayTransportCommands'
 
-/** Les commandes de la toile, moins le zoom (la croix flottante le fait) et la barre fine (propre à la barre d'une ligne). */
-type ReplayTransportProps = Omit<ReplayTransportCommands, 'zoom' | 'thinBar'> & {
+/** Les commandes de la toile, moins le zoom (la croix flottante le fait). */
+type ReplayTransportProps = Omit<ReplayTransportCommands, 'zoom' | 'zoomControlShown'> & {
   /** La bande des titres de la frise, fournie par le cadre (`canvasSlotsOf`) : elle lit la page, pas la toile. */
   antagonistBand?: ReactNode
 }

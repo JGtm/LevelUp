@@ -89,7 +89,7 @@ func shutdownPhases(d shutdownDeps) []shutdownPhase {
 	if d.watcherDaemon != nil {
 		phases = append(phases, phaseWatcher(d))
 	}
-	phases = append(phases, phaseHTTP(d), phaseRecomputes(), phaseScheduler(d))
+	phases = append(phases, phaseHTTP(d), phaseScene3D(d), phaseRecomputes(), phaseScheduler(d))
 	if d.watcherDaemon != nil {
 		phases = append(phases, phaseGate(d))
 	}
@@ -114,6 +114,14 @@ func phaseHTTP(d shutdownDeps) shutdownPhase {
 		}
 		return ctx.Err() == nil
 	}}
+}
+
+// phaseScene3D ferme la scène du rejeu 3D : sa file de constructions s'arrête, en laissant un délai à celle qui
+// tourne. Après phaseHTTP : plus aucune requête n'arrive à la scène, et un hôte fermé ne doit plus être servi.
+// Avant les recalculs et les écritures : une construction en cours n'écrit que dans le dossier des fichiers 3D,
+// jamais dans une base.
+func phaseScene3D(d shutdownDeps) shutdownPhase {
+	return shutdownPhase{"scene3d", phaseScene3DCap, blocking(func() { d.reg.CloseReplay3D(context.Background()) })}
 }
 
 // phaseRecomputes refuse les recalculs coalescés, annule ceux en vol et les attend

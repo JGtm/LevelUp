@@ -1,11 +1,14 @@
 # PLAN — Rejeu en 3D dans l'application de bureau (2026-11-15)
 
-Statut : **rédigé le 2026-11-15 ; D-1 à D-9 et D-11 tranchés par le user le 2026-11-15 ;
-D-10 (HUD) se tranche sur maquette ; D-12 retenu sous réserve du découpage du contributeur (0.2) ; D-13 (repère 3D des listes) attend sa validation ; D-19 (préparation automatique ou à la demande, file d'attente, parcours du user) est à instruire puis à trancher ; le source du contributeur est à recevoir ; puis le go.
-Exécution en pistes parallèles (section 1 bis) : Sonnet par défaut, Haiku, Opus si nécessaire, Fable pour l'audit 0.8 et la revue finale R.1.**
-Contrat d'exécution : skill `plan-execution` (ordre strict dans chaque piste, un item clos et vérifié avant le suivant,
-aucune case vide à la clôture, zéro fix hors périmètre, découvertes en section 8). Grille relue : skill
-`plan-review`.
+Statut : **réécrit le 2026-11-29, validé par le user le même jour (« Oui go »), en exécution.** Les sections 0, 1 bis, 1 ter et 2 à 9 remplacent
+les anciens lots 0, A, B, C, D, E et la revue finale, écrits avant les décisions D-14 à D-27. Les blocs
+« Amendé le … » et la section 1 (D-1 à D-13) sont des décisions : ils sont gardés tels quels. Quand un bloc
+ancien contredit un bloc plus récent, le plus récent prime. Rien ne s'exécute avant la validation du user :
+les décisions proposées de la section 1 ter (D-28 à D-34), puis le go.
+Contrat d'exécution : skill `plan-execution`, complété par `levelup-plan` (ordre strict dans chaque piste, un
+item clos et vérifié avant le suivant, aucune case vide à la clôture, zéro correctif hors périmètre,
+découvertes en section 8). Grille relue le 2026-11-29 : skill `plan-review`, résultat dans
+`annexes_rejeu_3d/revue_plan_2026-11-29.md`.
 
 **Amendé le 2026-11-17** par le plan maître `.ai/PLAN_MAITRE_8_3_0_2026-11-17.md`, qui fixe l'ordre entre
 plans, les fichiers partagés et la borne machine. Réponse du user du 2026-11-17 (plan maître, DM-2 : « Tout ce
@@ -131,30 +134,172 @@ sur la tête de `release/v8.3.0` avant de coder (base déplacée le 2026-11-15, 
 
 ---
 
+## Amendé le 2026-11-29 — piste des PR vers le dépôt du contributeur
+
+Contexte : le contributeur ne répond plus sur l'intégration depuis le 2026-11-27 ; rien de public depuis
+le 2026-11-23. Sa branche `feat/levelup-host` (2026-11-19) décrit un exécutable embarqué piloté par
+messages, contraire à D-15, et rien n'en est codé. Pièces : `annexes_rejeu_3d/audit_optimisations.md`,
+`annexes_rejeu_3d/pr_candidates.md`.
+
+- **D-20 — fork public et PR par ajout.** User, 2026-11-29 (« ok pour la méthode et l'ordre des PR »).
+  Fork `JGtm/installation-08`, sa branche principale tenue identique à celle du contributeur ; une branche
+  par PR tirée de sa branche principale, un sujet, en anglais, selon son `CLAUDE.md`. La vision D-15 se pose
+  par une façade publique AJOUTÉE (paquet Go public qui appelle ses constructeurs internes, point d'entrée
+  web avec adresse de serveur fournie par l'hôte), sans déplacer un fichier : son application autonome ne
+  change pas. Un test de contrat dans son dépôt compile la façade. Aucune poussée vers le fork sans accord
+  du user.
+- **D-21 — LevelUp dépend du fork en attendant ses fusions.** User, 2026-11-29. Son module se déclare
+  `github.com/llampwall/infinite-theater-3d` : LevelUp l'exige avec un `replace` vers une version
+  étiquetée du fork, retiré quand le contributeur fusionne ; s'il ne fusionne pas, le fork devient la source,
+  crédit gardé. Ce n'est pas une brique au sens de l'ADR 0043 ; l'ADR de l'intégration 3D s'écrit avec le
+  premier code d'intégration et porte cette règle.
+- **D-22 — pas de relance du contributeur.** User, 2026-11-29 : les descriptions des PR portent la vision et
+  ses raisons ; aucun message séparé.
+- **D-9 amendé** (voir D-9) : contours du contributeur gardés.
+
+Piste PR (ordre décidé par le user, une PR close avant la suivante ; une PR est close quand elle est ouverte
+chez le contributeur, gates verts ; sa fusion est son geste et ne bloque pas la suivante) :
+- [x] PR.1 (ouverte le 2026-11-29 : `llampwall/installation-08#2`, trois commits, gates ciblés Go et web verts,
+      un vrai film décodé de bout en bout au schéma 127 ; paquet complet non lancé, PowerShell 7 absent du poste)
+      Son application passe au décodeur publié v1.6.1. Préalable : inventaire de ses retouches marquées
+      `LOCAL-CHANGE` dans ses copies des trois briques (240 marques), chacune notée « présente dans la
+      brique publiée » ou « à remonter » ; les secondes passent d'abord dans la brique (une version de brique).
+      Constat du 2026-11-29 : ses schémas 128 à 130 (`attach`, `deto`, `padCandidates`) sont dans la v1.6.1.
+      Inventaire fait le 2026-11-29 (`annexes_rejeu_3d/retouches_briques_contributeur.md`) : décodeur, 28
+      fonctionnalités, 20 présentes (dont 9 sous d'autres clés : `damage`, `gestures`, `reloads`...), 1 absente
+      (seconde famille du Stalker Rifle, environ 6 lignes), 2 propres à l'application (scores cibles,
+      `killCauses`), 5 abandons sans perte. La PR « décodeur seul » est faisable sans remontée préalable,
+      en adaptant son application aux clés renommées. Cartes : sa copie porte l'export 3D complet (environ
+      18 700 lignes de production, absentes de la v1.4.0, vérifié : aucun `glb*.go` publié) ; lecteur de
+      fichiers : environ 380 lignes absentes, dont un décalage du compagnon `.module_hd1` en conflit avec la
+      calibration de la v1.2.0. Ces deux copies restent en `replace` dans la PR.1.
+- [x] PR.2 (f ouverte : `#8`, une couche par carte tous modes, fidélité prouvée contre l ancienne règle ; les six ouvertes le 2026-11-29, rien vu à l écran ; a ouverte le 2026-11-29 : `llampwall/installation-08#3` ; b ouverte : `#4` ; c ouverte : `#5`, ouverture avant la couche Forge, rien vu à l écran ; d ouverte : `#6`, textures Forge en dépôt partagé par lots du bundle, sans purge ; e ouverte : `#7`, empilée sur #5, couche provisoire en teintes unies, conflits d ajouts voisins avec #6 ; premier morceau du film lu avant le reste, même clé de cache prouvée par test, conflit léger avec #3 dans `runner.go` signalé) Accélérations, ordre validé par le user le 2026-11-29 (seconde passe de l'audit, une PR chacune) :
+      (a) priorité au match attendu ; (b) statistiques et variante avant le film, préparation lancée au
+      téléchargement ; (c) l'écran de chargement n'attend plus la couche Forge ; (d) dépôt de textures partagé
+      pour les couches Forge ; (e) ouverture d'abord en teintes unies, remplacée par la couche texturée
+      (étape provisoire validée par le user) ; (f) un fichier par carte pour tous les modes.
+- **D-23 — l'export 3D reste dans le code du contributeur.** User, 2026-11-29 (« ok pour tes recos »). Sa
+  copie de `halo-infinite-map-images` porte l'export 3D (environ 18 700 lignes) : il reste chez lui, derrière
+  la façade ; la brique publie seulement les points d'accroche qu'il emploie (21 fichiers de la brique
+  modifiés dans sa copie), par une version mineure de la brique, avant PR.3. La seconde famille du Stalker
+  Rifle entre dans la v1.7.0 du décodeur (plan du backlog du 2026-11-29, F8.1).
+- **D-25 — feu vert unique pour pousser les PR de la série.** User, 2026-11-29 (« oui et ok ») : chaque PR de
+  la piste est poussée sur le fork et ouverte chez le contributeur dès qu'elle est vérifiée sur pièces par le
+  pilote (gates rejoués, aucune donnée personnelle, auteur JGtm en adresse masquée), sans redemander.
+  Remplace la dernière phrase de D-20.
+- **D-24 — préparation déclenchée par la synchronisation de LevelUp, film lu dans l'archive de LevelUp.**
+  User, 2026-11-29 (« oui ok »), tranche en partie D-19 : la préparation 3D d'un match est AUTOMATIQUE,
+  demandée par LevelUp quand sa synchronisation enregistre le match (souvent avant que le joueur l'ouvre),
+  par la façade ; un build lourd à la fois, en Standard, le High restant à la demande. La scène lit le film
+  dans l'archive de LevelUp (`PathResolver.FilmArchiveDir()`) au lieu de le retélécharger. Restent à instruire
+  par l'item 0.9 : la file d'attente (borne, ordre, disque), le parcours du joueur et ce qui se passe sur
+  le serveur hébergé (ni carte graphique ni fichiers du jeu). Se branche après PR.3 (façade).
+- [ ] PR.2bis (constat du 2026-11-29, préalable de PR.3) Go ignore les `replace` d un module importé : LevelUp ne peut
+      importer son module tant qu il dépend de ses copies modifiées de `halo-infinite-map-images` (environ 18 700
+      lignes d export 3D, 21 fichiers de la brique modifiés) et de `halo-infinite-files-reader` (environ 380 lignes,
+      dont un décalage du compagnon `.module_hd1` en conflit avec la calibration de la v1.2.0). Suite : points
+      d accroche publiés par la brique des cartes et export 3D déplacé dans ses paquets à lui (D-23) ; lecteur de
+      fichiers : remontée dans la brique. **Tranché par le user le 2026-11-29 (« ok pour tes trois recos ») :** ses
+      ajouts au lecteur de fichiers remontent dans la brique (v1.3.0, conflit de calibration instruit avant tout
+      code) ; la brique des cartes publie les points d accroche (v1.5.0) ; la PR qui déplace son export dans ses
+      paquets ne s ouvre chez lui qu après une première réaction de sa part. Instruction : `annexes_rejeu_3d/remontees_briques.md`.
+- **D-26 — ce qui remonte dans les briques.** User, 2026-11-29 (« ok avec tes recos »), après l'instruction
+  `annexes_rejeu_3d/remontees_briques.md`, amende D-23 : sur les 18 700 lignes de sa copie de la brique des
+  cartes, seul l'export glTF (17 fichiers `glb*`, environ 2 700 lignes) et ses matériaux et émissifs (environ
+  1 000 lignes, liés à ses shaders) restent dans son code ; les lecteurs génériques des fichiers du jeu (tags,
+  images, bitmaps, maillages) entrent dans `halo-infinite-map-images` v1.5.0, en addition, avec la dépendance
+  `bcn` (MIT, Go pur, décision du pilote) ; la méthode exportée `RuntimeGeoAsset.Bounds` est gardée. Ses trois
+  retouches qui changent une sortie employée par LevelUp (bornes de déquantification des `rtgo`, échelle des
+  objets Forge, références typées des définitions Forge) se MESURENT d'abord (tests `gamefiles` nommés, un à la
+  fois), puis le user choisit : les prendre (fonds de carte refaits) ou non. Lecteur de fichiers v1.3.0 : ses
+  ajouts en addition et sa correction du calage du compagnon `.module_hd1` (la v1.2.0 écarte toute base
+  négative), prouvée par test d'empreinte avant / après et par un test `gamefiles` (décision du pilote).
+- [x] PR.2bis.1 (publiée le 2026-11-29 : PR #4 de la brique fusionnée, tag `v1.3.0`, release GitHub ; CI verte ; empreintes avant / après : seules les 25 entrées du compagnon changent ; `TestCompagnonsHd1Installation` vert sur le jeu, 38 compagnons ; deux empreintes de `TestEmpreinteLecteurDeModules` à refiger dans la brique des cartes, PR.2bis.3) Lecteur de fichiers v1.3.0.
+- [x] PR.2bis.2 (mesure du 2026-11-29, `annexes_rejeu_3d/mesure_retouches_sortie.md` ; décision du user le même jour, « ok avec tes recos ») Retouche 1 (bornes des `rtgo`, juste, prouvée) et retouche 3 (références typées, juste) PRISES dans la v1.5.0, avec une seule recuisson des fonds Rendu et Relief, lancée sur go du user, carte par carte ; retouche 2 (échelle Forge) NON prise dans la brique : son code l applique chez lui (champ publié par le lecteur v1.3.0), la version du contributeur fait foi ; pas d issue tant qu un doute n est pas établi sur sa chaîne complète ; cuisson en mémoire de Cliffhanger et Fragmentation autorisée pour savoir si le calage publié bouge.
+- [x] PR.2bis.3 (publiée le 2026-11-29 : PR #7 de la brique fusionnée, tag `v1.5.0`, release GitHub, CI verte ; `gorelease` contre v1.4.0 : 72 ajouts, aucune rupture, après correction d une rupture trouvée par le pilote ; calage de Cliffhanger et Fragmentation identique aux sidecars publiés, cuisson en mémoire ; son export compile contre la brique) Brique des cartes v1.5.0.
+- [ ] PR.2ter (fusions faites le 2026-11-29 : les sept PR réunies sur `integration/levelup` du fork, poussée, gates ciblés Go et web verts, film réel décodé ; restent la montée vers les briques publiées, le déplacement de son export et la façade) (user, 2026-11-29 : cette session pilote la suite) Branche d'intégration `integration/levelup` du fork,
+      tirée de sa branche principale : fusion des PR #2 à #8, conflits réglés une fois ; montée vers les briques
+      publiées de PR.2bis et déplacement de son export dans ses paquets ; puis la façade (PR.3) ; une version
+      étiquetée du fork, que LevelUp exige par `replace` (D-21). Rien ne s'ouvre chez le contributeur sans sa
+      réaction (PR.2bis).
+      Montée faite le 2026-11-29 (vérifiée par le pilote : build, `go mod tidy -diff` vide, `go list -deps` avec
+      et sans tags sans `third_party/map-images` ni `files-reader`, tests de `mapexport`, `gameroot`, `mapmesh`,
+      `weapons`, `spartanpieces` verts ; par l agent : film réel décodé, 7 tests `gamefiles` un par processus,
+      carte native et calque Forge identiques à l octet, module jetable qui compile sa scène sans autre `replace`).
+      Décisions du pilote : la recherche d installation par lecteur C à Z perdue au passage est rétablie dans
+      `internal/gameroot` (comportement du contributeur, pas un écart voulu ; fait, `85685be8`, poussé sur le fork ;
+      seul reste non couvert un Steam sans clé de registre, cas rare laissé tel quel) ; les tests de recensement des images
+      et des noms de Bandit, qui lisent l état privé des briques, sont retirés de son dépôt (voir Découvertes).
+- **Information du 2026-11-29 (user) :** le contributeur dit avoir beaucoup travaillé en local et publier
+  prochainement. Trajectoire inchangée (user). À sa publication : relire ce qu'il a poussé ; pour chaque PR #2 à
+  #8, dire si elle s'applique encore, à rebaser ou devenue sans objet (et la fermer avec un mot) ; rejouer la
+  branche `integration/levelup` sur sa nouvelle branche principale ; revoir la liste des symboles de la façade
+  et de la v1.5.0 de la brique des cartes contre son nouveau code.
+- [x] PR.3 (faite le 2026-11-29 sur le fork, branche `integration/levelup` poussée en `8dde379e` ; vérifiée par le pilote : build, `go mod tidy -diff` vide, tests de `theater` dont le contrat, `gameroot`, `mapexport` verts, `theater` sans code de fenêtre, tsc propre, tests `src/embed` et `src/lib/api` verts ; déplacement suivi par git en renommages, 117 fichiers ; pas d étiquette : LevelUp prend une pseudo-version sur sa branche de travail, étiquette avant `main`, ADR 0043 ; PR chez le contributeur après sa première réaction) Façade Go, puis façade web, avec le test de contrat.
+      Conception rendue le 2026-11-29 (`annexes_rejeu_3d/facade_conception.md`, agent Fable, lecture seule) :
+      un paquet public `theater` qui exporte un `http.Handler` de ses routes et `Open` / `Register` / `Prepare` /
+      `Status` / `PrepareLibraries` / `Close` ; côté web, `mountScene(el, host)` livré en bibliothèque bâtie.
+      Constat vérifié par le pilote : son serveur est en `package main` (90 fichiers), non importable. La façade
+      Go exige de déplacer ses fichiers de routes dans un paquet importable, ce qui amende la lettre de D-20
+      (« sans déplacer un fichier ») : **D-27, user, 2026-11-29 (« ok ») : ses fichiers de routes passent par
+      un déplacement mécanique dans `internal/server`, son exécutable et sa commande de build inchangés ; d abord
+      sur le fork, la PR chez lui seulement après sa première réaction.** Exécution : Go (commits 1 à 5 et 9 de
+      l annexe) et web (commits 6 à 8) en deux pistes parallèles, deux worktrees, fusionnées sur
+      `integration/levelup`.
+      Piste web rendue le 2026-11-29 (`integration/levelup-web`, trois commits ; vérifié par le pilote : tsc
+      propre, tests `src/embed` et `src/lib/api` verts, auteur JGtm masqué, aucune donnée personnelle ; par
+      l agent : build de l application identique à l empreinte près, 60 adresses passées par `serverUrl`).
+      Décisions du pilote : la scène ne lance pas seule une construction (`autoBuild` faux par défaut), la
+      préparation vient de la synchronisation par la façade Go (D-24) ; les adresses d icônes et de médailles
+      portées par le document restent celles du document, servies par LevelUp qui le compose.
+      Piste Go rendue le 2026-11-29 (`integration/levelup-go`, six commits : routes et sous-commandes déplacées
+      dans `internal/server`, `IdentityOfChunk0`, source de données à quatre lectures, `AllowOrigin` et
+      `BuildRevision`, `KillCauses`, paquet `theater` et test de contrat ; par l agent : 12 tests de routes
+      témoins identiques avant et après, module extérieur qui importe `theater` sans code de fenêtre).
+      Décisions du pilote : `datadir.go` reste dans `internal/server` ; `Prepare` en High passe devant la file
+      (demande explicite du joueur), Standard derrière ; `KillCauses` contrôlé sur un vrai film avant d en
+      faire le chemin de LevelUp (en cours). Décision du pilote : ses causes de mort
+      (`killCauses`, lues par 6 fichiers de sa scène, vérifié) sont produites par une fonction de la façade à
+      partir du décodage que LevelUp fait déjà, sans second décodage ; à confirmer par l exécutant sur le code de
+      LevelUp.
+- [x] PR.3bis (faite le 2026-11-30, `51c26f17` poussé sur `integration/levelup` ; vérifié par le pilote : build, vet, 21 tests de la façade et du serveur verts, un test ancien sauté faute de droit de lien symbolique) Façade : `Usage`, `RemoveMatch`, `RemoveMap`, `Cancel`, `LibrariesStatus` (L0.1, point 3) ; une texture partagée n est effacée que si aucun calque restant ne la nomme, jamais pendant un build de calque. LevelUp passe à ce commit du fork au lot 3 (L1.1 a pris `8dde379e`).
+- [ ] PR.3ter (audit du 2026-11-30, `annexes_rejeu_3d/audit_traitement_taille_memoire.md`) Vitesse et mémoire des constructions de cartes, sans changer la sortie : (1) images du fichier intermédiaire encodées sur tous les cœurs (environ la moitié du temps de construction) ; (2) mémoire bornée (haute définition de 8,6 Go à environ 3 Go, déduit). Décision du pilote : 1 et 2 sur la branche d intégration du fork, empreintes identiques exigées sur Streets, PR chez le contributeur après sa publication. Faites le 2026-11-30 (`896ebd28`, poussé sur `integration/levelup`) : sorties identiques à l octet dans les deux qualités (vérifié sur les empreintes) ; haute définition de 326 s et 9,5 Go à 252 s et 3,7 Go, standard de 111 s et 5,0 Go à 85 s et 3,1 Go (rejoués le même jour) ; la compression des textures reste l étape la plus longue. (3) dépôt de textures commun aux cartes natives et haute définition en complément de la qualité standard (−304 Mo pour les deux qualités de Streets, au moins 10 % par carte) : change le format, touche ses fichiers les plus remaniés, à proposer après sa publication. Haute définition seule écartée par l audit (2,2 fois le coût). Règle de départ validée par le user le 2026-11-30 (« ok pour la règle de départ ») : standard pour la préparation automatique, haute définition pour les matchs dont on rend un clip (plan des temps forts) et à la demande du joueur ; à confirmer ou corriger après une comparaison à l écran en 1080p sur Streets, vue d ensemble et vue subjective (ligne `verifs` au lot 4).
+- (2026-11-30) La branche principale du contributeur a avancé de deux commits le 2026-11-29 (`aade5ccc`, `3ea7b3e4` : HUD, arme en main à la largeur du jeu, barre de bouclier), 9 fichiers ; ce n est pas la grande publication annoncée. `integration/levelup` reste sur `2b783f4a` : à rejouer sur sa tête au prochain passage (lot 6).
+- [x] PR.3quater (ouverte le 2026-11-30 : `llampwall/installation-08#9`, commit `16d9a03e` sur sa tête `3ea7b3e4` ; sorties identiques à l octet sur son code, Streets standard 121 s et 5,0 Go devient 91 s et 3,0 Go, haute définition 397 s et 10,6 Go devient 282 s et 3,4 Go ; vérifié par le pilote : build, corps de PR sans donnée personnelle) (lancée le 2026-11-30 sur accord du user, « ok vas-y, lance la PR ») Port de `896ebd28` sur sa branche principale publique (`3ea7b3e4`), preuve d octets identiques sur son code, PR ouverte chez lui.
+- (2026-11-30, L3.5) Demande à ajouter à PR.4 : une erreur typée « carte inconnue » de la façade, pour remplacer la détection par le texte de l erreur côté LevelUp.
+- [~] PR.4 (partie hôte faite le 2026-11-30 sur le fork, `ff7a9a1f` poussé sur `integration/levelup` : Seul et Masquer sur tous les calques avec la règle de la 2D, un élément à plusieurs joueurs s affiche dès qu un de ses joueurs est affiché ; mise en évidence ; masquage de la mini-carte ; `theater.ErrMapUnknown` ; marqueurs de porteurs, éteints par défaut ; vérifié par le pilote : build, tests de la façade, typage, 45 tests ciblés ; reste : clips en vue subjective, lot C du plan des temps forts ; PR chez le contributeur après sa publication) Fonctionnalités par la façade : Seul / Masquer sur tous les calques, joueurs mis en évidence,
+      porteur d'arme puissante ou d'équipement, clips en vue subjective (temps forts).
+
 ## 0. Objectif et critère de succès
 
-Demande du user (2026-11-15) :
-- un rejeu en 3D, réservé à l'application de bureau ;
-- au premier lancement de la version qui l'apporte, ou sur une installation neuve, l'app demande, avec
-  l'accord du user, où est installé Halo Infinite (« Steam », « Xbox » ou « Parcourir ») ;
-- un commutateur 2D / 3D dans le rejeu ;
-- en 3D, une mini-carte 2D qui affiche la **vue Plan** (fonds au maillage du 13-14/11) et les autres joueurs
-  comme la vue 2D, sur un périmètre plus petit.
+Objectif : dans l'application de bureau, le joueur ouvre un rejeu en 3D rendu par la scène du contributeur,
+dans la page de rejeu de LevelUp, sur un match que la synchronisation a déjà préparé.
 
-Niveau visé (user, 2026-11-15) : **la qualité du lecteur du contributeur**. Cela couvre la carte texturée et
-éclairée, et les Spartans avec armures, peintures, corps animé, armes en main et bras en 1re personne. Une
-version plus légère a été envisagée (D-3).
+Critère de succès observable : sur le poste du user, un match synchronisé affiche le repère « rejeu 3D » ; le
+commutateur 2D / 3D ouvre la scène dans les cadres de la page ; la barre de lecture, le fil et les fiches de
+LevelUp la pilotent ; Seul / Masquer agit sur tous les calques ; l'export vidéo et la capture prennent la vue
+3D ; le site hébergé ne montre rien de la 3D et ne compile pas son code.
 
-| Lot | Ce que le user verra | Critère de succès |
-|---|---|---|
-| 0 | Rien à l'écran | D-1 exécutée (source du contributeur obtenu, ou repli écrit), mesures M-1 à M-4 écrites en annexe |
-| A | Question « Où est installé Halo Infinite ? » à l'installation neuve, une fois après la mise à jour, et à l'activation de « Rejeu 3D » dans l'onglet Jeux | Aucun disque lu avant la réponse ; Steam et Xbox trouvés sur le poste du user ; « Parcourir » refuse un dossier qui n'est pas un `deploy` ; « Pas maintenant » laisse le réglage désactivé et activable plus tard dans Jeux |
-| B | Progression « Préparation de la 3D » ; dans Jeux : place occupée, plafond, dossier, « Libérer l'espace » | Carte d'un match, armes, pièces d'armure, peintures et bras construits depuis le jeu installé, dans le dossier des fichiers 3D seulement ; reprise après redémarrage ; reconstruction après une mise à jour du jeu ; plafond et garde d'espace libre tenus |
-| C | Commutateur 2D / 3D dans le menu « Vue » ; vue 3D au niveau du contributeur ; caméra libre, 3e personne, 1re personne | Mêmes horloge, joueur suivi, Seul / Masquer que la 2D ; 60 i/s visés sur le poste du user (M-3) ; aucun bouton 3D hors bureau ni sans jeu trouvé |
-| D | Mini-carte en vue 3D : vue Plan, joueurs, périmètre resserré autour du joueur suivi | Maquette validée AVANT code ; mêmes marqueurs et règles Seul / Masquer que la 2D ; repli sur le Rendu pour une carte sans Plan |
-| E | Repère « rejeu 3D » sur les tuiles, tableaux et page match ; filtre « Avec rejeu 3D » dans l'Explorer | Maquette validée AVANT code ; repère seulement quand le rejeu 2D existe et que la carte est prise en charge ; rien de changé hors bureau ou 3D inactive ; le lien ouvre le rejeu en 3D |
+Demande d'origine du user (2026-11-15), toujours valable : rejeu 3D réservé au bureau ; question « où est
+installé Halo Infinite » avec l'accord du joueur ; commutateur 2D / 3D ; mini-carte en vue 3D. Niveau visé :
+celui du contributeur, dont la version fait foi (D-14).
 
-Hors périmètre de ce plan : sons extraits de l'installation (annonces, rechargements), export vidéo de la 3D.
+Côté fork, le travail est fait : PR.1 à PR.3 (façade Go `theater` et façade web `mountScene`, branche
+`integration/levelup`). PR.4 reste dans le fork. Ce plan couvre le côté LevelUp.
+
+| Lot | Ce que le user verra | Critère de succès | Effort |
+|---|---|---|---|
+| 0 | Un prototype animé du parcours, de la synchronisation à la scène | D-19 tranchée par le user sur le prototype | moyen |
+| 1 | Rien à l'écran | LevelUp compile avec la scène au bureau, sans elle en hébergé ; ADR écrit ; fonds Rendu et Relief refaits carte par carte | lourd (recuisson) |
+| 2 | Question « Où est installé Halo Infinite ? » et section « Rejeu 3D » de l'onglet Jeux | Aucun disque lu avant la réponse ; « Pas maintenant » laisse le réglage éteint | moyen |
+| 3 | Rien à l'écran (routes) | Un match synchronisé se prépare seul ; son état se lit par l'API de LevelUp | lourd |
+| 4 | La scène 3D dans la page de rejeu | Critère de succès ci-dessus, en lecture et pas seulement à l'arrêt | lourd |
+| 5 | Repère « rejeu 3D » et filtre « Avec rejeu 3D » | Règle D-13 tenue ; rien de changé hors bureau | moyen |
+| 6 | Rien à l'écran | Procédure de montée du fork écrite et jouée une fois | rapide |
+| R | Rien à l'écran | Revue finale close, `make gate-push` vert, vérifications à l'écran faites | moyen |
+
+Hors périmètre : sons extraits de l'installation ; clips des temps forts (plan à part, après celui-ci) ; les
+fonctionnalités de PR.4 autres que Seul / Masquer ; toute réécriture de la scène (D-14).
 
 ## 1. Décisions
 
@@ -241,6 +386,9 @@ Hors périmètre de ce plan : sons extraits de l'installation (annonces, recharg
   Un joueur caché par un mur reste visible par son seul contour (silhouette surlignée), à la couleur de son
   équipe (tokens). Un joueur visible n'a pas de contour. Seul / Masquer s'appliquent aussi aux contours.
   Vérifier à l'intégration si le contributeur l'a fait (item 0.7) ; sinon, c'est l'item C.7.
+  **Amendé le 2026-11-29 (user) :** on garde la version du contributeur, qui trace tous les joueurs vivants,
+  visibles ou non (`outlineShaders3d.ts` ne lit pas la profondeur). La règle « un joueur visible n'a pas de
+  contour » est retirée ; Seul / Masquer s'applique toujours aux contours. L'item C.7 est sans objet.
 - **D-10 — HUD en vue 3D.** **À trancher sur maquette (item C.0).** Constat : le lecteur du contributeur
   affiche un HUD complet (vie, bouclier, arme, munitions, grenades, équipement, fil des éliminations, score).
   Sur la page de rejeu, le fil, les fiches joueurs et le bandeau de score le répètent. Proposition :
@@ -288,398 +436,604 @@ Hors périmètre de ce plan : sons extraits de l'installation (annonces, recharg
 
 ## 1 bis. Orchestration : pistes parallèles et modèles
 
-Demande du user (2026-11-15) : un plan pensé pour la parallélisation, exécuté par **Sonnet** principalement,
-**Haiku** dès que possible, **Opus** si nécessaire, **Fable** pour l'étape 0 et la revue finale.
+Règles (elles précisent le contrat `plan-execution` pour ce plan) :
+- **Numérotation.** Les items de cette réécriture se nomment `L<lot>.<n>`. Les anciens numéros (0.x, A.x à
+  E.x, R.x) sont statués un par un en section 3 et ne s'exécutent plus. L'« item 0.9 » de D-19 et D-24 est
+  le lot 0.
+- **Branche.** `feat/rejeu-3d` (locale, jamais poussée, vérifié le 2026-11-29), rebasée sur la tête de
+  `release/v8.3.0` avant L1.1. Son commit `b1edd4d1bd` (dépendance `three` directe) n'est pas repris ; son
+  commit `4610e56677` (règles pures du cache) est gardé. Intégration dans la release : D-28.
+- **Pistes.** Dans une piste, ordre strict : un item est clos et vérifié avant le suivant. Des pistes
+  différentes tournent en même temps. Un item ne démarre que si sa colonne « Attend » est close.
+- **Chemin critique.** L1.1 puis L1.2 (LevelUp compile avec la scène), puis le lot 3, puis L4.3. Le lot 0
+  tourne dès le go, car L3.5 à L3.7, L4.5 et le lot 5 l'attendent.
+- **Un worktree par agent qui écrit**, dans le dossier parent du dépôt : `../LevelUp-wt-3d-<piste>`. Jamais
+  sous `C:\t`, jamais de jonction vers `data/`. Cette règle remplace celle du bloc du 2026-11-17. Chaque
+  agent Go reçoit `GOCACHE=%LOCALAPPDATA%\go-build-3d-<piste>` ; à la clôture de la piste :
+  `powershell -File scripts/disk-hygiene.ps1 -Lot 3d-<piste> -Apply`.
+- **Agents sans commit ni poussée.** Le pilote relit le compte rendu sur pièces, rejoue le gate, commite dans
+  le worktree, intègre dans `feat/rejeu-3d`, puis supprime la branche de l'agent.
+- **Bornes.** Au plus 4 agents d'écriture en même temps, tous plans confondus. Une seule construction de
+  carte, une seule cuisson de fond ou un seul test `gamefiles` à la fois sur la machine. Un agent n'ouvre
+  jamais de navigateur.
+- **Fichiers partagés.** Une seule piste écrit chacun de ces fichiers à un instant donné : `go.mod` et
+  `go.sum` (P1, puis P3 pour L3.1), `package.json` et son verrou (P4), `capabilities.toml`,
+  `config/deployment.go`, `domain/bootstrap.go`, `deploymentCapabilities.ts`, `lib/query/keys.ts`,
+  `TitlesTab` (P2). `openapi.yaml` et `generated.ts` sont régénérés par le pilote après chaque intégration
+  (`make generate-types`), jamais fusionnés à la main.
+- **Modèles.** Sonnet par défaut. Haiku pour le mécanique, contrôlé sur pièces par le pilote. Opus : aucun
+  item prévu ; s'il en faut un, le motif s'écrit ici avant le lancement. Fable pour l'étape 0 (L0.1) et la
+  revue finale (R.1). Tout agent porte `model` explicite. Le pilote annonce le coût et demande avant de
+  lancer une vague de plusieurs agents.
+- **Gates par niveau.** Tests ciblés par paquet touché à chaque item. `-tags=integration` sur les paquets
+  de `sync` ou `persist` touchés. La suite vitest complète tourne une fois, par le pilote, sur la branche
+  intégrée. `make gate-push` tourne une seule fois, avant `main` (Gate R).
+- **Revue adversariale.** Par lot pour L3.2 (jetons) et L3.5 (synchronisation), sur leur diff. Une revue
+  finale sur le diff cumulé (R.1). Une seule ronde chaque fois.
+- **Vérifications à l'écran.** Chaque gate ajoute ses lignes à l'artefact unique des vérifications
+  (collection `verifs`, état `a_venir`). Le user les fait toutes à la fin (lot R), groupées.
 
-Règles d'exécution (elles précisent le contrat `plan-execution` pour ce plan) :
-- **Pistes.** Le plan se découpe en pistes indépendantes. Dans une piste, l'ordre est strict : un item est
-  clos et vérifié avant le suivant. Des pistes différentes tournent en même temps.
-- **Dépendances.** Un item ne démarre que si les items de sa colonne « Attend » sont clos. Seules les
-  dépendances écrites dans la table ci-dessous comptent.
-- **Un agent par worktree.** Worktree `LevelUp-wt-3d-<piste>`, sans jonction vers `data/`. Pour une brique,
-  c'est un clone ou un worktree de son dépôt. Chaque agent reçoit un `GOCACHE` dédié.
-- **Agents sans commit ni push.** Le pilote relit le compte rendu sur pièces, commite dans le worktree, puis
-  intègre dans `feat/rejeu-3d` par rebase. Il lance la porte et pousse selon D-2. Dans une brique, le pilote
-  pousse après relecture ; le tag est délégué à la session de la brique.
-- **Bornes.**
-  - Au plus 4 agents Sonnet ou Opus d'écriture en même temps ; les agents Haiku s'y ajoutent.
-  - Une seule construction de carte ou un seul test `gamefiles` à la fois sur la machine (bombe RAM).
-  - Un seul `make gate-push` à la fois.
-- **Fichiers partagés.** Une seule piste écrit chacun des fichiers suivants à un instant donné ; la table
-  ci-dessous dit laquelle : `capabilities.toml`, `config/deployment.go`, `domain/bootstrap.go`,
-  `deploymentCapabilities.ts`, `ReplayViewMenu.tsx`, `replayPreferences.ts`, `TitlesTab`,
-  `lib/query/keys.ts`. `openapi.yaml` et `generated.ts` sont régénérés par le pilote après chaque
-  intégration (`make generate-types`), jamais fusionnés à la main.
-- **Modèles.**
-  - Sonnet par défaut.
-  - Haiku pour un item mécanique, que le pilote contrôle sur pièces.
-  - Opus seulement là où la table l'indique, avec son motif.
-  - Fable pour l'audit 0.8 et la revue finale R.1.
-  - Tout agent porte `model` explicite.
+- **Statuts et clôture.** `[x]` fait (date, preuve), `[~]` couvert ailleurs (référence), `[!]` non traité
+  (motif écrit). Un item est clos quand ses tests passent, que le pilote a rejoué son gate sur pièces et que
+  sa case porte un statut. Un lot est clos quand son gate est vert et que le journal a son entrée. Aucune
+  case vide à la clôture du plan.
+| Piste | Items | Modèle | Attend |
+|---|---|---|---|
+| P0 Étape 0 | L0.1 | **Fable** | go |
+| P0 | L0.2 | Sonnet | L0.1 |
+| P0 | L0.3 | user | L0.2 |
+| P1 Socle | L1.1 à L1.5 | Sonnet | go, D-28 à D-30 validées |
+| P1 | L1.6 recuisson | pilote, une carte à la fois | L1.2, go du user |
+| P2 Installation | L2.1 | Haiku | L1.2 |
+| P2 | L2.2 à L2.5 | Sonnet | L2.1 |
+| P3 Serveur 3D | L3.1 | Sonnet (dépôt de la brique) | go, D-32 validée |
+| P3 | L3.2 à L3.4 | Sonnet | L1.3, L3.1 étiquetée, L2.2 |
+| P3 | L3.5 à L3.7 | Sonnet | L3.4, L0.3 |
+| P3 | L3.8, L3.9 | Sonnet | L3.4 (L3.8 : D-31 validée) |
+| P4 Web | L4.1 | Sonnet | L1.1 (version du fork fixée), D-29 validée |
+| P4 | L4.2 | Sonnet | L4.1 |
+| P4 | L4.3, L4.4 | Sonnet | L4.2, L3.4, fusion dans la release du jalon 1 du plan des retours à l'écran |
+| P4 | L4.5 | Sonnet | L4.4, L3.7 |
+| P4 | L4.6 | Sonnet | L4.3 |
+| P4 | L4.7 | Sonnet | L4.3, PR.4 (part Seul / Masquer) faite sur le fork et montée par la procédure du lot 6 |
+| P4 | L4.8 | Haiku (lecture), puis user | L4.1 |
+| P5 Listes | L5.1 à L5.4 | Sonnet | L0.3, L3.7 (L5.3 : L4.4) |
+| P6 Entretien | L6.1, L6.2 | Sonnet | L4.3 |
+| R Clôture | R.1 | **Fable** | Gates 1 à 6 |
+| R | R.2 | Sonnet | R.1 |
+| R | R.3, R.4 | Haiku, pilote | R.2 |
 
-| Piste | Item | Modèle | Attend | Note |
-|---|---|---|---|---|
-| P0 Préalables | 0.1 pilote prévenu | pilote | go | message au pilote de la 8.3.0 |
-| P1 Maquettes | C.0 page de maquettes | Sonnet | go | aucun code ; tranche D-7 (variante), D-10, D-13 (dessin) |
-| P2 Installation | A.1 recherche dans `halo-infinite-map-images` | Sonnet | go | dépôt de la brique |
-| P2 | A.4 capacité `can_use_game_install` | Haiku | go | trois endroits, modèle existant |
-| P2 | A.2 + A.3 réglage et route | Sonnet | A.1 tagué, A.4 | |
-| P2 | A.5 + A.6 web et tests | Sonnet | A.2 + A.3 intégrés | puis Gate A |
-| P3 Moteur 2D | D.2 extraction de `ReplayCanvas` + témoins | Sonnet | go | refactor seul, aucun changement de rendu |
-| P4 Règles du cache | B.4b règles pures anti-saturation | Sonnet | go | tailles estimées en paramètre, valeurs de M-1 posées ensuite |
-| P5 Source et mesures | 0.2 inventaire de provenance (fichiers, licences, en-têtes) | Haiku | source reçu | |
-| P5 | 0.2 comparaison du découpage à D-12 | Sonnet | inventaire 0.2 | écarts au user |
-| P5 | 0.7 demandes D-7 / D-9 traitées ? | Haiku | source reçu | recherche dans le source, fichier et ligne |
-| P5 | 0.6 M-4 écart des documents de rejeu | Sonnet | source reçu | |
-| P5 | 0.3 M-1 tailles et durées | Sonnet | 0.2 | seul sur la machine pendant les constructions |
-| P5 | 0.4 M-2 écart de `z` | Sonnet | 0.3 | |
-| P5 | 0.5 M-3 images par seconde | Sonnet | 0.6 | l'agent prépare la mesure, le user la lance (aucun navigateur côté agent) |
-| P5 | 0.8 audit d'optimisation | **Fable** | 0.2, 0.3 | lecture seule ; puis choix du user, Gate 0 |
-| P6 Brique 3D | B.1 export de carte | Sonnet | Gate 0, dépôt créé par le user | |
-| P6 | B.2 bibliothèques | Sonnet | Gate 0, dépôt créé | en parallèle de B.1 (autres paquets) ; tests `gamefiles` l'un après l'autre |
-| P6 | E.1 `PrendEnCharge` | Sonnet | B.1 | |
-| P7 Service 3D | B.3 + B.4 + B.5 + B.6 | Sonnet | B.4b, B.1 + B.2 tagués, Gate A | puis Gate B |
-| P8 Lecteur 3D | C.1 dépendance `three`, chargement différé | Haiku | go | version exacte figée, aucun code de scène |
-| P8 | C.2 + C.4 logique de scène et caméras | Sonnet ; **Opus** si M-4 relève un écart de structure (pose, animation, repère) | 0.6, C.1 | |
-| P8 | C.3 horloge, joueur suivi, Seul / Masquer | Sonnet | C.2 | |
-| P8 | C.7 contours à travers les murs | **Opus** (passe de rendu avec profondeur) ; sans objet si 0.7 les trouve faits | C.0 validé, C.2 | |
-| P8 | C.5 + C.6 commutateur, progression | Sonnet | Gate B, C.3, refonte fusionnée (F.3) | seul écrivain de `ReplayViewMenu.tsx` et `replayPreferences.ts`, après les items C.3, F.2 et F.3 de la refonte |
-| P8 | C.8 HUD | Sonnet | C.0 validé, C.3 | puis Gate C |
-| P3 | D.1 + D.3 mini-carte | Sonnet | C.0 validé, D.2, C.3 | puis Gate D |
-| P9 Listes | E.3 + E.4 Go (règle, champs, filtre) | Sonnet | D-13 validé | port `Replay3DAvailability` simulé jusqu'à E.2 |
-| P9 | E.2 port réel | Sonnet | E.1 tagué, Gate B | |
-| P9 | E.5 + E.6 web | Sonnet | C.0 validé, C.5, E.2 | puis Gate E |
-| P10 Clôture | R.1 revue finale | **Fable** | Gates A à E | voir section 7 ter |
-| P10 | R.2 corrections retenues | Sonnet ; Opus si l'écart est un algorithme | R.1 | une seule ronde |
-| P10 | NOTICE, crédits, report des `[!]` | Haiku | R.2 | ADR 0049, note de version et journal : pilote |
+Vagues, pour lecture rapide :
+- **Dès le go** : P0 (L0.1), P1 (L1.1), P3 (L3.1, dans le dépôt de la brique). Un agent Fable, deux Sonnet.
+- **Dès que LevelUp compile avec la scène (L1.2)** : P2, P4 (L4.1, L4.2, L4.8), suite de P1 et de P3.
+- **Dès D-19 tranchée (L0.3)** : L3.5 à L3.7, puis L4.5 et le lot 5.
+- **Fin** : lot 6, revue finale, vérifications à l'écran, `make gate-push`.
 
-Vagues qui en découlent, pour lecture rapide :
-- **Dès le go, sans le source** : P0, P1, P2 (A.1, A.4), P3 (D.2), P4, P8 (C.1). Quatre agents Sonnet et
-  deux Haiku.
-- **Dès le source reçu** : P5 en parallèle des pistes encore ouvertes.
-- **Après Gate 0** : P6 en parallèle de P8 (C.2, C.4, C.3, C.7).
-- **Après Gate B** : P7 se clôt, puis C.5, C.6, E.2 ; P3 (D.3) et P9 se terminent.
-- **Fin** : R.1, R.2, clôture.
+Blocages connus :
+- Deux autres plans touchent `features/match-replay` (retours à l'écran du 2026-11-29, backlog du
+  2026-11-29). L4.3 attend la fusion du jalon 1 des retours (il refait les cadres). Avant chaque intégration
+  web, le pilote rebase `feat/rejeu-3d` sur la release.
+- Le plan du backlog prévoit le décodeur v1.7.0 dans la 8.3.0. Sa montée passe par L6.1 (étape 3).
+- PR.4 n'est pas commencée. L4.7 l'attend ; sans elle, la Gate 4 ne passe pas (règle du user : Seul /
+  Masquer sur tous les calques).
+- La 8.3.0 peut sortir sans la 3D (réexamen du user dans la semaine du 30/11). D-28 garde cette porte
+  ouverte.
 
-## 2. Ce qui existe (relu sur pièces)
+## 1 ter. Décisions proposées le 2026-11-29 (à valider par le user avant le go)
 
-- **Détection du jeu.** `himap.DeployRoot()` (module `halo-infinite-map-images@v1.3.0`, `deploy_root.go`) lit
-  l'env `LEVELUP_HALO_DEPLOY`, puis trois chemins fixes (Steam C:, `D:/SteamLibrary`, `C:/XboxGames`). Elle
-  ne lit ni le registre, ni `libraryfolders.vdf`, ni les autres lecteurs. Appelants : seulement des outils
-  `cmd/*` hors ligne. Aucun réglage, aucune route, aucune UI.
-  - Garde-rails : `archlint/deploy_root_copie_unique_test.go` (un seul littéral du chemin du jeu) et
-    `archlint/gamefiles_tag_test.go`.
-  - **Piège :** la coquille retire `LEVELUP_*` de l'environnement du serveur (`sidecar.rs:25`,
-    `STRIPPED_PREFIXES`). Le chemin doit venir du réglage, jamais de l'env.
-- **Sélecteur de dossier.** Commande Tauri `pick_folder` (`folder_pick_tauri.rs:20`, ACL
-  `capabilities/pick-folder.json`), côté web `lib/desktop/pickFolder.ts` et `components/ui/FolderPickButton.tsx`.
-  Aucun changement Rust n'est nécessaire.
-- **Onglet Jeux.** `features/settings/SettingsPage.tsx:107,142` (`id: 'titles'`, libellé « Games » / « Jeux »,
-  `TitlesTab`).
-- **Réglage modèle.** `film_archive_dir` :
-  - Écriture : `PATCH /settings` (`handlers/settings.go:92`), validation dans `handlers/settings_film_archive.go`,
-    écrivain unique `platform/settings.Store.Update`, fichier `app_settings.json`.
-  - Lecture au démarrage : `config/config_roots.go:64-92` ; prise à chaud : `title.SetFilmArchiveRuntime`.
-  - UI : `FilmArchivePanel.tsx`, aussi monté dans l'assistant (`features/setup/SetupPage.tsx:86`).
-- **Capacités (ADR 0044).** `config/deployment.go` (`DeploymentCapabilities`, `capabilitiesOf`),
-  `domain/bootstrap.go` (`CapabilityMap`), `service/bootstrap_service.go`, et côté web
-  `lib/capabilities/deploymentCapabilities.ts` (`DEPLOYMENT_CAPABILITY_DEFAULTS`, `useDeploymentCapability`).
-  Il n'existe aucune capacité « jeu installé » ni « 3D ».
-- **Tâche de fond de plusieurs minutes.** Modèle à suivre : `internal/replayregen` (file, pause, reprise au
-  redémarrage, respect du mode jeu `waitTurn`), avec `GET /desktop/replay-regen`. Pas de SSE : le web relit
-  par `refetchInterval`.
-- **Données dérivées par machine.** Sous `PathResolver.CacheRootDir()` (`<Data>/cache`, `registry.go:870`).
-- **Rejeu web** (`apps/web/src/features/match-replay/`) :
-  - `ReplayPage.tsx` (grille, carte à gauche) et `ui/ReplayCanvas.tsx` (canvas 2D monolithique, 809 lignes).
-  - Calques : `layers/replayCompose.ts`, `buildScene` (ReplayCanvas l.466). Marqueurs :
-    `layers/replayMarkers.ts` (`drawTracksLayer`). Vue : `model/replayView.ts` (`CanvasView`, `projectTo`,
-    `orient`).
-  - Horloge : `model/playbackStore.ts`, `hooks/useReplayPlayback.ts`, `hooks/useReplayClock.ts`.
-  - Seul / Masquer : `hooks/useReplayPlayerFocus.ts`. Zoom : `hooks/useReplayZoom.ts` (`ZOOM_LEVELS`).
-  - Aucune mini-carte. Aucune dépendance 3D dans `package.json`.
-- **Vue Plan.** `?variante=plan` sur `GET .../replay/background.png`, calage commun `mapfondsidecar`, web
-  `useReplayMapImage` et `lib/replay/mapBackgroundVariant.ts`. 111 cartes sur 114 ont un Plan ; Live Fire et
-  deux variantes de Thunderhead n'en ont pas.
-- **Document de rejeu.** `domain/replaydoc/document.go`, décodeur v1.3.7.
-  - `Point {t,x,y,z,h,p,...}` en mètres monde, 33 ms par image. `h` = cap de visée en degrés, `p` = élévation.
-  - Véhicules et équipement avec `z`. **Projectiles et tirs sans `z`.**
-- **Personnalisation des joueurs.** À relire en lot 0 : ce que la synchro range déjà de l'apparence publique
-  (armure, peintures) et ce que le lecteur du contributeur demande en plus.
-- **Identité de carte.** Le sidecar et `map_quant_bounds.json` portent `module` : dossier de niveau pour une
-  carte native, canevas pour une carte Forge. Pour une carte Forge, il faut en plus les objets de la variante
-  (`.mvar`, déjà lus par `mapobj-build`).
+**Validées par le user le 2026-11-29 (« Oui go », en réponse à la liste des recommandations) : D-28 à D-34 telles que proposées, et go du plan.** Branche `feat/rejeu-3d` rebasée sur `release/v8.3.0` (`a1b7f71fb7`) le 2026-11-30, commit `b1edd4d1bd` retiré, règles du cache gardées en `27dc4f4859`.
 
-## 3. Lot 0 — préalables (aucun code LevelUp)
+- **D-28 — une seule fusion dans la release, à la fin. Proposée.** Tout le plan vit sur `feat/rejeu-3d`
+  jusqu'à la Gate R. Motif : la 8.3.0 peut sortir sans la 3D, et une intégration à moitié fusionnée
+  obligerait à un interrupteur (règle 11). Amende la règle « chaque lot se pousse sur la release » de D-2.
+  Si refusée : chaque lot se pousse après son gate, comme D-2.
+- **D-29 — comment le paquet web de la scène arrive dans LevelUp. Proposée.** La scène bâtie
+  (`npm run build:embed`, un module, une feuille de style, deux fichiers du transcodeur) est jointe en
+  archive à une version publiée sur le fork. Sur la branche de travail : une pré-version du fork, sous une
+  étiquette non numérotée qui ne change pas la pseudo-version Go. Avant `main` : l'étiquette numérotée du
+  fork (D-21), posée par la session comme pour les briques. LevelUp installe l'archive par son adresse,
+  empreinte au verrou. À valider : la session publie-t-elle ces versions sur le fork sans redemander ?
+  Recommandation : oui.
+- **D-30 — étiquette de build `scene3d`. Proposée.** L'import de la scène ne se compile qu'avec
+  `-tags=scene3d`, posé par le build du serveur de l'application de bureau. Sans l'étiquette (site hébergé,
+  CI Linux, tests courants), un bouchon rend « indisponible ». Motif : son code compile du C++ (`basisu`,
+  `meshopt`), le serveur hébergé n'a ni jeu ni carte graphique. Ce que le joueur du site hébergé voit (rien,
+  ou un mot qui renvoie au bureau) se tranche en L0.
+- **D-31 — causes des morts rangées à part. Proposée.** `theater.KillCauses` est appelée quand LevelUp
+  décode déjà le film pour le détail des éliminations ; le résultat va dans un petit fichier par match, à
+  côté du rejeu, et s'ajoute sous la clé `killCauses` au document servi à la page, au bureau seulement.
+  Rien n'entre dans le fichier du rejeu : aucune régénération du parc. Un rejeu déjà généré reçoit ses causes
+  à sa première préparation 3D. Lecteur de la clé : la scène montée (règle 18).
+- **D-32 — lectures brutes ajoutées à la brique `halo-api`. Proposée.** `theater.Source` attend les octets
+  tels que le service les rend. La brique rend les statistiques en table et la personnalisation en objet
+  typé (vérifié : `GetMatchStats`, `GetCustomizationAppearance`) ; la variante de carte et les fichiers
+  GameCMS sortent déjà en octets (`TelechargerFichierUGC`, `TelechargerFichierGameCMS`). Deux lectures
+  brutes s'ajoutent, en addition, par une version mineure de la brique.
+- **D-33 — réglages de rendu de D-3. Proposée.** La façade expose Standard et High, pas les ombres, la
+  définition ni la distance d'affichage. Recommandation : ne pas les livrer dans ce plan ; les verser à la
+  liste de PR.4. Si le user les veut d'abord, L4.4 attend PR.4 sur ce point.
+- **D-36 — licence du serveur de bureau. User, 2026-11-30 (« ok pour la GPLv3 sur le bureau »).** Le serveur de bureau compilé avec l étiquette `scene3d` embarque le décodeur Oodle GPLv3 de la brique de lecture des fichiers, par la scène et la brique des cartes ; permis parce que LevelUp est sous AGPL-3.0 (GPLv3 §13). Le serveur hébergé ne l embarque jamais : garde `licence_gplv3_test.go` rendu sensible aux étiquettes, second test qui limite le chemin au paquet d adaptation. Écrit dans l ADR 0051 et les mentions de tiers du bureau. Constat du même jour : le lot 2 avait fait entrer ce décodeur dans le serveur hébergé (recherche de l installation par `himap`, non étiquetée) ; correction en cours.
+- **D-34 — mini-carte.** Celle du contributeur (constat du 2026-11-22, D-14). L4.8 vérifie sur pièces si
+  elle sait afficher la vue Plan et rester verrouillée au nord (D-7). Un écart revient au user, qui choisit :
+  le demander par PR.4 ou l'accepter.
 
-- [~] 0.1 Le pilote de la 8.3.0 est
-      prévenu que la release attend ce plan (D-2). Couvert le 2026-11-17 : le pilote de la 8.3.0 est la session
-      du plan maître, qui porte cette attente (sa section « Sortie de la 8.3.0 »).
-- [ ] 0.2 Source du contributeur reçu (dépôt privé partagé ou archive) ; son découpage en paquets comparé à D-12, écarts rapportés au user ; licence, clause 7(b) et fichiers portés d'Ekur relus. La liste des
-      fichiers repris et leur destination (brique ou LevelUp) est rangée dans `.ai/annexes_rejeu_3d/provenance.md`.
-- [ ] 0.3 M-1 : taille et durée de construction d'une carte native (Recharge) et
-      d'une Forge ; idem pour la bibliothèque d'armes, d'armures et de bras. Part des textures partagées
-      entre 5 cartes (gain du dépôt commun de D-11). Chiffres dans `annexes_rejeu_3d/mesures.md`.
-- [ ] 0.4 M-2 : écart de `z` entre le document et le sol de la carte 3D sur 3 films. Il y a un défaut si la
-      médiane dépasse 0,3 m.
-- [ ] 0.5 M-3 : son lecteur branché sur un document de rejeu LevelUp dans la fenêtre WebView2 de l'app :
-      images par seconde et mémoire GPU, réglages de rendu au plus haut et au plus bas. Seuil : 60 i/s sur le poste du user.
-- [ ] 0.6 M-4 : écart entre son document de rejeu et le nôtre (champs qu'il lit et que le nôtre n'a pas).
-      Chaque écart devient un item des lots B ou C, ou une découverte. (amendé le 2026-11-17) Un écart qui
-      demanderait de changer le décodeur ou le document de rejeu revient au user avant tout code.
-- [ ] 0.7 Les deux demandes transmises au contributeur sont-elles traitées dans le source reçu ? Il s'agit
-      des contours à travers les murs (D-9) et de la mini-carte verrouillée au nord (D-7). Chacune est notée
-      « faite par lui » (fichier et ligne) ou « à faire » (items C.7 et D.3).
-- [ ] 0.8 Audit d'optimisation du code du contributeur par un agent **Fable** (`claude-fable-5-2`, demande
-      du user du 2026-11-15), en lecture seule, après 0.2 et 0.3. Il couvre trois axes :
-      - traitement : étapes de construction refaites inutilement, lectures du jeu répétées ;
-      - mise en commun : textures, modèles et matériaux partagés entre cartes et entre bibliothèques ;
-      - parallélisation : constructions ou étapes indépendantes, bornées en mémoire (règle de la bombe
-        RAM), et stockage (format, compression, nombre de fichiers, petits fichiers des peintures).
-      Chaque proposition porte un gain chiffré sur les mesures M-1, un coût et un risque. Une proposition
-      sans mesure est écartée (pas de lot de performance sans mesure). Rendu :
-      `annexes_rejeu_3d/audit_optimisations.md`. Le user retient ou écarte chaque proposition ; une
-      proposition retenue devient un item des lots B ou C, avec son témoin avant / après.
-- [ ] 0.9 (ajouté le 2026-11-24, D-19) Instruire la préparation des rejeux 3D : à la demande, automatique ou
-      mixte ; besoin et forme de la file d'attente (lecture de `internal/replayregen` et du projet voisin
-      `csstat`) ; parcours du user de bout en bout. Après 0.3 (les durées et tailles de M-1 décident). Rendu :
-      `annexes_rejeu_3d/generation_et_file.md`, puis maquette interactive validée par le user. Aucun item des
-      lots B, C et E touchant la file ou le repère ne démarre avant la décision D-19.
-- **Gate 0 :** annexes présentes, chiffres écrits, 0.7 statué, chaque proposition de 0.8 retenue ou écartée par le user, D-19 tranchée par le user.
+Questions que L0 doit trancher avec le user (D-19), avec la recommandation de départ du pilote :
+1. **Pendant une partie** : la synchronisation enregistre un match alors que le joueur est souvent dans le
+   suivant. Recommandation : même règle que la régénération 2D, aucune construction pendant une partie ; la
+   file reprend à la fermeture du jeu ; une demande explicite du joueur passe quand même.
+2. **Borne de la préparation automatique** : recommandation, les matchs que la synchronisation vient
+   d'enregistrer, les plus récents d'abord, plafonnés en nombre ; l'historique ancien se prépare à
+   l'ouverture. Mesure du contributeur à garder en tête : 37 min et 8 Go de pointe pour 17 matchs.
+3. **Disque** : plafond 20 Go et 10 Go libres (D-11). La façade n'a ni mesure de place ni suppression.
+   Recommandation : deux fonctions ajoutées à la façade sur le fork (place occupée, retrait des fichiers
+   d'un match ou d'une carte), plutôt que LevelUp qui supprime dans des dossiers dont il ne tient pas le
+   format.
+4. **Sens du repère** (D-13) : la brique 3D qui devait dire « carte prise en charge » n'existe plus.
+   Recommandation : LevelUp tient un petit index (match enregistré auprès de la scène, dernier état), en
+   mémoire et dans un fichier du dossier 3D, écrit par le service seul ; aucun accès disque par ligne,
+   aucune écriture en base.
 
-## 4. Lot A — installation du jeu : question, recherche, réglage
+## 2. Ce qui existe (relu sur pièces le 2026-11-29)
 
-Couches : la recherche vit dans la brique (`halo-infinite-map-images`), l'orchestration dans
-`internal/service/gameinstall/`, le handler reste mince.
+- **Façade Go** (fork, branche `integration/levelup`, `8dde379e`, vérifié dans `theater/theater.go`) :
+  `Open(Config) (*Host, error)` ; `Config{DataDir, GameRoot, Source, AllowOrigin, BuildRevision}` ;
+  `Source{MatchStats, MapVariant, Customization, GameCMSFile}`, quatre lectures en octets ;
+  `Match{ID, MapName, ModeName, Chunk0}` ; `Register(ctx, Match) error` ; `Prepare(matchID, Quality) Status`
+  (Standard derrière la file, High devant) ; `Status(matchID, Quality) Status` avec sept états (`absent`,
+  `queued`, `building`, `ready`, `outdated`, `failed`, `unavailable`) ; `PrepareLibraries()` ;
+  `Close(grace)` ; `Handler() http.Handler`, à monter par `http.StripPrefix` derrière la session de l'hôte ;
+  `KillCauses(*decfilm.Result, replay.ReplayDocument) []KillCause` (`theater/killcauses.go`).
+  Un seul `Host` par processus (`ErrAlreadyOpen`). `Register` ne décode pas le film et n'en copie rien.
+- **Façade web** (vérifié dans `web/src/embed/index.ts` et `mountScene.tsx`) :
+  `mountScene(el, host): SceneHandle`. `SceneHost` : `serverBase`, `matchId`, `doc`, `frameRef`,
+  `followedXuid`, `cameraMode`, `view`, `quality`, `locale`, `action`, `playWindow?`, `timeLimitMs?`,
+  `autoBuild?` (faux par défaut), `onLoadState?`, `onBuildState?`. `SceneHandle` : `update`,
+  `exportSource()`, `unmount`. Une scène par page. Aucun champ Seul / Masquer (objet de PR.4).
+  Build : `npm run build:embed`, sortie `dist-embed/scene3d.js`.
+- **Dépendances du module de la scène** (vérifié, son `go.mod`) : lecteur de fichiers v1.3.0, décodeur
+  v1.6.1, brique des cartes v1.5.0. LevelUp est en v1.2.0, v1.6.1 et v1.4.0 (vérifié,
+  `apps/go-api/go.mod`). Son seul `replace` vise la fenêtre, que `theater` n'importe pas. C++ par cgo dans
+  `internal/basisu` et `internal/meshopt` seulement (vérifié).
+- **Recherche de l'installation** : `himap.CandidatsInstallation` et `himap.ValideDeploy` sont publiées
+  dans la brique des cartes v1.5.0 (vérifié dans le cache des modules).
+- **Sur `feat/rejeu-3d`** : règles pures du cache dans `internal/analysis/replay3dcache/` (`PlanEviction`,
+  `CheckFreeSpace`), absentes de la release (vérifié).
+- **LevelUp, points d'accroche** (vérifiés par recherche, à rouvrir avant de coder) :
+  - chemins : `PathResolver.FilmArchiveDir()`, `CacheRootDir()`, `DataRoot()`
+    (`internal/domain/title/roots.go`, `registry.go`) ;
+  - capacités de déploiement : `internal/config/deployment.go`, `lib/capabilities/deploymentCapabilities.ts` ;
+    aucune capacité « jeu installé » ni « 3D » ;
+  - modèle de tâche de fond : `internal/replayregen` (`waitTurn` : attente pendant une partie), routes
+    `/desktop/replay-regen` ;
+  - montage d'un gestionnaire hors Huma : `handlers/static_files.go` (`r.Handle`, `http.StripPrefix`) ;
+  - décodage du film pour le détail des éliminations : `internal/replaybuild/kills.go` (`decfilm.Decode`) ;
+  - `has_replay` : six fichiers de `internal/domain` (`home`, `match_history`, `explorer`, `teammates`,
+    `match_view`, `tactical_cellule`) ; `ReplayScope` : `""`, `with`, `without` ;
+  - web : `features/match-replay/` (`ReplayPage.tsx`, `ui/ReplayCanvasBlock.tsx`, `ui/frames/`, `export/`,
+    `hooks/useReplayPlayerFocus.ts`, `hooks/useReplayClock.ts`), `lib/match-nav/MatchReplayLink.tsx`,
+    `features/explorer/explorerScope.ts` ; aucune dépendance 3D dans `package.json` ;
+  - build du serveur de bureau en développement : `scripts/desktop-dev.ps1:56`.
+- **Pièges connus.** La coquille retire `LEVELUP_*` de l'environnement du serveur : le dossier du jeu vient
+  du réglage, jamais de l'environnement. Le paquet de la scène lit une variable à lui (`IT3D_EKUR_DIR`) :
+  LevelUp ne la pose pas ; l'ADR le dit. Les préférences de sa scène vivent en `localStorage` sous des clés
+  `replay-*`, proches de celles de la 2D (déduit, à contrôler à l'écran).
+- **Mesures disponibles** (`annexes_rejeu_3d/audit_optimisations.md`) : couche d'objets d'une carte Forge,
+  25 s à 1 min 30 ; décodage du film, 5 à 6 s ; chargement dans le navigateur, 11 à 20 s à froid ; carte
+  native, 2 min en Standard et 8 min en High selon le contributeur. Aucune mesure propre sur carte native.
 
-- [ ] A.1 Brique (dépôt dédié, PR et tag délégués à la session de la brique) :
-      `himap.CandidatsInstallation(boutique)` (Steam : registre et `libraryfolders.vdf` ; Xbox : lecteurs fixes)
-      et `himap.ValideDeploy(chemin)` (présence de `<racine>/<variante>/levels/multi`). Le littéral du chemin
-      reste unique. Tests sur un faux arbre et un faux `libraryfolders.vdf`.
-      Fait le 2026-11-17, hors tag : code écrit et relu sur pièces par le pilote (vet et tests rejoués, aucun
-      chemin personnel), deux fonctions du lecteur `.vdf` découpées après un refus du lint, CI verte (tests
-      Linux et Windows, lint, vulnérabilités), demande de fusion 5 fusionnée dans `main` de la brique. Le tag
-      (version mineure) n'est PAS posé : il fige ces deux signatures sous la promesse de compatibilité ; il
-      se pose quand A.2 en a besoin, après la comparaison au source du contributeur (0.2). D'ici là LevelUp
-      peut viser une pseudo-version sur sa branche de travail (ADR 0043). Écarts retenus : `ValideDeploy` rend une erreur (nil = valide) qui dit ce qui manque ;
-      une bibliothèque Steam sans le jeu reste candidate, c'est `ValideDeploy` qui trie ; l'ancien format de
-      `libraryfolders.vdf` (sans clé `path`) n'est pas lu.
-- [ ] A.2 Réglage `replay_3d` (`etat` : `non_demande` | `refuse` | `actif` ; `deploy` : chemin absolu ; `plafond_cache` : octets, 20 Go par défaut ; `dossier` : chemin absolu,
-      `<Data>/cache/replay3d` par défaut) :
-  - champ `AppSettings`, types `domain.Replay3DSettings` / `Replay3DUpdate` ;
-  - validation dans `handlers/settings_replay_3d.go` (chemin absolu et `ValideDeploy`, 400 sinon) ;
-  - lecture au démarrage dans `config_roots.go`, prise à chaud comme `SetFilmArchiveRuntime` ;
-  - jamais par l'env (piège de `STRIPPED_PREFIXES`).
-- [ ] A.3 Route `POST /desktop/game-install/search {store}` qui renvoie les candidats validés. Elle n'écrit
-      rien : le choix du user passe par `PATCH /settings`. Journal
-      `slog.InfoContext(ctx, "game install search", "store", s, "found", n)` ; une erreur de lecture du
-      registre est journalisée avant le repli.
-- [ ] A.4 Capacité `can_use_game_install` (bureau seul) aux trois endroits : struct, `CapabilityMap` avec son
-      mapping, `DEPLOYMENT_CAPABILITY_DEFAULTS`. L'état « jeu trouvé » est une donnée servie par
-      `GET /settings/replay-3d`, pas une capacité.
-- [ ] A.5 Web :
-  - composant `GameInstallQuestion` (Steam / Xbox / Parcourir avec `FolderPickButton` / Pas maintenant) ;
-  - monté à trois endroits (D-5) : l'assistant (`SetupPage.tsx`, à côté de `FilmArchivePanel`), la carte
-    d'accueil tant que l'état est `non_demande`, et la section « Rejeu 3D » de `TitlesTab` ;
-  - dans `TitlesTab`, la section porte aussi l'interrupteur (son activation ouvre la question), le dossier
-    du jeu, le dossier des fichiers 3D, le plafond, la place occupée, l'espace libre du disque et « Libérer
-    l'espace » (D-11) ; la désactivation demande s'il faut supprimer les fichiers 3D ;
-  - textes fr et en dans le dictionnaire typé de `features/settings/i18n/` ; clés de requête dans
-    `lib/query/keys.ts`.
-- [ ] A.6 Tests :
-  - Go : handler httptest 200/400, service sur faux arbre, capacité fausse en hébergé ;
-  - vitest : carte d'accueil masquée après réponse, activation dans Jeux qui ouvre la question, « Pas
-    maintenant » qui laisse l'interrupteur éteint.
-- **Gate A :** `cd apps/go-api && go test ./internal/service/gameinstall/... ./internal/api/handlers/... ./internal/config/... ./internal/archlint/...`,
-  `make check-types`, `make test-web`. Puis vérification à l'écran par le user dans l'artefact `verifs` :
-  installation neuve simulée (Data vide), app mise à jour, activation depuis Jeux.
+## 3. Statut des anciens items
 
-## 5. Lot B — construction des ressources 3D depuis le jeu
+`[x]` fait, `[~]` couvert ailleurs (référence), `[!]` non traité (motif). Aucune case vide.
 
-Toute lecture du jeu vit dans la brique 3D (D-12), qui s'appuie sur `halo-infinite-map-images`. LevelUp orchestre, range et sert.
+| Ancien item | Statut |
+|---|---|
+| 0.1 | `[~]` plan maître (2026-11-17) |
+| 0.2 | `[~]` dépôt public ; inventaire dans `annexes_rejeu_3d/retouches_briques_contributeur.md` ; licences et crédits : R.4 |
+| 0.3 M-1 | `[~]` mesures du journal de son application dans l'audit ; carte native : L0.1 |
+| 0.4 M-2 | `[!]` sa scène place les joueurs elle-même (D-14) ; un écart de hauteur se voit à l'écran (lot R) |
+| 0.5 M-3 | `[~]` vérification à l'écran du lot R (fluidité dans la fenêtre de l'application) |
+| 0.6 M-4 | `[~]` L4.2 |
+| 0.7 | `[x]` constats du 2026-11-22 |
+| 0.8 | `[x]` audit rendu le 2026-11-29, propositions passées en PR.2 |
+| 0.9 | `[~]` lot 0 |
+| A.1 | `[x]` publié dans la brique des cartes v1.5.0 |
+| A.2 à A.6 | `[~]` lot 2 |
+| B.1, B.2 | `[~]` D-23, D-26 : l'export reste chez le contributeur, derrière la façade |
+| B.3 | `[~]` L3.3 |
+| B.4 | `[~]` la file est celle de la scène (`Prepare`) ; ce qui revient à LevelUp : L3.5 |
+| B.4b | `[~]` partie pure faite (`4610e56677`) ; reprise en L3.6 |
+| B.5, B.6 | `[~]` L3.4, L3.7 ; tests dans chaque item |
+| C.0 | `[x]` publiée le 2026-11-17 ; repère variante C ambre gardé ; HUD, mini-carte et contours sans objet (D-14, D-16, D-9 amendé) |
+| C.1 | `[~]` `three` arrive dans le paquet bâti de la scène ; commit non repris ; garde de frontière refait en L4.1 |
+| C.2, C.4 | `[~]` D-14 : branchement, L4.3 |
+| C.3 | `[~]` L4.3 et L4.7 |
+| C.5, C.6 | `[~]` L4.4, L4.5 |
+| C.7 | `[~]` sans objet (D-9 amendé) |
+| C.8 | `[~]` HUD du contributeur (D-16) |
+| D.1, D.3 | `[~]` mini-carte du contributeur (D-34), L4.8 |
+| D.2 | `[x]` fusionné le 2026-11-17 |
+| E.1 | `[!]` la brique 3D n'existe plus ; question 4 de la section 1 ter, tranchée en L0 |
+| E.2 à E.6 | `[~]` lot 5 |
+| R.1, R.2 | `[~]` lot R |
 
-- [ ] B.1 Brique 3D : export de la carte en GLB (géométrie, instances, lumières, matériaux et textures en pleine
-      qualité ; pour une carte Forge, le canevas et les objets du `.mvar`). Tests derrière le tag `gamefiles`
-      (fichiers `*_gamefiles_test.go`), plus un test sans jeu sur un GLB minimal.
-- [ ] B.2 Brique 3D : bibliothèques d'armes, de pièces d'armure, de bras en 1re personne et corps animé du
-      Spartan ; export des tables de peintures (portage d'Ekur, mentions conservées). Mêmes règles de tests.
-- [ ] B.3 `PathResolver.Replay3DDir(slug)` = `<dossier>/<slug>/` (`cartes/`, `textures/` si M-1 le justifie,
-      `armes/`, `armures/`, `bras/`, `peintures/`). Le dossier vient du réglage, sinon `<Data>/cache/replay3d`.
-      Chaque fichier porte une empreinte du jeu et de la révision de l'exporteur : une mise à jour du jeu ou
-      de l'exporteur reconstruit le fichier, et l'ancien est supprimé une fois le nouveau prêt. Une
-      construction écrit dans un fichier temporaire renommé à la fin ; un temporaire orphelin est supprimé au
-      démarrage.
-- [ ] B.4 Service `internal/service/replay3d/`. C'est une file à la manière de `replayregen` : une
-      construction à la fois, attente pendant le mode jeu, reprise au redémarrage, journal de début, de fin
-      (durée, octets) et d'échec. À l'activation : bibliothèques communes. À l'ouverture d'un rejeu en 3D : sa
-      carte, et rien d'autre (aucune construction anticipée). La 2D n'est jamais bloquée.
-- [ ] B.4b (partie pure faite le 2026-11-17, sur `feat/rejeu-3d` : `PlanEviction` et `CheckFreeSpace`,
-      plafond par défaut de 20 Go et minimum libre de 10 Go comptés en multiples de 2^30 ; build, vet, tests,
-      archlint, gofmt et golangci-lint verts, code relu et tests rejoués par le pilote. L'index des dernières
-      ouvertures et le déplacement de dossier, qui touchent le disque, partent avec le service B.4 :
-      `internal/analysis/` n'a pas droit au stockage. La case se coche avec B.4.)
-      Anti-saturation (D-11), règles pures dans `internal/analysis/replay3dcache/`, testées sans
-      disque :
-  - choix des cartes à supprimer au-delà du plafond (dernière ouverture la plus ancienne d'abord ; jamais la
-    carte ouverte ni une bibliothèque) ;
-  - garde d'espace libre avant construction (taille estimée d'après M-1, 10 Go minimum restants). Un refus
-    est journalisé (`slog.WarnContext`, place manquante) et rendu au web comme un état, pas comme une erreur
-    500 ;
-  - dernière ouverture par carte, tenue dans un petit index JSON du dossier, écrit sous verrou par le
-    service seul ;
-  - déplacement du dossier sur le modèle de `film archive-move` (copie, vérification, suppression de
-    l'ancien).
-- [ ] B.5 Routes, avec les handlers dans `handlers/replay3d.go` :
-  - `GET /desktop/replay-3d/state` : file, pourcentage, place occupée ;
-  - `POST /desktop/replay-3d/purge` : « Libérer l'espace » ;
-  - `GET /players/{slug}/matches/{id}/replay/3d/scene` : manifeste de la carte et des pièces du match,
-    personnalisation des joueurs ;
-  - `GET .../replay/3d/files/{nom}` : lecture par plage, cache immuable par empreinte.
+## 4. Lot 0 — étape 0 : préparation, file, parcours (D-19, D-24)
 
-  Un titre sans capacité `replay_3d` (`capabilities.toml` ; Halo 5 : absente) renvoie
-  `ErrCapabilityNotSupported`, donc un 404 propre.
-- [ ] B.6 Tests :
-  - règles : plafond, garde d'espace, carte ouverte protégée ;
-  - service : file, reprise, empreinte périmée, temporaire orphelin, purge, déplacement de dossier ;
-  - handler : 200, 404 titre, 404 hébergé, plage, refus faute de place.
-- **Gate B :** `go test ./internal/analysis/replay3dcache/... ./internal/service/replay3d/... ./internal/api/handlers/...`,
-  `go test -tags=gamefiles` sur la brique pour Recharge et une Forge, tailles dans les bornes de M-1.
+Aucun code de LevelUp. Sortie : D-19 tranchée par le user.
 
-## 6. Lot C — lecteur 3D
+- [x] L0.1 (rendue le 2026-11-30 : sept points répondus ; carte native non mesurée, les cinq matchs construits du poste sont en Forge ; la façade a besoin de cinq fonctions, `Usage`, `RemoveMatch`, `RemoveMap`, `Cancel`, `LibrariesStatus`, ajoutées sur le fork par la piste PR, décision du pilote ; « périmé » ne vient que d un changement de format de la scène) (Fable, lecture seule) Instruction `annexes_rejeu_3d/generation_et_file.md`. Elle lit
+      `internal/replayregen`, la file de la scène (`internal/meshjobs`, `internal/server` du fork) et
+      l'audit. Elle répond, chiffres à l'appui, à cette liste fermée :
+      1. borne et ordre de la file côté LevelUp (question 2 de la section 1 ter) ;
+      2. pendant une partie (question 1) ;
+      3. plafond du disque et garde d'espace libre (question 3), avec la taille mesurée d'une carte native
+         et d'une carte Forge dans le dossier de la scène ;
+      4. sens du repère et index (question 4) ;
+      5. parcours du joueur, état par état : première activation, match en file, en construction, prêt,
+         périmé après une mise à jour du jeu, échec, place insuffisante, application fermée pendant une
+         construction, demande en High, annulation ;
+      6. site hébergé : ce que le joueur y voit ;
+      7. forme des réponses d'état (rang, étape, pourcentage, durée estimée ou non).
+      Une mesure qui exige de construire une carte se fait une carte à la fois, annoncée au user avant.
+- [x] L0.2 (rendu le 2026-11-30, publié en artefact privé https://claude.ai/artifact/8jfmkLPfYJMr9tUNFGvGmd, ligne ajoutée à `verifs` ; onze scènes, les dix états jouables ; relu par le pilote avant publication, aucune donnée personnelle, aucun appel réseau) (Sonnet) Prototype interactif animé du parcours L0.1-5 : une page HTML simple qui défile, où
+      chaque état se joue (boutons, progression qui avance), dans les cadres de la page de rejeu. Jamais une
+      planche statique, jamais le canevas Design. Source dans `annexes_rejeu_3d/maquette_preparation/`,
+      publiée en artefact privé par le pilote, ligne ajoutée à `verifs`.
+- [x] L0.3 (user, 2026-11-30 : « ok avec tes recos », sauf le repère : « il faut juste mettre un symbole dans la colonne rejeu déjà existante » ; vérifié par le pilote : l Explorateur a déjà une colonne « Rejeu » et un filtre « Rejeu : tous / Avec rejeu / Sans rejeu » (`lib/i18n/manifests/explorer.toml`) ; donc le repère 3D est un symbole dans cette colonne et le filtre gagne une valeur « Avec rejeu 3D », pas de colonne ni de filtre neufs. Sens du repère : « ce match s ouvre en 3D, carte reconnue ». Site hébergé : aucune 3D possible (ni jeu ni Windows de bureau sur le serveur, user), une ligne inactive qui renvoie à l application de bureau. Libellé « haute définition » retenu. File : 10 matchs automatiques, les plus récents d abord, demande du joueur devant, pause pendant une partie. Question ouverte du user le même jour : ne préparer qu en haute définition ; mesure faite le 2026-11-30 sur Streets, carte native : Standard 3 min 36, 4,1 Go de mémoire au pic, 482 Mo ; haute définition 8 min 50, 8,6 Go, 1 034 Mo ; même géométrie, seules les textures changent ; 1 676 textures, aucune réutilisée ; audit Fable lancé sur le traitement, la taille et la mémoire, `annexes_rejeu_3d/audit_traitement_taille_memoire.md`) Validation du prototype et des sept réponses. Le pilote recopie la décision dans ce plan
+      (bloc « Amendé le … », D-19 close) et réécrit L3.5 à L3.7, L4.5 et le lot 5 si elle s'écarte des
+      recommandations de la section 1 ter. Une fonction à ajouter à la façade devient un item de la piste
+      PR, fait avant L3.6.
+- **Gate 0 :** l'annexe répond aux sept points, chacun marqué « vérifié » ou « déduit » ; le prototype
+  joue les dix états de L0.1-5 ; un message daté du user valide. Entrée au journal.
 
-- [ ] C.0 Une seule page de maquettes (artefact claude.ai à onglets), validée par le user AVANT tout code
-      qui dessine ce qu'elle montre (C.7, C.8, D.3, E.5) ; D.2 (refactor sans changement de rendu) et C.1
-      (dépendance seule) n'attendent pas. Elle couvre : HUD de la 3D (D-10, deux ou trois variantes, dont le cas Plein cadre),
-      mini-carte (D-7, deux ou trois variantes, verrouillée au nord), contours à travers les murs (D-9) et
-      repère « rejeu 3D » des listes (D-13, deux ou trois variantes sur une tuile, une ligne de tableau et
-      le bouton de la page match).
-      Publiée le 2026-11-17 : https://claude.ai/artifact/V3Ybivkczabep8oU7U15m8 (source :
-      `.ai/annexes_rejeu_3d/maquettes_c0.html`), dessinée dans les cadres validés de la refonte ; trois HUD,
-      trois places de mini-carte (elles règlent la rencontre avec le fil posé en bas à gauche du lecteur),
-      deux styles de contour, trois repères ; ligne posée dans l'artefact des vérifications. Fichier relu en
-      entier par le pilote, rendu non vérifié à l'écran. Reste le choix du user.
-      **Choix du user (2026-11-17)** : repère des listes = variante C (icône neuve, un cube dans la boucle), avec la
-      couleur ambre proposée (« on distingue d'un coup d'œil ») : un token sémantique lui est donné en E.5 (skill
-      `color-tokens`). HUD, mini-carte et joueurs à travers les murs : NON choisis, le user attend de voir le
-      travail du contributeur (« ce sera du ThreeJS […] il bosse bien son sujet ») ; C.7, C.8, D.1 et D.3 attendent
-      donc le source, et la rencontre du fil et de la mini-carte (plan maître, N21) se tranche à ce moment-là.
-- [x] C.1 Dépendance `three` (MIT), version exacte figée. Le lecteur `features/match-replay/three/Replay3D.tsx`
-      se charge en différé (import dynamique) : aucun poids ajouté à la 2D ni à l'hébergé.
-      Fait le 2026-11-17 (`b1edd4d1bd` sur `feat/rejeu-3d`) : `three` et `@types/three` 0.187.0 exacts, point
-      d'entrée unique `Replay3DLazy`, garde-rail `threeImportBoundary.guard.test.ts` ; typecheck, 6 tests,
-      eslint, couleurs, imports entre features et knip verts, relus sur pièces par le pilote. À la réception
-      du source du contributeur (0.2) : comparer sa version de `three` à celle-ci.
-- [ ] C.2 Logique pure dans `features/match-replay/three/scene3dLogic.ts` (pose et animation d'un joueur à
-      l'image fractionnaire, arme tenue, caméras), avec ses tests vitest. Le composant ne porte aucune
-      logique métier. Code repris du contributeur avec crédit (D-1), adapté au document LevelUp (M-4).
-- [ ] C.3 Même horloge (`playbackStore`, `frameRef`), même joueur suivi, mêmes `shownAtSlot` et `shown`
-      (Seul et Masquer = toute la scène, règle du 15/11). Un joueur présent qui n'a pas quitté reste toujours
-      affiché, même figé (règle du 08/11).
-- [ ] C.4 Caméras : libre (souris et clavier), 3e personne, 1re personne avec bras et arme. Les tirs et
-      projectiles sans `z` partent de la hauteur des yeux du tireur ; ce choix est écrit dans le code et dans
-      la note de version.
-- [ ] C.5 (amendé le 2026-11-17) Commutateur 2D / 3D dans l'emplacement en superposition posé par l'item F.3
-      de la refonte (à gauche du bouton « Vue »), et non dans le panneau de `ReplayViewMenu.tsx` ; les réglages
-      de rendu de D-3, eux, restent dans le panneau « Vue ». Il n'est visible que si `can_use_game_install` est
-      vrai, que « Rejeu 3D » est actif et que le titre a `replay_3d`. Sinon le bloc affiche son état vide,
-      jamais un bouton inactif. Le choix est mémorisé dans `replayPreferences.ts`.
-- [ ] C.6 Progression « Préparation de la 3D » (lecture de `/desktop/replay-3d/state`) ; la 2D reste
-      utilisable.
-- [ ] C.7 Contours à travers les murs (D-9), sauf si 0.7 les trouve faits. La règle (caché ou non, couleur,
-      Seul / Masquer) vit dans `scene3dLogic.ts`, avec ses tests. Le rendu, par passe de contour, vit dans le
-      composant.
-- [ ] C.8 HUD de la 3D selon la variante choisie en C.0 (D-10). Les textes sont en fr et en, et aucun
-      élément ne répète ce que la page affiche déjà à côté.
-- **Gate C :** `make check-types`, `make test-web`, vitest `scene3dLogic` (pose, caméras, contours). Puis vérification à l'écran par le
-  user dans `verifs` : 3 rejeux choisis par lui, en lecture et pas seulement à l'arrêt.
+## 5. Lot 1 — dépendance et socle
 
-## 7. Lot D — mini-carte
+- [x] L1.1 (fait le 2026-11-30, `29da0f031e` sur `feat/rejeu-3d`, gates rejoués par le pilote : deux builds, 0 et 41 paquets de la scène, tests `scene3d` avec et sans étiquette, gardes de briques et d import) `apps/go-api/go.mod` : `require github.com/llampwall/infinite-theater-3d` en pseudo-version du
+      commit `integration/levelup` retenu, avec `replace` vers `github.com/JGtm/installation-08` à la même
+      pseudo-version (D-21). `make tidy`. Témoin avant : `go list -m all` capturé ; après : seuls changent
+      la scène, la brique des cartes (v1.5.0), le lecteur de fichiers (v1.3.0) et leurs dépendances propres.
+- [x] L1.2 (fait le 2026-11-30, `29da0f031e` sur `feat/rejeu-3d`, gates rejoués par le pilote : deux builds, 0 et 41 paquets de la scène, tests `scene3d` avec et sans étiquette, gardes de briques et d import) Paquet d'adaptation `internal/scene3d/` : seul paquet qui importe la scène. Ses fichiers qui
+      l'importent portent `//go:build scene3d` ; un bouchon sans l'étiquette rend l'état `unavailable`
+      (D-30). Pour l'instant : `Open` et `Close` seulement, de quoi prouver la compilation.
+      Vérifier d'abord `g++ --version` sur le poste (chaîne msys64 déjà employée par cgo).
+- [x] L1.3 (fait le 2026-11-30, `29da0f031e` sur `feat/rejeu-3d`, gates rejoués par le pilote : deux builds, 0 et 41 paquets de la scène, tests `scene3d` avec et sans étiquette, gardes de briques et d import) Garde `internal/archlint/scene3d_import_test.go` : l'import
+      `github.com/llampwall/infinite-theater-3d` n'existe que sous `internal/scene3d/`, et seulement dans
+      des fichiers qui portent l'étiquette. Liste d'exceptions vide.
+- [x] L1.4 (fait le 2026-11-30, `29da0f031e` sur `feat/rejeu-3d`, gates rejoués par le pilote : deux builds, 0 et 41 paquets de la scène, tests `scene3d` avec et sans étiquette, gardes de briques et d import) Builds de bureau : la commande qui bâtit le serveur livré avec l'application et
+      `scripts/desktop-dev.ps1` passent `-tags=scene3d`. Les retrouver par
+      `git grep -n "cmd/server" -- apps/desktop scripts .github Makefile`. Le build hébergé reste sans
+      étiquette. La CI de bureau compile avec l'étiquette et joue
+      `go test -tags=scene3d ./internal/scene3d/... ./internal/archlint/...` : sans cela, aucun test
+      étiqueté ne tourne en CI.
+- [x] L1.5 (fait le 2026-11-30, `29da0f031e` sur `feat/rejeu-3d`, gates rejoués par le pilote : deux builds, 0 et 41 paquets de la scène, tests `scene3d` avec et sans étiquette, gardes de briques et d import) ADR `docs/adr/0051-rejeu-3d-integration.md` (EN seul) : dépendance au fork par `replace` et sa
+      règle de retrait (D-21), étiquette de build, paquet d'adaptation unique, première lecture du jeu par
+      le serveur en production, dossier des fichiers 3D, variable d'environnement lue par la scène,
+      provenance et crédits. Ligne ajoutée à la liste des ADR de `CLAUDE.md`.
+- [x] L1.6 (go du user le 2026-11-30 pour la première carte, « tu as le go », puis pour toutes les cartes à la suite, « go pour régénérer toutes les cartes à la suite » : une cuisson à la fois, arrêt à la première carte dont le calage bouge, puis nouvel installeur de test ; Cliffhanger cuit le 2026-11-30 : calage identique, Plan identique, Rendu sans les rochers en surplomb du vide, accepté par le user, « Oui c est nickel » ; fait le 2026-11-30, `33770d6941` puis `18fef801ff` sur `feat/rejeu-3d` : 67 cartes recuites au calage publié inchangé, avis par carte appliqués (7 rognées à la silhouette comme le publié, 60 cuites avec les avis), 3 remises au publié selon les avis, 44 au calage dérivé gardées au publié (au backlog, décision du user : après la 8.3.0) ; Smallhalla rognée à 6,0 % au lieu de 8,6 %, même règle sur une matière nouvelle, acceptée par le pilote) Recuisson des fonds Rendu et Relief (décidée en PR.2bis.2). Sur go du user, **carte par
+      carte**, jamais en lot sans redemander ; une cuisson à la fois. Le pilote cuit une première carte,
+      compare le calage au sidecar publié, ajoute une ligne à `verifs`, puis demande le go pour la suite.
+      Ne bloque pas les lots 2 à 5 ; bloque la Gate R.
+- **Gate 1** (depuis `apps/go-api`) :
+  - `go build ./cmd/server` puis `go build -tags=scene3d ./cmd/server` ;
+  - `go list -deps ./cmd/server | grep -c infinite-theater-3d` rend 0 ; avec `-tags=scene3d`, plus de 0 ;
+  - `go test ./internal/archlint/... ./internal/scene3d/...` et les mêmes avec `-tags=scene3d` ;
+  - `make go-api-test` ; `make go-api-test-gamefiles` une fois (empreintes des briques montées) ;
+  - `make go-api-lint`.
+  Entrée au journal.
 
-- [ ] D.1 Variante de la mini-carte choisie en C.0, recopiée ici avec la date du choix. Rien en D
-      avant ce choix.
-- [x] D.2 (fait le 2026-11-17 : commit `4f6f249458`, `layers/replayRenderer.ts`, fusionné dans `release/v8.3.0` ; case cochée le 2026-11-18, oubliée à la fusion) Extraction du moteur 2D : `buildScene` et `draw` sortent de `ReplayCanvas.tsx` vers
-      `layers/replayRenderer.ts`, sans changement de rendu. (amendé le 2026-11-17 : un agent n'ouvre pas de
-      navigateur) Témoin avant / après : suites d'appels de dessin enregistrées par le contexte enregistreur
-      existant (`features/match-replay/test/recordingContext`), 3 documents de test à 3 instants, capturées
-      AVANT l'extraction et identiques APRÈS. Branche `refactor/rejeu-moteur-2d`, fusionnée dans
-      `release/v8.3.0` dès son gate (plan maître, P-5).
-- [ ] D.3 `ui/ReplayMiniMap.tsx` :
-  - vue Plan forcée (`variante=plan`), repli sur le Rendu sans erreur ;
-  - `CanvasView` centrée selon D-7 ;
-  - calques réduits (fond, joueurs, morts, objectifs) ;
-  - orientation de la carte, marge aux bords par token.
-- **Gate D.2 (ajoutée le 2026-11-17, l'item fusionne seul) :** `make check-types`, `npx vitest run
-  src/features/match-replay`, `node tools/lint-cross-feature-imports.mjs`, témoins identiques ;
-  `ReplayCanvas.tsx` plus court qu'avant, aucun fichier neuf au-delà de 500 lignes.
-- **Gate D :** `make check-types`, `make test-web`, témoins D.2 identiques, `make gate-push`. Puis
-  vérification à l'écran par le user dans `verifs`, en lecture.
+## 6. Lot 2 — installation du jeu : question, réglage, onglet Jeux (D-5, D-6, D-11)
 
-## 7 bis. Lot E — repère et filtre « rejeu 3D » dans les listes (D-13)
+- [x] L2.1 (fait le 2026-11-30, `1016e07663` sur `feat/rejeu-3d` ; gate 2 rejoué par le pilote : deux builds, tests Go des paquets touchés, typage, 380 tests vitest des réglages, de l installation et des capacités, garde des imports entre features ; plancher de 1 Go sur le plafond et question de suppression à la désactivation reportée à L4.5 acceptés par le pilote) (Haiku) Capacité `can_use_game_install`, vraie au bureau seulement, aux trois endroits :
+      `config/deployment.go`, `domain/bootstrap.go`, `deploymentCapabilities.ts`. Clé de titre
+      `film.replay_3d = "supported"` dans `config/titles/halo_infinite/mappings/capabilities.toml` ; absente
+      pour Halo 5.
+- [x] L2.2 (fait le 2026-11-30, `1016e07663` sur `feat/rejeu-3d` ; gate 2 rejoué par le pilote : deux builds, tests Go des paquets touchés, typage, 380 tests vitest des réglages, de l installation et des capacités, garde des imports entre features ; plancher de 1 Go sur le plafond et question de suppression à la désactivation reportée à L4.5 acceptés par le pilote) Réglage `replay_3d` dans `app_settings.json` : `etat` (`non_demande`, `refuse`, `actif`),
+      `deploy` (chemin absolu), `plafond_cache` (octets, 20 Go par défaut), `dossier` (chemin absolu ;
+      défaut rendu par `PathResolver`). Types dans `internal/domain`, validation dans un handler mince
+      (chemin absolu et `himap.ValideDeploy`, 400 sinon), écrivain unique `platform/settings.Store.Update`,
+      lecture au démarrage et prise à chaud sur le modèle de `film_archive_dir`. Jamais par l'environnement.
+      `GET /settings/replay-3d` rend le réglage et dit si la scène est compilée dans ce serveur.
+- [x] L2.3 (fait le 2026-11-30, `1016e07663` sur `feat/rejeu-3d` ; gate 2 rejoué par le pilote : deux builds, tests Go des paquets touchés, typage, 380 tests vitest des réglages, de l installation et des capacités, garde des imports entre features ; plancher de 1 Go sur le plafond et question de suppression à la désactivation reportée à L4.5 acceptés par le pilote) Route `POST /desktop/game-install/search {store}` : candidats validés de
+      `himap.CandidatsInstallation`, par un port et un service `internal/service/gameinstall/`. Elle n'écrit
+      rien. `slog.InfoContext(ctx, "game install search", "store", s, "found", n)` ; une erreur de lecture
+      du registre est journalisée avant le repli.
+- [x] L2.4 (fait le 2026-11-30, `1016e07663` sur `feat/rejeu-3d` ; gate 2 rejoué par le pilote : deux builds, tests Go des paquets touchés, typage, 380 tests vitest des réglages, de l installation et des capacités, garde des imports entre features ; plancher de 1 Go sur le plafond et question de suppression à la désactivation reportée à L4.5 acceptés par le pilote) Web : composant `GameInstallQuestion` (Steam, Xbox, Parcourir avec `FolderPickButton`, Pas
+      maintenant), monté à trois endroits (D-5) : assistant d'installation, carte d'accueil tant que l'état
+      est `non_demande`, section « Rejeu 3D » de l'onglet Jeux. La section porte l'interrupteur, le dossier
+      du jeu, le dossier des fichiers 3D, le plafond, la place occupée, l'espace libre et « Libérer
+      l'espace » ; ces trois derniers se branchent en L4.5. Désactiver demande s'il faut supprimer les
+      fichiers 3D. Textes dans chaque langue de `config/locales.toml`, clés de requête dans
+      `lib/query/keys.ts`, couleurs par tokens.
+- [x] L2.5 (fait le 2026-11-30, `1016e07663` sur `feat/rejeu-3d` ; gate 2 rejoué par le pilote : deux builds, tests Go des paquets touchés, typage, 380 tests vitest des réglages, de l installation et des capacités, garde des imports entre features ; plancher de 1 Go sur le plafond et question de suppression à la désactivation reportée à L4.5 acceptés par le pilote) Tests : handler `httptest` (200, 400), service sur un faux arbre, capacité fausse en hébergé ;
+      vitest : carte d'accueil masquée après réponse, activation qui ouvre la question, « Pas maintenant »
+      qui laisse l'interrupteur éteint.
+- **Gate 2 :** `go test ./internal/service/gameinstall/... ./internal/api/handlers/... ./internal/config/... ./internal/archlint/...`,
+  `make generate-types`, `make check-types`, `npx vitest run src/features/settings src/features/setup --maxWorkers=2`.
+  Lignes `verifs` : installation neuve, application mise à jour, activation depuis Jeux. Entrée au journal.
 
-- [ ] E.1 Brique 3D : `PrendEnCharge(deploy, carte)`. Elle dit si l'export sait construire la carte : module
-      natif présent dans l'installation, ou canevas Forge présent avec une variante lisible. Cela se décide
-      sans rien construire. Tests sur un faux arbre.
-- [ ] E.2 Port `port.Replay3DAvailability`, sur le modèle de `port.ReplayAvailability` : l'ensemble des
-      cartes prises en charge, calculé une fois par installation et par révision de l'exporteur, puis gardé
-      en mémoire. Il est invalidé au changement du dossier du jeu ou après une mise à jour du jeu. Vide quand
-      « Rejeu 3D » est inactif ou hors bureau ; jamais un accès disque par ligne.
-- [ ] E.3 Champ `has_replay_3d` (`omitempty`) à côté de `has_replay` partout où ce dernier est servi, soit
-      les six producteurs relus sur pièces : `domain/home.go`, `domain/match_history.go`,
-      `domain/explorer.go`, `domain/teammates.go`, `domain/match_view.go` (`replay_3d_available`) et
-      `domain/tactical_cellule.go`. L'exécutant RE-VÉRIFIE la liste par
-      `git grep -n -E 'HasReplay|ReplayAvailable' apps/go-api/internal/domain` avant de coder. Règle unique dans
-      `internal/analysis/` : rejeu 2D présent ET carte prise en charge. Le garde-rail interdit de recalculer
-      cette règle ailleurs (règle des trois copies).
-- [ ] E.4 Filtre : `ReplayScope` passe à `'' | 'with' | 'with_3d' | 'without'`, en Go
-      (`service/match_history_filter_replay.go`, `domain/explorer.go`, `domain/match_history.go`) et en web
-      (`features/explorer/explorerScope.ts`). « Avec rejeu 3D » n'est proposé que si « Rejeu 3D » est actif
-      au bureau ; sinon la valeur `with_3d` d'une URL retombe sur `with`, comme le nettoyage existant de
-      `ExplorerPage.tsx`. Textes fr et en.
-- [ ] E.5 Repère : `lib/match-nav/MatchReplayLink.tsx` reste le point unique de l'icône. Il gagne une
-      présentation « 3D » selon la variante choisie en C.0, dans ses trois tailles (`icon`, `button`,
-      `large`), plus le bouton de la page match (`MatchHeader.replayLink.tsx`). Le lien ouvre le rejeu
-      directement en 3D (paramètre de recherche de la route, lu par le commutateur de C.5). Une carte non
-      encore construite n'empêche pas le repère : la construction démarre à l'ouverture (B.4).
-- [ ] E.6 Tests : règle E.3 (rejeu absent, carte non prise en charge, 3D inactive, hébergé), filtre E.4 (Go
-      et vitest), présentations E.5 (vitest), nettoyage d'URL hors bureau.
-- **Gate E :** `go test ./internal/analysis/... ./internal/service/... ./internal/api/handlers/... ./internal/archlint/...`,
-  `make generate-types`, `make check-types`, `make test-web`. Puis vérification à l'écran par le user dans
-  `verifs` : Explorer (filtre et colonne), tuiles de l'accueil, page match, Synergies escouade.
+## 7. Lot 3 — serveur de bureau : source, ouverture, routes, synchronisation
 
-## 7 ter. Revue finale (piste P10)
+Couches : le port dans `internal/port/` (`Scene3D`), l'adaptateur dans `internal/scene3d/`,
+l'orchestration dans `internal/service/replay3d/`, les règles pures dans `internal/analysis/replay3dcache/`,
+des handlers minces. Aucun handler n'importe `sync` ni le paquet d'adaptation ; `api/wire` assemble. Tout
+branchement se fait sur les capacités, jamais sur le nom du titre. Journal par `slog.*Context`. Un message
+montré au joueur vient du catalogue `internal/i18n/messages/*.toml`, dans chaque langue ; le texte d'erreur
+de la scène (`Status.Error`, en anglais) se journalise et ne s'affiche jamais tel quel.
 
-- [ ] R.1 Revue finale par un agent **Fable** (`claude-fable-5-2`, demande du user du 2026-11-15), en
-      lecture seule, suivant le skill `adversarial-review`. Elle porte sur le diff complet :
-      `release/v8.3.0..feat/rejeu-3d`, plus les diffs des briques `halo-infinite-map-images` et
-      `halo-infinite-3d-assets`. Axes de lecture :
-      - suppressions de fichiers : plafond, purge, déplacement de dossier, temporaires ;
-      - lectures du jeu bornées en mémoire ;
-      - rien d'actif hors bureau ou sans « Rejeu 3D » ;
-      - titre sans `replay_3d` ;
-      - règles Seul / Masquer et joueur présent ;
-      - licences, en-têtes Ekur et clause 7(b) ;
-      - écarts aux mesures M-1 à M-3.
-      Rendu : `annexes_rejeu_3d/revue_finale.md`. Chaque constat porte un fichier, une ligne et un scénario
-      d'échec.
-- [ ] R.2 Le pilote vérifie chaque constat sur pièces. Ceux retenus sont corrigés par Sonnet (Opus si le
-      constat touche un algorithme), avec un test qui échoue avant le correctif. Une seule ronde : un constat
-      neuf après R.2 va en découvertes.
-- **Gate R :** chaque constat de R.1 retenu et corrigé, ou écarté avec motif écrit ; `make gate-push` vert.
+- [x] L3.1 (faite le 2026-11-30 : `halo-api` v1.2.0 publiée, PR #4 fusionnée, CI verte, release GitHub, `gorelease` deux ajouts compatibles ; la personnalisation lue est la vue publique `?view=public`, celle que lit la scène, pas `/appearance` ; montée du `require` dans LevelUp avec L3.2) (dépôt de la brique `halo-api`, D-32) Deux lectures brutes, en addition : statistiques
+      complètes d'un match et personnalisation d'un joueur, rendues en octets. Tests avec l'enregistreur
+      `haloapitest`. Étiquette et release de la brique par la session ; puis montée du `require` dans
+      LevelUp. Avant de coder : relire dans le fork ce que `Register` lit de chaque document, pour ne
+      demander que ces deux lectures.
+- [x] L3.2 (fait le 2026-11-30, `f696ba1070` sur `feat/rejeu-3d` : jeton du joueur de l appel par `tokencache`, joueur posé dans le contexte par l appelant (décision du pilote : plusieurs profils suivis) ; revue adversariale, une ronde, aucun P0, deux constats corrigés (blob public hors du rejeu d authentification, chemins encodés refusés) ; gates rejoués par le pilote dont archlint complet, 340 s) Adaptateur `theater.Source` dans `internal/scene3d/` : quatre lectures par la brique `halo-api`,
+      avec le jeton du joueur local du bureau obtenu par le helper canonique de `platform/auth` (ADR 0023,
+      0042). Aucun chemin neuf ne sert le jeton d'un joueur à un autre hors de `Pool` (ADR 0038). Tests
+      avec une source enregistrée ; revue adversariale sur ce diff.
+- [x] L3.3 (fait le 2026-11-30, `08ea759a4f` sur `feat/rejeu-3d` ; gates rejoués par le pilote ; décision du pilote : bibliothèques mises en file à chaque ouverture issue d un réglage, une bibliothèque interrompue à la fermeture est reprise par L3.5) Ouverture et arrêt. `PathResolver.Replay3DDir()` (réglage `dossier`, sinon sous
+      `CacheRootDir()`). `api/wire` ouvre la scène au démarrage quand la capacité de déploiement et le
+      réglage `actif` sont vrais : `DataDir` de `PathResolver`, `GameRoot` du réglage, `BuildRevision` = la
+      version du module de la scène (pour qu'une mise à jour de LevelUp ne vide pas le cache des calques),
+      `AllowOrigin` = la règle d'origine de LevelUp. Changement du dossier du jeu ou du dossier 3D :
+      fermeture puis réouverture. À l'arrêt : `Close` avec délai, avant la fin propre du serveur (ADR 0045).
+      Un échec d'ouverture est journalisé et laisse la 2D intacte.
+- [x] L3.4 (fait le 2026-11-30, `08ea759a4f` sur `feat/rejeu-3d` ; gates rejoués par le pilote ; décision du pilote : bibliothèques mises en file à chaque ouverture issue d un réglage, une bibliothèque interrompue à la fermeture est reprise par L3.5) Montage de `Handler` sous `/api/v1/scene3d/`, par `http.StripPrefix`, derrière la session de
+      LevelUp. 404 quand la scène n'est pas ouverte, hors bureau, ou pour un titre sans `film.replay_3d`
+      (`ErrCapabilityNotSupported`). Tests `httptest` : session absente refusée, route d'état servie, route
+      de connexion de la scène en 404.
+- [x] L3.5 (fait le 2026-11-30, `fd9ca710d2` sur `feat/rejeu-3d` ; revue adversariale : six constats P2 corrigés (ordre par date d entrée, annulation relue avant la construction et non persistée, carte construite jamais évincée par sa propre construction et toujours utilisable, demande interrompue gardée à la fermeture), aucun P0 ; ordre d un cycle trié par la date du registre ; gates rejoués par le pilote dont archlint et `-tags=integration` ; écrit dans `3d/p3d` avec L3.6, L3.7 et la route du document de D-35 ; gates de l agent verts ; revue adversariale en cours ; décisions du pilote : bibliothèques mises en file à chaque ouverture ; le plafond compte cartes, calques et dépôt de textures partagé, les bibliothèques à part ; non prouvé de bout en bout sur un vrai match archivé, à faire à l écran au lot R) Synchronisation (D-24). Quand la synchronisation enregistre un match, l'étape d'après
+      synchronisation (celle qui met en file le rejeu 2D) appelle le port : lecture du premier morceau du
+      film, décompressé, dans `PathResolver.FilmArchiveDir()` par le lecteur d'archive existant (à retrouver
+      avant de coder ; aucun second décompresseur ; s'il n'en existe pas de réutilisable, le dire au pilote
+      avant d'écrire) ; `Register` ; `Prepare` en Standard. Borne, ordre et
+      règle « pendant une partie » : décision L0.3. Aucune écriture en base. Un échec est journalisé et
+      compté, il n'arrête pas la synchronisation. Revue adversariale sur ce diff.
+- [x] L3.6 (voir L3.5) Disque (D-11) : plafond et garde d'espace libre selon L0.3, avec les règles pures de
+      `analysis/replay3dcache` (`PlanEviction`, `CheckFreeSpace`). Un refus faute de place est un état rendu
+      à la page, pas une erreur 500. Index des matchs enregistrés et de leur dernier état (question 4), écrit
+      par le service seul.
+- [x] L3.7 (voir L3.5 ; routes de bureau hors du contrat généré, comme la régénération 2D ; types web écrits à la main au lot 4) État et commandes, par port, service et handlers, contrat généré :
+      `GET /players/{slug}/matches/{id}/replay/3d/state` (état du match en Standard et en High) ;
+      `POST /players/{slug}/matches/{id}/replay/3d/prepare {quality}` (bouton High, ou préparation d'un
+      match ancien) ; `GET /desktop/replay-3d/state` (file, place occupée, plafond, espace libre) ;
+      `POST /desktop/replay-3d/purge` (« Libérer l'espace »). Types de réponse dans `internal/domain`. Forme exacte : décision L0.3.
+- [x] L3.8 (fait le 2026-11-30, `f3ffd86713` et `c13c4225b2` : causes calculées à la génération d un rejeu depuis le décodage déjà fait, fichier `killcauses/<short8>.json.gz`, clé `killCauses` du document servi remplie au bureau seulement, fichiers de référence des colonnes régénérés (seule la clé change) ; un rejeu déjà généré n en a pas : L3.5 appelle un point d entrée de `replaybuild` qui les calcule depuis les faits rangés, sans régénérer l artefact) Causes des morts (D-31) : appel de `KillCauses` là où `replaybuild` décode déjà le film, derrière
+      le port ; fichier par match à côté du rejeu ; clé `killCauses` ajoutée au document servi, au bureau.
+      Test : document sans le fichier inchangé à l'octet ; avec le fichier, seule la clé s'ajoute.
+- [x] L3.9 (fait le 2026-11-30, `08ea759a4f` sur `feat/rejeu-3d` ; gates rejoués par le pilote ; décision du pilote : bibliothèques mises en file à chaque ouverture issue d un réglage, une bibliothèque interrompue à la fermeture est reprise par L3.5) Bibliothèques : passer le réglage à `actif` appelle `PrepareLibraries` par le service. Test avec
+      un port simulé.
+- **Gate 3** (depuis `apps/go-api`) :
+  - `go build ./cmd/server` et `go build -tags=scene3d ./cmd/server` ;
+  - `go test -tags=scene3d ./internal/scene3d/... ./internal/service/replay3d/... ./internal/analysis/replay3dcache/... ./internal/api/... ./internal/port/... ./internal/config/... ./internal/archlint/...` ;
+  - `go test -tags=integration,scene3d` sur chaque paquet de `internal/sync` et `internal/persist` touché ;
+  - `make go-api-lint` ; `make generate-types`, puis `git diff --stat` : le contrat ne gagne que les routes
+    de L2 et L3 ;
+  - témoin « rien n'a changé ailleurs » : `go test ./internal/replaybuild/... ./internal/replayartifact/...`
+    verts sans mise à jour de fichier de référence.
+  Entrée au journal.
 
-Clôture :
-- entrée `.ai/thought_log.md` ;
-- report des items `[!]` dans `.ai/REGISTRE_REPORTS.md` ;
-- ADR 0049 « rejeu 3D : fichiers du jeu lus sur la machine du user » (EN seul) : première lecture du jeu par
-  le serveur en production, rangement sous Data, empreinte, capacité, provenance du code du contributeur ;
-- `NOTICE` et crédits de LevelUp complétés (contributeur, Ekur) ;
-- note de version 8.3.0.
+## 7 bis. Lot 4 — web : la scène dans la page de rejeu
+
+Règles : aucune logique métier dans un composant (hook ou `*_logic.ts`) ; aucun `useQuery` dans un `.tsx`
+de `features/` ; clés de requête dans `lib/query/keys.ts` ; aucune couleur en dur ; chaque texte dans chaque
+langue de `config/locales.toml` (dictionnaire typé de `features/match-replay/i18n/`). La barre de lecture, le
+fil et les fiches restent ceux de LevelUp (D-16).
+
+- [x] L4.1 (fait le 2026-11-30, `ad879f269a` sur `feat/rejeu-3d`, gates rejoués par le pilote : 14 tests vitest de la scène et du transcodeur, deux builds du serveur ; pré-version `scene-896ebd28` publiée sur le fork avec l archive de la scène, intégrité sha512 vérifiée par l agent ; point d entrée, garde et test de fraîcheur écrits ; la scène passe dans `go.mod` au commit `896ebd28` ; copie du transcodeur au build) Dépendance : archive de la scène bâtie, installée par son adresse (D-29), chargée en différé par
+      un point d'entrée unique `features/match-replay/scene3d/SceneMount.tsx`. Garde
+      `sceneImportBoundary.guard.test.ts` : aucun autre fichier n'importe le paquet. Test de fraîcheur : la
+      version du paquet web et celle du module Go désignent le même commit du fork. Aucun poids ajouté au
+      chargement de la 2D (vérifié sur la sortie de `vite build` : la scène est dans un morceau à part).
+- [~] L4.2 (fait le 2026-11-30 dans `3d/p4`, annexe `annexes_rejeu_3d/ecart_document.md` : six champs lus par la scène absents du document servi (`ammoReads`, `drawnWeapons`, `damage` avec `slot`, `shots`, `gestures`, `reloads`), aucun changement de décodeur requis ; **D-35, décision du pilote du 2026-11-30** : au bureau seulement, la scène reçoit le document complet déjà stocké dans l artefact de rejeu (vérifié sur un artefact du parc au schéma 128 : les six champs y sont) plus `killCauses`, par une route réservée au bureau ; le document public n est pas élargi, aucune régénération du parc ; la route se code avec L4.3) Écart de document (ancienne mesure M-4). Un test de typage affecte le document servi par
+      LevelUp au type `ReplayDocumentReady` de la scène. Une liste des champs que la scène lit et que le
+      document de LevelUp ne porte pas, ou porte sous un autre nom, va dans
+      `annexes_rejeu_3d/ecart_document.md`. Un écart qui demande de changer le décodeur ou le document de
+      rejeu revient au user avant tout code.
+- [x] L4.3 (fait le 2026-11-30, `8df969c931` sur `feat/rejeu-3d` ; gates rejoués par le pilote : deux builds, tests Go avec et sans l étiquette, 10 799 tests vitest, gardes d imports et de couleurs ; disponibilité lue sur la seule capacité `can_view_replay_3d`, lien `view=3d` valable pour l ouverture seulement ; mini-carte = vue 2D de LevelUp ; non vérifié à l écran) Montage dans les cadres : `mountScene` occupe l'emplacement du canevas 2D (D-8), dans chaque
+      cadre de la page. Branchements : `serverBase` rendu par `lib/api/`, `doc`, `frameRef` de l'horloge de
+      la page, `followedXuid` du joueur suivi, `cameraMode`, `view`, `locale` par `normalizeLocale`,
+      couleurs d'équipe de `action` lues des tokens. `unmount` au retour en 2D et à la sortie de la page.
+      Tests vitest du hook de branchement, scène simulée.
+- [x] L4.4 (fait le 2026-11-30, `8df969c931` sur `feat/rejeu-3d` ; gates rejoués par le pilote : deux builds, tests Go avec et sans l étiquette, 10 799 tests vitest, gardes d imports et de couleurs ; disponibilité lue sur la seule capacité `can_view_replay_3d`, lien `view=3d` valable pour l ouverture seulement ; mini-carte = vue 2D de LevelUp ; non vérifié à l écran) Commutateur 2D / 3D dans l'emplacement à gauche du bouton « Vue » (D-8). Visible si
+      `can_use_game_install`, réglage `actif`, scène compilée et titre avec `film.replay_3d`. Sinon le bloc
+      affiche son état vide, jamais un bouton inactif. Choix mémorisé dans `replayPreferences.ts`. Paramètre
+      de recherche de la route (fichier sous `routes/`, jamais `routeTree.gen.ts`) qui ouvre directement en 3D.
+- [x] L4.5 (fait le 2026-11-30, `8df969c931` sur `feat/rejeu-3d` ; gates rejoués par le pilote : deux builds, tests Go avec et sans l étiquette, 10 799 tests vitest, gardes d imports et de couleurs ; disponibilité lue sur la seule capacité `can_view_replay_3d`, lien `view=3d` valable pour l ouverture seulement ; mini-carte = vue 2D de LevelUp ; non vérifié à l écran) État de préparation et bouton High, selon le prototype validé (L0.3) : lecture de l'état par un
+      hook (`refetchInterval`), étape et progression, la 2D reste utilisable pendant l'attente ; bouton High
+      qui appelle la route de préparation puis passe `quality: 'high'` à la scène quand l'état est prêt.
+      Place occupée, espace libre et « Libérer l'espace » de l'onglet Jeux (L2.4).
+- [x] L4.6 (fait le 2026-11-30, `8df969c931` sur `feat/rejeu-3d` ; gates rejoués par le pilote : deux builds, tests Go avec et sans l étiquette, 10 799 tests vitest, gardes d imports et de couleurs ; disponibilité lue sur la seule capacité `can_view_replay_3d`, lien `view=3d` valable pour l ouverture seulement ; mini-carte = vue 2D de LevelUp ; non vérifié à l écran) Export vidéo et capture d'écran (D-17) : en vue 3D, `export/replayCapture.ts` et
+      `export/replayRecording.ts` prennent leurs images de `exportSource()` (`beginExport`, `exportFrame`,
+      `endExport`) ; l'export attend que la scène n'ait plus de chargement en cours. Témoin : les tests
+      d'export 2D existants restent verts sans changement de fichier de référence.
+- [x] L4.7 (fait le 2026-11-30, `8df969c931` sur `feat/rejeu-3d` ; gates rejoués par le pilote : deux builds, tests Go avec et sans l étiquette, 10 799 tests vitest, gardes d imports et de couleurs ; disponibilité lue sur la seule capacité `can_view_replay_3d`, lien `view=3d` valable pour l ouverture seulement ; mini-carte = vue 2D de LevelUp ; non vérifié à l écran) Seul / Masquer sur tous les calques pour ce qui appartient au joueur, par les champs que PR.4
+      ajoute à `SceneHost` ; ce qui n'appartient à aucun joueur reste affiché. Un joueur présent qui n'a pas
+      quitté reste affiché, même figé. Tests du hook.
+- [~] L4.8 (lecture faite le 2026-11-30, vérifiée par le pilote : la mini-carte ne montre que le rendu de la scène vue de dessus, aucune image externe possible aujourd hui ; orientation fixe, haut de l écran = même axe que la vue 2D de la scène, sans réglage ; un clic ouvre la vue de dessus ; changement minimal pour accepter une image de l hôte : texture et bornes passées à `renderImage`, déduit ; écart rapporté au user, D-34 ; décision du user le 2026-11-30 : « faire afficher mon plan je préfère avec ma vue 2D comme on l a travaillée » : la mini-carte de la 3D est la vue 2D de LevelUp, réduite dans un coin de la vue 3D, sur la même horloge ; celle du contributeur est masquée par une option de la façade, à ajouter à PR.4) (Haiku, lecture seule, puis user) Mini-carte de la scène : dire, fichier et ligne du fork à
+      l'appui, si elle affiche la vue Plan de LevelUp et reste verrouillée au nord (D-7). Écart rapporté au
+      user (D-34).
+- **Gate 4 :** `make check-types` ; depuis `apps/web` :
+  `npx vitest run src/features/match-replay src/features/settings --maxWorkers=2`,
+  `node tools/lint-cross-feature-imports.mjs`, `npm run lint:colors` ; témoins du moteur 2D (suites d'appels
+  de dessin du contexte enregistreur) identiques. Lignes `verifs` : ouverture en 3D de trois rejeux choisis
+  par le user, en lecture ; fluidité ; passage 2D / 3D ; High ; export vidéo et capture ; Seul / Masquer ;
+  un réglage de la 2D ne dérègle pas la 3D. Entrée au journal.
+
+## 7 ter. Lot 5 — repère et filtre « rejeu 3D » dans les listes (D-13)
+
+Dessin validé : variante C, couleur ambre (2026-11-17). Sens du repère et source de « carte prise en
+charge » : décision L0.3.
+
+- [x] L5.1 (fait le 2026-11-30, `24072c8b75` sur `feat/rejeu-3d`, selon L0.3 : symbole dans la colonne « Rejeu » existante et valeur « Avec rejeu 3D » du filtre existant ; gates rejoués par le pilote : deux builds, tests Go, archlint, 6 228 tests vitest ; onglet Tactique sans repère, colonne trop étroite) Port `port.Replay3DAvailability`, sur le modèle de `port.ReplayAvailability` : lu en mémoire,
+      vide hors bureau ou si « Rejeu 3D » est inactif, jamais un accès disque par ligne. Règle unique dans
+      `internal/analysis/` (rejeu 2D présent ET condition de L0.3), avec un garde qui interdit de la
+      recalculer ailleurs.
+- [x] L5.2 (fait le 2026-11-30, `24072c8b75` sur `feat/rejeu-3d`, selon L0.3 : symbole dans la colonne « Rejeu » existante et valeur « Avec rejeu 3D » du filtre existant ; gates rejoués par le pilote : deux builds, tests Go, archlint, 6 228 tests vitest ; onglet Tactique sans repère, colonne trop étroite) Champ `has_replay_3d` (`omitempty`) partout où `has_replay` est servi. Liste à re-vérifier par
+      `git grep -n -E 'HasReplay|ReplayAvailable' -- apps/go-api/internal/domain` avant de coder. Filtre :
+      `ReplayScope` gagne `with_3d`, en Go et en web (`features/explorer/explorerScope.ts`) ; proposé
+      seulement si la 3D est active au bureau, sinon la valeur d'une URL retombe sur `with`.
+- [x] L5.3 (fait le 2026-11-30, `24072c8b75` sur `feat/rejeu-3d`, selon L0.3 : symbole dans la colonne « Rejeu » existante et valeur « Avec rejeu 3D » du filtre existant ; gates rejoués par le pilote : deux builds, tests Go, archlint, 6 228 tests vitest ; onglet Tactique sans repère, colonne trop étroite) Repère : `lib/match-nav/MatchReplayLink.tsx` reste le point unique de l'icône et gagne la
+      présentation « 3D » dans ses trois tailles, plus le bouton de la page match. Un token sémantique pour
+      l'ambre (skill `color-tokens`). Le lien ouvre le rejeu en 3D (paramètre de L4.4). Textes dans chaque
+      langue.
+- [x] L5.4 (fait le 2026-11-30, `24072c8b75` sur `feat/rejeu-3d`, selon L0.3 : symbole dans la colonne « Rejeu » existante et valeur « Avec rejeu 3D » du filtre existant ; gates rejoués par le pilote : deux builds, tests Go, archlint, 6 228 tests vitest ; onglet Tactique sans repère, colonne trop étroite) Tests : règle (rejeu absent, condition fausse, 3D inactive, hébergé), filtre en Go et en vitest,
+      présentations du repère, nettoyage d'URL hors bureau.
+- **Gate 5 :** `go test ./internal/analysis/... ./internal/service/... ./internal/api/handlers/... ./internal/archlint/...`,
+  `make generate-types`, `make check-types`,
+  `npx vitest run src/lib/match-nav src/features/explorer --maxWorkers=2`. Lignes `verifs` : Explorer
+  (filtre et colonne), tuiles de l'accueil, page match, Synergies d'escouade. Entrée au journal.
+
+## 7 quater. Lot 6 — entretien : prendre une nouvelle version du fork
+
+- [x] L6.1 (faite le 2026-11-30, `511c1ebfb3` sur `feat/rejeu-3d`, anglais et français, crochet docs-fr-sync vert ; emballage de l archive décrit à la main, le fork n a pas de script) Procédure écrite dans `docs/COMMANDS.md` et sa version de `docs/FR/`, section « Updating the 3D scene » :
+      1. sur le fork : test de contrat `go test ./theater -run TestContract -count=1`, tests de
+         `web/src/embed`, `npm run build:embed`, version publiée avec l'archive (D-29) ;
+      2. dans LevelUp : `go get` de la nouvelle version avec son `replace`, `make tidy`, adresse de
+         l'archive web mise à jour ; le test de fraîcheur de L4.1 prouve que les deux côtés viennent du même
+         commit ;
+      3. quand LevelUp monte le décodeur ou une brique : d'abord le test de contrat du fork contre la
+         nouvelle version, dans une copie jetable ; un échec revient au user avant la montée ;
+      4. gates : Gate 1, tests de `internal/scene3d` avec l'étiquette, vitest de `features/match-replay`,
+         une ligne `verifs` « scène après montée » ;
+      5. quand le contributeur fusionne la façade : retirer le `replace` (D-21) ; s'il ne fusionne pas, le
+         fork reste la source, crédit gardé.
+- [x] L6.2 (jouée le 2026-11-30 avec la montée vers `ff7a9a1f`, la version qui porte PR.4 : paquet `scene-ff7a9a1f`, `go.mod` et `package.json` sur le même commit, test de fraîcheur vert, gates du lot 4 verts) Jouer la procédure une fois, sur la version du fork qui porte PR.4 (c'est la montée qu'attend
+      L4.7).
+- **Publication du contributeur** (annoncée le 2026-11-29) : l'étape écrite dans le bloc « Amendé le
+  2026-11-29 » (« Information du 2026-11-29 ») s'exécute d'abord, sur le fork ; puis L6.1, étapes 1 à 4.
+  Si elle tombe pendant un lot, le lot en cours se clôt d'abord.
+- **Gate 6 :** la section existe dans les deux langues ; L6.2 laisse les gates de l'étape 4 verts. Entrée au
+  journal.
+
+## 7 quinquies. Lot R — revue finale, vérifications, clôture
+
+- [x] R.1 (faite le 2026-11-30, `annexes_rejeu_3d/revue_finale.md` : 0 P0, 6 P1, 8 P2, 5 constats jetés ; aucun défaut sur les jetons ni sur le document servi au site hébergé ; serveur hébergé sans code de la scène ni GPLv3, vérifié par `go list -deps`) Revue finale par un agent **Fable**, en lecture seule, suivant `adversarial-review` et
+      `levelup-revue`, sur le diff `release/v8.3.0..feat/rejeu-3d`. Axes : rien d'actif ni de compilé hors
+      bureau ; jetons (ADR 0023, 0038) ; synchronisation jamais bloquée par la scène ; suppressions de
+      fichiers et garde de disque ; titre sans `film.replay_3d` ; Seul / Masquer et joueur présent ; langues
+      et tokens ; licences et crédits. Rendu : `annexes_rejeu_3d/revue_finale.md`, chaque constat avec
+      fichier, ligne et scénario d'échec.
+- [x] R.2 (fait le 2026-11-30, `f3e5349ed5` à `d31da09349` sur `feat/rejeu-3d` ; six P1 corrigés avec test, gates rejoués par le pilote : deux builds, garde de licence, 9 738 tests vitest ; scène au commit `0430c965` du fork ; P2 au backlog ; C-12 vérifié par le pilote ; décisions du pilote : C-9 corrigé côté fork par une clé de bot dans les listes Seul et Masquer, C-12 et C-13 retirés du document et de l état servis faute de lecteur (règle 18), C-3 la demande reste en file et repart à l arrivée du film, C-4 garde d espace libre avant les bibliothèques, C-11 mentions de tiers complétées ; P2 au backlog) Le pilote vérifie chaque constat sur pièces. P0 et P1 corrigés par Sonnet, avec un test qui
+      échoue avant le correctif ; P2 au backlog. Une seule ronde.
+- [ ] R.3 Vérifications à l'écran : le user fait toutes les lignes `verifs` du plan, groupées. Un défaut
+      devient un item daté de ce lot ou une découverte.
+- [ ] R.4 Clôture : `NOTICE` et crédits (contributeur, Ekur, clause 7(b)) ; note de version ; report des
+      items `[!]` dans `.ai/REGISTRE_REPORTS.md` ; entrée au journal ; étiquette numérotée du fork avant
+      `main` (D-21, D-29) ; `disk-hygiene` des caches du plan.
+- **Gate R :** chaque constat de R.1 corrigé ou écarté avec motif ; L1.6 close ; suite vitest complète une
+  fois (`npx vitest run`) ; `cd apps/go-api && go test -tags=integration ./...` ; les tests étiquetés
+  `go test -tags=scene3d ./internal/scene3d/... ./internal/service/replay3d/...` (`gate-push` ne les joue pas) ; fusion dans la release
+  (D-28), CI lue après la poussée ; `make gate-push` une fois, avant `main`. La fusion dans `main` est le
+  geste du user.
+
+## 7 sexies. Amendé le 2026-11-30 au soir — onglet « Travaux » et dossier 3D commun
+
+Décisions du user (messages du 2026-11-30, après ses premiers essais de l'installeur) :
+
+- **D-37** Une page de suivi et de gestion des travaux de fond dans l'administration, onglet « Tâches » (en : « Tasks »,
+  route `/admin/tasks` ; nom choisi par le user le 2026-11-30 au soir, à la place de « Travaux », provisoire). Une section par type de
+  travail, même forme pour toutes (en cours, en file, échecs récents, derniers terminés ; annuler, retirer, passer
+  devant, réessayer). Section Rejeu 3D maintenant ; section des clips des temps forts avec le lot C du plan des
+  temps forts. Idées tirées de la page « Jobs » de l'administration de csstat, sans code repris.
+- **D-38** Un seul travail sur la carte graphique à la fois par défaut, réglable par l'utilisateur ; chaque
+  travail garde ses horodatages (entrée, début, fin) et sa durée, affichés dans « Travaux », pour aider à choisir.
+  Le réglage du nombre de travaux simultanés arrive avec le second type de travail sur la carte graphique (clips,
+  lot C des temps forts) : avant lui, il n'a rien à régler.
+- **D-39** Un seul dossier des fichiers 3D, commun au serveur de développement et à l'application de bureau,
+  maintenant (« dossier 3D commun on fait maintenant »), sur le modèle de l'archive commune des films
+  (`D:\LevelUp\films`). Préalable : les quatre risques de la découverte du 2026-11-30 (écrivains concurrents de
+  l'index et de la file, éviction aveugle à l'autre serveur, construction simultanée d'une même carte,
+  compatibilité entre versions de l'outil).
+
+Pistes : T (Travaux) et P (dossier commun) partent ensemble ; P.0 est en lecture seule. T.1 et les items
+d'écriture de P touchent tous deux le registre de `service/replay3d` : les items P qui l'écrivent attendent la
+fusion de T dans `feat/rejeu-3d`.
+
+- [ ] T.1 (Sonnet, worktree dédié depuis `feat/rejeu-3d`) Serveur : l'état d'ensemble de la préparation détaille
+      la file. En cours : match (carte, mode, date du match), qualité, étape, pourcentage, début. En file, dans
+      l'ordre : position, demande du joueur ou automatique, attente du film et heure de la prochaine tentative.
+      Échecs récents : cause en clair, date. Derniers prêts : date et durée. L'index range début, fin et durée de
+      chaque préparation (D-38). Trois commandes neuves : passer devant (une demande), tout réessayer (les échecs
+      réessayables), effacer la liste des échecs. Tests de service à ports simulés et `httptest`.
+- [ ] T.2 (même agent, après T.1) Web : onglet « Travaux » de l'administration, section Rejeu 3D (D-37),
+      présente seulement sous la capacité `can_use_game_install` ; rafraîchissement toutes les 3 s tant que la
+      file travaille ; chaque match ouvre son rejeu en 3D (`?view=3d`) ; liens vers l'onglet depuis le bandeau
+      « position N » du rejeu et depuis Réglages, onglet Jeux. Textes fr et en, tokens de couleur, tableau par
+      les composants de l'administration.
+- [ ] T.3 Revue adversariale (Sonnet, une ronde) du diff T, puis fusion dans `feat/rejeu-3d`.
+- [ ] P.0 (Fable, lecture seule) Étape 0 du dossier commun. Inventaire de ce que contient le dossier des fichiers
+      3D et de qui l'écrit (scène du fork : cartes, matchs, bibliothèques, outils ; LevelUp : index et file) ;
+      atomicité d'une construction et verrou entre processus ; clé d'une carte et version de l'outil de
+      construction ; éviction quand deux serveurs partagent le plafond ; séparation des fichiers propres à
+      chaque serveur ; dossiers de données des deux serveurs (bureau et développement) ; déplacement du dossier
+      sur le modèle de `levelup film archive-move`. Rendu : `annexes_rejeu_3d/dossier_commun.md`, avec les items
+      P.1 et suivants proposés (dépôt touché, modèle, tests), relus par le pilote avant d'être inscrits ici.
+      Fait le 2026-11-30 (Fable) ; affirmations clés revérifiées par le pilote (capacité réservée au bureau,
+      `.air.toml` sans étiquette `scene3d`, file du fork sérialisée dans le processus seulement, temporaires à nom
+      fixe, format de carte comparé par égalité). Trois décisions du user attendues (serveur de dev qui fait de la
+      3D, deux versions du fork, plafond) : elles conditionnent P.2, P.4, P.5 et P.7, pas P.1 ni P.3.
+      Décision 1 tranchée par le user le 2026-11-30 : la version web (`make dev`) ne sert pas la 3D ; le
+      dossier commun se partage entre l'application installée et `make desktop-dev`. Décisions 2 et 3 tranchées
+      par le user le 2026-11-30 (« ok avec tes recos ») : le serveur au format le plus ancien se replie sur son
+      dossier privé ; un plafond par serveur (même valeur conseillée des deux côtés), aucun réglage partagé.
+- [x] P.1 (fait le 2026-11-30 : `2e580f93` et `d242116b` sur `feat/build-gate` du fork, avancée rapide de `integration/levelup` poussée, paquet de la scène publié en pré-version `scene-d242116b` ; revue adversariale Sonnet : 3 constats P2, deux corrigés dans `d242116b` avec test qui échouait avant (réalignement des bibliothèques sous clé et temporaires uniques, `RemoveMatch` gardé par `recode:<match>`), le troisième en découverte ; tests ciblés, `go build`, `go vet` et test de contrat rejoués par le pilote) (fork, Sonnet, revue adversariale : concurrence) `theater.Config.BuildGate` pris autour de chaque
+      construction (cartes, calques, bibliothèques, export des peintures, mise à l'écart d'une bibliothèque
+      périmée), recontrôle « déjà prêt » une fois obtenu ; retraits sans attente, `ErrBuilding` ; export de
+      `BuildFormat` et `VariantRevision`. Aucune politique dans le fork. Branche du fork, puis PR proposée à
+      Jordan après sa publication (D-22 ; confirmé par le user le 2026-11-30 : « Ok on attend »).
+- [ ] P.2 (LevelUp, après la fusion de T) File et index dans un dossier d'état propre à chaque serveur, migration
+      à l'ouverture.
+- [x] P.3 (fait le 2026-11-30 : `3cba4c5c54` montée du fork à `d242116b`, `daf5ec60f8` verrous sous `<dossier 3D>/.verrous/` (un fichier par clé, présence par hôte) ; gates de l agent verts dont archlint ; tests ciblés, build étiqueté et `go list -deps` rejoués par le pilote ; avancée rapide de `feat/rejeu-3d` ; découverte : fichiers de verrou jamais purgés, à traiter avec P.4) (LevelUp, après P.1) Verrou de construction et verrou de présence par `platform/filelock`, branchés
+      dans `scene3d` ; montée du fork.
+- [ ] P.4 (LevelUp, après P.2 et P.3) Dernière ouverture commune par carte, aucune carte ouverte depuis moins de
+      15 minutes retirée, retraits sous verrou ; plafond selon la décision du user.
+- [ ] P.5 (LevelUp, après P.1) Garde de version par tampon de format à la racine ; conduite selon la décision du
+      user ; message dans l'onglet Jeux.
+- [ ] P.6 (LevelUp, après P.2 et P.3) Commande `levelup replay3d move` (scène fermée, copie vérifiée, réglage
+      posé à la fin, `--adopt`, reprise).
+- [ ] P.7 (après tout) ADR et `COMMANDS` fr et en ; revue finale Fable ; déplacement du dossier du bureau vers
+      `D:\LevelUp\replay3d` et adoption côté développement (gestes annoncés au user).
 
 ## 8. Découvertes
 
-(à remplir pendant l'exécution ; rien n'y est traité dans ce plan)
+(rien n'y est traité dans ce plan)
+
+- (2026-11-29, PR.1) Les messages d'erreur et de journal du décodeur publié sont en français ; la copie du
+  contributeur en avait traduit 164 en anglais. Un projet public lu par d'autres gagnerait des messages en
+  anglais (décision de la brique, hors de ce plan).
+- (2026-11-29, PR.1) `npm ci` échoue chez le contributeur sous Node 24 (verrou sans `@emnapi`) ; installation
+  faite sans toucher au verrou.
+- (2026-11-29, PR.2ter) Les tests de recensement des images et des noms localisés de Bandit vivaient dans sa
+  copie de la brique des cartes ; ils sont retirés de son dépôt. Vérifier qu un test équivalent couvre ces
+  lecteurs dans la brique (décision de la brique, hors de ce plan).
+- (2026-11-30, L1.6) L option `-rogne-publie` de `mapfond-build` a été retirée (`26fd304fe4`) : une recuisson future perd le rognage à la silhouette décidé par le user, sauf à rejouer l ancien binaire (fait ici depuis `248884e996`). À rétablir dans l outil avant la prochaine recuisson (backlog).
+- (2026-11-30, D-36) La brique de lecture des fichiers dit encore dans `ooz/NOTICE.md` que LevelUp ne doit jamais lier ce paquet ; à mettre à jour dans son dépôt dédié (texte seul, sans nouvelle version de code). Un serveur hébergé compilé par erreur avec `-tags=scene3d` lierait du GPLv3 : seul le script de build hébergé le garde (sans étiquette).
+- (2026-11-30, L2.2) Le dossier par défaut des fichiers 3D est sous le dossier du cache (`<Data>/cache/replay3d`) : vérifier en L3.6 qu aucun nettoyage du cache ne l efface. Le plafond par défaut existe en deux constantes gardées égales par un test : à fusionner en L3.6.
+- (2026-11-30, PR.3ter) Un build tué laisse ses fichiers temporaires (`glb-tampon-*.tmp`, jusqu à 1,7 Go en haute définition, comme les `.src` et `.tmp` déjà existants) ; à nettoyer à l ouverture de la scène (côté fork) ou par la purge de LevelUp (L3.6).
+- (2026-11-29, PR.2ter) Les commentaires de son export déplacé restent en français (environ 18 000 lignes),
+  alors que son `CLAUDE.md` exige l anglais. Non traduits.
+- (2026-11-29, réécriture) La façade n'a ni mesure de la place occupée ni suppression des fichiers d'un
+  match ou d'une carte, ni pause de la file. D-11 en a besoin : question 3 de la section 1 ter.
+- (2026-11-29, réécriture) La façade n'expose pas les réglages de rendu de D-3 : D-33.
+- (2026-11-29, réécriture) Les règles du plan maître du 2026-11-17 qui citent les anciens items (C.5, C.8,
+  D.3, E.5, A.4) et les worktrees sous `C:/t` sont périmées ; le plan maître n'est pas corrigé ici.
+- (2026-11-30, écran du user) Archive des films désactivée sur le bureau : films retirés après la 2D, la 3D ne
+  trouve jamais le premier morceau. Réglé hors code par l'archive commune `D:\LevelUp\films` (archivage actif).
+- (2026-11-30, écran du user) Aucune vue de la file 3D : proposition d'un onglet « Travaux » de l'administration
+  (3D, puis clips des temps forts), en attente de l'accord du user.
+- (2026-11-30, session voisine, demande du user relayée) Dossier des fichiers 3D commun au serveur de dev et au
+  bureau. Non permis en l'état : index et file écrits dans le dossier des cartes par chaque serveur, éviction
+  sans voir l'autre serveur, verrou de construction dans le fork, clé d'une carte et version de l'outil non
+  vérifiées. Décision du user attendue avant tout item.
+- (2026-11-30, revue de P.1) Fork : bibliothèque de peintures périmée non mise à l'écart quand sa clé est tenue
+  par l'autre processus (`internal/server/serve_startup.go:198-212`) ; la reconstruction suivante rattrape. P2,
+  au backlog à la clôture. Deux autres constats de la même revue corrigés dans P.1 (réalignement des
+  bibliothèques hors clé, `RemoveMatch` sans la clé `recode:<match>`).
 
 ## 9. Reprise de session
 
-Lire la section 1 (décisions), puis la table de la section 1 bis : pour chaque piste, première case vide
-des sections 3 à 7 ter dont la colonne « Attend » est close. `git log --oneline -10` sur `feat/rejeu-3d` ;
-`git worktree list` et `ListAgents` (agents encore en cours) ; `.ai/thought_log.md` (dernières entrées
-« rejeu 3D »).
+1. Lire le statut en tête, puis les blocs « Amendé le … » du plus récent au plus ancien, puis la section
+   1 ter (décisions proposées : validées ou non ?).
+2. Table de la section 1 bis : pour chaque piste, première case vide des sections 4 à 7 quinquies dont la colonne
+   « Attend » est close.
+3. `git log --oneline -10` sur `feat/rejeu-3d` ; `git worktree list` ; agents encore en cours.
+4. Côté fork : `git log --oneline -5` de `integration/levelup`, état de PR.4.
+5. `.ai/thought_log.md`, dernières entrées « rejeu 3D ».

@@ -1,0 +1,4048 @@
+{
+ "source": "Votes de la page de vote (ronde 2) : vote/recup/votes/*.json, selection vote/recup/selection/choix.json. Versions : v1 = identifiants Mxx-C<n> avec n > 5 ; v2 = Mxx-C01 a C05. Les identifiants C01 a C05 existent aussi en v1 (contenu different) : ces votes sont attribues a v2 par la regle, marques version_incertaine.",
+ "matchs_choisis": [
+  "M08",
+  "M09",
+  "M10",
+  "M11",
+  "M12",
+  "M24",
+  "M25",
+  "M26",
+  "M27",
+  "M28",
+  "M29",
+  "M30"
+ ],
+ "compte": {
+  "total": 139,
+  "par_vote": {
+   "bon": 57,
+   "moyen": 68,
+   "nul": 14
+  },
+  "par_version": {
+   "v2": 60,
+   "v1": 79
+  },
+  "dont_version_incertaine": 60,
+  "par_match": {
+   "M08": 14,
+   "M09": 12,
+   "M10": 12,
+   "M11": 11,
+   "M12": 13,
+   "M24": 15,
+   "M25": 12,
+   "M26": 10,
+   "M27": 10,
+   "M28": 8,
+   "M29": 8,
+   "M30": 14
+  }
+ },
+ "votes": [
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C01",
+   "vote": "bon",
+   "note": "",
+   "debut": "4:56",
+   "fin": "5:04",
+   "description": "Élimination à 76 m.",
+   "genre": "distance",
+   "score": 45.3,
+   "passe_le_seuil": true,
+   "signaux": [
+    "distance",
+    "tete"
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C02",
+   "vote": "bon",
+   "note": "",
+   "debut": "0:20",
+   "fin": "0:28",
+   "description": "Élimination, médaille « Parfait », avec le bouclier à zéro.",
+   "genre": "autre",
+   "score": 33.5,
+   "passe_le_seuil": true,
+   "signaux": [
+    "vie_basse",
+    "tete",
+    "medaille_de_style"
+   ]
+  },
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C03",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:04",
+   "fin": "6:13",
+   "description": "Élimination, médaille « Rodage ».",
+   "genre": "autre",
+   "score": 23.8,
+   "passe_le_seuil": false,
+   "signaux": [],
+   "rejuge": true
+  },
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C04",
+   "vote": "moyen",
+   "note": "",
+   "debut": "7:01",
+   "fin": "7:10",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 23.5,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C05",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:43",
+   "fin": "2:52",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 21.8,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C07",
+   "vote": "moyen",
+   "note": "",
+   "debut": "1:49",
+   "fin": "1:54",
+   "description": "Élimination, à 30.1 m.",
+   "signaux": [
+    {
+     "nom": "distance",
+     "valeurs": [
+      {
+       "metres": 30.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C10",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:13",
+   "fin": "2:18",
+   "description": "Élimination, bouclier à 0 %, au grappin.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.988,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "grappin",
+         "depuis_s": 3
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C14",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:45",
+   "fin": "2:50",
+   "description": "Élimination, bouclier à 17 %.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0.165,
+       "vie": 1,
+       "source": "vitals",
+       "age_lecture_s": 1
+      }
+     ]
+    }
+   ],
+   "vote_initial": "nul",
+   "rejuge": true
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C32",
+   "vote": "bon",
+   "note": "",
+   "debut": "4:58",
+   "fin": "5:03",
+   "description": "Élimination, à 75.8 m.",
+   "signaux": [
+    {
+     "nom": "distance",
+     "valeurs": [
+      {
+       "metres": 75.8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C33",
+   "vote": "moyen",
+   "note": "",
+   "debut": "5:07",
+   "fin": "5:12",
+   "description": "Médaille « Back Smack ».",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 82,
+       "nom": "Back Smack"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C38",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:06",
+   "fin": "6:11",
+   "description": "Élimination, à l'arme « M41 SPNKr », médailles « From the Grave », « Off the Rack ».",
+   "signaux": [
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "M41 SPNKr",
+       "source": "hits"
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 127,
+       "nom": "From the Grave"
+      },
+      {
+       "id": 134,
+       "nom": "Off the Rack"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C43",
+   "vote": "moyen",
+   "note": "",
+   "debut": "7:04",
+   "fin": "7:09",
+   "description": "Élimination, à l'arme « M41 SPNKr ».",
+   "signaux": [
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "M41 SPNKr",
+       "source": "damage"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C45",
+   "vote": "moyen",
+   "note": "",
+   "debut": "7:10",
+   "fin": "7:15",
+   "description": "Élimination, bouclier à 0 %, à l'arme « M41 SPNKr ».",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "M41 SPNKr",
+       "source": "damage"
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C49",
+   "vote": "bon",
+   "note": "",
+   "debut": "8:08",
+   "fin": "8:17",
+   "description": "Série de 2 éliminations en 4 s qui est le dernier point du vainqueur, médailles « Double Kill », « Steaktacular », « Marksman » (fin de partie).",
+   "signaux": [
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 4,
+       "ecart_max_s": 4
+      },
+      {
+       "taille": 2,
+       "duree_s": 4,
+       "ecart_max_s": 4
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 0,
+       "nom": "Double Kill"
+      },
+      {
+       "id": 32,
+       "nom": "Steaktacular"
+      },
+      {
+       "id": 79,
+       "nom": "Marksman"
+      }
+     ]
+    },
+    {
+     "nom": "point_decisif",
+     "valeurs": [
+      {
+       "type": "dernier_point_du_vainqueur",
+       "score": [
+        50,
+        26
+       ],
+       "objectif": 50
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 24,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 226.1
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 9,
+       "p90": 5
+      }
+     ]
+    }
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C01",
+   "vote": "moyen",
+   "note": "",
+   "debut": "8:18",
+   "fin": "8:27",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 46.5,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C02",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:29",
+   "fin": "5:42",
+   "description": "Série de 2 éliminations en 3.5 s.",
+   "genre": "multi",
+   "score": 34.6,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C03",
+   "vote": "bon",
+   "note": "",
+   "debut": "9:13",
+   "fin": "9:20",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 33.9,
+   "passe_le_seuil": false,
+   "signaux": [],
+   "rejuge": true
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C04",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:42",
+   "fin": "5:56",
+   "description": "Série de 2 éliminations en 5.1 s.",
+   "genre": "multi",
+   "score": 32.8,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C05",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:47",
+   "fin": "6:55",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 20.7,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C39",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:32",
+   "fin": "5:41",
+   "description": "Série de 2 éliminations en 3.5 s, depuis un véhicule, médaille « Double Kill ».",
+   "signaux": [
+    {
+     "nom": "vehicule",
+     "valeurs": [
+      {
+       "type": "a_bord",
+       "engin": "ghost"
+      },
+      {
+       "type": "a_bord",
+       "engin": "ghost"
+      }
+     ]
+    },
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 3.5,
+       "ecart_max_s": 3.5
+      },
+      {
+       "taille": 2,
+       "duree_s": 3.5,
+       "ecart_max_s": 3.5
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 0,
+       "nom": "Double Kill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C41",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:45",
+   "fin": "5:54",
+   "description": "Série de 2 éliminations en 5.1 s, bouclier à 7 %, depuis un véhicule (score serré).",
+   "signaux": [
+    {
+     "nom": "vehicule",
+     "valeurs": [
+      {
+       "type": "a_bord",
+       "engin": "ghost"
+      },
+      {
+       "type": "a_bord",
+       "engin": "ghost"
+      }
+     ]
+    },
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 5.1,
+       "ecart_max_s": 5.1
+      },
+      {
+       "taille": 2,
+       "duree_s": 5.1,
+       "ecart_max_s": 5.1
+      }
+     ]
+    },
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0.071,
+       "vie": 1,
+       "source": "vitals",
+       "age_lecture_s": 1.7
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 5,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 367.2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C49",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:49",
+   "fin": "6:52",
+   "description": "Élimination, bouclier à 0 % (score serré).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.743,
+       "source": "vitals",
+       "age_lecture_s": 0.6
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 5,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 307.9
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C56",
+   "vote": "moyen",
+   "note": "",
+   "debut": "7:45",
+   "fin": "7:50",
+   "description": "Élimination, bouclier à 24 % (score serré).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0.244,
+       "vie": 1,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 2,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 251.9
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 8,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C58",
+   "vote": "moyen",
+   "note": "",
+   "debut": "8:10",
+   "fin": "8:15",
+   "description": "Élimination, bouclier à 0 % (score serré, fin de partie).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 1,
+       "source": "vitals",
+       "age_lecture_s": 0.3
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 5,
+       "objectif": 50,
+       "serre": true,
+       "fin_de_partie": true,
+       "restant_s": 227.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C62",
+   "vote": "moyen",
+   "note": "",
+   "debut": "8:21",
+   "fin": "8:26",
+   "description": "Médailles « Killjoy », « Gunslinger » (score serré, fin de partie).",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 26,
+       "nom": "Killjoy"
+      },
+      {
+       "id": 76,
+       "nom": "Gunslinger"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 3,
+       "objectif": 50,
+       "serre": true,
+       "fin_de_partie": true,
+       "restant_s": 216.2
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C69",
+   "vote": "moyen",
+   "note": "",
+   "debut": "9:14",
+   "fin": "9:17",
+   "description": "Élimination, bouclier à 0 % (score serré, fin de partie).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 2,
+       "objectif": 50,
+       "serre": true,
+       "fin_de_partie": true,
+       "restant_s": 162.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C01",
+   "vote": "bon",
+   "note": "",
+   "debut": "2:55",
+   "fin": "3:09",
+   "description": "Série de 2 éliminations en 5.3 s, médaille « Déstockage ».",
+   "genre": "multi",
+   "score": 49,
+   "passe_le_seuil": true,
+   "signaux": [
+    "serie",
+    "medaille_de_style"
+   ]
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C02",
+   "vote": "bon",
+   "note": "",
+   "debut": "4:22",
+   "fin": "4:31",
+   "description": "Élimination, médaille « Déstockage », à l’arme « Crémateur ».",
+   "genre": "autre",
+   "score": 40.8,
+   "passe_le_seuil": true,
+   "signaux": [
+    "arme_rare",
+    "medaille_de_style"
+   ]
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C03",
+   "vote": "moyen",
+   "note": "",
+   "debut": "4:52",
+   "fin": "5:01",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 23.4,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C04",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:19",
+   "fin": "6:28",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 23,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C05",
+   "vote": "moyen",
+   "note": "",
+   "debut": "5:27",
+   "fin": "5:35",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 20,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C08",
+   "vote": "nul",
+   "note": "",
+   "debut": "0:48",
+   "fin": "0:53",
+   "description": "Médaille « Odin's Raven ».",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 91,
+       "nom": "Odin's Raven"
+      }
+     ]
+    }
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C22",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:47",
+   "fin": "2:52",
+   "description": "Élimination, à 32.4 m, à l'arme « M41 SPNKr ».",
+   "signaux": [
+    {
+     "nom": "distance",
+     "valeurs": [
+      {
+       "metres": 32.4
+      }
+     ]
+    },
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "M41 SPNKr",
+       "source": "damage"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C24",
+   "vote": "bon",
+   "note": "",
+   "debut": "2:57",
+   "fin": "3:08",
+   "description": "Série de 2 éliminations en 5.3 s, à l'arme « M41 SPNKr », médaille « Yard Sale ».",
+   "signaux": [
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "M41 SPNKr",
+       "source": "damage"
+      },
+      {
+       "arme": "M41 SPNKr",
+       "source": "damage"
+      }
+     ]
+    },
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 5.3,
+       "ecart_max_s": 5.3
+      },
+      {
+       "taille": 2,
+       "duree_s": 5.3,
+       "ecart_max_s": 5.3
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 141,
+       "nom": "Yard Sale"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C34",
+   "vote": "bon",
+   "note": "",
+   "debut": "4:25",
+   "fin": "4:30",
+   "description": "Élimination, à l'arme « Crémateur », avec un équipement actif, médaille « Yard Sale ».",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 141,
+       "nom": "Yard Sale"
+      }
+     ]
+    },
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "Crémateur",
+       "source": "damage"
+      }
+     ]
+    },
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C36",
+   "vote": "bon",
+   "note": "",
+   "debut": "4:35",
+   "fin": "4:40",
+   "description": "Élimination, à l'arme « S7 Sniper », avec un équipement actif, médaille « No Scope ».",
+   "signaux": [
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "S7 Sniper",
+       "source": "damage"
+      }
+     ]
+    },
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 114,
+       "nom": "No Scope"
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 9,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C42",
+   "vote": "moyen",
+   "note": "",
+   "debut": "4:55",
+   "fin": "5:00",
+   "description": "Élimination, bouclier à 0 %.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.292,
+       "source": "vitals",
+       "age_lecture_s": 0.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C51",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:22",
+   "fin": "6:27",
+   "description": "Élimination, bouclier à 0 %.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.364,
+       "source": "vitals",
+       "age_lecture_s": 0.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C01",
+   "vote": "bon",
+   "note": "",
+   "debut": "7:13",
+   "fin": "7:24",
+   "description": "Série de 2 éliminations en 2 s, médaille « Marqueur ».",
+   "genre": "clutch",
+   "score": 131.9,
+   "passe_le_seuil": true,
+   "signaux": [
+    "medaille",
+    "fin_serree_intense",
+    "serie",
+    "fin_de_partie_serree"
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C02",
+   "vote": "bon",
+   "note": "",
+   "debut": "1:24",
+   "fin": "1:31",
+   "description": "Élimination à 100 m, médaille « Sniper snipé ».",
+   "genre": "distance",
+   "score": 57.2,
+   "passe_le_seuil": true,
+   "signaux": [
+    "distance",
+    "medaille",
+    "tete"
+   ]
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C03",
+   "vote": "bon",
+   "note": "",
+   "debut": "6:30",
+   "fin": "6:39",
+   "description": "Élimination, 1 contre 3 à proximité.",
+   "genre": "autre",
+   "score": 47.8,
+   "passe_le_seuil": true,
+   "signaux": [
+    "rapport_de_force"
+   ],
+   "vote_initial": "moyen",
+   "rejuge": true
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C04",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:06",
+   "fin": "5:15",
+   "description": "Élimination, 2 contre 2 à proximité, à l’arme « Ravageur ».",
+   "genre": "autre",
+   "score": 45.8,
+   "passe_le_seuil": true,
+   "signaux": [
+    "rapport_de_force",
+    "arme_rare"
+   ]
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C05",
+   "vote": "bon",
+   "note": "",
+   "debut": "0:28",
+   "fin": "0:35",
+   "description": "Élimination, médailles « Sniper », « Ange gardien ».",
+   "genre": "autre",
+   "score": 42.3,
+   "passe_le_seuil": true,
+   "signaux": [
+    "medaille",
+    "tete",
+    "medaille_de_style"
+   ]
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C06",
+   "vote": "bon",
+   "note": "",
+   "debut": "0:30",
+   "fin": "0:35",
+   "description": "Élimination, à l'arme « S7 Sniper », médailles « Snipe », « Guardian Angel ».",
+   "signaux": [
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "S7 Sniper",
+       "source": "damage"
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 108,
+       "nom": "Snipe"
+      },
+      {
+       "id": 117,
+       "nom": "Guardian Angel"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C13",
+   "vote": "bon",
+   "note": "",
+   "debut": "1:25",
+   "fin": "1:30",
+   "description": "Élimination, à 100 m, à l'arme « S7 Sniper », médaille « Counter-snipe ».",
+   "signaux": [
+    {
+     "nom": "distance",
+     "valeurs": [
+      {
+       "metres": 100
+      }
+     ]
+    },
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "S7 Sniper",
+       "source": "damage"
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 168,
+       "nom": "Counter-snipe"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C36",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:08",
+   "fin": "5:12",
+   "description": "Élimination, 2 contre 2 à proximité, à l'arme « Ravageur » (score serré).",
+   "signaux": [
+    {
+     "nom": "rapport_de_force",
+     "valeurs": [
+      {
+       "adversaires_proches": 2,
+       "allies_proches": 1,
+       "rayon_m": 18
+      }
+     ]
+    },
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "Ravageur",
+       "source": "damage"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 5,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 407.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C41",
+   "vote": "moyen",
+   "note": "",
+   "debut": "5:48",
+   "fin": "5:53",
+   "description": "Élimination, avec un équipement actif (score serré).",
+   "signaux": [
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 4,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 368.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C50",
+   "vote": "bon",
+   "note": "Bien !",
+   "debut": "6:32",
+   "fin": "6:37",
+   "description": "Élimination, 1 contre 3 à proximité (score serré).",
+   "signaux": [
+    {
+     "nom": "rapport_de_force",
+     "valeurs": [
+      {
+       "adversaires_proches": 3,
+       "allies_proches": 0,
+       "rayon_m": 18
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 2,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 324.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C56",
+   "vote": "bon",
+   "note": "",
+   "debut": "7:15",
+   "fin": "7:22",
+   "description": "Série de 2 éliminations en 2 s, avec un équipement actif, médailles « Double Kill », « Tag & Bag » (score serré, fin de partie).",
+   "signaux": [
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      },
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 2,
+       "ecart_max_s": 2
+      },
+      {
+       "taille": 2,
+       "duree_s": 2,
+       "ecart_max_s": 2
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 0,
+       "nom": "Double Kill"
+      },
+      {
+       "id": 99,
+       "nom": "Tag & Bag"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 5,
+       "objectif": 50,
+       "serre": true,
+       "fin_de_partie": true,
+       "restant_s": 279.9
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 8,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C01",
+   "vote": "bon",
+   "note": "",
+   "debut": "0:33",
+   "fin": "0:41",
+   "description": "Élimination, médaille « Élan brisé ».",
+   "genre": "autre",
+   "score": 33.9,
+   "passe_le_seuil": true,
+   "signaux": [
+    "medaille"
+   ]
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C02",
+   "vote": "bon",
+   "note": "",
+   "debut": "6:00",
+   "fin": "6:08",
+   "description": "Élimination, médaille « Parfait », avec le bouclier à zéro.",
+   "genre": "autre",
+   "score": 30.4,
+   "passe_le_seuil": true,
+   "signaux": [
+    "vie_basse",
+    "medaille_de_style"
+   ],
+   "vote_initial": "moyen",
+   "rejuge": true
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C03",
+   "vote": "bon",
+   "note": "",
+   "debut": "3:18",
+   "fin": "3:30",
+   "description": "Série de 2 éliminations en 2.1 s.",
+   "genre": "multi",
+   "score": 34.4,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C04",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:42",
+   "fin": "2:51",
+   "description": "Élimination, à l’arme « Ravageur ».",
+   "genre": "autre",
+   "score": 23.3,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C05",
+   "vote": "moyen",
+   "note": "",
+   "debut": "1:35",
+   "fin": "1:43",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 22.7,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C12",
+   "vote": "bon",
+   "note": "",
+   "debut": "1:37",
+   "fin": "1:42",
+   "description": "Élimination, avec un équipement actif, médaille « Killjoy ».",
+   "signaux": [
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 26,
+       "nom": "Killjoy"
+      }
+     ]
+    }
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C28",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:45",
+   "fin": "2:50",
+   "description": "Élimination, à l'arme « Ravageur ».",
+   "signaux": [
+    {
+     "nom": "arme",
+     "valeurs": [
+      {
+       "arme": "Ravageur",
+       "source": "damage"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C29",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:59",
+   "fin": "3:04",
+   "description": "Élimination, avec un équipement actif.",
+   "signaux": [
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C35",
+   "vote": "bon",
+   "note": "",
+   "debut": "3:21",
+   "fin": "3:27",
+   "description": "Série de 2 éliminations en 2.1 s, médaille « Double Kill ».",
+   "signaux": [
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 2.1,
+       "ecart_max_s": 2.1
+      },
+      {
+       "taille": 2,
+       "duree_s": 2.1,
+       "ecart_max_s": 2.1
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 0,
+       "nom": "Double Kill"
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 7,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C54",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:16",
+   "fin": "5:21",
+   "description": "Élimination, avec un équipement actif (score serré).",
+   "signaux": [
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 3,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 400.7
+      }
+     ]
+    }
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C56",
+   "vote": "moyen",
+   "note": "",
+   "debut": "5:41",
+   "fin": "5:46",
+   "description": "Élimination, avec un équipement actif.",
+   "signaux": [
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C58",
+   "vote": "moyen",
+   "note": "",
+   "debut": "5:51",
+   "fin": "5:56",
+   "description": "Élimination, avec un équipement actif (fin de partie).",
+   "signaux": [
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 9,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 366.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C61",
+   "vote": "bon",
+   "note": "",
+   "debut": "6:02",
+   "fin": "6:07",
+   "description": "Élimination, bouclier à 0 %, avec un équipement actif, médailles « Reversal », « Perfect » (fin de partie).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.561,
+       "source": "vitals",
+       "age_lecture_s": 0.2
+      }
+     ]
+    },
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 105,
+       "nom": "Reversal"
+      },
+      {
+       "id": 109,
+       "nom": "Perfect"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 10,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 355.1
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 8,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C01",
+   "vote": "bon",
+   "note": "",
+   "debut": "9:35",
+   "fin": "9:43",
+   "description": "Élimination, médaille « Boxeur », avec le bouclier à zéro.",
+   "genre": "clutch",
+   "score": 95.1,
+   "passe_le_seuil": true,
+   "signaux": [
+    "fin_serree_intense",
+    "vie_basse",
+    "medaille_de_style",
+    "fin_de_partie_serree"
+   ],
+   "vote_initial": "moyen",
+   "rejuge": true
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C02",
+   "vote": "bon",
+   "note": "",
+   "debut": "8:07",
+   "fin": "8:19",
+   "description": "Série de 2 éliminations en 3.2 s avec élimination du porteur du drapeau, 1 contre 2 à proximité, médaille « Interception », avec le bouclier à zéro.",
+   "genre": "objectif",
+   "score": 91.7,
+   "passe_le_seuil": true,
+   "signaux": [
+    "rapport_de_force",
+    "objectif",
+    "medaille",
+    "vie_basse",
+    "serie"
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C03",
+   "vote": "bon",
+   "note": "",
+   "debut": "11:51",
+   "fin": "11:58",
+   "description": "Élimination du porteur du drapeau, médaille « Interception ».",
+   "genre": "objectif",
+   "score": 68.1,
+   "passe_le_seuil": true,
+   "signaux": [
+    "objectif",
+    "medaille",
+    "fin_de_partie_serree"
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C04",
+   "vote": "moyen",
+   "note": "",
+   "debut": "9:10",
+   "fin": "9:18",
+   "description": "Élimination.",
+   "genre": "clutch",
+   "score": 67.6,
+   "passe_le_seuil": true,
+   "signaux": [
+    "fin_serree_intense",
+    "fin_de_partie_serree"
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C05",
+   "vote": "bon",
+   "note": "",
+   "debut": "0:54",
+   "fin": "1:09",
+   "description": "Série de 2 éliminations en 5.7 s, dont une à 39 m.",
+   "genre": "multi",
+   "score": 56.7,
+   "passe_le_seuil": true,
+   "signaux": [
+    "distance_30",
+    "tete",
+    "serie"
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C08",
+   "vote": "bon",
+   "note": "",
+   "debut": "0:57",
+   "fin": "1:07",
+   "description": "Série de 2 éliminations en 5.7 s, bouclier à 24 %, à 39.2 m.",
+   "signaux": [
+    {
+     "nom": "distance",
+     "valeurs": [
+      {
+       "metres": 39.2
+      }
+     ]
+    },
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 5.7,
+       "ecart_max_s": 5.7
+      },
+      {
+       "taille": 2,
+       "duree_s": 5.7,
+       "ecart_max_s": 5.7
+      }
+     ]
+    },
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0.244,
+       "vie": 1,
+       "source": "vitals",
+       "age_lecture_s": 0.5
+      }
+     ]
+    }
+   ],
+   "vote_initial": "moyen",
+   "rejuge": true
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C101",
+   "vote": "bon",
+   "note": "",
+   "debut": "11:52",
+   "fin": "11:57",
+   "description": "Élimination du porteur du drapeau, médaille « Stopped Short » (dernière minute).",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 36,
+       "nom": "Stopped Short"
+      }
+     ]
+    },
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "elimination_du_porteur",
+       "points": 25
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 0,
+       "objectif": 3,
+       "restant_s": 5.2,
+       "derniere_minute": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C107",
+   "vote": "bon",
+   "note": "",
+   "debut": "12:32",
+   "fin": "12:37",
+   "description": "Retour de drapeau (dernière minute, prolongation).",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "retour_de_drapeau",
+       "points": 25
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 0,
+       "objectif": 3,
+       "restant_s": 0,
+       "derniere_minute": true,
+       "prolongation": true
+      }
+     ]
+    }
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C13",
+   "vote": "moyen",
+   "note": "",
+   "debut": "1:50",
+   "fin": "1:55",
+   "description": "Élimination, bouclier à 0 %.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.727,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C33",
+   "vote": "moyen",
+   "note": "",
+   "debut": "3:42",
+   "fin": "3:47",
+   "description": "Retour de drapeau.",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "retour_de_drapeau",
+       "points": 25
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C56",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:31",
+   "fin": "6:36",
+   "description": "Retour de drapeau.",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "retour_de_drapeau",
+       "points": 25
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C61",
+   "vote": "bon",
+   "note": "",
+   "debut": "7:07",
+   "fin": "7:11",
+   "description": "Élimination avec retour de drapeau, bouclier à 0 %.",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "retour_de_drapeau",
+       "points": 25
+      }
+     ]
+    },
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C71",
+   "vote": "bon",
+   "note": "",
+   "debut": "8:10",
+   "fin": "8:16",
+   "description": "Série de 2 éliminations en 3.2 s avec élimination du porteur du drapeau, bouclier à 0 %, 1 contre 2 à proximité, médailles « Stopped Short », « Double Kill ».",
+   "signaux": [
+    {
+     "nom": "rapport_de_force",
+     "valeurs": [
+      {
+       "adversaires_proches": 2,
+       "allies_proches": 0,
+       "rayon_m": 18
+      }
+     ]
+    },
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 3.2,
+       "ecart_max_s": 3.2
+      },
+      {
+       "taille": 2,
+       "duree_s": 3.2,
+       "ecart_max_s": 3.2
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 36,
+       "nom": "Stopped Short"
+      },
+      {
+       "id": 0,
+       "nom": "Double Kill"
+      }
+     ]
+    },
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "elimination_du_porteur",
+       "points": 25
+      }
+     ]
+    },
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.727,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 7,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C85",
+   "vote": "bon",
+   "note": "",
+   "debut": "9:37",
+   "fin": "9:42",
+   "description": "Élimination, bouclier à 0 %, médaille « Boxer ».",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.285,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 74,
+       "nom": "Boxer"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C89",
+   "vote": "moyen",
+   "note": "",
+   "debut": "10:12",
+   "fin": "10:17",
+   "description": "Élimination, avec un équipement actif, médaille « Back Smack ».",
+   "signaux": [
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 82,
+       "nom": "Back Smack"
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C01",
+   "vote": "bon",
+   "note": "",
+   "debut": "8:47",
+   "fin": "8:55",
+   "description": "Élimination, médaille « À table », avec le bouclier à zéro.",
+   "genre": "autre",
+   "score": 37.2,
+   "passe_le_seuil": true,
+   "signaux": [
+    "vie_basse",
+    "medaille_de_style"
+   ],
+   "vote_initial": "moyen",
+   "rejuge": true
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C02",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:06",
+   "fin": "5:15",
+   "description": "Élimination à 55 m.",
+   "genre": "distance",
+   "score": 36.6,
+   "passe_le_seuil": true,
+   "signaux": [
+    "distance"
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C03",
+   "vote": "bon",
+   "note": "",
+   "debut": "8:04",
+   "fin": "8:13",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 25,
+   "passe_le_seuil": false,
+   "signaux": [],
+   "vote_initial": "moyen",
+   "rejuge": true
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C04",
+   "vote": "moyen",
+   "note": "",
+   "debut": "7:46",
+   "fin": "7:54",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 22.9,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C05",
+   "vote": "moyen",
+   "note": "",
+   "debut": "8:23",
+   "fin": "8:32",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 22.4,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C11",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:22",
+   "fin": "2:27",
+   "description": "Élimination, bouclier à 0 %, avec un équipement actif.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.704,
+       "source": "vitals",
+       "age_lecture_s": 0.4
+      }
+     ]
+    },
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C27",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:09",
+   "fin": "5:14",
+   "description": "Élimination, à 54.5 m.",
+   "signaux": [
+    {
+     "nom": "distance",
+     "valeurs": [
+      {
+       "metres": 54.5
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 5,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C35",
+   "vote": "nul",
+   "note": "",
+   "debut": "6:28",
+   "fin": "6:33",
+   "description": "Élimination, bouclier à 17 %.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0.165,
+       "vie": 1,
+       "source": "vitals",
+       "age_lecture_s": 1.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C36",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:39",
+   "fin": "6:44",
+   "description": "Médaille « Gunslinger ».",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 76,
+       "nom": "Gunslinger"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C46",
+   "vote": "bon",
+   "note": "",
+   "debut": "8:07",
+   "fin": "8:12",
+   "description": "Médaille « Killing Spree » (fin de partie).",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 9,
+       "nom": "Killing Spree"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 28,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 231
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C49",
+   "vote": "moyen",
+   "note": "",
+   "debut": "8:25",
+   "fin": "8:29",
+   "description": "Élimination, bouclier à 0 % (fin de partie).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.198,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 27,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 211.8
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 5,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C55",
+   "vote": "bon",
+   "note": "",
+   "debut": "8:49",
+   "fin": "8:54",
+   "description": "Élimination qui est le dernier point du vainqueur, bouclier à 0 %, médaille « Steaktacular » (fin de partie).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.332,
+       "source": "vitals",
+       "age_lecture_s": 1
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 32,
+       "nom": "Steaktacular"
+      }
+     ]
+    },
+    {
+     "nom": "point_decisif",
+     "valeurs": [
+      {
+       "type": "dernier_point_du_vainqueur",
+       "score": [
+        50,
+        20
+       ],
+       "objectif": 50
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 30,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 188.1
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C01",
+   "vote": "bon",
+   "note": "",
+   "debut": "0:14",
+   "fin": "0:22",
+   "description": "Élimination à 45 m, avec le bouclier à zéro.",
+   "genre": "distance",
+   "score": 39.6,
+   "passe_le_seuil": true,
+   "signaux": [
+    "vie_basse",
+    "distance_30",
+    "tete"
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C02",
+   "vote": "moyen",
+   "note": "",
+   "debut": "8:12",
+   "fin": "8:22",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 25,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C03",
+   "vote": "moyen",
+   "note": "",
+   "debut": "7:39",
+   "fin": "7:48",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 23.8,
+   "passe_le_seuil": false,
+   "signaux": [],
+   "vote_initial": "bon",
+   "rejuge": true
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C04",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:12",
+   "fin": "2:20",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 22.6,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C05",
+   "vote": "moyen",
+   "note": "",
+   "debut": "3:08",
+   "fin": "3:17",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 22.4,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C23",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:55",
+   "fin": "3:00",
+   "description": "Élimination, bouclier à 18 %.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0.181,
+       "vie": 1,
+       "source": "vitals",
+       "age_lecture_s": 0.5
+      }
+     ]
+    }
+   ],
+   "vote_initial": "nul",
+   "rejuge": true
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C25",
+   "vote": "moyen",
+   "note": "",
+   "debut": "3:11",
+   "fin": "3:16",
+   "description": "Élimination, bouclier à 0 %.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.569,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    }
+   ],
+   "vote_initial": "nul",
+   "rejuge": true
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C30",
+   "vote": "moyen",
+   "note": "",
+   "debut": "4:05",
+   "fin": "4:10",
+   "description": "Médaille « Marksman » (score serré).",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 79,
+       "nom": "Marksman"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 5,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 471.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C53",
+   "vote": "moyen",
+   "note": "",
+   "debut": "7:42",
+   "fin": "7:47",
+   "description": "Élimination, bouclier à 0 % (fin de partie).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.324,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 7,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 255.2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C56",
+   "vote": "moyen",
+   "note": "",
+   "debut": "8:15",
+   "fin": "8:20",
+   "description": "Élimination, avec un équipement actif (fin de partie).",
+   "signaux": [
+    {
+     "nom": "equipement",
+     "valeurs": [
+      {
+       "usages": [
+        {
+         "type": "equipement_actif",
+         "famille": "camo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 6,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 222.2
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 7,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C01",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:27",
+   "fin": "5:35",
+   "description": "Élimination à 93 m, médaille « Décisionnaire ».",
+   "genre": "distance",
+   "score": 52.6,
+   "passe_le_seuil": true,
+   "signaux": [
+    "distance",
+    "tete",
+    "medaille_de_style"
+   ]
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C02",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:36",
+   "fin": "2:45",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 22.8,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C03",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:01",
+   "fin": "2:10",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 22.5,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C04",
+   "vote": "moyen",
+   "note": "",
+   "debut": "1:37",
+   "fin": "1:46",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 22.3,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C05",
+   "vote": "moyen",
+   "note": "",
+   "debut": "3:17",
+   "fin": "3:25",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 19.9,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C11",
+   "vote": "moyen",
+   "note": "",
+   "debut": "2:04",
+   "fin": "2:09",
+   "description": "Médaille « Back Smack ».",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 82,
+       "nom": "Back Smack"
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 7,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C29",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:29",
+   "fin": "5:34",
+   "description": "Élimination, à 93.3 m, médaille « Shot Caller ».",
+   "signaux": [
+    {
+     "nom": "distance",
+     "valeurs": [
+      {
+       "metres": 93.3
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 140,
+       "nom": "Shot Caller"
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 5,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C39",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:53",
+   "fin": "6:58",
+   "description": "Médaille « Marksman » (fin de partie).",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 79,
+       "nom": "Marksman"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 25,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 304.1
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C42",
+   "vote": "moyen",
+   "note": "",
+   "debut": "7:16",
+   "fin": "7:21",
+   "description": "Élimination, bouclier à 0 % (fin de partie).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.988,
+       "source": "vitals",
+       "age_lecture_s": 0.2
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 28,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 281
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 5,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C49",
+   "vote": "moyen",
+   "note": "",
+   "debut": "7:35",
+   "fin": "7:40",
+   "description": "Médaille « Steaktacular » (fin de partie).",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 32,
+       "nom": "Steaktacular"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 30,
+       "objectif": 50,
+       "fin_de_partie": true,
+       "restant_s": 261.8
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 5,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C01",
+   "vote": "moyen",
+   "note": "",
+   "debut": "8:40",
+   "fin": "8:48",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 28.5,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C02",
+   "vote": "moyen",
+   "note": "",
+   "debut": "4:18",
+   "fin": "4:26",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 19.7,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C03",
+   "vote": "moyen",
+   "note": "",
+   "debut": "3:42",
+   "fin": "3:50",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 19.2,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C04",
+   "vote": "moyen",
+   "note": "",
+   "debut": "5:30",
+   "fin": "5:38",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 19.2,
+   "passe_le_seuil": false,
+   "signaux": [],
+   "vote_initial": "bon",
+   "rejuge": true
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C05",
+   "vote": "moyen",
+   "note": "",
+   "debut": "5:02",
+   "fin": "5:10",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 19,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M28",
+   "version": 1,
+   "candidat": "M28-C23",
+   "vote": "moyen",
+   "note": "",
+   "debut": "4:20",
+   "fin": "4:25",
+   "description": "Élimination, bouclier à 0 %.",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.466,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 7,
+       "p90": 6
+      }
+     ]
+    }
+   ],
+   "vote_initial": "nul",
+   "rejuge": true
+  },
+  {
+   "match": "M28",
+   "version": 1,
+   "candidat": "M28-C25",
+   "vote": "moyen",
+   "note": "",
+   "debut": "5:04",
+   "fin": "5:09",
+   "description": "Médaille « Killjoy » (score serré).",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 26,
+       "nom": "Killjoy"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 3,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 412.8
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 9,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M28",
+   "version": 1,
+   "candidat": "M28-C28",
+   "vote": "moyen",
+   "note": "",
+   "debut": "5:48",
+   "fin": "5:53",
+   "description": "Médaille « Gunslinger » (score serré).",
+   "signaux": [
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 76,
+       "nom": "Gunslinger"
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 1,
+       "objectif": 50,
+       "serre": true,
+       "restant_s": 368.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C01",
+   "vote": "bon",
+   "note": "",
+   "debut": "3:49",
+   "fin": "3:57",
+   "description": "Élimination à 31 m, médaille « Décisionnaire ».",
+   "genre": "distance",
+   "score": 38.1,
+   "passe_le_seuil": true,
+   "signaux": [
+    "distance_30",
+    "tete",
+    "medaille_de_style"
+   ]
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C02",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:33",
+   "fin": "5:41",
+   "description": "Élimination, médailles « Tireur d'élite », « Parfait », avec le bouclier à zéro.",
+   "genre": "autre",
+   "score": 38,
+   "passe_le_seuil": true,
+   "signaux": [
+    "vie_basse",
+    "tete",
+    "medaille_de_style"
+   ]
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C03",
+   "vote": "bon",
+   "note": "",
+   "debut": "2:47",
+   "fin": "2:55",
+   "description": "Élimination à 34 m.",
+   "genre": "distance",
+   "score": 20.6,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C04",
+   "vote": "moyen",
+   "note": "",
+   "debut": "6:32",
+   "fin": "6:40",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 19.8,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C05",
+   "vote": "moyen",
+   "note": "",
+   "debut": "4:43",
+   "fin": "4:51",
+   "description": "Élimination.",
+   "genre": "autre",
+   "score": 19.6,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M29",
+   "version": 1,
+   "candidat": "M29-C17",
+   "vote": "bon",
+   "note": "",
+   "debut": "2:49",
+   "fin": "2:54",
+   "description": "Élimination, à 34.3 m.",
+   "signaux": [
+    {
+     "nom": "distance",
+     "valeurs": [
+      {
+       "metres": 34.3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M29",
+   "version": 1,
+   "candidat": "M29-C23",
+   "vote": "moyen",
+   "note": "",
+   "debut": "3:51",
+   "fin": "3:56",
+   "description": "Élimination, à 30.6 m, médaille « Shot Caller ».",
+   "signaux": [
+    {
+     "nom": "distance",
+     "valeurs": [
+      {
+       "metres": 30.6
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 140,
+       "nom": "Shot Caller"
+      }
+     ]
+    }
+   ],
+   "rejuge": true
+  },
+  {
+   "match": "M29",
+   "version": 1,
+   "candidat": "M29-C39",
+   "vote": "bon",
+   "note": "",
+   "debut": "5:35",
+   "fin": "5:38",
+   "description": "Élimination, bouclier à 0 %, médailles « Marksman », « Perfect ».",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.862,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 79,
+       "nom": "Marksman"
+      },
+      {
+       "id": 109,
+       "nom": "Perfect"
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C01",
+   "vote": "nul",
+   "note": "",
+   "debut": "9:38",
+   "fin": "9:47",
+   "description": "Élimination, avec le bouclier à zéro.",
+   "genre": "clutch",
+   "score": 83.5,
+   "passe_le_seuil": true,
+   "signaux": [
+    "fin_serree_intense",
+    "vie_basse",
+    "fin_de_partie_serree"
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C02",
+   "vote": "bon",
+   "note": "",
+   "debut": "4:04",
+   "fin": "4:20",
+   "description": "Série de 2 éliminations en 6.7 s avec prise de zone, médaille « Parfait », avec le bouclier à zéro.",
+   "genre": "multi",
+   "score": 76.5,
+   "passe_le_seuil": true,
+   "signaux": [
+    "objectif",
+    "vie_basse",
+    "tete",
+    "serie",
+    "medaille_de_style"
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C03",
+   "vote": "bon",
+   "note": "",
+   "debut": "1:18",
+   "fin": "1:32",
+   "description": "Série de 2 éliminations en 5.1 s, avec le bouclier à zéro.",
+   "genre": "multi",
+   "score": 69.6,
+   "passe_le_seuil": true,
+   "signaux": [
+    "vie_basse",
+    "tete",
+    "serie"
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C04",
+   "vote": "bon",
+   "note": "",
+   "debut": "6:35",
+   "fin": "6:43",
+   "description": "Série de 2 éliminations en 0.2 s, avec le bouclier à zéro.",
+   "genre": "multi",
+   "score": 63.1,
+   "passe_le_seuil": true,
+   "signaux": [
+    "vie_basse",
+    "tete",
+    "serie"
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C05",
+   "vote": "bon",
+   "note": "",
+   "debut": "8:26",
+   "fin": "8:35",
+   "description": "Élimination avec zone sécurisée.",
+   "genre": "autre",
+   "score": 22.7,
+   "passe_le_seuil": false,
+   "signaux": []
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C126",
+   "vote": "moyen",
+   "note": "",
+   "debut": "8:29",
+   "fin": "8:34",
+   "description": "Zone sécurisée (fin de partie).",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "zone_securisee",
+       "points": 25
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 56,
+       "objectif": 200,
+       "fin_de_partie": true,
+       "restant_s": 512.3
+      }
+     ]
+    }
+   ],
+   "vote_initial": "nul",
+   "rejuge": true
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C138",
+   "vote": "nul",
+   "note": "",
+   "debut": "9:27",
+   "fin": "9:32",
+   "description": "Prise de zone (fin de partie).",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "zone_prise",
+       "points": 50
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 28,
+       "objectif": 200,
+       "fin_de_partie": true,
+       "restant_s": 569.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C14",
+   "vote": "moyen",
+   "note": "",
+   "debut": "0:51",
+   "fin": "0:56",
+   "description": "Prise de zone (dernière minute).",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "zone_prise",
+       "points": 50
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 10,
+       "objectif": 200,
+       "restant_s": 54.1,
+       "derniere_minute": true
+      }
+     ]
+    }
+   ],
+   "vote_initial": "nul",
+   "rejuge": true
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C151",
+   "vote": "nul",
+   "note": "",
+   "debut": "10:21",
+   "fin": "10:26",
+   "description": "Élimination, bouclier à 0 % (fin de partie).",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0,
+       "source": "vitals",
+       "age_lecture_s": 0
+      }
+     ]
+    },
+    {
+     "nom": "moment_du_match",
+     "valeurs": [
+      {
+       "ecart": 27,
+       "objectif": 200,
+       "fin_de_partie": true,
+       "restant_s": 623.8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C31",
+   "vote": "nul",
+   "note": "",
+   "debut": "1:59",
+   "fin": "2:04",
+   "description": "Prise de zone.",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "zone_prise",
+       "points": 50
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C41",
+   "vote": "nul",
+   "note": "",
+   "debut": "2:44",
+   "fin": "2:49",
+   "description": "Prise de zone.",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "zone_prise",
+       "points": 50
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C65",
+   "vote": "bon",
+   "note": "",
+   "debut": "4:07",
+   "fin": "4:18",
+   "description": "Série de 2 éliminations en 3.1 s avec prise de zone, bouclier à 0 %, médailles « Double Kill », « Perfect ».",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "zone_prise",
+       "points": 50
+      },
+      {
+       "action": "zone_securisee",
+       "points": 25
+      }
+     ]
+    },
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.988,
+       "source": "vitals",
+       "age_lecture_s": 0.7
+      },
+      {
+       "bouclier": 0,
+       "vie": 0.988,
+       "source": "vitals",
+       "age_lecture_s": 3.8
+      }
+     ]
+    },
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 3.1,
+       "ecart_max_s": 3.1
+      },
+      {
+       "taille": 2,
+       "duree_s": 3.1,
+       "ecart_max_s": 3.1
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 0,
+       "nom": "Double Kill"
+      },
+      {
+       "id": 109,
+       "nom": "Perfect"
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 6,
+       "p90": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C79",
+   "vote": "nul",
+   "note": "",
+   "debut": "5:19",
+   "fin": "5:24",
+   "description": "Zone sécurisée.",
+   "signaux": [
+    {
+     "nom": "objectif",
+     "valeurs": [
+      {
+       "action": "zone_securisee",
+       "points": 25
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C97",
+   "vote": "bon",
+   "note": "",
+   "debut": "6:37",
+   "fin": "6:41",
+   "description": "Série de 2 éliminations en 0.2 s, bouclier à 0 %, médaille « Double Kill ».",
+   "signaux": [
+    {
+     "nom": "vie_basse",
+     "valeurs": [
+      {
+       "bouclier": 0,
+       "vie": 0.158,
+       "source": "vitals",
+       "age_lecture_s": 0.2
+      },
+      {
+       "bouclier": 0,
+       "vie": 0.158,
+       "source": "vitals",
+       "age_lecture_s": 0.4
+      }
+     ]
+    },
+    {
+     "nom": "serie",
+     "valeurs": [
+      {
+       "taille": 2,
+       "duree_s": 0.2,
+       "ecart_max_s": 0.2
+      },
+      {
+       "taille": 2,
+       "duree_s": 0.2,
+       "ecart_max_s": 0.2
+      }
+     ]
+    },
+    {
+     "nom": "medaille",
+     "valeurs": [
+      {
+       "id": 0,
+       "nom": "Double Kill"
+      }
+     ]
+    },
+    {
+     "nom": "densite",
+     "valeurs": [
+      {
+       "evenements_10s": 5,
+       "p90": 5
+      }
+     ]
+    }
+   ],
+   "rejuge": true
+  }
+ ],
+ "note_version": "Les votes C01 a C05 viennent de la page 2 : 12 matchs x 5 = 60, et le user a vote apres sa publication (decision du pilote, 2026-11-30).",
+ "clutch": [
+  {
+   "cle": "M19-K2",
+   "match": "M19",
+   "instant": "8:05",
+   "description": "Assassin, victoire 50-49. Score 48-49, 3:54 à l’horloge, fin du match 19 s plus tard. Une élimination du joueur égalise à 49-49. Sur les 30 s d’avant : +3 pour son équipe, +3 pour l’adversaire. Clutch strict.",
+   "vote": "bon"
+  },
+  {
+   "cle": "M20-K1",
+   "match": "M20",
+   "instant": "13:19",
+   "description": "Capture du drapeau, victoire 2-1. Score 1-1, en prolongation depuis 12:00. Le joueur capture le drapeau : 2-1, fin du match. Il venait de faire 2 éliminations dans les 30 s d’avant. Clutch strict.",
+   "vote": "bon"
+  },
+  {
+   "cle": "M19-K1",
+   "match": "M19",
+   "instant": "7:51",
+   "description": "Assassin, victoire 50-49. Score 46-49, 4:08 à l’horloge, fin du match 33 s plus tard. Une élimination du joueur fait 47-49. Sur les 30 s d’avant : +1 pour son équipe, +6 pour l’adversaire.",
+   "vote": "bon"
+  },
+  {
+   "cle": "M28-K1",
+   "match": "M28",
+   "instant": "8:45",
+   "description": "Assassin, victoire 50-44. Score 44-43, 3:14 à l’horloge, fin du match 31 s plus tard. Une élimination du joueur fait 45-43. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire. Instant déjà voté « moyen ».",
+   "vote": "bon"
+  },
+  {
+   "cle": "M09-K2",
+   "match": "M09",
+   "instant": "9:17",
+   "description": "Assassin, défaite 48-50. Score 47-49, 2:42 à l’horloge. Une élimination du joueur fait 48 ; au même instant l’adversaire marque son 50e point : fin du match. Instant déjà voté (« bon » et « moyen »).",
+   "vote": "bon"
+  },
+  {
+   "cle": "M09-K1",
+   "match": "M09",
+   "instant": "8:24",
+   "description": "Assassin, défaite 48-50. Score 42-46, 3:35 à l’horloge, fin du match 53 s plus tard. Une élimination du joueur fait 43-46. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire. Instant déjà voté « moyen ».",
+   "vote": "bon"
+  },
+  {
+   "cle": "M11-K1",
+   "match": "M11",
+   "instant": "7:18",
+   "description": "Assassin, victoire 50-46. Score 43-39, 4:41 à l’horloge, fin du match 42 s plus tard. Une élimination du joueur fait 44-39. Sur les 30 s d’avant : +2 pour son équipe, 0 pour l’adversaire. Instant déjà voté « bon » (série de 7:13 à 7:24).",
+   "vote": "bon"
+  },
+  {
+   "cle": "M11-K2",
+   "match": "M11",
+   "instant": "7:20",
+   "description": "Assassin, victoire 50-46. Score 44-40, 4:39 à l’horloge, fin du match 40 s plus tard. Deuxième élimination du joueur en 2 s : 45-40. Instant déjà voté « bon » (série de 7:13 à 7:24).",
+   "vote": "bon"
+  },
+  {
+   "cle": "M14-K1",
+   "match": "M14",
+   "instant": "7:50",
+   "description": "Assassin, victoire 50-42. Score 45-42, 4:09 à l’horloge, fin du match 26 s plus tard. Une élimination du joueur fait 46-42. Sur les 30 s d’avant : +4 pour son équipe, +1 pour l’adversaire.",
+   "vote": "bon"
+  },
+  {
+   "cle": "M14-K2",
+   "match": "M14",
+   "instant": "8:06",
+   "description": "Assassin, victoire 50-42. Score 47-42, 3:53 à l’horloge, fin du match 10 s plus tard. Une élimination du joueur fait 48-42. Sur les 30 s d’avant : +4 pour son équipe, +1 pour l’adversaire.",
+   "vote": "bon"
+  },
+  {
+   "cle": "M01-K1",
+   "match": "M01",
+   "instant": "7:38",
+   "description": "Assassin, défaite 49-50. Score 40-44, 4:20 à l’horloge, fin du match 57 s plus tard. Une élimination du joueur fait 41-44, sa troisième en 30 s. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire.",
+   "vote": "bon"
+  },
+  {
+   "cle": "M01-K2",
+   "match": "M01",
+   "instant": "7:50",
+   "description": "Assassin, défaite 49-50. Score 42-45, 4:09 à l’horloge, fin du match 45 s plus tard. Une élimination du joueur fait 43-45. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire.",
+   "vote": "bon"
+  },
+  {
+   "cle": "M01-K3",
+   "match": "M01",
+   "instant": "7:56",
+   "description": "Assassin, défaite 49-50. Score 43-45, 4:03 à l’horloge, fin du match 40 s plus tard. Une élimination du joueur fait 44-45, sa quatrième en 30 s. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire.",
+   "vote": "bon"
+  }
+ ],
+ "rejuge_le": "2026-11-30",
+ "comptes_apres_rejuge": {
+  "bon": 61,
+  "moyen": 70,
+  "nul": 8
+ }
+}

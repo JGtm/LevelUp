@@ -60,6 +60,8 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   matchObjectiveEvents: () => queryKeys.matchObjectiveEvents(P, T, 'm'),
   matchPositions: () => queryKeys.matchPositions(P, T, 'm'),
   matchReplay: () => queryKeys.matchReplay(P, T, 'm'),
+  matchReplay3dState: () => queryKeys.matchReplay3dState(P, T, 'm', 'fr'),
+  matchReplay3dDocument: () => queryKeys.matchReplay3dDocument(P, T, 'm'),
   matchReplayContext: () => queryKeys.matchReplayContext(P, T, 'm', 'fr'),
   playerSyncStatus: () => queryKeys.playerSyncStatus(P, T),
   matchReplayBackground: () => queryKeys.matchReplayBackground(P, T, 'm'),
@@ -186,10 +188,14 @@ const agnosticKeys = new Set<string>([
   'settings',
   'settingsBackupStatus', // sauvegarde de l'instance : un scheduler pour tous les titres
   'filmArchive', // archive des films : une par instance, tous titres confondus
+  'replay3d', // réglage Rejeu 3D : un seul pour l'instance, indépendant du titre
+  'replay3dDesktop', // préparation 3D du poste : file et disque de l'instance, tous titres confondus
+  'replay3dDesktopAll', // préfixe d'invalidation du précédent : tous titres confondus de même
   'desktopStatus', // intégration au poste : état du poste, indépendant du titre
   'dataStatus', // sauvegarde et mémoire du processus : état du poste, indépendant du titre
   'syncCycle', // cycle de synchronisation : un seul pour tous les joueurs et titres suivis
   'historySyncStatus', // état de l'historique de TOUS les titres suivis d'un joueur : cross-titre par nature
+  'historySyncStatusOfPlayer', // préfixe d'invalidation du précédent : cross-titre de même
   'replayRegen', // régénération des rejeux : état du poste, tous titres confondus
   'desktopResources', // paquet de ressources de l'application : état du poste, tous titres confondus
   'siteImport', // import depuis le site : une instance, tous titres confondus

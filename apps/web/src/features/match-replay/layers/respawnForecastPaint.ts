@@ -1,6 +1,6 @@
 /**
  * respawnForecastPaint.ts — CE QUE PARTAGENT LES PEINTRES DE LA PROBABILITÉ DE RÉAPPARITION : les
- * types de leurs entrées (encres, textes, zones), la pastille d'étiquette et le tracé d'une zone.
+ * types de leurs entrées (encres, textes, zones), les libellés posés sur la planche des écrits et le tracé d'une zone.
  *
  * AUCUN TEXTE ET AUCUNE COULEUR ÉCRITS ICI : les textes arrivent résolus dans la langue de la page
  * (`ForecastWording`, bâti par `useReplayRespawnForecast`), les encres des jetons (`ForecastInk`,
@@ -10,11 +10,11 @@
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
 import { zoneHasShape } from '@/lib/replay/calloutShape'
 import { CANVAS_FONT_FAMILY } from '@/lib/replay/canvasFont'
-import { roundedRectPath } from '@/lib/replay/roundedRect'
 
 import type { XY } from '../../../lib/replay/replayLogic'
 import { projectTo, type CanvasView } from '../model/replayView'
 import type { ForecastDraw } from '../model/respawnForecast.logic'
+import type { LabelDraw, PlateInk } from './writingPaint'
 
 /** Une zone nommée de la probabilité : son nom dans la langue de la page et sa forme (`volume_index`). */
 export interface ForecastZone {
@@ -22,8 +22,10 @@ export interface ForecastZone {
   shape: CalloutZoneReady
 }
 
-/** Les quatre encres du calque : la pastille et son texte (voile et texte sur voile), le liseré, le repli. */
+/** Les encres du calque : la légende et son texte (voile et texte sur voile), le liseré, le repli, et les plaques des libellés. */
 export interface ForecastInk {
+  /** Les plaques des libellés posés par la planche des écrits : fond de la carte, texte, contour sombre. */
+  plate: PlateInk
   panel: string
   onPanel: string
   underlay: string
@@ -65,12 +67,6 @@ export interface ForecastPaint {
   nameOf: (xuid: string) => string
 }
 
-const PILL_PAD_X_PX = 6
-const PILL_PAD_Y_PX = 3
-const PILL_RADIUS_PX = 5
-const PILL_BORDER_PX = 1.2
-const PILL_ALPHA = 0.78
-
 /** La police d'un texte du calque, à la densité du canevas. */
 export function forecastFont(px: number, weight: number, k: number): string {
   return `${weight} ${px * k}px ${CANVAS_FONT_FAMILY}`
@@ -97,53 +93,16 @@ export function hasShape(zone: CalloutZoneReady | undefined): zone is CalloutZon
   return !!zone && zoneHasShape(zone)
 }
 
-/** Où s'ancre une pastille par rapport à son point. */
-export type PillAnchor = 'above' | 'below' | 'center'
-
-export interface PillStyle {
-  k: number
-  ink: ForecastInk
-  /** Couleur du liseré (celle du joueur). */
-  border: string
-  alpha: number
-  anchor: PillAnchor
-  /** Taille du texte, en pixels d'écran. */
-  fontPx: number
-  /** Décalage vertical entre le point et la pastille, en pixels d'écran. */
-  gapPx: number
-}
-
 /**
- * drawPill pose une pastille de texte (une ou deux lignes) centrée sur `at` : voile sombre, liseré à la
- * couleur du joueur, texte sur voile. Rend la boîte posée, pour qu'un appelant s'y accroche.
+ * forecastLabel : le libellé d'un lieu de la probabilité de réapparition (puce du compte à rebours, étiquette d'apparition,
+ * étiquette de zone) tel que la planche des écrits le place — une plaque au fond de la carte, liseré à la couleur du joueur,
+ * texte centré. `gap` et `endR` sont en pixels d'écran.
  */
-export function drawPill(
-  ctx: CanvasRenderingContext2D,
+export function forecastLabel(
+  p: Pick<ForecastPaint, 'k' | 'ink'>,
   at: XY,
-  lines: readonly string[],
-  s: PillStyle,
-): { x: number; y: number; w: number; h: number } {
-  const { k } = s
-  ctx.save()
-  ctx.font = forecastFont(s.fontPx, 600, k)
-  const lineH = s.fontPx * 1.25 * k
-  const textW = Math.max(...lines.map((l) => ctx.measureText(l).width))
-  const w = textW + PILL_PAD_X_PX * 2 * k
-  const h = lineH * lines.length + PILL_PAD_Y_PX * 2 * k
-  const x = at.x - w / 2
-  const y = s.anchor === 'above' ? at.y - s.gapPx * k - h : s.anchor === 'below' ? at.y + s.gapPx * k : at.y - h / 2
-  ctx.globalAlpha = PILL_ALPHA * s.alpha
-  ctx.fillStyle = s.ink.panel
-  roundedRectPath(ctx, { x, y, w, h }, PILL_RADIUS_PX * k)
-  ctx.fill()
-  ctx.globalAlpha = s.alpha
-  ctx.strokeStyle = s.border
-  ctx.lineWidth = PILL_BORDER_PX * k
-  ctx.stroke()
-  ctx.fillStyle = s.ink.onPanel
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  lines.forEach((line, i) => ctx.fillText(line, at.x, y + PILL_PAD_Y_PX * k + lineH * (i + 0.5)))
-  ctx.restore()
-  return { x, y, w, h }
+  spec: Pick<LabelDraw, 'key' | 'anchor' | 'lines' | 'fontPx' | 'border' | 'alpha'> & { gapPx: number; endRPx: number },
+): LabelDraw {
+  const { gapPx, endRPx, ...rest } = spec
+  return { ...rest, x: at.x, y: at.y, gap: gapPx * p.k, endR: endRPx * p.k, k: p.k, ink: p.ink.plate }
 }

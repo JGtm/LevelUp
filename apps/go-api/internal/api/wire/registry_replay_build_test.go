@@ -60,10 +60,10 @@ func TestReplayMatchIdentity_RefuseLeModeNonGere(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = db.Close() })
 	for _, q := range []string{
-		`CREATE TABLE match_registry (match_id VARCHAR, map_name VARCHAR, map_id VARCHAR, is_firefight BOOLEAN)`,
+		`CREATE TABLE match_registry (match_id VARCHAR, map_name VARCHAR, map_id VARCHAR, pair_name VARCHAR, pair_id VARCHAR, is_firefight BOOLEAN)`,
 		`INSERT INTO match_registry VALUES
-			('edc5daf6-0df8-4eb0-b578-b8eb892ce184', 'Cole Protocol', 'b', TRUE),
-			('39910eb1-8c01-4e26-bc60-965cb2dcc789', 'Recharge', 'a', FALSE)`,
+			('edc5daf6-0df8-4eb0-b578-b8eb892ce184', 'Cole Protocol', 'b', 'Firefight on Cole Protocol', NULL, TRUE),
+			('39910eb1-8c01-4e26-bc60-965cb2dcc789', 'Recharge', 'a', 'Slayer on Recharge', NULL, FALSE)`,
 	} {
 		if _, err := db.Exec(q); err != nil {
 			t.Fatal(err)

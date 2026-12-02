@@ -189,6 +189,12 @@ type DeploymentCapabilities struct {
 	// réglage préalable. Défaut des clés absentes d'app_settings.json (settings.Store.WithAutoSyncDefault) ;
 	// une valeur écrite gagne toujours. Faux sur un serveur, où l'administrateur l'active.
 	AutoSyncByDefault bool
+	// PresenceWatchByDefault : le suivi de présence (`watcher_presence_enabled` : présence Xbox des joueurs suivis
+	// toutes les 10 s, puis historique des matchs toutes les 30 s tant qu'un joueur est en jeu) est ACTIF tant que
+	// l'utilisateur n'a rien écrit (settings.Store.WithPresenceWatchDefault) : sur le bureau, les matchs arrivent
+	// pendant la session au lieu d'attendre la fermeture du jeu. Une valeur écrite gagne toujours. Faux sur un
+	// serveur, où l'administrateur l'active.
+	PresenceWatchByDefault bool
 	// KeepMediaSources : l'original d'une vidéo convertie n'est jamais supprimé par l'application. Sur un
 	// poste, le dossier des captures appartient à l'utilisateur et l'explorateur y fait foi : la
 	// suppression de l'original après conversion est interdite, le réglage correspondant est masqué et
@@ -205,6 +211,10 @@ type DeploymentCapabilities struct {
 	// choisir un dossier (une seule commande IPC, limitée à la boucle locale, ADR 0045). Vraie sur le
 	// profil desktop seulement : un navigateur n'a pas ce pont, le champ reste alors un texte à saisir.
 	PickFolder bool
+	// UseGameInstall : l application peut chercher et lire l installation locale de Halo Infinite (réglage « Rejeu 3D »,
+	// fichiers 3D construits depuis le jeu). Vraie sur le profil desktop seulement : un serveur n a pas le jeu
+	// installé, et son navigateur ne peut pas le chercher.
+	UseGameInstall bool
 	// CompactPassesAtStartup : au démarrage, après les migrations et avant l'ouverture des bases partagées
 	// (le processus en est alors l'écrivain unique), le serveur compacte les passes de décodage supersédées
 	// d'une base dont la jauge dépasse migration.SeuilPassesParMatch. Vraie sur le profil desktop, qui n'a
@@ -338,6 +348,7 @@ func capabilitiesOf(cfg *AppConfig) DeploymentCapabilities {
 		ShellIntegration:       desktop,
 		ScheduledRefresh:       desktop,
 		AutoSyncByDefault:      desktop,
+		PresenceWatchByDefault: desktop,
 		ResourcePackFatal:      !desktop && cfg.Deployment != DeploymentDev,
 		ParquetBackup:          desktop,
 		ImportFromSite:         desktop,
@@ -350,6 +361,7 @@ func capabilitiesOf(cfg *AppConfig) DeploymentCapabilities {
 		RevealFilesInExplorer:  desktop,
 		TrashMediaSources:      desktop,
 		PickFolder:             desktop,
+		UseGameInstall:         desktop,
 		CompactPassesAtStartup: desktop,
 		DecoderThreads:         decoderThreadsOf(cfg.Deployment),
 		FilmCatchUp:            desktop,

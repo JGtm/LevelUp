@@ -1,0 +1,461 @@
+{
+  "note": "Scores : équipe du joueur actif en premier. « À l’horloge » = temps restant sur la limite de 12:00 ; un Assassin finit à 50 points, donc avant. Le rapport de rythme annonçait 14 actes de fin serrée marquée ; le recalcul sur ses sorties en trouve 13. Carte, arme et médaille de ces actes : absentes des sorties de l’axe rythme, non renseignées ici.",
+  "propositions": [
+    {
+      "id": "P1",
+      "titre": "Série",
+      "definition": "Au moins 2 éliminations rapprochées du joueur.",
+      "genre": "type de moment (déjà lu)",
+      "effet": "19 bon sur 20 (95 %), base 41 %",
+      "par_match": "0,5 (avec médaille Double Kill)",
+      "exemple": "M11 7:13",
+      "confiance": "solide"
+    },
+    {
+      "id": "P2",
+      "titre": "Geste d’adresse",
+      "definition": "Moment qui porte une médaille de style ou d’adresse, hors 4 médailles de réaction (Back Smack, Reversal, From the Grave, Off the Rack).",
+      "genre": "type de moment",
+      "effet": "21 bon sur 24 (88 %) ; 22 sur 31 (71 %) sans la liste écartée",
+      "par_match": "1,6",
+      "exemple": "M10 4:22",
+      "confiance": "indicatif : liste écrite après lecture des votes"
+    },
+    {
+      "id": "P3",
+      "titre": "Tir lointain",
+      "definition": "Élimination à 50 m ou plus.",
+      "genre": "type de moment (déjà lu)",
+      "effet": "8 bon sur 8",
+      "par_match": "0,4",
+      "exemple": "M27 5:27",
+      "confiance": "solide"
+    },
+    {
+      "id": "P4",
+      "titre": "Tir de précision",
+      "definition": "Élimination au sniper, ou médaille de tir précis (Snipe, No Scope, Counter-snipe, Perfect, Sharpshooter).",
+      "genre": "type de moment",
+      "effet": "11 bon sur 12 (92 %)",
+      "par_match": "0,8",
+      "exemple": "M11 1:24",
+      "confiance": "indicatif : 12 cas"
+    },
+    {
+      "id": "P5",
+      "titre": "Geste d’objectif",
+      "definition": "Moment qui porte une médaille de mode, par exemple le porteur du drapeau arrêté.",
+      "genre": "type de moment",
+      "effet": "6 bon sur 8 (75 %) ; « Interception » seule 4 sur 4",
+      "par_match": "0,4",
+      "exemple": "M24 8:07",
+      "confiance": "indicatif : 8 cas, dont 4 dans un match"
+    },
+    {
+      "id": "P6",
+      "titre": "Tir à 30 m ou plus",
+      "definition": "Même règle que P3 avec un seuil plus large.",
+      "genre": "type de moment",
+      "effet": "13 bon sur 17 (76 %)",
+      "par_match": "1,3",
+      "exemple": "M29 2:47",
+      "confiance": "indicatif"
+    },
+    {
+      "id": "P7",
+      "titre": "Fin de temps en capture du drapeau",
+      "definition": "Acte du joueur dans la dernière minute de l’horloge ou en prolongation.",
+      "genre": "type de moment",
+      "effet": "3 bon sur 3, un seul match",
+      "par_match": "0,5 sur 4 matchs sur 30",
+      "exemple": "M24 11:51",
+      "confiance": "indicatif : un seul match"
+    },
+    {
+      "id": "P8",
+      "titre": "Clutch",
+      "definition": "Dans les 30 ou 60 dernières secondes d’une partie serrée, le joueur égalise, prend l’avantage ou marque le point de la victoire.",
+      "genre": "type de moment",
+      "effet": "aucun cas parmi les votes",
+      "par_match": "0,07 (2 sur 30 matchs)",
+      "exemple": "M19 8:05",
+      "confiance": "non mesurable : à voter (liste clutch)"
+    },
+    {
+      "id": "P9",
+      "titre": "Fin serrée marquée",
+      "definition": "Dernière minute, écart de 10 % ou moins, le joueur marque.",
+      "genre": "étiquette",
+      "effet": "3 bon, 4 moyen (43 %) : ne trie pas",
+      "par_match": "0,4 (13 actes, 7 matchs)",
+      "exemple": "M11 7:20",
+      "confiance": "indicatif"
+    },
+    {
+      "id": "P10",
+      "titre": "Plafond du frag simple",
+      "definition": "Une élimination sans médaille, à moins de 30 m et sans sniper ne fait jamais un moment seule.",
+      "genre": "filtre",
+      "effet": "9 bon sur 59 (15 %)",
+      "par_match": "écarte la majorité des candidats",
+      "exemple": "M30 10:21",
+      "confiance": "solide"
+    },
+    {
+      "id": "P11",
+      "titre": "Médaille de cumul ou de réaction seule",
+      "definition": "Gunslinger, Marksman, Boxer, Killjoy, Killing Spree et réactions ne font pas un moment seules.",
+      "genre": "filtre",
+      "effet": "6 bon sur 25 (24 %)",
+      "par_match": "2,0 écartées",
+      "exemple": "M08 6:04",
+      "confiance": "indicatif"
+    },
+    {
+      "id": "P12",
+      "titre": "Écart très serré",
+      "definition": "2 points ou moins sur 50 au moment du coup.",
+      "genre": "bonus de classement",
+      "effet": "19 bon sur 34 (56 %) ; sans autre signal 5 sur 14 moments",
+      "par_match": "3",
+      "exemple": "M12 5:16",
+      "confiance": "indicatif : seuil réglé sur les votes"
+    },
+    {
+      "id": "P13",
+      "titre": "Rafale de dégâts",
+      "definition": "3 fois les dégâts d’une tranche moyenne du match, en 30 s.",
+      "genre": "bonus de classement",
+      "effet": "12 bon sur 14 (86 %), dont 10 séries",
+      "par_match": "0,8",
+      "exemple": "M11 7:13",
+      "confiance": "indicatif : redondant avec la série"
+    },
+    {
+      "id": "P14",
+      "titre": "Montée d’action",
+      "definition": "Le salon s’anime dans les 30 s d’avant.",
+      "genre": "bonus de classement faible",
+      "effet": "21 bon sur 41 (51 %)",
+      "par_match": "3",
+      "exemple": "M29 5:35",
+      "confiance": "indicatif"
+    },
+    {
+      "id": "P15",
+      "titre": "Bouclier à zéro seul",
+      "definition": "Élimination faite sans bouclier, sans autre signal.",
+      "genre": "à écarter comme signal",
+      "effet": "16 bon sur 40 (40 %) : ne sépare pas",
+      "par_match": "29 % des éliminations",
+      "exemple": "aucun",
+      "confiance": "solide"
+    }
+  ],
+  "a_rejuger": [
+    {
+      "cle": "M26-C23",
+      "match": "M26",
+      "instant": "2:55",
+      "description": "Élimination, bouclier à 18 %.",
+      "vote_actuel": "nul",
+      "pourquoi": "Suivie d’une autre élimination à 3:11 : à juger ensemble ; écart de score de 8 %, action en hausse."
+    },
+    {
+      "cle": "M26-C25",
+      "match": "M26",
+      "instant": "3:11",
+      "description": "Élimination, bouclier à 0 %.",
+      "vote_actuel": "nul",
+      "pourquoi": "3 fois les dégâts moyens en 30 s ; même instant voté « moyen » sur l’autre page."
+    },
+    {
+      "cle": "M12-C02",
+      "match": "M12",
+      "instant": "6:00",
+      "description": "Élimination, médaille « Parfait », avec le bouclier à zéro.",
+      "vote_actuel": "moyen",
+      "pourquoi": "« Parfait » est « bon » 6 fois sur 7 ; même instant voté « bon » sur l’autre page."
+    },
+    {
+      "cle": "M24-C08",
+      "match": "M24",
+      "instant": "0:57",
+      "description": "Série de 2 éliminations en 5,7 s, dont une à 39 m.",
+      "vote_actuel": "moyen",
+      "pourquoi": "Une série est « bon » 19 fois sur 20 ; même instant voté « bon » sur l’autre page."
+    },
+    {
+      "cle": "M29-C23",
+      "match": "M29",
+      "instant": "3:51",
+      "description": "Élimination à 31 m, médaille « Décisionnaire ».",
+      "vote_actuel": "moyen",
+      "pourquoi": "Tir à 30 m avec médaille de geste ; même instant voté « bon » sur l’autre page."
+    },
+    {
+      "cle": "M30-C14",
+      "match": "M30",
+      "instant": "0:51",
+      "description": "Prise de zone.",
+      "vote_actuel": "nul",
+      "pourquoi": "Plus forte montée d’action des 139 moments ; aucune élimination."
+    },
+    {
+      "cle": "M10-C08",
+      "match": "M10",
+      "instant": "0:48",
+      "description": "Médaille « Corbeau d’Odin », sans élimination.",
+      "vote_actuel": "nul",
+      "pourquoi": "Écart de score de 2 %, action en hausse ; médaille sans geste : désaccord faible."
+    },
+    {
+      "cle": "M28-C23",
+      "match": "M28",
+      "instant": "4:20",
+      "description": "Élimination, bouclier à 0 %.",
+      "vote_actuel": "nul",
+      "pourquoi": "Écart de score de 2 % ; même instant voté « moyen » sur l’autre page."
+    },
+    {
+      "cle": "M08-C14",
+      "match": "M08",
+      "instant": "2:45",
+      "description": "Élimination, bouclier à 17 %.",
+      "vote_actuel": "nul",
+      "pourquoi": "Stat de rythme moyenne ; même instant voté « moyen » sur l’autre page."
+    },
+    {
+      "cle": "M30-C126",
+      "match": "M30",
+      "instant": "8:29",
+      "description": "Zone sécurisée avec une élimination.",
+      "vote_actuel": "nul",
+      "pourquoi": "Même instant voté « bon » sur l’autre page ; stats de combat moyennes."
+    },
+    {
+      "cle": "M08-C03",
+      "match": "M08",
+      "instant": "6:04",
+      "description": "Élimination, médaille « Rodage ».",
+      "vote_actuel": "moyen",
+      "pourquoi": "Médaille rare pour le joueur (2,8 % de ses matchs), mais de réaction : désaccord faible."
+    },
+    {
+      "cle": "M09-C03",
+      "match": "M09",
+      "instant": "9:13",
+      "description": "Élimination à moins de 1 m, score 47-49, dernière action du match.",
+      "vote_actuel": "bon",
+      "pourquoi": "Aucun signal de geste ; même instant voté « moyen » sur l’autre page ; match perdu 48-50."
+    },
+    {
+      "cle": "M28-C04",
+      "match": "M28",
+      "instant": "5:30",
+      "description": "Élimination à 22 m.",
+      "vote_actuel": "bon",
+      "pourquoi": "Aucune médaille, ni distance, ni série ; seul l’écart de score est serré (4 %)."
+    },
+    {
+      "cle": "M26-C03",
+      "match": "M26",
+      "instant": "7:39",
+      "description": "Élimination à 15 m.",
+      "vote_actuel": "bon",
+      "pourquoi": "Aucun signal ; même instant voté « moyen » sur l’autre page."
+    },
+    {
+      "cle": "M12-C12",
+      "match": "M12",
+      "instant": "1:37",
+      "description": "Élimination avec un équipement actif, médaille « Killjoy ».",
+      "vote_actuel": "bon",
+      "pourquoi": "Médaille de cumul, dégâts ordinaires ; même instant voté « moyen » sur l’autre page."
+    },
+    {
+      "cle": "M12-C54",
+      "match": "M12",
+      "instant": "5:16",
+      "description": "Élimination avec un équipement actif, à moins de 1 m.",
+      "vote_actuel": "bon",
+      "pourquoi": "Seul signal : écart de score de 4 % ; action en baisse."
+    },
+    {
+      "cle": "M08-C49",
+      "match": "M08",
+      "instant": "8:08",
+      "description": "Série de 2 éliminations en 4 s, dernier point du vainqueur, 3 médailles.",
+      "vote_actuel": "bon",
+      "pourquoi": "Partie déjà jouée (49-26) : la série est forte, l’enjeu est nul."
+    },
+    {
+      "cle": "M30-C97",
+      "match": "M30",
+      "instant": "6:37",
+      "description": "Série de 2 éliminations en 0,2 s, médaille « Double Kill ».",
+      "vote_actuel": "bon",
+      "pourquoi": "Série forte, mais écart de score de 29 % et action en baisse."
+    },
+    {
+      "cle": "M11-C01",
+      "match": "M11",
+      "instant": "7:13",
+      "description": "Série de 2 éliminations en 2 s à 40 s de la fin, score 43-39.",
+      "vote_actuel": "bon",
+      "pourquoi": "Le rythme la classe bas, la fin serrée la retrouve : clutch probable, à confirmer."
+    },
+    {
+      "cle": "M25-C02",
+      "match": "M25",
+      "instant": "5:06",
+      "description": "Élimination à 55 m.",
+      "vote_actuel": "bon",
+      "pourquoi": "Peu de dégâts en 30 s, ce qui est normal pour un tir unique : la distance confirme le vote."
+    },
+    {
+      "cle": "M08-C01",
+      "match": "M08",
+      "instant": "4:56",
+      "description": "Élimination à 76 m.",
+      "vote_actuel": "bon",
+      "pourquoi": "Stats de combat basses, distance très forte : la distance confirme le vote."
+    },
+    {
+      "cle": "M26-C01",
+      "match": "M26",
+      "instant": "0:14",
+      "description": "Élimination à 45 m, avec le bouclier à zéro.",
+      "vote_actuel": "bon",
+      "pourquoi": "Stats de combat basses, distance forte : la distance confirme le vote."
+    },
+    {
+      "cle": "M24-C107",
+      "match": "M24",
+      "instant": "12:32",
+      "description": "Retour de drapeau en prolongation, sans élimination.",
+      "vote_actuel": "bon",
+      "pourquoi": "Stats de combat aveugles sur un acte d’objectif ; partie à 1-1."
+    },
+    {
+      "cle": "M24-C03",
+      "match": "M24",
+      "instant": "11:51",
+      "description": "Élimination du porteur du drapeau en fin de temps réglementaire, médaille « Interception ».",
+      "vote_actuel": "bon",
+      "pourquoi": "Stats de combat basses ; le geste d’objectif confirme le vote."
+    },
+    {
+      "cle": "M11-C03",
+      "match": "M11",
+      "instant": "6:30",
+      "description": "Élimination, 1 contre 3 à proximité.",
+      "vote_actuel": "moyen",
+      "pourquoi": "Voté deux fois, deux avis : « bon » sur l’autre page ; écart de score de 6 %. Non cité par les rapports."
+    },
+    {
+      "cle": "M24-C01",
+      "match": "M24",
+      "instant": "9:35",
+      "description": "Élimination, médaille « Boxeur », avec le bouclier à zéro.",
+      "vote_actuel": "moyen",
+      "pourquoi": "Voté deux fois, deux avis : « bon » sur l’autre page ; médaille de cumul. Non cité par les rapports."
+    },
+    {
+      "cle": "M25-C01",
+      "match": "M25",
+      "instant": "8:47",
+      "description": "Élimination, dernier point du vainqueur, médaille « À table », bouclier à zéro.",
+      "vote_actuel": "moyen",
+      "pourquoi": "Voté deux fois, deux avis : « bon » sur l’autre page ; partie déjà jouée (49-20). Non cité par les rapports."
+    },
+    {
+      "cle": "M25-C03",
+      "match": "M25",
+      "instant": "8:04",
+      "description": "Élimination ; l’autre page y lit la médaille « Killing Spree ».",
+      "vote_actuel": "moyen",
+      "pourquoi": "Voté deux fois, deux avis : « bon » sur l’autre page ; médaille de série sans mort. Non cité par les rapports."
+    }
+  ],
+  "clutch_a_voter": [
+    {
+      "cle": "M19-K2",
+      "match": "M19",
+      "instant": "8:05",
+      "description": "Assassin, victoire 50-49. Score 48-49, 3:54 à l’horloge, fin du match 19 s plus tard. Une élimination du joueur égalise à 49-49. Sur les 30 s d’avant : +3 pour son équipe, +3 pour l’adversaire. Clutch strict."
+    },
+    {
+      "cle": "M20-K1",
+      "match": "M20",
+      "instant": "13:19",
+      "description": "Capture du drapeau, victoire 2-1. Score 1-1, en prolongation depuis 12:00. Le joueur capture le drapeau : 2-1, fin du match. Il venait de faire 2 éliminations dans les 30 s d’avant. Clutch strict."
+    },
+    {
+      "cle": "M19-K1",
+      "match": "M19",
+      "instant": "7:51",
+      "description": "Assassin, victoire 50-49. Score 46-49, 4:08 à l’horloge, fin du match 33 s plus tard. Une élimination du joueur fait 47-49. Sur les 30 s d’avant : +1 pour son équipe, +6 pour l’adversaire."
+    },
+    {
+      "cle": "M28-K1",
+      "match": "M28",
+      "instant": "8:45",
+      "description": "Assassin, victoire 50-44. Score 44-43, 3:14 à l’horloge, fin du match 31 s plus tard. Une élimination du joueur fait 45-43. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire. Instant déjà voté « moyen »."
+    },
+    {
+      "cle": "M09-K2",
+      "match": "M09",
+      "instant": "9:17",
+      "description": "Assassin, défaite 48-50. Score 47-49, 2:42 à l’horloge. Une élimination du joueur fait 48 ; au même instant l’adversaire marque son 50e point : fin du match. Instant déjà voté (« bon » et « moyen »)."
+    },
+    {
+      "cle": "M09-K1",
+      "match": "M09",
+      "instant": "8:24",
+      "description": "Assassin, défaite 48-50. Score 42-46, 3:35 à l’horloge, fin du match 53 s plus tard. Une élimination du joueur fait 43-46. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire. Instant déjà voté « moyen »."
+    },
+    {
+      "cle": "M11-K1",
+      "match": "M11",
+      "instant": "7:18",
+      "description": "Assassin, victoire 50-46. Score 43-39, 4:41 à l’horloge, fin du match 42 s plus tard. Une élimination du joueur fait 44-39. Sur les 30 s d’avant : +2 pour son équipe, 0 pour l’adversaire. Instant déjà voté « bon » (série de 7:13 à 7:24)."
+    },
+    {
+      "cle": "M11-K2",
+      "match": "M11",
+      "instant": "7:20",
+      "description": "Assassin, victoire 50-46. Score 44-40, 4:39 à l’horloge, fin du match 40 s plus tard. Deuxième élimination du joueur en 2 s : 45-40. Instant déjà voté « bon » (série de 7:13 à 7:24)."
+    },
+    {
+      "cle": "M14-K1",
+      "match": "M14",
+      "instant": "7:50",
+      "description": "Assassin, victoire 50-42. Score 45-42, 4:09 à l’horloge, fin du match 26 s plus tard. Une élimination du joueur fait 46-42. Sur les 30 s d’avant : +4 pour son équipe, +1 pour l’adversaire."
+    },
+    {
+      "cle": "M14-K2",
+      "match": "M14",
+      "instant": "8:06",
+      "description": "Assassin, victoire 50-42. Score 47-42, 3:53 à l’horloge, fin du match 10 s plus tard. Une élimination du joueur fait 48-42. Sur les 30 s d’avant : +4 pour son équipe, +1 pour l’adversaire."
+    },
+    {
+      "cle": "M01-K1",
+      "match": "M01",
+      "instant": "7:38",
+      "description": "Assassin, défaite 49-50. Score 40-44, 4:20 à l’horloge, fin du match 57 s plus tard. Une élimination du joueur fait 41-44, sa troisième en 30 s. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire."
+    },
+    {
+      "cle": "M01-K2",
+      "match": "M01",
+      "instant": "7:50",
+      "description": "Assassin, défaite 49-50. Score 42-45, 4:09 à l’horloge, fin du match 45 s plus tard. Une élimination du joueur fait 43-45. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire."
+    },
+    {
+      "cle": "M01-K3",
+      "match": "M01",
+      "instant": "7:56",
+      "description": "Assassin, défaite 49-50. Score 43-45, 4:03 à l’horloge, fin du match 40 s plus tard. Une élimination du joueur fait 44-45, sa quatrième en 30 s. Sur les 30 s d’avant : +3 pour son équipe, +2 pour l’adversaire."
+    }
+  ]
+}

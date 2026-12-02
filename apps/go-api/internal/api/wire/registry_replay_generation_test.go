@@ -3,12 +3,14 @@ package wire
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/platform/auth"
 	"levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/platform/duckdb/sharedprovider"
 	"levelup/go-api/internal/port"
 )
 
@@ -127,5 +129,40 @@ func TestReplayGeneration_RevalidationResoutLeProfilDeLaDemande(t *testing.T) {
 	}
 	if len(resolved) != 1 || resolved[0] != "UnPseudo" {
 		t.Fatalf("slug résolu = %v, attendu celui de la demande", resolved)
+	}
+}
+
+type fakeAnalysisProbesWire struct {
+	out map[string]domain.AnalysisProbe
+	err error
+}
+
+func (f fakeAnalysisProbesWire) LoadAnalysisProbes(context.Context, []string) (map[string]domain.AnalysisProbe, error) {
+	return f.out, f.err
+}
+
+// Une lecture de l'indicateur « film absent » qui échoue se dit « lecture de l'indicateur ... », garde sa cause
+// (errors.Is : une base occupée reste reconnaissable) et ne rend jamais un film absent.
+func TestReadFilmAbsent_EchecDeLecture_LibelleEtCause(t *testing.T) {
+	occupee := sharedprovider.ErrSwapTimeout
+	absent, err := readFilmAbsent(context.Background(), fakeAnalysisProbesWire{err: occupee}, "m1")
+	if err == nil || !errors.Is(err, occupee) {
+		t.Fatalf("err = %v, attendu une erreur qui enveloppe la cause", err)
+	}
+	if !strings.HasPrefix(err.Error(), "lecture de l'indicateur de film absent du match: ") {
+		t.Errorf("libellé = %q", err.Error())
+	}
+	if absent {
+		t.Error("une lecture ratée ne doit jamais rendre un film absent")
+	}
+}
+
+func TestReadFilmAbsent_LitLIndicateurDuMatch(t *testing.T) {
+	probes := fakeAnalysisProbesWire{out: map[string]domain.AnalysisProbe{"m1": {FilmAbsent: true}, "m2": {}}}
+	for id, want := range map[string]bool{"m1": true, "m2": false, "inconnu": false} {
+		got, err := readFilmAbsent(context.Background(), probes, id)
+		if err != nil || got != want {
+			t.Errorf("readFilmAbsent(%q) = %v, %v ; attendu %v, nil", id, got, err, want)
+		}
 	}
 }

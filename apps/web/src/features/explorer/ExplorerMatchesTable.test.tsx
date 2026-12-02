@@ -619,3 +619,34 @@ describe('ExplorerMatchesTable — pastille « Prolongation » (colonne Dominanc
     expect(screen.getByText('Remontada')).toBeInTheDocument()
   })
 })
+
+// Repère « rejeu 3D » dans la MÊME colonne « Rejeu » : une pastille « 3D » à côté de l'icône, pas de colonne neuve.
+describe('ExplorerMatchesTable — repère « rejeu 3D » dans la colonne « Rejeu »', () => {
+  const NOM_3D = 'Ouvrir le rejeu en 3D de ce match'
+
+  it('has_replay et has_replay_3d : l’icône porte la pastille 3D, dans la même cellule', () => {
+    const { container } = renderWithProviders(
+      <ExplorerMatchesTable rows={[makeRow(1, { has_replay: true, has_replay_3d: true })]} playerSlug="me" />,
+    )
+    const lien = screen.getByRole('link', { name: NOM_3D })
+    expect(lien.querySelector('[data-replay-3d-badge]')).not.toBeNull()
+    expect(container.querySelectorAll('[data-replay-3d-badge]')).toHaveLength(1)
+    expect(container.querySelectorAll('a[href*="/replay"]')).toHaveLength(1)
+  })
+
+  it('has_replay sans has_replay_3d : l’icône 2D seule', () => {
+    const { container } = renderWithProviders(
+      <ExplorerMatchesTable rows={[makeRow(1, { has_replay: true })]} playerSlug="me" />,
+    )
+    expect(screen.getByRole('link', { name: 'Ouvrir le rejeu 2D du match' })).toBeInTheDocument()
+    expect(container.querySelector('[data-replay-3d-badge]')).toBeNull()
+  })
+
+  it('has_replay_3d sans has_replay : rien (la 3D s’ajoute à un rejeu 2D)', () => {
+    const { container } = renderWithProviders(
+      <ExplorerMatchesTable rows={[makeRow(1, { has_replay_3d: true })]} playerSlug="me" />,
+    )
+    expect(container.querySelector('[data-replay-3d-badge]')).toBeNull()
+    expect(screen.queryByRole('link', { name: NOM_3D })).not.toBeInTheDocument()
+  })
+})

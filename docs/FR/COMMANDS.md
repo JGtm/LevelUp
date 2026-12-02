@@ -356,6 +356,17 @@ go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit
 go run ./cmd/levelup backfill-kickoff --dry-run [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
 go run ./cmd/levelup backfill-kickoff [--lot N] [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
 
+# 4 ter-bis. Durées écrêtées : les matchs dont la durée du registre est plus courte que le jeu (dernier
+#    temps fort plus de 60 s après la durée, OU rejeu rangé plus long que la durée de plus de 30 s).
+#    --liste imprime cette liste mesurée SANS aucun appel à l'API. Sinon les matchs sont relus auprès de
+#    l'API Halo (jetons de --gamertag, magasin de jetons, aucune re-capture) et leur durée, leur heure de
+#    fin et le temps de jeu des joueurs sont réécrits par le persisteur unique du coup d'envoi ; un match
+#    dont la durée relue reste plus courte que le jeu est refusé et laissé tel quel. Un second passage
+#    n'écrit rien. --dry-run relit et résout sans écrire (base en lecture seule). Sans lui : SERVEUR
+#    ARRÊTÉ. Les matchs écrits sont suivis de la ligne qui rejoue leur Mainmise.
+go run ./cmd/levelup backfill-durations --liste [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
+go run ./cmd/levelup backfill-durations --gamertag X [--dry-run] [--match ID,ID] [--rps N] [--db CHEMIN] [--replays-dir DOSSIER]
+
 # 4 quater. Zones nommées (callouts) des cartes Forge jouées qui n'en ont pas -> le catalogue
 #    GÉNÉRÉ reference/generated/map_callouts.json (ignoré par git ; le map_callouts.json
 #    versionné n'est jamais écrit). La variante (.mvar) de chaque carte est lue au cache
@@ -578,6 +589,53 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # reprend un dé
   pas de cache de film). Le compteur `killsource_films_non_archives` compte les
   films non écrits.
 - Pour mesurer le gain sur son poste : `du -sh data/cache/film_chunks` avant et après `film recompress`.
+
+### Fichiers du rejeu 3D (déplacement — `levelup replay3d move`)
+
+La scène 3D range ses fichiers (cartes, matchs, bibliothèques d'armes et d'armures) dans un seul dossier :
+`replay_3d.dossier`, ou `<données>/cache/replay3d` par défaut. Deux serveurs (l'application installée et
+`make desktop-dev`) peuvent partager un même dossier. Changer le réglage ne déplace rien ; `replay3d move` est le
+geste qui déplace le dossier, ou qui rejoint un dossier existant. **À lancer soi-même, serveur arrêté** : rien ne le
+lance tout seul.
+
+```bash
+go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d            # copie vers un dossier absent ou vide, puis enregistre le réglage, puis retire l'origine
+go run ./cmd/levelup replay3d move --default                           # ramène le dossier sous <données>/cache/replay3d
+go run ./cmd/levelup replay3d move --adopt D:\LevelUp\replay3d         # rejoint un dossier 3D existant sans copier (second serveur)
+go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d --resume   # reprend un déplacement interrompu
+```
+
+- **Scène fermée partout.** Une scène tient un verrou de présence dans le dossier qu'elle utilise (`.verrous/`) ; la
+  commande refuse si l'un est tenu, dans ce serveur ou dans un autre, sur l'origine ou sur la cible. Fermer d'abord
+  l'application ou le serveur qui utilise le dossier. `--adopt` ne contrôle que l'origine (le dossier que ce serveur
+  quitte) : le dossier commun peut être ouvert par l'autre serveur pendant qu'on l'adopte, puisque rien n'y est écrit
+  (les verrous de construction et l'éviction partagée protègent ce cas).
+- **Cible absente ou vide** (un dossier `.verrous/` résiduel est ignoré) ; une cible dans l'origine, qui la contient,
+  ou dans le dossier d'état du serveur est refusée. `--adopt` exige un dossier existant reconnu comme dossier 3D (un
+  tampon `levelup-format.json` lisible, ou l'un des dossiers de la scène comme `maps/` ou `matches/`).
+- **Copie vérifiée.** Chaque entrée de la racine du dossier est renommée d'un seul geste quand les deux dossiers
+  sont sur le même volume, sinon copiée fichier par fichier (nom temporaire, fsync, contrôle de la taille, date de
+  modification conservée). Aucun lien n'est suivi : un lien dans l'arbre refuse le déplacement avant toute écriture.
+  Avant l'écriture du réglage, chaque fichier de l'origine doit être à la cible à la même taille, et la cible porter
+  le même nombre de fichiers.
+- **Ordre et reprise.** Un marqueur dans la cible (`.deplacement-3d-en-cours`, qui porte l'origine) dure de la
+  première écriture au retrait de l'origine. Le réglage s'écrit en dernier, puis l'origine est retirée, puis le
+  marqueur. Après une interruption, relancer la même commande avec `--resume` : les fichiers déjà là sont sautés ; si
+  le réglage était déjà écrit, seul le retrait de l'origine s'achève. Sans marqueur, `--resume` ne change rien et la
+  cible est contrôlée comme d'habitude.
+- **Non copiés.** Le dossier `.verrous/` (la scène le recrée) et les anciens `levelup-queue.json` /
+  `levelup-index.json` que d'anciennes versions rangeaient à la racine : la file et l'index sont ceux d'un serveur et
+  vivent dans son dossier d'état (`<données>/replay3d-state/`), jamais dans le dossier 3D. La commande liste ces
+  fichiers ; ils restent à l'origine.
+- **Voyagent avec le dossier.** `levelup-format.json` (le tampon de format) et `levelup-opened/` (un fichier vide par
+  carte, daté de sa dernière ouverture par l'un ou l'autre serveur : l'éviction partagée y classe les cartes et
+  épargne toute carte ouverte depuis moins de 15 minutes) sont des entrées ordinaires du dossier, déplacées avec lui.
+- **Ménage des verrous.** `.verrous/` porte aussi un fichier de verrou de construction par carte, match et
+  bibliothèque. Un serveur en marche supprime, à chaque passe d'éviction du plafond, les fichiers de verrou que plus
+  aucune carte, aucun match ni aucune bibliothèque n'appelle et que personne ne tient ; rien à faire à la main.
+- **Après un déplacement,** tout autre serveur qui utilisait l'ancien dossier doit rejoindre le nouveau par
+  `--adopt` ; le dossier enregistré sert au démarrage suivant.
+- `--adopt` n'écrit que le réglage : rien n'est copié, rien n'est retiré, l'ancien dossier reste tel quel.
 
 ### Artefacts de rejeu (compression)
 
@@ -1650,6 +1708,7 @@ un binaire serveur absent.
 powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-SigningKey <fichier> [-SigningPassword <mdp>]] [-OutDir <dossier>]
 powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> -FfmpegDir <dossier> [-ArchiveDir <dossier>] [-Version <X.Y.Z>]
 powershell -File apps/desktop/scripts/e2e-install.ps1 -Installer <LevelUp_X.Y.Z_x64-setup.exe> [-EngineInstaller <LevelUp_X.Y.Z_x64-engine-setup.exe>]
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-PlaySec 15] [-ShotEverySec 3] [-OutDir <dossier>] [-App <levelup-desktop.exe>] [-StrictNetwork]
 bash apps/desktop/scripts/check-version.sh <X.Y.Z> [<serveur.exe> [<empreinte du paquet>]]
 cd apps/go-api && go run ./cmd/resources-manifest -dir <dossier du paquet> [-version <X.Y.Z>] [-zip <archive.zip>]
 ```
@@ -1681,6 +1740,43 @@ cd apps/go-api && go run ./cmd/resources-manifest -dir <dossier du paquet> [-ver
   clé a un mot de passe, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` ; sans la clé le job échoue avant de compiler), joue le
   test de bout en bout, puis publie l'installeur moteur, le paquet (`levelup-resources-<empreinte>.zip`) avec sa signature et `latest.json` (le fichier que lit l'updater : il
   désigne l'installeur moteur et porte un bloc `resources` avec l'empreinte, l'URL, la somme SHA-256, la taille et la signature du paquet) dans la publication unique `updates`. La page de la version porte l'installeur complet et les serveurs. Un push sur `release/**` compile l'installeur sans signature et ne joue que le test de bout en bout.
+
+#### Essai de la vue 3D (`smoke-3d.ps1`)
+
+Deux pannes du rejeu 3D n'ont été vues que sur un écran. Cet essai ouvre un vrai rejeu en 3D dans la fenêtre de l'application de bureau et échoue si la scène ne
+se charge pas. À jouer **avant de remettre un installeur de test**, application **fermée** (le script refuse de partir si `levelup-desktop` ou
+`levelup-server` tourne, zone de notification comprise).
+
+```powershell
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <match>
+```
+
+- Il lance l'application installée (`-App`, défaut `%LOCALAPPDATA%/Programs/LevelUp/levelup-desktop.exe`) avec le port de débogage de WebView2 ouvert (`-Port`,
+  défaut 9333 ; posé pour ce seul processus, le shell appelant n'est pas modifié), puis `smoke-3d.mjs` (Node 22 ou plus, sans dépendance) ouvre
+  `/<Lang>/t/<Title>/players/<joueur>/matches/<match>/replay?view=3d` et suit l'attribut `data-it3d-scene-load` de la racine du document jusqu'à
+  `ready`, `error*` ou `-TimeoutSec`. Le rapport donne le temps de chaque phase de chargement, les exceptions avec leur pile, les avertissements et le verdict.
+- **Il regarde le rejeu tourner avant tout verdict.** Une fois `ready`, il clique sur le bouton de lecture du lecteur comme le ferait l'utilisateur (clic de souris CDP sur le bouton
+  trouvé par son nom accessible, `Lecture` / `Play` ; pas de clic si la lecture automatique l'a déjà lancée), à la vitesse courante, pendant `-PlaySec` secondes (défaut 15 ; 0 saute
+  cette étape). Il capture la fenêtre (`Page.captureScreenshot`, PNG) au départ puis toutes les `-ShotEverySec` secondes (défaut 3) dans `-OutDir` (défaut : un dossier daté sous
+  `%TEMP%/levelup-smoke-3d/`), en `t00.png`, `t03.png`, ... ; le dossier est affiché à la fin. Avant chaque capture, la scène (le plus grand `canvas`) est ramenée à l'écran par défilement et vérifiée entièrement dans
+  la fenêtre (nouveau défilement sinon), car le clic sur Lecture fait défiler la page. L'horloge du lecteur (`0:03 / 7:44`) est lue en continu.
+- **Il contrôle les données de la scène**, une fois `ready`, depuis la page (un `fetch` par CDP : la session y est). `GET /api/v1/scene3d/api/matches/<match>/spartans` doit rendre au
+  moins un joueur (un `players: []` vide donne des armures et des armes grises : le roster manque au match enregistré). Par joueur (`status: "armor"|"default"`, `reason` facultative) :
+  `armor` est bon ; `reason: bot` est ignorée, de même que `unknown_player` avec un xuid vide ou non numérique (un bot vu comme `bid(...)`) ; `private` et `no_armor` sont des **avertissements**
+  (le joueur masque son apparence ou n'en a pas) ; tout le reste échoue (`api_error`, `no_token`, `capability_missing`, `unknown_player` avec un vrai xuid, raison inconnue).
+  Les joueurs sont listés par les 4 derniers chiffres de leur xuid seulement (l'identifiant complet n'arrive jamais dans la sortie) avec la raison. Les lignes `console.info` de la scène
+  `3D replay: weapon map (<id>): N materials painted, M fallbacks` sont aussi relevées : un `M > 0` n'est qu'un **avertissement**, listé.
+- **Il contrôle la boîte de la scène** (`[data-testid="scene3d-mount"]`) : dès `ready` il en mesure la taille environ toutes les 200 ms pendant 3 s avant le clic de lecture, puis une fois à chaque capture, et échoue si elle change plus d'une fois (le « rebond », tolérance d'1 px) ou si elle n'est pas en 16:9 à 2 % près (une boîte plus basse que le 16:9 qui remplit la largeur offerte n'est qu'un avertissement) ; le rapport a une section `Boite de la scene`.
+- Il **échoue** si l'état final n'est pas `ready` (erreur, blocage, délai), si le contrôle des données de la scène échoue, si l'horloge du rejeu n'avance pas (moins d'une seconde de rejeu sur toute la lecture, ou immobile pendant
+  les 6 dernières secondes avant la fin du film) ou si l'image de la scène est figée (la zone de la scène est identique à l'octet près sur toutes les captures), si une exception
+  (`Runtime.exceptionThrown`) ou un `console.error` est survenu (au chargement ou à la lecture), ou si l'application ne s'arrête pas proprement. Les réponses HTTP à 400 ou plus et les échecs réseau sont de simples **avertissements** (connus : polices du HUD absentes) ;
+  `-StrictNetwork` les rend bloquants.
+- Arrêt propre : dans tous les cas, le processus de la coquille `levelup-desktop` est arrêté (fermer la fenêtre ne ferait que la cacher), le serveur s'arrête sur la fin de son
+  entrée standard ; le script l'attend (60 s) puis exige une nouvelle ligne `arrêt: terminé` avec `clean=true` dans les journaux du serveur sous `<données>/logs` et aucun fichier `*.wal`
+  sous `<données>/titles`. Le dossier de données est `LEVELUP_DATA_DIR` s'il est posé, sinon `%LOCALAPPDATA%/LevelUp` : c'est le vrai (le rejeu doit y exister), le script
+  n'y écrit rien lui-même. Code de sortie 0 ou 1.
+- La partie pure de la sonde (classement des messages, verdict, temps par phase) se teste sans l'application :
+  `node --test apps/desktop/scripts/smoke-3d.test.mjs`.
 
 ---
 
@@ -1757,6 +1853,43 @@ Une brique n'a ni base de données ni donnée de LevelUp : ses tests ne lisent q
 Un test du film qui exige les données versionnées du dépôt hôte en prend la racine dans
 `DECODEUR_FILM_RACINE_DONNEES` (une copie de travail de LevelUp) et se saute sans elle ; une valeur qui ne mène nulle
 part fait échouer le test.
+
+#### Mettre à jour la scène 3D (ADR 0051)
+
+La scène du rejeu 3D vient du fork public `JGtm/installation-08` (module
+`github.com/llampwall/infinite-theater-3d`), en deux moitiés qui doivent venir du MÊME commit du fork : le
+module Go (`apps/go-api/go.mod`, compilé seulement avec l'étiquette de build `scene3d`) et le paquet web
+(`@jgtm/infinite-theater-3d-scene`, une archive installée par son adresse). `<court>` désigne les 8
+premiers caractères du commit du fork à prendre, sur sa branche `integration/levelup`.
+
+1. **Sur le fork.** `go test ./theater -run TestContract -count=1` ; puis, dans `web/`,
+   `npm run test:run -- src/embed` et `npm run build:embed` (sortie dans `web/dist-embed/`). Emballer un
+   dossier `package/` qui contient `scene3d.js`, `scene3d.css`, `scene3d.d.ts` (les types, un seul fichier sans
+   import, que désigne le champ `types` du `package.json`), `assets/basis_transcoder.js`,
+   `assets/basis_transcoder.wasm`, `README.md`, `LICENSE` et un `package.json` dont `version` vaut
+   `0.0.0-integration.<court>` et dont `sourceCommit` est le commit complet, par `tar czf
+   infinite-theater-3d-scene-0.0.0-integration.<court>.tgz package`. Publier une pré-version GitHub
+   `scene-<court>` sur `JGtm/installation-08` avec ce fichier en pièce jointe, puis lire l'empreinte de
+   l'archive : `sha512-` suivi de `openssl dgst -sha512 -binary <fichier> | openssl base64 -A`.
+2. **Dans LevelUp.** Dans `apps/go-api` : obtenir la pseudo-version par
+   `GOWORK=off go list -m github.com/JGtm/installation-08@<court>`, l'écrire dans le `require` de
+   `github.com/llampwall/infinite-theater-3d` ET dans son `replace` (même valeur), puis `make tidy`. Dans
+   `apps/web` : pointer `@jgtm/infinite-theater-3d-scene` de `package.json` vers la nouvelle pièce jointe et
+   lancer `npm install` ; l'`integrity` écrite dans `package-lock.json` doit être celle lue à l'étape 1. Tant
+   que les deux moitiés ne désignent pas le même commit,
+   `npx vitest run src/features/match-replay/scene3d/sceneFreshness.test.ts` reste rouge.
+3. **Quand LevelUp monte le décodeur de film ou une autre brique**, jouer d'ABORD le test de contrat du fork
+   contre la nouvelle version, dans une copie jetable du fork (`go get github.com/JGtm/<brique>@vX.Y.Z` puis
+   `go test ./theater -run TestContract -count=1`). Un échec revient au mainteneur avant la montée.
+4. **Gates.** Depuis `apps/go-api` : `go build ./cmd/server` et `go build -tags=scene3d ./cmd/server`
+   (`go list -deps ./cmd/server | grep -c infinite-theater-3d` vaut 0 sans l'étiquette), puis
+   `go test -tags=scene3d ./internal/scene3d/... ./internal/service/replay3d/...`, `make go-api-test` et
+   `make go-api-lint`. Depuis `apps/web` : `npx tsc -b` (le compilateur vérifie l'adaptation que fait LevelUp des
+   entrées de la scène contre les types que livre le paquet) et `npx vitest run src/features/match-replay`. Puis une ligne de
+   vérification à l'écran (`verifs`) nommée « scène après montée ».
+5. **Quand le contributeur fusionne la façade** dans son dépôt (ADR 0051) : retirer le `replace`, exiger la
+   version étiquetée du contributeur, rejouer les étapes 2 et 4. S'il ne fusionne pas, le fork reste la source
+   et le crédit est conservé.
 
 #### Corpus du tag de build `gamefiles` (cartes **et** catalogues commis)
 

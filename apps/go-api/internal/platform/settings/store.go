@@ -26,6 +26,9 @@ type AppSettings struct {
 	domain.DesktopSettings
 	// DataSettings : sauvegarde et plafond mémoire de l'application de bureau (lot L22).
 	domain.DataSettings
+	// Replay3D : réglage « Rejeu 3D » de l'application de bureau ; règles dans replay_3d.go.
+	Replay3D domain.Replay3DSettings `json:"replay_3d"`
+
 	Lang                 string `json:"lang"`
 	DiscordLang          string `json:"discord_lang"`
 	UserTimezone         string `json:"user_timezone"`
@@ -186,6 +189,7 @@ func (s *Store) Load() (*AppSettings, error) {
 	applyAbsentDefaults(cfg, raw, s.absent)
 	enforceFilmArchiveInvariant(cfg)
 	normalizeData(cfg)
+	normalizeReplay3D(cfg)
 	return cfg, nil
 }
 
@@ -492,6 +496,7 @@ func Apply(cfg *AppSettings, req *domain.UpdateSettingsRequest) {
 	applyFilmArchive(cfg, &req.FilmArchiveUpdate)
 	applyDesktop(cfg, &req.DesktopUpdate)
 	applyData(cfg, &req.DataUpdate)
+	applyReplay3D(cfg, req.Replay3D)
 }
 
 // ToResponse convertit AppSettings en SettingsResponse (sans discord_webhook_url).

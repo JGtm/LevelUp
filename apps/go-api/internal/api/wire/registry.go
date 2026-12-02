@@ -54,6 +54,7 @@ import (
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/scheduler"
 	"levelup/go-api/internal/service"
+	"levelup/go-api/internal/service/replay3d"
 	sync_pkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/replayartifacts"
 	"levelup/go-api/pkg/duckdbbackup"
@@ -130,6 +131,7 @@ type ServiceRegistry struct {
 	publicReadTokenSrc   pooledTokenSource                    // A1 : source de token SAIN du pool pour les LECTURES PUBLIQUES de tiers (Explorer) ; nil → pas de fallback pool (comportement historique)
 	drainTokenRefused    atomic.Bool                          // épisode de refus du jeton de lecture publique en cours (haloTokensForDrain) : l'avertissement part à l'entrée de l'épisode, pas à chaque prise
 	sessionStore         *session_platform.Store              // magasin des sessions HTTP du routeur (purge périodique : cmd/server)
+	replay3D             *replay3d.Service                    // scène du rejeu 3D (replay3d.go) ; nil → aucune scène, jamais ouverte
 	jobStore             *jobs_platform.Store                 // nil → transcoding HLS désactivé (médias servis via remux WebM live)
 	autoSyncScheduler    *scheduler.AutoSyncScheduler         // dashboard monitoring : snapshot scheduler agrégé dans l'overview (nil → section indisponible)
 	healthScheduler      *scheduler.HealthScheduler           // dashboard monitoring : dernier audit data health + action run (nil → section indisponible)
@@ -565,7 +567,9 @@ func (r *ServiceRegistry) newMatchViewRepo(pdb *duckdb.PlayerDB) *duckdb.MatchVi
 		// Statistiques d Assaut reconstruites du film (match_bomb_stats_latest) : gatees par
 		// la capability film.bomb_stats — absente pour Halo 5, qui n a pas de decodeur de
 		// film. Jamais slug==.
-		WithBombStats(r.capabilitiesForPDB(pdb).Has(games.CapFilmBombStats))
+		WithBombStats(r.capabilitiesForPDB(pdb).Has(games.CapFilmBombStats)).
+		// Grande image de la carte (map_hero_url) : capability map.derived_images, jamais slug==.
+		WithMapDerivedImages(r.capabilitiesForPDB(pdb).Has(games.CapMapDerivedImages))
 }
 
 // playlistLabelConfigFor construit la config d'affichage title-aware du libellé

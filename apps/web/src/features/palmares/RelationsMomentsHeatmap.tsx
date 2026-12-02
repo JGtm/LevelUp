@@ -15,11 +15,13 @@
  * La barre de dégradé est partie avec la migration : chaque case porte son nombre, et
  * l'infobulle nomme la relation, le créneau et le compte.
  */
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 
 import { Heatmap2DChart, type HeatmapCellPoint } from '@/components/charts/Heatmap2DChart'
 import type { ChartSeries } from '@/components/charts/ChartCard'
 import { escapeHtml, getEChartsThemeColors } from '@/components/charts/_utils'
+
+import type { DayMomentLayout } from './relationsHeatmapView'
 
 /** Cellule générique : bucket = index de tranche horaire OU de jour de semaine. */
 export interface HeatmapBucketCell {
@@ -50,6 +52,11 @@ interface Props {
   emptyMessage: string
   tooltipText: HeatmapTooltipText
   height?: number
+  /**
+   * Mise en page « Par jour et moment » : en-têtes de jours au-dessus des colonnes, libellé
+   * court de moment sous chacune. Absent = grille à colonnes simples (heure, jour).
+   */
+  dayMoment?: DayMomentLayout
 }
 
 // Cap d'affichage : au plus MAX_HEATMAP_ROWS relations (les plus actives) sur
@@ -64,6 +71,16 @@ const MAX_HEATMAP_ROWS = 12
 // ((320 - 80) / 12). Le liseré des cases reste celui, partagé, de heatmap2DOption.
 const CHROME_HEIGHT_PX = 80
 const ROW_HEIGHT_PX = 32
+
+// Découpage « Par jour et moment » : 34 colonnes (28 moments + 6 séparateurs). Marges du tracé
+// FIXÉES ici (et non laissées au wrapper) parce que l'en-tête de jours est un élément DOM qui
+// doit se caler sur elles au pixel ; sous COLUMN_MIN_PX par colonne, la grille défile
+// horizontalement au lieu d'écraser les libellés.
+const DAY_MOMENT_GRID_LEFT_PX = 116
+const DAY_MOMENT_GRID_RIGHT_PX = 24
+const DAY_MOMENT_COLUMN_MIN_PX = 32
+// Marge intérieure de la carte du graphe (ChartCard : p-3), que l'en-tête doit reprendre.
+const CHART_CARD_PADDING_PX = 12
 
 /**
  * formatHeatmapTooltip — contenu du tooltip d'une cellule, en trois lignes
@@ -136,6 +153,36 @@ export function buildBucketPoints(
   return points
 }
 
+/**
+ * DayMomentHeader — en-têtes de jours, posés au-dessus des colonnes d'un découpage « Par jour
+ * et moment ». Chaque colonne de la grille a la même largeur : un jour de quatre moments vaut
+ * 4fr, un séparateur 1fr, calés sur les marges fixes du tracé.
+ */
+function DayMomentHeader({ layout }: { layout: DayMomentLayout }) {
+  const style: CSSProperties = {
+    display: 'grid',
+    gridTemplateColumns: layout.groups.map((g) => `minmax(0, ${g.span}fr)`).join(' '),
+    marginLeft: CHART_CARD_PADDING_PX + DAY_MOMENT_GRID_LEFT_PX,
+    marginRight: CHART_CARD_PADDING_PX + DAY_MOMENT_GRID_RIGHT_PX,
+  }
+  return (
+    <div style={style} data-testid="palmares-heatmap-day-headers">
+      {layout.groups.map((g, i) => (
+        <div
+          key={i}
+          className={
+            g.label
+              ? 'border-b border-border pb-1 text-center text-xs font-medium text-foreground'
+              : ''
+          }
+        >
+          {g.label}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function RelationsMomentsHeatmap({
   cells,
   bucketLabels,
@@ -143,6 +190,7 @@ export function RelationsMomentsHeatmap({
   emptyMessage,
   tooltipText,
   height,
+  dayMoment,
 }: Props) {
   const points = useMemo(() => buildBucketPoints(cells, bucketLabels), [cells, bucketLabels])
   // Rangées effectivement tracées (relations retenues, cap MAX_HEATMAP_ROWS inclus).
@@ -168,9 +216,27 @@ export function RelationsMomentsHeatmap({
   // case vient du thème, jamais du défaut gris d'ECharts, qui y disparaît.
   const cellLabelColor = getEChartsThemeColors().text
 
-  return (
+  const columnLabels = dayMoment?.columnLabels
+  const dayMomentTuning = useMemo(
+    () =>
+      columnLabels
+        ? {
+            // Toutes les colonnes écrivent leur moment : l'intervalle automatique en sauterait.
+            xLabelInterval: 0,
+            xLabelFormatter: (_category: string, index: number) => columnLabels[index] ?? '',
+          }
+        : undefined,
+    [columnLabels],
+  )
+  const dayMomentGrid = useMemo(
+    () => ({ left: DAY_MOMENT_GRID_LEFT_PX, right: DAY_MOMENT_GRID_RIGHT_PX }),
+    [],
+  )
+
+  const chart = (
     <Heatmap2DChart
       title={title}
+      frameless={dayMoment != null}
       series={series}
       emptyMessage={emptyMessage}
       height={height ?? CHROME_HEIGHT_PX + Math.max(rowCount, 1) * ROW_HEIGHT_PX}
@@ -184,6 +250,29 @@ export function RelationsMomentsHeatmap({
       yAxisInverse
       axisNames={{ x: bucketTypeLabel, y: playerLabel }}
       emptyCells="hidden"
+      axisTuning={dayMomentTuning}
+      gridOverride={dayMoment ? dayMomentGrid : undefined}
     />
+  )
+  if (!dayMoment) return chart
+
+  // La carte (bordure, fond) passe au conteneur : l'en-tête de jours et le tracé partagent
+  // la même largeur, donc les mêmes colonnes.
+  const minWidth =
+    DAY_MOMENT_GRID_LEFT_PX +
+    DAY_MOMENT_GRID_RIGHT_PX +
+    2 * CHART_CARD_PADDING_PX +
+    bucketLabels.length * DAY_MOMENT_COLUMN_MIN_PX
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+      <div style={{ minWidth }}>
+        {points.length > 0 && (
+          <div className="pt-3">
+            <DayMomentHeader layout={dayMoment} />
+          </div>
+        )}
+        {chart}
+      </div>
+    </div>
   )
 }

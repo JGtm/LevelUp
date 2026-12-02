@@ -1,27 +1,40 @@
 /// <reference types="node" />
 // @vitest-environment node
 /**
- * Garde-rail — LES TROIS VUES 2D DÉCIDENT DU CALQUE DES MURS PAR LE MÊME PRÉDICAT.
+ * Garde-rail — CHAQUE FOND DE CARTE NE GARDE QUE CE QUI LUI EST PROPRE.
  *
- * Le rejeu, la Tactique et « Occupation du terrain » retirent le plan des murs quand le fond posé est
- * l'image plan, qui le porte déjà. Trois copies de `variante !== 'plan'` auraient divergé :
- * `isWallPlanDrawn` (`mapBackgroundVariant.ts`) est la seule définition, et chaque vue l'appelle.
+ * Le fond Plan porte ses murs dans son image, le fond Relief ses traits du relief, le fond Rendu rien de plus :
+ * aucune des trois vues 2D (rejeu, Tactique, « Occupation du terrain ») ne trace de plan des murs vectoriel
+ * par-dessus un fond. Ce garde-rail interdit le retour du calque, de son prédicat, de son réglage et de ses modules.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const SRC = resolve(__dirname, '../..')
 const VUES = [
   'features/match-replay/ui/ReplayCanvas.tsx',
+  'features/match-replay/layers/replayCompose.ts',
+  'features/match-replay/layers/useReplayStaticLayers.ts',
   'features/tactical/TacticalPlanCard.tsx',
+  'features/tactical/planPaint.ts',
   'features/match-view/MatchPositionsHeatmap.tsx',
+  'features/match-view/_positionsPaint.ts',
+  'lib/replay/mapBackgroundVariant.ts',
+]
+const MODULES_RETIRES = [
+  'lib/replay/wallPlan.ts',
+  'lib/replay/wallPlanPaint.ts',
+  'features/match-replay/layers/wallPlanLayer.ts',
 ]
 
-describe('garde-rail : le calque des murs en mode plan', () => {
-  it.each(VUES)('%s décide par isWallPlanDrawn', (vue) => {
+describe('garde-rail : aucun plan des murs vectoriel par-dessus un fond de carte', () => {
+  it.each(VUES)('%s ne trace ni ne décide aucun plan des murs', (vue) => {
     const source = readFileSync(resolve(SRC, vue), 'utf8')
-    expect(source).toMatch(/isWallPlanDrawn\(/)
-    expect(source).not.toMatch(/showWallPlan/)
+    expect(source).not.toMatch(/WallPlan|wallPlan|plan-murs/)
+  })
+
+  it.each(MODULES_RETIRES)('%s n’existe plus', (module) => {
+    expect(existsSync(resolve(SRC, module))).toBe(false)
   })
 })

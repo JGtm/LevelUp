@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 import { visualizer } from 'rollup-plugin-visualizer'
 import path from 'path'
+import { scene3dTranscoder } from './vite.scene3d.ts'
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8000'
 
@@ -20,6 +21,8 @@ export default defineConfig(({ mode }) => ({
     }),
     react(),
     tailwindcss(),
+    // Transcodeur de la scène 3D, à côté de son morceau (voir vite.scene3d.ts)
+    scene3dTranscoder(),
     // Analyse du bundle : ANALYZE=true vite build → ouvre dist/stats.html
     ...(mode === 'analyze' ? [visualizer({ open: true, filename: 'dist/stats.html', gzipSize: true, brotliSize: true })] : []),
   ],

@@ -19,11 +19,11 @@ import { drawExplosion, EXPLOSION_MS } from './explosionFx'
 import type { FocusFilter } from '../model/focusFilter'
 import type { FxInk } from './fxInk'
 import { drawOffscreenChevron } from './offscreenChevron'
-import { drawOccupantName, drawOccupantOffscreenLabel, namedOccupant, type OccupantLabel } from './occupantTitles'
+import { namedOccupant, queueOccupantOffscreenLabel, queueOccupantName, queueVehicleLabel, type OccupantLabel } from './occupantTitles'
 import { project, viewScale, type PlacementView } from './placementShapes'
 import { aimLengthScale, drawAimSector } from './replayAimCone'
 import { drawRotatedSprite } from './replayDraw'
-import { drawNameLabel } from './replayLabels'
+import { writingsOf } from './writingBoard'
 import type { XY } from '../../../lib/replay/replayLogic'
 import type { ReplayVehicleTrackReady } from '../../../lib/replay/replayNormalize'
 import { edgeMarkFor, OFFSCREEN_MARGIN_PX, type EdgeMark } from '../model/edgeClamp'
@@ -200,9 +200,6 @@ export interface VehicleStyle {
   antagonists?: OccupantLabel['antagonists'] // titres d'antagoniste devant le nom d'un occupant (`occupantTitles.ts`) ; absent = aucun
 }
 
-/** Écart entre deux noms empilés, en pixels d'écran (police partagée avec `replayLabels.ts`). */
-const VEHICLE_NAME_LINE_STEP_PX = 10
-
 /**
  * drawUnknownVehicleMarker — LE CHÂSSIS NON RÉSOLU : un petit losange neutre, JAMAIS le sprite
  * d'un véhicule voisin (décision de cadrage). Même vocabulaire que les socles (`weaponPadsLayer
@@ -284,12 +281,12 @@ function drawVehicleOccupantNames(
   for (const ride of rides) {
     const name = occupantName(ride, frame, style)
     if (!name) continue
-    // JAMAIS `labelStroke` EN REPLI (correction du 2026-09-02) : `drawNameLabel` CERNE les
+    // JAMAIS `labelStroke` EN REPLI (correction du 2026-09-02) : le nom est CERNÉ des
     // lettres avec cette même encre — un nom rempli à la couleur de son propre contour est un
     // pâté illisible, c'est-à-dire un nom perdu. L'encre du « aucun camp connu » est faite pour
     // ça, et c'est déjà celle du véhicule sans occupant résolu.
     const color = vehicleRideColor(ride, frame, style) ?? style.neutralInk
-    drawOccupantName(ctx, c, baseEdgePx + VEHICLE_NAME_LINE_STEP_PX * line * k, { ...ride, name }, { color, k, labelStroke: style.labelStroke, frame, antagonists: style.antagonists })
+    queueOccupantName(ctx, c, baseEdgePx, { ...ride, name, line }, { color, k, labelStroke: style.labelStroke, frame, antagonists: style.antagonists })
     line++
   }
 }
@@ -341,7 +338,7 @@ function drawVehicleOffscreenSignal(
   const text = vehicleOffscreenText(rides, time.frame, style, mark.distanceM)
   if (text) {
     const owner = namedOccupant(rides, (r) => occupantName(r, time.frame, style))
-    drawOccupantOffscreenLabel(ctx, mark, text, owner, { color, k: time.k, labelStroke: style.labelStroke, frame: time.frame, antagonists: style.antagonists })
+    queueOccupantOffscreenLabel(ctx, mark, text, owner, { color, k: time.k, labelStroke: style.labelStroke, frame: time.frame, antagonists: style.antagonists })
   }
 }
 
@@ -600,6 +597,7 @@ export function drawVehiclesLayer(
           // Sinon : image ou manifeste pas encore chargés — rien ne remplace le sprite (même
           // contrat que les vignettes de socle), le nom garde le repli de plancher ci-dessus.
         }
+        if (!mark) writingsOf(ctx).markPawn({ slot: null, x: c.x, y: c.y, edge: edgePx }) // zone interdite aux écrits, comme un pion
         // LE JOUEUR EMBARQUÉ HORS CADRE (lot 4.4) REMPLACE LES NOMS EMPILÉS PAR LA FLÈCHE,
         // JAMAIS LES DEUX : les noms empilés ne disent que « qui », la flèche dit « qui, dans
         // quelle direction, à quelle distance » — ajouter les deux au même point serait un
@@ -617,8 +615,7 @@ export function drawVehiclesLayer(
           // (`vehicleLabels[famille].en`/`.fr`), jamais d'un littéral de ce calque.
           const nom = style.labelOfFamily(track.family)
           if (nom) {
-            drawNameLabel(ctx, c, nom, { k: time.k, labelStroke: style.labelStroke },
-              style.neutralInk, edgePx)
+            queueVehicleLabel(ctx, c, edgePx, { text: nom, key: `vl${track.slot}`, color: style.neutralInk, k: time.k, labelStroke: style.labelStroke })
           }
         }
       }

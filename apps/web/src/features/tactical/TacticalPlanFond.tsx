@@ -12,6 +12,9 @@
  * l'`<img>` tant qu'il est prêt (l'`<img>` reste monté, invisible) ; pendant sa lecture et s'il échoue (repli sur le
  * plan, sans rien dire), l'`<img>` est le fond. La toile du relief a le même calage que l'image.
  *
+ * LE PLAN PRÉCÉDENT RESTE POSÉ, ATTÉNUÉ, pendant qu'un fond ou un étage se prépare (`enAttente`) : jamais un cadre vide, jamais le fond
+ * non modulé un instant. La mention « Mise à jour… » est un enfant (`IndicateurDeLecture`).
+ *
  * LE FOND ET LE CALQUE PARTAGENT LE MÊME CADRE MONDE (celui du calage) : la boîte prend son
  * rapport (`boiteDuPlan`), donc l'image n'y est ni rognée ni déformée. Sans carte (`mapId` vide),
  * la boîte garde le rapport par défaut, sans image.
@@ -21,6 +24,7 @@ import type { ReactNode, RefObject } from 'react'
 import type { ReliefSurface } from '@/lib/replay/useReliefView'
 
 import { boiteDuPlan, type CadrageDuFond } from './plan.logic'
+import { ESTOMPE } from './tacticalLecture.logic'
 import { TacticalPlanSurface } from './TacticalPlanSurface'
 import { useTacticalFondVariante } from './useTacticalFondVariante'
 
@@ -37,12 +41,15 @@ export interface TacticalPlanFondProps {
   cadrage: CadrageDuFond
   /** L'image du relief (`TacticalRelief.surface`) qui prend la place du fond de base ; absente = le fond de base. */
   surface?: ReliefSurface | null
+  /** Un fond ou un étage se prépare : le fond précédent reste posé et s'atténue. */
+  enAttente?: boolean
   children?: ReactNode
 }
 
-export function TacticalPlanFond({ playerSlug, mapId, aspect, hauteurMax, cadrage, cadreRef, surface = null, children }: TacticalPlanFondProps) {
+export function TacticalPlanFond({ playerSlug, mapId, aspect, hauteurMax, cadrage, cadreRef, surface = null, enAttente = false, children }: TacticalPlanFondProps) {
   // L'image plan se superpose exactement au rendu (même calage, mêmes dimensions) : seul l'`<img>` change.
   const { url: fond } = useTacticalFondVariante(playerSlug, mapId)
+  const attenue = enAttente ? ` transition-opacity ${ESTOMPE}` : ' transition-opacity'
   return (
     <div
       ref={cadreRef}
@@ -52,8 +59,8 @@ export function TacticalPlanFond({ playerSlug, mapId, aspect, hauteurMax, cadrag
     >
       {/* `cadrage` porte la rotation de la carte (`transform`) : l'image tourne autour de son centre. */}
       {/* Sous la toile du relief l'image reste montée (même nœud, pas de clignotement) mais invisible : le relief la REMPLACE, il ne s'y superpose pas. */}
-      {fond && <img src={fond} alt="" aria-hidden className="absolute max-w-none" style={surface ? { ...cadrage, visibility: 'hidden' } : cadrage} />}
-      {surface && <TacticalPlanSurface surface={surface} cadrage={cadrage} />}
+      {fond && <img src={fond} alt="" aria-hidden className={`absolute max-w-none${attenue}`} style={surface ? { ...cadrage, visibility: 'hidden' } : cadrage} />}
+      {surface && <TacticalPlanSurface surface={surface} cadrage={cadrage} attenue={attenue} />}
       {children}
     </div>
   )

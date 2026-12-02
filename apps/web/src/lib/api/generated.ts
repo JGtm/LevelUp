@@ -1073,6 +1073,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/maps/{title_id}/{map_id}/hero": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur) */
+        get: operations["getMapHeroAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assets/maps/{title_id}/{map_id}/image": {
         parameters: {
             query?: never;
@@ -1082,6 +1099,23 @@ export interface paths {
         };
         /** Sert l'image d'une carte */
         get: operations["getMapAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/maps/{title_id}/{map_id}/thumb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur) */
+        get: operations["getMapThumbAsset"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4034,6 +4068,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profiles/{player_slug}/titles/{slug}/history-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set the history depth followed for a title */
+        patch: operations["setTitleHistoryLimit"];
+        trace?: never;
+    };
     "/profiles/{player_slug}/titles/{slug}/sync": {
         parameters: {
             query?: never;
@@ -4253,6 +4304,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/replay-3d": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 3D replay setting: game installation, size cap and folder of the 3D files (desktop app) */
+        get: operations["getReplay3D"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/sessions/recalculate": {
         parameters: {
             query?: never;
@@ -4285,6 +4353,9 @@ export interface paths {
          *     Onboarding multi-titre : appeler une fois par titre choisi, avec son
          *     title_slug et son initial_max_matches. title_slug du body prime sur le
          *     titre du contexte (header X-LevelUp-Title).
+         *     history_limit (facultatif) : profondeur d'historique du couple, validée comme
+         *     PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+         *     n'est créé) et rangée avec le profil, avant la première synchronisation.
          */
         post: operations["postSetupPlayers"];
         delete?: never;
@@ -5809,6 +5880,8 @@ export interface components {
             can_use_compact_chrome: boolean;
             /** @description Relais d'alertes Discord. */
             can_use_discord: boolean;
+            /** @description Recherche et lecture de l'installation locale de Halo Infinite (réglage « Rejeu 3D »), au bureau seulement. */
+            can_use_game_install: boolean;
             /** @description Groupes (accès mutuel entre comptes). */
             can_use_groups: boolean;
             /** @description Codes d'invitation entre comptes et groupes. */
@@ -5819,6 +5892,8 @@ export interface components {
             /** @description Sauvegarde restic des bases. */
             can_use_restic: boolean;
             can_view_media: boolean;
+            /** @description Rejeu 3D offert : application de bureau, réglage « Rejeu 3D » actif, scène ouverte et titre courant qui sait le fabriquer. Branche le commutateur 2D / 3D, le repère et le filtre « Avec rejeu 3D » des listes. */
+            can_view_replay_3d: boolean;
             /** @description Détection du jeu en cours (mode jeu : cuisson et tâches lourdes suspendues pendant la partie, synchronisation à sa fermeture). */
             can_watch_game_process: boolean;
             /**
@@ -7585,7 +7660,7 @@ export interface components {
             /** @enum {string} */
             ranked_context?: "" | "ranked" | "unranked";
             /** @enum {string} */
-            replay_scope?: "" | "with" | "without";
+            replay_scope?: "" | "with" | "without" | "with_3d";
             skill_tiers?: string[] | null;
             sort_dir?: string;
             sort_field?: string;
@@ -7622,12 +7697,14 @@ export interface components {
             /** @description Un coéquipier était un bot. Exposé sur les best_matches de la carrière (les LOSS avec bot sont exclus côté backend). */
             had_bot_teammate?: boolean;
             has_replay?: boolean;
+            has_replay_3d?: boolean;
             is_overtime?: boolean;
             is_with_friends: boolean;
             /** Format: double */
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
@@ -8455,6 +8532,20 @@ export interface components {
             /** Format: int64 */
             count: number;
             value: string;
+        };
+        HistoryLimit: {
+            /**
+             * @description all : tout l'historique ; since : depuis une date ; last : les N derniers matchs.
+             * @enum {string}
+             */
+            kind: "all" | "since" | "last";
+            /**
+             * Format: int64
+             * @description Nombre de matchs les plus récents, pour kind=last.
+             */
+            matches?: number;
+            /** @description Date de début (AAAA-MM-JJ, UTC), pour kind=since. */
+            since?: string;
         };
         HistoryPass: {
             /**
@@ -9662,7 +9753,7 @@ export interface components {
             /** @enum {string} */
             ranked_context?: "" | "ranked" | "unranked";
             /** @enum {string} */
-            replay_scope?: "" | "with" | "without";
+            replay_scope?: "" | "with" | "without" | "with_3d";
             skill_tiers?: string[] | null;
             sort_dir?: string;
             sort_field?: string;
@@ -9702,6 +9793,7 @@ export interface components {
             enemy_mmr: number | null;
             experience_type_label?: string;
             has_replay?: boolean;
+            has_replay_3d?: boolean;
             is_excluded: boolean;
             is_overtime?: boolean;
             is_with_friends: boolean;
@@ -9709,6 +9801,7 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
@@ -10327,6 +10420,7 @@ export interface components {
             /** Format: int64 */
             gameplay_duration_seconds?: number;
             had_bot_teammate: boolean;
+            has_replay_3d?: boolean;
             is_excluded: boolean;
             is_favorite: boolean;
             is_overtime?: boolean;
@@ -10335,6 +10429,7 @@ export interface components {
             lead_changes?: number;
             /** Format: double */
             lead_share?: number;
+            map_hero_url?: string;
             map_id?: string;
             map_image_url?: string;
             map_ui: string;
@@ -10353,6 +10448,11 @@ export interface components {
             performance_color_token?: string;
             performance_display: string;
             playlist_label: string;
+            /**
+             * Format: double
+             * @description Portée du radar du mode joué, en mètres ; absente si elle n'est pas connue.
+             */
+            radar_range_m?: number;
             replay_available: boolean;
             score_kind?: string;
             score_label?: string;
@@ -11013,15 +11113,27 @@ export interface components {
             /** Format: double */
             flag_carrier_seconds?: number;
             /** Format: int64 */
+            flag_carriers_killed?: number;
+            /** Format: int64 */
+            flag_returners_killed?: number;
+            /** Format: int64 */
             flag_returns?: number;
             /** Format: int64 */
             flag_steals?: number;
             /** Format: double */
             skull_carrier_seconds?: number;
             /** Format: int64 */
+            skull_carriers_killed?: number;
+            /** Format: int64 */
             skull_grabs?: number;
             /** Format: int64 */
+            vip_assists?: number;
+            /** Format: int64 */
             zone_captures?: number;
+            /** Format: int64 */
+            zone_defensive_kills?: number;
+            /** Format: int64 */
+            zone_offensive_kills?: number;
             /** Format: double */
             zone_seconds?: number;
             /** Format: int64 */
@@ -11046,6 +11158,27 @@ export interface components {
         ObjectiveEventPlayerDTO: {
             role: string;
             xuid: string;
+        };
+        ObjectiveKillsPeriodPoint: {
+            /** Format: int64 */
+            kills: number;
+            /** Format: int64 */
+            matches: number;
+            /** Format: int64 */
+            measured_matches: number;
+            /** Format: double */
+            per_match?: number;
+            /** @description Premier jour de la période (AAAA-MM-JJ). */
+            start_date: string;
+        };
+        ObjectiveKillsSeries: {
+            /**
+             * @description Largeur d'une période : jour, semaine ISO ou mois.
+             * @enum {string}
+             */
+            granularity: "day" | "week" | "month";
+            /** @description Une période par élément, du plus ancien au plus récent. */
+            points: components["schemas"]["ObjectiveKillsPeriodPoint"][] | null;
         };
         ObjectiveMarkerDTO: {
             role: string;
@@ -11947,6 +12080,16 @@ export interface components {
             hour: number;
             xuid: string;
         };
+        RelationHeatmapDayMomentCell: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            day_of_week: number;
+            gamertag: string;
+            /** Format: int64 */
+            moment: number;
+            xuid: string;
+        };
         RelationHeatmapDowCell: {
             /** Format: int64 */
             count: number;
@@ -12017,6 +12160,7 @@ export interface components {
         };
         RelationsMomentsResponse: {
             heatmap: components["schemas"]["RelationHeatmapCell"][] | null;
+            heatmap_day_moment: components["schemas"]["RelationHeatmapDayMomentCell"][] | null;
             heatmap_dow: components["schemas"]["RelationHeatmapDowCell"][] | null;
             rivalries: components["schemas"]["RelationRivalry"][] | null;
             /** Format: int64 */
@@ -12055,6 +12199,30 @@ export interface components {
             /** Format: int64 */
             withoutPlayer: number;
         };
+        Replay3DStatus: {
+            /** @description Dossier deploy de l'installation de Halo Infinite (chemin absolu) ; vide tant qu'aucune n'est choisie. */
+            deploy: string;
+            /** @description Dossier des fichiers 3D (chemin absolu). Vide = emplacement par défaut. */
+            dossier: string;
+            /** @description Emplacement des fichiers 3D quand le réglage est vide. */
+            dossier_defaut: string;
+            /**
+             * @description État du rejeu 3D : question pas encore posée, refusée, ou activée.
+             * @enum {string}
+             */
+            etat: "non_demande" | "refuse" | "actif";
+            /** @description Vrai quand le dossier du jeu enregistré existe et contient les cartes de Halo Infinite. */
+            jeu_trouve: boolean;
+            /** @description Prépare d'elle-même la 3D des autres matchs des 30 derniers jours d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut. */
+            meme_carte_auto: boolean;
+            /**
+             * Format: int64
+             * @description Plafond du cache des fichiers 3D, en octets (20 Go par défaut, 1 Go au minimum).
+             */
+            plafond_cache: number;
+            /** @description Vrai quand la scène 3D est compilée dans ce serveur. */
+            scene_compilee: boolean;
+        };
         ReplayBuildEnqueueResponse: {
             created: boolean;
             job: components["schemas"]["BuildQueueJob"];
@@ -12076,6 +12244,9 @@ export interface components {
             chatter?: components["schemas"]["Chatter"][] | null;
             coverage?: components["schemas"]["Coverage"];
             damage?: components["schemas"]["Damage"][] | null;
+            deadReads?: {
+                [key: string]: number[] | null;
+            };
             /** Format: int64 */
             durationMs?: number;
             eliminations?: components["schemas"]["Elimination"][] | null;
@@ -12725,6 +12896,7 @@ export interface components {
             /** Format: int64 */
             lobby_size?: number;
             map_name?: string;
+            map_thumb_url?: string;
             match_id: string;
             mode_ui?: string;
             /** Format: double */
@@ -13463,6 +13635,7 @@ export interface components {
             matches_measured: number;
             /** Format: int64 */
             matches_total: number;
+            objective_kills?: components["schemas"]["SquadFormesObjectiveKills"][] | null;
             squad?: components["schemas"]["SessionUsageSquadPlayer"][] | null;
             unavailable_reason?: string;
         };
@@ -13488,6 +13661,24 @@ export interface components {
             key: string;
             optional?: boolean;
             role: string;
+        };
+        SquadFormesObjectiveKills: {
+            /** Format: int64 */
+            kills: number;
+            matches: components["schemas"]["SquadFormesObjectiveKillsMatch"][] | null;
+            /** Format: int64 */
+            measured_matches: number;
+            /** Format: double */
+            per_match?: number;
+            totals: components["schemas"]["ObjectiveAggregate"];
+            xuid: string;
+        };
+        SquadFormesObjectiveKillsMatch: {
+            /** Format: int64 */
+            kills: number;
+            match_id: string;
+            mode_label?: string;
+            start_time?: string;
         };
         SquadFormesObjectivePlayer: {
             /** Format: int64 */
@@ -13633,8 +13824,10 @@ export interface components {
             /** Format: int64 */
             gameplay_duration_seconds?: number;
             has_replay?: boolean;
+            has_replay_3d?: boolean;
             /** Format: int64 */
             kills: number;
+            map_thumb_url?: string;
             map_ui: string;
             match_id: string;
             mode_ui?: string;
@@ -15037,6 +15230,7 @@ export interface components {
             lives_near_teammate?: components["schemas"]["TimeseriesLivesNearTeammate"];
             map_breakdown: components["schemas"]["MapBreakdownRow"][] | null;
             match_rows: components["schemas"]["TimeseriesMatchRow"][] | null;
+            objective_kills_over_time?: components["schemas"]["ObjectiveKillsSeries"];
             objective_stats?: components["schemas"]["ObjectiveAggregate"];
             outcomes_over_time: components["schemas"]["OutcomesPeriodPoint"][] | null;
             player_emblem_url?: string;
@@ -15079,11 +15273,20 @@ export interface components {
             /** Format: int64 */
             warn_count: number;
         };
+        TitleHistoryLimitOutputBody: {
+            gamertag: string;
+            limit: components["schemas"]["HistoryLimit"];
+            title_slug: string;
+        };
         TitleHistoryStatus: {
             /** @description Des films du titre restent à analyser (source des frags, rejeux) : tant que c'est vrai, l'historique n'est pas affiché comme complet. */
             films_pending: boolean;
             /** @description Dernière passe de synchronisation connue du joueur sur ce titre, conservée d'un redémarrage du serveur à l'autre ; absente si aucune n'est enregistrée. */
             last_pass?: components["schemas"]["HistoryPass"];
+            /** @description Profondeur d'historique choisie par le joueur sur ce titre ; « all » sans choix. */
+            limit: components["schemas"]["HistoryLimit"];
+            /** @description Libellé de la limite, dans la langue de la requête (« Tout l'historique », « Depuis le … », « Les N derniers matchs »). */
+            limit_label: string;
             /**
              * Format: int64
              * @description Matchs du joueur enregistrés dans la base partagée du titre.
@@ -18333,6 +18536,58 @@ export interface operations {
             };
         };
     };
+    getMapHeroAsset: {
+        parameters: {
+            query: {
+                /** @description Version de la carte (UUID). */
+                v: string;
+            };
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version absente ou mal formée */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte ou version inconnue, ou aucune grande image publiée */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMapAsset: {
         parameters: {
             query?: never;
@@ -18347,6 +18602,48 @@ export interface operations {
         responses: {
             /** @description Binary image */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMapThumbAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte inconnue ou aucune image disponible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20436,6 +20733,7 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["DbBusy"];
             /** @description Error */
             default: {
                 headers: {
@@ -24354,6 +24652,42 @@ export interface operations {
             };
         };
     };
+    setTitleHistoryLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoryLimit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleHistoryLimitOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     setTitleSync: {
         parameters: {
             query?: never;
@@ -24772,6 +25106,35 @@ export interface operations {
             };
         };
     };
+    getReplay3D: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Replay3DStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     postSettingsSessionsRecalculate: {
         parameters: {
             query?: never;
@@ -24812,6 +25175,7 @@ export interface operations {
             content: {
                 "application/json": {
                     gamertag: string;
+                    history_limit?: components["schemas"]["HistoryLimit"];
                     /** @description Nb de matchs à synchroniser à l'onboarding (0 = défaut) */
                     initial_max_matches?: number;
                     /** @description xbox | azure_manual */

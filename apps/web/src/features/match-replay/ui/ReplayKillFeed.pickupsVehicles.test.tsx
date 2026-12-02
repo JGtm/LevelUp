@@ -21,7 +21,7 @@ import { eventFeedEntry, type PickupNature } from '../model/feedEventLines'
 import { FEED_GLYPH_PATH, PICKUP_NATURE_GLYPH } from '../model/feedGlyphs'
 import { weaponIconsOf, type WeaponIconsByKey } from '../model/killSourceIcons'
 import { buildFeedEntries, type ReplayFeedEntry } from '../model/killFeedLogic'
-import { FEED_FILTER_KEY } from '../settings/replayPreferences'
+import { resetFeedCategories } from '../test/feedCategoriesFixtures'
 import { testReplayDoc } from '../test/testDoc'
 import { ReplayKillFeed } from './ReplayKillFeed'
 
@@ -111,21 +111,23 @@ function renderFeed(opts: {
   )
 }
 
+/** Isole une catégorie du fil : le menu s'ouvre s'il ne l'est pas, « Aucune » décoche tout, puis la case voulue. */
 function choose(name: string | RegExp) {
-  fireEvent.click(screen.getByRole('button', { name: /Filtrer le fil|Filter the feed/ }))
-  fireEvent.click(screen.getByRole('menuitemradio', { name }))
+  const menu = screen.queryByRole('menu') ?? (fireEvent.click(screen.getByRole('button', { name: /Catégories du fil|Feed categories/ })), screen.getByRole('menu'))
+  fireEvent.click(within(menu).getByRole('menuitem', { name: /^(Aucune|None)$/ }))
+  fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name }))
 }
 
 function menuCount(name: RegExp) {
-  fireEvent.click(screen.getByRole('button', { name: /Filtrer le fil|Filter the feed/ }))
-  const item = within(screen.getByRole('menu')).getByRole('menuitemradio', { name })
+  fireEvent.click(screen.getByRole('button', { name: /Catégories du fil|Feed categories/ }))
+  const item = within(screen.getByRole('menu')).getByRole('menuitemcheckbox', { name })
   const count = Number(item.textContent?.match(/\d+$/)?.[0])
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
   return count
 }
 
-beforeEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
-afterEach(() => window.localStorage.removeItem(FEED_FILTER_KEY))
+beforeEach(resetFeedCategories)
+afterEach(resetFeedCategories)
 
 describe('armes ramassées au sol dans « Armes et bonus »', () => {
   it('une arme spéciale ramassée au sol : « a ramassé : » au nom du ramasseur, FR', () => {

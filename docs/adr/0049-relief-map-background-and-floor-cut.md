@@ -198,7 +198,7 @@ on 2026-11-22 (568 files; 114 backgrounds, each with its `.json` sidecar):
 ## Amendments to ADR 0048
 
 - **D-3 (the wall plan).** There are three backgrounds, not two: Plan, Rendu, Relief. The wall plan vector is drawn over the Rendu
-  AND the Relief (the Relief image does not carry the walls), independently of the relief lines; over the Plan it is not drawn.
+  AND the Relief (the Relief image does not carry the walls), independently of the relief lines; over the Plan it is not drawn. Superseded by the amendment of 2026-11-29 to ADR 0048: the vector is drawn over no background.
 - **D-4 (orientation).** The "Terrain occupation" view has a background control of its own (Plan, Rendu, Relief); it no longer only
   reads the replay's choice. The orientation and its rules are unchanged.
 - **D-5 (a map without a mesh).** Live Fire is no longer one: its mesh is in the shared module (D-10). The maps without a mesh are

@@ -22,9 +22,9 @@
  *  - UNE LIGNE, UNE SEULE, ET SANS RETOUR : ce qui déborde est tronqué, jamais renvoyé à la ligne
  *    (cf. `model/feedRow.ts`). Aucun compteur total dans le titre.
  *
- * LE MENU DE FILTRE. Le titre est un menu (`ReplayFeedFilterMenu`). Deux états vides distincts, en
- * bloc pointillé : « Rien à cet instant » (le filtre a des lignes plus loin dans le match) et
- * « Aucune entrée pour ce match » (il n'en a aucune).
+ * LE MENU DES CATÉGORIES. Le titre est un menu de cases à cocher (`ReplayFeedFilterMenu`). Trois états vides distincts, en
+ * bloc pointillé : « Rien à cet instant » (les catégories cochées ont des lignes plus loin dans le match), « Aucune entrée
+ * pour ce match » (elles n'en ont aucune) et « Aucune catégorie cochée » (le fil est vide par choix).
  */
 import { useEffect, useMemo, useRef } from 'react'
 
@@ -117,9 +117,10 @@ export function ReplayKillFeed({
   const inkOf = useMemo<InkOf>(() => (xuid) => teamTokenCssVar(allegiance.ofXuid(xuid)), [allegiance])
   const teams = useTeamCascades(scoreboard ?? undefined, allegiance, locale)
   const gridShape = useFeedGridShape(entries, xuidMeta, zoneOf)
-  const { lines, options, filter, chooseFilter, matchHasNone, selectedKey, select } = useFeedView({
+  const feed = useFeedView({
     entries, nowMs, doc, locale, allegiance, weaponIcons, playbackStore, hiddenPlayers,
   })
+  const { lines, matchHasNone, noneChecked, selectedKey, select } = feed
 
   // POSITION DE LECTURE (règle du POC) : on ne colle en tête que si le lecteur y était.
   const listRef = useRef<HTMLUListElement>(null)
@@ -133,7 +134,10 @@ export function ReplayKillFeed({
   return (
     // Le titre est un bandeau HUD neutre, déclencheur du menu de filtre (sa liste sort du cadre par un portail).
     <div className="flex h-full min-h-0 flex-col">
-      <ReplayFeedFilterMenu options={options} active={filter} onChange={chooseFilter} locale={locale} />
+      <ReplayFeedFilterMenu
+        options={feed.options} categories={feed.categories} summary={feed.summary}
+        onToggle={feed.toggleCategory} onSetAll={feed.setAllCategories} locale={locale}
+      />
       <ul
         ref={listRef}
         onScroll={(e) => {
@@ -146,8 +150,8 @@ export function ReplayKillFeed({
           <li className="shrink-0 px-1">
             <EmptyStateNotice
               size="compact"
-              title={matchHasNone ? t.feedEmptyMatch : t.killFeedEmpty}
-              description={matchHasNone ? t.feedEmptyMatchHint : t.killFeedEmptyHint}
+              title={noneChecked ? t.feedNoneChecked : matchHasNone ? t.feedEmptyMatch : t.killFeedEmpty}
+              description={noneChecked ? t.feedNoneCheckedHint : matchHasNone ? t.feedEmptyMatchHint : t.killFeedEmptyHint}
             />
           </li>
         )}

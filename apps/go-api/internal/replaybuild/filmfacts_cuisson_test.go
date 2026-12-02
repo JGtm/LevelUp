@@ -182,8 +182,7 @@ func TestHorlogeDesChunksEstToujoursNonNil(t *testing.T) {
 
 // TestSectionStatborgVideNeFabriquePasDeCalque : la section vide reste un refus, pas un zero.
 func TestSectionStatborgVideNeFabriquePasDeCalque(t *testing.T) {
-	st := assemblerFilmStats(context.Background(), "000d5950", replay.FilmStatborg{},
-		port.MatchFacts{}, filmDeaths{})
+	st := assemblerFilmStats(context.Background(), "000d5950", entreesDeCuisson{}, port.MatchFacts{})
 	if st.score != nil {
 		t.Error("une section statborg VIDE a produit une courbe de score : le document dirait " +
 			"« zero point » la ou rien n a ete lu")

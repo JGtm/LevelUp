@@ -201,7 +201,7 @@ describe('ReplayPage : la fiche en fenêtre, rangée posée', () => {
     await mount(L4)
     goToFrame('cinema')
     fireEvent.click(carte('Joueur5'))
-    const seul = () => within(fenetre('Joueur5') as HTMLElement).getByRole('button', { name: /^Solo$|^Seul/ })
+    const seul = () => within(fenetre('Joueur5') as HTMLElement).getByRole('button', { name: /^Solo$|^Seul|^Show all$|^Tout réafficher$/ })
     expect(seul()).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(seul())
     expect(seul()).toHaveAttribute('aria-pressed', 'true')
@@ -226,13 +226,12 @@ describe('ReplayPage : la fiche en fenêtre, rangée posée', () => {
     expect(fenetre('Joueur5')).not.toBeNull()
   })
 
-  it('la fiche ouverte de la rangée prend le fond clair et la bordure claire (jetons)', async () => {
+  it('la fiche ouverte de la rangée prend la classe qui lui donne le fond clair et la bordure claire (jetons de la feuille)', async () => {
     await mount(L4)
     goToFrame('cinema')
     fireEvent.click(carte('Joueur5'))
-    expect(carte('Joueur5').style.borderColor).toBe('var(--foreground)')
-    expect(carte('Joueur5').style.background).toContain('var(--foreground)')
-    expect(carte('Joueur2').style.borderColor).not.toBe('var(--foreground)')
+    expect(carte('Joueur5').className).toContain('rc--sel')
+    expect(carte('Joueur2').className).not.toContain('rc--sel')
   })
 
   it('la toile ne se remonte ni à l’ouverture, ni au changement de joueur, ni à la fermeture', async () => {
@@ -341,18 +340,23 @@ describe('ReplayPage : le Standard garde sa fiche en colonne', () => {
   })
 })
 
-describe('ReplayPage : les sous-couches du panneau Vue, une frappe d’Échap, une couche', () => {
-  const panneau = () => screen.queryByRole('dialog', { name: 'Vue' })
-  const ouvrirLaVue = () => fireEvent.click(screen.getByRole('button', { name: /^Vue / }))
+describe('ReplayPage : les sous-couches du panneau des réglages, une frappe d’Échap, une couche', () => {
+  const panneau = () => screen.queryByRole('dialog', { name: 'Réglages du rejeu' })
+  const ouvrirLaVue = () => fireEvent.click(screen.getByRole('button', { name: /^Réglages/ }))
 
-  it('Cinéma : le formulaire « Enregistrer comme ma vue » se ferme SEUL, puis le panneau, puis le cadre', async () => {
+  it('Cinéma : le formulaire de nom d’une vue se ferme SEUL, puis la liste des vues, puis le panneau, puis le cadre', async () => {
     const { container } = await mount(L4)
     goToFrame('cinema')
     ouvrirLaVue()
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer comme ma vue' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Mes vues :/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer sous un nouveau nom…' }))
     expect(screen.getByRole('textbox', { name: 'Nom de la vue' })).toBeInTheDocument()
     frappe('Escape')
     expect(screen.queryByRole('textbox', { name: 'Nom de la vue' })).toBeNull()
+    expect(screen.getByRole('group', { name: 'Mes vues' })).toBeInTheDocument()
+    expect(cadre(container)).toBe('cinema')
+    frappe('Escape')
+    expect(screen.queryByRole('group', { name: 'Mes vues' })).toBeNull()
     expect(panneau()).not.toBeNull()
     expect(cadre(container)).toBe('cinema')
     frappe('Escape')

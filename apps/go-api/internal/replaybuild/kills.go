@@ -9,9 +9,12 @@ package replaybuild
 // marges. VUE MATCH UNIQUEMENT, aucun agrégat (couverture d'artefacts insuffisante).
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
+	"strings"
 
 	"github.com/JGtm/halo-infinite-film-decoder/decfilm"
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
@@ -297,4 +300,14 @@ func voiesDesMorts(res *decfilm.Result) *replay.DeathsPathsCoverage {
 // mesures impossible a verifier.
 func tallyDeVoie(s decfilm.PathStats) replay.DeathsPathTally {
 	return replay.DeathsPathTally{Population: s.Population, Matched: s.Matched, Published: s.Published}
+}
+
+// trierSuccessions range les relais de bots dans un ordre TOTAL (lot J10.1, 2026-09-27, DT-9) :
+// instant de bascule, index de film, nom. Deux bots rejoignant a la MEME milliseconde restaient ex
+// aequo ; le nom est unique parmi les bots du roster du film.
+func trierSuccessions(out []replay.Succession) {
+	slices.SortFunc(out, func(a, b replay.Succession) int {
+		return cmp.Or(cmp.Compare(a.SwitchMatchMS, b.SwitchMatchMS), cmp.Compare(a.FilmIndex, b.FilmIndex),
+			strings.Compare(a.BotName, b.BotName))
+	})
 }

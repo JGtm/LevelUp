@@ -256,6 +256,12 @@ func (b *BatchBuilder) AddModeNameTranslations(rows []ModeNameTranslationInsert)
 	return b
 }
 
+// SetKickoff pose le coup d'envoi résolu que SharedPersister comptera à l'insertion du registre.
+func (b *BatchBuilder) SetKickoff(k *domain.KickoffObservation) *BatchBuilder {
+	b.batch.Kickoff = k
+	return b
+}
+
 // Build retourne le MatchBatch immuable. Le builder ne doit plus être
 // utilisé après Build (state non-clear par design — créer un nouveau
 // builder pour un autre batch).

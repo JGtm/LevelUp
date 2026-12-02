@@ -3,7 +3,7 @@
  *
  * Le canvas garde le DESSIN ; ce hook porte le formulaire. Il ne réinvente aucun réglage : les états et leur
  * persistance restent dans `useReplaySettings` (calques, effets, chaleur, couleur des points), `useReplayRelief` (fond,
- * traits, étage), `useReplayOrientation`, `useReplaySound` (son, volume, catégories) et le filtre du fil. Il range ces
+ * traits, étage), `useReplayOrientation`, `useReplaySound` (son, catégories) et les cases du fil. Il range ces
  * états sous la table des réglages (`bindSettings`), compose ce que le match propose (`SettingsContext`), et branche
  * les vues (`useViewsController`) : préréglages souples, Mes vues, épingles.
  *
@@ -17,10 +17,10 @@
  * LE PANNEAU EST FERMÉ PAR DÉFAUT et s'ouvre par le bouton « Vue » de la carte. Les réglages qu'il porte SURVIVENT à
  * la page (persistés) ; seule l'ouverture repart de zéro.
  */
-import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useRef, useState, type RefObject } from 'react'
 
 
-import { useFeedFilterChoice } from '../hooks/useFeedFilterChoice'
+import { useFeedOptions } from '../hooks/useFeedOptions'
 import type { ReplayRelief } from '../hooks/useReplayRelief'
 import type { ReplayLocale } from '../i18n/i18n'
 import type { FilmAllegiance } from '../../../lib/replay/filmAllegiance'
@@ -31,7 +31,8 @@ import type { FilmLayerAvailability } from './filmLayerAvailability'
 import { matchModeKey, type SettingsContext } from './settingsAvailability'
 import { bindSettings } from './settingsBinding'
 import { activeViewLabel, type ActiveViewLabel } from './viewLabel'
-import { useReplayDimension, type ReplayDimensionState } from './useReplayDimension'
+import { useFeedCategories } from './useFeedCategories'
+import type { ReplayDimensionState } from './useReplayDimension'
 import type { ReplayOrientation } from './useReplayOrientation'
 import type { ReplaySettings } from './useReplaySettings'
 import { useViewsController } from './useViewsController'
@@ -50,8 +51,6 @@ export interface ReplayViewMenuOptions {
   relief: ReplayRelief
   /** Le cadre pose le fil des éliminations sur le plan : « Fil posé sur le plan » n'est proposé qu'alors. */
   planFeedAvailable: boolean
-  /** Le cadre peut poser la barre de lecture sur le plan : la barre fine n'est proposée qu'alors. */
-  thinBarAvailable?: boolean
   /** La lecture de la carte de chaleur RÉELLEMENT servie, et si les morts sont localisables. */
   heat: { mode: 'presence' | 'kills'; killsAvailable: boolean }
   locale: ReplayLocale
@@ -59,6 +58,8 @@ export interface ReplayViewMenuOptions {
   feed: { doc: ReplayDocumentReady; entries: readonly ReplayFeedEntry[]; allegiance: FilmAllegiance }
   /** L'identité du rejeu ouvert : la vue d'ouverture ne s'applique qu'une fois par rejeu. */
   matchKey: string
+  /** Le commutateur 2D / 3D : tenu par la couche 3D du canevas, qui monte la scène (`useReplay3dLayer`). */
+  dimension: ReplayDimensionState
 }
 
 /** Ce que le canvas reçoit : l'état du panneau, ce qui l'ouvre, et de quoi le peindre. */
@@ -79,31 +80,31 @@ export interface ReplayViewMenuState {
 }
 
 /** Ce que le match, le cadre et le fond proposent, composé des disponibilités publiées par le canvas. */
-function settingsContextOf(o: ReplayViewMenuOptions, feedFilters: readonly string[]): SettingsContext {
+function settingsContextOf(o: ReplayViewMenuOptions, feedObjectives: boolean): SettingsContext {
   const { relief } = o
   return {
     film: o.available,
     planFeedAvailable: o.planFeedAvailable,
-    thinBarAvailable: o.thinBarAvailable ?? false,
     backgroundOptions: relief.options,
     floor: relief.floor.state.state,
+    floorFollowReady: relief.floor.follow.available,
     orientationAvailable: o.orientation.available,
     soundAvailable: o.sound.available,
     heatKillsAvailable: o.heat.killsAvailable,
-    feedFilters,
+    feedObjectives,
   }
 }
 
 export function useReplayViewMenu(o: ReplayViewMenuOptions): ReplayViewMenuState {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const dimension = useReplayDimension()
-  const feed = useFeedFilterChoice(o.feed.doc, o.locale, o.feed.allegiance, o.feed.entries)
-  const feedFilters = useMemo(() => feed.options.map((f) => f.id), [feed.options])
-  const ctx = settingsContextOf(o, feedFilters)
+  const feedOptions = useFeedOptions(o.feed.doc, o.locale, o.feed.allegiance, o.feed.entries)
+  const feedCats = useFeedCategories()
+  const feedObjectives = feedOptions.some((f) => f.id === 'objectives' && f.available)
+  const ctx = settingsContextOf(o, feedObjectives)
   const binding = bindSettings({
     settings: o.settings, relief: o.relief, orientation: o.orientation, sound: o.sound,
-    feed: { value: feed.value, retained: feed.retained, choose: feed.choose }, heatMode: o.heat.mode, followedKnown: o.available.lives.followedKnown,
+    feedCats, heatMode: o.heat.mode, followedKnown: o.available.lives.followedKnown,
   })
   const views = useViewsController({ ctx, binding, mode: matchModeKey(o.available), matchKey: o.matchKey })
   const toggle = useCallback(() => setOpen((v) => !v), [])
@@ -115,8 +116,8 @@ export function useReplayViewMenu(o: ReplayViewMenuOptions): ReplayViewMenuState
   }, [])
   const model: ReplayViewPanelModel = {
     locale: o.locale, ctx, values: binding.values, set: binding.set, views,
-    floor: o.relief.floor, meshPercent: o.relief.meshPercent, feedOptions: feed.options,
+    floor: o.relief.floor, meshPercent: o.relief.meshPercent,
   }
   const label = activeViewLabel(REPLAY_TEXT[o.locale].settings, views)
-  return { open, toggle, close, buttonRef, label, model, dimension }
+  return { open, toggle, close, buttonRef, label, model, dimension: o.dimension }
 }

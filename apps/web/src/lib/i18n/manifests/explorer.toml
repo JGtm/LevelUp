@@ -152,6 +152,10 @@ en = "Replay: all"
 fr = "Avec rejeu"
 en = "With replay"
 
+[explorer.filters.replay_with_3d]
+fr = "Avec rejeu 3D"
+en = "With 3D replay"
+
 [explorer.filters.replay_without]
 fr = "Sans rejeu"
 en = "Without replay"

@@ -14,8 +14,9 @@
  *
  * UN POINT SOUS `PLANCHER_MESURE` FRAGS MESURÉS N'EST PAS UNE MÉDIANE : il se dessine creux,
  * il sort de la tendance et il ne porte aucun rôle. Le rôle, lui, se lit sur une FENÊTRE
- * GLISSANTE de `FENETRE_ROLE` matchs — un match atypique se voit, il ne fait pas basculer
- * l'étiquette ; les `FENETRE_ROLE - 1` premiers matchs d'un joueur n'ont donc pas de rôle.
+ * GLISSANTE d'AU PLUS `FENETRE_ROLE` matchs — un match atypique se voit, il ne fait pas basculer
+ * l'étiquette. Au début de la période la fenêtre est plus courte (les matchs déjà joués) : le premier
+ * match plein d'un joueur porte déjà un rôle, une période courte n'est pas à moitié vide.
  *
  * Aucune dépendance React/ECharts : `SquadRangeRolesCard` ne fait que peindre ce que ce
  * module décide.
@@ -215,18 +216,21 @@ export function taillePoint(mesures: number, min: number, max: number): number {
 }
 
 /**
- * rolesFenetre rend le rôle LU SUR LA FENÊTRE GLISSANTE, point par point.
+ * rolesFenetre rend le rôle LU SUR LA FENÊTRE GLISSANTE, point par point. La fenêtre couvre au plus
+ * `fenetre` matchs et se contente des matchs déjà joués au début de la période.
  *
- * `null` = pas encore de rôle. Trois causes, et une seule lecture à l'écran (jeton gris) :
- * la fenêtre n'est pas pleine (les `fenetre - 1` premiers matchs), le match lui-même est
- * creux, ou la fenêtre ne porte aucun point mesuré.
+ * `null` = pas de rôle. Deux causes, et une seule lecture à l'écran (jeton gris) : le match lui-même
+ * est creux, ou aucun seuil n'existe (rien de mesuré sur la période).
  */
 export function rolesFenetre(
   points: PointPortee[],
   seuils: SeuilsRoles | null,
   fenetre: number = FENETRE_ROLE,
 ): (RoleDePortee | null)[] {
-  const moyennes = moyenneGlissante(points, fenetre)
+  const moyennes = movingMean(
+    points.map((p) => (p.plein ? p.ecartM : null)),
+    fenetre,
+  )
   return points.map((p, i) => {
     if (!seuils || !p.plein) return null
     const moyenne = moyennes[i]
@@ -239,7 +243,7 @@ export interface CelluleRuban {
   /** Position du match dans la période, du plus ancien (0) au plus récent. */
   ordre: number
   matchId: string
-  /** `null` = case vide : fenêtre incomplète ou match sous le plancher de frags mesurés. */
+  /** `null` = case vide : match sous le plancher de frags mesurés. */
   role: RoleDePortee | null
   /** `false` = sous `PLANCHER_MESURE` frags mesurés : aucun rôle, dit dans l'infobulle seulement. */
   plein: boolean

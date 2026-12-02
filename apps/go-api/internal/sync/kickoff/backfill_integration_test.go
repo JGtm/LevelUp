@@ -19,7 +19,13 @@ import (
 // baseMigree : une base partagée migrée, dans un fichier temporaire.
 func baseMigree(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("duckdb", filepath.Join(t.TempDir(), "shared.duckdb"))
+	return baseMigreeA(t, filepath.Join(t.TempDir(), "shared.duckdb"))
+}
+
+// baseMigreeA : une base partagée migrée, dans le fichier chemin. Le test peut la fermer (Close) pour la rouvrir ailleurs.
+func baseMigreeA(t *testing.T, chemin string) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("duckdb", chemin)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
@@ -256,5 +262,39 @@ func TestBackfill_RangeFilmRejeuAbsent_TempsDeJeuCorrige(t *testing.T) {
 	rep, err = Backfill(context.Background(), acces(db, &writes), optionsVers(dir))
 	if err != nil || rep.Written != 0 || rep.PlayersChanged != 0 || rep.KeptFilm != 1 {
 		t.Fatalf("second passage : err=%v bilan=%+v, attendu zero ecriture", err, rep)
+	}
+}
+
+// La commande de rattrapage (MarkReplay) pose la marque « notes à rejouer » des seuls joueurs dont le temps de jeu bouge de
+// 5 s ou plus ; le rattrapage de révision du démarrage (sans MarkReplay) n'en pose aucune.
+func TestBackfill_MarkReplay_PoseLaMarqueAuSeuil(t *testing.T) {
+	const loin, proche = "2603225103667623", "2547408409520575"
+	graine := func(t *testing.T) *sql.DB {
+		db := baseMigree(t)
+		start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+		exec(t, db, `INSERT INTO match_registry (match_id, start_time, start_time_utc, duration_seconds) VALUES ('m', ?, ?, 600)`, start, start)
+		// Les deux arrivent à 20 s, présents au début : la résolution range 580 s. `loin` porte 570 (10 s d'écart),
+		// `proche` 578 (2 s d'écart).
+		exec(t, db, `INSERT INTO match_participants (match_id, xuid, present_at_beginning, first_joined_time, time_played_seconds)
+			VALUES ('m', ?, TRUE, ?, 570), ('m', ?, TRUE, ?, 578)`, loin, start.Add(20*time.Second), proche, start.Add(20*time.Second))
+		return db
+	}
+	writes := 0
+	db := graine(t)
+	rep, err := Backfill(context.Background(), acces(db, &writes), Options{TitleSlug: "halo_infinite", MarkReplay: true})
+	if err != nil || rep.PlayersChanged != 2 {
+		t.Fatalf("err=%v bilan=%+v, attendu deux temps de jeu déplacés", err, rep)
+	}
+	m := marquesPosees(t, db)
+	if len(m) != 1 || m["scoring_replay_pending:"+loin] == "" {
+		t.Fatalf("marques = %v, attendu le seul joueur déplacé de 5 s ou plus", m)
+	}
+
+	db = graine(t)
+	if _, err := Backfill(context.Background(), acces(db, &writes), Options{TitleSlug: "halo_infinite"}); err != nil {
+		t.Fatalf("Backfill: %v", err)
+	}
+	if m := marquesPosees(t, db); len(m) != 0 {
+		t.Fatalf("sans MarkReplay, marques = %v, attendu aucune", m)
 	}
 }

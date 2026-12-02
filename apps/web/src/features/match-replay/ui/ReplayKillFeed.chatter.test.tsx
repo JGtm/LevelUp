@@ -26,7 +26,8 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 import { filmAllegianceOf } from '@/lib/replay/filmAllegiance'
 
 import { buildFeedEntries } from '../model/killFeedLogic'
-import { FEED_FILTER_KEY, persistPreference } from '../settings/replayPreferences'
+import { persistPreference } from '../settings/replayPreferences'
+import { showOnlyFeed } from '../test/feedCategoriesFixtures'
 import { testReplayDoc } from '../test/testDoc'
 import { ReplayKillFeed } from './ReplayKillFeed'
 import type { ReplayPlayer } from '../../../lib/replay/rosterLogic'
@@ -116,38 +117,44 @@ describe('les répliques dans le fil', () => {
     expect(withVoice).toHaveLength(2) // Ennemi aperçu et Bien joué ; Boucliers n'a pas de voix versée
   })
 
-  it('le menu propose « Répliques » avec son compte, et ce filtre ne montre que les répliques', async () => {
+  it('le menu propose « Répliques » avec son compte ; la décocher les retire, la cocher les rend', async () => {
     renderFeed(docWithChatter())
     await waitFor(() => expect(rows()).toHaveLength(3))
-    fireEvent.click(screen.getByRole('button', { name: /Filtrer le fil/ }))
-    const item = within(screen.getByRole('menu')).getByRole('menuitemradio', { name: /Répliques/ })
+    fireEvent.click(screen.getByRole('button', { name: /Catégories du fil/ }))
+    const item = within(screen.getByRole('menu')).getByRole('menuitemcheckbox', { name: /Répliques/ })
     expect(item.textContent).toMatch(/3$/)
+    expect(item.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(item)
+    expect(rows()).toHaveLength(0)
+    expect(window.localStorage.getItem('replay-show-chatter-feed')).toBe('false')
     fireEvent.click(item)
     expect(rows()).toHaveLength(3)
+  })
+
+  it('« Répliques » seule cochée ne montre que les répliques', async () => {
+    showOnlyFeed('replies')
+    renderFeed(docWithChatter())
+    await waitFor(() => expect(rows()).toHaveLength(3))
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
 
-  it('« Répliques dans le fil » éteint : aucune ligne, et le menu ne propose plus le filtre', async () => {
+  it('« Lignes dans le fil » éteint : aucune ligne, et la case « Répliques » du menu reste là, décochée et comptée', async () => {
     persistPreference('replay-show-chatter-feed', 'false')
-    persistPreference(FEED_FILTER_KEY, 'replies')
     renderFeed(docWithChatter())
-    await waitFor(() => expect(screen.getByRole('button', { name: /Filtrer le fil/ })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('button', { name: /Catégories du fil/ })).toBeTruthy())
     expect(rows()).toHaveLength(0)
-    fireEvent.click(screen.getByRole('button', { name: /Filtrer le fil/ }))
-    expect(within(screen.getByRole('menu')).queryByRole('menuitemradio', { name: /Répliques/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Catégories du fil/ }))
+    const item = within(screen.getByRole('menu')).getByRole('menuitemcheckbox', { name: /Répliques/ })
+    expect(item.getAttribute('aria-checked')).toBe('false')
+    expect(item.getAttribute('aria-disabled')).toBeNull()
+    expect(item.textContent).toMatch(/3$/)
   })
 
-  it('une famille éteinte retire ses lignes', async () => {
+  it('toutes les répliques s’affichent, sans choix de famille ni de fréquence', async () => {
     persistPreference('replay-chatter-family-shields', 'false')
-    renderFeed(docWithChatter())
-    await waitFor(() => expect(rows()).toHaveLength(2))
-    expect(rows().some((r) => (r.textContent ?? '').includes('Boucliers'))).toBe(false)
-  })
-
-  it('« rares seulement » garde les phrases dites au plus deux fois', async () => {
     persistPreference('replay-chatter-frequency', 'rare')
     renderFeed(docWithChatter())
-    await waitFor(() => expect(rows()).toHaveLength(3)) // chaque phrase n'est dite qu'une fois dans ce match
+    await waitFor(() => expect(rows()).toHaveLength(3))
   })
 
   it('les joueurs masqués emportent leurs répliques du fil', async () => {

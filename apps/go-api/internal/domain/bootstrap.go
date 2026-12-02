@@ -63,6 +63,8 @@ type CapabilityMap struct {
 	CanRevealFilesInExplorer bool `json:"can_reveal_files_in_explorer" doc:"Ouverture de l'explorateur de fichiers du système sur un média."`
 	CanTrashMediaSources     bool `json:"can_trash_media_sources" doc:"Suppression d'un média : l'original part à la Corbeille du système quand le support en a une."`
 	CanPickFolder            bool `json:"can_pick_folder" doc:"Choix d'un dossier par la boîte « Parcourir » du système, demandée à la coquille de bureau."`
+	CanUseGameInstall        bool `json:"can_use_game_install" doc:"Recherche et lecture de l'installation locale de Halo Infinite (réglage « Rejeu 3D »), au bureau seulement."`
+	CanViewReplay3D          bool `json:"can_view_replay_3d" doc:"Rejeu 3D offert : application de bureau, réglage « Rejeu 3D » actif, scène ouverte et titre courant qui sait le fabriquer. Branche le commutateur 2D / 3D, le repère et le filtre « Avec rejeu 3D » des listes."`
 
 	// Deployment : nom du profil de déploiement, pour l'affichage et le diagnostic SEULEMENT.
 	Deployment string `json:"deployment" enum:"hosted,desktop,demo,dev" doc:"Profil de déploiement (affichage et diagnostic ; ne jamais brancher dessus)."`
@@ -82,6 +84,9 @@ type PlayerSummary struct {
 	SyncEnabled bool `json:"sync_enabled"`
 	// InitialMaxMatches : nombre de matchs demandés à l'onboarding (0 = défaut).
 	InitialMaxMatches int `json:"initial_max_matches,omitempty"`
+	// HistoryLimit : la profondeur d'historique que le joueur veut suivre sur ce titre. Côté serveur
+	// seulement : l'écran la lit dans l'état de l'historique (TitleHistoryStatus.Limit).
+	HistoryLimit HistoryLimit `json:"-"`
 	// AuthOnly : profil existant uniquement pour la gestion des tokens auth (pas
 	// un vrai joueur suivi). Exclu des listes front-facing (sélecteur L1, favoris
 	// gamertag) par le BootstrapService ; conservé pour les usages serveur.

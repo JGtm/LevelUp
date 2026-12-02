@@ -19,6 +19,7 @@ import type {
 } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 import { DetailSection } from '@/components/ui/detail-section'
+import { SectionCard } from '@/components/ui/section-card'
 import { MatchAntagonistChart } from './MatchAntagonistChart'
 import { MatchAssistChart } from './MatchAssistChart'
 import { MatchEncountersTable } from './MatchEncountersTable'
@@ -105,14 +106,14 @@ export function MatchViewTabPlayers({
         />
       </DetailSection>
 
-      {/* §4 — Historique des rencontres (table sortie de son bloc) */}
-      <DetailSection title={t.sectionEncounters}>
+      {/* §4 — Historique des rencontres : carte grise, tableau bord à bord (aucun texte d'aide existant, donc pas de ⓘ) */}
+      <SectionCard title={t.sectionEncounters} label={t.sectionEncounters} className="overflow-hidden">
         <MatchEncountersTable
           rows={encounters}
           locale={locale}
           hideCardWrapper
         />
-      </DetailSection>
+      </SectionCard>
     </>
   )
 }

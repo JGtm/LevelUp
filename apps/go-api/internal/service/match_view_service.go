@@ -188,6 +188,9 @@ type MatchViewService struct {
 	// reste faux et le front ne pose aucun lien : un titre qui ne produit pas de
 	// rejeu n'a rien à afficher, pas une erreur à remonter.
 	replaySvc port.ReplayService
+	// replay3D (optionnel) : lecture en mémoire de la scène 3D du bureau, pour le repère « rejeu 3D » du bouton de
+	// rejeu de la page. Nil → aucun repère.
+	replay3D port.Replay3DAvailabilitySource
 	// semantic (optionnel) : adapter sémantique du titre — SEUL usage ici, le mot de
 	// l'issue du match (outcomes.toml, localisé) posé sur l'en-tête. Injecté via
 	// WithSemantic. Nil → repli FR documenté (outcome_label.go), le comportement
@@ -268,6 +271,13 @@ func (s *MatchViewService) WithObjectiveEventsRepo(r port.ObjectiveEventsReposit
 // jamais l'artefact. Dégradation gracieuse si nil (pas de lien côté front).
 func (s *MatchViewService) WithReplay(svc port.ReplayService) *MatchViewService {
 	s.replaySvc = svc
+	return s
+}
+
+// WithReplay3D injecte la lecture de la scène 3D du bureau : le header porte has_replay_3d, qui pose le repère 3D
+// sur le bouton de rejeu. Sans injection, ou hors bureau, aucun repère.
+func (s *MatchViewService) WithReplay3D(src port.Replay3DAvailabilitySource) *MatchViewService {
+	s.replay3D = src
 	return s
 }
 

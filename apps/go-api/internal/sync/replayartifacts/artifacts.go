@@ -226,6 +226,9 @@ type Deps struct {
 	TitleSlug string
 	// Gamertag : identité journalisée (aucun rôle fonctionnel).
 	Gamertag string
+	// XUID : le joueur dont le cycle vient d'insérer les matchs ; il est donné au notifieur des matchs enregistrés
+	// (préparation du rejeu 3D), dont les lectures de l'API Halo se font avec son jeton.
+	XUID string
 	// CacheRoot : racine du cache applicatif (Hook.CacheRoot).
 	CacheRoot string
 	// FilmRoot : racine de l'archive des films (Hook.FilmRoot).
@@ -298,6 +301,10 @@ func Run(ctx context.Context, d Deps, insertedIDs []string) {
 func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 	titre := ctxkeys.TitleSlug(ctx)
 	work, retard := selectionnerLeTravail(ctx, d, insertedIDs)
+	// LES MATCHS INSÉRÉS QUE L'ÉTAPE RETIENT, à la sortie du cycle quel qu'en soit le chemin ; leur film n'est pas
+	// forcément à l'archive (la préparation 3D reprend seule ceux qui n'y sont pas, voir enregistres.go) :
+	// ordonnés par la date que la sélection vient de lire, jamais par l'ordre de la liste du cycle (cf. enregistres.go).
+	defer notifierMatchsEnregistres(ctx, d.TitleSlug, d.XUID, inseresRecentsDAbord(work))
 	observability.AddIntT(titre, CompteurSelectionnes, int64(len(work)))
 	// JAUGE, PAS COMPTEUR : ce qui reste à rattraper APRÈS ce cycle. Publiée MÊME À ZÉRO —
 	// une clé absente de /debug/vars ne se distingue pas d'une étape qui ne tourne pas, et

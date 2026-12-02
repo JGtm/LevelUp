@@ -82,6 +82,12 @@ const MANUAL_CAPABILITY_TYPES = [
   { name: 'ReplayRegenStatus', file: 'components/replay-regen/queries.ts', route: 'GET /desktop/replay-regen et POST .../start|pause|resume' },
   { name: 'ReplayGenerationStatus', file: 'features/_shared/replayGeneration/queries.ts', route: 'GET .../replay/generation et POST .../replay/generate' },
   { name: 'ReplayGenerationOutcome', file: 'features/_shared/replayGeneration/queries.ts', route: 'POST .../replay/generate' },
+  { name: 'GameInstallSearchResult', file: 'features/settings/replay3dQueries.ts', route: 'POST /desktop/game-install/search' },
+  { name: 'Replay3DMatchState', file: 'features/match-replay/scene3d/replay3dQueries.ts', route: 'GET .../replay/3d/state et POST .../replay/3d/prepare|cancel' },
+  { name: 'Replay3DQualityState', file: 'features/match-replay/scene3d/replay3dQueries.ts', route: 'GET .../replay/3d/state' },
+  { name: 'Replay3DDesktopState', file: 'features/_shared/replay3d/desktop.ts', route: 'GET /desktop/replay-3d/state' },
+  { name: 'Replay3DPurgeRequest', file: 'features/_shared/replay3d/desktop.ts', route: 'POST /desktop/replay-3d/purge' },
+  { name: 'Replay3DPurgeResult', file: 'features/_shared/replay3d/desktop.ts', route: 'POST /desktop/replay-3d/purge' },
 ] as const
 
 // Réponses CRITIQUES (V72-01 H7) : pages à fort trafic + endpoints d'amorçage. Elles

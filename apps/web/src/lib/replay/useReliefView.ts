@@ -20,16 +20,16 @@
  * L'IMAGE DES HAUTEURS, la plus lourde des deux fichiers, n'est demandée que lorsqu'une commande s'en sert
  * (fond Relief voulu, traits allumés, coupe choisie) ; les données se lisent dès que `files` est là.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 
 import { reliefUsable, resolveBackgroundVariant, type MapBackgroundVariant } from './mapBackgroundVariant'
 import type { QuarterTurns } from './orientation'
-import { meshShareOf, quantizeCut, reliefRamp, rgbToCss, type FloorMesh, type ReliefData, type ReliefFrame } from './relief'
-import { ReliefCanvases } from './relief/reliefBackground'
+import { meshShareOf, quantizeCut, reliefRamp, rgbToCss, type FloorMesh, type ReliefData } from './relief'
 import type { ReliefLinesInk, ReliefLinesInput } from './relief/reliefLinesLayer'
 import { useReliefFiles, type ReliefFilesSource } from './reliefQueries'
 import { viewBackgroundOptions, viewFloorState, reliefViewRequest, type ViewFloorState } from './reliefViewLogic'
 import { useReliefRender } from './useReliefRender'
+import { useReliefSurface, type ReliefSurface } from './useReliefSurface'
 
 /** Les encres du relief, résolues par jeton par l'appelant (`useReliefInks`). */
 export interface ReliefViewInks {
@@ -57,6 +57,11 @@ export interface ReliefViewOptions {
   baseImage: CanvasImageSource | null
   /** Le fond de base est l'image plan (son masque de coupe est celui du plan). */
   baseIsPlan: boolean
+  /**
+   * Le fond de base à moduler est PERDU (son téléchargement ou son décodage a échoué) : la coupe ne peut plus le moduler, le fond de base
+   * reste posé tel quel et rien n'est attendu. À l'appelant de journaliser l'échec. Absent = le fond de base est en route ou là.
+   */
+  baseFailed?: boolean
 }
 
 /** La commande d'étage et la coupe retenue (`null` = « Tout »). */
@@ -70,14 +75,7 @@ export interface ReliefViewFloor {
   setHeight: (z: number) => void
 }
 
-/**
- * L'image que le relief pose à la place du fond de base. `image` est un canvas RÉUTILISÉ d'une frame à l'autre (un curseur
- * qui glisse n'alloue pas 11 Mo par pas) : c'est `frame` qui change quand ses pixels changent, pour qui doit les recopier.
- */
-export interface ReliefSurface {
-  image: HTMLCanvasElement
-  frame: ReliefFrame
-}
+export type { ReliefSurface }
 
 /** Ce que le hook rend. */
 export interface ReliefView {
@@ -94,10 +92,14 @@ export interface ReliefView {
   floor: ReliefViewFloor
   /** L'image qui prend la place du fond de base : le relief teinté, ou le fond de base modulé par la coupe. `null` = le fond de base. */
   surface: ReliefSurface | null
-  /** `surface` est le relief teinté : le fond posé est le Relief (le plan des murs s'y trace). */
+  /** `surface` est le relief teinté : le fond posé est le Relief. */
   reliefShown: boolean
+  /** Le relief se prépare : une coupe ou le fond Relief est voulu et la surface posée n'est pas encore celle de la demande (la précédente, ou le fond de base, reste posée). */
+  pending: boolean
   /** Les traits à tracer par-dessus ; `null` = pas de traits. */
   linesLayer: ReliefLinesInput | null
+  /** La carte offre un relief que la lecture ou le calcul a rendu illisible (le repli est posé) : ce n'est pas une carte sans relief. */
+  reliefFailed: boolean
 }
 
 const NO_FLOOR: ViewFloorState = { state: 'none' }
@@ -110,7 +112,7 @@ function linesInkOf(ink: ReliefViewInks): ReliefLinesInk | null {
 }
 
 export function useReliefView(o: ReliefViewOptions): ReliefView {
-  const { files: source, cut, onCut: setCut, style, wanted, planAvailable, turns, ink, baseImage, baseIsPlan } = o
+  const { files: source, cut, onCut: setCut, style, wanted, planAvailable, turns, ink, baseImage, baseIsPlan, baseFailed = false } = o
   const offered = source !== null
   // LES TRAITS SONT ACTIFS SUR LE FOND RELIEF, et seulement sur lui : aucun interrupteur.
   const linesOn = wanted === 'relief'
@@ -131,31 +133,31 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
   const usable = reliefUsable({ available: offered, failed })
   const selected = resolveBackgroundVariant(style, planAvailable, { available: offered, failed })
 
-  const [canvases] = useState(() => new ReliefCanvases())
-  const frame = render.frame
-  const surface = useMemo<ReliefSurface | null>(() => {
-    if (!frame || !usable) return null
-    let image: HTMLCanvasElement | null = null
-    if (selected === 'relief') image = canvases.reliefImage(frame)
-    else if (cut !== null && baseImage) image = canvases.maskedImage(frame, baseImage, baseIsPlan)
-    return image ? { image, frame } : null
-  }, [frame, usable, selected, cut, baseImage, baseIsPlan, canvases])
-
   const data = usable ? files.data : null
+  const state = useMemo(() => (data ? viewFloorState(data) : NO_FLOOR), [data])
+  const { surface, pending } = useReliefSurface({
+    source,
+    frame: render.frame,
+    wantsSurface: usable && (selected === 'relief' || (cut !== null && !baseFailed)),
+    relief: selected === 'relief',
+    appliedCut: state.state === 'ready' && cut !== null ? quantizeCut(cut) : null,
+    baseImage,
+    baseIsPlan,
+  })
+
   const linesInk = useMemo(() => linesInkOf(ink), [ink])
   const linesLayer = useMemo<ReliefLinesInput | null>(() => {
-    if (!linesOn || !data || !frame?.lines || !linesInk) return null
+    if (!linesOn || !data || !render.frame?.lines || !linesInk) return null
     return {
       calibration: data.calibration,
-      steps: frame.lines.steps,
-      contours: frame.lines.contours,
-      walls: frame.lines.walls,
+      steps: render.frame.lines.steps,
+      contours: render.frame.lines.contours,
+      walls: render.frame.lines.walls,
       outline: data.lines.outline,
       ink: linesInk,
     }
-  }, [linesOn, data, frame, linesInk])
+  }, [linesOn, data, render.frame, linesInk])
 
-  const state = useMemo(() => (data ? viewFloorState(data) : NO_FLOOR), [data])
   const selectAll = useCallback(() => setCut(null), [setCut])
   const selectRank = useCallback((z: number) => setCut(z), [setCut])
   const setHeight = useCallback((z: number) => setCut(quantizeCut(z)), [setCut])
@@ -168,6 +170,8 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
     floor: { state, cut: state.state === 'ready' ? cut : null, selectAll, selectRank, setHeight },
     surface,
     reliefShown: surface !== null && selected === 'relief',
+    pending,
+    reliefFailed: offered && failed,
     linesLayer,
   }
 }

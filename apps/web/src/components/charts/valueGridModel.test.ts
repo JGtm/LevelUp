@@ -112,6 +112,17 @@ describe('buildValueGrid — une valeur non mesurée n’est pas un zéro', () =
     expect(m.cells[0][0]).toMatchObject({ value: null, text: '—', fraction: 0 })
   })
 
+  it('une colonne sans aucune valeur mesurée a un pied vide, jamais « 0 »', () => {
+    const m = grille({ value: (_r, c) => (c === 0 ? null : VALEURS[0][c]) })
+    expect(m.columns[0].totalText).toBeNull()
+    expect(m.columns[1].totalText).toBe('6')
+  })
+
+  it('une colonne dont toutes les valeurs mesurées valent zéro garde son total « 0 »', () => {
+    const m = grille({ value: (_r, c) => (c === 0 ? 0 : VALEURS[0][c]) })
+    expect(m.columns[0].totalText).toBe('0')
+  })
+
   it('un zéro MESURÉ reste une mesure : il s’écrit « 0 », jamais le repli', () => {
     expect(grille().cells[2][1]).toMatchObject({ value: 0, text: '0', fraction: 0 })
   })

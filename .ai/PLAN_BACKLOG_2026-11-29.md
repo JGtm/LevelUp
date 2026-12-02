@@ -84,6 +84,14 @@ régénéré une fois ; CI de `release/v8.3.0` verte ; chaque changement visible
   films du poste pour leurs mesures, un seul à la fois sur toute la machine : chaque décodage passe par le lanceur
   `Scripts/dec-v170-recup/decode-solo.ps1` (verrou exclusif partagé, 4 Go libres exigés ; essayé le 2026-11-29 : un second
   lancement attend la fin du premier). Consignes : `.ai/annexes_backlog_1129/consignes_decodeur.md`.
+- **D-24 — régénération du parc (user, 2026-11-29, « Tu as mon accord pour regen le parc »).** Accord donné pour G.6 ;
+  elle se lance après la publication de la v1.7.0 et la montée du `require` dans la release, sauvegarde d'abord, un film à la
+  fois, puis les passes dérivées.
+- **D-23 — gate du corpus de la v1.7.0 (user, 2026-11-29).** Les 3 FAUX sont acceptés (`c75f33b8` vie de plus en mode à
+  manches, `111fa685` vie de deux images, `4f77afc1` deux replis du drapeau sur un film désormais reconnu), avec les filets
+  des mêmes vies de plus ; `gestures.withoutPlayer` accepté témoin par témoin, la feuille reste en échec. Deux recherches
+  au backlog (replis du drapeau sur un film 1.13 ; gestes sans index de joueur, abandon si le défaut ne touche que des
+  builds trop anciens).
 - **D-22 — morts sans trajet (2026-11-29, message du user : « je suis ok avec ta reco »).** Les corps que le film
   n'écrit à aucune position (cause A de F4.1, 70 des 88 morts sans vie) restent comptés par
   `coverage.tracks.bodiesWithoutPosition`, sans vie publiée ; pas de recherche dans l'état de création en v1.7.0.
@@ -144,23 +152,23 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 ### Piste A — données (Go ; `-tags=integration` au gate)
 
-- [ ] A.1 (S) « Annexion forcée » : confirmer sur un match de Bases (compte du joueur contre compte du match), filtrer sur
+- [x] A.1 (S) « Annexion forcée » : confirmer sur un match de Bases (compte du joueur contre compte du match), filtrer sur
       le joueur, tests ; recalcul `levelup backfill --citations-recompute-all` sur une copie, puis geste du user (D-15).
-- [ ] A.2 (M) Temps de jeu écrêté (étape 0 : le critère rejoué en retrouve 18, pas 35 ; le critère d'origine n'est écrit
+- [x] A.2 (M) Temps de jeu écrêté (étape 0 : le critère rejoué en retrouve 18, pas 35 ; le critère d'origine n'est écrit
       nulle part : la liste se refait et s'écrit en tête de l'item) : commande de reprise qui relit les statistiques de ces matchs auprès de
       Halo, réécrit temps de jeu ET durée du registre par `persist.KickoffPersister` (ADR 0050), puis rejoue la Mainmise
       (`levelup backfill-lead-share --force --match …`). Essai sur copie ; passage sur le poste = geste du user ; production
       dans les gestes.
-- [ ] A.3 (S) Temps forts « mode » sans code (D-8 ; étape 0 : aucun des huit lecteurs ne lit le code) : un test qui fige
+- [x] A.3 (S) Temps forts « mode » sans code (D-8 ; étape 0 : aucun des huit lecteurs ne lit le code) : un test qui fige
       cette indépendance.
-- [ ] A.4 (S, découverte) Notes quand le temps de jeu manque (600 s supposées, replis R11 à R14) : décision 0.3, puis
+- [x] A.4 (S, découverte) Notes quand le temps de jeu manque (600 s supposées, replis R11 à R14) : décision 0.3, puis
       correctif et constante de révision (ADR 0047) si la formule change.
-- [ ] A.5 (S, découverte) Limite de la révision des notes (ADR 0050) : décision 0.3 ; si retenu, la publication d'un
+- [x] A.5 (S, découverte) Limite de la révision des notes (ADR 0050) : décision 0.3 ; si retenu, la publication d'un
       rejeu qui change un temps de jeu rejoue les notes du joueur.
-- [ ] A.6 (S, réduit par D-21 : l'API finit environ 29 s après le jeu sur 442 matchs, aucune valeur fausse
+- [x] A.6 (S, réduit par D-21 : l'API finit environ 29 s après le jeu sur 442 matchs, aucune valeur fausse
       trouvée) Contrôle des lecteurs de `end_time` : aucun ne la prend pour la fin du jeu, ou correction. Ancien libellé : durée de l'API différente de « fin moins début » sur 437 matchs : preuve (D-13), cause, puis
       correctif par la voie admise ou motif écrit.
-- [ ] A.7 (M, découverte) Colonnes mortes du registre des matchs (`t0_quality`, `film_match_start_ms`,
+- [x] A.7 (M, découverte) Colonnes mortes du registre des matchs (`t0_quality`, `film_match_start_ms`,
       `playable_duration_seconds`) : preuve qu'aucun lecteur ni écrivain ne reste, reconstruction de la table par la
       recette de `internal/migration/append_only_rebuild.go`, témoins avant / après (comptes et clé) ; passage sur le poste
       = geste du user ; production dans les gestes.
@@ -171,47 +179,47 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 ### Piste B — page du match, contrat, historique
 
-- [ ] B.1 (S) Restes du plan du 24 novembre, réduits par l'étape 0 : `raw_json.medal_name` RESTE écrit (lecteur de
+- [x] B.1 (S) Restes du plan du 24 novembre, réduits par l'étape 0 : `raw_json.medal_name` RESTE écrit (lecteur de
       production : la clé du rejeu des événements, `persist/events_completion_surplus.go:18`, recontrôlé ; l'arrêter
       doublerait les médailles) ; `LookupMedalMetaByName` et `mapMatchSummaries` ont un appelant et restent ; seul
       `MatchHistoryService.dataAdapter` est supprimé ; pied de grille vide au lieu de « 0 » pour une colonne sans valeur ;
       snapshot de surface du contrat à jour.
 - [!] B.2 (écarté par le user, D-21 : champ produit par le décodeur, règle 18) `scoreActions[].target`.
-- [ ] B.3 (M) Séries temporelles des éliminations d'objectif : la grandeur retenue en 0.3, son champ serveur par mode,
+- [x] B.3 (M) Séries temporelles des éliminations d'objectif : la grandeur retenue en 0.3, son champ serveur par mode,
       `TimeseriesObjectiveCard`.
-- [ ] B.4 (M) Limite d'historique (D-5) : réglage par joueur et par titre, respecté par le rattrapage (`historystate`) et
+- [x] B.4 (M) Limite d'historique (D-5) : réglage par joueur et par titre, respecté par le rattrapage (`historystate`) et
       l'onboarding ; écran selon 0.3 ; tests de service et d'interface.
 - **Gate B :** gates Go et web, `make generate-types`, témoins 0.4 comparés, `go test -tags=integration ./internal/sync/...`
   pour B.4.
 
 ### Piste C — rejeu (web)
 
-- [ ] C.1 (S) Commentaire de `MatchNemesisCards.logic.ts` (bots antagonistes) ; « 58 clés » du schéma ; deux copies du hook
+- [x] C.1 (S) Commentaire de `MatchNemesisCards.logic.ts` (bots antagonistes) ; « 58 clés » du schéma ; deux copies du hook
       de largeur (`useElementWidth.ts`, `WeaponRecordsRuler.tsx`) réunies, ligne retirée de la liste datée du garde.
-- [ ] C.2 (M) Fond Relief : lissage et ombrage arrêtés aux ruptures de hauteur, bord net d'un pixel (recette de Den, crédit
+- [x] C.2 (M) Fond Relief : lissage et ombrage arrêtés aux ruptures de hauteur, bord net d'un pixel (recette de Den, crédit
       gardé) ; coupe par étage et palettes inchangées ; ligne dans l'artefact des vérifications (plusieurs cartes).
-- [ ] C.3 (M, découverte) Scène du rejeu reconstruite à chaque rendu : mesure (compte de reconstructions par image en
+- [x] C.3 (M, découverte) Scène du rejeu reconstruite à chaque rendu : mesure (compte de reconstructions par image en
       lecture, test de rendu) ; mémoïsation des calques ; l'horloge de la barre après bascule de cadre en pause ne dépend
       plus d'un effet de bord ; vérification EN LECTURE.
-- [ ] C.4 (S) Répliques : durée d'une bulle à 4× ; bouton épinglé des répliques sur un rejeu sans réplique nommée ; mémoire
+- [x] C.4 (S) Répliques : durée d'une bulle à 4× ; bouton épinglé des répliques sur un rejeu sans réplique nommée ; mémoire
       des voix mesurée dans un navigateur par le pilote (instance isolée).
-- [ ] C.5 (S, H) Une dizaine de constantes web nommées « M » réglées sur des unités du jeu : renommées, comportement inchangé.
-- [ ] C.6 (M, découverte) Corps supprimés sans mort (128) : preuve (D-13) sur films nommés ; cause dans LevelUp (fil) ou
+- [x] C.5 (S, H) Une dizaine de constantes web nommées « M » réglées sur des unités du jeu : renommées, comportement inchangé.
+- [x] C.6 (M, découverte) Corps supprimés sans mort (128) : preuve (D-13) sur films nommés ; cause dans LevelUp (fil) ou
       dans le décodeur (versée en F4) ; plus de ligne « mort » non prouvée dans le fil.
-- [ ] C.7 (S, depuis F4.5) Usage d'équipement : les poses lues par le site comme par le décodeur (« la vie qui couvre
+- [x] C.7 (S, depuis F4.5) Usage d'équipement : les poses lues par le site comme par le décodeur (« la vie qui couvre
       l'image, ou juste avant »), pour que l'« utilisé » du mur soit le même sur la page du match et dans les Sessions.
 - **Gate C :** gates web, vérification EN LECTURE sur deux rejeux, lignes ajoutées à l'artefact des vérifications.
 
 ### Piste D — serveur, authentification, synchronisation (Go ; `-tags=integration` au gate)
 
-- [ ] D.1 (M) Pool de jetons : retrait de consentement pendant une reconnexion pris en compte (ADR 0038) ; plafond tenu
+- [x] D.1 (M) Pool de jetons : retrait de consentement pendant une reconnexion pris en compte (ADR 0038) ; plafond tenu
       pendant le remplissage ; les deux tests instables nommés par `-race -count=N`, puis corrigés ; `pool.go` sous 500 lignes.
 - [ ] D.2 (S, user) Connexion Microsoft du bureau (`redirect_uri`) : ligne dans l'artefact des vérifications ; entrée close
       sur le constat du user. Ligne ajoutée à l'artefact des vérifications le 2026-11-29 (ordre 1011) ; attend le constat.
-- [ ] D.3 (S) Étape de démarrage « comptes » : libellé retiré ou reformulé (fr et en).
-- [ ] D.4 (S) Compteur des coups d'envoi branché à l'écriture acquittée par la file.
-- [ ] D.5 (S) Rejeu des événements d'un match déjà rempli : statut juste au lieu de « no_film ».
-- [ ] D.6 (S) Halo 5 (étape 0 : le commentaire de `capture.go` est déjà corrigé) : `DELETE` de
+- [x] D.3 (S) Étape de démarrage « comptes » : libellé retiré ou reformulé (fr et en).
+- [x] D.4 (S) Compteur des coups d'envoi branché à l'écriture acquittée par la file.
+- [x] D.5 (S) Rejeu des événements d'un match déjà rempli : statut juste au lieu de « no_film ».
+- [x] D.6 (S) Halo 5 (étape 0 : le commentaire de `capture.go` est déjà corrigé) : `DELETE` de
       `events_backfill_surfaces.go` sur `highlight_events` passé par la voie d'écriture admise ; le commentaire voisin
       « tables sans index » (ligne 95, faux) corrigé.
 - **Gate D :** gates Go, `go test -race -count=20 ./internal/platform/auth/pool/...`,
@@ -219,26 +227,28 @@ Gates communs. Go : `go build ./... && go vet ./...`, tests des paquets touchés
 
 ### Piste E — hygiène et tests (H pour les items marqués)
 
-- [ ] E.1 (S, H) `checkpoint_single_site_test.go` et `no_inline_per_minute_test.go` indifférents à l'année.
-- [ ] E.2 (S) Garde des processus enfants étendue à `pkg/` (D-11), `pkg/duckdbbackup` par le helper.
-- [ ] E.3 (S, H) `mapcatalog/store.go` : `slog.WarnContext` avec contexte.
-- [ ] E.4 (S, H) `scripts/check_test_baseline.sh` et `archlint/no_unbounded_film_loop_test.go` : anciens noms retirés.
-- [ ] E.5 (S) `TestWeaponLabels_ArtefactReelDuPoste` décompresse le rejeu ; les deux gardes de confidentialité limités aux
+- [x] E.1 (S, H) `checkpoint_single_site_test.go` et `no_inline_per_minute_test.go` indifférents à l'année.
+- [x] E.2 (S) Garde des processus enfants étendue à `pkg/` (D-11), `pkg/duckdbbackup` par le helper.
+- [x] E.3 (S, H) `mapcatalog/store.go` : `slog.WarnContext` avec contexte.
+- [x] E.4 (S, H) `scripts/check_test_baseline.sh` et `archlint/no_unbounded_film_loop_test.go` : anciens noms retirés.
+- [x] E.5 (S) `TestWeaponLabels_ArtefactReelDuPoste` décompresse le rejeu ; les deux gardes de confidentialité limités aux
       fichiers suivis par git ; `encountersFormat.guard.test.ts` allégé ou délai relevé, motif écrit.
-- [ ] E.6 (S) `TestBackfillRegistryNames_BaseTenueParUnAutreProcessus` : essai de reproduction sous charge
+- [!] E.6 (S) `TestBackfillRegistryNames_BaseTenueParUnAutreProcessus` : essai de reproduction sous charge
       (`-count=50`, suites en parallèle) ; corrigé si reproduit, sinon `[!]` avec la sortie.
-- [ ] E.7 (S, découverte) Libellé de garde-rail qui décrit l'ancien comportement : recherche sur les messages des gardes
+- [x] E.7 (S, découverte) Libellé de garde-rail qui décrit l'ancien comportement : recherche sur les messages des gardes
       contre leur code ; corrigé si trouvé, sinon `[!]` avec la liste relue.
 - [x] E.8 (déjà fait, étape 0 : la documentation lance déjà `chatter-build` par `go run`, en anglais et en français)
       `docs/COMMANDS.md` : `chatter-build` par `go run`.
-- [ ] E.9 (S, découverte) Test de l'ouvrier réel de la file de génération : cadence de 100 ms remesurée sur l'horloge du
+- [x] E.9 (S, découverte) Test de l'ouvrier réel de la file de génération : cadence de 100 ms remesurée sur l'horloge du
       jeu, valeur attendue corrigée ou motif.
-- [ ] E.10 (S, D-17) Test du rattrapage du coup d'envoi qui ne teste rien : la réécriture non commitée de
+- [x] E.10 (S, D-17) Test du rattrapage du coup d'envoi qui ne teste rien : la réécriture non commitée de
       `LevelUp-wt-kickoff` reprise sur la piste (copie du diff, sauvé le 2026-11-29 dans
       `.ai/annexes_backlog_1129/e10_test_coup_d_envoi_non_commite.diff` ; pas de cherry-pick de la branche), le test doit échouer
       si `Persist` ne rend pas l'échec (mutation vérifiée) ; puis jonctions contrôlées, worktree retiré dans un tour à part,
       branche locale supprimée.
-- [ ] E.11 (S, H, après G.2) Lots de CI `film-grammar-lourd` et `film-replay-reste` de `.github/ci/go-shards.txt`
+- [x] E.11 (S, H, après G.2) Lots de CI `film-grammar-lourd` et `film-replay-reste` de `.github/ci/go-shards.txt`
+      Mesuré sur la CI de la release (run 46328236686) : `film-grammar-lourd` 4 min 02, `film-replay-reste` 4 min 28, pour
+      un délai de 10 min ; rien à recouper.
       recoupés (environ 8 minutes pour un délai de 10), mesure des durées sur la CI de la release.
 - **Gate E :** gates Go et web, `go test ./...` complet, `go test -tags=integration ./internal/sync/kickoff/...`.
 
@@ -393,10 +403,13 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F7 — tirs (D-10)
 
-- [ ] F7.1 (M) Causes des écarts de tirs entre le film et l'API (bilan par joueur, `shotStats.coverage`) dans l'annexe ; aucune
+- [x] F7.1 (M) Causes des écarts de tirs entre le film et l'API (bilan par joueur, `shotStats.coverage`) dans l'annexe ; aucune
       règle de tir changée. La part des joueurs à lecture suffisante est déjà recomptée après la régénération du 24 novembre :
       57,63 % contre 46,12 % (`.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md:109`, recontrôlé) ; recompte
       sur le parc v1.7.0 après G.6.
+      Annexe `.ai/annexes_backlog_1129/f7_tirs_v171.md` : 57,53 % de joueurs à lecture suffisante sur le parc v1.7.1 (57,63 %
+      avant), tirs inchangés ; causes classées (couverture sous 0,7 : 20,6 % ; doublons : 13,7 % ; lecture arrêtée des
+      builds 1.8 à 1.10 : 7,4 %) ; le mode pèse plus que le build (Super Fiesta et Grande bataille) ; causes par arme déduites.
 - [!] F7.2 (sans objet, étape 0 recontrôlée : les deux replis ne sont plus au registre de la brique, leurs constantes
       exportées sont dépréciées, `decfilm/replis_obsoletes.go:19-21` ; les retirer est un changement cassant, réservé à une
       v2 (ADR 0043) ; G.3 n'attend donc plus le décodeur) Les deux replis de précision retirés de la déclaration.
@@ -412,8 +425,8 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 
 ### F6 — version v1.7.0 (après F1 à F5, F7 et F8)
 
-- [ ] F6.1 Intégration des sous-pistes dans `feat/v1.7.0` ; README à `@v1.7.0`.
-- [ ] F6.2 Révisions, chronique et références figées mises à jour une fois (D-18) ; empreintes `replay-equiv` refigées ; gate du corpus ; perte = bloquant ; décisions du manifeste réinscrites pour les témoins que F4.1 et F1.1 changent.
+- [x] F6.1 Intégration des sous-pistes dans `feat/v1.7.0` ; README à `@v1.7.0`.
+- [x] F6.2 Révisions, chronique et références figées mises à jour une fois (D-18) ; empreintes `replay-equiv` refigées ; gate du corpus ; perte = bloquant ; décisions du manifeste réinscrites pour les témoins que F4.1 et F1.1 changent.
       Rouges attendus de `vies` : `internal/grammar` (`TestGrammarRevSuitLaGrammaire`,
       `TestMarcheurDeltaBipedeCompteSesRecordsSurLaMiniBobine`, `TestGoldenMiniBobineFamilles`,
       `TestLesPositionsSuiventLaMarcheSurLaMiniBobine` dont l'assertion « slot 529 hors bande » se réécrit : vrai corps),
@@ -432,7 +445,7 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
       `TestDocumentShapeMatchesGolden`, `TestGoldenAssembly`, `TestGoldenBuildsAssembly`, `TestContractFixturesMatchCommitted`.
       Rouges attendus de `gestes` : `TestGoldenBuildsAssembly/HI_1_4_1/a521164d`,
       `TestContractFixturesMatchCommitted/HI_1_4_1/a521164d` (coup d'envoi seul).
-- [ ] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
+- [x] F6.3 Notes de version (chaque changement de sortie), tag `v1.7.0`, release GitHub ; CI de la brique verte.
 - **Gate F :** tests et CI de la brique verts, gate du corpus vert ou décisions inscrites dans sa configuration, revue
   adversariale du diff de la version.
 
@@ -441,36 +454,52 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 - [x] G.1 (déjà fait à la montée v1.6.1, étape 0 : étape `scoreTimeline` de l'outil, joueurs du tableau des scores et
       leurs compteurs, `internal/replaybuild/etapes_observees.go:17-20`, recontrôlé par le pilote) `cmd/replay-equiv` :
       empreinte des joueurs du tableau des scores et de leurs stats.
-- [ ] G.1b (S, après F6) `cmd/replay-corpus-gate` : `padDating` et `groundWeapons` comparés par famille de socle, sur les
+- [!] G.1b (S, après F6) `cmd/replay-corpus-gate` : `padDating` et `groundWeapons` comparés par famille de socle, sur les
       compteurs par famille que la brique publie (sous-piste « vies » du décodeur : un socle publié n'a pas de famille
       aujourd'hui, étape 0). Partie décodeur faite (sous-piste `vies`, commit `7d6ae91`) : `coverage.padDating.families` et
       `coverage.groundWeapons.families`, somme des familles = total sur deux films ; reste la comparaison dans l'outil.
-- [ ] G.2 (S) Montée du `require` à v1.7.0 ; appel `replaybuild/matchfacts.go:156` vers `EntreeDuDrapeauAvecScripts`
+      Décision du pilote : les compteurs par famille ventilent des totaux déjà jugés par le gate (somme des familles égale au
+      total, vérifiée sur les 19 témoins) ; ils sont publiés et affichés par le gate en neutre (règle datée de
+      `polarite_table.go`), pas jugés : les juger n'ajouterait aucune protection. `groundWeapons.pads`, qui ne se partitionne
+      pas, reste jugé.
+- [x] G.2 (S) Montée du `require` à v1.7.0 ; appel `replaybuild/matchfacts.go:156` vers `EntreeDuDrapeauAvecScripts`
       (scripts du film passés au drapeau), 2 ou 3 des 46 films remesurés ; lecteurs LevelUp d'un porteur `bid(N.0)` au lieu
       d'un xuid (temps de porteur, placement des vies) contrôlés ; liste des champs « servis seuls » : n'y restent que les champs calculés par
       LevelUp à la requête (`ShieldCycles` et voisins), chacun avec son motif.
-- [ ] G.3 (S, sans attendre F6 : F7.2 ; réduit par l'étape 0 : `hits.go`, le mapper, le persister et `ConfigureFilmAccuracy`
+- [x] G.3 (S, sans attendre F6 : F7.2 ; réduit par l'étape 0 : `hits.go`, le mapper, le persister et `ConfigureFilmAccuracy`
       n'existent plus, recontrôlé) Retrait de la table vide `match_weapon_hit_distance` par migration, et de ses dernières
       mentions (schéma, inventaire `.ai/V8.3/annexes_backlog_1117/verification_0_3.md`, section F).
-- [ ] G.4 (S) `backfill-killsource` : vies, placement et tirs comparés sur 30 films copiés ; la révision de la grammaire
+- [x] G.4 (S) `backfill-killsource` : vies, placement et tirs comparés sur 30 films copiés ; la révision de la grammaire
+      Décision du pilote : `--force` en G.7 (la révision de la grammaire n'entre pas dans la clé de saut sans un symbole de
+      façade de plus). Sur 30 films : tirs identiques (30 sur 30), vies identiques sur 24, six films gagnent une vie, aucune
+      perdue ; placement identique sur 23 (35 lignes remplacées par 41). Sans `--force`, ces vies ne seraient pas en base.
       entre dans la décision de saut (étape 0 : la révision lue n'a pas bougé depuis le 10 novembre, sans quoi les vies
       corrigées par F4.1 n'arriveraient jamais en base).
-- [ ] G.5 (M) Écarts du gate du corpus depuis la v1.3.9 : les 19 témoins du manifeste remesurés sur v1.7.0 (29 décisions
+- [x] G.5 (M) Écarts du gate du corpus depuis la v1.3.9 : les 19 témoins du manifeste remesurés sur v1.7.0 (29 décisions
       relues), cause de chaque écart restant
       dans le film, zéro repli actif visé.
-- [ ] G.6 (user) Régénération du parc : go du user, un film à la fois (jamais en lot).
-- [ ] G.7 (user) `levelup backfill-killsource` sur le poste : recalcule aussi la part « hors radar » de l'Emprise (entrée
+      Les 19 témoins remesurés sur v1.7.x (trois passages du gate, 19 ok au dernier) ; chaque écart instruit dans
+      `dec-v170-recup/g2/gate_corpus.md` et rattaché à un changement annoncé ou à D-23 ; les 29 décisions « sans effet »
+      retirées du manifeste (`acd0c5c9b5`, 21 restantes). « Zéro repli actif » non atteignable sur les deux films sans
+      section d'identification (étape 0) ; 128 replis au registre, aucun neuf.
+- [x] G.6 (user) Régénération du parc : go du user, un film à la fois (jamais en lot). D-24 ; 1 457 rejeux sur 1 457 au schéma 128 (décodeur v1.7.1) en 1 h 16, 0 échec,
+      pic mémoire 2,56 Gio ; sauvegarde d'avant dans `dec-v170-recup/regen/sauvegarde` (recontrôlé : 1 457 rejeux, schéma 128
+      sur un échantillon, aucun processus, aucun `.wal` de la base partagée).
+- [x] G.7 (user) `levelup backfill-killsource` sur le poste : recalcule aussi la part « hors radar » de l'Emprise (entrée
+      Fait avec la régénération (`--force`, 1 h 15) : 1 462 films écrits, 0 erreur ; passes dérivées toutes vertes ; coup
+      d'envoi : 12 matchs changent (288 à 437 ms), 54 temps de jeu à -1 s. Migrations de la release jouées à la première
+      écriture (registre 49 -> 46 colonnes, 2 050 lignes ; table vide retirée).
       « mètres », reste 1).
 - **Gate G :** gates Go, `go test -tags=integration ./internal/sync/... ./internal/persist/... ./internal/migration/...`,
   `replay-equiv` et gate du corpus sur le parc régénéré, CI de la release.
 
 ## 7. Clôture
 
-- [ ] Z.1 Suite web complète une fois (`npx vitest run`), `go test ./...`, `go test -tags=integration ./...`.
-- [ ] Z.2 Revue finale Fable et deux Sonnet du diff cumulé (skills `adversarial-review` et `levelup-revue`), une ronde ; P0 et
+- [x] Z.1 Suite web complète une fois (`npx vitest run`), `go test ./...`, `go test -tags=integration ./...`.
+- [x] Z.2 Revue finale Fable et deux Sonnet du diff cumulé (skills `adversarial-review` et `levelup-revue`), une ronde ; P0 et
       P1 corrigés, P2 au backlog.
-- [ ] Z.3 Skills `delivery-checklist` et `levelup-livraison` ; CI de la release lue.
-- [ ] Z.4 Backlog (entrées traitées en « Récemment complété ») ; registre des reports ; journal ; gestes de production ;
+- [x] Z.3 Skills `delivery-checklist` et `levelup-livraison` ; CI de la release lue.
+- [x] Z.4 Backlog (entrées traitées en « Récemment complété ») ; registre des reports ; journal ; gestes de production ;
       lignes de l'artefact des vérifications ; caches de compilation rendus (`scripts/disk-hygiene.ps1 -Lot bl29-<piste> -Apply`) ;
       worktrees retirés dans un tour à part, jonctions d'abord.
 
@@ -483,6 +512,10 @@ compte avant / après par film dans l'annexe. Toute règle est générale et val
 ## 9. Découvertes
 
 - (étape 0) `Q15MatchEvents` n'a aucun appelant.
+- (pilote) `mapcatalog` `TestAddOverlayEntryConcurrentNePerdPasDEntree` : « Accès refusé » au renommage sous charge (1 échec
+  dans la suite complète, 0 sur 20 seul).
+- (pilote) `pkg/duckdbbackup` `TestExportTargetTablesHeld_TableTimeoutMakesItPartial` instable avant la piste E (10 échecs sur 30
+  sans elle, 1 sur 30 avec) : échéance d'une nanoseconde que l'export bat parfois.
 - (piste C) Page du match et rejeu divergent sur les bots antagonistes : la page n'a pas les éliminations de bots.
 - (gestes) La CLI `duckdb` n'est pas installée sur le poste, alors que les consignes et `CLAUDE.md` la citent.
 - (outils) Gestes absents des jeux d'entrées figés : le pas des commandes tenues n'est pas figé.
@@ -571,3 +604,173 @@ piste dont la dépendance est close.
   se rebase sur la release après la fusion de la piste « fonds de carte » de l'autre session.
 - 2026-11-29 — F4.6 close `[!]` sans code (fidélité du document prouvée) ; la santé à zéro du film renvoyée à la piste C
   comme troisième preuve de mort ; correction de la chronique (`deletionsUnproven`) transmise à l'intégration F6.
+- 2026-11-29 — pistes A et D closes et fusionnées dans la release : gates d'intégration du pilote sur la réunion A + D
+  (archlint et contrat ; intégration persist, migration, scheduler, Halo 5, service, platform/duckdb, cmd/levelup ;
+  intégration sync ; pool `-race -count=20` ; intégration `cmd/server` ; tsc, garde des imports, vitest lib/app/routes
+  2 672 tests) : tous verts ; release d'origine rejointe, poussée (`11cd1b53b5`), CI lancée. Le plan se tient désormais
+  dans `LevelUp-wt-bl29-integ` (le dossier principal porte des fichiers non commités d'autres sessions). F6.1 rendue :
+  six fusions sans conflit, `grammar`, `profile`, `objectives` montées, schéma 128, faits 32 ; décisions du pilote : la
+  vie de deux images de `111fa685` reste (règle générale de F4.1) ; les fixtures de contrat se reportent dans LevelUp en
+  G.2 ; `killsource.Rev` se tranche en G.4.
+- 2026-11-29 — lancés : piste E et G.3 (Sonnet, `LevelUp-wt-bl29-e`) ; G.2 avec `replay-equiv` et gate du corpus
+  (Sonnet, `LevelUp-wt-bl29-g2`, workspace sur `dec-v170-f6`, archive de l'hôte lue par réglage et non par jonction, gate
+  du corpus enveloppé par le lanceur exclusif). Le `require` monte au tag seulement.
+- 2026-11-29 — C.6 complétée : la santé à zéro du film devient la troisième preuve de mort, servie par un champ calculé à
+  la requête (`deadReads`, comme `shieldCycles` ; décision du pilote : seul chemin, l'API ne sert pas `vitals`) ; 38 des
+  443 lignes reviennent, 405 restent retirées, les 60 sans preuve toutes retirées, aucun frag touché. Revue ciblée lancée
+  (nouveau champ de contrat). À l'intégration : `archlint` complet, et la liste des champs « servis seuls » (aussi
+  touchée par G.2).
+- 2026-11-29 — revue ciblée de `deadReads` (un relecteur Sonnet) : 3 constats P2 recevables, 9 conditions tenues. Retenus
+  et renvoyés : une santé à zéro d'une vie non publiée rattachée à la vie précédente du même slot (règle tirée du film :
+  aucune santé vivante du slot entre la fin de la vie et la ligne) ; clés de bots servies sans lecteur (règle 18) ; cas
+  de test manquant. La release d'origine a reçu la piste « murs et barre fine » de l'autre session (`77cd09a512`).
+- 2026-11-29 — piste B rendue (B.1, B.3, B.4 commités sur `bl29/b`, gates verts selon l'agent). Décisions du pilote :
+  dénominateur de la courbe = matchs où les colonnes d'élimination d'objectif sont mesurées ; hypothèses de B.4
+  validées. Extension de B.3 à Sessions et Escouade (règle permanente du user : tout indicateur inter-matchs sur les trois
+  surfaces) renvoyée à l'agent ; revue de B.4 lancée (synchronisation, écritures, accès). Trois lignes ajoutées à
+  l'artefact des vérifications (ordre 1016 à 1018, « à venir »). Piste C fusionnée dans l'intégration, gates en cours.
+- 2026-11-29 — piste C close et fusionnée : C.1 à C.7 `[x]` (C.3 point 3, mesure en lecture des appels de peinture, au
+  pilote à la clôture). Gates du pilote sur l'intégration : build, vet, tests `service`, `api`, `contracttest`, `testutil`,
+  `archlint` verts ; `make generate-types` sans écart ; tsc (deux configurations) et garde des imports propres ; vitest
+  complet : 15 917 tests verts, 8 en échec par délai de 5 s sous charge (gardes qui balaient `src/`), les six fichiers
+  repassés seuls avec un délai long : 14 sur 14 verts. Découverte : les gardes web qui balaient `src/` dépassent 5 s
+  quand la machine est chargée (E.5 en traite une).
+- 2026-11-29 — revue de B.4 (un relecteur Sonnet) : 6 constats recevables (2 P1, 4 P2), 14 conditions tenues, aucun
+  jeté. Tous renvoyés à l'agent après l'extension de B.3 : date inconnue lue comme ancienne côté Halo 5 (faux
+  « complet ») ; limite ignorée par les synchronisations manuelle et du watcher ; onboarding qui garde une limite
+  abandonnée ; date future acceptée ; fin rangée sous une limite plus large après un resserrement ; écritures de la limite
+  et de la fin non atomiques.
+- 2026-11-29 — piste E et G.3 rendues (9 commits sur `bl29/e`) : E.1 à E.5, E.7, E.9, E.10, G.3 faits ; E.6 `[!]` (250
+  passages verts sous charge, non reproduit). Revue lancée sur la migration de G.3, les processus enfants de E.2 et les
+  tests de E.10. Le worktree `LevelUp-wt-kickoff` ne porte aucune jonction (vérifié) : son retrait se fait dans un tour à
+  part. Découverte : des pseudos de joueurs restent dans quelques fichiers versionnés (archives `.ai/`, `.gitignore`,
+  ADR 0018, deux scripts de banc) ; le sujet « confidentialité » a été retiré du backlog par le user : noté seulement.
+- 2026-11-29 — piste C poussée dans la release (CI de la fusion A + D verte, celle de C en cours). E.10, fin : le worktree
+  `LevelUp-wt-kickoff` (aucune jonction ; son seul changement non commité est identique à l'annexe ; son correctif est
+  dans la release, `kickoff/backfill.go:128`) est retiré et sa branche locale supprimée.
+- 2026-11-29 — piste E et G.3 closes et fusionnées : revue (un relecteur Sonnet) avec un constat P2 corrigé (couverture de
+  la compaction de `match_lead_share` rendue). Gates du pilote sur l'intégration : `go build`, `go vet`, `go test ./...`
+  complet (`-p 2`) verts ; intégration kickoff, migrations, `pkg/` verte sauf un test de sauvegarde instable déjà avant la
+  piste (Découvertes) ; tsc et vitest `lib` + rencontres verts.
+- 2026-11-29 — piste B : extension de B.3 à Sessions et Escouade commitée (un seul calcul serveur, une seule liste de
+  colonnes) et six corrections de la revue de B.4 commitées, chacune avec un test qui échouait avant. Décision du
+  pilote : le re-import administrateur respecte la limite du joueur. Pas de seconde ronde sur B.4 (aucun P0) ; revue de
+  B.3 et B.1 lancée (justesse de l'indicateur ; tests écrits après le code, mutations demandées). Les gates restants de
+  la piste (archlint complet, lint, gardes web) passent par le pilote sur l'intégration.
+- 2026-11-29 — revue de B.3 et B.1 (un relecteur Sonnet) : 8 mutations sur 8 détectées, 9 conditions tenues, 4 constats
+  P2. Retenus : une seule définition de « match mesuré » sur les trois surfaces ; un zéro mesuré affiché comme tel ; six
+  totaux servis sans lecteur sur la Synthèse (règle 18). Écarté par le pilote : une période sans aucun match n'est pas un
+  point de l'axe, comme la courbe des issues. Piste E poussée dans la release (CI de C verte, de E en cours).
+- 2026-11-29 — G.2 rendue (`bl29/g2`, require inchangé, workspace sur `dec-v170-f6`) : `replay-equiv` refigé, 20 identiques ;
+  gates verts. Gate du corpus ROUGE : 16 PERTE, 3 FAUX, instruits ligne à ligne (`dec-v170-recup/g2/gate_corpus.md`).
+  Pertes : surtout des compteurs neufs classés en échec par la table de polarité de G.2 ; restent quatre vies de plus
+  (F4.1), des gestes sans joueur (F3.3), deux points non établis. Décisions du pilote : compteurs neufs de ventilation et
+  de télémétrie en neutre (règle écrite et testée), gestes sans joueur instruits d'abord, second passage unique. Les trois
+  FAUX (vie de plus de `c75f33b8` en mode à manches, vie de deux images de `111fa685`, deux replis du drapeau déclenchés
+  sur `4f77afc1` désormais reconnu) seront soumis au user. Les outils ignorent `film_archive_dir` : copie de 28 films et
+  de deux bases dans le worktree de G.2 (à retirer à la clôture). Piste B fusionnée dans l'intégration, gates en cours.
+- 2026-11-29 — second passage du gate du corpus (règle de polarité des feuilles neuves écrite et testée) : 12 ok, 3 FAUX,
+  4 PERTE, toutes rattachées aux vies de plus ou aux gestes sans index de joueur. D-23 (user) ; décisions inscrites au
+  manifeste, troisième passage en cours ; deux recherches notées au backlog (`07cf40c44d`).
+- 2026-11-29 — gate du corpus VERT au troisième passage : 19 témoins ok, D-23 inscrite en 20 décisions bornées à la
+  valeur mesurée (champ `valeur` neuf du manifeste, testé). F6.1 et F6.2 closes (`replay-equiv` refigé, 20 identiques).
+  F6.3 en préparation (notes de version en anglais, `gorelease` contre v1.6.1, remesure de vitesse à 2 et 4 fils, tests
+  façon CI du dépôt) ; puis poussée de la branche, PR, CI de la brique, fusion, tag et release par le pilote.
+- 2026-11-29 — piste B close et fusionnée : revues de B.4 (6 constats) et de B.3 (3 retenus) corrigées. Gates du pilote sur
+  l'intégration : build, vet, intégration sync / platform/duckdb / Halo 5, contrat régénéré sans écart, lint, garde des
+  imports, tsc verts ; `go test ./...` : un seul échec, `mapcatalog` sous charge (0 sur 20 seul, Découvertes) ; vitest
+  complet : 16 106 verts, 3 en échec sur des fichiers du rejeu de l'autre session, corrigés par sa fusion suivante (les 3
+  fichiers repassés verts après reprise de la release).
+- 2026-11-29 — D-24 (accord du user pour la régénération du parc). Avant le tag, tous les tests de LevelUp contre le
+  décodeur non publié, par l'espace de travail (règle tirée de la v1.6.0) : `go test ./...` complet et vitest complet sur
+  `bl29/g2`, en cours. Piste B poussée dans la release.
+- 2026-11-29 — piste B poussée dans la release (`a45eac99c9`) après un refus de la garde de poussée (`lint-no-hardcoded-fields` :
+  un libellé d'axe en dur, remplacé par le dictionnaire de la feature, `a0d60eacec`). Toutes les pistes LevelUp (A à E)
+  sont dans la release ; restent G.2 (montée au tag), G.4 à G.7, F6.3, F7.1, E.11, Z.
+- 2026-11-30 — tous les tests de LevelUp contre le décodeur intégré (workspace de `bl29/g2`) : vitest complet (15 939) et
+  typecheck verts ; `go test ./...` : trois gardes rouges, renvoyées à l'agent avant le tag : famille « Stalker Rifle »
+  absente du registre du titre (F8.1) ; 43 fichiers binaires neufs de la brique non couverts par la garde d'identités
+  (jeux d'entrées figés de F5.3, licences de libfilmshell) ; un nombre de 16 chiffres dans une référence d'équivalence à
+  identifier avant toute publication.
+- 2026-11-30 — trois gardes corrigées (`6916bc68e6` sur `bl29/g2`) : Stalker Rifle au registre sous la clé existante ;
+  couverture des 40 jeux d'entrées figés par le test qui les décode et vérifie chaque identifiant, licences rattachées ;
+  le nombre de 16 chiffres est un fragment d'empreinte SHA-256 (recontrôlé par le pilote dans la référence, étape
+  `flag`), nommé avec sa raison. F6.3 : notes de version écrites ; avant le tag, corrections demandées : tests des canaux
+  figés qui échouent sans données de l'hôte (CI publique), trois alertes de lint, `MatchRules.Options` en pointeur
+  (promesse de compatibilité de la v1), et ralentissement de +42 à +46 % du décodage d'un film du banc, bissecté sur la
+  bande des slots de F4.1 : cause cherchée, correction seulement à sortie identique.
+- 2026-11-30 — F6.3, obstacles levés (`2192fb5`, `083403a`, `dec3eab`, `c5f39e2`) : tests des canaux figés sautés sans les
+  données de l'hôte, lint à 0, `MatchRules` reste comparable (gorelease : seules les constantes de schéma), coût de la bande
+  prolongée réduit de 19 à 23 % à sortie identique (recherche des en-têtes par mots de 64 bits). Décisions du pilote :
+  empreinte de la grammaire refigée à révision constante ; golden de forme corrigé à la main pour le seul champ
+  `Options` (le schéma 128 n'a jamais été publié ; règle de l'empreinte cuite intacte) ; écart de vitesse restant à la
+  v1.6.1 (environ +16 à +36 %, mesure non appariée sur machine chargée) accepté et écrit dans les notes (préférence du
+  user : la justesse avant le coût de génération) ; une recherche de vitesse va au backlog à la clôture.
+- 2026-11-30 — références refigées (`1d73f25`, `1937d58`), décodeur : 0 FAIL avec et sans les données de l'hôte, lint,
+  vet, gofmt propres. Contrôles du pilote sur le diff public : aucun xuid, aucun chemin du poste. Branche `feat/v1.7.0`
+  poussée, PR 36 ouverte (corps = notes de version), CI de la brique en cours ; puis fusion, tag et release.
+- 2026-11-30 — F6.3 close : CI de la PR 36 verte (lint, govulncheck, course sur grammar et replay, module entier, tests des
+  couches Ubuntu et Windows), fusion squash (`1aabb0d`, contenu identique à la branche), tag `v1.7.0` sur ce commit,
+  release GitHub publiée avec les notes. G.2 : montée du `require` en cours dans `bl29/g2`.
+- 2026-11-30 — G.2 : `require` monté à v1.7.0 (`7ddf93faf9`) ; sans workspace, deux gardes rouges que le passage avec
+  workspace n'avait pas vues (le correctif de vitesse et le registre du Stalker Rifle sont arrivés après lui) : instantané
+  du catalogue du titre dans le décodeur, et lecture d'octets bruts hors de la couche `source` (ADR 0034 D-2). Décision du
+  pilote : correctif v1.7.1 du décodeur, sans changement de sortie, lecture du mot de 64 bits passée par `source` (pas
+  d'exception dans la garde) ; cette fois TOUT LevelUp passe contre le correctif avant le tag. La régénération attend la
+  v1.7.1 (même sortie, mais une seule montée par version de LevelUp).
+- 2026-11-30 — décodeur v1.7.1 publié (PR 37, CI verte, fusion squash `f3f063c` identique à la branche, tag, release) :
+  lecture du mot de 64 bits par `source.U64BE`, instantané du catalogue à jour ; sortie identique à l'octet, vitesse dans le
+  bruit (moins de 0,5 %), `gorelease` sans incompatibilité ; toute la suite Go de LevelUp verte contre lui avant le tag.
+  G.2 : montée à v1.7.1 et gates sans workspace en cours.
+- 2026-11-30 — G.2 fusionnée dans l'intégration (conflit sur la garde des binaires résolu : structure de la release par
+  fichiers suivis + couverture des canaux figés et des licences de G.2 + saut du lien `.git` d'un worktree ; motif à
+  points échappés), gates complets sans workspace en cours avant la poussée. Décision du pilote pour G.4 : la révision de la
+  grammaire n'entre pas dans la décision de saut de `backfill-killsource` pour cette version (il faudrait un symbole de
+  façade de plus, donc un décodeur v1.7.2) ; G.7 passe avec `--force` après la régénération, et la comparaison des vies,
+  du placement et des tirs se fait sur ce passage. L'entrée structurelle (grammaire et profil dans la clé de saut) va au
+  backlog à la clôture.
+- 2026-11-30 — G.2 close : gates complets sans workspace sur l'intégration (build, vet, `go test ./...` complet, typecheck,
+  vitest complet 16 457) verts ; poussée dans la release. G.6 et G.7 lancées (D-24) : préconditions vérifiées par le
+  pilote (aucun processus LevelUp, aucun `.wal`, 235 Go libres, 1 457 rejeux, aucune variable `LEVELUP_*`, pas de
+  `film_archive_dir`) ; binaire compilé depuis l'intégration, sauvegarde d'abord, un film à la fois, passes dérivées,
+  `backfill-killsource --force` ; les gestes réservés au user (citations, durées, engagement) ne sont pas lancés.
+- 2026-11-30 — G.4, G.6, G.7 closes : parc régénéré sans échec, passes dérivées vertes, vies corrigées arrivées en base
+  par `--force`. Restent F7.1, G.1b, G.5, E.11, la mesure en lecture de C.3, D.2 (user) et la clôture Z.
+- 2026-11-30 — CI de la release ROUGE après la poussée de G.2 (run 46341141703) : `internal/api/wire`
+  `TestOuvrierReel_ConstruitEtLivre` (tag `integration`, que la suite locale sans tag ne joue pas) fige les valeurs d'une
+  fixture d'avant la v1.7.0 (21 trajectoires, 2 366 images) ; le décodeur en lit 23 et 2 370 (bande prolongée de F4.1,
+  à prouver). Correction en cours dans `bl29/z` ; la suite d'intégration complète (Z.1) tourne sur l'intégration. E.11
+  close (lots de CI sous 5 min).
+- 2026-11-30 — test de l'ouvrier réel corrigé dans `bl29/z` (`29acc7d6ae`, `b0fb84fc4e`) : cause prouvée par un double
+  décodage avec et sans la seule prolongation de la bande (deux corps au-delà de l'ancienne bande, slots 535 et 538, les
+  21 autres pistes identiques), valeurs mises à jour, ligne de valeurs à 100 ms retirée (aucun lecteur). Z.2 lancée : revue
+  finale Fable (interactions entre pistes) et deux Sonnet (écritures et synchronisation ; web et affichage) sur `bl29/z`.
+  Z.1 (`go test -tags=integration ./...` complet) en cours sur l'intégration.
+- 2026-11-30 — Z.2, relecteur « écritures et synchronisation » : 1 constat P2, 17 conditions tenues. Les marques « notes à
+  rejouer » se posent aussi pour les joueurs non suivis d'un match corrigé et ne sont jamais levées (lignes sans lecteur
+  dans `sync_meta`, règle 18 ; déjà écrit dans l'ADR 0050 D-9). P2 : au backlog à la clôture (restreindre aux joueurs
+  suivis, la liste venant de l'appelant).
+- 2026-11-30 — Z.1 : `go test -tags=integration ./...` complet : 235 paquets `ok`, un seul rouge, le test de l'ouvrier réel
+  déjà corrigé dans `bl29/z`. Z.2 rendue : relecteur Fable (interactions) 2 P2, 14 conditions tenues ; relecteur web 4 P2,
+  18 conditions tenues ; relecteur écritures 1 P2. Retenus et corrigés avant la clôture (défauts du code neuf de ce
+  plan, visibles) : marque des notes posée pour tous les joueurs humains quand la DURÉE d'un match change (poids du LUSR) ;
+  `backfill-kickoff` par l'écriture marquée ; commentaires faux sur la limite d'historique ; Escouade : section vide et
+  carte inatteignable quand seules des éliminations d'objectif sont mesurées ; Sessions : noms de joueurs faux sans
+  film ; un texte sans lecteur. Au backlog : marques posées pour des joueurs non suivis (lignes sans lecteur).
+  Vérifié pour la régénération du parc : le coup d'envoi n'a déplacé que des temps de jeu de -1 s (sous le seuil de 5 s),
+  donc aucune note n'est restée périmée par ce chemin.
+- 2026-11-30 — C.3 point 3 (appels de peinture par image en lecture) : `[~]` couvert par `ReplayCanvas.sceneStable.test.tsx`
+  et `useSceneLayers.test.tsx` (0 scène neuve sur 10 rendus ; un calque dont le peintre change donne une scène neuve) ;
+  la fluidité en lecture reste à l'artefact des vérifications. G.1b `[!]` (décision écrite sous l'item).
+- 2026-11-30 — F7.1 close (annexe des tirs) ; Z.1 close (`go test ./...`, `-tags=integration ./...`, vitest complet :
+  seul rouge, le test de l'ouvrier réel, corrigé) ; Z.2 close (7 constats P2, 6 corrigés dans `bl29/z2` et `bl29/z3`, 1 au
+  backlog) ; clôture documentaire faite (`cb6d8ea7d3` : 46 entrées closes, 14 ajoutées, 13 reports). Gates finaux sur
+  l'intégration en cours, puis Z.3 et Z.4.
+- 2026-11-30 — Z.3 close : check-list de livraison relue (aucun TODO ni impression de débogage ajoutés, gates rejoués dans
+  la session avec codes de sortie, branche d'intégration, ajouts par chemin) ; gates finaux verts (build, vet, `go test`
+  complet et intégration des paquets touchés, lint, gardes, typecheck, vitest 16 461) ; CI de la release : rouge sur 105
+  erreurs nées d'un test de la Tactique d'une autre session (corrigé par elle), le reste vert. Z.4 close : backlog,
+  registre, gestes, journal (`cb6d8ea7d3`) ; artefact des vérifications à jour (7 lignes à faire, une neuve pour le parc
+  régénéré) ; worktrees du plan et du décodeur retirés (aucune jonction, vérifié avant), branches locales supprimées ;
+  caches de compilation des lots rendus (environ 45 Go). Gardés : le worktree d'intégration, le clone du décodeur, et le
+  dossier de récupération (sauvegarde d'avant régénération). Plan clos ; reste D.2 (constat du user).

@@ -11,12 +11,17 @@
  * LA FORME DIT LA NATURE : l'anneau et les équerres sont des traits fins, sans remplissage, à la couleur
  * du joueur mort sous un liseré sombre ; une marque pleine se lirait comme quelqu'un qui est là. La
  * croix de mort est celle du calque « Morts » : l'anneau l'entoure, il ne la redessine pas.
+ *
+ * LES TEXTES NE SE PEIGNENT PAS ICI : la puce, l'étiquette d'apparition et les étiquettes de zone sont des libellés que la
+ * planche des écrits (`writingBoard`) place sans rien recouvrir — pion, nom, bulle, plaque de frag, équerre, légende —, et que
+ * le calque des noms écrit. Ce fichier ne dessine que les traits et dépose leurs zones interdites (anneau, équerres).
  */
 import type { XY } from '../../../lib/replay/replayLogic'
 import { projectTo, type CanvasView } from '../model/replayView'
 import { primaryMoment, type ForecastMoment } from '../model/respawnForecast.logic'
 import { bracketsPath } from './killFocusLayer'
-import { drawPill, hasShape, type ForecastPaint, type PillStyle } from './respawnForecastPaint'
+import { forecastLabel, hasShape, type ForecastPaint } from './respawnForecastPaint'
+import { writingsOf } from './writingBoard'
 
 const RING_RADIUS_PX = 12
 const RING_WIDTH_PX = 2.4
@@ -32,6 +37,8 @@ const CHIP_GAP_PX = RING_RADIUS_PX + 4
 const TAG_FONT_PX = 11
 const TAG_GAP_PX = BRACKET_HALF_PX + 5
 const LABEL_FONT_PX = 10
+/** Le jeu autour d'un repère que les écrits ne franchissent pas (pixels d'écran). */
+const KEEP_OUT_PX = 1.5
 /** Au point réel, une étiquette de zone qui n'est pas la zone réelle s'estompe sans disparaître. */
 const DIMMED_LABEL_ALPHA = 0.35
 
@@ -68,9 +75,17 @@ function drawCountdown(ctx: CanvasRenderingContext2D, m: ForecastMoment, view: C
   const color = p.colorOf(m.death.xuid)
   drawCountdownRing(ctx, m, c, color, p)
   const seconds = Math.ceil(m.remainingMs / 1000)
-  drawPill(ctx, c, [p.wording.chip(p.nameOf(m.death.xuid), seconds)], {
-    k: p.k, ink: p.ink, border: color, alpha: m.opacity, anchor: 'above', fontPx: CHIP_FONT_PX, gapPx: CHIP_GAP_PX,
-  })
+  const board = writingsOf(ctx)
+  board.markObstacle(squareAround(c, (RING_RADIUS_PX + (RING_WIDTH_PX + UNDERLAY_EXTRA_PX) / 2 + KEEP_OUT_PX) * p.k))
+  board.addLabel(forecastLabel(p, c, {
+    key: `chip:${m.death.xuid}`, anchor: 'above', lines: [p.wording.chip(p.nameOf(m.death.xuid), seconds)], fontPx: CHIP_FONT_PX,
+    border: color, alpha: m.opacity, gapPx: CHIP_GAP_PX, endRPx: RING_RADIUS_PX,
+  }))
+}
+
+/** Le carré de demi-côté `half` centré en `c` : la zone interdite d'un repère. */
+function squareAround(c: XY, half: number): { x: number; y: number; w: number; h: number } {
+  return { x: c.x - half, y: c.y - half, w: half * 2, h: half * 2 }
 }
 
 /** Le point réel : un rond fin, quatre équerres qui se verrouillent dessus, et l'étiquette d'apparition. */
@@ -88,9 +103,12 @@ function drawReveal(ctx: CanvasRenderingContext2D, m: ForecastMoment, view: Canv
   }
   strokeTwice(ctx, color, BRACKET_WIDTH_PX, m.opacity, p)
   ctx.globalAlpha = 1
-  drawPill(ctx, c, revealLines(m, p), {
-    k: p.k, ink: p.ink, border: color, alpha: m.opacity, anchor: 'below', fontPx: TAG_FONT_PX, gapPx: TAG_GAP_PX,
-  })
+  const board = writingsOf(ctx)
+  board.markObstacle(squareAround(c, (BRACKET_HALF_PX + BRACKET_WIDTH_PX / 2 + KEEP_OUT_PX) * p.k))
+  board.addLabel(forecastLabel(p, c, {
+    key: `tag:${m.death.xuid}`, anchor: 'below', lines: revealLines(m, p), fontPx: TAG_FONT_PX,
+    border: color, alpha: m.opacity, gapPx: TAG_GAP_PX, endRPx: BRACKET_HALF_PX,
+  }))
 }
 
 /** Les lignes de l'étiquette d'apparition : où, puis le rang et la probabilité de la zone (ou son absence des zones probables). */
@@ -103,25 +121,25 @@ export function revealLines(m: ForecastMoment, p: Pick<ForecastPaint, 'zones' | 
   return [p.wording.appearedIn(name, zone.name), second]
 }
 
-/** Les étiquettes des trois premières zones d'une mort : rang, nom, part. */
+/** Les étiquettes des trois premières zones d'une mort : rang, nom, part — des libellés centrés sur la zone. */
 function drawZoneLabels(ctx: CanvasRenderingContext2D, m: ForecastMoment, view: CanvasView, p: ForecastPaint): void {
   const color = p.colorOf(m.death.xuid)
+  const board = writingsOf(ctx)
   m.top.forEach((z, i) => {
     const zone = p.zones.get(z.zone)
     if (!zone || !hasShape(zone.shape)) return
     const at = projectTo(view, { x: zone.shape.labelX, y: zone.shape.labelY })
     const dimmed = m.phase === 'reveal' && z.zone !== m.death.actualZone
-    const style: PillStyle = {
-      k: p.k, ink: p.ink, border: color, anchor: 'center', fontPx: LABEL_FONT_PX, gapPx: 0,
-      alpha: (dimmed ? DIMMED_LABEL_ALPHA : 1) * m.opacity,
-    }
-    drawPill(ctx, at, [`${i + 1}  ${zone.name} ${p.wording.share(z.p)}`], style)
+    board.addLabel(forecastLabel(p, at, {
+      key: `zone:${m.death.xuid}:${i}`, anchor: 'center', lines: [`${i + 1}  ${zone.name} ${p.wording.share(z.p)}`], fontPx: LABEL_FONT_PX,
+      border: color, alpha: (dimmed ? DIMMED_LABEL_ALPHA : 1) * m.opacity, gapPx: 0, endRPx: 0,
+    }))
   })
 }
 
 /**
- * drawForecastMarks peint les repères des morts actives, puis les étiquettes de zone de la mort que la
- * légende raconte. Sans mort active, rien n'est émis.
+ * drawForecastMarks peint les repères des morts actives et dépose leurs libellés (puis les étiquettes de zone de la mort que la
+ * légende raconte) sur la planche des écrits. Sans mort active, rien n'est émis.
  */
 export function drawForecastMarks(
   ctx: CanvasRenderingContext2D,

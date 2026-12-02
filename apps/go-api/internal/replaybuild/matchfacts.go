@@ -112,11 +112,15 @@ func statborgDuFilm(ctx context.Context, matchID string, film *decfilm.Film) rep
 	}
 }
 
-// assemblerFilmStats assemble les entrees des calques A PARTIR DE LA SECTION STATBORG, sans
-// toucher au film. Cf. `filmfacts_stats.go`.
-func assemblerFilmStats(ctx context.Context, matchID string, sb replay.FilmStatborg,
-	facts port.MatchFacts, deaths filmDeaths,
+// assemblerFilmStats assemble les entrees des calques A PARTIR DE LA SECTION STATBORG, des
+// scripts de mode et du fil des morts de `src`, sans toucher au film : les deux branches de la
+// cuisson (le film et les faits relus) rendent les memes entrees. Les scripts de mode du film
+// fondent le verdict du drapeau ([replay.EntreeDuDrapeauAvecScripts]) : sans eux, un film de
+// grande bataille a rafales periodiques reste sans pont d identite.
+func assemblerFilmStats(ctx context.Context, matchID string, src entreesDeCuisson,
+	facts port.MatchFacts,
 ) filmStats {
+	sb, deaths := src.statborg, src.deaths
 	if len(sb.Records) == 0 && len(sb.ChunkStartMS) == 0 {
 		return filmStats{} // section vide : rien n a ete lu (cf. statborgDuFilm)
 	}
@@ -153,7 +157,7 @@ func assemblerFilmStats(ctx context.Context, matchID string, sb replay.FilmStatb
 		objectives:        objectifs,
 		objectivesUnnamed: nonNommes,
 		objectivesRefused: refuses,
-		flag:              replay.EntreeDuDrapeau(recs, sb.BurstMS, pont),
+		flag:              replay.EntreeDuDrapeauAvecScripts(recs, sb.BurstMS, src.scripts, pont),
 		vip:               replay.EntreeDeLaCouronne(recs, gardes.VIP),
 		skull:             replay.EntreeDuCrane(recs, gardes.Crane, pont),
 		bomb:              replay.EntreeDeLaBombe(sb.ChunkStartMS, gardes.Bombe),

@@ -159,3 +159,42 @@ func TestPolaritesDuRapportJ11(t *testing.T) {
 		}
 	}
 }
+
+// TestPolarite_FeuillesNeuvesSansGrandeurJugee fige la regle du 2026-11-29 (en-tete de polarite_table.go) pour les feuilles
+// du decodeur v1.7.0 : une feuille qui ventile un total deja juge, ou une mesure neuve sans grandeur jugee, est neutre ; une
+// feuille qui remplace une grandeur jugee en prend la classe.
+func TestPolarite_FeuillesNeuvesSansGrandeurJugee(t *testing.T) {
+	idx := polarites()
+	var attendues []struct {
+		chemin string
+		pol    Polarite
+	}
+	ajouter := func(pol Polarite, chemins ...string) {
+		for _, c := range chemins {
+			attendues = append(attendues, struct {
+				chemin string
+				pol    Polarite
+			}{c, pol})
+		}
+	}
+	for _, fam := range []string{"weapons", "powerups", "equipment"} {
+		for _, f := range []string{"unknown", "dated", "never", "occupancies"} {
+			ajouter(PolariteNeutre, "coverage.groundWeapons.families."+fam+"."+f)
+		}
+		for _, f := range []string{"ambiguous", "uncovered", "dated", "named", "occupations"} {
+			ajouter(PolariteNeutre, "coverage.padDating.families."+fam+"."+f)
+		}
+		// Les socles d une famille ne se somment pas au total (un socle porte plusieurs familles) : ils restent juges.
+		ajouter(PolariteSucces, "coverage.groundWeapons.families."+fam+".pads")
+	}
+	ajouter(PolariteNeutre, "coverage.rules.options.unnamed", "coverage.tracks.bodiesWithoutPosition")
+	ajouter(idx.lire("coverage.flagCarries.carrierTeamUnknown"), "coverage.flagCarries.flagNotNamedByTeam")
+	for _, a := range attendues {
+		if got := idx.lire(a.chemin); got != a.pol {
+			t.Errorf("%s : polarite %v, attendu %v", a.chemin, got, a.pol)
+		}
+	}
+	if idx.lire("coverage.flagCarries.flagNotNamedByTeam") != PolariteEchec {
+		t.Error("flagNotNamedByTeam doit rester en echec comme carrierTeamUnknown")
+	}
+}

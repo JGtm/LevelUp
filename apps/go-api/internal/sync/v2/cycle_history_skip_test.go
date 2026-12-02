@@ -9,6 +9,7 @@ import (
 	"slices"
 	"testing"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/sync/historystate"
 )
 
@@ -26,7 +27,7 @@ func (e *histEnv) markNotFound(ids ...string) {
 // markDeltaOnly range la fin d'historique : le joueur est en delta pur.
 func (e *histEnv) markDeltaOnly() {
 	e.t.Helper()
-	if !historystate.MarkComplete(context.Background(), e.db, "alice") {
+	if !historystate.MarkComplete(context.Background(), e.db, "alice", domain.HistoryLimit{}) {
 		e.t.Fatal("MarkComplete")
 	}
 }

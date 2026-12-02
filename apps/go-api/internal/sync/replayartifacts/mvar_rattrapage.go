@@ -222,7 +222,7 @@ func ajouterCarteAuCatalogue(ctx context.Context, d Deps, fetcher MvarFetcher,
 			"map_id", mapID, "carte", e.PublicName,
 			"socles_melanges", mixedPads, "points_melanges", mixedPts)
 	}
-	err = mapcatalog.AddOverlayEntry(overlayPath, d.TitleSlug, mapID, entry)
+	err = mapcatalog.AddOverlayEntry(ctx, overlayPath, d.TitleSlug, mapID, entry)
 	switch {
 	case errors.Is(err, mapcatalog.ErrEntryExists):
 		// Un autre film du meme lot, ou un autre processus, l'a ajoutee entre-temps. Ce n'est

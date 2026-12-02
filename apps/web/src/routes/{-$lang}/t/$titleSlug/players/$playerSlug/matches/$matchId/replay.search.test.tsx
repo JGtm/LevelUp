@@ -36,3 +36,19 @@ describe('rejeu — paramètre d’instant `t`', () => {
     expect(rechercheValidee('')).toEqual({})
   })
 })
+
+describe('rejeu — paramètre de vue `view`', () => {
+  it('`view=3d` est conservé, avec ou sans instant', () => {
+    expect(rechercheValidee('?view=3d')).toEqual({ view: '3d' })
+    expect(rechercheValidee('?t=4200&clock=film&view=3d')).toEqual({ t: '4200', clock: 'film', view: '3d' })
+  })
+
+  it('le lien produit par l’app (chaîne citée) donne la même valeur', () => {
+    expect(rechercheValidee(defaultStringifySearch({ view: '3d' }))).toEqual({ view: '3d' })
+  })
+
+  it('toute autre valeur retombe sur « pas de vue imposée », sans erreur', () => {
+    expect(rechercheValidee('?view=2d')).toEqual({})
+    expect(rechercheValidee('?view=true')).toEqual({})
+  })
+})

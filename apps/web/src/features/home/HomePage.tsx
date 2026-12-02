@@ -28,6 +28,7 @@ import { HomeCitationsNearCompletion } from './HomeCitationsNearCompletion'
 import { HomeMatchesSection } from './HomeMatchesSection'
 import { useHomePage, useSeasonPassPreview } from './queries'
 import { useSettings } from '@/features/settings/queries'
+import { GameInstallHomeCard } from '@/features/settings/GameInstallHomeCard'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
 import { DEFAULT_GAP_MINUTES } from '@/stores/filterDefaults'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -198,6 +199,9 @@ export function HomePage() {
       <div className="relative z-10 space-y-6 bg-background px-6 pb-6 pt-6">
         {/* B9 : signal discret si données partielles (compte privé) */}
         <PrivacyBanner warning={data.privacy_warning} />
+
+        {/* Application de bureau : la question de l'installation du jeu, tant qu'elle n'a pas reçu de réponse. */}
+        <GameInstallHomeCard />
 
         {/* Hero KPIs — bannière Spartan + grille 8 tuiles. P8.4 finition (revue 2026-04-29). */}
         <div>

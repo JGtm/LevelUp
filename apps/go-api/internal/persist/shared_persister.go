@@ -139,8 +139,19 @@ func (p *SharedPersister) Persist(ctx context.Context, batch *MatchBatch) error 
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("persist: Commit %s: %w", s.Match.MatchID, err)
 	}
+	// La ligne du registre vient d'être insérée (un match déjà présent est sorti plus haut) : c'est ici,
+	// quel que soit le chemin (file, lot relu du journal, écriture directe, import), que le coup d'envoi
+	// résolu se compte, une fois.
+	if OnMatchInserted != nil && batch.Kickoff != nil {
+		OnMatchInserted(ctx, batch.TitleSlug, s.Match.MatchID, *batch.Kickoff)
+	}
 	return nil
 }
+
+// OnMatchInserted (observabilité, optionnel) : appelé par SharedPersister une fois la ligne du registre d'un
+// match réellement insérée, avec le coup d'envoi que son lot porte. Branché par le boot du serveur
+// (kickoff.InstallCounters), sans coupler persist à observability ; posé une fois, jamais muté ensuite.
+var OnMatchInserted func(ctx context.Context, titleSlug, matchID string, k domain.KickoffObservation)
 
 // ─── Helpers INSERT par table ──────────────────────────────────────────────
 

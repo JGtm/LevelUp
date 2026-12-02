@@ -120,6 +120,10 @@ type MatchViewHeader struct {
 	// au boot du service). Nil si capability non supportée par le titre ou
 	// asset manquant. Le front affiche un fallback texte (cf. mock C).
 	MapImageURL *string `json:"map_image_url,omitempty"`
+	// MapHeroURL : grande image de présentation de la carte (route `/hero`, JPEG mis en cache par le
+	// serveur). Servie seulement si le titre déclare `map.derived_images` ET que la version de la carte
+	// est connue ; nil sinon, le web retombe alors sur MapImageURL puis sur un fond uni.
+	MapHeroURL *string `json:"map_hero_url,omitempty"`
 	// IsFavorite : true si le joueur a marqué ce match comme favori
 	// (table shared_social.match_favorites). False par défaut si shared_social
 	// indisponible ou erreur de lecture (dégradation gracieuse).
@@ -133,6 +137,9 @@ type MatchViewHeader struct {
 	// front ne pose le lien « Rejeu 2D » que quand ce booléen est vrai, sans quoi
 	// il mènerait à un 404. Faux aussi quand le titre ne produit pas de rejeu.
 	ReplayAvailable bool `json:"replay_available"`
+	// HasReplay3D : le match s'ouvre en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène 3D du bureau) : le
+	// bouton de rejeu de la page porte alors le repère 3D. Absent hors bureau ou « Rejeu 3D » inactif.
+	HasReplay3D bool `json:"has_replay_3d,omitempty"`
 	// AnalysisPending : le match est synchronisé mais l'analyse de son film n'est pas finie
 	// (arme par frag, citations, rejeu 2D pas encore produits). Règle : analysis.IsAnalysisPending.
 	// Faux/absent hors du titre qui analyse des films, et au-delà de analysis.AnalysisPendingWindow
@@ -165,6 +172,11 @@ type MatchViewHeader struct {
 	// La règle vit en DONNÉE (config/titles/{slug}/mappings/regulation.toml), appariée sur
 	// le `pair_name` BRUT (suffixe de carte retiré), jamais dans un `slug ==`.
 	ScoreTimelineKind string `json:"score_timeline_kind,omitempty"`
+	// RadarRangeM : la PORTÉE DU RADAR du mode joué, en VRAIS MÈTRES (regulation.toml
+	// `[radar_range_m]`, 18 m en arène, 24 m en Grande bataille) — pas en unités du jeu. Lue par la
+	// mini-carte du rejeu 3D, qui ne montre que ce que le radar du joueur suivi montre. ABSENT = variante
+	// sans portée connue (ou titre sans table) : le lecteur montre la carte entière, jamais un rayon deviné.
+	RadarRangeM *float64 `json:"radar_range_m,omitempty" doc:"Portée du radar du mode joué, en mètres ; absente si elle n'est pas connue."`
 	// T0Ms : coup d'envoi du match, en millisecondes depuis son début (le countdown pré-match,
 	// cf. domain.MatchTimeline). 0 quand il est inconnu.
 	//

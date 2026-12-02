@@ -1,0 +1,187 @@
+# ADR 0051 — 3D replay: how the contributor's scene is integrated
+
+Status: accepted (2026-11-30), first integration code (plan lot 1) written on the same date. Amended: 2026-11-30 (Tasks tab, 3D folder shared by two servers).
+Relates to: ADR 0043 (briques are published modules; the scene is not one), ADR 0045 (desktop shell and server
+sidecar), ADR 0044 (deployment profile, capabilities), ADR 0041 (module boundaries), ADR 0034 (the replay document the
+scene reads).
+
+## Context
+
+The 3D replay is drawn by a scene written by an outside contributor (GitHub account `llampwall`, repository
+`installation-08`, AGPL-3.0). The contributor's version of everything that is 3D is the reference; LevelUp does not
+rewrite or reinterpret it. The scene has two halves: a Go module that builds the maps, weapons, armor, arms and
+coatings from the player's own game installation and serves them to the page, and a web package that draws them from
+the replay document LevelUp already produces.
+
+The Go half compiles C++ (Basis Universal and meshoptimizer, through cgo), reads the game files, and only makes sense
+with a game installed and a graphics card to look at the result. The hosted server has neither.
+
+## Decision
+
+- **D-1 — A dependency on the fork, by `replace`, until the contributor merges.** The module is declared
+  `github.com/llampwall/infinite-theater-3d`. `apps/go-api/go.mod` requires it at the pseudo-version of a commit of the
+  `integration/levelup` branch of the public fork `github.com/JGtm/installation-08`, and a `replace` points the same
+  module path to the fork at the same pseudo-version. The scene is not a brique in the sense of ADR 0043: it has no
+  dedicated repository of ours and no tag of ours. Removal rule: when the contributor merges the façade into his
+  repository and tags it, the `replace` is deleted and the `require` moves to his tag; if he does not merge, the fork
+  becomes the source and keeps the credit. Before `main`, the pseudo-version is replaced by a numbered tag of the fork,
+  set by the session as for the briques. The scene requires newer versions of two briques (`halo-infinite-map-images`
+  v1.5.0, `halo-infinite-files-reader` v1.3.0); LevelUp's `go.mod` follows.
+- **D-2 — Build tag `scene3d`.** The scene is compiled only with `-tags=scene3d`. The desktop server build passes it
+  (installer script, development script, release workflow); the hosted build, the Linux CI jobs and the usual tests do
+  not. Without the tag, the adapter package is a stub whose `Open` returns `ErrUnavailable`. The Windows CI job builds
+  the desktop server with the tag and plays `go test -tags=scene3d ./internal/scene3d/... ./internal/archlint/...`;
+  without it no tagged file would ever be compiled in CI. The toolchain is the one cgo already uses (MinGW ucrt64,
+  gcc and g++).
+- **D-3 — One adapter package, held by a guard.** `internal/scene3d` is the only package that imports the scene. Its
+  files that import it carry `//go:build scene3d`; the tests of the adapter that need the scene carry it too. The
+  guard `archlint.TestSceneImporteSeulementParSonAdaptateur` reads every Go file of `apps/go-api`, tests included, and
+  refuses an import of the scene outside that directory (a sub-package does not count), or in a file whose build
+  constraint does not exclude it when the tag is absent. The exception list is empty, and the guard fails when no
+  file imports the scene any more, so that it leaves with the dependency. The rest of LevelUp sees only the adapter's
+  own types, which keeps the scene's types out of `service`, `api` and `port`.
+- **D-4 — First read of the game by LevelUp's production server.** Until now the game installation was read by
+  research tools and by tests under the `gamefiles` tag. The desktop server now reads it in production, to build maps
+  and libraries on demand. The path of the installation comes from a setting the player chose in the Games tab
+  (`app_settings.json`), validated before it is stored, and is passed to the adapter as a parameter. It never comes
+  from the environment: the shell removes `LEVELUP_*` from the server's environment, and `os.Getenv` stays confined to
+  `internal/config`. Nothing is built unless a replay is opened in 3D, and not when the free space left would fall under
+  the guard of the plan; the 2D replay stays available in every case.
+- **D-5 — Folder of the 3D files.** The scene writes its files (registered matches, built maps and object layers,
+  weapon, armor, first-person and coating libraries) under one data folder that the adapter receives. It is chosen by
+  the player, defaults to a folder under the data root resolved by `PathResolver` (never a hand-built `data` path), is
+  created by the scene when missing, and holds game-derived files that never enter the repository. Its size cap and
+  its cleaning are the server's rules, not the scene's.
+- **D-6 — Environment variable read by the scene.** The scene reads `IT3D_EKUR_DIR` (an existing export of the
+  community coating reference; when unset it builds its own under the data folder). LevelUp does not set it and does
+  not read it: the variable belongs to the scene, and the adapter documents it. This is not an exception to the rule
+  that LevelUp reads the environment once, in `internal/config`: LevelUp reads nothing here.
+- **D-7 — One host per process.** The scene allows a single open host per process; the adapter returns
+  `ErrAlreadyOpen` for a second one and the host is closed with the server.
+- **D-8 — Provenance and credit.** The scene is distributed under the GNU AGPL v3 with an additional term (section 7(b)):
+  the contributor's copyright line and author attributions are kept in every copy or modified version, including in
+  LevelUp's notices. The scene carries code ported from Ekur (GPL-3.0-or-later, headers kept in the files that carry
+  it), Basis Universal (Apache-2.0), meshoptimizer (MIT), and others listed in its `NOTICE.md` and
+  `third_party/README.md`. LevelUp's `NOTICE` and the credits of the release take them over at the closing of the plan.
+  No game asset is distributed: everything the scene serves is built on the player's machine from the player's own
+  installation. The dependency is declared by LevelUp, itself AGPL-3.0, with the contributor's credit unchanged.
+
+## Licensing
+
+Decision of the user, 2026-11-30. The desktop server built with the `scene3d` tag links GPLv3 code: the Oodle
+decoder (`ooz`, derived from powzix/ooz) of the files-reader brick, reached through the scene module and through the
+map-images brick (`himap -> himodule -> ooz`), and through the adapter's own reading of the game installation
+(`internal/scene3d`). This is allowed because LevelUp is AGPL-3.0 and section 13 of the GPLv3 permits combining a
+GPLv3 work with an AGPLv3 one. The hosted server never links it: it is built without the tag, and
+`cmd/server/licence_gplv3_test.go` enforces it on two walks of the import graph (without the tag, no forbidden
+package at all; with the tag, `ooz` only through `internal/scene3d`). The decoder and its upstream source are listed
+in `apps/desktop/THIRD_PARTY_NOTICES.md`, which the desktop package ships.
+
+## Consequences
+
+- The hosted server and every test run without the tag compile no C++ from the scene and carry no import of it
+  (checked by `go list -deps ./cmd/server`: no package of the scene without the tag).
+- A change in the scene's façade is a new pseudo-version (then a tag) of the fork and a bump of the `require` and the
+  `replace` together; the web package of the scene and the Go module must designate the same commit.
+- Opening the host, the registration of matches and the routes of the scene are wired in later lots of the plan; this
+  ADR carries the rules they follow.
+
+## Amendment of 2026-11-30 — Tasks tab, and a 3D folder shared by two servers
+
+Current state, short. The server remains the only place that decides; the shell and the web page only show it.
+
+**Tasks tab (`/admin/tasks`).** The administration area has a "Tasks" tab that follows and manages the 3D preparation
+queue of the computer, one section per type of job (the 3D replay preparation today; the highlight clips join it
+later as a second section). It is offered only when the deployment gives the capability `can_use_game_install`
+(server side `UseGameInstall`, desktop profile); without it the tab says that no background task is followed here.
+The routes are mounted under the same capability, next to `GET /api/v1/desktop/replay-3d/state` (the overall state:
+queue, space used, cap, free space, libraries, recent failures and ready replays) and `POST .../purge`:
+`POST /api/v1/desktop/replay-3d/jobs/promote` (move a request to the front), `.../jobs/cancel` (remove a queued
+request or stop its build), `.../jobs/retry` (retry one failure, or every retryable failure) and
+`.../jobs/clear-failures` (empty the list of recent failures). The preparation loop takes one job at a time, so a
+single job works on the graphics card by default; a setting for more is planned with the clips.
+
+**One 3D folder for the installed application and `make desktop-dev`.** Two servers may open the same folder
+(`replay_3d.dossier`). What belongs to the folder is shared; what belongs to a server is not.
+
+- **Build gate.** The scene exposes `theater.BuildGate`, a hook added by commit `d242116b` of `integration/levelup`
+  (the pseudo-version of D-1). `internal/scene3d/gate.go` implements it with kernel file locks, one per build key,
+  under `<3D folder>/.verrous/`: two servers never build the same unit at once. `presence.go` adds one presence lock
+  per open host in the same folder (`HostPresent` answers "is a host open there, in any process", and removes the
+  leftover file of a dead host).
+- **Per-server state.** The queue and the index carry the tokens and matches of one server, so they live under
+  `<Data>/replay3d-state/` (`PathResolver.Replay3DStateDir()`), not in the 3D folder. The old location, at the root
+  of the 3D folder, is adopted once, only when the state folder holds neither file and no other host is present on
+  the 3D folder.
+- **Ready replays removed by another server.** The index of a server marks a match ready until it sees its files go; a
+  removal made by ANOTHER server on a shared 3D folder, or by hand, leaves no trace in it. Two re-reads correct it, both
+  written to this server's own index only: when a match is opened and the scene answers "absent" for a quality the index
+  holds ready, that quality goes back to not ready; when the preparation loop starts, before it builds anything, every
+  ready match whose map shows no built file in the folder measure (or that the scene no longer registers) goes back to
+  not ready. The list markers of the match tables read the index only, so they follow these two corrections.
+- **Format stamp.** `<3D folder>/levelup-format.json` holds the newest build format and variant revision any server
+  put there. It is never lowered: a server writes it only when newer than itself. A server whose format is older
+  opens the scene on its own default folder instead, logs it and says it in the Games tab (`format_notice` of the
+  overall state), so that it does not rebuild the newer files on every alternation. The stamp is read again on every
+  pass of the preparation loop, before any build it launches: a server already open on the shared folder when another
+  one stamps a newer format closes its host and reopens the scene on its default folder, leaving its queue intact.
+- **Common last opening and cleaning.** Each opening of a map touches one empty file under
+  `<3D folder>/levelup-opened/`; its modification date is the common last opening. The cap eviction orders maps on it,
+  falls back on the server's own index when it is missing, and, while ANOTHER host holds a presence on the folder,
+  never removes a map opened less than 15 minutes ago (`replay3dcache.ProtectedWindow`), by any server; a server alone
+  on its folder applies no window and keeps the cap as before. The date of the map on display is touched again every
+  10 minutes by a loop of its own, whatever the queue is doing. A removal the scene refuses because another process builds the map
+  is counted (`replay3d_evict_refused_total`), left in place, and the plan goes on with the next map. In the same pass,
+  the build lock files that no map, match or library calls any more and that nobody holds are purged
+  (`Shared.PurgeBuildLocks`).
+- **One cap per server.** The size cap is the setting of each server; two servers on one folder each hold it, the
+  eviction seeing the whole folder.
+- **Relocation.** `levelup replay3d move --to <folder> | --default | --adopt <folder> [--resume]`
+  (`internal/replay3dmove`, a gesture of the user, never run by the program) moves the folder, brings it back to
+  the default, or joins an existing one. It refuses while a scene is open on the origin or the target; `--adopt`
+  checks the presence on the origin only, since nothing is written to the shared folder. `--resume` applies to
+  `--to` and `--default`. See `docs/COMMANDS.md`.
+
+## Amendment of 2026-12-01 — The web contract is the package's, not a copy of it
+
+Current state, short. LevelUp writes no adapter of the scene's web contract by hand.
+
+- **Types.** The web package ships its own declaration (`scene3d.d.ts`, the `types` field of its `package.json`).
+  LevelUp declares no module for it: a local declaration would hide the package's and the gaps between the two
+  would stop being visible to the compiler. The guard `scene3d/sceneContract.guard.test.ts` refuses a
+  `declare module '@jgtm/infinite-theater-3d-scene'` anywhere in `apps/web`.
+- **Document.** The page hands the scene the document EXACTLY as `GET .../replay/3d/document` serves it
+  (`host.document`, type `ServedReplayDocument` of the package, which LevelUp imports and does not copy). The scene
+  prepares it itself, once per document object. LevelUp keeps no copy of that preparation (the same guard refuses its
+  names) and does not pass the document through the 2D boundary (`normalizeReplayDocument`) for the scene.
+- **What LevelUp still adapts.** Only what belongs to LevelUp: the action the 2D already computed
+  (`scene3d/scene3dAction.ts`). It gives the scene the inks only the 3D reads (the overshield carried by the body,
+  the cell edge of the shroud bubble, the `plasma_green` tint that LevelUp's server never publishes), dates each shot
+  at the fractional frame from the `o` offset of the raw document, and renames the vehicle shot source and its mount
+  to the scene's names. The compiler checks all of it against the package's types.
+
+## Amendment of 2026-12-02 — The other matches of a built map prepare themselves
+
+Current state, short. A map built for one match serves every match played on it; a match adds only its own layer
+(on a Forge map, a variant layer of tens of megabytes and about thirty seconds; on a native map, to be measured). Once a
+match is ready in Standard, LevelUp queues the other matches of the same map without a click (`service/replay3d/same_map.go`).
+
+- **Setting.** `replay_3d.meme_carte_auto`, a boolean, on by default; shown in Settings > Games, section 3D replay,
+  when the 3D replay is on. Turning it off removes the not-yet-started background jobs from the queue; turning it on
+  again makes one catch-up pass.
+- **Trigger.** At the end of every Standard job that ends ready, and once when the scene opens (catch-up), for every map
+  the index holds as built (a match ready in Standard), the map of the job that just ended first. Matches are those of the last 30 days (`port.Replay3DSameMapWindow`, on the canonical start time; older ones prepare when opened) of
+  followed players with a 2D replay and a mode the replay handles, read through `port.Replay3DSameMapSource` (reads only,
+  `platform/duckdb/replay_same_map_repo.go`, bounded by one map and the followed players). Not queued again: a match
+  that is ready, queued or running, that failed, that the player cancelled or freed, or that was already tried in the
+  background in this process.
+- **Link between a match and its map.** The scene keys a map by the module of the map, or by the map's asset id for a Forge
+  canvas, read from the first chunk of the film at registration. LevelUp cannot compute that key for a match the scene has
+  not registered, so it links a match to a map by `match_registry.map_id`, the asset id of the map. The map version
+  (`map_version_id`) is not part of the scene's key: the variants of a Forge map are told apart by each match's layer.
+- **Priority and bounds.** Below every player request and every automatic job the synchronisation queues
+  (`replay3dqueue.Order`, `Background`), by recency among themselves. At most `replay3dqueue.DefaultMaxBackground` (20)
+  waiting at a time, refilled at each job end until the map has no match left; the bound keeps the queue file (rewritten
+  whole at each change) and the Tasks tab readable. One job at a time, none starts during a game, free-space guard: all
+  unchanged. A background job is queued, and started, only when a Standard build still fits under the cache cap and the
+  free-space guard: background work never evicts a map the player opened.

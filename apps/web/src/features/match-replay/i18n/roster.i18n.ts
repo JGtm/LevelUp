@@ -1,6 +1,6 @@
 /**
- * roster.i18n.ts — LES TEXTES DES JOUEURS DANS LA COLONNE ET LA RANGÉE (lignes, tuiles, sélecteur de
- * la fiche) : le contrat (`RosterText`) et ses deux langues.
+ * roster.i18n.ts — LES TEXTES DES JOUEURS DANS LA COLONNE ET LA RANGÉE (fiches, sélecteur de
+ * la fiche détaillée) : le contrat (`RosterText`) et ses deux langues.
  *
  * UN SOUS-DICTIONNAIRE À PART, comme `playerPanel.i18n.ts` : `fr.ts` et `en.ts` sont au plafond de
  * taille du dépôt. Servi par `REPLAY_TEXT[locale].roster` ; la parité FR/EN reste tenue par le typage
@@ -12,22 +12,17 @@ export interface RosterText {
   changePlayer: string
   /** Le bouton de caméra d'un joueur : la carte se cadre sur lui à chaque image. */
   cameraFollowFmt: (name: string) => string
-  /** Le menu de la caméra de la barre compacte : son nom (aucun joueur suivi), l'entrée « personne », et la liste du point de vue. */
+  /** Le menu de la caméra de la barre compacte : son nom (aucun joueur suivi), l'entrée « personne », et le rappel de l'endroit où se prend le point de vue. */
   camera: string
   cameraNone: string
-  cameraViewpointHeading: string
-  /** La mention à côté du nom du joueur dont on prend le point de vue (le joueur regardé), sur sa ligne. */
-  followed: string
-  /** L'en-tête des colonnes de la ligne d'un joueur : texte court et nom entier (infobulle). */
-  colWeapon: string
-  colWeaponTitle: string
-  colGrenades: string
-  colGrenadesTitle: string
-  colEquipment: string
-  colEquipmentTitle: string
+  cameraViewpointNote: string
+  /** Les deux phrases d'infobulle de la fiche : le joueur que la caméra suit, et le joueur dont on prend le point de vue. */
+  cameraFollowed: string
+  viewpointOf: string
+  /** L'en-tête de la colonne F / M / A des lignes de la colonne : texte court et nom entier (infobulle). */
   colKda: string
   colKdaTitle: string
-  /** Le début abrégé du compte à rebours d'une fiche compacte : « Réapp. 4,2 s ». */
+  /** Le début abrégé du compte à rebours d'une tuile ou d'une mini : « Réapp. 4,2 s ». */
   respawnShort: string
   /** La pastille d'un joueur contrôlé par l'ordinateur, et son infobulle. */
   bot: string
@@ -39,14 +34,9 @@ export const FR_ROSTER = {
   cameraFollowFmt: (name) => `Caméra : suivre ${name}`,
   camera: 'Caméra',
   cameraNone: 'Aucun',
-  cameraViewpointHeading: 'Point de vue',
-  followed: 'point de vue',
-  colWeapon: 'Arme',
-  colWeaponTitle: 'Arme en main',
-  colGrenades: 'Gr.',
-  colGrenadesTitle: 'Grenades',
-  colEquipment: 'Éq.',
-  colEquipmentTitle: 'Équipement',
+  cameraViewpointNote: "Le point de vue se prend depuis la fiche d'un joueur.",
+  cameraFollowed: 'La caméra suit ce joueur.',
+  viewpointOf: 'Point de vue du match.',
   colKda: 'F / M / A',
   colKdaTitle: 'Frags / Morts / Assistances',
   respawnShort: 'Réapp.',
@@ -59,14 +49,9 @@ export const EN_ROSTER = {
   cameraFollowFmt: (name) => `Camera: follow ${name}`,
   camera: 'Camera',
   cameraNone: 'None',
-  cameraViewpointHeading: 'Viewpoint',
-  followed: 'viewpoint',
-  colWeapon: 'Weapon',
-  colWeaponTitle: 'Weapon in hand',
-  colGrenades: 'Gr.',
-  colGrenadesTitle: 'Grenades',
-  colEquipment: 'Eq.',
-  colEquipmentTitle: 'Equipment',
+  cameraViewpointNote: "The point of view is set from a player's card.",
+  cameraFollowed: 'The camera follows this player.',
+  viewpointOf: 'Point of view of the match.',
   colKda: 'K / D / A',
   colKdaTitle: 'Kills / Deaths / Assists',
   respawnShort: 'Resp.',

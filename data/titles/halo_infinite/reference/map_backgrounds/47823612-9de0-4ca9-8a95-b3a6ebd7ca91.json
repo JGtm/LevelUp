@@ -7,7 +7,7 @@
   ],
   "image": "47823612-9de0-4ca9-8a95-b3a6ebd7ca91.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:39:25.666501Z",
+  "generatedAt": "2026-11-30T17:15:01.3663966Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.039461321671803794,
@@ -21,7 +21,7 @@
     "anchors": 13,
     "anchorsInFrame": 13,
     "anchorsWithGround": 13,
-    "anchorMedianGapM": -0.2622631915020577,
+    "anchorMedianGapM": -0.2497319344578699,
     "instancesDrawn": 0,
     "instancesScenery": 0,
     "playLevelZ": 105.11989685058593,
@@ -34,8 +34,8 @@
     "covered": true,
     "cellsSubstituted": 252979,
     "forgeObjects": 5575,
-    "forgeObjectsDrawn": 5531,
-    "forgeObjectsWithoutModel": 28,
+    "forgeObjectsDrawn": 5516,
+    "forgeObjectsWithoutModel": 43,
     "forgeDeathVolumes": 16
   },
   "planImage": "47823612-9de0-4ca9-8a95-b3a6ebd7ca91.plan.webp",

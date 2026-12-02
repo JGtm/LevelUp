@@ -8,7 +8,7 @@
   ],
   "image": "catalyst.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:31:53.8385857Z",
+  "generatedAt": "2026-11-30T17:20:09.2257806Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.038,
@@ -22,20 +22,20 @@
     "anchors": 29,
     "anchorsInFrame": 29,
     "anchorsWithGround": 25,
-    "anchorMedianGapM": -0.2370699598671564,
-    "instancesDrawn": 7796,
-    "instancesScenery": 162,
+    "anchorMedianGapM": -0.2370699598671493,
+    "instancesDrawn": 7792,
+    "instancesScenery": 166,
     "playLevelZ": 24.410136184692384,
     "boundaryApplied": true,
     "boundaryPlanes": 20,
     "boundaryCellsCleared": 9932872,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.8424479021196659,
+    "coveredShare": 0.8536995658835547,
     "covered": true,
-    "cellsSubstituted": 424675,
-    "cellsClipped": 27038,
-    "cellsAssumedFloor": 34206
+    "cellsSubstituted": 428477,
+    "cellsClipped": 24175,
+    "cellsAssumedFloor": 29958
   },
   "degradations": [
     "eau : aucun volume d'eau dans le sddt de catalyst-rtx-new.module"

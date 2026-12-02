@@ -9,6 +9,7 @@
  *    précédent quand les deux coexistent.
  */
 import type { MatchViewResponse } from '@/lib/api/types'
+import { isDbBusyError } from '@/lib/api/dbBusy'
 import { matchViewHasAnalysisPending } from '@/lib/analysis-pending/analysisPending.logic'
 import {
   matchRefetchInterval,
@@ -53,20 +54,21 @@ type MatchViewRefreshInput =
   | undefined
 
 /** L'état transitoire de la vue, lu par la politique partagée (`matchRefreshPolicy`). */
-function refreshStateOf(data: MatchViewRefreshInput): MatchRefreshState {
+function refreshStateOf(data: MatchViewRefreshInput, error?: unknown): MatchRefreshState {
   return {
+    dbBusy: isDbBusyError(error),
     sourceUnavailable: !!data && selectMatchPartialBanner(data)?.kind === 'unavailable',
     analysisPending: matchViewHasAnalysisPending(data),
   }
 }
 
 /**
- * `refetchInterval` de la vue match : 30 s tant qu'une source est en panne (le message
- * « Nouvel essai automatique » est vrai), sinon 60 s tant que l'analyse du film n'est pas
- * finie, sinon plus de rechargement.
+ * `refetchInterval` de la vue match : 5 s tant que la dernière erreur (`error`) est une base
+ * occupée, sinon 30 s tant qu'une source est en panne (le message « Nouvel essai automatique »
+ * est vrai), sinon 60 s tant que l'analyse du film n'est pas finie, sinon plus de rechargement.
  */
-export function matchViewPollInterval(data: MatchViewRefreshInput): number | false {
-  return matchRefetchInterval(refreshStateOf(data))
+export function matchViewPollInterval(data: MatchViewRefreshInput, error?: unknown): number | false {
+  return matchRefetchInterval(refreshStateOf(data, error))
 }
 
 /**

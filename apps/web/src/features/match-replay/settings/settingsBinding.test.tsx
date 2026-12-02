@@ -1,7 +1,7 @@
 /**
  * settingsBinding.test.tsx — LE LIEN TABLE <-> ÉTATS, sur les vrais réglages : chaque identifiant de la table lit
  * le bon état et l'écrit par le bon geste, un oui/non ne déclenche sa bascule que si la valeur diffère, et les
- * gestes sans état propre (son, étage, orientation, filtre du fil) sont relayés tels quels.
+ * gestes sans état propre (son, étage, orientation) sont relayés tels quels ; les cases du fil écrivent leur clé.
  */
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,8 @@ import { makeReplayRelief } from '../test/reliefFixtures'
 import type { ReplaySound } from '../sound/useReplaySound'
 import { bindSettings, type BindingInput } from './settingsBinding'
 import { SETTING_IDS } from './settingsTable'
+import { FEED_CATEGORY_KEYS } from './replayPreferences'
+import { useFeedCategories } from './useFeedCategories'
 import { useReplaySettings } from './useReplaySettings'
 
 function makeSound(over: Partial<ReplaySound> = {}): ReplaySound {
@@ -26,14 +28,14 @@ function mount(over: Partial<BindingInput> = {}) {
     relief: makeReplayRelief(),
     orientation: { retained: null, setTurns: vi.fn(), available: true },
     sound: makeSound(),
-    feed: { value: 'tout' as const, choose: vi.fn() },
     heatMode: 'presence' as const,
     followedKnown: true,
     ...over,
   }
   const hook = renderHook(() => {
     const settings = useReplaySettings()
-    return { settings, binding: bindSettings({ settings, ...extra }) }
+    const feedCats = useFeedCategories()
+    return { settings, binding: bindSettings({ settings, feedCats, ...extra }) }
   })
   return { hook, extra }
 }
@@ -47,8 +49,8 @@ describe('bindSettings — lire', () => {
     expect(Object.keys(values).sort()).toEqual([...SETTING_IDS].sort())
     expect(values).toMatchObject({
       aim: true, spawns: false, forecast: true, zones: true, heatmap: false,
-      colors: 'team', livesWho: 'all', orientation: 'auto', floor: null, feedFilter: 'tout', sound: false, volume: 0.7,
-      catWeapon: true, catMelee: false, thinBar: true, planFeed: true, groundSpecial: false,
+      colors: 'team', livesWho: 'all', orientation: 'auto', floor: null, feedKills: true, feedObjectives: true, sound: false,
+      catWeapon: true, catMelee: false, planFeed: true, groundSpecial: false,
     })
   })
 
@@ -130,22 +132,35 @@ describe('bindSettings — écrire un choix ou un niveau', () => {
     expect(setTurns).toHaveBeenLastCalledWith(2)
   })
 
-  it('le filtre du fil, le volume et la coupe d’étage', () => {
+  it('la coupe d’étage', () => {
     const relief = makeReplayRelief()
-    const sound = makeSound()
-    const feed = { value: 'tout' as const, choose: vi.fn() }
-    const { hook } = mount({ relief, sound, feed })
+    const { hook } = mount({ relief })
     act(() => {
       const { set } = hook.result.current.binding
-      set('feedFilter', 'kills')
-      set('volume', 0.4)
       set('floor', null)
       set('floor', 2.5)
     })
-    expect(feed.choose).toHaveBeenCalledWith('kills')
-    expect(sound.setVolume).toHaveBeenCalledWith(0.4)
     expect(relief.floor.selectAll).toHaveBeenCalledTimes(1)
     expect(relief.floor.setHeight).toHaveBeenCalledWith(2.5)
+  })
+
+  it('les cases du fil : lues dans leur clé, écrites par leur geste, sans bascule inutile', () => {
+    const { hook } = mount()
+    act(() => {
+      const { set } = hook.result.current.binding
+      set('feedMedals', true)
+      set('feedPickups', false)
+    })
+    expect(window.localStorage.getItem(FEED_CATEGORY_KEYS.medals)).toBeNull()
+    expect(window.localStorage.getItem(FEED_CATEGORY_KEYS.pickups)).toBe('false')
+    expect(hook.result.current.binding.values).toMatchObject({ feedMedals: true, feedPickups: false })
+  })
+
+  it('« Lignes dans le fil » et la case « Répliques » du fil sont le même état', () => {
+    const { hook } = mount()
+    act(() => hook.result.current.binding.set('chatterFeed', false))
+    expect(window.localStorage.getItem('replay-show-chatter-feed')).toBe('false')
+    expect(hook.result.current.binding.values.chatterFeed).toBe(false)
   })
 })
 

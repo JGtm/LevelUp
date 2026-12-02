@@ -8,9 +8,9 @@
  * carte tournée (`repereDuPlan`) ; sans lecture, le calage du fond est tourné ici. Changer d'orientation
  * ramène le zoom à la carte entière (règle partagée, `useZoomResetOnTurns`).
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 
-import { useReplayZoom } from '@/features/match-replay/hooks/useReplayZoom'
+import { useReplayZoom, type ReplayZoom } from '@/features/match-replay/hooks/useReplayZoom'
 import type { ReplayBounds } from '@/lib/api/types'
 import type { MapFrame } from '@/lib/replay/heatPaint'
 import { orientBounds, type QuarterTurns } from '@/lib/replay/orientation'
@@ -50,3 +50,29 @@ export function useCadrageDuPlan(repere: RepereTactique | null, cadreFond: MapFr
   return { scene, zoom, fenetre }
 }
 
+
+/** Le cadrage retenu quand le plan de placement est quitté pour une autre lecture : le palier et le centre du zoom ; `null` = la carte entière. */
+export type MemoireDuCadrage = MutableRefObject<{ level: ReplayZoom['level']; center: ReplayZoom['center'] } | null>
+
+/**
+ * useMemoireDuCadrage — LE ZOOM SURVIT AU CHANGEMENT DE LECTURE. Le plan de placement est remplacé par celui des réapparitions (et
+ * inversement) : il range son palier et son centre dans `memoireRef`, tenue par la vue, et les retrouve à son retour, dès que la scène est
+ * connue (`sceneConnue` : un centre posé avant elle serait borné à une scène vide). Le rangement ne commence qu'une fois le retour fait.
+ */
+export function useMemoireDuCadrage(zoom: ReplayZoom, sceneConnue: boolean, memoireRef: MemoireDuCadrage): void {
+  const retrouve = useRef(false)
+  const { focusOn } = zoom
+  useEffect(() => {
+    if (retrouve.current) return
+    if (memoireRef.current === null) {
+      retrouve.current = true
+      return
+    }
+    if (!sceneConnue) return
+    retrouve.current = true
+    focusOn(memoireRef.current.center, memoireRef.current.level)
+  }, [sceneConnue, focusOn, memoireRef])
+  useEffect(() => {
+    if (retrouve.current) memoireRef.current = zoom.level > 1 ? { level: zoom.level, center: zoom.center } : null
+  }, [zoom.level, zoom.center, memoireRef])
+}

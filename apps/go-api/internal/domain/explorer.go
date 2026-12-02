@@ -445,7 +445,7 @@ type ExplorerMatchesQueryRequest struct {
 	MapNames        []string   `json:"map_names,omitempty"`
 	ModeNames       []string   `json:"mode_names,omitempty"`
 	SquadScope      string     `json:"squad_scope,omitempty"`
-	// ReplayScope : présence d'un rejeu 2D — "" (tous) | "with" | "without".
+	// ReplayScope : présence d'un rejeu — "" (tous) | "with" (rejeu 2D) | "without" | "with_3d" (s'ouvre en 3D).
 	// Miroir de MatchHistoryQueryRequest.ReplayScope (même filtre, appliqué côté Go).
 	ReplayScope   string `json:"replay_scope,omitempty"`
 	MatchIDSearch string `json:"match_id_search,omitempty"`
@@ -465,6 +465,7 @@ type ExplorerMatchesRow struct {
 	MapUI          *string   `json:"map_ui"`
 	ModeUI         *string   `json:"mode_ui"`
 	PlaylistLabel  *string   `json:"playlist_label"`
+	MapThumbURL    *string   `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
 	OutcomeCode    int       `json:"outcome_code"`
 	// Outcome : clé canonique d'issue (win|loss|tie|dnf, MT-06) ; vide si non mappée. Le
 	// web localise via useOutcomeLabel — jamais de texte servi ici.
@@ -480,6 +481,9 @@ type ExplorerMatchesRow struct {
 	// HasReplay : un artefact de rejeu 2D existe pour ce match → la ligne porte un
 	// lien vers la page de rejeu. Faux/absent = rien n'est rendu (pas de lien mort).
 	HasReplay bool `json:"has_replay,omitempty"`
+	// HasReplay3D : ce match s'ouvre en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène 3D du bureau) ;
+	// la colonne « Rejeu » ajoute alors le repère 3D. Absent hors bureau ou « Rejeu 3D » inactif.
+	HasReplay3D bool `json:"has_replay_3d,omitempty"`
 	// Combat stats
 	Kills   int `json:"kills,omitempty"`
 	Deaths  int `json:"deaths,omitempty"`

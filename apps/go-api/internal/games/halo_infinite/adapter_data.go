@@ -253,12 +253,19 @@ func fallbackCapabilities() games.CapabilityMap {
 		// La PREVISION DE REAPPARITION (modele de choix du point, poids sous reference/) : se mesure sur
 		// les artefacts mais s arme a part (cf. capabilities.toml).
 		games.CapFilmSpawnForecast: games.CapSupported,
+		// Le REJEU 3D : carte et pièces construites depuis l installation locale du jeu (bureau seulement ;
+		// cf. capabilities.toml).
+		games.CapFilmReplay3D: games.CapSupported,
 		// Les ZONES NOMMEES des cartes Forge, lues dans la variante .mvar de la carte et rangees
 		// au catalogue genere des zones. Gouverne le rattrapage au fetch de film et la commande
 		// backfill-map-callouts (cf. capabilities.toml).
 		games.CapMapForgeCallouts: games.CapSupported,
 		// Les temps forts du match (cf. capabilities.toml).
 		games.CapHighlights: games.CapSupported,
+		// Les images de carte DERIVEES (grande image de l en-tete, vignette des tableaux), tirees de
+		// Discovery UGC et gardees en cache. Gouverne les champs map_hero_url et map_thumb_url et
+		// l obtention des octets (cf. capabilities.toml).
+		games.CapMapDerivedImages: games.CapSupported,
 	}
 }
 

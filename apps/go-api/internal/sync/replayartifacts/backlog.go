@@ -274,7 +274,8 @@ func selectBuildWork(
 			continue // hors fenêtre de rétention : le backfill CLI reste libre de le faire
 		}
 		out = append(out, buildWork{matchID: id, mapNames: nomsDeCarte(ctx, metaDB,
-			candidatARattraper{matchID: id, rawName: rawName.String, mapID: mapID.String}), priorite: domain.BuildPriorityInsere})
+			candidatARattraper{matchID: id, rawName: rawName.String, mapID: mapID.String}), priorite: domain.BuildPriorityInsere,
+			start: start.Time})
 	}
 	if err := rows.Err(); err != nil {
 		slog.WarnContext(ctx, "post-sync: sélection rejeu (rows)", "err", err)

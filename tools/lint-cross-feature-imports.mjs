@@ -227,6 +227,11 @@ const ALLOWED_CROSS_IMPORTS = new Set([
   // connexion (libellé, code sélectionnable, bouton « Copier le code », CopyCodeButton) ; une copie
   // locale avait divergé (pas de bouton, 2026-11-11). Module nommé seulement, dépendance durable.
   'setup=>auth/CopyCodeButton',
+  // L'écran « Personnalisation » de l'assistant suit la synchronisation du joueur qui vient d'être
+  // créé par la même lecture que l'accueil d'un joueur sans match (`usePlayerSyncStatus`, état
+  // servi par le serveur), sans la dupliquer. Module nommé seulement, dépendance durable
+  // (2026-12-01, assistant de premier lancement).
+  'setup=>home/syncStatusQueries',
   // Home dashboard agrège aussi le widget Ascension (HomeAscensionWidget).
   'home=>ascension',
   // Explorer réutilise la bannière d'identité joueur de Home

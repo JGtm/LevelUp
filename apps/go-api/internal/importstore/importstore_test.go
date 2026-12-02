@@ -13,6 +13,7 @@ import (
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/highlightevent"
+	"levelup/go-api/internal/persist"
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/sync"
@@ -109,6 +110,38 @@ func TestSharedAcquirer_EcritMatchEvenementsEtAlias(t *testing.T) {
 	var gt string
 	if err := db.QueryRow(`SELECT gamertag FROM xuid_aliases WHERE xuid = ?`, "2603225103667623").Scan(&gt); err != nil || gt != "OwnerRenamed" {
 		t.Errorf("alias de l'importeur = %q (err %v), attendu OwnerRenamed", gt, err)
+	}
+}
+
+// Le coup d'envoi d'un match importé se compte à l'insertion réelle de son registre : un réimport, qui
+// n'insère rien, ne le recompte pas.
+func TestSharedStore_ReimportNeRecomptePasLeCoupDEnvoi(t *testing.T) {
+	db := sharedMemoryDB(t)
+	acq := NewSharedAcquirer(sharedprovider.FromInMemoryDB(db, ""), "")
+	ctx := context.Background()
+	store, release, err := acq.AcquireShared(ctx)
+	if err != nil {
+		t.Fatalf("AcquireShared: %v", err)
+	}
+	defer release()
+
+	var comptes atomic.Int32
+	prev := persist.OnMatchInserted
+	persist.OnMatchInserted = func(context.Context, string, string, domain.KickoffObservation) { comptes.Add(1) }
+	t.Cleanup(func() { persist.OnMatchInserted = prev })
+
+	start := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	write := port.OpenSpartanMatchWrite{
+		Registry: domain.MatchRegistryRow{MatchID: "22222222-2222-2222-2222-222222222222", StartTime: start, ModeCategory: "Other"},
+		Kickoff:  &domain.KickoffObservation{Source: "api"},
+	}
+	for i := 0; i < 2; i++ {
+		if err := store.PersistMatch(ctx, write); err != nil {
+			t.Fatalf("PersistMatch #%d: %v", i, err)
+		}
+	}
+	if got := comptes.Load(); got != 1 {
+		t.Fatalf("coups d'envoi comptés = %d, attendu 1 (le réimport n'insère rien)", got)
 	}
 }
 

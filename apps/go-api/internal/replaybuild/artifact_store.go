@@ -141,9 +141,9 @@ var errRetrograderait = errors.New("l artefact retrograderait celui en place")
 
 // refusParLePuits dit, SANS RIEN ECRIRE, pourquoi le puits refuserait de ranger `blob` — ou nil
 // s il le rangerait. C est la MEME decision que [StoreArtifact] puis [writeArtifactBytes] : les
-// refus de [validateArtifact], puis la garde anti-regression ([wouldDowngrade]). Son seul appelant
-// est `rangerLesFaits` (lot J3.4) : des faits ne s ecrivent que pour un artefact que le puits
-// rangerait.
+// refus de [validateArtifact], puis la garde anti-regression ([wouldDowngrade]). Ses appelants sont
+// `rangerLesFaits` et `rangerLesCauses` : des faits, ou les causes des frags, ne s ecrivent que pour un
+// artefact que le puits rangerait.
 func refusParLePuits(outPath, titleSlug, matchID string, blob []byte) error {
 	if err := validateArtifact(titleSlug, matchID, blob); err != nil {
 		return err

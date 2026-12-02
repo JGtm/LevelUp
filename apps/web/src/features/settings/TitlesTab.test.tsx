@@ -16,6 +16,9 @@ vi.mock('./queries', () => ({
   usePurgeTitleData: () => ({ mutate, isPending: false }),
 }))
 
+// La section « Rejeu 3D » a ses propres tests et ses propres lectures (Replay3DSection.test.tsx).
+vi.mock('./Replay3DSection', () => ({ Replay3DSection: () => null }))
+
 const t = getSettingsText('fr')
 
 beforeEach(() => {

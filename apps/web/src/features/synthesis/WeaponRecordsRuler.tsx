@@ -23,11 +23,12 @@
  * écarté (corps à corps, chute et environnement, équipement) est NOMMÉ en pied, jamais tu.
  */
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 
 import { ChartLegend, type ChartLegendItem } from '@/components/charts/ChartLegend'
 import { titleWithInfo } from '@/components/ui/title-with-info'
 import { SectionCard } from '@/components/ui/section-card'
+import { useElementWidth } from '@/features/_shared/assists/useElementWidth'
 import { FRAG_CLASS_ORDER, fragClassCssVar } from '@/lib/accessibility/scales/fragClass'
 import type { SynthesisWeaponRecords, WeaponDistanceRecordRow } from '@/lib/api/types'
 import { formatDate, intlLocale } from '@/lib/formatters'
@@ -57,24 +58,6 @@ interface WeaponRecordsRulerProps {
   playerSlug: string
 }
 
-/** Largeur du conteneur, suivie par ResizeObserver ; repli fixe sans observateur (tests). */
-function useMeasuredWidth(ref: React.RefObject<HTMLDivElement | null>): number {
-  const [width, setWidth] = useState(RULER_FALLBACK_WIDTH_PX)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    setWidth(el.getBoundingClientRect().width || RULER_FALLBACK_WIDTH_PX)
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.contentRect.width > 0) setWidth(entry.contentRect.width)
-      }
-    })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [ref])
-  return width
-}
-
 /** Les classes présentes, dans l'ordre canonique du sunburst, une pastille chacune. */
 function legendItems(rows: readonly WeaponDistanceRecordRow[], locale: ManifestLocale): ChartLegendItem[] {
   const present = new Set(rows.map((r) => r.class ?? ''))
@@ -92,7 +75,7 @@ export function WeaponRecordsRuler({ records, playerSlug }: WeaponRecordsRulerPr
   const titleSlug = useTitleSlug()
   const navigate = useNavigate()
   const hostRef = useRef<HTMLDivElement | null>(null)
-  const width = useMeasuredWidth(hostRef)
+  const width = useElementWidth(hostRef, RULER_FALLBACK_WIDTH_PX)
   // Le contrat sérialise toujours `weapons` (jamais `null`), mais le type généré ne le sait
   // pas : le repli vide protège le rendu sans inventer de donnée.
   // Les distances du contrat sont en unités du jeu : la règle, ses libellés et son infobulle sont en mètres.

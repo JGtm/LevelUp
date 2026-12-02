@@ -1,10 +1,12 @@
 package kickoff
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"levelup/go-api/internal/analysis/timeline"
+	"levelup/go-api/internal/observability"
 )
 
 func at(base time.Time, s float64) *time.Time {
@@ -302,5 +304,24 @@ func TestResolve_TempsDeJeuIntactSurDureeFausse(t *testing.T) {
 	}
 	if len(p.TimePlayed) != 0 {
 		t.Fatalf("temps de jeu = %+v : la durée est fausse, les valeurs rangées ne bougent pas", p.TimePlayed)
+	}
+}
+
+// Observer un coup d'envoi ne compte rien ; il se compte à CountInserted, quand le registre est inséré.
+func TestObserve_NeComptePas_CountInsertedCompte(t *testing.T) {
+	const titre = "titre_test_coup_d_envoi_observe"
+	nom := prefixeSource + "film_total"
+	k := timeline.Kickoff{Source: timeline.KickoffSourceFilm, OffsetMs: 1000}
+
+	obs := Observe(context.Background(), titre, "m1", k)
+	if obs.Source != "film" {
+		t.Fatalf("observation = %+v, attendu la source film", obs)
+	}
+	if got := observability.LoadCounterT(titre, nom); got != 0 {
+		t.Fatalf("compteur après Observe = %d, attendu 0", got)
+	}
+	CountInserted(titre, *obs)
+	if got := observability.LoadCounterT(titre, nom); got != 1 {
+		t.Fatalf("compteur après CountInserted = %d, attendu 1", got)
 	}
 }

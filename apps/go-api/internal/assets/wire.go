@@ -22,6 +22,13 @@ type AssetConfig struct {
 	// (KindMapImage). Injecté pour éviter le cycle assets→halo. Nil → pas de
 	// résolution d'image de carte inconnue (seul le local-first amont s'applique).
 	MapImageURLFetcher MapImageURLFetcher
+	// MapImageBytesFetcher obtient les octets de l'image publiée d'une carte (grande image, miniature)
+	// pour les kinds dérivés KindMapHero et KindMapThumb. Injecté pour éviter le cycle assets→halo.
+	// Nil → ces kinds ne se récupèrent pas (seul le cache et l'image locale curée servent).
+	MapImageBytesFetcher MapImageBytesFetcher
+	// StaticRoot est la racine des fichiers statiques servis sous /static (images de cartes curées).
+	// Vide → la vignette ne part jamais de l'image locale curée.
+	StaticRoot string
 	// HTTPClient est le client HTTP à utiliser (nil → http.DefaultClient).
 	HTTPClient *http.Client
 	// ReconcileInterval est la périodicité du ReconcileWorker (0 → désactivé).
@@ -72,7 +79,21 @@ func New(cfg AssetConfig) (*DefaultResolver, error) {
 	gameCMSFetcher := NewGameCMSFetcher(cfg.HTTPClient, cfg.TokenProvider, cfg.GameCMSBaseURL)
 	medalFetcher := NewSpritesheetFallbackFetcher(gameCMSFetcher, cfg.GameCMSBaseURL)
 	mapFetcher := NewDiscoveryMapFetcher(cfg.MapImageURLFetcher) // KindMapImage (DiscoveryUGC)
-	fetcher := &multiFetcher{fetchers: []Fetcher{medalFetcher, gameCMSFetcher, mapFetcher}}
+
+	// Versions de cartes jouées : UNE instance pour le catalogue de la porte et pour la vignette (une
+	// version jouée de la carte), qui partagent ainsi leur lecture de la base partagée.
+	var played *PlayedMapVersions
+	var versionOf MapVersionResolver
+	if cfg.PlayedMapVersions != nil {
+		played = NewPlayedMapVersions(cfg.PlayedMapVersions)
+		versionOf = played.AnyVersion
+	}
+	var localImage MapLocalImageReader
+	if cfg.StaticRoot != "" {
+		localImage = NewRegistryMapImageReader(idx, cfg.StaticRoot)
+	}
+	variantFetcher := NewDiscoveryMapVariantFetcher(cfg.MapImageBytesFetcher, versionOf, localImage) // KindMapHero, KindMapThumb
+	fetcher := &multiFetcher{fetchers: []Fetcher{medalFetcher, gameCMSFetcher, mapFetcher, variantFetcher}}
 
 	// Metrics (no-op par défaut — remplacer par PrometheusMetrics en prod).
 	metrics := Metrics(NoopMetrics{})
@@ -82,8 +103,8 @@ func New(cfg AssetConfig) (*DefaultResolver, error) {
 
 	resolver := NewDefaultResolver(fs, idx, fetcher, queue, metrics)
 	catalog := NewMetadataCatalog(idx, cfg.TitleKnown)
-	if cfg.PlayedMapVersions != nil {
-		catalog.WithPlayedMapVersions(NewPlayedMapVersions(cfg.PlayedMapVersions))
+	if played != nil {
+		catalog.WithPlayedMapVersions(played)
 	}
 	resolver.catalog = catalog
 	return resolver, nil

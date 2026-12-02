@@ -139,6 +139,8 @@ export const cividisPalette: Palette = {
   // (outcome-draw, narrative-dominant...) — même pattern de partage que le reste
   // de cette palette à 9 échantillons pour N rôles sémantiques.
   'legendary': CIVIDIS_LIGHTEST, // #FEE838, t=1.00
+  // Repère « rejeu 3D » des listes : jaune clair, texte noir
+  'replay-3d': CIVIDIS_LIGHTEST, 'replay-3d-text': '#000000',
 
   // ── Extrême rare — emprunt Okabe-Ito, comme les couples binaires ──────────
   // Les neuf échantillons Cividis sont déjà tous affectés, et Cividis ne définit

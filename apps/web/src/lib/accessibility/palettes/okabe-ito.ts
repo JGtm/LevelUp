@@ -110,6 +110,8 @@ export const okabePalette: Palette = {
   // contrairement au défaut (où warning et perf-tier-3 partagent déjà l'ambre),
   // Okabe-Ito n'a que 8 teintes fixes : on évite ici une collision évitable.
   'legendary': '#F0E442', // Yellow
+  // Repère « rejeu 3D » des listes : Orange d'Okabe-Ito, texte noir
+  'replay-3d': '#E69F00', 'replay-3d-text': '#000000',
 
   // ── Extrême rare — Reddish Purple, la 8e couleur d'Okabe-Ito ──────────────
   // Elle ne collapse sur aucun des deux axes de confusion (protan/deutan) avec le

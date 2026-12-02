@@ -14,6 +14,7 @@ import { testCapabilities, accountsCapabilities } from '@/test/capabilities'
 import { log } from '@/components/shell/_logger'
 import type { BootstrapResponse } from '@/lib/api/types'
 import { AUTH_RELOAD_STORAGE_KEY } from '@/components/shell/authRequiredGuard'
+import { useSetupFlowStore } from '@/stores/setupFlowStore'
 
 const navigateMock = vi.fn()
 // /bootstrap relu par le garde du 401 (authRequiredGuard) : piloté par test.
@@ -29,6 +30,8 @@ let queryData: BootstrapResponse | undefined
 // État de chargement piloté par test (écran d'attente du /bootstrap).
 let queryLoading = false
 let queryFailureReason: unknown = null
+// Chemin courant du routeur, piloté par test.
+let routerPathname = '/'
 
 vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>()
@@ -48,7 +51,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   return {
     ...actual,
     useNavigate: () => navigateMock,
-    useRouterState: () => '/',
+    useRouterState: () => routerPathname,
     Outlet: () => null,
     // Évite d'exiger un vrai contexte routeur au chargement du module.
     createRootRouteWithContext: () => () => ({ component: null }),
@@ -355,10 +358,10 @@ describe('RootLayout — attente du serveur qui démarre', () => {
   })
 
   it('503 server_starting → « Démarrage du serveur… » + étape, sans compteur', () => {
-    queryFailureReason = serverStarting('accounts')
+    queryFailureReason = serverStarting('databases')
     const { container } = render(<RootLayout />)
     expect(container.textContent).toContain('Démarrage du serveur…')
-    expect(container.textContent).toContain('Connexion des comptes')
+    expect(container.textContent).toContain('Ouverture des bases')
     expect(container.textContent).not.toMatch(/tentative|\d+\s*\/\s*\d+/)
   })
 
@@ -386,5 +389,39 @@ describe('RootLayout — attente du serveur qui démarre', () => {
     queryFailureReason = { code: 'bootstrap_error', status: 500, retryable: true }
     const { container } = render(<RootLayout />)
     expect(container.textContent).toBe('Chargement LevelUp…')
+  })
+})
+
+describe('RootLayout — assistant de premier lancement', () => {
+  beforeEach(() => {
+    navigateMock.mockReset()
+    routerPathname = '/setup'
+    queryData = undefined
+    useAppShellStore.setState({
+      currentUsername: null,
+      isBootstrapped: true,
+      capabilities: testCapabilities(accountsCapabilities('none')),
+      firstLaunch: false,
+      setupRequired: false,
+      availablePlayers: [{ player_slug: 'gt' } as never],
+    })
+    useSetupFlowStore.getState().reset()
+  })
+
+  afterEach(() => {
+    routerPathname = '/'
+    useSetupFlowStore.getState().reset()
+    useAppShellStore.setState({ availablePlayers: [] })
+  })
+
+  it('profil créé, « Personnalisation » ouverte : l’assistant reste seul à l’écran, sans le shell', () => {
+    useSetupFlowStore.getState().setPersonalisationPending(true)
+    const { queryByTestId } = render(<RootLayout />)
+    expect(queryByTestId('app-shell')).toBeNull()
+  })
+
+  it('une fois « Personnalisation » quittée, le shell reprend', () => {
+    const { queryByTestId } = render(<RootLayout />)
+    expect(queryByTestId('app-shell')).not.toBeNull()
   })
 })

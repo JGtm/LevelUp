@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { splitCommonMatchRows } from './explorerTableRows'
+import { normalizeExplorerTableRows, splitCommonMatchRows } from './explorerTableRows'
 import type { ExplorerMatchesQueryResponse } from '@/lib/api/types'
 
 type Ligne = NonNullable<ExplorerMatchesQueryResponse['table']['items']>[number]
@@ -25,5 +25,19 @@ describe('splitCommonMatchRows', () => {
     const { ally, enemy } = splitCommonMatchRows([ligne('mx')], ['m1'], ['m2'])
     expect(ally).toEqual([])
     expect(enemy).toEqual([])
+  })
+})
+
+describe('vignette de carte (map_thumb_url)', () => {
+  const avecVignette = { ...ligne('m1'), map_thumb_url: '/thumb/m1' } as unknown as Ligne
+
+  it('normalizeExplorerTableRows laisse passer le champ (Explorateur, Progression)', () => {
+    expect(normalizeExplorerTableRows([avecVignette, ligne('m2')]).map((r) => r.map_thumb_url)).toEqual(['/thumb/m1', undefined])
+  })
+
+  it('splitCommonMatchRows le garde pour les deux tableaux de la recherche par joueur', () => {
+    const { ally, enemy } = splitCommonMatchRows([avecVignette, { ...avecVignette, match_id: 'm2' } as Ligne], ['m1'], ['m2'])
+    expect(ally[0].map_thumb_url).toBe('/thumb/m1')
+    expect(enemy[0].map_thumb_url).toBe('/thumb/m1')
   })
 })

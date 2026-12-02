@@ -4,9 +4,11 @@
  * Note : useSettings et useUpdateSettings ont été déplacés dans
  * features/settings/queries.ts (Sprint 51).
  */
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
+import type { Locale } from '@/lib/i18n/locale'
+import { useAppShellStore } from '@/stores/appShellStore'
 import type {
   DeviceFlowStartResponse,
   DeviceFlowStatusResponse,
@@ -15,6 +17,7 @@ import type {
   SmokeTestStartRequest,
   AsyncJobStatus,
   InitialSyncStartRequest,
+  SessionContextResponse,
 } from '@/lib/api/types'
 
 // useSetupStatus() supprimé (sprint 29) : GET /setup/status est un artefact mort.
@@ -119,5 +122,26 @@ export function useJobStatus(jobId: string, enabled: boolean) {
       return 3_000
     },
     staleTime: 0,
+  })
+}
+
+/**
+ * Langue d'un compte (POST /session/context) : instance à comptes, où la langue de l'instance n'est
+ * pas celle de l'invité. Au succès l'écran prend la langue et relit les réponses localisées, comme
+ * `useUpdateSettings` ; un refus est journalisé et ne bloque pas l'assistant (la langue de l'écran
+ * reste celle d'avant).
+ */
+export function useSetAccountLocale() {
+  const qc = useQueryClient()
+  const setLocale = useAppShellStore((s) => s.setLocale)
+  return useMutation({
+    mutationFn: (locale: Locale) => api.post<SessionContextResponse>('/session/context', { locale }),
+    onSuccess: (_data, locale) => {
+      setLocale(locale)
+      void qc.invalidateQueries()
+    },
+    onError: (err) => {
+      console.warn('[setup] langue du compte non enregistrée', err)
+    },
   })
 }

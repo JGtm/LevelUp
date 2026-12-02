@@ -92,8 +92,10 @@ computed once, at sync, on the estimate, and never again when the replay brought
   checked against the same window (outside it: refused, counted, the match falls through to the estimate). The
   publication of a replay re-resolves the matches it writes under the write segment (the read segment only decides
   whether to take the writer), so a catch-up that wrote in between is not overwritten by a stale plan. The kickoff
-  counters of the sync and import paths count a RESOLUTION made before the insertion (`kickoff.ObserveResolved`; the
-  write queue acknowledges later), the import counts after its insertion. `KickoffRev` moves to `kickoff-2026-11-24b`, `PerformanceScoreRev` to
+  counters of the sync and import paths count when `persist.SharedPersister` actually inserts the match registry row
+  (`persist.OnMatchInserted`, installed at boot by `kickoff.InstallCounters`): the batch carries the resolved kickoff
+  (`domain.KickoffObservation`, part of the write journal), so a resubmitted match, a re-import or a failed write is not
+  counted twice or at all, and a batch replayed from the journal is counted. `KickoffRev` moves to `kickoff-2026-11-24b`, `PerformanceScoreRev` to
   `perf-2026-11-24b` and `LUSRRev` to `lusr-2026-11-24b` (same rule: no parameter of the scores changes).
 
 - **D-7 — One reading, for every reader.** `timeline.ForMatch` (`internal/analysis/timeline/build.go`) is the only rule
@@ -118,13 +120,38 @@ computed once, at sync, on the estimate, and never again when the replay brought
 - **D-8 — The API playable duration has no reader and no writer.** `match_registry.playable_duration_seconds` is no
   longer inserted by the sync, the OpenSpartan import or the demo corpus, no longer read, and its backfill scope
   (`--playable-duration`) is gone. The column stays in the table (see the known limits).
+- **D-9 — A published time played that moves a note marks the player; the notes replay once at the next sync.**
+  Measured on a copy of the workstation database (1 457 matches whose kickoff comes from a replay): the replay
+  kickoff differs from the arrival-based estimate by a median 5.1 s, a 5th percentile of -12.7 s, a 95th percentile of
+  39.5 s and a maximum of 154.9 s (907 matches by 5 s or more, 461 by 10 s or more). Performance and LUSR were then
+  replayed with the estimate-based time played on the 20 matches of one player with the largest gaps (47 to 76 s):
+  the displayed performance (rounded to the point) changes on 12 of 20 matches, by up to 4.6 points, and the displayed
+  LUSR on 5 of 20, by up to 2.5; on 40 matches with gaps under 3 s it changes on 2 of 40, by 0.9 point at most. So the
+  limit is not harmless. The kickoff persister, in the transaction that writes a changed time played, sets one mark per
+  human player whose time played moved by 5 s or more, and, when the stored duration of the match is corrected, one per
+  human player of the match whatever their own time played did (a player's weight in the notes is time played over
+  duration, so the duration moves every player's notes) (`sync_meta` of the shared database, key
+  `scoring_replay_pending:<xuid>`; value = the instant it was set plus a set counter, different at every set, empty once cleared; `persist.ScoringReplayMarkKey`).
+  The replay publication, the truncated-duration repair and the `levelup backfill-kickoff` command set marks
+  (`kickoff.PersistMarked`, `Options.MarkReplay`; the command is followed by no scoring revision, so each marked
+  player's next post-sync replays the notes). The startup revision catch-up (`ApplyRevision`) does not, since the scoring
+  revision that follows it replays every player. Post-sync step 1.585
+  (`scoring_replay`, after the replay publication of the same cycle) reads the player's mark, replays performance and
+  LUSR in full (the pass of a match exclusion), then clears the mark only if it still holds the value it read, so a
+  publication that lands during the replay keeps its mark. A failed or partial replay keeps the mark. A mark for a player nobody follows is never read: it costs one `sync_meta` row for that player. A player with a
+  mark gets the full post-sync even when no match was inserted. A regeneration of the whole fleet marks each affected
+  player once, and each is replayed once. The 5 s threshold is the measured sensitivity (about 0.08 performance point
+  per second of gap), not a derived constant: changing it is a new measurement.
 
 ## Guard rails
 
 - `archlint/kickoff_write_guard_test.go`: no `UPDATE` of `real_start_time`, `real_start_source` or `time_played_seconds`
   outside `internal/persist/kickoff_persister.go`; no insertion of these columns outside the sync insertion
   (`persist/shared_persister.go`) and a dated exemption list (demo corpus, Halo 5 roster rebuild); the names
-  `t0_quality` and `film_match_start_ms` appear nowhere outside the migrations.
+  `t0_quality` and `film_match_start_ms` appear nowhere outside the migrations; the same persister alone updates
+  `match_registry.duration_seconds`, `end_time` and `end_time_utc` (the truncated-duration repair,
+  `levelup backfill-durations`: the match is re-read from the API, and nothing is written when the re-read duration is
+  still shorter than the game).
 - `archlint/kickoff_read_guard_test.go`: `real_start_time`, `playable_duration_seconds`, `t0_quality` and
   `film_match_start_ms` are named only by the two fragments, the resolution (`sync/kickoff`), the persister and the
   migrations, plus a dated exemption list (the table definition of a fresh database and its test fixture);
@@ -138,16 +165,21 @@ computed once, at sync, on the estimate, and never again when the replay brought
 
 ## Known limits
 
-- `t0_quality`, `film_match_start_ms` and `playable_duration_seconds` stay in the table: DuckDB refuses
-  `ALTER TABLE … DROP COLUMN` on `match_registry` (primary key, indexes, dependent views), verified in memory and on a
-  copy of the real schema, and a rebuild of the shared registry is not taken for a column name. The first two have no
-  writer and no reader; `playable_duration_seconds` has no writer and no reader since D-8 (rows written before keep their
-  value, new rows leave it NULL). A rebuild of the registry would drop the three: not worth the risk for a column name.
+- `t0_quality`, `film_match_start_ms` and `playable_duration_seconds` were left in the table at first: DuckDB refuses
+  `ALTER TABLE … DROP COLUMN` on `match_registry` (primary key, indexes, dependent views) and a rebuild was not taken
+  for a column name. They are dropped by `shared_registry_drop_kickoff_dead_columns_v1`, which reuses the table-swap
+  rebuild of the integrity columns (no UPDATE or DELETE, one transaction, cardinality, column, constraint, index, view
+  and content fingerprint guards before the COMMIT); it runs after `shared_registry_real_start_source_v1`, which reads
+  `t0_quality` to seed the kickoff source, and the canonical `mv_player_matches` no longer cites the playable duration.
+  The values of the three columns are erased with them; nothing read them.
 - A match without a replay keeps the estimate, which on old matches can sit in the first seconds of a countdown of about
   twenty: their per-minute rates stay slightly low. No typical value is invented.
 - The time played keeps its truncation to the second, and a player whose presence is known but whose window is empty
   keeps the stored value: both are the formula of the sync, unchanged.
-- A replay publication that changes a time played by a few seconds after the notes were computed does not replay the
-  notes: they catch up at the next scoring revision or the next recomputation of that player.
+- A replay publication that changes a time played after the notes were computed makes them stale; they are replayed
+  once, at the end of the player's next sync (D-9), not at the publication itself.
+  Amendment (2026-11-30): the post-sync that reads this mark now also stores the scoring revision, and the startup pass
+  defers its own notes step when a cycle of the player is in flight, so a startup that changes both a formula and a
+  time played runs one full recomputation instead of two (ADR 0047, amendment 2026-11-30).
 - A WAL batch written by an older binary and replayed after the upgrade inserts a kickoff without its source; the next
   revision change or `levelup backfill-kickoff` fills it.

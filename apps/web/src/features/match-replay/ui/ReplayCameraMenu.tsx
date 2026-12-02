@@ -1,17 +1,16 @@
 /**
- * ReplayCameraMenu — LE MENU DE LA CAMÉRA de la barre de lecture compacte (Cinéma) : un
- * bouton icône seule, à gauche du son, qui ouvre un petit panneau à DEUX listes.
+ * ReplayCameraMenu — LE MENU DE LA CAMÉRA de la barre de lecture compacte (Cinéma) : un bouton icône seule, à gauche
+ * du son, qui ouvre un petit panneau à UNE seule liste, « Suivre ».
  *
  *  - « Suivre » : « Aucun », puis les joueurs du match rangés par camp, le joueur suivi marqué. Choisir un
  *    joueur est EXACTEMENT le geste du bouton « Suivre » de la fiche (`CameraFollow.onFollow`) ; « Aucun »
  *    éteint le suivi. Aucune règle neuve : le modèle du panneau de joueur décide (suivre un joueur masqué
  *    lève son masquage, un geste manuel sur la carte éteint le suivi).
- *  - « Point de vue » : par les yeux de qui se lit le match, la liste que la frise propose déjà
- *    (`timeline.viewpointGroups`, jamais reconstruite ici). Une option inerte (joueur sans ligne de tableau
- *    de score) l'est ici comme là-bas.
+ *  - LE POINT DE VUE N'EST PLUS ICI : lire les couleurs, la frise et les statistiques du côté d'un joueur se fait par
+ *    « Point de vue », dans la fiche détaillée du joueur (`FicheActions`) — ou par le menu de la frise. Une ligne de
+ *    rappel, sous la liste, le dit. Suivre un joueur ne change pas le point de vue, et inversement.
  *
- * Les deux listes ne se mêlent pas : suivre un joueur ne change pas le point de vue, et inversement. Une liste
- * vide n'est pas rendue ; sans aucune liste, le bouton non plus (jamais une commande qui n'ouvre rien).
+ * Sans joueur à lister, le bouton n'est pas rendu (jamais une commande qui n'ouvre rien).
  *
  * LE NOM DU BOUTON dit l'état : « Caméra : suivre <nom> » quand un joueur est suivi, « Caméra » sinon ; le
  * bouton prend le fond d'accent tant que la caméra suit quelqu'un.
@@ -20,7 +19,7 @@
  * la barre). Le panneau se signale au mode plein écran (`data-replay-escape-layer`) : Échap le ferme AVANT de
  * sortir d'un Cinéma. Un choix ferme le panneau ; après un choix ou Échap, le FOCUS REVIENT AU BOUTON — un
  * bouton ne retient pas les raccourcis du lecteur (Espace lance ou arrête toujours la lecture). Un clic dehors
- * laisse le focus où l'on a cliqué. Panneau ouvert, les touches utilisées dans ses listes (Entrée, Espace,
+ * laisse le focus où l'on a cliqué. Panneau ouvert, les touches utilisées dans sa liste (Entrée, Espace,
  * flèches) ne traversent pas vers le clavier du lecteur ; Échap et Tab passent.
  *
  * Le composant est monté par la fonction de rendu de l'emplacement de la barre (sans hook) : l'état ouvert / fermé
@@ -39,8 +38,8 @@ import { COMPACT_BUTTON_CLASS, COMPACT_BUTTON_SQUARE } from './compactButton'
 import { VideoCameraIcon } from './ReplayTransportIcons'
 
 export interface ReplayCameraMenuProps {
-  /** Le point de vue courant, les camps du match et le geste qui pose le point de vue (la source de la frise). */
-  timeline: Pick<ReplayTimeline, 'viewpoint' | 'viewpointGroups' | 'onSelectViewpoint'>
+  /** Les camps du match et leurs joueurs (la source de la frise) : la liste « Suivre » les range par camp. */
+  timeline: Pick<ReplayTimeline, 'viewpointGroups'>
   /** Le joueur que la caméra suit et le geste « Suivre ce joueur ». */
   cameraFollow: CameraFollow
   locale: ReplayLocale
@@ -61,25 +60,22 @@ function CheckGlyph() {
 
 interface EntryProps {
   label: string
-  title?: string
   selected: boolean
-  disabled?: boolean
   onChoose: () => void
 }
 
 /** Une entrée de liste : un bouton à état (`aria-pressed`), la coche à droite quand elle est courante. */
-function Entry({ label, title, selected, disabled = false, onChoose }: EntryProps) {
+function Entry({ label, selected, onChoose }: EntryProps) {
   return (
     <button
       type="button"
       onClick={onChoose}
       aria-pressed={selected}
-      disabled={disabled}
-      title={title ?? label}
+      title={label}
       style={{ height: C.entreeHauteurPx }}
-      className={`flex w-full items-center gap-1.5 rounded px-2 text-left text-xs transition-colors ${
-        disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
-      } ${selected ? 'bg-accent text-accent-foreground' : disabled ? '' : 'hover:bg-accent'}`}
+      className={`flex w-full cursor-pointer items-center gap-1.5 rounded px-2 text-left text-xs transition-colors ${
+        selected ? 'bg-accent text-accent-foreground' : 'hover:bg-accent'
+      }`}
     >
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {selected && <CheckGlyph />}
@@ -107,15 +103,13 @@ function CampHeading({ label }: { label: string }) {
 interface PanelProps {
   id: string
   groups: readonly ViewpointOptionGroup[]
-  viewpoint: string | null
   followedKey: string | null
   locale: ReplayLocale
   onFollow: (key: string | null) => void
-  onViewpoint: (value: string) => void
 }
 
-/** Le panneau : « Suivre » (avec « Aucun ») puis « Point de vue », côte à côte. */
-function CameraPanel({ id, groups, viewpoint, followedKey, locale, onFollow, onViewpoint }: PanelProps) {
+/** Le panneau : la liste « Suivre » (avec « Aucun »), puis le rappel de l'endroit où se prend le point de vue. */
+function CameraPanel({ id, groups, followedKey, locale, onFollow }: PanelProps) {
   const t = REPLAY_TEXT[locale]
   return (
     <div
@@ -125,8 +119,8 @@ function CameraPanel({ id, groups, viewpoint, followedKey, locale, onFollow, onV
       // UNE COUCHE QU'ÉCHAP FERME AVANT LE MODE PLEIN ÉCRAN (cf. useReplayFullscreen).
       data-replay-escape-layer=""
       onKeyDown={keepKeysInPanel}
-      className="absolute left-0 z-20 flex overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-xl"
-      style={{ bottom: `calc(100% + ${C.panneauEcartPx}px)`, columnGap: C.listeEcartPx, maxHeight: C.panneauHauteurMaxPx }}
+      className="absolute left-0 z-20 flex flex-col overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-xl"
+      style={{ bottom: `calc(100% + ${C.panneauEcartPx}px)`, maxHeight: C.panneauHauteurMaxPx }}
     >
       <List heading={t.playerPanel.tile.follow}>
         <Entry label={t.roster.cameraNone} selected={followedKey === null} onChoose={() => onFollow(null)} />
@@ -139,16 +133,13 @@ function CameraPanel({ id, groups, viewpoint, followedKey, locale, onFollow, onV
           </div>
         ))}
       </List>
-      <List heading={t.roster.cameraViewpointHeading}>
-        {groups.map((group) => (
-          <div key={group.key}>
-            <CampHeading label={group.label} />
-            {group.options.map((o) => (
-              <Entry key={o.value} label={o.label} title={o.title} selected={o.value === viewpoint} disabled={o.disabled} onChoose={() => onViewpoint(o.value)} />
-            ))}
-          </div>
-        ))}
-      </List>
+      <p
+        data-camera-viewpoint-note=""
+        className="m-0 border-t border-border text-muted-foreground"
+        style={{ marginTop: C.noteEcartPx, padding: C.notePadding, fontSize: C.noteTaillePx, lineHeight: C.noteInterligne }}
+      >
+        {t.roster.cameraViewpointNote}
+      </p>
     </div>
   )
 }
@@ -204,11 +195,9 @@ export function ReplayCameraMenu({ timeline, cameraFollow, locale }: ReplayCamer
         <CameraPanel
           id={panelId}
           groups={groups}
-          viewpoint={timeline.viewpoint}
           followedKey={followedKey}
           locale={locale}
           onFollow={(key) => choose(() => cameraFollow.onFollow(key))}
-          onViewpoint={(value) => choose(() => timeline.onSelectViewpoint(value))}
         />
       )}
     </div>

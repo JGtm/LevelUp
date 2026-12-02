@@ -45,8 +45,6 @@ export interface ReplayPlacementsInput {
   frameRef: RefObject<number>
   /** Bascule du calque entier. Faux = rien n'est dessiné, rien ne se survole. */
   enabled: boolean
-  /** Bascule des objets non identifiés (famille `other`). ÉTEINTE par défaut. */
-  showUnnamed: boolean
   /**
    * Bascule des objets de PUISSANCE lâchés — le réglage du tiroir, tel quel. Une garde de
    * mode le croisait jusqu'au 2026-08-20 pour l'annuler en Fiesta ; elle a été retirée. Ni ce
@@ -75,10 +73,10 @@ export interface ReplayPlacements {
    * se dessinent dans le même calque, sous la même bascule. Les en exclure éteindrait la
    * commande du tiroir sur un film dont la seule chose à montrer serait une faille.
    */
-  counts: { drawable: number; unnamed: number; dropped: number }
+  counts: { drawable: number; dropped: number }
   /** L'axe de temps qui borne la fenêtre d'une pose (cf. `placementEndFrame`). */
   windowTime: PlacementWindowTime
-  /** Les deux bascules, mémoïsées : elles entrent dans les dépendances du tracé. */
+  /** La bascule, mémoïsée : elle entre dans les dépendances du tracé. */
   toggles: PlacementToggles
   /** La pose sous le curseur et ses gestionnaires de pointeur. */
   hover: PlacementHoverHandlers
@@ -97,7 +95,6 @@ export function useReplayPlacements({
   view,
   frameRef,
   enabled,
-  showUnnamed,
   showDropped,
   focusFilter,
 }: ReplayPlacementsInput): ReplayPlacements {
@@ -142,8 +139,8 @@ export function useReplayPlacements({
   )
 
   const toggles = useMemo<PlacementToggles>(
-    () => ({ showUnnamed, showDropped }),
-    [showUnnamed, showDropped],
+    () => ({ showDropped }),
+    [showDropped],
   )
 
   const shownPlacements = useMemo(
@@ -156,7 +153,6 @@ export function useReplayPlacements({
     time: windowTime,
     frameRef,
     enabled: enabled && counts.drawable > 0,
-    showUnnamed,
     showDropped,
   })
 

@@ -2,9 +2,10 @@
 //
 // LE TROU QUE CETTE PASSE COMBLE. Depuis la bascule Collect->Persist (avril 2026),
 // le collecteur ecrivait les events `medal` de highlight_events SANS `raw_json` :
-// 415 matchs, 22 031 events, aucune identite. Plus aucun lecteur de
-// production ne lit `raw_json.medal_name` (le fil des eliminations ne sert plus le
-// nom de la medaille) : cette passe est a retirer avec le document. LES DEUX ECRIVAINS de la table sont repares depuis le
+// 415 matchs, 22 031 events, aucune identite. `raw_json.medal_name` reste
+// lu : c'est la cle qui distingue deux medailles au rejeu des evenements
+// (persist/events_completion_surplus.go, medalName) ; le fil des eliminations ne s'en
+// sert plus. Cette passe est a retirer avec le document. LES DEUX ECRIVAINS de la table sont repares depuis le
 // 2026-09-02 — le flux primaire (sync/collect.go) ET la voie
 // completion/convergence (sync/engine_highlight_events.go) ; cette passe rattrape
 // l existant.

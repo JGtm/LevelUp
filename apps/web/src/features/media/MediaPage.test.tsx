@@ -8,6 +8,7 @@ import { screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { renderWithProviders } from '@/test/render-utils'
 import { useAppShellStore } from '@/stores/appShellStore'
+import { MEDIA_PREFS_DEFAULTS, useMediaPrefsStore } from '@/stores/mediaPrefsStore'
 import { server } from '@/test/setup'
 import { MediaPage } from './MediaPage'
 
@@ -24,6 +25,7 @@ describe('MediaPage', () => {
   afterEach(() => {
     act(() => {
       useAppShellStore.setState({ locale: 'fr' })
+      useMediaPrefsStore.setState({ ...MEDIA_PREFS_DEFAULTS })
     })
   })
 
@@ -274,5 +276,51 @@ describe('MediaPage', () => {
     expect(persisted.ctx.matchIds).toHaveLength(2)
     // Phase 2c : filtersLabel (chaîne libre) remplacé par contextDescriptor typé.
     expect(persisted.ctx.contextDescriptor).toEqual({ kind: 'media' })
+  })
+
+  // ─── Filtres retenus d'une visite à l'autre (D-5) ──────────────────────────
+  it('un choix « tous les auteurs » survit à un démontage puis un remontage', async () => {
+    const bodies: Array<{ author_slugs: string[] | null }> = []
+    server.use(
+      http.get('/api/v1/players/:playerSlug/media/authors', () =>
+        HttpResponse.json({
+          authors: [
+            { player_slug: 'test-player', gamertag: 'Moi', is_self: true, media_count: 3 },
+            { player_slug: 'autre', gamertag: 'Autre', is_self: false, media_count: 2 },
+          ],
+        }),
+      ),
+      http.post('/api/v1/players/:playerSlug/pages/media', async ({ request }) => {
+        bodies.push((await request.json()) as { author_slugs: string[] | null })
+        return HttpResponse.json({
+          items: { items: [], pagination: { page: 1, page_size: 24, total: 0 } },
+          total_mine: 0,
+          total_teammates: 0,
+          total_unassigned: 0,
+          available_filters: { maps: [], modes: [] },
+        })
+      }),
+    )
+
+    const premiere = renderWithProviders(<MediaPage />)
+    // Défaut tant que rien n'est choisi : « mes médias » = le joueur de la page.
+    const declencheur = await screen.findByRole('button', { name: 'Filtrer par auteur' })
+    await waitFor(() => expect(declencheur).toHaveTextContent('Moi'))
+    expect(useMediaPrefsStore.getState().authorSlugs).toBeNull()
+
+    fireEvent.click(declencheur)
+    fireEvent.click(await screen.findByText('Tous'))
+    await waitFor(() => expect(declencheur).toHaveTextContent('Tous les auteurs'))
+    expect(useMediaPrefsStore.getState().authorSlugs).toEqual([])
+
+    premiere.unmount()
+    bodies.length = 0
+
+    renderWithProviders(<MediaPage />)
+    const retrouve = await screen.findByRole('button', { name: 'Filtrer par auteur' })
+    expect(retrouve).toHaveTextContent('Tous les auteurs')
+    await waitFor(() => expect(bodies.length).toBeGreaterThan(0))
+    // Aucune requête filtrée sur le joueur n'a été émise au remontage.
+    expect(bodies.every((b) => b.author_slugs === null)).toBe(true)
   })
 })

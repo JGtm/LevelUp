@@ -53,6 +53,13 @@ export const queryKeys = {
   settingsBackupStatus: ['settings', 'backup-status'] as const,
   // Occupation et emplacement de l'archive des films (GET /settings/film-archive).
   filmArchive: ['film-archive'] as const,
+  // Réglage « Rejeu 3D » et état de l'installation du jeu (GET /settings/replay-3d).
+  replay3d: ['replay-3d'] as const,
+  // État d'ensemble de la préparation 3D du poste (GET /desktop/replay-3d/state) : file, place occupée, plafond,
+  // espace libre ; les textes y sont résolus dans la langue de la requête, donc la langue est le dernier segment.
+  replay3dDesktop: (locale: string) => ['replay-3d-desktop', locale] as const,
+  // Préfixe d'invalidation du précédent : toutes les langues.
+  replay3dDesktopAll: ['replay-3d-desktop'] as const,
   // État vivant de l'intégration au poste (GET /settings/desktop) : le jeu tourne-t-il.
   desktopStatus: ['desktop-status'] as const,
   // État de la sauvegarde périodique et de la mémoire (GET /settings/data) : codes seulement, pas de libellé localisé.
@@ -63,6 +70,8 @@ export const queryKeys = {
   // les libellés d'état dans la langue de la requête, donc la langue est le dernier segment. Sans titre : la
   // réponse porte tous les titres suivis du joueur.
   historySyncStatus: (playerSlug: string, locale: string) => ['history-sync-status', playerSlug, locale] as const,
+  // Toutes les langues de l'état de l'historique d'un joueur : l'invalidation d'après un réglage de sa limite.
+  historySyncStatusOfPlayer: (playerSlug: string) => ['history-sync-status', playerSlug] as const,
   // Décompte et état de la file de régénération des rejeux (GET /desktop/replay-regen) : codes et nombres seulement.
   replayRegen: ['replay-regen'] as const,
   // État du paquet de ressources de l'application de bureau (GET /desktop/resources) : phase, pourcentage et code d'erreur seulement.
@@ -217,6 +226,14 @@ export const queryKeys = {
   // le serveur dans la langue de la requête, la locale est le dernier segment.
   matchReplaySpawnForecast: (playerSlug: string, titleSlug: string, matchId: string, locale = '') =>
     ['match-replay-spawn-forecast', playerSlug, titleSlug, matchId, locale] as const,
+
+  // Rejeu 3D d'un match (application de bureau) : l'état de préparation aux deux qualités (GET .../replay/3d/state)
+  // porte un texte résolu dans la langue de la requête, donc la langue est le dernier segment ; le document complet
+  // pour la scène (GET .../replay/3d/document) ne porte aucun libellé.
+  matchReplay3dState: (playerSlug: string, titleSlug: string, matchId: string, locale: string) =>
+    ['match-replay-3d-state', playerSlug, titleSlug, matchId, locale] as const,
+  matchReplay3dDocument: (playerSlug: string, titleSlug: string, matchId: string) =>
+    ['match-replay-3d-document', playerSlug, titleSlug, matchId] as const,
 
   // Engagement (Phase 4 plan engagement)
   // Le nom de la carte des matchs (engagementMatch, engagementTimeseries, engagementSquadSession) est servi

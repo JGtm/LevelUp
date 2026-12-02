@@ -5,13 +5,14 @@
  *
  * Architecture DC-8 (A3) — chaque onglet répond à UNE question opérateur :
  * État (/admin) « tout va bien ? » · Détections « que dois-je traiter ? » ·
- * Données « mon warehouse est-il intègre ? » · Sync « le moteur tourne-t-il ? » ·
- * Système (bas niveau) · Gestion (administration). Tous les onglets vivent dans
+ * Données « mon warehouse est-il intègre ? » · Sync « le moteur tourne-t-il ? » · Tâches « que fait le poste en
+ * fond ? » · Système (bas niveau) · Gestion (administration). Tous les onglets vivent dans
  * le même flux horizontal (observation d'abord, gestion en fin de barre).
  */
 import { useEffect } from 'react'
 import { Outlet, Link, useNavigate, useMatchRoute } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
+import { StickyTabRow } from '@/components/foundations/StickyTabBar'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
 import type { AdminManifestKey } from '@/lib/i18n/generated/admin'
@@ -31,6 +32,7 @@ const TABS: AdminTab[] = [
   { to: '/admin/detections', labelKey: 'admin.nav.detections' },
   { to: '/admin/data', labelKey: 'admin.nav.data' },
   { to: '/admin/sync', labelKey: 'admin.nav.sync' },
+  { to: '/admin/tasks', labelKey: 'admin.nav.tasks' },
   { to: '/admin/system', labelKey: 'admin.nav.system' },
   { to: '/admin/management', labelKey: 'admin.nav.management' },
 ]
@@ -75,31 +77,33 @@ export function AdminLayout() {
         </Button>
       </div>
 
-      {/* Navigation onglets (pattern SquadLayout) — tous les onglets dans le
-          flux horizontal normal, Gestion en fin de barre comme les autres. */}
-      <div className="border-b">
-        <nav className="flex gap-0 overflow-x-auto">
-          {TABS.map((tab) => {
-            const active = tab.exact
-              ? !!matchRoute({ to: tab.to })
-              : !!matchRoute({ to: tab.to, fuzzy: true })
-            return (
-              <Link
-                key={tab.to}
-                to={tab.to}
-                className={`flex items-center gap-1.5 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                  active
-                    ? 'border-b-primary text-primary'
-                    : 'border-b-transparent text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {tA(tab.labelKey)}
-                {badges[tab.to] && <TabBadgePill badge={badges[tab.to]} />}
-              </Link>
-            )
-          })}
-        </nav>
-      </div>
+      {/* Navigation onglets — tous les onglets dans le flux horizontal normal, Gestion en fin de
+          barre comme les autres. Ligne collée en haut au défilement ; le titre et « Retour » défilent. */}
+      <StickyTabRow bleed>
+        <div className="border-b">
+          <nav className="flex gap-0 overflow-x-auto">
+            {TABS.map((tab) => {
+              const active = tab.exact
+                ? !!matchRoute({ to: tab.to })
+                : !!matchRoute({ to: tab.to, fuzzy: true })
+              return (
+                <Link
+                  key={tab.to}
+                  to={tab.to}
+                  className={`flex items-center gap-1.5 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                    active
+                      ? 'border-b-primary text-primary'
+                      : 'border-b-transparent text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {tA(tab.labelKey)}
+                  {badges[tab.to] && <TabBadgePill badge={badges[tab.to]} />}
+                </Link>
+              )
+            })}
+          </nav>
+        </div>
+      </StickyTabRow>
 
       <Outlet />
     </div>

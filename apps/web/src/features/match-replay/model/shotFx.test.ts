@@ -89,6 +89,19 @@ describe('buildShotFx', () => {
     expect(fx.map((e) => e.fam)).toEqual(['ballistic'])
   })
 
+  it('garde le rang du tir dans doc.shots, même quand un tir de mêlée avant lui n’entre pas', () => {
+    const fx = buildShotFx(
+      doc({
+        shots: [
+          { slot: 1, t: 5, x: 0, y: 0, w: '0xSWORD' },
+          { slot: 1, t: 6, x: 0, y: 0, w: '0xBR' },
+        ],
+      }),
+      50,
+    )
+    expect(fx.map((e) => e.index)).toEqual([1])
+  })
+
   it('une arme sans teinte déclarée reste NEUTRE — jamais la teinte d’une voisine', () => {
     const fx = buildShotFx(doc({ shots: [{ slot: 1, t: 5, x: 0, y: 0, w: '0xNIL' }] }), 50)
     expect(fx[0].tint).toBe('neutral')

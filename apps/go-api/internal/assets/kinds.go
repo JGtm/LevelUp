@@ -66,6 +66,16 @@ const (
 	// KindAchievementImage est l'icône d'un achievement Xbox (PNG).
 	// Source : URL image retournée par l'API Xbox Achievements v2.
 	KindAchievementImage Kind = "achievement-image"
+
+	// KindMapHero est la grande image de présentation d'une carte (JPEG, 1600 px au plus), cachée
+	// par version de carte. Source : Discovery UGC (hero, à défaut screenshot), réduite et encodée par
+	// le serveur ; jamais téléchargée à chaque affichage.
+	KindMapHero Kind = "map-hero"
+
+	// KindMapThumb est la vignette d'une carte pour les tableaux (JPEG, 320 px), une par carte toutes
+	// versions confondues. Source : l'image locale curée (map_images_registry), à défaut la miniature
+	// Discovery UGC.
+	KindMapThumb Kind = "map-thumb"
 )
 
 // allKinds liste tous les kinds valides (pour validation).
@@ -85,6 +95,8 @@ var allKinds = map[Kind]struct{}{
 	KindBPItemDefinition:      {},
 	KindAssetTranslation:      {},
 	KindAchievementImage:      {},
+	KindMapHero:               {},
+	KindMapThumb:              {},
 }
 
 // Valid retourne true si k est un Kind connu.
@@ -105,7 +117,9 @@ func (k Kind) IsBinary() bool {
 		KindSpartanBanner,
 		KindSpartanBackdrop,
 		KindCareerRankImage,
-		KindAchievementImage:
+		KindAchievementImage,
+		KindMapHero,
+		KindMapThumb:
 		return true
 	}
 	return false

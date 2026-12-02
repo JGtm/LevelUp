@@ -72,3 +72,17 @@ func TestRequeteQueueRecente_ExclutLeModeNonGere(t *testing.T) {
 		t.Fatalf("file = %v, attendu [pvp-sans-drapeau pvp] (du plus recent au plus vieux, sans pve)", ids)
 	}
 }
+
+// La sélection des matchs insérés rend le début du match que le registre porte : c'est la date qui ordonne la liste
+// donnée au notifieur, sans lecture de plus.
+func TestSelectBuildWork_PorteLeDebutDuMatch(t *testing.T) {
+	db := registreModesDeTest(t)
+	work := selectBuildWork(context.Background(), db, nil, []string{"pvp", "pvp-sans-drapeau"}, 0)
+	starts := map[string]string{}
+	for _, w := range work {
+		starts[w.matchID] = w.start.UTC().Format("2006-01-02")
+	}
+	if starts["pvp"] != "2026-10-01" || starts["pvp-sans-drapeau"] != "2026-10-02" {
+		t.Errorf("débuts = %v", starts)
+	}
+}

@@ -5,7 +5,7 @@
 ## 🔄 En cours
 
 - **Backlog du 24 novembre (plan `.ai/PLAN_BACKLOG_2026-11-24.md`)** : plan exécuté et relu (revue finale : aucun P0, deux P1 corrigés), fusionné dans `release/v8.3.0`, CI verte. Restent : les contrôles à l'écran du user (artefact des vérifications, chantier « Backlog du 24 novembre (8.3.0) »), `make gate-push` avec la comparaison complète des tests, puis `main`. Reports : `.ai/REGISTRE_REPORTS.md` ; gestes de production : `.ai/gestes_prod_8_3_0.md` (sections A et B).
-- **Backlog du 29 novembre (plan `.ai/PLAN_BACKLOG_2026-11-29.md`)** : écrit le 2026-11-29, go du user le même jour, exécution en cours. Périmètre : la section 1 ci-dessous, la section 3 (décodeur) et les découvertes des 22 et 23 novembre ; cible 8.3.0.
+- **Backlog du 29 novembre (plan `.ai/PLAN_BACKLOG_2026-11-29.md`)** : exécuté le 2026-11-29 et le 2026-11-30 sur la branche d'intégration `feat/backlog-2026-11-29`, décodeur v1.7.1 publié et monté, parc des rejeux régénéré (1 457 sur 1 457, sans échec), revue finale faite. Les entrées traitées sont dans « Récemment complété » ; quatorze entrées neuves et les reports sont notés ci-dessous et dans `.ai/REGISTRE_REPORTS.md`. Restent : la fusion de la branche d'intégration dans `release/v8.3.0`, la recomparaison des tirs du film sur le parc régénéré (item F7.1, entrée « Tirs, touches et dégâts »), les gestes du user sur le poste puis en production (`.ai/gestes_prod_8_3_0.md`, section C), le constat sur la connexion Microsoft du bureau, les contrôles à l'écran, `make gate-push`, puis `main`.
 - **Plans de la racine de `.ai/` dont le statut dit encore « en cours » ou dont des cases restent vides** (relevé du
   2026-11-14, cases non vérifiées une à une) : `PLAN_REJEU_30IPS_COMPRESSION_2026-11-10.md` (compression par la PR #199,
   cuisson à 30 images par seconde par la PR #207 ; cases B4 à E2 à statuer par la session du chantier, C1 à C4 sont des
@@ -18,187 +18,143 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Dans une section, l'ordre est celui d'arrivée, pas une priorité.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées).
 
 ---
 
-## 1. À faire dans LevelUp (21)
+## 1. À faire dans LevelUp (16)
 
-Sujets que LevelUp peut traiter seul : restes et découvertes du plan du 24 novembre, dette, idées. Aucun ne bloque la 8.3.0.
-
----
-
-### [citations] « Annexion forcée » compte les captures de tous les joueurs du match
-
-**Relevé le 2026-11-25** (plan `.ai/PLAN_BACKLOG_2026-11-24.md`, piste données, signalé par l'agent et non noté à la clôture). `computeAnnexionForcee` (`apps/go-api/internal/games/halo_infinite/citations_custom.go`) compte les temps forts « mode » de tous les joueurs du match, sans filtrer sur le joueur dont on calcule la citation. Le plan a corrigé le mode (Bases seulement) et le double compte, pas ce filtre. Effet non mesuré : la valeur affichée de la citation serait trop haute pour chaque joueur. **Pour reprendre :** confirmer sur un match de Bases (compte du joueur contre compte du match), filtrer, puis recalculer la citation (`levelup backfill --citations-recompute-all`). **Effort : S. Priorité : moyenne (une valeur affichée est peut-être fausse).**
+Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
 ---
 
-### [divers] Signalements des agents du plan du 24 novembre non repris à la clôture
+### [media] Régénérer le HLS d'un clip qui en a déjà un, et marge du seuil d'activité des pistes
 
-**Relevé le 2026-11-25.** Signalés par les agents pendant le plan `.ai/PLAN_BACKLOG_2026-11-24.md`, sans effet visible connu, non traités :
-- Rejeu des événements d'un match déjà rempli : le statut rendu dit « no_film » alors que rien n'était à insérer.
-- Compteur des coups d'envoi de la synchronisation : il compte à la résolution, pas à l'écriture acquittée par la file ; le brancher à l'acquittement demande un point d'accrochage.
-- `mapcatalog/store.go` journalise par `slog.Warn` sans contexte (règle 3).
-- `internal/platform/auth/pool/pool.go` dépasse toujours 500 lignes (dette sous baseline).
-- L'étape de démarrage « comptes » est devenue quasi instantanée : son libellé à l'écran de démarrage ne s'affiche presque plus, à retirer ou à reformuler.
-- `scripts/check_test_baseline.sh` et `archlint/no_unbounded_film_loop_test.go` citent encore d'anciens noms (tests à pseudo, `libs/film/...`).
-- Deux copies identiques d'un hook de largeur (`_shared/assists/useElementWidth.ts`, `synthesis/WeaponRecordsRuler.tsx`), inscrites sur la liste datée du garde des observateurs de taille.
-- Rejeu, répliques : à 4×, une bulle dure 0,65 s réelle ; le bouton épinglé des répliques reste grisé sur un rejeu sans réplique nommée ; la mémoire des voix n'a pas été mesurée dans un navigateur.
-- Poste de développement : un exécutable Go bâti par `cmd/chatter-build` a été bloqué par l'antivirus (faux positif), `go run` passe.
-- Trois fixtures HTML du rejeu (`ui/__fixtures__/replayTransport*.avant.html`) portent le pseudo du mainteneur (gardé par décision, noté pour mémoire).
-
-**Effort : faible, point par point. Priorité : basse.**
+Noté le 2026-12-01 (plan `.ai/PLAN_RETOURS_ECRAN_2026-12-01.md`, piste B). Aucun outil ne régénère un clip qui a déjà
+son arbre HLS. Les deux clips du poste concernés par la nouvelle élection de la piste « jeu » (24/07 et 01/09) ont été
+régénérés à la main le 02/12 (arbre reconstruit à part par `media.BuildHLS`, puis substitué ; aucune écriture en base).
+Reste à offrir ce geste dans l'outil. Le seuil d'activité absolu de -70 dB (`hls_audio_analyze.go`, partagé avec la
+détection du mix complet) n'a qu'un dB de marge sur le clip du 01/09 ; la garde relative de 30 dB le couvre désormais.
 
 ---
 
-### [commentaires] Commentaires du code périmés (regroupés)
+### [web] Branche sans `hideCardWrapper` de `MatchEncountersTable` sans appelant
 
-**Relevé le 2026-11-22. Mis à jour le 2026-11-25** (plan du 2026-11-24, E.2, `395b4b82e4`) : fait : 23 fichiers corrigés sans effet à l'écran (les marqueurs `color-allow` qui citaient « CLAUDE.md §20 », les tons de `lib/accessibility/semantic-tokens.ts`, `games/canonical/fields.go`, `analysis/modelabel/category.go`, la doc de `replay-corpus-gate` en anglais et en français, l'en-tête de `cmd/killsource`). Reste : le « libellé d'un garde-rail qui décrit l'ancien comportement » (relevé de la relecture finale du 2026-11-23, voir la puce du même nom de la section « 2026-11-23 ») n'a pas été localisé avec certitude : deux messages d'un test de garde ont été corrigés, sans preuve que ce soit celui visé. Pour reprendre : le nom du garde, donné par qui l'a relevé.
-
-**Effort : faible. Priorité basse.**
-
----
-
-### [match/contrat] Restes de la page du match et du contrat relevés par le plan du 24 novembre
-
-**Relevé le 2026-11-25** (plan du 2026-11-24, piste B). Après le retrait de `nemesis_duels`, des fonctions sans appelant et des champs de médaille sans lecteur, restent :
-- `raw_json.medal_name` des événements de médaille est encore écrit (flux principal, complétion, passe et commande de rattrapage) sans lecteur ;
-- `MatchViewRepo.LookupMedalMetaByName` n'a aucun appelant de production ; `MatchHistoryService.dataAdapter` est assigné et jamais lu ; `mapMatchSummaries` de Halo 5 est peut-être sans appelant ;
-- le pied de la grille de valeurs de la page du match affiche « 0 » pour une colonne dont toutes les valeurs sont absentes ;
-- le snapshot de surface du contrat est en retard sur des ajouts antérieurs.
-
-**Pour reprendre :** vérifier chaque nom par recherche (hors tests) avant suppression, puis supprimer avec les tests (règle 7) ; ne pas afficher « 0 » au pied d'une colonne sans valeur (une valeur absente reste « non mesurée »). **Effort : à estimer. Priorité : basse.**
+Noté le 2026-12-01 (piste A du plan du 01/12). Les deux appelants (`CareerTopEncountersSection`, `MatchViewTabPlayers`)
+passent `hideCardWrapper` ; l'autre rendu est du code mort (règle 7) à retirer avec ses tests.
 
 ---
 
-### [match/objectifs] Séries temporelles des éliminations liées à l'objectif
+### [rejeu/tactique] Restes du plan des retours à l'écran du 29 novembre
 
-**Relevé le 2026-11-25** (plan du 2026-11-24, B.3). La fiche de match affiche maintenant six colonnes d'éliminations liées à l'objectif par mode ; les séries temporelles n'ont pas été faites : ces grandeurs n'ont de sens d'un match à l'autre qu'en cumul par période, et il faut un champ serveur neuf par mode (`features/timeseries/TimeseriesObjectiveCard.tsx` existe).
-
-**Pour reprendre :** dire quelle grandeur a un sens en cumul par période (règle : Sessions, séries temporelles, Escouade), puis ajouter son champ par mode. **Effort : M. Priorité : basse.**
-
----
-
-### [boot/auth] Pool de jetons : trois restes de la revue du démarrage
-
-**Relevé le 2026-11-25** (plan du 2026-11-24, revue adversariale de la piste serveur, D.2) :
-- le plafond du pool n'est pas tenu si un compte arrive pendant le remplissage (sans effet : la production ne pose pas de plafond) ;
-- un retrait de consentement fait pendant une reconnexion peut être ignoré jusqu'au re-scan suivant (motif antérieur au plan) ;
-- deux tests du pool échouent quand on les répète sous détection de courses (noms non relevés).
-
-**Pour reprendre :** relancer les tests du pool avec `-race -count=N` pour nommer les deux ; traiter le retrait de consentement en premier (ADR 0038). **Effort : à estimer. Priorité : basse.**
+Noté le 2026-11-30 (plan `.ai/PLAN_RETOURS_ECRAN_2026-11-29.md`, section « Découvertes du jalon 3 »). Restes
+mineurs laissés par les trois rondes de revue, aucun n'est un défaut bloquant : colonne des médailles du fil
+trop étroite pour une médaille sans image ou un « +N » à deux chiffres ; clignotement résiduel de 6 à 9 images
+des noms en foule très dense ; calcul de la mesure précédente de vitalité des fiches à borner ; quatre fichiers
+au-delà de 500 lignes (`ReplayCanvas.tsx`, `vehiclesPaint.ts`, `i18n/i18nContract.ts`,
+`ReplayRosterColumn.test.tsx`) ; champ `plan` du sidecar des fonds servi sans lecteur web (à retirer côté
+serveur ou à justifier) ; clés de stockage du navigateur restées sans lecteur (`replay-relief-lines.*`,
+`replay-show-wall-plan`, `replay-thin-bar-full-frame`) ; `TestProviders` qui recrée le client de requêtes à
+chaque rendu ; `ReliefPills` utilisé par une seule page.
 
 ---
 
-### [tests/poste] Tests qui échouent ou dépassent leur délai sur le poste du développeur
+### [fonds/perf] Lenteur du changement de fond et d'étage : mesurer dans un navigateur avant tout correctif
 
-**Relevé le 2026-11-25** (plan du 2026-11-24, Z.1, suites complètes sur la branche réunie) :
-- `TestWeaponLabels_ArtefactReelDuPoste` (`internal/service/replay_weapon_labels_completion_test.go`) échoue sur un poste qui a le rejeu : il lit le fichier compressé comme du texte. Antérieur au plan (test inchangé depuis la 8.2.0) ; invisible en CI et dans les worktrees, où il se saute ;
-- deux gardes de confidentialité échouent sur un poste qui porte des fichiers locaux non versionnés (exécutables sous `apps/go-api/bin`, anciennes fixtures) ; la CI ne les voit pas (déduit : elle part d'un clone propre) ; leurs noms ne sont pas relevés dans le plan ;
-- `features/_shared/encounters/encountersFormat.guard.test.ts` dépasse son délai sous forte charge (suite web complète : 15 909 tests passés) et passe seul.
-
-**Pour reprendre :** décompresser le rejeu avant lecture ou sauter le test ; limiter les deux gardes aux fichiers suivis par git ; relever le délai du garde du front ou alléger son balayage. **Effort : à estimer. Priorité : basse.**
-
----
-
-### [rejeu] Restes de la piste rejeu du plan du 24 novembre
-
-**Relevé le 2026-11-25** (plan du 2026-11-24, piste C) : `MatchNemesisCards.logic.ts` dit encore qu'un bot n'est jamais un antagoniste (page du match), alors que les bots sont rouverts dans les antagonistes (C.4) ; deux copies identiques d'un hook de largeur figurent sur la liste datée du garde ; le commentaire « 58 clés » du schéma du document de rejeu est périmé. **Effort : à estimer. Priorité : basse.**
-
----
-
-### [contrat] `scoreActions[].target` servi sans lecteur
-
-**Relevé le 2026-11-25** (revue finale du plan du 2026-11-24 ; antérieur au plan). Le champ `target` des actions de score du document de rejeu est servi et n'a aucun lecteur de production (règle 18 : une donnée servie a un lecteur). **Pour reprendre :** chercher le lecteur prévu (la désignation de la victime d'une action de score) ou retirer le champ du contrat servi. **Effort : à estimer. Priorité : basse.**
-
----
-
-### [hygiène/gardes] Gardes figées sur 2026 et processus lancés hors garde
-
-**Relevé le 2026-11-25** (plan du 2026-11-24, piste E). La garde des exemptions datées des jetons est maintenant indifférente à l'année (`ff05b2b2b5`) ; deux autres gardes restent figées sur le préfixe « 2026- » : `checkpoint_single_site_test.go` et `no_inline_per_minute_test.go`. Par ailleurs `pkg/duckdbbackup` lance restic par `exec` nu, hors de la garde « tout enfant naît par childproc » (`pkg/` exclu ; jamais lancé sur le bureau), et `internal/mapcatalog/store.go` journalise par `slog.Warn` sans contexte. **Pour reprendre :** rendre les deux gardes indifférentes à l'année comme celle des jetons ; décider si `pkg/` entre dans la garde des processus enfants. **Effort : à estimer. Priorité : basse.**
-
----
-
-### [sync/h5] Deux restes de l'abandon du correctif des matchs Halo 5 incomplets
-
-**Relevé le 2026-11-24** (plan du 2026-11-24, 0.4 ; le correctif lui-même est écarté, voir le tableau « Récemment complété »). Deux défauts de code restent : le commentaire de `internal/games/halo_5/capture.go` promet qu'« un futur passage le re-tentera » après un échec de chronologie ou de tableau, ce qui est faux (un match connu est sauté, en synchronisation comme en rattrapage) ; `internal/games/halo_5/livesync/events_backfill_surfaces.go` fait un `DELETE` sur `highlight_events` hors de `persist` (table à index ART ; l'outil tourne serveur arrêté, mais la règle anti-corruption n°1 ne le prévoit pas). **Pour reprendre :** corriger le commentaire ; faire passer la réécriture par la voie d'écriture admise. **Effort : à estimer. Priorité : basse.**
-
----
-
-### [données/temps de jeu] Temps de jeu écrêté sur les matchs dont la durée au registre est fausse
-
-**Relevé le 2026-11-24** (revue du plan `.ai/PLAN_BACKLOG_2026-11-24.md`, piste données). Sur la base du poste, 35 matchs ont une durée au registre plus courte que le jeu réel (par exemple 201 s pour un match d'environ 1 130 s). Sur ces matchs, le temps de jeu rangé d'environ 550 joueurs humains a été écrêté à cette durée fausse par une ancienne passe de rattrapage ; la sauvegarde du 2026-11-22 porte déjà ces valeurs. La 8.3.0 empêche que cela recommence mais ne répare pas : la valeur d'origine de l'API n'est gardée nulle part en local. Effets : temps de jeu faux dans les notes de ces matchs, et fenêtre de la Mainmise parfois trop courte. Production non regardée.
-
-**Pour reprendre :** écrire une commande de reprise qui relit les statistiques de ces matchs auprès de Halo et réécrit le temps de jeu par la voie admise (`persist.KickoffPersister`, ADR 0050), puis rejouer la Mainmise sur ces matchs (`levelup backfill-lead-share --force --match …`). Écartée : la déduction depuis la durée de jeu du match, juste pour les seuls joueurs restés jusqu'au bout (environ 150 joueurs partis en cours de match resteraient faux). La durée du registre elle-même reste fausse sur ces matchs : à corriger dans le même geste. **Décision du user du 2026-11-24 : noté au backlog, hors du plan.** **Effort : M. Priorité : basse.**
-
----
-
-### [match/équipement] Équipements « lâchés en mourant » sous-comptés dans la grille d'usage
-
-**Relevé le 2026-11-17** (refonte de la page du rejeu, lecture de l'équipement à l'instant). Un lâcher est daté à la fin de la vie plus une image, mais il est attribué par le propriétaire de la place À CETTE IMAGE, lecture stricte : quand la place n'a plus de propriétaire à cet instant, le lâcher n'est attribué à personne. Sur le seul document de test complet, 19 lâchers sur 29 sont attribués ; avec la lecture « dernier propriétaire connu » (`ownerAtFrameOrLast`, prévue pour ce cas dans `rosterLogic`), les 29 le seraient. Les sept autres documents de test, amincis, vont de 0 sur 4 à 21 sur 89. La grille « Usage d'équipement, par joueur » de la page du match et la future section « Équipement » de la fiche du joueur du rejeu lisent la même fonction : corriger l'une corrige l'autre, et change les totaux affichés (plus de « lâchés », donc plus d'« objets pris »). Aucun rejeu à régénérer. **Décision du user du 2026-11-17 : « ok corrige le sous-compte des équipements lâchés »** ; correction lancée le soir même sur la branche de la refonte de la page du rejeu (attribution au joueur qui vient de mourir, cas limites testés) ; **Corrigé le 2026-11-17** sur la branche de la refonte (`gestureOwner` : occupant de l'image précédente, sinon dernier propriétaire connu) : 79 lâchers attribués sur 338 avant, 338 sur 338 après, sur huit documents réels. Contrôlé le 2026-11-17 par lecture du code : les résumés d'usage des Sessions, de l'Escouade et des Tendances sont calculés par le décodeur (`replay.BuildUsageSummary`, attribution par « la vie qui couvre l'image, sinon la dernière vie terminée avant »), qui n'a PAS ce défaut. Reste un cas de bord côté décodeur, sans test : une place reprise à l'image même du lâcher crédite le nouvel occupant, là où le site crédite le mort ; et, pour les poses déployées, le décodeur lit « ou juste avant » quand le site lit strictement, donc l'« utilisé » du mur peut différer entre la page du match et les Sessions. Fréquence non mesurée ; à verser au chantier décodeur.
-
-**Effort : faible (une lecture, ses tests). Priorité moyenne : un compte affiché est faux par défaut.**
-
----
-
-### [divers] Test instable sous charge des suites de l'audit (2026-11-17)
-
-**Relevé le 2026-11-17** (suites de l'audit des versions 8.2.0 à 8.3.0, `.ai/PLAN_SUITES_AUDIT_2026-11-16.md`, section Découvertes). **Reformulée le 2026-11-23** (plan `.ai/V8.3/PLAN_BACKLOG_2026-11-18.md`, K.4, diagnostic seul) : `TestBackfillRegistryNames_BaseTenueParUnAutreProcessus` (`apps/go-api/cmd/levelup`) échoue quand la machine est chargée et passe seul. Aucune course trouvée ; la sortie d'erreur du processus fils, qui était perdue, est maintenant branchée, la lecture du « prêt » a un délai explicite et la sortie du fils est jointe à l'échec. À reprendre s'il échoue de nouveau, avec cette sortie. **Effort : à estimer.**
-
----
-
-### [base/temps forts] Temps forts « mode » en double, sans code, sur 76 matchs
-
-Relevé le 2026-11-18 (mesure : `.ai/V8.3/annexes_decodeur_1118/temps_forts_mode.md`, section 5). La table `highlight_events` portait 2 330 événements de type « mode » sans code (`type_hint` NULL, `raw_json` vide) sur 76 matchs ; sur 33 d'entre eux, les 1 284 événements sans code étaient tous des doubles d'un événement de code 10. **Mis à jour le 2026-11-25** (plan du 2026-11-24, A.1 et A.2) : fait : la forme sans code est l'ancien état du flux principal, qui ne posait pas le code avant le 2026-09-02 (déduit de deux indices) ; le rejeu des événements, seul écrivain qui pouvait encore doubler, n'insère plus que le surplus ; la migration `shared_highlight_events_dedupe_v1` a retiré les doubles. Reste : 1 046 événements « mode » sans code sur 43 matchs (joués entre juin et septembre 2026) qui n'ont que cette forme, sans jumeau à code 10. Tous les événements « mode » de la base portent le code 10 ou rien (mesuré le 2026-11-24). Pour reprendre : décider si une étape pose le code 10 sur ces lignes par la voie d'écriture admise (jamais un UPDATE ou un DELETE à la main sur la base partagée), ou si les lecteurs acceptent le code absent. **Effort : S.**
-
----
-
-### [données/précision] Touches et précision lues par l'ancien appariement des tirs
-
-Relevé le 2026-11-16 (montée du décodeur v1.4.1). **Reformulée le 2026-11-17** (fusionnée avec l'entrée « Retrait de l'ancienne précision par film »). Constat sur pièces : les deux lecteurs existent mais ne s'exécutent plus pour Halo Infinite depuis le 2026-09-01 (capacité `match.weapon.accuracy` non exposée) ; 0 ligne dans `weapon_accuracy` et `match_weapon_hit_distance` sur le poste ; aucun lecteur. Rien de faux n'est persisté. Le killcollector et l'ingestion de la précision lisent l'ancien appariement des tirs, qui retrouve 11 % des touches que compte l'API, contre 81 % pour les `shotStats[]` suffisants du décodeur.
-
-**Retrait de l'ancienne précision par film, reporté au chantier décodeur** (décision du user du 2026-11-17). Le code ne s'exécute plus et n'écrit rien, mais le retirer casse `internal/filmreplis` : le décodeur v1.4.1 déclare encore deux replis tenus par LevelUp (`repli_distances_de_touche_desactivees`, `repli_precision_par_arme_passe_sautee`). Ordre : une version du décodeur retire ces deux replis, puis LevelUp supprime `sync/killcollector/hits.go`, le mapper, le persister et la table `match_weapon_hit_distance`. Inventaire fermé : `.ai/V8.3/annexes_backlog_1117/verification_0_3.md`, section F. `ConfigureFilmAccuracy` n'a aucun appelant de production. Sort : piste F (décision D-5 du plan). **Condition de reprise :** une version du décodeur sans les deux replis ; à défaut, un plan de passage de ces deux lecteurs à `shotStats[]` (changement de données persistées, rétro-remplissage à décider). **Effort : M.**
-
----
-
-### [perf/notes] Les lignes d'objectif de l'équipe sont rechargées en entier à chaque passage post-sync
-
-`LoadObjectiveTeamRowsForPlayer` (appelée par `applyPerfEnrichments`, `internal/sync/performance_helpers.go`) relit les lignes de TOUS les joueurs de TOUS les matchs du joueur à chaque passage du batch de notes, y compris en post-sync où presque tous les matchs sont déjà notés et sautés. Le coût n'est pas mesuré (une requête par joueur et par passage, quelques milliers de lignes sur la copie locale). Pistes : ne charger que les matchs à noter et ceux de la fenêtre de leur chaîne, ou mémoriser par joueur jusqu'au prochain sync. **Condition de reprise :** une mesure du temps du passage post-sync sur une base de production qui montre un coût. **Effort : petit à moyen.**
+Noté le 2026-11-30. Diagnostic hors navigateur fait le 29/11 (carte synthétique de 2,8 Mpx) : le calque de la
+Tactique repeint pour rien est corrigé (cadre du fond mémoïsé, 2 repeintures -> 0). Restent deux candidats
+communs au rejeu, à la Tactique et à « Occupation du terrain », NON corrigés faute de mesure : la clé des tranches
+du moteur du relief inclut l'orientation, donc un étage choisi sur une carte tournée recalcule un ombrage inutile
+(320 à 370 ms au lieu de 24 ms mesurés) ; le premier chargement paie décodage, création du worker et, si le worker
+n'annonce pas son démarrage, un repli sur le fil principal après 5 s. Procédure : version de production
+(`vite build` puis serveur), onglet Performance, relever la première tâche longue pour Plan -> Relief,
+Relief -> Plan, premier Rendu, premier étage, étage suivant ; chercher `[replay-relief] worker indisponible` en
+console.
 
 ---
 
 ### [bureau/auth] Connexion Microsoft dans le navigateur : « redirect_uri » refusé par Azure
 
-**Constaté le 2026-11-11** (poste de l'utilisateur, v8.1.1). Le serveur construit `http://localhost:<port lié>/auth/xbox/callback` (`handlers/auth_browser_login.go`, port mémorisé dans `desktop/port`, 53891 sur ce poste). Microsoft répond `invalid_request … redirect_uri … not valid` : l'enregistrement Azure du client `e1cb35ab` ne porte pas `http://localhost/auth/xbox/callback` sous la plateforme « Applications mobiles et de bureau » (seule plateforme où le port est libre ; sous « Web » le port doit correspondre exactement). Rien dans le code ni dans les bases copiées ne change cette adresse. **Réglé côté Azure le 2026-11-11 par l'utilisateur** (adresse ajoutée à l'inscription) ; reste à vérifier depuis l'application une fois les services Halo revenus. Le code d'appareil avait échoué le même jour pour une autre raison : `settings.svc.halowaypoint.com/spartan-token` en dépassement de délai (service de jetons Halo injoignable ce jour-là, voir l'entrée du journal).
+**Constaté le 2026-11-11** (poste de l'utilisateur, v8.1.1). Le serveur construit `http://localhost:<port lié>/auth/xbox/callback` (`handlers/auth_browser_login.go`, port mémorisé dans `desktop/port`, 53891 sur ce poste). Microsoft répond `invalid_request … redirect_uri … not valid` : l'enregistrement Azure du client `e1cb35ab` ne porte pas `http://localhost/auth/xbox/callback` sous la plateforme « Applications mobiles et de bureau » (seule plateforme où le port est libre ; sous « Web » le port doit correspondre exactement). Rien dans le code ni dans les bases copiées ne change cette adresse. **Réglé côté Azure le 2026-11-11 par l'utilisateur** (adresse ajoutée à l'inscription) ; reste à vérifier depuis l'application une fois les services Halo revenus. Le code d'appareil avait échoué le même jour pour une autre raison : `settings.svc.halowaypoint.com/spartan-token` en dépassement de délai (service de jetons Halo injoignable ce jour-là, voir l'entrée du journal). **Mis à jour le 2026-11-30** (plan du 29 novembre, D.2) : la vérification est une ligne de l'artefact des vérifications (ordre 1011) ; l'entrée se ferme sur le constat du user.
 
 ---
 
-### [unités] Les « mètres » de l'application sont des unités du jeu d'environ 3 m
+### [sync/notes] Marques « notes à rejouer » posées pour des joueurs non suivis
 
-**Relevé le 2026-11-18** (conception du fond Relief, `.ai/V8.3/annexes_fonds_relief/conception.md` §9, mesure sur 1,55 million de points de rejeux : course à 2,2-2,4 unités par seconde, saut de 0,82 à 0,89 unité). **Mis à jour le 2026-11-25** (plan du 2026-11-24, 0.6, B.6 et B.7 ; décisions D-11, D-14, D-16 du user) : une unité du jeu vaut 3,048 m (10 pieds ; trois mesures la donnent à environ 3 m, 3,0 et 3,048 ne se séparent pas). Fait : toute distance affichée est convertie par un seul helper (web et jumeau Go, avec garde-rails) : 11 familles de distances ; les 22 champs d'API nommés en mètres ne sont pas renommés, ils sont documentés comme unités du jeu ; le radar de la Tactique compare désormais un rayon en vrais mètres à des distances converties (les comptes « isolé » changent : rayon ramené d'environ 55 m à 18 m, à dire dans les notes de version) ; Emprise : la portée du radar est convertie avant d'être transmise au décodeur (`27a9de07e0`). **Recalcul fait sur le poste le 2026-11-25** (`levelup backfill-killsource`, accord du user) : 1 456 films relus en 34 min 41 s, 0 erreur ; 1 453 matchs à la révision `placement-2026-11-24`, 1 match resté à l'ancienne (film absent) ; part hors radar moyenne d'une vie : 17,3 s. Reste : le serveur, où les films n'existent plus, garde ses anciennes valeurs.
-
-**Reste :** (1) la part « hors radar » des vies de l'Emprise (`beyond_ms`, table `match_life_placement`) : 304 576 vies sur 1 454 matchs du poste portent encore la valeur sous-estimée ; les valeurs anciennes restent affichées jusqu'à la prochaine passe `levelup backfill-killsource`, qui exige les films (un match sans film garde sa valeur) ; (2) une dizaine de constantes web gardent un nom trompeur (seuils réglés sur des unités mais nommés « M » : étiquettes corrigées, comportement inchangé) ; les noms internes (`metersPerPixel` et voisins) sont laissés tels quels, aucun affichage n'en dépend. Voir `.ai/gestes_prod_8_3_0.md` (B2). **Effort : S. Priorité : basse.**
+**Relevé le 2026-11-30** (revue finale du plan du 29 novembre, relecteur des écritures et de la synchronisation). Quand la publication d'un rejeu ou la reprise des durées change un temps de jeu, la marque « notes à rejouer » se pose pour tous les joueurs humains du match, y compris ceux que l'instance ne suit pas. Aucune synchronisation ne la lève pour eux : ce sont des lignes de `sync_meta` sans lecteur (règle 18). Le défaut est écrit dans l'ADR 0050 (D-9). **Pour reprendre :** ne poser la marque que pour les joueurs suivis, la liste venant de l'appelant. **Effort : S. Priorité : basse.**
 
 ---
 
-### [sync] Choisir jusqu'où remonter l'historique d'un joueur : une date ou un nombre de matchs
+### [tests/charge] Deux tests instables sous charge
 
-Relevé le 2026-11-22. Aujourd'hui (8.2.2) la synchronisation rattrape tout l'historique sans limite (décision du user, 2026-11-22).
-
----
-
-### [fonds de carte/Relief] Ombrage du fond Relief : bords épais et baveux
-
-**Relevé le 2026-11-25.** Le fond Relief (`apps/web/src/lib/replay/relief/shading.ts`) lisse les hauteurs sur 5 x 5 pixels, à travers les murs et les marches, puis ombre selon la pente. Chaque rupture de hauteur devient une bande de plusieurs pixels : bordures épaisses et floues. Constat déduit du code, non mesuré à l'écran.
-
-Chez Den (`OpenSpartan/films-ui`, MIT, `src/floor.ts` et `drawTerrain`), les structures sont des aplats et leur bord est un trait net d'un pixel. Ce qui distingue LevelUp reste à garder : la coupe par étage dans les trois vues 2D, le suivi de l'étage du joueur, les palettes d'accessibilité. Crédit à Den à conserver.
-
-**Pour reprendre :** arrêter le lissage et l'ombrage aux ruptures de hauteur, puis comparer à l'écran sur quelques cartes. Code web seulement, sans nouvelle cuisson ; change l'aspect de toutes les cartes, donc validation à l'écran nécessaire. **Effort : à estimer. Priorité : à décider par le user.**
+**Relevé le 2026-11-29** (gates de la piste E, plan du 29 novembre). `pkg/duckdbbackup`, `TestExportTargetTablesHeld_TableTimeoutMakesItPartial` : l'échéance est d'une nanoseconde et l'export la bat parfois (10 échecs sur 30 répétitions avant la piste E, 1 sur 30 après). `internal/mapcatalog`, `TestAddOverlayEntryConcurrentNePerdPasDEntree` : « Accès refusé » au renommage sous charge (1 échec dans la suite complète, 0 sur 20 répétitions seul ; cause non établie). **Pour reprendre :** donner au premier une échéance que l'export ne peut pas battre ; pour le second, dire si le renommage se réessaie dans le code ou dans le test. **Effort : S. Priorité : basse.**
 
 ---
 
-## 2. En attente du user ou d'une ressource (2)
+### [tests/web] Gardes web qui balaient `src/` : plus de 5 s sous charge
+
+**Relevé le 2026-11-29** (gate de la piste C, suite web complète : 8 échecs par délai de 5 s sur 16 000 tests). Six fichiers de gardes qui lisent tout `src/` dépassent le délai de 5 s quand la machine est chargée ; repassés seuls avec un délai long, 14 tests sur 14 sont verts. La piste E en a allégé un (`encountersFormat`). **Pour reprendre :** un seul balayage de `src/` partagé entre les gardes, ou un délai fixé par configuration pour cette famille. **Effort : S à M. Priorité : basse.**
+
+---
+
+### [sync/document] Vies sans nom des films sans section d'identification : signalées en erreur par le document interne du sync
+
+**Relevé le 2026-11-29** (plan du 29 novembre, item F4.2). Le décodeur traite ces vies comme un état normal du format : 1 466 vies sans nom au parc, toutes dans 5 films sans section d'identification, et il lève désormais un avertissement qui nomme la cause. Le document interne que le sync construit pour LevelUp signale encore ces films en erreur (déduit du compte rendu de F4.2 ; l'endroit exact reste à relever). **Pour reprendre :** localiser le signalement côté LevelUp, le ramener à un avertissement nommé, avec un test sur un film sans section d'identification. **Effort : S. Priorité : basse.**
+
+---
+
+### [sync/drapeau] Les portages du sync ne nomment pas par l'entrée de l'entité
+
+**Relevé le 2026-11-29** (sous-piste « drapeau » du décodeur, plan du 29 novembre). Le décodeur v1.7.x nomme le premier occupant d'un siège sans nom par l'entrée de l'entité (13 films, 80 prises). `PortagesAuSync`, le calcul de LevelUp qui rejoue les portages au sync, ne nomme pas ainsi : ses portages peuvent différer du document de rejeu sur ces prises. Non mesuré. **Pour reprendre :** comparer sur le parc les portages du sync et ceux du document ; en cas d'écart, aligner le sync sur la règle du décodeur. **Effort : S à M. Priorité : basse.**
+
+---
+
+### [match/rejeu] La page du match et le rejeu divergent sur les bots antagonistes
+
+**Relevé le 2026-11-29** (piste C du plan du 29 novembre). Le rejeu compte les éliminations de bots et les range parmi les antagonistes ; la page du match n'a pas ces éliminations et n'a donc pas de bots antagonistes. **Pour reprendre :** décider quelle surface a raison (règle du user : les bots comptent partout), puis aligner la page du match. **Effort : à estimer. Priorité : basse.**
+
+---
+
+### [code mort] `Q15MatchEvents` n'a aucun appelant
+
+**Relevé le 2026-11-29** (étape 0 du plan du 29 novembre). La requête `Q15MatchEvents` (`apps/go-api/internal/platform/duckdb/queries_match.go`) n'est appelée par aucun code. **Pour reprendre :** vérifier par recherche (hors tests), puis la supprimer avec ses tests (règle 7). **Effort : trivial. Priorité : basse.**
+
+---
+
+### [docs/outillage] La CLI `duckdb` n'est pas installée sur le poste, alors que la documentation la cite
+
+**Relevé le 2026-11-29** (sous-piste « gestes » du décodeur, plan du 29 novembre). `CLAUDE.md` et les consignes des agents donnent des requêtes `duckdb <base> "SELECT ..."` ; l'exécutable est absent du poste. Un agent a lu une copie de la base par Python, ce que le projet interdit (sans écriture ni fichier versionné ; déduit : faute de la CLI). **Pour reprendre :** installer la CLI sur le poste, ou remplacer la consigne par un outil Go du dépôt. **Effort : S. Priorité : basse.**
+
+---
+
+### [outillage/gate] `replay-equiv` et `replay-corpus-gate` ignorent `film_archive_dir` et compilent le décodeur sans espace de travail
+
+**Relevé le 2026-11-29** (item G.2 du plan du 29 novembre). Les deux outils cherchent les films par la racine du projet seule : le réglage `film_archive_dir` n'est pas lu, donc une archive déplacée n'est pas trouvée (G.2 a dû copier 28 films et deux bases dans son worktree). Ils compilent aussi le décodeur sans l'espace de travail local, ce qui oblige à poser `GOWORK` à la main pour juger un décodeur non publié. **Pour reprendre :** lire le réglage par le résolveur de chemins, et faire passer `GOWORK` aux compilations des outils. **Effort : S à M. Priorité : basse.**
+
+### [migrations] Avertissement « match_registry reconstruite » à chaque ouverture d'une base neuve
+
+**Constaté le 2026-11-30.** Sur le poste, la migration qui retire trois colonnes mortes du registre des matchs a reconstruit la vraie base une fois (2 050 lignes, colonnes retirées). Ensuite, à chaque commande, elle journalise en avertissement une reconstruction à 0 ligne avec les trois mêmes colonnes. Lecture du code (`apps/go-api/internal/migration/steps_shared_registry_integrity_columns.go`, fonction `applyRegistryRetrait`) : l'étape de création pose encore ces colonnes sur une base neuve, que l'étape de retrait reconstruit aussitôt ; il s'agit probablement d'une base neuve ouverte par chaque commande (à identifier). **Sans effet sur les données.** **Pour reprendre :** journaliser seulement quand des lignes sont reconstruites, ou ne plus créer ces colonnes sur une base neuve, pour que la production ne lise pas un avertissement trompeur à chaque démarrage. **Effort : S. Priorité : basse.**
+
+---
+
+### [rejeu 3D] Constats P2 de la revue finale du 2026-11-30
+
+Noté le 2026-11-30 (revue finale de la branche `feat/rejeu-3d`, lecture seule, une ronde). Huit constats de gravité P2, à traiter après la 8.3.0 :
+
+- C-1 : le site hébergé livre le code web de la scène 3D et le transcodeur Basis, que plus aucune page ne charge. `apps/web/vite.scene3d.ts:31`
+- C-2 : la route des réglages 3D répond aussi hors du bureau et renvoie les chemins de dossiers du serveur. `apps/go-api/internal/api/handlers/settings_replay_3d.go:120`
+- C-5 : le plafond des fichiers 3D ne compte pas le dépôt de textures, et l'onglet Jeux n'affiche pas cette place. `apps/go-api/internal/service/replay3d/space.go:144`
+- C-6 : changer le dossier des fichiers 3D laisse l'ancien dossier intact sans le signaler, et rien ne le déplace. `apps/go-api/internal/api/handlers/settings_replay_3d.go:102`
+- C-7 : « Supprimer les fichiers » à la désactivation peut laisser des cartes sur le disque sans aucun message. `apps/web/src/features/settings/Replay3DDeactivate.tsx:27`
+- C-8 : la carte « Où est installé Halo Infinite ? » apparaît sur l'accueil de Halo 5, qui n'a pas cette fonction. `apps/web/src/features/settings/GameInstallHomeCard.tsx:16`
+- C-10 : l'échec d'export en vue 3D affiche un message en français sans accents, quelle que soit la langue, au lieu du texte traduit prévu. `apps/web/src/features/match-replay/export/useReplayExport.ts:408`
+- C-14 : « Libérer l'espace » retire toutes les cartes 3D sans confirmation quand le disque est plein pour une autre raison, et la place n'est pas rendue. `apps/go-api/internal/service/replay3d/space.go:209`
+
+Source : `.ai/annexes_rejeu_3d/revue_finale.md`. **Effort : à estimer. Priorité : basse, après la 8.3.0 sauf mention.**
+
+---
+
+## 2. En attente du user ou d'une ressource (3)
 
 Rien à coder tant que la vérification à l'écran n'est pas faite ou que la ressource n'est pas arrivée.
 
@@ -228,220 +184,102 @@ Deux étapes distinctes : le repérage des moments, calcul côté serveur à par
 
 ---
 
-## 3. Décodeur de film (27)
+### [rejeu 3D] Idées parquées le 2026-11-29 : carte connue avant la fin du match, précision par arme depuis les tirs
 
-Chaque entrée demande une version de la brique `halo-infinite-film-decoder`, puis une montée dans LevelUp. Hors du plan du 24 novembre (décision D-4).
-
----
-
-### [décodeur/rejeu] Libellés des médailles du rejeu : champ servi sans jumeau dans le document du décodeur
-
-**Relevé le 2026-11-18** (contrôle complet de la refonte de la page du rejeu). Le document de rejeu SERVI porte `medalLabels` (libellé par langue, description, image, rareté), posé à la requête ; le document STOCKÉ du décodeur n'a pas ce champ, alors que les libellés de véhicules y ont le leur, rempli de la même façon. Les deux garde-rails qui comparent les deux documents lisent donc une liste datée de champs « servis seuls » (`internal/testutil/replay_servis_seuls.go`). À une prochaine version du décodeur : y déclarer le champ, puis vider la liste. Aucun effet à l'écran.
-
-**Effort : faible côté LevelUp, une version du décodeur. Priorité basse.**
+**Idées de l'utilisateur, parquées le 2026-11-29** (jugées difficiles ; à reprendre quand le rejeu 3D sera intégré). (1) Connaître la carte jouée pendant le match par la présence Xbox ou Discord, pour lancer la préparation du rejeu 3D avant la fin du match. Non vérifié : on ne sait pas si la présence Xbox de Halo Infinite nomme la carte ; pour reprendre, lire une vraie présence pendant un match. Le contributeur de la 3D n'a pas répondu sur ce point. (2) Calculer la précision par arme à partir des projectiles que dessine la scène 3D. Le contributeur dit avoir des pistes non testées. Côté LevelUp, le sujet rejoint l'entrée « [données/précision] Touches et précision lues par l'ancien appariement des tirs ». **Effort : à estimer. Priorité : basse.**
 
 ---
 
-### [décodeur] Comparaison avec les parseurs voisins : ce qui reste après la v1.6.0
+## 3. Décodeur de film (10)
 
-**Mis à jour le 2026-11-24** (clôture du plan du décodeur v1.6.0 ; relevé d'origine du 2026-11-22 sur `nuzzles/halo_api` 0.6.1 et libfilmshell de Den). L'apparence des Spartans est faite : publiée en codes bruts (`roster[].appearance`), sans table de noms. Fait : le parallélisme du décodeur est intégré (un film récent passe de 1,12 s'en v1.5.0 à 0,80 s à un fil, 0,53 s à deux, 0,48 s à quatre, 0,46 s à huit, sortie identique à l'octet). Abandonné : décompression sur plusieurs fils (gain de 0,1 à 0,8 %), lecture de plusieurs chunks à la fois (gain plafonné à 10-15 %), lecture au choix des canaux (abandonnée par le user le 2026-11-23).
-
-Reste ouvert :
-- **Nom des options de variante** : le film ne porte que le hachage (vérifié sur deux films, tous les décalages de bit) ; les archives lisibles du jeu ne rendent aucun des 30 hachages testés ; les noms sont probablement dans l'exécutable du jeu, non lu. Reprise : établir cette source (item E.3).
-- **Crédit à nuzzles** pour les méthodes reprises : fait des deux côtés le 2026-11-24 (décodeur : fichier de crédits, README, release v1.6.0 ; LevelUp : `docs/ACKNOWLEDGMENTS.md`).
-
-**Effort : S à M. Priorité : basse.**
-
----
-
-### [décodeur/drapeau] Grande bataille : 45 films sans calque de portages du drapeau
-
-**Relevé le 2026-11-24** (mesures après la régénération du parc, étape L.7 du plan du décodeur v1.6.0). 45 films de capture de drapeau à 16 joueurs ou plus ont des captures et des vols lus, mais aucun calque de portages, avant comme après la régénération. Deux causes :
-- 3 films sont bloqués par la règle de reconnaissance du mode (`captures <= rafales`, `flagfilm.go:79` du décodeur). L'un d'eux a PERDU son calque à la v1.6.0 : la lecture de tous les sièges y fait passer les captures lues de 1 à 5, pour 3 rafales (qui sont ici une retransmission périodique du tableau des scores, pas des captures). Règle levée en essai : les 7 vrais porteurs sont trouvés sur 7, erreur cumulée du temps de porteur contre l'API de 114,9 s à 34,1 s. Les deux autres n'avaient pas de calque avant non plus.
-- 42 films n'ont aucune rafale : la règle les écarte, comme avant. Ils demandent une autre condition de reconnaissance, non étudiée (pistes : accord des captures lues avec la courbe d'équipes, rapport vols sur captures pour écarter l'Oddball).
-
-**Pour reprendre :** remplacer la règle par une condition qui ne suppose pas que les rafales comptent des captures, la mesurer sur les 45 films et sur les films hors drapeau (zéro faux positif exigé). Demande une version du décodeur et la régénération des seuls films concernés. Pièce : `.ai/V8.3/annexes_decodeur_v160/l7_drapeau_calque_perdu.md`. **Effort : M. Priorité : moyenne.**
-
----
-
-### [décodeur/doc] README du décodeur : commande d'installation à `@v1.6.0`
-
-**Relevé le 2026-11-24.** Le README de la brique cite encore `@v1.6.0` à la v1.6.1. À corriger à la prochaine version de la brique (le dépôt de la brique ne se modifie pas d'ici). **Effort : trivial. Priorité : basse.**
-
----
-
-### [décodeur] Limites des calques neufs de la v1.6.x
-
-**Relevé le 2026-11-24** (mesures après la régénération, étape L.7). Ce que les calques neufs ne couvrent pas, mesuré sur le parc de 1 455 rejeux :
-- Répliques : aucun nom de réplique sur les builds 1.9 à 1.11 (52 734 répliques lues, aucune nommée) ; 88 % nommées en 1.12, 97 % en 1.13. Aucun geste publié sur les builds 1.9 à 1.11 (règle de validation).
-- Accroupis et glissades : sur 7 films seulement (C.1 n'a pas élargi ces deux genres).
-- Lettres des zones : le compteur d'accord avec le rang (B.6) est absent de `coverage.zones`.
-
-**Pour reprendre :** décider, build par build, si une table de réplique ou une règle de geste est à établir pour les builds 1.9 à 1.11, et où publier le compteur des lettres. Pièce : `.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md` (sections 1 et 5). **Effort : moyen. Priorité : basse.**
-
----
-
-### [décodeur/score] Points de bombe en Assaut : explosion reconnue, action sans nom
-
-**Relevé le 2026-11-23 (plan du décodeur v1.6.0, item A.4), mis au backlog à la demande du user.** Mesure sur 8 films d'Assaut :
-
-- L'explosion de la bombe (+200) se reconnaît dans le film : le compteur `bomb_detonations` monte dans la même émission, 22 fois sur 22. Mais rien dans le film ne donne le NOM de l'action de score : la publier obligerait à inventer un nom.
-- Un bonus de +10 tombe avec des messages de rang 349 (80 cas sur 85), sans texte, absents de la table des réponses de jeu, et sans compteur associé.
-- D'autres bonus (+25, +50, +60, +75, +150, +250) n'ont aucun motif net.
-- Même en publiant le +200, ces matchs resteraient « incomplets ».
-
-Pistes : lire l'arbre des actions du mode dans les fichiers du jeu (graphe du mode) pour nommer l'explosion et les bonus ; ou décider d'un nom publié pour l'explosion seule. Rien n'est publié dans la v1.6.0. Pièces : annexe du plan du décodeur v1.6.0, rapport du groupe « score » (hors dépôt à ce jour).
-
----
-
-### [décodeur] Actions de score : verdict « lecture complète » faux en BTB et en Assaut
-
-**Relevé le 2026-11-17** (suites de l'audit des versions 8.2.0 à 8.3.0). **Mis à jour le 2026-11-23** (plan du décodeur v1.6.0, items A.1 à A.4). Trois causes prouvées et corrigées dans `feat/v1.6.0` : quatre genres de message illisibles (cinq Grandes batailles « incomplètes » deviennent complètes), une trame renvoyée par le jeu comptée deux fois, une dernière manche courte refusée. Reste, verdicts du 2026-11-23 :
-- **Arbre des actions décalé sur la version précédant `HI_1_11_0`** : lu mais non prouvable (2 990 trames restent arrêtées sur une soixantaine de genres, la somme des actions n'égale l'API que pour 33 joueurs sur 232). Pour reprendre : la table des genres de la vue A de `HI_1_10_0`.
-- **34 Grandes batailles à drapeau** : aucun groupe de la table ne porte leur arbre (meilleur accord 13,5 %). Pour reprendre : la source du groupe de scripts dans les fichiers du jeu.
-- **Assaut** : voir « Points de bombe en Assaut » ci-dessus.
-
-Tant que le verdict est faux dans ces modes, ne pas afficher le détail daté des actions de score. Mesure : `.ai/V8.3/annexes_suites_audit/sources.md` et `.ai/V8.3/annexes_decodeur_v160/a_score_verdicts_a3_a4_a5_a6.md`. **Effort : à estimer.**
+Chaque entrée demande une version de la brique `halo-infinite-film-decoder`, puis une montée dans LevelUp (sauf la première, qui est une mesure). Les restes `[!]` du plan du 29 novembre, dont la reprise dépend d'une condition, sont au registre des reports (`.ai/REGISTRE_REPORTS.md`).
 
 ---
 
 ### [décodeur] Tirs, touches et dégâts lus dans le film : lecture suffisante pour 12 % des joueurs seulement
 
-**Relevé le 2026-11-17** (suites de l'audit des versions 8.2.0 à 8.3.0, `.ai/PLAN_SUITES_AUDIT_2026-11-16.md`). **Reformulée le 2026-11-17.** Constat sur pièces : l'échantillon de 8 fixtures était dominé par des builds anciens ; mesure du décodeur sur 193 films : lecture suffisante pour 23 % des joueurs, et le parc du poste est à environ 90 % au build 13. Les totaux de l'API restent la référence ; le film ne sert que pour les joueurs à lecture suffisante. Remesuré le 2026-11-24 après la régénération : 2 673 085 tirs lus avant, 3 256 907 après (+21,8 %), voir l'entrée « Bilan des tirs par joueur après la régénération » et `.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md` ; la part de joueurs à lecture suffisante n'a pas été recomptée. Mesure : `.ai/V8.3/annexes_suites_audit/sources.md`. **Effort : à estimer.**
+**Relevé le 2026-11-17** (suites de l'audit des versions 8.2.0 à 8.3.0, `.ai/PLAN_SUITES_AUDIT_2026-11-16.md`). **Reformulée le 2026-11-17.** Constat sur pièces : l'échantillon de 8 fixtures était dominé par des builds anciens ; mesure du décodeur sur 193 films : lecture suffisante pour 23 % des joueurs, et le parc du poste est à environ 90 % au build 13. Les totaux de l'API restent la référence ; le film ne sert que pour les joueurs à lecture suffisante. Remesuré le 2026-11-24 après la régénération : 2 673 085 tirs lus avant, 3 256 907 après (+21,8 %), voir l'entrée « Bilan des tirs par joueur après la régénération » et `.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md` ; la part de joueurs à lecture suffisante est de 57,63 % après la régénération du 2026-11-24, contre 46,12 % avant (`l7_mesures_apres_regeneration.md`, recontrôlé le 2026-11-29). Mesure : `.ai/V8.3/annexes_suites_audit/sources.md`. **Mis à jour le 2026-11-30** (plan du 29 novembre, item F7.1, décision D-10) : le parc est régénéré avec le décodeur v1.7.1 (2026-11-30) ; reste à recompter la part de joueurs à lecture suffisante sur ce parc et à écrire dans une annexe les causes des écarts de tirs entre le film et l'API (bilan par joueur, `shotStats.coverage`). Aucune règle de tir ne change dans cette étape ; les corrections vont au chantier « précision » (section dédiée plus bas). **Effort : M.**
 
 ---
 
-### [décodeur/marqueurs] Nommer les états des marqueurs d'objectifs par la liste de cartographer
+### [décodeur/drapeau] Deux règles de secours du drapeau déclenchées sur une Grande bataille à drapeau
 
-Relevé le 2026-11-16 : `NAVPOINT_NAMES` de OpenSpartan/cartographer (MIT) liste environ 65 noms dont l'empreinte murmur3 donne les identifiants des marqueurs. **Reformulée le 2026-11-17** : la prémisse est fausse (aucune des 65 empreintes ne figure dans le décodeur, qui ne publie aucun identifiant de marqueur). **Mis à jour le 2026-11-23** (plan du décodeur v1.6.0, item B.6) : la vraie piste est la lettre réelle des zones lue dans le film ; son calcul comme contrôle est fait et mesuré (231 lettres justes sur 231, 77 films de Bases) mais NON intégré, il reste sur la branche `piste/bl-zones` sans appelant. Pour reprendre : un balayage qui publie l'état et l'équipe des marqueurs, la lecture du composant qui arrête les images-clés, les deux compteurs de couverture. Pièce : `.ai/V8.3/annexes_decodeur_v160/b_zones_verdicts_b3_b4_b6_b7.md`. Créditer la source si la liste est reprise. **Effort : moyen à lourd.**
+**Relevé le 2026-11-29** par le contrôle du corpus de la v1.7.0 (gate du corpus, second passage). Sur un match témoin de build `HI_1_13_0`, que la v1.7.0 reconnaît désormais comme film de drapeau (reconnaissance par le script de mode, item F1.1 du plan du 29 novembre), les règles de secours `repli_drapeau_seul_en_jeu` et `repli_position_lacher_prend_la_prise` se déclenchent une fois chacune. Accepté par l'utilisateur le 2026-11-29 pour publier la v1.7.0, avec cette consigne : chercher dans le film pourquoi ces deux règles servent sur ce match, et lire la grammaire à leur place si la cause se trouve. Pièce : compte rendu du gate du corpus de la v1.7.0 (hors dépôt).
 
----
-
-### [décodeur] Temps forts de type « mode » du film : ce qu'ils recouvrent
-
-Relevé le 2026-11-17 (PR 17 d'OpenSpartan/libfilmshell), instruit le 2026-11-18 (`.ai/V8.3/annexes_decodeur_1118/temps_forts_mode.md`) : un temps fort « mode » est l'écho d'une action de score propre au mode, du même joueur, dans la même image ; le décodeur n'a rien à publier de plus. **Mis à jour le 2026-11-23** (plan du décodeur v1.6.0, item F.4) : sur 8 films récents, 409 temps forts « mode » sur 410 ont un objectif ET une action de score du même joueur à 2 s. **Mis à jour le 2026-11-25** (plan du 2026-11-24, A.2, `f245776240`) : fait : la citation « zone capturée » ne compte plus que les matchs de Bases, une fois par joueur et par instant (aucun écran de la page du match ni du rejeu ne lit un événement « mode », vérifié à l'étape 0 ; le recalcul des citations est un geste de production, `.ai/gestes_prod_8_3_0.md`, B2). Reste : Extraction, non mesuré (aucun film dans le lot). Pour reprendre : un film d'Extraction. **Effort : S.**
+**Effort : à estimer. Priorité : à décider.**
 
 ---
 
-### [rejeu/drapeau] Porteurs du drapeau faux en grande bataille (au-delà de 8 sièges)
+### [décodeur/gestes] Gestes écrits par le film sans index de joueur
 
-Relevé le 2026-11-16 (phase C du décodeur, C7). **Mis à jour le 2026-11-23** (plan du décodeur v1.6.0, items B.1 et B.2, intégrés) : le drapeau lit désormais tous les sièges du film, une base neutre lue par le film fait un seul drapeau, la suite d'un siège se coupe au changement d'occupant, un porteur immobile garde sa position ; sur 218 joueurs de 13 films, justes à 2 s de l'API : 161 avant, 203 après, aucun juste devenu faux. Restent à instruire : un portage dont le porteur précédent est un bot arrivé en cours de match (piste sans identifiant), le premier occupant d'un siège que le pont par les morts ne nomme pas, un portage faux apparu sur un film à 6 socles (deux drapeaux publiés au lieu de six, risque sur les cartes à 6 socles). Mesure après la régénération du parc (2026-11-24) : temps de porteur à 2 s de l'API juste pour 86,07 % des joueurs avant, 92,71 % après (143 devenus justes, 0 devenu faux) ; au-delà de 8 joueurs 83,27 % puis 93,38 % ; reste l'entrée « Grande bataille : 45 films sans calque de portages du drapeau ». Pièce : `.ai/V8.3/annexes_decodeur_v160/b1_causes_des_portages_faux.md`. **Effort : M.**
+**Relevé le 2026-11-29** par le même contrôle. La v1.7.0 publie les gestes (mêlée, lancer amorcé) à toute cadence (item F3.3). Le film écrit quelques messages de geste sans index de joueur, comptés par `coverage.gestures.withoutPlayer` et attribués à personne : 29 sur 431 et 2 sur 261 sur deux matchs de build `HI_1_10_0`, 3 sur 253 sur un match de build `HI_1_9_0`, 6 sur 292 sur un match de build `HI_1_13_0` ; 1 sur 78 et 1 sur 104 sur deux films déjà publiés à pleine cadence. Accepté par l'utilisateur le 2026-11-29 pour publier la v1.7.0, avec cette consigne : chercher à qui appartient le geste ; si le défaut ne touche que des builds trop anciens, abandonner (décision de l'utilisateur : « si trop ancien on lâchera l'affaire »).
 
----
-
-### [rejeu] Écarts restants du gate du corpus à la montée du décodeur v1.3.9
-
-**Demande de l'utilisateur (2026-11-15).** « Un film qu'on lit, y a pas de raisons d'avoir des écarts comme ça. » Le gate du corpus (6 témoins, parc au schéma 116 contre décodeur 123) a été accepté par le user le 2026-11-15 sur recommandation.
-
-**Reformulée le 2026-11-17.** Constat sur pièces : trois écarts réglés ou expliqués ; deux replis restent par construction (films de builds anciens) ; quatre compteurs nommés faux pour 78 joueurs comparés, cause inconnue. Sort : chantier décodeur, recherche (décision D-6 du plan). Le détail de chaque écart d'origine (score personnel, assistances, replis actifs, compteurs nommés) est dans l'historique git de ce fichier.
-
-Règle de travail : pour chaque écart restant, trouver la cause dans le film (lecture de la grammaire, pas d'heuristique) et la corriger par une règle générale validée sur le parc, jusqu'à zéro faux positif et zéro repli actif sur ces témoins. Le décodeur v1.4.1 (phase C) a pu en réduire une partie ; remesurer ces témoins avant de reprendre. **Plan de référence :** `.ai/PLAN_MONTEE_DECODEUR_V1_3_9_2026-11-15.md` (worktree `LevelUp-wt-decodeur139`). **Effort : à estimer après instruction.**
+**Effort : à estimer. Priorité : à décider.**
 
 ---
 
-### [décodeur/véhicules] Cinq pièces montées publiées sans porteur, sur trois films
+### [décodeur/vitesse] La v1.7.x décode plus lentement que la v1.6.1
 
-**Relevé le 2026-11-24** (mesure du parc régénéré, plan `.ai/PLAN_BACKLOG_2026-11-24.md`, piste F). Sur 2 619 pièces montées du parc, 5 sont publiées sans porteur (`turretParentUnknown`), sur 3 films : leur parent lu ne désigne aucun châssis connu. Elles ne sont pas dessinées ; aucune n'a de porteur faux. Cause non cherchée. L'ancien défaut « pièces montées à plus de 15 m de leur porteur » est clos : 0 cas sur le parc au schéma 127, le porteur est lu dans le film depuis la v1.5.0 du décodeur. **Effort : S. Priorité : basse.**
-
----
-
-### [rejeu/gate] `replay-equiv` ne compare ni les joueurs du tableau des scores ni leurs stats
-
-Relevé le 2026-11-15 par levelup-1f à la montée v1.3.9 : l'étape `score` de `cmd/replay-equiv` ignore `scoreTimeline.players[]` et `players[].stats` ; un défaut d'association ou de manches ne se voit que dans l'empreinte opaque `artifact`. Ajouter leur empreinte (étape neuve ou `score` étendue). **Effort : S.**
+**Relevé le 2026-11-30** (item F6.3 du plan du 29 novembre, remesure avant le tag). Le décodage d'un film est plus lent en v1.7.x qu'en v1.6.1, d'environ 16 à 36 % : mesure non appariée, faite sur une machine chargée. Sur un film du banc, le ralentissement avait été bissecté sur la bande des slots prolongée par la correction des vies sans tracé ; la recherche des en-têtes par mots de 64 bits en a repris 19 à 23 %, à sortie identique. L'écart restant est accepté par le user (la justesse avant le coût de génération) et écrit dans les notes de version. **Pour reprendre :** une mesure appariée au repos (même film, même machine, v1.6.1 puis v1.7.1) et un profil de ce qui coûte. **Effort : M. Priorité : basse.**
 
 ---
 
-### [décodeur/drapeau] Le compteur `carrierTeamUnknown` porte un nom trompeur
+### [décodeur/reprise du parc] Les révisions de la grammaire et du profil n'entrent pas dans la clé de saut de `backfill-killsource`
 
-**Relevé le 2026-11-23** (plan du décodeur v1.6.0, item B.3). Sur un film à 6 socles (3 par camp), `carrierTeamUnknown` vaut 32 sur 32 portages, alors que l'équipe du porteur est lue pour 25 joueurs sur 25. Le compteur mesure l'abstention des trois règles qui nomment le DRAPEAU pris par l'équipe (passage de main, retour crédité, chute créditée) : sur une carte à 3 drapeaux par camp « rien ne les départage ». Conséquence mesurable nulle (temps de porteur à 2 s de l'API pour 24 joueurs sur 25). À faire : renommer le compteur (nom publié du document, donc schéma) ou le retirer, avec une version du décodeur ; ne pas le lire comme « équipe inconnue ». Pièce : `.ai/V8.3/annexes_decodeur_v160/b_zones_verdicts_b3_b4_b6_b7.md`. **Effort : S. Priorité : basse.**
-
----
-
-### [décodeur/projectiles] 33 collages de projectile sur un véhicule restent sans cible
-
-**Relevé le 2026-11-23** (plan du décodeur v1.6.0, projectiles collés, chronique du schéma 127). Sur les films mesurés, 33 projectiles collés se posent sur une entité de l'archétype des véhicules que `vehicles[]` ne publie pas sous ce slot : ils restent `unresolved`, aucune résolution n'est forcée (déduit : ce sont des vies de véhicule que le document ne publie pas). Pour reprendre : relier ces slots aux véhicules publiés (recoupement par la position, comme les 7 cas déjà résolus à 0,5 à 1,6 m), ou nommer le repli. **Effort : S à M. Priorité : basse.**
+**Relevé le 2026-11-30** (item G.4 du plan du 29 novembre). La commande saute un film d'après la révision du décodeur rangée dans les vues `_latest` ; les révisions de la grammaire et du profil n'y entrent pas. Comparaison sur 30 films copiés : tirs identiques (30 sur 30), vies identiques sur 24 films, six films gagnent une vie et aucun n'en perd, placement identique sur 23 films. Sans `--force`, ces vies corrigées ne seraient pas en base : la reprise de la 8.3.0 passe donc par `--force` (G.7, faite sur le poste). **Pour reprendre :** exposer ces deux révisions par un symbole de la façade `decfilm` (version suivante du décodeur), puis les mettre dans la clé de saut. **Effort : S. Priorité : basse.**
 
 ---
 
-### [décodeur/répliques] Nom court des répliques sur les versions du jeu d'avant HI_1_12_0
+### [décodeur/variantes] Option de variante sans nom présente sur 36 films sur 41
 
-**Relevé le 2026-11-23** (plan du décodeur v1.6.0, item D.2 ; décision du user du 2026-11-23 : pas dans la 1.6.0). Le nom court d'une réplique est publié pour les films des builds `HI_1_12_0` et `HI_1_13_0`, où il est prouvé par hachage (291 noms, 98 % des répliques nommées sur trois films récents). Sur `HI_1_10_0` et `HI_1_11_0`, la table est décalée par un bloc de 205 entrées inséré plus tôt : le décalage se mesure par la priorité (781 répliques sur 808, 400 sur 426, 489 sur 496) mais n'est pas prouvé par hachage, donc ces films sont publiés sans nom et comptés. Les autres builds ne sont pas mesurés. Restent aussi sans nom : les indices hors de 0-914 et 2732-2956 (ordre des deuxième et troisième tables non établi) et six répliques de ramassage d'arme. Pour reprendre : prouver le décalage par build (table de dialogue d'une ancienne installation, ou accord de priorité à 100 % sur un échantillon large), puis ouvrir la garde de build. **Effort : S à M. Priorité : basse.**
-
----
-
-### [décodeur/pistes] Une vie sans tracé : un joueur à 18 morts pour 17 tracés de vie
-
-**Relevé le 2026-11-24** (contrôle D.1 des répliques contre le témoin tiers). Sur un film, un joueur compte 18 morts pour 17 tracés de vie : la vie qui se termine à la trame 12 998 n'a pas de tracé, la suivante commence à 13 303. Une réplique tombe dans cette vie et reste publiée sans joueur (1 sur 948 répliques contrôlées). La lecture de la réplique est juste ; c'est une vie manquante dans les pistes. Cause non cherchée. Pour reprendre : lister, sur le parc, les joueurs dont le nombre de morts dépasse le nombre de tracés de vie, puis chercher pourquoi la naissance de cette vie n'ouvre pas de tracé. Pièce : `.ai/V8.3/annexes_decodeur_v160/d1_controle_repliques_contre_temoin.md`. **Effort : S à M. Priorité : basse.**
+**Relevé le 2026-11-29** (item F5.2 du plan du 29 novembre). Les 98 noms d'options de variante repris de libfilmshell (Den, MIT) nomment 365 hachages sur 409 dans les 41 films qui portent des options ; 9 hachages distincts restent sans nom, publiés bruts et comptés. L'un d'eux, `0x8d9d0ac5`, figure dans 36 des 41 films. **Pour reprendre :** chercher la source de son nom (exécutable du jeu, dépôts de Den), sans le deviner. **Effort : S à M. Priorité : basse.**
 
 ---
 
-### [décodeur/journal] « Vies publiées sans identité » : une alerte sur 4 films du banc sur 13
+### [décodeur/drapeau] Nommage d'un bot par l'entrée de l'entité : 2 films gardent des prises sans nom
 
-**Relevé le 2026-11-24** (relecture finale de la v1.6.0). Le journal du décodeur lève l'alerte « vies publiées sans identité » sur 4 films du banc de 13, à l'identique en v1.5.0 et en v1.6.0 : ce n'est pas une régression de la version. Cause non cherchée (déduit : des vies de bots ou d'unités sans joueur, à confirmer). Pour reprendre : compter ces vies par film et par type d'occupant, et dire si c'est une absence de lecture ou un état normal du jeu. **Effort : S. Priorité : basse.**
-
----
-
-### [décodeur/tests] Les jeux d'entrées figés ne portent pas les canaux neufs
-
-**Relevé le 2026-11-24** (neuvième intégration de la v1.6.0). Les 8 jeux d'entrées figés des tests du décodeur sont le blob de base ; répliques, gestes, vitalités, collages et apparence vivent dans le complément du fichier de faits, que ce format ne contient pas. Ces canaux ne sont donc tenus que par le rendu complet du document (un compte et une empreinte par champ) et les tests par calque ; régénérés par le pipeline, les 8 jeux sortent identiques sauf un octet. Pour reprendre : étendre le format du fixture pour porter le complément, ce qui change les 8 fichiers et le budget de 11 Mio des fixtures de contrat. **Effort : M. Priorité : basse.**
+**Relevé le 2026-11-29** (item F1.2 du plan du 29 novembre). La règle qui nomme le premier occupant d'un siège sans nom par l'entrée de l'entité sert 13 films (80 prises). Sur deux films dont l'occupant est un bot que rien ne nomme, 6 et 5 prises restent sans nom. **Pour reprendre :** chercher dans le film ce qui désigne ce bot (lecture de la grammaire, pas d'heuristique). **Effort : à estimer. Priorité : basse.**
 
 ---
 
-### [décodeur/corpus] Le contrôle du corpus compte les socles toutes familles confondues
+### [décodeur/tests] Les jeux d'entrées figés ne portent pas les gestes
 
-**Relevé le 2026-11-24** (gates finals de la v1.6.0). `padDating.uncovered`, `padDating.ambiguous` et `groundWeapons.unknown` additionnent toutes les familles de socle : chaque famille ajoutée (ici les équipements, 15 socles neufs sur un film) fait rougir 15 témoins sur 19 sans qu'aucun socle d'arme ne régresse (vérifié sur 4 films : les socles anciens sont identiques). Il a fallu trois décisions du manifeste. Pour reprendre : lire ces compteurs par famille de socle (armes, power-ups, équipements), ou comparer sur le sous-ensemble ancien. Pièce : `.ai/V8.3/annexes_decodeur_v160/l1b_enquete_corpus_causes.md`. **Effort : S. Priorité : basse.**
-
----
-
-### [décodeur/drapeau] `gaugeReads` et les compteurs de rejet de la jauge ne sont pas sur la même base
-
-**Relevé le 2026-11-24** (dixième intégration de la v1.6.0). `gaugeReads` ne compte que la passe ; les compteurs de rejet de la jauge du drapeau additionnent la passe et la marche, et les échantillons posés avant allégement ne sont pas dans le document : l'égalité lues = publiées + écartées ne se lit pas sur le seul document. Elle est tenue par un test (mutation vérifiée) et sur 3 films à drapeau par un recoupement des comptes. Pour reprendre : poser les deux sur la même base (passe plus marche) avec une version du schéma, ou nommer la base dans la description publiée. **Effort : S. Priorité : basse.**
+**Relevé le 2026-11-29** (item F5.3 du plan du 29 novembre). La version 1.7.0 fige cinq canaux de faits pour les 8 builds de test (40 fichiers) ; les gestes n'en font pas partie : le pas des commandes tenues n'est pas figé, donc les gestes ne se publient pas dans les fixtures de contrat. **Pour reprendre :** figer le pas des commandes tenues, puis ajouter les gestes aux jeux (le plafond des fixtures de contrat, relevé à 11,5 Mio, est à revoir). **Effort : M. Priorité : basse.**
 
 ---
 
-### [décodeur/vitesse] La borne de fils est `Fils` plus 3 au plus
+### [décodeur] Messages d'erreur et de journal du décodeur en anglais
 
-**Relevé le 2026-11-24** (neuvième intégration de la v1.6.0, relecture du parallélisme). Pour `Fils` demandés, jusqu'à `Fils` + 3 goroutines calculent en même temps (chaîne principale, voie du monde, voie des sièges, ouvriers du pré-calcul) : tenir `Fils` strictement coûtait 4 à 17 % de temps à 4 fils. Un hôte qui dimensionne ses cuissons simultanées sur `Fils` emploie donc quelques cœurs de plus. Écart assumé, dit dans les notes de la release. Pour reprendre : si un hôte multi-cuisson le demande, partager un seul jeu de fils entre les voies. **Effort : M. Priorité : basse.**
+**Décision de l'utilisateur du 2026-11-29.** Les messages d'erreur et de journal du décodeur publié sont en français. Le décodeur est un projet public, lu par d'autres applications : ses messages passent en anglais. La copie du décodeur que tenait le contributeur du rejeu 3D en avait traduit 164 (marques `LOCAL-CHANGE` de traduction dans son dépôt public `llampwall/installation-08`, dossier `third_party/film-decoder` avant sa PR n°2), qui peuvent servir de point de départ, avec crédit. Vérifier avant de changer un message qu'aucun lecteur, dans LevelUp ou dans les tests du décodeur, ne compare son texte. Un changement de texte seul ne change pas le document de rejeu.
 
----
-
-### [décodeur/grammaire] Genres de message 13, 27, 93 et 117 : charges ouvertes build par build, abstentions à reprendre
-
-**Relevé le 2026-11-24** (correction de la relecture de la v1.6.0, mesure sur 1 000 films avec la carte). Les charges de ces quatre genres ne sont ouvertes que là où la fermeture de la trame au bit est prouvée : genre 13 sur 1.11 ; 27 sur 1.11 et 1.13 ; 93 sur 1.11, 1.12 et 1.13 ; 117 sur 1.12 et 1.13. Restent en abstention : genre 27 en 1.12 (2 messages, moins de cinq), genre 117 en 1.11 (36 fermées sur 37, une trame non fermée) ; les builds 1.10 et 1.9 restent fermés (1.10 : 23 à 34 % d'arrêts au message suivant selon le genre, donc charge non prouvée). Ailleurs le genre arrête la trame, arrêt compté. Pour reprendre : mesurer d'autres films 1.12 et 1.11 pour lever les deux abstentions ; chercher les largeurs exactes en 1.10 (build à des milliers de trames arrêtées). **Effort : M. Priorité : basse.**
+**Effort : M. Priorité : moyenne.**
 
 ---
 
-### [décodeur/reprise du parc] `backfill-killsource` saute un film sur la seule révision de sa couche
+### [décodeur] Victime absente sur une partie des éliminations du document de rejeu
 
-**Relevé le 2026-11-24** (régénération du parc, v1.6.1). La commande décide de sauter un film d'après la révision du décodeur rangée dans les vues `_latest` du journal des morts, des vies et du placement ; les révisions de la grammaire et du profil n'y entrent pas. Comparaison sur 30 films copiés (reprise forcée) : journal des morts identique ligne à ligne ; les vies (`match_lives`), le placement et les tirs (`weapon_shots`) n'ont pas été comparés. Pour reprendre : refaire la comparaison sur ces trois tables, puis décider si les révisions de la grammaire et du profil doivent entrer dans la décision de saut. Pièce : `.ai/V8.3/annexes_decodeur_v160/l6_regeneration_reelle_resume.md`. **Effort : S. Priorité : basse.**
-
----
-
-### [décodeur/profils] Un film écarté du journal des morts : profil de build `HI_1_5_1` absent
-
-**Relevé le 2026-11-24** (régénération du parc). Un film (`58e6f72a`) est écarté avec une clé de profil inconnue : le build `HI_1_5_1` n'est pas dans la table des profils. Pour reprendre : dire si ce build est lisible (ajouter son profil, avec preuve sur le film) ou s'il faut garder l'écart nommé et compté. **Effort : S. Priorité : basse.**
+Dans environ 1 % des éliminations, présentes dans 9 matchs sur 29 d'un échantillon de 30 matchs récents, le document de rejeu ne nomme pas la victime : la distance et l'arme du temps fort manquent alors. Constat du détecteur large des temps forts le 2026-11-30 (`.ai/annexes_temps_forts/detecteur_large/`). Décision du user le 2026-11-30 : temps forts moins riches acceptés pour l'instant, champ demandé au décodeur, à verser à la v1.7.0 si son plan le permet. Preuve avant correctif : compter sur le parc les éliminations sans victime, par mode et par effectif.
 
 ---
 
-### [décodeur/CI] Deux lots de CI de la brique frôlent leur délai
-
-**Relevé le 2026-11-24** (CI du dépôt du décodeur). Les lots `film-grammar-lourd` et `film-replay-reste` durent environ 8 minutes pour un délai de 10. Pour reprendre : si l'un rougit, recouper les lots avant d'allonger le délai. **Effort : S. Priorité : basse.**
-
----
-
-## 4. Après la 8.3.0, ou bloqué faute de donnée (9)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (16)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
 ---
 
-### [relations] Rythme des rencontres : vue « Par jour et moment », par défaut
+### [mvp] MVP et LVP dans le temps : code des cinq pages
 
-Noté le 2026-11-29 (retours à l'écran du user, plan `.ai/PLAN_RETOURS_ECRAN_2026-11-29.md`, D-10).
-Troisième découpage de la grille, ouvert par défaut : chaque jour porte quatre colonnes, matin
-(6 h à 12 h), après-midi (12 h à 18 h), soir (18 h à minuit) et nuit (minuit à 6 h, rattachée au
-jour d'avant). Maquette validée : `.ai/annexes_retours_1129/maquette_relations_moments.html`.
-Le serveur doit servir le compte par joueur, jour et moment (fuseau canonique).
+Noté le 2026-12-01 (plan `.ai/PLAN_RETOURS_ECRAN_2026-12-01.md`, item M7). Maquette validée par le user le 01/12 :
+`.ai/annexes_retours_1201/maquette_mvp_dans_le_temps.html` (version 5). Cible : après la 8.3.0 (user, 01/12).
+Définition unique : le calcul pondéré du serveur (`analysis/scoreboard_extremes.go`), déjà seule source du tableau
+des scores depuis le 01/12. Trois rôles à chaque instant (MVP, LVP, aucun), couleur binaire, titres « MVP / LVP … »,
+rien sous un graphe que sa légende. Page du match : carte de chaleur par joueur, tranches de 30 secondes, classement
+cumulé depuis le début. Sessions : un anneau du temps passé dans chaque rôle, aussi dans le tiroir de comparaison
+(place réservée). Séries temporelles : barres empilées à 100 % par période. Escouade : part de chaque rôle par membre.
+Explorer : colonne « Placement » à largeur fixe et « Contexte » en symbole. Tendances : lignes « Part MVP » et
+« Part LVP ». Le temps dans un rôle se lit dans les films : le plan de code dira la source et le repli des matchs
+sans film.
 
 ---
 
@@ -544,6 +382,70 @@ Ces traits doivent être calculés à la cuisson, à partir du maillage de navig
 
 ---
 
+### [fonds de carte] 44 cartes au calage dérivé, gardées au fond publié
+
+**Relevé le 2026-11-30.** La recuisson des fonds Rendu et Relief avec les briques `halo-infinite-map-images` v1.5.0 et `halo-infinite-files-reader` v1.3.0 a installé 70 cartes sur 114. Les 44 autres (42 cartes Forge, plus les natives `sgh_blueprint` et `sgh_interlock`) sortent avec un calage différent du publié (taille du cadre, origine ; une carte Forge change d'échelle) et gardent leur fond publié.
+
+Vérifié sur Isolation : les anciennes briques donnent le même écart, donc les fonds publiés viennent d'une cuisson plus ancienne, faite avec d'autres entrées (déduit pour les 43 autres). Les recuire décale les repères posés sur ces cartes. À faire carte par carte, avec vérification à l'écran, en relisant d'abord les avis par carte (`data/titles/halo_infinite/reference/map_fond_avis_2026-11-13.json` et `map_fond_avis_lot2_2026-11-14.json`). Décision du user du 2026-11-30 : après la 8.3.0. Liste des cartes et des deux calages : `.ai/annexes_rejeu_3d/fonds_sautes_2026-11-30.txt`.
+
+**Effort : moyen. Priorité : basse.**
+
+---
+
+### [sync/bureau] Verrou d'écriture de la base du joueur tenu d'un seul tenant
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Le recalcul des notes (environ 2 minutes) puis le post-sync (environ 10 minutes) tiennent le verrou d'écriture de la base du joueur d'un seul tenant : pendant ce temps, la persistance des matchs du cycle échoue (6 lots le 2026-11-30, repris par le journal de reprise), et les défis et le passe de combat de l'accueil ne s'écrivent pas. Lot suivant décidé par le user, sur sa propre branche, qui commence par un diagnostic sur pièces. Lié : le verrou d'écriture `dblease` attend par essais toutes les 5 ms, si bien que l'écrivain qui reprend tout de suite passe devant ceux qui attendent (file de persistance bloquée 60 s, balayage des noms en échec).
+
+---
+
+### [rejeu 2D] Rejeux 2D partagés entre le développement et l'app de bureau, rangés par version
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Décidé par le user le 2026-11-30 (« Oui »), à faire après le lot du verrou de la base du joueur, avec un plan présenté avant de coder. Constat vérifié : un même match fabriqué par l'app de bureau et par le serveur de développement, à la même version, donne un rejeu identique octet pour octet (seule la fiche `.meta` diffère). Gain : la régénération complète du parc au bureau à chaque release. Contrainte : un dossier commun sans clé de version ferait s'écraser deux versions différentes. Ranger par empreinte des versions de couches (fiche `.meta`), nettoyer les versions que plus personne n'utilise, et relire la règle « une régénération du parc par version ». Les films sont déjà partagés (dossier d'archive commun, réglage `film_archive_dir`, depuis le 2026-11-30).
+
+---
+
+### [sync/bureau] « Halo tourne sur ce PC » déclenche la vérification rapide des nouveaux matchs
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Chantier à part, décidé par le user le 2026-11-30. Aujourd'hui, la détection du jeu au bureau sert seulement à mettre en pause les tâches lourdes et à synchroniser à la fermeture du jeu. Le suivi de présence d'origine (présence Xbox toutes les 10 s, puis historique des matchs toutes les 30 s tant que le joueur est en jeu) est désactivé par défaut partout. Idée : quand le jeu tourne sur le poste, lancer la même vérification toutes les 30 s, sans passer par la présence Xbox, pour que les matchs arrivent en 30 à 60 s (délai de l'API Halo). Ne couvre que le joueur du poste ; la présence reste utile pour les autres joueurs suivis. Suivi de présence actif par défaut au bureau : décidé par le user le 2026-12-01 (« Oui ») et fait le même jour (branche `fix/suivi-presence-bureau`, amendement de l'ADR 0045) ; le démarrage du suivi sur un poste sans état de tracker est corrigé avec. Le reste de l'entrée (vérification rapide pilotée par le jeu) reste à faire.
+
+---
+
+### [rejeu 3D/sync] Savoir qu'un match commence, et sur quelle carte, pour préparer la carte 3D pendant le match
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Chantier à part, décidé par le user le 2026-11-30. Aujourd'hui LevelUp ne le sait pas : la présence Xbox telle qu'elle est lue (`internal/presence`) ne retient que en ligne, titre, actif. Pistes à vérifier : (a) le texte de présence du Xbox Live (ce que les amis voient), peut-être porteur du mode et de la carte : enregistrer une réponse brute pendant un match ; (b) sur le poste, les fichiers que le jeu charge au lancement d'une carte (plus fragile). Usage : construire la carte 3D (600 à 900 Mo) pendant la partie pour qu'elle soit prête à la fin. À trancher avec le chantier 3D : pendant une partie, les tâches lourdes sont mises en pause ; la construction d'une carte en fait-elle partie ?
+
+---
+
+### [lecture/serveur] Découvertes du lot « lectures pendant le rattrapage »
+
+Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
+Découvertes du lot, à traiter une par une :
+
+- budget de lecture de 3 s compté par lecture et non par requête : une page qui enchaîne 5 lectures peut attendre 5 fois 3 s avant d'échouer ;
+- premier essai du rattrapage du coup d'envoi refusé au démarrage, parce qu'une référence de lecture tenue hors du fournisseur a fait refuser l'ouverture en écriture (le fournisseur est resté une seconde en erreur) ;
+- recalcul complet des notes à chaque cycle qui publie un rejeu, tant que le parc de rejeux se construit par tranches ;
+- niveau ERREUR pour une base occupée dans `service/replay_generation_service.go`, alors que le handler écrit un avertissement pour la même cause ;
+- côté web, l'accueil, les tuiles, la tactique et les réglages posent leur propre intervalle de rechargement et ne profitent pas du nouvel essai toutes les 5 s sur base occupée ; l'accueil a ses propres codes `home_page_db_busy` et `home_page_db_recovering` ;
+- « Chargement… » écrit en dur en français dans `features/squad/SquadLayout.tsx` ;
+- vue d'un match : une page déjà chargée est remplacée par l'erreur, ou par « Données en cours de mise à jour », quand un rechargement échoue (comportement antérieur) ;
+- un joueur sans révision des notes rangée compte comme périmé : son premier post-sync rejoue tout une fois ;
+- le report du recalcul de démarrage ne voit pas un cycle de l'auto-sync qui n'a pas encore ouvert sa liste de joueurs (premier tick au plus tôt 5 s après le démarrage) : deux recalculs restent alors possibles ;
+- revue du lot (P2) : `platform/duckdb/sharedprovider/provider_writer.go:39`, l'horloge de la bascule est posée avant le tour des lecteurs ; le compteur `shared_provider_swap_duration_ms_total{ro_to_rw}` et la ligne « swap RO→RW terminé » incluent jusqu'à 650 ms d'attente volontaire (la durée moyenne d'une bascule paraît plus longue sans l'être) ;
+- revue du lot (à mesurer) : au premier cycle après une nouvelle révision des formules, les post-syncs de plusieurs joueurs rejouent leurs notes en parallèle (phase 6 du cycle V2) au lieu de l'un après l'autre au démarrage ; mêmes écritures au total, rafales entremêlées sur la base partagée ;
+- revue du lot : quand une page a déjà ses données et qu'un rechargement en arrière-plan reçoit `db_busy`, le message « Données en cours de mise à jour » remplace le contenu jusqu'au succès suivant (comportement antérieur pour la vue d'un match) ; à trancher : garder les données affichées avec un bandeau.
+
+---
+
+### [auth/watcher] Consentement du compte tracker du suivi de présence : relu seulement à l'adoption
+
+Noté le 2026-12-01 (revue du lot « suivi de présence actif par défaut au bureau », P2). Le compte qui sert de tracker au suivi de présence n'est choisi sur consentement de mise en commun (ADR 0038) que lorsque le fichier d'état du tracker est vide (`cmd/server/boot_watcher_tracker.go`). (1) Aux démarrages suivants, `cmd/server/boot_watcher.go` (retour anticipé de `loadWatcherTokens`) garde ce compte sans relire son consentement : un retrait de consentement n'est pas suivi. (2) Le rafraîchissement retrouve le refresh token par gamertag (`LoadByGamertag`), pas par xuid : deux fichiers de jetons au même gamertag peuvent faire servir le jeton d'un compte non consentant. Sans effet au bureau (un seul compte, le sien) ; concerne une instance hébergée où l'administrateur active le suivi. Correctif attendu : relire `SharesWithPool` du tracker à chaque démarrage et chercher le refresh token par xuid.
+
+---
+
 ## 🎮 Backlog — Coach proactif × Prestige (post-V2)
 
 Référence : ADR 0020 — Coach proactif : pont vers Prestige. ADR 0021 — Synthèse dynamique de Template et Arc ad-hoc.
@@ -568,6 +470,55 @@ Réglages Discord sans interrupteur web : relais du coach, rejeu prêt, reconnex
 
 | Date | Item |
 |------|------|
+| 2026-11-30 | **[citations] « Annexion forcée » compte les captures de tous les joueurs du match** — traité (plan `.ai/PLAN_BACKLOG_2026-11-29.md`, A.1) : la citation ne compte plus que les captures et les morts du joueur, avec ses tests. Le recalcul des citations est un geste du user, sur le poste puis en production (`.ai/gestes_prod_8_3_0.md`, section C). |
+| 2026-11-30 | **[divers] Signalements des agents du plan du 24 novembre non repris à la clôture** — traité (plan du 29 novembre, D.5, D.4, E.3, D.1, D.3, E.4, C.1, C.4, E.8) : statut `already_filled` au lieu de « no_film » pour le rejeu des événements d'un match déjà rempli ; compteur des coups d'envoi branché à l'insertion réelle au registre ; journal du catalogue de cartes avec contexte ; pool de jetons découpé sous 500 lignes ; étape de démarrage « comptes » retirée ; anciens noms retirés des deux gardes ; un seul hook de largeur ; vie d'une bulle de réplique étirée au-delà de la vitesse 1 (elle durait 0,65 s à l'écran à 4×) ; `chatter-build` se lance déjà par `go run` dans la documentation. Le bouton épinglé grisé sur un rejeu sans réplique est le comportement voulu (testé). La mesure de la mémoire des voix reste aux contrôles à l'écran (registre du 2026-11-25). Les fixtures HTML au pseudo du mainteneur : entrée retirée par le user (D-2). |
+| 2026-11-30 | **[commentaires] Commentaires du code périmés (regroupés)** — traité (plan du 29 novembre, E.7) : recherche sur les messages des gardes contre leur code ; cinq erreurs corrigées dans sept gardes (types du décodeur nommés d'après un ancien paquet, chemin et nom de la façade, deux comptes périmés, une clé de chemin prise pour un dossier). Le garde visé à l'origine n'a jamais été identifié avec certitude : la liste relue est celle des sept gardes. |
+| 2026-11-30 | **[match/contrat] Restes de la page du match et du contrat relevés par le plan du 24 novembre** — traité (plan du 29 novembre, B.1) : `MatchHistoryService.dataAdapter` supprimé ; `raw_json.medal_name` RESTE écrit (lecteur de production : la clé du rejeu des événements ; l'arrêter doublerait les médailles) ; `LookupMedalMetaByName` et `mapMatchSummaries` ont un appelant et restent ; le pied de grille d'une colonne sans valeur est vide au lieu de « 0 » ; snapshot de surface du contrat à jour. |
+| 2026-11-30 | **[match/objectifs] Séries temporelles des éliminations liées à l'objectif** — traité (plan du 29 novembre, B.3, décision du user D-21) : une courbe par période des éliminations liées à l'objectif divisées par le nombre de matchs où elles sont mesurées (calcul serveur ; aides du VIP à part) et six totaux en tuiles de cumul, sur Séries temporelles, Sessions et Escouade (un seul calcul serveur, une seule liste de colonnes). Le début de semaine glissait d'une semaine les années où le 4 janvier est un dimanche (2026) : corrigé dans le helper partagé. À juger à l'écran (artefact des vérifications). |
+| 2026-11-30 | **[boot/auth] Pool de jetons : trois restes de la revue du démarrage** — traité (plan du 29 novembre, D.1) : un retrait de consentement fait pendant une reconnexion est pris en compte et prime sur la source lue avant la résolution (ADR 0038) ; le plafond est relu à l'installation d'un compte résolu en fond ; les deux tests instables avaient deux causes (registre de débit conservé d'une répétition à l'autre ; tampon de journal lu pendant que la boucle de fond y écrit), corrigées, `-race -count=20` vert. |
+| 2026-11-30 | **[tests/poste] Tests qui échouent ou dépassent leur délai sur le poste du développeur** — traité (plan du 29 novembre, E.5) : le test du rejeu réel lit le fichier compressé ; les deux gardes de confidentialité ne balaient que les fichiers suivis par git (le poste en voyait 47 + 3 que git ne suit pas) ; `encountersFormat` ne balaie `src/` qu'une fois. La lenteur sous charge de l'ensemble des gardes web est une entrée neuve. |
+| 2026-11-30 | **[rejeu] Restes de la piste rejeu du plan du 24 novembre** — traité (plan du 29 novembre, C.1) : commentaire des bots antagonistes juste, « 58 clés » du schéma corrigé, deux copies du hook de largeur réunies, ligne retirée de la liste datée du garde. |
+| 2026-11-30 | **[contrat] `scoreActions[].target` servi sans lecteur** — écarté (plan du 29 novembre, B.2, décisions D-9 et D-21 du user) : le champ est produit par le décodeur ; la règle 18 exclut les champs du document de rejeu que le décodeur produit. Aucun code. |
+| 2026-11-30 | **[hygiène/gardes] Gardes figées sur 2026 et processus lancés hors garde** — traité (plan du 29 novembre, E.1, E.2, E.3) : les gardes de CHECKPOINT et de cadence par minute acceptent toute date AAAA-MM-JJ valide ; la garde « tout enfant naît par childproc » couvre `pkg/` et la sauvegarde restic de `pkg/duckdbbackup` passe par le helper (D-11) ; le journal du catalogue de cartes reçoit le contexte. |
+| 2026-11-30 | **[sync/h5] Deux restes de l'abandon du correctif des matchs Halo 5 incomplets** — traité (plan du 29 novembre, D.6) : le `DELETE` de `highlight_events` passe par `persist.EventSurfacesPersister` (surplus seulement) ; le commentaire de `capture.go` était déjà corrigé ; le commentaire voisin « tables sans index » (faux) est corrigé ; une assistance Halo 5 qui arrive entre deux passes n'est plus doublée. |
+| 2026-11-30 | **[données/temps de jeu] Temps de jeu écrêté sur les matchs dont la durée au registre est fausse** — traité (plan du 29 novembre, A.2) : commande `levelup backfill-durations` (liste mesurée sans appel à l'API, puis relecture des statistiques auprès de Halo, écriture par `persist.KickoffPersister`, refus d'une durée relue qui reste trop courte). Le critère rejoué retrouve 20 matchs (18 par le dernier temps fort, 2 de plus par la longueur du rejeu), pas 35. La reprise sur le poste, puis en production, est un geste du user (`.ai/gestes_prod_8_3_0.md`, section C). |
+| 2026-11-30 | **[match/équipement] Équipements « lâchés en mourant » sous-comptés dans la grille d'usage** — traité (plan du 29 novembre, C.7 ; F4.5 couvert ailleurs) : le lâcher à l'image de la reprise est corrigé dans le décodeur depuis la v1.5.0 ; les poses déployées se lisent comme dans le décodeur (la vie qui couvre l'image, sinon celle qui vient de s'achever, sinon la première du siège), donc l'« utilisé » du mur est le même sur la page du match et dans les Sessions. |
+| 2026-11-30 | **[divers] Test instable sous charge des suites de l'audit (2026-11-17)** — non reproduit (plan du 29 novembre, E.6) : 250 passages verts de `TestBackfillRegistryNames_BaseTenueParUnAutreProcessus` (50 répétitions seul, puis 4 × 50 en parallèle avec trois autres suites). Reprise s'il échoue de nouveau : `.ai/REGISTRE_REPORTS.md`. |
+| 2026-11-30 | **[base/temps forts] Temps forts « mode » en double, sans code, sur 76 matchs** — traité (plan du 29 novembre, A.3, décision D-8) : les huit lecteurs des temps forts « mode » ne lisent pas le code ; un test fige cette indépendance ; aucune écriture sur la base partagée. |
+| 2026-11-30 | **[données/précision] Touches et précision lues par l'ancien appariement des tirs** — traité (plan du 29 novembre, G.3 ; F7.2 sans objet) : la table vide `match_weapon_hit_distance` est retirée par la migration `shared_drop_match_weapon_hit_distance_v1` (supprimée seulement vide, gardée avec un avertissement sinon) ; le code de l'ancien appariement n'existe plus (vérifié à l'étape 0) ; les deux replis ne sont plus au registre du décodeur, leurs constantes exportées sont dépréciées et leur retrait attend une v2 (registre). |
+| 2026-11-30 | **[perf/notes] Les lignes d'objectif de l'équipe sont rechargées en entier à chaque passage post-sync** — écarté (plan du 29 novembre, A.8, décision du user D-21) : la lecture coûte environ 20 ms pour le joueur le plus chargé de la base du poste. |
+| 2026-11-30 | **[unités] Les « mètres » de l'application sont des unités du jeu d'environ 3 m** — traité (plan du 29 novembre, C.5, G.7) : dix-huit constantes web renommées en unités du jeu (`_WU` ; deux grandeurs en vrais mètres gardent `_M`) ; la part « hors radar » de l'Emprise est recalculée sur le poste avec la régénération du parc (`backfill-killsource --force`, 1 462 films écrits, 0 erreur). Le serveur hébergé, sans films, garde ses anciennes valeurs (gestes). |
+| 2026-11-30 | **[sync] Choisir jusqu'où remonter l'historique d'un joueur** — traité (plan du 29 novembre, B.4, décisions D-5 et D-21) : dans Réglages, fiche de synchronisation, par titre : « Tout l'historique », « Depuis le… » ou « Les … derniers matchs » ; même choix à la première synchronisation. Resserrer ne supprime rien, élargir relance le rattrapage de lui-même. Lue par le rattrapage V2, le delta, la première synchronisation, le rattrapage Halo 5 et le re-import de l'administration. Six constats de revue corrigés. |
+| 2026-11-30 | **[fonds de carte/Relief] Ombrage du fond Relief : bords épais et baveux** — traité (plan du 29 novembre, C.2) : lissage et ombrage arrêtés aux ruptures de hauteur, bord net d'un pixel au pied (recette de Den, crédit gardé) ; coupe par étage et palettes inchangées ; à juger à l'écran sur plusieurs cartes. |
+| 2026-11-30 | **[décodeur/rejeu] Libellés des médailles du rejeu : champ servi sans jumeau dans le document du décodeur** — sans objet (plan du 29 novembre, F5.1) : `MedalLabels` est déclaré dans le document depuis la v1.5.0 et n'est plus sur la liste des champs « servis seuls ». |
+| 2026-11-30 | **[décodeur] Comparaison avec les parseurs voisins : ce qui reste après la v1.6.0** — traité (décodeur v1.7.0, F5.2) : les 98 noms d'options de variante du clone de libfilmshell (Den, MIT, crédité), chacun rejoué par son hachage contre le film ; `rules.options[]` publié ; 365 hachages nommés sur 409 (41 films), 9 hachages distincts sans nom (entrée neuve). Crédit à nuzzles fait le 2026-11-24. |
+| 2026-11-30 | **[décodeur/drapeau] Grande bataille : 45 films sans calque de portages du drapeau** — traité (décodeur v1.7.0, F1.1, G.2) : le film de drapeau se reconnaît au script de mode déclaré dans son premier chunk (les rafales ne servent plus que de repli). Sur le parc, 236 films déclarent le script (190 reconnus avant), aucun faux positif sur les 1 221 autres ; sur 8 films, de 168 à 216 joueurs justes sur 226, erreur du temps de porteur de 1 333 s à 256 s. LevelUp passe les scripts du film au drapeau. |
+| 2026-11-30 | **[décodeur/doc] README du décodeur : commande d'installation à `@v1.6.0`** — traité (décodeur v1.7.0, F6.1) : le README cite la version publiée. |
+| 2026-11-30 | **[décodeur] Limites des calques neufs de la v1.6.x** — traité en partie (décodeur v1.7.0, F3.2, F3.3, F1.5) : gestes publiés à toute cadence (118 films et 29 160 gestes de plus), noms de réplique prouvés sur le build 1.11 (de 0 à 34 324 répliques nommées sur 35 325), compteurs de la lettre des zones dans `coverage.zones`. Restes (builds 1.9 et 1.10, accroupis et glissades, saut à 30 Hz, booléens du rechargement) : `.ai/REGISTRE_REPORTS.md`. |
+| 2026-11-30 | **[décodeur/score] Points de bombe en Assaut : explosion reconnue, action sans nom** — écarté sur preuve négative (décodeur v1.7.0, F2.1) : aucun script d'Assaut multijoueur parmi les 548 tags de script de l'installation, donc aucun nom d'explosion ni de bonus ; rien publié ; le verdict « incomplet » reste juste sur les 8 films d'Assaut. Registre des reports. |
+| 2026-11-30 | **[décodeur] Actions de score : verdict « lecture complète » faux en BTB et en Assaut** — traité en partie (décodeur v1.7.0, F3.1, F2.2, F2.3) : le genre 117 du build 1.11 est levé (37 trames arrêtées sur 12 films, deux films passent à « lecture complète », somme des actions égale au score de l'API pour 26 sur 26 et 24 sur 24). Arbre des actions d'avant le build 1.11 : abandonné en l'état (cause située dans le tir ; la correction essayée casse 3 listes prouvées sur 3 015). 34 Grandes batailles à drapeau : résultat négatif prouvé (aucun script d'évènements de mode dans l'installation). Le verdict « incomplet » reste juste sur ces films. Registre des reports. |
+| 2026-11-30 | **[décodeur/marqueurs] Nommer les états des marqueurs d'objectifs par la liste de cartographer** — traité (décodeur v1.7.0, F1.5) : le contrôle de la lettre des zones est intégré ; `coverage.zones` gagne marqueurs, lettres lues, lettres accordées et marqueurs sans rattachement (72 lettres sur 72 accordées sur 24 films de Bases) ; calque neuf `zoneMarkers[]` (lettre, équipe qui tient, équipe qui capture) ; lecteur des définitions d'emplacements identique au témoin de Den sur 47 films. Restes au registre. |
+| 2026-11-30 | **[décodeur] Temps forts de type « mode » du film : ce qu'ils recouvrent** — reporté (décodeur v1.7.0, F2.4) : aucun film d'Extraction parmi les 1 457 rejeux du parc, rien à mesurer. Condition de reprise : un film d'Extraction (registre des reports). |
+| 2026-11-30 | **[rejeu/drapeau] Porteurs du drapeau faux en grande bataille (au-delà de 8 sièges)** — traité (décodeur v1.7.0, F1.2) : le premier occupant d'un siège sans nom se nomme par l'entrée de l'entité (13 films, 80 prises ; de 147 à 157 joueurs justes sur 172, aucun juste devenu faux) ; un bot arrivé en cours de match range sa vie sous son identifiant. Six socles : défaut non reproduit (registre). Reste : deux films dont l'occupant est un bot sans nom (entrée neuve). |
+| 2026-11-30 | **[rejeu] Écarts restants du gate du corpus à la montée du décodeur v1.3.9** — traité (plan du 29 novembre, G.5, décision D-23 du user) : les 19 témoins du manifeste remesurés sur la v1.7.x (19 ok au troisième passage) ; chaque écart instruit dans le film ; 29 décisions « sans effet » retirées du manifeste. Trois écarts acceptés par le user avec leurs filets, deux recherches au backlog (secours du drapeau, gestes sans index de joueur). « Zéro repli actif » n'est pas atteignable sur les films sans section d'identification. |
+| 2026-11-30 | **[décodeur/véhicules] Cinq pièces montées publiées sans porteur, sur trois films** — traité (décodeur v1.7.0, F4.3) : la fusion des relais ne gardait pas la clé de la vie fondue ; corrigé. Restent deux pièces nées et détruites entre deux images-clés (compteur nommé). |
+| 2026-11-30 | **[rejeu/gate] `replay-equiv` ne compare ni les joueurs du tableau des scores ni leurs stats** — déjà fait (plan du 29 novembre, G.1) : l'étape `scoreTimeline` de l'outil porte les joueurs du tableau des scores et leurs compteurs depuis la montée de la v1.6.1. |
+| 2026-11-30 | **[décodeur/drapeau] Le compteur `carrierTeamUnknown` porte un nom trompeur** — traité (décodeur v1.7.0, F1.3) : nom neuf `flagNotNamedByTeam` ; l'ancien nom reste au schéma, déprécié, et s'écrit en double pendant la v1.x (un lecteur qui ignore le nom neuf ne lit pas 0). |
+| 2026-11-30 | **[décodeur/projectiles] 33 collages de projectile sur un véhicule restent sans cible** — traité (décodeur v1.7.0, F4.4) : même cause que les pièces montées sans porteur ; sur trois films, collages résolus de 15 à 178, de 121 à 143 et de 20 à 58 ; les restants sont comptés par `coverage.projectiles.attach.vehicleUnpublished`. |
+| 2026-11-30 | **[décodeur/répliques] Nom court des répliques sur les versions du jeu d'avant HI_1_12_0** — traité en partie (décodeur v1.7.0, F3.2) : décalage prouvé sur le build 1.11 (même son à L et L − 205, 294 couples sur 294, 57 films) ; garde de build ouverte ; les builds 1.12 et 1.13 sont inchangés. Builds 1.10 et 1.9 : aucune disposition commune prouvée (registre). |
+| 2026-11-30 | **[décodeur/pistes] Une vie sans tracé : un joueur à 18 morts pour 17 tracés de vie** — traité (décodeur v1.7.0, F4.1) : un corps créé après la dernière image-clé sortait de la bande des slots ; la bande se prolonge jusqu'à la dernière création lue. Sur le parc, 88 morts sans vie dans 65 films : 18 par ce défaut (corrigé), 70 par un corps dont le film n'écrit aucune position ; ceux-là restent comptés par `coverage.tracks.bodiesWithoutPosition`, sans vie publiée (accord du user, D-22). |
+| 2026-11-30 | **[décodeur/journal] « Vies publiées sans identité » : une alerte sur 4 films du banc sur 13** — traité (décodeur v1.7.0, F4.2) : 1 466 vies sans nom au parc, toutes dans 5 films sans section d'identification (état normal du format) ; l'alerte devient un avertissement qui nomme la cause dans ce seul cas. Côté LevelUp : entrée neuve. |
+| 2026-11-30 | **[décodeur/tests] Les jeux d'entrées figés ne portent pas les canaux neufs** — traité (décodeur v1.7.0, F5.3) : cinq canaux figés pour les 8 builds de test (40 fichiers), un test par canal rouge si la lecture est coupée ; plafond des fixtures de contrat relevé à 11,5 Mio. Les gestes restent hors des jeux (entrée neuve). |
+| 2026-11-30 | **[décodeur/corpus] Le contrôle du corpus compte les socles toutes familles confondues** — traité (plan du 29 novembre, G.1b) : le décodeur publie `coverage.padDating.families` et `coverage.groundWeapons.families` (somme des familles égale au total, vérifiée sur les 19 témoins) ; le gate les affiche en neutre sans les juger (ils ventilent des totaux déjà jugés). `groundWeapons.pads`, qui ne se partitionne pas, reste jugé. |
+| 2026-11-30 | **[décodeur/drapeau] `gaugeReads` et les compteurs de rejet de la jauge ne sont pas sur la même base** — traité (décodeur v1.7.0, F1.4) : `gaugeReadsPlaced` s'ajoute à `gaugeWalkReads` ; l'égalité lues = publiées + écartées se lit sur le seul document (vérifiée sur un film à drapeau). |
+| 2026-11-30 | **[décodeur/vitesse] La borne de fils est `Fils` plus 3 au plus** — traité (décodeur v1.7.0, F5.4) : `Fils` est partagé entre les voies, au plus `Fils` calculs simultanés ; sortie identique à l'octet à 1, 2, 4 et 8 fils, `-race` propre, temps à 4 fils +0,1 %. Écart de vitesse général de la v1.7.x : entrée neuve. |
+| 2026-11-30 | **[décodeur/grammaire] Genres de message 13, 27, 93 et 117 : charges ouvertes build par build** — traité en partie (décodeur v1.7.0, F3.1) : genre 117 levé sur le build 1.11 ; genre 27 sur le build 1.12 laissé (3 trames sur 145 films, sous le seuil de cinq) ; 13 et 93 : rien à lever ; build 1.10 : voir l'arbre des actions (registre). |
+| 2026-11-30 | **[décodeur/reprise du parc] `backfill-killsource` saute un film sur la seule révision de sa couche** — traité (plan du 29 novembre, G.4, G.7) : comparaison faite sur 30 films (tirs identiques, six films gagnent une vie, aucun n'en perd, placement identique sur 23) ; la reprise de la 8.3.0 passe par `--force` (1 462 films écrits, 0 erreur, sur le poste). L'entrée des révisions dans la clé de saut est une entrée neuve. |
+| 2026-11-30 | **[décodeur/profils] Un film écarté du journal des morts : profil de build `HI_1_5_1` absent** — traité (décodeur v1.7.0, F3.4) : profil ajouté avec preuve sur le film (largeur de personnalisation de 1 868 octets, la seule qui ferme la table ; amorce de grenade de `HI_1_4_1`) ; le rejeu se publie, 25 joueurs sur 25 en équipe juste. |
+| 2026-11-30 | **[décodeur/CI] Deux lots de CI de la brique frôlent leur délai** — traité (plan du 29 novembre, E.11 ; F5.5 couvert ailleurs) : les deux lots sont des lots de la CI de LevelUp ; mesure sur la CI de la release : 4 min 02 et 4 min 28 pour un délai de 10 min, rien à recouper. |
+| 2026-11-30 | **[backlog] Section « 2026-11-23 — Découvertes du plan du backlog des 17 et 18 novembre »** — traitée (plan du 29 novembre, A.7, C.3, C.6, A.6, A.4, A.5, E.7). Colonnes mortes du registre des matchs : retirées par échange de table, 49 puis 46 colonnes, 2 050 lignes, mêmes clés. Scène du rejeu : dix rendus donnaient dix scènes neuves, zéro après. Corps supprimés sans mort : le fil n'écrit une ligne « mort » que si le film la prouve (compte à rebours, élimination nommée, santé à zéro) ; sur le parc, 405 lignes retirées sur 21 969, aucun frag touché. Durée de l'API : l'API finit environ 29 s après la fin du jeu sur 442 matchs, la durée dit la fin du jeu ; la fenêtre du score d'engagement se borne sur début plus durée (recalcul = geste du user). Notes sans temps de jeu : 44 lignes de bots sur 29 149 sur le poste, aucun joueur humain ; rien ne change, la requête est rejouée en production (gestes). Limite de la révision des notes : sur 20 matchs aux plus grands écarts de coup d'envoi, la note de performance affichée change sur 12 (4,6 points au plus) et le LUSR sur 5 ; la publication d'un rejeu ou la reprise des durées pose une marque « notes à rejouer » (écart de 5 s ou plus), rejouée une fois à la synchronisation suivante (ADR 0050 D-9). Libellé de garde-rail périmé : voir la ligne « Commentaires du code périmés ». |
+| 2026-11-30 | **[backlog] Section « 2026-11-22 — Découvertes du décodeur v1.5.0, vague 2 »** — traitée (décodeur v1.7.0, F3.3) : gestes à toute cadence ; accroupis et glissades (6 films seulement annoncent ces états), saut à 30 Hz (91,9 % contre 50,9 %, limite de l'enregistrement) et booléens du rechargement (deux bits constants, deux sans vérité) : défaut non levable sur preuve, au registre. |
+| 2026-11-30 | **[backlog] Section « 2026-11-22 — Découvertes du décodeur v1.5.0, recherches »** — traitée (décodeur v1.7.0 et plan du 29 novembre : F1.1, F1.2, F1.5, F1.6, F2.2, F2.3, F3.2, F3.5, E.9). Compteur des émissions jetées gonflé hors Drapeau : déjà corrigé en v1.6.0 (enregistreur à part pour la passe du verdict de mode). Coup d'envoi sur anciens builds : cause établie dans le film (première lecture d'horloge déjà entamée, 12 films) ; le coup d'envoi est le plus tardif des départs déduits de la même marche, de 0,3 à 0,4 s de plus sur ces films ; la borne de 32 lectures est éprouvée sans elle (sans borne, 138 films sur 148 passent après leur départ lu). Valeur de test de la cadence de 100 ms : remesurée sur l'horloge du jeu (34 819 ms contre 35 170 avant). Le reste renvoie aux lignes des entrées correspondantes ci-dessus. |
 | 2026-11-25 | **[progression] Jalon « jours avec une précision d'au moins 50 % » atteint trop facilement** — écarté (décision du user du 2026-11-24, plan `.ai/PLAN_BACKLOG_2026-11-24.md`, D-13) : laissé tel quel, corriger retirerait des jalons déjà affichés. |
 | 2026-11-25 | **[décodeur] Chantier décodeur à ouvrir (décision D-6 du plan)** — entrée chapeau retirée : chacun de ses points a sa propre entrée (score en Grande bataille et en Assaut, `replay-equiv`, écarts du corpus, marqueurs d'objectifs). |
 | 2026-11-25 | **[données] Éliminations en double dans `highlight_events`** — traité (plan `.ai/PLAN_BACKLOG_2026-11-24.md`, A.1 et A.2) : le rejeu des événements, seul écrivain qui pouvait encore doubler, n'insère plus que le surplus ; une étape de migration (`shared_highlight_events_dedupe_v1`) a retiré 38 573 lignes en double sur la base du poste, sans toucher une ligne légitime ; un match n'affiche plus chaque élimination deux fois. Avant de déployer, compter la production en lecture seule (`.ai/gestes_prod_8_3_0.md`, B1). |
@@ -689,33 +640,23 @@ Réglages Discord sans interrupteur web : relais du coach, rejeu prêt, reconnex
 | 2026-07-17 | **[sécurité] BOLA acteur prestige clos** — 14 routes non-squad réconcilient l'acteur body/query avec la session (`authorizeActor`, 403 `player_forbidden`), garde-rail AST structurel anti-régression, tests 403+verts par endpoint. Commit `b8e97cb43`. Résiduel objet-level → item backlog. |
 | 2026-07-17 | **[coach/prestige] V2.1 + V3 livrés** — colonne `source` (challenge + prestige_telemetry, migration `prestige_add_source_columns_v1`), source renseignée aux 4 origines (coach/user/pilot_mode/preset), endpoint diag `GET /_diag/prestige/telemetry/{slug}` ; analyseur `cmd/prestige-tuning-analyze` (recommandations grammaire, seuils 30 %/50, validation manuelle) ; canal Discord webhook pour notifications coach (opt-in `discord_notify_coach`, OFF par défaut, best-effort). Commits `709bac9ad`, `7fa643699`, `02797d4cb`, `2f30e180d`. |
 
-## 2026-11-23 — Découvertes du plan du backlog des 17 et 18 novembre (notées, non traitées)
+## 2026-11-29 — Découvertes du chantier de l'en-tête du match (notées, non traitées)
 
-Source : journal du plan `.ai/V8.3/PLAN_BACKLOG_2026-11-18.md`, section « Découvertes ».
+Plan : `.ai/PLAN_ENTETE_MATCH_2026-11-29.md`, section « Découvertes ».
 
-- **Colonnes mortes du registre des matchs** : `t0_quality`, `film_match_start_ms` et `playable_duration_seconds` n'ont plus d'écrivain ni de lecteur depuis la piste du coup d'envoi (la dernière n'est ni lue ni écrite). DuckDB refuse `DROP COLUMN` sur une table à clé primaire et index : le retrait demande de reconstruire la table (recette de `internal/migration/append_only_rebuild.go`), à faire à la prochaine reconstruction. Priorité basse.
-- **Scène du rejeu reconstruite à chaque rendu** : les hooks de calques de la page du rejeu rendent des objets non mémoïsés, donc la scène est reconstruite et la toile redessinée à chaque rendu. C'est aussi ce qui garde l'horloge de la barre écrite après une bascule de cadre en pause, par effet de bord. Coût de rendu probable, non mesuré.
-- **Corps supprimés sans mort** : 128 corps supprimés appartiennent à un joueur qui a une vie ensuite (ni fin de manche, ni départ, ni bot) ; ils donnent une ligne « mort » non prouvée dans le fil. Cause non instruite (retour d'un joueur parti, réapparition forcée ?).
-- **Durée de l'API différente de « fin moins début »** : 437 matchs, de plus d'une seconde ; non instruit.
-- **Que font les notes quand le temps de jeu d'un joueur manque** : 600 s supposées pour la note de performance, poids et ordre des joueurs partis pour le LUSR (replis R11 à R14 de l'audit du coup d'envoi, `.ai/V8.3/annexes_backlog_1118/coup_d_envoi.md`). Hors du système du coup d'envoi, validé comme tel par le user.
-- **Limite de la révision des notes** : une publication de rejeu qui change un temps de jeu de quelques secondes ne rejoue pas les notes (limite écrite dans l'ADR 0050).
-- **Libellé d'un garde-rail qui décrit l'ancien comportement** (P3).
-
-## 2026-11-22 — Découvertes du décodeur v1.5.0, vague 2 (notées, non traitées)
-
-- **Accroupissement et glissade** (mis à jour le 2026-11-23) : l'accroupi est publié comme commande tenue sur les films à 60 Hz (portage des gestes du contributeur, `feat/v1.6.0`) ; la glissade n'est pas publiable (74 % des séries rapides atteignent le pic, aucune vérité indépendante).
-- **Bouton de saut** (mis à jour le 2026-11-23) : publié comme commande tenue sur les films à 60 Hz seulement ; les builds 1.9 à 1.11 sont à 30 Hz et ne le publient pas. Sens des quatre booléens d'un rechargement : toujours inconnu, laissés tels quels.
-
-## 2026-11-22 — Découvertes du décodeur v1.5.0, recherches (notées, non traitées)
-
-- **Lettre des zones comme contrôle** : voir l'entrée « Nommer les états des marqueurs d'objectifs » (calcul fait, non intégré).
-- **Arbre des actions décalé sur la version précédant `HI_1_11_0`, et Grandes batailles à drapeau des anciennes versions** : verdict du 2026-11-23, voir l'entrée « Actions de score : verdict « lecture complète » faux en BTB et en Assaut ».
-- **Drapeau, état « au socle » faux avant un portage juste** : traité par les items B.1 et B.2 du plan v1.6.0 (203 joueurs justes sur 218 contre 161) ; ce qui reste est dans l'entrée « Porteurs du drapeau faux en grande bataille ».
-- **Compteur des émissions jetées gonflé hors Drapeau** : la passe du verdict de mode lit la table du Drapeau sur tout film et verse ses rejets au compteur du document (0 → 1 952 sur un film d'un autre mode), sans effet sur les compteurs publiés. Correction proposée : un enregistreur à part pour cette passe.
-- **Répliques des Spartans** : voir l'entrée « Répliques des Spartans : affichage » (lecture, publication et nom court faits ; table des textes et maquette côté LevelUp). Pièces de la recherche : `dec-v150-recup/h5/chatter/`.
-- **Compteurs de zones sur d'anciens builds** (verdict du 2026-11-23, item B.4) : sur ces films le composant 21 côté A n'est pas un compteur (valeurs congrues à 8 modulo 32) ; la définition des emplacements du tableau n'existe dans le film que pour `HI_1_12_0` et `HI_1_13_0` ; sans effet aujourd'hui (`objectives[]` vide). Pour borner par build : un lecteur Go de ces définitions (Rust de Den en témoin, avec crédit).
-- **Coup d'envoi sur trois anciens builds** : environ 0,9 s plus tôt qu'avant, sous la tolérance d'une seconde, non vérifiable à l'API.
-- **Valeur de test non remesurée** (2026-11-23) : le test de l'ouvrier réel de la file de génération attend un coup d'envoi par cadence ; la valeur de la cadence de 100 ms n'a pas été remesurée après le passage à l'horloge du jeu (aucun test ne tourne à cette cadence).
+- **Téléchargement d'une image de carte non borné en mémoire** : `DownloadBlob` de la brique `halo-api`
+  (`infinite/blob.go:123`) lit tout le corps par `io.ReadAll` ; le plafond de 16 Mo de
+  `apps/go-api/internal/assets/fetcher_discovery_map_variants.go` ne se vérifie qu'après. Correctif : une
+  limite de lecture passée à la brique (nouvelle version mineure) ou un `io.LimitReader` côté appelant.
+- **`AlertDialog` sans portail** (`apps/web/src/components/ui/alert-dialog.tsx`) : rendu sur place en
+  `fixed` ; sous un ancêtre `inert`, transformé ou masqué il disparaît (corrigé pour l'en-tête du match par
+  un portail local). Ses `id` fixes (`alert-dialog-title`, `alert-dialog-description`) se dupliquent si
+  deux dialogues sont ouverts.
+- **`apps/go-api/internal/assets/wire.go`** avale une erreur (`_ = err`) à la création de la table d'index.
+- **`apps/web/e2e/match-view-combat.spec.ts`** cherche encore un onglet « Combat » (périmé).
+- **Clé i18n `match_view.header.outcome_label`** apparemment sans lecteur.
+- **Barre de l'Escouade** : `SquadLayout.tsx` et `SquadFilterBar.tsx` portent `data-squad-filter-bar` pour
+  que le hook de mesure retrouve la barre ; plus simple si la barre donnait sa mesure elle-même.
 
 ## Chantier « précision » (tirs, touches, précision par arme) — section dédiée
 
@@ -730,5 +671,17 @@ section : à la reprise, relire les décisions datées du 2026-11-22 de `config/
 - **Copies des messages de tir de rang 1 et plus** : non mesurées (les rechargements de la même vue sont écrits deux fois dans 26 à 32 % des cas).
 - **Parts d'échec en hausse avec les tirs lus à tout rang** : visée absente (0,12 % → 0,23 % des tirs rattachés, un témoin en porte l'essentiel), projectile au tir ambigu (5,1 % → 6,0 %), tirs sans place sur 6 témoins, tirs embarqués sans trajet sur 2 témoins. À instruire avec le chantier « précision ».
 - **Baisse acceptée du BR75** (user, 2026-11-22 : « Oui on accepte, j'ai un autre chantier à prévoir avec des idées pour la précision ») : deux joueurs de moins à 10 % de l'API après la règle du numéro de tir en retard.
-- **Ancienne précision par film retirée de LevelUp** avec la montée du décodeur v1.5.0 : la table `match_weapon_hit_distance` reste au schéma sans écrivain ni lecteur ; la supprimer ou la réemployer se décide avec ce chantier.
+- **Ancienne précision par film retirée de LevelUp** avec la montée du décodeur v1.5.0 : la table `match_weapon_hit_distance` restait au schéma sans écrivain ni lecteur. **Mis à jour le 2026-11-30** (plan du 29 novembre, G.3) : la migration `shared_drop_match_weapon_hit_distance_v1` la retire quand elle est vide (gardée avec un avertissement sinon) ; ce chantier ne la réemploie pas sans la recréer.
 - **Bilan des tirs par joueur après la régénération (2026-11-24)** : il se rapproche de l'API sur 250 films, mais s'en éloigne de plus de 50 tirs sur 151 films, parfois en passant sous l'API (trop haut en 1.10, trop bas en 1.11 et en Super Fiesta : hypothèse, estimation par la couverture des messages, non vérifiée). Pour reprendre : comparer `shotStats.coverage` à la part de messages non lus sur les dix pires films. Pièce : `.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md`, section 3.1 point 4. Priorité moyenne.
+
+## Premier lancement (2026-12-01, plan PLAN_PREMIER_LANCEMENT_2026-12-01)
+
+- Page de connexion du site : pas de choix de langue avant tout compte (D-4) ; le lien /en/ reste le seul moyen.
+- L'ancien écran « synchronisation initiale » de l'assistant (`features/setup/StepInitialSync.tsx`) n'est plus atteint : à supprimer ou à rebrancher.
+- Deux jeux choisis : le cycle lancé à la première création peut ne pas voir le second profil, et la seconde création ne relance rien (`auth_completion.go:176`).
+- `activeSyncJobId` du bootstrap n'a aucun écrivain serveur.
+- Registres mêlés : textes d'Accessibilité au vouvoiement, partage du jeton et connexion Microsoft au tutoiement (« Rends-toi … et entrez »).
+- Écran du profil : « Un profil local sera créé » décrit maintenant l'écran suivant.
+- `usePlayerSyncStatus` vit dans `features/home` et sert aussi l'assistant (exception de lint datée) : à déplacer sous `_shared`.
+- Test `SettingsPage.test.tsx` « appelle la mutation immédiatement lors du changement de langue » : ne vérifie rien (ternaire toujours vrai).
+- `TestProviders` (`test/render-utils.tsx`) recrée un `QueryClient` à chaque rendu.

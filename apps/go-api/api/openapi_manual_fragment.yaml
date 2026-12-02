@@ -621,6 +621,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DbBusy'
   /players/{player_slug}/matches/{match_id}/exclusion:
     patch:
       description: |
@@ -713,6 +715,9 @@ paths:
         Onboarding multi-titre : appeler une fois par titre choisi, avec son
         title_slug et son initial_max_matches. title_slug du body prime sur le
         titre du contexte (header X-LevelUp-Title).
+        history_limit (facultatif) : profondeur d'historique du couple, validée comme
+        PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+        n'est créé) et rangée avec le profil, avant la première synchronisation.
       requestBody:
         required: true
         content:
@@ -735,6 +740,8 @@ paths:
                 initial_max_matches:
                   type: integer
                   description: Nb de matchs à synchroniser à l'onboarding (0 = défaut)
+                history_limit:
+                  $ref: '#/components/schemas/HistoryLimit'
       responses:
         '201':
           description: Profil créé
@@ -1836,6 +1843,66 @@ paths:
       responses:
         '200':
           description: Binary image
+  /assets/maps/{title_id}/{map_id}/hero:
+    get:
+      tags:
+        - assets
+      operationId: getMapHeroAsset
+      parameters:
+        - name: title_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: map_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: v
+          in: query
+          required: true
+          description: Version de la carte (UUID).
+          schema:
+            type: string
+      summary: Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur)
+      responses:
+        '200':
+          description: Image JPEG
+        '304':
+          description: Image inchangée (If-None-Match)
+        '400':
+          description: Version absente ou mal formée
+        '404':
+          description: Carte ou version inconnue, ou aucune grande image publiée
+        '502':
+          description: Source distante indisponible
+  /assets/maps/{title_id}/{map_id}/thumb:
+    get:
+      tags:
+        - assets
+      operationId: getMapThumbAsset
+      parameters:
+        - name: title_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: map_id
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur)
+      responses:
+        '200':
+          description: Image JPEG
+        '304':
+          description: Image inchangée (If-None-Match)
+        '404':
+          description: Carte inconnue ou aucune image disponible
+        '502':
+          description: Source distante indisponible
   /assets/medals/{title_id}/{medal_id}/image:
     get:
       tags:
@@ -3070,7 +3137,7 @@ components:
           enum: ['', solo, squad]
         replay_scope:
           type: string
-          enum: ['', with, without]
+          enum: ['', with, without, with_3d]
         match_id_search:
           type: string
         match_ids:
@@ -3292,7 +3359,7 @@ components:
           enum: ['', solo, squad]
         replay_scope:
           type: string
-          enum: ['', with, without]
+          enum: ['', with, without, with_3d]
         match_id_search:
           type: string
         match_ids:

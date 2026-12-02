@@ -13,13 +13,14 @@ import { ExplorerMatchesTable } from './ExplorerMatchesTable'
 import { ExplorerBriefingStrip } from './ExplorerBriefingStrip'
 import { SaisonPill } from '@/components/shell/FilterOmnibar'
 import { useCapability } from '@/lib/capabilities/capabilities'
+import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 import type { ContextDescriptor, MatchNavFilterSpec } from '@/lib/match-nav/navContext'
 import type { ExplorerMatchesQueryResponse } from '@/lib/api/types'
 import type { ExplorerManifestKey } from '@/lib/i18n/generated/explorer'
 import type { SeasonEntry } from '@/lib/i18n/fieldMappings'
 import { matchHistoryExportUrl, normalizeExplorerTableRows } from './explorerTableRows'
 import { useAppShellStore } from '@/stores/appShellStore'
-import type { ReplayScope } from './explorerScope'
+import { REPLAY_SCOPE_LABEL_KEY, replayScopeValues, type ReplayScope } from './explorerScope'
 
 export interface ExplorerMatchesModeProps {
   playerSlug: string
@@ -30,7 +31,7 @@ export interface ExplorerMatchesModeProps {
   endDate: string
   matchIDSearch: string
   squadScope: '' | 'solo' | 'squad'
-  /** Présence d'un rejeu 2D : '' (tous) | 'with' | 'without'. */
+  /** Rejeu : '' (tous) | 'with' (2D) | 'with_3d' (s'ouvre en 3D) | 'without'. */
   replayScope: ReplayScope
   squadCountByValue: Map<string, number>
   onStartDateChange: (v: string) => void
@@ -160,6 +161,8 @@ function ExplorerFiltersBar({
   // zéro ligne et « Sans rejeu » serait un synonyme de « tous ». Masqué (2026-09-05,
   // registre L5 — sa voisine Waypoint était gatée, pas lui).
   const hasReplay = useCapability('replay')
+  // « Avec rejeu 3D » : seulement au bureau avec « Rejeu 3D » actif (la valeur d'URL retombe sinon sur « Avec rejeu »).
+  const replay3DOffered = useDeploymentCapability('can_view_replay_3d')
   return (
     <Card>
       <CardContent className="py-3 pt-3 space-y-3">
@@ -238,11 +241,8 @@ function ExplorerFiltersBar({
               aria-label={t('explorer.filters.replay_aria')}
               className="rounded border border-input bg-background px-2 py-1 text-sm text-foreground"
             >
-              {(['', 'with', 'without'] as const).map((v) => {
-                const labelKey =
-                  v === '' ? 'explorer.filters.replay_all'
-                  : v === 'with' ? 'explorer.filters.replay_with'
-                  : 'explorer.filters.replay_without'
+              {replayScopeValues(replay3DOffered).map((v) => {
+                const labelKey = REPLAY_SCOPE_LABEL_KEY[v]
                 return (
                   <option key={v} value={v}>
                     {t(labelKey)}

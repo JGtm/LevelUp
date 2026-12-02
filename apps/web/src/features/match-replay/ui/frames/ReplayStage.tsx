@@ -88,6 +88,7 @@ export function ReplayStage({
         openAtFrame={view.openAtFrame}
         background={view.mapBackground}
         mapId={header?.map_id}
+        radarRangeM={header?.radar_range_m}
         callouts={view.callouts}
         playerSlug={view.playerSlug}
         matchId={view.matchId}
@@ -115,6 +116,7 @@ export function ReplayStage({
         mapOverlays={<StageMapOverlays view={view} />}
         transport={slots.transport}
         blockOverlays={slots.blockOverlays}
+        stageOverlays={slots.stageOverlays}
         planFeed={slots.planFeed}
       />
     </>

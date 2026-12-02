@@ -32,6 +32,14 @@ package replaydiff
 //	            (`namedBy*`, `closedBy*`, `taken`/`spent`...). Ni gain ni perte : un changement.
 //	telemetrie  un reglage ou une forme de l'outil, pas une mesure du match. Un changement que
 //	            le verdict du gate de corpus affiche sans le compter.
+//
+// FEUILLE ABSENTE DE LA BASE ET PRESENTE EN HEAD (regle du 2026-11-29, montee du decodeur v1.7.0). Elle n est jugee que
+// par HERITAGE : si elle REMPLACE une grandeur jugee, elle prend sa classe (`flagNotNamedByTeam` prend celle de
+// `carrierTeamUnknown`) ; si elle VENTILE une grandeur deja jugee (un total par famille de socle), elle est neutre, le
+// total reste le juge ; une mesure neuve sans grandeur jugee (`rules.options.unnamed`, `tracks.bodiesWithoutPosition`) est
+// neutre tant qu une decision datee ne la classe pas. Sans cela, tout compteur ajoute par une version du decodeur sortirait
+// en perte (« — -> N ») sans que rien n ait ete perdu. `TestPolarite_FeuillesNeuvesSansGrandeurJugee` fige les feuilles de
+// la v1.7.0.
 
 // blocPolarites classe les feuilles d'un ou plusieurs blocs de meme forme.
 type blocPolarites struct {
@@ -109,9 +117,10 @@ var tablePolarites = []blocPolarites{
 		Echecs: "ambiguousCarrierKills ambiguousHomecomings ambiguousReturns ambiguousSlot " +
 			"carrierTeamUnknown closedOverlaps noBridge noTrack open outOfWindow overlaps " +
 			"filmBaseContradict ownFlagRefused seatsBeyondBand unjudgedCarrierKills unresolved " +
-			"gaugeReadsAmbiguous gaugeReadsUnpublished gaugeSlotsFewReads gaugeSlotsOffDrops gaugeSlotsTeamTaken",
+			"gaugeReadsAmbiguous gaugeReadsUnpublished gaugeSlotsFewReads gaugeSlotsOffDrops gaugeSlotsTeamTaken " +
+			"flagNotNamedByTeam",
 		Succes: "carries closed dropsRepositioned filmBaseAgree gaugePaired gaugePoints gaugeReads gaugeSlots gaugeWalkReads " +
-			"gaugeSpans markerConfirmed objectLives openConfirmed",
+			"gaugeSpans markerConfirmed objectLives openConfirmed gaugeReadsPlaced namedByEntry",
 		Neutres: "assignedByPlay bursts captures closedByHandoff closedByHome closedByObject gaugeWalkSpans " +
 			"closedByReturn dropsWithheld homeByObject markerObserved neutralBirths openObserved " +
 			"filmBases openings spawns spawnsFromFilm steals teamBirths gaugeReadsOffDrops"},
@@ -134,6 +143,11 @@ var tablePolarites = []blocPolarites{
 		Succes: "accepted cycles dated kept pads powerupAccepted powerupKept powerupPads",
 		Neutres: "anchors atRest clusters dropped never objectives occupancies rejected releves " +
 			"slots spawned candidates powerupCandidates"},
+	// Le compte par famille de socle (decodeur v1.7.0) VENTILE un total deja juge : neutre (regle du 2026-11-29, en-tete).
+	{Blocs: []string{"coverage.groundWeapons.families.weapons.", "coverage.groundWeapons.families.powerups.",
+		"coverage.groundWeapons.families.equipment."},
+		Succes:  "pads",
+		Neutres: "unknown dated never occupancies"},
 	{Blocs: []string{"coverage.inventory."},
 		Echecs:  "unpublished",
 		Succes:  "decoded published",
@@ -152,6 +166,10 @@ var tablePolarites = []blocPolarites{
 		Echecs:  "ambiguous uncovered",
 		Succes:  "dated named",
 		Neutres: "firstOfCycle occupations powerupOccupations"},
+	// Le compte par famille de socle (decodeur v1.7.0) VENTILE un total deja juge : neutre (regle du 2026-11-29, en-tete).
+	{Blocs: []string{"coverage.padDating.families.weapons.", "coverage.padDating.families.powerups.",
+		"coverage.padDating.families.equipment."},
+		Neutres: "ambiguous uncovered dated named occupations"},
 	{Blocs: []string{"coverage.pickups."},
 		Echecs: "multiEvent originUnknown refused unknownFamilies spawnerByPointKind.unknown",
 		Succes: "decoded named originGround originSpawner published",
@@ -164,7 +182,7 @@ var tablePolarites = []blocPolarites{
 		Neutres: "anchors deployed dropped other byCause.* byCause.manifest_piece byFamilyOrigin.*"},
 	{Blocs: []string{"coverage.projectiles."},
 		Echecs: "shotAmbiguous truncated attach.authorNoTrack attach.authorNone attach.desynced attach.noTracks " +
-			"attach.outOfMatch attach.unreadFrames attach.unresolved",
+			"attach.outOfMatch attach.unreadFrames attach.unresolved attach.vehicleUnpublished",
 		Succes: "published shotLinked tracks fullRateSamples attach.read attach.listed attach.authored",
 		Neutres: "attach.created attach.onFlight attach.player attach.records attach.repeats attach.tagged " +
 			"attach.vehicle attach.wideLocations"},
@@ -249,7 +267,7 @@ var tablePolarites = []blocPolarites{
 			"lifeEnds.unread lifeEnds.open lifeEnds.deletionsUnproven noWorld aimOnlyBeforeOrigin aimOnlyNoLife",
 		Succes: "published publishedPoints lifeEnds.released lifeEnds.deleted fullRateSamples fullRateAimSamples " +
 			"fullRateAimOnlySamples",
-		Neutres:    "avantCreation slotsArmes viesAvantPremiereCreation lifeEnds.retaken lifeEnds.filmEnd",
+		Neutres:    "avantCreation slotsArmes viesAvantPremiereCreation lifeEnds.retaken lifeEnds.filmEnd bodiesWithoutPosition",
 		Telemetrie: "minPoints"},
 	// Les calques du schema 127 (decodeur v1.6.0), meme grille que les rechargements : la lecture arretee, l'instant hors de
 	// l'axe, le joueur ou la piste absents sont ce que le calque n'a pas su poser ; `read`, `published` et les trames
@@ -333,9 +351,15 @@ var tablePolarites = []blocPolarites{
 	{Blocs: []string{"coverage.weaponChanges."},
 		Succes:  "decoded published",
 		Neutres: "beforeOrigin dropped restated swapped taken unarmedGrants"},
+	// Les options de la variante (decodeur v1.7.0) : un hachage lu et nomme est une lecture, un hachage sans nom ce que
+	// la table des noms ne couvre pas.
+	{Blocs: []string{"coverage.rules.options."},
+		Succes:  "read named",
+		Neutres: "unnamed"},
 	{Blocs: []string{"coverage.zones."},
-		Echecs:  "ambiguousZone capturerElectionDisagreed noPosition ownerUnpaired ownerVoteDisagreed unknownOwner unpaired",
-		Succes:  "attributed capturerNamed gaugePoints letters ownerAgreed ownerNamed paired spans",
+		Echecs: "ambiguousZone capturerElectionDisagreed noPosition ownerUnpaired ownerVoteDisagreed unknownOwner unpaired lettersUnmatched",
+		Succes: "attributed capturerNamed gaugePoints letters ownerAgreed ownerNamed paired spans " +
+			"markers lettersRead lettersAgreed",
 		Neutres: "captures catalog hillPeriods outside ownerChecked slots"},
 	{Blocs: []string{racineAssaut},
 		Echecs: "armingsAmbiguous armingsNoBridge armingsNoCarrier armingsNoClock periodsNoBridge " +

@@ -1,7 +1,7 @@
 /**
- * TacticalPlanCard — l'orientation de la carte et le plan des murs viennent des préférences DU REJEU
+ * TacticalPlanCard — l'orientation de la carte et le fond viennent des préférences DU REJEU
  * (`replay-orientation.<mapId>`), sans réglage propre : la carte est tournée
- * comme au rejeu, le plan des murs suit son interrupteur, un clic sur le plan rend la position MONDE
+ * comme au rejeu, aucun plan des murs n'est donné au peintre, un clic sur le plan rend la position MONDE
  * exacte, et l'image du fond tourne avec elle.
  *
  * Comme `TacticalPlanCard.zones.test` : jsdom n'a ni mise en page ni contexte 2D, le canvas reçoit une
@@ -12,15 +12,15 @@ import { fireEvent, screen } from '@testing-library/react'
 
 import type { TacticalRaster } from '@/lib/api/types'
 import { orientAbout } from '@/lib/replay/orientation'
-import type { WallPlanReady } from '@/lib/replay/wallPlan'
 import { renderWithProviders } from '@/test/render-utils'
 
 import { getTacticalText } from './i18n'
 import { peindreLePlan } from './planPaint'
 import { projectionDuPlan } from './tacticalView.logic'
-import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { TacticalPlanCard } from './TacticalPlanCard'
+import { REGLAGES } from './test/reglages'
+import { CADRE_STANDARD, MENU_CARTES_VIDE } from './test/cadre'
 
-const PLAN: WallPlanReady = { edges: [[0, 0, 10, 10]], dropped: 0 }
 const FOND = { originX: 0, originY: 50, widthM: 100, heightM: 50 }
 
 const chargee = vi.hoisted(() => vi.fn<() => 'rendu' | 'plan'>(() => 'rendu'))
@@ -31,8 +31,7 @@ vi.mock('./queries', async (importOriginal) => {
   return {
     ...actual,
     useTacticalMapBackgroundFrame: () => FOND,
-    useTacticalMapBackgroundPlan: () => PLAN,
-    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond', variante: chargee() }),
+    useTacticalMapBackgroundImage: () => ({ url: 'blob:fond', variante: chargee(), pending: false }),
     useTacticalMapPlanImage: () => ({ planImage: planImage(), pending: false }),
   }
 })
@@ -56,25 +55,12 @@ const LECTURE: TacticalRaster = {
   points_ignores: 0,
 }
 
-const REGLAGES: ReglagesDuPlan = {
-  question: 'morts',
-  onQuestionChange: () => {},
-  qui: 'moi',
-  onQuiChange: () => {},
-  escouadeDisponible: false,
-  escouadeEnAttente: false,
-  spawn: '',
-  onSpawnChange: () => {},
-  vies: 'depart',
-  onViesChange: () => {},
-  grappes: [],
-  zonesVisibles: true,
-  onZonesVisiblesChange: () => {},
-}
 
 function rendre(onPointSelect: (p: { x: number; y: number }) => void = () => {}) {
   return renderWithProviders(
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
+      menuCartes={MENU_CARTES_VIDE}
       t={t}
       locale="fr"
       playerSlug="JGtm"
@@ -133,24 +119,23 @@ function dernierAppel() {
   return { repere, largeur, peinture }
 }
 
-describe('TacticalPlanCard — orientation et plan des murs du rejeu', () => {
-  it('par défaut : carte non tournée, plan des murs donné au peintre, image sans rotation', () => {
+describe('TacticalPlanCard — orientation et fond du rejeu', () => {
+  it('par défaut : carte non tournée, aucun plan des murs donné au peintre, image sans rotation', () => {
     rendre()
     const { repere, peinture } = dernierAppel()
     expect(repere?.orient).toBeUndefined()
-    expect(peinture?.plan).toBe(PLAN)
+    expect(peinture).not.toHaveProperty('plan')
     expect(document.querySelector('img')?.style.transform).toBe('')
   })
 
-  it('une orientation retenue au rejeu pour CETTE carte tourne le repère, l’image et le plan', () => {
+  it('une orientation retenue au rejeu pour CETTE carte tourne le repère et l’image', () => {
     window.localStorage.setItem('replay-orientation.streets', '1')
     rendre()
-    const { repere, peinture } = dernierAppel()
+    const { repere } = dernierAppel()
     expect(repere?.orient?.turns).toBe(1)
     // Cadre du fond 100 x 50 m, tourné d'un quart de tour : 50 x 100 m.
     expect((repere?.maxX ?? 0) - (repere?.minX ?? 0)).toBe(50)
     expect((repere?.maxY ?? 0) - (repere?.minY ?? 0)).toBe(100)
-    expect(peinture?.plan).toBe(PLAN)
     expect(document.querySelector('img')?.style.transform).toBe('rotate(90deg)')
   })
 
@@ -160,39 +145,19 @@ describe('TacticalPlanCard — orientation et plan des murs du rejeu', () => {
     expect(dernierAppel().repere?.orient).toBeUndefined()
   })
 
-  it('une ancienne préférence « plan des murs éteint » est ignorée : le plan est donné au peintre', () => {
-    window.localStorage.setItem('replay-show-wall-plan', 'false')
+  it('une ancienne préférence « plan des murs » enregistrée est ignorée sans erreur', () => {
+    window.localStorage.setItem('replay-show-wall-plan', 'true')
     window.localStorage.setItem('replay-background-style', 'rendu')
     rendre()
-    expect(dernierAppel().peinture?.plan).not.toBeNull()
+    expect(dernierAppel().peinture).not.toHaveProperty('plan')
   })
 
-  it('fond plan (réglage plan, carte avec image plan) : le plan des murs est déjà dans l’image, aucun plan donné au peintre', () => {
+  it.each(['plan', 'rendu'] as const)('fond %s chargé : aucun plan des murs donné au peintre, ni par-dessus le plan ni par-dessus le rendu', (chargeeVariante) => {
     window.localStorage.setItem('replay-background-style', 'plan')
     planImage.mockReturnValue('plan.png')
-    chargee.mockReturnValue('plan')
+    chargee.mockReturnValue(chargeeVariante)
     rendre()
-    expect(dernierAppel().peinture?.plan).toBeNull()
-  })
-
-  it('plan demandé mais repli sur le rendu (l’image plan a échoué) : les murs sont dessinés', () => {
-    window.localStorage.setItem('replay-background-style', 'plan')
-    planImage.mockReturnValue('plan.png')
-    chargee.mockReturnValue('rendu')
-    rendre()
-    expect(dernierAppel().peinture?.plan).toBe(PLAN)
-  })
-
-  it('réglage plan mais carte SANS image plan : repli sur le rendu, le plan des murs reste tracé', () => {
-    window.localStorage.setItem('replay-background-style', 'plan')
-    rendre()
-    expect(dernierAppel().peinture?.plan).toBe(PLAN)
-  })
-
-  it('réglage rendu avec une carte qui a une image plan : le plan des murs reste tracé', () => {
-    planImage.mockReturnValue('plan.png')
-    rendre()
-    expect(dernierAppel().peinture?.plan).toBe(PLAN)
+    expect(dernierAppel().peinture).not.toHaveProperty('plan')
   })
 
   it.each([0, 1, 2, 3] as const)('un clic sur le plan, à %i quart(s) de tour, rend la position MONDE du point visé', (turns) => {

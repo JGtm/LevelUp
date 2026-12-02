@@ -30,6 +30,7 @@ import (
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/api/wire"
 	"levelup/go-api/internal/assets"
+	"levelup/go-api/internal/assets/static"
 	"levelup/go-api/internal/authz"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
@@ -57,8 +58,10 @@ import (
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/progression/coach_advisor"
 	"levelup/go-api/internal/progression/profile"
+	"levelup/go-api/internal/scene3d"
 	"levelup/go-api/internal/scheduler"
 	"levelup/go-api/internal/service"
+	"levelup/go-api/internal/service/gameinstall"
 	"levelup/go-api/internal/service/replayview"
 	"levelup/go-api/internal/watcher"
 	"levelup/go-api/internal/worldenrich"
@@ -472,6 +475,8 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 		r.Use(middleware.RequireAuth(cfg.DemoMode, cfg.AuthMode))
 		groupsHandler.Mount(r, apiOpt) // 7 routes /groups migrées vers Huma (V72-01 / H5)
 		poolSharingHandler.Mount(r, apiOpt)
+		// Scène du rejeu 3D (bureau) : sous la même session que les routes du groupe.
+		mountScene3D(r, cfg, reg.Replay3D(), titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D))
 	})
 
 	// ProfileService PARTAGÉ : writer UNIQUE de db_profiles.json. Le store
@@ -569,6 +574,9 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 	mountDesktopStrings(r, cfg, apiOpt)
 	mountDesktopDiagnostic(r, cfg, apiOpt)
 	mountDesktopReplayRegen(r, cfg, apiOpt)
+	gameInstall := gameinstall.New(scene3d.NewGameInstall())
+	mountDesktopGameInstall(r, cfg, gameInstall, apiOpt)
+	mountDesktopReplay3D(r, cfg, reg.Replay3D(), apiOpt)
 	mountDesktopResources(r, cfg, apiOpt)
 	mountSiteImport(r, cfg, apiOpt)
 	mountExportDesktop(r, cfg, apiOpt)
@@ -637,6 +645,9 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 		WithSessionsRecalc(syncJobs).
 		WithDatabaseMemory(platform_duckdb.MemoryLimit{}).
 		WithBackupScheduler(backupScheduler).
+		WithGameInstall(gameInstall).
+		WithSceneCompiled(scene3d.Compiled).
+		WithReplay3D(reg.Replay3D()).
 		WithUserLookup(users)
 	// Fraîcheur A4.2 : le runner monitoring lit l'âge du dernier backup depuis
 	// le même scheduler (manifest duckdbbackup) — nil toléré (section absente).
@@ -720,7 +731,7 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 			func(titleSlug, gamertag string) string { return config.PlayerDBPath(cfg, titleSlug, gamertag) },
 			func(titleSlug string) platform_duckdb.SharedReader {
 				return playerresolve.SharedReaderForTitle(cfg, titleSlug)
-			})
+			}).WithLimit(cfg.HistoryLimitFor)
 		historySvc = service.NewHistorySyncService(cfg, historyRepo, autoSyncScheduler, func(titleSlug string) string {
 			if desc := titleRegistry.Get(titleSlug); desc != nil {
 				return desc.Name
@@ -772,6 +783,8 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 	// Couche d'abstraction DefaultResolver : local-first → API-fallback + DuckDB index.
 	r.Get("/assets/medals/{title_id}/{medal_id}/image", assetHandler.GetMedalImage)
 	r.Get("/assets/maps/{title_id}/{map_id}/image", assetHandler.GetMapImage)
+	r.Get("/assets/maps/{title_id}/{map_id}/hero", assetHandler.GetMapHero)
+	r.Get("/assets/maps/{title_id}/{map_id}/thumb", assetHandler.GetMapThumb)
 	r.Get("/assets/battlepass/{subdir}/*", assetHandler.GetBattlePassImage)
 	r.Get("/assets/challenge-badge/{title_id}/{badge_id}", assetHandler.GetChallengeBadge)
 	r.Get("/assets/spartan/{image_type}/{title_id}/*", assetHandler.GetSpartanImage)
@@ -925,6 +938,12 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 			// La GENERATION a la demande du rejeu d un match qui n en a pas (bureau et poste de developpement) : sous les
 			// memes gardes, et seulement sous la capacite GenerateReplays.
 			mountReplayGeneration(r, cfg, reg.ReplayGeneration, participated, playerOpt)
+			// La PREPARATION DU REJEU 3D (etat, demande, annulation, document complet de la scene) : bureau seulement.
+			mountReplay3D(r, cfg, replay3DRoutes{
+				control: reg.Replay3D(), xuid: handlers.PlayerXUIDResolver(playerOwnershipXUIDResolver(cfg)),
+				newDoc: reg.ReplayFullDocument, supports: titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D),
+				participated: participated,
+			}, playerOpt)
 			// La SEQUENCE D UNE MORT (onglet Tactique, vue D) lit les memes trajectoires : elle vit sous
 			// les MEMES gardes que le rejeu, pour qu elle soit servie dans les memes conditions.
 			handlers.NewTacticalSequenceHandler(reg.Tactical).Mount(r, playerOpt)
@@ -1435,7 +1454,16 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 		WithRegulationSeconds(regulationSeconds).
 		WithRoundsDecide(roundsDecide).
 		WithRadarRange(radarRange).
-		WithScoreTimelineKind(scoreTimelineKind)
+		WithScoreTimelineKind(scoreTimelineKind).
+		WithReplay3D(wire.NewReplay3DService(cfg, settingsStore))
+	// La préparation du rejeu 3D (file, index, garde d'espace) lit le registre des matchs et l'archive des films.
+	reg.ConfigureReplay3D(titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D))
+	// Le rejeu 3D est offert à l'interface (commutateur, repère et filtre des listes) quand la scène est ouverte
+	// et que le titre courant sait le fabriquer.
+	if bootSvc != nil {
+		supports3D := titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D)
+		bootSvc.WithReplay3DOffer(func(titleSlug string) bool { return reg.Replay3D().Opened() && supports3D(titleSlug) })
+	}
 
 	// V72-27 : câble le résolveur de libellé de rang (une langue à la fois) consommé par les
 	// notifications post-sync (career_rank) — même RankCatalog HI que
@@ -1558,6 +1586,11 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 		MetaDBPath:    metadataDBPathFor(cfg),
 		TokenProvider: reg.AnyPlayerTokens,
 		TitleKnown:    titleRegistry.Exists,
+		// Grande image et vignette de carte (KindMapHero, KindMapThumb) : octets de l'image publiée par
+		// Discovery UGC, gouvernés par la capability map.derived_images du titre ; la vignette part de
+		// l'image locale curée (static/maps) quand elle existe.
+		MapImageBytesFetcher: mapImageBytesFetcher(reg.AnyPlayerTokens, func(t *domain.HaloTokens) mapImageSource { return mapImageProvider.WithTokens(t) }, reg.CapabilitiesForTitle),
+		StaticRoot:           static.AbsRoot(cfg.PathResolver().ResourcesRoot()),
 		// Versions de carte jouées : lues dans la base partagée du titre demandé (lecteur
 		// du provider), elles rendent l'image de carte d'un vrai match récupérable par tous.
 		PlayedMapVersions: func(ctx context.Context, titleID string, visit func(mapID, versionID string)) error {

@@ -36,6 +36,12 @@ const (
 	rateLimit429LogWindow = 30 * time.Second
 )
 
+// Scene3DReadPrefix est le préfixe des fichiers de la scène du rejeu 3D, dont les lectures sont
+// exemptées du limiteur (cf. rateLimitExempt). Il doit rester égal au point de montage de la scène
+// (préfixe de l'API + handlers.Scene3DMountPath) : un test du paquet api le vérifie, ce paquet ne
+// pouvant pas importer handlers.
+const Scene3DReadPrefix = "/api/v1/scene3d/"
+
 // RateLimit retourne un middleware qui limite à rpm req/min par IP (défaut
 // RateLimitRequests si rpm <= 0). En mode démo/test, la limite est 10× plus haute
 // pour éviter de bloquer les benchmarks.
@@ -74,7 +80,7 @@ func RateLimit(demoMode bool, rpm int) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Un chemin ambigu (cf. AmbiguousPath) n'est jamais exempté : il peut porter le
 			// préfixe d'une exemption tout en se routant ailleurs.
-			if !AmbiguousPath(r) && rateLimitExempt(r.URL.Path) {
+			if !AmbiguousPath(r) && rateLimitExempt(r.Method, r.URL.Path) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -101,10 +107,20 @@ func clientIPKey(r *http.Request) (string, error) {
 // consommaient le bucket jusqu'au 2026-07-26 : même classe de bug que les
 // images 2026-05-06, mais sur les fichiers de public/ servis à la racine.
 //
-// L'exemption ne couvre JAMAIS /api/* (hors /api/v1/assets/ ci-dessus) : un
+// Lectures de la scène du rejeu 3D : GET et HEAD sous Scene3DReadPrefix. Ouvrir un rejeu en 3D
+// charge en rafale des centaines de fichiers (textures, armes, images du HUD) depuis le disque
+// local ; la page seule dépasse la fenêtre et le 429 touche alors toute l'application. La scène
+// n'est montée que sur le bureau (capacité UseGameInstall), derrière la session, et ne sert que
+// des fichiers locaux : il n'y a pas d'appel sortant à protéger. Les écritures (PUT, POST) de la
+// scène restent limitées.
+//
+// L'exemption ne couvre JAMAIS le reste de /api/* (hors /api/v1/assets/ et scène ci-dessus) : un
 // endpoint applicatif à extension `.json` dans son chemin resterait limité.
-func rateLimitExempt(urlPath string) bool {
+func rateLimitExempt(method, urlPath string) bool {
 	if strings.HasPrefix(urlPath, "/static/") || strings.HasPrefix(urlPath, "/api/v1/assets/") {
+		return true
+	}
+	if (method == http.MethodGet || method == http.MethodHead) && strings.HasPrefix(urlPath, Scene3DReadPrefix) {
 		return true
 	}
 	if strings.HasPrefix(urlPath, "/api/") {

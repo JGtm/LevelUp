@@ -111,20 +111,21 @@ describe('ReplayCanvas : une autre barre pilote la même toile', () => {
     expect(Object.keys(commands).sort()).toEqual(
       [
         'autoPlay', 'cameraFollow', 'capture', 'clockRef', 'frameControl', 'fullscreen', 'locale', 'onRestart', 'onSeekBy',
-        'onSetSpeed', 'onTogglePlay', 'onToggleAutoPlay', 'planFeedShown', 'playing', 'sound', 'speed', 'timeline', 'zoom', 'thinBar',
+        'onSetSpeed', 'onTogglePlay', 'onToggleAutoPlay', 'planFeedOffsetPx', 'planFeedShown', 'playing', 'sound', 'speed', 'timeline', 'zoom', 'zoomControlShown',
       ].sort(),
     )
     expect(typeof commands.zoom.zoomIn).toBe('function')
     // La caméra : sans page autour de la toile, personne n'est suivi et le geste est inerte.
     expect(commands.cameraFollow.player).toBeNull()
     expect(commands.planFeedShown).toBe(false)
+    expect(commands.zoomControlShown).toBe(true) // la 2D garde la commande de zoom
   })
 })
 
-describe('ReplayCanvas : la barre se pose sur le plan au Cinéma, préférence allumée', () => {
+describe('ReplayCanvas : la barre se pose sur le plan au Cinéma', () => {
   const dockOf = () => screen.getByTestId('minimal-bar').parentElement as HTMLElement
 
-  it('Cinéma, préférence par défaut (allumée) : la barre est posée en bas du bloc, dans son liseré, hors du flux', () => {
+  it('Cinéma : la barre est posée en bas du bloc, dans son liseré, hors du flux', () => {
     renderWithProviders(
       <ReplayCanvas {...baseProps(smallDoc())} frameControl={makeFrameControl('cinema')} transport={minimalBar} />,
     )
@@ -132,27 +133,15 @@ describe('ReplayCanvas : la barre se pose sur le plan au Cinéma, préférence a
     expect(dockOf().className).toContain('bottom-px')
   })
 
-  it('Cinéma, préférence éteinte : la barre reste dans le flux, sous le plan', () => {
+  it('Cinéma : une ancienne préférence « barre fine éteinte » enregistrée est ignorée, la barre reste sur le plan', () => {
     localStorage.setItem('replay-thin-bar-full-frame', 'false')
     renderWithProviders(
       <ReplayCanvas {...baseProps(smallDoc())} frameControl={makeFrameControl('cinema')} transport={minimalBar} />,
     )
-    expect(dockOf().className).not.toContain('absolute')
+    expect(dockOf().className).toContain('absolute')
   })
 
-  it('Cinéma : la barre est SOUS le bloc arrondi du plan, hors du bloc, quand elle n’est pas posée sur le plan', () => {
-    localStorage.setItem('replay-thin-bar-full-frame', 'false')
-    const { container } = renderWithProviders(
-      <ReplayCanvas {...baseProps(smallDoc())} frameControl={makeFrameControl('cinema')} transport={minimalBar} />,
-    )
-    const bloc = container.querySelector('[data-replay-plan-block]') as HTMLElement
-    expect(bloc.className).toContain('rounded-lg')
-    expect(bloc.contains(container.querySelector('canvas'))).toBe(true)
-    expect(bloc.contains(screen.getByTestId('minimal-bar'))).toBe(false)
-    expect(bloc.nextElementSibling?.contains(screen.getByTestId('minimal-bar'))).toBe(true)
-  })
-
-  it('Standard : la barre reste dans le flux, quelle que soit la préférence', () => {
+  it('Standard : la barre reste dans le flux', () => {
     renderWithProviders(<ReplayCanvas {...baseProps(smallDoc())} frameControl={makeFrameControl('standard')} transport={minimalBar} />)
     expect(dockOf().className).not.toContain('absolute')
   })

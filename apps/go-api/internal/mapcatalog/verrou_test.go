@@ -18,6 +18,7 @@ package mapcatalog
 // dossier deja cree.
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -37,7 +38,7 @@ func TestPrendreVerrouCreeLeDossierEtNAttendPas(t *testing.T) {
 	overlay := filepath.Join(t.TempDir(), "generated", "map_weapon_pads.json")
 
 	debut := time.Now()
-	retirer := prendreVerrou(overlay)
+	retirer := prendreVerrou(context.Background(), overlay)
 	ecoule := time.Since(debut)
 
 	// LE VERROU EXISTE : c'est la difference entre « pose » et « passage force ». Un passage
@@ -67,7 +68,7 @@ func TestAddOverlayEntryConcurrentDossierAbsentNePerdRien(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			id := "carte" + strconv.Itoa(i)
-			if err := AddOverlayEntry(overlay, "halo_infinite", id, mcEntree(id)); err != nil {
+			if err := AddOverlayEntry(context.Background(), overlay, "halo_infinite", id, mcEntree(id)); err != nil {
 				t.Errorf("AddOverlayEntry(%s) = %v", id, err)
 			}
 		}(i)
@@ -110,7 +111,7 @@ func TestPrendreVerrouAccesRefuseEstUnVerrouTenu(t *testing.T) {
 		return reel(chemin)
 	}
 
-	retirer := prendreVerrou(overlay)
+	retirer := prendreVerrou(context.Background(), overlay)
 	if refus != 0 {
 		t.Fatalf("%d refus restants : le verrou a été forcé au lieu d'être réessayé", refus)
 	}
@@ -135,7 +136,7 @@ func TestPrendreVerrouAutreErreurPasseEnForce(t *testing.T) {
 		return nil, &fs.PathError{Op: "open", Path: chemin, Err: errors.New("disque plein")}
 	}
 	debut := time.Now()
-	retirer := prendreVerrou(overlay)
+	retirer := prendreVerrou(context.Background(), overlay)
 	retirer()
 	if appels != 1 || time.Since(debut) > dureeAttenteVerrou/4 {
 		t.Errorf("appels = %d en %v : une erreur autre qu'un verrou tenu ne se réessaie pas", appels, time.Since(debut))

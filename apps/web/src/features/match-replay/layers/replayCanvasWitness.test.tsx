@@ -183,7 +183,6 @@ function render(doc: ReplayDocumentReady, frame: number, focus?: (players: Repla
 /** Les calques eteints par defaut : le temoin les allume, les autres le sont deja. */
 const BASCULES_ETEINTES_PAR_DEFAUT = [
   'replay-show-heatmap',
-  'replay-show-unnamed-placements',
   'replay-show-ground-weapons-starting',
   'replay-show-spawns',
   'replay-show-deaths',

@@ -1,0 +1,84 @@
+# Messages de la préparation du rejeu 3D (application de bureau) : états d'un match, bibliothèques communes,
+# libération de la place. Catalogue des messages Go (ADR 0040) : une feuille par message, une valeur par
+# langue de config/locales.toml, variables `{nom}`.
+
+[replay3d.unavailable]
+fr = "Le rejeu 3D n'est pas disponible sur ce poste."
+en = "3D replay is not available on this computer."
+
+[replay3d.queued]
+fr = "Rejeu 3D en file d'attente : position {position}."
+en = "3D replay queued: position {position}."
+
+[replay3d.waiting_for_game]
+fr = "En attente de la fin de la partie."
+en = "Waiting for the game to end."
+
+[replay3d.registering]
+fr = "Préparation des données du match…"
+en = "Preparing the match data…"
+
+[replay3d.building]
+fr = "Génération du rejeu 3D : {percent} %"
+en = "Generating the 3D replay: {percent}%"
+
+[replay3d.outdated]
+fr = "Ce rejeu 3D date d'une version précédente. Il se régénère avant de s'ouvrir."
+en = "This 3D replay comes from a previous version. It is regenerated before it opens."
+
+[replay3d.cancelled]
+fr = "Génération annulée."
+en = "Generation cancelled."
+
+[replay3d.failed.retryable]
+fr = "La génération du rejeu 3D a échoué."
+en = "Generating the 3D replay failed."
+
+[replay3d.failed.map_unknown]
+fr = "Cette carte n'a pas de rejeu 3D pour l'instant."
+en = "This map has no 3D replay for now."
+
+[replay3d.failed.game_files_missing]
+fr = "Fichiers de Halo Infinite introuvables : vérifier le dossier du jeu dans l'onglet Jeux."
+en = "Halo Infinite files not found: check the game folder in the Games tab."
+
+[replay3d.failed.film_missing]
+fr = "Film du match absent de l'archive."
+en = "Match film missing from the archive."
+
+[replay3d.no_space]
+fr = "Place insuffisante pour générer ce rejeu 3D : il manque {size} sur le disque."
+en = "Not enough room to generate this 3D replay: {size} missing on the disk."
+
+# Taille en gigaoctets, une décimale ; le séparateur décimal est celui de la langue.
+[replay3d.size]
+fr = "{whole},{tenth} Go"
+en = "{whole}.{tenth} GB"
+
+[replay3d.libraries.no_space]
+fr = "Place insuffisante pour préparer les éléments communs de la 3D : il manque {size} sur le disque."
+en = "Not enough room to prepare the shared 3D elements: {size} missing on the disk."
+
+[replay3d.libraries.building]
+fr = "Préparation des éléments communs : {percent} %"
+en = "Preparing the shared elements: {percent}%"
+
+[replay3d.libraries.ready]
+fr = "Éléments communs prêts. Le rejeu 3D se prépare à l'ouverture d'un match."
+en = "Shared elements ready. The 3D replay is prepared when a match is opened."
+
+[replay3d.libraries.failed]
+fr = "La préparation des éléments communs a échoué."
+en = "Preparing the shared elements failed."
+
+[replay3d.purge.done]
+fr = "{size} libérés."
+en = "{size} freed."
+
+[replay3d.purge.nothing]
+fr = "Plus aucune carte à supprimer."
+en = "No map left to delete."
+
+[replay3d.format_fallback]
+fr = "Le dossier des fichiers 3D choisi ({chosen}) contient des fichiers d'une version plus récente de LevelUp. Cette version travaille dans son dossier par défaut ({dir}) pour ne pas les reconstruire."
+en = "The 3D files folder you chose ({chosen}) holds files from a newer version of LevelUp. This version works in its default folder ({dir}) so it does not rebuild them."

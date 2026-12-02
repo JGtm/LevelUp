@@ -615,7 +615,7 @@ jobs:
     name: Go Windows + CGO (build, arrêt propre, verrous)
     if: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/release/') }}
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       CGO_ENABLED: "1"
     defaults:
@@ -634,6 +634,14 @@ jobs:
 
       - name: Build du serveur (CGO, DuckDB lié)
         run: go build ./cmd/server
+
+      # Le serveur du bureau (ADR 0051) : la scène 3D compile du C++ et se lie à DuckDB. Sans ces deux étapes,
+      # aucun fichier sous l'étiquette `scene3d` n'est compilé ni testé en CI.
+      - name: Build du serveur du bureau (étiquette scene3d)
+        run: go build -tags=scene3d ./cmd/server
+
+      - name: Tests de la scène 3D et gardes de frontière (étiquette scene3d)
+        run: go test -count=1 -tags=scene3d ./internal/scene3d/... ./internal/archlint/...
 
       - name: Tests apps/go-api (serveur, lanceur de dev, espace disque, entrée de démarrage, lanceur de films, verrou de fichier, CLI)
         run: go test -count=1 ./cmd/server/... ./cmd/devlaunch/... ./internal/platform/diskfree/... ./internal/platform/startupentry/... ./internal/platform/filelock/... ./internal/filmrun/... ./cmd/levelup/...

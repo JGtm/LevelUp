@@ -7,7 +7,7 @@
   ],
   "image": "ctf_illusion.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:31:32.1581523Z",
+  "generatedAt": "2026-11-30T17:22:00.8353277Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.031,
@@ -21,20 +21,20 @@
     "anchors": 16,
     "anchorsInFrame": 16,
     "anchorsWithGround": 13,
-    "anchorMedianGapM": -0.30828881604277614,
-    "instancesDrawn": 8109,
-    "instancesScenery": 197,
+    "anchorMedianGapM": -0.30891295080894077,
+    "instancesDrawn": 8096,
+    "instancesScenery": 210,
     "playLevelZ": 0.5099999523162841,
     "boundaryApplied": true,
     "boundaryPlanes": 12,
     "boundaryCellsCleared": 0,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.49310407068096146,
+    "coveredShare": 0.4932834659735949,
     "covered": true,
-    "cellsSubstituted": 345473,
-    "cellsClipped": 270778,
-    "cellsAssumedFloor": 368837
+    "cellsSubstituted": 347507,
+    "cellsClipped": 273583,
+    "cellsAssumedFloor": 368201
   },
   "degradations": [
     "eau : aucun volume d'eau dans le sddt de ctf_illusion-rtx-new.module"

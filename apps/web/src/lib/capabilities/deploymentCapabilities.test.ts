@@ -92,3 +92,17 @@ describe('capacité de génération d’un rejeu à la demande', () => {
     expect(deploymentCapabilityOf(testCapabilities(demoCapabilities()), 'can_generate_replays')).toBe(false)
   })
 })
+
+describe('capacité d’installation du jeu', () => {
+  it('fausse avant hydratation et sans capacités', () => {
+    for (const caps of [null, undefined, {}]) {
+      expect(deploymentCapabilityOf(caps, 'can_use_game_install')).toBe(false)
+    }
+  })
+
+  it('vraie pour le profil bureau seulement', () => {
+    expect(deploymentCapabilityOf(testCapabilities(desktopCapabilities()), 'can_use_game_install')).toBe(true)
+    expect(deploymentCapabilityOf(testCapabilities(demoCapabilities()), 'can_use_game_install')).toBe(false)
+    expect(deploymentCapabilityOf(testCapabilities(), 'can_use_game_install')).toBe(false)
+  })
+})

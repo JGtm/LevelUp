@@ -34,6 +34,7 @@ function mount(over: Partial<ReplayViewMenuOptions> = {}, film: FilmLayerAvailab
         locale: 'fr',
         feed: { doc: DOC, entries: [], allegiance: ALLEGIANCE },
         matchKey: props.matchKey,
+        dimension: { available: false, value: '2d', onChange: vi.fn() },
         ...over,
       })
       return { settings, menu }
@@ -56,7 +57,7 @@ describe('useReplayViewMenu', () => {
 
   it('la vue d’ouverture par défaut est Complet, sans écart sur un navigateur neuf', () => {
     const { result } = mount()
-    expect(result.current.menu.label).toEqual({ name: 'Complet', hint: expect.any(String), modified: false })
+    expect(result.current.menu.label).toEqual({ name: 'Complet', modified: false })
   })
 
   it('les clés d’avant sont relues telles quelles : un calque éteint l’était, la vue le dit modifiée', () => {
@@ -92,18 +93,20 @@ describe('useReplayViewMenu', () => {
     expect(window.localStorage.getItem('replay-heatmap-span')).toBe('live')
   })
 
-  it('compose le contexte du match : fonds proposés, étage, fil, filtres, son, mode', () => {
+  it('compose le contexte du match : fonds proposés, étage, fiche ouverte, fil, son, mode', () => {
     const relief = makeReplayRelief({
       options: ['plan', 'rendu'],
       floor: { ...makeReplayRelief().floor, state: { state: 'ready', chips: THREE_FLOORS, min: 0, max: 4.4 } },
     })
-    const { result } = mount({ relief, planFeedAvailable: true, thinBarAvailable: true, sound: makeSound(), heat: { mode: 'presence', killsAvailable: false } })
+    const { result } = mount({ relief, planFeedAvailable: true, sound: makeSound(), heat: { mode: 'presence', killsAvailable: false } })
     const { ctx } = result.current.menu.model
     expect(ctx).toMatchObject({
-      backgroundOptions: ['plan', 'rendu'], floor: 'ready', planFeedAvailable: true, thinBarAvailable: true,
+      backgroundOptions: ['plan', 'rendu'], floor: 'ready', planFeedAvailable: true,
       soundAvailable: true, heatKillsAvailable: false, orientationAvailable: true,
+      floorFollowReady: relief.floor.follow.available,
     })
-    expect(ctx.feedFilters).toEqual(['tout', 'kills', 'pickups', 'vehicles', 'medals', 'assists'])
+    // Aucune ligne d'objectif dans ce film d'essai : la case « Objectifs » du fil n'est pas proposée.
+    expect(ctx.feedObjectives).toBe(false)
   })
 
   it('la lecture de la chaleur est celle qui est servie', () => {

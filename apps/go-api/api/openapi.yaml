@@ -1816,6 +1816,40 @@ paths:
       summary: Sert une image de badge de défi
       tags:
         - assets
+  /assets/maps/{title_id}/{map_id}/hero:
+    get:
+      operationId: getMapHeroAsset
+      parameters:
+        - in: path
+          name: title_id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: map_id
+          required: true
+          schema:
+            type: string
+        - description: Version de la carte (UUID).
+          in: query
+          name: v
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Image JPEG
+        "304":
+          description: Image inchangée (If-None-Match)
+        "400":
+          description: Version absente ou mal formée
+        "404":
+          description: Carte ou version inconnue, ou aucune grande image publiée
+        "502":
+          description: Source distante indisponible
+      summary: Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur)
+      tags:
+        - assets
   /assets/maps/{title_id}/{map_id}/image:
     get:
       operationId: getMapAsset
@@ -1834,6 +1868,32 @@ paths:
         "200":
           description: Binary image
       summary: Sert l'image d'une carte
+      tags:
+        - assets
+  /assets/maps/{title_id}/{map_id}/thumb:
+    get:
+      operationId: getMapThumbAsset
+      parameters:
+        - in: path
+          name: title_id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: map_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Image JPEG
+        "304":
+          description: Image inchangée (If-None-Match)
+        "404":
+          description: Carte inconnue ou aucune image disponible
+        "502":
+          description: Source distante indisponible
+      summary: Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur)
       tags:
         - assets
   /assets/medals/{title_id}/{medal_id}/image:
@@ -3535,6 +3595,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         "500":
           $ref: '#/components/responses/InternalError'
+        "503":
+          $ref: '#/components/responses/DbBusy'
         default:
           content:
             application/json:
@@ -7284,6 +7346,42 @@ paths:
       summary: Purger les données d'un titre pour un joueur
       tags:
         - setup
+  /profiles/{player_slug}/titles/{slug}/history-limit:
+    patch:
+      operationId: setTitleHistoryLimit
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoryLimit'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TitleHistoryLimitOutputBody'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Set the history depth followed for a title
+      tags:
+        - setup
   /profiles/{player_slug}/titles/{slug}/sync:
     patch:
       description: |
@@ -7596,6 +7694,25 @@ paths:
       summary: Lance un scan du dossier médias
       tags:
         - settings
+  /settings/replay-3d:
+    get:
+      operationId: getReplay3D
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Replay3DStatus'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: '3D replay setting: game installation, size cap and folder of the 3D files (desktop app)'
+      tags:
+        - settings
   /settings/sessions/recalculate:
     post:
       operationId: postSettingsSessionsRecalculate
@@ -7622,6 +7739,9 @@ paths:
         Onboarding multi-titre : appeler une fois par titre choisi, avec son
         title_slug et son initial_max_matches. title_slug du body prime sur le
         titre du contexte (header X-LevelUp-Title).
+        history_limit (facultatif) : profondeur d'historique du couple, validée comme
+        PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+        n'est créé) et rangée avec le profil, avant la première synchronisation.
       operationId: postSetupPlayers
       requestBody:
         content:
@@ -7630,6 +7750,8 @@ paths:
               properties:
                 gamertag:
                   type: string
+                history_limit:
+                  $ref: '#/components/schemas/HistoryLimit'
                 initial_max_matches:
                   description: Nb de matchs à synchroniser à l'onboarding (0 = défaut)
                   type: integer
@@ -11253,6 +11375,9 @@ components:
         can_use_discord:
           description: Relais d'alertes Discord.
           type: boolean
+        can_use_game_install:
+          description: Recherche et lecture de l'installation locale de Halo Infinite (réglage « Rejeu 3D »), au bureau seulement.
+          type: boolean
         can_use_groups:
           description: Groupes (accès mutuel entre comptes).
           type: boolean
@@ -11268,6 +11393,9 @@ components:
           description: Sauvegarde restic des bases.
           type: boolean
         can_view_media:
+          type: boolean
+        can_view_replay_3d:
+          description: 'Rejeu 3D offert : application de bureau, réglage « Rejeu 3D » actif, scène ouverte et titre courant qui sait le fabriquer. Branche le commutateur 2D / 3D, le repère et le filtre « Avec rejeu 3D » des listes.'
           type: boolean
         can_watch_game_process:
           description: 'Détection du jeu en cours (mode jeu : cuisson et tâches lourdes suspendues pendant la partie, synchronisation à sa fermeture).'
@@ -11320,6 +11448,8 @@ components:
         - can_reveal_files_in_explorer
         - can_trash_media_sources
         - can_pick_folder
+        - can_use_game_install
+        - can_view_replay_3d
         - deployment
       type: object
     CareerCSRRank:
@@ -15371,6 +15501,7 @@ components:
             - ""
             - with
             - without
+            - with_3d
           type: string
         skill_tiers:
           items:
@@ -15445,6 +15576,8 @@ components:
           type: boolean
         has_replay:
           type: boolean
+        has_replay_3d:
+          type: boolean
         is_overtime:
           type: boolean
         is_with_friends:
@@ -15455,6 +15588,8 @@ components:
         kills:
           format: int64
           type: integer
+        map_thumb_url:
+          type: string
         map_ui:
           type:
             - string
@@ -17364,6 +17499,26 @@ components:
       required:
         - value
         - count
+      type: object
+    HistoryLimit:
+      additionalProperties: false
+      properties:
+        kind:
+          description: 'all : tout l''historique ; since : depuis une date ; last : les N derniers matchs.'
+          enum:
+            - all
+            - since
+            - last
+          type: string
+        matches:
+          description: Nombre de matchs les plus récents, pour kind=last.
+          format: int64
+          type: integer
+        since:
+          description: Date de début (AAAA-MM-JJ, UTC), pour kind=since.
+          type: string
+      required:
+        - kind
       type: object
     HistoryPass:
       additionalProperties: false
@@ -20239,6 +20394,7 @@ components:
             - ""
             - with
             - without
+            - with_3d
           type: string
         skill_tiers:
           items:
@@ -20362,6 +20518,8 @@ components:
           type: string
         has_replay:
           type: boolean
+        has_replay_3d:
+          type: boolean
         is_excluded:
           type: boolean
         is_overtime:
@@ -20374,6 +20532,8 @@ components:
         kills:
           format: int64
           type: integer
+        map_thumb_url:
+          type: string
         map_ui:
           type:
             - string
@@ -21728,6 +21888,8 @@ components:
           type: integer
         had_bot_teammate:
           type: boolean
+        has_replay_3d:
+          type: boolean
         is_excluded:
           type: boolean
         is_favorite:
@@ -21742,6 +21904,8 @@ components:
         lead_share:
           format: double
           type: number
+        map_hero_url:
+          type: string
         map_id:
           type: string
         map_image_url:
@@ -21779,6 +21943,10 @@ components:
           type: string
         playlist_label:
           type: string
+        radar_range_m:
+          description: Portée du radar du mode joué, en mètres ; absente si elle n'est pas connue.
+          format: double
+          type: number
         replay_available:
           type: boolean
         score_kind:
@@ -23338,6 +23506,12 @@ components:
         flag_carrier_seconds:
           format: double
           type: number
+        flag_carriers_killed:
+          format: int64
+          type: integer
+        flag_returners_killed:
+          format: int64
+          type: integer
         flag_returns:
           format: int64
           type: integer
@@ -23347,10 +23521,22 @@ components:
         skull_carrier_seconds:
           format: double
           type: number
+        skull_carriers_killed:
+          format: int64
+          type: integer
         skull_grabs:
           format: int64
           type: integer
+        vip_assists:
+          format: int64
+          type: integer
         zone_captures:
+          format: int64
+          type: integer
+        zone_defensive_kills:
+          format: int64
+          type: integer
+        zone_offensive_kills:
           format: int64
           type: integer
         zone_seconds:
@@ -23410,6 +23596,51 @@ components:
       required:
         - xuid
         - role
+      type: object
+    ObjectiveKillsPeriodPoint:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        matches:
+          format: int64
+          type: integer
+        measured_matches:
+          format: int64
+          type: integer
+        per_match:
+          format: double
+          type: number
+        start_date:
+          description: Premier jour de la période (AAAA-MM-JJ).
+          type: string
+      required:
+        - start_date
+        - matches
+        - measured_matches
+        - kills
+      type: object
+    ObjectiveKillsSeries:
+      additionalProperties: false
+      properties:
+        granularity:
+          description: 'Largeur d''une période : jour, semaine ISO ou mois.'
+          enum:
+            - day
+            - week
+            - month
+          type: string
+        points:
+          description: Une période par élément, du plus ancien au plus récent.
+          items:
+            $ref: '#/components/schemas/ObjectiveKillsPeriodPoint'
+          type:
+            - array
+            - "null"
+      required:
+        - granularity
+        - points
       type: object
     ObjectiveMarkerDTO:
       additionalProperties: false
@@ -25537,6 +25768,29 @@ components:
         - hour
         - count
       type: object
+    RelationHeatmapDayMomentCell:
+      additionalProperties: false
+      properties:
+        count:
+          format: int64
+          type: integer
+        day_of_week:
+          format: int64
+          type: integer
+        gamertag:
+          type: string
+        moment:
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - gamertag
+        - day_of_week
+        - moment
+        - count
+      type: object
     RelationHeatmapDowCell:
       additionalProperties: false
       properties:
@@ -25735,6 +25989,12 @@ components:
           type:
             - array
             - "null"
+        heatmap_day_moment:
+          items:
+            $ref: '#/components/schemas/RelationHeatmapDayMomentCell'
+          type:
+            - array
+            - "null"
         heatmap_dow:
           items:
             $ref: '#/components/schemas/RelationHeatmapDowCell'
@@ -25753,6 +26013,7 @@ components:
       required:
         - heatmap
         - heatmap_dow
+        - heatmap_day_moment
         - rivalries
         - top_relations
       type: object
@@ -25851,6 +26112,48 @@ components:
         - stoppedFrames
         - withoutPlayer
       type: object
+    Replay3DStatus:
+      additionalProperties: false
+      properties:
+        deploy:
+          description: Dossier deploy de l'installation de Halo Infinite (chemin absolu) ; vide tant qu'aucune n'est choisie.
+          type: string
+        dossier:
+          description: Dossier des fichiers 3D (chemin absolu). Vide = emplacement par défaut.
+          type: string
+        dossier_defaut:
+          description: Emplacement des fichiers 3D quand le réglage est vide.
+          type: string
+        etat:
+          description: 'État du rejeu 3D : question pas encore posée, refusée, ou activée.'
+          enum:
+            - non_demande
+            - refuse
+            - actif
+          type: string
+        jeu_trouve:
+          description: Vrai quand le dossier du jeu enregistré existe et contient les cartes de Halo Infinite.
+          type: boolean
+        meme_carte_auto:
+          description: Prépare d'elle-même la 3D des autres matchs des 30 derniers jours d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut.
+          type: boolean
+        plafond_cache:
+          description: Plafond du cache des fichiers 3D, en octets (20 Go par défaut, 1 Go au minimum).
+          format: int64
+          type: integer
+        scene_compilee:
+          description: Vrai quand la scène 3D est compilée dans ce serveur.
+          type: boolean
+      required:
+        - dossier_defaut
+        - jeu_trouve
+        - scene_compilee
+        - etat
+        - deploy
+        - plafond_cache
+        - dossier
+        - meme_carte_auto
+      type: object
     ReplayBuildEnqueueResponse:
       additionalProperties: false
       properties:
@@ -25935,6 +26238,15 @@ components:
           type:
             - array
             - "null"
+        deadReads:
+          additionalProperties:
+            items:
+              format: int64
+              type: integer
+            type:
+              - array
+              - "null"
+          type: object
         durationMs:
           format: int64
           type: integer
@@ -27550,6 +27862,8 @@ components:
           format: int64
           type: integer
         map_name:
+          type: string
+        map_thumb_url:
           type: string
         match_id:
           type: string
@@ -29528,6 +29842,12 @@ components:
         matches_total:
           format: int64
           type: integer
+        objective_kills:
+          items:
+            $ref: '#/components/schemas/SquadFormesObjectiveKills'
+          type:
+            - array
+            - "null"
         squad:
           items:
             $ref: '#/components/schemas/SessionUsageSquadPlayer'
@@ -29599,6 +29919,51 @@ components:
       required:
         - key
         - role
+      type: object
+    SquadFormesObjectiveKills:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        matches:
+          items:
+            $ref: '#/components/schemas/SquadFormesObjectiveKillsMatch'
+          type:
+            - array
+            - "null"
+        measured_matches:
+          format: int64
+          type: integer
+        per_match:
+          format: double
+          type: number
+        totals:
+          $ref: '#/components/schemas/ObjectiveAggregate'
+        xuid:
+          type: string
+      required:
+        - xuid
+        - totals
+        - measured_matches
+        - kills
+        - matches
+      type: object
+    SquadFormesObjectiveKillsMatch:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        match_id:
+          type: string
+        mode_label:
+          type: string
+        start_time:
+          type: string
+      required:
+        - match_id
+        - kills
       type: object
     SquadFormesObjectivePlayer:
       additionalProperties: false
@@ -30015,9 +30380,13 @@ components:
           type: integer
         has_replay:
           type: boolean
+        has_replay_3d:
+          type: boolean
         kills:
           format: int64
           type: integer
+        map_thumb_url:
+          type: string
         map_ui:
           type: string
         match_id:
@@ -33319,6 +33688,8 @@ components:
           type:
             - array
             - "null"
+        objective_kills_over_time:
+          $ref: '#/components/schemas/ObjectiveKillsSeries'
         objective_stats:
           $ref: '#/components/schemas/ObjectiveAggregate'
         outcomes_over_time:
@@ -33454,6 +33825,20 @@ components:
         - warn_count
         - critical_count
       type: object
+    TitleHistoryLimitOutputBody:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        limit:
+          $ref: '#/components/schemas/HistoryLimit'
+        title_slug:
+          type: string
+      required:
+        - gamertag
+        - title_slug
+        - limit
+      type: object
     TitleHistoryStatus:
       additionalProperties: false
       properties:
@@ -33463,6 +33848,12 @@ components:
         last_pass:
           $ref: '#/components/schemas/HistoryPass'
           description: Dernière passe de synchronisation connue du joueur sur ce titre, conservée d'un redémarrage du serveur à l'autre ; absente si aucune n'est enregistrée.
+        limit:
+          $ref: '#/components/schemas/HistoryLimit'
+          description: Profondeur d'historique choisie par le joueur sur ce titre ; « all » sans choix.
+        limit_label:
+          description: Libellé de la limite, dans la langue de la requête (« Tout l'historique », « Depuis le … », « Les N derniers matchs »).
+          type: string
         match_count:
           description: Matchs du joueur enregistrés dans la base partagée du titre.
           format: int64
@@ -33493,6 +33884,8 @@ components:
         - state
         - state_label
         - match_count
+        - limit
+        - limit_label
         - films_pending
       type: object
     TitlePurgeOutputBody:

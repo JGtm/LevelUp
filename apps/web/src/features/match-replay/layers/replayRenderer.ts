@@ -20,6 +20,7 @@ import { drawMapBackground, placeMapBackground } from './mapBackgroundDraw'
 import { drawObjectivePulses } from './objectivesLayer'
 import { drawRiftLayer } from './placementRift'
 import { prepareStage } from './canvasStage'
+import { drawWrittenNames, solveWritings, writingsOf } from './writingBoard'
 import { drawGeometryLayer, drawKillFxLayer, drawShotsLayer } from './replayDraw'
 import { drawProjectilesLayer, PROJECTILE_TAIL_MS } from './replayProjectiles'
 import { drawTracksLayer } from './replayMarkers'
@@ -62,6 +63,7 @@ export function paintReplayFrame(
 ): boolean {
   const stage = prepareStage(canvas, inputs.size.width, inputs.size.height)
   if (!stage) return false
+  writingsOf(stage.ctx).begin()
   composeScene(stage.ctx, sceneLayers(buildReplayScene(stage.ctx, frame, inputs)), frame, stage.dpr)
   return true
 }
@@ -110,6 +112,7 @@ export function buildReplayScene(
       ...terrainPainters(ctx, s, bgRect, lo),
       ...trackPainters(ctx, s),
       ...effectPainters(ctx, s, win),
+      ...writingPainters(ctx, s),
     },
   }
 }
@@ -123,7 +126,6 @@ function sceneToggles(s: ReplaySceneInputs): ReplayScene['toggles'] {
     placements: show.placements,
     killFx: show.killFx,
     modeObjectives: show.modeObjectives,
-    wallPlan: show.wallPlan,
     lives: layers.lives.show,
     respawnForecast: layers.respawnForecast.show,
     chatter: layers.chatter.show,
@@ -136,7 +138,6 @@ function sceneMatter(s: ReplaySceneInputs, bgRect: MapRect): ReplayScene['has'] 
   return {
     background: !!s.background && !!bgRect,
     floor: !!doc.geometry?.length,
-    wallPlan: !!cooked.wallPlan.current,
     reliefLines: !!cooked.reliefLines.current,
     heat: !!cooked.heat.current,
     zoneNames: !!cooked.zones.current,
@@ -162,10 +163,10 @@ function terrainPainters(
   bgRect: MapRect,
   lo: ReturnType<typeof layerOffset>,
 ): Painters<
-  'fond-carte' | 'sol-forge' | 'traits-relief' | 'plan-murs' | 'chaleur' | 'zones-nommees' | 'objectifs-cuits' | 'projectiles'
+  'fond-carte' | 'sol-forge' | 'traits-relief' | 'chaleur' | 'zones-nommees' | 'objectifs-cuits' | 'projectiles'
 > {
   const { doc, view, zRange, cooked } = s
-  const { wallPlan: wallPlanRef, reliefLines: reliefLinesRef, heat: heatRef, zones: zonesRef, objectives: objectivesRef } = cooked
+  const { reliefLines: reliefLinesRef, heat: heatRef, zones: zonesRef, objectives: objectivesRef } = cooked
   const { shownProjectile } = s.focus
   const { geometry: geometryColor, grenade: grenadeColor } = s.ink
   // Un calque CUIT se repose tel quel, décalé de `lo` : sa géométrie ne bouge pas.
@@ -180,7 +181,6 @@ function terrainPainters(
     'sol-forge': () =>
       drawGeometryLayer(ctx, doc.geometry ?? [], view, { color: geometryColor, z: zRange }),
     'traits-relief': cuit(reliefLinesRef.current),
-    'plan-murs': cuit(wallPlanRef.current),
     chaleur: cuit(heatRef.current),
     'zones-nommees': cuit(zonesRef.current),
     'objectifs-cuits': cuit(objectivesRef.current),
@@ -288,5 +288,20 @@ function effectPainters(
         colorOfSlot: colorOfSlotOrLast, // FRONTIÈRE : kill posthume/échange après la fin de vie.
         fallback: shotColor, reducedMotion, k, shown: focusShown?.killFx,
       }),
+  }
+}
+
+/**
+ * Les noms : le calque qui RÉSOUT la planche des écrits (pions et véhicules y ont déposé leurs noms), puis écrit les noms
+ * à la place trouvée. Les bulles et les plaques de frag lisent le même résultat dans leurs calques.
+ */
+function writingPainters(ctx: CanvasRenderingContext2D, s: ReplaySceneInputs): Painters<'noms'> {
+  const { view } = s
+  const { chatter, killFocus } = s.layers
+  return {
+    noms: (_c, fr, k) => {
+      const layout = solveWritings(ctx, writingsOf(ctx), { width: view.width, height: view.height, k, frame: fr, frameMs: frameToMs(1, s.doc), reducedMotion: s.reducedMotion }, { bubbles: chatter.sources(fr), focus: killFocus.source(k) })
+      drawWrittenNames(ctx, layout)
+    },
   }
 }

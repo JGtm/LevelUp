@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vote des moments</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #1c1f24; --muted: #596170; --line: #d6dae1; --panel: #f4f5f8;
+  --sel: #dfeaff; --accent: #2a5bd7; --on-accent: #ffffff; --field: #ffffff;
+  --bon: #1d7a3c; --bon-fond: #dff3e5;
+  --moyen: #8a5f00; --moyen-fond: #fbefcf;
+  --nul: #b3261e; --nul-fond: #fbe2df;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171c; --fg: #e6e9ee; --muted: #9aa3b2; --line: #343a45; --panel: #1d2128;
+    --sel: #1f3358; --accent: #7aa2ff; --on-accent: #0d1424; --field: #14171c;
+    --bon: #6fd08c; --bon-fond: #1b3a26;
+    --moyen: #f0c35a; --moyen-fond: #3d3216;
+    --nul: #ff8f86; --nul-fond: #43201d;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14171c; --fg: #e6e9ee; --muted: #9aa3b2; --line: #343a45; --panel: #1d2128;
+  --sel: #1f3358; --accent: #7aa2ff; --on-accent: #0d1424; --field: #14171c;
+  --bon: #6fd08c; --bon-fond: #1b3a26;
+  --moyen: #f0c35a; --moyen-fond: #3d3216;
+  --nul: #ff8f86; --nul-fond: #43201d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px 16px 96px; }
+h1 { font-size: 1.6rem; margin: 8px 0 4px; }
+h2 { font-size: 1.2rem; margin: 32px 0 8px; }
+h3 { font-size: 1.05rem; margin: 0; }
+p { margin: 6px 0; }
+.muet { color: var(--muted); }
+.petit { font-size: 0.85rem; }
+#etat { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: 8px 0; margin: 0 -16px; padding-left: 16px; padding-right: 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#etat span { white-space: nowrap; }
+#avis { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+#avis[hidden] { display: none; }
+.cadre { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--panel); font-weight: 600; font-size: 0.9rem; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.choisi td { background: var(--sel); }
+label.case { display: flex; gap: 8px; align-items: center; cursor: pointer; min-height: 32px; }
+input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+.section { border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; overflow: hidden; }
+.section > header { background: var(--panel); padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.cand { display: grid; grid-template-columns: 96px 1fr auto; gap: 8px 12px; padding: 10px 12px;
+  border-bottom: 1px solid var(--line); align-items: start; }
+.cand:last-of-type { border-bottom: 0; }
+.cand.vote { background: var(--panel); }
+.instant { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1.05rem; }
+.rang { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.quoi { font-weight: 600; }
+.ctx { color: var(--fg); }
+.signaux { font-size: 0.8rem; color: var(--muted); }
+.votes { display: flex; gap: 6px; flex-wrap: wrap; }
+button, input[type="text"] { font: inherit; color: var(--fg); }
+button { min-height: 40px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--field); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[data-v="bon"][aria-pressed="true"] { background: var(--bon-fond); color: var(--bon); border-color: var(--bon); font-weight: 600; }
+button[data-v="moyen"][aria-pressed="true"] { background: var(--moyen-fond); color: var(--moyen); border-color: var(--moyen); font-weight: 600; }
+button[data-v="nul"][aria-pressed="true"] { background: var(--nul-fond); color: var(--nul); border-color: var(--nul); font-weight: 600; }
+button.principal { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+input[type="text"] { min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+.note { grid-column: 2 / 4; }
+.note input { width: 100%; }
+.oublis { padding: 10px 12px; border-top: 1px solid var(--line); }
+.oublis form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.oublis input.instant-saisie { width: 96px; }
+.oublis input.note-saisie { flex: 1 1 220px; min-width: 0; }
+.oublis ul { list-style: none; padding: 0; margin: 6px 0; }
+.oublis li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 4px 0; }
+.erreur { color: var(--nul); }
+@media (max-width: 640px) {
+  .cand { grid-template-columns: 1fr; }
+  .note { grid-column: 1; }
+  th.cache, td.cache { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Vote des moments</h1>
+<p class="muet">Étape 1 : cochez exactement 12 matchs. Étape 2 : pour chaque match choisi, notez chaque moment proposé « bon », « moyen » ou « nul ». Chaque clic est enregistré tout de suite.</p>
+<p class="muet petit">Les moments sont classés selon la détection (le n° 1 est celui qu’elle juge le plus marquant). Chaque moment donne le score à cet instant, <strong>l’équipe du joueur actif en premier</strong>, le temps restant et ce qui vient de se passer juste avant. L’instant « m:ss » est celui du chrono du match.</p>
+
+<div id="etat" role="status" aria-live="polite">
+  <span id="n-matchs">0 match choisi sur 12</span>
+  <span id="n-votes">0 vote sur 0</span>
+  <span id="n-oublis"></span>
+  <span id="enreg" class="muet"></span>
+</div>
+<div id="avis" hidden></div>
+
+<h2>Étape 1 : choisir 12 matchs</h2>
+<p class="muet petit">Les moments proposés sont ceux du joueur actif seul : jusqu’à cinq par match. Dates et heures en heure de Paris.</p>
+<div class="cadre">
+<table>
+  <thead><tr>
+    <th>Choix</th><th>Date</th><th>Carte</th><th class="cache">Mode</th><th>Résultat</th><th class="num">Durée</th><th class="num">Moments proposés</th>
+  </tr></thead>
+  <tbody id="matchs"></tbody>
+</table>
+</div>
+
+<h2>Étape 2 : voter</h2>
+<p id="vide2" class="muet">Aucun match choisi pour le moment.</p>
+<div id="etape2"></div>
+</main>
+
+<script type="application/json" id="donnees">{"nbChoix":12,"matchs":[{"k":"M30","date":"03/06/2026 21:25","carte":"Houseki","mode":"Bases","resultat":"Défaite","duree":"10:57","dureeMs":657900,"proposes":5,"cands":[{"k":"M30-C01","r":1,"d":"9:38","f":"9:47","t":"Élimination, avec le bouclier à zéro.","x":"Score 159-179, fin de partie serrée.","a":"Juste avant : après la prise de la zone B, 1 s après sa dernière mort."},{"k":"M30-C02","r":2,"d":"4:04","f":"4:20","t":"Série de 2 éliminations en 6.7 s avec prise de zone, médaille « Parfait », avec le bouclier à zéro.","x":"Score 48-98.","a":"Juste avant : après la prise de la zone B, après la prise de la zone C."},{"k":"M30-C03","r":3,"d":"1:18","f":"1:32","t":"Série de 2 éliminations en 5.1 s, avec le bouclier à zéro.","x":"Score 18-14.","a":"Juste avant : après la perte de la zone B, après la perte de la zone C."},{"k":"M30-C04","r":4,"d":"6:35","f":"6:43","t":"Série de 2 éliminations en 0.2 s, avec le bouclier à zéro.","x":"Score 82-144.","a":"Juste avant : après 28 points marqués par l’adversaire en 30 s (contre 0)."},{"k":"M30-C05","r":5,"d":"8:26","f":"8:35","t":"Élimination avec zone sécurisée.","x":"Score 119-175.","a":"Juste avant : après la prise de la zone C, après 15 points marqués par son équipe en 30 s (contre 0)."}]},{"k":"M29","date":"03/06/2026 21:38","carte":"Starboard","mode":"Assassin par équipes","resultat":"Défaite","duree":"7:07","dureeMs":427700,"proposes":5,"cands":[{"k":"M29-C01","r":1,"d":"3:49","f":"3:57","t":"Élimination à 31 m, médaille « Décisionnaire ».","x":"Score 16-24, 8:06 restantes.","a":"Juste avant : sans mourir depuis 0:22, sur la dernière minute : +4 pour son équipe, +4 pour l’adversaire."},{"k":"M29-C02","r":2,"d":"5:33","f":"5:41","t":"Élimination, médailles « Tireur d'élite », « Parfait », avec le bouclier à zéro.","x":"Score 24-38, 6:22 restantes.","a":"Juste avant : sans mourir depuis 0:16, sur la dernière minute : +5 pour son équipe, +8 pour l’adversaire."},{"k":"M29-C03","r":3,"d":"2:47","f":"2:55","t":"Élimination à 34 m.","x":"Score 11-20, 9:07 restantes.","a":"Juste avant : après 5 points marqués par l’adversaire en 30 s (contre 0)."},{"k":"M29-C04","r":4,"d":"6:32","f":"6:40","t":"Élimination.","x":"Score 29-47, 5:23 restantes.","a":"Juste avant : après 6 points marqués par l’adversaire en 30 s (contre 3)."},{"k":"M29-C05","r":5,"d":"4:43","f":"4:51","t":"Élimination.","x":"Score 19-31, 7:12 restantes.","a":"Juste avant : 14 s après sa dernière mort, après 3 points marqués par l’adversaire en 30 s (contre 0)."}]},{"k":"M28","date":"03/06/2026 21:47","carte":"Kaiketsu","mode":"Assassin","resultat":"Victoire","duree":"9:46","dureeMs":586600,"proposes":5,"cands":[{"k":"M28-C01","r":1,"d":"8:40","f":"8:48","t":"Élimination.","x":"Score 45-43, 3:15 restantes, fin de partie serrée.","a":"Juste avant : sans mourir depuis 0:43, sur la dernière minute : +8 pour son équipe, +6 pour l’adversaire."},{"k":"M28-C02","r":2,"d":"4:18","f":"4:26","t":"Élimination.","x":"Score 21-22, 7:37 restantes.","a":"Juste avant : sans mourir depuis 0:20, sur la dernière minute : +4 pour son équipe, +5 pour l’adversaire."},{"k":"M28-C03","r":3,"d":"3:42","f":"3:50","t":"Élimination.","x":"Score 19-20, 8:12 restantes.","a":"Juste avant : sans mourir depuis 0:19, sur la dernière minute : +4 pour son équipe, +7 pour l’adversaire."},{"k":"M28-C04","r":4,"d":"5:30","f":"5:38","t":"Élimination.","x":"Score 26-27, 6:25 restantes.","a":"Juste avant : sans mourir depuis 1:09, sur la dernière minute : +4 pour son équipe, +3 pour l’adversaire."},{"k":"M28-C05","r":5,"d":"5:02","f":"5:10","t":"Élimination.","x":"Score 24-27, 6:53 restantes.","a":"Juste avant : sans mourir depuis 0:41, sur la dernière minute : +4 pour son équipe, +6 pour l’adversaire."}]},{"k":"M27","date":"03/06/2026 21:59","carte":"Argyle","mode":"Assassin par équipes","resultat":"Victoire","duree":"8:08","dureeMs":488500,"proposes":5,"cands":[{"k":"M27-C01","r":1,"d":"5:27","f":"5:35","t":"Élimination à 93 m, médaille « Décisionnaire ».","x":"Score 30-16, 6:28 restantes.","a":"Juste avant : sans mourir depuis 0:26, sur la dernière minute : +6 pour son équipe, +2 pour l’adversaire."},{"k":"M27-C02","r":2,"d":"2:36","f":"2:45","t":"Élimination.","x":"Score 14-6, 9:18 restantes.","a":"Juste avant : sans mourir depuis 0:17, sur la dernière minute : +3 pour son équipe, +4 pour l’adversaire."},{"k":"M27-C03","r":3,"d":"2:01","f":"2:10","t":"Élimination.","x":"Score 13-3, 9:53 restantes.","a":"Juste avant : sans mourir depuis 1:31, sur la dernière minute : +6 pour son équipe, +2 pour l’adversaire."},{"k":"M27-C04","r":4,"d":"1:37","f":"1:46","t":"Élimination.","x":"Score 11-2, 10:17 restantes.","a":"Juste avant : sans mourir depuis 1:07, sur la dernière minute : +6 pour son équipe, +1 pour l’adversaire."},{"k":"M27-C05","r":5,"d":"3:17","f":"3:25","t":"Élimination.","x":"Score 18-12, 8:38 restantes.","a":"Juste avant : sans mourir depuis 0:35, sur la dernière minute : +4 pour son équipe, +7 pour l’adversaire."}]},{"k":"M26","date":"03/06/2026 22:10","carte":"Solitude","mode":"Assassin par équipes","resultat":"Défaite","duree":"9:59","dureeMs":599000,"proposes":5,"cands":[{"k":"M26-C01","r":1,"d":"0:14","f":"0:22","t":"Élimination à 45 m, avec le bouclier à zéro.","x":"Score 2-2, 11:41 restantes.","a":"Juste avant : sans mourir depuis le début du match, sur la dernière minute : +1 pour son équipe, +2 pour l’adversaire."},{"k":"M26-C02","r":2,"d":"8:12","f":"8:22","t":"Élimination.","x":"Score 40-46, 3:42 restantes.","a":"Juste avant : sans mourir depuis 1:10, sur la dernière minute : +5 pour son équipe, +4 pour l’adversaire."},{"k":"M26-C03","r":3,"d":"7:39","f":"7:48","t":"Élimination.","x":"Score 37-44, 4:15 restantes.","a":"Juste avant : sans mourir depuis 0:37, sur la dernière minute : +4 pour son équipe, +6 pour l’adversaire."},{"k":"M26-C04","r":4,"d":"2:12","f":"2:20","t":"Élimination.","x":"Score 12-13, 9:42 restantes.","a":"Juste avant : après 6 points marqués par l’adversaire en 30 s (contre 1)."},{"k":"M26-C05","r":5,"d":"3:08","f":"3:17","t":"Élimination.","x":"Score 18-20, 8:46 restantes.","a":"Juste avant : sans mourir depuis 0:40, sur la dernière minute : +6 pour son équipe, +8 pour l’adversaire."}]},{"k":"M25","date":"03/06/2026 22:21","carte":"Forbidden","mode":"Assassin","resultat":"Victoire","duree":"9:22","dureeMs":562100,"proposes":5,"cands":[{"k":"M25-C01","r":1,"d":"8:47","f":"8:55","t":"Élimination, médaille « À table », avec le bouclier à zéro.","x":"Score 50-20, 3:08 restantes.","a":"Juste avant : sans mourir depuis 0:23, sur la dernière minute : +6 pour son équipe, +3 pour l’adversaire."},{"k":"M25-C02","r":2,"d":"5:06","f":"5:15","t":"Élimination à 55 m.","x":"Score 26-9, 6:48 restantes.","a":"Juste avant : sans mourir depuis 1:22, sur la dernière minute : +8 pour son équipe, +2 pour l’adversaire."},{"k":"M25-C03","r":3,"d":"8:04","f":"8:13","t":"Élimination.","x":"Score 45-17, 3:51 restantes.","a":"Juste avant : après 4 points marqués par son équipe en 30 s (contre 0)."},{"k":"M25-C04","r":4,"d":"7:46","f":"7:54","t":"Élimination.","x":"Score 43-17, 4:09 restantes.","a":"Juste avant : après 5 points marqués par son équipe en 30 s (contre 1)."},{"k":"M25-C05","r":5,"d":"8:23","f":"8:32","t":"Élimination.","x":"Score 46-19, 3:32 restantes.","a":"Juste avant : sans mourir depuis 3:00, sur la dernière minute : +7 pour son équipe, +3 pour l’adversaire."}]},{"k":"M24","date":"03/06/2026 22:32","carte":"Aquarius","mode":"Capture du drapeau","resultat":"Victoire","duree":"12:44","dureeMs":764900,"proposes":5,"cands":[{"k":"M24-C01","r":1,"d":"9:35","f":"9:43","t":"Élimination, médaille « Boxeur », avec le bouclier à zéro.","x":"Score 1-1, 2:20 restantes, fin de partie serrée.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M24-C02","r":2,"d":"8:07","f":"8:19","t":"Série de 2 éliminations en 3.2 s avec élimination du porteur du drapeau, 1 contre 2 à proximité, médaille « Interception », avec le bouclier à zéro.","x":"Score 1-0, 3:44 restantes.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M24-C03","r":3,"d":"11:51","f":"11:58","t":"Élimination du porteur du drapeau, médaille « Interception ».","x":"Score 1-1, 0:05 restantes, fin de partie serrée.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M24-C04","r":4,"d":"9:10","f":"9:18","t":"Élimination.","x":"Score 1-1, 2:45 restantes, fin de partie serrée.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M24-C05","r":5,"d":"0:54","f":"1:09","t":"Série de 2 éliminations en 5.7 s, dont une à 39 m.","x":"Score 0-0, 10:54 restantes.","a":"Juste avant : 14 s après sa dernière mort."}]},{"k":"M23","date":"03/06/2026 22:47","carte":"Domicile","mode":"Bases","resultat":"Victoire","duree":"5:36","dureeMs":336300,"proposes":5,"cands":[{"k":"M23-C01","r":1,"d":"4:47","f":"4:59","t":"Élimination à 53 m avec prise de zone.","x":"Score 191-50.","a":"Juste avant : après la perte de la zone A, après la perte de la zone C."},{"k":"M23-C02","r":2,"d":"1:11","f":"1:20","t":"Élimination à 30 m.","x":"Score 12-35.","a":"Juste avant : après la prise de la zone A, après la prise de la zone C."},{"k":"M23-C03","r":3,"d":"1:50","f":"1:58","t":"Élimination.","x":"Score 25-38.","a":"Juste avant : après la perte de la zone A, après la prise de la zone A."},{"k":"M23-C04","r":4,"d":"3:34","f":"3:46","t":"Élimination avec prise de zone.","x":"Score 127-43.","a":"Juste avant : après la perte de la zone A, après 31 points marqués par son équipe en 30 s (contre 0)."},{"k":"M23-C05","r":5,"d":"4:25","f":"4:32","t":"Élimination, médaille « Parfait ».","x":"Score 186-43.","a":"Juste avant : après la prise de la zone C, après 37 points marqués par son équipe en 30 s (contre 0)."}]},{"k":"M22","date":"03/06/2026 22:55","carte":"Dredge","mode":"Assassin par équipes","resultat":"Défaite","duree":"7:56","dureeMs":476900,"proposes":5,"cands":[{"k":"M22-C01","r":1,"d":"5:08","f":"5:24","t":"Série de 3 éliminations en 7.5 s, dont une à 48 m, avec le bouclier à zéro.","x":"Score 24-31, 6:39 restantes.","a":"Juste avant : sans mourir depuis 0:53, sur la dernière minute : +5 pour son équipe, +2 pour l’adversaire."},{"k":"M22-C02","r":2,"d":"5:39","f":"5:48","t":"Élimination à 53 m.","x":"Score 25-32, 6:15 restantes.","a":"Juste avant : sans mourir depuis 0:19, sur la dernière minute : +4 pour son équipe, +5 pour l’adversaire."},{"k":"M22-C03","r":3,"d":"3:20","f":"3:28","t":"Élimination.","x":"Score 14-19, 8:35 restantes.","a":"Juste avant : sans mourir depuis 0:59, sur la dernière minute : +3 pour son équipe, +5 pour l’adversaire."},{"k":"M22-C04","r":4,"d":"1:30","f":"1:37","t":"Élimination.","x":"Score 6-10, 10:25 restantes.","a":"Juste avant : après 4 points marqués par l’adversaire en 30 s (contre 1)."},{"k":"M22-C05","r":5,"d":"3:02","f":"3:10","t":"Élimination.","x":"Score 13-17, 8:53 restantes.","a":"Juste avant : sans mourir depuis 0:41, sur la dernière minute : +2 pour son équipe, +5 pour l’adversaire."}]},{"k":"M21","date":"03/06/2026 23:05","carte":"Detachment","mode":"Assassin","resultat":"Victoire","duree":"9:01","dureeMs":541900,"proposes":5,"cands":[{"k":"M21-C01","r":1,"d":"6:18","f":"6:26","t":"Élimination : le point qui donne l’avantage pour de bon.","x":"Score 34-33, 5:37 restantes.","a":"Juste avant : après 4 points marqués par son équipe en 30 s (contre 1)."},{"k":"M21-C02","r":2,"d":"3:57","f":"4:06","t":"Élimination à 33 m.","x":"Score 19-23, 7:57 restantes.","a":"Juste avant : sans mourir depuis 0:53, sur la dernière minute : +5 pour son équipe, +8 pour l’adversaire."},{"k":"M21-C03","r":3,"d":"1:11","f":"1:20","t":"Élimination à 31 m.","x":"Score 7-5, 10:43 restantes.","a":"Juste avant : sans mourir depuis 0:16, sur la dernière minute : +5 pour son équipe, +5 pour l’adversaire."},{"k":"M21-C04","r":4,"d":"5:35","f":"5:43","t":"Élimination.","x":"Score 28-31, 6:20 restantes.","a":"Juste avant : 1 s après sa dernière mort."},{"k":"M21-C05","r":5,"d":"5:55","f":"6:04","t":"Élimination.","x":"Score 31-33, 5:59 restantes.","a":"Juste avant : sans mourir depuis 0:22, sur la dernière minute : +6 pour son équipe, +6 pour l’adversaire."}]},{"k":"M20","date":"03/06/2026 23:15","carte":"Forbidden","mode":"Capture du drapeau","resultat":"Victoire","duree":"13:49","dureeMs":829300,"proposes":5,"cands":[{"k":"M20-C01","r":1,"d":"13:15","f":"13:22","t":"Capture de drapeau : un point qui donne l’avantage.","x":"Score 2-1, prolongation, fin de partie très serrée.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M20-C02","r":2,"d":"4:17","f":"4:24","t":"Élimination, médaille « Furet ».","x":"Score 1-0, 7:38 restantes.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M20-C03","r":3,"d":"0:54","f":"1:10","t":"Série de 2 éliminations en 7.5 s avec retour de drapeau.","x":"Score 0-0, 10:53 restantes.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M20-C04","r":4,"d":"9:12","f":"9:21","t":"Élimination.","x":"Score 1-0, 2:43 restantes, fin de partie serrée.","a":"Juste avant : sans mourir depuis 0:46."},{"k":"M20-C05","r":5,"d":"12:49","f":"13:01","t":"Série de 2 éliminations en 4.4 s.","x":"Score 1-1, prolongation.","a":"Juste avant : sans mourir depuis 0:30, sur la dernière minute : +0 pour son équipe, +1 pour l’adversaire."}]},{"k":"M19","date":"08/06/2026 21:27","carte":"Forbidden","mode":"Assassin, Super Fiesta","resultat":"Victoire","duree":"8:54","dureeMs":534000,"proposes":5,"cands":[{"k":"M19-C01","r":1,"d":"7:14","f":"7:22","t":"Élimination : un point qui donne l’avantage.","x":"Score 44-43, 4:41 restantes, fin de partie serrée.","a":"Juste avant : sans mourir depuis 2:09, sur la dernière minute : +7 pour son équipe, +4 pour l’adversaire."},{"k":"M19-C02","r":2,"d":"3:59","f":"4:07","t":"Élimination, médaille « Déstockage » : un point qui donne l’avantage.","x":"Score 25-24, 7:56 restantes.","a":"Juste avant : après 5 points marqués par son équipe en 30 s (contre 2)."},{"k":"M19-C03","r":3,"d":"6:26","f":"6:34","t":"Élimination, médaille « Élan brisé ».","x":"Score 38-40, 5:29 restantes.","a":"Juste avant : sans mourir depuis 1:21, sur la dernière minute : +4 pour son équipe, +5 pour l’adversaire."},{"k":"M19-C04","r":4,"d":"1:56","f":"2:04","t":"Élimination, médaille « Déstockage », avec le bouclier à zéro.","x":"Score 8-14, 9:59 restantes.","a":"Juste avant : sans mourir depuis 0:34, sur la dernière minute : +5 pour son équipe, +6 pour l’adversaire."},{"k":"M19-C05","r":5,"d":"7:46","f":"7:54","t":"Élimination.","x":"Score 47-49, 4:09 restantes, fin de partie très serrée.","a":"Juste avant : 14 s après sa dernière mort, après 6 points marqués par l’adversaire en 30 s (contre 2)."}]},{"k":"M18","date":"08/06/2026 21:39","carte":"Chasm","mode":"Assassin, Super Fiesta","resultat":"Victoire","duree":"11:04","dureeMs":664500,"proposes":5,"cands":[{"k":"M18-C01","r":1,"d":"4:54","f":"5:03","t":"Élimination à 61 m, médaille « Sniper ».","x":"Score 27-18, 7:00 restantes.","a":"Juste avant : après 5 points marqués par l’adversaire en 30 s (contre 2)."},{"k":"M18-C02","r":2,"d":"5:19","f":"5:28","t":"Élimination à 42 m, médaille « Tireur d'élite ».","x":"Score 30-20, 6:35 restantes.","a":"Juste avant : sans mourir depuis 0:40, sur la dernière minute : +5 pour son équipe, +7 pour l’adversaire."},{"k":"M18-C03","r":3,"d":"0:53","f":"1:01","t":"Élimination à 52 m, médaille « Sniper ».","x":"Score 5-4, 11:02 restantes.","a":"Juste avant : sans mourir depuis 0:30, sur la dernière minute : +4 pour son équipe, +4 pour l’adversaire."},{"k":"M18-C04","r":4,"d":"1:47","f":"1:55","t":"Élimination à 55 m, médaille « Sniper ».","x":"Score 10-6, 10:08 restantes.","a":"Juste avant : sans mourir depuis 1:25, sur la dernière minute : +5 pour son équipe, +3 pour l’adversaire."},{"k":"M18-C05","r":5,"d":"3:34","f":"3:42","t":"Élimination à 53 m.","x":"Score 19-11, 8:20 restantes.","a":"Juste avant : sans mourir depuis 1:07, sur la dernière minute : +4 pour son équipe, +3 pour l’adversaire."}]},{"k":"M17","date":"08/06/2026 21:52","carte":"Isolation","mode":"Capture du drapeau","resultat":"Victoire","duree":"11:12","dureeMs":672700,"proposes":5,"cands":[{"k":"M17-C01","r":1,"d":"4:56","f":"5:10","t":"Élimination avec capture de drapeau après un portage de 0.7 s, médaille « Collage ».","x":"Score 1-0, 6:53 restantes.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M17-C02","r":2,"d":"8:11","f":"8:19","t":"Élimination, médaille « Bombardier ».","x":"Score 2-0, 3:44 restantes.","a":"Juste avant : sans mourir depuis 0:32."},{"k":"M17-C03","r":3,"d":"0:40","f":"0:47","t":"Élimination du porteur du drapeau.","x":"Score 0-0, 11:16 restantes.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M17-C04","r":4,"d":"6:14","f":"6:23","t":"Élimination avec destruction d’un véhicule.","x":"Score 1-0, 5:40 restantes.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M17-C05","r":5,"d":"7:09","f":"7:20","t":"Élimination avec retour de drapeau.","x":"Score 2-0, 4:43 restantes.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."}]},{"k":"M16","date":"08/06/2026 22:09","carte":"Absolution","mode":"Capture du drapeau","resultat":"Victoire","duree":"12:50","dureeMs":770800,"proposes":5,"cands":[{"k":"M16-C01","r":1,"d":"12:10","f":"12:19","t":"Série de 2 éliminations en 2.3 s, avec le bouclier à zéro.","x":"Score 2-1, prolongation, fin de partie très serrée.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M16-C02","r":2,"d":"6:46","f":"6:54","t":"Élimination, avec le bouclier à zéro.","x":"Score 2-1, 5:09 restantes, fin de partie très serrée.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse, 1 s après sa dernière mort."},{"k":"M16-C03","r":3,"d":"8:13","f":"8:21","t":"Élimination, à l’arme « SPNKr à combustible ».","x":"Score 2-1, 3:42 restantes, fin de partie très serrée.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M16-C04","r":4,"d":"8:39","f":"8:48","t":"Élimination.","x":"Score 2-1, 3:15 restantes, fin de partie très serrée.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M16-C05","r":5,"d":"7:54","f":"8:03","t":"Élimination.","x":"Score 2-1, 4:00 restantes, fin de partie très serrée.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."}]},{"k":"M15","date":"08/06/2026 22:27","carte":"Opulence","mode":"Assassin","resultat":"Défaite","duree":"8:40","dureeMs":520300,"proposes":5,"cands":[{"k":"M15-C01","r":1,"d":"7:15","f":"7:30","t":"Série de 2 éliminations en 5.3 s, médaille « Parfait ».","x":"Score 36-46, 4:34 restantes.","a":"Juste avant : sans mourir depuis 0:29, sur la dernière minute : +8 pour son équipe, +4 pour l’adversaire."},{"k":"M15-C02","r":2,"d":"4:22","f":"4:30","t":"Élimination, médaille « Parfait », avec le bouclier à zéro.","x":"Score 19-27, 7:33 restantes.","a":"Juste avant : après 4 points marqués par l’adversaire en 30 s (contre 1)."},{"k":"M15-C03","r":3,"d":"7:29","f":"7:38","t":"Élimination.","x":"Score 37-46, 4:26 restantes.","a":"Juste avant : sans mourir depuis 0:42, sur la dernière minute : +10 pour son équipe, +3 pour l’adversaire."},{"k":"M15-C04","r":4,"d":"3:25","f":"3:33","t":"Élimination.","x":"Score 14-20, 8:29 restantes.","a":"Juste avant : sans mourir depuis 0:18, sur la dernière minute : +3 pour son équipe, +7 pour l’adversaire."},{"k":"M15-C05","r":5,"d":"3:37","f":"3:46","t":"Élimination.","x":"Score 16-22, 8:17 restantes.","a":"Juste avant : sans mourir depuis 0:31, sur la dernière minute : +5 pour son équipe, +8 pour l’adversaire."}]},{"k":"M14","date":"09/06/2026 20:19","carte":"Narrows","mode":"Assassin classique (fusil de combat)","resultat":"Victoire","duree":"8:46","dureeMs":526400,"proposes":5,"cands":[{"k":"M14-C01","r":1,"d":"6:46","f":"6:57","t":"Série de 2 éliminations en 2.8 s, dont une à 46 m, avec le bouclier à zéro.","x":"Score 38-41, 5:06 restantes.","a":"Juste avant : sans mourir depuis 1:40."},{"k":"M14-C02","r":2,"d":"2:42","f":"2:50","t":"Élimination à 54 m, médaille « Déstockage ».","x":"Score 13-18, 9:12 restantes.","a":"Juste avant : sans mourir depuis 0:20."},{"k":"M14-C03","r":3,"d":"3:35","f":"3:44","t":"Élimination.","x":"Score 17-25, 8:19 restantes.","a":"Juste avant : sans mourir depuis 0:17."},{"k":"M14-C04","r":4,"d":"1:37","f":"1:45","t":"Élimination à 32 m.","x":"Score 9-13, 10:18 restantes.","a":"Juste avant : sans mourir depuis 0:26."},{"k":"M14-C05","r":5,"d":"7:45","f":"7:53","t":"Élimination à 39 m.","x":"Score 46-42, 4:10 restantes.","a":"Juste avant : sans mourir depuis 2:39."}]},{"k":"M13","date":"09/06/2026 20:32","carte":"Cliffhanger","mode":"Assassin, Super Fiesta","resultat":"Victoire","duree":"7:06","dureeMs":426300,"proposes":5,"cands":[{"k":"M13-C01","r":1,"d":"2:38","f":"2:53","t":"Série de 2 éliminations en 5.7 s, dont une à 45 m.","x":"Score 25-11, 9:10 restantes.","a":"Juste avant : sans mourir depuis 2:37, sur la dernière minute : +9 pour son équipe, +5 pour l’adversaire."},{"k":"M13-C02","r":2,"d":"6:08","f":"6:22","t":"Série de 2 éliminations en 5.7 s, avec le bouclier à zéro.","x":"Score 45-37, 5:41 restantes.","a":"Juste avant : sans mourir depuis 0:35, sur la dernière minute : +6 pour son équipe, +6 pour l’adversaire."},{"k":"M13-C03","r":3,"d":"5:52","f":"6:02","t":"Élimination.","x":"Score 43-35, 6:02 restantes.","a":"Juste avant : sans mourir depuis 0:20, sur la dernière minute : +6 pour son équipe, +8 pour l’adversaire."},{"k":"M13-C04","r":4,"d":"3:18","f":"3:26","t":"Élimination.","x":"Score 29-18, 8:37 restantes.","a":"Juste avant : 1 s après sa dernière mort, après 7 points marqués par l’adversaire en 30 s (contre 3)."},{"k":"M13-C05","r":5,"d":"5:28","f":"5:37","t":"Élimination.","x":"Score 40-32, 6:26 restantes.","a":"Juste avant : sans mourir depuis 0:27, sur la dernière minute : +4 pour son équipe, +7 pour l’adversaire."}]},{"k":"M12","date":"09/06/2026 20:42","carte":"Bazaar","mode":"Assassin, Super Fiesta","resultat":"Victoire","duree":"6:45","dureeMs":405400,"proposes":5,"cands":[{"k":"M12-C01","r":1,"d":"0:33","f":"0:41","t":"Élimination, médaille « Élan brisé ».","x":"Score 4-2, 11:22 restantes.","a":"Juste avant : sans mourir depuis le début du match, sur la dernière minute : +3 pour son équipe, +2 pour l’adversaire."},{"k":"M12-C02","r":2,"d":"6:00","f":"6:08","t":"Élimination, médaille « Parfait », avec le bouclier à zéro.","x":"Score 46-36, 5:55 restantes.","a":"Juste avant : après 6 points marqués par son équipe en 30 s (contre 1)."},{"k":"M12-C03","r":3,"d":"3:18","f":"3:30","t":"Série de 2 éliminations en 2.1 s.","x":"Score 22-23, 8:34 restantes.","a":"Juste avant : sans mourir depuis 0:18, sur la dernière minute : +7 pour son équipe, +5 pour l’adversaire."},{"k":"M12-C04","r":4,"d":"2:42","f":"2:51","t":"Élimination, à l’arme « Ravageur ».","x":"Score 17-20, 9:12 restantes.","a":"Juste avant : sans mourir depuis 0:17, sur la dernière minute : +5 pour son équipe, +10 pour l’adversaire."},{"k":"M12-C05","r":5,"d":"1:35","f":"1:43","t":"Élimination.","x":"Score 10-10, 10:19 restantes.","a":"Juste avant : après 7 points marqués par l’adversaire en 30 s (contre 1)."}]},{"k":"M11","date":"09/06/2026 20:52","carte":"Illusion","mode":"Assassin, Super Fiesta","resultat":"Victoire","duree":"8:08","dureeMs":488600,"proposes":5,"cands":[{"k":"M11-C01","r":1,"d":"7:13","f":"7:24","t":"Série de 2 éliminations en 2 s, médaille « Marqueur ».","x":"Score 45-40, 4:40 restantes, fin de partie serrée.","a":"Juste avant : après 3 points marqués par son équipe en 30 s (contre 0)."},{"k":"M11-C02","r":2,"d":"1:24","f":"1:31","t":"Élimination à 100 m, médaille « Sniper snipé ».","x":"Score 8-6, 10:31 restantes.","a":"Juste avant : sans mourir depuis 1:14, sur la dernière minute : +5 pour son équipe, +3 pour l’adversaire."},{"k":"M11-C03","r":3,"d":"6:30","f":"6:39","t":"Élimination, 1 contre 3 à proximité.","x":"Score 39-37, 5:25 restantes.","a":"Juste avant : après 6 points marqués par l’adversaire en 30 s (contre 3)."},{"k":"M11-C04","r":4,"d":"5:06","f":"5:15","t":"Élimination, 2 contre 2 à proximité, à l’arme « Ravageur ».","x":"Score 30-25, 6:48 restantes.","a":"Juste avant : sans mourir depuis 0:25, sur la dernière minute : +8 pour son équipe, +6 pour l’adversaire."},{"k":"M11-C05","r":5,"d":"0:28","f":"0:35","t":"Élimination, médailles « Sniper », « Ange gardien ».","x":"Score 3-3, 11:27 restantes.","a":"Juste avant : sans mourir depuis 0:18, sur la dernière minute : +2 pour son équipe, +3 pour l’adversaire."}]},{"k":"M10","date":"09/06/2026 21:02","carte":"Cliffhanger","mode":"Assassin, Super Fiesta","resultat":"Défaite","duree":"7:46","dureeMs":466700,"proposes":5,"cands":[{"k":"M10-C01","r":1,"d":"2:55","f":"3:09","t":"Série de 2 éliminations en 5.3 s, médaille « Déstockage ».","x":"Score 11-22, 8:54 restantes.","a":"Juste avant : sans mourir depuis 0:22, sur la dernière minute : +5 pour son équipe, +5 pour l’adversaire."},{"k":"M10-C02","r":2,"d":"4:22","f":"4:31","t":"Élimination, médaille « Déstockage », à l’arme « Crémateur ».","x":"Score 19-30, 7:32 restantes.","a":"Juste avant : sans mourir depuis 0:17, sur la dernière minute : +7 pour son équipe, +7 pour l’adversaire."},{"k":"M10-C03","r":3,"d":"4:52","f":"5:01","t":"Élimination.","x":"Score 23-35, 7:02 restantes.","a":"Juste avant : sans mourir depuis 0:16, sur la dernière minute : +6 pour son équipe, +8 pour l’adversaire."},{"k":"M10-C04","r":4,"d":"6:19","f":"6:28","t":"Élimination.","x":"Score 35-41, 5:35 restantes.","a":"Juste avant : sans mourir depuis 0:47, sur la dernière minute : +7 pour son équipe, +5 pour l’adversaire."},{"k":"M10-C05","r":5,"d":"5:27","f":"5:35","t":"Élimination.","x":"Score 28-37, 6:28 restantes.","a":"Juste avant : sans mourir depuis 0:50, sur la dernière minute : +8 pour son équipe, +6 pour l’adversaire."}]},{"k":"M09","date":"09/06/2026 21:14","carte":"Isolation","mode":"Assassin","resultat":"Défaite","duree":"9:47","dureeMs":587800,"proposes":5,"cands":[{"k":"M09-C01","r":1,"d":"8:18","f":"8:27","t":"Élimination.","x":"Score 43-46, 3:36 restantes, fin de partie très serrée.","a":"Juste avant : sans mourir depuis 0:30, sur la dernière minute : +5 pour son équipe, +6 pour l’adversaire."},{"k":"M09-C02","r":2,"d":"5:29","f":"5:42","t":"Série de 2 éliminations en 3.5 s.","x":"Score 26-32, 6:21 restantes.","a":"Juste avant : sans mourir depuis 1:20, sur la dernière minute : +6 pour son équipe, +4 pour l’adversaire."},{"k":"M09-C03","r":3,"d":"9:13","f":"9:20","t":"Élimination.","x":"Score 48-50, 2:43 restantes, fin de partie très serrée.","a":"Juste avant : 1 s après sa dernière mort."},{"k":"M09-C04","r":4,"d":"5:42","f":"5:56","t":"Série de 2 éliminations en 5.1 s.","x":"Score 28-33, 6:07 restantes.","a":"Juste avant : sans mourir depuis 1:33, sur la dernière minute : +7 pour son équipe, +5 pour l’adversaire."},{"k":"M09-C05","r":5,"d":"6:47","f":"6:55","t":"Élimination.","x":"Score 33-38, 5:08 restantes.","a":"Juste avant : sans mourir depuis 0:58, sur la dernière minute : +5 pour son équipe, +5 pour l’adversaire."}]},{"k":"M08","date":"09/06/2026 21:26","carte":"Salvation","mode":"Assassin par équipes","resultat":"Victoire","duree":"8:44","dureeMs":524900,"proposes":5,"cands":[{"k":"M08-C01","r":1,"d":"4:56","f":"5:04","t":"Élimination à 76 m.","x":"Score 29-14, 6:58 restantes.","a":"Juste avant : sans mourir depuis 0:30, sur la dernière minute : +3 pour son équipe, +4 pour l’adversaire."},{"k":"M08-C02","r":2,"d":"0:20","f":"0:28","t":"Élimination, médaille « Parfait », avec le bouclier à zéro.","x":"Score 3-1, 11:34 restantes.","a":"Juste avant : sans mourir depuis le début du match, sur la dernière minute : +2 pour son équipe, +1 pour l’adversaire."},{"k":"M08-C03","r":3,"d":"6:04","f":"6:13","t":"Élimination, médaille « Rodage ».","x":"Score 35-19, 5:51 restantes.","a":"Juste avant : 1 s après sa dernière mort."},{"k":"M08-C04","r":4,"d":"7:01","f":"7:10","t":"Élimination.","x":"Score 41-23, 4:53 restantes.","a":"Juste avant : sans mourir depuis 0:23, sur la dernière minute : +6 pour son équipe, +5 pour l’adversaire."},{"k":"M08-C05","r":5,"d":"2:43","f":"2:52","t":"Élimination.","x":"Score 16-6, 9:11 restantes.","a":"Juste avant : sans mourir depuis 2:21, sur la dernière minute : +6 pour son équipe, +3 pour l’adversaire."}]},{"k":"M07","date":"09/06/2026 21:35","carte":"Salvation","mode":"Assassin","resultat":"Victoire","duree":"10:32","dureeMs":632700,"proposes":5,"cands":[{"k":"M07-C01","r":1,"d":"8:04","f":"8:13","t":"Élimination, 1 contre 2 à proximité, avec le bouclier à zéro.","x":"Score 42-25, 3:50 restantes.","a":"Juste avant : 1 s après sa dernière mort."},{"k":"M07-C02","r":2,"d":"7:27","f":"7:37","t":"Série de 2 éliminations en 1.8 s.","x":"Score 40-22, 4:26 restantes.","a":"Juste avant : sans mourir depuis 0:52, sur la dernière minute : +5 pour son équipe, +2 pour l’adversaire."},{"k":"M07-C03","r":3,"d":"9:05","f":"9:14","t":"Élimination, médaille « Chargeur vide ».","x":"Score 47-32, 2:50 restantes.","a":"Juste avant : après 6 points marqués par l’adversaire en 30 s (contre 2)."},{"k":"M07-C04","r":4,"d":"6:48","f":"6:57","t":"Élimination à 34 m.","x":"Score 36-22, 5:06 restantes.","a":"Juste avant : 14 s après sa dernière mort."},{"k":"M07-C05","r":5,"d":"6:35","f":"6:43","t":"Élimination.","x":"Score 35-21, 5:20 restantes.","a":"Juste avant : 1 s après sa dernière mort."}]},{"k":"M06","date":"09/06/2026 21:48","carte":"Critical Dewpoint","mode":"Assassin par équipes","resultat":"Défaite","duree":"8:24","dureeMs":504400,"proposes":5,"cands":[{"k":"M06-C01","r":1,"d":"2:34","f":"2:42","t":"Élimination à 85 m.","x":"Score 18-15, 9:21 restantes.","a":"Juste avant : après 5 points marqués par l’adversaire en 30 s (contre 2)."},{"k":"M06-C02","r":2,"d":"1:05","f":"1:14","t":"Élimination à 30 m, médaille « Décisionnaire ».","x":"Score 8-5, 10:49 restantes.","a":"Juste avant : sans mourir depuis 0:22, sur la dernière minute : +7 pour son équipe, +5 pour l’adversaire."},{"k":"M06-C03","r":3,"d":"3:23","f":"3:32","t":"Élimination à 42 m, médaille « Tireur d'élite ».","x":"Score 21-22, 8:31 restantes.","a":"Juste avant : après 5 points marqués par l’adversaire en 30 s (contre 1)."},{"k":"M06-C04","r":4,"d":"2:08","f":"2:17","t":"Élimination.","x":"Score 16-11, 9:46 restantes.","a":"Juste avant : sans mourir depuis 0:29, sur la dernière minute : +6 pour son équipe, +5 pour l’adversaire."},{"k":"M06-C05","r":5,"d":"0:35","f":"0:43","t":"Élimination.","x":"Score 3-1, 11:20 restantes.","a":"Juste avant : sans mourir depuis le début du match, sur la dernière minute : +2 pour son équipe, +1 pour l’adversaire."}]},{"k":"M05","date":"09/06/2026 22:00","carte":"Dynasty","mode":"Capture du drapeau","resultat":"Victoire","duree":"7:42","dureeMs":462200,"proposes":5,"cands":[{"k":"M05-C01","r":1,"d":"4:05","f":"4:18","t":"Élimination avec retour de drapeau, médaille « Chargeur vide ».","x":"Score 2-1, 7:45 restantes, fin de partie très serrée.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M05-C02","r":2,"d":"2:16","f":"2:26","t":"Élimination du porteur du drapeau.","x":"Score 1-0, 9:37 restantes.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M05-C03","r":3,"d":"6:42","f":"6:50","t":"Retour de drapeau.","x":"Score 2-1, 5:13 restantes, fin de partie très serrée.","a":"Juste avant : sans mourir depuis 0:28."},{"k":"M05-C04","r":4,"d":"6:12","f":"6:20","t":"Élimination.","x":"Score 2-1, 5:43 restantes, fin de partie très serrée.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M05-C05","r":5,"d":"5:52","f":"5:59","t":"Élimination.","x":"Score 2-1, 6:03 restantes, fin de partie très serrée.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."}]},{"k":"M04","date":"09/06/2026 22:09","carte":"Recharge","mode":"Bases","resultat":"Défaite","duree":"12:56","dureeMs":776000,"proposes":5,"cands":[{"k":"M04-C01","r":1,"d":"11:36","f":"11:50","t":"Élimination avec prise de zone.","x":"Score 192-174, fin de partie serrée.","a":"Juste avant : après la perte de la zone A, après la prise de la zone B."},{"k":"M04-C02","r":2,"d":"2:06","f":"2:17","t":"Série de 2 éliminations en 2.5 s, médaille « Furet ».","x":"Score 39-18.","a":"Juste avant : après la prise de la zone A, après la perte de la zone B."},{"k":"M04-C03","r":3,"d":"5:33","f":"5:41","t":"Élimination, médailles « Boxeur », « Sur le fil », avec le bouclier à zéro.","x":"Score 55-80.","a":"Juste avant : après la prise de la zone A, après la perte de la zone B."},{"k":"M04-C04","r":4,"d":"9:42","f":"9:51","t":"Élimination, 1 contre 2 à proximité.","x":"Score 159-144.","a":"Juste avant : après la prise de la zone A."},{"k":"M04-C05","r":5,"d":"10:51","f":"11:04","t":"Élimination avec prise de zone.","x":"Score 172-167, fin de partie serrée.","a":"Juste avant : après la prise de la zone A, après la perte de la zone C."}]},{"k":"M03","date":"09/06/2026 22:23","carte":"Bazaar","mode":"Capture du drapeau","resultat":"Victoire","duree":"13:19","dureeMs":799300,"proposes":5,"cands":[{"k":"M03-C01","r":1,"d":"12:37","f":"12:46","t":"Élimination du porteur du drapeau, médaille « Interception », avec le bouclier à zéro.","x":"Score 1-1, prolongation, fin de partie serrée.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M03-C02","r":2,"d":"12:18","f":"12:27","t":"Élimination, médaille « Boxeur », avec le bouclier à zéro.","x":"Score 1-1, prolongation, fin de partie serrée.","a":"Juste avant : alors que son équipe vient de prendre le drapeau adverse."},{"k":"M03-C03","r":3,"d":"4:03","f":"4:11","t":"Élimination du porteur du drapeau.","x":"Score 1-0, 7:52 restantes.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M03-C04","r":4,"d":"0:58","f":"1:11","t":"Élimination avec retour de drapeau.","x":"Score 0-0, 10:51 restantes.","a":"Juste avant : alors que le drapeau de son équipe vient d’être pris."},{"k":"M03-C05","r":5,"d":"7:36","f":"7:46","t":"Série de 2 éliminations en 2.1 s.","x":"Score 1-1, 4:17 restantes.","a":"Juste avant : sans mourir depuis 0:55."}]},{"k":"M02","date":"10/06/2026 21:24","carte":"Isolation","mode":"Assassin par équipes","resultat":"Défaite","duree":"9:34","dureeMs":574800,"proposes":5,"cands":[{"k":"M02-C01","r":1,"d":"0:58","f":"1:06","t":"Élimination à 36 m, médaille « Décisionnaire ».","x":"Score 2-2, 10:57 restantes.","a":"Juste avant : sans mourir depuis le début du match, sur la dernière minute : +1 pour son équipe, +2 pour l’adversaire."},{"k":"M02-C02","r":2,"d":"6:14","f":"6:22","t":"Élimination, 1 contre 2 à proximité.","x":"Score 31-34, 5:41 restantes.","a":"Juste avant : sans mourir depuis 0:30, sur la dernière minute : +3 pour son équipe, +8 pour l’adversaire."},{"k":"M02-C03","r":3,"d":"1:38","f":"1:47","t":"Élimination.","x":"Score 8-6, 10:16 restantes.","a":"Juste avant : sans mourir depuis le début du match, sur la dernière minute : +6 pour son équipe, +5 pour l’adversaire."},{"k":"M02-C04","r":4,"d":"4:34","f":"4:43","t":"Élimination.","x":"Score 24-22, 7:20 restantes.","a":"Juste avant : 1 s après sa dernière mort, après 5 points marqués par l’adversaire en 30 s (contre 2)."},{"k":"M02-C05","r":5,"d":"2:05","f":"2:14","t":"Élimination.","x":"Score 11-9, 9:49 restantes.","a":"Juste avant : 15 s après sa dernière mort."}]},{"k":"M01","date":"10/06/2026 21:34","carte":"Kiken'na","mode":"Assassin par équipes","resultat":"Défaite","duree":"9:06","dureeMs":546100,"proposes":5,"cands":[{"k":"M01-C01","r":1,"d":"7:45","f":"7:59","t":"Série de 2 éliminations en 5.5 s.","x":"Score 44-45, 4:04 restantes, fin de partie serrée.","a":"Juste avant : sans mourir depuis 1:54, sur la dernière minute : +7 pour son équipe, +5 pour l’adversaire."},{"k":"M01-C02","r":2,"d":"7:20","f":"7:30","t":"Élimination, médaille « Tireur d'élite ».","x":"Score 40-43, 4:34 restantes, fin de partie serrée.","a":"Juste avant : sans mourir depuis 1:30, sur la dernière minute : +7 pour son équipe, +6 pour l’adversaire."},{"k":"M01-C03","r":3,"d":"6:55","f":"7:04","t":"Élimination à 31 m, avec le bouclier à zéro.","x":"Score 36-41, 4:59 restantes.","a":"Juste avant : sans mourir depuis 1:04, sur la dernière minute : +5 pour son équipe, +5 pour l’adversaire."},{"k":"M01-C04","r":4,"d":"2:09","f":"2:19","t":"Élimination.","x":"Score 10-14, 9:45 restantes.","a":"Juste avant : après 4 points marqués par l’adversaire en 30 s (contre 1)."},{"k":"M01-C05","r":5,"d":"5:18","f":"5:26","t":"Élimination.","x":"Score 28-33, 6:37 restantes.","a":"Juste avant : 1 s après sa dernière mort."}]}]}</script>
+<script>
+"use strict";
+(function () {
+  var DONNEES = JSON.parse(document.getElementById("donnees").textContent);
+  var MATCHS = DONNEES.matchs;
+  var NB_CHOIX = DONNEES.nbChoix;
+  var VOTES_OK = { bon: "bon", moyen: "moyen", nul: "nul" };
+  var PAR_CLE = {};
+  MATCHS.forEach(function (m) { PAR_CLE[m.k] = m; });
+
+  var db = null;
+  var selection = new Set();
+  var votes = new Map();   // cle de candidat -> { vote, note }
+  var oublis = new Map();  // id -> { match, instant, ms, note }
+  var lignes = new Map();  // cle de candidat -> { boutons, note, ligne }
+  var listesOublis = {};   // cle de match -> <ul>
+  var signatureEtape2 = "";
+
+  var elMatchs = document.getElementById("matchs");
+  var elEtape2 = document.getElementById("etape2");
+  var elVide2 = document.getElementById("vide2");
+  var elNMatchs = document.getElementById("n-matchs");
+  var elNVotes = document.getElementById("n-votes");
+  var elNOublis = document.getElementById("n-oublis");
+  var elEnreg = document.getElementById("enreg");
+  var elAvis = document.getElementById("avis");
+
+  function h(tag, attrs, enfants) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "texte") e.textContent = attrs[k];
+      else if (k === "classe") e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    });
+    (enfants || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function texte(s) { return document.createTextNode(s); }
+  function chaine(v) { return typeof v === "string" ? v : ""; }
+  function pluriel(n, un, plusieurs) { return n + " " + (n > 1 ? plusieurs : un); }
+
+  function avis(msg) {
+    if (msg) { elAvis.textContent = msg; elAvis.hidden = false; } else { elAvis.textContent = ""; elAvis.hidden = true; }
+  }
+
+  // ---------- enregistrement : une écriture par changement, jamais au chargement ----------
+  var chaines = new Map();
+  var enAttente = 0;
+  function dire(s, erreur) {
+    elEnreg.textContent = s;
+    elEnreg.className = erreur ? "erreur" : "muet";
+  }
+  function messageErreur(e) {
+    var code = e && e.code ? e.code : "";
+    if (code === "quota_exceeded") return "Enregistrement refusé : la base est pleine.";
+    if (code === "invalid_argument") return "Enregistrement refusé : vous n'avez peut-être pas le droit d'écrire ici.";
+    if (code === "revoked") return "Enregistrement interrompu : l'accès a été retiré.";
+    return "Enregistrement impossible, réessayez" + (code ? " (" + code + ")" : "") + ".";
+  }
+  function tenter(f) {
+    return f().catch(function (e) {
+      if (e && e.code === "unavailable") {
+        return new Promise(function (ok) { setTimeout(ok, 300 + Math.random() * 700); }).then(f);
+      }
+      throw e;
+    });
+  }
+  function ecrire(chemin, action) {
+    if (!db) return;
+    enAttente++;
+    dire("Enregistrement…", false);
+    var avant = chaines.get(chemin) || Promise.resolve();
+    var p = avant.then(function () { return tenter(function () { return action(db.doc(chemin)); }); })
+      .then(function () { enAttente--; if (enAttente === 0) dire("Enregistré", false); },
+            function (e) { enAttente--; dire(messageErreur(e), true); });
+    chaines.set(chemin, p);
+  }
+
+  // ---------- étape 1 ----------
+  var cases = {};
+  var lignesMatchs = {};
+  function construireEtape1() {
+    MATCHS.forEach(function (m) {
+      var cb = h("input", { type: "checkbox", "aria-label": "Choisir le match " + m.k });
+      cb.addEventListener("change", function () { basculerMatch(m.k, cb.checked); });
+      cases[m.k] = cb;
+      var nb = String(m.proposes);
+      var tr = h("tr", null, [
+        h("td", null, [h("label", { classe: "case" }, [cb, texte(m.k)])]),
+        h("td", { texte: m.date }),
+        h("td", { texte: m.carte }),
+        h("td", { classe: "cache", texte: m.mode }),
+        h("td", { texte: m.resultat }),
+        h("td", { classe: "num", texte: m.duree }),
+        h("td", { classe: "num", texte: nb })
+      ]);
+      lignesMatchs[m.k] = tr;
+      elMatchs.appendChild(tr);
+    });
+  }
+  function rafraichirEtape1() {
+    var plein = selection.size >= NB_CHOIX;
+    MATCHS.forEach(function (m) {
+      var on = selection.has(m.k);
+      cases[m.k].checked = on;
+      cases[m.k].disabled = plein && !on;
+      lignesMatchs[m.k].className = on ? "choisi" : "";
+    });
+    var n = selection.size;
+    elNMatchs.textContent = pluriel(n, "match choisi", "matchs choisis") + " sur " + NB_CHOIX +
+      (n === NB_CHOIX ? " (sélection complète)" : "");
+  }
+  function basculerMatch(cle, on) {
+    if (on && selection.size >= NB_CHOIX) { rafraichirEtape1(); return; }
+    if (on) selection.add(cle); else selection.delete(cle);
+    rafraichirEtape1();
+    reconstruireEtape2();
+    ecrire("selection/choix", function (ref) {
+      return ref.set({ matchs: Array.from(selection).sort(), n: selection.size, maj: new Date().toISOString() });
+    });
+  }
+
+  // ---------- étape 2 ----------
+  function enregistrerVote(c, mk, vote, note) {
+    var chemin = "votes/" + c.k;
+    if (!vote && !note) {
+      votes.delete(c.k);
+      ecrire(chemin, function (ref) { return ref.delete(); });
+    } else {
+      votes.set(c.k, { vote: vote, note: note });
+      ecrire(chemin, function (ref) { return ref.set({ match: mk, candidat: c.k, vote: vote, note: note }); });
+    }
+    rafraichirVotes();
+  }
+  function construireCandidat(m, c) {
+    var boutons = {};
+    var zone = h("div", { classe: "votes", role: "group", "aria-label": "Vote pour le moment de " + c.d });
+    ["bon", "moyen", "nul"].forEach(function (v) {
+      var b = h("button", { type: "button", "data-v": v, "aria-pressed": "false", texte: v });
+      b.addEventListener("click", function () {
+        var cur = votes.get(c.k) || { vote: "", note: "" };
+        enregistrerVote(c, m.k, cur.vote === v ? "" : v, cur.note);
+      });
+      boutons[v] = b;
+      zone.appendChild(b);
+    });
+    var note = h("input", { type: "text", maxlength: "200", placeholder: "Remarque (facultatif)", "aria-label": "Remarque sur le moment de " + c.d });
+    note.addEventListener("change", function () {
+      var cur = votes.get(c.k) || { vote: "", note: "" };
+      enregistrerVote(c, m.k, cur.vote, note.value.trim());
+    });
+    var desc = h("div", null, [
+      h("div", { classe: "quoi", texte: c.t }),
+      h("div", { classe: "ctx", texte: c.x }),
+      c.a ? h("div", { classe: "ctx", texte: c.a }) : null,
+      h("div", { classe: "signaux", texte: "Chrono " + c.d + " à " + c.f })
+    ]);
+    var ligne = h("div", { classe: "cand" }, [
+      h("div", null, [h("span", { classe: "rang", texte: "n° " + c.r }), h("span", { classe: "instant", texte: c.d })]),
+      desc, zone,
+      h("div", { classe: "note" }, [note])
+    ]);
+    lignes.set(c.k, { boutons: boutons, note: note, ligne: ligne });
+    return ligne;
+  }
+  function construireOublis(m) {
+    var bloc = h("div", { classe: "oublis" });
+    bloc.appendChild(h("strong", { texte: "Ajouter un moment oublié" }));
+    bloc.appendChild(h("span", { classe: "muet petit", texte: " (facultatif : seulement si un moment marquant manque à la liste)" }));
+    var liste = h("ul");
+    listesOublis[m.k] = liste;
+    bloc.appendChild(liste);
+    var instant = h("input", { type: "text", classe: "instant-saisie", placeholder: "m:ss", inputmode: "numeric", maxlength: "6", "aria-label": "Instant du moment oublié (m:ss)" });
+    var note = h("input", { type: "text", classe: "note-saisie", maxlength: "200", placeholder: "Courte description", "aria-label": "Description du moment oublié" });
+    var bouton = h("button", { type: "submit", texte: "Ajouter" });
+    var err = h("div", { classe: "erreur petit" });
+    var form = h("form", null, [instant, note, bouton]);
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      err.textContent = "";
+      var mm = /^(\d{1,3}):([0-5]\d)$/.exec(instant.value.trim());
+      if (!mm) { err.textContent = "Instant attendu au format m:ss, par exemple 7:20."; return; }
+      var ms = (parseInt(mm[1], 10) * 60 + parseInt(mm[2], 10)) * 1000;
+      if (ms > m.dureeMs + 5000) { err.textContent = "Cet instant dépasse la durée du match (" + m.duree + ")."; return; }
+      var id = m.k + "-O" + Date.now().toString(36);
+      var doc = { match: m.k, instant: mm[1] + ":" + mm[2], ms: ms, note: note.value.trim() };
+      oublis.set(id, doc);
+      ecrire("oublis/" + id, function (ref) { return ref.set(doc); });
+      instant.value = ""; note.value = "";
+      rafraichirOublis();
+    });
+    bloc.appendChild(form);
+    bloc.appendChild(err);
+    return bloc;
+  }
+  function reconstruireEtape2() {
+    var cles = MATCHS.filter(function (m) { return selection.has(m.k); }).map(function (m) { return m.k; });
+    var sig = cles.join(",");
+    if (sig === signatureEtape2) { return; }
+    signatureEtape2 = sig;
+    elEtape2.textContent = "";
+    lignes.clear();
+    listesOublis = {};
+    elVide2.hidden = cles.length > 0;
+    cles.forEach(function (k) {
+      var m = PAR_CLE[k];
+      var tete = h("header", null, [
+        h("h3", { texte: m.k + " : " + m.carte + ", " + m.mode }),
+        h("div", { classe: "muet petit", texte: m.date + " · " + m.resultat + " · durée " + m.duree +
+          " · " + pluriel(m.proposes, "moment proposé", "moments proposés") })
+      ]);
+      var sec = h("section", { classe: "section", "aria-label": "Match " + m.k }, [tete]);
+      m.cands.forEach(function (c) { sec.appendChild(construireCandidat(m, c)); });
+      sec.appendChild(construireOublis(m));
+      elEtape2.appendChild(sec);
+    });
+    rafraichirVotes();
+    rafraichirOublis();
+  }
+  function rafraichirVotes() {
+    var faits = 0, total = 0;
+    MATCHS.forEach(function (m) {
+      if (!selection.has(m.k)) return;
+      total += m.cands.length;
+      m.cands.forEach(function (c) {
+        var cur = votes.get(c.k);
+        if (cur && VOTES_OK[cur.vote]) faits++;
+        var l = lignes.get(c.k);
+        if (!l) return;
+        Object.keys(l.boutons).forEach(function (v) {
+          l.boutons[v].setAttribute("aria-pressed", cur && cur.vote === v ? "true" : "false");
+        });
+        l.ligne.className = "cand" + (cur && VOTES_OK[cur.vote] ? " vote" : "");
+        var attendu = cur ? cur.note : "";
+        if (document.activeElement !== l.note && l.note.value !== attendu) l.note.value = attendu;
+      });
+    });
+    elNVotes.textContent = pluriel(faits, "vote", "votes") + " sur " + total;
+  }
+  function rafraichirOublis() {
+    var n = 0;
+    Object.keys(listesOublis).forEach(function (k) {
+      var ul = listesOublis[k];
+      ul.textContent = "";
+      var items = [];
+      oublis.forEach(function (o, id) { if (o.match === k) items.push({ id: id, o: o }); });
+      items.sort(function (a, b) { return a.o.ms - b.o.ms; });
+      items.forEach(function (it) {
+        n++;
+        var b = h("button", { type: "button", texte: "Retirer", "aria-label": "Retirer le moment ajouté à " + it.o.instant });
+        b.addEventListener("click", function () {
+          oublis.delete(it.id);
+          ecrire("oublis/" + it.id, function (ref) { return ref.delete(); });
+          rafraichirOublis();
+        });
+        ul.appendChild(h("li", null, [
+          h("span", { classe: "instant", texte: it.o.instant }),
+          h("span", { texte: it.o.note || "(sans description)" }),
+          b
+        ]));
+      });
+    });
+    elNOublis.textContent = n ? pluriel(n, "moment ajouté", "moments ajoutés") : "";
+  }
+
+  // ---------- base partagée ----------
+  var attente = 0, minuteur = null;
+  function finirAttente() {
+    attente--;
+    if (attente <= 0) { clearTimeout(minuteur); avis(""); }
+  }
+  function ecouter(source, recu) {
+    var premier = true;
+    return source.onSnapshot(function (snap) {
+      recu(snap);
+      if (premier && snap.metadata && snap.metadata.fromCache === false) { premier = false; finirAttente(); }
+    }, function (e) {
+      if (premier) { premier = false; finirAttente(); }
+      dire(messageErreur(e), true);
+    });
+  }
+  function branchee(base) {
+    db = base;
+    attente = 3;
+    minuteur = setTimeout(function () {
+      avis("Les votes enregistrés ne répondent pas encore : ce qui s'affiche peut être incomplet ou ancien. Vos nouveaux clics restent pris en compte.");
+    }, 10000);
+    ecouter(db.doc("selection/choix"), function (snap) {
+      if (!snap.exists) return;
+      var d = snap.data() || {};
+      var cles = Array.isArray(d.matchs) ? d.matchs : [];
+      selection = new Set(cles.filter(function (k) { return typeof k === "string" && PAR_CLE[k]; }).slice(0, NB_CHOIX));
+      rafraichirEtape1();
+      reconstruireEtape2();
+      rafraichirVotes();
+    });
+    ecouter(db.collection("votes"), function (snap) {
+      var nouveaux = new Map();
+      snap.docs.forEach(function (doc) {
+        var d = doc.data() || {};
+        var v = VOTES_OK[chaine(d.vote)] || "";
+        nouveaux.set(doc.id, { vote: v, note: chaine(d.note) });
+      });
+      votes = nouveaux;
+      rafraichirVotes();
+    });
+    ecouter(db.collection("oublis"), function (snap) {
+      var nouveaux = new Map();
+      snap.docs.forEach(function (doc) {
+        var d = doc.data() || {};
+        var mk = chaine(d.match);
+        var ms = typeof d.ms === "number" ? d.ms : 0;
+        if (PAR_CLE[mk]) nouveaux.set(doc.id, { match: mk, instant: chaine(d.instant), ms: ms, note: chaine(d.note) });
+      });
+      oublis = nouveaux;
+      rafraichirOublis();
+    });
+  }
+
+  construireEtape1();
+  rafraichirEtape1();
+  reconstruireEtape2();
+  rafraichirVotes();
+
+  var cap = null;
+  try { cap = window.claude && typeof window.claude.use === "function" ? window.claude.use("db") : null; } catch (e) { cap = null; }
+  Promise.resolve(cap).then(function (base) {
+    if (base) { branchee(base); }
+    else { dire("Enregistrement indisponible", true); avis("Enregistrement indisponible : la page reste utilisable, mais vos choix ne seront pas conservés."); }
+  }, function () {
+    dire("Enregistrement indisponible", true);
+    avis("Enregistrement indisponible : la page reste utilisable, mais vos choix ne seront pas conservés.");
+  });
+})();
+</script>
+</body>
+</html>

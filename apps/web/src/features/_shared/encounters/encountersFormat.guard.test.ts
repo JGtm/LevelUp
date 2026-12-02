@@ -38,25 +38,35 @@ function walk(dir: string, out: string[]): string[] {
   return out
 }
 
-/** Déclarations trouvées, dans le module (`scanModule`) ou hors de lui : `fichier|motif`. */
-function findDeclarations(scanModule: boolean): string[] {
-  const found = new Set<string>()
+/**
+ * Déclarations trouvées, dans le module ou hors de lui (`fichier|motif`). Le balayage de src/ se fait
+ * UNE fois pour les deux tests (il y avait deux balayages complets, un par test) : il lit tous les
+ * fichiers, ce qui dépassait le délai par défaut de vitest quand la machine est chargée (suites en
+ * parallèle). Fait à la collecte du fichier, il n'entre plus dans le délai d'un test. Un fichier qui ne
+ * contient pas « function format » ne peut porter aucune des quatre déclarations : il n'est pas passé
+ * aux expressions régulières.
+ */
+function scanDeclarations(): { inModule: string[]; outside: string[] } {
+  const inModule = new Set<string>()
+  const outside = new Set<string>()
   for (const file of walk(SRC, [])) {
-    const rel = relative(SRC, file).replace(/\\/g, '/')
-    const inModule = rel.startsWith(`${MODULE_DIR}/`)
-    if (inModule !== scanModule) continue
     const body = readFileSync(file, 'utf8')
+    if (!body.includes('function format')) continue
+    const rel = relative(SRC, file).replace(/\\/g, '/')
+    const target = rel.startsWith(`${MODULE_DIR}/`) ? inModule : outside
     for (const { label, re } of FORBIDDEN) {
-      if (re.test(body)) found.add(`${rel}|${label}`)
+      if (re.test(body)) target.add(`${rel}|${label}`)
     }
   }
-  return [...found].sort()
+  return { inModule: [...inModule].sort(), outside: [...outside].sort() }
 }
+
+const declarations = scanDeclarations()
 
 describe('formats de rencontre — une seule déclaration (features/_shared/encounters)', () => {
   it('aucune de ces quatre fonctions n’est redéclarée ailleurs dans src/', () => {
     expect(
-      findDeclarations(false),
+      declarations.outside,
       'importer depuis @/features/_shared/encounters/format au lieu de redéclarer',
     ).toEqual([])
   })
@@ -64,7 +74,7 @@ describe('formats de rencontre — une seule déclaration (features/_shared/enco
   it('témoin positif : le balayage voit bien les quatre déclarations DANS le module', () => {
     // Sans ce témoin, un renommage ou une regex cassée rendrait le test vert pour de
     // mauvaises raisons — le garde-rail ne garderait plus rien.
-    const inModule = findDeclarations(true)
+    const inModule = declarations.inModule
     for (const { label } of FORBIDDEN) {
       expect(inModule).toContain(`${MODULE_DIR}/format.ts|${label}`)
     }

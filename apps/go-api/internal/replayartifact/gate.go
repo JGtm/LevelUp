@@ -55,6 +55,11 @@ const CounterUnreadable = "replay_artifact_unreadable_total"
 // dernier compteur juste.
 const CounterTacticalUnreadable = "replay_tactical_unreadable_total"
 
+// CounterKillCausesUnreadable : fichiers de causes des frags (sous-dossier [title.SousDossierCausesDesFrags]) présents
+// dont les octets ne se décodent pas. Distinct des deux autres : le fichier se réécrit à la prochaine génération du
+// rejeu, et le rejeu 2D se sert sans lui.
+const CounterKillCausesUnreadable = "replay_kill_causes_unreadable_total"
+
 // CounterHighlightsUnreadable : fichiers de temps forts (sous-dossier [title.SousDossierHighlights]) présents
 // dont les octets ne se décodent pas. Distinct des deux autres : un fichier de temps forts se refait depuis
 // l'artefact, qui reste lisible.
@@ -138,6 +143,11 @@ func reportUnreadable(path string, err error) error {
 		observability.IncCounter(CounterHighlightsUnreadable)
 		slog.ErrorContext(context.Background(), "replayartifact: fichier de temps forts illisible", "path", path, "err", err)
 		return fmt.Errorf("fichier de temps forts %s : %w", path, err)
+	}
+	if isKillCausesFile(path) {
+		observability.IncCounter(CounterKillCausesUnreadable)
+		slog.ErrorContext(context.Background(), "replayartifact: causes des frags illisibles", "path", path, "err", err)
+		return fmt.Errorf("causes des frags %s : %w", path, err)
 	}
 	if isTacticalFile(path) {
 		observability.IncCounter(CounterTacticalUnreadable)

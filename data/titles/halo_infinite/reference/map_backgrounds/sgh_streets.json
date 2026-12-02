@@ -9,7 +9,7 @@
   ],
   "image": "sgh_streets.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:31:16.584457Z",
+  "generatedAt": "2026-11-30T17:24:05.1218633Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.036,
@@ -23,18 +23,18 @@
     "anchors": 20,
     "anchorsInFrame": 20,
     "anchorsWithGround": 20,
-    "anchorMedianGapM": -1.2369642485218475,
-    "instancesDrawn": 5824,
-    "instancesScenery": 70,
+    "anchorMedianGapM": -1.321337919305961,
+    "instancesDrawn": 5809,
+    "instancesScenery": 85,
     "playLevelZ": 0.7029631948471069,
     "boundaryApplied": true,
     "boundaryPlanes": 60,
     "boundaryCellsCleared": 10991333,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.4616666357161307,
+    "coveredShare": 0.4633852345684848,
     "covered": true,
-    "cellsSubstituted": 97099
+    "cellsSubstituted": 94672
   },
   "degradations": [
     "eau : aucun volume d'eau dans le sddt de sgh_streets-rtx-new.module"

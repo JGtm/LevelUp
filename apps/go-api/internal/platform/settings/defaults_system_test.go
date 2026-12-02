@@ -172,3 +172,31 @@ func TestLoad_ArchiveFilmsDefault(t *testing.T) {
 			cfg.ArchiveFilms, cfg.ReplayRetentionMonths, err)
 	}
 }
+
+// TestLoad_PresenceWatchDefault : le suivi de présence est actif par défaut sous la capacité (clé absente
+// ou fichier absent), coupé sans elle ; une valeur écrite false gagne et le fichier n'est pas réécrit.
+func TestLoad_PresenceWatchDefault(t *testing.T) {
+	muet := writeSettings(t, map[string]any{"show_records": true})
+	absent := filepath.Join(t.TempDir(), "app_settings.json")
+	for name, path := range map[string]string{"fichier muet": muet, "fichier absent": absent} {
+		t.Run(name, func(t *testing.T) {
+			cfg, err := settings.NewStore(path).WithPresenceWatchDefault(true).Load()
+			if err != nil || !cfg.WatcherPresenceEnabled {
+				t.Fatalf("clé absente sous la capacité : actif attendu (err=%v)", err)
+			}
+			cfg, err = settings.NewStore(path).Load()
+			if err != nil || cfg.WatcherPresenceEnabled {
+				t.Fatalf("sans la capacité : coupé attendu (err=%v)", err)
+			}
+		})
+	}
+	coupe := writeSettings(t, map[string]any{"watcher_presence_enabled": false})
+	before, _ := os.ReadFile(coupe)
+	cfg, err := settings.NewStore(coupe).WithPresenceWatchDefault(true).Load()
+	if err != nil || cfg.WatcherPresenceEnabled {
+		t.Fatalf("valeur écrite false : elle gagne (err=%v)", err)
+	}
+	if after, _ := os.ReadFile(coupe); string(after) != string(before) {
+		t.Error("le chargement ne doit pas réécrire le fichier")
+	}
+}

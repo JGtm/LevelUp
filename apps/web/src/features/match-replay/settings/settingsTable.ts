@@ -1,47 +1,42 @@
 /**
  * settingsTable — LA TABLE DES RÉGLAGES D'AFFICHAGE du rejeu : une ligne par réglage, et rien d'autre que des
- * données. Le panneau « Vue », l'accès rapide, le compte « N sur M » des rubriques, l'interrupteur maître et la
- * comparaison aux préréglages se déduisent tous de cette table ; ajouter un réglage, c'est ajouter une ligne ici
- * (et son libellé dans `settings.i18n.ts`), sans retoucher un composant.
+ * données. Le panneau des réglages, l'accès rapide, la recherche, le compte « N sur M » des rubriques, l'interrupteur
+ * maître et la comparaison aux préréglages se déduisent tous de cette table ; ajouter un réglage, c'est ajouter une
+ * ligne ici (et son libellé dans `settingsText`), sans retoucher un composant.
  *
  * LOGIQUE PURE : aucun React, aucun stockage. Les clés de stockage ne sont pas ici : les réglages gardent leurs
  * préférences d'avant (`replayPreferences`, les hooks de calques), la table ne dit que ce qu'un réglage EST.
  *
  * LE VOCABULAIRE DE LA TABLE
- *  - `rubric` : la rubrique du panneau qui le porte ; `null` = hors rubriques (la barre de lecture fine, au pied
- *    du panneau) ;
+ *  - `rubric` : la rubrique du panneau qui le porte, ou `null` pour un réglage que le panneau ne montre pas et que
+ *    commande un autre endroit (les cases du fil, dans le menu du titre du fil) ; les préréglages le couvrent quand même ;
  *  - `sub` : un sous-titre de rubrique (« Vies », « Catégories ») ; les réglages qui le partagent se suivent ;
- *  - `parent` : la mère, dont la fille se lit dessous, en retrait ; `hideWhenParentOff` dit si la fille disparaît
- *    quand la mère est éteinte (un filtre n'a rien à filtrer ; une couche indépendante, si : sa commande doit
- *    rester atteignable) ;
- *  - `preset` : un préréglage la couvre (le panneau la compare à sa table) ;
+ *  - `parent` : la mère, dont la fille se lit dessous, en retrait ; une fille dont la mère est éteinte reste à sa place,
+ *    grisée (`settingsAvailability`) ;
+ *  - `preset` : un préréglage la couvre (le panneau compare la vue à sa table) ;
  *  - `pinnable` : elle peut se poser au bord de la carte (accès rapide) ;
  *  - `master` : elle compte dans l'interrupteur maître de sa rubrique et dans son « N sur M ».
  */
 import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 
-import { CHATTER_FREQUENCIES } from '../model/chatterLines'
-
 /** Les cinq rubriques du panneau, dans l'ordre où il les propose. */
-export const RUBRIC_IDS = ['joueurs', 'carte', 'objets', 'fil', 'son'] as const
+export const RUBRIC_IDS = ['joueurs', 'carte', 'objets', 'repliques', 'son'] as const
 export type RubricId = (typeof RUBRIC_IDS)[number]
 
 /** Les sous-titres de rubrique (une pile de réglages qui parlent d'une même chose). */
-export type SubGroupId = 'vies' | 'categories' | 'chatter' | 'chatterWhich'
+export type SubGroupId = 'vies' | 'categories'
 
 /** Tous les réglages de la table, dans l'ordre de leur rubrique. */
 export const SETTING_IDS = [
   'aim', 'trail', 'colors', 'shotFx', 'killFx',
   'spawns', 'deaths', 'killers', 'livesWho', 'livesWhen', 'forecast', 'forecastDraw',
-  'chatterBubbles', 'chatterIcon',
-  'bg', 'floor', 'floorFollow', 'orientation', 'zones',
+  'bg', 'floor', 'floorFollow', 'orientation', 'zones', 'planFeed',
   'heatmap', 'heatMode', 'heatSpan',
   'weaponPads', 'groundWeapons', 'groundSpecial', 'groundStarting', 'vehicles',
-  'placements', 'placeDropped', 'placeUnnamed', 'objectives', 'flags', 'vip', 'skull', 'bomb',
-  'feedFilter', 'planFeed', 'chatterFeed',
-  'famEnemy', 'famShields', 'famSquadDown', 'famPraise', 'famOther', 'chatterFreq',
-  'sound', 'volume', 'catWeapon', 'catGrenade', 'catMelee', 'catEquip', 'chatterVoice',
-  'thinBar',
+  'placements', 'placeDropped', 'objectives', 'flags', 'vip', 'skull', 'bomb',
+  'chatterBubbles', 'chatterIcon', 'chatterFeed', 'chatterVoice',
+  'sound', 'catWeapon', 'catGrenade', 'catMelee', 'catEquip',
+  'feedKills', 'feedObjectives', 'feedPickups', 'feedVehicles', 'feedMedals', 'feedAssists',
 ] as const
 export type SettingId = (typeof SETTING_IDS)[number]
 
@@ -51,8 +46,8 @@ export type SettingValue = boolean | string | number | null
 /** L'état courant de tous les réglages. */
 export type SettingValues = Readonly<Record<SettingId, SettingValue>>
 
-/** La forme de la commande : un interrupteur, un segmenté, une liste, la coupe d'étage ou un curseur. */
-export type ControlKind = 'toggle' | 'choice' | 'select' | 'floor' | 'slider'
+/** La forme de la commande : un interrupteur, un segmenté ou la coupe d'étage. */
+export type ControlKind = 'toggle' | 'choice' | 'floor'
 
 export interface SettingDef {
   readonly id: SettingId
@@ -60,7 +55,6 @@ export interface SettingDef {
   readonly control: ControlKind
   readonly sub?: SubGroupId
   readonly parent?: SettingId
-  readonly hideWhenParentOff?: boolean
   /** Les valeurs d'un choix, dans l'ordre où le segmenté les propose. */
   readonly options?: readonly string[]
   readonly default: SettingValue
@@ -91,6 +85,8 @@ function toggle(
 /** Un interrupteur qui reste hors du préréglage, de l'accès rapide ou du maître. */
 const APART = { preset: false, pinnable: false, master: false } as const
 const CHILD = { pinnable: false } as const
+/** Une case du fil : couverte par les préréglages, que le panneau ne montre pas et que ni le maître ni l'accès rapide ne prennent. */
+const FEED_CASE = { pinnable: false, master: false } as const
 
 function choice(
   id: SettingId, rubric: RubricId, options: readonly string[], def: string,
@@ -113,10 +109,7 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   choice('livesWho', 'joueurs', ['all', 'team', 'followed'], 'all', { sub: 'vies' }),
   choice('livesWhen', 'joueurs', ['all', 'sofar'], 'all', { sub: 'vies' }),
   toggle('forecast', 'joueurs', true, { sub: 'vies' }),
-  choice('forecastDraw', 'joueurs', ['both', 'zones', 'points'], 'both', { sub: 'vies', parent: 'forecast', hideWhenParentOff: true }),
-  // Les répliques des Spartans : une bulle de texte et une icône de voix sur le joueur qui parle. Allumées d'office.
-  toggle('chatterBubbles', 'joueurs', true, { sub: 'chatter' }),
-  toggle('chatterIcon', 'joueurs', true, { sub: 'chatter' }),
+  choice('forecastDraw', 'joueurs', ['both', 'zones', 'points'], 'both', { sub: 'vies', parent: 'forecast' }),
 
   // CARTE : le terrain.
   choice('bg', 'carte', BACKGROUNDS, 'plan'),
@@ -125,50 +118,46 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   toggle('floorFollow', 'carte', false, { ...APART, parent: 'floor' }),
   choice('orientation', 'carte', ['auto', '0', '1', '2', '3'], 'auto'),
   toggle('zones', 'carte', true),
+  toggle('planFeed', 'carte', true),
   toggle('heatmap', 'carte', false),
-  choice('heatMode', 'carte', ['presence', 'kills'], 'presence', { parent: 'heatmap', hideWhenParentOff: true }),
-  choice('heatSpan', 'carte', ['match', 'live'], 'match', { parent: 'heatmap', hideWhenParentOff: true }),
+  choice('heatMode', 'carte', ['presence', 'kills'], 'presence', { parent: 'heatmap' }),
+  choice('heatSpan', 'carte', ['match', 'live'], 'match', { parent: 'heatmap' }),
 
   // OBJETS : armes, véhicules, équipements posés, objectifs du mode.
   toggle('weaponPads', 'objets', true),
   toggle('groundWeapons', 'objets', true),
-  toggle('groundSpecial', 'objets', false, { ...CHILD, parent: 'groundWeapons', hideWhenParentOff: true }),
-  toggle('groundStarting', 'objets', false, { ...CHILD, parent: 'groundWeapons', hideWhenParentOff: true }),
+  toggle('groundSpecial', 'objets', false, { ...CHILD, parent: 'groundWeapons' }),
+  toggle('groundStarting', 'objets', false, { ...CHILD, parent: 'groundWeapons' }),
   toggle('vehicles', 'objets', true),
   toggle('placements', 'objets', true),
-  toggle('placeDropped', 'objets', true, { ...CHILD, parent: 'placements', hideWhenParentOff: true }),
-  toggle('placeUnnamed', 'objets', false, { ...CHILD, parent: 'placements', hideWhenParentOff: true }),
+  toggle('placeDropped', 'objets', true, { ...CHILD, parent: 'placements' }),
   toggle('objectives', 'objets', true),
   toggle('flags', 'objets', true, { parent: 'objectives' }),
   toggle('vip', 'objets', true, { ...CHILD, parent: 'objectives' }),
   toggle('skull', 'objets', true, { ...CHILD, parent: 'objectives' }),
   toggle('bomb', 'objets', true, { ...CHILD, parent: 'objectives' }),
 
-  // FIL : le fil des événements.
-  { id: 'feedFilter', rubric: 'fil', control: 'select', default: 'tout', preset: true, pinnable: false, master: false },
-  toggle('planFeed', 'fil', true),
-  // Les répliques dans le fil, puis QUELLES répliques : cinq familles et la fréquence, qui filtrent ensemble les bulles,
-  // l'icône, le fil et la voix. La fréquence reste hors des préréglages (elle ne dit rien de ce qui se dessine).
-  toggle('chatterFeed', 'fil', true),
-  toggle('famEnemy', 'fil', true, { ...CHILD, sub: 'chatterWhich' }),
-  toggle('famShields', 'fil', true, { ...CHILD, sub: 'chatterWhich' }),
-  toggle('famSquadDown', 'fil', true, { ...CHILD, sub: 'chatterWhich' }),
-  toggle('famPraise', 'fil', true, { ...CHILD, sub: 'chatterWhich' }),
-  toggle('famOther', 'fil', true, { ...CHILD, sub: 'chatterWhich' }),
-  choice('chatterFreq', 'fil', CHATTER_FREQUENCIES, 'all', { sub: 'chatterWhich' }),
+  // RÉPLIQUES des Spartans : la bulle de texte et l'icône de voix sur le joueur qui parle, les lignes du fil (la même case
+  // que « Répliques » dans le menu du fil), la voix (une catégorie du son : elle ne joue que si le son est activé).
+  toggle('chatterBubbles', 'repliques', true),
+  toggle('chatterIcon', 'repliques', true),
+  toggle('chatterFeed', 'repliques', true),
+  toggle('chatterVoice', 'repliques', true),
 
   // SON : un seul endroit de réglage ; la barre garde l'interrupteur et le volume, sur le même état.
   toggle('sound', 'son', false, { preset: false }),
-  { id: 'volume', rubric: 'son', control: 'slider', default: 0.7, preset: false, pinnable: false, master: false },
   toggle('catWeapon', 'son', true, { ...CHILD, sub: 'categories' }),
   toggle('catGrenade', 'son', true, { ...CHILD, sub: 'categories' }),
   toggle('catMelee', 'son', true, { ...CHILD, sub: 'categories' }),
   toggle('catEquip', 'son', true, { ...CHILD, sub: 'categories' }),
-  // La voix des répliques : une catégorie du son comme les autres (elle ne joue que si le son est activé), épinglable.
-  toggle('chatterVoice', 'son', true, { sub: 'chatter' }),
 
-  // HORS RUBRIQUES : au pied du panneau, au Cinéma seulement.
-  toggle('thinBar', null, true, APART),
+  // LES CASES DU FIL : se commandent dans le menu du titre du fil, pas dans le panneau ; les préréglages les couvrent.
+  toggle('feedKills', null, true, FEED_CASE),
+  toggle('feedObjectives', null, true, FEED_CASE),
+  toggle('feedPickups', null, true, FEED_CASE),
+  toggle('feedVehicles', null, true, FEED_CASE),
+  toggle('feedMedals', null, true, FEED_CASE),
+  toggle('feedAssists', null, true, FEED_CASE),
 ]
 
 const BY_ID = new Map<SettingId, SettingDef>(SETTING_DEFS.map((d) => [d.id, d]))

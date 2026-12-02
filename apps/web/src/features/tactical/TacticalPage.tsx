@@ -43,6 +43,7 @@ import { getTacticalText, type TacticalText } from './i18n'
 import { TacticalAnalysisView } from './TacticalAnalysisView'
 import { TacticalFilterBar, type DemandeDeComposition } from './TacticalFilterBar'
 import { TacticalMapsColumn } from './TacticalMapsColumn'
+import { useCadreDeLaPage } from './useCadreDeLaPage'
 import { useTacticalMaps, useTacticalMatchIDs } from './queries'
 import { contexteFiltre, resoudreComposition } from './tacticalLogic'
 import {
@@ -69,6 +70,8 @@ export function TacticalPage() {
   let listeDesCartes: typeof p.cartes | null | undefined = undefined
   if (p.cartesConnues) listeDesCartes = p.cartes
   else if (p.grilleEnEchec) listeDesCartes = null
+  // LE PLEIN CADRE vit ICI, au-dessus de la vue (recréée à chaque carte) : changer de carte n'en fait pas sortir.
+  const cadre = useCadreDeLaPage()
   const effective = useMemo(() => carteEffective(scope.carte, listeDesCartes), [scope.carte, listeDesCartes])
   const connues = useCartesConnues(p.cartes)
   const nom = titreDeLaCarte(effective, p.cartes, connues, t.planTitleOutsideFilter)
@@ -76,30 +79,35 @@ export function TacticalPage() {
 
   return (
     <>
-      <TacticalFilterBar
-        playerSlug={playerSlug}
-        locale={locale}
-        t={t}
-        scope={scope}
-        setScope={setScope}
-        composition={p.compositionOptions}
-        demandeComposition={demande.etat}
-      />
+      {/* Au plein cadre la barre et la colonne des cartes se masquent SANS se démonter (`display: contents` sinon : la mise en page ne change pas). */}
+      <div className={cadre.plein ? 'hidden' : 'contents'}>
+        <TacticalFilterBar
+          playerSlug={playerSlug}
+          locale={locale}
+          t={t}
+          scope={scope}
+          setScope={setScope}
+          composition={p.compositionOptions}
+          demandeComposition={demande.etat}
+        />
+      </div>
       <div
         className="grid grid-cols-1 items-start gap-3 min-[1400px]:grid-cols-[var(--tac-cartes-l)_minmax(0,1fr)]"
         style={VARIABLES_COCKPIT}
         data-testid="tactical-cockpit"
       >
-        <TacticalMapsColumn
-          cartes={p.cartes}
-          plancher={p.plancher}
-          carteActive={etatColonne ? '' : effective.mapId}
-          playerSlug={playerSlug}
-          t={t}
-          onSelect={(mapId) => setScope({ carte: mapId })}
-          enRelecture={p.enRelecture}
-          etat={etatColonne}
-        />
+        <div className={cadre.plein ? 'hidden' : 'contents'}>
+          <TacticalMapsColumn
+            cartes={p.cartes}
+            plancher={p.plancher}
+            carteActive={etatColonne ? '' : effective.mapId}
+            playerSlug={playerSlug}
+            t={t}
+            onSelect={(mapId) => setScope({ carte: mapId })}
+            enRelecture={p.enRelecture}
+            etat={etatColonne}
+          />
+        </div>
         {/* `key` = LA CARTE : changer de carte remet à zéro la vue (lecture, joueurs, réapparition,
             cellule) ET l'observateur du raster — aucune réponse d'une carte ne sert de
             placeholder à une autre. */}
@@ -116,6 +124,9 @@ export function TacticalPage() {
           perimetreEnEchec={p.perimetreEnEchec}
           coequipiersInconnus={p.compositionImpossible ? p.composition.inconnus : null}
           onDemandeComposition={demande.signaler}
+          cadre={cadre}
+          cartes={p.cartes}
+          onCarte={(mapId) => setScope({ carte: mapId })}
         />
       </div>
     </>

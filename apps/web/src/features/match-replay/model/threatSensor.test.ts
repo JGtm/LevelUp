@@ -19,7 +19,7 @@ import {
   REVEAL_ALPHA,
   SENSOR_DURATION_MS,
   SENSOR_PING_MS,
-  SENSOR_RADIUS_M,
+  SENSOR_RADIUS_WU,
   SENSOR_REVEAL_MS,
   SENSOR_SWEEP_MS,
   revealAlpha,
@@ -51,7 +51,7 @@ const campOfSlot = (slot: number) => SIDES[slot] ?? null
 
 describe('les chiffres officiels du capteur', () => {
   it('sont exactement ceux de la source citée', () => {
-    expect(SENSOR_RADIUS_M).toBe(4.25)
+    expect(SENSOR_RADIUS_WU).toBe(4.25)
     expect(SENSOR_PING_MS).toBe(1_800)
     expect(SENSOR_REVEAL_MS).toBe(750)
     expect(SENSOR_DURATION_MS).toBe(15_000)
@@ -145,10 +145,10 @@ describe('sensorReveals — qui le ping révèle, et qui il ne révèle pas', ()
   })
 
   it('un adversaire hors du rayon ne l’est pas — la portée est celle de la source', () => {
-    const far = life(3, SENSOR_RADIUS_M + 0.01, 0)
+    const far = life(3, SENSOR_RADIUS_WU + 0.01, 0)
     expect(sensorReveals([sensor()], { lives: [far], campOfSlot }, time)).toEqual([])
     // Et juste à l'intérieur, il l'est : la borne est bien là où la source la met.
-    const edge = life(3, SENSOR_RADIUS_M - 0.01, 0)
+    const edge = life(3, SENSOR_RADIUS_WU - 0.01, 0)
     expect(sensorReveals([sensor()], { lives: [edge], campOfSlot }, time)).toHaveLength(1)
   })
 

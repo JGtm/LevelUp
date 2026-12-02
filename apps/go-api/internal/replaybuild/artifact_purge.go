@@ -2,9 +2,10 @@ package replaybuild
 
 // artifact_purge.go — RETIRER LES FICHIERS DE REJEU D'UN MATCH, et eux seuls.
 //
-// Un match a, sur disque, cinq fichiers de rejeu : l'artefact (`<short8>.json.gz`), sa marque de
+// Un match a, sur disque, six fichiers de rejeu : l'artefact (`<short8>.json.gz`), sa marque de
 // dérivation (`<short8>.derived.json`), son en-tête (`<short8>.meta`, artifact_meta.go), le sidecar de
-// raster tactique (`rasters/<short8>.json.gz`) et son fichier de temps forts (`highlights/<short8>.json.gz`).
+// raster tactique (`rasters/<short8>.json.gz`), le fichier des causes des frags
+// (`killcauses/<short8>.json.gz`, kill_causes.go) et son fichier de temps forts (`highlights/<short8>.json.gz`).
 // Le `rasters/<short8>.json` brut d'une version ancienne, jamais lu, part avec eux.
 // Le film (`film_chunks/`, `film_manifests/`) et les faits persistés (`film_facts/`) ne sont PAS
 // des fichiers de rejeu : ils ne sont jamais touchés ici (le film expire côté serveur Halo,
@@ -29,7 +30,7 @@ func PurgeMatchFiles(pr *titlePkg.PathResolver, titleSlug, matchID string, dryRu
 	artefact := pr.ReplayArtifactPath(titleSlug, matchID)
 	candidats := []string{artefact, DerivationsMarkPath(artefact), MetaPath(artefact),
 		pr.TacticalRasterPath(titleSlug, matchID), pr.TacticalRasterLegacyPath(titleSlug, matchID),
-		pr.HighlightsPath(titleSlug, matchID)}
+		pr.KillCausesPath(titleSlug, matchID), pr.HighlightsPath(titleSlug, matchID)}
 	var touches []string
 	for _, path := range candidats {
 		info, err := os.Stat(path)

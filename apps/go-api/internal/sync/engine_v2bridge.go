@@ -101,7 +101,7 @@ func BuildBatchFromRawForV2WithMeta(
 	fm.Registry = reg
 
 	fm.Participants = ExtractParticipants(statsJSON)
-	kickoff.ObserveResolved(ctx, titleSlug, matchID, kickoff.ApplyToRows(fm.Registry, fm.Participants))
+	fm.Kickoff = kickoff.Observe(ctx, titleSlug, matchID, kickoff.ApplyToRows(fm.Registry, fm.Participants))
 	ensureGamertagForSelf(fm.Participants, xuid, gamertag)
 
 	if len(skillData) > 0 {
