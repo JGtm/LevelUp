@@ -28,8 +28,9 @@ const stagedClipPattern = ".upload-clip-*.part"
 // clipStemMaxLen : la longueur du nom d'un clip sans extension.
 const clipStemMaxLen = 80
 
-// claimedJob rend une copie du clip dont la page tient la prise, ou l'erreur : clip inconnu, prise perdue. Il note un
-// signe de vie.
+// claimedJob rend une copie du clip dont la page tient la prise et le passe « en réception », ou l'erreur : clip inconnu,
+// prise perdue, envoi déjà en cours. Tant qu'il est en réception (jusqu'à [Service.endReceive]), la surveillance ne le
+// reprend pas, quelle que soit la durée du rangement (attente du verrou d'indexation comprise).
 func (s *Service) claimedJob(jobID, claim string) (domain.ClipJob, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -37,11 +38,21 @@ func (s *Service) claimedJob(jobID, claim string) (domain.ClipJob, error) {
 	switch {
 	case j == nil:
 		return domain.ClipJob{}, domain.ErrClipNotFound
-	case j.State != domain.ClipStateRunning || claim == "" || j.claim != claim:
+	case j.State != domain.ClipStateRunning || claim == "" || j.claim != claim || j.receiving:
 		return domain.ClipJob{}, domain.ErrClipClaimLost
 	}
-	j.lastBeat = s.deps.now() // l'envoi du MP4 est un signe de vie : la surveillance ne reprend pas un rendu qui envoie
+	j.receiving, j.lastBeat = true, s.deps.now()
 	return j.ClipJob, nil
+}
+
+// endReceive retire le clip de la réception, quel que soit le résultat, et note un signe de vie : le silence de la page se
+// compte depuis la fin de l'envoi, pas depuis son début.
+func (s *Service) endReceive(jobID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if j, _ := s.findLocked(jobID); j != nil {
+		j.receiving, j.lastBeat = false, s.deps.now()
+	}
 }
 
 // Receive reçoit le MP4 du clip, le range dans la bibliothèque et clôt le clip.
@@ -56,6 +67,7 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 	if err != nil {
 		return domain.ClipReceivedResponse{}, err
 	}
+	defer s.endReceive(jobID)
 	tmp, size, err := s.stage(ctx, cj, body)
 	if err != nil {
 		return domain.ClipReceivedResponse{}, err
@@ -67,6 +79,7 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 	if err != nil {
 		removeStaged(ctx, tmp)
 		slog.ErrorContext(ctx, "clips: clip non rangé dans la bibliothèque", "id", jobID, "match_id", cj.MatchID, "err", err)
+		s.markStoreFailed(ctx, jobID, claim)
 		return domain.ClipReceivedResponse{}, fmt.Errorf("rangement du clip: %w", err)
 	}
 	s.markReady(ctx, jobID, res)
@@ -135,6 +148,20 @@ func clipStem(cj domain.ClipJob) string {
 		stem = stem[:clipStemMaxLen]
 	}
 	return stem
+}
+
+// markStoreFailed clôt en échec le clip dont le MP4 n'a pas pu être rangé (`store_failed`) : il ne reste ni en cours ni
+// remis en rendu, et sa prise est perdue pour tout renvoi. Un clip déjà clos (annulé pendant l'envoi) reste tel quel.
+func (s *Service) markStoreFailed(ctx context.Context, jobID, claim string) {
+	s.mu.Lock()
+	j, active := s.findLocked(jobID)
+	if j == nil || !active || j.State != domain.ClipStateRunning || j.claim != claim {
+		s.mu.Unlock()
+		return
+	}
+	s.finishLocked(ctx, j, domain.ClipStateFailed, domain.ClipReasonStoreFailed)
+	s.mu.Unlock()
+	observability.IncCounter(MetricFailed)
 }
 
 // markReady clôt le clip sur le média rangé. Le média existe : le clip est prêt même si la prise a été perdue

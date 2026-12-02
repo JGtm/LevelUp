@@ -7,12 +7,14 @@ package clips
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"sync"
 	"time"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/observability"
 )
 
@@ -71,6 +73,15 @@ func (s *Service) NextTask(ctx context.Context) (domain.ClipNextResponse, error)
 		if free, ok := s.freeBytes(ctx); ok && free < domain.ClipMinFreeBytes {
 			return s.waitResponse(ctx, domain.ClipWaitLowDisk), nil
 		}
+		gone, err := s.momentGone(ctx, head)
+		if err != nil {
+			slog.WarnContext(ctx, "clips: temps forts illisibles, le clip attend", "id", head.ID, "match_id", head.MatchID, "err", err)
+			return s.waitResponse(ctx, waitIdle), nil
+		}
+		if gone {
+			s.failQueued(ctx, head.ID, domain.ClipReasonMomentGone)
+			continue
+		}
 		switch s.highState(ctx, head) {
 		case HighPending:
 			return s.waitResponse(ctx, domain.ClipWaitPreparation3D), nil
@@ -103,6 +114,22 @@ func (s *Service) headOrWait() (domain.ClipJob, string) {
 		return domain.ClipJob{}, waitIdle
 	}
 	return s.jobs[0].ClipJob, ""
+}
+
+// momentGone dit si le moment du clip n'est plus dans les temps forts du match (recalcul, rejeu régénéré, titre sans
+// temps forts) ou n'a plus de bornes ni de joueur exploitables. Une erreur : la lecture est impossible, le clip attend.
+func (s *Service) momentGone(ctx context.Context, cj domain.ClipJob) (bool, error) {
+	if s.deps.ResolveMoment == nil {
+		return false, nil
+	}
+	m, err := s.deps.ResolveMoment(ctx, cj.TitleSlug, cj.PlayerSlug, cj.MatchID, cj.MomentID)
+	switch {
+	case errors.Is(err, domain.ErrClipMomentNotFound), errors.Is(err, games.ErrCapabilityNotSupported):
+		return true, nil
+	case err != nil:
+		return false, err
+	}
+	return !validBounds(m.StartReplayMs, m.EndReplayMs) || m.XUID == "", nil
 }
 
 // highState dit si la scène haute définition du match du clip est prête (D-11) ; la façade en demande la préparation au
@@ -143,7 +170,7 @@ func (s *Service) claim(ctx context.Context, id string) (domain.ClipTask, bool) 
 	}, true
 }
 
-// failQueued clôt en échec un clip qui attend (la scène haute définition ne se prépare pas).
+// failQueued clôt en échec un clip qui attend (moment disparu, scène haute définition qui ne se prépare pas).
 func (s *Service) failQueued(ctx context.Context, id, reason string) {
 	s.mu.Lock()
 	j, active := s.findLocked(id)
@@ -230,7 +257,8 @@ func (s *Service) supervise(ctx context.Context, wg *sync.WaitGroup) {
 	}
 }
 
-// Supervise fait UN pas de surveillance (la boucle l'appelle à chaque période ; les tests l'appellent à la main).
+// Supervise fait UN pas de surveillance (la boucle l'appelle à chaque période ; les tests l'appellent à la main). Un clip en
+// réception n'est jamais repris.
 func (s *Service) Supervise(ctx context.Context) {
 	game := s.deps.HeavyAllowed != nil && !s.deps.HeavyAllowed()
 	s.mu.Lock()
@@ -241,6 +269,9 @@ func (s *Service) Supervise(ctx context.Context) {
 	for _, j := range s.jobs {
 		if j.State != domain.ClipStateRunning {
 			continue
+		}
+		if j.receiving {
+			return // le MP4 arrive ou se range : ni partie, ni silence ne reprennent un clip en réception
 		}
 		switch {
 		case game:

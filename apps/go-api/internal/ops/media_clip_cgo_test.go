@@ -9,11 +9,13 @@ package ops
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"levelup/go-api/internal/observability"
 	platform_duckdb "levelup/go-api/internal/platform/duckdb"
 )
 
@@ -171,9 +173,8 @@ func TestIngestRenderedClip_NomPrisNEstJamaisEcrase(t *testing.T) {
 	}
 }
 
-// Un média supprimé par l'utilisateur ne compte plus : le même contenu se range à nouveau (nouvelle fiche), et la place
-// occupée et la présence suivent.
-func TestClipMedia_UsageEtPresence(t *testing.T) {
+// Un média supprimé par l'utilisateur ne compte plus dans la place occupée par les clips.
+func TestClipMedia_Usage(t *testing.T) {
 	e := newClipEnv(t)
 	ctx := context.Background()
 	if u, err := ClipMediaUsage(ctx, e.social); err != nil || u.Count != 0 || u.Bytes != 0 {
@@ -198,17 +199,11 @@ func TestClipMedia_UsageEtPresence(t *testing.T) {
 	if err != nil || u.Count != 2 || u.Bytes != a.SizeBytes+b.SizeBytes {
 		t.Fatalf("usage = %+v, %v ; attendu 2 clips et %d octets", u, err, a.SizeBytes+b.SizeBytes)
 	}
-	if ok, err := ClipMediaPresent(ctx, e.social, a.StoredPath); err != nil || !ok {
-		t.Fatalf("présence = %v, %v", ok, err)
-	}
 	e.query(t, func(db *sql.DB) {
 		if _, err := db.Exec(`UPDATE media_files SET status = 'deleted' WHERE id = ?`, a.MediaID); err != nil {
 			t.Fatal(err)
 		}
 	})
-	if ok, _ := ClipMediaPresent(ctx, e.social, a.StoredPath); ok {
-		t.Errorf("un média supprimé n'est plus présent")
-	}
 	if u, _ := ClipMediaUsage(ctx, e.social); u.Count != 1 || u.Bytes != b.SizeBytes {
 		t.Errorf("usage après suppression = %+v", u)
 	}
@@ -242,4 +237,53 @@ func TestIngestRenderedClip_IndexMediaLeLaisseIntact(t *testing.T) {
 			t.Errorf("le rattachement manuel doit rester : %q (err %v)", match, err)
 		}
 	})
+}
+
+// Un CHECKPOINT qui échoue après le commit ne change pas le résultat : le média existe, le clip est rangé. L'échec est
+// compté, et le CHECKPOINT se fait sur un contexte détaché de la requête (annulée entre-temps) avec son propre délai.
+// Le CHECKPOINT périodique de shared_social reprend le WAL laissé (ADR 0021/0022).
+func TestIngestRenderedClip_CheckpointEnEchecLeMediaExiste(t *testing.T) {
+	e := newClipEnv(t)
+	parent, cancelParent := context.WithCancel(context.Background())
+	defer cancelParent()
+	var sawCtxErr error
+	var sawDeadline bool
+	orig := checkpointClipDB
+	checkpointClipDB = func(ctx context.Context, _ *platform_duckdb.DB) error {
+		cancelParent() // la requête est annulée avant le CHECKPOINT
+		sawCtxErr = ctx.Err()
+		_, sawDeadline = ctx.Deadline()
+		return errors.New("disque plein")
+	}
+	t.Cleanup(func() { checkpointClipDB = orig })
+	before := observability.LoadCounter(MetricClipCheckpointFailed)
+
+	res, err := IngestRenderedClip(parent, e.opts(e.temp(t, "clip checkpoint"), "clip-ckpt"))
+	if err != nil {
+		t.Fatalf("le média est créé : le CHECKPOINT raté ne doit pas faire échouer le rangement : %v", err)
+	}
+	if !res.Created || res.MediaID == 0 {
+		t.Fatalf("résultat = %+v", res)
+	}
+	if sawCtxErr != nil || !sawDeadline {
+		t.Errorf("le CHECKPOINT doit tourner sur un contexte détaché avec son délai : err = %v, délai = %v", sawCtxErr, sawDeadline)
+	}
+	if got := observability.LoadCounter(MetricClipCheckpointFailed); got != before+1 {
+		t.Errorf("compteur = %d, attendu %d", got, before+1)
+	}
+	if _, err := os.Stat(filepath.Join(e.capDir, ClipsSubdir, "clip-ckpt.mp4")); err != nil {
+		t.Errorf("le MP4 doit être rangé : %v", err)
+	}
+	checkpointClipDB = orig
+	e.query(t, func(db *sql.DB) {
+		var n int
+		if err := db.QueryRow(`SELECT count(*) FROM media_files WHERE id = ?`, res.MediaID).Scan(&n); err != nil || n != 1 {
+			t.Errorf("%d médias (err %v), attendu 1", n, err)
+		}
+	})
+	// La redemande du même contenu ne crée pas un second média.
+	again, err := IngestRenderedClip(context.Background(), e.opts(e.temp(t, "clip checkpoint"), "clip-ckpt-2"))
+	if err != nil || again.Created || again.MediaID != res.MediaID {
+		t.Errorf("redemande = %+v, %v ; attendu le média %d sans création", again, err, res.MediaID)
+	}
 }

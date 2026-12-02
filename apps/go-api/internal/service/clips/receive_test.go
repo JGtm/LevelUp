@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"levelup/go-api/internal/domain"
 )
@@ -166,7 +167,8 @@ func TestReceive_PrisePerdue(t *testing.T) {
 	}
 }
 
-// Un échec de rangement supprime le fichier temporaire et laisse le clip en cours : la page peut renvoyer.
+// Un échec de rangement supprime le fichier temporaire et clôt le clip en échec (`store_failed`, avec son message) : il
+// ne reste ni en cours ni remis en rendu ; l'envoi est refusé avec une erreur, et la prise est perdue pour tout renvoi.
 func TestReceive_EchecDeRangement(t *testing.T) {
 	e := newEnv(t)
 	e.media.failWith = errors.New("shared_social verrouillée")
@@ -178,28 +180,93 @@ func TestReceive_EchecDeRangement(t *testing.T) {
 	if left := restants(t, e); len(left) != 0 {
 		t.Errorf("fichier laissé : %v", left)
 	}
-	if j := e.state().Jobs[0]; j.State != domain.ClipStateRunning {
-		t.Errorf("clip = %+v", j)
+	j := e.state().Jobs[0]
+	if j.State != domain.ClipStateFailed || j.FailReason != domain.ClipReasonStoreFailed || j.Message == "" || j.FinishedAt == nil {
+		t.Fatalf("clip = %+v, attendu un échec store_failed avec son message", j)
+	}
+	if r := e.next(); r.Task != nil {
+		t.Errorf("le clip en échec ne repart pas en rendu : %+v", r)
 	}
 	e.media.failWith = nil
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); err != nil {
-		t.Errorf("le renvoi doit aboutir : %v", err)
+	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipClaimLost) {
+		t.Errorf("la prise d'un clip en échec est perdue : err = %v", err)
+	}
+	if again := e.request(testMatch1, testMoment); !again.Created {
+		t.Errorf("un clip en échec doit pouvoir se redemander : %+v", again)
 	}
 }
 
-// Un clip prêt dont l'utilisateur a supprimé le média se redemande ; tant que le média existe, c'est un doublon.
-func TestRequest_ClipPretSupprimeSeRedemande(t *testing.T) {
+// attemptsOf rend les prises ratées d'un clip.
+func (e *env) attemptsOf(id string) int {
+	e.svc.mu.Lock()
+	defer e.svc.mu.Unlock()
+	j, _ := e.svc.findLocked(id)
+	if j == nil {
+		e.t.Fatalf("clip %s introuvable", id)
+	}
+	return j.Attempts
+}
+
+// Pendant toute la réception et le rangement, le clip est « en réception » : un rangement lent (verrou d'indexation) ne
+// le fait pas reprendre par la surveillance, ni prendre par une page, ni compter une tentative.
+func TestReceive_RangementLentNEstPasReprisParLaSurveillance(t *testing.T) {
 	e := newEnv(t)
 	a := e.request(testMatch1, testMoment).Job.ID
 	task := e.next().Task
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); err != nil {
-		t.Fatal(err)
+	e.media.entered, e.media.gate = make(chan struct{}), make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		_, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("rangement lent")))
+		done <- err
+	}()
+	<-e.media.entered
+
+	e.advance(10 * time.Minute) // bien au-delà de StaleAfter
+	e.svc.Supervise(context.Background())
+	e.game.Store(true) // une partie démarre : le rangement d'un fichier déjà reçu n'est pas abandonné
+	e.svc.Supervise(context.Background())
+	e.game.Store(false)
+	if j := e.state().Jobs[0]; j.State != domain.ClipStateRunning {
+		t.Fatalf("clip = %+v, attendu en cours (en réception)", j)
 	}
-	if dup := e.request(testMatch1, testMoment); dup.Created {
-		t.Fatalf("média présent : doublon attendu, %+v", dup)
+	if n := e.attemptsOf(a); n != 0 {
+		t.Errorf("%d tentatives comptées, attendu 0", n)
 	}
-	e.media.present = false
-	if again := e.request(testMatch1, testMoment); !again.Created {
-		t.Errorf("média supprimé : le clip doit se redemander, %+v", again)
+	if r := e.next(); r.Task != nil || r.Wait != waitBusy {
+		t.Errorf("aucune page ne reprend le clip en réception : %+v", r)
+	}
+	// Un second envoi de la même prise pendant la réception est refusé : il n'y a qu'une réception à la fois.
+	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("second"))); !errors.Is(err, domain.ErrClipClaimLost) {
+		t.Errorf("second envoi : err = %v, attendu ErrClipClaimLost", err)
+	}
+
+	close(e.media.gate)
+	if err := <-done; err != nil {
+		t.Fatalf("Receive: %v", err)
+	}
+	if j := e.state().Jobs[0]; j.State != domain.ClipStateReady {
+		t.Errorf("clip = %+v, attendu prêt", j)
+	}
+}
+
+// Le drapeau de réception est retiré quel que soit le résultat : après un envoi refusé, la surveillance reprend la
+// main sur une page muette, et le silence se compte depuis la fin de la réception, pas depuis son début.
+func TestReceive_LeDrapeauEstRetireApresUnEnvoiRefuse(t *testing.T) {
+	e := newEnv(t)
+	a := e.request(testMatch1, testMoment).Job.ID
+	task := e.next().Task
+	e.advance(90 * time.Second)
+	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader([]byte("pas un mp4 du tout"))); !errors.Is(err, domain.ErrClipBadType) {
+		t.Fatalf("err = %v, attendu ErrClipBadType", err)
+	}
+	e.advance(90 * time.Second) // 3 min depuis la prise, 90 s depuis la fin de la réception
+	e.svc.Supervise(context.Background())
+	if n := e.attemptsOf(a); n != 0 {
+		t.Fatalf("la page a donné signe de vie il y a 90 s : %d tentatives comptées", n)
+	}
+	e.advance(90 * time.Second)
+	e.svc.Supervise(context.Background())
+	if n := e.attemptsOf(a); n != 1 {
+		t.Errorf("page muette depuis 3 min après la réception : %d tentatives, attendu 1", n)
 	}
 }

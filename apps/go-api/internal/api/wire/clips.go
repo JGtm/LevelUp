@@ -19,6 +19,7 @@ import (
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/ops"
 	"levelup/go-api/internal/platform/diskfree"
+	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/gameproc"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/replayregen"
@@ -223,9 +224,9 @@ func (m clipMedia) Ingest(ctx context.Context, c port.ClipMedia) (port.ClipMedia
 	return port.ClipMediaResult{MediaID: res.MediaID, FilePath: res.StoredPath, SizeBytes: res.SizeBytes, Created: res.Created}, nil
 }
 
-// Present dit si le média du clip est encore visible dans la bibliothèque du titre.
-func (m clipMedia) Present(ctx context.Context, titleSlug, mediaPath string) (bool, error) {
-	return ops.ClipMediaPresent(ctx, m.reg.cfg.PathResolver().SharedSocialDBPath(titleSlug), mediaPath)
+// Find rend le média présent du clip de ce moment dans la bibliothèque du titre.
+func (m clipMedia) Find(ctx context.Context, titleSlug, matchID, momentID, xuid string) (port.ClipMediaResult, bool, error) {
+	return duckdb.ClipMediaRepo{}.FindRenderedClip(ctx, m.reg.cfg.PathResolver().SharedSocialDBPath(titleSlug), matchID, momentID, xuid)
 }
 
 // Usage compte les clips générés du titre et la place qu'ils occupent.
