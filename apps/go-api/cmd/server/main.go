@@ -96,6 +96,7 @@ func main() {
 	launchParquetBackup(st)
 	bindSiteImport(st)
 	bindReplayRegen(st)
+	bindClips(st)
 	awaitShutdown(st)
 }
 

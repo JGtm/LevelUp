@@ -67,6 +67,7 @@ const (
 	taskMediaReconcile   = "alignement des médias sur le disque"
 	taskScoringRevision  = "recalcul des KPI après changement de formule"
 	taskHighlights       = "temps forts des matchs (calcul et rattrapage)"
+	taskClipRender       = "file des clips des temps forts (rendu depuis le rejeu 3D)"
 	taskCatalogCron      = "cron catalogue"
 	taskAssetNameSweep   = "balayage des noms d'assets"
 	taskSpartanCron      = "cron Spartan"
@@ -104,6 +105,12 @@ var (
 		config.DeploymentHosted: taskKeep, config.DeploymentDev: taskKeep,
 		config.DeploymentDemo: taskCut, config.DeploymentDesktop: taskKeep,
 	}
+	// desktopOnly : la tâche n'a de sens que sur le poste de l'utilisateur (carte graphique, jeu installé, scène 3D) :
+	// elle tourne en desktop et nulle part ailleurs, pas même en développement.
+	desktopOnly = profilePolicies{
+		config.DeploymentHosted: taskCut, config.DeploymentDev: taskCut,
+		config.DeploymentDemo: taskCut, config.DeploymentDesktop: taskKeep,
+	}
 	// publicInstances : la tâche collecte des données publiques (classement mondial) pour le
 	// site ; elle n'a pas de sens pour un utilisateur seul et épuiserait son propre jeton.
 	publicInstances = profilePolicies{
@@ -131,6 +138,7 @@ var taskPolicies = map[string]profilePolicies{
 	taskMediaReconcile:   exceptDemo,
 	taskScoringRevision:  exceptDemo,
 	taskHighlights:       exceptDemo,
+	taskClipRender:       desktopOnly,
 	taskCatalogCron:      exceptDemo,
 	taskAssetNameSweep:   exceptDemo,
 	taskSpartanCron:      exceptDemo,

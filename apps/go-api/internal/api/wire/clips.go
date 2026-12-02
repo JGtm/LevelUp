@@ -1,0 +1,235 @@
+package wire
+
+// clips.go — l'assemblage de la file des clips des temps forts (service/clips) : ce qu'elle demande au serveur (portes
+// du poste, temps forts du match, scène 3D en haute définition, rangement dans la bibliothèque des médias), puis sa
+// liaison au démarrage, appelée par cmd/server sous le profil desktop seulement.
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"path/filepath"
+	"sync"
+
+	"levelup/go-api/internal/api/handlers"
+	"levelup/go-api/internal/ctxkeys"
+	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/ops"
+	"levelup/go-api/internal/platform/diskfree"
+	"levelup/go-api/internal/platform/gameproc"
+	"levelup/go-api/internal/port"
+	"levelup/go-api/internal/replayregen"
+	"levelup/go-api/internal/service/clips"
+	"levelup/go-api/internal/service/highlights"
+)
+
+// ClipQueue rend la file des clips du processus : la même pour les routes et pour le démarrage. Elle reste non reliée
+// (chaque appel rend domain.ErrClipUnavailable) tant que [ServiceRegistry.BindClips] n'a pas été appelée.
+func (r *ServiceRegistry) ClipQueue() *clips.Service {
+	r.clipsOnce.Do(func() { r.clips = clips.New() })
+	return r.clips
+}
+
+// BindClips relie la file au serveur et reprend ce qui était en vol : ctx arrête sa surveillance, wg la fait attendre
+// avant la fermeture des bases. syncRunning dit qu'un cycle de synchronisation tourne (nil : jamais).
+func (r *ServiceRegistry) BindClips(ctx context.Context, wg *sync.WaitGroup, syncRunning func() bool) {
+	q := r.ClipQueue()
+	q.Bind(ctx, wg, r.clipsDeps(syncRunning))
+	q.Resume()
+}
+
+// clipsDeps assemble les dépendances de la file.
+func (r *ServiceRegistry) clipsDeps(syncRunning func() bool) clips.Deps {
+	paths := r.cfg.PathResolver()
+	return clips.Deps{
+		Store:             clips.NewFileStore(paths.ClipQueuePath()),
+		Media:             clipMedia{reg: r},
+		Participated:      r.MatchParticipation,
+		ResolveMoment:     r.clipMoment,
+		High:              r.clipHighState,
+		HeavyAllowed:      gameproc.Default().HeavyWorkAllowed,
+		SyncRunning:       syncRunning,
+		ReplayRegenBusy:   replayregen.Default().Busy,
+		Preparation3DBusy: r.preparation3DBusy,
+		FreeBytes:         func() (int64, error) { return freeBytesAt(r.clipsDiskPath()) },
+		Usage:             r.clipsUsage,
+		TempDir:           r.clipsTempDir,
+		MediaStored:       handlers.BumpMediaFeedVersion,
+	}
+}
+
+// clipMoment rend le moment demandé depuis les temps forts du match : le joueur qu'il montre et ses bornes sur l'axe du
+// rejeu. Un titre qui ne produit pas de temps forts rend games.ErrCapabilityNotSupported.
+func (r *ServiceRegistry) clipMoment(ctx context.Context, titleSlug, _, matchID, momentID string) (clips.Moment, error) {
+	reader := r.NewHighlights().Reader(titleSlug)
+	if reader == nil {
+		return clips.Moment{}, fmt.Errorf("temps forts du titre %q : %w", titleSlug, games.ErrCapabilityNotSupported)
+	}
+	file, err := reader.Get(ctx, matchID)
+	if errors.Is(err, port.ErrHighlightsNotAvailable) {
+		return clips.Moment{}, domain.ErrClipMomentNotFound
+	}
+	if err != nil {
+		return clips.Moment{}, err
+	}
+	xuid, start, end, ok := highlights.MomentWindow(file, momentID)
+	if !ok {
+		return clips.Moment{}, domain.ErrClipMomentNotFound
+	}
+	return clips.Moment{XUID: xuid, StartReplayMs: start, EndReplayMs: end}, nil
+}
+
+// clipHighState dit si la scène 3D du match d'un clip est prête en haute définition (D-11) et la demande à la façade
+// quand elle manque. Une scène fermée, un match inconnu, un échec ou un refus faute de place valent « ne se prépare
+// pas » : le clip échoue avec sa raison. La préparation en file ou en cours est attendue.
+func (r *ServiceRegistry) clipHighState(ctx context.Context, cj domain.ClipJob) (clips.HighState, error) {
+	if r.replay3D == nil {
+		return clips.HighFailed, nil
+	}
+	pdb, err := r.resolve(ctxkeys.WithTitleSlug(ctx, cj.TitleSlug), cj.PlayerSlug)
+	if err != nil {
+		return clips.HighPending, fmt.Errorf("profil du clip: %w", err)
+	}
+	ref := port.Replay3DRef{TitleSlug: cj.TitleSlug, MatchID: cj.MatchID, XUID: pdb.XUID}
+	st, err := r.replay3D.MatchState(ctx, ref)
+	if err != nil {
+		return highStateOfError(err)
+	}
+	switch st.High.State {
+	case domain.Replay3DBuildReady:
+		return clips.HighReady, nil
+	case domain.Replay3DBuildQueued, domain.Replay3DBuildBuilding:
+		return clips.HighPending, nil
+	case domain.Replay3DBuildAbsent, domain.Replay3DBuildOutdated:
+		return r.requestHigh(ctx, ref, cj)
+	}
+	slog.WarnContext(ctx, "clips: scène haute définition indisponible", "id", cj.ID, "match_id", cj.MatchID, "state", st.High.State)
+	return clips.HighFailed, nil
+}
+
+// requestHigh demande la préparation haute définition à la façade.
+func (r *ServiceRegistry) requestHigh(ctx context.Context, ref port.Replay3DRef, cj domain.ClipJob) (clips.HighState, error) {
+	st, err := r.replay3D.Prepare(ctx, ref, domain.Replay3DQualityHigh)
+	if err != nil {
+		return highStateOfError(err)
+	}
+	slog.InfoContext(ctx, "clips: préparation haute définition demandée", "id", cj.ID, "match_id", cj.MatchID, "state", st.High.State)
+	switch st.High.State {
+	case domain.Replay3DBuildQueued, domain.Replay3DBuildBuilding, domain.Replay3DBuildReady:
+		return clips.HighPending, nil
+	}
+	return clips.HighFailed, nil
+}
+
+// highStateOfError classe l'erreur de la façade : une scène fermée ou un match refusé ne se préparent pas (échec du clip) ;
+// toute autre erreur laisse le clip attendre (rendue à la file, qui la journalise).
+func highStateOfError(err error) (clips.HighState, error) {
+	if errors.Is(err, domain.ErrReplay3DUnavailable) || errors.Is(err, domain.ErrReplay3DUnknownMatch) || errors.Is(err, domain.ErrReplay3DNoReplay) {
+		return clips.HighFailed, nil
+	}
+	return clips.HighPending, err
+}
+
+// preparation3DBusy dit qu'une préparation 3D est en cours ou en file, quelle que soit la carte. Une lecture impossible
+// se journalise et vaut « pas occupée » : l'attente de la scène haute définition reste la garde du rendu.
+func (r *ServiceRegistry) preparation3DBusy() bool {
+	if r.replay3D == nil {
+		return false
+	}
+	st, err := r.replay3D.DesktopState(context.Background())
+	if err != nil {
+		slog.Warn("clips: état de la préparation 3D illisible", "err", err)
+		return false
+	}
+	return st.Active != nil || st.QueueLength > 0
+}
+
+// clipsDiskPath : le dossier dont le disque porte les clips : la racine des captures choisie, sinon la racine des données.
+func (r *ServiceRegistry) clipsDiskPath() string {
+	if base := r.mediaCapturesBase(); base != "" {
+		return base
+	}
+	return r.cfg.Roots().Data
+}
+
+// freeBytesAt rend l'espace libre du disque qui porte path, ou celui de son plus proche ancêtre existant.
+func freeBytesAt(path string) (int64, error) {
+	for p := path; ; {
+		free, _, err := diskfree.Free(p)
+		if err == nil {
+			return int64(free), nil
+		}
+		parent := filepath.Dir(p)
+		if parent == p {
+			return 0, err
+		}
+		p = parent
+	}
+}
+
+// clipsUsage totalise les clips générés de tous les titres qui produisent des temps forts.
+func (r *ServiceRegistry) clipsUsage(ctx context.Context) (port.ClipUsage, error) {
+	var total port.ClipUsage
+	paths := r.cfg.PathResolver()
+	for _, desc := range title.DefaultRegistry().Active() {
+		if desc == nil || !desc.HasCapability(title.CapHighlights) {
+			continue
+		}
+		u, err := ops.ClipMediaUsage(ctx, paths.SharedSocialDBPath(desc.Slug))
+		if err != nil {
+			return port.ClipUsage{}, err
+		}
+		total.Count += u.Count
+		total.Bytes += u.Bytes
+	}
+	return total, nil
+}
+
+// clipsTempDir : le dossier de réception d'un MP4, celui des captures du joueur (même volume que le rangement final).
+func (r *ServiceRegistry) clipsTempDir(ctx context.Context, titleSlug, playerSlug string) string {
+	gamertag := playerSlug
+	if pdb, err := r.resolve(ctxkeys.WithTitleSlug(ctx, titleSlug), playerSlug); err == nil {
+		gamertag = pdb.Gamertag
+	}
+	return r.cfg.PathResolver().ResolveCapturesDir(titleSlug, gamertag, r.mediaCapturesBase())
+}
+
+// clipMedia range les clips dans la bibliothèque des médias du titre (port.ClipMediaStore, écrit par ops).
+type clipMedia struct{ reg *ServiceRegistry }
+
+var _ port.ClipMediaStore = clipMedia{}
+
+// Ingest range le MP4 reçu : un média par empreinte, rattaché au match, au joueur et au moment.
+func (m clipMedia) Ingest(ctx context.Context, c port.ClipMedia) (port.ClipMediaResult, error) {
+	r := m.reg
+	pdb, err := r.resolve(ctxkeys.WithTitleSlug(ctx, c.TitleSlug), c.PlayerSlug)
+	if err != nil {
+		return port.ClipMediaResult{}, fmt.Errorf("profil du clip: %w", err)
+	}
+	base := r.mediaCapturesBase()
+	paths := r.cfg.PathResolver()
+	res, err := ops.IngestRenderedClip(ctx, ops.ClipIngestOptions{
+		SharedSocialDBPath: paths.SharedSocialDBPath(c.TitleSlug),
+		CapturesDir:        paths.ResolveCapturesDir(c.TitleSlug, pdb.Gamertag, base),
+		CapturesBase:       base, Gamertag: pdb.Gamertag, Timezone: r.timezone,
+		TempPath: c.TempPath, Stem: c.Stem, MatchID: c.MatchID, MomentID: c.MomentID, XUID: c.XUID,
+	})
+	if err != nil {
+		return port.ClipMediaResult{}, err
+	}
+	return port.ClipMediaResult{MediaID: res.MediaID, FilePath: res.StoredPath, SizeBytes: res.SizeBytes, Created: res.Created}, nil
+}
+
+// Present dit si le média du clip est encore visible dans la bibliothèque du titre.
+func (m clipMedia) Present(ctx context.Context, titleSlug, mediaPath string) (bool, error) {
+	return ops.ClipMediaPresent(ctx, m.reg.cfg.PathResolver().SharedSocialDBPath(titleSlug), mediaPath)
+}
+
+// Usage compte les clips générés du titre et la place qu'ils occupent.
+func (m clipMedia) Usage(ctx context.Context, titleSlug string) (port.ClipUsage, error) {
+	u, err := ops.ClipMediaUsage(ctx, m.reg.cfg.PathResolver().SharedSocialDBPath(titleSlug))
+	return port.ClipUsage{Count: u.Count, Bytes: u.Bytes}, err
+}

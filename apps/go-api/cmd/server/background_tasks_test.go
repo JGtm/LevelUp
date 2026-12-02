@@ -218,6 +218,9 @@ func TestBackgroundTasks_HostedEtDev_ToutLance(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			var lancees []*doublure
 			for nom := range taskPolicies {
+				if tachesDuBureauSeul[nom] {
+					continue // coupée hors du bureau : vérifiée par TestBackgroundTasks_TachesDuBureauSeul
+				}
 				if b.isCut(nom) {
 					t.Errorf("étape %q sautée en %s", nom, profil)
 				}
@@ -248,10 +251,15 @@ func TestBackgroundTasks_HostedEtDev_ToutLance(t *testing.T) {
 var nomsDeclares = []string{
 	taskJanitor, taskWALRecovery, taskSocialCkpt, taskPeriodicCkpt, taskPoolRescan, taskAutoSync, taskDataHealth,
 	taskDetectionFlush, taskDiskWatch, taskReplayNotify, taskCitationsRelance, taskMediaReconcile, taskScoringRevision, taskHighlights,
+	taskClipRender,
 	taskCatalogCron, taskAssetNameSweep, taskSpartanCron, taskWorldLeaderbd, taskReplayPurge, taskAppRelease, taskHeartbeat,
 	taskSessionPurge,
 	stepFriendsMigr, stepGroupMigr, stepTokenPool, stepPersistQueue, stepWatcher,
 }
+
+// tachesDuBureauSeul : les tâches déclarées « desktopOnly » : lancées en desktop, coupées partout ailleurs, développement
+// compris (carte graphique, jeu installé et scène 3D de l'utilisateur).
+var tachesDuBureauSeul = map[string]bool{taskClipRender: true}
 
 // TestBackgroundTasks_DeclarationParProfil : chaque nom de tâche ou d'étape figure dans
 // taskPolicies avec les quatre colonnes ; hosted et dev lancent tout.
@@ -271,8 +279,12 @@ func TestBackgroundTasks_DeclarationParProfil(t *testing.T) {
 			}
 		}
 		for _, profil := range []config.Deployment{config.DeploymentHosted, config.DeploymentDev} {
-			if policyOf(nom, profil) != taskKeep {
-				t.Errorf("%q coupée en %s : hosted et dev lancent tout", nom, profil)
+			want := taskKeep
+			if tachesDuBureauSeul[nom] {
+				want = taskCut
+			}
+			if policyOf(nom, profil) != want {
+				t.Errorf("%q : statut %v en %s, attendu %v (hosted et dev lancent tout sauf les tâches du bureau seul)", nom, policyOf(nom, profil), profil, want)
 			}
 		}
 	}
@@ -307,6 +319,27 @@ func TestBackgroundTasks_ColonneDesktop(t *testing.T) {
 		}
 		if got := policyOf(nom, config.DeploymentDesktop); got != want {
 			t.Errorf("%q : statut desktop %v, attendu %v", nom, got, want)
+		}
+	}
+}
+
+// TestBackgroundTasks_TachesDuBureauSeul : la file des clips n'est déclarée qu'au profil desktop ; les trois autres la
+// coupent, et la coupure se lit dans le journal de boot.
+func TestBackgroundTasks_TachesDuBureauSeul(t *testing.T) {
+	for nom := range tachesDuBureauSeul {
+		for _, profil := range config.Deployments() {
+			want := taskCut
+			if profil == config.DeploymentDesktop {
+				want = taskKeep
+			}
+			if got := policyOf(nom, profil); got != want {
+				t.Errorf("%q : statut %v en %s, attendu %v", nom, got, profil, want)
+			}
+		}
+		var wg sync.WaitGroup
+		b := newBootTasks(config.DeploymentHosted, &wg)
+		if !b.isCut(nom) || len(b.cut) != 1 || b.cut[0] != nom {
+			t.Errorf("%q doit être notée coupée en hosted : %v", nom, b.cut)
 		}
 	}
 }

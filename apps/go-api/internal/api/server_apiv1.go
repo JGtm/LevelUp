@@ -577,6 +577,7 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 	gameInstall := gameinstall.New(scene3d.NewGameInstall())
 	mountDesktopGameInstall(r, cfg, gameInstall, apiOpt)
 	mountDesktopReplay3D(r, cfg, reg.Replay3D(), apiOpt)
+	mountDesktopClips(r, cfg, reg.ClipQueue(), apiOpt)
 	mountDesktopResources(r, cfg, apiOpt)
 	mountSiteImport(r, cfg, apiOpt)
 	mountExportDesktop(r, cfg, apiOpt)
@@ -961,6 +962,9 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 			r.Use(middleware.RequireCapability(titleRegistry, titlePkg.CapHighlights))
 			highlightsHandler.MountMatch(r.With(participated), playerOpt)
 			highlightsHandler.MountScope(r, playerOpt)
+			// La DEMANDE DE CLIPS d'un moment (file de rendu du bureau) : sous les memes gardes, et seulement sous la
+			// capacite RenderClips.
+			mountClipsRequest(r, cfg, reg.ClipQueue(), playerOpt)
 		})
 
 		// Onglet Tactique : POST .../tactical/maps + POST .../tactical/{map_id}/raster
@@ -1473,6 +1477,12 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 	if bootSvc != nil {
 		supports3D := titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D)
 		bootSvc.WithReplay3DOffer(func(titleSlug string) bool { return reg.Replay3D().Opened() && supports3D(titleSlug) })
+		// Le rendu de clips est offert quand la scene est ouverte et que le titre courant produit des temps forts ;
+		// la capacite de profil RenderClips (bureau) s'y ajoute dans le bootstrap.
+		bootSvc.WithClipsOffer(func(titleSlug string) bool {
+			desc := titleRegistry.Get(titleSlug)
+			return reg.Replay3D().Opened() && desc != nil && desc.HasCapability(titlePkg.CapHighlights)
+		})
 	}
 
 	// V72-27 : câble le résolveur de libellé de rang (une langue à la fois) consommé par les

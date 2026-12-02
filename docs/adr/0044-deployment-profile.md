@@ -179,3 +179,14 @@ so that the plan and the code agree; the file names are fixed at L10.
   `FeatureFlags`); `internal/service/bootstrap_service.go` (`buildFeatureFlags`); `cmd/server/background_tasks.go`
   (`demoPolicies`).
 - ADR 0045 (desktop mode), ADR 0008 (amendment of 2026-11-01), ADR 0038 (pooling consent).
+
+## Amendment of 2026-12-02 — A desktop-only task, and the capability `RenderClips`
+
+Current state, short. Rendering highlight clips needs the user's graphics card, the installed game and the 3D scene.
+
+- **Capability `RenderClips`** (`DeploymentCapabilities`, true for `desktop` only). The web reads `can_render_clips` on
+  `/bootstrap`, which adds the 3D scene being open and a title that has the `highlights` capability; it never reads the
+  profile. Without the capability no clip route is mounted.
+- **`desktopOnly` row of `taskPolicies`.** The task `taskClipRender` runs in `desktop` and is cut in `hosted`, `dev` and
+  `demo`. It is the first task cut in `dev`: `TestBackgroundTasks_DeclarationParProfil` exempts the tasks of this row from
+  "hosted and dev run everything".

@@ -215,6 +215,11 @@ type DeploymentCapabilities struct {
 	// fichiers 3D construits depuis le jeu). Vraie sur le profil desktop seulement : un serveur n a pas le jeu
 	// installé, et son navigateur ne peut pas le chercher.
 	UseGameInstall bool
+	// RenderClips : le serveur peut rendre des clips des temps forts depuis le rejeu 3D (file de `service/clips`, page de
+	// rendu du bureau, MP4 rangé dans la bibliothèque des médias). Bureau seulement : il faut la carte graphique, le jeu
+	// installé et la scène 3D de l'utilisateur. C'est une capacité de PROFIL ; l'offre finale à l'interface
+	// (`can_render_clips`) y ajoute la scène 3D ouverte et un titre qui produit des temps forts, lus à chaque bootstrap.
+	RenderClips bool
 	// CompactPassesAtStartup : au démarrage, après les migrations et avant l'ouverture des bases partagées
 	// (le processus en est alors l'écrivain unique), le serveur compacte les passes de décodage supersédées
 	// d'une base dont la jauge dépasse migration.SeuilPassesParMatch. Vraie sur le profil desktop, qui n'a
@@ -362,6 +367,7 @@ func capabilitiesOf(cfg *AppConfig) DeploymentCapabilities {
 		TrashMediaSources:      desktop,
 		PickFolder:             desktop,
 		UseGameInstall:         desktop,
+		RenderClips:            desktop,
 		CompactPassesAtStartup: desktop,
 		DecoderThreads:         decoderThreadsOf(cfg.Deployment),
 		FilmCatchUp:            desktop,
