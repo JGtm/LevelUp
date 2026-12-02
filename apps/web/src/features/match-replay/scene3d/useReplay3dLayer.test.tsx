@@ -58,13 +58,13 @@ describe('useReplay3dLayer', () => {
     expect(result.current.exportTarget).toBeNull()
   })
 
-  it('en 3D, scène prête : l’hôte de la scène porte l’horloge de la page, le joueur suivi, la langue et la mini-carte éteinte', () => {
+  it('en 3D, scène prête : l’hôte de la scène porte l’horloge de la page, le joueur suivi, la langue, la mini-carte et le fil de la scène éteints', () => {
     const frameRef = { current: 7 }
     const { result } = renderHook(() => useReplay3dLayer(input({ frameRef, locale: 'en' })))
     const host = result.current.stage?.host
     expect(host).toMatchObject({
       serverBase: '/api/v1/scene3d', matchId: 'm-1', followedXuid: 'x-a', cameraMode: 'fp', view: '3d', quality: 'standard',
-      locale: 'en', minimap: false, solo: [], hidden: [], highlighted: [],
+      locale: 'en', minimap: false, killFeed: false, solo: [], hidden: [], highlighted: [],
     })
     expect(host?.frameRef).toBe(frameRef)
     expect(host?.document).toBe(DOC)
