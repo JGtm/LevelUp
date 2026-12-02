@@ -65,6 +65,11 @@ export interface ForecastPaint {
   /** La couleur du pion du joueur mort (équipe, ou série distincte) ; le repli neutre sinon. */
   colorOf: (xuid: string) => string
   nameOf: (xuid: string) => string
+  /**
+   * La hauteur du bas de la toile que la barre de lecture posée dessus (Cinéma) peut cacher : la légende se pose au-dessus.
+   * Absente = 0 (barre sous la scène, ou export).
+   */
+  bottomInsetPx?: number
 }
 
 /** La police d'un texte du calque, à la densité du canevas. */

@@ -162,6 +162,7 @@ const PLAYBACK = {
   seekBy: () => {},
   stepFrames: () => {},
   seekToFrame: () => {},
+  syncCursor: () => {},
 }
 
 function killEntry(key: string, replayMs: number, xuid: string, teamID: number): ReplayFeedEntry {

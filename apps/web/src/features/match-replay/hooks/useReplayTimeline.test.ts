@@ -267,6 +267,7 @@ describe('useReplayTimeline — ce à quoi le point de vue est branché', () => 
     seekBy: () => {},
     stepFrames: () => {},
     seekToFrame: () => {},
+    syncCursor: () => {},
   }
 
   function monter(viewpoint: string, feedEntries: readonly ReplayFeedEntry[]) {
@@ -296,6 +297,10 @@ describe('useReplayTimeline — ce à quoi le point de vue est branché', () => 
     expect(monter('moi', feed).result.current.shades.map((s) => s.xuid)).toEqual(['moi'])
     // Le relais suit la bascule : c'est CE branchement-là qu'aucun test ne tenait.
     expect(monter('eux', feed).result.current.shades.map((s) => s.xuid)).toEqual(['eux'])
+  })
+
+  it('relaie le recalage du curseur de la lecture : la frise qui naît (changement de cadre) lit la position courante', () => {
+    expect(monter('moi', []).result.current.syncCursor).toBe(PLAYBACK.syncCursor)
   })
 
   it('(i bis) sans ligne de présence pour lui, aucune ombre — le cas nominal', () => {
@@ -366,6 +371,7 @@ describe('useReplayTimeline — la piste Score d’un match à sens unique', () 
     seekBy: () => {},
     stepFrames: () => {},
     seekToFrame: () => {},
+    syncCursor: () => {},
   }
   const ROSTER = [
     { xuid: 'a', filmIndex: 0, name: 'A', team: 0 },

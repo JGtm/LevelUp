@@ -127,6 +127,8 @@ export interface ReplayPlaybackForTimeline {
   stepFrames: (frames: number) => void
   /** Aller à une image précise, sans mettre en pause : le clic sur un repère de présence. */
   seekToFrame: (frame: number) => void
+  /** Reposer le curseur à la position courante : une frise qui naît le demande (`useSyncCursorOnMount`). */
+  syncCursor: () => void
 }
 
 /** L'objet unique que le canvas repasse tel quel à la barre (patron de `ReplaySound`). */
@@ -253,6 +255,7 @@ export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
     minFrame: playback.startFrame,
     maxFrame: playback.endFrame,
     onScrub: playback.onScrub,
+    syncCursor: playback.syncCursor,
     own: tracks.own,
     teammates: tracks.teammates,
     shades,

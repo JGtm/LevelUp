@@ -61,12 +61,12 @@ const viewOf = (width: number, height: number): CanvasView => ({
 })
 
 /** Le cadre de la légende, tel qu'il est déposé sur la planche des écrits (zone interdite). */
-function panel(view: CanvasView, k: number, draw: ForecastDraw = 'both') {
+function panel(view: CanvasView, k: number, draw: ForecastDraw = 'both', bottomInsetPx?: number) {
   const { ctx } = recordingContext({ charWidth: 6 })
   const board = writingsOf(ctx)
   board.begin()
   const paint: ForecastPaint = {
-    k, draw, wording: WORDING,
+    k, draw, wording: WORDING, bottomInsetPx,
     ink: { panel: 'p', onPanel: 'o', underlay: 'u', neutral: 'n', plate: { fill: 'f', text: 't', casing: 'c' } },
     zones: new Map([[3, { name: 'Fosse', shape: ZONE }]]),
     colorOf: () => 'c', nameOf: () => 'Brume',
@@ -110,5 +110,31 @@ describe('la légende de la probabilité de réapparition : une taille bornée',
     expect(got.x).toBeLessThanOrEqual(12)
     expect(got.y + got.h).toBeLessThan(view.height)
     expect(got.y + got.h).toBeGreaterThan(view.height - 12)
+  })
+
+  it('au Cinéma la barre de lecture couvre le bas de la toile : la légende se pose au-dessus, dernière ligne comprise', () => {
+    const view = viewOf(1920, 1080)
+    const sans = panel(view, 1)
+    for (const inset of [57, 77]) {
+      const got = panel(view, 1, 'both', inset)
+      expect(got.y + got.h, `inset=${inset}`).toBeLessThanOrEqual(view.height - inset)
+      expect(got.y + got.h, `inset=${inset}`).toBeGreaterThan(view.height - inset - 12)
+      expect(got.x).toBe(sans.x)
+      expect(got.w).toBeCloseTo(sans.w, 6)
+      expect(got.h).toBeCloseTo(sans.h, 6)
+    }
+  })
+
+  it('sans barre (inset absent ou 0) : la place d avant, au bas de la toile', () => {
+    const view = viewOf(1920, 1080)
+    expect(panel(view, 1, 'both', 0)).toEqual(panel(view, 1))
+  })
+
+  it('petite toile avec une barre : le cadre se réduit pour tenir dans ce que la barre laisse, jamais sous elle', () => {
+    const view = viewOf(520, 360)
+    const got = panel(view, 1, 'both', 57)
+    expect(got.y + got.h).toBeLessThanOrEqual(view.height - 57)
+    expect(got.y).toBeGreaterThanOrEqual(0)
+    expect(got.h).toBeLessThanOrEqual((view.height - 57) * 0.6 + 1e-6)
   })
 })

@@ -24,6 +24,7 @@
 import { useState, type CSSProperties } from 'react'
 
 import { CURSOR_RATIO_VAR } from '../hooks/useReplayPlayback'
+import { useSyncCursorOnMount } from '../hooks/useSyncCursorOnMount'
 import type { ReplayTimeline } from '../hooks/useReplayTimeline'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { campInk, dominanceInk } from '../model/campInk'
@@ -62,10 +63,11 @@ const CURSOR_DOT: CSSProperties = {
 
 export function ReplayTimelineCompact({ timeline }: { timeline: ReplayTimeline }) {
   const {
-    sliderRef, minFrame, maxFrame, onScrub, fragMarks = [], dominance, allyOf, media, showMediaTrack,
+    sliderRef, minFrame, maxFrame, onScrub, syncCursor, fragMarks = [], dominance, allyOf, media, showMediaTrack,
     highlights, onSelectHighlight, playing, onRequestPause, locale,
   } = timeline
   const t = REPLAY_TEXT[locale]
+  useSyncCursorOnMount(syncCursor)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = media.find((m) => m.item.id === openId) ?? null
 

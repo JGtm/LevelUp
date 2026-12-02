@@ -9,6 +9,8 @@
  * capture ou un export la porte avec elle. Voile et texte sur voile sont les jetons `scrim` et
  * `on-scrim` ; teinte et disques sont à la couleur du joueur, aux mêmes opacités que le dessin.
  *
+ * AU CINÉMA LA BARRE DE LECTURE COUVRE LE BAS DE LA TOILE : la légende se pose au-dessus d'elle (`bottomInsetPx`), dernière ligne comprise.
+ *
  * SA TAILLE EST BORNÉE, comme celle des cadres posés sur la carte (légende de la chaleur, commande de zoom) : ses
  * mesures sont des pixels CSS, que la densité de la toile (`k`) ne multiplie pas, et elle ne couvre jamais plus
  * d'une part de la toile. Un grand écran ou une densité élevée ne l'agrandit donc pas ; une petite toile la réduit.
@@ -156,10 +158,11 @@ function panelHeight(draw: ForecastDraw): number {
 
 /**
  * L'échelle de la légende : 1 (pixels CSS) tant que la toile lui laisse la place, sinon assez petite pour que le cadre
- * ne couvre pas plus de `MAX_WIDTH_SHARE` de sa largeur ni de `MAX_HEIGHT_SHARE` de sa hauteur. Jamais la densité de la toile.
+ * ne couvre pas plus de `MAX_WIDTH_SHARE` de sa largeur ni de `MAX_HEIGHT_SHARE` de sa hauteur libre (la hauteur moins le bas
+ * que la barre de lecture cache). Jamais la densité de la toile.
  */
-function legendScale(view: Pick<CanvasView, 'width' | 'height'>, draw: ForecastDraw): number {
-  return Math.min(1, (view.width * MAX_WIDTH_SHARE) / WIDTH_PX, (view.height * MAX_HEIGHT_SHARE) / panelHeight(draw))
+function legendScale(view: Pick<CanvasView, 'width' | 'height'>, draw: ForecastDraw, bottomInsetPx: number): number {
+  return Math.min(1, (view.width * MAX_WIDTH_SHARE) / WIDTH_PX, (Math.max(view.height - bottomInsetPx, 0) * MAX_HEIGHT_SHARE) / panelHeight(draw))
 }
 
 /**
@@ -172,13 +175,14 @@ export function drawForecastLegend(
   paint: ForecastPaint,
 ): void {
   if (!m) return
-  const k = legendScale(view, paint.draw)
+  const inset = paint.bottomInsetPx ?? 0
+  const k = legendScale(view, paint.draw, inset)
   const p: ForecastPaint = { ...paint, k }
   const x = MARGIN_PX * k
   const w = WIDTH_PX * k
   const pad = PAD_PX * k
   const h = panelHeight(p.draw) * k
-  const y = view.height - MARGIN_PX * k - h
+  const y = view.height - inset - MARGIN_PX * k - h
   const color = p.colorOf(m.death.xuid)
   // Le panneau est une zone interdite aux écrits de la planche (noms, bulles, plaques, libellés).
   writingsOf(ctx).markObstacle({ x, y, w, h })
