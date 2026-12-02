@@ -383,6 +383,10 @@ export const queryKeys = {
   // Médias (Slice 8)
   /** Préfixe broad — matche toutes les queries média du joueur (patch like/upload).
    *  Reste un préfixe `['media', playerSlug]` : matche les clés enrichies du titre. */
+  // Temps forts d'un périmètre de matchs (onglet de Médias) : `requestKey` est le corps de la requête
+  // (périmètre, joueurs, tri, page) ; libellés de moment, de carte et de mode servis dans la langue de la requête.
+  highlightsScope: (playerSlug: string, titleSlug: string, requestKey: string, locale: string) =>
+    ['highlights', playerSlug, titleSlug, 'scope', requestKey, locale] as const,
   mediaBase: (playerSlug: string) => ['media', playerSlug] as const,
   // Noms de carte et de mode des médias servis dans la langue de la requête (locale dans la clé).
   media: (playerSlug: string, titleSlug: string, requestHash: string, locale: string) =>

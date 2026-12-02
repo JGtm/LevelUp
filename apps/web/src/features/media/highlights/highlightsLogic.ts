@@ -1,0 +1,101 @@
+/**
+ * highlightsLogic — la logique PURE de l'onglet « Temps forts » : le corps de la requête, la clé de
+ * cache, le tri, et la forme des lignes du tableau. Aucun composant, aucun hook : les composants rendent
+ * ce que ces fonctions décident.
+ */
+import type { SortingState } from '@tanstack/react-table'
+
+import { normalizeExplorerTableRows } from '@/features/explorer/explorerTableRows'
+import type {
+  ExplorerMatchRow,
+  FilterContextInput,
+  HighlightMoment,
+  HighlightsScopeQuery,
+  HighlightsScopeResponse,
+} from '@/lib/api/types'
+
+/** Lignes par page : celle de l'Explorer. */
+export const HIGHLIGHTS_PAGE_SIZE = 20
+
+/** Le tri d'arrivée : les matchs les plus récents d'abord, comme le serveur sans `sort_field`. */
+export const HIGHLIGHTS_SORTING_DEFAUT: SortingState = [{ id: 'start_time', desc: true }]
+
+/** Une ligne du tableau : les colonnes du match au format de l'Explorer, et le moment de la ligne. */
+export interface HighlightRow extends ExplorerMatchRow {
+  moment: HighlightMoment
+}
+
+/**
+ * Les lignes servies, au format que `ExplorerMatchesTable` attend. Le serveur rend une ligne par moment ;
+ * les colonnes du match se répètent d'une ligne à l'autre d'un même match.
+ */
+export function highlightRows(items: HighlightsScopeResponse['table']['items'] | undefined): HighlightRow[] {
+  const rows = items ?? []
+  const matchs = normalizeExplorerTableRows(rows.map((r) => r.match))
+  return rows.map((r, i) => ({ ...matchs[i], moment: r.moment }))
+}
+
+/** Le moment d'une ligne du tableau, ou `undefined` pour une ligne qui n'en porte pas. */
+export function momentOf(row: ExplorerMatchRow): HighlightMoment | undefined {
+  return (row as Partial<HighlightRow>).moment
+}
+
+/** Les paramètres de la requête qui disent QUOI lister (tout sauf la page et le tri). */
+export interface HighlightsScope {
+  filters: FilterContextInput
+  /** Labels des sessions solo choisies (`SessionMultiSelect`). */
+  soloSessions: readonly string[]
+  /** Xuids des coéquipiers dont on liste aussi les moments ; vide = le joueur actif seul. */
+  teammateXuids: readonly string[]
+}
+
+/**
+ * Le corps de POST .../pages/highlights/query. Les listes sont TRIÉES : l'ordre de choix de l'utilisateur
+ * ne doit pas fabriquer deux requêtes (donc deux clés de cache) pour un même périmètre.
+ */
+export function buildHighlightsRequest(
+  scope: HighlightsScope,
+  page: number,
+  sorting: SortingState,
+): HighlightsScopeQuery {
+  const tri = sorting[0]
+  return {
+    filters: scope.filters,
+    picked_solo_session_labels: [...scope.soloSessions].sort(),
+    teammate_xuids: [...scope.teammateXuids].sort(),
+    pagination: { page, page_size: HIGHLIGHTS_PAGE_SIZE },
+    ...(tri ? { sort_field: tri.id, sort_dir: tri.desc ? ('desc' as const) : ('asc' as const) } : {}),
+  }
+}
+
+/** La clé de cache d'une requête : son corps, tel qu'envoyé. */
+export function highlightsRequestKey(request: HighlightsScopeQuery): string {
+  return JSON.stringify(request)
+}
+
+/** La clé du seul périmètre : change quand il faut revenir à la première page. */
+export function highlightsScopeKey(scope: HighlightsScope): string {
+  return JSON.stringify({
+    f: scope.filters,
+    s: [...scope.soloSessions].sort(),
+    t: [...scope.teammateXuids].sort(),
+  })
+}
+
+/**
+ * Le chrono du match auquel le moment commence, en ms, ou `null` quand le chrono n'est pas lu pour ce
+ * match : l'axe du rejeu n'est PAS le chrono du match (il compte aussi l'avant-match), le donner pour tel
+ * serait une fausse heure.
+ */
+export function momentClockMs(moment: HighlightMoment): number | null {
+  return moment.start_match_ms ?? null
+}
+
+/**
+ * Où ouvrir le rejeu pour ce moment : au chrono du match quand il est lu, sinon sur l'axe du film. Les
+ * deux horloges sont celles que la route du rejeu sait convertir (`?t=<ms>&clock=match|film`).
+ */
+export function momentReplaySearch(moment: HighlightMoment): { t: string; clock: 'match' | 'film' } {
+  if (moment.start_match_ms != null) return { t: String(moment.start_match_ms), clock: 'match' }
+  return { t: String(moment.start_replay_ms), clock: 'film' }
+}

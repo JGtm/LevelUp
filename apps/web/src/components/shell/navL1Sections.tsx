@@ -208,6 +208,9 @@ export const L1_SECTIONS: L1Section[] = [
     key: 'media',
     labelKey: 'common.nav.section_media',
     leadKey: 'common.page_lead.media',
+    // Les onglets « Galerie » et « Temps forts » partagent une route (paramètre `onglet`) et le second dépend de
+    // la capacité `highlights` : la page rend elle-même son en-tête (`MediaSection`).
+    headerInLayout: true,
     capability: 'media',
     defaultPath: '/{-$lang}/t/$titleSlug/players/$playerSlug/media',
     matchPathname: (p) => under(p, /^\/media/),

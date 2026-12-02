@@ -326,6 +326,12 @@ const ALLOWED_CROSS_IMPORTS = new Set([
   // classement de match et de l'historique des synergies : une seule règle de tri.
   'match-view=>explorer/explorerMatchesClientSort',
   'squad=>explorer/explorerMatchesClientSort',
+  // L'onglet « Temps forts » de Médias (2026-12-02) liste les moments dans LE tableau de l'Explorateur
+  // (colonnes du match, cellules, pagination, en-têtes) allégé et complété de colonnes de moment, et lit
+  // les lignes par la normalisation que l'Explorateur applique aux siennes : un second tableau divergerait
+  // sur chaque cellule. Modules nommés, dépendance durable.
+  'media=>explorer/ExplorerMatchesTable',
+  'media=>explorer/explorerTableRows',
 ])
 
 // Fichiers shell autorisés à importer @/features/ (orchestration globale).

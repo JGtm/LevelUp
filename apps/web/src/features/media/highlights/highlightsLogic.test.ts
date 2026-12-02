@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+
+import type { FilterContextInput, HighlightMoment, HighlightsScopeResponse } from '@/lib/api/types'
+
+import {
+  buildHighlightsRequest,
+  highlightRows,
+  highlightsRequestKey,
+  highlightsScopeKey,
+  HIGHLIGHTS_PAGE_SIZE,
+  HIGHLIGHTS_SORTING_DEFAUT,
+  momentClockMs,
+  momentOf,
+  momentReplaySearch,
+} from './highlightsLogic'
+
+const FILTRES: FilterContextInput = {
+  filter_mode: 'period',
+  period: { start_date: null, end_date: null },
+  sessions: { picked_sessions: [], gap_minutes: 120 },
+  cascade: { experience_types: [], playlists: [], modes: ['Slayer'], maps: [] },
+}
+
+function moment(over: Partial<HighlightMoment> = {}): HighlightMoment {
+  return {
+    id: 'mo-1',
+    kind: 'series',
+    kind_label: 'Série d’éliminations',
+    xuid: 'xuid(1)',
+    gamertag: 'Joueur',
+    rank: 1,
+    score: 0.8,
+    start_replay_ms: 50_000,
+    end_replay_ms: 62_000,
+    start_match_ms: 42_000,
+    end_match_ms: 54_000,
+    clip_duration_s: 12,
+    ...over,
+  }
+}
+
+describe('buildHighlightsRequest', () => {
+  const scope = { filters: FILTRES, soloSessions: ['b', 'a'], teammateXuids: ['xuid(2)', 'xuid(1)'] }
+
+  it('porte le périmètre, la page de l’Explorer et le tri demandé', () => {
+    const req = buildHighlightsRequest(scope, 2, [{ id: 'kills', desc: false }])
+    expect(req.filters).toBe(FILTRES)
+    expect(req.pagination).toEqual({ page: 2, page_size: HIGHLIGHTS_PAGE_SIZE })
+    expect(req.sort_field).toBe('kills')
+    expect(req.sort_dir).toBe('asc')
+  })
+
+  it('trie les listes : l’ordre de choix ne fabrique pas deux requêtes', () => {
+    const req = buildHighlightsRequest(scope, 1, HIGHLIGHTS_SORTING_DEFAUT)
+    expect(req.picked_solo_session_labels).toEqual(['a', 'b'])
+    expect(req.teammate_xuids).toEqual(['xuid(1)', 'xuid(2)'])
+    const inverse = buildHighlightsRequest({ ...scope, soloSessions: ['a', 'b'], teammateXuids: ['xuid(1)', 'xuid(2)'] }, 1, HIGHLIGHTS_SORTING_DEFAUT)
+    expect(highlightsRequestKey(inverse)).toBe(highlightsRequestKey(req))
+  })
+
+  it('le tri par défaut est la date, la plus récente d’abord', () => {
+    const req = buildHighlightsRequest(scope, 1, HIGHLIGHTS_SORTING_DEFAUT)
+    expect(req.sort_field).toBe('start_time')
+    expect(req.sort_dir).toBe('desc')
+  })
+
+  it('sans tri, aucun champ de tri n’est envoyé (le serveur applique le sien)', () => {
+    const req = buildHighlightsRequest(scope, 1, [])
+    expect(req).not.toHaveProperty('sort_field')
+    expect(req).not.toHaveProperty('sort_dir')
+  })
+})
+
+describe('highlightsScopeKey', () => {
+  it('ne dépend ni de la page ni du tri, ni de l’ordre des listes', () => {
+    const a = highlightsScopeKey({ filters: FILTRES, soloSessions: ['a', 'b'], teammateXuids: [] })
+    const b = highlightsScopeKey({ filters: FILTRES, soloSessions: ['b', 'a'], teammateXuids: [] })
+    expect(a).toBe(b)
+  })
+
+  it('change avec un coéquipier : retour à la première page', () => {
+    const a = highlightsScopeKey({ filters: FILTRES, soloSessions: [], teammateXuids: [] })
+    const b = highlightsScopeKey({ filters: FILTRES, soloSessions: [], teammateXuids: ['xuid(1)'] })
+    expect(a).not.toBe(b)
+  })
+})
+
+describe('highlightRows', () => {
+  it('une ligne par moment : le match au format Explorer, libellés nuls ramenés à vide, et le moment', () => {
+    const items = [
+      {
+        match: { match_id: 'm1', map_ui: null, mode_ui: 'Slayer', playlist_label: null, start_time: '2026-12-01T21:05:00Z', start_time_label: '', outcome: 'win', outcome_code: 2, score_label: '50-46', is_with_friends: false, experience_type_label: 'PvP', kills: 22, deaths: 14, assists: 4, kda: 3 },
+        moment: moment({ id: 'a' }),
+      },
+      {
+        match: { match_id: 'm1', map_ui: null, mode_ui: 'Slayer', playlist_label: null, start_time: '2026-12-01T21:05:00Z', start_time_label: '', outcome: 'win', outcome_code: 2, score_label: '50-46', is_with_friends: false, experience_type_label: 'PvP', kills: 22, deaths: 14, assists: 4, kda: 3 },
+        moment: moment({ id: 'b' }),
+      },
+    ] as unknown as HighlightsScopeResponse['table']['items']
+    const rows = highlightRows(items)
+    expect(rows.map((r) => r.moment.id)).toEqual(['a', 'b'])
+    expect(rows.every((r) => r.match_id === 'm1' && r.map_ui === '' && r.playlist_label === '')).toBe(true)
+  })
+
+  it('réponse sans ligne : liste vide', () => {
+    expect(highlightRows(null as unknown as HighlightsScopeResponse['table']['items'])).toEqual([])
+  })
+
+  it('momentOf rend le moment d’une ligne du tableau, undefined pour une ligne de match nue', () => {
+    const [ligne] = highlightRows([
+      { match: { match_id: 'm' }, moment: moment({ id: 'z' }) },
+    ] as unknown as HighlightsScopeResponse['table']['items'])
+    expect(momentOf(ligne)?.id).toBe('z')
+    expect(momentOf({ match_id: 'm' } as never)).toBeUndefined()
+  })
+})
+
+describe('chrono et lien du rejeu', () => {
+  it('le chrono est celui du match, jamais l’axe du rejeu', () => {
+    expect(momentClockMs(moment())).toBe(42_000)
+    expect(momentClockMs(moment({ start_match_ms: undefined }))).toBeNull()
+  })
+
+  it('le rejeu s’ouvre au chrono du match quand il est lu', () => {
+    expect(momentReplaySearch(moment())).toEqual({ t: '42000', clock: 'match' })
+  })
+
+  it('sinon sur l’axe du film', () => {
+    expect(momentReplaySearch(moment({ start_match_ms: undefined }))).toEqual({ t: '50000', clock: 'film' })
+  })
+
+  it('un chrono à zéro est un vrai chrono (début du match), pas un chrono absent', () => {
+    expect(momentClockMs(moment({ start_match_ms: 0 }))).toBe(0)
+    expect(momentReplaySearch(moment({ start_match_ms: 0 }))).toEqual({ t: '0', clock: 'match' })
+  })
+})

@@ -236,6 +236,7 @@ const dependDeLaLangue: Record<string, () => readonly unknown[]> = {
   matchReplaySpawnForecast: () => queryKeys.matchReplaySpawnForecast(PL, TI, 'm', L),
   media: () => queryKeys.media(PL, TI, 'h', L),
   mediaRail: () => queryKeys.mediaRail(PL, TI, 5, L),
+  highlightsScope: () => queryKeys.highlightsScope(PL, TI, 'r', L),
   mediaMatchCandidates: () => queryKeys.mediaMatchCandidates(PL, TI, null, 5, L),
   citations: () => queryKeys.citations(PL, TI, L),
   medals: () => queryKeys.medals(PL, TI, L),
