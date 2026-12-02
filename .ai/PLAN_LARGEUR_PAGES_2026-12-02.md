@@ -335,16 +335,25 @@ moins de colonnes aux six configurations, après D-24 (une perte à 1 366 px sur
 
 ### Clôture
 
-- [ ] F.1 Pilote : `npx vitest run` complet une fois sur `feat/largeur-pages`, `npm run typecheck`, `npm run lint`,
-  `npm run lint:colors`, `node ../../tools/lint-cross-feature-imports.mjs` (depuis `apps/web`).
-- [ ] F.2 Témoins après aux trois largeurs, comparés aux témoins avant ; écart non voulu = item rouvert.
-- [ ] F.3 Revue adversariale du diff cumulé (Fable, skills `adversarial-review` et `levelup-revue`).
-- [ ] F.4 `docs/FOUNDATIONS_GUIDE.md` (anglais et français) : paragraphe « gabarits de page et grilles sur le
-  conteneur » ; commentaire de `_chartSections.tsx` mis à jour.
-- [ ] F.5 Vérifications à l'écran du user : lignes `largeur-*` dans l'artefact des vérifications (Rejeu,
-  Tactique, Accueil, Recherche de joueur, Sessions volet ouvert, fiche du match, une page Lecture).
-- [ ] F.6 Skill `delivery-checklist` et complément `levelup-livraison` ; entrée du journal ; fusion dans la
-  release selon D-11, sur accord du user.
+- [x] F.1 Pilote : `npx vitest run` complet une fois sur `feat/largeur-pages`, `npm run typecheck`, `npm run lint`,
+  `npm run lint:colors`, `node ../../tools/lint-cross-feature-imports.mjs` (depuis `apps/web`). Après les
+  corrections de revue (`e723415fa8`) : 1 528 fichiers, 16 673 tests verts ; typecheck purgé 0 ; eslint 0 erreur
+  (26 avertissements préexistants) ; couleurs et frontières propres. Le passage précédent avait trouvé le garde
+  `resizeObserver` rouge (corrigé). Aucun changement côté Go ni configuration : pas de `go test`.
+- [x] F.2 Témoins après aux trois largeurs, comparés aux témoins avant ; écart non voulu = item rouvert.
+  `.ai/annexes_largeur/temoins_apres.md`. Aucune grille avec moins de colonnes ; Rejeu et Tactique : section 5,
+  lot B ; images ≤ 100 % hors cadres plus hauts (≤ 113 %) ; comparaison des Sessions : mêmes colonnes à 1 366 px,
+  rangées de deux graphes par moitié dès 1 920 px, tableau à 24 colonnes qui défile (11 avant, colonnes masquées).
+  Cinéma du Rejeu non mesurable dans le navigateur du pilote (plein écran refusé dans un cadre intégré) : tenu par
+  ses tests et par la vérification à l'écran `largeur-01-rejeu`.
+- [x] F.3 Revue adversariale du diff cumulé (Fable, skills `adversarial-review` et `levelup-revue`). Triage : D-27.
+- [x] F.4 `docs/FOUNDATIONS_GUIDE.md` (anglais et français) : paragraphe « gabarits de page et grilles sur le
+  conteneur » ; commentaire de `_chartSections.tsx` mis à jour. Section 3.8 des deux guides (`3e51a624c6`).
+- [x] F.5 Vérifications à l'écran du user : lignes `largeur-*` dans l'artefact des vérifications (Rejeu,
+  Tactique, Accueil, Recherche de joueur, Sessions volet ouvert, fiche du match, une page Lecture). Sept lignes
+  `largeur-01` à `largeur-07` (ordre 1150 à 1156), état « à venir » jusqu'à la fusion dans la release.
+- [x] F.6 Skill `delivery-checklist` et complément `levelup-livraison` ; entrée du journal ; fusion dans la
+  release selon D-11, sur accord du user. Accord : D-11 (« v8.3.0 oui »).
 
 ## 6. Reprise de session
 
