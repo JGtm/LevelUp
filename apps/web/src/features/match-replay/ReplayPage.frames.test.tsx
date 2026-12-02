@@ -428,7 +428,7 @@ describe('ReplayPage : la page du Standard suit la largeur de la coquille', () =
     expect(COTES_COLONNE_STANDARD.largeurPx).toBe(360)
     const grille = container.querySelector<HTMLElement>('[data-replay-grid="standard"]')
     expect(grille?.style.getPropertyValue('--replay-colonne-standard')).toBe('360px')
-    expect(grille?.className).toContain('xl:grid-cols-[minmax(0,1fr)_var(--replay-colonne-standard)]')
+    expect(grille?.className).toContain('@grille-xl/page:grid-cols-[minmax(0,1fr)_var(--replay-colonne-standard)]')
   })
 
   it('le Cinéma prend la largeur du corps : aucune largeur maximale posée', async () => {

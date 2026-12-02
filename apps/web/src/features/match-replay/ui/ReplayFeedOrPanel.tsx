@@ -47,7 +47,7 @@ export function ReplayFeedOrPanel({ feed, panel, minHeightPx, above }: Props) {
         </div>
       )}
       <div
-        className={`flex min-h-0 flex-1 flex-col xl:min-h-[12rem]${open ? ' min-h-[16rem]' : ''}`}
+        className={`flex min-h-0 flex-1 flex-col @grille-xl/page:min-h-[12rem]${open ? ' min-h-[16rem]' : ''}`}
         style={!open && minHeightPx !== undefined ? { minHeight: minHeightPx } : undefined}
       >
         <div

@@ -69,11 +69,11 @@ describe('ReplayPage : la colonne du Standard', () => {
     const colonne = columnOf(container)
     expect(colonne?.style.padding).toBe(`${COTES_COLONNE_STANDARD.margeVerticalePx}px ${COTES_COLONNE_STANDARD.margeLateralePx}px`)
     expect(colonne?.style.gap).toBe(`${COTES_COLONNE_STANDARD.ecartBlocsPx}px`)
-    expect(colonne?.className).toContain('xl:border-l')
+    expect(colonne?.className).toContain('@grille-xl/page:border-l')
     expect(colonne?.className).toContain('border-border')
-    // Sous `xl` la colonne passe sous la carte : son filet est alors à son haut.
+    // Sous le seuil `xl` du conteneur de page, la colonne passe sous la carte : son filet est alors à son haut.
     expect(colonne?.className).toContain('border-t')
-    expect(colonne?.className).toContain('xl:border-t-0')
+    expect(colonne?.className).toContain('@grille-xl/page:border-t-0')
   })
 
   it('la carte et la colonne sont UN seul bloc arrondi de 12 px, bordé, sans écart ; la toile n’a pas de cadre propre', async () => {
@@ -192,7 +192,7 @@ describe('ReplayPage : le Cinéma garde sa colonne', () => {
       expect(grid?.style.getPropertyValue('--replay-colonne-standard')).toBe('')
       expect(columnOf(container)).toBeNull()
       expect(container.querySelector('[data-replay-roster-column]')).not.toBeNull()
-      expect(container.querySelector('aside .xl\\:max-h-\\[30rem\\]')).not.toBeNull()
+      expect(container.querySelector('aside [class*="@grille-xl/page:max-h-[30rem]"]')).not.toBeNull()
     }
   })
 
