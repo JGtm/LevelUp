@@ -12,6 +12,7 @@ import type { ReplayDocumentReady } from '@/lib/replay/replayNormalize'
 import { buildPlayers } from '../../../lib/replay/rosterLogic'
 import { createPlaybackStore } from '../model/playbackStore'
 import { ReplayCanvas } from '../ui/ReplayCanvas'
+import type { ReplayFrameView } from '../ui/frames/replayFrameTypes'
 import type { ReplayCommandsRender } from '../ui/replayTransportCommands'
 import { makeFrameControl } from './frameControlStub'
 import { goFixtureEntries, loadGoFixture } from './goFixtures'
@@ -50,6 +51,23 @@ export function baseProps(doc: ReplayDocumentReady): BaseProps {
 /** Monte la toile avec les emplacements donnés ; le reste des propriétés est le minimum requis. */
 export function canvasWith(doc: ReplayDocumentReady, transport: ReplayCommandsRender, blockOverlays?: ReplayCommandsRender): ReactElement {
   return <ReplayCanvas {...baseProps(doc)} transport={transport} blockOverlays={blockOverlays} />
+}
+
+/** La partie de la vue de la page que le fil des éliminations du plan lit : le fil (une élimination), l'instant lu, les noms. */
+export function planFeedViewOf(doc: ReplayDocumentReady): ReplayFrameView {
+  const props = baseProps(doc)
+  const kill = {
+    tMs: 0, replayMs: 0, xuid: 'a', victimXuid: 'b', victimGamertag: 'Victime', weaponKey: '', weaponLabel: '',
+    weaponImageUrl: '', weaponTinted: false, medals: [],
+  }
+  return {
+    model: {
+      feed: [{ key: 'k0', replayMs: 0, kill, medal: null, death: null }],
+      window: null, identity: new Map([['a', { gamertag: 'Tueur' }]]), allegiance: props.allegiance, marks: new Map(),
+    },
+    playerPanel: { camera: { player: null, onFollow: () => {} } },
+    nowMs: 0, locale: 'fr', feedZoneOf: undefined,
+  } as unknown as ReplayFrameView
 }
 
 /**

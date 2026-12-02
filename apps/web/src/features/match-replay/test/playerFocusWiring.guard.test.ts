@@ -117,7 +117,7 @@ describe('garde-rail : le canvas donne le prédicat des joueurs masqués à chaq
   it('la mini-carte donne son cadrage à la toile, et éteint le Suivre de la 2D tant qu’elle est à l’écran', () => {
     const src = canvas()
     expect(src).toContain('active: layer3d.minimap, followedXuid: layer3d.followedXuid, players, radarRangeM, frameRef')
-    expect(src).toMatch(/useReplayView\(\{[^}]*?minimap,?\s*\}\)/)
+    expect(src).toMatch(/useReplayView\(\{[^}]*?minimap,\s*minimapSidePx: overlays\.minimapSidePx,?\s*\}\)/)
     expect(lire(fichierNomme('ReplayStage.tsx'))).toContain('radarRangeM={header?.radar_range_m}')
   })
 

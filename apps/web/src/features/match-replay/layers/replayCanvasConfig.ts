@@ -6,10 +6,13 @@
  * en tête du composant et le composant n'en avait besoin qu'à la lecture — les sortir ne déplace
  * pas une ligne de logique et rend au canvas la marge qu'un calque de plus lui prend.
  */
+import type { CSSProperties } from 'react'
+
 import type { SemanticToken } from '@/lib/accessibility/semantic-tokens'
 
 import type { CalloutZoneReady } from '../../../lib/replay/calloutsPaint'
 import type { ReplayFeedEntry } from '../model/killFeedLogic'
+import { COTES_MINIMAP } from '../model/stageOverlayLayout'
 import type { ReplayMediaItem } from '../model/replayTimelineTracksLogic'
 import type { ReplayPlayer } from '../../../lib/replay/rosterLogic'
 
@@ -80,9 +83,11 @@ export const EMPTY_PLAYERS: ReplayPlayer[] = []
 export const NO_VIEWPOINT_SELECT = (): void => {}
 
 /**
- * LA TOILE 2D EN MINI-CARTE DE LA VUE 3D (D-34) : la même toile, réduite dans le coin bas gauche de la scène, sur la
- * même horloge. Environ 22 % de la largeur, écartée des bords (marges de l'échelle d'espacement) ; la hauteur suit les
- * proportions de la carte. Au-dessus de la scène (`z-10`), sous les commandes de la scène (`z-20`).
+ * LA TOILE 2D EN MINI-CARTE DE LA VUE 3D : la même toile, réduite en carré dans le coin bas gauche de la BOÎTE de la
+ * scène, sur la même horloge. Sa taille et sa marge sont celles de `model/stageOverlayLayout`, identiques dans les trois
+ * cadres. Au-dessus de la scène (`z-10`), sous les commandes de la scène (`z-20`).
  */
-export const MINIMAP_CLASS = 'absolute bottom-3 left-3 z-10 w-[22%] rounded-md border border-border shadow-sm'
-export const MINIMAP_STYLE = { height: 'auto', objectFit: 'contain' } as const
+export const MINIMAP_CLASS = 'absolute z-10 rounded-md border border-border shadow-sm'
+export function minimapStyle(sidePx: number): CSSProperties {
+  return { left: COTES_MINIMAP.margePx, bottom: COTES_MINIMAP.margePx, width: sidePx, height: sidePx, objectFit: 'contain' }
+}

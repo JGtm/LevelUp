@@ -5,7 +5,10 @@
  *  - le viewport mesure la BOÎTE dont on règle la hauteur, jamais la toile 2D (devenue mini-carte, sortie du flux) :
  *    mesurée sur la mini-carte, la hauteur oscillait et se faussait ;
  *  - la boîte de la scène est au 16:9 et suit la place offerte, sans le plafond de la 2D (720 px) ;
- *  - la commande de zoom et la probabilité de réapparition sont absentes en 3D, présentes en 2D.
+ *  - la commande de zoom et la probabilité de réapparition sont absentes en 3D, présentes en 2D ;
+ *  - la mini-carte est un carré posé dans le coin bas gauche de la boîte de la scène, de la même taille dans les trois
+ *    cadres pour une même boîte, dessiné en carré de ce côté (la 2D garde sa taille de dessin) ;
+ *  - le fil des éliminations est dans la boîte, au bord gauche et centré en hauteur, et ne recouvre pas la mini-carte.
  */
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,7 +18,9 @@ import type { ReplayViewport } from '../hooks/useReplayViewport'
 import * as forecast from '../layers/useReplayRespawnForecast'
 import * as availability from '../settings/filmLayerAvailability'
 import { REPLAY_TEXT } from '../i18n/i18n'
-import { baseProps, installCanvasDoubles, smallDoc } from '../test/canvasTestKit'
+import { baseProps, installCanvasDoubles, planFeedViewOf, smallDoc } from '../test/canvasTestKit'
+import { COTES_FIL_PLAN } from '../model/cotesFilPlan'
+import { COTES_MINIMAP, minimapSidePx } from '../model/stageOverlayLayout'
 import * as layer3d from '../scene3d/useReplay3dLayer'
 import { canvasSlotsOf } from './frames/replayFrameSlots'
 import { ReplayCanvas } from './ReplayCanvas'
@@ -91,6 +96,19 @@ function mount() {
   return { view, canvas, box: canvas.parentElement as HTMLElement }
 }
 
+type SlotsFrame = Parameters<typeof canvasSlotsOf>[0]
+
+/** Monte la toile dans le cadre donné, fil des éliminations posé sur le plan quand le cadre le porte. */
+function mountFrame(frame: SlotsFrame) {
+  const doc = smallDoc()
+  const slots = canvasSlotsOf(frame, frame === 'cinema' ? planFeedViewOf(doc) : null)
+  const view = renderWithProviders(
+    <ReplayCanvas {...baseProps(doc)} transport={slots.transport} blockOverlays={slots.blockOverlays} stageOverlays={slots.stageOverlays} planFeed={slots.planFeed} />,
+  )
+  const canvas = view.container.querySelector('canvas') as HTMLCanvasElement
+  return { view, canvas, box: canvas.parentElement as HTMLElement }
+}
+
 const zoomGroup = (root: HTMLElement) => root.querySelector(`[role="group"][aria-label="${REPLAY_TEXT.fr.zoomGroup}"]`)
 
 describe('ReplayCanvas : la scène 3D à l’écran', () => {
@@ -138,7 +156,78 @@ describe('ReplayCanvas : la scène 3D à l’écran', () => {
   })
 })
 
+describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
+  beforeEach(() => {
+    sceneOnScreen = true
+  })
+
+  it('est un carré du côté de la règle, à la marge fixe du coin bas gauche de la boîte de la scène', () => {
+    const { canvas, box } = mount()
+    const side = minimapSidePx(900)
+    expect(canvas.parentElement).toBe(box)
+    expect(canvas.style.width).toBe(`${side}px`)
+    expect(canvas.style.height).toBe(`${side}px`)
+    expect(canvas.style.left).toBe(`${COTES_MINIMAP.margePx}px`)
+    expect(canvas.style.bottom).toBe(`${COTES_MINIMAP.margePx}px`)
+  })
+
+  it('se dessine en carré de ce côté, pas à la forme du conteneur', () => {
+    const { canvas } = mount()
+    expect(canvas.width).toBe(minimapSidePx(900))
+    expect(canvas.height).toBe(minimapSidePx(900))
+  })
+
+  it('a la même forme et la même place dans le Standard et le Cinéma pour une même boîte', () => {
+    const standard = mountFrame('standard').canvas
+    const forme = (c: HTMLCanvasElement) => [c.style.width, c.style.height, c.style.left, c.style.bottom, c.width, c.height]
+    const dansStandard = forme(standard)
+    cleanup()
+    expect(forme(mountFrame('cinema').canvas)).toEqual(dansStandard)
+  })
+
+  it('suit la hauteur de la boîte : 30 % entre 160 et 300 px', () => {
+    for (const [roomHeight, side] of [[450, 160], [720, 216], [900, 270], [1400, 300]] as const) {
+      viewport = { ...viewport, width: 4000, roomHeight }
+      const { canvas } = mount()
+      expect(canvas.style.width).toBe(`${side}px`)
+      cleanup()
+    }
+  })
+
+  it('le fil des éliminations est dans la boîte, au bord gauche, centré en hauteur', () => {
+    const { box, view } = mountFrame('cinema')
+    const fil = view.container.querySelector<HTMLElement>('[data-replay-plan-feed]')
+    expect(fil).not.toBeNull()
+    expect(fil?.parentElement).toBe(box)
+    expect(fil?.style.left).toBe(`${COTES_FIL_PLAN.margeGauchePx}px`)
+    expect(fil?.style.top).toBe('calc(50% + 0px)')
+    expect(fil?.style.transform).toBe('translateY(-50%)')
+  })
+
+  it('le fil monte quand la boîte est trop basse pour qu il tienne centré au-dessus de la mini-carte', () => {
+    viewport = { ...viewport, width: 4000, roomHeight: 450 }
+    const { view } = mountFrame('cinema')
+    expect(view.container.querySelector<HTMLElement>('[data-replay-plan-feed]')?.style.top).toMatch(/^calc\(50% - \d+px\)$/)
+  })
+})
+
 describe('ReplayCanvas : la 2D', () => {
+  it('la taille de dessin de la toile ne change pas : le conteneur, pas un carré', () => {
+    const { canvas } = mount()
+    expect(canvas.style.left).toBe('')
+    expect(canvas.width).toBe(viewport.width)
+    expect(canvas.height).toBeGreaterThan(0)
+    expect(canvas.width).not.toBe(canvas.height)
+  })
+
+  it('le fil des éliminations est dans la boîte, au bord gauche et centré, sans décalage', () => {
+    const { box, view } = mountFrame('cinema')
+    const fil = view.container.querySelector<HTMLElement>('[data-replay-plan-feed]')
+    expect(fil?.parentElement).toBe(box)
+    expect(fil?.style.top).toBe('calc(50% + 0px)')
+    expect(fil?.style.left).toBe(`${COTES_FIL_PLAN.margeGauchePx}px`)
+  })
+
   it('le viewport mesure la boîte, qui garde la hauteur de la toile (aucune hauteur imposée)', () => {
     const { canvas, box } = mount()
     expect(viewportCalls[viewportCalls.length - 1].boxRef.current).toBe(box)

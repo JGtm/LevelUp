@@ -125,6 +125,13 @@ export interface ReplayViewOptions {
    * tant que la mini-carte est à l'écran. `null`/absent = la 2D. Sans effet pendant un export.
    */
   minimap?: MinimapRadar | null
+  /**
+   * LE CÔTÉ CARRÉ DE LA MINI-CARTE, en px CSS (`model/stageOverlayLayout`) : la toile se dessine alors en carré de ce côté,
+   * comme le radar du jeu (la densité de l'écran s'y ajoute au tracé, `prepareStage`), et non à la forme du conteneur.
+   * Absent ou `null` = la 2D, dont la taille de dessin ne change pas. Sans effet tant que la largeur n'est pas
+   * mesurée, et pendant un export.
+   */
+  minimapSidePx?: number | null
 }
 
 /** Le cadrage complet, dans l'ordre où il se décide. */
@@ -173,6 +180,7 @@ export function useReplayView({
   freeHeight,
   onManualMove,
   minimap = null,
+  minimapSidePx = null,
 }: ReplayViewOptions): ReplayView {
   // LE FOND DE CARTE PREND LA PLACE DU SOL RECONSTRUIT, il ne s'y ajoute pas : l'image
   // porte la carte telle que le jeu la dessine, la trame d'altitudes n'en est que
@@ -221,8 +229,9 @@ export function useReplayView({
   // s'élargit alors au 16:9 comme il s'élargit d'ordinaire à la forme de la toile — la carte y
   // est ajustée, entourée du fond si ses proportions diffèrent, jamais rognée ni étirée.
   const exportLayout = useExportLayout()
-  const renderWidth = exportLayout ? exportLayout.width : screenWidth
-  const renderHeight = exportLayout ? exportLayout.height : screenHeight
+  const squareSide = minimapSidePx !== null && screenWidth > 0 ? minimapSidePx : null
+  const renderWidth = exportLayout ? exportLayout.width : (squareSide ?? screenWidth)
+  const renderHeight = exportLayout ? exportLayout.height : (squareSide ?? screenHeight)
   const zRange = useMemo(
     () => ({ min: doc.bounds.minZ ?? 0, max: doc.bounds.maxZ ?? 0 }),
     [doc.bounds.minZ, doc.bounds.maxZ],

@@ -44,7 +44,7 @@ import { useScene3dAction } from '../scene3d/useScene3dAction'
 import { ReplayCanvasBlock } from './ReplayCanvasBlock'
 import { ReplayCanvasTips } from './ReplayCanvasTips'
 import { useReplayPlacements } from '../layers/useReplayPlacements'
-import { EMPTY_FEED, EMPTY_MEDIA, EMPTY_PLAYERS, EMPTY_ZONES, MINIMAP_CLASS, MINIMAP_STYLE, NO_VIEWPOINT_SELECT } from '../layers/replayCanvasConfig'
+import { EMPTY_FEED, EMPTY_MEDIA, EMPTY_PLAYERS, EMPTY_ZONES, MINIMAP_CLASS, minimapStyle, NO_VIEWPOINT_SELECT } from '../layers/replayCanvasConfig'
 import { useDistinctPlayerColors, useZoneSeriesColors } from '../layers/useSeriesColors'
 import { useReplayObjectiveObjects } from '../layers/useReplayObjectiveObjects'
 import { useReplayVipCrown } from '../layers/useReplayVipCrown'
@@ -242,9 +242,11 @@ interface ReplayCanvasProps {
   matchId?: string
   /** LA BARRE DE LECTURE, fournie par le cadre : rendue sous le bloc au Standard (dans la colonne que mesure `useReplayViewport`), sur le bas du plan au Cinéma. */
   transport: ReplayCommandsRender
-  /** CE QUI SE POSE DANS LE BLOC, après la légende (commande de zoom, fil, commutateur de vue) ; absent = rien. */
+  /** CE QUI SE POSE DANS LE BLOC, après la légende (commande de zoom, commutateur de vue) ; absent = rien. */
   blockOverlays?: ReplayCommandsRender
-  /** Le cadre peut poser le fil des éliminations dans `blockOverlays` : l'option de la vue existe, et la légende de la chaleur passe en haut du bloc tant qu'il est montré. */
+  /** CE QUI SE POSE DANS LA BOÎTE DU PLAN (la toile en 2D, la scène en 3D), au-dessus de la carte : le fil des éliminations ; absent = rien. */
+  stageOverlays?: ReplayCommandsRender
+  /** Le cadre peut poser le fil des éliminations dans `stageOverlays` : l'option « Fil des éliminations » de la vue existe. */
   planFeed?: boolean
 }
 
@@ -252,7 +254,7 @@ export function ReplayCanvas({
   doc, locale, playWindow, playbackStore, openAtFrame, background, mapId, radarRangeM, callouts, scoreboard, marks,
   allegiance, viewpoint, fullscreen, frameControl, endMatch, outcome, feedEntries = EMPTY_FEED, media = EMPTY_MEDIA, scoreTimelineKind,
   players = EMPTY_PLAYERS, onSelectViewpoint = NO_VIEWPOINT_SELECT, mapOverlays = null, playerFocus = null, hiddenPlayers = null, cameraFollow = NO_CAMERA_FOLLOW, onFollowStop,
-  playerSlug, matchId, transport, blockOverlays, planFeed = false, antagonists,
+  playerSlug, matchId, transport, blockOverlays, stageOverlays, planFeed = false, antagonists,
 }: ReplayCanvasProps) {
   // LE POINT DE VUE N'A PLUS DE DÉFAUT (2026-09-07, revue ronde 2) : il est REQUIS à l'entrée,
   // `null` compris, et ses destinataires (son, zones, drapeaux, déflagration — par l'allégeance
@@ -367,14 +369,16 @@ export function ReplayCanvas({
   const minimap = useMinimapFraming({
     doc, active: layer3d.minimap, followedXuid: layer3d.followedXuid, players, radarRangeM, frameRef,
   })
+  // LA BOÎTE DE LA SCÈNE 3D : le 16:9 entier (`fitStageBox`, sans la forme de la carte ni le plafond de la 2D). Avec elle,
+  // la règle unique (`overlaysOfView`) dit la mini-carte (carré posé dans cette boîte) et le décalage du fil des éliminations ;
+  // elle retire aussi les cadres de la carte 2D (commande de zoom, probabilité de réapparition) quand la scène est à l'écran.
+  const stageBox = fitStageBox(width, roomHeight)
+  const overlays = overlaysOfView(layer3d.minimap, stageBox.height)
   const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
     doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop, minimap,
+    minimapSidePx: overlays.minimapSidePx,
   })
-  // LA BOÎTE À L'ÉCRAN : la scène 3D la prend entière au 16:9 (`fitStageBox`, sans la forme de la carte ni le plafond de la 2D) ;
-  // la toile 2D, réduite en mini-carte, garde sa taille de dessin (`screen`, `renderWidth`).
-  const box = layer3d.minimap ? fitStageBox(width, roomHeight) : screen
-  // LES CADRES DE LA CARTE 2D (commande de zoom, probabilité de réapparition) : absents quand la scène 3D est à l'écran.
-  const overlays = overlaysOfView(layer3d.minimap)
+  const box = layer3d.minimap ? stageBox : screen
   // LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE : le fond de base (rendu ou plan) devient le relief teinté,
   // ou reste posé, modulé par la coupe. Ni les bornes ni l'orientation n'en dépendent ; la coupe ne masque aucun joueur.
   const relief = useReplayRelief({
@@ -650,7 +654,7 @@ export function ReplayCanvas({
 
   const commands = useReplayTransportCommands({
     playback, settings, clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow,
-    planFeedShown, zoomControlShown: overlays.zoomControl,
+    planFeedShown, planFeedOffsetPx: overlays.planFeedOffsetPx, zoomControlShown: overlays.zoomControl,
   })
   // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
   const placement = barPlacement(frameControl.frame)
@@ -668,7 +672,7 @@ export function ReplayCanvas({
           // 16:9 et `contain` l'y inscrit sans la déformer (cf. `ReplayView.screen`). Quand une zone se replie
           // (`refitting`), la boîte rejoint sa nouvelle hauteur en `FOLD_MS` : la scène est dessinée une fois, à la
           // hauteur finale, et `contain` la grossit sans la déformer pendant le trajet.
-          style={layer3d.minimap ? MINIMAP_STYLE : {
+          style={layer3d.minimap ? minimapStyle(overlays.minimapSidePx ?? 0) : {
             width: screen.width || '100%',
             height: screen.height,
             objectFit: 'contain',
@@ -696,13 +700,16 @@ export function ReplayCanvas({
             pas correct »). Les remonter d'un cran dans la page ne suffisait pas — ce
             composant rend AUSSI la barre de lecture. Le seul ancrage juste est celui-ci. */}
         {mapOverlays}
+        {/* LE FIL DES ÉLIMINATIONS, quand le cadre le pose sur le plan : dans la boîte du plan (la toile en 2D, la scène en 3D),
+            au bord gauche et centré en hauteur ; en 3D il laisse la place de la mini-carte (`overlaysOfView`). */}
+        {stageOverlays?.(commands)}
         {/* LE BOUTON « VUE » : coin haut droit de la carte. Son panneau se rend en portail,
             sous lui, et laisse libre le coin BAS-GAUCHE de la légende de la chaleur. */}
         <ReplayViewMenu {...viewMenu} />
       </div>
       {/* LA LÉGENDE S'ANCRE AU BLOC, PLUS À LA TOILE (le conteneur `mx-auto` est centré, souvent plus étroit que
-          la colonne) : en bas à gauche, ou en haut quand ce coin porte le fil des éliminations. */}
-      {heat.grid && <ReplayHeatmapLegend locale={locale} mode={heat.grid.mode} corner={planFeedShown || barOverlay ? 'haut' : 'bas'} />}
+          la colonne) : en bas à gauche, ou en haut quand ce coin porte la barre de lecture (Cinéma). */}
+      {heat.grid && <ReplayHeatmapLegend locale={locale} mode={heat.grid.mode} corner={barOverlay ? 'haut' : 'bas'} />}
       {blockOverlays?.(commands)}
     </ReplayCanvasBlock>
   )

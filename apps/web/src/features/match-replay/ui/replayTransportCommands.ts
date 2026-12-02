@@ -7,7 +7,9 @@
  *  - `transport` : la barre de lecture, posée sous le bloc de la toile au Standard et sur le bas du plan au Cinéma ; au Standard, dans la colonne que mesure
  *    `useReplayViewport` ;
  *  - `blockOverlays` : ce qui se pose DANS le bloc de la toile, à côté de la légende de la chaleur (la
- *    commande de zoom du Standard, le fil des éliminations du Cinéma).
+ *    commande de zoom du Standard) ;
+ *  - `stageOverlays` : ce qui se pose DANS la boîte du plan, la toile en 2D ou la scène en 3D (le fil des
+ *    éliminations du Cinéma).
  *
  * Une autre barre ou une autre superposition pilote la même toile par ces commandes, sans que la toile la
  * connaisse. Les fonctions de rendu reçoivent en plus la CAMÉRA (`cameraFollow` : le joueur que la carte suit
@@ -65,19 +67,20 @@ export interface ReplaySlotCommands extends ReplayTransportCommands {
   cameraFollow: CameraFollow
   /** Le fil des éliminations est-il montré sur le plan ? Le cadre le pose ET l'option de la vue est allumée : la toile le décide. */
   planFeedShown: boolean
+  /** De combien le centre du fil monte au-dessus du milieu de la boîte du plan (px, négatif ou nul) : 0 en 2D, la place de la mini-carte en 3D. */
+  planFeedOffsetPx: number
 }
 
 /** Une fonction de rendu d'un emplacement de la toile : pure, sans hook, elle ne retient aucune commande. */
 export type ReplayCommandsRender = (commands: ReplaySlotCommands) => ReactNode
 
-/** Ce que la toile reçoit d'un cadre : sa barre de lecture, et les superpositions de son bloc. */
+/** Ce que la toile reçoit d'un cadre : sa barre de lecture, et les superpositions de son bloc et de sa boîte de plan. */
 export interface ReplayCanvasSlots {
   transport: ReplayCommandsRender
   blockOverlays?: ReplayCommandsRender
-  /**
-   * Le cadre pose le fil des éliminations sur le plan, dans `blockOverlays` : la toile propose alors l'option
-   * « Fil des éliminations » de la vue et libère le coin bas gauche en posant la légende de la chaleur en haut.
-   */
+  /** Ce qui se pose dans la boîte du plan, au-dessus de la carte : le fil des éliminations. */
+  stageOverlays?: ReplayCommandsRender
+  /** Le cadre pose le fil des éliminations sur le plan, dans `stageOverlays` : la toile propose alors l'option « Fil des éliminations » de la vue. */
   planFeed?: boolean
 }
 
@@ -95,6 +98,7 @@ export interface ReplayTransportCommandSources {
   zoom: ReplayZoom
   cameraFollow: CameraFollow
   planFeedShown: boolean
+  planFeedOffsetPx: number
   zoomControlShown: boolean
 }
 
@@ -105,16 +109,16 @@ export interface ReplayTransportCommandSources {
 export function useReplayTransportCommands(s: ReplayTransportCommandSources): ReplaySlotCommands {
   const { playing, togglePlay, restart, seekBy } = s.playback
   const { autoPlay, toggleAutoPlay, speed, setSpeed } = s.settings
-  const { clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown, zoomControlShown } = s
+  const { clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown, planFeedOffsetPx, zoomControlShown } = s
   return useMemo(
     () => ({
       playing, onTogglePlay: togglePlay, onRestart: restart, onSeekBy: seekBy, clockRef, timeline,
       autoPlay, onToggleAutoPlay: toggleAutoPlay, speed, onSetSpeed: setSpeed, sound, capture, locale, fullscreen, frameControl, zoom,
-      cameraFollow, planFeedShown, zoomControlShown,
+      cameraFollow, planFeedShown, planFeedOffsetPx, zoomControlShown,
     }),
     [
       playing, togglePlay, restart, seekBy, clockRef, timeline,
-      autoPlay, toggleAutoPlay, speed, setSpeed, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown, zoomControlShown,
+      autoPlay, toggleAutoPlay, speed, setSpeed, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow, planFeedShown, planFeedOffsetPx, zoomControlShown,
     ],
   )
 }

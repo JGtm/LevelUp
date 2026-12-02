@@ -107,3 +107,11 @@ describe('opaciteLigneFilPlan : l\'estompage des deux plus anciennes', () => {
     expect(COTES_FIL_PLAN.lignes).toBe(5)
   })
 })
+
+describe('les cotes du fil sur le plan', () => {
+  it('l interligne est la moitié de celui de la colonne, et le fil plein tient dans cinq lignes de cette hauteur', () => {
+    expect(COTES_FIL_PLAN.interlignePx).toBe(6)
+    expect(COTES_FIL_PLAN.ligneHauteurPx).toBe(22)
+    expect(COTES_FIL_PLAN.hauteurMaxPx).toBe(COTES_FIL_PLAN.lignes * COTES_FIL_PLAN.ligneHauteurPx)
+  })
+})

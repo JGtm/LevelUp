@@ -309,10 +309,10 @@ interface KillLineProps {
   /** La ligne concerne le joueur suivi par la caméra : fond léger de suivi, cumulable avec la ligne choisie. */
   followed?: boolean
   /**
-   * La forme posée sur le plan : ligne NUE (sans médailles), en lecture seule, à l'opacité donnée. Les
+   * La forme posée sur le plan : ligne NUE (sans médailles), en lecture seule, à l'opacité et à la hauteur données (interligne réduit). Les
    * mêmes colonnes et les mêmes cellules que la ligne du fil ; `focus` et `carrier` n'y ont pas d'effet.
    */
-  onPlan?: { opacity: number }
+  onPlan?: { opacity: number; heightPx: number }
 }
 
 /**
@@ -369,7 +369,7 @@ export function KillLine({
   )
   if (onPlan) {
     return (
-      <li className={feedRowClass(FEED_GRID_ROW, followed)} data-followed={followedAttr(followed)} style={{ ...columns, opacity: onPlan.opacity }}>
+      <li className={feedRowClass(FEED_GRID_ROW, followed)} data-followed={followedAttr(followed)} style={{ ...columns, opacity: onPlan.opacity, height: onPlan.heightPx }}>
         {content}
       </li>
     )

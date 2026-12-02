@@ -111,7 +111,7 @@ describe('ReplayCanvas : une autre barre pilote la même toile', () => {
     expect(Object.keys(commands).sort()).toEqual(
       [
         'autoPlay', 'cameraFollow', 'capture', 'clockRef', 'frameControl', 'fullscreen', 'locale', 'onRestart', 'onSeekBy',
-        'onSetSpeed', 'onTogglePlay', 'onToggleAutoPlay', 'planFeedShown', 'playing', 'sound', 'speed', 'timeline', 'zoom', 'zoomControlShown',
+        'onSetSpeed', 'onTogglePlay', 'onToggleAutoPlay', 'planFeedOffsetPx', 'planFeedShown', 'playing', 'sound', 'speed', 'timeline', 'zoom', 'zoomControlShown',
       ].sort(),
     )
     expect(typeof commands.zoom.zoomIn).toBe('function')

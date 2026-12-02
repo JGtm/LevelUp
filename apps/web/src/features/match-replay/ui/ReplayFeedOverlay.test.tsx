@@ -4,7 +4,8 @@
  * Ce qu'ils protègent : 0, 3, 5 et 8 éliminations passées (rien ; 3 lignes sans estompage ; 5 lignes dont les
  * deux plus anciennes sont estompées ; les 5 dernières) ; la plus récente EN BAS ; seules les éliminations y
  * entrent ; il suit l'instant lu sans remonter ses lignes ; il ne capte pas le pointeur et passe sous les
- * surcouches de la carte ; ligne nue (pas de médailles), aux colonnes et aux cotes du fil.
+ * surcouches de la carte ; ligne nue (pas de médailles), aux colonnes et aux cotes du fil ; au bord gauche, centré en
+ * hauteur (décalé seulement quand la mini-carte de la 3D lui prend la place) ; interligne réduit de moitié.
  */
 import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -147,20 +148,36 @@ describe('la forme posée sur le plan', () => {
     expect(container.querySelector('ul')?.className).toContain('pointer-events-none')
   })
 
-  it('il passe SOUS les surcouches de la carte, et il est ancré en bas à gauche, aux cotes de la maquette', () => {
+  it('il passe SOUS les surcouches de la carte, et il est ancré au bord gauche, aux cotes de la maquette', () => {
     const style = afficher(fil(3)).container.querySelector('ul')?.style
     expect(COTES_FIL_PLAN.couche).toBeLessThan(COUCHE_SURCOUCHES_CARTE)
     expect(style?.zIndex).toBe(String(COTES_FIL_PLAN.couche))
     expect(style?.left).toBe('16px')
-    expect(style?.bottom).toBe('12px')
+    expect(style?.bottom).toBe('')
     expect(style?.width).toBe('350px')
   })
 
-  it("posé au-dessus de la barre de lecture quand elle est sur le plan : il monte de la hauteur qu'on lui donne", () => {
+  it('il est centré en hauteur dans sa boîte, quel que soit le nombre de lignes', () => {
+    for (const n of [1, 3, 5]) {
+      const style = afficher(fil(n)).container.querySelector('ul')?.style
+      expect(style?.top).toBe('calc(50% + 0px)')
+      expect(style?.transform).toBe('translateY(-50%)')
+    }
+  })
+
+  it("en vue 3D, la règle de place le monte de ce qu'elle donne pour laisser la mini-carte libre", () => {
     const view = render(
-      <ReplayFeedOverlay entries={fil(3)} nowMs={FIN} playWindow={null} xuidMeta={META} allegiance={ALLEGIANCE} locale="fr" liftPx={56} />,
+      <ReplayFeedOverlay entries={fil(3)} nowMs={FIN} playWindow={null} xuidMeta={META} allegiance={ALLEGIANCE} locale="fr" offsetPx={-24} />,
     )
-    expect(view.container.querySelector('ul')?.style.bottom).toBe(`${COTES_FIL_PLAN.margeBasPx + 56}px`)
+    expect(view.container.querySelector('ul')?.style.top).toBe('calc(50% - 24px)')
+  })
+
+  it("l'interligne est réduit de moitié : une ligne de 22 px pour un texte de 16 px, contre 28 px dans la colonne", () => {
+    expect(COTES_LIGNE_FIL.hauteurPx - 16).toBe(12)
+    expect(COTES_FIL_PLAN.interlignePx).toBe(6)
+    expect(COTES_FIL_PLAN.ligneHauteurPx).toBe(22)
+    const { container } = afficher(fil(5))
+    for (const li of lignes(container)) expect(li.style.height).toBe('22px')
   })
 
   it("l'ombre portée vient du jeton de voile, aucune couleur écrite en dur", () => {

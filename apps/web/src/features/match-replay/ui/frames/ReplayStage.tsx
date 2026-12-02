@@ -116,6 +116,7 @@ export function ReplayStage({
         mapOverlays={<StageMapOverlays view={view} />}
         transport={slots.transport}
         blockOverlays={slots.blockOverlays}
+        stageOverlays={slots.stageOverlays}
         planFeed={slots.planFeed}
       />
     </>
