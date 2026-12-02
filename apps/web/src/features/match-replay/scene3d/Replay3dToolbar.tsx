@@ -43,11 +43,11 @@ function CameraGroup({ camera, t }: { camera: Replay3dStageProps['camera']; t: S
             key={c.mode}
             type="button"
             role="radio"
-            aria-checked={camera.mode === c.mode}
+            aria-checked={camera.active === c.mode}
             aria-label={c.name(t)}
             title={c.name(t)}
             onClick={() => camera.setMode(c.mode)}
-            className={segmentClass(camera.mode === c.mode)}
+            className={segmentClass(camera.active === c.mode)}
           >
             <Scene3dIcon name={c.icon} />
             {c.short(t)}

@@ -32,7 +32,7 @@ import { setDimensionOpening, useDimensionOpening } from '../settings/dimensionO
 import { useReplayDimension, type ReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
 import { sceneActionOf, type PageAction } from './scene3dAction'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
-import type { SceneQuality, StageView } from './scene3dStageLogic'
+import { activeCameraOf, cameraAfterPick, cameraAfterTopToggle, type CameraState, type SceneQuality, type StageView } from './scene3dStageLogic'
 import { useReplay3dPreparation, type Replay3dCommands } from './useReplay3dPreparation'
 import type { HighBar } from './scene3dStageLogic'
 
@@ -58,7 +58,8 @@ export interface Replay3dStageProps {
   host: SceneHost | null
   high: HighBar | null
   commands: Replay3dCommands
-  camera: { mode: CameraMode3d; setMode: (mode: CameraMode3d) => void; top: boolean; toggleTop: () => void }
+  /** `mode` : la caméra retenue ; `active` : celle que les boutons montrent actifs (aucune pendant la vue de dessus, cf. `cameraAfterPick`). */
+  camera: { mode: CameraMode3d; active: CameraMode3d | null; setMode: (mode: CameraMode3d) => void; top: boolean; toggleTop: () => void }
   /** Le choix SD / HD : une HD prête s'affiche tant que l'utilisateur ne choisit pas SD. */
   quality: { chosen: SceneQuality; choose: (quality: SceneQuality) => void; standardReady: boolean }
   /** Le paquet de la scène n'a pas pu se charger : le bandeau le dit. */
@@ -109,8 +110,8 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const prep = useReplay3dPreparation(playerSlug, matchId, prefers3d)
   const ready = prep.state?.standard.state === 'ready' || prep.state?.high.state === 'ready'
   const { dimension, want3d } = useEffectiveDimension(chosen, matchId, ready)
-  const [mode, setMode] = useState<CameraMode3d>('fp')
-  const [top, setTop] = useState(false)
+  const [cameraState, setCameraState] = useState<CameraState>({ mode: 'fp', top: false })
+  const { mode, top } = cameraState
   const [chosenQuality, setChosenQuality] = useState<SceneQuality>('high')
   const [loadFailed, setLoadFailed] = useState(false)
   const handleRef = useRef<SceneHandle | null>(null)
@@ -122,7 +123,8 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     setLoadFailed(true)
   }, [])
   const exportSource = useCallback(() => handleRef.current?.exportSource() ?? null, [])
-  const toggleTop = useCallback(() => setTop((v) => !v), [])
+  const setMode = useCallback((picked: CameraMode3d) => setCameraState((s) => cameraAfterPick(s, picked)), [])
+  const toggleTop = useCallback(() => setCameraState(cameraAfterTopToggle), [])
 
   const lists = useMemo(() => sceneListsOf(players, hiddenPlayers, playerFocus), [players, hiddenPlayers, playerFocus])
   const followedXuid = followedXuidOf(cameraFollow, viewpoint, players)
@@ -155,7 +157,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     dimension,
     stage: {
       view: stageView, host, high: prep.high, commands: prep.commands,
-      camera: { mode, setMode, top, toggleTop },
+      camera: { mode, active: activeCameraOf(cameraState), setMode, top, toggleTop },
       quality: { chosen: chosenQuality, choose: setChosenQuality, standardReady },
       loadFailed, onError, onHandle,
     },

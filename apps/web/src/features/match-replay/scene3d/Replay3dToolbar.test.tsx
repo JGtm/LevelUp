@@ -17,8 +17,8 @@ afterEach(cleanup)
 
 const TAILLE = ['h-full', 'px-2', 'text-xs', 'rounded'] as const
 
-function monter(locale: (typeof KNOWN_LOCALES)[number], toggleTop = vi.fn()) {
-  const camera = { mode: 'tp', setMode: vi.fn(), top: false, toggleTop } as never
+function monter(locale: (typeof KNOWN_LOCALES)[number], toggleTop = vi.fn(), top = false) {
+  const camera = { mode: 'tp', active: top ? null : 'tp', setMode: vi.fn(), top, toggleTop } as never
   const quality = { chosen: 'standard', standardReady: true, choose: vi.fn() } as never
   const commands = { cancel: vi.fn(), prepare: vi.fn(), freeSpace: vi.fn() } as never
   return render(<Replay3dToolbar camera={camera} high={null} quality={quality} commands={commands} locale={locale} />)
@@ -47,6 +47,23 @@ describe('Replay3dToolbar : la vue de dessus', () => {
     expect(dessus.classList.contains('h-8')).toBe(false)
     expect(dessus.classList.contains('border')).toBe(false)
     expect(dessus.closest('div.h-8')).toBe(camera.closest('div.h-8'))
+  })
+
+  it('pendant la vue de dessus, aucune caméra n’est active : « Dessus » l’est', () => {
+    monter('fr', vi.fn(), true)
+    const t = REPLAY_TEXT.fr.scene3d
+    for (const name of [t.cameraFirst, t.cameraThird, t.cameraFree]) {
+      expect(screen.getByRole('radio', { name }).getAttribute('aria-checked'), name).toBe('false')
+    }
+    expect(screen.getByRole('button', { name: t.topView }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('hors vue de dessus, la caméra retenue est active et « Dessus » ne l’est pas', () => {
+    monter('fr')
+    const t = REPLAY_TEXT.fr.scene3d
+    expect(screen.getByRole('radio', { name: t.cameraThird }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: t.cameraFirst }).getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByRole('button', { name: t.topView }).getAttribute('aria-pressed')).toBe('false')
   })
 
   it('garde son comportement : un clic bascule la vue de dessus', () => {
