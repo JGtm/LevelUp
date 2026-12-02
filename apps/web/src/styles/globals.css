@@ -419,6 +419,11 @@
   .gabarit-boite[data-gabarit='tableau'] {
     max-width: 1920px;
   }
+  /* Pleine largeur (pages à canevas) : la coquille n'ajoute de marge qu'au-delà de 40 px de marge
+     totale, soit à partir d'environ 1 150 px de coquille ; en dessous, la carte garde toute la place. */
+  .gabarit-boite[data-gabarit='pleine'] {
+    width: calc(100% - 2 * max(0px, clamp(24px, 3.5cqi, 80px) - 40px));
+  }
   .gabarit-contenu {
     container: page / inline-size;
   }
