@@ -2,6 +2,8 @@ package clips
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -170,6 +172,73 @@ func TestNextTask_SceneHauteDefinition(t *testing.T) {
 	}
 	if failed.State != domain.ClipStateFailed || failed.FailReason != domain.ClipReasonPreparation3DFailed || failed.Message == "" {
 		t.Errorf("clip %s = %+v, attendu un échec de préparation 3D", b, failed)
+	}
+}
+
+// Un moment disparu des temps forts au moment de la prise (recalcul, rejeu régénéré) clôt le clip en échec avec sa raison,
+// sans bloquer le clip suivant ; une lecture des temps forts en panne laisse le clip attendre.
+func TestNextTask_MomentDisparuDesTempsForts(t *testing.T) {
+	e := newEnv(t)
+	a := e.request(testMatch1, "ba01").Job.ID
+	b := e.request(testMatch1, "ba02").Job.ID
+	gone, broken := true, false
+	e.deps.ResolveMoment = func(_ context.Context, _, _, _, momentID string) (Moment, error) {
+		switch {
+		case broken:
+			return Moment{}, errors.New("temps forts illisibles")
+		case gone && momentID == "ba01":
+			return Moment{}, fmt.Errorf("moment %s : %w", momentID, domain.ErrClipMomentNotFound)
+		}
+		return e.moment, nil
+	}
+	e.svc.Bind(context.Background(), &e.wg, e.deps)
+
+	broken = true
+	if r := e.next(); r.Task != nil {
+		t.Fatalf("temps forts illisibles : aucune tâche attendue, %+v", r)
+	}
+	for _, j := range e.state().Jobs {
+		if j.State == domain.ClipStateFailed {
+			t.Fatalf("une panne de lecture ne clôt aucun clip : %+v", j)
+		}
+	}
+	broken = false
+	r := e.next()
+	if r.Task == nil || r.Task.JobID != b {
+		t.Fatalf("le clip suivant doit être pris : %+v", r)
+	}
+	var failed domain.ClipJobView
+	for _, j := range e.state().Jobs {
+		if j.ID == a {
+			failed = j
+		}
+	}
+	if failed.State != domain.ClipStateFailed || failed.FailReason != domain.ClipReasonMomentGone || failed.Message == "" {
+		t.Errorf("clip %s = %+v, attendu un échec moment_gone avec son message", a, failed)
+	}
+	if again := e.request(testMatch1, "ba01"); again.Created {
+		t.Errorf("le moment n'existe plus : la redemande doit être refusée, %+v", again)
+	}
+}
+
+// Des bornes devenues invalides ou un joueur disparu valent un moment disparu.
+func TestNextTask_MomentSansBornesNiJoueur(t *testing.T) {
+	for nom, m := range map[string]Moment{
+		"sans joueur":   {StartReplayMs: 1000, EndReplayMs: 5000},
+		"bornes vides":  {XUID: testXUID, StartReplayMs: 5000, EndReplayMs: 5000},
+		"début négatif": {XUID: testXUID, StartReplayMs: -1, EndReplayMs: 5000},
+	} {
+		t.Run(nom, func(t *testing.T) {
+			e := newEnv(t)
+			id := e.request(testMatch1, "bb01").Job.ID
+			e.moment = m
+			if r := e.next(); r.Task != nil {
+				t.Fatalf("aucune tâche attendue : %+v", r)
+			}
+			if j := e.state().Jobs[0]; j.ID != id || j.State != domain.ClipStateFailed || j.FailReason != domain.ClipReasonMomentGone {
+				t.Errorf("clip = %+v, attendu un échec moment_gone", j)
+			}
+		})
 	}
 }
 

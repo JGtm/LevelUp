@@ -67,6 +67,7 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 	if err != nil {
 		removeStaged(ctx, tmp)
 		slog.ErrorContext(ctx, "clips: clip non rangé dans la bibliothèque", "id", jobID, "match_id", cj.MatchID, "err", err)
+		s.markStoreFailed(ctx, jobID, claim)
 		return domain.ClipReceivedResponse{}, fmt.Errorf("rangement du clip: %w", err)
 	}
 	s.markReady(ctx, jobID, res)
@@ -135,6 +136,20 @@ func clipStem(cj domain.ClipJob) string {
 		stem = stem[:clipStemMaxLen]
 	}
 	return stem
+}
+
+// markStoreFailed clôt en échec le clip dont le MP4 n'a pas pu être rangé (`store_failed`) : il ne reste ni en cours ni
+// remis en rendu, et sa prise est perdue pour tout renvoi. Un clip déjà clos (annulé pendant l'envoi) reste tel quel.
+func (s *Service) markStoreFailed(ctx context.Context, jobID, claim string) {
+	s.mu.Lock()
+	j, active := s.findLocked(jobID)
+	if j == nil || !active || j.State != domain.ClipStateRunning || j.claim != claim {
+		s.mu.Unlock()
+		return
+	}
+	s.finishLocked(ctx, j, domain.ClipStateFailed, domain.ClipReasonStoreFailed)
+	s.mu.Unlock()
+	observability.IncCounter(MetricFailed)
 }
 
 // markReady clôt le clip sur le média rangé. Le média existe : le clip est prêt même si la prise a été perdue

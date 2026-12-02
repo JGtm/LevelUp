@@ -166,7 +166,8 @@ func TestReceive_PrisePerdue(t *testing.T) {
 	}
 }
 
-// Un échec de rangement supprime le fichier temporaire et laisse le clip en cours : la page peut renvoyer.
+// Un échec de rangement supprime le fichier temporaire et clôt le clip en échec (`store_failed`, avec son message) : il
+// ne reste ni en cours ni remis en rendu ; l'envoi est refusé avec une erreur, et la prise est perdue pour tout renvoi.
 func TestReceive_EchecDeRangement(t *testing.T) {
 	e := newEnv(t)
 	e.media.failWith = errors.New("shared_social verrouillée")
@@ -178,11 +179,18 @@ func TestReceive_EchecDeRangement(t *testing.T) {
 	if left := restants(t, e); len(left) != 0 {
 		t.Errorf("fichier laissé : %v", left)
 	}
-	if j := e.state().Jobs[0]; j.State != domain.ClipStateRunning {
-		t.Errorf("clip = %+v", j)
+	j := e.state().Jobs[0]
+	if j.State != domain.ClipStateFailed || j.FailReason != domain.ClipReasonStoreFailed || j.Message == "" || j.FinishedAt == nil {
+		t.Fatalf("clip = %+v, attendu un échec store_failed avec son message", j)
+	}
+	if r := e.next(); r.Task != nil {
+		t.Errorf("le clip en échec ne repart pas en rendu : %+v", r)
 	}
 	e.media.failWith = nil
-	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); err != nil {
-		t.Errorf("le renvoi doit aboutir : %v", err)
+	if _, err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); !errors.Is(err, domain.ErrClipClaimLost) {
+		t.Errorf("la prise d'un clip en échec est perdue : err = %v", err)
+	}
+	if again := e.request(testMatch1, testMoment); !again.Created {
+		t.Errorf("un clip en échec doit pouvoir se redemander : %+v", again)
 	}
 }
