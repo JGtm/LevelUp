@@ -12,8 +12,8 @@ import { useFieldMappings } from '@/lib/i18n/fieldMappings'
 import type { Locale } from '@/lib/i18n/locale'
 import { resolveTitle, resolveLabel, resolveDetail, resolveColSpan, resolveUnit } from './highlights.i18n'
 
-// Rangée flex sur lg+ : chaque tuile grandit proportionnellement à son poids
-// (flex-grow) sur une base NULLE (flex-basis: 0). Largeur finale ∝ poids →
+// Rangée flex dès le seuil lg du conteneur de page : chaque tuile grandit proportionnellement à
+// son poids (flex-grow) sur une base NULLE (flex-basis: 0). Largeur finale ∝ poids →
 // largeurs relatives conservées ET la ligne remplit 100 % quel que soit le
 // sous-ensemble de tuiles (ex. H5 sans la case MMR/skill), sans jamais wrapper.
 // Régression corrigée : une flex-basis en % (poids×5 %) sommait ~100 % (8 tuiles,
@@ -22,17 +22,17 @@ import { resolveTitle, resolveLabel, resolveDetail, resolveColSpan, resolveUnit 
 // absorber les gaps, donc une seule ligne.
 // Classes LITTÉRALES (pas de template dynamique) pour être détectées par le JIT.
 const HIGHLIGHT_GROW_CLASS: Record<number, string> = {
-  1: 'lg:grow-[1]',
-  2: 'lg:grow-[2]',
-  3: 'lg:grow-[3]',
-  4: 'lg:grow-[4]',
-  5: 'lg:grow-[5]',
+  1: '@grille-lg/page:grow-[1]',
+  2: '@grille-lg/page:grow-[2]',
+  3: '@grille-lg/page:grow-[3]',
+  4: '@grille-lg/page:grow-[4]',
+  5: '@grille-lg/page:grow-[5]',
 }
 
 function highlightFlexClass(titleKey: string | undefined): string {
   const weight = resolveColSpan(titleKey)
-  const grow = HIGHLIGHT_GROW_CLASS[weight] ?? 'lg:grow'
-  return `${grow} lg:basis-0 lg:min-w-0`
+  const grow = HIGHLIGHT_GROW_CLASS[weight] ?? '@grille-lg/page:grow'
+  return `${grow} @grille-lg/page:basis-0 @grille-lg/page:min-w-0`
 }
 
 // Mapping unique sentiment → token sémantique. Sert à la FOIS la couleur de la

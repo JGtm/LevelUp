@@ -90,7 +90,7 @@ export function HomeSpartanIdentityBanner({
     : spartanText.emptyPanel.descriptionNone
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,19.5rem)] lg:items-stretch">
+    <div className="grid gap-4 @grille-lg/page:grid-cols-[minmax(0,1fr)_minmax(18rem,19.5rem)] @grille-lg/page:items-stretch">
       <div
         data-testid="home-spartan-banner-surface"
         className={[
@@ -276,7 +276,7 @@ export function HomeSpartanIdentityBanner({
 
       <div
         data-testid="home-skill-peaks-panel"
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:auto-rows-fr"
+        className="grid gap-3 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-1 @grille-lg/page:auto-rows-fr"
       >
         {!hasRankedCap && !hasLusrCap ? null : !highestCSR &&
           !highestLUSR &&
