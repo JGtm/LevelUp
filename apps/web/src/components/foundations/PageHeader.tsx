@@ -75,13 +75,14 @@ export function PageHeaderTabStrip({ tabs, ariaLabel }: { tabs: readonly PageHea
             activeOptions={{ exact: true }}
             aria-current={active ? 'page' : undefined}
             className={[
-              'flex shrink-0 items-center whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-colors',
+              'flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-colors',
               active
                 ? 'border-primary text-foreground'
                 : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
             ].join(' ')}
           >
             {tab.label}
+            {tab.badge}
           </Link>
         )
       })}

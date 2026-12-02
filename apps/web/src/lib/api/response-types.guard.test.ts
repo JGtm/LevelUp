@@ -88,6 +88,9 @@ const MANUAL_CAPABILITY_TYPES = [
   { name: 'Replay3DDesktopState', file: 'features/_shared/replay3d/desktop.ts', route: 'GET /desktop/replay-3d/state' },
   { name: 'Replay3DPurgeRequest', file: 'features/_shared/replay3d/desktop.ts', route: 'POST /desktop/replay-3d/purge' },
   { name: 'Replay3DPurgeResult', file: 'features/_shared/replay3d/desktop.ts', route: 'POST /desktop/replay-3d/purge' },
+  { name: 'ClipQueueState', file: 'features/_shared/clips/types.ts', route: 'GET /desktop/clips' },
+  { name: 'ClipRequestOutcome', file: 'features/_shared/clips/types.ts', route: 'POST /players/{player_slug}/clips' },
+  { name: 'ClipNext', file: 'features/_shared/clips/types.ts', route: 'POST /desktop/clips/render/next' },
 ] as const
 
 // Réponses CRITIQUES (V72-01 H7) : pages à fort trafic + endpoints d'amorçage. Elles

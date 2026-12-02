@@ -14,10 +14,10 @@ import { useState } from 'react'
 import type { CameraMode3d } from '@jgtm/infinite-theater-3d-scene'
 
 import { Button } from '@/components/ui/button'
+import { ProgressRing, Scene3dIcon, type Scene3dIconName } from '@/features/_shared/replay3d/scene3dIcons'
 
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import type { Scene3dText } from '../i18n/scene3d.i18n'
-import { ProgressRing, Scene3dIcon, type Scene3dIconName } from './scene3dIcons'
 import { percentOf, qualitySegmentOf, type HighBar, type QualitySegment } from './scene3dStageLogic'
 import type { Replay3dStageProps } from './useReplay3dLayer'
 

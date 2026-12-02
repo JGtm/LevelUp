@@ -1,0 +1,29 @@
+/** Fixtures des tests des clips : un clip de la file, et une file. */
+import type { ClipJobView, ClipQueueState } from './types'
+
+/** Le titre des clips des fixtures : n'importe quel identifiant de titre, la logique ne l'interprète pas. */
+export const TEST_TITLE = 'titre_test'
+
+export function job(over: Partial<ClipJobView> = {}): ClipJobView {
+  return {
+    id: 'j1',
+    title_slug: TEST_TITLE,
+    match_id: 'm1',
+    player_slug: 'joueur',
+    moment_id: 'x1',
+    xuid: '1',
+    start_replay_ms: 1000,
+    end_replay_ms: 9000,
+    fps: 60,
+    state: 'queued',
+    position: 1,
+    progress: 0,
+    message: '',
+    requested_at: '2026-12-02T10:00:00Z',
+    ...over,
+  }
+}
+
+export function queue(jobs: ClipJobView[], block: ClipQueueState['block'] = { reason: '', message: '' }): ClipQueueState {
+  return { jobs, block, clip_count: 0, used_bytes: 0, warn_bytes: 1, over_warn: false, warn_message: '', free_bytes: 1, min_free_bytes: 1 }
+}

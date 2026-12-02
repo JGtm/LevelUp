@@ -2,6 +2,8 @@
  * Logique pure de `PageHeader` : type d'onglet, hauteurs fixes de l'en-tête, onglet actif. Séparée du
  * composant (le rafraîchissement à chaud ne s'applique qu'aux fichiers de composants).
  */
+import type { ReactNode } from 'react'
+
 import type { RouteTo } from '@/components/shell/shellNavigation'
 import type { TitleCapability } from '@/lib/capabilities/capabilities'
 import { routeTemplateSuffix } from '@/lib/title-routing'
@@ -20,6 +22,8 @@ export interface PageHeaderTab {
    * de la route nue.
    */
   search?: Readonly<Record<string, string>>
+  /** Pastille posée après le libellé (compteur d'une tâche en cours) ; absente : le libellé seul. */
+  badge?: ReactNode
 }
 
 /**

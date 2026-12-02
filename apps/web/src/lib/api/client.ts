@@ -221,6 +221,8 @@ function getLocaleHeader(): Record<string, string> {
 
 interface RequestOptions {
   body?: unknown
+  /** Corps envoyé tel quel, sans passer par JSON (un fichier) ; prend le pas sur `body`. */
+  rawBody?: Blob
   headers?: Record<string, string>
   /**
    * `keepalive` fetch : la requête survit à la fermeture / au rechargement de
@@ -279,7 +281,7 @@ async function sendRequest(
       ...getLocaleHeader(),
       ...options?.headers,
     },
-    body: options?.body != null ? JSON.stringify(options.body) : undefined,
+    body: options?.rawBody ?? (options?.body != null ? JSON.stringify(options.body) : undefined),
   })
 
   if (!response.ok) {
@@ -387,6 +389,13 @@ export const api = {
 
   put: <T>(path: string, body?: unknown, headers?: Record<string, string>) =>
     request<T>('PUT', path, { body, headers }),
+
+  /**
+   * PUT d'un FICHIER, corps brut : `contentType` est le type du fichier (le reste, titre, locale, cookies, erreurs,
+   * est celui des autres appels). Usage : le MP4 d'un clip rendu par la page de rendu.
+   */
+  putBlob: <T>(path: string, blob: Blob, contentType: string) =>
+    request<T>('PUT', path, { rawBody: blob, headers: { 'Content-Type': contentType } }),
 
   delete: <T>(path: string, headers?: Record<string, string>) =>
     request<T>('DELETE', path, { headers }),
