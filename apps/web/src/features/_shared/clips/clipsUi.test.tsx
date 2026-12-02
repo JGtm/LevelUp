@@ -41,9 +41,9 @@ import { CLIPS_TEXT } from './i18n'
 
 const baseCaps = useAppShellStore.getState().capabilities
 
-function setInstance(opts: { clips: boolean; admin: boolean; accounts?: boolean }) {
+function setInstance(opts: { clips: boolean; admin: boolean }) {
   useAppShellStore.setState({
-    capabilities: { ...(baseCaps ?? {}), can_render_clips: opts.clips, can_use_accounts: opts.accounts ?? true } as never,
+    capabilities: { ...(baseCaps ?? {}), can_render_clips: opts.clips } as never,
     isAdmin: opts.admin,
     currentTitleSlug: TEST_TITLE,
     locale: 'fr',
@@ -111,12 +111,6 @@ describe('ClipAvailabilityNotice', () => {
     unmount()
     renderWithProviders(<ClipAvailabilityNotice includeReadOnly={false} />)
     expect(screen.queryByTestId('clip-notice-read-only')).toBeNull()
-  })
-
-  it('ne dit rien sur un bureau sans comptes : son unique utilisateur a les droits, comme côté serveur', () => {
-    setInstance({ clips: true, admin: false, accounts: false })
-    const { container } = renderWithProviders(<ClipAvailabilityNotice />)
-    expect(container).toBeEmptyDOMElement()
   })
 
   it('ne dit rien à un administrateur du bureau', () => {

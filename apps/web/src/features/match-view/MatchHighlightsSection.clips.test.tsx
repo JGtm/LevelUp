@@ -76,13 +76,13 @@ function serve(jobs: ReturnType<typeof job>[] = []) {
   )
 }
 
-function setInstance(opts: { clips: boolean; admin: boolean; accounts?: boolean }) {
+function setInstance(opts: { clips: boolean; admin: boolean }) {
   act(() => {
     useAppShellStore.setState({
       currentTitleSlug: TEST_TITLE,
       locale: 'fr',
       availableTitles: [{ slug: TEST_TITLE, capabilities: ['highlights'] }] as never,
-      capabilities: { ...(baseCaps ?? {}), can_render_clips: opts.clips, can_use_accounts: opts.accounts ?? true } as never,
+      capabilities: { ...(baseCaps ?? {}), can_render_clips: opts.clips } as never,
       isAdmin: opts.admin,
     })
   })
