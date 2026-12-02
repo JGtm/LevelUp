@@ -31,6 +31,25 @@ type HighlightMoment struct {
 	// StartMatchMs : le début du moment au chrono du match, en millisecondes. Absent quand le coup d'envoi n'est pas
 	// lu dans le film : le chrono du match n'est alors pas connu.
 	StartMatchMs *int64 `json:"start_match_ms,omitempty"`
+	// Instant : l'état du match au début du moment. Absent quand rien ne s'en lit (rejeu sans calque de score, mode
+	// sans équipes) ; chaque champ de l'état est absent à son tour quand il n'est pas lisible.
+	Instant *HighlightInstant `json:"instant,omitempty"`
+}
+
+// HighlightInstant est l'état du match au début d'un moment, du point de vue de son joueur.
+type HighlightInstant struct {
+	// ScoreOwn et ScoreOpponent : le score du mode de l'équipe du joueur et le meilleur score des autres équipes.
+	ScoreOwn      *int `json:"score_own,omitempty"`
+	ScoreOpponent *int `json:"score_opponent,omitempty"`
+	// Dominance : qui mène aux frags (de toute la salle) : own = l'équipe du joueur, opponent = une autre équipe,
+	// tie = égalité en tête, 0-0 du coup d'envoi compris. C'est la lecture de la ligne « Dominance » de la frise du rejeu.
+	Dominance string `json:"dominance,omitempty" enum:"own,opponent,tie"`
+	// Kills, Deaths, Assists : les compteurs du joueur depuis le début du match.
+	Kills   *int `json:"kills,omitempty"`
+	Deaths  *int `json:"deaths,omitempty"`
+	Assists *int `json:"assists,omitempty"`
+	// FDA : le FDA du joueur sur ces trois compteurs (analysis.AggregateKDA, un match). Absent quand l'un manque.
+	FDA *float64 `json:"fda,omitempty"`
 }
 
 // MatchHighlightsPage est la réponse de GET .../matches/{match_id}/highlights : les temps forts de tous les

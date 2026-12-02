@@ -1,0 +1,151 @@
+/**
+ * instantColumns — LES COLONNES « À L'INSTANT » DES TABLEAUX DE TEMPS FORTS : ce que le match en était au début du
+ * moment (score, dominance, F, D, A, FDA). Un seul module les définit, pour l'onglet Médias (tableau de l'Explorer)
+ * et pour la page du match : mêmes colonnes, même ordre, mêmes formats que les colonnes du tableau de l'Explorer
+ * (chiffres en police à chasse fixe, FDA signé teinté par l'échelle divergente, score « 30-25 »).
+ *
+ * Les valeurs sont servies par le serveur (`moment.instant`) : rien n'est recalculé ici. Une valeur que le serveur
+ * ne sert pas (pas de calque de score, mode sans équipes) s'écrit « - ».
+ *
+ * Les colonnes ne se trient pas : le tri des temps forts est celui du serveur, qui n'a pas de tri par état.
+ */
+import type { ReactNode } from 'react'
+
+import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
+import { kdaDivergentScale } from '@/lib/accessibility/scales'
+import type { HighlightInstant, HighlightMoment } from '@/lib/api/types'
+import { formatFda } from '@/lib/fda'
+import type { Locale } from '@/lib/i18n/locale'
+
+import { INSTANT_TEXT, type InstantText } from './instantText'
+
+/** Les colonnes « à l'instant », dans l'ordre du tableau. */
+export const INSTANT_COLUMN_IDS = [
+  'instant_score',
+  'instant_dominance',
+  'instant_kills',
+  'instant_deaths',
+  'instant_assists',
+  'instant_fda',
+] as const
+export type InstantColumnId = (typeof INSTANT_COLUMN_IDS)[number]
+
+/** Une colonne « à l'instant », prête pour l'un ou l'autre des tableaux. */
+export interface InstantColumn {
+  id: InstantColumnId
+  /** En-tête sur deux lignes : le nom de la colonne, puis « à l'instant ». */
+  header: ReactNode
+  /** Le texte d'aide de l'en-tête. */
+  help: string
+  /** Colonne de chiffres : alignée à droite comme celles de l'Explorer. */
+  numeric: boolean
+  /** La valeur sous-jacente, ou `null` quand elle n'est pas lue (accès du tableau). */
+  value: (moment: HighlightMoment) => number | string | null
+  cell: (moment: HighlightMoment) => ReactNode
+}
+
+const DASH = '-'
+
+/** La teinte du camp qui domine : celles des issues du match, comme la bande de résultats. */
+const DOMINANCE_TOKEN: Record<NonNullable<HighlightInstant['dominance']>, SemanticToken> = {
+  own: 'outcome-win',
+  opponent: 'outcome-loss',
+  tie: 'outcome-draw',
+}
+
+function scoreOf(i: HighlightInstant | undefined): string | null {
+  if (!i || i.score_own == null || i.score_opponent == null) return null
+  return `${i.score_own}-${i.score_opponent}`
+}
+
+function countCell(n: number | null | undefined): ReactNode {
+  return <span className="font-mono tabular-nums">{n ?? DASH}</span>
+}
+
+function header(name: string, t: InstantText): ReactNode {
+  return (
+    <span className="leading-tight">
+      {name} <br />
+      {t.atMoment}
+    </span>
+  )
+}
+
+/** Ce qui définit une colonne : son identifiant, son texte, sa valeur et sa cellule. */
+interface ColumnSpec {
+  id: InstantColumnId
+  label: { name: string; help: string }
+  numeric: boolean
+  value: InstantColumn['value']
+  cell: InstantColumn['cell']
+}
+
+/** Une colonne : l'en-tête sur deux lignes et l'aide viennent du dictionnaire, la valeur et la cellule de l'état du moment. */
+function column(t: InstantText, spec: ColumnSpec): InstantColumn {
+  const { id, label, numeric, value, cell } = spec
+  return { id, header: header(label.name, t), help: label.help, numeric, value, cell }
+}
+
+const instantOf = (m: HighlightMoment) => m.instant
+
+/** Une colonne de compteur entier : valeur lue sur l'état du moment, écrite en police à chasse fixe. */
+function countColumn(
+  t: InstantText,
+  id: InstantColumnId,
+  label: { name: string; help: string },
+  read: (i: HighlightInstant | undefined) => number | null | undefined,
+): InstantColumn {
+  return column(t, {
+    id, label, numeric: true,
+    value: (m) => read(instantOf(m)) ?? null,
+    cell: (m) => countCell(read(instantOf(m))),
+  })
+}
+
+/** Les colonnes du match : score et dominance. */
+function matchColumns(t: InstantText): InstantColumn[] {
+  return [
+    column(t, {
+      id: 'instant_score', label: t.score, numeric: true,
+      value: (m) => scoreOf(instantOf(m)),
+      cell: (m) => <span className="text-muted-foreground font-mono">{scoreOf(instantOf(m)) ?? DASH}</span>,
+    }),
+    column(t, {
+      id: 'instant_dominance', label: t.dominance, numeric: false,
+      value: (m) => instantOf(m)?.dominance ?? null,
+      cell: (m) => {
+        const d = instantOf(m)?.dominance
+        if (!d) return <span className="text-muted-foreground">{DASH}</span>
+        return <span style={{ color: tokenCssVar(DOMINANCE_TOKEN[d]), fontWeight: 600 }}>{t.dominance[d]}</span>
+      },
+    }),
+  ]
+}
+
+/** Les colonnes du joueur : F, D, A et FDA. */
+function playerColumns(t: InstantText): InstantColumn[] {
+  return [
+    countColumn(t, 'instant_kills', t.kills, (i) => i?.kills),
+    countColumn(t, 'instant_deaths', t.deaths, (i) => i?.deaths),
+    countColumn(t, 'instant_assists', t.assists, (i) => i?.assists),
+    column(t, {
+      id: 'instant_fda', label: t.fda, numeric: true,
+      value: (m) => instantOf(m)?.fda ?? null,
+      cell: (m) => {
+        const v = instantOf(m)?.fda
+        if (v == null) return DASH
+        return (
+          <span className="font-mono tabular-nums font-semibold" style={{ color: tokenCssVar(kdaDivergentScale(v)) }}>
+            {formatFda(v)}
+          </span>
+        )
+      },
+    }),
+  ]
+}
+
+/** buildInstantColumns rend les colonnes « à l'instant », dans l'ordre de [INSTANT_COLUMN_IDS], dans la langue `locale`. */
+export function buildInstantColumns(locale: Locale): InstantColumn[] {
+  const t = INSTANT_TEXT[locale]
+  return [...matchColumns(t), ...playerColumns(t)]
+}

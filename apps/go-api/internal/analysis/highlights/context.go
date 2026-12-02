@@ -43,6 +43,9 @@ type matchCtx struct {
 	endFrame   int   // dernière image du match (horloge ou score)
 	target     int
 	finalScore map[int]int // score final de chaque camp
+
+	counters map[string]PlayerCounters // compteurs du calque de score, par xuid (vide si l'horloge n'est pas recalée)
+	fragLead []leadshare.State         // course aux frags des camps : un état par changement de meneur
 }
 
 func newMatchCtx(in Input, p Params) *matchCtx {
@@ -51,6 +54,7 @@ func newMatchCtx(in Input, p Params) *matchCtx {
 	m.indexShots()
 	m.indexScore()
 	m.indexClock()
+	m.indexInstant()
 	return m
 }
 

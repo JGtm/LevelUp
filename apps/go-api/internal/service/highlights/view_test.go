@@ -172,3 +172,31 @@ func TestView_AnnuaireEnEchecLaissePasserLesMoments(t *testing.T) {
 		t.Fatalf("page = %+v, err = %v", page, err)
 	}
 }
+
+func TestView_EtatALInstantEtFDACanonique(t *testing.T) {
+	kills, deaths, assists, own, opp := 7, 2, 4, 30, 25
+	m := moment("m-a", 100, 130, detector.KindClutch)
+	m.Instant = &detector.Instant{
+		ScoreOwn: &own, ScoreOpponent: &opp, Dominance: detector.LeadOpponent, Kills: &kills, Deaths: &deaths, Assists: &assists,
+	}
+	bare := moment("m-b", 200, 230, detector.KindSeries)
+	bare.Instant = &detector.Instant{Dominance: detector.LeadTie, Kills: &kills} // compteurs incomplets : pas de FDA
+	file := port.MatchHighlights{MatchID: "M1", FrameIntervalMs: 33, Players: []detector.PlayerMoments{
+		{XUID: "1001", Moments: []detector.Moment{m, bare}},
+	}}
+	page, err := NewView(&fakeReader{files: map[string]port.MatchHighlights{"M1": file}}, nil).GetMatchHighlights(context.Background(), "M1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := page.Moments[0].Instant
+	if got == nil || got.FDA == nil || got.Dominance != "opponent" || *got.ScoreOwn != 30 || *got.ScoreOpponent != 25 {
+		t.Fatalf("état à l'instant mal servi : %+v", got)
+	}
+	// (7 + 4/3 - 2) : le net, jamais le quotient frags / morts (règle 9)
+	if want := 7 + 4.0/3 - 2; *got.FDA < want-1e-9 || *got.FDA > want+1e-9 {
+		t.Errorf("FDA = %v, attendu %v", *got.FDA, want)
+	}
+	if partial := page.Moments[1].Instant; partial == nil || partial.FDA != nil || partial.Dominance != "tie" {
+		t.Errorf("trois compteurs manquent : pas de FDA, mais la dominance reste servie : %+v", partial)
+	}
+}

@@ -17525,6 +17525,34 @@ components:
         - value
         - count
       type: object
+    HighlightInstant:
+      additionalProperties: false
+      properties:
+        assists:
+          format: int64
+          type: integer
+        deaths:
+          format: int64
+          type: integer
+        dominance:
+          enum:
+            - own
+            - opponent
+            - tie
+          type: string
+        fda:
+          format: double
+          type: number
+        kills:
+          format: int64
+          type: integer
+        score_opponent:
+          format: int64
+          type: integer
+        score_own:
+          format: int64
+          type: integer
+      type: object
     HighlightModeCount:
       additionalProperties: false
       properties:
@@ -17550,6 +17578,8 @@ components:
           type: string
         id:
           type: string
+        instant:
+          $ref: '#/components/schemas/HighlightInstant'
         kind:
           enum:
             - clutch

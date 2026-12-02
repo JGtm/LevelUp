@@ -8552,6 +8552,22 @@ export interface components {
             /** @enum {string} */
             value: "all" | "ranked" | "unranked";
         };
+        HighlightInstant: {
+            /** Format: int64 */
+            assists?: number;
+            /** Format: int64 */
+            deaths?: number;
+            /** @enum {string} */
+            dominance?: "own" | "opponent" | "tie";
+            /** Format: double */
+            fda?: number;
+            /** Format: int64 */
+            kills?: number;
+            /** Format: int64 */
+            score_opponent?: number;
+            /** Format: int64 */
+            score_own?: number;
+        };
         HighlightModeCount: {
             /** Format: int64 */
             count: number;
@@ -8563,6 +8579,7 @@ export interface components {
             end_replay_ms: number;
             gamertag?: string;
             id: string;
+            instant?: components["schemas"]["HighlightInstant"];
             /** @enum {string} */
             kind: "clutch" | "series" | "gesture" | "long_shot" | "objective" | "end_of_time" | "tight_finish" | "precision";
             kind_label: string;

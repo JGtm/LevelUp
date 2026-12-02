@@ -1,0 +1,159 @@
+package highlights
+
+import (
+	"testing"
+
+	"levelup/go-api/internal/analysis/leadshare"
+)
+
+// instant_test.go — l'état du match au début d'un moment : score, dominance aux frags, compteurs du joueur.
+
+// serie ajoute à "p" une série de deux éliminations à 100 s : un moment, dont on lit l'état de début.
+func serie(in *Input) {
+	kill(in, pX, e1X, 100)
+	kill(in, pX, e2X, 103)
+}
+
+// instantDuMoment rend l'état de début du seul moment de "p".
+func instantDuMoment(t *testing.T, in Input) (Moment, *Instant) {
+	t.Helper()
+	ms := detect(t, in, pX)
+	if len(ms) != 1 {
+		t.Fatalf("%d moments, attendu 1 : %+v", len(ms), ms)
+	}
+	return ms[0], ms[0].Instant
+}
+
+func ticks(values ...[2]float64) []leadshare.Tick {
+	out := make([]leadshare.Tick, 0, len(values))
+	for _, v := range values {
+		out = append(out, leadshare.Tick{Frame: sec(v[0]), Value: int(v[1])})
+	}
+	return out
+}
+
+func TestInstant_ScoreAuDebutDuMoment(t *testing.T) {
+	in := newMatch()
+	serie(&in)
+	score(&in, 0, [2]float64{0, 30}, [2]float64{101, 31})
+	score(&in, 1, [2]float64{0, 10})
+	m, got := instantDuMoment(t, in)
+	if got == nil || got.ScoreOwn == nil || got.ScoreOpponent == nil {
+		t.Fatalf("score absent : %+v", got)
+	}
+	// le palier de 101 s tombe après le début du moment (marge avant le premier acte) : 30 et non 31
+	if *got.ScoreOwn != 30 || *got.ScoreOpponent != 10 {
+		t.Errorf("score %d-%d à l'image %d, attendu 30-10", *got.ScoreOwn, *got.ScoreOpponent, m.StartFrame)
+	}
+}
+
+func TestInstant_DominanceAuxFrags(t *testing.T) {
+	cases := []struct {
+		name string
+		prep func(in *Input)
+		want Lead
+	}{
+		{"égalité au coup d'envoi", func(in *Input) {}, LeadTie},
+		{"l'équipe du joueur mène", func(in *Input) { kill(in, mateX, e1X, 10) }, LeadOwn},
+		{"l'adversaire mène", func(in *Input) { kill(in, e1X, mateX, 10) }, LeadOpponent},
+		{"égalité après un frag de chaque camp", func(in *Input) {
+			kill(in, mateX, e1X, 10)
+			kill(in, e2X, mateX, 20)
+		}, LeadTie},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			in := newMatch()
+			c.prep(&in)
+			serie(&in)
+			_, got := instantDuMoment(t, in)
+			if got == nil || got.Dominance != c.want {
+				t.Errorf("dominance %+v, attendue %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestInstant_DominanceSansFragAbsente(t *testing.T) {
+	m := newMatchCtx(newMatch(), DefaultParams())
+	if lead, ok := m.leadAt(0, sec(100)); ok {
+		t.Errorf("aucun frag dans le match : la dominance n'est pas mesurée, reçu %q", lead)
+	}
+}
+
+func TestInstant_FragDeBotCompteDansSonCamp(t *testing.T) {
+	in := newMatch()
+	botTeam := 1
+	in.Eliminations = append(in.Eliminations, Elimination{T: sec(10), BotTeam: &botTeam, Victim: mateX})
+	serie(&in)
+	_, got := instantDuMoment(t, in)
+	if got == nil || got.Dominance != LeadOpponent {
+		t.Errorf("un bot du camp adverse qui frappe : dominance %+v, attendue %q", got, LeadOpponent)
+	}
+}
+
+func TestInstant_FragSansCampNeCompteDePersonne(t *testing.T) {
+	in := newMatch()
+	in.Eliminations = append(in.Eliminations, Elimination{T: sec(10), Victim: mateX}) // ni xuid ni camp de bot
+	in.Medals = []Medal{{T: sec(100), XUID: pX, Flags: MedalGesture}}
+	kill(&in, pX, e1X, 100)
+	_, got := instantDuMoment(t, in)
+	if got == nil || got.Dominance != LeadTie {
+		t.Errorf("dominance %+v, attendue l'égalité : le frag sans camp ne compte pour personne", got)
+	}
+}
+
+func TestInstant_CompteursDuJoueur(t *testing.T) {
+	in := newMatch()
+	serie(&in)
+	in.Counters = []PlayerCounters{{
+		XUID:    pX,
+		Kills:   ticks([2]float64{20, 1}, [2]float64{60, 4}, [2]float64{100, 5}),
+		Deaths:  ticks([2]float64{40, 1}),
+		Assists: ticks([2]float64{30, 2}),
+	}}
+	_, got := instantDuMoment(t, in)
+	if got == nil || got.Kills == nil || got.Deaths == nil || got.Assists == nil {
+		t.Fatalf("compteurs absents : %+v", got)
+	}
+	if *got.Kills != 4 || *got.Deaths != 1 || *got.Assists != 2 {
+		t.Errorf("F-D-A = %d-%d-%d, attendu 4-1-2 (le palier de 100 s est après le début)", *got.Kills, *got.Deaths, *got.Assists)
+	}
+}
+
+func TestInstant_JoueurNonPublieSansCompteurs(t *testing.T) {
+	in := newMatch()
+	serie(&in)
+	in.Counters = []PlayerCounters{{XUID: mateX, Kills: ticks([2]float64{20, 1})}}
+	_, got := instantDuMoment(t, in)
+	if got == nil || got.Kills != nil || got.Deaths != nil || got.Assists != nil {
+		t.Errorf("un joueur que le calque ne publie pas n'a pas de compteurs : %+v", got)
+	}
+}
+
+func TestInstant_HorlogeNonRecaleeTaitScoreEtCompteurs(t *testing.T) {
+	in := newMatch()
+	serie(&in)
+	in.Counters = []PlayerCounters{{XUID: pX, Kills: ticks([2]float64{20, 1})}}
+	in.ScoreUntrusted = true
+	_, got := instantDuMoment(t, in)
+	if got == nil {
+		t.Fatal("la dominance aux frags reste lisible")
+	}
+	if got.ScoreOwn != nil || got.ScoreOpponent != nil || got.Kills != nil {
+		t.Errorf("score et compteurs doivent se taire sur une horloge non recalée : %+v", got)
+	}
+	if got.Dominance == "" {
+		t.Error("la dominance, lue sur les éliminations, reste servie")
+	}
+}
+
+func TestInstant_ModeSansEquipes(t *testing.T) {
+	in := newMatch()
+	in.TeamScores = nil
+	serie(&in)
+	m := newMatchCtx(in, DefaultParams())
+	if got := m.instantAt(pX, -1, sec(100)); got != nil {
+		t.Errorf("sans équipes, ni score ni dominance : %+v", got)
+	}
+}

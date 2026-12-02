@@ -2,14 +2,18 @@
  * highlightColumns — les colonnes du MOMENT que la liste des temps forts ajoute à celles du match du
  * tableau de l'Explorer, et les colonnes du match qu'elle masque pour rester lisible.
  *
- * Ordre à l'écran (maquette) : [case] | Rejeu | Moment | Type | [État] | Joueur | Clip | Date | Carte | Mode | Résultat | F | D |
- * A | FDA | Perf | Rang. Les colonnes du moment sont insérées juste après « Rejeu » (extraColumnsAfterId). Les colonnes des
+ * Ordre à l'écran (maquette) : [case] | Rejeu | Moment | Type | [État] | Joueur | Clip | Score, Dominance, F, D, A, FDA « à
+ * l'instant » | Date | Carte | Mode | Résultat | F | D | A | FDA | Perf | Rang. Les colonnes du moment sont insérées juste après
+ * « Rejeu » (extraColumnsAfterId) ; les colonnes « à l'instant » (état du match au début du moment, `lib/highlights/instantColumns`)
+ * suivent « Clip », avant celles du match final, qui restent. Les colonnes des
  * clips (case à cocher avant « Rejeu », « État » avant « Joueur ») viennent de clipColumns ; sans clips elles n'existent pas.
  */
 import type { ColumnDef } from '@tanstack/react-table'
 
 import type { ExplorerMatchRow, HighlightMoment } from '@/lib/api/types'
 import { clipSecondsOf } from '@/lib/highlights/clipDuration'
+import { buildInstantColumns } from '@/lib/highlights/instantColumns'
+import type { Locale } from '@/lib/i18n/locale'
 import { formatClock } from '@/lib/replay/replayLogic'
 
 import type { HighlightsText } from './i18n'
@@ -47,8 +51,24 @@ function cellule(row: ExplorerMatchRow, rendu: (m: HighlightMoment) => string | 
  */
 export function buildHighlightColumns(
   t: HighlightsText,
+  locale: Locale,
   stateColumns: readonly ColumnDef<ExplorerMatchRow>[] = [],
 ): ColumnDef<ExplorerMatchRow>[] {
+  const instantColumns = buildInstantColumns(locale).map(
+    (c): ColumnDef<ExplorerMatchRow> => ({
+      id: c.id,
+      accessorFn: (r) => {
+        const m = momentOf(r)
+        return m ? (c.value(m) ?? undefined) : undefined
+      },
+      header: () => c.header,
+      meta: { headerTooltip: c.help },
+      cell: (ctx) => {
+        const m = momentOf(ctx.row.original)
+        return m ? c.cell(m) : '-'
+      },
+    }),
+  )
   return [
     {
       id: 'moment',
@@ -95,5 +115,6 @@ export function buildHighlightColumns(
         <span className="font-mono tabular-nums">{cellule(ctx.row.original, (m) => `${clipSecondsOf(m)} s`)}</span>
       ),
     },
+    ...instantColumns,
   ]
 }

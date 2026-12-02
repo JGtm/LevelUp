@@ -14,6 +14,8 @@ import type { HighlightMoment } from '@/lib/api/types'
 import { renderWithProviders } from '@/test/render-utils'
 
 import { HighlightsTable } from './HighlightsTable'
+import { INSTANT_COLUMN_IDS } from '@/lib/highlights/instantColumns'
+
 import type { HighlightExtraColumn } from './highlightsTable.logic'
 
 const MOMENT: HighlightMoment = {
@@ -45,9 +47,9 @@ function monter(extraColumns?: readonly HighlightExtraColumn[]) {
 }
 
 describe('HighlightsTable — colonnes ajoutées', () => {
-  it('sans colonne ajoutée : les cinq colonnes de base', () => {
+  it('sans colonne ajoutée : les cinq colonnes de base, puis les colonnes « à l’instant »', () => {
     const table = monter()
-    expect(within(table).getAllByRole('columnheader')).toHaveLength(5)
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(5 + INSTANT_COLUMN_IDS.length)
   })
 
   it('une colonne en tête et une après « Type » : en-tête et cellule à leur place, la cellule reçoit le moment', () => {
@@ -57,14 +59,49 @@ describe('HighlightsTable — colonnes ajoutées', () => {
       { id: 'etat', after: 'kind', header: 'Etat', cell },
     ])
     const entetes = within(table).getAllByRole('columnheader').map((h) => h.textContent?.replace(/[▲▼]/g, '').trim())
-    expect(entetes).toEqual(['Case', 'Rejeu', 'Moment', 'Type', 'Etat', 'Joueur', 'Clip'])
+    expect(entetes.slice(0, 7)).toEqual(['Case', 'Rejeu', 'Moment', 'Type', 'Etat', 'Joueur', 'Clip'])
     const cellules = within(within(table).getAllByRole('row')[1]).getAllByRole('cell').map((c) => c.textContent)
-    expect(cellules).toEqual(['coche', '', '0:32', 'Série', 'etat-a', 'Alice', '8 s'])
+    expect(cellules.slice(0, 7)).toEqual(['coche', '', '0:32', 'Série', 'etat-a', 'Alice', '8 s'])
   })
 
   it('l’en-tête d’une colonne ajoutée n’est pas un bouton de tri', () => {
     const table = monter([{ id: 'etat', after: 'clip', header: 'Etat', cell: () => '' }])
     expect(within(table).queryByRole('button', { name: 'Etat' })).not.toBeInTheDocument()
+  })
+})
+
+describe('HighlightsTable — colonnes « à l’instant »', () => {
+  const instant: HighlightMoment = {
+    ...MOMENT,
+    instant: {
+      score_own: 30, score_opponent: 25, dominance: 'opponent', kills: 7, deaths: 2, assists: 4, fda: 7 + 4 / 3 - 2,
+    },
+  }
+
+  it('l’en-tête dit « à l’instant » et la ligne porte score, dominance, F, D, A et FDA au format de l’Explorer', () => {
+    renderWithProviders(
+      <HighlightsTable
+        moments={[instant]}
+        playerSlug="jgtm"
+        matchId="m1"
+        replayAvailable={false}
+        replay3d={false}
+        locale="fr"
+      />,
+    )
+    const table = screen.getByRole('table')
+    const entetes = within(table).getAllByRole('columnheader').map((h) => h.textContent)
+    expect(entetes.slice(5)).toEqual([
+      'Score à l’instant', 'Dominance à l’instant', 'F à l’instant', 'D à l’instant', 'A à l’instant', 'FDA à l’instant',
+    ])
+    const cellules = within(within(table).getAllByRole('row')[1]).getAllByRole('cell').map((c) => c.textContent)
+    expect(cellules.slice(5)).toEqual(['30-25', 'Adverse', '7', '2', '4', '6.33'])
+  })
+
+  it('une valeur non lue s’écrit « - »', () => {
+    const table = monter()
+    const cellules = within(within(table).getAllByRole('row')[1]).getAllByRole('cell').map((c) => c.textContent)
+    expect(cellules.slice(5)).toEqual(['-', '-', '-', '-', '-', '-'])
   })
 })
 
@@ -81,7 +118,7 @@ describe('HighlightsTable — durée de la colonne « Clip »', () => {
       />,
     )
     const cellules = within(within(screen.getByRole('table')).getAllByRole('row')[1]).getAllByRole('cell')
-    return cellules[cellules.length - 1].textContent
+    return cellules[4].textContent
   }
 
   it('un moment de 5 s affiche 8 s, la durée du clip que la page de rendu produira', () => {

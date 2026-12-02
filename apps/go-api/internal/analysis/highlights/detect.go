@@ -171,6 +171,10 @@ func (m *matchCtx) nextDeath(xuid string, frame int) int {
 
 // moment construit le moment rangé : sa fenêtre, ses signaux, son identité et ses actes.
 func (m *matchCtx) moment(xuid string, rank int, cd candidate) Moment {
+	team, known := m.teamOf[xuid]
+	if !known {
+		team = -1
+	}
 	return Moment{
 		ID:         MomentID(m.in.MatchID, xuid, m.anchorSecond(cd.acts)),
 		Rank:       rank,
@@ -184,5 +188,6 @@ func (m *matchCtx) moment(xuid string, rank int, cd candidate) Moment {
 		FocusFrame: cd.first,
 		Kills:      cd.ev.kills,
 		Acts:       m.momentActs(xuid, cd.acts),
+		Instant:    m.instantAt(xuid, team, cd.start),
 	}
 }

@@ -57,3 +57,9 @@ export function matchFda(c: FdaCounters | null | undefined): number | null {
   if (!Number.isFinite(kills) || !Number.isFinite(deaths) || !Number.isFinite(assists)) return null
   return (kills + assists * FDA_ASSIST_WEIGHT - deaths) / FDA_MATCHES
 }
+
+/** formatFda écrit un FDA à deux décimales ; « - » quand il n'est pas lu. Le format de la colonne FDA de l'Explorer. */
+export function formatFda(v: number | null | undefined): string {
+  if (v === undefined || v === null) return '-'
+  return v.toFixed(2)
+}
