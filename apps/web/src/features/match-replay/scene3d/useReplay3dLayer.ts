@@ -9,7 +9,8 @@
  * (les tirs datés par ce document, `sceneActionOf`), et les listes « Seul », « Masquer » et « contour renforcé » (`scene3dHostLogic`).
  *
  * LA MINI-CARTE EST LA VUE 2D DE LEVELUP (D-34) : la toile 2D, réduite dans un coin de la vue 3D, sur la même
- * horloge ; celle de la scène est éteinte (`minimap: false`). Elle ne se réduit que lorsque la scène est à l'écran ;
+ * horloge ; celle de la scène est éteinte (`minimap: false`). LE FIL DES ÉLIMINATIONS EST AUSSI CELUI DE LEVELUP : celui
+ * de la scène est éteint (`killFeed: false`), un seul fil à l'écran. La mini-carte ne se réduit que lorsque la scène est à l'écran ;
  * pendant un bandeau, la toile 2D garde sa place et reste utilisable. Elle se centre sur le joueur que la scène suit
  * (`followedXuid`) et ne montre que la portée de son radar (`model/minimapFrame`).
  *
@@ -138,7 +139,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
         ? {
             serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
             cameraMode: mode, view, quality, locale, action: sceneAction, playWindow,
-            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: false,
+            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: false, killFeed: false,
           }
         : null,
     [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists],
