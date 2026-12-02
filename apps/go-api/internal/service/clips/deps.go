@@ -4,9 +4,9 @@
 // moteur de rendu : la page du web rend, le serveur DÉCIDE (quand, quoi, dans quelles conditions) et RANGE le MP4.
 //
 // Ordre des travaux lourds du poste : régénération des rejeux, préparation 3D, clips. Un clip attend donc la partie
-// en cours, la synchronisation, la régénération des rejeux et toute préparation 3D, puis un disque qui garde au
-// moins [domain.ClipMinFreeBytes] libres. Une partie qui démarre pendant un rendu l'abandonne : le clip repart en tête
-// de file. Rien n'est jamais supprimé automatiquement.
+// en cours, la synchronisation, la régénération des rejeux et toute construction 3D, puis un disque qui garde au
+// moins [domain.ClipMinFreeBytes] libres. Une partie ou une construction 3D qui démarre pendant un rendu l'abandonne : le
+// clip repart en tête de file, sans compter comme un échec. Rien n'est jamais supprimé automatiquement.
 package clips
 
 import (
@@ -59,7 +59,8 @@ type Deps struct {
 	SyncRunning func() bool
 	// ReplayRegenBusy : le lot de régénération des rejeux tourne, ou une génération de rejeu est en vol.
 	ReplayRegenBusy func() bool
-	// Preparation3DBusy : une préparation 3D est en cours ou en file, quelle que soit la carte.
+	// Preparation3DBusy : une construction 3D tourne (jamais une demande qui attend, ni son film). Elle retient la prise
+	// d'un clip ET coupe un rendu en cours qu'elle surprend : le clip repart en tête, comme pour une partie.
 	Preparation3DBusy func() bool
 	// FreeBytes : l'espace libre du disque qui porte les clips. En erreur, la garde s'efface (journalisé) : un disque
 	// qui ne se lit pas ne bloque pas la file pour toujours.

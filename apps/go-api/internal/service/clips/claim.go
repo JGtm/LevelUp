@@ -44,6 +44,20 @@ func (s *Service) blockReason() string {
 	return ""
 }
 
+// interruptReason lit ce qui doit couper un rendu EN COURS maintenant, vide si rien : une partie qui démarre, ou une
+// construction 3D qui démarre (la carte graphique et la mémoire ne se partagent pas entre les deux). C'est le seul point
+// où la file décide d'abandonner un rendu ; les autres causes de [Service.blockReason] n'empêchent que la prise d'un clip.
+func (s *Service) interruptReason() string {
+	d := s.deps
+	switch {
+	case d.HeavyAllowed != nil && !d.HeavyAllowed():
+		return domain.ClipWaitGame
+	case d.Preparation3DBusy != nil && d.Preparation3DBusy():
+		return domain.ClipWaitPreparation3D
+	}
+	return ""
+}
+
 // freeBytes lit l'espace libre du disque des clips ; ok faux quand il ne se lit pas (la garde s'efface, journalisé).
 func (s *Service) freeBytes(ctx context.Context) (free int64, ok bool) {
 	if s.deps.FreeBytes == nil {
@@ -184,13 +198,13 @@ func (s *Service) failQueued(ctx context.Context, id, reason string) {
 	slog.WarnContext(ctx, "clips: clip en échec", "id", id, "reason", reason)
 }
 
-// Progress note l'avancement du rendu et dit si la prise est perdue. Une partie qui démarre abandonne le rendu ici
-// même (sans attendre la surveillance) : le clip repart en tête de file et la page reçoit `abort`.
+// Progress note l'avancement du rendu et dit si la prise est perdue. Une partie ou une construction 3D qui démarre
+// abandonne le rendu ici même (sans attendre la surveillance) : le clip repart en tête de file et la page reçoit `abort`.
 func (s *Service) Progress(ctx context.Context, jobID, claim string, progress float64) (domain.ClipProgressResponse, error) {
 	if err := s.requireBound(); err != nil {
 		return domain.ClipProgressResponse{}, err
 	}
-	game := s.deps.HeavyAllowed != nil && !s.deps.HeavyAllowed()
+	interrupt := s.interruptReason()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	j, _ := s.findLocked(jobID)
@@ -200,15 +214,16 @@ func (s *Service) Progress(ctx context.Context, jobID, claim string, progress fl
 	if j.State != domain.ClipStateRunning || j.claim != claim || claim == "" {
 		return domain.ClipProgressResponse{Abort: true}, nil
 	}
-	if game {
-		s.abandonLocked(ctx, j, domain.ClipWaitGame)
+	if interrupt != "" {
+		s.abandonLocked(ctx, j, interrupt)
 		return domain.ClipProgressResponse{Abort: true}, nil
 	}
 	j.progress, j.lastBeat = min(max(progress, 0), 1), s.deps.now()
 	return domain.ClipProgressResponse{}, nil
 }
 
-// abandonLocked reprend un rendu en cours : le clip repart en tête de file (la partie, le silence de la page). Il ne
+// abandonLocked reprend un rendu en cours : le clip repart en tête de file (la partie, la construction 3D, le silence de la
+// page). Il ne
 // compte pas comme une tentative ratée ; s.mu est tenu.
 func (s *Service) abandonLocked(ctx context.Context, j *job, why string) {
 	s.requeueHeadLocked(j)
@@ -242,7 +257,7 @@ func (s *Service) Fail(ctx context.Context, jobID, claim, code, detail string) e
 	return nil
 }
 
-// supervise surveille le rendu en cours jusqu'à l'arrêt : une partie qui démarre l'abandonne, une page muette depuis
+// supervise surveille le rendu en cours jusqu'à l'arrêt : une partie ou une construction 3D qui démarre l'abandonne, une page muette depuis
 // trop longtemps le fait reprendre. Elle est la tâche de fond de la file (profil desktop).
 func (s *Service) supervise(ctx context.Context, wg *sync.WaitGroup) {
 	defer wg.Done()
@@ -260,7 +275,7 @@ func (s *Service) supervise(ctx context.Context, wg *sync.WaitGroup) {
 // Supervise fait UN pas de surveillance (la boucle l'appelle à chaque période ; les tests l'appellent à la main). Un clip en
 // réception n'est jamais repris.
 func (s *Service) Supervise(ctx context.Context) {
-	game := s.deps.HeavyAllowed != nil && !s.deps.HeavyAllowed()
+	interrupt := s.interruptReason()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.bound {
@@ -271,11 +286,11 @@ func (s *Service) Supervise(ctx context.Context) {
 			continue
 		}
 		if j.receiving {
-			return // le MP4 arrive ou se range : ni partie, ni silence ne reprennent un clip en réception
+			return // le MP4 arrive ou se range : ni partie, ni construction 3D, ni silence ne reprennent un clip en réception
 		}
 		switch {
-		case game:
-			s.abandonLocked(ctx, j, domain.ClipWaitGame)
+		case interrupt != "":
+			s.abandonLocked(ctx, j, interrupt)
 		case s.deps.now().Sub(j.lastBeat) > s.deps.staleAfter():
 			s.stalledLocked(ctx, j)
 		}

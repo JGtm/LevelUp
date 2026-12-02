@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/observability"
 )
 
 // Une file vide dit « rien à rendre » ; un clip en file est donné avec ses bornes, sa cadence et la qualité haute
@@ -365,6 +366,61 @@ func TestSupervise_PageVivanteNEstJamaisReprise(t *testing.T) {
 		e.svc.Supervise(context.Background())
 	}
 	if j := e.state().Jobs[0]; j.State != domain.ClipStateRunning || j.Progress != 0.5 {
+		t.Errorf("clip = %+v", j)
+	}
+}
+
+// Une construction 3D qui démarre PENDANT un rendu l'abandonne, comme une partie : la page reçoit `abort`, le clip repart
+// en tête de file, en pause pour la préparation 3D, sans compter comme un échec ni comme une tentative ratée. La
+// construction finie, il est repris avec une prise neuve.
+func TestProgress_ConstructionDemarreAbandonneEtRemetEnTete(t *testing.T) {
+	e := newEnv(t)
+	a := e.request(testMatch1, "ad01").Job.ID
+	e.request(testMatch1, "ad02")
+	task := e.next().Task
+	if ack, err := e.svc.Progress(context.Background(), a, task.Claim, 0.3); err != nil || ack.Abort {
+		t.Fatalf("progression normale = %+v, %v", ack, err)
+	}
+	failed, abandoned := observability.LoadCounter(MetricFailed), observability.LoadCounter(MetricAbandoned)
+	e.prep3d.Store(true)
+	ack, err := e.svc.Progress(context.Background(), a, task.Claim, 0.4)
+	if err != nil || !ack.Abort {
+		t.Fatalf("construction démarrée : %+v, %v ; attendu abort", ack, err)
+	}
+	st := e.state()
+	if st.Jobs[0].ID != a || st.Jobs[0].State != domain.ClipStatePaused || st.Jobs[0].PauseReason != domain.ClipWaitPreparation3D {
+		t.Fatalf("le clip abandonné doit être en tête, en pause pour la préparation 3D : %+v", st.Jobs)
+	}
+	if got := observability.LoadCounter(MetricFailed) - failed; got != 0 {
+		t.Errorf("un abandon n'est pas un échec : %d échec(s) comptés", got)
+	}
+	if got := observability.LoadCounter(MetricAbandoned) - abandoned; got != 1 {
+		t.Errorf("l'abandon se compte une fois : %d", got)
+	}
+	e.prep3d.Store(false)
+	again := e.next().Task
+	if again == nil || again.JobID != a || again.Claim == task.Claim {
+		t.Fatalf("reprise = %+v, attendu %s avec une prise neuve", again, a)
+	}
+	e.svc.mu.Lock()
+	attempts := e.svc.jobs[0].Attempts
+	e.svc.mu.Unlock()
+	if attempts != 0 {
+		t.Errorf("une construction ne compte pas comme une tentative ratée : %d", attempts)
+	}
+}
+
+// La surveillance (tâche de fond) abandonne aussi le rendu quand la construction démarre.
+func TestSupervise_ConstructionAbandonneLeRendu(t *testing.T) {
+	e := newEnv(t)
+	a := e.request(testMatch1, "ae01").Job.ID
+	task := e.next().Task
+	e.prep3d.Store(true)
+	e.svc.Supervise(context.Background())
+	if ack, _ := e.svc.Progress(context.Background(), a, task.Claim, 0.1); !ack.Abort {
+		t.Errorf("la page doit apprendre l'abandon : %+v", ack)
+	}
+	if j := e.state().Jobs[0]; j.ID != a || j.State != domain.ClipStatePaused || j.PauseReason != domain.ClipWaitPreparation3D {
 		t.Errorf("clip = %+v", j)
 	}
 }
