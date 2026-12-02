@@ -3,6 +3,7 @@ package replay3d_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"levelup/go-api/internal/domain"
 )
@@ -67,5 +68,32 @@ func TestStarting_JusquALaFinDeLOuverture(t *testing.T) {
 	b.settings = actif("/jeu")
 	if b.service(false).Starting() {
 		t.Error("profil sans le jeu : rien ne démarre")
+	}
+}
+
+// Le démarrage du serveur n'a pas encore ouvert la scène : l'état d'un match est « starting » (attente nommée, relue par la
+// page), pas « unavailable » (définitif). Quand le réglage est coupé, il n'y a pas d'attente : « unavailable »
+// pour une scène fermée.
+func TestMatchState_SceneQuiDemarre(t *testing.T) {
+	h := newHarness(t)
+	h.match("m00", time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC))
+	ctx := context.Background()
+	st, err := h.s.MatchState(ctx, h.ref("m00"))
+	if err != nil || st.Standard.State != domain.Replay3DBuildStarting || st.High.State != domain.Replay3DBuildStarting || st.Standard.Message == "" {
+		t.Fatalf("avant Start : %+v (%v), attendu starting avec un texte", st, err)
+	}
+	h.start()
+	st, err = h.s.MatchState(ctx, h.ref("m00"))
+	if err != nil || st.Standard.State == domain.Replay3DBuildStarting || st.Standard.State == domain.Replay3DBuildUnavailable {
+		t.Fatalf("après Start, scène ouverte : %+v (%v)", st, err)
+	}
+
+	closed := newHarness(t)
+	closed.match("m00", time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC))
+	closed.b.settings = domain.Replay3DSettings{State: domain.Replay3DStateRefused}
+	closed.start()
+	st, err = closed.s.MatchState(ctx, closed.ref("m00"))
+	if err != nil || st.Standard.State != domain.Replay3DBuildUnavailable {
+		t.Fatalf("réglage coupé : %+v (%v), attendu unavailable", st, err)
 	}
 }

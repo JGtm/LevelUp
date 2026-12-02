@@ -29,6 +29,8 @@ export function contentOf(band: BandView, t: Scene3dText, c: Replay3dCommands): 
       return { title: t.documentError, note: true }
     case 'unavailable':
       return { title: t.unavailable, note: true }
+    case 'starting':
+      return { title: t.starting, progress: null, note: true }
     case 'queued':
       return {
         title: band.waiting ? t.queuedWaiting : t.queuedPosition(band.position),

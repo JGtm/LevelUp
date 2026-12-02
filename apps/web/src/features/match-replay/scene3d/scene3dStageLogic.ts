@@ -24,6 +24,8 @@ export type BandView =
   | { kind: 'loading' }
   /** La scène ne sert pas ce match (réglage, jeu absent, scène fermée) : un mot, aucune action. */
   | { kind: 'unavailable' }
+  /** La scène s'ouvre encore au démarrage de l'application : la page relit l'état. */
+  | { kind: 'starting' }
   | { kind: 'absent' }
   | { kind: 'queued'; waiting: boolean; position: number }
   | { kind: 'building'; preparing: boolean; progress: number }
@@ -59,6 +61,8 @@ export function bandOf(q: Replay3DQualityState): BandView {
       return { kind: 'outdated' }
     case 'unavailable':
       return { kind: 'unavailable' }
+    case 'starting':
+      return { kind: 'starting' }
     default:
       return { kind: 'absent' }
   }

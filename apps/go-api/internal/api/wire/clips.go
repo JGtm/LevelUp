@@ -104,7 +104,7 @@ func (r *ServiceRegistry) clipHighState(ctx context.Context, cj domain.ClipJob) 
 	switch st.High.State {
 	case domain.Replay3DBuildReady:
 		return clips.HighReady, nil
-	case domain.Replay3DBuildQueued, domain.Replay3DBuildBuilding:
+	case domain.Replay3DBuildQueued, domain.Replay3DBuildBuilding, domain.Replay3DBuildStarting:
 		return clips.HighPending, nil
 	case domain.Replay3DBuildAbsent, domain.Replay3DBuildOutdated:
 		return r.requestHigh(ctx, ref, cj)
@@ -149,6 +149,13 @@ func (r *ServiceRegistry) preparation3DBusy() bool {
 // clips au lieu de les faire échouer (la scène fermée vaut « ne se prépare pas », voir [ServiceRegistry.clipHighState]).
 func (r *ServiceRegistry) scene3DStarting() bool {
 	return r.replay3D != nil && r.replay3D.Starting()
+}
+
+// Replay3DOffered : le rejeu 3D est offert d'après la configuration, scène ouverte ou non (voir [replay3d.Service.Enabled]) ;
+// le titre courant s'y ajoute au bootstrap. Une scène pas encore ouverte au lancement est un état d'attente de la page
+// ([domain.Replay3DBuildStarting]), pas une absence de capacité.
+func (r *ServiceRegistry) Replay3DOffered() bool {
+	return r.replay3D != nil && r.replay3D.Enabled()
 }
 
 // ClipsOffered : le rendu de clips est offert pour ce titre d'après la configuration, scène ouverte ou non : le rejeu 3D est

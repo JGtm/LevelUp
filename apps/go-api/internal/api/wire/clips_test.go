@@ -179,3 +179,28 @@ func TestClipsOffered_SurLaConfigurationAvantLOuvertureDeLaScene(t *testing.T) {
 		t.Error("sans service de scène, rien n'est offert")
 	}
 }
+
+// Le rejeu 3D est offert d'après la configuration, scène ouverte ou non : l'application lit le bootstrap avant l'ouverture de
+// la scène et ne le relit pas. Il suit le réglage à chaud.
+func TestReplay3DOffered_SurLaConfigurationAvantLOuvertureDeLaScene(t *testing.T) {
+	reglage := domain.Replay3DSettings{State: domain.Replay3DStateActive, Deploy: "/jeu"}
+	svc := replay3d.New(replay3d.Config{
+		Capable:  true,
+		Settings: func() (domain.Replay3DSettings, error) { return reglage, nil },
+		DataDir:  func() string { return "/3d" },
+	})
+	reg := &ServiceRegistry{replay3D: svc}
+	if svc.Opened() {
+		t.Fatal("pré-requis : la scène n'est pas ouverte")
+	}
+	if !reg.Replay3DOffered() {
+		t.Error("rejeu 3D actif avec un jeu désigné : offert avant l'ouverture de la scène")
+	}
+	reglage = domain.Replay3DSettings{State: domain.Replay3DStateRefused}
+	if reg.Replay3DOffered() {
+		t.Error("rejeu 3D coupé dans les réglages : plus offert")
+	}
+	if (&ServiceRegistry{}).Replay3DOffered() {
+		t.Error("sans service de scène, rien n'est offert")
+	}
+}

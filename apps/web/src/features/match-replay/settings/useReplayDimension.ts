@@ -3,7 +3,7 @@
  * deux vues est choisie.
  *
  * L'EMPLACEMENT N'EXISTE À L'ÉCRAN QUE SI LE SERVEUR OFFRE LA 3D : la capacité du bootstrap `can_view_replay_3d`
- * (scène ouverte et titre avec `film.replay_3d`, décidé par le serveur, ADR 0044) est la SEULE lecture, et le segment
+ * (réglage « Rejeu 3D » actif et titre avec `film.replay_3d`, décidé par le serveur, ADR 0044) est la SEULE lecture, et le segment
  * (`ReplayDimensionSwitch`) ne se rend pas sans elle : ni bouton inactif, ni espace.
  *
  * LE CHOIX EST MÉMORISÉ (`replayPreferences`) et PARTAGÉ PAR SA CLÉ : le canevas, qui monte la vue 3D, et le menu

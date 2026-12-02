@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import type { Replay3DMatchState, Replay3DQualityState } from './replay3dQueries'
+import { matchInFlight, type Replay3DMatchState, type Replay3DQualityState } from './replay3dQueries'
 import { bandOf, highBarOf, percentOf, qualitySegmentOf, stageViewOf, activeCameraOf, cameraAfterPick, cameraAfterTopToggle } from './scene3dStageLogic'
 
 const q = (over: Partial<Replay3DQualityState> = {}): Replay3DQualityState => ({
@@ -34,6 +34,12 @@ describe('bandOf', () => {
     expect(bandOf(q({ state: 'outdated' })).kind).toBe('outdated')
     expect(bandOf(q({ state: 'unavailable' })).kind).toBe('unavailable')
     expect(bandOf(q({ state: 'absent' })).kind).toBe('absent')
+  })
+
+  it('scène qui démarre : un bandeau d’attente, relu par la page (jamais « non disponible »)', () => {
+    expect(bandOf(q({ state: 'starting' }))).toEqual({ kind: 'starting' })
+    expect(matchInFlight(match({ state: 'starting' }, { state: 'starting' }))).toBe(true)
+    expect(matchInFlight(match({ state: 'unavailable' }, { state: 'unavailable' }))).toBe(false)
   })
 })
 

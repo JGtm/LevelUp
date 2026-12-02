@@ -1475,11 +1475,11 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 		WithReplay3D(wire.NewReplay3DService(cfg, settingsStore))
 	// La préparation du rejeu 3D (file, index, garde d'espace) lit le registre des matchs et l'archive des films.
 	reg.ConfigureReplay3D(titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D))
-	// Le rejeu 3D est offert à l'interface (commutateur, repère et filtre des listes) quand la scène est ouverte
+	// Le rejeu 3D est offert à l'interface (commutateur, repère et filtre des listes) quand le réglage est actif
 	// et que le titre courant sait le fabriquer.
 	if bootSvc != nil {
 		supports3D := titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D)
-		bootSvc.WithReplay3DOffer(func(titleSlug string) bool { return reg.Replay3D().Opened() && supports3D(titleSlug) })
+		bootSvc.WithReplay3DOffer(func(titleSlug string) bool { return reg.Replay3DOffered() && supports3D(titleSlug) })
 		// Le rendu de clips est offert d'après la configuration (rejeu 3D actif, titre à temps forts), pas d'après l'ouverture
 		// de la scène : voir ServiceRegistry.ClipsOffered. La capacité de profil RenderClips (bureau) s'y ajoute dans le bootstrap.
 		bootSvc.WithClipsOffer(func(titleSlug string) bool { return reg.ClipsOffered(titleRegistry.Get(titleSlug)) })

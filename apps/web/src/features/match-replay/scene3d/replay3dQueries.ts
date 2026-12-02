@@ -25,6 +25,8 @@ export type Replay3DQuality = 'standard' | 'high'
 /** Les états d'un match à une qualité : des codes, que la page habille. */
 export type Replay3DBuildState =
   | 'unavailable'
+  /** La scène s'ouvre encore au démarrage du serveur. */
+  | 'starting'
   | 'absent'
   | 'queued'
   | 'building'
@@ -59,9 +61,9 @@ export interface Replay3DMatchState {
 /** Période de relecture de l'état pendant l'attente, en ms. */
 export const REPLAY_3D_POLL_MS = 3_000
 
-/** Une qualité attend le serveur : en file ou en construction. */
+/** Une qualité attend le serveur : en file, en construction, ou la scène s'ouvre encore au démarrage. */
 export function qualityInFlight(q: Replay3DQualityState | undefined): boolean {
-  return q?.state === 'queued' || q?.state === 'building'
+  return q?.state === 'queued' || q?.state === 'building' || q?.state === 'starting'
 }
 
 /** Le match attend le serveur à l'une de ses deux qualités. */
