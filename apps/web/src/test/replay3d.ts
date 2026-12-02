@@ -33,6 +33,8 @@ interface Options {
   desktop?: Partial<typeof replay3dDesktopFixture>
   /** Refus rendu par le PATCH au lieu d'écrire. */
   refusal?: { status: number; code: string; message: string }
+  /** Refus rendu par la purge au lieu de supprimer (une préparation tourne : 409). */
+  purgeRefusal?: { status: number; code: string; message: string }
 }
 
 export function serveReplay3D(options: Options = {}): Replay3DServer {
@@ -50,6 +52,7 @@ export function serveReplay3D(options: Options = {}): Replay3DServer {
     http.post(`${API}/desktop/replay-3d/purge`, async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>
       fake.purges.push(body)
+      if (options.purgeRefusal) return HttpResponse.json(options.purgeRefusal, { status: options.purgeRefusal.status })
       const key = body.map_key
       const gone = fake.desktop.maps.filter((m) => m.map_key === key || key === undefined)
       fake.desktop = { ...fake.desktop, maps: fake.desktop.maps.filter((m) => !gone.includes(m)) }

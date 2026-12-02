@@ -58,6 +58,7 @@ export interface Replay3DText {
   deactivateBody: string
   deleteFiles: string
   keepFiles: string
+  deleteFailed: string
   cancelDeactivate: string
   wizardSummaryOn: string
   wizardSummaryOff: string
@@ -114,6 +115,7 @@ const FR: Replay3DText = {
     'Les cartes et les calques construits occupent {size}. Les éléments communs sont gardés. Les supprimer libère la place ; les garder évite de les reconstruire si le rejeu 3D est réactivé.',
   deleteFiles: 'Supprimer les fichiers',
   keepFiles: 'Les garder',
+  deleteFailed: 'La suppression des fichiers 3D a échoué.',
   cancelDeactivate: 'Annuler',
   wizardSummaryOn: 'Rejeu 3D activé.',
   wizardSummaryOff: 'Rejeu 3D désactivé. Il peut être activé plus tard dans les réglages, onglet Jeux.',
@@ -169,6 +171,7 @@ const EN: Replay3DText = {
     'The built maps and layers take {size}. The shared elements are kept. Deleting them frees the space; keeping them avoids rebuilding if 3D replay is turned back on.',
   deleteFiles: 'Delete the files',
   keepFiles: 'Keep them',
+  deleteFailed: 'Deleting the 3D files failed.',
   cancelDeactivate: 'Cancel',
   wizardSummaryOn: '3D replay is on.',
   wizardSummaryOff: '3D replay is off. It can be turned on later in the settings, Games tab.',

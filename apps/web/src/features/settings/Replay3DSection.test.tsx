@@ -258,6 +258,27 @@ describe('Replay3DSection', () => {
       expect(fake.purges).toEqual([{ map_key: 'carte-a' }, { map_key: 'carte-b' }])
     })
 
+    it('si la suppression est refusée, ne désactive pas, garde la question ouverte et montre le refus du serveur', async () => {
+      const message = 'Une préparation 3D est en cours : réessayez quand elle sera terminée.'
+      const fake = serveReplay3D({
+        state: ACTIF,
+        desktop: DESKTOP,
+        purgeRefusal: { status: 409, code: 'replay3d_busy', message },
+      })
+      renderWithProviders(<Replay3DSection />)
+      await screen.findByTestId('replay3d-usage')
+      fireEvent.click(toggleButton())
+      fireEvent.click(await screen.findByRole('button', { name: 'Supprimer les fichiers' }))
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      expect(fake.patches).toEqual([])
+      expect(screen.getByText('Supprimer aussi les fichiers 3D ?')).toBeInTheDocument()
+      expect(screen.getByText('Activé')).toBeInTheDocument()
+      // L'utilisateur peut réessayer, garder les fichiers ou annuler.
+      expect(screen.getByRole('button', { name: 'Supprimer les fichiers' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Les garder' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Annuler' })).toBeEnabled()
+    })
+
     it('« Les garder » désactive sans rien supprimer', async () => {
       const fake = serveReplay3D({ state: ACTIF, desktop: DESKTOP })
       renderWithProviders(<Replay3DSection />)
