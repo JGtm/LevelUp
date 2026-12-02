@@ -99,7 +99,7 @@ const (
 	DefaultMaxAttempts = 3
 	// retryAfterS : le délai conseillé à la page quand la file n'a rien à lui donner.
 	retryAfterS = 10
-	// maxDone : les clips terminés que la file garde (le plus ancien sort).
+	// maxDone : les échecs et les annulations que la file garde (le plus ancien sort). Les clips prêts ne sont pas bornés.
 	maxDone = 200
 )
 

@@ -25,28 +25,79 @@ func (e *env) render(matchID, momentID string) domain.ClipReceivedResponse {
 	return res
 }
 
-// Au-delà des 200 clips que la file retient, un moment déjà rendu reste un doublon : la décision vient de la
-// bibliothèque, pas de la liste des clips terminés.
-func TestRequest_PlusDeDeuxCentsClipsTerminesResteUnDoublon(t *testing.T) {
+// Les clips prêts ne sortent jamais de la file : l'interface lit leur état « prêt », et un clip présent dans la Galerie
+// ne doit pas redevenir « sans clip ». 250 clips prêts gardent tous leur état, et la redemande du premier reste un doublon
+// décidé par la bibliothèque.
+func TestRequest_ClipsPretsJamaisElagues(t *testing.T) {
 	e := newEnv(t)
+	const total = 250
 	first := e.render(testMatch1, fmt.Sprintf("%016x", 1))
-	for i := 2; i <= maxDone+5; i++ {
+	for i := 2; i <= total; i++ {
 		e.render(testMatch1, fmt.Sprintf("%016x", i))
 	}
+	ready := 0
+	var firstSeen bool
 	for _, j := range e.state().Jobs {
-		if j.MediaPath == first.MediaPath {
-			t.Fatalf("le premier clip devait être sorti des clips terminés : %+v", j)
+		if j.State == domain.ClipStateReady {
+			ready++
 		}
+		if j.MediaPath == first.MediaPath {
+			firstSeen = true
+		}
+	}
+	if ready != total || !firstSeen {
+		t.Fatalf("%d clips prêts dans la file (le premier y est : %v), attendu %d", ready, firstSeen, total)
 	}
 	again := e.request(testMatch1, fmt.Sprintf("%016x", 1))
 	if again.Created || again.Job == nil || again.Job.State != domain.ClipStateReady || again.Job.MediaPath != first.MediaPath {
 		t.Fatalf("redemande = %+v, attendu un doublon prêt sur %s", again, first.MediaPath)
 	}
-	if e.media.ingested != maxDone+5 {
-		t.Errorf("%d médias créés, attendu %d", e.media.ingested, maxDone+5)
+	if e.media.ingested != total {
+		t.Errorf("%d médias créés, attendu %d", e.media.ingested, total)
 	}
-	if n := len(e.state().Jobs); n > maxDone {
-		t.Errorf("la file garde %d clips terminés, plafond %d", n, maxDone)
+}
+
+// Seuls les échecs et les annulations anciens sortent de la file, au-delà de la borne ; les clips prêts restent, quel que
+// soit leur âge.
+func TestFinish_SeulsLesEchecsEtAnnulationsAnciensSortent(t *testing.T) {
+	e := newEnv(t)
+	readyID := e.request(testMatch1, fmt.Sprintf("%016x", 1)).Job.ID
+	task := e.next().Task
+	if _, err := e.svc.Receive(context.Background(), readyID, task.Claim, bytes.NewReader(mp4("prêt"))); err != nil {
+		t.Fatal(err)
+	}
+	var oldestCancelled, newestCancelled string
+	for i := 2; i <= maxDone+31; i++ {
+		id := e.request(testMatch1, fmt.Sprintf("%016x", i)).Job.ID
+		if _, err := e.svc.Cancel(context.Background(), id); err != nil {
+			t.Fatal(err)
+		}
+		if oldestCancelled == "" {
+			oldestCancelled = id
+		}
+		newestCancelled = id
+	}
+	got := map[string]string{}
+	for _, j := range e.state().Jobs {
+		got[j.ID] = j.State
+	}
+	if got[readyID] != domain.ClipStateReady {
+		t.Errorf("le clip prêt le plus ancien doit rester : %q", got[readyID])
+	}
+	if _, kept := got[oldestCancelled]; kept {
+		t.Errorf("l'annulation la plus ancienne devait sortir de la file")
+	}
+	if got[newestCancelled] != domain.ClipStateCancelled {
+		t.Errorf("l'annulation la plus récente doit rester : %q", got[newestCancelled])
+	}
+	cancelled := 0
+	for _, st := range got {
+		if st == domain.ClipStateCancelled {
+			cancelled++
+		}
+	}
+	if cancelled != maxDone {
+		t.Errorf("%d annulations gardées, plafond %d", cancelled, maxDone)
 	}
 }
 

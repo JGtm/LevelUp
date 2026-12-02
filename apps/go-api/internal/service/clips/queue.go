@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -57,7 +58,8 @@ type Service struct {
 	bound, loaded bool
 	// jobs : le clip en cours (en tête, s'il existe) puis ceux qui attendent, dans l'ordre de la file.
 	jobs []*job
-	// done : les clips terminés, le plus récent d'abord, bornés par [maxDone].
+	// done : les clips terminés, le plus récent d'abord. Les clips prêts y restent tous ; les échecs et les annulations
+	// sont bornés par [maxDone].
 	done []*job
 	// warn : le seuil d'avertissement ; zéro = valeur par défaut.
 	warn int64
@@ -202,10 +204,33 @@ func (s *Service) finishLocked(ctx context.Context, j *job, state, reason string
 	now := s.deps.now()
 	j.State, j.Reason, j.FinishedAt, j.claim, j.progress = state, reason, &now, "", 0
 	s.done = append([]*job{j}, s.done...)
-	if len(s.done) > maxDone {
-		s.done = s.done[:maxDone]
-	}
+	s.trimDoneLocked()
 	s.persistLocked(ctx)
+}
+
+// trimDoneLocked borne les échecs et les annulations gardés à [maxDone] : les plus anciens sortent. Un clip prêt ne sort
+// jamais : l'interface lit son état « prêt », et il est dans la Galerie ; s.mu est tenu.
+func (s *Service) trimDoneLocked() {
+	other := 0
+	for _, j := range s.done {
+		if j.State != domain.ClipStateReady {
+			other++
+		}
+	}
+	if other <= maxDone {
+		return
+	}
+	drop := other - maxDone
+	kept := make([]*job, 0, len(s.done)-drop)
+	for i := len(s.done) - 1; i >= 0; i-- { // du plus ancien au plus récent
+		if j := s.done[i]; j.State != domain.ClipStateReady && drop > 0 {
+			drop--
+			continue
+		}
+		kept = append(kept, s.done[i])
+	}
+	slices.Reverse(kept)
+	s.done = kept
 }
 
 // requeueHeadLocked remet un rendu interrompu en tête de la file : la prise est perdue, la page le saura à sa
