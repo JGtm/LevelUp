@@ -94,6 +94,24 @@ const HISTORY_DATE_OPTS: Intl.DateTimeFormatOptions = {
   minute: '2-digit',
 }
 
+/**
+ * Tri et pagination TENUS PAR LE SERVEUR : la liste n'est pas chargée d'un coup (liste des temps forts de
+ * Médias, une ligne par moment et plusieurs moments par match). Le tableau rend la page reçue ; un clic sur
+ * un en-tête ou sur une flèche de page appelle le consommateur, qui relit une autre page.
+ */
+export interface ExplorerServerList {
+  /** Page affichée, à partir de 1. */
+  page: number
+  pageSize: number
+  /** Nombre total de lignes, toutes pages. */
+  total: number
+  onPageChange: (page: number) => void
+  sorting: SortingState
+  onSortingChange: (next: SortingState) => void
+  /** Colonnes que le serveur sait trier (ids de colonne) : les autres ont un en-tête passif. */
+  sortableColumnIds: readonly string[]
+}
+
 /** Bannière d'équipe affichée en 1ère ligne du thead (variant ally/enemy).
  *  Couleur pleine (flat) color-mix sur token team-ally / team-enemy,
  *  configurable par les réglages d'accessibilité du joueur. Utilisé en mode
@@ -168,6 +186,16 @@ interface Props {
    *  ally/ennemi, vue session) ne le passent pas → compteur conservé, pied visible
    *  ssi pagination (rendu inchangé). */
   footerLeadingSlot?: ReactNode
+  /** Tri et pagination du serveur (cf. `ExplorerServerList`). Absent : tri et pagination clients. Avec lui,
+   *  `rows` est la page reçue, `sortable` reste à passer, et les surlignages de décile sont éteints : un
+   *  décile calculé sur une page ne dit rien du périmètre. */
+  server?: ExplorerServerList
+  /** Fait de l'icône « Rejeu » le lien d'un INSTANT du match (liste de moments) : `search` rend l'instant où
+   *  ouvrir le rejeu pour cette ligne, `label` le nom du lien. Absent : le lien ouvre le rejeu au début. */
+  replayLink?: {
+    label: string
+    search: (row: ExplorerMatchRow) => { t: string; clock: 'match' | 'film' } | undefined
+  }
 }
 
 /** Classe des cellules d'en-tete (partagee entre en-tetes statiques et triables).
@@ -192,6 +220,9 @@ const RIGHT_ALIGNED_COLUMNS = new Set<string>([
   'team_mmr',
   'enemy_mmr',
   'delta_mmr',
+  // Colonnes injectées par la liste des temps forts (chrono du moment, durée du clip).
+  'moment',
+  'clip_duration',
 ])
 
 /** Colonnes dont le contenu est UNE icône plus étroite que leur en-tête : en-tête ET
@@ -335,7 +366,7 @@ function truncateName(s: string | null | undefined): string {
   return s.slice(0, NAME_TRUNCATE_MAX - 1) + '...'
 }
 
-export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDescriptor, filterSpecOverride, alwaysShowPagination, defaultPageSize, columnVisibility, extraColumns, extraColumnsAfterId, sortable, defaultSort, footerLeadingSlot }: Props) {
+export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDescriptor, filterSpecOverride, alwaysShowPagination, defaultPageSize, columnVisibility, extraColumns, extraColumnsAfterId, sortable, defaultSort, footerLeadingSlot, server, replayLink }: Props) {
   const locale = useAppShellStore((s) => s.locale)
   const t = (key: ExplorerManifestKey, values?: Record<string, string | number>) =>
     formatMessage(explorerManifest, key, locale, values)
@@ -377,7 +408,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
   // Seuils de décile (p10/p90) MVP/LVP par colonne, calculés sur TOUT le scope
   // chargé (`rows`, pas la page visible) → indépendants du tri et de la
   // pagination (DEC-DECILE). Mémoïsés.
-  const highlightDeciles = useMemo(() => computeColumnDeciles(rows), [rows])
+  const highlightDeciles = useMemo(() => computeColumnDeciles(server ? [] : rows), [rows, server])
   // useCallback obligatoire : goToMatch est référencé dans le cell renderer du
   // useMemo `columns` ci-dessous. Sans ça, le closure figé au 1er render garde
   // les `allMatchIds` initiaux (pré-filtre) → nav contextuelle hors scope.
@@ -486,7 +517,8 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
             available3D={!!ctx.row.original.has_replay_3d}
             matchId={ctx.row.original.match_id}
             playerSlug={playerSlug}
-            label={t('explorer.matches.col_replay_aria')}
+            label={replayLink?.label ?? t('explorer.matches.col_replay_aria')}
+            search={replayLink?.search(ctx.row.original)}
           />
         ),
       },
@@ -915,7 +947,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
         : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [intlLocale, mapAssets, playlistAssets, locale, goToMatch, providesTeamMmr, playerSlug, theme, currentTitleSlug],
+    [intlLocale, mapAssets, playlistAssets, locale, goToMatch, providesTeamMmr, playerSlug, theme, currentTitleSlug, replayLink],
   )
 
   // Tri CLIENT possédé par le tableau (mode Matchs). Défaut : date descendante —
@@ -950,10 +982,11 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
           sortable === true &&
           columnIdOf(c) !== 'open' &&
           columnIdOf(c) !== 'waypoint' &&
-          !explicitlyDisabled,
+          !explicitlyDisabled &&
+          (server === undefined || server.sortableColumnIds.includes(columnIdOf(c) ?? '')),
       }
     })
-  }, [baseColumns, extraColumns, extraColumnsAfterId, sortable])
+  }, [baseColumns, extraColumns, extraColumnsAfterId, sortable, server])
 
   // Pagination simple : taille de page fixe (defaultPageSize en mode Joueur,
   // sinon PAGE_SIZE=20). La navigation par page suffit pour parcourir tous les
@@ -982,18 +1015,29 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
     // de onColumnVisibilityChange. Défaut {} = toutes visibles (sauf `waypoint`,
     // géré par internalColumnVisibility).
     state: {
-      pagination,
+      pagination: server ? { pageIndex: server.page - 1, pageSize: server.pageSize } : pagination,
       columnVisibility: { ...internalColumnVisibility, ...(columnVisibility ?? {}) },
-      sorting,
+      sorting: server ? server.sorting : sorting,
     },
-    onPaginationChange: setPagination,
+    // Serveur : le tableau ne trie ni ne découpe, il rend la page reçue et relaie les demandes.
+    manualSorting: server !== undefined,
+    manualPagination: server !== undefined,
+    pageCount: server ? Math.ceil(server.total / server.pageSize) : undefined,
+    onPaginationChange: server
+      ? (updater) => {
+          const next = typeof updater === 'function' ? updater({ pageIndex: server.page - 1, pageSize: server.pageSize }) : updater
+          server.onPageChange(next.pageIndex + 1)
+        }
+      : setPagination,
     // Tri CLIENT : toutes les lignes du scope sont chargées (cap 10000) et
     // paginées côté client, donc getSortedRowModel trie localement TOUTES les
     // colonnes — instantané. Défaut numérique/date = descendant au 1er clic
     // (colonnes texte : sortDescFirst:false). enableSortingRemoval:false garde un
     // tri toujours actif. Le tri n'est effectif que si des colonnes sont triables
     // (sortable=true) ; sinon getSortedRowModel est un no-op (ordre backend intact).
-    onSortingChange: setSorting,
+    onSortingChange: server
+      ? (updater) => server.onSortingChange(typeof updater === 'function' ? updater(server.sorting) : updater)
+      : setSorting,
     enableSortingRemoval: false,
     sortDescFirst: true,
     getCoreRowModel: getCoreRowModel(),
@@ -1011,7 +1055,9 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
 
   const pageIndex = table.getState().pagination.pageIndex
   const pageCount = table.getPageCount()
-  const showPagination = (alwaysShowPagination && rows.length > 0) || rows.length > PAGE_SIZE
+  const showPagination = server
+    ? server.total > server.pageSize
+    : (alwaysShowPagination && rows.length > 0) || rows.length > PAGE_SIZE
 
   // Bannière d'équipe (variant ally/enemy) : couleur pleine (flat) sur token
   // team-ally/team-enemy, configurable via réglages accessibilité.
