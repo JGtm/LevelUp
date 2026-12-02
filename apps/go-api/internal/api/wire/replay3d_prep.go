@@ -45,6 +45,7 @@ func (r *ServiceRegistry) ConfigureReplay3D(titleSupports func(titleSlug string)
 		EnsureKillCauses: r.replay3DKillCauses,
 		HeavyAllowed:     gameproc.Default().HeavyWorkAllowed,
 		FreeBytes:        freeBytesOf,
+		SameMap:          replay3DSameMap{reg: r},
 	})
 }
 
@@ -57,7 +58,7 @@ func (r *ServiceRegistry) replay3DMatchInfo(ctx context.Context, titleSlug, matc
 	}
 	maps, modes := r.replay3DDisplayLabels(ctx, titleSlug, *hit)
 	return port.Replay3DMatchInfo{
-		Known: true, FullID: hit.ID, MapName: hit.RawMapName, MapLabels: maps, ModeLabels: modes, EndedAt: endedAt, UnmanagedMode: hit.UnmanagedMode,
+		Known: true, FullID: hit.ID, MapName: hit.RawMapName, MapID: hit.MapID, MapLabels: maps, ModeLabels: modes, EndedAt: endedAt, UnmanagedMode: hit.UnmanagedMode,
 		ArtifactPresent: replayartifact.Exists(r.cfg.PathResolver().ReplayArtifactPath(titleSlug, hit.ID)),
 	}, nil
 }

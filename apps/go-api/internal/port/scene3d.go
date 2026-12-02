@@ -114,6 +114,8 @@ type Replay3DMatchInfo struct {
 	FullID string
 	// MapName : le nom de carte brut du registre ; vide si absent.
 	MapName string
+	// MapID : l'identifiant de la carte au registre (actif de la carte) ; vide si absent.
+	MapID string
 	// MapLabels et ModeLabels sont les libellés d'affichage de la carte et du mode, un par langue (i18n.Text, à
 	// choisir par la langue de la requête) : jamais le pair_name brut. Vides quand le registre ne les a pas.
 	MapLabels  i18n.Text

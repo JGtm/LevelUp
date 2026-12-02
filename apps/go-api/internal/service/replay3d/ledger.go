@@ -54,7 +54,16 @@ type queueItem struct {
 	// est l'instant avant lequel la demande n'est pas reprise. Les deux sont nuls pour une demande qui n'a pas attendu de film.
 	FilmRetries int       `json:"film_retries,omitempty"`
 	NotBefore   time.Time `json:"not_before,omitzero"`
+	// Origin : vide pour une demande du joueur ou une préparation automatique de la synchronisation ; [originSameMap]
+	// pour une préparation de fond rangée parce qu'un autre match de la même carte vient d'être préparé (same_map.go).
+	Origin string `json:"origin,omitempty"`
 }
+
+// originSameMap marque une préparation de fond : un autre match de la même carte est prêt.
+const originSameMap = "same_map"
+
+// background : la demande est une préparation de fond (une demande du joueur, même née de fond, ne l'est plus).
+func (q queueItem) background() bool { return q.Origin == originSameMap && !q.Requested }
 
 // date est la date du match pour l'ordre de la file : sa fin quand elle est connue, sinon l'entrée en file.
 func (q queueItem) date() time.Time {
@@ -67,7 +76,7 @@ func (q queueItem) date() time.Time {
 func (q queueItem) key() string { return q.TitleSlug + "/" + q.MatchID + "/" + q.Quality }
 
 func (q queueItem) rule() replay3dqueue.Item {
-	return replay3dqueue.Item{Key: q.key(), Requested: q.Requested, Seq: q.Seq, Date: q.date()}
+	return replay3dqueue.Item{Key: q.key(), Requested: q.Requested, Background: q.background(), Seq: q.Seq, Date: q.date()}
 }
 
 type queueFile struct {
@@ -99,6 +108,9 @@ const (
 	indexFailed    = domain.Replay3DBuildFailed
 	indexNoSpace   = domain.Replay3DBuildNoSpace
 	indexCancelled = "cancelled"
+	// indexReleased : le joueur a libéré les fichiers de ce match. La préparation de fond ne le refait pas ; une demande
+	// du joueur, elle, passe et remplace cet état.
+	indexReleased = "released"
 )
 
 // indexMatch est un match enregistré auprès de la scène.
@@ -284,6 +296,18 @@ func (h *hosted) markUnregistered(ctx context.Context, matchID string) {
 	if m := h.index[matchID]; m != nil {
 		m.Registered = false
 		m.Standard, m.High = indexQuality{}, indexQuality{}
+		h.persistIndexLocked(ctx)
+	}
+}
+
+// markReleased note que le joueur a libéré les fichiers du match : il n'est plus enregistré ni prêt, et la préparation
+// de fond ne le refait pas.
+func (h *hosted) markReleased(ctx context.Context, matchID string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if m := h.index[matchID]; m != nil {
+		m.Registered = false
+		m.Standard, m.High = indexQuality{State: indexReleased, At: h.now()}, indexQuality{}
 		h.persistIndexLocked(ctx)
 	}
 }

@@ -45,6 +45,11 @@ type PrepConfig struct {
 	FreeBytes func(path string) (int64, error)
 	// MaxAuto : bornes de la préparation automatique ; zéro = [replay3dqueue.DefaultMaxAuto].
 	MaxAuto int
+	// SameMap lit au registre les cartes et les matchs d'une carte pour préparer de fond les autres matchs d'une carte
+	// déjà construite (same_map.go). Nil : cette préparation est désarmée.
+	SameMap port.Replay3DSameMapSource
+	// MaxBackground : bornes des préparations de fond en attente ; zéro = [replay3dqueue.DefaultMaxBackground].
+	MaxBackground int
 	// MinFreeBytes : espace à garder libre après une construction ; zéro = [replay3dcache.DefaultMinFreeBytes].
 	MinFreeBytes int64
 	// PollEvery ; zéro = [DefaultPollEvery].

@@ -159,3 +159,29 @@ Current state, short. LevelUp writes no adapter of the scene's web contract by h
   the cell edge of the shroud bubble, the `plasma_green` tint that LevelUp's server never publishes), dates each shot
   at the fractional frame from the `o` offset of the raw document, and renames the vehicle shot source and its mount
   to the scene's names. The compiler checks all of it against the package's types.
+
+## Amendment of 2026-12-02 — The other matches of a built map prepare themselves
+
+Current state, short. A map built for one match serves every match played on it; a match adds only its own layer
+(on a Forge map, a variant layer of tens of megabytes and about thirty seconds; on a native map, to be measured). Once a
+match is ready in Standard, LevelUp queues the other matches of the same map without a click (`service/replay3d/same_map.go`).
+
+- **Setting.** `replay_3d.meme_carte_auto`, a boolean, on by default; shown in Settings > Games, section 3D replay,
+  when the 3D replay is on. Turning it off removes the not-yet-started background jobs from the queue; turning it on
+  again makes one catch-up pass.
+- **Trigger.** At the end of every Standard job that ends ready, and once when the scene opens (catch-up), for every map
+  the index holds as built (a match ready in Standard), the map of the job that just ended first. Matches are those of
+  followed players with a 2D replay and a mode the replay handles, read through `port.Replay3DSameMapSource` (reads only,
+  `platform/duckdb/replay_same_map_repo.go`, bounded by one map and the followed players). Not queued again: a match
+  that is ready, queued or running, that failed, that the player cancelled or freed, or that was already tried in the
+  background in this process.
+- **Link between a match and its map.** The scene keys a map by the module of the map, or by the map's asset id for a Forge
+  canvas, read from the first chunk of the film at registration. LevelUp cannot compute that key for a match the scene has
+  not registered, so it links a match to a map by `match_registry.map_id`, the asset id of the map. The map version
+  (`map_version_id`) is not part of the scene's key: the variants of a Forge map are told apart by each match's layer.
+- **Priority and bounds.** Below every player request and every automatic job the synchronisation queues
+  (`replay3dqueue.Order`, `Background`), by recency among themselves. At most `replay3dqueue.DefaultMaxBackground` (20)
+  waiting at a time, refilled at each job end until the map has no match left; the bound keeps the queue file (rewritten
+  whole at each change) and the Tasks tab readable. One job at a time, none starts during a game, free-space guard: all
+  unchanged. A background job is queued, and started, only when a Standard build still fits under the cache cap and the
+  free-space guard: background work never evicts a map the player opened.

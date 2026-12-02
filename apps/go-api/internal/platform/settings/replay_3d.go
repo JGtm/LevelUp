@@ -2,7 +2,8 @@ package settings
 
 // replay_3d.go — les règles du réglage « Rejeu 3D » (clé `replay_3d` de app_settings.json).
 //
-// Défauts : état `non_demande`, plafond du cache de 20 Go (domain.Replay3DDefaultCapBytes), chemins vides.
+// Défauts : état `non_demande`, plafond du cache de 20 Go (domain.Replay3DDefaultCapBytes), chemins vides,
+// préparation des autres matchs d'une carte déjà préparée active (`meme_carte_auto`).
 // Les clés absentes d'un objet `replay_3d` partiel gardent ces défauts. Le PATCH refuse un état inconnu
 // ou un plafond sous le minimum ([CheckReplay3D], sur les seules clés écrites) ; la LECTURE d'un fichier
 // édité à la main replie l'état et le plafond ([normalizeReplay3D], journalisé une fois). Les chemins
@@ -25,7 +26,7 @@ var (
 
 // defaultReplay3D rend le réglage d'un fichier qui n'en dit rien.
 func defaultReplay3D() domain.Replay3DSettings {
-	return domain.Replay3DSettings{State: domain.Replay3DStateNotAsked, CacheCap: domain.Replay3DDefaultCapBytes}
+	return domain.Replay3DSettings{State: domain.Replay3DStateNotAsked, CacheCap: domain.Replay3DDefaultCapBytes, SameMapAuto: true}
 }
 
 // validReplay3DState dit si s est l'un des trois états du réglage.
@@ -53,6 +54,9 @@ func applyReplay3D(cfg *AppSettings, req *domain.Replay3DUpdate) {
 	}
 	if req.Dir != nil {
 		cfg.Replay3D.Dir = *req.Dir
+	}
+	if req.SameMapAuto != nil {
+		cfg.Replay3D.SameMapAuto = *req.SameMapAuto
 	}
 }
 
