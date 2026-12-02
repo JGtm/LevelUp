@@ -26135,7 +26135,7 @@ components:
           description: Vrai quand le dossier du jeu enregistré existe et contient les cartes de Halo Infinite.
           type: boolean
         meme_carte_auto:
-          description: Prépare d'elle-même la 3D des autres matchs d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut.
+          description: Prépare d'elle-même la 3D des autres matchs des 30 derniers jours d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut.
           type: boolean
         plafond_cache:
           description: Plafond du cache des fichiers 3D, en octets (20 Go par défaut, 1 Go au minimum).

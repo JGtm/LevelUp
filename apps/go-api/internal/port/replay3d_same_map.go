@@ -5,6 +5,11 @@ import (
 	"time"
 )
 
+// Replay3DSameMapWindow est la fenêtre de la préparation de fond des autres matchs d'une carte : seuls les matchs des
+// trente derniers jours, comptés à l'heure de début canonique du registre, s'y rangent. Un match plus ancien se prépare à
+// son ouverture. C'est un choix du produit, sans réglage.
+const Replay3DSameMapWindow = 30 * 24 * time.Hour
+
 // replay3d_same_map.go — ce que la préparation 3D lit au registre pour préparer d'elle-même les autres matchs d'une
 // carte déjà construite.
 //
@@ -30,7 +35,8 @@ type Replay3DSameMapSource interface {
 	// MapIDs rend, pour chaque match de matchIDs que le registre connaît et dont il nomme la carte, l'identifiant de
 	// cette carte. Les autres n'y figurent pas.
 	MapIDs(ctx context.Context, titleSlug string, matchIDs []string) (map[string]string, error)
-	// MatchesOnMap rend les matchs de la carte mapID joués par un joueur suivi du titre, dont le rejeu 2D est rangé
-	// et dont le mode se rejoue, le plus récent d'abord. Aucune écriture.
-	MatchesOnMap(ctx context.Context, titleSlug, mapID string) ([]Replay3DMapMatch, error)
+	// MatchesOnMap rend les matchs de la carte mapID joués par un joueur suivi du titre dans la fenêtre
+	// [Replay3DSameMapWindow] qui précède now, dont le rejeu 2D est rangé et dont le mode se rejoue, le plus récent
+	// d'abord. Aucune écriture.
+	MatchesOnMap(ctx context.Context, titleSlug, mapID string, now time.Time) ([]Replay3DMapMatch, error)
 }

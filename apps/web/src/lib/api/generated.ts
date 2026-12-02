@@ -12213,7 +12213,7 @@ export interface components {
             etat: "non_demande" | "refuse" | "actif";
             /** @description Vrai quand le dossier du jeu enregistré existe et contient les cartes de Halo Infinite. */
             jeu_trouve: boolean;
-            /** @description Prépare d'elle-même la 3D des autres matchs d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut. */
+            /** @description Prépare d'elle-même la 3D des autres matchs des 30 derniers jours d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut. */
             meme_carte_auto: boolean;
             /**
              * Format: int64

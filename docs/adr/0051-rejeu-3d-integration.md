@@ -170,7 +170,7 @@ match is ready in Standard, LevelUp queues the other matches of the same map wit
   when the 3D replay is on. Turning it off removes the not-yet-started background jobs from the queue; turning it on
   again makes one catch-up pass.
 - **Trigger.** At the end of every Standard job that ends ready, and once when the scene opens (catch-up), for every map
-  the index holds as built (a match ready in Standard), the map of the job that just ended first. Matches are those of
+  the index holds as built (a match ready in Standard), the map of the job that just ended first. Matches are those of the last 30 days (`port.Replay3DSameMapWindow`, on the canonical start time; older ones prepare when opened) of
   followed players with a 2D replay and a mode the replay handles, read through `port.Replay3DSameMapSource` (reads only,
   `platform/duckdb/replay_same_map_repo.go`, bounded by one map and the followed players). Not queued again: a match
   that is ready, queued or running, that failed, that the player cancelled or freed, or that was already tried in the

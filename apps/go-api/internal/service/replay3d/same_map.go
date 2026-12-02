@@ -11,7 +11,8 @@ package replay3d
 //   - Passage : à chaque fin de travail Standard prêt, et une fois à l'ouverture de la scène (rattrapage), pour chaque
 //     carte que l'index tient pour construite (un match prêt en Standard). La carte du match qui vient de finir passe
 //     en premier.
-//   - Un match est rangé quand il est joué par un joueur suivi, que son rejeu 2D existe et que son mode se rejoue (lecture
+//   - Un match est rangé quand il date des trente derniers jours ([port.Replay3DSameMapWindow] ; le reste se prépare à
+//     l'ouverture), qu'il est joué par un joueur suivi, que son rejeu 2D existe et que son mode se rejoue (lecture
 //     [port.Replay3DSameMapSource]), qu'il n'est ni prêt, ni en file, ni en cours, et que la préparation ne l'a pas écarté :
 //     échec, annulation ou libération par le joueur à l'index, ou déjà tenté de fond dans ce processus.
 //   - La file garde au plus [replay3dqueue.DefaultMaxBackground] préparations de fond en attente ; chaque fin de travail
@@ -157,7 +158,7 @@ func (h *hosted) readyStandardByTitle() map[string][]string {
 // enqueueMapMatches range au plus free préparations de fond parmi les matchs de la carte m, le plus récent d'abord, et
 // rend leur nombre.
 func (s *Service) enqueueMapMatches(ctx context.Context, h *hosted, m mapRef, free int) int {
-	rows, err := s.cfg.Prep.SameMap.MatchesOnMap(ctx, m.title, m.mapID)
+	rows, err := s.cfg.Prep.SameMap.MatchesOnMap(ctx, m.title, m.mapID, s.now())
 	if err != nil {
 		slog.WarnContext(ctx, "replay3d: matchs de la carte illisibles, préparation de fond sautée",
 			"title_slug", m.title, "map_id", m.mapID, "err", err)

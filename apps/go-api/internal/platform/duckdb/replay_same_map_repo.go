@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/platform/duckdb/sqlfrag"
+	"levelup/go-api/internal/port"
 )
 
 // ReplaySameMapRow est un match d'une carte, lu au registre.
@@ -60,24 +61,26 @@ func (r *ReplaySameMapRepo) MapIDs(ctx context.Context, matchIDs []string) (map[
 	return out, rows.Err()
 }
 
-// MatchesOnMap rend les matchs de la carte mapID où figure l'un des joueurs xuids, hors les modes que le rejeu ne
-// fabrique pas (même prédicat que la cuisson), le plus récent d'abord (début canonique), puis l'identifiant. Une
-// carte vide ou une liste de joueurs vide ne retient rien.
-func (r *ReplaySameMapRepo) MatchesOnMap(ctx context.Context, mapID string, xuids []string) ([]ReplaySameMapRow, error) {
+// MatchesOnMap rend les matchs de la carte mapID où figure l'un des joueurs xuids, commencés dans la fenêtre
+// [port.Replay3DSameMapWindow] qui précède now (début canonique : un match sans date n'y est pas), hors les modes que le
+// rejeu ne fabrique pas (même prédicat que la cuisson), le plus récent d'abord, puis l'identifiant. Une carte vide ou une
+// liste de joueurs vide ne retient rien ; la Campagne du titre n'y figure pas.
+func (r *ReplaySameMapRepo) MatchesOnMap(ctx context.Context, titleSlug, mapID string, xuids []string, now time.Time) ([]ReplaySameMapRow, error) {
 	mapID = strings.TrimSpace(mapID)
 	if mapID == "" || len(xuids) == 0 {
 		return nil, nil
 	}
 	cond, arg := clauseListeParJointure("p.xuid", xuids)
-	rows, err := r.shared.QueryContext(ctx,
+	rows, err := r.shared.QueryContext(ctx, resolveCampaignExclusion(
 		`SELECT match_id, xuid, ended FROM (
 		   SELECT r.match_id AS match_id, MIN(p.xuid) AS xuid, ANY_VALUE(r.end_time_utc) AS ended,
 		          ANY_VALUE(`+sqlfrag.SQLStartTimeCanonical("r")+`) AS started
 		   FROM match_registry r
 		   JOIN match_participants p ON p.match_id = r.match_id AND `+cond+`
 		   WHERE TRIM(r.map_id) = ? AND NOT `+sqlfrag.SQLModeNonGere("r")+`
+		     AND `+sqlfrag.SQLStartTimeCanonical("r")+` >= ?`+campaignExclusionToken+`
 		   GROUP BY r.match_id
-		 ) ORDER BY started DESC NULLS LAST, match_id`, arg, mapID)
+		 ) ORDER BY started DESC NULLS LAST, match_id`, titleSlug, "r"), arg, mapID, now.Add(-port.Replay3DSameMapWindow).UTC())
 	if err != nil {
 		return nil, fmt.Errorf("matchs de la carte: %w", err)
 	}

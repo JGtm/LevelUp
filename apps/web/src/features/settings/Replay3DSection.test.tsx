@@ -103,7 +103,7 @@ describe('Replay3DSection', () => {
     const fake = serveReplay3D({ state: { etat: 'actif', deploy: JEU, jeu_trouve: true } })
     renderWithProviders(<Replay3DSection />)
     expect(await screen.findByText("Préparer les autres matchs d'une carte prête")).toBeInTheDocument()
-    expect(screen.getByText(/se préparent d'eux-mêmes, en arrière-plan/)).toBeInTheDocument()
+    expect(screen.getByText(/matchs des 30 derniers jours joués sur la même carte/)).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: '' })[1]!)
     await waitFor(() => expect(fake.patches).toEqual([{ meme_carte_auto: false }]))
   })

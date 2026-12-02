@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/platform/duckdb"
@@ -30,9 +31,9 @@ func (s replay3DSameMap) MapIDs(ctx context.Context, titleSlug string, matchIDs 
 	return duckdb.NewReplaySameMapRepo(db).MapIDs(ctx, matchIDs)
 }
 
-// MatchesOnMap rend les matchs de la carte joués par un joueur suivi (sync actif, hors profil réservé aux jetons), dont
-// le rejeu 2D est rangé : sans lui la 3D n'a rien à lire.
-func (s replay3DSameMap) MatchesOnMap(ctx context.Context, titleSlug, mapID string) ([]port.Replay3DMapMatch, error) {
+// MatchesOnMap rend les matchs de la carte des trente derniers jours joués par un joueur suivi (sync actif, hors profil
+// réservé aux jetons), dont le rejeu 2D est rangé : sans lui la 3D n'a rien à lire.
+func (s replay3DSameMap) MatchesOnMap(ctx context.Context, titleSlug, mapID string, now time.Time) ([]port.Replay3DMapMatch, error) {
 	players, err := s.reg.cfg.LoadPlayers(titleSlug)
 	if err != nil {
 		return nil, fmt.Errorf("joueurs suivis de %s: %w", titleSlug, err)
@@ -45,7 +46,7 @@ func (s replay3DSameMap) MatchesOnMap(ctx context.Context, titleSlug, mapID stri
 	if err != nil {
 		return nil, fmt.Errorf("base partagée de %s: %w", titleSlug, err)
 	}
-	rows, err := duckdb.NewReplaySameMapRepo(db).MatchesOnMap(ctx, mapID, xuids)
+	rows, err := duckdb.NewReplaySameMapRepo(db).MatchesOnMap(ctx, titleSlug, mapID, xuids, now)
 	release() // la base partagée se rend avant de toucher au disque : un lecteur en vol retarde une prise d'écriture
 	if err != nil {
 		return nil, err

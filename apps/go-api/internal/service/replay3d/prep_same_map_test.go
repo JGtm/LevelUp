@@ -62,7 +62,7 @@ func (f *fakeSameMap) MapIDs(_ context.Context, _ string, ids []string) (map[str
 	return out, nil
 }
 
-func (f *fakeSameMap) MatchesOnMap(_ context.Context, _, mapID string) ([]port.Replay3DMapMatch, error) {
+func (f *fakeSameMap) MatchesOnMap(_ context.Context, _, mapID string, _ time.Time) ([]port.Replay3DMapMatch, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.err != nil {
