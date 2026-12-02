@@ -12,7 +12,7 @@ async () => {
     match: `${P}/matches/${M}`,
     rejeu: `${P}/matches/${M}/replay`,
     tactique: `${P}/ascension/tactique`,
-    reglages: '/fr/settings',
+    reglages: '/settings',
     cible: `${P}/explorer?mode=player&target=<joueur-cible>`,
     passe: `${P}/career/season-pass`,
   }

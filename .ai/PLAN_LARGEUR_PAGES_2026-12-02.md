@@ -188,18 +188,25 @@ Gate : le fichier de témoins existe et couvre chaque mesure listée. Passé le 
 
 ### Lot A — Socle des gabarits (chemin critique)
 
-- [ ] A.1 `gabarit?: 'lecture' | 'tableau' | 'pleine'` dans les données statiques de route
+- [x] A.1 `gabarit?: 'lecture' | 'tableau' | 'pleine'` dans les données statiques de route
   (`app/router/index.ts`) et fonction `gabaritDeLaRoute(matches)` à côté de `piedDePageAffiche`, avec ses tests.
-- [ ] A.2 `ShellMain` pose `data-gabarit` sur la boîte de contenu et en fait un conteneur nommé ; les plafonds et
+- [x] A.2 `ShellMain` pose `data-gabarit` sur la boîte de contenu et en fait un conteneur nommé ; les plafonds et
   la marge de D-1 vivent dans `globals.css`, identiques au bureau et sur le site (D-2). La marge s'ajoute aux
-  24 px que les pages posent déjà, sans les doubler.
-- [ ] A.3 Déclarer le gabarit des 14 routes de D-9 (Pleine largeur et Lecture).
-- [ ] A.4 Mettre à jour `AppShell.chrome.test.tsx` (le test de la boîte plafonnée) : un cas par gabarit, au bureau
+  24 px que les pages posent déjà, sans les doubler. Le pied de page devient une boîte sœur au même gabarit.
+- [x] A.3 Déclarer le gabarit des 14 routes de D-9 (Pleine largeur et Lecture).
+- [x] A.4 Mettre à jour `AppShell.chrome.test.tsx` (le test de la boîte plafonnée) : un cas par gabarit, au bureau
   et sur le site.
 
 Gate : `npm run typecheck`, `npx vitest run src/components/shell src/app --maxWorkers=2`, `npm run lint` ; le
 pilote mesure la largeur du contenu de trois routes (une par gabarit) aux trois largeurs, au bureau et sur le
 site : 1 040, jusqu'à 1 920, sans plafond.
+**Passé le 2026-12-02** (commit `d787c39108`) : typecheck 0, 416 tests verts (rejoués par le pilote), eslint des
+20 fichiers, couleurs et frontières propres. Mesures du pilote (largeur de la boîte de contenu) : Lecture 1 040
+aux trois largeurs ; Tableau de bord, site 1 319 / 1 834 / 1 920, bureau 1 095 / 1 610 / 1 920 ; Pleine largeur,
+site 1 319 / 1 834 / 2 448, bureau 1 095 / 1 610 / 2 208. À 1 366 px la marge vaut déjà 3,5 % de la coquille
+(47 px de chaque côté sur le site, 39 au bureau) : le contenu du bureau passe de 1 111 à 1 095 px. Les témoins
+avant de « reglages » ont été pris sur `/fr/settings`, qui n'est pas la page des Réglages (`/settings`) : le
+script de mesure est corrigé.
 
 ### Lot B — Rejeu et Tactique (piste P1)
 
