@@ -9,7 +9,8 @@
  * (les tirs datés par ce document, `sceneActionOf`), et les listes « Seul », « Masquer » et « contour renforcé » (`scene3dHostLogic`).
  *
  * LA MINI-CARTE EST LA VUE 2D DE LEVELUP (D-34) : la toile 2D, réduite dans un coin de la vue 3D, sur la même
- * horloge ; celle de la scène est éteinte (`minimap: false`). Elle ne se réduit que lorsque la scène est à l'écran ;
+ * horloge ; celle de la scène est éteinte (`minimap: false`). LE FIL DES ÉLIMINATIONS EST AUSSI CELUI DE LEVELUP : celui
+ * de la scène est éteint (`killFeed: false`), un seul fil à l'écran. La mini-carte ne se réduit que lorsque la scène est à l'écran ;
  * pendant un bandeau, la toile 2D garde sa place et reste utilisable. Elle se centre sur le joueur que la scène suit
  * (`followedXuid`) et ne montre que la portée de son radar (`model/minimapFrame`).
  *
@@ -30,6 +31,7 @@ import type { HiddenPlayers, PlayerFocus } from '../model/playerPanelLogic'
 import type { ReplayWindowBounds } from '../model/replayWindow'
 import { setDimensionOpening, useDimensionOpening } from '../settings/dimensionOpening'
 import { useReplayDimension, type ReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
+import { useClipRenderMode } from '../export/clipRenderBridge'
 import { cameraAfterHighlight } from './highlightCamera'
 import { sceneActionOf, type PageAction } from './scene3dAction'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
@@ -138,6 +140,8 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const quality: SceneQuality = highReady && (chosenQuality === 'high' || !standardReady) ? 'high' : 'standard'
   const view: SceneView3d = top ? 'top' : '3d'
   const served = prep.document
+  // UN CLIP RESSEMBLE AU JEU : la scène garde son radar et son fil, LevelUp n'en ajoute aucun (`ClipRenderHost`).
+  const clip = useClipRenderMode()
   const sceneAction = useMemo(() => (served ? sceneActionOf(action, served) : null), [action, served])
   const host = useMemo<SceneHost | null>(
     () =>
@@ -145,10 +149,10 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
         ? {
             serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
             cameraMode: mode, view, quality, locale, action: sceneAction, playWindow,
-            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: false,
+            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: clip, killFeed: clip,
           }
         : null,
-    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists],
+    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists, clip],
   )
 
   const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view
@@ -172,7 +176,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
       quality: { chosen: chosenQuality, choose: setChosenQuality, standardReady },
       loadFailed, onError, onHandle,
     },
-    minimap: onScreen,
+    minimap: onScreen && !clip,
     followedXuid,
     exportTarget,
     settleCamera,

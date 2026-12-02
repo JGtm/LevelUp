@@ -56,6 +56,13 @@ import { useFriendGamertags } from '@/features/friends/queries'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
 import { ReplayGenerateAction } from '@/features/_shared/replayGeneration/ReplayGenerateAction'
 import { useAppShellStore } from '@/stores/appShellStore'
+import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
+import { ClipRenderHost, type ClipRenderBlock } from '@/features/match-replay/export/ClipRenderHost'
+import { parseClipRequest } from '@/features/match-replay/export/clipRenderContract'
+import type { ReplayCanvasSlots } from '@/features/match-replay/ui/replayTransportCommands'
+
+/** Le rendu d'un clip ne pose ni barre de lecture ni fil : la toile seule. */
+const CLIP_RENDER_SLOTS: ReplayCanvasSlots = { transport: () => null }
 
 const routeApi = getRouteApi('/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay')
 
@@ -106,7 +113,11 @@ export function ReplayPage() {
   // LE LIEN TACTIQUE (`?t=&clock=`) : converti UNIQUEMENT quand le document est chargé — lui seul porte
   // l'origine du film. Avant ça `openAtFrame` reste `null` et le rejeu se comporte comme sans paramètre.
   const search = routeApi.useSearch()
-  useOpenInDimension(search.view)
+  // LE RENDU D'UN CLIP (`?clip=render`) : une page de rendu à la place de la page de rejeu, là où la vue 3D est offerte
+  // (application de bureau) ; ailleurs la demande est ignorée et la page de rejeu s'ouvre comme sans paramètre.
+  const clipOffered = useDeploymentCapability('can_view_replay_3d')
+  const clipParsed = useMemo(() => (clipOffered ? parseClipRequest(search) : null), [clipOffered, search])
+  useOpenInDimension(clipParsed ? '3d' : search.view)
   const { openAtFrame, showMissingOriginNotice } = useMemo(
     () => resolveTacticalOpenAtFrame(search, data),
     [search, data],
@@ -236,6 +247,16 @@ export function ReplayPage() {
       : null
   const frame = frameControl.frame
   const rowLayout = useCardRowLayout(frame, view)
+  if (clipParsed) {
+    const blocked: ClipRenderBlock | null = loadState === 'empty' ? 'empty' : loadState === 'error' && !isFetching ? 'error' : null
+    return (
+      <ClipRenderHost
+        parsed={clipParsed}
+        blocked={blocked}
+        stage={view && <ReplayStage view={view} scorePlacement={null} slots={CLIP_RENDER_SLOTS} />}
+      />
+    )
+  }
   const zones = frame === 'standard' ? standardFrameZones(chrome, view, rowLayout) : cinemaFrameZones(chrome, view, rowLayout)
   return (
     <ReplayFrameLayout

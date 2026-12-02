@@ -1709,6 +1709,7 @@ powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-SigningKe
 powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> -FfmpegDir <dossier> [-ArchiveDir <dossier>] [-Version <X.Y.Z>]
 powershell -File apps/desktop/scripts/e2e-install.ps1 -Installer <LevelUp_X.Y.Z_x64-setup.exe> [-EngineInstaller <LevelUp_X.Y.Z_x64-engine-setup.exe>]
 powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-PlaySec 15] [-ShotEverySec 3] [-OutDir <dossier>] [-App <levelup-desktop.exe>] [-StrictNetwork]
+powershell -File apps/desktop/scripts/measure-clip.ps1 -Player <joueur> -MatchId <match> [-StartSec 60] [-DurationSec 15] [-Fps 60] [-Res 1080] [-Pov <xuid>] [-Rules exact|moment] [-Window normal|minimized|offscreen] [-Port 9333] [-OutDir <dossier>] [-Ffprobe <ffprobe.exe>] [-App <levelup-desktop.exe>]
 bash apps/desktop/scripts/check-version.sh <X.Y.Z> [<serveur.exe> [<empreinte du paquet>]]
 cd apps/go-api && go run ./cmd/resources-manifest -dir <dossier du paquet> [-version <X.Y.Z>] [-zip <archive.zip>]
 ```
@@ -1777,6 +1778,31 @@ powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <joueur> -MatchId <ma
   n'y écrit rien lui-même. Code de sortie 0 ou 1.
 - La partie pure de la sonde (classement des messages, verdict, temps par phase) se teste sans l'application :
   `node --test apps/desktop/scripts/smoke-3d.test.mjs`.
+
+#### Mesure du rendu d'un clip (`measure-clip.ps1`)
+
+Mesure le rendu d'un clip depuis la scène 3D (plan « Temps forts », item C.1) dans la fenêtre de l'application de bureau, application **fermée** (même
+précondition que l'essai de la vue 3D). Le rejeu 3D du match doit être prêt (carte construite).
+
+```powershell
+powershell -File apps/desktop/scripts/measure-clip.ps1 -Player <joueur> -MatchId <match> [-StartSec 60] [-DurationSec 15] [-Fps 60] [-Res 1080] [-Pov <xuid>] [-Rules exact|moment] [-Acts <s,s,...>] [-Window normal|minimized|offscreen] [-TimeoutSec 1200] [-Port 9333] [-OutDir <dossier>] [-Ffprobe <ffprobe.exe>] [-App <levelup-desktop.exe>]
+```
+
+- Il lance l'application installée avec le port de débogage de WebView2 ouvert (comme `smoke-3d.ps1`), puis `measure-clip.mjs` ouvre la page de rejeu du match avec
+  `?clip=render&clipStart=<ms>&clipEnd=<ms>&clipFps=&clipRes=&clipRules=[&clipPov=][&clipActs=]` (mode caché, seulement là où la vue 3D est offerte, c'est-à-dire l'application
+  de bureau ; ailleurs les paramètres sont ignorés). La page monte la toile du rejeu hors de l'écran et rend le clip image par image
+  (`features/match-replay/export/clip3dRender.ts` : `beginExport`, `exportFrame`, `endExport`, WebCodecs H.264 et AAC dans un MP4). La racine du document porte
+  `data-clip-render` = `loading`, `rendering:<n>/<total>`, `done` ou `error:<raison>` ; `window.__clipRenderResult` porte les mesures et `window.__clipRenderBlob` le fichier.
+- `-Rules exact` (défaut) rend `[début, début + durée)` tel quel ; `moment` applique les règles de durée d'un temps fort (de 8 à 20 s, arrêt 1,5 s après la mort du joueur
+  suivi, les 20 meilleures secondes d'un moment plus long ; `-Acts` donne les actes du moment).
+- Le rapport (`rapport.txt` à côté du MP4 dans `-OutDir`, défaut : un dossier daté sous `%TEMP%/levelup-measure-clip/`) donne : temps de rendu et rapport au temps réel, images par
+  seconde de calcul, taille du fichier, **mémoire de pointe des processus WebView2** (relevée toutes les 2 s), présence de WebCodecs H.264 et AAC (`canExportVideo`, `canExportAudio`), et, avec le
+  `ffprobe` livré avec l'application (dossier du serveur, puis de l'application ; absent, le rapport le dit), la durée réelle (égale aux bornes à une image près), la cadence, le
+  nombre d'images, les pistes vidéo et audio. Il projette aussi le temps d'un clip de 15 s contre la règle C.0 (60 i/s si moins d'une minute).
+- Il **échoue** si le rendu échoue (`error:<raison>`), si H.264 ou AAC est refusé, si la durée du fichier s'écarte des bornes de plus d'une image, si le codec, la cadence ou le nombre d'images
+  diffèrent, si le son mixé manque au fichier, sur une exception ou un `console.error`, ou si l'application ne s'arrête pas proprement (même contrôle que `smoke-3d.ps1`).
+- `-Window minimized|offscreen` applique l'état de la fenêtre par le protocole de débogage (comparaison cachée et hors écran de C.1) ; le rapport dit s'il a été refusé.
+- La partie pure (lecture de l'état, mémoire, ffprobe, verdict, rapport) se teste sans l'application : `node --test apps/desktop/scripts/measure-clip.test.mjs`.
 
 ---
 

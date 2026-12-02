@@ -517,7 +517,7 @@ export function formatReport({ timeline, events, verdict, finalState, location =
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-function appAlive(pid) {
+export function appAlive(pid) {
   if (!pid) return true
   try {
     process.kill(pid, 0)
@@ -527,7 +527,7 @@ function appAlive(pid) {
   }
 }
 
-async function waitForPage(port, timeoutMs, pid) {
+export async function waitForPage(port, timeoutMs, pid) {
   const deadline = Date.now() + timeoutMs
   let lastError = 'aucune reponse'
   while (Date.now() < deadline) {
@@ -545,7 +545,7 @@ async function waitForPage(port, timeoutMs, pid) {
   throw new Error(`delai depasse (${Math.round(timeoutMs / 1000)} s) : page de l'application introuvable sur le port ${port} (${lastError})`)
 }
 
-function openCdp(url, onMessage) {
+export function openCdp(url, onMessage) {
   const ws = new WebSocket(url)
   const pending = new Map()
   let nextId = 0

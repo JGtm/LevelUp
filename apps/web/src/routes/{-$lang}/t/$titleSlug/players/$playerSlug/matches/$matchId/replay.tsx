@@ -38,6 +38,13 @@ import { z } from 'zod'
 import { ReplayPage } from '@/features/match-replay/ReplayPage'
 import { RouteCapabilityGate } from '@/lib/capabilities/RouteCapabilityGate'
 
+/** Un réglage du rendu d'un clip : chaîne, ou nombre écrit à la main (le routeur lit chaque valeur en JSON). */
+const clipText = z
+  .union([z.string(), z.number()])
+  .transform((v) => String(v))
+  .optional()
+  .catch(undefined)
+
 export const Route = createFileRoute(
   '/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay',
 )({
@@ -72,6 +79,16 @@ export const Route = createFileRoute(
     // `view=3d` ouvre le rejeu directement en vue 3D (repère « rejeu 3D » des listes). Toute autre valeur
     // retombe sur la vue mémorisée : jamais une page en erreur.
     view: z.enum(['3d']).optional().catch(undefined),
+    // Le rendu d'un clip (page cachée, application de bureau) : `clip=render` et ses réglages, lus par
+    // `features/match-replay/export/clipRenderContract`. Des chaînes, comme `t` : `FullSearchSchema` les fusionne.
+    clip: z.enum(['render']).optional().catch(undefined),
+    clipStart: clipText,
+    clipEnd: clipText,
+    clipFps: clipText,
+    clipRes: clipText,
+    clipPov: clipText,
+    clipRules: clipText,
+    clipActs: clipText,
   }),
   component: () => (
     <RouteCapabilityGate capability="matchmaking">

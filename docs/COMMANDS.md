@@ -1633,6 +1633,7 @@ powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-SigningKe
 powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> -FfmpegDir <dir> [-ArchiveDir <dir>] [-Version <X.Y.Z>]
 powershell -File apps/desktop/scripts/e2e-install.ps1 -Installer <LevelUp_X.Y.Z_x64-setup.exe> [-EngineInstaller <LevelUp_X.Y.Z_x64-engine-setup.exe>]
 powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-PlaySec 15] [-ShotEverySec 3] [-OutDir <folder>] [-App <levelup-desktop.exe>] [-StrictNetwork]
+powershell -File apps/desktop/scripts/measure-clip.ps1 -Player <player> -MatchId <match> [-StartSec 60] [-DurationSec 15] [-Fps 60] [-Res 1080] [-Pov <xuid>] [-Rules exact|moment] [-Window normal|minimized|offscreen] [-Port 9333] [-OutDir <folder>] [-Ffprobe <ffprobe.exe>] [-App <levelup-desktop.exe>]
 bash apps/desktop/scripts/check-version.sh <X.Y.Z> [<server.exe> [<pack fingerprint>]]
 cd apps/go-api && go run ./cmd/resources-manifest -dir <pack dir> [-version <X.Y.Z>] [-zip <archive.zip>]
 ```
@@ -1701,6 +1702,31 @@ powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <ma
   itself writes nothing in it. Exit code 0 or 1.
 - The pure part of the probe (message classification, verdict, phase times) is tested without the application:
   `node --test apps/desktop/scripts/smoke-3d.test.mjs`.
+
+#### Clip render measurement (`measure-clip.ps1`)
+
+Measures the render of a clip from the 3D scene (plan "Temps forts", item C.1) inside the desktop window, with the application **closed** (same
+precondition as the 3D smoke test). The match must have its 3D replay ready (map built).
+
+```powershell
+powershell -File apps/desktop/scripts/measure-clip.ps1 -Player <player> -MatchId <match> [-StartSec 60] [-DurationSec 15] [-Fps 60] [-Res 1080] [-Pov <xuid>] [-Rules exact|moment] [-Acts <s,s,...>] [-Window normal|minimized|offscreen] [-TimeoutSec 1200] [-Port 9333] [-OutDir <folder>] [-Ffprobe <ffprobe.exe>] [-App <levelup-desktop.exe>]
+```
+
+- It starts the installed application with WebView2's debugging port open (as `smoke-3d.ps1`), then `measure-clip.mjs` opens the match's replay page with
+  `?clip=render&clipStart=<ms>&clipEnd=<ms>&clipFps=&clipRes=&clipRules=[&clipPov=][&clipActs=]` (hidden mode, only where the 3D view is offered, i.e. the desktop
+  application; elsewhere the parameters are ignored). The page mounts the replay canvas off-screen and renders the clip frame by frame
+  (`features/match-replay/export/clip3dRender.ts`: `beginExport`, `exportFrame`, `endExport`, WebCodecs H.264 and AAC in an MP4). The document root carries
+  `data-clip-render` = `loading`, `rendering:<n>/<total>`, `done` or `error:<reason>`; `window.__clipRenderResult` carries the measures and `window.__clipRenderBlob` the file.
+- `-Rules exact` (default) renders `[start, start + duration)` as given; `moment` applies the duration rules of a highlight (8 to 20 s, stop 1.5 s after the followed
+  player's death, best 20 s of a longer moment; `-Acts` gives the moment's acts).
+- The report (`rapport.txt` next to the MP4 in `-OutDir`, default a dated folder under `%TEMP%/levelup-measure-clip/`) gives: render time and ratio to real time, frames per
+  second of computation, file size, **peak memory of the WebView2 processes** (sampled every 2 s), presence of WebCodecs H.264 and AAC (`canExportVideo`, `canExportAudio`), and, with the
+  `ffprobe` shipped with the application (server folder, then application folder; if absent the report says so), the real duration (must equal the bounds within one frame), frame rate,
+  frame count, and the video and audio tracks. It also projects the time of a 15 s clip against the C.0 rule (60 fps if under one minute).
+- It **fails** when the render fails (`error:<reason>`), when H.264 or AAC is refused, when the file duration is off the bounds by more than one frame, when the codec, frame rate or frame
+  count differ, when mixed sound is missing from the file, on an exception or a `console.error`, or when the application does not shut down cleanly (same check as `smoke-3d.ps1`).
+- `-Window minimized|offscreen` applies the window state through the debugging protocol (hidden and off-screen comparison of C.1); the report says if it was refused.
+- The pure part (state parsing, memory, ffprobe, verdict, report) is tested without the application: `node --test apps/desktop/scripts/measure-clip.test.mjs`.
 
 ---
 
