@@ -1690,6 +1690,7 @@ powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <ma
   (the player hides their look or has none); anything else fails (`api_error`, `no_token`, `capability_missing`, `unknown_player` with a real xuid, no known reason).
   Players are listed by the last 4 digits of their xuid only (the full identifier never reaches the output) with the reason. The scene's `console.info` lines
   `3D replay: weapon map (<id>): N materials painted, M fallbacks` are collected too: an `M > 0` is only a **warning**, listed.
+- **It checks the scene's box** (`[data-testid="scene3d-mount"]`): from `ready` it measures the box about every 200 ms for 3 s before the play click, then once per capture, and fails if its size changes more than once (the "bounce", 1 px tolerance) or if it is not 16:9 within 2 % (a box lower than 16:9 while it fills the offered width is only a warning); the report has a `Boite de la scene` section.
 - It **fails** when the final state is not `ready` (error, stall, timeout), when the scene data check fails, when the replay clock does not advance (under 1 s of replay over the whole run, or frozen for the last
   6 s before the end of the film) or the scene image is frozen (the scene area is byte-identical on every capture), when an exception (`Runtime.exceptionThrown`) or a
   `console.error` occurred (loading or playback), or when the application does not shut down cleanly. HTTP responses of 400 or more and network failures are only **warnings** (known ones: HUD fonts missing);

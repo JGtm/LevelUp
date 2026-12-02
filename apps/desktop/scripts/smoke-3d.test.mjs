@@ -13,6 +13,8 @@ import {
   formatReport,
   groupEvents,
   isTerminalState,
+  judgeStageBox,
+  countSizeChanges,
   parseOptions,
   phaseTimeline,
   pickPage,
@@ -471,4 +473,110 @@ test('rapport : section Donnees de la scene, sans identifiant complet', () => {
   assert.match(text, /cartes d'armes lues dans la console : 2, dont 1 avec des replis\n {2}AVERTISSEMENT arme B : 4 matiere\(s\) peinte\(s\), 2 repli\(s\)/)
   assert.equal(text.includes(X2), false)
   assert.equal(formatReport({ timeline: [], events: empty(), verdict: { ok: true, reasons: [] }, finalState: 'ready' }).includes('Donnees de la scene'), false)
+})
+
+// Releves de la boite de la scene : `box(w, h)` suivi du temps, une boite par releve.
+const stageAt = (list) => list.map((box, i) => ({ t: i * 200, box }))
+const box169 = { width: 1280, height: 720, offeredWidth: 1280 }
+
+test('boite de la scene : stable au 16:9 = ok, zero changement', () => {
+  const r = judgeStageBox(stageAt(Array.from({ length: 16 }, () => box169)))
+  assert.equal(r.ok, true)
+  assert.deepEqual(r.failures, [])
+  assert.deepEqual(r.warnings, [])
+  assert.equal(r.summary.changes, 0)
+  assert.equal(r.summary.width, 1280)
+  assert.equal(r.summary.height, 720)
+  assert.equal(r.summary.samples, 16)
+  assert.ok(Math.abs(r.summary.ratio - 16 / 9) < 1e-9)
+})
+
+test('boite de la scene : un seul changement tolere, ecart de 1 px ignore', () => {
+  const small = { width: 1000, height: 562, offeredWidth: 1280 }
+  const jitter = { ...small, width: 1001 }
+  assert.equal(countSizeChanges([small, jitter, small]), 0)
+  const r = judgeStageBox(stageAt([small, small, box169, box169, box169]))
+  assert.equal(r.summary.changes, 1)
+  assert.equal(r.ok, true)
+})
+
+test('boite de la scene : le rebond (plusieurs changements apres ready) echoue', () => {
+  const big = { width: 1280, height: 720, offeredWidth: 1280 }
+  const small = { width: 1120, height: 630, offeredWidth: 1280 }
+  const r = judgeStageBox(stageAt([big, small, big, small, big]))
+  assert.equal(r.ok, false)
+  assert.equal(r.summary.changes, 4)
+  assert.match(r.failures[0], /change de taille 4 fois apres ready/)
+})
+
+test('boite de la scene : une derive lente compte des qu elle depasse la tolerance depuis la derniere taille retenue', () => {
+  const step = (w) => ({ width: w, height: Math.round((w * 9) / 16), offeredWidth: 1400 })
+  assert.equal(countSizeChanges([step(1000), step(1001), step(1002), step(1003), step(1004)]), 2)
+})
+
+test('boite de la scene : proportions fausses (trop haute) = echec, avec l ecart', () => {
+  const r = judgeStageBox(stageAt([{ width: 1000, height: 800, offeredWidth: 1280 }, { width: 1000, height: 800, offeredWidth: 1280 }]))
+  assert.equal(r.ok, false)
+  assert.match(r.failures[0], /proportions de la boite 1000 x 800 : 1.250 au lieu de 16:9/)
+  assert.deepEqual(r.warnings, [])
+})
+
+test('boite de la scene : proportions a 2 % pres = ok', () => {
+  assert.equal(judgeStageBox(stageAt([{ width: 1280, height: 710 }])).ok, true)
+  assert.equal(judgeStageBox(stageAt([{ width: 1280, height: 700 }])).ok, false)
+})
+
+test('boite de la scene : plus basse que le 16:9 et bornee par la largeur offerte = avertissement seulement', () => {
+  const wide = { width: 1280, height: 500, offeredWidth: 1280 }
+  const r = judgeStageBox(stageAt([wide, wide, wide]))
+  assert.equal(r.ok, true)
+  assert.deepEqual(r.failures, [])
+  assert.equal(r.warnings.length, 1)
+  assert.match(r.warnings[0], /boite plus basse, bornee par la largeur offerte/)
+})
+
+test('boite de la scene : plus basse mais sans etre bornee par la largeur, ou largeur offerte inconnue = echec', () => {
+  assert.equal(judgeStageBox(stageAt([{ width: 1000, height: 500, offeredWidth: 1280 }])).ok, false)
+  assert.equal(judgeStageBox(stageAt([{ width: 1280, height: 500 }])).ok, false)
+})
+
+test('boite de la scene : boite absente d un releve, ou aucun releve = echec', () => {
+  const missing = judgeStageBox(stageAt([box169, null, box169]))
+  assert.equal(missing.ok, false)
+  assert.match(missing.failures[0], /introuvable dans la page \(1 releve\(s\) sur 3 sans boite\)/)
+  assert.equal(missing.summary.width, null)
+  assert.equal(judgeStageBox(stageAt([null])).ok, false)
+  const none = judgeStageBox([])
+  assert.equal(none.ok, false)
+  assert.match(none.failures[0], /aucun releve/)
+})
+
+test('boite de la scene : hauteur nulle = echec de proportions', () => {
+  assert.equal(judgeStageBox(stageAt([{ width: 1280, height: 0 }])).ok, false)
+})
+
+test('verdict : un constat sur la boite de la scene fait echouer meme avec ready', () => {
+  assert.equal(computeVerdict({ finalState: 'ready', events: empty(), stageFailures: [] }).ok, true)
+  const v = computeVerdict({ finalState: 'ready', events: empty(), stageFailures: ['rebond'] })
+  assert.equal(v.ok, false)
+  assert.deepEqual(v.reasons, ['rebond'])
+})
+
+test('rapport : section Boite de la scene, taille, rapport, changements, echec et avertissement', () => {
+  const run = (list) => {
+    const stage = judgeStageBox(stageAt(list))
+    const verdict = computeVerdict({ finalState: 'ready', events: empty(), stageFailures: stage.failures })
+    return formatReport({ timeline: [], events: empty(), verdict, finalState: 'ready', stage })
+  }
+  const ok = run([box169, box169, box169])
+  assert.match(ok, /Boite de la scene :\n {2}taille finale : 1280 x 720 px, rapport largeur\/hauteur 1\.778 \(16:9 = 1\.778\)\n {2}changements de taille apres ready : 0 sur 3 releve\(s\)/)
+  assert.match(ok, /VERDICT : REUSSI/)
+  const bounce = run([box169, { ...box169, width: 1000, height: 562 }, box169])
+  assert.match(bounce, /changements de taille apres ready : 2 sur 3 releve\(s\)\n {2}ECHEC la boite de la scene change de taille 2 fois/)
+  assert.match(bounce, /VERDICT : ECHEC - la boite de la scene change/)
+  const low = run([{ width: 1280, height: 500, offeredWidth: 1280 }])
+  assert.match(low, / {2}AVERTISSEMENT proportions de la boite 1280 x 500/)
+  assert.match(low, /VERDICT : REUSSI/)
+  assert.match(run([null]), /Boite de la scene :\n {2}ECHEC boite de la scene introuvable/)
+  assert.equal(formatReport({ timeline: [], events: empty(), verdict: { ok: true, reasons: [] }, finalState: 'ready' }).includes('Boite de la scene'), false)
 })

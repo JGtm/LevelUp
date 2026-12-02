@@ -335,6 +335,67 @@ export function checkSpartans({ status, text }) {
   }
 }
 
+// --- Pur : boite de la scene ------------------------------------------------------------------------------
+
+/** La boite que la scene remplit (`SceneMount`) : sa taille est ce que `fitStageBox` decide, au 16:9. */
+export const STAGE_SELECTOR = '[data-testid="scene3d-mount"]'
+/** Pas et duree du releve de la boite apres `ready`, en millisecondes. */
+export const STAGE_POLL_MS = 200
+export const STAGE_WATCH_MS = 3000
+/** Proportions attendues (largeur sur hauteur) et ecart relatif tolere. */
+export const STAGE_ASPECT = 16 / 9
+export const STAGE_ASPECT_TOL = 0.02
+/** Ecart de taille, en px, en dessous duquel la boite est dite inchangee. */
+export const STAGE_SIZE_TOL = 1
+/** Nombre de changements de taille toleres apres `ready` (un ajustement final, pas un rebond). */
+export const STAGE_MAX_CHANGES = 1
+
+const sizeDiffers = (a, b) => Math.abs(a.width - b.width) > STAGE_SIZE_TOL || Math.abs(a.height - b.height) > STAGE_SIZE_TOL
+
+/** Nombre de changements de taille dans la suite de boites, chacun mesure depuis la derniere taille retenue. */
+export function countSizeChanges(boxes) {
+  let changes = 0
+  let anchor = boxes[0]
+  for (const box of boxes.slice(1)) {
+    if (!sizeDiffers(anchor, box)) continue
+    changes++
+    anchor = box
+  }
+  return changes
+}
+
+/** La boite remplit-elle toute la largeur offerte (a `STAGE_SIZE_TOL` px pres) ? Faux si la largeur offerte est inconnue. */
+const widthBound = (box) => Number.isFinite(box.offeredWidth) && box.width >= box.offeredWidth - STAGE_SIZE_TOL
+
+/**
+ * Releves {t, box} de la boite de la scene (box : {width, height, offeredWidth?} en px, ou null si elle est absente de la
+ * page) -> {ok, failures, warnings, summary}. `summary` : {samples, width, height, ratio, changes} de la derniere boite.
+ * ECHEC si la boite est absente d'un releve, si sa taille change plus de STAGE_MAX_CHANGES fois (le rebond), ou si ses
+ * proportions s'ecartent du 16:9 de plus de STAGE_ASPECT_TOL. Exception : une boite plus BASSE que le 16:9 alors qu'elle
+ * remplit la largeur offerte n'est qu'un avertissement (`fitStageBox` : la largeur offerte est une borne dure).
+ */
+export function judgeStageBox(samples) {
+  const summary = { samples: samples.length, width: null, height: null, ratio: null, changes: 0 }
+  const failures = []
+  const warnings = []
+  const boxes = samples.map((s) => s.box)
+  const absent = boxes.filter((b) => !b).length
+  if (samples.length === 0) failures.push('boite de la scene : aucun releve')
+  else if (absent > 0) failures.push(`boite de la scene introuvable dans la page (${absent} releve(s) sur ${samples.length} sans boite)`)
+  if (failures.length > 0) return { ok: false, failures, warnings, summary }
+  const last = boxes[boxes.length - 1]
+  summary.changes = countSizeChanges(boxes)
+  Object.assign(summary, { width: last.width, height: last.height, ratio: last.height > 0 ? last.width / last.height : 0 })
+  if (summary.changes > STAGE_MAX_CHANGES) failures.push(`la boite de la scene change de taille ${summary.changes} fois apres ready (rebond ; ${STAGE_MAX_CHANGES} au plus)`)
+  const deviation = summary.ratio / STAGE_ASPECT - 1
+  if (!(Math.abs(deviation) <= STAGE_ASPECT_TOL)) {
+    const text = `proportions de la boite ${last.width} x ${last.height} : ${summary.ratio.toFixed(3)} au lieu de 16:9 (${STAGE_ASPECT.toFixed(3)}), ecart ${(deviation * 100).toFixed(1)} %`
+    if (deviation > 0 && widthBound(last)) warnings.push(`${text} ; boite plus basse, bornee par la largeur offerte`)
+    else failures.push(text)
+  }
+  return { ok: failures.length === 0, failures, warnings, summary }
+}
+
 /** Cartes de peinture d'armes avec au moins un repli : [{label, fallbacks, ...}]. */
 export const weaponFallbacks = (events) => (events['weapon-map'] ?? []).filter((e) => e.fallbacks > 0)
 
@@ -350,15 +411,16 @@ export function buildReplayUrl(origin, { lang, title, player, match }) {
  * `lostReason` : la connexion ou l'application a disparu avant la fin.
  * `playbackFailures` : ce que la lecture a constate (bouton introuvable, horloge qui n'avance pas, image figee).
  * `dataFailures` : ce que le controle des donnees de la scene a constate (roster vide, joueur sans armure).
+ * `stageFailures` : ce que le controle de la boite de la scene a constate (rebond, proportions, boite absente).
  */
-export function computeVerdict({ finalState, timedOut = false, lostReason = '', events, strictNetwork = false, playbackFailures = [], dataFailures = [] }) {
+export function computeVerdict({ finalState, timedOut = false, lostReason = '', events, strictNetwork = false, playbackFailures = [], dataFailures = [], stageFailures = [] }) {
   const reasons = []
   if (lostReason) reasons.push(lostReason)
   if (finalState !== 'ready') {
     if (timedOut) reasons.push(`delai depasse, dernier etat de la scene : ${finalState}`)
     else if (!lostReason) reasons.push(`etat final de la scene : ${finalState} (attendu : ready)`)
   }
-  reasons.push(...dataFailures, ...playbackFailures)
+  reasons.push(...dataFailures, ...stageFailures, ...playbackFailures)
   if (events.exception.length > 0) reasons.push(`${events.exception.length} exception(s)`)
   if (events['console-error'].length > 0) reasons.push(`${events['console-error'].length} console.error`)
   if (strictNetwork) {
@@ -418,8 +480,21 @@ function dataLines(data, events) {
   return lines
 }
 
+/** Section "Boite de la scene" : taille finale, rapport largeur/hauteur, changements de taille apres ready. */
+function stageLines(stage) {
+  const { summary } = stage
+  const lines = ['Boite de la scene :']
+  if (summary.width !== null) {
+    lines.push(`  taille finale : ${summary.width} x ${summary.height} px, rapport largeur/hauteur ${summary.ratio.toFixed(3)} (16:9 = ${STAGE_ASPECT.toFixed(3)})`)
+    lines.push(`  changements de taille apres ready : ${summary.changes} sur ${summary.samples} releve(s)`)
+  }
+  for (const f of stage.failures) lines.push(`  ECHEC ${f}`)
+  for (const w of stage.warnings) lines.push(`  AVERTISSEMENT ${w}`)
+  return lines
+}
+
 /** Le rapport lisible : phases, exceptions et erreurs avec leur pile, avertissements, verdict. */
-export function formatReport({ timeline, events, verdict, finalState, location = '', playback = null, data = null }) {
+export function formatReport({ timeline, events, verdict, finalState, location = '', playback = null, data = null, stage = null }) {
   const lines = []
   lines.push('Phases de chargement (temps depuis la navigation) :')
   if (timeline.length === 0) lines.push('  aucune : la scene n\'a jamais pose son etat')
@@ -428,6 +503,7 @@ export function formatReport({ timeline, events, verdict, finalState, location =
   }
   lines.push(`Etat final : ${finalState}${location ? ` (page ${location})` : ''}`)
   lines.push(...dataLines(data, events))
+  if (stage) lines.push(...stageLines(stage))
   if (playback) lines.push(...playbackLines(playback))
   listSection(lines, `Exceptions (${events.exception.length}) :`, events.exception)
   listSection(lines, `console.error (${events['console-error'].length}) :`, events['console-error'])
@@ -623,13 +699,40 @@ async function checkSceneData(cdp, match) {
   }
 }
 
+/**
+ * Taille de la boite de la scene (en px CSS) et largeur que son parent lui offre ; null si la boite est absente.
+ * La boite est le parent du point de montage (`SceneMount`), son parent est le conteneur qui offre la largeur.
+ */
+const PROBE_STAGE = `(() => {
+  const mount = document.querySelector(${JSON.stringify(STAGE_SELECTOR)})
+  const box = mount?.parentElement
+  if (!box) return null
+  const r = box.getBoundingClientRect()
+  return { width: r.width, height: r.height, offeredWidth: box.parentElement?.clientWidth ?? NaN }
+})()`
+
+/** Un releve {t, box} de la boite de la scene ; t en ms depuis la navigation. */
+async function sampleStage(cdp, t) {
+  const r = await cdp.send('Runtime.evaluate', { expression: PROBE_STAGE, returnByValue: true })
+  return { t, box: r.result?.value ?? null }
+}
+
+/** Releve la boite de la scene toutes les STAGE_POLL_MS pendant STAGE_WATCH_MS, avant le clic de lecture. */
+async function watchStageBox(cdp, samples, now) {
+  const end = Date.now() + STAGE_WATCH_MS
+  while (Date.now() < end) {
+    await sleep(STAGE_POLL_MS)
+    samples.push(await sampleStage(cdp, now()))
+  }
+}
+
 const capture = async (cdp, params = {}) => (await cdp.send('Page.captureScreenshot', { format: 'png', ...params })).data
 
 /**
  * Regarde la lecture playSec secondes : captures de la fenetre (tNN.png dans outDir), releves de l'horloge du lecteur
  * et empreintes de la zone de la scene. Rend ce qu'il faut au rapport et les echecs constates.
  */
-async function watchPlayback(cdp, { playSec, shotEverySec, outDir }) {
+async function watchPlayback(cdp, { playSec, shotEverySec, outDir, stageSamples, now }) {
   await mkdir(outDir, { recursive: true })
   const note = await startPlayback(cdp)
   console.log(`[smoke-3d] lecture : ${note} (${playSec} s)`)
@@ -649,6 +752,7 @@ async function watchPlayback(cdp, { playSec, shotEverySec, outDir }) {
       const { probe: view, inView } = await bringSceneIntoView(cdp)
       await writeFile(join(outDir, shotName(schedule[nextShot])), Buffer.from(await capture(cdp), 'base64'))
       shots++
+      stageSamples.push(await sampleStage(cdp, now()))
       const clip = view?.scene ? sceneClip(view.scene, view.viewport, { x: view.scene.scrollX, y: view.scene.scrollY }) : null
       if (clip) {
         hashes.push(createHash('sha1').update(await capture(cdp, { clip })).digest('hex'))
@@ -700,6 +804,7 @@ export async function run(options) {
   let playback = null
   const playbackFailures = []
   const dataFailures = []
+  const stageSamples = []
   let data = null
   try {
     const nav = await cdp.send('Page.navigate', { url: target })
@@ -725,6 +830,8 @@ export async function run(options) {
         last = state
       }
       if (isTerminalState(state)) {
+        // La boite se releve des l'etat ready : un rebond pendant l'attente qui suit compterait sinon pour rien.
+        if (state === 'ready') stageSamples.push(await sampleStage(cdp, now()))
         await sleep(SETTLE_MS)
         break
       }
@@ -735,9 +842,10 @@ export async function run(options) {
       dataFailures.push(...data.failures)
       console.log(`[smoke-3d] donnees de la scene : ${data.ok ? 'roster complet' : 'ECHEC'}`)
     }
+    if (finalState === 'ready') await watchStageBox(cdp, stageSamples, now)
     if (finalState === 'ready' && playSec > 0) {
       try {
-        playback = await watchPlayback(cdp, { playSec, shotEverySec, outDir })
+        playback = await watchPlayback(cdp, { playSec, shotEverySec, outDir, stageSamples, now })
         playbackFailures.push(...playback.failures)
       } catch (err) {
         if (cdp.closedReason) throw err
@@ -754,9 +862,10 @@ export async function run(options) {
     // connexion deja fermee
   }
 
-  const verdict = computeVerdict({ finalState, timedOut, lostReason, events: recorder.events, strictNetwork, playbackFailures, dataFailures })
+  const stage = stageSamples.length > 0 ? judgeStageBox(stageSamples) : null
+  const verdict = computeVerdict({ finalState, timedOut, lostReason, events: recorder.events, strictNetwork, playbackFailures, dataFailures, stageFailures: stage?.failures ?? [] })
   console.log('')
-  console.log(formatReport({ timeline: phaseTimeline(samples, endMs), events: recorder.events, verdict, finalState, location, playback, data }))
+  console.log(formatReport({ timeline: phaseTimeline(samples, endMs), events: recorder.events, verdict, finalState, location, playback, data, stage }))
   if (playback) console.log('Captures : ' + outDir)
   return verdict.ok ? 0 : 1
 }
