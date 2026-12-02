@@ -174,6 +174,17 @@ sur les sections qu'il contredit.
   s'élargissent sans se multiplier ; la Synthèse garde ses rangées de deux graphes (la maquette en montrait trois).
   Les rangées de deux graphes des Sessions décident chacune sur leur largeur (`auto-fit`, piste de 22 rem) au lieu
   d'un conteneur local par moitié (pistes `grid-rows-subgrid`, non vérifiables sans navigateur).
+- **D-26 — Volet des référentiels épinglé (pilote, 2026-12-02, revue finale).** Au bureau à 1 366 px, le volet
+  épinglé (360 px) laisse une boîte d'environ 766 px : les grilles lisent cette largeur réelle et passent à moins de
+  colonnes, et la comparaison des Sessions s'empile, là où l'ancienne règle de fenêtre serrait quatre cartes dans
+  766 px. Accepté : c'est le but des grilles sur le conteneur ; D-3 se mesure volet non épinglé (D-13). À voir à
+  l'écran par le user (ligne de vérification dédiée).
+- **D-27 — Triage de la revue finale (pilote, 2026-12-02).** Deux relecteurs Fable (contenu et mise en page ; web,
+  tests et code mort), aucun P0 ni P1. Corrigés dans le lot : Cinéma du Rejeu qui lit la largeur de la page cachée
+  (vu par les deux relecteurs), carte « Outils de destruction » apparue en pleine page avec « Non attribué » seul
+  (contraire à D-12), saut de hauteur des bandeaux du passe au chargement, deux commentaires faux, titres de test
+  vides. Au backlog : motif du garde-rail des grilles trop étroit, gabarit des routes sans test. Accepté : D-26.
+  Jeté : garde `rosterHeight` affaibli (repris dans la correction du Cinéma).
 
 ## 4. Pistes, ordre et modèles
 

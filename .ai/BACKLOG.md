@@ -22,7 +22,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (16)
+## 1. À faire dans LevelUp (17)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -151,6 +151,15 @@ Noté le 2026-11-30 (revue finale de la branche `feat/rejeu-3d`, lecture seule, 
 - C-14 : « Libérer l'espace » retire toutes les cartes 3D sans confirmation quand le disque est plein pour une autre raison, et la place n'est pas rendue. `apps/go-api/internal/service/replay3d/space.go:209`
 
 Source : `.ai/annexes_rejeu_3d/revue_finale.md`. **Effort : à estimer. Priorité : basse, après la 8.3.0 sauf mention.**
+
+---
+
+### [web] Largeur des pages : deux restes de la revue finale (2026-12-02)
+
+- Le garde-rail des grilles (`apps/web/src/features/grillesSurConteneur.guard.test.ts:19`) ne reconnaît que `(sm|md|lg|xl|2xl):grid-cols-` : `lg:[grid-template-columns:…]`, `max-lg:grid-cols-…`, `min-[1200px]:grid-cols-…` et `lg:col-span-…` passent sans alerte, alors qu'ils font décider une grille sur la fenêtre. Élargir le motif.
+- Aucun test ne tient le gabarit déclaré par les routes (`staticData.gabarit` de `replay.tsx`, `tactique.tsx` et des douze routes en lecture) : le retirer ne fait rougir aucun test.
+
+Source : revue finale du plan `.ai/PLAN_LARGEUR_PAGES_2026-12-02.md`. **Effort : rapide. Priorité : basse.**
 
 ---
 
