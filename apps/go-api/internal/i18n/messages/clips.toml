@@ -1,0 +1,51 @@
+# Messages de la file des clips des temps forts (application de bureau) : causes qui retiennent la file, avertissement
+# sur la place occupée, raisons d'échec. Catalogue des messages Go (ADR 0040) : une feuille par message, une valeur par
+# langue de config/locales.toml, variables `{nom}`.
+
+[clips.wait.game]
+fr = "En attente de la fin de la partie."
+en = "Waiting for the game to end."
+
+[clips.wait.replay_regen]
+fr = "En attente de la fin de la régénération des rejeux."
+en = "Waiting for the replay regeneration to finish."
+
+[clips.wait.sync]
+fr = "En attente de la fin de la synchronisation."
+en = "Waiting for the synchronisation to finish."
+
+[clips.wait.preparation_3d]
+fr = "En attente de la préparation du rejeu 3D."
+en = "Waiting for the 3D replay preparation."
+
+[clips.wait.low_disk]
+fr = "Aucun clip n'est rendu : il reste {free} libres sur le disque, moins que les {min} nécessaires."
+en = "No clip is rendered: {free} left on the disk, less than the {min} needed."
+
+[clips.warn.size]
+fr = "Les clips occupent {used}, au-delà du seuil de {limit}. Rien n'est supprimé automatiquement."
+en = "Clips take {used}, above the {limit} threshold. Nothing is deleted automatically."
+
+[clips.fail.render_failed]
+fr = "Le rendu du clip a échoué."
+en = "The clip could not be rendered."
+
+[clips.fail.render_stalled]
+fr = "Le rendu du clip s'est arrêté sans finir."
+en = "The clip rendering stopped before it finished."
+
+[clips.fail.moment_gone]
+fr = "Ce moment n'est plus dans les temps forts du match."
+en = "This moment is no longer in the match highlights."
+
+[clips.fail.preparation_3d_failed]
+fr = "Le rejeu 3D du match n'a pas pu être préparé en haute définition."
+en = "The match's 3D replay could not be prepared in high definition."
+
+[clips.fail.store_failed]
+fr = "Le clip n'a pas pu être rangé dans la bibliothèque."
+en = "The clip could not be stored in the library."
+
+[clips.size]
+fr = "{whole},{tenth} Go"
+en = "{whole}.{tenth} GB"

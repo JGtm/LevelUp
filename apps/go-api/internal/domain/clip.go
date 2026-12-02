@@ -1,0 +1,273 @@
+package domain
+
+// clip.go — LES CLIPS DES TEMPS FORTS : un clip est le MP4 qu'une page de rendu du bureau tire du rejeu 3D pour un
+// moment (un joueur, deux bornes sur l'axe du rejeu). Ce fichier porte ce que la file des clips (service/clips)
+// persiste, ce que les routes `/desktop/clips/*` servent, et les erreurs que `service/clips`, `service` et
+// `api/handlers` partagent par `errors.Is`. Le serveur ne sert que des codes et un texte déjà résolu dans la
+// langue de la requête (`message`) : le web écrit le reste.
+
+import (
+	"errors"
+	"time"
+)
+
+// États d'un clip dans la file. `paused` n'est jamais écrit dans le fichier de la file : c'est un clip `queued` que
+// la file retient en ce moment (partie en cours, préparation 3D, place libre insuffisante ; voir `pause_reason`).
+const (
+	ClipStateQueued    = "queued"
+	ClipStatePaused    = "paused"
+	ClipStateRunning   = "running"
+	ClipStateReady     = "ready"
+	ClipStateFailed    = "failed"
+	ClipStateCancelled = "cancelled"
+)
+
+// Causes qui retiennent la file (`ClipQueueBlock.Reason`, `ClipJobView.PauseReason`), de la plus prioritaire à la
+// moins prioritaire : la partie en cours prend la carte graphique, puis les rejeux 2D, la synchronisation et la
+// préparation 3D passent avant les clips (ordre : rejeux, préparation 3D, clips).
+const (
+	ClipWaitGame          = "game"
+	ClipWaitReplayRegen   = "replay_regen"
+	ClipWaitSync          = "sync"
+	ClipWaitPreparation3D = "preparation_3d"
+	ClipWaitLowDisk       = "low_disk"
+)
+
+// Raisons d'un échec (`ClipJob.Reason`) : elles fixent le texte que le web affiche, jamais la cause brute.
+const (
+	// ClipReasonRenderFailed : la page de rendu a déclaré l'échec (scène, encodage, son).
+	ClipReasonRenderFailed = "render_failed"
+	// ClipReasonRenderStalled : la page de rendu n'a plus donné signe de vie, après plusieurs reprises.
+	ClipReasonRenderStalled = "render_stalled"
+	// ClipReasonMomentGone : le moment n'est plus dans les temps forts du match (recalcul, rejeu régénéré).
+	ClipReasonMomentGone = "moment_gone"
+	// ClipReasonPreparation3DFailed : le rejeu 3D du match n'a pas pu être préparé en haute définition.
+	ClipReasonPreparation3DFailed = "preparation_3d_failed"
+	// ClipReasonStoreFailed : le MP4 reçu n'a pas pu être rangé dans la bibliothèque.
+	ClipReasonStoreFailed = "store_failed"
+)
+
+// Natures d'une origine de média (`media_files.origin`). Absente (NULL) : un fichier déposé par l'utilisateur.
+const (
+	// MediaOriginReplay3DClip : un clip généré depuis le rejeu 3D ; le web le reconnaît à son symbole de pellicule.
+	MediaOriginReplay3DClip = "replay_3d_clip"
+)
+
+// Bornes du clip, en millisecondes, et plafonds du MP4 reçu.
+const (
+	// ClipMinDurationMs : durée minimale d'un clip ; un moment plus court est allongé de sa fin.
+	ClipMinDurationMs int64 = 8_000
+	// ClipMaxDurationMs : durée maximale d'un clip ; un moment plus long perd le début de sa marge.
+	ClipMaxDurationMs int64 = 20_000
+	// ClipMaxBytes : taille maximale du MP4 reçu. Un clip de 20 s en 1080p à 60 images par seconde pèse environ
+	// 32 Mo : huit fois plus laisse la place à un débit élevé sans accepter un fichier quelconque.
+	ClipMaxBytes int64 = 256 << 20
+	// ClipMinFreeBytes : espace libre sous lequel aucun rendu ne démarre : 2 Go.
+	ClipMinFreeBytes int64 = 2 << 30
+	// ClipDefaultWarnBytes : total occupé par les clips au-delà duquel un avertissement s'affiche : 10 Go.
+	ClipDefaultWarnBytes int64 = 10 << 30
+	// ClipMaxRequestItems : nombre de moments d'une même demande ; ce n'est pas un plafond de clips par match.
+	ClipMaxRequestItems = 200
+	// ClipMaxFPS et ClipMinFPS : bornes de la cadence servie à la page de rendu.
+	ClipMaxFPS = 60
+	ClipMinFPS = 24
+)
+
+// ClipJob : un clip demandé, tel que la file le persiste (fichier `clip_queue.json`). Il ne porte aucun secret.
+type ClipJob struct {
+	// ID : identifiant stable de la demande, dérivé du titre, du match et du moment : une même demande garde le
+	// même identifiant (le doublon est sans effet).
+	ID        string `json:"id"`
+	TitleSlug string `json:"title_slug"`
+	// MatchID : l'identifiant du match tel que la demande l'a donné.
+	MatchID string `json:"match_id"`
+	// PlayerSlug : le joueur suivi qui a demandé le clip ; le média lui est rattaché.
+	PlayerSlug string `json:"player_slug"`
+	// MomentID : l'identité du moment (temps forts du match) ; XUID : le joueur dont le clip montre la vue.
+	MomentID string `json:"moment_id"`
+	XUID     string `json:"xuid"`
+	// StartReplayMs et EndReplayMs : les bornes du clip sur l'axe du rejeu, déjà ramenées à 8..20 s.
+	StartReplayMs int64 `json:"start_replay_ms"`
+	EndReplayMs   int64 `json:"end_replay_ms"`
+	// FPS : la cadence du rendu.
+	FPS int `json:"fps"`
+	// State : queued, running, ready, failed ou cancelled (jamais paused : voir plus haut).
+	State string `json:"state"`
+	// Reason : la raison d'un échec ; vide sinon.
+	Reason string `json:"reason,omitempty"`
+	// Attempts : les prises par la page de rendu qui n'ont pas abouti ; borne les reprises d'un rendu qui cale.
+	Attempts    int        `json:"attempts"`
+	RequestedAt time.Time  `json:"requested_at"`
+	FinishedAt  *time.Time `json:"finished_at,omitempty"`
+	// MediaID, MediaPath et SizeBytes : le média de la bibliothèque une fois le clip prêt.
+	MediaID   int64  `json:"media_id,omitempty"`
+	MediaPath string `json:"media_path,omitempty"`
+	SizeBytes int64  `json:"size_bytes,omitempty"`
+}
+
+// ClipJobView : un clip de la file tel que la route d'état le sert.
+type ClipJobView struct {
+	ID            string `json:"id" doc:"Identifiant de la demande de clip."`
+	TitleSlug     string `json:"title_slug"`
+	MatchID       string `json:"match_id"`
+	PlayerSlug    string `json:"player_slug" doc:"Joueur suivi qui a demandé le clip."`
+	MomentID      string `json:"moment_id" doc:"Identité du moment des temps forts."`
+	XUID          string `json:"xuid" doc:"Joueur dont le clip montre la vue."`
+	StartReplayMs int64  `json:"start_replay_ms"`
+	EndReplayMs   int64  `json:"end_replay_ms"`
+	FPS           int    `json:"fps"`
+	State         string `json:"state" enum:"queued,paused,running,ready,failed,cancelled" doc:"État du clip. paused : en file, retenu par la cause pause_reason."`
+	// Position : rang dans la file (1 = le suivant) ; 0 hors file.
+	Position    int        `json:"position" doc:"Rang dans la file (1 = le suivant) ; 0 hors de la file."`
+	Progress    float64    `json:"progress" doc:"Avancement du rendu, de 0 à 1 (clip en cours seulement)."`
+	PauseReason string     `json:"pause_reason,omitempty" enum:"game,replay_regen,sync,preparation_3d,low_disk" doc:"Cause qui retient le clip (état paused)."`
+	FailReason  string     `json:"fail_reason,omitempty" enum:"render_failed,render_stalled,moment_gone,preparation_3d_failed,store_failed" doc:"Raison de l'échec (état failed)."`
+	Message     string     `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte."`
+	RequestedAt time.Time  `json:"requested_at"`
+	FinishedAt  *time.Time `json:"finished_at,omitempty"`
+	MediaPath   string     `json:"media_path,omitempty" doc:"Chemin du clip dans la bibliothèque des médias (clip prêt)."`
+	SizeBytes   int64      `json:"size_bytes,omitempty"`
+}
+
+// ClipQueueBlock : ce qui retient la file en ce moment ; vide quand rien ne la retient.
+type ClipQueueBlock struct {
+	Reason  string `json:"reason" enum:",game,replay_regen,sync,preparation_3d,low_disk" doc:"Cause qui retient la file ; vide quand rien ne la retient."`
+	Message string `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand rien ne retient la file."`
+}
+
+// ClipQueueState : la réponse de GET /desktop/clips : la file, la place occupée par les clips et l'espace libre.
+type ClipQueueState struct {
+	Jobs  []ClipJobView  `json:"jobs" doc:"Le clip en cours, puis ceux qui attendent dans l'ordre, puis les derniers terminés (le plus récent d'abord)."`
+	Block ClipQueueBlock `json:"block"`
+	// ClipCount et UsedBytes : les clips de la bibliothèque et la place qu'ils occupent.
+	ClipCount int   `json:"clip_count" doc:"Clips générés présents dans la bibliothèque."`
+	UsedBytes int64 `json:"used_bytes" doc:"Place occupée par les clips générés, en octets."`
+	// WarnBytes : le seuil réglable ; OverWarn : le total le dépasse (WarnMessage le dit).
+	WarnBytes   int64  `json:"warn_bytes" doc:"Seuil d'avertissement du total occupé, en octets (10 Go par défaut)."`
+	OverWarn    bool   `json:"over_warn" doc:"Le total occupé dépasse le seuil d'avertissement."`
+	WarnMessage string `json:"warn_message" doc:"Avertissement à afficher quand le total dépasse le seuil ; vide sinon."`
+	// FreeBytes et MinFreeBytes : l'espace libre du disque des clips, et celui sous lequel aucun rendu ne démarre.
+	FreeBytes    int64 `json:"free_bytes" doc:"Espace libre du disque qui porte les clips, en octets ; 0 quand il ne se lit pas."`
+	MinFreeBytes int64 `json:"min_free_bytes" doc:"Espace libre sous lequel aucun rendu ne démarre, en octets."`
+}
+
+// ClipRequestItem : un moment demandé.
+type ClipRequestItem struct {
+	MatchID  string `json:"match_id" doc:"Match du moment."`
+	MomentID string `json:"moment_id" doc:"Identité du moment (temps forts du match)."`
+}
+
+// ClipRequest : le corps de POST /players/{player_slug}/clips.
+type ClipRequest struct {
+	Items []ClipRequestItem `json:"items" doc:"Moments dont on veut le clip ; un moment déjà en file ou déjà rendu est sans effet."`
+}
+
+// Codes d'un moment refusé (`ClipRequestResult.Error`).
+const (
+	ClipErrorInvalid        = "invalid"
+	ClipErrorNotParticipant = "match_not_participant"
+	ClipErrorMomentNotFound = "moment_not_found"
+	ClipErrorUnavailable    = "unavailable"
+)
+
+// ClipRequestResult : le sort d'un moment demandé. `job` est absent quand le moment est refusé (`error`).
+type ClipRequestResult struct {
+	MatchID  string       `json:"match_id"`
+	MomentID string       `json:"moment_id"`
+	Created  bool         `json:"created" doc:"Vrai quand la demande vient d'entrer dans la file ; faux pour un doublon (déjà en file, en cours ou déjà rendu)."`
+	Error    string       `json:"error,omitempty" enum:"invalid,match_not_participant,moment_not_found,unavailable" doc:"Code du refus du moment ; absent quand il est accepté."`
+	Job      *ClipJobView `json:"job,omitempty"`
+}
+
+// ClipRequestResponse : la réponse de POST /players/{player_slug}/clips.
+type ClipRequestResponse struct {
+	Items []ClipRequestResult `json:"items" doc:"Un résultat par moment demandé, dans l'ordre de la demande."`
+}
+
+// ClipTask : ce que la page de rendu reçoit pour rendre un clip.
+type ClipTask struct {
+	JobID string `json:"job_id"`
+	// Claim : le jeton de cette prise ; la page le rend avec la progression, le MP4 et l'échec. Une prise perdue
+	// (partie lancée, annulation, rendu qui cale) rend 409.
+	Claim     string `json:"claim"`
+	TitleSlug string `json:"title_slug"`
+	MatchID   string `json:"match_id"`
+	// XUID : le joueur dont la vue est rendue (suivi par la caméra).
+	XUID          string `json:"xuid"`
+	StartReplayMs int64  `json:"start_replay_ms"`
+	EndReplayMs   int64  `json:"end_replay_ms"`
+	DurationMs    int64  `json:"duration_ms" doc:"Durée du clip, en millisecondes (fin moins début)."`
+	FPS           int    `json:"fps" doc:"Cadence du rendu, en images par seconde."`
+	Quality       string `json:"quality" enum:"high" doc:"Qualité de la scène 3D du rendu : haute définition."`
+}
+
+// ClipNextResponse : la réponse de POST /desktop/clips/render/next. `task` est absent quand il n'y a rien à rendre
+// maintenant ; `wait` dit pourquoi.
+type ClipNextResponse struct {
+	Task *ClipTask `json:"task,omitempty" doc:"Le clip à rendre ; absent quand il n'y a rien à rendre maintenant."`
+	// Wait : la cause quand aucune tâche n'est donnée : une cause de ClipWait*, `busy` (un rendu est déjà en cours)
+	// ou `idle` (la file est vide).
+	Wait    string `json:"wait,omitempty" enum:"game,replay_regen,sync,preparation_3d,low_disk,busy,idle" doc:"Pourquoi aucune tâche n'est donnée."`
+	Message string `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand la file est simplement vide."`
+	// RetryAfterS : le délai conseillé avant de redemander.
+	RetryAfterS int `json:"retry_after_s" doc:"Délai conseillé avant de redemander une tâche, en secondes."`
+}
+
+// ClipProgressRequest : le corps de POST /desktop/clips/render/{job_id}/progress.
+type ClipProgressRequest struct {
+	Claim    string  `json:"claim"`
+	Progress float64 `json:"progress" minimum:"0" maximum:"1" doc:"Avancement du rendu, de 0 à 1."`
+}
+
+// ClipProgressResponse : la réponse de la progression. `abort` vrai : la prise est perdue, la page abandonne ce rendu.
+type ClipProgressResponse struct {
+	Abort bool `json:"abort" doc:"Vrai quand la prise est perdue (partie lancée, annulation) : la page abandonne ce rendu."`
+}
+
+// Codes d'échec que la page de rendu peut déclarer ; tout autre code vaut `render_failed`.
+const ClipFailCodeRender = "render_failed"
+
+// ClipFailRequest : le corps de POST /desktop/clips/render/{job_id}/fail.
+type ClipFailRequest struct {
+	Claim  string `json:"claim"`
+	Code   string `json:"code,omitempty" doc:"Code d'échec ; render_failed par défaut."`
+	Detail string `json:"detail,omitempty" maxLength:"500" doc:"Cause brute, pour le journal seulement : elle n'est jamais servie."`
+}
+
+// ClipCancelRequest : le corps de POST /desktop/clips/cancel.
+type ClipCancelRequest struct {
+	JobID string `json:"job_id" doc:"Clip à annuler : retiré de la file, ou rendu en cours abandonné."`
+}
+
+// ClipSettingsRequest : le corps de POST /desktop/clips/settings.
+type ClipSettingsRequest struct {
+	WarnBytes int64 `json:"warn_bytes" minimum:"1" doc:"Nouveau seuil d'avertissement du total occupé par les clips, en octets."`
+}
+
+// ClipReceivedResponse : la réponse du dépôt du MP4 d'un clip.
+type ClipReceivedResponse struct {
+	JobID     string `json:"job_id"`
+	MediaPath string `json:"media_path" doc:"Chemin du clip dans la bibliothèque des médias."`
+	SizeBytes int64  `json:"size_bytes"`
+	Created   bool   `json:"created" doc:"Faux quand un média de même contenu existait déjà : aucun doublon n'est créé."`
+}
+
+// Erreurs de la file des clips ; leur identité fixe le code d'API que les handlers rendent.
+var (
+	// ErrClipUnavailable : la file n'est pas reliée à ce serveur.
+	ErrClipUnavailable = errors.New("clips: file non reliée")
+	// ErrClipNotFound : aucun clip de cet identifiant.
+	ErrClipNotFound = errors.New("clips: clip introuvable")
+	// ErrClipNotCancellable : le clip est déjà terminé.
+	ErrClipNotCancellable = errors.New("clips: clip déjà terminé")
+	// ErrClipClaimLost : la prise du rendu n'est plus celle de l'appelant (annulé, remis en file, repris).
+	ErrClipClaimLost = errors.New("clips: prise du rendu perdue")
+	// ErrClipTooLarge : le MP4 dépasse [ClipMaxBytes].
+	ErrClipTooLarge = errors.New("clips: fichier trop volumineux")
+	// ErrClipBadType : le contenu reçu n'est pas un MP4.
+	ErrClipBadType = errors.New("clips: contenu non MP4")
+	// ErrClipMomentNotFound : le moment n'est pas dans les temps forts du match.
+	ErrClipMomentNotFound = errors.New("clips: moment introuvable")
+	// ErrClipInvalid : la demande est mal formée.
+	ErrClipInvalid = errors.New("clips: demande invalide")
+)
