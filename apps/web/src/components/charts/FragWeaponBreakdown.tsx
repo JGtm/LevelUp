@@ -124,7 +124,7 @@ export interface FragWeaponBreakdownProps {
    * `height` devient alors le minimum garanti.
    */
   fluid?: boolean
-  /** Classe(s) utilitaire(s) fusionnée(s) sur la ChartCard (ex. `lg:col-span-1`). */
+  /** Classe(s) utilitaire(s) fusionnée(s) sur la ChartCard (ex. `@grille-lg/page:col-span-1`). */
   className?: string
   /**
    * Survol LIÉ (optionnel) : classe survolée pilotée par un composant frère

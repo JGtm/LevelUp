@@ -43,12 +43,6 @@ import { skillDeltaScale } from '@/lib/accessibility/scales'
 
 const CSR_WORLD = 'csr-world'
 
-// Masquage responsive : le mode enrichi compte jusqu'à 10 colonnes. #, joueur et CSR
-// restent toujours visibles ; victoires/KDA apparaissent dès `sm` ; tier/parties/
-// précision/rendement/Δrang dès `lg`. Mêmes classes appliquées en-tête ET cellules.
-const COL_HIDE_SM = 'hidden sm:table-cell'
-const COL_HIDE_LG = 'hidden lg:table-cell'
-
 /**
  * Playlists classées (asset IDs stables) — FALLBACK bilingue si le catalogue
  * dynamique (snapshots réellement en base) est vide. Dès que le catalogue est
@@ -308,16 +302,16 @@ export function LeaderboardBlock({ playerSlug, onHoverEntry }: LeaderboardBlockP
                     <SortableTh label={t('common.leaderboard.col_csr')} {...sort.header('csr')} className="px-3 py-2 font-medium text-center" />
                     {hasEnrichment && (
                       <>
-                        <SortableTh label={t('common.leaderboard.col_kda')} {...sort.header('kda')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_frags')} {...sort.header('kills')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_deaths')} {...sort.header('deaths')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_assists')} {...sort.header('assists')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_win_rate')} {...sort.header('win_rate')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_matches')} {...sort.header('world_matches')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_LG}`} />
-                        <SortableTh label={t('common.leaderboard.col_accuracy')} {...sort.header('accuracy')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_LG}`} />
-                        <SortableTh label={t('common.leaderboard.col_dmg_per_kill')} {...sort.header('dmg_per_kill')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_LG}`} />
-                        <SortableTh label={t('common.leaderboard.col_dmg_per_death')} {...sort.header('dmg_per_death')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_LG}`} />
-                        <th className={`px-3 py-2 text-center font-medium ${COL_HIDE_LG}`}>{t('common.leaderboard.col_rank_delta')}</th>
+                        <SortableTh label={t('common.leaderboard.col_kda')} {...sort.header('kda')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_frags')} {...sort.header('kills')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_deaths')} {...sort.header('deaths')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_assists')} {...sort.header('assists')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_win_rate')} {...sort.header('win_rate')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_matches')} {...sort.header('world_matches')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_accuracy')} {...sort.header('accuracy')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_dmg_per_kill')} {...sort.header('dmg_per_kill')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_dmg_per_death')} {...sort.header('dmg_per_death')} className="px-3 py-2 font-medium text-center" />
+                        <th className="px-3 py-2 text-center font-medium">{t('common.leaderboard.col_rank_delta')}</th>
                       </>
                     )}
                   </>
@@ -433,31 +427,31 @@ function LeaderboardRow({
           {hasEnrichment && (
             <>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('fda', fda, extremes)}
               >
                 {fda != null ? <MetricWithTrend text={fda.toFixed(2)} trend={entry.kda_trend} tooltip={trendTooltip} /> : '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('kills', entry.kills ?? null, extremes)}
               >
                 {entry.kills?.toLocaleString(intl) ?? '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('deaths', entry.deaths ?? null, extremes)}
               >
                 {entry.deaths?.toLocaleString(intl) ?? '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('assists', entry.assists ?? null, extremes)}
               >
                 {entry.assists?.toLocaleString(intl) ?? '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('winRate', entry.win_rate ?? null, extremes)}
               >
                 {entry.win_rate != null ? (
@@ -466,28 +460,28 @@ function LeaderboardRow({
                   '—'
                 )}
               </td>
-              <td className={`px-3 py-2 text-center font-mono text-muted-foreground ${COL_HIDE_LG}`}>
+              <td className="px-3 py-2 text-center font-mono text-muted-foreground">
                 {(entry.cumulative_match_count ?? entry.match_count)?.toLocaleString(intl) ?? '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_LG}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('accuracy', acc, extremes)}
               >
                 {acc != null ? `${acc.toLocaleString(intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_LG}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('dmgKill', dpk, extremes)}
               >
                 {dpk != null ? Math.round(dpk).toLocaleString(intl) : '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_LG}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('dmgDeath', dpd, extremes)}
               >
                 {dpd != null ? Math.round(dpd).toLocaleString(intl) : '—'}
               </td>
-              <td className={`px-3 py-2 text-center font-mono ${COL_HIDE_LG}`}>
+              <td className="px-3 py-2 text-center font-mono">
                 {entry.rank_delta != null && entry.rank_delta !== 0 ? (
                   <span style={{ color: tokenCssVar(skillDeltaScale(entry.rank_delta)) }} title={rankDeltaTooltip}>
                     {entry.rank_delta > 0 ? '+' : ''}

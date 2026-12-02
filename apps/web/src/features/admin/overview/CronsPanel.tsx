@@ -39,7 +39,7 @@ export function CronsPanel() {
       ) : !data ? (
         <p className="text-sm text-muted-foreground">…</p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 @grille-lg/page:grid-cols-2">
           <CronsTable crons={data.crons ?? []} />
           <FeaturesTable features={data.features ?? []} />
         </div>

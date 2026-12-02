@@ -95,6 +95,22 @@ describe('HomeSpartanIdentityBanner — bannière synthétisée (capability spar
     // Emblème rond classique (render <img>).
     expect(screen.getByTestId('home-spartan-emblem-image')).toBeInTheDocument()
   })
+
+  it('bannière image : une couche d’image de fond décorative, aucun fond CSS par url', () => {
+    act(() => {
+      useAppShellStore.setState({
+        currentTitleSlug: 'halo_infinite',
+        availableTitles: [title('halo_infinite', [])],
+      })
+    })
+    renderBanner()
+    const surface = screen.getByTestId('home-spartan-banner-surface')
+    const fond = surface.querySelector(':scope > [data-disposition]')
+    expect(fond?.querySelector('img')).toHaveAttribute('src', identity.banner_image_url)
+    expect(fond?.querySelector('img')).toHaveAttribute('aria-hidden', 'true')
+    expect(surface.style.backgroundImage).toBe('')
+    expect(surface).toHaveClass('relative')
+  })
 })
 
 describe('HomeSpartanIdentityBanner — portes transitoires fail-closed (anti-fuite V72-29)', () => {

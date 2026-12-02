@@ -10,12 +10,15 @@ import { desktopCapabilities, testCapabilities } from '@/test/capabilities'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { AppShell } from './AppShell'
 
+// Chaîne de routes vue par la coquille : le test de largeur y déclare le gabarit de la route.
+let mockMatches: Array<{ staticData?: { gabarit?: 'lecture' | 'tableau' | 'pleine'; piedDePage?: boolean } }> = []
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
     ...actual,
     Outlet: () => <div data-testid="outlet" />,
-    useMatches: () => [],
+    useMatches: ({ select }: { select?: (matches: typeof mockMatches) => unknown } = {}) =>
+      select ? select(mockMatches) : mockMatches,
   }
 })
 
@@ -134,16 +137,57 @@ describe('AppShell — chrome selon la capacité', () => {
 
 describe('AppShell — largeur du contenu', () => {
   afterEach(() => {
+    mockMatches = []
     act(() => {
       useAppShellStore.setState({ capabilities: null })
     })
   })
 
-  it.each([false, true])('le contenu est dans la boîte plafonnée (bureau : %s)', (desktop) => {
-    setCapabilities(desktop)
-    const { container } = renderWithProviders(<AppShell />)
-    const plafond = container.querySelector('.app-shell-width')
-    expect(plafond).not.toBeNull()
-    expect(plafond).toContainElement(screen.getByTestId('outlet'))
+  // Les trois gabarits se posent à l'identique au bureau et sur le site : la coquille
+  // marque la boîte de contenu par `data-gabarit`, les plafonds vivent dans `globals.css`.
+  const cas = [
+    { nom: 'lecture', staticData: { gabarit: 'lecture' as const }, motif: 'déclaré' },
+    { nom: 'tableau', staticData: { gabarit: 'tableau' as const }, motif: 'déclaré' },
+    { nom: 'pleine', staticData: { gabarit: 'pleine' as const }, motif: 'déclaré' },
+    { nom: 'tableau', staticData: {}, motif: 'défaut sans déclaration' },
+  ]
+
+  describe.each([false, true])('bureau : %s', (desktop) => {
+    it.each(cas)('gabarit $nom ($motif)', ({ nom, staticData }) => {
+      mockMatches = [{ staticData }]
+      setCapabilities(desktop)
+      const { container } = renderWithProviders(<AppShell />)
+
+      const main = container.querySelector('main')
+      expect(main).not.toBeNull()
+      expect(main).toHaveClass('coquille')
+
+      const boite = screen.getByTestId('outlet').closest('[data-gabarit]')
+      expect(boite).not.toBeNull()
+      expect(boite).toHaveAttribute('data-gabarit', nom)
+      expect(boite).toHaveClass('gabarit-contenu')
+      expect(main).toContainElement(boite as HTMLElement)
+
+      // Plus de plafond unique : seul le gabarit de la route borne la boîte.
+      expect(container.querySelector('.app-shell-width')).toBeNull()
+    })
+  })
+
+  it('le pied de page du site suit le gabarit de la route, dans sa propre boîte', () => {
+    mockMatches = [{ staticData: { gabarit: 'lecture' } }]
+    setCapabilities(false)
+    renderWithProviders(<AppShell />)
+    const boitePied = screen.getByTestId('app-footer').closest('[data-gabarit]')
+    expect(boitePied).not.toBeNull()
+    expect(boitePied).toHaveAttribute('data-gabarit', 'lecture')
+    expect(boitePied).not.toHaveClass('gabarit-contenu')
+    expect(boitePied).not.toContainElement(screen.getByTestId('outlet'))
+  })
+
+  it('la route la plus profonde qui déclare un gabarit l’emporte sur la coquille', () => {
+    mockMatches = [{ staticData: { gabarit: 'lecture' } }, { staticData: { gabarit: 'pleine' } }]
+    setCapabilities(true)
+    renderWithProviders(<AppShell />)
+    expect(screen.getByTestId('outlet').closest('[data-gabarit]')).toHaveAttribute('data-gabarit', 'pleine')
   })
 })

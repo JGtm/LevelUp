@@ -104,7 +104,7 @@ export function SquadObjectiveSection({
           <InfoTooltip content={t.balance.info} />
         </SectionTitle>
         {measured ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 @grille-lg/page:grid-cols-2">
             <ObjectiveBalanceCard families={balance} familyLabel={familyLabel} columns={columns} t={t} bare />
             <ObjectiveSessionFilCard
               matches={fil}

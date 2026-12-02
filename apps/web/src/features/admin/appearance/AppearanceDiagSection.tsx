@@ -107,7 +107,7 @@ function DiagnosisResult({
         </span>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @grille-sm/page:grid-cols-2">
         {components.map((c) => (
           <AppearanceComponentCard key={c.component} diag={c} />
         ))}

@@ -23,7 +23,7 @@ import { recordingContext } from '../test/recordingContext'
 import { testReplayDoc } from '../test/testDoc'
 import type { ObjectiveElementReady } from '../layers/objectivesLayer'
 import { useReplayStaticLayers } from '../layers/useReplayStaticLayers'
-import { CANVAS_HEIGHT_CEILING, useReplayView } from './useReplayView'
+import { MINIMAP_DRAW_PX, useReplayView } from './useReplayView'
 
 const paintObjectives = vi.hoisted(() => vi.fn())
 vi.mock('../layers/objectivesLayer', () => ({ drawObjectivesLayer: paintObjectives }))
@@ -93,14 +93,14 @@ describe('mini-carte : cuisson des calques statiques pendant le suivi', () => {
     const cuit = h.result.current.layers.objectivesRef.current as HTMLCanvasElement
     expect([cuit.width, cuit.height]).toEqual([Math.round(side * DPR), Math.round(side * DPR)])
     // Avant : 720 x 720 x densité.
-    expect(cuit.width).toBeLessThan(CANVAS_HEIGHT_CEILING * DPR)
+    expect(cuit.width).toBeLessThan(MINIMAP_DRAW_PX * DPR)
   })
 
   it('une mini-carte qui change de côté (fenêtre redimensionnée) recuit à la nouvelle densité', () => {
     const h = renderHook((p: { x: number; side: number | null }) => useChain(p), { initialProps: { x: 100, side: 160 } })
     const avant = h.result.current.canvasView
     h.rerender({ x: 100, side: 306 })
-    expect(h.result.current.canvasView.pixelScale).toBeCloseTo(306 / CANVAS_HEIGHT_CEILING, 9)
+    expect(h.result.current.canvasView.pixelScale).toBeCloseTo(306 / MINIMAP_DRAW_PX, 9)
     expect(cookIsReusable(avant, h.result.current.canvasView)).toBe(false)
     expect(paintObjectives).toHaveBeenCalledTimes(2)
   })

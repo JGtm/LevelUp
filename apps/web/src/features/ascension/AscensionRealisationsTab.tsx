@@ -121,7 +121,7 @@ function MomentsSection({ completed, locale, selectedId }: MomentsSectionProps) 
           {t.realisationsEmpty}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-3">
           {completed.map((c) => {
             const isSelected = !!selectedId && c.id === selectedId
             return (

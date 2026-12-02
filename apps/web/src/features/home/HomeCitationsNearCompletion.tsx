@@ -122,7 +122,7 @@ function NearCompletionSection({
       </header>
       {near.length > 0 ? (
         // Une seule ligne sur grand écran (jusqu'à 5 tuiles, cf. NEAR_COMPLETION_DEFAULT_LIMIT).
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-2 @grille-sm/page:grid-cols-2 @grille-md/page:grid-cols-3 @grille-lg/page:grid-cols-5">
           {near.map((n) => (
             <NearCompletionTile key={n.item.key} entry={n} locale={locale} t={t} onClick={onSeeAll} />
           ))}

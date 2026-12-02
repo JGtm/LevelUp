@@ -85,7 +85,7 @@ export function TitleDetailCard({ slug }: { slug: string }) {
         {!data.has_mappings ? (
           <p className="mt-4 text-sm text-muted-foreground">{tA('admin.titles.no_mappings')}</p>
         ) : (
-          <div className="mt-4 grid gap-6 md:grid-cols-2">
+          <div className="mt-4 grid gap-6 @grille-md/page:grid-cols-2">
             <KeyStatusList
               title={tA('admin.titles.declared_capabilities')}
               entries={data.declared_capabilities ?? {}}
@@ -168,7 +168,7 @@ export function TitleDiagnosticCard({ slug }: { slug: string }) {
           )}
         </div>
 
-        <div className="mt-4 grid gap-6 md:grid-cols-2">
+        <div className="mt-4 grid gap-6 @grille-md/page:grid-cols-2">
           <div>
             <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {tA('admin.titles.diag_config')}

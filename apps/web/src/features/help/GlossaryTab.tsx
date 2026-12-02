@@ -213,7 +213,7 @@ function GlossarySectionBlock({ id, section, entries, setRef, queryTokens }: Glo
       <h2 className="mb-4 text-base font-semibold text-foreground/70 uppercase tracking-wider">
         {section.title}
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @grille-sm/page:grid-cols-2">
         {entries.map((entry) => (
           <GlossaryCard key={entry.term} entry={entry} queryTokens={queryTokens} />
         ))}

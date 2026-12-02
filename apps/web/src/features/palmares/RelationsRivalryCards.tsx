@@ -131,7 +131,7 @@ export function RelationsRivalryCards({
     return <p className="text-sm text-muted-foreground">{t.rivalriesEmpty}</p>
   }
   return (
-    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-3 @grille-md/page:grid-cols-2 @grille-xl/page:grid-cols-3">
       {rivalries.map((r) => (
         <RivalryCard key={r.xuid} rivalry={r} t={t} locale={locale} onMatchClick={onMatchClick} />
       ))}

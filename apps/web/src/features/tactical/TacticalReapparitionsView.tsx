@@ -91,7 +91,7 @@ export function TacticalReapparitionsView({
       t={t}
       cadre={cadre}
       occupe={etat === 'attente' || etat === 'relecture'}
-      classeColonne="min-h-0 lg:self-stretch lg:[contain:size]"
+      classeColonne="min-h-0 @grille-lg/page:self-stretch @grille-lg/page:[contain:size]"
       estompe=""
       plan={
         <TacticalReapparitionsPlan

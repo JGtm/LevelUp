@@ -102,7 +102,7 @@ export function SquadEmprisePage() {
       {show.bilan && fil ? (
         <section className="space-y-2" data-testid="emprise-section-bilan">
           <SectionTitle>{et.sections.bilan}</SectionTitle>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 @grille-lg/page:grid-cols-2">
             <ResourceControlCard rows={controlRows} t={et} />
             <ResourceFilCard fil={fil} dominanceLabels={dominance} outcomeLabels={outcomes} locale={locale} t={et} />
           </div>

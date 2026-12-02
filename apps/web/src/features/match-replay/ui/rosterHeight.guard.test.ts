@@ -36,19 +36,19 @@ describe('garde-rail : la hauteur des fiches ne dépend plus de celle de la cart
   const sources = [standard, src]
 
   it('aucun plafond exprimé en pourcentage de la rangée sur le bloc des fiches', () => {
-    // `xl:max-h-[NN%]` est la forme exacte qui a causé la régression : un pourcentage qui se
+    // `@grille-xl/page:max-h-[NN%]` est la forme exacte qui a causé la régression : un pourcentage qui se
     // résout contre la colonne carte, donc contre une hauteur désormais élastique.
-    for (const source of sources) expect(source).not.toMatch(/xl:max-h-\[\d+%\]/)
+    for (const source of sources) expect(source).not.toMatch(/@grille-xl\/page:max-h-\[\d+%\]/)
   })
 
   it('le plafond borne bien les DEUX cotés : la taille des fiches et la place laissée au fil', () => {
     // Sans le second terme, une colonne courte donnerait tout aux fiches et rien au fil ;
     // sans le premier, un BTB à 24 fiches remplirait toute la colonne.
-    expect(src).toContain('xl:max-h-[30rem]')
+    expect(src).toContain('@grille-xl/page:max-h-[30rem]')
     // Le plancher du fil vit dans la CELLULE DU FIL (`ReplayFeedOrPanel` : le panneau de joueur y prend la
     // place du fil), que le cadre monte à sa place.
     expect(src).toContain('<ReplayFeedOrPanel')
-    expect(readFileSync(resolve(__dirname, 'ReplayFeedOrPanel.tsx'), 'utf8')).toContain('xl:min-h-[12rem]')
+    expect(readFileSync(resolve(__dirname, 'ReplayFeedOrPanel.tsx'), 'utf8')).toContain('@grille-xl/page:min-h-[12rem]')
   })
 
   // LA LEÇON DU 2026-09-02, ET ELLE A COÛTÉ UNE LIVRAISON POUR RIEN. La première version de ce
@@ -69,8 +69,8 @@ describe('garde-rail : la hauteur des fiches ne dépend plus de celle de la cart
     // plancher : c'est ce couple qui répartit. Avec `shrink-0` sur les fiches, un 4v4 dans une
     // colonne de 400 px prendrait tout et le fil n'aurait rien — le plancher ne servirait
     // alors à rien, puisque rien ne pourrait lui céder la place.
-    expect(src).toMatch(/min-h-0[^"]*xl:max-h-\[30rem\]/)
-    expect(src).not.toMatch(/shrink-0[^"]*xl:max-h-\[30rem\]/)
+    expect(src).toMatch(/min-h-0[^"]*@grille-xl\/page:max-h-\[30rem\]/)
+    expect(src).not.toMatch(/shrink-0[^"]*@grille-xl\/page:max-h-\[30rem\]/)
   })
 })
 
@@ -87,11 +87,11 @@ describe('garde-rail : la colonne du Standard n a plus de plafond en rem, ses é
     expect(readFileSync(resolve(__dirname, 'ReplayFeedOrPanel.tsx'), 'utf8')).toContain('minHeight: minHeightPx')
   })
 
-  it('sous xl la colonne a une HAUTEUR fixe, pas un plafond : le fil ne fait pas grandir la page pendant la lecture', () => {
+  it('sous le seuil xl la colonne a une HAUTEUR fixe, pas un plafond : le fil ne fait pas grandir la page pendant la lecture', () => {
     // Avec `max-h-[80vh]`, la colonne posée sous la carte prenait la hauteur de son contenu : le fil grandissait
     // à chaque élimination lue, la page avec lui, jusqu'au plafond (constaté le 2026-12-02 sur l'application de bureau).
     for (const colonne of [source, readFileSync(CINEMA, 'utf8')]) {
-      expect(colonne).toMatch(/flex h-\[80vh\] flex-col[^"]*xl:absolute xl:inset-0 xl:h-auto/)
+      expect(colonne).toMatch(/flex h-\[80vh\] flex-col[^"]*@grille-xl\/page:absolute @grille-xl\/page:inset-0 @grille-xl\/page:h-auto/)
       expect(colonne).not.toContain('max-h-[80vh]')
     }
   })

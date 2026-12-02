@@ -24,7 +24,7 @@
  * lui-même, `useReplayViewport` mesure la hauteur offerte au terrain par rapport à lui. Son corps se
  * centre dans la hauteur restante sous l'en-tête (marge automatique : elle se réduit à zéro quand le
  * contenu déborde, et c'est le cadre qui défile). Le Standard reste dans le flux de
- * l'application : c'est une page bornée et centrée (`standardPage`), son en-tête et son corps dans la même boîte.
+ * l'application : c'est une page qui prend la largeur de la coquille (`standardPage`), son en-tête et son corps dans la même boîte.
  */
 import type { CSSProperties, ReactNode, Ref } from 'react'
 
@@ -50,12 +50,14 @@ export interface ReplayFrameLayoutProps {
 
 /** Les classes de chaque zone par cadre : la table est fermée, un cadre ajouté la complète à la compilation. */
 const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperties; body: string; bodyStyle?: CSSProperties }> = {
-  // Le Standard est une page bornée et centrée : la boîte de `standardPage` porte la largeur et les marges.
+  // Le Standard prend la largeur de la coquille : la boîte de `standardPage` porte la marge latérale.
   standard: { root: 'flex flex-col', body: `space-y-4 pb-3 ${STANDARD_PAGE_CLASS}`, bodyStyle: STANDARD_PAGE_STYLE },
   // Le cadre d'écran pose déjà 12 px de chaque côté et en bas (`REPLAY_FULLSCREEN_FRAME`) : le corps y ajoute sa marge
   // propre (16 px au bord de l'écran, comme l'en-tête) et le bas du cadre descend à sa cote.
+  // Le cadre couvre la fenêtre : il est son propre conteneur `page`, pour que les classes `@grille-…/page:` de ses zones
+  // lisent sa largeur et non celle de la boîte de contenu de la coquille, cachée derrière lui (barre latérale, volet épinglé).
   cinema: {
-    root: `${REPLAY_FULLSCREEN_FRAME} flex flex-col`,
+    root: `@container/page ${REPLAY_FULLSCREEN_FRAME} flex flex-col`,
     rootStyle: { paddingBottom: COTES_CORPS_CADRE.cinema.margeBassePx },
     body: 'my-auto shrink-0 space-y-2',
     bodyStyle: { paddingInline: COTES_CORPS_CADRE.cinema.margeLateralePx },
@@ -64,8 +66,8 @@ const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperti
 
 /**
  * LA GRILLE DU PLAN ET DE SA COLONNE. C'est le plan qui impose la hauteur de la rangée : la colonne est
- * `relative` et son contenu `absolute inset-0` à partir de `xl`, donc un fil de 80 éliminations ou un BTB
- * à 24 fiches ne peuvent pas l'étirer. Sous 1280 px (`xl`) le plan reprend toute la largeur et la colonne
+ * `relative` et son contenu `absolute inset-0` à partir du seuil `xl` du conteneur `page`, donc un fil de 80 éliminations ou un BTB
+ * à 24 fiches ne peuvent pas l'étirer. Sous ce seuil le plan reprend toute la largeur et la colonne
  * passe dessous.
  *
  * LA LARGEUR DE LA COLONNE SE DIT PAR CADRE. Le Standard a une colonne fixe (`COTES_COLONNE_STANDARD`),
@@ -77,21 +79,21 @@ const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperti
  * (`ReplayCanvasBlock`, barre dans le flux). Le Cinéma garde l'écart entre le plan et sa colonne,
  * chacun avec son cadre.
  */
-const GRID_CLASSES = 'grid xl:items-stretch'
+const GRID_CLASSES = 'grid @grille-xl/page:items-stretch'
 const STANDARD_COLUMN_VAR = '--replay-colonne-standard'
 
 /** `block` : l'habillage de la grille, quelle que soit la colonne ; `className` : le gabarit de colonnes quand la colonne est affichée. */
 const GRID_BY_FRAME: Record<ReplayFrame, { block: string; className: string; style?: CSSProperties }> = {
   standard: {
     block: 'overflow-hidden rounded-xl border border-border bg-card',
-    className: 'xl:grid-cols-[minmax(0,1fr)_var(--replay-colonne-standard)]',
+    className: '@grille-xl/page:grid-cols-[minmax(0,1fr)_var(--replay-colonne-standard)]',
     style: { [STANDARD_COLUMN_VAR]: `${COTES_COLONNE_STANDARD.largeurPx}px` } as CSSProperties,
   },
-  cinema: { block: 'gap-3', className: 'xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]' },
+  cinema: { block: 'gap-3', className: '@grille-xl/page:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]' },
 }
 
 /** Le gabarit à une seule colonne : le plan prend la largeur que la colonne cachée ne réclame plus. */
-const GRID_SANS_COLONNE = 'xl:grid-cols-[minmax(0,1fr)]'
+const GRID_SANS_COLONNE = '@grille-xl/page:grid-cols-[minmax(0,1fr)]'
 
 export function ReplayFrameLayout({ frame, tete, avis, rangee, scene, colonne, colonneCachee = false, bodyRef }: ReplayFrameLayoutProps) {
   const classes = FRAME_CLASSES[frame]

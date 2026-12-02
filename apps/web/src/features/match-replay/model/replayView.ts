@@ -51,7 +51,7 @@ export interface CanvasView {
   orient?: ViewOrientation
   /**
    * LA DENSITÉ DE DESSIN, en part de celle de l'écran (`canvasPixelRatio`) ; absente = 1. Seule la mini-carte de la vue 3D
-   * la pose : sa toile se dessine dans un carré de repère fixe (`CANVAS_HEIGHT_CEILING`) mais s'affiche bien plus petite,
+   * la pose : sa toile se dessine dans un carré de repère fixe (`MINIMAP_DRAW_PX`) mais s'affiche bien plus petite,
    * et la dessiner à la densité entière peindrait de 4 à 20 fois plus de pixels qu'elle n'en montre. Avec cette part, la
    * toile et les calques cuits ont autant de pixels que l'écran en montre (un pixel de toile = un pixel d'écran). Le repère
    * de dessin ne change pas : seule la résolution du fond de toile change.

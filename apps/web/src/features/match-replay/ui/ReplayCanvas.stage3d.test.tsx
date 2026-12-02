@@ -14,7 +14,7 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderWithProviders } from '../../../test/render-utils'
-import { CANVAS_HEIGHT_CEILING } from '../hooks/useReplayView'
+import { MINIMAP_DRAW_PX } from '../hooks/useReplayView'
 import type { ReplayViewport } from '../hooks/useReplayViewport'
 import * as forecast from '../layers/useReplayRespawnForecast'
 import * as availability from '../settings/filmLayerAvailability'
@@ -27,7 +27,7 @@ import { canvasSlotsOf } from './frames/replayFrameSlots'
 import { ReplayCanvas } from './ReplayCanvas'
 
 const viewportCalls: { boxRef: { current: HTMLElement | null } }[] = []
-let viewport: ReplayViewport = { width: 1600, freeHeight: 720, roomHeight: 900, refitting: false }
+let viewport: ReplayViewport = { width: 1600, freeHeight: 900, refitting: false }
 let sceneOnScreen = false
 const forecastEnabled: boolean[] = []
 const forecastOffered: boolean[] = []
@@ -79,7 +79,7 @@ beforeEach(() => {
   forecastOffered.length = 0
   viewportCalls.length = 0
   forecastEnabled.length = 0
-  viewport = { width: 1600, freeHeight: 720, roomHeight: 900, refitting: false }
+  viewport = { width: 1600, freeHeight: 900, refitting: false }
   sceneOnScreen = false
 })
 
@@ -124,15 +124,14 @@ describe('ReplayCanvas : la scène 3D à l’écran', () => {
     expect(measured).not.toBe(canvas)
   })
 
-  it('la boîte est au 16:9 de la place offerte, au-delà du plafond de la 2D', () => {
+  it('la boîte est au 16:9 de la place offerte, au-delà de 720 px, sans plafond', () => {
     const { box } = mount()
     expect(box.style.width).toBe('1600px')
     expect(box.style.height).toBe('900px')
-    expect(viewport.freeHeight).toBeLessThan(900)
   })
 
   it('une fenêtre plus large mais pas plus haute ne change pas la hauteur : l’image reste au 16:9', () => {
-    viewport = { ...viewport, width: 2400, roomHeight: 800 }
+    viewport = { ...viewport, width: 2400, freeHeight: 800 }
     const { box } = mount()
     expect(box.style.height).toBe('800px')
     expect(box.style.width).toBe('1422px')
@@ -173,11 +172,11 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
   })
 
   it('se dessine dans un carré, à la résolution du côté affiché (densité de l’écran = 1 ici), pas à la forme du conteneur', () => {
-    // Le repère de dessin reste le carré de 720 px (`CANVAS_HEIGHT_CEILING`) ; seule la résolution suit l'affichage (voir
+    // Le repère de dessin reste le carré de 720 px (`MINIMAP_DRAW_PX`) ; seule la résolution suit l'affichage (voir
     // `ReplayCanvas.minimapDensity.test.tsx`).
-    expect(CANVAS_HEIGHT_CEILING).toBe(720)
+    expect(MINIMAP_DRAW_PX).toBe(720)
     for (const roomHeight of [450, 900]) {
-      viewport = { ...viewport, width: 4000, roomHeight }
+      viewport = { ...viewport, width: 4000, freeHeight: roomHeight }
       const { canvas } = mount()
       expect([canvas.width, canvas.height]).toEqual([minimapSidePx(roomHeight), minimapSidePx(roomHeight)])
       expect(canvas.style.width).toBe(`${minimapSidePx(roomHeight)}px`)
@@ -195,7 +194,7 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
 
   it('suit la hauteur de la boîte : 34 % de sa hauteur, sans plafond', () => {
     for (const [roomHeight, side] of [[450, 153], [720, 245], [900, 306], [1400, 476]] as const) {
-      viewport = { ...viewport, width: 4000, roomHeight }
+      viewport = { ...viewport, width: 4000, freeHeight: roomHeight }
       const { canvas } = mount()
       expect(canvas.style.width).toBe(`${side}px`)
       cleanup()
@@ -213,7 +212,7 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
   })
 
   it('le fil monte quand la boîte est trop basse pour qu il tienne centré au-dessus de la mini-carte', () => {
-    viewport = { ...viewport, width: 4000, roomHeight: 450 }
+    viewport = { ...viewport, width: 4000, freeHeight: 450 }
     const { view } = mountFrame('cinema')
     expect(view.container.querySelector<HTMLElement>('[data-replay-plan-feed]')?.style.top).toMatch(/^calc\(50% - \d+px\)$/)
   })

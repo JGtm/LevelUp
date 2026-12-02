@@ -1,6 +1,6 @@
 /**
  * useHauteurDuPlan — le plan suit la RÈGLE DE HAUTEUR DE LA TOILE DU REJEU (retour du 2026-10-17) : même
- * plancher (360), même plafond (720), même marge basse (16), même pas (8), et le chrome — légende, zone
+ * plancher (360), AUCUN plafond, même marge basse (16), même pas (8), et le chrome — légende, zone
  * « séquence » et barre de lecture comprises — déduit de ce que la fenêtre laisse au cadre.
  */
 import { renderHook } from '@testing-library/react'
@@ -11,10 +11,7 @@ import {
   VIEWPORT_BOTTOM_MARGIN,
   VIEWPORT_HEIGHT_STEP,
 } from '@/features/match-replay/hooks/useReplayViewport'
-import {
-  CANVAS_HEIGHT_CEILING,
-  CANVAS_HEIGHT_MIN,
-} from '@/features/match-replay/hooks/useReplayView'
+import { CANVAS_HEIGHT_MIN } from '@/features/match-replay/hooks/useReplayView'
 
 import { useHauteurDuPlan } from './useHauteurDuPlan'
 
@@ -53,8 +50,10 @@ afterEach(() => {
 })
 
 describe('useHauteurDuPlan — la règle du rejeu', () => {
-  it('sur un grand écran : le plafond du rejeu (720), pas davantage', () => {
-    expect(mesurer(2000, 200)).toBe(CANVAS_HEIGHT_CEILING)
+  it('sur un grand écran : tout ce que la fenêtre laisse, au-delà de 720 px', () => {
+    const hauteur = mesurer(2000, 200)
+    expect(hauteur).toBe(fitCanvasHeight(2000 - TOP - 200 - VIEWPORT_BOTTOM_MARGIN))
+    expect(hauteur).toBeGreaterThan(720)
   })
 
   it('sur un écran très court : le plancher du rejeu (360)', () => {

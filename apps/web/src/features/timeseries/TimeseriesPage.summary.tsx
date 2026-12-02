@@ -189,7 +189,7 @@ export function TimeseriesSummaryTab({
       </div>
 
       {/* Évolution Frags / Morts (gauche) | Distribution FDA (droite) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
         <TimeseriesKdaTrend
           title={t('timeseries.summary.kd_timeline_title')}
           emptyMessage={emptyMsg}
@@ -219,7 +219,7 @@ export function TimeseriesSummaryTab({
       </div>
 
       {/* Durée de vie moyenne (gauche) | Assistances (droite) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
         <TimeseriesAvgLifeTrend
           title={fieldMappings?.fields['avg_life_seconds']?.label ?? t('timeseries.summary.avg_life_fallback')}
           emptyMessage={emptyMsg}
@@ -261,7 +261,7 @@ export function TimeseriesSummaryTab({
           « Outils de destruction » (armes du registre + détail mêlée/grenade/capacités),
           survol LIÉ. title-agnostic (Infinite sans capacités spartanes, Halo 5 avec).
           Rend null si aucun frag. */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-3">
         <FragSunburst
           distribution={data.frag_distribution}
           externalHoveredClass={hoveredClass}
@@ -269,14 +269,14 @@ export function TimeseriesSummaryTab({
           hideCenterLabel
           maxWidthPx={480}
           legendSide="left"
-          className="lg:col-span-2"
+          className="@grille-lg/page:col-span-2"
         />
         <FragWeaponBreakdown
           weapons={breakdown}
           title={detailTitle}
           hoveredClass={hoveredClass}
           onClassHover={setHoveredClass}
-          className="lg:col-span-1"
+          className="@grille-lg/page:col-span-1"
           heightScale={1.1}
         />
       </div>
@@ -287,7 +287,7 @@ export function TimeseriesSummaryTab({
       {/* Précision par arme (Halo 5 natif) | FDA : la précision native est Halo-5-only
           et exclut `expected_stats` → le chart Écart (masqué sur H5) ne s'insère pas ici. */}
       {accuracy.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
           <WeaponAccuracyChart
             weapons={accuracy}
             weaponKills={topWeaponsMapped}
@@ -299,7 +299,7 @@ export function TimeseriesSummaryTab({
         </div>
       ) : hasExpectedStats ? (
         // FDA | Écart au FDA attendu, côte à côte (D1 : l'Écart à droite du FDA).
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
           {fdaTrend}
           {fdaGapTrend}
         </div>
@@ -332,7 +332,7 @@ export function TimeseriesSummaryTab({
 
       {/* Taux de victoire (gauche) | Performance par carte (droite) —
           réutilisation des wrappers Escouade (teammates.02 + .13). */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
         <WinRateVsHistoryBulletChart
           title={t('timeseries.summary.winrate_vs_history_title')}
           emptyMessage={emptyMsg}

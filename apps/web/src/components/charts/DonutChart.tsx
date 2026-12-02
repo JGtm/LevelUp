@@ -18,7 +18,6 @@ import type { EChartsCoreOption } from 'echarts/core'
 
 import { resolveToken, type SemanticToken } from '@/lib/accessibility'
 
-import { barLabel } from './barLabel'
 import { ChartCard, type ChartSeries } from './ChartCard'
 import { CHART_BG, escapeHtml, getEChartsThemeColors, getLegendBase, getTooltipBase, seriesColor } from './_utils'
 import { tipNumber, tipNumberAuto } from './tipNumber'
@@ -58,11 +57,6 @@ export interface DonutChartProps {
    * tranche (nom + %) restent affichées via les connecteurs.
    */
   showLegend?: boolean
-  /**
-   * Mode compact (colonne divisée / drawer) : pourcentages DANS le donut, aucune étiquette
-   * externe ni connecteur (les connecteurs débordent et se font clipper en colonne étroite).
-   */
-  compact?: boolean
   /** Valeur affichée au centre du donut (gros texte) — ex "62 %". */
   centerValue?: string
   /** Libellé affiché au centre, sous la valeur (petit texte) — ex "Victoires". */
@@ -81,7 +75,6 @@ export function DonutChart({
   outerRadius,
   showPercent,
   showLegend,
-  compact,
   centerValue,
   centerLabel,
 }: DonutChartProps) {
@@ -93,7 +86,6 @@ export function DonutChart({
         outerRadius,
         showPercent,
         showLegend,
-        compact,
         centerValue,
         centerLabel,
       }),
@@ -103,7 +95,6 @@ export function DonutChart({
       outerRadius,
       showPercent,
       showLegend,
-      compact,
       centerValue,
       centerLabel,
     ],
@@ -128,7 +119,6 @@ interface BuildOpts {
   outerRadius?: string
   showPercent?: boolean
   showLegend?: boolean
-  compact?: boolean
   centerValue?: string
   centerLabel?: string
 }
@@ -147,7 +137,6 @@ export function buildDonutOption(
     outerRadius = '75%',
     showPercent = true,
     showLegend = true,
-    compact = false,
     centerValue,
     centerLabel,
   } = opts
@@ -168,8 +157,6 @@ export function buildDonutOption(
       name: p.name,
       value: p.value,
       itemStyle: { color },
-      // Compact : le % est DANS la tranche, à l'encre qui contraste avec elle.
-      ...(compact ? { label: barLabel({ fontSize: 11, formatter: slicePercent }) } : {}),
     }
   })
 
@@ -236,18 +223,13 @@ export function buildDonutOption(
         type: 'pie',
         radius: [innerRadius, outerRadius],
         avoidLabelOverlap: true,
-        // Compact : % DANS le donut, pas d'étiquette externe ni de connecteur (sinon ils
-        // débordent et se font clipper en colonne étroite). Sinon : étiquette externe.
-        label: compact
-          ? // barLabel-allow: la couleur vient de chaque tranche (data[].label = barLabel).
-            { show: true, position: 'inside', fontSize: 11, formatter: slicePercent }
-          : {
-              show: showPercent,
-              color: tc.text,
-              fontSize: 11,
-              formatter: showPercent ? (p: SliceParam) => `${p.name ?? ''}\n${slicePercent(p)}` : '{b}',
-            },
-        labelLine: compact ? { show: false } : { length: 8, length2: 6 },
+        label: {
+          show: showPercent,
+          color: tc.text,
+          fontSize: 11,
+          formatter: showPercent ? (p: SliceParam) => `${p.name ?? ''}\n${slicePercent(p)}` : '{b}',
+        },
+        labelLine: { length: 8, length2: 6 },
         data,
       },
     ],

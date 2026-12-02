@@ -218,7 +218,6 @@ export const sessionManifest = {
   "session.detail.stat_kills_per_match": { fr: "Frags / match", en: "Frags / match" },
   "session.detail.stat_matches": { fr: "Matchs", en: "Matches" },
   "session.detail.stat_off_def": { fr: "Rendement / Résistance", en: "Yield / Resistance" },
-  "session.detail.stat_off_def_short": { fr: "Rend. / Résist.", en: "Yield / Res." },
   "session.detail.stat_perf_score": { fr: "Score perf.", en: "Perf. score" },
   "session.detail.subsection_equipment": { fr: "Équipement", en: "Equipment" },
   "session.detail.subsection_lives": { fr: "Isolement", en: "Isolation" },

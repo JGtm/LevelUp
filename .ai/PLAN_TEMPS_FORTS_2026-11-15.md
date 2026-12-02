@@ -343,7 +343,7 @@ vérifications à l'écran, R.1, R.2 et la clôture.
 
 ## 5. Lot B — temps forts dans le rejeu 3D et la page match
 
-- [ ] B.1 Maquette : liste de la page match, repères dans la barre de lecture et panneau du lecteur 3D, dans les
+- [x] B.1 (maquette v8 validée par le user le 2026-12-02, https://claude.ai/artifact/YNwTpoqS32sxfm52Y7jhCF ; décisions en fin de plan) Maquette : liste de la page match, repères dans la barre de lecture et panneau du lecteur 3D, dans les
       cadres validés du rejeu. Choix du user AVANT code (une seule page de maquettes avec C.5m et D.1).
 - [ ] B.2 Route `GET /players/{slug}/matches/{id}/highlights` (libellés résolus dans la langue de la
       requête, catalogue `i18n.Msg`), handler mince, port de `port/` ; tests `httptest`.
@@ -360,7 +360,7 @@ vérifications à l'écran, R.1, R.2 et la clôture.
 Rend un clip par la façade de la scène 3D (`exportSource()`), dans la page, et le range dans Médias (D-8, D-9).
 Les items C.1 à C.7 attendent la fermeture du lot « lecteur 3D » du plan 3D (bloc du 2026-11-29) ; C.5m ne l'attend pas.
 
-- [ ] C.0 Le user tranche D-10 (les huit points) sur `annexes_temps_forts/clips_instruction.md` et les chiffres de
+- [x] C.0 (tranché le 2026-12-02 : nombre sans plafond, joueurs = composition entière cochée, hébergé = temps forts affichés sans rendu ; « ok pour les cinq recommandations » : durée = bornes du détecteur de 8 à 20 s, arrêt 1,5 s après la mort, 20 s les mieux notées pour un moment plus long, cadence 60 i/s si C.1 rend 15 s en moins d une minute sinon 30 ; disque = total affiché, avertissement réglable à 10 Go, aucun rendu sous 2 Go libres, aucune suppression ; rendu à la demande ; la file attend la fin d une partie, un rendu en cours est abandonné et remis en tête ; la file attend toute préparation 3D, ordre rejeux, préparation 3D, clips) Le user tranche D-10 (les huit points) sur `annexes_temps_forts/clips_instruction.md` et les chiffres de
       C.1 ; la décision est recopiée dans D-10 avec sa date. Aucun item de C.2 à C.7 ne démarre avant.
 - [ ] C.1 Mesure sur le poste du user (l'agent prépare, le user lance) : un clip de 15 s en 1080p à 60 i/s rendu
       par `exportSource()` en vue subjective d'un joueur (`followedXuid`, `cameraMode`). Elle écrit dans
@@ -391,7 +391,7 @@ Les items C.1 à C.7 attendent la fermeture du lot « lecteur 3D » du plan 3D (
       ouvrir le dossier ; supprimer avec la Corbeille (règles de l'ADR 0046) ; jamais supprimé automatiquement.
       L'écriture suit les règles anti-ART (écrivain unique, `SharedSocialPersister` et `CHECKPOINT` si le média vit
       dans `shared_social`, ce que C.4 revérifie dans le code avant d'écrire).
-- [ ] C.5m Maquette (dans la page de maquettes de T1) : section « Clips » de la page Médias, bouton « Créer le
+- [x] C.5m (même maquette v8 : clips dans la Galerie, filtre de type, groupes par match, colonne d état) Maquette (dans la page de maquettes de T1) : section « Clips » de la page Médias, bouton « Créer le
       clip », état de la file, réglage des joueurs sélectionnés, états vides. Choix du user AVANT C.5.
 - [ ] C.5 Web : section « Clips » de Médias, « Créer le clip » (depuis la liste du lot B), réglage des joueurs
       sélectionnés, état de la file ; textes dans chaque langue de `config/locales.toml` ; clés de requête dans
@@ -409,7 +409,7 @@ Les items C.1 à C.7 attendent la fermeture du lot « lecteur 3D » du plan 3D (
 
 ## 7. Lot D — page « Temps forts » sur plusieurs matchs
 
-- [ ] D.1 Maquette (joueur, session, escouade ; règle des nouveaux indicateurs multi-matchs du user :
+- [x] D.1 (remplacée le 2026-12-02 par l onglet « Temps forts » de Médias, barre de l Escouade, tableau d Explorer allégé ; maquette v8) Maquette (joueur, session, escouade ; règle des nouveaux indicateurs multi-matchs du user :
       sessions, séries temporelles, escouade ; périmètre de joueurs : les joueurs sélectionnés, D-8). Choix du user
       AVANT code (même page de maquettes que B.1 et C.5m).
 - [ ] D.2 Lecture par périmètre et cache invalidé au sync (ADR 0036) ; état vide à bloc affiché.
@@ -481,3 +481,40 @@ retrouver le lot « lecteur 3D » par son contenu.
    sont le chemin critique de ce plan et ne touchent pas aux fichiers du plan 3D.
 4. **D-9, encodage** : valider que le ffmpeg livré n'encode pas le clip (le module d'export de LevelUp le fait).
    Recommandation : oui ; C.1 le confirme sur le bureau.
+
+## Décisions du user du 2026-12-02 (maquette B.1 / C.5m / D.1, v1 publiée le 2/12)
+
+Message du user du 2026-12-02 : les temps forts sans clip servent surtout à choisir les clips à générer ; ligne
+directrice « rendre l'expérience cohérente et harmonieuse » (reprendre les normes et composants de l'application).
+- **Deux endroits** : page Médias, onglet « Clips » (entrée principale, tri par session, sélection multiple) et page du
+  match (section « Temps forts » repliée dans l'onglet Général). D.1 (page multi-matchs à part) est remplacée par ce tri.
+- Libellé du bouton : « Générer les clips ».
+- Toujours un lien vers le suivi et la gestion de la file (tâches de fond existantes).
+- Onglets, tableau et filtres REPRIS de l'existant : tableau des temps forts inspiré de celui d'Explorer (colonnes
+  allégées) ; filtre de session = un menu L2 existant (Escouade, Sessions, Tendances ou Explorer), rien de neuf.
+- Liste et lecteur des clips = ceux de Médias ; un symbole sur la vignette marque un clip généré depuis le rejeu 3D.
+- Repères des temps forts dans la barre de lecture du rejeu : validés.
+- Restent ouverts : visibilité hors bureau (D-4/D-8), joueurs cochés par défaut en escouade (D-8), plafond de clips
+  par match (D-10).- **Tranchés le 2026-12-02 (message du user)** : hors application de bureau, les temps forts S'AFFICHENT (sans
+  génération de clips ; amende D-4 et D-8) ; en escouade, TOUS les joueurs cochés par défaut (amende D-8) ; AUCUN
+  plafond de clips par match (amende D-10).- **Retours du user sur la maquette v2 (2026-12-02)** : Médias porte trois onglets « Galerie », « Temps forts » et
+  « Clips » (la liste des temps forts ne doit pas pousser les clips hors de vue) ; le tableau garde en plus les
+  colonnes F/M/A, FDA, rang et score de performance d'Explorer ; lien vers la file raccourci ; filtres de l'Escouade
+  validés ; clips regroupés par match par un effet simple (pile) ; invités du site : état de la file en lecture
+  seule ; page du match : section « Temps forts » sous le bloc des médias s'il existe.- **Retours du user sur la maquette v3 (2026-12-02)** : pas d'onglet « Clips » : Médias = « Galerie » + « Temps forts »,
+  les clips générés vivent dans la Galerie (filtre et regroupement existants), pastille de la file sur l'onglet Galerie ;
+  colonne d'état du clip à symboles (mêmes symboles que les travaux du rejeu 3D) ; lien « Voir la file » ; vue invité
+  conservée (lecture seule, sans génération), pour le jour où le rejeu serait servi par le site.- **Maquette validée par étapes jusqu'à la v8 (2026-12-02)** : galerie regroupée par match sans changer la mosaïque
+  (fond teinté à 10 % et contour d'1 px à 40 % des teintes `--ac-chart-series-7/2/8/1` et `--ac-bonus`, tournantes, sans
+  pastille de libellé) ; colonne « État » avant « Joueur », symboles des travaux du rejeu 3D (pellicule verte = prêt,
+  croix grise = annulé). Référence : https://claude.ai/artifact/YNwTpoqS32sxfm52Y7jhCF- **Lancement du code, 2026-12-02 (message du user « lance le code des temps forts »)** : périmètre de la 8.3.0 =
+  lots B et D (décision du 2026-11-29 : clips du lot C dans la version suivante). Sans le lot C, aucune case à cocher,
+  aucune colonne d'état ni barre « Générer les clips » ne s'affiche (jamais d'action impossible) ; elles arrivent avec C.
+  Branche d'intégration `feat/temps-forts`, qui reprend d'abord `feat/rejeu-3d`.- **Clips dans la 8.3.0 (message du user du 2026-12-02, « on met dans la version 8.3.0 »)** : remplace la décision du
+  2026-11-29 sur le lot C. Le lot C entre dans la 8.3.0 ; la ligne précédente (« sans le lot C, aucune case à cocher… »)
+  ne vaut que tant que le lot C n'est pas livré. Points de D-10 déjà tranchés le 2026-12-02 : nombre (aucun plafond),
+  joueurs (tous les joueurs de la composition cochés en escouade), hébergé (temps forts affichés, ni rendu ni génération).- **D.3 livré le 2026-12-02 (`tf/d3`, fusionné dans `feat/temps-forts` en `fc399da1f9`)** : onglets Galerie / Temps forts
+  de Médias, barre de filtres de l'onglet Tactique (`useLocalFilterBar` + composition + sessions), tableau d'Explorer en
+  mode serveur. Choix du pilote : composition d'arrivée = celle choisie à l'Escouade (tous ses membres), sinon le joueur
+  actif seul. Découverte : le filtre de sessions ne propose que les sessions solo (le contrat attend
+  `picked_solo_session_labels`) ; une session d'escouade se cible par la composition et la période.

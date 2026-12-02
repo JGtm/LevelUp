@@ -1,7 +1,7 @@
 /**
  * SessionDetailPage — page détail d'une session avec colonne compare inline.
  *
- * Quand le compare est ouvert, la page passe en deux colonnes côte-à-côte (≥ xl)
+ * Quand le compare est ouvert, la page passe en deux colonnes côte-à-côte (boîte de contenu ≥ seuil xl)
  * dans le même conteneur de scroll (`main`), donnant un scroll synchronisé naturel.
  * La colonne compare commence sous le bandeau des filtres car elle est dans le flux DOM de l'Outlet,
  * pas en position fixed.
@@ -265,15 +265,15 @@ export function SessionDetailPage() {
     <div
       ref={rootRef}
       style={gridRowsStyle}
-      className={`xl:grid xl:transition-[grid-template-columns] xl:duration-300 xl:ease-out ${
+      className={`@grille-xl/page:grid @grille-xl/page:transition-[grid-template-columns] @grille-xl/page:duration-300 @grille-xl/page:ease-out ${
         drawerOpen
-          ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
-          : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,0fr)]'
+          ? '@grille-xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
+          : '@grille-xl/page:grid-cols-[minmax(0,1fr)_minmax(0,0fr)]'
       }`}
     >
       {/* Colonne principale.
           `[&>*]:min-w-0` + `overflow-x-clip` QUAND LE DRAWER EST OUVERT, et pas avant : la
-          colonne cesse alors d'être un bloc pour devenir une grille (`xl:grid` +
+          colonne cesse alors d'être un bloc pour devenir une grille (`@grille-xl/page:grid` +
           `grid-rows-subgrid`, lot D16). Un enfant de bloc a `min-width: 0` et rétrécit avec
           son parent ; un ÉLÉMENT DE GRILLE a `min-width: auto` et refuse de descendre sous
           la largeur intrinsèque de son contenu — un canevas ECharts, qui porte une largeur
@@ -286,7 +286,7 @@ export function SessionDetailPage() {
       <div
         className={`min-w-0 space-y-6 p-6 ${
           drawerOpen
-            ? 'overflow-x-clip [&>*]:min-w-0 xl:row-span-full xl:grid xl:grid-rows-subgrid xl:gap-6 xl:space-y-0 xl:border-r'
+            ? 'overflow-x-clip [&>*]:min-w-0 @grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid @grille-xl/page:gap-6 @grille-xl/page:space-y-0 @grille-xl/page:border-r'
             : ''
         }`}
       >
@@ -294,10 +294,10 @@ export function SessionDetailPage() {
           <>
             {/* En-tete session "L3" : sticky sous le bandeau des filtres (top = sa hauteur mesurée),
                 bleed horizontal via -mx-6 pour s'aligner sur les bords de la colonne.
-                xl:h-14 → hauteur fixe en vue côte-à-côte, identique au L3 drawer, pour
+                @grille-xl/page:h-14 → hauteur fixe en vue côte-à-côte, identique au L3 drawer, pour
                 que les deux headers (et le contenu sous eux) s'alignent pile. */}
             <div
-              className="sticky z-20 -mx-6 -mt-6 flex flex-col gap-3 border-b border-border bg-background px-6 py-3 sm:flex-row sm:items-center sm:justify-between xl:h-14 xl:overflow-x-clip"
+              className="sticky z-20 -mx-6 -mt-6 flex flex-col gap-3 border-b border-border bg-background px-6 py-3 sm:flex-row sm:items-center sm:justify-between @grille-xl/page:h-14 @grille-xl/page:overflow-x-clip"
               style={{ top: stickyTop }}
             >
               <div className="flex items-center gap-3">
@@ -311,7 +311,7 @@ export function SessionDetailPage() {
                   <ChevronIcon direction="left" />
                 </button>
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+                  <div className="flex flex-wrap items-center gap-2 @grille-xl/page:flex-nowrap">
                     <h2 className="min-w-0 truncate text-lg font-semibold text-foreground">{selectedSessionLabel}</h2>
                     <SessionParamPills entry={data.current_session} />
                   </div>
@@ -400,17 +400,17 @@ export function SessionDetailPage() {
           drawer (il se collerait a cette piste au lieu du `<main>`). `clip` clippe le meme
           debordement (pas de scrollbar horizontale pendant l'animation) SANS creer de conteneur
           de scroll, et laisse overflow-y visible pour que le sticky resolve bien sur `<main>`.
-          Sur mobile (< xl) la colonne se place sous la colonne principale. */}
+          Sous le seuil xl de la boîte de contenu, la colonne se place sous la colonne principale. */}
       <div
         className={`overflow-x-clip ${
-          drawerOpen ? 'xl:row-span-full xl:grid xl:grid-rows-subgrid' : 'hidden xl:block'
+          drawerOpen ? '@grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid' : 'hidden @grille-xl/page:block'
         }`}
         aria-hidden={!drawerOpen}
       >
         <div
-          className={`flex flex-col space-y-6 border-t p-6 transition-opacity duration-300 xl:border-l xl:border-t-0 ${
+          className={`flex flex-col space-y-6 border-t p-6 transition-opacity duration-300 @grille-xl/page:border-l @grille-xl/page:border-t-0 ${
             drawerOpen
-              ? 'opacity-100 xl:row-span-full xl:grid xl:grid-rows-subgrid xl:gap-6 xl:space-y-0'
+              ? 'opacity-100 @grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid @grille-xl/page:gap-6 @grille-xl/page:space-y-0'
               : 'opacity-0'
           }`}
         >

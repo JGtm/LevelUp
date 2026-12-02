@@ -195,7 +195,7 @@ export function TacticalAnalysisView({
       occupe={etatPlan === 'attente' || etatPlan === 'relecture'}
       // LA COLONNE PREND LA HAUTEUR DE LA CARTE DU PLAN (trois colonnes) : `contain: size` l'empêche
       // de peser sur la rangée, l'étirement lui donne la hauteur du plan, et sa liste défile.
-      classeColonne="min-h-0 lg:self-stretch lg:[contain:size]"
+      classeColonne="min-h-0 @grille-lg/page:self-stretch @grille-lg/page:[contain:size]"
       estompe={classeRelecture(etatPlan === 'relecture')}
       plan={
         <TacticalPlanCard

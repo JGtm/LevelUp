@@ -433,6 +433,10 @@ fonctionnalités de PR.4 autres que Seul / Masquer ; toute réécriture de la sc
     reconstruit à l'ouverture ;
   - hors bureau, ou si « Rejeu 3D » est inactif, rien ne change par rapport à aujourd'hui ;
   - le dessin du repère se choisit sur la maquette C.0 (lot E).
+  - **Amendé le 2026-12-01 (message du user : « Option a en effet »)** : le repère et le filtre ne valent que pour un
+    match dont le rejeu 3D est PRÊT (préparation Standard prête, fichiers présents) ; en file, en préparation, retiré
+    par le plafond ou libéré : pas de repère. Remplace la règle « carte reconnue » du 2026-11-17. Branche
+    `fix/rejeu-3d-repere-pret`.
 
 ## 1 bis. Orchestration : pistes parallèles et modèles
 
@@ -556,6 +560,11 @@ Blocages connus :
 - **D-34 — mini-carte.** Celle du contributeur (constat du 2026-11-22, D-14). L4.8 vérifie sur pièces si
   elle sait afficher la vue Plan et rester verrouillée au nord (D-7). Un écart revient au user, qui choisit :
   le demander par PR.4 ou l'accepter.
+  - **Amendé le 2026-12-01 (message du user : « ok pour les deux »)** : avec un joueur suivi, la mini-carte (la vue 2D
+    réduite) se centre sur lui et ne montre que la portée de son radar ; portée lue dans `regulation.toml`
+    `[radar_range_m]` (Arène 18 m, BTB 24 m, règle du user du 2026-09-05), variante absente = carte entière, jamais
+    un rayon deviné ; orientation = celle choisie pour la carte en 2D (ADR 0048 D-4), la carte ne tourne pas avec le
+    joueur ; sans joueur suivi : carte entière. Branche `feat/rejeu-3d-minicarte-radar`.
 
 Questions que L0 doit trancher avec le user (D-19), avec la recommandation de départ du pilote :
 1. **Pendant une partie** : la synchronisation enregistre un match alors que le joueur est souvent dans le
@@ -947,18 +956,18 @@ Pistes : T (Travaux) et P (dossier commun) partent ensemble ; P.0 est en lecture
 d'écriture de P touchent tous deux le registre de `service/replay3d` : les items P qui l'écrivent attendent la
 fusion de T dans `feat/rejeu-3d`.
 
-- [ ] T.1 (Sonnet, worktree dédié depuis `feat/rejeu-3d`) Serveur : l'état d'ensemble de la préparation détaille
+- [x] T.1 (fait le 2026-11-30, `28e81338b2` ; routes `/desktop/replay-3d/jobs/{promote,cancel,retry,clear-failures}`, hors document OpenAPI comme les autres routes de bureau ; quatrième commande `cancel` faute de joueur dans une page d administration) (Sonnet, worktree dédié depuis `feat/rejeu-3d`) Serveur : l'état d'ensemble de la préparation détaille
       la file. En cours : match (carte, mode, date du match), qualité, étape, pourcentage, début. En file, dans
       l'ordre : position, demande du joueur ou automatique, attente du film et heure de la prochaine tentative.
       Échecs récents : cause en clair, date. Derniers prêts : date et durée. L'index range début, fin et durée de
       chaque préparation (D-38). Trois commandes neuves : passer devant (une demande), tout réessayer (les échecs
       réessayables), effacer la liste des échecs. Tests de service à ports simulés et `httptest`.
-- [ ] T.2 (même agent, après T.1) Web : onglet « Travaux » de l'administration, section Rejeu 3D (D-37),
+- [x] T.2 (fait le 2026-11-30, `bcec2de915`, onglet « Tâches », route `/admin/tasks`) (même agent, après T.1) Web : onglet « Travaux » de l'administration, section Rejeu 3D (D-37),
       présente seulement sous la capacité `can_use_game_install` ; rafraîchissement toutes les 3 s tant que la
       file travaille ; chaque match ouvre son rejeu en 3D (`?view=3d`) ; liens vers l'onglet depuis le bandeau
       « position N » du rejeu et depuis Réglages, onglet Jeux. Textes fr et en, tokens de couleur, tableau par
       les composants de l'administration.
-- [ ] T.3 Revue adversariale (Sonnet, une ronde) du diff T, puis fusion dans `feat/rejeu-3d`.
+- [x] T.3 Revue adversariale (Sonnet, une ronde) du diff T, puis fusion dans `feat/rejeu-3d`. Fait le 2026-11-30 : 1 P1 (libellé de mode brut) et 6 P2 (actif sans carte en préparation automatique, place additionnant bibliothèques et cartes, compteurs tronqués, annulation tardive qui écrase un état prêt, jeton du dernier joueur au lieu de celui de l échec, attente du film périmée) tous corrigés avec test dans `e764fe8e44` et `8dbefce5ad` ; fusion `--no-ff` dans `feat/rejeu-3d` (ERREUR du pilote : ces deux commits étaient sur une tête détachée du worktree, la première fusion `fbb7187262` ne les portait pas ; vu par la revue finale, rattachés et fusionnés le 2026-12-01 dans `715d086494`, trois tests adaptés au dossier d état, gates Go et 7 604 tests vitest ciblés rejoués) ; builds avec et sans étiquette, tests Go ciblés, tsc et 7 546 tests vitest ciblés rejoués par le pilote sur la branche fusionnée.
 - [ ] P.0 (Fable, lecture seule) Étape 0 du dossier commun. Inventaire de ce que contient le dossier des fichiers
       3D et de qui l'écrit (scène du fork : cartes, matchs, bibliothèques, outils ; LevelUp : index et file) ;
       atomicité d'une construction et verrou entre processus ; clé d'une carte et version de l'outil de
@@ -979,18 +988,45 @@ fusion de T dans `feat/rejeu-3d`.
       périmée), recontrôle « déjà prêt » une fois obtenu ; retraits sans attente, `ErrBuilding` ; export de
       `BuildFormat` et `VariantRevision`. Aucune politique dans le fork. Branche du fork, puis PR proposée à
       Jordan après sa publication (D-22 ; confirmé par le user le 2026-11-30 : « Ok on attend »).
-- [ ] P.2 (LevelUp, après la fusion de T) File et index dans un dossier d'état propre à chaque serveur, migration
+- [x] P.2 (fait le 2026-11-30 avec P.5, `b565304837`, un commit pour les deux (mêmes fichiers) ; dossier d état `<Data>/replay3d-state/` par `PathResolver.Replay3DStateDir()`, adoption de l ancienne file seulement sans autre hôte présent ; tests de service, build étiqueté et tests ciblés rejoués par le pilote ; avance rapide de `feat/rejeu-3d`) (LevelUp, après la fusion de T) File et index dans un dossier d'état propre à chaque serveur, migration
       à l'ouverture.
 - [x] P.3 (fait le 2026-11-30 : `3cba4c5c54` montée du fork à `d242116b`, `daf5ec60f8` verrous sous `<dossier 3D>/.verrous/` (un fichier par clé, présence par hôte) ; gates de l agent verts dont archlint ; tests ciblés, build étiqueté et `go list -deps` rejoués par le pilote ; avancée rapide de `feat/rejeu-3d` ; découverte : fichiers de verrou jamais purgés, à traiter avec P.4) (LevelUp, après P.1) Verrou de construction et verrou de présence par `platform/filelock`, branchés
       dans `scene3d` ; montée du fork.
-- [ ] P.4 (LevelUp, après P.2 et P.3) Dernière ouverture commune par carte, aucune carte ouverte depuis moins de
+- [x] P.4 (fait le 2026-11-30, `5a28ea8a2b` : `<dossier 3D>/levelup-opened/` daté par les deux serveurs, `ProtectedWindow` de 15 min, refus de la scène comptés et carte suivante, purge des `.verrous/build-*.lock` orphelins (garantie sous Windows seulement, documentée) ; tests étiquetés et build rejoués par le pilote ; avance rapide de `feat/rejeu-3d` ; à décrire dans P.7 ; fichiers d ouverture d une carte retirée par l autre serveur non rattrapés, 0 octet) (LevelUp, après P.2 et P.3) Dernière ouverture commune par carte, aucune carte ouverte depuis moins de
       15 minutes retirée, retraits sous verrou ; plafond selon la décision du user.
-- [ ] P.5 (LevelUp, après P.1) Garde de version par tampon de format à la racine ; conduite selon la décision du
+- [x] P.5 (fait avec P.2, `b565304837` : tampon `<dossier 3D>/levelup-format.json`, jamais descendu, repli sur le dossier par défaut et message `replay3d.format_fallback` dans l onglet Jeux) (LevelUp, après P.1) Garde de version par tampon de format à la racine ; conduite selon la décision du
       user ; message dans l'onglet Jeux.
-- [ ] P.6 (LevelUp, après P.2 et P.3) Commande `levelup replay3d move` (scène fermée, copie vérifiée, réglage
+- [x] P.6 (fait le 2026-11-30 et le 2026-12-01, `6b976db72a` et `478557b872`, paquet `internal/replay3dmove`, garde-rail `archlint/no_auto_replay3d_move_test.go`, doc `COMMANDS` EN et FR ; décision du pilote : `--adopt` ne contrôle la présence que sur l origine ; anciens fichiers de file et d index non copiés, signalés, jamais supprimés ; tests étiquetés et builds rejoués par le pilote sur la branche fusionnée, fusion `--no-ff` `6dfe83f5e0`) (LevelUp, après P.2 et P.3) Commande `levelup replay3d move` (scène fermée, copie vérifiée, réglage
       posé à la fin, `--adopt`, reprise).
-- [ ] P.7 (après tout) ADR et `COMMANDS` fr et en ; revue finale Fable ; déplacement du dossier du bureau vers
-      `D:\LevelUp\replay3d` et adoption côté développement (gestes annoncés au user).
+- [x] P.7 (clos le 2026-12-01) ADR 0051 amendé et `COMMANDS` fr et en complétés `3f0715559d` ; archlint vert sur la branche fusionnée ; revue finale Fable `annexes_rejeu_3d/revue_dossier_commun.md` : 2 P1 (corrections de revue hors branche, garde de format non relue en cours de route) et 5 P2 ; le premier P1 réglé par le pilote, le second et les P2 3, 4 et 7 corrigés avec test (`51f3f8e988` à `8917599453`, tête du worktree vérifiée égale à la branche, gates ciblés rejoués par le pilote, avance rapide de `feat/rejeu-3d`), P2 5 et 6 au backlog. Gestes faits le 2026-12-01 avec l accord du user (message « Oui ok » puis « est ce que t es en capacité de le faire ? ») : sauvegarde des données du bureau (`titles`, `auth`, `global`, réglages) sous `D:\LevelUp\sauvegardes\avant_test3_2026-12-01`, comptes et tailles vérifiés ; installeur de test n°3 posé en silencieux, binaire installé vérifié (dossier d état et fork `d242116b`) ; `replay3d move --to D:\LevelUp\replay3d` (données du bureau) : 65 953 fichiers, 2,1 Gio, 8 min 46, cible = origine au fichier et à l octet près ; file et index du bureau rangés à la main dans `replay3d-state/` (voir Découvertes), origine retirée ; `--adopt` pour les données de `make desktop-dev`, fichier de réglages réduit à la seule section `replay_3d` (voir Découvertes). Reste la vérification à l écran (ligne rejeu3d-12).
+
+## 7 septies. Amendé le 2026-12-01 au soir — contrat scène ↔ LevelUp (fin des raccords écrits à la main)
+
+Décision du user (2026-12-01, « Oui au deux » : changement de fond à la place des rustines, et le proposer à Jordan).
+Constat : deux pannes de suite sur l'installeur de test (n°3 : `fullRate` brut, plantage `aimAt` ; n°4 :
+`inks.body.overshield` absent, blocage « Loading models and armor » à 47 %, exception lue dans la console de la
+fenêtre par le port de débogage WebView2). Cause commune : LevelUp tient une COPIE de la frontière de la scène
+(`sceneDocumentOf`, `sceneBoundary.ts`, `sceneFullRate.ts`) et une description du paquet ÉCRITE À LA MAIN
+(`scene3d/sceneModule.d.ts`) que le compilateur croit ; aucun test n'ouvre un rejeu en 3D.
+
+- **D-40 — la scène prépare son document.** L'hôte passe le document BRUT servi par `.../replay/3d/document` ; la
+  scène le passe par SA frontière (une seule lectrice, celle qui suit le décodeur). La copie de LevelUp est supprimée.
+- **D-41 — le paquet publie ses types.** Le paquet de la scène livre une déclaration générée et autonome
+  (`types` du `package.json`) ; `sceneModule.d.ts` est supprimé ; un écart devient une erreur de compilation.
+- **D-42 — un essai qui ouvre un rejeu en 3D.** Un script lance l'application (port de débogage WebView2), ouvre un
+  match en 3D, exige `data-it3d-scene-load = ready` sans exception ni `console.error` de la scène, et ferme
+  proprement. Joué par le pilote avant de remettre un installeur au user.
+
+Items :
+- [x] C.1 (fait le 2026-12-01, `21d47035` `eceac67e` `45ca8828` sur `feat/scene-contrat-hote` du fork ; tgz local `0.0.0-integration.45ca8828` vérifié : `scene3d.d.ts` autonome, `types` posé, `host.document` brut ; 3 échecs de tests du fork préexistants sur `integration/levelup` : son x2, export x1) (fork, branche depuis `feat/scene-fr`) : D-40 et D-41 dans la scène ; tests du fork ; paquet construit en
+      local (tgz). Sonnet.
+- [x] C.2 (fait le 2026-12-01, `57ed99b383` : déclaration à la main et copie de la frontière supprimées, 8 écarts révélés par le compilateur corrigés, garde `sceneContract.guard` ; `28e884349b` : lectures de la scène exemptées du limiteur de débit (429 en rafale constatés par l essai) ; `38d95fa762` : montée au fork `45ca8828` ; revue adversariale : 0 défaut recevable, 1 P2 de test au backlog ; fusionné dans `feat/rejeu-3d` `70c82c7f90`) (LevelUp, après C.1) : dépendance sur le tgz local pour l'essai, suppression de la copie et de la
+      déclaration à la main, corrections que le compilateur exige. Sonnet.
+- [x] C.3 (fait le 2026-12-01, `e9ad094aed` + `763f726edd` sur `feat/essai-3d-fenetre` ; joué par le pilote sur l installeur n°4 : ÉCHEC attendu détecté, exception `overshield` et blocage `loading:assets`, arrêt propre vérifié) (LevelUp) : script d essai D-42 sous `apps/desktop/scripts/`, documenté dans `docs/COMMANDS.md` (en et fr).
+      Sonnet.
+- [x] C.4 (fait le 2026-12-02 : essai D-42 réussi sur l installation patchée puis sur l installeur n°5 installé, captures regardées par le pilote ; paquet publié `scene-45ca8828` sur `JGtm/installation-08`, branche `integration/levelup` poussée ; installeur n°5 dans Téléchargements, `5E99B535AA60BE91…`) (pilote) : essai D-42 sur l'application installée avec le paquet C.1, puis publication du paquet sur le fork
+      (comme `scene-d242116b`), montée dans LevelUp, installeur n°5. Revue adversariale du diff C.1-C.3 avant.
+- [x] C.5 (ouverte en brouillon le 2026-12-02 sur go du user : `llampwall/installation-08#10`, tête `fa4d5b77` de `integration/levelup`, empilée sur #2 à #9 ; build, tests `theater`, `internal/server`, `mapexport`, vitest `src/embed` et `src/lib` (93) verts, `tsc` de l embarqué propre ; diff relu sans donnée personnelle) : proposer D-40 et D-41 à Jordan avec la PR du point d'accroche.
 
 ## 8. Découvertes
 
@@ -1027,6 +1063,24 @@ fusion de T dans `feat/rejeu-3d`.
   par l'autre processus (`internal/server/serve_startup.go:198-212`) ; la reconstruction suivante rattrape. P2,
   au backlog à la clôture. Deux autres constats de la même revue corrigés dans P.1 (réalignement des
   bibliothèques hors clé, `RemoveMatch` sans la clé `recode:<match>`).
+- (2026-11-30, P.2) Anciens `levelup-queue.json` et `levelup-index.json` laissés à la racine du dossier 3D quand un
+  second serveur ouvre pendant que le premier tient le dossier : jamais purgés. À traiter par P.6 (déplacement) ou au
+  backlog. Tampon de format sans numéro de schéma propre : noté.
+- (2026-12-01, geste P.7) `replay3d move --to` laisse la file et l index à l origine sans les ranger dans le dossier
+  d état quand celui-ci est vide (cas d un serveur qui n a jamais démarré avec le dossier d état) : la file du
+  bureau (deux demandes) aurait été perdue. Rangée à la main. Correctif au backlog : le déplacement adopte file et
+  index dans le dossier d état vide, comme le démarrage.
+- (2026-12-01, geste P.7) Une commande en ligne (`replay3d move`, `film archive-move`) qui enregistre un réglage dans
+  un dossier de données sans `app_settings.json` écrit TOUTES les clés, dont `lang` : la langue n est plus celle du
+  système. Fichier réduit à la main côté développement. Backlog : n écrire que la clé changée quand le fichier
+  n existe pas.
+- (2026-12-01, écran du user, installeur n°3) « The 3D map could not be loaded » : `sceneDocumentOf` passait `tracks[].fullRate`
+  (colonnes différentielles) brut à la scène, qui l attend relu par sa frontière ; vie sans visée = plantage, autres vies
+  = positions fausses. Trois écarts du même ordre (hauteur et accroche des projectiles, détonation d un lancer).
+  Corrigé `e8ea7e9d49` (`fix/rejeu-3d-plein-debit`, avance rapide de `feat/rejeu-3d`), tests scene3d rejoués par le
+  pilote (85 verts).
+- (2026-12-01, essai D-42 sur la scène 45ca8828) À reprendre au backlog : (1) le contrôle de zoom de la 2D (« 1x », flèches) reste posé sur la vue 3D en bas à droite et recouvre le compteur de munitions ; (2) polices et couleurs du HUD de la scène absentes (`static/weapons-assets/halo_infinite/hud/*`, 404) ; (3) P2 de la revue : aucun test ne garantit qu un coup de rafale n a pas d `index` (`shotFx.test.ts`) ; (4) trois tests du fork en échec avant le lot (son x2, export x1).
+- (2026-12-02, écran du user, installeur n°5) Armures et armes grises : le résumé `match.json` d un match enregistré par l hôte n avait ni joueurs ni durée (`Register` du fork), donc `/spartans` vide. Corrigé dans le fork `fa4d5b77` (roster tiré de `stats.json` par la même règle que l import autonome, anciens résumés complétés à la lecture sans réécriture), publié `scene-fa4d5b77`, monté dans LevelUp `effec39c3d`. L essai D-42 contrôle désormais le roster (`1d5e7ad9ad`). Backlog : identifiant de bot tronqué `bid(7.0` (`fetch_facts.go` du fork) ; durée = `MatchInfo.Duration` de l API, pas celle du film.
 
 ## 9. Reprise de session
 

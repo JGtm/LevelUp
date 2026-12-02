@@ -50,7 +50,7 @@ export function AdminConvergencePage() {
             {tA('admin.convergence.backlog_desc')} (horizon : {data.horizon})
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 @grille-lg/page:grid-cols-4">
           <AdminKpi label={tA('admin.convergence.kpi_enrichment')} value={totals.enrichment} accent={totals.enrichment > 0 ? 'warning' : 'success'} delta={counterDelta(previous, 'enrichment', totals.enrichment)} />
           <AdminKpi label={tA('admin.convergence.kpi_psa')} value={totals.psa} valueSuffix={totals.psaCapped ? '+' : ''} accent={totals.psa > 0 ? 'warning' : 'success'} delta={counterDelta(previous, 'psa', totals.psa)} />
           <AdminKpi label={tA('admin.convergence.kpi_events')} value={totals.events} valueSuffix={totals.eventsCapped ? '+' : ''} accent={totals.events > 0 ? 'warning' : 'success'} delta={counterDelta(previous, 'events', totals.events)} />
@@ -137,7 +137,7 @@ function CaughtUpPanel({
   return (
     <section className="space-y-3">
       <SectionHeader title={tA('admin.convergence.caught_up_section')} />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 @grille-lg/page:grid-cols-4">
         {rows.map((r) => (
           <div key={r.label} className="rounded-md border px-3 py-2">
             <div className="text-xs text-muted-foreground">{r.label}</div>

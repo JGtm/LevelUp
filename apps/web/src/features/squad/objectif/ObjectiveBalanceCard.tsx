@@ -20,7 +20,7 @@ import { useSegmentLabelFit } from '@/components/charts/segmentLabelFit'
 import { tokenCssVar } from '@/lib/accessibility'
 
 import type { FormesText } from '../formes/i18n'
-import { buildBalanceByRole, type BalanceFamily, type BalanceLine } from './objectif.logic'
+import type { BalanceFamily, BalanceLine } from './objectif.logic'
 import { ObjectifFrame, ObjectifLegend } from './ObjectifFrame'
 import type { ObjectifText } from './objectifStrings'
 
@@ -33,45 +33,29 @@ interface Props {
   familyLabel: (family: string) => string
   columns: FormesText['columns']
   t: ObjectifText
-  /**
-   * Vue compacte du tiroir de comparaison de Sessions (maquette `makeBalance` avec `cp`) : une barre
-   * par RÔLE (somme de ses actions, `buildBalanceByRole`) puis les colonnes facultatives, la part
-   * entière seule dans les segments ; les comptes restent dans l'infobulle.
-   */
-  compact?: boolean
   /** Escouade › Emprise : les cadres de famille à même la section (titre et aide sur son intertitre). */
   bare?: boolean
 }
 
 const fitKey = (family: string, key: string, side: 'us' | 'them') => `${family}|${key}|${side}`
 
-/** Les lignes d'une famille en vue compacte, à la forme des lignes d'action (nom = rôle ou colonne). */
-function compactFamilies(families: BalanceFamily[]): BalanceFamily[] {
-  return buildBalanceByRole(families).map((f) => ({
-    family: f.family,
-    matches: f.matches,
-    roles: [{ role: 'take' as const, lines: f.lines.map((l) => ({ key: l.key, duration: l.duration, optional: l.role == null, us: l.us, them: l.them, share: l.share })) }],
-  }))
-}
-
-/** Ce que chaque camp écrit sur une ligne : « compte · part » (nous) et son compte (adversaire), la part seule en compact. */
-function lineTexts(line: BalanceLine, t: ObjectifText, pctOnly: boolean): { us: string; them: string } {
+/** Ce que chaque camp écrit sur une ligne : « compte · part » (nous) et son compte (adversaire). */
+function lineTexts(line: BalanceLine, t: ObjectifText): { us: string; them: string } {
   const fmt = (v: number) => (line.duration ? t.durationFmt(v) : String(Math.round(v * 10) / 10))
   const sharePct = line.share * 100
   return {
-    us: pctOnly ? t.pctFmt(sharePct) : `${fmt(line.us)} · ${t.pctFmt(sharePct)}`,
-    them: pctOnly ? t.pctFmt(100 - sharePct) : fmt(line.them),
+    us: `${fmt(line.us)} · ${t.pctFmt(sharePct)}`,
+    them: fmt(line.them),
   }
 }
 
-export function ObjectiveBalanceCard({ families: actions, familyLabel, columns, t, compact = false, bare = false }: Props) {
-  const families = useMemo(() => (compact ? compactFamilies(actions) : actions), [actions, compact])
+export function ObjectiveBalanceCard({ families, familyLabel, columns, t, bare = false }: Props) {
   const bodyRef = useRef<HTMLDivElement | null>(null)
   const hidden = useSegmentLabelFit(bodyRef, families)
   // La place des valeurs qui débordent, réservée de chaque côté d'après les textes possibles.
-  const allTexts = useMemo(() => families.flatMap((f) => f.roles.flatMap((r) => r.lines.map((l) => lineTexts(l, t, compact)))), [families, t, compact])
+  const allTexts = useMemo(() => families.flatMap((f) => f.roles.flatMap((r) => r.lines.map((l) => lineTexts(l, t)))), [families, t])
   const inset = { left: sideSlotPx(allTexts.map((x) => x.us)), right: sideSlotPx(allTexts.map((x) => x.them)) }
-  const lineLabel = (key: string) => (compact && key in t.roles ? t.roles[key as keyof typeof t.roles] : (columns[key] ?? key))
+  const lineLabel = (key: string) => columns[key] ?? key
   const legend = useMemo(
     () => (
       <ObjectifLegend
@@ -97,7 +81,7 @@ export function ObjectiveBalanceCard({ families: actions, familyLabel, columns, 
             <div className="flex flex-col gap-[5px] px-3 pb-2.5 pt-2">
               {f.roles.map((r) => (
                 <div key={r.role} className="flex flex-col gap-[5px]">
-                  {!compact && <div className="mt-[3px] text-[10.5px] uppercase tracking-[.04em] text-muted-foreground">{t.roles[r.role]}</div>}
+                  <div className="mt-[3px] text-[10.5px] uppercase tracking-[.04em] text-muted-foreground">{t.roles[r.role]}</div>
                   {r.lines.map((l) => (
                     <BalanceBar
                       key={l.key}
@@ -106,7 +90,6 @@ export function ObjectiveBalanceCard({ families: actions, familyLabel, columns, 
                       label={lineLabel(l.key)}
                       hidden={hidden}
                       t={t}
-                      pctOnly={compact}
                       inset={inset}
                     />
                   ))}
@@ -126,7 +109,6 @@ function BalanceBar({
   label,
   hidden,
   t,
-  pctOnly,
   inset,
 }: {
   family: string
@@ -134,13 +116,11 @@ function BalanceBar({
   label: string
   hidden: ReadonlySet<string>
   t: ObjectifText
-  /** Vue compacte : la part entière seule dans chaque segment. */
-  pctOnly: boolean
   inset: { left: number; right: number }
 }) {
   const fmt = (v: number) => (line.duration ? t.durationFmt(v) : String(Math.round(v * 10) / 10))
   const sharePct = line.share * 100
-  const { us: usText, them: themText } = lineTexts(line, t, pctOnly)
+  const { us: usText, them: themText } = lineTexts(line, t)
   // Un segment vide n'a pas de place, comme celui où la valeur ne tient pas : sa valeur s'écrit à côté de la barre.
   const usHidden = line.us <= 0 || hidden.has(fitKey(family, line.key, 'us'))
   const themHidden = line.them <= 0 || hidden.has(fitKey(family, line.key, 'them'))

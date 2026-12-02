@@ -124,7 +124,7 @@ export function TimeseriesProgressionTab({
           pistes — le tiers de la hauteur de « Stats par minute » —, et la rangée se lisait
           bancale. `items-stretch` + la hauteur de la carte voisine : les pistes se
           répartissent dans la hauteur donnée, et la légende se pose au ras du bas. */}
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-stretch gap-4 @grille-lg/page:grid-cols-2">
         <FirstBloodLanes
           data={firstBlood}
           maxSec={firstBloodMaxSec(firstBlood)}
@@ -172,7 +172,7 @@ export function TimeseriesProgressionTab({
       />
 
       {/* timeseries.12 (gauche) | timeseries.16 (droite) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
         <TimeseriesPerformanceTrend
           title={t('timeseries.summary.perf_label')}
           emptyMessage={emptyMsg}
@@ -198,7 +198,7 @@ export function TimeseriesProgressionTab({
           largeur si l'autre est masqué (titre sans rang / sans capability XP).
           La « Répartition des frags » vit désormais sur l'onglet Résumé (sunburst
           v2 unifié, D7) : plus de donut kill-type ici. */}
-      <div className={hasSkillRating && hasCareerXP ? 'grid grid-cols-1 gap-4 lg:grid-cols-2' : ''}>
+      <div className={hasSkillRating && hasCareerXP ? 'grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2' : ''}>
         {hasSkillRating && (
           <TimeseriesSkillProgression rows={data.match_rows ?? []} locale={locale} emptyMessage={emptyMsg} />
         )}
@@ -221,7 +221,7 @@ export function TimeseriesProgressionTab({
       {/* timeseries.19 — Score & rang de match (générique : personal_score +
           placement). | Skill rank + Performance (CSR/LUSR, masqué sans rang).
           Sans rang, Score & rang passe pleine largeur (pas de colonne vide). */}
-      <div className={hasSkillRating ? 'grid grid-cols-1 gap-4 lg:grid-cols-2' : ''}>
+      <div className={hasSkillRating ? 'grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2' : ''}>
         <TimeseriesRankScore
           title={t('timeseries.progression.rank_score_title')}
           emptyMessage={emptyMsg}
@@ -284,7 +284,7 @@ export function TimeseriesProgressionTab({
             (2026-09-13) : les deux lisent la même série et se répondent — empilés, il
             fallait faire défiler pour comparer une pointe d'engagement à son effet cumulé.
             L'Écart réutilise la même query (dédup cache TanStack Query). */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
           <EngagementTimeseriesSection
             playerSlug={playerSlug}
             filters={soloFilterContext}

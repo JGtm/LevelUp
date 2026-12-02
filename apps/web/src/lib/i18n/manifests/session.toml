@@ -223,11 +223,6 @@ en = "Avg. life"
 fr = "Rendement / Résistance"
 en = "Yield / Resistance"
 
-# Variante courte affichée en mode compact (colonne divisée, drawer compare ouvert).
-[session.detail.stat_off_def_short]
-fr = "Rend. / Résist."
-en = "Yield / Res."
-
 # Compare metrics table
 [session.detail.compare_col_metric]
 fr = "Métrique"

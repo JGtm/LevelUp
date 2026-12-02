@@ -41,9 +41,9 @@ import type { ReplayFrameChrome, ReplayFrameView, ReplayFrameZoneContent } from 
 function cinemaColumn(view: ReplayFrameView, withTeams: boolean, popover: ReactNode) {
   const { doc, model, playerPanel, playFrame, nowMs, locale } = view
   return (
-    <div className="flex h-[80vh] flex-col gap-3 xl:absolute xl:inset-0 xl:h-auto">
+    <div className="flex h-[80vh] flex-col gap-3 @grille-xl/page:absolute @grille-xl/page:inset-0 @grille-xl/page:h-auto">
       {withTeams && (
-        <div className="flex max-h-[60vh] min-h-0 flex-col overflow-hidden xl:max-h-[30rem]">
+        <div className="flex max-h-[60vh] min-h-0 flex-col overflow-hidden @grille-xl/page:max-h-[30rem]">
           <ReplayRosterColumn
             doc={doc}
             players={model.players}

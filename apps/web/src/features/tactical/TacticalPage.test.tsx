@@ -255,8 +255,8 @@ describe('TacticalPage — l’écran unique', () => {
     expect(cartes.className).toContain('min-[1400px]:[contain:size]')
     expect(cartes.className).not.toMatch(/\bh-\[/)
     const zone = screen.getByTestId('tactical-zone-card').parentElement as HTMLElement
-    expect(zone.className).toContain('lg:self-stretch')
-    expect(zone.className).toContain('lg:[contain:size]')
+    expect(zone.className).toContain('@grille-lg/page:self-stretch')
+    expect(zone.className).toContain('@grille-lg/page:[contain:size]')
     expect(screen.getByTestId('tactical-cockpit').getAttribute('style')).not.toContain('--tac-cartes-h')
   })
 

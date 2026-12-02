@@ -82,7 +82,7 @@ function TitleLusrGapsCard({ slug, name, tA }: { slug: string; name: string; tA:
         ) : (
           <div className="space-y-3">
             <LusrCoverageBar data={data} />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 @grille-sm/page:grid-cols-4">
               <Stat label={tA('admin.lusr.eligible')} value={data.eligible_total} />
               <Stat label={tA('admin.lusr.rated')} value={data.rated_total} accent="success" />
               <Stat

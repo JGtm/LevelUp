@@ -17,7 +17,7 @@ export function StyleDisciplineSection({
   engagement,
 }: StyleDisciplineSectionProps) {
   return (
-    <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <section className="grid grid-cols-1 gap-3 @grille-sm/page:grid-cols-2">
       <StyleCard style={style} />
       <EngagementCard engagement={engagement} />
     </section>

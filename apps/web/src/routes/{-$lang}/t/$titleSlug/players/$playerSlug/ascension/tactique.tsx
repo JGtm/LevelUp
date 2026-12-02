@@ -34,6 +34,7 @@ export const Route = createFileRoute(
     eq: z.string().optional(),
   }),
   // Le cockpit tient dans l'écran : la coquille ne pose pas le pied de page global sous lui.
-  staticData: { piedDePage: false },
+  // Et la vue prend toute la largeur de la coquille : aucun plafond de page.
+  staticData: { piedDePage: false, gabarit: 'pleine' },
   component: TacticalTab,
 })

@@ -26,7 +26,7 @@ import { PoolSharingBanner } from './PoolSharingBanner'
 import { TopProgressBar } from './TopProgressBar'
 import { ErrorBoundary } from './ErrorBoundary'
 import { AppFooter } from './AppFooter'
-import { piedDePageAffiche } from './piedDePage'
+import { gabaritDeLaRoute, piedDePageAffiche, type Gabarit } from './piedDePage'
 import { NotificationsToastBridge } from '@/features/notifications/toastBridge'
 import { AssetDockedPanel, AssetDrawer, useDockedPanelInset } from '@/features/asset-drawer'
 import { FeedbackDrawer } from '@/features/feedback-drawer'
@@ -100,11 +100,18 @@ function ShellOverlays({ compact }: { compact: boolean }) {
   )
 }
 
-/** Contenu principal scrollable — protégé contre les crashs de composants. */
-function ShellMain({ footer }: { footer: boolean }) {
+/**
+ * Contenu principal scrollable — protégé contre les crashs de composants.
+ *
+ * Deux conteneurs de requêtes (`styles/globals.css`) : `main` est `coquille`, d'où la coquille tire
+ * la marge et le plafond du gabarit de la route (identiques au bureau et sur le site) ; la boîte de
+ * contenu est `page`, que les grilles de page lisent. Le pied de page est une seconde boîte au même
+ * gabarit, hors de `page` : sa marge se lit aussi sur `coquille`.
+ */
+function ShellMain({ footer, gabarit }: { footer: boolean; gabarit: Gabarit }) {
   return (
     <ErrorBoundary>
-      <main className="flex-1 overflow-y-auto">
+      <main className="coquille flex-1 overflow-y-auto">
         {/* Colonne pleine hauteur : le contenu prend au MINIMUM la hauteur visible
             (`flex-1`), ce qui pousse le pied de page sous la ligne de flottaison.
             Sans cela (retour utilisateur 2026-09-09), une page dont le contenu se
@@ -112,14 +119,14 @@ function ShellMain({ footer }: { footer: boolean }) {
             remontait alors en haut de l'écran, seul visible, puis se faisait
             repousser à l'arrivée des données — un saut de mise en page à chaque
             navigation. */}
-        <div className="app-shell-width mx-auto flex min-h-full w-full flex-col">
-          <div className="flex-1">
+        <div className="flex min-h-full w-full flex-col">
+          <div data-gabarit={gabarit} className="gabarit-boite gabarit-contenu flex-1">
             <Outlet />
           </div>
           {/* Pied de page — dans le flux scrollable, jamais fixé : la hauteur
               verticale est comptée pour les tableaux denses. */}
           {footer && (
-            <div className="app-shell-width mx-auto w-full">
+            <div data-gabarit={gabarit} className="gabarit-boite">
               <AppFooter />
             </div>
           )}
@@ -133,6 +140,7 @@ export function AppShell() {
   const compact = useDeploymentCapability('can_use_compact_chrome')
   // Une vue « cockpit » (onglet Tactique) tient dans l'écran : pas de pied de page sous elle.
   const avecPiedDePage = useMatches({ select: (matches) => piedDePageAffiche(matches) })
+  const gabarit = useMatches({ select: (matches) => gabaritDeLaRoute(matches) })
 
   if (compact) {
     return (
@@ -143,7 +151,7 @@ export function AppShell() {
           <div className="shrink-0">
             <SessionBanners />
           </div>
-          <ShellMain footer={false} />
+          <ShellMain footer={false} gabarit={gabarit} />
         </div>
         <AssetDockedPanel />
         <ShellOverlays compact />
@@ -159,7 +167,7 @@ export function AppShell() {
         <SessionBanners />
       </div>
       <ShellOverlays compact={false} />
-      <ShellMain footer={avecPiedDePage} />
+      <ShellMain footer={avecPiedDePage} gabarit={gabarit} />
     </div>
   )
 }

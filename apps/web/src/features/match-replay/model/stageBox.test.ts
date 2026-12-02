@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { CANVAS_HEIGHT_CEILING, CANVAS_HEIGHT_MIN } from '../hooks/useReplayView'
+import { CANVAS_HEIGHT_MIN } from '../hooks/useReplayView'
 import { fitStageBox, STAGE_ASPECT } from './stageBox'
 
 describe('fitStageBox', () => {
@@ -32,10 +32,10 @@ describe('fitStageBox', () => {
     }
   })
 
-  it('ne connaît pas le plafond de la toile 2D : au-dessus de 720 px, l image grandit', () => {
+  it('ne connaît aucun plafond : au-dessus de 720 px, l image grandit', () => {
     const box = fitStageBox(3000, 1300)
     expect(box.height).toBe(1300)
-    expect(box.height).toBeGreaterThan(CANVAS_HEIGHT_CEILING)
+    expect(box.height).toBeGreaterThan(720)
   })
 
   it('plancher : sous la hauteur minimale offerte, la boîte garde le plancher et la page défile', () => {

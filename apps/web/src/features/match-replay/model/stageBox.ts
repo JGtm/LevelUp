@@ -5,8 +5,8 @@
  * côtés au lieu d'agrandir l'image. La boîte garde donc toujours les mêmes proportions ; c'est sa taille qui suit la
  * fenêtre, et agrandir la fenêtre agrandit l'image sans changer ce que le joueur voit.
  *
- * Cette boîte n'a rien de commun avec celle de la toile 2D : ni la forme de la carte (`usefulHeight`) ni le plafond de
- * hauteur de la 2D (`CANVAS_HEIGHT_CEILING`, garde-fou mémoire des calques cuits) ne la bornent. La toile 2D réduite en
+ * Cette boîte n'a rien de commun avec celle de la toile 2D : la forme de la carte (`usefulHeight`) ne la borne pas ; elle ne
+ * prend que la largeur et la hauteur que la fenêtre laisse (`useReplayViewport`). La toile 2D réduite en
  * mini-carte garde, elle, son propre calcul de taille de dessin.
  */
 import { CANVAS_HEIGHT_MIN } from '../hooks/useReplayView'

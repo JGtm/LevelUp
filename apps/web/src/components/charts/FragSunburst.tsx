@@ -89,7 +89,7 @@ export interface FragSunburstProps {
   externalHoveredClass?: string | null
   /** Remonté au parent au survol d'un arc/légende (classe parente ou null en sortie). */
   onClassHover?: (classKey: string | null) => void
-  /** Classe(s) utilitaire(s) fusionnée(s) sur la carte racine (ex. `lg:col-span-2`). */
+  /** Classe(s) utilitaire(s) fusionnée(s) sur la carte racine (ex. `@grille-lg/page:col-span-2`). */
   className?: string
   /** Masque le libellé « Frags » au centre (opt-in Match view) → compteur seul, centré dans l'anneau. */
   hideCenterLabel?: boolean

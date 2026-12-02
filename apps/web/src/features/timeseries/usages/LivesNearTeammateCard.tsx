@@ -16,22 +16,22 @@ import { TrackAxis } from '@/features/squad/emprise/PisteCampsForm'
 import { ObjectifFrame, ObjectifLegend } from '@/features/squad/objectif/ObjectifFrame'
 
 import { LIVES_ALONE_INK, LIVES_COLUMNS, LIVES_NEAR_INK } from './livesLayout'
-import { LivesNearTeammateRow, livesInset, type LivesCompact } from './LivesNearTeammateRow'
+import { LivesNearTeammateRow, livesInset } from './LivesNearTeammateRow'
 import type { LivesModel } from './usages.logic'
 import type { UsagesCardsText } from './usagesCardsText'
 
 const TICKS = [0, 25, 50, 75, 100] as const
 
-export function LivesNearTeammateCard({ model, player, ut, compact }: { model: LivesModel; player: string; ut: UsagesCardsText; compact?: LivesCompact }) {
+export function LivesNearTeammateCard({ model, player, ut }: { model: LivesModel; player: string; ut: UsagesCardsText }) {
   const l = ut.lives
   const ref = useRef<HTMLDivElement | null>(null)
   const hidden = useSegmentLabelFit(ref, model)
   const legend = useMemo(() => <LivesLegend ut={ut} />, [ut])
-  const inset = livesInset([model], ut, compact)
+  const inset = livesInset([model], ut)
   return (
     <ObjectifFrame title={l.title} info={l.info} legend={legend} testId="usages-lives">
       <div ref={ref} className="flex flex-col gap-3.5">
-        <LivesNearTeammateRow model={model} label={player} hidden={hidden} ut={ut} compact={compact} inset={inset} />
+        <LivesNearTeammateRow model={model} label={player} hidden={hidden} ut={ut} inset={inset} />
         <LivesAxis ut={ut} inset={inset} />
       </div>
     </ObjectifFrame>

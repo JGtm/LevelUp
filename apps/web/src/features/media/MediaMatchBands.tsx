@@ -26,7 +26,7 @@ import {
 } from './matchBands.logic'
 
 /** Les colonnes de la galerie : celles de la grille sans regroupement. */
-const GRID_CLASS = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+const GRID_CLASS = 'grid grid-cols-2 @grille-sm/page:grid-cols-3 @grille-md/page:grid-cols-4 @grille-lg/page:grid-cols-5 @grille-xl/page:grid-cols-6'
 
 interface Cell {
   item: NormalizedMediaItem

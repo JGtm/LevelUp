@@ -39,9 +39,6 @@
  * - le DÉLAI (`VIEWPORT_SETTLE_MS`) : un glissement de bord de fenêtre ne cuit qu'une fois, à la
  *   fin du geste, au lieu d'une fois par image.
  *
- * Le plafond dur (`CANVAS_HEIGHT_CEILING`) est le troisième garde-fou, celui de la mémoire : il
- * borne la surface des quatre calques quelle que soit la taille de l'écran.
- *
  * # POURQUOI DEUX SOURCES D'ÉVÉNEMENTS
  *
  * Le `ResizeObserver` seul ne suffit pas. Rétrécir une fenêtre EN HAUTEUR ne change pas la
@@ -54,11 +51,7 @@ import { observeSize } from '@/lib/layout/observeSize'
 
 import { FOLD_ATTR, FOLD_MS, FOLD_OPEN_ATTR } from './useFoldPresence'
 import { useReducedMotion } from './useReducedMotion'
-import {
-  CANVAS_HEIGHT_CEILING,
-  CANVAS_HEIGHT_DEFAULT,
-  CANVAS_HEIGHT_MIN,
-} from './useReplayView'
+import { CANVAS_HEIGHT_DEFAULT, CANVAS_HEIGHT_MIN } from './useReplayView'
 
 /** Le blanc laissé sous la carte : sans lui, elle touche le bas de la fenêtre. */
 export const VIEWPORT_BOTTOM_MARGIN = 16
@@ -70,13 +63,8 @@ export const VIEWPORT_SETTLE_MS = 120
 export interface ReplayViewport {
   /** Largeur du conteneur en px CSS ; 0 tant qu'il n'est pas mesuré. */
   width: number
-  /** Hauteur que l'écran laisse au terrain, entre le plancher et le plafond dur. */
+  /** Hauteur que l'écran laisse au terrain, au moins le plancher ; aucun plafond. */
   freeHeight: number
-  /**
-   * La même place, sans le plafond dur : quantifiée et au-dessus du plancher seulement. Le plafond protège la mémoire des
-   * calques 2D cuits ; la boîte de la vue 3D (`model/stageBox`) n'en cuit aucun et grandit avec l'écran.
-   */
-  roomHeight: number
   /**
    * Vrai pendant que le terrain rejoint sa nouvelle hauteur après le repli ou le dépliage d'une zone (`FOLD_ATTR`) :
    * l'écran peut animer la hauteur de la boîte de la toile (jamais la scène : elle est dessinée une fois, à la hauteur finale).
@@ -86,23 +74,16 @@ export interface ReplayViewport {
 }
 
 /**
- * fitRoomHeight — de l'espace libre à la place offerte : quantifier, puis relever au plancher. Aucun plafond.
+ * fitCanvasHeight — de l'espace libre à la hauteur offerte : quantifier, puis relever au plancher.
  *
- * Sous le plancher on ne rétrécit plus : une carte de 200 px ne se lit pas, mieux vaut laisser la
- * page défiler — le défilement montre alors quelque chose, ce qui est son rôle.
- */
-export function fitRoomHeight(free: number): number {
-  const stepped = Math.floor(free / VIEWPORT_HEIGHT_STEP) * VIEWPORT_HEIGHT_STEP
-  return Math.max(stepped, CANVAS_HEIGHT_MIN)
-}
-
-/**
- * fitCanvasHeight — de l'espace libre à la hauteur offerte à la toile 2D : la place (`fitRoomHeight`), plafonnée.
- *
- * PURE ET EXPORTÉE, parce que c'est ICI qu'est la décision et que c'est elle qu'on teste.
+ * PURE ET EXPORTÉE, parce que c'est ICI qu'est la décision et que c'est elle qu'on teste. Sous
+ * le plancher on ne rétrécit plus : une carte de 200 px ne se lit pas, mieux vaut laisser la
+ * page défiler — le défilement montre alors quelque chose, ce qui est son rôle. Au-dessus, aucun
+ * plafond : la carte prend ce que la fenêtre laisse.
  */
 export function fitCanvasHeight(free: number): number {
-  return Math.min(fitRoomHeight(free), CANVAS_HEIGHT_CEILING)
+  const stepped = Math.floor(free / VIEWPORT_HEIGHT_STEP) * VIEWPORT_HEIGHT_STEP
+  return Math.max(stepped, CANVAS_HEIGHT_MIN)
 }
 
 /**
@@ -181,10 +162,9 @@ export function useReplayViewport(
   origin?: (el: HTMLElement) => HTMLElement | null,
 ): ReplayViewport {
   const animated = !useReducedMotion()
-  const [viewport, setViewport] = useState<Pick<ReplayViewport, 'width' | 'freeHeight' | 'roomHeight'>>({
+  const [viewport, setViewport] = useState<Pick<ReplayViewport, 'width' | 'freeHeight'>>({
     width: 0,
     freeHeight: CANVAS_HEIGHT_DEFAULT,
-    roomHeight: CANVAS_HEIGHT_DEFAULT,
   })
   const [refitting, setRefitting] = useState(false)
 
@@ -197,17 +177,15 @@ export function useReplayViewport(
       if (!el) return
       const painted = canvasRef.current?.getBoundingClientRect().height ?? 0
       const chrome = Math.max(el.offsetHeight - painted + foldChromeShift(el), 0)
-      const free = freeSpaceFor(el, chrome, origin?.(el) ?? null)
       const next = {
         width: Math.max(Math.floor(el.getBoundingClientRect().width), 0),
-        freeHeight: fitCanvasHeight(free),
-        roomHeight: fitRoomHeight(free),
+        freeHeight: fitCanvasHeight(freeSpaceFor(el, chrome, origin?.(el) ?? null)),
       }
       // ÉGALITÉ D'ABORD : la mesure qui suit un ajustement de hauteur retombe sur la même
       // valeur (le chrome, lui, n'a pas bougé). Rendre l'objet précédent arrête la chaîne
       // net — sans quoi chaque cuisson en déclencherait une autre.
       setViewport((prev) =>
-        prev.width === next.width && prev.freeHeight === next.freeHeight && prev.roomHeight === next.roomHeight ? prev : next,
+        prev.width === next.width && prev.freeHeight === next.freeHeight ? prev : next,
       )
     }
 

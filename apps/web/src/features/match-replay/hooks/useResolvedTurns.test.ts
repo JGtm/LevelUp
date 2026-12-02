@@ -160,7 +160,7 @@ describe('useResolvedTurns — gelée pendant un export', () => {
 })
 
 /**
- * LA RÈGLE DANS UNE FENÊTRE LARGE (la boîte offerte est au plus haute de 720 px, `CANVAS_HEIGHT_CEILING`) : seule une
+ * LA RÈGLE DANS UNE FENÊTRE LARGE (une boîte de 1 900 × 720 px, la fenêtre d'un écran large et peu haut) : seule une
  * carte plus haute que large d'au moins ~12 % tourne ; une carte allongée dans le sens de la fenêtre, jamais.
  */
 describe('useResolvedTurns — fenêtre large', () => {

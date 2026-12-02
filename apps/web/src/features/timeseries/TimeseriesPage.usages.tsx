@@ -117,7 +117,7 @@ export function TimeseriesUsagesTab({ data, locale, t }: TimeseriesUsagesTabProp
       )}
       {show.bilan && m.fil ? (
         <Block id="bilan" title={ut.sections.bilan}>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 @grille-lg/page:grid-cols-2">
             <ResourceControlCard rows={m.controlRows} t={et} />
             <ResourceFilCard fil={m.fil} dominanceLabels={dominance} outcomeLabels={outcomes} locale={locale} t={et} axe={u.filAxe} />
           </div>

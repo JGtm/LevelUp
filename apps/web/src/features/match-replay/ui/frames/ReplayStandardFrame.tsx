@@ -63,7 +63,7 @@ function standardColumn(view: ReplayFrameView) {
   const focus = playerPanel.focus
   return (
     <div
-      className="relative flex h-[80vh] flex-col border-t border-border xl:absolute xl:inset-0 xl:h-auto xl:border-t-0 xl:border-l"
+      className="relative flex h-[80vh] flex-col border-t border-border @grille-xl/page:absolute @grille-xl/page:inset-0 @grille-xl/page:h-auto @grille-xl/page:border-t-0 @grille-xl/page:border-l"
       style={COLUMN_STYLE}
       data-replay-column="standard"
     >

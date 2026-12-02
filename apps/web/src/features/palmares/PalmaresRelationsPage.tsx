@@ -636,7 +636,7 @@ function RelationsContent({
   }, [momentsData, nemesisRelation])
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-3" data-testid="palmares-relations-overview">
+      <div className="grid gap-4 @grille-lg/page:grid-cols-3" data-testid="palmares-relations-overview">
         <HeroRelationCard
           title={rel.hero.topAllyTitle}
           emptyLabel={rel.hero.topAllyEmpty}

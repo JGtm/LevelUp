@@ -288,7 +288,7 @@ export function ReplayCanvas({
   const { clockRef, tick: clockTick } = useReplayClock({ doc, playWindow, publish: playbackStore.publish })
 
   // CE QUE L'ÉCRAN OFFRE (useReplayViewport) ; ce que la carte en retient, c'est useReplayView.
-  const { width, freeHeight, roomHeight, refitting } = useReplayViewport(containerRef, boxRef)
+  const { width, freeHeight, refitting } = useReplayViewport(containerRef, boxRef)
   // L'OBJET DE RÉGLAGES RESTE ENTIER (2026-08-28) : le panneau de la vue en consomme la quasi-totalité ;
   // le dessin ne lit que les valeurs — d'où cette destructuration-là (cf. useReplayViewMenu).
   const settings = useReplaySettings()
@@ -377,10 +377,10 @@ export function ReplayCanvas({
   const minimap = useMinimapFraming({
     doc, active: layer3d.minimap, followedXuid: layer3d.followedXuid, players, radarRangeM, frameRef,
   })
-  // LA BOÎTE DE LA SCÈNE 3D : le 16:9 entier (`fitStageBox`, sans la forme de la carte ni le plafond de la 2D). Avec elle,
+  // LA BOÎTE DE LA SCÈNE 3D : le 16:9 entier (`fitStageBox`, sans la forme de la carte). Avec elle,
   // la règle unique (`overlaysOfView`) dit la mini-carte (carré posé dans cette boîte) et le décalage du fil des éliminations ;
   // elle retire aussi les cadres de la carte 2D (commande de zoom, probabilité de réapparition) quand la scène est à l'écran.
-  const stageBox = fitStageBox(width, roomHeight)
+  const stageBox = fitStageBox(width, freeHeight)
   const overlays = overlaysOfView(layer3d.minimap, stageBox.height)
   const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
     doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop, minimap,

@@ -19,7 +19,7 @@ import { testReplayDoc } from '../test/testDoc'
 import { turnWorld } from '../test/orientationOracle'
 import { projectTo } from '../model/replayView'
 import type { MinimapRadar } from '../model/minimapFrame'
-import { CANVAS_HEIGHT_CEILING, useReplayView } from './useReplayView'
+import { MINIMAP_DRAW_PX, useReplayView } from './useReplayView'
 
 const DOC = testReplayDoc({
   frameIntervalMs: 50,
@@ -130,8 +130,8 @@ describe('useReplayView — la taille de dessin de la mini-carte', () => {
   it('est un carré du plafond de hauteur de la 2D, quelle que soit la forme du conteneur et même sans joueur suivi', () => {
     for (const mm of [{ at: { x: 150, y: 80 }, radiusUnits: 10 }, { at: null, radiusUnits: null }]) {
       const { result } = mount(mm)
-      expect(result.current.renderWidth).toBe(CANVAS_HEIGHT_CEILING)
-      expect(result.current.renderHeight).toBe(CANVAS_HEIGHT_CEILING)
+      expect(result.current.renderWidth).toBe(MINIMAP_DRAW_PX)
+      expect(result.current.renderHeight).toBe(MINIMAP_DRAW_PX)
     }
   })
 

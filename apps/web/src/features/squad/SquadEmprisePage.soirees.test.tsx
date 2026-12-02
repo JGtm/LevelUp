@@ -95,7 +95,7 @@ describe('Soirées précédentes', () => {
     const habitude = screen.getByTestId('emprise-section-habitude')
     expect(prendre.compareDocumentPosition(habitude) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const card = screen.getByTestId('emprise-habit')
-    expect(card.parentElement?.className).toContain('lg:grid-cols-2')
+    expect(card.parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     expect(card.parentElement?.children).toHaveLength(1)
     expect(await within(card).findByTestId('echarts-mock')).toBeInTheDocument()
     const legend = within(card).getByTestId('chart-card-legend')
@@ -143,7 +143,7 @@ describe('Soirées précédentes — une rangée, deux cartes', () => {
     const evenings = screen.getByTestId('objective-evenings')
     expect(habit.parentElement).toBe(evenings.parentElement)
     expect(habit.parentElement?.children).toHaveLength(2)
-    expect(habit.parentElement?.className).toContain('lg:grid-cols-2')
+    expect(habit.parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     expect(habit.compareDocumentPosition(evenings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Une seule section « Soirées précédentes » les porte ; la section Objectif n'a plus la carte.
     const section = screen.getByTestId('emprise-section-habitude')

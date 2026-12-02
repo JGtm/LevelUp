@@ -88,16 +88,6 @@ describe('PisteCampsForm', () => {
     expect(screen.getByTestId('piste-camps-side-them-powerup').closest('[data-side]')!.getAttribute('data-side')).toBe('right')
   })
 
-  it('parts seules (vue compacte de Sessions) : la part dans le segment, à côté de la barre sinon, le compte en infobulle', () => {
-    mockWidths(300, 70)
-    render(<PisteCampsForm rows={[ROW]} pctFmt={T.pctIntFmt} axisMaxLabel={T.pctIntFmt(100)} pctOnly />)
-    const labels = document.querySelectorAll<HTMLElement>('[data-fit-label]')
-    expect(labels[0].textContent).toBe('44 %')
-    expect(labels[1].style.visibility).toBe('hidden')
-    expect(screen.queryByTestId('piste-camps-repli-power_weapon')).toBeNull()
-    expect(screen.getByTestId('piste-camps-side-them-power_weapon').textContent).toBe('56 %')
-  })
-
   it('nom précédé de la pastille de ressource (S8), sous-libellé, axe 0-100 %', () => {
     mockWidths(300, 300)
     mount()

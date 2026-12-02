@@ -317,7 +317,7 @@ function MatchViewContent({
               damagePerDeath={meRow?.damage_per_death ?? null}
             />
             <DetailSection title={t.sectionCombat}>
-              <div className="grid grid-cols-1 gap-4 sm:[grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
+              <div className="grid grid-cols-1 gap-4 @grille-sm/page:[grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
                 <MatchKdaExpectedChart
                   kpis={summary_tab.kpis}
                   expectedStats={summary_tab.expected_stats}
@@ -342,7 +342,7 @@ function MatchViewContent({
                 d'Infinite (summary_tab.citations vide pour h5). Un seul bloc
                 « commendations » par titre. */}
             <DetailSection title={t.sectionRewards}>
-              <div className="grid grid-cols-1 gap-4 sm:[grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]">
+              <div className="grid grid-cols-1 gap-4 @grille-sm/page:[grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]">
                 <MatchMedalsSection medals={summary_tab.medals ?? []} t={t} />
                 {(citations_tab?.native_commendations?.length ?? 0) > 0 ? (
                   <MatchNativeCommendationsSection

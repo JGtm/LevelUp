@@ -27,7 +27,7 @@ import type { CadreDeLaPage } from './useCadreDeLaPage'
 /** L'identifiant de la colonne d'analyse : ce que ses boutons de repli commandent (`aria-controls`). */
 const ID_COLONNE = 'tactical-colonne-analyse'
 
-const CORPS_STANDARD = 'grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_var(--tac-zone-l)]'
+const CORPS_STANDARD = 'grid min-w-0 grid-cols-1 items-start gap-3 @grille-lg/page:grid-cols-[minmax(0,1fr)_var(--tac-zone-l)]'
 const CORPS_PLEIN = 'fixed inset-0 z-40 flex min-h-0 overflow-hidden overscroll-contain bg-background p-3'
 const COLONNE_PLEIN = 'min-h-0 flex-none self-stretch [contain:size]'
 

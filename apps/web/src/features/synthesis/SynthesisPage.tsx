@@ -200,7 +200,7 @@ function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fra
         {(overview.best_kills_match != null || detailedStats != null || overview.best_kda_ref || overview.best_perf_ref || overview.best_accuracy_ref || overview.best_damage_ref || overview.best_headshots_ref || overview.best_personal_score_ref) && (
           <div className="space-y-2">
             <SectionSubtitle>{t('synthesis.section.top_stats')}</SectionSubtitle>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+            <div className="grid grid-cols-2 gap-2 @grille-sm/page:grid-cols-4 @grille-xl/page:grid-cols-8">
               {overview.best_kills_match != null && (
                 <AccentCard
                   label={`${labelOf('kills')} (max)`}

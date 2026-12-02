@@ -216,6 +216,22 @@
   --animate-session-slide-up: session-slide-up 0.18s ease-out;
 }
 
+/* Seuils de colonnes des grilles de page : une grille lit la largeur de son conteneur, pas celle de
+   la fenêtre (`@grille-xl/page:grid-cols-3`). Les quatre seuils sont la seule source des largeurs de
+   conteneur utilisées par les grilles ; le conteneur `page` est la boîte de contenu de la coquille.
+   - `sm`, `md`, `lg` : paliers progressifs d'une boîte de contenu étroite, équivalents de `sm:`, `md:`
+     et `lg:` sur un site dont la fenêtre dépasse la boîte d'environ 50 px ;
+   - `xl` : 1 080 px, sous les ~1 095 px que mesure la boîte au bureau dans une fenêtre de 1 366 px,
+     barre latérale dépliée : à partir d'une fenêtre de cette taille, une grille a toutes ses colonnes.
+   Toutes les valeurs sont en rem : Tailwind ordonne ses requêtes de conteneur par valeur numérique,
+   mélanger deux unités les classerait de travers. */
+@theme {
+  --container-grille-sm: 37.5rem;
+  --container-grille-md: 45rem;
+  --container-grille-lg: 60rem;
+  --container-grille-xl: 67.5rem;
+}
+
 /* ─── Tokens sémantiques accessibilité (palette "default" en fallback CSS) ─── */
 /* Écrasés dynamiquement par applyPalette() via JS selon la préférence.        */
 /* Ces valeurs garantissent un rendu correct même si JS est désactivé.         */
@@ -401,8 +417,30 @@
 }
 
 @layer components {
-  .app-shell-width {
-    max-width: 1320px;
+  /* Gabarits de page (largeur du contenu, identique au bureau et sur le site). Deux conteneurs
+     de requêtes : `main` est `coquille` (la marge et le plafond s'y calculent), la boîte de
+     contenu est `page` (les grilles de page s'y lisent). La coquille ajoute de chaque côté de la
+     boîte `max(0px, clamp(24px, 3.5cqi, 80px) - 40px)` : rien sous environ 1 150 px de coquille,
+     où la page garde toute la place qu'elle avait sous l'ancien plafond, puis jusqu'à 40 px, en plus
+     de la marge intérieure que la page pose elle-même (24 px la plupart du temps).
+     `cqi` se lit sur le conteneur ancêtre le plus proche, donc sur `coquille` même pour la boîte
+     `page`, et ne passe jamais par une variable (elle se résoudrait chez le descendant qui la lit).
+     Le gabarit se déclare par la donnée statique `gabarit` de la route (`data-gabarit`). */
+  .coquille {
+    container: coquille / inline-size;
+  }
+  .gabarit-boite {
+    width: calc(100% - 2 * max(0px, clamp(24px, 3.5cqi, 80px) - 40px));
+    margin-inline: auto;
+  }
+  .gabarit-boite[data-gabarit='lecture'] {
+    max-width: 1040px;
+  }
+  .gabarit-boite[data-gabarit='tableau'] {
+    max-width: 1920px;
+  }
+  .gabarit-contenu {
+    container: page / inline-size;
   }
 
   /* Rangée de blocs de catalogue (Médailles / Citations) : les largeurs viennent du

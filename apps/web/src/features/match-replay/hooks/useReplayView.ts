@@ -52,17 +52,24 @@ import { useExportLayout } from '../export/exportLayoutStore'
  * Le PLANCHER est le seuil sous lequel une carte vue du dessus cesse d'etre lisible. En dessous,
  * on laisse la page defiler : le defilement a alors quelque chose a montrer.
  *
- * Le PLAFOND DUR n'est PAS le plafond utile — il ne borne que la memoire des quatre calques
- * statiques cuits hors ecran, dont la taille croit avec la surface. Le plafond qui compte est
- * calcule PAR CARTE par `usefulHeight` : au-dela, un pixel de hauteur de plus n'agrandit plus la
- * carte, il ajoute une bande vide (cf. `replayLogic.usefulHeight`).
+ * AUCUN PLAFOND FIXE : la hauteur offerte est celle que la fenetre laisse, et seule la hauteur utile
+ * de la carte la borne, PAR CARTE, par `usefulHeight` : au-dela, un pixel de hauteur de plus
+ * n'agrandit plus la carte, il ajoute une bande vide (cf. `replayLogic.usefulHeight`). La memoire des
+ * quatre calques statiques cuits hors ecran croit avec la surface, que la largeur porte autant que la
+ * hauteur : un plafond de hauteur seul ne la borne pas, et une grande fenetre doit donner une grande carte.
  *
  * Le DEFAUT est la hauteur servie avant toute mesure, le temps d'un rendu.
  */
 export const CANVAS_HEIGHT_MIN = 360
-export const CANVAS_HEIGHT_CEILING = 720
 export const CANVAS_HEIGHT_DEFAULT = 480
 export const CANVAS_PAD = 24
+/**
+ * LA TAILLE DE DESSIN DE LA MINI-CARTE de la vue 3D, en px : le côté du carré de repère dans lequel sa toile est dessinée
+ * (comme le radar du jeu, un carré, et non la forme du conteneur). L'écran la réduit au côté affiché ; ce n'est ni une
+ * hauteur offerte ni un plafond de mise en page, seulement le repère qui garde les pions et les traits à la proportion
+ * d'une mini-carte de 120 px ou plus.
+ */
+export const MINIMAP_DRAW_PX = 720
 
 /**
  * Le FOND DE CARTE : l'image cuite de la carte, et le calage qui la pose dans le repère
@@ -125,12 +132,12 @@ export interface ReplayViewOptions {
    * suit (`model/minimapFrame`). Le cadrage se pose À LA PLACE de celui du zoom, SANS écrire dans son état : le palier
    * et le centre de l'utilisateur sont retrouvés tels quels au retour en 2D, et les gestes de cadrage sont éteints
    * tant que la mini-carte est à l'écran. `null`/absent = la 2D. Sans effet pendant un export. La mini-carte se dessine
-   * dans un carré de `CANVAS_HEIGHT_CEILING` px, que l'écran réduit ; la 2D garde sa taille de dessin.
+   * dans un carré de `MINIMAP_DRAW_PX` px, que l'écran réduit ; la 2D garde sa taille de dessin.
    */
   minimap?: MinimapRadar | null
   /**
    * LE CÔTÉ AFFICHÉ DE LA MINI-CARTE, en px CSS (`overlaysOfView`) ; `null`/absent = 2D, ou pas encore de côté. Il règle la densité
-   * de dessin (`CanvasView.pixelScale`) : la toile de `CANVAS_HEIGHT_CEILING` px de repère est dessinée avec autant de pixels
+   * de dessin (`CanvasView.pixelScale`) : la toile de `MINIMAP_DRAW_PX` px de repère est dessinée avec autant de pixels
    * que l'écran lui en donne, sans en peindre de 4 à 20 fois plus. Sans effet pendant un export.
    */
   minimapSidePx?: number | null
@@ -231,10 +238,10 @@ export function useReplayView({
   // s'élargit alors au 16:9 comme il s'élargit d'ordinaire à la forme de la toile — la carte y
   // est ajustée, entourée du fond si ses proportions diffèrent, jamais rognée ni étirée.
   const exportLayout = useExportLayout()
-  // LA MINI-CARTE SE DESSINE DANS UN CARRÉ FIXE (comme le radar du jeu, et non à la forme du conteneur) : le plafond de
-  // hauteur de la 2D. Le style la réduit au côté affiché (`model/stageOverlayLayout`), donc les pions et les traits
+  // LA MINI-CARTE SE DESSINE DANS UN CARRÉ FIXE (comme le radar du jeu, et non à la forme du conteneur) : `MINIMAP_DRAW_PX`.
+  // Le style la réduit au côté affiché (`model/stageOverlayLayout`), donc les pions et les traits
   // gardent leur proportion d'une mini-carte de 120 px ou plus. Sans effet tant que la largeur n'est pas mesurée.
-  const squareSide = minimap !== null && screenWidth > 0 ? CANVAS_HEIGHT_CEILING : null
+  const squareSide = minimap !== null && screenWidth > 0 ? MINIMAP_DRAW_PX : null
   const renderWidth = exportLayout ? exportLayout.width : (squareSide ?? screenWidth)
   const renderHeight = exportLayout ? exportLayout.height : (squareSide ?? screenHeight)
   const zRange = useMemo(

@@ -1,7 +1,6 @@
 /**
- * ResourceFilCard.test.tsx — la carte « au fil de la session » en vue compacte (tiroir de Sessions) :
- * graphe plus bas (170 contre 246) et axe match compact transmis à l'option ; la pleine page garde
- * sa hauteur. `ChartCard` est doublé pour lire ce que la carte lui passe.
+ * ResourceFilCard.test.tsx — la carte « au fil de la session » : hauteur de 246 px, heure et carte sous
+ * l'axe. `ChartCard` est doublé pour lire ce que la carte lui passe.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
@@ -35,11 +34,5 @@ describe('ResourceFilCard', () => {
     render(<ResourceFilCard {...props} />)
     expect(recu.height).toBe(246)
     expect(recu.option!.xAxis[0].axisLabel.formatter('m1', 0)).not.toBe('')
-  })
-
-  it('compact : 170 px, rien sous l’axe', () => {
-    render(<ResourceFilCard {...props} compact />)
-    expect(recu.height).toBe(170)
-    expect(recu.option!.xAxis[0].axisLabel.formatter('m1', 0)).toBe('')
   })
 })

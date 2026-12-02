@@ -87,7 +87,7 @@ export function MilestonesGrid({ playerSlug }: MilestonesGridProps) {
           })}
         </span>
       </header>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-3 @grille-sm/page:grid-cols-3 @grille-lg/page:grid-cols-4 @grille-xl/page:grid-cols-5">
         {sorted.map((m) => (
           <li key={m.id}>
             <MilestoneCard milestone={m} locale={locale} t={t} />

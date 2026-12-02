@@ -99,7 +99,7 @@ export function SquadEfficiencyChart({
     // Rendement + Résistance côte à côte sur desktop (empilés en mobile). En mode
     // sans résistance (Halo 5 : pas de damage_taken), la carte Rendement reste
     // pleine largeur (pas de grille → bloc simple).
-    <div className={hasResistance ? 'grid gap-4 md:grid-cols-2' : ''}>
+    <div className={hasResistance ? 'grid gap-4 @grille-md/page:grid-cols-2' : ''}>
       <ChartCard
         title={cardTitle(labels.rendementCardTitle, labels.rendementHelp)}
         series={series}

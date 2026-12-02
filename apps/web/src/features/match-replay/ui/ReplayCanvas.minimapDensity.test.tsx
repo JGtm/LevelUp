@@ -23,7 +23,7 @@ import { canvasSlotsOf } from './frames/replayFrameSlots'
 import { ReplayCanvas } from './ReplayCanvas'
 
 const DPR = 2
-let viewport: ReplayViewport = { width: 4000, freeHeight: 720, roomHeight: 900, refitting: false }
+let viewport: ReplayViewport = { width: 4000, freeHeight: 900, refitting: false }
 let sceneOnScreen = false
 
 vi.mock('../hooks/useReplayViewport', () => ({ useReplayViewport: () => viewport }))
@@ -41,7 +41,7 @@ vi.mock('../scene3d/useReplay3dLayer', async (importOriginal) => {
 beforeEach(() => {
   installCanvasDoubles()
   vi.stubGlobal('devicePixelRatio', DPR)
-  viewport = { width: 4000, freeHeight: 720, roomHeight: 900, refitting: false }
+  viewport = { width: 4000, freeHeight: 900, refitting: false }
 })
 
 afterEach(() => {
@@ -59,7 +59,7 @@ function mount() {
 describe('ReplayCanvas : la densité de dessin de la mini-carte', () => {
   it.each([471, 900, 1080])('a autant de pixels que l’écran en montre pour une boîte de %i px de haut', (roomHeight) => {
     sceneOnScreen = true
-    viewport = { ...viewport, roomHeight }
+    viewport = { ...viewport, freeHeight: roomHeight }
     const canvas = mount()
     const side = minimapSidePx(roomHeight)
     expect(canvas.style.width).toBe(`${side}px`)

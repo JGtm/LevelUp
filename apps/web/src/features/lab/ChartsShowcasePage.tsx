@@ -308,7 +308,7 @@ export function ChartsShowcasePage() {
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
         <ShowcaseSection
           title="TimeseriesLineChart"
           description="Multi-séries temporelles avec axe X time/category/value"

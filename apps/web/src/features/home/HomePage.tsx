@@ -240,7 +240,7 @@ export function HomePage() {
 
         {/* Battle Pass + Défis — masqués pour un titre sans capability season_pass. */}
         {hasSeasonPass && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+        <div className="grid grid-cols-1 gap-4 @grille-xl/page:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
           <HomeBattlePassPanel
             loading={isSeasonPassLoading}
             data={seasonPass}
@@ -323,7 +323,7 @@ export function HomePage() {
         <div
           className={
             hasRanked
-              ? 'grid grid-cols-1 gap-4 xl:grid-cols-[minmax(320px,0.65fr)_minmax(0,1.35fr)]'
+              ? 'grid grid-cols-1 gap-4 @grille-xl/page:grid-cols-[minmax(320px,0.65fr)_minmax(0,1.35fr)]'
               : 'grid grid-cols-1 gap-4'
           }
         >
@@ -385,7 +385,7 @@ export function HomePage() {
 
         {/* Section Prestige (2/3) + Ascension (1/3) — masquées si show_progression=false */}
         {showProgression && (
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 @grille-xl/page:grid-cols-[2fr_1fr]">
             <HomePrestigeSection playerSlug={playerSlug} titleSlug={titleSlug} locale={locale} />
             <HomeAscensionWidget playerSlug={playerSlug} locale={locale} />
           </div>
@@ -399,7 +399,7 @@ export function HomePage() {
             <InfoTooltip content={<p>{getHighlightText(locale).section.tooltipIntro}</p>} />
           </header>
           {highlights.length > 0 ? (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
+              <div className="grid grid-cols-2 gap-2 @grille-sm/page:grid-cols-3 @grille-lg/page:flex @grille-lg/page:flex-wrap">
                 {highlights.map((h, i) => (
                   <HomeHighlightTile key={i} h={h} locale={locale} />
                 ))}

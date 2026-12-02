@@ -13,6 +13,8 @@ import { BattlePassRewardLightbox, type RewardLightboxData } from '@/features/pa
 import { BattlePassRewardCarousel } from '@/features/palmares/BattlePassRewardCarousel'
 import { buildTierGroups, type RewardCard } from '@/features/palmares/battlePassTierGroups'
 import { PassContentSummary } from '@/features/palmares/PassContentSummary'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
+import { TAILLE_BANDEAU_DE_PASS } from '@/components/ui/imageDeFondGeometrie'
 import { SeasonPassBadge } from '@/features/palmares/SeasonPassBadge'
 import { getPalmaresText } from '@/features/palmares/i18n'
 import { intlLocale } from '@/lib/formatters/intlLocale'
@@ -156,11 +158,12 @@ export function HomeBattlePassPanel({
       <CardContent className="relative space-y-6">
         <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-[0_24px_72px_-44px_rgba(15,23,42,0.92)]">
           {(featuredPass.background_image_url ?? featuredPass.image_url) ? (
-            <img
+            <ImageDeFondCadree
               src={featuredPass.background_image_url ?? featuredPass.image_url!}
               alt={formatMessage(homeManifest, 'home.battle_pass.image_alt', locale, { name: featuredPass.name })}
-              data-testid="home-battle-pass-image"
-              className="aspect-[986/248] w-full object-cover"
+              testId="home-battle-pass-image"
+              proportions={TAILLE_BANDEAU_DE_PASS.largeur / TAILLE_BANDEAU_DE_PASS.hauteur}
+              tailleOrigine={TAILLE_BANDEAU_DE_PASS}
             />
           ) : (
             <div className="flex h-44 w-full items-center justify-center bg-muted px-6 text-center text-foreground sm:h-52 xl:h-60">

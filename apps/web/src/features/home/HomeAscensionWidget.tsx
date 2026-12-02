@@ -9,6 +9,7 @@
 import { Link } from '@tanstack/react-router'
 import { useTitleSlug } from '@/lib/title-routing'
 import { Card, CardContent } from '@/components/ui/card'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
 import { useStreaks } from '@/features/ascension/queries'
 import { getAscensionText } from '@/features/ascension/i18n'
 import { StreakCard } from '@/features/ascension/StreakCard'
@@ -58,11 +59,7 @@ export function HomeAscensionWidget({ playerSlug, locale }: HomeAscensionWidgetP
         </h3>
       </header>
       <Card className="relative flex flex-1 flex-col overflow-hidden isolate">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-30"
-        style={{ backgroundImage: "url('/auntie-dot.webp')" }}
-      />
+      <ImageDeFondCadree src="/auntie-dot.webp" className="-z-10 opacity-30" />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 bg-card/75"
