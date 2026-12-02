@@ -40,28 +40,13 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
   const locale = useAppShellStore((s) => s.locale)
   const t = getReplay3DText(locale)
   const { data: status } = useReplay3DStatus(offered)
-  const update = useReplay3DUpdate()
+  const { save, error, pending } = useSectionSave(t)
   const { data: desktop } = useReplay3DDesktopState(offered && isActive(status))
   const [asking, setAsking] = useState(false)
   const [deactivating, setDeactivating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   if (!offered || !status) return null
 
-  const locked = frozen || update.isPending
-
-  const save: SaveFn = (req, onDone) => {
-    setError(null)
-    update.mutate(req, {
-      onSuccess: () => {
-        flashSaveStatus('saved')
-        onDone?.()
-      },
-      onError: (err) => {
-        flashSaveStatus('error')
-        setError(apiErrorMessage(err) ?? t.saveFailed)
-      },
-    })
-  }
+  const locked = frozen || pending
 
   function toggle(on: boolean) {
     if (!on) {
@@ -90,17 +75,7 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
             </span>
           }
         />
-        {isActive(status) && (
-          <div>
-            <ToggleRow
-              label={t.sameMapLabel}
-              value={status.meme_carte_auto}
-              onChange={(on) => save({ meme_carte_auto: on })}
-              disabled={locked}
-            />
-            <p className="text-xs text-muted-foreground">{t.sameMapHint}</p>
-          </div>
-        )}
+        {isActive(status) && <SameMapToggle status={status} t={t} disabled={locked} onSave={save} />}
         {deactivating && hasFiles(desktop) && (
           <Replay3DDeactivate
             state={desktop}
@@ -128,6 +103,29 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
       </CardContent>
     </Card>
   )
+}
+
+/**
+ * L'enregistrement d'un changement de la section : PATCH immédiat, badge flottant partagé au succès comme à l'échec,
+ * refus du serveur gardé pour être affiché tel quel.
+ */
+function useSectionSave(t: Replay3DText): { save: SaveFn; error: string | null; pending: boolean } {
+  const update = useReplay3DUpdate()
+  const [error, setError] = useState<string | null>(null)
+  const save: SaveFn = (req, onDone) => {
+    setError(null)
+    update.mutate(req, {
+      onSuccess: () => {
+        flashSaveStatus('saved')
+        onDone?.()
+      },
+      onError: (err) => {
+        flashSaveStatus('error')
+        setError(apiErrorMessage(err) ?? t.saveFailed)
+      },
+    })
+  }
+  return { save, error, pending: update.isPending }
 }
 
 /** Le lien vers l’onglet Tâches de l’administration, où la file de préparation se suit. */
@@ -180,6 +178,21 @@ interface RowProps {
   status: Replay3DStatus
   t: Replay3DText
   disabled: boolean
+}
+
+/** La préparation de fond des matchs récents d'une carte déjà construite : son interrupteur et ce qu'il fait. */
+function SameMapToggle({ status, t, disabled, onSave }: RowProps & { onSave: SaveFn }) {
+  return (
+    <div>
+      <ToggleRow
+        label={t.sameMapLabel}
+        value={status.meme_carte_auto}
+        onChange={(on) => onSave({ meme_carte_auto: on })}
+        disabled={disabled}
+      />
+      <p className="text-xs text-muted-foreground">{t.sameMapHint}</p>
+    </div>
+  )
 }
 
 function GameFolderRow({ status, t, disabled, onChange }: RowProps & { onChange: () => void }) {
