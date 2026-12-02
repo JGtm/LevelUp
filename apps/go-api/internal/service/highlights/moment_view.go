@@ -68,6 +68,7 @@ func instantOf(in *detector.Instant) *domain.HighlightInstant {
 	out := &domain.HighlightInstant{
 		ScoreOwn: in.ScoreOwn, ScoreOpponent: in.ScoreOpponent, Dominance: string(in.Dominance),
 		Kills: in.Kills, Deaths: in.Deaths, Assists: in.Assists, Streak: in.Streak, TimeLeftS: in.TimeLeftS,
+		AliveOwn: in.AliveOwn, AliveOpponent: in.AliveOpponent,
 	}
 	if in.Kills != nil && in.Deaths != nil && in.Assists != nil {
 		fda := analysis.AggregateKDA(*in.Kills, *in.Assists, *in.Deaths, 1)

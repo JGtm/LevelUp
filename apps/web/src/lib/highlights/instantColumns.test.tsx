@@ -37,19 +37,25 @@ describe('buildInstantColumns', () => {
     const m: HighlightMoment = {
       ...BASE,
       instant: {
-        score_own: 30, score_opponent: 25, dominance: 'own', time_left_s: 523, kills: 7, deaths: 2, assists: 4, streak: 3,
-        fda: 7 + 4 / 3 - 2,
+        score_own: 30, score_opponent: 25, dominance: 'own', alive_own: 4, alive_opponent: 3, time_left_s: 523, kills: 7,
+        deaths: 2, assists: 4, streak: 3, fda: 7 + 4 / 3 - 2,
       },
     }
-    expect(textes(m)).toEqual(['30-25', 'Équipe', '8:43', '7', '2', '4', '6.33', '3'])
-    expect(textes({ ...m, instant: { ...m.instant, dominance: 'tie' } })[1]).toBe('Égalité')
-    expect(textes(m, 'en')[1]).toBe('Team')
+    expect(textes(m)).toEqual(['30-25', '+5', 'Équipe', '4 v 3', '8:43', '7', '2', '4', '6.33', '3'])
+    expect(textes({ ...m, instant: { ...m.instant, dominance: 'tie' } })[2]).toBe('Égalité')
+    expect(textes(m, 'en')[2]).toBe('Team')
+  })
+
+  it('l’écart de score est signé du point de vue de l’équipe du joueur', () => {
+    const gap = (own: number, opponent: number) =>
+      textes({ ...BASE, instant: { score_own: own, score_opponent: opponent } })[1]
+    expect([gap(25, 30), gap(30, 30), gap(31, 30)]).toEqual(['-5', '0', '+1'])
   })
 
   it('un zéro lu est un zéro ; une valeur non servie est « - »', () => {
     expect(textes({ ...BASE, instant: { kills: 0, deaths: 0, assists: 0, fda: 0, streak: 0, time_left_s: 0 } })).toEqual([
-      '-', '-', '0:00', '0', '0', '0', '0.00', '0',
+      '-', '-', '-', '-', '0:00', '0', '0', '0', '0.00', '0',
     ])
-    expect(textes(BASE)).toEqual(['-', '-', '-', '-', '-', '-', '-', '-'])
+    expect(textes(BASE)).toEqual(['-', '-', '-', '-', '-', '-', '-', '-', '-', '-'])
   })
 })

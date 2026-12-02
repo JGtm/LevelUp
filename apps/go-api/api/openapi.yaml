@@ -17528,6 +17528,12 @@ components:
     HighlightInstant:
       additionalProperties: false
       properties:
+        alive_opponent:
+          format: int64
+          type: integer
+        alive_own:
+          format: int64
+          type: integer
         assists:
           format: int64
           type: integer

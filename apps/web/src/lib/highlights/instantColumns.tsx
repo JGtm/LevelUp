@@ -1,6 +1,6 @@
 /**
  * instantColumns — LES COLONNES « À L'INSTANT » DES TABLEAUX DE TEMPS FORTS : ce que le match en était au début du
- * moment (score, dominance, temps restant, F, D, A, FDA, série d'éliminations). Un seul module les définit, pour l'onglet Médias (tableau de l'Explorer)
+ * moment (score, écart de score, dominance, joueurs en vie, temps restant, F, D, A, FDA, série d'éliminations). Un seul module les définit, pour l'onglet Médias (tableau de l'Explorer)
  * et pour la page du match : mêmes colonnes, même ordre, mêmes formats que les colonnes du tableau de l'Explorer
  * (chiffres en police à chasse fixe, FDA signé teinté par l'échelle divergente, score « 30-25 »).
  *
@@ -23,7 +23,9 @@ import { INSTANT_TEXT, type InstantText } from './instantText'
 /** Les colonnes « à l'instant », dans l'ordre du tableau. */
 export const INSTANT_COLUMN_IDS = [
   'instant_score',
+  'instant_gap',
   'instant_dominance',
+  'instant_alive',
   'instant_clock',
   'instant_kills',
   'instant_deaths',
@@ -59,6 +61,18 @@ const DOMINANCE_TOKEN: Record<NonNullable<HighlightInstant['dominance']>, Semant
 function scoreOf(i: HighlightInstant | undefined): string | null {
   if (!i || i.score_own == null || i.score_opponent == null) return null
   return `${i.score_own}-${i.score_opponent}`
+}
+
+/** L'écart de score signé du point de vue de l'équipe du joueur : « +4 », « -2 », « 0 ». */
+function gapOf(i: HighlightInstant | undefined): number | null {
+  if (!i || i.score_own == null || i.score_opponent == null) return null
+  return i.score_own - i.score_opponent
+}
+
+/** Les joueurs en vie de chaque côté, l'équipe du joueur en premier : « 4 v 3 ». */
+function aliveOf(i: HighlightInstant | undefined): string | null {
+  if (!i || i.alive_own == null || i.alive_opponent == null) return null
+  return `${i.alive_own} v ${i.alive_opponent}`
 }
 
 function countCell(n: number | null | undefined): ReactNode {
@@ -114,6 +128,17 @@ function matchColumns(t: InstantText): InstantColumn[] {
       cell: (m) => <span className="text-muted-foreground font-mono">{scoreOf(instantOf(m)) ?? DASH}</span>,
     }),
     column(t, {
+      id: 'instant_gap', label: t.gap, numeric: true,
+      value: (m) => gapOf(instantOf(m)),
+      cell: (m) => {
+        const gap = gapOf(instantOf(m))
+        if (gap === null) return DASH
+        // Les teintes des issues du match : l'équipe du joueur mène, est menée, ou à égalité (zéro : encre neutre).
+        const style = gap === 0 ? undefined : { color: tokenCssVar(gap > 0 ? 'outcome-win' : 'outcome-loss') }
+        return <span className="font-mono tabular-nums" style={style}>{gap > 0 ? `+${gap}` : gap}</span>
+      },
+    }),
+    column(t, {
       id: 'instant_dominance', label: t.dominance, numeric: false,
       value: (m) => instantOf(m)?.dominance ?? null,
       cell: (m) => {
@@ -123,6 +148,15 @@ function matchColumns(t: InstantText): InstantColumn[] {
       },
     }),
   ]
+}
+
+/** Les joueurs en vie de chaque côté. */
+function aliveColumn(t: InstantText): InstantColumn {
+  return column(t, {
+    id: 'instant_alive', label: t.alive, numeric: true,
+    value: (m) => aliveOf(instantOf(m)),
+    cell: (m) => <span className="font-mono tabular-nums">{aliveOf(instantOf(m)) ?? DASH}</span>,
+  })
 }
 
 /** Le temps restant au chrono de la manche, M:SS ; « - » quand le mode n'a pas de limite de temps. */
@@ -164,5 +198,5 @@ function playerColumns(t: InstantText): InstantColumn[] {
 /** buildInstantColumns rend les colonnes « à l'instant », dans l'ordre de [INSTANT_COLUMN_IDS], dans la langue `locale`. */
 export function buildInstantColumns(locale: Locale): InstantColumn[] {
   const t = INSTANT_TEXT[locale]
-  return [...matchColumns(t), clockColumn(t), ...playerColumns(t)]
+  return [...matchColumns(t), aliveColumn(t), clockColumn(t), ...playerColumns(t)]
 }

@@ -8554,6 +8554,10 @@ export interface components {
         };
         HighlightInstant: {
             /** Format: int64 */
+            alive_opponent?: number;
+            /** Format: int64 */
+            alive_own?: number;
+            /** Format: int64 */
             assists?: number;
             /** Format: int64 */
             deaths?: number;

@@ -9,6 +9,8 @@ export interface InstantText {
   /** Seconde ligne de chaque en-tête : dit que la valeur est celle du début du moment, pas de la fin du match. */
   atMoment: string
   score: { name: string; help: string }
+  gap: { name: string; help: string }
+  alive: { name: string; help: string }
   dominance: { name: string; help: string; own: string; opponent: string; tie: string }
   clock: { name: string; help: string }
   kills: { name: string; help: string }
@@ -24,6 +26,14 @@ export const INSTANT_TEXT: Record<Locale, InstantText> = {
     score: {
       name: 'Score',
       help: 'Score du match au début du moment : l’équipe du joueur, puis l’équipe adverse.',
+    },
+    gap: {
+      name: 'Écart',
+      help: 'Écart de score au début du moment, du point de vue de l’équipe du joueur : positif quand elle mène.',
+    },
+    alive: {
+      name: 'En vie',
+      help: 'Joueurs en vie au début du moment : l’équipe du joueur, puis l’équipe adverse (la mieux fournie s’il y en a plusieurs). Bots compris.',
     },
     dominance: {
       name: 'Dominance',
@@ -53,6 +63,14 @@ export const INSTANT_TEXT: Record<Locale, InstantText> = {
     score: {
       name: 'Score',
       help: 'Match score at the start of the moment: the player’s team, then the opposing team.',
+    },
+    gap: {
+      name: 'Margin',
+      help: 'Score margin at the start of the moment, from the player’s team: positive when it leads.',
+    },
+    alive: {
+      name: 'Alive',
+      help: 'Players alive at the start of the moment: the player’s team, then the opposing team (the best-staffed one if there are several). Bots included.',
     },
     dominance: {
       name: 'Dominance',

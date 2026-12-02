@@ -185,16 +185,17 @@ describe('HighlightsTab : lecture et tableau', () => {
 
   it('ajoute les colonnes « à l’instant » après « Clip », celles du match final restent', async () => {
     const instant = {
-      score_own: 30, score_opponent: 25, dominance: 'opponent', time_left_s: 523, kills: 7, deaths: 2, assists: 4, fda: 6.33, streak: 3,
+      score_own: 30, score_opponent: 25, dominance: 'opponent', alive_own: 4, alive_opponent: 3, time_left_s: 523, kills: 7,
+      deaths: 2, assists: 4, fda: 6.33, streak: 3,
     }
     post.mockResolvedValue(reponse([{ ...DEUX_LIGNES[0], instant }, DEUX_LIGNES[1]]))
     renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
     const tableau = await screen.findByTestId('explorer-matches-table')
     const tete = within(tableau).getAllByRole('columnheader').map((c) => c.textContent?.replace(/[▲▼]/g, '').trim())
     const debut = tete.findIndex((t) => t?.startsWith('Score à l’instant'))
-    expect(tete.slice(debut, debut + 8)).toEqual([
-      'Score à l’instant', 'Dominance à l’instant', 'Temps restant à l’instant', 'F à l’instant', 'D à l’instant',
-      'A à l’instant', 'FDA à l’instant', 'Série à l’instant',
+    expect(tete.slice(debut, debut + 10)).toEqual([
+      'Score à l’instant', 'Écart à l’instant', 'Dominance à l’instant', 'En vie à l’instant', 'Temps restant à l’instant',
+      'F à l’instant', 'D à l’instant', 'A à l’instant', 'FDA à l’instant', 'Série à l’instant',
     ])
     expect(tete[debut - 1]).toBe('Clip')
     for (const nom of ['F', 'D', 'A', 'FDA']) expect(tete).toContain(nom)
@@ -203,6 +204,8 @@ describe('HighlightsTab : lecture et tableau', () => {
     expect(cellules(1).slice(debut - 1)).toContain('30-25')
     expect(cellules(1)).toContain('Adverse')
     expect(cellules(1)).toContain('8:43')
+    expect(cellules(1)).toContain('+5')
+    expect(cellules(1)).toContain('4 v 3')
     // le tableau de la ligne sans état : « - » à chaque colonne
     expect(cellules(2).filter((c) => c === '-').length).toBeGreaterThanOrEqual(6)
   })

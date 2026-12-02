@@ -174,10 +174,11 @@ func TestView_AnnuaireEnEchecLaissePasserLesMoments(t *testing.T) {
 }
 
 func TestView_EtatALInstantEtFDACanonique(t *testing.T) {
-	kills, deaths, assists, own, opp, streak, left := 7, 2, 4, 30, 25, 3, 520
+	kills, deaths, assists, own, opp, streak, left, aliveOwn, aliveOpp := 7, 2, 4, 30, 25, 3, 520, 4, 3
 	m := moment("m-a", 100, 130, detector.KindClutch)
 	m.Instant = &detector.Instant{
 		ScoreOwn: &own, ScoreOpponent: &opp, Dominance: detector.LeadOpponent, Kills: &kills, Deaths: &deaths, Assists: &assists, Streak: &streak, TimeLeftS: &left,
+		AliveOwn: &aliveOwn, AliveOpponent: &aliveOpp,
 	}
 	bare := moment("m-b", 200, 230, detector.KindSeries)
 	bare.Instant = &detector.Instant{Dominance: detector.LeadTie, Kills: &kills} // compteurs incomplets : pas de FDA
@@ -194,6 +195,9 @@ func TestView_EtatALInstantEtFDACanonique(t *testing.T) {
 	}
 	if got.Streak == nil || *got.Streak != 3 || got.TimeLeftS == nil || *got.TimeLeftS != 520 {
 		t.Errorf("série et temps restant mal servis : %+v", got)
+	}
+	if got.AliveOwn == nil || got.AliveOpponent == nil || *got.AliveOwn != 4 || *got.AliveOpponent != 3 {
+		t.Errorf("joueurs en vie mal servis : %+v", got)
 	}
 	// (7 + 4/3 - 2) : le net, jamais le quotient frags / morts (règle 9)
 	if want := 7 + 4.0/3 - 2; *got.FDA < want-1e-9 || *got.FDA > want+1e-9 {

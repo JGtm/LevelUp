@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 	"sort"
+	"strconv"
 
 	"levelup/go-api/internal/analysis/leadshare"
 )
@@ -42,6 +43,10 @@ type Instant struct {
 	// Streak : les éliminations du joueur depuis sa dernière mort (depuis le début du match s'il n'est pas encore
 	// mort), lues sur les mêmes compteurs que Kills et Deaths : un frag daté à l'image d'une mort compte avant elle.
 	Streak *int `json:"streak,omitempty"`
+	// AliveOwn et AliveOpponent : les joueurs en vie de l'équipe du joueur et de la meilleure équipe adverse, bots
+	// compris.
+	AliveOwn      *int `json:"alive_own,omitempty"`
+	AliveOpponent *int `json:"alive_opponent,omitempty"`
 	// TimeLeftS : le temps restant à l'horloge de manche, en secondes entières ; absent hors d'un mode à limite de
 	// temps (l'horloge y compte le temps écoulé).
 	TimeLeftS *int `json:"time_left_s,omitempty"`
@@ -49,7 +54,7 @@ type Instant struct {
 
 // empty dit que l'état ne porte aucune valeur lisible.
 func (i Instant) empty() bool {
-	return i.ScoreOwn == nil && i.Dominance == "" && i.Kills == nil && i.TimeLeftS == nil
+	return i.ScoreOwn == nil && i.Dominance == "" && i.Kills == nil && i.TimeLeftS == nil && i.AliveOwn == nil
 }
 
 // indexInstant range ce que la lecture à l'instant interroge : la course aux frags et les compteurs par joueur.
@@ -146,6 +151,9 @@ func (m *matchCtx) instantAt(xuid string, team, frame int) *Instant {
 		streak := streakAt(c, frame)
 		out.Streak = &streak
 	}
+	if own, opponent, ok := m.aliveAt(team, frame); ok {
+		out.AliveOwn, out.AliveOpponent = &own, &opponent
+	}
 	if left, ok := m.timeLeftAt(frame); ok {
 		out.TimeLeftS = &left
 	}
@@ -176,4 +184,45 @@ func (m *matchCtx) timeLeftAt(frame int) (int, bool) {
 		return 0, false
 	}
 	return int(math.Floor(m.clock[i].Left)), true
+}
+
+// aliveAt rend les joueurs en vie de l'équipe `team` et de la meilleure équipe adverse à l'image `frame`, bots
+// compris. C'est la lecture de la supériorité numérique du rejeu (lib/replay/aliveBalanceLogic) : en vie, c'est
+// qu'une vie du joueur couvre l'image (fenêtre de sa piste, bornes incluses) ; un joueur compte une fois ; l'équipe est
+// celle de la piste, donnée par le film ; une piste sans équipe n'entre dans aucun camp. Faux quand elle ne se dit
+// pas : équipe du joueur inconnue, ou un côté dont le film ne publie aucune vie (zéro en vie serait une mesure inventée).
+func (m *matchCtx) aliveAt(team, frame int) (own, opponent int, ok bool) {
+	if team < 0 {
+		return 0, 0, false
+	}
+	camps := map[int]map[string]bool{} // camp -> ses joueurs en vie ; présent dès qu'une vie du camp est publiée
+	for _, t := range m.in.Tracks {
+		if t.Team < 0 {
+			continue
+		}
+		if camps[t.Team] == nil {
+			camps[t.Team] = map[string]bool{}
+		}
+		if frame >= t.Start && frame <= t.End {
+			camps[t.Team][trackPlayer(t)] = true
+		}
+	}
+	mine, published := camps[team]
+	if !published || len(camps) < 2 {
+		return 0, 0, false
+	}
+	for other, alive := range camps {
+		if other != team {
+			opponent = max(opponent, len(alive))
+		}
+	}
+	return len(mine), opponent, true
+}
+
+// trackPlayer rend la clé du joueur d'une vie : son xuid, ou son slot pour un bot (qui n'a pas de xuid).
+func trackPlayer(t Track) string {
+	if t.XUID != "" {
+		return t.XUID
+	}
+	return "slot:" + strconv.FormatUint(uint64(t.Slot), 10)
 }

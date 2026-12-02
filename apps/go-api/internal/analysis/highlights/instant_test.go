@@ -231,3 +231,71 @@ func TestInstant_TempsRestantAbsentSansLimite(t *testing.T) {
 		t.Error("avant la première lecture : non lisible")
 	}
 }
+
+// vivants fixe les fenêtres de vie des quatre joueurs du fixture : (début, fin) en secondes, une seule vie chacun.
+func vivants(in *Input, windows map[string][2]float64) {
+	for i := range in.Tracks {
+		if w, ok := windows[in.Tracks[i].XUID]; ok {
+			in.Tracks[i].Start, in.Tracks[i].End = sec(w[0]), sec(w[1])
+		}
+	}
+}
+
+func TestInstant_JoueursEnVieDeChaqueCote(t *testing.T) {
+	in := newMatch()
+	// à 90 s : p et mate en vie, e1 mort à 50 s, e2 en vie
+	vivants(&in, map[string][2]float64{pX: {0, 600}, mateX: {0, 600}, e1X: {0, 50}, e2X: {0, 600}})
+	m := newMatchCtx(in, DefaultParams())
+	own, opponent, ok := m.aliveAt(0, sec(90))
+	if !ok || own != 2 || opponent != 1 {
+		t.Errorf("en vie = %d v %d (lu %v), attendu 2 v 1", own, opponent, ok)
+	}
+	if own, opponent, _ = m.aliveAt(1, sec(90)); own != 1 || opponent != 2 {
+		t.Errorf("du point de vue de l'autre camp : %d v %d, attendu 1 v 2", own, opponent)
+	}
+}
+
+func TestInstant_EnVieUnJoueurComptePlusDUneFoisEtLesBotsComptent(t *testing.T) {
+	in := newMatch()
+	vivants(&in, map[string][2]float64{pX: {0, 600}, mateX: {0, 600}, e1X: {0, 600}, e2X: {0, 600}})
+	// e1 meurt à 40 s et réapparaît : deux vies, jamais deux fois dans le compte ; un bot adverse vit toute la partie
+	in.Tracks = append(in.Tracks,
+		Track{Slot: 9, Team: 1, XUID: e1X, Start: sec(40), End: sec(600)},
+		Track{Slot: 10, Team: 1, Start: 0, End: sec(600)},
+	)
+	for i := range in.Tracks {
+		if in.Tracks[i].XUID == e1X && in.Tracks[i].Slot == 3 {
+			in.Tracks[i].End = sec(40)
+		}
+	}
+	m := newMatchCtx(in, DefaultParams())
+	own, opponent, ok := m.aliveAt(0, sec(40))
+	if !ok || own != 2 || opponent != 3 {
+		t.Errorf("en vie = %d v %d, attendu 2 v 3 (e1 une fois, e2 et le bot)", own, opponent)
+	}
+}
+
+func TestInstant_EnVieIllisible(t *testing.T) {
+	in := newMatch()
+	for i := range in.Tracks {
+		if in.Tracks[i].Team == 1 {
+			in.Tracks[i].Team = -1 // le film ne dit aucune équipe adverse
+		}
+	}
+	m := newMatchCtx(in, DefaultParams())
+	if _, _, ok := m.aliveAt(0, sec(90)); ok {
+		t.Error("sans camp en face, l'effectif n'est pas dit")
+	}
+	if _, _, ok := newMatchCtx(newMatch(), DefaultParams()).aliveAt(-1, sec(90)); ok {
+		t.Error("équipe du joueur inconnue : l'effectif n'est pas dit")
+	}
+}
+
+func TestInstant_EnVieServiAvecLeMoment(t *testing.T) {
+	in := newMatch()
+	serie(&in)
+	_, got := instantDuMoment(t, in)
+	if got == nil || got.AliveOwn == nil || got.AliveOpponent == nil || *got.AliveOwn != 2 || *got.AliveOpponent != 2 {
+		t.Errorf("en vie %+v, attendu 2 v 2 (quatre joueurs en vie toute la partie)", got)
+	}
+}
