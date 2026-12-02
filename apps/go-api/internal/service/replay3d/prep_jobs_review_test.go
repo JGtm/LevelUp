@@ -156,7 +156,7 @@ func TestJobs_ReessaiAvecLeJetonDeLEchec(t *testing.T) {
 	for _, id := range []string{"x", "m00"} {
 		h.match(id, t0)
 	}
-	const autre = "2533274800000099"
+	const autre = "2533274800000077"
 	writeIndex(t, h.stateDir, map[string]any{
 		"m00": map[string]any{
 			"title_slug": "halo_infinite", "registered": true,
