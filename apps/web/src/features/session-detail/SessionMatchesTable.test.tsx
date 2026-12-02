@@ -149,7 +149,7 @@ describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () =
     expect(screen.queryByTestId('explorer-matches-table')).not.toBeInTheDocument()
   })
 
-  it('variant="compact" (drawer 50%) → mêmes colonnes qu\'en pleine page (D-10)', () => {
+  it('variant="compact" (drawer 50%) → mêmes colonnes qu\'en pleine page', () => {
     renderWithProviders(
       <SessionMatchesTable matches={[makeRow()]} playerSlug="me" variant="compact" withFriends />,
     )
@@ -217,7 +217,7 @@ describe('SessionMatchesTable — colonne « Ouvrir sur Halo Waypoint » (I19, V
     )
   })
 
-  it('vue compact (drawer) : colonne Waypoint présente, comme en pleine page (D-10)', () => {
+  it('vue compact (drawer) : colonne Waypoint présente, comme en pleine page', () => {
     renderWithProviders(
       <SessionMatchesTable matches={[makeRow()]} playerSlug="Joueur90001" variant="compact" />,
     )

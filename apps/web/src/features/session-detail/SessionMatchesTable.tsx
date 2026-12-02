@@ -8,7 +8,7 @@
  * `contextDescriptor` + `filterSpecOverride` exposés par ExplorerMatchesTable.
  *
  * variant="compact" (drawer compare, 50%) → pagination compacte (10 lignes +
- * "Voir tout"). Les colonnes sont les mêmes qu'en pleine page (D-10) : le tableau
+ * "Voir tout"). Les colonnes sont les mêmes qu'en pleine page : le tableau
  * défile sur le côté quand le panneau est étroit, aucune colonne n'est retirée.
  * Colonnes masquées via `columnVisibility` = SESSION_HIDDEN_COLUMNS, quelle que
  * soit la variante.
@@ -33,7 +33,7 @@ import { formatRankDelta, rankDeltaToken, useSessionT } from './_shared'
 const SESSION_DEFAULT_SORT: SortingState = [{ id: 'start_time', desc: false }]
 
 /**
- * Colonnes masquées, identiques en pleine page et en comparaison (D-10, D-18).
+ * Colonnes masquées, identiques en pleine page et en comparaison.
  * `SessionDetailMatchRow` ne porte AUCUN score d'équipe : cette vue détournait
  * donc la colonne « Score » pour y afficher le score PERSONNEL — même en-tête,
  * deux sens selon la page. Le score personnel ayant désormais sa propre colonne,
