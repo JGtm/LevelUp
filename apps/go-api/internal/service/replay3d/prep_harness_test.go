@@ -190,6 +190,7 @@ type harness struct {
 	infoCalls map[string]int  // lectures du registre par match
 	chunkHook func(id string) // appelé avant de rendre le premier morceau du film
 	clockNs   atomic.Int64    // instant rendu à la file ; zéro = l'horloge réelle
+	gameSeen  atomic.Int64    // fois où la question « partie en cours ? » a reçu oui
 }
 
 const (
@@ -237,6 +238,16 @@ func (h *harness) infoCount(id string) int {
 // setClock fixe l'instant que la file donne aux demandes qui arrivent.
 func (h *harness) setClock(t time.Time) { h.clockNs.Store(t.UnixNano()) }
 
+// startGame déclare une partie en cours et attend qu'un tour de la boucle l'ait constatée. La boucle est un seul
+// fil : une fois ce tour fait, aucune relève commencée avant la partie ne reste en vol. À appeler après start, sans
+// lire l'état d'ensemble entre-temps (cette lecture pose la même question et fausserait l'attente).
+func (h *harness) startGame() {
+	h.t.Helper()
+	before := h.gameSeen.Load()
+	h.game.Store(true)
+	eventually(h.t, "partie constatée par la boucle", func() bool { return h.gameSeen.Load() > before })
+}
+
 func (h *harness) service(mutate ...func(*replay3d.PrepConfig)) *replay3d.Service {
 	prep := replay3d.PrepConfig{
 		TitleSupports: func(string) bool { return true },
@@ -258,10 +269,16 @@ func (h *harness) service(mutate ...func(*replay3d.PrepConfig)) *replay3d.Servic
 			}
 			return []byte("chunk0-" + id), nil
 		},
-		HeavyAllowed: func() bool { return !h.game.Load() },
-		FreeBytes:    func(string) (int64, error) { return h.free.Load(), nil },
-		PollEvery:    5 * time.Millisecond,
-		UsageTTL:     time.Millisecond,
+		HeavyAllowed: func() bool {
+			if h.game.Load() {
+				h.gameSeen.Add(1)
+				return false
+			}
+			return true
+		},
+		FreeBytes: func(string) (int64, error) { return h.free.Load(), nil },
+		PollEvery: 5 * time.Millisecond,
+		UsageTTL:  time.Millisecond,
 	}
 	for _, m := range mutate {
 		m(&prep)
@@ -311,9 +328,15 @@ func (h *harness) ref(id string) port.Replay3DRef {
 	return port.Replay3DRef{TitleSlug: "halo_infinite", MatchID: id, XUID: "2533274800000001"}
 }
 
+// eventuallyWatchdog borne l'attente d'une condition : c'est un garde-fou contre un blocage, jamais un délai dont le
+// test dépend. Un test qui passe ne l'atteint pas, quelle que soit la charge de la machine ; il ne sert qu'à rendre un
+// échec au lieu d'une suspension. Il est large à dessein : sous charge, vingt-cinq préparations à la suite prennent dix
+// fois leur durée à vide.
+const eventuallyWatchdog = 30 * time.Second
+
 func eventually(t *testing.T, what string, cond func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(eventuallyWatchdog)
 	for time.Now().Before(deadline) {
 		if cond() {
 			return

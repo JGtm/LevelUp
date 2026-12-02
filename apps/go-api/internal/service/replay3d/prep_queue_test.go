@@ -56,7 +56,11 @@ func TestEnqueueAuto_LesPlusRecentsDAbord(t *testing.T) {
 	h.game.Store(true) // la file s'emplit sans rien lancer
 	h.start()
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"ancien", "recent", "milieu"})
-	time.Sleep(60 * time.Millisecond) // la boucle date les matchs pendant la partie
+	// La boucle date les matchs pendant la partie : la file se lit dans l'ordre des fins une fois la date posée
+	// (avant, elle suit l'ordre d'arrivée).
+	eventually(t, "matchs datés", func() bool {
+		return slices.Equal(queueIDs(h.desktop()), []string{"recent", "milieu", "ancien"})
+	})
 	h.game.Store(false)
 
 	eventually(t, "trois enregistrements", func() bool { return len(h.registered()) == 3 })
@@ -132,7 +136,7 @@ func TestDemandeDuJoueurDevantLaFile(t *testing.T) {
 	h.game.Store(true)
 	h.start()
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"a", "b", "c"})
-	time.Sleep(60 * time.Millisecond)
+	eventually(t, "fins des matchs lues", func() bool { return h.infoCount("a") > 0 && h.infoCount("b") > 0 && h.infoCount("c") > 0 })
 
 	if _, err := h.s.Prepare(context.Background(), h.ref("c"), domain.Replay3DQualityStandard); err != nil {
 		t.Fatal(err)
@@ -344,8 +348,10 @@ func TestFilePleine_LePlusAncienSortPasLeNeuf(t *testing.T) {
 	h.game.Store(true)
 	h.start()
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", all)
-	eventually(t, "dates de fin lues", func() bool { return h.infoCount("m09") > 0 && h.infoCount("m00") > 0 })
-	time.Sleep(30 * time.Millisecond)
+	// Datés, les matchs se lisent du plus récent au plus ancien ; avant, dans l'ordre d'arrivée (m00 d'abord).
+	want := slices.Clone(all)
+	slices.Reverse(want)
+	eventually(t, "dates de fin posées", func() bool { return slices.Equal(queueIDs(h.desktop()), want) })
 
 	h.setClock(t0.Add(101 * time.Hour))
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"neuf"})
@@ -375,8 +381,11 @@ func TestRegistreEnEchec_L_OrdreSuitLesDatesDEntree(t *testing.T) {
 		h.setClock(t0.Add(time.Duration(10+i) * time.Hour))
 		h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{id})
 	}
-	eventually(t, "lectures tentées", func() bool { return h.infoCount("a") > 0 && h.infoCount("c") > 0 })
-	time.Sleep(30 * time.Millisecond)
+	// Le registre dit « en panne » dans la section même qui compte la lecture : une lecture comptée est une lecture
+	// échouée, et la boucle, un seul fil, la range avant tout tour de tri. Les trois ont donc échoué avant la reprise.
+	eventually(t, "lectures tentées", func() bool {
+		return h.infoCount("a") > 0 && h.infoCount("b") > 0 && h.infoCount("c") > 0
+	})
 	h.setInfoErr(false)
 	h.game.Store(false)
 
@@ -392,7 +401,6 @@ func TestFermetureNEcritAucuneDate(t *testing.T) {
 	h := newHarness(t)
 	h.match("m00", t0)
 	h.game.Store(true)
-	release := make(chan struct{})
 	entered := make(chan struct{}, 1)
 	h2 := h.service(func(p *replay3d.PrepConfig) {
 		inner := p.MatchInfo
@@ -401,7 +409,7 @@ func TestFermetureNEcritAucuneDate(t *testing.T) {
 			case entered <- struct{}{}:
 			default:
 			}
-			<-release
+			<-ctx.Done() // la lecture ne rend la main qu'une fois la fermeture lancée : elle finit sur un contexte annulé
 			return inner(ctx, title, id)
 		}
 	})
@@ -409,9 +417,7 @@ func TestFermetureNEcritAucuneDate(t *testing.T) {
 	h.start()
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
 	<-entered
-	go func() { h.s.Close(context.Background()) }()
-	time.Sleep(20 * time.Millisecond)
-	close(release)
+	h.s.Close(context.Background())
 	eventually(t, "scène fermée", func() bool { return slices.Contains(h.b.journal(), "close:"+h.dir) })
 	raw, err := os.ReadFile(filepath.Join(h.stateDir, replay3d.QueueFileName))
 	if err != nil {

@@ -6,7 +6,6 @@ package replay3d_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	"levelup/go-api/internal/domain"
 )
@@ -41,14 +40,12 @@ func TestConstructionRunning_PendantLaConstruction(t *testing.T) {
 func TestConstructionRunning_FilmAbsentNeCompteasPas(t *testing.T) {
 	a := &filmArchive{}
 	h := newHarness(t, withFilmArchive(a, 50))
+	h.setClock(t0)
 	h.match("m00", t0)
 	h.start()
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
-	eventually(t, "film attendu", func() bool { return a.reads.Load() >= 2 })
-	for range 20 {
-		if h.s.ConstructionRunning() {
-			t.Fatal("une demande en attente de son film ne construit rien")
-		}
-		time.Sleep(time.Millisecond)
+	waitFilmRetry(t, h, a, 1)
+	if h.s.ConstructionRunning() {
+		t.Fatal("une demande en attente de son film ne construit rien")
 	}
 }

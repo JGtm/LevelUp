@@ -5,6 +5,7 @@ package replay3d_test
 
 import (
 	"context"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -29,12 +30,31 @@ func (a *filmArchive) read(_, id string) ([]byte, error) {
 	return []byte("chunk0-" + id), nil
 }
 
+// filmRetryEvery est le délai de reprise des tests : l'horloge de la file est figée, la reprise n'a lieu que
+// lorsque le test avance l'horloge (filmStep), jamais parce qu'un délai réel s'est écoulé.
+const (
+	filmRetryEvery = time.Hour
+	filmStep       = 2 * filmRetryEvery
+)
+
 func withFilmArchive(a *filmArchive, maxRetries int) func(*replay3d.PrepConfig) {
 	return func(p *replay3d.PrepConfig) {
 		p.ReadChunk0 = a.read
-		p.FilmRetryEvery = 5 * time.Millisecond
+		p.FilmRetryEvery = filmRetryEvery
 		p.FilmMaxRetries = maxRetries
 	}
+}
+
+// waitFilmRetry attend que la file tienne la demande « en attente du film » après sa k-ième lecture. L'horloge de
+// la file est figée : tant que le test ne l'avance pas, la reprise suivante n'a pas lieu et le nombre de lectures
+// ne bouge pas. Une demande dont l'heure de reprise est passée n'est plus dite en attente : l'attente vue ici est
+// donc celle de la lecture k, jamais celle de la lecture précédente.
+func waitFilmRetry(t *testing.T, h *harness, a *filmArchive, k int64) {
+	t.Helper()
+	eventually(t, "attente du film après la lecture "+strconv.FormatInt(k, 10), func() bool {
+		q := h.desktop().Queue
+		return a.reads.Load() == k && len(q) == 1 && q[0].WaitingFor == domain.Replay3DWaitFilm
+	})
 }
 
 // Le film arrive après la première lecture : le match se prépare sans que le joueur ait rien demandé, et pendant
@@ -42,13 +62,14 @@ func withFilmArchive(a *filmArchive, maxRetries int) func(*replay3d.PrepConfig) 
 func TestFilmAbsent_LaPreparationReprendQuandLeFilmArrive(t *testing.T) {
 	a := &filmArchive{}
 	h := newHarness(t, withFilmArchive(a, 50))
+	h.setClock(t0)
 	h.match("m00", t0)
 	h.start()
 	before := observability.LoadCounter(replay3d.MetricFilmRetried)
 
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
 
-	eventually(t, "attente du film", func() bool { return a.reads.Load() >= 2 })
+	waitFilmRetry(t, h, a, 1)
 	st := h.state("m00").Standard
 	want := i18n.Msg(i18n.FromContext(context.Background()), "replay3d.failed.film_missing", nil)
 	if st.State != domain.Replay3DBuildFailed || !st.Retryable || st.Message != want {
@@ -57,8 +78,12 @@ func TestFilmAbsent_LaPreparationReprendQuandLeFilmArrive(t *testing.T) {
 	if got := h.registered(); len(got) != 0 {
 		t.Errorf("sans film, rien ne s'enregistre : %v", got)
 	}
+	if n := a.reads.Load(); n != 1 {
+		t.Errorf("lectures du film avant l'heure de reprise = %d, attendu 1", n)
+	}
 
 	a.present.Store(true)
+	h.setClock(t0.Add(filmStep))
 	eventually(t, "match prêt sans nouvelle demande", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildReady })
 	if n := observability.LoadCounter(replay3d.MetricFilmRetried) - before; n < 1 {
 		t.Errorf("les reprises se comptent : %d", n)
@@ -67,17 +92,28 @@ func TestFilmAbsent_LaPreparationReprendQuandLeFilmArrive(t *testing.T) {
 
 // Un film qui n'arrive pas : la reprise s'arrête après sa borne et l'échec reste réessayable à la main.
 func TestFilmAbsent_LaRepriseEstBornee(t *testing.T) {
+	const retries = 3
 	a := &filmArchive{}
-	h := newHarness(t, withFilmArchive(a, 3))
+	h := newHarness(t, withFilmArchive(a, retries))
+	h.setClock(t0)
 	h.match("m00", t0)
 	h.start()
 
 	h.s.EnqueueAuto(context.Background(), "halo_infinite", "2533274800000001", []string{"m00"})
 
-	eventually(t, "reprises épuisées", func() bool { return a.reads.Load() >= 4 })
-	time.Sleep(60 * time.Millisecond)
-	if n := a.reads.Load(); n != 4 {
-		t.Errorf("lectures du film = %d, attendu 1 + 3 reprises", n)
+	for k := int64(1); k <= retries; k++ {
+		waitFilmRetry(t, h, a, k)
+		h.setClock(t0.Add(time.Duration(k) * filmStep))
+	}
+	// La dernière lecture épuise la borne : la demande sort de la file et l'échec se range à l'index. Elle n'y
+	// revient pas : plus aucune lecture ne peut avoir lieu, quelle que soit l'heure.
+	eventually(t, "reprises épuisées", func() bool {
+		st := h.desktop()
+		return st.QueueLength == 0 && st.Active == nil && st.FailuresTotal == 1
+	})
+	h.setClock(t0.Add(100 * filmStep))
+	if n := a.reads.Load(); n != retries+1 {
+		t.Errorf("lectures du film = %d, attendu 1 + %d reprises", n, retries)
 	}
 	missing := i18n.Msg(i18n.FromContext(context.Background()), "replay3d.failed.film_missing", nil)
 	if st := h.state("m00").Standard; st.State != domain.Replay3DBuildFailed || !st.Retryable || st.Message != missing {

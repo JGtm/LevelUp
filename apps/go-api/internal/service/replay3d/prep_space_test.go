@@ -408,7 +408,9 @@ func TestPlafondDepasseLaConstructionSuivanteRetireLAncienne(t *testing.T) {
 	eventually(t, "première construite", func() bool {
 		return len(h.b.m.snapshot(func(m *sceneModel) []string { return m.prepared })) == 1
 	})
-	time.Sleep(100 * time.Millisecond)
+	// Le tri du plafond se fait à la fin de la construction : la demande rangée à l'index le dit achevée. L'état
+	// d'ensemble le lit sans ouvrir le rejeu.
+	eventually(t, "première rangée à l'index", func() bool { return h.desktop().ReadyTotal == 1 })
 	if got := h.b.m.snapshot(func(m *sceneModel) []string { return m.removedMaps }); len(got) != 0 {
 		t.Fatalf("avant la seconde construction, rien n'est retiré : %v", got)
 	}

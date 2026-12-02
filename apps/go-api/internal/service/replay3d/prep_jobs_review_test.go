@@ -199,8 +199,7 @@ func TestJobs_AttenteDuFilmPasseeNEstPlusAffichee(t *testing.T) {
 		return len(q) == 1 && q[0].WaitingFor == domain.Replay3DWaitFilm
 	})
 
-	h.game.Store(true)                // la demande due ne repart pas pendant une partie
-	time.Sleep(30 * time.Millisecond) // une relève commencée avant la partie finit sur l'ancienne heure
+	h.startGame() // la demande due ne repart pas pendant une partie ; aucune relève d'avant la partie ne reste en vol
 	h.setClock(t0.Add(2 * replay3d.DefaultFilmRetryEvery))
 	q := h.desktop().Queue[0]
 	if q.WaitingFor != domain.Replay3DWaitGame || q.NextAttemptAt != nil {

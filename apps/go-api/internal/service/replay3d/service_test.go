@@ -276,12 +276,17 @@ func TestCloseNeDepasseJamaisLeDelai(t *testing.T) {
 	b := newBench()
 	block := make(chan struct{})
 	t.Cleanup(func() { close(block) })
-	b.handler = http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-block })
+	entered := make(chan struct{})
+	var once sync.Once
+	b.handler = http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		once.Do(func() { close(entered) })
+		<-block
+	})
 	b.settings = actif("/jeu")
 	s := b.service(true)
 	s.Start(context.Background())
 	go serve(s)
-	time.Sleep(20 * time.Millisecond)
+	<-entered // la requête est dans le gestionnaire : la fermeture a une requête à attendre
 
 	start := time.Now()
 	s.Close(context.Background())
