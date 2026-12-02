@@ -122,16 +122,10 @@ export interface ReplayViewOptions {
    * LA MINI-CARTE DU REJEU 3D : la toile est réduite dans un coin de la vue 3D et se cadre sur le joueur que la scène
    * suit (`model/minimapFrame`). Le cadrage se pose À LA PLACE de celui du zoom, SANS écrire dans son état : le palier
    * et le centre de l'utilisateur sont retrouvés tels quels au retour en 2D, et les gestes de cadrage sont éteints
-   * tant que la mini-carte est à l'écran. `null`/absent = la 2D. Sans effet pendant un export.
+   * tant que la mini-carte est à l'écran. `null`/absent = la 2D. Sans effet pendant un export. La mini-carte se dessine
+   * dans un carré de `CANVAS_HEIGHT_CEILING` px, que l'écran réduit ; la 2D garde sa taille de dessin.
    */
   minimap?: MinimapRadar | null
-  /**
-   * LE CÔTÉ CARRÉ DE LA MINI-CARTE, en px CSS (`model/stageOverlayLayout`) : la toile se dessine alors en carré de ce côté,
-   * comme le radar du jeu (la densité de l'écran s'y ajoute au tracé, `prepareStage`), et non à la forme du conteneur.
-   * Absent ou `null` = la 2D, dont la taille de dessin ne change pas. Sans effet tant que la largeur n'est pas
-   * mesurée, et pendant un export.
-   */
-  minimapSidePx?: number | null
 }
 
 /** Le cadrage complet, dans l'ordre où il se décide. */
@@ -180,7 +174,6 @@ export function useReplayView({
   freeHeight,
   onManualMove,
   minimap = null,
-  minimapSidePx = null,
 }: ReplayViewOptions): ReplayView {
   // LE FOND DE CARTE PREND LA PLACE DU SOL RECONSTRUIT, il ne s'y ajoute pas : l'image
   // porte la carte telle que le jeu la dessine, la trame d'altitudes n'en est que
@@ -229,7 +222,10 @@ export function useReplayView({
   // s'élargit alors au 16:9 comme il s'élargit d'ordinaire à la forme de la toile — la carte y
   // est ajustée, entourée du fond si ses proportions diffèrent, jamais rognée ni étirée.
   const exportLayout = useExportLayout()
-  const squareSide = minimapSidePx !== null && screenWidth > 0 ? minimapSidePx : null
+  // LA MINI-CARTE SE DESSINE DANS UN CARRÉ FIXE (comme le radar du jeu, et non à la forme du conteneur) : le plafond de
+  // hauteur de la 2D. Le style la réduit au côté affiché (`model/stageOverlayLayout`), donc les pions et les traits
+  // gardent leur proportion d'une mini-carte de 160 à 300 px. Sans effet tant que la largeur n'est pas mesurée.
+  const squareSide = minimap !== null && screenWidth > 0 ? CANVAS_HEIGHT_CEILING : null
   const renderWidth = exportLayout ? exportLayout.width : (squareSide ?? screenWidth)
   const renderHeight = exportLayout ? exportLayout.height : (squareSide ?? screenHeight)
   const zRange = useMemo(

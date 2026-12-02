@@ -7,13 +7,14 @@
  *  - la boîte de la scène est au 16:9 et suit la place offerte, sans le plafond de la 2D (720 px) ;
  *  - la commande de zoom et la probabilité de réapparition sont absentes en 3D, présentes en 2D ;
  *  - la mini-carte est un carré posé dans le coin bas gauche de la boîte de la scène, de la même taille dans les trois
- *    cadres pour une même boîte, dessiné en carré de ce côté (la 2D garde sa taille de dessin) ;
+ *    cadres pour une même boîte, dessiné dans un carré fixe de 720 px que le style réduit (la 2D garde sa taille de dessin) ;
  *  - le fil des éliminations est dans la boîte, au bord gauche et centré en hauteur, et ne recouvre pas la mini-carte.
  */
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderWithProviders } from '../../../test/render-utils'
+import { CANVAS_HEIGHT_CEILING } from '../hooks/useReplayView'
 import type { ReplayViewport } from '../hooks/useReplayViewport'
 import * as forecast from '../layers/useReplayRespawnForecast'
 import * as availability from '../settings/filmLayerAvailability'
@@ -171,10 +172,14 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
     expect(canvas.style.bottom).toBe(`${COTES_MINIMAP.margePx}px`)
   })
 
-  it('se dessine en carré de ce côté, pas à la forme du conteneur', () => {
-    const { canvas } = mount()
-    expect(canvas.width).toBe(minimapSidePx(900))
-    expect(canvas.height).toBe(minimapSidePx(900))
+  it('se dessine dans un carré fixe de 720 px, réduit par le style au côté affiché, pas à la forme du conteneur', () => {
+    for (const roomHeight of [450, 900]) {
+      viewport = { ...viewport, width: 4000, roomHeight }
+      const { canvas } = mount()
+      expect([canvas.width, canvas.height]).toEqual([CANVAS_HEIGHT_CEILING, CANVAS_HEIGHT_CEILING])
+      expect(canvas.style.width).toBe(`${minimapSidePx(roomHeight)}px`)
+      cleanup()
+    }
   })
 
   it('a la même forme et la même place dans le Standard et le Cinéma pour une même boîte', () => {

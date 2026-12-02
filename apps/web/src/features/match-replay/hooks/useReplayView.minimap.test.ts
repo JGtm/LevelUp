@@ -8,7 +8,7 @@
  *  3. LE CADRAGE DE LA 2D N'EST PAS TOUCHÉ : palier et centre du zoom de l'utilisateur sont intacts pendant la
  *     mini-carte, ses gestes y sont éteints, et il retrouve sa vue telle qu'il l'avait laissée ;
  *  4. sans joueur suivi ou sans portée : la carte entière (la fenêtre du cadre), sans rayon deviné ;
- *  5. LA TAILLE DE DESSIN : carrée, du côté demandé, avec la mini-carte ; celle de la 2D (conteneur, hauteur offerte)
+ *  5. LA TAILLE DE DESSIN : un carré fixe (le plafond de hauteur de la 2D) avec la mini-carte, que l'écran réduit ; celle de la 2D (conteneur, hauteur offerte)
  *     ne change pas sans elle, et le cercle du radar reste entier dans la fenêtre carrée.
  */
 import { act, renderHook } from '@testing-library/react'
@@ -19,7 +19,7 @@ import { testReplayDoc } from '../test/testDoc'
 import { turnWorld } from '../test/orientationOracle'
 import { projectTo } from '../model/replayView'
 import type { MinimapRadar } from '../model/minimapFrame'
-import { useReplayView } from './useReplayView'
+import { CANVAS_HEIGHT_CEILING, useReplayView } from './useReplayView'
 
 const DOC = testReplayDoc({
   frameIntervalMs: 50,
@@ -29,9 +29,9 @@ const DOC = testReplayDoc({
 const span = (b: { minX: number; maxX: number }) => b.maxX - b.minX
 const smallest = (b: { minX: number; maxX: number; minY: number; maxY: number }) => Math.min(b.maxX - b.minX, b.maxY - b.minY)
 
-function mount(minimap: MinimapRadar | null, turns: QuarterTurns = 0, minimapSidePx: number | null = null) {
+function mount(minimap: MinimapRadar | null, turns: QuarterTurns = 0) {
   return renderHook(
-    ({ mm }: { mm: MinimapRadar | null }) => useReplayView({ doc: DOC, turns, width: 1200, freeHeight: 600, minimap: mm, minimapSidePx }),
+    ({ mm }: { mm: MinimapRadar | null }) => useReplayView({ doc: DOC, turns, width: 1200, freeHeight: 600, minimap: mm }),
     { initialProps: { mm: minimap } },
   )
 }
@@ -112,22 +112,31 @@ describe('useReplayView — la mini-carte', () => {
   it.each([
     ['sans joueur suivi', { at: null, radiusUnits: 10 }],
     ['sans portée connue', { at: { x: 150, y: 80 }, radiusUnits: null }],
-  ] as const)('%s : la carte entière, comme la 2D à 1x', (_nom, minimap) => {
-    const entiere = mount(null).result.current.canvasView.bounds
+  ] as const)('%s : la carte entière, dans le cadre carré de la mini-carte', (_nom, minimap) => {
     const { result } = mount(minimap)
-    expect(result.current.canvasView.bounds).toEqual(entiere)
+    const b = result.current.canvasView.bounds
+    // Le cadre est un carré qui contient toute la scène, centré dessus : aucun rayon deviné, rien de rogné.
+    expect(span(b)).toBeCloseTo(b.maxY - b.minY, 9)
+    expect(b.minX).toBeLessThanOrEqual(0)
+    expect(b.maxX).toBeGreaterThanOrEqual(400)
+    expect(b.minY).toBeLessThanOrEqual(0)
+    expect(b.maxY).toBeGreaterThanOrEqual(200)
+    expect((b.minX + b.maxX) / 2).toBeCloseTo(200, 9)
+    expect((b.minY + b.maxY) / 2).toBeCloseTo(100, 9)
   })
 })
 
 describe('useReplayView — la taille de dessin de la mini-carte', () => {
-  it('est un carré du côté demandé, quelle que soit la forme du conteneur', () => {
-    const { result } = mount({ at: { x: 150, y: 80 }, radiusUnits: 10 }, 0, 216)
-    expect(result.current.renderWidth).toBe(216)
-    expect(result.current.renderHeight).toBe(216)
+  it('est un carré du plafond de hauteur de la 2D, quelle que soit la forme du conteneur et même sans joueur suivi', () => {
+    for (const mm of [{ at: { x: 150, y: 80 }, radiusUnits: 10 }, { at: null, radiusUnits: null }]) {
+      const { result } = mount(mm)
+      expect(result.current.renderWidth).toBe(CANVAS_HEIGHT_CEILING)
+      expect(result.current.renderHeight).toBe(CANVAS_HEIGHT_CEILING)
+    }
   })
 
   it('le cercle du radar reste entier : la fenêtre est carrée et ses deux côtés valent deux fois la portée', () => {
-    const { result } = mount({ at: { x: 150, y: 80 }, radiusUnits: 10 }, 0, 216)
+    const { result } = mount({ at: { x: 150, y: 80 }, radiusUnits: 10 })
     const b = result.current.canvasView.bounds
     expect(b.maxX - b.minX).toBeCloseTo(20, 9)
     expect(b.maxY - b.minY).toBeCloseTo(20, 9)
@@ -138,13 +147,10 @@ describe('useReplayView — la taille de dessin de la mini-carte', () => {
     expect(sans.renderWidth).toBe(1200)
     expect(sans.renderHeight).toBe(sans.screen.height)
     expect(sans.renderHeight).not.toBe(sans.renderWidth)
-    // Un côté demandé sans mini-carte active n'est pas lu par la 2D : l'appelant ne le donne qu'en 3D (`null` sinon).
-    const avecMemeCadrage = mount({ at: null, radiusUnits: null }).result.current
-    expect([avecMemeCadrage.renderWidth, avecMemeCadrage.renderHeight]).toEqual([sans.renderWidth, sans.renderHeight])
   })
 
   it('largeur pas encore mesurée : pas de dessin, comme en 2D', () => {
-    const { result } = renderHook(() => useReplayView({ doc: DOC, width: 0, freeHeight: 600, minimap: { at: null, radiusUnits: null }, minimapSidePx: 216 }))
+    const { result } = renderHook(() => useReplayView({ doc: DOC, width: 0, freeHeight: 600, minimap: { at: null, radiusUnits: null } }))
     expect(result.current.renderWidth).toBe(0)
   })
 })

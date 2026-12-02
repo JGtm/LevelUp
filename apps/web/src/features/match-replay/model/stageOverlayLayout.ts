@@ -1,6 +1,6 @@
 /**
  * stageOverlayLayout — LA PLACE DE LA MINI-CARTE ET DU FIL DES ÉLIMINATIONS DANS LA BOÎTE DU PLAN : une seule règle,
- * pure, lue par la toile (taille de dessin, style de la mini-carte) et par le fil (sa place).
+ * pure, lue par la toile (côté affiché de la mini-carte) et par le fil (sa place).
  *
  * LA MINI-CARTE (vue 3D) est CARRÉE, comme le radar du jeu, et posée dans le coin bas gauche de la BOÎTE de la scène
  * (`stageBox`), pas du conteneur, à une marge fixe. Son côté suit la hauteur de la boîte : même forme et même place
