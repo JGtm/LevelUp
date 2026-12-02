@@ -149,19 +149,27 @@ describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () =
     expect(screen.queryByTestId('explorer-matches-table')).not.toBeInTheDocument()
   })
 
-  it('variant="compact" (drawer 50%) → set de colonnes réduit', () => {
+  it('variant="compact" (drawer 50%) → mêmes colonnes qu\'en pleine page (D-10)', () => {
     renderWithProviders(
       <SessionMatchesTable matches={[makeRow()]} playerSlug="me" variant="compact" withFriends />,
     )
     expect(screen.getByTestId('explorer-matches-table')).toBeInTheDocument()
-    // Colonnes GARDÉES : Mode + Rang (palier) + Δ rang (injectée) restent visibles.
+    // Colonnes qui étaient retirées en compact et restent affichées : Solo/Escouade, carte, playlist.
+    expect(screen.getByText('Escouade')).toBeInTheDocument() // is_with_friends
+    expect(screen.getByText('Tir réel')).toBeInTheDocument() // map_ui
+    expect(screen.getByText('Ranked Arena')).toBeInTheDocument() // playlist_label
+    // Mode, palier et Δ rang : toujours là.
     expect(screen.getByText('Oddball')).toBeInTheDocument() // mode_ui
     expect(screen.getByText('Or III')).toBeInTheDocument() // skill_tier_label = palier (comme l'Explorer)
     expect(screen.getByText('+25')).toBeInTheDocument() // Δ rang injecté (CSR entier signé)
-    // Colonnes MASQUÉES en compact : Solo/Escouade, carte, playlist.
-    expect(screen.queryByText('Escouade')).not.toBeInTheDocument() // is_with_friends masqué
-    expect(screen.queryByText('Tir réel')).not.toBeInTheDocument() // map_ui masqué
-    expect(screen.queryByText('Ranked Arena')).not.toBeInTheDocument() // playlist_label masqué
+  })
+
+  it('variant="compact" : l\'enveloppe du tableau défile sur le côté', () => {
+    renderWithProviders(
+      <SessionMatchesTable matches={[makeRow()]} playerSlug="me" variant="compact" withFriends />,
+    )
+    const table = screen.getByRole('table')
+    expect(table.parentElement).toHaveClass('overflow-x-auto')
   })
 
   it('variant="full" → toutes les colonnes (carte + playlist visibles)', () => {
@@ -209,11 +217,11 @@ describe('SessionMatchesTable — colonne « Ouvrir sur Halo Waypoint » (I19, V
     )
   })
 
-  it('vue compact (drawer) : colonne Waypoint masquée par COMPACT_HIDDEN_COLUMNS', () => {
+  it('vue compact (drawer) : colonne Waypoint présente, comme en pleine page (D-10)', () => {
     renderWithProviders(
       <SessionMatchesTable matches={[makeRow()]} playerSlug="Joueur90001" variant="compact" />,
     )
-    expect(screen.queryByRole('link', { name: WAYPOINT_LABEL })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: WAYPOINT_LABEL })).toBeInTheDocument()
   })
 })
 

@@ -8,10 +8,10 @@
  * `contextDescriptor` + `filterSpecOverride` exposés par ExplorerMatchesTable.
  *
  * variant="compact" (drawer compare, 50%) → pagination compacte (10 lignes +
- * "Voir tout") ET set de colonnes RÉDUIT (COMPACT_HIDDEN_COLUMNS) pour une
- * comparaison côte-à-côte lisible dans les panneaux étroits : on ne garde que
- * Issue · Mode · K · D · A · KDA · Perf · Rang(=rating) · Δ rang · ΔMMR. Même
- * composant et même style — colonnes masquées via `columnVisibility`.
+ * "Voir tout"). Les colonnes sont les mêmes qu'en pleine page (D-10) : le tableau
+ * défile sur le côté quand le panneau est étroit, aucune colonne n'est retirée.
+ * Colonnes masquées via `columnVisibility` = SESSION_HIDDEN_COLUMNS, quelle que
+ * soit la variante.
  *
  * Colonne « Δ rang » : INJECTÉE par cette vue (extraColumns) car ExplorerMatchesTable
  * n'en a pas — elle ne doit PAS apparaître sur la page Explorer.
@@ -25,15 +25,6 @@ import { tokenCssVar } from '@/lib/accessibility'
 
 import { formatRankDelta, rankDeltaToken, useSessionT } from './_shared'
 
-/**
- * Colonnes masquées en mode comparaison (drawer 50%). Clés = ids de colonnes
- * ExplorerMatchesTable (accessorKey, ou 'open'/'waypoint'). On retire le
- * contextuel/large (ouvrir, lien Waypoint, date, carte, playlist, solo/escouade,
- * dominance, score, durée, ΔPerf, type de rating, MMR équipe/adverse) pour ne
- * garder que l'essentiel comparable.
- * Δ rang (ratingDelta) n'existe pas comme colonne Explorer → non affichable sans
- * modifier le composant ; le rang/rating courant reste visible (skill_tier_label).
- */
 // I16 : tri client activé (sortable) — l'ordre initial doit reproduire le tri
 // chronologique ASC déjà appliqué manuellement ci-dessous (`rows` useMemo),
 // PAS le défaut interne de ExplorerMatchesTable (date DESC, pensé pour le
@@ -41,29 +32,13 @@ import { formatRankDelta, rankDeltaToken, useSessionT } from './_shared'
 // l'ordre de la session (régression).
 const SESSION_DEFAULT_SORT: SortingState = [{ id: 'start_time', desc: false }]
 
-const COMPACT_HIDDEN_COLUMNS: Record<string, boolean> = {
-  open: false,
-  waypoint: false,
-  start_time: false,
-  map_ui: false,
-  playlist_label: false,
-  is_with_friends: false,
-  dominance_flag: false,
-  score_label: false,
-  personal_score: false,
-  duration_seconds: false,
-  delta_perf: false,
-  rating_type: false,
-  team_mmr: false,
-  enemy_mmr: false,
-}
-
 /**
- * Colonnes masquées en mode plein (V73-L2 2.5). `SessionDetailMatchRow` ne porte
- * AUCUN score d'équipe : cette vue détournait donc la colonne « Score » pour y
- * afficher le score PERSONNEL — même en-tête, deux sens selon la page. Le score
- * personnel ayant désormais sa propre colonne, on masque « Score » plutôt que d'y
- * laisser une valeur qui ne correspond pas à son libellé.
+ * Colonnes masquées, identiques en pleine page et en comparaison (D-10, D-18).
+ * `SessionDetailMatchRow` ne porte AUCUN score d'équipe : cette vue détournait
+ * donc la colonne « Score » pour y afficher le score PERSONNEL — même en-tête,
+ * deux sens selon la page. Le score personnel ayant désormais sa propre colonne,
+ * on masque « Score » plutôt que d'y laisser une valeur qui ne correspond pas à
+ * son libellé.
  */
 const SESSION_HIDDEN_COLUMNS: Record<string, boolean> = {
   score_label: false,
@@ -185,7 +160,7 @@ export function SessionMatchesTable({ matches, playerSlug, variant = 'full', wit
       contextDescriptor={{ kind: 'session', startTimeUtc: sessionStartUtc }}
       filterSpecOverride={sessionId ? { session_id: sessionId } : undefined}
       defaultPageSize={variant === 'compact' ? 10 : undefined}
-      columnVisibility={variant === 'compact' ? COMPACT_HIDDEN_COLUMNS : SESSION_HIDDEN_COLUMNS}
+      columnVisibility={SESSION_HIDDEN_COLUMNS}
       extraColumns={extraColumns}
       extraColumnsAfterId="skill_tier_label"
       sortable
