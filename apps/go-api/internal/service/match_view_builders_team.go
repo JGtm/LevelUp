@@ -291,6 +291,7 @@ func buildMediaTab(media []domain.MediaAssocRaw) domain.MatchMediaTab {
 			CaptureStartTime: m.CaptureStartTime,
 			CaptureTime:      m.CaptureTime,
 			Liked:            m.Liked,
+			Origin:           m.Origin,
 		})
 	}
 	return domain.MatchMediaTab{MediaItems: items}

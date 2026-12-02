@@ -208,7 +208,8 @@ SELECT
     mf.capture_end_utc,
     mf.duration_seconds,
     COALESCE(mf.player_slug, '') AS owner_slug,
-    COALESCE(mll.is_liked, FALSE) AS liked
+    COALESCE(mll.is_liked, FALSE) AS liked,
+    mf.origin
 FROM media_files mf
 JOIN media_match_associations_latest mma ON mf.id = mma.media_file_id
 LEFT JOIN media_likes_latest mll ON mll.media_path = mf.file_path AND mll.liker_slug = ?

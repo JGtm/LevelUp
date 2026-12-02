@@ -233,3 +233,32 @@ func TestMatchViewRepo_GetMatchMedia_LikedIsPerViewer(t *testing.T) {
 		t.Error("/C1.png n'est liké par personne : cœur attendu vide")
 	}
 }
+
+// TestMatchViewRepo_GetMatchMedia_Origin : l'onglet Médias d'un match sert l'origine d'un média fabriqué par
+// l'application (clip généré depuis le rejeu 3D), comme la galerie ; un fichier déposé reste sans origine.
+func TestMatchViewRepo_GetMatchMedia_Origin(t *testing.T) {
+	pdb := newTestPlayerDBForMediaScenario(t)
+	ctx := context.Background()
+
+	if _, err := pdb.SharedSocial.Exec(ctx, `UPDATE media_files SET origin = 'replay_3d_clip' WHERE id = 'med-A1'`); err != nil {
+		t.Fatalf("update med-A1 (origin): %v", err)
+	}
+
+	repo := NewMatchViewRepo(pdb, mediaTestPlayerXUID)
+	rows, err := repo.GetMatchMedia(ctx, "m1")
+	if err != nil {
+		t.Fatalf("GetMatchMedia(m1): %v", err)
+	}
+	for _, r := range rows {
+		switch r.FilePath {
+		case "/A1.mp4":
+			if r.Origin == nil || *r.Origin != "replay_3d_clip" {
+				t.Errorf("/A1.mp4 Origin = %v, want replay_3d_clip", r.Origin)
+			}
+		case "/C1.png":
+			if r.Origin != nil {
+				t.Errorf("/C1.png Origin = %q, want nil (fichier déposé)", *r.Origin)
+			}
+		}
+	}
+}

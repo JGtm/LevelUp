@@ -788,6 +788,9 @@ type MatchAssociatedMedia struct {
 	// nil si inconnu. Seul le propriétaire ou un admin peut le réassocier
 	// (CanModifyMedia) : le front masque l'action sur les médias des autres.
 	OwnerGamertag *string `json:"owner_gamertag,omitempty"`
+	// Origin : `replay_3d_clip` pour un clip que l'application a généré depuis le rejeu 3D (le web affiche alors le
+	// symbole de pellicule, comme dans la galerie) ; absent pour un fichier déposé par l'utilisateur.
+	Origin *string `json:"origin,omitempty" enum:"replay_3d_clip" doc:"Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l'utilisateur."`
 }
 
 // MatchMediaTab : contenu de l'onglet Médias.

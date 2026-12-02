@@ -50,6 +50,14 @@ describe('MatchMediaTab - bloc à titre', () => {
     expect(screen.queryByTestId('match-media-empty')).not.toBeInTheDocument()
   })
 
+  it('la vignette du clip généré depuis le rejeu 3D porte la pellicule de la galerie, pas le fichier déposé', () => {
+    const t = MATCH_VIEW_TEXT.fr
+    renderWithProviders(
+      <MatchMediaTab items={[{ ...item(1), origin: 'replay_3d_clip' }, item(2)]} playerSlug="p" matchId="m" t={t} />,
+    )
+    expect(screen.getAllByTestId('generated-clip-badge')).toHaveLength(1)
+  })
+
   it.each(['fr', 'en'] as const)('sans média (%s) : le titre reste, dans le même bloc que le message', (locale) => {
     const t = MATCH_VIEW_TEXT[locale]
     renderWithProviders(<MatchMediaTab items={[]} playerSlug="p" matchId="m" t={t} />)

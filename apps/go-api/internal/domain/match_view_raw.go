@@ -538,6 +538,9 @@ type MediaAssocRaw struct {
 	// OwnerSlug : propriétaire du média (media_files.player_slug), vide si inconnu.
 	OwnerSlug string
 	Liked     bool
+	// Origin : la nature d'un média que l'application a fabriqué (MediaOriginReplay3DClip) ; nil pour un fichier
+	// déposé par l'utilisateur (media_files.origin).
+	Origin *string
 }
 
 // PlayerAssistsModel contient les coefs OLS per-mode d'un joueur pour expected_assists.

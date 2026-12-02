@@ -19927,6 +19927,11 @@ components:
           type: string
         liked:
           type: boolean
+        origin:
+          description: 'Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l''utilisateur.'
+          enum:
+            - replay_3d_clip
+          type: string
         owner_gamertag:
           type: string
         thumbnail_url:

@@ -56,3 +56,13 @@ describe('toMediaItemRow — repli du kind', () => {
     )
   })
 })
+
+describe('toMediaItemRow — origine', () => {
+  it('un clip généré depuis le rejeu 3D garde son origine (la vignette y pose la pellicule)', () => {
+    expect(toMediaItemRow(media({ kind: 'video', origin: 'replay_3d_clip' }), MATCH_ID).origin).toBe('replay_3d_clip')
+  })
+
+  it('un fichier déposé reste sans origine', () => {
+    expect(toMediaItemRow(media({ kind: 'video' }), MATCH_ID).origin).toBeUndefined()
+  })
+})

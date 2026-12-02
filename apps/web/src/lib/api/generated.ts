@@ -9587,6 +9587,11 @@ export interface components {
             file_path: string;
             kind: string;
             liked: boolean;
+            /**
+             * @description Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l'utilisateur.
+             * @enum {string}
+             */
+            origin?: "replay_3d_clip";
             owner_gamertag?: string;
             thumbnail_url?: string;
         };
