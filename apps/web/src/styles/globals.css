@@ -216,6 +216,22 @@
   --animate-session-slide-up: session-slide-up 0.18s ease-out;
 }
 
+/* Seuils de colonnes des grilles de page : une grille lit la largeur de son conteneur, pas celle de
+   la fenêtre (`@grille-xl/page:grid-cols-3`). Les quatre seuils sont la seule source des largeurs de
+   conteneur utilisées par les grilles ; le conteneur `page` est la boîte de contenu de la coquille.
+   - `sm`, `md`, `lg` : paliers progressifs d'une boîte de contenu étroite, équivalents de `sm:`, `md:`
+     et `lg:` sur un site dont la fenêtre dépasse la boîte d'environ 50 px ;
+   - `xl` : 1 080 px, sous les ~1 095 px que mesure la boîte au bureau dans une fenêtre de 1 366 px,
+     barre latérale dépliée : à partir d'une fenêtre de cette taille, une grille a toutes ses colonnes.
+   Toutes les valeurs sont en rem : Tailwind ordonne ses requêtes de conteneur par valeur numérique,
+   mélanger deux unités les classerait de travers. */
+@theme {
+  --container-grille-sm: 37.5rem;
+  --container-grille-md: 45rem;
+  --container-grille-lg: 60rem;
+  --container-grille-xl: 67.5rem;
+}
+
 /* ─── Tokens sémantiques accessibilité (palette "default" en fallback CSS) ─── */
 /* Écrasés dynamiquement par applyPalette() via JS selon la préférence.        */
 /* Ces valeurs garantissent un rendu correct même si JS est désactivé.         */

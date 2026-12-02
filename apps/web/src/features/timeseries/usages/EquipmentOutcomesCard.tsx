@@ -38,31 +38,20 @@ const PART_TOKENS: Record<Part, SemanticToken> = {
   dropped: 'divergent-neg',
 }
 
-/**
- * Vue compacte du tiroir de comparaison de Sessions (maquette `renderEquip` avec `cp`) : parts
- * entières dans les segments, sous-libellé « n objets » (`sub`), ligne du reste réduite à sa part de
- * servis (`restUsed`).
- */
-interface EquipmentCompact {
-  sub: (objects: number) => string
-  restUsed: (pct: string) => string
-}
-
 interface Props {
   rows: EquipmentRow[]
   familyLabel: (family: string) => string
   /** Le gamertag du joueur de la page. */
   player: string
   ut: UsagesCardsText
-  compact?: EquipmentCompact
 }
 
-export function EquipmentOutcomesCard({ rows, familyLabel, player, ut, compact }: Props) {
+export function EquipmentOutcomesCard({ rows, familyLabel, player, ut }: Props) {
   const e = ut.equipment
   const ref = useRef<HTMLDivElement | null>(null)
   const hidden = useSegmentLabelFit(ref, rows)
   // La place des valeurs qui débordent, réservée à droite des barres : deux valeurs au plus côte à côte.
-  const textOfPart = (s: FragBreakdownSegment) => (compact ? ut.pctIntFmt(s.widthPct) : String(s.kills))
+  const textOfPart = (s: FragBreakdownSegment) => String(s.kills)
   const rightPx = sideSlotPx(
     rows.map((r) =>
       partSegments(r.me)
@@ -90,7 +79,7 @@ export function EquipmentOutcomesCard({ rows, familyLabel, player, ut, compact }
     <ObjectifFrame title={e.title} info={e.info} legend={legend} testId="usages-equipment">
       <div ref={ref} className="flex flex-col gap-3">
         {rows.map((r) => (
-          <EquipmentLine key={r.family} row={r} label={familyLabel(r.family)} hidden={hidden} player={player} ut={ut} compact={compact} rightPx={rightPx} />
+          <EquipmentLine key={r.family} row={r} label={familyLabel(r.family)} hidden={hidden} player={player} ut={ut} rightPx={rightPx} />
         ))}
         <TrackAxis columns={COLUMNS} inset={{ left: 0, right: rightPx }} ticks={TICKS.map((v) => ({ at: v, label: v === 100 ? ut.pctIntFmt(100) : String(v) }))} />
       </div>
@@ -104,7 +93,6 @@ function EquipmentLine({
   hidden,
   player,
   ut,
-  compact,
   rightPx,
 }: {
   row: EquipmentRow
@@ -112,7 +100,6 @@ function EquipmentLine({
   hidden: ReadonlySet<string>
   player: string
   ut: UsagesCardsText
-  compact: EquipmentCompact | undefined
   rightPx: number
 }) {
   const e = ut.equipment
@@ -120,9 +107,9 @@ function EquipmentLine({
   const meId = `usages-equip-me-${id}`
   const meTotal = row.me[0] + row.me[1] + row.me[2]
   const restTotal = row.rest[0] + row.rest[1] + row.rest[2]
-  // Ce qu'écrit un segment : son compte, ou sa part entière en vue compacte.
-  const textOf = (s: FragBreakdownSegment) => (compact ? ut.pctIntFmt(s.widthPct) : String(s.kills))
-  const sub = compact ? compact.sub(meTotal) : e.sub(meTotal, row.takenMe)
+  // Ce qu'écrit un segment : son compte.
+  const textOf = (s: FragBreakdownSegment) => String(s.kills)
+  const sub = e.sub(meTotal, row.takenMe)
   return (
     <div className="grid items-center gap-3" style={{ gridTemplateColumns: COLUMNS }} data-testid={`usages-equip-row-${id}`}>
       <div className="min-w-0 text-[12.5px] leading-tight">
@@ -143,9 +130,7 @@ function EquipmentLine({
         )}
         {restTotal > 0 && <ThreeTrack id={`usages-equip-rest-${id}`} parts={row.rest} who={`${e.rest} · ${label}`} ut={ut} rightPx={rightPx} />}
         <div className="flex justify-between gap-2 text-[11px] tabular-nums text-muted-foreground" data-testid={`usages-equip-restline-${id}`}>
-          {restTotal > 0 && compact ? (
-            <span>{compact.restUsed(ut.pctIntFmt((row.rest[0] / restTotal) * 100))}</span>
-          ) : restTotal > 0 ? (
+          {restTotal > 0 ? (
             <>
               <span>{e.restLine(row.rest[0], row.rest[1], row.rest[2])}</span>
               <span>{e.restUsedShare(ut.pctIntFmt((row.rest[0] / restTotal) * 100))}</span>

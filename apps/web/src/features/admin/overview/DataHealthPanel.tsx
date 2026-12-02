@@ -26,7 +26,7 @@ export function DataHealthPanel({
   const warnAccent = (v: number) => (v > 0 ? ('warning' as const) : undefined)
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 @grille-sm/page:grid-cols-3 @grille-lg/page:grid-cols-6">
         <AdminKpi size="sm" label={tA('admin.dh.uuids_raw')} value={dataHealth.uuids_raw_count} accent={warnAccent(dataHealth.uuids_raw_count)} />
         <AdminKpi size="sm" label={tA('admin.dh.lying_events')} value={dataHealth.lying_bits_events} accent={warnAccent(dataHealth.lying_bits_events)} />
         <AdminKpi size="sm" label={tA('admin.dh.lying_weapons')} value={dataHealth.lying_bits_weapon_kills} accent={warnAccent(dataHealth.lying_bits_weapon_kills)} />

@@ -238,6 +238,11 @@ describe('LeaderboardBlock', () => {
     // Delta négatif sur la ligne Rival.
     const rivalRow = screen.getByText('Rival').closest('tr')!
     expect(within(rivalRow).getByText('-2')).toBeInTheDocument()
+
+    // Aucune colonne n'est masquée selon la largeur : le tableau défile sur le côté (`overflow-x-auto`).
+    const table = aceRow.closest('table')!
+    for (const cellule of table.querySelectorAll('th, td')) expect(cellule.className).not.toMatch(/\bhidden\b/)
+    expect(table.parentElement?.className).toContain('overflow-x-auto')
   })
 
   // ─── Seuil des colonnes détaillées (décision D2 : 25 %) ; aucun bandeau de couverture ─────

@@ -108,7 +108,7 @@ describe('MatchViewTabArsenal — « Équipement et terrain »', () => {
   it('« Frags par ressource » et « Rendement par ressource » côte à côte', () => {
     afficher()
     const row = screen.getByTestId('emprise-production').parentElement!
-    expect(row.className).toContain('lg:grid-cols-2')
+    expect(row.className).toContain('@grille-lg/page:grid-cols-2')
     expect(row.contains(screen.getByTestId('emprise-yield'))).toBe(true)
   })
 
@@ -208,7 +208,7 @@ describe('MatchViewTabArsenal — « Équipement et terrain »', () => {
 })
 
 describe('MatchViewTabArsenal — aucune carte seule à largeur partielle', () => {
-  const ROW_RULE = 'lg:[&>*:only-child]:col-span-2'
+  const ROW_RULE = '@grille-lg/page:[&>*:only-child]:col-span-2'
 
   it('« Frags par ressource » seul sur sa rangée (sans rendement) : la rangée lui laisse toute la largeur', () => {
     hoisted.equipment = false
@@ -224,7 +224,7 @@ describe('MatchViewTabArsenal — aucune carte seule à largeur partielle', () =
     const row = screen.getByTestId('match-emprise-production-row')
     expect(row.children).toHaveLength(1)
     expect(row.firstElementChild).toBe(screen.getByTestId('emprise-production'))
-    expect(row.className).toContain('lg:grid-cols-2')
+    expect(row.className).toContain('@grille-lg/page:grid-cols-2')
     expect(row.className).toContain(ROW_RULE)
   })
 
@@ -232,7 +232,7 @@ describe('MatchViewTabArsenal — aucune carte seule à largeur partielle', () =
     afficher()
     const row = screen.getByTestId('match-emprise-production-row')
     expect([...row.children]).toEqual([screen.getByTestId('emprise-production'), screen.getByTestId('emprise-yield')])
-    expect(row.className).toContain('lg:grid-cols-2')
+    expect(row.className).toContain('@grille-lg/page:grid-cols-2')
   })
 
   it('les autres blocs de l’onglet sont posés un par rangée, jamais dans une grille partielle', () => {

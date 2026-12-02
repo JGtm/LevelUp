@@ -634,7 +634,7 @@ export function SeasonPassPage() {
       {otherPasses.length > 0 && (
         <section className="space-y-3">
           <header><h3 className="text-base font-semibold text-foreground">{text.seasonPass.otherPassesTitle}</h3></header>
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-4 @grille-xl/page:grid-cols-2">
             {otherPasses.map((pass) => (
               <SeasonPassCard
                 key={pass.reward_track_path}

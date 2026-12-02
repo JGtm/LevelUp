@@ -132,7 +132,7 @@ export function TendancesEvolution({
         grids.map((grid) => (
           <div key={grid.id} className="space-y-2" data-testid={`tendances-grid-${grid.id}`}>
             {grid.title ? <SectionTitle>{grid.title}</SectionTitle> : null}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
               {grid.charts.map((def) => (
                 isStackedChart(def) ? (
                   <EvolutionStackedChart key={def.id} def={def} emptyMessage={t.mixEmptyMessage} />

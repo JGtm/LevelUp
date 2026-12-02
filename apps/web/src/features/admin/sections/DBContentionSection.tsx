@@ -53,7 +53,7 @@ export function DBContentionSection() {
         <p className="text-sm text-destructive">{t('common.admin.contention_unavailable')}</p>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 @grille-sm/page:grid-cols-4">
             <Metric label={t('common.admin.contention_swaps')} value={String(data.swaps)} />
             <Metric label={t('common.admin.contention_acquire')} value={`${data.avg_acquire_ms} ms`} />
             <Metric label={t('common.admin.contention_release')} value={`${data.avg_release_ms} ms`} />

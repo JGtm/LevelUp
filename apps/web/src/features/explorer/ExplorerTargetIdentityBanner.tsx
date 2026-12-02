@@ -140,7 +140,7 @@ export function ExplorerTargetIdentityBanner({
 
   return (
     <div
-      className={`grid gap-3 ${hasSkillPeaks ? 'lg:grid-cols-[minmax(0,1fr)_minmax(16rem,18rem)]' : ''} lg:items-stretch`}
+      className={`grid gap-3 ${hasSkillPeaks ? '@grille-lg/page:grid-cols-[minmax(0,1fr)_minmax(16rem,18rem)]' : ''} @grille-lg/page:items-stretch`}
     >
       <div
         data-testid="explorer-target-banner-image"
@@ -295,7 +295,7 @@ export function ExplorerTargetIdentityBanner({
 
       {/* Panneau skill peaks à droite (optionnel) */}
       {hasSkillPeaks && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-2">
+        <div className="grid gap-3 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-1 @grille-lg/page:grid-rows-2">
           {csrState && (
             <HomeSkillPeakCard
               label={labels.highestCsr}

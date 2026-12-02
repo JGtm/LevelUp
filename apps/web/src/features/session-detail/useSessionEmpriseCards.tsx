@@ -3,8 +3,8 @@
  * PLAN_SESSIONS_EMPRISE_2026-10-06, §3 et S4.7), indexées par leur clé de section (`_sections.ts`).
  *
  * Les briques de l'Escouade et des Séries temporelles, montées avec les modèles de la colonne
- * (`sessionEmprise.logic.ts`) et le jeu de textes de SA vue (`sessionEmpriseText.ts`) : pleine page,
- * ou vue compacte du tiroir de comparaison — `compact` est transmis à CHAQUE carte, des deux côtés.
+ * (`sessionEmprise.logic.ts`) et le jeu de textes de la page (`sessionEmpriseText.ts`). Les mêmes cartes,
+ * avec les mêmes valeurs, aides et légendes, servent la pleine page et chaque moitié de la comparaison.
  * Une carte n'est rendue que si `sessionCardsPresence` la dit présente : la même lecture que les
  * rangées partagées de la page et que les intertitres de la colonne. Une session sans frag ou sans match à
  * objectif garde sa carte avec son constat (`sessionScopeEmpties`).
@@ -47,7 +47,7 @@ import {
   type SessionColumnBlocks,
   type SessionEmpriseModels,
 } from './sessionEmprise.logic'
-import { SESSION_CARD_TEXT, type SessionCardTexts, type SessionCompactCards } from './sessionEmpriseText'
+import { SESSION_CARD_TEXT, type SessionCardTexts } from './sessionEmpriseText'
 import { SessionFragDonutCard } from './SessionFragDonutCard'
 import { SessionToolsCard } from './SessionToolsCard'
 
@@ -59,13 +59,10 @@ type SessionEmpriseCards = Partial<Record<keyof SessionCardsPresence, ReactNode>
 
 export function useSessionEmpriseCards(
   col: SessionColumnBlocks,
-  compact: boolean,
   fallbackName: string,
   locale: Locale,
 ): SessionEmpriseCards {
-  const view = SESSION_CARD_TEXT[locale]
-  const texts = compact ? view.compact : view.full
-  const cc = compact ? view.compactCards : undefined
+  const texts = SESSION_CARD_TEXT[locale]
   const usageText = USAGE_TEXT[locale]
   const unknownVehicle = texts.emprise.vehicles.unknown
   const outcomeLabels = useOutcomeLabels()
@@ -109,7 +106,7 @@ export function useSessionEmpriseCards(
   }, [models.objective, player])
 
   const ctx: CardsContext = {
-    col, m: models, t: texts, cc, compact, locale, player, sheetName, objectName, playerName, familyLabel, columns, equipmentLabel,
+    col, m: models, t: texts, locale, player, sheetName, objectName, playerName, familyLabel, columns, equipmentLabel,
     dominance, outcomeLabels,
   }
   const render = cardRenderers(ctx)
@@ -130,8 +127,6 @@ interface CardsContext {
   col: SessionColumnBlocks
   m: SessionEmpriseModels
   t: SessionCardTexts
-  cc: SessionCompactCards | undefined
-  compact: boolean
   locale: Locale
   player: string
   sheetName: string
@@ -146,20 +141,20 @@ interface CardsContext {
 
 /** Le rendu de chaque carte, dans l'ordre de la page ; appelé seulement pour une carte présente. */
 function cardRenderers(x: CardsContext): Record<keyof SessionCardsPresence, () => ReactNode> {
-  const { col, m, t, cc, compact, locale } = x
+  const { col, m, t, locale } = x
   const entry = col.entry
   return {
     frag_donut: () => (
       <SessionFragDonutCard entry={entry} title={t.squad.performanceCharts.fragBreakdownTitle} info={t.squad.performanceCharts.fragBreakdownInfo} />
     ),
-    tools: () => <SessionToolsCard tools={entry?.weapon_tools} player={x.player} locale={locale} texts={t} compact={compact} />,
+    tools: () => <SessionToolsCard tools={entry?.weapon_tools} player={x.player} locale={locale} texts={t} />,
     weapon_accuracy: () => (
       <WeaponAccuracyChart weapons={entry?.weapon_accuracy ?? []} weaponKills={entry?.top_weapon_kills ?? []} height={ACCURACY_HEIGHT} />
     ),
-    control: () => <ResourceControlCard rows={m.controlRows} t={t.emprise} compact={compact} />,
+    control: () => <ResourceControlCard rows={m.controlRows} t={t.emprise} />,
     fil: () =>
       m.fil && (
-        <ResourceFilCard fil={m.fil} dominanceLabels={x.dominance} outcomeLabels={x.outcomeLabels} locale={locale} t={t.emprise} compact={compact} />
+        <ResourceFilCard fil={m.fil} dominanceLabels={x.dominance} outcomeLabels={x.outcomeLabels} locale={locale} t={t.emprise} />
       ),
     grid: () =>
       m.grid && (
@@ -171,15 +166,14 @@ function cardRenderers(x: CardsContext): Record<keyof SessionCardsPresence, () =
           outcomeLabels={x.outcomeLabels}
           locale={locale}
           t={t.emprise}
-          compact={compact}
         />
       ),
-    mine: () => m.mine && <MinePickupsCard mine={m.mine} itemName={x.objectName} player={x.player} t={t.emprise} ut={t.cards} compact={cc?.mine} />,
-    production: () => <ProductionCard rows={m.production} t={t.emprise} compact={cc?.production} />,
+    mine: () => m.mine && <MinePickupsCard mine={m.mine} itemName={x.objectName} player={x.player} t={t.emprise} ut={t.cards} />,
+    production: () => <ProductionCard rows={m.production} t={t.emprise} />,
     yield: () => <YieldCard rows={m.yieldRows} t={t.emprise} />,
-    lives: () => m.lives && <LivesNearTeammateCard model={m.lives} player={x.player} ut={t.cards} compact={cc?.lives} />,
+    lives: () => m.lives && <LivesNearTeammateCard model={m.lives} player={x.player} ut={t.cards} />,
     objective_balance: () => (
-      <ObjectiveBalanceCard families={m.balance} familyLabel={x.familyLabel} columns={x.columns} t={t.objectif} compact={compact} />
+      <ObjectiveBalanceCard families={m.balance} familyLabel={x.familyLabel} columns={x.columns} t={t.objectif} />
     ),
     objective_sheet: () =>
       m.soloSheet && (
@@ -190,12 +184,11 @@ function cardRenderers(x: CardsContext): Record<keyof SessionCardsPresence, () =
           familyLabel={x.familyLabel}
           columns={x.columns}
           t={t.sheet}
-          compact={compact}
         />
       ),
     objective_kills: () => (
-      <ObjectiveKillsCard block={m.objective ?? col.formes} playerName={x.playerName} locale={x.locale} compact={compact} />
+      <ObjectiveKillsCard block={m.objective ?? col.formes} playerName={x.playerName} locale={x.locale} />
     ),
-    equipment: () => <EquipmentOutcomesCard rows={m.equipment} familyLabel={x.equipmentLabel} player={x.player} ut={t.cards} compact={cc?.equipment} />,
+    equipment: () => <EquipmentOutcomesCard rows={m.equipment} familyLabel={x.equipmentLabel} player={x.player} ut={t.cards} />,
   }
 }

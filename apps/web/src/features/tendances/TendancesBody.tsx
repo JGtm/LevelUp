@@ -58,7 +58,7 @@ function TendancesContent({
         <>
           <TendancesCalendar locale={locale} data={data} horizon={horizon} />
           <TendancesWinLoss locale={locale} data={data} horizon={horizon} />
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
             <TendancesMedals locale={locale} data={data} horizon={horizon} />
             <TendancesMix locale={locale} data={data} horizon={horizon} step={step} />
           </div>

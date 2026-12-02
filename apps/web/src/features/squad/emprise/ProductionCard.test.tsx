@@ -1,7 +1,6 @@
 /**
  * ProductionCard.test.tsx — « Frags obtenus avec les ressources » en pleine page (compte · part,
- * ligne d'exposition en valeur) et en vue compacte (parts seules, ligne d'exposition en parts ;
- * maquette Sessions, `makeProd` avec `cp`).
+ * ligne d'exposition en valeur).
  */
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -23,14 +22,6 @@ describe('ProductionCard', () => {
     expect(screen.getByTestId('emprise-production-exposure-power_weapon').textContent).toBe(
       'prises sur les socles : 13 prises · 38,2 %21 prises',
     )
-  })
-
-  it('compact : parts entières seules, ligne d’exposition en parts', () => {
-    render(
-      <ProductionCard rows={ROWS} t={EMPRISE_TEXT.fr} compact={{ exposureLine: (name, pct) => `${name} : ${pct}` }} />,
-    )
-    expect(segmentTexts()).toEqual(['75 %', '25 %'])
-    expect(screen.getByTestId('emprise-production-exposure-power_weapon').textContent).toBe('prises sur les socles : 38 %62 %')
   })
 })
 

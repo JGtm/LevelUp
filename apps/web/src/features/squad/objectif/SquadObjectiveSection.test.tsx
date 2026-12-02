@@ -43,7 +43,7 @@ describe('SquadObjectiveSection', () => {
     }
     // Rapport de force | au fil de la session : la même rangée à deux colonnes.
     expect(nodes[0].parentElement).toBe(nodes[1].parentElement)
-    expect(nodes[0].parentElement?.className).toContain('lg:grid-cols-2')
+    expect(nodes[0].parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     // Le rapport de force est à même la section : ni cadre ni titre de carte (titre redondant).
     expect(nodes[0].className).not.toContain('border')
     expect(within(nodes[0]).queryByText('Rapport de force')).toBeNull()

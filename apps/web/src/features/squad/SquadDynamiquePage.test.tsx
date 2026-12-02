@@ -183,7 +183,7 @@ describe('SquadDynamiquePage', () => {
     expect(screen.queryByText('Balance des dégâts cumulée')).toBeNull()
     expect(row.children).toHaveLength(1)
     // La survivante prend toute la rangée.
-    expect(row.className).toContain('md:[&>*:only-child]:col-span-2')
+    expect(row.className).toContain('@grille-md/page:[&>*:only-child]:col-span-2')
   })
 
   it('sans expected_stats : la rangée cumulée est vide (balance masquée, FDA absente)', () => {

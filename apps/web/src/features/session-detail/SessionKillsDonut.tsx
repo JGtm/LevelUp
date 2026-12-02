@@ -20,11 +20,9 @@ interface Props {
   /** KDA agrégé de la session, affiché au centre du donut (ex-card F/D/A). nil → pas de centre. */
   kda?: number | null
   height?: number
-  /** Colonne divisée (drawer) : % dans le donut, pas d'étiquette externe. */
-  compact?: boolean
 }
 
-export function SessionKillsDonut({ title, matches, kda, height = 260, compact }: Props) {
+export function SessionKillsDonut({ title, matches, kda, height = 260 }: Props) {
   const { data: fieldMappings } = useFieldMappings()
   const fields = fieldMappings?.fields
 
@@ -75,7 +73,6 @@ export function SessionKillsDonut({ title, matches, kda, height = 260, compact }
       series={total === 0 ? [] : series}
       sliceColors={sliceColors}
       height={height}
-      compact={compact}
       centerValue={kda != null ? formatNumber(kda, 2) : undefined}
       centerLabel={kda != null ? labels.kda : undefined}
     />

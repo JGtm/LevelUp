@@ -171,7 +171,7 @@ function CumulativeRow({
 }) {
   return (
     <div
-      className="grid gap-4 empty:hidden md:grid-cols-2 md:[&>*:only-child]:col-span-2"
+      className="grid gap-4 empty:hidden @grille-md/page:grid-cols-2 @grille-md/page:[&>*:only-child]:col-span-2"
       data-testid="squad-cumulative-row"
     >
       {CUMULATIVE_GAP_CHARTS_SHOWN && (
@@ -217,7 +217,7 @@ function EngagementRow({
 }) {
   return (
     <div
-      className="grid gap-4 empty:hidden md:grid-cols-2 md:[&>*:only-child]:col-span-2"
+      className="grid gap-4 empty:hidden @grille-md/page:grid-cols-2 @grille-md/page:[&>*:only-child]:col-span-2"
       data-testid="squad-engagement-row"
     >
       <FeatureGate capability="engagement">

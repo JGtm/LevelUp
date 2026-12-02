@@ -440,7 +440,7 @@ export function MediaPage() {
                 {group.label && (
                   <h3 className="px-1 text-sm font-semibold text-muted-foreground">{group.label}</h3>
                 )}
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                <div className="grid grid-cols-2 gap-4 @grille-sm/page:grid-cols-3 @grille-md/page:grid-cols-4 @grille-lg/page:grid-cols-5 @grille-xl/page:grid-cols-6">
                   {group.items.map((item) => {
                     const flatIndex = indexByPath.get(item.file_path) ?? 0
                     return (

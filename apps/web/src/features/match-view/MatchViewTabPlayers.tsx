@@ -157,7 +157,7 @@ function DuelsRow({
   )
   if (assistPairs == null) return antagonistes
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
       {antagonistes}
       <MatchAssistChart block={assistPairs} scoreboard={scoreboard} meXUID={meXUID} locale={locale} t={t} />
     </div>

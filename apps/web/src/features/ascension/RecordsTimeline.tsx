@@ -106,7 +106,7 @@ export function RecordsTimeline({ playerSlug }: RecordsTimelineProps) {
           <h3 className="mb-2 text-sm font-medium text-muted-foreground">
             {t.recordsPersonalBestsTitle}
           </h3>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-3">
             {[...pbByMetric.entries()].map(([metric, list]) => (
               <li key={metric}>
                 <PBCard

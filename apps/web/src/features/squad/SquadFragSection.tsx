@@ -85,7 +85,7 @@ export function SquadFragSection({
           - weaponAccuracy (Précision native, Halo 5) → [Répartition | Précision] ;
           - sinon → Répartition pleine largeur. */}
       {weaponAccuracy ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
           {breakdownCard}
           <SquadWeaponAccuracyBarsChart
             title={t.weaponAccuracy.title}

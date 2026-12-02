@@ -77,21 +77,21 @@ const FRAME_CLASSES: Record<ReplayFrame, { root: string; rootStyle?: CSSProperti
  * (`ReplayCanvasBlock`, barre dans le flux). Le Cinéma garde l'écart entre le plan et sa colonne,
  * chacun avec son cadre.
  */
-const GRID_CLASSES = 'grid xl:items-stretch'
+const GRID_CLASSES = 'grid @grille-xl/page:items-stretch'
 const STANDARD_COLUMN_VAR = '--replay-colonne-standard'
 
 /** `block` : l'habillage de la grille, quelle que soit la colonne ; `className` : le gabarit de colonnes quand la colonne est affichée. */
 const GRID_BY_FRAME: Record<ReplayFrame, { block: string; className: string; style?: CSSProperties }> = {
   standard: {
     block: 'overflow-hidden rounded-xl border border-border bg-card',
-    className: 'xl:grid-cols-[minmax(0,1fr)_var(--replay-colonne-standard)]',
+    className: '@grille-xl/page:grid-cols-[minmax(0,1fr)_var(--replay-colonne-standard)]',
     style: { [STANDARD_COLUMN_VAR]: `${COTES_COLONNE_STANDARD.largeurPx}px` } as CSSProperties,
   },
-  cinema: { block: 'gap-3', className: 'xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]' },
+  cinema: { block: 'gap-3', className: '@grille-xl/page:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]' },
 }
 
 /** Le gabarit à une seule colonne : le plan prend la largeur que la colonne cachée ne réclame plus. */
-const GRID_SANS_COLONNE = 'xl:grid-cols-[minmax(0,1fr)]'
+const GRID_SANS_COLONNE = '@grille-xl/page:grid-cols-[minmax(0,1fr)]'
 
 export function ReplayFrameLayout({ frame, tete, avis, rangee, scene, colonne, colonneCachee = false, bodyRef }: ReplayFrameLayoutProps) {
   const classes = FRAME_CLASSES[frame]

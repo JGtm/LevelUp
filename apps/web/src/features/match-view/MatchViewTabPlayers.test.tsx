@@ -71,7 +71,7 @@ describe('MatchViewTabPlayers — Antagonistes et Assistances sur une rangée', 
     expect(vue.getByTestId('assistances')).toBeTruthy()
     const rangee = rangeeDe(vue)
     expect(rangee?.className).toContain('grid-cols-1')
-    expect(rangee?.className).toContain('lg:grid-cols-2')
+    expect(rangee?.className).toContain('@grille-lg/page:grid-cols-2')
     // Les deux occupent bien la MÊME rangée.
     expect(rangee?.contains(vue.getByTestId('assistances'))).toBe(true)
   })
@@ -80,7 +80,7 @@ describe('MatchViewTabPlayers — Antagonistes et Assistances sur une rangée', 
     const vue = afficher(undefined)
     expect(vue.queryByTestId('assistances')).toBeNull()
     // Le parent des antagonistes est la colonne de la section, pas une grille à 2 colonnes.
-    expect(rangeeDe(vue)?.className).not.toContain('lg:grid-cols-2')
+    expect(rangeeDe(vue)?.className).not.toContain('@grille-lg/page:grid-cols-2')
   })
 
   it('« Némésis » reste AU-DESSUS, hors de la rangée, sur toute la largeur', () => {

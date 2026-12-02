@@ -71,7 +71,7 @@ function TitleCard({
             {tA('admin.overview.replay_schema_title_empty')}
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 @grille-sm/page:grid-cols-4">
             <Stat label={tA('admin.overview.replay_schema_total')} value={count.total} />
             <Stat label={tA('admin.overview.replay_schema_up_to_date')} value={count.current} accent="success" />
             <Stat

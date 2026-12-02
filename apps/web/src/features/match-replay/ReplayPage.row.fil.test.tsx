@@ -56,7 +56,7 @@ describe('ReplayPage : le fil des éliminations posé sur le plan', () => {
     expect(colonne(container)?.classList.contains('hidden')).toBe(true)
     expect(colonne(container)?.contains(screen.getByTestId('replay-feed-slot'))).toBe(true)
     expect(screen.getByTestId('replay-feed-slot')).toBe(fil)
-    expect(container.querySelector('[data-replay-grid]')?.className).toContain('xl:grid-cols-[minmax(0,1fr)]')
+    expect(container.querySelector('[data-replay-grid]')?.className).toContain('@grille-xl/page:grid-cols-[minmax(0,1fr)]')
     expect(container.querySelector('[data-replay-grid]')?.className).not.toContain('30rem')
   })
 

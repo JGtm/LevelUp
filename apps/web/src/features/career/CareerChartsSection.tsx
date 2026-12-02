@@ -51,9 +51,9 @@ export function CareerChartsSection({
   return (
     <div className="space-y-4" data-testid="career-charts-section">
       {/* career.01 + career.02 + career.03 à gauche | sidebar Succès Xbox à droite */}
-      <div className={rightSlot ? 'grid grid-cols-1 gap-4 xl:grid-cols-[1fr_288px]' : undefined}>
+      <div className={rightSlot ? 'grid grid-cols-1 gap-4 @grille-xl/page:grid-cols-[1fr_288px]' : undefined}>
         <div className="min-w-0 space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @grille-md/page:grid-cols-2">
             <CareerRankGaugeChart summary={summary} locale={locale} intlLocale={intlLocale} />
             <CareerHeroGaugeChart heroProgress={heroProgress} locale={locale} intlLocale={intlLocale} />
           </div>
@@ -67,7 +67,7 @@ export function CareerChartsSection({
         </div>
         {rightSlot && (
           <div className="relative">
-            <div className="xl:absolute xl:inset-0">
+            <div className="@grille-xl/page:absolute @grille-xl/page:inset-0">
               {rightSlot}
             </div>
           </div>
@@ -81,7 +81,7 @@ export function CareerChartsSection({
         // items-stretch + h-full des deux cellules : la colonne « Évolution LUSR / CSR »
         // (ChartCard fluid) s'étire à la hauteur de « Classements » quand ce dernier est
         // plus haut — plus de vide sous le graphe (V72-28).
-        <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[0.9fr_2fr]">
+        <div className="grid grid-cols-1 items-stretch gap-4 @grille-xl/page:grid-cols-[0.9fr_2fr]">
           <div className="min-w-0 h-full">{lusrLeftSlot}</div>
           <div className="min-w-0 h-full">
             <FeatureGate capability="lusr">

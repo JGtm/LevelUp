@@ -209,7 +209,7 @@ export function CompareWeaponsSection({ left, right, text, locale }: CompareWeap
         />
       </CompareBlock>
 
-      <div className={right ? 'grid grid-cols-1 gap-4 xl:grid-cols-2' : undefined}>
+      <div className={right ? 'grid grid-cols-1 gap-4 @grille-xl/page:grid-cols-2' : undefined}>
         <CompareWeaponsRange
           axis={axis}
           sideA={sideA}

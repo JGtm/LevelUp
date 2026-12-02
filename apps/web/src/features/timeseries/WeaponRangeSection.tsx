@@ -86,7 +86,7 @@ const DELTA_TOKEN: SemanticToken = 'chart-series-4'
 function RangeTiles({ range, t, f }: { range: SynthesisWeaponRange; t: Translate; f: RangeFormats }) {
   const opening = range.opening
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 @grille-md/page:grid-cols-4">
       {/* MÊME DOCTRINE QUE L'ENTAME (décision D5) : une tuile de portée n'existe QUE si son
           côté est mesuré. Le service ne retire le bloc que si AUCUN des deux côtés n'a de
           frag mesuré ; un côté vide arrive donc avec `median_*_m: 0` et `measured_*: 0`, et
@@ -316,8 +316,8 @@ export function WeaponRangeSection({ range, aside }: WeaponRangeSectionProps) {
       {/* DEMI-LARGEUR (D11) : les étiquettes d'armes restent sur l'axe vertical et seul l'axe
           des mètres se resserre — le tableau dépliable garde la valeur exacte. La seconde
           colonne reçoit `aside` (« Rôles de portée »), à hauteur égale. Pleine largeur sous
-          `lg`. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          le seuil `lg` du conteneur de page. */}
+      <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
         <SectionCard
           title={t('synthesis.weapon_range.card_title')}
           label={t('synthesis.weapon_range.card_title')}

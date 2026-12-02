@@ -44,7 +44,7 @@ describe('MatchFragCard — anneau et outils de destruction', () => {
     const { container } = render(<MatchFragCard distribution={DIST} tools={TOOLS} locale="fr" />)
     expect(screen.getByTestId('sunburst')).toBeInTheDocument()
     expect(screen.getByTestId('outils')).toBeInTheDocument()
-    expect(container.firstElementChild?.className).toContain('lg:grid-cols-2')
+    expect(container.firstElementChild?.className).toContain('@grille-lg/page:grid-cols-2')
   })
 
   it('carte A comme sur Sessions : titre et aide, anneau nu sans légende interne, légende des classes en pied', () => {
