@@ -23,7 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
 
 import { useColorPaletteVersion } from '@/lib/accessibility/useColorPaletteVersion'
 import type { Antagonists } from '@/lib/antagonists/antagonists'
-import type { MatchScoreboardRow } from '@/lib/api/types'
+import type { HighlightMoment, MatchScoreboardRow } from '@/lib/api/types'
 
 import { buildFilmAllegiance, type FilmAllegiance } from '@/lib/replay/filmAllegiance'
 import { meXUIDOf } from '@/features/match-view/xuidMeta'
@@ -44,7 +44,7 @@ import { useScene3dAction } from '../scene3d/useScene3dAction'
 import { ReplayCanvasBlock } from './ReplayCanvasBlock'
 import { ReplayCanvasTips } from './ReplayCanvasTips'
 import { useReplayPlacements } from '../layers/useReplayPlacements'
-import { EMPTY_FEED, EMPTY_MEDIA, EMPTY_PLAYERS, EMPTY_ZONES, MINIMAP_CLASS, minimapStyle, NO_VIEWPOINT_SELECT } from '../layers/replayCanvasConfig'
+import { EMPTY_FEED, EMPTY_MEDIA, EMPTY_MOMENTS, EMPTY_PLAYERS, EMPTY_ZONES, MINIMAP_CLASS, minimapStyle, NO_VIEWPOINT_SELECT } from '../layers/replayCanvasConfig'
 import { useDistinctPlayerColors, useZoneSeriesColors } from '../layers/useSeriesColors'
 import { useReplayObjectiveObjects } from '../layers/useReplayObjectiveObjects'
 import { useReplayVipCrown } from '../layers/useReplayVipCrown'
@@ -72,6 +72,7 @@ import { NO_MARKS, type PlayerMarkKind } from '../../../lib/replay/playerMarks'
 import type { ReplayPlayer } from '../../../lib/replay/rosterLogic'
 import { useReplayViewMenu } from '../settings/useReplayViewMenu'
 import { filmLayerAvailability } from '../settings/filmLayerAvailability'
+import { useReplayHighlights } from '../hooks/useReplayHighlights'
 import { useReplayTimeline } from '../hooks/useReplayTimeline'
 import { useSlotIdentity } from '../layers/useSlotIdentity'
 import { ReplayViewMenu } from '../settings/ReplayViewMenu'
@@ -213,6 +214,11 @@ interface ReplayCanvasProps {
    */
   feedEntries?: readonly ReplayFeedEntry[]
   media?: readonly ReplayMediaItem[]
+  /**
+   * LES TEMPS FORTS DU MATCH, lus une fois par la page (`lib/highlights`) : un repère par moment sur la frise des deux
+   * barres ; un clic saute au début du moment et fait suivre son joueur par la caméra. Absents ou vides = pas de repère.
+   */
+  highlightMoments?: readonly HighlightMoment[]
   /** La règle déclarée de la piste Score (`header.score_timeline_kind`) : `hidden` = pas de piste, `undefined` = en-tête en chargement. */
   scoreTimelineKind?: string
   /**
@@ -252,7 +258,7 @@ interface ReplayCanvasProps {
 
 export function ReplayCanvas({
   doc, locale, playWindow, playbackStore, openAtFrame, background, mapId, radarRangeM, callouts, scoreboard, marks,
-  allegiance, viewpoint, fullscreen, frameControl, endMatch, outcome, feedEntries = EMPTY_FEED, media = EMPTY_MEDIA, scoreTimelineKind,
+  allegiance, viewpoint, fullscreen, frameControl, endMatch, outcome, feedEntries = EMPTY_FEED, media = EMPTY_MEDIA, highlightMoments = EMPTY_MOMENTS, scoreTimelineKind,
   players = EMPTY_PLAYERS, onSelectViewpoint = NO_VIEWPOINT_SELECT, mapOverlays = null, playerFocus = null, hiddenPlayers = null, cameraFollow = NO_CAMERA_FOLLOW, onFollowStop,
   playerSlug, matchId, transport, blockOverlays, stageOverlays, planFeed = false, antagonists,
 }: ReplayCanvasProps) {
@@ -617,10 +623,17 @@ export function ReplayCanvas({
     onSeekRequest: playbackStore.onSeekRequest, onUserMove: playbackStore.clearFocus,
     onAdvance: antagonistMarks?.advance, // les pas de lecture lancent la pulsation d'un changement de titre
   })
+  // LES TEMPS FORTS SUR LA FRISE ET LE GESTE D'UN CLIC (saut, caméra sur le joueur) : le saut est celui de la lecture, la
+  // caméra celle de la page (2D) et de la scène (3D).
+  const highlightMarks = useReplayHighlights({
+    doc, playWindow, moments: highlightMoments, locale, players, seekToFrame: playback.seekToFrame, cameraFollow,
+    settleCamera: layer3d.settleCamera,
+  })
   // LA FRISE ET SON CLAVIER (planche 2a) vivent dans useReplayTimeline — treizième extraction
   // imposée par le cliquet : pistes, dominance, médias, horloges et raccourcis sont LA FRISE.
   const timeline = useReplayTimeline({
     doc, playWindow, feedEntries, media, scoreTimelineKind, marks: marks ?? NO_MARKS, renderWidth, locale,
+    highlights: highlightMarks.highlights, onSelectHighlight: highlightMarks.onSelect,
     lead: teamCascades, playback, toggleSound: sound.toggle, zoom,
     toggleCinema: frameControl.toggleCinema,
     // LE MENU DE POINT DE VUE (2026-09-07) : le canvas RELAIE, il ne résout rien. L'allégeance

@@ -57,6 +57,11 @@ export interface CotesBarreCompacte {
   /** Un repère de média sur la bande des repères : largeur d'une photo et largeur minimale d'un clip. */
   mediaPhotoPx: number
   mediaClipMinPx: number
+  /** Un repère de temps fort : le pictogramme (largeur, hauteur, tout en haut de la frise) et la zone cliquable qui l'entoure. */
+  tempsFortLargeurPx: number
+  tempsFortHauteurPx: number
+  tempsFortZoneLargeurPx: number
+  tempsFortZoneHauteurPx: number
 }
 
 export const COTES_BARRE_COMPACTE: CotesBarreCompacte = Object.freeze({
@@ -89,6 +94,11 @@ export const COTES_BARRE_COMPACTE: CotesBarreCompacte = Object.freeze({
   curseurHaloPx: 4,
   mediaPhotoPx: 10,
   mediaClipMinPx: 6,
+  tempsFortLargeurPx: 6,
+  tempsFortHauteurPx: 9,
+  tempsFortZoneLargeurPx: 14,
+  // Du haut de la frise au bas du rail (`railHautPx` + `railEpaisseurPx`) : la zone couvre le pictogramme et le rail dessous.
+  tempsFortZoneHauteurPx: 17,
 })
 
 /**

@@ -12,7 +12,7 @@
 import type { ReactNode, Ref } from 'react'
 
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
-import type { MatchViewHeader } from '@/lib/api/types'
+import type { HighlightMoment, MatchViewHeader } from '@/lib/api/types'
 import type { ReplayDocumentReady } from '@/lib/replay/replayNormalize'
 
 import type { FeedZoneOf } from '../../hooks/useFeedZones'
@@ -74,6 +74,8 @@ export interface ReplayFrameView {
   openAtFrame: number | null
   /** Le lien tactique demandait un instant que ce rejeu ne peut pas caler. */
   showMissingOriginNotice: boolean
+  /** Les temps forts du match (`lib/highlights`), vide quand le titre n'en a pas ou que le match n'en a aucun : un repère chacun sur la frise. */
+  highlightMoments: readonly HighlightMoment[]
   feedZoneOf: FeedZoneOf | undefined
   weaponIcons: WeaponIconsByKey
   fullscreen: ReplayFullscreen

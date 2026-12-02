@@ -43,6 +43,7 @@ import {
   type TrackMedal,
 } from '../model/replayTimelineTracksLogic'
 import { buildFragMarks, type FragMark } from '../model/fragMarks'
+import type { PlacedHighlight } from '../model/highlightMarks'
 import { presenceShades, teammatesAbsence } from '../model/presenceTrackLogic'
 import { buildViewpointOptions, type ViewpointOptionLabels } from '../model/viewpointOptions'
 import { campLabel } from '../../../lib/replay/replayCamps'
@@ -90,6 +91,12 @@ export interface ReplayTimelineOptions {
    * le fil. Défaut vide — le canvas peut être monté avant que la vue du match soit là.
    */
   media?: readonly ReplayMediaItem[]
+  /**
+   * LES TEMPS FORTS DU MATCH, déjà posés sur l'échelle de la frise et le geste d'un clic (`useReplayHighlights`) : comme
+   * le fil et les médias, ils viennent d'en haut, la frise ne fait que les relayer aux deux barres. Absents = pas de repère.
+   */
+  highlights?: readonly PlacedHighlight[]
+  onSelectHighlight?: (id: string) => void
   /** Bascule du son, pour le raccourci « M ». */
   toggleSound: () => void
   /** Bascule du Cinéma, pour le raccourci « F » (cf. useReplayFrame). */
@@ -142,6 +149,7 @@ export type ReplayTimeline = Omit<ComponentProps<typeof ReplayTimelineTracks>, '
 export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
   const { doc, playWindow, feedEntries, marks, lead, playback, toggleSound, toggleCinema, renderWidth, locale, zoom } = o
   const { media: mediaItems = EMPTY_MEDIA, viewpoint, allegiance, players, onSelectViewpoint, scoreTimelineKind } = o
+  const { highlights, onSelectHighlight } = o
   const t = REPLAY_TEXT[locale]
   const { frameIntervalMs, frameCount } = doc
   // LE REPLI EST UNE PRÉFÉRENCE DU LECTEUR, pas un calque : il ne passe pas par le tiroir mais
@@ -261,6 +269,8 @@ export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
     labelOf: lead.labelOf,
     media,
     showMediaTrack,
+    highlights,
+    onSelectHighlight,
     tracksExpanded,
     onToggleTracks: toggleTracks,
     playing: playback.playing,

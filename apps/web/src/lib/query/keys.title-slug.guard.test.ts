@@ -59,6 +59,7 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   // artefacts (timeline objectif, positions, rejeu 2D) sont produits par titre.
   matchObjectiveEvents: () => queryKeys.matchObjectiveEvents(P, T, 'm'),
   matchPositions: () => queryKeys.matchPositions(P, T, 'm'),
+  matchHighlights: () => queryKeys.matchHighlights(P, T, 'm', 'fr'),
   matchReplay: () => queryKeys.matchReplay(P, T, 'm'),
   matchReplay3dState: () => queryKeys.matchReplay3dState(P, T, 'm', 'fr'),
   matchReplay3dDocument: () => queryKeys.matchReplay3dDocument(P, T, 'm'),

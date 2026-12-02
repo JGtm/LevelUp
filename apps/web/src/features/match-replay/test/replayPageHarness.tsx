@@ -27,6 +27,20 @@ import { resetRoute } from './replayPageRouter'
 /** L'adresse du document de rejeu du match affiché par défaut. */
 export const REPLAY_API = `${API_BASE_URL}/players/jgtm/matches/match-1/replay`
 
+/** L'adresse des temps forts du match affiché par défaut. */
+export const HIGHLIGHTS_API = `${API_BASE_URL}/players/jgtm/matches/match-1/highlights`
+
+/** Sert les temps forts du match affiché par défaut : la réponse de la route, ou rien (404, le match n'a pas de fichier). */
+export function serveHighlights(moments: object[] | null): void {
+  server.use(
+    http.get(HIGHLIGHTS_API, () =>
+      moments
+        ? HttpResponse.json({ match_id: 'match-1', clock_known: true, frame_interval_ms: 100, moments })
+        : HttpResponse.json({ code: 'highlights_not_available', message: 'absent' }, { status: 404 }),
+    ),
+  )
+}
+
 /** Le contexte du match de départ : de quoi nommer le match dans les en-têtes, sans tableau de score. */
 export const MATCH_CONTEXT = {
   header: {
@@ -58,6 +72,7 @@ export function serveDoc(doc: object): void {
  */
 export function stubReplayPage(): void {
   resetRoute()
+  serveHighlights(null) // par défaut le match n'a pas de temps forts : pas de requête sans réponse, aucun repère
   vi.stubGlobal('requestAnimationFrame', () => 0)
   vi.stubGlobal('cancelAnimationFrame', () => {})
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => recordingContext().ctx as never)

@@ -98,8 +98,11 @@ interface MatchReplayLinkProps {
    * dans le schéma de la route, pas un nombre : `FullSearchSchema` fusionne tous les schémas de
    * recherche du dépôt, et un champ numérique y casserait des lecteurs qui supposent chaque valeur
    * déjà une chaîne (`new URLSearchParams(location.search)`).
+   *
+   * `clock: 'moment'` et `follow` : le lien d'un temps fort. Le rejeu s'ouvre exactement au début du moment (sans le
+   * recul des liens tactiques) et sa caméra suit le joueur `follow` (xuid, une chaîne : cf. la route du rejeu).
    */
-  search?: { t: string; clock: 'match' | 'film' }
+  search?: { t: string; clock: 'match' | 'film' | 'moment'; follow?: string }
 }
 
 export function MatchReplayLink({

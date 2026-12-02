@@ -396,13 +396,15 @@ export interface TacticalOpenAtFrame {
  * LA CLÉ `clock` DIT SUR QUEL AXE `t` EST EXPRIMÉ (même vocabulaire que `TacticalContribution.clock`
  * côté Go, `domain/tactical_cellule.go`) :
  *   - `film`  (temps, routes) : l'axe du film, déjà celui que `msToFrames` consomme ;
+ *   - `moment` (temps forts) : le début d'un moment, sur l'axe du film comme `film`, mais SANS le recul de
+ *     `OUVERTURE_AVANT_EVENEMENT_MS` : les bornes d'un temps fort portent déjà leur amorce (le clip commence là) ;
  *   - `match` (morts, frags, gagne, isole) : l'axe du match. La conversion est LA soustraction
  *     unique du rejeu, `matchClock(doc).filmMsOfMatchMs` (`t − originMs`) : aucune autre.
  *     Sans origine du film (`matchClock` rend `null`), pas de repli sur zéro — l'écart est un
  *     inconnu de plusieurs secondes, et un saut faux ne se distinguerait pas d'un saut exact :
  *     l'avis `showMissingOriginNotice` le dit.
  *
- * L'instant d'ouverture est reculé de `OUVERTURE_AVANT_EVENEMENT_MS`, plancher à l'image zéro.
+ * L'instant d'ouverture est reculé de `OUVERTURE_AVANT_EVENEMENT_MS` (sauf `moment`), plancher à l'image zéro.
  *
  * `search.t` EST UNE CHAÎNE (pas un nombre) : cf. la doc de `Route.validateSearch` dans
  * `replay.tsx` — un champ numérique dans le schéma de recherche de CETTE route empoisonnerait
@@ -413,7 +415,7 @@ export interface TacticalOpenAtFrame {
  * lui-même qu'il n'a pas d'origine. Avant ça, la page est en chargement, pas en défaut.
  */
 export function resolveTacticalOpenAtFrame(
-  search: { t?: string; clock?: 'match' | 'film' },
+  search: { t?: string; clock?: 'match' | 'film' | 'moment' },
   doc: ReplayDocumentReady | undefined,
 ): TacticalOpenAtFrame {
   const none: TacticalOpenAtFrame = { openAtFrame: null, showMissingOriginNotice: false }
@@ -427,7 +429,9 @@ export function resolveTacticalOpenAtFrame(
     if (!horloge) return { openAtFrame: null, showMissingOriginNotice: true }
     filmMs = horloge.filmMsOfMatchMs(tMs)
   }
-  const ouvertureMs = Math.max(0, filmMs - OUVERTURE_AVANT_EVENEMENT_MS)
+  // `moment` : le début d'un temps fort, déjà amorcé par le détecteur — l'ouverture tombe exactement dessus.
+  const reculMs = search.clock === 'moment' ? 0 : OUVERTURE_AVANT_EVENEMENT_MS
+  const ouvertureMs = Math.max(0, filmMs - reculMs)
   return { openAtFrame: Math.round(msToFrames(ouvertureMs, doc)), showMissingOriginNotice: false }
 }
 

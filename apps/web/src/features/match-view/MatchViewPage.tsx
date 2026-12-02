@@ -21,6 +21,7 @@ import { MatchNotices } from './MatchNotices'
 import { MatchSummaryCardsSection } from './MatchStatCards'
 import { MatchKdaExpectedChart, MatchSpreeChart, MatchSummaryRadarChart } from './MatchSummaryCharts'
 import { MatchMediaTab } from './MatchMediaTab'
+import { MatchHighlightsSection } from './MatchHighlightsSection'
 import {
   MatchMedalsSection,
   MatchCitationsSection,
@@ -353,8 +354,9 @@ function MatchViewContent({
                 )}
               </div>
             </DetailSection>
-            {/* Bloc Médias : TOUJOURS en dernier, seul sur sa rangée, PLEINE largeur
-                (règle produit : aucun bloc seul à largeur partielle). C'est un BLOC à titre
+            {/* Bloc Médias : le dernier BLOC DE CONTENU de l'onglet, seul sur sa rangée, PLEINE largeur
+                (règle produit : aucun bloc seul à largeur partielle) ; la section repliée « Temps forts »,
+                réduite à son bandeau, le suit. C'est un BLOC à titre
                 (SectionCard, comme Médailles et Citations) : le titre « Médias » est DANS
                 la carte, qui contient toutes les vignettes ou l'état vide (2026-10-21 ; en
                 v7.3.2 titre et contenu vivaient dans une même carte). Une seule porte : la
@@ -367,6 +369,16 @@ function MatchViewContent({
                 t={t}
               />
             </FeatureGate>
+            {/* Temps forts : JUSTE SOUS le bloc Médias, repliés par défaut ; le titre porte le nombre de moments. La
+                section ne dépend pas de la capacité `media` : elle lit la sienne (`highlights`) et ne s'affiche pas du
+                tout quand le titre n'en a pas. */}
+            <MatchHighlightsSection
+              playerSlug={playerSlug}
+              matchId={matchId}
+              replayAvailable={header.replay_available === true}
+              replay3d={header.has_replay_3d === true}
+              locale={locale}
+            />
           </div>
         )}
 

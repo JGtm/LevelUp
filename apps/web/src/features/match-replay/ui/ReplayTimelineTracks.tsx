@@ -91,11 +91,14 @@
  */
 import { useState, type ChangeEvent, type ReactNode, type RefObject } from 'react'
 
+import { formatMessage } from '@/lib/i18n/format'
+import { highlightsManifest } from '@/lib/i18n/generated/highlights'
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
 
 import { CURSOR_RATIO_VAR } from '../hooks/useReplayPlayback'
 import { dominanceInk } from '../model/campInk'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
+import { ReplayHighlightMarks } from './ReplayHighlightMarks'
 import { ReplayMarkTrack } from './ReplayMarkTrack'
 import { ReplayMediaLightbox } from './ReplayMediaLightbox'
 import { ReplayPlayhead } from './ReplayPlayhead'
@@ -105,6 +108,7 @@ import { ReplayViewpointSelect } from './ReplayViewpointSelect'
 import { TIMELINE_GRID_COLUMNS } from './replayTimelineGrid'
 import type { AbsenceStep, PresenceShade } from '../model/presenceTrackLogic'
 import type { ViewpointOptionGroup } from '../model/viewpointOptions'
+import type { PlacedHighlight } from '../model/highlightMarks'
 import {
   clipFrameCount,
   trackLeft,
@@ -123,6 +127,8 @@ import {
  * BULLE (son texte fait « 00:00 »), pas de la géométrie des pistes — d'où une constante à elle.
  */
 const BUBBLE_EDGE = '1.4rem'
+
+const NO_HIGHLIGHTS: readonly PlacedHighlight[] = []
 
 interface ReplayTimelineTracksProps {
   /** Le curseur, piloté par la boucle de dessin — jamais contrôlé par React. */
@@ -161,6 +167,13 @@ interface ReplayTimelineTracksProps {
   media: readonly PlacedMedia[]
   /** Le titre déclare-t-il `media` ? Faux = la rangée n'existe pas (cf. l'en-tête). */
   showMediaTrack: boolean
+  /**
+   * Les temps forts du match, un repère chacun (cf. `placeHighlightMarks`) ; absent ou vide = pas de rangée. Ils sont sur
+   * la rangée du curseur, pas dans les pistes : ils restent visibles frise repliée.
+   */
+  highlights?: readonly PlacedHighlight[]
+  /** Un clic sur un repère : saute au début du moment et fait suivre son joueur (cf. `useReplayHighlights`). */
+  onSelectHighlight?: (id: string) => void
   /** Frise dépliée (les pistes) ou repliée (la seule barre de lecture). Préférence persistée. */
   tracksExpanded: boolean
   onToggleTracks: () => void
@@ -186,6 +199,7 @@ export function ReplayTimelineTracks({
   viewpoint, viewpointGroups, onSelectViewpoint,
   dominance, score, allyOf, labelOf, media, showMediaTrack,
   tracksExpanded, onToggleTracks, antagonistBand,
+  highlights = NO_HIGHLIGHTS, onSelectHighlight,
   playing, onRequestPause, clockRef, locale,
 }: ReplayTimelineTracksProps) {
   const t = REPLAY_TEXT[locale]
@@ -305,6 +319,17 @@ export function ReplayTimelineTracks({
           <ReplayPlayhead />
         </div>
       </ReplayTracksFold>
+
+      {/* LES TEMPS FORTS : une rangée à part, juste au-dessus du curseur, hors de la frise repliable. Elle n'existe que
+          s'il y a des repères (la rangée Médias, elle, reste vide : un emplacement, pas un fait du match). */}
+      {highlights.length > 0 && onSelectHighlight && (
+        <div className="grid items-center" style={TIMELINE_GRID_COLUMNS}>
+          <TrackLabel>{formatMessage(highlightsManifest, 'highlights.track.label', locale)}</TrackLabel>
+          <div className="pointer-events-none relative h-4" data-replay-highlights="">
+            <ReplayHighlightMarks highlights={highlights} onSelect={onSelectHighlight} variant="track" />
+          </div>
+        </div>
+      )}
 
       <div className="grid items-center" style={TIMELINE_GRID_COLUMNS}>
         <TracksToggle

@@ -185,6 +185,9 @@ export const queryKeys = {
     ['match-objective-events', playerSlug, titleSlug, matchId] as const,
   matchPositions: (playerSlug: string, titleSlug: string, matchId: string) =>
     ['match-positions', playerSlug, titleSlug, matchId] as const,
+  // Temps forts d'un match : le libellé de nature est résolu par le serveur dans la langue de la requête.
+  matchHighlights: (playerSlug: string, titleSlug: string, matchId: string, locale: string) =>
+    ['match-highlights', playerSlug, titleSlug, matchId, locale] as const,
   matchReplay: (playerSlug: string, titleSlug: string, matchId: string) =>
     ['match-replay', playerSlug, titleSlug, matchId] as const,
   // État de la génération à la demande du rejeu d'un match (codes d'état seulement : aucun libellé, donc pas de

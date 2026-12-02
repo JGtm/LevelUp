@@ -213,6 +213,7 @@ const dependDeLaLangue: Record<string, () => readonly unknown[]> = {
   explorer: () => queryKeys.explorer(PL, TI, 'h', [], [], '', [], '', L),
   explorerPlayer: () => queryKeys.explorerPlayer(PL, TI, 'gt', 'x', 1, L),
   matchView: () => queryKeys.matchView(PL, TI, 'm', L),
+  matchHighlights: () => queryKeys.matchHighlights(PL, TI, 'm', L),
   engagementMatch: () => queryKeys.engagementMatch(PL, TI, 'm', L),
   engagementTimeseries: () => queryKeys.engagementTimeseries(PL, TI, 'h', 50, L),
   engagementSquadSession: () => queryKeys.engagementSquadSession(PL, TI, [], [], L),

@@ -25,6 +25,10 @@
  * `clock=match` sur un artefact sans origine du film : le rejeu s'ouvre au début et affiche un
  * avis — JAMAIS un saut approximatif présenté comme exact.
  *
+ * `?t=<instant_ms>&clock=moment&follow=<xuid>` est le lien « Voir dans le rejeu » d'un temps fort : `moment` ouvre
+ * exactement au début du moment (sur l'axe du film, sans le recul des liens tactiques) et `follow` pose la caméra
+ * sur son joueur (`useOpenFollow`).
+ *
  * `?view=3d` OUVRE LE REJEU EN VUE 3D (lien du repère « rejeu 3D » de `MatchReplayLink` et du bouton de la page
  * match) ; absent, la vue est celle que le joueur a mémorisée.
  */
@@ -59,7 +63,12 @@ export const Route = createFileRoute(
       .transform((v) => String(v))
       .optional()
       .catch(undefined),
-    clock: z.enum(['match', 'film']).optional().catch(undefined),
+    clock: z.enum(['match', 'film', 'moment']).optional().catch(undefined),
+    // `follow=<xuid>` : le joueur que la caméra suit à l'ouverture (lien « Voir dans le rejeu » d'un temps fort).
+    // UNE CHAÎNE SEULE, et sans le détour de `t` par `z.number()` : un xuid de 16 chiffres dépasse la précision d'un
+    // nombre (2^53), donc un `?follow=2533…` écrit à la main, lu en JSON comme un nombre, désignerait un autre
+    // joueur. Les liens de l'app citent la chaîne (`?follow=%22…%22`) ; un nombre retombe sur « personne ».
+    follow: z.string().min(1).optional().catch(undefined),
     // `view=3d` ouvre le rejeu directement en vue 3D (repère « rejeu 3D » des listes). Toute autre valeur
     // retombe sur la vue mémorisée : jamais une page en erreur.
     view: z.enum(['3d']).optional().catch(undefined),
