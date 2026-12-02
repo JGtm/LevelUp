@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -234,7 +235,8 @@ func TestHighlightsScope_Erreurs(t *testing.T) {
 	}{
 		{"joueur inconnu", newHighlightsRouter(nil, nil, nil, errors.New("inconnu")), `{}`, http.StatusNotFound, "player_not_found"},
 		{"champ de tri inconnu", newHighlightsRouter(nil, nil, ok, nil), `{"sort_field":"bogus"}`, http.StatusBadRequest, "invalid_request"},
-		{"sens de tri inconnu", newHighlightsRouter(nil, nil, ok, nil), `{"sort_dir":"up"}`, http.StatusUnprocessableEntity, ""},
+		{"sens de tri inconnu", newHighlightsRouter(nil, nil, ok, nil), `{"sort_dir":"up"}`, http.StatusBadRequest, "invalid_request"},
+		{"JSON invalide", newHighlightsRouter(nil, nil, ok, nil), `{"filters":`, http.StatusBadRequest, "invalid_body"},
 		{"page trop grande", newHighlightsRouter(nil, nil, ok, nil), `{"pagination":{"page":1,"page_size":5000}}`, http.StatusBadRequest, "invalid_request"},
 		{"xuid vide", newHighlightsRouter(nil, nil, ok, nil), `{"teammate_xuids":[" "]}`, http.StatusBadRequest, "invalid_request"},
 		{"titre sans temps forts", newHighlightsRouter(nil, nil, fakeScopeHighlights{err: games.ErrCapabilityNotSupported}, nil), `{}`, http.StatusServiceUnavailable, "capability_not_supported"},
@@ -245,6 +247,46 @@ func TestHighlightsScope_Erreurs(t *testing.T) {
 			w := serve(c.r, http.MethodPost, url, c.body)
 			if w.Code != c.want || !strings.Contains(w.Body.String(), c.code) {
 				t.Errorf("status=%d body=%s, attendu %d %s", w.Code, w.Body.String(), c.want, c.code)
+			}
+		})
+	}
+}
+
+// TestHighlightsScope_CorpsReelDuWeb : le corps exact que l'application envoie (testdata/highlights_scope_request.json,
+// relu aussi par le test web de useHighlightsList). Il n'a ni les trois libellés de session ni `match_context` :
+// un corps typé par Huma le refusait en 422.
+func TestHighlightsScope_CorpsReelDuWeb(t *testing.T) {
+	raw, err := os.ReadFile("testdata/highlights_scope_request.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var seen domain.HighlightsScopeQuery
+	r := newHighlightsRouter(nil, nil, fakeScopeHighlights{page: sampleScopePage(), seen: &seen}, nil)
+	w := serve(r, http.MethodPost, "/players/JGtm/pages/highlights/query", string(raw))
+	if w.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+	}
+	if len(seen.TeammateXUIDs) != 2 || seen.Filters.Sessions.GapMinutes != 120 || seen.SortField != "start_time" || seen.Pagination.PageSize != 20 {
+		t.Errorf("requête transmise = %+v", seen)
+	}
+}
+
+// TestHighlightsScope_FiltresDeLExplorer : la route accepte l'ensemble des filtres de l'Explorer, dates nulles
+// ou renseignées, sans libellé de session.
+func TestHighlightsScope_FiltresDeLExplorer(t *testing.T) {
+	r := newHighlightsRouter(nil, nil, fakeScopeHighlights{page: sampleScopePage()}, nil)
+	for name, filters := range map[string]string{
+		"dates nulles":        `{"period":{"start_date":null,"end_date":null}}`,
+		"dates renseignées":   `{"filter_mode":"period","period":{"start_date":"2026-11-01T00:00:00Z","end_date":"2026-12-01T00:00:00Z"}}`,
+		"sessions":            `{"filter_mode":"sessions","sessions":{"picked_sessions":["s1"],"gap_minutes":120}}`,
+		"cascade":             `{"cascade":{"modes":["Slayer"],"maps":["Live Fire"]}}`,
+		"contexte de match":   `{"match_context":"squad"}`,
+		"libellés de session": `{"sessions":{"picked_session_label":null,"picked_squad_session_label":"x","gap_minutes":0}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := serve(r, http.MethodPost, "/players/JGtm/pages/highlights/query", `{"filters":`+filters+`}`)
+			if w.Code != http.StatusOK {
+				t.Errorf("status=%d body=%s", w.Code, w.Body.String())
 			}
 		})
 	}

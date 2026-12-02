@@ -8587,6 +8587,10 @@ export interface components {
             count: number;
             value: string;
         };
+        /**
+         * @description Corps de POST highlights/query, lu en brut comme celui de l'Explorer : `filters` est l'objet de
+         *     filtres de l'Explorer, sans libellé de session obligatoire. Tout le corps est facultatif.
+         */
         HighlightsScopeQuery: {
             filters?: components["schemas"]["FilterContextInput"];
             pagination?: components["schemas"]["PaginationRequest"];
@@ -11440,15 +11444,9 @@ export interface components {
             total: number;
         };
         PaginationRequest: {
-            /**
-             * Format: int64
-             * @default 1
-             */
+            /** @default 1 */
             page: number;
-            /**
-             * Format: int64
-             * @default 50
-             */
+            /** @default 50 */
             page_size: number;
         };
         ParticipationAxisValue: {
@@ -22646,6 +22644,7 @@ export interface operations {
                     "application/json": components["schemas"]["HighlightsScopeResponse"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             /** @description Error */
             default: {
                 headers: {

@@ -5349,6 +5349,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/HighlightsScopeResponse'
           description: OK
+        "400":
+          $ref: '#/components/responses/BadRequest'
         default:
           content:
             application/json:
@@ -17615,7 +17617,9 @@ components:
         - count
       type: object
     HighlightsScopeQuery:
-      additionalProperties: false
+      description: |
+        Corps de POST highlights/query, lu en brut comme celui de l'Explorer : `filters` est l'objet de
+        filtres de l'Explorer, sans libellé de session obligatoire. Tout le corps est facultatif.
       properties:
         filters:
           $ref: '#/components/schemas/FilterContextInput'
@@ -17624,9 +17628,8 @@ components:
         picked_solo_session_labels:
           items:
             type: string
-          type:
-            - array
-            - "null"
+          nullable: true
+          type: array
         sort_dir:
           enum:
             - asc
@@ -17637,9 +17640,8 @@ components:
         teammate_xuids:
           items:
             type: string
-          type:
-            - array
-            - "null"
+          nullable: true
+          type: array
       type: object
     HighlightsScopeResponse:
       additionalProperties: false
@@ -24235,22 +24237,16 @@ components:
         - has_prev
       type: object
     PaginationRequest:
-      additionalProperties: false
       properties:
         page:
           default: 1
-          format: int64
           minimum: 1
           type: integer
         page_size:
           default: 50
-          format: int64
           maximum: 500
           minimum: 1
           type: integer
-      required:
-        - page
-        - page_size
       type: object
     ParticipationAxisValue:
       additionalProperties: false

@@ -546,6 +546,17 @@ paths:
           description: Suggestions de gamertags
         '500':
           $ref: '#/components/responses/InternalError'
+  /players/{player_slug}/pages/highlights/query:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HighlightsScopeQuery'
+      responses:
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /players/{player_slug}/pages/explorer/matches-query:
     post:
       description: Retourne la liste paginée et filtrée des matchs pour la vue Explorer.
@@ -3299,6 +3310,31 @@ components:
         selected_match_id:
           type: string
           nullable: true
+    HighlightsScopeQuery:
+      type: object
+      description: |
+        Corps de POST highlights/query, lu en brut comme celui de l'Explorer : `filters` est l'objet de
+        filtres de l'Explorer, sans libellé de session obligatoire. Tout le corps est facultatif.
+      properties:
+        filters:
+          $ref: '#/components/schemas/FilterContextInput'
+        pagination:
+          $ref: '#/components/schemas/PaginationRequest'
+        picked_solo_session_labels:
+          type: array
+          items:
+            type: string
+          nullable: true
+        teammate_xuids:
+          type: array
+          items:
+            type: string
+          nullable: true
+        sort_field:
+          type: string
+        sort_dir:
+          type: string
+          enum: [asc, desc]
     ExplorerMatchesQueryRequest:
       type: object
       properties:
