@@ -11,12 +11,13 @@
  * coéquipier que l'annuaire ne sait pas traduire arrête la lecture (l'ignorer rendrait une liste différente de
  * celle que la barre annonce) et le dit.
  *
- * LOT DES CLIPS (C.5) — emplacements : une case à cocher avant « Rejeu » et une colonne d'état du clip avant
- * « Joueur » (`highlightColumns`), et sous le tableau la barre d'action « Générer les clips ». Rien de cela
- * n'est rendu tant que les clips ne se génèrent pas : jamais une action impossible.
+ * LES CLIPS (`_shared/clips`) : une case à cocher avant « Rejeu » et la colonne « État » du clip avant « Joueur »
+ * (`clipColumns`), et sous le tableau la barre d'action « Générer les clips ». Sans la capacité de rendu des clips, la page
+ * dit que la génération demande l'application de bureau ; avec elle mais sans le droit de générer, l'état de la file se lit seul.
  */
 import { useMemo, useState } from 'react'
 
+import { ClipAvailabilityNotice } from '@/features/_shared/clips/ClipAvailabilityNotice'
 import { resoudreComposition, sessionsProposees } from '@/features/_shared/compositionResolve'
 import { useLocalFilterBar } from '@/features/_shared/useLocalFilterBar'
 import { MAX_SELECTION } from '@/features/squad/colors'
@@ -80,6 +81,7 @@ export function HighlightsTab({ playerSlug }: { playerSlug: string }) {
     <div className="flex flex-col gap-3" data-testid="highlights-tab">
       {bar}
       <div className="flex flex-col gap-3 px-6 pb-6">
+        <ClipAvailabilityNotice />
         <HighlightsResults
           playerSlug={playerSlug}
           t={t}

@@ -38,7 +38,6 @@ import { useClipSelectionStore, type PickedMoment } from './clipSelectionStore'
 import { ClipStateCell } from './ClipStateCell'
 import { job, queue, TEST_TITLE } from './clips.testutil'
 import { CLIPS_TEXT } from './i18n'
-import { useClipSupport } from './useClips'
 
 const baseCaps = useAppShellStore.getState().capabilities
 
@@ -227,12 +226,11 @@ describe('ClipActionBar', () => {
 
 /** Une page de cases, montée comme le font les tableaux. */
 function Boxes({ moments }: { moments: PickedMoment[] }) {
-  const support = useClipSupport()
   return (
     <div>
-      <ClipPickAllBox support={support} moments={moments} />
+      <ClipPickAllBox moments={moments} />
       {moments.map((m) => (
-        <ClipPickBox key={m.key} support={support} moment={m} label={`case ${m.momentId}`} />
+        <ClipPickBox key={m.key} moment={m} name={m.momentId} />
       ))}
     </div>
   )
@@ -243,7 +241,7 @@ describe('les cases à cocher', () => {
     setInstance({ clips: true, admin: true })
     renderWithProviders(<Boxes moments={[M1, M2]} />)
     const all = await screen.findByRole('checkbox', { name: 'Cocher les moments de la page' })
-    fireEvent.click(screen.getByRole('checkbox', { name: 'case x1' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Retenir pour un clip : x1' }))
     expect(useClipSelectionStore.getState().picked[M1.key]).toBeDefined()
     expect((all as HTMLInputElement).indeterminate).toBe(true)
     fireEvent.click(all)
@@ -259,7 +257,7 @@ describe('les cases à cocher', () => {
       queue([job({ state: 'queued', moment_id: 'x1' }), job({ id: 'b', state: 'failed', moment_id: 'x2' })]),
     )
     renderWithProviders(<Boxes moments={[M1, M2]} />)
-    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'case x1' })).toBeNull())
-    expect(screen.getByRole('checkbox', { name: 'case x2' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Retenir pour un clip : x1' })).toBeNull())
+    expect(screen.getByRole('checkbox', { name: 'Retenir pour un clip : x2' })).toBeInTheDocument()
   })
 })

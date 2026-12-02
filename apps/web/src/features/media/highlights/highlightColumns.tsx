@@ -2,12 +2,9 @@
  * highlightColumns — les colonnes du MOMENT que la liste des temps forts ajoute à celles du match du
  * tableau de l'Explorer, et les colonnes du match qu'elle masque pour rester lisible.
  *
- * Ordre à l'écran (maquette) : Rejeu | Moment | Type | Joueur | Clip | Date | Carte | Mode | Résultat | F | D | A |
- * FDA | Perf | Rang. Les colonnes du moment sont insérées juste après « Rejeu » (`extraColumnsAfterId`).
- *
- * Emplacements réservés au lot des clips (C.5), qui n'existe pas encore : la case à cocher se pose AVANT
- * « Rejeu », la colonne d'état du clip AVANT « Joueur ». Rien n'est rendu tant que les clips ne se génèrent
- * pas : jamais une case ou un état pour une action impossible.
+ * Ordre à l'écran (maquette) : [case] | Rejeu | Moment | Type | [État] | Joueur | Clip | Date | Carte | Mode | Résultat | F | D |
+ * A | FDA | Perf | Rang. Les colonnes du moment sont insérées juste après « Rejeu » (extraColumnsAfterId). Les colonnes des
+ * clips (case à cocher avant « Rejeu », « État » avant « Joueur ») viennent de clipColumns ; sans clips elles n'existent pas.
  */
 import type { ColumnDef } from '@tanstack/react-table'
 
@@ -47,7 +44,10 @@ function cellule(row: ExplorerMatchRow, rendu: (m: HighlightMoment) => string | 
  * Les colonnes du moment. Chaque colonne porte une valeur d'accès : le tableau ne peut trier que ce qu'il
  * sait lire, même si le tri lui-même est celui du serveur (`manualSorting`).
  */
-export function buildHighlightColumns(t: HighlightsText): ColumnDef<ExplorerMatchRow>[] {
+export function buildHighlightColumns(
+  t: HighlightsText,
+  stateColumns: readonly ColumnDef<ExplorerMatchRow>[] = [],
+): ColumnDef<ExplorerMatchRow>[] {
   return [
     {
       id: 'moment',
@@ -74,6 +74,7 @@ export function buildHighlightColumns(t: HighlightsText): ColumnDef<ExplorerMatc
       sortDescFirst: false,
       cell: (ctx) => cellule(ctx.row.original, (m) => m.kind_label),
     },
+    ...stateColumns,
     {
       id: 'player',
       accessorFn: (r) => momentOf(r)?.gamertag,

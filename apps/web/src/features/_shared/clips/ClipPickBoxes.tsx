@@ -3,16 +3,22 @@
  * pour un moment qui se génère encore (sans clip, ou dont le clip a échoué ou a été annulé : la case permet de relancer) :
  * pour les autres la cellule reste vide. « Tout cocher » prend les moments de la page affichée ; elle est cochée quand ils
  * le sont tous, partielle quand certains le sont.
+ *
+ * CHAQUE CASE LIT ELLE-MÊME la sélection et l'état des clips (`useClipSupport`) : les colonnes d'un tableau restent les
+ * mêmes d'un cochage à l'autre, donc une case cochée au clavier garde le focus (une colonne reconstruite remonterait ses
+ * cellules).
  */
 import { useEffect, useRef } from 'react'
 
 import type { PickedMoment } from './clipSelectionStore'
 import { isSelectable } from './clipStateLogic'
-import type { ClipSupport } from './useClips'
+import { useClipSupport } from './useClips'
 
 const BOX_CLASS = 'h-4 w-4 cursor-pointer align-middle accent-primary'
 
-export function ClipPickBox({ support, moment, label }: { support: ClipSupport; moment: PickedMoment; label: string }) {
+/** `name` : de quel moment il s'agit (« Série d'éliminations 0:42 »), pour le nom accessible de la case. */
+export function ClipPickBox({ moment, name }: { moment: PickedMoment; name: string }) {
+  const support = useClipSupport()
   if (!isSelectable(support.stateOf(moment.matchId, moment.momentId))) return null
   return (
     <input
@@ -20,12 +26,13 @@ export function ClipPickBox({ support, moment, label }: { support: ClipSupport; 
       className={BOX_CLASS}
       checked={moment.key in support.picked}
       onChange={() => support.toggle(moment)}
-      aria-label={label}
+      aria-label={support.t.pick(name)}
     />
   )
 }
 
-export function ClipPickAllBox({ support, moments }: { support: ClipSupport; moments: readonly PickedMoment[] }) {
+export function ClipPickAllBox({ moments }: { moments: readonly PickedMoment[] }) {
+  const support = useClipSupport()
   const ref = useRef<HTMLInputElement>(null)
   const open = moments.filter((m) => isSelectable(support.stateOf(m.matchId, m.momentId)))
   const picked = open.filter((m) => m.key in support.picked).length

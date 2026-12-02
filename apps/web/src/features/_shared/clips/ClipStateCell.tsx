@@ -11,6 +11,7 @@ import { cellStateOf } from './clipStateLogic'
 import { clipStateLabel, clipStateToneClass } from './clipStateText'
 import type { ClipsText } from './i18n'
 import type { ClipJobView } from './types'
+import { useClipSupport } from './useClips'
 
 function StateSymbol({ job }: { job: ClipJobView | undefined }) {
   const state = cellStateOf(job)
@@ -44,4 +45,10 @@ export function ClipStateCell({ job, t }: { job: ClipJobView | undefined; t: Cli
       <StateSymbol job={job} />
     </span>
   )
+}
+
+/** La colonne « État » d'un moment : lit elle-même le clip du moment, pour que les colonnes d'un tableau restent stables. */
+export function ClipMomentStateCell({ matchId, momentId }: { matchId: string; momentId: string }) {
+  const support = useClipSupport()
+  return <ClipStateCell job={support.jobOf(matchId, momentId)} t={support.t} />
 }

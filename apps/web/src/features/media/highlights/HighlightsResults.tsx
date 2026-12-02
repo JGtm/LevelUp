@@ -1,10 +1,12 @@
 /**
  * HighlightsResults — ce que l'onglet « Temps forts » montre sous sa barre de filtres : l'attente, l'échec, le
  * bloc d'état vide (affiché, en pointillé, jamais une action impossible), ou le tableau avec ses lignes
- * discrètes (matchs encore sans temps forts, périmètre tronqué).
+ * discrètes (matchs encore sans temps forts, périmètre tronqué). Sous le tableau, la barre d'action des clips : elle n'existe
+ * que sur une instance qui rend des clips.
  */
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
+import { ClipActionBar } from '@/features/_shared/clips/ClipActionBar'
 
 import { HighlightsTable } from './HighlightsTable'
 import type { HighlightsText } from './i18n'
@@ -94,6 +96,8 @@ export function HighlightsResults({ playerSlug, t, list, filtersActive, unknownT
           footer={<span>{t.count(summary.total_moments, summary.matches_with_moments)}</span>}
         />
       </div>
+      {/* La barre d'action des clips : sous le tableau, collée au bas de la zone de défilement. */}
+      <ClipActionBar playerSlug={playerSlug} sticky />
       {notes}
     </>
   )

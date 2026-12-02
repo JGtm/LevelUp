@@ -156,6 +156,10 @@ interface Props {
    *  Explorer (qui ne passe pas cette prop). Défaut : aucune. */
   extraColumns?: ColumnDef<ExplorerMatchRow>[]
   extraColumnsAfterId?: string
+  /** Colonnes posées AVANT toutes les autres (case à cocher d'une liste de moments). Défaut : aucune. */
+  leadingColumns?: ColumnDef<ExplorerMatchRow>[]
+  /** Classe ajoutée à la ligne d'une donnée (ligne choisie : fond teinté). Défaut : aucune. */
+  rowClassName?: (row: ExplorerMatchRow) => string | undefined
   /** Active le tri CLIENT par clic sur les en-tetes, sur TOUTES les colonnes
    *  (getSortedRowModel TanStack). Le tableau possede son propre etat de tri
    *  (defaut : date descendante, comme l'ordre backend — surchargeable via
@@ -366,7 +370,7 @@ function truncateName(s: string | null | undefined): string {
   return s.slice(0, NAME_TRUNCATE_MAX - 1) + '...'
 }
 
-export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDescriptor, filterSpecOverride, alwaysShowPagination, defaultPageSize, columnVisibility, extraColumns, extraColumnsAfterId, sortable, defaultSort, footerLeadingSlot, server, replayLink }: Props) {
+export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDescriptor, filterSpecOverride, alwaysShowPagination, defaultPageSize, columnVisibility, extraColumns, extraColumnsAfterId, leadingColumns, rowClassName, sortable, defaultSort, footerLeadingSlot, server, replayLink }: Props) {
   const locale = useAppShellStore((s) => s.locale)
   const t = (key: ExplorerManifestKey, values?: Record<string, string | number>) =>
     formatMessage(explorerManifest, key, locale, values)
@@ -966,14 +970,14 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
   // explicite posé par le consommateur est RESPECTÉ (pas écrasé) pour éviter un
   // en-tête faussement triable (clic sans effet, cf. SessionMatchesTable.tsx).
   const columns = useMemo<ColumnDef<ExplorerMatchRow>[]>(() => {
-    const merged = (() => {
+    const merged = [...(leadingColumns ?? []), ...(() => {
       if (!extraColumns?.length) return baseColumns
       const idx = extraColumnsAfterId
         ? baseColumns.findIndex((c) => columnIdOf(c) === extraColumnsAfterId)
         : -1
       if (idx === -1) return [...baseColumns, ...extraColumns]
       return [...baseColumns.slice(0, idx + 1), ...extraColumns, ...baseColumns.slice(idx + 1)]
-    })()
+    })()]
     return merged.map((c) => {
       const explicitlyDisabled = (c as { enableSorting?: boolean }).enableSorting === false
       return {
@@ -986,7 +990,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
           (server === undefined || server.sortableColumnIds.includes(columnIdOf(c) ?? '')),
       }
     })
-  }, [baseColumns, extraColumns, extraColumnsAfterId, sortable, server])
+  }, [baseColumns, extraColumns, extraColumnsAfterId, leadingColumns, sortable, server])
 
   // Pagination simple : taille de page fixe (defaultPageSize en mode Joueur,
   // sinon PAGE_SIZE=20). La navigation par page suffit pour parcourir tous les
@@ -1143,7 +1147,7 @@ export function ExplorerMatchesTable({ rows, playerSlug, teamBanner, contextDesc
           </thead>
           <tbody className="divide-y divide-border">
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="group/row transition-colors hover:bg-primary/10">
+              <tr key={row.id} className={`group/row transition-colors hover:bg-primary/10 ${rowClassName?.(row.original) ?? ''}`.trim()}>
                 {row.getVisibleCells().map((cell) => {
                   // MVP/LVP : bande de décile (top 10 % / pire 10 %) par colonne
                   // clé surlignée sur tout le scope (style best/worst IMPORTÉ de
