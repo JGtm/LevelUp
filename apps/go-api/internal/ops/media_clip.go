@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/observability"
 	platform_duckdb "levelup/go-api/internal/platform/duckdb"
 )
 
@@ -38,6 +39,16 @@ const clipExt = ".mp4"
 
 // clipReadTimeout : le temps accordé à une lecture de shared_social (place occupée).
 const clipReadTimeout = 5 * time.Second
+
+// MetricClipCheckpointFailed : le compteur expvar des CHECKPOINT qui ont échoué après le rangement d'un clip.
+const MetricClipCheckpointFailed = "clips_checkpoint_failed_total"
+
+// clipCheckpointTimeout : le temps propre du CHECKPOINT d'un clip, indépendant de la requête qui l'a lancé.
+const clipCheckpointTimeout = 30 * time.Second
+
+// checkpointClipDB : le CHECKPOINT de shared_social après le rangement d'un clip ; une variable pour que les tests le
+// fassent échouer.
+var checkpointClipDB = platform_duckdb.CheckpointSharedSocial
 
 // ClipIngestOptions : ce qu'il faut pour ranger un clip.
 type ClipIngestOptions struct {
@@ -101,11 +112,24 @@ func IngestRenderedClip(ctx context.Context, opts ClipIngestOptions) (ClipIngest
 	if _, errs := EnsureVideoThumbnails(ctx, db, idx, store); len(errs) > 0 {
 		slog.WarnContext(ctx, "clip: miniature non générée", "media_id", res.MediaID, "errs", errs)
 	}
-	// CHECKPOINT dur par l'assistant central (journal, métrique) : sans lui un WAL perdu emporterait le média (ADR 0021/0022).
-	if err := platform_duckdb.CheckpointSharedSocial(ctx, handle); err != nil {
-		return ClipIngestResult{}, fmt.Errorf("CHECKPOINT après rangement du clip: %w", err)
-	}
+	// Le média existe : le commit est fait. Un CHECKPOINT raté ne change donc pas le résultat (le clip finirait en échec
+	// et sa redemande produirait un second média).
+	checkpointClipMedia(ctx, handle, res)
 	return res, nil
+}
+
+// checkpointClipMedia vide le WAL de shared_social après le rangement d'un clip (ADR 0021/0022). Il tourne sur un contexte
+// détaché de la requête, qui a pu être annulée après le commit, avec son délai propre. Un échec se journalise (l'assistant
+// central le fait aussi, avec la base) et se compte, sans rien rendre : le CHECKPOINT périodique de shared_social
+// (`socialCheckpointTask`, cmd/server) reprend le WAL laissé, comme pour toute écriture isolée de la base.
+func checkpointClipMedia(ctx context.Context, handle *platform_duckdb.DB, res ClipIngestResult) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), clipCheckpointTimeout)
+	defer cancel()
+	if err := checkpointClipDB(ctx, handle); err != nil {
+		observability.IncCounter(MetricClipCheckpointFailed)
+		slog.ErrorContext(ctx, "clip: CHECKPOINT raté après le rangement, le média existe ; le CHECKPOINT périodique reprendra le WAL",
+			"media_id", res.MediaID, "file_path", res.StoredPath, "err", err)
+	}
 }
 
 // mediaByHash rend le média non supprimé de cette empreinte, s'il existe.
