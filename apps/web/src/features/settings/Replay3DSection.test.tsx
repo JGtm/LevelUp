@@ -23,9 +23,9 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 
 const JEU = 'C:/Jeux/Halo Infinite/deploy'
 
-/** Le bouton de l'interrupteur : le seul bouton de la section sans nom accessible. */
+/** L'interrupteur du rejeu 3D : le premier bouton de la section sans nom accessible. */
 function toggleButton() {
-  return screen.getByRole('button', { name: '' })
+  return screen.getAllByRole('button', { name: '' })[0]!
 }
 
 describe('Replay3DSection', () => {
@@ -97,6 +97,22 @@ describe('Replay3DSection', () => {
     expect(await screen.findByText('Désactivé')).toBeInTheDocument()
     expect(fake.patches).toEqual([{ etat: 'refuse' }])
     expect(screen.getByText(JEU)).toBeInTheDocument()
+  })
+
+  it('propose la préparation des autres matchs d’une carte prête quand le rejeu 3D est actif, et l’enregistre', async () => {
+    const fake = serveReplay3D({ state: { etat: 'actif', deploy: JEU, jeu_trouve: true } })
+    renderWithProviders(<Replay3DSection />)
+    expect(await screen.findByText("Préparer les autres matchs d'une carte prête")).toBeInTheDocument()
+    expect(screen.getByText(/se préparent d'eux-mêmes, en arrière-plan/)).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: '' })[1]!)
+    await waitFor(() => expect(fake.patches).toEqual([{ meme_carte_auto: false }]))
+  })
+
+  it('ne propose pas la préparation des autres matchs tant que le rejeu 3D est désactivé', async () => {
+    serveReplay3D()
+    renderWithProviders(<Replay3DSection />)
+    await screen.findByText('Désactivé')
+    expect(screen.queryByText("Préparer les autres matchs d'une carte prête")).not.toBeInTheDocument()
   })
 
   it('réactiver avec un jeu encore trouvé n’ouvre pas la question', async () => {

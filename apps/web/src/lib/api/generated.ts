@@ -12213,6 +12213,8 @@ export interface components {
             etat: "non_demande" | "refuse" | "actif";
             /** @description Vrai quand le dossier du jeu enregistré existe et contient les cartes de Halo Infinite. */
             jeu_trouve: boolean;
+            /** @description Prépare d'elle-même la 3D des autres matchs d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut. */
+            meme_carte_auto: boolean;
             /**
              * Format: int64
              * @description Plafond du cache des fichiers 3D, en octets (20 Go par défaut, 1 Go au minimum).
