@@ -1,6 +1,7 @@
 package highlights
 
 import (
+	"math"
 	"slices"
 	"sort"
 
@@ -38,11 +39,17 @@ type Instant struct {
 	Kills   *int `json:"kills,omitempty"`
 	Deaths  *int `json:"deaths,omitempty"`
 	Assists *int `json:"assists,omitempty"`
+	// Streak : les éliminations du joueur depuis sa dernière mort (depuis le début du match s'il n'est pas encore
+	// mort), lues sur les mêmes compteurs que Kills et Deaths : un frag daté à l'image d'une mort compte avant elle.
+	Streak *int `json:"streak,omitempty"`
+	// TimeLeftS : le temps restant à l'horloge de manche, en secondes entières ; absent hors d'un mode à limite de
+	// temps (l'horloge y compte le temps écoulé).
+	TimeLeftS *int `json:"time_left_s,omitempty"`
 }
 
 // empty dit que l'état ne porte aucune valeur lisible.
 func (i Instant) empty() bool {
-	return i.ScoreOwn == nil && i.Dominance == "" && i.Kills == nil
+	return i.ScoreOwn == nil && i.Dominance == "" && i.Kills == nil && i.TimeLeftS == nil
 }
 
 // indexInstant range ce que la lecture à l'instant interroge : la course aux frags et les compteurs par joueur.
@@ -136,9 +143,37 @@ func (m *matchCtx) instantAt(xuid string, team, frame int) *Instant {
 	if c, ok := m.counters[xuid]; ok {
 		kills, deaths, assists := leadshare.ScoreAt(c.Kills, frame), leadshare.ScoreAt(c.Deaths, frame), leadshare.ScoreAt(c.Assists, frame)
 		out.Kills, out.Deaths, out.Assists = &kills, &deaths, &assists
+		streak := streakAt(c, frame)
+		out.Streak = &streak
+	}
+	if left, ok := m.timeLeftAt(frame); ok {
+		out.TimeLeftS = &left
 	}
 	if out.empty() {
 		return nil
 	}
 	return &out
+}
+
+// streakAt rend les éliminations de `c` depuis sa dernière mort à l'image `frame` : ses frags à l'image moins ses
+// frags à l'image de sa dernière mort. Même règle que la fiche du rejeu (série en cours) : un palier de mort daté
+// de l'image même est la dernière mort, et les frags de cette image comptent avant elle.
+func streakAt(c PlayerCounters, frame int) int {
+	kills := leadshare.ScoreAt(c.Kills, frame)
+	i := sort.Search(len(c.Deaths), func(i int) bool { return c.Deaths[i].Frame > frame }) - 1
+	if i < 0 {
+		return kills
+	}
+	return kills - leadshare.ScoreAt(c.Kills, c.Deaths[i].Frame)
+}
+
+// timeLeftAt rend le temps restant à l'horloge de manche à l'image `frame`, en secondes entières : la dernière
+// lecture au plus tard à cette image. Faux hors d'un mode à limite de temps (limite nulle : `Left` compte le temps
+// écoulé), ou avant la première lecture de l'horloge.
+func (m *matchCtx) timeLeftAt(frame int) (int, bool) {
+	i := sort.Search(len(m.clock), func(i int) bool { return m.clock[i].T > frame }) - 1
+	if i < 0 || !countsDown(m.clock[i]) {
+		return 0, false
+	}
+	return int(math.Floor(m.clock[i].Left)), true
 }

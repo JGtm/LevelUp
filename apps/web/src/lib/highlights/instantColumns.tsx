@@ -1,6 +1,6 @@
 /**
  * instantColumns — LES COLONNES « À L'INSTANT » DES TABLEAUX DE TEMPS FORTS : ce que le match en était au début du
- * moment (score, dominance, F, D, A, FDA). Un seul module les définit, pour l'onglet Médias (tableau de l'Explorer)
+ * moment (score, dominance, temps restant, F, D, A, FDA, série d'éliminations). Un seul module les définit, pour l'onglet Médias (tableau de l'Explorer)
  * et pour la page du match : mêmes colonnes, même ordre, mêmes formats que les colonnes du tableau de l'Explorer
  * (chiffres en police à chasse fixe, FDA signé teinté par l'échelle divergente, score « 30-25 »).
  *
@@ -15,6 +15,7 @@ import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import { kdaDivergentScale } from '@/lib/accessibility/scales'
 import type { HighlightInstant, HighlightMoment } from '@/lib/api/types'
 import { formatFda } from '@/lib/fda'
+import { formatClock } from '@/lib/replay/replayLogic'
 import type { Locale } from '@/lib/i18n/locale'
 
 import { INSTANT_TEXT, type InstantText } from './instantText'
@@ -23,10 +24,12 @@ import { INSTANT_TEXT, type InstantText } from './instantText'
 export const INSTANT_COLUMN_IDS = [
   'instant_score',
   'instant_dominance',
+  'instant_clock',
   'instant_kills',
   'instant_deaths',
   'instant_assists',
   'instant_fda',
+  'instant_streak',
 ] as const
 export type InstantColumnId = (typeof INSTANT_COLUMN_IDS)[number]
 
@@ -122,7 +125,20 @@ function matchColumns(t: InstantText): InstantColumn[] {
   ]
 }
 
-/** Les colonnes du joueur : F, D, A et FDA. */
+/** Le temps restant au chrono de la manche, M:SS ; « - » quand le mode n'a pas de limite de temps. */
+function clockColumn(t: InstantText): InstantColumn {
+  const left = (m: HighlightMoment) => instantOf(m)?.time_left_s
+  return column(t, {
+    id: 'instant_clock', label: t.clock, numeric: true,
+    value: (m) => left(m) ?? null,
+    cell: (m) => {
+      const s = left(m)
+      return <span className="font-mono tabular-nums">{s == null ? DASH : formatClock(s * 1000)}</span>
+    },
+  })
+}
+
+/** Les colonnes du joueur : F, D, A, FDA et la série d'éliminations en cours. */
 function playerColumns(t: InstantText): InstantColumn[] {
   return [
     countColumn(t, 'instant_kills', t.kills, (i) => i?.kills),
@@ -141,11 +157,12 @@ function playerColumns(t: InstantText): InstantColumn[] {
         )
       },
     }),
+    countColumn(t, 'instant_streak', t.streak, (i) => i?.streak),
   ]
 }
 
 /** buildInstantColumns rend les colonnes « à l'instant », dans l'ordre de [INSTANT_COLUMN_IDS], dans la langue `locale`. */
 export function buildInstantColumns(locale: Locale): InstantColumn[] {
   const t = INSTANT_TEXT[locale]
-  return [...matchColumns(t), ...playerColumns(t)]
+  return [...matchColumns(t), clockColumn(t), ...playerColumns(t)]
 }

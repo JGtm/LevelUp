@@ -48,6 +48,10 @@ type HighlightInstant struct {
 	Kills   *int `json:"kills,omitempty"`
 	Deaths  *int `json:"deaths,omitempty"`
 	Assists *int `json:"assists,omitempty"`
+	// Streak : les éliminations du joueur depuis sa dernière mort. TimeLeftS : le temps restant à l'horloge de manche, en
+	// secondes entières ; absent hors d'un mode à limite de temps.
+	Streak    *int `json:"streak,omitempty"`
+	TimeLeftS *int `json:"time_left_s,omitempty"`
 	// FDA : le FDA du joueur sur ces trois compteurs (analysis.AggregateKDA, un match). Absent quand l'un manque.
 	FDA *float64 `json:"fda,omitempty"`
 }

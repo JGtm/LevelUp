@@ -17552,6 +17552,12 @@ components:
         score_own:
           format: int64
           type: integer
+        streak:
+          format: int64
+          type: integer
+        time_left_s:
+          format: int64
+          type: integer
       type: object
     HighlightModeCount:
       additionalProperties: false

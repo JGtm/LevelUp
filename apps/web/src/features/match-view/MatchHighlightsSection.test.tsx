@@ -38,7 +38,7 @@ import { server } from '@/test/setup'
 
 import { MatchHighlightsSection } from './MatchHighlightsSection'
 
-const INSTANT_EN = ['Score', 'Dominance', 'K', 'D', 'A', 'KDA'].map((n) => `${n} at the time`)
+const INSTANT_EN = ['Score', 'Dominance', 'Time left', 'K', 'D', 'A', 'KDA', 'Streak'].map((n) => `${n} at the time`)
 
 const URL_HIGHLIGHTS = `${API_BASE_URL}/players/jgtm/matches/m1/highlights`
 

@@ -74,7 +74,8 @@ describe('HighlightsTable — colonnes « à l’instant »', () => {
   const instant: HighlightMoment = {
     ...MOMENT,
     instant: {
-      score_own: 30, score_opponent: 25, dominance: 'opponent', kills: 7, deaths: 2, assists: 4, fda: 7 + 4 / 3 - 2,
+      score_own: 30, score_opponent: 25, dominance: 'opponent', time_left_s: 523, kills: 7, deaths: 2, assists: 4,
+      fda: 7 + 4 / 3 - 2, streak: 3,
     },
   }
 
@@ -92,16 +93,17 @@ describe('HighlightsTable — colonnes « à l’instant »', () => {
     const table = screen.getByRole('table')
     const entetes = within(table).getAllByRole('columnheader').map((h) => h.textContent)
     expect(entetes.slice(5)).toEqual([
-      'Score à l’instant', 'Dominance à l’instant', 'F à l’instant', 'D à l’instant', 'A à l’instant', 'FDA à l’instant',
+      'Score à l’instant', 'Dominance à l’instant', 'Temps restant à l’instant', 'F à l’instant', 'D à l’instant',
+      'A à l’instant', 'FDA à l’instant', 'Série à l’instant',
     ])
     const cellules = within(within(table).getAllByRole('row')[1]).getAllByRole('cell').map((c) => c.textContent)
-    expect(cellules.slice(5)).toEqual(['30-25', 'Adverse', '7', '2', '4', '6.33'])
+    expect(cellules.slice(5)).toEqual(['30-25', 'Adverse', '8:43', '7', '2', '4', '6.33', '3'])
   })
 
   it('une valeur non lue s’écrit « - »', () => {
     const table = monter()
     const cellules = within(within(table).getAllByRole('row')[1]).getAllByRole('cell').map((c) => c.textContent)
-    expect(cellules.slice(5)).toEqual(['-', '-', '-', '-', '-', '-'])
+    expect(cellules.slice(5)).toEqual(['-', '-', '-', '-', '-', '-', '-', '-'])
   })
 })
 

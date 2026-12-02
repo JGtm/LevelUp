@@ -10,10 +10,12 @@ export interface InstantText {
   atMoment: string
   score: { name: string; help: string }
   dominance: { name: string; help: string; own: string; opponent: string; tie: string }
+  clock: { name: string; help: string }
   kills: { name: string; help: string }
   deaths: { name: string; help: string }
   assists: { name: string; help: string }
   fda: { name: string; help: string }
+  streak: { name: string; help: string }
 }
 
 export const INSTANT_TEXT: Record<Locale, InstantText> = {
@@ -30,12 +32,20 @@ export const INSTANT_TEXT: Record<Locale, InstantText> = {
       opponent: 'Adverse',
       tie: 'Égalité',
     },
+    clock: {
+      name: 'Temps restant',
+      help: 'Temps restant au chrono de la manche au début du moment. « - » quand le mode n’a pas de limite de temps.',
+    },
     kills: { name: 'F', help: 'Frags du joueur depuis le début du match, au début du moment.' },
     deaths: { name: 'D', help: 'Morts du joueur depuis le début du match, au début du moment.' },
     assists: { name: 'A', help: 'Assistances du joueur depuis le début du match, au début du moment.' },
     fda: {
       name: 'FDA',
       help: 'FDA du joueur au début du moment : (frags + assistances/3) − morts, depuis le début du match.',
+    },
+    streak: {
+      name: 'Série',
+      help: 'Éliminations du joueur depuis sa dernière mort, au début du moment.',
     },
   },
   en: {
@@ -51,12 +61,20 @@ export const INSTANT_TEXT: Record<Locale, InstantText> = {
       opponent: 'Opponent',
       tie: 'Tied',
     },
+    clock: {
+      name: 'Time left',
+      help: 'Time left on the round clock at the start of the moment. “-” when the mode has no time limit.',
+    },
     kills: { name: 'K', help: 'The player’s kills since the start of the match, at the start of the moment.' },
     deaths: { name: 'D', help: 'The player’s deaths since the start of the match, at the start of the moment.' },
     assists: { name: 'A', help: 'The player’s assists since the start of the match, at the start of the moment.' },
     fda: {
       name: 'KDA',
       help: 'The player’s KDA at the start of the moment: (kills + assists/3) − deaths, since the start of the match.',
+    },
+    streak: {
+      name: 'Streak',
+      help: 'The player’s kills since their last death, at the start of the moment.',
     },
   },
 }

@@ -157,3 +157,77 @@ func TestInstant_ModeSansEquipes(t *testing.T) {
 		t.Errorf("sans équipes, ni score ni dominance : %+v", got)
 	}
 }
+
+func TestInstant_SerieEnCours(t *testing.T) {
+	cas := []struct {
+		name string
+		c    PlayerCounters
+		at   float64
+		want int
+	}{
+		{"aucune mort : tous les frags", PlayerCounters{Kills: ticks([2]float64{20, 1}, [2]float64{60, 4})}, 80, 4},
+		{
+			"depuis la dernière mort",
+			PlayerCounters{Kills: ticks([2]float64{20, 2}, [2]float64{60, 5}), Deaths: ticks([2]float64{40, 1})}, 80, 3,
+		},
+		{
+			"un frag à l'image de la mort compte avant elle",
+			PlayerCounters{Kills: ticks([2]float64{20, 2}, [2]float64{40, 3}), Deaths: ticks([2]float64{40, 1})}, 80, 0,
+		},
+		{
+			"une mort après l'image ne coupe pas",
+			PlayerCounters{Kills: ticks([2]float64{20, 2}), Deaths: ticks([2]float64{90, 1})}, 80, 2,
+		},
+		{
+			"deux morts d'un palier : la dernière coupe",
+			PlayerCounters{Kills: ticks([2]float64{20, 2}, [2]float64{50, 4}), Deaths: ticks([2]float64{30, 1}, [2]float64{70, 2})}, 80, 0,
+		},
+	}
+	for _, c := range cas {
+		t.Run(c.name, func(t *testing.T) {
+			if got := streakAt(c.c, sec(c.at)); got != c.want {
+				t.Errorf("série = %d, attendue %d", got, c.want)
+			}
+		})
+	}
+}
+
+func TestInstant_SerieServieAvecLesCompteurs(t *testing.T) {
+	in := newMatch()
+	serie(&in)
+	in.Counters = []PlayerCounters{{
+		XUID: pX, Kills: ticks([2]float64{20, 2}, [2]float64{60, 5}), Deaths: ticks([2]float64{40, 1}),
+	}}
+	_, got := instantDuMoment(t, in)
+	if got == nil || got.Streak == nil || *got.Streak != 3 {
+		t.Errorf("série %+v, attendue 3", got)
+	}
+}
+
+func TestInstant_TempsRestantALHorloge(t *testing.T) {
+	in := newMatch()
+	serie(&in)
+	in.Clock = []ClockSample{{T: 0, Left: 600, Limit: 600}, {T: sec(80), Left: 520.4, Limit: 600}, {T: sec(100), Left: 500, Limit: 600}}
+	_, got := instantDuMoment(t, in)
+	if got == nil || got.TimeLeftS == nil || *got.TimeLeftS != 520 {
+		t.Errorf("temps restant %+v, attendu 520 s (dernière lecture avant le début du moment, secondes entières)", got)
+	}
+}
+
+func TestInstant_TempsRestantAbsentSansLimite(t *testing.T) {
+	m := newMatchCtx(newMatch(), DefaultParams())
+	if _, ok := m.timeLeftAt(sec(100)); ok {
+		t.Error("aucune lecture d'horloge : pas de temps restant")
+	}
+	in := newMatch()
+	in.Clock = []ClockSample{{T: 0, Left: 12, Limit: 0}, {T: sec(80), Left: 92, Limit: 0}}
+	m = newMatchCtx(in, DefaultParams())
+	if left, ok := m.timeLeftAt(sec(100)); ok {
+		t.Errorf("une horloge sans limite compte le temps écoulé : temps restant %d non lisible", left)
+	}
+	in.Clock = []ClockSample{{T: sec(50), Left: 400, Limit: 600}}
+	m = newMatchCtx(in, DefaultParams())
+	if _, ok := m.timeLeftAt(sec(10)); ok {
+		t.Error("avant la première lecture : non lisible")
+	}
+}

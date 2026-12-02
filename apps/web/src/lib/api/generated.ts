@@ -8567,6 +8567,10 @@ export interface components {
             score_opponent?: number;
             /** Format: int64 */
             score_own?: number;
+            /** Format: int64 */
+            streak?: number;
+            /** Format: int64 */
+            time_left_s?: number;
         };
         HighlightModeCount: {
             /** Format: int64 */

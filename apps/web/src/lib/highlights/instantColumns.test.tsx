@@ -36,15 +36,20 @@ describe('buildInstantColumns', () => {
   it('les valeurs servies s’écrivent au format de l’Explorer ; le FDA est le net, à deux décimales', () => {
     const m: HighlightMoment = {
       ...BASE,
-      instant: { score_own: 30, score_opponent: 25, dominance: 'own', kills: 7, deaths: 2, assists: 4, fda: 7 + 4 / 3 - 2 },
+      instant: {
+        score_own: 30, score_opponent: 25, dominance: 'own', time_left_s: 523, kills: 7, deaths: 2, assists: 4, streak: 3,
+        fda: 7 + 4 / 3 - 2,
+      },
     }
-    expect(textes(m)).toEqual(['30-25', 'Équipe', '7', '2', '4', '6.33'])
+    expect(textes(m)).toEqual(['30-25', 'Équipe', '8:43', '7', '2', '4', '6.33', '3'])
     expect(textes({ ...m, instant: { ...m.instant, dominance: 'tie' } })[1]).toBe('Égalité')
     expect(textes(m, 'en')[1]).toBe('Team')
   })
 
   it('un zéro lu est un zéro ; une valeur non servie est « - »', () => {
-    expect(textes({ ...BASE, instant: { kills: 0, deaths: 0, assists: 0, fda: 0 } })).toEqual(['-', '-', '0', '0', '0', '0.00'])
-    expect(textes(BASE)).toEqual(['-', '-', '-', '-', '-', '-'])
+    expect(textes({ ...BASE, instant: { kills: 0, deaths: 0, assists: 0, fda: 0, streak: 0, time_left_s: 0 } })).toEqual([
+      '-', '-', '0:00', '0', '0', '0', '0.00', '0',
+    ])
+    expect(textes(BASE)).toEqual(['-', '-', '-', '-', '-', '-', '-', '-'])
   })
 })

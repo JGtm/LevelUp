@@ -46,6 +46,7 @@ type matchCtx struct {
 
 	counters map[string]PlayerCounters // compteurs du calque de score, par xuid (vide si l'horloge n'est pas recalée)
 	fragLead []leadshare.State         // course aux frags des camps : un état par changement de meneur
+	clock    []ClockSample             // lectures de l'horloge de manche, croissantes
 }
 
 func newMatchCtx(in Input, p Params) *matchCtx {
@@ -152,6 +153,7 @@ func countsDown(s ClockSample) bool { return s.Limit > 0 }
 func (m *matchCtx) indexClock() {
 	clock := slices.Clone(m.in.Clock)
 	slices.SortFunc(clock, func(a, b ClockSample) int { return a.T - b.T })
+	m.clock = clock
 	for i, s := range clock {
 		m.endFrame = max(m.endFrame, s.T)
 		if m.regEnd < 0 && s.Limit > 0 && s.Left <= m.p.RegulationEndLeftS {

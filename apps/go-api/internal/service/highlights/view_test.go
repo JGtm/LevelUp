@@ -174,10 +174,10 @@ func TestView_AnnuaireEnEchecLaissePasserLesMoments(t *testing.T) {
 }
 
 func TestView_EtatALInstantEtFDACanonique(t *testing.T) {
-	kills, deaths, assists, own, opp := 7, 2, 4, 30, 25
+	kills, deaths, assists, own, opp, streak, left := 7, 2, 4, 30, 25, 3, 520
 	m := moment("m-a", 100, 130, detector.KindClutch)
 	m.Instant = &detector.Instant{
-		ScoreOwn: &own, ScoreOpponent: &opp, Dominance: detector.LeadOpponent, Kills: &kills, Deaths: &deaths, Assists: &assists,
+		ScoreOwn: &own, ScoreOpponent: &opp, Dominance: detector.LeadOpponent, Kills: &kills, Deaths: &deaths, Assists: &assists, Streak: &streak, TimeLeftS: &left,
 	}
 	bare := moment("m-b", 200, 230, detector.KindSeries)
 	bare.Instant = &detector.Instant{Dominance: detector.LeadTie, Kills: &kills} // compteurs incomplets : pas de FDA
@@ -191,6 +191,9 @@ func TestView_EtatALInstantEtFDACanonique(t *testing.T) {
 	got := page.Moments[0].Instant
 	if got == nil || got.FDA == nil || got.Dominance != "opponent" || *got.ScoreOwn != 30 || *got.ScoreOpponent != 25 {
 		t.Fatalf("état à l'instant mal servi : %+v", got)
+	}
+	if got.Streak == nil || *got.Streak != 3 || got.TimeLeftS == nil || *got.TimeLeftS != 520 {
+		t.Errorf("série et temps restant mal servis : %+v", got)
 	}
 	// (7 + 4/3 - 2) : le net, jamais le quotient frags / morts (règle 9)
 	if want := 7 + 4.0/3 - 2; *got.FDA < want-1e-9 || *got.FDA > want+1e-9 {
