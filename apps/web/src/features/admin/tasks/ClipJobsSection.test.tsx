@@ -139,7 +139,43 @@ describe('section « Clips » de l’onglet Tâches', () => {
     renderWithProviders(<AdminTasksPage />)
     const link = await screen.findByTitle('Ouvrir le rejeu en 3D')
     expect(link).toHaveAttribute('href', `/t/${TEST_TITLE}/players/joueur/matches/aaaaaaaa-1111/replay`)
-    expect(link).toHaveTextContent('aaaaaaaa')
+  })
+
+  it('nomme le match par sa carte, son mode et sa date, comme la section Rejeu 3D, jamais par son identifiant', async () => {
+    serve(
+      fileState([
+        job({ id: 'n1', match_id: 'aaaaaaaa-1111', state: 'queued', map_name: 'Detachment', mode_name: 'Assassin en équipe', played_at: '2026-12-02T09:00:00Z' }),
+      ]),
+    )
+    renderWithProviders(<AdminTasksPage />)
+    const link = await screen.findByTitle('Ouvrir le rejeu en 3D')
+    expect(link).toHaveTextContent('Detachment · Assassin en équipe')
+    expect(link).toHaveAttribute('href', `/t/${TEST_TITLE}/players/joueur/matches/aaaaaaaa-1111/replay`)
+    expect(screen.queryByText(/aaaaaaaa/)).not.toBeInTheDocument()
+  })
+
+  it('un clip dont le match n’est pas nommé montre une étiquette neutre, jamais l’identifiant', async () => {
+    serve(fileState([job({ id: 'n2', match_id: 'bbbbbbbb-2222', state: 'queued', map_name: '', mode_name: '' })]))
+    renderWithProviders(<AdminTasksPage />)
+    const link = await screen.findByTitle('Ouvrir le rejeu en 3D')
+    expect(link).toHaveTextContent('Match')
+    expect(link).not.toHaveTextContent('bbbbbbbb')
+  })
+
+  it('écrit le moment sur l’horloge du match, pas sur l’axe du film', async () => {
+    serve(fileState([job({ id: 'm1', state: 'queued', start_replay_ms: 381_000, end_replay_ms: 389_000, start_match_ms: 359_000 })]))
+    renderWithProviders(<AdminTasksPage />)
+    await screen.findByTestId('admin-work-clips')
+    expect(screen.getByText('5:59 · 8 s')).toBeInTheDocument()
+    expect(screen.queryByText(/6:21/)).not.toBeInTheDocument()
+  })
+
+  it('un moment dont le chrono du match n’est pas lu ne montre que sa durée', async () => {
+    serve(fileState([job({ id: 'm2', state: 'queued', start_replay_ms: 381_000, end_replay_ms: 389_000 })]))
+    renderWithProviders(<AdminTasksPage />)
+    await screen.findByTestId('admin-work-clips')
+    expect(screen.getByText('- · 8 s')).toBeInTheDocument()
+    expect(screen.queryByText(/6:21/)).not.toBeInTheDocument()
   })
 
   it('deux listes vides en pointillé quand la file est vide', async () => {

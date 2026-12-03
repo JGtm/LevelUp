@@ -12,13 +12,21 @@ import { adminAbsoluteTime, adminRelativeTime } from '../format'
 import { useAdminLocale, useAdminT } from '../useAdminText'
 import { matchLabelOf, replayLinkOf } from './replay3dJobsLogic'
 
-export function MatchCell({ match }: { match: Replay3DJobMatch }) {
+interface MatchCellProps {
+  match: Replay3DJobMatch
+  /** Le joueur dont le rejeu s'ouvre, quand la ligne le sait (clip) ; sinon il se déduit du xuid du match. */
+  playerSlug?: string
+  /** L'étiquette d'un match que le registre n'a pas nommé, à la place de son identifiant (clip). */
+  neutral?: string
+}
+
+export function MatchCell({ match, playerSlug, neutral }: MatchCellProps) {
   const tA = useAdminT()
   const locale = useAdminLocale()
   const players = useAppShellStore((s) => s.availablePlayers)
   const currentPlayerSlug = useAppShellStore((s) => s.currentPlayer?.player_slug)
-  const label = matchLabelOf(match)
-  const link = replayLinkOf(match, players, currentPlayerSlug)
+  const label = matchLabelOf(match, neutral)
+  const link = replayLinkOf(match, players, currentPlayerSlug, playerSlug)
   const text = (
     <>
       <span className={label.fallback ? 'font-mono text-xs' : 'font-medium'}>{label.primary}</span>

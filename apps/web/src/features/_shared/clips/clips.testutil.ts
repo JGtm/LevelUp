@@ -14,6 +14,8 @@ export function job(over: Partial<ClipJobView> = {}): ClipJobView {
     xuid: '1',
     start_replay_ms: 1000,
     end_replay_ms: 9000,
+    map_name: '',
+    mode_name: '',
     fps: 60,
     state: 'queued',
     position: 1,

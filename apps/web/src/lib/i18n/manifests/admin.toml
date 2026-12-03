@@ -2864,6 +2864,10 @@ en = "State"
 fr = "Match"
 en = "Match"
 
+[admin.tasks.clips.match_neutral]
+fr = "Match"
+en = "Match"
+
 [admin.tasks.clips.col_moment]
 fr = "Moment"
 en = "Moment"

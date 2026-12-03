@@ -585,6 +585,7 @@ export const adminManifest = {
   "admin.tasks.clips.done_empty_title": { fr: "Aucun clip terminé", en: "No finished clip" },
   "admin.tasks.clips.done_title": { fr: "Derniers terminés", en: "Last finished" },
   "admin.tasks.clips.free_label": { fr: "Espace libre", en: "Free space" },
+  "admin.tasks.clips.match_neutral": { fr: "Match", en: "Match" },
   "admin.tasks.clips.queue_empty_desc": { fr: "Les clips demandés depuis les temps forts d'un match attendent ici leur tour de rendu.", en: "Clips requested from a match's highlights wait here for their turn to render." },
   "admin.tasks.clips.queue_empty_title": { fr: "Aucun clip en file", en: "No clip in the queue" },
   "admin.tasks.clips.queue_title": { fr: "En cours et en attente", en: "Running and waiting" },

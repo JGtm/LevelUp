@@ -5,8 +5,10 @@
  */
 import { isInQueue, jobPercent } from '@/features/_shared/clips/clipStateLogic'
 import type { ClipJobState, ClipJobView, ClipQueueState } from '@/features/_shared/clips/types'
+import type { Replay3DJobMatch } from '@/features/_shared/replay3d/desktop'
 import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import type { AdminManifestKey } from '@/lib/i18n/generated/admin'
+import { formatClock } from '@/lib/replay/replayLogic'
 
 import type { AdminStatus } from '../statusDisplay'
 
@@ -86,13 +88,29 @@ export function warnBytesOf(input: string): number | null {
   return bytes > 0 ? bytes : null
 }
 
-/** L'horloge d'un instant du rejeu, « m:ss » (ou « h:mm:ss »). */
-export function replayClockOf(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = String(total % 60).padStart(2, '0')
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+/**
+ * L'instant du moment sur l'horloge du match, « m:ss », comme les tableaux des temps forts (le coup d'envoi se lit
+ * 0:00). `null` quand le chrono du match n'est pas lu : l'axe du film compte aussi l'avant-match, le donner pour
+ * l'heure du match serait faux. Le test est sur l'absence, jamais sur la valeur : 0 est le coup d'envoi.
+ */
+export function momentClockOf(job: ClipJobView): string | null {
+  return job.start_match_ms === undefined ? null : formatClock(job.start_match_ms)
+}
+
+/**
+ * Le match d'un clip sous la forme que la section Rejeu 3D donne au sien, pour que les deux sections le nomment pareil.
+ * Le xuid reste vide : celui d'un clip est le joueur de la vue, pas celui du jeton qui sert aux lectures ; le lien du
+ * rejeu passe par le joueur qui a demandé le clip (`player_slug`).
+ */
+export function clipMatchOf(job: ClipJobView): Replay3DJobMatch {
+  return {
+    title_slug: job.title_slug,
+    match_id: job.match_id,
+    xuid: '',
+    map_name: job.map_name,
+    mode_name: job.mode_name,
+    played_at: job.played_at,
+  }
 }
 
 /** La durée du clip de ce moment, en secondes : celle que la page de rendu produit (de 8 à 20 s). */

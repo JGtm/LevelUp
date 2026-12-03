@@ -25,6 +25,14 @@ export interface ClipJobView {
   xuid: string
   start_replay_ms: number
   end_replay_ms: number
+  /** Début du moment au chrono du match, en ms (le coup d'envoi se lit 0) ; absent quand le coup d'envoi n'est pas lu. */
+  start_match_ms?: number
+  /** Carte du match, dans la langue de la requête ; vide tant que le registre ne l'a pas donnée. */
+  map_name: string
+  /** Mode du match, dans la langue de la requête ; vide tant que le registre ne l'a pas donné. */
+  mode_name: string
+  /** Fin du match, ISO 8601, quand le registre la donne. */
+  played_at?: string
   fps: number
   state: ClipJobState
   /** Rang dans la file (1 = le suivant) ; 0 hors file. */

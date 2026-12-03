@@ -150,6 +150,11 @@ describe('matchLabelOf', () => {
   it('à défaut de carte, écrit l’identifiant court du match', () => {
     expect(matchLabelOf(match({ map_name: '', mode_name: '' }))).toEqual({ primary: '3f2a9c1e', secondary: '', fallback: true })
   })
+
+  it('avec une étiquette neutre, la carte inconnue ne montre jamais l’identifiant', () => {
+    expect(matchLabelOf(match({ map_name: '', mode_name: '' }), 'Match')).toEqual({ primary: 'Match', secondary: '', fallback: false })
+    expect(matchLabelOf(match(), 'Match')).toEqual({ primary: 'Recharge', secondary: 'Slayer', fallback: false })
+  })
 })
 
 describe('replayLinkOf', () => {
@@ -164,6 +169,10 @@ describe('replayLinkOf', () => {
       playerSlug: 'bob',
       matchId: '3f2a9c1e-0000-4000-8000-000000000001',
     })
+  })
+
+  it('le joueur qui a demandé le clip passe avant le xuid du match', () => {
+    expect(replayLinkOf(match(), players, 'alice', 'carol')?.playerSlug).toBe('carol')
   })
 
   it('à défaut, retombe sur le joueur courant', () => {

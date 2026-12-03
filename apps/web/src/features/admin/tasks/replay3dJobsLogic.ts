@@ -114,8 +114,13 @@ export interface MatchLabel {
 
 const SHORT_ID_LENGTH = 8
 
-export function matchLabelOf(match: Replay3DJobMatch): MatchLabel {
+/**
+ * `neutral` : l'étiquette d'une ligne qui ne montre jamais d'identifiant (les clips) ; sans elle, la carte inconnue se
+ * remplace par l'identifiant court du match.
+ */
+export function matchLabelOf(match: Replay3DJobMatch, neutral?: string): MatchLabel {
   const map = match.map_name.trim()
+  if (map === '' && neutral !== undefined) return { primary: neutral, secondary: match.mode_name.trim(), fallback: false }
   return {
     primary: map || match.match_id.slice(0, SHORT_ID_LENGTH),
     secondary: match.mode_name.trim(),
@@ -132,15 +137,16 @@ export interface ReplayLinkParams {
 
 /**
  * Le lien vers le rejeu du match : le joueur du travail (par son xuid) parmi les joueurs connus, à défaut le joueur
- * courant. `null` sans joueur à désigner : la ligne se montre sans lien, jamais avec un lien mort.
+ * courant ; `requesterSlug` (un clip sait quel joueur l'a demandé) passe avant. `null` sans joueur à désigner : la ligne se montre sans lien, jamais avec un lien mort.
  */
 export function replayLinkOf(
   match: Replay3DJobMatch,
   players: readonly Pick<PlayerSummary, 'xuid' | 'player_slug'>[],
   currentPlayerSlug: string | undefined,
+  requesterSlug?: string,
 ): ReplayLinkParams | null {
   const owner = match.xuid ? players.find((p) => p.xuid === match.xuid)?.player_slug : undefined
-  const playerSlug = owner || currentPlayerSlug
+  const playerSlug = requesterSlug || owner || currentPlayerSlug
   if (!playerSlug || !match.title_slug) return null
   return { titleSlug: match.title_slug, playerSlug, matchId: match.match_id }
 }

@@ -4,8 +4,6 @@
  * annulés). Une liste vide est un bloc pointillé qui dit ce qu'elle contiendra. « Annuler » retire un clip de la file ou
  * abandonne son rendu ; `busy` le désactive pendant qu'une commande est en vol.
  */
-import { Link } from '@tanstack/react-router'
-
 import { Button } from '@/components/ui/button'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
 import type { ClipJobView, ClipQueueState } from '@/features/_shared/clips/types'
@@ -16,7 +14,8 @@ import { AdminTable, AdminTd, AdminTh, AdminTr } from '../components/AdminTable'
 import { StatusBadge } from '../components/StatusBadge'
 import { adminAbsoluteTime, adminRelativeTime } from '../format'
 import { useAdminLocale, useAdminT, type TAdmin } from '../useAdminText'
-import { clipBadgeOf, finishedJobsOf, isCancellable, momentSecondsOf, queueDetailOf, queuedJobsOf, replayClockOf } from './clipJobsLogic'
+import { clipBadgeOf, clipMatchOf, finishedJobsOf, isCancellable, momentClockOf, momentSecondsOf, queueDetailOf, queuedJobsOf } from './clipJobsLogic'
+import { MatchCell } from './MatchCell'
 import { ProgressBar } from './ProgressBar'
 
 interface TableProps {
@@ -24,8 +23,6 @@ interface TableProps {
   busy: boolean
   onCancel: (jobId: string) => void
 }
-
-const SHORT_ID_LENGTH = 8
 
 function EmptyList({ tA, name }: { tA: TAdmin; name: 'queue' | 'done' }) {
   return (
@@ -52,27 +49,20 @@ function StateCell({ job }: { job: ClipJobView }) {
   return <StatusBadge status={badge.status} label={badge.labelKey ? tA(badge.labelKey) : undefined} />
 }
 
-/** Le match du clip : son identifiant court, qui ouvre le rejeu en 3D par le joueur qui a demandé le clip. */
-function MatchCell({ job }: { job: ClipJobView }) {
+/** Le match du clip, nommé comme dans la section Rejeu 3D ; il ouvre le rejeu en 3D par le joueur qui a demandé le clip. */
+function ClipMatchCell({ job }: { job: ClipJobView }) {
   const tA = useAdminT()
-  return (
-    <Link
-      to="/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay"
-      params={{ titleSlug: job.title_slug, playerSlug: job.player_slug, matchId: job.match_id }}
-      search={{ view: '3d' as const }}
-      title={tA('admin.tasks.r3d.open_3d')}
-      className="font-mono text-xs text-foreground hover:underline"
-    >
-      {job.match_id.slice(0, SHORT_ID_LENGTH)}
-    </Link>
-  )
+  return <MatchCell match={clipMatchOf(job)} playerSlug={job.player_slug} neutral={tA('admin.tasks.clips.match_neutral')} />
 }
 
-/** Le moment du clip : l'instant du rejeu où il commence, et sa durée. */
+/** Ce que la colonne « Moment » écrit quand le chrono du match n'est pas lu. */
+const CLOCK_UNKNOWN = '-'
+
+/** Le moment du clip : l'instant du match où il commence (le chrono des temps forts), et sa durée. */
 function MomentCell({ job }: { job: ClipJobView }) {
   return (
     <span className="font-mono text-xs tabular-nums text-muted-foreground">
-      {replayClockOf(job.start_replay_ms)} · {momentSecondsOf(job)} s
+      {momentClockOf(job) ?? CLOCK_UNKNOWN} · {momentSecondsOf(job)} s
     </span>
   )
 }
@@ -102,7 +92,7 @@ export function ClipQueueTable({ queue, busy, onCancel }: TableProps) {
               <StateCell job={job} />
             </AdminTd>
             <AdminTd>
-              <MatchCell job={job} />
+              <ClipMatchCell job={job} />
             </AdminTd>
             <AdminTd>
               <MomentCell job={job} />
@@ -161,7 +151,7 @@ export function ClipFinishedTable({ queue }: Pick<TableProps, 'queue'>) {
             <StateCell job={job} />
           </AdminTd>
           <AdminTd>
-            <MatchCell job={job} />
+            <ClipMatchCell job={job} />
           </AdminTd>
           <AdminTd>
             <MomentCell job={job} />

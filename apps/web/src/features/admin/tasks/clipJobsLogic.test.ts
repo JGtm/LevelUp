@@ -10,7 +10,7 @@ import {
   momentSecondsOf,
   queueDetailOf,
   queuedJobsOf,
-  replayClockOf,
+  momentClockOf,
   warnBytesOf,
   warnGbOf,
 } from './clipJobsLogic'
@@ -66,10 +66,18 @@ describe('clipJobsLogic', () => {
     expect(warnBytesOf('abc')).toBeNull()
   })
 
-  it('écrit l’instant du rejeu et la durée du moment', () => {
-    expect(replayClockOf(65_000)).toBe('1:05')
-    expect(replayClockOf(3_725_000)).toBe('1:02:05')
-    expect(replayClockOf(-5)).toBe('0:00')
+  it('écrit l’instant du moment sur l’horloge du match, comme les tableaux des temps forts', () => {
+    // L'axe du film (6:21) compte l'avant-match : seul le chrono du match (5:59) se montre.
+    expect(momentClockOf(job({ start_replay_ms: 381_000, start_match_ms: 359_000 }))).toBe('5:59')
+    expect(momentClockOf(job({ start_match_ms: 65_000 }))).toBe('1:05')
+  })
+
+  it('lit le coup d’envoi comme 0:00, et rend null quand le chrono du match n’est pas lu', () => {
+    expect(momentClockOf(job({ start_match_ms: 0 }))).toBe('0:00')
+    expect(momentClockOf(job({ start_replay_ms: 381_000, start_match_ms: undefined }))).toBeNull()
+  })
+
+  it('donne la durée du moment', () => {
     expect(momentSecondsOf(job({ start_replay_ms: 1000, end_replay_ms: 9000 }))).toBe(8)
   })
 
