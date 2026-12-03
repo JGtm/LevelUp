@@ -22,6 +22,7 @@ import type { ReplayMatchContext } from '@/lib/replay/replayMatchContext'
 import { meXUIDOf, resolveXuidMeta } from '@/features/match-view/xuidMeta'
 
 import { testReplayDoc } from '../test/testDoc'
+import { feedAt } from './killFeedLogic'
 import { buildReplayModel } from './replayModel'
 import { finalScoreFromHeader } from './victoryLogic'
 
@@ -207,6 +208,20 @@ describe('buildReplayModel — le fil, recalé une seule fois', () => {
   it('ne rend AUCUNE ligne quand le contexte du match n’a pas d’événement', () => {
     const sansEvents = context({ highlight_events: [] })
     expect(buildReplayModel(doc(), sansEvents).feed.filter((e) => e.kill)).toEqual([])
+  })
+})
+
+describe('buildReplayModel — toute élimination du film entre au fil', () => {
+  it('une élimination datée juste après la fin de la lecture s’affiche au dernier instant', () => {
+    // 200 007 + 20 000 − 5 000 = 215 007 ms : 7 ms après la fin de gameplay (215 000 ms, image 2 150).
+    const apres = context({
+      highlight_events: [{ event_type: 'kill', actor_xuid: 'me', event_time_ms: 200_007, victim_xuid: 'adv' }],
+    })
+    const m = buildReplayModel(doc(), apres)
+    expect(m.window?.endMs).toBe(215_000)
+    const frags = m.feed.filter((e) => e.kill)
+    expect(frags.map((e) => e.replayMs)).toEqual([215_000])
+    expect(feedAt(m.feed, 215_000).filter((e) => e.kill)).toHaveLength(1)
   })
 })
 

@@ -38,6 +38,7 @@ import type { MatchScoreboardRow } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 import { matchKickoffMs } from '@/lib/replay/matchClock'
 
+import { clampFragsToWindowEnd } from './feedWindowClamp'
 import {
   buildFeedEntries,
   type MedalEvent,
@@ -52,6 +53,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayMatchContext } from '../../../lib/replay/replayMatchContext'
 import type { ReplayMediaItem } from './replayTimelineTracksLogic'
 import { replayWindow, type ReplayWindowBounds } from './replayWindow'
+import { frameToMs } from '../../../lib/replay/replayLogic'
 import { buildPlayers, type ReplayPlayer } from '../../../lib/replay/rosterLogic'
 import { finalScoreFromHeader, type FinalScoreReading } from './victoryLogic'
 import { replayClock, type ReplayClock } from './replayClock'
@@ -180,8 +182,12 @@ export function buildReplayModel(
     clock,
     window,
     // LES LIGNES D'ENTRÉE/SORTIE se fusionnent au fil, sur le même axe que le reste.
+    // UNE ÉLIMINATION DATÉE APRÈS LA FIN DE LA LECTURE entre au fil à son dernier instant (`feedWindowClamp`).
     feed: mergeFeedWithPresence(
-      buildFeedEntries(kills, medals, t0Ms, doc),
+      clampFragsToWindowEnd(
+        buildFeedEntries(kills, medals, t0Ms, doc),
+        window ? frameToMs(window.endFrame, doc) : null,
+      ),
       presenceEntries(players, window, doc, header),
     ),
     // Les médias portent des instants ABSOLUS : la soustraction se fait une fois, sur la
