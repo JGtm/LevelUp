@@ -80,6 +80,18 @@ de chaque piste passent ; la ligne correspondante de l'artefact porte « Corrig�
 - **D-20** : la réponse du serveur sur l'état du suivi en direct ne liste pas deux fois le même joueur ; le tableau
   « Watcher présence Xbox » de l'administration a une clé de ligne unique.
 
+Décisions du pilote après l'étape 0 (2026-12-03, annexe `annexes_correctifs_verifs/localisation.md`) :
+
+- **D-21** (amende D-11) : la période choisie à la main est refusée aussi ; toute période (préréglage, saisie à la
+  main, saison) est convertie au format accepté par le serveur au moment de l'envoi, en un seul point du front, sans
+  changement serveur.
+- **D-22** (précise D-7) : pour tenir en deux rangées dès 1 104 px, la frise partage sa rangée avec le zoom, la
+  capture, l'export et les cadres ; la lecture, le temps, la vitesse et le son forment l'autre rangée.
+- **D-23** (précise D-9) : on corrige la cause, la carte dessinée trop large (24 px), pas seulement la place du bouton.
+- **D-24** (précise D-16) : les cartes Némésis et Souffre-douleur de la page du match gardent en thème clair le fond
+  sombre et le texte clair qu'elles ont en thème sombre (lettre de la ligne : « voiles sombres comme avant »).
+- **D-25** (précise D-1) : une élimination par un bot s'écrit sans icône d'arme quand le film ne donne pas l'arme.
+
 Réservé au user : validation de la maquette (M.2), fusion dans `main`, publication.
 
 ## 3. Étapes et pistes
@@ -88,7 +100,7 @@ Effort : R rapide, M moyen. Modèle : Sonnet sauf mention.
 
 ### Étape 0 — Localisation (Fable, rapide)
 
-- [ ] 0.1 Pour chaque item des pistes A à E : fichier et ligne de la cause, recoupés sur la branche de base ; annexe
+- [x] 0.1 (fait le 03/12, annexe écrite, 18 causes vérifiées, C.3 déduite) Pour chaque item des pistes A à E : fichier et ligne de la cause, recoupés sur la branche de base ; annexe
   `.ai/annexes_correctifs_verifs/localisation.md`. Un item dont la cause n'est pas trouvée est signalé au pilote.
 - Gate : chaque item a sa cause (fichier:ligne) et sa reproduction (script ou mesure du 02/12, ou nouvelle).
 
@@ -127,9 +139,10 @@ Effort : R rapide, M moyen. Modèle : Sonnet sauf mention.
 - [ ] E.2 (R) D-20 côté serveur : pas de doublon dans l'état du suivi en direct (test).
 
 **M — Maquette de l'élimination liée à un objectif**
-- [ ] M.1 (M) Maquette publiée (D-2) : deux ou trois habillages de la ligne du fil, en lecture, sur des lignes réelles
-  (Bases, Drapeau, VIP), avec la ligne isolée à trancher ; ligne ajoutée à l'artefact des vérifications.
-- [ ] M.2 Validation écrite du user. Code seulement ensuite (piste à ouvrir alors, même branche d'intégration).
+- [x] M.1 (M) Maquette publiée (D-2) : https://claude.ai/artifact/KbK5FDFP8Kqw42bAkgnbd4, trois habillages en lecture
+  et la ligne isolée à trancher ; ligne ajoutée à l'artefact des vérifications.
+- [x] M.2 Décision du user le 2026-12-03 : « on garde comme c'est aujourd'hui, ça me satisfait en l'état ». Aucun
+  habillage codé, la ligne de 1:51 reste seule ; lignes de l'artefact passées à « bon » avec la décision.
 
 ### Intégration et clôture (pilote)
 
@@ -154,3 +167,4 @@ Effort : R rapide, M moyen. Modèle : Sonnet sauf mention.
 ## 5. Journal du plan
 
 - 2026-12-03 : plan écrit, accord du user.
+- 2026-12-03 : maquette publiée ; décision du user : affichage actuel gardé (M clos sans code).
