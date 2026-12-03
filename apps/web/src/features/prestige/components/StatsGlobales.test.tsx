@@ -30,6 +30,13 @@ describe('StatsGlobales', () => {
     expect(container.textContent).toContain('/ 2 created')
   })
 
+  it('en anglais, le libellé de palier de repli (libellés pas encore chargés) est anglais', () => {
+    useAppShellStore.setState({ locale: 'en' })
+    const { container } = render(<StatsGlobales challenges={CHALLENGES} />)
+    expect(container.textContent).toContain('Heroic')
+    expect(container.textContent).not.toMatch(/Héroïque|Légendaire|Mythique/)
+  })
+
   it('en français, les mentions restent celles d’avant', () => {
     useAppShellStore.setState({ locale: 'fr' })
     const { container } = render(<StatsGlobales challenges={CHALLENGES} />)

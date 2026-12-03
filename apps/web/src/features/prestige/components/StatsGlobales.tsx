@@ -13,7 +13,7 @@
  */
 import { useMemo, useState } from 'react'
 import type { Challenge, Tier, ChallengeMode } from '@/lib/prestige'
-import { TIER_COLORS, TIER_LABELS_FR } from '@/lib/prestige'
+import { TIER_COLORS, TIER_LABELS } from '@/lib/prestige'
 import { useAssetLabel } from '@/lib/i18n/fieldMappings'
 import { useMetricLabel } from '@/lib/i18n/metricLabel'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -156,7 +156,7 @@ function TierCount({
   const locale = useAppShellStore((s) => s.locale)
   // Phase 4 plan finition multi-titres : libellé du tier via TOML, fallback dict.
   const tierLabelFromTOML = useAssetLabel('challenge_tier', tier)
-  const tierLabel = tierLabelFromTOML !== tier ? tierLabelFromTOML : TIER_LABELS_FR[tier]
+  const tierLabel = tierLabelFromTOML !== tier ? tierLabelFromTOML : TIER_LABELS[locale][tier]
   return (
     <div
       className="rounded-md border bg-card p-3 text-center"
