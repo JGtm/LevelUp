@@ -30,6 +30,7 @@ import {
   availableScales,
   chartableCheckpoints,
   checkpointsForScale,
+  ratingAxisLabel,
   resolveScale,
 } from './lusrEvolution.logic'
 
@@ -166,6 +167,7 @@ function buildLusrEvolutionOption(
       min: yMin,
       max: yMax,
       ...axisBase,
+      axisLabel: { ...axisBase.axisLabel, ...ratingAxisLabel(yMin, yMax, intlLocale) },
       nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
     },
     ...(needsZoom ? {
