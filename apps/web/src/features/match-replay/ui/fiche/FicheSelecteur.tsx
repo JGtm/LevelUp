@@ -28,6 +28,7 @@ import type { ReplayDocumentReady } from '@/lib/replay/replayNormalize'
 import { playerCountersAt, scoreTimelineOf, type ReplayScoreTimelineReady } from '@/lib/replay/scoreTimeline'
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 
+import { useDroppableLabel } from '../../hooks/useDroppableLabel'
 import { REPLAY_TEXT, type ReplayLocale } from '../../i18n/i18n'
 import { campInk } from '../../model/campInk'
 import { COTES_FICHE_INSTANT } from '../../model/cotesFicheInstant'
@@ -40,6 +41,9 @@ import { FicheTriplet } from './FicheTriplet'
 
 const I = COTES_FICHE_INSTANT.identite
 const S = COTES_FICHE_INSTANT.selecteur
+
+/** Le facteur de rétrécissement du camp, très au-dessus de celui du nom (1) : le nom garde sa place tant que le camp n'est pas retiré. */
+const CAMP_SHRINK = 20
 
 /** Ce que le sélecteur lit de la page : le lobby, l'image lue, l'allégeance du point de vue, le joueur de la fiche et le geste « ouvrir sa fiche ». */
 export interface FichePicker {
@@ -65,6 +69,7 @@ export function SelecteurDeclencheur({ name, camp, ink, open, onToggle, locale, 
 }) {
   const t = REPLAY_TEXT[locale]
   const D = I.declencheur
+  const [nameRef, campRef, campDropped] = useDroppableLabel<HTMLElement, HTMLElement>(`${name}|${camp}`)
   return (
     <button
       ref={innerRef}
@@ -80,11 +85,16 @@ export function SelecteurDeclencheur({ name, camp, ink, open, onToggle, locale, 
       onClick={onToggle}
     >
       <span aria-hidden className="inline-block shrink-0" style={{ width: I.pastillePx, height: I.pastillePx, borderRadius: I.pastilleRayonPx, background: ink }} />
-      <b className="min-w-0 truncate font-bold" style={{ fontSize: I.nomPx }}>
+      <b ref={nameRef} className="min-w-0 truncate font-bold" style={{ fontSize: I.nomPx }}>
         {name}
       </b>
-      {camp && (
-        <small className="shrink-0 text-muted-foreground" style={{ fontSize: I.campPx }}>
+      {camp && !campDropped && (
+        // Le camp cède sa place avant le nom, et se retire (`useDroppableLabel`) plutôt que de se montrer coupé.
+        <small
+          ref={campRef}
+          className="min-w-0 overflow-hidden whitespace-nowrap text-muted-foreground"
+          style={{ fontSize: I.campPx, flexShrink: CAMP_SHRINK }}
+        >
           {camp}
         </small>
       )}
