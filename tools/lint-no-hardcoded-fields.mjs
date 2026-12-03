@@ -86,7 +86,7 @@ const WHITELIST_PATTERNS = [
   /\/lib\/api\/types\.ts$/,                 // types TS purs (commentaires explicatifs)
   /\/lib\/api\/generated\.ts$/,             // types generes par openapi-typescript (enums du contrat OpenAPI)
   /\/features\/compare\/i18n\.ts$/,         // dict FR/EN local de compare
-  /\/lib\/prestige\.ts$/,                   // dict TIER_LABELS_FR — fallback canonique
+  /\/lib\/prestigeTierLabel\.ts$/,          // dicts TIER_LABELS_FR/EN — repli du libellé de palier, lus par useTierLabel seul
   // metricLabel.ts a été RETIRÉ de cette whitelist le 2026-08-02 (v7.3 lot 2,
   // item 3.3) : ses dictionnaires METRIC_LABEL_FR/EN doublonnaient les TOML et
   // en avaient divergé. Le fichier ne contient plus que des alias de clés et
