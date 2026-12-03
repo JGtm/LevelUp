@@ -3,11 +3,13 @@
  * (le camp à côté du nom dans le déclencheur du sélecteur). Le principal et le secondaire sont mesurés avant la peinture : dès que
  * l'un est coupé (`scrollWidth` plus grand que `clientWidth`), le secondaire est retiré de l'arbre, ce qui rend sa place (et son
  * écart) au principal. La décision est rejouée quand la largeur de la rangée qui porte le déclencheur (le parent du bouton qui
- * contient le principal) change (`ResizeObserver`, optionnel : jsdom ne le fournit pas) ou quand `texts` change.
+ * contient le principal) change (`observeSize`) ou quand `texts` change.
  *
  * Rend, dans l'ordre : la ref du principal, celle du secondaire, et « retiré ». Un tuple : ces refs ne se lisent pas au rendu.
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+
+import { observeSize } from '@/lib/layout/observeSize'
 
 export function useDroppableLabel<P extends HTMLElement, S extends HTMLElement>(
   texts: string,
@@ -22,10 +24,7 @@ export function useDroppableLabel<P extends HTMLElement, S extends HTMLElement>(
     if (!container) return
     const read = () => setWidth(container.clientWidth)
     read()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(read)
-    observer.observe(container)
-    return () => observer.disconnect()
+    return observeSize(container, read)
   }, [])
 
   // La place a changé, ou les textes : le secondaire revient (état dérivé, réglé au rendu), la mesure ci-dessous décide de nouveau.

@@ -11,6 +11,8 @@
  */
 import { useLayoutEffect, useState, type RefObject } from 'react'
 
+import { observeSize } from '@/lib/layout/observeSize'
+
 import { panelPlacement, type PanelFrame, type PanelPlacement } from './panelPlacement'
 
 const FRAME_ATTR = 'data-replay-grid'
@@ -59,12 +61,11 @@ export function useReplayPanelPlacement(triggerRef: RefObject<HTMLElement | null
       setPos((prev) => (prev.left === next.left && prev.top === next.top && prev.maxHeight === next.maxHeight ? prev : next))
     }
     place()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
-    if (watched.bar) observer?.observe(watched.bar)
+    const stopObserving = watched.bar ? observeSize(watched.bar, place) : undefined
     window.addEventListener('resize', place)
     window.addEventListener('scroll', place, true)
     return () => {
-      observer?.disconnect()
+      stopObserving?.()
       window.removeEventListener('resize', place)
       window.removeEventListener('scroll', place, true)
     }
