@@ -76,6 +76,34 @@ func (r *ReplayRegistryRepo) EndedAt(ctx context.Context, matchID string) (time.
 	return endedAt.Time.UTC(), nil
 }
 
+// MatchClock rend le début canonique du match d'identifiant COMPLET matchID (fragment `sqlfrag.SQLStartTimeCanonical`)
+// et son coup d'envoi en ms depuis ce début (fragment `sqlfrag.SQLT0Ms`, nil = inconnu). Un match absent, ou sans heure
+// de début, rend une horloge vide.
+func (r *ReplayRegistryRepo) MatchClock(ctx context.Context, matchID string) (port.ReplayMatchClock, error) {
+	var (
+		start sql.NullTime
+		t0    sql.NullInt64
+	)
+	err := r.shared.QueryRowContext(ctx,
+		`SELECT `+sqlfrag.SQLStartTimeCanonical("")+`, `+sqlfrag.SQLT0Ms("")+` FROM match_registry WHERE match_id = ?`,
+		matchID).Scan(&start, &t0)
+	if errors.Is(err, sql.ErrNoRows) {
+		return port.ReplayMatchClock{}, nil
+	}
+	if err != nil {
+		return port.ReplayMatchClock{}, fmt.Errorf("horloge du match: %w", err)
+	}
+	var out port.ReplayMatchClock
+	if start.Valid {
+		out.StartUTC = start.Time.UTC()
+	}
+	if t0.Valid {
+		v := t0.Int64
+		out.T0Ms = &v
+	}
+	return out, nil
+}
+
 // EnglishMapName rend le nom EN technique d'une carte (traduction d'asset dans la langue de repli des noms de
 // jeu, i18n.Fallback, dont l'étiquette Halo est `en-US`) ; vide sans metadata. C'est la clé du catalogue de
 // modules du rejeu : si la langue de repli de config/locales.toml cessait d'être l'anglais, cette clé changerait.

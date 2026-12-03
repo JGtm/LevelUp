@@ -3,7 +3,10 @@ package port
 // replay_registry.go — ce que le registre des matchs dit d'un match pour construire son rejeu : son
 // identité complète, sa carte, et si le rejeu sait fabriquer son mode.
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // ReplayRegistryMatch : une ligne du registre des matchs, telle que la mise en file d'un rejeu la lit.
 type ReplayRegistryMatch struct {
@@ -23,10 +26,20 @@ type ReplayRegistryMatch struct {
 	UnmanagedMode bool
 }
 
+// ReplayMatchClock : l'horloge d'un match au registre, de quoi dater un instant de son déroulé.
+type ReplayMatchClock struct {
+	// StartUTC : le début canonique du match (UTC) ; zéro quand le match est absent ou sans heure de début.
+	StartUTC time.Time
+	// T0Ms : le coup d'envoi en ms depuis ce début ; nil quand il est inconnu.
+	T0Ms *int64
+}
+
 // ReplayRegistryRepo lit le registre des matchs (base partagée) et les noms de carte (metadata).
 type ReplayRegistryRepo interface {
 	// MatchesByIDOrPrefix rend au plus trois matchs dont l'identifiant est matchID ou commence par lui.
 	MatchesByIDOrPrefix(ctx context.Context, matchID string) ([]ReplayRegistryMatch, error)
+	// MatchClock rend l'horloge du match d'identifiant COMPLET matchID ; vide quand le match est absent.
+	MatchClock(ctx context.Context, matchID string) (ReplayMatchClock, error)
 	// EnglishMapName rend le nom EN d'une carte (traduction d'asset `en-US`) ; vide si metadata est
 	// absente ou ne la connaît pas, l'erreur d'une lecture impossible.
 	EnglishMapName(ctx context.Context, mapID string) (string, error)

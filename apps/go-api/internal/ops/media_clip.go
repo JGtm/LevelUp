@@ -65,6 +65,9 @@ type ClipIngestOptions struct {
 	Stem string
 	// MatchID, MomentID, XUID : le match, le moment des temps forts et le joueur dont le clip montre la vue.
 	MatchID, MomentID, XUID string
+	// CapturedAt : la date du clip dans la bibliothèque : l'instant du moment dans le match (ou, à défaut, la date du match).
+	// Nil : le match n'a pas pu être daté, la date du rendu (celle du fichier) reste la date du clip.
+	CapturedAt *time.Time
 }
 
 // ClipIngestResult : le média qui porte le clip.
@@ -193,8 +196,13 @@ func insertClipRow(ctx context.Context, db *sql.DB, opts ClipIngestOptions, hash
 	} else {
 		slog.DebugContext(ctx, "clip: durée illisible (ffprobe)", "file", base, "err", err)
 	}
-	inst := resolveCaptureInstant(dest, base, nil, nil)
+	inst := clipCaptureInstant(dest, base, opts.CapturedAt)
 	win := captureWindow(mediaKindVideo, inst, duration, known)
+	if win.Start != nil && win.End == nil {
+		// Durée illisible : la galerie lit la FIN de la fenêtre pour afficher la date ; sans elle elle retomberait sur la
+		// date du match. Le clip tient alors en un point, le moment.
+		win.End = win.Start
+	}
 	var sourceKey *string
 	if inst != nil {
 		sourceKey = &inst.Source.Key
@@ -232,6 +240,16 @@ func insertClipRow(ctx context.Context, db *sql.DB, opts ClipIngestOptions, hash
 		return ClipIngestResult{}, fmt.Errorf("commit du média du clip: %w", err)
 	}
 	return ClipIngestResult{MediaID: id, StoredPath: stored, SizeBytes: srcSize.Int64, Created: true}, nil
+}
+
+// clipCaptureInstant rend l'heure qui date un clip : celle du moment quand l'application l'a calculée (source
+// captureSourceReplayClip, ancrée au début de la fenêtre du clip), sinon celle du rendu, lue comme pour tout
+// fichier (le nom d'un clip ne porte jamais d'heure, c'est la date du fichier).
+func clipCaptureInstant(dest, base string, capturedAt *time.Time) *captureInstant {
+	if capturedAt != nil && !capturedAt.IsZero() {
+		return &captureInstant{At: capturedAt.UTC(), Source: captureSourceByKey(captureSourceReplayClip)}
+	}
+	return resolveCaptureInstant(dest, base, nil, nil)
 }
 
 // moveClipFile déplace le MP4 reçu à sa place : un renommage (même volume : le fichier temporaire est dans le dossier de
