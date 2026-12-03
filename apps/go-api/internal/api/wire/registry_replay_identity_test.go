@@ -82,3 +82,7 @@ func TestAssembleProgressionResults_CadencesParMinute(t *testing.T) {
 		t.Errorf("m2 (durée inconnue) : %v", m)
 	}
 }
+
+func (f fauxRegistry) MatchClock(context.Context, string) (port.ReplayMatchClock, error) {
+	return port.ReplayMatchClock{}, nil
+}

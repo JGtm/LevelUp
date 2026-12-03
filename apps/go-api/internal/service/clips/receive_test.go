@@ -267,3 +267,32 @@ func TestReceive_LeDrapeauEstRetireApresUnEnvoiRefuse(t *testing.T) {
 		t.Errorf("page muette depuis 3 min après la réception : %d tentatives, attendu 1", n)
 	}
 }
+
+// Le rangement reçoit l'instant du moment sur l'horloge du match : la bibliothèque en tire la date du clip. Sans
+// horloge lue, il n'en reçoit pas (la date du match seule sert alors).
+func TestReceive_TransmetLInstantDuMomentAuRangement(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		start *int64
+	}{
+		{"horloge lue", func() *int64 { v := int64(754_000); return &v }()},
+		{"horloge absente", nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			e := newEnv(t)
+			e.moment.StartMatchMs = c.start
+			a := e.request(testMatch1, testMoment).Job.ID
+			task := e.next().Task
+			if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("contenu du clip"))); err != nil {
+				t.Fatalf("Receive: %v", err)
+			}
+			got := e.media.lastReq.StartMatchMs
+			switch {
+			case c.start == nil && got != nil:
+				t.Errorf("StartMatchMs = %d, attendu absent", *got)
+			case c.start != nil && (got == nil || *got != *c.start):
+				t.Errorf("StartMatchMs = %v, attendu %d", got, *c.start)
+			}
+		})
+	}
+}

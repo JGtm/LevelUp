@@ -10,8 +10,11 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"strings"
 	"sync"
+	"time"
 
+	"levelup/go-api/internal/analysis/timeline"
 	"levelup/go-api/internal/api/handlers"
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
@@ -273,11 +276,55 @@ func (m clipMedia) Ingest(ctx context.Context, c port.ClipMedia) (port.ClipMedia
 		CapturesDir:        paths.ResolveCapturesDir(c.TitleSlug, pdb.Gamertag, base),
 		CapturesBase:       base, Gamertag: pdb.Gamertag, Timezone: r.timezone,
 		TempPath: c.TempPath, Stem: c.Stem, MatchID: c.MatchID, MomentID: c.MomentID, XUID: c.XUID,
+		CapturedAt: r.clipCapturedAt(ctx, c),
 	})
 	if err != nil {
 		return port.ClipMediaResult{}, err
 	}
 	return port.ClipMediaResult{MediaID: res.MediaID, FilePath: res.StoredPath, SizeBytes: res.SizeBytes, Created: res.Created}, nil
+}
+
+// clipCapturedAt date le clip qu'on range : l'instant de son moment dans le match, lu au registre de la base partagée du
+// titre. Une base illisible se journalise et vaut « pas de date » : le clip garde la date du rendu.
+func (r *ServiceRegistry) clipCapturedAt(ctx context.Context, c port.ClipMedia) *time.Time {
+	shared, release, err := r.titleBases().ReadShared(ctx, c.TitleSlug)
+	if err != nil {
+		slog.WarnContext(ctx, "clips: registre illisible, le clip garde la date du rendu",
+			"title_slug", c.TitleSlug, "match_id", c.MatchID, "err", err)
+		return nil
+	}
+	defer release()
+	return clipMomentInstant(ctx, duckdb.NewReplayRegistryRepo(shared, nil), c.TitleSlug, c.MatchID, c.StartMatchMs)
+}
+
+// clipMomentInstant rend la date d'un moment de match : début du match au registre, plus le coup d'envoi, plus le décalage
+// du moment sur l'horloge du match ([timeline.MomentInstant]). Le début est celui du registre (fuseau canonique) : le
+// registre ne sert pas d'heure de début plus fine que celle-là, et la fin du match (`end_time_utc`, donnée par l'API
+// après l'écran de fin) est moins sûre. Sans décalage lu, la date du match seule. Nil quand le match est inconnu,
+// ambigu ou sans heure de début : le clip garde alors la date du rendu, et le repli se journalise.
+func clipMomentInstant(ctx context.Context, repo port.ReplayRegistryRepo, titleSlug, matchID string, startMatchMs *int64) *time.Time {
+	hits, err := repo.MatchesByIDOrPrefix(ctx, strings.TrimSpace(matchID))
+	var clock port.ReplayMatchClock
+	if err == nil && len(hits) == 1 {
+		clock, err = repo.MatchClock(ctx, hits[0].ID)
+	}
+	if err != nil {
+		slog.WarnContext(ctx, "clips: date du match illisible, le clip garde la date du rendu",
+			"title_slug", titleSlug, "match_id", matchID, "err", err)
+		return nil
+	}
+	at, kind := timeline.MomentInstant(clock.StartUTC, clock.T0Ms, startMatchMs)
+	switch kind {
+	case timeline.MomentAtClock:
+		return &at
+	case timeline.MomentAtMatchDate:
+		slog.InfoContext(ctx, "clips: instant du moment inconnu, le clip prend la date du match",
+			"title_slug", titleSlug, "match_id", matchID)
+		return &at
+	}
+	slog.WarnContext(ctx, "clips: match absent, ambigu ou sans heure de début au registre, le clip garde la date du rendu",
+		"title_slug", titleSlug, "match_id", matchID, "matches", len(hits))
+	return nil
 }
 
 // Find rend le média présent du clip de ce moment dans la bibliothèque du titre.

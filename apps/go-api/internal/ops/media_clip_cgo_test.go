@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"levelup/go-api/internal/observability"
 	platform_duckdb "levelup/go-api/internal/platform/duckdb"
@@ -286,4 +287,69 @@ func TestIngestRenderedClip_CheckpointEnEchecLeMediaExiste(t *testing.T) {
 	if err != nil || again.Created || again.MediaID != res.MediaID {
 		t.Errorf("redemande = %+v, %v ; attendu le média %d sans création", again, err, res.MediaID)
 	}
+}
+
+// Un clip rendu aujourd'hui pour un match d'il y a trois semaines porte la date de son moment, pas celle du rendu : c'est
+// elle que la galerie trie (début) et affiche (fin). La source de la date est marquée, donc ni le recalcul des heures de
+// capture ni un passage de l'indexeur ne la réécrivent d'après la date du fichier.
+func TestIngestRenderedClip_DateDuMomentEtNonDuRendu(t *testing.T) {
+	e := newClipEnv(t)
+	moment := time.Now().UTC().Add(-21 * 24 * time.Hour).Truncate(time.Second)
+	opts := e.opts(e.temp(t, "clip d'un vieux match"), "clip-vieux-match")
+	opts.CapturedAt = &moment
+	res, err := IngestRenderedClip(context.Background(), opts)
+	if err != nil {
+		t.Fatalf("IngestRenderedClip: %v", err)
+	}
+	check := func(when string) {
+		t.Helper()
+		e.query(t, func(db *sql.DB) {
+			var start, end sql.NullTime
+			var source sql.NullString
+			if err := db.QueryRow(`SELECT capture_start_utc, capture_end_utc, capture_time_source FROM media_files WHERE id = ?`,
+				res.MediaID).Scan(&start, &end, &source); err != nil {
+				t.Fatal(err)
+			}
+			if !start.Valid || !start.Time.UTC().Equal(moment) {
+				t.Errorf("%s : début = %v, attendu l'instant du moment %v", when, start.Time.UTC(), moment)
+			}
+			if !end.Valid || end.Time.UTC().Before(moment) || end.Time.UTC().After(moment.Add(time.Hour)) {
+				t.Errorf("%s : fin = %v, attendue à partir de %v (jamais la date du rendu)", when, end.Time.UTC(), moment)
+			}
+			if source.String != captureSourceReplayClip {
+				t.Errorf("%s : source = %q, attendue %q", when, source.String, captureSourceReplayClip)
+			}
+		})
+	}
+	check("à l'insertion")
+	if _, err := IndexMedia(context.Background(), MediaIndexOptions{
+		SharedSocialDBPath: e.social, CapturesDir: e.capDir, CapturesBase: e.capBase, Gamertag: clipTestPlayer,
+		Timezone: "Europe/Paris",
+	}); err != nil {
+		t.Fatalf("IndexMedia: %v", err)
+	}
+	check("après indexation")
+}
+
+// Sans date de moment (match absent du registre), le clip garde la date du rendu : la fenêtre se lit comme avant.
+func TestIngestRenderedClip_SansDateDeMomentGardeLeRendu(t *testing.T) {
+	e := newClipEnv(t)
+	before := time.Now().UTC().Add(-time.Minute)
+	res, err := IngestRenderedClip(context.Background(), e.opts(e.temp(t, "clip sans date"), "clip-sans-date"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.query(t, func(db *sql.DB) {
+		var start sql.NullTime
+		var source sql.NullString
+		if err := db.QueryRow(`SELECT capture_start_utc, capture_time_source FROM media_files WHERE id = ?`, res.MediaID).Scan(&start, &source); err != nil {
+			t.Fatal(err)
+		}
+		if !start.Valid || start.Time.Before(before) {
+			t.Errorf("début = %v, attendu la date du rendu (après %v)", start.Time, before)
+		}
+		if source.String != captureSourceFileDate {
+			t.Errorf("source = %q, attendue %q", source.String, captureSourceFileDate)
+		}
+	})
 }

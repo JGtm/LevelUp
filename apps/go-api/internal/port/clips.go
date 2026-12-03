@@ -53,6 +53,9 @@ type ClipMedia struct {
 	TempPath string
 	// Stem : le nom du fichier sans extension, pour un nouveau média.
 	Stem string
+	// StartMatchMs : le début du moment sur l'horloge du match (le coup d'envoi se lit 0) ; nil quand il n'est pas lu. Avec
+	// le début du match au registre, il donne la date du clip dans la bibliothèque.
+	StartMatchMs *int64
 }
 
 // ClipMediaResult : le média qui porte le clip.
