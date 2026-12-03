@@ -25,9 +25,17 @@ function isPeriodObject(value: unknown): value is { start_date?: unknown; end_da
   return typeof value === 'object' && value !== null && !Array.isArray(value) && ('start_date' in value || 'end_date' in value)
 }
 
-/** JSON du corps d'une requête, avec toute `period` de filtres au format du serveur. */
+/** Bornes de date isolées d'un corps (Explorateur, historique) : le serveur les décode aussi en date complète. */
+const BORNES_ISOLEES: Record<string, (date: string) => string> = {
+  match_start_date: dayStartUtc,
+  match_end_date: dayEndUtc,
+}
+
+/** JSON du corps d'une requête, avec toute période de filtres et toute borne de date au format du serveur. */
 export function serializeBody(body: unknown): string {
   return JSON.stringify(body, (key, value: unknown) => {
+    const borne = BORNES_ISOLEES[key]
+    if (borne) return typeof value === 'string' ? borne(value) : value
     if (key !== 'period' || !isPeriodObject(value)) return value
     const { start_date: start, end_date: end } = value
     return {

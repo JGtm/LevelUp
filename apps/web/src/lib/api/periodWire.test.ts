@@ -43,6 +43,19 @@ describe('serializeBody', () => {
     ).toEqual({ period: { start_date: '2026-09-03T00:00:00Z', end_date: '2026-09-04T23:59:59Z' } })
   })
 
+  it('convertit les bornes de dates de l’Explorateur (match_start_date / match_end_date)', () => {
+    const json = serializeBody({ match_start_date: '2026-09-03', match_end_date: '2026-12-02', limit: 10 })
+    expect(JSON.parse(json)).toEqual({
+      match_start_date: '2026-09-03T00:00:00Z',
+      match_end_date: '2026-12-02T23:59:59Z',
+      limit: 10,
+    })
+    expect(JSON.parse(serializeBody({ match_start_date: null, match_end_date: '2026-12-02T10:00:00Z' }))).toEqual({
+      match_start_date: null,
+      match_end_date: '2026-12-02T10:00:00Z',
+    })
+  })
+
   it('ne touche pas une clé period qui n est pas une période de filtres', () => {
     expect(JSON.parse(serializeBody({ period: '30d', start_date: '2026-09-03' }))).toEqual({
       period: '30d',
