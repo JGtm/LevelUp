@@ -268,6 +268,16 @@ describe('buildHeatmap2DOption — absence visible (D3)', () => {
     expect(opt.series[0].label.formatter({ data: opt.series[0].data[0] })).toBe('4')
   })
 
+  it('une case mesurée dont le compte est un texte déjà formaté l’écrit tel quel, jamais en tiret', () => {
+    const series: ChartSeries<HeatmapCellPoint>[] = [
+      { key: 'm', datapoints: [{ x: 'A', y: 'A', value: 1.2, detail: { count: '1,46/min' } }] },
+    ]
+    const opt = buildHeatmap2DOption(series) as {
+      series: { data: RawCell[]; label: { formatter: (p: { data: RawCell }) => string } }[]
+    }
+    expect(opt.series[0].label.formatter({ data: opt.series[0].data[0] })).toBe('1,46/min')
+  })
+
   it('active aria.decal (requis par ECharts pour peindre les itemStyle.decal manuels)', () => {
     const opt = buildHeatmap2DOption(matriceCarree(['A', 'B'])) as { aria: { decal: { show: boolean } } }
     expect(opt.aria.decal.show).toBe(true)
