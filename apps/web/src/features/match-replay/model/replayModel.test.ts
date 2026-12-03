@@ -245,6 +245,23 @@ describe('buildReplayModel — toute élimination du film entre au fil', () => {
   })
 })
 
+describe('buildReplayModel — le nom de l’arme d’un frag est celui de la langue du lecteur', () => {
+  const docNomme = testReplayDoc({
+    frameCount: 3_000, frameIntervalMs: 100, originMs: ORIGIN_MS,
+    roster: [{ xuid: 'me', name: 'Moi', filmIndex: 0, team: 0 }, { xuid: 'adv', name: 'Autre', filmIndex: 1, team: 1 }],
+    tracks: [],
+    weaponLabels: { '0x0D20C469': { en: 'Skewer', fr: 'Empaleur', key: 'hinf_skewer' } },
+  } as never)
+  const frag = [{ event_type: 'kill', actor_xuid: 'me', event_time_ms: 30_000, victim_xuid: 'adv', weapon_key: 'hinf_skewer', weapon_label: 'Skewer' }]
+  const nom = (locale: 'fr' | 'en') =>
+    buildReplayModel(docNomme, context({ highlight_events: frag }), { locale }).feed.find((e) => e.kill)?.kill?.weaponLabel
+
+  it('« Empaleur » en français, « Skewer » en anglais', () => {
+    expect(nom('fr')).toBe('Empaleur')
+    expect(nom('en')).toBe('Skewer')
+  })
+})
+
 describe('buildReplayModel — les médias et le score', () => {
   it('pose la capture à son instant absolu, moins l’origine du film', () => {
     const { media } = buildReplayModel(doc(), context())

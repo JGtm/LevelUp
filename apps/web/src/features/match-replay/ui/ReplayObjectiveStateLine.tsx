@@ -83,14 +83,15 @@ function HillLine({ line, replayMs, teams, locale }: Props & { line: HillEventLi
 
 /** La fin d'une manche : son rang, puis le score de manche de chaque camp, nommé à son encre. */
 function RoundEndLine({ line, replayMs, teams, locale }: Props & { line: RoundEndEventLine }) {
-  const label = REPLAY_TEXT[locale].feedLines.roundEnd(line.index)
+  const { roundEnd, roundEndHint } = REPLAY_TEXT[locale].feedLines
+  const label = roundEnd(line.index)
   const scores = line.scores.map((s) => ({ ...s, name: teams.labelOf(s.teamId) }))
   return (
     <ObjectiveBanner
       glyph="round"
       color={tokenCssVar('divergent-neutral')}
       replayMs={replayMs}
-      title={`${label} : ${scores.map((s) => `${s.name} ${s.score}`).join(' – ')}`}
+      title={roundEndHint(label, scores.map((s) => `${s.name} ${s.score}`).join(' – '))}
     >
       <span className="shrink-0 font-extrabold text-foreground">{label}</span>
       {scores.map((s, i) => (
