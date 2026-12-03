@@ -172,7 +172,7 @@ export function buildReplayModel(
   // arme, et le fil les écrit comme celles d'un humain.
   const kills: KillEvent[] = collectKillEvents(context?.highlight_events, identity)
   // LES MÉDAILLES VIENNENT DU DOCUMENT, pas de la base : une seule lecture (`readMatchMedals`), sans repli.
-  const medals: MedalEvent[] = readMatchMedals(doc, settings?.locale)
+  const medals: MedalEvent[] = readMatchMedals(doc, settings?.locale, t0Ms)
 
   return {
     scoreboard,

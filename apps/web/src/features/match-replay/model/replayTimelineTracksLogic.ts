@@ -268,7 +268,11 @@ export function buildEventTracks(
     if (audience.viewpoint == null || m.xuid !== audience.viewpoint) continue
     const at = marque(m.key, m.replayMs, 'medal', m.xuid, [m.medal])
     if (at.ratio < 0 || at.ratio > 1) continue
-    own.push(at)
+    // DEUX MÉDAILLES DU MÊME INSTANT NE SE DESSINENT PAS L'UNE SUR L'AUTRE : la seconde rejoint la marque du même
+    // instant (le kill du point de vue, ou la médaille seule déjà posée), dont le badge enveloppe tous les siens.
+    const sameAt = own.findIndex((o) => o.kind !== 'death' && o.ratio === at.ratio)
+    if (sameAt >= 0) own[sameAt] = { ...own[sameAt], medals: [...own[sameAt].medals, m.medal] }
+    else own.push(at)
   }
   return { own, teammates }
 }
