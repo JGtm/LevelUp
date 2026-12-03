@@ -1,10 +1,10 @@
 package archlint
 
-// desktop_notes_de_version_test.go — LE MOTEUR DU BUREAU LIVRE LES NOTES DE VERSION.
+// desktop_notes_de_version_test.go — LE MOTEUR DU BUREAU LIVRE LES NOTES DE VERSION ET LE JOURNAL DES CHANGEMENTS.
 //
 // En mode bureau la racine de ressources du serveur est le dossier d'installation, et ReleaseNotesService y lit
-// docs/RELEASE_NOTES.md et docs/<LANGUE>/RELEASE_NOTES.md. Si l'assemblage (stage-bundle.ps1) ne les y met pas, la
-// page des notes de version répond 500 sur l'application installée. Le test relie les trois maillons : les
+// docs/RELEASE_NOTES.md et docs/<LANGUE>/RELEASE_NOTES.md, et ChangelogHandler docs/CHANGELOG.md. Si l'assemblage (stage-bundle.ps1) ne les y met pas, la
+// page des notes de version ou du journal répond en erreur sur l'application installée. Le test relie les trois maillons : les
 // fichiers que le service lit, ce que l'assemblage en copie et en exige, ce que le contrôle d'installation vérifie.
 
 import (
@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-func TestDesktop_LeMoteurLivreLesNotesDeVersion(t *testing.T) {
+func TestDesktop_LeMoteurLivreLesNotesDeVersionEtLeJournal(t *testing.T) {
 	racine := repoRootForWorkflows(t)
 	lire := func(rel string) string {
 		t.Helper()
@@ -32,7 +32,11 @@ func TestDesktop_LeMoteurLivreLesNotesDeVersion(t *testing.T) {
 		}
 	}
 	// Les fichiers que le service lit existent dans le dépôt (sinon l'assemblage n'a rien à copier).
-	for _, rel := range []string{"docs/RELEASE_NOTES.md", "docs/FR/RELEASE_NOTES.md"} {
+	changelog := lire("apps/go-api/internal/api/handlers/changelog.go")
+	if !strings.Contains(changelog, `"docs", "CHANGELOG.md"`) {
+		t.Fatal(`le gestionnaire du journal ne lit plus docs/CHANGELOG.md : mettre à jour l'assemblage du bureau ET ce test`)
+	}
+	for _, rel := range []string{"docs/RELEASE_NOTES.md", "docs/FR/RELEASE_NOTES.md", "docs/CHANGELOG.md"} {
 		if _, err := os.Stat(filepath.Join(racine, filepath.FromSlash(rel))); err != nil {
 			t.Errorf("%s absent du dépôt : %v", rel, err)
 		}
@@ -40,7 +44,7 @@ func TestDesktop_LeMoteurLivreLesNotesDeVersion(t *testing.T) {
 
 	assemblage := lire("apps/desktop/scripts/stage-bundle.ps1")
 	controle := lire("apps/desktop/scripts/e2e-install.ps1")
-	for _, rel := range []string{`docs\RELEASE_NOTES.md`, `docs\FR\RELEASE_NOTES.md`} {
+	for _, rel := range []string{`docs\RELEASE_NOTES.md`, `docs\FR\RELEASE_NOTES.md`, `docs\CHANGELOG.md`} {
 		if !strings.Contains(assemblage, "'"+rel+"'") {
 			t.Errorf("stage-bundle.ps1 n'exige pas %s dans le moteur", rel)
 		}
