@@ -22,9 +22,18 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (17)
+## 1. À faire dans LevelUp (18)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [bureau/installeur] Titre de test « Synthetic Title B » livré dans l'installeur
+
+Noté le 2026-12-03. `apps/desktop/scripts/stage-bundle.ps1` copie tout `config/` : la fixture interne
+`config/titles/synthetic_title_b/` (`is_internal = true`) part avec l'application et apparaît dans Administration >
+Gestion > Titres. Elle est déjà cachée du sélecteur de titres (`Registry.PublicTitles`). Correctif proposé : l'exclure du
+paquet dans `stage-bundle.ps1`, sans supprimer le dossier, que de nombreux tests Go chargent.
 
 ---
 
