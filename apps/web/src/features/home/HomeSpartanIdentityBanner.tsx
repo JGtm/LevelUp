@@ -233,7 +233,10 @@ export function HomeSpartanIdentityBanner({
         </div>
 
         {careerRank && (
-          <div className="border-t border-border/70 bg-card px-5 py-4 sm:px-6">
+          <div
+            data-testid="home-career-rank-progress-row"
+            className="relative border-t border-border/70 bg-card px-5 py-4 sm:px-6"
+          >
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                 <span>
