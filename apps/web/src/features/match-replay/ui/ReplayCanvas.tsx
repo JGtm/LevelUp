@@ -32,6 +32,7 @@ import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
 
 import { ReplayHeatmapLegend } from './ReplayHeatmapLegend'
 import { canvasWidthOf } from '../model/canvasMargin'
+import { legendCornerOf } from '../model/legendCorner'
 import type { PlaybackStore } from '../model/playbackStore'
 import { useReplayTransportCommands, type ReplayCommandsRender } from './replayTransportCommands'
 import { barPlacement } from '../model/transportBarLogic'
@@ -313,6 +314,8 @@ export function ReplayCanvas({
 
   // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
   const placement = barPlacement(frameControl.frame)
+  // Le coin des légendes posées sur le plan (chaleur, probabilité de réapparition) : en haut quand le bas porte le fil ou la barre.
+  const legendCorner = legendCornerOf({ planFeedShown, barOverlay: placement === 'overlay' })
 
   // LE CADRAGE — fond retenu ou écarté, bornes de la scène, largeur de dessin, amplitude
   // verticale, projection partagée et trame d'altitudes : une seule chaîne de décision, qui
@@ -446,7 +449,7 @@ export function ReplayCanvas({
   })
   // LA PROBABILITÉ DE RÉAPPARITION d'un joueur mort : chargée dès que la carte a des zones (la réponse décide de l'interrupteur), teinte sous les pions et repères au-dessus.
   const respawnForecast = useReplayRespawnForecast({
-    doc, view: canvasView, enabled: settings.showRespawnForecast, draw: settings.respawnForecastDraw, playerSlug, matchId, locale, callouts: calloutZones,
+    doc, view: canvasView, enabled: settings.showRespawnForecast, draw: settings.respawnForecastDraw, legendCorner, heatLegendShown: heat.grid !== null, playerSlug, matchId, locale, callouts: calloutZones,
     clipMask: usePlanClipMask(planDuFond), // la teinte est rognée au plan, comme les zones nommées
     identity: { colorOfXuid, nameOfXuid }, ink: { scrim, onScrim, labelStroke, neutral: neutralInk, plate: bubbleInk }, shownAuthor: focusShown?.author,
   })
@@ -609,8 +612,6 @@ export function ReplayCanvas({
     playback, settings, clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow,
     planFeedShown,
   })
-  // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
-  const barOverlay = placement === 'overlay'
 
   return (
     <ReplayCanvasBlock containerRef={containerRef} placement={placement} transport={transport(commands)}>
@@ -656,7 +657,7 @@ export function ReplayCanvas({
       </div>
       {/* LA LÉGENDE S'ANCRE AU BLOC, PLUS À LA TOILE (le conteneur `mx-auto` est centré, souvent plus étroit que
           la colonne) : en bas à gauche, ou en haut quand ce coin porte le fil des éliminations. */}
-      {heat.grid && <ReplayHeatmapLegend locale={locale} mode={heat.grid.mode} corner={planFeedShown || barOverlay ? 'haut' : 'bas'} />}
+      {heat.grid && <ReplayHeatmapLegend locale={locale} mode={heat.grid.mode} corner={legendCorner} />}
       {blockOverlays?.(commands)}
     </ReplayCanvasBlock>
   )

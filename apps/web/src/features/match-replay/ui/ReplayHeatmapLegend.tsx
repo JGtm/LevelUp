@@ -21,16 +21,14 @@ import { tokenCssVar } from '@/lib/accessibility'
 
 import type { HeatmapMode } from '../../../lib/replay/heatPaint'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
+import type { LegendCorner } from '../model/legendCorner'
 
-/** Le coin gauche du bloc où la légende se pose : en bas (défaut), ou en haut quand le bas porte le fil des éliminations. */
-export type HeatmapLegendCorner = 'bas' | 'haut'
-
-const CORNER_CLASS: Record<HeatmapLegendCorner, string> = { bas: 'bottom-2', haut: 'top-2' }
+const CORNER_CLASS: Record<LegendCorner, string> = { bas: 'bottom-2', haut: 'top-2' }
 
 interface ReplayHeatmapLegendProps {
   locale: ReplayLocale
   mode: HeatmapMode
-  corner?: HeatmapLegendCorner
+  corner?: LegendCorner
 }
 
 export function ReplayHeatmapLegend({ locale, mode, corner = 'bas' }: ReplayHeatmapLegendProps) {

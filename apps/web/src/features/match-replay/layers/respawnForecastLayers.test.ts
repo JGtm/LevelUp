@@ -85,6 +85,8 @@ const COLORS: Record<string, string> = { 'xuid(a)': 'ink-a', 'xuid(b)': 'ink-b' 
 function paint(over: Partial<ForecastPaint> = {}): ForecastPaint {
   return {
     k: 1,
+    corner: 'bas',
+    cornerOffset: 0,
     draw: 'zones',
     ink: { panel: 'ink-panel', onPanel: 'ink-on-panel', underlay: 'ink-under', neutral: 'ink-neutral', plate: { fill: 'ink-plate', text: 'ink-plate-text', casing: 'ink-casing' } },
     wording: WORDING,
@@ -275,6 +277,32 @@ describe('la probabilité de réapparition, lue à des instants successifs', () 
     expect(r.zones).toEqual([])
     expect(r.marks).toEqual([])
     expect(r.legend).toEqual([])
+  })
+})
+
+describe('le coin de la légende', () => {
+  const f = forecast()
+  /** L'ordonnée du titre de la légende (le premier texte posé). */
+  const titleY = (corner: 'bas' | 'haut', cornerOffset = 0) => {
+    const r = render(f, 105, { p: paint({ corner, cornerOffset }) })
+    return Number(r.legend.find((o) => o.op === 'fillText' && o.args[0] === 'Probabilité de réapparition')?.args[2])
+  }
+
+  it('en bas, la légende est contre le bord bas de la toile ; en haut (fil ou barre posés sur le plan), contre le bord haut', () => {
+    expect(titleY('bas')).toBeGreaterThan(VIEW.height / 2)
+    expect(titleY('haut')).toBeLessThan(VIEW.height / 4)
+  })
+
+  it('la légende de la chaleur dans le même coin : la légende s’en écarte, vers le bas en haut, vers le haut en bas', () => {
+    expect(titleY('haut', 45) - titleY('haut')).toBeCloseTo(45, 6)
+    expect(titleY('bas') - titleY('bas', 45)).toBeCloseTo(45, 6)
+  })
+
+  it('la zone interdite aux écrits suit la légende', () => {
+    const r = context()
+    drawForecastLegend(r.ctx, primaryMoment(momentsAt(f, 105, FRAME_MS)), VIEW, paint({ corner: 'haut' }))
+    const board = writingsOf(r.ctx)
+    expect(board.obstacles[0].y).toBeLessThan(VIEW.height / 4)
   })
 })
 

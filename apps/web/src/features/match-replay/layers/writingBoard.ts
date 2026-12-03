@@ -7,7 +7,7 @@
  * LE CYCLE D'UNE IMAGE. `paintReplayFrame` ouvre l'image (`begin`). Les calques des pions, des véhicules et de la
  * probabilité de réapparition déposent leurs ZONES INTERDITES (`markPawn` pour un pion ou une flèche de bord,
  * `markObstacle` pour un anneau, des équerres, la légende), leurs noms (`addName`), les étiquettes de leurs flèches de
- * bord (`addEdgeLabel` : fixes, jamais déplacées) et leurs libellés (`addLabel`). Le calque « noms » résout la planche
+ * bord (`addEdgeLabel` : ramenées entières dans le canevas, puis fixes) et leurs libellés (`addLabel`). Le calque « noms » résout la planche
  * (`solveWritings`) avec les bulles et le frag que les hooks lui donnent, puis écrit les noms et les libellés ; les
  * calques des répliques et de la mise en valeur lisent le résultat (`layout`) pour dessiner leurs bulles, leurs plaques
  * et leurs équerres à la place trouvée.
@@ -16,6 +16,7 @@
  * libres, sans que la scène en dépende. Elle ne contient aucune couleur ni aucun texte : ce que les calques y
  * déposent suffit au dessin.
  */
+import { placeEdgeLabels } from './edgeLabelPlacement'
 import { markerOuterEdge } from './markerOutline'
 import { drawPlacedLabel, labelFont, labelSize, type LabelDraw, type PlacedLabel } from './writingPaint'
 import type { InkLine, Ink, FontSpec } from './textInk'
@@ -142,7 +143,7 @@ export interface WritingBoard {
   begin(): void
   markPawn(p: PawnMark): void
   addName(n: NameDraw): void
-  /** Une étiquette de flèche de bord : `x`, `y` est son centre, `edge` ne sert pas. */
+  /** Une étiquette de flèche de bord : `x`, `y` est le centre voulu (la planche la ramène dans le canevas), `edge` ne sert pas. */
   addEdgeLabel(n: NameDraw): void
   addLabel(l: LabelDraw): void
   /** Une zone interdite aux écrits (pixels de toile). */
@@ -267,14 +268,19 @@ function bubbleLayout(ctx: CanvasRenderingContext2D, b: BubbleSource, edge: numb
   return { font, lines, blockW, iconW, item }
 }
 
-/** Les étiquettes de flèche de bord : une boîte fixe centrée sur l'ancre, zone interdite aux autres écrits. */
-function edgeLabelBoxes(ctx: CanvasRenderingContext2D, board: WritingBoard, k: number): PlacedName[] {
+/**
+ * Les étiquettes de flèche de bord : une boîte centrée sur l'ancre, ramenée entière dans le canevas et écartée de ses voisines
+ * (`placeEdgeLabels`), puis fixe : zone interdite aux autres écrits.
+ */
+function edgeLabelBoxes(ctx: CanvasRenderingContext2D, board: WritingBoard, f: BoardFrame): PlacedName[] {
   const c = WRITING_COTES.name
-  return board.edgeLabels.map((draw) => {
-    const w = nameWidth(ctx, draw, draw.text) + c.halo * k
-    const h = c.height * k
-    return { draw, text: draw.text, rect: { x: draw.x - w / 2, y: draw.y - h / 2, w, h }, alpha: 1 }
+  const boxes = board.edgeLabels.map((draw) => {
+    const w = nameWidth(ctx, draw, draw.text) + c.halo * f.k
+    const h = c.height * f.k
+    return { x: draw.x - w / 2, y: draw.y - h / 2, w, h }
   })
+  const placed = placeEdgeLabels(boxes, f, WRITING_COTES.nameMargin * f.k, WRITING_COTES.nameSep * f.k)
+  return board.edgeLabels.map((draw, i) => ({ draw, text: draw.text, rect: placed[i], alpha: 1 }))
 }
 
 function namesInput(ctx: CanvasRenderingContext2D, board: WritingBoard, k: number): LayoutName[] {
@@ -346,7 +352,7 @@ export function solveWritings(
     board.lastFrame = f.frame
   }
   const defaultEdge = markerOuterEdge(0) * k
-  const edge = edgeLabelBoxes(ctx, board, k)
+  const edge = edgeLabelBoxes(ctx, board, f)
   const bubbleFonts = sources.bubbles.map((b) => bubbleLayout(ctx, b, edgeOfSlot(board.pawns, b.slot, defaultEdge), f))
   const { actors, meta, font: plateFont } = actorsInput(ctx, board, sources.focus, k)
   const { items: labelItems, inks: labelInks } = labelsInput(ctx, board)

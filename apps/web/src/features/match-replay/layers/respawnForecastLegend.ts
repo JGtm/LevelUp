@@ -157,7 +157,8 @@ export function drawForecastLegend(
   const pad = PAD_PX * k
   const blocks = (hasPoints(p.draw) ? pointsBlockHeight() + LINE_GAP_PX : 0) + (hasZones(p.draw) ? zonesBlockHeight(p.draw) + LINE_GAP_PX : 0)
   const h = pad * 2 + (lineOf(TITLE_PX) + lineOf(BODY_PX) + blocks + lineOf(SMALL_PX)) * k
-  const y = view.height - MARGIN_PX * k - h
+  const edge = (MARGIN_PX + p.cornerOffset) * k
+  const y = p.corner === 'haut' ? edge : view.height - edge - h
   const color = p.colorOf(m.death.xuid)
   // Le panneau est une zone interdite aux écrits de la planche (noms, bulles, plaques, libellés).
   writingsOf(ctx).markObstacle({ x, y, w, h })
