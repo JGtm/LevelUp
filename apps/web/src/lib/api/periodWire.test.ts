@@ -15,15 +15,20 @@ describe('dayStartUtc / dayEndUtc', () => {
 })
 
 describe('serializeBody', () => {
-  it('convertit la période d un contexte de filtres au format du serveur', () => {
+  it('convertit la période d un contexte de filtres au format du serveur : la fin est le MINUIT du dernier jour, le serveur y ajoute la journée', () => {
     const json = serializeBody({
       filter_mode: 'period',
       period: { start_date: '2026-09-03', end_date: '2026-12-02' },
     })
     expect(JSON.parse(json)).toEqual({
       filter_mode: 'period',
-      period: { start_date: '2026-09-03T00:00:00Z', end_date: '2026-12-02T23:59:59Z' },
+      period: { start_date: '2026-09-03T00:00:00Z', end_date: '2026-12-02T00:00:00Z' },
     })
+  })
+
+  it('une période d un seul jour envoie début = fin, au même minuit', () => {
+    const json = serializeBody({ period: { start_date: '2026-10-07', end_date: '2026-10-07' } })
+    expect(JSON.parse(json).period).toEqual({ start_date: '2026-10-07T00:00:00Z', end_date: '2026-10-07T00:00:00Z' })
   })
 
   it('convertit aussi une période imbriquée sous filters', () => {

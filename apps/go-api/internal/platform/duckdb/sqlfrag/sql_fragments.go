@@ -15,7 +15,11 @@
 //     fmt.Sprintf (lisibilité + audit grep).
 package sqlfrag
 
-import "levelup/go-api/internal/analysis"
+import (
+	"strings"
+
+	"levelup/go-api/internal/analysis"
+)
 
 // SQLIsBotCol construit le prédicat SQL « colonne = xuid de bot » pour la colonne
 // donnée (préfixe d'alias inclus : "xuid", "mp.xuid", "opp.xuid"…). Source unique
@@ -91,6 +95,27 @@ func SQLT0Ms(alias string) string {
 	}
 	return "CASE WHEN " + prefix + "real_start_time IS NOT NULL THEN " +
 		"epoch_ms(" + prefix + "real_start_time AT TIME ZONE 'UTC') - epoch_ms(" + SQLStartTimeCanonical(alias) + ") END"
+}
+
+// SQLParticipantFantome rend le prédicat « cette ligne de match_participants est un FANTÔME » : un joueur
+// compté dans le lobby qui n'a jamais joué (kills, morts, assistances et score personnel tous mesurés à zéro,
+// une connexion suivie d'un départ immédiat). Un fantôme ne figure pas sur la feuille de match et ne fait pas
+// partie d'une équipe : tout lecteur qui reconstitue une équipe (feuille de match, part d'objectif) l'écarte par
+// ce fragment, sans quoi deux surfaces comptent un joueur de plus que l'autre. Une ligne dont les quatre colonnes
+// sont NULL (match sans stats détaillées) n'est PAS un fantôme.
+func SQLParticipantFantome(alias string) string {
+	prefix := ""
+	if alias != "" {
+		prefix = alias + "."
+	}
+	cols := []string{"kills", "deaths", "assists", "personal_score"}
+	zeros := make([]string, len(cols))
+	mesures := make([]string, len(cols))
+	for i, c := range cols {
+		zeros[i] = "COALESCE(" + prefix + c + ", 0) = 0"
+		mesures[i] = prefix + c + " IS NOT NULL"
+	}
+	return "(" + strings.Join(zeros, " AND ") + " AND (" + strings.Join(mesures, " OR ") + "))"
 }
 
 // SQLMatchEndMs rend la fin du JEU d'un match en millisecondes epoch : le début canonique plus la durée du

@@ -345,7 +345,7 @@ describe('api client — période envoyée au serveur', () => {
     const init = fetchSpy.mock.calls[0][1] as RequestInit
     expect(JSON.parse(String(init.body)).period).toEqual({
       start_date: '2026-09-03T00:00:00Z',
-      end_date: '2026-12-02T23:59:59Z',
+      end_date: '2026-12-02T00:00:00Z',
     })
   })
 })

@@ -98,7 +98,9 @@ export function toExplorerRow(m: SessionDetailMatchRow, withFriends: boolean): E
     team_mmr: m.team_mmr ?? null,
     enemy_mmr: m.enemy_mmr ?? null,
     delta_mmr: m.delta_mmr ?? null,
-    duration_seconds: m.duration_seconds ?? null,
+    // Colonne « Durée » : la durée de jeu du match, comme l'en-tête de la page du match. Le temps joué
+    // (`duration_seconds`) reste le dénominateur des cadences, il ne s'affiche pas ici.
+    duration_seconds: m.gameplay_duration_seconds ?? null,
     dominance_flag: 0,
   }
 }

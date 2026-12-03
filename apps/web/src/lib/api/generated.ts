@@ -12827,6 +12827,8 @@ export interface components {
             duration_seconds?: number;
             /** Format: double */
             enemy_mmr?: number;
+            /** Format: int64 */
+            gameplay_duration_seconds?: number;
             is_ranked: boolean;
             /** Format: double */
             kda?: number;
