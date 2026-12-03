@@ -258,15 +258,17 @@ func enrichRow(r domain.MatchHistoryRawRow, mapWR map[string][2]int, fmts rowFor
 		PerfPlacementDone:        r.PerfPlacementDone,
 		PerfPlacementTotal:       r.PerfPlacementTotal,
 		AverageLifeMMSS:          formatLifeSeconds(r.AverageLifeSeconds),
-		DurationSeconds:          r.TimePlayedSeconds,
-		IsOvertime:               isOvertime,
-		OvertimeSeconds:          overtimeSeconds,
-		MatchURL:                 matchURL,
-		HasReplay:                fmts.hasReplayFor(r.MatchID),
-		IsExcluded:               r.IsExcluded,
-		IsWithFriends:            r.IsWithFriends,
-		ExperienceTypeLabel:      explorerExperienceType(r),
-		DominanceFlag:            r.DominanceFlag,
+		// Durée de JEU du match (celle de l'en-tête de la page du match), pas le temps joué du joueur :
+		// un joueur arrivé après le coup d'envoi aurait une durée plus courte pour le même match.
+		DurationSeconds:     r.GameplaySeconds,
+		IsOvertime:          isOvertime,
+		OvertimeSeconds:     overtimeSeconds,
+		MatchURL:            matchURL,
+		HasReplay:           fmts.hasReplayFor(r.MatchID),
+		IsExcluded:          r.IsExcluded,
+		IsWithFriends:       r.IsWithFriends,
+		ExperienceTypeLabel: explorerExperienceType(r),
+		DominanceFlag:       r.DominanceFlag,
 	}
 }
 

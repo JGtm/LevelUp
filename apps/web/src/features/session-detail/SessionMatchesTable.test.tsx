@@ -46,6 +46,12 @@ function makeRow(): SessionDetailMatchRow {
 }
 
 describe('toExplorerRow — adapter session → Explorer', () => {
+  it('la colonne Durée lit la durée de JEU du match, pas le temps joué du joueur (cadences)', () => {
+    const r = toExplorerRow({ ...makeRow(), duration_seconds: 445, gameplay_duration_seconds: 464 }, false)
+    expect(r.duration_seconds).toBe(464)
+    expect(toExplorerRow({ ...makeRow(), duration_seconds: 445, gameplay_duration_seconds: undefined }, false).duration_seconds).toBeNull()
+  })
+
   it('mappe les champs clés (escouade, map/mode/playlist, MMR, rating)', () => {
     const r = toExplorerRow(makeRow(), true)
     expect(r.match_id).toBe('m1')
