@@ -199,6 +199,15 @@ describe('fin de manche, crâne, colline : des lignes d’objectif', () => {
     expect(rounds.join(' ')).not.toContain('121')
   })
 
+  it.each([
+    ['fr', /^Fin de la manche 1 : /],
+    ['en', /^Round 1 over: /],
+  ] as const)('l’infobulle d’une fin de manche suit la ponctuation de la langue (%s)', (locale, titre) => {
+    renderFeed(locale)
+    const titres = [...document.querySelectorAll('[title]')].map((e) => e.getAttribute('title') ?? '')
+    expect(titres.some((t) => titre.test(t))).toBe(true)
+  })
+
   it('le crâne : une prise par portage, une perte pour le portage fermé seulement', () => {
     renderFeed()
     const rows = rowsText()

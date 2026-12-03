@@ -29,6 +29,8 @@ export interface FeedLinesText {
   captureAssistedBy: (names: string) => string
   /** La fin d'une manche : `n` est son rang d'affichage, à partir de 1. */
   roundEnd: (n: number) => string
+  /** L'infobulle d'une fin de manche : son libellé (`roundEnd`) puis les scores de chaque camp, avec la ponctuation de la langue. */
+  roundEndHint: (label: string, scores: string) => string
   /** Le crâne d'Oddball : après le nom du porteur. */
   skullTaken: string
   skullLost: string
@@ -51,6 +53,7 @@ export const FR_FEED_LINES = {
   perfectMark: 'Frag parfait',
   captureAssistedBy: (names) => `Assistances : ${names}`,
   roundEnd: (n) => `Fin de la manche ${n}`,
+  roundEndHint: (label, scores) => `${label} : ${scores}`,
   skullTaken: 'a pris le crâne',
   skullLost: 'a perdu le crâne',
   hillTaken: 'a pris la colline',
@@ -66,6 +69,7 @@ export const EN_FEED_LINES = {
   perfectMark: 'Perfect kill',
   captureAssistedBy: (names) => `Assists: ${names}`,
   roundEnd: (n) => `Round ${n} over`,
+  roundEndHint: (label, scores) => `${label}: ${scores}`,
   skullTaken: 'picked up the skull',
   skullLost: 'lost the skull',
   hillTaken: 'took the hill',
