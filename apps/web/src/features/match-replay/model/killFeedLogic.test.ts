@@ -19,6 +19,7 @@ import {
   feedAt,
   toReplayKills,
   type MedalEvent,
+  type ReplayKill,
 } from './killFeedLogic'
 import { replayClock } from './replayClock'
 import { testReplayDoc } from '../test/testDoc'
@@ -419,6 +420,49 @@ describe('buildFeedEntries — avec document : pistes, morts neutres, une seule 
       eliminations: [{ t: 20, xuid: 'k1', victim: 'V', headshot: true }],
     } as never)
     expect(buildFeedEntries(kills, [], 0, doc).every((e) => e.kill?.fragMarks === undefined)).toBe(true)
+  })
+})
+
+describe('buildFeedEntries — les éliminations d’un bot sont des lignes de frag', () => {
+  // W finit à la frame 50 (5 000 ms) : un compte à rebours de réapparition qui commence à la frame 52 prouve la mort.
+  const countdown = { filmIndex: 3, from: 52, to: 132, seconds: 8, startRead: true, endRead: true }
+  const roster = [{ xuid: 'W', filmIndex: 3, name: 'Wiski' }]
+  const kills = [kill(2_500, 'k1', 'V'), kill(8_500, 'k2', 'V')]
+  const botKill: ReplayKill = {
+    ...kill(5_000, 'bot:Mickey', 'W'),
+    killerGamertag: 'Mickey',
+    weaponKey: '',
+    weaponLabel: '',
+    weaponImageUrl: '',
+    weaponTinted: false,
+    replayMs: 5_000,
+    medals: [],
+  }
+
+  it.each([
+    ['origine publiée', { originMs: 500 }],
+    ['appariement en repli', {}],
+  ])('la mort que revendique un bot n’est plus une ligne « mort » (%s)', (_nom, origine) => {
+    const doc = testReplayDoc({ ...docSpec(), ...origine, roster, respawnCountdowns: [countdown] })
+    const sans = buildFeedEntries(kills, [], 0, doc)
+    expect(sans.some((e) => e.death?.xuid === 'W')).toBe(true)
+    const avec = buildFeedEntries(kills, [], 0, doc, [botKill])
+    expect(avec.some((e) => e.death !== null)).toBe(false)
+    const ligne = avec.find((e) => e.kill?.xuid === 'bot:Mickey')
+    expect(ligne?.replayMs).toBe(5_000)
+    expect(ligne?.kill?.victimXuid).toBe('W')
+    expect(avec.map((e) => e.replayMs)).toEqual([2_000, 5_000, 8_000])
+  })
+
+  it('le frag du bot reçoit les marques vraies que le film date pour lui', () => {
+    const doc = testReplayDoc({
+      ...docSpec(),
+      originMs: 500,
+      eliminations: [{ t: 50, xuid: 'bot:Mickey', victim: 'W', headshot: true }],
+      coverage: { eliminations: { eliminations: 1 } },
+    } as never)
+    const ligne = buildFeedEntries(kills, [], 0, doc, [botKill]).find((e) => e.kill?.xuid === 'bot:Mickey')
+    expect(ligne?.kill?.fragMarks).toEqual({ headshot: true })
   })
 })
 

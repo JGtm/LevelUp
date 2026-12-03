@@ -223,6 +223,26 @@ describe('buildReplayModel — toute élimination du film entre au fil', () => {
     expect(frags.map((e) => e.replayMs)).toEqual([215_000])
     expect(feedAt(m.feed, 215_000).filter((e) => e.kill)).toHaveLength(1)
   })
+
+  it('l’élimination d’un bot, absente de la base, est une ligne de frag nommée par le roster', () => {
+    const avecBot = testReplayDoc({
+      frameCount: 3_000,
+      frameIntervalMs: 100,
+      originMs: ORIGIN_MS,
+      roster: [
+        { xuid: 'me', name: 'Moi', filmIndex: 0, team: 0 },
+        { xuid: '', bot: true, name: '343 Mickey [bot]', filmIndex: 1, team: 1 },
+      ],
+      tracks: [
+        { slot: 1, team: -1, xuid: 'me', startFrame: 0, endFrame: 2_000, endReason: 'deleted', points: [{ t: 0, x: 0, y: 0 }, { t: 2_000, x: 5, y: 5 }] },
+      ],
+      eliminations: [{ t: 500, xuid: 'bot:343 Mickey [bot]', victim: 'me' }],
+    } as never)
+    const { feed } = buildReplayModel(avecBot, context({ highlight_events: [] }))
+    const ligne = feed.find((e) => e.kill)
+    expect(ligne?.replayMs).toBe(50_000)
+    expect(ligne?.kill).toMatchObject({ xuid: 'bot:343 Mickey [bot]', killerGamertag: '343 Mickey', victimXuid: 'me', victimGamertag: 'Moi', weaponImageUrl: '' })
+  })
 })
 
 describe('buildReplayModel — les médias et le score', () => {

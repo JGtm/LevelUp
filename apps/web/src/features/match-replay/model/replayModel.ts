@@ -38,6 +38,7 @@ import type { MatchScoreboardRow } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 import { matchKickoffMs } from '@/lib/replay/matchClock'
 
+import { botKillsForFeed } from './botKillFeed'
 import { clampFragsToWindowEnd } from './feedWindowClamp'
 import {
   buildFeedEntries,
@@ -166,8 +167,9 @@ export function buildReplayModel(
   const players = buildPlayers(doc, scoreboard)
   const allegiance = buildFilmAllegiance(players, subject)
 
-  // LE KILL FEED VIENT DE LA BASE, PAS DU FILM : le rejeu ne porte pas les kills ; la vue
-  // match, elle, les sert déjà résolus (auteur, équipe, ARME du kill avec son icône).
+  // LE KILL FEED VIENT DE LA BASE : la vue match sert les kills résolus (auteur, équipe, ARME du kill avec son
+  // icône). La base ne porte aucune élimination dont un bot est l'auteur ; le film les date (`botKillFeed`), sans
+  // arme, et le fil les écrit comme celles d'un humain.
   const kills: KillEvent[] = collectKillEvents(context?.highlight_events, identity)
   // LES MÉDAILLES VIENNENT DU DOCUMENT, pas de la base : une seule lecture (`readMatchMedals`), sans repli.
   const medals: MedalEvent[] = readMatchMedals(doc, settings?.locale)
@@ -185,7 +187,7 @@ export function buildReplayModel(
     // UNE ÉLIMINATION DATÉE APRÈS LA FIN DE LA LECTURE entre au fil à son dernier instant (`feedWindowClamp`).
     feed: mergeFeedWithPresence(
       clampFragsToWindowEnd(
-        buildFeedEntries(kills, medals, t0Ms, doc),
+        buildFeedEntries(kills, medals, t0Ms, doc, botKillsForFeed(doc, players)),
         window ? frameToMs(window.endFrame, doc) : null,
       ),
       presenceEntries(players, window, doc, header),
