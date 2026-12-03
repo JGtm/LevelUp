@@ -7,6 +7,7 @@ import { render } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 
+import { CANVAS_MARGIN_PX } from '../model/canvasMargin'
 import type { BarPlacement } from '../model/transportBarLogic'
 import { ReplayCanvasBlock } from './ReplayCanvasBlock'
 
@@ -29,8 +30,21 @@ describe('sur le plan (Cinéma)', () => {
     expect(emplacement.className).toContain('absolute')
     expect(emplacement.className).toContain('bottom-px')
     expect(emplacement.className).toContain('inset-x-px')
-    expect(emplacement.className).toContain('rounded-b')
     expect(emplacement.style.marginTop).toBe('')
+  })
+
+  it("le haut de l'emplacement reste libre : les menus et la fenêtre d'export s'ouvrent au-dessus de la barre sans être rognés", () => {
+    const { emplacement } = monter('overlay')
+    expect(emplacement.className).not.toContain('overflow-hidden')
+    expect(emplacement.className).toContain('[clip-path:inset(-100vh_0_0_0_round_0_0_7px_7px)]')
+  })
+})
+
+describe('la zone du plan', () => {
+  it('ses marges sont celles que la largeur de la toile retranche à la colonne mesurée', () => {
+    const { bloc } = monter('overlay')
+    const zone = bloc.querySelector<HTMLElement>('[data-replay-plan-zone]') as HTMLElement
+    expect(zone.style.padding).toBe(`${CANVAS_MARGIN_PX}px ${CANVAS_MARGIN_PX}px 0px`)
   })
 })
 

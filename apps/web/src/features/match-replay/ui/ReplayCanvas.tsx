@@ -31,6 +31,7 @@ import { useReliefInks } from '@/lib/replay/useReliefInks'
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
 
 import { ReplayHeatmapLegend } from './ReplayHeatmapLegend'
+import { canvasWidthOf } from '../model/canvasMargin'
 import type { PlaybackStore } from '../model/playbackStore'
 import { useReplayTransportCommands, type ReplayCommandsRender } from './replayTransportCommands'
 import { barPlacement } from '../model/transportBarLogic'
@@ -310,12 +311,15 @@ export function ReplayCanvas({
   // PRÉFÉRENCE DE MOUVEMENT RÉDUIT : un canvas dessiné en JS n'est atteint par aucune règle CSS.
   const reducedMotion = useReducedMotion()
 
+  // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
+  const placement = barPlacement(frameControl.frame)
+
   // LE CADRAGE — fond retenu ou écarté, bornes de la scène, largeur de dessin, amplitude
   // verticale, projection partagée et trame d'altitudes : une seule chaîne de décision, qui
   // vit dans `useReplayView` (neuvième extraction imposée par le cliquet de taille). Les noms
   // sortent inchangés : le dessin en dessous lit exactement les mêmes valeurs qu'avant.
   const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
-    doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop,
+    doc, background, turns: orientation.retained, scopeKey: matchId, width: canvasWidthOf(width, placement), freeHeight, onManualMove: onFollowStop,
   })
   // LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE : le fond de base (rendu ou plan) devient le relief teinté,
   // ou reste posé, modulé par la coupe. Ni les bornes ni l'orientation n'en dépendent ; la coupe ne masque aucun joueur.
@@ -606,7 +610,6 @@ export function ReplayCanvas({
     planFeedShown,
   })
   // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
-  const placement = barPlacement(frameControl.frame)
   const barOverlay = placement === 'overlay'
 
   return (
