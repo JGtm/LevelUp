@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+
+import { dayEndUtc, dayStartUtc, serializeBody } from './periodWire'
+
+describe('dayStartUtc / dayEndUtc', () => {
+  it('complète une date seule en début et fin de journée UTC', () => {
+    expect(dayStartUtc('2026-09-03')).toBe('2026-09-03T00:00:00Z')
+    expect(dayEndUtc('2026-09-03')).toBe('2026-09-03T23:59:59Z')
+  })
+
+  it('laisse une date déjà complète inchangée', () => {
+    expect(dayStartUtc('2026-09-03T05:00:00Z')).toBe('2026-09-03T05:00:00Z')
+    expect(dayEndUtc('2026-09-03T05:00:00Z')).toBe('2026-09-03T05:00:00Z')
+  })
+})
+
+describe('serializeBody', () => {
+  it('convertit la période d un contexte de filtres au format du serveur', () => {
+    const json = serializeBody({
+      filter_mode: 'period',
+      period: { start_date: '2026-09-03', end_date: '2026-12-02' },
+    })
+    expect(JSON.parse(json)).toEqual({
+      filter_mode: 'period',
+      period: { start_date: '2026-09-03T00:00:00Z', end_date: '2026-12-02T23:59:59Z' },
+    })
+  })
+
+  it('convertit aussi une période imbriquée sous filters', () => {
+    const json = serializeBody({ filters: { period: { start_date: '2026-09-03', end_date: null } } })
+    expect(JSON.parse(json)).toEqual({
+      filters: { period: { start_date: '2026-09-03T00:00:00Z', end_date: null } },
+    })
+  })
+
+  it('conserve null, les dates complètes et les périodes absentes', () => {
+    expect(JSON.parse(serializeBody({ period: { start_date: null, end_date: null } }))).toEqual({
+      period: { start_date: null, end_date: null },
+    })
+    expect(JSON.parse(serializeBody({ filter_mode: 'sessions' }))).toEqual({ filter_mode: 'sessions' })
+    expect(
+      JSON.parse(serializeBody({ period: { start_date: '2026-09-03T00:00:00Z', end_date: '2026-09-04T23:59:59Z' } })),
+    ).toEqual({ period: { start_date: '2026-09-03T00:00:00Z', end_date: '2026-09-04T23:59:59Z' } })
+  })
+
+  it('ne touche pas une clé period qui n est pas une période de filtres', () => {
+    expect(JSON.parse(serializeBody({ period: '30d', start_date: '2026-09-03' }))).toEqual({
+      period: '30d',
+      start_date: '2026-09-03',
+    })
+  })
+
+  it('ne modifie pas l objet reçu', () => {
+    const body = { period: { start_date: '2026-09-03', end_date: null } }
+    serializeBody(body)
+    expect(body.period.start_date).toBe('2026-09-03')
+  })
+})
