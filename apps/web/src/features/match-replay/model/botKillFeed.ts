@@ -43,6 +43,8 @@ function nameOf(player: ReplayPlayer | undefined): string {
  *
  * Une élimination de bot sans victime est ignorée : aucune victime n'est devinée. La victime est désignée par sa clé du
  * film (le xuid d'un humain, `bot:<nom>` pour un bot), la même que celle des fins de vie que le fil apparie.
+ * `teamID` est l'équipe du film du tueur, ou `null` quand elle n'est pas un camp (équipe absente, ou -1 d'un mode sans
+ * camps) : comme pour tout lecteur du film, `-1` n'est pas un camp et ne se compte jamais comme tel.
  * `tMs` est l'instant du film : il n'est jamais comparé aux médailles, qui n'appartiennent qu'à des humains.
  */
 export function botKillsForFeed(doc: BotKillsDocument, players: readonly ReplayPlayer[]): ReplayKill[] {
@@ -58,7 +60,7 @@ export function botKillsForFeed(doc: BotKillsDocument, players: readonly ReplayP
       replayMs,
       xuid: e.xuid,
       killerGamertag: nameOf(killer),
-      teamID: killer?.team ?? null,
+      teamID: killer?.team !== undefined && killer.team >= 0 ? killer.team : null,
       weaponKey: '',
       weaponLabel: '',
       weaponImageUrl: '',
