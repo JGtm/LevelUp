@@ -65,10 +65,9 @@ export interface Heatmap2DChartProps {
    */
   saturationCap?: number
   /**
-   * Contenu HTML du tooltip d'une cellule. Absent = le libellé historique de la
-   * heatmap joueur × carte (taux de victoire + nombre de matchs), qui ne convient
-   * qu'à ce cas d'usage — toute autre donnée DOIT passer sa propre fonction, sinon
-   * la cellule s'annonce sous un nom qui n'est pas le sien.
+   * Contenu HTML du tooltip d'une cellule. Absent = la ligne, la colonne et la valeur
+   * brute, sans aucun mot : le composant ne sait ni ce que la valeur mesure ni dans
+   * quelle langue le dire, donc une page passe toujours sa propre fonction.
    *
    * L'appelant est responsable de l'échappement de ce qu'il injecte.
    */

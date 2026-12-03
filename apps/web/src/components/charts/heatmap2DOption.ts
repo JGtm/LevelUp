@@ -21,7 +21,7 @@ import {
   getTooltipBase,
   type EChartsThemeColors,
 } from './_utils'
-import { tipNumber, tipNumberAuto } from './tipNumber'
+import { tipNumberAuto } from './tipNumber'
 
 
 /** Caractère affiché SUR une case vide (décision D3 : « un tiret »), au lieu de rien. */
@@ -374,8 +374,9 @@ export function buildHeatmap2DOption(
         if (formatTooltip) {
           return formatTooltip({ x: xs[xi], y: ys[yi], value: v, detail })
         }
-        const count = Number(detail?.count ?? 0)
-        return `${escapeHtml(ys[yi])} × ${escapeHtml(xs[xi])}<br/>Win Rate: <b>${tipNumber(v * 100, 1)} %</b><br/>Matchs: <b>${tipNumberAuto(count)}</b>`
+        // Sans formateur de l'appelant : la case et sa valeur brute, sans aucun mot, faute
+        // de savoir ce que la valeur mesure ni dans quelle langue la dire.
+        return `${escapeHtml(ys[yi])} × ${escapeHtml(xs[xi])}<br/><b>${tipNumberAuto(v)}</b>`
       },
     },
     xAxis: {
