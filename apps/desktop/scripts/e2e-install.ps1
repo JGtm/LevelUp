@@ -352,7 +352,8 @@ try {
     $setup = Start-Process -FilePath $Installer -ArgumentList '/S' -Wait -PassThru
     if ($setup.ExitCode -ne 0) { Fail "l'installeur a rendu le code $($setup.ExitCode)" }
     foreach ($relative in 'levelup-desktop.exe', 'levelup-server.exe', 'ffmpeg.exe', 'ffprobe.exe', 'LICENSE.LGPL',
-        'THIRD_PARTY_NOTICES.md', 'web\index.html', 'config\locales.toml', 'uninstall.exe') {
+        'THIRD_PARTY_NOTICES.md', 'web\index.html', 'config\locales.toml', 'docs\RELEASE_NOTES.md',
+        'docs\FR\RELEASE_NOTES.md', 'uninstall.exe') {
         if (-not (Test-Path (Join-Path $InstallDir $relative))) { Fail "$relative absent de $InstallDir" }
     }
     if (Test-Path (Join-Path $DefaultDataRoot 'levelup-desktop.exe')) { Fail "le programme est installe dans la racine de donnees par defaut $DefaultDataRoot" }
