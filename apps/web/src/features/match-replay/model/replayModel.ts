@@ -35,10 +35,11 @@
 import { collectKillEvents, type KillEvent } from '@/features/match-view/_momentum'
 import { meXUIDOf, resolveXuidMeta } from '@/features/match-view/xuidMeta'
 import type { MatchScoreboardRow } from '@/lib/api/types'
-import type { Locale } from '@/lib/i18n/locale'
+import { FALLBACK_LOCALE, type Locale } from '@/lib/i18n/locale'
 import { matchKickoffMs } from '@/lib/replay/matchClock'
 
 import { botKillsForFeed } from './botKillFeed'
+import { docWeaponNamesByKey, localizeKillWeapons } from './docWeaponNames'
 import { clampFragsToWindowEnd } from './feedWindowClamp'
 import {
   buildFeedEntries,
@@ -169,8 +170,12 @@ export function buildReplayModel(
 
   // LE KILL FEED VIENT DE LA BASE : la vue match sert les kills résolus (auteur, équipe, ARME du kill avec son
   // icône). La base ne porte aucune élimination dont un bot est l'auteur ; le film les date (`botKillFeed`), sans
-  // arme, et le fil les écrit comme celles d'un humain.
-  const kills: KillEvent[] = collectKillEvents(context?.highlight_events, identity)
+  // arme, et le fil les écrit comme celles d'un humain. LE NOM DE L'ARME est celui de la langue du lecteur, lu dans
+  // le document (`docWeaponNames`), pas le nom propre du serveur.
+  const kills: KillEvent[] = localizeKillWeapons(
+    collectKillEvents(context?.highlight_events, identity),
+    docWeaponNamesByKey(doc, settings?.locale ?? FALLBACK_LOCALE),
+  )
   // LES MÉDAILLES VIENNENT DU DOCUMENT, pas de la base : une seule lecture (`readMatchMedals`), sans repli.
   const medals: MedalEvent[] = readMatchMedals(doc, settings?.locale, t0Ms)
 

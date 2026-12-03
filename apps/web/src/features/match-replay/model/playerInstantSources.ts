@@ -8,14 +8,15 @@
  * (`readPlayerInstantSources`). Le rendu appelle chacun dans un `useMemo` et interroge ensuite `playerInstantViewAt`
  * à chaque image, sans rien relire du document.
  *
- * L'ARME D'UNE ÉLIMINATION se nomme par sa clé du registre : le nom est celui que le fil porte sur ses frags
- * (`weaponLabel`), à défaut celui du référentiel des pictogrammes d'arme. Une clé sans nom est `null`.
+ * L'ARME D'UNE ÉLIMINATION se nomme par sa clé du registre : le nom du document dans la langue du lecteur
+ * (`docWeaponNames`), à défaut celui que le fil porte sur ses frags (`weaponLabel`), à défaut celui du référentiel des
+ * pictogrammes d'arme. Une clé sans nom est `null`.
  */
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayPlayer } from '../../../lib/replay/rosterLogic'
 import type { ReplayScoreTimelineReady } from '../../../lib/replay/scoreTimeline'
-import { catalogText } from '../i18n/catalogLabel'
 import type { ReplayLocale } from '../i18n/i18n'
+import { docWeaponNamesByKey } from './docWeaponNames'
 import { readKillBreakdownSeries, type KillBreakdownSeries } from './killBreakdown'
 import type { ReplayFeedEntry } from './killFeedLogic'
 import type { WeaponIconsByKey } from './killSourceIcons'
@@ -113,23 +114,10 @@ function weaponNamesOf(feed: readonly ReplayFeedEntry[]): Map<string, string> {
   return names
 }
 
-/**
- * Les noms d'arme du document dans la langue du lecteur, par clé du registre (`weaponLabels[famille].key`) : la même
- * source que « Tirs et dégâts », qui nomme ces armes par famille. Une clé que le document ne porte pas n'y figure pas.
- */
-function weaponNamesOfDoc(doc: ReplayDocumentReady, locale: ReplayLocale): Map<string, string> {
-  const names = new Map<string, string>()
-  for (const label of Object.values(doc.weaponLabels ?? {})) {
-    const name = label.key ? catalogText(label, locale) : undefined
-    if (label.key && name && !names.has(label.key)) names.set(label.key, name)
-  }
-  return names
-}
-
 /** readPlayerInstantSources lit, une fois, tout ce qui est daté pour ce joueur. */
 export function readPlayerInstantSources(input: PlayerInstantSourcesInput): PlayerInstantSources {
   const { doc, player, players, feed, scoreTimeline, matchStartFrame, weaponIcons, locale, docSeries } = input
-  const fromDoc = weaponNamesOfDoc(doc, locale)
+  const fromDoc = docWeaponNamesByKey(doc, locale)
   const fromFeed = weaponNamesOf(feed)
   return {
     doc,
