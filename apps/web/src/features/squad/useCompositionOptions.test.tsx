@@ -77,6 +77,26 @@ describe('useCompositionOptions', () => {
     expect(result.current.options.map((o) => o.gamertag)).toEqual(['Ami', 'Lointain', 'Profil'])
     expect(result.current.annuaire.map((o) => o.gamertag).sort()).toEqual(['Ami', 'Inconnu', 'Lointain', 'Profil'])
     expect(result.current.joueurXuid).toBe('x-jgtm')
+    expect(result.current.amis).toEqual(['Ami', 'Profil', 'Lointain'])
+    expect(result.current.amisIllisibles).toBe(false)
+  })
+
+  it('une liste d’amis illisible se distingue d’une liste vide', async () => {
+    const avert = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      repondre([])
+      const base = get.getMockImplementation()!
+      get.mockImplementation(async (path: string) => {
+        if (path.endsWith('/friends')) throw new Error('amis indisponibles')
+        return base(path)
+      })
+      const { result } = monter()
+      await waitFor(() => expect(result.current.chargees).toBe(true))
+      expect(result.current.amis).toEqual([])
+      expect(result.current.amisIllisibles).toBe(true)
+    } finally {
+      avert.mockRestore()
+    }
   })
 
   it('« chargées » ATTEND les groupes : un membre connu par eux seuls n’est jamais déclaré introuvable trop tôt', async () => {

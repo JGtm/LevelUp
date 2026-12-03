@@ -5,8 +5,9 @@
  * Barre de filtres : celle de l'Escouade et de l'Explorer (`useLocalFilterBar` : période, saison, expérience,
  * playlists, modes) avec la composition — le joueur actif fixe et ses coéquipiers — et les sessions
  * (`HighlightsBarExtras`). La composition d'arrivée est celle que la page Escouade a retenue pour ce joueur : les
- * coéquipiers déjà choisis sont cochés. Les moments listés sont ceux du joueur actif et de ceux de ces coéquipiers qui sont
- * ses amis : le serveur ne liste pas un coéquipier hors amis.
+ * coéquipiers déjà choisis qui sont des amis sont cochés. Les moments listés sont ceux du joueur actif et de ceux de ces
+ * coéquipiers qui sont ses amis : le serveur ne liste pas un coéquipier hors amis. Le sélecteur ne propose donc que des
+ * amis, et une composition mémorisée à l'Escouade perd ses non-amis (ni cochés, ni envoyés) sans toucher à l'Escouade.
  *
  * Le périmètre part au serveur avec le même `filters` que l'Explorer ; la composition y part en xuids. Un
  * coéquipier que l'annuaire ne sait pas traduire arrête la lecture (l'ignorer rendrait une liste différente de
@@ -28,6 +29,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 
 import { HighlightsBarExtras } from './HighlightsBarExtras'
 import { HighlightsResults } from './HighlightsResults'
+import { amisSeulement, coequipiersAmis, videDuSelecteur } from './highlightsLogic'
 import { HIGHLIGHTS_TEXT } from './i18n'
 import { useHighlightsList } from './useHighlightsList'
 
@@ -38,12 +40,22 @@ export function HighlightsTab({ playerSlug }: { playerSlug: string }) {
   const [teammates, setTeammates] = useState<string[]>(() => readStoredTeammates(playerSlug).slice(0, MAX_SELECTION))
   const [pickedSessions, setPickedSessions] = useState<string[]>([])
 
+  // Les amis seuls : tant que la liste n'est pas lue, la composition attend (voir `attend`) ; ensuite elle perd ses non-amis.
+  const { chargees, amis, amisIllisibles } = composition
+  const retenus = useMemo(() => (chargees ? coequipiersAmis(teammates, amis) : teammates), [chargees, teammates, amis])
+  const { options, annuaire, joueurXuid } = composition
+  const propositions = useMemo(
+    () => ({ options: amisSeulement(options, amis), annuaire, joueurXuid }),
+    [options, annuaire, joueurXuid, amis],
+  )
+  const vide = chargees ? videDuSelecteur(propositions.options.length, amis, amisIllisibles) : null
+
   const { bar, committedFilterContext, hasActiveFilters } = useLocalFilterBar({
     playerSlug,
     labels: t.filterLabels,
     // Sessions et composition sont des filtres à part entière : ils comptent dans « y a-t-il un filtre
     // actif ? » et le même bouton de remise à zéro les vide.
-    extrasActifs: pickedSessions.length > 0 || teammates.length > 0,
+    extrasActifs: pickedSessions.length > 0 || retenus.length > 0,
     onResetExtras: () => {
       setPickedSessions([])
       setTeammates([])
@@ -59,15 +71,16 @@ export function HighlightsTab({ playerSlug }: { playerSlug: string }) {
           sessionMatchCounts={new Map(sessionOptions.map((s) => [s.label, s.match_count_filtered]))}
           pickedSessions={pickedSessions}
           onSessionsChange={setPickedSessions}
-          teammates={teammates}
+          teammates={retenus}
           onTeammatesChange={setTeammates}
-          composition={composition}
+          composition={propositions}
+          vide={vide}
         />
       )
     },
   })
 
-  const resolved = useMemo(() => resoudreComposition(teammates, composition.annuaire), [teammates, composition.annuaire])
+  const resolved = useMemo(() => resoudreComposition(retenus, composition.annuaire), [retenus, composition.annuaire])
   // Tant que l'annuaire n'est pas chargé, la composition attend ; une fois chargé, un nom intraduisible
   // est une composition impossible.
   const attend = teammates.length > 0 && !composition.chargees

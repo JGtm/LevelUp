@@ -51,6 +51,13 @@ export interface HighlightsText {
   truncated: string
   /** Coéquipiers de la composition que l'annuaire ne sait pas traduire. */
   unknownTeammates: (names: string) => string
+  /** Le sélecteur de composition n'a aucun ami à proposer : la raison, et le lien vers l'écran des amis. */
+  friendsEmpty: {
+    noFriend: string
+    noTeammateFriend: string
+    unreadable: string
+    addFriends: string
+  }
 }
 
 function plural(n: number, one: string, other: string): string {
@@ -97,6 +104,12 @@ export const HIGHLIGHTS_TEXT: Record<Locale, HighlightsText> = {
     truncated: 'Le périmètre dépasse la limite de lecture : les matchs les plus anciens ne sont pas listés. Réduire la période.',
     unknownTeammates: (names) =>
       `Coéquipier introuvable : ${names}. La liste n’est pas affichée tant qu’il reste dans la composition.`,
+    friendsEmpty: {
+      noFriend: 'Aucun ami déclaré : seuls les amis peuvent être ajoutés à la composition.',
+      noTeammateFriend: 'Aucun coéquipier n’est ami : seuls les amis peuvent être ajoutés à la composition.',
+      unreadable: 'La liste d’amis n’a pas pu être lue.',
+      addFriends: 'Ajouter des amis',
+    },
   },
   en: {
     tabs: { ariaLabel: 'Media sections', gallery: 'Gallery', highlights: 'Highlights' },
@@ -136,5 +149,11 @@ export const HIGHLIGHTS_TEXT: Record<Locale, HighlightsText> = {
     truncated: 'The scope is larger than the reading limit: the oldest matches are not listed. Narrow the period.',
     unknownTeammates: (names) =>
       `Teammate not found: ${names}. The list is not shown while they stay in the composition.`,
+    friendsEmpty: {
+      noFriend: 'No friend declared: only friends can be added to the composition.',
+      noTeammateFriend: 'No teammate is a friend: only friends can be added to the composition.',
+      unreadable: 'The friends list could not be read.',
+      addFriends: 'Add friends',
+    },
   },
 }

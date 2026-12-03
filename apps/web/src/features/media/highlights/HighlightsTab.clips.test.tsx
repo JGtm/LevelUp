@@ -49,7 +49,7 @@ vi.mock('@/lib/seasons/useActiveSeason', () => ({
 }))
 
 vi.mock('@/features/squad/useCompositionOptions', () => ({
-  useCompositionOptions: () => ({ options: [], annuaire: [], joueurXuid: 'xuid(1)', chargees: true }),
+  useCompositionOptions: () => ({ options: [], annuaire: [], joueurXuid: 'xuid(1)', chargees: true, amis: [], amisIllisibles: false }),
 }))
 
 import { useClipSelectionStore } from '@/features/_shared/clips/clipSelectionStore'

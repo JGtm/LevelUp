@@ -58,7 +58,8 @@ vi.mock('@/lib/seasons/useActiveSeason', () => ({
 }))
 
 const AMI = { gamertag: 'Ami', xuid: 'xuid(42)', encounter_count: 12 }
-let composition = { options: [AMI], annuaire: [AMI], joueurXuid: 'xuid(1)', chargees: true }
+const INTRUS = { gamertag: 'Intrus', xuid: 'xuid(43)', encounter_count: 30 }
+let composition = { options: [AMI], annuaire: [AMI], joueurXuid: 'xuid(1)', chargees: true, amis: ['Ami'], amisIllisibles: false }
 vi.mock('@/features/squad/useCompositionOptions', () => ({
   useCompositionOptions: () => composition,
 }))
@@ -138,7 +139,7 @@ const dernierCorps = () => post.mock.calls[post.mock.calls.length - 1]?.[1] as R
 beforeEach(() => {
   post.mockReset()
   localStorage.clear()
-  composition = { options: [AMI], annuaire: [AMI], joueurXuid: 'xuid(1)', chargees: true }
+  composition = { options: [AMI], annuaire: [AMI], joueurXuid: 'xuid(1)', chargees: true, amis: ['Ami'], amisIllisibles: false }
   useAppShellStore.setState({ locale: 'fr', availablePlayers: [], currentTitleSlug: 'halo_infinite' })
 })
 
@@ -276,7 +277,8 @@ describe('HighlightsTab : états', () => {
     expect(await screen.findByTestId('highlights-truncated')).toHaveTextContent('limite de lecture')
   })
 
-  it('un coéquipier que l’annuaire ne traduit pas arrête la lecture et le dit', async () => {
+  it('un ami que l’annuaire ne traduit pas arrête la lecture et le dit', async () => {
+    composition = { ...composition, amis: ['Ami', 'Fantome'] }
     localStorage.setItem('squad-teammates-JGtm', JSON.stringify(['Fantome']))
     post.mockResolvedValue(reponse(DEUX_LIGNES))
     renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
@@ -311,5 +313,71 @@ describe('HighlightsTab : barre de filtres', () => {
     fireEvent.click(screen.getByText('Sessions'))
     expect(screen.getByText(/Session solo/)).toBeInTheDocument()
     expect(screen.queryByText(/Session escouade/)).toBeNull()
+  })
+})
+
+describe('HighlightsTab : le sélecteur ne propose que les amis', () => {
+  const avecUnNonAmi = () => {
+    composition = { ...composition, options: [INTRUS, AMI], annuaire: [INTRUS, AMI] }
+  }
+
+  it('seuls les amis sont proposés, pas les autres coéquipiers', async () => {
+    // Un nom absent du tableau (la ligne « Ami » y figure) : la proposition se repère sans ambiguïté.
+    const camille = { gamertag: 'Camille', xuid: 'xuid(44)', encounter_count: 5 }
+    composition = { ...composition, options: [INTRUS, camille], annuaire: [INTRUS, camille], amis: ['camille'] }
+    post.mockResolvedValue(reponse(DEUX_LIGNES))
+    renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
+    await screen.findByTestId('explorer-matches-table')
+    fireEvent.focus(screen.getByPlaceholderText(/Ajouter un coéquipier/))
+    expect(await screen.findByText('Camille')).toBeInTheDocument()
+    expect(screen.queryByText('Intrus')).toBeNull()
+  })
+
+  it('un non-ami mémorisé à l’Escouade n’est ni coché ni envoyé', async () => {
+    avecUnNonAmi()
+    localStorage.setItem('squad-teammates-JGtm', JSON.stringify(['Intrus', 'ami']))
+    post.mockResolvedValue(reponse(DEUX_LIGNES))
+    renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
+    await screen.findByTestId('explorer-matches-table')
+    expect(dernierCorps().teammate_xuids).toEqual(['xuid(42)'])
+    expect(screen.queryByText('Intrus')).toBeNull()
+  })
+
+  it('sans ami déclaré : la phrase et le lien vers « Amis et groupes » remplacent le sélecteur', async () => {
+    composition = { ...composition, amis: [] }
+    localStorage.setItem('squad-teammates-JGtm', JSON.stringify(['Ami']))
+    post.mockResolvedValue(reponse(DEUX_LIGNES))
+    renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
+    const bloc = await screen.findByTestId('highlights-friends-empty')
+    expect(bloc).toHaveTextContent('Aucun ami déclaré')
+    expect(within(bloc).getByRole('link', { name: 'Ajouter des amis' })).toHaveAttribute('href', '/groups')
+    expect(screen.queryByPlaceholderText(/Ajouter un coéquipier/)).toBeNull()
+    // La composition mémorisée n'est pas envoyée : les amis ne sont plus connus.
+    await screen.findByTestId('explorer-matches-table')
+    expect(dernierCorps().teammate_xuids).toEqual([])
+  })
+
+  it('des amis déclarés, mais aucun coéquipier parmi eux : la phrase le dit', async () => {
+    composition = { ...composition, options: [INTRUS], annuaire: [INTRUS], amis: ['Zoe'] }
+    post.mockResolvedValue(reponse(DEUX_LIGNES))
+    renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
+    const bloc = await screen.findByTestId('highlights-friends-empty')
+    expect(bloc).toHaveTextContent('Aucun coéquipier n’est ami')
+    expect(within(bloc).getByRole('link', { name: 'Ajouter des amis' })).toBeInTheDocument()
+  })
+
+  it('une liste d’amis illisible n’est pas présentée comme une liste vide', async () => {
+    composition = { ...composition, amis: [], amisIllisibles: true }
+    post.mockResolvedValue(reponse(DEUX_LIGNES))
+    renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
+    const bloc = await screen.findByTestId('highlights-friends-empty')
+    expect(bloc).toHaveTextContent('La liste d’amis n’a pas pu être lue')
+    expect(bloc).not.toHaveTextContent('Aucun ami déclaré')
+  })
+
+  it('tant que les lectures n’ont pas répondu, aucun état vide affiché', () => {
+    composition = { ...composition, chargees: false, options: [], amis: [] }
+    renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
+    expect(screen.queryByTestId('highlights-friends-empty')).toBeNull()
   })
 })

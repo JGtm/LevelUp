@@ -43,7 +43,14 @@ export interface CompositionOptions {
   chargees: boolean
   /** Xuid du joueur consulté ; vide tant que son profil n'est pas connu. */
   joueurXuid: string
+  /** Gamertags des amis déclarés ; vide quand aucun n'est déclaré ou que la liste est illisible. */
+  amis: readonly string[]
+  /** La lecture des amis a échoué : `amis` vide ne veut alors pas dire « aucun ami déclaré ». */
+  amisIllisibles: boolean
 }
+
+// Référence STABLE : un `?? []` neuf à chaque rendu casserait les mémos des appelants.
+const AUCUN_AMI: readonly string[] = []
 
 export function useCompositionOptions(playerSlug: string): CompositionOptions {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
@@ -106,7 +113,14 @@ export function useCompositionOptions(playerSlug: string): CompositionOptions {
     reglee(amis) &&
     reglee(escouades) &&
     (!avecIdentite || reglee(groupes))
-  return { options, annuaire, chargees, joueurXuid: joueur.xuid }
+  return {
+    options,
+    annuaire,
+    chargees,
+    joueurXuid: joueur.xuid,
+    amis: amis.data?.gamertags ?? AUCUN_AMI,
+    amisIllisibles: amis.isError,
+  }
 }
 
 interface EtatDeLecture {

@@ -12,6 +12,7 @@ import type {
   HighlightMoment,
   HighlightsScopeQuery,
   HighlightsScopeResponse,
+  TeammateOption,
 } from '@/lib/api/types'
 
 /** Lignes par page : celle de l'Explorer. */
@@ -98,4 +99,39 @@ export function momentClockMs(moment: HighlightMoment): number | null {
 export function momentReplaySearch(moment: HighlightMoment): { t: string; clock: 'match' | 'film' } {
   if (moment.start_match_ms != null) return { t: String(moment.start_match_ms), clock: 'match' }
   return { t: String(moment.start_replay_ms), clock: 'film' }
+}
+
+// --- Les amis seuls dans le sélecteur -----------------------------------------------------------------
+// Le serveur ne liste que les moments du joueur actif et de ses amis (`service/highlights/audience.go`) :
+// proposer un coéquipier qui n'est pas ami donnerait une composition sans aucune ligne.
+
+const cle = (gamertag: string) => gamertag.trim().toLowerCase()
+
+/** amisSeulement — les propositions du sélecteur qui sont des amis déclarés (casse ignorée). */
+export function amisSeulement(options: readonly TeammateOption[], amis: readonly string[]): TeammateOption[] {
+  const connus = new Set(amis.map(cle))
+  return options.filter((o) => connus.has(cle(o.gamertag)))
+}
+
+/** coequipiersAmis — d'une composition, les seuls amis déclarés, dans leur ordre. */
+export function coequipiersAmis(gamertags: readonly string[], amis: readonly string[]): string[] {
+  const connus = new Set(amis.map(cle))
+  return gamertags.filter((g) => connus.has(cle(g)))
+}
+
+/** Pourquoi le sélecteur n'a rien à proposer. */
+export type VideDuSelecteur = 'aucun-ami' | 'aucun-coequipier-ami' | 'amis-illisibles'
+
+/**
+ * videDuSelecteur — la raison d'un sélecteur sans proposition, ou null quand il en a. Une liste d'amis
+ * illisible ne se présente pas comme une liste vide : la cause n'est pas la même.
+ */
+export function videDuSelecteur(
+  propositions: number,
+  amis: readonly string[],
+  amisIllisibles: boolean,
+): VideDuSelecteur | null {
+  if (propositions > 0) return null
+  if (amisIllisibles) return 'amis-illisibles'
+  return amis.length === 0 ? 'aucun-ami' : 'aucun-coequipier-ami'
 }
