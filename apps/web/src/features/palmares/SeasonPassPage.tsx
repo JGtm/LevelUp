@@ -30,7 +30,6 @@ const RARITY_ORDER: RarityTier[] = ['mythic', 'legendary', 'epic', 'rare', 'comm
 
 type SeasonPassContent = NonNullable<SeasonPassTrackSummary['content']>
 
-/** Lignes de contenu posées sur l'image du bandeau, sous voile sombre : texte clair dans les deux thèmes. */
 function OverlayContentRows({
   content,
   remaining,
@@ -293,9 +292,7 @@ function SeasonPassCard({ pass, intlLocale, statusLabel, labels, contentLabels, 
   onSelect: (pass: SeasonPassTrackSummary) => void
 }) {
   const background = pass.background_image_url ?? pass.image_url ?? null
-  // Avec une image, le texte de la carte est posé sur un voile sombre : clair dans les deux thèmes.
-  const onImage = background !== null
-  const ink = onImage ? 'text-on-scrim' : 'text-foreground'
+  const ink = background ? 'text-on-scrim' : 'text-foreground' // sur image : voile sombre, texte clair dans les deux thèmes
   const rankValue = pass.max_rank
     ? `${pass.current_rank} / ${pass.max_rank}`
     : pass.current_rank.toLocaleString(intlLocale)
@@ -332,9 +329,7 @@ function SeasonPassCard({ pass, intlLocale, statusLabel, labels, contentLabels, 
             content={pass.content}
             remaining={pass.remaining_content ?? null}
             labels={contentLabels}
-            locale={intlLocale}
-            compact
-            onImage={onImage}
+            locale={intlLocale} compact onImage={background !== null}
           />
         )}
 
@@ -347,7 +342,7 @@ function SeasonPassCard({ pass, intlLocale, statusLabel, labels, contentLabels, 
                 : `${pass.completion_percent.toLocaleString(intlLocale, { maximumFractionDigits: 0 })} %`}
             </p>
           </div>
-          <ProgressBar value={pass.completion_percent} onImage={onImage} />
+          <ProgressBar value={pass.completion_percent} onImage={background !== null} />
         </div>
       </div>
     </button>

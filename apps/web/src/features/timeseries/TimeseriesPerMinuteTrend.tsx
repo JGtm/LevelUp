@@ -23,7 +23,7 @@ import { useThemeVersion } from '@/lib/echarts/useThemeVersion'
 import type { TimeseriesMatchRow } from '@/lib/api/types'
 
 import { ChartFromOption } from './ChartFromOption'
-import { buildMatchCategories } from './matchLabels'
+import { matchAxisLabels } from './matchLabels'
 import { matchPace, paceHasDamage } from './timeseriesPerMinute.logic'
 
 export interface PerMinuteTrendLabels {
@@ -105,6 +105,8 @@ export function buildPerMinuteTrendOption(
     itemStyle: { color },
   })
 
+  const matchLabels = matchAxisLabels(rows)
+
   return {
     backgroundColor: CHART_BG,
     grid: getGridBase({ top: 24, ...(hasDamage ? { right: 44 } : {}) }),
@@ -122,9 +124,9 @@ export function buildPerMinuteTrendOption(
     xAxis: {
       ...axis,
       type: 'category',
-      data: buildMatchCategories(rows),
+      data: matchLabels.categories,
       axisLine: { lineStyle: { color: tc.text, width: 1.5 } },
-      axisLabel: { ...axis.axisLabel, interval: 0, fontSize: 9 },
+      axisLabel: { ...axis.axisLabel, ...matchLabels.axisLabel },
     },
     yAxis: [
       {

@@ -12,6 +12,10 @@ export const ON_IMAGE_MUTED_CLASS = 'text-on-scrim/75'
 /** Filet entre deux zones du bandeau. */
 export const ON_IMAGE_RULE_CLASS = 'border-on-scrim/10'
 
+/** Pastille d'attente de la génération du rejeu posée sur le bandeau : texte clair sur voile, comme le reste du bandeau. */
+export const ON_IMAGE_PENDING_CHIP_CLASS =
+  'inline-flex h-9 items-center gap-2 rounded-md border border-dashed border-on-scrim/30 bg-scrim/70 px-2.5 text-xs italic text-on-scrim/90'
+
 type OnImageButtonSize = 'md' | 'sm'
 type OnImageButtonTone = 'neutral' | 'destructive'
 

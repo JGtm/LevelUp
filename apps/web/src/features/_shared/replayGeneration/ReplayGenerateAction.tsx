@@ -29,6 +29,8 @@ type ReplayGenerateActionProps = { playerSlug: string; matchId: string } & (
       variant: 'inline'
       /** Classes du bouton de génération à la place de `Button` (bandeau d'en-tête sombre) ; sans elles, rendu inchangé. */
       triggerClassName?: string
+      /** Classes de la pastille d'attente à la place de celles du thème (bandeau d'en-tête sombre) ; sans elles, rendu inchangé. */
+      pendingClassName?: string
     }
 )
 
@@ -86,7 +88,10 @@ export function ReplayGenerateAction(props: ReplayGenerateActionProps) {
         <span
           role="status"
           title={message ?? undefined}
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-dashed border-info/40 bg-muted/40 px-2.5 text-xs italic text-muted-foreground"
+          className={
+            (props.variant === 'inline' && props.pendingClassName) ||
+            'inline-flex h-9 items-center gap-2 rounded-md border border-dashed border-info/40 bg-muted/40 px-2.5 text-xs italic text-muted-foreground'
+          }
         >
           <AnalysisPendingSpinner />
           <span>{message}</span>

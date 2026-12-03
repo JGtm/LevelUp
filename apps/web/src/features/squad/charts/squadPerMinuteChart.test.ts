@@ -171,8 +171,8 @@ describe("buildSquadPerMinuteOption : dégâts sur l'axe de droite", () => {
       'Frags/min',
       'Morts/min',
       'Assists/min',
-      'Dégâts infligés/min',
-      'Dégâts subis/min',
+      'Dégâts\ninfligés/min',
+      'Dégâts\nsubis/min',
     ])
     const series = opt.series as unknown as BarSeries[]
     expect(series.map((s) => [s.name, s.yAxisIndex])).toEqual([
@@ -213,7 +213,7 @@ describe("buildSquadPerMinuteOption : dégâts sur l'axe de droite", () => {
       'Frags/min',
       'Morts/min',
       'Assists/min',
-      'Dégâts infligés/min',
+      'Dégâts\ninfligés/min',
     ])
   })
 
@@ -253,5 +253,14 @@ describe('squadHasDamagePerMinute', () => {
   it('faux sans dégâts', () => {
     expect(squadHasDamagePerMinute([damageEntry('Me')])).toBe(false)
     expect(squadHasDamagePerMinute([])).toBe(false)
+  })
+})
+
+describe('buildSquadPerMinuteOption — étiquettes de l’axe', () => {
+  it('écrit les cinq catégories, sans intervalle automatique, les noms à plusieurs mots sur deux lignes', () => {
+    const rows = [{ ...entry('Me', 1, 1, 1), damage_dealt_per_minute: 300, damage_taken_per_minute: 280 }]
+    const option = buildSquadPerMinuteOption(makeSeries(rows), OPTS) as { xAxis: { data: string[]; axisLabel: { interval: number } } }
+    expect(option.xAxis.axisLabel.interval).toBe(0)
+    expect(option.xAxis.data).toEqual(['Frags/min', 'Morts/min', 'Assists/min', 'Dégâts\ninfligés/min', 'Dégâts\nsubis/min'])
   })
 })

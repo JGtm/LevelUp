@@ -134,6 +134,14 @@ describe('ReplayGenerateAction — variante panel', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('en cours : les classes de pastille fournies remplacent celles du thème (bandeau sombre)', async () => {
+    serveur({ state: 'running', phase: 'downloading' })
+    renderWithProviders(<ReplayGenerateAction variant="inline" playerSlug={PLAYER} matchId={MATCH} pendingClassName="text-on-scrim/75" />)
+    const pill = await screen.findByRole('status')
+    expect(pill.className).toContain('text-on-scrim/75')
+    expect(pill.className).not.toContain('text-muted-foreground')
+  })
+
   it.each([
     ['film indisponible', { state: 'film_unavailable' }, FR.messages.filmUnavailable],
     ['mode sans rejeu', { state: 'not_supported', reason: 'mode_unmanaged' }, FR.messages.modeUnmanaged],
