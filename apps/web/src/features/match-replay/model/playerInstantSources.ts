@@ -14,6 +14,7 @@
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayPlayer } from '../../../lib/replay/rosterLogic'
 import type { ReplayScoreTimelineReady } from '../../../lib/replay/scoreTimeline'
+import { catalogText } from '../i18n/catalogLabel'
 import type { ReplayLocale } from '../i18n/i18n'
 import { readKillBreakdownSeries, type KillBreakdownSeries } from './killBreakdown'
 import type { ReplayFeedEntry } from './killFeedLogic'
@@ -95,7 +96,10 @@ export interface PlayerInstantSources {
   reloads: PlayerReloadSeries | null
   gestures: PlayerGestureSeries | null
   estimates: InstantEstimatesSeries
-  /** Le nom d'une arme par sa clé du registre, ou `null` quand aucun nom n'est connu. */
+  /**
+   * Le nom d'une arme par sa clé du registre, ou `null` quand aucun nom n'est connu : le document dans la langue du
+   * lecteur d'abord, puis le nom propre que le fil porte, puis le référentiel des pictogrammes.
+   */
   weaponName: (weaponKey: string) => string | null
 }
 
@@ -109,9 +113,23 @@ function weaponNamesOf(feed: readonly ReplayFeedEntry[]): Map<string, string> {
   return names
 }
 
+/**
+ * Les noms d'arme du document dans la langue du lecteur, par clé du registre (`weaponLabels[famille].key`) : la même
+ * source que « Tirs et dégâts », qui nomme ces armes par famille. Une clé que le document ne porte pas n'y figure pas.
+ */
+function weaponNamesOfDoc(doc: ReplayDocumentReady, locale: ReplayLocale): Map<string, string> {
+  const names = new Map<string, string>()
+  for (const label of Object.values(doc.weaponLabels ?? {})) {
+    const name = label.key ? catalogText(label, locale) : undefined
+    if (label.key && name && !names.has(label.key)) names.set(label.key, name)
+  }
+  return names
+}
+
 /** readPlayerInstantSources lit, une fois, tout ce qui est daté pour ce joueur. */
 export function readPlayerInstantSources(input: PlayerInstantSourcesInput): PlayerInstantSources {
   const { doc, player, players, feed, scoreTimeline, matchStartFrame, weaponIcons, locale, docSeries } = input
+  const fromDoc = weaponNamesOfDoc(doc, locale)
   const fromFeed = weaponNamesOf(feed)
   return {
     doc,
@@ -125,6 +143,6 @@ export function readPlayerInstantSources(input: PlayerInstantSourcesInput): Play
     reloads: reloadSeriesOf(docSeries.reloads, player),
     gestures: gestureSeriesOf(docSeries.gestures, player),
     estimates: docSeries.estimates,
-    weaponName: (key) => fromFeed.get(key) || weaponIcons.get(key)?.label || null,
+    weaponName: (key) => fromDoc.get(key) || fromFeed.get(key) || weaponIcons.get(key)?.label || null,
   }
 }
