@@ -58,15 +58,13 @@
 import type { KillEvent } from '@/features/match-view/_momentum'
 
 import { attachEliminationMarks, type FragMarks } from './eliminationMarks'
+import { claimLifeEnds, KILL_MATCH_TOL_MS, lifeEndsOf, type LifeEnd } from './feedLifeEnds'
 import { attachMedals } from './feedMedals'
 import type { MedalEvent } from './medalEvent'
 import type { ObjectiveFeedStat } from './objectiveFeedLogic'
-import { departuresOf, documentHorizonFrame, SURVIVOR_GRACE_MS } from './departureLogic'
 import { matchKickoffMs } from '@/lib/replay/matchClock'
 
-import { countdownStartsByXuid, deadLivesOf, lifeEndProof } from './lifeEndProof'
 import { replayClock, type ReplayClock } from './replayClock'
-import { frameToMs, msToFrames, trackWindow } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 
 export type { MedalEvent, MedalSpriteCut } from './medalEvent'
@@ -153,15 +151,6 @@ export function toReplayKills(kills: KillEvent[], t0Ms: number): ReplayKill[] {
 }
 
 /**
- * Tolérance d'appariement d'un kill à une fin de vie de sa victime, en ms, APRÈS
- * correction du décalage médian mesuré. Les paires justes se groupent à ±150 ms de la
- * médiane (87/91 sur 000d5950) et deux vies d'un même joueur sont séparées d'au moins un
- * délai de réapparition (~8 s mesurés) : 2 s ne peut ni rater une vraie paire ni en
- * confondre deux.
- */
-export const KILL_MATCH_TOL_MS = 2_000
-
-/**
  * Fenêtre de veto d'une ligne de mort neutre autour d'un kill SANS victime nommée : tant
  * que la couverture killer_victim_pairs est partielle, un kill non attribué peut être
  * celui de cette mort — on ne double jamais une mort qui a peut-être déjà sa ligne.
@@ -213,19 +202,6 @@ export interface AlignedFeed {
    * même horloge que leurs voisines.
    */
   offsetMs: number | null
-}
-
-/** Une fin de vie candidate à l'appariement — interne à l'alignement. */
-interface LifeEnd {
-  xuid: string
-  endMs: number
-  /** Close AVANT l'horizon du document : une vraie mort, pas un survivant. */
-  closed: boolean
-  /** Le film prouve que cette fin de vie est une mort (`lifeEndProof` non nul). */
-  proven: boolean
-  /** Dernière vie d'un joueur parti (`model/departureLogic`) : une fin de vie qui n'est pas une mort, jamais « close ». */
-  departure: boolean
-  used: boolean
 }
 
 /**
@@ -306,27 +282,6 @@ export function alignFeedByOrigin(
 }
 
 /**
- * claimLifeEnds consomme, pour chaque kill à victime nommée, la fin de vie de cette victime la plus proche de lui
- * (à `KILL_MATCH_TOL_MS` près) : une mort déjà servie par une ligne de kill n'en refait jamais une seconde.
- */
-function claimLifeEnds(kills: readonly ReplayKill[], ends: readonly LifeEnd[]): void {
-  for (const k of kills) {
-    if (!k.victimXuid) continue
-    let best: LifeEnd | null = null
-    let bestScore = Number.POSITIVE_INFINITY
-    for (const e of ends) {
-      if (e.used || e.xuid !== k.victimXuid) continue
-      const score = Math.abs(k.replayMs - e.endMs)
-      if (score < bestScore) {
-        bestScore = score
-        best = e
-      }
-    }
-    if (best && bestScore <= KILL_MATCH_TOL_MS) best.used = true
-  }
-}
-
-/**
  * neutralDeath fabrique une ligne de mort neutre SANS type, qui porte la preuve de mort de sa fin de vie. Le type est posé après coup par
  * `attachDeathKinds`, une fois le décalage du fil connu — lui seul permet de rapprocher
  * l'horloge du document (où le type est daté) de l'axe du rejeu (où la ligne vit).
@@ -380,33 +335,6 @@ export function attachDeathKinds(
     d.img = n.img ?? ''
     d.tinted = n.tinted ?? false
   }
-}
-
-/**
- * lifeEndsOf relit les fins de vie des pistes et dit lesquelles sont CLOSES avant
- * l'horizon du document (une vie qui se ferme dans les dernières secondes est un survivant
- * de fin de partie, pas une mort), lesquelles le film PROUVE comme des morts (`lifeEndProof`) et
- * lesquelles sont le DÉPART d'un joueur (`model/departureLogic` : jamais closes, donc jamais une
- * ligne de mort). Partagé par les deux recalages : la définition d'une
- * fin de vie ne doit pas dépendre du chemin qui la lit.
- */
-function lifeEndsOf(doc: ReplayDocumentReady): LifeEnd[] {
-  const ends: LifeEnd[] = []
-  const { starts } = countdownStartsByXuid(doc)
-  const dead = deadLivesOf(doc)
-  const departures = departuresOf(doc)
-  for (const tr of doc.tracks) {
-    if (!tr.xuid || tr.points.length === 0) continue
-    const proven = lifeEndProof(tr, doc, starts, dead) !== null
-    const left = departures.get(tr.xuid)
-    const departure = left?.deletedBody === true && left.life === tr
-    const endMs = frameToMs(trackWindow(tr).end, doc)
-    ends.push({ xuid: tr.xuid, endMs, closed: false, proven, departure, used: false })
-  }
-  const graceFrame = Math.max(0, documentHorizonFrame(doc) - msToFrames(SURVIVOR_GRACE_MS, doc))
-  const graceMs = frameToMs(graceFrame, doc)
-  for (const e of ends) e.closed = e.endMs < graceMs && !e.departure
-  return ends
 }
 
 /**
