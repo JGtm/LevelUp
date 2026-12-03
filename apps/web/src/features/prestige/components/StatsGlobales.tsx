@@ -71,7 +71,10 @@ export function StatsGlobales({ challenges }: StatsGlobalesProps) {
             : `${Math.round((stats.totalCompleted / stats.totalCreated) * 100)} %`}
         </p>
         <p className="text-xs text-muted-foreground">
-          {stats.totalCompleted} complétés / {stats.totalCreated} créés
+          {formatMessage(commonManifest, 'common.prestige.completed_of_created', locale, {
+            completed: stats.totalCompleted,
+            created: stats.totalCreated,
+          })}
         </p>
       </div>
 
@@ -150,6 +153,7 @@ function TierCount({
   created: number
 }) {
   const color = TIER_COLORS[tier]
+  const locale = useAppShellStore((s) => s.locale)
   // Phase 4 plan finition multi-titres : libellé du tier via TOML, fallback dict.
   const tierLabelFromTOML = useAssetLabel('challenge_tier', tier)
   const tierLabel = tierLabelFromTOML !== tier ? tierLabelFromTOML : TIER_LABELS_FR[tier]
@@ -164,7 +168,9 @@ function TierCount({
       <p className="mt-1 text-xl font-bold" style={{ color }}>
         {completed}
       </p>
-      <p className="text-2xs text-muted-foreground">/ {created} créés</p>
+      <p className="text-2xs text-muted-foreground">
+        {formatMessage(commonManifest, 'common.prestige.tier_created', locale, { created })}
+      </p>
     </div>
   )
 }
