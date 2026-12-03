@@ -38,6 +38,8 @@ import type { MatchScoreboardRow } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 import { matchKickoffMs } from '@/lib/replay/matchClock'
 
+import { botKillsForFeed } from './botKillFeed'
+import { clampFragsToWindowEnd } from './feedWindowClamp'
 import {
   buildFeedEntries,
   type MedalEvent,
@@ -52,6 +54,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayMatchContext } from '../../../lib/replay/replayMatchContext'
 import type { ReplayMediaItem } from './replayTimelineTracksLogic'
 import { replayWindow, type ReplayWindowBounds } from './replayWindow'
+import { frameToMs } from '../../../lib/replay/replayLogic'
 import { buildPlayers, type ReplayPlayer } from '../../../lib/replay/rosterLogic'
 import { finalScoreFromHeader, type FinalScoreReading } from './victoryLogic'
 import { replayClock, type ReplayClock } from './replayClock'
@@ -164,8 +167,9 @@ export function buildReplayModel(
   const players = buildPlayers(doc, scoreboard)
   const allegiance = buildFilmAllegiance(players, subject)
 
-  // LE KILL FEED VIENT DE LA BASE, PAS DU FILM : le rejeu ne porte pas les kills ; la vue
-  // match, elle, les sert déjà résolus (auteur, équipe, ARME du kill avec son icône).
+  // LE KILL FEED VIENT DE LA BASE : la vue match sert les kills résolus (auteur, équipe, ARME du kill avec son
+  // icône). La base ne porte aucune élimination dont un bot est l'auteur ; le film les date (`botKillFeed`), sans
+  // arme, et le fil les écrit comme celles d'un humain.
   const kills: KillEvent[] = collectKillEvents(context?.highlight_events, identity)
   // LES MÉDAILLES VIENNENT DU DOCUMENT, pas de la base : une seule lecture (`readMatchMedals`), sans repli.
   const medals: MedalEvent[] = readMatchMedals(doc, settings?.locale)
@@ -180,8 +184,12 @@ export function buildReplayModel(
     clock,
     window,
     // LES LIGNES D'ENTRÉE/SORTIE se fusionnent au fil, sur le même axe que le reste.
+    // UNE ÉLIMINATION DATÉE APRÈS LA FIN DE LA LECTURE entre au fil à son dernier instant (`feedWindowClamp`).
     feed: mergeFeedWithPresence(
-      buildFeedEntries(kills, medals, t0Ms, doc),
+      clampFragsToWindowEnd(
+        buildFeedEntries(kills, medals, t0Ms, doc, botKillsForFeed(doc, players)),
+        window ? frameToMs(window.endFrame, doc) : null,
+      ),
       presenceEntries(players, window, doc, header),
     ),
     // Les médias portent des instants ABSOLUS : la soustraction se fait une fois, sur la

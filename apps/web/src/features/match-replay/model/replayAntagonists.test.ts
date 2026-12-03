@@ -5,7 +5,6 @@ import type { ReplayFeedEntry, ReplayKill } from './killFeedLogic'
 import {
   antagonistKillsOf,
   antagonistSubjectKey,
-  botKillsOf,
   createReplayAntagonists,
 } from './replayAntagonists'
 
@@ -113,16 +112,19 @@ describe("createReplayAntagonists : l'index d'un sujet", () => {
   })
 
   it('un sujet bot a ses antagonistes : l’adversaire qui l’élimine est sa némésis, celui qu’il élimine sa victime', () => {
-    const feed = [killEntry(ME, '', 1000, 'Spartan-117'), killEntry(ME, '', 1200, 'Spartan-117')]
-    const botKills = [{ killer: BOT_FOE, victim: ALLY, t: 2000 }, { killer: BOT_FOE, victim: ALLY, t: 2500 }]
-    const at = createReplayAntagonists(feed, campagne, botKills).forSubject(BOT_FOE).at(2500)
+    const feed = [
+      killEntry(ME, '', 1000, 'Spartan-117'),
+      killEntry(ME, '', 1200, 'Spartan-117'),
+      killEntry(BOT_FOE, ALLY, 2000),
+      killEntry(BOT_FOE, ALLY, 2500),
+    ]
+    const at = createReplayAntagonists(feed, campagne).forSubject(BOT_FOE).at(2500)
     expect(at.nemesis).toEqual({ holder: ME, count: 2, tiedWith: [] })
     expect(at.victim).toEqual({ holder: ALLY, count: 2, tiedWith: [] })
   })
 
-  it('une élimination dont un bot est l’auteur (lue dans le film) fait de lui la némésis de sa victime', () => {
-    const botKills = [{ killer: BOT_FOE, victim: ME, t: 3000 }]
-    const at = createReplayAntagonists([], campagne, botKills).forSubject(ME).at(3000)
+  it('une élimination dont un bot est l’auteur (ligne du fil) fait de lui la némésis de sa victime', () => {
+    const at = createReplayAntagonists([killEntry(BOT_FOE, ME, 3000)], campagne).forSubject(ME).at(3000)
     expect(at.nemesis).toEqual({ holder: BOT_FOE, count: 1, tiedWith: [] })
   })
 
@@ -185,30 +187,5 @@ describe('createReplayAntagonists : cache par (document, sujet)', () => {
     expect(source.forViewpoint('xuid(feuille)')).toBe(source.forSubject('film-me'))
     expect(source.forViewpoint('xuid(feuille)').at(1000).nemesis?.holder).toBe(FOE1)
     expect(source.forViewpoint(null)).toBe(source.forSubject(null))
-  })
-})
-
-describe('botKillsOf : les éliminations d’un bot lues dans le film', () => {
-  const doc = (rows: Array<{ t: number; xuid: string; victim?: string }>) => ({
-    frameIntervalMs: 100,
-    eliminations: rows,
-  }) as unknown as Parameters<typeof botKillsOf>[0]
-
-  it('ne garde que les éliminations dont le tueur est un bot, à leur instant sur l’axe du rejeu', () => {
-    const rows = [
-      { t: 10, xuid: BOT_FOE, victim: ME },
-      { t: 20, xuid: FOE1, victim: ME },
-    ]
-    expect(botKillsOf(doc(rows), campagne)).toEqual([{ killer: BOT_FOE, victim: ME, t: 1000 }])
-  })
-
-  it('ignore une élimination de bot sans victime : aucune victime n’est devinée', () => {
-    expect(botKillsOf(doc([{ t: 10, xuid: BOT_FOE }]), campagne)).toEqual([])
-  })
-
-  it('une victime bot est rendue par sa clé du film', () => {
-    expect(botKillsOf(doc([{ t: 10, xuid: BOT_FOE, victim: botKey('Autre') }]), campagne)).toEqual([
-      { killer: BOT_FOE, victim: botKey('Autre'), t: 1000 },
-    ])
   })
 })
