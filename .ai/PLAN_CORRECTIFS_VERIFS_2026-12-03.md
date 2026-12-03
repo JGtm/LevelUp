@@ -107,36 +107,64 @@ Effort : R rapide, M moyen. Modèle : Sonnet sauf mention.
 ### Pistes parallèles (après l'étape 0)
 
 **A — Fil du rejeu** (worktree `LevelUp-wt-fix-a`, port 5181)
-- [ ] A.1 (M) D-1 : éliminations d'un bot avec leur tueur dans le fil (Detachment Assassin en équipe du 10/11, Illusion
+- [x] A.1 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (M) D-1 : éliminations d'un bot avec leur tueur dans le fil (Detachment Assassin en équipe du 10/11, Illusion
   Super Fiesta, Behemoth). Test d'abord (rouge puis vert).
-- [ ] A.2 (M) D-3 : dernière élimination de Behemoth Super Fiesta présente au fil ; décompte fil = tuile sur 10 matchs.
+- [x] A.2 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (M) D-3 : dernière élimination de Behemoth Super Fiesta présente au fil ; décompte fil = tuile sur 10 matchs.
+
+- [x] A.3 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (M) ajouté le 03/12 (passe de clôture, ligne « Frise : éliminations en haut, morts en bas ») : les médailles sont posées à l'instant du film et non du jeu (écart = coup d'envoi, 22 à 42 s) sur la frise et dans le fil ; deux médailles du même instant se recouvrent ; badge de fin écrasé.
+- [x] A.4 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) ajouté le 03/12 (passe de clôture) : « Round 1 over : » en anglais, espace avant les deux-points, dans l'infobulle de fin de manche.
+- [x] A.5 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) ajouté le 03/12 (passe de clôture) : « repulsor » et « grapple » sous leur clé brute dans le fil quand le rejeu n'a pas le bloc des noms d'équipement.
+- [x] A.6 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) ajouté le 03/12 (passe de clôture) : noms d'armes en anglais dans « Éliminations par arme » de la fiche, en français ailleurs dans la même fiche.
+- [x] A.7 (fait ; défaut absent au rejeu du 03/12, condition simulée dans le navigateur faute de donnée réelle) (R) ajouté le 03/12 : le propulseur sous sa clé brute sans le bloc des noms d'équipement.
+- [x] A.8 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) ajouté le 03/12 : nom anglais du serveur porté par l'icône d'arme du fil en interface française.
 
 **B — Mise en page du rejeu** (worktree `LevelUp-wt-fix-b`, port 5182)
-- [ ] B.1 (R) D-6 menus et export au Cinéma.
-- [ ] B.2 (M) D-7 barre sur deux rangées au plus.
-- [ ] B.3 (M) D-8 panneau des réglages.
-- [ ] B.4 (R) D-9 bouton des réglages.
-- [ ] B.5 (M) D-10 étiquettes de bord et légende de probabilité.
+- [x] B.1 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-6 menus et export au Cinéma.
+- [x] B.2 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (M) D-7 barre sur deux rangées au plus.
+- [x] B.3 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (M) D-8 panneau des réglages.
+- [x] B.4 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-9 bouton des réglages.
+- [x] B.5 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (M) D-10 étiquettes de bord et légende de probabilité.
+
+- [x] B.6 (fait ; croix sous les boutons au rejeu du 03/12 ; 13 px est la cote prévue de la mini-fiche, pas un défaut) (R) ajouté le 03/12 (passe de clôture) : l'effet du champ de réparation recouvre les boutons Suivre et œil des mini-fiches du Grand combat ; boutons à 13 px au lieu de 16.
+- [x] B.7 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) ajouté le 03/12 (passe de clôture) : nom réduit à « W… » dans le bouton « Changer de joueur » de la fiche au Cinéma.
 
 **C — Pages : périodes, graphiques, en-têtes** (worktree `LevelUp-wt-fix-c`, port 5183)
-- [ ] C.1 (R) D-11 périodes prédéfinies (Sessions, Escouade, toute page à filtres).
-- [ ] C.2 (R) D-12 matrice des Tendances.
-- [ ] C.3 (M) D-13 axe du temps des graphiques du match (CTF Houseki du 10/11).
-- [ ] C.4 (R) D-14 rangée de progression de l'Accueil.
-- [ ] C.5 (M) D-15 barre repliée du match.
+- [x] C.1 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-11 périodes prédéfinies (Sessions, Escouade, toute page à filtres).
+- [x] C.2 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-12 matrice des Tendances.
+- [x] C.6 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) ajouté le 03/12 (découverte de la piste C, confirmée par le pilote : 400 sur « 2026-09-03 », 200 avec l'heure) : les dates de l'Explorateur passent par la même conversion que C.1.
+- [x] C.3 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (M) D-13 axe du temps des graphiques du match (CTF Houseki du 10/11).
+- [x] C.4 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-14 rangée de progression de l'Accueil.
+- [x] C.5 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (M) D-15 barre repliée du match.
 
 **D — Pages : tableaux, thème, langues** (worktree `LevelUp-wt-fix-d`, port 5184)
-- [ ] D.1 (R) D-4 tri des valeurs absentes (Classement et tout tableau du tri commun).
-- [ ] D.2 (R) D-16 thème clair.
-- [ ] D.3 (R) D-17 libellés anglais d'Achievements.
-- [ ] D.4 (R) D-5 noms de citations.
-- [ ] D.5 (R) D-18 texte de l'infobulle du Relief.
-- [ ] D.6 (R) D-20 côté web : clé de ligne unique du tableau du suivi en direct.
+- [x] D.1 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-4 tri des valeurs absentes (Classement et tout tableau du tri commun).
+- [x] D.2 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-16 thème clair.
+- [x] D.3 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-17 libellés anglais d'Achievements.
+- [x] D.4 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-5 noms de citations.
+- [x] D.5 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) D-18 texte de l'infobulle du Relief.
+- [x] D.6 (fait ; huit lignes gardées sur une réponse simulée à doublons, côté serveur voir E.2) (R) D-20 côté web : clé de ligne unique du tableau du suivi en direct.
+- [x] D.8 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) ajouté le 03/12 (ligne « Quatre graphes de l'Escouade », état « problème » du user) : la correction du
+  29/11 a retiré « Assistant : prépare le frag » et « Finisseur : conclut le frag » de la carte Appui de l'Escouade,
+  mais la carte « Assistances » de la page du match les affiche encore (`features/_shared/assists/assistFlowStrings.ts`) ;
+  même retrait sur la page du match, en chaque langue.
+- [x] D.9 (fait ; constaté sur une réponse simulée dans le navigateur) (R) ajouté le 03/12 : « complétés » en dur sur l'Accueil et libellé de palier français affiché en anglais pendant le chargement.
+- [x] D.10 (fait ; le graphe de l’onglet se nomme « Progression LUSR », axe arrondi constaté) (R) ajouté le 03/12 : même défaut d'axe que D.7 sur le graphe « Classement » des Séries temporelles, s'il se voit à l'écran.
+- [x] D.11 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) ajouté le 03/12 : retirer la barre de couleur du bord gauche des cartes Némésis et Souffre-douleur (préférence du user : pas de bordure colorée à gauche).
+- [x] D.7 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (R) ajouté le 03/12 (défaut vu en vérifiant la ligne « Notes LUSR recalculées ») : le bas de l'axe vertical
+  du graphique « Évolution LUSR / CSR » de la Carrière écrit « 1,166.6666666666667 » ; une graduation s'écrit
+  arrondie, au format de la langue, comme les autres.
 
 **E — Serveur** (worktree `LevelUp-wt-fix-e`, Go seulement)
-- [ ] E.1 (M) D-19 suppression du fichier brut quand un rejeu est refait (test sur dossier temporaire : brut présent,
+- [x] E.1 (fait ; test sur dossier temporaire, tests -tags=integration de replaybuild verts) (M) D-19 suppression du fichier brut quand un rejeu est refait (test sur dossier temporaire : brut présent,
   rejeu refait, brut retiré ; échec d'écriture : brut gardé). Gate `-tags=integration` du paquet touché.
-- [ ] E.2 (R) D-20 côté serveur : pas de doublon dans l'état du suivi en direct (test).
+- [x] E.3 (fait ; paquet du bureau et garde-rail archlint ; visible au prochain installeur, ligne ajoutée à l’artefact) (R) ajouté le 03/12 (signalé par le user sur « Notes de version 8.2.0 à relire ») : l'application de bureau
+  affiche « Impossible de charger les notes de version » ; vérifié : le serveur installé répond 500 sur
+  `/api/v1/help/release-notes`, car `apps/desktop/scripts/stage-bundle.ps1` ne copie pas `docs/RELEASE_NOTES.md` ni
+  `docs/FR/RELEASE_NOTES.md` dans l'installeur (le dossier installé n'a pas de `docs/`). Correctif : les copier dans le
+  paquet, au chemin que lit `ReleaseNotesService` ; test qui échoue si un fichier de notes manque au paquet.
+- [x] E.4 (fait ; même chemin que E.3, même garde-rail) (R) ajouté le 03/12 : le journal des changements suit le même chemin que les notes de version dans l'installeur (même cause que E.3).
+- [x] E.5 (fait ; test de la purge) (R) ajouté le 03/12 : la purge d'un match retire aussi son fichier brut.
+- [x] E.2 (fait ; test du watcher) (R) D-20 côté serveur : pas de doublon dans l'état du suivi en direct (test).
 
 **M — Maquette de l'élimination liée à un objectif**
 - [x] M.1 (M) Maquette publiée (D-2) : https://claude.ai/artifact/KbK5FDFP8Kqw42bAkgnbd4, trois habillages en lecture
@@ -144,18 +172,34 @@ Effort : R rapide, M moyen. Modèle : Sonnet sauf mention.
 - [x] M.2 Décision du user le 2026-12-03 : « on garde comme c'est aujourd'hui, ça me satisfait en l'état ». Aucun
   habillage codé, la ligne de 1:51 reste seule ; lignes de l'artefact passées à « bon » avec la décision.
 
+### Seconde vague (revue finale et passe de clôture, 03/12)
+
+- [x] R.1 (fait ; 27-29/10 sans match du 30/10, jour seul sans erreur, constaté le 03/12) (P1 de la revue) : borne de fin de période : le serveur ajoute déjà un jour à la borne reçue, donc le client envoie le dernier jour à minuit ; le serveur accepte une période d'un seul jour (début égal à fin). Piste C. Amende D-21 (un changement serveur minimal).
+- [x] R.2 (fait ; défaut absent au rejeu du 03/12, condition simulée dans le navigateur faute de donnée réelle) (P2 de la revue, introduit par A.1) : en mêlée générale, les frags de bots ne forment pas de camp fictif « -1 » dans la dominance et la frise. Piste A.
+- [x] R.3 (fait ; tailles relues : 509/511, 583/583, 667/667, killFeedLogic 534/571) (P1, règle de taille) : useReplayWeaponPads.ts, replayTimelineTracksLogic.ts (piste A) et SeasonPassPage.tsx (piste D) reviennent à leur taille d'avant.
+- [x] K.1 (fait ; 0 écart sur 260 matchs, constaté le 03/12) (clôture) : durée de jeu de l'en-tête différente de l'Explorateur et des Sessions sur 14 matchs sur 60. Piste C.
+- [x] K.2 (fait ; fantômes écartés partout, Bazaar du 28/10 à 84 et 28 sur l’Escouade comme au match ; révisions de la note de performance et de l’axe Objectif des campagnes changées, ADR 0047) (clôture) : axe Objectif des radars différent entre la page du match et l'Escouade ou l'Ascension sur certains matchs ; établir la cause, corriger si c'est un défaut. Piste C.
+- [x] K.3 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (clôture) : étiquettes d'axe manquantes sur la carte « Stats par minute » (Escouade, comparaison des Sessions) et chevauchées dans les Séries temporelles à 32 matchs. Piste D.
+- [x] K.4 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (clôture) : « Engagement equipe » et « Escouade reelle » sans accent. Piste D.
+- [x] K.5 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (clôture) : barre d'outils des Sessions qui déborde de 265 px avec le volet des référentiels épinglé à 1 366 px. Piste D.
+- [x] K.6 (fait ; contraste 5,5 en thème clair sur une réponse simulée) (clôture) : pastille d'attente de génération du rejeu illisible en thème clair. Piste D.
+- [x] K.7 (fait ; défaut absent au rejeu des reproductions du 03/12 sur la version intégrée) (clôture) : identifiant brut affiché dans le menu de sélection des Médias après « Grand combat en équipe » puis « Toutes catégories ». Piste D.
+
 ### Intégration et clôture (pilote)
 
-- [ ] I.1 Fusion des pistes A à E dans `fix/verifs-2026-12-03` ; avant chaque fusion, gardes du front et tests de la
+- [x] I.1 (fait dans `fix/verifs-integration` ; gardes et tests de chaque piste rejoués avant fusion) Fusion des pistes A à E dans `fix/verifs-2026-12-03` ; avant chaque fusion, gardes du front et tests de la
   piste rejoués par le pilote ; branche de piste supprimée après fusion.
-- [ ] I.2 Suite complète du front, typecheck, lint, tests Go des paquets touchés, sur la branche intégrée.
-- [ ] I.3 Reproductions du 02/12 rejouées sur le front intégré : défaut absent pour chaque item.
-- [ ] I.4 Revue adversariale du diff cumulé (Fable, une ronde) ; P0 et P1 corrigés, P2 au backlog.
+- [x] I.2 (fait : 16 796 tests du front, typecheck, lint, tests Go des paquets touchés, intégration, archlint, contrat d’API à jour) Suite complète du front, typecheck, lint, tests Go des paquets touchés, sur la branche intégrée.
+- [x] I.3 (fait : 38 items rejoués sur le front intégré, défaut absent pour tous) Reproductions du 02/12 rejouées sur le front intégré : défaut absent pour chaque item.
+- [x] I.4 (fait : revue finale Fable, R.1 à R.3 ; relecture ciblée Sonnet de la seconde vague, 2 P1 corrigés par les révisions de notes) Revue adversariale du diff cumulé (Fable, une ronde) ; P0 et P1 corrigés, P2 au backlog.
 - [ ] I.5 Poussée sur `release/v8.3.0` (avance rapide ou fusion), CI lue jusqu'au vert.
 - [ ] I.6 Artefact des vérifications : chaque ligne corrigée repasse à « à faire » avec « Corrigé le 03/12, à revoir » ;
   journal `.ai/thought_log.md` ; worktrees retirés (sans jonction, recomptage des films avant et après).
 
 ## 4. Découvertes
+
+- Graphique « Engagement » de la chronologie d'un match : son axe du temps ne s'aligne pas sur les trois autres et s'arrête au dernier échantillon (hors D-13).
+- `OverlayContentRows` (Pass saisonnier) recopie `PassContentSummary`.
 
 (à remplir pendant l'exécution, une ligne chacune)
 
@@ -163,8 +207,19 @@ Effort : R rapide, M moyen. Modèle : Sonnet sauf mention.
   périmètre (D-17).
 - Bannière du score absente en haut de la carte sur un BTB à drapeau (Ravin Parasite) : à confirmer par le user, hors
   périmètre.
+- Sessions en « 90 jours » : la session ouverte par défaut n'est pas la plus récente (cause déduite : tri des libellés).
+- Tendances : la part attendue (1/TeamSize) compte encore les participants fantômes (déduit par la revue).
+- Accueil en thème clair : nom et tag du bandeau du joueur en texte foncé sur l'image (présent avant les correctifs).
+- Textes restés dans l'autre langue : « Stats globales », « Tous », « Pilote » (Achievements en anglais), titre d'axe
+  « events / min » (Escouade › Dynamique en français), espace avant les deux-points des astuces de l'Ascension en anglais.
+- Chronologie du match : « Frags cumulés » n'a pas non plus l'axe du temps partagé.
+- Rejeu, cadre Standard : la légende de probabilité laisse voir l'étiquette de zone de la carte en transparence.
+- Ces découvertes sont au backlog (entrées du 2026-12-03).
 
 ## 5. Journal du plan
 
 - 2026-12-03 : plan écrit, accord du user.
 - 2026-12-03 : maquette publiée ; décision du user : affichage actuel gardé (M clos sans code).
+- 2026-12-03 : pistes A à E fusionnées dans `fix/verifs-integration`, seconde vague (R, K) fusionnée ; relecture ciblée
+  de la seconde vague : 2 P1 (révisions de la note de performance et de l'axe Objectif des campagnes non changées)
+  corrigés ; gates complets verts ; 38 items rejoués sur la version intégrée, défaut absent pour tous.
