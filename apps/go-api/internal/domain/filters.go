@@ -116,8 +116,10 @@ func (f FilterContextInput) Validate() error {
 		return fmt.Errorf("FilterContextInput: filter_mode invalide %q (attendu : period|sessions)", f.FilterMode)
 	}
 	if f.Period.StartDate != nil && f.Period.EndDate != nil {
-		if !f.Period.StartDate.Before(*f.Period.EndDate) {
-			return fmt.Errorf("FilterContextInput: start_date (%s) doit être antérieure à end_date (%s)",
+		// Début = fin est une période d'un seul jour : la borne de fin désigne un jour, le service
+		// lui ajoute la journée (applyPeriodFilter).
+		if f.Period.StartDate.After(*f.Period.EndDate) {
+			return fmt.Errorf("FilterContextInput: start_date (%s) ne doit pas être postérieure à end_date (%s)",
 				f.Period.StartDate.Format(time.RFC3339), f.Period.EndDate.Format(time.RFC3339))
 		}
 	}

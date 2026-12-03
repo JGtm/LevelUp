@@ -7,6 +7,11 @@
  * conversion se fait ICI, en un seul point : `serializeBody` est le sérialiseur
  * du client HTTP, donc toute période envoyée (préréglage 7/30/90 jours, saisie à
  * la main, saison) la traverse sans que chaque page y pense.
+ *
+ * La fin d'une `period` est le MINUIT du dernier jour (début de journée, comme le début) : le service
+ * ajoute lui-même la journée à cette borne, envoyer 23:59:59 y inclurait le lendemain. Une période d'un
+ * seul jour a donc début = fin. Les bornes isolées de l'Explorateur, elles, restent bornées en fin de
+ * journée : le serveur n'y ajoute rien.
  */
 
 const DATE_SEULE = /^\d{4}-\d{2}-\d{2}$/
@@ -41,7 +46,7 @@ export function serializeBody(body: unknown): string {
     return {
       ...value,
       ...(typeof start === 'string' ? { start_date: dayStartUtc(start) } : {}),
-      ...(typeof end === 'string' ? { end_date: dayEndUtc(end) } : {}),
+      ...(typeof end === 'string' ? { end_date: dayStartUtc(end) } : {}),
     }
   })
 }
