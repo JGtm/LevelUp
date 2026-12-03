@@ -10,11 +10,12 @@ import type { SceneHost } from '@jgtm/infinite-theater-3d-scene'
 const unmount = vi.fn()
 const update = vi.fn()
 const mountScene = vi.fn(() => ({ update, unmount, exportSource: () => null }))
+const releaseSceneSession = vi.fn()
 
-vi.mock('@jgtm/infinite-theater-3d-scene', () => ({ mountScene }))
+vi.mock('@jgtm/infinite-theater-3d-scene', () => ({ mountScene, releaseSceneSession }))
 vi.mock('@jgtm/infinite-theater-3d-scene/scene3d.css', () => ({}))
 
-import { SceneMount } from './SceneMount'
+import { releaseScene3dSession, SceneMount } from './SceneMount'
 
 function hostOf(matchId: string): SceneHost {
   return {
@@ -35,6 +36,7 @@ beforeEach(() => {
   mountScene.mockClear()
   update.mockClear()
   unmount.mockClear()
+  releaseSceneSession.mockClear()
 })
 afterEach(cleanup)
 
@@ -56,6 +58,21 @@ describe('SceneMount', () => {
     rerender(<SceneMount host={next} onError={vi.fn()} />)
     expect(update).toHaveBeenLastCalledWith(next)
     expect(mountScene).toHaveBeenCalledTimes(1)
+  })
+
+  it('ne libère pas la session de la scène à son démontage (bascule 2D / 3D dans le même rejeu)', async () => {
+    const { unmount: leave } = render(<SceneMount host={hostOf('m1')} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
+    leave()
+    expect(unmount).toHaveBeenCalledTimes(1)
+    expect(releaseSceneSession).not.toHaveBeenCalled()
+  })
+
+  it('libère la session du paquet chargé quand la page le demande', async () => {
+    render(<SceneMount host={hostOf('m1')} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
+    releaseScene3dSession()
+    expect(releaseSceneSession).toHaveBeenCalledTimes(1)
   })
 
   it('remonte l’erreur d’un montage qui échoue au lieu de l’avaler', async () => {

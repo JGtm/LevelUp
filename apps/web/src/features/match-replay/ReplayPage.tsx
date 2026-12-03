@@ -11,6 +11,9 @@
  * toile, montée UNE fois dans `ui/frames/ReplayStage`) et les avis sont les mêmes dans les deux cadres,
  * seuls l'en-tête, la rangée et la colonne changent de contenu. Basculer de cadre ne démonte donc pas la
  * toile.
+ *
+ * QUITTER LA PAGE LIBÈRE LA SESSION 3D (`useReleaseScene3dOnLeave`) : la carte, les bibliothèques et le moteur
+ * de rendu que la scène garde pour une bascule 2D / 3D immédiate ne survivent pas à la page.
  */
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo } from 'react'
@@ -55,6 +58,7 @@ import { buildMatchHeadingStr } from '@/features/match-view/format'
 import { useFriendGamertags } from '@/features/friends/queries'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
 import { ReplayGenerateAction } from '@/features/_shared/replayGeneration/ReplayGenerateAction'
+import { useReleaseScene3dOnLeave } from '@/features/match-replay/scene3d/useReleaseScene3dOnLeave'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 import { ClipRenderHost, type ClipRenderBlock } from '@/features/match-replay/export/ClipRenderHost'
@@ -109,6 +113,7 @@ export function ReplayPage() {
   const params = routeApi.useParams()
   const { playerSlug, matchId } = params
   const locale = useAppShellStore((s) => s.locale)
+  useReleaseScene3dOnLeave()
   const { data, isLoading, error, refetch, isFetching } = useMatchReplay(playerSlug, matchId)
   // LE LIEN TACTIQUE (`?t=&clock=`) : converti UNIQUEMENT quand le document est chargé — lui seul porte
   // l'origine du film. Avant ça `openAtFrame` reste `null` et le rejeu se comporte comme sans paramètre.
