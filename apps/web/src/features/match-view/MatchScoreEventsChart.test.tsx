@@ -178,6 +178,12 @@ describe('MatchScoreEventsChart — ce que l’option ECharts contient', () => {
     ])
   })
 
+  it('partage l’axe et la grille des graphes empilés : les abscisses tombent à la même verticale', async () => {
+    const opt = await option()
+    expect(opt.xAxis.containShape).toBe(false)
+    expect(opt.grid).toMatchObject({ bottom: 52, left: 56, right: 16, top: 12, containLabel: false })
+  })
+
   it('garde la voie du camp MUET : le film dit son zéro en se taisant (témoin CTF 3-0)', async () => {
     const opt = await option()
     expect(opt.series[1].data).toEqual([])

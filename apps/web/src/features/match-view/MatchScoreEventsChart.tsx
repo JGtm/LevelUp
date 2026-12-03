@@ -38,7 +38,6 @@ import {
   CHART_BG,
   escapeHtml,
   getAxisBase,
-  getGridBase,
   getLegendBase,
   getTooltipBase,
   type EChartsThemeColors,
@@ -54,6 +53,7 @@ import { scoreTimelineOf } from '@/lib/replay/scoreTimeline'
 import { formatClock, teamIdsOf } from './_scoreCurve'
 import { buildScoreEvents, type ScoreEvents, type ScoreEventsTeam } from './_scoreEvents'
 import type { MatchViewText } from './i18n'
+import { matchTimeAxis, matchTimeGrid } from './matchTimeAxis'
 import { teamSeriesColor } from './teamSeriesColor'
 import { allyOfTeamId, resolveXuidMeta } from './xuidMeta'
 
@@ -165,7 +165,7 @@ function scoreEventsOption(
   return {
     backgroundColor: CHART_BG,
     // `bottom` laisse la place à la légende posée sous le graphe.
-    grid: getGridBase({ bottom: 52, left: 40, right: 16, top: 12 }),
+    grid: matchTimeGrid(52),
     tooltip: {
       ...getTooltipBase(tc),
       trigger: 'item',
@@ -174,14 +174,7 @@ function scoreEventsOption(
     // LÉGENDE EN BAS, CENTRÉE (demande utilisateur du 2026-09-03) : c'est elle qui porte
     // l'identité des camps, puisque l'axe vertical porte les points marqués.
     legend: { ...getLegendBase(tc), left: 'center', data: events.teams.map((s) => s.label) },
-    xAxis: {
-      ...getAxisBase(tc),
-      type: 'value',
-      min: 0,
-      max: events.endMs,
-      axisLabel: { color: tc.axisLabel, fontSize: 9, formatter: (v: number) => formatClock(v) },
-      splitLine: { show: false },
-    },
+    xAxis: matchTimeAxis(tc, events.endMs),
     yAxis: {
       ...getAxisBase(tc),
       type: 'value',

@@ -32,14 +32,13 @@ import type { ChartOption } from '@/components/charts/chartOption'
 import {
   CHART_BG,
   getAxisBase,
-  getGridBase,
   getLegendBase,
   getTooltipBase,
   legendEntries,
   type EChartsThemeColors,
 } from '@/components/charts/_utils'
 import { tipNumber } from '@/components/charts/tipNumber'
-import { formatClock } from './_scoreCurve'
+import { matchTimeAxis, matchTimeGrid } from './matchTimeAxis'
 import { teamSeriesColor } from './teamSeriesColor'
 
 /** Un point de la série signée : tient jusqu'au suivant. */
@@ -151,14 +150,7 @@ function divergentAxes(
   extent: { max: number; interval: number },
 ) {
   return {
-    xAxis: {
-      ...getAxisBase(tc),
-      type: 'value' as const,
-      min: 0,
-      max: endMs,
-      axisLabel: { color: tc.axisLabel, fontSize: 9, formatter: (v: number) => formatClock(v) },
-      splitLine: { show: false },
-    },
+    xAxis: matchTimeAxis(tc, endMs),
     yAxis: {
       ...getAxisBase(tc),
       type: 'value' as const,
@@ -193,7 +185,7 @@ export function buildDivergentStepOption(
     backgroundColor: CHART_BG,
     // `bottom` laisse la place à la légende posée sous le graphe ; `left` / `right` sont ceux
     // de « Score dans le temps » : les abscisses des graphes empilés tombent à la verticale.
-    grid: getGridBase({ bottom: 44, left: 40, right: 16, top: 12 }),
+    grid: matchTimeGrid(44),
     tooltip: instantTooltip(tc, tooltipHtml),
     legend: {
       ...getLegendBase(tc),
