@@ -21,7 +21,7 @@ import { tokenCssVar } from '@/lib/accessibility'
 
 import type { HeatmapMode } from '../../../lib/replay/heatPaint'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
-import type { LegendCorner } from '../model/legendCorner'
+import type { LegendCorner } from '../model/planLayout'
 
 const CORNER_CLASS: Record<LegendCorner, string> = { bas: 'bottom-2', haut: 'top-2' }
 

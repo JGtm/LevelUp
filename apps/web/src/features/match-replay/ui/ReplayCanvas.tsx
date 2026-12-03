@@ -31,8 +31,7 @@ import { useReliefInks } from '@/lib/replay/useReliefInks'
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
 
 import { ReplayHeatmapLegend } from './ReplayHeatmapLegend'
-import { canvasWidthOf } from '../model/canvasMargin'
-import { legendCornerOf } from '../model/legendCorner'
+import { canvasWidthOf, legendCornerOf } from '../model/planLayout'
 import type { PlaybackStore } from '../model/playbackStore'
 import { useReplayTransportCommands, type ReplayCommandsRender } from './replayTransportCommands'
 import { barPlacement } from '../model/transportBarLogic'
@@ -312,17 +311,12 @@ export function ReplayCanvas({
   // PRÉFÉRENCE DE MOUVEMENT RÉDUIT : un canvas dessiné en JS n'est atteint par aucune règle CSS.
   const reducedMotion = useReducedMotion()
 
-  // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
-  const placement = barPlacement(frameControl.frame)
-  // Le coin des légendes posées sur le plan (chaleur, probabilité de réapparition) : en haut quand le bas porte le fil ou la barre.
-  const legendCorner = legendCornerOf({ planFeedShown, barOverlay: placement === 'overlay' })
-
   // LE CADRAGE — fond retenu ou écarté, bornes de la scène, largeur de dessin, amplitude
   // verticale, projection partagée et trame d'altitudes : une seule chaîne de décision, qui
   // vit dans `useReplayView` (neuvième extraction imposée par le cliquet de taille). Les noms
   // sortent inchangés : le dessin en dessous lit exactement les mêmes valeurs qu'avant.
   const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
-    doc, background, turns: orientation.retained, scopeKey: matchId, width: canvasWidthOf(width, placement), freeHeight, onManualMove: onFollowStop,
+    doc, background, turns: orientation.retained, scopeKey: matchId, width: canvasWidthOf(width, frameControl.frame), freeHeight, onManualMove: onFollowStop,
   })
   // LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE : le fond de base (rendu ou plan) devient le relief teinté,
   // ou reste posé, modulé par la coupe. Ni les bornes ni l'orientation n'en dépendent ; la coupe ne masque aucun joueur.
@@ -449,7 +443,7 @@ export function ReplayCanvas({
   })
   // LA PROBABILITÉ DE RÉAPPARITION d'un joueur mort : chargée dès que la carte a des zones (la réponse décide de l'interrupteur), teinte sous les pions et repères au-dessus.
   const respawnForecast = useReplayRespawnForecast({
-    doc, view: canvasView, enabled: settings.showRespawnForecast, draw: settings.respawnForecastDraw, legendCorner, heatLegendShown: heat.grid !== null, playerSlug, matchId, locale, callouts: calloutZones,
+    doc, view: canvasView, enabled: settings.showRespawnForecast, draw: settings.respawnForecastDraw, legendCorner: legendCornerOf(planFeedShown, frameControl.frame), heatLegendShown: heat.grid !== null, playerSlug, matchId, locale, callouts: calloutZones,
     clipMask: usePlanClipMask(planDuFond), // la teinte est rognée au plan, comme les zones nommées
     identity: { colorOfXuid, nameOfXuid }, ink: { scrim, onScrim, labelStroke, neutral: neutralInk, plate: bubbleInk }, shownAuthor: focusShown?.author,
   })
@@ -613,6 +607,8 @@ export function ReplayCanvas({
     planFeedShown,
   })
 
+  const placement = barPlacement(frameControl.frame) // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
+
   return (
     <ReplayCanvasBlock containerRef={containerRef} placement={placement} transport={transport(commands)}>
       {/* QUATRE CALQUES SURVOLABLES SUR UNE SEULE BALISE (poses, emplacements d'arme, drapeaux, armes au sol) :
@@ -657,7 +653,7 @@ export function ReplayCanvas({
       </div>
       {/* LA LÉGENDE S'ANCRE AU BLOC, PLUS À LA TOILE (le conteneur `mx-auto` est centré, souvent plus étroit que
           la colonne) : en bas à gauche, ou en haut quand ce coin porte le fil des éliminations. */}
-      {heat.grid && <ReplayHeatmapLegend locale={locale} mode={heat.grid.mode} corner={legendCorner} />}
+      {heat.grid && <ReplayHeatmapLegend locale={locale} mode={heat.grid.mode} corner={legendCornerOf(planFeedShown, frameControl.frame)} />}
       {blockOverlays?.(commands)}
     </ReplayCanvasBlock>
   )

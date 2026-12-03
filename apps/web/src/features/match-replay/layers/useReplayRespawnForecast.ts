@@ -24,7 +24,7 @@ import { intlLocale } from '@/lib/formatters/intlLocale'
 import { durationFrameMs } from '../../../lib/replay/replayLogic'
 import { useReplaySpawnForecast } from '../../../lib/replay/queries'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
-import { forecastLegendOffsetPx, type LegendCorner } from '../model/legendCorner'
+import { forecastLegendOffsetPx, type LegendCorner } from '../model/planLayout'
 import type { CanvasView } from '../model/replayView'
 import {
   forecastRefusal,

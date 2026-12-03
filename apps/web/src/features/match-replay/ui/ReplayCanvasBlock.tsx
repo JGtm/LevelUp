@@ -16,7 +16,7 @@
  */
 import type { ReactNode, Ref } from 'react'
 
-import { CANVAS_MARGIN_PX } from '../model/canvasMargin'
+import { CANVAS_MARGIN_PX } from '../model/planLayout'
 import type { BarPlacement } from '../model/transportBarLogic'
 
 /**

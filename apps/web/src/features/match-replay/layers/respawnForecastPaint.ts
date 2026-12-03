@@ -13,7 +13,7 @@ import { CANVAS_FONT_FAMILY } from '@/lib/replay/canvasFont'
 
 import type { XY } from '../../../lib/replay/replayLogic'
 import { projectTo, type CanvasView } from '../model/replayView'
-import type { LegendCorner } from '../model/legendCorner'
+import type { LegendCorner } from '../model/planLayout'
 import type { ForecastDraw } from '../model/respawnForecast.logic'
 import type { LabelDraw, PlateInk } from './writingPaint'
 

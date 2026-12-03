@@ -7,7 +7,7 @@ import { render } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 
-import { CANVAS_MARGIN_PX } from '../model/canvasMargin'
+import { CANVAS_MARGIN_PX } from '../model/planLayout'
 import type { BarPlacement } from '../model/transportBarLogic'
 import { ReplayCanvasBlock } from './ReplayCanvasBlock'
 
