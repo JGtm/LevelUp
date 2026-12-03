@@ -122584,3 +122584,21 @@ Chaque signal n'entre au modèle que s'il améliore le résultat sur une vérit�
 **Décision technique principale :** la grande image de présentation de chaque carte (`images/hero.*`, 1516 × 852) est choisie par la brique `halo-api` v1.1.0 (`BuildAssetHeroURL`), obtenue par le serveur, réduite et gardée en cache disque en JPEG (qualité 82 ; vignette de tableau 320 px tirée d'abord de l'image locale de la carte), servie par `/hero` et `/thumb` derrière la porte du catalogue, jamais en démo, seulement pour un titre qui déclare `map.derived_images`. L'en-tête de la fiche du match est refait sur cette image (voile sombre, toutes les informations conservées), avec une barre d'une ligne au défilement et les onglets collés dessous ; composant partagé d'onglets collants étendu aux réglages, séries temporelles, aide, administration et Escouade ; image de carte en fond de cellule dans le tableau de l'Explorateur et ses usages, fondue à droite dans l'historique de l'Escouade. Arrondis : norme de l'app.
 **Résultats observés :** suites complètes Go et web vertes sur la branche réunie avec la release ; intégration DuckDB verte ; revue Fable à deux relecteurs : 0 P0, 0 P1, 6 P2 corrigés, 1 au backlog.
 **Conclusion / prochaine étape :** contrôles à l'écran du user (en-tête, repli, replis d'image et thème clair, onglets des cinq pages, tableaux) ; plan archivé sous `.ai/V8.3/PLAN_ENTETE_MATCH_2026-11-29.md`.
+
+## [2026-12-03] Pilote : installeurs n°14 à n°16, contrôle à l'écran des temps forts et du rejeu 3D
+**Statut** : Complété
+**Décision** : la scène 3D e22f9053 (le parcours de three saute la carte et le calque figés) est montée dans LevelUp. Les contrôles faits sur l'installeur ont mis au jour trois défauts, tous corrigés à la racine :
+- `is_admin` du bootstrap suit la règle de `RequireAdmin` (instance sans comptes : l'unique utilisateur administre) ;
+- les en-têtes de sécurité permettent l'encadrement par la même origine (SAMEORIGIN, frame-ancestors 'self'), car la page de rendu des clips est encadrée ;
+- la section Clips des Tâches nomme le match et lit le moment sur l'horloge du match.
+Le Cinéma relève les calques du bas au-dessus de la barre, et le curseur du temps se recale au remontage.
+**Résultats** :
+- ouverture d'un rejeu 3D (Detachment, même sonde) : blocage cumulé 20,7 s au n°12, 12,3 s au n°13, 8,2 à 9,4 s au n°14 ; plus long blocage 10,2 s, 7,1 s, puis 5,0 à 5,9 s ;
+- essai automatique 3D réussi au n°14 ;
+- clip demandé depuis l'interface au n°16 : prêt en 27 s, MP4 1080p de 8,000 s avec son, HUD de la scène (radar, fil, chrono, munitions), en tête de la Galerie ;
+- le `tsc --noEmit -p .` des comptes rendus précédents ne vérifiait rien (racine à références) : la vérification se fait par `tsc -p tsconfig.app.json --noEmit`, verte sur la branche intégrée ;
+- vitest ciblé : 875 fichiers et 10 157 tests verts.
+**Prochaine étape** :
+- vérifications à l'écran de l'utilisateur, d'après les lignes de l'artefact mises à jour sur le n°16 ;
+- vitest complet, puis `make gate-push` ;
+- fusion dans release/v8.3.0, puis `main` par l'utilisateur.
