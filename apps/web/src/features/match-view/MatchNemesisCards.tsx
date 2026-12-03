@@ -69,7 +69,7 @@ function NemesisCard({ title, accentToken, row, statLine, logoSrc, t }: CardProp
   const accent = tokenCssVar(accentToken)
   return (
     <div
-      className="relative overflow-hidden rounded-lg border border-border/60 bg-card p-5"
+      className="relative overflow-hidden rounded-lg border border-on-scrim/10 bg-card-dark p-5"
       style={{
         boxShadow: `inset 0 0 0 1px ${accent}33`,
       }}
