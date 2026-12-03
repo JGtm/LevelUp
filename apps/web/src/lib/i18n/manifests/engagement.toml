@@ -6,7 +6,7 @@
 # ─── Trace labels (Mock 10 / Mock 11 / Mock 15 v2) ──────────────────────────
 
 [engagement.trace.team]
-fr = "Equipe reelle"
+fr = "Équipe réelle"
 en = "Team (actual)"
 
 [engagement.trace.expected]
@@ -14,7 +14,7 @@ fr = "Joueur attendu"
 en = "Player (expected)"
 
 [engagement.trace.player]
-fr = "Joueur reel"
+fr = "Joueur réel"
 en = "Player (actual)"
 
 [engagement.trace.lobby]
@@ -66,19 +66,19 @@ en = "Provisional calculation ({n_matches} match history)"
 # du joueur a un match d'intensite similaire (bin), ou globale (fallback).
 
 [engagement.expected.bin_calme]
-fr = "attendu : reponse habituelle aux matchs calmes"
+fr = "attendu : réponse habituelle aux matchs calmes"
 en = "expected: usual response in calm matches"
 
 [engagement.expected.bin_standard]
-fr = "attendu : reponse habituelle aux matchs d'intensite standard"
+fr = "attendu : réponse habituelle aux matchs d'intensité standard"
 en = "expected: usual response in standard-intensity matches"
 
 [engagement.expected.bin_chaotique]
-fr = "attendu : reponse habituelle aux matchs chaotiques"
+fr = "attendu : réponse habituelle aux matchs chaotiques"
 en = "expected: usual response in chaotic matches"
 
 [engagement.expected.global]
-fr = "attendu : reponse habituelle (toutes intensites)"
+fr = "attendu : réponse habituelle (toutes intensités)"
 en = "expected: usual response (all intensities)"
 
 # ─── Calibration provisoire (chantier F7 E5, DE-8) ──────────────────────────
@@ -97,7 +97,7 @@ fr = "Afficher joueur :"
 en = "Show player:"
 
 [engagement.chips.aria_label]
-fr = "Selecteur de joueur a afficher"
+fr = "Sélecteur de joueur à afficher"
 en = "Player display selector"
 
 [engagement.chips.show_player]
@@ -115,17 +115,17 @@ fr = "Engagement"
 en = "Engagement"
 
 [engagement.match_view.subtitle]
-fr = "Position dans l'equipe ce match"
+fr = "Position dans l'équipe ce match"
 en = "Position within the team this match"
 
 # ─── Squad page section ─────────────────────────────────────────────────────
 
 [engagement.squad.section_title]
-fr = "Engagement equipe"
+fr = "Engagement équipe"
 en = "Team engagement"
 
 [engagement.squad.subtitle]
-fr = "Partie, escouade attendue, escouade reelle — clic chip pour overlay un joueur"
+fr = "Partie, escouade attendue, escouade réelle — clic chip pour overlay un joueur"
 en = "Lobby, squad expected, squad actual — click chip to overlay a player"
 
 [engagement.squad.trace.lobby]
@@ -137,7 +137,7 @@ fr = "Escouade attendue"
 en = "Squad (expected)"
 
 [engagement.squad.trace.observed]
-fr = "Escouade reelle"
+fr = "Escouade réelle"
 en = "Squad (actual)"
 
 # ─── Timeseries intensity tab (sous-titre / granularite) ────────────────────
@@ -159,7 +159,7 @@ fr = "Groupe par mois"
 en = "Grouped by month"
 
 [engagement.timeseries.subtitle_truncated]
-fr = " — base sur les {recent} matchs les plus recents sur {total}"
+fr = " — basé sur les {recent} matchs les plus récents sur {total}"
 en = " — based on the {recent} most recent matches out of {total}"
 
 [engagement.timeseries.subtitle_count]
@@ -201,7 +201,7 @@ fr = "Part partie"
 en = "Lobby share"
 
 [engagement.coef.team_share_desc]
-fr = "Part historique du joueur dans le travail de ses equipes (1.0 = fait sa part)"
+fr = "Part historique du joueur dans le travail de ses équipes (1.0 = fait sa part)"
 en = "Player's historical share of team contribution (1.0 = doing their part)"
 
 [engagement.coef.lobby_share_desc]
@@ -211,7 +211,7 @@ en = "Player's historical share of total lobby action"
 # ─── Match Intensity ────────────────────────────────────────────────────────
 
 [engagement.match_intensity.label]
-fr = "Intensite du match"
+fr = "Intensité du match"
 en = "Match intensity"
 
 [engagement.match_intensity.unit]
@@ -225,7 +225,7 @@ fr = "Score d'engagement"
 en = "Engagement score"
 
 [engagement.settings.backfill_help]
-fr = "Calcule le score d'engagement par match a partir des highlight events. Necessite que les events soient deja synchronises."
+fr = "Calcule le score d'engagement par match à partir des highlight events. Nécessite que les events soient déjà synchronisés."
 en = "Computes the engagement score per match from highlight events. Requires events to already be synced."
 
 [engagement.settings.force_label]
@@ -243,21 +243,21 @@ fr = "Engagement"
 en = "Engagement"
 
 [engagement.glossary.definition]
-fr = "Mesure le dynamisme dans un match : ecart entre l'engagement observe et l'engagement attendu (vu le style historique et le contexte equipe), normalise en percentile vs le propre historique du joueur. 50 = comme d'habitude. >50 = plus engage. <50 = moins engage."
+fr = "Mesure le dynamisme dans un match : écart entre l'engagement observé et l'engagement attendu (vu le style historique et le contexte équipe), normalisé en percentile vs le propre historique du joueur. 50 = comme d'habitude. >50 = plus engagé. <50 = moins engagé."
 en = "Measures dynamism in a match: gap between observed engagement and expected engagement (based on historical style and team context), normalized as a percentile vs the player's own history. 50 = as usual. >50 = more engaged. <50 = less engaged."
 
 [engagement.glossary.skill_vs_engagement]
-fr = "Distinct du Performance Score : le PerfScore mesure la qualite des actions, l'Engagement mesure leur quantite, leur regularite et l'etat d'esprit. Les deux axes sont independants."
+fr = "Distinct du Performance Score : le PerfScore mesure la qualité des actions, l'Engagement mesure leur quantité, leur régularité et l'état d'esprit. Les deux axes sont indépendants."
 en = "Distinct from the Performance Score: PerfScore measures the quality of actions, Engagement measures their quantity, regularity and state of mind. The two axes are independent."
 
 [engagement.glossary.coef_explanation]
-fr = "L'attendu est ancre sur le lobby : la reponse HABITUELLE dans un match d'intensite similaire (calme / standard / chaotique). La courbe « Joueur attendu » basse vs l'equipe reelle traduit un trait structurel ; l'ecart reel - attendu traduit la forme du jour."
+fr = "L'attendu est ancré sur le lobby : la réponse HABITUELLE dans un match d'intensité similaire (calme / standard / chaotique). La courbe « Joueur attendu » basse vs l'équipe réelle traduit un trait structurel ; l'écart réel - attendu traduit la forme du jour."
 en = "Expected engagement is lobby-anchored: the USUAL response in a match of similar intensity (calm / standard / chaotic). A low « Player (expected) » curve vs the actual team reflects a structural trait; the actual - expected gap reflects the form on the day."
 
 # ─── States empty / errors ──────────────────────────────────────────────────
 
 [engagement.empty.no_score]
-fr = "Aucun engagement calcule pour ce match"
+fr = "Aucun engagement calculé pour ce match"
 en = "No engagement computed for this match"
 
 [engagement.empty.no_curve]
@@ -265,7 +265,7 @@ fr = "Pas assez d'events pour tracer la courbe"
 en = "Not enough events to draw the curve"
 
 [engagement.error.unavailable]
-fr = "La metrique Engagement n'est pas encore disponible (migration en cours)"
+fr = "La métrique Engagement n'est pas encore disponible (migration en cours)"
 en = "The Engagement metric is not yet available (migration pending)"
 
 [engagement.error.match_unavailable]
@@ -273,7 +273,7 @@ fr = "Engagement indisponible pour ce match (trop court ou peu d'action)"
 en = "Engagement unavailable for this match (too short or little action)"
 
 [engagement.error.temporary]
-fr = "Engagement momentanement indisponible, reessayez"
+fr = "Engagement momentanément indisponible, réessayez"
 en = "Engagement temporarily unavailable, please retry"
 
 [engagement.error.pve_not_supported]
