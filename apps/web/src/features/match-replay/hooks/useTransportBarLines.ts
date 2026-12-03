@@ -5,7 +5,7 @@
  *
  * LES MESURES SONT DES DIMENSIONS DE MISE EN PAGE (`offsetWidth`, `clientWidth`, marges calculées) : une
  * transformation CSS de la barre (sa forme fine) n'y change rien, la décision est donc la même pour les deux formes.
- * La frise (`data-replay-bar-timeline`) est le seul élément qui ne compte pas dans les groupes. La mesure est lue
+ * La frise (`data-replay-bar-timeline`) et la rupture entre rangées (`data-replay-bar-break`) ne comptent pas dans les groupes. La mesure est lue
  * avant la peinture, à chaque rendu (une commande qui apparaît ou change de libellé change la largeur requise) et
  * à chaque changement de taille de la barre (`ResizeObserver`, optionnel : jsdom ne le fournit pas).
  */
@@ -15,6 +15,9 @@ import { barLines, type BarLines } from '../model/transportBarLogic'
 
 /** Le marqueur de la frise dans la barre : elle prend la largeur restante, elle n'est pas un groupe. */
 export const TIMELINE_SLOT_ATTR = 'data-replay-bar-timeline'
+
+/** Le marqueur de la rupture entre les deux rangées (sur deux lignes) : un séparateur de mise en page, jamais un groupe. */
+export const BREAK_SLOT_ATTR = 'data-replay-bar-break'
 
 /** La largeur d'un groupe : sa boîte et ses marges, en pixels de mise en page ; 0 s'il n'est pas affiché. */
 function groupWidthOf(el: HTMLElement): number {
@@ -26,7 +29,7 @@ function groupWidthOf(el: HTMLElement): number {
 /** Les largeurs des groupes visibles de la rangée, hors frise. */
 function groupWidthsOf(row: HTMLElement): number[] {
   return Array.from(row.children)
-    .filter((el): el is HTMLElement => el instanceof HTMLElement && !el.hasAttribute(TIMELINE_SLOT_ATTR))
+    .filter((el): el is HTMLElement => el instanceof HTMLElement && !el.hasAttribute(TIMELINE_SLOT_ATTR) && !el.hasAttribute(BREAK_SLOT_ATTR))
     .map(groupWidthOf)
     .filter((w) => w > 0)
 }

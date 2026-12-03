@@ -13,6 +13,7 @@ import { CANVAS_FONT_FAMILY } from '@/lib/replay/canvasFont'
 
 import type { XY } from '../../../lib/replay/replayLogic'
 import { projectTo, type CanvasView } from '../model/replayView'
+import type { LegendCorner } from '../model/planLayout'
 import type { ForecastDraw } from '../model/respawnForecast.logic'
 import type { LabelDraw, PlateInk } from './writingPaint'
 
@@ -58,6 +59,10 @@ export interface ForecastPaint {
   k: number
   /** Ce que le calque dessine : zones et points, zones seules, points seuls. */
   draw: ForecastDraw
+  /** Le coin gauche de la toile où se pose la légende : en haut quand le bas porte le fil ou la barre posés sur le plan. */
+  corner: LegendCorner
+  /** Écart au bord ajouté à la légende dans son coin, en pixels de référence : la place qu'y prend la légende de la chaleur. */
+  cornerOffset: number
   ink: ForecastInk
   wording: ForecastWording
   /** Les zones du document par `volume_index`, nom et forme. */

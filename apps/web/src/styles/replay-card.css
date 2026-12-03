@@ -234,6 +234,8 @@
   border-radius: 0 7px 7px 0;
 }
 .rc-crx { position: absolute; inset: 0; pointer-events: none; }
+/* Les boutons d'action sont au-dessus des croix : un effet ne recouvre jamais un bouton visible. */
+.rc-act button { position: relative; z-index: 1; }
 .rc-crx i {
   position: absolute;
   bottom: 2px;

@@ -241,3 +241,41 @@ describe('le fondu des noms : disparition et retour en douceur, rien au mouvemen
     expect(rec.ops.filter((o) => o.op === 'set globalAlpha').map((o) => o.args[0])).toContain(names[0].alpha)
   })
 })
+
+describe('les étiquettes des flèches de bord', () => {
+  const dedans = (r: { x: number; y: number; w: number; h: number }) =>
+    r.x >= 0 && r.y >= 0 && r.x + r.w <= FRAME.width && r.y + r.h <= FRAME.height
+  const edge = (key: string, x: number, y: number, over: Partial<NameDraw> = {}): NameDraw => ({
+    key, slot: null, x, y, edge: 0, text: `Antagoniste très long ${key}`, color: 'camp', stroke: 'contour', k: 1, ...over,
+  })
+
+  it('une étiquette large ancrée près du bord gauche ou droit est posée entière dans le canevas', () => {
+    const { board, ctx } = setup()
+    board.addEdgeLabel(edge('g', 30, 100))
+    board.addEdgeLabel(edge('d', 575, 200))
+    const layout = solveWritings(ctx, board, FRAME, { bubbles: [], focus: null })
+    expect(layout.names).toHaveLength(2)
+    expect(layout.names.every((n) => dedans(n.rect))).toBe(true)
+  })
+
+  it('deux étiquettes voisines du même bord ne se recouvrent pas', () => {
+    const { board, ctx } = setup()
+    board.addEdgeLabel(edge('a', 30, 100))
+    board.addEdgeLabel(edge('b', 30, 108))
+    const [a, b] = solveWritings(ctx, board, FRAME, { bubbles: [], focus: null }).names.map((n) => n.rect)
+    const commun = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
+    expect(commun).toBeLessThanOrEqual(0)
+  })
+
+  it('les étiquettes déplacées restent des zones interdites : un nom ordinaire ne se pose pas dessus', () => {
+    const { board, ctx } = setup()
+    board.addEdgeLabel(edge('g', 30, 100))
+    board.markPawn({ slot: 1, x: 120, y: 100, edge: 5.1 })
+    board.addName(name('a', 1, 120, 100))
+    const names = solveWritings(ctx, board, FRAME, { bubbles: [], focus: null }).names
+    const [etiquette, ordinaire] = names
+    const x = Math.min(etiquette.rect.x + etiquette.rect.w, ordinaire.rect.x + ordinaire.rect.w) - Math.max(etiquette.rect.x, ordinaire.rect.x)
+    const y = Math.min(etiquette.rect.y + etiquette.rect.h, ordinaire.rect.y + ordinaire.rect.h) - Math.max(etiquette.rect.y, ordinaire.rect.y)
+    expect(x > 0 && y > 0).toBe(false)
+  })
+})

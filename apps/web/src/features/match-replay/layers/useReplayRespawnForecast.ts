@@ -24,6 +24,7 @@ import { intlLocale } from '@/lib/formatters/intlLocale'
 import { durationFrameMs } from '../../../lib/replay/replayLogic'
 import { useReplaySpawnForecast } from '../../../lib/replay/queries'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
+import { forecastLegendOffsetPx, type LegendCorner } from '../model/planLayout'
 import type { CanvasView } from '../model/replayView'
 import {
   forecastRefusal,
@@ -54,6 +55,10 @@ export interface RespawnForecastOptions {
   enabled: boolean
   /** Ce que le calque dessine : zones et points, zones seules, points seuls. */
   draw: ForecastDraw
+  /** Le coin de la légende (cf. `legendCornerOf`). */
+  legendCorner: LegendCorner
+  /** La légende de la carte de chaleur est affichée dans le même coin : la légende de la probabilité s'en écarte. */
+  heatLegendShown: boolean
   /** Le match dont on lit la probabilité ; absents = pas de calque (page sans match). */
   playerSlug?: string
   matchId?: string
@@ -104,7 +109,7 @@ export function forecastWording(locale: ReplayLocale): ForecastWording {
 }
 
 export function useReplayRespawnForecast(o: RespawnForecastOptions): ReplayRespawnForecast {
-  const { doc, view, enabled, draw, playerSlug = '', matchId = '', locale, callouts, identity, ink, shownAuthor, clipMask } = o
+  const { doc, view, enabled, draw, legendCorner, heatLegendShown, playerSlug = '', matchId = '', locale, callouts, identity, ink, shownAuthor, clipMask } = o
   const hasZones = callouts.length > 0
   const query = useReplaySpawnForecast(playerSlug, matchId, hasZones, locale)
   const forecast = useMemo(() => normalizeSpawnForecast(query.data), [query.data])
@@ -129,13 +134,15 @@ export function useReplayRespawnForecast(o: RespawnForecastOptions): ReplayRespa
     const paintInk: ForecastInk = { panel: scrim, onPanel: onScrim, underlay: labelStroke, neutral, plate }
     return {
       draw,
+      corner: legendCorner,
+      cornerOffset: forecastLegendOffsetPx(heatLegendShown),
       ink: paintInk,
       wording,
       zones,
       colorOf: (xuid: string) => colorOfXuid(xuid) ?? neutral,
       nameOf: (xuid: string) => nameOfXuid(xuid) ?? UNKNOWN_NAME,
     } satisfies Omit<ForecastPaint, 'k'>
-  }, [draw, scrim, onScrim, labelStroke, neutral, plate, wording, zones, colorOfXuid, nameOfXuid])
+  }, [draw, legendCorner, heatLegendShown, scrim, onScrim, labelStroke, neutral, plate, wording, zones, colorOfXuid, nameOfXuid])
 
   const ready = forecast !== null && zones.size > 0
   // Les deux peintres lisent les mêmes morts à la même image : une lecture par image, pas deux. La mémoire

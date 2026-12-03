@@ -59,6 +59,8 @@ function options(over: Partial<RespawnForecastOptions> = {}): RespawnForecastOpt
     view: VIEW,
     enabled: true,
     draw: 'zones',
+    legendCorner: 'bas',
+    heatLegendShown: false,
     playerSlug: 'jgtm',
     matchId: 'm1',
     locale: 'fr',

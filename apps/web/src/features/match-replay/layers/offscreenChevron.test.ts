@@ -100,8 +100,9 @@ function peint(at: { x: number; y: number }, text: string, style: Parameters<typ
 
 describe('queueOffscreenLabel — le texte, à l’encre du thème passée par l’appelant', () => {
   it('écrit le texte au double trait (contour puis remplissage), centré sur l’ancre intérieure', () => {
-    const ops = peint({ x: 50, y: 50 }, 'Joueur903 · 42 m', { k: 1, labelStroke: 'encre-sombre' }, 6)
-    const anchor = offscreenLabelAnchor({ x: 50, y: 50 }, 0, 1)
+    // Ancre assez à l'intérieur du canevas (400 x 300) pour que l'étiquette tienne sans être ramenée.
+    const ops = peint({ x: 200, y: 50 }, 'Joueur903 · 42 m', { k: 1, labelStroke: 'encre-sombre' }, 6)
+    const anchor = offscreenLabelAnchor({ x: 200, y: 50 }, 0, 1)
     const stroke = ops.find((o) => o.op === 'strokeText')
     const fill = ops.find((o) => o.op === 'fillText')
     const width = 'Joueur903 · 42 m'.length * 6
@@ -139,7 +140,7 @@ describe('queueOffscreenLabel — les icônes de titre devant le texte', () => {
   const CHAR = 6
   const icone = { image: { tag: 'icone' } as unknown as CanvasImageSource, wPx: 16, hPx: 16 }
   const titre = { icon: icone, innerWPx: 12, count: 3, alpha: 1, scale: 1 }
-  const at = { x: 50, y: 50 }
+  const at = { x: 200, y: 50 }
 
   it('pose l’icône, puis le compte, puis le texte, centrés sur l’ancre intérieure', () => {
     const ops = peint(at, 'Joueur · 42 m', { k: 1, labelStroke: 'encre-sombre', titles: [titre] }, CHAR)

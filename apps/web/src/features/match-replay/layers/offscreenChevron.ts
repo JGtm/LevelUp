@@ -95,8 +95,8 @@ export interface OffscreenLabelStyle {
 /**
  * queueOffscreenLabel dépose sur la planche des écrits (`writingBoard`) l'étiquette `text` de la flèche (déjà composée par
  * l'appelant — « nom · distance », ou tout autre libellé), centrée sur `offscreenLabelAnchor`, avec ses titres devant. Sa
- * place est fixe : elle tient à la flèche, collée à la marge. La planche la dessine comme un nom (contour puis
- * remplissage, mêmes cotes) et la traite en zone interdite pour tous les autres écrits.
+ * place tient à la flèche, collée à la marge ; la planche la ramène entière dans le canevas et l'écarte de ses voisines. Elle
+ * la dessine comme un nom (contour puis remplissage, mêmes cotes) et la traite en zone interdite pour tous les autres écrits.
  */
 export function queueOffscreenLabel(
   ctx: CanvasRenderingContext2D,

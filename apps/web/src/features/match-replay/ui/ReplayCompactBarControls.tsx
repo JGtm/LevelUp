@@ -5,13 +5,14 @@
  * rangée que `ReplayTransportCompact` tient : la rangée les mesure (`useTransportBarLines`), la frise est le seul
  * qui porte `data-replay-bar-timeline`.
  *
- * SUR DEUX LIGNES la frise passe en tête (`order`), seule sur sa ligne, toute la largeur ; les autres commandes
- * gardent leur ordre sur la seconde. Le nœud de la frise est le même dans les deux cas : jamais remonté.
+ * SUR DEUX LIGNES (`order`, l'arbre ne change pas) : la première rangée porte la caméra, le son, la lecture, le temps, la
+ * lecture automatique et la vitesse ; la seconde, après la rupture, la frise (qui prend la largeur restante), le zoom,
+ * la capture, l'export et les cadres. Les nœuds sont les mêmes dans les deux cas : jamais remontés.
  */
 import type { CSSProperties, ReactNode } from 'react'
 
 import { isCaptureBusy } from '../export/captureBusy'
-import { TIMELINE_SLOT_ATTR } from '../hooks/useTransportBarLines'
+import { BREAK_SLOT_ATTR, TIMELINE_SLOT_ATTR } from '../hooks/useTransportBarLines'
 import { REPLAY_TEXT } from '../i18n/i18n'
 import { SKIP_SECONDS } from '../layers/replayCanvasConfig'
 import { COTES_BARRE_COMPACTE as C } from '../model/cotesBarreCompacte'
@@ -38,10 +39,31 @@ function GroupSeparator() {
   )
 }
 
-/** La place de la frise : le reste de la ligne sur une ligne ; sur deux lignes, la première, seule et pleine largeur. */
+/** Les rangs sur deux lignes : première rangée (0), rupture (1), seconde rangée (2). */
+const ROW_ONE = 0
+const ROW_BREAK = 1
+const ROW_TWO = 2
+
+/** La place de la frise : le reste de la ligne sur une ligne ; sur deux lignes, le début de la seconde rangée, qui prend sa largeur restante. */
 function timelineSlotStyle(lines: BarLines): CSSProperties | undefined {
   if (lines === 1) return undefined
-  return { flex: '0 0 100%', order: -1, height: C.deuxLignesFriseHauteurPx, alignItems: 'center' }
+  return {
+    order: ROW_TWO,
+    minWidth: C.friseLargeurMinPx + 2 * C.friseMargePx,
+    height: C.deuxLignesFriseHauteurPx,
+    alignItems: 'center',
+  }
+}
+
+/** La vitesse : dernier élément de la première rangée, alors que son nœud suit la frise (sur une ligne, elle la suit aussi). */
+function speedSlotStyle(lines: BarLines): CSSProperties | undefined {
+  return lines === 1 ? undefined : { order: ROW_ONE }
+}
+
+/** La rupture de rangée : invisible sur une ligne ; sur deux, un élément sans hauteur qui prend toute la largeur et referme la première rangée. */
+function breakStyle(lines: BarLines): CSSProperties {
+  if (lines === 1) return { display: 'none' }
+  return { order: ROW_BREAK, flexBasis: '100%', height: 0, margin: 0 }
 }
 
 export function ReplayCompactBarControls({
@@ -91,7 +113,11 @@ export function ReplayCompactBarControls({
         <ReplayTimelineCompact timeline={timeline} />
       </div>
 
-      <ReplaySpeedMenu speed={speed} onSetSpeed={onSetSpeed} locale={locale} compact />
+      <span {...{ [BREAK_SLOT_ATTR]: '' }} style={breakStyle(lines)} aria-hidden="true" />
+
+      <div data-replay-bar-speed="" style={speedSlotStyle(lines)}>
+        <ReplaySpeedMenu speed={speed} onSetSpeed={onSetSpeed} locale={locale} compact />
+      </div>
       <GroupSeparator />
       <div role="group" aria-label={t.zoomGroup} className="flex shrink-0 items-center" style={{ columnGap: C.ecartPx }}>
         <ReplayRoundButton onClick={zoom.zoomOut} label={t.zoomOut} compact disabled={!zoom.canZoomOut}>
