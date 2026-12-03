@@ -40,20 +40,3 @@ export function resolveScale(selected: RatingScale | null, available: RatingScal
 export function checkpointsForScale(checkpoints: CareerLusrCheckpoint[], scale: RatingScale | null): CareerLusrCheckpoint[] {
   return scale ? checkpoints.filter(cp => scaleOf(cp) === scale) : []
 }
-
-/** Une borne est écrite seulement si elle tombe sur un nombre entier. */
-const isWhole = (v: number): boolean => Math.abs(v - Math.round(v)) < 1e-6
-
-/**
- * Libellés de l'axe vertical du graphe : chaque graduation est arrondie et écrite au format de la langue.
- * Le cadre est calé sur les bornes de sous-rang, qui peuvent tomber entre deux entiers (1166,67) : une borne de
- * cadre non entière n'est pas écrite plutôt qu'arrondie à côté de sa vraie position.
- */
-export function ratingAxisLabel(yMin: number, yMax: number, intlLocale: string) {
-  const format = new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 0 })
-  return {
-    formatter: (value: number): string => format.format(Math.round(value)),
-    showMinLabel: isWhole(yMin),
-    showMaxLabel: isWhole(yMax),
-  }
-}

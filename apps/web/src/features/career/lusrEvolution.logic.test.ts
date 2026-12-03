@@ -8,7 +8,6 @@ import {
   availableScales,
   chartableCheckpoints,
   checkpointsForScale,
-  ratingAxisLabel,
   resolveScale,
 } from './lusrEvolution.logic'
 
@@ -56,20 +55,5 @@ describe('échelle affichée', () => {
     expect(checkpointsForScale(mixed, 'csr').map(c => c.rating_type)).toEqual(['CSR'])
     expect(checkpointsForScale(mixed, 'lusr').map(c => c.rating_type)).toEqual(['LUSR'])
     expect(checkpointsForScale(mixed, null)).toEqual([])
-  })
-})
-
-describe('ratingAxisLabel', () => {
-  it('écrit chaque graduation arrondie, au format de la langue', () => {
-    const en = ratingAxisLabel(1200, 1800, 'en-US')
-    const fr = ratingAxisLabel(1200, 1800, 'fr-FR')
-    expect(en.formatter(1300)).toBe('1,300')
-    expect(fr.formatter(1300).replace(/\s/g, ' ')).toBe('1 300')
-    expect(en.formatter(1166.6666666666667)).toBe('1,167')
-  })
-
-  it('n’écrit pas une borne de cadre qui ne tombe pas sur un nombre rond', () => {
-    expect(ratingAxisLabel(1166.6666666666667, 1833.3333333333333, 'en-US')).toMatchObject({ showMinLabel: false, showMaxLabel: false })
-    expect(ratingAxisLabel(1200, 1800, 'en-US')).toMatchObject({ showMinLabel: true, showMaxLabel: true })
   })
 })

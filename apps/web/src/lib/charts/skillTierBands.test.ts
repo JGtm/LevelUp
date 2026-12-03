@@ -3,7 +3,7 @@
  * bandes de sous-palier (buildSkillTierMarkArea), pour LUSR et CSR.
  */
 import { describe, it, expect } from 'vitest'
-import { frameToData, buildSkillTierMarkArea } from './skillTierBands'
+import { frameToData, buildSkillTierMarkArea, ratingAxisLabel } from './skillTierBands'
 import { LUSR_TIER_GRID, CSR_TIER_GRID } from '@/lib/skillTiers'
 
 describe('frameToData', () => {
@@ -101,5 +101,20 @@ describe('buildSkillTierMarkArea', () => {
     const clipped = entries(ma).find(e => e.yAxis === 1990)
     expect(clipped?.label.show).toBe(false)
     expect(entries(ma).find(e => e.name === 'Onyx')?.label.show).toBe(true)
+  })
+})
+
+describe('ratingAxisLabel', () => {
+  it('écrit chaque graduation arrondie, au format de la langue', () => {
+    const en = ratingAxisLabel(1200, 1800, 'en-US')
+    const fr = ratingAxisLabel(1200, 1800, 'fr-FR')
+    expect(en.formatter(1300)).toBe('1,300')
+    expect(fr.formatter(1300).replace(/\s/g, ' ')).toBe('1 300')
+    expect(en.formatter(1166.6666666666667)).toBe('1,167')
+  })
+
+  it('n’écrit pas une borne de cadre qui ne tombe pas sur un nombre rond', () => {
+    expect(ratingAxisLabel(1166.6666666666667, 1833.3333333333333, 'en-US')).toMatchObject({ showMinLabel: false, showMaxLabel: false })
+    expect(ratingAxisLabel(1200, 1800, 'en-US')).toMatchObject({ showMinLabel: true, showMaxLabel: true })
   })
 })

@@ -19,7 +19,7 @@ import {
   CHART_BG,
 } from '@/components/charts/_utils'
 import { resolveToken } from '@/lib/accessibility'
-import { frameToData, buildSkillTierMarkArea } from '@/lib/charts/skillTierBands'
+import { frameToData, buildSkillTierMarkArea, ratingAxisLabel } from '@/lib/charts/skillTierBands'
 import { gridForRatingTypes } from '@/lib/skillTiers'
 import { careerManifest } from '@/lib/i18n/generated/career'
 import type { ManifestLocale } from '@/lib/i18n/format'
@@ -30,7 +30,6 @@ import {
   availableScales,
   chartableCheckpoints,
   checkpointsForScale,
-  ratingAxisLabel,
   resolveScale,
 } from './lusrEvolution.logic'
 
