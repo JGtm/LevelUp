@@ -122,7 +122,8 @@ export function padScaleFor(weapon: string, labels: PadLabels): PadScale {
  * 2. sinon le libellé bilingue du document, s'il nomme cet identifiant ;
  * 3. une famille d'équipement du manifeste que le décodeur v1.6.0 publie aussi sur les socles (mur, capteur,
  *    translocateur...) n'est pas l'hexadécimal d'une arme : elle se nomme par la cascade des familles de pose
- *    (`equipmentFamilyLabel`), l'identifiant brut en dernier recours ;
+ *    (`equipmentFamilyLabel`), puis par le libellé du document (grappin, répulseur), puis, à défaut du bloc des
+ *    noms d'équipement, par `equipmentUsage.abilityFamily` ; l'identifiant brut en dernier recours ;
  * 4. sinon l'identifiant lui-même — et c'est VOULU pour une arme hors catalogue du titre :
  *    l'hexadécimal est alors la seule chose vraie qu'on puisse écrire.
  *    L'EXEMPLE CITÉ ICI JUSQU'AU 2026-09-13 ÉTAIT FAUX. La famille `0xD7915565` (Mutilator)
@@ -149,7 +150,12 @@ export function padNameFor(
   // des capacités couvre les familles qui ne se posent pas : grappin, répulseur, propulseur).
   const named = equipmentFamilyLabel(weapon, t)
   if (named !== weapon) return named
-  return catalogText(abilityLabelOfFamily(abilityLabels, weapon), locale) ?? weapon
+  const documented = catalogText(abilityLabelOfFamily(abilityLabels, weapon), locale)
+  if (documented) return documented
+  // Un rejeu sans le bloc des noms d'équipement : les deux capacités que aucune table de rendu ne nomme.
+  return Object.prototype.hasOwnProperty.call(t.equipmentUsage.abilityFamily, weapon)
+    ? t.equipmentUsage.abilityFamily[weapon as keyof typeof t.equipmentUsage.abilityFamily]
+    : weapon
 }
 
 /** L'écriture d'une famille d'ARME dans le document : `0x` et huit chiffres hexadécimaux. */
