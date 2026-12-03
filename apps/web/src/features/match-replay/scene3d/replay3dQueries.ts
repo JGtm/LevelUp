@@ -116,6 +116,8 @@ export function useReplay3dDocument(playerSlug: string, matchId: string, enabled
     // Un document de plusieurs Mio : pas de comparaison profonde entre deux lectures, une seule vit en cache.
     structuralSharing: false,
     staleTime: Infinity,
-    gcTime: 60_000,
+    // La page du rejeu l'observe tant qu'elle est montée (bascules 2D / 3D comprises) ; démontée, plus personne ne le
+    // lit, et la scène qui en a tiré sa préparation (des centaines de Mio) est libérée avec elle : il part aussitôt.
+    gcTime: 0,
   })
 }
