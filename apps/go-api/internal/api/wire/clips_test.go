@@ -8,12 +8,14 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	detector "levelup/go-api/internal/analysis/highlights"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/friendstore"
 	"levelup/go-api/internal/port"
@@ -245,5 +247,43 @@ func TestClipMoment_RefuseLeMomentDUnInconnu(t *testing.T) {
 		if !errors.Is(err, c.want) {
 			t.Errorf("moment %s : err = %v, attendu %v", c.moment, err, c.want)
 		}
+	}
+}
+
+// L'instant d'un moment sur l'horloge du match est servi tel que les temps forts le donnent : il manque quand le coup
+// d'envoi n'est pas lu dans le film.
+func TestClipMoment_InstantSurLHorlogeDuMatch(t *testing.T) {
+	reg := clipsRegistry(t)
+	m, err := reg.clipMoment(context.Background(), clipsTestTitle, "JoueurA", clipsTestMatch, clipsTestMoment)
+	if err != nil || m.StartMatchMs != nil {
+		t.Fatalf("coup d'envoi non lu : %+v, %v", m, err)
+	}
+	paths := reg.cfg.PathResolver()
+	file := port.MatchHighlights{
+		SchemaVersion: highlights.FileSchemaVersion, DetectorRevision: detector.Revision, MatchID: clipsTestMatch, FrameIntervalMs: 100, ClockKnown: true,
+		Players: []detector.PlayerMoments{{XUID: "111", Moments: []detector.Moment{{ID: clipsTestMoment, StartFrame: 200, EndFrame: 320, StartMs: 359_000}}}},
+	}
+	raw, _ := json.Marshal(file)
+	if _, _, err := replayartifact.Write(context.Background(), paths.HighlightsPath(clipsTestTitle, clipsTestMatch), raw); err != nil {
+		t.Fatal(err)
+	}
+	m, err = reg.clipMoment(context.Background(), clipsTestTitle, "JoueurA", clipsTestMatch, clipsTestMoment)
+	if err != nil || m.StartMatchMs == nil || *m.StartMatchMs != 359_000 {
+		t.Errorf("coup d'envoi lu : %+v, %v", m, err)
+	}
+}
+
+// Le match d'un clip se nomme comme celui de la file du rejeu 3D : les libellés par langue et la date de fin du registre ;
+// un match absent du registre est refusé, jamais nommé par un identifiant.
+func TestClipMatchOf(t *testing.T) {
+	end := time.Date(2026, 12, 2, 20, 30, 0, 0, time.UTC)
+	got, err := clipMatchOf(port.Replay3DMatchInfo{
+		Known: true, MapLabels: i18n.Text{"fr": "Détachement"}, ModeLabels: i18n.Text{"fr": "Assassin en équipe"}, EndedAt: end,
+	})
+	if err != nil || got.MapNames.Pick("fr") != "Détachement" || got.ModeNames.Pick("fr") != "Assassin en équipe" || !got.PlayedAt.Equal(end) {
+		t.Errorf("match connu = %+v, %v", got, err)
+	}
+	if _, err := clipMatchOf(port.Replay3DMatchInfo{}); err == nil {
+		t.Errorf("un match absent du registre doit être refusé")
 	}
 }

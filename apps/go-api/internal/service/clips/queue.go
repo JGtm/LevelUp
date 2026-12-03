@@ -46,6 +46,9 @@ type job struct {
 	// encore dit si son média y est déjà (voir [Service.verifyResumed]). Tant qu'il est posé, le clip ne se rend pas.
 	// Jamais persisté.
 	verify bool
+	// labelsTried et momentTried : la carte du match, et l'instant du moment sur l'horloge du match, ont déjà été cherchés
+	// dans ce processus (voir [Service.fillMissingInfo]). Jamais persistés.
+	labelsTried, momentTried bool
 }
 
 // Service est la file des clips ; il implémente [port.ClipQueue]. Un seul rendu à la fois, jamais deux en parallèle.
@@ -334,7 +337,7 @@ func (s *Service) resolveJob(ctx context.Context, call port.ClipRequestCall, it 
 	}
 	return domain.ClipJob{
 		ID: id, TitleSlug: call.TitleSlug, MatchID: it.MatchID, PlayerSlug: call.PlayerSlug, MomentID: it.MomentID,
-		XUID: m.XUID, StartReplayMs: m.StartReplayMs, EndReplayMs: m.EndReplayMs, ActsMs: m.ActsMs,
+		XUID: m.XUID, StartReplayMs: m.StartReplayMs, EndReplayMs: m.EndReplayMs, ActsMs: m.ActsMs, StartMatchMs: m.StartMatchMs,
 		FPS: s.deps.fps(), State: domain.ClipStateQueued, RequestedAt: s.deps.now(),
 	}, "", nil
 }
@@ -349,7 +352,7 @@ func (s *Service) enqueue(ctx context.Context, cj domain.ClipJob, res domain.Cli
 		return res
 	}
 	s.removeDoneLocked(cj.ID)
-	j := &job{ClipJob: cj}
+	j := &job{ClipJob: cj, momentTried: true} // le moment vient d'être lu : son instant du match est celui de cj
 	s.jobs = append(s.jobs, j)
 	s.persistLocked(ctx)
 	observability.IncCounter(MetricQueued)

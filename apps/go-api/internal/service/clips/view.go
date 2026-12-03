@@ -25,6 +25,7 @@ func (s *Service) State(ctx context.Context) (domain.ClipQueueState, error) {
 	if reason == "" && freeKnown && free < domain.ClipMinFreeBytes {
 		reason = domain.ClipWaitLowDisk
 	}
+	s.fillMissingInfo(ctx)
 	usage := s.usage(ctx)
 	loc := i18n.FromContext(ctx)
 
@@ -80,6 +81,8 @@ func (s *Service) viewLocked(ctx context.Context, j *job, blockReason string) do
 		ID: j.ID, TitleSlug: j.TitleSlug, MatchID: j.MatchID, PlayerSlug: j.PlayerSlug, MomentID: j.MomentID, XUID: j.XUID,
 		StartReplayMs: j.StartReplayMs, EndReplayMs: j.EndReplayMs, FPS: j.FPS, State: j.State, Progress: j.progress,
 		RequestedAt: j.RequestedAt, FinishedAt: j.FinishedAt, SizeBytes: j.SizeBytes,
+		MapName: j.MapNames.PickOptional(loc), ModeName: j.ModeNames.PickOptional(loc),
+		StartMatchMs: copyOf(j.StartMatchMs), PlayedAt: copyOf(j.PlayedAt),
 	}
 	switch j.State {
 	case domain.ClipStateQueued:
@@ -92,6 +95,15 @@ func (s *Service) viewLocked(ctx context.Context, j *job, blockReason string) do
 		v.Message = failMessage(loc, j.Reason)
 	}
 	return v
+}
+
+// copyOf rend une copie de la valeur pointée (nil reste nil) : la vue servie ne partage rien avec la file.
+func copyOf[T any](p *T) *T {
+	if p == nil {
+		return nil
+	}
+	v := *p
+	return &v
 }
 
 // positionLocked : le rang d'un clip qui attend (1 = le suivant) ; 0 s'il n'attend pas.

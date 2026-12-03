@@ -16,6 +16,9 @@ type MomentSpan struct {
 	// document, comme les moments servis) ; ActsMs : l'instant de chacun de ses actes sur le même axe.
 	StartMs, EndMs int64
 	ActsMs         []int64
+	// StartMatchMs : le début du moment au chrono du match, comme le moment servi ; absent quand le coup d'envoi n'est
+	// pas lu dans le film.
+	StartMatchMs *int64
 }
 
 // FindMoment cherche le moment d'identité momentID dans le fichier. ok faux : le moment n'est pas dans le fichier
@@ -31,7 +34,10 @@ func FindMoment(file port.MatchHighlights, momentID string) (MomentSpan, bool) {
 			for i, a := range m.Acts {
 				acts[i] = int64(a.Frame) * step
 			}
-			return MomentSpan{XUID: p.XUID, StartMs: int64(m.StartFrame) * step, EndMs: int64(m.EndFrame) * step, ActsMs: acts}, true
+			return MomentSpan{
+				XUID: p.XUID, StartMs: int64(m.StartFrame) * step, EndMs: int64(m.EndFrame) * step, ActsMs: acts,
+				StartMatchMs: matchClockOf(file, m),
+			}, true
 		}
 	}
 	return MomentSpan{}, false

@@ -9,6 +9,8 @@ package domain
 import (
 	"errors"
 	"time"
+
+	"levelup/go-api/internal/i18n"
 )
 
 // États d'un clip dans la file. `paused` n'est jamais écrit dans le fichier de la file : c'est un clip `queued` que
@@ -95,6 +97,14 @@ type ClipJob struct {
 	StartReplayMs int64   `json:"start_replay_ms"`
 	EndReplayMs   int64   `json:"end_replay_ms"`
 	ActsMs        []int64 `json:"acts_ms,omitempty"`
+	// StartMatchMs : le début du moment au chrono du match (le coup d'envoi se lit 0), le même instant que les
+	// tableaux des temps forts ; absent quand le coup d'envoi du film n'est pas lu.
+	StartMatchMs *int64 `json:"start_match_ms,omitempty"`
+	// MapNames, ModeNames et PlayedAt : la carte et le mode du match (un libellé par langue, choisi à la lecture) et sa date
+	// de fin, tels que le registre les dit ; vides ou absents tant que le registre ne les a pas donnés.
+	MapNames  i18n.Text  `json:"map_names,omitempty"`
+	ModeNames i18n.Text  `json:"mode_names,omitempty"`
+	PlayedAt  *time.Time `json:"played_at,omitempty"`
 	// FPS : la cadence du rendu.
 	FPS int `json:"fps"`
 	// State : queued, running, ready, failed ou cancelled (jamais paused : voir plus haut).
@@ -121,8 +131,15 @@ type ClipJobView struct {
 	XUID          string `json:"xuid" doc:"Joueur dont le clip montre la vue."`
 	StartReplayMs int64  `json:"start_replay_ms"`
 	EndReplayMs   int64  `json:"end_replay_ms"`
-	FPS           int    `json:"fps"`
-	State         string `json:"state" enum:"queued,paused,running,ready,failed,cancelled" doc:"État du clip. paused : en file, retenu par une cause que message dit."`
+	// StartMatchMs : l'instant du moment sur l'horloge du match, comme les tableaux des temps forts ; absent quand le
+	// coup d'envoi du film n'est pas lu (l'axe du film n'est pas l'horloge du match).
+	StartMatchMs *int64 `json:"start_match_ms,omitempty" doc:"Début du moment au chrono du match, en millisecondes (le coup d'envoi se lit 0) ; absent quand le coup d'envoi n'est pas lu."`
+	MapName      string `json:"map_name" doc:"Carte du match dans la langue de la requête ; vide tant que le registre ne l'a pas donnée."`
+	ModeName     string `json:"mode_name" doc:"Mode du match dans la langue de la requête, sans le suffixe de carte ; vide tant que le registre ne l'a pas donné."`
+	// PlayedAt : la fin du match.
+	PlayedAt *time.Time `json:"played_at,omitempty" doc:"Fin du match, quand le registre la donne."`
+	FPS      int        `json:"fps"`
+	State    string     `json:"state" enum:"queued,paused,running,ready,failed,cancelled" doc:"État du clip. paused : en file, retenu par une cause que message dit."`
 	// Position : rang dans la file (1 = le suivant) ; 0 hors file.
 	Position    int        `json:"position" doc:"Rang dans la file (1 = le suivant) ; 0 hors de la file."`
 	Progress    float64    `json:"progress" doc:"Avancement du rendu, de 0 à 1 (clip en cours seulement)."`

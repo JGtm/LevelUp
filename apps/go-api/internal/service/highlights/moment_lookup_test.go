@@ -40,3 +40,21 @@ func TestFindMoment(t *testing.T) {
 		t.Errorf("acts = %v, attendu une liste vide", s.ActsMs)
 	}
 }
+
+// L'instant d'un moment sur l'horloge du match est celui que le service des temps forts sert : lu quand le coup d'envoi est
+// connu, absent sinon (l'axe du rejeu n'est pas l'horloge du match).
+func TestFindMoment_InstantSurLHorlogeDuMatch(t *testing.T) {
+	file := port.MatchHighlights{
+		FrameIntervalMs: 100, ClockKnown: true,
+		Players: []detector.PlayerMoments{{XUID: "222", Moments: []detector.Moment{{ID: "bb02", StartFrame: 300, EndFrame: 420, StartMs: 359_000}}}},
+	}
+	span, ok := FindMoment(file, "bb02")
+	served := momentOf("fr", file, "222", "", file.Players[0].Moments[0])
+	if !ok || span.StartMatchMs == nil || served.StartMatchMs == nil || *span.StartMatchMs != *served.StartMatchMs || *span.StartMatchMs != 359_000 {
+		t.Errorf("instant du match = %v, servi = %v", span.StartMatchMs, served.StartMatchMs)
+	}
+	file.ClockKnown = false
+	if s, _ := FindMoment(file, "bb02"); s.StartMatchMs != nil {
+		t.Errorf("sans coup d'envoi lu, l'instant du match est absent, pas %d", *s.StartMatchMs)
+	}
+}

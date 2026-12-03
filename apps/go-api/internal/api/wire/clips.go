@@ -51,6 +51,7 @@ func (r *ServiceRegistry) clipsDeps(syncRunning func() bool) clips.Deps {
 		Media:             clipMedia{reg: r},
 		Participated:      r.MatchParticipation,
 		ResolveMoment:     r.clipMoment,
+		MatchInfo:         r.clipMatchInfo,
 		High:              r.clipHighState,
 		HeavyAllowed:      gameproc.Default().HeavyWorkAllowed,
 		SyncRunning:       syncRunning,
@@ -92,8 +93,32 @@ func (r *ServiceRegistry) clipMoment(ctx context.Context, titleSlug, playerSlug,
 		slog.InfoContext(ctx, "clips: moment d'un joueur hors amis refusé", "match_id", matchID, "moment_id", momentID, "player", playerSlug)
 		return clips.Moment{}, domain.ErrClipMomentNotFound
 	}
-	return clips.Moment{XUID: span.XUID, StartReplayMs: span.StartMs, EndReplayMs: span.EndMs, ActsMs: span.ActsMs}, nil
+	return clips.Moment{
+		XUID: span.XUID, StartReplayMs: span.StartMs, EndReplayMs: span.EndMs, ActsMs: span.ActsMs, StartMatchMs: span.StartMatchMs,
+	}, nil
 }
+
+// clipMatchInfo nomme le match d'un clip comme la file du rejeu 3D nomme le sien : la même lecture du registre
+// ([ServiceRegistry.replay3DMatchInfo]). Un match que le registre ne connaît pas est une erreur : le clip s'affiche sans carte.
+func (r *ServiceRegistry) clipMatchInfo(ctx context.Context, titleSlug, matchID string) (clips.MatchInfo, error) {
+	info, err := r.replay3DMatchInfo(ctx, titleSlug, matchID)
+	if err != nil {
+		return clips.MatchInfo{}, err
+	}
+	return clipMatchOf(info)
+}
+
+// clipMatchOf retient d'un match lu au registre ce que la page des tâches montre d'un clip. Un match absent du registre
+// n'a rien à montrer : erreur, pour que la lecture le journalise.
+func clipMatchOf(info port.Replay3DMatchInfo) (clips.MatchInfo, error) {
+	if !info.Known {
+		return clips.MatchInfo{}, errMatchUnknown
+	}
+	return clips.MatchInfo{MapNames: info.MapLabels, ModeNames: info.ModeLabels, PlayedAt: info.EndedAt}, nil
+}
+
+// errMatchUnknown : le registre ne connaît pas le match (absent, ou préfixe ambigu).
+var errMatchUnknown = errors.New("match absent du registre")
 
 // clipHighState dit si la scène 3D du match d'un clip est prête en haute définition (D-11) et la demande à la façade
 // quand elle manque. Une scène fermée, un match inconnu, un échec ou un refus faute de place valent « ne se prépare

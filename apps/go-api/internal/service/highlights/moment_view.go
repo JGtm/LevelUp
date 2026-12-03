@@ -51,12 +51,19 @@ func momentOf(loc i18n.Locale, file port.MatchHighlights, xuid, gamertag string,
 		StartReplayMs: int64(m.StartFrame) * step,
 		EndReplayMs:   int64(m.EndFrame) * step,
 	}
-	if file.ClockKnown {
-		start := m.StartMs
-		out.StartMatchMs = &start
-	}
+	out.StartMatchMs = matchClockOf(file, m)
 	out.Instant = instantOf(m.Instant)
 	return out
+}
+
+// matchClockOf rend le début du moment au chrono du match, ou nil quand le coup d'envoi n'est pas lu dans le film. Le
+// moment servi et le moment retrouvé pour un clip le tiennent d'ici : une seule lecture de cet instant.
+func matchClockOf(file port.MatchHighlights, m detector.Moment) *int64 {
+	if !file.ClockKnown {
+		return nil
+	}
+	start := m.StartMs
+	return &start
 }
 
 // instantOf convertit l'état du moment du fichier en état servi. Le FDA se déduit des trois compteurs par le calcul

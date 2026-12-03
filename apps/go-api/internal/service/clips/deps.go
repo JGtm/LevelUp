@@ -24,6 +24,8 @@ type Moment struct {
 	// StartReplayMs et EndReplayMs : les bornes du moment sur l'axe du rejeu ; ActsMs : les instants de ses actes.
 	StartReplayMs, EndReplayMs int64
 	ActsMs                     []int64
+	// StartMatchMs : le début du moment au chrono du match ; nil quand le coup d'envoi n'est pas lu dans le film.
+	StartMatchMs *int64
 }
 
 // HighState : l'état de la scène 3D d'un match en haute définition, pour un clip.
@@ -50,6 +52,9 @@ type Deps struct {
 	// ResolveMoment rend le moment d'un match depuis les temps forts du match ; il enveloppe
 	// [domain.ErrClipMomentNotFound] quand le moment n'y est pas. Obligatoire pour demander un clip.
 	ResolveMoment func(ctx context.Context, titleSlug, playerSlug, matchID, momentID string) (Moment, error)
+	// MatchInfo rend la carte, le mode et la date du match d'un clip, comme la file du rejeu 3D les nomme. Une erreur ou un
+	// match inconnu laissent le clip sans carte. nil : les clips ne portent ni carte, ni mode, ni date.
+	MatchInfo func(ctx context.Context, titleSlug, matchID string) (MatchInfo, error)
 	// High prépare au besoin et dit l'état de la scène haute définition du match d'un clip ; il demande lui-même la
 	// préparation à la façade quand elle manque. nil : la scène est supposée prête.
 	High func(ctx context.Context, job domain.ClipJob) (HighState, error)
