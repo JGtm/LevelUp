@@ -3,9 +3,11 @@
  * d'anomalies, état vide, et l'interrupteur « Instance fermée ».
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import type { AdminIdentitiesResponse } from '@/lib/api/types'
+import { useAppShellStore } from '@/stores/appShellStore'
+import { accountsCapabilities, testCapabilities } from '@/test/capabilities'
 import { IdentitiesSection } from './IdentitiesSection'
 
 const dataRef: { current: AdminIdentitiesResponse | undefined } = { current: undefined }
@@ -73,7 +75,12 @@ function rowTexts(): string[] {
   return Array.from(tbody?.querySelectorAll('tr') ?? []).map((tr) => tr.textContent ?? '')
 }
 
+function setAccounts(mode: 'none' | 'password') {
+  act(() => useAppShellStore.setState({ locale: 'fr', capabilities: testCapabilities(accountsCapabilities(mode)) }))
+}
+
 beforeEach(() => {
+  setAccounts('password')
   lockRef.locked = false
   lockRef.isPending = false
   lockRef.isError = false
@@ -169,5 +176,64 @@ describe('IdentitiesSection — interrupteur « Instance fermée »', () => {
     expect(screen.getByText(/forcé par l'environnement du serveur/)).toBeTruthy()
     expect(screen.queryByText("Le verrou n'a pas pu être modifié.")).toBeNull()
     lockRef.errorCode = null
+  })
+})
+
+describe('IdentitiesSection — instance sans comptes (bureau)', () => {
+  beforeEach(() => setAccounts('none'))
+
+  it('masque la colonne Compte, l interrupteur « Instance fermée » et son texte', () => {
+    dataRef.current = makeData()
+    render(<IdentitiesSection />)
+    expect(screen.queryByText('Compte')).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByText('Instance fermée')).toBeNull()
+    expect(screen.queryByText(/Un compte Xbox inconnu/)).toBeNull()
+  })
+
+  it('ne présente plus « Profil sans compte » : état normal sans comptes, pas une anomalie', () => {
+    dataRef.current = makeData()
+    render(<IdentitiesSection />)
+    expect(screen.queryByText('Profil sans compte')).toBeNull()
+    // Le reste de la ligne reste affiché.
+    expect(rowTexts().some((r) => r.includes('Spartan') && r.includes('halo_infinite'))).toBe(true)
+  })
+
+  it('le compteur « pour information » ne compte plus cet état normal', () => {
+    dataRef.current = makeData()
+    render(<IdentitiesSection />)
+    const infos = screen.getByText('pour information')
+    expect(infos?.querySelector('strong')?.textContent).toBe('0')
+  })
+
+  it('garde les autres anomalies (profil sans identifiants)', () => {
+    const data = makeData()
+    data.identities = [
+      {
+        xuid: '111',
+        gamertag: 'Spartan',
+        profiles: [],
+        watched: [],
+        anomalies: [
+          { code: 'profile_without_account', severity: 'info' },
+          { code: 'profile_without_token', severity: 'info' },
+        ],
+      },
+    ]
+    dataRef.current = data
+    render(<IdentitiesSection />)
+    expect(screen.queryByText('Profil sans compte')).toBeNull()
+    expect(screen.getByText('Profil sans identifiants')).toBeTruthy()
+  })
+})
+
+describe('IdentitiesSection — instance avec comptes', () => {
+  it('montre la colonne Compte, l interrupteur et « Profil sans compte »', () => {
+    dataRef.current = makeData()
+    render(<IdentitiesSection />)
+    expect(screen.getByText('Compte')).toBeTruthy()
+    expect(screen.getByRole('checkbox')).toBeTruthy()
+    expect(screen.getByText('Instance fermée')).toBeTruthy()
+    expect(screen.getByText('Profil sans compte')).toBeTruthy()
   })
 })

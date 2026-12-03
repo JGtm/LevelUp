@@ -8,7 +8,7 @@
  */
 import type { SemanticToken } from '@/lib/accessibility/semantic-tokens'
 import type { AdminManifestKey } from '@/lib/i18n/generated/admin'
-import type { IdentityProfileRef, IdentityRecord, IdentityTokenRef } from '@/lib/api/types'
+import type { IdentityAnomaly, IdentityProfileRef, IdentityRecord, IdentityTokenRef } from '@/lib/api/types'
 
 /** Sévérité d'anomalie → token sémantique (jamais une couleur en dur). */
 export function anomalySeverityToken(severity: string): SemanticToken {
@@ -32,6 +32,33 @@ const ANOMALY_LABEL_KEY: Record<string, AdminManifestKey> = {
 
 export function anomalyLabelKey(code: string): AdminManifestKey | null {
   return ANOMALY_LABEL_KEY[code] ?? null
+}
+
+/**
+ * Anomalie propre aux instances à comptes : sans comptes (application de bureau),
+ * « profil sans compte » est l'état normal de tous les profils, pas un écart.
+ */
+const ACCOUNT_ONLY_ANOMALY = 'profile_without_account'
+
+/**
+ * Anomalies à montrer selon ce que l'instance offre (capacité `can_use_accounts`).
+ * Le serveur les rend toutes et ne connaît pas l'écran : c'est ici qu'on écarte ce qui
+ * n'a pas de sens sans comptes. L'API reste inchangée (même lecteur, même contrat).
+ */
+export function visibleAnomalies(
+  anomalies: IdentityAnomaly[] | null | undefined,
+  canUseAccounts: boolean,
+): IdentityAnomaly[] {
+  const list = anomalies ?? []
+  return canUseAccounts ? list : list.filter((a) => a.code !== ACCOUNT_ONLY_ANOMALY)
+}
+
+/** Nombre d'anomalies `info` de ces identités (compteur « pour information »). */
+export function infoCount(identities: IdentityRecord[]): number {
+  return identities.reduce(
+    (n, rec) => n + (rec.anomalies ?? []).filter((a) => a.severity === 'info').length,
+    0,
+  )
 }
 
 /**

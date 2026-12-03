@@ -38,12 +38,15 @@ import {
   identityRowKey,
   profileStateKeys,
   tokenState,
+  infoCount,
   tokenStateToken,
   TOKEN_STATE_KEY,
+  visibleAnomalies,
   warningCount,
 } from '../management/identitiesDisplay'
 import { LOCK_FORCED_CODE, useInstanceLock } from '../management/useInstanceLock'
 import { useAdminT, type TAdmin } from '../useAdminText'
+import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 
 const EMPTY = '—'
 
@@ -166,10 +169,35 @@ function InstanceLockToggle({ tA }: { tA: TAdmin }) {
   )
 }
 
-function CountsLine({ counts, tA }: { counts?: Record<string, number>; tA: TAdmin }) {
+/** Colonne « Compte » : n'existe que sur une instance à comptes. */
+function accountColumn(tA: TAdmin) {
+  return columnHelper.accessor((rec) => rec.account?.username ?? '', {
+    id: 'account',
+    header: () => tA('admin.identities.col_account'),
+    cell: (info) => {
+      const account = info.row.original.account
+      if (!account) return <span className="text-muted-foreground">{EMPTY}</span>
+      return (
+        <span className="text-foreground">
+          {account.username}
+          <span className="ml-1 text-xs text-muted-foreground">{account.role}</span>
+        </span>
+      )
+    },
+  })
+}
+
+function CountsLine({
+  counts,
+  infos,
+  tA,
+}: {
+  counts?: Record<string, number>
+  infos: number
+  tA: TAdmin
+}) {
   const total = counts?.identities ?? 0
   const warnings = counts?.warnings ?? 0
-  const infos = counts?.infos ?? 0
   return (
     <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
       <span>
@@ -188,11 +216,22 @@ function CountsLine({ counts, tA }: { counts?: Record<string, number>; tA: TAdmi
 export function IdentitiesSection() {
   const { data, isLoading, isError, refetch, isFetching } = useAdminIdentities()
   const tA = useAdminT()
+  // Sans comptes (bureau) : ni colonne Compte, ni verrou d'instance, ni « profil sans compte ».
+  const canUseAccounts = useDeploymentCapability('can_use_accounts')
   // Ordre par défaut : les identités à regarder en premier. Le serveur rend déjà
   // cet ordre ; le rejouer ici garde le tri cohérent après un clic d'en-tête.
   const [sorting, setSorting] = useState<SortingState>([{ id: 'anomalies', desc: true }])
 
-  const identities = useMemo(() => data?.identities ?? [], [data?.identities])
+  const identities = useMemo(
+    () =>
+      (data?.identities ?? []).map((rec) => ({
+        ...rec,
+        anomalies: visibleAnomalies(rec.anomalies, canUseAccounts),
+      })),
+    [data?.identities, canUseAccounts],
+  )
+  // Le serveur compte tout ; l'écran ne compte que ce qu'il montre.
+  const infos = useMemo(() => infoCount(identities), [identities])
 
   const columns = useMemo(
     () => [
@@ -208,20 +247,7 @@ export function IdentitiesSection() {
         header: () => tA('admin.identities.col_xuid'),
         cell: (info) => <XuidCell xuid={info.row.original.xuid} tA={tA} />,
       }),
-      columnHelper.accessor((rec) => rec.account?.username ?? '', {
-        id: 'account',
-        header: () => tA('admin.identities.col_account'),
-        cell: (info) => {
-          const account = info.row.original.account
-          if (!account) return <span className="text-muted-foreground">{EMPTY}</span>
-          return (
-            <span className="text-foreground">
-              {account.username}
-              <span className="ml-1 text-xs text-muted-foreground">{account.role}</span>
-            </span>
-          )
-        },
-      }),
+      ...(canUseAccounts ? [accountColumn(tA)] : []),
       columnHelper.display({
         id: 'profiles',
         header: () => tA('admin.identities.col_profiles'),
@@ -248,7 +274,7 @@ export function IdentitiesSection() {
         cell: (info) => <AnomalyBadges anomalies={info.row.original.anomalies} tA={tA} />,
       }),
     ],
-    [tA],
+    [tA, canUseAccounts],
   )
 
   const table = useReactTable({
@@ -271,7 +297,7 @@ export function IdentitiesSection() {
         </Button>
       </div>
 
-      <InstanceLockToggle tA={tA} />
+      {canUseAccounts && <InstanceLockToggle tA={tA} />}
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">{tA('admin.identities.loading')}</p>
@@ -281,7 +307,7 @@ export function IdentitiesSection() {
         <EmptyStateNotice title={tA('admin.identities.empty')} description="" />
       ) : (
         <>
-          <CountsLine counts={data?.counts} tA={tA} />
+          <CountsLine counts={data?.counts} infos={infos} tA={tA} />
           <div className="overflow-x-auto rounded-md border">
             <table className="w-full text-sm">
               <thead>

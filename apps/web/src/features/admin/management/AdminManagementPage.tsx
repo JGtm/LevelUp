@@ -6,6 +6,7 @@
  * titre) vit dans la section Titres (DC-9).
  */
 import { useAppShellStore } from '@/stores/appShellStore'
+import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 import { useAdminT } from '../useAdminText'
 import { IdentitiesSection } from '../sections/IdentitiesSection'
 import { UsersSection } from '../sections/UsersSection'
@@ -15,6 +16,10 @@ import { AdminTitlesPage } from '../titles/AdminTitlesPage'
 export function AdminManagementPage() {
   const currentUsername = useAppShellStore((s) => s.currentUsername)
   const tA = useAdminT()
+  // Ce que l'instance offre (ADR 0044) : sans comptes (bureau), ni liste d'utilisateurs ni
+  // invitations ; jamais un test sur le nom du profil.
+  const canUseAccounts = useDeploymentCapability('can_use_accounts')
+  const canUseInvitations = useDeploymentCapability('can_use_invitations')
   return (
     <div className="space-y-10">
       {/* Identités AVANT les comptes : c'est la vue d'ensemble (les quatre
@@ -27,19 +32,23 @@ export function AdminManagementPage() {
         <IdentitiesSection />
       </section>
 
-      <section className="space-y-4">
-        <h2 className="border-b pb-2 text-base font-semibold text-foreground">
-          {tA('admin.management.section_users')}
-        </h2>
-        <UsersSection currentUsername={currentUsername} />
-      </section>
+      {canUseAccounts && (
+        <section className="space-y-4">
+          <h2 className="border-b pb-2 text-base font-semibold text-foreground">
+            {tA('admin.management.section_users')}
+          </h2>
+          <UsersSection currentUsername={currentUsername} />
+        </section>
+      )}
 
-      <section className="space-y-4">
-        <h2 className="border-b pb-2 text-base font-semibold text-foreground">
-          {tA('admin.management.section_invites')}
-        </h2>
-        <InvitesSection />
-      </section>
+      {canUseInvitations && (
+        <section className="space-y-4">
+          <h2 className="border-b pb-2 text-base font-semibold text-foreground">
+            {tA('admin.management.section_invites')}
+          </h2>
+          <InvitesSection />
+        </section>
+      )}
 
       <section className="space-y-4">
         <h2 className="border-b pb-2 text-base font-semibold text-foreground">
