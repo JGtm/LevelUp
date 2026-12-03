@@ -50,6 +50,17 @@ describe('botKillsForFeed : les éliminations d’un bot, écrites comme celles 
     expect(k.teamID).toBe(1)
   })
 
+  it('en mêlée générale (équipe -1 du film), la ligne de frag n’a aucun camp : jamais un camp fictif', () => {
+    const melee = roster.map((p) => (p.xuid === BOT ? { ...p, team: -1 } : p))
+    const [k] = botKillsForFeed(doc([{ t: 10, xuid: BOT, victim: ME }]), melee)
+    expect(k.teamID).toBeNull()
+  })
+
+  it('un bot dont le film tait l’équipe n’a pas de camp non plus', () => {
+    const sansEquipe = roster.map((p) => (p.xuid === BOT ? { ...p, team: undefined } : p))
+    expect(botKillsForFeed(doc([{ t: 10, xuid: BOT, victim: ME }]), sansEquipe)[0].teamID).toBeNull()
+  })
+
   it('ignore une élimination de bot sans victime : aucune victime n’est devinée', () => {
     expect(botKillsForFeed(doc([{ t: 10, xuid: BOT }]), roster)).toEqual([])
   })
