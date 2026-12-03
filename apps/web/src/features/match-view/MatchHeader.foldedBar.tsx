@@ -16,6 +16,7 @@ import { matchViewManifest } from '@/lib/i18n/generated/match_view'
 import { useOutcomeLabel } from '@/lib/i18n/fieldMappings'
 import { OVERTIME_COLOR_TOKEN, overtimeLabel, overtimeTooltip } from '@/lib/narrative/overtime'
 import type { MatchViewHeader as MatchViewHeaderData, MatchViewRank } from '@/lib/api/types'
+import { FOLDED_BAR_RANK_CLASS, FOLDED_BAR_SEPARATOR_CLASS, FOLDED_BAR_TITLE_CLASS } from './foldedBarReveal'
 import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
 import { MatchHeaderActions } from './MatchHeader.actions'
 import { DominanceBadgeInline, RankedIcon } from './MatchHeader.badges'
@@ -40,7 +41,7 @@ interface MatchFoldedBarProps {
 }
 
 function Separator() {
-  return <span aria-hidden="true" className="h-8 w-px shrink-0 bg-on-scrim/15" />
+  return <span aria-hidden="true" className={`${FOLDED_BAR_SEPARATOR_CLASS} h-8 w-px shrink-0 bg-on-scrim/15`} />
 }
 
 /** Précédent, compteur, suivant : les boutons de `useMatchNavigation`, sans second écouteur de clavier. */
@@ -87,7 +88,7 @@ function BarTitle({ header, matchTitle }: { header: MatchViewHeaderData; matchTi
     .filter(Boolean)
     .join(' · ')
   return (
-    <div className="flex min-w-0 flex-col leading-tight">
+    <div data-testid="match-folded-bar-title" className={`${FOLDED_BAR_TITLE_CLASS} min-w-0 flex-col leading-tight`}>
       <span className="flex items-center gap-1.5 truncate text-base font-bold">
         {header.is_ranked && <RankedIcon className="h-4 w-4 shrink-0" />}
         <span className="truncate">{matchTitle}</span>
@@ -172,7 +173,7 @@ export function MatchFoldedBar({ header, rank, matchId, playerSlug, matchTitle, 
         >
           <div className="flex h-full items-center gap-4 px-6">
             {nav && <BarNavigation nav={nav} locale={locale} />}
-            <div aria-hidden="true" className="flex min-w-0 items-center gap-4">
+            <div data-testid="match-folded-bar-summary" aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden">
               <Separator />
               <BarTitle header={header} matchTitle={matchTitle} />
               <div className="flex shrink-0 items-center gap-4">
@@ -189,12 +190,12 @@ export function MatchFoldedBar({ header, rank, matchId, playerSlug, matchTitle, 
                 {showsLeadShare(leadShare) && <BarLeadShare header={header} locale={locale} />}
               </div>
               {rank.rating_type !== 'none' && (
-                <div className="flex shrink-0">
+                <div data-testid="match-folded-bar-rank" className={`${FOLDED_BAR_RANK_CLASS} shrink-0`}>
                   <RankCell rank={rank} locale={locale} compact />
                 </div>
               )}
             </div>
-            <div className="ml-auto">
+            <div data-testid="match-folded-bar-actions" className="shrink-0">
               <MatchHeaderActions header={header} matchId={matchId} playerSlug={playerSlug} locale={locale} size="sm" />
             </div>
           </div>
