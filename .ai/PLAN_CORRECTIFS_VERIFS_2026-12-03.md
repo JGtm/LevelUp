@@ -192,7 +192,7 @@ Effort : R rapide, M moyen. Modèle : Sonnet sauf mention.
 - [x] I.2 (fait : 16 796 tests du front, typecheck, lint, tests Go des paquets touchés, intégration, archlint, contrat d’API à jour) Suite complète du front, typecheck, lint, tests Go des paquets touchés, sur la branche intégrée.
 - [x] I.3 (fait : 38 items rejoués sur le front intégré, défaut absent pour tous) Reproductions du 02/12 rejouées sur le front intégré : défaut absent pour chaque item.
 - [x] I.4 (fait : revue finale Fable, R.1 à R.3 ; relecture ciblée Sonnet de la seconde vague, 2 P1 corrigés par les révisions de notes) Revue adversariale du diff cumulé (Fable, une ronde) ; P0 et P1 corrigés, P2 au backlog.
-- [ ] I.5 Poussée sur `release/v8.3.0` (avance rapide ou fusion), CI lue jusqu'au vert.
+- [x] I.5 (fait : poussée en avance rapide ; CI verte au second passage, après mise à jour de la référence des tests) Poussée sur `release/v8.3.0` (avance rapide ou fusion), CI lue jusqu'au vert.
 - [x] I.6 (fait : 37 lignes de l’artefact annotées « Corrigé le 03/12 dans la 8.3.0 », 35 repassées à « à faire », les 2 lignes déjà « bon » gardées ; journal écrit ; sept worktrees retirés sans jonction, archive des films à 49 961 fichiers avant et après) Artefact des vérifications : chaque ligne corrigée repasse à « à faire » avec « Corrigé le 03/12, à revoir » ;
   journal `.ai/thought_log.md` ; worktrees retirés (sans jonction, recomptage des films avant et après).
 
