@@ -233,16 +233,36 @@ describe('MatchFoldedBar — la barre repliée', () => {
     expect(within(region).getByTestId('match-header-dominance-badge')).toBeInTheDocument()
   })
 
-  it('résultat, performance, mainmise et rang restent affichés à toute largeur : aucune classe ne les masque', () => {
+  it('résultat, performance et mainmise restent affichés à toute largeur : aucune classe ne les masque', () => {
     renderWithClient(bar(true))
     const region = screen.getByTestId('match-folded-bar')
-    for (const texte of ['Victoire 2 - 1', 'Performance', '62 %', 'CSR 1452']) {
+    for (const texte of ['Victoire 2 - 1', 'Performance', '62 %']) {
       const noeud0 = screen.getByText(texte, { exact: false })
       for (let noeud: HTMLElement | null = noeud0; noeud && noeud !== region; noeud = noeud.parentElement) {
-        expect(noeud.className, texte + ' > ' + noeud.tagName).not.toMatch(/(^|\s)hidden(\s|$)/)
+        expect(noeud.className, texte + ' > ' + noeud.tagName).not.toMatch(/(^|s)hidden(s|$)/)
       }
     }
-    for (const separateur of region.querySelectorAll('span.w-px')) expect(separateur.className).not.toMatch(/(^|\s)hidden(\s|$)/)
+  })
+
+  it('rien ne se recouvre : le groupe central rogne et prend le reste, les boutons ne rétrécissent pas', () => {
+    renderWithClient(bar(true))
+    const centre = screen.getByTestId('match-folded-bar-summary')
+    expect(centre).toHaveClass('flex-1', 'min-w-0', 'overflow-hidden')
+    expect(screen.getByTestId('match-folded-bar-actions')).toHaveClass('shrink-0')
+  })
+
+  it('sur une page étroite, les éléments de confort se masquent par seuil de conteneur : rang, puis séparateurs et jauge, puis titre', () => {
+    renderWithClient(bar(true))
+    const region = screen.getByTestId('match-folded-bar')
+    // Le rang n'apparaît qu'à partir de 62 rem (sinon il passerait sous les boutons).
+    expect(screen.getByTestId('match-folded-bar-rank')).toHaveClass('hidden', '@min-[62rem]/page:flex')
+    // Séparateurs et jauge du rang, à partir de 68 rem.
+    const separateurs = region.querySelectorAll('span.w-px')
+    expect(separateurs.length).toBeGreaterThan(0)
+    for (const separateur of separateurs) expect(separateur).toHaveClass('hidden', '@min-[68rem]/page:block')
+    expect(screen.getByTestId('match-folded-bar-rank-gauge')).toHaveClass('hidden', '@min-[68rem]/page:flex')
+    // Le titre, à partir de 75 rem : en dessous il ne garderait que quelques pixels.
+    expect(screen.getByTestId('match-folded-bar-title')).toHaveClass('hidden', '@min-[75rem]/page:flex')
   })
 
   it('navigation et boutons gardent leur nom ; la navigation passe par le hook partagé', () => {

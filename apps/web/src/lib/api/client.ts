@@ -8,6 +8,7 @@
  */
 
 import type { Locale } from '@/lib/i18n/locale'
+import { serializeBody } from '@/lib/api/periodWire'
 
 import type { components } from '@/lib/api/generated'
 export type ApiError = Omit<components['schemas']['ApiError'], 'status'> & {
@@ -279,7 +280,7 @@ async function sendRequest(
       ...getLocaleHeader(),
       ...options?.headers,
     },
-    body: options?.body != null ? JSON.stringify(options.body) : undefined,
+    body: options?.body != null ? serializeBody(options.body) : undefined,
   })
 
   if (!response.ok) {

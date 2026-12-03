@@ -15,6 +15,7 @@ interface AxisRead {
   min: number
   max: number
   interval: number
+  containShape?: boolean
   splitLine: { show: boolean }
   axisLabel: { color: string; formatter: (value: number) => string }
 }

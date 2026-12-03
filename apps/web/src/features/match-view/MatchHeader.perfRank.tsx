@@ -14,6 +14,7 @@ import type { MatchViewRank } from '@/lib/api/types'
 import { nextTierLabel, displayTierLabel } from './MatchHeader.utils'
 import { rankProgress } from './MatchHeader.rankProgress'
 import { ON_IMAGE_MUTED_CLASS } from './MatchHeader.onImage'
+import { FOLDED_BAR_GAUGE_CLASS } from './foldedBarReveal'
 
 interface RankCellProps {
   rank: MatchViewRank
@@ -63,7 +64,10 @@ export function RankCell({ rank, locale, compact = false }: RankCellProps) {
       {progress && (
         // Conteneur relatif — les libellés sont en absolute top-full pour
         // ne pas gonfler la hauteur et décentrer la barre.
-        <div className={`relative flex items-center ${compact ? 'w-12 shrink-0' : 'min-w-[80px] flex-1'}`}>
+        <div
+          data-testid={compact ? 'match-folded-bar-rank-gauge' : undefined}
+          className={`relative items-center ${compact ? `${FOLDED_BAR_GAUGE_CLASS} w-12 shrink-0` : 'flex min-w-[80px] flex-1'}`}
+        >
           <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-on-scrim/15">
             {/* Portion stable (position avant le match) */}
             <div

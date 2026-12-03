@@ -103,7 +103,8 @@ describe('buildDivergentStepOption — la forme', () => {
 
   it('partage les marges et l’axe des temps du graphe « Score dans le temps » (alignement)', () => {
     const o = option()
-    expect(o.grid).toMatchObject({ bottom: 44, left: 40, right: 16, top: 12 })
+    expect(o.grid).toMatchObject({ bottom: 44, left: 56, right: 16, top: 12, containLabel: false })
+    expect(o.xAxis.containShape).toBe(false)
     expect(o.xAxis.splitLine.show).toBe(false)
     expect(o.xAxis.axisLabel.formatter(65_000)).toBe('1:05')
   })

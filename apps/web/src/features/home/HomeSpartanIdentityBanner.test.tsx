@@ -113,6 +113,40 @@ describe('HomeSpartanIdentityBanner — bannière synthétisée (capability spar
   })
 })
 
+describe('HomeSpartanIdentityBanner — rangée de progression du rang', () => {
+  it('avec une image de bandeau, la rangée de progression est positionnée sur fond uni : l’image ne passe pas dessus', () => {
+    renderWithProviders(
+      <HomeSpartanIdentityBanner
+        spartanIdentity={{
+          ...identity,
+          career_rank: {
+            current_xp: 1200,
+            is_max_rank: false,
+            next_rank_title: 'Capitaine',
+            progress_pct: 40,
+            rank_number: 12,
+            rank_title: 'Lieutenant',
+            total_xp: 5000,
+            xp_for_next_rank: 3000,
+          },
+        }}
+        playerName="JGtm"
+        playerSlug="jgtm"
+        highestCSR={null}
+        highestLUSR={null}
+        hasRankedHistory={false}
+        hasUnrankedHistory={false}
+        hasPrivacyWarning={false}
+        identityUnavailableLabel="—"
+      />,
+    )
+    const rangee = screen.getByTestId('home-career-rank-progress-row')
+    // L'image de fond est absolue : sans « relative » elle se peint par-dessus le texte de la rangée.
+    expect(rangee).toHaveClass('relative')
+    expect(rangee).toHaveClass('bg-card')
+  })
+})
+
 describe('HomeSpartanIdentityBanner — portes transitoires fail-closed (anti-fuite V72-29)', () => {
   afterEach(() => {
     setTitle('halo_infinite', [])
