@@ -12,7 +12,7 @@ import { useTitleSlug } from '@/lib/title-routing'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
 import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
-import { onImageIconButtonClass, onImageTextButtonClass } from './MatchHeader.onImage'
+import { ON_IMAGE_PENDING_CHIP_CLASS, onImageIconButtonClass, onImageTextButtonClass } from './MatchHeader.onImage'
 
 interface ReplayLinkProps {
   /** `header.replay_available` : la PRÉSENCE de l'artefact, résolue par un os.Stat côté API. */
@@ -48,6 +48,7 @@ export function ReplayLink({ available, matchId, playerSlug, locale, onImage }: 
         playerSlug={playerSlug}
         matchId={matchId}
         triggerClassName={onImage ? onImageTextButtonClass(onImage.size) : undefined}
+        pendingClassName={onImage ? ON_IMAGE_PENDING_CHIP_CLASS : undefined}
       />
     )
   }
