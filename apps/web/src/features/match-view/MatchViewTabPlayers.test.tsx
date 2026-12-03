@@ -91,16 +91,16 @@ describe('MatchViewTabPlayers — Antagonistes et Assistances sur une rangée', 
 })
 
 describe('MatchViewTabPlayers — les colonnes du flux des assistances', () => {
-  it('nomme les deux colonnes en mini-phrases : « Assistant : prépare le frag » / « Finisseur : conclut le frag »', () => {
+  it('nomme les deux colonnes « Assistant » / « Finisseur », sans mention du frag', () => {
     const carte = afficher(BLOC_ASSISTANCES).getByTestId('assistances')
-    expect(carte.getAttribute('data-assistant')).toBe('Assistant : prépare le frag')
-    expect(carte.getAttribute('data-finisseur')).toBe('Finisseur : conclut le frag')
+    expect(carte.getAttribute('data-assistant')).toBe('Assistant')
+    expect(carte.getAttribute('data-finisseur')).toBe('Finisseur')
   })
 
   it('EN : « Assister » / « Finisher »', () => {
     const carte = afficher(BLOC_ASSISTANCES, 'en').getByTestId('assistances')
-    expect(carte.getAttribute('data-assistant')).toBe('Assister: sets up the kill')
-    expect(carte.getAttribute('data-finisseur')).toBe('Finisher: completes the kill')
+    expect(carte.getAttribute('data-assistant')).toBe('Assister')
+    expect(carte.getAttribute('data-finisseur')).toBe('Finisher')
   })
 })
 describe('MatchViewTabPlayers — cartes grises du tableau des scores et de l’historique', () => {
