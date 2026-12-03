@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { FilterContextInput, HighlightMoment, HighlightsScopeResponse } from '@/lib/api/types'
 
 import {
+  amisSeulement,
   buildHighlightsRequest,
+  coequipiersAmis,
   highlightRows,
   highlightsRequestKey,
   highlightsScopeKey,
@@ -12,6 +14,7 @@ import {
   momentClockMs,
   momentOf,
   momentReplaySearch,
+  videDuSelecteur,
 } from './highlightsLogic'
 
 const FILTRES: FilterContextInput = {
@@ -130,5 +133,31 @@ describe('chrono et lien du rejeu', () => {
   it('un chrono à zéro est un vrai chrono (début du match), pas un chrono absent', () => {
     expect(momentClockMs(moment({ start_match_ms: 0 }))).toBe(0)
     expect(momentReplaySearch(moment({ start_match_ms: 0 }))).toEqual({ t: '0', clock: 'match' })
+  })
+})
+
+describe('les amis seuls dans le sélecteur', () => {
+  const AMI = { gamertag: 'Ami', xuid: 'xuid(42)', encounter_count: 12 }
+  const INTRUS = { gamertag: 'Intrus', xuid: 'xuid(43)', encounter_count: 30 }
+
+  it('amisSeulement ne garde que les amis, sans tenir compte de la casse', () => {
+    expect(amisSeulement([INTRUS, AMI], ['  ami '])).toEqual([AMI])
+    expect(amisSeulement([INTRUS, AMI], ['AMI', 'Autre'])).toEqual([AMI])
+  })
+
+  it('amisSeulement rend une liste vide sans ami', () => {
+    expect(amisSeulement([INTRUS, AMI], [])).toEqual([])
+  })
+
+  it('coequipiersAmis écarte les non-amis d’une composition mémorisée, dans l’ordre', () => {
+    expect(coequipiersAmis(['Intrus', 'ami', 'Zoe'], ['Ami', 'Zoe'])).toEqual(['ami', 'Zoe'])
+    expect(coequipiersAmis(['Intrus'], [])).toEqual([])
+  })
+
+  it('videDuSelecteur distingue les trois cas, et se tait quand une proposition existe', () => {
+    expect(videDuSelecteur(1, ['Ami'], false)).toBeNull()
+    expect(videDuSelecteur(0, [], false)).toBe('aucun-ami')
+    expect(videDuSelecteur(0, ['Ami'], false)).toBe('aucun-coequipier-ami')
+    expect(videDuSelecteur(0, [], true)).toBe('amis-illisibles')
   })
 })
