@@ -99,18 +99,18 @@ func purgerNonGeres(ctx context.Context, pr *titlePkg.PathResolver, o replayBack
 	if err != nil {
 		return err
 	}
-	return purgerLesArtefacts(pr, o, ids)
+	return purgerLesArtefacts(ctx, pr, o, ids)
 }
 
 // purgerLesArtefacts est la boucle de [purgerNonGeres], sans base.
-func purgerLesArtefacts(pr *titlePkg.PathResolver, o replayBackfillOptions, ids []string) error {
+func purgerLesArtefacts(ctx context.Context, pr *titlePkg.PathResolver, o replayBackfillOptions, ids []string) error {
 	verbe, bilan := "supprime", "supprimes"
 	if o.dryRun {
 		verbe, bilan = "a supprimer (dry-run)", "a supprimer (dry-run)"
 	}
 	matchs, fichiers := 0, 0
 	for _, id := range ids {
-		touches, err := replaybuild.PurgeMatchFiles(pr, o.titleSlug, id, o.dryRun)
+		touches, err := replaybuild.PurgeMatchFiles(ctx, pr, o.titleSlug, id, o.dryRun)
 		for _, p := range touches {
 			fmt.Printf("  %s : %s\n", verbe, p)
 		}

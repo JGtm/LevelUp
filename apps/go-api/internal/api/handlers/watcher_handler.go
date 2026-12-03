@@ -166,7 +166,8 @@ func (h *WatcherHandler) handleGetStatus(ctx context.Context, _ *struct{}) (*wat
 		resp.RTAConnected = status.RTAConnected
 		resp.LastEventAt = status.LastEventAt
 		if status.Players != nil {
-			resp.Players = status.Players
+			// Un joueur n'est listé qu'une fois, même suivi sur plusieurs titres.
+			resp.Players = watcher.UniquePlayers(status.Players)
 		}
 	}
 

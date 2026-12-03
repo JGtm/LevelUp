@@ -11,6 +11,9 @@
 
       web/                    le front compile SANS titles/ (LEVELUP_WEB_DIST par defaut en desktop)
       config/                 les manifestes de titre et les mappings (couples au code)
+      docs/                   les notes de version (RELEASE_NOTES.md et docs/<LANGUE>/RELEASE_NOTES.md) et
+                              le journal des changements (CHANGELOG.md) : le serveur les lit sous sa racine
+                              de ressources, les pages des notes et du journal en dependent
       THIRD_PARTY_NOTICES.md, THIRD_PARTY_CARGO.md, NOTICE, LICENSE
 
     LE PAQUET, qui change rarement, dans apps/desktop/src-tauri/pack-staging (ignore par git) :
@@ -115,6 +118,23 @@ foreach ($doc in 'NOTICE', 'LICENSE') {
     Copy-Item -Path (Join-Path $repo $doc) -Destination (Join-Path $Out $doc)
 }
 Copy-Item -Path (Join-Path $repo 'apps\desktop\THIRD_PARTY_NOTICES.md') -Destination $Out
+
+# Notes de version et journal des changements : docs/RELEASE_NOTES.md, docs/<LANGUE>/RELEASE_NOTES.md et
+# docs/CHANGELOG.md, aux memes chemins relatifs que ReleaseNotesService et ChangelogHandler les lisent sous la
+# racine de ressources. Un de ces fichiers absent du depot ou du moteur arrete l'assemblage : l'installeur ne
+# doit pas partir avec une page des notes ou du journal en erreur.
+$notes = @(Get-Item -Path (Join-Path $repo 'docs\RELEASE_NOTES.md'), (Join-Path $repo 'docs\CHANGELOG.md')) +
+    @(Get-ChildItem -Path (Join-Path $repo 'docs') -Directory | ForEach-Object {
+            Get-Item -Path (Join-Path $_.FullName 'RELEASE_NOTES.md') -ErrorAction SilentlyContinue })
+foreach ($note in $notes) {
+    $relative = $note.FullName.Substring($repo.Length).TrimStart([char]92)
+    $dest = Join-Path $Out $relative
+    New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+    Copy-Item -Path $note.FullName -Destination $dest
+}
+foreach ($required in 'docs\RELEASE_NOTES.md', 'docs\FR\RELEASE_NOTES.md', 'docs\CHANGELOG.md') {
+    if (-not (Test-Path (Join-Path $Out $required))) { throw "Document de version absent du moteur : $required" }
+}
 
 # Dependances Rust de la coquille : nom, version, licence, depuis le verrou (aucun outil a installer).
 Push-Location $tauri

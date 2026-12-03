@@ -95,6 +95,10 @@ const (
 	// lecture ne le sert : il n'existe ici que pour être retiré (purge d'un match, réécriture du fichier
 	// tactique), voir TacticalRasterLegacyPath.
 	ReplaySidecarLegacyExt = ".json"
+	// ReplayArtifactLegacyExt : l'extension du fichier brut d'une version ancienne de l'artefact (`{short8}.json`, JSON non
+	// compressé), voisin de l'artefact courant. Aucune lecture ne le sert : il n'existe que pour être retiré, voir
+	// ReplayArtifactLegacyOf.
+	ReplayArtifactLegacyExt = ".json"
 )
 
 // ReplayArtifactFileName rend le nom de fichier de l'artefact de rejeu d'un match :
@@ -118,4 +122,16 @@ func IsReplayArtifactFile(name string) bool {
 // (`.meta`) et de la marque de dérivation.
 func ReplayArtifactStem(nameOrPath string) string {
 	return strings.TrimSuffix(nameOrPath, ReplayArtifactExt)
+}
+
+// ReplayArtifactLegacyOf rend, d'un chemin d'artefact courant (`{short8}.json.gz`), le chemin du fichier brut
+// `{short8}.json` d'une version ancienne qui lui est voisin. Aucune lecture ne le sert (cf. IsReplayArtifactFile) :
+// il n'existe que pour être retiré quand l'artefact du même match est réécrit. Un chemin qui n'a pas l'extension
+// d'artefact est rendu vide : il n'a pas de voisin ancien.
+func ReplayArtifactLegacyOf(artifactPath string) string {
+	stem, ok := strings.CutSuffix(artifactPath, ReplayArtifactExt)
+	if !ok || stem == "" {
+		return ""
+	}
+	return stem + ReplayArtifactLegacyExt
 }
