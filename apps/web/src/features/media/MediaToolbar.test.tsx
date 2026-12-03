@@ -105,3 +105,51 @@ describe('MediaToolbar — fermeture de la liste des auteurs', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument()
   })
 })
+
+describe('MediaToolbar — la sélection choisie garde son nom', () => {
+  const GRAND_COMBAT = '2825d417-93e6-4366-98f9-839a2dc41fe4'
+
+  function props(playlistFilter: string, playlistOptions: { value: string; label: string; count: number }[]) {
+    return {
+      text: getMediaText('fr'),
+      playerSlug: 'p',
+      kindFilter: '',
+      authorSlugs: [],
+      authors: [],
+      playlistFilter,
+      mapFilter: '',
+      modeFilter: '',
+      groupBy: '',
+      sortKey: 'date_desc',
+      likedOnly: false,
+      unassignedOnly: false,
+      totalUnassigned: 0,
+      missingCount: 0,
+      onOpenMissing: vi.fn(),
+      playlistOptions,
+      mapOptions: [],
+      modeOptions: [],
+      onKindChange: vi.fn(),
+      onAuthorSlugsChange: vi.fn(),
+      onPlaylistChange: vi.fn(),
+      onMapChange: vi.fn(),
+      onModeChange: vi.fn(),
+      onSortChange: vi.fn(),
+      onGroupByChange: vi.fn(),
+      onLikedOnlyChange: vi.fn(),
+      onUnassignedOnlyChange: vi.fn(),
+    }
+  }
+
+  it('quand un autre filtre retire la sélection de la liste, le menu écrit son nom et non son identifiant', () => {
+    const grand = { value: GRAND_COMBAT, label: 'Grand combat en équipe', count: 4 }
+    const { rerender } = renderWithProviders(<MediaToolbar {...props('', [grand])} />)
+    const select = screen.getByLabelText(getMediaText('fr').toolbar.playlistAriaLabel) as HTMLSelectElement
+    fireEvent.change(select, { target: { value: GRAND_COMBAT } })
+    // Un mode est choisi : le serveur ne propose plus cette sélection.
+    rerender(<MediaToolbar {...props(GRAND_COMBAT, [])} />)
+    const after = screen.getByLabelText(getMediaText('fr').toolbar.playlistAriaLabel) as HTMLSelectElement
+    expect(after.options[after.selectedIndex].text).toBe('Grand combat en équipe')
+    expect(after.textContent).not.toContain(GRAND_COMBAT)
+  })
+})
