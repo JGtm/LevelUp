@@ -36,6 +36,7 @@ import {
   legendEntries,
 } from '@/components/charts/_utils'
 import { axisTooltipFormatter } from '@/components/charts/axisTooltip'
+import { categoryAxisLabelOptions, categoryLabels } from '@/components/charts/categoryAxisLabel'
 import { tipNumber } from '@/components/charts/tipNumber'
 import type { ChartSeries } from '@/components/charts/ChartCard'
 import type { SquadPerMinuteEntry } from '@/lib/api/types'
@@ -176,7 +177,8 @@ export function buildSquadPerMinuteOption(
     xAxis: {
       ...axis,
       type: 'category',
-      data: metrics.map((m) => m.label),
+      data: categoryLabels(metrics.map((m) => m.label), false),
+      axisLabel: { ...axis.axisLabel, ...categoryAxisLabelOptions(false) },
       axisLine: { lineStyle: { color: tc.text, width: 2 } }, // axe zéro accentué (foreground)
     },
     yAxis: [
