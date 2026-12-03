@@ -122643,3 +122643,17 @@ Le Cinéma relève les calques du bas au-dessus de la barre, et le curseur du te
 - vérifications à l'écran de l'utilisateur, d'après les lignes de l'artefact mises à jour sur le n°16 ;
 - vitest complet, puis `make gate-push` ;
 - fusion dans release/v8.3.0, puis `main` par l'utilisateur.
+
+## [2026-12-03] Pilote : gel de l'application après plusieurs rejeux 3D, cause trouvée et corrigée (installeurs n°18 à n°21)
+**Statut** : Complété
+**Décision** : un instantané du tas pris dans l'application a montré la chaîne de rétention. Le matériau du contour des objets (`itemOutline3d`), partagé au niveau du module, gardait l'écouteur `dispose` de chaque renderer, donc sa scène et ses textures. La passe d'ombres (`ShadowSplit`) s'empilait sur le renderer partagé. Corrections dans la scène :
+- registre `sharedResources3d`, libéré par `releaseSceneSession()`, avec un garde-fou sur toute ressource GPU module-level ;
+- passe d'ombres rétablie ;
+- workers KTX2 bloqués après libération.
+LevelUp appelle `releaseSceneSession()` en quittant la page du rejeu, et le document 3D quitte le cache de requêtes dès la sortie. La double barre du haut signalée par l'utilisateur était un effet du gel : le compositeur défile, le JS ne répond plus.
+**Résultats** : tas JS après chaque sortie, séquence Detachment, Takamanohara, Detachment :
+- n°17 : 1,4 puis 1,7 puis 2,4 Go ;
+- n°19 : 0,55 puis 0,84 puis 1,3 Go ;
+- n°21 : 50 puis 65 puis 67 Mo, deux fois de suite ; 0 contexte WebGL, 0 worker et 0 ImageBitmap retenus.
+Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus long blocage 7 s). Garder la carte entre deux ouvertures est reporté au backlog sur décision de l'utilisateur.
+**Prochaine étape** : vérifications à l'écran de l'utilisateur sur le n°21, `make gate-push`, fusion dans release/v8.3.0, puis `main` par l'utilisateur.

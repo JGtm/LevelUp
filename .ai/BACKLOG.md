@@ -22,9 +22,20 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (18)
+## 1. À faire dans LevelUp (19)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [rejeu-3d/perf] Garder la carte entre deux ouvertures du rejeu 3D sans retenir la mémoire
+
+Noté le 2026-12-03, report décidé par l'utilisateur le même jour. Depuis la scène 1b9bd9e6, quitter la page du rejeu
+appelle `releaseSceneSession()` (hook `useReleaseScene3dOnLeave`) : la mémoire revient à environ 50 Mo après chaque sortie
+(installeur n°21), mais chaque réouverture recharge la carte (moment prêt en 12 s, plus long blocage 7 s, contre 10 s et
+5 s quand la carte restait en cache au n°14). Piste : garder la seule carte du dernier match (cache plafonné, ressources
+partagées libérées par le registre `sharedResources3d`), puis remesurer la séquence d'ouvertures avec un instantané du tas.
+La clé du cache est aujourd'hui par match et par qualité : un autre match sur la même carte la recharge.
 
 ---
 
