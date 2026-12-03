@@ -30,7 +30,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) =>
 const sceneUpdate = vi.fn()
 const sceneUnmount = vi.fn()
 const mountScene = vi.fn((...args: unknown[]) => ({ args, update: sceneUpdate, unmount: sceneUnmount, exportSource: () => null }))
-vi.mock('@jgtm/infinite-theater-3d-scene', () => ({ mountScene: (...a: unknown[]) => mountScene(...a) }))
+const releaseSceneSession = vi.fn()
+vi.mock('@jgtm/infinite-theater-3d-scene', () => ({ mountScene: (...a: unknown[]) => mountScene(...a), releaseSceneSession: () => releaseSceneSession() }))
 vi.mock('@jgtm/infinite-theater-3d-scene/scene3d.css', () => ({}))
 
 const DOC = smallDoc()
@@ -91,6 +92,7 @@ beforeEach(() => {
   mountScene.mockClear()
   sceneUpdate.mockClear()
   sceneUnmount.mockClear()
+  releaseSceneSession.mockClear()
   window.localStorage.clear()
   serveHighlights([moment(XUID)])
   act(() => useAppShellStore.setState({ capabilities: testCapabilities({ can_generate_replays: false, can_view_replay_3d: true }) }))
@@ -114,6 +116,17 @@ describe('ReplayPage : le lien d’un temps fort ne boucle pas', () => {
     await expectSettles(commits, true)
     expect(mountScene).toHaveBeenCalledTimes(1)
     expect(sceneUnmount).not.toHaveBeenCalled()
+  })
+
+  it('3D, scène prête : quitter la page démonte la scène et libère sa session, une fois', async () => {
+    serve3d('ready')
+    link()
+    const { view } = await mountCounting()
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
+    expect(releaseSceneSession).not.toHaveBeenCalled()
+    view.unmount()
+    expect(sceneUnmount).toHaveBeenCalledTimes(1)
+    expect(releaseSceneSession).toHaveBeenCalledTimes(1)
   })
 
   it('3D demandée, rejeu 3D du match pas prêt (absent) : le bandeau s’affiche, la page se pose', async () => {

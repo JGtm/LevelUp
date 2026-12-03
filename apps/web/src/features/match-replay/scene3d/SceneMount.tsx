@@ -9,24 +9,45 @@
  * Une seule scene par page : `mountScene` leve une erreur si une autre est montee. Le composant monte au
  * premier rendu, applique chaque nouvel `host` par `update`, et demonte a la sortie. Il remet sa poignee a
  * `onHandle` (`null` au demontage) : l'export la lit pour rendre la scene image par image.
+ *
+ * DEMONTER LA SCENE NE LIBERE PAS SA SESSION : le paquet garde d'une ouverture a l'autre la carte, ses
+ * bibliotheques, le moteur de rendu et son contexte WebGL, pour qu'une bascule 2D / 3D dans le meme rejeu soit
+ * immediate. `releaseScene3dSession` libere le tout ; la page du rejeu l'appelle quand on la quitte
+ * (`useReleaseScene3dOnLeave`).
  */
 import { useEffect, useRef } from 'react'
 
 import type { SceneHandle, SceneHost } from '@jgtm/infinite-theater-3d-scene'
 
-/** Charge la scene et sa feuille de style (un seul chargement, partage entre les montages). */
-let sceneModule: Promise<typeof import('@jgtm/infinite-theater-3d-scene')> | null = null
+type SceneModule = typeof import('@jgtm/infinite-theater-3d-scene')
 
-function loadScene(): Promise<typeof import('@jgtm/infinite-theater-3d-scene')> {
+/** Charge la scene et sa feuille de style (un seul chargement, partage entre les montages). */
+let sceneModule: Promise<SceneModule> | null = null
+/** Le paquet une fois charge : sans lui, aucune scene n'a ete montee et il n'y a rien a liberer. */
+let loadedScene: SceneModule | null = null
+
+function loadScene(): Promise<SceneModule> {
   sceneModule ??= Promise.all([
     import('@jgtm/infinite-theater-3d-scene'),
     import('@jgtm/infinite-theater-3d-scene/scene3d.css'),
-  ]).then(([scene]) => scene)
+  ]).then(([scene]) => {
+    loadedScene = scene
+    return scene
+  })
   // Un chargement en echec ne reste pas en memoire : le montage suivant le retente.
   sceneModule.catch(() => {
     sceneModule = null
   })
   return sceneModule
+}
+
+/**
+ * releaseScene3dSession libere tout ce que la scene garde entre deux ouvertures (cache des cartes et des
+ * bibliotheques, moteur de rendu, contexte WebGL, workers de decodage). Une scene encore montee est liberee a son
+ * demontage. La prochaine ouverture recharge tout (une dizaine de secondes pour une carte lourde).
+ */
+export function releaseScene3dSession(): void {
+  loadedScene?.releaseSceneSession()
 }
 
 export interface SceneMountProps {
