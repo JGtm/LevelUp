@@ -344,6 +344,34 @@ describe('buildEventTracks — les médailles', () => {
     expect(tracks.own).toMatchObject([{ kind: 'medal', medals: [medalEvent()] }])
   })
 
+  it('deux médailles du MÊME instant partagent UNE marque : leurs badges ne se recouvrent pas', () => {
+    const a = medalEvent({ name: 'Double frag', label: 'Double frag' })
+    const b = medalEvent({ name: 'Chance', label: 'Chance' })
+    const tracks = buildEventTracks(
+      ev([], [], [medal({ key: 'md1', medal: a }), medal({ key: 'md2', medal: b })]),
+      AUDIENCE, FRAME_MS, SCALE, clockOf,
+    )
+    expect(tracks.own).toMatchObject([{ kind: 'medal', medals: [a, b] }])
+  })
+
+  it('une médaille seule au même instant qu’un kill du point de vue se range sur la marque de ce kill', () => {
+    const a = medalEvent({ name: 'Double frag', label: 'Double frag' })
+    const b = medalEvent({ name: 'Chance', label: 'Chance' })
+    const tracks = buildEventTracks(
+      ev([kill({ replayMs: 22_000, medals: [a] })], [], [medal({ medal: b })]),
+      AUDIENCE, FRAME_MS, SCALE, clockOf,
+    )
+    expect(tracks.own).toMatchObject([{ kind: 'kill', medals: [a, b] }])
+  })
+
+  it('deux médailles d’instants différents gardent chacune leur marque', () => {
+    const tracks = buildEventTracks(
+      ev([], [], [medal({ key: 'md1' }), medal({ key: 'md2', replayMs: 23_000 })]),
+      AUDIENCE, FRAME_MS, SCALE, clockOf,
+    )
+    expect(tracks.own).toHaveLength(2)
+  })
+
   it('la médaille orpheline d’un COÉQUIPIER n’est sur aucune piste', () => {
     const orpheline = ev([], [], [medal({ xuid: 'equipier' })])
     const tracks = buildEventTracks(orpheline, AUDIENCE, FRAME_MS, SCALE, clockOf)

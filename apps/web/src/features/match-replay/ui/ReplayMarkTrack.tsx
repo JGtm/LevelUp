@@ -110,7 +110,8 @@ export function ReplayMarkTrack({
           // l'image du badge recevoir le survol qui déclenche son infobulle native.
           // LE BADGE OCCUPE TOUTE LA HAUTEUR DE LA RANGÉE, centré sur l'instant : il enveloppe la
           // marque d'élimination (bande haute) et reste à sa place pour une médaille d'objectif sans marque.
-          className="absolute top-0 flex -translate-x-1/2 items-center gap-0.5"
+          // `w-max` : sa largeur est celle de ses images, jamais la place restante entre `left` et le bord droit.
+          className="absolute top-0 flex w-max -translate-x-1/2 items-center gap-0.5"
           style={{ left: trackLeft(m.ratio) }}
         >
           <MedalBadges medals={m.medals} size={MEDAL_BADGE_PX} />
