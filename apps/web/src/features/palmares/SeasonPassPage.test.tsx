@@ -68,6 +68,7 @@ describe('SeasonPassPage', () => {
             active_tier_progress_percent: 30,
             image_url: 'https://example.com/track-a.png',
             background_image_url: 'https://example.com/bg-a.png',
+            content: { total_tiers: 20, credits: 5000, rarity_breakdown: { epic: 2 } },
             tiers: [
               {
                 rank: 12,
@@ -154,9 +155,16 @@ describe('SeasonPassPage', () => {
     expect(hero.style.aspectRatio).not.toBe('')
     // La taille d'origine du bandeau est connue d'avance : la hauteur est juste avant le chargement de l'image.
     expect(hero.style.maxHeight).toBe('248px')
+    // Contenu du bandeau actif, posé sur l'image : texte clair, jamais la couleur du thème (D-16).
+    const bandeau = hero.parentElement as HTMLElement
+    expect(bandeau.innerHTML).toContain('text-on-scrim')
+    expect(bandeau.innerHTML).not.toMatch(/(?<![-\w])text-(foreground|muted-foreground)(?![-\w])/)
     // Carte d'un autre passe : le zoom de survol reste porté par la couche d'image.
     const fondCarte = document.querySelector('img[src="https://example.com/bg-b.png"]')?.closest('[data-disposition]')
     expect(fondCarte).toHaveClass('transition-transform', 'group-hover:scale-105')
+    // Texte posé sur l'image sous voile sombre : clair dans les deux thèmes, jamais la couleur du thème (D-16).
+    expect(screen.getByText('Operation Beta')).toHaveClass('text-on-scrim')
+    expect(screen.getByText('Operation Beta')).not.toHaveClass('text-foreground')
     } finally {
       Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
         configurable: true,

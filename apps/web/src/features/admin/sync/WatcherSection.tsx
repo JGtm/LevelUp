@@ -3,6 +3,7 @@
  * Sync & Jobs : daemon / RTA / token + état FSM par joueur surveillé.
  * Réutilise useWatcherStatus (polling 10 s, features/settings).
  */
+import { useMemo } from 'react'
 import { useWatcherStatus } from '@/features/settings/watcher-queries'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
 import { SortableTh } from '@/components/ui/sortable-th'
@@ -14,6 +15,7 @@ import { adminAbsoluteTime, adminRelativeTime } from '../format'
 import { useAdminT, useAdminLocale, type TAdmin } from '../useAdminText'
 import { watcherLivenessStatus, type AdminStatus } from '../statusDisplay'
 import { SectionHeader } from '../components/SectionHeader'
+import { watcherRowKeys } from './watcherRowKeys'
 import type { Locale } from '@/lib/i18n/locale'
 
 type WatcherSortKey = 'gamertag' | 'state' | 'presence_state' | 'state_since' | 'last_event_at'
@@ -104,6 +106,7 @@ function WatcherPlayersTable({
   // surveillés), aucun tri actif par défaut (ordre serveur conservé).
   const sort = useColumnSort(players, SORT_COLUMNS)
   const sortedPlayers = sort.rows
+  const rowKeys = useMemo(() => watcherRowKeys(players), [players])
 
   return (
     <div className="overflow-x-auto rounded-md border">
@@ -119,7 +122,7 @@ function WatcherPlayersTable({
         </thead>
         <tbody>
           {sortedPlayers.map((p) => (
-            <tr key={p.xuid || p.gamertag} className="border-b last:border-b-0 hover:bg-muted/30">
+            <tr key={rowKeys.get(p)} className="border-b last:border-b-0 hover:bg-muted/30">
               <td className="px-3 py-2 font-medium text-foreground">
                 {p.gamertag}
                 {p.subscribe_error && (

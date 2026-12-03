@@ -4,7 +4,7 @@
  * Un fond publié porte son image « rendu » et, quand ils ont été cuits, une image « plan » (vue
  * plan à hauteurs : silhouette du sol teintée par altitude, murs, étages recouverts en pointillé)
  * et un « relief » (hauteurs et drapeaux par pixel, plus ses traits et ses sols : le terrain vu de
- * dessus en gris teinté). Les trois ont les mêmes dimensions et le même calage : changer de fond
+ * dessus). Les trois ont les mêmes dimensions et le même calage : changer de fond
  * ne change ni la projection, ni l'orientation, ni le zoom, ni le survol.
  *
  * Le choix de l'utilisateur est une préférence globale (`replay-background-style`) ; ce module ne

@@ -16,7 +16,7 @@
  */
 
 export interface ReliefText {
-  /** Le fond « Relief » : le terrain vu de dessus, en gris teinté (option du segmenté « Fond »). */
+  /** Le fond « Relief » : le terrain vu de dessus (option du segmenté « Fond »). */
   background: string
   backgroundHint: string
   /** L'infobulle du fond Relief quand la part tirée du maillage de navigation est connue : une seule phrase, qui remplace `backgroundHint`. */

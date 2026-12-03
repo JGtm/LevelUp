@@ -9,8 +9,8 @@
 import { useState } from 'react'
 import { useAppShellStore } from '@/stores/appShellStore'
 import type { Cadence, Challenge, Tier } from '@/lib/prestige'
-import { TIER_COLORS, TIER_LABELS_FR } from '@/lib/prestige'
-import { useAssetLabel } from '@/lib/i18n/fieldMappings'
+import { TIER_COLORS } from '@/lib/prestige'
+import { useTierLabel } from '@/lib/prestigeTierLabel'
 import { getPrestigeText } from '../i18n'
 
 interface ObjectiveRowProps {
@@ -71,8 +71,7 @@ export function ObjectiveRow({ challenge, currentValue, onClick }: ObjectiveRowP
   const tier: Tier = challenge.tier ?? 'normal'
   const cadence: Cadence = challenge.cadence
   const tierColor = TIER_COLORS[tier]
-  const tierLabelFromTOML = useAssetLabel('challenge_tier', tier)
-  const tierLabel = tierLabelFromTOML !== tier ? tierLabelFromTOML : TIER_LABELS_FR[tier]
+  const tierLabel = useTierLabel(tier)
 
   const target = challenge.target
   const progressPercent = target > 0

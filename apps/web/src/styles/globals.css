@@ -71,6 +71,8 @@
      fond des modales et boutons sur image, jamais une couleur de texte du thème. */
   --scrim: oklch(0 0 0);
   --on-scrim: oklch(1 0 0);
+  /* Fond de carte sombre dans les deux thèmes (le --card du thème sombre), pour une carte qui porte du texte on-scrim. */
+  --card-dark: oklch(0.205 0 0);
 
   /* Tendance (▲ progression / ▼ régression / = stagnation) — réutilise les tokens
      sémantiques (auto-adapté dark/light via var(), résolu à l'usage). Référencé en RAW
@@ -146,6 +148,8 @@
      fond des modales et boutons sur image, jamais une couleur de texte du thème. */
   --scrim: oklch(0 0 0);
   --on-scrim: oklch(1 0 0);
+  /* Fond de carte sombre dans les deux thèmes (le --card du thème sombre), pour une carte qui porte du texte on-scrim. */
+  --card-dark: oklch(0.205 0 0);
 
   --compare-a: oklch(0.6 0.16 250);
   --compare-b: oklch(0.67 0.16 55);
@@ -198,6 +202,7 @@
   --color-info-foreground: var(--info-foreground);
   --color-scrim: var(--scrim);
   --color-on-scrim: var(--on-scrim);
+  --color-card-dark: var(--card-dark);
   --color-compare-a: var(--compare-a);
   --color-compare-b: var(--compare-b);
   --color-sidebar: var(--sidebar);

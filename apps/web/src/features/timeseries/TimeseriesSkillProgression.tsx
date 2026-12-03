@@ -27,7 +27,8 @@ import {
 import { axisTooltipFormatter } from '@/components/charts/axisTooltip'
 import { tipNumberAuto } from '@/components/charts/tipNumber'
 import { resolveToken } from '@/lib/accessibility'
-import { frameToData, buildSkillTierMarkArea } from '@/lib/charts/skillTierBands'
+import { frameToData, buildSkillTierMarkArea, ratingAxisLabel } from '@/lib/charts/skillTierBands'
+import { intlLocale } from '@/lib/formatters'
 import { gridForRatingTypes } from '@/lib/skillTiers'
 import { timeseriesManifest } from '@/lib/i18n/generated/timeseries'
 import type { ManifestLocale } from '@/lib/i18n/format'
@@ -160,6 +161,7 @@ function buildOption(
       min: yMin,
       max: yMax,
       ...axisBase,
+      axisLabel: { ...axisBase.axisLabel, ...ratingAxisLabel(yMin, yMax, intlLocale(locale)) },
       nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
     },
     series: echartsSeriesList,

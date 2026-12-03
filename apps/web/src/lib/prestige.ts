@@ -10,7 +10,6 @@
  * gérer gracieusement (skeleton + message de feature désactivée).
  */
 import { api } from './api/client'
-import type { Locale } from '@/lib/i18n/locale'
 
 import type { components } from '@/lib/api/generated'
 // ──────────────────────── Enums ────────────────────────
@@ -57,22 +56,6 @@ export const TIER_COLORS: Record<Tier, string> = {
 
   mythic: '#F59E0B',
 }
-
-export const TIER_LABELS_FR: Record<Tier, string> = {
-  normal: 'Normal',
-  heroic: 'Héroïque',
-  legendary: 'Légendaire',
-  mythic: 'Mythique',
-}
-
-export const TIER_LABELS_EN: Record<Tier, string> = {
-  normal: 'Normal',
-  heroic: 'Heroic',
-  legendary: 'Legendary',
-  mythic: 'Mythic',
-}
-
-export const TIER_LABELS: Record<Locale, Record<Tier, string>> = { fr: TIER_LABELS_FR, en: TIER_LABELS_EN }
 
 // ──────────────────────── Domaine ────────────────────────
 

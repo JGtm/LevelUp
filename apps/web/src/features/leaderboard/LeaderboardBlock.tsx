@@ -15,13 +15,7 @@ import type { ReactNode } from 'react'
 
 import { useLeaderboard, useLeaderboardCatalog } from './queries'
 import { SEASONS } from './seasons.i18n'
-import {
-  columnHighlightStyle,
-  computeColumnExtremes,
-  dmgPerKill,
-  dmgPerDeath,
-  type ColumnExtremes,
-} from './LeaderboardBlock.highlight'
+import { columnHighlightStyle, computeColumnExtremes, dmgPerKill, dmgPerDeath, hlExtract, worldMatchCount, type ColumnExtremes } from './LeaderboardBlock.highlight'
 import { DEFAULT_SORT, pickEffectiveOption, showEnrichedColumns, playlistsForSeason, resolveSort } from './LeaderboardBlock.logic'
 import { LeaderboardNotes } from './LeaderboardNotes'
 import { Selector } from './LeaderboardSelector'
@@ -83,23 +77,24 @@ interface LeaderboardBlockProps {
 }
 
 /**
- * Colonnes triables : toutes numériques sauf le rang, croissant au premier clic. Les moyennes par match
- * (FDA, précision) sont rapportées au nombre de matchs.
+ * Colonnes triables : toutes numériques sauf le rang, croissant au premier clic. Une colonne détaillée trie
+ * la valeur que sa cellule affiche (`hlExtract`, `worldMatchCount`) : une cellule en tiret est une valeur
+ * absente, rangée en dernier dans les deux sens, jamais comptée comme 0.
  */
 const SORT_COLUMNS: Record<string, SortColumn<LeaderboardEntry>> = {
   rank: { value: (e) => e.rank, firstDir: 'asc' },
   csr: { value: (e) => e.csr_value },
   value: { value: (e) => e.value ?? 0 },
   matches: { value: (e) => e.matches_played ?? 0 },
-  world_matches: { value: (e) => e.cumulative_match_count ?? e.match_count ?? 0 },
-  kills: { value: (e) => e.kills ?? 0 },
-  deaths: { value: (e) => e.deaths ?? 0 },
-  assists: { value: (e) => e.assists ?? 0 },
-  win_rate: { value: (e) => e.win_rate ?? 0 },
-  kda: { value: (e) => (e.kda ?? 0) / (e.match_count || 1) },
-  accuracy: { value: (e) => (e.accuracy ?? 0) / (e.match_count || 1) },
-  dmg_per_kill: { value: (e) => dmgPerKill(e) ?? 0 },
-  dmg_per_death: { value: (e) => dmgPerDeath(e) ?? 0 },
+  world_matches: { value: worldMatchCount },
+  kills: { value: hlExtract.kills },
+  deaths: { value: hlExtract.deaths },
+  assists: { value: hlExtract.assists },
+  win_rate: { value: hlExtract.winRate },
+  kda: { value: hlExtract.fda },
+  accuracy: { value: hlExtract.accuracy },
+  dmg_per_kill: { value: hlExtract.dmgKill },
+  dmg_per_death: { value: hlExtract.dmgDeath },
 }
 
 /** Formate la valeur d'une catégorie de stat. */
@@ -461,7 +456,7 @@ function LeaderboardRow({
                 )}
               </td>
               <td className="px-3 py-2 text-center font-mono text-muted-foreground">
-                {(entry.cumulative_match_count ?? entry.match_count)?.toLocaleString(intl) ?? '—'}
+                {worldMatchCount(entry)?.toLocaleString(intl) ?? '—'}
               </td>
               <td
                 className="px-3 py-2 text-center font-mono text-foreground"

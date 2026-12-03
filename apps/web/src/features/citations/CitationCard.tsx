@@ -11,6 +11,7 @@ import { MedalIcon } from '@/components/ui/MedalIcon'
 import { intlLocale } from '@/lib/formatters'
 import type { ManifestLocale } from '@/lib/i18n/format'
 import type { CitationDisplayItem } from '@/lib/citations/types'
+import { citationNameSizeClass } from './nameSize'
 
 export function CitationCard({ item, locale }: { item: CitationDisplayItem; locale: ManifestLocale }) {
   const hasTiers = item.tierCount > 0
@@ -45,7 +46,8 @@ export function CitationCard({ item, locale }: { item: CitationDisplayItem; loca
           </span>
         </div>
       )}
-      <span className="w-full line-clamp-2 text-center text-[12px] leading-tight text-muted-foreground">
+      {/* La zone du nom déborde de 8 px de chaque côté sur l'écart entre tuiles (20 px). */}
+      <span className={`-mx-2 w-[calc(100%+1rem)] line-clamp-2 text-center leading-tight text-muted-foreground ${citationNameSizeClass(item.name)}`}>
         {item.name}
       </span>
       {hasTiers && (
