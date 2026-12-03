@@ -62,3 +62,10 @@ describe('MatchNemesisCards — fond sombre dans les deux thèmes (D-24)', () =>
     expect(html).toContain('bg-card-dark')
   })
 })
+
+describe('MatchNemesisCards — pas de barre de couleur sur le bord gauche (D-11)', () => {
+  it('aucune barre posée sur le bord gauche des cartes', () => {
+    const { container } = render(<MatchNemesisCards events={[kill('e1', 'me', 1000)]} scoreboard={SCOREBOARD} meXUID="me" t={t} />)
+    expect(container.querySelector('.absolute')).toBeNull()
+  })
+})
