@@ -307,7 +307,7 @@ export function FilterOmnibar({ matchContext, filterStore = useSoloFilterStore, 
 
   return (
     <div
-      className="flex h-9 items-center gap-2 overflow-visible px-4"
+      className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 overflow-visible px-4"
       role="toolbar"
       aria-label={tCommon('common.filters.pill_label')}
     >

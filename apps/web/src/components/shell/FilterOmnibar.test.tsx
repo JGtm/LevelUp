@@ -276,4 +276,11 @@ describe('FilterOmnibar', () => {
     fireEvent.click(screen.getByRole('button', { name: /copier le lien avec les filtres/i }))
     expect(writeText).toHaveBeenCalledWith(expected)
   })
+
+  it('passe à la ligne quand la place manque, sans hauteur fixe qui rogne ou fait déborder les boutons', () => {
+    renderWithProviders(<FilterOmnibar />)
+    const bar = screen.getByRole('toolbar')
+    expect(bar.className).toContain('flex-wrap')
+    expect(bar.className).not.toMatch(/(?<![-w])h-9(?![-w])/)
+  })
 })
