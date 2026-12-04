@@ -2,8 +2,8 @@
  * MatchAssistChart — « qui assiste qui », en diagramme de flux.
  *
  * MÊME FORME QUE « APPUI » (Escouade › Synergies) : à question identique, forme identique
- * (`features/_shared/assists/AssistFlowChart`). À gauche les ASSISTANTS (« Assistant : prépare le
- * frag »), à droite les FINISSEURS (« Finisseur : conclut le frag »), un ruban par couple dont la
+ * (`features/_shared/assists/AssistFlowChart`). À gauche les ASSISTANTS (« Assistant »), à droite
+ * les FINISSEURS (« Finisseur »), un ruban par couple dont la
  * largeur est le nombre d'assistances ; chaque joueur apparaît des deux côtés, à sa couleur, et le
  * ruban prend celle de l'assistant. Infobulle d'un ruban, à la voix active : « X a assisté Y sur N
  * frags », « dont N où l'assistant a fait plus de dégâts que le finisseur » quand il y en a, et la

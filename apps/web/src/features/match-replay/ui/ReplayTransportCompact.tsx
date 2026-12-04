@@ -15,8 +15,9 @@
  * COMMANDES de la toile et par lui seul : aucun état de lecture ne vit ici, et les raccourcis clavier sont ceux
  * de la toile.
  *
- * SUR UNE OU DEUX LIGNES (`barLines`) : quand la frise n'aurait plus sa largeur minimale, elle passe seule sur la
- * première ligne et les commandes sur la seconde. La barre mesure, la règle décide.
+ * SUR UNE OU DEUX LIGNES (`barLines`) : quand la frise n'aurait plus sa largeur minimale, la barre se range sur deux
+ * rangées : la caméra, le son, la lecture, le temps et la vitesse d'un côté ; la frise, le zoom, la capture, l'export et
+ * les cadres de l'autre. La barre mesure, la règle décide.
  *
  * DANS LE BLOC OU SUR LE PLAN (`barPlacement`) : en Standard la barre est dans le bloc, au Cinéma elle est posée
  * sur le plan ; dans les deux cas elle garde sa marge de socle, que la règle des lignes compte. Posée sur le plan, elle
@@ -89,10 +90,13 @@ function rowStyle(form: BarForm, lines: BarLines, animated: boolean): CSSPropert
   } as CSSProperties
 }
 
-/** Une ligne : les commandes centrées. Deux : elles se rangent à la suite, la frise passe en tête (cf. `ReplayCompactBarControls`). */
+/**
+ * Une ligne : les commandes centrées. Deux : deux rangées centrées, la frise et ce qui la suit (zoom, capture, cadres)
+ * passent en seconde rangée ; la vitesse, qui suit la frise dans l'arbre, reste en première (cf. `ReplayCompactBarControls`).
+ */
 const ROW_CLASS: Record<BarLines, string> = {
   1: 'flex items-center',
-  2: 'flex flex-wrap content-start [&>:not([data-replay-bar-timeline])]:[margin-block:var(--bc-marge-y)]',
+  2: 'flex flex-wrap content-start items-center [&>:not([data-replay-bar-timeline])]:[margin-block:var(--bc-marge-y)] [&>[data-replay-bar-timeline]~*]:order-2',
 }
 
 export function ReplayTransportCompact(props: ReplayTransportCompactProps) {

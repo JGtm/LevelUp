@@ -43,6 +43,9 @@ var (
 		"perf-2026-11-24": "78ea297ff5ebe15c8fbb7fdf27f0998340bb3daf1753227245957daf2217a8d1",
 		// Même liaison : la marge de la durée du registre change la révision du coup d'envoi.
 		"perf-2026-11-24b": "8b37ea4caebf54cbd11aafc6f9f23a623284aa906438b0d5e40f89fa17bac23b",
+		// Même empreinte : la logique change, pas un paramètre haché. Les lignes d'équipe de la note à objectif
+		// écartent les participants fantômes, comme la feuille de match.
+		"perf-2026-12-03": "8b37ea4caebf54cbd11aafc6f9f23a623284aa906438b0d5e40f89fa17bac23b",
 	}
 	lusrParametersByRevision = map[string]string{
 		"lusr-2026-11-08": "ef84e6e155f63198d9a7387d11af1f1dfd77473d4e12bad220e667ef5fd3443a",

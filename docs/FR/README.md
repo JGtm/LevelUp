@@ -14,24 +14,24 @@
 
 ## Dernières nouveautés
 
-**v8.1 — LevelUp pour Windows**
+**v8.3 — Une nouvelle page de rejeu, les réapparitions lues sur la carte et un nouvel en-tête de match**
 
-LevelUp s'installe désormais sur ton PC comme n'importe quelle application : tes statistiques, le rejeu 2D et les films de tes matchs, sans rien à monter ni à héberger.
+Le rejeu est refait autour de trois manières de regarder, l'application Windows sait générer un rejeu absent, et la page du match change d'allure.
 
-- **Installe et joue** — un installeur ordinaire, la connexion Microsoft dans ton navigateur, et tes matchs se chargent. Les mises à jour sont proposées, jamais imposées.
-- **Respecte ta partie** — rien de lourd ne tourne pendant que tu joues, et tes matchs se synchronisent dès que tu quittes le jeu.
-- **Une vraie application de bureau** — une barre latérale repliable, les cartes et les armes à portée de main à côté de la page, des notifications Windows et une icône près de l'horloge si tu le souhaites.
-- **Tes données restent à toi** — des sauvegardes automatiques dans le dossier de ton choix, et tu peux rapatrier ton compte depuis le site.
-- **Des rejeux toujours à jour** — après une mise à jour, LevelUp te propose de régénérer tes anciens rejeux en arrière-plan.
+- **Trois manières de regarder un rejeu** — Standard, Cinéma (touche T) et Plein cadre (touche F), avec les fiches des joueurs au-dessus de la carte, les dernières éliminations posées dessus et une barre de lecture sur une ligne.
+- **Une fiche de joueur bien plus complète** — un clic sur un joueur : bouclier, santé, armes et équipement à l'instant regardé, puis tout ce qu'il a fait depuis le début du match (frags par arme, tirs et dégâts, ramassages, médailles, déplacements).
+- **Générer un rejeu absent** — dans l'application Windows, un match sans rejeu propose un bouton « Générer le rejeu » ; la page affiche la place dans la file et l'avancement.
+- **Où les joueurs réapparaissent** — pendant qu'un joueur mort attend, la carte teinte les zones où il a le plus de chances de revenir ; la Tactique montre où l'adversaire réapparaît quand ton équipe tient une zone.
+- **Les Spartans parlent** — leurs répliques s'affichent en bulles sur la carte et dans le fil, avec la voix quand le son du rejeu est activé (voix françaises pour l'instant).
+- **Un fond Relief, un étage à la fois** — un troisième fond de carte montre le terrain vu de dessus, et un choix d'étage estompe les autres, dans le rejeu, la Tactique et « Occupation du terrain ».
+- **Tes propres vues** — le panneau « Vue » est refait en cinq sections ; enregistre tes réglages comme une vue et associe-la à un type de partie.
+- **Un nouvel en-tête de match** — la grande image de la carte derrière l'en-tête, une barre d'une ligne au défilement et des onglets qui restent visibles.
+- **Des pages qui occupent l'écran** — sur un grand écran, le rejeu, la Tactique et les tableaux prennent la place dont ils ont besoin au lieu d'une largeur fixe, sur le site comme dans l'application.
+- **Un premier lancement qui t'installe** — ta langue dès le premier écran, la profondeur de l'historique (et, dans l'application Windows, le dossier des films) avant la première synchronisation, puis thème et couleurs pendant que tes matchs arrivent.
 
-**Aussi nouveau, sur le site comme dans l'application** : le même en-tête clair sur toutes les sections, la performance par carte et par mode dans la Synthèse, les modes de Halo 5 et des corrections du rejeu.
+**Aussi** : des rejeux générés deux à trois fois plus vite, les plus lourds environ quatre fois plus légers à charger, des distances en vrais mètres (environ trois fois plus grandes qu'avant), un seul coup d'envoi par match sur toutes les pages, et Échap ou un clic dehors ferme les écrans et les menus de la même façon partout.
 
-- **La médiathèque suit le disque** — renommer, déplacer ou supprimer une capture dans l'explorateur ne casse plus la galerie, et supprimer depuis l'application envoie l'original à la Corbeille.
-- **Rejeu** — l'équipement reçu à la réapparition s'affiche enfin (effets, sons, compteurs), et les joueurs immobiles restent visibles jusqu'à leur mort.
-- **Carrière** — un match exclu disparaît aussitôt du graphe de carrière, et les nouvelles citations arrivent toutes seules au démarrage.
-- **Des mises à jour Windows plus légères** — l'application et ses ressources se mettent à jour séparément : une nouvelle version ne télécharge le plus souvent qu'environ 30 Mo.
-
-**À savoir** : Windows 10 ou 11 (64 bits) uniquement. L'installeur n'est pas signé par un certificat payant : Windows affiche un avertissement à l'installation (« Informations complémentaires », puis « Exécuter quand même ») ; la page de téléchargement t'explique tout.
+**À savoir** : l'application Windows (depuis la v8.1) demande Windows 10 ou 11 (64 bits). L'installeur n'est pas signé par un certificat payant : Windows affiche un avertissement à l'installation (« Informations complémentaires », puis « Exécuter quand même ») ; la page de téléchargement t'explique tout.
 
 Tous les détails dans le [journal des modifications](CHANGELOG.md).
 

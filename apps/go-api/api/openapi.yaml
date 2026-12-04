@@ -28116,6 +28116,9 @@ components:
         enemy_mmr:
           format: double
           type: number
+        gameplay_duration_seconds:
+          format: int64
+          type: integer
         is_ranked:
           type: boolean
         kda:

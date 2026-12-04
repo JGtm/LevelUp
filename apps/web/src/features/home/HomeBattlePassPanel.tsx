@@ -183,6 +183,7 @@ export function HomeBattlePassPanel({
                   labels={passContentLabels}
                   locale={numLocale}
                   compact
+                  onImage
                 />
               </div>
             </>

@@ -20,6 +20,7 @@
 import type { ReactNode, Ref } from 'react'
 
 import { BarReserveContext, type BarReserveReporter } from '../hooks/useBarReserve'
+import { CANVAS_MARGIN_PX } from '../model/planLayout'
 import type { BarPlacement } from '../model/transportBarLogic'
 
 /**
@@ -36,11 +37,12 @@ const BLOCK_CLASS: Record<BarPlacement, string> = {
 
 /**
  * La barre, selon sa place : dans le flux (Standard), ou posée sur le bas du plan DANS le cadre (le
- * liseré d'un pixel et les coins arrondis du cadre lui sont rendus).
+ * liseré d'un pixel et les coins arrondis du cadre lui sont rendus). Le rognage retient seulement les coins bas :
+ * le haut reste libre, car les menus Caméra et Vitesse et la fenêtre d'export s'ouvrent au-dessus de la barre.
  */
 const BAR_CLASS: Record<BarPlacement, string | undefined> = {
   'in-block': undefined,
-  overlay: 'absolute inset-x-px bottom-px z-20 overflow-hidden rounded-b-[7px]',
+  overlay: 'absolute inset-x-px bottom-px z-20 [clip-path:inset(-100vh_0_0_0_round_0_0_7px_7px)]',
 }
 
 export function ReplayCanvasBlock({
@@ -58,7 +60,13 @@ export function ReplayCanvasBlock({
     // au lieu de lui prendre sa place, donc le canvas ne se retaille pas à l'ouverture.
     <div ref={containerRef} className="relative min-w-0">
       <div className={BLOCK_CLASS[placement]} data-replay-plan-block="">
-        <div className="relative p-3 pb-0">{children}</div>
+        <div
+          className="relative"
+          style={{ padding: `${CANVAS_MARGIN_PX}px ${CANVAS_MARGIN_PX}px 0` }}
+          data-replay-plan-zone=""
+        >
+          {children}
+        </div>
       </div>
       <div className={BAR_CLASS[placement]} data-replay-bar-slot={placement}>
         <BarReserveContext.Provider value={onBarReserve ?? null}>{transport}</BarReserveContext.Provider>

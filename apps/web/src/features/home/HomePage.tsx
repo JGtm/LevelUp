@@ -167,9 +167,7 @@ export function HomePage() {
   const challenges = seasonPass?.challenges
   const challengesCompleted = challenges?.completed ?? 0
   const challengesTotal = challenges?.total ?? 0
-  const challengesCompletedLabel = challenges?.available
-    ? `${challengesCompleted} / ${challengesTotal} complétés`
-    : null
+  const challengesAvailable = challenges?.available === true
   const numberLocale = intlLocale(locale)
   const kpiText = getKPIText(locale)
   // Phase D multi-titres : résout les libellés métier via le backend TOML.
@@ -262,7 +260,7 @@ export function HomePage() {
                   locale={numberLocale}
                 />
               </div>
-              {challengesCompletedLabel && (
+              {challengesAvailable && (
                 <p data-testid="home-challenges-completed" className="shrink-0 text-sm text-foreground">
                   <strong className="text-primary">{challengesCompleted}</strong> / {challengesTotal}{' '}
                   {t('home.challenges.completed_suffix')}

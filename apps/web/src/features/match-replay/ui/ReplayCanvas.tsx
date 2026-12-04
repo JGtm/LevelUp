@@ -32,6 +32,7 @@ import { useReliefInks } from '@/lib/replay/useReliefInks'
 import type { CalloutZoneReady } from '@/lib/replay/calloutsPaint'
 
 import { ReplayHeatmapLegend } from './ReplayHeatmapLegend'
+import { canvasWidthOf, legendCornerOf } from '../model/planLayout'
 import type { PlaybackStore } from '../model/playbackStore'
 import { useReplayTransportCommands, type ReplayCommandsRender } from './replayTransportCommands'
 import { barPlacement } from '../model/transportBarLogic'
@@ -382,10 +383,12 @@ export function ReplayCanvas({
   // elle retire aussi les cadres de la carte 2D (commande de zoom, probabilité de réapparition) quand la scène est à l'écran.
   // La barre posée sur le bas du plan (Cinéma) rapporte sa hauteur (`useBarReserve`) : les calques du bas se posent au-dessus d'elle.
   const [barReserve, setBarReserve] = useState(0)
-  const stageBox = fitStageBox(width, freeHeight)
+  // LA LARGEUR DE LA ZONE DU PLAN, pas celle de la colonne mesurée (`canvasWidthOf`) : la toile 2D et la boîte 3D s'y posent toutes deux.
+  const planWidth = canvasWidthOf(width, frameControl.frame)
+  const stageBox = fitStageBox(planWidth, freeHeight)
   const overlays = overlaysOfView(layer3d.minimap, stageBox.height, barReserve)
   const { mapImage: baseImage, turns, bounds, renderWidth, renderHeight: viewH, screen, zRange, canvasView, zoom } = useReplayView({
-    doc, background, turns: orientation.retained, scopeKey: matchId, width, freeHeight, onManualMove: onFollowStop, minimap,
+    doc, background, turns: orientation.retained, scopeKey: matchId, width: planWidth, freeHeight, onManualMove: onFollowStop, minimap,
     minimapSidePx: layer3d.minimap ? overlays.minimapSidePx : null,
   })
   const box = layer3d.minimap ? stageBox : screen
@@ -501,7 +504,9 @@ export function ReplayCanvas({
   })
   // LA PROBABILITÉ DE RÉAPPARITION d'un joueur mort : chargée dès que la carte a des zones (la réponse décide de l'interrupteur), teinte sous les pions et repères au-dessus.
   const respawnForecast = useReplayRespawnForecast({
-    doc, view: canvasView, enabled: settings.showRespawnForecast && overlays.respawnForecast, draw: settings.respawnForecastDraw, playerSlug, matchId, locale, callouts: calloutZones, bottomInsetPx: barReserve,
+    doc, view: canvasView, enabled: settings.showRespawnForecast && overlays.respawnForecast, draw: settings.respawnForecastDraw,
+    legendCorner: legendCornerOf(frameControl.frame), heatLegendShown: heat.grid !== null, bottomInsetPx: barReserve,
+    playerSlug, matchId, locale, callouts: calloutZones,
     clipMask: usePlanClipMask(planDuFond), // la teinte est rognée au plan, comme les zones nommées
     identity: { colorOfXuid, nameOfXuid }, ink: { scrim, onScrim, labelStroke, neutral: neutralInk, plate: bubbleInk }, shownAuthor: focusShown?.author,
   })
@@ -679,9 +684,8 @@ export function ReplayCanvas({
     playback, settings, clockRef, timeline, sound, capture, locale, fullscreen, frameControl, zoom, cameraFollow,
     planFeedShown, planFeedOffsetPx: overlays.planFeedOffsetPx, zoomControlShown: overlays.zoomControl,
   })
-  // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
-  const placement = barPlacement(frameControl.frame)
-  const barOverlay = placement === 'overlay'
+
+  const placement = barPlacement(frameControl.frame) // LA BARRE SUR LE PLAN (Cinéma) : posée en bas du bloc, elle ne compte plus dans le chrome que mesure le viewport.
 
   return (
     <ReplayCanvasBlock containerRef={containerRef} placement={placement} transport={transport(commands)} onBarReserve={setBarReserve}>
@@ -731,8 +735,8 @@ export function ReplayCanvas({
         <ReplayViewMenu {...viewMenu} />
       </div>
       {/* LA LÉGENDE S'ANCRE AU BLOC, PLUS À LA TOILE (le conteneur `mx-auto` est centré, souvent plus étroit que
-          la colonne) : en bas à gauche, ou en haut quand ce coin porte la barre de lecture (Cinéma). */}
-      {heat.grid && <ReplayHeatmapLegend locale={locale} mode={heat.grid.mode} corner={barOverlay ? 'haut' : 'bas'} />}
+          la colonne) : en bas à gauche, ou en haut quand le bas porte la barre de lecture (Cinéma), cf. `legendCornerOf`. */}
+      {heat.grid && <ReplayHeatmapLegend locale={locale} mode={heat.grid.mode} corner={legendCornerOf(frameControl.frame)} />}
       {blockOverlays?.(commands)}
     </ReplayCanvasBlock>
   )

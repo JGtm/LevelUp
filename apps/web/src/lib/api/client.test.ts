@@ -389,3 +389,33 @@ describe('api client — putBlob (type passé par l’appelant)', () => {
     await expect(api.putBlob('/x', new Blob(['a']), 'video/mp4')).rejects.toMatchObject({ code: 'clip_claim_lost', status: 409 })
   })
 })
+
+/**
+ * Le serveur refuse une période en « AAAA-MM-JJ » (400) : le client est l'unique point où la
+ * période du magasin des filtres (préréglage, saisie à la main, saison) devient une date complète.
+ */
+describe('api client — période envoyée au serveur', () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    setApiTitleSlug('halo_infinite')
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }))
+  })
+
+  afterEach(() => {
+    fetchSpy.mockRestore()
+    setApiTitleSlug(null)
+  })
+
+  it('post convertit period.start_date / end_date en dates complètes', async () => {
+    await api.post('/players/jgtm/filters/resolve', {
+      filter_mode: 'period',
+      period: { start_date: '2026-09-03', end_date: '2026-12-02' },
+    })
+    const init = fetchSpy.mock.calls[0][1] as RequestInit
+    expect(JSON.parse(String(init.body)).period).toEqual({
+      start_date: '2026-09-03T00:00:00Z',
+      end_date: '2026-12-02T00:00:00Z',
+    })
+  })
+})

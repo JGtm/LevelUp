@@ -213,6 +213,26 @@ func TestApplyPeriodFilter_EndDate(t *testing.T) {
 	}
 }
 
+// Une période d'un seul jour (début = fin = minuit du jour J) garde les matchs de J et rien
+// du lendemain : le service ajoute lui-même la journée à la borne de fin.
+func TestApplyPeriodFilter_SingleDay(t *testing.T) {
+	day := time.Date(2025, 1, 15, 0, 0, 0, 0, time.UTC)
+	before := time.Date(2025, 1, 14, 23, 59, 0, 0, time.UTC)
+	morning := time.Date(2025, 1, 15, 9, 0, 0, 0, time.UTC)
+	evening := time.Date(2025, 1, 15, 23, 59, 30, 0, time.UTC)
+	next := time.Date(2025, 1, 16, 0, 5, 0, 0, time.UTC)
+	rows := []domain.FilterMatchRow{
+		{MatchID: "veille", StartTime: &before},
+		{MatchID: "matin", StartTime: &morning},
+		{MatchID: "soir", StartTime: &evening},
+		{MatchID: "lendemain", StartTime: &next},
+	}
+	got := applyPeriodFilter(rows, domain.PeriodInput{StartDate: &day, EndDate: &day})
+	if len(got) != 2 || got[0].MatchID != "matin" || got[1].MatchID != "soir" {
+		t.Fatalf("attendu matin et soir, obtenu %+v", got)
+	}
+}
+
 func TestApplyPeriodFilter_NilStartTime(t *testing.T) {
 	rows := []domain.FilterMatchRow{
 		{MatchID: "m1"}, // nil StartTime

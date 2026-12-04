@@ -51,11 +51,11 @@ func TestFilterContextInput_Validate(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name: "start_date = end_date (invalide : pas strictement antérieure)",
+			name: "start_date = end_date (valide : période d'un seul jour)",
 			input: domain.FilterContextInput{
 				Period: domain.PeriodInput{StartDate: &now, EndDate: &now},
 			},
-			wantErr: true,
+			wantErr: false,
 		},
 		{
 			name: "start_date > end_date (invalide)",

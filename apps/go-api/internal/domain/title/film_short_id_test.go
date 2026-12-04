@@ -136,3 +136,16 @@ func TestTacticalRasterLegacyPath(t *testing.T) {
 		t.Errorf("la construction depuis le dossier d'artefacts diverge du resolveur")
 	}
 }
+
+// Le fichier brut d'une version ancienne de l'artefact est le voisin `{short8}.json` du `{short8}.json.gz`.
+func TestReplayArtifactLegacyOf(t *testing.T) {
+	courant := filepath.Join("dir", "000d5950"+ReplayArtifactExt)
+	if got, want := ReplayArtifactLegacyOf(courant), filepath.Join("dir", "000d5950.json"); got != want {
+		t.Errorf("ReplayArtifactLegacyOf(%s) = %s, attendu %s", courant, got, want)
+	}
+	for _, sans := range []string{filepath.Join("dir", "000d5950.json"), "", ReplayArtifactExt, "dir/x.meta"} {
+		if got := ReplayArtifactLegacyOf(sans); got != "" {
+			t.Errorf("%q n'a pas de voisin ancien, rendu %q", sans, got)
+		}
+	}
+}

@@ -39,9 +39,9 @@ export interface FeedGridOptions {
   gamertagOf: (xuid: string) => string | undefined
 }
 
-/** Le nom du tueur d'une ligne, tel que le fil l'écrit. */
+/** Le nom du tueur d'une ligne, tel que le fil l'écrit : celui de la feuille, sinon celui que la ligne porte (un bot). */
 export function killerName(kill: ReplayKill, gamertagOf: (xuid: string) => string | undefined): string {
-  return displayPlayerName(gamertagOf(kill.xuid), kill.xuid)
+  return displayPlayerName(gamertagOf(kill.xuid) ?? kill.killerGamertag, kill.xuid)
 }
 
 /** Le nom de la victime d'une ligne, tel que le fil l'écrit ; vide quand le fil ne la nomme pas. */

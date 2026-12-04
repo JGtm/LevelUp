@@ -17,13 +17,20 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { MedalEvent } from './killFeedLogic'
 
 /**
- * Les médailles du match, dans l'ordre du temps. Une médaille sans joueur ou sans nom (indice absent de la
+ * Les médailles du match, dans l'ordre du temps, DATÉES SUR L'HORLOGE DES ÉVÉNEMENTS : celle des éliminations de la
+ * base (`KillEvent.tMs`), que le fil recale ensuite en y ajoutant le coup d'envoi puis en retranchant l'origine.
+ * Le `ms` du document est l'instant du film augmenté de l'origine, soit `event_time_ms` + coup d'envoi : il se
+ * ramène à cette horloge en retranchant `t0Ms`, le coup d'envoi du match (`matchKickoffMs`, 0 quand il est inconnu,
+ * comme pour les éliminations). C'est le SEUL point où cette conversion se fait.
+ *
+ * Une médaille sans joueur ou sans nom (indice absent de la
  * table du décodeur) est écartée : il n'y a rien à en montrer, pas même un texte. Le gamertag n'est pas
  * dans le document : il reste vide, le fil le retrouve par le xuid dans la feuille de score.
  */
 export function readMatchMedals(
   doc: ReplayDocumentReady | null | undefined,
   locale: Locale = FALLBACK_LOCALE,
+  t0Ms = 0,
 ): MedalEvent[] {
   if (!doc) return []
   const out: MedalEvent[] = []
@@ -31,7 +38,7 @@ export function readMatchMedals(
     if (!m.xuid || !m.name) continue
     const entry = doc.medalLabels?.[m.name]
     out.push({
-      tMs: m.ms,
+      tMs: m.ms - t0Ms,
       xuid: m.xuid,
       gamertag: '',
       name: m.name,

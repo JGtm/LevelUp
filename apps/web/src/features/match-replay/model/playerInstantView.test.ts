@@ -285,6 +285,38 @@ describe('playerInstantView — les armes sans nom', () => {
   })
 })
 
+describe('playerInstantView — éliminations par arme : le nom de la langue, comme « Tirs et dégâts »', () => {
+  // Le fil porte le nom propre que le serveur a résolu (anglais) ; le document nomme la même arme dans chaque langue.
+  const doc = instantDoc()
+  const docNomme = { ...doc, weaponLabels: { ...doc.weaponLabels, '0xCCCC': { fr: 'Empaleur', en: 'Skewer', key: 'hinf_skewer' } } } as Doc
+  const kill = (replayMs: number, key: string, label: string) =>
+    ({
+      key: `k${replayMs}`, replayMs, medal: null, death: null,
+      kill: { xuid: 'A', replayMs, weaponKey: key, weaponClass: 'heavy', weaponLabel: label, medals: [] },
+    }) as unknown as ReturnType<typeof instantFeed>[number]
+  const noms = (locale: 'fr' | 'en', key: string, label: string) => {
+    const players = instantPlayers(docNomme)
+    const v = playerInstantViewAt(
+      readPlayerInstantSources({
+        doc: docNomme, player: instantPlayer(players, 'A'), players, feed: [...instantFeed(), kill(30_000, key, label)],
+        scoreTimeline: scoreTimelineOf(docNomme), matchStartFrame: null,
+        weaponIcons: INSTANT_ICONS, locale, docSeries: readInstantDocSeries(docNomme, players),
+      }),
+      FIN,
+    )
+    return v.kills?.classes.find((c) => c.classKey === 'heavy')?.weapons.map((w) => w.name) ?? []
+  }
+
+  it('prend le nom du document dans la langue du lecteur', () => {
+    expect(noms('fr', 'hinf_skewer', 'Skewer')).toContain('Empaleur')
+    expect(noms('en', 'hinf_skewer', 'Skewer')).toContain('Skewer')
+  })
+
+  it('une arme que le document ne nomme pas garde le nom du fil', () => {
+    expect(noms('fr', 'hinf_autre', 'Autre arme')).toContain('Autre arme')
+  })
+})
+
 describe('playerInstantView — rechargements et temps en commande de déplacement', () => {
   const base = instantDoc()
   const control = { holds: 2, withHole: 0, innerHoles: 0, entries: 4, published: 2, intervals: 2, noTrack: 0, noPlayer: 0 }

@@ -14,24 +14,24 @@
 
 ## What's new
 
-**v8.1 — LevelUp for Windows**
+**v8.3 — A new replay page, respawns read on the map and a new match header**
 
-LevelUp now installs on your PC like any other app: your stats, the 2D replay and your match films, with nothing to set up or host.
+The replay is rebuilt around three ways of watching, the Windows app can generate a missing replay, and the match page gets a new look.
 
-- **Install and go** — a normal installer, sign in with Microsoft in your browser, and your matches load. Updates are offered, never forced.
-- **Plays nice with Halo** — nothing heavy runs while you play, and your matches sync as soon as you close the game.
-- **Feels like a desktop app** — a sidebar you can fold, maps and weapons at hand beside the page, Windows notifications and a tray icon if you want them.
-- **Your data stays yours** — automatic backups to a folder you choose, and you can bring your account over from the website.
-- **Replays stay up to date** — after an update, LevelUp offers to rebuild your older replays in the background.
+- **Three ways to watch a replay** — Standard, Cinema (T key) and Full frame (F key), with player cards above the map, the last eliminations over it and a playback bar on one line.
+- **A much fuller player card** — click a player: shield, health, weapons and equipment at the moment you watch, then everything they have done since the start of the match (kills by weapon, shots and damage, pickups, medals, moves).
+- **Generate a missing replay** — in the Windows app, a match without a replay offers a "Generate replay" button; the page shows the place in the queue and the progress.
+- **Where players respawn** — while a dead player waits, the map tints the zones where they are most likely to come back; Tactics shows where the opposition respawns while your team holds a zone.
+- **The Spartans speak** — their spoken lines appear as bubbles on the map and in the feed, with the voice when the replay sound is on (French voices for now).
+- **A Relief background, one floor at a time** — a third map background shows the terrain from above, and a floor picker fades the other floors, in the replay, Tactics and Terrain occupation.
+- **Your own views** — the "View" panel is rebuilt in five sections; save your settings as a view and tie it to a type of game.
+- **A new match header** — the map's large picture behind the header, a one-line bar when you scroll, and tabs that stay in view.
+- **Pages that use your screen** — on a wide screen, the replay, Tactics and the tables take the room they need instead of a fixed width, on the site and in the app.
+- **A first launch that sets you up** — your language from the first screen, the history depth (and, in the Windows app, the film folder) before the first sync, then theme and colours while your matches arrive.
 
-**Also new, on the site and in the app**: the same clean header on every section, performance by map and by mode in the Summary, Halo 5 modes, and replay fixes.
+**Also**: replays generated two to three times faster, the heaviest ones about four times lighter to load, distances in real meters (about three times larger than before), one kickoff per match on every page, and Escape or a click outside closes screens and menus the same way everywhere.
 
-- **The media library follows the disk** — renaming, moving or deleting a capture in the file explorer no longer breaks the gallery, and deleting from the app sends the original to the Recycle Bin.
-- **Replay** — equipment received at respawn finally shows (effects, sounds, counters), and players who stand still stay visible until they die.
-- **Career** — an excluded match leaves the career graph right away, and new citations arrive on their own at startup.
-- **Smaller Windows updates** — the app and its resources update separately, so a new version usually downloads about 30 MB.
-
-**Good to know**: Windows 10 or 11 (64-bit) only. The installer isn't signed with a paid certificate, so Windows shows a warning when you install ("More info", then "Run anyway"); the download page explains it.
+**Good to know**: the Windows app (since v8.1) needs Windows 10 or 11 (64-bit). The installer isn't signed with a paid certificate, so Windows shows a warning when you install ("More info", then "Run anyway"); the download page explains it.
 
 Full details in the [changelog](docs/CHANGELOG.md).
 

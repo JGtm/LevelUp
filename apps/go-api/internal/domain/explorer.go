@@ -539,7 +539,8 @@ type ExplorerMatchesRow struct {
 	// (Halo 5), nette (peut être négative), lue telle quelle ; jamais un
 	// quotient/deaths.
 	KDA *float64 `json:"kda,omitempty"`
-	// DurationSeconds : durée du match en secondes (nil si manquante).
+	// DurationSeconds : durée de JEU du match en secondes (durée du registre moins le coup d'envoi,
+	// la même que l'en-tête de la page du match) ; nil si manquante.
 	DurationSeconds *int `json:"duration_seconds,omitempty"`
 	// IsOvertime : le match est parti en PROLONGATION — durée de jeu observée
 	// au-delà du temps réglementaire de la variante + marge mesurée

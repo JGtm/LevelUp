@@ -43,6 +43,14 @@ describe('garde-rail : la feuille de la fiche', () => {
     expect(definies.size).toBeGreaterThan(10)
   })
 
+  it('les croix du champ de réparation passent sous les boutons d’action : aucun effet ne recouvre un bouton', () => {
+    const boutons = /\.rc-act button\s*\{([^}]*)\}/.exec(REGLES)?.[1] ?? ''
+    expect(boutons).toMatch(/position:\s*relative/)
+    expect(boutons).toMatch(/z-index:\s*1\b/)
+    const croix = /\.rc-crx\s*\{([^}]*)\}/.exec(REGLES)?.[1] ?? ''
+    expect(croix).not.toMatch(/z-index/)
+  })
+
   it('la couleur du camp ne vient que de la variable que la fiche pose, jamais d’un jeton de camp écrit ici', () => {
     expect(REGLES).not.toMatch(/--ac-team-(ally|enemy)/)
     expect(REGLES).toContain('background: var(--rc-camp)')

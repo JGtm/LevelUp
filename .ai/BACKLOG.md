@@ -22,7 +22,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (19)
+## 1. À faire dans LevelUp (31)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -180,6 +180,122 @@ Source : `.ai/annexes_rejeu_3d/revue_finale.md`. **Effort : à estimer. Priorit�
 - Aucun test ne tient le gabarit déclaré par les routes (`staticData.gabarit` de `replay.tsx`, `tactique.tsx` et des douze routes en lecture) : le retirer ne fait rougir aucun test.
 
 Source : revue finale du plan `.ai/PLAN_LARGEUR_PAGES_2026-12-02.md`. **Effort : rapide. Priorité : basse.**
+
+---
+
+### [sessions/web+go] En période « 90 jours », la page Sessions ouvre la session du 30/10 19:31 alors que des sessions plus récentes (04/11, 10/11) sont dans la période
+
+Noté le 2026-12-03, vu sur la branche de version. Le serveur renvoie le choix de la session ouverte par défaut. Cause déduite, non vérifiée : tri alphabétique des libellés de session.
+
+**Pour reprendre :** trouver où le serveur choisit la session par défaut, et trier par date.
+
+**Priorité : moyenne.**
+
+---
+
+### [tendances/go] La part attendue d'un joueur compte les participants fantômes dans la taille d'équipe
+
+Noté le 2026-12-03, par une revue (non mesuré). La part attendue d'un joueur vaut 1/TeamSize (`analysis/trends/indicators_usage.go:85-88`). TeamSize vient de `sessionusage.BuildTeamContext` (`team_context.go:48`), qui compte les présents à la fin sans écarter les participants fantômes (comptés dans le lobby, toutes mesures à zéro). L'axe Objectif les écarte depuis le 2026-12-03.
+
+**Pour reprendre :** mesurer sur un match à fantôme (Bazaar du 28/10), puis écarter les fantômes avec le fragment `sqlfrag.SQLParticipantFantome`.
+
+**Priorité : basse.**
+
+---
+
+### [accueil/web] En thème clair, nom et tag du bandeau de l'Accueil presque illisibles
+
+Noté le 2026-12-03. En thème clair, le nom et le tag du joueur du bandeau de l'Accueil (`HomeSpartanIdentityBanner`) s'écrivent en texte foncé sur l'image sombre. Vérifié le 2026-12-03 : présent avant et après les correctifs du jour.
+
+**Pour reprendre :** texte clair sur l'image dans les deux thèmes, par jeton (skill `color-tokens`).
+
+**Priorité : moyenne.**
+
+---
+
+### [achievements/web] Interface anglaise : « Stats globales », « Tous » et « Pilote » restent en français
+
+Noté le 2026-12-03. Ces trois textes sont en dur dans `features/.../StatsGlobales.tsx` (lignes 49, 122, 124).
+
+**Pour reprendre :** passer ces textes au dictionnaire de la feature, dans chaque langue.
+
+**Priorité : basse.**
+
+---
+
+### [escouade/web] Escouade › Dynamique : axe vertical en anglais dans l'interface française
+
+Noté le 2026-12-03. Dans Escouade › Dynamique, le titre de l'axe vertical d'« Engagement équipe » écrit « events / min (auto-zoom 0,5) » en anglais.
+
+**Priorité : basse.**
+
+---
+
+### [ascension/i18n] Interface anglaise : espace avant les deux-points dans les astuces
+
+Noté le 2026-12-03 (vu le 02/12 et le 03/12). Les astuces de l'Ascension gardent l'espace avant les deux-points en anglais (« Support : If a teammate... »).
+
+**Priorité : basse.**
+
+---
+
+### [match/web] Chronologie : « Frags cumulés » et « Engagement » n'ont pas le même axe du temps
+
+Noté le 2026-12-03. Les graphiques « Frags cumulés » et « Engagement » n'ont pas le même axe du temps que les trois graphiques alignés (Points marqués, Écart de score, Supériorité numérique). L'Engagement s'arrête au dernier échantillon.
+
+**Pour reprendre :** même axe partagé que les trois autres.
+
+**Priorité : basse.**
+
+---
+
+### [rejeu/web] Cadre Standard : légende « Probabilité de réapparition » transparente
+
+Noté le 2026-12-03. En bas à gauche, la légende « Probabilité de réapparition » laisse voir en transparence l'étiquette de zone de la carte placée derrière elle (« COUDE NORD » sur Detachment).
+
+**Priorité : basse.**
+
+---
+
+### [accueil/web] Carrousel des sessions : infobulle (i) imbriquée dans une carte cliquable
+
+Noté le 2026-12-03. Sur l'Accueil, la carte d'une session du carrousel (`HomeSessionCarousel`) est un bouton. L'infobulle (i) qu'elle contient s'affiche au survol, mais `InfoTooltip` la rend comme un `<button>` (pour le clavier). Résultat : HTML invalide et avertissement React « <button> cannot contain a nested <button> » dans la console. Vérifié le 2026-12-02 : le survol affiche l'infobulle, et un clic sur le (i) ouvre la session comme le reste de la carte, donc aucun effet visible.
+
+**Pour reprendre :** sortir l'infobulle de la carte, ou faire de la carte un élément qui n'est pas un bouton.
+
+**Priorité : basse.**
+
+---
+
+### [achievements/données] Titre d'un défi enregistré en français affiché en interface anglaise
+
+Noté le 2026-12-03. Le titre d'un défi, enregistré en français à sa création, s'affiche tel quel en interface anglaise. C'est une donnée enregistrée, hors des libellés traduits.
+
+**Pour reprendre :** à instruire.
+
+**Priorité : basse.**
+
+---
+
+### [rejeu/web] Bannière du score absente sur un Grand combat à drapeau
+
+Noté le 2026-12-03. La bannière du score n'apparaît pas en haut de la carte sur un Grand combat à drapeau (Ravin Parasite). Constat à confirmer par le user avant tout travail.
+
+**Pour reprendre :** confirmer le constat avec le user, puis chercher la cause.
+
+**Priorité : à décider.**
+
+---
+
+### [rejeu/web] Pointe de la goutte d'apparition presque jamais dessinée
+
+Noté le 2026-12-04, décision du user de le mettre au backlog (vu au contrôle sur preuve du 2026-12-03, ligne « Apparitions, morts et tueurs » de l'artefact des vérifications).
+
+Sur la carte du rejeu, la marque d'apparition est une goutte dont la pointe donne la direction du joueur. Le code lit cette direction seulement sur la toute première image de la vie, sans tolérance. Or les données n'en portent une à cette image que pour 17 vies sur 1 267 (1 %) sur 12 matchs, et 3 sur 89 (3 %) sur Bazaar. Sur Bazaar, 20 % des vies ont une direction après 0,1 s, 45 % après 0,5 s, 80 % après 1 s, 95 % après 2 s. Presque toutes les apparitions s'affichent donc en simple anneau.
+
+**Pour reprendre :** lire la direction sur la première image qui en porte une, dans une fenêtre courte après l'apparition (1 s couvre 80 % des vies, 2 s en couvre 95 %) ; choisir la fenêtre avec le user, puis vérifier en lecture sur plusieurs matchs.
+
+**Priorité : basse.**
 
 ---
 

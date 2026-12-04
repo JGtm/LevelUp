@@ -296,6 +296,7 @@ func (s *SessionPageService) GetPage(
 	applyPlacementsToRows(resp.Matches, placements)
 	applyPlacementsToRows(resp.CompareMatches, placements)
 	appliquerScoresEtDominance(&resp, canonicalRows, s.roundsDecide) // session_page_match_scores.go
+	appliquerDureeDeJeu(&resp, canonicalRows)                        // session_page_match_duration.go
 
 	// Taille de lobby (joueurs présents à la fin, bots inclus) pour le breakdown
 	// des placements — best-effort, dégrade gracieusement si le repo ne le fournit pas.

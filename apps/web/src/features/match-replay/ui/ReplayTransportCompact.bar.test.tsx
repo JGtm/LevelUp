@@ -148,7 +148,7 @@ describe('Les lignes de la barre', () => {
   function requiredOf(root: HTMLElement): number {
     const row = root.firstElementChild as HTMLElement
     const groups = Array.from(row.children)
-      .filter((el) => !el.hasAttribute('data-replay-bar-timeline'))
+      .filter((el) => !el.hasAttribute('data-replay-bar-timeline') && !el.hasAttribute('data-replay-bar-break'))
       .map((el) => {
         const style = getComputedStyle(el)
         return 40 + (parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0)
@@ -163,15 +163,26 @@ describe('Les lignes de la barre', () => {
     expect(root.style.height).toBe(`${C.barreHauteurPx}px`)
     const slot = root.querySelector('[data-replay-bar-timeline]') as HTMLElement
     expect(slot.style.order).toBe('')
+    expect((root.querySelector('[data-replay-bar-speed]') as HTMLElement).style.order).toBe('')
+    expect((root.querySelector('[data-replay-bar-break]') as HTMLElement).style.display).toBe('none')
   })
 
-  it('étroit : deux lignes, la frise passe seule en tête sur toute la largeur, les commandes à la suite', () => {
+  it('étroit : deux lignes ; la vitesse reste sur la première, la frise passe sur la seconde avec le zoom, la capture et les cadres', () => {
     clientWidth = 300
     const { root } = renderBar({ frame: 'cinema', playing: false })
     expect(root).toHaveAttribute('data-replay-bar-lines', '2')
+    const row = root.firstElementChild as HTMLElement
     const slot = root.querySelector('[data-replay-bar-timeline]') as HTMLElement
-    expect(slot.style.order).toBe('-1')
-    expect(slot.style.flex).toBe('0 0 100%')
+    const speed = root.querySelector('[data-replay-bar-speed]') as HTMLElement
+    const rupture = root.querySelector('[data-replay-bar-break]') as HTMLElement
+    // Première rangée : rang 0 ; rupture : rang 1, sur toute la largeur ; seconde rangée : rang 2.
+    expect(speed.style.order).toBe('0')
+    expect(rupture.style.order).toBe('1')
+    expect(rupture.style.flexBasis).toBe('100%')
+    expect(rupture.style.display).not.toBe('none')
+    expect(slot.style.order).toBe('2')
+    expect(row.className).toContain('[&>[data-replay-bar-timeline]~*]:order-2')
+    expect(slot.style.minWidth).toBe(`${C.friseLargeurMinPx + 2 * C.friseMargePx}px`)
     expect(slot.style.height).toBe(`${C.deuxLignesFriseHauteurPx}px`)
     expect(root.style.height).toBe('')
     expect(screen.getByRole('slider', { name: T.time })).toBeInTheDocument()

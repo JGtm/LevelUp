@@ -17,7 +17,8 @@
  *
  * LES NOMS DE FAMILLE NE SONT PAS ICI, et c'est voulu : ils vivent déjà dans `placementFamily`
  * (règles de rendu) et `padEquipmentFamily` (socles de bonus). Une troisième table de noms
- * divergerait au premier ajout du manifeste.
+ * divergerait au premier ajout du manifeste. SEULE EXCEPTION, `abilityFamily` : le grappin, le
+ * répulseur et le propulseur ne sont dans aucune des deux (ce ne sont ni des objets posés ni des bonus de socle).
  */
 export interface EquipmentUsageText {
   title: string
@@ -34,6 +35,12 @@ export interface EquipmentUsageText {
   gridTipFmt: (player: string, column: string, value: string) => string
   /** En-tête de la colonne des tractions de grappin (la seule ACTIVATION de capacité attribuée). */
   groupGrapple: string
+  /**
+   * Le nom des trois capacités que le calque des poses ne dessine pas (aucun libellé dans `placementFamily`), quand le
+   * rejeu n'a pas le bloc des noms d'équipement (`abilityLabels`) : repli de `padNameFor`, jamais prioritaire sur le
+   * document. Le grappin y porte le même nom que sa colonne (`groupGrapple`).
+   */
+  abilityFamily: Record<'grapple' | 'repulsor' | 'thruster', string>
   /**
    * LES TROIS ISSUES D'UNE PILE, formatées pour l'infobulle d'UN segment — pas pour un
    * en-tête de colonne (celui-ci reste `equipmentFamilyLabel`). Le total de la cellule
@@ -68,6 +75,7 @@ export const FR_EQUIPMENT_USAGE = {
   legendGrapple: 'Tractions de grappin',
   gridTipFmt: (player, column, value) => `${player} — ${column} : ${value}`,
   groupGrapple: 'Grappin',
+  abilityFamily: { grapple: 'Grappin', repulsor: 'Répulseur', thruster: 'Propulseur' },
   outcomeUsedFmt: (count) => `Servi : ${count}`,
   outcomeKeptFmt: (count) => `Gardé sans servir : ${count}`,
   outcomeDroppedFmt: (count) => `Lâché : ${count}`,
@@ -91,6 +99,7 @@ export const EN_EQUIPMENT_USAGE = {
   legendGrapple: 'Grapple pulls',
   gridTipFmt: (player, column, value) => `${player} — ${column}: ${value}`,
   groupGrapple: 'Grappleshot',
+  abilityFamily: { grapple: 'Grappleshot', repulsor: 'Repulsor', thruster: 'Thruster' },
   outcomeUsedFmt: (count) => `Used: ${count}`,
   outcomeKeptFmt: (count) => `Kept without use: ${count}`,
   outcomeDroppedFmt: (count) => `Dropped: ${count}`,

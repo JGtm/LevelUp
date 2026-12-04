@@ -13,8 +13,8 @@
  * imposé (total_pp DESC). À rouvrir quand le backend sera branché.
  */
 import type { Tier } from '@/lib/prestige'
-import { TIER_COLORS, TIER_LABELS_FR } from '@/lib/prestige'
-import { useAssetLabel } from '@/lib/i18n/fieldMappings'
+import { TIER_COLORS } from '@/lib/prestige'
+import { useTierLabel } from '@/lib/prestigeTierLabel'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { formatMessage, type ManifestLocale } from '@/lib/i18n/format'
 import { intlLocale } from '@/lib/formatters'
@@ -135,11 +135,7 @@ function PeriodToggle({
 
 function Row({ entry, rank, locale }: { entry: PrestigeLeaderboardEntry; rank: number; locale: ManifestLocale }) {
   const tierColor = entry.last_tier ? TIER_COLORS[entry.last_tier] : undefined
-  // Phase 4 plan finition multi-titres : libellé du tier via TOML, fallback dict.
-  const tierLabelFromTOML = useAssetLabel('challenge_tier', entry.last_tier ?? '')
-  const tierLabel = entry.last_tier
-    ? (tierLabelFromTOML !== entry.last_tier ? tierLabelFromTOML : TIER_LABELS_FR[entry.last_tier])
-    : ''
+  const tierLabel = useTierLabel(entry.last_tier)
   return (
     <tr className="border-b border-border last:border-0 hover:bg-accent/40">
       <td className="px-3 py-2 text-muted-foreground">{rank}</td>

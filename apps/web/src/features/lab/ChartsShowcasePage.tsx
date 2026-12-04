@@ -94,10 +94,8 @@ const DONUT_SERIES = [
   },
 ]
 
-// Heatmap2DChart affiche `detail.count` dans chaque cellule et formate `value`
-// comme un taux de victoire (`value × 100 %` dans le tooltip) : une fixture sans
-// `detail` peignait donc « 0 » sur les 84 cellules, et une `value` en 0..10 y
-// affichait « 800 % ». Valeurs DÉTERMINISTES (pas de Math.random) — cette page
+// Heatmap2DChart affiche `detail.count` dans chaque cellule : une fixture sans
+// `detail` y peignait « 0 » sur les 84 cellules. Valeurs DÉTERMINISTES (pas de Math.random) — cette page
 // est la référence du harnais de régression visuelle : une fixture aléatoire rend
 // toute baseline incomparable.
 const HEATMAP_SERIES = [

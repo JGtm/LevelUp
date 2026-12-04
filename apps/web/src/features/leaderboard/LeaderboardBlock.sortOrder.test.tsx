@@ -80,4 +80,31 @@ describe('LeaderboardBlock — ordre des lignes par en-tête', () => {
       }
     `)
   })
+
+  it('une valeur absente reste en dernier dans les deux sens, jamais comptée comme 0 (D-4)', async () => {
+    const entries = [
+      row(1, 'Ace', { kills: 300, deaths: 90, assists: 10, win_rate: 0.7, kda: 20, accuracy: 600 }),
+      row(2, 'Bob', { kills: 100, deaths: 40, assists: 30, win_rate: 0.5, kda: 8, accuracy: 300 }),
+      row(3, 'Cid', { kills: 200, deaths: 60, assists: 20, win_rate: 0.6, kda: 12, accuracy: 400 }),
+      row(4, 'Dan', { kills: undefined, deaths: undefined, assists: undefined, win_rate: undefined, kda: undefined, accuracy: undefined }),
+      row(5, 'Eve', { kills: undefined, deaths: undefined, assists: undefined, win_rate: undefined, kda: undefined, accuracy: undefined }),
+    ]
+    server.use(
+      http.get('/api/v1/players/:playerSlug/pages/leaderboard', () =>
+        HttpResponse.json({ entries, category: 'csr-world', season_id: 'csrseason13-2', playlist_id: 'p', title_slug: 'halo_infinite', total: entries.length }),
+      ),
+    )
+    const { container, findByText } = renderWithProviders(<LeaderboardBlock playerSlug="p" />)
+    await findByText('Ace')
+    await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(5))
+    const recording = recordSortOrders(
+      container,
+      [{ name: 'Frags' }, { name: 'Morts' }, { name: 'Assistances' }, { name: 'Victoires' }, { name: 'FDA' }, { name: 'Précision' }],
+      1,
+    )
+    for (const key of ['Frags', 'Morts', 'Assistances', 'Victoires', 'FDA', 'Précision']) {
+      const steps = recording[key].split(' | ').slice(0, 3)
+      for (const step of steps) expect(step).toMatch(/> (Dan > Eve|Eve > Dan)$/)
+    }
+  })
 })

@@ -117,7 +117,7 @@ func TestPurgeMatchFiles_EmporteLEnTete(t *testing.T) {
 	art := pr.ReplayArtifactPath(title.DefaultSlug, "000d5950")
 	ecrireFichier(t, art)
 	ecrireFichier(t, MetaPath(art))
-	touches, err := PurgeMatchFiles(pr, title.DefaultSlug, "000d5950", false)
+	touches, err := PurgeMatchFiles(context.Background(), pr, title.DefaultSlug, "000d5950", false)
 	if err != nil || len(touches) != 2 {
 		t.Fatalf("touches = %v, %v", touches, err)
 	}

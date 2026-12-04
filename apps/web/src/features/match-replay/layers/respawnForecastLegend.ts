@@ -1,6 +1,6 @@
 /**
- * respawnForecastLegend.ts — LA LÉGENDE de la probabilité de réapparition, posée sur le plan en bas à
- * gauche : le titre, qui est mort et dans combien de secondes il réapparaît (puis où il est apparu et
+ * respawnForecastLegend.ts — LA LÉGENDE de la probabilité de réapparition, posée sur le plan à gauche, dans
+ * le coin que décide `legendCornerOf` (le bas, sauf quand la barre de lecture y est posée) : le titre, qui est mort et dans combien de secondes il réapparaît (puis où il est apparu et
  * à quel rang), l'échelle de ce que le dessin montre — disques (probabilité d'un point) et/ou teinte
  * (probabilité d'une zone), selon le choix « Dessin » — et la fréquence de mise à jour. Elle raconte UNE
  * mort, la plus récente (`primaryMoment`), et disparaît avec elle.
@@ -9,7 +9,8 @@
  * capture ou un export la porte avec elle. Voile et texte sur voile sont les jetons `scrim` et
  * `on-scrim` ; teinte et disques sont à la couleur du joueur, aux mêmes opacités que le dessin.
  *
- * AU CINÉMA LA BARRE DE LECTURE COUVRE LE BAS DE LA TOILE : la légende se pose au-dessus d'elle (`bottomInsetPx`), dernière ligne comprise.
+ * AU CINÉMA LA BARRE DE LECTURE COUVRE LE BAS DE LA TOILE : une légende posée dans le coin bas se pose au-dessus d'elle
+ * (`bottomInsetPx`), dernière ligne comprise.
  *
  * SA TAILLE EST BORNÉE, comme celle des cadres posés sur la carte (légende de la chaleur, commande de zoom) : ses
  * mesures sont des pixels CSS, que la densité de la toile (`k`) ne multiplie pas, et elle ne couvre jamais plus
@@ -182,7 +183,9 @@ export function drawForecastLegend(
   const w = WIDTH_PX * k
   const pad = PAD_PX * k
   const h = panelHeight(p.draw) * k
-  const y = view.height - inset - MARGIN_PX * k - h
+  // L'écart dû à la légende de la chaleur (`cornerOffset`) est celui d'un cadre de page à taille fixe : l'échelle ne le réduit pas.
+  const edge = MARGIN_PX * k + p.cornerOffset
+  const y = p.corner === 'haut' ? edge : view.height - inset - edge - h
   const color = p.colorOf(m.death.xuid)
   // Le panneau est une zone interdite aux écrits de la planche (noms, bulles, plaques, libellés).
   writingsOf(ctx).markObstacle({ x, y, w, h })

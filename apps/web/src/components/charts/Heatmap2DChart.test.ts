@@ -196,13 +196,12 @@ describe('buildHeatmap2DOption — formatTooltip', () => {
     )
   })
 
-  it('retombe sur le libellé historique quand il n’en passe pas', () => {
-    // INVERSION JOUÉE : sans la branche `if (formatTooltip)`, la matrice d'échange
-    // annoncerait « Win Rate: 400.0 % » pour 4 vengeances.
+  it('sans formateur, ne dit que la case et sa valeur brute, sans aucun mot', () => {
+    // Le repli ne doit ni prêter un sens à la valeur (l'ancien repli annonçait un
+    // taux de victoire, « 400 % » pour 4 vengeances) ni écrire dans une langue fixe.
     const opt = buildHeatmap2DOption(cellule) as unknown as Fmt
     const rendu = opt.tooltip.formatter({ data: [0, 0, 4, { count: 4 }] })
-    expect(rendu).toContain('Win Rate')
-    expect(rendu).toContain('400,0 %')
+    expect(rendu).toBe('Alice × Bob<br/><b>4</b>')
   })
 
   it('ne dit RIEN sur une case vide, pas même « 0 »', () => {
@@ -267,6 +266,16 @@ describe('buildHeatmap2DOption — absence visible (D3)', () => {
       series: { data: RawCell[]; label: { formatter: (p: { data: RawCell }) => string } }[]
     }
     expect(opt.series[0].label.formatter({ data: opt.series[0].data[0] })).toBe('4')
+  })
+
+  it('une case mesurée dont le compte est un texte déjà formaté l’écrit tel quel, jamais en tiret', () => {
+    const series: ChartSeries<HeatmapCellPoint>[] = [
+      { key: 'm', datapoints: [{ x: 'A', y: 'A', value: 1.2, detail: { count: '1,46/min' } }] },
+    ]
+    const opt = buildHeatmap2DOption(series) as {
+      series: { data: RawCell[]; label: { formatter: (p: { data: RawCell }) => string } }[]
+    }
+    expect(opt.series[0].label.formatter({ data: opt.series[0].data[0] })).toBe('1,46/min')
   })
 
   it('active aria.decal (requis par ECharts pour peindre les itemStyle.decal manuels)', () => {

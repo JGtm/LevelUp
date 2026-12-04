@@ -167,11 +167,15 @@ function AuthorsMultiSelect({ text, authors, selected, onChange }: AuthorsMultiS
   )
 }
 
-function withSelectedOption(options: LabelValue[], selectedValue: string) {
+/**
+ * Garde dans la liste l'option choisie même quand un autre filtre la retire des options proposées. `knownLabel`
+ * est le nom vu au moment du choix : sans lui, le menu écrirait l'identifiant brut (une sélection a un identifiant).
+ */
+function withSelectedOption(options: LabelValue[], selectedValue: string, knownLabel = '') {
   if (!selectedValue || options.some((option) => option.value === selectedValue)) {
     return options
   }
-  return [{ label: selectedValue, value: selectedValue, count: 0 }, ...options]
+  return [{ label: knownLabel || selectedValue, value: selectedValue, count: 0 }, ...options]
 }
 
 /**
@@ -271,7 +275,8 @@ export function MediaToolbar({
     { value: 'session', label: text.toolbar.bySession },
     { value: GROUP_BY_MATCH, label: text.toolbar.byMatch },
   ]
-  const safePlaylistOptions = withSelectedOption(playlistOptions, playlistFilter)
+  const [playlistLabel, setPlaylistLabel] = useState('')
+  const safePlaylistOptions = withSelectedOption(playlistOptions, playlistFilter, playlistLabel)
   const safeMapOptions = withSelectedOption(mapOptions, mapFilter)
   const safeModeOptions = withSelectedOption(modeOptions, modeFilter)
 
@@ -328,7 +333,10 @@ export function MediaToolbar({
         aria-label={text.toolbar.playlistAriaLabel}
         className={compactSelectClass}
         value={playlistFilter}
-        onChange={(event) => onPlaylistChange(event.target.value)}
+        onChange={(event) => {
+          setPlaylistLabel(event.target.selectedOptions[0]?.text ?? '')
+          onPlaylistChange(event.target.value)
+        }}
       >
         {/* "Toutes playlists" toujours présent + chaque playlist détectée
             (même si une seule — pour montrer explicitement la playlist active

@@ -1869,6 +1869,14 @@ en = "LevelUp · Prestige"
 fr = "Taux de complétion"
 en = "Completion rate"
 
+[common.prestige.completed_of_created]
+fr = "{completed} complétés / {created} créés"
+en = "{completed} completed / {created} created"
+
+[common.prestige.tier_created]
+fr = "/ {created} créés"
+en = "/ {created} created"
+
 [common.prestige.top_metrics]
 fr = "Top métriques travaillées"
 en = "Top worked metrics"

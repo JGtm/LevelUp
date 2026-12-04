@@ -21,6 +21,7 @@
  */
 import { z } from 'zod'
 
+import { dayEndUtc, dayStartUtc } from '@/lib/api/periodWire'
 import { csvToSet, setToCsv } from '@/lib/page-scope/serialize'
 import type { ExplorerManifestKey } from '@/lib/i18n/generated/explorer'
 import {
@@ -227,8 +228,8 @@ export function explorerScopeToFilterSpec(
     const names = labelsFor(spec.mode_categories, labels?.modes)
     if (names) spec.mode_labels = names
   }
-  if (s.startDate) spec.date_from = `${s.startDate}T00:00:00Z`
-  if (s.endDate) spec.date_to = `${s.endDate}T23:59:59Z`
+  if (s.startDate) spec.date_from = dayStartUtc(s.startDate)
+  if (s.endDate) spec.date_to = dayEndUtc(s.endDate)
   if (s.outcomeFilter.size === 1) {
     const [code] = [...s.outcomeFilter]
     const label = code ? OUTCOME_CODE_TO_LABEL[code] : undefined

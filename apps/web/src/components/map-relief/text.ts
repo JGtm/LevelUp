@@ -43,7 +43,7 @@ export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
     relief: 'Relief',
     vue3d: 'Vue 3D',
     reliefHint:
-      'Le terrain vu de dessus, en gris teinté : plus clair plus haut, ombré depuis le haut à gauche de l’écran, découpé à la zone jouable.',
+      'Le terrain vu de dessus : plus clair plus haut, ombré depuis le haut à gauche de l’écran, découpé à la zone jouable.',
     reliefMeshFmt: (percent) => `Relief tiré du maillage de navigation sur ${percent} % de la carte.`,
     floorLabel: 'Étage',
     floorInfo:
@@ -62,7 +62,7 @@ export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
     relief: 'Relief',
     vue3d: '3D view',
     reliefHint:
-      'The terrain seen from above, in tinted grey: lighter where higher, shaded from the upper left of the screen, cut to the playable area.',
+      'The terrain seen from above: lighter where higher, shaded from the upper left of the screen, cut to the playable area.',
     reliefMeshFmt: (percent) => `Relief taken from the navigation mesh on ${percent}% of the map.`,
     floorLabel: 'Floor',
     floorInfo:

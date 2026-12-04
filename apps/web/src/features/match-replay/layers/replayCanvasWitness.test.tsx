@@ -27,6 +27,7 @@ import { renderWithProviders } from '../../../test/render-utils'
 import { isAliveAt } from '../../../lib/replay/replayLogic'
 import { buildPlayers, type ReplayPlayer } from '../../../lib/replay/rosterLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
+import { CANVAS_MARGIN_PX } from '../model/planLayout'
 import { COTES_PION_CERCLE } from '../model/cotesFenetreFiche'
 import { createPlaybackStore } from '../model/playbackStore'
 import type { PlayerFocus } from '../model/playerPanelLogic'
@@ -244,8 +245,10 @@ beforeEach(() => {
   localStorage.clear()
   for (const key of BASCULES_ETEINTES_PAR_DEFAUT) localStorage.setItem(key, 'true')
   stubTokenColors()
+  // La colonne mesure la toile (960) plus les deux marges du plan : la toile se dessine à 960 de large.
+  const colonne = 960 + 2 * CANVAS_MARGIN_PX
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-    x: 0, y: 0, top: 0, left: 0, bottom: 540, right: 960, width: 960, height: 540, toJSON: () => ({}),
+    x: 0, y: 0, top: 0, left: 0, bottom: 540, right: colonne, width: colonne, height: 540, toJSON: () => ({}),
   })
 })
 

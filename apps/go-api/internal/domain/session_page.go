@@ -58,16 +58,21 @@ type SessionDetailMatchRow struct {
 	Placement *int `json:"placement,omitempty"`
 	LobbySize *int `json:"lobby_size,omitempty"`
 	// Champs enrichis pour le tableau détail (Phase 3), projetés depuis StatsMatchRow.
-	MapName          string   `json:"map_name,omitempty"`
-	MapThumbURL      *string  `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
-	DurationSeconds  *int     `json:"duration_seconds,omitempty"`
-	TeamMMR          *float64 `json:"team_mmr,omitempty"`
-	EnemyMMR         *float64 `json:"enemy_mmr,omitempty"`
-	DeltaMMR         *float64 `json:"delta_mmr,omitempty"`
-	PerfTier         int      `json:"perf_tier,omitempty"`
-	SkillRatingType  string   `json:"skill_rating_type,omitempty"`
-	SkillRatingValue *float64 `json:"skill_rating_value,omitempty"`
-	SkillRatingDelta *float64 `json:"skill_rating_delta,omitempty"` // gain/perte de rating du match
+	MapName     string  `json:"map_name,omitempty"`
+	MapThumbURL *string `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
+	// DurationSeconds : temps JOUÉ par le joueur, dénominateur des cadences par minute. Ce n'est pas la durée
+	// du match : un joueur arrivé après le coup d'envoi en a une plus courte (voir GameplayDurationSeconds).
+	DurationSeconds *int `json:"duration_seconds,omitempty"`
+	// GameplayDurationSeconds : durée de JEU du match (durée du registre moins le coup d'envoi, timeline.ForMatch),
+	// la même que l'en-tête de la page du match ; la colonne « Durée » du tableau la lit.
+	GameplayDurationSeconds *int     `json:"gameplay_duration_seconds,omitempty"`
+	TeamMMR                 *float64 `json:"team_mmr,omitempty"`
+	EnemyMMR                *float64 `json:"enemy_mmr,omitempty"`
+	DeltaMMR                *float64 `json:"delta_mmr,omitempty"`
+	PerfTier                int      `json:"perf_tier,omitempty"`
+	SkillRatingType         string   `json:"skill_rating_type,omitempty"`
+	SkillRatingValue        *float64 `json:"skill_rating_value,omitempty"`
+	SkillRatingDelta        *float64 `json:"skill_rating_delta,omitempty"` // gain/perte de rating du match
 	// SkillTierLabel : libellé du palier ranked/LUSR (ex. "Or III", "Diamant V"),
 	// construit comme l'Explorer (analysis.BuildSkillTierLabel). Nil si non rankée /
 	// placement. La colonne "Rang" du tableau affiche ça (pas la valeur brute).

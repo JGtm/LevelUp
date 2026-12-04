@@ -64,6 +64,14 @@ describe('ReplayMarkTrack — le badge de médaille (décision D7, 2026-09-09)',
     expect(badge.getAttribute('src')).toBe('/static/medals/double.png')
   })
 
+  it('le badge garde sa largeur de contenu, même posé contre le bord droit de la frise', () => {
+    // Un élément absolu dont `left` approche 100 % n'a, sans largeur propre, que la place restante : le badge s'écrasait.
+    const { getByRole } = render(
+      <ReplayMarkTrack marks={[mark({ ratio: 0.999, kind: 'medal', medals: [medal()] })]} height="h-[24px]" tall />,
+    )
+    expect(getByRole('img', { name: 'Doublé' }).parentElement?.className).toContain('w-max')
+  })
+
   it("l'infobulle du badge porte le TITRE ET LA DESCRIPTION, pas seulement le nom", () => {
     const { getByRole } = render(
       <ReplayMarkTrack

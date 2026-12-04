@@ -22,7 +22,7 @@ const AxisObjective = "objective"
 // (Service.ApplyObjectiveAxisRev) : sans quoi le départ et le suivi ne seraient plus comparables. La
 // révision détecte un changement de valeur, pas de logique : changer de mesure sans changer la constante
 // ne recale rien.
-const ObjectiveAxisRev = "objective-2026-11-15"
+const ObjectiveAxisRev = "objective-2026-12-03"
 
 // SyncMetaObjectiveAxisRev est la clé de `sync_meta` qui porte, par joueur, la dernière valeur de
 // ObjectiveAxisRev dont le recalage a réussi.

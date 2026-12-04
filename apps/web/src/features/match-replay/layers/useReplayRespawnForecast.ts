@@ -25,6 +25,7 @@ import { durationFrameMs } from '../../../lib/replay/replayLogic'
 import { useReplaySpawnForecast } from '../../../lib/replay/queries'
 import { useExportLayout } from '../export/exportLayoutStore'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
+import { forecastLegendOffsetPx, type LegendCorner } from '../model/planLayout'
 import type { CanvasView } from '../model/replayView'
 import {
   forecastRefusal,
@@ -55,6 +56,10 @@ export interface RespawnForecastOptions {
   enabled: boolean
   /** Ce que le calque dessine : zones et points, zones seules, points seuls. */
   draw: ForecastDraw
+  /** Le coin de la légende (cf. `legendCornerOf`). */
+  legendCorner: LegendCorner
+  /** La légende de la carte de chaleur est affichée dans le même coin : la légende de la probabilité s'en écarte. */
+  heatLegendShown: boolean
   /** Le match dont on lit la probabilité ; absents = pas de calque (page sans match). */
   playerSlug?: string
   matchId?: string
@@ -110,7 +115,7 @@ export function forecastWording(locale: ReplayLocale): ForecastWording {
 }
 
 export function useReplayRespawnForecast(o: RespawnForecastOptions): ReplayRespawnForecast {
-  const { doc, view, enabled, draw, playerSlug = '', matchId = '', locale, callouts, identity, ink, shownAuthor, clipMask, bottomInsetPx = 0 } = o
+  const { doc, view, enabled, draw, legendCorner, heatLegendShown, playerSlug = '', matchId = '', locale, callouts, identity, ink, shownAuthor, clipMask, bottomInsetPx = 0 } = o
   const exporting = useExportLayout() !== null
   const inset = exporting ? 0 : bottomInsetPx
   const hasZones = callouts.length > 0
@@ -137,6 +142,8 @@ export function useReplayRespawnForecast(o: RespawnForecastOptions): ReplayRespa
     const paintInk: ForecastInk = { panel: scrim, onPanel: onScrim, underlay: labelStroke, neutral, plate }
     return {
       draw,
+      corner: legendCorner,
+      cornerOffset: forecastLegendOffsetPx(heatLegendShown),
       ink: paintInk,
       wording,
       zones,
@@ -144,7 +151,7 @@ export function useReplayRespawnForecast(o: RespawnForecastOptions): ReplayRespa
       nameOf: (xuid: string) => nameOfXuid(xuid) ?? UNKNOWN_NAME,
       bottomInsetPx: inset,
     } satisfies Omit<ForecastPaint, 'k'>
-  }, [draw, scrim, onScrim, labelStroke, neutral, plate, wording, zones, colorOfXuid, nameOfXuid, inset])
+  }, [draw, legendCorner, heatLegendShown, scrim, onScrim, labelStroke, neutral, plate, wording, zones, colorOfXuid, nameOfXuid, inset])
 
   const ready = forecast !== null && zones.size > 0
   // Les deux peintres lisent les mêmes morts à la même image : une lecture par image, pas deux. La mémoire

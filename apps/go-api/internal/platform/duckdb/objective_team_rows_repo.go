@@ -43,7 +43,8 @@ func objectiveTeamRowsSelect() (string, []string) {
 	}
 	sb.WriteString(`
 		FROM match_objective_stats_latest o
-		JOIN match_participants mp ON mp.match_id = o.match_id AND mp.xuid = o.xuid`)
+		JOIN match_participants mp ON mp.match_id = o.match_id AND mp.xuid = o.xuid
+			AND NOT ` + sqlfrag.SQLParticipantFantome("mp"))
 	return sb.String(), cols
 }
 

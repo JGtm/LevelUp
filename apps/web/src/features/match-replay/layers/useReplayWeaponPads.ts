@@ -120,18 +120,11 @@ export function padScaleFor(weapon: string, labels: PadLabels): PadScale {
  *
  * 1. une famille d'équipement connue rend son libellé bilingue local (`padEquipmentFamily`) ;
  * 2. sinon le libellé bilingue du document, s'il nomme cet identifiant ;
- * 3. une famille d'équipement du manifeste que le décodeur v1.6.0 publie aussi sur les socles (mur, capteur,
- *    translocateur...) n'est pas l'hexadécimal d'une arme : elle se nomme par la cascade des familles de pose
- *    (`equipmentFamilyLabel`), l'identifiant brut en dernier recours ;
- * 4. sinon l'identifiant lui-même — et c'est VOULU pour une arme hors catalogue du titre :
- *    l'hexadécimal est alors la seule chose vraie qu'on puisse écrire.
- *    L'EXEMPLE CITÉ ICI JUSQU'AU 2026-09-13 ÉTAIT FAUX. La famille `0xD7915565` (Mutilator)
- *    n'était pas une arme « hors catalogue » : elle était nommée depuis avril, et il ne
- *    manquait que son identifiant au registre du rejeu — un défaut, corrigé côté serveur, et
- *    non un cas assumé. Le repli reste inchangé, mais il ne se justifie plus par elle : une
- *    arme du jeu qui tombe à l'étape 3 est un manque à instruire, pas une fatalité.
- *    Une famille d'équipement, elle, ne peut jamais tomber dans ce cas : elle est nommée à
- *    l'étape 1 ou elle n'est pas dans la table.
+ * 3. une famille d'équipement du manifeste, qui n'est pas l'hexadécimal d'une arme (mur, capteur, translocateur...),
+ *    se nomme par la cascade des familles de pose (`equipmentFamilyLabel`), puis par le libellé du document
+ *    (grappin, répulseur, propulseur), puis, à défaut du bloc des noms d'équipement, par `equipmentUsage.abilityFamily` ;
+ * 4. sinon l'identifiant lui-même : pour une arme hors catalogue, l'hexadécimal est la seule chose vraie qu'on puisse
+ *    écrire. Une arme du jeu qui tombe là est un manque à instruire côté serveur, pas un cas assumé.
  */
 export function padNameFor(
   weapon: string,
@@ -149,7 +142,12 @@ export function padNameFor(
   // des capacités couvre les familles qui ne se posent pas : grappin, répulseur, propulseur).
   const named = equipmentFamilyLabel(weapon, t)
   if (named !== weapon) return named
-  return catalogText(abilityLabelOfFamily(abilityLabels, weapon), locale) ?? weapon
+  const documented = catalogText(abilityLabelOfFamily(abilityLabels, weapon), locale)
+  if (documented) return documented
+  // Un rejeu sans le bloc des noms d'équipement : les capacités qu'aucune table de rendu ne nomme.
+  return Object.prototype.hasOwnProperty.call(t.equipmentUsage.abilityFamily, weapon)
+    ? t.equipmentUsage.abilityFamily[weapon as keyof typeof t.equipmentUsage.abilityFamily]
+    : weapon
 }
 
 /** L'écriture d'une famille d'ARME dans le document : `0x` et huit chiffres hexadécimaux. */

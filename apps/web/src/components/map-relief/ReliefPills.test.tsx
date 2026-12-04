@@ -61,6 +61,12 @@ describe('ReliefBackgroundPill', () => {
     }
   })
 
+  it('l’infobulle ne parle pas de gris teinté, dans les deux langues (D-18)', () => {
+    for (const locale of ['fr', 'en'] as const) {
+      expect(RELIEF_VIEW_TEXT[locale].reliefHint).not.toMatch(/gris|grey|gray/i)
+    }
+  })
+
   it('sans part connue, l’infobulle ne cite aucun pourcentage', () => {
     render(<ReliefBackgroundPill text={T} options={['rendu', 'relief']} selected="rendu" onSelect={vi.fn()} meshPercent={null} />)
     expect(screen.getByRole('button', { name: 'Relief' }).title).not.toContain('%')

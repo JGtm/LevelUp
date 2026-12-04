@@ -24,6 +24,9 @@ import { makeFrameControl } from '../test/frameControlStub'
 import { COTES_FIL_PLAN } from '../model/cotesFilPlan'
 import { COTES_BARRE_COMPACTE } from '../model/cotesBarreCompacte'
 import { COTES_MINIMAP, minimapSidePx } from '../model/stageOverlayLayout'
+import { canvasWidthOf } from '../model/planLayout'
+import type { ReplayFrame } from '../model/replayFrame'
+import { fitStageBox } from '../model/stageBox'
 import * as layer3d from '../scene3d/useReplay3dLayer'
 import { canvasSlotsOf } from './frames/replayFrameSlots'
 import { ReplayCanvas } from './ReplayCanvas'
@@ -115,6 +118,12 @@ function mountFrame(frame: SlotsFrame) {
   return { view, canvas, box: canvas.parentElement as HTMLElement }
 }
 
+/**
+ * La boîte de la scène pour le viewport courant : la colonne mesurée moins les marges de la zone du plan (`canvasWidthOf`),
+ * au 16:9 (`fitStageBox`). La toile 2D et la boîte 3D se posent toutes deux dans cette zone.
+ */
+const stageOf = (frame: ReplayFrame = 'standard') => fitStageBox(canvasWidthOf(viewport.width, frame), viewport.freeHeight)
+
 /** La hauteur que la barre d une ligne réserve en surimpression : sa forme pleine et le liseré du cadre (jsdom mesure une ligne). */
 const BARRE_CINEMA_PX = COTES_BARRE_COMPACTE.barreHauteurPx + 1
 
@@ -134,8 +143,11 @@ describe('ReplayCanvas : la scène 3D à l’écran', () => {
 
   it('la boîte est au 16:9 de la place offerte, au-delà de 720 px, sans plafond', () => {
     const { box } = mount()
-    expect(box.style.width).toBe('1600px')
-    expect(box.style.height).toBe('900px')
+    const stage = stageOf()
+    expect(stage.width).toBeGreaterThan(720)
+    expect(box.style.width).toBe(`${stage.width}px`)
+    expect(box.style.height).toBe(`${stage.height}px`)
+    expect(Math.abs(stage.width / stage.height - 16 / 9)).toBeLessThan(0.01)
   })
 
   it('une fenêtre plus large mais pas plus haute ne change pas la hauteur : l’image reste au 16:9', () => {
@@ -171,7 +183,7 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
 
   it('est un carré du côté de la règle, à la marge fixe du coin bas gauche de la boîte de la scène', () => {
     const { canvas, box } = mount()
-    const side = minimapSidePx(900)
+    const side = minimapSidePx(stageOf().height)
     expect(canvas.parentElement).toBe(box)
     expect(canvas.style.width).toBe(`${side}px`)
     expect(canvas.style.height).toBe(`${side}px`)
@@ -209,7 +221,7 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
     const barre = BARRE_CINEMA_PX
     expect(view.container.querySelector('[data-replay-bar-slot="overlay"]')).not.toBeNull()
     expect(canvas.style.bottom).toBe(`${COTES_MINIMAP.margePx + barre}px`)
-    expect(canvas.style.width).toBe(`${minimapSidePx(900)}px`)
+    expect(canvas.style.width).toBe(`${minimapSidePx(stageOf('cinema').height)}px`)
   })
 
   it('suit la hauteur de la boîte : 34 % de sa hauteur, sans plafond', () => {
@@ -242,7 +254,7 @@ describe('ReplayCanvas : la 2D', () => {
   it('la taille de dessin de la toile ne change pas : le conteneur, pas un carré', () => {
     const { canvas } = mount()
     expect(canvas.style.left).toBe('')
-    expect(canvas.width).toBe(viewport.width)
+    expect(canvas.width).toBe(canvasWidthOf(viewport.width, 'standard'))
     expect(canvas.height).toBeGreaterThan(0)
     expect(canvas.width).not.toBe(canvas.height)
   })

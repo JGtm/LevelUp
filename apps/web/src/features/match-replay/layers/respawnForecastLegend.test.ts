@@ -66,7 +66,7 @@ function panel(view: CanvasView, k: number, draw: ForecastDraw = 'both', bottomI
   const board = writingsOf(ctx)
   board.begin()
   const paint: ForecastPaint = {
-    k, draw, wording: WORDING, bottomInsetPx,
+    k, draw, wording: WORDING, bottomInsetPx, corner: 'bas', cornerOffset: 0,
     ink: { panel: 'p', onPanel: 'o', underlay: 'u', neutral: 'n', plate: { fill: 'f', text: 't', casing: 'c' } },
     zones: new Map([[3, { name: 'Fosse', shape: ZONE }]]),
     colorOf: () => 'c', nameOf: () => 'Brume',

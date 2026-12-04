@@ -31,7 +31,6 @@ import {
   CHART_BG,
   escapeHtml,
   getAxisBase,
-  getGridBase,
   getLegendBase,
   getTooltipBase,
   hoverRevealSymbol,
@@ -48,6 +47,7 @@ import type { MatchScoreboardRow } from '@/lib/api/types'
 import { buildScoreCurve, formatClock, teamIdsOf, type ScoreCurve, type ScoreCurveSeries } from './_scoreCurve'
 import { tipNumberAuto } from '@/components/charts/tipNumber'
 import type { MatchViewText } from './i18n'
+import { matchTimeAxis, matchTimeGrid } from './matchTimeAxis'
 import { SCORE_TIMELINE_HIDDEN } from '@/lib/halo/scoreTimelineKind'
 import { teamSeriesColor } from './teamSeriesColor'
 import { allyOfTeamId, resolveXuidMeta } from './xuidMeta'
@@ -165,7 +165,7 @@ function scoreCurveOption(
   const couleurs = new Map(curve.series.map((s) => [s.teamId, teamSeriesColor(s.ally, tc)]))
   return {
     backgroundColor: CHART_BG,
-    grid: getGridBase({ bottom: 44, left: 40, right: 16, top: 12 }),
+    grid: matchTimeGrid(44),
     tooltip: {
       ...getTooltipBase(tc),
       trigger: 'axis',
@@ -173,14 +173,7 @@ function scoreCurveOption(
       formatter: tooltipFormatter(curve, t),
     },
     legend: { ...getLegendBase(tc), data: curve.series.map((s) => s.label) },
-    xAxis: {
-      ...getAxisBase(tc),
-      type: 'value',
-      min: 0,
-      max: curve.endMs,
-      axisLabel: { color: tc.axisLabel, fontSize: 9, formatter: (v: number) => formatClock(v) },
-      splitLine: { show: false },
-    },
+    xAxis: matchTimeAxis(tc, curve.endMs),
     yAxis: {
       ...getAxisBase(tc),
       type: 'value',

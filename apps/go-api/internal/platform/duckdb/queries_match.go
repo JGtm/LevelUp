@@ -105,14 +105,7 @@ SELECT
 FROM match_participants p
 LEFT JOIN me_perfect m ON p.xuid = m.xuid
 WHERE p.match_id = ?
-  AND NOT (
-    COALESCE(p.kills, 0) = 0
-    AND COALESCE(p.deaths, 0) = 0
-    AND COALESCE(p.assists, 0) = 0
-    AND COALESCE(p.personal_score, 0) = 0
-    AND (p.kills IS NOT NULL OR p.deaths IS NOT NULL
-         OR p.assists IS NOT NULL OR p.personal_score IS NOT NULL)
-  )
+  AND NOT ` + sqlfrag.SQLParticipantFantome("p") + `
 ORDER BY p.team_id ASC NULLS LAST, p.rank ASC NULLS LAST, p.xuid ASC`
 
 // Q13 : Match view — métadonnées du match.
