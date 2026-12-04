@@ -16,6 +16,7 @@ import type { ReactNode } from 'react'
 import type { HighlightMoment } from '@/lib/api/types'
 import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import { buildInstantColumns } from '@/lib/highlights/instantColumns'
+import type { InstantLabels } from '@/lib/highlights/useInstantLabels'
 import type { Locale } from '@/lib/i18n/locale'
 import { momentClockMs } from '@/lib/highlights/highlightsLogic'
 import type { SortColumn } from '@/lib/table/useColumnSort'
@@ -54,8 +55,8 @@ export type HighlightColumn =
   | { kind: 'extra'; extra: HighlightExtraColumn }
 
 /** Les colonnes « à l'instant » de l'onglet Médias (même module), posées après « Clip ». */
-export function instantExtraColumns(locale: Locale): HighlightExtraColumn[] {
-  return buildInstantColumns(locale).map((c) => ({
+export function instantExtraColumns(locale: Locale, labels: InstantLabels): HighlightExtraColumn[] {
+  return buildInstantColumns(locale, labels).map((c) => ({
     id: c.id, header: c.header, help: c.help, cell: c.cell, after: 'clip', numeric: c.numeric,
   }))
 }

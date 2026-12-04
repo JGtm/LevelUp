@@ -13,6 +13,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { ExplorerMatchRow, HighlightMoment } from '@/lib/api/types'
 import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import { buildInstantColumns } from '@/lib/highlights/instantColumns'
+import type { InstantLabels } from '@/lib/highlights/useInstantLabels'
 import type { Locale } from '@/lib/i18n/locale'
 import { formatClock } from '@/lib/replay/replayLogic'
 
@@ -52,9 +53,10 @@ function cellule(row: ExplorerMatchRow, rendu: (m: HighlightMoment) => string | 
 export function buildHighlightColumns(
   t: HighlightsText,
   locale: Locale,
+  instantLabels: InstantLabels,
   stateColumns: readonly ColumnDef<ExplorerMatchRow>[] = [],
 ): ColumnDef<ExplorerMatchRow>[] {
-  const instantColumns = buildInstantColumns(locale).map(
+  const instantColumns = buildInstantColumns(locale, instantLabels).map(
     (c): ColumnDef<ExplorerMatchRow> => ({
       id: c.id,
       accessorFn: (r) => {

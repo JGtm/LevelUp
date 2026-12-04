@@ -1,7 +1,8 @@
 /**
  * instantText — les textes des colonnes « à l'instant » des tableaux de temps forts (onglet Médias et page du
  * match). Un dictionnaire par langue, typé `Record<Locale, …>` : une langue de `config/locales.toml` manquante
- * ne compile pas. Les noms des colonnes sont ceux du tableau de l'Explorer (Score, Dominance, F, D, A, FDA).
+ * ne compile pas. Les noms des colonnes sont ceux du tableau de l'Explorer (Score, Dominance, F, D, A, FDA) ; « FDA » et « Égalité »
+ * viennent des mappings du titre (`useInstantLabels`), pas d'ici.
  */
 import type { Locale } from '@/lib/i18n/locale'
 
@@ -11,12 +12,12 @@ export interface InstantText {
   score: { name: string; help: string }
   gap: { name: string; help: string }
   alive: { name: string; help: string }
-  dominance: { name: string; help: string; own: string; opponent: string; tie: string }
+  dominance: { name: string; help: string; own: string; opponent: string }
   clock: { name: string; help: string }
   kills: { name: string; help: string }
   deaths: { name: string; help: string }
   assists: { name: string; help: string }
-  fda: { name: string; help: string }
+  fda: { help: string }
   streak: { name: string; help: string }
 }
 
@@ -40,7 +41,6 @@ export const INSTANT_TEXT: Record<Locale, InstantText> = {
       help: 'Équipe qui a le plus de frags au début du moment : celle du joueur, l’équipe adverse, ou égalité.',
       own: 'Équipe',
       opponent: 'Adverse',
-      tie: 'Égalité',
     },
     clock: {
       name: 'Temps restant',
@@ -50,7 +50,6 @@ export const INSTANT_TEXT: Record<Locale, InstantText> = {
     deaths: { name: 'D', help: 'Morts du joueur depuis le début du match, au début du moment.' },
     assists: { name: 'A', help: 'Assistances du joueur depuis le début du match, au début du moment.' },
     fda: {
-      name: 'FDA',
       help: 'FDA du joueur au début du moment : (frags + assistances/3) − morts, depuis le début du match.',
     },
     streak: {
@@ -77,7 +76,6 @@ export const INSTANT_TEXT: Record<Locale, InstantText> = {
       help: 'Team with the most kills at the start of the moment: the player’s, the opposing team, or tied.',
       own: 'Team',
       opponent: 'Opponent',
-      tie: 'Tied',
     },
     clock: {
       name: 'Time left',
@@ -87,7 +85,6 @@ export const INSTANT_TEXT: Record<Locale, InstantText> = {
     deaths: { name: 'D', help: 'The player’s deaths since the start of the match, at the start of the moment.' },
     assists: { name: 'A', help: 'The player’s assists since the start of the match, at the start of the moment.' },
     fda: {
-      name: 'KDA',
       help: 'The player’s KDA at the start of the moment: (kills + assists/3) − deaths, since the start of the match.',
     },
     streak: {

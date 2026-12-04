@@ -13,6 +13,7 @@ import type { SortingState } from '@tanstack/react-table'
 import { useClipSupport } from '@/features/_shared/clips/useClips'
 import { ExplorerMatchesTable, type ExplorerServerList } from '@/features/explorer/ExplorerMatchesTable'
 import type { ExplorerMatchRow } from '@/lib/api/types'
+import { useInstantLabels } from '@/lib/highlights/useInstantLabels'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { buildClipLeadingColumns, buildClipStateColumns, clipRowClassName, pickedMomentOf } from './clipColumns'
@@ -51,9 +52,10 @@ export function HighlightsTable({
   const clips = useClipSupport()
   const { available, canGenerate, t: clipsText } = clips
   const locale = useAppShellStore((s) => s.locale)
+  const instantLabels = useInstantLabels()
   const columns = useMemo(
-    () => buildHighlightColumns(t, locale, buildClipStateColumns(available, clipsText)),
-    [t, locale, available, clipsText],
+    () => buildHighlightColumns(t, locale, instantLabels, buildClipStateColumns(available, clipsText)),
+    [t, locale, instantLabels, available, clipsText],
   )
   const pageMoments = useMemo(() => rows.flatMap((r) => pickedMomentOf(r) ?? []), [rows])
   const leadingColumns = useMemo(() => buildClipLeadingColumns(canGenerate, pageMoments), [canGenerate, pageMoments])

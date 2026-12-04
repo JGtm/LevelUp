@@ -7,6 +7,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@/lib/highlights/useInstantLabels', async () => (await import('@/test/instantLabelsMock')).instantLabelsMock)
+
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   type LinkStubProps = {

@@ -19,6 +19,7 @@ import { formatClock } from '@/lib/replay/replayLogic'
 import type { Locale } from '@/lib/i18n/locale'
 
 import { INSTANT_TEXT, type InstantText } from './instantText'
+import type { InstantLabels } from './useInstantLabels'
 
 /** Les colonnes « à l'instant », dans l'ordre du tableau. */
 export const INSTANT_COLUMN_IDS = [
@@ -120,7 +121,7 @@ function countColumn(
 }
 
 /** Les colonnes du match : score et dominance. */
-function matchColumns(t: InstantText): InstantColumn[] {
+function matchColumns(t: InstantText, labels: InstantLabels): InstantColumn[] {
   return [
     column(t, {
       id: 'instant_score', label: t.score, numeric: true,
@@ -144,7 +145,7 @@ function matchColumns(t: InstantText): InstantColumn[] {
       cell: (m) => {
         const d = instantOf(m)?.dominance
         if (!d) return <span className="text-muted-foreground">{DASH}</span>
-        return <span style={{ color: tokenCssVar(DOMINANCE_TOKEN[d]), fontWeight: 600 }}>{t.dominance[d]}</span>
+        return <span style={{ color: tokenCssVar(DOMINANCE_TOKEN[d]), fontWeight: 600 }}>{d === 'tie' ? labels.tie : t.dominance[d]}</span>
       },
     }),
   ]
@@ -173,13 +174,13 @@ function clockColumn(t: InstantText): InstantColumn {
 }
 
 /** Les colonnes du joueur : F, D, A, FDA et la série d'éliminations en cours. */
-function playerColumns(t: InstantText): InstantColumn[] {
+function playerColumns(t: InstantText, labels: InstantLabels): InstantColumn[] {
   return [
     countColumn(t, 'instant_kills', t.kills, (i) => i?.kills),
     countColumn(t, 'instant_deaths', t.deaths, (i) => i?.deaths),
     countColumn(t, 'instant_assists', t.assists, (i) => i?.assists),
     column(t, {
-      id: 'instant_fda', label: t.fda, numeric: true,
+      id: 'instant_fda', label: { name: labels.fda, help: t.fda.help }, numeric: true,
       value: (m) => instantOf(m)?.fda ?? null,
       cell: (m) => {
         const v = instantOf(m)?.fda
@@ -195,8 +196,11 @@ function playerColumns(t: InstantText): InstantColumn[] {
   ]
 }
 
-/** buildInstantColumns rend les colonnes « à l'instant », dans l'ordre de [INSTANT_COLUMN_IDS], dans la langue `locale`. */
-export function buildInstantColumns(locale: Locale): InstantColumn[] {
+/**
+ * buildInstantColumns rend les colonnes « à l'instant », dans l'ordre de [INSTANT_COLUMN_IDS], dans la langue `locale`.
+ * `labels` porte les libellés lus dans les mappings du titre (`useInstantLabels`).
+ */
+export function buildInstantColumns(locale: Locale, labels: InstantLabels): InstantColumn[] {
   const t = INSTANT_TEXT[locale]
-  return [...matchColumns(t), aliveColumn(t), clockColumn(t), ...playerColumns(t)]
+  return [...matchColumns(t, labels), aliveColumn(t), clockColumn(t), ...playerColumns(t, labels)]
 }

@@ -12,8 +12,11 @@ const BASE: HighlightMoment = {
   id: 'a', rank: 1, kind: 'series', kind_label: 'Série', score: 1, xuid: '1', start_replay_ms: 0, end_replay_ms: 8000,
 }
 
+/** Les libellés que `useInstantLabels` tire des mappings du titre. */
+const LABELS = { fr: { fda: 'FDA', tie: 'Égalité' }, en: { fda: 'KDA', tie: 'Tie' } } as const
+
 function textes(m: HighlightMoment, locale: 'fr' | 'en' = 'fr'): string[] {
-  return buildInstantColumns(locale).map((c) => {
+  return buildInstantColumns(locale, LABELS[locale]).map((c) => {
     const { container } = render(<>{c.cell(m)}</>)
     return container.textContent ?? ''
   })
@@ -21,12 +24,12 @@ function textes(m: HighlightMoment, locale: 'fr' | 'en' = 'fr'): string[] {
 
 describe('buildInstantColumns', () => {
   it('une colonne par identifiant, dans l’ordre du tableau', () => {
-    expect(buildInstantColumns('fr').map((c) => c.id)).toEqual([...INSTANT_COLUMN_IDS])
+    expect(buildInstantColumns('fr', LABELS.fr).map((c) => c.id)).toEqual([...INSTANT_COLUMN_IDS])
   })
 
   it('chaque en-tête dit « à l’instant », dans chaque langue', () => {
     for (const [locale, suffix] of [['fr', 'à l’instant'], ['en', 'at the time']] as const) {
-      for (const c of buildInstantColumns(locale)) {
+      for (const c of buildInstantColumns(locale, LABELS[locale])) {
         const { container } = render(<>{c.header}</>)
         expect(container.textContent).toContain(suffix)
       }

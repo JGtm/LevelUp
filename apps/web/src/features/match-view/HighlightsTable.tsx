@@ -18,6 +18,7 @@ import { SortableTh } from '@/components/ui/sortable-th'
 import type { HighlightMoment } from '@/lib/api/types'
 import { clipSecondsOf } from '@/lib/highlights/clipDuration'
 import { momentClockMs, momentReplayLinkSearch } from '@/lib/highlights/highlightsLogic'
+import { useInstantLabels } from '@/lib/highlights/useInstantLabels'
 import { formatMessage } from '@/lib/i18n/format'
 import { highlightsManifest, type HighlightsManifestKey } from '@/lib/i18n/generated/highlights'
 import type { Locale } from '@/lib/i18n/locale'
@@ -78,7 +79,8 @@ export function HighlightsTable({
   moments, playerSlug, matchId, replayAvailable, replay3d, locale, extraColumns, rowClassName,
 }: HighlightsTableProps) {
   const sort = useColumnSort(moments, HIGHLIGHT_SORT_COLUMNS)
-  const instantColumns = useMemo(() => instantExtraColumns(locale), [locale])
+  const instantLabels = useInstantLabels()
+  const instantColumns = useMemo(() => instantExtraColumns(locale, instantLabels), [locale, instantLabels])
   const columns = orderedColumns([...(extraColumns ?? []), ...instantColumns])
   const text = (key: HighlightsManifestKey, vars?: Record<string, string | number>) =>
     formatMessage(highlightsManifest, key, locale, vars)

@@ -83,6 +83,8 @@ const WHITELIST_PATTERNS = [
   /\/test\/handlers\.ts$/,                  // fixtures MSW (mocks API, pas un libellé UI)
   /\/features\/squad\/emprise\/emprise\.fixtures\.ts$/, // 2026-09-27 : soirée témoin du 22/09 (noms de cartes = données), importée par les seuls *.test.*
   /\/features\/match-replay\/test\/instantFixture\.ts$/, // 2026-11-18 : document de rejeu fabriqué pour les tests de la fiche du joueur (rareté de médaille = donnée d'API), importé par les seuls *.test.*
+  /\/test\/instantLabelsMock\.ts$/,          // 2026-12-04 : faux crochet des libellés FDA/Égalité (les mappings du titre ne sont pas servis en test), importé par les seuls *.test.*
+  /\/features\/explorer\/ExplorerMatchesTable\.fixtures\.ts$/, // 2026-12-04 : ligne d'Explorer fabriquée pour les tests du tableau (mode de jeu = donnée d'API), importée par les seuls *.test.*
   /\/lib\/api\/types\.ts$/,                 // types TS purs (commentaires explicatifs)
   /\/lib\/api\/generated\.ts$/,             // types generes par openapi-typescript (enums du contrat OpenAPI)
   /\/features\/compare\/i18n\.ts$/,         // dict FR/EN local de compare
