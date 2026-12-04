@@ -830,3 +830,8 @@ section : à la reprise, relire les décisions datées du 2026-11-22 de `config/
 - `usePlayerSyncStatus` vit dans `features/home` et sert aussi l'assistant (exception de lint datée) : à déplacer sous `_shared`.
 - Test `SettingsPage.test.tsx` « appelle la mutation immédiatement lors du changement de langue » : ne vérifie rien (ternaire toujours vrai).
 - `TestProviders` (`test/render-utils.tsx`) recrée un `QueryClient` à chaque rendu.
+
+- [2026-12-02] Rejeu 3D, `replay3dmove/arbre.go:verifier` via `deplacement.go:reprendreRetrait` : si l'application tourne entre un retrait raté et `--resume` et modifie un fichier de la cible (tampon de format, carte retirée), la reprise échoue en `ErrCopieIncomplete` et l'origine n'est jamais retirée (aucune perte, nettoyage à la main). Déduit par la revue des zones non lues ; à rejouer sur un dossier d'essai.
+- [2026-12-02] Scripts du bureau `apps/desktop/scripts/smoke-3d.mjs` (926 lignes) et `measure-clip.mjs` (658 lignes) au-delà de 500 lignes (règle 5), sans lint qui les couvre : découper par rôle (pur / CDP / rapport).
+- [2026-12-02] Arrêt non propre (`clean=false`, phase « scheduler » hors budget) quand l'application se ferme pendant une synchronisation qui vient de démarrer (vu à l'essai du n°9, déjà présent le 2026-11-03) : la synchronisation H5 ne rend pas la main assez vite à l'annulation.
+- [2026-12-02] `disk_watch` signale « espace disque faible » sur un pourcentage d'occupation (83 % et 86 %) alors qu'il reste 150 Go et 125 Go libres sur des disques de 1 To (journal `monitoring.log`) : alerte trompeuse ; le seuil devrait tenir compte de l'espace libre en Go.

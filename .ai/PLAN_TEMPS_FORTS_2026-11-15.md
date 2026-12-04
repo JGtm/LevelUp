@@ -345,9 +345,9 @@ vérifications à l'écran, R.1, R.2 et la clôture.
 
 - [x] B.1 (maquette v8 validée par le user le 2026-12-02, https://claude.ai/artifact/YNwTpoqS32sxfm52Y7jhCF ; décisions en fin de plan) Maquette : liste de la page match, repères dans la barre de lecture et panneau du lecteur 3D, dans les
       cadres validés du rejeu. Choix du user AVANT code (une seule page de maquettes avec C.5m et D.1).
-- [ ] B.2 Route `GET /players/{slug}/matches/{id}/highlights` (libellés résolus dans la langue de la
+- [x] B.2 (`tf/api`, fusionné le 2026-12-02 ; tests `httptest`, contrat OpenAPI) Route `GET /players/{slug}/matches/{id}/highlights` (libellés résolus dans la langue de la
       requête, catalogue `i18n.Msg`), handler mince, port de `port/` ; tests `httptest`.
-- [ ] B.3 Web selon la maquette ; saut au début du moment, caméra sur le joueur du moment (la scène reçoit
+- [x] B.3 (`tf/b3`, fusionné le 2026-12-02 : section repliée sous Médias, repères dans les deux barres, saut et caméra ; vérification à l écran à faire) Web selon la maquette ; saut au début du moment, caméra sur le joueur du moment (la scène reçoit
       `followedXuid` et `cameraMode` de la façade) ; repères dans la barre de lecture de LevelUp (la barre
       reste à LevelUp, D-16 du plan 3D) ; textes dans chaque langue de `config/locales.toml` ; clés de requête dans
       `lib/query/keys.ts` ; visible seulement selon D-4 (capacité de `/bootstrap`, jamais le profil).
@@ -362,14 +362,14 @@ Les items C.1 à C.7 attendent la fermeture du lot « lecteur 3D » du plan 3D (
 
 - [x] C.0 (tranché le 2026-12-02 : nombre sans plafond, joueurs = composition entière cochée, hébergé = temps forts affichés sans rendu ; « ok pour les cinq recommandations » : durée = bornes du détecteur de 8 à 20 s, arrêt 1,5 s après la mort, 20 s les mieux notées pour un moment plus long, cadence 60 i/s si C.1 rend 15 s en moins d une minute sinon 30 ; disque = total affiché, avertissement réglable à 10 Go, aucun rendu sous 2 Go libres, aucune suppression ; rendu à la demande ; la file attend la fin d une partie, un rendu en cours est abandonné et remis en tête ; la file attend toute préparation 3D, ordre rejeux, préparation 3D, clips) Le user tranche D-10 (les huit points) sur `annexes_temps_forts/clips_instruction.md` et les chiffres de
       C.1 ; la décision est recopiée dans D-10 avec sa date. Aucun item de C.2 à C.7 ne démarre avant.
-- [ ] C.1 Mesure sur le poste du user (l'agent prépare, le user lance) : un clip de 15 s en 1080p à 60 i/s rendu
+- [x] C.1 (mesuré le 2026-12-02 par le pilote sur l installeur n°10, RTX 4080 SUPER : clip de 15 s en 1080p à 60 i/s rendu en 38,3 s (2,6 x le temps réel), 16 Mio, H.264 et AAC présents dans WebView2, son mixé, affichage et radar de la scène dans l image, pic de mémoire privée 6,7 Gio ; verdict : (a) ffmpeg inutile, (b) iframe hors écran dans la fenêtre normale suffit, fenêtre cachée non mesurée, (c) `exportSource()` suffit pour la vue subjective ; cadence retenue 60 i/s par la règle de C.0 ; écart : piste son 19 ms plus longue que les bornes) Mesure sur le poste du user (l'agent prépare, le user lance) : un clip de 15 s en 1080p à 60 i/s rendu
       par `exportSource()` en vue subjective d'un joueur (`followedXuid`, `cameraMode`). Elle écrit dans
       `annexes_temps_forts/mesure_rendu.md` : temps de rendu, mémoire, taille du fichier, cadence tenue en fenêtre
       cachée ET en fenêtre hors écran, présence de WebCodecs H.264 et AAC dans la fenêtre du bureau
       (`canExportVideo`, `canExportAudio`), son synchronisé, un MP4 lu par le service des médias. Verdict écrit :
       (a) ffmpeg nécessaire ou non (D-9) ; (b) fenêtre dédiée nécessaire ou non (C.2b) ; (c) `exportSource()`
       suffit-il pour la vue subjective d'un joueur (sinon, demande de façade au fork avant C.2, PR.4 du plan 3D).
-- [ ] C.2 Boucle de rendu d'un clip, dans une page de rendu de LevelUp : horloge pilotée par le numéro d'image
+- [x] C.2 (`tf/clip-render`, fusionné le 2026-12-02 ; affichage de la scène composé par l option d export `overlays` du paquet `c014d179`) Boucle de rendu d'un clip, dans une page de rendu de LevelUp : horloge pilotée par le numéro d'image
       (jamais le temps réel), `beginExport` puis `exportFrame` image par image, nouveau rendu quand
       `exportPendingLoads()` rend une promesse (reprise de la boucle `take3dScene`, `useReplayExport.ts:509-544`
       du contributeur), encodage par `openVideoExport` (D-9), sons du rejeu mixés (`replayAudioMix.ts`),
@@ -379,27 +379,27 @@ Les items C.1 à C.7 attendent la fermeture du lot « lecteur 3D » du plan 3D (
 - [ ] C.2b (seulement si le verdict (b) de C.1 l'exige) Fenêtre de rendu sans affichage ouverte par la coquille
       Tauri sur demande du serveur : `apps/desktop` seul, aucune logique métier (ADR 0045 D-18) ; l'ADR 0045
       est amendé d'une ligne ; `make desktop-test`.
-- [ ] C.3 Serveur : réglages des clips (joueurs sélectionnés, joueur actif par défaut ; plafonds de D-10) ;
+- [x] C.3 (`tf/c3`, fusionné le 2026-12-02, corrections de la revue C.7 comprises) Serveur : réglages des clips (joueurs sélectionnés, joueur actif par défaut ; plafonds de D-10) ;
       file des clips à la manière de `replayregen` (demandes persistées, un rendu à la fois, doublon sans
       effet, annulable, reprise propre après un arrêt, attente pendant une partie et pendant une construction 3D
       selon D-10) ; route qui donne à la page de rendu sa prochaine tâche et route qui reçoit le MP4 en flux
       (modèle : `PUT` en flux de `serve_exports.go` chez le contributeur) ; capacité `can_render_clips` (bureau,
       3D active, titre `highlights`) ; tâche de fond déclarée au profil `desktop` seul (ADR 0044) ; chemins par
       `PathResolver`, journal `slog` du début, de la fin et de l'échec.
-- [ ] C.4 Média : le MP4 reçu devient un média de la bibliothèque (ADR 0046, identité = empreinte du contenu),
+- [x] C.4 (`tf/c3` : `media_files.origin`, `clip_moment_id`, `clip_xuid`, migration `add_origin_to_media_files_v1`, écriture par l écrivain social et CHECKPOINT) Média : le MP4 reçu devient un média de la bibliothèque (ADR 0046, identité = empreinte du contenu),
       rattaché au match et au joueur, créé une seule fois pour une même empreinte, dans la section « Clips » ;
       ouvrir le dossier ; supprimer avec la Corbeille (règles de l'ADR 0046) ; jamais supprimé automatiquement.
       L'écriture suit les règles anti-ART (écrivain unique, `SharedSocialPersister` et `CHECKPOINT` si le média vit
       dans `shared_social`, ce que C.4 revérifie dans le code avant d'écrire).
 - [x] C.5m (même maquette v8 : clips dans la Galerie, filtre de type, groupes par match, colonne d état) Maquette (dans la page de maquettes de T1) : section « Clips » de la page Médias, bouton « Créer le
       clip », état de la file, réglage des joueurs sélectionnés, états vides. Choix du user AVANT C.5.
-- [ ] C.5 Web : section « Clips » de Médias, « Créer le clip » (depuis la liste du lot B), réglage des joueurs
+- [x] C.5 (`tf/c5`, fusionné le 2026-12-02 : moteur de rendu en iframe hors écran derrière `ClipRenderSurface`, cases, colonne d état, barre « Générer les clips », galerie « Par match » ; suites en cours sur `tf/suite`) Web : section « Clips » de Médias, « Créer le clip » (depuis la liste du lot B), réglage des joueurs
       sélectionnés, état de la file ; textes dans chaque langue de `config/locales.toml` ; clés de requête dans
       `lib/query/keys.ts` ; visible seulement selon la capacité `can_render_clips`, jamais le profil.
 - [ ] C.6 Tests : bornes du clip (nombre d'images = durée × cadence), file (doublon, annulation, reprise,
       attente pendant une partie), échec d'encodage journalisé, média créé une seule fois, capacité absente hors
       bureau (aucune route, aucune section), Halo 5 en dégradation (`ErrCapabilityNotSupported`).
-- [ ] C.7 Revue adversariale du lot par un relecteur Sonnet distinct de l'auteur (écriture de médias, file
+- [x] C.7 (faite le 2026-12-02 : 4 constats recevables, 1 P1 doublon par lecture de `media_files`, 3 P2 ; tous corrigés avec un test qui échouait, `tf/c3`) Revue adversariale du lot par un relecteur Sonnet distinct de l'auteur (écriture de médias, file
       persistée), une ronde ; constats P0 et P1 corrigés avant Gate C.
 - **Gate C :** `cd apps/go-api && go test ./internal/service/... ./internal/api/handlers/... ./internal/archlint/...` ;
   `go test -tags=integration` sur les paquets d'écriture de médias touchés ; `make generate-types` ;
@@ -412,15 +412,15 @@ Les items C.1 à C.7 attendent la fermeture du lot « lecteur 3D » du plan 3D (
 - [x] D.1 (remplacée le 2026-12-02 par l onglet « Temps forts » de Médias, barre de l Escouade, tableau d Explorer allégé ; maquette v8) Maquette (joueur, session, escouade ; règle des nouveaux indicateurs multi-matchs du user :
       sessions, séries temporelles, escouade ; périmètre de joueurs : les joueurs sélectionnés, D-8). Choix du user
       AVANT code (même page de maquettes que B.1 et C.5m).
-- [ ] D.2 Lecture par périmètre et cache invalidé au sync (ADR 0036) ; état vide à bloc affiché.
-- [ ] D.3 Web selon la maquette, avec « Créer le clip » depuis la liste (même file que C.3, même capacité).
+- [x] D.2 (`tf/api` : POST `/pages/highlights/query`, lecture d Explorer réutilisée, cache invalidé au sync) Lecture par périmètre et cache invalidé au sync (ADR 0036) ; état vide à bloc affiché.
+- [x] D.3 (`tf/d3`, fusionné le 2026-12-02) Web selon la maquette, avec « Créer le clip » depuis la liste (même file que C.3, même capacité).
 - **Gate D :** `cd apps/go-api && go test ./internal/service/... ./internal/api/handlers/...` ;
   `make generate-types` ; `make check-types` ; `cd apps/web && npx vitest run <dossier de la page> --maxWorkers=2` ;
   `node tools/lint-cross-feature-imports.mjs`. La vérification à l'écran est inscrite à `verifs`.
 
 ## 7 bis. Revue finale (piste T6)
 
-- [ ] R.1 Revue finale par un agent **Fable**, en lecture seule, suivant le skill `adversarial-review`, sur
+- [x] R.1 (faite le 2026-12-02 avant les vérifications à l écran, sur décision du pilote pour gagner du temps : rendu `annexes_temps_forts/revue_finale.md`, 1 P1 et 6 P2 ; seconde revue des zones non lues : 3 P2 d écran, 2 points au backlog) Revue finale par un agent **Fable**, en lecture seule, suivant le skill `adversarial-review`, sur
       tout le diff du plan. Axes :
       - justesse du détecteur sur la vérité terrain ;
       - aucune écriture par match dans une base partagée ;
@@ -433,7 +433,7 @@ Les items C.1 à C.7 attendent la fermeture du lot « lecteur 3D » du plan 3D (
       - textes dans chaque langue de `config/locales.toml`.
       Rendu : `annexes_temps_forts/revue_finale.md`, chaque constat avec un fichier, une ligne et un
       scénario d'échec.
-- [ ] R.2 Constats vérifiés sur pièces par le pilote. Ceux retenus sont corrigés par Sonnet (Opus pour un
+- [x] R.2 (11 corrections, chacune avec un test qui échouait, `tf/revue` fusionné dans `feat/temps-forts` ; release élargie reprise ensuite, `tf/release`) Constats vérifiés sur pièces par le pilote. Ceux retenus sont corrigés par Sonnet (Opus pour un
       algorithme), avec un test qui échoue avant. Une seule ronde.
 - **Gate R :** chaque constat retenu et corrigé, ou écarté avec motif ; suites complètes une fois par le pilote sur la
   branche intégrée (`cd apps/go-api && go test ./...`, `go test -tags=integration` sur les paquets d'écriture touchés,
@@ -517,4 +517,4 @@ directrice « rendre l'expérience cohérente et harmonieuse » (reprendre les n
   de Médias, barre de filtres de l'onglet Tactique (`useLocalFilterBar` + composition + sessions), tableau d'Explorer en
   mode serveur. Choix du pilote : composition d'arrivée = celle choisie à l'Escouade (tous ses membres), sinon le joueur
   actif seul. Découverte : le filtre de sessions ne propose que les sessions solo (le contrat attend
-  `picked_solo_session_labels`) ; une session d'escouade se cible par la composition et la période.
+  `picked_solo_session_labels`) ; une session d'escouade se cible par la composition et la période.- **Retours du user sur le n°12 (2026-12-02)** : rangée des repères du rejeu jugée « très bien » ; colonnes « à l'instant » ajoutées aux tableaux des temps forts (score, dominance, F, D, A, FDA du joueur au début du moment) ; seuls le joueur principal et ses amis (liste d'amis par joueur, `friendstore`) ont leurs temps forts affichés et générables, aucun inconnu ; le fichier par match garde tous les joueurs (D-7), seule la lecture filtre. Branche `tf/instant`.
