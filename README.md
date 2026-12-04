@@ -14,10 +14,12 @@
 
 ## What's new
 
-**v8.3 — A new replay page, respawns read on the map and a new match header**
+**v8.3 — The replay in 3D, highlights and their clips, and a new replay page**
 
-The replay is rebuilt around three ways of watching, the Windows app can generate a missing replay, and the match page gets a new look.
+The Windows app plays matches in 3D and turns their highlights into clips, the replay is rebuilt around three ways of watching, and the match page gets a new look.
 
+- **The replay in 3D** — in the Windows app, a match can also be watched in 3D, with the map, armour and weapons of the installed game: first- or third-person, free or top-down camera.
+- **Highlights and their clips** — each match's standout moments, for you and your friends, in a Media tab and on the match page; in the Windows app, one click turns them into video clips with the game's sound and display.
 - **Three ways to watch a replay** — Standard, Cinema (T key) and Full frame (F key), with player cards above the map, the last eliminations over it and a playback bar on one line.
 - **A much fuller player card** — click a player: shield, health, weapons and equipment at the moment you watch, then everything they have done since the start of the match (kills by weapon, shots and damage, pickups, medals, moves).
 - **Generate a missing replay** — in the Windows app, a match without a replay offers a "Generate replay" button; the page shows the place in the queue and the progress.

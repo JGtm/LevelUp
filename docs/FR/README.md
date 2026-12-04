@@ -14,10 +14,12 @@
 
 ## Dernières nouveautés
 
-**v8.3 — Une nouvelle page de rejeu, les réapparitions lues sur la carte et un nouvel en-tête de match**
+**v8.3 — Le rejeu en 3D, les temps forts et leurs clips, et une nouvelle page de rejeu**
 
-Le rejeu est refait autour de trois manières de regarder, l'application Windows sait générer un rejeu absent, et la page du match change d'allure.
+L'application Windows montre les matchs en 3D et transforme leurs temps forts en clips, le rejeu est refait autour de trois manières de regarder, et la page du match change d'allure.
 
+- **Le rejeu en 3D** — dans l'application Windows, un match se regarde aussi en 3D, avec la carte, les armures et les armes du jeu installé : vue à la première ou à la troisième personne, libre ou de dessus.
+- **Les temps forts et leurs clips** — les moments marquants de chaque match, pour toi et tes amis, dans un onglet de Médias et sur la page du match ; dans l'application Windows, un clic les transforme en clips vidéo avec le son et l'affichage du jeu.
 - **Trois manières de regarder un rejeu** — Standard, Cinéma (touche T) et Plein cadre (touche F), avec les fiches des joueurs au-dessus de la carte, les dernières éliminations posées dessus et une barre de lecture sur une ligne.
 - **Une fiche de joueur bien plus complète** — un clic sur un joueur : bouclier, santé, armes et équipement à l'instant regardé, puis tout ce qu'il a fait depuis le début du match (frags par arme, tirs et dégâts, ramassages, médailles, déplacements).
 - **Générer un rejeu absent** — dans l'application Windows, un match sans rejeu propose un bouton « Générer le rejeu » ; la page affiche la place dans la file et l'avancement.
