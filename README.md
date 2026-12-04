@@ -14,24 +14,20 @@
 
 ## What's new
 
-**v8.1 — LevelUp for Windows**
+**v8.2 — A fuller replay, truer map backgrounds and Lead share**
 
-LevelUp now installs on your PC like any other app: your stats, the 2D replay and your match films, with nothing to set up or host.
+The 2D replay reads much more of the film, the map backgrounds follow the area that can really be played, and a new stat tells who led the match.
 
-- **Install and go** — a normal installer, sign in with Microsoft in your browser, and your matches load. Updates are offered, never forced.
-- **Plays nice with Halo** — nothing heavy runs while you play, and your matches sync as soon as you close the game.
-- **Feels like a desktop app** — a sidebar you can fold, maps and weapons at hand beside the page, Windows notifications and a tray icon if you want them.
-- **Your data stays yours** — automatic backups to a folder you choose, and you can bring your account over from the website.
-- **Replays stay up to date** — after an update, LevelUp offers to rebuild your older replays in the background.
+- **A replay you can filter and explore** — the feed filters by kind (eliminations, objectives, weapons and power-ups, vehicles, medals, assists), a click on an elimination pauses on it and highlights the killer and the victim, and vehicle destructions join the feed.
+- **Spawns, deaths and killers on the map** — three layers, under "Lives" in the "View" panel, show where each life began, where each player died and where the killer stood.
+- **Truer map backgrounds** — cut to the area that can really be played, with a plan of the walls, a new "Plan" background tinted by height, and a map you can rotate a quarter turn at a time.
+- **Smoother, smaller replays** — 30 frames per second, and replays stored about five times smaller.
+- **Lead share** — the share of the match spent alone in the lead, with the number of lead changes, in the match view, Sessions, Time series and Squad.
+- **Fairer scores on objective modes** — the performance score now weighs your share of your team's objective play; scores are recomputed on their own at the first start.
 
-**Also new, on the site and in the app**: the same clean header on every section, performance by map and by mode in the Summary, Halo 5 modes, and replay fixes.
+**Also**: per-minute stats in Trends, Sessions, Time series and Squad, two new charts in the match Timeline (score gap and numbers advantage), and, since v8.2.2 and v8.2.3, an automatic sync that catches up your older matches and brings new ones first, even when Halo limits requests.
 
-- **The media library follows the disk** — renaming, moving or deleting a capture in the file explorer no longer breaks the gallery, and deleting from the app sends the original to the Recycle Bin.
-- **Replay** — equipment received at respawn finally shows (effects, sounds, counters), and players who stand still stay visible until they die.
-- **Career** — an excluded match leaves the career graph right away, and new citations arrive on their own at startup.
-- **Smaller Windows updates** — the app and its resources update separately, so a new version usually downloads about 30 MB.
-
-**Good to know**: Windows 10 or 11 (64-bit) only. The installer isn't signed with a paid certificate, so Windows shows a warning when you install ("More info", then "Run anyway"); the download page explains it.
+**Good to know**: the Windows app (since v8.1) needs Windows 10 or 11 (64-bit). The installer isn't signed with a paid certificate, so Windows shows a warning when you install ("More info", then "Run anyway"); the download page explains it.
 
 Full details in the [changelog](docs/CHANGELOG.md).
 

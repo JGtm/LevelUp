@@ -14,24 +14,20 @@
 
 ## Dernières nouveautés
 
-**v8.1 — LevelUp pour Windows**
+**v8.2 — Un rejeu plus complet, des fonds de carte plus justes et la Mainmise**
 
-LevelUp s'installe désormais sur ton PC comme n'importe quelle application : tes statistiques, le rejeu 2D et les films de tes matchs, sans rien à monter ni à héberger.
+Le rejeu 2D lit bien plus du film, les fonds de carte suivent la zone réellement jouable, et une nouvelle statistique dit qui a mené le match.
 
-- **Installe et joue** — un installeur ordinaire, la connexion Microsoft dans ton navigateur, et tes matchs se chargent. Les mises à jour sont proposées, jamais imposées.
-- **Respecte ta partie** — rien de lourd ne tourne pendant que tu joues, et tes matchs se synchronisent dès que tu quittes le jeu.
-- **Une vraie application de bureau** — une barre latérale repliable, les cartes et les armes à portée de main à côté de la page, des notifications Windows et une icône près de l'horloge si tu le souhaites.
-- **Tes données restent à toi** — des sauvegardes automatiques dans le dossier de ton choix, et tu peux rapatrier ton compte depuis le site.
-- **Des rejeux toujours à jour** — après une mise à jour, LevelUp te propose de régénérer tes anciens rejeux en arrière-plan.
+- **Un rejeu qui se filtre et s'explore** — le fil se filtre par type (éliminations, objectifs, armes et bonus, véhicules, médailles, assistances), un clic sur une élimination met en pause à cet instant et met en valeur le tueur et la victime, et les destructions de véhicule entrent dans le fil.
+- **Apparitions, morts et tueurs sur la carte** — trois calques, sous « Vies » dans le panneau « Vue », montrent où chaque vie a commencé, où chaque joueur est mort et où se tenait le tueur.
+- **Des fonds de carte plus justes** — coupés à la zone réellement jouable, avec un plan des murs, un nouveau fond « Plan » teinté selon la hauteur, et une carte qu'on tourne par quarts de tour.
+- **Des rejeux plus fluides et plus légers** — 30 images par seconde, et des rejeux rangés environ cinq fois plus petits.
+- **Mainmise** — la part du match passée seul en tête du score, avec le nombre de retournements, sur la vue du match, dans Sessions, Séries temporelles et Escouade.
+- **Des notes plus justes sur les modes à objectif** — la note de performance pèse maintenant ta part du jeu d'objectif de ton équipe ; les notes sont recalculées seules au premier démarrage.
 
-**Aussi nouveau, sur le site comme dans l'application** : le même en-tête clair sur toutes les sections, la performance par carte et par mode dans la Synthèse, les modes de Halo 5 et des corrections du rejeu.
+**Aussi** : les stats par minute dans Tendances, Sessions, Séries temporelles et Escouade, deux nouveaux graphiques dans l'onglet Chronologie du match (écart de score et supériorité numérique), et, depuis les v8.2.2 et v8.2.3, une synchronisation automatique qui rattrape tes anciennes parties et fait arriver les nouvelles en premier, même quand Halo limite les requêtes.
 
-- **La médiathèque suit le disque** — renommer, déplacer ou supprimer une capture dans l'explorateur ne casse plus la galerie, et supprimer depuis l'application envoie l'original à la Corbeille.
-- **Rejeu** — l'équipement reçu à la réapparition s'affiche enfin (effets, sons, compteurs), et les joueurs immobiles restent visibles jusqu'à leur mort.
-- **Carrière** — un match exclu disparaît aussitôt du graphe de carrière, et les nouvelles citations arrivent toutes seules au démarrage.
-- **Des mises à jour Windows plus légères** — l'application et ses ressources se mettent à jour séparément : une nouvelle version ne télécharge le plus souvent qu'environ 30 Mo.
-
-**À savoir** : Windows 10 ou 11 (64 bits) uniquement. L'installeur n'est pas signé par un certificat payant : Windows affiche un avertissement à l'installation (« Informations complémentaires », puis « Exécuter quand même ») ; la page de téléchargement t'explique tout.
+**À savoir** : l'application Windows (depuis la v8.1) demande Windows 10 ou 11 (64 bits). L'installeur n'est pas signé par un certificat payant : Windows affiche un avertissement à l'installation (« Informations complémentaires », puis « Exécuter quand même ») ; la page de téléchargement t'explique tout.
 
 Tous les détails dans le [journal des modifications](CHANGELOG.md).
 
