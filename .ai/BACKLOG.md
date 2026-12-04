@@ -22,7 +22,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (28)
+## 1. À faire dans LevelUp (29)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -264,6 +264,18 @@ Noté le 2026-12-03. La bannière du score n'apparaît pas en haut de la carte s
 **Pour reprendre :** confirmer le constat avec le user, puis chercher la cause.
 
 **Priorité : à décider.**
+
+---
+
+### [rejeu/web] Pointe de la goutte d'apparition presque jamais dessinée
+
+Noté le 2026-12-04, décision du user de le mettre au backlog (vu au contrôle sur preuve du 2026-12-03, ligne « Apparitions, morts et tueurs » de l'artefact des vérifications).
+
+Sur la carte du rejeu, la marque d'apparition est une goutte dont la pointe donne la direction du joueur. Le code lit cette direction seulement sur la toute première image de la vie, sans tolérance. Or les données n'en portent une à cette image que pour 17 vies sur 1 267 (1 %) sur 12 matchs, et 3 sur 89 (3 %) sur Bazaar. Sur Bazaar, 20 % des vies ont une direction après 0,1 s, 45 % après 0,5 s, 80 % après 1 s, 95 % après 2 s. Presque toutes les apparitions s'affichent donc en simple anneau.
+
+**Pour reprendre :** lire la direction sur la première image qui en porte une, dans une fenêtre courte après l'apparition (1 s couvre 80 % des vies, 2 s en couvre 95 %) ; choisir la fenêtre avec le user, puis vérifier en lecture sur plusieurs matchs.
+
+**Priorité : basse.**
 
 ---
 
