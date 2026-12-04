@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/config"
 )
 
@@ -32,6 +33,20 @@ func gateGet(h http.Handler, path string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
 	return w
+}
+
+// securityHeadersValue lit la valeur que le middleware de sécurité du routeur pose pour l'en-tête name :
+// la porte de démarrage sert la page web par ce même middleware, le test ne recopie pas le littéral.
+func securityHeadersValue(t *testing.T, name string) string {
+	t.Helper()
+	w := httptest.NewRecorder()
+	middleware.SecurityHeaders(false)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).
+		ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
+	v := w.Header().Get(name)
+	if v == "" {
+		t.Fatalf("le middleware de sécurité ne pose pas %s", name)
+	}
+	return v
 }
 
 // assertStarting vérifie une réponse 503 server_starting portant l'étape want.
@@ -49,8 +64,13 @@ func assertStarting(t *testing.T, w *httptest.ResponseRecorder, want bootStep) {
 	if cc := w.Header().Get("Cache-Control"); cc != "no-store" {
 		t.Errorf("Cache-Control = %q, attendu no-store", cc)
 	}
-	if xfo := w.Header().Get("X-Frame-Options"); xfo != "DENY" {
-		t.Errorf("X-Frame-Options = %q, attendu DENY (en-têtes de sécurité du routeur)", xfo)
+	wantXFO := securityHeadersValue(t, "X-Frame-Options")
+	if xfo := w.Header().Get("X-Frame-Options"); xfo != wantXFO {
+		t.Errorf("X-Frame-Options = %q, attendu %q (en-têtes de sécurité du routeur)", xfo, wantXFO)
+	}
+	wantCSP := securityHeadersValue(t, "Content-Security-Policy")
+	if csp := w.Header().Get("Content-Security-Policy"); csp != wantCSP {
+		t.Errorf("Content-Security-Policy = %q, attendu %q (en-têtes de sécurité du routeur)", csp, wantCSP)
 	}
 	var body struct {
 		Code      string `json:"code"`
