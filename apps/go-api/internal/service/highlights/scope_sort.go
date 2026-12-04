@@ -20,7 +20,7 @@ func sortRecords(records []domain.HighlightsScopeRecord, field, dir string) {
 	if field == "" {
 		field = domain.HighlightsSortStartTime
 	}
-	desc := dir == "desc" || (dir == "" && field == domain.HighlightsSortStartTime)
+	desc := dir == domain.HighlightsSortDesc || (dir == "" && field == domain.HighlightsSortStartTime)
 	sort.SliceStable(records, func(i, j int) bool {
 		a, b := records[i], records[j]
 		if c := compareByField(a, b, field, desc); c != 0 {

@@ -181,9 +181,10 @@ func mountScene3D(r chi.Router, cfg *config.AppConfig, svc port.Replay3DService,
 	}
 }
 
-// titleCapability rend le prédicat « ce titre porte cette capacité fine », lu dans les `capabilities.toml` du
-// registre des mappings. Un titre sans déclaration, ou dont la déclaration est illisible, ne la porte pas.
-func titleCapability(fm *mappings.Registry, key games.CapabilityKey) func(titleSlug string) bool {
+// titleSupportsReplay3D rend le prédicat « ce titre porte la capacité fine du rejeu 3D » (`film_replay_3d`), lue dans
+// les `capabilities.toml` du registre des mappings. Un titre sans déclaration, ou dont la déclaration est illisible,
+// ne la porte pas.
+func titleSupportsReplay3D(fm *mappings.Registry) func(titleSlug string) bool {
 	return func(titleSlug string) bool {
 		set, ok := fm.GetCapabilities(titleSlug)
 		if !ok {
@@ -191,9 +192,9 @@ func titleCapability(fm *mappings.Registry, key games.CapabilityKey) func(titleS
 		}
 		caps, err := games.CapabilityMapFromMappings(set)
 		if err != nil {
-			slog.Warn("capacités du titre illisibles", "title_slug", titleSlug, "capability", string(key), "err", err)
+			slog.Warn("capacités du titre illisibles", "title_slug", titleSlug, "capability", string(games.CapFilmReplay3D), "err", err)
 			return false
 		}
-		return caps.Has(key)
+		return caps.Has(games.CapFilmReplay3D)
 	}
 }

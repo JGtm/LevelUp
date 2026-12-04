@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"levelup/go-api/internal/domain"
@@ -72,7 +73,12 @@ func (h *Host) Handler() http.Handler { return h.h.Handler() }
 func (h *Host) PrepareLibraries() { h.h.PrepareLibraries() }
 
 // PresenceFile rend le nom du fichier de présence de cet hôte, que [OtherHostPresent] ne compte pas.
-func (h *Host) PresenceFile() string { return h.presence.fileName() }
+func (h *Host) PresenceFile() string {
+	if h.presence == nil {
+		return ""
+	}
+	return filepath.Base(h.presence.path)
+}
 
 // Close arrête la file de constructions, en laissant grace à une construction en cours pour
 // s'arrêter, rend la présence de l'hôte, puis permet d'ouvrir un autre hôte. Sans effet sur un hôte nil.

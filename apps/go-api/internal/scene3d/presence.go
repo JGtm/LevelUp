@@ -65,14 +65,6 @@ func takePresence(dataDir string) (*presenceHold, error) {
 	return nil, fmt.Errorf("scene3d: présence de l'hôte: %w", last)
 }
 
-// fileName rend le nom du fichier de présence, tel que [OtherHostPresent] le désigne ; vide sans présence.
-func (p *presenceHold) fileName() string {
-	if p == nil {
-		return ""
-	}
-	return filepath.Base(p.path)
-}
-
 // release rend le verrou puis supprime le fichier. Idempotent ; sans effet sur nil.
 func (p *presenceHold) release() {
 	if p == nil {

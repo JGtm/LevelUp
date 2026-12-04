@@ -14,7 +14,6 @@ import (
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/mappings"
 	"levelup/go-api/internal/port"
 )
@@ -127,10 +126,10 @@ func TestTitleCapability_FilmReplay3D(t *testing.T) {
 	for _, e := range reg.LoadFromConfigDir(root, []string{"halo_infinite", "halo_5"}, nil) {
 		t.Fatalf("chargement des mappings : %v", e)
 	}
-	supports := titleCapability(reg, games.CapFilmReplay3D)
+	supports := titleSupportsReplay3D(reg)
 	for slug, want := range map[string]bool{"halo_infinite": true, "halo_5": false, "titre_inconnu": false} {
 		if got := supports(slug); got != want {
-			t.Errorf("titleCapability(%q) = %v, attendu %v", slug, got, want)
+			t.Errorf("titleSupportsReplay3D(%q) = %v, attendu %v", slug, got, want)
 		}
 	}
 }

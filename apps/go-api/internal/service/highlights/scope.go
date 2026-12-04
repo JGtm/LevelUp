@@ -147,7 +147,7 @@ func (b *Browser) build(ctx context.Context, q domain.HighlightsScopeQuery, sele
 		PickedSoloSessionLabels: q.PickedSoloSessionLabels,
 		Pagination:              domain.PaginationRequest{Page: 1, PageSize: scopeMatchCeiling},
 		SortField:               domain.HighlightsSortStartTime,
-		SortDir:                 "desc",
+		SortDir:                 domain.HighlightsSortDesc,
 	})
 	if err != nil {
 		return domain.HighlightsScopeSet{}, false, fmt.Errorf("matchs du périmètre des temps forts : %w", err)

@@ -5928,7 +5928,7 @@ export interface components {
             /** @description Sauvegarde restic des bases. */
             can_use_restic: boolean;
             can_view_media: boolean;
-            /** @description Rejeu 3D offert : application de bureau, réglage « Rejeu 3D » actif avec un jeu désigné (la scène peut ne pas être encore ouverte au lancement) et titre courant qui sait le fabriquer. Branche le commutateur 2D / 3D, le repère et le filtre « Avec rejeu 3D » des listes. */
+            /** @description Rejeu 3D offert : bureau, réglage « Rejeu 3D » actif avec un jeu désigné, titre capable de le fabriquer. Branche le commutateur 2D / 3D. */
             can_view_replay_3d: boolean;
             /** @description Détection du jeu en cours (mode jeu : cuisson et tâches lourdes suspendues pendant la partie, synchronisation à sa fermeture). */
             can_watch_game_process: boolean;

@@ -476,7 +476,7 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 		groupsHandler.Mount(r, apiOpt) // 7 routes /groups migrées vers Huma (V72-01 / H5)
 		poolSharingHandler.Mount(r, apiOpt)
 		// Scène du rejeu 3D (bureau) : sous la même session que les routes du groupe.
-		mountScene3D(r, cfg, reg.Replay3D(), titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D))
+		mountScene3D(r, cfg, reg.Replay3D(), titleSupportsReplay3D(fieldMappingsRegistry))
 	})
 
 	// ProfileService PARTAGÉ : writer UNIQUE de db_profiles.json. Le store
@@ -945,7 +945,7 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 			// La PREPARATION DU REJEU 3D (etat, demande, annulation, document complet de la scene) : bureau seulement.
 			mountReplay3D(r, cfg, replay3DRoutes{
 				control: reg.Replay3D(), xuid: handlers.PlayerXUIDResolver(playerOwnershipXUIDResolver(cfg)),
-				newDoc: reg.ReplayFullDocument, supports: titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D),
+				newDoc: reg.ReplayFullDocument, supports: titleSupportsReplay3D(fieldMappingsRegistry),
 				participated: participated,
 			}, playerOpt)
 			// La SEQUENCE D UNE MORT (onglet Tactique, vue D) lit les memes trajectoires : elle vit sous
@@ -1474,11 +1474,11 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 		WithScoreTimelineKind(scoreTimelineKind).
 		WithReplay3D(wire.NewReplay3DService(cfg, settingsStore))
 	// La préparation du rejeu 3D (file, index, garde d'espace) lit le registre des matchs et l'archive des films.
-	reg.ConfigureReplay3D(titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D))
+	reg.ConfigureReplay3D(titleSupportsReplay3D(fieldMappingsRegistry))
 	// Le rejeu 3D est offert à l'interface (commutateur, repère et filtre des listes) quand le réglage est actif
 	// et que le titre courant sait le fabriquer.
 	if bootSvc != nil {
-		supports3D := titleCapability(fieldMappingsRegistry, games.CapFilmReplay3D)
+		supports3D := titleSupportsReplay3D(fieldMappingsRegistry)
 		bootSvc.WithReplay3DOffer(func(titleSlug string) bool { return reg.Replay3DOffered() && supports3D(titleSlug) })
 		// Le rendu de clips est offert d'après la configuration (rejeu 3D actif, titre à temps forts), pas d'après l'ouverture
 		// de la scène : voir ServiceRegistry.ClipsOffered. La capacité de profil RenderClips (bureau) s'y ajoute dans le bootstrap.

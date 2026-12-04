@@ -87,6 +87,12 @@ const (
 	HighlightsSortScore        = "score"
 )
 
+// Sens de tri de la liste des temps forts (`sort_dir`).
+const (
+	HighlightsSortAsc  = "asc"
+	HighlightsSortDesc = "desc"
+)
+
 // HighlightsSortFields : les champs de tri acceptés, dans l'ordre du tableau.
 var HighlightsSortFields = []string{
 	HighlightsSortStartTime, HighlightsSortMap, HighlightsSortMode, HighlightsSortOutcome,
@@ -133,11 +139,8 @@ func (q HighlightsScopeQuery) Validate() error {
 	if q.Pagination.PageSize > MaxHighlightsPageSize {
 		return fmt.Errorf("HighlightsScopeQuery: page_size maximal est %d (reçu %d)", MaxHighlightsPageSize, q.Pagination.PageSize)
 	}
-	if q.SortField != "" && !isHighlightsSortField(q.SortField) {
-		return fmt.Errorf("HighlightsScopeQuery: sort_field inconnu %q", q.SortField)
-	}
-	if q.SortDir != "" && q.SortDir != "asc" && q.SortDir != "desc" {
-		return fmt.Errorf("HighlightsScopeQuery: sort_dir doit être asc ou desc (reçu %q)", q.SortDir)
+	if err := q.validateSort(); err != nil {
+		return err
 	}
 	if len(q.TeammateXUIDs) > MaxHighlightsTeammates {
 		return fmt.Errorf("HighlightsScopeQuery: au plus %d coéquipiers (reçu %d)", MaxHighlightsTeammates, len(q.TeammateXUIDs))
@@ -146,6 +149,17 @@ func (q HighlightsScopeQuery) Validate() error {
 		if strings.TrimSpace(x) == "" {
 			return fmt.Errorf("HighlightsScopeQuery: teammate_xuids contient un xuid vide")
 		}
+	}
+	return nil
+}
+
+// validateSort vérifie le champ et le sens de tri.
+func (q HighlightsScopeQuery) validateSort() error {
+	if q.SortField != "" && !isHighlightsSortField(q.SortField) {
+		return fmt.Errorf("HighlightsScopeQuery: sort_field inconnu %q", q.SortField)
+	}
+	if q.SortDir != "" && q.SortDir != HighlightsSortAsc && q.SortDir != HighlightsSortDesc {
+		return fmt.Errorf("HighlightsScopeQuery: sort_dir doit être asc ou desc (reçu %q)", q.SortDir)
 	}
 	return nil
 }

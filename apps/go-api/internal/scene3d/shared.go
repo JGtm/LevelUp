@@ -138,27 +138,37 @@ func (Shared) PurgeBuildLocks(dataDir string, maps []domain.Replay3DMapUsage) (i
 		if e.IsDir() || !strings.HasPrefix(name, gateFilePrefix) || !strings.HasSuffix(name, lockFileSuffix) || live[name] {
 			continue
 		}
-		path := filepath.Join(dir, name)
-		lock, err := filelock.TryLock(path)
-		if errors.Is(err, filelock.ErrLocked) {
-			continue
-		}
+		ok, err := purgeBuildLock(filepath.Join(dir, name))
 		if err != nil {
 			errs = append(errs, err)
-			continue
 		}
-		if err := lock.Unlock(); err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		switch err := os.Remove(path); {
-		case err == nil:
+		if ok {
 			removed++
-		case !errors.Is(err, fs.ErrNotExist):
-			errs = append(errs, fmt.Errorf("scene3d: verrou orphelin %s: %w", path, err))
 		}
 	}
 	return removed, errors.Join(errs...)
+}
+
+// purgeBuildLock supprime le fichier de verrou path si personne ne le tient. Rend vrai quand le fichier a été
+// supprimé ; faux sans erreur quand un autre l'a pris ou qu'il avait déjà disparu.
+func purgeBuildLock(path string) (bool, error) {
+	lock, err := filelock.TryLock(path)
+	if errors.Is(err, filelock.ErrLocked) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if err := lock.Unlock(); err != nil {
+		return false, err
+	}
+	switch err := os.Remove(path); {
+	case err == nil:
+		return true, nil
+	case !errors.Is(err, fs.ErrNotExist):
+		return false, fmt.Errorf("scene3d: verrou orphelin %s: %w", path, err)
+	}
+	return false, nil
 }
 
 // liveLockNames rend les noms des fichiers de verrou de construction que la scène peut demander : ceux des

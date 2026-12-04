@@ -113,7 +113,7 @@ type Replay3DDesktopState struct {
 	FailuresTotal  int                    `json:"failures_total" doc:"Échecs que l'index tient, au-delà de la liste bornée."`
 	ReadyTotal     int                    `json:"ready_total" doc:"Rejeux 3D prêts que l'index tient, au-delà de la liste bornée."`
 	Recent         []Replay3DJobDone      `json:"recent" doc:"Derniers rejeux 3D préparés, le plus récent d'abord."`
-	FormatNotice   string                 `json:"format_notice,omitempty" doc:"Texte, dans la langue de la requête, qui dit que ce serveur travaille sur son dossier par défaut des fichiers 3D parce qu'un autre serveur a rangé dans le dossier choisi des fichiers d'une version plus récente ; absent sinon."`
+	FormatNotice   string                 `json:"format_notice,omitempty" doc:"Texte, dans la langue de la requête : ce serveur travaille sur son dossier par défaut, le dossier choisi tenant des fichiers plus récents."`
 }
 
 // Replay3DPurgeRequest : le corps de POST /desktop/replay-3d/purge. Sans clé, la purge retire les cartes les
