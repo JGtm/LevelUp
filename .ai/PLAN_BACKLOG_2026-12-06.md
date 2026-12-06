@@ -529,10 +529,10 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
 
 ## 7. Fonds de carte — brique des cartes v1.6.0 (piste K, vague 3)
 
-- [ ] **K.1 (S)** Types 28 et 29 retirés des volumes de mort, effet mesuré sur le cadrage des fonds Forge.
-- [ ] **K.2 (O ; motif : géométrie de la cuisson)** Échelle des objets Forge appliquée à la cuisson (`Object.Scale`),
+- [x] **K.1 (S)** Types 28 et 29 retirés des volumes de mort, effet mesuré sur le cadrage des fonds Forge.
+- [x] **K.2 (O ; motif : géométrie de la cuisson)** Échelle des objets Forge appliquée à la cuisson (`Object.Scale`),
   effet mesuré sur les fonds publiés avant toute installation.
-- [ ] **K.3 (O ; motif : calcul neuf sur le maillage de navigation)** Passages couverts et contremarches calculés à la
+- [x] **K.3 (O ; motif : calcul neuf sur le maillage de navigation)** Passages couverts et contremarches calculés à la
   cuisson du Relief ; crédit à Den.
 - [ ] **K.4 (S)** Dessin web des passages et des contremarches (tirets sur liseré, jetons), dans les trois vues 2D.
 - [ ] **K.5 (O ; motif : découpage du plan par mode)** Plan par mode, selon 0.8 : fichiers de variante des 20 cartes
@@ -618,6 +618,15 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : brique des cartes, K.1 à K.3 commités sur `feat/v1.6.0` du dépôt dédié (worktree à côté, rien poussé ;
+  dossier relu par le pilote, gates rapportés verts, à rejouer avant le tag en K.7). K.1 : sonde de lumière et coupe de
+  maillage ne sont plus des volumes de mort (elles étaient dessinées, l'annexe disait le contraire) ; calage identique
+  au pixel sur les cinq cartes ; bornage refusé quand il laisse une ancre dehors. K.2 : objets Forge à leur échelle,
+  point de pose et objets télescopiques repris du contributeur du rejeu 3D (crédité) ; calage et Plan inchangés, Rendu
+  et Relief changés sur 21 à 54 % des pixels des trois témoins ; planche avant/après hors dépôt, à montrer au user
+  (toits d'Outlook). K.3 : `lines.treads` et `lines.under`, facultatifs, schéma inchangé ; seuils à juger à l'écran
+  après K.4. À faire à la montée (G.4, G.5) : retirer `rogneAuxVolumesDeMort` des cinq cartes, une seule recuisson,
+  réglages par carte à revoir. M.2 ouvert (Opus).
 - 2026-12-06 : fichiers du rejeu 3D (R.1 à R.6), temps forts lot 1 (T.1 à T.4, T.6, T.7, T.10) et socle MVP et LVP
   (M.1a à M.1c) fusionnés. R : le build du web est « hébergé » par défaut, le bureau pose `LEVELUP_WEB_TARGET=desktop`
   (installeur, script de développement, publication : les trois chemins relus par le pilote) ; R.6, défaut confirmé et
