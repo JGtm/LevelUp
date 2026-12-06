@@ -457,9 +457,22 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
   compter sur le parc par mode et par effectif, puis lire la victime dans le film.
 - [ ] **F3 (O ; sous-piste vies ; motif : champ neuf lu par le rejeu)** Cause de fin de vie publiée par le décodeur
   (mort, départ, fin de manche), pour le constat WRM-1.
-- [ ] **F4 (O ; sous-piste drapeau ; motif : grammaire à la place d'une règle de secours)** Deux règles de secours du
+- [x] **F4 (O ; sous-piste drapeau ; motif : grammaire à la place d'une règle de secours)** Deux règles de secours du
   drapeau déclenchées sur une Grande bataille à drapeau : chercher la cause dans le film.
-- [ ] **F5 (S ; sous-piste drapeau)** Bot que rien ne nomme sur 2 films.
+- [x] **F5 (S ; sous-piste drapeau)** Bot que rien ne nomme sur 2 films.
+  Résultats de la sous-piste drapeau (2026-12-06, fusionnée dans `feat/v1.8.0`, relue et rejouée par le pilote : 49
+  tests neufs verts, analyse statique et format propres, aucun identifiant réel) :
+  - **F5b `[x]`** : le calcul des portages du sync reçoit les entrées du tableau des scores. Sur 16 films, portages du
+    sync égaux à ceux du document : 364 sur 445 avant, 443 sur 445 après ; prises nommées par l'entrée : 0 sur 79
+    avant, 79 sur 79 après.
+  - **F5** : le siège désigné par l'entrée est un siège de bot déclaré à un seul bot ; prises sans nom 5 et 6 avant,
+    0 après sur les deux films ; aucun portage d'humain ne change.
+  - **F4** : la position d'un lâcher se lit sur l'objet drapeau créé à cet instant quand le porteur a quitté la
+    réplication. Sur les 25 films où le repli servait : repli « le lâcher prend la prise » 29 avant, 9 après ; repli
+    « drapeau seul en jeu » 7 avant, 2 après ; 18 lâchers déplacés sur 660, 12 des 13 vérifiables tombent à moins de
+    0,6 m de la prise suivante ; aucun portage, porteur ni durée modifié.
+  - Tests de révision à refiger en F10 : `TestObjectivesRevSuitLaSortie`, `TestDocumentShapeMatchesGolden`,
+    `TestChaqueRevisionEgaleSonGolden/objectives`. Pièces : dossier de sorties de la sous-piste, hors dépôt.
 - [ ] **F6a (S ; sous-piste outils)** Gestes sans index de joueur : chercher le propriétaire ; `[!]` si le défaut ne
   tient qu'à des builds trop anciens (consigne du user du 2026-11-29).
 - [ ] **F6b (S ; sous-piste outils)** Jeux d'entrées figés avec les gestes (pas des commandes tenues figé, plafond des
@@ -536,6 +549,9 @@ et celle des agents en cours. Reprendre au premier item sans statut de chaque pi
 
 Notées ici, non traitées ; versées au backlog à la clôture.
 
+- Décodeur, drapeau : deux films gardent un écart entre les portages du sync et ceux du document, sans lien avec
+  l'entrée (un joueur décalé de 28 s sur l'un, 198 ms sur l'autre). Le nommage par l'entrée sert sur 17 films, pas 13 ; les
+  deux replis du drapeau servaient sur 25 et 13 films, pas sur un seul match.
 - E0 (serveur) : `HealthScheduler.runCycle` fait aussi 103 lignes ; des commentaires citent encore `server_apiv1.go`
   comme lieu de montage ; la doc du paquet dans `port/tactical.go` dit à tort que `services.go` dépasse 500 lignes.
 - E0.3 : le tableau de l'Explorateur garde son propre tri au lieu de `lib/table/useColumnSort` ; un commentaire de
