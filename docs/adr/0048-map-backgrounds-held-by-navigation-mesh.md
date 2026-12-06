@@ -161,3 +161,24 @@ The vector `plan` had no reader left after the amendment of 2026-11-29. The API 
 and `replayview` stops projecting it. The sidecar file keeps `plan` (the cooking tool still writes it, `--plan-seul`
 still redoes it, D-7); its type, `MapBackgroundPlan`, now lives in `internal/mapfondsidecar` with the sidecar that
 stores it. D-3 reads accordingly: the vector exists in the sidecar, not in the served document; `planImage` stays served.
+
+## Amendment of 2026-12-06 — the sidecar carries the player spawn points
+
+The sidecar gains one field, `spawns`: the player spawn points of the map's variant, `{x, y, z, h}` in world metres
+(the frame of `calibration`) with `h` the heading of the point's forward axis in degrees in [0, 360[ (same origin and
+direction as `Point.H` of the replay document). It is written by `mapfond-build`, in a complete cooking and by a fifth
+gesture, `--apparitions-seul`, which adds the field to a published sidecar without recooking and without touching the
+image, the calibration, the plan or the relief (the pattern of `--plan-seul` and `--relief-seul`; the three exclude each
+other). `internal/mapfondsidecar` stays the only reader and writer of the sidecar; `replaydoc.MapBackground.spawns`
+serves the field and `replayview` projects it. A sidecar without the field reads as before.
+
+- Source: the objects of the variant whose type (`Object.Flags`, the `m_type` of libfilmshell) is 7, with their
+  `Object.Forward`; both are already read by the files-reader brick, so no brick changes. Credit: Den Delimarsky,
+  libfilmshell (OpenSpartan, MIT), for the type and the axis.
+- Measure: 7 208 such objects in the 94 readable variants of the variants depot; the axis of the nearest point agrees
+  with the first aim heading read within 2 s of an appearance to 0.1 degrees (median over 681 lives).
+- Scope: Forge maps only. The variants of the native maps (20 of the 114 files of the depot, named
+  `<map>_<module folder>.mvar`) are not readable by `mapvar.Parse`; a native map is left without points, and the web
+  client falls back to the aim heading, then to the plain ring.
+- Reader (rule 18): the spawn-drop of the replay (`livesMarks`) attaches a life to the point within 2 m of its start and
+  takes its axis (decision D-4 of the backlog plan of 2026-12-06).

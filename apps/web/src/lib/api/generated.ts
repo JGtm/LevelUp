@@ -9433,6 +9433,7 @@ export interface components {
             /** Format: int64 */
             schemaVersion: number;
             source: string;
+            spawns?: components["schemas"]["MapBackgroundSpawn"][] | null;
             stats: components["schemas"]["MapBackgroundStats"];
             style: string;
             vue3dImage?: string;
@@ -9449,6 +9450,16 @@ export interface components {
             originY: number;
             /** Format: int64 */
             widthPx: number;
+        };
+        MapBackgroundSpawn: {
+            /** Format: double */
+            h: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            z: number;
         };
         MapBackgroundStats: {
             /** Format: double */
