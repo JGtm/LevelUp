@@ -118,10 +118,15 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   69 521 touches en Fiesta 1.13), dégât continu du Disrupteur (12,6 par tir). Revérifié sur pièces par le pilote.
 - [ ] **0.5 (F)** Tirs non écrits en Fiesta : par arme, la part écrite (joueurs à arme dominante) et la cause (coups
   intermédiaires d'une pression, tir continu, autre).
-- [ ] **0.7 (S ; ajout du pilote, 2026-12-06)** Canon de TOUTES les armes lu dans l'installation locale du jeu avec
+- [x] **0.7 (S ; ajout du pilote, 2026-12-06)** Canon de TOUTES les armes lu dans l'installation locale du jeu avec
   `ReadBarrelShot` du rejeu 3D (clone de travail du scratchpad, sans rien publier) : tirs par pression, cadence, projectiles
   par tir, par identifiant d'arme. Motif : 0.3 montre que seul le Fusil électrique est lu ; 0.6 en a besoin pour dire si
   l'écart vient de l'unité de compte. N'anticipe pas 1.1 (lecture durable dans la brique).
+  Résultat (2026-12-06) : `.ai/V8.3/annexes_precision/07_canons_armes.tsv` (194 tags `weap`, 195 canons, 0 erreur ; les 27
+  identifiants d'arme des documents se relient à leur tag par les 8 premiers chiffres hex). À retenir : Calcineur 6 projectiles
+  par tir ; Fusil électrique 3 tirs par pression ; BR75 3 ; Carabine à impulsion 5 ; Ravageur 3 (canon 0) ; Needler identique
+  au MA40 (12/s, 1 projectile) : le canon n'explique pas le rapport de 0,56 du Needler. Bulldog et Ravageur annoncent
+  1 projectile par tir (plombs probablement dans la sous-munition, déduit). Valeurs revérifiées par le pilote sur le TSV.
 - [ ] **0.6 (P)** Table des règles par arme tirée de 0.2 à 0.5 (comptage des tirs, comptage des touches, complément des
   coups non écrits), soumise au user. Les items des étapes 2 à 4 sont alors réécrits en liste fermée, une ligne par arme.
   **Gate : accord écrit du user sur la table** (seul arrêt prévu en cours de plan).
