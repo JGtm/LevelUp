@@ -84,6 +84,9 @@ export const cividisPalette: Palette = {
   // ── Objectif sans camp ─────────────────────────────────────────────────────
   'zone-neutral':      SAFE_GREY,
 
+  // ── Rôle « ni MVP ni LVP » ─────────────────────────────────────────────────
+  'role-none':         SAFE_GREY,
+
   // ── Statuts UI ─────────────────────────────────────────────────────────────
   'success':     SAFE_BLUE,
   'warning':     CIVIDIS_T75, // ocre Cividis (entre jaune et orange)
