@@ -85,6 +85,9 @@ Toutes datées du 2026-12-06, messages du user dans la conversation du plan.
   fois, sauvegarde d'abord, jamais en
   lot) ; recuisson des fonds, carte par carte ; vérifications à l'écran (en dernier, groupées, artefact des
   vérifications) ; gestes de production (`.ai/gestes_prod_8_3_0.md`) ; `make gate-push` puis `main`.
+- **D-17 — MVP et LVP, joueur qui quitte le match** (user, 2026-12-06 : « ok avec ta reco pour le joueur qui quitte le
+  match »). Il reste classé avec ses statistiques figées à son départ, pour que la dernière tranche ne contredise pas
+  le badge de fin de match.
 - **D-16 — tags des dépôts de briques : posés par le pilote** (user, 2026-12-06 : « tags tu les poses »), une fois les
   gates de la brique passés, avec la release GitHub. `main` de LevelUp reste au user.
 
