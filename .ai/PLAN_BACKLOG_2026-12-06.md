@@ -479,7 +479,7 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
     0,6 m de la prise suivante ; aucun portage, porteur ni durée modifié.
   - Tests de révision à refiger en F10 : `TestObjectivesRevSuitLaSortie`, `TestDocumentShapeMatchesGolden`,
     `TestChaqueRevisionEgaleSonGolden/objectives`. Pièces : dossier de sorties de la sous-piste, hors dépôt.
-- [ ] **F6a (S ; sous-piste outils)** Gestes sans index de joueur : chercher le propriétaire ; `[!]` si le défaut ne
+- [!] **F6a (S ; sous-piste outils)** Gestes sans index de joueur : chercher le propriétaire ; `[!]` si le défaut ne
   tient qu'à des builds trop anciens (consigne du user du 2026-11-29).
 - [x] **F6b (S ; sous-piste outils)** Jeux d'entrées figés avec les gestes (pas des commandes tenues figé, plafond des
   fixtures revu).
@@ -502,6 +502,11 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
     sont des lancers de bots : la référence d'unité de l'en-tête désigne la piste du bot (règle déjà utilisée pour les
     touches). Branchement confié à un agent Sonnet (branche `bl06/gestes`), avec les derniers messages à traduire.
     Sur un film de build 1.10, 2 corps à corps restent sans propriétaire lisible : `[!]` pour ceux-là.
+    Verdict du branchement (2026-12-06) : `[!]`, rien livré. La règle unité vers piste, contrôlée sur les gestes qui
+    portent déjà un joueur, ne retrouve pas ce joueur dans 37 cas sur 286 (13 %) sur le premier film et 5 sur 259 sur
+    le second ; aucun geste de bot ne permet de la contrôler. Sans preuve, pas d'attribution : les 6 lancers de bots
+    restent sans joueur. Patch abandonné et preuves gardés hors dépôt (`bl06-recup/gestes`). Aucun message restant à
+    traduire.
   Résultats de la sous-piste vies (2026-12-06, fusionnée dans `feat/v1.8.0` ; relue par le pilote ; seuls rouges : les
   références figées et la révision, à refiger en F10) :
   - **F2** : cause = modes absents de la table des actions de score (Grande bataille à drapeau, Contrôle total,
@@ -584,6 +589,11 @@ et celle des agents en cours. Reprendre au premier item sans statut de chaque pi
 ## 13. Découvertes
 
 Notées ici, non traitées ; versées au backlog à la clôture.
+
+- Décodeur, touches : la règle qui relie une unité à une piste (celle qui nomme la victime d'une touche) désigne un
+  autre joueur que l'index du geste dans 13 % des gestes d'un film de Grand combat (toujours les mêmes paires, piste
+  d'un humain). Cause non élucidée (corps repris par un bot, ou décalage de numérotation) ; à instruire avant de se
+  fier aux victimes des touches sur les matchs à bots.
 
 - Incident (2026-12-06) : un agent du décodeur a écrit des fixtures dans le dépôt principal puis l'a restauré ; un
   fichier `go.mod` jetable est resté à sa racine, retiré par le pilote. Dépôt vérifié propre. Depuis : état du dépôt
