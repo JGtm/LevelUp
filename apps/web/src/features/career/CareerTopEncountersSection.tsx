@@ -1,8 +1,7 @@
 /**
  * CareerTopEncountersSection — « Joueurs les plus croisés » : une carte de section au titre neutre
  * (l'aide, dont l'exclusion des amis configurés, est en ⓘ) qui porte `MatchEncountersTable`, le
- * même tableau pleine largeur que l'historique de rencontre de la page Match, avec trois réglages :
- *  - hideCardWrapper : la carte de section fournit déjà le cadre et le titre ;
+ * même tableau pleine largeur que l'historique de rencontre de la page Match, avec deux réglages :
  *  - onPlayerClick : navigation vers Explorer mode joueur (au lieu du repli de navigation interne,
  *    sans sens hors page Match) ;
  *  - showAssists={false} : le chargeur de cette section (`CareerService.GetTopEncounters`, côté Go)
@@ -69,7 +68,6 @@ export function CareerTopEncountersSection() {
           rows={items}
           locale={locale}
           onPlayerClick={handlePlayerClick}
-          hideCardWrapper
           showAssists={false}
         />
       )}

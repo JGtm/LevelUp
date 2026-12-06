@@ -60,14 +60,14 @@ describe('MatchEncountersTable — tri CLIENT par en-têtes (I16)', () => {
   }
 
   it('sans clic : ordre serveur conservé (aucun tri actif par défaut)', () => {
-    renderTable(<MatchEncountersTable rows={rows()} hideCardWrapper />)
+    renderTable(<MatchEncountersTable rows={rows()} />)
     expect(rowOrder(names)).toEqual(['Alpha', 'Bravo', 'Charlie'])
     const header = screen.getByText('Rencontres').closest('th')
     expect(header).toHaveAttribute('aria-sort', 'none')
   })
 
   it('clic sur « Rencontres » trie par count_together, un 2e clic inverse l’ordre', () => {
-    renderTable(<MatchEncountersTable rows={rows()} hideCardWrapper />)
+    renderTable(<MatchEncountersTable rows={rows()} />)
     const header = screen.getByText('Rencontres').closest('th') as HTMLElement
     fireEvent.click(header)
     const afterFirstClick = rowOrder(names)
@@ -79,7 +79,7 @@ describe('MatchEncountersTable — tri CLIENT par en-têtes (I16)', () => {
   })
 
   it('colonne « Joueur » triable alphabétiquement', () => {
-    renderTable(<MatchEncountersTable rows={rows()} hideCardWrapper />)
+    renderTable(<MatchEncountersTable rows={rows()} />)
     const header = screen.getByText('Joueur').closest('th') as HTMLElement
     fireEvent.click(header)
     expect(rowOrder(names)).toEqual(['Alpha', 'Bravo', 'Charlie'])
@@ -92,19 +92,19 @@ describe('MatchEncountersTable — colonne « Assistances » pilotée par showAs
   }
 
   it('par défaut (vue match) : l’en-tête « Assistances » est construit', () => {
-    renderTable(<MatchEncountersTable rows={rows()} hideCardWrapper />)
+    renderTable(<MatchEncountersTable rows={rows()} />)
     expect(screen.getByText('Assistances').closest('th')).not.toBeNull()
   })
 
   it('même sans aucune ligne mesurée, le défaut garde la colonne (« — » attendus)', () => {
-    renderTable(<MatchEncountersTable rows={rows()} hideCardWrapper />)
+    renderTable(<MatchEncountersTable rows={rows()} />)
     // Aucune ligne de `rows()` ne porte de bloc `assists` : la colonne reste
     // présente — la présence ne se déduit PAS des données.
     expect(screen.queryByText('Assistances')).not.toBeNull()
   })
 
   it('showAssists={false} (page Carrière) : aucun en-tête « Assistances »', () => {
-    renderTable(<MatchEncountersTable rows={rows()} hideCardWrapper showAssists={false} />)
+    renderTable(<MatchEncountersTable rows={rows()} showAssists={false} />)
     expect(screen.queryByText('Assistances')).toBeNull()
   })
 })

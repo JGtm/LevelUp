@@ -54,7 +54,6 @@ import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/locale'
 /** Libellés de la table, par langue (`Record<Locale, …>` : une langue manquante ne compile pas). */
 const ENCOUNTER_LABELS = {
   en: {
-    title: 'Encounter history (match players)',
     empty: 'No prior encounters with these players.',
     player: 'Player',
     badgesInfo: 'What each pill means:',
@@ -74,7 +73,6 @@ const ENCOUNTER_LABELS = {
     lastSeen: 'Last seen',
   },
   fr: {
-    title: 'Historique des rencontres',
     empty: 'Aucune rencontre antérieure avec ces joueurs.',
     player: 'Joueur',
     badgesInfo: 'Ce que signifie chaque pastille :',
@@ -105,12 +103,6 @@ interface Props {
    * Permet à la page Carrière de réutiliser ce tableau hors contexte match-view.
    */
   onPlayerClick?: (gamertag: string) => void
-  /**
-   * Désactive le wrapper carte (border + title bar). Utile quand le composant
-   * est embarqué dans une section qui fournit déjà son propre header h2 (ex.
-   * page Carrière, où le user a explicitement demandé "pas de bloc").
-   */
-  hideCardWrapper?: boolean
   /**
    * Construit ou non la colonne « Assistances ». Défaut `true` (vue match, où
    * le bloc `assists` est posé par le chargeur du match).
@@ -211,8 +203,7 @@ const ENCOUNTER_TD = 'border-b border-border/50 px-2.5 py-1.5'
 const ENCOUNTER_TBODY = '[&_tr:last-child_td]:border-b-0'
 
 /** En-tête de colonne triable (I16, pattern DetectionsPanel minimal — clic direct
- *  sur le <th>, pas de bouton dédié). Partagé par les 2 rendus (hideCardWrapper
- *  true/false, sinon même style dupliqué 2× dans ce fichier). */
+ *  sur le <th>, pas de bouton dédié). */
 function EncounterTh({ header, idx }: { header: Header<MatchEncounterRow, unknown>; idx: number }) {
   const canSort = header.column.getCanSort()
   const sortDir = header.column.getIsSorted()
@@ -242,7 +233,6 @@ export function MatchEncountersTable({
   rows,
   locale = DEFAULT_LOCALE,
   onPlayerClick,
-  hideCardWrapper = false,
   showAssists = true,
 }: Props) {
   const { playerSlug } = useParams({ strict: false }) as { playerSlug?: string }
@@ -462,88 +452,37 @@ export function MatchEncountersTable({
   })
 
   if (!rows || rows.length === 0) {
-    if (hideCardWrapper) {
-      return <p className="p-3 text-xs text-muted-foreground">{labels.empty}</p>
-    }
-    return (
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
-        <div className="border-b border-border px-3 py-2 text-sm font-medium">
-          {labels.title}
-        </div>
-        <div className="p-3">
-          <p className="text-xs text-muted-foreground">{labels.empty}</p>
-        </div>
-      </div>
-    )
+    return <p className="p-3 text-xs text-muted-foreground">{labels.empty}</p>
   }
 
-  // Mode hideCardWrapper : juste la table dans un overflow-x-auto, sans
-  // la barre de titre (utile quand le composant parent fournit déjà un h2).
-  if (hideCardWrapper) {
-    return (
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-xs">
-          <thead>
-            {table.getHeaderGroups().map((hg) => (
-              <tr key={hg.id} className="text-muted-foreground">
-                {hg.headers.map((h, idx) => (
-                  <EncounterTh key={h.id} header={h} idx={idx} />
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody className={ENCOUNTER_TBODY}>
-            {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="hover:bg-accent/40 transition-colors">
-                {row.getVisibleCells().map((cell, idx) => (
-                  <td
-                    key={cell.id}
-                    className={`${ENCOUNTER_TD} ${idx === 0 ? 'text-left' : 'text-right'}`}
-                  >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    )
-  }
-
+  // Pas de cadre ni de titre : la carte ou l'onglet du parent les fournit.
   return (
-    // Wrapper aligné sur ChartCard (Engagement) : carte rounded + barre titre.
-    <div className="rounded-lg border border-border bg-card overflow-hidden">
-      <div className="border-b border-border px-3 py-2 text-sm font-medium">
-        {labels.title}
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-xs">
-            <thead>
-              {table.getHeaderGroups().map((hg) => (
-                <tr key={hg.id} className="text-muted-foreground">
-                  {hg.headers.map((h, idx) => (
-                    <EncounterTh key={h.id} header={h} idx={idx} />
-                  ))}
-                </tr>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          {table.getHeaderGroups().map((hg) => (
+            <tr key={hg.id} className="text-muted-foreground">
+              {hg.headers.map((h, idx) => (
+                <EncounterTh key={h.id} header={h} idx={idx} />
               ))}
-            </thead>
-            <tbody className={ENCOUNTER_TBODY}>
-              {table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className="hover:bg-accent/40 transition-colors">
-                  {row.getVisibleCells().map((cell, idx) => (
-                    <td
-                      key={cell.id}
-                      className={`${ENCOUNTER_TD} ${idx === 0 ? 'text-left' : 'text-right'}`}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  ))}
-                </tr>
+            </tr>
+          ))}
+        </thead>
+        <tbody className={ENCOUNTER_TBODY}>
+          {table.getRowModel().rows.map((row) => (
+            <tr key={row.id} className="hover:bg-accent/40 transition-colors">
+              {row.getVisibleCells().map((cell, idx) => (
+                <td
+                  key={cell.id}
+                  className={`${ENCOUNTER_TD} ${idx === 0 ? 'text-left' : 'text-right'}`}
+                >
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </td>
               ))}
-            </tbody>
-        </table>
-      </div>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
