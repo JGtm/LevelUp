@@ -239,8 +239,11 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [ ] **E0.1 (O)** `api/server_apiv1.go` : un fichier de montage par domaine de routes. Témoins : liste triée des routes
   (méthode, chemin, capacité) avant et après, identiques ; `openapi.yaml` inchangé.
 - [ ] **E0.2 (S)** `port/services.go` : une interface par fichier de domaine. Témoin : `go build ./...` et archlint.
-- [ ] **E0.3 (O)** `ExplorerMatchesTable.tsx` : extraction annoncée (colonnes, cellules, logique sous `*_logic.ts`).
+- [x] **E0.3 (O)** `ExplorerMatchesTable.tsx` : extraction annoncée (colonnes, cellules, logique sous `*_logic.ts`).
   Témoins : instantanés du tableau sur trois jeux de données, identiques.
+  Résultat (2026-12-06) : sept fichiers de 97 à 404 lignes, quatre témoins de rendu identiques octet pour octet, 321
+  tests de la feature verts, types propres ; plafond du garde des fonctions longues abaissé de 236 à 234. Relu et
+  rejoué par le pilote. Découvertes en section 13.
 - [ ] **E0.4 (S)** `handlePatchSettings` et `runCycle` : étapes ajoutées sorties en sous-fonctions. Témoins : tests
   existants verts sans retouche.
 
@@ -518,6 +521,12 @@ et celle des agents en cours. Reprendre au premier item sans statut de chaque pi
 ## 13. Découvertes
 
 Notées ici, non traitées ; versées au backlog à la clôture.
+
+- E0.3 : le tableau de l'Explorateur garde son propre tri au lieu de `lib/table/useColumnSort` ; un commentaire de
+  `apps/web/eslint.config.js` cite encore l'exemption de taille retirée ; l'en-tête du composant cite une fonction et
+  une liste de colonnes périmées.
+- Étape 0 (MVP et LVP) : le badge de fin de match lit ses éliminations parfaites dans `medals_earned`, incomplète pour
+  une partie des joueurs (30 lignes sur 769 en écart).
 
 ## 14. Journal d'exécution
 
