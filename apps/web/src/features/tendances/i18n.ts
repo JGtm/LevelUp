@@ -45,6 +45,8 @@ const MANIFEST_INDICATORS: ReadonlySet<string> = new Set([
   'hours_played',
   'days_played',
   'dnf_rate',
+  'role_mvp_share',
+  'role_lvp_share',
   'win_rate_alone',
   'squad_share_of_team_kills',
   'member_share_of_squad_kills',
