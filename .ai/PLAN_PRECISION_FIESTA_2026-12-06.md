@@ -74,6 +74,11 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   c'est insuffisant à mes yeux. » Cible : part des joueurs Fiesta à 3 points ou moins de l'API au moins égale à celle
   de Slayer classique mesurée sur le même parc (84,5 % le 2026-12-06, mesure corrigée en 0.1), écart médian au plus celui de Slayer classique.
   Non atteinte : `[!]` avec la mesure et la cause, jamais une cible abaissée en cours de route.
+- **D-9 — Marteau et indicateur d'approximation (user, 2026-12-06).** Le user valide la règle du Marteau : coups lus sur
+  la batterie (10 % par coup) × 21 tirs API par coup (`05b_marteau_jauge.txt`), et la lecture des réglages du Marteau dans
+  les fichiers du jeu pour en trouver l'origine. « En fonction des résultats on mettra un indicateur pour dire que c'est
+  approximatif ou non. » Une règle sans origine trouvée dans le jeu est marquée approximative dans le document (comme les
+  bots, D-4) ; l'affichage reste hors périmètre (D-7).
 
 ## 3. Branches, pistes, chemin critique
 
@@ -133,9 +138,15 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   pilote. Le numéro de tir est un compteur par joueur ; il manque le Marteau (≈ 20 % des tirs API, déduit, ≈ 13 par coup
   sans raison physique) et une part du Rayon (≈ 5 %). Les armes à chargeur écrivent tous leurs tirs (1,00 à 1,11 des
   cartouches) ; le Needler est exact ; la couverture basse vient du Rayon.
-- [ ] **0.8 (F ; ajout du pilote, 2026-12-06)** Erreur des touches en Fiesta : même avec les tirs de l'API, la règle des
+- [x] **0.8 (F ; ajout du pilote, 2026-12-06)** Erreur des touches en Fiesta : même avec les tirs de l'API, la règle des
   touches de 0.2 plafonne à 64,1 % (classique 85,4 %). Décomposer l'erreur par effet et type de victime, proposer une règle
   mesurée sur la moitié test sans dégrader le classique. Motif : la cible D-8 ne s'atteint pas par les tirs seuls.
+  Résultat (2026-12-06) : `.ai/V8.3/annexes_precision/08_touches_fiesta.md` et `08_*.tsv`, contrôle relu par le pilote.
+  Avec les tirs de l'API : règle physique seule Fiesta 63,9 %, classique 88,9 %, Slayer 91,9 % ; avec coefficients ajustés
+  Fiesta 75,2 à 75,7 %, classique 92 %. Plafond Fiesta avec les données actuelles du rejeu : 70 à 76 % ; il faut les
+  touches hors joueur avec le type de cible et les projectiles secondaires du Crémateur pour viser plus haut.
+- [ ] **0.9 (S ; accord du user, D-9)** Réglages du Marteau (et de l'Épée) lus dans les fichiers du jeu, pour expliquer les
+  21 tirs API par coup. Livrable : annexe 09.
 - [x] **0.7 (S ; ajout du pilote, 2026-12-06)** Canon de TOUTES les armes lu dans l'installation locale du jeu avec
   `ReadBarrelShot` du rejeu 3D (clone de travail du scratchpad, sans rien publier) : tirs par pression, cadence, projectiles
   par tir, par identifiant d'arme. Motif : 0.3 montre que seul le Fusil électrique est lu ; 0.6 en a besoin pour dire si
