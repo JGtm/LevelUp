@@ -4,7 +4,7 @@
  * 3D et plafond enregistrés ; bloc pointillé à la place de la place occupée.
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '@/test/render-utils'
 import { serveReplay3D } from '@/test/replay3d'
 import { desktopCapabilities, testCapabilities } from '@/test/capabilities'
@@ -258,8 +258,20 @@ describe('Replay3DSection', () => {
       const fake = serveReplay3D({ state: ACTIF, desktop: DESKTOP })
       renderWithProviders(<Replay3DSection />)
       fireEvent.click(await screen.findByRole('button', { name: "Libérer l'espace" }))
+      // La question d'abord : rien n'est retiré avant la réponse.
+      expect(fake.purges).toEqual([])
+      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: "Libérer l'espace" }))
       expect(await screen.findByText('Place libérée.')).toBeInTheDocument()
       expect(fake.purges).toEqual([{}])
+    })
+
+    it('« Libérer l’espace » : annuler la question ne retire rien', async () => {
+      const fake = serveReplay3D({ state: ACTIF, desktop: DESKTOP })
+      renderWithProviders(<Replay3DSection />)
+      fireEvent.click(await screen.findByRole('button', { name: "Libérer l'espace" }))
+      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annuler' }))
+      expect(fake.purges).toEqual([])
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
 
     it('éléments communs seuls : la place se lit, mais aucun bouton « Libérer l’espace » (rien à retirer)', async () => {

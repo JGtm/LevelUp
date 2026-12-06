@@ -136,6 +136,8 @@ export interface Replay3DPurgeRequest {
 /** La réponse de la purge : le texte à afficher. */
 export interface Replay3DPurgeResult {
   message: string
+  /** Faux quand la libération n'a pas rendu la place d'une construction (le disque est plein pour une autre raison). */
+  satisfied: boolean
 }
 
 /** Période de relecture de l'état pendant que la file travaille, en ms. */

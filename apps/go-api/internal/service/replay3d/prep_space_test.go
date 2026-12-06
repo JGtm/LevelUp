@@ -495,3 +495,40 @@ func TestPlafondTenuParLesTexturesSeulesNeRetireAucuneCarte(t *testing.T) {
 		t.Errorf("cartes retirées pour rien : %v", got)
 	}
 }
+
+// La libération qui ne rend pas la place le dit : toutes les cartes partent, le disque reste trop plein (une autre
+// cause que les fichiers 3D), et le résultat porte `satisfied` faux avec ce qu'il manque encore.
+func TestPurgeDitQuandLaPlaceNEstPasRendue(t *testing.T) {
+	h := newHarness(t)
+	h.free.Store(2 * gib) // une construction Standard demande 10 Go de garde + 1 Go
+	h.b.m.usage = domain.Replay3DUsage{Maps: []domain.Replay3DMapUsage{
+		{MapKey: "a", Bytes: gib, MatchIDs: []string{"ma"}},
+		{MapKey: "b", Bytes: gib, MatchIDs: []string{"mb"}},
+	}}
+	h.b.m.onRemove = func(freed int64) { h.free.Add(freed) }
+	h.start()
+
+	res, err := h.s.Purge(context.Background(), domain.Replay3DPurgeRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Satisfied {
+		t.Errorf("la place d'une construction n'est pas retrouvée : %+v", res)
+	}
+	if want := "2,0 Go libérés, mais la place reste insuffisante : il manque encore 7,0 Go sur le disque. Le disque est plein pour une autre raison que les fichiers 3D : libérez de la place ailleurs."; res.Message != want {
+		t.Errorf("message = %q", res.Message)
+	}
+}
+
+// Une libération qui retrouve la place le dit aussi (`satisfied`), sans le texte d'insuffisance.
+func TestPurgeRetrouveLaPlaceEstSatisfaite(t *testing.T) {
+	h := newHarness(t)
+	h.free.Store(10 * gib)
+	h.b.m.usage = domain.Replay3DUsage{Maps: []domain.Replay3DMapUsage{{MapKey: "a", Bytes: gib, MatchIDs: []string{"ma"}}}}
+	h.b.m.onRemove = func(freed int64) { h.free.Add(freed) }
+	h.start()
+	res, err := h.s.Purge(context.Background(), domain.Replay3DPurgeRequest{})
+	if err != nil || !res.Satisfied || res.Message != "1,0 Go libérés." {
+		t.Errorf("résultat = %+v, %v", res, err)
+	}
+}

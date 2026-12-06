@@ -261,6 +261,9 @@ func (s *Service) removeMap(ctx context.Context, h *hosted, u domain.Replay3DUsa
 type purged struct {
 	freed   int64
 	removed int
+	// missing : ce qui manque encore sur le disque pour une construction Standard une fois la libération faite ; zéro
+	// quand la place est retrouvée (ou quand l'espace libre ne se lit pas : la garde ne décide alors rien).
+	missing int64
 }
 
 // purge libère de la place à la demande du joueur : une carte, les fichiers d'un match, ou, sans précision, les
@@ -302,6 +305,9 @@ func (s *Service) purgeOldest(ctx context.Context, h *hosted) (purged, error) {
 		}
 		out.freed += n
 		out.removed++
+	}
+	if d, checked := s.spaceDecision(ctx, h, domain.Replay3DQualityStandard); checked && !d.Allowed {
+		out.missing = d.MissingBytes
 	}
 	return out, nil
 }

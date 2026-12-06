@@ -358,7 +358,7 @@ func (s *Service) Purge(ctx context.Context, req domain.Replay3DPurgeRequest) (d
 		return domain.Replay3DPurgeResult{}, err
 	}
 	slog.InfoContext(ctx, "replay3d: place libérée à la demande du joueur", "freed_bytes", done2.freed, "removed_maps", done2.removed)
-	return domain.Replay3DPurgeResult{Message: purgeMessage(ctx, done2.freed, done2.removed)}, nil
+	return domain.Replay3DPurgeResult{Message: purgeMessage(ctx, done2), Satisfied: done2.missing == 0}, nil
 }
 
 // ConstructionRunning dit si la scène construit un rejeu 3D à cet instant : une demande a été donnée à la scène (étape

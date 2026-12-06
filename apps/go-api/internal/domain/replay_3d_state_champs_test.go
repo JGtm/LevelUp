@@ -46,7 +46,7 @@ func TestReplay3DState_ChampsServisAvecLecteur(t *testing.T) {
 		{"match d'un travail", Replay3DJobMatch{}, []string{"map_name", "match_id", "mode_name", "played_at", "title_slug", "xuid"}},
 		{"référence d'une demande", Replay3DJobRef{}, []string{"match_id", "quality", "title_slug"}},
 		{"corps de la relance", Replay3DRetryRequest{}, []string{"job"}},
-		{"réponse de la libération", Replay3DPurgeResult{}, []string{"message"}},
+		{"réponse de la libération", Replay3DPurgeResult{}, []string{"message", "satisfied"}},
 	} {
 		t.Run(tc.nom, func(t *testing.T) {
 			if got := jsonKeysOf(t, tc.v); !slices.Equal(got, tc.lits) {

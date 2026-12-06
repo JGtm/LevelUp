@@ -6,6 +6,10 @@
  * sortie de la page (ce composant n'est rendu qu'en 3D). Le conteneur de la toile reste le même dans les deux cadres :
  * basculer de cadre ne démonte pas la scène.
  */
+import { useState } from 'react'
+
+import { FreeSpaceConfirm } from '@/features/_shared/replay3d/FreeSpaceConfirm'
+
 import type { ReplayLocale } from '../i18n/i18n'
 import { Replay3dBand } from './Replay3dBand'
 import { Replay3dToolbar } from './Replay3dToolbar'
@@ -15,11 +19,46 @@ import type { Replay3dStageProps } from './useReplay3dLayer'
 export function Replay3dStage({
   view, host, high, quality, commands, camera, onError, onHandle, locale,
 }: Replay3dStageProps & { locale: ReplayLocale }) {
-  if (view.kind === 'band') return <Replay3dBand band={view.band} commands={commands} locale={locale} />
+  // « Libérer l'espace » retire des cartes construites : le bandeau et le segment haute définition demandent d'abord
+  // la confirmation, puis l'action (et son message quand la place n'est pas rendue) passe par ici.
+  const [asking, setAsking] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const asked = { ...commands, freeSpace: () => { setNotice(null); setAsking(true) } }
+  const confirm = (
+    <>
+      <FreeSpaceConfirm
+        open={asking}
+        onOpenChange={setAsking}
+        locale={locale}
+        onConfirm={() => {
+          setAsking(false)
+          commands.freeSpace((result) => setNotice(result.satisfied ? null : result.message))
+        }}
+      />
+      {notice && (
+        <p
+          role="status"
+          data-testid="replay3d-free-notice"
+          className="absolute inset-x-2 bottom-2 z-20 mx-auto max-w-md rounded-lg border border-border bg-card p-2 text-xs text-foreground"
+        >
+          {notice}
+        </p>
+      )}
+    </>
+  )
+  if (view.kind === 'band') {
+    return (
+      <>
+        <Replay3dBand band={view.band} commands={asked} locale={locale} />
+        {confirm}
+      </>
+    )
+  }
   return (
     <>
       {host && <SceneMount host={host} onError={onError} onHandle={onHandle} className="absolute inset-0 z-0" />}
-      <Replay3dToolbar camera={camera} high={high} quality={quality} commands={commands} locale={locale} />
+      <Replay3dToolbar camera={camera} high={high} quality={quality} commands={asked} locale={locale} />
+      {confirm}
     </>
   )
 }

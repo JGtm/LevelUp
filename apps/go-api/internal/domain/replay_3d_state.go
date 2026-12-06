@@ -126,7 +126,8 @@ type Replay3DPurgeRequest struct {
 
 // Replay3DPurgeResult : la réponse de la purge.
 type Replay3DPurgeResult struct {
-	Message string `json:"message" doc:"Texte à afficher, dans la langue de la requête."`
+	Message   string `json:"message" doc:"Texte à afficher, dans la langue de la requête."`
+	Satisfied bool   `json:"satisfied" doc:"Faux quand la libération n'a pas rendu la place d'une construction Standard (le disque est plein pour une autre raison) ; vrai sinon, et pour le retrait d'une carte ou d'un match ciblé."`
 }
 
 // Erreurs de la préparation 3D ; leur identité fixe le code d'API que les handlers rendent.

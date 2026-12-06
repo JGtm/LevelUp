@@ -58,7 +58,7 @@ export function contentOf(band: BandView, t: Scene3dText, c: Replay3dCommands): 
       return {
         title: band.message || t.noSpaceFallback,
         note: true,
-        actions: [{ label: t.freeSpace, onClick: c.freeSpace, primary: true }],
+        actions: [{ label: t.freeSpace, onClick: () => c.freeSpace(), primary: true }],
       }
     case 'outdated':
       return { title: t.outdated, progress: null }
