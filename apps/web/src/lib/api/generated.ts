@@ -5839,6 +5839,8 @@ export interface components {
             Severity: string;
         };
         CapabilityMap: {
+            /** @description La question « Où est installé Halo Infinite ? » a un sens : bureau et titre courant capable de fabriquer un rejeu 3D. Branche la carte d'accueil de cette question. */
+            can_ask_game_install: boolean;
             /** @description Sauvegarde périodique des données en Parquet vers un dossier choisi, et restauration. */
             can_backup_to_folder: boolean;
             /** @description L'instance suit plusieurs comptes : les pages qui les confrontent (classements de la communauté) sont offertes. */

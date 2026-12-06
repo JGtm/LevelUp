@@ -299,6 +299,8 @@ func newAPIV1ServiceRegistry(in apiV1Inputs, tr titleRuntime, fieldMappingsRegis
 	if bootSvc != nil {
 		supports3D := titleSupportsReplay3D(fieldMappingsRegistry)
 		bootSvc.WithReplay3DOffer(func(titleSlug string) bool { return reg.Replay3DOffered() && supports3D(titleSlug) })
+		// La question de l'installation du jeu ne dépend que du titre : elle se pose avant tout réglage.
+		bootSvc.WithGameInstallTitle(supports3D)
 		// Le rendu de clips est offert d'après la configuration (rejeu 3D actif, titre à temps forts), pas d'après l'ouverture
 		// de la scène : voir ServiceRegistry.ClipsOffered. La capacité de profil RenderClips (bureau) s'y ajoute dans le bootstrap.
 		bootSvc.WithClipsOffer(func(titleSlug string) bool { return reg.ClipsOffered(titleRegistry.Get(titleSlug)) })
