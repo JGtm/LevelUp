@@ -151,7 +151,25 @@ func (r *MatchRecomputer) sharedAccess() *SharedAccess {
 		"match_recompute")
 }
 
+// recompute rejoue toutes les notes du joueur (exclusion d'un match).
 func (r *MatchRecomputer) recompute(ctx context.Context, matchID string) error {
+	_, err := r.recomputeHeld(ctx, matchID, revisionPass{})
+	return err
+}
+
+// revisionPass décrit le passage de démarrage qui demande un rejeu : rev est rangée sous le tour après un rejeu
+// réussi ; skipIfCurrent relit la révision sous le tour et ne rejoue pas quand elle vaut déjà rev (un post-sync du
+// joueur, passé avant, l'a rangée). Valeur zéro : rejeu d'exclusion, aucune révision rangée.
+type revisionPass struct {
+	rev           string
+	skipIfCurrent bool
+}
+
+// recomputeHeld rejoue notes de performance et LUSR sous la tenue de la base du joueur ; rend false sans rien
+// écrire quand pass.skipIfCurrent trouve la révision déjà rangée. Une marque « notes à rejouer » lue avant le
+// rejeu est levée après son succès : ce rejeu complet la couvre, le post-sync suivant ne rejoue pas pour elle.
+// Une marque posée pendant le rejeu reste (levée conditionnelle).
+func (r *MatchRecomputer) recomputeHeld(ctx context.Context, matchID string, pass revisionPass) (bool, error) {
 	ctx = r.titledCtx(ctx)
 	start := time.Now()
 	slog.InfoContext(ctx, "MatchRecomputer: démarrage",
@@ -163,41 +181,79 @@ func (r *MatchRecomputer) recompute(ctx context.Context, matchID string) error {
 	// rend le verrou entre ses rafales (yieldBetweenBursts) : la persistance des matchs passe.
 	hold, err := playerhold.Acquire(ctx, r.playerDBPath, "match_recompute")
 	if err != nil {
-		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lease player: %w", err)
+		return false, fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lease player: %w", err)
 	}
 	defer hold.Release()
 
 	playerHandle, err := OpenPlayerDB(r.playerDBPath)
 	if err != nil {
-		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion OpenPlayerDB: %w", err)
+		return false, fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion OpenPlayerDB: %w", err)
 	}
 	defer playerHandle.Close()
-
-	shared := r.sharedAccess()
 	playerSQL := playerHandle.SQLDb()
 
-	updatedPerf, err := r.recomputePerformance(ctx, playerSQL, shared)
-	if err != nil {
-		return err
+	if pass.skipIfCurrent {
+		stored, err := readScoringRevision(ctx, playerSQL)
+		if err != nil {
+			return false, fmt.Errorf("MatchRecomputer.ApplyScoringRevision relecture sous le tour: %w", err)
+		}
+		if stored == pass.rev {
+			slog.InfoContext(ctx, "MatchRecomputer: révision des formules rangée entre-temps par un post-sync, pas de second rejeu",
+				"gamertag", r.gamertag, "revision", pass.rev)
+			return false, nil
+		}
 	}
 
+	shared := r.sharedAccess()
+	seen := readScoringReplayMarkShort(ctx, shared, r.xuid, r.gamertag)
+	updatedPerf, updatedLUSR, err := r.replayAll(ctx, playerSQL, shared, hold)
+	if err != nil {
+		return false, err
+	}
+	if pass.rev != "" {
+		if err := storeScoringRevisionHeld(ctx, playerSQL, hold, pass.rev); err != nil {
+			return false, err
+		}
+	}
+	clearScoringReplayMark(ctx, shared, r.xuid, r.gamertag, seen)
+
+	slog.InfoContext(ctx, "MatchRecomputer: terminé",
+		"match_id", matchID, "gamertag", r.gamertag,
+		"updated_perf", updatedPerf, "updated_lusr", updatedLUSR,
+		"duration_ms", time.Since(start).Milliseconds())
+	return true, nil
+}
+
+// replayAll rejoue notes de performance puis LUSR ; un match en échec rend ErrPartialRecompute.
+func (r *MatchRecomputer) replayAll(ctx context.Context, playerSQL *sql.DB, shared *SharedAccess, hold *playerhold.Hold) (int, int, error) {
+	updatedPerf, err := r.recomputePerformance(ctx, playerSQL, shared)
+	if err != nil {
+		return 0, 0, err
+	}
 	// Le rejeu journalise un match en échec sans s'arrêter : le compteur dit que le recalcul est
 	// incomplet, donc pas un succès (ni pour l'exclusion, ni pour la révision de formule).
 	var failedMatches atomic.Int64
 	updatedLUSR, err := RecomputeLUSRCanonicalWithAccess(ctx, playerSQL, shared, r.xuid,
 		MedalExploitOption(r.metadataDBPath, r.xuid), skill.WithMatchFailureCounter(&failedMatches), yieldBetweenBursts(hold))
 	if err != nil && !errors.Is(err, skill.ErrCanonicalWriteHeld) {
-		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lusr: %w", err)
+		return 0, 0, fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lusr: %w", err)
 	}
 	// Une écriture de note tenue est un match en échec du rejeu : recalcul partiel, pas une panne.
 	if n := failedMatches.Load(); n > 0 || err != nil {
-		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lusr: %d match(s) en échec: %w", n, ErrPartialRecompute)
+		return 0, 0, fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lusr: %d match(s) en échec: %w", n, ErrPartialRecompute)
 	}
+	return updatedPerf, updatedLUSR, nil
+}
 
-	slog.InfoContext(ctx, "MatchRecomputer: terminé",
-		"match_id", matchID, "gamertag", r.gamertag,
-		"updated_perf", updatedPerf, "updated_lusr", updatedLUSR,
-		"duration_ms", time.Since(start).Milliseconds())
+// storeScoringRevisionHeld range rev dans la base du joueur sans rendre la tenue : un post-sync qui attend le tour
+// la lit déjà rangée et ne rejoue pas une seconde fois. Le verrou, rendu entre les rafales du LUSR, est repris.
+func storeScoringRevisionHeld(ctx context.Context, playerSQL *sql.DB, hold *playerhold.Hold, rev string) error {
+	if err := hold.Resume(ctx, "scoring_revision"); err != nil {
+		return fmt.Errorf("MatchRecomputer.ApplyScoringRevision verrou: %w", err)
+	}
+	if err := writeScoringRevision(ctx, playerSQL, rev); err != nil {
+		return fmt.Errorf("MatchRecomputer.ApplyScoringRevision: %w", err)
+	}
 	return nil
 }
 
@@ -232,6 +288,11 @@ func (r *MatchRecomputer) recomputePerformance(ctx context.Context, playerSQL *s
 // du joueur, et une exclusion en cours est attendue, pas doublée. L'étape 1.585 du post-sync
 // (`runPendingScoringReplay`) rejoue elle aussi quand la révision diffère et la range par
 // `writeScoringRevision` : le passage de démarrage lui laisse la place quand un cycle du joueur est en vol.
+//
+// Démarrage et premier cycle ne se doublent pas : la révision est relue sous le tour (un post-sync passé avant l'a
+// peut-être rangée), rangée avant que le tour soit rendu, et la marque « notes à rejouer » lue avant le rejeu est
+// levée après lui. Seule la première exécution relit : le rattrapage d'une exclusion absorbée pendant ce rejeu
+// rejoue toujours.
 func (r *MatchRecomputer) ApplyScoringRevision(ctx context.Context, rev string) (bool, error) {
 	ctx = r.titledCtx(ctx)
 	stored, err := r.storedScoringRevision(ctx)
@@ -243,14 +304,27 @@ func (r *MatchRecomputer) ApplyScoringRevision(ctx context.Context, rev string) 
 	}
 	slog.InfoContext(ctx, "MatchRecomputer: révision des formules changée, recalcul complet",
 		"gamertag", r.gamertag, "xuid", r.xuid, "stored", stored, "revision", rev)
+	var executed, replayed atomic.Bool
 	err = exclusionRecomputes.Do(ctx, r.playerDBPath, func(ctx context.Context) error {
-		return r.recompute(ctx, "scoring_revision")
+		first := !executed.Swap(true)
+		did, err := r.recomputeHeld(ctx, "scoring_revision", revisionPass{rev: rev, skipIfCurrent: first})
+		if did {
+			replayed.Store(true)
+		}
+		return err
 	})
 	if err != nil {
 		return false, fmt.Errorf("MatchRecomputer.ApplyScoringRevision recalcul: %w", err)
 	}
-	if err := r.storeScoringRevision(ctx, rev); err != nil {
-		return false, err
+	switch {
+	case !executed.Load():
+		// Demande absorbée par un recalcul d'exclusion en vol : son rattrapage, démarré après elle, a tout rejoué
+		// sans ranger de révision.
+		if err := r.storeScoringRevision(ctx, rev); err != nil {
+			return false, err
+		}
+	case !replayed.Load():
+		return false, nil
 	}
 	r.invalidateReadCaches(ctx, r.xuid, r.titleSlug)
 	return true, nil
@@ -282,13 +356,14 @@ func readScoringRevision(ctx context.Context, playerDB *sql.DB) (string, error) 
 }
 
 // writeScoringRevision range rev dans le `sync_meta` d'une base joueur. L'appelant tient le verrou d'écriture
-// de la base (le passage de démarrage le prend dans `storeScoringRevision`, le post-sync le tient déjà) ;
-// écriture unique des deux chemins.
+// de la base (le passage de démarrage sous sa tenue ou dans `storeScoringRevision`, le post-sync le tient déjà,
+// la révision d'une base neuve est rangée par le post-sync) ; écriture unique de ces chemins.
 func writeScoringRevision(ctx context.Context, playerDB *sql.DB, rev string) error {
 	return syncmeta.Set(ctx, playerDB, skill.SyncMetaScoringRevision, rev)
 }
 
-// storeScoringRevision range rev sous le lease d'écriture de la base joueur.
+// storeScoringRevision range rev sous le lease d'écriture de la base joueur (demande de révision absorbée par un
+// recalcul d'exclusion en vol).
 func (r *MatchRecomputer) storeScoringRevision(ctx context.Context, rev string) error {
 	writer, err := dblease.AcquireWriterCtx(ctx, nil, r.playerDBPath, dblease.KindPlayer)
 	if err != nil {

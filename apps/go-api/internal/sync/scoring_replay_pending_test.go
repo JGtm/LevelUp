@@ -48,6 +48,7 @@ func TestRunPendingScoringReplay_RejoueUneFoisPuisLeveLaMarque(t *testing.T) {
 	playerDB, sharedDB := basesDeTest(t)
 	// Un titre sans LUSR : seules les notes de performance se rejouent (le LUSR a son propre test d'échec).
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456", titleSlug: "titre_sans_lusr"}
+	historiqueVuEnEntier(t, playerDB) // parc construit : la marque se rejoue sans report
 	shared := NewPinnedSharedAccess(sharedDB)
 	var r domain.PostSyncResult
 
@@ -115,6 +116,8 @@ func TestClearScoringReplay_NeLevePasUneMarqueReposee(t *testing.T) {
 func TestRunPendingScoringReplay_ConserveLaMarqueSiLeRejeuEchoue(t *testing.T) {
 	playerDB, sharedDB := basesDeTest(t)
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456"} // titre par défaut : LUSR rejoué
+	// Parc construit : le rejeu est tenté, pas reporté.
+	historiqueVuEnEntier(t, playerDB)
 	poserMarque(t, sharedDB, e.xuid)
 	var r domain.PostSyncResult
 	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), &r); n != 0 {
@@ -130,6 +133,7 @@ func TestRunPendingScoringReplay_ConserveLaMarqueSiLeRejeuEchoue(t *testing.T) {
 func TestRunPendingScoringReplay_SegmentDeLectureRefuse_MarqueConservee(t *testing.T) {
 	playerDB, sharedDB := basesDeTest(t)
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456", titleSlug: "titre_sans_lusr"}
+	historiqueVuEnEntier(t, playerDB) // parc construit : le rejeu est tenté, pas reporté
 	poserMarque(t, sharedDB, e.xuid)
 
 	lectures := 0
@@ -160,6 +164,7 @@ func TestRunPendingScoringReplay_SegmentDeLectureRefuse_MarqueConservee(t *testi
 func TestRunConditionalPostSync_UneMarqueLanceLePostSyncSansNouveauMatch(t *testing.T) {
 	playerDB, sharedDB := basesDeTest(t)
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456", titleSlug: "titre_sans_lusr"}
+	historiqueVuEnEntier(t, playerDB) // parc construit : la marque se rejoue sans report
 	shared := NewPinnedSharedAccess(sharedDB)
 
 	// Sans marque : chemin léger, aucune étape du pipeline.
