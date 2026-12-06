@@ -7,7 +7,8 @@
  * la Vue match. Un fichier de production qui construit un `SquadToolKindLabels` en lisant le
  * manifeste `frags` lui-même est une copie : refusé.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

@@ -3,7 +3,7 @@
  * rejeu 3D y figure avec la ligne de copyright de son auteur et le terme additionnel de la clause 7(b) de l'AGPL (à
  * reprendre dans toute copie), puis ses composants tiers dont la licence demande que l'avis soit repris.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 

@@ -9,7 +9,8 @@
  * défaut. Ce test échoue si un fichier recopie le motif sur des réglages (`prevSettings`,
  * `useState(settings)`).
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

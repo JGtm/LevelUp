@@ -25,7 +25,7 @@
  * chaque entrée correspond à un remplacement réellement fait dans ce lot.
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join } from 'node:path'
 
 const SRC = join(process.cwd(), 'src')

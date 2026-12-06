@@ -20,7 +20,8 @@
  * puis JUSTIFIER la disparition (message de commit + plan/journal du chantier en cours).
  */
 import { describe, it, expect } from 'vitest'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 import { extractContractSurface, type ContractSurface } from './contractSurface'
 

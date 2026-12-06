@@ -15,7 +15,8 @@
  * feature → collisions de cache silencieuses).
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 const LOCAL_REGISTRY = /export\s+const\s+\w+Keys\s*=\s*\{/

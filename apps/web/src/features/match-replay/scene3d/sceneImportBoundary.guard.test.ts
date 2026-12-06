@@ -12,7 +12,8 @@
  * reste permis : il ne charge rien. Les types viennent de la déclaration que livre le paquet
  * (`scene3d.d.ts`) : aucune déclaration écrite à la main (`sceneContract.guard.test.ts`).
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 

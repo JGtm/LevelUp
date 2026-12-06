@@ -7,7 +7,8 @@
  * Périmètre par défaut : hors tests (`*.test.*`), hors fichiers générés (`generated/`,
  * `generated.ts`, `routeTree.gen.ts`) et hors `node_modules`.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 
@@ -20,7 +21,8 @@ export interface ScannedSource {
   rel: string
   /** Texte source (pour les contrôles de forme qui ne passent pas par l'arbre). */
   text: string
-  sf: ts.SourceFile
+  /** Arbre TypeScript, construit à la première lecture : un garde qui filtre sur `text` n'analyse pas le fichier. */
+  readonly sf: ts.SourceFile
 }
 
 export interface ScanOptions {
@@ -50,11 +52,27 @@ function walk(dir: string, includeTests: boolean): string[] {
   return out
 }
 
+/** Source dont l'arbre TypeScript n'est construit qu'à la première lecture de `sf`. */
+function lazySource(rel: string, text: string): ScannedSource {
+  const kind = rel.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  let tree: ts.SourceFile | undefined
+  return {
+    rel,
+    text,
+    get sf(): ts.SourceFile {
+      tree ??= ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, kind)
+      return tree
+    },
+  }
+}
+
 /** Parse `text` comme le ferait le balayage (utile aux auto-preuves des détecteurs). */
 export function parseSource(rel: string, text: string): ScannedSource {
-  const kind = rel.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  return { rel, text, sf: ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, kind) }
+  return lazySource(rel, text)
 }
+
+/** Une source par fichier et par processus : plusieurs balayages d'un même fichier de test partagent texte et arbre. */
+const SCANNED = new Map<string, ScannedSource>()
 
 export function scanSources(options: ScanOptions = {}): ScannedSource[] {
   const { under = '', includeTests = false, tsxOnly = false } = options
@@ -62,8 +80,13 @@ export function scanSources(options: ScanOptions = {}): ScannedSource[] {
   return walk(root, includeTests)
     .filter((full) => !tsxOnly || full.endsWith('.tsx'))
     .map((full) => {
-      const rel = relative(SRC_ROOT, full).split(sep).join('/')
-      return parseSource(rel, readFileSync(full, 'utf8'))
+      let source = SCANNED.get(full)
+      if (source === undefined) {
+        const rel = relative(SRC_ROOT, full).split(sep).join('/')
+        source = lazySource(rel, readFileSync(full, 'utf8'))
+        SCANNED.set(full, source)
+      }
+      return source
     })
 }
 

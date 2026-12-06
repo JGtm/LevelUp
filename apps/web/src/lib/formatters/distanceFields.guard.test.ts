@@ -14,7 +14,7 @@
  * justifiées : la liste ne grandit pas sans raison écrite.
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join } from 'node:path'
 import ts from 'typescript'
 

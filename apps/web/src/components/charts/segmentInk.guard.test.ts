@@ -18,7 +18,8 @@
  * elle ou la précédente ; toute entrée de `TEXT_ON_FIXED_BACKGROUND` porte sa raison datée.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { basename, join, resolve } from 'node:path'
 
 /** Fichiers où `text-white` pose sur un fond FIXE qui n'est pas un segment (justification datée). */

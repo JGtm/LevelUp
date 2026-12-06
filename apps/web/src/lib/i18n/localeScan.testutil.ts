@@ -9,7 +9,8 @@
  * langue (`lib/i18n/`, `lib/formatters/`). Le compte est en LIGNES (une ligne qui matche = 1),
  * comme `rg -c`.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 

@@ -13,7 +13,8 @@
  * LES TESTS NE SONT PAS SCANNÉS (ils posent des fixtures) ; le fichier généré non plus.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve } from 'node:path'
 
 const SRC = resolve(__dirname, '..', '..')
