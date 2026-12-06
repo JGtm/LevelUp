@@ -298,6 +298,10 @@ func (r *ServiceRegistry) TeammatesCtx(ctx context.Context, slug string) (port.T
 	if r.capabilitiesForPDB(pdb).Has(games.CapFilmLeadShare) {
 		svc = svc.WithLeadShare(duckdb.NewLeadShareRepo(pdb))
 	}
+	// Roles MVP et LVP par membre : la capability fine film.role_timeline (absente -> bloc absent).
+	if r.capabilitiesForPDB(pdb).Has(games.CapFilmRoleTimeline) {
+		svc = svc.WithRoleTimeline(duckdb.NewRoleTimelineRepo(pdb))
+	}
 	return svc, pdb.XUID, pdb.Gamertag, nil
 }
 
