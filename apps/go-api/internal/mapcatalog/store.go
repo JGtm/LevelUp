@@ -254,7 +254,7 @@ func renommerEnAttendantLesLecteurs(tmp, path string) error {
 	fin := time.Now().Add(dureeAttenteVerrou)
 	for {
 		err := os.Rename(tmp, path)
-		if err == nil || !(errors.Is(err, fs.ErrPermission) || partageRefuse(err)) || time.Now().After(fin) {
+		if err == nil || (!errors.Is(err, fs.ErrPermission) && !partageRefuse(err)) || time.Now().After(fin) {
 			return err
 		}
 		time.Sleep(pasAttenteVerrou)
