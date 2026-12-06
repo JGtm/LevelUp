@@ -38,6 +38,9 @@ type sessionBlocksDeps struct {
 	vehicleRepo port.SquadVehicleRepository
 	// leadShareRepo : la Mainmise (câblée sous film.lead_share) ; nil = non mesurée.
 	leadShareRepo port.LeadShareRepository
+	// roleTimelineRepo : les rôles MVP et LVP dans le temps (câblés sous film.role_timeline) ; nil = non
+	// mesurés.
+	roleTimelineRepo port.RoleTimelineRepository
 	// emblemLoader : l'emblème du joueur de la page ; nil = initiale côté web.
 	emblemLoader port.EmblemURLLoader
 	// livesRepo : les vies (câblé sous film.kill_positions) ; radarRange : game_variant_name -> m.
@@ -135,6 +138,7 @@ func (s *SessionPageService) attachSessionBlocks(
 	s.attachSessionFormes(ctx, resp, sc, canon, lus)
 	s.attachSessionEmblem(ctx, resp)
 	s.attachSessionLeadShare(ctx, resp)
+	s.attachSessionRoleTime(ctx, resp)
 }
 
 // lireUsageDeSession fait les trois lectures du résumé d'usage d'une session ; nil sans résumé
