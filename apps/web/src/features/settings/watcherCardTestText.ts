@@ -19,7 +19,7 @@ export const WATCHER_TEST_TEXT = {
   watcherPresenceDescription: 'Description',
   watcherAuthButton: 'Connecter via Xbox',
   watcherAuthReconnect: 'Rafraîchir Xbox',
-  watcherAuthInstructions: 'Rendez-vous sur {url}',
+  watcherAuthInstructions: 'Rends-toi sur {url}',
   watcherAuthCopyCode: 'Copier le code',
   watcherAuthCodeCopied: 'Code copié',
   watcherAuthOpenLink: 'Ouvrir le lien',

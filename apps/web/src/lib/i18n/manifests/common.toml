@@ -1426,7 +1426,7 @@ en = "Go to"
 
 # Connexion Microsoft par le navigateur par défaut (application de bureau, BrowserLoginPanel).
 [common.setup.browser_login_lead]
-fr = "Une fenêtre de votre navigateur s'ouvre pour vous connecter à Microsoft. Revenez ensuite ici : LevelUp continue seul."
+fr = "Une fenêtre de ton navigateur s'ouvre pour te connecter à Microsoft. Reviens ensuite ici : LevelUp continue seul."
 en = "A window of your browser opens so you can sign in to Microsoft. Then come back here: LevelUp carries on by itself."
 
 [common.setup.browser_login_button]
@@ -1438,7 +1438,7 @@ fr = "Ouverture du navigateur…"
 en = "Opening your browser…"
 
 [common.setup.browser_login_waiting]
-fr = "En attente de la connexion dans votre navigateur…"
+fr = "En attente de la connexion dans ton navigateur…"
 en = "Waiting for the sign-in in your browser…"
 
 [common.setup.browser_login_reopen_hint]
@@ -1454,7 +1454,7 @@ fr = "Impossible d'ouvrir le navigateur ? Utiliser un code"
 en = "Can't open the browser? Use a code instead"
 
 [common.setup.enter_this_code]
-fr = "et entrez ce code :"
+fr = "et entre ce code :"
 en = "and enter this code:"
 
 [common.setup.code_valid_still]
@@ -1526,8 +1526,8 @@ fr = "Identité Halo liée à cette session :"
 en = "Halo identity linked to this session:"
 
 [common.setup.local_profile_will_be_created]
-fr = "Un profil local sera créé pour ce compte."
-en = "A local profile will be created for this account."
+fr = "Ton profil local sera créé pour ce compte quand tu auras validé l'écran suivant."
+en = "Your local profile will be created for this account when you confirm the next screen."
 
 [common.setup.enter_gamertag]
 fr = "Entre ton Gamertag Xbox pour créer ton profil."
