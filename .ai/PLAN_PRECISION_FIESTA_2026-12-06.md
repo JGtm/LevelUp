@@ -104,9 +104,14 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   (3 815). Mesures neuves : 99,79 % des touches Fiesta 1.13 ont une arme par l'effet (69,88 % par `w`) ; 87 106 tirs écrits
   après la fin de manche sur 2 949 739. Gates rejoués par le pilote : `go vet` et `go test ./cmd/diag-precision-film/` ok,
   `go test ./internal/archlint/` ok (310 s). Lignes d'usage dans `docs/COMMANDS.md` et `docs/FR/COMMANDS.md`.
-- [ ] **0.2 (F)** Fiesta, par arme : moindres carrés non négatifs `tirs API ≈ Σ k_arme × tirs film` et
+- [x] **0.2 (F)** Fiesta, par arme : moindres carrés non négatifs `tirs API ≈ Σ k_arme × tirs film` et
   `touches API ≈ Σ h_arme × touches film` sur les joueurs Fiesta, avec intervalle par rééchantillonnage ; tirs et touches
   après la fin de la manche (D-5). Livrable : table par arme (k, h, effectif) dans `.ai/V8.3/annexes_precision/`.
+  Résultat (2026-12-06) : `.ai/V8.3/annexes_precision/02_comptage_api_par_arme.md` et ses tables. L'API compte les tirs par
+  projectile, le Rayon de Sentinelle à 60/s, des tirs de Marteau que le film n'écrit pas, rien après la fin de manche (D-5
+  confirmée en Slayer) ; les touches par message de dégât (Bulldog par tir, dégât continu du Disrupteur exclu). Contrôle sur
+  matchs de test : Fiesta 20,7 % -> 47,2 % ; classique 81,9 % -> 85,4 % avec la seule règle des touches. Fin de manche et
+  Marteau relus par le pilote.
 - [x] **0.3 (F)** Comment le rejeu 3D traite chaque arme spéciale (Shock Rifle, Heatwave, Needler, Empaleur, Disrupteur,
   Hydra, Calcineur, Bulldog, Ravageur, Mangler, rayon Sentinelle, Fusil traqueur, Crémateur) : ce que le film écrit, ce
   que la scène complète, depuis quelle donnée de tag. Source : `main` de `llampwall/hindsight` et la PR 10. Livrable : une
