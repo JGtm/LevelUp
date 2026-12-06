@@ -162,7 +162,6 @@ export const useAppShellStore = create<AppShellState>((set) => ({
       setupState: data.setup_state ?? 'no_halo_link',
       isBootstrapped: true,
       linkedHaloIdentity: data.linked_halo_identity ?? null,
-      activeSyncJobId: data.active_sync_job_id ?? null,
       registrationMode: data.registration_mode ?? 'invite',
       instanceLocked: data.instance_locked ?? false,
       reauthRequired: data.reauth_required ?? false,

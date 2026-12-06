@@ -5535,7 +5535,6 @@ export interface components {
             players: number;
         };
         BootstrapResponse: {
-            active_sync_job_id?: string;
             /** @description Version de l'application et racine des données, pour la fenêtre À propos (chrome de bureau seulement). */
             app_info?: components["schemas"]["AppInfo"];
             /** @enum {string} */

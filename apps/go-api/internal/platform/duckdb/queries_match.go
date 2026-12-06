@@ -157,18 +157,6 @@ FROM v_medals_earned me
 WHERE me.xuid = ? AND me.match_id = ?
 ORDER BY me.count DESC`
 
-// Q15 : Events highlight d'un match (tous les joueurs).
-// Paramètre : ?1 = match_id.
-const Q15MatchEvents = `
-SELECT
-    he.event_type,
-    he.time_ms,
-    he.xuid,
-    he.type_hint
-FROM shared.highlight_events he
-WHERE he.match_id = ?
-ORDER BY he.time_ms ASC`
-
 // Q17 : Stats d'un joueur pour un match spécifique (match_participants).
 // Paramètres : ?1 = match_id, ?2 = xuid.
 // Retourne 19 colonnes : outcome_code, team_id, rank_in_team, kills, deaths,
