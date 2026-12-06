@@ -22,11 +22,15 @@ import (
 	"levelup/go-api/internal/persist"
 	"levelup/go-api/internal/sync/kickoff"
 	"levelup/go-api/internal/sync/objective"
+	"levelup/go-api/internal/sync/playerhold"
 )
 
 // RunPostSyncForV2Shared expose runPostSyncPipeline (méthode interne) au pipeline V2,
 // en bursts paresseux : le caller ne tient PAS de writer — le pipeline acquiert des
 // bursts courts par écriture shared via le SharedAccess fourni.
+//
+// hold : tenue de la base du joueur prise par l'appelant (playerhold.Acquire), verrou
+// tenu à l'appel ; le pipeline la rend et la reprend entre ses étapes, l'appelant la libère.
 //
 // Wrapper trivial : aucune logique ajoutée. La SyncEngine doit avoir été
 // configurée via NewSyncEngine + WithCSRSeasonID + WithFriendsLoader +
@@ -34,11 +38,12 @@ import (
 func (e *SyncEngine) RunPostSyncForV2Shared(
 	ctx context.Context,
 	playerDB *sql.DB,
+	hold *playerhold.Hold,
 	shared *SharedAccess,
 	client HaloClient,
 	insertedIDs []string,
 ) domain.PostSyncResult {
-	return e.runPostSyncPipeline(ctx, playerDB, shared, client, insertedIDs)
+	return e.runPostSyncPipeline(ctx, playerDB, hold, shared, client, insertedIDs)
 }
 
 // BuildBatchFromRawForV2 construit un *persist.MatchBatch à partir des

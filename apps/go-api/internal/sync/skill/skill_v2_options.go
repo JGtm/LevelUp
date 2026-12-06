@@ -36,6 +36,19 @@ type shadowOptions struct {
 	// errorOnHeldWrites : un cycle qui a tenu au moins une écriture canonical rend
 	// ErrCanonicalWriteHeld au lieu de nil.
 	errorOnHeldWrites bool
+	// betweenBursts : appelée entre deux rafales d'écriture (nil : rien entre les rafales).
+	betweenBursts func(ctx context.Context) error
+}
+
+// WithBetweenBursts fait appeler fn entre deux rafales d'écriture d'un cycle : après une rafale,
+// écrivain partagé rendu, quand il reste des matchs dans la file ; jamais avant la première ni
+// après la dernière. C'est là que l'appelant rend puis reprend le verrou de la base du joueur,
+// pour qu'un écrivain court passe pendant un long rejeu. Les écritures ne changent pas : chaque
+// match s'écrit dans sa rafale, sous le verrou repris. Une erreur de fn arrête le cycle comme un
+// contexte annulé entre deux rafales : la file n'est pas vidée, le cycle rend l'erreur
+// enveloppée, et l'appelant ne range rien.
+func WithBetweenBursts(fn func(ctx context.Context) error) ShadowOption {
+	return func(o *shadowOptions) { o.betweenBursts = fn }
 }
 
 // WithErrorOnHeldWrites fait rendre ErrCanonicalWriteHeld (avec le nombre de matchs traités)

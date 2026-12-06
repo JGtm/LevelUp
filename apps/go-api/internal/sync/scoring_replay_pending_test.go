@@ -51,7 +51,7 @@ func TestRunPendingScoringReplay_RejoueUneFoisPuisLeveLaMarque(t *testing.T) {
 	shared := NewPinnedSharedAccess(sharedDB)
 	var r domain.PostSyncResult
 
-	if n := e.runPendingScoringReplay(context.Background(), playerDB, shared, &r); n != 0 {
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, shared, &r); n != 0 {
 		t.Fatalf("sans marque : %d rejeu(x), attendu 0", n)
 	}
 
@@ -62,7 +62,7 @@ func TestRunPendingScoringReplay_RejoueUneFoisPuisLeveLaMarque(t *testing.T) {
 	if !hasPendingScoringReplay(context.Background(), sharedDB, e.xuid) {
 		t.Fatal("hasPendingScoringReplay : marque posée non vue")
 	}
-	if n := e.runPendingScoringReplay(context.Background(), playerDB, shared, &r); n != 1 {
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, shared, &r); n != 1 {
 		t.Fatalf("avec marque : %d rejeu(x), attendu 1", n)
 	}
 	if v := marqueDe(t, sharedDB, e.xuid); v != "" {
@@ -71,7 +71,7 @@ func TestRunPendingScoringReplay_RejoueUneFoisPuisLeveLaMarque(t *testing.T) {
 	if hasPendingScoringReplay(context.Background(), sharedDB, e.xuid) {
 		t.Fatal("hasPendingScoringReplay : marque levée encore vue")
 	}
-	if n := e.runPendingScoringReplay(context.Background(), playerDB, shared, &r); n != 0 {
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, shared, &r); n != 0 {
 		t.Fatalf("second passage : %d rejeu(x), attendu 0 (une seule fois)", n)
 	}
 }
@@ -83,7 +83,7 @@ func TestRunPendingScoringReplay_NeLitQueLaMarqueDuJoueur(t *testing.T) {
 	rangerRevision(t, playerDB, skill.ScoringRevision()) // la révision à jour ne déclenche aucun rejeu
 	poserMarque(t, sharedDB, "9999999999999999")
 	var r domain.PostSyncResult
-	if n := e.runPendingScoringReplay(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), &r); n != 0 {
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), &r); n != 0 {
 		t.Fatalf("%d rejeu(x), attendu 0 : la marque est celle d'un autre joueur", n)
 	}
 	if marqueDe(t, sharedDB, "9999999999999999") == "" {
@@ -117,7 +117,7 @@ func TestRunPendingScoringReplay_ConserveLaMarqueSiLeRejeuEchoue(t *testing.T) {
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456"} // titre par défaut : LUSR rejoué
 	poserMarque(t, sharedDB, e.xuid)
 	var r domain.PostSyncResult
-	if n := e.runPendingScoringReplay(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), &r); n != 0 {
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), &r); n != 0 {
 		t.Fatalf("%d rejeu(x) annoncé(s), attendu 0 : le LUSR a échoué", n)
 	}
 	if marqueDe(t, sharedDB, e.xuid) == "" {
@@ -144,7 +144,7 @@ func TestRunPendingScoringReplay_SegmentDeLectureRefuse_MarqueConservee(t *testi
 		}, "test")
 	avant := observability.LoadCounterT(e.titleSlug, CompteurRejeuNotesPublication)
 	var r domain.PostSyncResult
-	if n := e.runPendingScoringReplay(context.Background(), playerDB, shared, &r); n != 0 {
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, shared, &r); n != 0 {
 		t.Fatalf("%d rejeu(x) annoncé(s), attendu 0 : la performance n'a pas été rejouée", n)
 	}
 	if marqueDe(t, sharedDB, e.xuid) == "" {
@@ -163,13 +163,13 @@ func TestRunConditionalPostSync_UneMarqueLanceLePostSyncSansNouveauMatch(t *test
 	shared := NewPinnedSharedAccess(sharedDB)
 
 	// Sans marque : chemin léger, aucune étape du pipeline.
-	r := e.runConditionalPostSync(context.Background(), playerDB, shared, &mockHaloClient{}, 0, nil)
+	r := e.runConditionalPostSync(context.Background(), playerDB, nil, shared, &mockHaloClient{}, 0, nil)
 	if len(r.StepTimings) != 0 {
 		t.Fatalf("sans marque : étapes chronométrées %v, attendu le chemin léger", etapesDuResultat(r))
 	}
 
 	poserMarque(t, sharedDB, e.xuid)
-	r = e.runConditionalPostSync(context.Background(), playerDB, shared, &mockHaloClient{}, 0, nil)
+	r = e.runConditionalPostSync(context.Background(), playerDB, nil, shared, &mockHaloClient{}, 0, nil)
 	if !slices.Contains(etapesDuResultat(r), "scoring_replay") {
 		t.Fatalf("avec une marque : étapes %v, attendu le post-sync complet avec scoring_replay", etapesDuResultat(r))
 	}

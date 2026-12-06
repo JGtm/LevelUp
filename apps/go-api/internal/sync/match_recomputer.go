@@ -44,6 +44,7 @@ import (
 	"levelup/go-api/internal/platform/dblease"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
+	"levelup/go-api/internal/sync/playerhold"
 	"levelup/go-api/internal/sync/skill"
 	"levelup/go-api/internal/sync/syncmeta"
 )
@@ -156,11 +157,15 @@ func (r *MatchRecomputer) recompute(ctx context.Context, matchID string) error {
 	slog.InfoContext(ctx, "MatchRecomputer: démarrage",
 		"match_id", matchID, "gamertag", r.gamertag, "xuid", r.xuid)
 
-	writerPlayer, err := dblease.AcquireWriterCtx(ctx, nil, r.playerDBPath, dblease.KindPlayer)
+	// Tenue de la base du joueur (tour de travail long + verrou) : le recalcul attend la fin d'un
+	// post-sync du joueur, y compris quand celui-ci a rendu son verrou pendant les étapes film, et
+	// aucun autre travail long qui prend le tour ne s'intercale dans celui-ci. Le rejeu du LUSR
+	// rend le verrou entre ses rafales (yieldBetweenBursts) : la persistance des matchs passe.
+	hold, err := playerhold.Acquire(ctx, r.playerDBPath, "match_recompute")
 	if err != nil {
 		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lease player: %w", err)
 	}
-	defer writerPlayer.Release()
+	defer hold.Release()
 
 	playerHandle, err := OpenPlayerDB(r.playerDBPath)
 	if err != nil {
@@ -180,7 +185,7 @@ func (r *MatchRecomputer) recompute(ctx context.Context, matchID string) error {
 	// incomplet, donc pas un succès (ni pour l'exclusion, ni pour la révision de formule).
 	var failedMatches atomic.Int64
 	updatedLUSR, err := RecomputeLUSRCanonicalWithAccess(ctx, playerSQL, shared, r.xuid,
-		MedalExploitOption(r.metadataDBPath, r.xuid), skill.WithMatchFailureCounter(&failedMatches))
+		MedalExploitOption(r.metadataDBPath, r.xuid), skill.WithMatchFailureCounter(&failedMatches), yieldBetweenBursts(hold))
 	if err != nil && !errors.Is(err, skill.ErrCanonicalWriteHeld) {
 		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lusr: %w", err)
 	}

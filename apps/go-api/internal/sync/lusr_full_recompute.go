@@ -21,6 +21,7 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/persist"
+	"levelup/go-api/internal/sync/playerhold"
 	"levelup/go-api/internal/sync/skill"
 )
 
@@ -73,6 +74,21 @@ func RecomputeLUSRCanonicalWithAccess(ctx context.Context, playerDB *sql.DB, sha
 		return n, fmt.Errorf("RecomputeLUSRCanonicalWithAccess replay: %w", err)
 	}
 	return n, nil
+}
+
+// yieldBetweenBursts rend le verrou de la base du joueur entre deux rafales d'écriture du rejeu des
+// notes, puis le reprend avant la rafale suivante, en se rangeant derrière les écrivains qui
+// attendaient (file d'arrivée de dblease) : la persistance des matchs du cycle et les écrivains
+// courts passent pendant un long rejeu. Le tour de travail long reste tenu : aucun travail long
+// qui prend le tour ne s'intercale (limite : playerhold.Hold). Chaque match s'écrit dans sa rafale,
+// sous le verrou repris. Une reprise refusée arrête le rejeu (skill.WithBetweenBursts) : la suite
+// n'est pas écrite, le verrou reste rendu et l'appelant ne range ni révision ni marque. Tenue nil :
+// aucune cession.
+func yieldBetweenBursts(h *playerhold.Hold) skill.ShadowOption {
+	return skill.WithBetweenBursts(func(ctx context.Context) error {
+		h.Yield(ctx, "lusr_between_bursts")
+		return h.Resume(ctx, "lusr_burst")
+	})
 }
 
 // resetLUSRWatermark pose, sous une rafale d'écriture courte, la sentinelle de reset du
@@ -180,9 +196,10 @@ func (e *SyncEngine) hasStaleScoringRevision(ctx context.Context, playerDB *sql.
 // runPendingScoringReplay rejoue les notes du joueur quand sa marque est posée ou que sa révision de formule
 // diffère, puis range la révision et lève la marque. Rend 1 quand un rejeu complet a eu lieu. Les lectures de la
 // base partagée passent par des segments courts : jamais un segment de lecture ouvert quand le rejeu demande
-// une rafale d'écriture. Le `sync_meta` du joueur s'écrit sur le handle du post-sync, qui tient déjà le verrou
-// d'écriture de sa base.
-func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.DB, shared *SharedAccess, r *domain.PostSyncResult) int {
+// une rafale d'écriture. Le rejeu du LUSR rend le verrou de la base du joueur entre ses rafales
+// (yieldBetweenBursts) ; le `sync_meta` du joueur ne s'écrit qu'après un rejeu complet, verrou repris.
+// hold nil : l'appelant tient le verrou pour toute l'étape.
+func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.DB, hold *playerhold.Hold, shared *SharedAccess, r *domain.PostSyncResult) int {
 	ctx = ctxkeys.WithTitleSlug(e.pinTitle(ctx), e.titleSlug)
 	var seen string
 	e.withSharedRead(ctx, shared, r, "scoring_replay_mark", func(sharedDB *sql.DB) {
@@ -200,7 +217,7 @@ func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.
 	slog.InfoContext(ctx, "post-sync: notes périmées (temps de jeu changé ou révision des formules différente), rejeu complet",
 		"gamertag", e.gamertag, "marque_posee_le", seen, "revision_differente", staleRevision)
 
-	if !e.replayScores(ctx, playerDB, shared, r) {
+	if !e.replayScores(ctx, playerDB, hold, shared, r) {
 		return 0
 	}
 	if staleRevision {
@@ -217,7 +234,7 @@ func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.
 // replayScores rejoue les notes de performance puis, pour un titre qui porte le LUSR, le LUSR ; rend true quand
 // le rejeu a tourné en entier. Un échec ou un rejeu partiel est journalisé et rend false : ni la marque ni la
 // révision ne bougent.
-func (e *SyncEngine) replayScores(ctx context.Context, playerDB *sql.DB, shared *SharedAccess, r *domain.PostSyncResult) bool {
+func (e *SyncEngine) replayScores(ctx context.Context, playerDB *sql.DB, hold *playerhold.Hold, shared *SharedAccess, r *domain.PostSyncResult) bool {
 	// Le rejeu n'est réputé fait que s'il a réellement tourné : un segment de lecture refusé n'exécute pas la
 	// closure, et ne laisse ni erreur ni preuve de passage.
 	var perfErr error
@@ -240,7 +257,7 @@ func (e *SyncEngine) replayScores(ctx context.Context, playerDB *sql.DB, shared 
 	}
 	var failed atomic.Int64
 	_, err := RecomputeLUSRCanonicalWithAccess(ctx, playerDB, shared, e.xuid,
-		MedalExploitOption(e.metadataDBPath, e.xuid), skill.WithMatchFailureCounter(&failed))
+		MedalExploitOption(e.metadataDBPath, e.xuid), skill.WithMatchFailureCounter(&failed), yieldBetweenBursts(hold))
 	// Une écriture de note tenue compte comme un match en échec : le rejeu est partiel, marque et révision restent.
 	if n := failed.Load(); n > 0 || err != nil {
 		slog.WarnContext(ctx, "post-sync: rejeu du LUSR incomplet, marque et révision conservées",

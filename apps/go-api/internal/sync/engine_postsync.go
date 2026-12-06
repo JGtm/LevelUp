@@ -32,7 +32,7 @@ import (
 	"levelup/go-api/internal/observability/logging"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/sync/debrief"
-	"levelup/go-api/internal/sync/snapshot"
+	"levelup/go-api/internal/sync/playerhold"
 )
 
 // trackFatalErr collecte les erreurs FATAL DuckDB (IsInvalidatedError) dans
@@ -83,9 +83,14 @@ func (e *SyncEngine) withSharedRead(
 
 // runConditionalPostSync exécute le pipeline complet si des matchs ont été insérés,
 // sinon rafraîchit au moins la carrière pour mettre à jour le snapshot joueur.
+//
+// hold : tenue de la base du joueur que le pipeline complet rend pendant ses étapes sans
+// écriture de cette base (cf. runPostSyncLateSteps) ; nil quand l'appelant tient lui-même le
+// verrou pour tout le pipeline. Le chemin léger n'en rend rien.
 func (e *SyncEngine) runConditionalPostSync(
 	ctx context.Context,
 	playerDB *sql.DB,
+	hold *playerhold.Hold,
 	shared *SharedAccess,
 	client HaloClient,
 	matchesInserted int,
@@ -93,7 +98,7 @@ func (e *SyncEngine) runConditionalPostSync(
 ) domain.PostSyncResult {
 	if matchesInserted > 0 {
 		slog.InfoContext(ctx, "sync: lancement pipeline post-sync", "gamertag", e.gamertag)
-		return e.runPostSyncPipeline(ctx, playerDB, shared, client, insertedIDs)
+		return e.runPostSyncPipeline(ctx, playerDB, hold, shared, client, insertedIDs)
 	}
 
 	// Pas de nouveaux matchs : heal skill décommissionné (2026-06-01, cf.
@@ -121,7 +126,7 @@ func (e *SyncEngine) runConditionalPostSync(
 	if backlog {
 		slog.InfoContext(ctx, "sync: aucun match inséré — backlog scores/convergence → post-sync complet",
 			"gamertag", e.gamertag, "needs_score_refresh", needsScoreRefresh)
-		return e.runPostSyncPipeline(ctx, playerDB, shared, client, nil)
+		return e.runPostSyncPipeline(ctx, playerDB, hold, shared, client, nil)
 	}
 	slog.DebugContext(ctx, "sync: aucun match inséré — refresh CSR + achievements seul (carrière live découplé)", "gamertag", e.gamertag)
 	// Carrière (XP + Spartan ID) retirée du post-sync : service.CareerLiveService
@@ -163,9 +168,14 @@ func hasMatchesNeedingScoreRefresh(ctx context.Context, playerDB, sharedDB *sql.
 // lecture, puis les étapes film lentes (source du kill 1.57, rejeu 1.58), citations (1.6),
 // médias, succès et préparation du match. Les dépendances qui fixent cet ordre sont dans le
 // commentaire « ORDRE DES ÉTAPES » du corps ; TestRunPostSyncPipeline_StepOrder le tient.
+//
+// hold : tenue de la base du joueur, tenue (verrou pris) à l'entrée ; le pipeline la rend pendant
+// les étapes qui n'écrivent pas cette base et la reprend avant celles qui y écrivent
+// (runPostSyncLateSteps). nil : l'appelant tient le verrou pour tout le pipeline.
 func (e *SyncEngine) runPostSyncPipeline(
 	ctx context.Context,
 	playerDB *sql.DB,
+	hold *playerhold.Hold,
 	shared *SharedAccess,
 	client HaloClient,
 	insertedIDs []string,
@@ -318,8 +328,12 @@ func (e *SyncEngine) runPostSyncPipeline(
 	// 2 / 2.5 / 2.6 — bloc LUSR (v1 + v2 shadow + sentinelle dual-row), extrait
 	// pour réduire la taille de runPostSyncPipeline (cf. revue D7-3). Self-gate
 	// sur la capability title.CapLUSR.
-	e.runSkillRatingSteps(ctx, playerDB, shared, &r)
+	e.runSkillRatingSteps(ctx, playerDB, hold, shared, &r)
 	clock.lap("skill_rating", r.LUSRUpdated)
+	// Le LUSR rend le verrou entre ses rafales : une reprise refusée l'y laisse rendu.
+	if !e.resumePlayerWrites(ctx, hold, &r, "csr_snapshots") {
+		return r
+	}
 
 	// 3. Career rank — DÉCOUPLÉ du post-sync depuis 2026-05-14.
 	// Le flow XP + Spartan ID est désormais géré par service.CareerLiveService
@@ -350,54 +364,10 @@ func (e *SyncEngine) runPostSyncPipeline(
 	// avant la lecture des films (le `defer` de tête vide encore à la sortie).
 	e.flushReadCaches(ctx)
 
-	// 1.57 source du kill : décodage du kill-feed — la SEULE origine de `assist_known`.
-	// AVANT 1.58, qui retrouve alors le film sur disque (cf. killcollector/postsync.go).
-	clock.lap("kill_source", films.runKillSource(ctx, insertedIDs))
-	// 1.58 artefacts de rejeu 2D (fil de l'eau LOCAL, lot 6 v7.5) : pont disque
-	// filmcache + construction replaybuild des matchs insérés, fenêtre
-	// replay_retention_months relue à chaque cycle. No-op si le hook n'est pas
-	// installé (VPS web : jamais). Cf. convergence.go.
-	films.runReplayArtifacts(ctx, insertedIDs)
-	clock.lap("replay_artifacts", 0)
-
-	// 1.585 notes rejouées quand un temps de jeu a changé depuis leur calcul (publication d'un rejeu, reprise
-	// des durées) : APRÈS 1.58, dont la publication pose la marque de ce cycle (cf. scoring_replay_pending.go).
-	clock.lap("scoring_replay", e.runPendingScoringReplay(ctx, playerDB, shared, &r))
-
-	// 1.6 Citations (après les films, cf. runCitations).
-	e.runCitations(ctx, playerDB, shared, &r)
-	clock.lap("citations", r.CitationsComputed)
-
-	// 4.5 Media scan post-sync — indexe les captures présentes dans le dossier
-	// du joueur et les associe aux matchs fraîchement insérés (best-effort).
-	// ForceRescan=false : seuls les nouveaux fichiers sont traités → coût nul
-	// si aucune nouvelle capture depuis la dernière sync.
-	if e.mediaHook != nil {
-		slog.DebugContext(ctx, "post-sync: scan médias", "gamertag", e.gamertag)
-		e.mediaHook(ctx)
-	}
-	clock.lap("media_scan", 0)
-
-	// 5. Achievements Xbox (fire-and-forget, non bloquant en cas d'erreur token)
-	r.AchievementsSynced = e.runAchievementsSync(ctx, playerDB) == achievementsSynced
-	clock.lap("achievements", 0)
-
-	// 6. Snapshot readiness (Phase 2) — marque les matchs complets (toutes
-	// dérivations terminales, ou terminalement-absentes / grâce dépassée) éligibles
-	// au snapshot immuable. Best-effort : n'interrompt pas le pipeline ; réévalué à
-	// chaque cycle convergent (aucun nouveau call site — runConditionalPostSync gère).
-	// DERNIÈRE étape : elle juge de la complétude de toutes les dérivations ci-dessus.
-	withSharedRead("snapshot_readiness", func(sharedDB *sql.DB) {
-		if n, err := snapshot.EvaluateSnapshotReadiness(ctx, playerDB, sharedDB, e.xuid, e.titleSlug); err != nil {
-			slog.WarnContext(ctx, "post-sync: snapshot readiness échoué", "gamertag", e.gamertag, "err", err)
-			trackFatalErr(&r, "snapshot readiness", err)
-		} else if n > 0 {
-			r.SnapshotReadyMarked = n
-			slog.InfoContext(ctx, "post-sync: snapshot readiness marqué", "gamertag", e.gamertag, "count", n)
-		}
+	// Étapes film, notes rejouées, citations, médias, succès et préparation du match.
+	e.runPostSyncLateSteps(ctx, postSyncLate{
+		films: films, hold: hold, clock: clock, withSharedRead: withSharedRead, insertedIDs: insertedIDs,
 	})
-	clock.lap("snapshot_readiness", r.SnapshotReadyMarked)
-
 	return r
 }
 
