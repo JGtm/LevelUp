@@ -104,6 +104,7 @@ Tous les chemins passent par `PathResolver` (`internal/domain/title/registry.go`
 | Enrichissements joueur | `data/titles/{slug}/players/{gamertag}/stats.duckdb` |
 | Aliases Xbox globaux | `data/global/xbox_aliases.duckdb` |
 | Archive des films (chunks zstd-3/brut/zlib + manifestes) | `PathResolver.FilmArchiveDir()` : `film_chunks/{short8}/` et `film_manifests/` (réglage `film_archive_dir`, défaut `data/cache`) ; recompression et déplacement = commandes de l'utilisateur (`levelup film recompress`, `film archive-move`), jamais automatiques |
+| Rejeux 2D générés | `PathResolver.ReplayArtifactsDir(slug)` : `data/cache/replays/{slug}/` par défaut ; avec le réglage `replay_artifacts_dir` (dossier partagé entre serveurs), `<dossier>/{slug}/couches-<empreinte>/` (empreinte des révisions de couches du décodeur, `internal/replayshare`) ; nettoyage des anciennes empreintes = commande de l'utilisateur (`levelup replay prune`, simulation par défaut), jamais automatique |
 | Images « Vue 3D » des cartes (bureau seulement ; image rendue par la scène + copie du calage, fond périmé = fond absent, ADR 0051) | `PathResolver.MapVue3DDir(slug)` : `data/titles/{slug}/map_vue3d/` ; jamais dans l'arbre des fonds publiés ni dans le dépôt |
 | Tokens auth (source unique) | `data/auth/watcher_tokens/{xuid}.json` |
 | Comptes utilisateurs (rôle, mot de passe, xuid lié) | `data/auth/users.json` |
@@ -364,7 +365,10 @@ Référence complète des commandes : `docs/COMMANDS.md`. Déploiement : `docs/R
     document de rejeu produits par le décodeur n'entrent pas dans cette règle : le décodeur est un
     projet public, un champ que LevelUp ne lit pas y est légitime.
 19. **Décodeur : une montée par version de LevelUp.** La régénération du parc des rejeux se
-    lance une fois, à la publication de la version, pas à chaque montée intermédiaire.
+    lance une fois, à la publication de la version, pas à chaque montée intermédiaire. Avec un dossier partagé
+    (`replay_artifacts_dir`), les rejeux se rangent par empreinte des couches du décodeur : cette régénération unique
+    sert tous les serveurs qui partagent le dossier, et les versions périmées se retirent par `levelup replay prune`
+    (geste de l'utilisateur, simulation par défaut).
 
 ## Diagnostic de revue de code — anti-patterns interdits
 

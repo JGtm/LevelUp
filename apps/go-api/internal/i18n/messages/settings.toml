@@ -98,3 +98,8 @@ en = "The game installation cannot be checked right now."
 [settings.watcher.pool_consent_required]
 fr = "Ce compte n'a pas donné son accord à la mise en commun : le suivi de présence ne peut pas l'utiliser. L'accord se donne dans les réglages, onglet Synchronisation."
 en = "This account has not agreed to token sharing, so presence tracking cannot use it. The agreement is given in Settings, Synchronization tab."
+
+# Le dossier partagé des rejeux 2D doit être un chemin absolu.
+[settings.replay_artifacts.not_absolute]
+fr = "Le dossier des rejeux 2D doit être un chemin absolu."
+en = "The 2D replays folder must be an absolute path."

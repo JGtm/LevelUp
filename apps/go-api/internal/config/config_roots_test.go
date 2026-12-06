@@ -240,3 +240,38 @@ func TestRootsAt_ArchiveDesFilmsDuParcDesReglages(t *testing.T) {
 		t.Errorf("Resources = %q, attendu la racine donnée %q", r.Resources, parc)
 	}
 }
+
+// TestResolveRoots_RejeuxPartagesDepuisLesReglages : `replay_artifacts_dir` pose le dossier partagé des rejeux 2D ;
+// absent, vide, non absolu ou illisible, les rejeux restent sous le cache. L'empreinte des couches est toujours posée.
+func TestResolveRoots_RejeuxPartagesDepuisLesReglages(t *testing.T) {
+	clearRootEnv(t)
+	t.Setenv("LEVELUP_APP_SETTINGS", "")
+	donnees := t.TempDir()
+	t.Setenv(EnvResourcesDir, t.TempDir())
+	t.Setenv(EnvDataDir, donnees)
+	reglages := filepath.Join(donnees, "app_settings.json")
+
+	sans := ResolveRoots()
+	if sans.ReplayArtifacts != "" || sans.ReplayLayers == "" {
+		t.Fatalf("sans fichier : %+v", sans)
+	}
+	if got, want := sans.ReplayArtifactsDir("halo_infinite"), filepath.Join(donnees, "cache", "replays", "halo_infinite"); got != want {
+		t.Fatalf("sans réglage : dossier des rejeux %q, attendu %q", got, want)
+	}
+	externe := filepath.Join(t.TempDir(), "rejeux")
+	cas := map[string]string{
+		`{"replay_artifacts_dir": ` + jsonString(externe) + `}`: externe,
+		`{"replay_artifacts_dir": ""}`:                          "",
+		`{"replay_artifacts_dir": "relatif/rejeux"}`:            "",
+		`{"lang": "fr"}`: "",
+		`{pas du json`:   "",
+	}
+	for contenu, attendu := range cas {
+		if err := os.WriteFile(reglages, []byte(contenu), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := ResolveRoots().ReplayArtifacts; got != attendu {
+			t.Errorf("%s : ReplayArtifacts = %q, attendu %q", contenu, got, attendu)
+		}
+	}
+}

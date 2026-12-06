@@ -3629,6 +3629,7 @@ components:
       required:
         - archive_films
         - film_archive_dir
+        - replay_artifacts_dir
         - game_process_watch
         - native_notifications
         - close_to_tray
@@ -3690,6 +3691,9 @@ components:
         film_archive_dir:
           type: string
           description: 'Dossier de l''archive des films (chemin absolu). Vide = emplacement par défaut. Appliqué tout de suite tant que l''archive est vide.'
+        replay_artifacts_dir:
+          type: string
+          description: 'Dossier partagé des rejeux 2D (chemin absolu). Vide = emplacement par défaut. Rangement par titre puis par empreinte des couches du décodeur ; pris au redémarrage, rien n''est déplacé.'
         game_process_watch:
           type: boolean
           description: 'Détecter le jeu en cours : pendant une partie, cuisson des rejeux et tâches lourdes en attente ; synchronisation à la fermeture du jeu. Application de bureau.'

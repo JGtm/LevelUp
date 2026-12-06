@@ -604,6 +604,30 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # reprend un dé
   films non écrits.
 - Pour mesurer le gain sur son poste : `du -sh data/cache/film_chunks` avant et après `film recompress`.
 
+### Rejeux 2D partagés (nettoyage — `levelup replay prune`)
+
+Deux serveurs (l'application installée et le serveur de développement) peuvent partager un dossier de rejeux 2D
+générés : le réglage `replay_artifacts_dir` (chemin absolu, vide = `<données>/cache/replays`, lu au démarrage).
+Les rejeux s'y rangent sous `<dossier>/<titre>/couches-<empreinte>/`. L'empreinte vient des révisions de couches
+du décodeur (source, profil, grammaire, faits de kills, faits d'objectifs ; la couche de publication n'y entre
+pas, donc une montée de schéma republie toujours sur place). Deux versions du décodeur cohabitent donc sans
+s'écraser, et un serveur retrouve les rejeux de sa version. Régler le dossier ne déplace rien : les rejeux déjà
+construits restent où ils sont, et le serveur construit ce qui manque dans le nouveau dossier.
+
+`replay prune` supprime les dossiers d'empreinte que plus aucun serveur n'utilise. **À lancer par vous** : rien ne
+la lance seul. **Simulation par défaut** (liste ce qui partirait et la place rendue) ; seul `--apply` supprime, et
+l'empreinte courante n'est jamais supprimée. Seuls les dossiers nommés `couches-<12 chiffres hexa>` sont touchés.
+
+```bash
+go run ./cmd/levelup replay prune            # simulation : liste les anciennes empreintes et la place rendue
+go run ./cmd/levelup replay prune --apply    # les supprime
+```
+
+- Un serveur resté sur une version plus ancienne construit ses rejeux dans son propre dossier d'empreinte :
+  ne nettoyer qu'une fois tous les serveurs passés à la nouvelle version, sinon il reconstruira ce qui a été retiré.
+- Une régénération du parc des rejeux par version du décodeur (règle 19 de CLAUDE.md) reste la règle, et elle sert
+  désormais tous les serveurs qui partagent le dossier : le premier qui construit un match le remplit pour les autres.
+
 ### Fichiers du rejeu 3D (déplacement — `levelup replay3d move`)
 
 La scène 3D range ses fichiers (cartes, matchs, bibliothèques d'armes et d'armures) dans un seul dossier :

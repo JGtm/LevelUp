@@ -207,6 +207,8 @@ func main() {
 		exitErr = runPoolSharing(cfg, args)
 	case "film":
 		exitErr = runFilm(cfg, args)
+	case "replay":
+		exitErr = runReplay(cfg, args)
 	case "replay3d":
 		exitErr = runReplay3D(cfg, args)
 	case "help", "--help", "-h":
@@ -369,6 +371,9 @@ Commandes:
                   film recompress [--dry-run] [--films ID,ID] (passe en zstd-3 les chunks bruts et zlib, un film a la fois,
                   ecriture atomique, reprenable ; --dry-run chiffre le gain sans ecrire) et film archive-move
                   (--to DIR | --default) [--resume] (range les films dans un autre dossier puis enregistre film_archive_dir)
+  replay          Dossier partage des rejeux 2D (replay_artifacts_dir), geste de l utilisateur, jamais lance automatiquement :
+                  replay prune [--apply] (SIMULATION par defaut : liste les dossiers des anciennes empreintes de couches du decodeur et la
+                  place rendue ; --apply supprime ; l empreinte courante ne se supprime jamais)
   replay3d        Dossier des fichiers 3D, geste de l utilisateur (serveur arrete, scene fermee dans TOUS les serveurs, jamais
                   lance automatiquement) : replay3d move (--to DIR | --default) [--resume] (copie verifiee vers un dossier absent
                   ou vide, puis enregistre replay_3d.dossier, puis retire l origine ; la file et l index restent dans le dossier
