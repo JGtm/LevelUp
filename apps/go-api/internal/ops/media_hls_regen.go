@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	mediapkg "levelup/go-api/internal/media"
+	platform_duckdb "levelup/go-api/internal/platform/duckdb"
 )
 
 const (
@@ -27,7 +28,7 @@ const (
 
 // RegenerateHLSParams configure [RegenerateHLS].
 type RegenerateHLSParams struct {
-	DBPath       string // shared_social.duckdb
+	DBPath       string // base partagée des médias (celle de EnsureHLSParams.DBPath)
 	CapturesBase string // MediaCapturesBaseDir
 	OnlySlug     string // un seul joueur ("" = tous)
 	// Files : les médias visés par leur `file_path` (celui du master HLS, `joueur/hls/nom/master.m3u8`), ou par le
@@ -73,7 +74,7 @@ func selectRegenCandidates(ctx context.Context, p RegenerateHLSParams) ([]hlsReg
 	err := withSharedSocialDB(ctx, p.DBPath, func(db *sql.DB) error {
 		q := `SELECT COALESCE(file_path, ''), COALESCE(hls_path, ''), COALESCE(source_path, ''), COALESCE(player_slug, '')
 		      FROM media_files
-		      WHERE kind = 'video' AND hls_path IS NOT NULL AND (file_path IN (` + placeholders(len(p.Files)) +
+		      WHERE kind = 'video' AND hls_path IS NOT NULL AND ` + platform_duckdb.MediaVisiblePredicate("") + ` AND (file_path IN (` + placeholders(len(p.Files)) +
 			`) OR source_path IN (` + placeholders(len(p.Files)) + `))`
 		args := make([]any, 0, 2*len(p.Files)+1)
 		for range 2 {
