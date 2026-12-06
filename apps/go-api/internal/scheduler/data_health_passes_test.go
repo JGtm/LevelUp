@@ -88,8 +88,12 @@ func TestJaugePasses_FichierEtExpvar(t *testing.T) {
 	if res.PassesOverThreshold != 1 || res.PassesUnmeasured != 0 {
 		t.Fatalf("au-dessus=%d non mesurées=%d, attendu 1 et 0", res.PassesOverThreshold, res.PassesUnmeasured)
 	}
-	if got, want := int(lectures.Load()), len(migration.CompactableTables()); got != want {
-		t.Fatalf("lectures de la base partagée = %d, attendu %d (une par table du registre)", got, want)
+	// Un emprunt du lecteur par table du registre pour la jauge, plus un par sonde de l'audit (cinq sondes
+	// de comptage et le compte des résumés du journal des morts) : l'audit ne tient plus de référence de
+	// lecture hors du fournisseur.
+	const empruntsDeLAudit = 6
+	if got, want := int(lectures.Load()), len(migration.CompactableTables())+empruntsDeLAudit; got != want {
+		t.Fatalf("lectures de la base partagée = %d, attendu %d (une par table du registre et une par sonde)", got, want)
 	}
 	contenu := lireJauge(t, repoRoot)
 	for _, attendu := range []string{

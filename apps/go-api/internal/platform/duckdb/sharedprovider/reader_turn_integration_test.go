@@ -5,6 +5,7 @@ package sharedprovider_test
 import (
 	"context"
 	"errors"
+	"expvar"
 	"runtime"
 	"strings"
 	"sync"
@@ -317,4 +318,44 @@ func TestTourDesLecteurs_FermetureEtErreur(t *testing.T) {
 			t.Errorf("lecteurs en attente après l'état d'erreur : %d", got)
 		}
 	})
+}
+
+// dureeSwapRoVersRwMs rend le compteur process-wide shared_provider_swap_duration_ms_total{ro_to_rw}.
+func dureeSwapRoVersRwMs(t *testing.T) int64 {
+	t.Helper()
+	m, ok := expvar.Get("shared_provider_swap_duration_ms_total").(*expvar.Map)
+	if !ok {
+		t.Fatal("compteur shared_provider_swap_duration_ms_total absent")
+	}
+	n, ok := m.Get("ro_to_rw").(*expvar.Int)
+	if !ok {
+		t.Fatal("compteur ro_to_rw absent")
+	}
+	return n.Value()
+}
+
+// TestTourDesLecteurs_NeCompteJamaisDansLaDureeDeLaBascule : la durée d'une bascule RO→RW
+// (compteur et ligne « swap RO→RW terminé ») démarre APRÈS le tour des lecteurs : l'attente volontaire
+// d'un lecteur n'est pas du temps de bascule.
+func TestTourDesLecteurs_NeCompteJamaisDansLaDureeDeLaBascule(t *testing.T) {
+	const attenteDuLecteur = 400 * time.Millisecond
+	p := nouveauProviderTour(t)
+	sharedprovider.SetReaderTurnForTest(p, 5*time.Second, 0)
+	rendre := sharedprovider.HoldWaitingReaderForTest(p)
+	time.AfterFunc(attenteDuLecteur, rendre)
+
+	avant := dureeSwapRoVersRwMs(t)
+	debut := time.Now()
+	w, err := p.AcquireWriter(context.Background())
+	if err != nil {
+		t.Fatalf("AcquireWriter : %v", err)
+	}
+	total := time.Since(debut)
+	w.Release()
+	if total < attenteDuLecteur-50*time.Millisecond {
+		t.Fatalf("AcquireWriter a pris %v : le tour des lecteurs (%v) n'a pas eu lieu", total, attenteDuLecteur)
+	}
+	if bascule := time.Duration(dureeSwapRoVersRwMs(t)-avant) * time.Millisecond; bascule > attenteDuLecteur/2 {
+		t.Fatalf("durée de bascule comptée = %v pour une prise de %v : elle inclut l'attente du tour des lecteurs", bascule, total)
+	}
 }

@@ -43,15 +43,34 @@ func New(reader SharedReaderFunc) *Store {
 	return &Store{sharedReader: reader}
 }
 
-// OpenShared ouvre la base partagée par le cache de connexions du package duckdb (clé "ro:path") : l'audit ne
-// fait que des SELECT, donc la lecture seule suffit, et partager l'instance évite le conflit « different
-// configuration ». Le handle est compté par référence : Close() ne ferme pas la base si d'autres s'en servent.
-func (s *Store) OpenShared(path string) (port.DataHealthShared, error) {
+// OpenShared rend la base partagée d'un titre pour un audit en lecture seule.
+//
+// Invariant : quand un lecteur du fournisseur est injecté (production), le handle rendu ne tient AUCUNE
+// référence de lecture sur le fichier entre ses appels : chaque sonde emprunte le lecteur du fournisseur
+// le temps de sa requête et le rend (lecture suivie, drainée avant une bascule du sync). Une référence
+// tenue hors du fournisseur pendant tout l'audit ferait refuser l'ouverture en écriture d'un swap
+// concurrent (le rattrapage du démarrage). Sans lecteur injecté (tests, outils), la base s'ouvre par le
+// cache de connexions du package duckdb (clé « ro:path ») : l'audit ne fait que des SELECT, donc la
+// lecture seule suffit ; le handle est compté par référence et Close() ne ferme pas la base si d'autres
+// s'en servent. Une base absente est une erreur dans les deux cas.
+func (s *Store) OpenShared(titleSlug, path string) (port.DataHealthShared, error) {
+	if s.sharedReader != nil {
+		if _, err := os.Stat(path); err != nil {
+			return nil, fmt.Errorf("cronstore: base partagée de %s: %w", titleSlug, err)
+		}
+		reader := s.sharedReader
+		return &sharedHandle{borrow: func(ctx context.Context) (*sql.DB, func(), error) {
+			return reader(ctx, titleSlug)
+		}}, nil
+	}
 	db, err := duckdb.OpenReadOnly(path)
 	if err != nil {
 		return nil, err
 	}
-	return &sharedHandle{db: db}, nil
+	return &sharedHandle{
+		borrow: func(context.Context) (*sql.DB, func(), error) { return db.SQLDb(), func() {}, nil },
+		close:  db.Close,
+	}, nil
 }
 
 // CountPlayerProbe exécute une sonde de la base d'un joueur, ouverte en lecture seule le temps de la sonde.
@@ -124,13 +143,20 @@ func (s *Store) MatchDatesByShortID(ctx context.Context, sharedPath string) (map
 	return out, rows.Err()
 }
 
-// sharedHandle : la base partagée d'un titre, ouverte en lecture seule pour un audit.
+// sharedHandle : la base partagée d'un titre, lue en lecture seule pour un audit. borrow prête un handle de
+// lecture et sa libération, à rendre au retour de chaque sonde ; close rend la référence tenue, s'il y en a une.
 type sharedHandle struct {
-	db *duckdb.DB
+	borrow func(ctx context.Context) (*sql.DB, func(), error)
+	close  func() error
 }
 
-// Close rend le handle (compté par référence).
-func (h *sharedHandle) Close() error { return h.db.Close() }
+// Close rend la référence tenue (comptée par référence) ; sans objet quand la lecture est empruntée par sonde.
+func (h *sharedHandle) Close() error {
+	if h.close == nil {
+		return nil
+	}
+	return h.close()
+}
 
 // Bits du bitfield match_registry.backfill_completed que les sondes « bits menteurs » contrôlent.
 const (
@@ -142,6 +168,11 @@ const (
 
 // CountProbe exécute une sonde COUNT de la base partagée.
 func (h *sharedHandle) CountProbe(ctx context.Context, probe port.HealthProbe) (int, bool, error) {
+	db, release, err := h.borrow(ctx)
+	if err != nil {
+		return 0, false, fmt.Errorf("lecture de la base partagée: %w", err)
+	}
+	defer release()
 	var query string
 	var args []any
 	switch probe {
@@ -159,7 +190,7 @@ func (h *sharedHandle) CountProbe(ctx context.Context, probe port.HealthProbe) (
 		// La PREUVE du detail des armes change de table selon le titre : `weapon_kills` la porte encore la ou
 		// l arme est native de l API, `match_kill_events_latest` la porte la ou elle vient du film. On sonde
 		// celle que la base CONTIENT, jamais un slug.
-		evidence := duckdb.WeaponEvidenceTable(ctx, h.db.SQLDb())
+		evidence := duckdb.WeaponEvidenceTable(ctx, db)
 		if evidence == "" {
 			return 0, false, nil
 		}
@@ -180,14 +211,19 @@ func (h *sharedHandle) CountProbe(ctx context.Context, probe port.HealthProbe) (
 		return 0, false, fmt.Errorf("cronstore: sonde %q inconnue pour la base partagée", probe)
 	}
 	var n int
-	err := h.db.QueryRow(ctx, query, args...).Scan(&n)
+	err = db.QueryRowContext(ctx, query, args...).Scan(&n)
 	return n, true, err
 }
 
 // PendingKillSummaries compte les matchs sans résumés à jour (même texte SQL que `levelup
 // backfill-match-summaries`, persist.CountPendingKillSummaries).
 func (h *sharedHandle) PendingKillSummaries(ctx context.Context) (int, error) {
-	return persist.CountPendingKillSummaries(ctx, h.db.SQLDb())
+	db, release, err := h.borrow(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("lecture de la base partagée: %w", err)
+	}
+	defer release()
+	return persist.CountPendingKillSummaries(ctx, db)
 }
 
 // ScanLUSRGaps ouvre la base du joueur en lecture seule le temps du scan (skill.ScanLUSRGaps).
@@ -197,7 +233,12 @@ func (h *sharedHandle) ScanLUSRGaps(ctx context.Context, playerDBPath, xuid stri
 		return port.LUSRGaps{}, fmt.Errorf("%w: %w", port.ErrDataHealthUnavailable, err)
 	}
 	defer func() { _ = pdb.Close() }() //nolint:errcheck // ref-count : best-effort
-	rep, err := skill.ScanLUSRGaps(ctx, pdb.SQLDb(), h.db.SQLDb(), xuid)
+	shared, release, err := h.borrow(ctx)
+	if err != nil {
+		return port.LUSRGaps{}, fmt.Errorf("lecture de la base partagée: %w", err)
+	}
+	defer release()
+	rep, err := skill.ScanLUSRGaps(ctx, pdb.SQLDb(), shared, xuid)
 	if err != nil {
 		return port.LUSRGaps{}, err
 	}
