@@ -105,7 +105,7 @@ function readyRender(): ReliefRender {
     info: { width: 40, height: 10, hasMesh: true },
     frame: {
       width: 40, height: 10, cut: null, image: new Uint8ClampedArray(40 * 10 * 4),
-      alpha: new Uint8Array(400), planAlpha: new Uint8Array(400), lines: { steps: empty, contours: empty, walls: empty },
+      alpha: new Uint8Array(400), planAlpha: new Uint8Array(400), lines: { steps: empty, contours: empty, under: empty, treads: empty, walls: empty },
     },
     error: null,
   }
