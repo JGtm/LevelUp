@@ -218,10 +218,16 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   créations identiques à l'instrument sur 6 films Fiesta ; `grammar.Rev` -> `grammar-2026-12-06`, `SchemaDesFaits` 32 -> 33
   (commit 088f64c, à refaire au rebasage sur le tag v1.8.0) ; `go test ./...` : échecs de la base moins un (grammaire verte),
   aucun nouveau. `SchemaVersion` du document montée une seule fois à l'étape 6.
-- [ ] **2.5 (S ; D-12, ajout du pilote)** Nature de l'objet touché : 2.3 publie `offUnitDamage[]` sans elle, aucune couche
+- [x] **2.5 (S ; D-12, ajout du pilote)** Nature de l'objet touché : 2.3 publie `offUnitDamage[]` sans elle, aucune couche
   ne portant le type d'un objet du monde. Après 2.4 (même montée des faits) : lire le type de l'objet à sa création dans le
   film s'il y est, le publier, et mesurer s'il explique l'hétérogénéité des touches sur objet (0,73, `08_touches_fiesta.md`) ;
   sinon `[!]` avec la mesure.
+  Résultat (2026-12-06, fusionné e2c0c7f, rejoué par le pilote : échecs identiques à la référence) : le film écrit le tag de
+  l'objet à sa création et en image-clé ; `offUnitDamage[]` porte `objectKind`, `objectTag`, `objectName` (arme au sol) pour
+  92 % des touches sur objet (5 films) ; `grammar.Rev` -> `grammar-2026-12-06.2`, `SchemaDesFaits` 33 -> 34. Indice sur
+  5 films : caisses de la table de libfilmshell comptées ≈ 0,2 par l'API, autres objets ≈ 1 ; la règle 4.3 se règle par
+  type sur le banc (5.0). Pas de table tag -> nom des caisses : le compte n'en a pas besoin, et un nom sans lecteur
+  contredirait la règle 18 côté LevelUp (décision du pilote).
 - Gate : `go test ./...` du décodeur ; `replay-equiv` (outil de LevelUp, `apps/go-api/cmd/replay-equiv`, lancé par le pilote sur la branche intégrée avant l'étape 5), divergences limitées au champ `w` des touches, aux
   compteurs neufs et aux couches neuves ; 0.1 : touches Fiesta avec une arme >= 99 %.
   Résultat 2.1 à 2.3 (2026-12-06, rejoué par le pilote après fusion dans `feat/precision-fiesta`, fb5206b) : `go vet` vert ;
