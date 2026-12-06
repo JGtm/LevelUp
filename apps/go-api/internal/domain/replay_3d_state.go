@@ -103,7 +103,8 @@ type Replay3DDesktopState struct {
 	QueueLength    int                    `json:"queue_length" doc:"Demandes en file, demande en cours comprise."`
 	Maps           []Replay3DMapEntry     `json:"maps" doc:"Cartes construites, la plus anciennement ouverte d'abord."`
 	MapsBytes      int64                  `json:"maps_bytes" doc:"Place des cartes et des calques de leurs matchs, en octets."`
-	OverCapBytes   int64                  `json:"over_cap_bytes" doc:"Place des cartes au-dessus du plafond, en octets ; zéro quand le plafond est tenu."`
+	TexturesBytes  int64                  `json:"textures_bytes" doc:"Place du dépôt de textures que les calques des cartes partagent, en octets ; elle compte dans le plafond."`
+	OverCapBytes   int64                  `json:"over_cap_bytes" doc:"Place des cartes et du dépôt de textures au-dessus du plafond, en octets ; zéro quand le plafond est tenu."`
 	LibrariesBytes int64                  `json:"libraries_bytes" doc:"Place des bibliothèques communes, jamais supprimées, en octets."`
 	CapBytes       int64                  `json:"cap_bytes" doc:"Plafond du cache des cartes, en octets."`
 	FreeBytes      int64                  `json:"free_bytes" doc:"Espace libre du disque qui porte le dossier des fichiers 3D, en octets."`

@@ -5,8 +5,9 @@ package replay3d
 // ouvert ni les bibliothèques communes) et libération à la demande du joueur. Les règles de choix sont pures
 // (`analysis/replay3dcache`) ; ce fichier lit les tailles, exécute la décision par la scène et tient l'index.
 //
-// Le plafond compte les cartes et les calques de leurs matchs ; les bibliothèques communes et le dépôt de
-// textures s'affichent à part.
+// Le plafond compte les cartes, les calques de leurs matchs et le dépôt de textures que ces calques partagent ; les
+// bibliothèques communes s'affichent à part. Le dépôt ne se retire pas carte par carte : il pèse dans le plafond sans
+// être une carte à évincer.
 
 import (
 	"context"
@@ -20,6 +21,9 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
 )
+
+// texturesKey nomme, dans le plan d'éviction, le dépôt de textures : il compte dans la place sans pouvoir être retiré.
+const texturesKey = "textures"
 
 // usageCache garde la dernière mesure du dossier : elle parcourt tous les fichiers construits.
 type usageCache struct {
@@ -43,6 +47,15 @@ func (s *Service) measure(ctx context.Context, h *hosted, force bool) (domain.Re
 	}
 	h.usage.u, h.usage.at = u, time.Now()
 	return u, true
+}
+
+// cappedBytes est la place que le plafond mesure : les cartes avec leurs calques, et le dépôt de textures.
+func cappedBytes(u domain.Replay3DUsage) int64 {
+	total := u.Textures
+	for _, m := range u.Maps {
+		total += m.Bytes
+	}
+	return total
 }
 
 func (h *hosted) invalidateUsage() {
@@ -148,13 +161,18 @@ func (s *Service) enforceCap(ctx context.Context, h *hosted, builtMatch string) 
 	if builtKey != "" {
 		h.touchShared(ctx, builtKey, s.now(), 0) // la carte qui vient d'être construite compte comme ouverte pour tous
 	}
-	removed := s.evict(ctx, h, u, s.mapEntries(ctx, h, u, h.openMapKey(u)), builtKey)
+	removed := map[string]int64{}
+	if u.Textures >= s.capBytes() {
+		// Le dépôt de textures tient à lui seul le plafond : retirer des cartes ne le rendrait pas.
+		slog.WarnContext(ctx, "replay3d: le dépôt de textures atteint à lui seul le plafond, aucune carte n'est retirée",
+			"textures_bytes", u.Textures, "cap_bytes", s.capBytes())
+	} else {
+		removed = s.evict(ctx, h, u, s.mapEntries(ctx, h, u, h.openMapKey(u)), builtKey)
+	}
 	s.purgeLocks(ctx, h, u, removed)
-	var total int64
-	for _, m := range u.Maps {
-		if _, gone := removed[m.MapKey]; !gone {
-			total += m.Bytes
-		}
+	total := cappedBytes(u)
+	for _, size := range removed {
+		total -= size
 	}
 	return max(total-s.capBytes(), 0)
 }
@@ -181,6 +199,7 @@ func (s *Service) evict(ctx context.Context, h *hosted, u domain.Replay3DUsage, 
 			}
 			live = append(live, e)
 		}
+		live = append(live, replay3dcache.Entry{Key: texturesKey, Kind: replay3dcache.KindLibrary, SizeBytes: u.Textures})
 		plan := replay3dcache.PlanEviction(live, s.capBytes(), builtKey, s.now(), window)
 		refused := false
 		for _, key := range plan.Keys {

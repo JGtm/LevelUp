@@ -214,6 +214,16 @@ describe('Replay3DSection', () => {
       expect(screen.queryByText('Aucun fichier 3D construit pour le moment.')).not.toBeInTheDocument()
     })
 
+    it('compte le dépôt de textures partagées dans la place sous le plafond et le montre à part', async () => {
+      serveReplay3D({ state: ACTIF, desktop: { ...DESKTOP, textures_bytes: 2 * GO } })
+      renderWithProviders(<Replay3DSection />)
+      const bloc = await screen.findByTestId('replay3d-usage')
+      expect(bloc).toHaveTextContent('Textures partagées des calques')
+      expect(bloc).toHaveTextContent('2 Go')
+      expect(bloc).toHaveTextContent('Place comptée pour le plafond')
+      expect(bloc).toHaveTextContent('7 Go / 20 Go')
+    })
+
     it('dit que les éléments communs attendent de la place sur le disque', async () => {
       const message = 'Place insuffisante pour préparer les éléments communs de la 3D : il manque 1,0 Go sur le disque.'
       serveReplay3D({ state: ACTIF, desktop: { libraries: { state: 'no_space', message } } })

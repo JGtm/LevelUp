@@ -327,10 +327,11 @@ func (h *hosted) queueLength() int {
 // fillUsage range la place occupée et les cartes, la plus anciennement ouverte d'abord.
 func (s *Service) fillUsage(ctx context.Context, h *hosted, u domain.Replay3DUsage, st *domain.Replay3DDesktopState) {
 	st.LibrariesBytes = u.Libraries
+	st.TexturesBytes = u.Textures
 	for _, m := range u.Maps {
 		st.MapsBytes += m.Bytes
 	}
-	st.OverCapBytes = max(st.MapsBytes-st.CapBytes, 0)
+	st.OverCapBytes = max(cappedBytes(u)-st.CapBytes, 0)
 	order := replay3dcache.OldestFirst(s.mapEntries(ctx, h, u, ""))
 	listed := make(map[string]bool, len(order))
 	for _, key := range order {

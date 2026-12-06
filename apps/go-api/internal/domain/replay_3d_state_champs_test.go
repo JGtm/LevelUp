@@ -38,7 +38,7 @@ func TestReplay3DState_ChampsServisAvecLecteur(t *testing.T) {
 		{"état des bibliothèques", Replay3DLibrariesState{}, []string{"message", "state"}},
 		{"carte construite", Replay3DMapEntry{}, []string{"map_key"}},
 		{"état d'ensemble", Replay3DDesktopState{},
-			[]string{"active", "cap_bytes", "failures", "failures_total", "format_notice", "free_bytes", "libraries", "libraries_bytes", "maps", "maps_bytes", "over_cap_bytes", "queue", "queue_length", "ready_total", "recent"}},
+			[]string{"active", "cap_bytes", "failures", "failures_total", "format_notice", "free_bytes", "libraries", "libraries_bytes", "maps", "maps_bytes", "over_cap_bytes", "queue", "queue_length", "ready_total", "recent", "textures_bytes"}},
 		{"préparation en cours", Replay3DJobActive{}, []string{"match", "message", "progress", "quality", "started_at", "step"}},
 		{"demande en file", Replay3DJobQueued{}, []string{"match", "next_attempt_at", "position", "quality", "requested", "waiting_for"}},
 		{"échec récent", Replay3DJobFailed{}, []string{"failed_at", "match", "message", "quality", "retryable"}},
