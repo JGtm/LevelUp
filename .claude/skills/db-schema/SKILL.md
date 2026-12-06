@@ -162,6 +162,9 @@ un camp muet que le roster désigne porte sa propre ligne de camp à `lead_ms = 
 numérateur ni au dénominateur d'une moyenne. **Lecture : vue `match_lead_share_latest` UNIQUEMENT.**
 
 ### match_role_timeline — rôles MVP et LVP dans le temps (append-only, 2026-12-06)
+Écrite par la dérivation post-rangement `sync/replayartifacts/roles.go` (famille de `Deriver`, gate
+`film.role_timeline`) et par `levelup backfill-role-timeline` (reprise quand `calc_rev` diffère de
+`roletimeline.Rev`). Un match sans artefact n'a aucune ligne.
 Calcul pur `analysis/roletimeline` : par tranche de 30 s de la partie jouée (fenêtre de la Mainmise), le
 calcul du badge de fin de match (`analysis.ComputeMVPLVP`, inchangé) appliqué aux cumuls depuis le coup
 d'envoi ; la dernière tranche lit le tableau final et égale le badge. Dégâts et précision sont estimés par

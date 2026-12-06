@@ -175,6 +175,8 @@ func main() {
 		exitErr = runBackfillVehicleTakes(cfg, args)
 	case "backfill-lead-share":
 		exitErr = runBackfillLeadShare(cfg, args)
+	case "backfill-role-timeline":
+		exitErr = runBackfillRoleTimeline(cfg, args)
 	case "backfill-kickoff":
 		exitErr = runBackfillKickoff(cfg, args)
 	case "backfill-durations":
@@ -298,6 +300,11 @@ Commandes:
                   peu de points, un score non couvert ou une horloge sans origine est ecrit « non mesure » avec sa raison. --dry-run ouvre la
                   base en LECTURE SEULE (rien d ecrit, aucune migration). Apres une recuisson, --force (--dry-run, --force, --match, --limit,
                   serveur arrete)
+  backfill-role-timeline  Projette en base les ROLES MVP ET LVP DANS LE TEMPS (titulaire de chaque tranche de 30 s, temps par role de chaque
+                  joueur) lus des compteurs de joueur des artefacts de rejeu deja ranges et du tableau final (match_role_timeline
+                  append-only) : AUCUN decodage. La derniere tranche egale le badge de fin de match. Reprise par revision du calcul : une
+                  passe d une autre revision est reprise. --dry-run ouvre la base en LECTURE (rien d ecrit, aucune migration)
+                  (--dry-run, --force, --match, --limit, --db, --replays-dir, serveur arrete)
   backfill-kickoff  Recalcule le COUP D ENVOI de chaque match (source : rejeu, sinon estimation par les arrivees, sinon
                   inconnue), sa source et le temps de jeu des joueurs, puis range la revision (ADR 0050) : la meme fonction
                   que le rattrapage du demarrage. AUCUN decodage : le coup d envoi du rejeu est lu dans les artefacts ranges.
