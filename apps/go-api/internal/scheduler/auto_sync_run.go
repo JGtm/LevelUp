@@ -136,6 +136,15 @@ func (s *AutoSyncScheduler) syncPlayersConcurrent(ctx context.Context, players [
 	eg.SetLimit(parallelism)
 	for _, p := range players {
 		p := p
+		// Contexte annulé (arrêt de l'application, ou fin d'un cycle V2 coupé) : aucune synchronisation ne démarre.
+		// Une synchronisation lancée sur un contexte mort ouvrirait quand même les bases du joueur et retiendrait la
+		// phase d'arrêt du scheduler ; le joueur reste à rattraper au cycle suivant.
+		if ctx.Err() != nil {
+			slog.InfoContext(ctx, "auto_sync: arrêt demandé, synchronisation du joueur non démarrée",
+				"gamertag", p.Gamertag, "title_slug", p.TitleSlug)
+			skippedN.Add(1)
+			continue
+		}
 		if plan.waits(p) {
 			// Le budget de rattrapage du titre est réparti sans lui ce cycle : le joueur reste en rattrapage
 			// et passera parmi les premiers au cycle suivant.
