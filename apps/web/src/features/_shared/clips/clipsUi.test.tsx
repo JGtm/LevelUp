@@ -216,6 +216,24 @@ describe('ClipActionBar', () => {
     expect(screen.queryByRole('link', { name: 'Voir la file' })).toBeNull()
   })
 
+  it('dit le disque trop plein dans Médias, même file au repos, aux administrateurs comme aux invités', async () => {
+    for (const admin of [true, false]) {
+      cleanup()
+      setInstance({ clips: true, admin })
+      get.mockResolvedValue({ ...queue([]), over_warn: true, warn_message: 'Les clips occupent 12 Go, au-delà des 10 Go prévus.' })
+      renderWithProviders(<ClipActionBar playerSlug="joueur" />)
+      expect(await screen.findByTestId('clip-disk-warning')).toHaveTextContent('Les clips occupent 12 Go, au-delà des 10 Go prévus.')
+    }
+  })
+
+  it('ne dit rien du disque sous le seuil', async () => {
+    setInstance({ clips: true, admin: true })
+    get.mockResolvedValue({ ...queue([job({ state: 'running', progress: 0.1 })]), over_warn: false, warn_message: 'ignoré' })
+    renderWithProviders(<ClipActionBar playerSlug="joueur" />)
+    await screen.findByTestId('clip-queue-line')
+    expect(screen.queryByTestId('clip-disk-warning')).toBeNull()
+  })
+
   it('ne montre rien à un invité quand la file est au repos', async () => {
     setInstance({ clips: true, admin: false })
     const { container } = renderWithProviders(<ClipActionBar playerSlug="joueur" />)
