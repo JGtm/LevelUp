@@ -4338,23 +4338,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/replay-3d": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** 3D replay setting: game installation, size cap and folder of the 3D files (desktop app) */
-        get: operations["getReplay3D"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/settings/sessions/recalculate": {
         parameters: {
             query?: never;
@@ -12318,30 +12301,6 @@ export interface components {
             stoppedFrames: number;
             /** Format: int64 */
             withoutPlayer: number;
-        };
-        Replay3DStatus: {
-            /** @description Dossier deploy de l'installation de Halo Infinite (chemin absolu) ; vide tant qu'aucune n'est choisie. */
-            deploy: string;
-            /** @description Dossier des fichiers 3D (chemin absolu). Vide = emplacement par défaut. */
-            dossier: string;
-            /** @description Emplacement des fichiers 3D quand le réglage est vide. */
-            dossier_defaut: string;
-            /**
-             * @description État du rejeu 3D : question pas encore posée, refusée, ou activée.
-             * @enum {string}
-             */
-            etat: "non_demande" | "refuse" | "actif";
-            /** @description Vrai quand le dossier du jeu enregistré existe et contient les cartes de Halo Infinite. */
-            jeu_trouve: boolean;
-            /** @description Prépare d'elle-même la 3D des autres matchs des 30 derniers jours d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut. */
-            meme_carte_auto: boolean;
-            /**
-             * Format: int64
-             * @description Plafond du cache des fichiers 3D, en octets (20 Go par défaut, 1 Go au minimum).
-             */
-            plafond_cache: number;
-            /** @description Vrai quand la scène 3D est compilée dans ce serveur. */
-            scene_compilee: boolean;
         };
         ReplayBuildEnqueueResponse: {
             created: boolean;
@@ -25284,35 +25243,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AsyncJobStatus"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    getReplay3D: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Replay3DStatus"];
                 };
             };
             /** @description Error */

@@ -7759,25 +7759,6 @@ paths:
       summary: Lance un scan du dossier médias
       tags:
         - settings
-  /settings/replay-3d:
-    get:
-      operationId: getReplay3D
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Replay3DStatus'
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: '3D replay setting: game installation, size cap and folder of the 3D files (desktop app)'
-      tags:
-        - settings
   /settings/sessions/recalculate:
     post:
       operationId: postSettingsSessionsRecalculate
@@ -26355,48 +26336,6 @@ components:
       required:
         - stoppedFrames
         - withoutPlayer
-      type: object
-    Replay3DStatus:
-      additionalProperties: false
-      properties:
-        deploy:
-          description: Dossier deploy de l'installation de Halo Infinite (chemin absolu) ; vide tant qu'aucune n'est choisie.
-          type: string
-        dossier:
-          description: Dossier des fichiers 3D (chemin absolu). Vide = emplacement par défaut.
-          type: string
-        dossier_defaut:
-          description: Emplacement des fichiers 3D quand le réglage est vide.
-          type: string
-        etat:
-          description: 'État du rejeu 3D : question pas encore posée, refusée, ou activée.'
-          enum:
-            - non_demande
-            - refuse
-            - actif
-          type: string
-        jeu_trouve:
-          description: Vrai quand le dossier du jeu enregistré existe et contient les cartes de Halo Infinite.
-          type: boolean
-        meme_carte_auto:
-          description: Prépare d'elle-même la 3D des autres matchs des 30 derniers jours d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut.
-          type: boolean
-        plafond_cache:
-          description: Plafond du cache des fichiers 3D, en octets (20 Go par défaut, 1 Go au minimum).
-          format: int64
-          type: integer
-        scene_compilee:
-          description: Vrai quand la scène 3D est compilée dans ce serveur.
-          type: boolean
-      required:
-        - dossier_defaut
-        - jeu_trouve
-        - scene_compilee
-        - etat
-        - deploy
-        - plafond_cache
-        - dossier
-        - meme_carte_auto
       type: object
     ReplayBuildEnqueueResponse:
       additionalProperties: false
