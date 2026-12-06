@@ -5,14 +5,20 @@
  *   - Némésis : adversaire qui m'a le plus éliminé.
  *   - Souffre-douleur : adversaire que j'ai le plus éliminé.
  *
- * Source : les éliminations de `combat_tab.highlight_events` (déjà chargées par la page),
- * lues au dernier instant par la fonction commune des antagonistes (`lib/antagonists`),
- * la même que le rejeu : le tenant du titre garde la carte sur une égalité. Seuls les
- * adversaires comptent (camp différent selon le tableau de score) ; le fil ne nomme aucun bot
- * par un xuid, la page ne les compte donc pas (cf. `MatchNemesisCards.logic.ts`).
+ * Source : le rejeu du match quand il existe (`readFilmAntagonists`, le même modèle, le même fil et la même fonction
+ * que la page de rejeu : les bots comptent) ; sinon, repli nommé sur les éliminations de
+ * `combat_tab.highlight_events` (`readMatchAntagonists`), où le fil de la base ne nomme aucun bot. La fonction commune
+ * des antagonistes (`lib/antagonists`) lit au dernier instant : le tenant du titre garde la carte sur une égalité.
+ * Seuls les adversaires comptent (camp du film, ou camp du tableau de score en repli).
  */
+import { useMemo } from 'react'
+
+import { readFilmAntagonists } from '@/features/match-replay/matchPageAntagonists'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
-import type { MatchHighlightEvent, MatchScoreboardRow } from '@/lib/api/types'
+import type { MatchHighlightEvent, MatchScoreboardRow, MatchViewHeader } from '@/lib/api/types'
+import type { Locale } from '@/lib/i18n/locale'
+import { useMatchReplay } from '@/lib/replay/queries'
+import type { ReplayMatchContext } from '@/lib/replay/replayMatchContext'
 import { themedIconSrc } from '@/lib/themedIcon'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 import type { MatchViewText } from './i18n'
@@ -22,16 +28,36 @@ interface Props {
   events: readonly MatchHighlightEvent[]
   scoreboard: MatchScoreboardRow[] | null | undefined
   meXUID: string | null
+  /** Le triplet qui alimente `useMatchReplay` (même contrat que les autres surfaces du film de la page). */
+  playerSlug: string
+  matchId: string
+  header: MatchViewHeader
+  locale: Locale
   t: MatchViewText
 }
 
-export function MatchNemesisCards({ events, scoreboard, meXUID, t }: Props) {
+export function MatchNemesisCards({ events, scoreboard, meXUID, playerSlug, matchId, header, locale, t }: Props) {
   const theme = useSettingsDraftStore((state) => state.localUiPrefs.theme)
+  const { data: replayDoc } = useMatchReplay(playerSlug, matchId, header.replay_available === true)
 
   // Pas de `return null` quand il n'y a aucun duel : on garde les deux cartes
   // titrées (Némésis / Souffre-douleur) qui affichent leur état vide
   // (`combatNoNemesis`) au lieu de faire disparaître la section.
-  const { nemesis: nemesisRow, bully: bullyRow } = readMatchAntagonists(events, scoreboard ?? [], meXUID)
+  const { nemesis: nemesisRow, bully: bullyRow } = useMemo(() => {
+    const board = scoreboard ?? []
+    if (replayDoc) {
+      const context: ReplayMatchContext = {
+        header,
+        scoreboard: board,
+        highlight_events: [...events],
+        media: { media_items: [] },
+        source_unavailable: false,
+      }
+      const fromFilm = readFilmAntagonists(replayDoc, context, meXUID, locale)
+      if (fromFilm) return fromFilm
+    }
+    return readMatchAntagonists(events, board, meXUID)
+  }, [replayDoc, header, events, scoreboard, meXUID, locale])
 
   return (
     <div className="grid grid-cols-2 gap-4">
