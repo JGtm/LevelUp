@@ -284,21 +284,21 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   mesure sur un match à fantôme. Révision de note à monter si la formule d'une note change (ADR 0047).
 - [x] **A.5 (S)** Marques « notes à rejouer » : posées seulement pour les joueurs suivis, liste fournie par l'appelant
   (`sync/kickoff`, ADR 0050 D-9 mis à jour).
-- [ ] **A.6 (S)** Bots antagonistes : la page du match les compte comme le rejeu (D-13).
-- [ ] **A.7 (H)** Alerte de disque : seuil en espace libre et en pourcentage (`ops/resources.go`, D-13).
-- [ ] **A.8 (S)** Migration du registre des matchs : plus d'avertissement sur une base neuve (ne plus créer les colonnes
+- [x] **A.6 (S)** Bots antagonistes : la page du match les compte comme le rejeu (D-13).
+- [x] **A.7 (H)** Alerte de disque : seuil en espace libre et en pourcentage (`ops/resources.go`, D-13).
+- [x] **A.8 (S)** Migration du registre des matchs : plus d'avertissement sur une base neuve (ne plus créer les colonnes
   retirées, ou journaliser seulement quand des lignes sont reconstruites).
 - [x] **A.9 (S)** Règle « film pas encore publié » déplacée du câblage vers `replayregen` (constat COU-1). Témoins :
   tests existants de la fenêtre de 5 minutes.
-- [ ] **A.10 (H)** Erreurs avalées : `api/wire/clips.go` (`clipsTempDir` journalise et refuse sans créer le dossier,
+- [x] **A.10 (H)** Erreurs avalées : `api/wire/clips.go` (`clipsTempDir` journalise et refuse sans créer le dossier,
   constat R3D-3) ; `assets/wire.go` (`_ = err`).
-- [ ] **A.11 (H)** Code mort Go : `Q15MatchEvents` et ses tests ; `activeSyncJobId` du bootstrap (sans écrivain), avec le
+- [x] **A.11 (H)** Code mort Go : `Q15MatchEvents` et ses tests ; `activeSyncJobId` du bootstrap (sans écrivain), avec le
   contrat régénéré.
-- [ ] **A.12 (S)** Deux tests instables : échéance que l'export ne peut pas battre ; renommage sous charge de
+- [x] **A.12 (S)** Deux tests instables : échéance que l'export ne peut pas battre ; renommage sous charge de
   `mapcatalog` (réessai dans le code si la cause est un verrou de fichier Windows, sinon dans le test). Preuve : 30
   répétitions vertes de chacun.
-- [ ] **A.13 (S)** `replay-equiv` et `replay-corpus-gate` lisent `film_archive_dir` par le résolveur de chemins.
-- [ ] **A.14 (S)** Régénérer le HLS d'un clip qui en a déjà un : option de l'outil existant ; la marge du seuil
+- [x] **A.13 (S)** `replay-equiv` et `replay-corpus-gate` lisent `film_archive_dir` par le résolveur de chemins.
+- [x] **A.14 (S)** Régénérer le HLS d'un clip qui en a déjà un : option de l'outil existant ; la marge du seuil
   d'activité est écrite dans le commentaire du seuil.
 - [ ] **A.15 (S)** Téléchargement d'une image de carte borné : limite de lecture passée à `DownloadBlob` (brique
   `halo-api`, version mineure, tag selon D-15), puis montée.
@@ -312,15 +312,15 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   le serveur dit s'il y a un rendu en cours.
 - [x] **B.2 (S)** Événement d'état du serveur vers la coquille (patron de `native_notice.rs`) : dernière synchronisation,
   synchronisation en cours, reconnexion Xbox nécessaire, travail en cours (rendu de clip, file 3D).
-- [ ] **B.3 (S)** Menu de l'icône : ligne d'état grisée en tête, reprise dans la bulle d'aide ; travail en cours quand il
+- [x] **B.3 (S)** Menu de l'icône : ligne d'état grisée en tête, reprise dans la bulle d'aide ; travail en cours quand il
   y en a ; pastille d'alerte sur l'icône quand une action est attendue, même signal sur la barre des tâches (à vérifier
   dans Tauri 2 avant de coder ; sinon `[!]` pour la barre des tâches seule). Textes dans chaque langue.
-- [ ] **B.4 (S)** Notification Windows à la fin d'un rendu de clip (oubli du plan des temps forts, lié à B.1).
-- [ ] **B.5 (H)** Barre de défilement : l'écart ne reste que quand un bandeau est affiché (`AppShell.tsx`).
-- [ ] **B.6 (H)** Installeur : `synthetic_title_b` exclu du paquet par `stage-bundle.ps1`, dossier conservé au dépôt.
-- [ ] **B.7 (S)** Arrêt non propre quand l'application se ferme pendant une synchronisation qui démarre : reproduire sur
+- [x] **B.4 (S)** Notification Windows à la fin d'un rendu de clip (oubli du plan des temps forts, lié à B.1).
+- [x] **B.5 (H)** Barre de défilement : l'écart ne reste que quand un bandeau est affiché (`AppShell.tsx`).
+- [x] **B.6 (H)** Installeur : `synthetic_title_b` exclu du paquet par `stage-bundle.ps1`, dossier conservé au dépôt.
+- [x] **B.7 (S)** Arrêt non propre quand l'application se ferme pendant une synchronisation qui démarre : reproduire sur
   copie, puis rendre la main à l'annulation. `[!]` avec la preuve si non reproduit.
-- [ ] **B.8 (H)** Scripts `smoke-3d.mjs` et `measure-clip.mjs` découpés par rôle (pur, pilotage, rapport).
+- [x] **B.8 (H)** Scripts `smoke-3d.mjs` et `measure-clip.mjs` découpés par rôle (pur, pilotage, rapport).
 - [ ] **B.9 (H)** Clôture de piste (D-10).
 
 ### Piste C — rejeu 2D et 3D (vague 2 ; web)
@@ -592,6 +592,11 @@ et celle des agents en cours. Reprendre au premier item sans statut de chaque pi
 
 Notées ici, non traitées ; versées au backlog à la clôture.
 
+- Panneau de détail du joueur (`PlayerDetailPanel.tsx`) : ses antagonistes excluent les bots, comme la page du match
+  avant A.6 ; autre source (paires de l'onglet combat), non traité.
+- `domain/session.go` garde un `ActiveSyncJobID` sans écrivain. Clips : seul le clip en cours de rendu retient la page
+  fermée, ceux en file attendent la prochaine ouverture. `archlint` dépasse le délai de 10 min sous charge (`-timeout 40m`).
+
 - Décodeur, touches : la règle qui relie une unité à une piste (celle qui nomme la victime d'une touche) désigne un
   autre joueur que l'index du geste dans 13 % des gestes d'un film de Grand combat (toujours les mêmes paires, piste
   d'un humain). Cause non élucidée (corps repris par un bot, ou décalage de numérotation) ; à instruire avant de se
@@ -613,6 +618,13 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : bureau lot 2 (B.3 à B.8) et justesse lot 2 (A.6 à A.8, A.10 à A.14) fusionnés, relus, rejoués sur
+  l'intégration (`make desktop-test`, paquets Go touchés, `sync` en 254 s avec délai long, contrat, gardes web et page du
+  match 1 645 tests, typage, imports). Conflit de fusion dans `service/clips/receive_test.go` (deux tests ajoutés au
+  même endroit) résolu en gardant les deux. A.6 : façade `match-replay/matchPageAntagonists` et une exception d'import
+  datée (décision du pilote). A.7 : 80 % et moins de 20 Go, 90 % et moins de 10 Go (seuils retenus par le pilote).
+  B.7 : cause sur le poste déduite. À l'écran en fin de plan : menu, bulle, pastilles, notification « Clip prêt »,
+  barre de défilement, installeur. Lancés : M.1a à M.1c (Opus), temps forts lot 1 (Sonnet), rejeu lot 2 (Sonnet).
 - 2026-12-06 : F11 fusionné dans `feat/v1.8.0` (relu, compilé, seul rouge : la référence figée de forme). Le calque de
   score n'était pas absent : ses courbes d'équipe sortaient sans camp à égalité de score quand un camp compte un bot
   ou un joueur non identifié, ce qui masque la bannière ; 28 rejeux sur 1 457, dont 22 en Grand combat. Le camp se lit
