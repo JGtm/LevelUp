@@ -7,12 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"levelup/go-api/internal/domain/replaydoc"
-
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 )
 
-func sidecarDeTest(plan *replaydoc.MapBackgroundPlan) MapBackground {
+func sidecarDeTest(plan *MapBackgroundPlan) MapBackground {
 	return MapBackground{
 		MapBackground: replay.MapBackground{
 			SchemaVersion: replay.MapBackgroundSchemaVersion,
@@ -30,7 +28,7 @@ func sidecarDeTest(plan *replaydoc.MapBackgroundPlan) MapBackground {
 // Le plan survit a une relecture-reecriture : c'est ce que fait `mapfond-webp -convertir`.
 func TestSidecar_LePlanSurvitAUneReecriture(t *testing.T) {
 	chemin := filepath.Join(t.TempDir(), "ctf_bazaar.json")
-	plan := &replaydoc.MapBackgroundPlan{Source: "navmesh module any", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}, {1, 0, 1, 1}}}
+	plan := &MapBackgroundPlan{Source: "navmesh module any", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}, {1, 0, 1, 1}}}
 	if err := Write(chemin, sidecarDeTest(plan)); err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +78,7 @@ func TestSidecar_SansPlanPasDeChamp(t *testing.T) {
 // de champ `planImage`.
 func TestSidecar_ImagePlanAllerRetour(t *testing.T) {
 	chemin := filepath.Join(t.TempDir(), "x.json")
-	s := sidecarDeTest(&replaydoc.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}}})
+	s := sidecarDeTest(&MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}}})
 	s.PlanImage = "x.plan.webp"
 	if err := Write(chemin, s); err != nil {
 		t.Fatal(err)
@@ -124,7 +122,7 @@ func TestNomImagePlanEtCle(t *testing.T) {
 // quand la carte n'a pas de relief.
 func TestSidecar_ReliefAllerRetour(t *testing.T) {
 	chemin := filepath.Join(t.TempDir(), "x.json")
-	s := sidecarDeTest(&replaydoc.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}}})
+	s := sidecarDeTest(&MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}}})
 	s.PlanImage = "x.plan.webp"
 	s.ReliefImage = "x.relief.webp"
 	s.ReliefData = "x.relief.json"
