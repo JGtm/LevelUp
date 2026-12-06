@@ -274,7 +274,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [x] **A.2 (S)** Déplacement du dossier 3D (constat R3D-1) : contrôle d'emboîtement sur l'origine ; refus à
   l'enregistrement d'un dossier 3D qui contient la racine de données ou le dossier d'état ; test d'une origine qui
   contient autre chose que des fichiers 3D. **Obligatoire avant `main`.**
-- [ ] **A.3 (O ; motif : cas rare et délicat, aucune régression admise)** Ami au jeu planté (constat DON-2). Ordre :
+- [x] **A.3 (O ; motif : cas rare et délicat, aucune régression admise)** Ami au jeu planté (constat DON-2). Ordre :
   inventaire des calculs de l'Escouade qui divisent par un nombre de matchs du coéquipier ; compte des matchs concernés
   sur une copie de la base ; indicateur « n'a pas joué » porté par la lecture de l'équipe alliée (prédicat de
   `sqlfrag.SQLParticipantFantome`), lu seulement là où un match se compte comme joué ; lecture de l'équipe alliée non
@@ -336,17 +336,17 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [ ] **C.5 (S)** Goutte d'apparition : sources dans l'ordre de D-4, selon 0.2. Preuve : part des apparitions orientées
   sur 12 matchs, avant et après.
 - [x] **C.6 (H)** Commentaire de `lifeEndProof.ts` corrigé (il nie une fenêtre de temps que le code applique).
-- [ ] **C.7 (S)** Bornes et recherches d'index (constat WRM-3) : deux helpers sous `lib/`, copies migrées, un garde par
+- [x] **C.7 (S)** Bornes et recherches d'index (constat WRM-3) : deux helpers sous `lib/`, copies migrées, un garde par
   motif.
-- [ ] **C.8 (S)** Carte 3D gardée entre deux ouvertures : cache d'une seule carte, plafonné, clé par carte et qualité.
+- [x] **C.8 (S)** Carte 3D gardée entre deux ouvertures : cache d'une seule carte, plafonné, clé par carte et qualité.
   Preuve : séquence d'ouvertures avec instantané du tas, mémoire rendue à la sortie définitive.
 - [~] **C.9 (S)** Bannière du score en Grand combat à drapeau : correctif selon 0.9 ; `[!]` si non reproduit.
 - [!] **C.10 (S)** Changement de fond et d'étage : correctif seulement si 0.9 le mesure (clé des tranches du relief
   sans l'orientation ; repli du worker).
-- [ ] **C.11 (S)** Restes du plan du 29 novembre : colonne des médailles du fil élargie ; clignotement résiduel des noms
+- [x] **C.11 (S)** Restes du plan du 29 novembre : colonne des médailles du fil élargie ; clignotement résiduel des noms
   en foule dense ; mesure de vitalité des fiches bornée ; clés de stockage sans lecteur retirées ; `ReliefPills` rangé
   avec sa seule page ; champ `plan` du sidecar retiré du service s'il n'a aucun lecteur (ADR 0048 mis à jour).
-- [ ] **C.12 (S)** Quatre fichiers au-delà de 500 lignes : `ReplayCanvas.tsx`, `vehiclesPaint.ts`,
+- [x] **C.12 (S)** Quatre fichiers au-delà de 500 lignes : `ReplayCanvas.tsx`, `vehiclesPaint.ts`,
   `i18n/i18nContract.ts`, `ReplayRosterColumn.test.tsx`. Témoins : tests existants verts sans retouche.
 - [ ] **C.13 (H)** Clôture de piste (D-10).
 
@@ -618,6 +618,18 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : justesse A.3 (ami au jeu planté) coché sur tests rejoués après fusion (services, analyse, domaine,
+  contrat, intégration `platform/duckdb`, gardes d'architecture verts). Relecture indépendante : un P1 réel (seuil du
+  radar tiré des lignes lues) corrigé avant fusion. Choix du pilote : la règle s'applique aussi au joueur principal ;
+  A.4 s'étend à Coordination, Emprise et Formes. Témoins non rejoués après le correctif du radar. Rejeu lot 2 fusionné
+  (C.7, C.8, C.11, C.12). Restes statués : C.8, clé du cache par match et qualité, pas par carte `[!]` (le cache du
+  paquet de scène est par match, une clé par carte demande de modifier le fork) ; C.11, clignotement résiduel des noms
+  `[!]` (non reproductible sans écran, versé aux vérifications à l'écran) ; C.12, `ReplayCanvas.tsx` à 584 lignes
+  brutes, 437 lignes de code, seuil du lint tenu, accepté par le pilote ; colonne F/M/A et armes absentes en grande
+  équipe : voulu (forme `mini`, test) ; piste « Temps forts » absente en Grand combat : tient au fichier de temps forts
+  du match, non reproduit sans données, versé aux vérifications à l'écran. Le serveur ne sert plus le vecteur `plan`
+  du sidecar (ADR 0048 amendé, `CLAUDE.md` corrigé). Agents du rejeu lot 2 et des temps forts lot 1 arrêtés sans compte
+  rendu puis relancés. Piste S ouverte (S.1a, S.1b, Opus).
 - 2026-12-06 : bureau lot 2 (B.3 à B.8) et justesse lot 2 (A.6 à A.8, A.10 à A.14) fusionnés, relus, rejoués sur
   l'intégration (`make desktop-test`, paquets Go touchés, `sync` en 254 s avec délai long, contrat, gardes web et page du
   match 1 645 tests, typage, imports). Conflit de fusion dans `service/clips/receive_test.go` (deux tests ajoutés au

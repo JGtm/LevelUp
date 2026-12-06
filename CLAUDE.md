@@ -509,7 +509,7 @@ git commit -m "refactor(phase2): ..."
   `0048` **fonds de carte tenus par le maillage de navigation** (même décodeur pour le natif, module `any`, et le Forge,
   `navmesh.blob` ; le fond riche reste la base, le maillage cadre par rognage et arbitre par la référence de sol ; plan des
   murs sous deux formes tirées du même maillage : l'image `<clé>.plan.webp`, fond « Plan » et défaut, et le vecteur `plan`
-  du sidecar, servi mais plus dessiné par le client web (chaque fond ne garde que ce qui lui est propre) ; orientation par quarts de tour horaires dans la projection
+  du sidecar, que le serveur ne sert plus depuis le 2026-12-06 faute de lecteur (chaque fond ne garde que ce qui lui est propre) ; orientation par quarts de tour horaires dans la projection
   unique, par carte, partagée par le rejeu, la Tactique et « Occupation du terrain » ; carte sans maillage = dégradation
   nommée, chaîne historique, pas de plan ; maillage secondaire ignoré et compté ; `-plan-seul` ajoute le plan sans recuire ;
   `internal/mapfondsidecar` seul lecteur et écrivain du sidecar complet) ·

@@ -23,11 +23,30 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (36)
+## 1. À faire dans LevelUp (39)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
 ---
+
+### [temps forts] Bombe et crâne : pas de temps fort propre à ces objectifs
+
+Noté le 2026-12-06 (plan du 6 décembre, T.7 ; décision du user du 2026-12-06 : au backlog). L'explosion d'une bombe n'a pas d'auteur établi dans les données du rejeu, et ni le portage ni le ramassage du crâne ne sont des actes du détecteur. En faire des temps forts demande un nouveau type d'acte (énumération d'API, libellés par langue, valeurs de paramètres). Volume mesuré : 9 rejeux sur 1 457 portent une bombe.
+
+---
+
+### [temps forts] Relier les moments écartés au fichier de calibrage du détecteur
+
+Noté le 2026-12-06 (plan du 6 décembre, T.2 ; décision du user du 2026-12-06 : au backlog). Supprimer un clip range un rejet du moment, par match réel. Le fichier de vérité terrain du détecteur ne contient que des matchs anonymisés : rien ne relie encore les rejets au calibrage. Il faut une table d'identifiants locale, hors dépôt. Les rejets sont conservés, rien ne se perd d'ici là.
+
+---
+
+### [temps forts] Un moment écarté peut réapparaître si le détecteur change son acte d'ancrage
+
+Noté le 2026-12-06 (relecture de T.2, déduit, non mesuré). L'identité d'un moment tient à la seconde de son acte de plus grande valeur. Une révision du détecteur qui change cet acte change l'identité : le rejet ne s'applique plus et le moment revient dans la liste.
+
+---
+
 
 ### [bureau/coquille] Menu de l'icône : état de la synchro, travail en cours, pastille d'alerte
 
