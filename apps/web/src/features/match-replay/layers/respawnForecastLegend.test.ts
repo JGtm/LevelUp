@@ -138,3 +138,24 @@ describe('la légende de la probabilité de réapparition : une taille bornée',
     expect(got.h).toBeLessThanOrEqual((view.height - 57) * 0.6 + 1e-6)
   })
 })
+
+describe('la légende de la probabilité de réapparition : un fond opaque', () => {
+  it('le cadre est rempli à l’encre du voile sans transparence : ni la carte ni les noms de zone ne se lisent au travers', () => {
+    const { ctx, ops } = recordingContext({ charWidth: 6 })
+    writingsOf(ctx).begin()
+    const paint: ForecastPaint = {
+      k: 1, draw: 'both', wording: WORDING, corner: 'bas', cornerOffset: 0,
+      ink: { panel: 'p', onPanel: 'o', underlay: 'u', neutral: 'n', plate: { fill: 'f', text: 't', casing: 'c' } },
+      zones: new Map([[3, { name: 'Fosse', shape: ZONE }]]),
+      colorOf: () => 'c', nameOf: () => 'Brume',
+    }
+    const moment = primaryMoment(momentsAt(FORECAST!, 105, FRAME_MS, undefined))
+    expect(moment?.opacity).toBe(1)
+    drawForecastLegend(ctx, moment, viewOf(1920, 1080), paint)
+    const fill = ops.findIndex((o) => o.op === 'fill')
+    const alphaBefore = ops.slice(0, fill).filter((o) => o.op === 'set globalAlpha').at(-1)
+    const inkBefore = ops.slice(0, fill).filter((o) => o.op === 'set fillStyle').at(-1)
+    expect(inkBefore?.args).toEqual(['p'])
+    expect(alphaBefore?.args).toEqual([1])
+  })
+})

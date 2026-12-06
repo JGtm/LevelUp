@@ -43,6 +43,7 @@ import { drawForecastPoints } from './respawnForecastPoints'
 import type { ForecastInk, ForecastPaint, ForecastWording, ForecastZone } from './respawnForecastPaint'
 import { createForecastScratch, drawForecastZones, type ZoneClip, type ZonesPaint } from './respawnForecastZones'
 import type { SlotIdentity } from './useSlotIdentity'
+import { canvasPixelRatio } from '../export/exportLayoutStore'
 
 /** Le nom d'un joueur que le film ne nomme pas. */
 const UNKNOWN_NAME = '—'
@@ -171,7 +172,7 @@ export function useReplayRespawnForecast(o: RespawnForecastOptions): ReplayRespa
         id: 'reapparition-fond',
         paint: (ctx, frame, k) => {
           const moments = momentsOf(frame)
-          if (draw !== 'points') drawForecastZones(ctx, moments, view, { ...inputs, k, clip } satisfies ZonesPaint)
+          if (draw !== 'points') drawForecastZones(ctx, moments, view, { ...inputs, k, res: canvasPixelRatio() * (view.pixelScale ?? 1), clip } satisfies ZonesPaint)
           if (draw !== 'zones') drawForecastPoints(ctx, moments, view, { ...inputs, k })
         },
       },

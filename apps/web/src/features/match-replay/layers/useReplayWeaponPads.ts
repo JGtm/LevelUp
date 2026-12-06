@@ -61,6 +61,7 @@ import {
   type PadState,
 } from '../model/weaponPadTime'
 import { drawWeaponPadsLayer, padAt, type PadIcon } from './weaponPadsLayer'
+import { canvasSizeFactor } from '../export/exportLayoutStore'
 
 /** Le catalogue d'ARMES du document, tel qu'il arrive : une table par identifiant, ou rien. */
 type PadLabels = ReplayDocumentReady['weaponLabels']
@@ -470,7 +471,7 @@ export function useReplayWeaponPads({
         inkOf,
         countdownLabel: t.padCountdownFmt,
       }
-      const found = padAt(pads, view, style, window.devicePixelRatio || 1, at)
+      const found = padAt(pads, view, style, canvasSizeFactor(), at)
       setHover((prev) => {
         if (!found) return prev === null ? prev : null
         const frame = frameRef.current

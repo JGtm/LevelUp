@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { cleanup } from '@testing-library/react'
+import { act, cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ReplayDocument } from '@/lib/api/types'
@@ -27,6 +27,8 @@ import { renderWithProviders } from '../../../test/render-utils'
 import { isAliveAt } from '../../../lib/replay/replayLogic'
 import { buildPlayers, type ReplayPlayer } from '../../../lib/replay/rosterLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
+import { exportFormatOf, exportLayoutFor } from '../export/exportFormats'
+import { requestExportLayout } from '../export/exportLayoutStore'
 import { CANVAS_MARGIN_PX } from '../model/planLayout'
 import { COTES_PION_CERCLE } from '../model/cotesFenetreFiche'
 import { createPlaybackStore } from '../model/playbackStore'
@@ -356,5 +358,56 @@ describe('temoin du moteur de la toile 2D : fiche ouverte (le pion cerclé)', ()
     const avec = render(doc, frame, ouverte((ps) => ps.find(vivant), { hidden: true }))
     const lignes = (ops: CanvasOp[]) => ops.filter((o) => o.op === 'set strokeStyle' && o.args[0] === inkOf('--foreground')).length
     expect(lignes(avec)).toBeLessThanOrEqual(lignes(sans))
+  })
+})
+
+/**
+ * Ce qui change legitimement avec la densite de l'ecran : le repere de la toile et la taille (ou l'empreinte) des toiles cuites.
+ * Tout le reste doit etre identique, taille des noms, des bulles, des pions et des traits comprise.
+ */
+function sansResolution(ops: CanvasOp[]): unknown[] {
+  const strip = (a: unknown): unknown => {
+    if (a && typeof a === 'object' && 'canvas' in a) return { canvas: { ops: (a as { canvas: { ops: number } }).canvas.ops } }
+    return a
+  }
+  return ops.filter((o) => o.op !== 'setTransform').map((o) => ({ op: o.op, args: o.args.map(strip) }))
+}
+
+describe('temoin du moteur de la toile 2D : la densite ne sert qu’a la resolution', () => {
+  let doc: ReplayDocumentReady
+  let frame: number
+  beforeAll(() => {
+    doc = documentOf('base')
+    frame = frameOf(doc, 'milieu')
+  })
+  afterEach(() => {
+    act(() => requestExportLayout(null))
+    vi.unstubAllGlobals()
+    vi.stubGlobal('requestAnimationFrame', () => 0)
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+  })
+
+  it('a l’ecran, une densite de 2 emet les memes tailles qu’une densite de 1 : seul le repere de la toile change', () => {
+    vi.stubGlobal('devicePixelRatio', 1)
+    const d1 = render(doc, frame)
+    vi.stubGlobal('devicePixelRatio', 2)
+    const d2 = render(doc, frame)
+    expect(d1[0]).toEqual({ op: 'setTransform', args: [1, 0, 0, 1, 0, 0] })
+    expect(d2[0]).toEqual({ op: 'setTransform', args: [2, 0, 0, 2, 0, 0] })
+    expect(d2.length).toBe(d1.length)
+    expect(sansResolution(d2)).toEqual(sansResolution(d1))
+  })
+
+  it.each(['720p', '1080p'])('a l’export %s, la suite des appels ne depend pas de la densite de l’ecran', (format) => {
+    const rendre = (dpr: number): CanvasOp[] => {
+      vi.stubGlobal('devicePixelRatio', dpr)
+      act(() => requestExportLayout(exportLayoutFor(exportFormatOf(format))))
+      const ops = render(doc, frame)
+      act(() => requestExportLayout(null))
+      return ops
+    }
+    const d1 = rendre(1)
+    expect(d1.length).toBeGreaterThan(0)
+    expect(rendre(2)).toEqual(d1)
   })
 })

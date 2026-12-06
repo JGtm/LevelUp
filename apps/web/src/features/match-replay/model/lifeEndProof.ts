@@ -4,8 +4,10 @@
  * Une fin de vie qu'aucun frag ne revendique est soit une mort (chute, suicide, source de dégât sans
  * pictogramme), soit une fin de manche : le jeu supprime alors le corps encore commandé et replace les
  * joueurs, sans mort, soit le départ d'un joueur : son corps est supprimé de même et sa présence au
- * tableau se ferme (`model/departureLogic`). Le film sait distinguer la mort des deux autres, le client
- * ne le déduit pas d'une fenêtre de temps :
+ * tableau se ferme (`model/departureLogic`). Le film sait distinguer la mort des deux autres : le client lit
+ * ses signaux au lieu de deviner d'après la seule durée de la vie. Deux de ces signaux (S1 et S2) se confrontent
+ * pourtant à une fenêtre de temps étroite autour de la fin de piste (`UNIT_RELEASE_TOL_MS`,
+ * `RESPAWN_COUNTDOWN_TOL_MS`) ; S3 n'en a aucune :
  *
  *  - S1, le LÂCHER DE COMMANDE : le joueur lâche la commande de son corps (`endReason === 'released'`,
  *    instant `releaseFrame`). Un corps supprimé encore commandé (`'deleted'`) n'est pas une mort : fin

@@ -36,10 +36,10 @@
  *
  * ## Les pixels sont LOGIQUES, jamais physiques
  *
- * Tout ce fichier est en pixels CSS. La densité du périphérique (`k`, `devicePixelRatio`) est
- * appliquée AU TRACÉ, par l'appelant, exactement comme pour les épaisseurs de trait des
- * marqueurs — un écran à `dpr = 2` rend donc la MÊME taille logique avec deux fois plus de
- * pixels physiques. L'échelle du cadrage (`scaleOf(view)`) est elle aussi en pixels CSS par
+ * Tout ce fichier est en pixels CSS. La densité du périphérique (`devicePixelRatio`) ne règle que la
+ * résolution de la toile (le repère de dessin la porte) : un écran à `dpr = 2` rend donc la MÊME
+ * taille logique avec deux fois plus de pixels physiques. Le facteur `k` des calques ne vaut
+ * que 1 à l'écran ; pendant un export il porte la densité du format (`canvasSizeFactor`). L'échelle du cadrage (`scaleOf(view)`) est elle aussi en pixels CSS par
  * mètre : `view.width` est la largeur du CONTENEUR, pas celle de la toile physique.
  *
  * ## Les familles qui n'ont PAS de longueur monde mesurée

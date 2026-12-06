@@ -1,0 +1,10 @@
+ecran_d1 ops=9343 sha256=a36174bed4e5c45a2a27add80535a0c2b48ca51585262b734d8b163fd0459156
+ecran_d2 ops=9343 sha256=8bc6a0cb89048819c559f1bf2b883c152ccb4d79ae129729547e45713e3aa757
+export1080_d1 ops=8548 sha256=4386864a707f2605de0e6823c3192f4e115b23555c2f8835ec38b47f6fd46a86
+export1080_d2 ops=8548 sha256=4386864a707f2605de0e6823c3192f4e115b23555c2f8835ec38b47f6fd46a86
+export720_d1 ops=9149 sha256=5a2d1dcc05494514c8e6f3ab05b481728b4adbfc7f767cbb21e06b6aa855a3d0
+export720_d2 ops=9149 sha256=5a2d1dcc05494514c8e6f3ab05b481728b4adbfc7f767cbb21e06b6aa855a3d0
+
+Lecture : les empreintes des exports (720p et 1080p, densité d'écran 1 et 2) et de l'écran à densité 1 sont identiques
+avant et après. L'écran à densité 2 ne diffère de l'écran à densité 1 que par le repère de la toile (setTransform 2) et la
+taille de la toile cuite ; avant, il différait aussi par les tailles des marquages (8742 appels contre 9343).
