@@ -1,0 +1,180 @@
+# PLAN — Précision lue dans le film : la Fiesta (2026-12-06)
+
+Statut : **écrit le 2026-12-06 à la demande du user (« oui prépare un plan pour fiesta, je pense que ce n'est qu'un
+ajustement à faire [...] se focaliser sur la version actuelle du jeu [...] le rejeu 3D lui normalement sait bien gérer les
+armes spéciales, faut regarder comment il les traite en finalité et remonter sur le calcul au besoin »). Relu contre la
+grille `plan-review` et son complément `levelup-plan`. GO DONNÉ par le user le 2026-12-06 (« On s'en fout de retarder
+la 8.3, on est en POC, on explore. Oui on reprend la lecture du rejeu 3D [...] On va viser en fiesta la même fiabilité
+qu'on a en slayer classique, 80% c'est insuffisant à mes yeux. Et oui go »), coût annoncé compris (section 3).**
+
+Contrat d'exécution : skill `plan-execution`, complément `levelup-plan`. Statuts : `[x]` fait, `[~]` couvert ailleurs
+(référence), `[!]` non traité (motif écrit et prouvé). Aucune case vide à la clôture. Ordre strict dans une piste ; un
+item est clos quand son gate est passé et son résultat écrit sous sa ligne. Zéro correctif hors périmètre : section 8.
+
+Modèles, entre parenthèses après chaque item : **H** Haiku, **S** Sonnet, **O** Opus (motif écrit), **F** Fable (étape 0,
+revue finale), **P** le pilote.
+
+## 0. Objectif et critère de succès
+
+Sur les matchs Fiesta de la version actuelle du jeu, la précision de chaque joueur lue dans le film rejoint celle de
+l'API, et la précision par arme se publie avec la même justesse.
+
+Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu `HI_1_13_0` seulement :
+
+| Mesure | Avant (2026-12-06) | Cible |
+|---|---|---|
+| Fiesta : joueurs (>= 20 tirs à l'API) à 3 points ou moins de la précision de l'API | 20,0 % (3 808 joueurs), écart médian 10 pts | au moins la valeur de Slayer classique du même parc (D-8) |
+| Slayer classique (Slayer et Team Slayer) : même mesure, référence de la cible | 84,1 % (3 833 joueurs), écart médian 0,87 pt | non-régression |
+| Modes classiques : même mesure (témoin de non-régression) | 82,3 % (6 132 joueurs), écart médian 0,9 pt | >= 82,3 % |
+| Fiesta : touches publiées avec une arme | à mesurer en 0.1 | >= 99 % |
+| Par arme, joueurs à arme dominante (>= 80 % des tirs) : écart médian à l'API, chaque arme à >= 12 joueurs | MA40 1,5 pt, BR75 1,4, Sidekick 1,7 ; Needler 22 pts | <= 3 pts pour chaque arme |
+
+## 1. Ce que l'on sait au départ (mesures du 2026-12-06, conversation du plan)
+
+- Mode classique : tirs numérotés par le jeu à +1 % de l'API, en partie des tirs tirés après la fin de la manche ; touches
+  du film un peu sous l'API (0 à 5 par joueur), cause inconnue.
+- L'effet de dégât d'une touche désigne son arme dans 98,8 % des cas (1 449 505 touches). Le catalogue d'origine
+  (libfilmshell, `src/game/damage_data.rs`) garde l'arme propriétaire de chaque effet ; `damageeffects/data/effects.tsv`
+  du décodeur ne l'a pas reprise. Certains effets n'ont pas de propriétaire (17d6bd23 : 74 touches sans tir dans un seul
+  match Fiesta).
+- Fiesta : tirs numérotés très sous l'API pour certaines armes (Needler dominant : 0,56 fois l'API, 41 joueurs) ; moins de
+  la moitié des tirs écrits pour plusieurs joueurs ; touches gonflées par des effets répétés (Disrupteur 136 % sur un
+  joueur).
+- Le rejeu 3D (dépôt `llampwall/hindsight`, module `infinite-theater-3d`) lit dans le tag de chaque arme son « canon » :
+  tirs par pression, cadence, projectiles par tir (`internal/weaponicons/shot.go`, `ReadBarrelShot` ;
+  `internal/weapons/shot_effects.go`). Il complète les coups non écrits du Shock Rifle (3 par pression, `shockBurst3d.ts`),
+  place les coups du tir continu à la cadence du tag (`fireBursts.ts`, déjà dans notre décodeur) et estime les éclats du
+  Heatwave (`spreadShots3d.ts`, « named estimate »). Il ne calcule aucune statistique.
+- « Versions anciennes » : ce sont des matchs anciens, enregistrés quand le jeu était en 1.8 à 1.10 ; tous les joueurs d'un
+  match ont la même version. Hors périmètre (D-1).
+
+## 2. Décisions
+
+- **D-1 — périmètre (user, 2026-12-06).** Version actuelle du jeu (`HI_1_13_0`), modes Fiesta (Super Fiesta, Fiesta
+  Slayer). Les modes classiques ne bougent pas, sauf amélioration mesurée. Versions anciennes : plus tard.
+- **D-2 — version (user, 2026-12-06).** « On s'en fout de retarder la 8.3, on est en POC, on explore. » Le travail vise la
+  8.3.0. Branche du décodeur : `feat/v1.9.0` depuis le tag v1.8.0 du plan du backlog du 6 décembre (qui l'exclut, sa D-2) ;
+  si la v1.8.0 n'est pas encore taguée à l'étape 1, partir de `feat/v1.8.0` et rebaser au tag. Une seule régénération du
+  parc à la publication de la 8.3.0 (règle 19) : la régénération de l'étape 6 remplace celle de la v1.8.0 si elle n'a pas
+  encore eu lieu.
+- **D-3 — données des tags d'arme (user, 2026-12-06).** « Oui on reprend la lecture du rejeu 3D mais lui-même se base sur
+  mon travail donc t'inquiète. » Reprise de la lecture du canon de l'arme, avec crédit au contributeur, dans la brique de
+  lecture des fichiers du jeu ; le décodeur embarque une table de nombres générée (tirs par pression, projectiles par
+  tir, cadence), pas un fichier du jeu (ADR 0041).
+- **D-4 — bots (user, 2026-12-06).** « je préfère avoir quelques datas approximatives pour les bots plutôt que rien du
+  tout » : touches sur un bot et touches d'un bot publiées, marquées approximatives.
+- **D-5 — fin de manche.** Les tirs et touches après la fin de la manche ne comptent pas, si 0.2 confirme que l'API les
+  exclut ; sinon `[!]` avec la mesure.
+- **D-6 — arme d'une touche.** Ordre : l'arme propriétaire de l'effet ; à défaut, le dernier tir de l'auteur dans les
+  2 secondes (règle actuelle) ; chaque source comptée dans la couverture.
+- **D-7 — affichage hors plan.** Le plan livre les données du document de rejeu (champ public du décodeur) et l'outil de
+  mesure ; l'affichage de la précision par arme dans LevelUp fera son propre plan.
+- **D-8 — cible (user, 2026-12-06).** « On va viser en fiesta la même fiabilité qu'on a en slayer classique, 80%
+  c'est insuffisant à mes yeux. » Cible : part des joueurs Fiesta à 3 points ou moins de l'API au moins égale à celle
+  de Slayer classique mesurée sur le même parc (84,1 % le 2026-12-06), écart médian au plus celui de Slayer classique.
+  Non atteinte : `[!]` avec la mesure et la cause, jamais une cible abaissée en cours de route.
+
+## 3. Branches, pistes, chemin critique
+
+- Dépendance : la branche `feat/v1.8.0` du décodeur (plan du backlog du 6 décembre) doit être taguée avant l'étape 1. L'étape 0
+  ne touche à aucune branche de code et peut commencer tout de suite.
+- Décodeur : branche `feat/v1.9.0` depuis le tag v1.8.0, worktrees `halo-infinite-film-decoder-wt-prec-<piste>` à côté du
+  dépôt (jamais sous `C:\t`). Brique des fichiers du jeu (si D-3 retenue) : `feat/canon-arme`. LevelUp : `feat/precision-fiesta`
+  depuis `release/v8.3.0`, worktree `LevelUp-wt-prec` (créé le 2026-12-06).
+- Chemin critique : 0 → 1 → (piste A : 2, 4 | piste B : 3) → 5 → 6 → 7. Les pistes A et B touchent des fichiers distincts
+  (`replay/document_hits.go` pour A, `replay/shots.go` et le bilan de tirs pour B) ; la fusion se fait avant 5.
+- Caches : `GOCACHE=%LOCALAPPDATA%\go-build-prec-<piste>`, retirés à la clôture (`scripts/disk-hygiene.ps1 -Lot prec-<piste> -Apply`).
+- Coût annoncé : 1 agent Fable (étape 0), 4 à 5 agents Sonnet, 1 Fable (revue finale), plus une régénération du parc.
+
+## 4. Étapes
+
+### Étape 0 — mesure et inventaire, lecture seule (F)
+
+- [ ] **0.1 (S)** Outil de mesure durable `apps/go-api/cmd/diag-precision-film` : lit les rejeux du cache par
+  `PathResolver` et `match_participants` en lecture (`OpenReadForQuery`), sort un TSV par joueur et par arme (tirs
+  numérotés, tirs écrits, touches, arme, source de l'arme, version du jeu, mode, chiffres de l'API) et les mesures de la
+  section 0. Gate : il redonne les chiffres de la section 0 (« Avant ») à l'unité sur le parc actuel ; `go test ./cmd/diag-precision-film/`.
+- [ ] **0.2 (F)** Fiesta, par arme : moindres carrés non négatifs `tirs API ≈ Σ k_arme × tirs film` et
+  `touches API ≈ Σ h_arme × touches film` sur les joueurs Fiesta, avec intervalle par rééchantillonnage ; tirs et touches
+  après la fin de la manche (D-5). Livrable : table par arme (k, h, effectif) dans `.ai/V8.4/annexes_precision/`.
+- [ ] **0.3 (F)** Comment le rejeu 3D traite chaque arme spéciale (Shock Rifle, Heatwave, Needler, Empaleur, Disrupteur,
+  Hydra, Calcineur, Bulldog, Ravageur, Mangler, rayon Sentinelle, Fusil traqueur, Crémateur) : ce que le film écrit, ce
+  que la scène complète, depuis quelle donnée de tag. Source : `main` de `llampwall/hindsight` et la PR 10. Livrable : une
+  ligne par arme dans la même annexe.
+- [ ] **0.4 (F)** Effet → arme : colonne propriétaire de `damage_data.rs` ; table de passage du tag propriétaire vers
+  l'identifiant d'arme du document (vérifier d'abord la résolution `jpt!` → arme de `killsource`) ; volume Fiesta des
+  effets sans propriétaire.
+- [ ] **0.5 (F)** Tirs non écrits en Fiesta : par arme, la part écrite (joueurs à arme dominante) et la cause (coups
+  intermédiaires d'une pression, tir continu, autre).
+- [ ] **0.6 (P)** Table des règles par arme tirée de 0.2 à 0.5 (comptage des tirs, comptage des touches, complément des
+  coups non écrits), soumise au user. Les items des étapes 2 à 4 sont alors réécrits en liste fermée, une ligne par arme.
+  **Gate : accord écrit du user sur la table** (seul arrêt prévu en cours de plan).
+
+### Étape 1 — données du tag d'arme (S ; si D-3 retenue)
+
+- [ ] **1.1 (S)** Lecture du canon de l'arme dans la brique des fichiers du jeu, avec crédit au contributeur ; test sur
+  l'installation locale sous le tag `gamefiles`, fichier `*_gamefiles_test.go`.
+- [ ] **1.2 (S)** Table générée embarquée dans le décodeur (`replay/` ou paquet dédié) : tirs par pression, projectiles
+  par tir, cadence, par identifiant d'arme ; test de fraîcheur.
+- Gate : `go test ./...` dans les deux dépôts ; `make go-api-test-gamefiles` pour 1.1.
+
+### Étape 2 — piste A : arme de chaque touche par son effet (S)
+
+- [ ] **2.1 (S)** Colonne propriétaire reprise dans `damageeffects/data/effects.tsv` (régénérée depuis libfilmshell,
+  crédit inchangé) et exposée par `damageeffects`.
+- [ ] **2.2 (S)** `Hit.Weapon` suit D-6 ; compteurs de couverture par source d'arme.
+- Gate : `go test ./...` du décodeur ; `cmd/replay-equiv` sur le corpus, divergences limitées au champ `w` des touches et
+  aux compteurs neufs ; 0.1 : touches Fiesta avec une arme >= 99 %.
+
+### Étape 3 — piste B : comptage des tirs par arme (S, O si la table 0.6 demande une règle par pression : motif, trois
+règles qui se croisent)
+
+- [ ] **3.1 (S)** Bilan par arme dans `shotStats[]` (tirs, touches, par arme) ; tirs après la fin de manche selon D-5.
+- [ ] **3.2 (S/O)** Règles de la table 0.6 pour le comptage des tirs (une ligne par arme, réécrite en 0.6).
+- Gate : `go test ./...` ; 0.1 : pour chaque arme à >= 12 joueurs dominants, k mesuré entre 0,97 et 1,03.
+
+### Étape 4 — piste A suite : touches répétées et bots (S)
+
+- [ ] **4.1 (S)** Règles de la table 0.6 pour le comptage des touches (effets répétés, éclats), une ligne par effet.
+- [ ] **4.2 (S)** Bots (D-4) : touche sur un bot publiée (victime = piste du bot), touches et tirs d'un bot au bilan,
+  marqués approximatifs.
+- Gate : `go test ./...` ; 0.1 : h mesuré entre 0,97 et 1,03 par arme ; touches sur bot du match Houseki du 10 novembre
+  ventilées (7 pour le joueur suivi).
+
+### Étape 5 — suffisance recalibrée (S)
+
+- [ ] **5.1 (S)** Critères de `sufficient` revus sur les nouveaux comptes (seuils mesurés, publiés dans le document comme
+  aujourd'hui).
+- Gate : 0.1 donne la cible de la section 0 pour la Fiesta et le témoin des modes classiques ; tests du décodeur.
+
+### Étape 6 — publication (P)
+
+- [ ] **6.1 (P)** Tag v1.9.0 du décodeur et release GitHub qui dit chaque changement de sortie ; montée du `require` dans
+  LevelUp, `make tidy`, schéma du document côté web (`replayDocumentSchema.ts`) si un champ change.
+- [ ] **6.2 (P)** Régénération du parc : **une seule fois, sur go du user** (cuisson en lot = mémoire vive).
+- [ ] **6.3 (P)** Mesure finale par 0.1 sur le parc régénéré : section 0 remplie colonne « Après ».
+- Gate : `go test ./...` et `-tags=integration` sur les paquets touchés de LevelUp ; `npx vitest run src/features/match-replay src/lib/replay --maxWorkers=2` ; CI de la branche verte.
+
+### Étape 7 — revue et clôture (F)
+
+- [ ] **7.1 (F)** Revue adversariale du diff cumulé (décodeur + LevelUp), une ronde, skill `adversarial-review` + `levelup-revue`.
+- [ ] **7.2 (H)** Entrée `.ai/thought_log.md`, backlog (entrée « précision » mise à jour), `.ai/REGISTRE_REPORTS.md`
+  pour tout `[!]`, plan déplacé sous `.ai/archive/` à la clôture.
+
+## 5. Ce qui revient au user seul
+
+L'accord sur la table 0.6 ; le go de la régénération (6.2) ; la fusion vers `main`.
+
+## 6. Reprise de session
+
+Lire ce fichier (cases cochées et résultats sous chaque ligne), puis `git log --oneline -10` sur `feat/v1.9.0` et
+`feat/precision-fiesta`, puis `ListAgents`.
+
+## 7. Définition de « clos »
+
+Chaque case statuée ; la section 0 a sa colonne « Après » remplie par 0.1 ; décodeur v1.9.0 publié et monté ; parc
+régénéré ; entrée du journal écrite.
+
+## 8. Découvertes
+
+(Correctifs hors périmètre interdits : noter ici, ne pas traiter.)
