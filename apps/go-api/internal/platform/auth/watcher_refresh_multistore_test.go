@@ -45,7 +45,7 @@ func TestEnsureWatcherAccessToken_UsesMultiStoreRefreshToken(t *testing.T) {
 
 	prov := &stubProvider{oauthResp: "fresh-access-token"}
 
-	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "JGtm")
+	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
 	if err != nil {
 		t.Fatalf("EnsureWatcherAccessToken: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestEnsureWatcherAccessToken_MultiStoreEmpty_NoFallback(t *testing.T) {
 
 	prov := &stubProvider{oauthResp: "access"}
 
-	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "JGtm")
+	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
@@ -87,7 +87,7 @@ func TestEnsureWatcherAccessToken_EnvVarIgnored(t *testing.T) {
 
 	prov := &stubProvider{oauthResp: "access"}
 
-	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "JGtm")
+	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
@@ -119,7 +119,7 @@ func TestEnsureWatcherAccessToken_RotationPersistedInMultiStore(t *testing.T) {
 		rotatedRT:    "rt-rotated-from-microsoft",
 	}
 
-	_, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "JGtm")
+	_, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
@@ -144,7 +144,7 @@ func TestEnsureWatcherAccessToken_WatcherStateGetsAccessTokenOnly(t *testing.T) 
 		rotatedRT:    "rt-rotated",
 	}
 
-	_, _ = EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "JGtm")
+	_, _ = EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
 
 	tokens, _ := watcherState.Load()
 	if tokens.AccessToken != "fresh-access" {
@@ -166,7 +166,7 @@ func TestEnsureWatcherAccessToken_NoRotationKeepsOriginalInStore(t *testing.T) {
 		rotatedRT:    "", // Pas de rotation
 	}
 
-	_, _ = EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "JGtm")
+	_, _ = EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
 
 	user, _ := multiStore.Load("2623439693412443")
 	if user.OAuthRefreshToken != "rt-original" {
@@ -181,7 +181,7 @@ func TestEnsureWatcherAccessToken_NilMultiStoreNoSource(t *testing.T) {
 
 	prov := &stubProvider{oauthResp: "access"}
 
-	got, err := EnsureWatcherAccessToken(context.Background(), nil, watcherState, prov, "JGtm")
+	got, err := EnsureWatcherAccessToken(context.Background(), nil, watcherState, prov, "2623439693412443")
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
@@ -207,7 +207,7 @@ func TestEnsureWatcherAccessToken_MultiStoreEntryWithoutOAuthRT(t *testing.T) {
 	watcherState := newStoreWithTokens(t, &StoredTokens{OAuthExpiresAt: time.Now().Add(-time.Hour)})
 	prov := &stubProvider{oauthResp: "access"}
 
-	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "JGtm")
+	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
@@ -228,7 +228,7 @@ func TestEnsureWatcherAccessToken_ProviderRefreshError_ReturnsEmpty(t *testing.T
 		},
 	}
 
-	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "JGtm")
+	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
 	if err != nil {
 		t.Errorf("err devrait être nil (erreur refresh non-fatale) : %v", err)
 	}
@@ -240,5 +240,43 @@ func TestEnsureWatcherAccessToken_ProviderRefreshError_ReturnsEmpty(t *testing.T
 	user, _ := multiStore.Load("2623439693412443")
 	if user.OAuthRefreshToken != "rt-multi" {
 		t.Errorf("RT modifié sur erreur : %q, want rt-multi", user.OAuthRefreshToken)
+	}
+}
+
+// ─── S.2 — Le jeton du tracker se cherche par xuid, jamais par gamertag ─────
+
+// TestEnsureWatcherAccessToken_ChercheParXUID : deux comptes portent le même gamertag ; le
+// rafraîchissement sert le refresh token du xuid demandé, quel que soit l'ordre des fichiers.
+func TestEnsureWatcherAccessToken_ChercheParXUID(t *testing.T) {
+	multiStore := NewMultiUserTokenStore(filepath.Join(t.TempDir(), "watcher_tokens_multi"))
+	for _, u := range []*UserTokens{
+		{XUID: "2623439693412001", Gamertag: "Joueur", OAuthRefreshToken: "rt-compte-A"},
+		{XUID: "2623439693412002", Gamertag: "Joueur", OAuthRefreshToken: "rt-compte-B"},
+	} {
+		if err := multiStore.Upsert(u); err != nil {
+			t.Fatalf("seed: %v", err)
+		}
+	}
+	watcherState := newStoreWithTokens(t, &StoredTokens{OAuthExpiresAt: time.Now().Add(-time.Hour)})
+	prov := &stubProvider{oauthResp: "access"}
+
+	if _, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412002"); err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if prov.lastCall != "rt-compte-B" {
+		t.Errorf("refresh token servi = %q, attendu celui du xuid demandé (rt-compte-B)", prov.lastCall)
+	}
+}
+
+// TestEnsureWatcherAccessToken_XUIDVide_AucuneSource : sans xuid, aucun compte n'est choisi (un
+// gamertag ne désigne jamais un jeton).
+func TestEnsureWatcherAccessToken_XUIDVide_AucuneSource(t *testing.T) {
+	multiStore := newMultiStoreForWatcher(t, "2623439693412443", "JGtm", "rt-multi")
+	watcherState := newStoreWithTokens(t, &StoredTokens{OAuthExpiresAt: time.Now().Add(-time.Hour)})
+	prov := &stubProvider{oauthResp: "access"}
+
+	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "")
+	if err != nil || got != "" || prov.lastCall != "" {
+		t.Errorf("(%q, %v), lastCall=%q : attendu aucune source", got, err, prov.lastCall)
 	}
 }

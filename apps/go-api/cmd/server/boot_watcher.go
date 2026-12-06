@@ -177,26 +177,51 @@ func watcherPresenceEnabled(settingsStore *settings.Store) bool {
 	return true
 }
 
-// loadWatcherTokens charge l'état du tracker (mono-user) ; s'il est vide, adopte un compte du
-// store multi-user (adoptTracker) : un XSTS valide, sinon un compte rafraîchissable et consentant.
+// loadWatcherTokens ouvre l'état du tracker (watcher_tokens.json) et le magasin multi-utilisateur,
+// puis choisit le tracker (resolveTracker).
 func loadWatcherTokens(cfg *config.AppConfig) (*auth.TokenStore, *auth.StoredTokens, bool) {
 	tokenStorePath := cfg.PathResolver().WatcherTokensPath()
 	slog.Debug("watcher: tokens path", "path", tokenStorePath)
 	store := auth.NewTokenStore(tokenStorePath)
-	tokens, err := store.Load()
-	if err != nil {
-		slog.Info("watcher: pas de token store, daemon désactivé", "path", tokenStorePath, "err", err)
+	multi := auth.NewMultiUserTokenStore(cfg.PathResolver().WatcherTokensDir())
+	tokens, ok := resolveTracker(store, multi)
+	if !ok {
 		return nil, nil, false
 	}
-	if tokens.XSTSToken != "" || tokens.XSTSGamertag != "" {
-		return store, tokens, true
-	}
+	return store, tokens, true
+}
 
-	multi := auth.NewMultiUserTokenStore(cfg.PathResolver().WatcherTokensDir())
+// resolveTracker choisit le compte du tracker à CHAQUE démarrage.
+//
+// Un état rangé n'est gardé que si son compte consent encore à la mise en commun (trackerStillConsents,
+// relu dans le magasin) ; sinon l'état est effacé du disque (il porte les jetons d'un compte qui ne
+// sert plus que son propriétaire) et un autre compte consentant peut être repris. État vide : adoption
+// d'un compte du magasin (adoptTracker) : un XSTS valide, sinon un compte rafraîchissable et consentant.
+// Un magasin illisible ne prouve aucun consentement : les comptes non lus ne sont pas pris.
+func resolveTracker(store *auth.TokenStore, multi *auth.MultiUserTokenStore) (*auth.StoredTokens, bool) {
+	tokens, err := store.Load()
+	if err != nil {
+		slog.Info("watcher: pas de token store, daemon désactivé", "path", store.Path(), "err", err)
+		return nil, false
+	}
 	all, scanErr := multi.LoadAll()
 	if scanErr != nil {
 		slog.Warn("watcher: scan multi-user token store échoué", "err", scanErr)
 	}
+
+	if tokens.XSTSToken != "" || tokens.XSTSGamertag != "" {
+		if trackerStillConsents(tokens, all) {
+			return tokens, true
+		}
+		slog.Warn("watcher: le compte du tracker n'a pas d'accord de mise en commun enregistré, il ne sert plus de tracker",
+			"xuid", tokens.XSTSXUID, "hint", "l'accord se redonne dans les réglages, onglet Synchronisation")
+		if saveErr := store.Save(&auth.StoredTokens{}); saveErr != nil {
+			slog.Error("watcher: effacement de l'état du tracker sans accord échoué, daemon désactivé", "err", saveErr)
+			return nil, false
+		}
+		tokens = &auth.StoredTokens{}
+	}
+
 	adopted, how := adoptTracker(all)
 	switch how {
 	case trackerValidXSTS:
@@ -206,14 +231,14 @@ func loadWatcherTokens(cfg *config.AppConfig) (*auth.TokenStore, *auth.StoredTok
 		if saveErr := store.Save(adopted); saveErr != nil {
 			slog.Warn("watcher: persistance du tracker repris échouée", "err", saveErr)
 		}
-		return store, adopted, true
+		return adopted, true
 	case trackerRefreshable:
 		// Rien de valide à persister : le rafraîchissement qui suit écrit l'access token puis le XSTS.
 		slog.Info("watcher: tracker repris du store multi-user (à rafraîchir)",
 			"xuid", adopted.XSTSXUID, "gamertag", adopted.XSTSGamertag)
-		return store, adopted, true
+		return adopted, true
 	default:
-		return store, tokens, true
+		return tokens, true
 	}
 }
 
@@ -226,7 +251,7 @@ func refreshWatcherTokens(ctx context.Context, cfg *config.AppConfig, tokenProvi
 	//    valide, sinon tente un OAuth v2 refresh depuis le MultiUserTokenStore
 	//    (source unique ADR 0023) et persiste la rotation dans ce store.
 	multiStore := auth.NewMultiUserTokenStore(cfg.PathResolver().WatcherTokensDir())
-	freshAccessToken, err := auth.EnsureWatcherAccessToken(ctx, multiStore, store, tokenProvider, tokens.XSTSGamertag)
+	freshAccessToken, err := auth.EnsureWatcherAccessToken(ctx, multiStore, store, tokenProvider, tokens.XSTSXUID)
 	if err != nil {
 		slog.Warn("watcher: EnsureWatcherAccessToken erreur structurelle", "err", err)
 	}
