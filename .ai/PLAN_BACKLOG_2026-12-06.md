@@ -269,9 +269,9 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 
 ### Piste A — justesse des données (vague 2 ; Go ; `-tags=integration` au gate)
 
-- [ ] **A.1 (S)** Sessions en « 90 jours » : la session ouverte par défaut se choisit par date
+- [x] **A.1 (S)** Sessions en « 90 jours » : la session ouverte par défaut se choisit par date
   (`session_compare_service.go`, tri des libellés). Test : une période à cheval sur deux mois.
-- [ ] **A.2 (S)** Déplacement du dossier 3D (constat R3D-1) : contrôle d'emboîtement sur l'origine ; refus à
+- [x] **A.2 (S)** Déplacement du dossier 3D (constat R3D-1) : contrôle d'emboîtement sur l'origine ; refus à
   l'enregistrement d'un dossier 3D qui contient la racine de données ou le dossier d'état ; test d'une origine qui
   contient autre chose que des fichiers 3D. **Obligatoire avant `main`.**
 - [ ] **A.3 (O ; motif : cas rare et délicat, aucune régression admise)** Ami au jeu planté (constat DON-2). Ordre :
@@ -280,7 +280,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   `sqlfrag.SQLParticipantFantome`), lu seulement là où un match se compte comme joué ; lecture de l'équipe alliée non
   filtrée. Témoins : réponses de l'Escouade sur des sessions sans match sans jeu, identiques ; test « match gardé dans la
   session, non compté comme joué par l'ami ». Revue adversariale du lot.
-- [ ] **A.4 (S)** Tendances : la part attendue écarte les participants fantômes (`sessionusage.BuildTeamContext`), après
+- [x] **A.4 (S)** Tendances : la part attendue écarte les participants fantômes (`sessionusage.BuildTeamContext`), après
   mesure sur un match à fantôme. Révision de note à monter si la formule d'une note change (ADR 0047).
 - [ ] **A.5 (S)** Marques « notes à rejouer » : posées seulement pour les joueurs suivis, liste fournie par l'appelant
   (`sync/kickoff`, ADR 0050 D-9 mis à jour).
@@ -288,7 +288,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [ ] **A.7 (H)** Alerte de disque : seuil en espace libre et en pourcentage (`ops/resources.go`, D-13).
 - [ ] **A.8 (S)** Migration du registre des matchs : plus d'avertissement sur une base neuve (ne plus créer les colonnes
   retirées, ou journaliser seulement quand des lignes sont reconstruites).
-- [ ] **A.9 (S)** Règle « film pas encore publié » déplacée du câblage vers `replayregen` (constat COU-1). Témoins :
+- [x] **A.9 (S)** Règle « film pas encore publié » déplacée du câblage vers `replayregen` (constat COU-1). Témoins :
   tests existants de la fenêtre de 5 minutes.
 - [ ] **A.10 (H)** Erreurs avalées : `api/wire/clips.go` (`clipsTempDir` journalise et refuse sans créer le dossier,
   constat R3D-3) ; `assets/wire.go` (`_ = err`).
@@ -325,23 +325,23 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 
 ### Piste C — rejeu 2D et 3D (vague 2 ; web)
 
-- [ ] **C.1 (S)** Tailles des marquages en pixels CSS : le facteur de densité ne sert plus qu'à la résolution (bulles,
+- [x] **C.1 (S)** Tailles des marquages en pixels CSS : le facteur de densité ne sert plus qu'à la résolution (bulles,
   noms, pions, traits ; mini-carte de la vue 3D comprise). Témoins : exports aux densités de format, identiques.
 - [ ] **C.2 (S, puis user)** Mini-carte 3D : maquette interactive des trois cadres (Standard, Cinéma, plein écran), page
   HTML simple, chaque état ouvert par le pilote avant publication ; cotes de `COTES_MINIMAP` reprises après validation
   du user ; tests de `planFeedOffsetPx` mis à jour.
 - [ ] **C.3 (S, puis user)** Bandeau « Préparation des données du match… » réductible en pastille d'avancement, la 2D
   lisible dessous sans voile : maquette interactive d'abord, code après validation.
-- [ ] **C.4 (H)** Légende « Probabilité de réapparition » : fond opaque par jeton.
+- [x] **C.4 (H)** Légende « Probabilité de réapparition » : fond opaque par jeton.
 - [ ] **C.5 (S)** Goutte d'apparition : sources dans l'ordre de D-4, selon 0.2. Preuve : part des apparitions orientées
   sur 12 matchs, avant et après.
-- [ ] **C.6 (H)** Commentaire de `lifeEndProof.ts` corrigé (il nie une fenêtre de temps que le code applique).
+- [x] **C.6 (H)** Commentaire de `lifeEndProof.ts` corrigé (il nie une fenêtre de temps que le code applique).
 - [ ] **C.7 (S)** Bornes et recherches d'index (constat WRM-3) : deux helpers sous `lib/`, copies migrées, un garde par
   motif.
 - [ ] **C.8 (S)** Carte 3D gardée entre deux ouvertures : cache d'une seule carte, plafonné, clé par carte et qualité.
   Preuve : séquence d'ouvertures avec instantané du tas, mémoire rendue à la sortie définitive.
 - [ ] **C.9 (S)** Bannière du score en Grand combat à drapeau : correctif selon 0.9 ; `[!]` si non reproduit.
-- [ ] **C.10 (S)** Changement de fond et d'étage : correctif seulement si 0.9 le mesure (clé des tranches du relief
+- [!] **C.10 (S)** Changement de fond et d'étage : correctif seulement si 0.9 le mesure (clé des tranches du relief
   sans l'orientation ; repli du worker).
 - [ ] **C.11 (S)** Restes du plan du 29 novembre : colonne des médailles du fil élargie ; clignotement résiduel des noms
   en foule dense ; mesure de vitalité des fiches bornée ; clés de stockage sans lecteur retirées ; `ReliefPills` rangé
@@ -352,16 +352,16 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 
 ### Piste D — retouches web, traductions, gardes (vague 2 ; web)
 
-- [ ] **D.1 (H)** Accueil, thème clair : nom et tag en texte clair sur l'image, par jeton.
-- [ ] **D.2 (H)** `StatsGlobales.tsx` : « Stats globales », « Tous », « Pilote » au dictionnaire, chaque langue.
-- [ ] **D.3 (H)** Escouade › Dynamique : titre de l'axe vertical traduit (`EngagementCurve.tsx`,
+- [x] **D.1 (H)** Accueil, thème clair : nom et tag en texte clair sur l'image, par jeton.
+- [x] **D.2 (H)** `StatsGlobales.tsx` : « Stats globales », « Tous », « Pilote » au dictionnaire, chaque langue.
+- [x] **D.3 (H)** Escouade › Dynamique : titre de l'axe vertical traduit (`EngagementCurve.tsx`,
   `SquadEngagementView.tsx`).
-- [ ] **D.4 (H)** Astuces : séparateur des deux-points selon la langue (`tips-ticker.tsx`).
+- [x] **D.4 (H)** Astuces : séparateur des deux-points selon la langue (`tips-ticker.tsx`).
 - [ ] **D.5 (S)** Chronologie : « Frags cumulés » et « Engagement » sur l'axe du temps partagé (`matchTimeAxis`).
 - [ ] **D.6 (S)** Carrousel des sessions : plus de bouton dans un bouton.
-- [ ] **D.7 (H)** Registre unique (tutoiement ou vouvoiement, celui de la majorité des textes) dans Accessibilité,
+- [x] **D.7 (H)** Registre unique (tutoiement ou vouvoiement, celui de la majorité des textes) dans Accessibilité,
   partage du jeton et connexion Microsoft ; texte « Un profil local sera créé » accordé à l'écran suivant.
-- [ ] **D.8 (H)** Code mort web : branche sans `hideCardWrapper` de `MatchEncountersTable` et ses tests ; clé
+- [x] **D.8 (H)** Code mort web : branche sans `hideCardWrapper` de `MatchEncountersTable` et ses tests ; clé
   `match_view.header.outcome_label` ; test e2e « Combat » ; `StepInitialSync` si 0.6 le dit non atteint ; deux clés de
   l'onglet Tâches (D-3).
 - [ ] **D.9 (S)** Gardes web : un seul balayage de `src/` partagé entre les gardes. Preuve : durée de la famille avant
@@ -370,10 +370,10 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [ ] **D.11 (S)** Barres de progression (constat WEB-1) : un composant sous `components/ui/`, onze usages migrés, garde
   sur `role="progressbar"`.
 - [ ] **D.12 (S)** `AlertDialog` : rendu par portail, identifiants uniques par instance.
-- [ ] **D.13 (H)** Tests : `TestProviders` garde son client de requêtes entre deux rendus ; le test de changement de
+- [x] **D.13 (H)** Tests : `TestProviders` garde son client de requêtes entre deux rendus ; le test de changement de
   langue de `SettingsPage.test.tsx` vérifie l'appel de la mutation.
-- [ ] **D.14 (H)** `usePlayerSyncStatus` déplacé sous `_shared`, exception de lint retirée.
-- [ ] **D.15 (H)** Barre de l'Escouade : la barre donne sa mesure elle-même ; « Chargement… » de `SquadLayout.tsx` au
+- [x] **D.14 (H)** `usePlayerSyncStatus` déplacé sous `_shared`, exception de lint retirée.
+- [x] **D.15 (H)** Barre de l'Escouade : la barre donne sa mesure elle-même ; « Chargement… » de `SquadLayout.tsx` au
   dictionnaire.
 - [ ] **D.16 (S)** Titre d'un défi : selon 0.5 (D-13).
 - [ ] **D.17 (S)** Page de connexion : choix de langue, selon 0.6 ; `[~]` avec la référence si la décision D-4 du plan du
@@ -522,6 +522,8 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
     références figées de `replay`.
   - À faire en F10 : refiger six tests de révision ; en G.1 : poser dans LevelUp les fixtures de contrat régénérées
     (`apps/web/src/features/match-replay/test/fixtures/go/`), surface de la façade recomptée (+2 symboles).
+- [ ] **F11 (O ; motif : lecture de la grammaire ; ajouté le 2026-12-06 pour C.9)** Calque de score absent du document
+  d'un Grand combat à drapeau : constater, mesurer l'étendue par mode, lire le tableau dans le film.
 - [ ] **F10 (P puis user)** Version v1.8.0 : `replay-equiv` refigé, gate du corpus, notes de version, tag et release
   GitHub (D-15).
 
@@ -611,6 +613,21 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : fusions dans l'intégration, relues et rejouées par le pilote (gardes du front 827 tests, typage,
+  tests Go ciblés) : justesse lot 1 (A.1, A.2, A.4, A.9 ; A.5 attend la fin des tests d'intégration), retouches web
+  lot 1 (D.1 à D.4, D.7, D.8, D.13 à D.15), rejeu lot 1 (C.1, C.4, C.6).
+  - A.4 : 84 camps sur 4 119 avaient un fantôme compté ; aucune note enregistrée ne change, pas de révision.
+  - A.6 : non fait au lot 1 (l'équipe d'un bot n'est connue que du rejeu) ; repris au lot 2, la page réutilise le
+    calcul du rejeu.
+  - D.8 : l'étape de synchronisation initiale est GARDÉE, elle est atteinte (`profile_ready_no_sync`), l'étape 0
+    se trompait ; un test de bout en bout périmé supprimé (`match-view-combat.spec.ts`).
+  - C.1 : exports identiques avant et après (empreintes en témoins) ; mini-carte 3D à vérifier à l'écran.
+  - C.9 : pas de correctif web, le document du match n'a pas de calque de score ; item ouvert au décodeur (F11,
+    agent Opus, branche `bl06/score`). C.9 se coche avec F11.
+  - C.10 `[!]` : le nouveau fond s'affiche en 16 à 32 ms, aucun délai posé à la main ; 0,3 s au premier étage
+    (calcul gardé ensuite) ; lenteur non reproduite, carte tournée non mesurée ; à revoir aux vérifications à l'écran.
+  - Écart de consigne : l'agent Haiku des retouches web a lancé la suite vitest complète (verte, 17 677 tests).
+  Lancés : bureau B.2 puis B.1 (Opus), A.3 (Opus), justesse lot 2 (Sonnet, A.6 à A.8, A.10 à A.14), F11 (Opus).
 - 2026-12-06 : décodeur, sous-piste vies fusionnée (F2, F3) ; F6a relancé en branchement (agent Sonnet) ; 0.10 confié à
   un agent Haiku ; 0.9 en cours par le pilote (serveur sur copie des bases, port 8137, sans jetons, chemins des
   réglages vers des dossiers vides).
