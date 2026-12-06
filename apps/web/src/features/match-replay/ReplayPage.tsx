@@ -12,8 +12,9 @@
  * seuls l'en-tête, la rangée et la colonne changent de contenu. Basculer de cadre ne démonte donc pas la
  * toile.
  *
- * QUITTER LA PAGE LIBÈRE LA SESSION 3D (`useReleaseScene3dOnLeave`) : la carte, les bibliothèques et le moteur
- * de rendu que la scène garde pour une bascule 2D / 3D immédiate ne survivent pas à la page.
+ * QUITTER LA PAGE ARME LA LIBÉRATION DE LA SESSION 3D (`useReleaseScene3dOnLeave`) : la carte, les bibliothèques et le
+ * moteur de rendu que la scène garde pour une bascule 2D / 3D immédiate restent le temps du gardien de session
+ * (`sceneSessionKeeper`, une seule carte), puis sont libérés si le rejeu n'est pas rouvert.
  */
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo } from 'react'
