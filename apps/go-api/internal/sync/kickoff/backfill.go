@@ -58,6 +58,8 @@ type Options struct {
 	// `levelup backfill-kickoff`, que rien ne suit ; faux pour le rattrapage de révision du démarrage
 	// ([ApplyRevision]), que la révision des notes suit et qui rejoue tous les joueurs.
 	MarkReplay bool
+	// Suivi : les joueurs que la marque peut désigner (profils suivis). Sans lui, aucune marque n'est posée.
+	Suivi Suivi
 }
 
 // Backfill recalcule coup d'envoi, source et temps de jeu de tous les matchs de la base et écrit
@@ -142,11 +144,13 @@ func runLot(ctx context.Context, acc Access, o Options, ids []string, rep *Repor
 	if o.DryRun {
 		return nil
 	}
-	persistPlans := Persist
+	var written int
+	var failed []string
 	if o.MarkReplay {
-		persistPlans = PersistMarked
+		written, failed = PersistMarked(ctx, db, o.TitleSlug, o.Suivi, plans)
+	} else {
+		written, failed = Persist(ctx, db, o.TitleSlug, plans)
 	}
-	written, failed := persistPlans(ctx, db, o.TitleSlug, plans)
 	rep.Written += written
 	for _, id := range failed {
 		rep.fail(id)

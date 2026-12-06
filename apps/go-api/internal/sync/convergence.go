@@ -675,5 +675,6 @@ func (s postSyncFilmSteps) runReplayArtifacts(ctx context.Context, insertedIDs [
 		PerCycle:        e.replayArtifacts.PerCycle(),
 		Horizon:         e.replayArtifacts.Horizon(),
 		Enqueue:         e.replayArtifacts.Enqueue,
+		Suivi:           e.replayArtifacts.Suivi(e.titleSlug),
 	}, insertedIDs)
 }
