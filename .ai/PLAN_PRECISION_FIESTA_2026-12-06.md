@@ -72,7 +72,7 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   la table `damagetag` du décodeur ; à défaut, l'arme propriétaire de libfilmshell ; à défaut, le dernier tir de l'auteur
   dans les 2 secondes. Effet partagé (Bandit) : `w` départage quand il existe. Chaque source comptée dans la couverture.
 - **D-7 — affichage hors plan.** Le plan livre les données du document de rejeu (champ public du décodeur) et l'outil de
-  mesure ; l'affichage de la précision par arme dans LevelUp fera son propre plan.
+  mesure ; l'affichage de la précision par arme dans LevelUp fera son propre plan. Amendée par D-13 (étape 7).
 - **D-8 — cible (user, 2026-12-06).** « On va viser en fiesta la même fiabilité qu'on a en slayer classique, 80%
   c'est insuffisant à mes yeux. » Cible : part des joueurs Fiesta à 3 points ou moins de l'API au moins égale à celle
   de Slayer classique mesurée sur le même parc (84,5 % le 2026-12-06, mesure corrigée en 0.1), écart médian au plus celui de Slayer classique.
@@ -82,6 +82,9 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   les fichiers du jeu pour en trouver l'origine. « En fonction des résultats on mettra un indicateur pour dire que c'est
   approximatif ou non. » Une règle sans origine trouvée dans le jeu est marquée approximative dans le document (comme les
   bots, D-4) ; l'affichage reste hors périmètre (D-7).
+- **D-13 — branchement dans LevelUp (user, 2026-12-06).** « OK avec ta reco » : les vues de précision par arme existantes
+  (Synthèse, détail de session, Escouade) sont rallumées pour Infinite dans ce plan, à l'étape 7, après la mesure finale
+  6.3 et seulement si elle tient. Amende D-7.
 - **D-10 — règles physiques des touches (user, 2026-12-06).** « oui » : adoptées pour tous les modes (étape 4.1).
 - **D-11 — coefficients ajustés de Fiesta (user, 2026-12-06).** « oui » : adoptés, chacun marqué approximatif (4.2, 5.2).
 - **D-12 — décodeur (user, 2026-12-06).** « go pour le décodeur » : publier les touches sur objets et véhicules avec le
@@ -276,19 +279,38 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
 - [ ] **6.3 (P)** Mesure finale par 0.1 sur le parc régénéré : section 0 remplie colonne « Après ».
 - Gate : `go test ./...` et `-tags=integration` sur les paquets touchés de LevelUp ; `npx vitest run src/features/match-replay src/lib/replay --maxWorkers=2` ; CI de la branche verte.
 
-### Étape 7 — revue et clôture (F)
+### Étape 7 — branchement dans LevelUp (S ; D-13)
 
-- [ ] **7.1 (F)** Revue adversariale du diff cumulé (décodeur + LevelUp), une ronde, skill `adversarial-review` + `levelup-revue`.
-- [ ] **7.2 (H)** Entrée `.ai/thought_log.md`, backlog (entrée « précision » mise à jour), `.ai/REGISTRE_REPORTS.md`
+Commence seulement si la mesure 6.3 tient : la précision par arme d'Infinite rallumée sur des chiffres faux répéterait le
+retrait de septembre (`registry.go`, capability `weapon_accuracy` remisée le 2026-09-01). Sinon `[!]` avec la mesure.
+
+- [ ] **7.1 (S)** Touches par arme et indicateur d'approximation rangés à côté des tirs par arme du film (table de
+  `film.weapon_shots`), par la voie `persist` (ADR 0019 ; table append-only et vue `_latest` selon ADR 0026 ; skill
+  `db-schema`).
+- [ ] **7.2 (S)** Les lectures qui servent la précision par arme (Synthèse, détail de session, Escouade) lisent Infinite
+  derrière un port, sans comparaison de slug ; Halo 5 inchangé (témoins avant/après sur ses réponses).
+- [ ] **7.3 (S)** Maquette de l'indicateur « approximatif » sur les trois vues (page HTML simple qui défile), soumise au
+  user avant le code ; puis le code web (textes fr et en, jetons de couleur).
+- [ ] **7.4 (S)** Capabilities d'Infinite : `match.weapon.accuracy` et `weapon_accuracy` déclarées, commentaires de
+  `capabilities.toml` et `registry.go` réécrits (motif du retrait remplacé par la mesure 6.3).
+- [ ] **7.5 (S)** Matchs déjà synchronisés : touches par arme remplies depuis les rejeux régénérés en 6.2 (rattrapage
+  existant de la passe des tirs par arme, ou rattrapage dédié), sans nouvelle cuisson.
+- Gate : `go test ./...` et `-tags=integration` sur les paquets touchés ; gardes `archlint` ; `npx vitest run` ciblé sur
+  les vues touchées ; vérifications à l'écran groupées pour le user (artefact des vérifications).
+
+### Étape 8 — revue et clôture (F)
+
+- [ ] **8.1 (F)** Revue adversariale du diff cumulé (décodeur + LevelUp), une ronde, skill `adversarial-review` + `levelup-revue`.
+- [ ] **8.2 (H)** Entrée `.ai/thought_log.md`, backlog (entrée « précision » mise à jour), `.ai/REGISTRE_REPORTS.md`
   pour tout `[!]`, plan déplacé sous `.ai/archive/` à la clôture.
 
 ## 5. Ce qui revient au user seul
 
-L'accord sur la table 0.6 ; le go de la régénération (6.2) ; la fusion vers `main`.
+L'accord sur la table 0.6 ; le go de la régénération (6.2) ; la maquette de l'indicateur (7.3) ; la fusion vers `main`.
 
 ## 6. Reprise de session
 
-Lire ce fichier (cases cochées et résultats sous chaque ligne), puis `git log --oneline -10` sur `feat/precision-fiesta`
+Lire ce fichier (cases cochées et résultats sous chaque ligne ; huit étapes depuis D-13), puis `git log --oneline -10` sur `feat/precision-fiesta`
 (décodeur et LevelUp), puis `ListAgents`.
 
 ## 7. Définition de « clos »
