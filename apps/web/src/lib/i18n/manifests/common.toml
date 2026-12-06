@@ -2990,3 +2990,36 @@ en = "Automatic retry"
 [common.tips.term_separator]
 fr = " : "
 en = ": "
+
+# Rôles MVP / LVP : textes communs aux graphes de rôles de toutes les surfaces (RoleLegend).
+[common.roles.mvp]
+fr = "MVP"
+en = "MVP"
+
+[common.roles.lvp]
+fr = "LVP"
+en = "LVP"
+
+[common.roles.none]
+fr = "Aucun des deux"
+en = "Neither"
+
+[common.roles.legend_aria]
+fr = "Légende des rôles"
+en = "Roles legend"
+
+[common.roles.share_mvp]
+fr = "Part MVP"
+en = "MVP share"
+
+[common.roles.share_lvp]
+fr = "Part LVP"
+en = "LVP share"
+
+[common.roles.measured_matches]
+fr = "{n, plural, one {# match avec film} other {# matchs avec film}}"
+en = "{n, plural, one {# match with a film} other {# matches with a film}}"
+
+[common.roles.estimated_note]
+fr = "Dégâts et précision sont estimés avant la fin du match."
+en = "Damage and accuracy are estimated before the end of the match."
