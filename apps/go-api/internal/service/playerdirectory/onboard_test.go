@@ -284,12 +284,15 @@ type fakeSeeder struct {
 	watcher       *fakeWatcher
 	profileExists bool
 	watcherCalled bool
+	// seeds : des jetons en attente ont été écrits (le rappel d'écriture a lancé le cycle).
+	seeds bool
 }
 
-func (f *fakeSeeder) SeedCredentials(_ context.Context, xuid string) {
+func (f *fakeSeeder) SeedCredentials(_ context.Context, xuid string) bool {
 	f.xuids = append(f.xuids, xuid)
 	f.profileExists = len(f.creator.created) > 0
 	f.watcherCalled = f.watcher != nil && f.watcher.calls > 0
+	return f.seeds
 }
 
 // Les jetons d'une connexion antérieure au profil sont rejoués APRÈS la création du
@@ -367,5 +370,76 @@ func TestOnboard_RelaieLaLimiteDHistorique(t *testing.T) {
 	}
 	if creator.lastReq.HistoryLimit != nil {
 		t.Fatalf("limite transmise sans demande : %+v", creator.lastReq.HistoryLimit)
+	}
+}
+
+// fakeCycle : le lanceur du cycle de synchronisation.
+type fakeCycle struct {
+	calls         int
+	profileExists func() bool
+	existedAtCall []bool
+}
+
+func (f *fakeCycle) RelaunchCycle(context.Context) {
+	f.calls++
+	if f.profileExists != nil {
+		f.existedAtCall = append(f.existedAtCall, f.profileExists())
+	}
+}
+
+// Deux jeux choisis au premier lancement : la première création écrit les jetons en attente et son rappel lance
+// le cycle ; la seconde n'a plus rien à écrire, elle relance donc le cycle elle-même, sinon le cycle lancé par la
+// première (qui a pu lister les profils avant la seconde création) ne verrait jamais le second profil.
+func TestOnboard_SecondeCreationRelanceLeCycle(t *testing.T) {
+	creator := newFakeCreator("Spartan")
+	seeder := &fakeSeeder{creator: creator, seeds: true}
+	cycle := &fakeCycle{profileExists: func() bool { return len(creator.created) > 0 }}
+	d := newTestDirectory(t, Deps{Profiles: &fakeProfiles{}, Creator: creator, Credentials: seeder, Cycle: cycle})
+
+	req := onboardRequest()
+	if _, err := d.Onboard(context.Background(), req); err != nil {
+		t.Fatalf("première création : %v", err)
+	}
+	if cycle.calls != 0 {
+		t.Fatalf("première création : %d relance(s) du cycle, attendu 0 (le rappel d'écriture des jetons l'a déjà lancé)", cycle.calls)
+	}
+
+	seeder.seeds = false // les jetons ont été écrits à la première création : rien en attente
+	req.TitleSlug = "titre_b"
+	if _, err := d.Onboard(context.Background(), req); err != nil {
+		t.Fatalf("seconde création : %v", err)
+	}
+	if cycle.calls != 1 {
+		t.Fatalf("seconde création : %d relance(s) du cycle, attendu 1", cycle.calls)
+	}
+	if !cycle.existedAtCall[0] {
+		t.Error("le cycle doit être relancé APRÈS la création du profil (sinon il ne le verrait pas)")
+	}
+}
+
+// Rien à relancer sans profil créé, ni sans identité Xbox (pas de jeton possible), ni sans lanceur câblé (CLI).
+func TestOnboard_PasDeRelanceSansProfilNiXUIDNiLanceur(t *testing.T) {
+	creator := newFakeCreator("Spartan")
+	cycle := &fakeCycle{}
+
+	creator.err = errors.New("boom")
+	d := newTestDirectory(t, Deps{Profiles: &fakeProfiles{}, Creator: creator, Cycle: cycle})
+	if _, err := d.Onboard(context.Background(), onboardRequest()); err == nil {
+		t.Fatal("la création échouée doit remonter")
+	}
+	creator.err = nil
+
+	req := onboardRequest()
+	req.XUID = ""
+	if _, err := d.Onboard(context.Background(), req); err != nil {
+		t.Fatalf("profil sans xuid : %v", err)
+	}
+	if cycle.calls != 0 {
+		t.Fatalf("%d relance(s) du cycle sans profil créé ou sans xuid, attendu 0", cycle.calls)
+	}
+
+	sans := newTestDirectory(t, Deps{Profiles: &fakeProfiles{}, Creator: creator})
+	if _, err := sans.Onboard(context.Background(), onboardRequest()); err != nil {
+		t.Fatalf("sans lanceur : %v", err)
 	}
 }

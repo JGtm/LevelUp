@@ -38,7 +38,7 @@ import type { MatchViewRadarSeries, MatchViewResponse } from '@/lib/api/types'
 import { PageUnavailable } from '@/components/ui/page-unavailable'
 import { DataUpdating } from '@/components/ui/data-updating'
 import { apiErrorCode } from '@/lib/api/client'
-import { useDbBusy } from '@/lib/api/useDbBusy'
+import { useDbBusyView } from '@/lib/api/useDbBusy'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 // Libellés résolus au rendu via MATCH_VIEW_TEXT (GH2-B2 : bilingue). Les ids
@@ -69,7 +69,7 @@ export function MatchViewPage() {
   }
   const matchViewQuery = useMatchView(playerSlug, matchId)
   const { data, isPending, isError, error, refetch } = matchViewQuery
-  const dbBusy = useDbBusy(matchViewQuery)
+  const busyView = useDbBusyView(matchViewQuery)
   // Deux calques décodés du film, best-effort : un titre sans film répond 503 et
   // `data` reste undefined — la page s'affiche entière, sans placeholder mort.
   // Chacun n'est tiré QUE sur l'onglet qui le consomme : les événements d'objectif
@@ -96,9 +96,10 @@ export function MatchViewPage() {
     </div>
   )
 
-  if (dbBusy) {
-    // Base occupée (503 db_busy) : la vue se relance seule toutes les 5 s (matchViewPollInterval) et le
-    // message tient entre deux essais, avant la branche de chargement.
+  if (busyView === 'blocking') {
+    // Base occupée (503 db_busy) sans donnée : la vue se relance seule toutes les 5 s (matchViewPollInterval)
+    // et le message tient entre deux essais, avant la branche de chargement. Avec des données déjà
+    // chargées (`banner`), la page reste et le message passe en bandeau, plus bas.
     return withNavigation(<DataUpdating testId="match-data-updating" />)
   }
 
@@ -115,7 +116,7 @@ export function MatchViewPage() {
     else goMatches()
   }
 
-  if (isError || !data) {
+  if ((isError && busyView !== 'banner') || !data) {
     // ADR 0029 Couche B : match existant mais joueur non-participant (404
     // match_not_participant) ou accès refusé (403 player_forbidden) → page
     // "Indisponible" claire avec navigation, plutôt qu'une page mal renseignée.
@@ -181,17 +182,24 @@ export function MatchViewPage() {
   }
 
   return (
-    <MatchViewContent
-      data={data}
-      playerSlug={playerSlug}
-      matchId={matchId}
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      locale={locale}
-      objectiveEvents={objectiveEvents}
-      matchPositions={matchPositions}
-      friendGamertags={friendGamertags}
-    />
+    <>
+      {busyView === 'banner' && (
+        <div className="px-6 pt-4">
+          <DataUpdating testId="match-data-updating" />
+        </div>
+      )}
+      <MatchViewContent
+        data={data}
+        playerSlug={playerSlug}
+        matchId={matchId}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        locale={locale}
+        objectiveEvents={objectiveEvents}
+        matchPositions={matchPositions}
+        friendGamertags={friendGamertags}
+      />
+    </>
   )
 }
 

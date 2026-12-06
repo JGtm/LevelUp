@@ -23,10 +23,11 @@ const (
 // adoptTracker choisit le compte qui sert de tracker au suivi de présence, dans l'ordre des xuid pour
 // qu'un même magasin donne toujours le même choix.
 //
-// Un XSTS valide passe d'abord. Sinon, un compte rafraîchissable n'est retenu que s'il a consenti à la
-// mise en commun (ADR 0038) : le tracker interroge la présence de tous les joueurs suivis avec ses
-// jetons. Sans ce second cas, un poste dont le XSTS rangé a expiré (le cas ordinaire au démarrage de
-// l'application de bureau, qui n'a pas de watcher_tokens.json) ne démarrait jamais le suivi.
+// Invariant : aucun compte n'est choisi sans consentement enregistré et non retiré à la mise en commun
+// (ADR 0038, amendement du 2026-12-06) : le tracker interroge la présence de tous les joueurs suivis
+// avec le jeton de ce compte. Un XSTS valide passe d'abord, puis un compte rafraîchissable. Sans ce
+// second cas, un poste dont le XSTS rangé a expiré (le cas ordinaire au démarrage de l'application de
+// bureau, qui n'a pas de watcher_tokens.json) ne démarrait jamais le suivi.
 func adoptTracker(all map[string]*auth.UserTokens) (*auth.StoredTokens, trackerAdoption) {
 	xuids := make([]string, 0, len(all))
 	for xuid := range all {
@@ -36,7 +37,7 @@ func adoptTracker(all map[string]*auth.UserTokens) (*auth.StoredTokens, trackerA
 
 	for _, xuid := range xuids {
 		ut := all[xuid]
-		if ut == nil || !ut.IsXSTSValid(0) {
+		if ut == nil || !ut.SharesWithPool() || !ut.IsXSTSValid(0) {
 			continue
 		}
 		return &auth.StoredTokens{
@@ -57,4 +58,19 @@ func adoptTracker(all map[string]*auth.UserTokens) (*auth.StoredTokens, trackerA
 		return &auth.StoredTokens{XSTSGamertag: ut.Gamertag, XSTSXUID: ut.XUID}, trackerRefreshable
 	}
 	return nil, trackerNone
+}
+
+// trackerStillConsents dit si l'état rangé du tracker désigne un compte qui consent encore.
+//
+// Invariants :
+//   - le compte se désigne par le xuid de l'état, jamais par gamertag (deux fichiers de jetons
+//     peuvent partager un gamertag) ; un état sans xuid ne désigne aucun compte ;
+//   - le consentement est lu dans le fichier de jetons du compte au moment de l'appel, jamais dans
+//     une copie gardée par l'état : un retrait entre deux démarrages est vu ;
+//   - sans fichier ou sans décision, la réponse est non (aucune décision vaut refus, ADR 0038).
+func trackerStillConsents(state *auth.StoredTokens, all map[string]*auth.UserTokens) bool {
+	if state == nil || state.XSTSXUID == "" {
+		return false
+	}
+	return all[state.XSTSXUID].SharesWithPool()
 }

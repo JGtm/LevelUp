@@ -15,6 +15,8 @@ import (
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/platform/dbfault"
+	"levelup/go-api/internal/platform/dblease"
 	"levelup/go-api/internal/port"
 )
 
@@ -109,7 +111,13 @@ func (s *ReplayGenerationService) evaluate(ctx context.Context, titleSlug, match
 	}
 	probe, err := s.probe.ProbeReplayMatch(ctx, titleSlug, matchID)
 	if err != nil {
-		slog.ErrorContext(ctx, "replay_generation: lecture de l'état du match impossible",
+		// Une base occupée (bascule du fournisseur, verrou d'écriture) est passagère : la page réessaie,
+		// comme pour le handler qui la journalise en avertissement. Toute autre panne reste une erreur.
+		level := slog.LevelError
+		if isDBBusy(err) {
+			level = slog.LevelWarn
+		}
+		slog.Log(ctx, level, "replay_generation: lecture de l'état du match impossible",
 			"titleSlug", titleSlug, "match_id", matchID, "player", s.player.Slug, "err", err)
 		return domain.ReplayGenerationStatus{}, probe, err
 	}
@@ -121,6 +129,12 @@ func (s *ReplayGenerationService) evaluate(ctx context.Context, titleSlug, match
 		return known, probe, nil
 	}
 	return st, probe, nil
+}
+
+// isDBBusy : la base est momentanément indisponible, verrou d'écriture non obtenu ou bascule du
+// fournisseur partagé pendant une synchronisation (même cause que celle que le handler traite en 503).
+func isDBBusy(err error) bool {
+	return errors.Is(err, dblease.ErrDBLocked) || dbfault.IsSharedSwapContention(err)
 }
 
 // tokenFailureSuperseded dit si l'issue gardée par la file est un échec dont la cause est le jeton du joueur : quand la

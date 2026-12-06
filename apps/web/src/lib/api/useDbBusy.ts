@@ -40,3 +40,20 @@ export function useDbBusy(q: DbBusyProbe): boolean {
   if (next !== held) setHeld(next)
   return next
 }
+
+/** Ce que la page fait d'une base occupée : rien, laisser la place au message, ou garder ses données. */
+export type DbBusyView = 'none' | 'blocking' | 'banner'
+
+/**
+ * Une page SANS donnée cède la place au message (`blocking`). Une page qui a déjà ses données les
+ * garde et affiche le message en bandeau (`banner`) : un rechargement raté ne vide pas l'écran.
+ */
+export function dbBusyView(busy: boolean, hasData: boolean): DbBusyView {
+  if (!busy) return 'none'
+  return hasData ? 'banner' : 'blocking'
+}
+
+/** `useDbBusy` + la décision d'affichage. Les pages testent `blocking` avant leur branche de chargement. */
+export function useDbBusyView(q: DbBusyProbe & { data: unknown }): DbBusyView {
+  return dbBusyView(useDbBusy(q), q.data !== undefined)
+}

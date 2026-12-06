@@ -261,11 +261,8 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 	// via WithSwapWaitBudget → fail-fast (503 Retry-After) au lieu de pendre 30s
 	// quand un sync tient le writer RW. On ne borne QUE l'attente du swap, pas
 	// l'exécution des requêtes (le db retourné garde le ctx du caller).
-	swapWait := p.readyTimeout
-	if b, ok := swapWaitBudget(ctx); ok && b < swapWait {
-		swapWait = b
-	}
-	deadline := time.Now().Add(swapWait)
+	// Le budget d'une requête est partagé par toutes ses lectures (swapDeadline).
+	var deadline time.Time // posé à la première attente réelle
 	// Phase 0 — stall lecteur réel : waitStart posé au 1er passage en attente
 	// (état non-RO) ; le defer ajoute la durée totale d'attente UNE fois à la
 	// sortie (évite le double-comptage entre itérations de la boucle).
@@ -317,6 +314,7 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 		// state ∈ {Draining, RW, Reopening} → attendre.
 		if waitStart.IsZero() {
 			waitStart = time.Now()
+			deadline = swapDeadline(ctx, waitStart, p.readyTimeout)
 			readerDelayedTotal.Add(1)
 			p.lecteurEntreEnAttenteLocked()
 			enAttente = true

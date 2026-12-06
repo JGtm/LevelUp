@@ -1,6 +1,7 @@
 /**
  * Queries TanStack Query — Accueil Home (Slice 5).
  */
+import { withDbBusyRefetch } from '@/lib/api/dbBusy'
 import { useCallback, useMemo, useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
@@ -35,7 +36,7 @@ export function useHomePage(playerSlug: string) {
     // basculer automatiquement vers l'accueil dès que les données arrivent. Ensuite, 60 s
     // tant qu'une tuile affichée a son analyse de film en cours (`analysis_pending`),
     // puis plus aucun poll. Règle dans lib/analysis-pending/analysisPending.logic.ts.
-    refetchInterval: (query) => homeRefetchInterval(query.state.data),
+    refetchInterval: withDbBusyRefetch(homeRefetchInterval),
   })
 }
 
@@ -77,7 +78,7 @@ export function useHomeFavorites(playerSlug: string) {
       api.get<HomeMatchesPage>(homeMatchesUrl(playerSlug, { favorites: true }), undefined, { signal }),
     enabled: !!playerSlug,
     staleTime: (query) => tilesPageStaleTime(query.state.data, HOME_STALE_MS),
-    refetchInterval: (query) => tilesPageRefetchInterval(query.state.data),
+    refetchInterval: withDbBusyRefetch(tilesPageRefetchInterval),
   })
 }
 
@@ -117,8 +118,7 @@ export function useHomeTiles(playerSlug: string, head: HomeTilesHead): HomeTiles
         api.get<HomeMatchesPage>(homeMatchesUrl(playerSlug, { before }), undefined, { signal }),
       staleTime: (query: { state: { data: HomeMatchesPage | undefined } }) =>
         tilesPageStaleTime(query.state.data, HOME_STALE_MS),
-      refetchInterval: (query: { state: { data: HomeMatchesPage | undefined } }) =>
-        tilesPageRefetchInterval(query.state.data),
+      refetchInterval: withDbBusyRefetch<HomeMatchesPage>(tilesPageRefetchInterval),
     })),
   })
   const merged = mergeHomeTiles(head, results.map((r) => r.data))
