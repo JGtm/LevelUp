@@ -1658,6 +1658,9 @@ export type IntensityMatchRow = components['schemas']['IntensityMatchRow']
 export type SoloSessionPerfPoint = components['schemas']['SoloSessionPerfPoint']
 export type LeadSharePeriodPoint = components['schemas']['LeadSharePeriodPoint']
 export type SquadLeadSharePoint = components['schemas']['SquadLeadSharePoint']
+export type RolesOverTime = components['schemas']['RolesOverTime']
+export type RolePeriodPoint = components['schemas']['RolePeriodPoint']
+export type SquadMemberRoleTime = components['schemas']['SquadMemberRoleTime']
 
 /** Bloc avec granularité auto-adaptative + points. */
 export type SoloSessionPerfBlock = components['schemas']['SoloSessionPerfBlock']

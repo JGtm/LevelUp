@@ -104,6 +104,8 @@ export interface BarStackedChartProps {
   componentOpacity?: Record<string, number>
   /** Légende posée en pied de carte (hors canvas), p. ex. `RoleLegend`. */
   legend?: ReactNode
+  /** Écriture d'une valeur sur l'axe des valeurs et dans l'infobulle (défaut : le nombre). */
+  valueFormat?: (value: number) => string
 }
 
 export function BarStackedChart({
@@ -126,6 +128,7 @@ export function BarStackedChart({
   categoryNote,
   componentOpacity,
   legend,
+  valueFormat,
 }: BarStackedChartProps) {
   const buildOption = useCallback(
     (s: ChartSeries<ChartPointStacked>[]) =>
@@ -140,6 +143,7 @@ export function BarStackedChart({
         valueLabels,
         categoryNote,
         componentOpacity,
+        valueFormat,
       }),
     [
       orientation,
@@ -152,6 +156,7 @@ export function BarStackedChart({
       valueLabels,
       categoryNote,
       componentOpacity,
+      valueFormat,
     ],
   )
 
@@ -182,6 +187,7 @@ interface BuildOpts {
   valueLabels?: { segments?: boolean; totals?: readonly number[] }
   categoryNote?: (category: string) => string | undefined
   componentOpacity?: Record<string, number>
+  valueFormat?: (value: number) => string
 }
 
 interface TooltipParam {
@@ -258,11 +264,15 @@ function buildStackedSeries(
 function buildStackedAxes(
   tc: EChartsThemeColors,
   categories: string[],
-  opts: Pick<BuildOpts, 'orientation' | 'categoryNote'>,
+  opts: Pick<BuildOpts, 'orientation' | 'categoryNote' | 'valueFormat'>,
 ) {
-  const { orientation = 'vertical', categoryNote } = opts
+  const { orientation = 'vertical', categoryNote, valueFormat } = opts
   const axis = getAxisBase(tc)
-  const valueAxis = { ...axis, type: 'value' as const }
+  const valueAxis = {
+    ...axis,
+    type: 'value' as const,
+    ...(valueFormat ? { axisLabel: { ...axis.axisLabel, formatter: (v: number) => valueFormat(v) } } : {}),
+  }
   const categoryAxis = {
     ...axis,
     type: 'category' as const,
@@ -297,10 +307,11 @@ function buildStackedAxes(
  * EXTRAIT DE `buildBarStackedOption` LE 2026-09-21 (lot I) : la fonction passait le plafond de
  * taille du depot en accueillant les groupes de colonnes.
  */
-function buildStackedTooltip(tc: EChartsThemeColors, opts: Pick<BuildOpts, 'tooltipHideZero'>) {
-  const { tooltipHideZero = false } = opts
+function buildStackedTooltip(tc: EChartsThemeColors, opts: Pick<BuildOpts, 'tooltipHideZero' | 'valueFormat'>) {
+  const { tooltipHideZero = false, valueFormat } = opts
   const tooltipBase = {
     ...getTooltipBase(tc),
+    ...(valueFormat ? { valueFormatter: (v: unknown) => (typeof v === 'number' ? valueFormat(v) : String(v ?? '')) } : {}),
     trigger: 'axis' as const,
     axisPointer: { type: 'shadow' as const },
   }
@@ -315,7 +326,7 @@ function buildStackedTooltip(tc: EChartsThemeColors, opts: Pick<BuildOpts, 'tool
             .filter((p) => typeof p.value === 'number' && p.value !== 0)
             .map(
               (p) =>
-                `${p.marker ?? ''}${escapeHtml(p.seriesName ?? '')}: <strong>${tipNumberAuto(p.value as number)}</strong>`,
+                `${p.marker ?? ''}${escapeHtml(p.seriesName ?? '')}: <strong>${valueFormat ? escapeHtml(valueFormat(p.value as number)) : tipNumberAuto(p.value as number)}</strong>`,
             )
           if (lines.length === 0) return ''
           return `<div style="margin-bottom:4px;font-weight:600">${escapeHtml(header)}</div>${lines.join('<br/>')}`
@@ -361,9 +372,9 @@ export function buildBarStackedOption(
   const tc = getEChartsThemeColors()
   const echartsSeries = buildStackedSeries(dps, components, tc, opts)
 
-  const { xAxis, yAxis } = buildStackedAxes(tc, categories, { orientation, categoryNote })
+  const { xAxis, yAxis } = buildStackedAxes(tc, categories, { orientation, categoryNote, valueFormat: opts.valueFormat })
 
-  const tooltip = buildStackedTooltip(tc, { tooltipHideZero })
+  const tooltip = buildStackedTooltip(tc, { tooltipHideZero, valueFormat: opts.valueFormat })
 
   const groupTitles = categoryGroups ? groupTitleGraphic(categoryGroups, tc.axisLabel) : undefined
 
