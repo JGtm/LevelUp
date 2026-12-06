@@ -324,6 +324,19 @@ go run ./cmd/levelup backfill-vehicle-takes [--force] [--match ID[,ID...]] [--li
 go run ./cmd/levelup backfill-lead-share --dry-run [--limit N]
 go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit N] [--title S]
 
+# 4 ter bis b. MVP AND LVP OVER TIME -> match_role_timeline (append-only). For every 30 s slice of
+#    the played time, the end-of-match badge rule (`analysis.ComputeMVPLVP`, unchanged) applied to the
+#    totals since kickoff; the last slice reads the final scoreboard and equals the badge. Reads the
+#    stored artifacts AS THEY ARE (no decoding) and the final scoreboard in the shared database, one
+#    artifact at a time, one transaction per match. A match without artifact gets no row; a refused
+#    measure is written as "not measured" with its reason. RESUME KEYS ON THE CALCULATION REVISION
+#    (`calc_rev` = `roletimeline.Rev`): a pass of another revision, or no pass, is (re)projected;
+#    --force rewrites the rest. --dry-run opens the database READ-ONLY (no migration; coexists with a
+#    running server): one line per match, including whether the last slice matches the badge, then a
+#    tally by reason. Without --dry-run: SERVER STOPPED. --db and --replays-dir point at a copy.
+go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
+go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
+
 # 4 ter ter. MATCH KICKOFF (ADR 0050): recomputes, for every match of the shared database, the
 #    kickoff (`real_start_time`), its source (`real_start_source`: `film` when the replay artifact
 #    publishes `t0FilmMs`, otherwise `api`, the estimate from the arrivals of the players present at

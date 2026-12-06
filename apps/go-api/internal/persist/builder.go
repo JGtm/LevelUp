@@ -169,6 +169,13 @@ func (b *BatchBuilder) SetLeadShare(pass *LeadShareBatch) *BatchBuilder {
 	return b
 }
 
+// SetRoleTimeline fixe les rôles dans le temps d une passe pour ce match. Set et non Add : l unité de
+// production est le MATCH ENTIER (une passe = un decode_pass).
+func (b *BatchBuilder) SetRoleTimeline(pass *RoleTimelineBatch) *BatchBuilder {
+	b.batch.Shared.RoleTimeline = pass
+	return b
+}
+
 // AddXUIDAliases ajoute les rows xuid_aliases.
 func (b *BatchBuilder) AddXUIDAliases(rows []XUIDAliasInsert) *BatchBuilder {
 	b.batch.Shared.XUIDAliases = append(b.batch.Shared.XUIDAliases, rows...)

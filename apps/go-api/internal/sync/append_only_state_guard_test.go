@@ -205,6 +205,12 @@ var appendOnlyStateTables = []string{
 	// (persist/lead_share_persister.go, un seul statement) ; aucun DELETE / ON CONFLICT / INSERT OR
 	// REPLACE|IGNORE tolere. Lecture via _latest UNIQUEMENT.
 	"match_lead_share",
+	// match_role_timeline (rôles MVP et LVP dans le temps, 2026-12-06) : créée directement
+	// append-only (id PK seq + decode_pass + written_at + vue match_role_timeline_latest, dernière
+	// PASSE ENTIÈRE par match). Une passe porte toujours une ligne `match` de couverture. Écriture =
+	// INSERT pur (persist/role_timeline_persister.go, un seul statement) ; lecture via _latest
+	// UNIQUEMENT.
+	"match_role_timeline",
 }
 
 // rawPMEReadAllowlist : accès BRUTS intentionnels à player_match_enrichment (hors

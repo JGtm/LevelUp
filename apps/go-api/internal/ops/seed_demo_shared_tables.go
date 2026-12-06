@@ -57,6 +57,9 @@ var filmDerivedTables = []extractTable{
 	{name: "match_vehicle_takes", where: matchIDInClause, identity: [][2]string{{colXUID, ""}}},
 	// Mainmise : temps en tete du score par camp (niveau match, sans joueur).
 	{name: "match_lead_share", where: matchIDInClause},
+	// Rôles MVP et LVP dans le temps : temps par rôle de chaque joueur, titulaires de chaque tranche.
+	{name: "match_role_timeline", where: matchIDInClause, identity: [][2]string{
+		{colXUID, ""}, {"mvp_xuid", ""}, {"lvp_xuid", ""}}},
 	// Objectifs reconstruits du film : drapeaux nets, bombe d'Assaut, faits datés (+ leurs
 	// joueurs) de la chronologie des objectifs. Positions de la carte de chaleur (niveau match,
 	// sans joueur).

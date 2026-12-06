@@ -337,6 +337,20 @@ go run ./cmd/levelup backfill-vehicle-takes [--force] [--match ID[,ID...]] [--li
 go run ./cmd/levelup backfill-lead-share --dry-run [--limit N]
 go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit N] [--title S]
 
+# 4 ter bis b. MVP ET LVP DANS LE TEMPS -> match_role_timeline (append-only). Pour chaque tranche de
+#    30 s du temps joué, la règle du badge de fin de match (`analysis.ComputeMVPLVP`, inchangée)
+#    appliquée aux cumuls depuis le coup d'envoi ; la dernière tranche lit le tableau final et égale le
+#    badge. Elle LIT les artefacts rangés TELS QU'ILS SONT (aucun décodage) et le tableau final dans la
+#    base partagée, un artefact à la fois, une transaction par match. Un match sans artefact n'a aucune
+#    ligne ; une mesure refusée s'écrit « non mesuré » avec sa raison. LA REPRISE SE CLÉ SUR LA
+#    RÉVISION DU CALCUL (`calc_rev` = `roletimeline.Rev`) : une passe d'une autre révision, ou aucune
+#    passe, se (re)projette ; --force réécrit le reste. --dry-run ouvre la base en LECTURE SEULE (aucune
+#    migration ; cohabite avec un serveur en marche) : une ligne par match, dont l'accord de la dernière
+#    tranche avec le badge, puis un bilan par raison. Sans --dry-run : SERVEUR ARRÊTÉ. --db et
+#    --replays-dir désignent une copie.
+go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
+go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
+
 # 4 ter ter. COUP D'ENVOI DU MATCH (ADR 0050) : recalcule, pour chaque match de la base partagée, le
 #    coup d'envoi (`real_start_time`), sa source (`real_start_source` : `film` quand l'artefact de
 #    rejeu publie `t0FilmMs`, sinon `api`, l'estimation par les arrivées des joueurs présents au

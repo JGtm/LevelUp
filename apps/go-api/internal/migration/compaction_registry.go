@@ -108,6 +108,9 @@ var tablesCompactables = []compactable{
 	// match_lead_share (Mainmise) : mêmes passes superseedées sans lecteur, lecture par la vue
 	// `_latest` seule.
 	dernierePasse("match_lead_share", "decode_pass"),
+	// match_role_timeline (rôles dans le temps) : mêmes passes superseedées sans lecteur, lecture par
+	// la vue `_latest` seule.
+	dernierePasse("match_role_timeline", "decode_pass"),
 	derniereLigneParCle("match_bomb_stats", "match_id, xuid"),
 }
 
