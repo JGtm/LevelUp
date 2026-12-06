@@ -57,6 +57,9 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   si la v1.8.0 n'est pas encore taguée à l'étape 1, partir de `feat/v1.8.0` et rebaser au tag. Une seule régénération du
   parc à la publication de la 8.3.0 (règle 19) : la régénération de l'étape 6 remplace celle de la v1.8.0 si elle n'a pas
   encore eu lieu.
+  Amendement du pilote (2026-12-06) : la v1.8.0 n'est pas taguée et une autre session travaille sur `feat/v1.8.0` ;
+  la branche du décodeur se nomme `feat/precision-fiesta` (pas `feat/v1.9.0`, nom que la session de la v1.8.0 pourrait
+  prendre), dans le worktree `halo-infinite-film-decoder-wt-prec`, depuis `feat/v1.8.0` ; rebasée au tag v1.8.0.
 - **D-3 — données des tags d'arme (user, 2026-12-06).** « Oui on reprend la lecture du rejeu 3D mais lui-même se base sur
   mon travail donc t'inquiète. » Reprise de la lecture du canon de l'arme, avec crédit au contributeur, dans la brique de
   lecture des fichiers du jeu ; le décodeur embarque une table de nombres générée (tirs par pression, projectiles par
@@ -79,12 +82,18 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   les fichiers du jeu pour en trouver l'origine. « En fonction des résultats on mettra un indicateur pour dire que c'est
   approximatif ou non. » Une règle sans origine trouvée dans le jeu est marquée approximative dans le document (comme les
   bots, D-4) ; l'affichage reste hors périmètre (D-7).
+- **D-10 — règles physiques des touches (user, 2026-12-06).** « oui » : adoptées pour tous les modes (étape 4.1).
+- **D-11 — coefficients ajustés de Fiesta (user, 2026-12-06).** « oui » : adoptés, chacun marqué approximatif (4.2, 5.2).
+- **D-12 — décodeur (user, 2026-12-06).** « go pour le décodeur » : publier les touches sur objets et véhicules avec le
+  type de cible (2.3) et lire les projectiles secondaires du Crémateur (2.4).
 
 ## 3. Branches, pistes, chemin critique
 
-- Dépendance : la branche `feat/v1.8.0` du décodeur (plan du backlog du 6 décembre) doit être taguée avant l'étape 1. L'étape 0
+- Dépendance : la branche `feat/v1.8.0` du décodeur (plan du backlog du 6 décembre) ; non taguée à l'étape 1, on part de
+  sa tête et on rebase au tag (D-2). L'étape 0
   ne touche à aucune branche de code et peut commencer tout de suite.
-- Décodeur : branche `feat/v1.9.0` depuis le tag v1.8.0, worktrees `halo-infinite-film-decoder-wt-prec-<piste>` à côté du
+- Décodeur : branche d'intégration `feat/precision-fiesta` (worktree `halo-infinite-film-decoder-wt-prec`), une branche
+  par piste dans `halo-infinite-film-decoder-wt-prec-<piste>` à côté du
   dépôt (jamais sous `C:\t`). Brique des fichiers du jeu (si D-3 retenue) : `feat/canon-arme`. LevelUp : `feat/precision-fiesta`
   depuis `release/v8.3.0`, worktree `LevelUp-wt-prec` (créé le 2026-12-06).
 - Chemin critique : 0 → 1 → (piste A : 2, 4 | piste B : 3) → 5 → 6 → 7. Les pistes A et B touchent des fichiers distincts
@@ -156,48 +165,80 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   par tir ; Fusil électrique 3 tirs par pression ; BR75 3 ; Carabine à impulsion 5 ; Ravageur 3 (canon 0) ; Needler identique
   au MA40 (12/s, 1 projectile) : le canon n'explique pas le rapport de 0,56 du Needler. Bulldog et Ravageur annoncent
   1 projectile par tir (plombs probablement dans la sous-munition, déduit). Valeurs revérifiées par le pilote sur le TSV.
-- [ ] **0.6 (P)** Table des règles par arme tirée de 0.2 à 0.5 (comptage des tirs, comptage des touches, complément des
+- [x] **0.6 (P)** Table des règles par arme tirée de 0.2 à 0.5 (comptage des tirs, comptage des touches, complément des
   coups non écrits), soumise au user. Les items des étapes 2 à 4 sont alors réécrits en liste fermée, une ligne par arme.
   Projet : `.ai/V8.3/annexes_precision/06_table_des_regles.md`, soumis le 2026-12-06 (question du Marteau au user) ;
   les lignes de touches ouvertes attendent 0.8.
+  Accord du user le 2026-12-06 (D-9 à D-12) ; étapes 1 à 5 réécrites en listes fermées.
   **Gate : accord écrit du user sur la table** (seul arrêt prévu en cours de plan).
 
-### Étape 1 — données du tag d'arme (S ; si D-3 retenue)
+### Étape 1 — données du tag d'arme (S ; D-3)
 
 - [ ] **1.1 (S)** Lecture du canon de l'arme dans la brique des fichiers du jeu, avec crédit au contributeur ; test sur
   l'installation locale sous le tag `gamefiles`, fichier `*_gamefiles_test.go`.
-- [ ] **1.2 (S)** Table générée embarquée dans le décodeur (`replay/` ou paquet dédié) : tirs par pression, projectiles
-  par tir, cadence, par identifiant d'arme ; test de fraîcheur.
+- [ ] **1.2 (S)** Table générée embarquée dans le décodeur (paquet dédié) : tirs par pression, projectiles par tir,
+  cadence, par identifiant d'arme ; test de fraîcheur.
+- [ ] **1.3 (S)** Si 0.9 trouve dans le tag du Marteau l'origine des 21 tirs par coup : la valeur lue entre dans la table de
+  1.2 et le Marteau n'est plus marqué approximatif (D-9) ; sinon `[~]` 3.5.
 - Gate : `go test ./...` dans les deux dépôts ; `make go-api-test-gamefiles` pour 1.1.
 
-### Étape 2 — piste A : arme de chaque touche par son effet (S)
+### Étape 2 — piste A : la touche, son arme et sa cible (S ; O pour 2.4 si la lecture du film l'exige, motif écrit)
 
 - [ ] **2.1 (S)** Colonne propriétaire reprise dans `damageeffects/data/effects.tsv` (régénérée depuis libfilmshell,
   crédit inchangé) et exposée par `damageeffects`.
 - [ ] **2.2 (S)** `Hit.Weapon` suit D-6 ; compteurs de couverture par source d'arme.
-- Gate : `go test ./...` du décodeur ; `cmd/replay-equiv` sur le corpus, divergences limitées au champ `w` des touches et
-  aux compteurs neufs ; 0.1 : touches Fiesta avec une arme >= 99 %.
+- [ ] **2.3 (S ; D-12)** Les messages de dégât sur une cible qui n'est ni un joueur ni un bot sont publiés, avec le type de
+  la cible (véhicule ; objet, avec sa nature quand le film la donne : mur de protection, arme au sol, décor).
+- [ ] **2.4 (S/O ; D-12)** Projectiles secondaires du Crémateur de Fiesta lus dans le film et rattachés au tir ; la variante
+  de l'arme seulement si elle est nécessaire pour reconnaître le Crémateur de Fiesta. Introuvables dans le film : `[!]`
+  avec la mesure, la règle ajustée de 4.2 reste.
+- Gate : `go test ./...` du décodeur ; `cmd/replay-equiv` sur le corpus, divergences limitées au champ `w` des touches, aux
+  compteurs neufs et aux couches neuves ; 0.1 : touches Fiesta avec une arme >= 99 %.
 
-### Étape 3 — piste B : comptage des tirs par arme (S, O si la table 0.6 demande une règle par pression : motif, trois
-règles qui se croisent)
+### Étape 3 — piste B : comptage des tirs par arme (S ; table 0.6, section A)
 
-- [ ] **3.1 (S)** Bilan par arme dans `shotStats[]` (tirs, touches, par arme) ; tirs après la fin de manche selon D-5.
-- [ ] **3.2 (S/O)** Règles de la table 0.6 pour le comptage des tirs (une ligne par arme, réécrite en 0.6).
-- Gate : `go test ./...` ; 0.1 : pour chaque arme à >= 12 joueurs dominants, k mesuré entre 0,97 et 1,03.
+Règle commune à tous les modes : total = numérotation − sauts attribués au Rayon + baisses du chargeur du Rayon + tirs
+supplémentaires des armes à plusieurs projectiles + tirs du Marteau. En mode classique les termes ajoutés valent presque
+zéro : le total reste la numérotation (84,5 % aujourd'hui).
 
-### Étape 4 — piste A suite : touches répétées et bots (S)
+- [ ] **3.1 (S)** Bilan par arme dans `shotStats[]` (tirs, touches, par arme) ; tirs après la fin de manche exclus (D-5 :
+  fin de manche en Slayer, fin du match en CTF et KOTH, vérifiée sur le parc avant d'être codée).
+- [ ] **3.2 (S)** Armes à chargeur et à jauge : un tir écrit = un tir sous son arme ; un trou de numérotation de la même
+  unité va à l'arme tenue.
+- [ ] **3.3 (S)** Armes à plusieurs projectiles par tir (Calcineur : 6) : tirs écrits × projectiles par tir de la table 1.2.
+- [ ] **3.4 (S)** Rayon de Sentinelle : baisses du chargeur lues dans le canal des munitions ; repli sur les sauts du
+  numéro et les rafales quand le canal est refusé, marqué approximatif.
+- [ ] **3.5 (S ; D-9)** Marteau : coups lus sur la batterie (hausse de 0,10) × 21 tirs, marqué approximatif sauf 1.3.
+- [ ] **3.6 (S)** Épée à énergie : aucun tir.
+- Gate : `go test ./...` ; 0.1 : tirs film / API médians entre 0,97 et 1,03 en Fiesta ; témoin classique inchangé à
+  0,5 point près.
 
-- [ ] **4.1 (S)** Règles de la table 0.6 pour le comptage des touches (effets répétés, éclats), une ligne par effet.
-- [ ] **4.2 (S)** Bots (D-4) : touche sur un bot publiée (victime = piste du bot), touches et tirs d'un bot au bilan,
+### Étape 4 — piste A suite : comptage des touches (S ; table 0.6, section B ; `08_touches_fiesta.md`)
+
+- [ ] **4.1 (S ; D-10)** Règles physiques, tous modes : une touche par message de dégât ; explosions et plombs une par
+  victime et par instant ; impact direct de roquette ou d'Hydra non compté (la zone le compte) ; non comptés : dégâts sur
+  soi, mêlée, épée, grenades, collisions, après la fin, dégât continu du Disrupteur, explosions sur objet ou véhicule ;
+  comptés : victime déjà morte, bot, doublons de coups directs du même instant.
+- [ ] **4.2 (S ; D-11)** Coefficients ajustés de Fiesta, chacun marqué approximatif : Rayon 1,08 ; Fusil électrique 1,25 ;
+  Needler 0,9 ; Disrupteur direct 1,4 et zone 0,7 ; Crémateur de Fiesta 1 par message + 0,8 par tir écrit (retiré si 2.4
+  aboutit) ; flaque du Ravageur 0,4 ; Marteau sur joueur 0,8. Réajustés sur la moitié ajustement après 2.3 et 2.4, la
+  moitié test restant à part.
+- [ ] **4.3 (S ; D-12)** Touches sur objet ou véhicule (couche de 2.3) : règle par type de cible, mesurée sur la moitié
+  ajustement ; une part ajustée reste marquée approximative.
+- [ ] **4.4 (S ; D-4)** Bots : touche sur un bot publiée (victime = piste du bot), touches et tirs d'un bot au bilan,
   marqués approximatifs.
-- Gate : `go test ./...` ; 0.1 : h mesuré entre 0,97 et 1,03 par arme ; touches sur bot du match Houseki du 10 novembre
-  ventilées (7 pour le joueur suivi).
+- Gate : `go test ./...` ; 0.1 sur la moitié test, tirs de l'API au dénominateur : classique >= 88,9 %, Fiesta >= 75 % ;
+  touches sur bot du match Houseki du 10 novembre ventilées (7 pour le joueur suivi).
 
-### Étape 5 — suffisance recalibrée (S)
+### Étape 5 — suffisance et indicateur d'approximation (S)
 
-- [ ] **5.1 (S)** Critères de `sufficient` revus sur les nouveaux comptes (seuils mesurés, publiés dans le document comme
-  aujourd'hui).
-- Gate : 0.1 donne la cible de la section 0 pour la Fiesta et le témoin des modes classiques ; tests du décodeur.
+- [ ] **5.1 (S)** Couverture calculée hors Rayon et hors coutures entre armes ; seuils de `sufficient` recalibrés sur le
+  témoin classique, publiés dans le document comme aujourd'hui.
+- [ ] **5.2 (S ; D-9, D-11)** Indicateur d'approximation dans `shotStats[]`, par joueur et par arme : vrai dès qu'une
+  règle ajustée ou un repli entre dans le compte ; la part approximative est publiée.
+- [ ] **5.3 (S)** L'outil `diag-precision-film` lit les nouveaux champs et sépare les joueurs selon l'indicateur.
+- Gate : 0.1 donne la cible de la section 0 pour la Fiesta (D-8 : sinon `[!]` avec la mesure) et le témoin classique ;
+  tests du décodeur et de l'outil.
 
 ### Étape 6 — publication (P)
 
@@ -219,8 +260,8 @@ L'accord sur la table 0.6 ; le go de la régénération (6.2) ; la fusion vers `
 
 ## 6. Reprise de session
 
-Lire ce fichier (cases cochées et résultats sous chaque ligne), puis `git log --oneline -10` sur `feat/v1.9.0` et
-`feat/precision-fiesta`, puis `ListAgents`.
+Lire ce fichier (cases cochées et résultats sous chaque ligne), puis `git log --oneline -10` sur `feat/precision-fiesta`
+(décodeur et LevelUp), puis `ListAgents`.
 
 ## 7. Définition de « clos »
 
