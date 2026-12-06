@@ -40,8 +40,8 @@ devient le seul moyen de voir l'état de l'application. À ajouter : (1) une lig
 une pastille verte permanente ; même signal sur l'icône de la barre des tâches quand la fenêtre est ouverte (déduit : Tauri 2
 permet de changer l'icône de la zone de notification et de poser une icône superposée sur Windows, à vérifier). Le menu reste
 court (environ cinq entrées), sans réglages ni raccourcis vers des pages. Contrainte : l'état est connu du serveur, pas de la
-coquille ; il lui faut un événement d'état, comme pour les notifications Windows (`native_notice.rs`). Question ouverte, non
-tranchée : une entrée « Suspendre la synchro pendant 1 h ».
+coquille ; il lui faut un événement d'état, comme pour les notifications Windows (`native_notice.rs`). Écarté par le user le
+2026-12-06 : aucune entrée pour suspendre la synchro.
 
 ---
 
