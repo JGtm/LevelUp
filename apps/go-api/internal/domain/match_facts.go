@@ -73,6 +73,9 @@ type MatchFacts struct {
 	// GameVariantName est le nom de variante du match : il donne la FAMILLE d'objectif
 	// (`objectives.ObjectiveTypeOf`), sans laquelle aucune action ne peut être nommée.
 	GameVariantName string `json:"gameVariantName,omitempty"`
+	// PairName est le nom d appariement ENTIER du match (`match_registry.pair_name`, blanchi) : la regle
+	// des departs aleatoires (`RegulationSet.HasRandomStarts`) le lit en entier, pas la variante.
+	PairName string `json:"pairName,omitempty"`
 	// MapID est l'asset UGC de la carte (`match_registry.map_id`) : la SEULE clé qui joint le
 	// match au catalogue versionné d'objectifs de carte, d'où sortent les socles de drapeau
 	// ET les zones du mode (KOTH / Strongholds).
@@ -92,5 +95,5 @@ type MatchFacts struct {
 // Empty dit qu'aucun fait n'a été fourni — l'appelant n'avait pas de base, ou le match n'est pas
 // au registre.
 func (f MatchFacts) Empty() bool {
-	return len(f.Players) == 0 && f.TeamScores == nil && f.GameVariantName == "" && f.MapID == ""
+	return len(f.Players) == 0 && f.TeamScores == nil && f.GameVariantName == "" && f.PairName == "" && f.MapID == ""
 }

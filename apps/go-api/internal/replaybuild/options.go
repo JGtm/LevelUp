@@ -32,10 +32,13 @@ func (b *Builder) buildReplayOptions(ctx context.Context,
 		ScoreboardTeams: teamByXUID(facts),
 		// LA TAILLE D EQUIPE DE LA PLAYLIST (regulation.toml [team_size]) : le film ne l ecrit pas ; la pose
 		// des places en tient le nombre de fiches de chaque equipe (`repli_taille_d_equipe_du_mode`).
-		TeamSize:    b.tailleDEquipe(facts.GameVariantName),
-		Bots:        cat.bots,
-		Successions: cat.successions,
-		Objectives:  stats.objectives,
+		TeamSize: b.tailleDEquipe(facts.GameVariantName),
+		// LE MODE A ARMES ALEATOIRES (Fiesta) : le decodeur ne connait pas le mode, il applique ses coefficients
+		// de touches quand l appelant le dit. Regle canonique de la reglementation, lue dans le pair_name entier.
+		RandomStarts: b.regulation.HasRandomStarts(facts.PairName),
+		Bots:         cat.bots,
+		Successions:  cat.successions,
+		Objectives:   stats.objectives,
 		// LE COMPTE DES ECARTES VOYAGE AVEC LES ACTIONS, ET IL EST LE DENOMINATEUR (constat C1
 		// de la revue VIES-R1). Sans lui, `coverage.objectives.available` compte les seuls
 		// RESCAPES du pont d'identite et `noSlot` reste structurellement a zero — le defaut
