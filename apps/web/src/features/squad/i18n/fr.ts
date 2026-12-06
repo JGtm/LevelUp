@@ -4,6 +4,7 @@ import type { SquadText } from './contract'
 
 export const FR_TEXT = {
   intlLocale: intlLocale('fr'),
+  loading: 'Chargement…',
   title: {
     teammates: 'Coéquipiers',
     allTeammates: 'Tous les coéquipiers',

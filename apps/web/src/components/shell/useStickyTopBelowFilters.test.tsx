@@ -90,14 +90,17 @@ describe('useStickyTopBelowFilters', () => {
     expect(resizeCallbacks).toHaveLength(0)
   })
 
-  it('barSelector : le bandeau est cherché dans le parent, sans ligne d’onglets collante', () => {
-    render(
-      <div>
-        <div data-barre="1" data-testid="bandeau" />
-        <p>autre</p>
-        <Root options={{ barSelector: '[data-barre]', belowTabsRow: false }} />
-      </div>,
-    )
+  it('bar : le bandeau est mesuré par sa ref, sans ligne d’onglets collante', () => {
+    function AvecBandeau() {
+      const barre = useRef<HTMLDivElement>(null)
+      return (
+        <div>
+          <div ref={barre} data-testid="bandeau" />
+          <Root options={{ bar: barre, belowTabsRow: false }} />
+        </div>
+      )
+    }
+    render(<AvecBandeau />)
     setHeight(screen.getByTestId('bandeau'), 48)
     act(() => resizeCallbacks.forEach((cb) => cb()))
     expect(topOf()).toBe('48px')

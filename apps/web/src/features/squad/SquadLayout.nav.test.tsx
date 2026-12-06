@@ -124,7 +124,7 @@ describe('SquadLayout — barre d\'onglets', () => {
     const lecture = vi
       .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
       .mockImplementation(function (this: HTMLElement) {
-        return this.hasAttribute('data-squad-filter-bar') ? 57 : 0
+        return this.dataset.testid === 'squad-filter-bar' ? 57 : 0
       })
     await monter()
     const barre = screen.getByRole('navigation', {
@@ -132,7 +132,7 @@ describe('SquadLayout — barre d\'onglets', () => {
         section: formatMessage(commonManifest, 'common.nav.section_squad', 'fr'),
       }),
     })
-    const filtres = document.querySelector('[data-squad-filter-bar]') as HTMLElement
+    const filtres = screen.getByTestId('squad-filter-bar')
     expect(filtres).toHaveClass('sticky', 'top-0')
     const rangee = barre.closest('.sticky') as HTMLElement
     expect(rangee.style.top).toBe('57px')
