@@ -105,7 +105,11 @@ func (h *SettingsHandler) Mount(r chi.Router, opts ...humacore.MountOption) {
 	huma.Post(api, "/settings/data/backup/run", h.handlePostDataBackupRun, humacore.Op("postDataBackupRun", "Lance une sauvegarde en dossier maintenant (application de bureau)", "settings"),
 		humacore.DefaultStatus(http.StatusAccepted))
 	huma.Get(api, "/settings/film-archive", h.handleGetFilmArchive, humacore.Op("getFilmArchive", "Occupation et emplacement de l'archive des films", "settings"))
-	huma.Get(api, "/settings/replay-3d", h.handleGetReplay3D, humacore.Op("getReplay3D", "3D replay setting: game installation, size cap and folder of the 3D files (desktop app)", "settings"))
+	// Le réglage 3D porte des chemins du serveur : la route n'existe que sous la capacité du bureau (hors bureau : 404,
+	// comme les autres routes de la capacité UseGameInstall).
+	if h.cfg.Capabilities.UseGameInstall {
+		huma.Get(api, "/settings/replay-3d", h.handleGetReplay3D, humacore.Op("getReplay3D", "3D replay setting: game installation, size cap and folder of the 3D files (desktop app)", "settings"))
+	}
 	huma.Get(api, "/settings/backup/status", h.handleGetBackupStatus, humacore.Op("getBackupStatus", "Statut du scheduler de sauvegarde", "settings"))
 	huma.Post(api, "/settings/backup/run", h.handlePostBackupRun, humacore.Op("postBackupRun", "Déclenche un cycle de sauvegarde immédiat", "settings"))
 }

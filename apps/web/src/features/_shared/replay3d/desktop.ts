@@ -99,7 +99,9 @@ export interface Replay3DDesktopState {
   maps: Replay3DMapEntry[]
   /** Place des cartes et des calques de leurs matchs, en octets. */
   maps_bytes: number
-  /** Place des cartes au-dessus du plafond, en octets ; zéro quand le plafond est tenu. */
+  /** Place du dépôt de textures que les calques des cartes partagent, en octets ; elle compte dans le plafond. */
+  textures_bytes: number
+  /** Place des cartes et du dépôt de textures au-dessus du plafond, en octets ; zéro quand le plafond est tenu. */
   over_cap_bytes: number
   /** Place des bibliothèques communes, jamais supprimées, en octets. */
   libraries_bytes: number
@@ -134,6 +136,8 @@ export interface Replay3DPurgeRequest {
 /** La réponse de la purge : le texte à afficher. */
 export interface Replay3DPurgeResult {
   message: string
+  /** Faux quand la libération n'a pas rendu la place d'une construction (le disque est plein pour une autre raison). */
+  satisfied: boolean
 }
 
 /** Période de relecture de l'état pendant que la file travaille, en ms. */

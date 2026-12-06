@@ -345,11 +345,16 @@ export type SettingsResponse = components['schemas']['SettingsResponse']
 
 /**
  * Écriture partielle de la clé `replay_3d` du PATCH /settings (réglage « Rejeu 3D »). Le corps du PATCH n'est
- * pas un schéma du contrat : les noms suivent ceux de `Replay3DStatus`.
+ * pas un schéma du contrat : les noms suivent ceux de `Replay3DStatus`
+ * (features/_shared/replay3d/status.ts, écrit à la main : la route de lecture est réservée au bureau).
  */
-export type Replay3DUpdate = Partial<
-  Pick<components['schemas']['Replay3DStatus'], 'etat' | 'deploy' | 'plafond_cache' | 'dossier' | 'meme_carte_auto'>
->
+export interface Replay3DUpdate {
+  etat?: 'non_demande' | 'refuse' | 'actif'
+  deploy?: string
+  plafond_cache?: number
+  dossier?: string
+  meme_carte_auto?: boolean
+}
 
 export type UpdateSettingsRequest = Partial<
   Omit<SettingsResponse, 'discord_webhook_url_present'> & {

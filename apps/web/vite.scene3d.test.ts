@@ -9,20 +9,23 @@ import path from 'node:path'
 import { build, type Rollup } from 'vite'
 import { describe, expect, it } from 'vitest'
 
-import { SCENE_PACKAGE, TRANSCODER_FILES, scene3dTranscoder } from './vite.scene3d.ts'
+import { SCENE_PACKAGE, TRANSCODER_FILES, scene3dTranscoder, sceneBundled } from './vite.scene3d.ts'
 
 const ENTRY = '\0scene-entry'
+/** Le chargement gardé par le drapeau de build, tel que le fait SceneMount. */
+const GARDE = `if (__SCENE3D_BUNDLED__) { import(${JSON.stringify(SCENE_PACKAGE)}).then((m) => console.log(m)) }`
 
 /** Construit une entrée minimale en mémoire ; `code` est le module d'entrée. */
-async function buildEntry(code: string): Promise<Rollup.OutputBundle['x'][]> {
+async function buildEntry(code: string, options: { bundled?: boolean } = {}): Promise<Rollup.OutputBundle['x'][]> {
   const result = (await build({
     root: import.meta.dirname,
     configFile: false,
     logLevel: 'silent',
     plugins: [
       { name: 'entree-virtuelle', resolveId: (id) => (id === ENTRY ? ENTRY : null), load: (id) => (id === ENTRY ? code : null) },
-      scene3dTranscoder(),
+      scene3dTranscoder({ bundled: options.bundled ?? true }),
     ],
+    define: { __SCENE3D_BUNDLED__: JSON.stringify(options.bundled ?? true) },
     build: { write: false, rollupOptions: { input: ENTRY } },
   })) as Rollup.RollupOutput | Rollup.RollupOutput[]
   return (Array.isArray(result) ? result : [result]).flatMap((r) => r.output)
@@ -47,5 +50,35 @@ describe('scene3dTranscoder', () => {
     expect(morceauxScene.length).toBeGreaterThan(0)
     for (const morceau of morceauxScene) expect(path.posix.dirname(morceau.fileName)).toBe('assets')
     expect(sortie.some((o) => o.fileName === 'assets/assets/basis_transcoder.wasm')).toBe(true)
+  })
+
+  it('profil hébergé : ni morceau de la scène ni transcodeur quand le code gardé par le drapeau ne part pas', async () => {
+    const sortie = await buildEntry(GARDE, { bundled: false })
+    expect(sortie.filter((o) => o.type === 'chunk' && o.moduleIds.some((id) => id.includes(SCENE_PACKAGE)))).toEqual([])
+    expect(sortie.filter((o) => o.fileName.includes('basis_transcoder'))).toEqual([])
+  })
+
+  it('profil bureau : le même code garde le morceau de la scène et le transcodeur', async () => {
+    const sortie = await buildEntry(GARDE, { bundled: true })
+    expect(sortie.some((o) => o.type === 'chunk' && o.moduleIds.some((id) => id.includes(SCENE_PACKAGE)))).toBe(true)
+    expect(sortie.some((o) => o.fileName === 'assets/assets/basis_transcoder.wasm')).toBe(true)
+  })
+
+  it('profil hébergé : un import non gardé de la scène fait échouer le build', async () => {
+    await expect(buildEntry(`import(${JSON.stringify(SCENE_PACKAGE)}).then((m) => console.log(m))`, { bundled: false })).rejects.toThrow(/hébergé/)
+  })
+})
+
+describe('sceneBundled', () => {
+  it('le build vaut hébergé par défaut et ne garde la scène que pour la cible bureau', () => {
+    expect(sceneBundled('build', undefined)).toBe(false)
+    expect(sceneBundled('build', 'hosted')).toBe(false)
+    expect(sceneBundled('build', 'desktop')).toBe(true)
+  })
+  it('le serveur de développement et les tests gardent la scène', () => {
+    expect(sceneBundled('serve', undefined)).toBe(true)
+  })
+  it('une cible inconnue est refusée', () => {
+    expect(() => sceneBundled('build', 'bureau')).toThrow(/LEVELUP_WEB_TARGET/)
   })
 })

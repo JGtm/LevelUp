@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef } from 'react'
 
-import { useReplay3DPurge } from '@/features/_shared/replay3d/desktop'
+import { useReplay3DPurge, type Replay3DPurgeResult } from '@/features/_shared/replay3d/desktop'
 
 import {
   useReplay3dCommand,
@@ -27,8 +27,12 @@ export interface Replay3dCommands {
   prepare: (quality: Replay3DQuality) => void
   /** Retire de la file, ou arrête, la génération d'une qualité. */
   cancel: (quality: Replay3DQuality) => void
-  /** « Libérer l'espace » : retire les plus anciennes cartes, puis redemande la génération standard. */
-  freeSpace: () => void
+  /**
+   * « Libérer l'espace » : retire les plus anciennes cartes, puis redemande la génération standard quand la place est
+   * retrouvée ; sinon rien n'est redemandé et `onResult` reçoit le texte qui dit ce qu'il manque. Le geste se
+   * confirme avant (`Replay3dStage`), il ne s'appelle jamais sans la question.
+   */
+  freeSpace: (onResult?: (result: Replay3DPurgeResult) => void) => void
 }
 
 export interface Replay3dPreparation {
@@ -76,7 +80,17 @@ export function useReplay3dPreparation(playerSlug: string, matchId: string, want
     prepare: useCallback((quality) => prepareMutate(quality), [prepareMutate]),
     cancel: useCallback((quality) => cancelMutate(quality), [cancelMutate]),
     freeSpace: useCallback(
-      () => purgeMutate({}, { onSettled: () => prepareMutate('standard') }),
+      (onResult) =>
+        purgeMutate(
+          {},
+          {
+            onSuccess: (result) => onResult?.(result),
+            onSettled: (result) => {
+              if (result?.satisfied === false) return
+              prepareMutate('standard')
+            },
+          },
+        ),
       [purgeMutate, prepareMutate],
     ),
   }

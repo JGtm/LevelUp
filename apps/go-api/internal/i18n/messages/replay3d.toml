@@ -83,6 +83,14 @@ en = "{size} freed."
 fr = "Plus aucune carte à supprimer."
 en = "No map left to delete."
 
+[replay3d.purge.short]
+fr = "{size} libérés, mais la place reste insuffisante : il manque encore {missing} sur le disque. Le disque est plein pour une autre raison que les fichiers 3D : libérez de la place ailleurs."
+en = "{size} freed, but there is still not enough space: {missing} more is needed on the disk. The disk is full for a reason other than the 3D files: free up space elsewhere."
+
+[replay3d.purge.nothing_short]
+fr = "Plus aucune carte à supprimer, et la place reste insuffisante : il manque {missing} sur le disque. Libérez de la place ailleurs."
+en = "No map left to delete, and there is still not enough space: {missing} is needed on the disk. Free up space elsewhere."
+
 [replay3d.format_fallback]
 fr = "Le dossier des fichiers 3D choisi ({chosen}) contient des fichiers d'une version plus récente de LevelUp. Cette version travaille dans son dossier par défaut ({dir}) pour ne pas les reconstruire."
 en = "The 3D files folder you chose ({chosen}) holds files from a newer version of LevelUp. This version works in its default folder ({dir}) so it does not rebuild them."

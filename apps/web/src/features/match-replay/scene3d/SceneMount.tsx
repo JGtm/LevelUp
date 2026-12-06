@@ -30,6 +30,8 @@ let sceneModule: Promise<SceneModule> | null = null
 let loadedScene: SceneModule | null = null
 
 function loadScene(): Promise<SceneModule> {
+  // Build hébergé : le paquet n'est pas dans le build (vite.scene3d.ts) ; ce chargement ne peut pas aboutir.
+  if (!__SCENE3D_BUNDLED__) return Promise.reject(new Error('scene3d: scène absente de ce build'))
   sceneModule ??= Promise.all([
     import('@jgtm/infinite-theater-3d-scene'),
     import('@jgtm/infinite-theater-3d-scene/scene3d.css'),

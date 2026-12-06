@@ -25,11 +25,12 @@ const (
 	suffixePartiel = ".deplacement-part"
 )
 
-// Points d'injection des tests (renommage refusé comme entre deux volumes, échec d'écriture au milieu de la copie).
-// Jamais réassignés en production.
+// Points d'injection des tests (renommage refusé comme entre deux volumes, échec d'écriture au milieu de la copie,
+// fichier d'origine qui ne se laisse pas retirer). Jamais réassignés en production.
 var (
-	renommer = os.Rename
-	copier   = copierFichier
+	renommer  = os.Rename
+	copier    = copierFichier
+	supprimer = os.Remove
 )
 
 // ErrLien : l'arbre contient un lien ou un fichier qui n'est ni un fichier ni un dossier. Un déplacement ne suit
@@ -285,7 +286,7 @@ func compterFichiers(cible string) (int, error) {
 func retirerOrigine(ctx context.Context, origine string, inv inventaire) error {
 	var errs []error
 	for _, f := range inv.fichiers {
-		if err := os.Remove(filepath.Join(origine, f.rel)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := supprimer(filepath.Join(origine, f.rel)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			errs = append(errs, err)
 		}
 	}

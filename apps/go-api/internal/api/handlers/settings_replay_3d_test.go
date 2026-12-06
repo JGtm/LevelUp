@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -222,5 +223,31 @@ func TestReplay3D_RefuseUnDossierQuiEnglobeLesDonnees(t *testing.T) {
 	defaut := pr.Roots().DefaultReplay3DRoot()
 	if w := f.patch(t, map[string]any{"replay_3d": map[string]any{"dossier": defaut}}); w.Code != http.StatusOK {
 		t.Errorf("le dossier par défaut doit rester permis : %d %s", w.Code, w.Body.String())
+	}
+}
+
+// Hors bureau, la route des réglages 3D n'existe pas (comme les autres routes de la capacité UseGameInstall) et
+// aucune réponse de réglages ne porte un chemin du serveur : ni le dossier enregistré, ni le dossier de jeu, ni la
+// racine du dépôt.
+func TestReplay3D_RouteAbsenteHorsBureauSansChemin(t *testing.T) {
+	f, root := newReplay3DFixture(t, config.DeploymentCapabilities{EditSettings: true})
+	secrets := []string{"D:/secret/dossier3d", "D:/secret/jeu", root, "replay3d"}
+	if _, err := f.store.Update(func(s *settings_platform.AppSettings) error {
+		s.Replay3D.Dir = secrets[0]
+		s.Replay3D.Deploy = secrets[1]
+		return nil
+	}); err != nil {
+		t.Fatalf("préparation du réglage : %v", err)
+	}
+	for _, path := range []string{"/settings/replay-3d", "/settings"} {
+		w := f.get(t, path)
+		if path == "/settings/replay-3d" && w.Code != http.StatusNotFound {
+			t.Errorf("GET %s hors bureau = %d, attendu 404 (route absente) : %s", path, w.Code, w.Body.String())
+		}
+		for _, s := range secrets {
+			if strings.Contains(w.Body.String(), s) {
+				t.Errorf("GET %s hors bureau sert %q : %s", path, s, w.Body.String())
+			}
+		}
 	}
 }

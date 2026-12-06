@@ -62,6 +62,7 @@ finally { Pop-Location }
 if ($BuildWeb) {
     Push-Location (Join-Path $repo 'apps/web')
     try {
+        $env:LEVELUP_WEB_TARGET = 'desktop'  # la scene 3D n'est embarquee que dans le build du bureau
         & npm run build
         if ($LASTEXITCODE -ne 0) { throw "npm run build a echoue (code $LASTEXITCODE)" }
     }
