@@ -16,7 +16,7 @@
  *
  * Le ChartCard parent gère les états loading/error/empty.
  */
-import { useCallback } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import type { EChartsCoreOption } from 'echarts/core'
 
 import { resolveToken, type SemanticToken } from '@/lib/accessibility'
@@ -40,7 +40,8 @@ import type { components } from '@/lib/api/generated'
 export type ChartPointStacked = components['schemas']['ChartPointStacked']
 
 export interface BarStackedChartProps {
-  title?: string
+  /** Titre de la carte ; un nœud permet d'y joindre un bouton d'information. */
+  title?: ReactNode
   series: ChartSeries<ChartPointStacked>[]
   loading?: boolean
   error?: Error | null
@@ -101,6 +102,8 @@ export interface BarStackedChartProps {
    * introduire une couleur qui ne serait pas celle du camp. Défaut : opaque.
    */
   componentOpacity?: Record<string, number>
+  /** Légende posée en pied de carte (hors canvas), p. ex. `RoleLegend`. */
+  legend?: ReactNode
 }
 
 export function BarStackedChart({
@@ -122,6 +125,7 @@ export function BarStackedChart({
   valueLabels,
   categoryNote,
   componentOpacity,
+  legend,
 }: BarStackedChartProps) {
   const buildOption = useCallback(
     (s: ChartSeries<ChartPointStacked>[]) =>
@@ -162,6 +166,7 @@ export function BarStackedChart({
       frameless={frameless}
       fluid={fluid}
       buildOption={buildOption}
+      legend={legend}
     />
   )
 }
