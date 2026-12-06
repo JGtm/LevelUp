@@ -21,6 +21,8 @@ import (
 type Moment struct {
 	// XUID : le joueur qui réalise le moment ; sa vue est celle du clip.
 	XUID string
+	// Kind : la nature du moment, pour la marge d'avant de son clip.
+	Kind string
 	// StartReplayMs et EndReplayMs : les bornes du moment sur l'axe du rejeu ; ActsMs : les instants de ses actes.
 	StartReplayMs, EndReplayMs int64
 	ActsMs                     []int64

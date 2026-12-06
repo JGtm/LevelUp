@@ -99,7 +99,7 @@ func (r *ServiceRegistry) clipMoment(ctx context.Context, titleSlug, playerSlug,
 		return clips.Moment{}, domain.ErrClipMomentNotFound
 	}
 	return clips.Moment{
-		XUID: span.XUID, StartReplayMs: span.StartMs, EndReplayMs: span.EndMs, ActsMs: span.ActsMs, StartMatchMs: span.StartMatchMs,
+		XUID: span.XUID, Kind: span.Kind, StartReplayMs: span.StartMs, EndReplayMs: span.EndMs, ActsMs: span.ActsMs, StartMatchMs: span.StartMatchMs,
 	}, nil
 }
 

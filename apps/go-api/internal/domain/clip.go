@@ -92,6 +92,9 @@ type ClipJob struct {
 	// MomentID : l'identité du moment (temps forts du match) ; XUID : le joueur dont le clip montre la vue.
 	MomentID string `json:"moment_id"`
 	XUID     string `json:"xuid"`
+	// Kind : la nature du moment (clutch, objective, ...), rendue à la page pour la marge d'avant du clip ; vide sur un
+	// clip demandé avant qu'elle soit rangée (aucune marge).
+	Kind string `json:"kind,omitempty"`
 	// StartReplayMs et EndReplayMs : les bornes du MOMENT sur l'axe du rejeu (images du document x pas), telles que le
 	// détecteur les donne ; ActsMs : les instants de ses actes sur le même axe.
 	StartReplayMs int64   `json:"start_replay_ms"`
@@ -216,6 +219,8 @@ type ClipTask struct {
 	PlayerSlug string `json:"player_slug" doc:"Joueur suivi dont la page de rejeu du match se rend."`
 	// XUID : le joueur dont la vue est rendue (clipPov de la page).
 	XUID string `json:"xuid" doc:"Joueur dont la vue est rendue (clipPov)."`
+	// Kind : la nature du moment (clipKind) ; la page en tire la marge d'avant d'un clutch ou d'un objectif.
+	Kind string `json:"kind,omitempty" doc:"Nature du moment (clipKind), pour la marge d'avant du clutch et de l'objectif."`
 	// StartReplayMs, EndReplayMs et ActsMs : le moment sur l'axe du film (clipStart, clipEnd, clipActs) ; la page applique
 	// ses règles de durée (clipRules = moment).
 	StartReplayMs int64   `json:"start_replay_ms" doc:"Début du moment sur l'axe du film, en millisecondes (clipStart)."`
