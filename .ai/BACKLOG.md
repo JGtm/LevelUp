@@ -835,3 +835,70 @@ section : à la reprise, relire les décisions datées du 2026-11-22 de `config/
 - [2026-12-02] Scripts du bureau `apps/desktop/scripts/smoke-3d.mjs` (926 lignes) et `measure-clip.mjs` (658 lignes) au-delà de 500 lignes (règle 5), sans lint qui les couvre : découper par rôle (pur / CDP / rapport).
 - [2026-12-02] Arrêt non propre (`clean=false`, phase « scheduler » hors budget) quand l'application se ferme pendant une synchronisation qui vient de démarrer (vu à l'essai du n°9, déjà présent le 2026-11-03) : la synchronisation H5 ne rend pas la main assez vite à l'annulation.
 - [2026-12-02] `disk_watch` signale « espace disque faible » sur un pourcentage d'occupation (83 % et 86 %) alors qu'il reste 150 Go et 125 Go libres sur des disques de 1 To (journal `monitoring.log`) : alerte trompeuse ; le seuil devrait tenir compte de l'espace libre en Go.
+
+## Audit du code livré depuis la 8.2.0 (2026-12-06) — constats retenus
+
+Noté le 2026-12-06. Source : registre `.ai/AUDIT_DEPUIS_8_2_0_2026-12-06.md` (campagne de revue générale en lecture
+seule : rien n'a été corrigé). Chaque entrée renvoie au constat du registre, qui porte les lignes, la règle enfreinte
+et la commande de reproduction. Les deux premières entrées sont à corriger avant `main` (accord du user du
+2026-12-06) ; les autres se traitent avec les lots qui touchent les mêmes fichiers.
+
+- **AVANT `main` — Déplacement du dossier 3D : l'origine n'est pas contrôlée** (P1, constat R3D-1).
+  `replay3dmove/deplacement.go:72` ne contrôle que la cible, alors que le contrat écrit à la ligne 41 couvre
+  l'origine et la cible. Le réglage du dossier 3D (`api/handlers/settings_replay_3d.go`, `validateReplay3D`)
+  n'exige qu'un chemin absolu : un dossier 3D qui contient les données de LevelUp se laisse enregistrer, et un
+  déplacement emporte alors les bases avec lui. Aucune perte possible (copie vérifiée avant retrait). Pour
+  reprendre : appliquer à l'origine le contrôle d'emboîtement, refuser à l'enregistrement un dossier 3D qui
+  contient la racine de données ou le dossier d'état, et ajouter le test d'une origine qui contient autre chose
+  que des fichiers 3D.
+- **AVANT `main` — Temps forts notés sur un score déclaré non fiable** (P2, constat DON-1).
+  `analysis/highlights/signals.go:125`, `:182` et `:206` lisent le calque de score sans la garde
+  `ScoreUntrusted`, présente seulement dans `instant.go`. Sur un film dont l'origine n'est pas résolue (5 films
+  sur 106 selon une mesure ancienne), « Clutch », « Fin serrée », « Fin de temps » et « Écart très serré » peuvent
+  porter un libellé faux et passer premier du match. Effet déduit, non observé. Pour reprendre : rejouer le
+  détecteur sur un film sans origine, puis appliquer la garde aux signaux de score et monter la révision du
+  détecteur.
+- **Escouade : un coéquipier fantôme compte comme match joué** (P2, constat DON-2). Décision du user du
+  2026-12-06 : un coéquipier connecté puis parti sans aucune statistique ne compte pas comme match joué. La
+  lecture des participants de l'équipe du joueur (`platform/duckdb/queries_squad.go:309-323`) n'écarte pas les
+  fantômes, alors que la feuille de match le fait (`queries_match.go:108`). Recommandation de l'audit : le
+  traiter avec les deux entrées « avant `main` » (une condition à ajouter et un test). Pour reprendre : compter
+  sur une base réelle les matchs à fantôme de l'Escouade (même match témoin que l'entrée « La part attendue d'un
+  joueur compte les participants fantômes », à traiter dans le même lot), ajouter
+  `AND NOT sqlfrag.SQLParticipantFantome("p")` à la lecture, vérifier les autres lecteurs de cette lecture (badges
+  d'impact, coéquipiers de la session sur l'accueil) et le cas où le joueur actif est lui-même le fantôme.
+- **Rejeu : le navigateur tranche « mort », « parti » ou « fin de manche »** (P2, constat WRM-1).
+  `features/match-replay/model/departureLogic.ts:10-41` et `lifeEndProof.ts:34-42` décident à partir de signaux
+  bruts, avec une fenêtre de temps et une marge de 3 s en fin de partie. Aucun affichage faux démontré.
+  Recommandation de l'audit, non tranchée par le user : ne rien changer en 8.3.0 et faire publier la cause par le
+  décodeur à sa prochaine version. À corriger sans attendre : le commentaire de `lifeEndProof.ts:7-8` dit
+  qu'aucune fenêtre de temps n'est utilisée, alors que le code en applique une.
+- **La règle « film pas encore publié » vit dans le câblage** (P2, constat COU-1).
+  `api/wire/registry_replay_generation_film.go:53`, `:173` et `:195` décident entre « réessayable » et le marqueur
+  définitif « film absent » (fenêtre de 5 minutes). Pour reprendre : déplacer la fenêtre et la décision dans
+  `replayregen`, qui traite déjà ces erreurs.
+- **Rejeu web : bornes et recherches d'index recopiées, sans garde-rail** (P2, constat WRM-3). Trois copies de
+  `clamp` et quatre recherches du « premier index après un instant » (liste au registre). Pour reprendre : deux
+  helpers partagés sous `lib/`, migration des copies, un garde par motif.
+- **Huit barres de progression écrites à la main, dont quatre neuves** (P2, constat WEB-1). Deux copies presque
+  identiques n'ont déjà plus la même teinte. Pour reprendre : un composant unique sous `components/ui/` et un
+  garde sur `role="progressbar"`.
+- **Onglet Tâches : deux libellés traduits que rien n'affiche** (P2, constat WEB-2).
+  `lib/i18n/manifests/admin.toml`, clés `admin.tasks.r3d.col_step` et `admin.tasks.r3d.not_retryable`. À trancher
+  par le user : retirer les deux clés, ou afficher la colonne « Étape » et le motif « non reprenable » qu'elles
+  annonçaient.
+- **Clips : une erreur de résolution du joueur est avalée** (P2, constat R3D-3). `api/wire/clips.go`, fonction
+  `clipsTempDir` : un dossier temporaire est créé sous l'identifiant brut, puis l'ingestion échoue plus loin sans
+  cause au journal. Pour reprendre : journaliser et refuser tout de suite, sans créer le dossier.
+- **Des fichiers et fonctions déjà hors seuil continuent de grossir** (P2, constat DET-1).
+  `api/server_apiv1.go` (1 732 à 1 823 lignes), `port/services.go` (550 à 611), `ExplorerMatchesTable.tsx`
+  (1 165 à 1 213), `handlePatchSettings` (136 à 141 lignes), `runCycle` (103 lignes). Pour reprendre : exécuter
+  l'extraction annoncée d'`ExplorerMatchesTable` avant d'y ajouter une colonne ; sortir les étapes ajoutées des
+  deux fonctions.
+- **ADR 0038 : écrire que le compte de suivi de présence exige l'accord de mise en commun** (constat ACC-1,
+  écarté comme défaut, retenu comme question de doctrine ; accord du user du 2026-12-06 pour le noter). L'ADR
+  exclut aujourd'hui le suivi de présence de son champ, alors que ce compte sert tous les joueurs suivis et que
+  le code exige déjà l'accord à l'adoption. À faire avec le correctif de l'entrée « Consentement du compte
+  tracker du suivi de présence » : une phrase d'amendement dans l'ADR.
+- **Geste avant `main`, absent de `.ai/gestes_prod_8_3_0.md`** : remplacer la pseudo-version de la scène 3D par
+  une étiquette numérotée du fork (ADR 0051 D-1). Le geste est écrit dans le plan du rejeu 3D seulement.
