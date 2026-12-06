@@ -7,6 +7,7 @@
  * relit toutes les 5 s pendant un cycle, toutes les 30 s pendant un rattrapage, jamais au repos, et une
  * fois à la fin de chaque cycle. La clé de l'historique porte la langue : le serveur résout les libellés.
  */
+import { withDbBusyRefetch } from '@/lib/api/dbBusy'
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
@@ -26,7 +27,7 @@ export function useSyncCycle(enabled: boolean) {
     queryKey: queryKeys.syncCycle,
     queryFn: () => api.get<SyncCycleState>('/sync/cycle'),
     staleTime: 0,
-    refetchInterval: (query) => syncCycleRefetchMs(query.state.data),
+    refetchInterval: withDbBusyRefetch(syncCycleRefetchMs),
     enabled,
   })
 }
@@ -60,7 +61,7 @@ export function useHistorySyncStatus(playerSlug: string, locale: Locale, enabled
     queryKey: queryKeys.historySyncStatus(playerSlug, locale),
     queryFn: () => api.get<HistorySyncStatus>(`/players/${playerSlug}/sync/history`),
     staleTime: 0,
-    refetchInterval: (query) => historyRefetchMs(query.state.data, cycleRunning),
+    refetchInterval: withDbBusyRefetch((data) => historyRefetchMs(data, cycleRunning)),
     enabled: enabled && !!playerSlug,
   })
 }

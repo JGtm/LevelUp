@@ -5,6 +5,7 @@
  * L'état se relit toutes les 5 s tant qu'une sauvegarde tourne (`running`), toutes les 30 s sinon,
  * tant que la carte est affichée. Une section absente de la réponse = capacité absente du serveur.
  */
+import { withDbBusyRefetch } from '@/lib/api/dbBusy'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
@@ -22,7 +23,7 @@ export function useDataStatus(enabled: boolean) {
     queryKey: queryKeys.dataStatus,
     queryFn: () => api.get<DataStatus>('/settings/data'),
     staleTime: DATA_STATUS_FAST_MS,
-    refetchInterval: (query) => dataStatusRefetchMs(query.state.data),
+    refetchInterval: withDbBusyRefetch(dataStatusRefetchMs),
     enabled,
   })
 }
