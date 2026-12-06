@@ -44,7 +44,7 @@ func (r *MediaRepo) RejectClipMoment(ctx context.Context, v domain.MomentVote) e
 	if r.pdb.SocialPersister == nil {
 		return errors.New("RejectClipMoment: aucun persister social")
 	}
-	return r.pdb.SocialPersister.AppendMomentVote(ctx, v.VoterSlug, v.MatchID, v.MomentID, v.XUID, v.Vote, v.Source)
+	return r.pdb.SocialPersister.AppendMomentVote(ctx, domain.MomentVoter(v.VoterSlug), v.MatchID, v.MomentID, v.XUID, v.Vote)
 }
 
 // MomentVoteRepo lit les moments écartés d'un joueur dans la base sociale d'un titre.
@@ -61,11 +61,13 @@ func NewMomentVoteRepo(pdb *PlayerDB) *MomentVoteRepo {
 	return repo
 }
 
-// RejectedMoments rend les moments écartés par `voterSlug`, par la vue `_latest` seule (règle append-only). Une base
+// RejectedMoments rend les moments écartés par `voterSlug` (normalisé comme à l'écriture), par la vue `_latest` seule
+// (règle append-only). Un moment dont un clip VIVANT du même joueur existe n'est pas écarté : refaire un clip le rend à la
+// liste, sans écrire de vote contraire. Une base
 // absente n'est pas une erreur. La lecture passe par `OpenReadForQuery` : la base est tenue RW par le processus.
 func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) (map[string]struct{}, error) {
 	out := map[string]struct{}{}
-	if r == nil || r.sharedSocialDBPath == "" || voterSlug == "" {
+	if r == nil || r.sharedSocialDBPath == "" || domain.MomentVoter(voterSlug) == "" {
 		return out, nil
 	}
 	if _, err := os.Stat(r.sharedSocialDBPath); errors.Is(err, os.ErrNotExist) {
@@ -79,8 +81,16 @@ func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) 
 	ctx, cancel := context.WithTimeout(ctx, momentVoteReadTimeout)
 	defer cancel()
 	rows, err := db.QueryContext(ctx, `
-		SELECT match_id, moment_id, xuid FROM highlight_moment_votes_latest
-		WHERE lower(voter_slug) = lower(?) AND vote = ?`, voterSlug, domain.MomentVoteNul)
+		SELECT v.match_id, v.moment_id, v.xuid FROM highlight_moment_votes_latest v
+		WHERE v.voter_slug = ? AND v.vote = ?
+		  AND NOT EXISTS (
+			SELECT 1 FROM media_files mf
+			JOIN media_match_associations_latest mma ON mma.media_file_id = mf.id
+			WHERE mf.origin = ? AND mf.clip_moment_id = v.moment_id AND mf.clip_xuid = v.xuid
+			  AND lower(trim(mf.player_slug)) = v.voter_slug
+			  AND lower(split_part(mma.match_id, '-', 1)) = lower(split_part(v.match_id, '-', 1))
+			  AND `+MediaVisiblePredicate("mf")+`)`,
+		domain.MomentVoter(voterSlug), domain.MomentVoteNul, domain.MediaOriginReplay3DClip)
 	if err != nil {
 		return nil, fmt.Errorf("moments écartés: %w", err)
 	}

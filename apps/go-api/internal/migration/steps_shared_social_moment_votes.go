@@ -39,11 +39,10 @@ func applyHighlightMomentVotes(db *sql.DB) error {
 			moment_id   VARCHAR NOT NULL,
 			xuid        VARCHAR NOT NULL,
 			vote        VARCHAR NOT NULL,
-			source      VARCHAR NOT NULL,
 			written_at  TIMESTAMP NOT NULL DEFAULT CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP)
 		)`,
 		`CREATE OR REPLACE VIEW highlight_moment_votes_latest AS
-			SELECT id, voter_slug, match_id, moment_id, xuid, vote, source, written_at
+			SELECT id, voter_slug, match_id, moment_id, xuid, vote, written_at
 			FROM highlight_moment_votes_history
 			QUALIFY ROW_NUMBER() OVER (
 				PARTITION BY voter_slug, split_part(match_id, '-', 1), moment_id, xuid

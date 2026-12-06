@@ -135,8 +135,8 @@ func (s *MediaService) rejectClipMoment(ctx context.Context, repo any, target do
 		return
 	}
 	err := rejecter.RejectClipMoment(ctx, domain.MomentVote{
-		VoterSlug: target.OwnerSlug, MatchID: target.ClipMatchID, MomentID: target.ClipMomentID,
-		XUID: target.ClipXUID, Vote: domain.MomentVoteNul, Source: domain.MomentVoteSourceClipDeleted,
+		VoterSlug: domain.MomentVoter(target.OwnerSlug), MatchID: target.ClipMatchID, MomentID: target.ClipMomentID,
+		XUID: target.ClipXUID, Vote: domain.MomentVoteNul,
 	})
 	if err != nil {
 		slog.ErrorContext(ctx, "media_delete: rejet du moment non rangé, il reste listé",

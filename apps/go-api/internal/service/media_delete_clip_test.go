@@ -29,8 +29,8 @@ func TestRejectClipMoment_UnClipSupprimeEcarteSonMoment(t *testing.T) {
 		t.Fatalf("votes = %v, attendu un", rej.votes)
 	}
 	want := domain.MomentVote{
-		VoterSlug: "JGtm", MatchID: target.ClipMatchID, MomentID: target.ClipMomentID, XUID: target.ClipXUID,
-		Vote: domain.MomentVoteNul, Source: domain.MomentVoteSourceClipDeleted,
+		VoterSlug: "jgtm", MatchID: target.ClipMatchID, MomentID: target.ClipMomentID, XUID: target.ClipXUID,
+		Vote: domain.MomentVoteNul,
 	}
 	if rej.votes[0] != want {
 		t.Errorf("vote = %+v, attendu %+v", rej.votes[0], want)

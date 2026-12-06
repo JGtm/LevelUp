@@ -16,7 +16,8 @@ type ClipMomentRejecter interface {
 	RejectClipMoment(ctx context.Context, vote domain.MomentVote) error
 }
 
-// MomentRejections lit les moments qu'un joueur a écartés.
+// MomentRejections lit les moments qu'un joueur a écartés : un vote « nul » courant que ne contredit aucun clip vivant du
+// même moment (un clip refait rend le moment à la liste).
 //
 // Implémentée par platform/duckdb.MomentVoteRepo.
 type MomentRejections interface {

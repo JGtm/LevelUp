@@ -116,10 +116,9 @@ type PlayerRecordAppend struct {
 // MomentVoteAppend : un vote sur un moment des temps forts (D-12), INSERT pur dans highlight_moment_votes_history. La date
 // d'écriture est celle de la base (UTC).
 type MomentVoteAppend struct {
-	VoterSlug  string // joueur qui vote
-	MatchID    string
-	MomentID   string
-	XUID       string // joueur dont le moment montre la vue
-	Vote       string // « nul » (domain.MomentVoteNul)
-	VoteSource string // « clip_deleted » (domain.MomentVoteSourceClipDeleted)
+	VoterSlug string // joueur qui vote
+	MatchID   string
+	MomentID  string
+	XUID      string // joueur dont le moment montre la vue
+	Vote      string // « nul » (domain.MomentVoteNul)
 }

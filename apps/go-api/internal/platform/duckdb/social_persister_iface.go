@@ -79,7 +79,7 @@ type SocialPersister interface {
 
 	// AppendMomentVote : INSERT pur dans highlight_moment_votes_history (vote d'un joueur sur un moment des temps forts,
 	// append-only) + CHECKPOINT. Le rejet d'un moment suit la suppression de son clip (D-12).
-	AppendMomentVote(ctx context.Context, voterSlug, matchID, momentID, xuid, vote, source string) error
+	AppendMomentVote(ctx context.Context, voterSlug, matchID, momentID, xuid, vote string) error
 
 	// CreateNotification : INSERT dans player_notifications. Le paramètre
 	// est typé en `any` pour éviter le cycle d'import — l'impl attend une

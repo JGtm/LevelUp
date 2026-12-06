@@ -287,7 +287,7 @@ var sharedSocialFilesWhitelist = map[string]string{
 	"internal/migration/steps_shared_social_purge_data_health.go":                           "migrations purge",
 	"internal/migration/steps_shared_social_drop_pn_unread_art_index.go":                    "migration drop idx_pn_xuid_unread (régression ART read_at réarmée par le rebuild purge, fix 2026-06-19)",
 	"internal/migration/steps_shared_social_favorites_append_only.go":                       "migration match_favorites append-only (élimine le DELETE, surface ART shared_social)",
-	"internal/migration/steps_shared_social_moment_votes.go":                                "migration highlight_moment_votes_history append-only dès sa création (D-12, écarter un moment ; INSERT seulement, vue _latest)",
+	"internal/migration/steps_shared_social_moment_votes.go":                                "2026-12-06 : migration highlight_moment_votes_history append-only dès sa création (D-12, écarter un moment ; INSERT seulement, vue _latest)",
 	"internal/migration/steps_shared_social_likes_append_only.go":                           "migration media_likes append-only (élimine DELETE + ON CONFLICT, surface ART shared_social)",
 	"internal/migration/steps_shared_social_squad_member_append_only.go":                    "migration squad_member append-only (élimine DELETE + ON CONFLICT, surface ART shared_social)",
 	"internal/migration/steps_shared_social_squad_member_gamertag.go":                       "migration squad_member_history : ajoute la colonne gamertag (snapshot d'affichage du roster) + reconstruit la vue _latest",
