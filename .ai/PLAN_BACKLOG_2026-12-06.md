@@ -333,7 +333,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [ ] **C.3 (S, puis user)** Bandeau « Préparation des données du match… » réductible en pastille d'avancement, la 2D
   lisible dessous sans voile : maquette interactive d'abord, code après validation.
 - [x] **C.4 (H)** Légende « Probabilité de réapparition » : fond opaque par jeton.
-- [ ] **C.5 (S)** Goutte d'apparition : sources dans l'ordre de D-4, selon 0.2. Preuve : part des apparitions orientées
+- [x] **C.5 (S)** Goutte d'apparition : sources dans l'ordre de D-4, selon 0.2. Preuve : part des apparitions orientées
   sur 12 matchs, avant et après.
 - [x] **C.6 (H)** Commentaire de `lifeEndProof.ts` corrigé (il nie une fenêtre de temps que le code applique).
 - [x] **C.7 (S)** Bornes et recherches d'index (constat WRM-3) : deux helpers sous `lib/`, copies migrées, un garde par
@@ -357,26 +357,26 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [x] **D.3 (H)** Escouade › Dynamique : titre de l'axe vertical traduit (`EngagementCurve.tsx`,
   `SquadEngagementView.tsx`).
 - [x] **D.4 (H)** Astuces : séparateur des deux-points selon la langue (`tips-ticker.tsx`).
-- [ ] **D.5 (S)** Chronologie : « Frags cumulés » et « Engagement » sur l'axe du temps partagé (`matchTimeAxis`).
-- [ ] **D.6 (S)** Carrousel des sessions : plus de bouton dans un bouton.
+- [x] **D.5 (S)** Chronologie : « Frags cumulés » et « Engagement » sur l'axe du temps partagé (`matchTimeAxis`).
+- [x] **D.6 (S)** Carrousel des sessions : plus de bouton dans un bouton.
 - [x] **D.7 (H)** Registre unique (tutoiement ou vouvoiement, celui de la majorité des textes) dans Accessibilité,
   partage du jeton et connexion Microsoft ; texte « Un profil local sera créé » accordé à l'écran suivant.
 - [x] **D.8 (H)** Code mort web : branche sans `hideCardWrapper` de `MatchEncountersTable` et ses tests ; clé
   `match_view.header.outcome_label` ; test e2e « Combat » ; `StepInitialSync` si 0.6 le dit non atteint ; deux clés de
   l'onglet Tâches (D-3).
-- [ ] **D.9 (S)** Gardes web : un seul balayage de `src/` partagé entre les gardes. Preuve : durée de la famille avant
+- [x] **D.9 (S)** Gardes web : un seul balayage de `src/` partagé entre les gardes. Preuve : durée de la famille avant
   et après, sous charge.
-- [ ] **D.10 (S)** Largeur des pages : motif du garde des grilles élargi ; test du gabarit déclaré par les routes.
-- [ ] **D.11 (S)** Barres de progression (constat WEB-1) : un composant sous `components/ui/`, onze usages migrés, garde
+- [x] **D.10 (S)** Largeur des pages : motif du garde des grilles élargi ; test du gabarit déclaré par les routes.
+- [x] **D.11 (S)** Barres de progression (constat WEB-1) : un composant sous `components/ui/`, onze usages migrés, garde
   sur `role="progressbar"`.
-- [ ] **D.12 (S)** `AlertDialog` : rendu par portail, identifiants uniques par instance.
+- [x] **D.12 (S)** `AlertDialog` : rendu par portail, identifiants uniques par instance.
 - [x] **D.13 (H)** Tests : `TestProviders` garde son client de requêtes entre deux rendus ; le test de changement de
   langue de `SettingsPage.test.tsx` vérifie l'appel de la mutation.
 - [x] **D.14 (H)** `usePlayerSyncStatus` déplacé sous `_shared`, exception de lint retirée.
 - [x] **D.15 (H)** Barre de l'Escouade : la barre donne sa mesure elle-même ; « Chargement… » de `SquadLayout.tsx` au
   dictionnaire.
-- [ ] **D.16 (S)** Titre d'un défi : selon 0.5 (D-13).
-- [ ] **D.17 (S)** Page de connexion : choix de langue, selon 0.6 ; `[~]` avec la référence si la décision D-4 du plan du
+- [x] **D.16 (S)** Titre d'un défi : selon 0.5 (D-13).
+- [x] **D.17 (S)** Page de connexion : choix de langue, selon 0.6 ; `[~]` avec la référence si la décision D-4 du plan du
   premier lancement l'écarte.
 - [ ] **D.18 (H)** Clôture de piste (D-10).
 
@@ -537,7 +537,7 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
 - [ ] **K.4 (S)** Dessin web des passages et des contremarches (tirets sur liseré, jetons), dans les trois vues 2D.
 - [ ] **K.5 (O ; motif : découpage du plan par mode)** Plan par mode, selon 0.8 : fichiers de variante des 20 cartes
   natives téléchargés, étiquettes de mode lues, plan découpé selon le mode joué ; repli sur le plan commun.
-- [ ] **K.6 (S)** Axe du point d'apparition servi au rejeu, si 0.2 le demande (pour C.5).
+- [x] **K.6 (S)** Axe du point d'apparition servi au rejeu, si 0.2 le demande (pour C.5).
 - [ ] **K.7 (P puis user)** Version v1.6.0 de la brique (et version de la brique des fichiers du jeu si K.6 la touche),
   tag et release GitHub (D-15).
 - [ ] **K.8 (H)** Clôture de piste (D-10).
@@ -618,6 +618,24 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : K.6 et C.5 (points d'apparition au sidecar, goutte orientée) et D lot 2 (D.5, D.6, D.9 à D.12, D.16,
+  D.17) fusionnés et cochés sur tests rejoués (web, paquets Go, contrat, gardes d'architecture). C.5 : apparitions
+  orientées 0,7 % puis 98,0 % sur 12 matchs de cartes Forge, 0,8 % puis 78,8 % sur 6 matchs sans points ; les 20
+  variantes natives du poste étaient des fichiers vides. D.11 : dix usages, pas onze. D.16 : le défi vu le 3 décembre
+  est un texte libre, non traduisible ; le correctif traduit les arcs du coach. Conflit d'import résolu par le pilote
+  dans `ClipActionBar.tsx` (T.7 et D.11).
+  Plan par mode : K.5a (brique des fichiers du jeu : type d'objet nommé, règle d'apparition par mode, fermants, 18 noms
+  d'étiquettes ; trois noms sans source écrite retirés par décision du pilote) **publié en v1.4.0** (demande de fusion,
+  CI verte après un constat de lint corrigé, tag et release GitHub posés par le pilote, D-16). K.5b : 35 fichiers de
+  variante natifs rapatriés hors dépôt par `mapnav-fetch` (requêtes anonymes, aucun jeton). K.5c : découpage par
+  famille dans la brique des cartes (`CalculePlanParMode`), branche `feat/v1.6.0` poussée, `require` monté à la v1.4.0 ;
+  seule l'Infection change des passages ; Live Fire 38,7 m² retirés hors Infection (accord avec la recherche), Streets
+  55,0 m² (recherche : 70,4) ; une carte Forge refusée par le garde-fou de 25 %. Restent K.5d, K.5e, K.4, K.7.
+  S.1 : relecture indépendante, aucun P0 ni P1 ; six retouches mineures demandées avant fusion. Découvertes : match
+  ancien inséré pendant un rejeu des notes resté sans note (versé à S.4) ; LUSR incrémental de Halo 5, post-score
+  Halo 5 et étapes d'après-import OpenSpartan sans verrou du joueur (backlog à la clôture). T lot 2 (T.5, T.8, T.9) et
+  M.2w fusionnés, vérification en cours. M.2 : contrat des six surfaces rendu, retouches demandées (taille du lobby
+  égale au tableau, test de handler des Tendances, quatre constats de lint de R.4 et R.5).
 - 2026-12-06 : **décision du user sur K.2** (messages du 2026-12-06, planche avant/après de The Pit, Isolation et
   Outlook vue) : les fonds Rendu des cartes Forge restent tels qu'ils sont publiés, aucune recuisson pour l'échelle des
   objets ; le Plan, jugé bien meilleur, reste la référence, et le user verra plus tard s'il retire ces fonds. La
