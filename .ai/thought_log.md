@@ -1,8 +1,8 @@
 ## [2026-12-06] Backlog : cinq retours à l'écran du bureau instruits sur pièces — Complété
 
-- **Décision** : chaque retour est noté avec sa cause lue dans le code avant d'entrer au backlog (section 1). Barre de défilement : l'écart `gap-3` de la colonne du contenu sépare `main` du conteneur des bandeaux de session, monté même vide (12 px). Bulles et noms : la toile 2D compte la densité deux fois (repère posé à `dpr`, tailles encore multipliées par `k = dpr`) ; poste à 200 %. Mini-carte : cotes de `COTES_MINIMAP`, maquette sur les trois cadres décidée par le user. Bandeau de préparation 3D : sans croix par choix du prototype, pastille réduite proposée. Croix de la fenêtre : `hide()` seul, page vivante ; proposition de fenêtre détruite à la fermeture, en attente d'accord.
+- **Décision** : chaque retour est noté avec sa cause lue dans le code avant d'entrer au backlog (section 1). Barre de défilement : l'écart `gap-3` de la colonne du contenu sépare `main` du conteneur des bandeaux de session, monté même vide (12 px). Bulles et noms : la toile 2D compte la densité deux fois (repère posé à `dpr`, tailles encore multipliées par `k = dpr`) ; poste à 200 %. Mini-carte : cotes de `COTES_MINIMAP`, maquette sur les trois cadres décidée par le user. Bandeau de préparation 3D : sans croix par choix du prototype, pastille réduite proposée. Croix de la fenêtre : `hide()` seul, page vivante ; fenêtre détruite à la fermeture, serveur et travaux déjà demandés maintenus (accord du user le même jour).
 - **Résultats** : aucune ligne de code ; rien vérifié à l'écran. `AppliedDPI = 192` relevé dans le registre du poste.
-- **Suite** : maquettes (mini-carte, bandeau 3D), accord du user sur la croix, puis correctifs.
+- **Suite** : maquettes (mini-carte, bandeau 3D) et correctifs, dans un plan à venir.
 
 ## [2026-12-06] Audit du code livré depuis la 8.2.0 (campagne de revue générale) — Complété
 

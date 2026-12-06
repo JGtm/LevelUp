@@ -96,7 +96,7 @@ l'ouverture depuis l'icône) ; (2) au minimum, mettre le rejeu en pause et coupe
 Contrainte : le moteur de rendu des clips (`ClipRenderEngine`) vit dans la page ; un rendu en cours s'arrêterait avec elle.
 Les notifications Windows, elles, viennent du serveur par la coquille (`native_notice.rs`) et ne dépendent pas de la page.
 
-Proposition du 2026-12-06, en attente de l'accord du user : la croix détruit la fenêtre (page déchargée, mémoire de WebView2 et
+Décision du user (message du 2026-12-06, accord sur la proposition, deux exceptions comprises) : la croix détruit la fenêtre (page déchargée, mémoire de WebView2 et
 de la 3D rendue) ; le serveur garde la synchronisation, le rafraîchissement des jetons, les notifications Windows et les tâches
 déjà demandées par le joueur (file de génération 3D) ; « Ouvrir » depuis l'icône recrée la fenêtre sur la dernière page
 visitée. Si un clip est en cours de rendu, la fenêtre se cache, le rendu se termine, puis la page se décharge (notification à
