@@ -178,7 +178,7 @@ serves the field and `replayview` projects it. A sidecar without the field reads
 - Measure: 7 208 such objects in the 94 readable variants of the variants depot; the axis of the nearest point agrees
   with the first aim heading read within 2 s of an appearance to 0.1 degrees (median over 681 lives).
 - Scope: Forge maps only. The variants of the native maps (20 of the 114 files of the depot, named
-  `<map>_<module folder>.mvar`) are not readable by `mapvar.Parse`; a native map is left without points, and the web
+  `<map>_<module folder>.mvar`) are empty files of 0 bytes, so `mapvar.Parse` fails on them ("end of buffer"); the real files are still to be downloaded; a native map is left without points, and the web
   client falls back to the aim heading, then to the plain ring.
 - Reader (rule 18): the spawn-drop of the replay (`livesMarks`) attaches a life to the point within 2 m of its start and
   takes its axis (decision D-4 of the backlog plan of 2026-12-06).

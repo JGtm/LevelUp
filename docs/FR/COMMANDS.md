@@ -905,7 +905,7 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>" --
   variante dont le type, `Object.Flags`, vaut 7, en `{x, y, z, h}` : mètres dans le repère monde, `h` le cap de l'axe
   « avant » en degrés dans [0, 360[) par `internal/mapfondsidecar`, et laisse tous les autres champs identiques à
   l'octet. Une cuisson complète écrit le même champ. Une carte sans sidecar ou sans variante est laissée intacte ; une carte
-  native est toujours laissée sans point (sa variante n'est pas lisible par `mapvar.Parse`). Une variante sans point
+  native est toujours laissée sans point (son fichier de variante du dépôt est vide, 0 octet). Une variante sans point
   d'apparition retire le champ.
 - Crédit : le type et l'axe sont lus comme le fait libfilmshell (Den Delimarsky, OpenSpartan, MIT), voir l'ADR 0048.
 - Lancer `go run ./cmd/mapfond-webp -convertir` ensuite seulement si des images ont été cuites ; ce geste ne change aucune image.

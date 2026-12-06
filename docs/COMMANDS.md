@@ -874,7 +874,7 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>" --
   type, `Object.Flags`, is 7, as `{x, y, z, h}`: metres in the world frame, `h` the heading of the forward axis in
   degrees in [0, 360[) through `internal/mapfondsidecar`, and leaves every other field identical to the byte. A complete
   cooking writes the same field. A map without a sidecar or without a variant is left untouched; a native map is always
-  left without points (its variant is not readable by `mapvar.Parse`). A variant without a spawn point removes the field.
+  left without points (its variant file of the depot is empty, 0 bytes). A variant without a spawn point removes the field.
 - Credit: the type and the axis are read as libfilmshell (Den Delimarsky, OpenSpartan, MIT) does (ADR 0048).
 - Run `go run ./cmd/mapfond-webp -convertir` afterwards only if images were cooked; this gesture changes no image.
 
