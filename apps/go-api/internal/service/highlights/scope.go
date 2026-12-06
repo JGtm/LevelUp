@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/port"
@@ -47,6 +48,8 @@ type BrowserDeps struct {
 	Cache port.HighlightsScopeCache
 	// ActiveXUID et ActiveGamertag : le joueur du chemin, dont les moments sont toujours listés.
 	ActiveXUID, ActiveGamertag string
+	// Rejections donne les moments que le joueur du chemin a écartés (suppression de leur clip, D-12) ; nil : aucun.
+	Rejections port.MomentRejections
 	// Audience dit quels coéquipiers demandés se listent : ses amis seulement. Nil : le joueur du chemin seul.
 	Audience *Audience
 }
@@ -87,9 +90,41 @@ func (b *Browser) QueryScope(ctx context.Context, q domain.HighlightsScopeQuery)
 	if err != nil {
 		return domain.HighlightsScopePage{}, err
 	}
+	set = b.withoutRejected(ctx, set)
 	sortRecords(set.Records, q.SortField, q.SortDir)
 	records, meta := paginateRecords(set.Records, q.Pagination)
 	return domain.HighlightsScopePage{Summary: set.Summary, Records: records, Pagination: meta}, nil
+}
+
+// withoutRejected retire du périmètre les moments que le joueur a écartés. Le filtre passe APRÈS le cache : écarter un
+// moment ne rebâtit pas le périmètre. Une lecture en échec est tracée et laisse le périmètre entier (le moment reste listé,
+// il ne disparaît jamais par erreur).
+func (b *Browser) withoutRejected(ctx context.Context, set domain.HighlightsScopeSet) domain.HighlightsScopeSet {
+	if b.deps.Rejections == nil {
+		return set
+	}
+	rejected, err := b.deps.Rejections.RejectedMoments(ctx, b.deps.ActiveGamertag)
+	if err != nil {
+		slog.WarnContext(ctx, "temps forts : moments écartés illisibles, aucun retiré", "err", err)
+		return set
+	}
+	if len(rejected) == 0 {
+		return set
+	}
+	kept := make([]domain.HighlightsScopeRecord, 0, len(set.Records))
+	matches := map[string]struct{}{}
+	for _, r := range set.Records {
+		key := domain.MomentVoteKey(title.FilmShortMatchID(r.Match.MatchID), r.Moment.ID, r.Moment.XUID)
+		if _, gone := rejected[key]; gone {
+			continue
+		}
+		kept = append(kept, r)
+		matches[r.Match.MatchID] = struct{}{}
+	}
+	set.Records = kept
+	set.Summary.TotalMoments = len(kept)
+	set.Summary.MatchesWithMoments = len(matches)
+	return set
 }
 
 // selectedPlayers rend l'ensemble des joueurs dont on liste les moments : le joueur actif et ceux des coéquipiers

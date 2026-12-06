@@ -112,3 +112,14 @@ type PlayerRecordAppend struct {
 	PreviousAchievedAt *time.Time
 	WrittenAt          time.Time // horodatage de l'écriture (utilisé pour vue _latest)
 }
+
+// MomentVoteAppend : un vote sur un moment des temps forts (D-12), INSERT pur dans highlight_moment_votes_history. La date
+// d'écriture est celle de la base (UTC).
+type MomentVoteAppend struct {
+	VoterSlug  string // joueur qui vote
+	MatchID    string
+	MomentID   string
+	XUID       string // joueur dont le moment montre la vue
+	Vote       string // « nul » (domain.MomentVoteNul)
+	VoteSource string // « clip_deleted » (domain.MomentVoteSourceClipDeleted)
+}

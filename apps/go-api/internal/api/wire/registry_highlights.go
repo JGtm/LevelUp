@@ -74,6 +74,7 @@ func (r *ServiceRegistry) HighlightsScope(ctx context.Context, slug string) (por
 		Reader:         r.NewHighlights().Reader(pdb.TitleSlug),
 		Names:          duckdb.NewGamertagRepo(pdb.SharedReadDB()),
 		Cache:          duckdb.NewHighlightsScopeCache(pdb),
+		Rejections:     duckdb.NewMomentVoteRepo(pdb),
 		ActiveXUID:     pdb.XUID,
 		ActiveGamertag: pdb.Gamertag,
 		Audience:       r.highlightsAudience(pdb),
