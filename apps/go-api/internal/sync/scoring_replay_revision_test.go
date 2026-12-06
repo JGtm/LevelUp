@@ -95,13 +95,13 @@ func TestRunConditionalPostSync_UneRevisionDifferenteLanceLePostSyncSansNouveauM
 	shared := NewPinnedSharedAccess(sharedDB)
 
 	rangerRevision(t, playerDB, skill.ScoringRevision())
-	r := e.runConditionalPostSync(context.Background(), playerDB, shared, &mockHaloClient{}, 0, nil)
+	r := e.runConditionalPostSync(context.Background(), playerDB, nil, shared, &mockHaloClient{}, 0, nil)
 	if len(r.StepTimings) != 0 {
 		t.Fatalf("révision à jour : étapes chronométrées %v, attendu le chemin léger", etapesDuResultat(r))
 	}
 
 	rangerRevision(t, playerDB, "perf=ancienne;lusr=ancienne")
-	r = e.runConditionalPostSync(context.Background(), playerDB, shared, &mockHaloClient{}, 0, nil)
+	r = e.runConditionalPostSync(context.Background(), playerDB, nil, shared, &mockHaloClient{}, 0, nil)
 	if !slices.Contains(etapesDuResultat(r), "scoring_replay") {
 		t.Fatalf("révision différente : étapes %v, attendu le post-sync complet avec scoring_replay", etapesDuResultat(r))
 	}

@@ -5,7 +5,8 @@
 // proxy e.acquireSharedWriter, qui centralisent la prise du dblease applicatif
 // et l'ouverture RW des DBs shared et metadata.
 //
-// Contient aussi deux petits gardes de contexte du moteur : pinTitle (titre du moteur posé sur le
+// Contient aussi reopenForPostSync (réouverture des bases du post-sync de run() après la vidange de la
+// file d'écriture, sous la tenue de la base du joueur) et deux petits gardes de contexte du moteur : pinTitle (titre du moteur posé sur le
 // ctx des lecteurs de sync) et requireTokensUnlessCustomClient (client Halo exigé par les passes
 // qui appellent l'API).
 //
@@ -16,12 +17,15 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"levelup/go-api/internal/ctxkeys"
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/platform/dblease"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
+	"levelup/go-api/internal/sync/playerhold"
 )
 
 // acquireSharedWriter retourne un *sql.DB RW sur shared + une fonction
@@ -174,4 +178,80 @@ func NewSharedWriterAcquirer(provider sharedprovider.Provider, sharedDBPath, lab
 		defer cancel()
 		return AcquireSharedWriterStandalone(ctxkeys.WithDBWriterLabel(acquireCtx, label), provider, sharedDBPath)
 	}
+}
+
+// postDrainHandles : bases du pipeline post-sync rouvertes après la vidange de la file.
+// playerDB nil = post-sync sauté (base, tenue du joueur ou writer partagé indisponible).
+type postDrainHandles struct {
+	playerDB     *sql.DB
+	hold         *playerhold.Hold
+	shared       *SharedAccess
+	pinnedShared *sql.DB // writer partagé tenu pour tout le post-sync (chemin sans fournisseur)
+}
+
+// reopenForPostSync rouvre la base du joueur, prend sa tenue (tour de travail long + verrou
+// d'écriture, playerhold.Acquire), puis l'accès à la base partagée. Rend aussi la fonction qui
+// libère tout, dans l'ordre inverse des prises ; elle est toujours non nulle.
+//
+// Invariant : AUCUN post-sync ne tourne sans le verrou de la base du joueur. Une tenue refusée
+// (contexte fini) est un échec net : journalisée en erreur, comptée (playerhold.CounterRefused),
+// inscrite dans les avertissements du résultat, et la base joueur rendue est nil — le post-sync
+// est sauté, rien n'est écrit. Ordre des prises : joueur puis partagée, le même qu'en tête de
+// run() et que le recalcul des notes.
+func (e *SyncEngine) reopenForPostSync(ctx context.Context, result *domain.SyncResult) (postDrainHandles, func()) {
+	var closers []func()
+	closeAll := func() {
+		for i := len(closers) - 1; i >= 0; i-- {
+			closers[i]()
+		}
+	}
+	postPH, phErr := OpenPlayerDB(e.playerDBPath)
+	if phErr != nil {
+		slog.WarnContext(ctx, "sync: post-drain OpenPlayerDB echoue — post-sync skippe",
+			"gamertag", e.gamertag, "err", phErr)
+		return postDrainHandles{}, closeAll
+	}
+	closers = append(closers, func() { _ = postPH.Close() })
+
+	// Avec provider : PAS d'acquisition writer upfront — le pipeline post-sync ouvre des segments
+	// Read RO et des bursts Write courts (labels sync_v1_postsync/<étape>). Cet accès sert aussi la
+	// réconciliation en lecture de run() quand le post-sync est sauté.
+	var burst *SharedAccess
+	if e.sharedProvider != nil {
+		burst = NewBurstSharedAccess(
+			func(c context.Context) (*sql.DB, func(), error) { return e.acquireSharedWriter(c) },
+			e.sharedProvider.Get,
+			"sync_v1_postsync")
+	}
+
+	hold, holdErr := playerhold.Acquire(ctx, e.playerDBPath)
+	if holdErr != nil {
+		slog.ErrorContext(ctx, "sync: post-drain verrou de la base joueur refusé — post-sync sauté, rien n'est écrit",
+			"gamertag", e.gamertag, "err", holdErr)
+		result.AddWarning(fmt.Sprintf("post-sync sauté : %v", holdErr))
+		return postDrainHandles{shared: burst}, closeAll
+	}
+	closers = append(closers, hold.Release)
+	if burst != nil {
+		return postDrainHandles{playerDB: postPH.SQLDb(), hold: hold, shared: burst}, closeAll
+	}
+
+	// Sans provider (outils en ligne de commande, tests) : chemin pinned (writer partagé tenu
+	// pendant tout le post-sync). Une attente > 1 s signale une sérialisation des post-syncs.
+	leaseStart := time.Now()
+	postSDB, postRls, sErr := e.acquireSharedWriter(ctxkeys.WithDBWriterLabel(ctx, "sync_v1_postsync"))
+	leaseWaitMs := time.Since(leaseStart).Milliseconds()
+	if sErr != nil {
+		slog.WarnContext(ctx, "sync: post-drain acquireSharedWriter echoue — post-sync skippe",
+			"gamertag", e.gamertag, "err", sErr, "lease_wait_ms", leaseWaitMs)
+		return postDrainHandles{}, closeAll
+	}
+	closers = append(closers, postRls)
+	if leaseWaitMs > 1000 {
+		slog.WarnContext(ctx, "sync: post-drain shared lease wait > 1s — serialisation post-sync",
+			"gamertag", e.gamertag, "lease_wait_ms", leaseWaitMs)
+	}
+	return postDrainHandles{
+		playerDB: postPH.SQLDb(), hold: hold, shared: NewPinnedSharedAccess(postSDB), pinnedShared: postSDB,
+	}, closeAll
 }

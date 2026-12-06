@@ -1,3 +1,5 @@
+// Package sync — engine_postsync_scoring.go : étapes de notation du post-sync (enrichissements notés,
+// LUSR) et fin du pipeline (films, notes rejouées, citations, médias, succès, préparation du match).
 package sync
 
 import (
@@ -12,6 +14,8 @@ import (
 	"levelup/go-api/internal/ops"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	settings_platform "levelup/go-api/internal/platform/settings"
+	"levelup/go-api/internal/sync/playerhold"
+	"levelup/go-api/internal/sync/snapshot"
 )
 
 func (e *SyncEngine) runScoringSteps(ctx context.Context, playerDB *sql.DB, shared *SharedAccess, r *domain.PostSyncResult) {
@@ -380,4 +384,98 @@ func (e *SyncEngine) runCitations(ctx context.Context, playerDB *sql.DB, shared 
 // position avant la source du kill est tenue par archlint/player_read_cache_invalidation_test.go.
 func (e *SyncEngine) flushReadCaches(ctx context.Context) {
 	duckdbpkg.InvalidatePlayerReadCaches(ctx, e.xuid, e.titleSlug)
+}
+
+// postSyncLate porte l'état de runPostSyncPipeline dont la fin du pipeline a besoin.
+type postSyncLate struct {
+	films          postSyncFilmSteps // base du joueur, accès partagé, client et résultat du pipeline
+	hold           *playerhold.Hold
+	clock          *postSyncClock
+	withSharedRead func(step string, fn func(sharedDB *sql.DB))
+	insertedIDs    []string
+}
+
+// runPostSyncLateSteps exécute, dans l'ordre : source du kill (1.57), rejeu (1.58), notes rejouées
+// (1.585), citations (1.6), médias, succès, préparation du match.
+//
+// VERROU DE LA BASE DU JOUEUR : 1.57 et 1.58 lisent des films pendant des minutes et n'écrivent que
+// la base partagée ; le balayage des médias n'écrit que la base sociale. Le verrou est RENDU pendant
+// ces étapes, pour que la persistance des matchs du cycle et les écrivains courts (accueil,
+// `sync_meta`) passent, et REPRIS avant 1.585 puis avant les succès. Le tour de travail long reste
+// tenu : aucun autre rejeu des notes du joueur ne s'intercale. Une reprise refusée arrête le
+// pipeline : les étapes restantes ne tournent pas (elles écrivent la base du joueur), le refus est
+// inscrit dans r.FatalErrors, et ni la marque des notes à rejouer ni la révision ne bougent.
+func (e *SyncEngine) runPostSyncLateSteps(ctx context.Context, l postSyncLate) {
+	r := l.films.result
+	playerDB, shared := l.films.playerDB, l.films.shared
+	films, insertedIDs := l.films, l.insertedIDs
+
+	l.hold.Yield(ctx, "kill_source")
+	// 1.57 source du kill : décodage du kill-feed — la SEULE origine de `assist_known`.
+	// AVANT 1.58, qui retrouve alors le film sur disque (cf. killcollector/postsync.go).
+	l.clock.lap("kill_source", films.runKillSource(ctx, insertedIDs))
+	// 1.58 artefacts de rejeu 2D (fil de l'eau LOCAL, lot 6 v7.5) : pont disque
+	// filmcache + construction replaybuild des matchs insérés, fenêtre
+	// replay_retention_months relue à chaque cycle. No-op si le hook n'est pas
+	// installé (VPS web : jamais). Cf. convergence.go.
+	films.runReplayArtifacts(ctx, insertedIDs)
+	l.clock.lap("replay_artifacts", 0)
+
+	if !e.resumePlayerWrites(ctx, l.hold, r, "scoring_replay") {
+		return
+	}
+	// 1.585 notes rejouées quand un temps de jeu a changé depuis leur calcul (publication d'un rejeu, reprise
+	// des durées) : APRÈS 1.58, dont la publication pose la marque de ce cycle (cf. scoring_replay_pending.go).
+	l.clock.lap("scoring_replay", e.runPendingScoringReplay(ctx, playerDB, shared, r))
+
+	// 1.6 Citations (après les films, cf. runCitations).
+	e.runCitations(ctx, playerDB, shared, r)
+	l.clock.lap("citations", r.CitationsComputed)
+
+	// 4.5 Media scan post-sync — indexe les captures présentes dans le dossier
+	// du joueur et les associe aux matchs fraîchement insérés (best-effort).
+	// ForceRescan=false : seuls les nouveaux fichiers sont traités → coût nul
+	// si aucune nouvelle capture depuis la dernière sync. Écrit la base sociale seule.
+	l.hold.Yield(ctx, "media_scan")
+	if e.mediaHook != nil {
+		slog.DebugContext(ctx, "post-sync: scan médias", "gamertag", e.gamertag)
+		e.mediaHook(ctx)
+	}
+	l.clock.lap("media_scan", 0)
+
+	if !e.resumePlayerWrites(ctx, l.hold, r, "achievements") {
+		return
+	}
+	// 5. Achievements Xbox (fire-and-forget, non bloquant en cas d'erreur token)
+	r.AchievementsSynced = e.runAchievementsSync(ctx, playerDB) == achievementsSynced
+	l.clock.lap("achievements", 0)
+
+	// 6. Snapshot readiness (Phase 2) — marque les matchs complets (toutes
+	// dérivations terminales, ou terminalement-absentes / grâce dépassée) éligibles
+	// au snapshot immuable. Best-effort : n'interrompt pas le pipeline ; réévalué à
+	// chaque cycle convergent (aucun nouveau call site — runConditionalPostSync gère).
+	// DERNIÈRE étape : elle juge de la complétude de toutes les dérivations ci-dessus.
+	l.withSharedRead("snapshot_readiness", func(sharedDB *sql.DB) {
+		if n, err := snapshot.EvaluateSnapshotReadiness(ctx, playerDB, sharedDB, e.xuid, e.titleSlug); err != nil {
+			slog.WarnContext(ctx, "post-sync: snapshot readiness échoué", "gamertag", e.gamertag, "err", err)
+			trackFatalErr(r, "snapshot readiness", err)
+		} else if n > 0 {
+			r.SnapshotReadyMarked = n
+			slog.InfoContext(ctx, "post-sync: snapshot readiness marqué", "gamertag", e.gamertag, "count", n)
+		}
+	})
+	l.clock.lap("snapshot_readiness", r.SnapshotReadyMarked)
+}
+
+// resumePlayerWrites reprend le verrou de la base du joueur avant l'étape `step`. Un refus est
+// journalisé, inscrit dans r.FatalErrors (le post-sync est incomplet) et rend false : l'appelant
+// s'arrête sans écrire.
+func (e *SyncEngine) resumePlayerWrites(ctx context.Context, hold *playerhold.Hold, r *domain.PostSyncResult, step string) bool {
+	if err := hold.Resume(ctx, step); err != nil {
+		slog.ErrorContext(ctx, "post-sync: verrou de la base joueur non repris — étapes restantes sautées, rien n'est écrit",
+			"gamertag", e.gamertag, "step", step, "err", err)
+		r.FatalErrors = append(r.FatalErrors, "player write lease ("+step+"): "+err.Error())
+		return false
+	}
+	return true
 }

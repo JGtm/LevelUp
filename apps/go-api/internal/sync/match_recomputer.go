@@ -44,6 +44,7 @@ import (
 	"levelup/go-api/internal/platform/dblease"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
+	"levelup/go-api/internal/sync/playerhold"
 	"levelup/go-api/internal/sync/skill"
 	"levelup/go-api/internal/sync/syncmeta"
 )
@@ -156,11 +157,14 @@ func (r *MatchRecomputer) recompute(ctx context.Context, matchID string) error {
 	slog.InfoContext(ctx, "MatchRecomputer: démarrage",
 		"match_id", matchID, "gamertag", r.gamertag, "xuid", r.xuid)
 
-	writerPlayer, err := dblease.AcquireWriterCtx(ctx, nil, r.playerDBPath, dblease.KindPlayer)
+	// Tenue de la base du joueur (tour de travail long + verrou) : le recalcul attend la fin d'un
+	// post-sync du joueur, y compris quand celui-ci a rendu son verrou pendant les étapes film, et
+	// aucun autre rejeu complet des notes du joueur ne s'intercale dans celui-ci.
+	hold, err := playerhold.Acquire(ctx, r.playerDBPath)
 	if err != nil {
 		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lease player: %w", err)
 	}
-	defer writerPlayer.Release()
+	defer hold.Release()
 
 	playerHandle, err := OpenPlayerDB(r.playerDBPath)
 	if err != nil {

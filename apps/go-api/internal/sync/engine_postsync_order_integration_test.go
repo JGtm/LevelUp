@@ -79,7 +79,7 @@ func TestRunPostSyncPipeline_EventsBeforeDominance(t *testing.T) {
 	}
 
 	e := &SyncEngine{gamertag: "GT", xuid: xuid, titleSlug: "halo_infinite"}
-	_ = e.runPostSyncPipeline(context.Background(), player, NewPinnedSharedAccess(shared), client, nil)
+	_ = e.runPostSyncPipeline(context.Background(), player, nil, NewPinnedSharedAccess(shared), client, nil)
 
 	var flag sql.NullInt64
 	if err := player.QueryRow(`SELECT dominance_flag FROM player_match_enrichment_latest WHERE match_id = ?`, matchID).Scan(&flag); err != nil {

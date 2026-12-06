@@ -22,6 +22,10 @@ import (
 // counterHistorySkipped : matchs ajoutés à l'ensemble des matchs à ne plus demander.
 const counterHistorySkipped = "sync_v2_history_skipped_total"
 
+// counterHistoryWriteUnavailable : rangements de l'état de l'historique abandonnés faute d'avoir ouvert
+// la base joueur sous son verrou d'écriture. Rien n'est écrit ; le cycle suivant reprend.
+const counterHistoryWriteUnavailable = "sync_v2_history_write_unavailable_total"
+
 // freshSkips rend, dans l'ordre et sans doublon, les matchs de `notFound` et d'`abandoned` qui ne sont
 // pas encore dans l'ensemble rangé `stored`.
 func freshSkips(stored map[string]bool, notFound, abandoned []string) []historystate.Skip {
@@ -65,6 +69,7 @@ func (o *CycleOrchestratorImpl) openHistoryDB(ctx context.Context, p PlayerProfi
 	db, release, err := o.historyWriter(wctx, p.Gamertag)
 	if err != nil {
 		cancel()
+		observability.IncCounterT(ctxkeys.TitleSlug(ctx), counterHistoryWriteUnavailable)
 		slog.WarnContext(ctx, "sync.v2: base joueur indisponible en écriture — état de l'historique non rangé",
 			"event", "sync.v2.history.write_unavailable", "player", p.PlayerSlug, "err", err)
 		return ctx, nil, nil, false

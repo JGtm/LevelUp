@@ -187,6 +187,34 @@ lease pattern instead.
 
 41 new tests + 3 benchmarks added across the branch. 0 existing tests removed.
 
+## Amendment 2026-12-06 — long jobs yield the player lease (S.1a)
+
+**Context.** The post-sync held the player lease from opening to closing (about ten minutes on
+2026-11-30, mostly film reading), and the scoring recompute held it for its whole run. Short
+writers (match persistence: 30 s; home challenges, battle pass, `sync_meta`: 5 s) timed out behind
+it, although the film steps never write the player database.
+
+**Decision.**
+
+- A long job on a player database takes a `playerhold.Hold` (`playerhold.Acquire`, package
+  `internal/sync/playerhold`): a **long-work turn** per database path, held from start to end,
+  then the player lease. The turn is
+  taken before the lease and released after it; short writers never take the turn. Two long jobs
+  of the same player (post-sync, exclusion or revision recompute) therefore never interleave, even
+  while one of them has yielded the lease.
+- The post-sync **yields** the lease during the steps that do not write the player database (kill
+  source 1.57, replay artifacts 1.58, media scan) and **resumes** it before the next writing step
+  (scoring replay 1.585, then achievements). The database handle stays open meanwhile (process
+  cache, shared and refcounted). A refused resume (context ended) stops the pipeline: the remaining
+  steps do not run, the refusal is recorded in `FatalErrors` and counted
+  (`player_write_hold_refused_total`); no mark or revision moves.
+- No post-sync runs without the player lease. When the hold cannot be taken (legacy engine after
+  the queue drain, V2 post-sync opener), the post-sync is skipped, logged as an error and counted
+  (`player_write_hold_refused_total`, `sync_v2_postsync_player_open_refused_total`).
+- Callers that hold the lease themselves for the whole pipeline pass a nil hold (no yield).
+
+The wait for the turn and the lease is bounded by the caller's context only, as before.
+
 ## References
 
 - Plan complet : `.ai/V7/PLAN_DB_WRITE_CONCURRENCY.md` v3

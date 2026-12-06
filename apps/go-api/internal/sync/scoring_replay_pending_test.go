@@ -163,13 +163,13 @@ func TestRunConditionalPostSync_UneMarqueLanceLePostSyncSansNouveauMatch(t *test
 	shared := NewPinnedSharedAccess(sharedDB)
 
 	// Sans marque : chemin léger, aucune étape du pipeline.
-	r := e.runConditionalPostSync(context.Background(), playerDB, shared, &mockHaloClient{}, 0, nil)
+	r := e.runConditionalPostSync(context.Background(), playerDB, nil, shared, &mockHaloClient{}, 0, nil)
 	if len(r.StepTimings) != 0 {
 		t.Fatalf("sans marque : étapes chronométrées %v, attendu le chemin léger", etapesDuResultat(r))
 	}
 
 	poserMarque(t, sharedDB, e.xuid)
-	r = e.runConditionalPostSync(context.Background(), playerDB, shared, &mockHaloClient{}, 0, nil)
+	r = e.runConditionalPostSync(context.Background(), playerDB, nil, shared, &mockHaloClient{}, 0, nil)
 	if !slices.Contains(etapesDuResultat(r), "scoring_replay") {
 		t.Fatalf("avec une marque : étapes %v, attendu le post-sync complet avec scoring_replay", etapesDuResultat(r))
 	}
