@@ -306,11 +306,11 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 
 ### Piste B — application de bureau (vague 2 ; Rust, web, événement d'état du serveur)
 
-- [ ] **B.1 (O ; motif : cycle de vie de la fenêtre et du rendu en cours)** La croix détruit la fenêtre (D-12) : page
+- [x] **B.1 (O ; motif : cycle de vie de la fenêtre et du rendu en cours)** La croix détruit la fenêtre (D-12) : page
   déchargée ; « Ouvrir » recrée la fenêtre sur la dernière page visitée ; si un clip est en cours de rendu, la fenêtre se
   cache, le rendu se termine, puis la page se décharge ; aucune question à la fermeture. Aucune logique métier en Rust :
   le serveur dit s'il y a un rendu en cours.
-- [ ] **B.2 (S)** Événement d'état du serveur vers la coquille (patron de `native_notice.rs`) : dernière synchronisation,
+- [x] **B.2 (S)** Événement d'état du serveur vers la coquille (patron de `native_notice.rs`) : dernière synchronisation,
   synchronisation en cours, reconnexion Xbox nécessaire, travail en cours (rendu de clip, file 3D).
 - [ ] **B.3 (S)** Menu de l'icône : ligne d'état grisée en tête, reprise dans la bulle d'aide ; travail en cours quand il
   y en a ; pastille d'alerte sur l'icône quand une action est attendue, même signal sur la barre des tâches (à vérifier
@@ -613,6 +613,10 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : bureau lot 1 fusionné (B.2 état du serveur publié à la coquille, B.1 la croix décharge la page), relu,
+  `make desktop-test` et tests du serveur rejoués verts sur l'intégration ; ADR 0045 amendé deux fois. Réglage « fermer
+  dans la zone de notification » coupé : la croix quitte, comme avant. À l'écran en fin de plan : mémoire libérée,
+  retour sur la dernière page, session gardée, taille rendue, clip rendu fenêtre cachée. Lot 2 lancé (B.3 à B.8).
 - 2026-12-06 : fusions dans l'intégration, relues et rejouées par le pilote (gardes du front 827 tests, typage,
   tests Go ciblés) : justesse lot 1 (A.1, A.2, A.4, A.9 ; A.5 attend la fin des tests d'intégration), retouches web
   lot 1 (D.1 à D.4, D.7, D.8, D.13 à D.15), rejeu lot 1 (C.1, C.4, C.6).
