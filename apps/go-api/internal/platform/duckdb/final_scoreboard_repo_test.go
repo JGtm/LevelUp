@@ -22,8 +22,8 @@ func TestFinalScoreboards_UneRequeteEgaleAuTableauDuMatch(t *testing.T) {
 	poserParticipantFinal(t, b.pdb, "f1", "A", 1, 12, true)
 	poserParticipantFinal(t, b.pdb, "f1", "B", 2, 5, true)
 	poserParticipantFinal(t, b.pdb, "f1", "bid(1)", 3, 2, true)
-	poserParticipantFinal(t, b.pdb, "f1", "C", 4, 1, false)
-	// Fantôme : compté au lobby s'il est présent à la fin, absent du tableau.
+	poserParticipantFinal(t, b.pdb, "f1", "C", 4, 1, true)
+	// Fantôme présent à la fin : absent du tableau, donc absent de la taille du lobby.
 	tacExec(t, b.pdb, `INSERT INTO match_participants
 		(match_id, xuid, team_id, kills, deaths, assists, personal_score, present_at_completion)
 		VALUES ('f1', 'G', 1, 0, 0, 0, 0, true)`)
@@ -43,8 +43,9 @@ func TestFinalScoreboards_UneRequeteEgaleAuTableauDuMatch(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("matchs rendus %v, attendu f1 et f2", got)
 	}
-	if got["f1"].LobbySize != 4 || got["f2"].LobbySize != 1 {
-		t.Fatalf("tailles de lobby %d et %d, attendu 4 (A, B, bot, fantôme) et 1", got["f1"].LobbySize, got["f2"].LobbySize)
+	if got["f1"].LobbySize != len(got["f1"].Rows) || got["f2"].LobbySize != 1 {
+		t.Fatalf("tailles de lobby %d et %d, attendu le nombre de lignes du tableau (%d, sans le fantôme) et 1",
+			got["f1"].LobbySize, got["f2"].LobbySize, len(got["f1"].Rows))
 	}
 
 	seul, err := LireTableauFinal(ctx, b.brute, "halo_infinite", "f1")

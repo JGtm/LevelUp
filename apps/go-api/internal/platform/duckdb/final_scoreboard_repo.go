@@ -57,29 +57,20 @@ var q12Colonnes = `    p.xuid,
     p.first_joined_time,
     p.last_leave_time`
 
-// qTableauxFinaux : Q12 sur une liste de matchs, plus la taille du lobby à la fin (présents à la fin,
-// bots compris, fantômes compris comme dans LobbySizesAtCompletion). Trois arguments : la même liste,
-// une fois par table lue.
+// qTableauxFinaux : Q12 sur une liste de matchs. Deux arguments : la même liste, une fois par table
+// lue.
 var qTableauxFinaux = `
 WITH me_perfect AS (
     SELECT match_id, xuid, COALESCE(SUM(count), 0) AS perfect_kills
     FROM medals_earned
     WHERE ` + sqlfrag.SQLDansListeParJointure("match_id") + ` AND /*__PERFECT_KILL_IN__*/
     GROUP BY match_id, xuid
-),
-lobby AS (
-    SELECT match_id, COUNT(*) AS lobby_size
-    FROM match_participants
-    WHERE ` + sqlfrag.SQLDansListeParJointure("match_id") + ` AND present_at_completion
-    GROUP BY match_id
 )
 SELECT
     p.match_id,
-    COALESCE(l.lobby_size, 0) AS lobby_size,
 ` + q12Colonnes + `
 FROM match_participants p
 LEFT JOIN me_perfect m ON p.match_id = m.match_id AND p.xuid = m.xuid
-LEFT JOIN lobby l ON l.match_id = p.match_id
 WHERE ` + sqlfrag.SQLDansListeParJointure("p.match_id") + `
   AND NOT ` + sqlfrag.SQLParticipantFantome("p") + `
 ORDER BY p.match_id, p.team_id ASC NULLS LAST, p.rank ASC NULLS LAST, p.xuid ASC`
@@ -113,21 +104,20 @@ func (r *FinalScoreboardRepo) LoadFinalScoreboards(ctx context.Context, matchIDs
 
 	liste := argListe(matchIDs)
 	q := resolvePerfectKillClause(qTableauxFinaux, "medal_name_id", pdbTitleSlug(r.pdb))
-	rows, err := db.QueryContext(ctx, q, liste, liste, liste)
+	rows, err := db.QueryContext(ctx, q, liste, liste)
 	if err != nil {
 		return nil, fmt.Errorf("tableaux finaux: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var matchID string
-		var lobbySize int
-		s, err := scanScoreboardRowAfter(rows, &matchID, &lobbySize)
+		s, err := scanScoreboardRowAfter(rows, &matchID)
 		if err != nil {
 			return nil, fmt.Errorf("tableaux finaux, scan: %w", err)
 		}
 		fs := out[matchID]
-		fs.LobbySize = lobbySize
 		fs.Rows = append(fs.Rows, s)
+		fs.LobbySize = len(fs.Rows)
 		out[matchID] = fs
 	}
 	if err := rows.Err(); err != nil {

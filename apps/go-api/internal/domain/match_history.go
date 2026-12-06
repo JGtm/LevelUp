@@ -202,13 +202,13 @@ type MatchHistoryRow struct {
 	MatchPlacementFields
 }
 
-// MatchPlacementFields : la place du joueur au tableau des scores final et son titre de fin de match,
-// même définition que la ligne de session (placement, lobby_size). Lus pour les seules lignes de la
-// page servie. Absents quand le match n'a pas de tableau lisible.
+// MatchPlacementFields : la place du joueur au tableau des scores final et son titre de fin de match.
+// Lus pour les seules lignes de la page servie. Absents quand le joueur n'est pas au tableau.
 type MatchPlacementFields struct {
 	// LobbyRank : place du joueur au tableau des scores (rang de l'API, 1 = premier).
 	LobbyRank *int `json:"lobby_rank,omitempty"`
-	// LobbySize : joueurs présents à la fin, bots compris. Absent quand la base ne le mesure pas.
+	// LobbySize : nombre de lignes du tableau des scores de la page du match (bots compris, fantômes
+	// écartés). Distinct de la taille de lobby de la ligne de session, qui compte les présents à la fin.
 	LobbySize *int `json:"lobby_size,omitempty"`
 	// FinalRole : titre de fin de match du joueur, celui du badge de la page du match. Absent : aucun.
 	FinalRole string `json:"final_role,omitempty" enum:"mvp,lvp"`

@@ -30,7 +30,7 @@ func ligneFinale(xuid string, rank, kills, deaths int, score float64) domain.Sco
 
 // tableauFinal : le joueur de la page premier (MVP), B deuxième, C dernier (LVP).
 func tableauFinal(meRank int) port.FinalScoreboard {
-	return port.FinalScoreboard{LobbySize: 8, Rows: []domain.ScoreboardRaw{
+	return port.FinalScoreboard{LobbySize: 3, Rows: []domain.ScoreboardRaw{
 		ligneFinale(placementMe, meRank, 20, 2, 3000),
 		ligneFinale("B", 2, 10, 8, 1500),
 		ligneFinale("C", 3, 1, 15, 200),
@@ -39,8 +39,8 @@ func tableauFinal(meRank int) port.FinalScoreboard {
 
 func TestPlacementOf_PlaceTailleEtTitre(t *testing.T) {
 	got := placementOf(tableauFinal(1), placementMe)
-	if got.LobbyRank == nil || *got.LobbyRank != 1 || got.LobbySize == nil || *got.LobbySize != 8 || got.FinalRole != domain.FinalRoleMVP {
-		t.Fatalf("placement %+v, attendu 1/8 MVP", got)
+	if got.LobbyRank == nil || *got.LobbyRank != 1 || got.LobbySize == nil || *got.LobbySize != 3 || got.FinalRole != domain.FinalRoleMVP {
+		t.Fatalf("placement %+v, attendu 1/3 MVP", got)
 	}
 	if got := placementOf(tableauFinal(1), "C"); got.FinalRole != domain.FinalRoleLVP {
 		t.Fatalf("C : %+v, attendu LVP", got)
