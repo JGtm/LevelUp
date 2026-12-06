@@ -858,15 +858,19 @@ et la commande de reproduction. Les deux premières entrées sont à corriger av
   porter un libellé faux et passer premier du match. Effet déduit, non observé. Pour reprendre : rejouer le
   détecteur sur un film sans origine, puis appliquer la garde aux signaux de score et monter la révision du
   détecteur.
-- **Escouade : un coéquipier fantôme compte comme match joué** (P2, constat DON-2). Décision du user du
-  2026-12-06 : un coéquipier connecté puis parti sans aucune statistique ne compte pas comme match joué. La
-  lecture des participants de l'équipe du joueur (`platform/duckdb/queries_squad.go:309-323`) n'écarte pas les
-  fantômes, alors que la feuille de match le fait (`queries_match.go:108`). Recommandation de l'audit : le
-  traiter avec les deux entrées « avant `main` » (une condition à ajouter et un test). Pour reprendre : compter
-  sur une base réelle les matchs à fantôme de l'Escouade (même match témoin que l'entrée « La part attendue d'un
-  joueur compte les participants fantômes », à traiter dans le même lot), ajouter
-  `AND NOT sqlfrag.SQLParticipantFantome("p")` à la lecture, vérifier les autres lecteurs de cette lecture (badges
-  d'impact, coéquipiers de la session sur l'accueil) et le cas où le joueur actif est lui-même le fantôme.
+- **Escouade, impact par session : un ami dont le jeu a planté compte le match comme joué** (P2, constat DON-2).
+  Décision du user du 2026-12-06 : un ami inscrit dans un match sans y avoir joué (jeu planté, toutes ses
+  statistiques à zéro) ne compte pas ce match comme joué. Deux règles à tenir ensemble :
+  (1) le match RESTE dans la session de l'escouade (ADR 0033 : quitter un match n'est pas quitter la session) ;
+  (2) seul le compte « matchs joués » de cet ami, dans le tableau de l'impact par session, ne prend pas ce match.
+  NE PAS filtrer la lecture de l'équipe alliée (`platform/duckdb/queries_squad.go:309-323`) : elle décide aussi
+  de l'appartenance d'un match à une composition stricte (`service/teammates/teammates_service_intersect.go`,
+  `matchHasExactComposition`), et écarter l'ami de l'équipe sortirait le match de la session. Pour reprendre :
+  compter sur une base réelle les matchs concernés ; faire porter à chaque ligne de cette lecture un indicateur
+  « n'a pas joué » (même prédicat que `sqlfrag.SQLParticipantFantome`, déjà utilisé par la feuille de match) ;
+  ne le lire que dans `service/teammates/teammates_squad_impact_sessions.go` (`joueursDansLEquipeAlliee`) ;
+  ajouter le test « match gardé dans la session, non compté comme joué par l'ami ». Voisin : l'entrée « La part
+  attendue d'un joueur compte les participants fantômes ».
 - **Rejeu : le navigateur tranche « mort », « parti » ou « fin de manche »** (P2, constat WRM-1).
   `features/match-replay/model/departureLogic.ts:10-41` et `lifeEndProof.ts:34-42` décident à partir de signaux
   bruts, avec une fenêtre de temps et une marge de 3 s en fin de partie. Aucun affichage faux démontré.
