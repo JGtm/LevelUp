@@ -23,8 +23,8 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
 
 | Mesure | Avant (2026-12-06) | Cible |
 |---|---|---|
-| Fiesta : joueurs (>= 20 tirs à l'API) à 3 points ou moins de la précision de l'API | 20,0 % (3 808 joueurs), écart médian 10 pts | au moins la valeur de Slayer classique du même parc (D-8) |
-| Slayer classique (Slayer et Team Slayer) : même mesure, référence de la cible | 84,1 % (3 833 joueurs), écart médian 0,87 pt | non-régression |
+| Fiesta : joueurs (>= 20 tirs à l'API) à 3 points ou moins de la précision de l'API | 20,0 % (3 826 joueurs), écart médian 10 pts | au moins la valeur de Slayer classique du même parc (D-8) |
+| Slayer classique (Slayer et Team Slayer) : même mesure, référence de la cible | 84,5 % (3 815 joueurs), écart médian 0,86 pt | non-régression |
 | Modes classiques : même mesure (témoin de non-régression) | 82,3 % (6 132 joueurs), écart médian 0,9 pt | >= 82,3 % |
 | Fiesta : touches publiées avec une arme | à mesurer en 0.1 | >= 99 % |
 | Par arme, joueurs à arme dominante (>= 80 % des tirs) : écart médian à l'API, chaque arme à >= 12 joueurs | MA40 1,5 pt, BR75 1,4, Sidekick 1,7 ; Needler 22 pts | <= 3 pts pour chaque arme |
@@ -72,7 +72,7 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   mesure ; l'affichage de la précision par arme dans LevelUp fera son propre plan.
 - **D-8 — cible (user, 2026-12-06).** « On va viser en fiesta la même fiabilité qu'on a en slayer classique, 80%
   c'est insuffisant à mes yeux. » Cible : part des joueurs Fiesta à 3 points ou moins de l'API au moins égale à celle
-  de Slayer classique mesurée sur le même parc (84,1 % le 2026-12-06), écart médian au plus celui de Slayer classique.
+  de Slayer classique mesurée sur le même parc (84,5 % le 2026-12-06, mesure corrigée en 0.1), écart médian au plus celui de Slayer classique.
   Non atteinte : `[!]` avec la mesure et la cause, jamais une cible abaissée en cours de route.
 
 ## 3. Branches, pistes, chemin critique
@@ -95,10 +95,15 @@ Pistes de l'étape 0 (ajout du pilote, 2026-12-06) : 0.1, 0.3 et 0.4 tournent en
 et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 attend tout. Seul l'agent de 0.1 écrit, dans
 `LevelUp-wt-prec`. Copie de travail de la base partagée : scratchpad de session (`shared_copy.duckdb`), jamais la base réelle.
 
-- [ ] **0.1 (S)** Outil de mesure durable `apps/go-api/cmd/diag-precision-film` : lit les rejeux du cache par
+- [x] **0.1 (S)** Outil de mesure durable `apps/go-api/cmd/diag-precision-film` : lit les rejeux du cache par
   `PathResolver` et `match_participants` en lecture (`OpenReadForQuery`), sort un TSV par joueur et par arme (tirs
   numérotés, tirs écrits, touches, arme, source de l'arme, version du jeu, mode, chiffres de l'API) et les mesures de la
   section 0. Gate : il redonne les chiffres de la section 0 (« Avant ») à l'unité sur le parc actuel ; `go test ./cmd/diag-precision-film/`.
+  Résultat (2026-12-06) : outil écrit (Sonnet), relu et corrigé par le pilote : la Fiesta prime sur le jeu (« Fiesta:Slayer on
+  … - Forge » se lisait Slayer, 2 matchs, 18 joueurs). Chiffres « Avant » reproduits, Slayer classique corrigé à 84,5 %
+  (3 815). Mesures neuves : 99,79 % des touches Fiesta 1.13 ont une arme par l'effet (69,88 % par `w`) ; 87 106 tirs écrits
+  après la fin de manche sur 2 949 739. Gates rejoués par le pilote : `go vet` et `go test ./cmd/diag-precision-film/` ok,
+  `go test ./internal/archlint/` ok (310 s). Lignes d'usage dans `docs/COMMANDS.md` et `docs/FR/COMMANDS.md`.
 - [ ] **0.2 (F)** Fiesta, par arme : moindres carrés non négatifs `tirs API ≈ Σ k_arme × tirs film` et
   `touches API ≈ Σ h_arme × touches film` sur les joueurs Fiesta, avec intervalle par rééchantillonnage ; tirs et touches
   après la fin de la manche (D-5). Livrable : table par arme (k, h, effectif) dans `.ai/V8.3/annexes_precision/`.
