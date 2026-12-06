@@ -1,0 +1,1004 @@
+<div class="space-y-2" data-testid="explorer-matches-table">
+<div class="overflow-x-auto rounded-md border border-border">
+<table class="w-full text-xs">
+<thead class="bg-muted border-b">
+<tr>
+<th colspan="25" class="px-3 py-2 text-left text-sm font-bold uppercase tracking-wider" style="background: color-mix(in oklab, var(--ac-team-ally) 35%, transparent); border-bottom: 2px solid color-mix(in oklab, var(--ac-team-ally) 55%, transparent); color: color-mix(in oklab, var(--ac-team-ally) 80%, var(--foreground));" aria-label="Alliés">Alliés</th>
+</tr>
+<tr>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left ">Pick</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left w-8">
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left w-8">HW</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-center ">Rejeu</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left " aria-sort="none">
+<button type="button" aria-label="Trier par Date" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Date</button>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left " aria-sort="none">
+<button type="button" aria-label="Trier par Carte" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Carte</button>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left " aria-sort="none">
+<button type="button" aria-label="Trier par Sélection" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Sélection</button>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left " aria-sort="none">
+<button type="button" aria-label="Trier par Mode" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Mode</button>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Contexte" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Contexte</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left " aria-sort="none">
+<button type="button" aria-label="Trier par Résultat" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Résultat</button>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Dominance" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Dominance</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="ascending">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Frags" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground text-foreground">F<span aria-hidden="true" class="text-2xs leading-none">▲</span>
+</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Morts" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">D</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Assistances" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">A</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par FDA" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">FDA</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left ">Extra</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Score" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Score</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Score personnel" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">
+<span class="leading-tight">Score<br>personnel</span>
+</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Perf" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Perf</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par ΔPerf" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">ΔPerf</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Note" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Note</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-left " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par Rang" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">Rang</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par MMR équipe" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">
+<span class="leading-tight">MMR<br>équipe</span>
+</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par MMR adv." class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">
+<span class="leading-tight">MMR<br>adv.</span>
+</button>
+</span>
+</span>
+</th>
+<th class="px-1.5 py-1 whitespace-nowrap text-3xs font-medium text-muted-foreground border-r border-border last:border-r-0 text-right " aria-sort="none">
+<span data-lu-tooltip="" class="inline-flex items-center">
+<span class="inline-flex items-center gap-1">
+<button type="button" aria-label="Trier par ΔMMR" class="group inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground">ΔMMR</button>
+</span>
+</span>
+</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border">
+<tr class="group/row transition-colors hover:bg-primary/10">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p0</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-1" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+<a href="/{-$lang}/t/titre_defaut/players/me/matches/match-1/replay" search="[object Object]" aria-label="Moment" title="Moment" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center align-middle text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/replay-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">10/06/26 23:00</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte0">Carte0</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Slayer">Slayer</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-loss); font-weight: 600;">Défaite</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">-</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="font-mono tabular-nums">5</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="font-mono tabular-nums">15</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">0</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-neg);">-3.50</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-1</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">800</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-1);">40</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-perf-tier-5);">-6</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="font-mono">CSR</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<img alt="Diamant IV" title="Diamant IV" width="20" height="20" loading="lazy" class="h-5 w-5 shrink-0 object-contain" src="/static/ranks/test/diamond4.png">
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="text-muted-foreground font-mono tabular-nums">1 200</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 250</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-neg);">-50</span>
+</td>
+</tr>
+<tr class="group/row transition-colors hover:bg-primary/10 row-picked">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p1</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-2" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">11/06/26 23:01</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte1">Carte1</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Oddball">Oddball</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-win); font-weight: 600;">Victoire</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<div class="flex flex-wrap items-center gap-1">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none whitespace-nowrap" style="background-color: color-mix(in oklab, var(--ac-narrative-dominant) 18%, transparent); border-color: color-mix(in oklab, var(--ac-narrative-dominant) 55%, transparent); color: var(--ac-narrative-dominant);">Domination</span>
+</div>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="font-mono tabular-nums">7</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="font-mono tabular-nums">14</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">1</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-neg);">-2.80</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-2</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">950</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-2);">44</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-perf-tier-5);">-5</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="font-mono">LUSR</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">Or II</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  " style="background-color: color-mix(in oklab, var(--ac-outcome-loss) 16%, transparent); color: var(--ac-outcome-loss); font-weight: 500;">
+<span class="text-muted-foreground font-mono tabular-nums">1 240</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 280</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-neg);">-40</span>
+</td>
+</tr>
+<tr class="group/row transition-colors hover:bg-primary/10">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p2</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-3" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+<a href="/{-$lang}/t/titre_defaut/players/me/matches/match-3/replay" search="[object Object]" aria-label="Ouvrir le rejeu en 3D de ce match" title="Ouvrir le rejeu en 3D de ce match" class="group inline-flex h-4 shrink-0 items-center justify-center gap-0.5 align-middle text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-5 shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/replay-white.png">
+<span aria-hidden="true" data-replay-3d-badge="true" class="rounded-sm px-[3px] text-[8px] font-bold leading-[10px]" style="background-color: var(--ac-replay-3d); color: var(--ac-replay-3d-text);">3D</span>
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">12/06/26 23:02</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte2">Carte2</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Strongholds">Strongholds</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-win); font-weight: 600;">Victoire</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<div class="flex flex-wrap items-center gap-1">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none whitespace-nowrap" style="background-color: color-mix(in oklab, var(--ac-narrative-humiliation) 18%, transparent); border-color: color-mix(in oklab, var(--ac-narrative-humiliation) 55%, transparent); color: var(--ac-narrative-humiliation);">Humiliation</span>
+</div>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">9</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">13</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">2</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-neg);">-2.10</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-3</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">1 100</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-3);">48</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-perf-tier-5);">-4</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="font-mono">-</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">-</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 280</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 310</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-neg);">-30</span>
+</td>
+</tr>
+<tr class="group/row transition-colors hover:bg-primary/10">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p3</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-4" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">13/06/26 23:03</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte3">Carte3</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="King of the Hill">King of the...</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-loss); font-weight: 600;">Défaite</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<div class="flex flex-wrap items-center gap-1">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none whitespace-nowrap" style="background-color: color-mix(in oklab, var(--ac-narrative-remontada) 18%, transparent); border-color: color-mix(in oklab, var(--ac-narrative-remontada) 55%, transparent); color: var(--ac-narrative-remontada);">Remontada</span>
+</div>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">11</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">12</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">3</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-neg);">-1.40</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-4</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">1 250</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-4);">52</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-perf-tier-5);">-3</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<img alt="En placement" title="Placement (7 matchs restants)" class="h-6 w-6 object-contain" loading="lazy" decoding="async" src="/static/ranks/halo_infinite/unranked_3.png">
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<img alt="En placement" title="Placement (7 matchs restants)" class="h-6 w-6 object-contain" loading="lazy" decoding="async" src="/static/ranks/halo_infinite/unranked_3.png">
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 320</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 340</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-neg);">-20</span>
+</td>
+</tr>
+<tr class="group/row transition-colors hover:bg-primary/10">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p4</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-5" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+<a href="/{-$lang}/t/titre_defaut/players/me/matches/match-5/replay" search="[object Object]" aria-label="Moment" title="Moment" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center align-middle text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/replay-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">14/06/26 23:04</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte4">Carte4</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Slayer">Slayer</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold lowercase tracking-wider leading-none" style="background-color: rgba(245, 158, 11, 0.15); color: rgb(245, 158, 11);" title="Un coéquipier était un bot (humain parti et remplacé).">bot</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-win); font-weight: 600;">Victoire</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<div class="flex flex-wrap items-center gap-1">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none whitespace-nowrap" style="background-color: color-mix(in oklab, var(--ac-narrative-debacle) 18%, transparent); border-color: color-mix(in oklab, var(--ac-narrative-debacle) 55%, transparent); color: var(--ac-narrative-debacle);">Débandade</span>
+</div>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">13</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">11</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">4</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-neg);">-0.70</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-5</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">1 400</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-5);">56</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-perf-tier-5);">-2</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="font-mono">-</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">-</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 360</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 370</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-neutral);">-10</span>
+</td>
+</tr>
+<tr class="group/row transition-colors hover:bg-primary/10">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p5</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-6" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">15/06/26 23:05</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte5">Carte5</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Oddball">Oddball</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-win); font-weight: 600;">Victoire</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<div class="flex flex-wrap items-center gap-1">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none whitespace-nowrap" style="background-color: color-mix(in oklab, var(--ac-narrative-contre-remontada) 18%, transparent); border-color: color-mix(in oklab, var(--ac-narrative-contre-remontada) 55%, transparent); color: var(--ac-narrative-contre-remontada);">Contre-remontada</span>
+</div>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">15</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">10</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">0</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-neutral);">0.00</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-6</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">1 550</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-1);">60</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-perf-tier-5);">-1</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="font-mono">-</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">-</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 400</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 400</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-neutral);">+0</span>
+</td>
+</tr>
+<tr class="group/row transition-colors hover:bg-primary/10">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p6</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-7" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+<a href="/{-$lang}/t/titre_defaut/players/me/matches/match-7/replay" search="[object Object]" aria-label="Moment" title="Moment" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center align-middle text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/replay-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">16/06/26 23:06</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte6">Carte6</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Strongholds">Strongholds</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-loss); font-weight: 600;">Défaite</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">-</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">17</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">9</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">1</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-pos);">0.70</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-7</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">1 700</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-2);">64</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">+0</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="font-mono">-</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">-</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 440</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 430</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-neutral);">+10</span>
+</td>
+</tr>
+<tr class="group/row transition-colors hover:bg-primary/10">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p7</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-8" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">17/06/26 23:07</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte7">Carte7</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="King of the Hill">King of the...</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-win); font-weight: 600;">Victoire</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<div class="flex flex-wrap items-center gap-1">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none whitespace-nowrap" style="background-color: color-mix(in oklab, var(--ac-narrative-dominant) 18%, transparent); border-color: color-mix(in oklab, var(--ac-narrative-dominant) 55%, transparent); color: var(--ac-narrative-dominant);">Domination</span>
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none whitespace-nowrap" style="background-color: color-mix(in oklab, var(--ac-info) 18%, transparent); border-color: color-mix(in oklab, var(--ac-info) 55%, transparent); color: var(--ac-info);" title="Prolongation : +1:30" data-testid="explorer-overtime-pill">Prolongation</span>
+</div>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">19</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">8</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">2</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-pos);">1.40</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-8</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">1 850</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-3);">68</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-perf-tier-1);">+1</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="font-mono">-</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">-</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 480</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 460</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-pos);">+20</span>
+</td>
+</tr>
+<tr class="group/row transition-colors hover:bg-primary/10">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p8</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-9" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+<a href="/{-$lang}/t/titre_defaut/players/me/matches/match-9/replay" search="[object Object]" aria-label="Moment" title="Moment" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center align-middle text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/replay-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">18/06/26 23:08</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte8">Carte8</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Slayer">Slayer</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-win); font-weight: 600;">Victoire</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<div class="flex flex-wrap items-center gap-1">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none whitespace-nowrap" style="background-color: color-mix(in oklab, var(--ac-narrative-humiliation) 18%, transparent); border-color: color-mix(in oklab, var(--ac-narrative-humiliation) 55%, transparent); color: var(--ac-narrative-humiliation);">Humiliation</span>
+</div>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">21</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">7</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">3</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-pos);">2.10</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-9</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">2 000</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-4);">72</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-perf-tier-1);">+2</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="font-mono">-</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">-</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 520</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 490</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-pos);">+30</span>
+</td>
+</tr>
+<tr class="group/row transition-colors hover:bg-primary/10">
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">p9</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<button type="button" class="group flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Ouvrir">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+<path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z">
+</path>
+<path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z">
+</path>
+</svg>
+</button>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left w-8 ">
+<a href="https://www.halowaypoint.com/halo-infinite/players/me/matches/match-10" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir sur Halo Waypoint" title="Ouvrir sur Halo Waypoint" class="group inline-flex h-4 w-5 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+<img alt="" aria-hidden="true" width="20" height="16" class="h-full w-full shrink-0 object-contain opacity-60 group-hover:opacity-100 transition-opacity" src="/icons/halowaypoint-white.png">
+</a>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-center  ">
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground">19/06/26 23:09</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  relative">
+<span title="Carte9">Carte9</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Quick Play">Quick Play</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="text-muted-foreground" title="Oddball">Oddball</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="inline-flex items-center gap-1">
+<span class="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none" style="background-color: rgba(56, 189, 248, 0.15); color: rgb(56, 189, 248);">Escouade</span>
+</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span style="color: var(--ac-outcome-loss); font-weight: 600;">Défaite</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<div class="flex flex-wrap items-center gap-1">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none whitespace-nowrap" style="background-color: color-mix(in oklab, var(--ac-narrative-remontada) 18%, transparent); border-color: color-mix(in oklab, var(--ac-narrative-remontada) 55%, transparent); color: var(--ac-narrative-remontada);">Remontada</span>
+</div>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">23</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">6</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">4</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums font-semibold" style="color: var(--ac-divergent-pos);">2.80</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">xmatch-10</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono">50-30</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums">2 150</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-semibold tabular-nums" style="color: var(--ac-perf-tier-5);">76</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-perf-tier-1);">+3</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">
+<span class="font-mono">-</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-left  ">-</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 560</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="text-muted-foreground font-mono tabular-nums">1 520</span>
+</td>
+<td class="px-1.5 py-1 whitespace-nowrap border-r border-border last:border-r-0 text-right  ">
+<span class="font-mono tabular-nums" style="color: var(--ac-divergent-pos);">+40</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+<span>12 matchs trouvés</span>
+<div class="flex items-center gap-2">
+<button type="button" class="rounded border border-input px-2 py-1 hover:bg-muted disabled:opacity-50" disabled="">Précédent</button>
+<span>Page 1 / 2</span>
+<button type="button" class="rounded border border-input px-2 py-1 hover:bg-muted disabled:opacity-50">Suivant</button>
+</div>
+</div>
+</div>
