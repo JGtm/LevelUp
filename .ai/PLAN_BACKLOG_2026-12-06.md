@@ -412,13 +412,13 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   et lu par la vérité terrain. Revue adversariale du lot (écriture).
 - [x] **T.3 (S)** Début du clip plus tôt pour un clutch ou un objectif (`clipWindow.ts`, D-9).
 - [x] **T.4 (S)** File de rendu groupée par match (`service/clips/claim.go`, D-9).
-- [ ] **T.5 (S)** Miniature animée des clips par le système des captures, affichée dans l'onglet « Temps forts » (D-9,
+- [x] **T.5 (S)** Miniature animée des clips par le système des captures, affichée dans l'onglet « Temps forts » (D-9,
   selon 0.4).
 - [x] **T.6 (S)** Filtre de sessions de l'onglet « Temps forts » : sessions en escouade aussi.
 - [x] **T.7 (S)** Selon 0.4 : plafond de 45 s d'une série ; avertissement de disque dans les Médias ; signaux bombe et
   crâne (`[!]` avec la preuve si les données n'en portent pas).
-- [ ] **T.8 (H)** Démo : vérifier que les clips y sont cachés (D-8) ; fermer la question de l'en-tête.
-- [ ] **T.9 (S)** ADR des temps forts (détection et clips), en anglais, crédit à csstat ; crédit ajouté aux notes de
+- [x] **T.8 (H)** Démo : vérifier que les clips y sont cachés (D-8) ; fermer la question de l'en-tête.
+- [x] **T.9 (S)** ADR des temps forts (détection et clips), en anglais, crédit à csstat ; crédit ajouté aux notes de
   version.
 - [x] **T.10 (H)** Révision du détecteur montée une fois pour T.1 à T.3 ; rattrapage des fichiers par match vérifié.
 - [ ] **T.11 (H)** Clôture du plan des temps forts (cases restées vides, journal, reports au registre) et de la piste
@@ -429,7 +429,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [x] **M.1 (O ; motif : algorithme et contrat communs à six surfaces)** Calcul par tranche de 30 s : `ComputeMVPLVP`
   appliqué aux cumuls depuis le début (D-6), rôle par joueur et par tranche, dans `internal/analysis/` (tests purs) ;
   fichier dérivé par match selon 0.3 ; dernière tranche égale au badge de fin de match sur 30 matchs (preuve).
-- [ ] **M.2 (S)** Service, port, contrat et route, sous capacité de titre ; match sans film = aucun rôle (D-6).
+- [x] **M.2 (S)** Service, port, contrat et route, sous capacité de titre ; match sans film = aucun rôle (D-6).
 - [ ] **M.3 (S)** Page du match : carte de chaleur par joueur, composant sous `components/charts/`.
 - [ ] **M.4 (S)** Sessions : anneau du temps dans chaque rôle, aussi dans le tiroir de comparaison (bloc en pointillé
   sans film).
@@ -617,6 +617,14 @@ Notées ici, non traitées ; versées au backlog à la clôture.
   une partie des joueurs (30 lignes sur 769 en écart).
 
 ## 14. Journal d'exécution
+
+- 2026-12-06 : T.5, T.8, T.9 (miniature animée des clips, démo sans clips, ADR 0052 et crédit csstat) et M.2 avec son socle
+  web (contrat des six surfaces MVP et LVP, jeton de rôle « aucun », légende, clés de texte) fusionnés et cochés sur tests
+  rejoués par le pilote (imports, typage, 892 tests de gardes et d API, paquets Go, contrat, intégration de la base,
+  gardes d architecture). M.2 : dénominateur des parts = temps classé ; taille du lobby corrigée (un fantôme compté).
+  S.1 : cinq retouches de relecture sur six faites, la sixième (délai fixe de deux tests d équité) acceptée telle
+  quelle par le pilote. Relecture de S.2 : un contournement (authentification du suivi depuis l administration sans
+  accord) renvoyé en correction ; quatre constats mineurs à verser au backlog.
 
 - 2026-12-06 : K.6 et C.5 (points d'apparition au sidecar, goutte orientée) et D lot 2 (D.5, D.6, D.9 à D.12, D.16,
   D.17) fusionnés et cochés sur tests rejoués (web, paquets Go, contrat, gardes d'architecture). C.5 : apparitions
