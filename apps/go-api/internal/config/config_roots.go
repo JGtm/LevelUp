@@ -44,6 +44,13 @@ func ResolveRoots() title.Roots {
 	if resources == "" {
 		resources = autoDetectRepoRoot()
 	}
+	return RootsAt(resources)
+}
+
+// RootsAt rend les racines d'un parc dont la racine des ressources est donnée (outil de ligne de commande qui reçoit
+// un `-repo-root`) : mêmes surcharges d'environnement et mêmes réglages que [ResolveRoots], lus dans les réglages de ce
+// parc. L'archive des films de l'outil est donc celle que le serveur du parc lit.
+func RootsAt(resources string) title.Roots {
 	roots := title.DefaultRoots(resources)
 	if v := os.Getenv(EnvDataDir); v != "" {
 		roots.Data, roots.DataSet = v, true
