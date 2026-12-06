@@ -1,0 +1,24 @@
+joueurs sans marteau ni epee : 602, residu median (apres Calcineur x6) 12
+tranche jauge marteau consommee	joueurs	jauge mediane	coups medians	residu median - base	(residu-base)/jauge	(residu-base)/coup
+0.01-0.3	396	0.10	1	28	280	28.0
+0.3-0.6	389	0.40	3	72	180	24.0
+0.6-1.1	348	0.70	6	118	168	19.7
+1.1-2	224	1.30	10	176	135	17.6
+2-9	52	2.20	15	273	124	18.2
+facteur 80 par jauge : 291/1013 joueurs a 10 % de l API pres
+facteur 100 par jauge : 325/1013 joueurs a 10 % de l API pres
+facteur 126 par jauge : 381/1013 joueurs a 10 % de l API pres
+facteur 150 par jauge : 393/1013 joueurs a 10 % de l API pres
+hausses de jauge du marteau lues (arrondies au centieme), les plus frequentes :
+0.10:10985  0.00:1909  0.20:1223  0.30:328  0.40:199  0.50:157  0.60:118  0.70:63  0.80:45  0.90:36  0.02:9  0.07:5   total 15085
+2011 joueurs ; coups a 0,10 : 5754 ; autre jauge en dixiemes : 3293
+  constante	16.30	[12.84 ; 20.32]
+  coups a 0,10 pile	21.38	[20.36 ; 22.64]
+  autre jauge (x0,10)	2.66	[1.43 ; 3.97]
+joueurs a coups propres seulement : 744 ; (residu - 12) / coup, mediane : 21.0
+  1+ coups	224 joueurs	residu median 32	par coup 20.0
+  2+ coups	144 joueurs	residu median 57	par coup 22.5
+  3+ coups	170 joueurs	residu median 84	par coup 21.3
+  5+ coups	140 joueurs	residu median 134	par coup 21.7
+  8+ coups	48 joueurs	residu median 193	par coup 20.6
+  12+ coups	18 joueurs	residu median 323	par coup 19.8

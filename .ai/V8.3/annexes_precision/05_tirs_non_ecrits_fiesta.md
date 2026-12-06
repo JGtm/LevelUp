@@ -30,7 +30,11 @@ Exclus : 12 matchs Fiesta dont le film refuse le canal des munitions, 72 joueurs
 - La régression Fiesta a un R² de 0,77 et une constante de 48 tirs par joueur : le modèle n'est pas complet.
 - Le témoin classique donne R² 0,93, une constante de 5, et 0,95 à 0,98 tir API par tir numéroté (MA40, BR75, Needler).
 - Le classique donne un facteur marteau du même ordre (166 par jauge, 36 joueurs), sur un échantillon indépendant (déduit).
-- Le marteau n'a pas de canon dans les tags (`07_canons_armes.tsv`, `nobarrel`) : rien n'explique physiquement 13 tirs par coup.
+- Le marteau n'a pas de canon dans les tags (`07_canons_armes.tsv`, `nobarrel`).
+- Reprise sur la piste du user (batterie), `05b_marteau_jauge.txt` : un coup consomme 10 % de la batterie (10 985 hausses lues
+  sur 15 085 valent 0,10 pile ; les autres sont des lectures groupées ou des ramassages d'un marteau entamé). En ne gardant
+  que ces coups propres, l'API compte 21,4 tirs par coup [20,3 ; 22,5], de 20,0 à 22,5 quel que soit le nombre de coups
+  (744 joueurs à coups propres seulement). Le « 13 par coup » venait de la jauge totale, polluée par les ramassages.
 
 ## Ce que le film écrit, par arme (vérifié, `05_armes.txt`)
 

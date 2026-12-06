@@ -12,7 +12,7 @@ aujourd'hui) ; seules les règles des touches et de la fin de manche s'y appliqu
 | Calcineur | Tirs écrits × projectiles par tir du canon (6) | Canon 6 (07) ; API 6,63 par tir (02) | vérifié (canon), déduit (API) |
 | Pistolet à plasma, Carabine à impulsion, Fusil traqueur, Ravageur | Tirs écrits ; tir chargé non distingué | Groupes de 5 de la Carabine tous écrits (05) | partiel |
 | Rayon de Sentinelle | Baisses du chargeur lues dans le canal des munitions ; repli sur sauts du numéro et rafales quand le canal est refusé (12 matchs sur 462) | 59,6 tirs API par seconde de rafale (02) ; 96,1 % d'accord cartouches / saut (05) | vérifié |
-| Marteau antigravité | Coups lus sur la jauge ; tirs API par coup | ≈ 13 par coup par régression, sans raison physique (05) | **ouvert, décision du user** |
+| Marteau antigravité | Coups lus sur la batterie (une hausse de 0,10 = un coup) × 21 tirs | Un coup consomme 10 % de la batterie (73 % des lectures valent 0,10 pile) ; 21,4 tirs API par coup [20,3 ; 22,5], stable de 1 à 12 coups et plus (05b) | vérifié (batterie), déduit (21 : régression) ; **règle à valider par le user** |
 | Épée à énergie | Aucun tir | Rien à lire ; poids API négligeable (05) | déduit |
 | Tout tir après la fin de manche | Exclu | Coefficient −1,09 en Slayer (02) ; CTF et KOTH : fin du match, à vérifier à l'étape 5 | vérifié en Slayer |
 
