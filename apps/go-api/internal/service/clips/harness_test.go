@@ -174,9 +174,11 @@ func newEnv(t *testing.T) *env {
 		Scene3DStarting:   e.starting.Load,
 		FreeBytes:         func() (int64, error) { return e.free.Load(), nil },
 		Usage:             func(ctx context.Context) (port.ClipUsage, error) { return e.media.usage, nil },
-		TempDir:           func(context.Context, string, string) string { return filepath.Join(e.dir, "captures", testPlayer) },
-		Now:               func() time.Time { return time.Unix(0, e.clock.Load()).UTC() },
-		Every:             time.Hour,
+		TempDir: func(context.Context, string, string) (string, error) {
+			return filepath.Join(e.dir, "captures", testPlayer), nil
+		},
+		Now:   func() time.Time { return time.Unix(0, e.clock.Load()).UTC() },
+		Every: time.Hour,
 	}
 	e.svc = New()
 	e.svc.Bind(context.Background(), &e.wg, e.deps)

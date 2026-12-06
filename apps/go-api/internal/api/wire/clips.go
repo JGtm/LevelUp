@@ -249,12 +249,15 @@ func (r *ServiceRegistry) clipsUsage(ctx context.Context) (port.ClipUsage, error
 }
 
 // clipsTempDir : le dossier de réception d'un MP4, celui des captures du joueur (même volume que le rangement final).
-func (r *ServiceRegistry) clipsTempDir(ctx context.Context, titleSlug, playerSlug string) string {
-	gamertag := playerSlug
-	if pdb, err := r.resolve(ctxkeys.WithTitleSlug(ctx, titleSlug), playerSlug); err == nil {
-		gamertag = pdb.Gamertag
+// Un profil qui ne se résout pas refuse la réception : on ne crée pas de dossier sous un identifiant brut.
+func (r *ServiceRegistry) clipsTempDir(ctx context.Context, titleSlug, playerSlug string) (string, error) {
+	pdb, err := r.resolve(ctxkeys.WithTitleSlug(ctx, titleSlug), playerSlug)
+	if err != nil {
+		slog.ErrorContext(ctx, "clips: profil du clip introuvable, réception refusée",
+			"title", titleSlug, "player", playerSlug, "err", err)
+		return "", fmt.Errorf("profil du clip: %w", err)
 	}
-	return r.cfg.PathResolver().ResolveCapturesDir(titleSlug, gamertag, r.mediaCapturesBase())
+	return r.cfg.PathResolver().ResolveCapturesDir(titleSlug, pdb.Gamertag, r.mediaCapturesBase()), nil
 }
 
 // clipMedia range les clips dans la bibliothèque des médias du titre (port.ClipMediaStore, écrit par ops).
