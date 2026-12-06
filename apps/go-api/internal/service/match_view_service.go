@@ -199,6 +199,8 @@ type MatchViewService struct {
 	emprise         matchViewEmpriseDeps     // blocs de l'Emprise (match_view_emprise.go)
 	analysisPending *AnalysisPendingResolver // signal analysis_pending de l'en-tête (analysis_pending.go)
 	leadShareRepo   port.LeadShareRepository // Mainmise de l'en-tête (match_view_lead_share.go) ; nil = non mesurée
+	// roleTimelineRepo : rôles MVP et LVP dans le temps (match_view_role_timeline.go) ; nil = titre sans la mesure.
+	roleTimelineRepo port.RoleTimelineRepository
 }
 
 // NewMatchViewService crée un MatchViewService.
