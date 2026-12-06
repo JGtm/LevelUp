@@ -1,0 +1,4 @@
+groupe	joueurs	avec tirs apres la fin du film	total	avec tirs entre sortie et fin	total	a	b1 : apres la fin du film [ic]	b2 : entre la derniere sortie et la fin du film [ic]
+classique : CTF	683	219	2370	86	5384	1.016	-1.09 [-1.23 ; -0.98]	-0.03 [-0.08 ; 0.04]
+classique : KOTH	93	42	485	60	1069	1.015	-0.98 [-1.11 ; -0.82]	0.07 [-0.04 ; 0.33]
+classique : Strongholds (Bases)	313	95	863	24	75	1.012	-1.06 [-1.15 ; -0.94]	-0.22 [-0.71 ; 0.01]

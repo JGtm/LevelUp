@@ -223,8 +223,9 @@ Règle commune à tous les modes : total = numérotation − sauts attribués au
 supplémentaires des armes à plusieurs projectiles (canon, ou projectiles créés lus en 2.4) + secondaires du Marteau. En mode classique les termes ajoutés valent presque
 zéro : le total reste la numérotation (84,5 % aujourd'hui).
 
-- [ ] **3.1 (S)** Bilan par arme dans `shotStats[]` (tirs, touches, par arme) ; tirs après la fin de manche exclus (D-5 :
-  fin de manche en Slayer, fin du match en CTF et KOTH, vérifiée sur le parc avant d'être codée).
+- [ ] **3.1 (S)** Bilan par arme dans `shotStats[]` (tirs, touches, par arme) ; tirs écrits après la fin du film moins 229 images
+  exclus, tous modes (D-5 ; mesure `37_plasma_et_fin_de_match.md` : la dernière sortie de l'état « en jeu » est fausse en
+  CTF et KOTH, absente en Bases ; décision du pilote du 2026-12-06).
 - [ ] **3.2 (S)** Armes à chargeur et à jauge : un tir écrit = un tir sous son arme ; un trou de numérotation de la même
   unité va à l'arme tenue.
 - [ ] **3.3 (S)** Armes à plusieurs projectiles par tir (Calcineur : 6) : tirs écrits × projectiles par tir de la table 1.2.
@@ -234,8 +235,10 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   de la batterie (× 21) ne sert que de repli si la couche manque, marquée approximative. Crémateur de Fiesta : un tir par
   projectile créé ; Déchiqueteur : un tir par projectile créé (à la place des tirs écrits).
 - [ ] **3.6 (S)** Épée à énergie : aucun tir.
-- [ ] **3.7 (S)** Pistolet à plasma (8 projectiles sur 12 % des tirs) : mesurer contre l'API sur la moitié ajustement ;
-  coder la règle si elle tient sur la moitié test, sinon `[!]` avec la mesure.
+- [ ] **3.7 (S)** Pistolet à plasma : un tir par projectile créé quand le tir en crée, sinon un (mesure faite,
+  `37_plasma_et_fin_de_match.md` : 8,09 par tir isolé en Fiesta, tient sur la moitié test ; règle lue sur les projectiles
+  de 2.4, jamais sur le temps entre tirs, qui échoue hors Fiesta). Décision du pilote du 2026-12-06. Règle générale qui en
+  découle pour 3.3 et 3.5 : une arme dont le film écrit les projectiles créés compte un tir par projectile créé.
 - Gate : `go test ./...` ; 0.1 : tirs film / API médians entre 0,97 et 1,03 en Fiesta ; témoin classique inchangé à
   0,5 point près.
 

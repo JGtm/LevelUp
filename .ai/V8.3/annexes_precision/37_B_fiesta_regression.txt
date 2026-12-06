@@ -1,0 +1,21 @@
+Fiesta : joueurs 3635 ; avec tirs ecrits apres la fin (film-229) 1097 ; total 7065
+
+== C0 controles seuls : 3635 joueurs, 450 matchs, 22 coefficients ; moitie test (1847 joueurs) : R2 0.8739, |residu| median 14.3, biais median 2.6, a 10 % de l API 74.3 %, a 5 % 48.1 %
+  constante	25.00	[18.60 ; 29.43]
+  marteau:secondaires	0.99	[0.97 ; 1.01]
+  cremateur:proj	0.97	[0.88 ; 1.11]
+  dechiqueteur:proj	1.14	[0.99 ; 1.29]
+
+== C1 + tirs ecrits apres la fin du film (film - 229 images) : 3635 joueurs, 450 matchs, 23 coefficients ; moitie test (1847 joueurs) : R2 0.8742, |residu| median 14.1, biais median 2.8, a 10 % de l API 74.7 %, a 5 % 48.1 %
+  constante	25.05	[18.53 ; 29.58]
+  marteau:secondaires	0.99	[0.97 ; 1.01]
+  cremateur:proj	0.98	[0.89 ; 1.12]
+  dechiqueteur:proj	1.14	[1.00 ; 1.29]
+  tirs apres la fin (film)	-0.63	[-0.91 ; -0.35]
+
+== C2 + tirs ecrits apres la derniere sortie de l etat 6 : 3635 joueurs, 450 matchs, 23 coefficients ; moitie test (1847 joueurs) : R2 0.8742, |residu| median 14.1, biais median 2.9, a 10 % de l API 74.7 %, a 5 % 48.1 %
+  constante	25.05	[18.54 ; 29.57]
+  marteau:secondaires	0.99	[0.97 ; 1.01]
+  cremateur:proj	0.98	[0.89 ; 1.12]
+  dechiqueteur:proj	1.14	[1.00 ; 1.29]
+  tirs apres derniere sortie	-0.65	[-0.91 ; -0.40]
