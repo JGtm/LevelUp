@@ -130,3 +130,11 @@ write bursts each, on 2026-11-30).
 that starts just after the check) is not seen, and the notes are then replayed twice, as before this amendment.
 What verifies it: `scoring_revision_differee_total` at 1 and a single complete burst series in the log of the
 next startup that changes a revision.
+
+## Amendment 2026-12-06 — the replay yields the player lease between its bursts
+
+The full replay (startup pass, exclusion, post-sync step 1.585) and the incremental LUSR step of the post-sync yield
+the player writer lease between their write bursts and resume it before the next one (`skill.WithBetweenBursts`, ADR
+0013 amendment S.1b), so that the persistence of a cycle is not blocked for minutes. The long-work turn of the player
+(`playerhold.Hold`) stays held for the whole replay, so two replays of the same player never interleave. A refused
+resume stops the replay as a partial one: no revision and no mark move. The writes of a complete replay are unchanged.

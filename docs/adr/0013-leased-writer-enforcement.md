@@ -215,6 +215,38 @@ it, although the film steps never write the player database.
 
 The wait for the turn and the lease is bounded by the caller's context only, as before.
 
+## Amendment 2026-12-06 — fair lease queue and yield between scoring bursts (S.1b)
+
+**Context.** The lease was a `sync.Mutex` per path taken by `TryLock` plus a 1 ms sleep. A holder
+that released and took it again at once won almost every time, so a waiter could starve behind
+it. With the S.1a yields, and with the scoring replay that takes a shared writer burst every 2 s,
+this is no longer a corner case: the persistence of a cycle waited behind the replay (both on the
+player lease and on the shared writer, which uses the same lease).
+
+**Decision.**
+
+- The lease of a path is a **token served in arrival order** (`verrous.Jetons`, a channel of
+  capacity 1: Go serves blocked senders in the order they blocked). All four acquisition functions
+  (`AcquireLease`, `AcquireLeaseCtx`, `AcquireWriter`, `AcquireWriterCtx`) share one queue per path.
+  On release, the place goes to the oldest waiter still waiting. A holder that releases and takes
+  it again joins the back of the queue. A waiter that gives up (timeout, context) leaves the queue
+  without taking the place. Public signatures and errors (`ErrDBLocked`) are unchanged. This
+  replaces the "Fairness not guaranteed" debt above, and the `dblease.leaseMutex` named in the
+  sections above no longer exists.
+- Cost: an acquisition with no one waiting still takes the place without queueing (about 230 ns,
+  as before). Under contention, each hand-off now costs a goroutine wake-up (about 1.2 to 2.3 µs
+  per acquire/release in `writer_bench_test.go`, against about 0.3 µs before). This is negligible
+  next to a DuckDB write.
+- The scoring replay (`skill.WithBetweenBursts`) **yields the player lease between its write
+  bursts** (at most 50 matches or 2 s each) and resumes it before the next burst, behind any
+  waiter. This applies to the exclusion and revision recompute (`MatchRecomputer`), the post-sync
+  step 1.585 and the incremental LUSR step of the post-sync. Each match is written in its burst,
+  under the lease. A refused resume stops the replay: the rest is not written, nothing is stored
+  (no revision, no mark), and the post-sync resumes the lease before its next writing step or
+  stops. The long-work turn stays held, so no other replay of the same player interleaves.
+- Callers that hold the shared writer for the whole replay (CLI and admin `RecomputeLUSRCanonical`,
+  OpenSpartan post-import) take the long-work turn and do not yield: no writer could pass anyway.
+
 ## References
 
 - Plan complet : `.ai/V7/PLAN_DB_WRITE_CONCURRENCY.md` v3

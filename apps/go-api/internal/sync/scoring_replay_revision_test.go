@@ -63,7 +63,7 @@ func TestRunPendingScoringReplay_RevisionDifferente_RejeuEnEchec_RevisionNonRang
 	avant := observability.LoadCounterT(e.titleSlug, CompteurRejeuNotesPublication)
 	var r domain.PostSyncResult
 
-	if n := e.runPendingScoringReplay(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), &r); n != 0 {
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), &r); n != 0 {
 		t.Fatalf("%d rejeu(x) annoncé(s), attendu 0 : le LUSR a échoué", n)
 	}
 	if got := revisionRangee(t, playerDB); got != ancienne {
@@ -81,7 +81,7 @@ func TestRunPendingScoringReplay_RevisionAJourSansMarque_AucunRejeu(t *testing.T
 	rangerRevision(t, playerDB, skill.ScoringRevision())
 	var r domain.PostSyncResult
 
-	if n := e.runPendingScoringReplay(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), &r); n != 0 {
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), &r); n != 0 {
 		t.Fatalf("%d rejeu(x), attendu 0 : révision à jour et pas de marque", n)
 	}
 }

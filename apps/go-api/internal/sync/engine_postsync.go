@@ -328,8 +328,12 @@ func (e *SyncEngine) runPostSyncPipeline(
 	// 2 / 2.5 / 2.6 — bloc LUSR (v1 + v2 shadow + sentinelle dual-row), extrait
 	// pour réduire la taille de runPostSyncPipeline (cf. revue D7-3). Self-gate
 	// sur la capability title.CapLUSR.
-	e.runSkillRatingSteps(ctx, playerDB, shared, &r)
+	e.runSkillRatingSteps(ctx, playerDB, hold, shared, &r)
 	clock.lap("skill_rating", r.LUSRUpdated)
+	// Le LUSR rend le verrou entre ses rafales : une reprise refusée l'y laisse rendu.
+	if !e.resumePlayerWrites(ctx, hold, &r, "csr_snapshots") {
+		return r
+	}
 
 	// 3. Career rank — DÉCOUPLÉ du post-sync depuis 2026-05-14.
 	// Le flow XP + Spartan ID est désormais géré par service.CareerLiveService

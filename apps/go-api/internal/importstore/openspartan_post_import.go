@@ -9,6 +9,7 @@ import (
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/sync"
+	"levelup/go-api/internal/sync/playerhold"
 )
 
 // postImportLabel étiquette les writers pris par le recalcul d'après-import.
@@ -82,7 +83,17 @@ func (s *postImportSession) ProjectCSR(ctx context.Context, xuid string) (int, e
 
 // RecomputeLUSR rejoue le LUSR v2 du joueur sur tout son historique ; les composantes de performance (dont
 // medal_exploit) se lisent dans la metadata du titre des bases.
+//
+// Tenue de la base du joueur (tour de travail long + verrou) prise AVANT l'écrivain partagé et gardée
+// tout le rejeu : aucun autre rejeu des notes du joueur (post-sync, exclusion) ne s'intercale.
+// L'écrivain partagé est tenu tout le rejeu, céder le verrou du joueur entre les rafales ne laisserait
+// passer personne.
 func (s *postImportSession) RecomputeLUSR(ctx context.Context, xuid string) (int, error) {
+	hold, err := playerhold.Acquire(ctx, s.paths.Player)
+	if err != nil {
+		return 0, &port.OpenSpartanStageError{Stage: "lusr_acquire", Err: err}
+	}
+	defer hold.Release()
 	shared, release, err := s.acquireShared(ctx, "lusr")
 	if err != nil {
 		return 0, err

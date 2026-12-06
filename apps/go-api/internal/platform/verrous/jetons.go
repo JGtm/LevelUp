@@ -54,6 +54,9 @@ func (j *Jeton) Prendre(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if j.EssayerDePrendre() {
+		return nil
+	}
 	select {
 	case j.place <- struct{}{}:
 		return nil
@@ -65,8 +68,11 @@ func (j *Jeton) Prendre(ctx context.Context) error {
 // PrendreAvant attend la place au plus `delai` et dit si elle est prise. Un délai nul ou négatif
 // fait un essai unique.
 func (j *Jeton) PrendreAvant(delai time.Duration) bool {
+	if j.EssayerDePrendre() {
+		return true
+	}
 	if delai <= 0 {
-		return j.EssayerDePrendre()
+		return false
 	}
 	minuterie := time.NewTimer(delai)
 	defer minuterie.Stop()
@@ -79,7 +85,9 @@ func (j *Jeton) PrendreAvant(delai time.Duration) bool {
 }
 
 // EssayerDePrendre prend la place si elle est libre ET qu'aucun demandeur n'attend déjà (la
-// place rendue est remise au premier d'entre eux), sans attendre.
+// place rendue est remise au premier d'entre eux), sans attendre. Place libre implique file
+// vide : cet essai ne double donc personne, et Prendre / PrendreAvant le font d'abord pour
+// éviter la mise en file quand la place est libre.
 func (j *Jeton) EssayerDePrendre() bool {
 	select {
 	case j.place <- struct{}{}:

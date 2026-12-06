@@ -159,7 +159,8 @@ func (r *MatchRecomputer) recompute(ctx context.Context, matchID string) error {
 
 	// Tenue de la base du joueur (tour de travail long + verrou) : le recalcul attend la fin d'un
 	// post-sync du joueur, y compris quand celui-ci a rendu son verrou pendant les étapes film, et
-	// aucun autre rejeu complet des notes du joueur ne s'intercale dans celui-ci.
+	// aucun autre rejeu complet des notes du joueur ne s'intercale dans celui-ci. Le rejeu du LUSR
+	// rend le verrou entre ses rafales (yieldBetweenBursts) : la persistance des matchs passe.
 	hold, err := playerhold.Acquire(ctx, r.playerDBPath)
 	if err != nil {
 		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lease player: %w", err)
@@ -184,7 +185,7 @@ func (r *MatchRecomputer) recompute(ctx context.Context, matchID string) error {
 	// incomplet, donc pas un succès (ni pour l'exclusion, ni pour la révision de formule).
 	var failedMatches atomic.Int64
 	updatedLUSR, err := RecomputeLUSRCanonicalWithAccess(ctx, playerSQL, shared, r.xuid,
-		MedalExploitOption(r.metadataDBPath, r.xuid), skill.WithMatchFailureCounter(&failedMatches))
+		MedalExploitOption(r.metadataDBPath, r.xuid), skill.WithMatchFailureCounter(&failedMatches), yieldBetweenBursts(hold))
 	if err != nil && !errors.Is(err, skill.ErrCanonicalWriteHeld) {
 		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lusr: %w", err)
 	}

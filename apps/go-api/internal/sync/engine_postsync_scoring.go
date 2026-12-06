@@ -162,7 +162,10 @@ func (e *SyncEngine) sessionOptionsFor(ctx context.Context) domain.SessionComput
 // *SharedAccess (pas un handle de lecture) et fait sa sélection sous Read puis ses PROPRES
 // rafales Write("lusr"). Ne JAMAIS lui passer un handle de lecture (régression read-only
 // 2026-07-03) ni appeler cette étape sous un Read en vol (garde anti-deadlock).
-func (e *SyncEngine) runSkillRatingSteps(ctx context.Context, playerDB *sql.DB, shared *SharedAccess, r *domain.PostSyncResult) {
+//
+// Verrou de la base du joueur : le LUSR le rend entre ses rafales (yieldBetweenBursts) ; une reprise
+// refusée arrête le LUSR et laisse le verrou rendu, l'appelant le reprend avant d'écrire.
+func (e *SyncEngine) runSkillRatingSteps(ctx context.Context, playerDB *sql.DB, hold *playerhold.Hold, shared *SharedAccess, r *domain.PostSyncResult) {
 	ctx = e.pinTitle(ctx)
 	if !slugHasLUSR(e.titleSlug) {
 		slog.DebugContext(ctx, "post-sync: LUSR skippé — capability absente",
@@ -179,7 +182,7 @@ func (e *SyncEngine) runSkillRatingSteps(ctx context.Context, playerDB *sql.DB, 
 	// (lusr_component_history) des matchs notés ; les matchs exclus n'y entrent pas.
 	scoringCtx := ctxkeys.WithTitleSlug(ctx, e.titleSlug)
 	if n, err := RunLUSRV2ShadowOwnerOnly(scoringCtx, playerDB, shared, e.xuid,
-		MedalExploitOption(e.metadataDBPath, e.xuid)); err != nil {
+		MedalExploitOption(e.metadataDBPath, e.xuid), yieldBetweenBursts(hold)); err != nil {
 		slog.WarnContext(ctx, "post-sync: LUSR v2 échoué", "gamertag", e.gamertag, "err", err)
 	} else if n > 0 {
 		r.LUSRUpdated = n
@@ -426,7 +429,11 @@ func (e *SyncEngine) runPostSyncLateSteps(ctx context.Context, l postSyncLate) {
 	}
 	// 1.585 notes rejouées quand un temps de jeu a changé depuis leur calcul (publication d'un rejeu, reprise
 	// des durées) : APRÈS 1.58, dont la publication pose la marque de ce cycle (cf. scoring_replay_pending.go).
-	l.clock.lap("scoring_replay", e.runPendingScoringReplay(ctx, playerDB, shared, r))
+	l.clock.lap("scoring_replay", e.runPendingScoringReplay(ctx, playerDB, l.hold, shared, r))
+	// Le rejeu rend le verrou entre ses rafales : une reprise refusée l'y laisse rendu.
+	if !e.resumePlayerWrites(ctx, l.hold, r, "citations") {
+		return
+	}
 
 	// 1.6 Citations (après les films, cf. runCitations).
 	e.runCitations(ctx, playerDB, shared, r)
