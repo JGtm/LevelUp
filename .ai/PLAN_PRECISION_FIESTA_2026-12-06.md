@@ -195,10 +195,10 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
 
 ### Étape 2 — piste A : la touche, son arme et sa cible (S ; O pour 2.4 si la lecture du film l'exige, motif écrit)
 
-- [ ] **2.1 (S)** Colonne propriétaire reprise dans `damageeffects/data/effects.tsv` (régénérée depuis libfilmshell,
+- [x] **2.1 (S)** Colonne propriétaire reprise dans `damageeffects/data/effects.tsv` (régénérée depuis libfilmshell,
   crédit inchangé) et exposée par `damageeffects`.
-- [ ] **2.2 (S)** `Hit.Weapon` suit D-6 ; compteurs de couverture par source d'arme.
-- [ ] **2.3 (S ; D-12)** Les messages de dégât sur une cible qui n'est ni un joueur ni un bot sont publiés, avec le type de
+- [x] **2.2 (S)** `Hit.Weapon` suit D-6 ; compteurs de couverture par source d'arme.
+- [x] **2.3 (S ; D-12)** Les messages de dégât sur une cible qui n'est ni un joueur ni un bot sont publiés, avec le type de
   la cible (véhicule ; objet, avec sa nature quand le film la donne : mur de protection, arme au sol, décor).
 - [ ] **2.4 (S ; D-12)** Mesure faite (`24_projectiles_crees.md`) : l'API compte un tir par projectile créé (Marteau :
   secondaires ; Crémateur : primaires et secondaires ; Déchiqueteur : 3 par tir). Code : publier toutes les créations de
@@ -206,8 +206,16 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   sans créateur rattaché au primaire précédent de la même unité (cadence de 0,25 s du Crémateur). La variante du Crémateur se
   lit au type du primaire. Décision du pilote (2026-12-06), dans D-12 : la mesure remplace la lecture prévue des seuls
   secondaires du Crémateur.
-- Gate : `go test ./...` du décodeur ; `cmd/replay-equiv` sur le corpus, divergences limitées au champ `w` des touches, aux
+- [ ] **2.5 (S ; D-12, ajout du pilote)** Nature de l'objet touché : 2.3 publie `offUnitDamage[]` sans elle, aucune couche
+  ne portant le type d'un objet du monde. Après 2.4 (même montée des faits) : lire le type de l'objet à sa création dans le
+  film s'il y est, le publier, et mesurer s'il explique l'hétérogénéité des touches sur objet (0,73, `08_touches_fiesta.md`) ;
+  sinon `[!]` avec la mesure.
+- Gate : `go test ./...` du décodeur ; `replay-equiv` (outil de LevelUp, `apps/go-api/cmd/replay-equiv`, lancé par le pilote sur la branche intégrée avant l'étape 5), divergences limitées au champ `w` des touches, aux
   compteurs neufs et aux couches neuves ; 0.1 : touches Fiesta avec une arme >= 99 %.
+  Résultat 2.1 à 2.3 (2026-12-06, rejoué par le pilote après fusion dans `feat/precision-fiesta`, fb5206b) : `go vet` vert ;
+  `go test ./...` : mêmes échecs que la base, rien de nouveau ; `damageeffects` : 126 effets avec propriétaire ; `w` d'une
+  touche par effet, propriétaire puis dernier tir, compteurs par source ; couche `offUnitDamage[]` (cible véhicule ou objet).
+  Le golden de forme du document attend la montée de `SchemaVersion` (étape 6).
 
 ### Étape 3 — piste B : comptage des tirs par arme (S ; table 0.6, section A)
 
