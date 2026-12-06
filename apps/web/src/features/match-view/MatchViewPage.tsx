@@ -430,6 +430,7 @@ function MatchViewContent({
             header={header}
             rank={rank}
             scoreboard={scoreboard}
+            roleTimeline={team_tab.role_timeline}
             roster={roster}
             killerVictim={killerVictim}
             assistPairs={assistPairs}

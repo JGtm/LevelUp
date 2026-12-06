@@ -1555,6 +1555,9 @@ export type MatchEncounterRow = components['schemas']['MatchEncounterRow']
 
 export type MatchTeamTab = components['schemas']['MatchTeamTab']
 
+/** Rôles MVP et LVP au fil du match (onglet du tableau des scores) : statut, tranches, temps par joueur. */
+export type MatchRoleTimeline = components['schemas']['MatchRoleTimeline']
+
 /** Un media associe a un match — la forme REELLEMENT servie dans `media_tab.media_items`. */
 export type MatchAssociatedMedia = components['schemas']['MatchAssociatedMedia']
 
