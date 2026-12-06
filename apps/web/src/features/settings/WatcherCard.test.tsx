@@ -25,7 +25,7 @@ const mockStartAuthMutate = vi.fn()
 const mockUpdateSubsMutate = vi.fn()
 
 let mockStatusData: WatcherStatusResponse | undefined = undefined
-let mockPollData: { status: string } | undefined = undefined
+let mockPollData: { status: string; message?: string } | undefined = undefined
 
 vi.mock('./watcher-queries', () => ({
   useWatcherStatus: () => ({ data: mockStatusData }),
@@ -548,5 +548,31 @@ describe('AuthFlow — bouton « Copier le code »', () => {
     // Et l'échec ne se perd pas en silence (c'était le `catch(() => {})` d'avant).
     await waitFor(() => expect(erreurConsole).toHaveBeenCalled())
     erreurConsole.mockRestore()
+  })
+})
+
+describe('AuthFlow — échec de la tentative', () => {
+  function ouvrirLeFlux() {
+    mockStatusData = { ...baseStatusData }
+    mockStartAuthMutate.mockImplementation(
+      (_vars: unknown, opts: { onSuccess: (d: Record<string, unknown>) => void }) => {
+        opts.onSuccess({ attempt_id: 'a1', user_code: 'ABCD-1234', verification_url: 'https://example.invalid/link', expires_in: 900 })
+      },
+    )
+    renderWithProviders(<WatcherCard enabled={true} onToggle={vi.fn()} t={t} />)
+    fireEvent.click(screen.getByText('Connecter via Xbox'))
+  }
+
+  it("affiche le message du serveur quand il en donne un (accord de mise en commun manquant)", () => {
+    mockPollData = { status: 'failed', message: "L'accord se donne dans les réglages, onglet Synchronisation." }
+    ouvrirLeFlux()
+    expect(screen.getByText(/L'accord se donne dans les réglages, onglet Synchronisation/)).toBeInTheDocument()
+    expect(screen.queryByText(/Échec de la connexion/)).not.toBeInTheDocument()
+  })
+
+  it('sans message : le libellé générique', () => {
+    mockPollData = { status: 'failed' }
+    ouvrirLeFlux()
+    expect(screen.getByText(/Échec de la connexion/)).toBeInTheDocument()
   })
 })

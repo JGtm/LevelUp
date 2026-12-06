@@ -1875,6 +1875,8 @@ export interface WatcherAuthStatus {
   error_code?: string
   gamertag?: string
   xuid?: string
+  /** Libellé de l'échec dans la langue de la requête, quand le serveur en donne un. */
+  message?: string
 }
 
 // ---------------------------------------------------------------------------

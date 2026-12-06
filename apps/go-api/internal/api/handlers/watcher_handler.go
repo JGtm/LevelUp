@@ -18,6 +18,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -27,6 +28,7 @@ import (
 
 	"levelup/go-api/internal/api/humacore"
 	"levelup/go-api/internal/config"
+	"levelup/go-api/internal/i18n"
 	auth_platform "levelup/go-api/internal/platform/auth"
 	settings_platform "levelup/go-api/internal/platform/settings"
 	"levelup/go-api/internal/watcher"
@@ -40,6 +42,7 @@ type WatcherHandler struct {
 	tokenProvider auth_platform.TokenProvider
 	attempts      *auth_platform.WatcherAttemptStore
 	tokenStore    *auth_platform.TokenStore
+	accounts      *auth_platform.MultiUserTokenStore // consentements des comptes (ADR 0038)
 }
 
 // NewWatcherHandler crée un WatcherHandler.
@@ -59,6 +62,7 @@ func NewWatcherHandler(
 		tokenProvider: tokenProvider,
 		attempts:      attempts,
 		tokenStore:    auth_platform.NewTokenStore(tokenStorePath),
+		accounts:      auth_platform.NewMultiUserTokenStore(cfg.WatcherTokensDir()),
 	}
 }
 
@@ -125,6 +129,8 @@ type watcherAuthStatusResponse struct {
 	ErrorCode string `json:"error_code,omitempty"`
 	Gamertag  string `json:"gamertag,omitempty"`
 	XUID      string `json:"xuid,omitempty"`
+	// Message : libellé de l'échec dans la langue de la requête, quand le code en porte un.
+	Message string `json:"message,omitempty"`
 }
 
 // watcherSubscriptionsRequest est le corps de PATCH /watcher/subscriptions.
@@ -229,12 +235,16 @@ func (h *WatcherHandler) handleGetAuthStatus(ctx context.Context, in *watcherAut
 		return nil, humacore.NewError(http.StatusNotFound, "attempt_not_found", "tentative introuvable")
 	}
 
-	return &watcherAuthStatusOutput{Body: watcherAuthStatusResponse{
+	body := watcherAuthStatusResponse{
 		Status:    snap.Status,
 		ErrorCode: snap.ErrorCode,
 		Gamertag:  snap.Gamertag,
 		XUID:      snap.XUID,
-	}}, nil
+	}
+	if snap.ErrorCode == errCodePoolConsentRequired {
+		body.Message = i18n.Msg(i18n.FromContext(ctx), "settings.watcher.pool_consent_required", nil)
+	}
+	return &watcherAuthStatusOutput{Body: body}, nil
 }
 
 // handlePatchSubscriptions met à jour les joueurs surveillés.
@@ -280,6 +290,51 @@ func (h *WatcherHandler) handlePatchSubscriptions(ctx context.Context, in *watch
 	return out, nil
 }
 
+// errPoolConsentRequired : le compte authentifié n'a pas d'accord de mise en commun enregistré.
+var errPoolConsentRequired = errors.New("watcher_handler: accord de mise en commun requis")
+
+// errCodePoolConsentRequired est le code machine d'une tentative refusée faute d'accord.
+const errCodePoolConsentRequired = "pool_consent_required"
+
+// adoptTrackerAccount fait du compte authentifié le tracker du suivi de présence : jeton rangé dans
+// l'état du suivi, démon mis à jour.
+//
+// Invariants (ADR 0038, amendement du 2026-12-06) :
+//   - le tracker interroge la présence de tous les joueurs suivis avec le jeton de ce compte : sans
+//     accord de mise en commun enregistré et non retiré (xuid lu dans le fichier de jetons du compte,
+//     ConsentsToPool), rien n'est écrit, UpdateAuth n'est pas appelé et l'erreur est errPoolConsentRequired ;
+//   - c'est la même règle que celle du démarrage du serveur (un état rangé sans accord y est effacé) :
+//     sans elle, l'état écrit ici disparaîtrait au démarrage suivant, sans que l'administrateur le sache ;
+//   - le refus est journalisé avec le xuid, jamais avec un jeton.
+func (h *WatcherHandler) adoptTrackerAccount(ctx context.Context, accessToken string, xsts *auth_platform.XSTSResult) error {
+	if !h.accounts.ConsentsToPool(xsts.XUID) {
+		slog.WarnContext(ctx, "watcher_handler: compte refusé comme tracker, aucun accord de mise en commun enregistré",
+			"xuid", xsts.XUID)
+		return errPoolConsentRequired
+	}
+
+	tokens, _ := h.tokenStore.Load()
+	if tokens == nil {
+		tokens = &auth_platform.StoredTokens{}
+	}
+	tokens.AccessToken = accessToken
+	tokens.XSTSToken = xsts.Token
+	tokens.XSTSUserHash = xsts.UserHash
+	tokens.XSTSGamertag = xsts.Gamertag
+	tokens.XSTSXUID = xsts.XUID
+	tokens.XSTSExpiresAt = time.Now().Add(24 * time.Hour) // durée standard XSTS Xbox Live
+
+	if err := h.tokenStore.Save(tokens); err != nil {
+		slog.ErrorContext(ctx, "watcher_handler: impossible de sauvegarder les tokens XSTS", "err", err)
+	}
+
+	// Mettre à jour le daemon si actif
+	if h.daemon != nil {
+		h.daemon.UpdateAuth(xsts.AuthHeader())
+	}
+	return nil
+}
+
 // pollWatcherAuth attend la validation du Device Code Flow puis acquiert le token XSTS.
 func (h *WatcherHandler) pollWatcherAuth(attemptID string, flow auth_platform.DeviceFlow, parentCtx context.Context) {
 	// Utiliser un contexte indépendant pour que l'auth survive à la requête HTTP
@@ -313,25 +368,12 @@ func (h *WatcherHandler) pollWatcherAuth(attemptID string, flow auth_platform.De
 		return
 	}
 
-	// Sauvegarder dans le token store
-	tokens, _ := h.tokenStore.Load()
-	if tokens == nil {
-		tokens = &auth_platform.StoredTokens{}
-	}
-	tokens.AccessToken = result
-	tokens.XSTSToken = xsts.Token
-	tokens.XSTSUserHash = xsts.UserHash
-	tokens.XSTSGamertag = xsts.Gamertag
-	tokens.XSTSXUID = xsts.XUID
-	tokens.XSTSExpiresAt = time.Now().Add(24 * time.Hour) // durée standard XSTS Xbox Live
-
-	if err := h.tokenStore.Save(tokens); err != nil {
-		slog.ErrorContext(ctx, "watcher_handler: impossible de sauvegarder les tokens XSTS", "err", err)
-	}
-
-	// Mettre à jour le daemon si actif
-	if h.daemon != nil {
-		h.daemon.UpdateAuth(xsts.AuthHeader())
+	if err := h.adoptTrackerAccount(ctx, result, xsts); err != nil {
+		h.attempts.Update(attemptID, func(a *auth_platform.WatcherAttempt) {
+			a.Status = auth_platform.AttemptStatusFailed
+			a.ErrorCode = errCodePoolConsentRequired
+		})
+		return
 	}
 
 	h.attempts.Update(attemptID, func(a *auth_platform.WatcherAttempt) {
