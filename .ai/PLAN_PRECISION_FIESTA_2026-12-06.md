@@ -85,6 +85,10 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
 - **D-13 — branchement dans LevelUp (user, 2026-12-06).** « OK avec ta reco » : les vues de précision par arme existantes
   (Synthèse, détail de session, Escouade) sont rallumées pour Infinite dans ce plan, à l'étape 7, après la mesure finale
   6.3 et seulement si elle tient. Amende D-7.
+- **D-14 — décodage d'échantillon (user, 2026-12-06).** « go pour le décodage d'échantillon » : les 462 matchs Fiesta
+  HI_1_13_0 et environ 300 matchs classiques passent par le décodeur de la branche, un film à la fois, sortie dans un dossier
+  temporaire ; les films et les rejeux du parc ne sont ni modifiés ni déplacés. Les gates de 0.1 des étapes 3 à 5 se mesurent
+  dessus (item 5.0).
 - **D-10 — règles physiques des touches (user, 2026-12-06).** « oui » : adoptées pour tous les modes (étape 4.1).
 - **D-11 — coefficients ajustés de Fiesta (user, 2026-12-06).** « oui » : adoptés, chacun marqué approximatif (4.2, 5.2).
 - **D-12 — décodeur (user, 2026-12-06).** « go pour le décodeur » : publier les touches sur objets et véhicules avec le
@@ -269,6 +273,9 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
 
 ### Étape 5 — suffisance et indicateur d'approximation (S)
 
+- [ ] **5.0 (S ; D-14)** Banc d'échantillon : outil (dossier temporaire du pilote, non versionné) qui décode un à un les films
+  de l'échantillon avec le décodeur de la branche, sans écrire dans `data/` ni dans l'archive des films, validé sur 5 films ;
+  puis passe complète après la fusion des étapes 3 et 4, mesurée par `diag-precision-film`.
 - [ ] **5.1 (S)** Couverture calculée hors Rayon et hors coutures entre armes ; seuils de `sufficient` recalibrés sur le
   témoin classique, publiés dans le document comme aujourd'hui.
 - [ ] **5.2 (S ; D-9, D-11)** Indicateur d'approximation dans `shotStats[]`, par joueur et par arme : vrai dès qu'une
