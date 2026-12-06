@@ -871,6 +871,11 @@ et la commande de reproduction. Les deux premières entrées sont à corriger av
   ne le lire que dans `service/teammates/teammates_squad_impact_sessions.go` (`joueursDansLEquipeAlliee`) ;
   ajouter le test « match gardé dans la session, non compté comme joué par l'ami ». Voisin : l'entrée « La part
   attendue d'un joueur compte les participants fantômes ».
+  Intention confirmée par le user le 2026-12-06 : la session n'est pas découpée, ET ce match ne doit ruiner aucune
+  statistique du joueur touché. Le compte « matchs joués » de l'impact par session est le seul endroit relevé par
+  l'audit ; les autres moyennes par joueur de l'Escouade (FDA, précision, taux de victoire, courbes par session)
+  n'ont pas été relues sous cet angle. Première étape du lot : inventorier les calculs de l'Escouade qui divisent
+  par un nombre de matchs du coéquipier, et dire pour chacun si le match sans jeu y entre.
 - **Rejeu : le navigateur tranche « mort », « parti » ou « fin de manche »** (P2, constat WRM-1).
   `features/match-replay/model/departureLogic.ts:10-41` et `lifeEndProof.ts:34-42` décident à partir de signaux
   bruts, avec une fenêtre de temps et une marge de 3 s en fin de partie. Aucun affichage faux démontré.
