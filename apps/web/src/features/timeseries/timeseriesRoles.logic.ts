@@ -10,7 +10,7 @@ import type { RoleLabels } from '@/lib/charts/roles/model'
 import { roleStackedPoints, type RoleStackedPoint } from '@/lib/charts/roles/stacked'
 
 export function timeseriesRolesPoints(
-  roles: Pick<RolesOverTime, 'points'> | null | undefined,
+  roles: Partial<RolesOverTime> | null | undefined,
   labels: RoleLabels,
 ): RoleStackedPoint[] {
   return roleStackedPoints(
