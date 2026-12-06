@@ -76,8 +76,8 @@ type Deps struct {
 	// Usage : le total des clips générés présents dans la bibliothèque, tous titres. nil : zéro.
 	Usage func(ctx context.Context) (port.ClipUsage, error)
 	// TempDir : le dossier de réception d'un MP4 (même volume que la bibliothèque, pour un simple renommage). Doit
-	// exister ou être créable. Obligatoire pour recevoir un clip.
-	TempDir func(ctx context.Context, titleSlug, playerSlug string) string
+	// exister ou être créable ; en erreur, la réception est refusée sans rien créer. Obligatoire pour recevoir un clip.
+	TempDir func(ctx context.Context, titleSlug, playerSlug string) (string, error)
 	// MediaStored est appelé quand un clip entre dans la bibliothèque (galerie : version du flux). nil = rien.
 	MediaStored func()
 	// RenderFinished est appelé une fois quand le rendu d un clip s est terminé et que son MP4 est rangé : le clip est prêt.

@@ -325,3 +325,24 @@ func TestReceive_AnnonceLaFinDuRenduSeulementQuandLeClipEstPret(t *testing.T) {
 		t.Fatalf("la fin du rendu doit s'annoncer une fois : %d", finished)
 	}
 }
+
+// Un dossier de réception qui ne se résout pas (profil du joueur inconnu) refuse la réception : aucun dossier n'est
+// créé, aucun média n'est rangé.
+func TestReceive_DossierDeReceptionIntrouvableRefuse(t *testing.T) {
+	e := newEnv(t)
+	e.deps.TempDir = func(context.Context, string, string) (string, error) {
+		return "", errors.New("profil introuvable")
+	}
+	e.svc.Bind(context.Background(), &e.wg, e.deps)
+	a := e.request(testMatch1, testMoment).Job.ID
+	task := e.next().Task
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); err == nil {
+		t.Fatal("la réception doit être refusée")
+	}
+	if e.media.ingested != 0 {
+		t.Errorf("%d média(s) rangé(s), attendu 0", e.media.ingested)
+	}
+	if _, err := os.Stat(filepath.Join(e.dir, "captures")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("aucun dossier ne doit être créé : %v", err)
+	}
+}

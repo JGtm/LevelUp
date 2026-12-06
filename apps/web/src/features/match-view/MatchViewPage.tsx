@@ -425,6 +425,8 @@ function MatchViewContent({
 
         {activeTab === 'players' && (
           <MatchViewTabPlayers
+            playerSlug={playerSlug}
+            matchId={matchId}
             header={header}
             rank={rank}
             scoreboard={scoreboard}

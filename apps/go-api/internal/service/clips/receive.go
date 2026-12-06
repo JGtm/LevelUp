@@ -97,7 +97,11 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 // stage écrit le corps dans un fichier temporaire du dossier des médias du joueur. Plafond [domain.ClipMaxBytes] et
 // contrôle de la tête : un échec ne laisse aucun fichier derrière lui.
 func (s *Service) stage(ctx context.Context, cj domain.ClipJob, body io.Reader) (path string, size int64, err error) {
-	dir := s.deps.TempDir(ctx, cj.TitleSlug, cj.PlayerSlug)
+	dir, err := s.deps.TempDir(ctx, cj.TitleSlug, cj.PlayerSlug)
+	if err != nil {
+		slog.ErrorContext(ctx, "clips: dossier de réception introuvable", "id", cj.ID, "match_id", cj.MatchID, "err", err)
+		return "", 0, fmt.Errorf("dossier de réception des clips: %w", err)
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", 0, fmt.Errorf("dossier de réception des clips: %w", err)
 	}

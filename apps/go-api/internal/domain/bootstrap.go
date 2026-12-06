@@ -186,7 +186,6 @@ type BootstrapResponse struct {
 	Capabilities        CapabilityMap        `json:"capabilities"`
 	SettingsExcerpt     SettingsExcerpt      `json:"settings_excerpt"`
 	LinkedHaloIdentity  *HaloIdentitySummary `json:"linked_halo_identity,omitempty"`
-	ActiveSyncJobID     *string              `json:"active_sync_job_id,omitempty"`
 	// Sprint 54 B : privacy du compte courant (chargée en parallèle).
 	Privacy *MatchPrivacyInfo `json:"privacy,omitempty" doc:"Sprint 54-B : informations de confidentialité des matchs du joueur actif."`
 	// Auth locale

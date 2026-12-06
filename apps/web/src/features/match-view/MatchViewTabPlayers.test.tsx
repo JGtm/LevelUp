@@ -43,6 +43,8 @@ const BLOC_ASSISTANCES = { pairs: [] } as unknown as MatchAssistPairs
 function afficher(assistPairs: MatchAssistPairs | undefined, locale: 'fr' | 'en' = 'fr') {
   return render(
     <MatchViewTabPlayers
+      playerSlug="joueur"
+      matchId="m1"
       header={{} as MatchViewHeader}
       rank={{} as MatchViewRank}
       scoreboard={[]}

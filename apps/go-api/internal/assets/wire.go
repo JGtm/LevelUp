@@ -3,6 +3,7 @@ package assets
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -71,7 +72,7 @@ func New(cfg AssetConfig) (*DefaultResolver, error) {
 	if idx.Available(context.Background()) {
 		if err := idx.EnsureTable(context.Background()); err != nil {
 			// Non-bloquant : l'index sera créé lors du premier accès ou par ReconcileWorker.
-			_ = err
+			slog.WarnContext(context.Background(), "assets: index des ressources non préparé au démarrage", "err", err)
 		}
 	}
 

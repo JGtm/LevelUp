@@ -136,6 +136,9 @@ const ALLOWED_CROSS_IMPORTS = new Set([
   'match-replay=>friends/queries',
   'match-view=>match-replay/MatchEquipmentUsageSection',
   'match-view=>match-replay/i18n/i18n',
+  // 2026-12-06 : les antagonistes de la page du match se calculent par le rejeu, source unique de l'équipe d'un bot
+  //   (la base n'écrit aucune élimination dont un bot est l'auteur). Une seule porte, qui n'expose que cette lecture.
+  'match-view=>match-replay/matchPageAntagonists',
   'match-view=>match-replay/model/equipmentUsageLogic',
   //  - hooks de zoom / deplacement et leur controle (2026-09-21, ajustements pre-v7.5) :
   //    « Occupation du terrain » se zoome et se deplace avec EXACTEMENT les hooks du rejeu

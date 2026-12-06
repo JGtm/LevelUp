@@ -29,6 +29,8 @@ import { MatchScoreboard } from './MatchScoreboard'
 import type { MatchViewText } from './i18n'
 
 interface Props {
+  playerSlug: string
+  matchId: string
   header: MatchViewHeader
   rank: MatchViewRank
   scoreboard: MatchScoreboardRow[]
@@ -46,6 +48,8 @@ interface Props {
 }
 
 export function MatchViewTabPlayers({
+  playerSlug,
+  matchId,
   header,
   rank,
   scoreboard,
@@ -70,6 +74,10 @@ export function MatchViewTabPlayers({
             events={highlightEvents}
             scoreboard={scoreboard}
             meXUID={meXUID}
+            playerSlug={playerSlug}
+            matchId={matchId}
+            header={header}
+            locale={locale}
             t={t}
           />
           <DuelsRow

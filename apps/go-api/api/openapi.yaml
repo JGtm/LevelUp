@@ -10543,8 +10543,6 @@ components:
     BootstrapResponse:
       additionalProperties: false
       properties:
-        active_sync_job_id:
-          type: string
         app_info:
           $ref: '#/components/schemas/AppInfo'
           description: Version de l'application et racine des données, pour la fenêtre À propos (chrome de bureau seulement).
