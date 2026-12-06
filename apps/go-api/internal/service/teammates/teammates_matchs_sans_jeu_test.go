@@ -138,6 +138,43 @@ func TestGetPage_AmiSansJeu_Radar(t *testing.T) {
 	t.Fatal("axe combat de l'allié absent")
 }
 
+// TestGetPage_RadarSansFantome_LigneManquante : sans aucun match sans jeu, une base de coéquipier à qui il
+// manque la ligne d'un match partagé ne change pas son seuil : il reste le nombre de matchs partagés (3).
+func TestGetPage_RadarSansFantome_LigneManquante(t *testing.T) {
+	repo, loader := pageCompleteFixture()
+	var rows []canonical.PlayerMatchRow
+	for _, r := range loader.rowsByGT["Ally"] {
+		if r.Summary.MatchID != "m3" {
+			rows = append(rows, r)
+		}
+	}
+	if len(rows) != len(loader.rowsByGT["Ally"])-1 {
+		t.Fatalf("fixture : %d lignes après retrait de m3, attendu une de moins", len(rows))
+	}
+	loader.rowsByGT["Ally"] = rows
+	resp, err := servicePageComplete(repo, loader).GetPage(context.Background(), "x_main",
+		domain.TeammatesQueryRequest{SelectedGamertags: []string{"Ally"}})
+	if err != nil {
+		t.Fatalf("GetPage : %v", err)
+	}
+	for _, s := range resp.SynergyRadar {
+		if s.Player != "Ally" {
+			continue
+		}
+		for _, a := range s.Axes {
+			if a.Axis != "combat" {
+				continue
+			}
+			want := math.Round(a.Raw/(25.0*3)*100*100) / 100
+			if math.Abs(a.Value-want) > 0.02 {
+				t.Errorf("combat de l'allié %v (brut %v) : attendu %v (seuil sur les 3 matchs partagés)", a.Value, a.Raw, want)
+			}
+			return
+		}
+	}
+	t.Fatal("axe combat de l'allié absent")
+}
+
 // TestGetPage_AmiSansJeu_ParMinute : le compte et les cadences de l'allié ignorent m2.
 func TestGetPage_AmiSansJeu_ParMinute(t *testing.T) {
 	resp := pageSansJeu(t)

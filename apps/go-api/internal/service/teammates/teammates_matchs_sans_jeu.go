@@ -52,6 +52,18 @@ func (m matchsSansJeu) aJoue(matchID, xuid string) bool {
 // principalAJoue : aJoue pour le joueur de la page.
 func (m matchsSansJeu) principalAJoue(matchID string) bool { return m.aJoue(matchID, m.principal) }
 
+// matchsJoues rend le nombre de matchs de `matchs` que xuid a joués : tous, moins ceux où l'équipe alliée
+// lue le dit inscrit sans avoir joué. Ne dépend pas des lignes que la base du joueur porte pour ces matchs.
+func (m matchsSansJeu) matchsJoues(xuid string, matchs map[string]struct{}) int {
+	n := len(matchs)
+	for id := range matchs {
+		if !m.aJoue(id, xuid) {
+			n--
+		}
+	}
+	return n
+}
+
 // lignesJouees rend les lignes canoniques d'un membre sans celles des matchs qu'il n'a pas joués. La tranche
 // reçue n'est jamais modifiée (les lectures de la page la partagent entre les blocs) : sans ligne à retirer,
 // elle est rendue telle quelle, sinon une nouvelle tranche.

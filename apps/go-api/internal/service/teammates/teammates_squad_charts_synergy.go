@@ -74,13 +74,13 @@ func SynergyScorePerMinute(totalPersonalScore, totalTimePlayedSeconds float64) f
 // synergyMainFallbackAxes calcule combat et support depuis SquadMatchRow
 // (fallback quand squadLoader est absent). Impact, Survival et Score restent à 0
 // car damage_dealt/damage_taken et personal_score ne sont pas dans SquadMatchRow.
-// Les matchs où le principal n'a pas joué n'entrent pas ; joues rend le nombre des autres.
+// Les matchs où le principal n'a pas joué n'entrent pas.
 func (s *TeammatesService) synergyMainFallbackAxes(
 	allSquadRows []domain.SquadMatchRow,
 	sharedMatches map[string]struct{},
-) (raw map[narrative.ParticipationAxis]float64, joues int) {
+) map[narrative.ParticipationAxis]float64 {
 	seen := make(map[string]struct{})
-	raw = map[narrative.ParticipationAxis]float64{}
+	raw := map[narrative.ParticipationAxis]float64{}
 	for _, m := range allSquadRows {
 		if _, ok := sharedMatches[m.MatchID]; !ok {
 			continue
@@ -89,7 +89,6 @@ func (s *TeammatesService) synergyMainFallbackAxes(
 			continue
 		}
 		seen[m.MatchID] = struct{}{}
-		joues++
 		acc := 0.0
 		if m.Accuracy != nil {
 			acc = *m.Accuracy / 100.0 // DB stocke 0..100, formule attend 0..1
@@ -99,7 +98,7 @@ func (s *TeammatesService) synergyMainFallbackAxes(
 		raw[narrative.AxisCombat] += combat
 		raw[narrative.AxisSupport] += float64(m.Assists) * 50.0
 	}
-	return raw, joues
+	return raw
 }
 
 // loadSynergyMateAxes charge les axes radar depuis canonical.PlayerMatchRow pour
@@ -114,20 +113,26 @@ func (s *TeammatesService) synergyMainFallbackAxes(
 // (loadSynergyObjective, source shared) — cf. buildSquadSynergyRadar.
 //
 // Les matchs où le joueur est inscrit sans avoir joué (teammates_matchs_sans_jeu.go) n'entrent dans
-// aucun axe ; joues rend le nombre de matchs partagés qu'il a joués, base de ses seuils.
+// aucun axe. xuid rend le xuid lu sur ses lignes (vide sans ligne), qui désigne ses matchs non joués.
 func (s *TeammatesService) loadSynergyMateAxes(
 	ctx context.Context,
 	gt string,
 	sharedMatches map[string]struct{},
-) (raw map[narrative.ParticipationAxis]float64, joues int) {
+) (raw map[narrative.ParticipationAxis]float64, xuid string) {
 	raw = map[narrative.ParticipationAxis]float64{}
 	if s.squadLoader == nil {
-		return raw, 0
+		return raw, ""
 	}
 	rows, err := s.squadLoader.LoadFor(ctx, s.titleSlug, gt, port.PlayerMatchFilters{})
 	if err != nil {
 		slog.WarnContext(ctx, "teammates_radar_load_failed", "gamertag", gt, "err", err)
-		return raw, 0
+		return raw, ""
+	}
+	for _, r := range rows {
+		if x := r.Self.Identity.XUID; x != "" {
+			xuid = x
+			break
+		}
 	}
 
 	var totalKills, totalAssists, totalDeaths int
@@ -136,7 +141,6 @@ func (s *TeammatesService) loadSynergyMateAxes(
 		if _, ok := sharedMatches[r.Summary.MatchID]; !ok {
 			continue
 		}
-		joues++
 		k := intPtrOrZero(r.Self.Kills)
 		hs := intPtrOrZero(r.Self.HeadshotKills)
 		pk := intPtrOrZero(r.Self.PerfectKills)
@@ -167,7 +171,7 @@ func (s *TeammatesService) loadSynergyMateAxes(
 	// Score : score personnel par minute jouée (vivant et différenciant, vs
 	// l'ancien résiduel medals/streaks ≈ 0 mesuré sur Halo Infinite).
 	raw[narrative.AxisScore] = SynergyScorePerMinute(totalPS, totalTimeSec)
-	return raw, joues
+	return raw, xuid
 }
 
 // loadSynergyObjective calcule la note d'objectif moyenne (narrative.ObjectiveParticipation : part du
@@ -215,9 +219,10 @@ func allPlayersMeasured(players []string, measured map[string]float64) bool {
 }
 
 // synergyAxesEtSeuils rend les axes bruts (hors Objectif) et les seuils de chaque joueur, le principal
-// en tête de players. Les axes cumulés (Combat, Soutien) se rapportent au nombre de matchs partagés que
-// le joueur a JOUÉS. Aucun match joué lu (lecture absente ou en échec, jeu planté partout) : le nombre de
-// matchs partagés, les axes valant alors zéro.
+// en tête de players. Les axes cumulés (Combat, Soutien) se rapportent aux matchs partagés moins ceux où
+// l'équipe alliée lue dit le joueur inscrit sans avoir joué : jamais au nombre de lignes que sa base porte,
+// qui peut manquer un match partagé (sans fantôme, le seuil reste celui des matchs partagés). Aucun match
+// joué (jeu planté partout) : le nombre de matchs partagés, les axes valant alors zéro.
 func (s *TeammatesService) synergyAxesEtSeuils(
 	ctx context.Context, allSquadRows []domain.SquadMatchRow, players []string, sharedMatches map[string]struct{},
 ) (map[string]map[narrative.ParticipationAxis]float64, map[string]narrative.ParticipationThresholds) {
@@ -225,11 +230,15 @@ func (s *TeammatesService) synergyAxesEtSeuils(
 	rawByPlayer := make(map[string]map[narrative.ParticipationAxis]float64, len(players))
 	thresholdsByPlayer := make(map[string]narrative.ParticipationThresholds, len(players))
 	for i, gt := range players {
-		raw, joues := s.loadSynergyMateAxes(ctx, gt, sharedMatches)
-		if i == 0 && len(raw) == 0 {
-			raw, joues = s.synergyMainFallbackAxes(allSquadRows, sharedMatches)
+		raw, xuid := s.loadSynergyMateAxes(ctx, gt, sharedMatches)
+		if i == 0 {
+			xuid = s.sansJeu.principal
+			if len(raw) == 0 {
+				raw = s.synergyMainFallbackAxes(allSquadRows, sharedMatches)
+			}
 		}
-		if joues == 0 {
+		joues := s.sansJeu.matchsJoues(xuid, sharedMatches)
+		if joues <= 0 {
 			joues = len(sharedMatches)
 		}
 		rawByPlayer[gt] = raw
