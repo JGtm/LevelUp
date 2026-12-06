@@ -12,6 +12,7 @@ import { vehicleCycleLives, vehicleCycleReadingAt, type VehicleCycle } from '../
 import { vehicleCycleIndexAt } from './vehicleCyclesLayer'
 import type { PlacementView } from './placementShapes'
 import type { VehicleCycleHover } from './useReplayVehicles'
+import { canvasSizeFactor } from '../export/exportLayoutStore'
 
 interface VehicleCyclesInput {
   cycles: ReplayDocumentReady['vehicleCycles']
@@ -68,7 +69,7 @@ export function useVehicleCycles({
       const kx = rect.width > 0 ? view.width / rect.width : 1
       const ky = rect.height > 0 ? view.height / rect.height : 1
       const at = { x: (event.clientX - rect.left) * kx, y: (event.clientY - rect.top) * ky }
-      const i = vehicleCycleIndexAt(cycles, view, window.devicePixelRatio || 1, at)
+      const i = vehicleCycleIndexAt(cycles, view, canvasSizeFactor(), at)
       setCycleHover((prev) => {
         if (i < 0) return prev === null ? prev : null
         const cycle = cycles[i]

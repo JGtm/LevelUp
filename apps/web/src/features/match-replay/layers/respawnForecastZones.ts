@@ -58,6 +58,8 @@ export function createForecastScratch(): ZoneClip['scratch'] {
 /** Les entrées de la teinte : celles de tous les peintres, et le rognage s'il y en a un. */
 export interface ZonesPaint extends ForecastPaint {
   clip?: ZoneClip
+  /** Résolution de la toile de travail, en pixels par unité de dessin ; `k` par défaut. Les tailles, elles, suivent `k`. */
+  res?: number
 }
 
 function paintTints(ctx: CanvasRenderingContext2D, moments: readonly ForecastMoment[], view: CanvasView, p: ZonesPaint): void {
@@ -94,13 +96,14 @@ export function drawForecastZones(
   p: ZonesPaint,
 ): void {
   if (moments.length === 0) return
-  const work = p.clip?.scratch(Math.ceil(view.width * p.k), Math.ceil(view.height * p.k)) ?? null
+  const res = p.res ?? p.k
+  const work = p.clip?.scratch(Math.ceil(view.width * res), Math.ceil(view.height * res)) ?? null
   if (!work || !p.clip) {
     paintTints(ctx, moments, view, p)
     return
   }
   work.ctx.save()
-  work.ctx.setTransform(p.k, 0, 0, p.k, 0, 0)
+  work.ctx.setTransform(res, 0, 0, res, 0, 0)
   paintTints(work.ctx, moments, view, p)
   p.clip.mask(work.ctx, view)
   work.ctx.restore()
