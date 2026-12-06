@@ -590,6 +590,13 @@ export interface ExplorerMatchRow {
   has_replay_3d?: boolean
   /** 0=none, 1=domination, 2=humiliation, 3=remontada, 4=débandade, 5=contre-remontada. */
   dominance_flag?: number
+  /** Place du joueur au tableau des scores du match (1 = premier). Servie pour les lignes de la page lue ;
+   *  absente d'une ligne sans tableau final. Colonne « Placement ». */
+  lobby_rank?: number | null
+  /** Nombre de lignes du tableau des scores du match, bots compris. Dénominateur de la place. */
+  lobby_size?: number | null
+  /** Titre de fin de match du joueur, celui du badge de la page du match ; absent = aucun. */
+  final_role?: 'mvp' | 'lvp' | null
   /**
    * Indique qu'un coéquipier du joueur était un bot pendant le match.
    * Présent uniquement sur les best_matches de la page carrière (exclu côté
@@ -1554,6 +1561,9 @@ export type MatchRosterRow = components['schemas']['MatchRosterRow']
 export type MatchEncounterRow = components['schemas']['MatchEncounterRow']
 
 export type MatchTeamTab = components['schemas']['MatchTeamTab']
+
+/** Rôles MVP et LVP au fil du match (onglet du tableau des scores) : statut, tranches, temps par joueur. */
+export type MatchRoleTimeline = components['schemas']['MatchRoleTimeline']
 
 /** Un media associe a un match — la forme REELLEMENT servie dans `media_tab.media_items`. */
 export type MatchAssociatedMedia = components['schemas']['MatchAssociatedMedia']

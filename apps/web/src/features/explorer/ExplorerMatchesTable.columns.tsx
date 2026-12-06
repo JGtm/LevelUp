@@ -1,6 +1,6 @@
 /**
  * Définitions des colonnes propres d'ExplorerMatchesTable, dans l'ordre d'affichage :
- * Ouvrir | Waypoint | Rejeu | Date | Carte | Playlist | Mode | Contexte | Résultat | Dominance | K | D | A |
+ * Ouvrir | Waypoint | Rejeu | Date | Carte | Playlist | Mode | Contexte | Résultat | Placement | Dominance | K | D | A |
  * FDA | Score | Score personnel | Durée | Perf | ΔPerf | Note | Rang | MMR équipe | MMR adv. | ΔMMR.
  * Chaque colonne trie sur sa valeur SOUS-JACENTE, jamais sur le libellé formaté.
  */
@@ -28,6 +28,7 @@ import {
   TwoLineHeader,
   WaypointLink,
 } from './ExplorerMatchesTable.cells'
+import { PlaceCell } from './ExplorerMatchesTable.place'
 import { HISTORY_DATE_OPTS, fmtMmr, truncateName, type ExplorerT, type MatchViewT } from './ExplorerMatchesTable.logic'
 import type { ExplorerReplayLink } from './ExplorerMatchesTable.types'
 
@@ -159,7 +160,7 @@ function matchColumns({ t, intlLocale, labelOfMap, labelOfPlaylist }: ColumnBuil
   ]
 }
 
-/** Colonnes d'issue : contexte Solo/Escouade, résultat, dominance. */
+/** Colonnes d'issue : contexte Solo/Escouade, résultat, place au tableau des scores, dominance. */
 function outcomeColumns({ t, tMV, locale, outcomeLabels }: ColumnBuildContext): Col[] {
   return [
     {
@@ -184,6 +185,21 @@ function outcomeColumns({ t, tMV, locale, outcomeLabels }: ColumnBuildContext): 
           </span>
         )
       },
+    },
+    {
+      // Place au tableau des scores + titre de fin de match. Tri sur le rang (1 = premier, première place
+      // d'abord au 1er clic) ; une ligne sans place est coalescée en `undefined` → toujours en bas. Le serveur
+      // ne sert la place que pour les lignes de la page lue : en pagination serveur la colonne n'est pas
+      // dans `sortableColumnIds`, son en-tête reste passif.
+      accessorFn: (r) => r.lobby_rank ?? undefined,
+      id: 'lobby_rank',
+      header: t('explorer.matches.col_place'),
+      meta: { headerTooltip: t('explorer.matches.col_place_tooltip') },
+      ...NUMERIC_SORT,
+      sortDescFirst: false,
+      cell: (ctx) => (
+        <PlaceCell rank={ctx.row.original.lobby_rank} size={ctx.row.original.lobby_size} role={ctx.row.original.final_role} />
+      ),
     },
     {
       // Tri sur le flag brut (0..5). Les matchs sans badge (0 ou absent) sont

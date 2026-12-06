@@ -119,13 +119,40 @@ describe('toExplorerRow — adapter session → Explorer', () => {
   })
 })
 
+describe('toExplorerRow — place au tableau des scores', () => {
+  it('reprend la place et la taille du lobby de la ligne de session, sans titre de fin de match', () => {
+    const r = toExplorerRow({ ...makeRow(), placement: 2, lobby_size: 8 }, false)
+    expect(r.lobby_rank).toBe(2)
+    expect(r.lobby_size).toBe(8)
+    expect(r.final_role).toBeUndefined()
+  })
+
+  it('une ligne sans place n’en invente pas', () => {
+    const r = toExplorerRow(makeRow(), false)
+    expect(r.lobby_rank).toBeNull()
+    expect(r.lobby_size).toBeNull()
+  })
+})
+
+describe('SessionMatchesTable — colonne Placement', () => {
+  it('affiche « 2/8 » quand la ligne de session porte une place', () => {
+    renderWithProviders(<SessionMatchesTable matches={[{ ...makeRow(), placement: 2, lobby_size: 8 }]} playerSlug="me" />)
+    expect(screen.getByTestId('place-cell-rank').textContent).toBe('2/8')
+  })
+
+  it('masque la colonne quand aucune ligne de session n’a de place', () => {
+    renderWithProviders(<SessionMatchesTable matches={[makeRow()]} playerSlug="me" />)
+    expect(screen.queryByRole('columnheader', { name: 'Placement' })).toBeNull()
+  })
+})
+
 describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () => {
-  it('rend le tableau Explorer + pastille Escouade + carte mappée', () => {
+  it('rend le tableau Explorer + symbole Escouade + carte mappée', () => {
     renderWithProviders(
       <SessionMatchesTable matches={[makeRow()]} playerSlug="me" variant="full" withFriends />,
     )
     expect(screen.getByTestId('explorer-matches-table')).toBeInTheDocument()
-    expect(screen.getByText('Escouade')).toBeInTheDocument() // colonne Solo/Escouade
+    expect(screen.getByRole('img', { name: 'Escouade' })).toBeInTheDocument() // colonne Solo/Escouade
     expect(screen.getByText('Tir réel')).toBeInTheDocument() // map_name → map_ui
   })
 
@@ -145,9 +172,9 @@ describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () =
     expect(screen.getByText('Tir réel')).toBeInTheDocument()
   })
 
-  it('solo → pastille Solo', () => {
+  it('solo → symbole Solo', () => {
     renderWithProviders(<SessionMatchesTable matches={[makeRow()]} playerSlug="me" />)
-    expect(screen.getByText('Solo')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Solo' })).toBeInTheDocument()
   })
 
   it('liste vide → pas de tableau (état vide Explorer)', () => {
@@ -161,7 +188,7 @@ describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () =
     )
     expect(screen.getByTestId('explorer-matches-table')).toBeInTheDocument()
     // Colonnes qui étaient retirées en compact et restent affichées : Solo/Escouade, carte, playlist.
-    expect(screen.getByText('Escouade')).toBeInTheDocument() // is_with_friends
+    expect(screen.getByRole('img', { name: 'Escouade' })).toBeInTheDocument() // is_with_friends
     expect(screen.getByText('Tir réel')).toBeInTheDocument() // map_ui
     expect(screen.getByText('Ranked Arena')).toBeInTheDocument() // playlist_label
     // Mode, palier et Δ rang : toujours là.
@@ -185,7 +212,7 @@ describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () =
     // Contrôle : en full, les colonnes masquées en compact sont bien présentes.
     expect(screen.getByText('Tir réel')).toBeInTheDocument()
     expect(screen.getByText('Ranked Arena')).toBeInTheDocument()
-    expect(screen.getByText('Escouade')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Escouade' })).toBeInTheDocument()
     // Δ rang injecté : présent aussi en vue session pleine (comme l'ancien preset).
     expect(screen.getByText('+25')).toBeInTheDocument()
   })

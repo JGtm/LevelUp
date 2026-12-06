@@ -8,6 +8,7 @@ import type { ExplorerMatchRow } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 import type { UiTheme } from '@/stores/settingsDraftStore'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
+import { SoloSilhouetteIcon, SquadSilhouetteIcon } from '@/components/icons/people'
 import { asDominance } from '@/components/charts/outcomeSequence'
 import { DOMINANCE_COLOR_TOKENS, DOMINANCE_LABEL_KEYS } from '@/lib/narrative/dominance'
 import { OVERTIME_COLOR_TOKEN, overtimeLabel, overtimeTooltip } from '@/lib/narrative/overtime'
@@ -150,26 +151,28 @@ export function WaypointLink({
   )
 }
 
-// Pastille reprise du style match-card.tsx (tuiles match home).
-// Les couleurs hex sont autorisées car identifiants UX
-// génériques de catégorie, pas de palette accessibility.
-// Pill "bot" affichée en plus quand had_bot_teammate=true (Career
-// best_matches uniquement, cf. backend asymétrie WIN/LOSS) — couleur
-// amber tolérée car badge d'état système, pas signification métier.
+/** Rond du symbole de contexte : même taille pour Solo et Escouade, la colonne reste étroite. */
+const CONTEXT_SYMBOL_CLASS = 'inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full'
+
+/**
+ * Colonne « Contexte » : un symbole dans un rond teinté, une silhouette pour Solo, trois pour Escouade. Le texte
+ * (« Solo » / « Escouade ») est le nom accessible et l'infobulle du symbole. Escouade prend le jeton `info`, Solo le
+ * texte atténué du thème. La pastille « bot » (un coéquipier était un bot, Carrière seulement) reste à côté, en
+ * badge d'état système.
+ */
 export function SquadContextCell({ row, isSquad, t }: { row: ExplorerMatchRow; isSquad: boolean; t: ExplorerT }) {
+  const label = isSquad ? t('explorer.matches.squad_party') : t('explorer.matches.squad_solo')
+  const info = tokenCssVar('info')
   return (
     <span className="inline-flex items-center gap-1">
       <span
-        className="rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider leading-none"
-        style={
-          isSquad
-            ? { backgroundColor: 'rgba(56,189,248,0.15)', color: '#38bdf8' } // color-allow(hex, fonction-couleur): bleu sky pour pill "Escouade"
-            : { backgroundColor: 'rgba(168,85,247,0.15)', color: '#a855f7' } // color-allow(hex, fonction-couleur): violet pour pill "Solo"
-        }
+        role="img"
+        aria-label={label}
+        title={label}
+        className={isSquad ? CONTEXT_SYMBOL_CLASS : `${CONTEXT_SYMBOL_CLASS} bg-muted text-muted-foreground`}
+        style={isSquad ? { color: info, backgroundColor: `color-mix(in oklab, ${info} 16%, transparent)` } : undefined}
       >
-        {isSquad
-          ? t('explorer.matches.squad_party')
-          : t('explorer.matches.squad_solo')}
+        {isSquad ? <SquadSilhouetteIcon /> : <SoloSilhouetteIcon />}
       </span>
       {row.had_bot_teammate && (
         <span

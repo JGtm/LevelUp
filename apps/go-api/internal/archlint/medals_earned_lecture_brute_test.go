@@ -46,7 +46,7 @@ var lecturesBrutesMedailles = map[string]lectureBruteMedailles{
 	"internal/platform/duckdb/queries_squad.go":                   {1, "2026-11-22", "éliminations parfaites (identifiants natifs)"},
 	"internal/platform/duckdb/queries_match.go":                   {4, "2026-11-22", "éliminations parfaites (identifiants natifs), quatre requêtes"},
 	"internal/platform/duckdb/queries_home_citations.go":          {1, "2026-11-22", "éliminations parfaites (identifiants natifs)"},
-	"internal/platform/duckdb/final_scoreboard_repo.go":           {1, "2026-12-06", "éliminations parfaites (identifiants natifs) : Q12 sur une page, égal au tableau de la page du match"},
+	"internal/platform/duckdb/final_scoreboard_repo.go":           {1, "2026-12-06", "éliminations parfaites (identifiants natifs) : colonnes du badge sur une page, mêmes lignes que Q12"},
 	"internal/platform/duckdb/compare_repo.go":                    {1, "2026-11-22", "éliminations parfaites (identifiants natifs)"},
 	"internal/platform/duckdb/vehicle_commendation_stats_repo.go": {1, "2026-11-22", "somme filtrée sur les médailles de détournement (identifiants natifs)"},
 	"internal/sync/comeback.go":                                   {1, "2026-11-22", "filtre sur une médaille native (Steaktacular)"},

@@ -7,7 +7,7 @@ import (
 )
 
 // FinalScoreboard : le tableau des scores FINAL d'un match (les lignes de la page du match, sans
-// nom, fantômes écartés) et la taille du lobby, qui est TOUJOURS le nombre de ces lignes (bots
+// nom, fantômes écartés, réduites aux colonnes du badge et au rang) et la taille du lobby, qui est TOUJOURS le nombre de ces lignes (bots
 // compris) : une place « 1/N » se lit sur un tableau de N lignes.
 type FinalScoreboard struct {
 	Rows      []domain.ScoreboardRaw
