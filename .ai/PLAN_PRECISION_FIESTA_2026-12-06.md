@@ -260,6 +260,9 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   découle pour 3.3 et 3.5 : une arme dont le film écrit les projectiles créés compte un tir par projectile créé.
 - Gate : `go test ./...` ; 0.1 : tirs film / API médians entre 0,97 et 1,03 en Fiesta ; témoin classique inchangé à
   0,5 point près.
+- État (2026-12-06, vérifié par le pilote) : code des items 3.1 à 3.7 fusionné dans la branche d'intégration du décodeur
+  (bilan par arme `shotStats[].weapons[]`, table `precisionrules`) ; suite complète du décodeur identique aux échecs de
+  référence. Les cases restent ouvertes jusqu'à la mesure du banc (5.0).
 
 ### Étape 4 — piste A suite : comptage des touches (S ; table 0.6, section B ; `08_touches_fiesta.md`)
 
@@ -276,6 +279,10 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   marqués approximatifs.
 - Gate : `go test ./...` ; 0.1 sur la moitié test, tirs de l'API au dénominateur : classique >= 88,9 %, Fiesta >= 75 % ;
   touches sur bot du match Houseki du 10 novembre ventilées (7 pour le joueur suivi).
+- État (2026-12-06, vérifié par le pilote) : code des items 4.1 à 4.4 fusionné (`replay/touches_regles.go`) ; suite complète
+  identique aux échecs de référence. Restent : (a) l'appelant LevelUp pose `Options.RandomStarts` (`replaybuild`, règle
+  `HasRandomStarts` sur le `pair_name`), sans quoi 4.2 ne s'applique jamais ; (b) 4.3 : coefficients des objets (1 et
+  0,7) provisoires, caisses posées non distinguées (≈ 0,2 mesuré sur 5 films), à fixer sur la moitié ajustement du banc.
 
 ### Étape 5 — suffisance et indicateur d'approximation (S)
 
