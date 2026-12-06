@@ -71,7 +71,8 @@ func (r *report) writeJoueurs(path string) error {
 	}
 	fmt.Fprintln(w, strings.Join([]string{"match_id", "xuid", "build", "jeu", "famille", "shots", "shot_events",
 		"film_hits", "messages", "coverage", "duplicates", "sufficient", "api_shots_fired", "api_shots_hit",
-		"precision_film", "precision_api", "tirs_apres_fin_manche"}, "\t"))
+		"precision_film", "precision_api", "tirs_apres_fin_manche",
+		"tirs_bilan", "touches_bilan", "tirs_approx", "touches_approx", "approx"}, "\t"))
 	for _, pl := range r.p.players {
 		m := r.mode(pl.matchID)
 		a, joined := r.apiOf(pl)
@@ -86,9 +87,10 @@ func (r *report) writeJoueurs(path string) error {
 		if pl.roundEndKnown {
 			after = fmt.Sprint(pl.afterEnd)
 		}
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%.4f\t%.4f\t%d\t%s\t%s\t%s\t%s\t%s\n",
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%.4f\t%.4f\t%d\t%s\t%s\t%s\t%s\t%s\t%d\t%.2f\t%d\t%.2f\t%d\n",
 			pl.matchID, pl.xuid, pl.build, m.jeu, m.famille, pl.shots, pl.shotEvents, pl.hits, pl.messages,
-			pl.coverage, pl.duplicates, b2i(pl.sufficient), af, ah, fnum(pf, okF), fnum(pa, okA), after)
+			pl.coverage, pl.duplicates, b2i(pl.sufficient), af, ah, fnum(pf, okF), fnum(pa, okA), after,
+			pl.filmShots, pl.filmHits, pl.shotsApprox, pl.hitsApprox, b2i(pl.approx()))
 	}
 	return done()
 }
