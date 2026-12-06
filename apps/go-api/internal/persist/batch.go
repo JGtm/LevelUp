@@ -191,6 +191,14 @@ type SharedBatch struct {
 	// Table cible `match_lead_share` : append-only, lecture par la vue `match_lead_share_latest`
 	// UNIQUEMENT (ADR 0026).
 	LeadShare *LeadShareBatch `json:"lead_share,omitempty"`
+
+	// RoleTimeline : LES RÔLES MVP ET LVP DANS LE TEMPS (rôle de chaque tranche de 30 s, temps passé
+	// par chaque joueur dans chaque rôle), calculés de l artefact rangé et du tableau final. Même
+	// régime que LeadShare : produits par l étape post-sync (`sync/replayartifacts/roles.go`).
+	//
+	// Table cible `match_role_timeline` : append-only, lecture par la vue
+	// `match_role_timeline_latest` UNIQUEMENT (ADR 0026).
+	RoleTimeline *RoleTimelineBatch `json:"role_timeline,omitempty"`
 }
 
 // PlayerBatch contient les écritures pour stats.duckdb (du joueur Player).

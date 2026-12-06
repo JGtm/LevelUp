@@ -263,6 +263,8 @@ var canonicalOrder = []string{
 	// Retire t0_quality, film_match_start_ms et playable_duration_seconds, sans lecteur ni écrivain (ADR 0050) : APRÈS
 	// real_start_source, qui lit t0_quality pour amorcer la source. Cf. steps_shared_registry_retrait_coup_d_envoi.go.
 	"shared_registry_drop_kickoff_dead_columns_v1", // shared
+	// steps_shared_role_timeline.go trie entre steps_shared_registry_retrait_coup_d_envoi.go et steps_shared_skill_v2.go.
+	"shared_match_role_timeline_v1", // shared (rôles MVP et LVP par tranche de 30 s, append-only + vue _latest par passe)
 	// Après add_highlight_events_autoincrement et drop_highlight_events_gamertag (la table a sa forme finale). Title-owned Halo Infinite.
 	"shared_highlight_events_dedupe_v1", // shared (2026-11-24 : lignes de highlight_events écrites deux fois, swap sans DELETE)
 	// Phase 1.5 b27 (reorder escaladé) : skill_v2 (créateur de lusr_hyperparams_v2)

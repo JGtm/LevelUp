@@ -88,6 +88,11 @@ func filmTableCases() []filmTableCase {
 			`(1, 'm1', 'p1', ` + oldPassAt + `, 'camp', 0, 300000` + leadShareCoverage + `)`,
 			`(2, 'm1', 'p2', ` + newPassAt + `, 'camp', 0, 300000` + leadShareCoverage + `)`,
 			`(3, 'm3', 'p2', ` + newPassAt + `, 'camp', 0, 300000` + leadShareCoverage + `)`}},
+		// Une ligne de joueur par passe : la vue rend la dernière passe entière.
+		{table: "match_role_timeline", raw: 2, view: "match_role_timeline_latest", latest: 1, inserts: []string{
+			`(1, 'm1', 'p1', ` + oldPassAt + roleTimelineCoverage + `, ` + src + `, 60000, 0, 60000, 0)`,
+			`(2, 'm1', 'p2', ` + newPassAt + roleTimelineCoverage + `, ` + src + `, 60000, 0, 60000, 0)`,
+			`(3, 'm3', 'p2', ` + newPassAt + roleTimelineCoverage + `, ` + src + `, 60000, 0, 60000, 0)`}},
 		{table: "match_flag_grabs_net", raw: 2, view: "match_flag_grabs_net_latest", latest: 1, inserts: []string{
 			`(1, 'm1', 'p1', ` + src + `, 2, 1, 1, 5000, ` + oldPassAt + `)`,
 			`(2, 'm1', 'p2', ` + src + `, 2, 1, 1, 5000, ` + newPassAt + `)`,
@@ -124,6 +129,7 @@ var filmInsertColumns = map[string]string{
 	"match_pad_pickups_by_tier":     `(id, match_id, decode_pass, xuid, tier, weapon_family, pickups, pads_confirmed, pads_total, random_starts, written_at)`,
 	"match_vehicle_takes":           `(id, match_id, decode_pass, written_at, row_kind, camp, xuid, family, takes, aboard_ms, episodes, proximity_episodes, frags, measured, unmeasured_reason, doc_schema, episodes_read, episodes_unnamed, episodes_no_camp, frags_read, frags_reason, frags_total, frags_unmatched)`,
 	"match_lead_share":              `(id, match_id, decode_pass, written_at, row_kind, camp, lead_ms, measured, unmeasured_reason, doc_schema, measured_ms, tie_ms, lead_changes, silent_camps)`,
+	"match_role_timeline":           `(id, match_id, decode_pass, written_at, row_kind, measured, unmeasured_reason, doc_schema, calc_rev, slice_ms, measured_ms, estimated, xuid, mvp_ms, lvp_ms, ranked_ms, joined_ms)`,
 	"match_flag_grabs_net":          `(id, match_id, decode_pass, xuid, flag_grabs_raw, flag_grabs_net, openings, juggle_window_ms, written_at)`,
 	"match_bomb_stats":              `(id, match_id, xuid, bomb_detonations, bomb_arms, bomb_grabs, time_as_bomb_carrier_seconds, bomb_carriers_killed, written_at)`,
 	"match_objective_events":        `(match_id, seq, time_ms, objective_type, event_type, team_id, objective_id, value, source, confidence, details, written_at)`,
@@ -240,3 +246,8 @@ const vehicleCoverage = `, true, '', 70, 1, 0, 0, true, '', 3, 0`
 // 600 s jouées dont 300 s à égalité, deux retournements, aucun camp muet) — la suite de la liste de
 // colonnes de filmInsertColumns.
 const leadShareCoverage = `, true, '', 70, 600000, 300000, 2, 0`
+
+// roleTimelineCoverage : la nature de ligne et les colonnes de passe NOT NULL de match_role_timeline
+// (ligne de joueur, mesurée, schéma 128, révision 1, tranches de 30 s, 60 s jouées, sans estimation)
+// — la suite de la liste de colonnes de filmInsertColumns.
+const roleTimelineCoverage = `, 'player', true, '', 128, 1, 30000, 60000, false`

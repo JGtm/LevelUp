@@ -181,6 +181,12 @@ var tablesProtegees = []string{
 	// transaction unique — aucune entree d allowlist a prevoir. Remplacer une passe = en ecrire une
 	// nouvelle ; la vue match_lead_share_latest ne rend que la derniere PASSE ENTIERE par match.
 	"match_lead_share",
+	// match_role_timeline (rôles MVP et LVP dans le temps, 2026-12-06) : table append-only NET-NEUVE
+	// (rôle de chaque tranche de 30 s et temps par rôle de chaque joueur, plus une ligne `match` de
+	// couverture). Son persister (internal/persist/role_timeline_persister.go) n émet que des INSERT
+	// dans une transaction unique : aucune entrée d allowlist à prévoir. Remplacer une passe = en
+	// écrire une nouvelle ; la vue match_role_timeline_latest ne rend que la dernière PASSE ENTIÈRE.
+	"match_role_timeline",
 	// kill_positions (G4 du registre v2, enrôlement 2026-09-05) : table du film restée HORS des deux
 	// listes anti-ART alors qu'elle est append-only avec vue _latest depuis sa migration. (Sa jumelle
 	// match_weapon_hit_distance, enrôlée le même jour, est retirée du schéma :

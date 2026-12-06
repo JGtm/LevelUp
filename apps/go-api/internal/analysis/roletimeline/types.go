@@ -106,3 +106,18 @@ type Result struct {
 	// Estimated : des dégâts ou une précision estimés ont servi avant la dernière tranche.
 	Estimated bool
 }
+
+// MatchRoles est la passe retenue d'un match, telle que la base la sert : mesurée ou non, et pourquoi.
+type MatchRoles struct {
+	Measured bool
+	// Reason : pourquoi la mesure est refusée ; ReasonNone sur une passe mesurée.
+	Reason Reason
+	// CalcRev : révision du calcul qui a écrit la passe ([Rev] au moment de l'écriture).
+	CalcRev int
+	// SliceMS : largeur d'une tranche. MeasuredMS : durée de la partie jouée.
+	SliceMS, MeasuredMS int64
+	// Estimated : des dégâts ou une précision estimés ont servi avant la dernière tranche.
+	Estimated bool
+	Slices    []Slice
+	Players   []PlayerTime
+}
