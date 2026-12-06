@@ -111,6 +111,21 @@ describe('HomeSpartanIdentityBanner — bannière synthétisée (capability spar
     expect(surface.style.backgroundImage).toBe('')
     expect(surface).toHaveClass('relative')
   })
+
+  it('bannière image : nom et tag en texte clair sur l’image, quel que soit le thème', () => {
+    act(() => {
+      useAppShellStore.setState({
+        currentTitleSlug: 'halo_infinite',
+        availableTitles: [title('halo_infinite', [])],
+      })
+    })
+    renderBanner()
+    for (const id of ['home-spartan-gamertag', 'home-spartan-id-value']) {
+      const texte = screen.getByTestId(id)
+      expect(texte).toHaveClass('text-on-scrim')
+      expect(texte).not.toHaveClass('text-foreground')
+    }
+  })
 })
 
 describe('HomeSpartanIdentityBanner — rangée de progression du rang', () => {
