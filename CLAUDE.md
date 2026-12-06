@@ -540,7 +540,14 @@ git commit -m "refactor(phase2): ..."
   fichiers 3D choisi par le joueur ; `IT3D_EKUR_DIR` lue par la scène seule ; crédit du contributeur, clause 7(b) ;
   amendement du 2026-11-30 : onglet Tâches `/admin/tasks` (routes `desktop/replay-3d/jobs/*`), dossier 3D commun à deux serveurs
   (verrous de construction et présence sous `.verrous/`, file et index sous `<Data>/replay3d-state/`, tampon de format jamais
-  descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`)).
+  descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`)) ·
+  `0052` **temps forts : détection et clips** (détecteur pur `analysis/highlights`, un fichier par match à côté de l'artefact
+  de rejeu, aucune écriture en base ; signaux à poids en quatre paliers, regroupement des actes par valeur, fusion des moments
+  proches, 5 moments par joueur sans remplissage ; score non fiable = aucune lecture de score ; `highlights.Revision` rangée
+  dans le fichier, rattrapage au démarrage ; fenêtre de clip de 8 à 20 s ; file des clips d'un rendu à la fois, groupée par
+  match, clip = média de la bibliothèque (ADR 0046) ; supprimer un clip écarte son moment par un vote « nul » append-only,
+  rendu à la liste si un clip vivant le porte ; capacité `RenderClips` du bureau seul, aucune route de clips en démo ; limites
+  nommées : bombe, crâne, véhicules, table des médailles sans empreinte ; idée venue de csstat, créditée).
 
 READMEs catalogues : `apps/go-api/internal/analysis/{temporal,breakdown,narrative}/README.md`,
 `apps/web/src/components/charts/README.md` (wrappers ECharts).

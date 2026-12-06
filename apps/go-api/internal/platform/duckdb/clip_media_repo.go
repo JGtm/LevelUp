@@ -42,24 +42,24 @@ func (ClipMediaRepo) FindRenderedClip(ctx context.Context, sharedSocialDBPath, m
 	ctx, cancel := context.WithTimeout(ctx, clipMediaReadTimeout)
 	defer cancel()
 	var (
-		res  port.ClipMediaResult
-		path sql.NullString
-		size sql.NullInt64
+		res         port.ClipMediaResult
+		path, thumb sql.NullString
+		size        sql.NullInt64
 	)
 	err = db.QueryRowContext(ctx, `
-		SELECT mf.id, mf.file_path, mf.source_size
+		SELECT mf.id, mf.file_path, mf.source_size, mf.thumbnail_path
 		FROM media_files mf
 		JOIN media_match_associations_latest mma ON mma.media_file_id = mf.id
 		WHERE mf.origin = ? AND mf.clip_moment_id = ? AND mf.clip_xuid = ?
 		  AND split_part(mma.match_id, '-', 1) = ? AND `+MediaVisiblePredicate("mf")+`
 		ORDER BY mf.id LIMIT 1`,
-		domain.MediaOriginReplay3DClip, momentID, xuid, title.FilmShortMatchID(matchID)).Scan(&res.MediaID, &path, &size)
+		domain.MediaOriginReplay3DClip, momentID, xuid, title.FilmShortMatchID(matchID)).Scan(&res.MediaID, &path, &size, &thumb)
 	if errors.Is(err, sql.ErrNoRows) {
 		return port.ClipMediaResult{}, false, nil
 	}
 	if err != nil {
 		return port.ClipMediaResult{}, false, fmt.Errorf("média du clip par son moment: %w", err)
 	}
-	res.FilePath, res.SizeBytes = path.String, size.Int64
+	res.FilePath, res.SizeBytes, res.ThumbnailPath = path.String, size.Int64, thumb.String
 	return res, true, nil
 }

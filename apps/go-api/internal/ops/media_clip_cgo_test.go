@@ -353,3 +353,32 @@ func TestIngestRenderedClip_SansDateDeMomentGardeLeRendu(t *testing.T) {
 		}
 	})
 }
+
+// La miniature du clip est rendue avec le média : la passe des captures la lie à la fiche, le résultat en porte le chemin
+// stocké, et le second rangement du même contenu (aucun média créé) le rend aussi.
+func TestIngestRenderedClip_RendLaMiniature(t *testing.T) {
+	e := newClipEnv(t)
+	stem := "LevelUp-clip-" + clipTestMoment
+	thumbs := filepath.Join(e.capDir, "thumbs")
+	if err := os.MkdirAll(thumbs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(thumbs, stem+".webp"), []byte("RIFFxxxxWEBP"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	first, err := IngestRenderedClip(context.Background(), e.opts(e.temp(t, "avec miniature"), stem))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := clipTestPlayer + "/thumbs/" + stem + ".webp"
+	if first.ThumbnailPath != want {
+		t.Errorf("miniature = %q, attendu %q", first.ThumbnailPath, want)
+	}
+	second, err := IngestRenderedClip(context.Background(), e.opts(e.temp(t, "avec miniature"), "autre-nom"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.Created || second.ThumbnailPath != want {
+		t.Errorf("second = %+v, attendu la même miniature sans création", second)
+	}
+}

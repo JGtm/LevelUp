@@ -64,6 +64,41 @@ func TestReceive_RangeLeClipEtLeCloture(t *testing.T) {
 	}
 }
 
+// Un clip prêt sert l'adresse de la miniature de son média (sous le joueur qui l'a demandé) ; un média sans miniature n'en
+// sert aucune.
+func TestReceive_ServiLAdresseDeLaMiniature(t *testing.T) {
+	e := newEnv(t)
+	a := e.request(testMatch1, testMoment).Job.ID
+	task := e.next().Task
+	if j := e.state().Jobs[0]; j.ThumbnailURL != "" {
+		t.Errorf("un clip qui n'est pas prêt ne sert aucune miniature : %q", j.ThumbnailURL)
+	}
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("contenu du clip"))); err != nil {
+		t.Fatalf("Receive: %v", err)
+	}
+	j := e.state().Jobs[0]
+	want := "/api/v1/players/" + testPlayer + "/media/files/" + testPlayer + "/thumbs/" + e.media.lastReq.Stem + ".webp"
+	if j.State != domain.ClipStateReady || j.ThumbnailURL != want {
+		t.Errorf("clip = %s %q, attendu prêt avec %q", j.State, j.ThumbnailURL, want)
+	}
+}
+
+// Un moment déjà dans la bibliothèque est adopté avec la miniature de son média, ou sans quand le média n'en a pas.
+func TestRequest_AdopteLaMiniatureDuMediaExistant(t *testing.T) {
+	e := newEnv(t)
+	thumb := testPlayer + "/thumbs/deja.webp"
+	e.media.addClipWithThumbnail(testMatch1, "cc01", testXUID, testPlayer+"/clips/deja.mp4", thumb)
+	e.media.addClip(testMatch1, "cc02", testXUID, testPlayer+"/clips/sans.mp4")
+	with := e.request(testMatch1, "cc01").Job
+	without := e.request(testMatch1, "cc02").Job
+	if want := "/api/v1/players/" + testPlayer + "/media/files/" + thumb; with.State != domain.ClipStateReady || with.ThumbnailURL != want {
+		t.Errorf("avec miniature : %s %q, attendu prêt avec %q", with.State, with.ThumbnailURL, want)
+	}
+	if without.State != domain.ClipStateReady || without.ThumbnailURL != "" {
+		t.Errorf("sans miniature : %s %q, attendu prêt sans adresse", without.State, without.ThumbnailURL)
+	}
+}
+
 // Un contenu identique, reçu pour un autre clip, ne crée pas un second média : le clip est prêt sur le média existant.
 func TestReceive_MemeContenuUnSeulMedia(t *testing.T) {
 	e := newEnv(t)
