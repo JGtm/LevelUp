@@ -7,7 +7,9 @@ import { squadRolesHeight, squadRolesPoints } from './squadRoles.logic'
 
 const LABELS: RoleLabels = { mvp: 'MVP', none: 'Aucun des deux', lvp: 'LVP' }
 
+let seq = 0
 const member = (gamertag: string, mvp_ms: number, lvp_ms: number, ranked_ms: number): SquadMemberRoleTime => ({
+  xuid: `10000000000000${++seq}`,
   gamertag,
   mvp_ms,
   lvp_ms,

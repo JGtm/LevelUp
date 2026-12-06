@@ -16,8 +16,8 @@ import { SquadRolesCard } from './SquadRolesCard'
 afterEach(() => useAppShellStore.setState({ locale: 'fr' }))
 
 const MEMBRES: SquadMemberRoleTime[] = [
-  { gamertag: 'Alice', mvp_ms: 120_000, lvp_ms: 0, ranked_ms: 600_000, matches: 2 },
-  { gamertag: 'Bob', mvp_ms: 0, lvp_ms: 60_000, ranked_ms: 600_000, matches: 2 },
+  { xuid: '1000000000000001', gamertag: 'Alice', mvp_ms: 120_000, lvp_ms: 0, ranked_ms: 600_000, matches: 2 },
+  { xuid: '1000000000000002', gamertag: 'Bob', mvp_ms: 0, lvp_ms: 60_000, ranked_ms: 600_000, matches: 2 },
 ]
 
 describe('SquadRolesCard', () => {
@@ -30,7 +30,7 @@ describe('SquadRolesCard', () => {
   })
 
   it('liste vide ou membre sans mesure : bloc en pointillé, sans graphique ni légende', () => {
-    renderWithProviders(<SquadRolesCard members={[{ gamertag: 'Cléo', mvp_ms: 0, lvp_ms: 0, ranked_ms: 0, matches: 0 }]} />)
+    renderWithProviders(<SquadRolesCard members={[{ xuid: '1000000000000003', gamertag: 'Cléo', mvp_ms: 0, lvp_ms: 0, ranked_ms: 0, matches: 0 }]} />)
     expect(screen.getByTestId('chart-card-empty')).toBeInTheDocument()
     expect(screen.getByText(/Pas de rôles à montrer/)).toBeInTheDocument()
     expect(screen.queryByTestId('echarts-stub')).toBeNull()
