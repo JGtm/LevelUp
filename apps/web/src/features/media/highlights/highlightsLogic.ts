@@ -12,6 +12,8 @@ import type {
   HighlightMoment,
   HighlightsScopeQuery,
   HighlightsScopeResponse,
+  SessionLabelEntry,
+  SessionOption,
   TeammateOption,
 } from '@/lib/api/types'
 
@@ -41,11 +43,33 @@ export function momentOf(row: ExplorerMatchRow): HighlightMoment | undefined {
   return (row as Partial<HighlightRow>).moment
 }
 
+/** Les sessions offertes au sélecteur : toutes, solo et escouade, dans l'ordre servi (la plus récente d'abord). */
+export function sessionsDuSelecteur(options: readonly SessionOption[]): SessionLabelEntry[] {
+  return options.map((o) => ({ label: o.label, started_at: o.started_at_utc, ended_at: o.ended_at_utc, match_count: o.match_count }))
+}
+
+/** Sépare les sessions choisies en solo et en escouade ; une étiquette que les options ne connaissent plus est écartée. */
+export function repartirSessions(
+  labels: readonly string[],
+  options: readonly SessionOption[],
+): { solo: string[]; squad: string[] } {
+  const squadOf = new Map(options.map((o) => [o.label, o.is_squad]))
+  const out: { solo: string[]; squad: string[] } = { solo: [], squad: [] }
+  for (const label of labels) {
+    const squad = squadOf.get(label)
+    if (squad === undefined) continue
+    ;(squad ? out.squad : out.solo).push(label)
+  }
+  return out
+}
+
 /** Les paramètres de la requête qui disent QUOI lister (tout sauf la page et le tri). */
 export interface HighlightsScope {
   filters: FilterContextInput
   /** Labels des sessions solo choisies (`SessionMultiSelect`). */
   soloSessions: readonly string[]
+  /** Labels des sessions d'escouade choisies : elles gardent tous les matchs de leur label. */
+  squadSessions?: readonly string[]
   /** Xuids des coéquipiers dont on liste aussi les moments ; vide = le joueur actif seul. */
   teammateXuids: readonly string[]
 }
@@ -63,6 +87,7 @@ export function buildHighlightsRequest(
   return {
     filters: scope.filters,
     picked_solo_session_labels: [...scope.soloSessions].sort(),
+    picked_squad_session_labels: [...(scope.squadSessions ?? [])].sort(),
     teammate_xuids: [...scope.teammateXuids].sort(),
     pagination: { page, page_size: HIGHLIGHTS_PAGE_SIZE },
     ...(tri ? { sort_field: tri.id, sort_dir: tri.desc ? ('desc' as const) : ('asc' as const) } : {}),
@@ -79,6 +104,7 @@ export function highlightsScopeKey(scope: HighlightsScope): string {
   return JSON.stringify({
     f: scope.filters,
     s: [...scope.soloSessions].sort(),
+    q: [...(scope.squadSessions ?? [])].sort(),
     t: [...scope.teammateXuids].sort(),
   })
 }

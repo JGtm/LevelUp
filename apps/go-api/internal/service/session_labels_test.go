@@ -198,3 +198,46 @@ func TestFilterMatchHistoryRowsBySoloSessions_PreservesOrder(t *testing.T) {
 		t.Errorf("expected [m1, m3] in order, got %v", got)
 	}
 }
+
+// filterMatchHistoryRowsBySessions : sessions solo ET sessions d'escouade (temps forts).
+
+func TestFilterMatchHistoryRowsBySessions_SansEscouadeCommeSolo(t *testing.T) {
+	rows := []domain.MatchHistoryRawRow{makeRow("m1", "S1", false), makeRow("m2", "S1", true)}
+	got := filterMatchHistoryRowsBySessions(rows, []string{"S1"}, nil)
+	if len(got) != 1 || got[0].MatchID != "m1" {
+		t.Errorf("sans session d'escouade, le filtre solo seul s'applique, got %v", got)
+	}
+}
+
+func TestFilterMatchHistoryRowsBySessions_SessionDEscouadeGardeTousSesMatchs(t *testing.T) {
+	rows := []domain.MatchHistoryRawRow{
+		makeRow("m1", "Q1", false), // match sans ami dans une session d'escouade : gardé
+		makeRow("m2", "Q1", true),
+		makeRow("m3", "Q2", true), // autre session d'escouade, non choisie
+		makeRow("m4", "S1", false),
+		makeRow("m5", "", true), // sans session
+	}
+	got := filterMatchHistoryRowsBySessions(rows, nil, []string{"Q1"})
+	if len(got) != 2 || got[0].MatchID != "m1" || got[1].MatchID != "m2" {
+		t.Errorf("attendu [m1 m2], got %v", got)
+	}
+}
+
+func TestFilterMatchHistoryRowsBySessions_SoloEtEscouadeSAdditionnent(t *testing.T) {
+	rows := []domain.MatchHistoryRawRow{
+		makeRow("m1", "S1", false),
+		makeRow("m2", "S1", true), // match avec amis d'une session solo : toujours exclu
+		makeRow("m3", "Q1", true),
+	}
+	got := filterMatchHistoryRowsBySessions(rows, []string{"S1"}, []string{"Q1"})
+	if len(got) != 2 || got[0].MatchID != "m1" || got[1].MatchID != "m3" {
+		t.Errorf("attendu [m1 m3], got %v", got)
+	}
+}
+
+func TestFilterMatchHistoryRowsBySessions_AucuneSessionPasseTout(t *testing.T) {
+	rows := []domain.MatchHistoryRawRow{makeRow("m1", "S1", false)}
+	if got := filterMatchHistoryRowsBySessions(rows, nil, nil); len(got) != 1 {
+		t.Errorf("aucune session choisie : pas de filtre, got %d", len(got))
+	}
+}

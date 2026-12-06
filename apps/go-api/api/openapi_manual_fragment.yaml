@@ -3101,6 +3101,11 @@ components:
           items:
             type: string
           nullable: true
+        picked_squad_session_labels:
+          type: array
+          items:
+            type: string
+          nullable: true
         perf_tiers:
           type: array
           items:
@@ -3321,6 +3326,11 @@ components:
         pagination:
           $ref: '#/components/schemas/PaginationRequest'
         picked_solo_session_labels:
+          type: array
+          items:
+            type: string
+          nullable: true
+        picked_squad_session_labels:
           type: array
           items:
             type: string

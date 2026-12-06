@@ -129,8 +129,9 @@ func scopeVariant(loc i18n.Locale, q domain.HighlightsScopeQuery, selected map[s
 	raw, err := json.Marshal(struct {
 		Filters domain.FilterContextInput
 		Solo    []string
+		Squad   []string
 		Players []string
-	}{q.Filters, q.PickedSoloSessionLabels, xuids})
+	}{q.Filters, q.PickedSoloSessionLabels, q.PickedSquadSessionLabels, xuids})
 	if err != nil {
 		return "", fmt.Errorf("clé de la liste des temps forts : %w", err)
 	}
@@ -143,11 +144,12 @@ func scopeVariant(loc i18n.Locale, q domain.HighlightsScopeQuery, selected map[s
 // pu être résolu ; le résultat est servi mais pas gardé.
 func (b *Browser) build(ctx context.Context, q domain.HighlightsScopeQuery, selected map[string]struct{}) (domain.HighlightsScopeSet, bool, error) {
 	page, err := b.deps.History.GetPage(ctx, domain.MatchHistoryQueryRequest{
-		Filters:                 q.Filters,
-		PickedSoloSessionLabels: q.PickedSoloSessionLabels,
-		Pagination:              domain.PaginationRequest{Page: 1, PageSize: scopeMatchCeiling},
-		SortField:               domain.HighlightsSortStartTime,
-		SortDir:                 domain.HighlightsSortDesc,
+		Filters:                  q.Filters,
+		PickedSoloSessionLabels:  q.PickedSoloSessionLabels,
+		PickedSquadSessionLabels: q.PickedSquadSessionLabels,
+		Pagination:               domain.PaginationRequest{Page: 1, PageSize: scopeMatchCeiling},
+		SortField:                domain.HighlightsSortStartTime,
+		SortDir:                  domain.HighlightsSortDesc,
 	})
 	if err != nil {
 		return domain.HighlightsScopeSet{}, false, fmt.Errorf("matchs du périmètre des temps forts : %w", err)
