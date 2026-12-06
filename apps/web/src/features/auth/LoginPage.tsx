@@ -18,6 +18,7 @@ import { storePasswordCredential } from '@/features/auth/credentials'
 import { isTooManyLoginAttempts } from '@/features/auth/loginError'
 import { XboxLoginPage } from '@/features/auth/XboxLoginPage'
 import { OAuthErrorNotice } from '@/features/auth/OAuthErrorNotice'
+import { SetupLanguageSwitch } from '@/features/setup/SetupLanguageSwitch'
 import { queryKeys } from '@/lib/query/keys'
 import type { ApiError } from '@/lib/api/client'
 import { formatMessage } from '@/lib/i18n/format'
@@ -93,6 +94,9 @@ export function LoginPage() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-6">
+        <div className="flex justify-end">
+          <SetupLanguageSwitch storage="none" />
+        </div>
         {/* Logo */}
         <div className="flex flex-col items-center gap-2">
           <img src="/logo-full-inline.png" alt="LevelUp" className="h-16 shrink-0 object-contain" />

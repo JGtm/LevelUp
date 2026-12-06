@@ -20,7 +20,7 @@
  *     registre versionné (`test/vehicleWeaponsTitre.ts`) : un tag ajouté au registre est interdit
  *     ici sans autre geste.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

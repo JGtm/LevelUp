@@ -15,7 +15,8 @@
  * IMPORTER et les appeler reste évidemment libre — c'est le but.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative } from 'node:path'
 
 const SRC = join(process.cwd(), 'src')

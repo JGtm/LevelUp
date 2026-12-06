@@ -28,6 +28,7 @@ import { MatchScoreCurveChart } from './MatchScoreCurveChart'
 import { MatchScoreDeltaChart } from './MatchScoreDeltaChart'
 import { MatchScoreEventsChart } from './MatchScoreEventsChart'
 import { MatchTugOfWarChart } from './MatchTugOfWarChart'
+import { useMatchEndMs } from './useMatchEndMs'
 import type { MatchViewText } from './i18n'
 import { SCORE_TIMELINE_EVENTS } from '@/lib/halo/scoreTimelineKind'
 
@@ -80,6 +81,8 @@ export function MatchViewTabChronology({
   leadChanges,
   t,
 }: Props) {
+  // Fin du match lue sur le film : le bord commun des cinq graphiques empilés (`matchTimeAxis`).
+  const endMs = useMatchEndMs(playerSlug, matchId, replayAvailable, t0Ms)
   return (
     /* §1 — Déroulé du match (lecture chronologique) */
     <DetailSection title={t.sectionFlow}>
@@ -99,6 +102,7 @@ export function MatchViewTabChronology({
           scoreboard={scoreboard}
           meXUID={meXUID}
           objectiveEvents={objectiveEvents}
+          endMs={endMs}
           t={t}
         />
       </div>
@@ -190,6 +194,7 @@ export function MatchViewTabChronology({
           playerSlug={playerSlug}
           matchId={matchId}
           granularity="intra"
+          timeAxisEndMs={endMs}
           emptyBehavior="placeholder"
         />
       </FeatureGate>

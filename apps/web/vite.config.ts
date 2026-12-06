@@ -52,6 +52,8 @@ export default defineConfig(({ command, mode }) => {
       environment: 'jsdom',
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
+      // Un seul balayage de src/ pour tous les garde-rails d'une exécution (src/test/srcSnapshot.ts).
+      globalSetup: ['./src/test/srcSnapshotRun.globalSetup.ts'],
       // Exclure les tests Playwright (e2e/) qui sont exécutés par leur propre runner
       exclude: ['**/node_modules/**', '**/e2e/**'],
       coverage: {

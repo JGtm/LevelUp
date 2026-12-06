@@ -16,7 +16,8 @@
  * CE QUE CE TEST N'INTERDIT PAS : utiliser le hook. Il n'interdit que d'importer la
  * bibliothèque en direct ailleurs que dans le helper.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

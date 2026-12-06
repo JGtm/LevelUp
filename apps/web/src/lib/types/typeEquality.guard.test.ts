@@ -9,7 +9,8 @@
  * réécrit de mémoire en dix secondes, et deux copies qui divergent d'un `extends` ne prouvent
  * plus la même chose : l'une attrape un `any` là où l'autre le laisse passer.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

@@ -13,7 +13,8 @@
  * Ce test echoue si la comparaison de camp reapparait ailleurs que dans le helper.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // La signature de la cascade : la comparaison du team_side d'une ligne au camp de reference.

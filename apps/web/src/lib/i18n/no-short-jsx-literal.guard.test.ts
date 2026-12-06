@@ -13,7 +13,8 @@
  * hors pages témoins de l'étape 10 (administration, laboratoire, pages d'accueil de connexion et d'installation,
  * classement Prestige, médias), plus des noms propres et sigles (LevelUp, MVP, GitHub, CODE1234).
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'

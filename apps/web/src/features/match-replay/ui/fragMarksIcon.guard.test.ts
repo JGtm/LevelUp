@@ -7,7 +7,8 @@
  * qui réassignerait l'index à un autre pictogramme rend ce test rouge, l'écran ne le montrerait pas.
  */
 import { describe, expect, it } from 'vitest'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { HEADSHOT_ICON_STEM, PERFECT_ICON_STEM } from './ReplayFragMarks'

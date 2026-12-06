@@ -8,6 +8,7 @@
  * du serveur, ou la cause nommée), et la répartition sans condition reste sous lui « pour mémoire », en
  * barres fines seules. Aucune action impossible n'est proposée.
  */
+import { ProgressBar } from '@/components/ui/progress-bar'
 import { SectionCard } from '@/components/ui/section-card'
 import { titleWithInfo } from '@/components/ui/title-with-info'
 import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
@@ -138,19 +139,15 @@ function Jauge({ t, jauge }: { t: TacticalText; jauge: JaugeDuBloc }) {
   return (
     <div className="flex min-w-[120px] flex-1 flex-col gap-1 text-[11.5px] text-muted-foreground" data-testid={`tactical-reapp-jauge-${jauge.cle}`} data-atteint={jauge.atteint}>
       <span>{texte}</span>
-      <div
-        className="relative h-[5px] overflow-hidden rounded-[3px] bg-muted"
-        role="progressbar"
-        aria-label={texte}
-        aria-valuemin={0}
-        aria-valuemax={jauge.plancher}
-        aria-valuenow={Math.min(jauge.valeur, jauge.plancher)}
-      >
-        <i
-          className="absolute inset-y-0 left-0 rounded-[3px]"
-          style={{ width: `${jauge.fraction * 100}%`, backgroundColor: jauge.atteint ? tokenCssVar('success') : 'currentColor' }}
-        />
-      </div>
+      <ProgressBar
+        label={texte}
+        value={Math.min(jauge.valeur, jauge.plancher)}
+        max={jauge.plancher}
+        fillPercent={jauge.fraction * 100}
+        className="h-[5px] rounded-[3px]"
+        fillClassName="absolute inset-y-0 left-0 rounded-[3px]"
+        fillColor={jauge.atteint ? tokenCssVar('success') : 'currentColor'}
+      />
     </div>
   )
 }

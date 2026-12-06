@@ -20,7 +20,8 @@
  * Les mots de règle 2 sont des identifiants (bornés par `\b`) : un commentaire qui les nomme les ferait échouer,
  * il faut le reformuler.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 

@@ -23,7 +23,8 @@
  * de cette regle — leur rampe passe deja par le helper en mode divergent.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // Token de rampe heatmap en litteral quote : la quote est COLLEE au token (usage code

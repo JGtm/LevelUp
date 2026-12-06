@@ -7,7 +7,8 @@
  * aucune des trois vues 2D (rejeu, Tactique, « Occupation du terrain ») ne trace de plan des murs vectoriel
  * par-dessus un fond. Ce garde-rail interdit le retour du calque, de son prédicat, de son réglage et de ses modules.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 

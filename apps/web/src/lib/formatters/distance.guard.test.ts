@@ -8,7 +8,7 @@
  * n'est écrit nulle part ailleurs : une copie « * 3.048 » (ou « 3 », arrondi à l'œil) diverge.
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join } from 'node:path'
 
 import { SCAN_TIMEOUT_MS, scanSources } from '../archScan.testutil'

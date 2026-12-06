@@ -8,7 +8,8 @@
  * l'interface et la règle serveur de réassociation. Pas d'allowlist.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve, sep } from 'node:path'
 
 const FOOTPRINT = /currentPlayer\?\.gamertag\s*\?\?\s*\w*\.?availablePlayers\.find\(/

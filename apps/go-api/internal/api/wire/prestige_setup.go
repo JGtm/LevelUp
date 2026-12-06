@@ -232,6 +232,7 @@ func (b *PrestigeBundle) serviceAndPlayerDB(ctx context.Context, playerSlug stri
 		BaselineState:   prestigedb.NewPrestigeBaselineStateRepo(pdb.Player),
 		Templates:       b.templateRepo,
 		PresetArcs:      b.presetArcRepo,
+		ArcTexts:        platform_duckdb.NewCoachProposalRepo(pdb.Player),
 		SquadChallenges: b.squadChallRepo,
 		Squads:          b.squadRepo,
 		// Le reader ET le xuid viennent du MÊME PlayerDB : impossible de croiser

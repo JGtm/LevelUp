@@ -14,7 +14,7 @@
  * dérives sont invisibles à l'écran — c'est exactement ce qu'un garde-rail doit attraper.
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { fxTintVar, SERVED_FX_TINTS } from './fxInk'

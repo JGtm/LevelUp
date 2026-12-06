@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import type { EChartsThemeColors } from '@/components/charts/_utils'
-import { matchTimeAxis, matchTimeGrid } from './matchTimeAxis'
+import type { EChartsThemeColors } from './_utils'
+import { matchTimeAxis, matchTimeGrid, sharedMatchEndMs } from './matchTimeAxis'
 
 const TC: EChartsThemeColors = {
   axisLabel: 'LABEL',
@@ -45,5 +45,19 @@ describe('matchTimeGrid', () => {
     const { bottom: b, ...resteB } = matchTimeGrid(52)
     expect([a, b]).toEqual([44, 52])
     expect(resteA).toEqual(resteB)
+  })
+})
+
+describe('sharedMatchEndMs', () => {
+  it('prend la fin du film quand elle dépasse les données du graphique : les cinq graphiques ont la même fin', () => {
+    expect(sharedMatchEndMs(480_000, 612_000)).toBe(612_000)
+  })
+
+  it('ne rogne jamais une donnée du graphique qui dépasse la fin du film', () => {
+    expect(sharedMatchEndMs(700_000, 612_000)).toBe(700_000)
+  })
+
+  it('retombe sur la fin propre du graphique sans film', () => {
+    expect(sharedMatchEndMs(480_000, undefined)).toBe(480_000)
   })
 })

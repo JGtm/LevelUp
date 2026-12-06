@@ -13,7 +13,8 @@
  * cache pas ; la réserve s'accole donc au texte, et cette forme a une seule source.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // Interpolation directe de la chaîne de réserve dans un template : `${t.lowSample}`,
