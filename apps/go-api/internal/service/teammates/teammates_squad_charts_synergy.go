@@ -74,20 +74,22 @@ func SynergyScorePerMinute(totalPersonalScore, totalTimePlayedSeconds float64) f
 // synergyMainFallbackAxes calcule combat et support depuis SquadMatchRow
 // (fallback quand squadLoader est absent). Impact, Survival et Score restent à 0
 // car damage_dealt/damage_taken et personal_score ne sont pas dans SquadMatchRow.
-func synergyMainFallbackAxes(
+// Les matchs où le principal n'a pas joué n'entrent pas ; joues rend le nombre des autres.
+func (s *TeammatesService) synergyMainFallbackAxes(
 	allSquadRows []domain.SquadMatchRow,
 	sharedMatches map[string]struct{},
-) map[narrative.ParticipationAxis]float64 {
+) (raw map[narrative.ParticipationAxis]float64, joues int) {
 	seen := make(map[string]struct{})
-	raw := map[narrative.ParticipationAxis]float64{}
+	raw = map[narrative.ParticipationAxis]float64{}
 	for _, m := range allSquadRows {
 		if _, ok := sharedMatches[m.MatchID]; !ok {
 			continue
 		}
-		if _, dup := seen[m.MatchID]; dup {
+		if _, dup := seen[m.MatchID]; dup || !s.sansJeu.principalAJoue(m.MatchID) {
 			continue
 		}
 		seen[m.MatchID] = struct{}{}
+		joues++
 		acc := 0.0
 		if m.Accuracy != nil {
 			acc = *m.Accuracy / 100.0 // DB stocke 0..100, formule attend 0..1
@@ -97,7 +99,7 @@ func synergyMainFallbackAxes(
 		raw[narrative.AxisCombat] += combat
 		raw[narrative.AxisSupport] += float64(m.Assists) * 50.0
 	}
-	return raw
+	return raw, joues
 }
 
 // loadSynergyMateAxes charge les axes radar depuis canonical.PlayerMatchRow pour
@@ -110,27 +112,31 @@ func synergyMainFallbackAxes(
 //
 // L'axe Objectif n'est PAS posé ici : il vient de la note d'objectif du match
 // (loadSynergyObjective, source shared) — cf. buildSquadSynergyRadar.
+//
+// Les matchs où le joueur est inscrit sans avoir joué (teammates_matchs_sans_jeu.go) n'entrent dans
+// aucun axe ; joues rend le nombre de matchs partagés qu'il a joués, base de ses seuils.
 func (s *TeammatesService) loadSynergyMateAxes(
 	ctx context.Context,
 	gt string,
 	sharedMatches map[string]struct{},
-) map[narrative.ParticipationAxis]float64 {
-	raw := map[narrative.ParticipationAxis]float64{}
+) (raw map[narrative.ParticipationAxis]float64, joues int) {
+	raw = map[narrative.ParticipationAxis]float64{}
 	if s.squadLoader == nil {
-		return raw
+		return raw, 0
 	}
 	rows, err := s.squadLoader.LoadFor(ctx, s.titleSlug, gt, port.PlayerMatchFilters{})
 	if err != nil {
 		slog.WarnContext(ctx, "teammates_radar_load_failed", "gamertag", gt, "err", err)
-		return raw
+		return raw, 0
 	}
 
 	var totalKills, totalAssists, totalDeaths int
 	var totalDamageDlt, totalDamageTkn, totalPS, totalTimeSec float64
-	for _, r := range rows {
+	for _, r := range s.sansJeu.lignesJouees(rows) {
 		if _, ok := sharedMatches[r.Summary.MatchID]; !ok {
 			continue
 		}
+		joues++
 		k := intPtrOrZero(r.Self.Kills)
 		hs := intPtrOrZero(r.Self.HeadshotKills)
 		pk := intPtrOrZero(r.Self.PerfectKills)
@@ -161,7 +167,7 @@ func (s *TeammatesService) loadSynergyMateAxes(
 	// Score : score personnel par minute jouée (vivant et différenciant, vs
 	// l'ancien résiduel medals/streaks ≈ 0 mesuré sur Halo Infinite).
 	raw[narrative.AxisScore] = SynergyScorePerMinute(totalPS, totalTimeSec)
-	return raw
+	return raw, joues
 }
 
 // loadSynergyObjective calcule la note d'objectif moyenne (narrative.ObjectiveParticipation : part du
@@ -208,6 +214,30 @@ func allPlayersMeasured(players []string, measured map[string]float64) bool {
 	return len(players) > 0
 }
 
+// synergyAxesEtSeuils rend les axes bruts (hors Objectif) et les seuils de chaque joueur, le principal
+// en tête de players. Les axes cumulés (Combat, Soutien) se rapportent au nombre de matchs partagés que
+// le joueur a JOUÉS. Aucun match joué lu (lecture absente ou en échec, jeu planté partout) : le nombre de
+// matchs partagés, les axes valant alors zéro.
+func (s *TeammatesService) synergyAxesEtSeuils(
+	ctx context.Context, allSquadRows []domain.SquadMatchRow, players []string, sharedMatches map[string]struct{},
+) (map[string]map[narrative.ParticipationAxis]float64, map[string]narrative.ParticipationThresholds) {
+	ocP80 := games.OffensiveConversionP80(s.titleSlug)
+	rawByPlayer := make(map[string]map[narrative.ParticipationAxis]float64, len(players))
+	thresholdsByPlayer := make(map[string]narrative.ParticipationThresholds, len(players))
+	for i, gt := range players {
+		raw, joues := s.loadSynergyMateAxes(ctx, gt, sharedMatches)
+		if i == 0 && len(raw) == 0 {
+			raw, joues = s.synergyMainFallbackAxes(allSquadRows, sharedMatches)
+		}
+		if joues == 0 {
+			joues = len(sharedMatches)
+		}
+		rawByPlayer[gt] = raw
+		thresholdsByPlayer[gt] = synergyRadarThresholds(joues, ocP80)
+	}
+	return rawByPlayer, thresholdsByPlayer
+}
+
 // buildSquadSynergyRadar calcule un profil de participation 6 axes par joueur
 // sur l'INTERSECTION des matchs (matchs où TOUS les coéquipiers sélectionnés
 // + le main player étaient présents). Formules alignées sur participation_radar.py.
@@ -240,23 +270,13 @@ func (s *TeammatesService) buildSquadSynergyRadar(
 		sharedMatchIDs = append(sharedMatchIDs, mid)
 	}
 
-	thresholds := synergyRadarThresholds(len(sharedMatches), games.OffensiveConversionP80(s.titleSlug))
-
-	mainRaw := s.loadSynergyMateAxes(ctx, mainGamertag, sharedMatches)
-	if len(mainRaw) == 0 {
-		mainRaw = synergyMainFallbackAxes(allSquadRows, sharedMatches)
-	}
-
 	// Axe Objectif : note d'objectif du match, moyenne (source SHARED — couvre aussi les
 	// coéquipiers non suivis). Un radar ECharts a UN jeu d'indicateurs pour toutes ses séries et rend
 	// une valeur manquante par un sommet au CENTRE (comme un zéro) : l'axe n'est donc gardé que si TOUS
 	// les joueurs sont mesurés ; dès qu'un seul ne l'est pas (alias absent, moins de 30 s, aucun match à
 	// objectif, repo absent : capability, Halo 5), il est retiré de TOUTES les séries, jamais un zéro.
 	players := append([]string{mainGamertag}, selectedGamertags...)
-	rawByPlayer := map[string]map[narrative.ParticipationAxis]float64{mainGamertag: mainRaw}
-	for _, gt := range selectedGamertags {
-		rawByPlayer[gt] = s.loadSynergyMateAxes(ctx, gt, sharedMatches)
-	}
+	rawByPlayer, thresholdsByPlayer := s.synergyAxesEtSeuils(ctx, allSquadRows, players, sharedMatches)
 	objectiveByPlayer := s.loadSynergyObjective(ctx, players, sharedMatchIDs)
 	for gt, score := range objectiveByPlayer {
 		rawByPlayer[gt][narrative.AxisObjective] = score
@@ -270,7 +290,7 @@ func (s *TeammatesService) buildSquadSynergyRadar(
 	skipSurvivalAxis := !games.ProvidesDamageTaken(s.titleSlug)
 	out := make([]domain.SquadSynergyRadarSeries, 0, len(players))
 	toSeries := func(player string, raw map[narrative.ParticipationAxis]float64) domain.SquadSynergyRadarSeries {
-		scores := narrative.ComputeParticipationProfile(raw, thresholds)
+		scores := narrative.ComputeParticipationProfile(raw, thresholdsByPlayer[player])
 		axes := make([]domain.SquadSynergyRadarAxis, 0, len(scores))
 		for _, sc := range scores {
 			if skipSurvivalAxis && sc.Axis == narrative.AxisSurvival {

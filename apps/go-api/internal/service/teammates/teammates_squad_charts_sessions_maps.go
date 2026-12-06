@@ -292,7 +292,9 @@ func (s *TeammatesService) buildSquadMapHeatmap(
 		}
 		mainSeen[m.MatchID] = struct{}{}
 		key := cleCarteGroupee(m.MapID, m.MapUI, groups)
-		if !mapSet[key] {
+		// Un match où le principal est inscrit sans avoir joué ne compte pas dans sa cellule
+		// (teammates_matchs_sans_jeu.go) ; il garde sa place dans le choix des cartes.
+		if !mapSet[key] || !s.sansJeu.principalAJoue(m.MatchID) {
 			continue
 		}
 		if _, ok := mainAgg[key]; !ok {
@@ -345,7 +347,7 @@ func (s *TeammatesService) buildSquadMapHeatmap(
 			continue
 		}
 		mateAgg := make(map[string]*cellAgg)
-		for _, r := range mateRows {
+		for _, r := range s.sansJeu.lignesJouees(mateRows) {
 			if _, ok := matchIDsAllowed[r.Summary.MatchID]; !ok {
 				continue
 			}
