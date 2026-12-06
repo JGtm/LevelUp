@@ -59,6 +59,9 @@ type cible struct {
 	// publication (nil sans maillage), et son origine pour `plan.source`.
 	maillage   *hinavmesh.Maillage
 	sourcePlan string
+	// apparitions : les points d'apparition de joueur de la variante de la carte (nil sans variante
+	// lisible : cartes natives), écrits au sidecar par la cuisson comme par `-apparitions-seul`.
+	apparitions []mapfondsidecar.MapBackgroundSpawn
 }
 
 // ajouteNom ajoute un nom affiche s'il est non vide et pas deja present.
@@ -253,7 +256,7 @@ func (e *environnement) ecritSidecar(ctx context.Context, c cible, b himap.Bilan
 		},
 		Stats:        statsDeBilan(b),
 		Degradations: sansCheminAbsolu(b.Degradations, e.racineJeu, e.repoRoot),
-	}}
+	}, Spawns: c.apparitions}
 	poseLePlan(ctx, e.sortieDir, c.cle, a.Plan, &meta)
 	poseLeRelief(ctx, e.sortieDir, c.cle, a.Relief, &meta)
 	return mapfondsidecar.Write(filepath.Join(e.sortieDir, c.cle+".json"), meta)

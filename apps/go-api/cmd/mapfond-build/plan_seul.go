@@ -121,7 +121,7 @@ func (e *environnement) noteResultat(ctx context.Context, b *bilanSeul, cle stri
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		b.SansBlob = append(b.SansBlob, cle)
-		slog.InfoContext(ctx, "mapfond: carte laissee intacte, sidecar, fond ou maillage absent", "carte", cle, "err", err)
+		slog.InfoContext(ctx, "mapfond: carte laissee intacte, sidecar, fond, maillage ou variante absent", "carte", cle, "err", err)
 	case err != nil:
 		b.Echecs++
 		b.Bilans = append(b.Bilans, bilanAsset{Cle: cle, Noms: noms, Err: err})

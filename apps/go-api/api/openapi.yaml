@@ -19583,6 +19583,12 @@ components:
           type: integer
         source:
           type: string
+        spawns:
+          items:
+            $ref: '#/components/schemas/MapBackgroundSpawn'
+          type:
+            - array
+            - "null"
         stats:
           $ref: '#/components/schemas/MapBackgroundStats'
         style:
@@ -19626,6 +19632,27 @@ components:
         - widthPx
         - heightPx
         - convention
+      type: object
+    MapBackgroundSpawn:
+      additionalProperties: false
+      properties:
+        h:
+          format: double
+          type: number
+        x:
+          format: double
+          type: number
+        "y":
+          format: double
+          type: number
+        z:
+          format: double
+          type: number
+      required:
+        - x
+        - "y"
+        - z
+        - h
       type: object
     MapBackgroundStats:
       additionalProperties: false

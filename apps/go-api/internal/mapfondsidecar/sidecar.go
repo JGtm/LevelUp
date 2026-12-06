@@ -72,6 +72,21 @@ type MapBackground struct {
 	// traits) ; vides sans relief. Écrits avec `planImage`, avant le plan.
 	ReliefImage string `json:"reliefImage,omitempty"`
 	ReliefData  string `json:"reliefData,omitempty"`
+	// Spawns : les points d'apparition de joueur de la variante de la carte, dans le repère monde des
+	// trajectoires ; vide quand la carte n'en a pas (variante illisible ou sans point de ce type).
+	// Écrits avant `plan`, comme le reste du calage.
+	Spawns []MapBackgroundSpawn `json:"spawns,omitempty"`
+}
+
+// MapBackgroundSpawn est un point d'apparition de joueur de la variante d'une carte : sa position en
+// mètres dans le repère monde des trajectoires (celui de `calibration`) et le cap de son axe « avant ».
+type MapBackgroundSpawn struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	Z float64 `json:"z"`
+	// H : cap de l'axe « avant » en degrés, dans [0, 360[, dans le plan XY ; même origine et même sens
+	// que `Point.H` du document de rejeu (atan2(Y, X) : 0 = +X, 90 = +Y).
+	H float64 `json:"h"`
 }
 
 // Load lit un sidecar complet. Les contrôles du calage (version de schéma) sont ceux de
@@ -86,19 +101,20 @@ func Load(chemin string) (*MapBackground, error) {
 		return nil, err
 	}
 	return &MapBackground{MapBackground: *bg, PlanImage: ext.PlanImage, Plan: ext.Plan,
-		ReliefImage: ext.ReliefImage, ReliefData: ext.ReliefData}, nil
+		ReliefImage: ext.ReliefImage, ReliefData: ext.ReliefData, Spawns: ext.Spawns}, nil
 }
 
 // extensionsSidecar : ce que le sidecar porte en plus du calage du décodeur.
 type extensionsSidecar struct {
-	PlanImage   string             `json:"planImage"`
-	Plan        *MapBackgroundPlan `json:"plan"`
-	ReliefImage string             `json:"reliefImage"`
-	ReliefData  string             `json:"reliefData"`
+	PlanImage   string               `json:"planImage"`
+	Plan        *MapBackgroundPlan   `json:"plan"`
+	ReliefImage string               `json:"reliefImage"`
+	ReliefData  string               `json:"reliefData"`
+	Spawns      []MapBackgroundSpawn `json:"spawns"`
 }
 
-// lireExtensions ne lit que le plan, l'image plan et les noms des fichiers du relief d'un sidecar :
-// vides quand il n'en porte pas.
+// lireExtensions ne lit que le plan, l'image plan, les noms des fichiers du relief et les points
+// d'apparition d'un sidecar : vides quand il n'en porte pas.
 func lireExtensions(chemin string) (extensionsSidecar, error) {
 	blob, err := os.ReadFile(chemin) //nolint:gosec // asset versionné, chemin résolu par PathResolver
 	if err != nil {

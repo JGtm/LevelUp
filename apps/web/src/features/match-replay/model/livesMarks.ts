@@ -21,9 +21,10 @@
  * l'âge, jusqu'à un plancher). En « jusqu'ici », l'apparition d'une vie EN COURS reste à pleine
  * opacité : c'est la vie qu'on regarde, pas une trace.
  */
-import { heldReading, isAliveAt, msToFrames, positionAt, trackWindow, type XY } from '../../../lib/replay/replayLogic'
+import { isAliveAt, msToFrames, positionAt, trackWindow, type XY } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady, ReplayTrackReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayFeedEntry } from './killFeedLogic'
+import { resolveSpawnHeading, SPAWN_AIM_WINDOW_MS, type SpawnPoint } from './spawnHeadingLogic'
 
 /** Les trois lectures du filtre « qui », dans l'ordre où le panneau les propose. */
 export const LIVES_WHO = ['all', 'team', 'followed'] as const
@@ -150,15 +151,18 @@ export function passesShown(
 
 /**
  * Les apparitions : une marque par vie. L'image d'apparition est la première image où la vie est
- * DESSINÉE : le début de la vie, ou son premier point de position s'il est postérieur. Le cap est
- * lu à CETTE image, sans retenue : une lecture plus ancienne appartiendrait à une autre vie.
+ * DESSINÉE : le début de la vie, ou son premier point de position s'il est postérieur. Le cap suit
+ * l'ordre de `spawnHeadingLogic` (axe du point d'apparition de la carte, puis premier cap lu dans les 2 s,
+ * puis anneau) ; il ne sort jamais de la vie : une lecture d'une autre vie n'est jamais empruntée.
  */
 function buildSpawns(
   doc: ReplayDocumentReady,
   r: LivesResolvers,
+  spawnPoints: readonly SpawnPoint[] | null | undefined,
 ): { marks: SpawnMark[]; skipped: number } {
   const marks: SpawnMark[] = []
   let skipped = 0
+  const windowFrames = Math.round(msToFrames(SPAWN_AIM_WINDOW_MS, doc))
   for (const life of doc.tracks) {
     const first = life.points[0]
     if (!first) continue
@@ -175,7 +179,7 @@ function buildSpawns(
       endFrame: w.end,
       x: pos.x,
       y: pos.y,
-      headingDeg: heldReading(life.points, frame, (p) => p.h, 0)?.value ?? null,
+      headingDeg: resolveSpawnHeading({ points: life.points, frame, spawns: spawnPoints, windowFrames }).deg,
       color,
       mine: r.mineOfSlot(life.slot, frame),
       followed: r.followedOfSlot(life.slot, frame),
@@ -287,8 +291,9 @@ export function buildLivesMarks(
   doc: ReplayDocumentReady,
   entries: readonly ReplayFeedEntry[],
   r: LivesResolvers,
+  spawnPoints?: readonly SpawnPoint[] | null,
 ): LivesMarks {
-  const spawn = buildSpawns(doc, r)
+  const spawn = buildSpawns(doc, r, spawnPoints)
   const { facts, unplacedDeaths } = deathFacts(entries, doc)
   const deaths: DeathMark[] = []
   const killers: KillerMark[] = []

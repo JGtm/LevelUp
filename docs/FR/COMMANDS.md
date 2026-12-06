@@ -815,23 +815,25 @@ CGO_ENABLED=1 go run ./cmd/mapcallouts-build --lexique --forge-only     # + lexi
 
 #### mapfond-build
 
-Quatre gestes, et eux seuls (chaque option se rattache à l'un d'eux ; `go run ./cmd/mapfond-build -h` les liste
+Cinq gestes, et eux seuls (chaque option se rattache à l'un d'eux ; `go run ./cmd/mapfond-build -h` les liste
 rangées) :
 
 1. **Cuire des cartes** — l'image du fond et le sidecar de chaque carte retenue.
 2. **Refaire le plan sans recuire** (`--plan-seul`) — le plan des murs et l'image plan des sidecars déjà publiés.
 3. **Ajouter le relief sans recuire** (`--relief-seul`) — l'image et les données du relief des fonds déjà publiés, et
    deux champs du sidecar. Exclut `--plan-seul`.
-4. **Produire le tableau avant / après** (`--rapport-tsv`, avec `--avant-dir`) — une ligne TSV par carte traitée, à côté
-   d'une cuisson, d'un plan seul ou d'un relief seul.
+4. **Ajouter les points d'apparition des joueurs sans recuire** (`--apparitions-seul`) — le champ `spawns` des sidecars
+   déjà publiés. Exclut `--plan-seul` et `--relief-seul`.
+5. **Produire le tableau avant / après** (`--rapport-tsv`, avec `--avant-dir`) — une ligne TSV par carte traitée, à côté
+   d'une cuisson ou de l'un des trois gestes « seul ».
 
-Communes aux gestes 1 à 3 (sélection et sortie) : `--maps` (carte native : son dossier installé, par exemple
+Communes aux gestes 1 à 4 (sélection et sortie) : `--maps` (carte native : son dossier installé, par exemple
 `ridgeline` ; carte Forge : son `map_id` ; vide = toutes les cartes du catalogue installées localement), `--title slug`,
 `--out-dir DIR` (défaut `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FICHIER[,FICHIER...]`
 (l'avis du user, carte par carte, sur le croisement fond / maillage de navigation : le premier fichier donne la règle, les
 suivants `ignorer` / `reprendre`). Cuisson seulement : `--style` (défaut `jeu`), `--mpp` (mètres par pixel, défaut
 0,0920). Une combinaison qu'un geste ignorerait en silence est refusée avant toute lecture : `--style` ou `--mpp` avec
-`--plan-seul` ou `--relief-seul`, `--plan-seul` avec `--relief-seul`, `--avant-dir` sans `--rapport-tsv`,
+`--plan-seul`, `--relief-seul` ou `--apparitions-seul`, deux des trois gestes « seul » ensemble, `--avant-dir` sans `--rapport-tsv`,
 `--natives=false --forge=false`.
 
 ##### 1. Cuire des cartes
@@ -906,7 +908,23 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint" --
   pixels du fond publié sans hauteur (`fond_sans_hauteur` sur `fond_matiere`), étages, dégradations, durée.
 - Lancer `go run ./cmd/mapfond-webp -convertir` ensuite : il convertit aussi `{cle}.relief.png`.
 
-##### 4. Produire le tableau avant / après
+##### 4. Ajouter les points d'apparition sans recuire
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>" --out-dir /tmp/spawns   # sidecars à compléter
+```
+
+- Ne cuit rien et n'a pas besoin de l'image du fond : pour chaque carte Forge retenue dont le sidecar est publié dans
+  `--out-dir` et dont la variante `.mvar` est au dépôt de variantes, il écrit le champ `spawns` du sidecar (les objets de la
+  variante dont le type, `Object.Flags`, vaut 7, en `{x, y, z, h}` : mètres dans le repère monde, `h` le cap de l'axe
+  « avant » en degrés dans [0, 360[) par `internal/mapfondsidecar`, et laisse tous les autres champs identiques à
+  l'octet. Une cuisson complète écrit le même champ. Une carte sans sidecar ou sans variante est laissée intacte ; une carte
+  native est toujours laissée sans point (sa variante n'est pas lisible par `mapvar.Parse`). Une variante sans point
+  d'apparition retire le champ.
+- Crédit : le type et l'axe sont lus comme le fait libfilmshell (Den Delimarsky, OpenSpartan, MIT), voir l'ADR 0048.
+- Lancer `go run ./cmd/mapfond-webp -convertir` ensuite seulement si des images ont été cuites ; ce geste ne change aucune image.
+
+##### 5. Produire le tableau avant / après
 
 ```bash
 CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres \
@@ -915,7 +933,7 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres
 
 - Écrit une ligne par carte traitée (action, mode et marge du rognage, composantes retenues, part de matière rognée,
   ancres au sol avant / après, arêtes du plan, cartes à revoir). `--avant-dir` porte les sidecars d'avant le lancement ;
-  sans lui, les colonnes « avant » restent vides. Vaut pour une cuisson, pour `--plan-seul` et pour `--relief-seul`.
+  sans lui, les colonnes « avant » restent vides. Vaut pour une cuisson, pour `--plan-seul`, pour `--relief-seul` et pour `--apparitions-seul`.
 
 #### mapfond-webp
 

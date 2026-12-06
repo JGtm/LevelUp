@@ -335,7 +335,7 @@ export function ReplayCanvas({
   }) // schéma 39 ; prédicat embarqué C7 ; cône du conducteur + nom ET couleur par xuid (2026-09-02) ; explosion de destruction (2026-09-03, en avance de phase).
   // LES TRACES DES VIES (apparitions, morts, tueurs) : marques bâties une fois, filtre qui / quand des réglages.
   const lives = useReplayLives({
-    doc, view: canvasView, feedEntries, settings, allegiance, marks, ink: labelStroke, shownAtSlot,
+    doc, view: canvasView, feedEntries, settings, allegiance, marks, ink: labelStroke, shownAtSlot, spawnPoints: background?.spawns,
     identity: { colorOfSlot, colorOfXuid, campOfSlot, markOfSlot, seatedOfXuid },
   })
   // LES RÉPLIQUES DES SPARTANS : bulles et icônes de voix sur le joueur qui parle (familles, fréquence et masquage lus dans le hook).

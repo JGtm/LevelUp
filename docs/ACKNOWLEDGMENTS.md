@@ -18,6 +18,9 @@ art we learned from, not code we ship, except the data files named below:
   services, and the import path for OpenSpartan data.
 - **Den Delimarsky** ([dend](https://github.com/dend)) for [OpenSpartan Cartographer](https://github.com/OpenSpartan/cartographer) and [films-ui](https://github.com/OpenSpartan/films-ui) —
   the principles of the Relief background (height-tinted terrain, vector lines, cut by storey); MIT licence, no code copied.
+- **Den Delimarsky** ([dend](https://github.com/dend)) for libfilmshell (OpenSpartan, MIT licence) — the type of the player
+  spawn-point objects and their forward axis in a map variant (`m_type`, `m_forward`), which the map backgrounds publish as
+  `spawns` and the replay uses to orient the spawn-drop of a life (`cmd/mapfond-build`); no code is copied.
 - **Den Delimarsky** ([dend](https://github.com/dend)) for libfilmshell (OpenSpartan, MIT licence) — the tables of the
   score responses, of the medals and of the damage effects, and the payload widths of some film messages, read by the
   film decoder (`halo-infinite-film-decoder`, v1.6.1); the credit headers and licence texts sit next to the tables.

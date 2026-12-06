@@ -23,7 +23,7 @@
  */
 import { useMemo } from 'react'
 
-import type { ReplayBounds, ReplayMapBackgroundCalibration } from '@/lib/api/types'
+import type { ReplayBounds, ReplayMapBackground, ReplayMapBackgroundCalibration } from '@/lib/api/types'
 
 import { coversPlayedArea } from '../layers/mapBackground'
 import { frameBounds, sceneBounds, usefulHeight, visibleBounds } from '../../../lib/replay/replayLogic'
@@ -93,6 +93,8 @@ export interface ReplayMapBackgroundLayer {
   vue3dAvailable: boolean
   /** L'image plan décodée et le calage qui la pose : le masque des zones nommées (`lib/replay/planMask`) ; `null` = zones entières. */
   zonesClip: { calibration: ReplayMapBackgroundCalibration; image: CanvasImageSource } | null
+  /** Les points d'apparition de joueur de la carte (axe « avant » compris) : orientent la goutte d'apparition des vies. */
+  spawns?: ReplayMapBackground['spawns']
 }
 
 export interface ReplayViewOptions {

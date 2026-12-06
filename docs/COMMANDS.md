@@ -783,7 +783,7 @@ CGO_ENABLED=1 go run ./cmd/mapcallouts-build --lexique --forge-only      # + str
 
 #### mapfond-build
 
-Four gestures, and only these (every option belongs to one of them; `go run ./cmd/mapfond-build -h`
+Five gestures, and only these (every option belongs to one of them; `go run ./cmd/mapfond-build -h`
 lists them grouped):
 
 1. **Cook maps** — the background image and the sidecar of each selected map.
@@ -791,16 +791,18 @@ lists them grouped):
    published.
 3. **Add the relief without recooking** (`--relief-seul`) — the relief image and data of backgrounds already
    published, and two sidecar fields. Excludes `--plan-seul`.
-4. **Produce the before / after table** (`--rapport-tsv`, with `--avant-dir`) — one TSV line per map processed, next to
-   a cooking, a plan-only run or a relief-only run.
+4. **Add the player spawn points without recooking** (`--apparitions-seul`) — the `spawns` field of sidecars already
+   published. Excludes `--plan-seul` and `--relief-seul`.
+5. **Produce the before / after table** (`--rapport-tsv`, with `--avant-dir`) — one TSV line per map processed, next to
+   a cooking or to one of the three "only" gestures.
 
-Common to gestures 1 to 3 (selection and output): `--maps` (native map: its installed folder, e.g. `ridgeline`;
+Common to gestures 1 to 4 (selection and output): `--maps` (native map: its installed folder, e.g. `ridgeline`;
 Forge map: its `map_id`; empty = every catalogue map installed locally), `--title slug`, `--out-dir DIR` (default
 `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FILE[,FILE...]` (the user's verdict, map
 by map, on the background / navigation-mesh crossing: the first file gives the rule, the next ones `ignorer` /
 `reprendre`). Cooking only: `--style` (default `jeu`), `--mpp` (metres per pixel, default 0.0920). A combination that a
 gesture would silently ignore is refused before anything is read: `--style` or `--mpp` with `--plan-seul` or
-`--relief-seul`, `--plan-seul` with `--relief-seul`, `--avant-dir` without `--rapport-tsv`,
+`--relief-seul` or `--apparitions-seul`, two of the three "only" gestures together, `--avant-dir` without `--rapport-tsv`,
 `--natives=false --forge=false`.
 
 ##### 1. Cook maps
@@ -874,7 +876,22 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint" --
   background pixels without a height (`fond_sans_hauteur` over `fond_matiere`), storeys, degradations, duration.
 - Run `go run ./cmd/mapfond-webp -convertir` afterwards: it converts `{key}.relief.png` too.
 
-##### 4. Produce the before / after table
+##### 4. Add the player spawn points without recooking
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>" --out-dir /tmp/spawns   # sidecars to complete
+```
+
+- Cooks nothing, needs no background image: for each selected Forge map whose sidecar is published in `--out-dir` and
+  whose `.mvar` variant is in the variants depot, it writes the sidecar field `spawns` (the objects of the variant whose
+  type, `Object.Flags`, is 7, as `{x, y, z, h}`: metres in the world frame, `h` the heading of the forward axis in
+  degrees in [0, 360[) through `internal/mapfondsidecar`, and leaves every other field identical to the byte. A complete
+  cooking writes the same field. A map without a sidecar or without a variant is left untouched; a native map is always
+  left without points (its variant is not readable by `mapvar.Parse`). A variant without a spawn point removes the field.
+- Credit: the type and the axis are read as libfilmshell (Den Delimarsky, OpenSpartan, MIT) does (ADR 0048).
+- Run `go run ./cmd/mapfond-webp -convertir` afterwards only if images were cooked; this gesture changes no image.
+
+##### 5. Produce the before / after table
 
 ```bash
 CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres \
@@ -883,7 +900,7 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres
 
 - Writes one line per map processed (action, rounding mode and margin, retained components, share of matter clipped,
   anchors on the ground before / after, edges of the plan, maps to review). `--avant-dir` holds the sidecars from before
-  the run; without it the "before" columns stay empty. Works with a cooking, with `--plan-seul` and with `--relief-seul`.
+  the run; without it the "before" columns stay empty. Works with a cooking, with `--plan-seul`, with `--relief-seul` and with `--apparitions-seul`.
 
 #### mapfond-webp
 

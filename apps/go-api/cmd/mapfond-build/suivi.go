@@ -24,7 +24,9 @@ const (
 	actionPlanSeul = "plan seul"
 	// actionReliefSeul : le relief ajouté au fond publié, sans recuire.
 	actionReliefSeul = "relief seul"
-	actionSautee     = "sautee"
+	// actionApparitionsSeul : les points d'apparition ajoutés au sidecar publié, sans recuire.
+	actionApparitionsSeul = "apparitions seules"
+	actionSautee          = "sautee"
 	// actionIgnoree : l'avis complémentaire demande de laisser la carte entièrement telle qu'elle est.
 	actionIgnoree = "ignoree (existant garde)"
 )

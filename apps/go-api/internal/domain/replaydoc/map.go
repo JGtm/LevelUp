@@ -123,6 +123,19 @@ type MapBackground struct {
 	// quand l'image a été produite ET que le calage auquel elle a été rendue est celui du fond : une image périmée est
 	// absente d'ici, et la route répond comme pour une image absente.
 	Vue3DImage string `json:"vue3dImage,omitempty"`
+	// Spawns : les points d'apparition de joueur de la variante de la carte, dans le repère monde des
+	// trajectoires. Le client y rattache le départ d'une vie (à moins de 2 m) pour orienter la goutte
+	// d'apparition sur l'axe du point. Absent quand la carte n'en a pas.
+	Spawns []MapBackgroundSpawn `json:"spawns,omitempty"`
+}
+
+// MapBackgroundSpawn est un point d'apparition de joueur : position en mètres dans le repère monde et cap
+// de son axe « avant » en degrés dans [0, 360[ (même origine et même sens que `Point.H` : 0 = +X, 90 = +Y).
+type MapBackgroundSpawn struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	Z float64 `json:"z"`
+	H float64 `json:"h"`
 }
 
 // MapBackgroundCalibration place l'image dans le repère monde.
