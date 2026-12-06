@@ -12,6 +12,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '@/components/ui/button'
+import { ProgressBar } from '@/components/ui/progress-bar'
 
 import { queueLine, type QueueLine } from './clipStateLogic'
 import { useClipPicking, useClipStates, useClipsAvailability, useClipsText } from './useClips'
@@ -32,16 +33,12 @@ function QueueStatusLine({ line }: { line: QueueLine }) {
     <span className="flex items-center gap-2" data-testid="clip-queue-line">
       <span className="text-xs text-muted-foreground">{parts.join(' · ')}</span>
       {line.runningPercent !== null && (
-        <span
-          role="progressbar"
-          aria-label={t.bar.running(line.runningPercent)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={line.runningPercent}
-          className="h-1 w-24 flex-none overflow-hidden rounded-sm bg-muted"
-        >
-          <span className="block h-full bg-primary transition-[width]" style={{ width: `${line.runningPercent}%` }} />
-        </span>
+        <ProgressBar
+          as="span"
+          label={t.bar.running(line.runningPercent)}
+          value={line.runningPercent}
+          className="h-1 w-24 flex-none rounded-sm"
+        />
       )}
     </span>
   )

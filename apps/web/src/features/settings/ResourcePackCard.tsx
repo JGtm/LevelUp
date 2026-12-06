@@ -5,6 +5,7 @@
  */
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ProgressBar } from '@/components/ui/progress-bar'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 import { canRetryResourcePack, resourcePackPercent, resourcePackView, type ResourcePackView } from './resourcePackLogic'
@@ -58,16 +59,7 @@ export function ResourcePackCard() {
           )}
         </div>
         {view === 'downloading' && (
-          <div
-            role="progressbar"
-            aria-label={t.progressLabel}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-          >
-            <div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} />
-          </div>
+          <ProgressBar label={t.progressLabel} value={percent} className="h-1.5 w-full rounded-full" />
         )}
         {retry.isError && (
           <p role="alert" className="text-xs text-destructive">
