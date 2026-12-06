@@ -88,6 +88,12 @@ Toutes datées du 2026-12-06, messages du user dans la conversation du plan.
 - **D-17 — MVP et LVP, joueur qui quitte le match** (user, 2026-12-06 : « ok avec ta reco pour le joueur qui quitte le
   match »). Il reste classé avec ses statistiques figées à son départ, pour que la dernière tranche ne contredise pas
   le badge de fin de match.
+- **D-18 — MVP et LVP, dégâts infligés, dégâts subis et précision en cours de match** (user, 2026-12-06 : « ok avec ta
+  reco pour les dégâts et la précision. Mais laisse la porte ouverte au cas où on parvienne à affiner ces stats plus
+  tard »). Ces trois statistiques sont estimées depuis le film et recalées sur le total final. Porte ouverte : leur
+  source passe par un seul point du calcul (M.1a), remplaçable par des compteurs exacts sans toucher aux surfaces ; la
+  table des rôles porte une révision du calcul, et le rattrapage (M.1c) rejoue les matchs quand elle change. Aucun
+  compteur neuf n'est demandé au décodeur dans ce plan (il relève du chantier « précision »).
 - **D-16 — tags des dépôts de briques : posés par le pilote** (user, 2026-12-06 : « tags tu les poses »), une fois les
   gates de la brique passés, avec la release GitHub. `main` de LevelUp reste au user.
 
@@ -203,8 +209,8 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
     commande de rattrapage (S, `-tags=integration`), M.2 contrat des six surfaces (O, `-tags=integration`), M.2w socle
     web (S : jeton de rôle « aucun », légende, toutes les clés de texte), M.3 à M.8 surfaces (S), M.9 clôture (H).
     M.8 ajoute trois champs servis (rang dans le lobby, taille du lobby, rôle final).
-  - **En attente du user** : règle des trois colonnes sans cumul exact (dégâts infligés, dégâts subis, précision) et
-    sort du joueur parti ; M.1a ne démarre pas sans réponse. Nom « Placement » : celui de la maquette validée.
+  - Tranché par le user : D-17 (joueur parti) et D-18 (dégâts et précision estimés puis recalés, source remplaçable).
+    Nom « Placement » : celui de la maquette validée.
 - **0.4** Temps forts.
   - Plafond de 45 s : `[~]`, remplacé par la règle des 20 s (message du user du 2026-12-02, appliquée par le code).
   - **T.5 réduit** : la miniature animée d'un clip existe déjà ; il reste à la servir dans la vue des tâches de clip et
