@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { NO_VITALITY_EVENTS, vitalityEventsAt, type VitalityWindows } from './vitalityEvents'
 import type { ReplayTrackReady } from '../../../lib/replay/replayNormalize'
 
-const WINDOWS: VitalityWindows = { hit: 5, brk: 5, recharge: 8 }
+const WINDOWS: VitalityWindows = { hit: 5, brk: 5, recharge: 8, lookback: 1000 }
 
 type Pt = { t: number; sh?: number; hp?: number }
 
@@ -28,6 +28,14 @@ function state(points: Pt[], frame: number) {
 }
 
 describe('vitalityEventsAt', () => {
+  it('la mesure d’avant se cherche dans la borne seulement : au-delà, le joueur est dit apparu plein', () => {
+    const pts: Pt[] = [{ t: 0, sh: 0.3 }, { t: 100, sh: 0.5 }]
+    // Avec la borne large, avant = 0,3 : la mesure à 0,5 est en hausse, une recharge, pas un coup.
+    expect(vitalityEventsAt(state(pts, 101), 101, WINDOWS)).toEqual({ hitAge: -1, breakAge: -1, recharging: true })
+    // Borne de 50 images : la mesure à t = 0 n'est plus lue, avant = 1, la baisse à 0,5 est un coup.
+    expect(vitalityEventsAt(state(pts, 101), 101, { ...WINDOWS, lookback: 50 }).hitAge).toBe(1)
+  })
+
   it('une perte de bouclier récente est un coup reçu, daté du changement', () => {
     const pts: Pt[] = [{ t: 0, sh: 1 }, { t: 10, sh: 0.6 }]
     expect(vitalityEventsAt(state(pts, 12), 12, WINDOWS)).toEqual({ hitAge: 2, breakAge: -1, recharging: false })

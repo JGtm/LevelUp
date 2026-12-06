@@ -49,6 +49,11 @@ const FLASH_MS = 1_400
 const HIT_MS = 450
 const BREAK_MS = 500
 const RECHARGE_MS = 800
+/**
+ * Jusqu'où la mesure d'avant se cherche (5 minutes) : un bouclier ne reste pas à mi-charge si longtemps sans se
+ * recharger, donc la mesure utile est toujours plus proche ; la borne ne sert qu'à plafonner la recherche.
+ */
+const PREVIOUS_LOOKBACK_MS = 300_000
 
 /** Ce que le hook rend : exactement les entrées de lecture d'une fiche qui ne dépendent que du document. */
 export interface CardScene {
@@ -100,6 +105,7 @@ export function useCardScene(doc: ReplayDocumentReady, players: readonly ReplayP
       hit: Math.max(1, msToFrames(HIT_MS, doc)),
       brk: Math.max(1, msToFrames(BREAK_MS, doc)),
       recharge: Math.max(1, msToFrames(RECHARGE_MS, doc)),
+      lookback: Math.max(1, msToFrames(PREVIOUS_LOOKBACK_MS, doc)),
     }),
     [doc],
   )

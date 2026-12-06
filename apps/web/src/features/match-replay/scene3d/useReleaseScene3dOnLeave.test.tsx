@@ -1,5 +1,5 @@
 /**
- * useReleaseScene3dOnLeave : la page du rejeu libère la session 3D à son démontage, jamais pendant sa vie (une bascule
+ * useReleaseScene3dOnLeave : la page du rejeu signale sa sortie à son démontage, jamais pendant sa vie (une bascule
  * 2D / 3D démonte la scène, pas la page).
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const release = vi.hoisted(() => vi.fn())
-vi.mock('./SceneMount', () => ({ releaseScene3dSession: release }))
+vi.mock('./SceneMount', () => ({ leaveScene3dSession: release }))
 
 import { useReleaseScene3dOnLeave } from './useReleaseScene3dOnLeave'
 
@@ -42,7 +42,7 @@ describe('useReleaseScene3dOnLeave', () => {
     expect(release).not.toHaveBeenCalled()
   })
 
-  it('libère la session une fois quand on quitte la page', () => {
+  it('signale la sortie une fois quand on quitte la page', () => {
     const { unmount } = render(<Page />)
     unmount()
     expect(release).toHaveBeenCalledTimes(1)

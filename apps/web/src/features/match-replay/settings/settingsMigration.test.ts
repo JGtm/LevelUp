@@ -158,7 +158,7 @@ describe('le filtre unique du fil devient des cases à cocher', () => {
     expect(get('replay-feed-cat-objectives')).toBe('true')
     expect(get('replay-feed-cat-kills')).toBe('false')
     expect(get('replay-show-deaths')).toBeNull()
-    expect(get(PREFS_VERSION_KEY)).toBe('3')
+    expect(get(PREFS_VERSION_KEY)).toBe('4')
   })
 })
 
@@ -172,7 +172,7 @@ describe('les réglages retirés', () => {
     migrateReplayPreferences()
     expect(window.localStorage.length).toBe(2)
     expect(get('replay-show-aim')).toBe('false')
-    expect(get(PREFS_VERSION_KEY)).toBe('3')
+    expect(get(PREFS_VERSION_KEY)).toBe('4')
   })
 
   it('une vue enregistrée qui les porte est lue sans erreur : le réglage retiré est ignoré, l’ancien filtre se lit en cases', () => {
@@ -198,12 +198,36 @@ describe('les réglages retirés', () => {
   })
 })
 
+describe('les clés sans lecteur', () => {
+  it('sont effacées : traits du relief par fond, plan des murs, barre fine', () => {
+    set('replay-relief-lines.plan', 'true')
+    set('replay-relief-lines.relief', 'false')
+    set('replay-show-wall-plan', 'false')
+    set('replay-thin-bar-full-frame', 'false')
+    set('replay-show-aim', 'false')
+    migrateReplayPreferences()
+    expect(window.localStorage.length).toBe(2)
+    expect(get('replay-show-aim')).toBe('false')
+  })
+
+  it('un navigateur déjà repris par la version 3 les perd aussi, sans rejouer les traces des vies', () => {
+    set(PREFS_VERSION_KEY, '3')
+    set('replay-relief-lines.plan', 'true')
+    set(VIEW_ACTIVE_KEY, 'combat')
+    layers(COMBAT_ON)
+    migrateReplayPreferences()
+    expect(get('replay-relief-lines.plan')).toBeNull()
+    expect(get('replay-show-deaths')).toBeNull()
+    expect(get(PREFS_VERSION_KEY)).toBe('4')
+  })
+})
+
 describe('la reprise est idempotente', () => {
   it('écrit sa marque de version, et ne touche plus à rien ensuite', () => {
     set(VIEW_ACTIVE_KEY, 'combat')
     layers(COMBAT_ON)
     migrateReplayPreferences()
-    expect(get(PREFS_VERSION_KEY)).toBe('3')
+    expect(get(PREFS_VERSION_KEY)).toBe('4')
     // Le lecteur éteint les morts : un second passage ne les rallume pas.
     set('replay-show-deaths', 'false')
     set('replay-lives-group-open', 'true')
@@ -215,7 +239,7 @@ describe('la reprise est idempotente', () => {
   it('sur un navigateur neuf : ne crée que sa marque', () => {
     migrateReplayPreferences()
     expect(window.localStorage.length).toBe(1)
-    expect(get(PREFS_VERSION_KEY)).toBe('3')
+    expect(get(PREFS_VERSION_KEY)).toBe('4')
   })
 
   it('la clé du préréglage reste lue telle quelle par la mémoire des vues', () => {

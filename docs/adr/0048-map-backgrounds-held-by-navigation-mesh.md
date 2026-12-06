@@ -153,3 +153,11 @@ background, in the replay, in the Tactical tab or in "Terrain occupation". The t
 state the drawing of the vector over the "Rendu" background as it was; the amendment of ADR 0049 to D-3 (the vector
 also drawn over the "Relief") is superseded in the same way. The cooking tool still publishes `MapBackground.plan` and
 the API still serves it; the field has no reader on the web side.
+
+## Amendment of 2026-12-06 — the wall plan vector is no longer served
+
+The vector `plan` had no reader left after the amendment of 2026-11-29. The API no longer serves it:
+`replaydoc.MapBackground` has no `plan` field, the OpenAPI contract and the generated web types lose `MapBackgroundPlan`,
+and `replayview` stops projecting it. The sidecar file keeps `plan` (the cooking tool still writes it, `--plan-seul`
+still redoes it, D-7); its type, `MapBackgroundPlan`, now lives in `internal/mapfondsidecar` with the sidecar that
+stores it. D-3 reads accordingly: the vector exists in the sidecar, not in the served document; `planImage` stays served.

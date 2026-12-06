@@ -9442,7 +9442,6 @@ export interface components {
             image: string;
             mapNames?: string[] | null;
             module: string;
-            plan?: components["schemas"]["MapBackgroundPlan"];
             planImage?: string;
             reliefData?: string;
             reliefImage?: string;
@@ -9465,14 +9464,6 @@ export interface components {
             originY: number;
             /** Format: int64 */
             widthPx: number;
-        };
-        MapBackgroundPlan: {
-            edges: (number[] | null)[] | null;
-            /** Format: int64 */
-            faces: number;
-            source: string;
-            /** Format: int64 */
-            vertices: number;
         };
         MapBackgroundStats: {
             /** Format: double */

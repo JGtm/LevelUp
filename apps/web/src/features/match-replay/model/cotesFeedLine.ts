@@ -40,10 +40,12 @@ export const COTES_LIGNE_FIL = Object.freeze({
     ecartPx: 3,
     /** Corps du « +N ». */
     tailleResteDemiPx: 10,
-    /** Largeur réservée au « +N ». */
-    resteLargeurPx: 14,
+    /** Largeur réservée au « +N » : le signe et deux chiffres au corps `tailleResteDemiPx`. */
+    resteLargeurPx: 20,
     /** Largeur d'une médaille sans visuel : son texte est tronqué à cette largeur. */
     texteMaxPx: 36,
+    /** Bordure et marges intérieures de la pastille d'une médaille sans visuel, de part et d'autre de son texte. */
+    textePastillePx: 10,
   }),
 })
 
@@ -53,10 +55,15 @@ export function armeColumnPx(marques: number): number {
   return arme.largeurPx + marques * (arme.marquesEcartPx + medailles.pictoPx)
 }
 
-/** La largeur de la colonne des médailles pour une ligne qui en porte au plus `max` : deux pictogrammes, puis « +N » au-delà. */
-export function medailleColumnPx(max: number): number {
+/**
+ * La largeur de la colonne des médailles pour une ligne qui en porte au plus `max` : deux emplacements, puis « +N » au-delà.
+ * Un emplacement est un pictogramme, ou la pastille de texte d'une médaille sans visuel quand le fil en a une
+ * (`sansVisuel`) : la colonne est alors assez large pour la pastille, jamais rognée.
+ */
+export function medailleColumnPx(max: number, sansVisuel = false): number {
   const m = COTES_LIGNE_FIL.medailles
   const shown = Math.min(max, m.pictosMax)
-  const pictos = shown * m.pictoPx + Math.max(shown - 1, 0) * m.ecartPx
+  const slot = sansVisuel ? m.texteMaxPx + m.textePastillePx : m.pictoPx
+  const pictos = shown * slot + Math.max(shown - 1, 0) * m.ecartPx
   return max > m.pictosMax ? pictos + m.ecartPx + m.resteLargeurPx : pictos
 }

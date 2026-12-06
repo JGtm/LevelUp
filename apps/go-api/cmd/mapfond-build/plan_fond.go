@@ -14,7 +14,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"levelup/go-api/internal/domain/replaydoc"
 	"levelup/go-api/internal/mapfondsidecar"
 
 	"github.com/JGtm/halo-infinite-map-images/himap"
@@ -26,7 +25,7 @@ import (
 // planFond est le plan d'une carte : ses arêtes pour le sidecar, son image pour la superposition,
 // et le sort des composantes du maillage dont il est tiré.
 type planFond struct {
-	Plan     *replaydoc.MapBackgroundPlan
+	Plan     *mapfondsidecar.MapBackgroundPlan
 	Image    *image.RGBA
 	Retenues himap.Retenues
 }
@@ -50,7 +49,7 @@ func calculePlan(source string, m *hinavmesh.Maillage, ancres [][3]float64,
 		return nil, fmt.Errorf("image plan : %w", err)
 	}
 	return &planFond{
-		Plan: &replaydoc.MapBackgroundPlan{
+		Plan: &mapfondsidecar.MapBackgroundPlan{
 			Source: source, Vertices: murs.Sommets, Faces: murs.Faces, Edges: aretesAuMillimetre(murs.Aretes),
 		},
 		Image:    img,

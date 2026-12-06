@@ -14,6 +14,7 @@
  * Tout est en pixels de toile : l'appelant fournit des positions et des tailles déjà multipliées par la
  * densité `k`, que la fonction applique à ses propres cotes (écrites en pixels d'écran).
  */
+import { clamp } from '@/lib/clamp'
 import type { XY } from '../../../lib/replay/replayLogic'
 import {
   fragOrder,
@@ -174,10 +175,6 @@ export interface Layout {
   names: (NamePlaced | null)[]
   /** Les places essayées : la mesure du coût. */
   evaluated: number
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v
 }
 
 function box(cx: number, cy: number, half: number): Box {

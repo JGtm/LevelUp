@@ -12,12 +12,15 @@
  *
  * DEMONTER LA SCENE NE LIBERE PAS SA SESSION : le paquet garde d'une ouverture a l'autre la carte, ses
  * bibliotheques, le moteur de rendu et son contexte WebGL, pour qu'une bascule 2D / 3D dans le meme rejeu soit
- * immediate. `releaseScene3dSession` libere le tout ; la page du rejeu l'appelle quand on la quitte
- * (`useReleaseScene3dOnLeave`).
+ * immediate. Le gardien (`sceneSessionKeeper`) decide quand tout liberer : une seule carte gardee, remplacee a
+ * l'ouverture d'une autre, liberee quand la page du rejeu est quittee sans retour (`leaveScene3dSession`, appele par
+ * `useReleaseScene3dOnLeave`). `releaseScene3dSession` libere le tout sans attendre.
  */
 import { useEffect, useRef } from 'react'
 
 import type { SceneHandle, SceneHost } from '@jgtm/infinite-theater-3d-scene'
+
+import { createSceneSessionKeeper, sceneSessionKey } from './sceneSessionKeeper'
 
 type SceneModule = typeof import('@jgtm/infinite-theater-3d-scene')
 
@@ -50,6 +53,13 @@ export function releaseScene3dSession(): void {
   loadedScene?.releaseSceneSession()
 }
 
+const sessionKeeper = createSceneSessionKeeper({ release: releaseScene3dSession })
+
+/** La page du rejeu est quittee : la carte gardee est liberee apres `SCENE_RETAIN_MS` sans reouverture. */
+export function leaveScene3dSession(): void {
+  sessionKeeper.leave()
+}
+
 export interface SceneMountProps {
   host: SceneHost
   /** Appele quand le paquet ne se charge pas ou que le montage echoue : jamais d'erreur avalee. */
@@ -80,6 +90,7 @@ export function SceneMount({ host, onError, onHandle, className }: SceneMountPro
       .then(({ mountScene }) => {
         const el = elRef.current
         if (cancelled || !el) return
+        sessionKeeper.open(sceneSessionKey(hostRef.current.matchId, hostRef.current.quality))
         handle = mountScene(el, hostRef.current)
         handleRef.current = handle
         onHandleRef.current?.(handle)
@@ -97,6 +108,7 @@ export function SceneMount({ host, onError, onHandle, className }: SceneMountPro
 
   useEffect(() => {
     handleRef.current?.update(host)
+    sessionKeeper.follow(sceneSessionKey(host.matchId, host.quality))
   }, [host])
 
   return <div ref={elRef} className={className} data-testid="scene3d-mount" />

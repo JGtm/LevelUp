@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"levelup/go-api/internal/domain/replaydoc"
 	"levelup/go-api/internal/mapfondsidecar"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
@@ -231,7 +230,7 @@ func TestConvertitUnFond_ImagePlanMetAJourPlanImage(t *testing.T) {
 			Source: "test", GeneratedAt: time.Now().UTC(), Style: "test",
 		},
 		PlanImage: "carte.plan.png",
-		Plan:      &replaydoc.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}}},
+		Plan:      &mapfondsidecar.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}}},
 	}
 	if err := mapfondsidecar.Write(cheminJSON, avant); err != nil {
 		t.Fatal(err)
@@ -347,7 +346,7 @@ func TestConvertitUnFond_ImageReliefMetAJourReliefImage(t *testing.T) {
 			Source: "test", GeneratedAt: time.Now().UTC(), Style: "test",
 		},
 		PlanImage:   "carte.plan.webp",
-		Plan:        &replaydoc.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}}},
+		Plan:        &mapfondsidecar.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}}},
 		ReliefImage: "carte.relief.png",
 		ReliefData:  "carte.relief.json.gz",
 	}

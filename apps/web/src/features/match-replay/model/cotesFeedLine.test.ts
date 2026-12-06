@@ -20,6 +20,14 @@ describe('armeColumnPx et medailleColumnPx', () => {
     expect(medailleColumnPx(2)).toBe(2 * m.pictoPx + m.ecartPx)
     expect(medailleColumnPx(5)).toBe(2 * m.pictoPx + m.ecartPx + m.ecartPx + m.resteLargeurPx)
   })
+
+  it('la colonne des médailles loge la pastille de texte d’une médaille sans visuel, et un « +N » à deux chiffres', () => {
+    const m = COTES_LIGNE_FIL.medailles
+    expect(medailleColumnPx(1, true)).toBe(m.texteMaxPx + m.textePastillePx)
+    expect(medailleColumnPx(12, true)).toBe(2 * (m.texteMaxPx + m.textePastillePx) + 2 * m.ecartPx + m.resteLargeurPx)
+    // Deux chiffres au corps du « +N » : environ 0,6 corps par signe ou chiffre.
+    expect(m.resteLargeurPx).toBeGreaterThanOrEqual(Math.ceil(3 * 0.6 * m.tailleResteDemiPx))
+  })
 })
 
 describe('les classes de rangée disent les cotes', () => {

@@ -16,8 +16,9 @@
  *     s'affichent et les objets non identifiés ne se dessinent plus. Une vue enregistrée ou une épingle qui les porte est lue
  *     sans erreur, le réglage retiré écarté (`savedViews`, `quickAccess`) ;
  *
- * Les clés `replay-relief-lines.<fond>` et `replay-show-wall-plan` n'ont aucun lecteur (les traits du relief sont toujours
- * actifs sur le fond Relief) : elles restent où elles sont, ignorées.
+ *  4. (version 4) LES CLÉS SANS LECTEUR SONT EFFACÉES : `replay-relief-lines.<fond>` et `replay-show-wall-plan` (les
+ *     traits du relief sont toujours actifs sur le fond Relief), `replay-thin-bar-full-frame` (la barre fine n'a plus de
+ *     réglage). Aucune valeur n'en est reprise : aucun code ne les lit plus ;
  *
  * La vue active reste sous sa clé d'avant (`replay-view-preset`) : un préréglage s'y lit comme avant. Le préréglage
  * ne verrouille plus rien — si l'état s'en écarte, la vue est « modifiée », et rien n'est réécrit.
@@ -33,13 +34,17 @@ import { isPresetId, type PresetId } from './viewPresets'
 import { VIEW_ACTIVE_KEY } from './settingsStore'
 
 export const PREFS_VERSION_KEY = 'replay-prefs-version'
-const PREFS_VERSION = '3'
+const PREFS_VERSION = '4'
 
 /** L'ancienne clé de l'état replié du groupe « Vies ». */
 const LIVES_GROUP_OPEN_KEY = 'replay-lives-group-open'
 
 /** L'ancienne clé du filtre unique du fil. */
 const LEGACY_FEED_FILTER_KEY = 'replay-feed-filter'
+
+/** Les clés sans lecteur effacées par la version 4 : deux clés entières et le préfixe des traits du relief par fond. */
+const UNREAD_KEYS: readonly string[] = ['replay-show-wall-plan', 'replay-thin-bar-full-frame']
+const UNREAD_PREFIX = 'replay-relief-lines.'
 
 /** Les clés des réglages retirés : cinq familles de répliques, leur fréquence, « Objets non identifiés ». */
 const RETIRED_KEYS: readonly string[] = [
@@ -115,16 +120,31 @@ function carryFeedFilterToCases(): void {
   removePreference(LEGACY_FEED_FILTER_KEY)
 }
 
+/** Efface les clés que plus aucun code ne lit : les deux clés nommées et chaque `replay-relief-lines.<fond>`. */
+function removeUnreadKeys(): void {
+  const prefixed: string[] = []
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (key?.startsWith(UNREAD_PREFIX)) prefixed.push(key)
+    }
+  } catch {
+    // Stockage refusé : rien à effacer, la reprise continue.
+  }
+  for (const key of [...UNREAD_KEYS, ...prefixed]) removePreference(key)
+}
+
 /** Reprend les préférences d'avant, une fois. */
 export function migrateReplayPreferences(): void {
   const version = readStoredRaw(PREFS_VERSION_KEY)
   if (version === PREFS_VERSION) return
-  // La version 2 a déjà repris les traces des vies : seule une préférence plus ancienne les rejoue.
-  if (version !== '2') {
+  // Les versions 2 et 3 ont déjà repris les traces des vies : seule une préférence plus ancienne les rejoue.
+  if (version !== '2' && version !== '3') {
     carryTracesFromPreset()
     removePreference(LIVES_GROUP_OPEN_KEY)
   }
   carryFeedFilterToCases()
   for (const key of RETIRED_KEYS) removePreference(key)
+  removeUnreadKeys()
   persistPreference(PREFS_VERSION_KEY, PREFS_VERSION)
 }

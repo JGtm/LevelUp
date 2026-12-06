@@ -118,7 +118,7 @@ describe('ReplayPage : le lien d’un temps fort ne boucle pas', () => {
     expect(sceneUnmount).not.toHaveBeenCalled()
   })
 
-  it('3D, scène prête : quitter la page démonte la scène et libère sa session, une fois', async () => {
+  it('3D, scène prête : quitter la page démonte la scène et garde sa session (la libération attend le délai du gardien)', async () => {
     serve3d('ready')
     link()
     const { view } = await mountCounting()
@@ -126,7 +126,7 @@ describe('ReplayPage : le lien d’un temps fort ne boucle pas', () => {
     expect(releaseSceneSession).not.toHaveBeenCalled()
     view.unmount()
     expect(sceneUnmount).toHaveBeenCalledTimes(1)
-    expect(releaseSceneSession).toHaveBeenCalledTimes(1)
+    expect(releaseSceneSession).not.toHaveBeenCalled()
   })
 
   it('3D demandée, rejeu 3D du match pas prêt (absent) : le bandeau s’affiche, la page se pose', async () => {

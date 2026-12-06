@@ -1,15 +1,14 @@
 /**
- * Tests — ReliefPills : la pilule « Fond » et la pilule « Étage » des vues 2D sans
- * panneau « Vue ». Ce que les commandes DISENT et ce qu'elles COMMANDENT : l'ordre des fonds, des étages en rangs
+ * Tests — ReliefPills : la pilule « Fond » et la pilule « Étage » d'« Occupation du terrain ». Ce que les commandes DISENT et ce qu'elles COMMANDENT : l'ordre des fonds, des étages en rangs
  * sans unité, jamais une commande qui ne commande rien (carte sans maillage).
  */
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { RELIEF_VIEW_TEXT } from '@/components/map-relief/text'
 import type { ReliefViewFloor } from '@/lib/replay/useReliefView'
 
 import { FLOOR_CHIPS_SCROLL_MIN, ReliefBackgroundPill, ReliefFloorPill } from './ReliefPills'
-import { RELIEF_VIEW_TEXT } from './text'
 
 const T = RELIEF_VIEW_TEXT.fr
 

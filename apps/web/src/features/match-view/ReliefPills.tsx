@@ -1,8 +1,7 @@
 /**
- * ReliefPills — LES COMMANDES DU FOND RELIEF des vues 2D sans panneau « Vue » : la pilule « Fond » (Plan, Rendu,
- * Relief) et la pilule « Étage » (Tout, une pastille par étage, curseur de hauteur).
- * Le bandeau du plan de l'onglet Tactique et « Occupation du terrain » les posent à l'identique (maquette D.1,
- * planches 3 et 4) ; elles ne savent rien de la carte, seulement de ce que `useReliefView` leur donne.
+ * ReliefPills — LES COMMANDES DU FOND RELIEF de « Occupation du terrain », la vue 2D sans panneau « Vue » : la pilule « Fond »
+ * (Plan, Rendu, Relief) et la pilule « Étage » (Tout, une pastille par étage, curseur de hauteur). Elles ne savent rien de
+ * la carte, seulement de ce que `useReliefView` leur donne.
  *
  * LES ÉTAGES SONT DES RANGS (« Bas », « Étage 1 »…), jamais des hauteurs (D-14). Au-delà de six pastilles la rangée
  * défile horizontalement (maquette D.1, choix 11) ; le curseur reste à côté (choix 12).
@@ -14,8 +13,9 @@ import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import type { ReliefViewFloor } from '@/lib/replay/useReliefView'
 import { isCutAtLevel, nearestChip } from '@/lib/replay/reliefViewLogic'
 
-import { ETIQUETTE, PILULE, VALEUR } from './pillStyles'
-import type { ReliefViewText } from './text'
+import type { ReliefViewText } from '@/components/map-relief/text'
+
+import { ETIQUETTE, PILULE, VALEUR } from './reliefPillStyles'
 
 /**
  * Au-delà de ce nombre de pastilles d'étage, la rangée défile horizontalement. La brique ne cuit aujourd'hui que cinq

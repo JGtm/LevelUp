@@ -1,6 +1,5 @@
 /**
- * Les classes des pilules de réglage des vues 2D (étiquette atténuée + valeurs), partagées par
- * le bandeau du plan de l'onglet Tactique et par « Occupation du terrain ».
+ * Les classes des pilules de réglage du fond d'« Occupation du terrain » (étiquette atténuée + valeurs).
  */
 export const PILULE =
   'inline-flex h-7 items-stretch overflow-hidden rounded-md border border-input bg-background text-[11.5px] font-normal'
