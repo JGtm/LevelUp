@@ -4,6 +4,7 @@
 
 ## 🔄 En cours
 
+- **Backlog du 6 décembre (plan `.ai/PLAN_BACKLOG_2026-12-06.md`)** : en cours d'exécution sur la branche `feat/backlog-2026-12-06`. L'étape 0 est instruite sur pièces (`.ai/annexes_backlog_1206/`) ; les entrées déjà corrigées sont retirées et tracées dans « Récemment complété ». Restent l'exécution des vagues du plan et les mesures au navigateur (item 0.9).
 - **Backlog du 24 novembre (plan `.ai/PLAN_BACKLOG_2026-11-24.md`)** : plan exécuté et relu (revue finale : aucun P0, deux P1 corrigés), fusionné dans `release/v8.3.0`, CI verte. Restent : les contrôles à l'écran du user (artefact des vérifications, chantier « Backlog du 24 novembre (8.3.0) »), `make gate-push` avec la comparaison complète des tests, puis `main`. Reports : `.ai/REGISTRE_REPORTS.md` ; gestes de production : `.ai/gestes_prod_8_3_0.md` (sections A et B).
 - **Backlog du 29 novembre (plan `.ai/PLAN_BACKLOG_2026-11-29.md`)** : exécuté le 2026-11-29 et le 2026-11-30 sur la branche d'intégration `feat/backlog-2026-11-29`, décodeur v1.7.1 publié et monté, parc des rejeux régénéré (1 457 sur 1 457, sans échec), revue finale faite. Les entrées traitées sont dans « Récemment complété » ; quatorze entrées neuves et les reports sont notés ci-dessous et dans `.ai/REGISTRE_REPORTS.md`. Restent : la fusion de la branche d'intégration dans `release/v8.3.0`, la recomparaison des tirs du film sur le parc régénéré (item F7.1, entrée « Tirs, touches et dégâts »), les gestes du user sur le poste puis en production (`.ai/gestes_prod_8_3_0.md`, section C), le constat sur la connexion Microsoft du bureau, les contrôles à l'écran, `make gate-push`, puis `main`.
 - **Plans de la racine de `.ai/` dont le statut dit encore « en cours » ou dont des cases restent vides** (relevé du
@@ -18,11 +19,11 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 6 entrées neuves en section 1.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 6 entrées neuves en section 1. Le 2026-12-06, étape 0 du plan du 6 décembre : deux entrées retirées (une en section 1, une en section 3) et deux constats retirés de la liste P2.
 
 ---
 
-## 1. À faire dans LevelUp (37)
+## 1. À faire dans LevelUp (36)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -210,12 +211,6 @@ console.
 
 ---
 
-### [sync/document] Vies sans nom des films sans section d'identification : signalées en erreur par le document interne du sync
-
-**Relevé le 2026-11-29** (plan du 29 novembre, item F4.2). Le décodeur traite ces vies comme un état normal du format : 1 466 vies sans nom au parc, toutes dans 5 films sans section d'identification, et il lève désormais un avertissement qui nomme la cause. Le document interne que le sync construit pour LevelUp signale encore ces films en erreur (déduit du compte rendu de F4.2 ; l'endroit exact reste à relever). **Pour reprendre :** localiser le signalement côté LevelUp, le ramener à un avertissement nommé, avec un test sur un film sans section d'identification. **Effort : S. Priorité : basse.**
-
----
-
 ### [sync/drapeau] Les portages du sync ne nomment pas par l'entrée de l'entité
 
 **Relevé le 2026-11-29** (sous-piste « drapeau » du décodeur, plan du 29 novembre). Le décodeur v1.7.x nomme le premier occupant d'un siège sans nom par l'entrée de l'entité (13 films, 80 prises). `PortagesAuSync`, le calcul de LevelUp qui rejoue les portages au sync, ne nomme pas ainsi : ses portages peuvent différer du document de rejeu sur ces prises. Non mesuré. **Pour reprendre :** comparer sur le parc les portages du sync et ceux du document ; en cas d'écart, aligner le sync sur la règle du décodeur. **Effort : S à M. Priorité : basse.**
@@ -252,13 +247,11 @@ console.
 
 ### [rejeu 3D] Constats P2 de la revue finale du 2026-11-30
 
-Noté le 2026-11-30 (revue finale de la branche `feat/rejeu-3d`, lecture seule, une ronde). Huit constats de gravité P2, à traiter après la 8.3.0 :
+Noté le 2026-11-30 (revue finale de la branche `feat/rejeu-3d`, lecture seule, une ronde). Six constats de gravité P2, à traiter après la 8.3.0 :
 
 - C-1 : le site hébergé livre le code web de la scène 3D et le transcodeur Basis, que plus aucune page ne charge. `apps/web/vite.scene3d.ts:31`
 - C-2 : la route des réglages 3D répond aussi hors du bureau et renvoie les chemins de dossiers du serveur. `apps/go-api/internal/api/handlers/settings_replay_3d.go:120`
 - C-5 : le plafond des fichiers 3D ne compte pas le dépôt de textures, et l'onglet Jeux n'affiche pas cette place. `apps/go-api/internal/service/replay3d/space.go:144`
-- C-6 : changer le dossier des fichiers 3D laisse l'ancien dossier intact sans le signaler, et rien ne le déplace. `apps/go-api/internal/api/handlers/settings_replay_3d.go:102`
-- C-7 : « Supprimer les fichiers » à la désactivation peut laisser des cartes sur le disque sans aucun message. `apps/web/src/features/settings/Replay3DDeactivate.tsx:27`
 - C-8 : la carte « Où est installé Halo Infinite ? » apparaît sur l'accueil de Halo 5, qui n'a pas cette fonction. `apps/web/src/features/settings/GameInstallHomeCard.tsx:16`
 - C-10 : l'échec d'export en vue 3D affiche un message en français sans accents, quelle que soit la langue, au lieu du texte traduit prévu. `apps/web/src/features/match-replay/export/useReplayExport.ts:408`
 - C-14 : « Libérer l'espace » retire toutes les cartes 3D sans confirmation quand le disque est plein pour une autre raison, et la place n'est pas rendue. `apps/go-api/internal/service/replay3d/space.go:209`
@@ -428,15 +421,9 @@ Deux étapes distinctes : le repérage des moments, calcul côté serveur à par
 
 ---
 
-## 3. Décodeur de film (10)
+## 3. Décodeur de film (9)
 
 Chaque entrée demande une version de la brique `halo-infinite-film-decoder`, puis une montée dans LevelUp (sauf la première, qui est une mesure). Les restes `[!]` du plan du 29 novembre, dont la reprise dépend d'une condition, sont au registre des reports (`.ai/REGISTRE_REPORTS.md`).
-
----
-
-### [décodeur] Tirs, touches et dégâts lus dans le film : lecture suffisante pour 12 % des joueurs seulement
-
-**Relevé le 2026-11-17** (suites de l'audit des versions 8.2.0 à 8.3.0, `.ai/PLAN_SUITES_AUDIT_2026-11-16.md`). **Reformulée le 2026-11-17.** Constat sur pièces : l'échantillon de 8 fixtures était dominé par des builds anciens ; mesure du décodeur sur 193 films : lecture suffisante pour 23 % des joueurs, et le parc du poste est à environ 90 % au build 13. Les totaux de l'API restent la référence ; le film ne sert que pour les joueurs à lecture suffisante. Remesuré le 2026-11-24 après la régénération : 2 673 085 tirs lus avant, 3 256 907 après (+21,8 %), voir l'entrée « Bilan des tirs par joueur après la régénération » et `.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md` ; la part de joueurs à lecture suffisante est de 57,63 % après la régénération du 2026-11-24, contre 46,12 % avant (`l7_mesures_apres_regeneration.md`, recontrôlé le 2026-11-29). Mesure : `.ai/V8.3/annexes_suites_audit/sources.md`. **Mis à jour le 2026-11-30** (plan du 29 novembre, item F7.1, décision D-10) : le parc est régénéré avec le décodeur v1.7.1 (2026-11-30) ; reste à recompter la part de joueurs à lecture suffisante sur ce parc et à écrire dans une annexe les causes des écarts de tirs entre le film et l'API (bilan par joueur, `shotStats.coverage`). Aucune règle de tir ne change dans cette étape ; les corrections vont au chantier « précision » (section dédiée plus bas). **Effort : M.**
 
 ---
 
@@ -708,6 +695,9 @@ Réglages Discord sans interrupteur web : relais du coach, rejeu prêt, reconnex
 
 | Date | Item |
 |------|------|
+| 2026-12-06 | **Vies sans nom des films sans section d'identification : signalées en erreur par le document interne du sync** — traité (plan `.ai/PLAN_BACKLOG_2026-12-06.md`, item 0.1 a) : le décodeur v1.7.1 range le cas « film sans pont d'identité » en avertissement nommé (`replay/unnamed_lives.go`), et LevelUp n'a plus d'erreur pour ce cas (avertissement « passe ignorée » dans `internal/sync/killcollector/positions.go`). Preuve : `.ai/annexes_backlog_1206/etape0_confirmations.md`, section 0.1 a. |
+| 2026-12-06 | **Constats P2 de la revue finale du 2026-11-30, C-6 et C-7 (rejeu 3D)** — traités (plan du 6 décembre, item 0.1 c) : C-6 par la commande `levelup replay3d move` (`6b976db72a`) et un message permanent sous le champ du dossier des fichiers 3D (`46dc29cfad`, pas un avertissement au moment du changement) ; C-7 par le refus affiché à la désactivation, la question restant ouverte (`3cab87e3f4`). Preuve : `.ai/annexes_backlog_1206/etape0_confirmations.md`, section 0.1 c. |
+| 2026-12-06 | **Tirs, touches et dégâts lus dans le film : lecture suffisante pour 12 % des joueurs seulement** — traité (plan du 29 novembre, item F7.1, relu au plan du 6 décembre, item 0.1 e) : recompte sur le parc v1.7.1 (57,53 % des joueurs à lecture suffisante, 8 094 sur 14 068, contre 57,63 %) et causes des écarts écrites dans `.ai/annexes_backlog_1129/f7_tirs_v171.md`. Les cinq restes sont à la section « précision ». Preuve : cette annexe, sections 1 et 2. |
 | 2026-11-30 | **[citations] « Annexion forcée » compte les captures de tous les joueurs du match** — traité (plan `.ai/PLAN_BACKLOG_2026-11-29.md`, A.1) : la citation ne compte plus que les captures et les morts du joueur, avec ses tests. Le recalcul des citations est un geste du user, sur le poste puis en production (`.ai/gestes_prod_8_3_0.md`, section C). |
 | 2026-11-30 | **[divers] Signalements des agents du plan du 24 novembre non repris à la clôture** — traité (plan du 29 novembre, D.5, D.4, E.3, D.1, D.3, E.4, C.1, C.4, E.8) : statut `already_filled` au lieu de « no_film » pour le rejeu des événements d'un match déjà rempli ; compteur des coups d'envoi branché à l'insertion réelle au registre ; journal du catalogue de cartes avec contexte ; pool de jetons découpé sous 500 lignes ; étape de démarrage « comptes » retirée ; anciens noms retirés des deux gardes ; un seul hook de largeur ; vie d'une bulle de réplique étirée au-delà de la vitesse 1 (elle durait 0,65 s à l'écran à 4×) ; `chatter-build` se lance déjà par `go run` dans la documentation. Le bouton épinglé grisé sur un rejeu sans réplique est le comportement voulu (testé). La mesure de la mémoire des voix reste aux contrôles à l'écran (registre du 2026-11-25). Les fixtures HTML au pseudo du mainteneur : entrée retirée par le user (D-2). |
 | 2026-11-30 | **[commentaires] Commentaires du code périmés (regroupés)** — traité (plan du 29 novembre, E.7) : recherche sur les messages des gardes contre leur code ; cinq erreurs corrigées dans sept gardes (types du décodeur nommés d'après un ancien paquet, chemin et nom de la façade, deux comptes périmés, une clé de chemin prise pour un dossier). Le garde visé à l'origine n'a jamais été identifié avec certitude : la liste relue est celle des sept gardes. |
@@ -911,6 +901,11 @@ section : à la reprise, relire les décisions datées du 2026-11-22 de `config/
 - **Baisse acceptée du BR75** (user, 2026-11-22 : « Oui on accepte, j'ai un autre chantier à prévoir avec des idées pour la précision ») : deux joueurs de moins à 10 % de l'API après la règle du numéro de tir en retard.
 - **Ancienne précision par film retirée de LevelUp** avec la montée du décodeur v1.5.0 : la table `match_weapon_hit_distance` restait au schéma sans écrivain ni lecteur. **Mis à jour le 2026-11-30** (plan du 29 novembre, G.3) : la migration `shared_drop_match_weapon_hit_distance_v1` la retire quand elle est vide (gardée avec un avertissement sinon) ; ce chantier ne la réemploie pas sans la recréer.
 - **Bilan des tirs par joueur après la régénération (2026-11-24)** : il se rapproche de l'API sur 250 films, mais s'en éloigne de plus de 50 tirs sur 151 films, parfois en passant sous l'API (trop haut en 1.10, trop bas en 1.11 et en Super Fiesta : hypothèse, estimation par la couverture des messages, non vérifiée). Pour reprendre : comparer `shotStats.coverage` à la part de messages non lus sur les dix pires films. Pièce : `.ai/V8.3/annexes_decodeur_v160/l7_mesures_apres_regeneration.md`, section 3.1 point 4. Priorité moyenne.
+- **Vérité par arme absente** (plan du 6 décembre, item 0.1 e) : confronter, sur un ou deux films Super Fiesta et un film de Grande bataille, les tirs par arme de l'API aux tirs écrits par arme du film (`.ai/annexes_backlog_1129/f7_tirs_v171.md`, section 3).
+- **Sens de `shots_fired` dans l'API** (un tir par projectile ou par détente) : à vérifier sur un joueur au Needler seul (même annexe, section 3).
+- **Sous-comptage d'un tiers des joueurs « suffisants » en Super Fiesta** : cause déduite, tirs non numérotés (même annexe, section 2.7).
+- **Lecture arrêtée des builds 1.8 à 1.10** : 52 films, 7,4 % des joueurs, jamais suffisants ; aucune règle de tir n'y change rien (même annexe, section 2.2).
+- **Présentation de la mesure** : part par mode plutôt que globale, et sensibilité des deux seuils (même annexe, section 3).
 
 ## Premier lancement (2026-12-01, plan PLAN_PREMIER_LANCEMENT_2026-12-01)
 

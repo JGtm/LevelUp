@@ -174,8 +174,11 @@ l'ouverture de sa piste.
 - [ ] **0.9 (P)** Mesures au navigateur, build de production : changement de fond et d'étage (procédure de l'entrée du
   backlog) ; bannière du score sur le Grand combat à drapeau de Ravin Parasite ; bulles et noms à 100 % et à 200 % ;
   légende « Probabilité de réapparition ». Captures dans l'annexe.
-- [ ] **0.10 (H)** Backlog : retirer les entrées fermées par 0.1, corriger les emplacements déplacés relevés le
+- [x] **0.10 (H)** Backlog : retirer les entrées fermées par 0.1, corriger les emplacements déplacés relevés le
   2026-12-06, corriger l'entrée périmée des clips (elle cite encore ffmpeg), mettre à jour le bloc « En cours ».
+  Fait le 2026-12-06 : trois entrées retirées et tracées (vies sans nom, C-6 et C-7, lecture des tirs), cinq restes
+  versés au chantier précision, bloc « En cours » à jour ; aucun emplacement à corriger d'après l'annexe. L'entrée
+  des clips est réécrite à la clôture de la piste T, qui sait ce qui reste vrai.
 
 Gate 0 : l'annexe porte une preuve par item (fichier et ligne, commande, capture) ; les items M, K et la goutte ont
 leur source arrêtée ; aucun « à voir » ne reste.
