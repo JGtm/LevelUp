@@ -44,7 +44,6 @@ const DOT_RADIUS_PX = 4
 const BAR_HEIGHT_PX = 8
 /** L'échelle de teinte est un dégradé en bandes : assez fines pour se lire continues. */
 const BAR_STEPS = 24
-const PANEL_ALPHA = 0.82
 const PANEL_RADIUS_PX = 8
 /** Les disques de l'échelle sont dessinés à la moitié de leur taille sur la carte : la légende reste compacte. */
 const SCALE_DISC_FACTOR = 0.5
@@ -191,7 +190,8 @@ export function drawForecastLegend(
   writingsOf(ctx).markObstacle({ x, y, w, h })
 
   ctx.save()
-  ctx.globalAlpha = PANEL_ALPHA * m.opacity
+  // Fond OPAQUE (jeton `scrim`) : la carte et les noms de zone ne se lisent pas au travers ; seul le fondu de la mort l'estompe.
+  ctx.globalAlpha = m.opacity
   ctx.fillStyle = p.ink.panel
   roundedRectPath(ctx, { x, y, w, h }, PANEL_RADIUS_PX * k)
   ctx.fill()
