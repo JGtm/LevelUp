@@ -166,6 +166,7 @@ func (e *environnement) cibleForge(carte himap.CarteForge) (cible, []mapvar.Obje
 	c.ajouteNom(carte.Nom)
 	c.ancres = ancresDesObjectifs(entree.Objectives)
 	c.apparitions = apparitionsDeVariante(v.Objects)
+	c.variante = v
 	return c, v.Objects, nil
 }
 

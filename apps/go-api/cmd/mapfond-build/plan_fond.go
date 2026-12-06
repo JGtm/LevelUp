@@ -28,6 +28,8 @@ type planFond struct {
 	Plan     *mapfondsidecar.MapBackgroundPlan
 	Image    *image.RGBA
 	Retenues himap.Retenues
+	// ParMode : le plan par mode de la carte (nil sans variante de carte lisible).
+	ParMode *planModesFond
 }
 
 // calculePlan tire le plan d'un maillage dans le cadre `cal` du fond publié. Les composantes

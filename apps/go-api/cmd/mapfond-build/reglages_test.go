@@ -227,8 +227,9 @@ func TestSansNavmeshGardeLePlanDesMurs(t *testing.T) {
 // Une entrée dit sa date et ce qui la tient (ADR, test qui le fait tourner) ; elle se retire dès
 // qu'une carte pose le levier, ou avec le levier.
 var exemptionsLevierSansEntree = map[string]string{
-	"sansNavmesh": "2026-11-16 : cité par l'ADR 0048 D-2 ; TestSansNavmeshGardeLePlanDesMurs le fait tourner",
-	"navmeshMode": "2026-11-16 : cité par l'ADR 0048 D-2 ; TestReglageNavmeshModePrimeSurLAvis le fait tourner",
+	"sansNavmesh":    "2026-11-16 : cité par l'ADR 0048 D-2 ; TestSansNavmeshGardeLePlanDesMurs le fait tourner",
+	"navmeshMode":    "2026-11-16 : cité par l'ADR 0048 D-2 ; TestReglageNavmeshModePrimeSurLAvis le fait tourner",
+	"partRetraitMax": "2026-12-06 : cité par l'ADR 0048 (plan par mode) ; TestLevierPartRetraitMax le fait tourner, aucune carte publiée n'en a besoin tant que la mesure ne refuse pas de famille",
 }
 
 var formatExemptionDatee = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} : \S`)

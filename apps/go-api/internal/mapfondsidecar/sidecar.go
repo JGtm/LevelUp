@@ -76,6 +76,10 @@ type MapBackground struct {
 	// trajectoires ; vide quand la carte n'en a pas (variante illisible ou sans point de ce type).
 	// Écrits avant `plan`, comme le reste du calage.
 	Spawns []MapBackgroundSpawn `json:"spawns,omitempty"`
+	// PlanModes : ce que les fermants de la carte retirent du plan commun selon le mode joué, par famille
+	// de mode, et le nom de l'image plan de chaque famille qui diffère du plan commun ; nil sans variante
+	// de carte lisible ni maillage. Écrit avant `plan`.
+	PlanModes *MapBackgroundPlanModes `json:"planModes,omitempty"`
 }
 
 // MapBackgroundSpawn est un point d'apparition de joueur de la variante d'une carte : sa position en
@@ -101,16 +105,17 @@ func Load(chemin string) (*MapBackground, error) {
 		return nil, err
 	}
 	return &MapBackground{MapBackground: *bg, PlanImage: ext.PlanImage, Plan: ext.Plan,
-		ReliefImage: ext.ReliefImage, ReliefData: ext.ReliefData, Spawns: ext.Spawns}, nil
+		ReliefImage: ext.ReliefImage, ReliefData: ext.ReliefData, Spawns: ext.Spawns, PlanModes: ext.PlanModes}, nil
 }
 
 // extensionsSidecar : ce que le sidecar porte en plus du calage du décodeur.
 type extensionsSidecar struct {
-	PlanImage   string               `json:"planImage"`
-	Plan        *MapBackgroundPlan   `json:"plan"`
-	ReliefImage string               `json:"reliefImage"`
-	ReliefData  string               `json:"reliefData"`
-	Spawns      []MapBackgroundSpawn `json:"spawns"`
+	PlanImage   string                  `json:"planImage"`
+	Plan        *MapBackgroundPlan      `json:"plan"`
+	ReliefImage string                  `json:"reliefImage"`
+	ReliefData  string                  `json:"reliefData"`
+	Spawns      []MapBackgroundSpawn    `json:"spawns"`
+	PlanModes   *MapBackgroundPlanModes `json:"planModes"`
 }
 
 // lireExtensions ne lit que le plan, l'image plan, les noms des fichiers du relief et les points

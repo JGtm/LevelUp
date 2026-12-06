@@ -6,8 +6,8 @@ package main
 // Les cinq gestes de l'outil. Une option se rattache à l'un d'eux, sinon elle n'existe pas
 // (`TestChaqueOptionSeRattacheAUnGeste`) :
 //
-//	cuire des cartes                  --maps --title --out-dir --natives --forge --style --mpp --avis
-//	refaire le plan sans recuire      --plan-seul, avec --maps --title --out-dir --natives --forge --avis
+//	cuire des cartes                  --maps --title --out-dir --natives --forge --style --mpp --avis --variantes-natives
+//	refaire le plan sans recuire      --plan-seul, avec --maps --title --out-dir --natives --forge --avis --variantes-natives
 //	ajouter le relief sans recuire    --relief-seul, avec --maps --title --out-dir --natives --forge --avis
 //	ajouter les points d'apparition   --apparitions-seul, avec --maps --title --out-dir --natives --forge --avis
 //	produire le tableau avant / après --rapport-tsv [--avant-dir], avec une cuisson ou l'un des trois gestes « seul »
@@ -33,7 +33,7 @@ type geste struct {
 // gestes : la table qui range chaque option sous son geste. L'aide s'écrit depuis elle.
 var gestes = []geste{
 	{"Cuire des cartes (geste par défaut)",
-		[]string{"maps", "title", "out-dir", "natives", "forge", "style", "mpp", "avis"}},
+		[]string{"maps", "title", "out-dir", "natives", "forge", "style", "mpp", "avis", "variantes-natives"}},
 	{"Refaire le plan des murs et l'image plan sans recuire (s'ajoute à la sélection de la cuisson)",
 		[]string{"plan-seul"}},
 	{"Ajouter le relief aux fonds publiés sans les recuire (s'ajoute à la sélection de la cuisson ; exclut -plan-seul)",
@@ -55,6 +55,8 @@ type options struct {
 	titleSlug, maps, outDir string
 	natives, forge          bool
 	avis                    string
+	// variantesNatives : dossier des variantes des cartes natives, pour le plan par mode (cuisson et plan seul).
+	variantesNatives string
 	// Cuisson seulement.
 	style string
 	mpp   float64
@@ -79,6 +81,8 @@ func declareOptions(fs *flag.FlagSet, o *options) {
 	fs.Float64Var(&o.mpp, "mpp", 0, "cote du pixel en metres (0 = "+fmt.Sprintf("%.4f", himap.EchelleFondCarte)+", celle de production)")
 	fs.StringVar(&o.avis, "avis", "", "fichier(s) d'avis du user, separes par des virgules : le premier donne la regle "+
 		"(forme du rognage au maillage par carte), les suivants ignorer / reprendre ; vide = comportement d'avant")
+	fs.StringVar(&o.variantesNatives, "variantes-natives", "", "dossier des variantes des cartes natives (<map_id>.mvar, rapatriees par mapnav-fetch -fichier map.mvar), "+
+		"pour le plan par mode ; vide = le depot de variantes. Ne sert ni -relief-seul ni -apparitions-seul")
 	fs.BoolVar(&o.planSeul, "plan-seul", false, "refait le plan des murs et l'image plan des sidecars publies, depuis leur maillage de navigation, sans recuire")
 	fs.BoolVar(&o.reliefSeul, "relief-seul", false, "ajoute le relief (image, donnees, deux champs du sidecar) aux fonds publies : la carte est cuite en memoire, "+
 		"le relief se projette dans le calage du sidecar publie, l'image du fond, le plan et le calage ne bougent pas")
@@ -138,6 +142,9 @@ func (o options) valide() error {
 		if len(ignorees) > 0 {
 			return fmt.Errorf("%s ne s'applique qu'à la cuisson, pas à %s", strings.Join(ignorees, " ni "), geste)
 		}
+	}
+	if o.poses["variantes-natives"] && (o.reliefSeul || o.apparitionsSeul) {
+		return fmt.Errorf("-variantes-natives ne s'applique qu'à la cuisson et à -plan-seul, pas à %s", o.gesteSeul())
 	}
 	if !o.natives && !o.forge {
 		return errors.New("-natives=false et -forge=false : aucune carte à traiter")
