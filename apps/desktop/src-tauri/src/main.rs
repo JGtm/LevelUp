@@ -16,6 +16,7 @@ mod toast_tauri;
 mod tray_tauri;
 mod update_setup;
 mod update_tauri;
+mod window_tauri;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
@@ -28,7 +29,7 @@ use levelup_desktop::launch::{self, InitialWindow, MINIMIZED_ARG};
 use levelup_desktop::lifecycle::Timeouts;
 use levelup_desktop::logfile::{LogSink, MAX_LOG_BYTES, Source};
 use levelup_desktop::native_notice;
-use levelup_desktop::navigation::{self, ExternalOpen, Navigation, NewWindowDecision, OPEN_EXTERNAL_ENV};
+use levelup_desktop::navigation::{self, ExternalOpen, OPEN_EXTERNAL_ENV};
 use levelup_desktop::refresh_only;
 use levelup_desktop::render::{self, SCHEME};
 use levelup_desktop::resources;
@@ -36,13 +37,13 @@ use levelup_desktop::roots::{self, Roots};
 use levelup_desktop::screen::Screen;
 use levelup_desktop::secret::Secret;
 use levelup_desktop::server_state::ServerState;
-use levelup_desktop::shell_settings::{CloseAction, ShellSettings, ShellState};
+use levelup_desktop::shell_settings::{CloseAction, ExitDecision, ShellSettings, ShellState};
 use levelup_desktop::sidecar::SidecarSpec;
 use levelup_desktop::supervisor::{self, Closer, Host, Outcome, ShellConfig};
 use levelup_desktop::updater::UpdateHost;
-use tauri::webview::{DownloadEvent, NewWindowResponse};
+use tauri::webview::DownloadEvent;
 use tauri::window::Color;
-use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 use tauri_plugin_opener::OpenerExt;
 use toast_tauri::{PluginNotifier, window_state};
 use update_setup::{UpdateWiring, request_update_check, spawn_update_check};
@@ -70,6 +71,14 @@ struct Shell {
     /// Les reglages annonces par le serveur et l'icone de la zone de notification : ce qui decide ce que
     /// fait la croix (`levelup_desktop::shell_settings`).
     shell: Mutex<ShellState>,
+    /// Le port du serveur de ce lancement (0 tant qu'il n'est pas connu) : le filtre de navigation de la fenetre.
+    port: Arc<AtomicU16>,
+    /// La fenetre du lancement, visible ou cachee : decide de l'etat maximise d'une fenetre recreee.
+    initial: InitialWindow,
+    /// La derniere page de la fenetre dechargee, ou la fenetre recreee revient (`window_tauri`).
+    last_url: Mutex<Option<Url>>,
+    /// Une seule recreation de fenetre a la fois.
+    window_lock: Mutex<()>,
 }
 
 fn main() {
@@ -109,7 +118,7 @@ fn main() {
         // Le script que le plugin injecte par defaut attrape les clics sur `target="_blank"` et appelle la commande
         // `open_url` par le pont IPC, que la page du serveur n'a pas le droit d'appeler (hors `pick_folder`) : le clic
         // etait avale sans rien ouvrir. Sans lui, le clic arrive au moteur, qui demande une nouvelle fenetre :
-        // `on_new_window` (create_window) l'envoie au navigateur par `open_external`.
+        // `on_new_window` (`window_tauri::create_window`) l'envoie au navigateur par `open_external`.
         .plugin(
             tauri_plugin_opener::Builder::new()
                 .open_js_links_on_click(false)
@@ -135,7 +144,7 @@ fn main() {
         .expect("construction de l'application");
 
     app.run(|app, event| match event {
-        // La croix, Alt+F4 et la barre des taches : la fenetre reste, la fermeture suit son cours.
+        // La croix, Alt+F4 et la barre des taches : la fermeture native est retenue, la coquille decide.
         RunEvent::WindowEvent {
             label,
             event: WindowEvent::CloseRequested { api, .. },
@@ -143,14 +152,18 @@ fn main() {
         } if label == MAIN_WINDOW && !exiting(app) => {
             api.prevent_close();
             match shell_tauri::close_action(app) {
-                CloseAction::HideToTray => shell_tauri::hide_main(app),
+                CloseAction::Unload => window_tauri::unload_main(app, "close_to_tray"),
+                CloseAction::HideUntilIdle => window_tauri::hide_main(app, "clip_render"),
                 CloseAction::Quit => begin_close(app),
             }
         }
-        // Une sortie demandee sans fenetre (fin de session) : meme chemin ; `exit(0)` du superviseur passe.
+        // tauri demande la sortie quand la derniere fenetre disparait. Page dechargee a dessein : l'application vit
+        // sans fenetre. Sinon l'arret propre ; `exit(0)` du superviseur passe.
         RunEvent::ExitRequested { api, code, .. } if code.is_none() && !exiting(app) => {
             api.prevent_exit();
-            begin_close(app);
+            if shell_tauri::exit_decision(app) == ExitDecision::Close {
+                begin_close(app);
+            }
         }
         _ => {}
     });
@@ -177,16 +190,9 @@ fn begin_close(app: &AppHandle) {
     }
 }
 
+/// Ramene la fenetre au premier plan ; dechargee, elle est recreee sur la derniere page (`window_tauri::open_main`).
 fn focus_main(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-        // Mettre au premier plan est un effort : une fenetre deja la ne signale rien.
-        let _ = window.unminimize();
-        shell_tauri::restore_maximized_if_pending(app, &window);
-        let _ = window.show();
-        let _ = window.set_focus();
-        // Apres un demarrage reduit, montrer la fenetre peut retirer l'icone de la zone de notification.
-        shell_tauri::window_shown(app);
-    }
+    window_tauri::open_main(app, None, |_| {});
 }
 
 /// Ce qui est pret avant de creer la fenetre.
@@ -233,9 +239,14 @@ fn setup(app: &AppHandle, initial: InitialWindow) {
         shell: Mutex::new(ShellState::with_system_locale(
             sys_locale::get_locale().unwrap_or_default(),
         )),
+        port: port.clone(),
+        initial,
+        last_url: Mutex::new(None),
+        window_lock: Mutex::new(()),
     });
 
-    if let Err(e) = create_window(app, port.clone(), log.clone(), initial) {
+    let visible = initial == InitialWindow::Visible;
+    if let Err(e) = window_tauri::create_window(app, embedded_url(Screen::Starting), visible) {
         report(log.as_deref(), &format!("event=window_failed err={e}"));
         app.exit(1);
         return;
@@ -309,53 +320,6 @@ fn start_server(
     let shell = app.state::<Shell>();
     *shell.closer.lock().unwrap_or_else(|p| p.into_inner()) = Some(handle.closer());
     Ok(())
-}
-
-fn create_window(
-    app: &AppHandle,
-    port: Arc<AtomicU16>,
-    log: Option<Arc<LogSink>>,
-    initial: InitialWindow,
-) -> tauri::Result<WebviewWindow> {
-    let nav_app = app.clone();
-    let nav_log = log.clone();
-    let nav_port = port.clone();
-    let new_window_app = app.clone();
-    let new_window_log = log.clone();
-    let download_log = log;
-    WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::External(embedded_url(Screen::Starting)))
-        .title("LevelUp")
-        .inner_size(1440.0, 900.0)
-        .min_inner_size(1024.0, 640.0)
-        .center()
-        .background_color(WINDOW_BACKGROUND)
-        .visible(initial == InitialWindow::Visible)
-        .on_navigation(move |url| match navigation::decide(url, current_port(&nav_port)) {
-            Navigation::Allow => true,
-            Navigation::OpenExternally => {
-                open_external(&nav_app, url, nav_log.as_deref());
-                false
-            }
-            Navigation::Deny => false,
-        })
-        // `target="_blank"` et `window.open` : l'application n'a qu'une fenetre. Sans ce filtre le
-        // moteur en ouvrirait une seconde, hors de la politique de navigation.
-        .on_new_window(move |url, _features| {
-            let decision = navigation::decide_new_window(&url, current_port(&port));
-            let verdict = match decision {
-                NewWindowDecision::OpenExternally => "open",
-                NewWindowDecision::Deny => "deny",
-            };
-            let origin = navigation::origin_for_log(&url);
-            let log = new_window_log.as_deref();
-            report(log, &format!("event=new_window url={origin} decision={verdict}"));
-            if decision == NewWindowDecision::OpenExternally {
-                open_external(&new_window_app, &url, log);
-            }
-            NewWindowResponse::Deny
-        })
-        .on_download(move |_webview, event| on_download(event, download_log.as_deref()))
-        .build()
 }
 
 /// Envoie un lien dans le navigateur par defaut. Le journal ne porte que l'origine : l'URL entiere

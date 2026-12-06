@@ -8,40 +8,44 @@ use std::sync::atomic::Ordering;
 use levelup_desktop::autostart::{self, AutostartOutcome};
 use levelup_desktop::launch::{self, InitialWindow};
 use levelup_desktop::logfile::LogSink;
+use levelup_desktop::screen::Screen;
 use levelup_desktop::server_state::ServerState;
-use levelup_desktop::shell_settings::{CloseAction, ShellAction, ShellSettings, ShellState, TrayChange, TrayCommand};
+use levelup_desktop::shell_settings::{
+    CloseAction, ExitDecision, ShellAction, ShellSettings, ShellState, TrayChange, TrayCommand, WindowChange,
+};
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_window_state::{StateFlags, WindowExt};
 
 use crate::autostart_tauri::PluginAutostart;
-use crate::{MAIN_WINDOW, Shell, begin_close, focus_main, report, tray_tauri};
+use crate::{MAIN_WINDOW, Shell, begin_close, focus_main, report, tray_tauri, window_tauri};
 
-/// Ce que fait la croix : cacher dans la zone de notification ou quitter (`ShellState::on_close_requested`).
+/// Ce que fait la croix : decharger la page, cacher le temps d'un rendu, ou quitter (`ShellState::on_close_requested`).
 pub fn close_action(app: &AppHandle) -> CloseAction {
     app.try_state::<Shell>().map_or(CloseAction::Quit, |s| {
         s.shell.lock().unwrap_or_else(|p| p.into_inner()).on_close_requested()
     })
 }
 
-/// Cache la fenetre principale (zone de notification) ; le serveur continue.
-pub fn hide_main(app: &AppHandle) {
-    let log = shell_log(app);
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-        match window.hide() {
-            Ok(()) => report(log.as_deref(), "event=window_hidden reason=close_to_tray"),
-            Err(e) => report(log.as_deref(), &format!("event=window_hide_failed err={e}")),
-        }
-    }
+/// Ce que devient une sortie demandee sans code (`ShellState::on_exit_requested`).
+pub fn exit_decision(app: &AppHandle) -> ExitDecision {
+    app.try_state::<Shell>().map_or(ExitDecision::Close, |s| {
+        s.shell.lock().unwrap_or_else(|p| p.into_inner()).on_exit_requested()
+    })
 }
 
-/// Montre la fenetre principale si elle est cachee (zone de notification) ; une fenetre deja visible n'est pas
-/// touchee (pas de vol de focus). Une visibilite illisible vaut « cachee » : mieux vaut montrer que rester muet.
+/// Montre la fenetre principale si elle est cachee ou dechargee (zone de notification) ; une fenetre deja visible
+/// n'est pas touchee (pas de vol de focus). Une visibilite illisible vaut « cachee » : mieux vaut montrer que rester
+/// muet. Appelee par le superviseur quand le serveur meurt, AVANT l'ecran d'arret : une fenetre dechargee est recreee
+/// ici, sur le fil du superviseur, pour que cet ecran s'y affiche.
 pub fn reveal_if_hidden(app: &AppHandle) {
-    let hidden = app
-        .get_webview_window(MAIN_WINDOW)
-        .is_some_and(|w| !matches!(w.is_visible(), Ok(true)));
-    if hidden {
-        focus_main(app);
+    match app.get_webview_window(MAIN_WINDOW) {
+        Some(window) if matches!(window.is_visible(), Ok(true)) => {}
+        Some(window) => window_tauri::bring_to_front(app, &window),
+        None => {
+            if let Some(window) = window_tauri::ensure_main(app, Some(Screen::Stopped)) {
+                window_tauri::bring_to_front(app, &window);
+            }
+        }
     }
 }
 
@@ -71,11 +75,8 @@ pub fn on_tray_command(app: &AppHandle, command: TrayCommand) {
             }
         }
         // La fermeture propre (stdin ferme, attente de `stopped`) : la fenetre revient pour montrer
-        // « LevelUp se ferme ».
-        ShellAction::Quit => {
-            focus_main(app);
-            begin_close(app);
-        }
+        // « LevelUp se ferme » ; dechargee, elle est recreee sur cet ecran avant que la fermeture parte.
+        ShellAction::Quit => window_tauri::open_main(app, Some(Screen::Stopping), begin_close),
     }
 }
 
@@ -94,14 +95,19 @@ pub fn apply_shell_settings(app: &AppHandle, settings: &ShellSettings) {
     apply_autostart(app, settings.start_with_windows);
 }
 
-/// Garde l'etat que le serveur annonce (`ShellState::apply_server_state`).
+/// Garde l'etat que le serveur annonce (`ShellState::apply_server_state`) ; decharge la page que la croix avait
+/// cachee le temps d'un rendu, quand le serveur la dit libre.
 pub fn apply_server_state(app: &AppHandle, state: &ServerState) {
-    if let Some(shell) = app.try_state::<Shell>() {
-        shell
-            .shell
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .apply_server_state(state.clone());
+    let Some(shell) = app.try_state::<Shell>() else {
+        return;
+    };
+    let change = shell
+        .shell
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .apply_server_state(state.clone());
+    if change == WindowChange::Unload {
+        window_tauri::unload_main(app, "render_done");
     }
 }
 
@@ -187,7 +193,7 @@ fn execute_tray_change(app: &AppHandle, change: TrayChange) {
             tray_tauri::remove(app);
             state(&ShellState::tray_removed);
             report(log.as_deref(), "event=tray_removed");
-            // Sans icone, une fenetre cachee ne se rouvrirait plus : elle revient.
+            // Sans icone, une fenetre cachee ou dechargee ne se rouvrirait plus : elle revient (recreee au besoin).
             focus_main(app);
         }
         TrayChange::Keep => {}

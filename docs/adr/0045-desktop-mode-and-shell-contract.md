@@ -1111,8 +1111,31 @@ last cycle; a token file of the machine marked `reauth_required`; a clip being r
 the player's language (`internal/analysis/shellstate`, catalogue `shell_state.*`): `status` is one line (sign-in needed,
 then syncing, then the age of the last sync), `work` one line per running job and empty when none, `alert` says that
 an action of the player is expected (today: Xbox sign-in), `page_busy` that the page carries work that must finish
-before it is unloaded (a clip render). The shell keeps the last state (`ShellState::apply_server_state`) and decides
-nothing from its content; a malformed line is logged and ignored like any other.
+before it is unloaded (a clip render). The shell keeps the last state (`ShellState::apply_server_state`) and computes
+nothing from it: it only follows `page_busy` when the window closes (next amendment); a malformed line is logged and
+ignored like any other.
+
+## Amendment of 2026-12-06 - closing the window unloads the page
+
+Amends the L21.c close behaviour. With `close_to_tray` on and the notification icon present, the cross (and Alt+F4,
+the taskbar) no longer hides the window: it **destroys** it, so the page is unloaded (WebView2 memory, 3D scene, replay
+playback) while the server, the sync and the requested work go on. No question is asked. With `close_to_tray` off, or
+no icon, the cross still quits through the clean shutdown, unchanged.
+
+- **Clip render.** A clip is rendered by the page. While the last `server_state` says `page_busy`, the cross hides the
+  window instead; the shell destroys it at the first state that says the page is free. Showing the window again in the
+  meantime cancels the pending unload. Only the clip being rendered holds the page; queued clips wait for the next page.
+- **Reopening.** "Open", a click on the icon, a notification click (second instance) or removing the icon recreate the
+  window, from a separate thread (building a WebView2 window inside a main-thread event handler blocks). The window
+  comes back on the last page it showed, kept when it was destroyed, if that page belongs to this server's port and is
+  not the entry route; otherwise on the server home page (`navigation::reopen_url`). The session cookie lives in the
+  WebView2 profile, not in the window: the single-use entry secret is never replayed.
+- **No window.** When the last window disappears, tauri asks to exit without a code. That request now keeps the
+  application running when the page was unloaded on purpose (`ShellState::on_exit_requested`); it is only emitted by
+  the destruction of the last window (session end goes through `RunEvent::Exit`), so it cannot hide a real shutdown.
+- **Server death or "Quit" without a window.** The supervisor recreates the window on an embedded screen before showing
+  the stopped screen; "Quit" from the icon recreates it on the "closing" screen, then starts the clean shutdown.
+- The maximized state of a recreated window is restored when it is shown, as after a hidden start.
 
 ## Alternatives rejected
 

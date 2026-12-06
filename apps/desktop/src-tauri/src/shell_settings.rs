@@ -3,11 +3,11 @@
 //!
 //! Le serveur reste la source des reglages (`close_to_tray`, `native_notifications`, `start_with_windows`) ;
 //! la coquille ne les lit pas dans un fichier, elle les recoit : une fois le serveur pret, puis a chaque
-//! changement. [`ShellState`] decide : l'icone existe-t-elle, la croix cache-t-elle ou quitte-t-elle, que fait
-//! chaque entree du menu. Le binaire (`main.rs`) execute ces decisions sur la vraie fenetre.
+//! changement. [`ShellState`] decide : l'icone existe-t-elle, la croix decharge-t-elle la page ou quitte-t-elle,
+//! que fait chaque entree du menu. Le binaire (`main.rs`) execute ces decisions sur la vraie fenetre.
 //!
-//! Invariant : la fenetre n'est jamais cachee sans que l'icone, seul moyen de la rouvrir, existe. Si la creation
-//! de l'icone echoue, la croix quitte.
+//! Invariant : la fenetre n'est jamais cachee ni detruite sans que l'icone, seul moyen de la rouvrir, existe. Si la
+//! creation de l'icone echoue, la croix quitte.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -53,10 +53,30 @@ pub struct ShellSettings {
 /// Ce que fait la croix de la fenetre.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CloseAction {
-    /// Cacher la fenetre ; le serveur continue.
-    HideToTray,
+    /// Decharger la page (la fenetre est detruite) ; le serveur continue, l'icone la recree.
+    Unload,
+    /// Un clip se rend dans la page : cacher la fenetre, puis decharger la page quand le serveur la dit libre.
+    HideUntilIdle,
     /// Quitter : la sequence d'arret propre (fermeture de stdin, attente de `stopped`).
     Quit,
+}
+
+/// Ce que l'application doit faire de la fenetre apres un etat du serveur.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowChange {
+    /// Le rendu qui retenait la page cachee est fini : la decharger.
+    Unload,
+    /// Rien a faire.
+    Keep,
+}
+
+/// Ce que devient une sortie que tauri demande sans code (la derniere fenetre a disparu, fin de session).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExitDecision {
+    /// La page a ete dechargee a dessein : l'application vit sans fenetre, le serveur continue.
+    KeepRunning,
+    /// La sequence d'arret propre.
+    Close,
 }
 
 /// Ce que l'application doit faire de l'icone apres un changement de reglages.
@@ -135,6 +155,10 @@ pub struct ShellState {
     hidden_at_start: bool,
     /// Le dernier etat annonce par le serveur (evenement `server_state`).
     server_state: ServerState,
+    /// La page a ete dechargee a dessein (fenetre detruite par la croix) : l'application vit sans fenetre.
+    page_unloaded: bool,
+    /// La croix a cache la fenetre pendant un rendu : la page se decharge quand le serveur la dit libre.
+    unload_pending: bool,
 }
 
 impl ShellState {
@@ -177,9 +201,47 @@ impl ShellState {
         &self.server_state
     }
 
-    /// Garde l'etat que le serveur annonce : il remplace le precedent, la coquille n'en recalcule rien.
-    pub fn apply_server_state(&mut self, state: ServerState) {
+    /// Garde l'etat que le serveur annonce : il remplace le precedent, la coquille n'en recalcule rien. Si la croix a
+    /// cache la fenetre le temps d'un rendu et que le serveur dit la page libre, la page se decharge (une fois).
+    pub fn apply_server_state(&mut self, state: ServerState) -> WindowChange {
+        let idle = !state.page_busy;
         self.server_state = state;
+        if self.unload_pending && idle {
+            self.unload_pending = false;
+            return WindowChange::Unload;
+        }
+        WindowChange::Keep
+    }
+
+    /// Vrai quand la page a ete dechargee a dessein et que la fenetre n'a pas ete recreee.
+    pub fn page_unloaded(&self) -> bool {
+        self.page_unloaded
+    }
+
+    /// La fenetre va etre detruite (croix, ou fin du rendu qui la retenait) : a appeler AVANT la destruction, pour
+    /// que la sortie que demande tauri quand la derniere fenetre disparait trouve l'application voulue sans fenetre.
+    pub fn window_unloaded(&mut self) {
+        self.page_unloaded = true;
+        self.unload_pending = false;
+    }
+
+    /// La destruction a echoue : la fenetre existe encore.
+    pub fn unload_failed(&mut self) {
+        self.page_unloaded = false;
+    }
+
+    /// La fenetre a ete recreee (« Ouvrir », clic sur l'icone ou sur une notification, serveur mort, « Quitter »).
+    pub fn window_recreated(&mut self) {
+        self.page_unloaded = false;
+    }
+
+    /// Une sortie demandee sans code : sans fenetre voulue, l'application continue ; sinon l'arret propre.
+    pub fn on_exit_requested(&self) -> ExitDecision {
+        if self.page_unloaded {
+            ExitDecision::KeepRunning
+        } else {
+            ExitDecision::Close
+        }
     }
 
     /// L'icone est voulue : tant que le reglage `close_to_tray` est actif, ou tant que la fenetre cachee
@@ -206,8 +268,9 @@ impl ShellState {
     }
 
     /// La fenetre vient d'etre montree : si elle etait cachee depuis le lancement, l'icone ne se justifie
-    /// plus que par `close_to_tray`.
+    /// plus que par `close_to_tray`. Rouverte pendant le rendu qui la retenait cachee, la page reste chargee.
     pub fn on_window_shown(&mut self) -> TrayChange {
+        self.unload_pending = false;
         if !self.hidden_at_start {
             return TrayChange::Keep;
         }
@@ -241,13 +304,18 @@ impl ShellState {
         self.tray_present = false;
     }
 
-    /// La croix, Alt+F4 ou la barre des taches : cacher dans la zone de notification seulement si le reglage
-    /// est actif ET que l'icone existe.
-    pub fn on_close_requested(&self) -> CloseAction {
-        if self.settings.close_to_tray && self.tray_present {
-            CloseAction::HideToTray
+    /// La croix, Alt+F4 ou la barre des taches. Vers la zone de notification seulement si le reglage est actif ET
+    /// que l'icone existe : la page se decharge, sauf pendant le rendu d'un clip (le serveur dit la page occupee) ou
+    /// la fenetre se cache et la page se decharge a la fin du rendu. Sinon l'arret propre.
+    pub fn on_close_requested(&mut self) -> CloseAction {
+        if !(self.settings.close_to_tray && self.tray_present) {
+            return CloseAction::Quit;
+        }
+        if self.server_state.page_busy {
+            self.unload_pending = true;
+            CloseAction::HideUntilIdle
         } else {
-            CloseAction::Quit
+            CloseAction::Unload
         }
     }
 

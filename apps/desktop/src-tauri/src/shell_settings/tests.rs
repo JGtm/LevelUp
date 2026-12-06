@@ -12,7 +12,7 @@ fn settings(close_to_tray: bool, locale: &str) -> ShellSettings {
 
 #[test]
 fn par_defaut_la_croix_quitte_et_aucune_icone_n_existe() {
-    let state = ShellState::new();
+    let mut state = ShellState::new();
     assert!(!state.tray_present());
     assert_eq!(state.on_close_requested(), CloseAction::Quit);
 }
@@ -25,15 +25,15 @@ fn reglage_coupe_la_croix_quitte_et_aucune_icone_n_est_creee() {
 }
 
 #[test]
-fn reglage_actif_l_icone_est_creee_puis_la_croix_cache_sans_arreter() {
+fn reglage_actif_l_icone_est_creee_puis_la_croix_decharge_la_page_sans_arreter() {
     let mut state = ShellState::new();
     assert_eq!(state.apply_settings(settings(true, "fr")), TrayChange::Create);
-    // Avant que l'icone existe vraiment, la croix quitte : jamais de fenetre cachee sans icone.
+    // Avant que l'icone existe vraiment, la croix quitte : jamais de fenetre fermee sans icone.
     assert_eq!(state.on_close_requested(), CloseAction::Quit);
     state.tray_created(state.tray_locale());
-    assert_eq!(state.on_close_requested(), CloseAction::HideToTray);
-    // La croix cache : l'etat ne change pas, le serveur continue (aucune action d'arret).
-    assert_eq!(state.on_close_requested(), CloseAction::HideToTray);
+    assert_eq!(state.on_close_requested(), CloseAction::Unload);
+    // La croix decharge la page : l'icone reste, le serveur continue (aucune action d'arret).
+    assert_eq!(state.on_close_requested(), CloseAction::Unload);
     assert!(state.tray_present());
 }
 
@@ -158,7 +158,7 @@ fn la_fenetre_montree_garde_l_icone_quand_close_to_tray_est_actif() {
     state.apply_settings(settings(true, ""));
     assert_eq!(state.on_window_shown(), TrayChange::Keep);
     assert!(state.tray_present());
-    assert_eq!(state.on_close_requested(), CloseAction::HideToTray);
+    assert_eq!(state.on_close_requested(), CloseAction::Unload);
 }
 
 #[test]
@@ -202,4 +202,82 @@ fn les_libelles_du_menu_existent_dans_chaque_langue_et_le_repli_est_la_langue_pa
     if codes.len() > 1 {
         assert_ne!(tray_labels(codes[0]).open, tray_labels(codes[1]).open);
     }
+}
+
+fn busy(page_busy: bool) -> ServerState {
+    ServerState {
+        page_busy,
+        ..ServerState::default()
+    }
+}
+
+/// Une icone creee avec le reglage actif.
+fn tray_on() -> ShellState {
+    let mut state = ShellState::new();
+    state.apply_settings(settings(true, "fr"));
+    state.tray_created(state.tray_locale());
+    state
+}
+
+#[test]
+fn la_croix_decharge_la_page_quand_aucun_clip_ne_se_rend() {
+    let mut state = tray_on();
+    state.apply_server_state(busy(false));
+    assert_eq!(state.on_close_requested(), CloseAction::Unload);
+    state.window_unloaded();
+    assert!(state.page_unloaded());
+    // Sans fenetre, la sortie que demande tauri n'arrete rien : le serveur continue.
+    assert_eq!(state.on_exit_requested(), ExitDecision::KeepRunning);
+    state.window_recreated();
+    assert!(!state.page_unloaded());
+    assert_eq!(state.on_exit_requested(), ExitDecision::Close);
+}
+
+#[test]
+fn avant_tout_etat_du_serveur_la_croix_decharge_la_page() {
+    let mut state = tray_on();
+    assert_eq!(state.on_close_requested(), CloseAction::Unload);
+}
+
+#[test]
+fn pendant_un_rendu_la_croix_cache_puis_la_page_se_decharge_a_la_fin() {
+    let mut state = tray_on();
+    assert_eq!(state.apply_server_state(busy(true)), WindowChange::Keep);
+    assert_eq!(state.on_close_requested(), CloseAction::HideUntilIdle);
+    // Le rendu continue : rien ne change tant que le serveur dit la page occupee.
+    assert_eq!(state.apply_server_state(busy(true)), WindowChange::Keep);
+    assert_eq!(state.apply_server_state(busy(false)), WindowChange::Unload);
+    // Une seule fois : l'etat suivant ne redemande rien.
+    assert_eq!(state.apply_server_state(busy(false)), WindowChange::Keep);
+}
+
+#[test]
+fn rouvrir_la_fenetre_pendant_le_rendu_annule_le_dechargement() {
+    let mut state = tray_on();
+    state.apply_server_state(busy(true));
+    assert_eq!(state.on_close_requested(), CloseAction::HideUntilIdle);
+    state.on_window_shown();
+    assert_eq!(state.apply_server_state(busy(false)), WindowChange::Keep);
+}
+
+#[test]
+fn hors_zone_de_notification_l_etat_du_serveur_ne_decharge_rien() {
+    let mut state = ShellState::new();
+    assert_eq!(state.apply_server_state(busy(true)), WindowChange::Keep);
+    assert_eq!(state.apply_server_state(busy(false)), WindowChange::Keep);
+    assert_eq!(
+        state.on_close_requested(),
+        CloseAction::Quit,
+        "reglage coupe : la croix quitte, comme avant"
+    );
+}
+
+#[test]
+fn une_destruction_refusee_laisse_l_application_se_fermer_normalement() {
+    let mut state = tray_on();
+    assert_eq!(state.on_close_requested(), CloseAction::Unload);
+    state.window_unloaded();
+    state.unload_failed();
+    assert!(!state.page_unloaded());
+    assert_eq!(state.on_exit_requested(), ExitDecision::Close);
 }
