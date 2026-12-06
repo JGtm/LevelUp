@@ -16,13 +16,19 @@ import (
 //
 // Les frags que le badge retire (assassinats, coups d'épaule, écrasements) ne sont pas datés par le
 // film : avant la dernière tranche, ils comptent comme des frags. La dernière tranche lit le tableau.
+//
+// LE CUMUL D'UN COMPTEUR QUI NE FAIT QUE CROÎTRE NE DÉPASSE PAS SA VALEUR AU TABLEAU FINAL : frags,
+// morts, assistances, tirs à la tête, plus longue série et éliminations parfaites sont bornés par
+// elle. Sans cette borne, un compteur que le film porte et que le tableau n'a pas (une élimination
+// parfaite absente des médailles en base) changerait le titulaire à la dernière tranche pour cette
+// seule raison. Le score personnel n'est pas borné : au tableau, il peut reculer (pénalités).
 func rowAt(p Player, frame int, refs lateRefs) domain.ScoreboardRaw {
-	k := leadshare.ScoreAt(p.Kills, frame)
-	d := leadshare.ScoreAt(p.Deaths, frame)
-	a := leadshare.ScoreAt(p.Assists, frame)
+	k := min(leadshare.ScoreAt(p.Kills, frame), p.Final.Kills)
+	d := min(leadshare.ScoreAt(p.Deaths, frame), p.Final.Deaths)
+	a := min(leadshare.ScoreAt(p.Assists, frame), p.Final.Assists)
 	row := domain.ScoreboardRaw{
 		XUID: p.Final.XUID, Kills: k, Deaths: d, Assists: a,
-		PerfectKills: countUpTo(p.PerfectKills, frame),
+		PerfectKills: min(countUpTo(p.PerfectKills, frame), p.Final.PerfectKills),
 	}
 	if p.Final.KDA != nil {
 		row.KDA = floatPtr(float64(k) + float64(a)/3 - float64(d))
@@ -31,10 +37,10 @@ func rowAt(p Player, frame int, refs lateRefs) domain.ScoreboardRaw {
 		row.PersonalScore = floatPtr(float64(leadshare.ScoreAt(p.Score, frame)))
 	}
 	if p.Final.HeadshotKills != nil && p.HeadshotsKnown {
-		row.HeadshotKills = intPtr(leadshare.ScoreAt(p.Headshots, frame))
+		row.HeadshotKills = intPtr(min(leadshare.ScoreAt(p.Headshots, frame), *p.Final.HeadshotKills))
 	}
 	if p.Final.MaxKillingSpree != nil && p.SpreeKnown {
-		row.MaxKillingSpree = intPtr(maxSpreeAt(p.MaxSpree, frame))
+		row.MaxKillingSpree = intPtr(min(maxSpreeAt(p.MaxSpree, frame), *p.Final.MaxKillingSpree))
 	}
 	row.DamageDealt, row.DamageTaken, row.Accuracy = lateColumnsAt(p, frame, refs)
 	return row
