@@ -203,12 +203,17 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
 - [x] **2.2 (S)** `Hit.Weapon` suit D-6 ; compteurs de couverture par source d'arme.
 - [x] **2.3 (S ; D-12)** Les messages de dégât sur une cible qui n'est ni un joueur ni un bot sont publiés, avec le type de
   la cible (véhicule ; objet, avec sa nature quand le film la donne : mur de protection, arme au sol, décor).
-- [ ] **2.4 (S ; D-12)** Mesure faite (`24_projectiles_crees.md`) : l'API compte un tir par projectile créé (Marteau :
+- [x] **2.4 (S ; D-12)** Mesure faite (`24_projectiles_crees.md`) : l'API compte un tir par projectile créé (Marteau :
   secondaires ; Crémateur : primaires et secondaires ; Déchiqueteur : 3 par tir). Code : publier toutes les créations de
   projectile (instant, type, créateur, vie) dans les faits (montée de révision de la couche) et dans le rejeu ; secondaire
   sans créateur rattaché au primaire précédent de la même unité (cadence de 0,25 s du Crémateur). La variante du Crémateur se
   lit au type du primaire. Décision du pilote (2026-12-06), dans D-12 : la mesure remplace la lecture prévue des seuls
   secondaires du Crémateur.
+  Résultat (2026-12-06, fusionné dans `feat/precision-fiesta`, b6b4e72, rejoué par le pilote) : couche
+  `projectileCreations[]` (instant, type, créateur, fin, `via` lu ou cadence) et couverture `coverage.projectiles.creations` ;
+  créations identiques à l'instrument sur 6 films Fiesta ; `grammar.Rev` -> `grammar-2026-12-06`, `SchemaDesFaits` 32 -> 33
+  (commit 088f64c, à refaire au rebasage sur le tag v1.8.0) ; `go test ./...` : échecs de la base moins un (grammaire verte),
+  aucun nouveau. `SchemaVersion` du document montée une seule fois à l'étape 6.
 - [ ] **2.5 (S ; D-12, ajout du pilote)** Nature de l'objet touché : 2.3 publie `offUnitDamage[]` sans elle, aucune couche
   ne portant le type d'un objet du monde. Après 2.4 (même montée des faits) : lire le type de l'objet à sa création dans le
   film s'il y est, le publier, et mesurer s'il explique l'hétérogénéité des touches sur objet (0,73, `08_touches_fiesta.md`) ;
@@ -235,7 +240,8 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
 - [ ] **3.4 (S)** Rayon de Sentinelle : baisses du chargeur lues dans le canal des munitions ; repli sur les sauts du
   numéro et les rafales quand le canal est refusé, marqué approximatif.
 - [ ] **3.5 (S ; D-9)** Marteau : un tir par projectile secondaire créé (4 types, couche de 2.4), non approximatif ; la règle
-  de la batterie (× 21) ne sert que de repli si la couche manque, marquée approximative. Crémateur de Fiesta : un tir par
+  de la batterie (× 21) ne sert que de repli si la couche manque, marquée approximative. Un secondaire du Marteau sans
+  créateur (2 %) est rattaché à la tête précédente de la même unité, comme la cadence du Crémateur. Crémateur de Fiesta : un tir par
   projectile créé ; Déchiqueteur : un tir par projectile créé (à la place des tirs écrits).
 - [ ] **3.6 (S)** Épée à énergie : aucun tir.
 - [ ] **3.7 (S)** Pistolet à plasma : un tir par projectile créé quand le tir en crée, sinon un (mesure faite,
