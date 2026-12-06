@@ -10,7 +10,7 @@ package main
 // modifiée.
 //
 // Seules les cartes Forge (`himap.CartesForge`) ont des points : la variante d'une carte native
-// (`<carte>_<dossier>.mvar` du dépôt de variantes) n'est pas lisible par `mapvar.Parse` (20 variantes sur
+// (`<carte>_<dossier>.mvar` du dépôt de variantes) est un fichier vide de 0 octet, que `mapvar.Parse` refuse (20 variantes sur
 // 114 du dépôt, toutes natives), et une carte native est laissée sans point.
 
 import (
