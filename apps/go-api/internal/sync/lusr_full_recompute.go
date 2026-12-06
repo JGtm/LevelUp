@@ -79,10 +79,11 @@ func RecomputeLUSRCanonicalWithAccess(ctx context.Context, playerDB *sql.DB, sha
 // yieldBetweenBursts rend le verrou de la base du joueur entre deux rafales d'écriture du rejeu des
 // notes, puis le reprend avant la rafale suivante, en se rangeant derrière les écrivains qui
 // attendaient (file d'arrivée de dblease) : la persistance des matchs du cycle et les écrivains
-// courts passent pendant un long rejeu. Le tour de travail long reste tenu, aucun autre rejeu du
-// joueur ne s'intercale. Chaque match s'écrit dans sa rafale, sous le verrou repris. Une reprise
-// refusée arrête le rejeu (skill.WithBetweenBursts) : la suite n'est pas écrite, le verrou reste
-// rendu et l'appelant ne range ni révision ni marque. Tenue nil : aucune cession.
+// courts passent pendant un long rejeu. Le tour de travail long reste tenu : aucun travail long
+// qui prend le tour ne s'intercale (limite : playerhold.Hold). Chaque match s'écrit dans sa rafale,
+// sous le verrou repris. Une reprise refusée arrête le rejeu (skill.WithBetweenBursts) : la suite
+// n'est pas écrite, le verrou reste rendu et l'appelant ne range ni révision ni marque. Tenue nil :
+// aucune cession.
 func yieldBetweenBursts(h *playerhold.Hold) skill.ShadowOption {
 	return skill.WithBetweenBursts(func(ctx context.Context) error {
 		h.Yield(ctx, "lusr_between_bursts")

@@ -200,8 +200,9 @@ it, although the film steps never write the player database.
   `internal/sync/playerhold`): a **long-work turn** per database path, held from start to end,
   then the player lease. The turn is
   taken before the lease and released after it; short writers never take the turn. Two long jobs
-  of the same player (post-sync, exclusion or revision recompute) therefore never interleave, even
-  while one of them has yielded the lease.
+  of the same player that take the turn (post-sync, exclusion or revision recompute) therefore never
+  interleave, even while one of them has yielded the lease. Jobs that do not take the turn are not
+  covered: see the limit at the end of the S.1b amendment.
 - The post-sync **yields** the lease during the steps that do not write the player database (kill
   source 1.57, replay artifacts 1.58, media scan) and **resumes** it before the next writing step
   (scoring replay 1.585, then achievements). The database handle stays open meanwhile (process
@@ -243,9 +244,18 @@ player lease and on the shared writer, which uses the same lease).
   step 1.585 and the incremental LUSR step of the post-sync. Each match is written in its burst,
   under the lease. A refused resume stops the replay: the rest is not written, nothing is stored
   (no revision, no mark), and the post-sync resumes the lease before its next writing step or
-  stops. The long-work turn stays held, so no other replay of the same player interleaves.
+  stops. The long-work turn stays held, so no other replay that takes the turn interleaves.
 - Callers that hold the shared writer for the whole replay (CLI and admin `RecomputeLUSRCanonical`,
   OpenSpartan post-import) take the long-work turn and do not yield: no writer could pass anyway.
+
+**Limit.** The turn only orders the jobs that take it, inside one process. The Halo 5 live sync
+post-score hook (`games/halo_5/livesync/wire.go`) runs an incremental LUSR replay and writes the
+player database under the shared writer only: it takes neither the long-work turn nor the player
+lease. Between two bursts of a full replay of the same Halo 5 player, whether or not that replay has
+yielded the lease, this hook can take the shared writer, write ratings and advance the same
+watermark. Command-line tools that open the databases in
+another process are outside the turn as well; the single-writer rule (one process per database) is
+what keeps them apart.
 
 ## References
 

@@ -405,7 +405,7 @@ type postSyncLate struct {
 // la base partagée ; le balayage des médias n'écrit que la base sociale. Le verrou est RENDU pendant
 // ces étapes, pour que la persistance des matchs du cycle et les écrivains courts (accueil,
 // `sync_meta`) passent, et REPRIS avant 1.585 puis avant les succès. Le tour de travail long reste
-// tenu : aucun autre rejeu des notes du joueur ne s'intercale. Une reprise refusée arrête le
+// tenu : aucun travail long qui prend le tour ne s'intercale. Une reprise refusée arrête le
 // pipeline : les étapes restantes ne tournent pas (elles écrivent la base du joueur), le refus est
 // inscrit dans r.FatalErrors, et ni la marque des notes à rejouer ni la révision ne bougent.
 func (e *SyncEngine) runPostSyncLateSteps(ctx context.Context, l postSyncLate) {

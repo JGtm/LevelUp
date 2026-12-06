@@ -85,11 +85,11 @@ func (s *postImportSession) ProjectCSR(ctx context.Context, xuid string) (int, e
 // medal_exploit) se lisent dans la metadata du titre des bases.
 //
 // Tenue de la base du joueur (tour de travail long + verrou) prise AVANT l'écrivain partagé et gardée
-// tout le rejeu : aucun autre rejeu des notes du joueur (post-sync, exclusion) ne s'intercale.
+// tout le rejeu : aucun autre travail long qui prend le tour (post-sync, exclusion) ne s'intercale.
 // L'écrivain partagé est tenu tout le rejeu, céder le verrou du joueur entre les rafales ne laisserait
 // passer personne.
 func (s *postImportSession) RecomputeLUSR(ctx context.Context, xuid string) (int, error) {
-	hold, err := playerhold.Acquire(ctx, s.paths.Player)
+	hold, err := playerhold.Acquire(ctx, s.paths.Player, "openspartan_post_import_lusr")
 	if err != nil {
 		return 0, &port.OpenSpartanStageError{Stage: "lusr_acquire", Err: err}
 	}

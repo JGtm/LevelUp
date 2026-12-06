@@ -195,8 +195,9 @@ type postDrainHandles struct {
 //
 // Invariant : AUCUN post-sync ne tourne sans le verrou de la base du joueur. Une tenue refusée
 // (contexte fini) est un échec net : journalisée en erreur, comptée (playerhold.CounterRefused),
-// inscrite dans les avertissements du résultat, et la base joueur rendue est nil — le post-sync
-// est sauté, rien n'est écrit. Ordre des prises : joueur puis partagée, le même qu'en tête de
+// inscrite dans les erreurs du résultat comme une reprise refusée dans le pipeline (statut
+// partial_success ou failure), et la base joueur rendue est nil — le post-sync est sauté, rien
+// n'est écrit. Ordre des prises : joueur puis partagée, le même qu'en tête de
 // run() et que le recalcul des notes.
 func (e *SyncEngine) reopenForPostSync(ctx context.Context, result *domain.SyncResult) (postDrainHandles, func()) {
 	var closers []func()
@@ -211,7 +212,12 @@ func (e *SyncEngine) reopenForPostSync(ctx context.Context, result *domain.SyncR
 			"gamertag", e.gamertag, "err", phErr)
 		return postDrainHandles{}, closeAll
 	}
-	closers = append(closers, func() { _ = postPH.Close() })
+	closers = append(closers, func() {
+		if err := postPH.Close(); err != nil {
+			slog.WarnContext(ctx, "sync: post-drain fermeture de la base joueur échouée",
+				"gamertag", e.gamertag, "err", err)
+		}
+	})
 
 	// Avec provider : PAS d'acquisition writer upfront — le pipeline post-sync ouvre des segments
 	// Read RO et des bursts Write courts (labels sync_v1_postsync/<étape>). Cet accès sert aussi la
@@ -224,11 +230,11 @@ func (e *SyncEngine) reopenForPostSync(ctx context.Context, result *domain.SyncR
 			"sync_v1_postsync")
 	}
 
-	hold, holdErr := playerhold.Acquire(ctx, e.playerDBPath)
+	hold, holdErr := playerhold.Acquire(ctx, e.playerDBPath, "post_sync")
 	if holdErr != nil {
 		slog.ErrorContext(ctx, "sync: post-drain verrou de la base joueur refusé — post-sync sauté, rien n'est écrit",
 			"gamertag", e.gamertag, "err", holdErr)
-		result.AddWarning(fmt.Sprintf("post-sync sauté : %v", holdErr))
+		result.AddError(fmt.Sprintf("post-sync player write lease (post_drain): %v", holdErr))
 		return postDrainHandles{shared: burst}, closeAll
 	}
 	closers = append(closers, hold.Release)

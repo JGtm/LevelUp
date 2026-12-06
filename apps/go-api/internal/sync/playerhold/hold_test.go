@@ -27,16 +27,16 @@ func essaiDeVerrou(path string) bool {
 func TestHold_RendEtReprend(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "stats.duckdb")
 	ctx := context.Background()
-	hold, err := Acquire(ctx, path)
+	hold, err := Acquire(ctx, path, "essai")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !hold.Held() || essaiDeVerrou(path) {
+	if essaiDeVerrou(path) {
 		t.Fatal("tenue prise : le verrou doit être tenu")
 	}
 	hold.Yield(ctx, "film")
 	hold.Yield(ctx, "film") // second rendu sans effet
-	if hold.Held() || !essaiDeVerrou(path) {
+	if !essaiDeVerrou(path) {
 		t.Fatal("verrou rendu : un écrivain court doit passer")
 	}
 	if err := hold.Resume(ctx, "notes"); err != nil {
@@ -45,7 +45,7 @@ func TestHold_RendEtReprend(t *testing.T) {
 	if err := hold.Resume(ctx, "notes"); err != nil {
 		t.Fatalf("reprise d'un verrou déjà tenu : %v", err)
 	}
-	if !hold.Held() || essaiDeVerrou(path) {
+	if essaiDeVerrou(path) {
 		t.Fatal("verrou repris : il doit être tenu")
 	}
 	hold.Release()
@@ -56,7 +56,7 @@ func TestHold_RendEtReprend(t *testing.T) {
 	if err := hold.Resume(ctx, "après"); !errors.Is(err, ErrClosed) {
 		t.Fatalf("reprise après Release : err=%v, attendu ErrClosed", err)
 	}
-	again, err := Acquire(ctx, path)
+	again, err := Acquire(ctx, path, "essai")
 	if err != nil {
 		t.Fatalf("tour rendu par Release : %v", err)
 	}
@@ -67,7 +67,7 @@ func TestHold_RendEtReprend(t *testing.T) {
 // expire : la reprise échoue, est comptée, le verrou reste rendu ; Release rend encore le tour.
 func TestHold_RepriseRefusee(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "stats.duckdb")
-	hold, err := Acquire(context.Background(), path)
+	hold, err := Acquire(context.Background(), path, "essai")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,15 +82,15 @@ func TestHold_RepriseRefusee(t *testing.T) {
 	if err := hold.Resume(ctx, "notes"); !errors.Is(err, dblease.ErrDBLocked) {
 		t.Fatalf("reprise refusée : err=%v, attendu ErrDBLocked", err)
 	}
-	if hold.Held() {
-		t.Fatal("reprise refusée : le verrou ne doit pas être marqué tenu")
-	}
 	if got := observability.LoadCounter(CounterRefused) - avant; got != 1 {
 		t.Fatalf("compteur des refus : +%d, attendu +1", got)
 	}
 	autre.Release()
+	if !essaiDeVerrou(path) {
+		t.Fatal("reprise refusée : le verrou doit rester rendu")
+	}
 	hold.Release()
-	again, err := Acquire(context.Background(), path)
+	again, err := Acquire(context.Background(), path, "essai")
 	if err != nil {
 		t.Fatalf("tour rendu : %v", err)
 	}
@@ -101,8 +101,8 @@ func TestHold_RepriseRefusee(t *testing.T) {
 func TestHold_Nil(t *testing.T) {
 	var hold *Hold
 	hold.Yield(context.Background(), "film")
-	if err := hold.Resume(context.Background(), "notes"); err != nil || !hold.Held() {
-		t.Fatalf("tenue nil : err=%v held=%v", err, hold.Held())
+	if err := hold.Resume(context.Background(), "notes"); err != nil {
+		t.Fatalf("tenue nil : err=%v", err)
 	}
 	hold.Release()
 }

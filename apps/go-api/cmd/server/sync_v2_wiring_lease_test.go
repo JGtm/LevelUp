@@ -50,7 +50,7 @@ func TestPostSyncPlayerOpener_TenueRenduePuisReprise(t *testing.T) {
 	court.Release()
 	ctxLong, annulerLong := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer annulerLong()
-	if autre, err := playerhold.Acquire(ctxLong, path); err == nil {
+	if autre, err := playerhold.Acquire(ctxLong, path, "essai"); err == nil {
 		autre.Release()
 		t.Fatal("verrou rendu : un autre travail long ne doit pas obtenir le tour pendant le post-sync")
 	}
@@ -68,7 +68,7 @@ func TestPostSyncPlayerOpener_TenueRenduePuisReprise(t *testing.T) {
 		t.Fatalf("verrou après fermeture : %v", err)
 	}
 	w.Release()
-	apres, err := playerhold.Acquire(context.Background(), path)
+	apres, err := playerhold.Acquire(context.Background(), path, "essai")
 	if err != nil {
 		t.Fatalf("tour après fermeture : %v", err)
 	}
@@ -83,7 +83,7 @@ func TestPostSyncPlayerOpener_TenueRenduePuisReprise(t *testing.T) {
 		t.Fatalf("base tenue et contexte expiré : err=%v hold=%v, une erreur sans tenue est attendue", err, h)
 	}
 	tenu.Release()
-	libre, err := playerhold.Acquire(context.Background(), path)
+	libre, err := playerhold.Acquire(context.Background(), path, "essai")
 	if err != nil {
 		t.Fatalf("tour rendu après l'échec de l'ouverture : %v", err)
 	}

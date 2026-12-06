@@ -30,10 +30,13 @@ var workTurns verrous.Jetons
 // prises :
 //
 //   - le TOUR DE TRAVAIL LONG, tenu d'un seul tenant de Acquire à Release. Deux
-//     travaux longs du même joueur ne s'entrelacent jamais, même quand l'un a rendu le verrou :
-//     deux rejeux des notes croisés (sentinelle de remise à zéro puis rejeu complet) donneraient
-//     une chaîne fausse. Les écrivains courts (persistance des matchs, accueil, `sync_meta`) ne
-//     le prennent pas ;
+//     travaux longs du même joueur qui le prennent ne s'entrelacent jamais, même quand l'un a rendu
+//     le verrou : deux rejeux des notes croisés (sentinelle de remise à zéro puis rejeu complet)
+//     donneraient une chaîne fausse. Les écrivains courts (persistance des matchs, accueil,
+//     `sync_meta`) ne le prennent pas. Le tour n'ordonne que ceux qui le prennent, dans ce
+//     processus : le post-score de la synchronisation en direct de Halo 5 rejoue le LUSR
+//     incrémental sans le tour ni le verrou du joueur, et peut écrire entre deux rafales d'un
+//     rejeu complet du même joueur ;
 //   - le VERROU D'ÉCRITURE de la base (dblease.KindPlayer, ADR 0013), que le travail rend
 //     (Yield) pendant ses étapes qui n'écrivent pas cette base et reprend (Resume) avant d'y
 //     écrire : un écrivain court passe pendant ce temps.
@@ -42,12 +45,12 @@ var workTurns verrous.Jetons
 //   - l'ordre de prise est toujours tour puis verrou, et la libération verrou puis tour ; aucun
 //     détenteur du verrou n'attend le tour (un écrivain court ne prend jamais le tour, un travail
 //     long ne prend le tour qu'en ne tenant rien) : pas d'attente croisée entre les deux ;
-//   - le détenteur n'écrit la base du joueur que quand Held() est vrai. Une reprise refusée
-//     (contexte fini) laisse le verrou rendu et rend l'erreur : l'appelant saute ses écritures
-//     restantes ;
-//   - un pointeur nil est une tenue « sans cession » : Yield ne fait rien, Resume rend nil,
-//     Held rend vrai. C'est le cas d'un appelant qui tient lui-même le verrou pour tout son
-//     travail (synchronisation sans file d'écriture, outils, tests).
+//   - le détenteur n'écrit la base du joueur qu'entre une prise réussie (Acquire, Resume) et le
+//     Yield suivant. Une reprise refusée (contexte fini) laisse le verrou rendu et rend l'erreur :
+//     l'appelant saute ses écritures restantes ;
+//   - un pointeur nil est une tenue « sans cession » : Yield ne fait rien, Resume rend nil. C'est
+//     le cas d'un appelant qui tient lui-même le verrou pour tout son travail (synchronisation
+//     sans file d'écriture, outils, tests).
 type Hold struct {
 	path string
 	turn *verrous.Jeton
@@ -57,34 +60,59 @@ type Hold struct {
 	done  bool                  // Release passé : plus de reprise
 }
 
+// SeuilAttenteLongue : au-delà, l'attente d'une tenue (tour puis verrou) est journalisée en
+// avertissement. C'est le délai d'un écrivain court (dblease.PlayerLeaseTimeout) : un travail long
+// qui attend davantage attend derrière un autre travail long du même joueur.
+const SeuilAttenteLongue = dblease.PlayerLeaseTimeout
+
+// seuilAttente vaut SeuilAttenteLongue ; les tests du paquet l'abaissent.
+var seuilAttente = SeuilAttenteLongue
+
 // Acquire prend le tour de travail long de la base `path`, puis son verrou
-// d'écriture. L'attente des deux n'est bornée que par ctx. Un échec ne laisse rien de tenu et est
-// compté (CounterRefused).
-func Acquire(ctx context.Context, path string) (*Hold, error) {
+// d'écriture. `qui` nomme le travail qui attend, pour le journal. L'attente des deux n'est bornée
+// que par ctx ; au-delà de SeuilAttenteLongue elle est journalisée en avertissement (durée du tour,
+// du verrou, issue). Un échec ne laisse rien de tenu et est compté (CounterRefused).
+func Acquire(ctx context.Context, path, qui string) (*Hold, error) {
 	turn := workTurns.De(path)
-	start := time.Now()
+	a := attenteTenue{qui: qui, path: path, debut: time.Now()}
 	if err := turn.Prendre(ctx); err != nil {
+		a.tourPris = time.Now()
+		a.noter(ctx)
 		observability.IncCounter(CounterRefused)
 		return nil, fmt.Errorf("tour de travail de la base joueur %s: %w", path, errors.Join(dblease.ErrDBLocked, err))
 	}
+	a.tourPris = time.Now()
 	lease, err := dblease.AcquireWriterCtx(ctx, nil, path, dblease.KindPlayer)
 	if err != nil {
 		turn.Rendre()
+		a.noter(ctx)
 		observability.IncCounter(CounterRefused)
 		return nil, fmt.Errorf("verrou d'écriture de la base joueur %s: %w", path, err)
 	}
-	slog.DebugContext(ctx, "tenue de la base joueur prise", "path", path, "wait_ms", time.Since(start).Milliseconds())
+	a.prise = true
+	a.noter(ctx)
 	return &Hold{path: path, turn: turn, lease: lease}, nil
 }
 
-// Held dit si le verrou d'écriture est tenu en ce moment (vrai pour une tenue nil).
-func (h *Hold) Held() bool {
-	if h == nil {
-		return true
+// attenteTenue décrit l'attente d'une tenue : qui attend, quelle base, quand l'attente a commencé,
+// quand le tour a été pris (début de l'attente du verrou), et si la tenue est prise.
+type attenteTenue struct {
+	qui, path       string
+	debut, tourPris time.Time
+	prise           bool
+}
+
+// noter journalise l'attente : avertissement au-delà de seuilAttente, debug sinon.
+func (a attenteTenue) noter(ctx context.Context) {
+	fin := time.Now()
+	attente := fin.Sub(a.debut)
+	attrs := []any{"qui", a.qui, "path", a.path, "prise", a.prise, "attente_ms", attente.Milliseconds(),
+		"attente_tour_ms", a.tourPris.Sub(a.debut).Milliseconds(), "attente_verrou_ms", fin.Sub(a.tourPris).Milliseconds()}
+	if attente > seuilAttente {
+		slog.WarnContext(ctx, "tenue de la base joueur : attente longue", append(attrs, "seuil_ms", seuilAttente.Milliseconds())...)
+		return
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return h.lease != nil
+	slog.DebugContext(ctx, "tenue de la base joueur : attente", attrs...)
 }
 
 // Yield rend le verrou d'écriture, en gardant le tour. Sans effet si le verrou est déjà rendu ou

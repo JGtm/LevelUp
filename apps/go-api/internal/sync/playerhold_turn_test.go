@@ -27,7 +27,7 @@ func essaiDeVerrouJoueur(path string) bool {
 // son verrou pour une étape film ; un écrivain court, lui, passe pendant ce temps.
 func TestMatchRecomputer_AttendLeTourDuPostSync(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "stats.duckdb")
-	postSync, err := playerhold.Acquire(context.Background(), path)
+	postSync, err := playerhold.Acquire(context.Background(), path, "essai")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestMatchRecomputer_AttendLeTourDuPostSync(t *testing.T) {
 	}
 
 	postSync.Release()
-	apres, err := playerhold.Acquire(context.Background(), path)
+	apres, err := playerhold.Acquire(context.Background(), path, "essai")
 	if err != nil {
 		t.Fatalf("post-sync terminé : le recalcul doit obtenir le tour, err=%v", err)
 	}

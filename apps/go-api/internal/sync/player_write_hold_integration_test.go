@@ -71,7 +71,7 @@ func TestPostSync_VerrouRenduPendantLEtapeFilm(t *testing.T) {
 		mediasVerrouLibre = essaiDeVerrouJoueur(path)
 	}
 
-	hold, err := playerhold.Acquire(context.Background(), path)
+	hold, err := playerhold.Acquire(context.Background(), path, "essai")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestPostSync_VerrouRenduPendantLEtapeFilm(t *testing.T) {
 	if !mediasVerrouLibre {
 		t.Error("balayage des médias : le verrou de la base joueur doit être rendu")
 	}
-	if !hold.Held() || essaiDeVerrouJoueur(path) {
+	if essaiDeVerrouJoueur(path) {
 		t.Error("fin du pipeline : le verrou doit être tenu (repris avant les succès)")
 	}
 	verifierLecturesSousVerrou(t, journal.entrees)
@@ -178,7 +178,7 @@ func TestPostSync_RepriseRefuseeNEcritRien(t *testing.T) {
 	mediasLances := false
 	e.mediaHook = func(context.Context) { mediasLances = true }
 
-	hold, err := playerhold.Acquire(context.Background(), path)
+	hold, err := playerhold.Acquire(context.Background(), path, "essai")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestPostSync_RepriseRefuseeNEcritRien(t *testing.T) {
 
 // TestReopenForPostSync_TenueRefuseeRienNEstEcrit — S.1a, ancien moteur après la vidange de la
 // file : verrou de la base du joueur tenu ailleurs et contexte qui expire, le post-sync est sauté
-// (base joueur nil), l'échec est dans les avertissements du résultat et compté ; le writer partagé
+// (base joueur nil), l'échec est dans les erreurs du résultat (statut non « success ») et compté ; le writer partagé
 // n'est jamais pris (sa base n'est pas créée) ; plus rien n'est tenu après la libération.
 func TestReopenForPostSync_TenueRefuseeRienNEstEcrit(t *testing.T) {
 	dir := t.TempDir()
@@ -233,8 +233,8 @@ func TestReopenForPostSync_TenueRefuseeRienNEstEcrit(t *testing.T) {
 	if post.playerDB != nil || post.hold != nil {
 		t.Fatal("tenue refusée : le post-sync doit être sauté (aucune base joueur rendue)")
 	}
-	if len(result.Warnings) == 0 {
-		t.Error("tenue refusée : le résultat doit porter l'avertissement")
+	if len(result.Errors) == 0 || result.Status() == "success" {
+		t.Errorf("tenue refusée : le résultat doit porter l'erreur (comme une reprise refusée dans le pipeline), erreurs=%v statut=%s", result.Errors, result.Status())
 	}
 	if got := observability.LoadCounter(playerhold.CounterRefused) - avant; got != 1 {
 		t.Errorf("tenue refusée : compteur +%d, attendu +1", got)
@@ -242,7 +242,7 @@ func TestReopenForPostSync_TenueRefuseeRienNEstEcrit(t *testing.T) {
 	if _, err := os.Stat(e.sharedDBPath); !os.IsNotExist(err) {
 		t.Errorf("tenue refusée : la base partagée ne doit pas être ouverte (stat err=%v)", err)
 	}
-	libre, err := playerhold.Acquire(context.Background(), e.playerDBPath)
+	libre, err := playerhold.Acquire(context.Background(), e.playerDBPath, "essai")
 	if err != nil {
 		t.Fatalf("après l'échec, rien ne doit rester tenu : %v", err)
 	}

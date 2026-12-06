@@ -158,10 +158,10 @@ func (e *SyncEngine) RunFormulaSim(ctx context.Context, lastN int) (*FormulaSimR
 
 // RecomputeLUSRCanonical rejoue le LUSR v2 (ADR 0024) de tous les matchs du joueur (reset du filigrane
 // puis rejeu complet, RecomputeLUSRCanonicalForPlayer). Tenue de la base du joueur (tour de travail long
-// + verrou) d'un seul tenant : aucun autre rejeu du joueur ne s'intercale ; l'écrivain partagé est
-// tenu tout le rejeu, céder le verrou du joueur entre les rafales ne ferait passer personne.
+// + verrou) d'un seul tenant : aucun travail long qui prend le tour ne s'intercale ; l'écrivain partagé
+// est tenu tout le rejeu, céder le verrou du joueur entre les rafales ne ferait passer personne.
 func (e *SyncEngine) RecomputeLUSRCanonical(ctx context.Context) (int, error) {
-	hold, err := playerhold.Acquire(ctx, e.playerDBPath)
+	hold, err := playerhold.Acquire(ctx, e.playerDBPath, "recompute_lusr_canonical")
 	if err != nil {
 		return 0, fmt.Errorf("RecomputeLUSRCanonical lease player: %w", err)
 	}

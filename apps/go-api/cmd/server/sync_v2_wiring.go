@@ -330,7 +330,7 @@ func buildCyclePersister(deps SyncV2WiringDeps, getSharedDB func() *sql.DB) sync
 func postSyncPlayerOpener(pr *titlePkg.PathResolver, titleSlug string) syncv2.PostSyncPlayerOpener {
 	return func(ctx context.Context, gamertag string) (*sql.DB, *playerhold.Hold, func(), error) {
 		path := pr.PlayerDBPath(titleSlug, gamertag)
-		hold, err := playerhold.Acquire(ctx, path)
+		hold, err := playerhold.Acquire(ctx, path, "post_sync_v2")
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("tenue de la base joueur %s: %w", gamertag, err)
 		}

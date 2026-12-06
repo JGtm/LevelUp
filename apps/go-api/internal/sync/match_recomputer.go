@@ -159,9 +159,9 @@ func (r *MatchRecomputer) recompute(ctx context.Context, matchID string) error {
 
 	// Tenue de la base du joueur (tour de travail long + verrou) : le recalcul attend la fin d'un
 	// post-sync du joueur, y compris quand celui-ci a rendu son verrou pendant les étapes film, et
-	// aucun autre rejeu complet des notes du joueur ne s'intercale dans celui-ci. Le rejeu du LUSR
+	// aucun autre travail long qui prend le tour ne s'intercale dans celui-ci. Le rejeu du LUSR
 	// rend le verrou entre ses rafales (yieldBetweenBursts) : la persistance des matchs passe.
-	hold, err := playerhold.Acquire(ctx, r.playerDBPath)
+	hold, err := playerhold.Acquire(ctx, r.playerDBPath, "match_recompute")
 	if err != nil {
 		return fmt.Errorf("MatchRecomputer.RecomputeAfterExclusion lease player: %w", err)
 	}
