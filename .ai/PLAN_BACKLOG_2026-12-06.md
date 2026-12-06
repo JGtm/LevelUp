@@ -85,6 +85,8 @@ Toutes datées du 2026-12-06, messages du user dans la conversation du plan.
   fois, sauvegarde d'abord, jamais en
   lot) ; recuisson des fonds, carte par carte ; vérifications à l'écran (en dernier, groupées, artefact des
   vérifications) ; gestes de production (`.ai/gestes_prod_8_3_0.md`) ; `make gate-push` puis `main`.
+- **D-16 — tags des dépôts de briques : posés par le pilote** (user, 2026-12-06 : « tags tu les poses »), une fois les
+  gates de la brique passés, avec la release GitHub. `main` de LevelUp reste au user.
 
 ## 2. Orchestration et coût
 
@@ -140,25 +142,25 @@ Un item n'est coché que sur la sortie lue en entier de ses commandes.
 Résultats écrits dans `.ai/annexes_backlog_1206/etape0.md`. Un item que l'étape 0 ferme est statué dans ce plan avant
 l'ouverture de sa piste.
 
-- [ ] **0.1 (F)** Entrées déjà corrigées selon la relecture du 2026-12-06, à confirmer puis à retirer du backlog :
+- [x] **0.1 (F)** Entrées déjà corrigées selon la relecture du 2026-12-06, à confirmer puis à retirer du backlog :
   vies sans nom signalées en erreur par le sync ; portages du sync (le code est dans le décodeur) ; constats 3D C-6 et
   C-7 ; partie `GOWORK` de `replay-equiv` ; recomptage des tirs (item F7.1 du plan du 29 novembre, annexe
   `f7_tirs_v171.md`), dont le reste part à la section « précision ».
-- [ ] **0.2 (F)** Goutte d'apparition : dire si LevelUp lit déjà l'axe du point d'apparition (brique des fichiers du
+- [x] **0.2 (F)** Goutte d'apparition : dire si LevelUp lit déjà l'axe du point d'apparition (brique des fichiers du
   jeu, `mapvar`), et si le premier cap lu concorde avec cet axe sur 20 vies de 3 matchs. Sortie : la source retenue et,
   s'il le faut, l'item de brique à ajouter en K.
-- [ ] **0.3 (F)** MVP et LVP : écrire le plan de code (item M7 du plan du 1er décembre) : source des cumuls par joueur et
+- [x] **0.3 (F)** MVP et LVP : écrire le plan de code (item M7 du plan du 1er décembre) : source des cumuls par joueur et
   par tranche de 30 s dans le document de rejeu, forme du fichier dérivé par match (patron des temps forts : révision,
   rattrapage), contrat de chaque surface, jetons de couleur à la place des hex de la maquette.
-- [ ] **0.4 (F)** Temps forts : confirmer par lecture le plafond de 45 s d'une série, l'absence de l'avertissement de
+- [x] **0.4 (F)** Temps forts : confirmer par lecture le plafond de 45 s d'une série, l'absence de l'avertissement de
   disque dans les Médias, l'absence de signal bombe et crâne (et dire si les données en portent), et si un clip reçoit
   déjà une miniature animée.
-- [ ] **0.5 (F)** Titre d'un défi resté en français : dire d'où vient le titre (composé par le serveur ou saisi).
-- [ ] **0.6 (F)** Premier lancement : dire si `StepInitialSync` est atteint (lecture de `setupRouting.ts`) ; relire la
+- [x] **0.5 (F)** Titre d'un défi resté en français : dire d'où vient le titre (composé par le serveur ou saisi).
+- [x] **0.6 (F)** Premier lancement : dire si `StepInitialSync` est atteint (lecture de `setupRouting.ts`) ; relire la
   décision D-4 du plan du premier lancement sur le choix de langue de la page de connexion.
-- [ ] **0.7 (F)** Verrou de la base du joueur : diagnostic sur pièces (qui tient le verrou, combien de temps, qui
+- [x] **0.7 (F)** Verrou de la base du joueur : diagnostic sur pièces (qui tient le verrou, combien de temps, qui
   attend), à partir du journal du 2026-11-30 et du code ; proposer la découpe.
-- [ ] **0.8 (F)** Fonds de carte : relire la demande n° 1 du dépôt `OpenSpartan/cartographer` et la réponse de Den ;
+- [x] **0.8 (F)** Fonds de carte : relire la demande n° 1 du dépôt `OpenSpartan/cartographer` et la réponse de Den ;
   rattacher les types 28 et 29 à leurs libellés ; lister les 44 cartes et leurs avis.
 - [ ] **0.9 (P)** Mesures au navigateur, build de production : changement de fond et d'étage (procédure de l'entrée du
   backlog) ; bannière du score sur le Grand combat à drapeau de Ravin Parasite ; bulles et noms à 100 % et à 200 % ;
@@ -168,6 +170,67 @@ l'ouverture de sa piste.
 
 Gate 0 : l'annexe porte une preuve par item (fichier et ligne, commande, capture) ; les items M, K et la goutte ont
 leur source arrêtée ; aucun « à voir » ne reste.
+
+### Résultats de l'étape 0 et corrections du plan (2026-12-06)
+
+Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_temps_forts.md`, `etape0_mvp_lvp.md`,
+`etape0_verrou_fonds.md`. Ce bloc fait foi sur le texte des items des sections 5 à 8 quand ils diffèrent.
+
+- **0.1** Sortent du backlog : vies sans nom signalées en erreur ; constats 3D C-6 et C-7 ; recomptage des tirs (cinq
+  restes versés à la section « précision »). Restent : portages du sync (le calcul du décodeur ne reçoit pas les entrées
+  du tableau des scores) et les deux outils de comparaison (rien n'est fait).
+  - **Ajout F5b (S ; sous-piste drapeau)** : `PortagesAuSync` reçoit les entrées du tableau des scores et nomme par
+    l'entrée de l'entité ; écart mesuré sur le parc avant et après.
+  - **A.13 précisé** : les deux outils lisent `film_archive_dir` ; `replay-corpus-gate` accepte un décodeur non publié
+    par une option explicite qui lui passe l'espace de travail, jamais par un `GOWORK` hérité en silence.
+- **0.2** Goutte : ordre de D-4 confirmé (681 vies de 6 matchs : écart médian 0,1° entre l'axe du point et le premier
+  cap ; l'axe couvre 95 à 100 % des vies). Aucune brique à modifier.
+  - **K.6 devient un item LevelUp Go (S)** : points d'apparition et leur axe servis par le sidecar des fonds (champ
+    ajouté par `mapfond-build`, crédit à Den), `internal/mapfondsidecar` seul lecteur et écrivain. Il passe en vague 2,
+    avant C.5.
+  - **C.5 précisé** : rattachement d'une vie au point à moins de 2 m, puis cap lu dans les 2 s, puis anneau ; cartes
+    sans fond publié : cap lu puis anneau.
+- **0.3** MVP et LVP : plan de code dans `etape0_mvp_lvp.md`, qui remplace la liste M.1 à M.9.
+  - Source : calque de score du document de rejeu, médailles, dégâts, touches, tirs. Onze colonnes ; huit se lisent
+    exactement (769 lignes de joueurs sur 769 pour frags, morts, assistances, score, FDA).
+  - La dernière tranche est le résultat de `ComputeMVPLVP` sur le tableau final : égale au badge par construction.
+  - Persistance : table append-only `match_role_timeline` et vue `_latest` dans la base partagée, écrite par la chaîne
+    des dérivations du rejeu (`persist.BatchBuilder`) ; six réponses existantes étendues, aucune route neuve.
+  - **Items** : M.1a calcul (O), M.1b table et persister (S, revue du lot, `-tags=integration`), M.1c projection et
+    commande de rattrapage (S, `-tags=integration`), M.2 contrat des six surfaces (O, `-tags=integration`), M.2w socle
+    web (S : jeton de rôle « aucun », légende, toutes les clés de texte), M.3 à M.8 surfaces (S), M.9 clôture (H).
+    M.8 ajoute trois champs servis (rang dans le lobby, taille du lobby, rôle final).
+  - **En attente du user** : règle des trois colonnes sans cumul exact (dégâts infligés, dégâts subis, précision) et
+    sort du joueur parti ; M.1a ne démarre pas sans réponse. Nom « Placement » : celui de la maquette validée.
+- **0.4** Temps forts.
+  - Plafond de 45 s : `[~]`, remplacé par la règle des 20 s (message du user du 2026-12-02, appliquée par le code).
+  - **T.5 réduit** : la miniature animée d'un clip existe déjà ; il reste à la servir dans la vue des tâches de clip et
+    à l'afficher dans l'onglet « Temps forts ».
+  - **T.7 précisé** : avertissement de disque dans l'onglet « Temps forts » (donnée déjà servie) ; signal du crâne par
+    la table de conversion existante ; signal de la bombe par une lecture à part (9 rejeux sur 1 457 en portent).
+- **0.5** **D.16 précisé** : traduire à la lecture le titre d'un arc proposé par le coach, seul titre composé par le
+  serveur et non traduit ; avant de coder, lire la ligne vue le 2026-12-03 sur une copie de la base du joueur.
+- **0.6** `StepInitialSync` n'est jamais atteint : supprimé en D.8, après contrôle que le parcours actuel couvre la
+  profondeur par titre et l'import depuis le site. D.17 reste : la décision d'origine reportait le choix de langue sans
+  l'écarter ; rien n'est rangé sur un compte avant la connexion.
+- **0.7** Verrou : **S.1 coupé en deux lots**.
+  - **S.1a (O)** : verrou rendu pendant les étapes qui n'écrivent pas la base du joueur (film, médias) ; plus aucune
+    poursuite de l'après-synchronisation sans verrou quand sa prise échoue (`sync/v2`, deux endroits) ; `dblease` non
+    touché. Le test qui fige la tenue unique est réécrit sciemment.
+  - **S.1b (O)** : file ordonnée des écrivains dans `dblease` (signatures inchangées), puis cession entre rafales du
+    recalcul des notes ; sort d'un match ancien inséré entre deux rafales établi d'abord ; rien n'est rangé avant un
+    rejeu entier (ADR 0047).
+  - Preuve des deux lots : six tests d'intégration rouges avant, mesure sur copie (aucune expiration du verrou joueur,
+    aucun échec de persistance ni d'accueil).
+- **0.8** Fonds de carte.
+  - Plan par mode : plus rien n'attend l'auteur de Cartographer (sa version du 2026-11-19 livre un plan par mode avec
+    repli sur le plan commun). **K.5 coupé en cinq** : K.5a brique des fichiers du jeu (S), K.5b rapatriement des
+    fichiers de variante des 20 cartes natives (S), K.5c brique des cartes (O), K.5d sidecar et TOML (S), K.5e web (S).
+  - **K.1 précisé** : deux types retirés (Light probe marker, Nav Cutter), deux gardés ; cadrage touché sur cinq cartes.
+  - **K.2 précisé** : la lecture de l'échelle existe ; reste la cuisson (`InstanceForge`), les objets télescopiques et
+    deux commentaires faux. Mesure par `mapfond-build` avec rapport, une carte à la fois, sans rien installer.
+  - **K.3 précisé** : `lines.under` et `lines.treads` ajoutés au relief, facultatifs, version de schéma inchangée.
+  - **G.5 précisé** : une seule recuisson, après K.1 et K.2 ; les cartes Forge déjà recuites sont remesurées aussi.
 
 ## 5. Pistes LevelUp
 
@@ -458,6 +521,9 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : go du user (plan, coût, commit, tags par le pilote). Worktree d'intégration créé. Étape 0 ouverte :
+  quatre instructions sur pièces en parallèle (confirmations ; goutte et temps forts ; plan de code MVP et LVP ; verrou
+  et fonds de carte). Ce fichier, dans le worktree d'intégration, fait foi pour l'avancement.
 - 2026-12-06 : plan écrit. Relectures préalables (quatre agents Sonnet, lecture seule) : MVP et LVP non livré hors
   définition de fin de match ; temps forts et clips livrés avec six oublis ; aucun chantier de la section 4 livré ;
   cinq entrées du backlog déjà corrigées.
