@@ -453,9 +453,9 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
 
 - [x] **F1 (S ; sous-piste outils)** Messages d'erreur et de journal en anglais (environ 140), point de départ : les
   traductions du contributeur du rejeu 3D, créditées ; vérifier d'abord qu'aucun lecteur ne compare un texte.
-- [ ] **F2 (O ; sous-piste vies ; motif : lecture de la grammaire)** Victime absente sur une partie des éliminations :
+- [x] **F2 (O ; sous-piste vies ; motif : lecture de la grammaire)** Victime absente sur une partie des éliminations :
   compter sur le parc par mode et par effectif, puis lire la victime dans le film.
-- [ ] **F3 (O ; sous-piste vies ; motif : champ neuf lu par le rejeu)** Cause de fin de vie publiée par le décodeur
+- [x] **F3 (O ; sous-piste vies ; motif : champ neuf lu par le rejeu)** Cause de fin de vie publiée par le décodeur
   (mort, départ, fin de manche), pour le constat WRM-1.
 - [x] **F4 (O ; sous-piste drapeau ; motif : grammaire à la place d'une règle de secours)** Deux règles de secours du
   drapeau déclenchées sur une Grande bataille à drapeau : chercher la cause dans le film.
@@ -492,8 +492,23 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
     8 fichiers ; plafond des canaux à 640 Kio ; fixtures de contrat à 11,87 Mo sous le plafond inchangé.
   - **F8** : mesure appariée, 7 passes alternées, 3 films : v1.7.1 plus lente que v1.6.1 de 4,1 à 9,9 % ; le profil
     met en tête la lecture d'octets de la couche source ; aucun correctif (rien de prouvé à sortie identique).
-  - **F6a** : en attente d'une explication demandée par le pilote (44 gestes sans joueur sur 340 au décodage de
-    mesure, 6 sur 292 dans le rejeu publié du même film).
+  - **F6a** : décodage propre, 6 gestes sans joueur sur 292 (l'écart à 44 sur 340 venait de l'outil de mesure). Les 6
+    sont des lancers de bots : la référence d'unité de l'en-tête désigne la piste du bot (règle déjà utilisée pour les
+    touches). Branchement confié à un agent Sonnet (branche `bl06/gestes`), avec les derniers messages à traduire.
+    Sur un film de build 1.10, 2 corps à corps restent sans propriétaire lisible : `[!]` pour ceux-là.
+  Résultats de la sous-piste vies (2026-12-06, fusionnée dans `feat/v1.8.0` ; relue par le pilote ; seuls rouges : les
+  références figées et la révision, à refiger en F10) :
+  - **F2** : cause = modes absents de la table des actions de score (Grande bataille à drapeau, Contrôle total,
+    Extraction, VIP), pas les bots ni les véhicules ; 19 848 éliminations sans victime sur 144 306 dans le parc. La
+    victime se lit au fil des kills quand aucune action de score ne la donne : +555 victimes sur 9 films (534 puis
+    1 089 sur 1 144), aucune perdue ni changée ; un film reste à 0 sur 120 (fil non transmis ligne à ligne).
+  - **F3** : `tracks[].endCause` (`killed`, `died`, `filmEnd`, `left`, `roundEnd`, `unknown`) et
+    `coverage.tracks.endCauses`, en ajouts seulement. Sur 15 films, 3 353 vies : 79 `unknown`. Accord avec le client
+    web sur 3 056 vies humaines ; 46 vies que le client dit « mort » sont des fins de manche (le tableau des scores ne
+    compte pas de mort) : G.2 changera donc l'affichage de ces vies. Deux cas restent `unknown` : remise en place
+    horloge en marche, fin d'une prolongation.
+  - À faire en F10 : numéro de schéma, chronique, étiquette de couche de `eliminations` et de `tracks`, quatre
+    références figées de `replay`.
   - À faire en F10 : refiger six tests de révision ; en G.1 : poser dans LevelUp les fixtures de contrat régénérées
     (`apps/web/src/features/match-replay/test/fixtures/go/`), surface de la façade recomptée (+2 symboles).
 - [ ] **F10 (P puis user)** Version v1.8.0 : `replay-equiv` refigé, gate du corpus, notes de version, tag et release
@@ -580,6 +595,9 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : décodeur, sous-piste vies fusionnée (F2, F3) ; F6a relancé en branchement (agent Sonnet) ; 0.10 confié à
+  un agent Haiku ; 0.9 en cours par le pilote (serveur sur copie des bases, port 8137, sans jetons, chemins des
+  réglages vers des dossiers vides).
 - 2026-12-06 : étape 0, items 0.1 à 0.8 clos (rapports en annexe, corrections du plan en section 4). Vague 1 ouverte,
   quatre agents Opus : découpes Go (E0.1, E0.2, E0.4), découpe de l'Explorateur (E0.3), décodeur sous-piste drapeau
   (F5b, F5, F4), décodeur sous-piste vies (F2, F3). Les items 0.9 (mesures au navigateur) et 0.10 (backlog) ne
