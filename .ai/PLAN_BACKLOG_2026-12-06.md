@@ -451,7 +451,7 @@ Règles : promesse de compatibilité de la v1 (un champ publié ne se retire ni 
 prime sur une heuristique ; un film à la fois pour toute mesure sur le poste ; aucun vrai xuid en fixture ; les
 sous-pistes ne touchent ni les révisions ni les références figées, que F10 refige une fois.
 
-- [ ] **F1 (S ; sous-piste outils)** Messages d'erreur et de journal en anglais (environ 140), point de départ : les
+- [x] **F1 (S ; sous-piste outils)** Messages d'erreur et de journal en anglais (environ 140), point de départ : les
   traductions du contributeur du rejeu 3D, créditées ; vérifier d'abord qu'aucun lecteur ne compare un texte.
 - [ ] **F2 (O ; sous-piste vies ; motif : lecture de la grammaire)** Victime absente sur une partie des éliminations :
   compter sur le parc par mode et par effectif, puis lire la victime dans le film.
@@ -475,12 +475,27 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
     `TestChaqueRevisionEgaleSonGolden/objectives`. Pièces : dossier de sorties de la sous-piste, hors dépôt.
 - [ ] **F6a (S ; sous-piste outils)** Gestes sans index de joueur : chercher le propriétaire ; `[!]` si le défaut ne
   tient qu'à des builds trop anciens (consigne du user du 2026-11-29).
-- [ ] **F6b (S ; sous-piste outils)** Jeux d'entrées figés avec les gestes (pas des commandes tenues figé, plafond des
+- [x] **F6b (S ; sous-piste outils)** Jeux d'entrées figés avec les gestes (pas des commandes tenues figé, plafond des
   fixtures revu).
-- [ ] **F7 (S ; sous-piste outils)** Option de variante `0x8d9d0ac5` : chercher la source de son nom, sans le deviner.
-- [ ] **F8 (S)** Vitesse : mesure appariée au repos (v1.6.1 puis v1.7.1, même film), profil ; correctif seulement à
+- [!] **F7 (S ; sous-piste outils)** Option de variante `0x8d9d0ac5` : chercher la source de son nom, sans le deviner.
+- [x] **F8 (S)** Vitesse : mesure appariée au repos (v1.6.1 puis v1.7.1, même film), profil ; correctif seulement à
   sortie identique.
-- [ ] **F9 (S)** Révisions de la grammaire et du profil exposées par la façade `decfilm`.
+- [x] **F9 (S)** Révisions de la grammaire et du profil exposées par la façade `decfilm`.
+  Résultats de la sous-piste outils (2026-12-06, fusionnée dans `feat/v1.8.0` sans conflit ; branche réunie recompilée,
+  analyse statique et format propres, aucun identifiant réel ; relu par le pilote) :
+  - **F9** : `decfilm.GrammarRev` et `decfilm.ProfileRev`.
+  - **F1** : environ 667 messages passés en anglais (le backlog en annonçait 140), crédit au contributeur ; aucun
+    lecteur de texte en production ; deux messages restent en français parce qu'une référence figée les lit.
+  - **F7 `[!]`** : `0x8d9d0ac5` reste sans nom, source non trouvée (table des modes de libfilmshell et listes publiques
+    essayées) ; 50 autres noms ajoutés, crédités : 64 hachages sans nom avant sur le parc, 14 après.
+  - **F6b** : les gestes étaient déjà figés ; sixième canal figé pour les commandes tenues et le pas des entrées,
+    8 fichiers ; plafond des canaux à 640 Kio ; fixtures de contrat à 11,87 Mo sous le plafond inchangé.
+  - **F8** : mesure appariée, 7 passes alternées, 3 films : v1.7.1 plus lente que v1.6.1 de 4,1 à 9,9 % ; le profil
+    met en tête la lecture d'octets de la couche source ; aucun correctif (rien de prouvé à sortie identique).
+  - **F6a** : en attente d'une explication demandée par le pilote (44 gestes sans joueur sur 340 au décodage de
+    mesure, 6 sur 292 dans le rejeu publié du même film).
+  - À faire en F10 : refiger six tests de révision ; en G.1 : poser dans LevelUp les fixtures de contrat régénérées
+    (`apps/web/src/features/match-replay/test/fixtures/go/`), surface de la façade recomptée (+2 symboles).
 - [ ] **F10 (P puis user)** Version v1.8.0 : `replay-equiv` refigé, gate du corpus, notes de version, tag et release
   GitHub (D-15).
 
@@ -549,6 +564,9 @@ et celle des agents en cours. Reprendre au premier item sans statut de chaque pi
 
 Notées ici, non traitées ; versées au backlog à la clôture.
 
+- Incident (2026-12-06) : un agent du décodeur a écrit des fixtures dans le dépôt principal puis l'a restauré ; un
+  fichier `go.mod` jetable est resté à sa racine, retiré par le pilote. Dépôt vérifié propre. Depuis : état du dépôt
+  principal contrôlé à chaque retour d'agent, consigne « outil jetable dans le dossier de sorties » dans chaque brief.
 - Décodeur, drapeau : deux films gardent un écart entre les portages du sync et ceux du document, sans lien avec
   l'entrée (un joueur décalé de 28 s sur l'un, 198 ms sur l'autre). Le nommage par l'entrée sert sur 17 films, pas 13 ; les
   deux replis du drapeau servaient sur 25 et 13 films, pas sur un seul match.
