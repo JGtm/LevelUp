@@ -86,6 +86,9 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 	if s.deps.MediaStored != nil {
 		s.deps.MediaStored()
 	}
+	if s.deps.RenderFinished != nil {
+		s.deps.RenderFinished(ctx)
+	}
 	slog.InfoContext(ctx, "clips: clip prêt", "id", jobID, "match_id", cj.MatchID, "moment_id", cj.MomentID,
 		"media_id", res.MediaID, "media_path", res.FilePath, "size_bytes", size, "created", res.Created)
 	return nil
