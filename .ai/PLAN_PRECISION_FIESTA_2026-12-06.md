@@ -276,6 +276,10 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
 - [ ] **5.0 (S ; D-14)** Banc d'échantillon : outil (dossier temporaire du pilote, non versionné) qui décode un à un les films
   de l'échantillon avec le décodeur de la branche, sans écrire dans `data/` ni dans l'archive des films, validé sur 5 films ;
   puis passe complète après la fusion des étapes 3 et 4, mesurée par `diag-precision-film`.
+  Banc prêt (2026-12-06, vérifié par le pilote) : `banc/` du scratchpad du pilote, échantillon de 762 matchs (Fiesta 462,
+  Slayer 104, CTF 90, Bases 60, KOTH 29, autres 17 ; graine 20261206), validé sur 5 films (3 à 7 s, 0,66 Gio au plus),
+  aucune écriture hors du banc (62 523 entrées de `data/` et de l'archive identiques avant et après). Passe complète
+  estimée à 1 h, après la fusion des étapes 3 et 4.
 - [ ] **5.1 (S)** Couverture calculée hors Rayon et hors coutures entre armes ; seuils de `sufficient` recalibrés sur le
   témoin classique, publiés dans le document comme aujourd'hui.
 - [ ] **5.2 (S ; D-9, D-11)** Indicateur d'approximation dans `shotStats[]`, par joueur et par arme : vrai dès qu'une
