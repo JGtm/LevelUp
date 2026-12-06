@@ -91,6 +91,7 @@ func main() {
 	launchWakeSequence(st)
 	launchResources(st)
 	launchGameWatch(st)
+	launchGameLiveCheck(st)
 	launchShellIntegration(st)
 	launchScheduledRefresh(st)
 	launchParquetBackup(st)

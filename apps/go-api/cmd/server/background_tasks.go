@@ -68,6 +68,7 @@ const (
 	taskScoringRevision  = "recalcul des KPI après changement de formule"
 	taskHighlights       = "temps forts des matchs (calcul et rattrapage)"
 	taskClipRender       = "file des clips des temps forts (rendu depuis le rejeu 3D)"
+	taskGameLiveCheck    = "vérification rapide des nouveaux matchs (jeu lancé)"
 	taskCatalogCron      = "cron catalogue"
 	taskAssetNameSweep   = "balayage des noms d'assets"
 	taskSpartanCron      = "cron Spartan"
@@ -139,6 +140,7 @@ var taskPolicies = map[string]profilePolicies{
 	taskScoringRevision:  exceptDemo,
 	taskHighlights:       exceptDemo,
 	taskClipRender:       desktopOnly,
+	taskGameLiveCheck:    desktopOnly,
 	taskCatalogCron:      exceptDemo,
 	taskAssetNameSweep:   exceptDemo,
 	taskSpartanCron:      exceptDemo,
