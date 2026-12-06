@@ -11331,7 +11331,7 @@ components:
       additionalProperties: false
       properties:
         can_ask_game_install:
-          description: 'La question « Où est installé Halo Infinite ? » a un sens : bureau et titre courant capable de fabriquer un rejeu 3D. Branche la carte d''accueil de cette question.'
+          description: 'La question « Où est installé Halo Infinite ? » a un sens : bureau et titre courant capable de fabriquer un rejeu 3D. Branche sa carte d''accueil.'
           type: boolean
         can_backup_to_folder:
           description: Sauvegarde périodique des données en Parquet vers un dossier choisi, et restauration.

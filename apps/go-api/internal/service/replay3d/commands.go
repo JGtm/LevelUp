@@ -290,7 +290,7 @@ func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState
 	if missing := h.librariesMissing(); missing > 0 {
 		st.Libraries = domain.Replay3DLibrariesState{
 			State:   domain.Replay3DLibrariesNoSpace,
-			Message: i18n.Msg(loc, "replay3d.libraries.no_space", i18n.Params{"size": sizeText(loc, missing)}),
+			Message: i18n.Msg(loc, "replay3d.libraries.no_space", i18n.Params{paramSize: sizeText(loc, missing)}),
 		}
 	}
 	st.QueueLength = h.queueLength()

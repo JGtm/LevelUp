@@ -151,7 +151,7 @@ func (s *Service) noSpaceState(ctx context.Context, h *hosted, quality string, l
 func noSpaceStateOf(loc i18n.Locale, missing int64) domain.Replay3DQualityState {
 	return domain.Replay3DQualityState{
 		State:   domain.Replay3DBuildNoSpace,
-		Message: i18n.Msg(loc, "replay3d.no_space", i18n.Params{"size": sizeText(loc, missing)}),
+		Message: i18n.Msg(loc, "replay3d.no_space", i18n.Params{paramSize: sizeText(loc, missing)}),
 	}
 }
 
@@ -192,6 +192,9 @@ func percent(progress float64) int {
 	return int(min(max(progress, 0), 1) * 100)
 }
 
+// paramSize : la variable `{size}` des messages qui citent une taille (catalogue replay3d.*).
+const paramSize = "size"
+
 // sizeText écrit une taille en gigaoctets, une décimale arrondie au-dessus (ce qui manque ne se sous-estime pas),
 // dans le format de la langue.
 func sizeText(loc i18n.Locale, bytes int64) string {
@@ -210,9 +213,9 @@ func purgeMessage(ctx context.Context, p purged) string {
 	case nothing:
 		return i18n.Msg(loc, "replay3d.purge.nothing", nil)
 	case p.missing > 0:
-		return i18n.Msg(loc, "replay3d.purge.short", i18n.Params{"size": sizeText(loc, p.freed), "missing": sizeText(loc, p.missing)})
+		return i18n.Msg(loc, "replay3d.purge.short", i18n.Params{paramSize: sizeText(loc, p.freed), "missing": sizeText(loc, p.missing)})
 	}
-	return i18n.Msg(loc, "replay3d.purge.done", i18n.Params{"size": sizeText(loc, p.freed)})
+	return i18n.Msg(loc, "replay3d.purge.done", i18n.Params{paramSize: sizeText(loc, p.freed)})
 }
 
 // librariesState rend l'état des bibliothèques communes.
