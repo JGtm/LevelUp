@@ -22,6 +22,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { useCarrierPosAt } from '../model/carrierPosition'
 import { buildLivesByXuid, deathWindowFrames } from '../model/livesPosition'
 import type { ReplayFeedEntry } from '../model/killFeedLogic'
+import type { SpawnPoint } from '../model/spawnHeadingLogic'
 import { buildLivesMarks, effectiveLivesWho, lifeSlotAt, type LivesResolvers, type LivesWhen, type LivesWho } from '../model/livesMarks'
 import type { CanvasView } from '../model/replayView'
 import type { ReplaySettings } from '../settings/useReplaySettings'
@@ -45,6 +46,8 @@ export interface LivesOptions {
   ink: string
   /** Les joueurs masqués (`useReplayPlayerFocus`) : une trace se tait quand le pion de sa vie se tairait. */
   shownAtSlot?: (slot: number, frame: number) => boolean
+  /** Les points d'apparition de la carte (fond publié) : l'axe d'un point oriente la goutte d'apparition ; absents = cap lu, puis anneau. */
+  spawnPoints?: readonly SpawnPoint[] | null
 }
 
 export interface ReplayLivesLayers {
@@ -82,7 +85,7 @@ function resolversOf(
 }
 
 export function useReplayLives(o: LivesOptions): ReplayLivesLayers {
-  const { doc, view, feedEntries, settings, allegiance, marks, identity, ink, shownAtSlot } = o
+  const { doc, view, feedEntries, settings, allegiance, marks, identity, ink, shownAtSlot, spawnPoints } = o
   const posOf = useCarrierPosAt(doc)
   const slotAt = useMemo<LivesResolvers['slotAt']>(() => {
     const lives = buildLivesByXuid(doc.tracks)
@@ -97,8 +100,9 @@ export function useReplayLives(o: LivesOptions): ReplayLivesLayers {
         doc,
         feedEntries,
         resolversOf(posOf, { colorOfSlot, colorOfXuid, campOfSlot, markOfSlot, seatedOfXuid }, allegiance, marks, slotAt),
+        spawnPoints,
       ),
-    [doc, feedEntries, posOf, colorOfSlot, colorOfXuid, campOfSlot, markOfSlot, seatedOfXuid, allegiance, marks, slotAt],
+    [doc, feedEntries, posOf, colorOfSlot, colorOfXuid, campOfSlot, markOfSlot, seatedOfXuid, allegiance, marks, slotAt, spawnPoints],
   )
   const frameMs = useMemo(() => frameToMs(1, doc), [doc])
   const who: LivesWho = effectiveLivesWho(settings.livesWho, built.followedKnown)
