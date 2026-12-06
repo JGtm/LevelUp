@@ -35,6 +35,7 @@ type TrendsService struct {
 	equipment      port.SessionUsageRepository
 	medals         port.MedalsByXUIDRepository
 	medalDefs      port.MedalDefinitionsRepository
+	roleTimeline   port.RoleTimelineRepository
 }
 
 // NewTrendsService crée un TrendsService (fuseau UTC, horloge système, aucune capacité).
@@ -93,6 +94,7 @@ func (s *TrendsService) GetPage(ctx context.Context, req domain.TrendsQueryReque
 	now := s.now()
 	src := s.readSources(ctx, trends.MatchIDsSince(solo, now.Add(-trendsSampleDays*24*time.Hour)), req.Locale)
 	trends.Attach(solo, src.objectives, src.equipment)
+	trends.AttachRoles(solo, src.roles)
 
 	stop = timing.FromContext(ctx).Section("trends_build")
 	resp := trends.BuildSolo(solo, trends.Options{

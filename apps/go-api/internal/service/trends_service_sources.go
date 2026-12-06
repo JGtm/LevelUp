@@ -17,6 +17,7 @@ import (
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/observability/timing"
 	"levelup/go-api/internal/port"
+	"levelup/go-api/internal/service/roletimeload"
 )
 
 // trendsSampleDays : profondeur des lectures d'objectif, d'équipement et de
@@ -74,11 +75,19 @@ func (s *TrendsService) WithMedals(medals port.MedalsByXUIDRepository, defs port
 	return s
 }
 
+// WithRoleTimeline branche la lecture des rôles MVP et LVP dans le temps (câblée sous
+// film.role_timeline). Nil : les deux lignes de rôle restent sans valeur.
+func (s *TrendsService) WithRoleTimeline(repo port.RoleTimelineRepository) *TrendsService {
+	s.roleTimeline = repo
+	return s
+}
+
 // trendsSources regroupe ce que les lectures optionnelles ont rendu ; un champ nil
 // signifie bloc absent.
 type trendsSources struct {
 	objectives map[string]trends.ObjectiveSample
 	equipment  map[string]trends.EquipmentSample
+	roles      map[string]trends.RoleSample
 	medals     []trends.MedalCount
 	medalNames map[int64]string
 }
@@ -91,7 +100,30 @@ func (s *TrendsService) readSources(ctx context.Context, ids []string, locale st
 	}
 	out.objectives = s.readObjectives(ctx, ids)
 	out.equipment = s.readEquipment(ctx, ids)
+	out.roles = s.readRoles(ctx, ids)
 	out.medals, out.medalNames = s.readMedals(ctx, ids, locale)
+	return out
+}
+
+// readRoles lit, en UNE lecture bornée par ids et le joueur, le temps passé dans chaque rôle sur les
+// matchs mesurés. Un match non mesuré n'a pas d'échantillon ; une lecture en échec est journalisée
+// par le chargeur commun et ne pose rien.
+func (s *TrendsService) readRoles(ctx context.Context, ids []string) map[string]trends.RoleSample {
+	if s.roleTimeline == nil {
+		return nil
+	}
+	stop := timing.FromContext(ctx).Section("trends_roles")
+	got, ok := roletimeload.LoadTime(ctx, s.roleTimeline, ids, []string{s.playerXUID}, "trends")
+	stop()
+	if !ok {
+		return nil
+	}
+	out := make(map[string]trends.RoleSample, len(got))
+	for id, byXUID := range got {
+		if p, found := byXUID[s.playerXUID]; found {
+			out[id] = trends.RoleSample{MVPMS: p.MVPMS, LVPMS: p.LVPMS, RankedMS: p.RankedMS}
+		}
+	}
 	return out
 }
 
