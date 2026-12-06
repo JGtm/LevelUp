@@ -34,7 +34,6 @@ export const matchViewManifest = {
   "match_view.frag_diff.title": { fr: "Frags différentiel cumulé", en: "Cumulative frag differential" },
   "match_view.header.duration_label": { fr: "Durée", en: "Duration" },
   "match_view.header.folded_bar_aria": { fr: "Résumé du match", en: "Match summary" },
-  "match_view.header.outcome_label": { fr: "Résultat", en: "Outcome" },
   "match_view.header.performance_score_label": { fr: "Score de performance", en: "Performance score" },
   "match_view.header.result_label": { fr: "Résultat", en: "Result" },
   "match_view.header.score_label": { fr: "Score", en: "Score" },

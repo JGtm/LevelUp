@@ -58,10 +58,6 @@ en = "Overtime: +{duration}"
 fr = "Détail du match"
 en = "Match detail"
 
-[match_view.header.outcome_label]
-fr = "Résultat"
-en = "Outcome"
-
 [match_view.header.performance_score_label]
 fr = "Score de performance"
 en = "Performance score"

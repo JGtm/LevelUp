@@ -240,7 +240,8 @@ export function SquadLayout() {
   // Les onglets collent sous la barre de filtres (collante en haut : l'en-tête de la section n'a pas de ligne
   // d'onglets collante, ils sont posés plus bas) ; sa hauteur varie, elle est mesurée.
   const contentRef = useRef<HTMLDivElement>(null)
-  const tabsTop = useStickyTopBelowFilters(contentRef, { barSelector: '[data-squad-filter-bar]', belowTabsRow: false })
+  const filterBarRef = useRef<HTMLDivElement>(null)
+  const tabsTop = useStickyTopBelowFilters(contentRef, { bar: filterBarRef, belowTabsRow: false })
 
   // ── Gestion chargement / erreur ──────────────────────────────────────────
   // La barre de filtres (sticky) est toujours rendue; seul le contenu est
@@ -295,6 +296,7 @@ export function SquadLayout() {
           ils se posent plus bas, sous les indicateurs et le cap d'escouade (l'onglet Emprise dépend des données). */}
       <PageHeader title={tCommon('common.nav.section_squad')} lead={tCommon('common.page_lead.squad')} omitTabsRow />
       <SquadFilterBar
+        barRef={filterBarRef}
         playerSlug={playerSlug}
         locale={locale}
         selectedGts={selectedGts}
@@ -317,7 +319,7 @@ export function SquadLayout() {
       {/* ─── Contenu ─────────────────────────────────────────────────────────── */}
       {!dbBusy && isPending && (
         <div className="flex items-center justify-center p-12 text-sm text-muted-foreground">
-          Chargement…
+          {t.loading}
         </div>
       )}
 

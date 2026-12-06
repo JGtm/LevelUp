@@ -111,7 +111,6 @@ export function MatchViewTabPlayers({
         <MatchEncountersTable
           rows={encounters}
           locale={locale}
-          hideCardWrapper
         />
       </SectionCard>
     </>

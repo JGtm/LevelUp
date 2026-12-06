@@ -26,6 +26,7 @@ import type { Locale } from '@/lib/i18n/locale'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { ChartCard, type ChartSeries } from './ChartCard'
+import { engagementYAxisName } from './engagementAxisName'
 import { CHART_BG, escapeHtml, getAxisBase, getEChartsThemeColors, getLegendBase, getTooltipBase } from './_utils'
 import { tipNumber } from './tipNumber'
 
@@ -138,9 +139,9 @@ export function EngagementCurve(props: EngagementCurveProps) {
   const buildOption = useCallback(
     (series: ChartSeries<EngagementCurvePoint>[]): EChartsCoreOption => {
       const pts = series[0]?.datapoints ?? points
-      return buildEngagementOption(pts, granularity, xFormatter, hideAttendu, seriesLabels)
+      return buildEngagementOption(pts, granularity, xFormatter, { hideAttendu, labels: seriesLabels, locale })
     },
-    [points, granularity, xFormatter, hideAttendu, seriesLabels],
+    [points, granularity, xFormatter, hideAttendu, seriesLabels, locale],
   )
 
   // Series typee pour ChartCard. On la laisse vide quand state='empty'/'error'
@@ -181,11 +182,11 @@ function buildEngagementOption(
   // `| undefined` plutot que `?` : un parametre REQUIS (`labels`) ne peut pas suivre un
   // parametre optionnel — alors qu'il peut suivre un parametre a valeur par defaut.
   xFormatter: ((x: number) => string) | undefined,
-  hideAttendu = false,
   // Libelles TOUJOURS fournis par l'appelant (seul appelant : le composant ci-dessus, qui
   // les resout dans la locale du shell). Pas de defaut ici : ce serait un litteral FR.
-  labels: EngagementSeriesLabels,
+  view: { hideAttendu: boolean; labels: EngagementSeriesLabels; locale: Locale },
 ): EChartsCoreOption {
+  const { hideAttendu, labels, locale } = view
   if (points.length === 0) {
     return {} as EChartsCoreOption
   }
@@ -255,7 +256,7 @@ function buildEngagementOption(
       type: 'value',
       min: yMin,
       max: yMax,
-      name: `events / min (auto-zoom ${yMin}..${yMax})`,
+      name: engagementYAxisName(yMin, yMax, locale),
       nameLocation: 'middle',
       nameGap: 36,
       nameTextStyle: { color: tc.axisLabel, fontSize: 10 },

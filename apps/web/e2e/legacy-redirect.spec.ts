@@ -10,8 +10,7 @@
  * table-driven (src/lib/title-routing/buildLegacyRedirect.test.ts) — CETTE spec
  * confirme la PROJECTION dans un vrai navigateur (course de redirection incluse).
  *
- * JOUEUR. Résolu à l'exécution via `GET /api/v1/players` (même pattern que
- * match-view-combat.spec.ts) — robuste au jeu de données du serveur (démo synthétique
+ * JOUEUR. Résolu à l'exécution via `GET /api/v1/players` — robuste au jeu de données du serveur (démo synthétique
  * en CI, joueurs réels en local). Un slug VALIDE est requis : un slug inconnu serait
  * réécrit par le filet `resolvePlayerFallback` du layout joueur (→ joueur courant +
  * `/home`), ce qui masquerait la préservation du suffixe.
@@ -37,8 +36,7 @@ const API_BASE = process.env.E2E_API_URL ?? 'http://localhost:8000'
 let cachedPlayer: string | undefined
 
 /**
- * Slug joueur VALIDE sur le serveur courant, mémoïsé (workers:1). Pattern repris de
- * match-view-combat.spec.ts (`items[0].player_slug ?? default_player_slug`).
+ * Slug joueur VALIDE sur le serveur courant, mémoïsé (workers:1) : `items[0].player_slug ?? default_player_slug`.
  */
 async function resolvePlayer(request: APIRequestContext): Promise<string> {
   if (cachedPlayer) return cachedPlayer

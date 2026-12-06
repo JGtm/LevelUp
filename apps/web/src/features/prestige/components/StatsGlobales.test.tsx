@@ -30,6 +30,23 @@ describe('StatsGlobales', () => {
     expect(container.textContent).toContain('/ 2 created')
   })
 
+  it('en anglais, titre et filtres sont anglais, sans français en dur', () => {
+    useAppShellStore.setState({ locale: 'en' })
+    const { container } = render(<StatsGlobales challenges={CHALLENGES} />)
+    expect(container.textContent).toContain('Global stats')
+    expect(container.textContent).toContain('All')
+    expect(container.textContent).toContain('Piloted')
+    expect(container.textContent).not.toMatch(/Stats globales|Tous|Pilote\b/)
+  })
+
+  it('en français, le titre et les filtres sont en français', () => {
+    useAppShellStore.setState({ locale: 'fr' })
+    const { container } = render(<StatsGlobales challenges={CHALLENGES} />)
+    expect(container.textContent).toContain('Stats globales')
+    expect(container.textContent).toContain('Tous')
+    expect(container.textContent).toContain('Pilote')
+  })
+
   it('en anglais, le libellé de palier de repli (libellés pas encore chargés) est anglais', () => {
     useAppShellStore.setState({ locale: 'en' })
     const { container } = render(<StatsGlobales challenges={CHALLENGES} />)

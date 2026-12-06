@@ -102,7 +102,7 @@ export const FR_TEXT = {
     'Détecte automatiquement quand vous lancez ou quittez Halo Infinite pour déclencher une synchronisation. Nécessite un jeton XSTS valide.',
   watcherAuthButton: 'Connecter via Xbox',
   watcherAuthReconnect: 'Rafraîchir Xbox',
-  watcherAuthInstructions: 'Rendez-vous sur {url} et entrez le code ci-dessous :',
+  watcherAuthInstructions: 'Rends-toi sur {url} et entre le code ci-dessous :',
   watcherAuthCopyCode: 'Copier le code',
   watcherAuthCodeCopied: 'Code copié',
   watcherAuthOpenLink: 'Ouvrir le lien',
@@ -284,7 +284,7 @@ export const FR_TEXT = {
 
 
   accessibilityTitle: 'Accessibilité visuelle',
-  accessibilityDescription: 'Choisissez une palette de couleurs adaptée à votre vision. Plusieurs palettes optimisées pour le daltonisme sont disponibles.',
+  accessibilityDescription: 'Choisis une palette de couleurs adaptée à ta vision. Plusieurs palettes optimisées pour le daltonisme sont disponibles.',
   paletteLabel: 'Palette de couleurs',
   paletteDefault: 'Standard (défaut)',
   paletteDefaultDesc: 'Palette originale de LevelUp.',
@@ -300,7 +300,7 @@ export const FR_TEXT = {
   previewDivergent: { pos: 'positif', neutral: 'neutre', neg: 'négatif' },
 
   teamColorsTitle: 'Couleurs de jeu',
-  teamColorsDescription: 'Choisissez les mêmes couleurs que dans Halo Infinite (Paramètres › Gameplay & Accessibilité). Les graphes utiliseront ces couleurs pour distinguer votre équipe des adversaires.',
+  teamColorsDescription: 'Choisis les mêmes couleurs que dans Halo Infinite (Paramètres › Gameplay & Accessibilité). Les graphes utiliseront ces couleurs pour distinguer ton équipe des adversaires.',
   allyColorLabel: 'Couleur alliés',
   enemyColorLabel: 'Couleur ennemis',
   teamColorDefault: 'Défaut palette',

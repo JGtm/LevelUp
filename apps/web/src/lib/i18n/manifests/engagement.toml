@@ -22,8 +22,8 @@ fr = "Partie"
 en = "Lobby"
 
 [engagement.axis.events_per_min]
-fr = "events / min"
-en = "events / min"
+fr = "événements / min (zoom auto {min}..{max})"
+en = "events / min (auto-zoom {min}..{max})"
 
 # ─── Zones de forme ─────────────────────────────────────────────────────────
 
