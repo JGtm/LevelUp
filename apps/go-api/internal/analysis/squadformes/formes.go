@@ -78,6 +78,10 @@ type Input struct {
 	Matches []sessionusage.MatchInput
 	// Objectives : les lignes d'objectif du scope, les deux camps.
 	Objectives []ObjectiveColumnRow
+	// NotPlayed : vrai quand le joueur xuid est inscrit au match sans y avoir joué (jeu planté). Sa
+	// ligne d'objectif de ce match reste dans la feuille du match, mais n'entre pas dans ses
+	// éliminations liées à l'objectif (ni match mesuré, ni cumul). Nil : chaque ligne compte.
+	NotPlayed func(matchID, xuid string) bool
 }
 
 // Build assemble le bloc. Scope vide ⇒ bloc Available avec zéro match : « 0 sur
@@ -130,7 +134,7 @@ func Build(in Input) domain.SquadFormesBlock {
 		}
 		out.Matches = append(out.Matches, m)
 	}
-	out.ObjectiveKills = buildObjectiveKills(in.PlayerXUID, in.SquadPlayers, in.Metas, in.Objectives)
+	out.ObjectiveKills = buildObjectiveKills(in.PlayerXUID, in.SquadPlayers, in.Metas, in.Objectives, in.NotPlayed)
 	return out
 }
 

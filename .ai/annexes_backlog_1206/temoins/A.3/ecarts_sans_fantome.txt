@@ -1,0 +1,4 @@
+# réponses SANS match sans jeu dans leur portée qui diffèrent des deux passes AVANT
+098283d7a0c9374b	page	formes_retenues
+# cause : la famille de mode (zones_koth ou zones_strongholds) d'un match de zones de cette session varie d'une passe à l'autre ;
+# quatre réponses de la même session varient déjà entre les deux passes AVANT (instables_avant.txt). Aucun match sans jeu dans sa portée.

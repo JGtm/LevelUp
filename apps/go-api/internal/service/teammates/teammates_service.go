@@ -114,7 +114,8 @@ type TeammatesService struct {
 	// match (lot N2, D22-5). Sans lui, pas de referentiel : le bloc « roles de portee »
 	// est omis. Cf. teammates_squad_range.go.
 	matchRangeRepo port.MatchRangeRepository
-	trends         TrendsDeps // page Tendances, vue Escouade : teammates_service_trends.go
+	trends         TrendsDeps    // page Tendances, vue Escouade : teammates_service_trends.go
+	sansJeu        matchsSansJeu // matchs non joués par membre, posé par GetPage (teammates_matchs_sans_jeu.go)
 }
 
 // NewTeammatesService crée un TeammatesService.
@@ -348,9 +349,7 @@ func (s *TeammatesService) GetPage(
 	// résultat du filtre ci-dessous.
 	rosterRowsForTimeline := allSquadRowsForTimeline
 
-	// Équipe alliée du main par match (Q32b) : chargée UNE fois sur l'union des
-	// matchs et partagée par ses trois consommateurs (filtre composition exacte,
-	// tableau d'impact par session, courbe « équipe » du profil d'intensité) — cf. loadMainTeamAllies.
+	// Équipe alliée du main par match (Q32b), chargée UNE fois sur l'union des matchs (consommateurs : loadMainTeamAllies).
 	selectedXUIDs := collectSelectedXUIDs(teammates)
 	// Coéquipiers connus (amis déclarés et profils suivis, coequipiers_connus.go) : le pool de
 	// l'option, lu sous l'option seulement — hors option aucun match n'est écarté.
@@ -362,6 +361,7 @@ func (s *TeammatesService) GetPage(
 	allies, mainTeamByMatch := s.loadMainTeamAllies(
 		ctx, playerXUID, collectMatchIDs(allSquadRowsForTimeline, allSquadRows),
 		req.FilterExactComposition && len(selectedXUIDs) > 0, issues)
+	s.sansJeu = matchsSansJeuDe(playerXUID, allies) // lus par les calculs par membre, jamais par la population
 
 	// Option « composition exacte » (req.FilterExactComposition) : restreint en plus aux
 	// matchs où AUCUN autre coéquipier connu (extraPool) n'était sur l'équipe alliée du main.

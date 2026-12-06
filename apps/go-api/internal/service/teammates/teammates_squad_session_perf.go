@@ -12,7 +12,8 @@ import (
 // des membres (joueur principal et coéquipiers choisis) qui en portent un, même règle que
 // l'historique des matchs (attachSquadPerformance). Un match sans aucun score n'a pas
 // d'entrée. Les scores des coéquipiers viennent de leurs propres lignes (squadLoader) ;
-// sans chargeur, seule la note du joueur principal entre.
+// sans chargeur, seule la note du joueur principal entre. La note d'un membre inscrit à un match
+// sans y avoir joué (teammates_matchs_sans_jeu.go) n'entre pas dans la moyenne de ce match.
 func (s *TeammatesService) squadPerfByMatch(
 	ctx context.Context, rows []domain.SquadMatchRow, selectedGamertags []string,
 ) map[string]float64 {
@@ -27,7 +28,7 @@ func (s *TeammatesService) squadPerfByMatch(
 			continue
 		}
 		inScope[m.MatchID] = struct{}{}
-		if m.PerformanceScore != nil {
+		if m.PerformanceScore != nil && s.sansJeu.principalAJoue(m.MatchID) {
 			byMatch[m.MatchID] = &acc{sum: *m.PerformanceScore, n: 1}
 		}
 	}
@@ -41,7 +42,7 @@ func (s *TeammatesService) squadPerfByMatch(
 				slog.WarnContext(ctx, "teammates_session_perf_load_failed", "gamertag", gt, "err", err)
 				continue
 			}
-			for _, r := range teamRows {
+			for _, r := range s.sansJeu.lignesJouees(teamRows) {
 				if _, ok := inScope[r.Summary.MatchID]; !ok || r.Enrichment.PerformanceScore == nil {
 					continue
 				}

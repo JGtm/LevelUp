@@ -84,6 +84,32 @@ func TestBuild_EliminationsDObjectifCoequipier(t *testing.T) {
 	}
 }
 
+// Un coéquipier inscrit à un match sans y avoir joué (jeu planté) : sa ligne d'objectif de ce match,
+// mesurée à zéro, n'entre ni au dénominateur ni dans ses éliminations ; la feuille du match reste publiée.
+func TestBuild_EliminationsDObjectifCoequipierSansJeu(t *testing.T) {
+	in := killsInput()
+	in.Objectives = append(in.Objectives, ObjectiveColumnRow{
+		MatchID: "zones", XUID: "cop", Family: narrative.FamilyZonesStrongholds, KillsMeasured: true, Values: map[string]float64{},
+	})
+	blocAvant := Build(in)
+	avant := killsOf(blocAvant, "cop")
+	if avant == nil || avant.MeasuredMatches != 2 || avant.PerMatch == nil || *avant.PerMatch != 3.5 {
+		t.Fatalf("témoin sans prédicat = %+v, attendu 2 matchs mesurés, 3,5 par match", avant)
+	}
+	in.NotPlayed = func(matchID, xuid string) bool { return matchID == "zones" && xuid == "cop" }
+	b := Build(in)
+	cop := killsOf(b, "cop")
+	if cop == nil || cop.MeasuredMatches != 1 || cop.Kills != 7 || cop.PerMatch == nil || *cop.PerMatch != 7 {
+		t.Errorf("coéquipier = %+v, attendu 1 match mesuré, 7 par match (le match sans jeu n'entre pas)", cop)
+	}
+	if moi := killsOf(b, "moi"); moi == nil || moi.MeasuredMatches != 2 {
+		t.Errorf("joueur de la page = %+v, attendu ses 2 matchs mesurés inchangés", moi)
+	}
+	if len(b.Matches) != len(blocAvant.Matches) {
+		t.Errorf("%d feuilles de match publiées, attendu %d : le match sans jeu reste au bloc", len(b.Matches), len(blocAvant.Matches))
+	}
+}
+
 // Sessions : le joueur seul, sans liste d'escouade, est celui de la page.
 func TestBuild_EliminationsDObjectifJoueurSeul(t *testing.T) {
 	in := killsInput()
