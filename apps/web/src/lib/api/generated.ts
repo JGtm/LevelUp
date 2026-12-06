@@ -5839,7 +5839,7 @@ export interface components {
             Severity: string;
         };
         CapabilityMap: {
-            /** @description La question « Où est installé Halo Infinite ? » a un sens : bureau et titre courant capable de fabriquer un rejeu 3D. Branche la carte d'accueil de cette question. */
+            /** @description La question « Où est installé Halo Infinite ? » a un sens : bureau et titre courant capable de fabriquer un rejeu 3D. Branche sa carte d'accueil. */
             can_ask_game_install: boolean;
             /** @description Sauvegarde périodique des données en Parquet vers un dossier choisi, et restauration. */
             can_backup_to_folder: boolean;
@@ -7714,6 +7714,8 @@ export interface components {
             enemy_mmr?: number;
             /** @default Non classé */
             experience_type_label: string;
+            /** @enum {string} */
+            final_role?: "mvp" | "lvp";
             /** @description Un coéquipier était un bot. Exposé sur les best_matches de la carrière (les LOSS avec bot sont exclus côté backend). */
             had_bot_teammate?: boolean;
             has_replay?: boolean;
@@ -7724,6 +7726,10 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            /** Format: int64 */
+            lobby_rank?: number;
+            /** Format: int64 */
+            lobby_size?: number;
             map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
@@ -9905,6 +9911,8 @@ export interface components {
             /** Format: double */
             enemy_mmr: number | null;
             experience_type_label?: string;
+            /** @enum {string} */
+            final_role?: "mvp" | "lvp";
             has_replay?: boolean;
             has_replay_3d?: boolean;
             is_excluded: boolean;
@@ -9914,6 +9922,10 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            /** Format: int64 */
+            lobby_rank?: number;
+            /** Format: int64 */
+            lobby_size?: number;
             map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
@@ -10223,6 +10235,63 @@ export interface components {
             /** @description Une lecture a échoué côté serveur : contexte transitoire, à redemander (jamais conservé en cache). */
             source_unavailable: boolean;
         };
+        MatchRolePlayer: {
+            /**
+             * Format: int64
+             * @description Entrée dans le classement, en millisecondes depuis le coup d'envoi (0 : dès la première tranche).
+             */
+            joined_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé LVP, en millisecondes.
+             */
+            lvp_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé MVP, en millisecondes.
+             */
+            mvp_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé dans le classement, en millisecondes.
+             */
+            ranked_ms: number;
+            xuid: string;
+        };
+        MatchRoleSlice: {
+            /**
+             * Format: int64
+             * @description Fin de la tranche, en millisecondes depuis le coup d'envoi.
+             */
+            end_ms: number;
+            /** @description Joueur LVP de la tranche ; absent quand personne ne tient le rôle. */
+            lvp_xuid?: string;
+            /** @description Joueur MVP de la tranche ; absent quand personne ne tient le rôle. */
+            mvp_xuid?: string;
+            /**
+             * Format: int64
+             * @description Début de la tranche, en millisecondes depuis le coup d'envoi.
+             */
+            start_ms: number;
+        };
+        MatchRoleTimeline: {
+            /** @description Vrai quand des dégâts ou une précision estimés ont servi avant la dernière tranche. */
+            estimated?: boolean;
+            /** @description Temps passé dans chaque rôle, par joueur classé. */
+            players?: components["schemas"]["MatchRolePlayer"][] | null;
+            /**
+             * Format: int64
+             * @description Largeur d'une tranche, en millisecondes ; absent hors mesure.
+             */
+            slice_ms?: number;
+            /** @description Tranches de la partie jouée, dans l'ordre ; la dernière porte le badge de fin de match. */
+            slices?: components["schemas"]["MatchRoleSlice"][] | null;
+            /**
+             * @description measured : tranches et temps servis ; no_film : aucune mesure rangée pour ce match ; unmeasured : le film ne permet pas la mesure.
+             * @enum {string}
+             */
+            status: "measured" | "no_film" | "unmeasured";
+        };
         MatchRosterRow: {
             /** Format: int64 */
             assists?: number;
@@ -10503,6 +10572,7 @@ export interface components {
         };
         MatchTeamTab: {
             encounters: components["schemas"]["MatchEncounterRow"][] | null;
+            role_timeline?: components["schemas"]["MatchRoleTimeline"];
             roster: components["schemas"]["MatchRosterRow"][] | null;
             scoreboard: components["schemas"]["MatchScoreboardRow"][] | null;
         };
@@ -12502,6 +12572,61 @@ export interface components {
             /** Format: float */
             z?: number;
         };
+        RolePeriodPoint: {
+            /**
+             * Format: int64
+             * @description Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            lvp_ms: number;
+            /**
+             * Format: int64
+             * @description Nombre de matchs mesurés sommés.
+             */
+            matches: number;
+            /**
+             * Format: int64
+             * @description Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            mvp_ms: number;
+            /** @description Libellé de la période, le même que celui des issues par période. */
+            period_label: string;
+            /**
+             * Format: int64
+             * @description Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+             */
+            ranked_ms: number;
+        };
+        RoleTime: {
+            /**
+             * Format: int64
+             * @description Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            lvp_ms: number;
+            /**
+             * Format: int64
+             * @description Nombre de matchs mesurés sommés.
+             */
+            matches: number;
+            /**
+             * Format: int64
+             * @description Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            mvp_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+             */
+            ranked_ms: number;
+        };
+        RolesOverTime: {
+            /**
+             * @description Largeur d'une période : jour, semaine ISO ou mois.
+             * @enum {string}
+             */
+            granularity: "day" | "week" | "month";
+            /** @description Une période mesurée par élément, du plus ancien au plus récent. */
+            points: components["schemas"]["RolePeriodPoint"][] | null;
+        };
         RosterEntry: {
             bid?: string;
             bot?: boolean;
@@ -12897,6 +13022,7 @@ export interface components {
             participation: components["schemas"]["SessionParticipationAxis"][] | null;
             /** Format: double */
             performance_score: number | null;
+            role_time?: components["schemas"]["RoleTime"];
             session_label: string;
             /** Format: double */
             skill_rating_delta?: number;
@@ -13964,6 +14090,30 @@ export interface components {
             start_time: string;
             /** Format: double */
             team_mmr_avg?: number;
+        };
+        SquadMemberRoleTime: {
+            gamertag: string;
+            /**
+             * Format: int64
+             * @description Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            lvp_ms: number;
+            /**
+             * Format: int64
+             * @description Nombre de matchs mesurés sommés.
+             */
+            matches: number;
+            /**
+             * Format: int64
+             * @description Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            mvp_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+             */
+            ranked_ms: number;
+            xuid: string;
         };
         SquadObjectiveEvening: {
             /** Format: double */
@@ -15106,6 +15256,7 @@ export interface components {
                 [key: string]: components["schemas"]["SquadPerformanceSeriesPoint"][] | null;
             };
             range_profiles?: components["schemas"]["MatchRangeBlock"];
+            role_time_by_member?: components["schemas"]["SquadMemberRoleTime"][] | null;
             session_labels: components["schemas"]["SessionLabelsList"];
             session_timeline?: components["schemas"]["SquadSessionPoint"][] | null;
             squad_emprise?: components["schemas"]["SquadEmpriseBlock"];
@@ -15331,6 +15482,7 @@ export interface components {
             outcomes_over_time: components["schemas"]["OutcomesPeriodPoint"][] | null;
             player_emblem_url?: string;
             range_profiles?: components["schemas"]["MatchRangeBlock"];
+            roles_over_time?: components["schemas"]["RolesOverTime"];
             solo_session_perf?: components["schemas"]["SoloSessionPerfBlock"];
             summary_tab: components["schemas"]["TimeseriesSummaryTab"];
             top_weapons: components["schemas"]["TimeseriesWeaponKill"][] | null;

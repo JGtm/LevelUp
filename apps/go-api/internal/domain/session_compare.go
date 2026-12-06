@@ -54,6 +54,9 @@ type SessionCompareEntry struct {
 	// le nombre de ces matchs mesurés. Les deux absents quand aucun match n'est mesuré.
 	LeadShare        *float64 `json:"lead_share,omitempty"`
 	LeadShareMatches int      `json:"lead_share_matches,omitempty"`
+	// RoleTime : temps passé MVP, LVP et classé, sommé sur les matchs MESURÉS de la session (rôles
+	// MVP et LVP dans le temps). Absent quand aucun match n'est mesuré ou que le titre ne les mesure pas.
+	RoleTime *RoleTime `json:"role_time,omitempty"`
 	// MatchSeries : données par match pour les charts de progression (K/D, cumul, précision).
 	MatchSeries []SessionMatchPoint `json:"match_series"`
 	// Skill rating (LUSR ou CSR) — dernier match de la session.

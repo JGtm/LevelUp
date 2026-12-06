@@ -57,7 +57,9 @@
     "/admin/users/{username}/role",
     "/assets/battlepass/{title_id}/{filename}",
     "/assets/challenge-badge/{title_id}/{filename}",
+    "/assets/maps/{title_id}/{map_id}/hero",
     "/assets/maps/{title_id}/{map_id}/image",
+    "/assets/maps/{title_id}/{map_id}/thumb",
     "/assets/medals/{title_id}/{medal_id}/image",
     "/assets/spartan/{title_id}/{xuid}/{path}",
     "/assets/{title_id}/kill-sources",
@@ -119,6 +121,7 @@
     "/players/{player_slug}/matches/{match_id}/events",
     "/players/{player_slug}/matches/{match_id}/exclusion",
     "/players/{player_slug}/matches/{match_id}/favorite",
+    "/players/{player_slug}/matches/{match_id}/highlights",
     "/players/{player_slug}/matches/{match_id}/neighbors",
     "/players/{player_slug}/matches/{match_id}/objective-events",
     "/players/{player_slug}/matches/{match_id}/positions",
@@ -164,6 +167,7 @@
     "/players/{player_slug}/pages/compare",
     "/players/{player_slug}/pages/explorer/matches-query",
     "/players/{player_slug}/pages/explorer/player-query",
+    "/players/{player_slug}/pages/highlights/query",
     "/players/{player_slug}/pages/home",
     "/players/{player_slug}/pages/home/matches",
     "/players/{player_slug}/pages/last-match/resolve",
@@ -557,9 +561,16 @@
     "HealthResponse",
     "HeroProgress",
     "HighlightExperienceCount",
+    "HighlightInstant",
     "HighlightModeCount",
+    "HighlightMoment",
     "HighlightPlaylistCount",
     "HighlightSeasonCount",
+    "HighlightsScopeQuery",
+    "HighlightsScopeResponse",
+    "HighlightsScopeRow",
+    "HighlightsScopeSummary",
+    "HighlightsScopeTable",
     "HistoryLimit",
     "HistoryPass",
     "HistorySyncStatus",
@@ -656,6 +667,7 @@
     "MatchFavoriteResponse",
     "MatchFilterSpec",
     "MatchHighlightEvent",
+    "MatchHighlightsPage",
     "MatchHistoryExportRequest",
     "MatchHistoryPageResponse",
     "MatchHistoryQueryRequest",
@@ -683,6 +695,9 @@
     "MatchRangePlayer",
     "MatchRangeProfile",
     "MatchReplayContext",
+    "MatchRolePlayer",
+    "MatchRoleSlice",
+    "MatchRoleTimeline",
     "MatchRosterRow",
     "MatchRules",
     "MatchScoreboardObjective",
@@ -838,6 +853,7 @@
     "RelationCSR",
     "RelationDuelEntry",
     "RelationHeatmapCell",
+    "RelationHeatmapDayMomentCell",
     "RelationHeatmapDowCell",
     "RelationInsight",
     "RelationRef",
@@ -856,6 +872,9 @@
     "ResourceRuntime",
     "RespawnCountdown",
     "RiftPose",
+    "RolePeriodPoint",
+    "RoleTime",
+    "RolesOverTime",
     "RosterEntry",
     "RunOnceResult",
     "ScheduledRefreshStatus",
@@ -974,6 +993,7 @@
     "SquadMapHeatmapCell",
     "SquadMatchHistoryRow",
     "SquadMatchSeriesPoint",
+    "SquadMemberRoleTime",
     "SquadObjectiveEvening",
     "SquadObjectiveFamilyCount",
     "SquadObjectiveHistory",
@@ -1257,8 +1277,11 @@
     "getLeaderboardCatalog",
     "getLeaderboardPage",
     "getMapAsset",
+    "getMapHeroAsset",
+    "getMapThumbAsset",
     "getMatchEngagement",
     "getMatchEvents",
+    "getMatchHighlights",
     "getMatchNeighbors",
     "getMatchObjectiveEvents",
     "getMatchPositions",
@@ -1414,6 +1437,7 @@
     "putPlayerFriends",
     "queryExplorerMatches",
     "queryExplorerPlayer",
+    "queryHighlights",
     "queryMatchHistory",
     "refreshSquadChallengePool",
     "removeGroupMember",
@@ -1533,12 +1557,17 @@
     "ExplorerMatchesQueryRequest.replay_scope": [
       "",
       "with",
+      "with_3d",
       "without"
     ],
     "ExplorerMatchesQueryRequest.squad_scope": [
       "",
       "solo",
       "squad"
+    ],
+    "ExplorerMatchesRow.final_role": [
+      "lvp",
+      "mvp"
     ],
     "ExplorerMatchesRow.outcome": [
       "dnf",
@@ -1571,6 +1600,25 @@
       "ranked",
       "unranked"
     ],
+    "HighlightInstant.dominance": [
+      "opponent",
+      "own",
+      "tie"
+    ],
+    "HighlightMoment.kind": [
+      "clutch",
+      "end_of_time",
+      "gesture",
+      "long_shot",
+      "objective",
+      "precision",
+      "series",
+      "tight_finish"
+    ],
+    "HighlightsScopeQuery.sort_dir": [
+      "asc",
+      "desc"
+    ],
     "HistoryLimit.kind": [
       "all",
       "last",
@@ -1585,6 +1633,9 @@
     "IdentityAnomaly.severity": [
       "info",
       "warning"
+    ],
+    "MatchAssociatedMedia.origin": [
+      "replay_3d_clip"
     ],
     "MatchDelayStep.step": [
       "artifact_stored",
@@ -1611,12 +1662,17 @@
     "MatchHistoryQueryRequest.replay_scope": [
       "",
       "with",
+      "with_3d",
       "without"
     ],
     "MatchHistoryQueryRequest.squad_scope": [
       "",
       "solo",
       "squad"
+    ],
+    "MatchHistoryRow.final_role": [
+      "lvp",
+      "mvp"
     ],
     "MatchHistoryRow.outcome": [
       "dnf",
@@ -1630,6 +1686,11 @@
       "tie",
       "win"
     ],
+    "MatchRoleTimeline.status": [
+      "measured",
+      "no_film",
+      "unmeasured"
+    ],
     "MatchScoreboardRow.outcome": [
       "dnf",
       "loss",
@@ -1641,6 +1702,9 @@
       "loss",
       "tie",
       "win"
+    ],
+    "MediaItem.origin": [
+      "replay_3d_clip"
     ],
     "ObjectiveKillsSeries.granularity": [
       "day",
@@ -1659,6 +1723,11 @@
     "PlotlyFigurePayload.config_key": [
       "clean",
       "static"
+    ],
+    "RolesOverTime.granularity": [
+      "day",
+      "month",
+      "week"
     ],
     "ScheduledRefreshStatus.state": [
       "absent",
@@ -1784,7 +1853,8 @@
     ],
     "getMatchReplayBackgroundImage.variante": [
       "plan",
-      "relief"
+      "relief",
+      "vue3d"
     ],
     "getTacticalMapBackgroundImage.variante": [
       "plan",

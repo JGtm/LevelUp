@@ -106,7 +106,9 @@ func (r *ServiceRegistry) MatchHistoryCtx(ctx context.Context, slug string) (por
 		// victoire par carte et briefing.
 		WithMapGroups(r.mapGroupsFor(pdb)).
 		// Vignette de carte des lignes (map_thumb_url) : nil sans la capability map.derived_images.
-		WithMapThumbURL(r.mapThumbURLFor(pdb))
+		WithMapThumbURL(r.mapThumbURLFor(pdb)).
+		// Place et titre de fin de match des lignes de la page : le tableau des scores, sans film.
+		WithFinalScoreboards(duckdb.NewFinalScoreboardRepo(pdb), pdb.XUID)
 	// Lien page publique du match (Waypoint pour Infinite) via l'adapter du titre
 	// (F3) : nil pour un titre sans page publique (H5) → pas de lien mort.
 	if au := r.assetURLFor(pdb.TitleSlug); au != nil {
@@ -297,6 +299,10 @@ func (r *ServiceRegistry) TeammatesCtx(ctx context.Context, slug string) (port.T
 	// fine film.lead_share (absente pour Halo 5 -> serie absente). Jamais slug==.
 	if r.capabilitiesForPDB(pdb).Has(games.CapFilmLeadShare) {
 		svc = svc.WithLeadShare(duckdb.NewLeadShareRepo(pdb))
+	}
+	// Roles MVP et LVP par membre : la capability fine film.role_timeline (absente -> bloc absent).
+	if r.capabilitiesForPDB(pdb).Has(games.CapFilmRoleTimeline) {
+		svc = svc.WithRoleTimeline(duckdb.NewRoleTimelineRepo(pdb))
 	}
 	return svc, pdb.XUID, pdb.Gamertag, nil
 }

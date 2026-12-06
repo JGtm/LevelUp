@@ -127,6 +127,10 @@ type MatchHistoryService struct {
 	mapGroups port.MapGroupReader
 	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte des lignes. Nil -> pas de vignette.
 	mapThumb domain.MapThumbURLFunc
+	// finalScoreboards / finalScoreboardsXUID (optionnels) : place et titre de fin de match des lignes
+	// de la page (match_history_service_placement.go). Nil -> lignes sans place.
+	finalScoreboards     port.FinalScoreboardRepository
+	finalScoreboardsXUID string
 }
 
 // NewMatchHistoryService crée un MatchHistoryService.
@@ -379,6 +383,7 @@ func (s *MatchHistoryService) GetPage(
 
 	// Pagination
 	page, pageItems := paginate(items, req.Pagination)
+	s.attachPlacements(ctx, pageItems)
 
 	var exportHint *domain.ExportHint
 	if req.IncludeExportHint && totalScoped > 0 {

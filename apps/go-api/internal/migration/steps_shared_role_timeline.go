@@ -24,7 +24,8 @@ package migration
 //
 // Invariant d'une passe mesurée, tenu par `persist.ValidateRoleTimelineBatch` : pour chaque joueur,
 // mvp_ms + lvp_ms <= ranked_ms <= measured_ms, et mvp_ms, lvp_ms égalent la somme des tranches où il
-// tient le rôle. Les parts se lisent en FRACTION 0..1 (ADR 0006), calculées par le lecteur.
+// tient le rôle. Les parts se lisent en FRACTION 0..1 (ADR 0006), calculées par le lecteur sur le
+// temps classé : mvp_ms / ranked_ms (jamais measured_ms).
 //
 // # ANTI-ART (ADR 0019/0026/0030)
 //

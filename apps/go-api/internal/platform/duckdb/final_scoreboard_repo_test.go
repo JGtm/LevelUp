@@ -1,0 +1,69 @@
+package duckdb
+
+// final_scoreboard_repo_test.go — LES TABLEAUX FINAUX D'UNE PAGE SE LISENT EN UNE REQUÊTE, et chaque
+// tableau est celui de la page du match (mêmes lignes que Q12, fantômes écartés).
+
+import (
+	"context"
+	"reflect"
+	"testing"
+)
+
+func poserParticipantFinal(t *testing.T, pdb *PlayerDB, match, xuid string, rank, kills int, present bool) {
+	t.Helper()
+	tacExec(t, pdb, `INSERT INTO match_participants
+		(match_id, xuid, team_id, rank, outcome, kills, deaths, assists, personal_score, present_at_completion)
+		VALUES (?, ?, 0, ?, 2, ?, 3, 1, ?, ?)`, match, xuid, rank, kills, float64(kills*100), present)
+}
+
+func TestFinalScoreboards_UneRequeteEgaleAuTableauDuMatch(t *testing.T) {
+	b := newBaseNotee(t)
+	ctx := context.Background()
+	poserParticipantFinal(t, b.pdb, "f1", "A", 1, 12, true)
+	poserParticipantFinal(t, b.pdb, "f1", "B", 2, 5, true)
+	poserParticipantFinal(t, b.pdb, "f1", "bid(1)", 3, 2, true)
+	poserParticipantFinal(t, b.pdb, "f1", "C", 4, 1, true)
+	// Fantôme présent à la fin : absent du tableau, donc absent de la taille du lobby.
+	tacExec(t, b.pdb, `INSERT INTO match_participants
+		(match_id, xuid, team_id, kills, deaths, assists, personal_score, present_at_completion)
+		VALUES ('f1', 'G', 1, 0, 0, 0, 0, true)`)
+	tacExec(t, b.pdb, `INSERT INTO medals_earned (match_id, xuid, medal_name_id, count) VALUES ('f1', 'A', 1512363953, 2)`)
+	poserParticipantFinal(t, b.pdb, "f2", "A", 2, 4, true)
+	poserParticipantFinal(t, b.pdb, "f3", "A", 1, 9, true) // hors de la page
+
+	repo := NewFinalScoreboardRepo(b.pdb)
+	b.carnet.vider()
+	got, err := repo.LoadFinalScoreboards(ctx, []string{"f1", "f2", "absent"})
+	if err != nil {
+		t.Fatalf("LoadFinalScoreboards: %v", err)
+	}
+	if n := len(b.carnet.vider()); n != 1 {
+		t.Fatalf("%d requêtes, attendu une seule", n)
+	}
+	if len(got) != 2 {
+		t.Fatalf("matchs rendus %v, attendu f1 et f2", got)
+	}
+	if got["f1"].LobbySize != len(got["f1"].Rows) || got["f2"].LobbySize != 1 {
+		t.Fatalf("tailles de lobby %d et %d, attendu le nombre de lignes du tableau (%d, sans le fantôme) et 1",
+			got["f1"].LobbySize, got["f2"].LobbySize, len(got["f1"].Rows))
+	}
+
+	seul, err := LireTableauFinal(ctx, b.brute, "halo_infinite", "f1")
+	if err != nil {
+		t.Fatalf("LireTableauFinal: %v", err)
+	}
+	if !reflect.DeepEqual(got["f1"].Rows, seul) {
+		t.Fatalf("tableau du lot différent de celui de la page du match :\n%+v\n%+v", got["f1"].Rows, seul)
+	}
+	if len(seul) != 4 || seul[0].PerfectKills != 2 {
+		t.Fatalf("tableau %+v : 4 lignes sans le fantôme, deux frags parfaits pour A attendus", seul)
+	}
+}
+
+func TestFinalScoreboards_ListeVideSansRequete(t *testing.T) {
+	b := newBaseNotee(t)
+	got, err := NewFinalScoreboardRepo(b.pdb).LoadFinalScoreboards(context.Background(), nil)
+	if err != nil || len(got) != 0 || len(b.carnet.vider()) != 0 {
+		t.Fatalf("liste vide : %v, %v, attendu carte vide sans requête", got, err)
+	}
+}

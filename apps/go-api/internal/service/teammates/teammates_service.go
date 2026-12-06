@@ -106,6 +106,7 @@ type TeammatesService struct {
 	empriseRepo         port.SquadEmpriseRepository // feuille de match de l'Emprise, cf. teammates_service_emprise.go
 	vehicleRepo         port.SquadVehicleRepository // ressource véhicules de l'Emprise, cf. teammates_service_emprise_vehicles.go
 	leadShareRepo       port.LeadShareRepository    // Mainmise de la section Dynamique, cf. teammates_service_lead_share.go
+	roleTimelineRepo    port.RoleTimelineRepository // rôles MVP et LVP par membre, cf. teammates_service_role_time.go
 	// analysisPending (optionnel) : l'avancement de l'analyse du film des matchs du périmètre, pour dire
 	// à l'Emprise « analyse en cours » plutôt que « film non analysé ». Nil : tous les matchs sans film
 	// sont « non analysés ». Cf. teammates_service_emprise_gaps.go.
@@ -480,6 +481,7 @@ func (s *TeammatesService) GetPage(
 		IntensityProfile:    sec.intensityProfile,
 		PerformanceSeries:   sec.performanceSeries,
 		LeadShareSeries:     sec.leadShareSeries,
+		RoleTimeByMember:    sec.roleTimeByMember,
 		FragClasses:         sec.fragClasses,
 		WeaponTools:         sec.weaponTools,
 		WeaponAccuracy:      sec.weaponAccuracy,
