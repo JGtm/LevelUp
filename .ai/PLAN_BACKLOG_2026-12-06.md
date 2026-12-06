@@ -618,6 +618,11 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : **décision du user sur K.2** (messages du 2026-12-06, planche avant/après de The Pit, Isolation et
+  Outlook vue) : les fonds Rendu des cartes Forge restent tels qu'ils sont publiés, aucune recuisson pour l'échelle des
+  objets ; le Plan, jugé bien meilleur, reste la référence, et le user verra plus tard s'il retire ces fonds. La
+  correction reste dans la brique (géométrie juste, brique publique). Conséquence sur G.5 : la recuisson ne reprend pas
+  le Rendu des cartes Forge pour K.2 ; ce que G.5 recuit se décide carte par carte avec le user, comme prévu.
 - 2026-12-06 : brique des cartes, K.1 à K.3 commités sur `feat/v1.6.0` du dépôt dédié (worktree à côté, rien poussé ;
   dossier relu par le pilote, gates rapportés verts, à rejouer avant le tag en K.7). K.1 : sonde de lumière et coupe de
   maillage ne sont plus des volumes de mort (elles étaient dessinées, l'annexe disait le contraire) ; calage identique
