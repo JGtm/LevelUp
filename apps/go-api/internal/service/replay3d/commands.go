@@ -374,3 +374,21 @@ func (s *Service) ConstructionRunning() bool {
 	defer h.mu.Unlock()
 	return h.active != nil && h.active.step == domain.Replay3DStepBuilding
 }
+
+// PendingCount rend le nombre de préparations 3D en cours ou en file : la demande en cours (sauf annulée) plus celles
+// qui attendent, demandes du joueur et préparations automatiques confondues. Sans scène ouverte : zéro. Lecture seule ;
+// l'état publié à la coquille de bureau la consulte.
+func (s *Service) PendingCount() int {
+	h, done, ok := s.acquire()
+	defer done()
+	if !ok {
+		return 0
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	n := len(h.items)
+	if h.active != nil && !h.active.cancelled {
+		n++
+	}
+	return n
+}

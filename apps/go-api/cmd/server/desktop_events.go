@@ -22,6 +22,12 @@
 //	 "code":"","restart_needed":false}
 //	                                          l'avancement de la préparation du paquet de ressources (resourcepack.Status) :
 //	                                          la coquille attend `ready` ou `failed` avant d'installer le moteur qui l'exige
+//	{"event":"server_state","status":"Dernière synchro il y a 12 min","work":["Rendu d'un clip : 45 %"],
+//	 "alert":false,"page_busy":true}
+//	                                          l'état que la coquille garde (internal/analysis/shellstate) : ligne d'état et
+//	                                          travail en cours composés dans la langue du joueur, alerte (une action du
+//	                                          joueur est attendue), page occupée (un clip se rend : la page ne se décharge
+//	                                          pas avant la fin) ; écrit une fois le serveur prêt, puis à chaque changement
 //
 // L'écrivain est unique et tient un verrou : deux goroutines (démarrage, signal d'arrêt) ne
 // mélangent jamais leurs octets. Un *desktopEvents nil est un écrivain désactivé : hors du mode
@@ -35,6 +41,7 @@ import (
 	"log/slog"
 	"sync"
 
+	"levelup/go-api/internal/analysis/shellstate"
 	"levelup/go-api/internal/resourcepack"
 )
 
@@ -51,6 +58,8 @@ const (
 	eventShellSettings = "shell_settings"
 	// eventResources : voir l'en-tête (L24).
 	eventResources = "resources"
+	// eventServerState : voir l'en-tête.
+	eventServerState = "server_state"
 )
 
 // desktopEvents écrit les événements du contrat sur w, une ligne chacun, sous un verrou.
@@ -89,6 +98,10 @@ type (
 	eventResourcesBody struct {
 		Event string `json:"event"`
 		resourcepack.Status
+	}
+	eventServerStateBody struct {
+		Event string `json:"event"`
+		shellstate.State
 	}
 	eventNotificationBody struct {
 		Event string `json:"event"`
@@ -131,6 +144,11 @@ func (e *desktopEvents) ShellSettings(s shellSettings) {
 // Resources annonce l'avancement de la préparation du paquet de ressources.
 func (e *desktopEvents) Resources(s resourcepack.Status) {
 	e.emit(eventResourcesBody{Event: eventResources, Status: s})
+}
+
+// ServerState annonce l'état du serveur que la coquille garde (ligne d'état, travail en cours, alerte, page occupée).
+func (e *desktopEvents) ServerState(s shellstate.State) {
+	e.emit(eventServerStateBody{Event: eventServerState, State: s})
 }
 
 // emit écrit v en une ligne JSON, d'un seul Write. Un événement perdu (sortie fermée par la

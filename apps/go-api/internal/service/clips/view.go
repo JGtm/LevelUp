@@ -52,6 +52,20 @@ func (s *Service) State(ctx context.Context) (domain.ClipQueueState, error) {
 	return st, nil
 }
 
+// Rendering dit si la page rend un clip en ce moment (un clip pris, pas encore terminé) et son avancement, de 0 à 1.
+// Lecture seule et sans lecture de fichier : l'état publié à la coquille de bureau la consulte toutes les quelques
+// secondes. Un service non relié n'a aucun rendu.
+func (s *Service) Rendering() (bool, float64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, j := range s.jobs {
+		if j.State == domain.ClipStateRunning {
+			return true, j.progress
+		}
+	}
+	return false, 0
+}
+
 // usage lit le total des clips de la bibliothèque ; une panne se journalise et laisse zéro.
 func (s *Service) usage(ctx context.Context) port.ClipUsage {
 	if s.deps.Usage == nil {
