@@ -245,16 +245,21 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 
 ### Piste E0 — découpes structurelles (vague 1 ; O : refactor de fichiers que toutes les pistes touchent)
 
-- [ ] **E0.1 (O)** `api/server_apiv1.go` : un fichier de montage par domaine de routes. Témoins : liste triée des routes
+- [x] **E0.1 (O)** `api/server_apiv1.go` : un fichier de montage par domaine de routes. Témoins : liste triée des routes
   (méthode, chemin, capacité) avant et après, identiques ; `openapi.yaml` inchangé.
-- [ ] **E0.2 (S)** `port/services.go` : une interface par fichier de domaine. Témoin : `go build ./...` et archlint.
+- [x] **E0.2 (S)** `port/services.go` : une interface par fichier de domaine. Témoin : `go build ./...` et archlint.
 - [x] **E0.3 (O)** `ExplorerMatchesTable.tsx` : extraction annoncée (colonnes, cellules, logique sous `*_logic.ts`).
   Témoins : instantanés du tableau sur trois jeux de données, identiques.
   Résultat (2026-12-06) : sept fichiers de 97 à 404 lignes, quatre témoins de rendu identiques octet pour octet, 321
   tests de la feature verts, types propres ; plafond du garde des fonctions longues abaissé de 236 à 234. Relu et
   rejoué par le pilote. Découvertes en section 13.
-- [ ] **E0.4 (S)** `handlePatchSettings` et `runCycle` : étapes ajoutées sorties en sous-fonctions. Témoins : tests
+- [x] **E0.4 (S)** `handlePatchSettings` et `runCycle` : étapes ajoutées sorties en sous-fonctions. Témoins : tests
   existants verts sans retouche.
+  Résultat de la piste (2026-12-06) : fichier des routes en neuf fichiers de 172 à 407 lignes, liste des 920 routes
+  montées identique avant et après, contrat inchangé ; interfaces en neuf fichiers, `go doc` identique ; deux fonctions
+  à 26 et environ 50 lignes, tests sans retouche. Comptes des garde-rails répartis à total inchangé (42 et 38, addition
+  refaite par le pilote). Gate rejoué par le pilote sur la branche intégrée : compilation, tests de l'API, des
+  interfaces, du planificateur, des garde-rails d'architecture et du contrat, aucun échec. Piste E0 close.
 
 ### Piste A — justesse des données (vague 2 ; Go ; `-tags=integration` au gate)
 
@@ -531,6 +536,8 @@ et celle des agents en cours. Reprendre au premier item sans statut de chaque pi
 
 Notées ici, non traitées ; versées au backlog à la clôture.
 
+- E0 (serveur) : `HealthScheduler.runCycle` fait aussi 103 lignes ; des commentaires citent encore `server_apiv1.go`
+  comme lieu de montage ; la doc du paquet dans `port/tactical.go` dit à tort que `services.go` dépasse 500 lignes.
 - E0.3 : le tableau de l'Explorateur garde son propre tri au lieu de `lib/table/useColumnSort` ; un commentaire de
   `apps/web/eslint.config.js` cite encore l'exemption de taille retirée ; l'en-tête du composant cite une fonction et
   une liste de colonnes périmées.
