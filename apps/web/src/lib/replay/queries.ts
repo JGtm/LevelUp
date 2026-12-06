@@ -189,7 +189,11 @@ export function putMapVue3d(
  * serait 700 Kio pour un fond qu'on ne saurait pas placer.
  *
  * `variante` : l'image à demander (`resolveBackgroundVariant` la décide : `plan` seulement pour un
- * fond qui porte une image plan). Chaque variante a sa clé de cache. L'image plan a le même calage
+ * fond qui porte une image plan). Chaque variante a sa clé de cache. LE PLAN SERVI PAR CETTE ROUTE EST CELUI
+ * DU MODE DU MATCH : le serveur choisit, depuis la table des modes du titre, l'image de la famille de mode quand
+ * elle diffère du plan commun (portes et grilles fermées selon le mode). Le client ne choisit rien : la clé de cache
+ * porte le match, donc son mode, et le rejeu comme « Occupation du terrain » passent par ici. La Tactique, qui
+ * agrège plusieurs modes d'une carte, charge le plan commun par la route de la carte. L'image plan a le même calage
  * et les mêmes dimensions que le rendu : l'appelant ne change rien d'autre. REPLI SILENCIEUX : si
  * l'image plan ne se charge pas, c'est le rendu qui est servi, sans erreur à l'écran ; pendant son
  * chargement, le rendu déjà en cache reste affiché.
