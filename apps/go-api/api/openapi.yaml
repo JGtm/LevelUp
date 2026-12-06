@@ -15623,6 +15623,11 @@ components:
         experience_type_label:
           default: Non classé
           type: string
+        final_role:
+          enum:
+            - mvp
+            - lvp
+          type: string
         had_bot_teammate:
           description: Un coéquipier était un bot. Exposé sur les best_matches de la carrière (les LOSS avec bot sont exclus côté backend).
           type: boolean
@@ -15638,6 +15643,12 @@ components:
           format: double
           type: number
         kills:
+          format: int64
+          type: integer
+        lobby_rank:
+          format: int64
+          type: integer
+        lobby_size:
           format: int64
           type: integer
         map_thumb_url:
@@ -20750,6 +20761,11 @@ components:
             - "null"
         experience_type_label:
           type: string
+        final_role:
+          enum:
+            - mvp
+            - lvp
+          type: string
         has_replay:
           type: boolean
         has_replay_3d:
@@ -20764,6 +20780,12 @@ components:
           format: double
           type: number
         kills:
+          format: int64
+          type: integer
+        lobby_rank:
+          format: int64
+          type: integer
+        lobby_size:
           format: int64
           type: integer
         map_thumb_url:
@@ -21521,6 +21543,89 @@ components:
         - media
         - source_unavailable
       type: object
+    MatchRolePlayer:
+      additionalProperties: false
+      properties:
+        joined_ms:
+          description: 'Entrée dans le classement, en millisecondes depuis le coup d''envoi (0 : dès la première tranche).'
+          format: int64
+          type: integer
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes.
+          format: int64
+          type: integer
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes.
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - joined_ms
+      type: object
+    MatchRoleSlice:
+      additionalProperties: false
+      properties:
+        end_ms:
+          description: Fin de la tranche, en millisecondes depuis le coup d'envoi.
+          format: int64
+          type: integer
+        lvp_xuid:
+          description: Joueur LVP de la tranche ; absent quand personne ne tient le rôle.
+          type: string
+        mvp_xuid:
+          description: Joueur MVP de la tranche ; absent quand personne ne tient le rôle.
+          type: string
+        start_ms:
+          description: Début de la tranche, en millisecondes depuis le coup d'envoi.
+          format: int64
+          type: integer
+      required:
+        - start_ms
+        - end_ms
+      type: object
+    MatchRoleTimeline:
+      additionalProperties: false
+      properties:
+        estimated:
+          description: Vrai quand des dégâts ou une précision estimés ont servi avant la dernière tranche.
+          type: boolean
+        players:
+          description: Temps passé dans chaque rôle, par joueur classé.
+          items:
+            $ref: '#/components/schemas/MatchRolePlayer'
+          type:
+            - array
+            - "null"
+        slice_ms:
+          description: Largeur d'une tranche, en millisecondes ; absent hors mesure.
+          format: int64
+          type: integer
+        slices:
+          description: Tranches de la partie jouée, dans l'ordre ; la dernière porte le badge de fin de match.
+          items:
+            $ref: '#/components/schemas/MatchRoleSlice'
+          type:
+            - array
+            - "null"
+        status:
+          description: 'measured : tranches et temps servis ; no_film : aucune mesure rangée pour ce match ; unmeasured : le film ne permet pas la mesure.'
+          enum:
+            - measured
+            - no_film
+            - unmeasured
+          type: string
+      required:
+        - status
+      type: object
     MatchRosterRow:
       additionalProperties: false
       properties:
@@ -22043,6 +22148,8 @@ components:
           type:
             - array
             - "null"
+        role_timeline:
+          $ref: '#/components/schemas/MatchRoleTimeline'
         roster:
           items:
             $ref: '#/components/schemas/MatchRosterRow'
@@ -26941,6 +27048,81 @@ components:
         - t
         - slot
       type: object
+    RolePeriodPoint:
+      additionalProperties: false
+      properties:
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        matches:
+          description: Nombre de matchs mesurés sommés.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        period_label:
+          description: Libellé de la période, le même que celui des issues par période.
+          type: string
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+      required:
+        - period_label
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - matches
+      type: object
+    RoleTime:
+      additionalProperties: false
+      properties:
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        matches:
+          description: Nombre de matchs mesurés sommés.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+      required:
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - matches
+      type: object
+    RolesOverTime:
+      additionalProperties: false
+      properties:
+        granularity:
+          description: 'Largeur d''une période : jour, semaine ISO ou mois.'
+          enum:
+            - day
+            - week
+            - month
+          type: string
+        points:
+          description: Une période mesurée par élément, du plus ancien au plus récent.
+          items:
+            $ref: '#/components/schemas/RolePeriodPoint'
+          type:
+            - array
+            - "null"
+      required:
+        - granularity
+        - points
+      type: object
     RosterEntry:
       additionalProperties: false
       properties:
@@ -27844,6 +28026,8 @@ components:
           type:
             - number
             - "null"
+        role_time:
+          $ref: '#/components/schemas/RoleTime'
         session_label:
           type: string
         skill_rating_delta:
@@ -30667,6 +30851,37 @@ components:
         - start_time
         - outcome
       type: object
+    SquadMemberRoleTime:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        matches:
+          description: Nombre de matchs mesurés sommés.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - gamertag
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - matches
+      type: object
     SquadObjectiveEvening:
       additionalProperties: false
       properties:
@@ -33284,6 +33499,12 @@ components:
           type: object
         range_profiles:
           $ref: '#/components/schemas/MatchRangeBlock'
+        role_time_by_member:
+          items:
+            $ref: '#/components/schemas/SquadMemberRoleTime'
+          type:
+            - array
+            - "null"
         session_labels:
           $ref: '#/components/schemas/SessionLabelsList'
         session_timeline:
@@ -33902,6 +34123,8 @@ components:
           type: string
         range_profiles:
           $ref: '#/components/schemas/MatchRangeBlock'
+        roles_over_time:
+          $ref: '#/components/schemas/RolesOverTime'
         solo_session_perf:
           $ref: '#/components/schemas/SoloSessionPerfBlock'
         summary_tab:
