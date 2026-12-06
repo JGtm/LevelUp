@@ -110,7 +110,8 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   Résultat (2026-12-06) : `.ai/V8.3/annexes_precision/02_comptage_api_par_arme.md` et ses tables. L'API compte les tirs par
   projectile, le Rayon de Sentinelle à 60/s, des tirs de Marteau que le film n'écrit pas, rien après la fin de manche (D-5
   confirmée en Slayer) ; les touches par message de dégât (Bulldog par tir, dégât continu du Disrupteur exclu). Contrôle sur
-  matchs de test : Fiesta 20,7 % -> 47,2 % ; classique 81,9 % -> 85,4 % avec la seule règle des touches. Fin de manche et
+  matchs de test : Fiesta 27,4 % aujourd'hui, 47,2 % avec k et h ajustés, 64,1 % avec les tirs de l'API (les touches plafonnent) ; classique 75,4 %
+  -> 85,4 % avec les tirs de l'API. Fin de manche et
   Marteau relus par le pilote.
 - [x] **0.3 (F)** Comment le rejeu 3D traite chaque arme spéciale (Shock Rifle, Heatwave, Needler, Empaleur, Disrupteur,
   Hydra, Calcineur, Bulldog, Ravageur, Mangler, rayon Sentinelle, Fusil traqueur, Crémateur) : ce que le film écrit, ce
@@ -126,8 +127,15 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   l'effet pour 99,0 % du parc et 99,2 % de la Fiesta 1.13 (table `damagetag` du décodeur, puis propriétaire libfilmshell) ;
   le propriétaire seul ne couvre que 17 % de la Fiesta 1.13. Effets à répétition : Sentinel Beam (une touche par trame,
   69 521 touches en Fiesta 1.13), dégât continu du Disrupteur (12,6 par tir). Revérifié sur pièces par le pilote.
-- [ ] **0.5 (F)** Tirs non écrits en Fiesta : par arme, la part écrite (joueurs à arme dominante) et la cause (coups
+- [x] **0.5 (F)** Tirs non écrits en Fiesta : par arme, la part écrite (joueurs à arme dominante) et la cause (coups
   intermédiaires d'une pression, tir continu, autre).
+  Résultat (2026-12-06) : `.ai/V8.3/annexes_precision/05_tirs_non_ecrits_fiesta.md` et `05_*.txt`, relu sur pièces par le
+  pilote. Le numéro de tir est un compteur par joueur ; il manque le Marteau (≈ 20 % des tirs API, déduit, ≈ 13 par coup
+  sans raison physique) et une part du Rayon (≈ 5 %). Les armes à chargeur écrivent tous leurs tirs (1,00 à 1,11 des
+  cartouches) ; le Needler est exact ; la couverture basse vient du Rayon.
+- [ ] **0.8 (F ; ajout du pilote, 2026-12-06)** Erreur des touches en Fiesta : même avec les tirs de l'API, la règle des
+  touches de 0.2 plafonne à 64,1 % (classique 85,4 %). Décomposer l'erreur par effet et type de victime, proposer une règle
+  mesurée sur la moitié test sans dégrader le classique. Motif : la cible D-8 ne s'atteint pas par les tirs seuls.
 - [x] **0.7 (S ; ajout du pilote, 2026-12-06)** Canon de TOUTES les armes lu dans l'installation locale du jeu avec
   `ReadBarrelShot` du rejeu 3D (clone de travail du scratchpad, sans rien publier) : tirs par pression, cadence, projectiles
   par tir, par identifiant d'arme. Motif : 0.3 montre que seul le Fusil électrique est lu ; 0.6 en a besoin pour dire si
@@ -139,6 +147,8 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   1 projectile par tir (plombs probablement dans la sous-munition, déduit). Valeurs revérifiées par le pilote sur le TSV.
 - [ ] **0.6 (P)** Table des règles par arme tirée de 0.2 à 0.5 (comptage des tirs, comptage des touches, complément des
   coups non écrits), soumise au user. Les items des étapes 2 à 4 sont alors réécrits en liste fermée, une ligne par arme.
+  Projet : `.ai/V8.3/annexes_precision/06_table_des_regles.md`, soumis le 2026-12-06 (question du Marteau au user) ;
+  les lignes de touches ouvertes attendent 0.8.
   **Gate : accord écrit du user sur la table** (seul arrêt prévu en cours de plan).
 
 ### Étape 1 — données du tag d'arme (S ; si D-3 retenue)

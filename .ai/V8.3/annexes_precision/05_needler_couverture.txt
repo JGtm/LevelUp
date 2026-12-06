@@ -1,0 +1,34 @@
+== A. Needler dominant (>=80 % des tirs ecrits), Fiesta HI_1_13_0, API>=30
+match	joueur	API	shots doc	tirs Needler ecrits	Needler numerotes	Needler chargeur	cartouches rayon	jauge marteau	API-(numerotes+rayon+126*jauge marteau)
+2a03a320 J13	174	123	103	106	104	0	0.10	39
+3b1cfde3 J14	35	35	33	34	34	0	0.00	0
+3d57bf58 J15	57	59	57	59	57	0	0.10	-15
+4f4f3144 J16	346	139	112	113	112	0	1.00	81
+666188ab J17	319	291	120	124	122	139	0.00	30
+9b4dba45 J18	102	61	47	49	49	0	0.10	30
+b097442e J19	671	130	43	43	42	79	2.30	252
+c771602a J20	184	176	87	170	87	79	0.00	-71
+cc493291 J21	98	47	38	38	37	0	0.30	13
+cc493291 J22	238	81	68	68	67	159	0.00	0
+d5111d8d J23	315	94	90	91	89	0	2.10	-44
+e12b16c7 J24	307	62	50	52	51	0	1.90	5
+f097225d J25	298	80	67	67	66	0	2.10	-46
+f2e14485 J26	391	116	95	95	93	0	1.70	61
+total	14 joueurs	API 3535	shots 1494	numerotes 1267	rayon 456	marteau*126 1476
+Needler >=50 % des ecrits, sans rayon ni marteau ni epee : 22 joueurs, shots/API somme 0.808, mediane 0.867
+
+== B. Fiesta : joueurs a couverture < 0,5 : 1000 sur 3635
+  avec >= 50 cartouches de rayon : 978 ; avec >= 1 cartouche : 987
+  couverture mediane publiee 0.358 ; recalculee hors coutures et tours (ecrits/numerotes d arme) 1.000
+  joueurs sans cartouche de rayon : 1518, couverture mediane 0.992, part < 0,7 : 2.0 %
+  joueurs avec >= 50 cartouches de rayon : 1800, couverture mediane 0.472, part < 0,7 : 84.4 %
+
+== C. Groupes de tirs ecrits (ecart < seuil) par arme, Fiesta
+disruptor	seuil 120 ms	tailles 1:100% 2:0% 3:0% 4:0%	paires internes a saut != 1 : 33.3 %	ecarts les plus frequents 230ms:14702 250ms:2062 220ms:1247 400ms:1178
+ravager	seuil 200 ms	tailles 1:99% 2:0% 3:1%	paires internes a saut != 1 : 0.5 %	ecarts les plus frequents 400ms:5058 330ms:4094 350ms:1476 370ms:1243
+shock_rifle	seuil 60 ms	tailles 1:2% 2:2% 3:5% 4:2% 5:89% 8:0% 9:0%	paires internes a saut != 1 : 0.1 %	ecarts les plus frequents 30ms:14585 400ms:1491 20ms:1254 50ms:1038
+needler	seuil 120 ms	tailles 1:7% 2:15% 3:4% 4:3% 5:3% 6:3% 7:3% 8:3% 9:58%	paires internes a saut != 1 : 0.4 %	ecarts les plus frequents 80ms:65249 70ms:6471 100ms:6383 90ms:2401
+pulse_carbine	seuil 120 ms	tailles 1:2% 2:3% 3:3% 4:5% 5:87% 6:0% 7:0% 8:0% 9:0%	paires internes a saut != 1 : 0.3 %	ecarts les plus frequents 70ms:18009 50ms:1483 80ms:1416 170ms:1234
+stalker_rifle	seuil 120 ms	tailles 1:100%	paires internes a saut != 1 : 0.0 %	ecarts les plus frequents 400ms:5706 370ms:965 350ms:806 330ms:734
+br75	seuil 120 ms	tailles 1:2% 2:2% 3:96% 4:0% 5:0% 6:0% 7:0% 9:0%	paires internes a saut != 1 : 0.1 %	ecarts les plus frequents 70ms:20821 220ms:3253 230ms:1781 50ms:1402
+ma40_ar	seuil 120 ms	tailles 1:7% 2:18% 3:6% 4:5% 5:5% 6:5% 7:5% 8:5% 9:45%	paires internes a saut != 1 : 0.2 %	ecarts les plus frequents 80ms:26283 70ms:2982 100ms:2941 90ms:1019

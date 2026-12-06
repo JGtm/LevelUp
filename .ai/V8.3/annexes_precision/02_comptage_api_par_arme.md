@@ -32,7 +32,7 @@ moitié des matchs, test sur l'autre moitié, intervalles par 200 rééchantillo
 
 | Modèle | Fiesta (1 900) | Classique (3 238) |
 |---|---|---|
-| Aujourd'hui | 20,7 % | 81,9 % |
+| Aujourd'hui | 27,4 % | 75,4 % |
 | k et h ajustés | 47,2 % | 73,3 % |
 | Tirs de l'API + règle de touches proposée | 64,1 % | 85,4 % |
 
