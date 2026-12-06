@@ -1,0 +1,26 @@
+joueurs Fiesta 3828 ; sans projectile lu 7 ; tirs ecrits du Cremateur 14559, primaires 14623, secondaires 24567, messages de zone du Cremateur 6800
+
+== T0 regle actuelle : par tir ecrit ; test : |residu| median des touches, joueurs a 5 tirs de Cremateur ou plus (623) : 5.23 ; a 3 points de precision : tous 75.2 %, Cremateur 70.6 %
+  cremateur:tirs ecrits	0.82	[0.77 ; 0.88]
+
+== T1 par primaire cree ; test : |residu| median des touches, joueurs a 5 tirs de Cremateur ou plus (623) : 5.10 ; a 3 points de precision : tous 75.5 %, Cremateur 71.3 %
+  cremateur:primaires	0.82	[0.78 ; 0.87]
+
+== T2 par secondaire cree ; test : |residu| median des touches, joueurs a 5 tirs de Cremateur ou plus (623) : 5.26 ; a 3 points de precision : tous 75.7 %, Cremateur 71.9 %
+  cremateur:secondaires	0.48	[0.46 ; 0.51]
+
+== T3 primaires + secondaires (somme) ; test : |residu| median des touches, joueurs a 5 tirs de Cremateur ou plus (623) : 5.20 ; a 3 points de precision : tous 75.5 %, Cremateur 71.1 %
+  cremateur:primaires+secondaires	0.30	[0.29 ; 0.32]
+
+== T4 primaires et secondaires separes ; test : |residu| median des touches, joueurs a 5 tirs de Cremateur ou plus (623) : 5.26 ; a 3 points de precision : tous 75.7 %, Cremateur 72.2 %
+  cremateur:primaires	-0.13	[-0.38 ; 0.17]
+  cremateur:secondaires	0.55	[0.39 ; 0.70]
+
+== T5 tirs ecrits, primaires, secondaires ; test : |residu| median des touches, joueurs a 5 tirs de Cremateur ou plus (623) : 5.21 ; a 3 points de precision : tous 75.5 %, Cremateur 71.6 %
+  cremateur:tirs ecrits	0.13	[-0.04 ; 0.32]
+  cremateur:primaires	-0.25	[-0.56 ; 0.09]
+  cremateur:secondaires	0.55	[0.39 ; 0.69]
+
+== T6 secondaires + messages de zone (coefficient libre sur la zone, en plus du 1 de la regle) ; test : |residu| median des touches, joueurs a 5 tirs de Cremateur ou plus (623) : 5.28 ; a 3 points de precision : tous 75.5 %, Cremateur 71.6 %
+  cremateur:secondaires	0.48	[0.44 ; 0.54]
+  cremateur:zone (supplement)	-0.02	[-0.18 ; 0.12]

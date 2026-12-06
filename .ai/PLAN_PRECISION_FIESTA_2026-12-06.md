@@ -183,7 +183,8 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   cadence, par identifiant d'arme ; test de fraîcheur.
 - [~] **1.3 (S)** Si 0.9 trouve dans le tag du Marteau l'origine des 21 tirs par coup : la valeur lue entre dans la table de
   1.2 et le Marteau n'est plus marqué approximatif (D-9) ; sinon `[~]` 3.5.
-  Statut (2026-12-06) : `[~]` 3.5, 0.9 ne trouve pas l'origine dans le jeu ; reprise possible par 2.4.
+  Statut (2026-12-06) : `[~]` 3.5, 0.9 ne trouve pas l'origine dans le jeu ; l'origine est trouvée dans le film par la
+  mesure de 2.4 (secondaires du Marteau), règle reprise en 3.5.
 - Gate : `go test ./...` dans les deux dépôts ; `make go-api-test-gamefiles` pour 1.1.
 
 ### Étape 2 — piste A : la touche, son arme et sa cible (S ; O pour 2.4 si la lecture du film l'exige, motif écrit)
@@ -193,17 +194,19 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
 - [ ] **2.2 (S)** `Hit.Weapon` suit D-6 ; compteurs de couverture par source d'arme.
 - [ ] **2.3 (S ; D-12)** Les messages de dégât sur une cible qui n'est ni un joueur ni un bot sont publiés, avec le type de
   la cible (véhicule ; objet, avec sa nature quand le film la donne : mur de protection, arme au sol, décor).
-- [ ] **2.4 (S/O ; D-12)** Projectiles secondaires du Crémateur de Fiesta lus dans le film et rattachés au tir ; la variante
-  de l'arme seulement si elle est nécessaire pour reconnaître le Crémateur de Fiesta. Hypothèse à tester en premier (0.9) :
-  l'API compte les projectiles créés par l'arme, secondaires compris (Marteau 21 par coup, Crémateur ≈ 2,3 par tir écrit). Introuvables dans le film : `[!]`
-  avec la mesure, la règle ajustée de 4.2 reste.
+- [ ] **2.4 (S ; D-12)** Mesure faite (`24_projectiles_crees.md`) : l'API compte un tir par projectile créé (Marteau :
+  secondaires ; Crémateur : primaires et secondaires ; Déchiqueteur : 3 par tir). Code : publier toutes les créations de
+  projectile (instant, type, créateur, vie) dans les faits (montée de révision de la couche) et dans le rejeu ; secondaire
+  sans créateur rattaché au primaire précédent de la même unité (cadence de 0,25 s du Crémateur). La variante du Crémateur se
+  lit au type du primaire. Décision du pilote (2026-12-06), dans D-12 : la mesure remplace la lecture prévue des seuls
+  secondaires du Crémateur.
 - Gate : `go test ./...` du décodeur ; `cmd/replay-equiv` sur le corpus, divergences limitées au champ `w` des touches, aux
   compteurs neufs et aux couches neuves ; 0.1 : touches Fiesta avec une arme >= 99 %.
 
 ### Étape 3 — piste B : comptage des tirs par arme (S ; table 0.6, section A)
 
 Règle commune à tous les modes : total = numérotation − sauts attribués au Rayon + baisses du chargeur du Rayon + tirs
-supplémentaires des armes à plusieurs projectiles + tirs du Marteau. En mode classique les termes ajoutés valent presque
+supplémentaires des armes à plusieurs projectiles (canon, ou projectiles créés lus en 2.4) + secondaires du Marteau. En mode classique les termes ajoutés valent presque
 zéro : le total reste la numérotation (84,5 % aujourd'hui).
 
 - [ ] **3.1 (S)** Bilan par arme dans `shotStats[]` (tirs, touches, par arme) ; tirs après la fin de manche exclus (D-5 :
@@ -213,8 +216,12 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
 - [ ] **3.3 (S)** Armes à plusieurs projectiles par tir (Calcineur : 6) : tirs écrits × projectiles par tir de la table 1.2.
 - [ ] **3.4 (S)** Rayon de Sentinelle : baisses du chargeur lues dans le canal des munitions ; repli sur les sauts du
   numéro et les rafales quand le canal est refusé, marqué approximatif.
-- [ ] **3.5 (S ; D-9)** Marteau : coups lus sur la batterie (hausse de 0,10) × 21 tirs, marqué approximatif sauf 1.3.
+- [ ] **3.5 (S ; D-9)** Marteau : un tir par projectile secondaire créé (4 types, couche de 2.4), non approximatif ; la règle
+  de la batterie (× 21) ne sert que de repli si la couche manque, marquée approximative. Crémateur de Fiesta : un tir par
+  projectile créé ; Déchiqueteur : un tir par projectile créé (à la place des tirs écrits).
 - [ ] **3.6 (S)** Épée à énergie : aucun tir.
+- [ ] **3.7 (S)** Pistolet à plasma (8 projectiles sur 12 % des tirs) : mesurer contre l'API sur la moitié ajustement ;
+  coder la règle si elle tient sur la moitié test, sinon `[!]` avec la mesure.
 - Gate : `go test ./...` ; 0.1 : tirs film / API médians entre 0,97 et 1,03 en Fiesta ; témoin classique inchangé à
   0,5 point près.
 
@@ -225,8 +232,7 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   soi, mêlée, épée, grenades, collisions, après la fin, dégât continu du Disrupteur, explosions sur objet ou véhicule ;
   comptés : victime déjà morte, bot, doublons de coups directs du même instant.
 - [ ] **4.2 (S ; D-11)** Coefficients ajustés de Fiesta, chacun marqué approximatif : Rayon 1,08 ; Fusil électrique 1,25 ;
-  Needler 0,9 ; Disrupteur direct 1,4 et zone 0,7 ; Crémateur de Fiesta 1 par message + 0,8 par tir écrit (retiré si 2.4
-  aboutit) ; flaque du Ravageur 0,4 ; Marteau sur joueur 0,8. Réajustés sur la moitié ajustement après 2.3 et 2.4, la
+  Needler 0,9 ; Disrupteur direct 1,4 et zone 0,7 ; Crémateur de Fiesta 1 par message + 0,55 par secondaire créé (2.4) ; flaque du Ravageur 0,4 ; Marteau sur joueur 0,8. Réajustés sur la moitié ajustement après 2.3 et 2.4, la
   moitié test restant à part.
 - [ ] **4.3 (S ; D-12)** Touches sur objet ou véhicule (couche de 2.3) : règle par type de cible, mesurée sur la moitié
   ajustement ; une part ajustée reste marquée approximative.
