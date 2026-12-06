@@ -581,6 +581,30 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # resumes an int
   downloads the film again anyway: the server's Halo client has no film cache). The counter `killsource_films_non_archives` counts the films not written.
 - To measure the gain on your machine: `du -sh data/cache/film_chunks` before and after `film recompress`.
 
+### Shared 2D replays (cleanup — `levelup replay prune`)
+
+Two servers (the installed application and the development server) can share one folder of generated 2D
+replays: the setting `replay_artifacts_dir` (absolute path, empty = `<data>/cache/replays`, read at start).
+Replays are filed as `<folder>/<title>/couches-<fingerprint>/`. The fingerprint comes from the decoder's layer
+revisions (source, profile, grammar, kill facts, objective facts; the publication layer is left out, so a schema
+bump still republishes in place). Two decoder versions therefore live side by side without overwriting each other,
+and a server finds the replays of its own version. Setting the folder moves nothing: replays already built stay
+where they are, and the server builds what is missing in the new folder.
+
+`replay prune` removes the fingerprint folders that no server uses any more. **Yours to launch**: nothing runs it on
+its own. It is a **simulation by default** (lists what would go and the space returned); only `--apply` deletes, and
+the current fingerprint is never deleted. Only folders named `couches-<12 hex>` are touched.
+
+```bash
+go run ./cmd/levelup replay prune            # simulation: lists the old fingerprints and the space returned
+go run ./cmd/levelup replay prune --apply    # deletes them
+```
+
+- A server still on an older version builds its replays in its own fingerprint folder: prune only after every
+  server has moved to the new version, or it will rebuild what you removed.
+- One regeneration of the replay park per decoder version (CLAUDE.md rule 19) still holds, and it now serves
+  every server that shares the folder: the first one to build a match fills the folder for the others.
+
 ### 3D replay files (relocation — `levelup replay3d move`)
 
 The 3D scene keeps its files (maps, matches, weapon and armour libraries) in one folder: `replay_3d.dossier`,

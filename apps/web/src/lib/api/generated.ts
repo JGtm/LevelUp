@@ -13346,6 +13346,8 @@ export interface components {
             outcome_exclude_bot_matches_from_records: boolean;
             refresh_clears_caches: boolean;
             rendement_exclude_assists: boolean;
+            /** @description Dossier partagé des rejeux 2D (chemin absolu). Vide = emplacement par défaut. Rangement par titre puis par empreinte des couches du décodeur ; pris au redémarrage, rien n'est déplacé. */
+            replay_artifacts_dir: string;
             /**
              * @description Lieu de construction des rejeux 2D : local | worker | off. Vide = défaut de l'instance.
              * @enum {string}

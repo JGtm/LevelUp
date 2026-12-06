@@ -71,6 +71,9 @@ func (h *SettingsHandler) updateSettingsLocked(
 		if refus = h.validateReplay3D(ctx, req, cfg); refus != nil {
 			return refus
 		}
+		if refus = h.validateReplayArtifacts(ctx, req); refus != nil {
+			return refus
+		}
 		refus = h.validateData(ctx, req, cfg)
 		return refus
 	})

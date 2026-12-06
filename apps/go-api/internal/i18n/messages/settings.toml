@@ -92,3 +92,8 @@ en = "Turning on 3D replay requires choosing the folder where Halo Infinite is i
 [settings.replay_3d.unavailable]
 fr = "L'installation du jeu ne peut pas être vérifiée pour le moment."
 en = "The game installation cannot be checked right now."
+
+# Le dossier partagé des rejeux 2D doit être un chemin absolu.
+[settings.replay_artifacts.not_absolute]
+fr = "Le dossier des rejeux 2D doit être un chemin absolu."
+en = "The 2D replays folder must be an absolute path."

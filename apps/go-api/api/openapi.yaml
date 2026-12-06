@@ -28839,6 +28839,9 @@ components:
           type: boolean
         rendement_exclude_assists:
           type: boolean
+        replay_artifacts_dir:
+          description: Dossier partagé des rejeux 2D (chemin absolu). Vide = emplacement par défaut. Rangement par titre puis par empreinte des couches du décodeur ; pris au redémarrage, rien n'est déplacé.
+          type: string
         replay_build_location:
           description: 'Lieu de construction des rejeux 2D : local | worker | off. Vide = défaut de l''instance.'
           enum:
@@ -28910,6 +28913,7 @@ components:
       required:
         - archive_films
         - film_archive_dir
+        - replay_artifacts_dir
         - game_process_watch
         - native_notifications
         - close_to_tray

@@ -162,6 +162,7 @@ const settingsFixture = {
   watcher_subscribed_players: [],
   archive_films: true,
   film_archive_dir: '',
+  replay_artifacts_dir: '',
   game_process_watch: true,
   native_notifications: false,
   close_to_tray: false,

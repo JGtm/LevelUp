@@ -35,6 +35,12 @@ type Roots struct {
 	// Replay3D : dossier des fichiers 3D du rejeu (réglage `replay_3d.dossier`), chemin absolu ; vide =
 	// <Data>/cache/replay3d. Cf. Replay3DRoot.
 	Replay3D string
+	// ReplayArtifacts : dossier PARTAGÉ des rejeux 2D (réglage `replay_artifacts_dir`), chemin absolu ;
+	// vide = <Data>/cache/replays, la disposition d'avant le réglage. Cf. ReplayArtifactsDir.
+	ReplayArtifacts string
+	// ReplayLayers : nom du dossier d'empreinte des couches du décodeur courant (`replayshare.Fingerprint`),
+	// posé par internal/config ; ce paquet ne connaît pas le décodeur. Sans effet quand ReplayArtifacts est vide.
+	ReplayLayers string
 }
 
 // DefaultRoots rend les racines d'un checkout enraciné en resources.
@@ -173,6 +179,32 @@ func ResetFilmArchiveRuntime() { filmArchiveRuntime.Store(nil) }
 // DefaultFilmArchiveDir rend l'emplacement de l'archive sans réglage : la racine du cache
 // applicatif, là où `film_chunks/` et `film_manifests/` ont toujours vécu.
 func (r Roots) DefaultFilmArchiveDir() string { return filepath.Join(r.Data, "cache") }
+
+// ReplayArtifactsDir rend le dossier des rejeux 2D d'un titre. Sans réglage `replay_artifacts_dir`
+// c'est <Data>/cache/replays/<titre>, exactement le chemin d'avant le réglage. Avec le réglage, les
+// rejeux se rangent sous <dossier>/<titre>/<empreinte des couches> : deux versions du décodeur
+// qui partagent le dossier ne s'écrasent pas.
+func (r Roots) ReplayArtifactsDir(titleSlug string) string {
+	if r.ReplayArtifacts == "" {
+		return filepath.Join(r.Data, "cache", "replays", titleSlug)
+	}
+	return filepath.Join(r.ReplayArtifacts, titleSlug, r.replayLayersDir())
+}
+
+// replayLayersDir rend le dossier d'empreinte ; une empreinte non posée (racines montées sans
+// internal/config) donne un dossier nommé qui ne se confond avec aucune empreinte réelle.
+func (r Roots) replayLayersDir() string {
+	if r.ReplayLayers == "" {
+		return "couches-inconnues"
+	}
+	return r.ReplayLayers
+}
+
+// ReplayArtifactsSharedRoot rend le dossier partagé des rejeux 2D, "" quand le réglage est vide.
+func (p *PathResolver) ReplayArtifactsSharedRoot() string { return p.roots.ReplayArtifacts }
+
+// ReplayLayersDir rend le nom du dossier d'empreinte courant (cf. [Roots.ReplayLayers]).
+func (p *PathResolver) ReplayLayersDir() string { return p.roots.replayLayersDir() }
 
 // DataRoot rend la racine des données écrites par le programme.
 func (p *PathResolver) DataRoot() string { return p.roots.Data }

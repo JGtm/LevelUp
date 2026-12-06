@@ -27,6 +27,9 @@ func applyFilmArchive(cfg *AppSettings, req *domain.FilmArchiveUpdate) {
 	if req.FilmArchiveDir != nil {
 		cfg.FilmArchiveDir = *req.FilmArchiveDir
 	}
+	if req.ReplayArtifactsDir != nil {
+		cfg.ReplayArtifactsDir = *req.ReplayArtifactsDir
+	}
 }
 
 // CheckFilmArchive refuse la combinaison « ne pas archiver » + rétention finie des rejeux.
