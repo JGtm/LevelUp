@@ -24,7 +24,6 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
-	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/api/humacore"
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/authz"
@@ -180,72 +179,18 @@ func extractPerTitleOverlay(req *domain.UpdateSettingsRequest) map[string]json.R
 
 // handlePatchSettings met à jour partiellement la configuration.
 // PATCH /settings — refusé en démo par la garde générale (middleware/demo_read_only.go).
+// Étapes, dans cet ordre : décodage, garde du verrou d'instance, validation des champs, séparation de
+// l'overlay du titre, écriture sous verrou puis application à chaud et réponse (settings_patch.go).
 func (h *SettingsHandler) handlePatchSettings(ctx context.Context, in *settingsBodyInput) (*settingsJSONOutput, error) {
 	var req domain.UpdateSettingsRequest
 	if err := json.Unmarshal(in.RawBody, &req); err != nil {
 		return nil, humacore.NewError(http.StatusBadRequest, "invalid_body", "Corps de requête JSON invalide.")
 	}
-
-	// Le verrou d'instance ne peut être basculé que par un admin : sinon un
-	// utilisateur standard pourrait rouvrir une instance volontairement fermée.
-	// No-op quand l'auth n'est pas appliquée (mode none/demo, single-user dev) :
-	// l'opérateur passe alors par env / app_settings.json directement.
-	if req.InstanceLocked != nil && authz.Enforced(h.cfg.DemoMode, h.cfg.AuthMode) {
-		if !authz.IsAdmin(middleware.GetSession(ctx), h.users) {
-			slog.WarnContext(ctx, "settings: toggle instance_locked refusé (admin requis)")
-			return nil, humacore.NewError(http.StatusForbidden, "admin_required",
-				"Seul un administrateur peut modifier le verrou d'instance.")
-		}
-		slog.InfoContext(ctx, "settings: verrou d'instance modifié", "locked", *req.InstanceLocked)
-	}
-	// Verrou forcé par l'environnement (LEVELUP_INSTANCE_LOCKED) : le fichier ne
-	// peut pas l'ouvrir — écrire `false` réussirait sur disque alors que l'instance
-	// resterait fermée, et l'interrupteur admin se recocherait seul (revue
-	// adversariale du 2026-09-16). Refus explicite, quel que soit le mode d'auth.
-	if req.InstanceLocked != nil && !*req.InstanceLocked && h.cfg.InstanceLocked {
-		slog.WarnContext(ctx, "settings: déverrouillage refusé — verrou forcé par l'environnement")
-		return nil, humacore.NewError(http.StatusConflict, "instance_lock_forced",
-			"Le verrou est force par l'environnement (LEVELUP_INSTANCE_LOCKED) et ne peut pas etre leve depuis les reglages.")
-	}
-
-	// Validation des champs analyse.
-	if req.SessionGapMinutes != nil && *req.SessionGapMinutes < 0 {
-		return nil, humacore.NewError(http.StatusBadRequest, "invalid_session_gap",
-			"session_gap_minutes doit être ≥ 0.")
-	}
-	if req.ReplayRetentionMonths != nil && *req.ReplayRetentionMonths < 0 {
-		return nil, humacore.NewError(http.StatusBadRequest, "invalid_replay_retention",
-			"replay_retention_months doit être ≥ 0 (0 = illimité).")
-	}
-	if err := h.validateReplayBuildLocation(ctx, req.ReplayBuildLocation); err != nil {
+	if err := h.authorizeInstanceLockChange(ctx, &req); err != nil {
 		return nil, err
 	}
-	if err := h.validateDesktop(ctx, &req); err != nil {
+	if err := h.validatePatchFields(ctx, &req); err != nil {
 		return nil, err
-	}
-	if req.SessionTeamChangeMode != nil {
-		switch *req.SessionTeamChangeMode {
-		case "ignore", "group", "friends":
-			// valide
-		default:
-			return nil, humacore.NewError(http.StatusBadRequest, "invalid_team_change_mode",
-				"session_team_change_mode doit être \"ignore\", \"group\" ou \"friends\".")
-		}
-	}
-	// Sons du rejeu : deux pourcentages. Une valeur hors bornes n'est pas « clampée
-	// en silence » — un curseur qui affiche 100 alors que le serveur a retenu autre
-	// chose est un mensonge d'interface.
-	if err := validerPourcentagesSonsRejeu(&req); err != nil {
-		return nil, err
-	}
-	if req.OutcomeBadgeSensitivity != nil {
-		switch *req.OutcomeBadgeSensitivity {
-		case "relaxed", "standard", "strict":
-			// valide
-		default:
-			return nil, humacore.NewError(http.StatusBadRequest, "invalid_badge_sensitivity",
-				"outcome_badge_sensitivity doit être \"relaxed\", \"standard\" ou \"strict\".")
-		}
 	}
 
 	// PMT-4 PR-3c : pour un titre NON défaut, les champs « valeur » per-titre
@@ -258,68 +203,79 @@ func (h *SettingsHandler) handlePatchSettings(ctx context.Context, in *settingsB
 	if desc := titlePkg.DefaultRegistry().Get(titleSlug); desc != nil && !desc.IsDefault {
 		perTitleOverlay = extractPerTitleOverlay(&req)
 	}
+	return h.savePatchedSettings(ctx, &req, titleSlug, perTitleOverlay)
+}
 
-	// Lecture, validation et écriture sous le verrou d'écriture du fichier (Store.Update) : un autre écrivain du
-	// serveur (drapeau de la file de régénération, abonnements du watcher) ne peut pas s'intercaler entre la
-	// lecture et l'écriture, et voir sa clé réécrite par ce PATCH.
-	var (
-		prev      settings_platform.AppSettings
-		refus     error // refus de validation (4xx) : rien n'est écrit
-		lectureOK bool
-	)
-	cfg, err := h.settingsStore.Update(func(cfg *settings_platform.AppSettings) error {
-		lectureOK = true
-		prev = *cfg
-		settings_platform.Apply(cfg, &req)
-		if refus = h.validateFilmArchive(ctx, &req, &prev, cfg); refus != nil {
-			return refus
+// authorizeInstanceLockChange refuse une bascule du verrou d'instance par un non-admin (auth appliquée)
+// et toute levée du verrou quand l'environnement le force.
+func (h *SettingsHandler) authorizeInstanceLockChange(ctx context.Context, req *domain.UpdateSettingsRequest) error {
+	// Le verrou d'instance ne peut être basculé que par un admin : sinon un
+	// utilisateur standard pourrait rouvrir une instance volontairement fermée.
+	// No-op quand l'auth n'est pas appliquée (mode none/demo, single-user dev) :
+	// l'opérateur passe alors par env / app_settings.json directement.
+	if req.InstanceLocked != nil && authz.Enforced(h.cfg.DemoMode, h.cfg.AuthMode) {
+		if !authz.IsAdmin(middleware.GetSession(ctx), h.users) {
+			slog.WarnContext(ctx, "settings: toggle instance_locked refusé (admin requis)")
+			return humacore.NewError(http.StatusForbidden, "admin_required",
+				"Seul un administrateur peut modifier le verrou d'instance.")
 		}
-		if refus = h.validateReplay3D(ctx, &req, cfg); refus != nil {
-			return refus
+		slog.InfoContext(ctx, "settings: verrou d'instance modifié", "locked", *req.InstanceLocked)
+	}
+	// Verrou forcé par l'environnement (LEVELUP_INSTANCE_LOCKED) : le fichier ne
+	// peut pas l'ouvrir — écrire `false` réussirait sur disque alors que l'instance
+	// resterait fermée, et l'interrupteur admin se recocherait seul (revue
+	// adversariale du 2026-09-16). Refus explicite, quel que soit le mode d'auth.
+	if req.InstanceLocked != nil && !*req.InstanceLocked && h.cfg.InstanceLocked {
+		slog.WarnContext(ctx, "settings: déverrouillage refusé — verrou forcé par l'environnement")
+		return humacore.NewError(http.StatusConflict, "instance_lock_forced",
+			"Le verrou est force par l'environnement (LEVELUP_INSTANCE_LOCKED) et ne peut pas etre leve depuis les reglages.")
+	}
+	return nil
+}
+
+// validatePatchFields contrôle les champs du PATCH avant toute lecture du fichier : le premier refus
+// (400) est rendu tel quel.
+func (h *SettingsHandler) validatePatchFields(ctx context.Context, req *domain.UpdateSettingsRequest) error {
+	// Validation des champs analyse.
+	if req.SessionGapMinutes != nil && *req.SessionGapMinutes < 0 {
+		return humacore.NewError(http.StatusBadRequest, "invalid_session_gap",
+			"session_gap_minutes doit être ≥ 0.")
+	}
+	if req.ReplayRetentionMonths != nil && *req.ReplayRetentionMonths < 0 {
+		return humacore.NewError(http.StatusBadRequest, "invalid_replay_retention",
+			"replay_retention_months doit être ≥ 0 (0 = illimité).")
+	}
+	if err := h.validateReplayBuildLocation(ctx, req.ReplayBuildLocation); err != nil {
+		return err
+	}
+	if err := h.validateDesktop(ctx, req); err != nil {
+		return err
+	}
+	if req.SessionTeamChangeMode != nil {
+		switch *req.SessionTeamChangeMode {
+		case "ignore", "group", "friends":
+			// valide
+		default:
+			return humacore.NewError(http.StatusBadRequest, "invalid_team_change_mode",
+				"session_team_change_mode doit être \"ignore\", \"group\" ou \"friends\".")
 		}
-		refus = h.validateData(ctx, &req, cfg)
-		return refus
-	})
-	switch {
-	case refus != nil:
-		return nil, refus
-	case err != nil && !lectureOK:
-		return nil, humacore.NewError(http.StatusInternalServerError, "settings_load_error", "Impossible de charger la configuration.")
-	case err != nil:
-		return nil, humacore.NewError(http.StatusInternalServerError, "settings_save_error", "Impossible de sauvegarder la configuration.")
 	}
-	h.applyDataRuntime(ctx, &req, cfg)
-	h.applyReplay3DRuntime(ctx, &prev, cfg)
-	h.notifyReplay3D(ctx, &req, &prev, cfg)
-	if cfg.FilmArchiveDir != prev.FilmArchiveDir {
-		// Archive vide (sinon la validation a refusé) : le nouveau dossier sert tout de suite.
-		titlePkg.SetFilmArchiveRuntime(cfg.FilmArchiveDir)
+	// Sons du rejeu : deux pourcentages. Une valeur hors bornes n'est pas « clampée
+	// en silence » — un curseur qui affiche 100 alors que le serveur a retenu autre
+	// chose est un mensonge d'interface.
+	if err := validerPourcentagesSonsRejeu(req); err != nil {
+		return err
 	}
-
-	// Le rendement combat (OffensiveConversion) est un réglage global process :
-	// propager immédiatement pour que les recomputes au query-time reflètent le
-	// toggle sans redémarrage. Idempotent.
-	if req.RendementExcludeAssists != nil {
-		slog.InfoContext(ctx, "settings: rendement_exclude_assists modifié",
-			"value", cfg.RendementExcludeAssists)
-	}
-	analysis.SetExcludeAssistsFromYield(cfg.RendementExcludeAssists)
-
-	// PMT-4 PR-3c : persiste l'overlay per-titre (après le Save global réussi).
-	if len(perTitleOverlay) > 0 {
-		if err := h.settingsStore.SaveTitleOverlay(h.cfg.TitleSettingsPath(titleSlug), perTitleOverlay); err != nil {
-			return nil, humacore.NewError(http.StatusInternalServerError, "settings_overlay_save_error",
-				"Impossible de sauvegarder l'overlay du titre.")
+	if req.OutcomeBadgeSensitivity != nil {
+		switch *req.OutcomeBadgeSensitivity {
+		case "relaxed", "standard", "strict":
+			// valide
+		default:
+			return humacore.NewError(http.StatusBadRequest, "invalid_badge_sensitivity",
+				"outcome_badge_sensitivity doit être \"relaxed\", \"standard\" ou \"strict\".")
 		}
 	}
-
-	// Réponse : settings RÉSOLUS pour le titre (global + overlay). Titre par défaut
-	// sans overlay ⇒ == cfg global (byte-identique).
-	resolved, rerr := h.settingsStore.ResolveForTitle(h.cfg.TitleSettingsPath(titleSlug))
-	if rerr != nil {
-		resolved = cfg
-	}
-	return &settingsJSONOutput{Body: h.settingsResponse(resolved)}, nil
+	return nil
 }
 
 // validateReplayBuildLocation contrôle le réglage « où se construit un rejeu ».
