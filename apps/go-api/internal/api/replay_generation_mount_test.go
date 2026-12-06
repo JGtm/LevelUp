@@ -146,10 +146,10 @@ func TestMountReplayGeneration_NonParticipant(t *testing.T) {
 	}
 }
 
-// Le montage vit dans le groupe du rejeu de server_apiv1.go, donc derrière la capacité de rejeu du titre
+// Le montage vit dans le groupe du rejeu de server_apiv1_players.go, donc derrière la capacité de rejeu du titre
 // (RequireCapability(CapReplay)), la garde de démo du rejeu et celles du groupe joueur.
 func TestMountReplayGeneration_DansLeGroupeDuRejeu(t *testing.T) {
-	raw, err := os.ReadFile("server_apiv1.go")
+	raw, err := os.ReadFile("server_apiv1_players.go")
 	if err != nil {
 		t.Fatal(err)
 	}

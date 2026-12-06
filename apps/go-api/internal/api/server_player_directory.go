@@ -14,7 +14,7 @@
 // atteignable ici autrement que derrière DaemonController, et l'annuaire n'a
 // besoin que de ces questions-là.
 //
-// Extrait de server_apiv1.go, assembleur déjà exempté du seuil de 500 lignes :
+// Extrait de server_apiv1.go, assembleur de montage sans logique :
 // on n'y ajoute pas d'adaptateurs.
 package api
 
