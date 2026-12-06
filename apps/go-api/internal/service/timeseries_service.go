@@ -92,6 +92,8 @@ type TimeseriesService struct {
 	highlightEventsRepo highlightEventsLoader
 	playerXUID          string
 	leadShareRepo       port.LeadShareRepository // Mainmise (timeseries_service_lead_share.go) ; nil = non mesurée
+	// roleTimelineRepo : rôles MVP et LVP dans le temps (timeseries_service_role_time.go) ; nil = non mesurés.
+	roleTimelineRepo port.RoleTimelineRepository
 	// expectedAssistsModels / expectedAssistsCoefs (optionnels) : résolution des
 	// assists attendus du joueur suivi (chaîne personnel → populationnel) pour
 	// l'écart au FDA attendu. nil → AssistsExpected nil (l'attendu dégrade en K/D pur).
@@ -303,6 +305,7 @@ func (s *TimeseriesService) GetPage(
 	}
 	stop()
 	s.attachLeadShare(ctx, &resp, matches, historicalSolo, mapgroups.Load(ctx, s.mapGroups))
+	s.attachRolesOverTime(ctx, &resp, matches)
 
 	s.attachObjectiveStats(ctx, &resp, matches)
 
