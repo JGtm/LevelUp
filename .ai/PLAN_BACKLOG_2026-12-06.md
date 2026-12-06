@@ -171,9 +171,12 @@ l'ouverture de sa piste.
   attend), à partir du journal du 2026-11-30 et du code ; proposer la découpe.
 - [x] **0.8 (F)** Fonds de carte : relire la demande n° 1 du dépôt `OpenSpartan/cartographer` et la réponse de Den ;
   rattacher les types 28 et 29 à leurs libellés ; lister les 44 cartes et leurs avis.
-- [ ] **0.9 (P)** Mesures au navigateur, build de production : changement de fond et d'étage (procédure de l'entrée du
+- [x] **0.9 (P)** Mesures au navigateur, build de production : changement de fond et d'étage (procédure de l'entrée du
   backlog) ; bannière du score sur le Grand combat à drapeau de Ravin Parasite ; bulles et noms à 100 % et à 200 % ;
   légende « Probabilité de réapparition ». Captures dans l'annexe.
+  Fait le 2026-12-06 (`annexes_backlog_1206/etape0_mesures_navigateur.md`) : bannière absente reproduite ; noms deux
+  fois trop grands à 200 % reproduits ; légende transparente reproduite à 1150 de large ; fonds et étages sans tâche
+  longue, mais 1 s fixe pour revenir au Plan et 0,3 s avant le premier étage. Captures non versionnées (pseudos).
 - [x] **0.10 (H)** Backlog : retirer les entrées fermées par 0.1, corriger les emplacements déplacés relevés le
   2026-12-06, corriger l'entrée périmée des clips (elle cite encore ffmpeg), mettre à jour le bloc « En cours ».
   Fait le 2026-12-06 : trois entrées retirées et tracées (vies sans nom, C-6 et C-7, lecture des tirs), cinq restes
