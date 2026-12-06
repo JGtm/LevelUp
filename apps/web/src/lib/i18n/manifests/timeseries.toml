@@ -956,3 +956,17 @@ en = "No decoded film"
 fr = "Aucun film décodé pour cette sélection"
 en = "No decoded film for this selection"
 
+
+# ─── Rôles MVP / LVP par période ───────────────────────────────────────────
+
+[timeseries.roles.title]
+fr = "MVP / LVP par période"
+en = "MVP / LVP by period"
+
+[timeseries.roles.help]
+fr = "Part du temps de jeu passé dans chaque rôle, par période."
+en = "Share of play time spent in each role, by period."
+
+[timeseries.roles.empty]
+fr = "Pas de rôles à montrer : les matchs de ces périodes n'ont pas de film."
+en = "No roles to show: roles need a film, and the matches of these periods have none."

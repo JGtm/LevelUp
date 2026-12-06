@@ -77,6 +77,8 @@ export const tendancesManifest = {
   "tendances.indicator.objective_parity": { fr: "Parité", en: "Parity" },
   "tendances.indicator.objective_take_share": { fr: "Prendre (part de l'équipe)", en: "Capture (team share)" },
   "tendances.indicator.power_weapon_share": { fr: "Part des frags à l'arme lourde", en: "Share of kills with a power weapon" },
+  "tendances.indicator.role_lvp_share": { fr: "Part LVP", en: "LVP share" },
+  "tendances.indicator.role_mvp_share": { fr: "Part MVP", en: "MVP share" },
   "tendances.indicator.squad_share_of_team_kills": { fr: "Part des frags de l'équipe", en: "Share of team kills" },
   "tendances.indicator.win_rate_alone": { fr: "Taux de victoire sans coéquipier suivi", en: "Win rate without a tracked teammate" },
   "tendances.matrix.info": { fr: "Chaque ligne suit un indicateur sur les douze derniers mois, puis sur les 365, 90, 30 et 7 derniers jours. La couleur mesure l'écart avec la moyenne des mois (pour un mois) ou avec la période d'avant (pour un horizon), orienté pour qu'une teinte haute soit toujours une amélioration. Le jeu t'oppose à des joueurs de ton niveau, ce qui ramène les résultats vers 50 % : la progression se lit donc dans « Niveau ».", en: "Each row follows an indicator over the last twelve months, then over the last 365, 90, 30 and 7 days. The colour measures the gap with the monthly average (for a month) or with the previous period (for a horizon), oriented so that a high shade is always an improvement. Matchmaking pulls results back towards 50 %, so progress shows in \"Level\"." },

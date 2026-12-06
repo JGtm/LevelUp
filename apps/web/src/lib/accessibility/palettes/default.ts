@@ -43,6 +43,9 @@ export const defaultPalette: Palette = {
   // défaut, et donnent ici la même valeur qu'elles utilisent déjà pour « pas de direction ».
   'zone-neutral': '#9CA3AF',
 
+  // ── Rôle « ni MVP ni LVP » ─────────────────────────────────────────────────
+  'role-none': '#808080', // gris neutre, plus foncé que zone-neutral : 3:1 sur la carte claire et séparé du vert MVP sous deutéranopie
+
   // ── Statuts UI ─────────────────────────────────────────────────────────────
   'success':     '#10B981',
   'warning':     '#F59E0B',
