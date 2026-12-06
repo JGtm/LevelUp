@@ -325,6 +325,37 @@ fn les_reglages_hors_application_ouverte_sont_ignores() {
     assert!(closing.step(event()).is_empty(), "pendant la fermeture");
 }
 
+fn server_state(page_busy: bool) -> ServerState {
+    ServerState {
+        status: "Synchro en cours".into(),
+        work: vec!["Rendu d'un clip : 45 %".into()],
+        alert: false,
+        page_busy,
+    }
+}
+
+#[test]
+fn l_etat_du_serveur_pret_est_garde_tel_quel() {
+    let mut m = machine();
+    m.step(ready(8123));
+    let wanted = server_state(true);
+    assert_eq!(
+        m.step(Input::Event(SidecarEvent::ServerState(wanted.clone()))),
+        vec![Action::ApplyServerState(wanted)]
+    );
+}
+
+#[test]
+fn l_etat_du_serveur_hors_application_ouverte_est_ignore() {
+    let event = || Input::Event(SidecarEvent::ServerState(server_state(false)));
+    let mut m = machine();
+    assert!(m.step(event()).is_empty(), "avant ready");
+    let mut closing = machine();
+    closing.step(ready(8123));
+    closing.step(Input::CloseRequested);
+    assert!(closing.step(event()).is_empty(), "pendant la fermeture");
+}
+
 #[test]
 fn la_synchronisation_demandee_part_vers_le_serveur_pret_seulement() {
     let mut m = machine();

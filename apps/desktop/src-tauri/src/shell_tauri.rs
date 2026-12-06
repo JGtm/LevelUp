@@ -8,6 +8,7 @@ use std::sync::atomic::Ordering;
 use levelup_desktop::autostart::{self, AutostartOutcome};
 use levelup_desktop::launch::{self, InitialWindow};
 use levelup_desktop::logfile::LogSink;
+use levelup_desktop::server_state::ServerState;
 use levelup_desktop::shell_settings::{CloseAction, ShellAction, ShellSettings, ShellState, TrayChange, TrayCommand};
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_window_state::{StateFlags, WindowExt};
@@ -91,6 +92,17 @@ pub fn apply_shell_settings(app: &AppHandle, settings: &ShellSettings) {
         .apply_settings(settings.clone());
     dispatch_tray_change(app, change);
     apply_autostart(app, settings.start_with_windows);
+}
+
+/// Garde l'etat que le serveur annonce (`ShellState::apply_server_state`).
+pub fn apply_server_state(app: &AppHandle, state: &ServerState) {
+    if let Some(shell) = app.try_state::<Shell>() {
+        shell
+            .shell
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .apply_server_state(state.clone());
+    }
 }
 
 /// Ramene l'entree de demarrage avec Windows a l'etat voulu (`autostart::reconcile` : n'ecrit que pour changer).

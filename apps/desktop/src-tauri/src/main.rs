@@ -35,6 +35,7 @@ use levelup_desktop::resources;
 use levelup_desktop::roots::{self, Roots};
 use levelup_desktop::screen::Screen;
 use levelup_desktop::secret::Secret;
+use levelup_desktop::server_state::ServerState;
 use levelup_desktop::shell_settings::{CloseAction, ShellSettings, ShellState};
 use levelup_desktop::sidecar::SidecarSpec;
 use levelup_desktop::supervisor::{self, Closer, Host, Outcome, ShellConfig};
@@ -460,6 +461,10 @@ impl Host for TauriHost {
 
     fn apply_shell_settings(&mut self, settings: &ShellSettings) {
         shell_tauri::apply_shell_settings(&self.app, settings);
+    }
+
+    fn apply_server_state(&mut self, state: &ServerState) {
+        shell_tauri::apply_server_state(&self.app, state);
     }
 
     fn reveal_window_if_hidden(&mut self) {

@@ -31,6 +31,7 @@ use crate::catalogue;
 use crate::events::Toast;
 use crate::logfile::{LogSink, Source};
 use crate::screen::Screen;
+use crate::server_state::ServerState;
 use crate::shell_settings::ShellSettings;
 use crate::supervisor::{Closer, Host, Outcome};
 
@@ -466,6 +467,10 @@ impl<H: Host> Host for UpdateHost<H> {
 
     fn apply_shell_settings(&mut self, settings: &ShellSettings) {
         self.inner.apply_shell_settings(settings);
+    }
+
+    fn apply_server_state(&mut self, state: &ServerState) {
+        self.inner.apply_server_state(state);
     }
 
     fn reveal_window_if_hidden(&mut self) {

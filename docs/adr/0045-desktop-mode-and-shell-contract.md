@@ -1099,6 +1099,21 @@ The server reads and writes `{short8}.json.gz` and nothing else (ADR 0034, amend
 - A raw `{short8}.json` is not a replay for the gate: it is not counted, not read and not deleted. The queue lists `.json.gz` replays only, so it never rebuilds the match of a raw file; the desktop app has no screen that generates a missing replay.
 - The gate writes atomically (temporary file, then rename); a replay file is never laid by hard link, so no file-system fallback exists.
 
+## Amendment of 2026-12-06 - the server state event
+
+The notification area menu becomes the only view of the application once the window is closed (next amendment), and the
+shell may not compute anything. A sixth event joins D-2 and L21.b/L21.c, **one line, same single writer**:
+`{"event":"server_state","status":"…","work":["…"],"alert":false,"page_busy":false}`, written once the server is ready,
+then at every change read every 5 s (`cmd/server/boot_shell_state.go`, under `ShellIntegration` and `-mode desktop` only).
+The server gathers the facts (a sync cycle running, from the auto-sync scheduler or the presence daemon; the end of the
+last cycle; a token file of the machine marked `reauth_required`; a clip being rendered by the page and its progress,
+`clips.Service.Rendering`; 3D preparations running or queued, `replay3d.Service.PendingCount`) and composes the state in
+the player's language (`internal/analysis/shellstate`, catalogue `shell_state.*`): `status` is one line (sign-in needed,
+then syncing, then the age of the last sync), `work` one line per running job and empty when none, `alert` says that
+an action of the player is expected (today: Xbox sign-in), `page_busy` that the page carries work that must finish
+before it is unloaded (a clip render). The shell keeps the last state (`ShellState::apply_server_state`) and decides
+nothing from its content; a malformed line is logged and ignored like any other.
+
 ## Alternatives rejected
 
 - **Wails** (D-1): no signed updater and a smaller plugin set than Tauri 2 for the NSIS and updater chain needed.

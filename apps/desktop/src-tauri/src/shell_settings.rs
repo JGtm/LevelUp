@@ -12,6 +12,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::catalogue;
+use crate::server_state::ServerState;
 
 /// Une garde « une seule fois » : `claim` rend vrai au premier appel, faux ensuite. Sert a un
 /// enregistrement qui ne doit jamais etre repete (un gestionnaire d'evenements global de l'application
@@ -132,6 +133,8 @@ pub struct ShellState {
     /// La fenetre a ete cachee au lancement (demarrage avec Windows, `--minimized`) et n'a pas encore ete
     /// montree : l'icone est alors son seul acces, meme si `close_to_tray` est coupe.
     hidden_at_start: bool,
+    /// Le dernier etat annonce par le serveur (evenement `server_state`).
+    server_state: ServerState,
 }
 
 impl ShellState {
@@ -167,6 +170,16 @@ impl ShellState {
 
     pub fn tray_present(&self) -> bool {
         self.tray_present
+    }
+
+    /// Le dernier etat annonce par le serveur ; l'etat par defaut tant qu'aucun n'est arrive.
+    pub fn server_state(&self) -> &ServerState {
+        &self.server_state
+    }
+
+    /// Garde l'etat que le serveur annonce : il remplace le precedent, la coquille n'en recalcule rien.
+    pub fn apply_server_state(&mut self, state: ServerState) {
+        self.server_state = state;
     }
 
     /// L'icone est voulue : tant que le reglage `close_to_tray` est actif, ou tant que la fenetre cachee
@@ -249,188 +262,4 @@ impl ShellState {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn settings(close_to_tray: bool, locale: &str) -> ShellSettings {
-        ShellSettings {
-            close_to_tray,
-            locale: locale.into(),
-            ..ShellSettings::default()
-        }
-    }
-
-    #[test]
-    fn par_defaut_la_croix_quitte_et_aucune_icone_n_existe() {
-        let state = ShellState::new();
-        assert!(!state.tray_present());
-        assert_eq!(state.on_close_requested(), CloseAction::Quit);
-    }
-
-    #[test]
-    fn reglage_coupe_la_croix_quitte_et_aucune_icone_n_est_creee() {
-        let mut state = ShellState::new();
-        assert_eq!(state.apply_settings(settings(false, "fr")), TrayChange::Keep);
-        assert_eq!(state.on_close_requested(), CloseAction::Quit);
-    }
-
-    #[test]
-    fn reglage_actif_l_icone_est_creee_puis_la_croix_cache_sans_arreter() {
-        let mut state = ShellState::new();
-        assert_eq!(state.apply_settings(settings(true, "fr")), TrayChange::Create);
-        // Avant que l'icone existe vraiment, la croix quitte : jamais de fenetre cachee sans icone.
-        assert_eq!(state.on_close_requested(), CloseAction::Quit);
-        state.tray_created(state.tray_locale());
-        assert_eq!(state.on_close_requested(), CloseAction::HideToTray);
-        // La croix cache : l'etat ne change pas, le serveur continue (aucune action d'arret).
-        assert_eq!(state.on_close_requested(), CloseAction::HideToTray);
-        assert!(state.tray_present());
-    }
-
-    #[test]
-    fn une_icone_qui_n_a_pas_pu_etre_creee_laisse_la_croix_quitter() {
-        let mut state = ShellState::new();
-        assert_eq!(state.apply_settings(settings(true, "fr")), TrayChange::Create);
-        state.tray_failed();
-        assert_eq!(state.on_close_requested(), CloseAction::Quit);
-        // Un nouvel envoi des reglages retente la creation.
-        assert_eq!(state.apply_settings(settings(true, "fr")), TrayChange::Create);
-    }
-
-    #[test]
-    fn couper_le_reglage_retire_l_icone_et_la_croix_quitte_de_nouveau() {
-        let mut state = ShellState::new();
-        state.apply_settings(settings(true, "fr"));
-        state.tray_created(state.tray_locale());
-        assert_eq!(state.apply_settings(settings(false, "fr")), TrayChange::Remove);
-        // Tant que l'icone n'est pas retiree, le reglage coupe decide deja : la croix quitte.
-        assert_eq!(state.on_close_requested(), CloseAction::Quit);
-        state.tray_removed();
-        assert!(!state.tray_present());
-        assert_eq!(state.apply_settings(settings(false, "fr")), TrayChange::Keep);
-    }
-
-    #[test]
-    fn un_envoi_identique_ne_fait_rien_et_un_changement_de_langue_refait_l_icone() {
-        let mut state = ShellState::new();
-        state.apply_settings(settings(true, "fr"));
-        state.tray_created(state.tray_locale());
-        assert_eq!(state.apply_settings(settings(true, "fr")), TrayChange::Keep);
-        assert_eq!(state.apply_settings(settings(true, "en")), TrayChange::Recreate);
-        state.tray_created(state.tray_locale());
-        assert_eq!(state.apply_settings(settings(true, "en")), TrayChange::Keep);
-    }
-
-    #[test]
-    fn un_demarrage_reduit_cree_l_icone_avant_meme_les_reglages_du_serveur() {
-        let mut state = ShellState::with_system_locale("fr-FR");
-        assert_eq!(state.start_minimized(), TrayChange::Create);
-        assert_eq!(state.tray_locale(), "fr", "avant les reglages, la langue du systeme");
-        state.tray_created(state.tray_locale());
-        // Les reglages arrivent dans la meme langue (le serveur annonce celle du joueur, ici le francais) :
-        // l'icone n'est PAS refaite pour rien (refaire l'icone hors de son fil la fait fuir, et la fait clignoter).
-        assert_eq!(state.apply_settings(settings(false, "fr")), TrayChange::Keep);
-        assert_eq!(state.apply_settings(settings(false, "")), TrayChange::Keep);
-        // La croix quitte (reglage coupe) : la fenetre cachee ne se ferme pas, elle est rouverte par l'icone.
-        assert_eq!(state.on_close_requested(), CloseAction::Quit);
-    }
-
-    #[test]
-    fn un_demarrage_reduit_refait_l_icone_seulement_si_la_langue_du_joueur_differe() {
-        let mut state = ShellState::with_system_locale("fr-FR");
-        state.start_minimized();
-        state.tray_created(state.tray_locale());
-        assert_eq!(state.apply_settings(settings(false, "en")), TrayChange::Recreate);
-        state.tray_created(state.tray_locale());
-        assert_eq!(state.apply_settings(settings(false, "en")), TrayChange::Keep);
-    }
-
-    #[test]
-    fn la_langue_est_comparee_resolue_pas_en_texte_brut() {
-        let mut state = ShellState::with_system_locale("en_GB");
-        state.apply_settings(settings(true, ""));
-        state.tray_created(state.tray_locale());
-        // `en-US` et la langue `en` du systeme sont la meme langue du catalogue.
-        assert_eq!(state.apply_settings(settings(true, "en-US")), TrayChange::Keep);
-        // Une langue inconnue retombe sur la langue par defaut, comme les libelles eux-memes.
-        assert_eq!(state.tray_locale(), "en");
-        assert_eq!(
-            ShellState::with_system_locale("zz-ZZ").tray_locale(),
-            catalogue::DEFAULT_LOCALE
-        );
-    }
-
-    #[test]
-    fn la_garde_une_seule_fois_n_autorise_que_le_premier_appelant() {
-        let once = RegisterOnce::new();
-        assert!(once.claim());
-        assert!(!once.claim());
-        assert!(!once.claim());
-    }
-
-    #[test]
-    fn la_fenetre_montree_apres_un_demarrage_reduit_retire_l_icone_si_le_reglage_est_coupe() {
-        let mut state = ShellState::new();
-        state.start_minimized();
-        state.tray_created(state.tray_locale());
-        state.apply_settings(settings(false, ""));
-        assert_eq!(state.on_window_shown(), TrayChange::Remove);
-        state.tray_removed();
-        // Montrer une seconde fois ne change rien.
-        assert_eq!(state.on_window_shown(), TrayChange::Keep);
-    }
-
-    #[test]
-    fn la_fenetre_montree_garde_l_icone_quand_close_to_tray_est_actif() {
-        let mut state = ShellState::new();
-        state.start_minimized();
-        state.tray_created(state.tray_locale());
-        state.apply_settings(settings(true, ""));
-        assert_eq!(state.on_window_shown(), TrayChange::Keep);
-        assert!(state.tray_present());
-        assert_eq!(state.on_close_requested(), CloseAction::HideToTray);
-    }
-
-    #[test]
-    fn un_lancement_ordinaire_ne_cree_aucune_icone_et_montrer_la_fenetre_ne_change_rien() {
-        let mut state = ShellState::new();
-        assert_eq!(state.on_window_shown(), TrayChange::Keep);
-        assert_eq!(state.apply_settings(settings(false, "fr")), TrayChange::Keep);
-    }
-
-    #[test]
-    fn le_menu_ouvre_synchronise_et_quitte_par_la_sequence_d_arret() {
-        let state = ShellState::new();
-        assert_eq!(state.on_tray_command(TrayCommand::Open), ShellAction::ShowWindow);
-        assert_eq!(state.on_tray_command(TrayCommand::SyncNow), ShellAction::RequestSync);
-        // « Quitter » est l'action Quit : l'application l'execute par le meme chemin que la croix sans icone
-        // (fermeture de stdin, attente de `stopped`).
-        assert_eq!(state.on_tray_command(TrayCommand::Quit), ShellAction::Quit);
-    }
-
-    #[test]
-    fn les_identifiants_du_menu_se_rangent_en_commandes() {
-        assert_eq!(command_for_menu_id(MENU_OPEN), Some(TrayCommand::Open));
-        assert_eq!(command_for_menu_id(MENU_SYNC), Some(TrayCommand::SyncNow));
-        assert_eq!(command_for_menu_id(MENU_QUIT), Some(TrayCommand::Quit));
-        assert_eq!(command_for_menu_id("autre"), None);
-    }
-
-    #[test]
-    fn les_libelles_du_menu_existent_dans_chaque_langue_et_le_repli_est_la_langue_par_defaut() {
-        for code in catalogue::LOCALES {
-            let labels = tray_labels(code);
-            assert!(
-                !labels.open.is_empty() && !labels.sync.is_empty() && !labels.quit.is_empty(),
-                "{code}"
-            );
-        }
-        assert_eq!(tray_labels("zz"), tray_labels(catalogue::DEFAULT_LOCALE));
-        assert_eq!(tray_labels(""), tray_labels(catalogue::DEFAULT_LOCALE));
-        // Deux langues ne partagent pas leurs libelles (un catalogue copie-colle serait refuse).
-        let codes: Vec<&str> = catalogue::LOCALES.to_vec();
-        if codes.len() > 1 {
-            assert_ne!(tray_labels(codes[0]).open, tray_labels(codes[1]).open);
-        }
-    }
-}
+mod tests;
