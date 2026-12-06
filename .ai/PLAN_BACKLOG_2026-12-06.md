@@ -521,6 +521,12 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : étape 0, items 0.1 à 0.8 clos (rapports en annexe, corrections du plan en section 4). Vague 1 ouverte,
+  quatre agents Opus : découpes Go (E0.1, E0.2, E0.4), découpe de l'Explorateur (E0.3), décodeur sous-piste drapeau
+  (F5b, F5, F4), décodeur sous-piste vies (F2, F3). Les items 0.9 (mesures au navigateur) et 0.10 (backlog) ne
+  conditionnent que la piste C et la tenue du backlog : ils passent dès qu'une place se libère, avant l'ouverture de
+  la piste C. Dépôt du décodeur cloné à côté du dépôt, branche `feat/v1.8.0`. En attente du user pour M.1a : règle des
+  trois colonnes sans cumul exact, sort du joueur parti.
 - 2026-12-06 : go du user (plan, coût, commit, tags par le pilote). Worktree d'intégration créé. Étape 0 ouverte :
   quatre instructions sur pièces en parallèle (confirmations ; goutte et temps forts ; plan de code MVP et LVP ; verrou
   et fonds de carte). Ce fichier, dans le worktree d'intégration, fait foi pour l'avancement.
