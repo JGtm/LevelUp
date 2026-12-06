@@ -32,6 +32,7 @@ import { SquadEngagementSection } from '@/features/engagement/SquadEngagementSec
 import { FeatureGate } from '@/lib/capabilities/FeatureGate'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { SquadLeadShareCard } from './SquadLeadShareCard'
+import { SquadRolesCard } from './SquadRolesCard'
 import type { SquadTeammateEntry } from '@/features/engagement/queries'
 
 export function SquadDynamiquePage() {
@@ -143,7 +144,14 @@ export function SquadDynamiquePage() {
         teammates={engagementTeammates}
         colorByPlayer={playerColors}
         t={t}
-        leadShare={hasFilmDecoder ? <SquadLeadShareCard series={pageData?.lead_share_series} /> : null}
+        leadShare={
+          hasFilmDecoder ? (
+            <>
+              <SquadLeadShareCard series={pageData?.lead_share_series} />
+              <SquadRolesCard members={pageData?.role_time_by_member} />
+            </>
+          ) : null
+        }
       />
     </div>
   )
@@ -196,9 +204,10 @@ function CumulativeRow({
 }
 
 /**
- * Engagement équipe, Écart d'engagement cumulé et Mainmise sur la même rangée desktop (empilés en
- * mobile). Engagement et son écart sont derrière la capability `engagement`, la Mainmise derrière
- * le décodeur de film (`leadShare` nul sans lui) : l'enfant qui reste seul prend toute la rangée.
+ * Engagement équipe, Écart d'engagement cumulé, Mainmise et Rôles MVP / LVP sur la même rangée desktop
+ * (empilés en mobile). Engagement et son écart sont derrière la capability `engagement`, la Mainmise et
+ * les Rôles derrière le décodeur de film (`leadShare` nul sans lui) : l'enfant qui reste seul prend
+ * toute la rangée.
  */
 function EngagementRow({
   playerSlug,

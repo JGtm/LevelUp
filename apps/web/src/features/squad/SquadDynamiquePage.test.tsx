@@ -121,6 +121,24 @@ describe('SquadDynamiquePage', () => {
     expect(engagement.compareDocumentPosition(mainmise) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('Rôles : sur la rangée de la Mainmise, sur un titre qui décode le film seulement', () => {
+    setTitleCaps(['replay', 'engagement'])
+    mockSquadContext({
+      pageData: {
+        main_player: 'Main',
+        role_time_by_member: [{ gamertag: 'Main', mvp_ms: 60_000, lvp_ms: 0, ranked_ms: 600_000, matches: 1 }],
+      } as unknown as TeammatesPageResponse,
+    })
+    const { container, unmount } = renderWithProviders(<SquadDynamiquePage />)
+    const rangee = container.querySelector('[data-testid="squad-engagement-row"]')
+    expect(rangee!.contains(screen.getByTestId('role-stacked-bars'))).toBe(true)
+    unmount()
+    setTitleCaps(['analytics.timeseries'])
+    mockSquadContext({ pageData: { main_player: 'Main' } as unknown as TeammatesPageResponse })
+    renderWithProviders(<SquadDynamiquePage />)
+    expect(screen.queryByTestId('role-stacked-bars')).toBeNull()
+  })
+
   it('Mainmise : aucune carte sur un titre sans décodeur de film', () => {
     setTitleCaps(['analytics.timeseries'])
     mockSquadContext({ pageData: { main_player: 'Main' } as unknown as TeammatesPageResponse })
