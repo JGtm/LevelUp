@@ -92,3 +92,9 @@ en = "Turning on 3D replay requires choosing the folder where Halo Infinite is i
 [settings.replay_3d.unavailable]
 fr = "L'installation du jeu ne peut pas être vérifiée pour le moment."
 en = "The game installation cannot be checked right now."
+
+# Le suivi de présence se connecte avec un compte qui n'a pas donné son accord à la mise en commun
+# de ses jetons : le suivi interroge la présence de tous les joueurs suivis avec le jeton de ce compte.
+[settings.watcher.pool_consent_required]
+fr = "Ce compte n'a pas donné son accord à la mise en commun : le suivi de présence ne peut pas l'utiliser. L'accord se donne dans les réglages, onglet Synchronisation."
+en = "This account has not agreed to token sharing, so presence tracking cannot use it. The agreement is given in Settings, Synchronization tab."

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -11,9 +12,9 @@ func TestAdoptTracker(t *testing.T) {
 	now := time.Now()
 	consent := &auth.PoolSharing{Granted: true, DecidedAt: now}
 	refuse := &auth.PoolSharing{Granted: false, DecidedAt: now}
-	valide := func(xuid, gt string) *auth.UserTokens {
+	valide := func(xuid, gt string, ps *auth.PoolSharing) *auth.UserTokens {
 		return &auth.UserTokens{XUID: xuid, Gamertag: gt, XSTSToken: "x", XSTSUserHash: "h",
-			XSTSExpiresAt: now.Add(time.Hour)}
+			XSTSExpiresAt: now.Add(time.Hour), PoolSharing: ps}
 	}
 	perime := func(xuid, gt, rt string, ps *auth.PoolSharing) *auth.UserTokens {
 		return &auth.UserTokens{XUID: xuid, Gamertag: gt, XSTSToken: "x", XSTSExpiresAt: now.Add(-time.Hour),
@@ -27,8 +28,12 @@ func TestAdoptTracker(t *testing.T) {
 		wantXUID string
 	}{
 		{"magasin vide", nil, trackerNone, ""},
-		{"XSTS valide prioritaire sur un compte rafraîchissable", map[string]*auth.UserTokens{
-			"1": perime("1", "a", "rt", consent), "2": valide("2", "b")}, trackerValidXSTS, "2"},
+		{"XSTS valide et consentant prioritaire sur un compte rafraîchissable", map[string]*auth.UserTokens{
+			"1": perime("1", "a", "rt", consent), "2": valide("2", "b", consent)}, trackerValidXSTS, "2"},
+		{"XSTS valide sans consentement : rien", map[string]*auth.UserTokens{
+			"2": valide("2", "b", nil), "3": valide("3", "c", refuse)}, trackerNone, ""},
+		{"XSTS valide d'un compte sans consentement : le compte consentant suivant", map[string]*auth.UserTokens{
+			"1": valide("1", "a", refuse), "2": perime("2", "b", "rt", consent)}, trackerRefreshable, "2"},
 		{"XSTS périmé et refresh token consentant : identité reprise", map[string]*auth.UserTokens{
 			"1": perime("1", "a", "rt", consent)}, trackerRefreshable, "1"},
 		{"sans consentement : rien", map[string]*auth.UserTokens{
@@ -58,4 +63,114 @@ func TestAdoptTracker(t *testing.T) {
 			}
 		})
 	}
+}
+
+// trackerFixture ouvre un état de tracker et un magasin multi-utilisateur vides dans un dossier
+// temporaire.
+func trackerFixture(t *testing.T) (*auth.TokenStore, *auth.MultiUserTokenStore) {
+	t.Helper()
+	dir := t.TempDir()
+	return auth.NewTokenStore(filepath.Join(dir, "watcher_tokens.json")),
+		auth.NewMultiUserTokenStore(filepath.Join(dir, "watcher_tokens"))
+}
+
+func seedAccount(t *testing.T, multi *auth.MultiUserTokenStore, xuid, gt string, consent bool) {
+	t.Helper()
+	if err := multi.Upsert(&auth.UserTokens{XUID: xuid, Gamertag: gt, OAuthRefreshToken: "rt-" + xuid}); err != nil {
+		t.Fatalf("seed %s: %v", xuid, err)
+	}
+	if consent {
+		if err := multi.SetPoolSharing(xuid, true, auth.PoolSharingBasisUserChoice); err != nil {
+			t.Fatalf("consentement %s: %v", xuid, err)
+		}
+	}
+}
+
+// TestResolveTracker_ConsentementRetireEntreDeuxDemarrages : le compte repris au premier démarrage
+// ne sert plus de tracker au suivant dès que son propriétaire a retiré son accord, et son état
+// n'est pas gardé sur disque.
+func TestResolveTracker_ConsentementRetireEntreDeuxDemarrages(t *testing.T) {
+	store, multi := trackerFixture(t)
+	seedAccount(t, multi, "100", "Alice", true)
+
+	first, ok := resolveTracker(store, multi)
+	if !ok || first.XSTSXUID != "100" {
+		t.Fatalf("premier démarrage : (%+v, %v), attendu le compte 100", first, ok)
+	}
+	if err := store.Save(first); err != nil { // l'état rangé par le premier démarrage
+		t.Fatal(err)
+	}
+
+	if err := multi.SetPoolSharing("100", false, auth.PoolSharingBasisUserChoice); err != nil {
+		t.Fatal(err)
+	}
+	second, ok := resolveTracker(store, multi)
+	if ok && second.XSTSXUID != "" {
+		t.Fatalf("second démarrage : le compte 100 a retiré son accord mais sert encore (%+v)", second)
+	}
+	if kept, _ := store.Load(); kept.XSTSXUID != "" || kept.XSTSGamertag != "" {
+		t.Fatalf("l'état du tracker garde l'identité d'un compte sans accord : %+v", kept)
+	}
+}
+
+// TestResolveTracker_EtatRangeSansEntreeNiDecision : un état rangé dont le compte n'a pas de
+// fichier de jetons, ou pas de décision, ne sert pas (aucune décision vaut refus).
+func TestResolveTracker_EtatRangeSansEntreeNiDecision(t *testing.T) {
+	for nom, seed := range map[string]func(*auth.MultiUserTokenStore, *testing.T){
+		"sans fichier":  func(*auth.MultiUserTokenStore, *testing.T) {},
+		"sans décision": func(m *auth.MultiUserTokenStore, t *testing.T) { seedAccount(t, m, "100", "Alice", false) },
+	} {
+		t.Run(nom, func(t *testing.T) {
+			store, multi := trackerFixture(t)
+			seed(multi, t)
+			if err := store.Save(&auth.StoredTokens{XSTSXUID: "100", XSTSGamertag: "Alice", XSTSToken: "x"}); err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := resolveTracker(store, multi); ok && got.XSTSXUID != "" {
+				t.Fatalf("tracker servi sans accord enregistré : %+v", got)
+			}
+		})
+	}
+}
+
+// TestResolveTracker_DeuxComptesMemeGamertag : le bon compte est pris par son xuid. L'état désigne
+// le compte B (consentant) ; A, même gamertag et sans accord, ne doit ni être pris ni bloquer B.
+// L'inverse (état sur B sans accord, A consentant) refuse : le gamertag ne désigne pas le compte.
+func TestResolveTracker_DeuxComptesMemeGamertag(t *testing.T) {
+	t.Run("etat sur le compte consentant", func(t *testing.T) {
+		store, multi := trackerFixture(t)
+		seedAccount(t, multi, "100", "Joueur", false)
+		seedAccount(t, multi, "200", "Joueur", true)
+		if err := store.Save(&auth.StoredTokens{XSTSXUID: "200", XSTSGamertag: "Joueur", XSTSToken: "x"}); err != nil {
+			t.Fatal(err)
+		}
+		got, ok := resolveTracker(store, multi)
+		if !ok || got.XSTSXUID != "200" {
+			t.Fatalf("(%+v, %v), attendu le compte 200", got, ok)
+		}
+	})
+	t.Run("etat sur le compte sans accord", func(t *testing.T) {
+		store, multi := trackerFixture(t)
+		seedAccount(t, multi, "100", "Joueur", true)
+		seedAccount(t, multi, "200", "Joueur", false)
+		if err := store.Save(&auth.StoredTokens{XSTSXUID: "200", XSTSGamertag: "Joueur", XSTSToken: "x"}); err != nil {
+			t.Fatal(err)
+		}
+		got, ok := resolveTracker(store, multi)
+		// Le compte 200 est refusé ; le compte consentant (100) est repris par adoption.
+		if !ok || got.XSTSXUID != "100" {
+			t.Fatalf("(%+v, %v), attendu le compte 100 : le 200 n'a pas d'accord", got, ok)
+		}
+	})
+	t.Run("etat sans xuid", func(t *testing.T) {
+		store, multi := trackerFixture(t)
+		seedAccount(t, multi, "100", "Joueur", true)
+		if err := store.Save(&auth.StoredTokens{XSTSGamertag: "Joueur", XSTSToken: "x"}); err != nil {
+			t.Fatal(err)
+		}
+		got, ok := resolveTracker(store, multi)
+		if !ok || got.XSTSXUID != "100" {
+			t.Fatalf("état sans xuid : (%+v, %v), attendu l'adoption du compte 100 par son xuid", got, ok)
+		}
+	})
 }

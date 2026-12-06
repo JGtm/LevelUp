@@ -10,7 +10,7 @@
 //  1. Lit l'access_token courant depuis le TokenStore (watcher_tokens.json).
 //  2. S'il est encore valide (avec marge de securite), le retourne tel quel.
 //  3. Sinon, lit le refresh_token OAuth v2 du MultiUserTokenStore (source unique
-//     ADR 0023, data/auth/watcher_tokens/{xuid}.json) pour le gamertag du watcher.
+//     ADR 0023, data/auth/watcher_tokens/{xuid}.json) pour le xuid du watcher.
 //  4. Echange ce refresh_token via provider.TryOAuthRefreshWithRotation pour
 //     obtenir un access_token frais.
 //  5. Persiste la rotation dans le MultiUserTokenStore, puis l'access_token dans
@@ -48,11 +48,11 @@ const oauthAccessTokenTTL = 50 * time.Minute
 //
 // Parametres :
 //   - multiStore : MultiUserTokenStore (ADR 0023). SEULE source du refresh_token,
-//     résolue via LoadByGamertag.
+//     lu par le xuid du watcher (jamais par gamertag : deux fichiers peuvent le partager).
 //   - store      : TokenStore mono-user (watcher_tokens.json) — état propre du
 //     watcher : access_token courant + XSTS. Jamais une source de credentials.
 //   - provider   : TokenProvider pour TryOAuthRefreshWithRotation (SISU).
-//   - gamertag   : gamertag du watcher, pour LoadByGamertag dans le multi-store.
+//   - xuid       : xuid du compte du watcher, clé de lecture du multi-store ; vide = aucune source.
 //
 // Retours :
 //   - access_token : "" si le store ne donne pas de RT utilisable.
@@ -68,7 +68,7 @@ func EnsureWatcherAccessToken(
 	multiStore *MultiUserTokenStore,
 	store *TokenStore,
 	provider TokenProvider,
-	gamertag string,
+	xuid string,
 ) (string, error) {
 	if store == nil {
 		return "", fmt.Errorf("EnsureWatcherAccessToken: store nil")
@@ -77,9 +77,9 @@ func EnsureWatcherAccessToken(
 		return "", fmt.Errorf("EnsureWatcherAccessToken: provider nil")
 	}
 
-	ctx, evID := logging.WithEvent(ctx, "auth.watcher_refresh:"+gamertag)
+	ctx, evID := logging.WithEvent(ctx, "auth.watcher_refresh:"+xuid)
 	slog.DebugContext(ctx, "watcher_refresh: appel ensure_access_token",
-		"gamertag", gamertag, "event", evID)
+		"xuid", xuid, "event", evID)
 
 	tokens, err := store.Load()
 	if err != nil {
@@ -96,10 +96,10 @@ func EnsureWatcherAccessToken(
 	}
 
 	// 2. Chercher le refresh_token dans le MultiUserTokenStore (source unique).
-	refreshToken, xuid, source := lookupRefreshToken(ctx, multiStore, gamertag)
+	refreshToken, _, source := lookupRefreshToken(ctx, multiStore, xuid)
 	if refreshToken == "" {
 		slog.InfoContext(ctx, "watcher_refresh: aucun refresh_token disponible",
-			"gamertag", gamertag,
+			"xuid", xuid,
 			"hint", "lancer `go run ./cmd/token-capture/ <gamertag>` pour seeder le store",
 		)
 		return "", nil
@@ -110,13 +110,13 @@ func EnsureWatcherAccessToken(
 		WithRefreshXUID(ctx, xuid), refreshToken)
 	if err != nil {
 		slog.WarnContext(ctx, "watcher_refresh: TryOAuthRefreshWithRotation erreur",
-			"source", source, "gamertag", gamertag, "err", err,
+			"source", source, "xuid", xuid, "err", err,
 		)
 		return "", nil //nolint:nilerr // erreur de refresh = non fatale, caller decide
 	}
 	if newAccessToken == "" {
 		slog.InfoContext(ctx, "watcher_refresh: refresh retourne vide (refresh_token revoke ?)",
-			"source", source, "gamertag", gamertag,
+			"source", source, "xuid", xuid,
 		)
 		return "", nil
 	}
@@ -136,7 +136,7 @@ func EnsureWatcherAccessToken(
 		slog.WarnContext(ctx, "watcher_refresh: persistence access_token echouee", "err", updErr)
 	} else {
 		slog.InfoContext(ctx, "watcher_refresh: access_token rafraichi",
-			"source", source, "gamertag", gamertag,
+			"source", source, "xuid", xuid,
 		)
 	}
 
@@ -144,40 +144,34 @@ func EnsureWatcherAccessToken(
 }
 
 // lookupRefreshToken lit le refresh_token du MultiUserTokenStore (source unique
-// ADR 0023) pour le gamertag du watcher.
+// ADR 0023) du compte désigné par son xuid.
+//
+// Invariant : la clé est le xuid, seule identité d'un compte (ADR 0035). Un gamertag peut être
+// porté par deux fichiers de jetons ; le chercher par lui ferait servir le jeton du premier
+// fichier lu, peut-être d'un compte qui n'a pas consenti. Un xuid vide ne désigne aucun compte.
 //
 // Retourne (rt, xuid, source) — le xuid permet de persister la rotation.
 //
-// Revue adversariale r1 puis r2 : l'erreur de LoadByGamertag n'est plus jetée en
-// silence. Un store ILLISIBLE (I/O, JSON corrompu) doit se voir : sans ce log, il
-// s'affichait comme « aucun refresh_token, lancer token-capture » — et
-// token-capture ne répare pas un fichier corrompu. Symétrique du traitement de
-// access_token_store_first.go.
-//
-// La branche ERROR ci-dessous n'était atteignable qu'en cas d'erreur de
-// RÉPERTOIRE tant que LoadByGamertag avalait les fichiers corrompus dans un
-// `continue` nu (r2) : elle ne l'est réellement que depuis que LoadByGamertag
-// distingue « aucun match » (ErrUserTokensNotFound) de « au moins un fichier
-// illisible » (erreur enveloppant la cause).
-func lookupRefreshToken(ctx context.Context, multiStore *MultiUserTokenStore, gamertag string) (rt, xuid, source string) {
-	if multiStore == nil || gamertag == "" {
+// Un store ILLISIBLE (I/O, JSON corrompu) se voit : sans le log d'erreur, il s'afficherait comme
+// « aucun refresh_token, lancer token-capture » — et token-capture ne répare pas un fichier corrompu.
+func lookupRefreshToken(ctx context.Context, multiStore *MultiUserTokenStore, xuid string) (rt, resolvedXUID, source string) {
+	if multiStore == nil || xuid == "" {
 		return "", "", ""
 	}
-	user, err := multiStore.LoadByGamertag(gamertag)
+	user, err := multiStore.Load(xuid)
 	if err != nil {
 		if errors.Is(err, ErrUserTokensNotFound) {
-			// Cas bénin et fréquent : ce gamertag n'a jamais été authentifié.
-			slog.DebugContext(ctx, "watcher_refresh: aucune entrée store pour ce gamertag",
-				"gamertag", gamertag)
+			// Cas bénin et fréquent : ce compte n'a jamais été authentifié.
+			slog.DebugContext(ctx, "watcher_refresh: aucune entrée store pour ce xuid", "xuid", xuid)
 			return "", "", ""
 		}
 		if errors.Is(err, ErrTokenFileSealed) {
 			// Déjà journalisé une fois par fichier et par processus par le codec (token_file_codec.go).
-			slog.DebugContext(ctx, "watcher_refresh: fichier de jetons scellé illisible", "gamertag", gamertag)
+			slog.DebugContext(ctx, "watcher_refresh: fichier de jetons scellé illisible", "xuid", xuid)
 			return "", "", ""
 		}
 		slog.ErrorContext(ctx, "watcher_refresh: lecture du store échouée — état anormal (I/O ou JSON corrompu), pas une absence de token",
-			"gamertag", gamertag, "err", err)
+			"xuid", xuid, "err", err)
 		return "", "", ""
 	}
 	if user == nil || user.OAuthRefreshToken == "" {

@@ -54,6 +54,20 @@ func (u *UserTokens) SharesWithPool() bool {
 	return u != nil && u.PoolSharing != nil && u.PoolSharing.Granted
 }
 
+// ConsentsToPool dit si le compte désigné par son xuid a un accord de mise en commun enregistré et
+// non retiré, lu dans son fichier de jetons à l'instant de l'appel.
+//
+// Invariants : le compte se désigne par son xuid, jamais par gamertag ; un fichier absent ou illisible
+// vaut refus (aucune décision = refus, ADR 0038). Définition unique du consentement pour qui lit un
+// seul compte (SharesWithPool reste celle de la valeur chargée).
+func (s *MultiUserTokenStore) ConsentsToPool(xuid string) bool {
+	user, err := s.Load(xuid)
+	if err != nil {
+		return false
+	}
+	return user.SharesWithPool()
+}
+
 // SetPoolSharing enregistre la décision d'un joueur (accord ou retrait). L'entrée doit
 // exister : une décision ne crée jamais un fichier de jetons. Read-modify-write
 // atomique ; les autres champs sont préservés.

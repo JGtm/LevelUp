@@ -50,3 +50,7 @@ could run on another player's token.
   identity key (ADR 0035): the account's gamertag may differ from the profile's.
 - Withdrawing from the pool does not delete the token: it is still the player's own credential.
 - Microsoft sees pool requests as coming from the owning account. The terms say so.
+
+## Amendment (2026-12-06): the presence-tracking account needs the same consent
+
+The account whose token the presence tracker uses (it queries the presence of every followed player with that token) is chosen only if its recorded consent is granted, and that consent is read again at every server start, so a withdrawal takes effect at the next start and the stored tracker state of a non-consenting account is erased. The account is found by its xuid, never by gamertag. The Device Code Flow of the watcher (`POST /watcher/auth/start`) follows the same rule: once the account is known, it becomes the tracker only if its consent is recorded and not withdrawn; otherwise nothing is written, the daemon is not updated, the attempt fails with `pool_consent_required` and a message that says where to give the consent (Settings, Synchronization tab).

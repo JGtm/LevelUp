@@ -27,6 +27,8 @@ import { HomeAscensionWidget } from './HomeAscensionWidget'
 import { HomeCitationsNearCompletion } from './HomeCitationsNearCompletion'
 import { HomeMatchesSection } from './HomeMatchesSection'
 import { useHomePage, useSeasonPassPreview } from './queries'
+import { DataUpdating } from '@/components/ui/data-updating'
+import { useDbBusyView } from '@/lib/api/useDbBusy'
 import { useSettings } from '@/features/settings/queries'
 import { GameInstallHomeCard } from '@/features/settings/GameInstallHomeCard'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
@@ -71,7 +73,9 @@ export function HomePage() {
   // de useCapability offrirait transitoirement l'affordance « personnaliser » (et monterait la
   // modale H5) sur Infinite pendant la fenêtre de re-bootstrap au switch de titre.
   const hasSpartanCustomizer = useCapabilityStrict('spartan_customizer')
-  const { data, isLoading, isError, refetch } = useHomePage(playerSlug)
+  const homeQuery = useHomePage(playerSlug)
+  const { data, isLoading, isError, refetch } = homeQuery
+  const busyView = useDbBusyView(homeQuery)
   const {
     data: seasonPass,
     isLoading: isSeasonPassLoading,
@@ -111,9 +115,20 @@ export function HomePage() {
     })
   }
 
+  if (busyView === 'blocking') {
+    // Base occupée (503 home_page_db_busy / home_page_db_recovering / db_busy) sans donnée : la page se
+    // relance seule toutes les 5 s (`useHomePage`). Avec des données déjà chargées (`banner`), la page
+    // reste et le message passe en bandeau.
+    return (
+      <div className="p-6">
+        <DataUpdating testId="home-data-updating" />
+      </div>
+    )
+  }
+
   if (isLoading) return null
 
-  if (isError) {
+  if (isError && busyView !== 'banner') {
     return (
       <div className="flex min-h-[55vh] items-center justify-center px-6 py-10">
         <div className="mx-auto w-full max-w-lg">
@@ -195,6 +210,7 @@ export function HomePage() {
       )}
 
       <div className="relative z-10 space-y-6 bg-background px-6 pb-6 pt-6">
+        {busyView === 'banner' && <DataUpdating testId="home-data-updating" />}
         {/* B9 : signal discret si données partielles (compte privé) */}
         <PrivacyBanner warning={data.privacy_warning} />
 

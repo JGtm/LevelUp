@@ -35938,6 +35938,8 @@ components:
           type: string
         gamertag:
           type: string
+        message:
+          type: string
         status:
           type: string
         xuid:

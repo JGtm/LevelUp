@@ -7,7 +7,7 @@ import { act, render, screen } from '@testing-library/react'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 
 import { queryClient } from '@/app/queryClient'
-import { nextDbBusy, useDbBusy, type DbBusyProbe } from './useDbBusy'
+import { dbBusyView, nextDbBusy, useDbBusy, useDbBusyView, type DbBusyProbe } from './useDbBusy'
 
 const BASE_OCCUPEE = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
 const ERREUR_500 = { status: 500, code: 'internal_error', message: 'boom', retryable: true }
@@ -29,6 +29,19 @@ describe('nextDbBusy', () => {
 
   it('une requête neuve (aucune erreur enregistrée) n\'hérite pas de l\'état de la précédente', () => {
     expect(nextDbBusy(true, pending)).toBe(false)
+  })
+})
+
+describe('dbBusyView', () => {
+  it('base occupée sans donnée : la page entière cède la place au message', () => {
+    expect(dbBusyView(true, false)).toBe('blocking')
+  })
+  it('base occupée avec données déjà chargées : la page reste, avec un bandeau', () => {
+    expect(dbBusyView(true, true)).toBe('banner')
+  })
+  it('sans base occupée : rien', () => {
+    expect(dbBusyView(false, true)).toBe('none')
+    expect(dbBusyView(false, false)).toBe('none')
   })
 })
 
@@ -107,5 +120,50 @@ describe('useDbBusy — requête réelle', () => {
     expect(etat()).toBe('chargement')
     await avancer(3_100)
     expect(etat()).toBe('ok')
+  })
+})
+
+describe('useDbBusyView — page déjà chargée', () => {
+  function Sonde() {
+    const q = useQuery({ queryKey: ['useDbBusyView'], queryFn: () => queryFn(), staleTime: 0 })
+    const vue = useDbBusyView(q)
+    return <span data-testid="vue">{`${vue}|${String(q.data ?? '')}`}</span>
+  }
+  const queryFn = vi.fn()
+  const avancer = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    queryFn.mockReset()
+    queryClient.clear()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    queryClient.clear()
+  })
+
+  it('un rechargement qui tombe sur une base occupée garde les données et passe en bandeau, puis revient', async () => {
+    let appels = 0
+    queryFn.mockImplementation(async () => {
+      appels += 1
+      if (appels === 2 || appels === 3) throw BASE_OCCUPEE
+      return `v${appels}`
+    })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Sonde />
+      </QueryClientProvider>,
+    )
+    await avancer(100)
+    expect(screen.getByTestId('vue').textContent).toBe('none|v1')
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: ['useDbBusyView'] }) })
+    await avancer(100)
+    expect(screen.getByTestId('vue').textContent).toBe('banner|v1')
+    // Deuxième échec au sondage de 5 s : le bandeau tient, les données aussi.
+    await avancer(5_100)
+    expect(screen.getByTestId('vue').textContent).toBe('banner|v1')
+    // Succès au sondage suivant : le bandeau disparaît, les données sont fraîches.
+    await avancer(5_100)
+    expect(screen.getByTestId('vue').textContent).toBe('none|v4')
   })
 })

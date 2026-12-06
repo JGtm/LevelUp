@@ -138,10 +138,15 @@ func mountAPIV1(r chi.Router, d apiV1Deps) *handlers.XboxOAuthHandler {
 	// (GET /admin/identities) ET l'écriture (POST /setup/players → Onboard,
 	// D4). Construite ici parce que les deux points de montage en dépendent et
 	// que le créateur de profil qu'elle porte est le writer unique ci-dessus.
-	playerDirectory := buildPlayerDirectory(playerDirectoryDeps{
+	pdDeps := playerDirectoryDeps{
 		cfg: d.cfg, users: d.users, tokens: d.authStore, groups: d.groupStore, daemon: d.daemon,
 		profiles: profileService, credentials: deviceCodeCompletion,
-	})
+	}
+	// Une interface NON NIL portant un pointeur nil ne serait pas nil côté annuaire : le test est ici.
+	if d.autoSyncScheduler != nil {
+		pdDeps.cycle = d.autoSyncScheduler
+	}
+	playerDirectory := buildPlayerDirectory(pdDeps)
 
 	m.mountAdmin(playerDirectory)
 	m.mountInternal()

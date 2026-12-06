@@ -157,6 +157,31 @@ describe('MatchViewPage — match_not_found (pas encore synchronisé)', () => {
   })
 })
 
+describe('MatchViewPage — base occupée sur une page déjà chargée', () => {
+  it('un rechargement raté (503 db_busy) garde la page et ses données, avec le bandeau de mise à jour', () => {
+    hoisted.matchView.isError = true
+    hoisted.matchView.status = 'error'
+    hoisted.matchView.error = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    hoisted.matchView.data = {
+      header: { map_ui: 'Forest', mode_ui: 'Slayer', start_time_label: null },
+      rank: null,
+      summary_tab: { kpis: {}, expected_stats: null, medals: [], citations: [] },
+      combat_tab: {},
+      team_tab: {},
+      media_tab: { media_items: [] },
+      citations_tab: { native_commendations: [] },
+      radar: null,
+    }
+    renderWithProviders(<MatchViewPage />)
+
+    expect(screen.getByTestId('match-data-updating')).toHaveTextContent('Données en cours de mise à jour')
+    expect(screen.getByTestId('header-card')).toBeInTheDocument()
+    expect(screen.getByTestId('medals')).toBeInTheDocument()
+    expect(screen.queryByText('Match introuvable ou erreur de chargement.')).not.toBeInTheDocument()
+    hoisted.matchView.status = 'error'
+  })
+})
+
 describe('MatchViewPage — onglet Général : structure des rangées', () => {
   it('le bloc Médias est HORS de la grille Médailles/Citations, dernier et pleine largeur', () => {
     hoisted.matchView.isError = false

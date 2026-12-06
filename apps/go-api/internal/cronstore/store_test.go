@@ -53,7 +53,7 @@ func TestCountProbe_Compte(t *testing.T) {
 		`INSERT INTO match_participants (match_id, xuid, gamertag) VALUES ('m1', '2603225103667623', 'A'), ('m1', '2699999999999999', 'B')`,
 		`INSERT INTO xuid_aliases (xuid, gamertag, last_seen) VALUES ('2699999999999999', 'B', now())`,
 	)
-	h, err := New(nil).OpenShared(path)
+	h, err := New(nil).OpenShared("t", path)
 	if err != nil {
 		t.Fatalf("OpenShared: %v", err)
 	}
@@ -82,7 +82,7 @@ func TestCountProbe_Compte(t *testing.T) {
 func TestCountProbe_ArmesSelonLaTableDePreuve(t *testing.T) {
 	path := migratedDB(t, "shared.duckdb", migration.TargetShared,
 		`INSERT INTO match_registry (match_id, backfill_completed) VALUES ('m1', 2097152)`)
-	h, err := New(nil).OpenShared(path)
+	h, err := New(nil).OpenShared("t", path)
 	if err != nil {
 		t.Fatalf("OpenShared: %v", err)
 	}
@@ -99,8 +99,63 @@ func TestCountProbe_ArmesSelonLaTableDePreuve(t *testing.T) {
 	}
 }
 
+// Avec le lecteur du fournisseur injecté, l'audit ne tient aucune référence de lecture sur le fichier entre
+// ses sondes : chaque sonde emprunte un lecteur puis le rend. Une référence tenue hors du fournisseur pendant
+// tout l'audit ferait refuser l'ouverture en écriture d'un swap concurrent.
+func TestOpenShared_LecteurInjecte_NeTientAucuneReferenceEntreLesSondes(t *testing.T) {
+	path := migratedDB(t, "shared.duckdb", migration.TargetShared,
+		`INSERT INTO match_registry (match_id, map_name, pair_name) VALUES ('m1', '12345678-1234-1234-1234-1234567890ab', 'Slayer')`)
+	var emprunts, rendus int
+	lecteur := func(context.Context, string) (*sql.DB, func(), error) {
+		emprunts++
+		db, release, err := duckdb.OpenReadForQuery(path)
+		if err != nil {
+			return nil, nil, err
+		}
+		return db, func() { rendus++; release() }, nil
+	}
+	h, err := New(lecteur).OpenShared("t", path)
+	if err != nil {
+		t.Fatalf("OpenShared: %v", err)
+	}
+	defer h.Close()
+	if refs := duckdb.CachedReadOnlyRefs(path); refs != 0 {
+		t.Fatalf("après OpenShared : %d référence(s) de lecture tenue(s) hors du fournisseur, attendu 0", refs)
+	}
+	for i := 1; i <= 2; i++ {
+		if n, ok, err := h.CountProbe(context.Background(), port.ProbeUUIDsMapName); err != nil || !ok || n != 1 {
+			t.Fatalf("sonde %d = %d applicable=%v err=%v, attendu 1", i, n, ok, err)
+		}
+		if refs := duckdb.CachedReadOnlyRefs(path); refs != 0 {
+			t.Fatalf("après la sonde %d : %d référence(s) tenue(s), attendu 0", i, refs)
+		}
+	}
+	if emprunts != 2 || rendus != 2 {
+		t.Fatalf("emprunts = %d, rendus = %d, attendu 2 et 2 (un lecteur par sonde, rendu à son retour)", emprunts, rendus)
+	}
+	if err := h.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+}
+
+// Un lecteur injecté qui échoue (bascule en cours) fait échouer la sonde, jamais un zéro silencieux.
+func TestOpenShared_LecteurInjecte_ErreurDuLecteurRemonte(t *testing.T) {
+	path := migratedDB(t, "shared.duckdb", migration.TargetShared)
+	boom := errors.New("swap en cours")
+	h, err := New(func(context.Context, string) (*sql.DB, func(), error) { return nil, nil, boom }).OpenShared("t", path)
+	if err != nil {
+		t.Fatalf("OpenShared: %v", err)
+	}
+	if _, _, err := h.CountProbe(context.Background(), port.ProbeUUIDsMapName); !errors.Is(err, boom) {
+		t.Errorf("CountProbe : %v, attendu l'erreur du lecteur", err)
+	}
+	if _, err := h.PendingKillSummaries(context.Background()); !errors.Is(err, boom) {
+		t.Errorf("PendingKillSummaries : %v, attendu l'erreur du lecteur", err)
+	}
+}
+
 func TestOpenShared_BaseAbsenteEchoue(t *testing.T) {
-	if _, err := New(nil).OpenShared(filepath.Join(t.TempDir(), "absente.duckdb")); err == nil {
+	if _, err := New(nil).OpenShared("t", filepath.Join(t.TempDir(), "absente.duckdb")); err == nil {
 		t.Fatal("une base absente ne s'ouvre pas en lecture seule")
 	}
 }
@@ -115,7 +170,7 @@ func TestPendingKillSummaries_RemonteLEchecDeLaSonde(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = raw.Close()
-	h, err := New(nil).OpenShared(path)
+	h, err := New(nil).OpenShared("t", path)
 	if err != nil {
 		t.Fatalf("OpenShared: %v", err)
 	}
@@ -144,7 +199,7 @@ func TestCountPlayerProbe_Bannieres(t *testing.T) {
 
 func TestScanLUSRGaps_BaseJoueurInouvrable(t *testing.T) {
 	path := migratedDB(t, "shared.duckdb", migration.TargetShared)
-	h, err := New(nil).OpenShared(path)
+	h, err := New(nil).OpenShared("t", path)
 	if err != nil {
 		t.Fatalf("OpenShared: %v", err)
 	}

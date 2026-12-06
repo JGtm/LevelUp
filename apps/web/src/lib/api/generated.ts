@@ -16244,6 +16244,7 @@ export interface components {
         WatcherAuthStatusResponse: {
             error_code?: string;
             gamertag?: string;
+            message?: string;
             status: string;
             xuid?: string;
         };
