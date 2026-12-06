@@ -199,6 +199,19 @@ type MatchHistoryRow struct {
 	// 4=débandade, 5=contre-remontada. Le front résout le label via
 	// narrative.dominance.* (manifest match_view) et affiche "-" pour 0.
 	DominanceFlag int `json:"dominance_flag,omitempty"`
+	MatchPlacementFields
+}
+
+// MatchPlacementFields : la place du joueur au tableau des scores final et son titre de fin de match,
+// même définition que la ligne de session (placement, lobby_size). Lus pour les seules lignes de la
+// page servie. Absents quand le match n'a pas de tableau lisible.
+type MatchPlacementFields struct {
+	// LobbyRank : place du joueur au tableau des scores (rang de l'API, 1 = premier).
+	LobbyRank *int `json:"lobby_rank,omitempty"`
+	// LobbySize : joueurs présents à la fin, bots compris. Absent quand la base ne le mesure pas.
+	LobbySize *int `json:"lobby_size,omitempty"`
+	// FinalRole : titre de fin de match du joueur, celui du badge de la page du match. Absent : aucun.
+	FinalRole string `json:"final_role,omitempty" enum:"mvp,lvp"`
 }
 
 // MatchHistoryQuerySummary est le résumé de la requête historique.
