@@ -406,27 +406,27 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 
 ### Piste T — temps forts et clips (vague 3)
 
-- [ ] **T.1 (S)** Temps forts sur score non fiable (constat DON-1) : garde `ScoreUntrusted` sur les signaux de score,
+- [x] **T.1 (S)** Temps forts sur score non fiable (constat DON-1) : garde `ScoreUntrusted` sur les signaux de score,
   après rejeu du détecteur sur un film sans origine. **Obligatoire avant `main`.**
-- [ ] **T.2 (S)** Écarter un moment (D-12) : supprimer un clip écarte son temps fort ; le rejet est rangé comme un vote
+- [x] **T.2 (S)** Écarter un moment (D-12) : supprimer un clip écarte son temps fort ; le rejet est rangé comme un vote
   et lu par la vérité terrain. Revue adversariale du lot (écriture).
-- [ ] **T.3 (S)** Début du clip plus tôt pour un clutch ou un objectif (`clipWindow.ts`, D-9).
-- [ ] **T.4 (S)** File de rendu groupée par match (`service/clips/claim.go`, D-9).
+- [x] **T.3 (S)** Début du clip plus tôt pour un clutch ou un objectif (`clipWindow.ts`, D-9).
+- [x] **T.4 (S)** File de rendu groupée par match (`service/clips/claim.go`, D-9).
 - [ ] **T.5 (S)** Miniature animée des clips par le système des captures, affichée dans l'onglet « Temps forts » (D-9,
   selon 0.4).
-- [ ] **T.6 (S)** Filtre de sessions de l'onglet « Temps forts » : sessions en escouade aussi.
-- [ ] **T.7 (S)** Selon 0.4 : plafond de 45 s d'une série ; avertissement de disque dans les Médias ; signaux bombe et
+- [x] **T.6 (S)** Filtre de sessions de l'onglet « Temps forts » : sessions en escouade aussi.
+- [x] **T.7 (S)** Selon 0.4 : plafond de 45 s d'une série ; avertissement de disque dans les Médias ; signaux bombe et
   crâne (`[!]` avec la preuve si les données n'en portent pas).
 - [ ] **T.8 (H)** Démo : vérifier que les clips y sont cachés (D-8) ; fermer la question de l'en-tête.
 - [ ] **T.9 (S)** ADR des temps forts (détection et clips), en anglais, crédit à csstat ; crédit ajouté aux notes de
   version.
-- [ ] **T.10 (H)** Révision du détecteur montée une fois pour T.1 à T.3 ; rattrapage des fichiers par match vérifié.
+- [x] **T.10 (H)** Révision du détecteur montée une fois pour T.1 à T.3 ; rattrapage des fichiers par match vérifié.
 - [ ] **T.11 (H)** Clôture du plan des temps forts (cases restées vides, journal, reports au registre) et de la piste
   (D-10).
 
 ### Piste M — MVP et LVP dans le temps (vague 4 ; après E0.3 et 0.3)
 
-- [ ] **M.1 (O ; motif : algorithme et contrat communs à six surfaces)** Calcul par tranche de 30 s : `ComputeMVPLVP`
+- [x] **M.1 (O ; motif : algorithme et contrat communs à six surfaces)** Calcul par tranche de 30 s : `ComputeMVPLVP`
   appliqué aux cumuls depuis le début (D-6), rôle par joueur et par tranche, dans `internal/analysis/` (tests purs) ;
   fichier dérivé par match selon 0.3 ; dernière tranche égale au badge de fin de match sur 30 matchs (preuve).
 - [ ] **M.2 (S)** Service, port, contrat et route, sous capacité de titre ; match sans film = aucun rôle (D-6).
@@ -441,13 +441,13 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 
 ### Piste R — fichiers du rejeu 3D (vague 4)
 
-- [ ] **R.1 (S)** Site hébergé : le code de la scène 3D et le transcodeur ne partent plus dans son build (C-1).
-- [ ] **R.2 (S)** Route des réglages 3D sous la capacité du bureau, sans chemin de dossier du serveur ailleurs (C-2).
-- [ ] **R.3 (S)** Plafond des fichiers 3D : dépôt de textures compté, place affichée dans l'onglet Jeux (C-5, D-13).
-- [ ] **R.4 (S)** « Libérer l'espace » : confirmation, message quand la place n'est pas rendue (C-14, D-13).
-- [ ] **R.5 (H)** Carte « Où est installé Halo Infinite ? » sous capacité de titre (C-8) ; message d'échec d'export
+- [x] **R.1 (S)** Site hébergé : le code de la scène 3D et le transcodeur ne partent plus dans son build (C-1).
+- [x] **R.2 (S)** Route des réglages 3D sous la capacité du bureau, sans chemin de dossier du serveur ailleurs (C-2).
+- [x] **R.3 (S)** Plafond des fichiers 3D : dépôt de textures compté, place affichée dans l'onglet Jeux (C-5, D-13).
+- [x] **R.4 (S)** « Libérer l'espace » : confirmation, message quand la place n'est pas rendue (C-14, D-13).
+- [x] **R.5 (H)** Carte « Où est installé Halo Infinite ? » sous capacité de titre (C-8) ; message d'échec d'export
   traduit (C-10).
-- [ ] **R.6 (S)** Reprise d'un déplacement après retrait raté : rejouer le cas sur un dossier d'essai, corriger si le
+- [x] **R.6 (S)** Reprise d'un déplacement après retrait raté : rejouer le cas sur un dossier d'essai, corriger si le
   défaut se confirme.
 - [ ] **R.7 (H)** Geste « étiquette numérotée de la scène 3D » ajouté à `.ai/gestes_prod_8_3_0.md` ; clôture (D-10).
 
@@ -618,6 +618,18 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : fichiers du rejeu 3D (R.1 à R.6), temps forts lot 1 (T.1 à T.4, T.6, T.7, T.10) et socle MVP et LVP
+  (M.1a à M.1c) fusionnés. R : le build du web est « hébergé » par défaut, le bureau pose `LEVELUP_WEB_TARGET=desktop`
+  (installeur, script de développement, publication : les trois chemins relus par le pilote) ; R.6, défaut confirmé et
+  corrigé. T : relecture indépendante de T.1, T.2, T.10, contrats tenus ; un défaut visible corrigé avant fusion (un
+  moment écarté revient quand un clip vivant le porte), colonne `source` sans lecteur retirée, nom du votant normalisé
+  des deux côtés. Restes statués : T.2, lecture des rejets par la vérité terrain `[!]`, et T.7, bombe et crâne `[!]` :
+  au backlog sur décision du user du 2026-12-06 ; T.7, plafond de 45 s `[~]` (règle des 20 s). M.1 : sur 30 matchs avec
+  film la dernière tranche égale le badge ; décision du pilote : cumuls du film plafonnés par le tableau final (score
+  personnel excepté, il peut reculer) ; révision des dérivations non montée (régénération du parc en G.3 et commande
+  `backfill-role-timeline`). Plancher des migrations relevé à 250 par le pilote après les deux fusions. Gardes web
+  `xuidMeta`, `squadCompositionPicker` et `fragClass.colorSource` en échec par délai sous charge, verts rejoués seuls
+  (D.9 en cours). Ouverts : brique des cartes K.1 à K.3 (Opus), K.6 puis C.5, D lot 2, S.1.
 - 2026-12-06 : justesse A.3 (ami au jeu planté) coché sur tests rejoués après fusion (services, analyse, domaine,
   contrat, intégration `platform/duckdb`, gardes d'architecture verts). Relecture indépendante : un P1 réel (seuil du
   radar tiré des lignes lues) corrigé avant fusion. Choix du pilote : la règle s'applique aussi au joueur principal ;
