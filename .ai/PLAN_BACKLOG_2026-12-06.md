@@ -136,7 +136,7 @@ Un item n'est coché que sur la sortie lue en entier de ses commandes.
 - **Bureau** : `make desktop-test`.
 - **Contrat** : tout champ de réponse ajouté ou retiré passe par `make generate-types`, diff de `generated.ts` relu.
 - **Pilote, avant chaque fusion de piste** : gardes du front (`npx vitest run guard --maxWorkers=4`, soit les
-  `*.guard.test.ts`), `go test ./internal/archlint/... ./internal/contracttest/...`, liste des tests supprimés contre la
+  `*.guard.test.ts`), `go test ./internal/archlint/... ./contracttest/...`, liste des tests supprimés contre la
   référence.
 - **Pilote, avant la poussée de l'intégration** : `npx vitest run` complet une fois ;
   `cd apps/go-api && go test -tags=integration ./...` ; puis CI lue (`gh run list --branch release/v8.3.0 --workflow CI
@@ -282,7 +282,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   session, non compté comme joué par l'ami ». Revue adversariale du lot.
 - [x] **A.4 (S)** Tendances : la part attendue écarte les participants fantômes (`sessionusage.BuildTeamContext`), après
   mesure sur un match à fantôme. Révision de note à monter si la formule d'une note change (ADR 0047).
-- [ ] **A.5 (S)** Marques « notes à rejouer » : posées seulement pour les joueurs suivis, liste fournie par l'appelant
+- [x] **A.5 (S)** Marques « notes à rejouer » : posées seulement pour les joueurs suivis, liste fournie par l'appelant
   (`sync/kickoff`, ADR 0050 D-9 mis à jour).
 - [ ] **A.6 (S)** Bots antagonistes : la page du match les compte comme le rejeu (D-13).
 - [ ] **A.7 (H)** Alerte de disque : seuil en espace libre et en pourcentage (`ops/resources.go`, D-13).
