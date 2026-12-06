@@ -243,5 +243,20 @@ func ecrireJSONAtomique(v any, path string) error {
 	if err := os.Chmod(tmp, 0o644); err != nil { //nolint:gosec // reference publique du titre
 		return err
 	}
-	return os.Rename(tmp, path)
+	return renommerEnAttendantLesLecteurs(tmp, path)
+}
+
+// renommerEnAttendantLesLecteurs remplace `path` par `tmp`. Sous Windows, un fichier que quelqu'un tient ouvert (un
+// lecteur du catalogue, un analyseur antivirus ou d'indexation) ne se remplace pas : le renommage est refusé (accès ou
+// partage) le temps de cette lecture. Ce refus est une attente, réessayée jusqu'à `dureeAttenteVerrou` ; toute autre
+// erreur, ou l'échéance, remonte.
+func renommerEnAttendantLesLecteurs(tmp, path string) error {
+	fin := time.Now().Add(dureeAttenteVerrou)
+	for {
+		err := os.Rename(tmp, path)
+		if err == nil || !(errors.Is(err, fs.ErrPermission) || partageRefuse(err)) || time.Now().After(fin) {
+			return err
+		}
+		time.Sleep(pasAttenteVerrou)
+	}
 }
