@@ -2984,3 +2984,9 @@ en = "Data update in progress"
 [common.data_updating.retry]
 fr = "Nouvel essai automatique"
 en = "Automatic retry"
+
+# Séparateur entre le terme d'une astuce et son explication (TipsTicker) : la ponctuation
+# suit la langue (espace avant les deux-points en français).
+[common.tips.term_separator]
+fr = " : "
+en = ": "

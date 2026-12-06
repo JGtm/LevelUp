@@ -9,6 +9,10 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 
+import { formatMessage } from '@/lib/i18n/format'
+import { commonManifest } from '@/lib/i18n/generated/common'
+import { useAppShellStore } from '@/stores/appShellStore'
+
 export interface Tip {
   id: string
   term: string
@@ -135,6 +139,8 @@ interface TipPillProps {
 }
 
 function TipPill({ tip, leadingIcon }: TipPillProps) {
+  const locale = useAppShellStore((s) => s.locale)
+  const separator = formatMessage(commonManifest, 'common.tips.term_separator', locale)
   // Format « Catégorie : conseil » sur un seul flux inline (pas de saut de
   // ligne entre la catégorie et le conseil), borné à 3 lignes par line-clamp.
   const inner = (
@@ -145,7 +151,7 @@ function TipPill({ tip, leadingIcon }: TipPillProps) {
         </span>
       )}
       <span className="line-clamp-3">
-        <span className="font-semibold text-foreground">{tip.term} : </span>
+        <span className="font-semibold text-foreground">{`${tip.term}${separator}`}</span>
         <span className="text-muted-foreground">{tip.shortDef}</span>
       </span>
     </span>

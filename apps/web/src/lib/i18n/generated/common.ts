@@ -680,6 +680,7 @@ export const commonManifest = {
   "common.shell.theme_toggle_to_dark": { fr: "Passer au thème sombre", en: "Switch to dark theme" },
   "common.shell.theme_toggle_to_light": { fr: "Passer au thème clair", en: "Switch to light theme" },
   "common.shell.title_coming_soon": { fr: "Bientôt disponible", en: "Coming soon" },
+  "common.tips.term_separator": { fr: " : ", en: ": " },
   "common.title_gate.archived_body": { fr: "Ce titre a été archivé et n'est plus consultable.", en: "This title has been archived and is no longer available." },
   "common.title_gate.archived_heading": { fr: "Titre archivé", en: "Archived title" },
   "common.title_gate.back_to_active": { fr: "Retourner au titre actif", en: "Back to the active title" },
