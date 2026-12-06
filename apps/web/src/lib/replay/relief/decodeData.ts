@@ -12,6 +12,10 @@
  *
  * SOMMETS : centièmes d'unité entiers, monde, `x, y, z` à plat ; rendus en unités.
  *
+
+ * TRAITS FACULTATIFS : `lines.under` (passages couverts) et `lines.treads` (contremarches) sont absents d'un
+ * fichier qui n'en porte pas ; une clé absente vaut un ensemble vide, jamais une erreur. Même encodage que les autres.
+ *
  * Les clés inconnues sont ignorées (le fichier d'un serveur plus récent reste lisible tant que
  * `schemaVersion` est celle que ce module connaît) ; `floors.merge` et `floors.tolerance`, absents
  * d'un fichier plus ancien, valent leurs défauts de `constants.ts`.
@@ -182,6 +186,8 @@ function decodeLines(raw: unknown): ReliefLines {
   return {
     steps: decodePolylines(o.steps, 'lines.steps'),
     contours: decodePolylines(o.contours, 'lines.contours'),
+    under: decodePolylines(o.under, 'lines.under'),
+    treads: decodePolylines(o.treads, 'lines.treads'),
     outline: decodePolylines(o.outline, 'lines.outline'),
   }
 }

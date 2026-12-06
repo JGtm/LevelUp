@@ -127,3 +127,15 @@ describe('reliefRamp : la rampe de clarté est UNIQUE (lib/accessibility/reliefR
     expect(source).not.toMatch(/0\.78/)
   })
 })
+
+describe('reliefRamp : encres des passages couverts et des contremarches', () => {
+  it('se tirent de la même base que les autres traits, sans nouvelle couleur', () => {
+    const a = reliefRamp('#3f8c4f')!
+    const b = reliefRamp('#7559b5')!
+    expect(a.under).not.toEqual(b.under) // une valeur par palette, via le jeton de base
+    expect(a.tread).not.toEqual(b.tread)
+    // Plus claires que la base, plus sombres que l’encre des murs.
+    expect(a.under[1]).toBeGreaterThan(0x8c)
+    expect(a.under[1]).toBeLessThan(a.wall[1])
+  })
+})

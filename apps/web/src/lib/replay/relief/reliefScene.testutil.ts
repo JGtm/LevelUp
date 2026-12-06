@@ -62,6 +62,8 @@ export interface RawReliefOptions {
   meshShare?: number
   steps?: number[][]
   contours?: number[][]
+  under?: number[][]
+  treads?: number[][]
   outline?: number[][]
   degradations?: string[]
 }
@@ -90,7 +92,13 @@ export function rawRelief(o: RawReliefOptions): Record<string, unknown> {
       vertices,
       faces,
     },
-    lines: { steps: o.steps ?? [], contours: o.contours ?? [], outline: o.outline ?? [] },
+    lines: {
+      steps: o.steps ?? [],
+      contours: o.contours ?? [],
+      ...(o.under ? { under: o.under } : {}),
+      ...(o.treads ? { treads: o.treads } : {}),
+      outline: o.outline ?? [],
+    },
     degradations: o.degradations ?? [],
   }
 }

@@ -37,6 +37,8 @@ export interface ReliefViewInks {
   base: string
   /** Le filet clair du cerne des pions (`marker-outline-rim`) : le liseré de la zone jouable. */
   outline: string
+  /** La bande sombre du cerne des pions (`marker-outline-band`) : le liseré sous les tirets des passages couverts. */
+  halo: string
 }
 
 export interface ReliefViewOptions {
@@ -108,7 +110,15 @@ const NO_FLOOR: ViewFloorState = { state: 'none' }
 function linesInkOf(ink: ReliefViewInks): ReliefLinesInk | null {
   const ramp = reliefRamp(ink.base)
   if (!ramp) return null
-  return { edge: rgbToCss(ramp.edge), contour: rgbToCss(ramp.contour), wall: rgbToCss(ramp.wall), outline: ink.outline }
+  return {
+    edge: rgbToCss(ramp.edge),
+    contour: rgbToCss(ramp.contour),
+    wall: rgbToCss(ramp.wall),
+    under: rgbToCss(ramp.under),
+    underHalo: ink.halo,
+    tread: rgbToCss(ramp.tread),
+    outline: ink.outline,
+  }
 }
 
 export function useReliefView(o: ReliefViewOptions): ReliefView {
@@ -152,6 +162,8 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
       calibration: data.calibration,
       steps: render.frame.lines.steps,
       contours: render.frame.lines.contours,
+      under: render.frame.lines.under,
+      treads: render.frame.lines.treads,
       walls: render.frame.lines.walls,
       outline: data.lines.outline,
       ink: linesInk,

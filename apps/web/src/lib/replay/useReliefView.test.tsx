@@ -29,11 +29,11 @@ vi.mock('./relief/reliefBackground', () => ({
 
 const SOURCE: ReliefFilesSource = { dataKey: ['d'], dataPath: '/d', imageKey: ['i'], imagePath: '/i' }
 const BASE = 'image-de-base' as unknown as CanvasImageSource
-const INK = { base: '#6b7078', outline: '#ffffff' }
+const INK = { base: '#6b7078', outline: '#ffffff', halo: '#000000' }
 
 function frame(over: Partial<ReliefFrame> = {}): ReliefFrame {
   const empty = { points: new Float32Array(0), offsets: new Uint32Array(1) }
-  return { width: 40, height: 10, cut: null, image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, walls: empty }, ...over }
+  return { width: 40, height: 10, cut: null, image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, under: empty, treads: empty, walls: empty }, ...over }
 }
 
 function files(over: Partial<ReliefFiles> = {}): ReliefFiles {
@@ -233,6 +233,9 @@ describe('les traits', () => {
     const { result } = renderHook(() => useReliefView(options({ style: 'relief', wanted: 'relief' })))
     expect(result.current.linesLayer?.calibration.widthPx).toBe(40)
     expect(result.current.linesLayer?.ink.outline).toBe(INK.outline)
+    expect(result.current.linesLayer?.ink.underHalo).toBe(INK.halo)
+    expect(result.current.linesLayer?.ink.under).not.toBe(result.current.linesLayer?.ink.wall)
+    expect(result.current.linesLayer?.under).toBeDefined()
   })
 })
 

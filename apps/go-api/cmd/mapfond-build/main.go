@@ -91,6 +91,7 @@ func execute(ctx context.Context, args []string, sortie io.Writer) int {
 		slog.ErrorContext(ctx, "préparation", "err", err)
 		return 1
 	}
+	defer env.ferme(ctx)
 	if opts.planSeul {
 		return executePlanSeul(ctx, env, opts.rapports)
 	}
@@ -113,6 +114,7 @@ func (o options) environnement() (*environnement, error) {
 	env.filtre = filtreDe(o.maps)
 	env.echelle = o.mpp
 	env.sansNatives, env.sansForge = !o.natives, !o.forge
+	env.variantesNatives = o.variantesNatives
 	if o.avis != "" {
 		if env.avis, err = chargeAvis(strings.Split(o.avis, ",")...); err != nil {
 			return nil, fmt.Errorf("avis %q : %w", o.avis, err)
@@ -170,6 +172,11 @@ type environnement struct {
 	avis *avisFond
 	// sansNatives et sansForge : `-natives=false` et `-forge=false`.
 	sansNatives, sansForge bool
+	// variantesNatives : dossier des variantes des cartes natives (`-variantes-natives`) ; vide = le dépôt de variantes.
+	variantesNatives string
+	// fermants : les modules du jeu qui portent le modèle des portes, ouverts à la première carte qui en a besoin
+	// et refermés par `ferme`.
+	fermants *modulesFermants
 	// nomsAffiches : module installé -> noms de carte affichés, lus dans
 	// map_quant_bounds.json. C'est LA table déclarée du lien nom affiché -> module ; on ne
 	// la recopie pas, on la lit.

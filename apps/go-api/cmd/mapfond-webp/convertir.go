@@ -78,6 +78,8 @@ const (
 	champFond champImage = iota
 	// champPlan : `planImage`, l'image plan `<cle>.plan.png`.
 	champPlan
+	// champPlanFamille : `planModes.families[].image`, l image plan d une famille de mode `<cle>.plan.<famille>.png`.
+	champPlanFamille
 	// champRelief : `reliefImage`, l'image du relief `<cle>.relief.png`. Elle doit se lire sans perte au
 	// bit près (hauteur sur R et G, drapeaux sur B, alpha 0 ou 255) : l'aller-retour exigé de toute
 	// image l'est ici sur les quatre canaux.
@@ -91,6 +93,9 @@ func sidecarDuFond(chemin string) (sidecar string, champ champImage) {
 	dir, nom := filepath.Dir(chemin), filepath.Base(chemin)
 	if cle, ok := mapfondsidecar.CleDeImagePlan(nom); ok {
 		return filepath.Join(dir, cle+".json"), champPlan
+	}
+	if cle, _, ok := mapfondsidecar.CleEtFamilleDeImagePlanFamille(nom); ok {
+		return filepath.Join(dir, cle+".json"), champPlanFamille
 	}
 	if cle, ok := mapfondsidecar.CleDeImageRelief(nom); ok {
 		return filepath.Join(dir, cle+".json"), champRelief
@@ -108,6 +113,10 @@ func metAJourSidecarImage(chemin, nomImage string, champ champImage) error {
 		return fmt.Errorf("lecture sidecar %s: %w", chemin, err)
 	}
 	switch champ {
+	case champPlanFamille:
+		if err := nommeImageDeFamille(meta, nomImage); err != nil {
+			return fmt.Errorf("sidecar %s: %w", chemin, err)
+		}
 	case champPlan:
 		meta.PlanImage = nomImage
 	case champRelief:
@@ -119,4 +128,20 @@ func metAJourSidecarImage(chemin, nomImage string, champ champImage) error {
 		return fmt.Errorf("ecriture sidecar %s: %w", chemin, err)
 	}
 	return nil
+}
+
+// nommeImageDeFamille pose, dans le plan par mode du sidecar, le nom de l'image convertie. La famille se lit
+// dans ce nom ; une famille que le sidecar ne nomme pas est une erreur : l'image ne serait lue par personne.
+func nommeImageDeFamille(meta *mapfondsidecar.MapBackground, nomWebP string) error {
+	_, famille, ok := mapfondsidecar.CleEtFamilleDeImagePlanFamille(nomWebP)
+	if !ok || meta.PlanModes == nil {
+		return fmt.Errorf("image de famille %q sans plan par mode", nomWebP)
+	}
+	for i := range meta.PlanModes.Families {
+		if meta.PlanModes.Families[i].Family == famille {
+			meta.PlanModes.Families[i].Image = nomWebP
+			return nil
+		}
+	}
+	return fmt.Errorf("famille %q absente du plan par mode", famille)
 }

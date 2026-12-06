@@ -11,7 +11,7 @@
  * n'en connaît aucune. Il accepte une chaîne hexadécimale `#rgb` / `#rrggbb` (ce que rend
  * `resolveToken`) ou un triplet `[r, g, b]`.
  *
- * Les encres des traits (arête, courbe, mur) se tirent de la même base : mélange vers le blanc.
+ * Les encres des traits (arête, courbe, mur, passage couvert, contremarche) se tirent de la même base : mélange vers le blanc.
  */
 import { reliefRampStops } from '@/lib/accessibility/reliefRamp'
 
@@ -34,12 +34,18 @@ export interface ReliefRamp {
   contour: Rgb
   /** Encre des murs du maillage. */
   wall: Rgb
+  /** Encre des passages couverts. */
+  under: Rgb
+  /** Encre des contremarches. */
+  tread: Rgb
 }
 
 /** Mélanges vers le blanc des encres de traits (les trois crans de la rampe viennent de `reliefRamp.ts`). */
 const EDGE_LIGHTEN = 0.65
 const CONTOUR_LIGHTEN = 0.45
 const WALL_LIGHTEN = 0.8
+const UNDER_LIGHTEN = 0.6
+const TREAD_LIGHTEN = 0.55
 
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
 
@@ -90,6 +96,8 @@ export function reliefRamp(base: ReliefBaseColor): ReliefRamp | null {
     edge: towardWhite(c, EDGE_LIGHTEN),
     contour: towardWhite(c, CONTOUR_LIGHTEN),
     wall: towardWhite(c, WALL_LIGHTEN),
+    under: towardWhite(c, UNDER_LIGHTEN),
+    tread: towardWhite(c, TREAD_LIGHTEN),
   }
 }
 

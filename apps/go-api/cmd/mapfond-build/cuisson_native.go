@@ -66,6 +66,7 @@ func (e *environnement) renduNatif(ctx context.Context, c cible, echelle float64
 		bilan.Degradations = append(bilan.Degradations, degradation)
 	}
 	c.maillage, c.sourcePlan = maillage, sourcePlanNatif
+	c.variante = e.varianteDeNative(ctx, c)
 	return carteCuite{c: c, rendu: rendu, bilan: bilan}, nil
 }
 

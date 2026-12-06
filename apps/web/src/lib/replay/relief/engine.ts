@@ -60,6 +60,10 @@ export interface ReliefRenderRequest {
 export interface ReliefFrameLines {
   steps: LineSet
   contours: LineSet
+  /** Passages couverts : seuls ceux de l'étage affiché quand une coupe est active. */
+  under: LineSet
+  /** Contremarches : filtrées par la coupe comme les ruptures. */
+  treads: LineSet
   /** Vide sans coupe. */
   walls: LineSet
 }
@@ -187,11 +191,24 @@ export class ReliefEngine {
     return slice
   }
 
-  /** Les traits : sans coupe, ceux du fichier ; avec coupe, filtrés par la garde, plus les murs de la bande. */
+  /**
+   * Les traits : sans coupe, ceux du fichier ; avec coupe, filtrés par la garde, plus les murs de la bande.
+   *
+   * LES PASSAGES COUVERTS (`under`) suivent la coupe par la garde, comme les ruptures : le fichier ne porte aucune
+   * hauteur par trait, donc la garde de l'étage affiché est le seul témoin de l'étage d'un trait ; un tronçon
+   * qui n'est pas sur l'étage affiché disparaît, un mur de tunnel ne reste pas posé sur le pont qui le couvre.
+   * Sans coupe (« Tout »), tous se montrent.
+   */
   private framedLines(slice: ReliefSlice, cut: number | null, data: ReliefData): ReliefFrameLines {
     const { image } = this.loaded()
     if (cut === null) {
-      return { steps: cloneLines(data.lines.steps), contours: cloneLines(data.lines.contours), walls: emptyLineSet() }
+      return {
+        steps: cloneLines(data.lines.steps),
+        contours: cloneLines(data.lines.contours),
+        under: cloneLines(data.lines.under),
+        treads: cloneLines(data.lines.treads),
+        walls: emptyLineSet(),
+      }
     }
     const grid = { width: image.width, height: image.height, keep: slice.keep }
     const mpp = data.calibration.metersPerPixel
@@ -199,6 +216,8 @@ export class ReliefEngine {
     return {
       steps: filterLinesByKeep(data.lines.steps, grid, mpp, true),
       contours: filterLinesByKeep(data.lines.contours, grid, mpp, false),
+      under: filterLinesByKeep(data.lines.under, grid, mpp, true),
+      treads: filterLinesByKeep(data.lines.treads, grid, mpp, true),
       walls: wallsInBand(this.walls, cut, CUT_BAND_U),
     }
   }

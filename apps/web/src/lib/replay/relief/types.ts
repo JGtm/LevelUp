@@ -80,12 +80,16 @@ export interface ReliefFloors {
   mesh: FloorMesh
 }
 
-/** Les trois familles de traits, déjà décodées en polylignes de pixels. */
+/** Les familles de traits, déjà décodées en polylignes de pixels. */
 export interface ReliefLines {
   /** Ruptures de hauteur. */
   steps: LineSet
   /** Courbes de niveau. */
   contours: LineSet
+  /** Passages couverts : les murs des sols bas que le dessus couvre (tunnels, dessous de pont). Vide dans un fichier qui n'en porte pas. */
+  under: LineSet
+  /** Contremarches : les marches d'un escalier que le maillage lisse en rampe. Vide dans un fichier qui n'en porte pas. */
+  treads: LineSet
   /** Liseré : anneaux FERMES, le dernier sommet se relie au premier. */
   outline: LineSet
 }

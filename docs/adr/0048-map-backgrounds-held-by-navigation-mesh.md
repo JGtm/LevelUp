@@ -182,3 +182,34 @@ serves the field and `replayview` projects it. A sidecar without the field reads
   client falls back to the aim heading, then to the plain ring.
 - Reader (rule 18): the spawn-drop of the replay (`livesMarks`) attaches a life to the point within 2 m of its start and
   takes its axis (decision D-4 of the backlog plan of 2026-12-06).
+
+## Amendment of 2026-12-06 — the wall plan depends on the mode played
+
+Doors, gates and player blockers are not all active in every mode: a closed zone is part of the wall plan in one mode
+and not in another. The sidecar gains one field, `planModes`: per family of modes, what the closers of the map's
+variant remove from the common plan, with the reasons (object, name, kind, tags, position of each removing closer).
+It is computed by `himap.CalculePlanParMode` (principle of OpenSpartan Cartographer, Den Delimarsky, MIT) and written
+by `mapfond-build`, in a complete cooking and by `--plan-seul` (no new gesture, no recooking, the Forge Rendu
+backgrounds are untouched). `internal/mapfondsidecar` stays the only reader and writer of the sidecar.
+
+- Families: a family named by a tag of a closer (`infection`...) or `other_modes` (every mode no tag names). Status:
+  `differente`, `identique`, `refusee` (guard-rail: a family removing more than 25 % of the common plan, adjustable per
+  map by the lever `partRetraitMax` of the settings file) or `sans_apparition`; a map without a tagged closer carries the
+  named degradation of the brick. The image of each family that differs is `<key>.plan.<family>.webp` next to
+  `<key>.plan.webp`: no `.json` suffix (the decoder's background index would take it for a sidecar), converted like the
+  other images by `mapfond-webp`.
+- Variants of the native maps: the file `<map_id>.mvar` of each asset (`mapnav-fetch -fichier map.mvar`), read from the
+  variants depot or from `-variantes-natives`. A map groups a ranked and an unranked asset sharing one background; the
+  variant kept is the one with the most tagged closers (ties: the smallest asset id). A map without a readable variant
+  keeps its published plan by mode as it is.
+- Mode to family: the table `mappings/plan_families.toml` of the title (same format and reader as
+  `spawn_families.toml`) turns the variant played into a tag. The service reads it at the match route only
+  (`replay_map_background_plan_mode.go`): the image served for a match is that of its family when it differs, the common
+  plan otherwise. A mode absent from the table gets the common plan and is counted (`replay_plan_mode_non_mappe`). The
+  route by map (Tactique, several modes on one map) always serves the common plan. This is the single decision point;
+  clients choose nothing.
+- Measure: Live Fire, `other_modes` removes 38.7 m2 (4.2 %) in 2 regions, `infection` is identical to the common plan;
+  Streets, 55.0 m2 (6.0 %) in 2 regions.
+- Not done: the guard by played positions (a position seen inside a removed region would refuse the family). The file
+  `map_positions_jouees.json` aggregates positions per map, with neither the mode nor the match of a position; the guard
+  needs a new aggregation.

@@ -1,6 +1,6 @@
 /**
- * useReliefInks — LES DEUX ENCRES DU FOND RELIEF, résolues par jeton pour la palette active : la teinte de base
- * de sa rampe (`map-relief-base`, une valeur par palette) et le filet clair du cerne des pions
+ * useReliefInks — les encres du fond relief, résolues par jeton pour la palette active : la teinte de base
+ * de sa rampe (`map-relief-base`, une valeur par palette) et le cerne des pions : son filet clair
  * (`marker-outline-rim`), qui sert de liseré à la zone jouable (blanc dans toutes les palettes : il se lit contre le bord teinté du relief
  * comme contre le vide au-delà). Elles sont relues quand la palette change.
  */
@@ -15,6 +15,10 @@ export function useReliefInks(): ReliefViewInks {
   const paletteVersion = useColorPaletteVersion()
   return useMemo(() => {
     void paletteVersion
-    return { base: resolveToken('map-relief-base'), outline: resolveToken('marker-outline-rim') }
+    return {
+      base: resolveToken('map-relief-base'),
+      outline: resolveToken('marker-outline-rim'),
+      halo: resolveToken('marker-outline-band'),
+    }
   }, [paletteVersion])
 }
