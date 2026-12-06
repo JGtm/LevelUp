@@ -177,15 +177,21 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
 
 ### Étape 1 — données du tag d'arme (S ; D-3)
 
-- [ ] **1.1 (S)** Lecture du canon de l'arme dans la brique des fichiers du jeu, avec crédit au contributeur ; test sur
+- [x] **1.1 (S)** Lecture du canon de l'arme dans la brique des fichiers du jeu, avec crédit au contributeur ; test sur
   l'installation locale sous le tag `gamefiles`, fichier `*_gamefiles_test.go`.
-- [ ] **1.2 (S)** Table générée embarquée dans le décodeur (paquet dédié) : tirs par pression, projectiles par tir,
+- [x] **1.2 (S)** Table générée embarquée dans le décodeur (paquet dédié) : tirs par pression, projectiles par tir,
   cadence, par identifiant d'arme ; test de fraîcheur.
 - [~] **1.3 (S)** Si 0.9 trouve dans le tag du Marteau l'origine des 21 tirs par coup : la valeur lue entre dans la table de
   1.2 et le Marteau n'est plus marqué approximatif (D-9) ; sinon `[~]` 3.5.
   Statut (2026-12-06) : `[~]` 3.5, 0.9 ne trouve pas l'origine dans le jeu ; l'origine est trouvée dans le film par la
   mesure de 2.4 (secondaires du Marteau), règle reprise en 3.5.
 - Gate : `go test ./...` dans les deux dépôts ; `make go-api-test-gamefiles` pour 1.1.
+  Résultat (2026-12-06, rejoué par le pilote) : brique `feat/canon-arme` (8a7d2bc, 20959a7), paquet `hiweapon`, 194 tags lus,
+  0 écart avec `07_canons_armes.tsv`, contrôles intégrés sans fichier externe ; `go vet` et `go test ./...` verts. Décodeur
+  `prec/canon` (2378bfe, 54bc8d9), paquet `weaponcanon`, table de 194 armes, fraîcheur verte avec un `go.work` local ;
+  le `require` de la brique reste à v1.0.1 jusqu'au tag de la brique (6.1). `make go-api-test-gamefiles` remplacé par le
+  test ciblé du paquet (le paquet est neuf, le corpus des cartes n'est pas touché). Échecs du décodeur : ceux de la base
+  seulement (Découvertes).
 
 ### Étape 2 — piste A : la touche, son arme et sa cible (S ; O pour 2.4 si la lecture du film l'exige, motif écrit)
 
