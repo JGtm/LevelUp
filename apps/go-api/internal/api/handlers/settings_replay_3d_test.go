@@ -199,3 +199,28 @@ func TestReplay3D_ServiceNonBranche(t *testing.T) {
 		t.Errorf("%d %s, attendu 503 replay_3d_unavailable", w.Code, w.Body.String())
 	}
 }
+
+// Un dossier 3D qui englobe les données du serveur ferait emporter les bases par le déplacement : le réglage le
+// refuse, dans chaque langue, et n'écrit rien. Le dossier par défaut, sous les données, reste permis.
+func TestReplay3D_RefuseUnDossierQuiEnglobeLesDonnees(t *testing.T) {
+	f, root := newReplay3DFixture(t, gameInstallCaps)
+	pr := titlePkg.NewPathResolver(root)
+	for _, c := range []struct{ nom, dossier string }{
+		{"le parent des données", root},
+		{"la racine de données", pr.Roots().Data},
+		{"le dossier d'état", pr.Replay3DStateDir()},
+		{"au-dessus des données", filepath.Dir(root)},
+	} {
+		w := f.patch(t, map[string]any{"replay_3d": map[string]any{"dossier": c.dossier}})
+		if w.Code != http.StatusBadRequest || dataErrCode(t, w.Body.String()) != "replay_3d_dir_protected" {
+			t.Errorf("%s : %d %s, attendu 400 replay_3d_dir_protected", c.nom, w.Code, w.Body.String())
+		}
+	}
+	if st := f.status(t); st.Dir != "" {
+		t.Errorf("un refus n'écrit rien : dossier = %q", st.Dir)
+	}
+	defaut := pr.Roots().DefaultReplay3DRoot()
+	if w := f.patch(t, map[string]any{"replay_3d": map[string]any{"dossier": defaut}}); w.Code != http.StatusOK {
+		t.Errorf("le dossier par défaut doit rester permis : %d %s", w.Code, w.Body.String())
+	}
+}

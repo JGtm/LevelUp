@@ -12,15 +12,22 @@ import (
 	"strings"
 )
 
-// controlerCible refuse une cible qui n'est pas un chemin absolu, ou qui contient le dossier d'état du serveur, est
-// ce dossier ou est dedans : la file et l'index ne vont jamais dans un dossier de fichiers 3D.
-func controlerCible(cible, dossierEtat string) error {
-	if strings.TrimSpace(cible) == "" || !filepath.IsAbs(cible) {
-		return fmt.Errorf("replay3dmove: le dossier doit être un chemin absolu (%q)", cible)
+// ControlerDossier refuse un dossier de fichiers 3D (origine ou cible, ou valeur du réglage) qui n'est pas un chemin
+// absolu, qui contient le dossier d'état du serveur ou la racine de données, est l'un d'eux, ou est dans le dossier
+// d'état : la file, l'index et les bases ne vont jamais dans un dossier de fichiers 3D, et déplacer un dossier qui les
+// englobe les emporterait. Un dossier SOUS la racine de données (le défaut) reste permis. Un dossier d'état ou une
+// racine vide n'est pas contrôlé. Le refus enveloppe [ErrDossierProtege].
+func ControlerDossier(dossier, dossierEtat, racineDonnees string) error {
+	if strings.TrimSpace(dossier) == "" || !filepath.IsAbs(dossier) {
+		return fmt.Errorf("replay3dmove: le dossier doit être un chemin absolu (%q)", dossier)
 	}
-	if dossierEtat != "" && (contient(dossierEtat, cible) || contient(cible, dossierEtat)) {
-		return fmt.Errorf("replay3dmove: %s ne peut pas contenir, ni être dans, le dossier d'état du serveur (%s) : "+
-			"la file et l'index ne se rangent pas avec les fichiers 3D", cible, dossierEtat)
+	if dossierEtat != "" && (contient(dossierEtat, dossier) || contient(dossier, dossierEtat)) {
+		return fmt.Errorf("%w : %s ne peut pas contenir, ni être dans, le dossier d'état du serveur (%s) : "+
+			"la file et l'index ne se rangent pas avec les fichiers 3D", ErrDossierProtege, dossier, dossierEtat)
+	}
+	if racineDonnees != "" && contient(dossier, racineDonnees) {
+		return fmt.Errorf("%w : %s ne peut pas contenir la racine de données du serveur (%s) : "+
+			"les bases ne se rangent pas avec les fichiers 3D", ErrDossierProtege, dossier, racineDonnees)
 	}
 	return nil
 }
