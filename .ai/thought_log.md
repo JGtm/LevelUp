@@ -1,8 +1,8 @@
-## [2026-12-06] Bureau, lot 2 de la piste B : menu de l'icône, notification de clip, arrêt pendant une synchro, retouches — En cours
+## [2026-12-06] Bureau, lot 2 de la piste B : menu de l'icône, notification de clip, arrêt pendant une synchro, retouches — Complété
 
-- **Décision** : la coquille met en forme l'état du serveur sans le calculer (`tray_view.rs`) : ligne d'état et travaux grisés en tête du menu, bulle d'aide, pastille rouge sur l'icône et, par `set_overlay_icon` (Windows seul, présent dans tauri 2.11.6), sur la barre des tâches. Aucune entrée pour suspendre la synchro.
-- **Résultats** (B.3) : tests Rust de la mise en forme et de la machine d'états écrits avant le code ; `make desktop-test` vert.
-- **Suite** : B.4 à B.8 ; vérification à l'écran de la pastille et du menu par le user.
+- **Décision** : la coquille met en forme l'état du serveur sans le calculer (tray_view.rs) : ligne d'état et travaux grisés en tête du menu, bulle d'aide, pastille rouge sur l'icône et, par set_overlay_icon (Windows seul, présent dans tauri 2.11.6), sur la barre des tâches ; aucune entrée pour suspendre la synchro. La fin du rendu d'un clip passe par le relais des notifications Windows (type clip, même réglage). Le cycle du scheduler ne lance plus de synchronisation de joueur une fois l'annulation reçue. Le titre interne de test quitte le paquet du moteur ; les deux scripts de mesure du bureau sont coupés par rôle.
+- **Résultats** : tests écrits avant le code (Rust : mise en forme, machine d'états ; Go : relais, file des clips, scheduler ; web : zone des bandeaux)  ; make desktop-test vert ; B.7 reproduit par un test (une synchronisation Halo 5 démarrait après l'arrêt) ; B.6 vérifié sur un assemblage réel (le dossier est absent du moteur, présent au dépôt) ; B.8 : sortie de --help identique, 91 tests existants verts sans retouche.
+- **Suite** : vérification à l'écran par le user (menu, bulle, pastille icône et barre des tâches, notification de clip, barre de défilement, installeur sans le titre de test) ; la cause exacte de l'arrêt non propre sur le poste reste déduite (démarrage sur contexte mort), à confirmer à la prochaine fermeture pendant une synchro.
 
 ## [2026-12-06] Bureau : état du serveur publié à la coquille, la croix décharge la page — Complété
 
