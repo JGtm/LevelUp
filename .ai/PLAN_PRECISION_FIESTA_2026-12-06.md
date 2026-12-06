@@ -65,8 +65,9 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   tout » : touches sur un bot et touches d'un bot publiées, marquées approximatives.
 - **D-5 — fin de manche.** Les tirs et touches après la fin de la manche ne comptent pas, si 0.2 confirme que l'API les
   exclut ; sinon `[!]` avec la mesure.
-- **D-6 — arme d'une touche.** Ordre : l'arme propriétaire de l'effet ; à défaut, le dernier tir de l'auteur dans les
-  2 secondes (règle actuelle) ; chaque source comptée dans la couverture.
+- **D-6 — arme d'une touche (amendée par le pilote le 2026-12-06 sur la mesure de 0.4).** Ordre : le nom de l'effet dans
+  la table `damagetag` du décodeur ; à défaut, l'arme propriétaire de libfilmshell ; à défaut, le dernier tir de l'auteur
+  dans les 2 secondes. Effet partagé (Bandit) : `w` départage quand il existe. Chaque source comptée dans la couverture.
 - **D-7 — affichage hors plan.** Le plan livre les données du document de rejeu (champ public du décodeur) et l'outil de
   mesure ; l'affichage de la précision par arme dans LevelUp fera son propre plan.
 - **D-8 — cible (user, 2026-12-06).** « On va viser en fiesta la même fiabilité qu'on a en slayer classique, 80%
@@ -90,22 +91,37 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
 
 ### Étape 0 — mesure et inventaire, lecture seule (F)
 
+Pistes de l'étape 0 (ajout du pilote, 2026-12-06) : 0.1, 0.3 et 0.4 tournent en parallèle (0.3 et 0.4 ne lisent que du code
+et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 attend tout. Seul l'agent de 0.1 écrit, dans
+`LevelUp-wt-prec`. Copie de travail de la base partagée : scratchpad de session (`shared_copy.duckdb`), jamais la base réelle.
+
 - [ ] **0.1 (S)** Outil de mesure durable `apps/go-api/cmd/diag-precision-film` : lit les rejeux du cache par
   `PathResolver` et `match_participants` en lecture (`OpenReadForQuery`), sort un TSV par joueur et par arme (tirs
   numérotés, tirs écrits, touches, arme, source de l'arme, version du jeu, mode, chiffres de l'API) et les mesures de la
   section 0. Gate : il redonne les chiffres de la section 0 (« Avant ») à l'unité sur le parc actuel ; `go test ./cmd/diag-precision-film/`.
 - [ ] **0.2 (F)** Fiesta, par arme : moindres carrés non négatifs `tirs API ≈ Σ k_arme × tirs film` et
   `touches API ≈ Σ h_arme × touches film` sur les joueurs Fiesta, avec intervalle par rééchantillonnage ; tirs et touches
-  après la fin de la manche (D-5). Livrable : table par arme (k, h, effectif) dans `.ai/V8.4/annexes_precision/`.
-- [ ] **0.3 (F)** Comment le rejeu 3D traite chaque arme spéciale (Shock Rifle, Heatwave, Needler, Empaleur, Disrupteur,
+  après la fin de la manche (D-5). Livrable : table par arme (k, h, effectif) dans `.ai/V8.3/annexes_precision/`.
+- [x] **0.3 (F)** Comment le rejeu 3D traite chaque arme spéciale (Shock Rifle, Heatwave, Needler, Empaleur, Disrupteur,
   Hydra, Calcineur, Bulldog, Ravageur, Mangler, rayon Sentinelle, Fusil traqueur, Crémateur) : ce que le film écrit, ce
   que la scène complète, depuis quelle donnée de tag. Source : `main` de `llampwall/hindsight` et la PR 10. Livrable : une
   ligne par arme dans la même annexe.
-- [ ] **0.4 (F)** Effet → arme : colonne propriétaire de `damage_data.rs` ; table de passage du tag propriétaire vers
+  Résultat (2026-12-06) : `.ai/V8.3/annexes_precision/03_armes_speciales_rejeu_3d.md`. Le canon n'est lu que pour le Fusil
+  électrique (3 balles par pression, balles manquantes au film) ; Calcineur et Rayon de Sentinelle ont un traitement propre
+  sans canon lu ; aucune autre arme spéciale n'est traitée. Constat central revérifié par le pilote (filtre `shotProjectiles`).
+- [x] **0.4 (F)** Effet → arme : colonne propriétaire de `damage_data.rs` ; table de passage du tag propriétaire vers
   l'identifiant d'arme du document (vérifier d'abord la résolution `jpt!` → arme de `killsource`) ; volume Fiesta des
   effets sans propriétaire.
+  Résultat (2026-12-06) : `.ai/V8.3/annexes_precision/04_effet_vers_arme.md` et `04_effets_table.tsv`. L'arme se lit dans
+  l'effet pour 99,0 % du parc et 99,2 % de la Fiesta 1.13 (table `damagetag` du décodeur, puis propriétaire libfilmshell) ;
+  le propriétaire seul ne couvre que 17 % de la Fiesta 1.13. Effets à répétition : Sentinel Beam (une touche par trame,
+  69 521 touches en Fiesta 1.13), dégât continu du Disrupteur (12,6 par tir). Revérifié sur pièces par le pilote.
 - [ ] **0.5 (F)** Tirs non écrits en Fiesta : par arme, la part écrite (joueurs à arme dominante) et la cause (coups
   intermédiaires d'une pression, tir continu, autre).
+- [ ] **0.7 (S ; ajout du pilote, 2026-12-06)** Canon de TOUTES les armes lu dans l'installation locale du jeu avec
+  `ReadBarrelShot` du rejeu 3D (clone de travail du scratchpad, sans rien publier) : tirs par pression, cadence, projectiles
+  par tir, par identifiant d'arme. Motif : 0.3 montre que seul le Fusil électrique est lu ; 0.6 en a besoin pour dire si
+  l'écart vient de l'unité de compte. N'anticipe pas 1.1 (lecture durable dans la brique).
 - [ ] **0.6 (P)** Table des règles par arme tirée de 0.2 à 0.5 (comptage des tirs, comptage des touches, complément des
   coups non écrits), soumise au user. Les items des étapes 2 à 4 sont alors réécrits en liste fermée, une ligne par arme.
   **Gate : accord écrit du user sur la table** (seul arrêt prévu en cours de plan).
@@ -178,3 +194,6 @@ régénéré ; entrée du journal écrite.
 ## 8. Découvertes
 
 (Correctifs hors périmètre interdits : noter ici, ne pas traiter.)
+
+- 2026-12-06 (0.4) : l'identifiant du MA5K diffère entre le catalogue du décodeur (`filmshell/catalogue.go`, `…e7232c0f`)
+  et les films et `weaponLabels` (`…e7232c0b`) ; une jointure sur l'identifiant complet le perd.
