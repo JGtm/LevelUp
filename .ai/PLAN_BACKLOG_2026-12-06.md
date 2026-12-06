@@ -1,0 +1,463 @@
+# PLAN — Backlog du 6 décembre (2026-12-06)
+
+Statut : **écrit le 2026-12-06 à la demande du user (« un plan pour les items du backlog que je veux traiter [...] pensé
+pour une implem pilotée et vérifiée à la toute fin par toi sur preuve »), périmètre validé item par item dans la même
+conversation, « ok go pour le plan » le même jour. Relu contre la grille `plan-review` et son complément `levelup-plan`.
+GO DONNÉ par le user le 2026-12-06 (« go pour le plan, commit oui, tags tu les poses »), coût annoncé compris (section 2).**
+
+Contrat d'exécution : skill `plan-execution`, complément `levelup-plan`. Statuts : `[x]` fait, `[~]` couvert ailleurs
+(référence), `[!]` non traité (motif écrit et prouvé). Aucune case vide à la clôture. Ordre strict dans une piste ; un
+item est clos quand son gate est passé et son résultat écrit sous sa ligne. Zéro correctif hors périmètre : section 13.
+
+Modèles, entre parenthèses après chaque item : **H** Haiku (mécanique), **S** Sonnet (défaut), **O** Opus (motif écrit),
+**F** Fable (étape 0, revue finale), **P** le pilote lui-même (mesure au navigateur, relecture sur pièces).
+
+## 0. Objectif et critère de succès
+
+Vider le backlog de tout ce que LevelUp et ses briques peuvent traiter aujourd'hui : sections 1 et 3, les blocs de
+découvertes, les constats de l'audit du 6 décembre, et les chantiers de la section 4 que rien ne bloque (MVP et LVP dans
+le temps, oublis des temps forts, synchronisation et lectures, rejeux 2D partagés, fonds de carte).
+
+Critère : chaque entrée du périmètre sort du backlog, corrigée, ou porte un motif écrit et prouvé ; décodeur v1.8.0 et
+brique des cartes v1.6.0 publiés et montés ; parc des rejeux régénéré une fois ; CI de `release/v8.3.0` verte ; chaque
+changement visible a sa ligne dans l'artefact des vérifications ; la vérification finale du pilote (section 10) porte
+une preuve par item.
+
+## 1. Décisions
+
+Toutes datées du 2026-12-06, messages du user dans la conversation du plan.
+
+- **D-1 — périmètre.** « à part le truc du CLI duckdb et de la précision je ne vois pas pourquoi nous ne les traiterions
+  pas » ; « La section 3 on peut le faire aussi ça me dérange pas de regenerer les rejeux » ; « Pour le décodeur on peut
+  faire dans le même ensemble de chantiers » ; « Fonds de cartes on les fait ici ».
+- **D-2 — hors plan.** CLI `duckdb` du poste (installation par le user) ; chantier « précision » (le user a ses idées à
+  donner) ; carte connue pendant le match (« oui on laisse dehors » : il faut d'abord une présence enregistrée pendant
+  une partie) ; bloqués faute de donnée (fins de partie multi-équipes, Élimination, Infection) ; voix anglaises des
+  répliques (fichiers attendus du contributeur) ; connexion Microsoft du bureau (seulement un essai du user) ; clips
+  vidéo sur le site hébergé ; section « Coach proactif × Prestige » ; idées parquées du 29 novembre ; plans de la racine
+  dont le statut dit encore « en cours » (bloc « En cours » du backlog).
+- **D-3 — onglet Tâches (constat WEB-2).** Les deux libellés sans affichage sont retirés (« Ok pour tes recos pour 38
+  et 12 »). Motif : le serveur ne sert ni étape ni motif « non reprenable » (vérifié le 2026-12-06).
+- **D-4 — goutte d'apparition.** Ordre des sources : axe « avant » du point d'apparition de la variante de carte, puis
+  premier cap lu dans les 2 s qui suivent l'apparition, puis anneau seul. Crédit à Den si l'axe du point est repris de sa
+  lecture (`m_forward`, libfilmshell, MIT).
+- **D-5 — découpe des fichiers hors seuil.** « ok pour faire l'item 50 » : tableau de l'Explorateur, fichier des routes,
+  liste des interfaces de services, deux fonctions. Aucun changement visible : témoins avant/après obligatoires.
+- **D-6 — MVP et LVP dans le temps : dans ce plan.** Maquette validée le 2026-12-01
+  (`.ai/annexes_retours_1201/maquette_mvp_dans_le_temps.html`, version 5). Les tranches appliquent le calcul du serveur
+  à neuf colonnes (`analysis.ComputeMVPLVP`), pas les quatre colonnes de la maquette, pour que la dernière tranche
+  concorde avec le badge de fin de match. Match sans film : aucun rôle dans le temps, bloc en pointillé.
+- **D-7 — une seule version du décodeur, v1.8.0**, pour toutes les entrées du décodeur de ce plan ; une montée dans
+  LevelUp, une régénération du parc (accord du user, D-1). Gates de la brique : empreintes `replay-equiv` refigées, perte
+  du gate du corpus = bloquant, notes de version qui disent chaque changement de sortie, release GitHub au tag.
+- **D-8 — démo.** Les clips y sont cachés (« pour la démo je suis ok avec ta reco ») ; l'en-tête de sécurité de la démo
+  reste tel quel.
+- **D-9 — trois idées reprises de csstat.** File de rendu groupée par match (« on fait ») ; miniature animée des clips par
+  le système des captures (« on a déjà un système similaire avec les gifs des médias de captures, on pourrait faire
+  pareil ») ; début du clip plus tôt pour un clutch ou un objectif (« on fait »).
+- **D-10 — backlog tenu au fil de l'eau.** « Tu oublieras pas de nettoyer/vider/référencer le fichier backlog au fur et à
+  mesure » : chaque piste se clôt par un item qui retire ses entrées, ajoute sa ligne à « Récemment complété » avec la
+  référence de ce plan, et range les reports dans `.ai/REGISTRE_REPORTS.md`.
+- **D-11 — orchestration.** Sonnet par défaut, Haiku dès que l'item est mécanique, Opus avec motif écrit, quatre agents
+  en parallèle au plus (relecteurs compris), vérification finale par le pilote, sur preuve.
+- **D-12 — décisions déjà écrites dans le backlog, reprises telles quelles.** Fenêtre fermée (la croix détruit la
+  fenêtre ; synchronisation, jetons, notifications et tâches demandées continuent ; un clip en cours se termine d'abord,
+  notification à la fin ; « Quitter » arrête tout). Menu de l'icône (ligne d'état, travail en cours, pastille d'alerte
+  seulement quand une action est attendue ; aucune entrée pour suspendre la synchronisation). Ami au jeu planté (le match
+  reste dans la session, il n'entre dans aucune statistique de cet ami ; rien ne change aux sessions normales). Écarter
+  un moment (décision du 2026-11-30, plan des temps forts : supprimer un clip écarte son temps fort, chaque rejet compte
+  comme un vote).
+- **D-13 — recommandations du pilote, confirmées par le go sur ce plan.**
+  - Bots antagonistes : la page du match s'aligne sur le rejeu (règle du user : les bots comptent partout).
+  - Fichiers 3D : le plafond compte le dépôt de textures et l'onglet Jeux affiche cette place ; « Libérer l'espace »
+    demande confirmation et dit quand la place n'est pas rendue.
+  - Rejeux 2D partagés : réglage `replay_artifacts_dir`, rangement `<dossier>/<titre>/<empreinte des couches>/`,
+    nettoyage par une commande du user (`levelup replay prune`, simulation par défaut), jamais automatique ; la règle 19
+    de `CLAUDE.md` (une régénération par version) reste, relue dans le même commit.
+  - Seuil d'alerte du disque : espace libre en Go ET pourcentage, pas le pourcentage seul.
+  - Titre d'un défi : traduit s'il est composé par le serveur, laissé tel quel si le joueur l'a saisi.
+- **D-14 — branches.** Base `release/v8.3.0`. Intégration `feat/backlog-2026-12-06` ; une sous-branche et un worktree par
+  piste, à côté du dépôt (`LevelUp-wt-bl06-<piste>`), sans jonction vers `data/`. Briques : branche `feat/v1.8.0` du dépôt
+  du décodeur et `feat/v1.6.0` du dépôt des cartes, un worktree par sous-piste. Fusion d'une piste dans l'intégration dès
+  son gate, branche d'agent supprimée à l'intégration. Fusion de l'intégration dans la release : une fois, à la clôture.
+  `main` : geste du user.
+- **D-15 — gestes du user, groupés en fin de plan.** Validation des deux maquettes (C.2, C.3) ; régénération du parc (un film à la
+  fois, sauvegarde d'abord, jamais en
+  lot) ; recuisson des fonds, carte par carte ; vérifications à l'écran (en dernier, groupées, artefact des
+  vérifications) ; gestes de production (`.ai/gestes_prod_8_3_0.md`) ; `make gate-push` puis `main`.
+
+## 2. Orchestration et coût
+
+- **Pilote** : cette session. Elle ne code pas ; elle écrit chaque brief, relit chaque compte rendu sur pièces (fichier
+  rouvert, commande rejouée), vérifie que la tête du worktree est bien la branche avant de fusionner, lance les gardes
+  globaux avant chaque fusion de piste, la suite web complète une fois avant toute poussée, et lit la CI après chaque
+  poussée.
+- **Quatre agents au plus à la fois**, tous dépôts confondus. Un agent qui écrit a son worktree. Aucun agent ne pousse,
+  ne lance de navigateur, ne lance un serveur sur les données réelles (copie, chemins des réglages neutralisés d'abord).
+- **Chemin critique** : étape 0, puis le décodeur (F), dont dépendent la montée, la régénération du parc et les lecteurs
+  web de la cause de fin de vie ; en second, la découpe des fichiers partagés (E0), qui passe avant toute piste qui
+  ajoute une route ou une colonne à l'Explorateur.
+- **Vagues** (ordre d'ouverture ; une place libérée est reprise par la piste suivante) :
+
+  | Vague | Pistes ouvertes | Dépend de |
+  |---|---|---|
+  | 0 | Étape 0 (pilote) | rien |
+  | 1 | E0 (découpes), F-drapeau, F-vies, F-outils | étape 0 |
+  | 2 | A (données), B (bureau), C (rejeu), D (web) | E0 |
+  | 3 | S (synchronisation), T (temps forts), K (cartes), F-suite | pistes de la vague 2 closes une à une |
+  | 4 | M (MVP et LVP), R (3D), F10 (version du décodeur) | E0, T pour M ; F pour F10 |
+  | 5 | G (montées, régénération, recuisson), clôture | F10, K |
+
+- **Coût annoncé** (ordre de grandeur, à valider avec le go) : environ 50 lancements d'agents, dont 11 Opus, 27 Sonnet,
+  12 Haiku, plus l'étape 0 et la revue finale en Fable. Les postes lourds : le décodeur, MVP et LVP, le verrou de la base
+  du joueur, les fonds de carte.
+- **Caches de compilation** : `GOCACHE=%LOCALAPPDATA%\go-build-bl06-<piste>` par piste Go, retiré à la clôture par
+  `powershell -File scripts/disk-hygiene.ps1 -Lot bl06-<piste> -Apply`.
+
+## 3. Gates communs
+
+Un item n'est coché que sur la sortie lue en entier de ses commandes.
+
+- **Go (par piste)** : `cd apps/go-api && go test ./<paquets touchés>/...` ; `go test ./internal/archlint/...` ;
+  `make go-api-lint`. Avec `-tags=integration` dès que `persist`, `sync` ou `migration` sont touchés.
+- **Web (par piste)** : `npx vitest run <dossiers touchés> --maxWorkers=2` ; `make check-types` ;
+  `node tools/lint-cross-feature-imports.mjs` ; aucun processus vitest vivant à la fin de l'agent.
+- **Bureau** : `make desktop-test`.
+- **Contrat** : tout champ de réponse ajouté ou retiré passe par `make generate-types`, diff de `generated.ts` relu.
+- **Pilote, avant chaque fusion de piste** : gardes du front (`npx vitest run guard --maxWorkers=4`, soit les
+  `*.guard.test.ts`), `go test ./internal/archlint/... ./internal/contracttest/...`, liste des tests supprimés contre la
+  référence.
+- **Pilote, avant la poussée de l'intégration** : `npx vitest run` complet une fois ;
+  `cd apps/go-api && go test -tags=integration ./...` ; puis CI lue (`gh run list --branch release/v8.3.0 --workflow CI
+  --limit 1`). `make gate-push` : une fois, avant `main` seulement.
+- **Témoins avant/après** : tout item marqué « témoins » capture ses sorties avant le changement, dans
+  `.ai/annexes_backlog_1206/temoins/<item>/`, et les compare après ; un écart non expliqué bloque l'item.
+- **Revue adversariale** : une ronde, en fin de plan, sur le diff cumulé (section 10). Par lot, en plus, pour A.4, S.1,
+  S.2 et T.1 (écritures, verrou, consentement).
+
+## 4. Étape 0 — instruction sur pièces (F, lecture seule, puis P au navigateur)
+
+Résultats écrits dans `.ai/annexes_backlog_1206/etape0.md`. Un item que l'étape 0 ferme est statué dans ce plan avant
+l'ouverture de sa piste.
+
+- [ ] **0.1 (F)** Entrées déjà corrigées selon la relecture du 2026-12-06, à confirmer puis à retirer du backlog :
+  vies sans nom signalées en erreur par le sync ; portages du sync (le code est dans le décodeur) ; constats 3D C-6 et
+  C-7 ; partie `GOWORK` de `replay-equiv` ; recomptage des tirs (item F7.1 du plan du 29 novembre, annexe
+  `f7_tirs_v171.md`), dont le reste part à la section « précision ».
+- [ ] **0.2 (F)** Goutte d'apparition : dire si LevelUp lit déjà l'axe du point d'apparition (brique des fichiers du
+  jeu, `mapvar`), et si le premier cap lu concorde avec cet axe sur 20 vies de 3 matchs. Sortie : la source retenue et,
+  s'il le faut, l'item de brique à ajouter en K.
+- [ ] **0.3 (F)** MVP et LVP : écrire le plan de code (item M7 du plan du 1er décembre) : source des cumuls par joueur et
+  par tranche de 30 s dans le document de rejeu, forme du fichier dérivé par match (patron des temps forts : révision,
+  rattrapage), contrat de chaque surface, jetons de couleur à la place des hex de la maquette.
+- [ ] **0.4 (F)** Temps forts : confirmer par lecture le plafond de 45 s d'une série, l'absence de l'avertissement de
+  disque dans les Médias, l'absence de signal bombe et crâne (et dire si les données en portent), et si un clip reçoit
+  déjà une miniature animée.
+- [ ] **0.5 (F)** Titre d'un défi resté en français : dire d'où vient le titre (composé par le serveur ou saisi).
+- [ ] **0.6 (F)** Premier lancement : dire si `StepInitialSync` est atteint (lecture de `setupRouting.ts`) ; relire la
+  décision D-4 du plan du premier lancement sur le choix de langue de la page de connexion.
+- [ ] **0.7 (F)** Verrou de la base du joueur : diagnostic sur pièces (qui tient le verrou, combien de temps, qui
+  attend), à partir du journal du 2026-11-30 et du code ; proposer la découpe.
+- [ ] **0.8 (F)** Fonds de carte : relire la demande n° 1 du dépôt `OpenSpartan/cartographer` et la réponse de Den ;
+  rattacher les types 28 et 29 à leurs libellés ; lister les 44 cartes et leurs avis.
+- [ ] **0.9 (P)** Mesures au navigateur, build de production : changement de fond et d'étage (procédure de l'entrée du
+  backlog) ; bannière du score sur le Grand combat à drapeau de Ravin Parasite ; bulles et noms à 100 % et à 200 % ;
+  légende « Probabilité de réapparition ». Captures dans l'annexe.
+- [ ] **0.10 (H)** Backlog : retirer les entrées fermées par 0.1, corriger les emplacements déplacés relevés le
+  2026-12-06, corriger l'entrée périmée des clips (elle cite encore ffmpeg), mettre à jour le bloc « En cours ».
+
+Gate 0 : l'annexe porte une preuve par item (fichier et ligne, commande, capture) ; les items M, K et la goutte ont
+leur source arrêtée ; aucun « à voir » ne reste.
+
+## 5. Pistes LevelUp
+
+### Piste E0 — découpes structurelles (vague 1 ; O : refactor de fichiers que toutes les pistes touchent)
+
+- [ ] **E0.1 (O)** `api/server_apiv1.go` : un fichier de montage par domaine de routes. Témoins : liste triée des routes
+  (méthode, chemin, capacité) avant et après, identiques ; `openapi.yaml` inchangé.
+- [ ] **E0.2 (S)** `port/services.go` : une interface par fichier de domaine. Témoin : `go build ./...` et archlint.
+- [ ] **E0.3 (O)** `ExplorerMatchesTable.tsx` : extraction annoncée (colonnes, cellules, logique sous `*_logic.ts`).
+  Témoins : instantanés du tableau sur trois jeux de données, identiques.
+- [ ] **E0.4 (S)** `handlePatchSettings` et `runCycle` : étapes ajoutées sorties en sous-fonctions. Témoins : tests
+  existants verts sans retouche.
+
+### Piste A — justesse des données (vague 2 ; Go ; `-tags=integration` au gate)
+
+- [ ] **A.1 (S)** Sessions en « 90 jours » : la session ouverte par défaut se choisit par date
+  (`session_compare_service.go`, tri des libellés). Test : une période à cheval sur deux mois.
+- [ ] **A.2 (S)** Déplacement du dossier 3D (constat R3D-1) : contrôle d'emboîtement sur l'origine ; refus à
+  l'enregistrement d'un dossier 3D qui contient la racine de données ou le dossier d'état ; test d'une origine qui
+  contient autre chose que des fichiers 3D. **Obligatoire avant `main`.**
+- [ ] **A.3 (O ; motif : cas rare et délicat, aucune régression admise)** Ami au jeu planté (constat DON-2). Ordre :
+  inventaire des calculs de l'Escouade qui divisent par un nombre de matchs du coéquipier ; compte des matchs concernés
+  sur une copie de la base ; indicateur « n'a pas joué » porté par la lecture de l'équipe alliée (prédicat de
+  `sqlfrag.SQLParticipantFantome`), lu seulement là où un match se compte comme joué ; lecture de l'équipe alliée non
+  filtrée. Témoins : réponses de l'Escouade sur des sessions sans match sans jeu, identiques ; test « match gardé dans la
+  session, non compté comme joué par l'ami ». Revue adversariale du lot.
+- [ ] **A.4 (S)** Tendances : la part attendue écarte les participants fantômes (`sessionusage.BuildTeamContext`), après
+  mesure sur un match à fantôme. Révision de note à monter si la formule d'une note change (ADR 0047).
+- [ ] **A.5 (S)** Marques « notes à rejouer » : posées seulement pour les joueurs suivis, liste fournie par l'appelant
+  (`sync/kickoff`, ADR 0050 D-9 mis à jour).
+- [ ] **A.6 (S)** Bots antagonistes : la page du match les compte comme le rejeu (D-13).
+- [ ] **A.7 (H)** Alerte de disque : seuil en espace libre et en pourcentage (`ops/resources.go`, D-13).
+- [ ] **A.8 (S)** Migration du registre des matchs : plus d'avertissement sur une base neuve (ne plus créer les colonnes
+  retirées, ou journaliser seulement quand des lignes sont reconstruites).
+- [ ] **A.9 (S)** Règle « film pas encore publié » déplacée du câblage vers `replayregen` (constat COU-1). Témoins :
+  tests existants de la fenêtre de 5 minutes.
+- [ ] **A.10 (H)** Erreurs avalées : `api/wire/clips.go` (`clipsTempDir` journalise et refuse sans créer le dossier,
+  constat R3D-3) ; `assets/wire.go` (`_ = err`).
+- [ ] **A.11 (H)** Code mort Go : `Q15MatchEvents` et ses tests ; `activeSyncJobId` du bootstrap (sans écrivain), avec le
+  contrat régénéré.
+- [ ] **A.12 (S)** Deux tests instables : échéance que l'export ne peut pas battre ; renommage sous charge de
+  `mapcatalog` (réessai dans le code si la cause est un verrou de fichier Windows, sinon dans le test). Preuve : 30
+  répétitions vertes de chacun.
+- [ ] **A.13 (S)** `replay-equiv` et `replay-corpus-gate` lisent `film_archive_dir` par le résolveur de chemins.
+- [ ] **A.14 (S)** Régénérer le HLS d'un clip qui en a déjà un : option de l'outil existant ; la marge du seuil
+  d'activité est écrite dans le commentaire du seuil.
+- [ ] **A.15 (S)** Téléchargement d'une image de carte borné : limite de lecture passée à `DownloadBlob` (brique
+  `halo-api`, version mineure, tag selon D-15), puis montée.
+- [ ] **A.16 (H)** Clôture de piste : backlog, registre, journal (D-10).
+
+### Piste B — application de bureau (vague 2 ; Rust, web, événement d'état du serveur)
+
+- [ ] **B.1 (O ; motif : cycle de vie de la fenêtre et du rendu en cours)** La croix détruit la fenêtre (D-12) : page
+  déchargée ; « Ouvrir » recrée la fenêtre sur la dernière page visitée ; si un clip est en cours de rendu, la fenêtre se
+  cache, le rendu se termine, puis la page se décharge ; aucune question à la fermeture. Aucune logique métier en Rust :
+  le serveur dit s'il y a un rendu en cours.
+- [ ] **B.2 (S)** Événement d'état du serveur vers la coquille (patron de `native_notice.rs`) : dernière synchronisation,
+  synchronisation en cours, reconnexion Xbox nécessaire, travail en cours (rendu de clip, file 3D).
+- [ ] **B.3 (S)** Menu de l'icône : ligne d'état grisée en tête, reprise dans la bulle d'aide ; travail en cours quand il
+  y en a ; pastille d'alerte sur l'icône quand une action est attendue, même signal sur la barre des tâches (à vérifier
+  dans Tauri 2 avant de coder ; sinon `[!]` pour la barre des tâches seule). Textes dans chaque langue.
+- [ ] **B.4 (S)** Notification Windows à la fin d'un rendu de clip (oubli du plan des temps forts, lié à B.1).
+- [ ] **B.5 (H)** Barre de défilement : l'écart ne reste que quand un bandeau est affiché (`AppShell.tsx`).
+- [ ] **B.6 (H)** Installeur : `synthetic_title_b` exclu du paquet par `stage-bundle.ps1`, dossier conservé au dépôt.
+- [ ] **B.7 (S)** Arrêt non propre quand l'application se ferme pendant une synchronisation qui démarre : reproduire sur
+  copie, puis rendre la main à l'annulation. `[!]` avec la preuve si non reproduit.
+- [ ] **B.8 (H)** Scripts `smoke-3d.mjs` et `measure-clip.mjs` découpés par rôle (pur, pilotage, rapport).
+- [ ] **B.9 (H)** Clôture de piste (D-10).
+
+### Piste C — rejeu 2D et 3D (vague 2 ; web)
+
+- [ ] **C.1 (S)** Tailles des marquages en pixels CSS : le facteur de densité ne sert plus qu'à la résolution (bulles,
+  noms, pions, traits ; mini-carte de la vue 3D comprise). Témoins : exports aux densités de format, identiques.
+- [ ] **C.2 (S, puis user)** Mini-carte 3D : maquette interactive des trois cadres (Standard, Cinéma, plein écran), page
+  HTML simple, chaque état ouvert par le pilote avant publication ; cotes de `COTES_MINIMAP` reprises après validation
+  du user ; tests de `planFeedOffsetPx` mis à jour.
+- [ ] **C.3 (S, puis user)** Bandeau « Préparation des données du match… » réductible en pastille d'avancement, la 2D
+  lisible dessous sans voile : maquette interactive d'abord, code après validation.
+- [ ] **C.4 (H)** Légende « Probabilité de réapparition » : fond opaque par jeton.
+- [ ] **C.5 (S)** Goutte d'apparition : sources dans l'ordre de D-4, selon 0.2. Preuve : part des apparitions orientées
+  sur 12 matchs, avant et après.
+- [ ] **C.6 (H)** Commentaire de `lifeEndProof.ts` corrigé (il nie une fenêtre de temps que le code applique).
+- [ ] **C.7 (S)** Bornes et recherches d'index (constat WRM-3) : deux helpers sous `lib/`, copies migrées, un garde par
+  motif.
+- [ ] **C.8 (S)** Carte 3D gardée entre deux ouvertures : cache d'une seule carte, plafonné, clé par carte et qualité.
+  Preuve : séquence d'ouvertures avec instantané du tas, mémoire rendue à la sortie définitive.
+- [ ] **C.9 (S)** Bannière du score en Grand combat à drapeau : correctif selon 0.9 ; `[!]` si non reproduit.
+- [ ] **C.10 (S)** Changement de fond et d'étage : correctif seulement si 0.9 le mesure (clé des tranches du relief
+  sans l'orientation ; repli du worker).
+- [ ] **C.11 (S)** Restes du plan du 29 novembre : colonne des médailles du fil élargie ; clignotement résiduel des noms
+  en foule dense ; mesure de vitalité des fiches bornée ; clés de stockage sans lecteur retirées ; `ReliefPills` rangé
+  avec sa seule page ; champ `plan` du sidecar retiré du service s'il n'a aucun lecteur (ADR 0048 mis à jour).
+- [ ] **C.12 (S)** Quatre fichiers au-delà de 500 lignes : `ReplayCanvas.tsx`, `vehiclesPaint.ts`,
+  `i18n/i18nContract.ts`, `ReplayRosterColumn.test.tsx`. Témoins : tests existants verts sans retouche.
+- [ ] **C.13 (H)** Clôture de piste (D-10).
+
+### Piste D — retouches web, traductions, gardes (vague 2 ; web)
+
+- [ ] **D.1 (H)** Accueil, thème clair : nom et tag en texte clair sur l'image, par jeton.
+- [ ] **D.2 (H)** `StatsGlobales.tsx` : « Stats globales », « Tous », « Pilote » au dictionnaire, chaque langue.
+- [ ] **D.3 (H)** Escouade › Dynamique : titre de l'axe vertical traduit (`EngagementCurve.tsx`,
+  `SquadEngagementView.tsx`).
+- [ ] **D.4 (H)** Astuces : séparateur des deux-points selon la langue (`tips-ticker.tsx`).
+- [ ] **D.5 (S)** Chronologie : « Frags cumulés » et « Engagement » sur l'axe du temps partagé (`matchTimeAxis`).
+- [ ] **D.6 (S)** Carrousel des sessions : plus de bouton dans un bouton.
+- [ ] **D.7 (H)** Registre unique (tutoiement ou vouvoiement, celui de la majorité des textes) dans Accessibilité,
+  partage du jeton et connexion Microsoft ; texte « Un profil local sera créé » accordé à l'écran suivant.
+- [ ] **D.8 (H)** Code mort web : branche sans `hideCardWrapper` de `MatchEncountersTable` et ses tests ; clé
+  `match_view.header.outcome_label` ; test e2e « Combat » ; `StepInitialSync` si 0.6 le dit non atteint ; deux clés de
+  l'onglet Tâches (D-3).
+- [ ] **D.9 (S)** Gardes web : un seul balayage de `src/` partagé entre les gardes. Preuve : durée de la famille avant
+  et après, sous charge.
+- [ ] **D.10 (S)** Largeur des pages : motif du garde des grilles élargi ; test du gabarit déclaré par les routes.
+- [ ] **D.11 (S)** Barres de progression (constat WEB-1) : un composant sous `components/ui/`, onze usages migrés, garde
+  sur `role="progressbar"`.
+- [ ] **D.12 (S)** `AlertDialog` : rendu par portail, identifiants uniques par instance.
+- [ ] **D.13 (H)** Tests : `TestProviders` garde son client de requêtes entre deux rendus ; le test de changement de
+  langue de `SettingsPage.test.tsx` vérifie l'appel de la mutation.
+- [ ] **D.14 (H)** `usePlayerSyncStatus` déplacé sous `_shared`, exception de lint retirée.
+- [ ] **D.15 (H)** Barre de l'Escouade : la barre donne sa mesure elle-même ; « Chargement… » de `SquadLayout.tsx` au
+  dictionnaire.
+- [ ] **D.16 (S)** Titre d'un défi : selon 0.5 (D-13).
+- [ ] **D.17 (S)** Page de connexion : choix de langue, selon 0.6 ; `[~]` avec la référence si la décision D-4 du plan du
+  premier lancement l'écarte.
+- [ ] **D.18 (H)** Clôture de piste (D-10).
+
+### Piste S — synchronisation et lectures (vague 3 ; Go puis web ; `-tags=integration`)
+
+- [ ] **S.1 (O ; motif : verrou d'écriture, modèle à un seul écrivain)** Verrou de la base du joueur : découpe selon
+  0.7 (rafales courtes pendant le recalcul des notes et l'après-synchronisation) ; attente équitable entre écrivains
+  dans `dblease`. Preuve : sur copie, la persistance des matchs du cycle n'échoue plus pendant un recalcul. Revue
+  adversariale du lot.
+- [ ] **S.2 (S)** Consentement du compte de suivi de présence : relu à chaque démarrage ; jeton cherché par xuid ;
+  phrase d'amendement dans l'ADR 0038 (constat ACC-1). Revue adversariale du lot.
+- [ ] **S.3 (S)** Lectures, côté serveur : budget de lecture compté par requête ; premier essai du rattrapage du coup
+  d'envoi (référence de lecture tenue hors du fournisseur) ; base occupée journalisée en avertissement dans
+  `replay_generation_service.go` ; horloge de la bascule posée après le tour des lecteurs.
+- [ ] **S.4 (O ; motif : recalcul des notes, ordre des écritures)** Recalculs : un seul recalcul quand le parc se
+  construit par tranches ; joueur sans révision rangée initialisé à sa création ; recalcul de démarrage et premier cycle
+  de l'auto-sync qui ne se doublent plus ; après-synchronisations de plusieurs joueurs mesurées, mises l'une après
+  l'autre si la mesure le justifie.
+- [ ] **S.5 (S)** Lectures, côté web : accueil, tuiles, tactique et réglages profitent du nouvel essai sur base occupée
+  (codes de l'accueil alignés) ; une page déjà chargée garde ses données, avec un bandeau, quand un rechargement échoue.
+- [ ] **S.6 (S)** Deux jeux choisis au premier lancement : la seconde création relance le cycle.
+- [ ] **S.7 (S)** Vérification rapide des nouveaux matchs quand Halo tourne sur le poste (toutes les 30 s, joueur du
+  poste, sans présence Xbox). Après S.1.
+- [ ] **S.8 (S)** Rejeux 2D partagés et rangés par version (D-13) : réglage, rangement par empreinte, commande de
+  nettoyage, règle 19 relue. Preuve : deux versions de couches cohabitent sans s'écraser.
+- [ ] **S.9 (H)** Clôture de piste (D-10).
+
+### Piste T — temps forts et clips (vague 3)
+
+- [ ] **T.1 (S)** Temps forts sur score non fiable (constat DON-1) : garde `ScoreUntrusted` sur les signaux de score,
+  après rejeu du détecteur sur un film sans origine. **Obligatoire avant `main`.**
+- [ ] **T.2 (S)** Écarter un moment (D-12) : supprimer un clip écarte son temps fort ; le rejet est rangé comme un vote
+  et lu par la vérité terrain. Revue adversariale du lot (écriture).
+- [ ] **T.3 (S)** Début du clip plus tôt pour un clutch ou un objectif (`clipWindow.ts`, D-9).
+- [ ] **T.4 (S)** File de rendu groupée par match (`service/clips/claim.go`, D-9).
+- [ ] **T.5 (S)** Miniature animée des clips par le système des captures, affichée dans l'onglet « Temps forts » (D-9,
+  selon 0.4).
+- [ ] **T.6 (S)** Filtre de sessions de l'onglet « Temps forts » : sessions en escouade aussi.
+- [ ] **T.7 (S)** Selon 0.4 : plafond de 45 s d'une série ; avertissement de disque dans les Médias ; signaux bombe et
+  crâne (`[!]` avec la preuve si les données n'en portent pas).
+- [ ] **T.8 (H)** Démo : vérifier que les clips y sont cachés (D-8) ; fermer la question de l'en-tête.
+- [ ] **T.9 (S)** ADR des temps forts (détection et clips), en anglais, crédit à csstat ; crédit ajouté aux notes de
+  version.
+- [ ] **T.10 (H)** Révision du détecteur montée une fois pour T.1 à T.3 ; rattrapage des fichiers par match vérifié.
+- [ ] **T.11 (H)** Clôture du plan des temps forts (cases restées vides, journal, reports au registre) et de la piste
+  (D-10).
+
+### Piste M — MVP et LVP dans le temps (vague 4 ; après E0.3 et 0.3)
+
+- [ ] **M.1 (O ; motif : algorithme et contrat communs à six surfaces)** Calcul par tranche de 30 s : `ComputeMVPLVP`
+  appliqué aux cumuls depuis le début (D-6), rôle par joueur et par tranche, dans `internal/analysis/` (tests purs) ;
+  fichier dérivé par match selon 0.3 ; dernière tranche égale au badge de fin de match sur 30 matchs (preuve).
+- [ ] **M.2 (S)** Service, port, contrat et route, sous capacité de titre ; match sans film = aucun rôle (D-6).
+- [ ] **M.3 (S)** Page du match : carte de chaleur par joueur, composant sous `components/charts/`.
+- [ ] **M.4 (S)** Sessions : anneau du temps dans chaque rôle, aussi dans le tiroir de comparaison (bloc en pointillé
+  sans film).
+- [ ] **M.5 (S)** Séries temporelles : barres empilées à 100 % par période.
+- [ ] **M.6 (S)** Escouade : part de chaque rôle par membre.
+- [ ] **M.7 (S)** Tendances : lignes « Part MVP » et « Part LVP ».
+- [ ] **M.8 (S)** Explorateur : colonne « Placement » à largeur fixe, « Contexte » en symbole.
+- [ ] **M.9 (H)** Textes dans chaque langue, titres « MVP / LVP … », rien sous un graphe que sa légende ; clôture (D-10).
+
+### Piste R — fichiers du rejeu 3D (vague 4)
+
+- [ ] **R.1 (S)** Site hébergé : le code de la scène 3D et le transcodeur ne partent plus dans son build (C-1).
+- [ ] **R.2 (S)** Route des réglages 3D sous la capacité du bureau, sans chemin de dossier du serveur ailleurs (C-2).
+- [ ] **R.3 (S)** Plafond des fichiers 3D : dépôt de textures compté, place affichée dans l'onglet Jeux (C-5, D-13).
+- [ ] **R.4 (S)** « Libérer l'espace » : confirmation, message quand la place n'est pas rendue (C-14, D-13).
+- [ ] **R.5 (H)** Carte « Où est installé Halo Infinite ? » sous capacité de titre (C-8) ; message d'échec d'export
+  traduit (C-10).
+- [ ] **R.6 (S)** Reprise d'un déplacement après retrait raté : rejouer le cas sur un dossier d'essai, corriger si le
+  défaut se confirme.
+- [ ] **R.7 (H)** Geste « étiquette numérotée de la scène 3D » ajouté à `.ai/gestes_prod_8_3_0.md` ; clôture (D-10).
+
+## 6. Décodeur — v1.8.0 (dépôt `halo-infinite-film-decoder`, D-7)
+
+Règles : promesse de compatibilité de la v1 (un champ publié ne se retire ni ne se renomme ; on ajoute) ; la grammaire
+prime sur une heuristique ; un film à la fois pour toute mesure sur le poste ; aucun vrai xuid en fixture ; les
+sous-pistes ne touchent ni les révisions ni les références figées, que F10 refige une fois.
+
+- [ ] **F1 (S ; sous-piste outils)** Messages d'erreur et de journal en anglais (environ 140), point de départ : les
+  traductions du contributeur du rejeu 3D, créditées ; vérifier d'abord qu'aucun lecteur ne compare un texte.
+- [ ] **F2 (O ; sous-piste vies ; motif : lecture de la grammaire)** Victime absente sur une partie des éliminations :
+  compter sur le parc par mode et par effectif, puis lire la victime dans le film.
+- [ ] **F3 (O ; sous-piste vies ; motif : champ neuf lu par le rejeu)** Cause de fin de vie publiée par le décodeur
+  (mort, départ, fin de manche), pour le constat WRM-1.
+- [ ] **F4 (O ; sous-piste drapeau ; motif : grammaire à la place d'une règle de secours)** Deux règles de secours du
+  drapeau déclenchées sur une Grande bataille à drapeau : chercher la cause dans le film.
+- [ ] **F5 (S ; sous-piste drapeau)** Bot que rien ne nomme sur 2 films.
+- [ ] **F6a (S ; sous-piste outils)** Gestes sans index de joueur : chercher le propriétaire ; `[!]` si le défaut ne
+  tient qu'à des builds trop anciens (consigne du user du 2026-11-29).
+- [ ] **F6b (S ; sous-piste outils)** Jeux d'entrées figés avec les gestes (pas des commandes tenues figé, plafond des
+  fixtures revu).
+- [ ] **F7 (S ; sous-piste outils)** Option de variante `0x8d9d0ac5` : chercher la source de son nom, sans le deviner.
+- [ ] **F8 (S)** Vitesse : mesure appariée au repos (v1.6.1 puis v1.7.1, même film), profil ; correctif seulement à
+  sortie identique.
+- [ ] **F9 (S)** Révisions de la grammaire et du profil exposées par la façade `decfilm`.
+- [ ] **F10 (P puis user)** Version v1.8.0 : `replay-equiv` refigé, gate du corpus, notes de version, tag et release
+  GitHub (D-15).
+
+## 7. Fonds de carte — brique des cartes v1.6.0 (piste K, vague 3)
+
+- [ ] **K.1 (S)** Types 28 et 29 retirés des volumes de mort, effet mesuré sur le cadrage des fonds Forge.
+- [ ] **K.2 (O ; motif : géométrie de la cuisson)** Échelle des objets Forge appliquée à la cuisson (`Object.Scale`),
+  effet mesuré sur les fonds publiés avant toute installation.
+- [ ] **K.3 (O ; motif : calcul neuf sur le maillage de navigation)** Passages couverts et contremarches calculés à la
+  cuisson du Relief ; crédit à Den.
+- [ ] **K.4 (S)** Dessin web des passages et des contremarches (tirets sur liseré, jetons), dans les trois vues 2D.
+- [ ] **K.5 (O ; motif : découpage du plan par mode)** Plan par mode, selon 0.8 : fichiers de variante des 20 cartes
+  natives téléchargés, étiquettes de mode lues, plan découpé selon le mode joué ; repli sur le plan commun.
+- [ ] **K.6 (S)** Axe du point d'apparition servi au rejeu, si 0.2 le demande (pour C.5).
+- [ ] **K.7 (P puis user)** Version v1.6.0 de la brique (et version de la brique des fichiers du jeu si K.6 la touche),
+  tag et release GitHub (D-15).
+- [ ] **K.8 (H)** Clôture de piste (D-10).
+
+## 8. Piste G — montées, régénération, recuisson (vague 5)
+
+- [ ] **G.1 (S)** Montée du décodeur v1.8.0 : clé de saut de `backfill-killsource` avec les deux révisions (F9).
+- [ ] **G.2 (S)** Le rejeu web lit la cause de fin de vie publiée (F3) à la place de sa propre décision ; ancien calcul
+  retiré quand le document la porte, gardé en repli nommé sinon.
+- [ ] **G.3 (user)** Régénération du parc des rejeux, un film à la fois, sauvegarde d'abord, puis les passes dérivées
+  (temps forts, MVP et LVP).
+- [ ] **G.4 (S)** Montée de la brique des cartes v1.6.0.
+- [ ] **G.5 (S puis user)** Recuisson des fonds : reliefs, puis les 44 cartes au calage dérivé une par une, avis par
+  carte relus d'abord, chaque carte contrôlée à l'écran par le user.
+- [ ] **G.6 (H)** Clôture de piste (D-10).
+
+## 9. Blocages connus
+
+- Maquettes C.2 et C.3 : le code attend la validation du user ; le reste de la piste C avance.
+- Tags des briques (F10, K.7, A.15) : G attend le tag ; les pistes LevelUp travaillent sur pseudo-version entre-temps.
+- Plan par mode (K.5) : si Den n'a pas répondu, l'item avance sur la recherche du 2026-11-18 (D-1).
+- Pastille sur la barre des tâches (B.3) : dépend de ce que Tauri 2 permet sur Windows.
+
+## 10. Vérification finale par le pilote, sur preuve
+
+Faite sur la branche d'intégration, avant sa fusion dans la release. Tableau écrit dans
+`.ai/annexes_backlog_1206/verification_finale.md` : une ligne par item, avec sa preuve.
+
+- [ ] **V.1 (P)** Chaque item `[x]` : fichier rouvert ou commande rejouée par le pilote ; « bon » seulement sur preuve
+  complète.
+- [ ] **V.2 (P)** Chaque changement visible : capture au navigateur piloté (thème clair et sombre, français et anglais
+  quand un texte change ; rejeu vérifié en lecture, pas à l'arrêt). Ce que le pilote ne peut pas prouver part dans
+  l'artefact des vérifications, pour le user.
+- [ ] **V.3 (P)** Chaque témoin avant/après comparé ; chaque `[!]` relu avec sa preuve.
+- [ ] **V.4 (F)** Revue adversariale du diff cumulé, une ronde, contexte frais (skills `adversarial-review` et
+  `levelup-revue`) : P0 et P1 corrigés, P2 au backlog.
+- [ ] **V.5 (P)** Gates de la section 3 ; skill `delivery-checklist` et `levelup-livraison`.
+
+## 11. Clôture
+
+- [ ] Fusion de l'intégration dans `release/v8.3.0`, poussée, CI lue verte.
+- [ ] Backlog relu en entier : aucune entrée du périmètre n'y reste ; reports au registre ; bloc « En cours » à jour.
+- [ ] Entrée de `.ai/thought_log.md` ; ce plan archivé avec ses annexes.
+- [ ] Remis au user : artefact des vérifications, gestes de production, `make gate-push`, `main`.
+
+## 12. Reprise de session
+
+Lire ce fichier (statuts et section 14), `git log --oneline -20` sur `feat/backlog-2026-12-06`, la liste des worktrees
+et celle des agents en cours. Reprendre au premier item sans statut de chaque piste ouverte.
+
+## 13. Découvertes
+
+Notées ici, non traitées ; versées au backlog à la clôture.
+
+## 14. Journal d'exécution
+
+- 2026-12-06 : plan écrit. Relectures préalables (quatre agents Sonnet, lecture seule) : MVP et LVP non livré hors
+  définition de fin de match ; temps forts et clips livrés avec six oublis ; aucun chantier de la section 4 livré ;
+  cinq entrées du backlog déjà corrigées.
