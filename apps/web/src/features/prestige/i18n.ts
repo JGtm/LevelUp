@@ -84,6 +84,12 @@ export interface PrestigeText {
   momentBaseline: string
   momentDelta: string
   momentMatches: string
+  // ── Stats globales (StatsGlobales) ──
+  statsGlobalesTitle: string
+  /** Filtre « toutes les catégories ». */
+  statsFilterAll: string
+  /** Filtre « objectifs pilotés ». */
+  statsFilterPiloted: string
 }
 
 const FR: PrestigeText = {
@@ -146,6 +152,9 @@ const FR: PrestigeText = {
   momentBaseline: 'Référence',
   momentDelta: 'Évolution',
   momentMatches: 'matchs',
+  statsGlobalesTitle: 'Stats globales',
+  statsFilterAll: 'Tous',
+  statsFilterPiloted: 'Pilote',
 }
 
 const EN: PrestigeText = {
@@ -208,6 +217,9 @@ const EN: PrestigeText = {
   momentBaseline: 'Baseline',
   momentDelta: 'Delta',
   momentMatches: 'matches',
+  statsGlobalesTitle: 'Global stats',
+  statsFilterAll: 'All',
+  statsFilterPiloted: 'Piloted',
 }
 
 const TEXT: Record<ManifestLocale, PrestigeText> = { fr: FR, en: EN }
