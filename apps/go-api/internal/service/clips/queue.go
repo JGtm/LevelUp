@@ -337,12 +337,27 @@ func (s *Service) resolveJob(ctx context.Context, call port.ClipRequestCall, it 
 	}
 	return domain.ClipJob{
 		ID: id, TitleSlug: call.TitleSlug, MatchID: it.MatchID, PlayerSlug: call.PlayerSlug, MomentID: it.MomentID,
-		XUID: m.XUID, StartReplayMs: m.StartReplayMs, EndReplayMs: m.EndReplayMs, ActsMs: m.ActsMs, StartMatchMs: m.StartMatchMs,
+		XUID: m.XUID, Kind: m.Kind, StartReplayMs: m.StartReplayMs, EndReplayMs: m.EndReplayMs, ActsMs: m.ActsMs, StartMatchMs: m.StartMatchMs,
 		FPS: s.deps.fps(), State: domain.ClipStateQueued, RequestedAt: s.deps.now(),
 	}, "", nil
 }
 
-// enqueue ajoute la demande en queue de file, sauf si une demande identique est entrée entre-temps.
+// insertAtLocked range le clip dans la file et rend son rang (1 = premier). Les clips d'un même match se rendent à la
+// suite, pour que la scène du match ne s'ouvre qu'une fois (D-9) : il se range derrière le dernier clip de son match
+// (celui qui rend compris), sinon en queue.
+func (s *Service) insertAtLocked(j *job) int {
+	at := len(s.jobs)
+	for i := len(s.jobs) - 1; i >= 0; i-- {
+		if o := s.jobs[i]; o.TitleSlug == j.TitleSlug && title.FilmShortMatchID(o.MatchID) == title.FilmShortMatchID(j.MatchID) {
+			at = i + 1
+			break
+		}
+	}
+	s.jobs = slices.Insert(s.jobs, at, j)
+	return at + 1
+}
+
+// enqueue ajoute la demande à la file, sauf si une demande identique est entrée entre-temps.
 func (s *Service) enqueue(ctx context.Context, cj domain.ClipJob, res domain.ClipRequestResult) domain.ClipRequestResult {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -353,11 +368,11 @@ func (s *Service) enqueue(ctx context.Context, cj domain.ClipJob, res domain.Cli
 	}
 	s.removeDoneLocked(cj.ID)
 	j := &job{ClipJob: cj, momentTried: true} // le moment vient d'être lu : son instant du match est celui de cj
-	s.jobs = append(s.jobs, j)
+	pos := s.insertAtLocked(j)
 	s.persistLocked(ctx)
 	observability.IncCounter(MetricQueued)
 	slog.InfoContext(ctx, "clips: clip en file", "id", cj.ID, "title_slug", cj.TitleSlug, "match_id", cj.MatchID,
-		"moment_id", cj.MomentID, "player", cj.PlayerSlug, "xuid", cj.XUID, "position", len(s.jobs))
+		"moment_id", cj.MomentID, "player", cj.PlayerSlug, "xuid", cj.XUID, "position", pos)
 	v := s.viewLocked(ctx, j, "")
 	res.Created, res.Job = true, &v
 	return res

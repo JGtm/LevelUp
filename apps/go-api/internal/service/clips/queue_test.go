@@ -3,6 +3,7 @@ package clips
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -326,5 +327,51 @@ func TestResume_BibliothequeIllisibleRetientLeRendu(t *testing.T) {
 	e.media.mu.Unlock()
 	if r := e.next(); r.Task == nil || r.Task.JobID != id {
 		t.Errorf("sans média, le rendu interrompu reprend : %+v", r)
+	}
+}
+
+// Les clips d'un même match se rendent à la suite : une demande se range derrière le dernier clip de son match, pour que
+// la scène du match ne s'ouvre qu'une fois (D-9).
+func TestRequest_GroupeParMatch(t *testing.T) {
+	e := newEnv(t)
+	const matchA, matchB = "aaaaaaaa-1111-4222-8333-444455556666", "bbbbbbbb-1111-4222-8333-444455556666"
+	ids := map[string]string{}
+	for _, c := range []struct{ name, match, moment string }{
+		{"a1", matchA, "aa01"}, {"b1", matchB, "aa01"}, {"a2", matchA, "aa02"}, {"c1", testMatch1, "aa01"}, {"b2", matchB, "aa02"}, {"a3", matchA, "aa03"},
+	} {
+		res := e.request(c.match, c.moment)
+		if !res.Created {
+			t.Fatalf("%s refusé : %+v", c.name, res)
+		}
+		ids[res.Job.ID] = c.name
+	}
+	var got []string
+	for _, j := range e.state().Jobs {
+		got = append(got, ids[j.ID])
+	}
+	want := []string{"a1", "a2", "a3", "b1", "b2", "c1"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("ordre de la file %v, attendu %v", got, want)
+	}
+	for i, j := range e.state().Jobs {
+		if j.Position != i+1 {
+			t.Errorf("clip %s : rang %d, attendu %d", ids[j.ID], j.Position, i+1)
+		}
+	}
+}
+
+// Un clip en cours garde la tête : la demande d'un même match se range derrière lui, jamais devant.
+func TestRequest_GroupeParMatch_DerriereLeClipEnCours(t *testing.T) {
+	e := newEnv(t)
+	const matchB = "bbbbbbbb-1111-4222-8333-444455556666"
+	first := e.request(testMatch1, "aa01").Job.ID
+	e.request(matchB, "aa01")
+	if r := e.next(); r.Task == nil || r.Task.JobID != first {
+		t.Fatalf("tâche = %+v", r)
+	}
+	late := e.request(testMatch1, "aa02").Job.ID
+	jobs := e.state().Jobs
+	if jobs[0].ID != first || jobs[1].ID != late {
+		t.Fatalf("le clip du même match doit suivre celui qui rend : %+v", jobs)
 	}
 }
