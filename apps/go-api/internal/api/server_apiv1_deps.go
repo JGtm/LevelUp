@@ -123,8 +123,9 @@ func buildAPIV1Deps(r chi.Router, in apiV1Inputs) apiV1Deps {
 // le registre et la liste des slugs chargés.
 func loadFieldMappings(cfg *config.AppConfig, titleRegistry *titlePkg.Registry) (*mappings.Registry, []string) {
 	fieldMappingsRegistry := mappings.NewRegistry()
-	multiTitleSlugs := make([]string, 0)
-	for _, td := range titleRegistry.NonArchived() {
+	nonArchived := titleRegistry.NonArchived()
+	multiTitleSlugs := make([]string, 0, len(nonArchived))
+	for _, td := range nonArchived {
 		multiTitleSlugs = append(multiTitleSlugs, td.Slug)
 	}
 	if len(multiTitleSlugs) == 0 {
@@ -215,6 +216,14 @@ func loadTitleMappingTables(fieldMappingsRegistry *mappings.Registry, multiTitle
 			mapVariantSuffixes[slug] = mvset.Suffixes()
 		}
 	}
+	t := titleMappingTables{playlistLabelOverrides: playlistLabelOverrides, mapVariantSuffixes: mapVariantSuffixes}
+	loadRegulationTables(fieldMappingsRegistry, multiTitleSlugs, &t)
+	return t
+}
+
+// loadRegulationTables lit, pour chaque titre chargé, les tables tirées de regulation.toml : temps
+// réglementaire, résultat en manches, portée du radar et lecture du score dans le temps.
+func loadRegulationTables(fieldMappingsRegistry *mappings.Registry, multiTitleSlugs []string, t *titleMappingTables) {
 	// Temps réglementaire PAR TITRE (regulation.toml) → flag « Prolongation »
 	// (Match View + Explorateur). Titre sans fichier ou table vide (Halo 5 :
 	// aucune mesure) → absent de la map → aucun flag pour ce titre.
@@ -258,11 +267,8 @@ func loadTitleMappingTables(fieldMappingsRegistry *mappings.Registry, multiTitle
 			scoreTimelineKind[slug] = rset.ScoreTimelineKind
 		}
 	}
-	return titleMappingTables{
-		playlistLabelOverrides: playlistLabelOverrides, mapVariantSuffixes: mapVariantSuffixes,
-		regulationSeconds: regulationSeconds, roundsDecide: roundsDecide, radarRange: radarRange,
-		scoreTimelineKind: scoreTimelineKind,
-	}
+	t.regulationSeconds, t.roundsDecide, t.radarRange = regulationSeconds, roundsDecide, radarRange
+	t.scoreTimelineKind = scoreTimelineKind
 }
 
 // newAPIV1ServiceRegistry construit le registre de services et pose les offres du rejeu 3D et des clips
