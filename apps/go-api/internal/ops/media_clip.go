@@ -75,6 +75,9 @@ type ClipIngestResult struct {
 	MediaID    int64
 	StoredPath string
 	SizeBytes  int64
+	// ThumbnailPath : la miniature animée du média, sous la forme stockée en base ; vide quand elle n'existe pas (la passe
+	// des captures a échoué, ou le média l'a perdue).
+	ThumbnailPath string
 	// Created : faux quand un média de même contenu existait déjà.
 	Created bool
 }
@@ -115,6 +118,7 @@ func IngestRenderedClip(ctx context.Context, opts ClipIngestOptions) (ClipIngest
 	if _, errs := EnsureVideoThumbnails(ctx, db, idx, store); len(errs) > 0 {
 		slog.WarnContext(ctx, "clip: miniature non générée", "media_id", res.MediaID, "errs", errs)
 	}
+	res.ThumbnailPath = thumbnailOf(ctx, db, res.MediaID)
 	// Le média existe : le commit est fait. Un CHECKPOINT raté ne change donc pas le résultat (le clip finirait en échec
 	// et sa redemande produirait un second média).
 	checkpointClipMedia(ctx, handle, res)
@@ -135,23 +139,34 @@ func checkpointClipMedia(ctx context.Context, handle *platform_duckdb.DB, res Cl
 	}
 }
 
+// thumbnailOf rend la miniature liée à un média, sous la forme stockée. Une lecture qui échoue se journalise et vaut « pas de
+// miniature » : le clip existe et se sert sans elle.
+func thumbnailOf(ctx context.Context, db *sql.DB, mediaID int64) string {
+	var thumb sql.NullString
+	if err := db.QueryRowContext(ctx, `SELECT thumbnail_path FROM media_files WHERE id = ?`, mediaID).Scan(&thumb); err != nil {
+		slog.WarnContext(ctx, "clip: miniature du média illisible", "media_id", mediaID, "err", err)
+		return ""
+	}
+	return thumb.String
+}
+
 // mediaByHash rend le média non supprimé de cette empreinte, s'il existe.
 func mediaByHash(ctx context.Context, db *sql.DB, hash string) (ClipIngestResult, bool, error) {
 	var (
-		id   int64
-		path sql.NullString
-		size sql.NullInt64
+		id          int64
+		path, thumb sql.NullString
+		size        sql.NullInt64
 	)
 	err := db.QueryRowContext(ctx,
-		`SELECT id, file_path, source_size FROM media_files WHERE file_hash = ? AND `+
-			platform_duckdb.MediaNotDeletedPredicate("")+` ORDER BY id LIMIT 1`, hash).Scan(&id, &path, &size)
+		`SELECT id, file_path, source_size, thumbnail_path FROM media_files WHERE file_hash = ? AND `+
+			platform_duckdb.MediaNotDeletedPredicate("")+` ORDER BY id LIMIT 1`, hash).Scan(&id, &path, &size, &thumb)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ClipIngestResult{}, false, nil
 	}
 	if err != nil {
 		return ClipIngestResult{}, false, fmt.Errorf("recherche du média par empreinte: %w", err)
 	}
-	return ClipIngestResult{MediaID: id, StoredPath: path.String, SizeBytes: size.Int64}, true, nil
+	return ClipIngestResult{MediaID: id, StoredPath: path.String, SizeBytes: size.Int64, ThumbnailPath: thumb.String}, true, nil
 }
 
 // storeClipRow déplace le MP4 dans le dossier des clips, écrit la ligne de média (origine comprise) et le

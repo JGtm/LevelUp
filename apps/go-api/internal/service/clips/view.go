@@ -107,6 +107,8 @@ func (s *Service) viewLocked(ctx context.Context, j *job, blockReason string) do
 		}
 	case domain.ClipStateFailed:
 		v.Message = failMessage(loc, j.Reason)
+	case domain.ClipStateReady:
+		v.ThumbnailURL = domain.MediaFileURL(j.PlayerSlug, j.MediaThumbPath)
 	}
 	return v
 }

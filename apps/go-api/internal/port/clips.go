@@ -63,6 +63,8 @@ type ClipMediaResult struct {
 	MediaID   int64
 	FilePath  string
 	SizeBytes int64
+	// ThumbnailPath : la miniature animée du média, sous la forme stockée en base ; vide quand il n'en a pas.
+	ThumbnailPath string
 	// Created : faux quand un média de même contenu (même empreinte) existait déjà : rien n'a été créé.
 	Created bool
 }

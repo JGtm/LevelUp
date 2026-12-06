@@ -76,7 +76,7 @@ func (m *fakeMedia) Ingest(_ context.Context, c port.ClipMedia) (port.ClipMediaR
 		return res, nil
 	}
 	m.ingested++
-	res := port.ClipMediaResult{MediaID: int64(m.ingested), FilePath: testPlayer + "/clips/" + c.Stem + ".mp4", SizeBytes: int64(len(raw)), Created: true}
+	res := port.ClipMediaResult{MediaID: int64(m.ingested), FilePath: testPlayer + "/clips/" + c.Stem + ".mp4", SizeBytes: int64(len(raw)), ThumbnailPath: testPlayer + "/thumbs/" + c.Stem + ".webp", Created: true}
 	m.byHash[h] = res
 	m.clips[clipKey(c.TitleSlug, c.MatchID, c.MomentID, c.XUID)] = res
 	return res, nil
@@ -115,6 +115,13 @@ func (m *fakeMedia) addClip(matchID, momentID, xuid, path string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.clips[clipKey(testTitle, matchID, momentID, xuid)] = port.ClipMediaResult{MediaID: 99, FilePath: path, SizeBytes: 1234}
+}
+
+// addClipWithThumbnail : comme addClip, avec la miniature que la passe des captures a liée au média.
+func (m *fakeMedia) addClipWithThumbnail(matchID, momentID, xuid, path, thumb string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.clips[clipKey(testTitle, matchID, momentID, xuid)] = port.ClipMediaResult{MediaID: 99, FilePath: path, SizeBytes: 1234, ThumbnailPath: thumb}
 }
 
 func (m *fakeMedia) Present(_ context.Context, _, path string) (bool, error) {

@@ -286,7 +286,7 @@ func (m clipMedia) Ingest(ctx context.Context, c port.ClipMedia) (port.ClipMedia
 	if err != nil {
 		return port.ClipMediaResult{}, err
 	}
-	return port.ClipMediaResult{MediaID: res.MediaID, FilePath: res.StoredPath, SizeBytes: res.SizeBytes, Created: res.Created}, nil
+	return port.ClipMediaResult{MediaID: res.MediaID, FilePath: res.StoredPath, SizeBytes: res.SizeBytes, ThumbnailPath: res.ThumbnailPath, Created: res.Created}, nil
 }
 
 // clipCapturedAt date le clip qu'on range : l'instant de son moment dans le match, lu au registre de la base partagée du

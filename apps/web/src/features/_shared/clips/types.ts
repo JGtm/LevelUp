@@ -44,6 +44,8 @@ export interface ClipJobView {
   requested_at: string
   finished_at?: string
   size_bytes?: number
+  /** Adresse de la miniature animée du clip prêt (WebP), que la galerie sert aussi ; absente quand il n'en a pas. */
+  thumbnail_url?: string
 }
 
 /** Ce qui retient la file en ce moment ; `reason` vide quand rien ne la retient. */

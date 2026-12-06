@@ -180,7 +180,7 @@ func (s *Service) markReady(ctx context.Context, jobID string, res port.ClipMedi
 	if j == nil {
 		return
 	}
-	j.MediaID, j.MediaPath, j.SizeBytes = res.MediaID, res.FilePath, res.SizeBytes
+	j.MediaID, j.MediaPath, j.SizeBytes, j.MediaThumbPath = res.MediaID, res.FilePath, res.SizeBytes, res.ThumbnailPath
 	s.finishLocked(ctx, j, domain.ClipStateReady, "")
 	observability.IncCounter(MetricDone)
 }

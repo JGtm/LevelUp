@@ -7,8 +7,19 @@ package domain
 
 import (
 	"io"
+	"path/filepath"
 	"time"
 )
+
+// MediaFileURL : l'adresse servie d'un fichier de la bibliothèque, sous le joueur dont la page le sert, à partir de son chemin
+// stocké en base (relatif aux captures : `{propriétaire}/thumbs/x.webp`). Vide pour un chemin vide ou absolu : un chemin du
+// disque ne se sert jamais au web.
+func MediaFileURL(playerSlug, storedPath string) string {
+	if storedPath == "" || filepath.IsAbs(storedPath) {
+		return ""
+	}
+	return "/api/v1/players/" + playerSlug + "/media/files/" + filepath.ToSlash(storedPath)
+}
 
 // ---------------------------------------------------------------------------
 // Types de requête — Médias (POST body)
