@@ -340,7 +340,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   motif.
 - [ ] **C.8 (S)** Carte 3D gardée entre deux ouvertures : cache d'une seule carte, plafonné, clé par carte et qualité.
   Preuve : séquence d'ouvertures avec instantané du tas, mémoire rendue à la sortie définitive.
-- [ ] **C.9 (S)** Bannière du score en Grand combat à drapeau : correctif selon 0.9 ; `[!]` si non reproduit.
+- [~] **C.9 (S)** Bannière du score en Grand combat à drapeau : correctif selon 0.9 ; `[!]` si non reproduit.
 - [!] **C.10 (S)** Changement de fond et d'étage : correctif seulement si 0.9 le mesure (clé des tranches du relief
   sans l'orientation ; repli du worker).
 - [ ] **C.11 (S)** Restes du plan du 29 novembre : colonne des médailles du fil élargie ; clignotement résiduel des noms
@@ -522,7 +522,7 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
     références figées de `replay`.
   - À faire en F10 : refiger six tests de révision ; en G.1 : poser dans LevelUp les fixtures de contrat régénérées
     (`apps/web/src/features/match-replay/test/fixtures/go/`), surface de la façade recomptée (+2 symboles).
-- [ ] **F11 (O ; motif : lecture de la grammaire ; ajouté le 2026-12-06 pour C.9)** Calque de score absent du document
+- [x] **F11 (O ; motif : lecture de la grammaire ; ajouté le 2026-12-06 pour C.9)** Calque de score absent du document
   d'un Grand combat à drapeau : constater, mesurer l'étendue par mode, lire le tableau dans le film.
 - [ ] **F10 (P puis user)** Version v1.8.0 : `replay-equiv` refigé, gate du corpus, notes de version, tag et release
   GitHub (D-15).
@@ -613,6 +613,15 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 
 ## 14. Journal d'exécution
 
+- 2026-12-06 : F11 fusionné dans `feat/v1.8.0` (relu, compilé, seul rouge : la référence figée de forme). Le calque de
+  score n'était pas absent : ses courbes d'équipe sortaient sans camp à égalité de score quand un camp compte un bot
+  ou un joueur non identifié, ce qui masque la bannière ; 28 rejeux sur 1 457, dont 22 en Grand combat. Le camp se lit
+  dans l'entrée de la ligne d'équipe (`teamIdentity` gagne la valeur `entry`) : 20 rejeux sur 28 retrouvent leur camp ;
+  restent 6 films anciens et 2 matchs chacun pour soi. Format des faits inchangé. C.9 `[~]` : couvert par F11, visible
+  après G.3. Colonne F / M / A, armes et piste des temps forts absentes sur ce match : item C.9b, lot 2 du rejeu.
+  Justesse lot 2 revenue (A.7, A.8, A.10 à A.14 écrits ; seuils de disque 20 Go et 10 Go retenus par le pilote) ; A.6
+  renvoyé à l'agent : une façade côté rejeu et une seule exception d'import datée (décision du pilote).
+  À faire en F10 : numéro de schéma et chronique pour `entry`.
 - 2026-12-06 : bureau lot 1 fusionné (B.2 état du serveur publié à la coquille, B.1 la croix décharge la page), relu,
   `make desktop-test` et tests du serveur rejoués verts sur l'intégration ; ADR 0045 amendé deux fois. Réglage « fermer
   dans la zone de notification » coupé : la croix quitte, comme avant. À l'écran en fin de plan : mémoire libérée,
