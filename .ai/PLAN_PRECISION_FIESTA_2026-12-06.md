@@ -285,3 +285,8 @@ régénéré ; entrée du journal écrite.
 
 - 2026-12-06 (0.4) : l'identifiant du MA5K diffère entre le catalogue du décodeur (`filmshell/catalogue.go`, `…e7232c0f`)
   et les films et `weaponLabels` (`…e7232c0b`) ; une jointure sur l'identifiant complet le perd.
+- 2026-12-06 (1.2) : la base `feat/v1.8.0` (1b68096) du décodeur est rouge sur 7 paquets, tous des empreintes ou formats
+  gelés (`internal/facts/killsource`, `internal/facts/objectives`, `internal/grammar`, `internal/profile`, `internal/source`,
+  `replay`, `revision`), vérifié par le pilote sans aucun changement du plan. C'est le travail en cours de la session de la
+  v1.8.0 ; non traité ici. Gate des étapes du décodeur jusqu'au rebasage sur le tag v1.8.0 : aucun échec nouveau par
+  rapport à cette liste (liste des tests en échec gardée dans le scratchpad du pilote, `base_v180_fails.txt`).
