@@ -180,7 +180,8 @@ les événements du film puis recalés sur le tableau final. Persister `persist/
 Colonnes de la passe recopiées sur chaque ligne : `measured`, `unmeasured_reason`, `doc_schema`,
 `calc_rev` (`roletimeline.Rev`, clé du rattrapage), `slice_ms`, `measured_ms`, `estimated`. Invariant :
 `mvp_ms + lvp_ms <= ranked_ms <= measured_ms`, temps de rôle = somme des tranches. Part = `mvp_ms /
-measured_ms` (fraction 0..1, ADR 0006) ; un match non mesuré n'entre dans aucune moyenne. Lecteur :
+ranked_ms` (fraction 0..1, ADR 0006 ; sur plusieurs matchs, somme des durées sur somme des `ranked_ms`) ;
+`measured_ms` n'est jamais un dénominateur de part. Un match non mesuré n'entre dans aucune part. Lecteur :
 `platform/duckdb.RoleTimelineRepo` derrière `port.RoleTimelineRepository`. **Lecture : vue
 `match_role_timeline_latest` UNIQUEMENT.**
 
