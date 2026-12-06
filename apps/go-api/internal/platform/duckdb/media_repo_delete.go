@@ -91,6 +91,7 @@ func (r *MediaRepo) LoadMediaForDeletion(ctx context.Context, filePath string) (
 	if thumbnail.Valid {
 		target.ThumbnailPath = thumbnail.String
 	}
+	target.ClipMomentID, target.ClipXUID, target.ClipMatchID = r.loadClipMoment(ctx, target.ID)
 	target.HLSPath = r.loadMediaHLSPath(ctx, target.ID)
 	target.SourcePath, err = r.loadMediaSourcePath(ctx, target.ID)
 	if err != nil {

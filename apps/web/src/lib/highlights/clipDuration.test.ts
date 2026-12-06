@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { CLIP_MAX_MS, CLIP_MIN_MS, clipDurationMs, clipSecondsOf } from './clipDuration'
+import { CLIP_LEAD_EXTRA_MS, CLIP_MAX_MS, CLIP_MIN_MS, clipDurationMs, clipSecondsOf } from './clipDuration'
 
 /** Un moment dont les bornes sont données en secondes. */
 const span = (startS: number, endS: number) => ({ start_replay_ms: startS * 1000, end_replay_ms: endS * 1000 })
@@ -39,5 +39,24 @@ describe('clipDurationMs', () => {
     expect(clipDurationMs(15_000)).toBe(15_000)
     expect(clipDurationMs(CLIP_MAX_MS)).toBe(CLIP_MAX_MS)
     expect(clipDurationMs(60_000)).toBe(CLIP_MAX_MS)
+  })
+})
+
+describe('marge d’avant d’un clutch ou d’un objectif', () => {
+  it('ajoute 3 s au début : un moment de 12 s dure 15 s', () => {
+    expect(CLIP_LEAD_EXTRA_MS).toBe(3_000)
+    expect(clipSecondsOf({ ...span(100, 112), kind: 'clutch' })).toBe(15)
+    expect(clipSecondsOf({ ...span(100, 112), kind: 'objective' })).toBe(15)
+  })
+
+  it('ne change rien aux autres natures ni à une nature absente', () => {
+    expect(clipSecondsOf({ ...span(100, 112), kind: 'series' })).toBe(12)
+    expect(clipSecondsOf(span(100, 112))).toBe(12)
+  })
+
+  it('reste dans les bornes de 8 à 20 s', () => {
+    expect(clipSecondsOf({ ...span(100, 118), kind: 'clutch' })).toBe(20)
+    expect(clipSecondsOf({ ...span(100, 103), kind: 'clutch' })).toBe(8)
+    expect(clipDurationMs(25_000, 'clutch')).toBe(CLIP_MAX_MS)
   })
 })

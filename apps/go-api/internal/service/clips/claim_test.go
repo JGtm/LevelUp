@@ -30,6 +30,9 @@ func TestNextTask_PriseEtOccupe(t *testing.T) {
 	if tk.StartReplayMs != 100_000 || tk.EndReplayMs != 112_000 || len(tk.ActsMs) != 2 || tk.ActsMs[0] != 103_000 || tk.ActsMs[1] != 109_500 {
 		t.Errorf("le moment (bornes et actes) doit être servi tel quel : %+v", tk)
 	}
+	if tk.Kind != "clutch" {
+		t.Errorf("la nature du moment doit être servie à la page de rendu (marge d avant) : %q", tk.Kind)
+	}
 	if tk.Rules != domain.ClipRulesMoment || tk.FPS != DefaultFPS || tk.Resolution != domain.ClipResolution || tk.Quality != domain.Replay3DQualityHigh {
 		t.Errorf("règles et réglages du rendu = %+v", tk)
 	}

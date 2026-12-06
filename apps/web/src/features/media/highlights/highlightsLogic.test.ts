@@ -14,6 +14,8 @@ import {
   momentClockMs,
   momentOf,
   momentReplaySearch,
+  repartirSessions,
+  sessionsDuSelecteur,
   videDuSelecteur,
 } from './highlightsLogic'
 
@@ -83,6 +85,31 @@ describe('highlightsScopeKey', () => {
     const a = highlightsScopeKey({ filters: FILTRES, soloSessions: [], teammateXuids: [] })
     const b = highlightsScopeKey({ filters: FILTRES, soloSessions: [], teammateXuids: ['xuid(1)'] })
     expect(a).not.toBe(b)
+  })
+})
+
+describe('sessions solo et d’escouade', () => {
+  const options = [
+    { label: 'Q1', session_id: '1', match_count: 6, match_count_filtered: 6, is_squad: true, started_at_utc: '2026-12-01T21:00:00Z', ended_at_utc: '2026-12-01T22:00:00Z' },
+    { label: 'S1', session_id: '2', match_count: 3, match_count_filtered: 2, is_squad: false, started_at_utc: '2026-11-29T15:00:00Z', ended_at_utc: '2026-11-29T17:00:00Z' },
+  ]
+
+  it('le sélecteur propose toutes les sessions, dans l’ordre servi', () => {
+    expect(sessionsDuSelecteur(options).map((s) => s.label)).toEqual(['Q1', 'S1'])
+  })
+
+  it('répartit la sélection : solo d’un côté, escouade de l’autre', () => {
+    expect(repartirSessions(['S1', 'Q1'], options)).toEqual({ solo: ['S1'], squad: ['Q1'] })
+  })
+
+  it('une étiquette que les options ne connaissent plus est écartée', () => {
+    expect(repartirSessions(['inconnue'], options)).toEqual({ solo: [], squad: [] })
+  })
+
+  it('la requête porte les sessions d’escouade, triées, et la clé du périmètre les voit', () => {
+    const scope = { filters: FILTRES, soloSessions: [], squadSessions: ['b', 'a'], teammateXuids: [] }
+    expect(buildHighlightsRequest(scope, 1, []).picked_squad_session_labels).toEqual(['a', 'b'])
+    expect(highlightsScopeKey(scope)).not.toBe(highlightsScopeKey({ ...scope, squadSessions: [] }))
   })
 })
 

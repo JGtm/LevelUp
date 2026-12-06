@@ -157,3 +157,54 @@ describe('clipWindow et la durée affichée', () => {
     }
   })
 })
+
+describe('clipWindow — marge d’avant d’un clutch ou d’un objectif (D-9)', () => {
+  const avec = (kind: string, startS: number, endS: number, acts: number[]): ClipMoment => ({ ...moment(startS, endS, acts), kind })
+
+  it('commence 3 s plus tôt pour un clutch', () => {
+    const w = clipWindow(avec('clutch', 30, 42, [40]), doc(), POV)
+    expect([w.startMs, w.endMs, w.durationMs]).toEqual([27000, 42000, 15000])
+    expect(w.extended).toBe(true)
+  })
+
+  it('commence 3 s plus tôt pour un objectif', () => {
+    const w = clipWindow(avec('objective', 30, 42, [40]), doc(), POV)
+    expect(w.startMs).toBe(27000)
+  })
+
+  it('ne touche pas une série', () => {
+    const w = clipWindow(avec('series', 30, 42, [40]), doc(), POV)
+    expect([w.startMs, w.endMs]).toEqual([30000, 42000])
+  })
+
+  it('reste à 20 s au plus : la marge se réduit à la place restante', () => {
+    const w = clipWindow(avec('clutch', 30, 48, [46]), doc(), POV)
+    expect([w.startMs, w.endMs, w.durationMs]).toEqual([28000, 48000, 20000])
+  })
+
+  it('ne dépasse pas le début du film', () => {
+    const w = clipWindow(avec('clutch', 1, 13, [12]), doc(), POV)
+    expect(w.startMs).toBe(0)
+  })
+
+  it('complète un moment court en prenant l’avant d’abord, jusqu’à 8 s', () => {
+    const w = clipWindow(avec('clutch', 30, 33, [32]), doc(), POV)
+    expect(w.durationMs).toBe(8000)
+    expect(w.startMs).toBeLessThan(27000)
+    expect(w.endMs).toBeGreaterThanOrEqual(33000)
+  })
+
+  it('la mort du joueur suivi coupe toujours la fin', () => {
+    const w = clipWindow(avec('clutch', 30, 42, [40]), doc([40.5]), POV)
+    expect(w.endMs).toBe(42000)
+    expect(w.startMs).toBe(27000)
+  })
+
+  it('la durée rendue égale la durée affichée pour un clutch', () => {
+    for (const lengthS of [3, 8, 12, 17, 25]) {
+      const w = clipWindow(avec('clutch', 60, 60 + lengthS, [61]), doc(), POV)
+      const shown = clipSecondsOf({ start_replay_ms: 60_000, end_replay_ms: 60_000 + lengthS * 1000, kind: 'clutch' })
+      expect(w.durationMs, `moment de ${lengthS} s`).toBe(shown * 1000)
+    }
+  })
+})

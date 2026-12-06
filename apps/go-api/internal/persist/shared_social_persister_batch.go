@@ -56,6 +56,11 @@ func (p *SharedSocialPersister) Persist(ctx context.Context, batch *SharedSocial
 		return fmt.Errorf("shared_social: persist player_records: %w", err)
 	}
 
+	if err := p.persistMomentVotes(ctx, tx, batch.MomentVotes); err != nil {
+		rollback()
+		return fmt.Errorf("shared_social: persist moment_votes: %w", err)
+	}
+
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("shared_social: commit: %w", err)
 	}
@@ -80,6 +85,7 @@ func (p *SharedSocialPersister) Persist(ctx context.Context, batch *SharedSocial
 		"notifications", len(batch.Notifications),
 		"notification_reads", len(batch.NotificationReads),
 		"player_records_appended", len(batch.PlayerRecordsAppend),
+		"moment_votes", len(batch.MomentVotes),
 		"duration_ms", time.Since(start).Milliseconds())
 
 	return nil
@@ -223,6 +229,28 @@ func (p *SharedSocialPersister) persistFavorites(ctx context.Context, tx *sql.Tx
 		// Event de retrait : is_favorite=FALSE, favorited_at NULL.
 		if _, err := stmt.ExecContext(ctx, r.PlayerSlug, r.MatchID, false, nil); err != nil {
 			return fmt.Errorf("favorite remove %s/%s: %w", r.PlayerSlug, r.MatchID, err)
+		}
+	}
+	return nil
+}
+
+// persistMomentVotes — APPEND-ONLY : un INSERT pur par vote dans highlight_moment_votes_history (jamais d'UPDATE ni de
+// DELETE). L'état courant se lit via la vue highlight_moment_votes_latest.
+func (p *SharedSocialPersister) persistMomentVotes(ctx context.Context, tx *sql.Tx, rows []MomentVoteAppend) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	stmt, err := tx.PrepareContext(ctx, `
+		INSERT INTO highlight_moment_votes_history (voter_slug, match_id, moment_id, xuid, vote)
+		VALUES (?, ?, ?, ?, ?)
+	`)
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+	for _, r := range rows {
+		if _, err := stmt.ExecContext(ctx, r.VoterSlug, r.MatchID, r.MomentID, r.XUID, r.Vote); err != nil {
+			return fmt.Errorf("moment vote %s/%s: %w", r.MatchID, r.MomentID, err)
 		}
 	}
 	return nil

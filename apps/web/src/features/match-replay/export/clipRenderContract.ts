@@ -11,7 +11,8 @@
  *   `clipPov`              le joueur suivi (xuid) ; absent : celui de la page ;
  *   `clipRules`            `moment` (défaut : les règles de durée de `clipWindow`, les bornes sont celles d'un moment
  *                          fort) ou `exact` (les bornes telles quelles) ;
- *   `clipActs`             les instants des actes du moment, en ms du film séparés par des virgules (`moment` seul).
+ *   `clipActs`             les instants des actes du moment, en ms du film séparés par des virgules (`moment` seul) ;
+ *   `clipKind`             la nature du moment (`clutch`, `objective`, ...) : elle décide de la marge d'avant (`moment` seul).
  *
  * LE DOCUMENT : l'attribut `data-clip-render` de la racine prend `loading`, `rendering:<n>/<total>`, `done` ou
  * `error:<raison>` ; `window.__clipRenderResult` porte les mesures et l'adresse de l'objet du fichier ;
@@ -32,6 +33,7 @@ export interface ClipSearch {
   clipRules?: string
   clipRes?: string
   clipActs?: string
+  clipKind?: string
 }
 
 export type ClipRules = 'moment' | 'exact'
@@ -46,6 +48,8 @@ export interface ClipRequest {
   size: { width: number; height: number }
   /** Les instants des actes du moment (ms du film), pour la fenêtre des 20 meilleures secondes. */
   actsMs: number[]
+  /** La nature du moment, pour la marge d'avant ; `null` : aucune marge. */
+  kind?: string | null
 }
 
 export type ParsedClip = { ok: true; request: ClipRequest } | { ok: false; reason: 'bad-window' | 'bad-fps' | 'bad-size' }
@@ -94,6 +98,7 @@ export function parseClipRequest(search: ClipSearch): ParsedClip | null {
       rules: search.clipRules === 'exact' ? 'exact' : 'moment',
       size,
       actsMs: actsOf(search.clipActs),
+      kind: search.clipKind ? search.clipKind : null,
     },
   }
 }

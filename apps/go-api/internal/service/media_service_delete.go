@@ -99,6 +99,10 @@ func (s *MediaService) DeleteMedia(
 		return nil, err
 	}
 
+	// 4 bis. Un clip supprimé écarte son temps fort (D-12). Un échec est tracé sans défaire la suppression : le
+	//    fichier est déjà masqué, le moment reste seulement listé.
+	s.rejectClipMoment(ctx, deleter, target)
+
 	// 5. Retrait disque : il garantit que l'URL directe ne sert plus rien.
 	removed, trashed, err := s.removeRemaining(ctx, target, disposal)
 	if err != nil {
@@ -118,6 +122,26 @@ func (s *MediaService) DeleteMedia(
 		FilesRemoved: removed,
 		Trashed:      trashed,
 	}, nil
+}
+
+// rejectClipMoment range le rejet du moment dont le clip vient d'être supprimé. Sans effet pour un média qui n'est pas un
+// clip, ou quand le dépôt ne sait pas ranger un rejet.
+func (s *MediaService) rejectClipMoment(ctx context.Context, repo any, target domain.MediaDeletionTarget) {
+	if target.ClipMomentID == "" || target.ClipXUID == "" || target.ClipMatchID == "" {
+		return
+	}
+	rejecter, ok := repo.(port.ClipMomentRejecter)
+	if !ok {
+		return
+	}
+	err := rejecter.RejectClipMoment(ctx, domain.MomentVote{
+		VoterSlug: domain.MomentVoter(target.OwnerSlug), MatchID: target.ClipMatchID, MomentID: target.ClipMomentID,
+		XUID: target.ClipXUID, Vote: domain.MomentVoteNul,
+	})
+	if err != nil {
+		slog.ErrorContext(ctx, "media_delete: rejet du moment non rangé, il reste listé",
+			"err", err, "moment_id", target.ClipMomentID, "match_id", target.ClipMatchID)
+	}
 }
 
 // mediaDisposal : ce que l'envoi à la Corbeille a décidé des originaux.

@@ -246,6 +246,8 @@ type MatchHistoryQueryRequest struct {
 	// §5 plan Squad/Sessions : filtre multi-sessions solo. Liste vide = pas
 	// de filtre. Filtré côté service (post-LoadAll, avant pagination).
 	PickedSoloSessionLabels []string `json:"picked_solo_session_labels,omitempty"`
+	// PickedSquadSessionLabels : sessions d'escouade choisies (temps forts) ; elles gardent tous les matchs de leur label.
+	PickedSquadSessionLabels []string `json:"picked_squad_session_labels,omitempty"`
 	// PerfTiers filtre par palier de performance (1=Excellent … 5=Mauvais).
 	// Liste vide = pas de filtre. Valeurs hors [1-5] ignorées.
 	PerfTiers []int `json:"perf_tiers,omitempty"`

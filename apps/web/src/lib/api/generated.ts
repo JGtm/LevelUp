@@ -8604,6 +8604,7 @@ export interface components {
             filters?: components["schemas"]["FilterContextInput"];
             pagination?: components["schemas"]["PaginationRequest"];
             picked_solo_session_labels?: string[] | null;
+            picked_squad_session_labels?: string[] | null;
             /** @enum {string} */
             sort_dir?: "asc" | "desc";
             sort_field?: string;
@@ -9849,6 +9850,7 @@ export interface components {
             pagination?: components["schemas"]["PaginationRequest"];
             perf_tiers?: number[] | null;
             picked_solo_session_labels?: string[] | null;
+            picked_squad_session_labels?: string[] | null;
             playlists?: string[] | null;
             /** @enum {string} */
             ranked_context?: "" | "ranked" | "unranked";

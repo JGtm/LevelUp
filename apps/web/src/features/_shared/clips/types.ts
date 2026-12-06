@@ -99,6 +99,8 @@ export interface ClipTask {
   start_replay_ms: number
   end_replay_ms: number
   acts_ms: number[] | null
+  /** La nature du moment (marge d'avant du clutch et de l'objectif) ; absente sur un clip demandé avant elle. */
+  kind?: string
   rules: 'moment'
   fps: 30 | 60
   resolution: number

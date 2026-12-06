@@ -237,6 +237,37 @@ func TestBackfill_RefaitLesFichiersDUneAutreRevision(t *testing.T) {
 	}
 }
 
+// Les fichiers rangés à la révision 3 (avant la garde du score non fiable et le porteur arrêté) se refont tous au
+// prochain rattrapage : la montée de révision est ce qui les désigne, sans commande à lancer.
+func TestBackfill_LesFichiersDeLaRevision3SeRefont(t *testing.T) {
+	if detector.Revision < 4 {
+		t.Fatalf("la révision du détecteur doit avoir monté au-delà de 3 : %d", detector.Revision)
+	}
+	e := newEnv(t, supported)
+	e.storeArtifact(t, matchA, testDoc(matchA))
+	ctx := context.Background()
+	if _, err := e.svc.Backfill(ctx); err != nil {
+		t.Fatal(err)
+	}
+	path := e.paths.HighlightsPath(testTitle, matchA)
+	stale := port.MatchHighlights{SchemaVersion: FileSchemaVersion, DetectorRevision: 3, MatchID: matchA}
+	raw, _ := json.Marshal(stale)
+	if _, _, err := replayartifact.Write(ctx, path, raw); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := e.svc.Backfill(ctx)
+	if err != nil || rep.Computed != 1 || rep.Fresh != 0 {
+		t.Fatalf("fichier de la révision 3 : %+v, %v", rep, err)
+	}
+	if got, _ := e.svc.Get(ctx, matchA); got.DetectorRevision != detector.Revision {
+		t.Errorf("révision rangée %d, attendu %d", got.DetectorRevision, detector.Revision)
+	}
+	// Une fois refait, le fichier est frais : le rattrapage suivant n'y touche plus.
+	if rep, err := e.svc.Backfill(ctx); err != nil || rep.Computed != 0 || rep.Fresh != 1 {
+		t.Errorf("second rattrapage : %+v, %v", rep, err)
+	}
+}
+
 func TestBackfill_RefaitUnFichierPlusAncienQueSonArtefact(t *testing.T) {
 	e := newEnv(t, supported)
 	e.storeArtifact(t, matchA, testDoc(matchA))

@@ -17655,6 +17655,11 @@ components:
             type: string
           nullable: true
           type: array
+        picked_squad_session_labels:
+          items:
+            type: string
+          nullable: true
+          type: array
         sort_dir:
           enum:
             - asc
@@ -20598,6 +20603,11 @@ components:
           nullable: true
           type: array
         picked_solo_session_labels:
+          items:
+            type: string
+          nullable: true
+          type: array
+        picked_squad_session_labels:
           items:
             type: string
           nullable: true

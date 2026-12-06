@@ -57,6 +57,11 @@ describe('clipRenderUrl', () => {
     expect(clipRenderSearch(task({ acts_ms: [] }))).not.toHaveProperty('clipActs')
   })
 
+  it('écrit la nature du moment quand la tâche la porte', () => {
+    expect(clipRenderSearch(task({ kind: 'clutch' }))).toHaveProperty('clipKind', 'clutch')
+    expect(clipRenderSearch(task({}))).not.toHaveProperty('clipKind')
+  })
+
   it('encode le match et le joueur', () => {
     expect(clipRenderUrl(task({ match_id: 'a/b', player_slug: 'mon joueur' }))).toContain('/players/mon%20joueur/matches/a%2Fb/replay')
   })

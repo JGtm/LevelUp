@@ -332,8 +332,8 @@ func (s *MatchHistoryService) GetPage(
 	filtered := filterMatchHistoryRows(rawRows, req.Filters)
 
 	// §5 plan Squad/Sessions : filtre multi-sessions solo (post-FilterContext).
-	if len(req.PickedSoloSessionLabels) > 0 {
-		filtered = filterMatchHistoryRowsBySoloSessions(filtered, req.PickedSoloSessionLabels)
+	if len(req.PickedSoloSessionLabels) > 0 || len(req.PickedSquadSessionLabels) > 0 {
+		filtered = filterMatchHistoryRowsBySessions(filtered, req.PickedSoloSessionLabels, req.PickedSquadSessionLabels)
 	}
 
 	// Capture des rows post-cascade post-PickedSoloSessions, avant tout filtre

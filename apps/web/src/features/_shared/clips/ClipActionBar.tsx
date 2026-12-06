@@ -12,8 +12,9 @@
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '@/components/ui/button'
+import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
 
-import { queueLine, type QueueLine } from './clipStateLogic'
+import { diskWarning, queueLine, type QueueLine } from './clipStateLogic'
 import { useClipPicking, useClipStates, useClipsAvailability, useClipsText } from './useClips'
 
 const BAR_CLASS =
@@ -47,6 +48,15 @@ function QueueStatusLine({ line }: { line: QueueLine }) {
   )
 }
 
+/** L'avertissement de place, en couleur d'alerte : le disque des clips dépasse le seuil réglé. */
+function DiskWarning({ message }: { message: string }) {
+  return (
+    <span className="text-xs" style={{ color: tokenCssVar('warning') }} data-testid="clip-disk-warning">
+      {message}
+    </span>
+  )
+}
+
 export interface ClipActionBarProps {
   playerSlug: string
   /** Section d'un seul match : seuls les moments cochés de ce match comptent et partent. */
@@ -63,7 +73,13 @@ export function ClipActionBar({ playerSlug, scopeMatchId, sticky }: ClipActionBa
   if (!available) return null
 
   const line = queueLine(queue)
-  const status = line ? <QueueStatusLine line={line} /> : null
+  const warning = diskWarning(queue)
+  const status = line || warning ? (
+    <>
+      {line && <QueueStatusLine line={line} />}
+      {warning && <DiskWarning message={warning} />}
+    </>
+  ) : null
   const style = sticky ? { position: 'sticky' as const, bottom: 0, zIndex: 5, boxShadow: STICKY_SHADOW } : undefined
 
   if (!canGenerate) {
