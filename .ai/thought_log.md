@@ -1,3 +1,9 @@
+## [2026-12-06] Bureau, lot 2 de la piste B : menu de l'icône, notification de clip, arrêt pendant une synchro, retouches — En cours
+
+- **Décision** : la coquille met en forme l'état du serveur sans le calculer (`tray_view.rs`) : ligne d'état et travaux grisés en tête du menu, bulle d'aide, pastille rouge sur l'icône et, par `set_overlay_icon` (Windows seul, présent dans tauri 2.11.6), sur la barre des tâches. Aucune entrée pour suspendre la synchro.
+- **Résultats** (B.3) : tests Rust de la mise en forme et de la machine d'états écrits avant le code ; `make desktop-test` vert.
+- **Suite** : B.4 à B.8 ; vérification à l'écran de la pastille et du menu par le user.
+
 ## [2026-12-06] Bureau : état du serveur publié à la coquille, la croix décharge la page — Complété
 
 - **Décision** : le serveur de bureau publie à la coquille un événement `server_state` (ligne d'état, travaux en cours, alerte, page occupée), composé côté Go dans la langue du joueur et relu toutes les 5 s ; la coquille le garde sans rien calculer. Avec `close_to_tray` actif, la croix détruit la fenêtre au lieu de la cacher : la page est déchargée, le serveur continue ; pendant le rendu d'un clip, la fenêtre se cache et se décharge quand le serveur dit la page libre. « Ouvrir » recrée la fenêtre sur la dernière page de ce serveur. `close_to_tray` coupé : la croix quitte, comme avant. ADR 0045 amendé deux fois.

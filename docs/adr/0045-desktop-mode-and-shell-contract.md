@@ -1148,6 +1148,15 @@ no icon, the cross still quits through the clean shutdown, unchanged.
   stays in the backlog.
 - **`tauri-driver` for the end-to-end test** (D-21): depends on a driver aligned with the installed WebView2.
 
+## Amendment of 2026-12-06 - what the icon shows
+
+The shell draws the last `server_state` (`tray_view.rs`, `ShellState::tray_view_to_show`, redrawn only when the view
+changes): the notification menu opens with the status line then the running work (at most three lines, greyed, not
+clickable), then Open, Sync now, Quit; the tooltip is the product name and the status line (127 characters at most);
+an `alert` paints a red dot on the icon and, through `WebviewWindow::set_overlay_icon` (Windows only), on the taskbar
+button, laid again when the window is recreated. All texts come from the server, composed in the player's language;
+there is no entry to suspend the sync.
+
 ## References
 
 - Plan: `.ai/V8/PLAN_DESKTOP_2026-11-01.md` (sections 4, 5, 6, 7, 9.10 to 9.17, 10).

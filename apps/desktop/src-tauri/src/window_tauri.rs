@@ -168,6 +168,11 @@ pub fn ensure_main(app: &AppHandle, screen: Option<Screen>) -> Option<WebviewWin
             let pending = launch::restores_maximized_when_first_shown(shell.initial);
             shell.restore_maximized_on_show.store(pending, Ordering::SeqCst);
             report(log.as_deref(), "event=window_recreated");
+            // Une alerte deja annoncee se repose sur la fenetre neuve (fil principal).
+            let deferred = app.clone();
+            if let Err(e) = app.run_on_main_thread(move || crate::shell_tauri::apply_taskbar_alert(&deferred)) {
+                report(log.as_deref(), &format!("event=taskbar_alert_failed err={e}"));
+            }
             Some(window)
         }
         Err(e) => {

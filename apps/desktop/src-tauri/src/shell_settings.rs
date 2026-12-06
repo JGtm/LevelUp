@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::catalogue;
 use crate::server_state::ServerState;
+use crate::tray_view::{TrayView, tray_view};
 
 /// Une garde « une seule fois » : `claim` rend vrai au premier appel, faux ensuite. Sert a un
 /// enregistrement qui ne doit jamais etre repete (un gestionnaire d'evenements global de l'application
@@ -159,6 +160,8 @@ pub struct ShellState {
     page_unloaded: bool,
     /// La croix a cache la fenetre pendant un rendu : la page se decharge quand le serveur la dit libre.
     unload_pending: bool,
+    /// Ce que l icone montre en ce moment (`None` : rien n a encore ete dessine depuis sa creation).
+    shown_view: Option<TrayView>,
 }
 
 impl ShellState {
@@ -211,6 +214,20 @@ impl ShellState {
             return WindowChange::Unload;
         }
         WindowChange::Keep
+    }
+
+    /// Ce que l icone doit montrer maintenant, seulement s il differe de ce qu elle montre (menu, bulle, pastille) ;
+    /// `None` sans icone ou quand rien ne change. A rappeler apres chaque creation de l icone.
+    pub fn tray_view_to_show(&mut self) -> Option<TrayView> {
+        if !self.tray_present {
+            return None;
+        }
+        let view = tray_view(&self.server_state);
+        if self.shown_view.as_ref() == Some(&view) {
+            return None;
+        }
+        self.shown_view = Some(view.clone());
+        Some(view)
     }
 
     /// Vrai quand la page a ete dechargee a dessein et que la fenetre n'a pas ete recreee.
@@ -290,18 +307,21 @@ impl ShellState {
     /// avant la creation : les reglages ont pu changer entre-temps).
     pub fn tray_created(&mut self, locale: &str) {
         self.tray_present = true;
+        self.shown_view = None;
         self.tray_locale = catalogue::resolve_locale(locale).to_string();
     }
 
     /// L'icone a ete retiree.
     pub fn tray_removed(&mut self) {
         self.tray_present = false;
+        self.shown_view = None;
     }
 
     /// La creation de l'icone a echoue : elle n'existe pas, la croix quittera (jamais une fenetre cachee
     /// sans icone pour la rouvrir).
     pub fn tray_failed(&mut self) {
         self.tray_present = false;
+        self.shown_view = None;
     }
 
     /// La croix, Alt+F4 ou la barre des taches. Vers la zone de notification seulement si le reglage est actif ET
