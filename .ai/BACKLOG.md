@@ -18,13 +18,30 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 5 entrées neuves en section 1.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 6 entrées neuves en section 1.
 
 ---
 
-## 1. À faire dans LevelUp (36)
+## 1. À faire dans LevelUp (37)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [bureau/coquille] Menu de l'icône : état de la synchro, travail en cours, pastille d'alerte
+
+Noté le 2026-12-06 (échange avec le user, accord le même jour). Aujourd'hui, le menu de l'icône de la zone de notification n'a
+que trois entrées (Ouvrir, Synchroniser maintenant, Quitter ; `apps/desktop/src-tauri/src/tray_tauri.rs`) et sa bulle d'aide
+dit seulement « LevelUp ». Une fois que la croix ferme la page (entrée « Fenêtre fermée dans la zone de notification »), ce menu
+devient le seul moyen de voir l'état de l'application. À ajouter : (1) une ligne d'état grisée en tête, non cliquable
+(« Dernière synchro il y a 12 min », « Synchro en cours… », « Reconnexion Xbox nécessaire »), reprise dans la bulle d'aide ;
+(2) le travail encore en cours, seulement quand il y en a (« Rendu d'un clip : 45 % », « Rejeux 3D : 2 en file ») ;
+(3) une pastille d'alerte sur l'icône, seulement quand une action est attendue (jeton mort, synchro en échec répété), jamais
+une pastille verte permanente ; même signal sur l'icône de la barre des tâches quand la fenêtre est ouverte (déduit : Tauri 2
+permet de changer l'icône de la zone de notification et de poser une icône superposée sur Windows, à vérifier). Le menu reste
+court (environ cinq entrées), sans réglages ni raccourcis vers des pages. Contrainte : l'état est connu du serveur, pas de la
+coquille ; il lui faut un événement d'état, comme pour les notifications Windows (`native_notice.rs`). Question ouverte, non
+tranchée : une entrée « Suspendre la synchro pendant 1 h ».
 
 ---
 
