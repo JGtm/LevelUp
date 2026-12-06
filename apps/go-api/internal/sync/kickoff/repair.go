@@ -86,6 +86,8 @@ type RepairOptions struct {
 	DryRun bool
 	// MatchIDs : seulement ces matchs (identifiants complets, présents au registre) ; vide = la liste mesurée.
 	MatchIDs []string
+	// Suivi : les joueurs que la marque « notes à rejouer » peut désigner (profils suivis). Sans lui, aucune marque.
+	Suivi Suivi
 }
 
 // Issue de la reprise d'un match.
@@ -310,7 +312,7 @@ func repairOne(ctx context.Context, acc Access, o RepairOptions, fetch FetchFunc
 		line.Issue = IssueWouldWrite
 		return line
 	}
-	if _, failed := PersistMarked(ctx, db, o.TitleSlug, []Plan{plan}); len(failed) > 0 {
+	if _, failed := PersistMarked(ctx, db, o.TitleSlug, o.Suivi, []Plan{plan}); len(failed) > 0 {
 		line.Issue = IssueWriteFailed
 		return line
 	}

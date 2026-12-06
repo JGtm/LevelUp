@@ -139,26 +139,27 @@ func prepareIDs(ctx context.Context, q queryer, titleSlug string, ids []string, 
 // l'emploie au démarrage du serveur, où la révision des notes qui le suit rejoue tous les joueurs ; hors de ce
 // cas, l'appelant écrit par [PersistMarked].
 func Persist(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan) (written int, failed []string) {
-	return persistPlans(ctx, db, titleSlug, plans, false)
+	return persistPlans(ctx, db, titleSlug, plans, nil)
 }
 
 // PersistMarked écrit comme [Persist] et pose, dans la transaction de chaque match, la marque « notes à
 // rejouer » des joueurs dont le temps de jeu change assez pour se voir ([Plan.ReplayMarks]) : la publication
 // d'un rejeu, la reprise des durées et la commande `levelup backfill-kickoff` ([Options.MarkReplay]) l'emploient,
 // leurs notes ne se rejouent pas d'elles-mêmes.
-func PersistMarked(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan) (written int, failed []string) {
-	return persistPlans(ctx, db, titleSlug, plans, true)
+func PersistMarked(ctx context.Context, db *sql.DB, titleSlug string, suivi Suivi, plans []Plan) (written int, failed []string) {
+	return persistPlans(ctx, db, titleSlug, plans, func(p Plan) []string { return p.ReplayMarks(suivi) })
 }
 
-func persistPlans(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan, mark bool) (written int, failed []string) {
+// persistPlans écrit les plans ; marks (nil : aucune marque) rend les joueurs à marquer pour un plan.
+func persistPlans(ctx context.Context, db *sql.DB, titleSlug string, plans []Plan, marks func(Plan) []string) (written int, failed []string) {
 	p := persist.NewKickoffPersister(db)
 	for _, plan := range plans {
 		if plan.Unchanged() {
 			continue
 		}
 		w := plan.Write()
-		if mark {
-			w.ReplayMarks = plan.ReplayMarks()
+		if marks != nil {
+			w.ReplayMarks = marks(plan)
 		}
 		if err := p.WriteMatch(ctx, w); err != nil {
 			slog.WarnContext(ctx, "coup d'envoi : écriture du match échouée, retentée au passage suivant",

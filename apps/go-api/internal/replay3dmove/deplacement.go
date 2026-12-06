@@ -28,6 +28,9 @@ var (
 	ErrCibleNonVide = errors.New("replay3dmove: le dossier cible n'est pas vide")
 	// ErrDejaIci : le dossier des fichiers 3D est déjà à l'emplacement demandé.
 	ErrDejaIci = errors.New("replay3dmove: le dossier des fichiers 3D est déjà à cet emplacement")
+	// ErrDossierProtege : le dossier englobe, est, ou est dans une donnée que le serveur ne partage pas avec les
+	// fichiers 3D (racine de données, dossier d'état).
+	ErrDossierProtege = errors.New("replay3dmove: le dossier touche aux données du serveur")
 	// ErrReglage : la copie est faite et vérifiée mais le réglage n'a pas pu être posé ; l'origine est intacte.
 	ErrReglage = errors.New("replay3dmove: réglage non enregistré")
 )
@@ -41,6 +44,9 @@ type Dependances struct {
 	// DossierEtat est le dossier d'état du serveur (file et index) : ni l'origine ni la cible ne le contiennent ni ne
 	// sont dedans. Vide : pas de contrôle.
 	DossierEtat string
+	// RacineDonnees est la racine de données du serveur : aucun dossier 3D, origine ou cible, ne la contient ni ne
+	// la désigne. Vide : pas de contrôle.
+	RacineDonnees string
 	// Anciens nomme les fichiers de file et d'index qu'une ancienne version rangeait à la racine du dossier 3D : ils
 	// ne voyagent pas.
 	Anciens []string
@@ -64,12 +70,24 @@ type Rapport struct {
 	Reprise, RetraitSeul bool
 }
 
+// controlerDossiers applique [ControlerDossier] à l'origine ET à la cible : le contrat de DossierEtat et de
+// RacineDonnees couvre les deux.
+func (d Dependances) controlerDossiers(origine, cible string) error {
+	if err := ControlerDossier(cible, d.DossierEtat, d.RacineDonnees); err != nil {
+		return err
+	}
+	if err := ControlerDossier(origine, d.DossierEtat, d.RacineDonnees); err != nil {
+		return fmt.Errorf("origine : %w", err)
+	}
+	return nil
+}
+
 // Deplacer range le dossier des fichiers 3D origine dans cible (cf. l'en-tête du paquet). reprise poursuit un
 // déplacement interrompu ; elle n'a d'effet que si la cible porte le marqueur d'un déplacement depuis cette origine,
 // sinon la cible est contrôlée comme pour un premier déplacement.
 func Deplacer(ctx context.Context, origine, cible string, dep Dependances, reprise bool) (Rapport, error) {
 	origine, cible = filepath.Clean(origine), filepath.Clean(cible)
-	if err := controlerCible(cible, dep.DossierEtat); err != nil {
+	if err := dep.controlerDossiers(origine, cible); err != nil {
 		return Rapport{}, err
 	}
 	if titlePkg.SameRoot(origine, cible) {
@@ -142,6 +160,9 @@ func reprendreRetrait(ctx context.Context, cible string, dep Dependances, repris
 		return rap, fmt.Errorf("%w : %s", ErrDejaIci, cible)
 	}
 	origine := filepath.Clean(string(brut))
+	if err := dep.controlerDossiers(origine, cible); err != nil {
+		return rap, err
+	}
 	if err := controlerParente(origine, cible); err != nil {
 		return rap, err
 	}

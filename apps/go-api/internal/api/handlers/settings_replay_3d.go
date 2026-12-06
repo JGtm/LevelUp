@@ -19,6 +19,7 @@ import (
 	"levelup/go-api/internal/i18n"
 	settings_platform "levelup/go-api/internal/platform/settings"
 	"levelup/go-api/internal/port"
+	"levelup/go-api/internal/replay3dmove"
 )
 
 // Codes des refus du réglage « Rejeu 3D » (le texte vient du catalogue `settings.replay_3d.*`).
@@ -27,6 +28,7 @@ const (
 	codeReplay3DStateInvalid   = "replay_3d_state_invalid"
 	codeReplay3DCapInvalid     = "replay_3d_cap_invalid"
 	codeReplay3DNotAbsolute    = "replay_3d_not_absolute"
+	codeReplay3DDirProtected   = "replay_3d_dir_protected"
 	codeReplay3DDeployInvalid  = "replay_3d_deploy_invalid"
 	codeReplay3DDeployRequired = "replay_3d_deploy_required"
 	codeReplay3DUnavailable    = "replay_3d_unavailable"
@@ -67,6 +69,13 @@ func (h *SettingsHandler) validateReplay3D(ctx context.Context, req *domain.Upda
 	r.Deploy, r.Dir = strings.TrimSpace(r.Deploy), strings.TrimSpace(r.Dir)
 	if u.Dir != nil && r.Dir != "" && !filepath.IsAbs(r.Dir) {
 		return humacore.NewError(http.StatusBadRequest, codeReplay3DNotAbsolute, i18n.Msg(loc, "settings.replay_3d.not_absolute", nil))
+	}
+	if u.Dir != nil && r.Dir != "" {
+		pr := h.cfg.PathResolver()
+		if err := replay3dmove.ControlerDossier(r.Dir, pr.Replay3DStateDir(), pr.Roots().Data); errors.Is(err, replay3dmove.ErrDossierProtege) {
+			slog.WarnContext(ctx, "settings: dossier des fichiers 3D refusé (englobe les données)", "dossier", r.Dir, "err", err)
+			return humacore.NewError(http.StatusBadRequest, codeReplay3DDirProtected, i18n.Msg(loc, "settings.replay_3d.dir_protected", i18n.Params{"dir": r.Dir}))
+		}
 	}
 	return h.validateReplay3DDeploy(ctx, u, r)
 }

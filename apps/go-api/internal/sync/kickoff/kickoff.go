@@ -213,15 +213,20 @@ func keptFilm(m Match) timeline.Kickoff {
 // reste sous le point ; le rejeu complet d'un joueur ne se déclenche pas pour lui.
 const ReplayMinChangeSeconds = 5
 
+// Suivi dit si un joueur est suivi (profil déclaré et actif). L'appelant le fournit : ce paquet ne lit aucun profil.
+// Un Suivi nil ne désigne personne.
+type Suivi func(xuid string) bool
+
 // ReplayMarks rend les joueurs dont les notes sont à rejouer : les joueurs humains dont le temps de jeu change
 // de ReplayMinChangeSeconds ou plus, ou qui n'en avaient pas (les notes ont alors supposé le repli sur 600 s) ; et,
 // quand la durée du match change, tous ses joueurs humains ([Plan.DurationPlayers]), puisque leur poids est leur
-// temps de jeu rapporté à cette durée. Chaque joueur n'est rendu qu'une fois.
-func (p Plan) ReplayMarks() []string {
+// temps de jeu rapporté à cette durée. Chaque joueur n'est rendu qu'une fois, et seulement s'il est suivi : la marque
+// d'un joueur sans profil serait une ligne de `sync_meta` que rien ne lit.
+func (p Plan) ReplayMarks(suivi Suivi) []string {
 	var out []string
 	seen := map[string]bool{}
 	add := func(xuid string) {
-		if timeline.HumanXUID(xuid) && !seen[xuid] {
+		if suivi != nil && suivi(xuid) && timeline.HumanXUID(xuid) && !seen[xuid] {
 			seen[xuid] = true
 			out = append(out, xuid)
 		}

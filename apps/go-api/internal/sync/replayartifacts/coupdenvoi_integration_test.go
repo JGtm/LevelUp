@@ -208,7 +208,8 @@ func marquesDeRejeu(t *testing.T, db *sql.DB) map[string]string {
 }
 
 // La publication d'un rejeu qui déplace le temps de jeu de joueurs d'au moins 5 s pose leur marque « notes à
-// rejouer » dans la transaction qui écrit le temps de jeu ; un écart plus petit n'en pose pas, un bot non plus.
+// rejouer » dans la transaction qui écrit le temps de jeu ; un écart plus petit n'en pose pas, un bot non plus, ni un
+// joueur sans profil suivi.
 func TestCoupDEnvoi_LaPublicationPoseLesMarquesDeRejeuDesNotes(t *testing.T) {
 	db := baseRegistre(t)
 	start := time.Date(2026, 9, 2, 18, 0, 0, 0, time.UTC)
@@ -224,13 +225,14 @@ func TestCoupDEnvoi_LaPublicationPoseLesMarquesDeRejeuDesNotes(t *testing.T) {
 	t0 := int64(26_304)
 	acquis := 0
 	d := depsSurBase(db, &acquis)
+	// Le second joueur humain n'a pas de profil suivi : son temps de jeu est corrigé mais il n'a aucune marque.
+	d.Suivi = func(xuid string) bool { return xuid == "2603225103667623" }
 	b := &bilanDerivations{}
 	ecrireCoupsDEnvoi(context.Background(), d, b, preparerCoupsDEnvoi(context.Background(), d, b, []artefactLu{lu("m-film", &t0)}))
 
 	marques := marquesDeRejeu(t, db)
-	if len(marques) != 2 || marques["scoring_replay_pending:2603225103667623"] == "" ||
-		marques["scoring_replay_pending:2547408409520575"] == "" {
-		t.Fatalf("marques = %v, attendu les deux joueurs humains dont le temps de jeu a bougé", marques)
+	if len(marques) != 1 || marques["scoring_replay_pending:2603225103667623"] == "" {
+		t.Fatalf("marques = %v, attendu le seul joueur suivi dont le temps de jeu a bougé", marques)
 	}
 	if _, ok := marques["scoring_replay_pending:bid(1.2)"]; ok {
 		t.Fatal("un bot a reçu une marque")

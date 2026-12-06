@@ -52,6 +52,7 @@ import (
 	"levelup/go-api/internal/replaybuild"
 	"levelup/go-api/internal/sync/filmbacklog"
 	"levelup/go-api/internal/sync/filmfetch"
+	"levelup/go-api/internal/sync/kickoff"
 )
 
 // EnqueueFunc met la construction du rejeu d'un match dans la FILE DURABLE (le
@@ -92,6 +93,9 @@ type Hook struct {
 	// FilmCatchUp : la capacité FilmCatchUp du profil (NewHook la lit sur la configuration) : bornes du cycle (bornes.go),
 	// et celles de la source des frags (`SyncEngine.WithReplayArtifacts`).
 	FilmCatchUp bool
+	// Tracked dit si (titre, xuid) est un profil suivi : la marque « notes à rejouer » ne se pose que pour eux. Nil :
+	// aucun joueur n'est marqué.
+	Tracked func(titleSlug, xuid string) bool
 }
 
 // SettingsReader : la lecture des réglages vivants dont le hook a besoin.
@@ -143,7 +147,24 @@ func NewHook(cfg *config.AppConfig, store SettingsReader, enqueue EnqueueFunc) *
 		// decode plus un film dans son propre processus.
 		BuildOne:    SpawnBuildOneAvecFils(cfg.Capabilities.DecoderThreads),
 		FilmCatchUp: cfg.Capabilities.FilmCatchUp,
+		Tracked: func(titleSlug, xuid string) bool {
+			ok, err := cfg.HasTrackedProfile(titleSlug, xuid)
+			if err != nil {
+				// Dans le doute on marque : une marque de trop est effacée au prochain passage, une marque manquante laisse des notes périmées.
+				slog.Warn("rejeu 2D : profils suivis illisibles, marque posée dans le doute", "title_slug", titleSlug, "err", err)
+				return true
+			}
+			return ok
+		},
 	}
+}
+
+// Suivi rend la liste des joueurs suivis du titre, pour les marques « notes à rejouer » (nil si le hook n'en porte pas).
+func (h *Hook) Suivi(titleSlug string) kickoff.Suivi {
+	if h == nil || h.Tracked == nil {
+		return nil
+	}
+	return func(xuid string) bool { return h.Tracked(titleSlug, xuid) }
 }
 
 // Film rend la racine de l'archive des films du cycle courant ("" si le hook n'en porte pas).
@@ -252,6 +273,8 @@ type Deps struct {
 	DeadlineParFilm time.Duration
 	// Enqueue : la mise en file, utilisée seulement si Placement == worker.
 	Enqueue EnqueueFunc
+	// Suivi : les joueurs que les marques « notes à rejouer » peuvent désigner (Hook.Suivi). Nil : aucune marque.
+	Suivi kickoff.Suivi
 	// BuildOne construit l'artefact d'un film HORS DU PROCESSUS et rend ses octets (cf.
 	// buildone.go). Le serveur la câble au boot.
 	//

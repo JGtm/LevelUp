@@ -103,11 +103,12 @@ func replay3DMove(cfg *config.AppConfig, args []string, out io.Writer) error {
 	}
 	origine := pr.Replay3DRoot()
 	dep := replay3dmove.Dependances{
-		Presence:    scene3d.HostPresent,
-		LireFormat:  scene3d.ReadFormat,
-		DossierEtat: pr.Replay3DStateDir(),
-		Anciens:     []string{replay3d.QueueFileName, replay3d.IndexFileName},
-		Enregistrer: func(dossier string) error { return enregistrerDossier3D(cfg, dossier, parDefaut) },
+		Presence:      scene3d.HostPresent,
+		LireFormat:    scene3d.ReadFormat,
+		DossierEtat:   pr.Replay3DStateDir(),
+		RacineDonnees: pr.Roots().Data,
+		Anciens:       []string{replay3d.QueueFileName, replay3d.IndexFileName},
+		Enregistrer:   func(dossier string) error { return enregistrerDossier3D(cfg, dossier, parDefaut) },
 	}
 	ctx, stop := contexteDArret()
 	defer stop()

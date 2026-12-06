@@ -128,8 +128,9 @@ computed once, at sync, on the estimate, and never again when the replay brought
   the displayed performance (rounded to the point) changes on 12 of 20 matches, by up to 4.6 points, and the displayed
   LUSR on 5 of 20, by up to 2.5; on 40 matches with gaps under 3 s it changes on 2 of 40, by 0.9 point at most. So the
   limit is not harmless. The kickoff persister, in the transaction that writes a changed time played, sets one mark per
-  human player whose time played moved by 5 s or more, and, when the stored duration of the match is corrected, one per
-  human player of the match whatever their own time played did (a player's weight in the notes is time played over
+  tracked human player whose time played moved by 5 s or more, and, when the stored duration of the match is corrected,
+  one per tracked human player of the match whatever their own time played did (the caller supplies the tracked players,
+  `kickoff.Suivi`; a mark for a player without a profile would be a `sync_meta` row that nothing reads) (a player's weight in the notes is time played over
   duration, so the duration moves every player's notes) (`sync_meta` of the shared database, key
   `scoring_replay_pending:<xuid>`; value = the instant it was set plus a set counter, different at every set, empty once cleared; `persist.ScoringReplayMarkKey`).
   The replay publication, the truncated-duration repair and the `levelup backfill-kickoff` command set marks

@@ -15,8 +15,8 @@ type TeamContext struct {
 	// (présents ou non : l'attribution d'une ligne d'usage ne dépend pas de la
 	// présence à la fin).
 	TeamOf map[string]map[string]int
-	// TeamSize : participants du camp du joueur PRÉSENTS à la fin (bots inclus) ;
-	// défini seulement si le camp du joueur est connu.
+	// TeamSize : participants du camp du joueur PRÉSENTS à la fin (bots inclus, fantômes du lobby exclus : ils n'ont
+	// jamais joué, [ParticipantRow.Ghost]) ; défini seulement si le camp du joueur est connu.
 	TeamSize map[string]int
 }
 
@@ -41,7 +41,7 @@ func BuildTeamContext(playerXUID string, participants []ParticipantRow) TeamCont
 			}
 			tc.TeamOf[p.MatchID][p.XUID] = *p.TeamID
 		}
-		if !p.PresentAtCompletion {
+		if !p.PresentAtCompletion || p.Ghost {
 			continue
 		}
 		if team, ok := tc.PlayerTeam[p.MatchID]; ok && p.TeamID != nil && *p.TeamID == team {
