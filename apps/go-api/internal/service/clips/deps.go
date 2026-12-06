@@ -80,6 +80,9 @@ type Deps struct {
 	TempDir func(ctx context.Context, titleSlug, playerSlug string) string
 	// MediaStored est appelé quand un clip entre dans la bibliothèque (galerie : version du flux). nil = rien.
 	MediaStored func()
+	// RenderFinished est appelé une fois quand le rendu d un clip s est terminé et que son MP4 est rangé : le clip est prêt.
+	// Il ne bloque pas. nil = rien.
+	RenderFinished func(ctx context.Context)
 
 	// MaxBytes : la taille maximale du MP4 reçu ; zéro = [domain.ClipMaxBytes].
 	MaxBytes int64

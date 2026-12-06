@@ -296,3 +296,32 @@ func TestReceive_TransmetLInstantDuMomentAuRangement(t *testing.T) {
 		})
 	}
 }
+
+// Un clip qui vient d'être rendu et rangé le dit une fois (la notification Windows du bureau) ; un rangement en échec
+// ne dit rien.
+func TestReceive_AnnonceLaFinDuRenduSeulementQuandLeClipEstPret(t *testing.T) {
+	e := newEnv(t)
+	finished := 0
+	e.deps.RenderFinished = func(context.Context) { finished++ }
+	e.svc.Bind(context.Background(), &e.wg, e.deps)
+	a := e.request(testMatch1, testMoment).Job.ID
+	task := e.next().Task
+
+	e.media.failWith = errors.New("disque plein")
+	if err := e.svc.Receive(context.Background(), a, task.Claim, bytes.NewReader(mp4("x"))); err == nil {
+		t.Fatal("le rangement en échec doit remonter")
+	}
+	if finished != 0 {
+		t.Fatalf("un clip en échec ne s'annonce pas : %d", finished)
+	}
+
+	b := e.request(testMatch1, "cc21").Job.ID
+	task = e.next().Task
+	e.media.failWith = nil
+	if err := e.svc.Receive(context.Background(), b, task.Claim, bytes.NewReader(mp4("contenu"))); err != nil {
+		t.Fatalf("Receive: %v", err)
+	}
+	if finished != 1 {
+		t.Fatalf("la fin du rendu doit s'annoncer une fois : %d", finished)
+	}
+}

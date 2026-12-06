@@ -18,6 +18,8 @@ const (
 	KindStreak    Kind = "streak"
 	KindRecord    Kind = "record"
 	KindRank      Kind = "rank"
+	// KindClip : le rendu d un clip des temps forts est fini (hors cloche : voir [Relay.Announce]).
+	KindClip Kind = "clip"
 )
 
 // kindByCategory : les catégories de la cloche relayées, par type. Fin de synchronisation, erreur de
@@ -42,7 +44,7 @@ func KindOf(c notifications.Category) (Kind, bool) {
 
 // Kinds rend les types relayés (tests, documentation), sans doublon.
 func Kinds() []Kind {
-	return []Kind{KindSync, KindSyncError, KindChallenge, KindStreak, KindRecord, KindRank}
+	return []Kind{KindSync, KindSyncError, KindChallenge, KindStreak, KindRecord, KindRank, KindClip}
 }
 
 // Compose rend le titre et le corps de la notification Windows d'un type, dans la langue loc. Le texte
@@ -62,6 +64,8 @@ func Compose(loc i18n.Locale, k Kind) (title, body string) {
 		return i18n.Msg(loc, "desktop.notify.record_title", nil), i18n.Msg(loc, "desktop.notify.record_body", nil)
 	case KindRank:
 		return i18n.Msg(loc, "desktop.notify.rank_title", nil), i18n.Msg(loc, "desktop.notify.rank_body", nil)
+	case KindClip:
+		return i18n.Msg(loc, "desktop.notify.clip_title", nil), i18n.Msg(loc, "desktop.notify.clip_body", nil)
 	}
 	return "", ""
 }

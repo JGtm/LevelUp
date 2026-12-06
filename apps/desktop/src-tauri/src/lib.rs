@@ -14,6 +14,7 @@
 //! - [`native_notice`] : les notifications Windows relayees depuis la cloche (L21.b), decisions pures.
 //! - [`shell_settings`] : les reglages annonces par le serveur et la machine d'etats de la zone de notification (L21.c).
 //! - [`server_state`] : l'etat que le serveur publie (ligne d'etat, travail en cours, alerte, page occupee).
+//! - [`tray_view`] : ce que l icone et la barre des taches montrent de cet etat (lignes du menu, bulle, pastille d alerte).
 //! - [`updater`]   : la mise a jour proposee, jamais imposee, installee apres l'arret du serveur (D-16).
 //! - [`update_manual`] : la meme verification, demandee par l'utilisateur depuis « A propos ».
 //! - [`download_watch`] : l'echeance d'inactivite du telechargement de l'installeur.
@@ -45,6 +46,7 @@ pub mod server_state;
 pub mod shell_settings;
 pub mod sidecar;
 pub mod supervisor;
+pub mod tray_view;
 pub mod update_manual;
 pub mod update_notes;
 pub mod updater;

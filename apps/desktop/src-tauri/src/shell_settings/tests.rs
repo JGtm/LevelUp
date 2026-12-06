@@ -281,3 +281,40 @@ fn une_destruction_refusee_laisse_l_application_se_fermer_normalement() {
     assert!(!state.page_unloaded());
     assert_eq!(state.on_exit_requested(), ExitDecision::Close);
 }
+
+fn announced(status: &str, alert: bool) -> ServerState {
+    ServerState {
+        status: status.into(),
+        alert,
+        ..ServerState::default()
+    }
+}
+
+#[test]
+fn l_icone_redessine_seulement_quand_ce_qu_elle_montre_change() {
+    let mut state = ShellState::new();
+    state.apply_settings(settings(true, "fr"));
+    // Sans icone, rien a dessiner.
+    state.apply_server_state(announced("Synchro en cours", false));
+    assert_eq!(state.tray_view_to_show(), None);
+    state.tray_created(state.tray_locale());
+    let first = state.tray_view_to_show().expect("premiere vue apres la creation");
+    assert_eq!(first.status, "Synchro en cours");
+    assert_eq!(state.tray_view_to_show(), None, "meme etat : rien a refaire");
+    state.apply_server_state(announced("Synchro en cours", true));
+    assert!(state.tray_view_to_show().expect("l'alerte change la vue").alert);
+    state.apply_server_state(announced("Synchro en cours", true));
+    assert_eq!(state.tray_view_to_show(), None);
+}
+
+#[test]
+fn une_icone_recreee_est_redessinee_meme_sans_nouvel_etat() {
+    let mut state = ShellState::new();
+    state.apply_settings(settings(true, "fr"));
+    state.tray_created(state.tray_locale());
+    state.apply_server_state(announced("x", false));
+    assert!(state.tray_view_to_show().is_some());
+    state.tray_removed();
+    state.tray_created(state.tray_locale());
+    assert!(state.tray_view_to_show().is_some(), "l'icone neuve est vide");
+}

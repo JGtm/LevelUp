@@ -109,6 +109,7 @@ pub fn apply_server_state(app: &AppHandle, state: &ServerState) {
     if change == WindowChange::Unload {
         window_tauri::unload_main(app, "render_done");
     }
+    dispatch_tray_view(app);
 }
 
 /// Ramene l'entree de demarrage avec Windows a l'etat voulu (`autostart::reconcile` : n'ecrit que pour changer).
@@ -182,6 +183,7 @@ fn execute_tray_change(app: &AppHandle, change: TrayChange) {
                 Ok(()) => {
                     state(&|s| s.tray_created(locale));
                     report(log.as_deref(), &format!("event=tray_created locale={locale}"));
+                    refresh_tray_view(app);
                 }
                 Err(e) => {
                     state(&ShellState::tray_failed);
@@ -220,5 +222,63 @@ pub fn restore_maximized_if_pending(app: &AppHandle, window: &WebviewWindow) {
     if pending && let Err(e) = window.restore_state(StateFlags::MAXIMIZED) {
         let log = shell_log(app);
         report(log.as_deref(), &format!("event=restore_maximized_failed err={e}"));
+    }
+}
+
+/// Confie au fil principal la mise a jour de l'icone (menu, bulle, pastille) et de la pastille de la barre des taches
+/// d'apres le dernier etat du serveur. Appelable depuis n'importe quel fil.
+pub fn dispatch_tray_view(app: &AppHandle) {
+    let deferred = app.clone();
+    if let Err(e) = app.run_on_main_thread(move || {
+        refresh_tray_view(&deferred);
+        apply_taskbar_alert(&deferred);
+    }) {
+        report(shell_log(app).as_deref(), &format!("event=tray_view_failed err={e}"));
+    }
+}
+
+/// Met l'icone au niveau de l'etat du serveur, si elle existe et si ce qu'elle montre change. FIL PRINCIPAL SEULEMENT.
+fn refresh_tray_view(app: &AppHandle) {
+    let Some(shell) = app.try_state::<Shell>() else {
+        return;
+    };
+    let (view, locale) = {
+        let mut state = shell.shell.lock().unwrap_or_else(|p| p.into_inner());
+        let locale = state.tray_locale();
+        (state.tray_view_to_show(), locale)
+    };
+    let Some(view) = view else {
+        return;
+    };
+    if let Err(e) = tray_tauri::refresh(app, locale, &view) {
+        report(shell_log(app).as_deref(), &format!("event=tray_view_failed err={e}"));
+    }
+}
+
+/// Pose ou retire la pastille d'alerte sur l'icone de la fenetre dans la barre des taches (Windows : icone
+/// superposee), d'apres l'alerte du serveur. Sans fenetre (page dechargee), rien : elle est reposee a la recreation.
+/// FIL PRINCIPAL SEULEMENT.
+pub fn apply_taskbar_alert(app: &AppHandle) {
+    let Some(shell) = app.try_state::<Shell>() else {
+        return;
+    };
+    let alert = shell
+        .shell
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .server_state()
+        .alert;
+    let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+        return;
+    };
+    let overlay = alert.then(|| {
+        let size = levelup_desktop::tray_view::OVERLAY_SIZE;
+        tauri::image::Image::new_owned(levelup_desktop::tray_view::alert_overlay(size), size, size)
+    });
+    if let Err(e) = window.set_overlay_icon(overlay) {
+        report(
+            shell_log(app).as_deref(),
+            &format!("event=taskbar_alert_failed err={e}"),
+        );
     }
 }

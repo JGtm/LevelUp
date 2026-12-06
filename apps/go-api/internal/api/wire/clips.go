@@ -20,6 +20,7 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/notifications/native"
 	"levelup/go-api/internal/ops"
 	"levelup/go-api/internal/platform/diskfree"
 	"levelup/go-api/internal/platform/duckdb"
@@ -65,6 +66,7 @@ func (r *ServiceRegistry) clipsDeps(syncRunning func() bool) clips.Deps {
 		Usage:             r.clipsUsage,
 		TempDir:           r.clipsTempDir,
 		MediaStored:       handlers.BumpMediaFeedVersion,
+		RenderFinished:    func(ctx context.Context) { native.Default().Announce(ctx, native.KindClip) },
 	}
 }
 

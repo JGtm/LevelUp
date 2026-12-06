@@ -10,7 +10,8 @@
     LE MOTEUR, change a chaque version, dans apps/desktop/src-tauri/bundle-staging (ignore par git) :
 
       web/                    le front compile SANS titles/ (LEVELUP_WEB_DIST par defaut en desktop)
-      config/                 les manifestes de titre et les mappings (couples au code)
+      config/                 les manifestes de titre et les mappings (couples au code), sans le titre interne de test
+                              (synthetic_title_b, conserve au depot)
       docs/                   les notes de version (RELEASE_NOTES.md et docs/<LANGUE>/RELEASE_NOTES.md) et
                               le journal des changements (CHANGELOG.md) : le serveur les lit sous sa racine
                               de ressources, les pages des notes et du journal en dependent
@@ -90,6 +91,11 @@ function Copy-Tree {
 
 Copy-Tree $WebDist (Join-Path $Out 'web')
 Copy-Tree (Join-Path $repo 'config') (Join-Path $Out 'config')
+# La fixture interne des tests (is_internal, cachee du selecteur de titres) reste au depot : des tests Go la chargent.
+# Elle ne part pas dans l'installeur, ou elle apparaitrait dans Administration > Gestion > Titres.
+$internalTitle = Join-Path $Out 'config\titles\synthetic_title_b'
+if (Test-Path $internalTitle) { Remove-Item -Recurse -Force $internalTitle }
+if (Test-Path $internalTitle) { throw "Titre interne encore present dans le moteur : $internalTitle" }
 Copy-Tree (Join-Path $repo 'static') (Join-Path $PackOut 'static')
 # Les images des titres sortent du front : elles appartiennent au paquet, pas au moteur.
 $titles = Join-Path $Out 'web\titles'
