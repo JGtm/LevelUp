@@ -241,32 +241,34 @@ Règle commune à tous les modes : total = numérotation − sauts attribués au
 supplémentaires des armes à plusieurs projectiles (canon, ou projectiles créés lus en 2.4) + secondaires du Marteau. En mode classique les termes ajoutés valent presque
 zéro : le total reste la numérotation (84,5 % aujourd'hui).
 
-- [ ] **3.1 (S)** Bilan par arme dans `shotStats[]` (tirs, touches, par arme) ; tirs écrits après la fin du film moins 229 images
+- [x] **3.1 (S)** Bilan par arme dans `shotStats[]` (tirs, touches, par arme) ; tirs écrits après la fin du film moins 229 images
   exclus, tous modes (D-5 ; mesure `37_plasma_et_fin_de_match.md` : la dernière sortie de l'état « en jeu » est fausse en
   CTF et KOTH, absente en Bases ; décision du pilote du 2026-12-06).
-- [ ] **3.2 (S)** Armes à chargeur et à jauge : un tir écrit = un tir sous son arme ; un trou de numérotation de la même
+- [x] **3.2 (S)** Armes à chargeur et à jauge : un tir écrit = un tir sous son arme ; un trou de numérotation de la même
   unité va à l'arme tenue.
-- [ ] **3.3 (S)** Armes à plusieurs projectiles par tir (Calcineur : 6) : tirs écrits × projectiles par tir de la table 1.2.
-- [ ] **3.4 (S)** Rayon de Sentinelle : baisses du chargeur lues dans le canal des munitions ; repli sur les sauts du
+- [x] **3.3 (S)** Armes à plusieurs projectiles par tir (Calcineur : 6) : tirs écrits × projectiles par tir de la table 1.2.
+- [x] **3.4 (S)** Rayon de Sentinelle : baisses du chargeur lues dans le canal des munitions ; repli sur les sauts du
   numéro et les rafales quand le canal est refusé, marqué approximatif.
-- [ ] **3.5 (S ; D-9)** Marteau : un tir par projectile secondaire créé (4 types, couche de 2.4), non approximatif ; la règle
+- [x] **3.5 (S ; D-9)** Marteau : un tir par projectile secondaire créé (4 types, couche de 2.4), non approximatif ; la règle
   de la batterie (× 21) ne sert que de repli si la couche manque, marquée approximative. Un secondaire du Marteau sans
   créateur (2 %) est rattaché à la tête précédente de la même unité, comme la cadence du Crémateur. Crémateur de Fiesta : un tir par
   projectile créé ; Déchiqueteur : un tir par projectile créé (à la place des tirs écrits).
-- [ ] **3.6 (S)** Épée à énergie : aucun tir.
-- [ ] **3.7 (S)** Pistolet à plasma : un tir par projectile créé quand le tir en crée, sinon un (mesure faite,
+- [x] **3.6 (S)** Épée à énergie : aucun tir.
+- [x] **3.7 (S)** Pistolet à plasma : un tir par projectile créé quand le tir en crée, sinon un (mesure faite,
   `37_plasma_et_fin_de_match.md` : 8,09 par tir isolé en Fiesta, tient sur la moitié test ; règle lue sur les projectiles
   de 2.4, jamais sur le temps entre tirs, qui échoue hors Fiesta). Décision du pilote du 2026-12-06. Règle générale qui en
   découle pour 3.3 et 3.5 : une arme dont le film écrit les projectiles créés compte un tir par projectile créé.
 - Gate : `go test ./...` ; 0.1 : tirs film / API médians entre 0,97 et 1,03 en Fiesta ; témoin classique inchangé à
   0,5 point près.
+- Gate passé (2026-12-06, vérifié) : tirs Fiesta médians 0,99 ; classique non dégradé (89,3 % de bout en bout) ; tests
+  du décodeur identiques aux échecs de référence. Étape 3 close.
 - État (2026-12-06, vérifié par le pilote) : code des items 3.1 à 3.7 fusionné dans la branche d'intégration du décodeur
   (bilan par arme `shotStats[].weapons[]`, table `precisionrules`) ; suite complète du décodeur identique aux échecs de
   référence. Les cases restent ouvertes jusqu'à la mesure du banc (5.0).
 
 ### Étape 4 — piste A suite : comptage des touches (S ; table 0.6, section B ; `08_touches_fiesta.md`)
 
-- [ ] **4.1 (S ; D-10)** Règles physiques, tous modes : une touche par message de dégât ; explosions et plombs une par
+- [x] **4.1 (S ; D-10)** Règles physiques, tous modes : une touche par message de dégât ; explosions et plombs une par
   victime et par instant ; impact direct de roquette ou d'Hydra non compté (la zone le compte) ; non comptés : dégâts sur
   soi, mêlée, épée, grenades, collisions, après la fin, dégât continu du Disrupteur, explosions sur objet ou véhicule ;
   comptés : victime déjà morte, bot, doublons de coups directs du même instant.
@@ -275,7 +277,7 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   moitié test restant à part.
 - [ ] **4.3 (S ; D-12)** Touches sur objet ou véhicule (couche de 2.3) : règle par type de cible, mesurée sur la moitié
   ajustement ; une part ajustée reste marquée approximative.
-- [ ] **4.4 (S ; D-4)** Bots : touche sur un bot publiée (victime = piste du bot), touches et tirs d'un bot au bilan,
+- [x] **4.4 (S ; D-4)** Bots : touche sur un bot publiée (victime = piste du bot), touches et tirs d'un bot au bilan,
   marqués approximatifs.
 - Gate : `go test ./...` ; 0.1 sur la moitié test, tirs de l'API au dénominateur : classique >= 88,9 %, Fiesta >= 75 % ;
   touches sur bot du match Houseki du 10 novembre ventilées (7 pour le joueur suivi).
@@ -286,13 +288,17 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
 
 ### Étape 5 — suffisance et indicateur d'approximation (S)
 
-- [ ] **5.0 (S ; D-14)** Banc d'échantillon : outil (dossier temporaire du pilote, non versionné) qui décode un à un les films
+- [x] **5.0 (S ; D-14)** Banc d'échantillon : outil (dossier temporaire du pilote, non versionné) qui décode un à un les films
   de l'échantillon avec le décodeur de la branche, sans écrire dans `data/` ni dans l'archive des films, validé sur 5 films ;
   puis passe complète après la fusion des étapes 3 et 4, mesurée par `diag-precision-film`.
   Banc prêt (2026-12-06, vérifié par le pilote) : `banc/` du scratchpad du pilote, échantillon de 762 matchs (Fiesta 462,
   Slayer 104, CTF 90, Bases 60, KOTH 29, autres 17 ; graine 20261206), validé sur 5 films (3 à 7 s, 0,66 Gio au plus),
   aucune écriture hors du banc (62 523 entrées de `data/` et de l'archive identiques avant et après). Passe complète
   estimée à 1 h, après la fusion des étapes 3 et 4.
+  Passe complète faite le 2026-12-06 (vérifié par le pilote) : 762 films décodés, 0 échec ; mesure par
+  `diag-precision-film` (HI_1_13_0, joueurs à 30 tirs API ou plus) : Fiesta 70,5 % à 3 pts de bout en bout (3 804 joueurs ;
+  20,0 % avant le plan), 75,9 % en isolant les touches, 88,6 % en isolant les tirs ; classique 89,3 % (Slayer 90,7 %),
+  touches seules 91,7 %. Tirs film / API médians : Fiesta 0,99 [q10 0,93 ; q90 1,03], classique 1,01.
 - [ ] **5.1 (S)** Couverture calculée hors Rayon et hors coutures entre armes ; seuils de `sufficient` recalibrés sur le
   témoin classique, publiés dans le document comme aujourd'hui.
 - [ ] **5.2 (S ; D-9, D-11)** Indicateur d'approximation dans `shotStats[]`, par joueur et par arme : vrai dès qu'une
