@@ -49,6 +49,7 @@ import { SessionNetScoreArea } from './SessionNetScoreArea'
 import { SessionFdaGapCumulative } from './SessionFdaGapCumulative'
 import { SessionNetLivesCumulative } from './SessionNetLivesCumulative'
 import { SessionLeadShareChart } from './SessionLeadShareChart'
+import { SessionRolesDonut } from './SessionRolesDonut'
 import { CUMULATIVE_GAP_CHARTS_SHOWN } from '@/lib/charts/cumulativeGapChartsVisibility'
 import { SessionIntensityProfile } from './SessionIntensityProfile'
 import { SessionMmrDumbbell } from './SessionMmrDumbbell'
@@ -301,6 +302,7 @@ export function useSessionChartSections({
     ...(hasFilmDecoder
       ? { lead_share: <SessionLeadShareChart matches={matches} entry={entry} compact={compact} /> }
       : {}),
+    ...(hasFilmDecoder ? { roles: <SessionRolesDonut entry={entry} /> } : {}),
     intensity,
     first_blood: firstBlood,
     participation,

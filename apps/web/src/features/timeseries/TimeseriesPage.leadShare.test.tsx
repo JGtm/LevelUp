@@ -100,3 +100,19 @@ describe('Séries temporelles — la Mainmise', () => {
     expect(carte?.getAttribute('data-empty')).toBe('oui')
   })
 })
+
+describe('Séries temporelles — les Rôles', () => {
+  it('titre qui décode le film : la carte suit la Mainmise par mois', () => {
+    setTitle(['replay'])
+    renderSummary(page())
+    const t = titres()
+    const mois = t.findIndex((x) => x.includes(LEAD_SHARE_TEXT.fr.perMonthTitle))
+    expect(t.findIndex((x) => x.includes('MVP / LVP par période'))).toBe(mois + 1)
+  })
+
+  it('titre sans décodeur de film : aucune carte', () => {
+    setTitle(['analytics.timeseries'])
+    renderSummary(page())
+    expect(titres().join('|')).not.toContain('MVP / LVP par période')
+  })
+})
