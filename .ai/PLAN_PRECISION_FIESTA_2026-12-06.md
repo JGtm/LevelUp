@@ -96,7 +96,8 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   par piste dans `halo-infinite-film-decoder-wt-prec-<piste>` à côté du
   dépôt (jamais sous `C:\t`). Brique des fichiers du jeu (si D-3 retenue) : `feat/canon-arme`. LevelUp : `feat/precision-fiesta`
   depuis `release/v8.3.0`, worktree `LevelUp-wt-prec` (créé le 2026-12-06).
-- Chemin critique : 0 → 1 → (piste A : 2, 4 | piste B : 3) → 5 → 6 → 7. Les pistes A et B touchent des fichiers distincts
+- Chemin critique : 0 → 1 → (piste A : 2, 4 | piste B : 3) → 5 → 6 → 7. Amendement du pilote (2026-12-06) : l'étape 2
+  n'utilise pas la table des canons ; elle tourne en parallèle de l'étape 1 (2.1 à 2.3 en code, 2.4 d'abord en mesure). Les pistes A et B touchent des fichiers distincts
   (`replay/document_hits.go` pour A, `replay/shots.go` et le bilan de tirs pour B) ; la fusion se fait avant 5.
 - Caches : `GOCACHE=%LOCALAPPDATA%\go-build-prec-<piste>`, retirés à la clôture (`scripts/disk-hygiene.ps1 -Lot prec-<piste> -Apply`).
 - Coût annoncé : 1 agent Fable (étape 0), 4 à 5 agents Sonnet, 1 Fable (revue finale), plus une régénération du parc.
@@ -154,8 +155,10 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   Avec les tirs de l'API : règle physique seule Fiesta 63,9 %, classique 88,9 %, Slayer 91,9 % ; avec coefficients ajustés
   Fiesta 75,2 à 75,7 %, classique 92 %. Plafond Fiesta avec les données actuelles du rejeu : 70 à 76 % ; il faut les
   touches hors joueur avec le type de cible et les projectiles secondaires du Crémateur pour viser plus haut.
-- [ ] **0.9 (S ; accord du user, D-9)** Réglages du Marteau (et de l'Épée) lus dans les fichiers du jeu, pour expliquer les
+- [x] **0.9 (S ; accord du user, D-9)** Réglages du Marteau (et de l'Épée) lus dans les fichiers du jeu, pour expliquer les
   21 tirs API par coup. Livrable : annexe 09.
+  Résultat (2026-12-06) : `.ai/V8.3/annexes_precision/09_marteau_tag.md`. Aucun champ du jeu ne donne 21 ; le Marteau reste
+  approximatif. Piste : chaque coup crée 3 projectiles porteurs de projectiles secondaires (l'Épée aucun), à tester en 2.4.
 - [x] **0.7 (S ; ajout du pilote, 2026-12-06)** Canon de TOUTES les armes lu dans l'installation locale du jeu avec
   `ReadBarrelShot` du rejeu 3D (clone de travail du scratchpad, sans rien publier) : tirs par pression, cadence, projectiles
   par tir, par identifiant d'arme. Motif : 0.3 montre que seul le Fusil électrique est lu ; 0.6 en a besoin pour dire si
@@ -178,8 +181,9 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
   l'installation locale sous le tag `gamefiles`, fichier `*_gamefiles_test.go`.
 - [ ] **1.2 (S)** Table générée embarquée dans le décodeur (paquet dédié) : tirs par pression, projectiles par tir,
   cadence, par identifiant d'arme ; test de fraîcheur.
-- [ ] **1.3 (S)** Si 0.9 trouve dans le tag du Marteau l'origine des 21 tirs par coup : la valeur lue entre dans la table de
+- [~] **1.3 (S)** Si 0.9 trouve dans le tag du Marteau l'origine des 21 tirs par coup : la valeur lue entre dans la table de
   1.2 et le Marteau n'est plus marqué approximatif (D-9) ; sinon `[~]` 3.5.
+  Statut (2026-12-06) : `[~]` 3.5, 0.9 ne trouve pas l'origine dans le jeu ; reprise possible par 2.4.
 - Gate : `go test ./...` dans les deux dépôts ; `make go-api-test-gamefiles` pour 1.1.
 
 ### Étape 2 — piste A : la touche, son arme et sa cible (S ; O pour 2.4 si la lecture du film l'exige, motif écrit)
@@ -190,7 +194,8 @@ et des rejeux, sans écrire dans un dépôt) ; 0.2 et 0.5 attendent 0.1 ; 0.6 at
 - [ ] **2.3 (S ; D-12)** Les messages de dégât sur une cible qui n'est ni un joueur ni un bot sont publiés, avec le type de
   la cible (véhicule ; objet, avec sa nature quand le film la donne : mur de protection, arme au sol, décor).
 - [ ] **2.4 (S/O ; D-12)** Projectiles secondaires du Crémateur de Fiesta lus dans le film et rattachés au tir ; la variante
-  de l'arme seulement si elle est nécessaire pour reconnaître le Crémateur de Fiesta. Introuvables dans le film : `[!]`
+  de l'arme seulement si elle est nécessaire pour reconnaître le Crémateur de Fiesta. Hypothèse à tester en premier (0.9) :
+  l'API compte les projectiles créés par l'arme, secondaires compris (Marteau 21 par coup, Crémateur ≈ 2,3 par tir écrit). Introuvables dans le film : `[!]`
   avec la mesure, la règle ajustée de 4.2 reste.
 - Gate : `go test ./...` du décodeur ; `cmd/replay-equiv` sur le corpus, divergences limitées au champ `w` des touches, aux
   compteurs neufs et aux couches neuves ; 0.1 : touches Fiesta avec une arme >= 99 %.
