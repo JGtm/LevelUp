@@ -21,6 +21,7 @@ func (r *report) resume() string {
 	sb.WriteString(r.mesureB())
 	sb.WriteString(r.mesureC())
 	sb.WriteString(r.mesureD())
+	sb.WriteString(r.mesureE())
 	return sb.String()
 }
 

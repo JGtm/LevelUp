@@ -43,6 +43,14 @@ type replayDoc struct {
 		Coverage   float64 `json:"coverage"`
 		Duplicates float64 `json:"duplicates"`
 		Sufficient bool    `json:"sufficient"`
+		Bot        bool    `json:"bot"`
+		Weapons    []struct {
+			W           string  `json:"w"`
+			Shots       int     `json:"shots"`
+			Hits        float64 `json:"hits"`
+			ShotsApprox int     `json:"shotsApprox"`
+			HitsApprox  float64 `json:"hitsApprox"`
+		} `json:"weapons"`
 	} `json:"shotStats"`
 	RoundClock   []clockPoint              `json:"roundClock"`
 	WeaponLabels map[string]map[string]any `json:"weaponLabels"`
@@ -55,13 +63,19 @@ type playerRec struct {
 	messages, hits       int
 	coverage, duplicates float64
 	sufficient           bool
-	totalShots           int            // longueur de shots[] du joueur
-	weaponShots          map[string]int // tirs écrits par arme
-	weaponHits           map[string]int // touches par arme (champ w)
-	effectHits           map[string]int // touches par effet
-	shotTimes            []int
-	afterEnd             int
-	roundEndKnown        bool
+	bot                  bool
+	// Bilan par arme du film : tirs et touches (coefficients compris) = sommes de weapons[], dont la part
+	// approximative. hasWeapons dit que le document porte le bilan (sinon shots/hits entiers font foi).
+	filmShots, shotsApprox int
+	filmHits, hitsApprox   float64
+	hasWeapons             bool
+	totalShots             int            // longueur de shots[] du joueur
+	weaponShots            map[string]int // tirs écrits par arme
+	weaponHits             map[string]int // touches par arme (champ w)
+	effectHits             map[string]int // touches par effet
+	shotTimes              []int
+	afterEnd               int
+	roundEndKnown          bool
 }
 
 // parc regroupe ce que la lecture des documents produit.
@@ -128,6 +142,20 @@ func (p *parc) addDoc(d *replayDoc) {
 			shots: s.Shots, shotEvents: s.ShotEvents, messages: s.Messages, hits: s.Hits,
 			coverage: s.Coverage, duplicates: s.Duplicates, sufficient: s.Sufficient,
 			weaponShots: map[string]int{}, weaponHits: map[string]int{}, effectHits: map[string]int{}}
+		r.bot = s.Bot
+		// Source des totaux : la somme de weapons[] (le décodeur publie shots = somme des tirs des
+		// armes, hits = cette somme arrondie ; la somme brute garde les centièmes des coefficients).
+		r.filmShots, r.filmHits = s.Shots, float64(s.Hits)
+		if len(s.Weapons) > 0 {
+			r.hasWeapons = true
+			r.filmShots, r.filmHits = 0, 0
+			for _, w := range s.Weapons {
+				r.filmShots += w.Shots
+				r.filmHits += w.Hits
+				r.shotsApprox += w.ShotsApprox
+				r.hitsApprox += w.HitsApprox
+			}
+		}
 		recs[s.Xuid] = r
 		p.players = append(p.players, r)
 	}
