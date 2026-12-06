@@ -24,7 +24,7 @@ import { useSoloFilterStore } from '@/stores/soloFilterStore'
 import { useProvidesTeamMmr } from '@/lib/damage/effectiveHp'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { buildBaseColumns } from './ExplorerMatchesTable.columns'
-import { PAGE_SIZE, mergeColumns, type ExplorerT, type MatchViewT } from './ExplorerMatchesTable.logic'
+import { PAGE_SIZE, hasLobbyPlace, mergeColumns, type ExplorerT, type MatchViewT } from './ExplorerMatchesTable.logic'
 import type { ExplorerMatchesTableProps } from './ExplorerMatchesTable.types'
 
 /** Ouvre un match avec la navigation contextuelle (liste des matchs du périmètre, filtres, libellé). */
@@ -165,8 +165,11 @@ export function useExplorerMatchesReactTable(
     () => ({
       waypoint: waypointCapability && showWaypointColumnPref,
       replay: replayCapability,
+      // « Placement » : seulement quand au moins une ligne porte une place (le serveur ne la sert que pour
+      // l'Explorateur et la vue session) ; une colonne vide ne dirait rien.
+      lobby_rank: hasLobbyPlace(rows),
     }),
-    [waypointCapability, showWaypointColumnPref, replayCapability],
+    [waypointCapability, showWaypointColumnPref, replayCapability, rows],
   )
 
   return useReactTable<ExplorerMatchRow>({

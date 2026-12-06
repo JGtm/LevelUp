@@ -18,6 +18,14 @@ export type ExplorerT = (key: ExplorerManifestKey, values?: Record<string, strin
 export type MatchViewT = (key: MatchViewManifestKey, values?: Record<string, string | number>) => string
 
 export const PAGE_SIZE = 20
+
+/** Grille de la cellule « Placement » : place, puis case du badge. Même valeur pour toutes les lignes. */
+export const PLACE_CELL_COLUMNS = '2.75rem 2.25rem'
+
+/** Une ligne au moins porte une place : sert à masquer la colonne « Placement » quand aucune n'en a. */
+export function hasLobbyPlace(rows: readonly Pick<ExplorerMatchRow, 'lobby_rank'>[]): boolean {
+  return rows.some((r) => r.lobby_rank != null)
+}
 export const HISTORY_DATE_OPTS: Intl.DateTimeFormatOptions = {
   day: '2-digit',
   month: '2-digit',
