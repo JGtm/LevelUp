@@ -14,6 +14,7 @@ import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { EngagementCurve, type EngagementCurvePoint } from './EngagementCurve'
+import { buildEngagementOption } from './engagementOption'
 
 vi.mock('@/lib/accessibility', () => ({
   resolveToken: (token: string) => `var(${token})`,
@@ -100,5 +101,36 @@ describe('EngagementCurve', () => {
       <EngagementCurve title="Engagement" points={samplePoints} state="error" />,
     )
     expect(getByText('Engagement momentanément indisponible')).toBeTruthy()
+  })
+})
+
+describe('buildEngagementOption — axe du temps partagé (Chronologie)', () => {
+  const points: EngagementCurvePoint[] = [
+    { x: 0, paceTeam: 10, paceAttendu: 11, paceJoueur: 9 },
+    { x: 60_000, paceTeam: 12, paceAttendu: 13, paceJoueur: 14 },
+    { x: 120_000, paceTeam: 11, paceAttendu: 12, paceJoueur: 13 },
+  ]
+  const labels = { team: 'E', expected: 'A', player: 'J', lobby: 'L' }
+  const build = (granularity: 'intra' | 'session', timeAxisEndMs?: number) =>
+    buildEngagementOption(points, granularity, undefined, { hideAttendu: false, labels, locale: 'fr', timeAxisEndMs }) as unknown as {
+      grid: Record<string, unknown>
+      xAxis: Record<string, unknown>
+      series: Array<{ data: unknown[] }>
+    }
+
+  it('intra avec une fin de match : axe de valeurs de 0 à la fin du film, comme les trois graphiques alignés', () => {
+    const opt = build('intra', 600_000)
+    expect(opt.xAxis).toMatchObject({ type: 'value', min: 0, max: 600_000, containShape: false })
+    expect(opt.grid).toMatchObject({ left: 56, right: 16, containLabel: false })
+    expect(opt.series[0].data).toEqual([[0, 10], [60_000, 12], [120_000, 11]])
+  })
+
+  it('l’axe ne rogne pas un échantillon qui dépasse la fin donnée', () => {
+    expect(build('intra', 100_000).xAxis).toMatchObject({ max: 120_000 })
+  })
+
+  it('sans fin de match, ou en session : l’axe reste par catégories', () => {
+    expect(build('intra').xAxis).toMatchObject({ type: 'category' })
+    expect(build('session', 600_000).xAxis).toMatchObject({ type: 'category' })
   })
 })
