@@ -18,13 +18,89 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées).
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 5 entrées neuves en section 1.
 
 ---
 
-## 1. À faire dans LevelUp (31)
+## 1. À faire dans LevelUp (36)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [bureau/coquille] Barre de défilement décollée du bord haut de la fenêtre
+
+Noté le 2026-12-06 (retour à l'écran du user). Dans l'application de bureau, la barre de défilement verticale du contenu
+commence environ 12 px sous le bord haut de la fenêtre. Cause (vérifiée par lecture de `components/shell/AppShell.tsx`,
+disposition `compact`) : la colonne du contenu est un `flex flex-col gap-3` ; le conteneur des bandeaux de session
+(`<div className="shrink-0"><SessionBanners /></div>`) y reste monté même vide, et l'écart `gap-3` le sépare de `main`, qui
+porte le défilement. La barre de chargement du haut n'y est pour rien : elle est en position absolue
+(`COMPACT_PROGRESS_PLACEMENT`) et ne prend aucune place. Correctif proposé : ne garder l'écart que quand un bandeau est
+affiché (ou porter la marge par les bandeaux eux-mêmes), puis vérifier à l'écran que le haut des pages ne colle pas au bord.
+
+---
+
+### [rejeu/2D] Bulles des répliques et noms des joueurs deux fois trop grands sur un écran à 200 %
+
+Noté le 2026-12-06 (retour à l'écran du user : bulles beaucoup trop grosses, police des noms aussi). Les bulles n'existent
+que sur la carte 2D : la scène 3D n'en dessine pas (vérifié dans le module de la scène). Cause probable : la toile compte la
+densité de l'écran deux fois. `layers/canvasStage.ts` pose le repère à la densité (`setTransform(dpr)` : une unité = un pixel
+CSS), puis chaque calque reçoit encore `k = dpr` et multiplie ses tailles par `k` (bulles : police `12 * k` dans
+`writingBoard.ts` ; noms : `NAME_FONT_PX * k`, soit `9 * k`, dans `replayLabels.ts` ; pions et traits de même). Sur le poste
+(mise à l'échelle Windows à 200 %, `AppliedDPI = 192`, vérifié), le texte des bulles sort donc à 24 px CSS et les noms à
+18 px, au lieu de 12 et 9. Le zoom de la carte ne change pas ces tailles (`k` ne dépend que de la densité, vérifié) ; le zoom
+de la fenêtre (Ctrl +) les grossit encore (déduit : il relève `devicePixelRatio`). Le défaut touche tous les marquages de la
+2D, pas seulement les écrits. Dans la mini-carte de la vue 3D, la densité réduite (`pixelScale`, correctif de densité de la
+mini-carte) multiplie au contraire les tailles par la réduction une seconde fois : les marquages y sont très petits (déduit,
+non regardé à l'écran). À faire : exprimer les tailles en pixels CSS (le facteur `k` reste pour la résolution, plus pour les
+tailles), puis revoir les cotes à l'écran à 100 % et à 200 % ; les exports (densité du format, `canvasPixelRatio`) gardent
+leur rendu actuel, témoins avant/après à l'appui.
+
+---
+
+### [rejeu-3d/mini-carte] Taille de la mini-carte et écart au bord à revoir
+
+Noté le 2026-12-06 (retour à l'écran du user, sans cote cible). État actuel (vérifié, `model/stageOverlayLayout.ts`,
+`COTES_MINIMAP`) : carré au coin bas gauche de la boîte de la scène ; côté = 34 % de la hauteur de la boîte (160 px sur la
+boîte du Standard, 471 px de haut), plancher 120 px ; marge de 12 px aux bords gauche et bas (plus la hauteur de la barre de
+lecture en Cinéma) ; la mini-carte cède de la taille pour laisser la place au fil des éliminations plein. Toutes les cotes
+sont dans `COTES_MINIMAP` ; `planFeedOffsetPx` et ses tests en dépendent. Décision du user (message du 2026-12-06) : choisir le
+côté et la marge sur une maquette interactive qui montre les trois cadres (Standard, Cinéma, plein écran). À regarder en même temps : la taille des marquages dessinés dans la mini-carte
+(entrée « Bulles des répliques et noms des joueurs deux fois trop grands » ci-dessus).
+
+---
+
+### [rejeu-3d] Pouvoir masquer le bandeau « Préparation des données du match… »
+
+Noté le 2026-12-06 (retour à l'écran du user). Pendant la génération du rejeu 3D, `scene3d/Replay3dBand.tsx` couvre toute la
+boîte de la scène (`absolute inset-0`, voile `bg-scrim/50` et léger flou) avec le titre, la barre et le bouton « Annuler ». Il
+n'a pas de croix, par choix (prototype L0.3 : le segment 2D / 3D rend la vue 2D). « Préparation des données du match… » est
+l'état de génération qui n'a pas encore de pourcentage (`band.preparing`, `replay3dBandContent.ts`). Demande : un geste pour
+masquer le bandeau sans quitter la vue 3D ni annuler la génération, par exemple le réduire en une pastille d'avancement dans
+un coin, qui le rouvre au clic, la 2D restant lisible dessous sans voile. Maquette interactive d'abord.
+
+---
+
+### [bureau/coquille] Fenêtre fermée dans la zone de notification : la page continue de tourner
+
+Noté le 2026-12-06 (retour à l'écran du user : les rejeux semblent continuer à jouer après la fermeture de la fenêtre).
+Vérifié par lecture : avec le réglage « fermer dans la zone de notification » (`close_to_tray`), la croix appelle
+`window.hide()` (`apps/desktop/src-tauri/src/shell_tauri.rs`, `hide_main`) ; la vue web reste chargée, page ouverte. Côté
+web, rien ne met le rejeu en pause quand la fenêtre est cachée (aucun écouteur `visibilitychange` sous
+`features/match-replay`), et la présence se relit en arrière-plan (`usePresence`, `refetchIntervalInBackground: true`).
+Déduit, à mesurer : WebView2 ne signale pas forcément la page comme cachée après `hide()` (relever `document.visibilityState`
+et la cadence des images après fermeture) ; la boucle d'images, le son et la scène 3D (WebGL) continueraient alors. Demande
+du user : un vrai état « fermé » où ne tourne que ce qui sert la synchronisation (serveur Go : synchronisation et
+rafraîchissement des jetons). Pistes : (1) à la fermeture, quitter la page (page vide, ou fenêtre détruite puis recréée à
+l'ouverture depuis l'icône) ; (2) au minimum, mettre le rejeu en pause et couper le son quand la fenêtre est cachée.
+Contrainte : le moteur de rendu des clips (`ClipRenderEngine`) vit dans la page ; un rendu en cours s'arrêterait avec elle.
+Les notifications Windows, elles, viennent du serveur par la coquille (`native_notice.rs`) et ne dépendent pas de la page.
+
+Proposition du 2026-12-06, en attente de l'accord du user : la croix détruit la fenêtre (page déchargée, mémoire de WebView2 et
+de la 3D rendue) ; le serveur garde la synchronisation, le rafraîchissement des jetons, les notifications Windows et les tâches
+déjà demandées par le joueur (file de génération 3D) ; « Ouvrir » depuis l'icône recrée la fenêtre sur la dernière page
+visitée. Si un clip est en cours de rendu, la fenêtre se cache, le rendu se termine, puis la page se décharge (notification à
+la fin) ; aucune question à la fermeture. « Quitter » dans le menu de l'icône arrête tout, comme aujourd'hui.
 
 ---
 
