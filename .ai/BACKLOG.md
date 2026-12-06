@@ -876,6 +876,10 @@ et la commande de reproduction. Les deux premières entrées sont à corriger av
   l'audit ; les autres moyennes par joueur de l'Escouade (FDA, précision, taux de victoire, courbes par session)
   n'ont pas été relues sous cet angle. Première étape du lot : inventorier les calculs de l'Escouade qui divisent
   par un nombre de matchs du coéquipier, et dire pour chacun si le match sans jeu y entre.
+  Contrainte du user (2026-12-06) : cas rare mais délicat, à résoudre avec prudence ; le correctif ne change rien
+  aux situations normales. Preuve attendue : capturer avant le correctif les réponses de l'Escouade sur des
+  sessions sans match sans jeu, et les retrouver identiques après ; seules les sessions qui contiennent un tel
+  match peuvent bouger, et chaque écart s'y explique par ce match.
 - **Rejeu : le navigateur tranche « mort », « parti » ou « fin de manche »** (P2, constat WRM-1).
   `features/match-replay/model/departureLogic.ts:10-41` et `lifeEndProof.ts:34-42` décident à partir de signaux
   bruts, avec une fenêtre de temps et une marge de 3 s en fin de partie. Aucun affichage faux démontré.
