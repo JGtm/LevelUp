@@ -18,6 +18,7 @@
  * victime). Une élimination dont l'un des deux n'est pas le sujet, dont l'autre n'est pas un
  * adversaire (trahison) ou qui est une auto-élimination n'est pas comptée.
  */
+import { upperBound } from '@/lib/indexSearch'
 
 /** Une élimination : clés de joueur déjà rapprochées, instant en millisecondes. */
 export interface AntagonistKill {
@@ -152,13 +153,7 @@ function sortedUniqueKills(kills: readonly AntagonistKill[]): AntagonistKill[] {
 
 /** Dernier instantané d'instant <= `t`, `null` s'il n'y en a pas (recherche dichotomique). */
 function readAt(snapshots: readonly Snapshot[], t: number): AntagonistReading | null {
-  let lo = 0
-  let hi = snapshots.length
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1
-    if (snapshots[mid].t <= t) lo = mid + 1
-    else hi = mid
-  }
+  const lo = upperBound(snapshots, (s) => s.t, t)
   if (lo === 0) return null
   const snap = snapshots[lo - 1]
   return { holder: snap.holder, count: snap.count, tiedWith: [...snap.tiedWith] }

@@ -7,6 +7,7 @@
  * sens vertical, une passe vers le bas puis, si le bas manque, une passe vers le haut. Une boîte qui ne tient nulle part (canevas
  * plus étroit qu'elle) se colle au bord gauche : le dessin la rognera, mais elle n'en recouvre aucune autre.
  */
+import { clampLowWins } from '@/lib/clamp'
 
 /** Une boîte de toile : coin haut gauche, largeur, hauteur (pixels de toile). */
 export interface EdgeBox {
@@ -15,8 +16,6 @@ export interface EdgeBox {
   w: number
   h: number
 }
-
-const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), Math.max(hi, lo))
 
 const overlapsX = (a: EdgeBox, b: EdgeBox): boolean => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0
 
@@ -32,8 +31,8 @@ export function placeEdgeLabels(
 ): EdgeBox[] {
   const out = boxes.map((b) => ({
     ...b,
-    x: clamp(b.x, pad, size.width - pad - b.w),
-    y: clamp(b.y, pad, size.height - pad - b.h),
+    x: clampLowWins(b.x, pad, size.width - pad - b.w),
+    y: clampLowWins(b.y, pad, size.height - pad - b.h),
   }))
   separate(out, 1, size, pad, gap)
   if (out.some((b) => b.y + b.h > size.height - pad)) separate(out, -1, size, pad, gap)
@@ -50,7 +49,7 @@ function separate(out: EdgeBox[], dir: 1 | -1, size: { width: number; height: nu
   const placed: number[] = []
   for (const i of order) {
     const b = out[i]
-    const keep = (y: number): number => (dir === 1 ? y : clamp(y, pad, size.height - pad - b.h))
+    const keep = (y: number): number => (dir === 1 ? y : clampLowWins(y, pad, size.height - pad - b.h))
     b.y = keep(b.y)
     for (let guard = 0; guard <= placed.length; guard++) {
       const hit = placed.find((j) => overlapsX(b, out[j]) && b.y < out[j].y + out[j].h + gap && out[j].y < b.y + b.h + gap)

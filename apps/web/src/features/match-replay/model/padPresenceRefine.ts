@@ -34,6 +34,7 @@
  *
  * Pur : aucune dépendance React, aucun canvas. La mémoïsation est chez l'appelant.
  */
+import { lowerBound as lowerBoundOf } from '@/lib/indexSearch'
 import type { ReplayTrackReady, ReplayWeaponPadReady } from '../../../lib/replay/replayNormalize'
 
 /**
@@ -213,14 +214,7 @@ function firstApproach(win: PadWindow, tracks: readonly ReplayTrackReady[]): num
 
 /** lowerBound — le rang du premier point dont l'instant atteint `t` (dichotomie). */
 function lowerBound(pts: ReplayTrackReady['points'], t: number): number {
-  let lo = 0
-  let hi = pts.length
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1
-    if (pts[mid].t < t) lo = mid + 1
-    else hi = mid
-  }
-  return lo
+  return lowerBoundOf(pts, (p) => p.t, t)
 }
 
 /** withinRadius — le point est-il dans le rayon d'approche (distance 2D, monde) ? */

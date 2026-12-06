@@ -80,6 +80,7 @@ import { type XY } from '../../../lib/replay/replayLogic'
 import { paintZoneState, type ZoneStateNow } from './zoneStatesPaint'
 
 import type { ReplayGaugePoint, ReplayZoneGaugeRamp } from '@/lib/api/types'
+import { lastIndexAtOrBefore } from '@/lib/indexSearch'
 import type { ReplayZoneStateReady } from '../../../lib/replay/replayNormalize'
 import { type CanvasView, projectTo, scaleOf } from '../model/replayView'
 
@@ -133,18 +134,7 @@ export function zoneGaugeAt(
   frame: number,
   holdFrames: number,
 ): number | null {
-  let lo = 0
-  let hi = gauge.length - 1
-  let idx = -1
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1
-    if (gauge[mid].t <= frame) {
-      idx = mid
-      lo = mid + 1
-    } else {
-      hi = mid - 1
-    }
-  }
+  const idx = lastIndexAtOrBefore(gauge, (g) => g.t, frame)
   if (idx < 0) return null
   const p = gauge[idx]
   const last = idx === gauge.length - 1
@@ -222,18 +212,7 @@ export function gaugeRampAt(
   frame: number,
   holdFrames: number,
 ): ReplayZoneGaugeRamp | null {
-  let lo = 0
-  let hi = ramps.length - 1
-  let idx = -1
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1
-    if (ramps[mid].t0 <= frame) {
-      idx = mid
-      lo = mid + 1
-    } else {
-      hi = mid - 1
-    }
-  }
+  const idx = lastIndexAtOrBefore(ramps, (r) => r.t0, frame)
   if (idx < 0) return null
   const r = ramps[idx]
   return frame > r.t1 + holdFrames ? null : r

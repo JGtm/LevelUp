@@ -12,6 +12,7 @@
  * Tout est en pixels de toile ; l'appelant a déjà multiplié les cotes par la densité. Fonctions pures,
  * sans allocation par candidat : le placement tourne à chaque image dessinée (`writingsLayout.perf.test.ts`).
  */
+import { clamp } from '@/lib/clamp'
 import type { PixelRect } from '@/lib/replay/roundedRect'
 
 export type Box = PixelRect
@@ -177,10 +178,6 @@ interface Trial {
   shift: number
   hard: number
   soft: number
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v
 }
 
 /** La surface commune du rectangle (x, y, w, h) élargi de `m` et de `b` (0 si rien). */
