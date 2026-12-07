@@ -302,8 +302,8 @@ func TestMatchsSansPasseAJour_NeSauteJamaisUnMatchCreditSeul(t *testing.T) {
 	for _, attendu := range []string{
 		"match_kill_events_latest", // vue `_latest`, jamais la table brute (ADR 0026)
 		"read_path <> ?",           // le credit-seul ne vaut pas une passe de film
-		"decoder_rev = ?",
-		"start_time_utc", // tri canonique (regle 8)
+		"decoder_rev, '+', 1) = ?", // la tete de la revision stockee, jamais la grammaire ni le profil
+		"start_time_utc",           // tri canonique (regle 8)
 	} {
 		if !strings.Contains(src, attendu) {
 			t.Errorf("la requete du backlog ne contient plus %q — %s", attendu, pourquoi(attendu))

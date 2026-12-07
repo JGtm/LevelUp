@@ -15649,6 +15649,7 @@ export interface components {
         };
         Track: {
             bot?: string;
+            endCause?: string;
             /** Format: int64 */
             endFrame?: number;
             endReason?: string;

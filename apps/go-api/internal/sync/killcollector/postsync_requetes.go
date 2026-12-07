@@ -52,11 +52,11 @@ const PostSyncBacklogHorizon = 64
 const conditionBacklog = `
 		FROM match_registry r
 		WHERE COALESCE(r.backfill_completed, 0) & ? = 0
-		  AND r.killsource_sans_killfeed_rev IS DISTINCT FROM ?
+		  AND split_part(r.killsource_sans_killfeed_rev, '` + DecoderRevSeparateur + `', 1) IS DISTINCT FROM ?
 		  AND NOT EXISTS (
 			SELECT 1 FROM match_kill_events_latest e
 			WHERE e.match_id = r.match_id
-			  AND e.decoder_rev = ?
+			  AND split_part(e.decoder_rev, '` + DecoderRevSeparateur + `', 1) = ?
 			  AND e.read_path <> ?
 		)`
 

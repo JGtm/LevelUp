@@ -35,13 +35,21 @@ var racinesSeuilsEnMillisecondes = []string{
 	"libs/film/replay",
 }
 
-// allowlistSeuilEnImages : « fichier:nom » toléré, avec la date et la raison. Deux entrées, toutes deux la
-// grille elle-même : aucune ne change de durée quand la cadence change.
+// allowlistSeuilEnImages : « fichier:nom » toléré, avec la date et la raison. Les deux premières entrées sont la
+// grille elle-même : aucune ne change de durée quand la cadence change. Les deux suivantes sont des durées écrites
+// en images par le décodeur publié (dette de la brique, voir leur raison).
 var allowlistSeuilEnImages = map[string]string{
 	"libs/film/replay/vehicle_tracks.go:vehicleSampleStrideFrames": "2026-11-11 : pas d'échantillonnage des " +
 		"véhicules, « un point par vie et par image » (valeur 1) : c'est la grille, pas une durée",
 	"libs/film/replay/vehicle_tracks.go:vehicleRelayMarginFrames": "2026-11-11 : marge nulle au-delà de T1Max " +
 		"(valeur 0) : zéro image est zéro milliseconde à toute cadence",
+	"libs/film/replay/tracks_cause_de_fin.go:deathCounterWindowFrames": "2026-12-07 : décodeur v1.8.0 (tag publié, non " +
+		"modifiable ici) : fenêtre de 5 images entre la montée du compteur de morts et la fin lue de la vie. C'est une " +
+		"DURÉE en images, qui changerait avec la cadence du document (33 ms aujourd'hui) : dette de la brique, à convertir " +
+		"en millisecondes dans le décodeur à sa prochaine version",
+	"libs/film/replay/tracks_cause_de_fin.go:eliminationDeathWindowFrames": "2026-12-07 : décodeur v1.8.0 (tag publié, non " +
+		"modifiable ici) : fenêtre d'une image entre l'élimination et la montée du compteur de sa victime. Même dette " +
+		"que `deathCounterWindowFrames` : durée écrite en images, à convertir en millisecondes dans le décodeur",
 }
 
 // nomEnImages dit qu'un identifiant se lit comme un nombre d'images.

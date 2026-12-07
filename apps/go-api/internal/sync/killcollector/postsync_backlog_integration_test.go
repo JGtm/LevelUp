@@ -18,6 +18,7 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -213,5 +214,29 @@ func TestBacklogAJour_IgnoreLaRevisionDIsolement(t *testing.T) {
 	}
 	if servies != 1 {
 		t.Errorf("match_lives_latest sert %d ligne(s), attendu 1 : la vue ne filtre pas sur la revision", servies)
+	}
+}
+
+// TestBacklogAJour_NeLitQueLaRevisionDuJournal : la revision stockee porte aussi la grammaire et le
+// profil (`KillSourceDecoderRev`), mais le backlog AUTOMATIQUE n'en lit que la tete : un changement
+// de grammaire ou de profil ne relance aucun redecodage de lui-meme, seule la commande
+// `backfill-killsource` le fait. Une autre revision du journal, elle, ramene le match au backlog.
+func TestBacklogAJour_NeLitQueLaRevisionDuJournal(t *testing.T) {
+	db := baseBacklog(t)
+	quand := time.Date(2026, 12, 7, 8, 0, 0, 0, time.UTC)
+	cas := map[string]string{
+		"courant":            KillSourceDecoderRev,
+		"grammaire-changee":  strings.Replace(KillSourceDecoderRev, decfilm.GrammarRev, "grammar-1999-01-01", 1),
+		"profil-change":      strings.Replace(KillSourceDecoderRev, decfilm.ProfileRev, "profile-1999-01-01", 1),
+		"avant-cle-composee": decfilm.Rev,
+		"journal-change":     strings.Replace(KillSourceDecoderRev, decfilm.Rev, "killsource-1999-01-01", 1),
+	}
+	for id, rev := range cas {
+		inscrireMatch(t, db, id, quand, 0)
+		inscrirePasseFilm(t, db, id, rev, killscope.ReadPathFilmWalk, "p1", quand)
+	}
+	ids, total := backlogAJour(context.Background(), db, 10, 0)
+	if total != 1 || len(ids) != 1 || ids[0] != "journal-change" {
+		t.Errorf("liste = %v (total %d), attendu seulement journal-change", ids, total)
 	}
 }

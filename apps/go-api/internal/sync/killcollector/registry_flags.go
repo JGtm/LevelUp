@@ -41,8 +41,6 @@ import (
 	"levelup/go-api/internal/persist"
 	"levelup/go-api/internal/sync/debrief"
 	"levelup/go-api/internal/sync/matchflags"
-
-	"github.com/JGtm/halo-infinite-film-decoder/decfilm"
 )
 
 // marquerRegistre pose UN bit sur `match_registry.backfill_completed`.
@@ -101,7 +99,7 @@ func marquerFilmParOutcome(outcome KillSourceOutcome, morts int) (bit int, aMarq
 // marquerFilm ecrit le marqueur d UN match, sous un lease RW court.
 //
 // LE FILM LU SANS KILL ([OutcomeNoKillFeed]) NE RECOIT PAS DE BIT, MAIS SA REVISION : la colonne
-// `killsource_sans_killfeed_rev` prend `decfilm.Rev` (persist.KillSourceSansKillFeedPersister).
+// `killsource_sans_killfeed_rev` prend `KillSourceDecoderRev` (persist.KillSourceSansKillFeedPersister).
 // Elle sort le match du backlog pour la revision courante seulement — sans elle, il n ecrit
 // aucune ligne et revient a chaque cycle (huit films le 2026-10-02, 440 decodages en dix heures).
 //
@@ -137,10 +135,10 @@ func (c *KillSourceCollector) marquerFilm(ctx context.Context, matchID string, o
 		}
 	}
 	if sansKill {
-		err := persist.NewKillSourceSansKillFeedPersister(db).MarkSansKillFeed(ctx, matchID, decfilm.Rev)
+		err := persist.NewKillSourceSansKillFeedPersister(db).MarkSansKillFeed(ctx, matchID, KillSourceDecoderRev)
 		if err != nil {
 			slog.WarnContext(ctx, "killsource: revision « lu sans kill » non posee",
-				"match_id", matchID, "rev", decfilm.Rev, "err", err)
+				"match_id", matchID, "rev", KillSourceDecoderRev, "err", err)
 		}
 	}
 }

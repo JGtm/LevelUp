@@ -15,14 +15,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JGtm/halo-infinite-film-decoder/decfilm"
+	"levelup/go-api/internal/sync/killcollector"
 )
 
 func TestMatchsAJour_FilmLuSansKillALaRevisionCourante(t *testing.T) {
 	db := baseDeSelection(t)
 	quand := time.Date(2026, 10, 2, 7, 34, 0, 0, time.UTC)
 	for id, rev := range map[string]any{
-		"muet-courant": decfilm.Rev,
+		"muet-courant": killcollector.KillSourceDecoderRev,
 		"muet-ancien":  "killsource-1999-01-01",
 		"jamais-lu":    nil,
 	} {

@@ -59,7 +59,7 @@ func matchAJourDeSesVies(t *testing.T, db *sql.DB, id string) {
 	executer(t, db, `INSERT INTO match_kill_events (match_id, decode_pass, decoder_rev, time_ms,
 		victim_gamertag, feed_present, assist_known, publishable, read_path, read_origin)
 		VALUES (?, 'k1', ?, 1000, 'V', TRUE, TRUE, TRUE, ?, 'concordant-test')`,
-		id, decfilm.Rev, killscope.ReadPathFilmWalk)
+		id, killcollector.KillSourceDecoderRev, killscope.ReadPathFilmWalk)
 	executer(t, db, `INSERT INTO kill_positions (match_id, decode_pass, killer_xuid, time_ms)
 		VALUES (?, 'p1', '111', 1000)`, id)
 	executer(t, db, `INSERT INTO match_participants (match_id, xuid, team_id) VALUES (?, '111', 0)`, id)
@@ -93,7 +93,7 @@ func TestMatchsAJour_ExigeLePlacementDesVies(t *testing.T) {
 	executer(t, db, `INSERT INTO match_kill_events (match_id, decode_pass, decoder_rev, time_ms,
 		victim_gamertag, feed_present, assist_known, publishable, read_path, read_origin)
 		VALUES ('sans-vies', 'k1', ?, 1000, 'V', TRUE, TRUE, TRUE, ?, 'concordant-test')`,
-		decfilm.Rev, killscope.ReadPathFilmWalk)
+		killcollector.KillSourceDecoderRev, killscope.ReadPathFilmWalk)
 
 	aJour, err := matchsAJour(context.Background(), db)
 	if err != nil {

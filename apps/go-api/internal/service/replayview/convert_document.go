@@ -123,6 +123,7 @@ func toTrack(v replay.Track) replaydoc.Track {
 		EndFrame:     v.EndFrame,
 		EndReason:    v.EndReason,
 		ReleaseFrame: v.ReleaseFrame,
+		EndCause:     v.EndCause,
 	}
 }
 

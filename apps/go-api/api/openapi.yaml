@@ -34567,6 +34567,8 @@ components:
       properties:
         bot:
           type: string
+        endCause:
+          type: string
         endFrame:
           format: int64
           type: integer
