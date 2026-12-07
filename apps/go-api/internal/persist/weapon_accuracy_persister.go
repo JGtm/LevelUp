@@ -195,16 +195,28 @@ func validateWeaponAccuracyWeapons(pl *WeaponAccuracyPlayer) error {
 			return fmt.Errorf("doublon de l arme %d", w.WeaponID)
 		}
 		seen[w.WeaponID] = true
-		if w.Shots < 0 || w.ShotsApprox < 0 || w.Hits < 0 || w.HitsApprox < 0 ||
-			math.IsNaN(w.Hits) || math.IsInf(w.Hits, 0) || math.IsNaN(w.HitsApprox) || math.IsInf(w.HitsApprox, 0) {
-			return fmt.Errorf("compte negatif ou non fini pour l arme %d", w.WeaponID)
+		if err := validateWeaponAccuracyCounts(w); err != nil {
+			return err
 		}
-		if w.Shots == 0 && w.Hits == 0 {
-			return fmt.Errorf("arme %d sans tir ni touche : pas une mesure", w.WeaponID)
-		}
-		if w.ShotsApprox > w.Shots || w.HitsApprox > w.Hits+1e-9 {
-			return fmt.Errorf("part approximative superieure au compte pour l arme %d", w.WeaponID)
-		}
+	}
+	return nil
+}
+
+// finiteNonNegative : vrai pour un compte fini et positif ou nul (ni NaN, ni infini).
+func finiteNonNegative(x float64) bool {
+	return x >= 0 && !math.IsNaN(x) && !math.IsInf(x, 0)
+}
+
+// validateWeaponAccuracyCounts : la regle (4) de validateWeaponAccuracyBatch, pour une arme.
+func validateWeaponAccuracyCounts(w WeaponAccuracyWeapon) error {
+	if w.Shots < 0 || w.ShotsApprox < 0 || !finiteNonNegative(w.Hits) || !finiteNonNegative(w.HitsApprox) {
+		return fmt.Errorf("compte negatif ou non fini pour l arme %d", w.WeaponID)
+	}
+	if w.Shots == 0 && w.Hits == 0 {
+		return fmt.Errorf("arme %d sans tir ni touche : pas une mesure", w.WeaponID)
+	}
+	if w.ShotsApprox > w.Shots || w.HitsApprox > w.Hits+1e-9 {
+		return fmt.Errorf("part approximative superieure au compte pour l arme %d", w.WeaponID)
 	}
 	return nil
 }

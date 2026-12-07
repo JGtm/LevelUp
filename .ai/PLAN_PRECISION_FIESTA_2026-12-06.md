@@ -372,8 +372,11 @@ retrait de septembre (`registry.go`, capability `weapon_accuracy` remisée le 20
   `db-schema`).
 - [x] **7.2 (S)** Les lectures qui servent la précision par arme (Synthèse, détail de session, Escouade) lisent Infinite
   derrière un port, sans comparaison de slug ; Halo 5 inchangé (témoins avant/après sur ses réponses).
-- [ ] **7.3 (S)** Maquette de l'indicateur « approximatif » sur les trois vues (page HTML simple qui défile), soumise au
+- [x] **7.3 (S)** Maquette de l'indicateur « approximatif » sur les trois vues (page HTML simple qui défile), soumise au
   user avant le code ; puis le code web (textes fr et en, jetons de couleur).
+  Fait le 2026-12-07 : maquette soumise, variante A retenue (D-17) ; code web (« ≈ » devant la valeur, légende sous la
+  carte si une valeur marquée est visible, marque par rôle et par joueur dans l'Escouade). Écart à la maquette :
+  l'explication est portée par l'infobulle du graphe, pas par un survol de la valeur ; à vérifier à l'écran par le user.
 - [x] **7.4 (S)** Capabilities d'Infinite : `match.weapon.accuracy` et `weapon_accuracy` déclarées, commentaires de
   `capabilities.toml` et `registry.go` réécrits (motif du retrait remplacé par la mesure 6.3).
 - [x] **7.5 (S)** Matchs déjà synchronisés : touches par arme remplies depuis les rejeux régénérés en 6.2 (rattrapage
@@ -383,7 +386,16 @@ retrait de septembre (`registry.go`, capability `weapon_accuracy` remisée le 20
 
 ### Étape 8 — revue et clôture (F)
 
-- [ ] **8.1 (F)** Revue adversariale du diff cumulé (décodeur + LevelUp), une ronde, skill `adversarial-review` + `levelup-revue`.
+- [x] **8.1 (F)** Revue adversariale du diff cumulé (décodeur + LevelUp), une ronde, skill `adversarial-review` + `levelup-revue`.
+  Faite le 2026-12-07, trois relecteurs aveugles (serveur : Fable, lentilles écritures et justesse ; décodeur v1.8.0 à
+  v1.9.1 : Fable, formules et déterminisme ; web : Sonnet). Aucun P0 ni P1. Six constats recevables, tous P2 :
+  - serveur, corrigés dans LevelUp car visibles à l'écran (décision du pilote, sans nouvelle cuisson) : une arme du
+    registre à deux identifiants (Bandit) servie en double ; plafond des touches posé sur l'agrégat et 100 % plafonné
+    sans marque (désormais plafond par ligne, ligne plafonnée = approximative) ; date fausse d'une entrée de liste datée.
+    Un test par correctif, vu en échec puis vert ; témoins Halo 5 inchangés ;
+  - décodeur, au backlog (correctif = nouvelle version et seconde régénération, décision du user) : éclats de Marteau
+    d'un bot comptés à un joueur ; rapport des doublons sur deux populations ; plasma sans tir écrit non compté.
+  Écarté : ordre à égalité de temps par arme dans les compteurs à l'instant du rejeu (sans effet sur le total).
 - [ ] **8.2 (H)** Entrée `.ai/thought_log.md`, backlog (entrée « précision » mise à jour), `.ai/REGISTRE_REPORTS.md`
   pour tout `[!]`, plan déplacé sous `.ai/archive/` à la clôture.
 
