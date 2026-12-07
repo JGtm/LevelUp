@@ -26,6 +26,16 @@ export interface Scene3dText {
   preparing: string
   building: (percent: number) => string
   cancel: string
+  /** Range le bandeau de génération en pastille d’avancement. */
+  reduce: string
+  /** Texte court de la pastille pendant la préparation des données. */
+  preparingShort: string
+  /** Fin du texte long de la pastille : ce que fait un clic. */
+  showBandHint: string
+  /** Nom de la pastille : ce qu’elle rouvre, avec le titre du bandeau. */
+  showBandLabel: (title: string) => string
+  /** La pastille de fin de génération. */
+  readyShort: string
   retry: string
   failedFallback: string
   noSpaceFallback: string
@@ -76,6 +86,11 @@ export const FR_SCENE3D = {
   preparing: 'Préparation des données du match…',
   building: (percent) => `Génération du rejeu 3D : ${percent} %`,
   cancel: 'Annuler',
+  reduce: 'Réduire',
+  preparingShort: 'Préparation…',
+  showBandHint: 'afficher le bandeau',
+  showBandLabel: (title) => `Afficher le bandeau : ${title}`,
+  readyShort: 'Rejeu 3D prêt',
   retry: 'Réessayer',
   failedFallback: 'La génération du rejeu 3D a échoué.',
   noSpaceFallback: 'Place insuffisante pour générer ce rejeu 3D.',
@@ -121,6 +136,11 @@ export const EN_SCENE3D = {
   preparing: 'Preparing the match data…',
   building: (percent) => `Generating the 3D replay: ${percent}%`,
   cancel: 'Cancel',
+  reduce: 'Minimize',
+  preparingShort: 'Preparing…',
+  showBandHint: 'show the banner',
+  showBandLabel: (title) => `Show the banner: ${title}`,
+  readyShort: '3D replay ready',
   retry: 'Try again',
   failedFallback: 'Generating the 3D replay failed.',
   noSpaceFallback: 'Not enough space to generate this 3D replay.',
