@@ -28,8 +28,16 @@
  * écrits à l'instant au rapport `shots / shotEvents` du bilan, arrondis à l'entier ; la précision est les touches
  * sur ces tirs estimés, jamais sur les tirs écrits (ils sous-comptent : la précision serait trop haute et
  * contredirait celle de fin de match). Un bilan sans tirs ou sans tirs écrits ne donne pas de rapport : les tirs
- * estimés sont alors les tirs écrits. Les compteurs d'un joueur ne dépassent jamais les totaux de match de
- * `shotStats` (qui comptent aussi hors de l'axe).
+ * estimés sont alors les tirs écrits.
+ *
+ * BORNE PAR LES TOTAUX DU BILAN. Les compteurs d'un joueur ne dépassent jamais les totaux de match de `shotStats` :
+ * tirs écrits (`shotEvents`), touches (`hits`), dégâts infligés et subis (`damageDealt`, `damageTaken`). Le décodeur
+ * filtre ces totaux (fin de film, mêlée, grenades, dégâts sur soi, une touche par victime et par instant) alors que
+ * les événements datés du document (`shots`, `hits`, `damage`) restent bruts : le cumul brut peut donc les dépasser.
+ * La borne est posée UNE fois à la lecture, sur les événements, pas à l'image : on ne garde que les PREMIERS
+ * événements du film, au plus le total (le dégât qui franchit la borne est rogné au reste, les suivants valent 0).
+ * Un cumul borné reste donc croissant dans le temps, et la ventilation par arme somme exactement au total borné
+ * (les tirs gardés sont rendus à leur arme). Aucun événement n'est réattribué : seuls les derniers sont écartés.
  *
  * Les BOTS comptent comme tout joueur pour le score et le rang (clés d'identité : `identityKeys`). Le film ne
  * publie ni tir, ni touche, ni dégât pour un bot : ses tirs sont absents.
@@ -199,6 +207,27 @@ function cumulate(lines: readonly { t: number; d: number }[]): TenthsStep[] {
     })
 }
 
+/**
+ * Les `cap` premiers événements (dans l'ordre du temps ; à égalité, l'ordre d'arrivée), le reste est écarté.
+ * Un total de bilan non fini ou négatif ne borne rien.
+ */
+function firstEvents<T extends Dated>(events: readonly T[], cap: number): T[] {
+  const sorted = [...events].sort((a, b) => a.t - b.t)
+  return Number.isFinite(cap) && cap >= 0 ? sorted.slice(0, Math.floor(cap)) : sorted
+}
+
+/** Les lignes dans l'ordre du temps, rognées pour que leur somme ne dépasse pas `capTenths` (dixièmes de point). */
+function clipDamage<T extends { t: number; d: number }>(lines: readonly T[], capTenths: number): T[] {
+  const sorted = [...lines].sort((a, b) => a.t - b.t)
+  if (!Number.isFinite(capTenths)) return sorted
+  let left = Math.max(0, Math.round(capTenths))
+  return sorted.map((l) => {
+    const d = Math.min(l.d, left)
+    left -= d
+    return { ...l, d }
+  })
+}
+
 /** Les lignes brutes d'un joueur avant cumul : ses dégâts par arme et ses dégâts subis. */
 interface RawDamage {
   dealt: Map<string | null, { t: number; d: number }[]>
@@ -266,15 +295,37 @@ function readShotSeries(
     }
     raw.get(ownerOf(owner, g.victim) ?? '')?.taken.push(line)
   }
-  for (const [key, series] of acc) {
-    const r = raw.get(key)
-    if (!r) continue
-    series.hit.sort((a, b) => a.t - b.t)
-    series.taken = cumulate(r.taken)
-    for (const [weapon, lines] of r.dealt) weaponSeries(series, weapon).damage = cumulate(lines)
-    for (const w of series.weapons.values()) w.fired.sort((a, b) => a.t - b.t)
+  for (const p of players) {
+    const series = acc.get(p.xuid)
+    const r = raw.get(p.xuid)
+    const stat = shotStatOf(doc, p)
+    if (series && r && stat) boundSeries(series, r, stat)
   }
   return acc
+}
+
+/** Les totaux du bilan qui bornent les cumuls d'un joueur. */
+type ShotTotals = { shotEvents: number; hits: number; damageDealt: number; damageTaken: number }
+
+/**
+ * boundSeries pose la borne par les totaux du bilan (cf. l'en-tête) : ne gardent que les premiers événements, au
+ * plus le total du bilan. Les tirs gardés, toutes armes confondues, sont rendus à leur arme ; les dégâts infligés
+ * sont rognés toutes armes confondues puis regroupés par arme.
+ */
+function boundSeries(series: ShotSeries, r: RawDamage, stat: ShotTotals): void {
+  series.hit = firstEvents(series.hit, stat.hits)
+  series.taken = cumulate(clipDamage(r.taken, stat.damageTaken * 10))
+  const dealt = [...r.dealt].flatMap(([w, lines]) => lines.map((l) => ({ ...l, w })))
+  const keptDamage = new Map<string | null, { t: number; d: number }[]>()
+  for (const l of clipDamage(dealt, stat.damageDealt * 10)) {
+    const list = keptDamage.get(l.w)
+    if (list) list.push(l)
+    else keptDamage.set(l.w, [l])
+  }
+  for (const [weapon, lines] of keptDamage) weaponSeries(series, weapon).damage = cumulate(lines)
+  const fired = [...series.weapons].flatMap(([w, ws]) => ws.fired.map((e) => ({ ...e, w })))
+  for (const ws of series.weapons.values()) ws.fired = []
+  for (const e of firstEvents(fired, stat.shotEvents)) series.weapons.get(e.w)?.fired.push({ t: e.t })
 }
 
 function readShots(

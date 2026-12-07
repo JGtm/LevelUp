@@ -17,7 +17,7 @@ import { playerInstantEstimatesAt, readInstantEstimatesSeries } from './playerIn
 const shot = (t: number, w?: string) => ({ t, slot: 512, x: 0, y: 0, ...(w ? { w } : {}) })
 const hit = (t: number) => ({ t, shooter: 'A', victim: 'B', effect: 'e', w: 'W1' })
 const bilan = (shots: number, shotEvents: number) => ({
-  xuid: 'A', sufficient: true, coverage: 0.9, damageDealt: 0, damageTaken: 0, duplicates: 1, hits: 0, messages: 0, shots, shotEvents,
+  xuid: 'A', sufficient: true, coverage: 0.9, damageDealt: 1000, damageTaken: 1000, duplicates: 1, hits: 100, messages: 0, shots, shotEvents,
 })
 
 /** Les tirs estimés de A à l'image `frame`, sur un document à un joueur surchargé par `over`. */
@@ -74,7 +74,7 @@ describe('tirs estimés — les lignes par arme somment au total', () => {
 })
 
 describe('tirs estimés — la précision n’est jamais au-dessus de 100 %', () => {
-  const doc = { shots: [shot(5, 'W1')], hits: [hit(6), hit(16)], shotStats: [bilan(0, 0)] }
+  const doc = { shots: [shot(5, 'W1')], hits: [hit(6), hit(16)], shotStats: [bilan(0, 1)] }
 
   it('autant de touches que de tirs : précision de 100 %, établie', () => {
     const s = shotsOf(doc, 10)

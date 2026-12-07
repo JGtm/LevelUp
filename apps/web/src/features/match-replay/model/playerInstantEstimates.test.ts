@@ -36,7 +36,7 @@ const ACTIONS = [
 ]
 
 const SHOT_STAT = {
-  coverage: 0.9, damageDealt: 0, damageTaken: 0, duplicates: 1, hits: 0, messages: 0, shotEvents: 0, shots: 0,
+  coverage: 0.9, damageDealt: 1000, damageTaken: 1000, duplicates: 1, hits: 100, messages: 0, shotEvents: 100, shots: 0,
 }
 const stat = (xuid: string, sufficient: boolean) => ({ ...SHOT_STAT, xuid, sufficient })
 
@@ -433,8 +433,49 @@ describe('playerInstantEstimates — tirs estimés (rapport du bilan)', () => {
   })
 
   it('un bilan sans tirs écrits ne donne pas de rapport : les tirs estimés sont les tirs écrits', () => {
-    const sans = lobby(docWith({ shotStats: [{ ...stat('A', true), shots: 20, shotEvents: 0 }, stat('B', true)] })).at
+    const sans = lobby(docWith({ shotStats: [{ ...stat('A', true), shots: 0, shotEvents: 4 }, stat('B', true)] })).at
     expect(sans(A, 199).shots).toMatchObject({ fired: 4, firedEstimated: 4 })
+  })
+})
+
+describe('playerInstantEstimates : bornes par les totaux du bilan', () => {
+  // A cumule 4 tirs écrits (W1, W1, W2, sans arme), 2 touches, 75,3 points infligés et 55 subis.
+  const CAPPED = { shotEvents: 3, hits: 1, damageDealt: 50, damageTaken: 40 }
+  const capped = () => lobby(docWith({ shotStats: [{ ...stat('A', true), ...CAPPED }, stat('B', true), stat('C', false)] }))
+
+  it('les événements datés au-delà des totaux du bilan : chaque compteur est borné par son total', () => {
+    const { at } = capped()
+    const end = at(A, 199).shots!
+    expect(end.fired).toBe(3)
+    expect(end.hit).toBe(1)
+    expect(end.damageDealt).toBe(50)
+    expect(end.damageTaken).toBe(40)
+    // Sans bilan plus petit, rien n'est rogné : B garde tous ses événements.
+    expect(at(B, 199).shots!.fired).toBe(1)
+  })
+
+  it('les tirs bornés sont les premiers du film : la ventilation par arme somme au total borné', () => {
+    const { at } = capped()
+    const weapons = (f: number) => Object.fromEntries(at(A, f).shots!.byWeapon.map((w) => [String(w.weapon), w.fired]))
+    expect(weapons(20)).toEqual({ W1: 2 })
+    expect(weapons(199)).toEqual({ W1: 2, W2: 1 })
+    expect(at(A, 199).shots!.byWeapon.reduce((n, w) => n + w.fired, 0)).toBe(at(A, 199).shots!.fired)
+  })
+
+  it('la borne garde la monotonie : un compteur borné ne recule jamais', () => {
+    const { at } = capped()
+    let prev = { fired: 0, hit: 0, dealt: 0, taken: 0, W1: 0, W2: 0 }
+    for (let f = 0; f < 200; f++) {
+      const s = at(A, f).shots!
+      const w = (k: string) => s.byWeapon.find((x) => x.weapon === k)?.fired ?? 0
+      const cur = { fired: s.fired, hit: s.hit, dealt: s.damageDealt, taken: s.damageTaken, W1: w('W1'), W2: w('W2') }
+      for (const k of Object.keys(cur) as (keyof typeof cur)[]) expect(cur[k]).toBeGreaterThanOrEqual(prev[k])
+      prev = cur
+    }
+    // Le dégât qui franchit la borne est rogné, les suivants ne comptent plus.
+    expect(at(A, 25).shots!.damageDealt).toBe(35.3)
+    expect(at(A, 26).shots!.damageDealt).toBe(50)
+    expect(at(A, 12).shots!.damageTaken).toBe(40)
   })
 })
 
