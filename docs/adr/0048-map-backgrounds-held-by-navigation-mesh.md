@@ -153,3 +153,63 @@ background, in the replay, in the Tactical tab or in "Terrain occupation". The t
 state the drawing of the vector over the "Rendu" background as it was; the amendment of ADR 0049 to D-3 (the vector
 also drawn over the "Relief") is superseded in the same way. The cooking tool still publishes `MapBackground.plan` and
 the API still serves it; the field has no reader on the web side.
+
+## Amendment of 2026-12-06 — the wall plan vector is no longer served
+
+The vector `plan` had no reader left after the amendment of 2026-11-29. The API no longer serves it:
+`replaydoc.MapBackground` has no `plan` field, the OpenAPI contract and the generated web types lose `MapBackgroundPlan`,
+and `replayview` stops projecting it. The sidecar file keeps `plan` (the cooking tool still writes it, `--plan-seul`
+still redoes it, D-7); its type, `MapBackgroundPlan`, now lives in `internal/mapfondsidecar` with the sidecar that
+stores it. D-3 reads accordingly: the vector exists in the sidecar, not in the served document; `planImage` stays served.
+
+## Amendment of 2026-12-06 — the sidecar carries the player spawn points
+
+The sidecar gains one field, `spawns`: the player spawn points of the map's variant, `{x, y, z, h}` in world metres
+(the frame of `calibration`) with `h` the heading of the point's forward axis in degrees in [0, 360[ (same origin and
+direction as `Point.H` of the replay document). It is written by `mapfond-build`, in a complete cooking and by a fifth
+gesture, `--apparitions-seul`, which adds the field to a published sidecar without recooking and without touching the
+image, the calibration, the plan or the relief (the pattern of `--plan-seul` and `--relief-seul`; the three exclude each
+other). `internal/mapfondsidecar` stays the only reader and writer of the sidecar; `replaydoc.MapBackground.spawns`
+serves the field and `replayview` projects it. A sidecar without the field reads as before.
+
+- Source: the objects of the variant whose type (`Object.Flags`, the `m_type` of libfilmshell) is 7, with their
+  `Object.Forward`; both are already read by the files-reader brick, so no brick changes. Credit: Den Delimarsky,
+  libfilmshell (OpenSpartan, MIT), for the type and the axis.
+- Measure: 7 208 such objects in the 94 readable variants of the variants depot; the axis of the nearest point agrees
+  with the first aim heading read within 2 s of an appearance to 0.1 degrees (median over 681 lives).
+- Scope: Forge maps only. The variants of the native maps (20 of the 114 files of the depot, named
+  `<map>_<module folder>.mvar`) are empty files of 0 bytes, so `mapvar.Parse` fails on them ("end of buffer"); the real files are still to be downloaded; a native map is left without points, and the web
+  client falls back to the aim heading, then to the plain ring.
+- Reader (rule 18): the spawn-drop of the replay (`livesMarks`) attaches a life to the point within 2 m of its start and
+  takes its axis (decision D-4 of the backlog plan of 2026-12-06).
+
+## Amendment of 2026-12-06 — the wall plan depends on the mode played
+
+Doors, gates and player blockers are not all active in every mode: a closed zone is part of the wall plan in one mode
+and not in another. The sidecar gains one field, `planModes`: per family of modes, what the closers of the map's
+variant remove from the common plan, with the reasons (object, name, kind, tags, position of each removing closer).
+It is computed by `himap.CalculePlanParMode` (principle of OpenSpartan Cartographer, Den Delimarsky, MIT) and written
+by `mapfond-build`, in a complete cooking and by `--plan-seul` (no new gesture, no recooking, the Forge Rendu
+backgrounds are untouched). `internal/mapfondsidecar` stays the only reader and writer of the sidecar.
+
+- Families: a family named by a tag of a closer (`infection`...) or `other_modes` (every mode no tag names). Status:
+  `differente`, `identique`, `refusee` (guard-rail: a family removing more than 25 % of the common plan, adjustable per
+  map by the lever `partRetraitMax` of the settings file) or `sans_apparition`; a map without a tagged closer carries the
+  named degradation of the brick. The image of each family that differs is `<key>.plan.<family>.webp` next to
+  `<key>.plan.webp`: no `.json` suffix (the decoder's background index would take it for a sidecar), converted like the
+  other images by `mapfond-webp`.
+- Variants of the native maps: the file `<map_id>.mvar` of each asset (`mapnav-fetch -fichier map.mvar`), read from the
+  variants depot or from `-variantes-natives`. A map groups a ranked and an unranked asset sharing one background; the
+  variant kept is the one with the most tagged closers (ties: the smallest asset id). A map without a readable variant
+  keeps its published plan by mode as it is.
+- Mode to family: the table `mappings/plan_families.toml` of the title (same format and reader as
+  `spawn_families.toml`) turns the variant played into a tag. The service reads it at the match route only
+  (`replay_map_background_plan_mode.go`): the image served for a match is that of its family when it differs, the common
+  plan otherwise. A mode absent from the table gets the common plan and is counted (`replay_plan_mode_non_mappe`). The
+  route by map (Tactique, several modes on one map) always serves the common plan. This is the single decision point;
+  clients choose nothing.
+- Measure: Live Fire, `other_modes` removes 38.7 m2 (4.2 %) in 2 regions, `infection` is identical to the common plan;
+  Streets, 55.0 m2 (6.0 %) in 2 regions.
+- Not done: the guard by played positions (a position seen inside a removed region would refuse the family). The file
+  `map_positions_jouees.json` aggregates positions per map, with neither the mode nor the match of a position; the guard
+  needs a new aggregation.

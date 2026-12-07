@@ -12,8 +12,10 @@
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '@/components/ui/button'
+import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
+import { ProgressBar } from '@/components/ui/progress-bar'
 
-import { queueLine, type QueueLine } from './clipStateLogic'
+import { diskWarning, queueLine, type QueueLine } from './clipStateLogic'
 import { useClipPicking, useClipStates, useClipsAvailability, useClipsText } from './useClips'
 
 const BAR_CLASS =
@@ -32,17 +34,22 @@ function QueueStatusLine({ line }: { line: QueueLine }) {
     <span className="flex items-center gap-2" data-testid="clip-queue-line">
       <span className="text-xs text-muted-foreground">{parts.join(' · ')}</span>
       {line.runningPercent !== null && (
-        <span
-          role="progressbar"
-          aria-label={t.bar.running(line.runningPercent)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={line.runningPercent}
-          className="h-1 w-24 flex-none overflow-hidden rounded-sm bg-muted"
-        >
-          <span className="block h-full bg-primary transition-[width]" style={{ width: `${line.runningPercent}%` }} />
-        </span>
+        <ProgressBar
+          as="span"
+          label={t.bar.running(line.runningPercent)}
+          value={line.runningPercent}
+          className="h-1 w-24 flex-none rounded-sm"
+        />
       )}
+    </span>
+  )
+}
+
+/** L'avertissement de place, en couleur d'alerte : le disque des clips dépasse le seuil réglé. */
+function DiskWarning({ message }: { message: string }) {
+  return (
+    <span className="text-xs" style={{ color: tokenCssVar('warning') }} data-testid="clip-disk-warning">
+      {message}
     </span>
   )
 }
@@ -63,7 +70,13 @@ export function ClipActionBar({ playerSlug, scopeMatchId, sticky }: ClipActionBa
   if (!available) return null
 
   const line = queueLine(queue)
-  const status = line ? <QueueStatusLine line={line} /> : null
+  const warning = diskWarning(queue)
+  const status = line || warning ? (
+    <>
+      {line && <QueueStatusLine line={line} />}
+      {warning && <DiskWarning message={warning} />}
+    </>
+  ) : null
   const style = sticky ? { position: 'sticky' as const, bottom: 0, zIndex: 5, boxShadow: STICKY_SHADOW } : undefined
 
   if (!canGenerate) {

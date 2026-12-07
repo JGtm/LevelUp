@@ -385,3 +385,71 @@ func TestDeplacer_ContexteAnnuleArreteLaCopie(t *testing.T) {
 	}
 	verifierOrigineIntacte(t, origine)
 }
+
+// Une origine qui contient autre chose que des fichiers 3D (ici les données du serveur et son dossier d'état) ne se
+// déplace jamais : aucune écriture, aucun réglage, les données restent où elles sont.
+func TestDeplacer_RefuseUneOrigineQuiContientLesDonnees(t *testing.T) {
+	for _, tc := range []struct {
+		nom             string
+		etatDansDonnees bool
+		donneesConnues  bool
+		etatConnu       bool
+	}{
+		{"racine de données", true, true, false},
+		{"dossier d'état seul", true, false, true},
+	} {
+		t.Run(tc.nom, func(t *testing.T) {
+			origine := dossier3D(t)
+			donnees := filepath.Join(origine, "donnees")
+			etat := filepath.Join(donnees, "replay3d-state")
+			base := poser(t, donnees, "titles/halo_infinite/warehouse/shared_matches_v2.duckdb", "base")
+			poser(t, etat, "levelup-queue.json", "{}")
+			cible := filepath.Join(t.TempDir(), "commun")
+			e := nouvelEssai(t)
+			if tc.donneesConnues {
+				e.dep.RacineDonnees = donnees
+			}
+			if tc.etatConnu {
+				e.dep.DossierEtat = etat
+			}
+			_, err := Deplacer(t.Context(), origine, cible, e.dep, false)
+			if !errors.Is(err, ErrDossierProtege) {
+				t.Fatalf("erreur = %v, attendu ErrDossierProtege", err)
+			}
+			if len(e.reglage) != 0 {
+				t.Error("réglage posé")
+			}
+			if existe(cible) {
+				t.Error("la cible ne doit pas être créée")
+			}
+			if !existe(base) {
+				t.Error("la base des données a bougé")
+			}
+			verifierOrigineIntacte(t, origine)
+		})
+	}
+}
+
+func TestControlerDossier_RefuseCeQuiEnglobeLesDonnees(t *testing.T) {
+	racine := t.TempDir()
+	donnees := filepath.Join(racine, "data")
+	etat := filepath.Join(donnees, "replay3d-state")
+	for _, tc := range []struct {
+		nom, dossier string
+		refus        bool
+	}{
+		{"le parent des données", racine, true},
+		{"la racine de données", donnees, true},
+		{"le dossier d'état", etat, true},
+		{"dans le dossier d'état", filepath.Join(etat, "3d"), true},
+		{"le dossier par défaut, sous les données", filepath.Join(donnees, "cache", "replay3d"), false},
+		{"un dossier à côté", filepath.Join(racine, "fichiers3d"), false},
+	} {
+		t.Run(tc.nom, func(t *testing.T) {
+			err := ControlerDossier(tc.dossier, etat, donnees)
+			if tc.refus != errors.Is(err, ErrDossierProtege) {
+				t.Fatalf("ControlerDossier(%q) = %v, refus attendu : %v", tc.dossier, err, tc.refus)
+			}
+		})
+	}
+}

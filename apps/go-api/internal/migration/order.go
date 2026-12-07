@@ -263,6 +263,8 @@ var canonicalOrder = []string{
 	// Retire t0_quality, film_match_start_ms et playable_duration_seconds, sans lecteur ni écrivain (ADR 0050) : APRÈS
 	// real_start_source, qui lit t0_quality pour amorcer la source. Cf. steps_shared_registry_retrait_coup_d_envoi.go.
 	"shared_registry_drop_kickoff_dead_columns_v1", // shared
+	// steps_shared_role_timeline.go trie entre steps_shared_registry_retrait_coup_d_envoi.go et steps_shared_skill_v2.go.
+	"shared_match_role_timeline_v1", // shared (rôles MVP et LVP par tranche de 30 s, append-only + vue _latest par passe)
 	// Après add_highlight_events_autoincrement et drop_highlight_events_gamertag (la table a sa forme finale). Title-owned Halo Infinite.
 	"shared_highlight_events_dedupe_v1", // shared (2026-11-24 : lignes de highlight_events écrites deux fois, swap sans DELETE)
 	// Phase 1.5 b27 (reorder escaladé) : skill_v2 (créateur de lusr_hyperparams_v2)
@@ -291,6 +293,7 @@ var canonicalOrder = []string{
 	// (rebuild du schéma legacy, PUIS retrait de colonne) est le plus lisible.
 	"drop_media_files_liked_columns_v1",                        // shared_social
 	"add_origin_to_media_files_v1",                             // shared_social (clip généré depuis le rejeu 3D, après tout rebuild de media_files)
+	"shared_social_highlight_moment_votes_v1",                  // shared_social (table neuve, indépendante des autres)
 	"shared_social_notif_prefs_append_only_v1",                 // shared_social
 	"shared_social_notifications_append_only_v1",               // shared_social
 	"create_prestige_shared_social_schema",                     // shared_social

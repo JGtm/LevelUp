@@ -18,12 +18,16 @@ type FilmArchiveSettings struct {
 	// FilmArchiveDir : dossier de l'archive, chemin absolu. Vide = <données>/cache. Changé à chaud
 	// tant que l'archive est vide ; sinon le changement est refusé (commande de déplacement).
 	FilmArchiveDir string `json:"film_archive_dir" doc:"Dossier de l'archive des films (chemin absolu). Vide = emplacement par défaut. Appliqué tout de suite tant que l'archive est vide."`
+	// ReplayArtifactsDir : dossier partagé des rejeux 2D, chemin absolu. Vide = <données>/cache/replays. Les rejeux s'y rangent
+	// par titre puis par empreinte des couches du décodeur (deux versions cohabitent) ; pris au redémarrage, rien n'est déplacé.
+	ReplayArtifactsDir string `json:"replay_artifacts_dir" doc:"Dossier partagé des rejeux 2D (chemin absolu). Vide = emplacement par défaut. Rangé par titre puis par empreinte des couches ; pris au redémarrage."`
 }
 
 // FilmArchiveUpdate : les deux clés, en écriture partielle (PATCH /settings).
 type FilmArchiveUpdate struct {
-	ArchiveFilms   *bool   `json:"archive_films,omitempty"`
-	FilmArchiveDir *string `json:"film_archive_dir,omitempty"`
+	ArchiveFilms       *bool   `json:"archive_films,omitempty"`
+	FilmArchiveDir     *string `json:"film_archive_dir,omitempty"`
+	ReplayArtifactsDir *string `json:"replay_artifacts_dir,omitempty"`
 }
 
 // FilmArchiveStatus est la réponse de GET /settings/film-archive : où est l'archive, ce qu'elle

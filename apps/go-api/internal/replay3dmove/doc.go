@@ -15,6 +15,11 @@
 // temporaire puis renommé ; un nombre de fichiers et des tailles vérifiés avant le réglage ; le réglage posé à la
 // fin seulement, l'origine retirée après lui, et le marqueur en dernier.
 //
+// REPRISE DU RETRAIT. Une fois le réglage posé, le marqueur le dit (seconde ligne) : la cible est alors le dossier en
+// service, et une reprise du seul retrait de l'origine ne rejoue pas l'inclusion de l'origine dans la cible, que
+// l'application a pu modifier entre-temps (carte retirée, carte reconstruite). Un marqueur sans cette ligne, laissé
+// par un arrêt avant le réglage, garde le contrôle strict.
+//
 // CE QUI NE VOYAGE PAS. Le sous-dossier des verrous (il se recrée à l'ouverture) et les anciens fichiers de file et
 // d'index que d'anciennes versions rangeaient à la racine : la file et l'index sont ceux d'un serveur, ils vivent
 // dans son dossier d'état et jamais dans le dossier des fichiers 3D. Ces anciens fichiers restent à l'origine et le

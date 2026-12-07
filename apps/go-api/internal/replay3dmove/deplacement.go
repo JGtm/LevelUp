@@ -10,15 +10,22 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 
 	titlePkg "levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/port"
 )
 
-// marqueurDeplacement est le fichier, à la racine de la cible, qui porte l'origine d'un déplacement en cours.
+// marqueurDeplacement est le fichier, à la racine de la cible, qui porte l'origine d'un déplacement en cours. Sa
+// première ligne est l'origine ; une seconde ligne [marqueReglagePose] dit que la copie a été vérifiée et le réglage
+// posé : à partir de là, la cible est le dossier en service, que l'application a pu modifier avant une reprise.
 const marqueurDeplacement = ".deplacement-3d-en-cours"
+
+// marqueReglagePose est la seconde ligne du marqueur, écrite quand le réglage est posé sur une copie vérifiée.
+const marqueReglagePose = "reglage-pose"
 
 // Erreurs d'un déplacement ou d'une adoption que la commande dit à l'utilisateur.
 var (
@@ -28,6 +35,9 @@ var (
 	ErrCibleNonVide = errors.New("replay3dmove: le dossier cible n'est pas vide")
 	// ErrDejaIci : le dossier des fichiers 3D est déjà à l'emplacement demandé.
 	ErrDejaIci = errors.New("replay3dmove: le dossier des fichiers 3D est déjà à cet emplacement")
+	// ErrDossierProtege : le dossier englobe, est, ou est dans une donnée que le serveur ne partage pas avec les
+	// fichiers 3D (racine de données, dossier d'état).
+	ErrDossierProtege = errors.New("replay3dmove: le dossier touche aux données du serveur")
 	// ErrReglage : la copie est faite et vérifiée mais le réglage n'a pas pu être posé ; l'origine est intacte.
 	ErrReglage = errors.New("replay3dmove: réglage non enregistré")
 )
@@ -41,6 +51,9 @@ type Dependances struct {
 	// DossierEtat est le dossier d'état du serveur (file et index) : ni l'origine ni la cible ne le contiennent ni ne
 	// sont dedans. Vide : pas de contrôle.
 	DossierEtat string
+	// RacineDonnees est la racine de données du serveur : aucun dossier 3D, origine ou cible, ne la contient ni ne
+	// la désigne. Vide : pas de contrôle.
+	RacineDonnees string
 	// Anciens nomme les fichiers de file et d'index qu'une ancienne version rangeait à la racine du dossier 3D : ils
 	// ne voyagent pas.
 	Anciens []string
@@ -64,12 +77,24 @@ type Rapport struct {
 	Reprise, RetraitSeul bool
 }
 
+// controlerDossiers applique [ControlerDossier] à l'origine ET à la cible : le contrat de DossierEtat et de
+// RacineDonnees couvre les deux.
+func (d Dependances) controlerDossiers(origine, cible string) error {
+	if err := ControlerDossier(cible, d.DossierEtat, d.RacineDonnees); err != nil {
+		return err
+	}
+	if err := ControlerDossier(origine, d.DossierEtat, d.RacineDonnees); err != nil {
+		return fmt.Errorf("origine : %w", err)
+	}
+	return nil
+}
+
 // Deplacer range le dossier des fichiers 3D origine dans cible (cf. l'en-tête du paquet). reprise poursuit un
 // déplacement interrompu ; elle n'a d'effet que si la cible porte le marqueur d'un déplacement depuis cette origine,
 // sinon la cible est contrôlée comme pour un premier déplacement.
 func Deplacer(ctx context.Context, origine, cible string, dep Dependances, reprise bool) (Rapport, error) {
 	origine, cible = filepath.Clean(origine), filepath.Clean(cible)
-	if err := controlerCible(cible, dep.DossierEtat); err != nil {
+	if err := dep.controlerDossiers(origine, cible); err != nil {
 		return Rapport{}, err
 	}
 	if titlePkg.SameRoot(origine, cible) {
@@ -126,6 +151,10 @@ func executer(ctx context.Context, origine, cible string, dep Dependances, inv i
 	if err := dep.Enregistrer(cible); err != nil {
 		return rap, fmt.Errorf("%w : %w", ErrReglage, err)
 	}
+	if err := ecrireMarqueur(cible, origine, true); err != nil {
+		// Sans cette ligne, une reprise contrôle la cible comme avant le réglage (plus stricte) : elle ne perd rien.
+		slog.WarnContext(ctx, "replay3dmove: réglage posé, marqueur non mis à jour", "cible", cible, "err", err)
+	}
 	return rap, finirRetrait(ctx, origine, cible, inv)
 }
 
@@ -133,15 +162,18 @@ func executer(ctx context.Context, origine, cible string, dep Dependances, inv i
 // n'a pas été retirée. Sans reprise demandée ou sans marqueur, le dossier est simplement déjà là.
 func reprendreRetrait(ctx context.Context, cible string, dep Dependances, reprise bool) (Rapport, error) {
 	rap := Rapport{Reprise: true, RetraitSeul: true}
-	brut, err := os.ReadFile(filepath.Join(cible, marqueurDeplacement)) //nolint:gosec // chemin composé ici
+	marque, reglagePose, err := lireMarqueur(cible)
 	if err != nil || !reprise {
 		if err == nil {
 			return rap, fmt.Errorf("%w : %s attend la fin d'un déplacement (retrait de l'origine %s) : relancer avec --resume",
-				ErrDejaIci, cible, string(brut))
+				ErrDejaIci, cible, marque)
 		}
 		return rap, fmt.Errorf("%w : %s", ErrDejaIci, cible)
 	}
-	origine := filepath.Clean(string(brut))
+	origine := filepath.Clean(marque)
+	if err := dep.controlerDossiers(origine, cible); err != nil {
+		return rap, err
+	}
 	if err := controlerParente(origine, cible); err != nil {
 		return rap, err
 	}
@@ -153,8 +185,13 @@ func reprendreRetrait(ctx context.Context, cible string, dep Dependances, repris
 		return rap, err
 	}
 	rap.Fichiers, rap.Octets, rap.Anciens = len(inv.fichiers), inv.octets, inv.anciens
-	if err := verifier(cible, inv, false); err != nil {
-		return rap, err
+	// Réglage posé : la copie a été vérifiée avant, et la cible est en service depuis (l'application a pu retirer ou
+	// reconstruire des fichiers) ; l'inclusion de l'origine ne se rejoue pas. Sans cette marque (arrêt avant le
+	// réglage, marqueur d'une ancienne version), la cible doit encore contenir tout ce que l'origine va perdre.
+	if !reglagePose {
+		if err := verifier(cible, inv, false); err != nil {
+			return rap, err
+		}
 	}
 	return rap, finirRetrait(ctx, origine, cible, inv)
 }
@@ -176,16 +213,36 @@ func poserMarqueur(cible, origine string) error {
 	if err := os.MkdirAll(cible, 0o755); err != nil { //nolint:gosec // dossier de données, lisible par l'utilisateur
 		return fmt.Errorf("replay3dmove: dossier cible %s: %w", cible, err)
 	}
-	if err := os.WriteFile(filepath.Join(cible, marqueurDeplacement), []byte(filepath.Clean(origine)), 0o644); err != nil { //nolint:gosec // lisible par l'utilisateur
+	return ecrireMarqueur(cible, origine, false)
+}
+
+// ecrireMarqueur écrit le marqueur : l'origine, et [marqueReglagePose] une fois le réglage posé.
+func ecrireMarqueur(cible, origine string, reglagePose bool) error {
+	contenu := filepath.Clean(origine)
+	if reglagePose {
+		contenu += "\n" + marqueReglagePose
+	}
+	if err := os.WriteFile(filepath.Join(cible, marqueurDeplacement), []byte(contenu), 0o644); err != nil { //nolint:gosec // lisible par l'utilisateur
 		return fmt.Errorf("replay3dmove: marqueur de déplacement: %w", err)
 	}
 	return nil
 }
 
+// lireMarqueur rend l'origine inscrite au marqueur de cible et si le réglage était posé ; une erreur quand il n'y a
+// pas de marqueur.
+func lireMarqueur(cible string) (origine string, reglagePose bool, err error) {
+	brut, err := os.ReadFile(filepath.Join(cible, marqueurDeplacement)) //nolint:gosec // chemin composé ici
+	if err != nil {
+		return "", false, err
+	}
+	premiere, reste, _ := strings.Cut(string(brut), "\n")
+	return strings.TrimSpace(premiere), strings.TrimSpace(reste) == marqueReglagePose, nil
+}
+
 // deplacementEnCours dit si cible porte le marqueur d'un déplacement depuis origine.
 func deplacementEnCours(cible, origine string) bool {
-	brut, err := os.ReadFile(filepath.Join(cible, marqueurDeplacement)) //nolint:gosec // chemin composé ici
-	return err == nil && titlePkg.SameRoot(string(brut), origine)
+	marque, _, err := lireMarqueur(cible)
+	return err == nil && titlePkg.SameRoot(marque, origine)
 }
 
 // refuserSiSceneOuverte rend [ErrSceneOuverte] si une scène tient l'origine ou la cible, dans ce serveur ou dans un

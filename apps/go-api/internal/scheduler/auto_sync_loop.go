@@ -78,6 +78,10 @@ type cycleState struct {
 	manualCtx context.Context
 	manualWG  *gosync.WaitGroup
 	replanCh  chan cycleDebt
+	// relaunchPending : une relance attend la fin du cycle en cours (RelaunchCycle). relaunchPoll : intervalle
+	// de son guet ; zéro vaut relaunchPollInterval.
+	relaunchPending atomic.Bool
+	relaunchPoll    time.Duration
 
 	// lastPasses : dernière passe connue par (titre, joueur), relue du disque au démarrage (persistence.go). Protégé par snapshotMu.
 	lastPasses map[string]port.SyncPass

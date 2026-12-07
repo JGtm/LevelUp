@@ -20,6 +20,8 @@
  *
  * Aucun réseau ici : le chargeur est injecté (`ReplayAudioPlayer.fetchDecoded`), ce qui le rend testable.
  */
+import { upperBound } from '@/lib/indexSearch'
+
 import type { ReplaySoundEvent } from './replaySoundVariants'
 
 /** Combien de voix décodées au plus restent en mémoire (cf. l'en-tête pour la mesure). */
@@ -99,13 +101,7 @@ export class ChatterVoiceCache {
  * l'ordre du temps. `events` est la piste TRIÉE par instant : la recherche de départ est dichotomique.
  */
 export function voicesInWindow(events: readonly ReplaySoundEvent[], from: number, ahead: number): string[] {
-  let lo = 0
-  let hi = events.length
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1
-    if (events[mid].ms <= from) lo = mid + 1
-    else hi = mid
-  }
+  const lo = upperBound(events, (e) => e.ms, from)
   const out: string[] = []
   for (let i = lo; i < events.length && events[i].ms <= from + ahead; i++) {
     const e = events[i]

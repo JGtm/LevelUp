@@ -35,6 +35,7 @@ import (
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service"
 	syncpkg "levelup/go-api/internal/sync"
+	"levelup/go-api/internal/sync/playerhold"
 	"levelup/go-api/internal/sync/replayartifacts"
 	"levelup/go-api/internal/sync/snapshot"
 	syncv2 "levelup/go-api/internal/sync/v2"
@@ -111,7 +112,11 @@ func buildSyncV2Orchestrator(deps SyncV2WiringDeps) syncv2.CycleOrchestrator {
 	// playerDBOpenerRO ici causait des ERROR "Cannot execute UPDATE on
 	// database attached in read-only mode" qui silencieusement perdaient
 	// toutes les écritures post-sync.
-	playerDBOpenerRW := postSyncPlayerOpener(deps.PathResolver, deps.TitleSlug)
+	// Deux ouvreurs RW : celui du post-sync prend la tenue du joueur (tour de travail long + verrou
+	// que le pipeline rend pendant ses étapes film) ; celui de l'historique tient le verrou jusqu'à la
+	// fermeture (écriture courte).
+	postSyncOpener := postSyncPlayerOpener(deps.PathResolver, deps.TitleSlug)
+	playerDBOpenerRW := historyPlayerOpener(deps.PathResolver, deps.TitleSlug)
 
 	// HaloClient factory : pinned client par joueur via pool.
 	clientFactory := func(gamertag, xuid string) syncv2.HaloClient {
@@ -148,10 +153,10 @@ func buildSyncV2Orchestrator(deps SyncV2WiringDeps) syncv2.CycleOrchestrator {
 		return syncpkg.AcquireSharedWriterStandalone(ctx, deps.Cfg.SharedProvider, sharedPath)
 	}
 
-	// PostSyncRunner. CRITIQUE : playerDBOpenerRW (pas RO) + acquireSharedRW (pas
+	// PostSyncRunner. CRITIQUE : postSyncOpener (RW, pas RO) + acquireSharedRW (pas
 	// getSharedDB RO).
 	engineFactory := buildSyncEngineFactoryParityComplete(deps)
-	postSyncRunner := syncv2.NewPostSyncRunner(engineFactory, playerDBOpenerRW, acquireSharedRW, clientFactory)
+	postSyncRunner := syncv2.NewPostSyncRunner(engineFactory, postSyncOpener, acquireSharedRW, clientFactory)
 	// Lecteur RO du shared (provider.Get, avec release) pour les segments Read du
 	// pipeline en mode bursts. Sans provider, les lectures retombent sur des bursts
 	// Write.
@@ -316,27 +321,53 @@ func buildCyclePersister(deps SyncV2WiringDeps, getSharedDB func() *sql.DB) sync
 	return persister
 }
 
-// postSyncPlayerOpener ouvre la base joueur du post-sync V2 en READ-WRITE SOUS LE LEASE WRITER
-// JOUEUR (dblease.KindPlayer), tenu jusqu'à la fermeture — le même que le post-sync V1 tient
-// pendant tout son pipeline (ADR 0013 : un seul écrivain par base). Sans lui, un post-sync V2 et
-// un autre écrivain de la même base joueur (sync du watcher, relance des citations du film)
-// écrivaient en même temps. L'attente n'est bornée que par le contexte du cycle : céder la base
-// tant qu'un autre la tient est le but.
-func postSyncPlayerOpener(pr *titlePkg.PathResolver, titleSlug string) func(context.Context, string) (*sql.DB, func(), error) {
+// postSyncPlayerOpener ouvre la base joueur du post-sync V2 en READ-WRITE et prend sa TENUE
+// (playerhold.Acquire) : tour de travail long tenu jusqu'à la fermeture, verrou
+// d'écriture (dblease.KindPlayer, ADR 0013) tenu à l'ouverture, que le pipeline rend pendant ses
+// étapes qui n'écrivent pas la base du joueur (films, médias) et reprend avant d'y écrire. La base
+// reste ouverte tout le pipeline. L'attente n'est bornée que par le contexte du cycle. En erreur,
+// rien n'est tenu ni ouvert. La fermeture rend la base puis la tenue.
+func postSyncPlayerOpener(pr *titlePkg.PathResolver, titleSlug string) syncv2.PostSyncPlayerOpener {
+	return func(ctx context.Context, gamertag string) (*sql.DB, *playerhold.Hold, func(), error) {
+		path := pr.PlayerDBPath(titleSlug, gamertag)
+		hold, err := playerhold.Acquire(ctx, path, "post_sync_v2")
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("tenue de la base joueur %s: %w", gamertag, err)
+		}
+		db, closeAll, err := openPlayerRWUnder(path, hold.Release)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		return db, hold, closeAll, nil
+	}
+}
+
+// historyPlayerOpener ouvre la base joueur en READ-WRITE SOUS LE VERROU D'ÉCRITURE JOUEUR
+// (dblease.KindPlayer), tenu jusqu'à la fermeture : écriture courte de l'état de l'historique
+// après la persistance du cycle (ADR 0013 : un seul écrivain par base). L'attente est bornée par
+// le contexte de l'appelant. En erreur, rien n'est tenu ni ouvert.
+func historyPlayerOpener(pr *titlePkg.PathResolver, titleSlug string) func(context.Context, string) (*sql.DB, func(), error) {
 	return func(ctx context.Context, gamertag string) (*sql.DB, func(), error) {
 		path := pr.PlayerDBPath(titleSlug, gamertag)
 		lease, err := dblease.AcquireWriterCtx(ctx, nil, path, dblease.KindPlayer)
 		if err != nil {
 			return nil, nil, fmt.Errorf("lease writer joueur %s: %w", gamertag, err)
 		}
-		db, err := duckdbpkg.OpenReadWrite(path)
-		if err != nil {
-			lease.Release()
-			return nil, nil, err
-		}
-		return db.SQLDb(), func() {
-			_ = db.Close()
-			lease.Release()
-		}, nil
+		return openPlayerRWUnder(path, lease.Release)
 	}
+}
+
+// openPlayerRWUnder ouvre la base joueur `path` en READ-WRITE pour un appelant qui tient déjà son
+// verrou d'écriture ; `release` rend ce verrou. La fermeture rendue ferme la base PUIS appelle
+// release ; en erreur, release est appelée aussitôt et rien ne reste ouvert ni tenu.
+func openPlayerRWUnder(path string, release func()) (*sql.DB, func(), error) {
+	db, err := duckdbpkg.OpenReadWrite(path)
+	if err != nil {
+		release()
+		return nil, nil, err
+	}
+	return db.SQLDb(), func() {
+		_ = db.Close()
+		release()
+	}, nil
 }

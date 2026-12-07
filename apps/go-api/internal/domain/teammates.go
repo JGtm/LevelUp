@@ -543,6 +543,10 @@ type TeammatesPageResponse struct {
 	// (l'escouade joue du même côté), triée du plus ancien au plus récent. Alimente la carte Mainmise de la
 	// section Dynamique. Vide sans lecteur de la mesure (titre sans film.lead_share) ou sans match.
 	LeadShareSeries []SquadLeadSharePoint `json:"lead_share_series,omitempty"`
+	// RoleTimeByMember : temps passé MVP, LVP et classé par le joueur de la page puis par chaque membre
+	// choisi, sommé sur les matchs MESURÉS du périmètre (rôles MVP et LVP dans le temps). Un membre sans
+	// match mesuré est absent ; vide sans mesure ou pour un titre qui ne les mesure pas.
+	RoleTimeByMember []SquadMemberRoleTime `json:"role_time_by_member,omitempty"`
 	// FragClasses alimente le sous-chart « Répartition des frags » de teammates.16
 	// (barres empilées PAR CLASSE, D8). Map gamertag → classes niveau 1 (agrégat sur
 	// les matchs partagés du scope, réutilise fragdist.Build). Sans mécaniques natives

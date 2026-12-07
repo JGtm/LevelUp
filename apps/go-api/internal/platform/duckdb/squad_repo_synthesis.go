@@ -68,6 +68,7 @@ func scanMainTeamParticipants(ctx context.Context, db *sql.DB, query string, arg
 			&row.Deaths,
 			&row.Assists,
 			&row.Outcome,
+			&row.NotPlayed,
 		); err != nil {
 			return nil, fmt.Errorf("scan: %w", err)
 		}

@@ -30,7 +30,7 @@ import { drawReliefLinesLayer, type ReliefLinesInput } from '@/lib/replay/relief
 import { cookIsReusable, projectFrameTo, projectTo, scaleOf as viewScale, type CanvasView } from '../model/replayView'
 import { clipToMapPlan, type MapBackgroundSource } from './mapBackgroundDraw'
 import { orientHeatGrid } from '@/lib/replay/orientation'
-import { canvasPixelRatio } from '../export/exportLayoutStore'
+import { canvasPixelRatio, canvasSizeFactor } from '../export/exportLayoutStore'
 
 /** Ce que chaque calque statique a besoin de savoir, regroupé par calque. */
 export interface StaticLayersInput {
@@ -110,16 +110,16 @@ export interface StaticLayers {
  */
 function cookLayer(
   view: CanvasView,
-  paint: (ctx: CanvasRenderingContext2D, dpr: number) => void,
+  paint: (ctx: CanvasRenderingContext2D, k: number) => void,
 ): HTMLCanvasElement | null {
-  const dpr = canvasPixelRatio() * (view.pixelScale ?? 1)
+  const resolution = canvasPixelRatio() * (view.pixelScale ?? 1)
   const off = document.createElement('canvas')
-  off.width = Math.round(view.width * dpr)
-  off.height = Math.round(view.height * dpr)
+  off.width = Math.round(view.width * resolution)
+  off.height = Math.round(view.height * resolution)
   const ctx = off.getContext('2d')
   if (!ctx) return null
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  paint(ctx, dpr)
+  ctx.setTransform(resolution, 0, 0, resolution, 0, 0)
+  paint(ctx, canvasSizeFactor())
   return off
 }
 
@@ -196,7 +196,7 @@ export function useReplayStaticLayers({
       redraw()
       return
     }
-    heatRef.current = cookLayer(cookView, (ctx, dpr) => {
+    heatRef.current = cookLayer(cookView, (ctx, k) => {
       // Le noyau partagé (`lib/replay/heatPaint`) ne connaît pas `CanvasView` (une feature) :
       // c'est cet adaptateur qui projette le coin de la grille et son pas en pixels canvas.
       // LA GRILLE TOURNE AVEC LA CARTE (`orientHeatGrid`) : ses cellules restent alignées sur les
@@ -207,7 +207,7 @@ export function useReplayStaticLayers({
         topLeft: projectFrameTo(cookView, { x: grid.minX, y: grid.minY + grid.ny * grid.cell }),
         step: grid.cell * viewScale(cookView),
       }
-      drawHeatmapLayer(ctx, grid, heatView, { ramp, k: dpr })
+      drawHeatmapLayer(ctx, grid, heatView, { ramp, k })
     })
     redraw()
   }, [heatGrid, ramp, cookView, redraw])

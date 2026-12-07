@@ -102,6 +102,26 @@ func TestSuspect_Coherent(t *testing.T) {
 	}
 }
 
+func tousSuivis(string) bool { return true }
+
+// Seuls les joueurs suivis reçoivent une marque : une marque pour un joueur sans profil est une ligne de sync_meta que
+// rien ne lit. Sans liste de suivis (nil), aucun joueur n'est marqué.
+func TestPlan_ReplayMarks_SeulsLesJoueursSuivis(t *testing.T) {
+	suivi, ami, bot := "2603225103667623", "2547408409520575", "bid(1.2)"
+	p := Plan{
+		Duration:        &persist.MatchDuration{DurationSeconds: 700},
+		DurationPlayers: []string{suivi, ami, bot},
+		TimePlayed:      []TimePlayedChange{{XUID: ami, Before: ip(40), After: 690}},
+	}
+	got := p.ReplayMarks(func(x string) bool { return x == suivi })
+	if !reflect.DeepEqual(got, []string{suivi}) {
+		t.Fatalf("marques = %v, attendu le seul joueur suivi", got)
+	}
+	if got := p.ReplayMarks(nil); len(got) != 0 {
+		t.Fatalf("sans liste de suivis, marques = %v, attendu aucune", got)
+	}
+}
+
 // Les notes d'un joueur humain sont à rejouer quand son temps de jeu change de 5 s ou plus, ou n'existait pas ;
 // un bot, ou un écart plus petit, n'en pose pas.
 func TestPlan_ReplayMarks(t *testing.T) {
@@ -113,7 +133,7 @@ func TestPlan_ReplayMarks(t *testing.T) {
 		{XUID: "bid(1.2)", Before: ip(100), After: 600},         // un bot n'a pas de notes
 		{XUID: "2535000000000003", Before: ip(580), After: 580}, // inchangé (ne devrait pas figurer)
 	}}
-	got := p.ReplayMarks()
+	got := p.ReplayMarks(tousSuivis)
 	want := []string{"2603225103667623", "2547408409520575", "2535000000000002"}
 	if len(got) != len(want) {
 		t.Fatalf("marques = %v, attendu %v", got, want)
@@ -135,14 +155,14 @@ func TestPlan_ReplayMarks_DureeChangee(t *testing.T) {
 		DurationPlayers: []string{parti, reste, bot},
 		TimePlayed:      []TimePlayedChange{{XUID: reste, Before: ip(40), After: 690}},
 	}
-	got := p.ReplayMarks()
+	got := p.ReplayMarks(tousSuivis)
 	want := []string{parti, reste}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("marques = %v, attendu %v", got, want)
 	}
 	// Sans changement de durée, la liste des joueurs du match ne pose rien.
 	p.Duration = nil
-	if got := p.ReplayMarks(); !reflect.DeepEqual(got, []string{reste}) {
+	if got := p.ReplayMarks(tousSuivis); !reflect.DeepEqual(got, []string{reste}) {
 		t.Fatalf("durée inchangée : marques = %v, attendu le seul joueur dont le temps de jeu bouge", got)
 	}
 }

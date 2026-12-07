@@ -2698,10 +2698,6 @@ en = "Origin"
 fr = "Attente"
 en = "Waiting"
 
-[admin.tasks.r3d.col_step]
-fr = "Étape"
-en = "Step"
-
 [admin.tasks.r3d.col_progress]
 fr = "Avancement"
 en = "Progress"
@@ -2749,10 +2745,6 @@ en = "Waiting for the game to end"
 [admin.tasks.r3d.wait_film]
 fr = "Attend le film, prochaine tentative à"
 en = "Waiting for the film, next attempt at"
-
-[admin.tasks.r3d.not_retryable]
-fr = "Pas de nouvel essai possible d'ici"
-en = "No new attempt possible from here"
 
 [admin.tasks.r3d.open_3d]
 fr = "Ouvrir le rejeu en 3D"

@@ -10,7 +10,7 @@
  *     pose un anneau fixe pour les deux éclats qui n'ont plus d'animation (coup reçu, coup fatal) ;
  *  3. CHAQUE ANIMATION A SES IMAGES CLÉS : un `animation: nom` sans `@keyframes nom` ne joue rien, en silence.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

@@ -7,8 +7,8 @@
  * qui passent à la ligne) et la suit par `observeSize`. Le bandeau est :
  *   - par défaut, le frère PRÉCÉDENT de la racine de la page, repéré par son rôle `navigation` (le
  *     `SoloFiltersBar` des pages Stats) ; un frère d'un autre rôle (l'en-tête de page) est ignoré ;
- *   - avec `barSelector`, le premier élément qui correspond dans le parent de la racine (la barre de
- *     filtres de l'Escouade, qui n'est pas frère immédiat de son contenu).
+ *   - avec `bar`, la ref que le bandeau pose sur lui-même (la barre de filtres de l'Escouade, qui n'est
+ *     pas frère immédiat de son contenu).
  *
  * Sous la ligne d'onglets collante de l'en-tête de page (`belowTabsRow`, défaut), le décalage ajoute sa
  * hauteur ; une section qui pose elle-même sa barre de filtres sous un en-tête sans ligne d'onglets
@@ -22,8 +22,8 @@ import { PAGE_HEADER_TABS_HEIGHT_REM } from '@/components/foundations/pageHeader
 import { observeSize } from '@/lib/layout/observeSize'
 
 export interface StickyTopOptions {
-  /** Sélecteur CSS du bandeau, cherché dans le parent de la racine, à la place du frère précédent. */
-  barSelector?: string
+  /** Ref du bandeau, à la place du frère précédent de la racine. */
+  bar?: RefObject<HTMLElement | null>
   /** Ajoute la hauteur de la ligne d'onglets collante de l'en-tête de page (vrai par défaut). */
   belowTabsRow?: boolean
 }
@@ -33,23 +33,23 @@ export function stickyTopValue(barHeight: number, belowTabsRow = true): string {
   return belowTabsRow ? `calc(${PAGE_HEADER_TABS_HEIGHT_REM}rem + ${barHeight}px)` : `${barHeight}px`
 }
 
-function findFilterBar(root: HTMLElement | null, barSelector: string | undefined): HTMLElement | null {
+function findFilterBar(root: HTMLElement | null, barRef: RefObject<HTMLElement | null> | undefined): HTMLElement | null {
+  if (barRef) return barRef.current
   if (!root) return null
-  if (barSelector) return root.parentElement?.querySelector<HTMLElement>(barSelector) ?? null
   const previous = root.previousElementSibling as HTMLElement | null
   return previous?.getAttribute('role') === 'navigation' ? previous : null
 }
 
 export function useStickyTopBelowFilters(
   rootRef: RefObject<HTMLElement | null>,
-  { barSelector, belowTabsRow = true }: StickyTopOptions = {},
+  { bar: barRef, belowTabsRow = true }: StickyTopOptions = {},
 ): string {
   const [barHeight, setBarHeight] = useState(0)
   const watched = useRef<{ bar: HTMLElement; stop: () => void } | null>(null)
 
   // Rebranche l'observateur quand le bandeau a changé (la racine peut n'exister qu'après un chargement).
   const follow = useCallback(() => {
-    const bar = findFilterBar(rootRef.current, barSelector)
+    const bar = findFilterBar(rootRef.current, barRef)
     if (bar === (watched.current?.bar ?? null)) return
     watched.current?.stop()
     watched.current = null
@@ -57,7 +57,7 @@ export function useStickyTopBelowFilters(
     update()
     if (!bar) return
     watched.current = { bar, stop: observeSize(bar, update) }
-  }, [rootRef, barSelector])
+  }, [rootRef, barRef])
 
   // Sans liste de dépendances : la racine posée par un rendu ultérieur doit être vue.
   useEffect(() => {

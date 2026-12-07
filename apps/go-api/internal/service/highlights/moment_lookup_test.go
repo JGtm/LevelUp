@@ -15,7 +15,7 @@ func TestFindMoment(t *testing.T) {
 			{XUID: "111", Moments: []detector.Moment{{ID: "aa01", StartFrame: 10, EndFrame: 50}}},
 			{XUID: "222", Moments: []detector.Moment{
 				{ID: "bb02", StartFrame: 300, EndFrame: 420},
-				{ID: "bb03", StartFrame: 600, EndFrame: 700, Acts: []detector.MomentAct{{Frame: 610}, {Frame: 650}}},
+				{ID: "bb03", Kind: detector.KindClutch, StartFrame: 600, EndFrame: 700, Acts: []detector.MomentAct{{Frame: 610}, {Frame: 650}}},
 			}},
 		},
 	}
@@ -23,6 +23,9 @@ func TestFindMoment(t *testing.T) {
 	span, ok := FindMoment(file, "bb03")
 	if !ok || span.XUID != "222" || span.StartMs != 600*step || span.EndMs != 700*step {
 		t.Errorf("FindMoment(bb03) = %+v, %v", span, ok)
+	}
+	if span.Kind != string(detector.KindClutch) {
+		t.Errorf("nature = %q, attendu clutch", span.Kind)
 	}
 	if len(span.ActsMs) != 2 || span.ActsMs[0] != 610*step || span.ActsMs[1] != 650*step {
 		t.Errorf("instants des actes = %v", span.ActsMs)

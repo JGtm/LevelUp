@@ -107,3 +107,37 @@ func TestSquadRepo_LoadMainTeamParticipants_TeamFilter(t *testing.T) {
 		t.Error("enemy2 ne devrait pas être retourné (team_id différent)")
 	}
 }
+
+// TestSquadRepo_LoadMainTeamParticipants_NonJoue : un allié inscrit sans avoir joué (frags, morts,
+// assistances et score personnel mesurés à zéro, prédicat sqlfrag.SQLParticipantFantome) RESTE une ligne
+// de l'équipe alliée, marquée NotPlayed ; un allié aux quatre mesures NULL (match sans stats détaillées)
+// n'est pas marqué, ni un allié qui a joué.
+func TestSquadRepo_LoadMainTeamParticipants_NonJoue(t *testing.T) {
+	pdb := newTestPlayerDB(t)
+	ctx := context.Background()
+	execOnSharedDBs(t, pdb, ctx, `INSERT INTO shared.match_registry (match_id) VALUES (?)`, "m_nj")
+	ins := `INSERT INTO shared.match_participants (match_id, xuid, gamertag, kills, deaths, assists, personal_score, outcome, team_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	execOnSharedDBs(t, pdb, ctx, ins, "m_nj", pTestXUID, pTestGamertag, 12, 6, 4, 900, 2, 0)
+	execOnSharedDBs(t, pdb, ctx, ins, "m_nj", "xuid_plante", "Plante", 0, 0, 0, 0, 4, 0)
+	execOnSharedDBs(t, pdb, ctx, ins, "m_nj", "xuid_sans_stats", "SansStats", nil, nil, nil, nil, 2, 0)
+	execOnSharedDBs(t, pdb, ctx, ins, "m_nj", "xuid_ennemi_plante", "EnnemiPlante", 0, 0, 0, 0, 4, 1)
+
+	got, err := NewSquadRepo(pdb).LoadMainTeamParticipants(ctx, pTestXUID, []string{"m_nj"})
+	if err != nil {
+		t.Fatalf("LoadMainTeamParticipants: %v", err)
+	}
+	nonJoue := map[string]bool{}
+	for _, r := range got {
+		nonJoue[r.XUID] = r.NotPlayed
+	}
+	want := map[string]bool{pTestXUID: false, "xuid_plante": true, "xuid_sans_stats": false}
+	if len(nonJoue) != len(want) {
+		t.Fatalf("équipe alliée %v, attendu %v (l'allié planté reste une ligne, l'ennemi est exclu)", nonJoue, want)
+	}
+	for x, w := range want {
+		if v, ok := nonJoue[x]; !ok || v != w {
+			t.Errorf("%s : NotPlayed = %v (présent %v), attendu %v", x, v, ok, w)
+		}
+	}
+}

@@ -35,6 +35,19 @@ export function teamOutcomeOf(rows: readonly Pick<MatchScoreboardRow, 'is_bot' |
   return (pool.find((r) => r.outcome !== 'dnf') ?? pool[0])?.outcome
 }
 
+/** Les équipes du tableau des scores, dans l'ordre où il les rend : par côté, texte croissant. */
+export function scoreboardTeamSides(rows: readonly Pick<MatchScoreboardRow, 'team_side'>[]): string[] {
+  return Array.from(new Set(rows.map((r) => r.team_side ?? ''))).sort()
+}
+
+/**
+ * Les lignes dans l'ordre d'affichage du tableau des scores avant tout tri de l'utilisateur : équipe par
+ * équipe (`scoreboardTeamSides`), l'ordre du serveur à l'intérieur de chaque équipe. Bots compris.
+ */
+export function orderedScoreboardRows<T extends Pick<MatchScoreboardRow, 'team_side'>>(rows: readonly T[]): T[] {
+  return scoreboardTeamSides(rows).flatMap((side) => rows.filter((r) => (r.team_side ?? '') === side))
+}
+
 export type Extremes = { min: number | null; max: number | null }
 
 export function getExtremes(rows: MatchScoreboardRow[], key: keyof MatchScoreboardRow): Extremes {

@@ -4,7 +4,7 @@
  * Fournit un wrapper QueryClientProvider avec retry=false et gcTime=0
  * pour des tests rapides et sans fuite de timers.
  */
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { render, type RenderOptions } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -18,7 +18,8 @@ export function createTestQueryClient(): QueryClient {
 }
 
 function TestProviders({ children }: { children: ReactNode }) {
-  const qc = createTestQueryClient()
+  // Un client par montage : il survit aux rendus successifs (re-rendu, rerender) du même test.
+  const [qc] = useState(createTestQueryClient)
   return <QueryClientProvider client={qc}>{children}</QueryClientProvider>
 }
 

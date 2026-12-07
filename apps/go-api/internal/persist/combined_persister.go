@@ -156,6 +156,12 @@ func (p *CombinedPersister) Persist(ctx context.Context, batch *MatchBatch) erro
 		// Mainmise (match_lead_share append-only) : NO-OP tant que batch.Shared.LeadShare est nil,
 		// cable quand meme pour qu un SetLeadShare() ne puisse pas etre silencieusement jete.
 		sharedErr = NewLeadSharePersister(sharedDB).Persist(ctx, batch)
+		if sharedErr != nil {
+			return
+		}
+		// Rôles dans le temps (match_role_timeline append-only) : NO-OP tant que
+		// batch.Shared.RoleTimeline est nil, câblé pour qu un SetRoleTimeline() ne soit jamais jeté.
+		sharedErr = NewRoleTimelinePersister(sharedDB).Persist(ctx, batch)
 	}()
 	observePersistPhase("shared_write", writeStart, sharedErr == nil)
 

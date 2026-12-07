@@ -49,6 +49,8 @@
  */
 import { useState } from 'react'
 
+import { ProgressBar } from '@/components/ui/progress-bar'
+
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { persistExportFormat, readExportFormat } from '../settings/replayPreferences'
 import type { ReplayText } from '../i18n/i18nContract'
@@ -315,19 +317,14 @@ function ExportProgress({ exporter, locale }: { exporter: ReplayExport; locale: 
   const eta = etaLabel(etaMs)
   return (
     <div className="mt-3">
-      <div
-        role="progressbar"
-        aria-valuenow={preparing ? undefined : Math.round(pct)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={t.exportDialogTitle}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          className={`h-full rounded-full bg-primary ${preparing ? 'animate-pulse' : 'transition-[width]'}`}
-          style={{ width: preparing ? '100%' : `${pct}%` }}
-        />
-      </div>
+      <ProgressBar
+        label={t.exportDialogTitle}
+        value={preparing ? null : Math.round(pct)}
+        fillPercent={pct}
+        className="h-1.5 w-full rounded-full"
+        fillClassName="h-full rounded-full transition-[width]"
+        indeterminateClassName="h-full w-full rounded-full animate-pulse"
+      />
       <p className="mt-2 text-[11.5px] text-muted-foreground">
         {preparing ? (
           t.exportPreparing

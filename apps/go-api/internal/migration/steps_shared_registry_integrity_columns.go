@@ -109,7 +109,13 @@ func applyRegistryRetrait(db *sql.DB, aRetirer []string, motif string, bitDemand
 	if err != nil {
 		return fmt.Errorf("reconstruction de %s (%s): %w", registryTable, motif, err)
 	}
-	slog.WarnContext(ctx, "migration: match_registry reconstruite (swap, sans UPDATE)",
+	// Une base neuve (aucune ligne) pose puis retire les colonnes sans rien perdre : ce n'est pas un
+	// événement à signaler, seule la reconstruction de lignes l'est.
+	niveau := slog.LevelWarn
+	if n.Rebuilt == 0 {
+		niveau = slog.LevelDebug
+	}
+	slog.Log(ctx, niveau, "migration: match_registry reconstruite (swap, sans UPDATE)",
 		"colonnes_retirees", p.retirees, "index_retires", p.indexOtes,
 		"bit_participants_pose", p.sansBit, "lignes", n.Rebuilt)
 	return nil

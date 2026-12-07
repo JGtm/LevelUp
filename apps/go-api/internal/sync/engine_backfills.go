@@ -22,6 +22,7 @@ import (
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/platform/dblease"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/sync/playerhold"
 )
 
 // RunBackfill détecte les matchs avec données manquantes et retourne la liste.
@@ -155,17 +156,16 @@ func (e *SyncEngine) RunFormulaSim(ctx context.Context, lastN int) (*FormulaSimR
 	return RunFormulaSim(ctx, playerHandle.SQLDb(), sharedDB, e.xuid, medalMap, lastN)
 }
 
-// RecomputeLUSRCanonical recalcule le LUSR v2 canonique (TrueSkill2, ADR 0024)
-// pour tous les matchs du joueur : reset watermark + replay complet via
-// RecomputeLUSRCanonicalForPlayer. Remplace l'ancien RunBackfillLUSR v1 (CR C3 :
-// deux chemins concurrents écrivaient match_skill_rank — v1 supprimé). Le replay
-// v2 est toujours complet : il n'y a plus de paramètre `force`.
+// RecomputeLUSRCanonical rejoue le LUSR v2 (ADR 0024) de tous les matchs du joueur (reset du filigrane
+// puis rejeu complet, RecomputeLUSRCanonicalForPlayer). Tenue de la base du joueur (tour de travail long
+// + verrou) d'un seul tenant : aucun travail long qui prend le tour ne s'intercale ; l'écrivain partagé
+// est tenu tout le rejeu, céder le verrou du joueur entre les rafales ne ferait passer personne.
 func (e *SyncEngine) RecomputeLUSRCanonical(ctx context.Context) (int, error) {
-	writerPlayer, err := dblease.AcquireWriterCtx(ctx, nil, e.playerDBPath, dblease.KindPlayer)
+	hold, err := playerhold.Acquire(ctx, e.playerDBPath, "recompute_lusr_canonical")
 	if err != nil {
 		return 0, fmt.Errorf("RecomputeLUSRCanonical lease player: %w", err)
 	}
-	defer writerPlayer.Release()
+	defer hold.Release()
 
 	playerHandle, err := OpenPlayerDB(e.playerDBPath)
 	if err != nil {

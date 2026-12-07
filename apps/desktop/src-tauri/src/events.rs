@@ -16,6 +16,10 @@
 //! {"event":"resources","phase":"..","fingerprint":"..","code":"..",...}
 //!                                         ou en est la preparation du paquet de ressources demandee par la
 //!                                         commande `resources` (L24) ; la coquille attend `ready` ou `failed`
+//! {"event":"server_state","status":"..","work":["..",..],"alert":b,"page_busy":b}
+//!                                         l'etat que le serveur publie ([`crate::server_state`]) : ligne d'etat et
+//!                                         travail en cours composes, alerte, page occupee ; ecrit une fois le serveur
+//!                                         pret, puis a chaque changement
 //! ```
 //!
 //! Une ligne qui n'est pas un evenement (journal egare, etat futur inconnu) n'est jamais fatale :
@@ -24,6 +28,7 @@
 use serde_json::{Map, Value};
 
 use crate::resources::ResourcesEvent;
+use crate::server_state::ServerState;
 use crate::shell_settings::ShellSettings;
 
 /// Un evenement du contrat.
@@ -49,6 +54,8 @@ pub enum SidecarEvent {
     ShellSettings(ShellSettings),
     /// L'avancement de la preparation d'un paquet de ressources (L24).
     Resources(ResourcesEvent),
+    /// L'etat du serveur, garde par la coquille.
+    ServerState(ServerState),
 }
 
 /// Une notification a montrer : titre et corps sont ceux que le serveur a composes dans la langue du
@@ -125,6 +132,20 @@ pub fn parse_line(line: &str) -> Result<SidecarEvent, ParseError> {
                 .get("percent")
                 .and_then(Value::as_u64)
                 .map_or(0, |p| u8::try_from(p.min(100)).unwrap_or(100)),
+        })),
+        "server_state" => Ok(SidecarEvent::ServerState(ServerState {
+            status: object
+                .get("status")
+                .and_then(Value::as_str)
+                .ok_or(ParseError::BadField("status"))?
+                .to_string(),
+            work: object
+                .get("work")
+                .and_then(Value::as_array)
+                .map(|lines| lines.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default(),
+            alert: flag_of(object, "alert")?,
+            page_busy: flag_of(object, "page_busy")?,
         })),
         other => Err(ParseError::UnknownEvent(other.to_string())),
     }
@@ -264,6 +285,47 @@ mod tests {
         assert_eq!(
             parse_line(r#"{"event":"shell_settings","close_to_tray":true}"#),
             Err(ParseError::BadField("native_notifications"))
+        );
+    }
+
+    #[test]
+    fn decode_l_etat_du_serveur() {
+        assert_eq!(
+            parse_line(
+                r#"{"event":"server_state","status":"Synchro en cours…","work":["Rendu d'un clip : 45 %","Rejeux 3D : 2"],"alert":true,"page_busy":true}"#
+            ),
+            Ok(SidecarEvent::ServerState(ServerState {
+                status: "Synchro en cours…".into(),
+                work: vec!["Rendu d'un clip : 45 %".into(), "Rejeux 3D : 2".into()],
+                alert: true,
+                page_busy: true,
+            }))
+        );
+        // Une liste de travail absente vaut vide, et ses lignes qui ne sont pas du texte sont ecartees ; les deux
+        // drapeaux sont obligatoires (une decision ne se devine pas).
+        assert_eq!(
+            parse_line(r#"{"event":"server_state","status":"x","work":["a",3],"alert":false,"page_busy":false}"#),
+            Ok(SidecarEvent::ServerState(ServerState {
+                status: "x".into(),
+                work: vec!["a".into()],
+                alert: false,
+                page_busy: false,
+            }))
+        );
+        assert_eq!(
+            parse_line(r#"{"event":"server_state","status":"x","alert":false,"page_busy":false}"#),
+            Ok(SidecarEvent::ServerState(ServerState {
+                status: "x".into(),
+                ..ServerState::default()
+            }))
+        );
+        assert_eq!(
+            parse_line(r#"{"event":"server_state","status":"x","work":[],"alert":false}"#),
+            Err(ParseError::BadField("page_busy"))
+        );
+        assert_eq!(
+            parse_line(r#"{"event":"server_state","work":[],"alert":false,"page_busy":true}"#),
+            Err(ParseError::BadField("status"))
         );
     }
 

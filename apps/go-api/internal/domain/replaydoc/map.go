@@ -105,9 +105,6 @@ type MapBackground struct {
 	Calibration   MapBackgroundCalibration `json:"calibration"`
 	Stats         MapBackgroundStats       `json:"stats"`
 	Degradations  []string                 `json:"degradations,omitempty"`
-	// Plan est le plan des murs tiré du maillage de navigation de la carte : absent quand la
-	// carte n'a pas de maillage ou que son fond a été cuit sans.
-	Plan *MapBackgroundPlan `json:"plan,omitempty"`
 	// PlanImage : nom du fichier de l'image plan de la carte (même cadre et même calage que
 	// l'image du fond), servie par la route de l'image du fond avec `?variante=plan`. Vide quand
 	// la carte n'a pas de plan : la route répond alors comme pour un fond absent.
@@ -126,21 +123,19 @@ type MapBackground struct {
 	// quand l'image a été produite ET que le calage auquel elle a été rendue est celui du fond : une image périmée est
 	// absente d'ici, et la route répond comme pour une image absente.
 	Vue3DImage string `json:"vue3dImage,omitempty"`
+	// Spawns : les points d'apparition de joueur de la variante de la carte, dans le repère monde des
+	// trajectoires. Le client y rattache le départ d'une vie (à moins de 2 m) pour orienter la goutte
+	// d'apparition sur l'axe du point. Absent quand la carte n'en a pas.
+	Spawns []MapBackgroundSpawn `json:"spawns,omitempty"`
 }
 
-// MapBackgroundPlan est le plan d'une carte tiré de son maillage de navigation : les arêtes de
-// bord, celles que UNE seule face porte, donc les limites du praticable (murs, vides, bords de
-// plateforme). Les passages entre deux faces n'y figurent pas.
-type MapBackgroundPlan struct {
-	// Source nomme le maillage dont le plan est tiré (« navmesh module any » pour une carte
-	// native, « navmesh.blob » pour une carte Forge).
-	Source string `json:"source"`
-	// Vertices et Faces : taille du maillage entier, pas du plan.
-	Vertices int `json:"vertices"`
-	Faces    int `json:"faces"`
-	// Edges : une arête par ligne, `[x1, y1, x2, y2]`, en mètres dans le repère monde des
-	// trajectoires (celui de `calibration`), au millimètre.
-	Edges [][4]float64 `json:"edges"`
+// MapBackgroundSpawn est un point d'apparition de joueur : position en mètres dans le repère monde et cap
+// de son axe « avant » en degrés dans [0, 360[ (même origine et même sens que `Point.H` : 0 = +X, 90 = +Y).
+type MapBackgroundSpawn struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	Z float64 `json:"z"`
+	H float64 `json:"h"`
 }
 
 // MapBackgroundCalibration place l'image dans le repère monde.

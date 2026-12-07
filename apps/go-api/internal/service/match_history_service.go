@@ -127,6 +127,10 @@ type MatchHistoryService struct {
 	mapGroups port.MapGroupReader
 	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte des lignes. Nil -> pas de vignette.
 	mapThumb domain.MapThumbURLFunc
+	// finalScoreboards / finalScoreboardsXUID (optionnels) : place et titre de fin de match des lignes
+	// de la page (match_history_service_placement.go). Nil -> lignes sans place.
+	finalScoreboards     port.FinalScoreboardRepository
+	finalScoreboardsXUID string
 }
 
 // NewMatchHistoryService crée un MatchHistoryService.
@@ -332,8 +336,8 @@ func (s *MatchHistoryService) GetPage(
 	filtered := filterMatchHistoryRows(rawRows, req.Filters)
 
 	// §5 plan Squad/Sessions : filtre multi-sessions solo (post-FilterContext).
-	if len(req.PickedSoloSessionLabels) > 0 {
-		filtered = filterMatchHistoryRowsBySoloSessions(filtered, req.PickedSoloSessionLabels)
+	if len(req.PickedSoloSessionLabels) > 0 || len(req.PickedSquadSessionLabels) > 0 {
+		filtered = filterMatchHistoryRowsBySessions(filtered, req.PickedSoloSessionLabels, req.PickedSquadSessionLabels)
 	}
 
 	// Capture des rows post-cascade post-PickedSoloSessions, avant tout filtre
@@ -379,6 +383,7 @@ func (s *MatchHistoryService) GetPage(
 
 	// Pagination
 	page, pageItems := paginate(items, req.Pagination)
+	s.attachPlacements(ctx, pageItems)
 
 	var exportHint *domain.ExportHint
 	if req.IncludeExportHint && totalScoped > 0 {

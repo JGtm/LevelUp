@@ -91,7 +91,7 @@ var checkpointAllowlist = map[string]checkpointAllowance{
 	"internal/ops/media_hls.go":                                                 {1, "checkpointBestEffort : flush immédiat d'une écriture d'état de transcodage, journalisé s'il échoue (2026-11-02)"},
 	"internal/ops/media_store.go":                                               {1, "checkpointMediaSchemaChange : CHECKPOINT après un changement de schéma de la base média (2026-11-02)"},
 	"internal/ops/seed_demo_prestige_social.go":                                 {1, "génération de la base démo : sans CHECKPOINT le WAL de shared_social peut être perdu (ADR 0022, 2026-11-02)"},
-	"internal/persist/shared_social_persister.go":                               {3, "CommitWithCheckpoint : écritures sociales critiques à flush immédiat (ADR 0022, 2026-11-02)"},
+	"internal/persist/shared_social_persister.go":                               {1, "checkpointBestEffort : écritures sociales critiques à flush immédiat (ADR 0022, 2026-11-02 ; regroupé le 2026-12-06)"},
 	"internal/platform/dblease/writer.go":                                       {1, "LeasedWriter.CommitWithCheckpoint : CHECKPOINT sous le bail que ce paquet vient de prendre (ADR 0013, 2026-11-02)"},
 	"scripts/repair_tracks_table/main.go":                                       {2, "script de réparation ponctuel, base hors service (2026-11-02)"},
 }

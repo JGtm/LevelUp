@@ -80,6 +80,15 @@ describe('parseReliefData', () => {
     expect(data.lines.contours.points.length).toBe(0)
   })
 
+  it('décode les passages couverts et les contremarches ; une clé absente vaut un ensemble vide', () => {
+    const withBoth = reliefData({ width: 20, height: 10, under: [[10, 20, 5, 5]], treads: [[0, 0, 10, 0], [50, 50, 0, 10]] })
+    expect(withBoth.lines.under.points.length).toBe(4)
+    expect(Array.from(withBoth.lines.treads.offsets)).toEqual([0, 2, 4])
+    const without = reliefData({ width: 20, height: 10 })
+    expect(without.lines.under.points.length).toBe(0)
+    expect(without.lines.treads.points.length).toBe(0)
+  })
+
   it('range les sommets en unités monde (centièmes / 100) et les faces en indices à plat', () => {
     const data = reliefData({ width: 20, height: 10, rects: [{ i0: 0, j0: 0, i1: 9, j1: 9, z: 2.2 }] })
     const { mesh } = data.floors

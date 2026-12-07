@@ -187,6 +187,76 @@ lease pattern instead.
 
 41 new tests + 3 benchmarks added across the branch. 0 existing tests removed.
 
+## Amendment 2026-12-06 — long jobs yield the player lease (S.1a)
+
+**Context.** The post-sync held the player lease from opening to closing (about ten minutes on
+2026-11-30, mostly film reading), and the scoring recompute held it for its whole run. Short
+writers (match persistence: 30 s; home challenges, battle pass, `sync_meta`: 5 s) timed out behind
+it, although the film steps never write the player database.
+
+**Decision.**
+
+- A long job on a player database takes a `playerhold.Hold` (`playerhold.Acquire`, package
+  `internal/sync/playerhold`): a **long-work turn** per database path, held from start to end,
+  then the player lease. The turn is
+  taken before the lease and released after it; short writers never take the turn. Two long jobs
+  of the same player that take the turn (post-sync, exclusion or revision recompute) therefore never
+  interleave, even while one of them has yielded the lease. Jobs that do not take the turn are not
+  covered: see the limit at the end of the S.1b amendment.
+- The post-sync **yields** the lease during the steps that do not write the player database (kill
+  source 1.57, replay artifacts 1.58, media scan) and **resumes** it before the next writing step
+  (scoring replay 1.585, then achievements). The database handle stays open meanwhile (process
+  cache, shared and refcounted). A refused resume (context ended) stops the pipeline: the remaining
+  steps do not run, the refusal is recorded in `FatalErrors` and counted
+  (`player_write_hold_refused_total`); no mark or revision moves.
+- No post-sync runs without the player lease. When the hold cannot be taken (legacy engine after
+  the queue drain, V2 post-sync opener), the post-sync is skipped, logged as an error and counted
+  (`player_write_hold_refused_total`, `sync_v2_postsync_player_open_refused_total`).
+- Callers that hold the lease themselves for the whole pipeline pass a nil hold (no yield).
+
+The wait for the turn and the lease is bounded by the caller's context only, as before.
+
+## Amendment 2026-12-06 — fair lease queue and yield between scoring bursts (S.1b)
+
+**Context.** The lease was a `sync.Mutex` per path taken by `TryLock` plus a 1 ms sleep. A holder
+that released and took it again at once won almost every time, so a waiter could starve behind
+it. With the S.1a yields, and with the scoring replay that takes a shared writer burst every 2 s,
+this is no longer a corner case: the persistence of a cycle waited behind the replay (both on the
+player lease and on the shared writer, which uses the same lease).
+
+**Decision.**
+
+- The lease of a path is a **token served in arrival order** (`verrous.Jetons`, a channel of
+  capacity 1: Go serves blocked senders in the order they blocked). All four acquisition functions
+  (`AcquireLease`, `AcquireLeaseCtx`, `AcquireWriter`, `AcquireWriterCtx`) share one queue per path.
+  On release, the place goes to the oldest waiter still waiting. A holder that releases and takes
+  it again joins the back of the queue. A waiter that gives up (timeout, context) leaves the queue
+  without taking the place. Public signatures and errors (`ErrDBLocked`) are unchanged. This
+  replaces the "Fairness not guaranteed" debt above, and the `dblease.leaseMutex` named in the
+  sections above no longer exists.
+- Cost: an acquisition with no one waiting still takes the place without queueing (about 230 ns,
+  as before). Under contention, each hand-off now costs a goroutine wake-up (about 1.2 to 2.3 µs
+  per acquire/release in `writer_bench_test.go`, against about 0.3 µs before). This is negligible
+  next to a DuckDB write.
+- The scoring replay (`skill.WithBetweenBursts`) **yields the player lease between its write
+  bursts** (at most 50 matches or 2 s each) and resumes it before the next burst, behind any
+  waiter. This applies to the exclusion and revision recompute (`MatchRecomputer`), the post-sync
+  step 1.585 and the incremental LUSR step of the post-sync. Each match is written in its burst,
+  under the lease. A refused resume stops the replay: the rest is not written, nothing is stored
+  (no revision, no mark), and the post-sync resumes the lease before its next writing step or
+  stops. The long-work turn stays held, so no other replay that takes the turn interleaves.
+- Callers that hold the shared writer for the whole replay (CLI and admin `RecomputeLUSRCanonical`,
+  OpenSpartan post-import) take the long-work turn and do not yield: no writer could pass anyway.
+
+**Limit.** The turn only orders the jobs that take it, inside one process. The Halo 5 live sync
+post-score hook (`games/halo_5/livesync/wire.go`) runs an incremental LUSR replay and writes the
+player database under the shared writer only: it takes neither the long-work turn nor the player
+lease. Between two bursts of a full replay of the same Halo 5 player, whether or not that replay has
+yielded the lease, this hook can take the shared writer, write ratings and advance the same
+watermark. Command-line tools that open the databases in
+another process are outside the turn as well; the single-writer rule (one process per database) is
+what keeps them apart.
+
 ## References
 
 - Plan complet : `.ai/V7/PLAN_DB_WRITE_CONCURRENCY.md` v3

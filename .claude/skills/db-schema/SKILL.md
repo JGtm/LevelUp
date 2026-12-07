@@ -52,7 +52,7 @@ Une ligne par table. Les colonnes listées sont les colonnes clés, pas le DDL c
 | `kill_openings` | `match_id`, `decode_pass`, `killer_xuid`, `time_ms`, `killer_x`, `victim_x`, `written_at` | append-only ; `kill_openings_latest` |
 | `match_lives` | `match_id`, `decode_pass`, `decoder_rev`, `written_at`, `xuid`, `start_ms`, `end_ms`, `end_cause`, `named_by` | une ligne par vie nommée ; `match_lives_latest` |
 | `match_death_context` | `match_id`, `decode_pass`, `victim_xuid`, `time_ms`, `nearest_teammate_m`, `teammates_visible`, `teammates_waiting`, `teammates_out_of_sight`, `teammates_left`, `teammates_total` | une ligne par mort ; `match_death_context_latest` |
-| `match_life_placement`, `match_death_mates`, `match_vehicle_takes`, `match_lead_share` | voir les sections dédiées plus bas | `<table>_latest` |
+| `match_life_placement`, `match_death_mates`, `match_vehicle_takes`, `match_lead_share`, `match_role_timeline` | voir les sections dédiées plus bas | `<table>_latest` |
 | `match_kill_heads`, `match_kill_pairs`, `match_assist_pairs` | voir la section ADR 0039 plus bas | `<table>_latest` |
 | `match_objective_stats`, `match_usage_films`, `match_usage_players`, `match_weapon_shots`, `match_player_positions`, `match_bomb_stats`, `match_flag_grabs_net`, `match_pad_pickups_by_tier` | tables dérivées (objectifs, usages, tirs, positions) | `<table>_latest` |
 
@@ -160,6 +160,30 @@ sans série de score : ils concourent à zéro, ne mènent jamais). Invariant d'
 `tie_ms + somme(lead_ms) = measured_ms`. La part = `lead_ms / measured_ms` (fraction 0..1, ADR 0006) ;
 un camp muet que le roster désigne porte sa propre ligne de camp à `lead_ms = 0` (part nulle mesurée), et un camp SANS ligne ne se lit pas : le compte `silent_camps` seul ne prouve pas qu'un identifiant est au match. `lead_changes` = retournements de la fenêtre jouée. Un match non mesuré n'entre ni au
 numérateur ni au dénominateur d'une moyenne. **Lecture : vue `match_lead_share_latest` UNIQUEMENT.**
+
+### match_role_timeline — rôles MVP et LVP dans le temps (append-only, 2026-12-06)
+Écrite par la dérivation post-rangement `sync/replayartifacts/roles.go` (famille de `Deriver`, gate
+`film.role_timeline`) et par `levelup backfill-role-timeline` (reprise quand `calc_rev` diffère de
+`roletimeline.Rev`). Un match sans artefact n'a aucune ligne.
+Calcul pur `analysis/roletimeline` : par tranche de 30 s de la partie jouée (fenêtre de la Mainmise), le
+calcul du badge de fin de match (`analysis.ComputeMVPLVP`, inchangé) appliqué aux cumuls depuis le coup
+d'envoi ; la dernière tranche lit le tableau final et égale le badge. Dégâts et précision sont estimés par
+les événements du film puis recalés sur le tableau final. Persister `persist/role_timeline_persister.go`
+(INSERT-only, une transaction par passe, `ValidateRoleTimelineBatch` avant). Trois natures de ligne
+(`row_kind`) dans UNE passe (`decode_pass`) :
+- `match` : UNE ligne par passe, écrite MÊME refusée (`unmeasured_reason` : raisons de la Mainmise pour la
+  fenêtre, plus `players_unnamed`, `too_few_players`) ;
+- `player` : une ligne par joueur classé, `xuid`, `mvp_ms`, `lvp_ms`, `ranked_ms` (temps classé),
+  `joined_ms` (entrée au classement) ;
+- `slice` : une ligne par tranche, `slice_index`, `start_ms`, `end_ms` (axe du match depuis le coup
+  d'envoi), `mvp_xuid`, `lvp_xuid` (NULL = aucun titulaire).
+Colonnes de la passe recopiées sur chaque ligne : `measured`, `unmeasured_reason`, `doc_schema`,
+`calc_rev` (`roletimeline.Rev`, clé du rattrapage), `slice_ms`, `measured_ms`, `estimated`. Invariant :
+`mvp_ms + lvp_ms <= ranked_ms <= measured_ms`, temps de rôle = somme des tranches. Part = `mvp_ms /
+ranked_ms` (fraction 0..1, ADR 0006 ; sur plusieurs matchs, somme des durées sur somme des `ranked_ms`) ;
+`measured_ms` n'est jamais un dénominateur de part. Un match non mesuré n'entre dans aucune part. Lecteur :
+`platform/duckdb.RoleTimelineRepo` derrière `port.RoleTimelineRepository`. **Lecture : vue
+`match_role_timeline_latest` UNIQUEMENT.**
 
 ### match_usage_players / match_usage_films — mesures de LevelUp sur le film et vue `v_medals_earned`
 Trois colonnes NULLABLES de `match_usage_players` (NULL = non mesuré, distinct de zéro) : `shield_breaks`,

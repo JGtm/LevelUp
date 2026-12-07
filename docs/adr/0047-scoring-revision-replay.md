@@ -130,3 +130,58 @@ write bursts each, on 2026-11-30).
 that starts just after the check) is not seen, and the notes are then replayed twice, as before this amendment.
 What verifies it: `scoring_revision_differee_total` at 1 and a single complete burst series in the log of the
 next startup that changes a revision.
+
+## Amendment 2026-12-06 — the replay yields the player lease between its bursts
+
+The full replay (startup pass, exclusion, post-sync step 1.585) and the incremental LUSR step of the post-sync yield
+the player writer lease between their write bursts and resume it before the next one (`skill.WithBetweenBursts`, ADR
+0013 amendment S.1b), so that the persistence of a cycle is not blocked for minutes. The long-work turn of the player
+(`playerhold.Hold`) stays held for the whole replay, so two replays of the same player that take the turn never
+interleave (limit: the Halo 5 live sync post-score hook does not take it, ADR 0013 amendment S.1b). A refused
+resume stops the replay as a partial one: no revision and no mark move. The writes of a complete replay are unchanged.
+
+## Amendment 2026-12-06 (S.4) — fewer useless full replays: deferral, revision at creation, gap mark
+
+**Relates to** — the Mechanism above, the amendment of 2026-11-30 (startup pass and step 1.585) and its known limit.
+The rules decide only WHEN a full replay runs. What a replay writes is unchanged, so the revision constants do not move
+(witness: the fingerprints of the `_latest` rows of four players are identical before and after on a copy of the
+local parc).
+
+Measured before this amendment (unit test on the step): a parc whose replays are published in 6 tranches replays the
+notes 6 times, an history caught up in 4 tranches 4 times; the startup pass followed by the first cycle replays twice.
+
+- **A mark is deferred while the parc of the player is still being built.** Step 1.585 (`runPendingScoringReplay`)
+  leaves a mark set when the replay backlog of the title is not empty (`filmbacklog`, published by step 1.58) or when
+  the end of the player's history was never seen (`historystate.EndSeen`, under any limit). Each tranche sets the mark
+  again; the replay runs once, at the cycle where the parc is built. A different revision is never deferred. A mark not
+  set again for 2 hours (`scoringreplay.StallLimit`, package `internal/sync/scoringreplay`) is replayed even if the backlog is not empty: a backlog that does
+  not progress does not hold the notes. A failed read of the history state does not defer. Info log and counter
+  `scoring_replay_reporte_total`.
+- **The revision of a new database is stored at creation.** At the start of the scoring steps of the post-sync, a
+  database with no stored revision, no performance score, no LUSR note, and no LUSR state of the player in the shared
+  database gets `skill.ScoringRevision()` before its first notes (`initScoringRevisionAtCreation`). Its first start does
+  not replay. A database that already has notes, or whose player has a shared LUSR state (profile recreated: the purge
+  does not touch the shared database), stays stale and is replayed once, as before. Counter
+  `scoring_revision_initialisee_total`.
+- **Every full replay consumes the mark it read.** The startup pass and the replay after an exclusion read the mark
+  before replaying and clear it after a complete replay (`clearScoringReplayMark`, conditional: a mark set again during
+  the replay stays). The startup pass followed by the first cycle is one replay.
+- **The startup pass reads the revision again under the long-work turn**, and stores it before giving the turn back.
+  A post-sync that ran first and stored the revision is not followed by a second replay (`ApplyScoringRevision` returns
+  false). Only the first execution reads again: the catch-up of an exclusion absorbed during the pass always replays.
+  This closes the known limit of the 2026-11-30 amendment for the case where the cycle takes the turn first.
+- **A match stored under the LUSR watermark sets the mark.** The incremental LUSR pass skips an eligible, unrated match
+  older than the watermark of its group (an old history tranche, a match stored during a replay). After the pass, the
+  post-sync looks for such matches among the ones the cycle inserted (`skill.InteriorGapsAmong`) and sets the mark
+  (`KickoffPersister.MarkScoringReplay`); step 1.585 of the same cycle, or the cycle that ends the parc construction,
+  rates them with the other motives, in one replay. Only the matches of the cycle are checked: a match that even a full
+  replay cannot rate (solver without convergence) does not set the mark again. Counter `scoring_replay_trou_marque_total`.
+
+**Post-syncs of several players (measured, not serialised).** On a copy of the local parc, the full replay of four
+players in parallel took 249 s, one after the other 240 s. In parallel, the shared writer waits added up to 329 s
+(114 waits, median 2.3 s), and the median latency of a witness reader stayed at 2.06 s in both modes, with no refused
+read. Serialising gains nothing on the total or on the readers, so the cycle keeps its parallel post-syncs.
+
+**Known limits.** An old match inserted by the cycle of a teammate (not the player's own cycle) is not checked: it stays
+a gap counted by the health check until the next replay of the player. The deferral reads the backlog of the title, not
+of the player: a backlog made of other players' films also defers, within the 2-hour bound.

@@ -39,6 +39,9 @@ var objectiveKinds = map[string]detector.ObjectiveKind{
 	"areaSecuredPlayerResponse":              detector.ObjectiveZoneSecure,
 	"ghostDestroyResponse":                   detector.ObjectiveVehicleDestroy,
 	"ghostHijackResponse":                    detector.ObjectiveVehicleHijack,
+	// Crâne (Oddball) : « Carrier Stopped » (reponsesdejeu, oddballevents.lua) est le porteur arrêté, comme au drapeau. Le
+	// contrôle de la balle et son ramassage ne sont pas des actes : l'un tombe chaque seconde de portage, l'autre n'est pas un fait marquant.
+	"carrierKilledPlayerResponse": detector.ObjectiveCarrierKill,
 }
 
 // medalFlags classe une médaille par son nom anglais ; une médaille inconnue ne classe rien.

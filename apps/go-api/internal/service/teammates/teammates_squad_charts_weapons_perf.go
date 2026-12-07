@@ -462,7 +462,7 @@ func (s *TeammatesService) buildSquadPerformanceSeries(
 			return nil
 		}
 		series := make([]domain.SquadPerformanceSeriesPoint, 0, len(sharedMatches))
-		for _, r := range rows {
+		for _, r := range s.sansJeu.lignesJouees(rows) { // aucun point pour un match qu'il n'a pas joué
 			idx, ok := matchOrderIndex[r.Summary.MatchID]
 			if !ok {
 				continue

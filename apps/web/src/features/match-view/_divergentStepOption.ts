@@ -38,7 +38,7 @@ import {
   type EChartsThemeColors,
 } from '@/components/charts/_utils'
 import { tipNumber } from '@/components/charts/tipNumber'
-import { matchTimeAxis, matchTimeGrid } from './matchTimeAxis'
+import { matchTimeAxis, matchTimeGrid } from '@/components/charts/matchTimeAxis'
 import { teamSeriesColor } from './teamSeriesColor'
 
 /** Un point de la série signée : tient jusqu'au suivant. */

@@ -54,6 +54,9 @@ export const okabePalette: Palette = {
   // ── Objectif sans camp ─────────────────────────────────────────────────────
   'zone-neutral': '#888888', // Même gris : « aucun camp » n'a pas de direction non plus
 
+  // ── Rôle « ni MVP ni LVP » ─────────────────────────────────────────────────
+  'role-none': '#888888', // gris
+
   // ── Statuts UI ─────────────────────────────────────────────────────────────
   'success':     '#009E73', // Bluish Green (statut UI conventionnel — non binaire)
   'warning':     '#E69F00', // Orange

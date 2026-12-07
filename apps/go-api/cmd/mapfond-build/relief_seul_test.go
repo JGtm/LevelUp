@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"levelup/go-api/internal/domain/replaydoc"
 	"levelup/go-api/internal/mapfondsidecar"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
@@ -74,7 +73,7 @@ func publieUnFondEssai(t *testing.T, dir string) []byte {
 			Degradations: []string{"une dégradation de la cuisson"},
 		},
 		PlanImage: "carte.plan.png",
-		Plan:      &replaydoc.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}, {1, 0, 1, 1}}},
+		Plan:      &mapfondsidecar.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}, {1, 0, 1, 1}}},
 	}
 	chemin := filepath.Join(dir, "carte.json")
 	if err := mapfondsidecar.Write(chemin, s); err != nil {

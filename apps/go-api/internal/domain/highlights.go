@@ -113,15 +113,17 @@ const (
 // dont on liste les moments, le tri et la page.
 //
 // Le périmètre se dit comme à l'Explorer : `filters` (période, sessions, modes et cartes de la cascade ; le même
-// objet, complet quand il est présent) et les sessions solo choisies. Tout le corps est facultatif : `{}` liste les
+// objet, complet quand il est présent) et les sessions solo et d'escouade choisies. Tout le corps est facultatif : `{}` liste les
 // temps forts du joueur actif sur tout son historique. Les moments listés sont ceux du joueur actif (celui du chemin) et des coéquipiers
 // nommés dans `teammate_xuids` qui sont ses amis ; un coéquipier qui n'est pas un ami n'est pas listé, et la liste vide ne
 // garde que le joueur actif.
 type HighlightsScopeQuery struct {
 	Filters                 FilterContextInput `json:"filters,omitempty"`
 	PickedSoloSessionLabels []string           `json:"picked_solo_session_labels,omitempty"`
-	TeammateXUIDs           []string           `json:"teammate_xuids,omitempty"`
-	Pagination              PaginationRequest  `json:"pagination,omitempty"`
+	// PickedSquadSessionLabels : les sessions d'escouade choisies ; elles gardent tous les matchs de leur label.
+	PickedSquadSessionLabels []string          `json:"picked_squad_session_labels,omitempty"`
+	TeammateXUIDs            []string          `json:"teammate_xuids,omitempty"`
+	Pagination               PaginationRequest `json:"pagination,omitempty"`
 	// SortField : l'un de [HighlightsSortFields] ; vide = start_time. SortDir : asc ou desc ; vide = desc pour
 	// start_time, asc pour les autres champs.
 	SortField string `json:"sort_field,omitempty"`

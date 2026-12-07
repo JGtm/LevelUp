@@ -60,7 +60,7 @@ func (f *scoringRevisionFixture) rejouer(t *testing.T, shared *SharedAccess) (n 
 	t.Helper()
 	var r domain.PostSyncResult
 	f.avecBaseJoueur(t, func(db *sql.DB) {
-		n = f.moteur().runPendingScoringReplay(context.Background(), db, shared, &r)
+		n = f.moteur().runPendingScoringReplay(context.Background(), db, nil, shared, &r)
 	})
 	return n
 }

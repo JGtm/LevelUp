@@ -305,7 +305,7 @@ describe('HighlightsTab : états', () => {
 })
 
 describe('HighlightsTab : barre de filtres', () => {
-  it('porte la composition, les modes, la période et les sessions solo de la barre de l’Escouade', async () => {
+  it('porte la composition, les modes, la période et les sessions solo et escouade de la barre de l’Escouade', async () => {
     post.mockResolvedValue(reponse(DEUX_LIGNES))
     renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
     await screen.findByTestId('explorer-matches-table')
@@ -314,7 +314,18 @@ describe('HighlightsTab : barre de filtres', () => {
     expect(screen.getByRole('button', { name: 'Analyser' })).toBeInTheDocument()
     fireEvent.click(screen.getByText('Sessions'))
     expect(screen.getByText(/Session solo/)).toBeInTheDocument()
-    expect(screen.queryByText(/Session escouade/)).toBeNull()
+    expect(screen.getByText(/Session escouade/)).toBeInTheDocument()
+  })
+
+  it('une session d’escouade choisie part dans sa propre liste, la solo dans la sienne', async () => {
+    post.mockResolvedValue(reponse(DEUX_LIGNES))
+    renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
+    await screen.findByTestId('explorer-matches-table')
+    fireEvent.click(screen.getByText('Sessions'))
+    fireEvent.click(screen.getByText(/Session escouade/))
+    fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
+    await waitFor(() => expect(dernierCorps().picked_squad_session_labels).toEqual(['Session escouade (7)']))
+    expect(dernierCorps().picked_solo_session_labels).toEqual([])
   })
 })
 

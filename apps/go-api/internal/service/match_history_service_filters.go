@@ -43,6 +43,37 @@ func filterMatchHistoryRowsBySoloSessions(
 	return out
 }
 
+// filterMatchHistoryRowsBySessions applique les sessions choisies : les sessions solo ([filterMatchHistoryRowsBySoloSessions])
+// et les sessions d'escouade, qui gardent tous les matchs de leur label, avec ou sans ami (un match d'une session
+// d'escouade joué sans ami y reste). Les deux listes s'additionnent ; vides ensemble : aucun filtre.
+func filterMatchHistoryRowsBySessions(rows []domain.MatchHistoryRawRow, solo, squad []string) []domain.MatchHistoryRawRow {
+	if len(squad) == 0 {
+		return filterMatchHistoryRowsBySoloSessions(rows, solo)
+	}
+	inSolo := make(map[string]struct{}, len(solo))
+	for _, l := range solo {
+		inSolo[l] = struct{}{}
+	}
+	inSquad := make(map[string]struct{}, len(squad))
+	for _, l := range squad {
+		inSquad[l] = struct{}{}
+	}
+	out := rows[:0:0]
+	for _, r := range rows {
+		if r.SessionLabel == nil {
+			continue
+		}
+		if _, ok := inSquad[*r.SessionLabel]; ok {
+			out = append(out, r)
+			continue
+		}
+		if _, ok := inSolo[*r.SessionLabel]; ok && !r.IsWithFriends {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 // filterByRankedContext restreint aux matchs ranked ("ranked") ou non-ranked ("unranked").
 // Valeur vide ou "all" = pas de filtre.
 func filterByRankedContext(rows []domain.MatchHistoryRawRow, ctx string) []domain.MatchHistoryRawRow {

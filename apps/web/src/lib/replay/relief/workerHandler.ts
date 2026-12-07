@@ -23,7 +23,8 @@ export function frameBuffers(frame: ReliefFrame): ArrayBuffer[] {
   if (frame.alpha) out.push(frame.alpha.buffer as ArrayBuffer)
   if (frame.planAlpha) out.push(frame.planAlpha.buffer as ArrayBuffer)
   if (frame.lines) {
-    out.push(...lineSetBuffers(frame.lines.steps), ...lineSetBuffers(frame.lines.contours), ...lineSetBuffers(frame.lines.walls))
+    const { steps, contours, under, treads, walls } = frame.lines
+    for (const set of [steps, contours, under, treads, walls]) out.push(...lineSetBuffers(set))
   }
   return out
 }

@@ -230,3 +230,26 @@ func TestKickoffPersister_MarquesDeRejeuDesNotes(t *testing.T) {
 		t.Fatal("xuid vide accepté")
 	}
 }
+
+// MarkScoringReplay pose la marque hors d'une écriture de coup d'envoi (match rangé sous le filigrane LUSR) ; la
+// valeur porte l'instant de pose, que ScoringReplayMarkPosedAt relit.
+func TestKickoffPersister_MarkScoringReplay(t *testing.T) {
+	db := openSharedTestDB(t)
+	p := NewKickoffPersister(db)
+	ctx := context.Background()
+	avant := time.Now().Add(-time.Second)
+	if err := p.MarkScoringReplay(ctx, "1"); err != nil {
+		t.Fatalf("MarkScoringReplay: %v", err)
+	}
+	var v sql.NullString
+	if err := db.QueryRowContext(ctx, `SELECT value FROM sync_meta WHERE key = ?`, ScoringReplayMarkKey("1")).Scan(&v); err != nil {
+		t.Fatalf("marque: %v", err)
+	}
+	at, ok := ScoringReplayMarkPosedAt(v.String)
+	if !ok || at.Before(avant) {
+		t.Fatalf("instant de pose de %q = %v (%v), attendu après %v", v.String, at, ok, avant)
+	}
+	if err := p.MarkScoringReplay(ctx, ""); err == nil {
+		t.Fatal("xuid vide accepté")
+	}
+}

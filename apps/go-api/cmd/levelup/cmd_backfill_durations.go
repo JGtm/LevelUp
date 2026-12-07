@@ -109,7 +109,7 @@ func runBackfillDurations(cfg *config.AppConfig, args []string) error {
 
 // durationsRepairOptions : le chemin des rejeux n'existe que pour un titre qui déclare le rejeu.
 func durationsRepairOptions(cfg *config.AppConfig, pr *titlePkg.PathResolver, o durationsOptions) (kickoff.RepairOptions, error) {
-	ropts := kickoff.RepairOptions{TitleSlug: o.titleSlug, DryRun: o.dryRun}
+	ropts := kickoff.RepairOptions{TitleSlug: o.titleSlug, DryRun: o.dryRun, Suivi: joueursSuivis(cfg, o.titleSlug)}
 	for _, id := range strings.Split(o.match, ",") {
 		if id = strings.TrimSpace(id); id != "" {
 			ropts.MatchIDs = append(ropts.MatchIDs, id)

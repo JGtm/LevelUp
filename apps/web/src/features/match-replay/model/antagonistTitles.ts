@@ -28,6 +28,7 @@
  * L'index est lu UNE fois par image (`at`), quel que soit le nombre de slots dessinés.
  */
 import type { AntagonistChange, AntagonistRole, Antagonists, AntagonistsAt } from '@/lib/antagonists/antagonists'
+import { upperBound } from '@/lib/indexSearch'
 
 /** L'ordre des titres sur un pion qui les tient tous les deux. */
 const ROLES: readonly AntagonistRole[] = ['nemesis', 'victim']
@@ -90,14 +91,7 @@ function prisesDe(antagonists: Antagonists, role: AntagonistRole): readonly Anta
 
 /** Le nombre de prises d'instant <= `ms`, par recherche dichotomique. */
 function prisesJusqua(prises: readonly AntagonistChange[], ms: number): number {
-  let lo = 0
-  let hi = prises.length
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1
-    if (prises[mid].t <= ms) lo = mid + 1
-    else hi = mid
-  }
-  return lo
+  return upperBound(prises, (c) => c.t, ms)
 }
 
 /**

@@ -54,6 +54,7 @@ import {
   cellState,
   cellStyle,
   getExtremes,
+  scoreboardTeamSides,
   teamOutcomeOf,
   type CellState,
   type ColDef,
@@ -168,10 +169,7 @@ export function MatchScoreboard({ rows, killerVictim, citations, header, rank, t
     () => buildHighlightCols(t, offensiveLabel, defensiveLabel, showNativeKillMechanics),
     [t, offensiveLabel, defensiveLabel, showNativeKillMechanics],
   )
-  const teams = useMemo(
-    () => Array.from(new Set(rows.map((r) => r.team_side ?? ''))).sort(),
-    [rows],
-  )
+  const teams = useMemo(() => scoreboardTeamSides(rows), [rows])
   // Détecte le team_side du joueur principal pour distinguer "Mon équipe" vs
   // "Équipe adverse" (seul critère fiable — l'ancien check `side === '0'`
   // était faux quand le joueur est sur Cobra/Hades/etc.).

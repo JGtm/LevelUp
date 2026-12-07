@@ -62,46 +62,7 @@ WITH me_perfect AS (
     GROUP BY xuid
 )
 SELECT
-    p.xuid,
-    (` + sqlfrag.SQLIsBotCol("p.xuid") + `) AS is_bot,
-    p.team_id,
-    p.rank              AS rank_in_team,
-    COALESCE(p.outcome, 0)         AS outcome,
-    p.personal_score,
-    COALESCE(p.kills, 0)           AS kills,
-    COALESCE(p.deaths, 0)          AS deaths,
-    COALESCE(p.assists, 0)         AS assists,
-    p.kda,
-    p.accuracy,
-    p.time_played_seconds,
-    ` + analysis.SQLKnownMMR("p.team_mmr") + ` AS team_mmr,
-    ` + analysis.SQLKnownMMR("p.enemy_mmr") + ` AS enemy_mmr,
-    p.shots_fired,
-    p.shots_hit,
-    p.damage_dealt,
-    p.damage_taken,
-    p.avg_life_seconds,
-    p.headshot_kills,
-    p.max_killing_spree,
-    p.grenade_kills,
-    p.melee_kills,
-    p.power_weapon_kills,
-    p.assassination_kills,
-    p.ground_pound_kills,
-    p.shoulder_bash_kills,
-    COALESCE(m.perfect_kills, 0)   AS perfect_kills,
-    NULL::UBIGINT AS top_weapon_id, -- renseigne en Go, cf. attachTopWeapons
-    p.kills_expected,
-    p.deaths_expected,
-    p.kills_stddev,
-    p.deaths_stddev,
-    -- Participation (API PlayerParticipationInfo) : QUI a rejoint/quitté en cours de
-    -- partie, et QUAND — la source PRÉCISE des lignes d'entrée/sortie du rejeu
-    -- (2026-09-02). NULL sur les matchs d'avant la colonne : le lecteur dégrade.
-    p.joined_in_progress,
-    p.left_in_progress,
-    p.first_joined_time,
-    p.last_leave_time
+` + q12Colonnes + `
 FROM match_participants p
 LEFT JOIN me_perfect m ON p.xuid = m.xuid
 WHERE p.match_id = ?
@@ -156,18 +117,6 @@ SELECT
 FROM v_medals_earned me
 WHERE me.xuid = ? AND me.match_id = ?
 ORDER BY me.count DESC`
-
-// Q15 : Events highlight d'un match (tous les joueurs).
-// Paramètre : ?1 = match_id.
-const Q15MatchEvents = `
-SELECT
-    he.event_type,
-    he.time_ms,
-    he.xuid,
-    he.type_hint
-FROM shared.highlight_events he
-WHERE he.match_id = ?
-ORDER BY he.time_ms ASC`
 
 // Q17 : Stats d'un joueur pour un match spécifique (match_participants).
 // Paramètres : ?1 = match_id, ?2 = xuid.

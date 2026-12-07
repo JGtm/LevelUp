@@ -306,14 +306,21 @@ ORDER BY p.assist_count DESC, p.assist_xuid, p.feed_killer_xuid`
 // écart 3). Règle en vigueur : le plus petit xuid parmi les ex aequo (ordre binaire de la
 // chaîne), le même à chaque lecture. Une autre règle se poserait en départage explicite dans
 // analysis ; ce tri garderait alors stables les égalités qu'elle laisse.
-const Q32bMainTeamParticipantsTemplate = `
+//
+// AUCUN FILTRE SUR LES FANTÔMES : un allié inscrit qui n'a pas joué (jeu planté) reste une ligne
+// de l'équipe, car cette lecture décide aussi de l'appartenance d'un match à une composition
+// (ADR 0033 : quitter un match n'est pas quitter la session). La colonne not_played le dit, par le
+// prédicat commun sqlfrag.SQLParticipantFantome ; seuls les calculs qui comptent un match comme
+// joué la lisent.
+var Q32bMainTeamParticipantsTemplate = `
 SELECT
     p.match_id,
     p.xuid,
     COALESCE(p.kills, 0)                 AS kills,
     COALESCE(p.deaths, 0)                AS deaths,
     COALESCE(p.assists, 0)               AS assists,
-    COALESCE(p.outcome, 0)               AS outcome
+    COALESCE(p.outcome, 0)               AS outcome,
+    ` + sqlfrag.SQLParticipantFantome("p") + ` AS not_played
 FROM match_participants p
 JOIN match_participants main
     ON main.match_id = p.match_id

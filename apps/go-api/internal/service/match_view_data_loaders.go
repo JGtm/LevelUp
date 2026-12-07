@@ -322,6 +322,8 @@ func (s *MatchViewService) buildMatchViewFromData(
 	s.applyFriendsLocalExpected(ctx, matchID, meta, d, friendsExtras, curDurSec)
 	team := buildTeamTabFull(d.scoreboard, d.encounters, d.encounterStats, d.bulkMedals, d.bulkWeapons, s.xuid, s.titleSlug, d.enrich, d.skillRank, friendsExtras, d.sharedCSRs, s.assetURL, outcomes)
 	attachEncounterAssists(team.Encounters, d.encounterAssists)
+	// Rôles MVP et LVP dans le temps : après le tableau, dont le badge fixe la dernière tranche.
+	s.applyTeamRoleTimeline(ctx, matchID, &team)
 	// Halo 5 persisté : libellés d'équipe « Rouge/Bleu » depuis team_colors (no-op HINF
 	// et si le référentiel est vide → le front garde son libellé existant).
 	s.applyTeamNames(ctx, team.Scoreboard)

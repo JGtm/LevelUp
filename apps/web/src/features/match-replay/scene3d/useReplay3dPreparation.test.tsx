@@ -7,7 +7,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { createTestQueryClient } from '@/test/render-utils'
 import { server } from '@/test/setup'
@@ -32,7 +32,7 @@ function Provider({ children }: { children: ReactNode }) {
 
 /** Un faux serveur de la préparation 3D : l'état courant, les commandes reçues, un document minimal. */
 function serve(initial: Replay3DMatchState) {
-  const fake = { state: initial, requests: [] as string[], bodies: [] as unknown[], purges: 0 }
+  const fake = { state: initial, requests: [] as string[], bodies: [] as unknown[], purges: 0, purgeSatisfied: true }
   server.use(
     http.get(`${PATH}/state`, () => {
       fake.requests.push('state')
@@ -57,7 +57,7 @@ function serve(initial: Replay3DMatchState) {
     }),
     http.post(`${API}/desktop/replay-3d/purge`, () => {
       fake.purges += 1
-      return HttpResponse.json({ freed_bytes: 1, removed_maps: 1, satisfied: true, message: '' })
+      return HttpResponse.json({ freed_bytes: 1, removed_maps: 1, satisfied: fake.purgeSatisfied, message: 'Rien de plus à libérer.' })
     }),
   )
   return fake
@@ -115,6 +115,18 @@ describe('useReplay3dPreparation', () => {
     act(() => result.current.commands.freeSpace())
     await waitFor(() => expect(fake.purges).toBe(1))
     await waitFor(() => expect(fake.bodies).toEqual([{ quality: 'standard' }]))
+  })
+
+  it('« Libérer l’espace » qui ne rend pas la place : le texte du serveur est remis, rien n’est redemandé', async () => {
+    const fake = serve(state({ state: 'no_space', message: 'Il manque 5 octets.' }))
+    fake.purgeSatisfied = false
+    const { result } = mount(true)
+    await waitFor(() => expect(result.current.view).toMatchObject({ band: { kind: 'no_space' } }))
+    const onResult = vi.fn()
+    act(() => result.current.commands.freeSpace(onResult))
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ satisfied: false, message: 'Rien de plus à libérer.' })))
+    expect(fake.purges).toBe(1)
+    expect(fake.bodies).toEqual([])
   })
 
   it('un état illisible (scène fermée) : « indisponible », pas un chargement sans fin', async () => {

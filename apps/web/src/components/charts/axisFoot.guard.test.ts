@@ -8,7 +8,7 @@
  * Interdit, dans les cinq fichiers de graphes concernés : une grille dont `bottom` est un
  * littéral numérique, et une constante `FOOT` / `BAND_BOTTOM` numérique.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

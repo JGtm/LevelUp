@@ -97,11 +97,7 @@ func (s *Service) sameMapRoom(ctx context.Context, h *hosted) bool {
 	if !ok {
 		return true
 	}
-	var total int64
-	for _, m := range u.Maps {
-		total += m.Bytes
-	}
-	return total+replay3dcache.EstimatedSize(false) <= s.capBytes()
+	return cappedBytes(u)+replay3dcache.EstimatedSize(false) <= s.capBytes()
 }
 
 // builtMaps rend les cartes que l'index tient pour construites : celles des matchs prêts en Standard, lues au registre,

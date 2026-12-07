@@ -24,7 +24,7 @@ func sessionsDImpact(
 }
 
 // joueursDansLEquipeAlliee rend, par match, les noms des membres de l'escouade présents dans
-// l'équipe alliée du joueur principal (Q32b). Sans xuid du principal aucune équipe n'est
+// l'équipe alliée du joueur principal (Q32b) et qui y ont joué (AllyParticipant.NotPlayed faux). Sans xuid du principal aucune équipe n'est
 // attribuable : aucun joueur n'est présent par cette voie.
 func joueursDansLEquipeAlliee(in impactEscouade, squad map[string]string) map[string]map[string]bool {
 	out := map[string]map[string]bool{}
@@ -33,7 +33,7 @@ func joueursDansLEquipeAlliee(in impactEscouade, squad map[string]string) map[st
 	}
 	for _, a := range in.allies {
 		name, ok := squad[a.XUID]
-		if !ok {
+		if !ok || a.NotPlayed { // inscrit sans avoir joué : le match reste dans la session, non joué
 			continue
 		}
 		if out[a.MatchID] == nil {

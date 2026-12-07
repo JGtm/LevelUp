@@ -183,8 +183,8 @@ describe('handleReliefRequest : le traitement du worker, sans worker', () => {
     expect(load.transfer).toEqual([])
     const render = handleReliefRequest(engine, { id: 2, op: 'render', request: request({ cut: 2.2, lines: true, masks: true }) })
     expect(render.response.ok && render.response.op).toBe('render')
-    // image, alpha, planAlpha, puis les trois ensembles de traits (deux buffers chacun).
-    expect(render.transfer).toHaveLength(3 + 6)
+    // image, alpha, planAlpha, puis les cinq ensembles de traits (deux buffers chacun).
+    expect(render.transfer).toHaveLength(3 + 10)
     expect(new Set(render.transfer).size).toBe(render.transfer.length)
     const cloned = structuredClone(render.response, { transfer: render.transfer })
     expect(cloned.ok).toBe(true)
@@ -197,5 +197,36 @@ describe('handleReliefRequest : le traitement du worker, sans worker', () => {
     const { response, transfer } = handleReliefRequest(engine, { id: 9, op: 'render', request: request() })
     expect(response).toMatchObject({ id: 9, ok: false, error: { code: 'not-loaded' } })
     expect(transfer).toEqual([])
+  })
+})
+
+describe('ReliefEngine : passages couverts et contremarches', () => {
+  // Un passage couvert et une contremarche sur la colonne 15 (étage à 2,2) : la même colonne que la courbe de niveau.
+  const covered = (): ReliefEngine => {
+    const engine = new ReliefEngine()
+    engine.load(fourBlocksScene({ under: [[150, 20, 0, 60]], treads: [[150, 20, 0, 60]] }))
+    return engine
+  }
+
+  it('sans coupe, tous les traits du fichier se montrent', () => {
+    const lines = covered().render(request({ lines: true })).lines!
+    expect(lineCount(lines.under)).toBe(1)
+    expect(lineCount(lines.treads)).toBe(1)
+  })
+
+  it('avec une coupe, ne garde que ceux de l’étage affiché (le fichier ne porte aucune hauteur par trait)', () => {
+    const engine = covered()
+    const onFloor = engine.render(request({ cut: 2.2, lines: true })).lines!
+    expect(lineCount(onFloor.under)).toBe(1)
+    expect(lineCount(onFloor.treads)).toBe(1)
+    const atGround = engine.render(request({ cut: 0, lines: true })).lines!
+    expect(lineCount(atGround.under)).toBe(0)
+    expect(lineCount(atGround.treads)).toBe(0)
+  })
+
+  it('un fichier sans ces deux clés se lit sans erreur, ensembles vides', () => {
+    const lines = loaded().render(request({ cut: 2.2, lines: true })).lines!
+    expect(lineCount(lines.under)).toBe(0)
+    expect(lineCount(lines.treads)).toBe(0)
   })
 })

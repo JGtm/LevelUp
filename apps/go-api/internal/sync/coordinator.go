@@ -24,7 +24,7 @@
 // Le claim borne le double-TRAVAIL (fetch API + recompute). Le lease dblease
 // KindPlayer (pris EN AVAL, dans RunDelta) borne la double-ÉCRITURE (corruption).
 // Invariant d'ordre : TryClaim AVANT le lease, release APRÈS (defer LIFO côté
-// caller). TryClaim ne prend JAMAIS le leaseMutex → aucun cycle claim↔lease.
+// caller). TryClaim ne prend JAMAIS le bail dblease → aucun cycle claim↔lease.
 //
 // SHUTDOWN : `closing` (sous inFlightMu) est levé par BeginShutdown() avant tout
 // WaitInFlight(). Une fois levé, TryClaim refuse tout nouveau claim AVANT

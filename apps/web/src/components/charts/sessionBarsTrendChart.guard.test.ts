@@ -7,7 +7,7 @@
  * d'appeler le constructeur partagé.
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join } from 'node:path'
 
 const SRC = join(process.cwd(), 'src')

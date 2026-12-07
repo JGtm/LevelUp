@@ -53,7 +53,7 @@ import { scoreTimelineOf } from '@/lib/replay/scoreTimeline'
 import { formatClock, teamIdsOf } from './_scoreCurve'
 import { buildScoreEvents, type ScoreEvents, type ScoreEventsTeam } from './_scoreEvents'
 import type { MatchViewText } from './i18n'
-import { matchTimeAxis, matchTimeGrid } from './matchTimeAxis'
+import { matchTimeAxis, matchTimeGrid } from '@/components/charts/matchTimeAxis'
 import { teamSeriesColor } from './teamSeriesColor'
 import { allyOfTeamId, resolveXuidMeta } from './xuidMeta'
 

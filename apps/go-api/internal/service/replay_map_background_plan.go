@@ -21,7 +21,7 @@ func (s *replayService) MapBackgroundPlanImage(ctx context.Context, matchID stri
 	if err != nil {
 		return nil, "", err
 	}
-	return s.readPlanImage(ctx, key)
+	return s.readPlanImage(ctx, key, matchID)
 }
 
 // MapBackgroundPlanImageForMap est la jumelle de MapBackgroundPlanImage keyée par CARTE (map_id).
@@ -30,12 +30,13 @@ func (s *replayService) MapBackgroundPlanImageForMap(ctx context.Context, mapID 
 	if err != nil {
 		return nil, "", err
 	}
-	return s.readPlanImage(ctx, key)
+	return s.readPlanImage(ctx, key, "")
 }
 
 // readPlanImage lit l'image plan d'une clé de fond. Le sidecar doit être lisible : une image sans
-// calage ne se superpose à rien.
-func (s *replayService) readPlanImage(ctx context.Context, key string) ([]byte, string, error) {
+// calage ne se superpose à rien. `matchID` non vide : l'image est celle du mode du match quand elle diffère du
+// plan commun (replay_map_background_plan_mode.go).
+func (s *replayService) readPlanImage(ctx context.Context, key, matchID string) ([]byte, string, error) {
 	full, err := s.loadFullSidecar(ctx, key)
 	if err != nil {
 		return nil, "", err
@@ -43,7 +44,13 @@ func (s *replayService) readPlanImage(ctx context.Context, key string) ([]byte, 
 	if full.PlanImage == "" {
 		return nil, "", port.ErrMapBackgroundNotAvailable
 	}
-	chemin, mime, err := s.imageFileNamed(ctx, key, full.PlanImage)
+	nom := full.PlanImage
+	if matchID != "" {
+		if nomMode := s.imageDePlanDuMatch(ctx, matchID, full); nomMode != "" {
+			nom = nomMode
+		}
+	}
+	chemin, mime, err := s.imageFileNamed(ctx, key, nom)
 	if err != nil {
 		return nil, "", err
 	}

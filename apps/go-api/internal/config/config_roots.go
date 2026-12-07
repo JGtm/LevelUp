@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	title "levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/replayshare"
 )
 
 // Variables d'environnement des racines. LEVELUP_REPO_ROOT reste le nom compatible de
@@ -39,11 +40,20 @@ var rootEnvKeys = map[string]bool{
 //   - Logs : LEVELUP_LOGS_DIR, défaut <Resources>/logs ;
 //   - FilmArchive : app_settings.json:film_archive_dir (chemin absolu), défaut <Data>/cache ;
 //   - Replay3D : app_settings.json:replay_3d.dossier (chemin absolu), défaut <Data>/cache/replay3d.
+//   - ReplayArtifacts : app_settings.json:replay_artifacts_dir (chemin absolu), défaut <Data>/cache/replays ; avec le réglage,
+//     les rejeux se rangent sous <dossier>/<titre>/<empreinte des couches> (ReplayLayers).
 func ResolveRoots() title.Roots {
 	resources := getEnvOrDefault(EnvResourcesDir, getEnvOrDefault(EnvRepoRoot, ""))
 	if resources == "" {
 		resources = autoDetectRepoRoot()
 	}
+	return RootsAt(resources)
+}
+
+// RootsAt rend les racines d'un parc dont la racine des ressources est donnée (outil de ligne de commande qui reçoit
+// un `-repo-root`) : mêmes surcharges d'environnement et mêmes réglages que [ResolveRoots], lus dans les réglages de ce
+// parc. L'archive des films de l'outil est donc celle que le serveur du parc lit.
+func RootsAt(resources string) title.Roots {
 	roots := title.DefaultRoots(resources)
 	if v := os.Getenv(EnvDataDir); v != "" {
 		roots.Data, roots.DataSet = v, true
@@ -58,6 +68,8 @@ func ResolveRoots() title.Roots {
 	keys := settingsKeys(settingsPath)
 	roots.FilmArchive = filmArchiveFromSettings(settingsPath, keys)
 	roots.Replay3D = replay3DDirFromSettings(settingsPath, keys)
+	roots.ReplayArtifacts = replayArtifactsFromSettings(settingsPath, keys)
+	roots.ReplayLayers = replayshare.Fingerprint()
 	return roots
 }
 
@@ -161,4 +173,14 @@ func InstallProcessRootsFromEnv() title.Roots {
 	roots := ResolveRoots()
 	title.InstallProcessRoots(roots)
 	return roots
+}
+
+// SettingReplayArtifactsDir : la clé de app_settings.json qui pose le dossier partagé des rejeux 2D
+// (relue ici, dans le JSON brut, comme `film_archive_dir` : les racines précèdent le store des réglages).
+const SettingReplayArtifactsDir = "replay_artifacts_dir"
+
+// replayArtifactsFromSettings rend `replay_artifacts_dir` (chemin absolu), "" sans la clé (disposition par défaut).
+func replayArtifactsFromSettings(path string, keys map[string]json.RawMessage) string {
+	v, ok := keys[SettingReplayArtifactsDir]
+	return absoluteDir(path, SettingReplayArtifactsDir, v, ok)
 }

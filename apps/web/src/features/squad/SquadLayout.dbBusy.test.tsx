@@ -91,4 +91,21 @@ describe('Escouade — lecture de la page en échec', () => {
     await waitFor(() => expect(screen.getByText(/^Erreur :/)).toBeInTheDocument())
     expect(screen.queryByTestId('squad-data-updating')).toBeNull()
   })
+
+  it('page déjà chargée puis rechargement sur base occupée : le contenu reste, avec le message de mise à jour', async () => {
+    let occupee = false
+    server.use(
+      http.post('/api/v1/players/:playerSlug/pages/teammates', () =>
+        occupee
+          ? HttpResponse.json({ code: 'db_busy', message: 'database is currently busy', retryable: true }, { status: 503 })
+          : HttpResponse.json({ header: {}, match_history: [] }),
+      ),
+    )
+    monter()
+    await screen.findByTestId('contenu-onglet')
+    occupee = true
+    await qc?.refetchQueries()
+    expect(await screen.findByTestId('squad-data-updating')).toBeInTheDocument()
+    expect(screen.getByTestId('contenu-onglet')).toBeInTheDocument()
+  })
 })

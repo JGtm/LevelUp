@@ -7,7 +7,8 @@
  * ont été migrées vers `resolveTeamLabel` le 2026-08-16, quand le rejeu 2D en a eu besoin.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 import { resolveKnownTeamLabel, resolveTeamLabel, type TeamLabelText } from './teamLabel'

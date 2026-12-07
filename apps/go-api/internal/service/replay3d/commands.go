@@ -290,7 +290,7 @@ func (s *Service) DesktopState(ctx context.Context) (domain.Replay3DDesktopState
 	if missing := h.librariesMissing(); missing > 0 {
 		st.Libraries = domain.Replay3DLibrariesState{
 			State:   domain.Replay3DLibrariesNoSpace,
-			Message: i18n.Msg(loc, "replay3d.libraries.no_space", i18n.Params{"size": sizeText(loc, missing)}),
+			Message: i18n.Msg(loc, "replay3d.libraries.no_space", i18n.Params{paramSize: sizeText(loc, missing)}),
 		}
 	}
 	st.QueueLength = h.queueLength()
@@ -327,10 +327,11 @@ func (h *hosted) queueLength() int {
 // fillUsage range la place occupée et les cartes, la plus anciennement ouverte d'abord.
 func (s *Service) fillUsage(ctx context.Context, h *hosted, u domain.Replay3DUsage, st *domain.Replay3DDesktopState) {
 	st.LibrariesBytes = u.Libraries
+	st.TexturesBytes = u.Textures
 	for _, m := range u.Maps {
 		st.MapsBytes += m.Bytes
 	}
-	st.OverCapBytes = max(st.MapsBytes-st.CapBytes, 0)
+	st.OverCapBytes = max(cappedBytes(u)-st.CapBytes, 0)
 	order := replay3dcache.OldestFirst(s.mapEntries(ctx, h, u, ""))
 	listed := make(map[string]bool, len(order))
 	for _, key := range order {
@@ -357,7 +358,7 @@ func (s *Service) Purge(ctx context.Context, req domain.Replay3DPurgeRequest) (d
 		return domain.Replay3DPurgeResult{}, err
 	}
 	slog.InfoContext(ctx, "replay3d: place libérée à la demande du joueur", "freed_bytes", done2.freed, "removed_maps", done2.removed)
-	return domain.Replay3DPurgeResult{Message: purgeMessage(ctx, done2.freed, done2.removed)}, nil
+	return domain.Replay3DPurgeResult{Message: purgeMessage(ctx, done2), Satisfied: done2.missing == 0}, nil
 }
 
 // ConstructionRunning dit si la scène construit un rejeu 3D à cet instant : une demande a été donnée à la scène (étape
@@ -373,4 +374,22 @@ func (s *Service) ConstructionRunning() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.active != nil && h.active.step == domain.Replay3DStepBuilding
+}
+
+// PendingCount rend le nombre de préparations 3D en cours ou en file : la demande en cours (sauf annulée) plus celles
+// qui attendent, demandes du joueur et préparations automatiques confondues. Sans scène ouverte : zéro. Lecture seule ;
+// l'état publié à la coquille de bureau la consulte.
+func (s *Service) PendingCount() int {
+	h, done, ok := s.acquire()
+	defer done()
+	if !ok {
+		return 0
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	n := len(h.items)
+	if h.active != nil && !h.active.cancelled {
+		n++
+	}
+	return n
 }

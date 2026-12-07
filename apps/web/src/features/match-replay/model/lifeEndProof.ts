@@ -4,8 +4,12 @@
  * Une fin de vie qu'aucun frag ne revendique est soit une mort (chute, suicide, source de dégât sans
  * pictogramme), soit une fin de manche : le jeu supprime alors le corps encore commandé et replace les
  * joueurs, sans mort, soit le départ d'un joueur : son corps est supprimé de même et sa présence au
- * tableau se ferme (`model/departureLogic`). Le film sait distinguer la mort des deux autres, le client
- * ne le déduit pas d'une fenêtre de temps :
+ * tableau se ferme (`model/departureLogic`). Le décodeur distingue la mort des deux autres et publie la cause de
+ * chaque fin de vie (`tracks[].endCause`, `model/lifeEndCause`) : le client la lit quand elle existe. Les signaux
+ * ci-dessous sont le REPLI NOMMÉ `legacyLifeEndProof`, pour un document qui ne la porte pas et pour une cause
+ * `unknown`. Deux de ces signaux (S1 et S2) se confrontent
+ * pourtant à une fenêtre de temps étroite autour de la fin de piste (`UNIT_RELEASE_TOL_MS`,
+ * `RESPAWN_COUNTDOWN_TOL_MS`) ; S3 n'en a aucune :
  *
  *  - S1, le LÂCHER DE COMMANDE : le joueur lâche la commande de son corps (`endReason === 'released'`,
  *    instant `releaseFrame`). Un corps supprimé encore commandé (`'deleted'`) n'est pas une mort : fin
@@ -25,6 +29,7 @@
  */
 import { frameToMs, trackWindow } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady, ReplayTrackReady } from '../../../lib/replay/replayNormalize'
+import { isDeathCause, publishedEndCause } from './lifeEndCause'
 
 /**
  * Tolérance du lâcher de commande autour de la fin de piste, en ms : de -2 à +6 images de 33 ms, soit
@@ -41,8 +46,11 @@ export const UNIT_RELEASE_TOL_MS = { before: 66, after: 200 } as const
  */
 export const RESPAWN_COUNTDOWN_TOL_MS = { before: 66, after: 200 } as const
 
-/** Le signal qui prouve la mort : `release` (S1), `countdown` (S2), `dead` (S3), ou `null` (rien ne la prouve). */
-export type LifeEndProof = 'release' | 'countdown' | 'dead' | null
+/**
+ * Le signal qui prouve la mort : `cause` (la cause publiée par le décodeur), `release` (S1), `countdown` (S2),
+ * `dead` (S3) ou `null` (rien ne la prouve). Les trois derniers sont ceux du repli `legacyLifeEndProof`.
+ */
+export type LifeEndProof = 'cause' | 'release' | 'countdown' | 'dead' | null
 
 /** La valeur de `endReason` que publie le décodeur quand le joueur lâche la commande de son corps. */
 const END_REASON_RELEASED = 'released'
@@ -112,13 +120,30 @@ function withinTolerance(deltaMs: number, tol: { before: number; after: number }
 }
 
 /**
- * lifeEndProof dit si la fin de la piste est prouvée comme une mort, et par quel signal. S1 d'abord (il lit
- * la fin de la vie elle-même), puis S2, puis S3. `starts` vient de `countdownStartsByXuid`, `dead` de `deadLivesOf` ;
- * un joueur absent de la table des comptes (sans index de film, ou sans compte) n'a que S1 et S3.
- *
- * La fin de piste est celle que le reste du rejeu emploie (`trackWindow(track).end`).
+ * lifeEndProof dit si la fin de la piste est prouvée comme une mort, et par quel signal. La cause que le décodeur
+ * publie décide quand elle existe (`model/lifeEndCause`) : `killed` et `died` sont des morts (`'cause'`), `filmEnd`,
+ * `left` et `roundEnd` n'en sont pas (`null`), quels que soient le lâcher de commande, le compte à rebours ou la santé
+ * lus par ailleurs. Sans cause lue (document plus ancien, `unknown`), la vie relève du repli `legacyLifeEndProof`.
+ * `starts` vient de `countdownStartsByXuid`, `dead` de `deadLivesOf` ; ils ne servent qu'au repli.
  */
 export function lifeEndProof(
+  track: ReplayTrackReady,
+  doc: Pick<ReplayDocumentReady, 'frameIntervalMs'>,
+  starts: ReadonlyMap<string, readonly number[]>,
+  dead: ReadonlySet<ReplayTrackReady>,
+): LifeEndProof {
+  const cause = publishedEndCause(track)
+  if (cause !== null) return isDeathCause(cause) ? 'cause' : null
+  return legacyLifeEndProof(track, doc, starts, dead)
+}
+
+/**
+ * legacyLifeEndProof — LE REPLI NOMMÉ : l'ancien calcul de la preuve d'une mort, pour une vie sans cause publiée.
+ * S1 d'abord (il lit la fin de la vie elle-même), puis S2, puis S3 ; un joueur absent de la table des comptes (sans
+ * index de film, ou sans compte) n'a que S1 et S3. La fin de piste est celle que le reste du rejeu emploie
+ * (`trackWindow(track).end`).
+ */
+function legacyLifeEndProof(
   track: ReplayTrackReady,
   doc: Pick<ReplayDocumentReady, 'frameIntervalMs'>,
   starts: ReadonlyMap<string, readonly number[]>,

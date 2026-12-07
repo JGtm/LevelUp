@@ -102,6 +102,10 @@ type SharedSocialBatch struct {
 	// Phase 2 migration). Pattern INSERT-only, la vue
 	// player_records_latest retourne la valeur courante.
 	PlayerRecordsAppend []PlayerRecordAppend
+
+	// MomentVotes : votes sur les moments des temps forts (D-12) ; append-only sur
+	// highlight_moment_votes_history, la vue _latest donne l'état courant.
+	MomentVotes []MomentVoteAppend
 }
 
 // IsEmpty retourne true si le batch n'a rien à persister (no-op).
@@ -115,7 +119,8 @@ func (b *SharedSocialBatch) IsEmpty() bool {
 		len(b.FavoritesToRemove) == 0 &&
 		len(b.Notifications) == 0 &&
 		len(b.NotificationReads) == 0 &&
-		len(b.PlayerRecordsAppend) == 0
+		len(b.PlayerRecordsAppend) == 0 &&
+		len(b.MomentVotes) == 0
 }
 
 // SharedSocialPersister persiste un SharedSocialBatch dans shared_social.duckdb
@@ -229,6 +234,31 @@ func (p *SharedSocialPersister) AppendPlayerRecord(ctx context.Context, xuid, me
 	})
 }
 
+// AppendMomentVote implémente duckdb.SocialPersister.AppendMomentVote : un INSERT pur dans
+// highlight_moment_votes_history (jamais d'UPDATE), puis un CHECKPOINT immédiat (ADR 0022) : le rejet d'un moment suit la
+// suppression d'un fichier, un redémarrage dans la fenêtre du WAL ferait réapparaître le moment.
+func (p *SharedSocialPersister) AppendMomentVote(ctx context.Context, voterSlug, matchID, momentID, xuid, vote string) error {
+	if err := p.Persist(ctx, &SharedSocialBatch{
+		BatchID: "moment-vote",
+		Source:  "media_delete",
+		MomentVotes: []MomentVoteAppend{
+			{VoterSlug: voterSlug, MatchID: matchID, MomentID: momentID, XUID: xuid, Vote: vote},
+		},
+	}); err != nil {
+		return err
+	}
+	p.checkpointBestEffort(ctx, "AppendMomentVote")
+	return nil
+}
+
+// checkpointBestEffort vide le WAL après un commit d'action utilisateur (ADR 0022). Un échec est journalisé sans défaire
+// l'écriture, déjà validée : le CHECKPOINT périodique la rattrapera.
+func (p *SharedSocialPersister) checkpointBestEffort(ctx context.Context, label string) {
+	if _, err := p.db.ExecContext(ctx, "CHECKPOINT"); err != nil {
+		slog.WarnContext(ctx, "shared_social "+label+": CHECKPOINT post-commit non-fatal", "err", err)
+	}
+}
+
 // CreateNotification implémente duckdb.SocialPersister.CreateNotification.
 // L'argument est typé en `any` côté interface (duckdb.NotificationData) pour
 // éviter le cycle d'import — on accepte une struct compatible champ par
@@ -322,9 +352,7 @@ func (p *SharedSocialPersister) execNotifWriteCheckpointed(ctx context.Context, 
 		return 0, fmt.Errorf("shared_social %s: commit: %w", label, err)
 	}
 	if checkpoint {
-		if _, err := p.db.ExecContext(ctx, "CHECKPOINT"); err != nil {
-			slog.WarnContext(ctx, "shared_social "+label+": CHECKPOINT post-commit non-fatal", "err", err)
-		}
+		p.checkpointBestEffort(ctx, label)
 	}
 	return n, nil
 }
@@ -514,9 +542,7 @@ func (p *SharedSocialPersister) UpsertNotificationPreferences(ctx context.Contex
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("shared_social notif-prefs: commit: %w", err)
 	}
-	if _, err := p.db.ExecContext(ctx, "CHECKPOINT"); err != nil {
-		slog.WarnContext(ctx, "shared_social notif-prefs: CHECKPOINT post-commit non-fatal", "err", err)
-	}
+	p.checkpointBestEffort(ctx, "notif-prefs")
 	return nil
 }
 
@@ -564,9 +590,7 @@ func (p *SharedSocialPersister) SetMediaMatchAssociation(ctx context.Context, me
 	// CHECKPOINT explicite — différence vs Persist générique (qui s'appuie sur
 	// le scheduler 5min). Pour les opérations user-visibles individuelles, on
 	// préfère un CHECKPOINT immédiat. Non-fatal si échec (lock contention).
-	if _, err := p.db.ExecContext(ctx, "CHECKPOINT"); err != nil {
-		slog.WarnContext(ctx, "shared_social SetMediaMatchAssociation: CHECKPOINT post-commit non-fatal", "err", err)
-	}
+	p.checkpointBestEffort(ctx, "SetMediaMatchAssociation")
 
 	slog.DebugContext(ctx, "shared_social: media_match_association set",
 		"media_file_id", mediaFileID, "match_id", matchID,

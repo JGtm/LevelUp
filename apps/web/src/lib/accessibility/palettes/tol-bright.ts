@@ -86,6 +86,9 @@ export const tolBrightPalette: Palette = {
   // ── Objectif sans camp ─────────────────────────────────────────────────────
   'zone-neutral':      NEUTRAL_GREY,
 
+  // ── Rôle « ni MVP ni LVP » ─────────────────────────────────────────────────
+  'role-none':         NEUTRAL_GREY,
+
   // ── Statuts UI ─────────────────────────────────────────────────────────────
   'success':     TOL_GREEN,  // vert UI conventionnel (statut, pas binaire)
   'warning':     TOL_YELLOW,

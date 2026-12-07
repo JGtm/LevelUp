@@ -59,6 +59,9 @@ type BootstrapService struct {
 	// clipsOffer : le rendu de clips est offert pour ce titre (rejeu 3D actif dans les réglages et capacité `highlights` du titre),
 	// injecté au câblage (WithClipsOffer). nil = faux : sans lui, can_render_clips est faux.
 	clipsOffer func(titleSlug string) bool
+	// gameInstallTitle : ce titre porte la capacité `film.replay_3d`, donc la question de l'installation du jeu a un sens
+	// pour lui, injecté au câblage (WithGameInstallTitle). nil = faux : sans lui, can_ask_game_install est faux.
+	gameInstallTitle func(titleSlug string) bool
 }
 
 // NewBootstrapService crée un BootstrapService.
@@ -119,6 +122,19 @@ func (s *BootstrapService) WithReplay3DOffer(fn func(titleSlug string) bool) *Bo
 func (s *BootstrapService) WithClipsOffer(fn func(titleSlug string) bool) *BootstrapService {
 	s.clipsOffer = fn
 	return s
+}
+
+// WithGameInstallTitle injecte le prédicat « ce titre porte la capacité fine du rejeu 3D » (`film.replay_3d`). `can_ask_game_install`
+// y ajoute la capacité de profil UseGameInstall : le prédicat seul ne suffit jamais.
+func (s *BootstrapService) WithGameInstallTitle(fn func(titleSlug string) bool) *BootstrapService {
+	s.gameInstallTitle = fn
+	return s
+}
+
+// gameInstallAsked : la question de l'installation du jeu est-elle posée pour ce titre ? Faux sans prédicat injecté, et
+// sans la capacité de profil (bureau).
+func (s *BootstrapService) gameInstallAsked(titleSlug string) bool {
+	return s.cfg.Capabilities.UseGameInstall && s.gameInstallTitle != nil && s.gameInstallTitle(titleSlug)
 }
 
 // clipsOffered : le rendu de clips est-il offert pour ce titre ? Faux sans prédicat injecté, et sans la capacité de profil.
@@ -196,6 +212,7 @@ func (s *BootstrapService) Build(ctx context.Context, sess *domain.SessionData) 
 	capabilities := buildCapabilities(s.cfg, appSettings, s.titleHasReplay(currentTitleSlug))
 	capabilities.CanViewReplay3D = s.replay3DOffered(currentTitleSlug)
 	capabilities.CanRenderClips = s.clipsOffered(currentTitleSlug)
+	capabilities.CanAskGameInstall = s.gameInstallAsked(currentTitleSlug)
 	settingsExcerpt := buildSettingsExcerpt(s.cfg, appSettings)
 	flags := buildFeatureFlags(s.cfg, appSettings)
 

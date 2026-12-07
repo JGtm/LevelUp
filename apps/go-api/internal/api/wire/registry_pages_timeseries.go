@@ -37,5 +37,9 @@ func (r *ServiceRegistry) cablerUsagesTimeseries(svc *service.TimeseriesService,
 	if r.capabilitiesForPDB(pdb).Has(games.CapFilmLeadShare) {
 		svc = svc.WithLeadShare(duckdb.NewLeadShareRepo(pdb))
 	}
+	// Roles MVP et LVP dans le temps, par periode : la capability fine film.role_timeline. Jamais slug==.
+	if r.capabilitiesForPDB(pdb).Has(games.CapFilmRoleTimeline) {
+		svc = svc.WithRoleTimeline(duckdb.NewRoleTimelineRepo(pdb))
+	}
 	return svc
 }

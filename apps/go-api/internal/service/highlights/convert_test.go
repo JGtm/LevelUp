@@ -111,6 +111,19 @@ func TestInputFromDocument(t *testing.T) {
 	}
 }
 
+// Un porteur du crâne arrêté est un acte d'objectif ; le contrôle de la balle et son ramassage n'en sont pas.
+func TestInputFromDocument_CraneLePorteurArrete(t *testing.T) {
+	doc := &replay.ReplayDocument{ScoreActions: []replay.ScoreAction{
+		{T: 10, XUID: "11", Name: "carrierKilledPlayerResponse"},
+		{T: 20, XUID: "11", Name: "ballControlResponse"},
+		{T: 30, XUID: "11", Name: "ballPickedUpCarrierPersonalScoreResponse"},
+	}}
+	in := inputFromDocument(doc, nil)
+	if len(in.ScoreActions) != 1 || in.ScoreActions[0].Kind != detector.ObjectiveCarrierKill || in.ScoreActions[0].T != 10 {
+		t.Errorf("actes d'objectif du crâne : %+v", in.ScoreActions)
+	}
+}
+
 func boolPtr(b bool) *bool { return &b }
 
 // Le rôle « précision » du détecteur est celui que le registre canonique des armes donne à ses armes de
@@ -138,6 +151,7 @@ var empreintes = map[int]string{
 	1: "30bdbc7e495b82be",
 	2: "30bdbc7e495b82be",
 	3: "30bdbc7e495b82be",
+	4: "63f68c60998bf4b1",
 }
 
 func empreinteDesTables() string {

@@ -36,9 +36,11 @@ func (p *providerImpl) AcquireWriter(ctx context.Context) (*WriterHandle, error)
 		return nil, err
 	}
 
-	swapStart := time.Now()
-
-	if err := p.gateToDraining(ctx); err != nil {
+	// swapStart : l'instant où la porte se ferme, APRÈS le tour des lecteurs. L'attente volontaire d'un
+	// lecteur (au plus readerTurnTimeout, plus la fenêtre de lecture) n'est pas du temps de bascule : elle
+	// ne compte ni dans shared_provider_swap_duration_ms_total{ro_to_rw} ni dans « swap RO→RW terminé ».
+	swapStart, err := p.gateToDraining(ctx)
+	if err != nil {
 		lease.Release()
 		return nil, err
 	}
@@ -127,25 +129,26 @@ func (p *providerImpl) logSwapPhase(ctx context.Context, msg string, d time.Dura
 }
 
 // gateToDraining laisse d'abord passer les lectures en attente (accorderTourAuxLecteurs), puis
-// transitionne l'état RO → Draining sous p.mu pour gater les nouveaux Get(). Retourne
-// ErrProviderClosed si une race avec Close() a été détectée, l'erreur de ctx s'il est annulé
-// pendant le tour des lecteurs. Phase 1 de AcquireWriter.
-func (p *providerImpl) gateToDraining(ctx context.Context) error {
+// transitionne l'état RO → Draining sous p.mu pour gater les nouveaux Get(). Rend l'instant de la
+// fermeture de la porte (début de la bascule, après le tour des lecteurs), ErrProviderClosed si une
+// race avec Close() a été détectée, l'erreur de ctx s'il est annulé pendant le tour des lecteurs.
+// Phase 1 de AcquireWriter.
+func (p *providerImpl) gateToDraining(ctx context.Context) (time.Time, error) {
 	if err := p.accorderTourAuxLecteurs(ctx); err != nil {
-		return err
+		return time.Time{}, err
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	prev := State(p.state.Load())
 	if prev == StateClosed {
-		return ErrProviderClosed
+		return time.Time{}, ErrProviderClosed
 	}
 	p.state.Store(int32(StateDraining))
 	recordStateTransition(prev, StateDraining)
 	// Début de la fenêtre de blocage des lecteurs (mesurée à la réouverture RO).
 	p.swapBlockStart = time.Now()
 	p.ready = make(chan struct{})
-	return nil
+	return p.swapBlockStart, nil
 }
 
 // swapToRW exécute la transition Draining → RW sous p.mu : close handle RO, ouvre

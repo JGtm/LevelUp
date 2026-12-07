@@ -3,7 +3,7 @@
  * marquants détectés dans les rejeux.
  *
  * Barre de filtres : celle de l'Escouade et de l'Explorer (`useLocalFilterBar` : période, saison, expérience,
- * playlists, modes) avec la composition — le joueur actif fixe et ses coéquipiers — et les sessions
+ * playlists, modes) avec la composition — le joueur actif fixe et ses coéquipiers — et les sessions, solo et escouade
  * (`HighlightsBarExtras`). La composition d'arrivée est celle que la page Escouade a retenue pour ce joueur : les
  * coéquipiers déjà choisis qui sont des amis sont cochés. Les moments listés sont ceux du joueur actif et de ceux de ces
  * coéquipiers qui sont ses amis : le serveur ne liste pas un coéquipier hors amis. Le sélecteur ne propose donc que des
@@ -20,7 +20,7 @@
 import { useMemo, useState } from 'react'
 
 import { ClipAvailabilityNotice } from '@/features/_shared/clips/ClipAvailabilityNotice'
-import { resoudreComposition, sessionsProposees } from '@/features/_shared/compositionResolve'
+import { resoudreComposition } from '@/features/_shared/compositionResolve'
 import { useLocalFilterBar } from '@/features/_shared/useLocalFilterBar'
 import { MAX_SELECTION } from '@/features/squad/colors'
 import { readStoredTeammates } from '@/features/squad/squadSelectionStorage'
@@ -29,7 +29,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 
 import { HighlightsBarExtras } from './HighlightsBarExtras'
 import { HighlightsResults } from './HighlightsResults'
-import { amisSeulement, coequipiersAmis, videDuSelecteur } from './highlightsLogic'
+import { amisSeulement, coequipiersAmis, repartirSessions, sessionsDuSelecteur, videDuSelecteur } from './highlightsLogic'
 import { HIGHLIGHTS_TEXT } from './i18n'
 import { useHighlightsList } from './useHighlightsList'
 
@@ -38,7 +38,8 @@ export function HighlightsTab({ playerSlug }: { playerSlug: string }) {
   const t = HIGHLIGHTS_TEXT[locale]
   const composition = useCompositionOptions(playerSlug)
   const [teammates, setTeammates] = useState<string[]>(() => readStoredTeammates(playerSlug).slice(0, MAX_SELECTION))
-  const [pickedSessions, setPickedSessions] = useState<string[]>([])
+  const [soloSessions, setSoloSessions] = useState<string[]>([])
+  const [squadSessions, setSquadSessions] = useState<string[]>([])
 
   // Les amis seuls : tant que la liste n'est pas lue, la composition attend (voir `attend`) ; ensuite elle perd ses non-amis.
   const { chargees, amis, amisIllisibles } = composition
@@ -55,13 +56,14 @@ export function HighlightsTab({ playerSlug }: { playerSlug: string }) {
     labels: t.filterLabels,
     // Sessions et composition sont des filtres à part entière : ils comptent dans « y a-t-il un filtre
     // actif ? » et le même bouton de remise à zéro les vide.
-    extrasActifs: pickedSessions.length > 0 || retenus.length > 0,
+    extrasActifs: soloSessions.length + squadSessions.length > 0 || retenus.length > 0,
     onResetExtras: () => {
-      setPickedSessions([])
+      setSoloSessions([])
+      setSquadSessions([])
       setTeammates([])
     },
     extras: ({ sessionOptions }) => {
-      const sessions = sessionsProposees(sessionOptions, false)
+      const sessions = sessionsDuSelecteur(sessionOptions)
       return (
         <HighlightsBarExtras
           playerSlug={playerSlug}
@@ -69,8 +71,12 @@ export function HighlightsTab({ playerSlug }: { playerSlug: string }) {
           t={t}
           sessions={sessions}
           sessionMatchCounts={new Map(sessionOptions.map((s) => [s.label, s.match_count_filtered]))}
-          pickedSessions={pickedSessions}
-          onSessionsChange={setPickedSessions}
+          pickedSessions={[...soloSessions, ...squadSessions]}
+          onSessionsChange={(labels) => {
+            const parts = repartirSessions(labels, sessionOptions)
+            setSoloSessions(parts.solo)
+            setSquadSessions(parts.squad)
+          }}
           teammates={retenus}
           onTeammatesChange={setTeammates}
           composition={propositions}
@@ -86,8 +92,8 @@ export function HighlightsTab({ playerSlug }: { playerSlug: string }) {
   const attend = teammates.length > 0 && !composition.chargees
   const inconnus = composition.chargees ? resolved.inconnus : []
   const scope = useMemo(
-    () => ({ filters: committedFilterContext, soloSessions: pickedSessions, teammateXuids: resolved.xuids }),
-    [committedFilterContext, pickedSessions, resolved.xuids],
+    () => ({ filters: committedFilterContext, soloSessions, squadSessions, teammateXuids: resolved.xuids }),
+    [committedFilterContext, soloSessions, squadSessions, resolved.xuids],
   )
   const list = useHighlightsList(playerSlug, scope, !attend && inconnus.length === 0)
 

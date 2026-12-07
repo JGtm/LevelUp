@@ -345,11 +345,16 @@ export type SettingsResponse = components['schemas']['SettingsResponse']
 
 /**
  * Écriture partielle de la clé `replay_3d` du PATCH /settings (réglage « Rejeu 3D »). Le corps du PATCH n'est
- * pas un schéma du contrat : les noms suivent ceux de `Replay3DStatus`.
+ * pas un schéma du contrat : les noms suivent ceux de `Replay3DStatus`
+ * (features/_shared/replay3d/status.ts, écrit à la main : la route de lecture est réservée au bureau).
  */
-export type Replay3DUpdate = Partial<
-  Pick<components['schemas']['Replay3DStatus'], 'etat' | 'deploy' | 'plafond_cache' | 'dossier' | 'meme_carte_auto'>
->
+export interface Replay3DUpdate {
+  etat?: 'non_demande' | 'refuse' | 'actif'
+  deploy?: string
+  plafond_cache?: number
+  dossier?: string
+  meme_carte_auto?: boolean
+}
 
 export type UpdateSettingsRequest = Partial<
   Omit<SettingsResponse, 'discord_webhook_url_present'> & {
@@ -585,6 +590,13 @@ export interface ExplorerMatchRow {
   has_replay_3d?: boolean
   /** 0=none, 1=domination, 2=humiliation, 3=remontada, 4=débandade, 5=contre-remontada. */
   dominance_flag?: number
+  /** Place du joueur au tableau des scores du match (1 = premier). Servie pour les lignes de la page lue ;
+   *  absente d'une ligne sans tableau final. Colonne « Placement ». */
+  lobby_rank?: number | null
+  /** Nombre de lignes du tableau des scores du match, bots compris. Dénominateur de la place. */
+  lobby_size?: number | null
+  /** Titre de fin de match du joueur, celui du badge de la page du match ; absent = aucun. */
+  final_role?: 'mvp' | 'lvp' | null
   /**
    * Indique qu'un coéquipier du joueur était un bot pendant le match.
    * Présent uniquement sur les best_matches de la page carrière (exclu côté
@@ -1550,6 +1562,9 @@ export type MatchEncounterRow = components['schemas']['MatchEncounterRow']
 
 export type MatchTeamTab = components['schemas']['MatchTeamTab']
 
+/** Rôles MVP et LVP au fil du match (onglet du tableau des scores) : statut, tranches, temps par joueur. */
+export type MatchRoleTimeline = components['schemas']['MatchRoleTimeline']
+
 /** Un media associe a un match — la forme REELLEMENT servie dans `media_tab.media_items`. */
 export type MatchAssociatedMedia = components['schemas']['MatchAssociatedMedia']
 
@@ -1653,6 +1668,9 @@ export type IntensityMatchRow = components['schemas']['IntensityMatchRow']
 export type SoloSessionPerfPoint = components['schemas']['SoloSessionPerfPoint']
 export type LeadSharePeriodPoint = components['schemas']['LeadSharePeriodPoint']
 export type SquadLeadSharePoint = components['schemas']['SquadLeadSharePoint']
+export type RolesOverTime = components['schemas']['RolesOverTime']
+export type RolePeriodPoint = components['schemas']['RolePeriodPoint']
+export type SquadMemberRoleTime = components['schemas']['SquadMemberRoleTime']
 
 /** Bloc avec granularité auto-adaptative + points. */
 export type SoloSessionPerfBlock = components['schemas']['SoloSessionPerfBlock']
@@ -1870,6 +1888,8 @@ export interface WatcherAuthStatus {
   error_code?: string
   gamertag?: string
   xuid?: string
+  /** Libellé de l'échec dans la langue de la requête, quand le serveur en donne un. */
+  message?: string
 }
 
 // ---------------------------------------------------------------------------

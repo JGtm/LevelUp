@@ -258,6 +258,8 @@
   --ac-divergent-neg:     #EF4444;
   /* Objectif sans camp — gris, jamais bleu : sur une carte, « allié » est déjà bleu. */
   --ac-zone-neutral:      #9CA3AF;
+  /* Rôle « ni MVP ni LVP » — gris. */
+  --ac-role-none:         #808080;
   /* Statuts UI */
   --ac-success:     #10B981;
   --ac-warning:     #F59E0B;

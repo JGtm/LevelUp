@@ -81,3 +81,39 @@ func TestState_OrdreEtRang(t *testing.T) {
 		}
 	}
 }
+
+// L'activité de la page (état publié à la coquille de bureau) : vraie seulement pendant un rendu pris, avec son
+// avancement ; un clip qui attend ne compte pas, un clip reçu non plus.
+func TestRendering_SeulementPendantUnRenduPris(t *testing.T) {
+	e := newEnv(t)
+	if on, _ := e.svc.Rendering(); on {
+		t.Fatal("file vide : aucun rendu")
+	}
+	a := e.request(testMatch1, "ac01").Job.ID
+	if on, _ := e.svc.Rendering(); on {
+		t.Fatal("un clip qui attend n'est pas un rendu")
+	}
+	task := e.next().Task
+	if on, p := e.svc.Rendering(); !on || p != 0 {
+		t.Fatalf("rendu pris : %v %v", on, p)
+	}
+	if _, err := e.svc.Progress(context.Background(), a, task.Claim, 0.3); err != nil {
+		t.Fatal(err)
+	}
+	if on, p := e.svc.Rendering(); !on || p != 0.3 {
+		t.Fatalf("avancement : %v %v, attendu vrai 0.3", on, p)
+	}
+	if err := e.svc.Receive(context.Background(), a, task.Claim, strings.NewReader(string(mp4("a")))); err != nil {
+		t.Fatal(err)
+	}
+	if on, _ := e.svc.Rendering(); on {
+		t.Fatal("clip reçu : plus de rendu")
+	}
+}
+
+// Un service non relié (hors bureau) n'a aucun rendu.
+func TestRendering_NonRelie(t *testing.T) {
+	if on, p := New().Rendering(); on || p != 0 {
+		t.Fatalf("non relié : %v %v", on, p)
+	}
+}

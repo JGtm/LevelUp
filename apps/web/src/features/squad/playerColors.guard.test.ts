@@ -14,7 +14,8 @@
  *
  * Exceptions (une ligne datée et justifiée chacune) dans `PERMIS`.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

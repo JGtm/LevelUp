@@ -99,6 +99,21 @@ func Complete(ctx context.Context, db *sql.DB, limit domain.HistoryLimit) (bool,
 	return recorded.Key() == limit.Key(), nil
 }
 
+// EndSeen dit si la fin de l'historique a déjà été vue pour ce joueur, sous une limite quelconque : (vrai, nil)
+// clé rangée et non vide. À la différence de [Complete], une fin vue sous une autre limite compte : la question
+// est « le premier parcours de l'historique est-il fini », pas « l'est-il sous la limite courante ». Même contrat
+// d'erreur que [Complete] : une lecture en échec, ou une base absente, rend (faux, erreur).
+func EndSeen(ctx context.Context, db *sql.DB) (bool, error) {
+	if db == nil {
+		return false, ErrNoPlayerDB
+	}
+	value, ok, err := syncmeta.Get(ctx, db, Key)
+	if err != nil {
+		return false, fmt.Errorf("historystate: lecture de %s: %w", Key, err)
+	}
+	return ok && strings.TrimSpace(value) != "", nil
+}
+
 // MarkComplete range l'instant de fin d'historique dans la base joueur, suivi de la limite sous laquelle la
 // fin a été vue (`limit`, lue par [Complete]) : « <horodatage RFC 3339> <limite> ». Une SEULE écriture porte
 // les deux, donc jamais un état où la limite serait rangée sans la fin ou la fin sans sa limite. L'appelant tient

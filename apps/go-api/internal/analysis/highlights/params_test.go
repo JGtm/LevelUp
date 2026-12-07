@@ -18,6 +18,7 @@ var empreintes = map[int]string{
 	1: "08749de98a5a7f7a",
 	2: "210a62c9328b24ae",
 	3: "210a62c9328b24ae",
+	4: "210a62c9328b24ae", // règle : aucun signal de score sur un score non fiable ; table de classes : porteur du crâne arrêté
 }
 
 func empreinteDesParametres() string {

@@ -427,3 +427,108 @@ func TestPlafondDepasseLaConstructionSuivanteRetireLAncienne(t *testing.T) {
 		t.Errorf("cartes retirées = %v : la seconde, qui vient d'être construite, reste", got)
 	}
 }
+
+// Le plafond compte le dépôt de textures que les calques partagent : trois cartes d'un Go et 2 Go de textures
+// dépassent un plafond de 3 Go, deux cartes partent (le dépôt, lui, ne se retire pas par carte).
+func TestPlafondCompteLeDepotDeTextures(t *testing.T) {
+	h := newHarness(t)
+	h.cap.Store(3 * gib)
+	h.match("m00", t0)
+	h.b.m.usage = domain.Replay3DUsage{
+		Textures: 2 * gib,
+		Maps: []domain.Replay3DMapUsage{
+			{MapKey: "ouverte-hier", Bytes: gib, MatchIDs: []string{"vieux"}},
+			{MapKey: "recente", Bytes: gib, MatchIDs: []string{"m00"}},
+			{MapKey: "ancienne", Bytes: gib, MatchIDs: []string{"jamais-ouvert"}},
+		},
+	}
+	h.start()
+	if _, err := h.s.Prepare(context.Background(), h.ref("m00"), domain.Replay3DQualityStandard); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "deux cartes retirées", func() bool {
+		return len(h.b.m.snapshot(func(m *sceneModel) []string { return m.removedMaps })) == 2
+	})
+	got := h.b.m.snapshot(func(m *sceneModel) []string { return m.removedMaps })
+	slices.Sort(got)
+	if !slices.Equal(got, []string{"ancienne", "ouverte-hier"}) {
+		t.Errorf("cartes retirées = %v : la carte du rejeu ouvert reste", got)
+	}
+}
+
+// L'état d'ensemble sert la place du dépôt de textures, la compte dans le dépassement du plafond, et ne retire
+// aucune carte pour un dépôt que leur retrait ne rendrait pas.
+func TestEtatDeLApplicationServiLeDepotDeTextures(t *testing.T) {
+	h := newHarness(t)
+	h.cap.Store(3 * gib)
+	h.b.m.usage = domain.Replay3DUsage{Textures: 2 * gib, Maps: []domain.Replay3DMapUsage{
+		{MapKey: "a", Bytes: 2 * gib, MatchIDs: []string{"ma"}},
+	}}
+	h.start()
+	st, err := h.s.DesktopState(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.TexturesBytes != 2*gib || st.MapsBytes != 2*gib || st.OverCapBytes != gib {
+		t.Errorf("état = textures %d, cartes %d, dépassement %d", st.TexturesBytes, st.MapsBytes, st.OverCapBytes)
+	}
+}
+
+// Un dépôt de textures qui tient seul le plafond ne vide pas les cartes pour rien : leur retrait ne le rend pas.
+func TestPlafondTenuParLesTexturesSeulesNeRetireAucuneCarte(t *testing.T) {
+	h := newHarness(t)
+	h.cap.Store(gib)
+	h.match("m00", t0)
+	h.b.m.usage = domain.Replay3DUsage{
+		Textures: 2 * gib,
+		Maps: []domain.Replay3DMapUsage{
+			{MapKey: "ancienne", Bytes: gib, MatchIDs: []string{"jamais-ouvert"}},
+			{MapKey: "recente", Bytes: gib, MatchIDs: []string{"m00"}},
+		},
+	}
+	h.start()
+	if _, err := h.s.Prepare(context.Background(), h.ref("m00"), domain.Replay3DQualityStandard); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "prêt", func() bool { return h.state("m00").Standard.State == domain.Replay3DBuildReady })
+	if got := h.b.m.snapshot(func(m *sceneModel) []string { return m.removedMaps }); len(got) != 0 {
+		t.Errorf("cartes retirées pour rien : %v", got)
+	}
+}
+
+// La libération qui ne rend pas la place le dit : toutes les cartes partent, le disque reste trop plein (une autre
+// cause que les fichiers 3D), et le résultat porte `satisfied` faux avec ce qu'il manque encore.
+func TestPurgeDitQuandLaPlaceNEstPasRendue(t *testing.T) {
+	h := newHarness(t)
+	h.free.Store(2 * gib) // une construction Standard demande 10 Go de garde + 1 Go
+	h.b.m.usage = domain.Replay3DUsage{Maps: []domain.Replay3DMapUsage{
+		{MapKey: "a", Bytes: gib, MatchIDs: []string{"ma"}},
+		{MapKey: "b", Bytes: gib, MatchIDs: []string{"mb"}},
+	}}
+	h.b.m.onRemove = func(freed int64) { h.free.Add(freed) }
+	h.start()
+
+	res, err := h.s.Purge(context.Background(), domain.Replay3DPurgeRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Satisfied {
+		t.Errorf("la place d'une construction n'est pas retrouvée : %+v", res)
+	}
+	if want := "2,0 Go libérés, mais la place reste insuffisante : il manque encore 7,0 Go sur le disque. Le disque est plein pour une autre raison que les fichiers 3D : libérez de la place ailleurs."; res.Message != want {
+		t.Errorf("message = %q", res.Message)
+	}
+}
+
+// Une libération qui retrouve la place le dit aussi (`satisfied`), sans le texte d'insuffisance.
+func TestPurgeRetrouveLaPlaceEstSatisfaite(t *testing.T) {
+	h := newHarness(t)
+	h.free.Store(10 * gib)
+	h.b.m.usage = domain.Replay3DUsage{Maps: []domain.Replay3DMapUsage{{MapKey: "a", Bytes: gib, MatchIDs: []string{"ma"}}}}
+	h.b.m.onRemove = func(freed int64) { h.free.Add(freed) }
+	h.start()
+	res, err := h.s.Purge(context.Background(), domain.Replay3DPurgeRequest{})
+	if err != nil || !res.Satisfied || res.Message != "1,0 Go libérés." {
+		t.Errorf("résultat = %+v, %v", res, err)
+	}
+}

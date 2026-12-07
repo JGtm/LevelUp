@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -33,6 +34,47 @@ var marqueSeq atomic.Uint64
 
 func nouvelleMarque(at time.Time) string {
 	return at.UTC().Format(time.RFC3339Nano) + "#" + strconv.FormatUint(marqueSeq.Add(1), 10)
+}
+
+// ScoringReplayMarkPosedAt rend l'instant de la dernière pose d'une marque lue ; faux pour une marque levée (vide)
+// ou une valeur dont l'instant ne se lit pas.
+func ScoringReplayMarkPosedAt(v string) (time.Time, bool) {
+	head, _, _ := strings.Cut(strings.TrimSpace(v), "#")
+	if head == "" {
+		return time.Time{}, false
+	}
+	at, err := time.Parse(time.RFC3339Nano, head)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return at, true
+}
+
+// MarkScoringReplay pose, dans une transaction, la marque « notes à rejouer » des joueurs hors de l'écriture d'un
+// match : un match ancien rangé sous le filigrane LUSR d'un joueur reste sans note tant qu'un rejeu complet ne l'a pas
+// repris. `db` doit porter un write lease actif sur la base partagée du titre. Sans joueur, rien n'est écrit.
+func (p *KickoffPersister) MarkScoringReplay(ctx context.Context, xuids ...string) error {
+	if len(xuids) == 0 {
+		return nil
+	}
+	tx, err := p.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("persist: MarkScoringReplay BeginTx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }() // no-op après Commit réussi
+	now := time.Now().UTC()
+	for _, xuid := range xuids {
+		if xuid == "" {
+			return errors.New("persist: MarkScoringReplay: xuid vide")
+		}
+		if err := setSyncMeta(ctx, tx, ScoringReplayMarkKey(xuid), nouvelleMarque(now), now); err != nil {
+			return fmt.Errorf("persist: MarkScoringReplay %s: %w", xuid, err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("persist: MarkScoringReplay Commit: %w", err)
+	}
+	return nil
 }
 
 // setSyncMeta range une valeur de `sync_meta` sur q : SELECT puis UPDATE ou INSERT.

@@ -26,7 +26,7 @@ import { StickyTabBar } from '@/components/foundations/StickyTabBar'
 import { useStickyTopBelowFilters } from '@/components/shell/useStickyTopBelowFilters'
 import { EmptyStateCard } from '@/components/ui/empty-state'
 import { DataUpdating } from '@/components/ui/data-updating'
-import { useDbBusy } from '@/lib/api/useDbBusy'
+import { useDbBusyView } from '@/lib/api/useDbBusy'
 import { useTimeseriesPage } from './queries'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
 import { useExplorerMatches } from '@/features/explorer/queries'
@@ -99,7 +99,7 @@ export function TimeseriesPage() {
     filterContextHash,
   )
   const { data, isLoading, isError, refetch } = timeseriesQuery
-  const dbBusy = useDbBusy(timeseriesQuery)
+  const busyView = useDbBusyView(timeseriesQuery)
 
   // Tableau historique de matchs (reproduit l'Explorer mode "Matchs") affiché
   // en bas de l'onglet Progression. Suit le scope du filtre global solo pour
@@ -118,8 +118,8 @@ export function TimeseriesPage() {
     activeTab === 'progression',
   )
 
-  if (dbBusy) {
-    // Base occupée (503 db_busy) : la page se relance seule toutes les 5 s (défaut du queryClient) et
+  if (busyView === 'blocking') {
+    // Base occupée (503 db_busy) sans donnée : la page se relance seule toutes les 5 s (défaut du queryClient) et
     // le message tient entre deux essais, avant la branche de chargement.
     return (
       <div className="p-6">
@@ -130,7 +130,7 @@ export function TimeseriesPage() {
 
   if (isLoading) return null
 
-  if (isError) {
+  if (isError && busyView !== 'banner') {
     return (
       <div className="p-6">
         <Card>
@@ -160,6 +160,12 @@ export function TimeseriesPage() {
 
   return (
     <div ref={rootRef} className="flex flex-col">
+      {busyView === 'banner' && (
+        <div className="px-6 pt-6">
+          <DataUpdating testId="timeseries-data-updating" />
+        </div>
+      )}
+
       {/* Briefing — KPI bar mode solo (rail + grid 7 cards, pas de verdict) */}
       {data.briefing_kpis && (
         <div className="px-6 pt-6 pb-6">

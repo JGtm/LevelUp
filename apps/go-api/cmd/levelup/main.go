@@ -175,6 +175,8 @@ func main() {
 		exitErr = runBackfillVehicleTakes(cfg, args)
 	case "backfill-lead-share":
 		exitErr = runBackfillLeadShare(cfg, args)
+	case "backfill-role-timeline":
+		exitErr = runBackfillRoleTimeline(cfg, args)
 	case "backfill-kickoff":
 		exitErr = runBackfillKickoff(cfg, args)
 	case "backfill-durations":
@@ -205,6 +207,8 @@ func main() {
 		exitErr = runPoolSharing(cfg, args)
 	case "film":
 		exitErr = runFilm(cfg, args)
+	case "replay":
+		exitErr = runReplay(cfg, args)
 	case "replay3d":
 		exitErr = runReplay3D(cfg, args)
 	case "help", "--help", "-h":
@@ -298,6 +302,11 @@ Commandes:
                   peu de points, un score non couvert ou une horloge sans origine est ecrit « non mesure » avec sa raison. --dry-run ouvre la
                   base en LECTURE SEULE (rien d ecrit, aucune migration). Apres une recuisson, --force (--dry-run, --force, --match, --limit,
                   serveur arrete)
+  backfill-role-timeline  Projette en base les ROLES MVP ET LVP DANS LE TEMPS (titulaire de chaque tranche de 30 s, temps par role de chaque
+                  joueur) lus des compteurs de joueur des artefacts de rejeu deja ranges et du tableau final (match_role_timeline
+                  append-only) : AUCUN decodage. La derniere tranche egale le badge de fin de match. Reprise par revision du calcul : une
+                  passe d une autre revision est reprise. --dry-run ouvre la base en LECTURE (rien d ecrit, aucune migration)
+                  (--dry-run, --force, --match, --limit, --db, --replays-dir, serveur arrete)
   backfill-kickoff  Recalcule le COUP D ENVOI de chaque match (source : rejeu, sinon estimation par les arrivees, sinon
                   inconnue), sa source et le temps de jeu des joueurs, puis range la revision (ADR 0050) : la meme fonction
                   que le rattrapage du demarrage. AUCUN decodage : le coup d envoi du rejeu est lu dans les artefacts ranges.
@@ -362,6 +371,11 @@ Commandes:
                   film recompress [--dry-run] [--films ID,ID] (passe en zstd-3 les chunks bruts et zlib, un film a la fois,
                   ecriture atomique, reprenable ; --dry-run chiffre le gain sans ecrire) et film archive-move
                   (--to DIR | --default) [--resume] (range les films dans un autre dossier puis enregistre film_archive_dir)
+  replay          Dossier partage des rejeux 2D (replay_artifacts_dir), geste de l utilisateur, jamais lance automatiquement :
+                  replay prune [--apply [--include-newer]] (SIMULATION par defaut : liste les empreintes de couches du decodeur autres que celle de
+                  ce serveur, avec date de derniere ecriture et fichiers, de la plus ancienne a la plus recente, et la place rendue ;
+                  --apply supprime les plus anciennes ; une empreinte plus recente (autre serveur ?) n est supprimee qu avec
+                  --include-newer ; l empreinte de ce serveur ne se supprime jamais)
   replay3d        Dossier des fichiers 3D, geste de l utilisateur (serveur arrete, scene fermee dans TOUS les serveurs, jamais
                   lance automatiquement) : replay3d move (--to DIR | --default) [--resume] (copie verifiee vers un dossier absent
                   ou vide, puis enregistre replay_3d.dossier, puis retire l origine ; la file et l index restent dans le dossier

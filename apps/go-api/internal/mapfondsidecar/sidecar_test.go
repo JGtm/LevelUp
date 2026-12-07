@@ -7,12 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"levelup/go-api/internal/domain/replaydoc"
-
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 )
 
-func sidecarDeTest(plan *replaydoc.MapBackgroundPlan) MapBackground {
+func sidecarDeTest(plan *MapBackgroundPlan) MapBackground {
 	return MapBackground{
 		MapBackground: replay.MapBackground{
 			SchemaVersion: replay.MapBackgroundSchemaVersion,
@@ -30,7 +28,7 @@ func sidecarDeTest(plan *replaydoc.MapBackgroundPlan) MapBackground {
 // Le plan survit a une relecture-reecriture : c'est ce que fait `mapfond-webp -convertir`.
 func TestSidecar_LePlanSurvitAUneReecriture(t *testing.T) {
 	chemin := filepath.Join(t.TempDir(), "ctf_bazaar.json")
-	plan := &replaydoc.MapBackgroundPlan{Source: "navmesh module any", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}, {1, 0, 1, 1}}}
+	plan := &MapBackgroundPlan{Source: "navmesh module any", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}, {1, 0, 1, 1}}}
 	if err := Write(chemin, sidecarDeTest(plan)); err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +78,7 @@ func TestSidecar_SansPlanPasDeChamp(t *testing.T) {
 // de champ `planImage`.
 func TestSidecar_ImagePlanAllerRetour(t *testing.T) {
 	chemin := filepath.Join(t.TempDir(), "x.json")
-	s := sidecarDeTest(&replaydoc.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}}})
+	s := sidecarDeTest(&MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}}})
 	s.PlanImage = "x.plan.webp"
 	if err := Write(chemin, s); err != nil {
 		t.Fatal(err)
@@ -124,7 +122,7 @@ func TestNomImagePlanEtCle(t *testing.T) {
 // quand la carte n'a pas de relief.
 func TestSidecar_ReliefAllerRetour(t *testing.T) {
 	chemin := filepath.Join(t.TempDir(), "x.json")
-	s := sidecarDeTest(&replaydoc.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}}})
+	s := sidecarDeTest(&MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}}})
 	s.PlanImage = "x.plan.webp"
 	s.ReliefImage = "x.relief.webp"
 	s.ReliefData = "x.relief.json"
@@ -166,5 +164,56 @@ func TestSidecar_ReliefAllerRetour(t *testing.T) {
 	}
 	if ext, err := lireExtensions(chemin); err != nil || ext.ReliefImage != "" || ext.ReliefData != "" {
 		t.Errorf("lireExtensions sans relief = %+v, %v", ext, err)
+	}
+}
+
+// Les points d'apparition voyagent avec le sidecar : écrits, relus, conservés par une réécriture (celle
+// de `mapfond-webp -convertir`) sans abîmer le plan, et absents du fichier quand la carte n'en a pas.
+// Un sidecar publié avant le champ se lit comme avant : aucun point, aucune erreur.
+func TestSidecar_ApparitionsAllerRetour(t *testing.T) {
+	chemin := filepath.Join(t.TempDir(), "x.json")
+	s := sidecarDeTest(&MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 2, Edges: [][4]float64{{0, 0, 1, 0}}})
+	s.Spawns = []MapBackgroundSpawn{{X: 1.5, Y: -2.25, Z: 3, H: 90}, {X: 10, Y: 20, Z: 0.5, H: 359.99}}
+	if err := Write(chemin, s); err != nil {
+		t.Fatal(err)
+	}
+	blob, err := os.ReadFile(chemin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, attendu := range []string{`"spawns"`, `"x": 1.5`, `"y": -2.25`, `"z": 3`, `"h": 90`} {
+		if !strings.Contains(string(blob), attendu) {
+			t.Errorf("le sidecar n'écrit pas %s : %s", attendu, blob)
+		}
+	}
+	relu, err := Load(chemin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(relu.Spawns) != 2 || relu.Spawns[0] != s.Spawns[0] || relu.Spawns[1] != s.Spawns[1] {
+		t.Fatalf("points perdus à la relecture : %+v", relu.Spawns)
+	}
+	relu.Image = "x.webp"
+	if err := Write(chemin, *relu); err != nil {
+		t.Fatal(err)
+	}
+	apres, err := Load(chemin)
+	if err != nil || len(apres.Spawns) != 2 || apres.Plan == nil || len(apres.Plan.Edges) != 1 {
+		t.Errorf("points ou plan perdus à la réécriture : %+v, %v", apres, err)
+	}
+
+	if err := Write(chemin, sidecarDeTest(nil)); err != nil {
+		t.Fatal(err)
+	}
+	blob, err = os.ReadFile(chemin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(blob), "spawns") {
+		t.Errorf("champ spawns écrit sans point : %s", blob)
+	}
+	sans, err := Load(chemin)
+	if err != nil || len(sans.Spawns) != 0 {
+		t.Errorf("sidecar sans le champ : %+v, %v", sans, err)
 	}
 }

@@ -199,6 +199,19 @@ type MatchHistoryRow struct {
 	// 4=débandade, 5=contre-remontada. Le front résout le label via
 	// narrative.dominance.* (manifest match_view) et affiche "-" pour 0.
 	DominanceFlag int `json:"dominance_flag,omitempty"`
+	MatchPlacementFields
+}
+
+// MatchPlacementFields : la place du joueur au tableau des scores final et son titre de fin de match.
+// Lus pour les seules lignes de la page servie. Absents quand le joueur n'est pas au tableau.
+type MatchPlacementFields struct {
+	// LobbyRank : place du joueur au tableau des scores (rang de l'API, 1 = premier).
+	LobbyRank *int `json:"lobby_rank,omitempty"`
+	// LobbySize : nombre de lignes du tableau des scores de la page du match (bots compris, fantômes
+	// écartés). Distinct de la taille de lobby de la ligne de session, qui compte les présents à la fin.
+	LobbySize *int `json:"lobby_size,omitempty"`
+	// FinalRole : titre de fin de match du joueur, celui du badge de la page du match. Absent : aucun.
+	FinalRole string `json:"final_role,omitempty" enum:"mvp,lvp"`
 }
 
 // MatchHistoryQuerySummary est le résumé de la requête historique.
@@ -246,6 +259,8 @@ type MatchHistoryQueryRequest struct {
 	// §5 plan Squad/Sessions : filtre multi-sessions solo. Liste vide = pas
 	// de filtre. Filtré côté service (post-LoadAll, avant pagination).
 	PickedSoloSessionLabels []string `json:"picked_solo_session_labels,omitempty"`
+	// PickedSquadSessionLabels : sessions d'escouade choisies (temps forts) ; elles gardent tous les matchs de leur label.
+	PickedSquadSessionLabels []string `json:"picked_squad_session_labels,omitempty"`
 	// PerfTiers filtre par palier de performance (1=Excellent … 5=Mauvais).
 	// Liste vide = pas de filtre. Valeurs hors [1-5] ignorées.
 	PerfTiers []int `json:"perf_tiers,omitempty"`

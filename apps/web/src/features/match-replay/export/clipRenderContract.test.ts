@@ -40,6 +40,7 @@ describe('parseClipRequest', () => {
         rules: 'exact',
         size: { width: 1280, height: 720 },
         actsMs: [],
+        kind: null,
       },
     })
   })
@@ -55,6 +56,11 @@ describe('parseClipRequest', () => {
   it('lit la liste des actes du moment', () => {
     const r = parseClipRequest({ clip: 'render', clipStart: '1000', clipEnd: '9000', clipActs: '2000, 4500,x,7000' })
     expect(r).toMatchObject({ ok: true, request: { actsMs: [2000, 4500, 7000] } })
+  })
+
+  it('lit la nature du moment', () => {
+    const r = parseClipRequest({ clip: 'render', clipStart: '1000', clipEnd: '9000', clipKind: 'clutch' })
+    expect(r).toMatchObject({ ok: true, request: { kind: 'clutch' } })
   })
 
   it('refuse une fenêtre absente, illisible ou renversée, en nommant la raison', () => {

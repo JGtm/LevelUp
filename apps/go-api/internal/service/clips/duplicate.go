@@ -103,7 +103,7 @@ func (s *Service) settleResumed(ctx context.Context, cj domain.ClipJob, media *p
 	if media == nil || j.State != domain.ClipStateQueued {
 		return
 	}
-	j.MediaID, j.MediaPath, j.SizeBytes = media.MediaID, media.FilePath, media.SizeBytes
+	j.MediaID, j.MediaPath, j.SizeBytes, j.MediaThumbPath = media.MediaID, media.FilePath, media.SizeBytes, media.ThumbnailPath
 	s.finishLocked(ctx, j, domain.ClipStateReady, "")
 	observability.IncCounter(MetricDone)
 	slog.InfoContext(ctx, "clips: média du clip repris déjà dans la bibliothèque, aucun nouveau rendu", "id", cj.ID,
@@ -111,7 +111,7 @@ func (s *Service) settleResumed(ctx context.Context, cj domain.ClipJob, media *p
 }
 
 // adoptReady inscrit le clip comme prêt sur le média de la bibliothèque, en tête des terminés, sauf s'il l'est déjà sur
-// ce média (chemin compris) : rien n'est alors réécrit. Un clip en file entré entre-temps reste tel quel.
+// ce média (chemin et miniature compris) : rien n'est alors réécrit. Un clip en file entré entre-temps reste tel quel.
 func (s *Service) adoptReady(ctx context.Context, cj domain.ClipJob, media port.ClipMediaResult) domain.ClipJobView {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -119,11 +119,11 @@ func (s *Service) adoptReady(ctx context.Context, cj domain.ClipJob, media port.
 	if cur != nil && active {
 		return s.viewLocked(ctx, cur, "")
 	}
-	if cur != nil && cur.State == domain.ClipStateReady && cur.MediaID == media.MediaID && cur.MediaPath == media.FilePath {
+	if cur != nil && cur.State == domain.ClipStateReady && cur.MediaID == media.MediaID && cur.MediaPath == media.FilePath && cur.MediaThumbPath == media.ThumbnailPath {
 		return s.viewLocked(ctx, cur, "")
 	}
 	j := &job{ClipJob: cj}
-	j.MediaID, j.MediaPath, j.SizeBytes = media.MediaID, media.FilePath, media.SizeBytes
+	j.MediaID, j.MediaPath, j.SizeBytes, j.MediaThumbPath = media.MediaID, media.FilePath, media.SizeBytes, media.ThumbnailPath
 	s.finishLocked(ctx, j, domain.ClipStateReady, "")
 	slog.InfoContext(ctx, "clips: moment déjà dans la bibliothèque, aucun rendu", "id", cj.ID, "match_id", cj.MatchID,
 		"moment_id", cj.MomentID, "media_id", media.MediaID, "media_path", media.FilePath)

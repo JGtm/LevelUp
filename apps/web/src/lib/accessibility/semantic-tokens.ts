@@ -42,6 +42,12 @@ export type SemanticToken =
   // direction à porter. Aucune palette n'a de raison de lui donner une teinte.
   | 'zone-neutral'
 
+  // ── Rôle « ni MVP ni LVP » (1) ─────────────────────────────────────────────
+  // Troisième couleur des graphes de rôles : MVP prend `outcome-win`, LVP `outcome-loss`, le reste
+  // du temps prend ce gris. Jeton à part de `zone-neutral` (autre rôle : objectif sans camp). Une
+  // valeur par palette, la même dans les deux thèmes ; garde-rail : roleNoneToken.test.ts.
+  | 'role-none'
+
   // ── Statuts UI (4) ─────────────────────────────────────────────────────────
   | 'success'
   | 'warning'
@@ -245,7 +251,7 @@ export const ALL_TOKENS: readonly SemanticToken[] = [
   'outcome-win', 'outcome-loss', 'outcome-draw', 'outcome-dnf',
   'perf-tier-1', 'perf-tier-2', 'perf-tier-3', 'perf-tier-4', 'perf-tier-5',
   'divergent-pos', 'divergent-neutral', 'divergent-neg',
-  'zone-neutral',
+  'zone-neutral', 'role-none',
   'success', 'warning', 'info', 'destructive',
   'compare-a', 'compare-b', 'compare-c',
   'squad-player-1', 'squad-player-2', 'squad-player-3', 'squad-player-4',

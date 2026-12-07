@@ -80,7 +80,7 @@ function donnees(sansMaillage = false) {
 
 function frame(): ReliefFrame {
   const empty = { points: new Float32Array(0), offsets: new Uint32Array(1) }
-  return { width: 40, height: 10, cut: null, image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, walls: empty } }
+  return { width: 40, height: 10, cut: null, image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, under: empty, treads: empty, walls: empty } }
 }
 
 // Un joueur par étage, et un hors maillage (x = 3,5 : au-delà des trois blocs) à la hauteur du premier étage.

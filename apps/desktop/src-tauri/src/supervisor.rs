@@ -20,6 +20,7 @@ use crate::logfile::{LogSink, Source};
 use crate::resources::{self, PREPARE_TIMEOUT, ResourcePack, ResourcesBoard};
 use crate::screen::Screen;
 use crate::secret::Secret;
+use crate::server_state::ServerState;
 use crate::shell_settings::ShellSettings;
 use crate::sidecar::{self, Sidecar, SidecarSpec, Spawned};
 
@@ -55,6 +56,9 @@ pub trait Host: Send + 'static {
     /// Appliquer les reglages annonces par le serveur (icone de la zone de notification, croix) ; l'hote
     /// execute ce que decide `shell_settings::ShellState`.
     fn apply_shell_settings(&mut self, settings: &ShellSettings);
+    /// Garder l'etat que le serveur publie ; l'hote execute ce que `shell_settings::ShellState` en decide (une page
+    /// cachee pendant un rendu se decharge quand le serveur dit la page libre).
+    fn apply_server_state(&mut self, state: &ServerState);
     /// Montrer la fenetre principale si elle est cachee (zone de notification) : l'ecran terminal qui
     /// suit un serveur mort serait sinon affiche sur une fenetre que personne ne voit.
     fn reveal_window_if_hidden(&mut self);
@@ -325,6 +329,18 @@ impl Effects<'_> {
                 );
                 self.host.apply_shell_settings(&settings);
             }
+            Action::ApplyServerState(state) => {
+                log_shell(
+                    log,
+                    &format!(
+                        "event=server_state alert={} page_busy={} work={}",
+                        state.alert,
+                        state.page_busy,
+                        state.work.len()
+                    ),
+                );
+                self.host.apply_server_state(&state);
+            }
             Action::RevealWindow => {
                 log_shell(log, "event=reveal_window reason=server_dead");
                 self.host.reveal_window_if_hidden();
@@ -470,6 +486,7 @@ fn describe(event: &SidecarEvent) -> String {
         // Jamais le texte : seulement le type.
         SidecarEvent::Notification(notice) => format!("kind=notification toast_kind={}", notice.kind),
         SidecarEvent::ShellSettings(_) => "kind=shell_settings".into(),
+        SidecarEvent::ServerState(_) => "kind=server_state".into(),
         SidecarEvent::Resources(r) => format!(
             "kind=resources phase={} fingerprint={} code={}",
             r.phase, r.fingerprint, r.code

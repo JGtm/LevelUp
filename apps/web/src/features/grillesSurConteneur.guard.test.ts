@@ -15,8 +15,14 @@
 import { describe, expect, it } from 'vitest'
 import { parseSource, scanSources, SCAN_TIMEOUT_MS } from '@/lib/archScan.testutil'
 
-/** Un préfixe de fenêtre devant `grid-cols-` : `sm:`, `md:`, `lg:`, `xl:` ou `2xl:`, hors variante de conteneur. */
-const PREFIXE_FENETRE_SUR_COLONNES = /(?<![\w@/-])(?:sm|md|lg|xl|2xl):grid-cols-/g
+/**
+ * Un préfixe de fenêtre devant une classe qui décide des colonnes d'une grille : `sm:` à `2xl:`, leur forme
+ * `max-lg:`, ou une valeur libre (`min-[1200px]:`, `max-[900px]:`), devant `grid-cols-`,
+ * `[grid-template-columns:…]` ou `col-span-` / `col-start-` / `col-end-`. Les variantes de conteneur
+ * (`@grille-xl/page:`, `@max-lg/page:`) n'en sont pas.
+ */
+const PREFIXE_FENETRE_SUR_COLONNES =
+  /(?<![\w@/-])(?:(?:max-)?(?:sm|md|lg|xl|2xl)|(?:min|max)-\[[^\]]+\]):(?:grid-cols-|\[grid-template-columns|col-(?:span|start|end)-)/g
 
 interface GrilleInterne {
   fichier: string
@@ -36,6 +42,9 @@ const GRILLES_INTERNES: readonly GrilleInterne[] = [
   { fichier: 'features/settings/AccessibilityTab.tsx', occurrences: 2, depuis: '2026-12-02', motif: 'palettes dans une carte de réglages' },
   { fichier: 'features/settings/BackfillCard.tsx', occurrences: 1, depuis: '2026-12-02', motif: 'cases à cocher dans une carte de réglages' },
   { fichier: 'features/setup/PersonalisationDisplay.tsx', occurrences: 1, depuis: '2026-12-02', motif: 'palettes dans une étape de configuration' },
+  { fichier: 'features/squad/emprise/PickupSheetsCard.tsx', occurrences: 2, depuis: '2026-12-06', motif: 'fiches des joueurs en colonnes sur des seuils de fenêtre (561 et 1001 px), vus depuis que le motif couvre min-[…] ; à poser sur le conteneur' },
+  { fichier: 'features/squad/objectif/ObjectiveSheetsCard.tsx', occurrences: 2, depuis: '2026-12-06', motif: 'fiches des joueurs en colonnes sur des seuils de fenêtre (561 et 1001 px), vus depuis que le motif couvre min-[…] ; à poser sur le conteneur' },
+  { fichier: 'features/tactical/TacticalPage.tsx', occurrences: 1, depuis: '2026-12-06', motif: 'cockpit de la Tactique, page en gabarit pleine largeur, colonne des cartes sur un seuil de fenêtre (1400 px) ; à poser sur le conteneur' },
   { fichier: 'features/spartan-customizer/SpartanCustomizerModal.tsx', occurrences: 1, depuis: '2026-12-02', motif: 'sélecteurs de couleur dans un dialogue' },
   { fichier: 'features/_shared/objectiveTotals/ObjectiveTotalsTiles.tsx', occurrences: 2, depuis: '2026-12-02', motif: 'tuiles dans une carte, posée dans une moitié ou une colonne' },
 ]
@@ -85,5 +94,19 @@ describe('garde-rail : les grilles décident sur leur conteneur, pas sur la fen�
     expect(n('<div className="2xl:grid-cols-4" />')).toBe(1)
     expect(n('<div className="@grille-xl/page:grid-cols-3" />')).toBe(0)
     expect(n('<div className="@min-[800px]/page:grid-cols-3 grid-cols-2" />')).toBe(0)
+  })
+
+  it('auto-preuve : le détecteur voit aussi les écritures qui décidaient encore sur la fenêtre', () => {
+    const n = (code: string): number => occurrences(parseSource('features/x/a.tsx', code).text)
+    expect(n('<div className="lg:[grid-template-columns:repeat(3,minmax(0,1fr))]" />')).toBe(1)
+    expect(n('<div className="max-lg:grid-cols-1" />')).toBe(1)
+    expect(n('<div className="min-[1200px]:grid-cols-[1fr_2fr]" />')).toBe(1)
+    expect(n('<div className="max-[900px]:[grid-template-columns:1fr]" />')).toBe(1)
+    expect(n('<div className="lg:col-span-2" />')).toBe(1)
+    expect(n('<div className="md:max-lg:grid-cols-2 xl:col-start-3" />')).toBe(2)
+    // Les variantes de conteneur, et les classes qui ne décident pas du nombre de colonnes, restent permises.
+    expect(n('<div className="@grille-lg/page:col-span-2 @max-lg/page:grid-cols-1" />')).toBe(0)
+    expect(n('<div className="@min-[800px]/page:[grid-template-columns:1fr_2fr]" />')).toBe(0)
+    expect(n('<div className="lg:gap-4 xl:flex-row min-[1200px]:p-4" />')).toBe(0)
   })
 })

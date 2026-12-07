@@ -124,6 +124,7 @@ func runLUSRV2Shadow(ctx context.Context, playerDB *sql.DB, shared SharedAccesso
 	base := newShadowRunContext(playerDB, xuid, canonical, cfg.ownerOnly)
 	base.excluded = excluded
 	base.matchFailures = cfg.matchFailures
+	base.betweenBursts = cfg.betweenBursts
 	base.components.medals = work.medals
 	bursts, err := runWriterBursts(ctx, shared, base, work, &s)
 	logShadowBurstDone(ctx, xuid, work, s, bursts)
@@ -194,7 +195,8 @@ type shadowRunContext struct {
 	// components : calcul des 8 composantes de performance des matchs notés (référence
 	// partagée : les fenêtres glissantes survivent aux copies par valeur du contexte).
 	components    *componentTracker
-	matchFailures *atomic.Int64 // WithMatchFailureCounter ; nil sans l'option
+	matchFailures *atomic.Int64                   // WithMatchFailureCounter ; nil sans l'option
+	betweenBursts func(ctx context.Context) error // WithBetweenBursts ; nil sans l'option
 }
 
 // shadowRunStats compte les buckets de skip pour le log de fin de run.

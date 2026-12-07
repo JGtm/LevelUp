@@ -76,7 +76,7 @@ func (m *fakeMedia) Ingest(_ context.Context, c port.ClipMedia) (port.ClipMediaR
 		return res, nil
 	}
 	m.ingested++
-	res := port.ClipMediaResult{MediaID: int64(m.ingested), FilePath: testPlayer + "/clips/" + c.Stem + ".mp4", SizeBytes: int64(len(raw)), Created: true}
+	res := port.ClipMediaResult{MediaID: int64(m.ingested), FilePath: testPlayer + "/clips/" + c.Stem + ".mp4", SizeBytes: int64(len(raw)), ThumbnailPath: testPlayer + "/thumbs/" + c.Stem + ".webp", Created: true}
 	m.byHash[h] = res
 	m.clips[clipKey(c.TitleSlug, c.MatchID, c.MomentID, c.XUID)] = res
 	return res, nil
@@ -117,6 +117,13 @@ func (m *fakeMedia) addClip(matchID, momentID, xuid, path string) {
 	m.clips[clipKey(testTitle, matchID, momentID, xuid)] = port.ClipMediaResult{MediaID: 99, FilePath: path, SizeBytes: 1234}
 }
 
+// addClipWithThumbnail : comme addClip, avec la miniature que la passe des captures a liée au média.
+func (m *fakeMedia) addClipWithThumbnail(matchID, momentID, xuid, path, thumb string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.clips[clipKey(testTitle, matchID, momentID, xuid)] = port.ClipMediaResult{MediaID: 99, FilePath: path, SizeBytes: 1234, ThumbnailPath: thumb}
+}
+
 func (m *fakeMedia) Present(_ context.Context, _, path string) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -155,7 +162,7 @@ func newEnv(t *testing.T) *env {
 	e := &env{t: t, media: newFakeMedia(), dir: t.TempDir()}
 	e.store = NewFileStore(filepath.Join(e.dir, "clip_queue.json"))
 	e.free.Store(50 << 30)
-	e.moment = Moment{XUID: testXUID, StartReplayMs: 100_000, EndReplayMs: 112_000, ActsMs: []int64{103_000, 109_500}}
+	e.moment = Moment{XUID: testXUID, Kind: "clutch", StartReplayMs: 100_000, EndReplayMs: 112_000, ActsMs: []int64{103_000, 109_500}}
 	e.clock.Store(time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC).UnixNano())
 	e.deps = Deps{
 		Store: e.store, Media: e.media,
@@ -174,9 +181,11 @@ func newEnv(t *testing.T) *env {
 		Scene3DStarting:   e.starting.Load,
 		FreeBytes:         func() (int64, error) { return e.free.Load(), nil },
 		Usage:             func(ctx context.Context) (port.ClipUsage, error) { return e.media.usage, nil },
-		TempDir:           func(context.Context, string, string) string { return filepath.Join(e.dir, "captures", testPlayer) },
-		Now:               func() time.Time { return time.Unix(0, e.clock.Load()).UTC() },
-		Every:             time.Hour,
+		TempDir: func(context.Context, string, string) (string, error) {
+			return filepath.Join(e.dir, "captures", testPlayer), nil
+		},
+		Now:   func() time.Time { return time.Unix(0, e.clock.Load()).UTC() },
+		Every: time.Hour,
 	}
 	e.svc = New()
 	e.svc.Bind(context.Background(), &e.wg, e.deps)

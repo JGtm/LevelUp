@@ -66,6 +66,7 @@ func TestAideBackfillChaqueEntreePorteSonTexte(t *testing.T) {
 		"backfill-flag-grabs-net": "match_flag_grabs_net",
 		"backfill-vehicle-takes":  "match_vehicle_takes",
 		"backfill-lead-share":     "match_lead_share",
+		"backfill-role-timeline":  "match_role_timeline",
 		"backfill-bomb-stats":     "match_bomb_stats",
 		"backfill-usage-summary":  "match_usage_players",
 	}

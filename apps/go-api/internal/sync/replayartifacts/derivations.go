@@ -138,6 +138,8 @@ func Deriver(ctx context.Context, dd DerivationsDeps, ranges []ArtefactRange) {
 	vehicules := preparerPrisesDeVehicules(ctx, d, b, lus)
 	// LA MAINMISE lit aussi la base (mode et duree du match) : meme regle, meme place.
 	mainmise := preparerMainmise(ctx, d, b, lus)
+	// LES RÔLES DANS LE TEMPS lisent aussi la base (fenêtre et tableau final) : même règle, même place.
+	roles := preparerRoles(ctx, d, b, lus)
 	// LE FIL DES MORTS DU RESUME D USAGE (frags sans bouclier) : meme regle, meme place.
 	preparerFragsDuResume(ctx, d, lus)
 	// LE COUP D'ENVOI lit l'etat range des matchs (registre, participants) : meme regle, meme place.
@@ -170,6 +172,8 @@ func Deriver(ctx context.Context, dd DerivationsDeps, ranges []ArtefactRange) {
 	ecrirePrisesDeVehicules(ctx, d, b, vehicules)
 	// LA MAINMISE juste apres : meme forme, meme segment d ecriture, une passe par match.
 	ecrireMainmise(ctx, d, b, mainmise)
+	// LES RÔLES DANS LE TEMPS juste après : même forme, même segment d écriture, une passe par match.
+	ecrireRoles(ctx, d, b, roles)
 	// LES RASTERS TACTIQUES, QUATRIEME PROJECTION — memes artefacts lus, meme place (apres
 	// toute cuisson). La seule qui n'ecrit AUCUNE base : son resultat est un fichier pose a
 	// cote de son artefact (cf. raster.go), donc hors du segment d'ecriture shared partage

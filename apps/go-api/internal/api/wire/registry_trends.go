@@ -66,6 +66,9 @@ func (r *ServiceRegistry) Trends(ctx context.Context, slug string) (port.TrendsS
 	if caps.Has(games.CapFilmUsageSummary) {
 		svc.WithEquipmentUsage(duckdb.NewSessionUsageRepo(pdb))
 	}
+	if caps.Has(games.CapFilmRoleTimeline) {
+		svc.WithRoleTimeline(duckdb.NewRoleTimelineRepo(pdb))
+	}
 	return svc, nil
 }
 

@@ -12,6 +12,8 @@ export interface ClipsText {
   /** En-tête de la colonne d'état et son aide. */
   stateHeader: string
   stateHelp: string
+  /** Nom accessible de la miniature animée d'un clip prêt. */
+  preview: string
   /** Infobulle et nom accessible de chaque état. */
   state: {
     none: string
@@ -66,6 +68,7 @@ export const CLIPS_TEXT: Record<Locale, ClipsText> = {
   fr: {
     stateHeader: 'État',
     stateHelp: 'État du clip de ce moment',
+    preview: 'Aperçu du clip',
     state: {
       none: 'Pas de clip',
       queued: (p) => `Clip en file d'attente : position ${p}.`,
@@ -109,6 +112,7 @@ export const CLIPS_TEXT: Record<Locale, ClipsText> = {
   en: {
     stateHeader: 'State',
     stateHelp: 'State of the clip for this moment',
+    preview: 'Clip preview',
     state: {
       none: 'No clip',
       queued: (p) => `Clip in the queue: position ${p}.`,

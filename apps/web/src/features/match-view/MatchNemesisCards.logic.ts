@@ -1,17 +1,17 @@
 /**
  * MatchNemesisCards.logic — némésis et souffre-douleur du joueur de la page du match.
  *
- * Calculés par la fonction commune `lib/antagonists` (celle du rejeu) sur les éliminations du
- * fil `combat_tab.highlight_events`, au dernier instant : pour les humains, la dernière image
- * du rejeu et les cartes de la page ne divergent pas. Le fil peut porter une même élimination
- * en double : la fonction commune écarte les doublons (même tueur, même victime, même instant).
+ * DEUX LECTURES, UNE SEULE FONCTION DE COMPTE (`lib/antagonists`, celle du rejeu), au dernier instant :
+ *  - `readFilmAntagonists`, quand le rejeu du match existe : le MÊME modèle, le MÊME fil et la MÊME fabrique que la
+ *    page de rejeu (`buildReplayModel`, `createReplayAntagonists`). Les bots comptent, dans les deux rôles : leurs
+ *    éliminations viennent du film, que la base n'écrit pas. La page et le rejeu rendent le même titulaire ;
+ *  - `readMatchAntagonists`, repli NOMMÉ quand le match n'a pas de rejeu (ou que le joueur n'y figure pas) : les
+ *    éliminations du fil `combat_tab.highlight_events`. Le fil de la base ne désigne un bot par aucun xuid et n'écrit
+ *    aucune élimination dont un bot est l'auteur : sans film, la page ne voit pas les bots ; ce n'est pas une règle de
+ *    jeu, c'est ce que ce fil porte. Le fil peut porter une même élimination en double : la fonction commune écarte
+ *    les doublons (même tueur, même victime, même instant).
  *
- * Les bots comptent dans le rejeu (clé de bot tirée du nom de la victime, éliminations de bots
- * lues dans le film), pas sur cette page : le fil de la base ne désigne un bot par aucun xuid et
- * n'écrit aucune élimination dont un bot est l'auteur. La page ne les voit donc pas ; ce n'est
- * pas une règle de jeu, c'est ce que le fil porte.
- *
- * Règles de lecture du fil :
+ * Règles de lecture du fil de la base (repli) :
  *  - seule une élimination (`kill`) qui nomme son tueur ET sa victime par un xuid est comptée ;
  *  - une ligne dont le tueur ou la victime est un bot n'a pas de xuid pour lui : elle n'est pas
  *    comptée (le fil ne permet pas de nommer ce bot comme antagoniste) ;
@@ -19,20 +19,13 @@
  *    (`team_side` du tableau de score) ; sans camp connu pour le joueur, tout autre joueur ;
  *    un joueur absent du tableau de score n'est pas du camp du joueur.
  */
+import type { FilmAntagonist, FilmAntagonistsReading } from '@/features/match-replay/matchPageAntagonists'
 import { buildAntagonists, type AntagonistKill } from '@/lib/antagonists/antagonists'
 import type { MatchHighlightEvent, MatchScoreboardRow } from '@/lib/api/types'
 import { displayPlayerName } from '@/lib/players/displayName'
 
-export interface MatchAntagonist {
-  xuid: string
-  gamertag: string
-  count: number
-}
-
-export interface MatchAntagonistsReading {
-  nemesis: MatchAntagonist | null
-  bully: MatchAntagonist | null
-}
+export type MatchAntagonist = FilmAntagonist
+export type MatchAntagonistsReading = FilmAntagonistsReading
 
 /** Éliminations du fil dont le tueur et la victime ont un xuid, avec le nom que porte le fil. */
 function collectKills(events: readonly MatchHighlightEvent[]): {

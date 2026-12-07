@@ -16,9 +16,11 @@ import (
 // les matchs du scope, dans l'ordre d'affichage (tous, y compris ceux dont les valeurs sont nulles : un zéro
 // mesuré est une mesure). Un match est mesuré quand l'une des cinq colonnes est renseignée
 // ([ObjectiveColumnRow.KillsMeasured]). Nil quand aucun match n'a ses éliminations mesurées : il n'y a rien à
-// dire (la carte garde son état vide).
+// dire (la carte garde son état vide). notPlayed (nil : aucun) écarte la ligne d'un joueur inscrit à un match
+// sans y avoir joué : ce match n'est ni mesuré ni cumulé pour lui.
 func buildObjectiveKills(
 	mainXUID string, squad []domain.SessionUsageSquadPlayer, order []MatchMeta, rows []ObjectiveColumnRow,
+	notPlayed func(matchID, xuid string) bool,
 ) []domain.SquadFormesObjectiveKills {
 	xuids := make([]string, 0, len(squad)+1)
 	for _, p := range squad {
@@ -40,7 +42,7 @@ func buildObjectiveKills(
 		played := false
 		for _, m := range order {
 			r, ok := byRow[key{m.MatchID, xuid}]
-			if !ok {
+			if !ok || (notPlayed != nil && notPlayed(m.MatchID, xuid)) {
 				continue
 			}
 			played = true

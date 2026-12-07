@@ -7759,25 +7759,6 @@ paths:
       summary: Lance un scan du dossier médias
       tags:
         - settings
-  /settings/replay-3d:
-    get:
-      operationId: getReplay3D
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Replay3DStatus'
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: '3D replay setting: game installation, size cap and folder of the 3D files (desktop app)'
-      tags:
-        - settings
   /settings/sessions/recalculate:
     post:
       operationId: postSettingsSessionsRecalculate
@@ -10543,8 +10524,6 @@ components:
     BootstrapResponse:
       additionalProperties: false
       properties:
-        active_sync_job_id:
-          type: string
         app_info:
           $ref: '#/components/schemas/AppInfo'
           description: Version de l'application et racine des données, pour la fenêtre À propos (chrome de bureau seulement).
@@ -11351,6 +11330,9 @@ components:
     CapabilityMap:
       additionalProperties: false
       properties:
+        can_ask_game_install:
+          description: 'La question « Où est installé Halo Infinite ? » a un sens : bureau et titre courant capable de fabriquer un rejeu 3D. Branche sa carte d''accueil.'
+          type: boolean
         can_backup_to_folder:
           description: Sauvegarde périodique des données en Parquet vers un dossier choisi, et restauration.
           type: boolean
@@ -11517,6 +11499,7 @@ components:
         - can_trash_media_sources
         - can_pick_folder
         - can_use_game_install
+        - can_ask_game_install
         - can_render_clips
         - can_view_replay_3d
         - deployment
@@ -15640,6 +15623,11 @@ components:
         experience_type_label:
           default: Non classé
           type: string
+        final_role:
+          enum:
+            - mvp
+            - lvp
+          type: string
         had_bot_teammate:
           description: Un coéquipier était un bot. Exposé sur les best_matches de la carrière (les LOSS avec bot sont exclus côté backend).
           type: boolean
@@ -15655,6 +15643,12 @@ components:
           format: double
           type: number
         kills:
+          format: int64
+          type: integer
+        lobby_rank:
+          format: int64
+          type: integer
+        lobby_size:
           format: int64
           type: integer
         map_thumb_url:
@@ -17672,6 +17666,11 @@ components:
             type: string
           nullable: true
           type: array
+        picked_squad_session_labels:
+          items:
+            type: string
+          nullable: true
+          type: array
         sort_dir:
           enum:
             - asc
@@ -19584,8 +19583,6 @@ components:
             - "null"
         module:
           type: string
-        plan:
-          $ref: '#/components/schemas/MapBackgroundPlan'
         planImage:
           type: string
         reliefData:
@@ -19597,6 +19594,12 @@ components:
           type: integer
         source:
           type: string
+        spawns:
+          items:
+            $ref: '#/components/schemas/MapBackgroundSpawn'
+          type:
+            - array
+            - "null"
         stats:
           $ref: '#/components/schemas/MapBackgroundStats'
         style:
@@ -19641,35 +19644,26 @@ components:
         - heightPx
         - convention
       type: object
-    MapBackgroundPlan:
+    MapBackgroundSpawn:
       additionalProperties: false
       properties:
-        edges:
-          items:
-            items:
-              format: double
-              type: number
-            maxItems: 4
-            minItems: 4
-            type:
-              - array
-              - "null"
-          type:
-            - array
-            - "null"
-        faces:
-          format: int64
-          type: integer
-        source:
-          type: string
-        vertices:
-          format: int64
-          type: integer
+        h:
+          format: double
+          type: number
+        x:
+          format: double
+          type: number
+        "y":
+          format: double
+          type: number
+        z:
+          format: double
+          type: number
       required:
-        - source
-        - vertices
-        - faces
-        - edges
+        - x
+        - "y"
+        - z
+        - h
       type: object
     MapBackgroundStats:
       additionalProperties: false
@@ -20651,6 +20645,11 @@ components:
             type: string
           nullable: true
           type: array
+        picked_squad_session_labels:
+          items:
+            type: string
+          nullable: true
+          type: array
         playlists:
           items:
             type: string
@@ -20789,6 +20788,11 @@ components:
             - "null"
         experience_type_label:
           type: string
+        final_role:
+          enum:
+            - mvp
+            - lvp
+          type: string
         has_replay:
           type: boolean
         has_replay_3d:
@@ -20803,6 +20807,12 @@ components:
           format: double
           type: number
         kills:
+          format: int64
+          type: integer
+        lobby_rank:
+          format: int64
+          type: integer
+        lobby_size:
           format: int64
           type: integer
         map_thumb_url:
@@ -21560,6 +21570,89 @@ components:
         - media
         - source_unavailable
       type: object
+    MatchRolePlayer:
+      additionalProperties: false
+      properties:
+        joined_ms:
+          description: 'Entrée dans le classement, en millisecondes depuis le coup d''envoi (0 : dès la première tranche).'
+          format: int64
+          type: integer
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes.
+          format: int64
+          type: integer
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes.
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - joined_ms
+      type: object
+    MatchRoleSlice:
+      additionalProperties: false
+      properties:
+        end_ms:
+          description: Fin de la tranche, en millisecondes depuis le coup d'envoi.
+          format: int64
+          type: integer
+        lvp_xuid:
+          description: Joueur LVP de la tranche ; absent quand personne ne tient le rôle.
+          type: string
+        mvp_xuid:
+          description: Joueur MVP de la tranche ; absent quand personne ne tient le rôle.
+          type: string
+        start_ms:
+          description: Début de la tranche, en millisecondes depuis le coup d'envoi.
+          format: int64
+          type: integer
+      required:
+        - start_ms
+        - end_ms
+      type: object
+    MatchRoleTimeline:
+      additionalProperties: false
+      properties:
+        estimated:
+          description: Vrai quand des dégâts ou une précision estimés ont servi avant la dernière tranche.
+          type: boolean
+        players:
+          description: Temps passé dans chaque rôle, par joueur classé.
+          items:
+            $ref: '#/components/schemas/MatchRolePlayer'
+          type:
+            - array
+            - "null"
+        slice_ms:
+          description: Largeur d'une tranche, en millisecondes ; absent hors mesure.
+          format: int64
+          type: integer
+        slices:
+          description: Tranches de la partie jouée, dans l'ordre ; la dernière porte le badge de fin de match.
+          items:
+            $ref: '#/components/schemas/MatchRoleSlice'
+          type:
+            - array
+            - "null"
+        status:
+          description: 'measured : tranches et temps servis ; no_film : aucune mesure rangée pour ce match ; unmeasured : le film ne permet pas la mesure.'
+          enum:
+            - measured
+            - no_film
+            - unmeasured
+          type: string
+      required:
+        - status
+      type: object
     MatchRosterRow:
       additionalProperties: false
       properties:
@@ -22082,6 +22175,8 @@ components:
           type:
             - array
             - "null"
+        role_timeline:
+          $ref: '#/components/schemas/MatchRoleTimeline'
         roster:
           items:
             $ref: '#/components/schemas/MatchRosterRow'
@@ -26390,48 +26485,6 @@ components:
         - stoppedFrames
         - withoutPlayer
       type: object
-    Replay3DStatus:
-      additionalProperties: false
-      properties:
-        deploy:
-          description: Dossier deploy de l'installation de Halo Infinite (chemin absolu) ; vide tant qu'aucune n'est choisie.
-          type: string
-        dossier:
-          description: Dossier des fichiers 3D (chemin absolu). Vide = emplacement par défaut.
-          type: string
-        dossier_defaut:
-          description: Emplacement des fichiers 3D quand le réglage est vide.
-          type: string
-        etat:
-          description: 'État du rejeu 3D : question pas encore posée, refusée, ou activée.'
-          enum:
-            - non_demande
-            - refuse
-            - actif
-          type: string
-        jeu_trouve:
-          description: Vrai quand le dossier du jeu enregistré existe et contient les cartes de Halo Infinite.
-          type: boolean
-        meme_carte_auto:
-          description: Prépare d'elle-même la 3D des autres matchs des 30 derniers jours d'une carte déjà préparée (tâche de fond, après les demandes et les nouveaux matchs). Activé par défaut.
-          type: boolean
-        plafond_cache:
-          description: Plafond du cache des fichiers 3D, en octets (20 Go par défaut, 1 Go au minimum).
-          format: int64
-          type: integer
-        scene_compilee:
-          description: Vrai quand la scène 3D est compilée dans ce serveur.
-          type: boolean
-      required:
-        - dossier_defaut
-        - jeu_trouve
-        - scene_compilee
-        - etat
-        - deploy
-        - plafond_cache
-        - dossier
-        - meme_carte_auto
-      type: object
     ReplayBuildEnqueueResponse:
       additionalProperties: false
       properties:
@@ -27021,6 +27074,81 @@ components:
       required:
         - t
         - slot
+      type: object
+    RolePeriodPoint:
+      additionalProperties: false
+      properties:
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        matches:
+          description: Nombre de matchs mesurés sommés.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        period_label:
+          description: Libellé de la période, le même que celui des issues par période.
+          type: string
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+      required:
+        - period_label
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - matches
+      type: object
+    RoleTime:
+      additionalProperties: false
+      properties:
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        matches:
+          description: Nombre de matchs mesurés sommés.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+      required:
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - matches
+      type: object
+    RolesOverTime:
+      additionalProperties: false
+      properties:
+        granularity:
+          description: 'Largeur d''une période : jour, semaine ISO ou mois.'
+          enum:
+            - day
+            - week
+            - month
+          type: string
+        points:
+          description: Une période mesurée par élément, du plus ancien au plus récent.
+          items:
+            $ref: '#/components/schemas/RolePeriodPoint'
+          type:
+            - array
+            - "null"
+      required:
+        - granularity
+        - points
       type: object
     RosterEntry:
       additionalProperties: false
@@ -27925,6 +28053,8 @@ components:
           type:
             - number
             - "null"
+        role_time:
+          $ref: '#/components/schemas/RoleTime'
         session_label:
           type: string
         skill_rating_delta:
@@ -28709,6 +28839,9 @@ components:
           type: boolean
         rendement_exclude_assists:
           type: boolean
+        replay_artifacts_dir:
+          description: Dossier partagé des rejeux 2D (chemin absolu). Vide = emplacement par défaut. Rangement par titre puis par empreinte des couches du décodeur ; pris au redémarrage, rien n'est déplacé.
+          type: string
         replay_build_location:
           description: 'Lieu de construction des rejeux 2D : local | worker | off. Vide = défaut de l''instance.'
           enum:
@@ -28780,6 +28913,7 @@ components:
       required:
         - archive_films
         - film_archive_dir
+        - replay_artifacts_dir
         - game_process_watch
         - native_notifications
         - close_to_tray
@@ -30747,6 +30881,37 @@ components:
         - match_id
         - start_time
         - outcome
+      type: object
+    SquadMemberRoleTime:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        matches:
+          description: Nombre de matchs mesurés sommés.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - gamertag
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - matches
       type: object
     SquadObjectiveEvening:
       additionalProperties: false
@@ -33365,6 +33530,12 @@ components:
           type: object
         range_profiles:
           $ref: '#/components/schemas/MatchRangeBlock'
+        role_time_by_member:
+          items:
+            $ref: '#/components/schemas/SquadMemberRoleTime'
+          type:
+            - array
+            - "null"
         session_labels:
           $ref: '#/components/schemas/SessionLabelsList'
         session_timeline:
@@ -33983,6 +34154,8 @@ components:
           type: string
         range_profiles:
           $ref: '#/components/schemas/MatchRangeBlock'
+        roles_over_time:
+          $ref: '#/components/schemas/RolesOverTime'
         solo_session_perf:
           $ref: '#/components/schemas/SoloSessionPerfBlock'
         summary_tab:
@@ -34393,6 +34566,8 @@ components:
       additionalProperties: false
       properties:
         bot:
+          type: string
+        endCause:
           type: string
         endFrame:
           format: int64
@@ -35768,6 +35943,8 @@ components:
         error_code:
           type: string
         gamertag:
+          type: string
+        message:
           type: string
         status:
           type: string

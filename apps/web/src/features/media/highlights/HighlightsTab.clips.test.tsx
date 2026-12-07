@@ -191,6 +191,35 @@ describe('administrateur du bureau', () => {
     expect(cases[0]).toHaveAccessibleName('Retenir pour un clip : Objectif 10:00')
   })
 
+  it('montre la miniature d’un clip prêt : figée au repos, animée au survol et au focus, rien pour les autres états', async () => {
+    setInstance({ clips: true, admin: true })
+    const url = '/api/v1/players/joueur/media/files/joueur/thumbs/a.webp'
+    serveQueue([
+      job({ id: 'ja', match_id: 'm1', moment_id: 'a', state: 'ready', thumbnail_url: url }),
+      job({ id: 'jb', match_id: 'm1', moment_id: 'b', state: 'ready' }),
+      job({ id: 'jc', match_id: 'm1', moment_id: 'c', state: 'running', progress: 0.5 }),
+    ])
+    renderWithProviders(<HighlightsTab playerSlug="JGtm" />)
+    const tableau = await screen.findByTestId('explorer-matches-table')
+    const vignette = await within(tableau).findByRole('img', { name: 'Aperçu du clip' })
+    // Une seule vignette : le clip prêt sans miniature et le clip en cours n'en montrent pas.
+    expect(within(tableau).getAllByRole('img', { name: 'Aperçu du clip' })).toHaveLength(1)
+    const images = () => vignette.querySelectorAll('img')
+    expect(images()).toHaveLength(1)
+    expect(images()[0]).toHaveAttribute('src', url)
+    fireEvent.mouseEnter(vignette)
+    expect(images()).toHaveLength(2)
+    expect(images()[1].getAttribute('src')).toMatch(/^.+#h=\d+$/)
+    fireEvent.mouseLeave(vignette)
+    expect(images()).toHaveLength(1)
+    fireEvent.focus(vignette)
+    expect(images()).toHaveLength(2)
+    fireEvent.blur(vignette)
+    expect(images()).toHaveLength(1)
+    // Rien d'impossible à cliquer : la vignette n'est ni un bouton ni un lien.
+    expect(vignette.closest('a,button')).toBeNull()
+  })
+
   it('une case cochée teinte la ligne, compte le moment et sa durée dans la barre', async () => {
     setInstance({ clips: true, admin: true })
     renderWithProviders(<HighlightsTab playerSlug="JGtm" />)

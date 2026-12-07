@@ -9,6 +9,11 @@
  * Ce plugin y copie les deux fichiers du paquet installé, à chaque build, que la scène soit déjà importée ou non.
  * Si un morceau issu du paquet se range ailleurs que dans `<assetsDir>/`, le build échoue : le transcodeur
  * ne serait plus à côté de lui.
+ *
+ * Deux profils de build (`LEVELUP_WEB_TARGET`) : `desktop` embarque la scène et son transcodeur ; `hosted`, le profil
+ * par défaut du build, n'embarque ni l'un ni l'autre (le serveur hébergé n'a pas la scène, et ne distribue donc pas son
+ * code). Le drapeau `__SCENE3D_BUNDLED__` (`define`) garde l'import dynamique de `SceneMount.tsx` ; un morceau de la
+ * scène qui apparaît malgré lui dans un build hébergé fait échouer le build.
  */
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -19,7 +24,19 @@ import type { Plugin } from 'vite'
 export const SCENE_PACKAGE = '@jgtm/infinite-theater-3d-scene'
 export const TRANSCODER_FILES = ['basis_transcoder.js', 'basis_transcoder.wasm'] as const
 
-export function scene3dTranscoder(): Plugin {
+/** Vrai quand le build (ou le serveur de développement, ou les tests) embarque la scène. */
+export function sceneBundled(command: 'build' | 'serve', target: string | undefined): boolean {
+  if (command !== 'build') return true
+  if (target === undefined || target === 'hosted') return false
+  if (target === 'desktop') return true
+  throw new Error(`LEVELUP_WEB_TARGET vaut "${target}" : "hosted" ou "desktop" attendu`)
+}
+
+function isScenePackageChunk(output: { type: string; moduleIds?: string[] }): boolean {
+  return output.type === 'chunk' && (output.moduleIds ?? []).some((id) => id.includes(`/node_modules/${SCENE_PACKAGE}/`))
+}
+
+export function scene3dTranscoder({ bundled }: { bundled: boolean }): Plugin {
   let assetsDir = 'assets'
   return {
     name: 'levelup:scene3d-transcoder',
@@ -28,12 +45,18 @@ export function scene3dTranscoder(): Plugin {
       assetsDir = config.build.assetsDir
     },
     generateBundle(_options, bundle) {
+      if (!bundled) {
+        for (const output of Object.values(bundle)) {
+          if (isScenePackageChunk(output)) this.error(`le morceau ${output.fileName} vient de ${SCENE_PACKAGE} dans un build hébergé : l'import de SceneMount.tsx doit rester derrière __SCENE3D_BUNDLED__`)
+        }
+        return
+      }
       const sourceDir = path.join(path.dirname(createRequire(import.meta.url).resolve(`${SCENE_PACKAGE}/package.json`)), 'assets')
       for (const name of TRANSCODER_FILES) {
         this.emitFile({ type: 'asset', fileName: `${assetsDir}/assets/${name}`, source: readFileSync(path.join(sourceDir, name)) })
       }
       for (const output of Object.values(bundle)) {
-        if (output.type !== 'chunk' || !output.moduleIds.some((id) => id.includes(`/node_modules/${SCENE_PACKAGE}/`))) continue
+        if (!isScenePackageChunk(output)) continue
         if (path.posix.dirname(output.fileName) !== assetsDir) {
           this.error(`le morceau ${output.fileName} vient de ${SCENE_PACKAGE} mais n'est pas dans ${assetsDir}/ : son transcodeur ne serait pas à côté de lui`)
         }

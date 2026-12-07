@@ -33,7 +33,7 @@
  * Elle est exemptée NOMMÉMENT ci-dessous, avec sa raison — une exemption anonyme rouvrirait la
  * porte à n'importe quel `100% - …`.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

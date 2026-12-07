@@ -8,6 +8,7 @@
  * pause. Un clic envoie la commande ; le nouvel état revient dans la réponse.
  */
 import { Button } from '@/components/ui/button'
+import { ProgressBar } from '@/components/ui/progress-bar'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { regenPercent, regenPhase, regenPhaseActive, type RegenPhase } from './logic'
 import { useReplayRegenCommand, type ReplayRegenStatus } from './queries'
@@ -92,16 +93,7 @@ export function ReplayRegenPanel({ status, variant, onLater }: PanelProps) {
       </div>
       {phase === 'offer' && <p className="text-xs text-muted-foreground">{t.hint}</p>}
       {active && status && status.total > 0 && (
-        <div
-          role="progressbar"
-          aria-label={t.progressLabel}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={regenPercent(status)}
-          className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-        >
-          <div className="h-full bg-primary transition-all" style={{ width: `${regenPercent(status)}%` }} />
-        </div>
+        <ProgressBar label={t.progressLabel} value={regenPercent(status)} className="h-1.5 w-full rounded-full" />
       )}
       {failed > 0 && !active && (
         <p role="status" className="text-xs text-muted-foreground">

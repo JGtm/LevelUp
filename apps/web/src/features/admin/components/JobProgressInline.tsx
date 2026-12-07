@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef } from 'react'
 
+import { ProgressBar } from '@/components/ui/progress-bar'
 import { useJobStatus } from '@/features/setup/queries'
 import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
 import type { AsyncJobStatus } from '@/lib/api/types'
@@ -58,15 +59,12 @@ export function JobProgressInline({ jobId, onTerminal }: JobProgressInlineProps)
         )}
       </div>
       {typeof job.progress_pct === 'number' && !TERMINAL.has(job.status) && (
-        <div className="h-1 w-full bg-muted" role="progressbar" aria-valuenow={job.progress_pct}>
-          <div
-            className="h-1 transition-all"
-            style={{
-              width: `${Math.min(100, Math.max(0, job.progress_pct))}%`,
-              backgroundColor: tokenCssVar('info'),
-            }}
-          />
-        </div>
+        <ProgressBar
+          label={jobTypeLabel(job.job_type, locale)}
+          value={Math.min(100, Math.max(0, job.progress_pct))}
+          className="h-1 w-full"
+          fillColor={tokenCssVar('info')}
+        />
       )}
       {job.error?.message && (
         <p className="text-xs" style={{ color: tokenCssVar('destructive') }}>

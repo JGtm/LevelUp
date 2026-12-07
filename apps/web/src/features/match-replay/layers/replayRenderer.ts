@@ -64,7 +64,7 @@ export function paintReplayFrame(
   const stage = prepareStage(canvas, inputs.size.width, inputs.size.height, inputs.view.pixelScale)
   if (!stage) return false
   writingsOf(stage.ctx).begin()
-  composeScene(stage.ctx, sceneLayers(buildReplayScene(stage.ctx, frame, inputs)), frame, stage.dpr)
+  composeScene(stage.ctx, sceneLayers(buildReplayScene(stage.ctx, frame, inputs)), frame, stage.k)
   return true
 }
 

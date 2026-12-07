@@ -1,12 +1,13 @@
 // Package analysis — scoreboard_extremes.go : détection MVP et LVP d'un match.
 //
-// Port Go de src/ui/pages/match_view_scoreboard.py:_compute_mvp_lvp.
-// MVP = joueur humain avec le plus de cellules « best » (≥ 2) sur l'ensemble
-// des colonnes de stats numériques. LVP = symétrique sur les cellules « worst ».
-// Les bots (xuid commençant par "bid(") sont exclus.
+// Calcul PONDÉRÉ sur les onze colonnes de [mvpColumns] : dans chaque colonne, le meilleur joueur
+// humain reçoit le poids de la colonne en points « meilleur », le moins bon en points « moins bon ».
+// MVP = plus de points « meilleur », LVP = plus de points « moins bon », au moins [mvpMinPoints]
+// chacun. Les bots ([IsMVPCandidate] faux) sont exclus.
 package analysis
 
 import (
+	"fmt"
 	"math"
 	"strings"
 
@@ -15,31 +16,70 @@ import (
 
 // ScoreboardExtremes contient les XUID du MVP et du LVP.
 // Les deux champs sont vides si moins de 2 joueurs humains ou si aucun
-// joueur n'atteint le seuil minimum de cellules (mvpMinCells).
+// joueur n'atteint le seuil minimum de points (mvpMinPoints).
 type ScoreboardExtremes struct {
 	MVPXUID string
 	LVPXUID string
 }
 
-// mvpMinCells est le nombre minimum de cellules « best » (ou « worst ») pour
-// qu'un joueur soit désigné MVP (ou LVP). Port de la constante Python.
-const mvpMinCells = 2
+// mvpMinPoints est le nombre minimum de points pondérés « meilleur » (ou « moins bon ») pour
+// qu'un joueur soit désigné MVP (ou LVP).
+const mvpMinPoints = 2
 
-// ComputeMVPLVP désigne le MVP (plus de cellules « best ») et le LVP (plus de
-// cellules « worst ») parmi les joueurs humains du scoreboard.
-//
-// Colonnes considérées (higher-is-better) :
-//
-//	kills, assists, kda, accuracy, personal_score, damage_dealt,
-//	headshot_kills, max_killing_spree, perfect_kills
-//
-// La colonne kills utilisée ici est ajustée par mvpKills (frags bruts moins
-// assassinat / charge spartane / coup au sol) — seule la valeur de départage
-// MVP/LVP est concernée, pas les frags affichés.
-//
-// Colonnes inversées (lower-is-better = best) :
-//
-//	deaths, damage_taken
+// mvpColumn est une colonne du calcul : son nom (empreinte seulement), son sens et son poids.
+// value rend NaN pour une valeur absente : la colonne l'ignore, et une colonne sans aucune valeur
+// ne compte pas.
+type mvpColumn struct {
+	name     string
+	inverted bool // plus bas = mieux
+	weight   int
+	value    func(domain.ScoreboardRaw) float64
+}
+
+// mvpColumns : LA table des colonnes du badge. Toute règle qui doit concorder avec le badge
+// (rôles par tranche de analysis/roletimeline) lit son empreinte par [MVPLVPRulesFingerprint].
+var mvpColumns = []mvpColumn{
+	{StatLabelKills, false, 2, func(r domain.ScoreboardRaw) float64 { return float64(mvpKills(r)) }},
+	{StatLabelDeaths, true, 2, func(r domain.ScoreboardRaw) float64 { return float64(r.Deaths) }},
+	{StatLabelAssists, false, 1, func(r domain.ScoreboardRaw) float64 { return float64(r.Assists) }},
+	{StatLabelKDA, false, 3, func(r domain.ScoreboardRaw) float64 { return floatOrNaN(r.KDA) }},
+	{StatLabelAccuracy, false, 1, func(r domain.ScoreboardRaw) float64 { return floatOrNaN(r.Accuracy) }},
+	{"personal_score", false, 3, func(r domain.ScoreboardRaw) float64 { return floatOrNaN(r.PersonalScore) }},
+	{"damage_dealt", false, 2, func(r domain.ScoreboardRaw) float64 { return floatOrNaN(r.DamageDealt) }},
+	{"damage_taken", true, 2, func(r domain.ScoreboardRaw) float64 { return floatOrNaN(r.DamageTaken) }},
+	{"headshot_kills", false, 1, func(r domain.ScoreboardRaw) float64 { return intOrNaN(r.HeadshotKills) }},
+	{"max_killing_spree", false, 1, func(r domain.ScoreboardRaw) float64 { return intOrNaN(r.MaxKillingSpree) }},
+	{"perfect_kills", false, 1, func(r domain.ScoreboardRaw) float64 { return float64(r.PerfectKills) }},
+}
+
+// MVPLVPRulesFingerprint rend l'empreinte des règles du badge : seuil, puis chaque colonne avec son
+// sens (+ plus haut = mieux, - plus bas = mieux) et son poids, dans l'ordre de la table. Un calcul
+// qui doit rester égal au badge fige cette chaîne dans un test et monte sa révision quand elle change.
+func MVPLVPRulesFingerprint() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "min=%d", mvpMinPoints)
+	for _, c := range mvpColumns {
+		sens := "+"
+		if c.inverted {
+			sens = "-"
+		}
+		fmt.Fprintf(&b, ";%s:%s%d", c.name, sens, c.weight)
+	}
+	return b.String()
+}
+
+// IsMVPCandidate dit si une ligne du tableau des scores concourt au badge : tout joueur dont le
+// xuid n'est pas celui d'un bot (préfixe "bid("). Seul prédicat des humains du badge, partagé avec
+// les rôles par tranche.
+func IsMVPCandidate(xuid string) bool {
+	return !strings.HasPrefix(xuid, "bid(")
+}
+
+// ComputeMVPLVP désigne le MVP (plus de points « meilleur ») et le LVP (plus de points
+// « moins bon ») parmi les joueurs humains du tableau des scores. Colonnes, sens et poids :
+// [mvpColumns]. La colonne des frags est ajustée par mvpKills (frags bruts moins assassinat,
+// charge spartane et coup au sol) : seule la valeur de départage change, pas les frags affichés.
+// Quand le même joueur serait MVP et LVP, il reste LVP et le MVP revient au suivant.
 func ComputeMVPLVP(scoreboard []domain.ScoreboardRaw) ScoreboardExtremes {
 	humans := humanPlayers(scoreboard)
 	if len(humans) < 2 {
@@ -73,10 +113,10 @@ func ComputeMVPLVP(scoreboard []domain.ScoreboardRaw) ScoreboardExtremes {
 		}
 	}
 
-	mvp := pickBest(humans, bestCount, mvpMinCells)
-	lvp := pickBest(humans, worstCount, mvpMinCells)
+	mvp := pickBest(humans, bestCount, mvpMinPoints)
+	lvp := pickBest(humans, worstCount, mvpMinPoints)
 	if mvp != "" && lvp != "" && mvp == lvp {
-		mvp = pickBestExcluding(humans, bestCount, mvpMinCells, lvp)
+		mvp = pickBestExcluding(humans, bestCount, mvpMinPoints, lvp)
 	}
 	return ScoreboardExtremes{MVPXUID: mvp, LVPXUID: lvp}
 }
@@ -118,70 +158,41 @@ func intPtrOrZero(p *int) int {
 	return *p
 }
 
+func floatOrNaN(p *float64) float64 {
+	if p == nil {
+		return math.NaN()
+	}
+	return *p
+}
+
+func intOrNaN(p *int) float64 {
+	if p == nil {
+		return math.NaN()
+	}
+	return float64(*p)
+}
+
 func humanPlayers(rows []domain.ScoreboardRaw) []domain.ScoreboardRaw {
 	out := make([]domain.ScoreboardRaw, 0, len(rows))
 	for _, r := range rows {
-		if !strings.HasPrefix(r.XUID, "bid(") {
+		if IsMVPCandidate(r.XUID) {
 			out = append(out, r)
 		}
 	}
 	return out
 }
 
+// scoreboardColumns rend les valeurs de chaque colonne de [mvpColumns], dans l'ordre des lignes.
 func scoreboardColumns(rows []domain.ScoreboardRaw) []scoreboardCol {
-	n := len(rows)
-	fv := func(p *float64) float64 {
-		if p == nil {
-			return math.NaN()
+	out := make([]scoreboardCol, 0, len(mvpColumns))
+	for _, c := range mvpColumns {
+		vals := make([]float64, len(rows))
+		for i, r := range rows {
+			vals[i] = c.value(r)
 		}
-		return *p
+		out = append(out, scoreboardCol{vals: vals, inverted: c.inverted, weight: c.weight})
 	}
-	fi := func(p *int) float64 {
-		if p == nil {
-			return math.NaN()
-		}
-		return float64(*p)
-	}
-
-	kills := make([]float64, n)
-	deaths := make([]float64, n)
-	assists := make([]float64, n)
-	kda := make([]float64, n)
-	accuracy := make([]float64, n)
-	score := make([]float64, n)
-	damageDealt := make([]float64, n)
-	damageTaken := make([]float64, n)
-	headshots := make([]float64, n)
-	spree := make([]float64, n)
-	perfect := make([]float64, n)
-
-	for i, r := range rows {
-		kills[i] = float64(mvpKills(r))
-		deaths[i] = float64(r.Deaths)
-		assists[i] = float64(r.Assists)
-		kda[i] = fv(r.KDA)
-		accuracy[i] = fv(r.Accuracy)
-		score[i] = fv(r.PersonalScore)
-		damageDealt[i] = fv(r.DamageDealt)
-		damageTaken[i] = fv(r.DamageTaken)
-		headshots[i] = fi(r.HeadshotKills)
-		spree[i] = fi(r.MaxKillingSpree)
-		perfect[i] = float64(r.PerfectKills)
-	}
-
-	return []scoreboardCol{
-		{kills, false, 2},
-		{deaths, true, 2},
-		{assists, false, 1},
-		{kda, false, 3},
-		{accuracy, false, 1},
-		{score, false, 3},
-		{damageDealt, false, 2},
-		{damageTaken, true, 2},
-		{headshots, false, 1},
-		{spree, false, 1},
-		{perfect, false, 1},
-	}
+	return out
 }
 
 func colMinMax(vals []float64) (min, max float64) {

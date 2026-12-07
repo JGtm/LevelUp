@@ -77,6 +77,10 @@ en = "The 3D files limit must be at least 1 GB."
 fr = "Le dossier doit être un chemin absolu."
 en = "The folder must be an absolute path."
 
+[settings.replay_3d.dir_protected]
+fr = "Ce dossier ne peut pas recevoir les fichiers 3D : il contient les données de l'application ou son dossier d'état, ou en fait partie ({dir}). Choisir un dossier séparé."
+en = "This folder cannot hold the 3D files: it contains the application data or its state folder, or is part of it ({dir}). Choose a separate folder."
+
 [settings.replay_3d.deploy_invalid]
 fr = "Ce dossier n'est pas une installation de Halo Infinite : {dir}. Choisir le dossier « deploy » du jeu."
 en = "This folder is not a Halo Infinite installation: {dir}. Choose the game's \"deploy\" folder."
@@ -88,3 +92,14 @@ en = "Turning on 3D replay requires choosing the folder where Halo Infinite is i
 [settings.replay_3d.unavailable]
 fr = "L'installation du jeu ne peut pas être vérifiée pour le moment."
 en = "The game installation cannot be checked right now."
+
+# Le suivi de présence se connecte avec un compte qui n'a pas donné son accord à la mise en commun
+# de ses jetons : le suivi interroge la présence de tous les joueurs suivis avec le jeton de ce compte.
+[settings.watcher.pool_consent_required]
+fr = "Ce compte n'a pas donné son accord à la mise en commun : le suivi de présence ne peut pas l'utiliser. L'accord se donne dans les réglages, onglet Synchronisation."
+en = "This account has not agreed to token sharing, so presence tracking cannot use it. The agreement is given in Settings, Synchronization tab."
+
+# Le dossier partagé des rejeux 2D doit être un chemin absolu.
+[settings.replay_artifacts.not_absolute]
+fr = "Le dossier des rejeux 2D doit être un chemin absolu."
+en = "The 2D replays folder must be an absolute path."

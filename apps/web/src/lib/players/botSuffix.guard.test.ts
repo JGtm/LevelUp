@@ -20,7 +20,8 @@
  *     est documenté à plusieurs endroits (roster.go côté Go, rosterLogic.ts côté
  *     web), et cette prose n'est pas une chaîne JS exécutée.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'

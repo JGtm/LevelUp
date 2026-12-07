@@ -29,6 +29,7 @@
  * — la liste de `match_id` de A partait alors sur les lectures de B, et la réponse
  * s'affichait comme celle de B.
  */
+import { dbBusyRefetchInterval } from '@/lib/api/dbBusy'
 import { useMemo, useRef } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
@@ -476,6 +477,7 @@ export function useTacticalSequence(
     staleTime: 5 * 60 * 1000,
     retry: false,
     refetchInterval: (query) =>
-      causeDeLErreur(query.state.error) === 'analyse_en_cours' ? ANALYSIS_PENDING_REFETCH_MS : false,
+      dbBusyRefetchInterval(query.state.error) ||
+      (causeDeLErreur(query.state.error) === 'analyse_en_cours' ? ANALYSIS_PENDING_REFETCH_MS : false),
   })
 }

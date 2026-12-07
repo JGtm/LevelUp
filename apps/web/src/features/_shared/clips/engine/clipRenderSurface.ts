@@ -36,6 +36,7 @@ export function clipRenderSearch(task: ClipTask): Record<string, string> {
     clipRes: String(task.resolution),
     clipRules: task.rules,
     clipPov: task.xuid,
+    ...(task.kind ? { clipKind: task.kind } : {}),
     ...((task.acts_ms ?? []).length > 0 ? { clipActs: (task.acts_ms ?? []).join(',') } : {}),
   }
 }

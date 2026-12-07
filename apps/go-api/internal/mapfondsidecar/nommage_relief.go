@@ -33,7 +33,7 @@ func NomDonneesRelief(cle string) string {
 // sert pour ne pas prendre un relief pour un fond.
 func CleDeImageRelief(nomFichier string) (cle string, ok bool) {
 	ext := strings.ToLower(filepath.Ext(nomFichier))
-	if ext != ".png" && ext != ".webp" {
+	if !extensionImageFond(ext) {
 		return "", false
 	}
 	cle, ok = strings.CutSuffix(strings.TrimSuffix(nomFichier, filepath.Ext(nomFichier)), suffixeRelief)
@@ -45,4 +45,10 @@ func CleDeImageRelief(nomFichier string) (cle string, ok bool) {
 func EstDonneesRelief(nomFichier string) bool {
 	cle, ok := strings.CutSuffix(nomFichier, suffixeRelief+extensionDonneesRelief)
 	return ok && cle != ""
+}
+
+// extensionImageFond dit si `ext` (point compris, en minuscules) est celle d'une image du dossier des fonds : la
+// cuisson écrit `.png`, la conversion la remplace par `.webp`.
+func extensionImageFond(ext string) bool {
+	return ext == ".png" || ext == ".webp"
 }

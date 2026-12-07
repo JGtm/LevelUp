@@ -44,6 +44,8 @@ export interface ClipJobView {
   requested_at: string
   finished_at?: string
   size_bytes?: number
+  /** Adresse de la miniature animée du clip prêt (WebP), que la galerie sert aussi ; absente quand il n'en a pas. */
+  thumbnail_url?: string
 }
 
 /** Ce qui retient la file en ce moment ; `reason` vide quand rien ne la retient. */
@@ -99,6 +101,8 @@ export interface ClipTask {
   start_replay_ms: number
   end_replay_ms: number
   acts_ms: number[] | null
+  /** La nature du moment (marge d'avant du clutch et de l'objectif) ; absente sur un clip demandé avant elle. */
+  kind?: string
   rules: 'moment'
   fps: 30 | 60
   resolution: number

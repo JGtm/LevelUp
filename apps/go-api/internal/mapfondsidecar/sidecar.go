@@ -14,8 +14,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"levelup/go-api/internal/domain/replaydoc"
-
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 )
 
@@ -43,13 +41,28 @@ func CleDeImagePlan(nomFichier string) (cle string, ok bool) {
 	return cle, ok && cle != ""
 }
 
+// MapBackgroundPlan est le plan d'une carte tiré de son maillage de navigation : les arêtes de
+// bord, celles que UNE seule face porte, donc les limites du praticable (murs, vides, bords de
+// plateforme). Les passages entre deux faces n'y figurent pas.
+type MapBackgroundPlan struct {
+	// Source nomme le maillage dont le plan est tiré (« navmesh module any » pour une carte
+	// native, « navmesh.blob » pour une carte Forge).
+	Source string `json:"source"`
+	// Vertices et Faces : taille du maillage entier, pas du plan.
+	Vertices int `json:"vertices"`
+	Faces    int `json:"faces"`
+	// Edges : une arête par ligne, `[x1, y1, x2, y2]`, en mètres dans le repère monde des
+	// trajectoires (celui de `calibration`), au millimètre.
+	Edges [][4]float64 `json:"edges"`
+}
+
 // MapBackground est le fichier `<cle>.json` d'un fond : le calage du décodeur, aplati, suivi du plan.
 // Sans plan, la sérialisation est celle de `replay.MapBackground` seule. C'est le document
 // STOCKÉ de la racine « fond de carte » : il porte le nom de son jumeau servi
-// (`replaydoc.MapBackground`) et la projection `replayview.MapBackgroundOf` en part tout entière.
+// (`replaydoc.MapBackground`, qui ne porte pas le vecteur du plan : aucun lecteur ne l'utilise) et la projection `replayview.MapBackgroundOf` en part tout entière.
 type MapBackground struct {
 	replay.MapBackground
-	Plan *replaydoc.MapBackgroundPlan `json:"plan,omitempty"`
+	Plan *MapBackgroundPlan `json:"plan,omitempty"`
 	// PlanImage : nom du fichier image plan du dossier des fonds, mêmes dimensions et même calage
 	// que l'image du fond ; vide sans plan. `Write` l'écrit avant le plan, que le plan à une arête
 	// par ligne suit en fin d'objet.
@@ -59,6 +72,25 @@ type MapBackground struct {
 	// traits) ; vides sans relief. Écrits avec `planImage`, avant le plan.
 	ReliefImage string `json:"reliefImage,omitempty"`
 	ReliefData  string `json:"reliefData,omitempty"`
+	// Spawns : les points d'apparition de joueur de la variante de la carte, dans le repère monde des
+	// trajectoires ; vide quand la carte n'en a pas (variante illisible ou sans point de ce type).
+	// Écrits avant `plan`, comme le reste du calage.
+	Spawns []MapBackgroundSpawn `json:"spawns,omitempty"`
+	// PlanModes : ce que les fermants de la carte retirent du plan commun selon le mode joué, par famille
+	// de mode, et le nom de l'image plan de chaque famille qui diffère du plan commun ; nil sans variante
+	// de carte lisible ni maillage. Écrit avant `plan`.
+	PlanModes *MapBackgroundPlanModes `json:"planModes,omitempty"`
+}
+
+// MapBackgroundSpawn est un point d'apparition de joueur de la variante d'une carte : sa position en
+// mètres dans le repère monde des trajectoires (celui de `calibration`) et le cap de son axe « avant ».
+type MapBackgroundSpawn struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	Z float64 `json:"z"`
+	// H : cap de l'axe « avant » en degrés, dans [0, 360[, dans le plan XY ; même origine et même sens
+	// que `Point.H` du document de rejeu (atan2(Y, X) : 0 = +X, 90 = +Y).
+	H float64 `json:"h"`
 }
 
 // Load lit un sidecar complet. Les contrôles du calage (version de schéma) sont ceux de
@@ -73,19 +105,21 @@ func Load(chemin string) (*MapBackground, error) {
 		return nil, err
 	}
 	return &MapBackground{MapBackground: *bg, PlanImage: ext.PlanImage, Plan: ext.Plan,
-		ReliefImage: ext.ReliefImage, ReliefData: ext.ReliefData}, nil
+		ReliefImage: ext.ReliefImage, ReliefData: ext.ReliefData, Spawns: ext.Spawns, PlanModes: ext.PlanModes}, nil
 }
 
 // extensionsSidecar : ce que le sidecar porte en plus du calage du décodeur.
 type extensionsSidecar struct {
-	PlanImage   string                       `json:"planImage"`
-	Plan        *replaydoc.MapBackgroundPlan `json:"plan"`
-	ReliefImage string                       `json:"reliefImage"`
-	ReliefData  string                       `json:"reliefData"`
+	PlanImage   string                  `json:"planImage"`
+	Plan        *MapBackgroundPlan      `json:"plan"`
+	ReliefImage string                  `json:"reliefImage"`
+	ReliefData  string                  `json:"reliefData"`
+	Spawns      []MapBackgroundSpawn    `json:"spawns"`
+	PlanModes   *MapBackgroundPlanModes `json:"planModes"`
 }
 
-// lireExtensions ne lit que le plan, l'image plan et les noms des fichiers du relief d'un sidecar :
-// vides quand il n'en porte pas.
+// lireExtensions ne lit que le plan, l'image plan, les noms des fichiers du relief et les points
+// d'apparition d'un sidecar : vides quand il n'en porte pas.
 func lireExtensions(chemin string) (extensionsSidecar, error) {
 	blob, err := os.ReadFile(chemin) //nolint:gosec // asset versionné, chemin résolu par PathResolver
 	if err != nil {
@@ -120,7 +154,7 @@ func Write(chemin string, s MapBackground) error {
 
 // membrePlan rend le membre `"plan"` à poser en fin d'objet, virgule d'ouverture et accolade
 // finale de l'objet comprises : les arêtes une par ligne.
-func membrePlan(p *replaydoc.MapBackgroundPlan) ([]byte, error) {
+func membrePlan(p *MapBackgroundPlan) ([]byte, error) {
 	source, err := json.Marshal(p.Source)
 	if err != nil {
 		return nil, err

@@ -326,6 +326,10 @@ type TimeseriesPageResponse struct {
 	// La granularité (jour/semaine/mois) est choisie automatiquement selon
 	// la durée du scope : <=14j → jour, <=120j → semaine, sinon mois.
 	OutcomesOverTime []OutcomesPeriodPoint `json:"outcomes_over_time"`
+	// RolesOverTime : temps passé MVP, LVP et classé par période, aux périodes de OutcomesOverTime,
+	// sur les matchs MESURÉS (rôles MVP et LVP dans le temps). Absent quand aucun ne l'est ou que le
+	// titre ne les mesure pas.
+	RolesOverTime *RolesOverTime `json:"roles_over_time,omitempty"`
 	// MapBreakdown : stats par carte — session courante (filtrée) avec leurs
 	// pendants historiques (tous matchs solo). Alimente teammates.02 (bullet
 	// winrate) et teammates.13 (grouped-bar perf) sur la page Stats. Vide si

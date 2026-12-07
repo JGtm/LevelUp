@@ -18,7 +18,8 @@
  * « 0.25 » — une opacité ou un ratio n'est pas une borne de tranche).
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative } from 'node:path'
 
 const SRC = join(process.cwd(), 'src')

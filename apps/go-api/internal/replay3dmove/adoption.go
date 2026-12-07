@@ -29,7 +29,7 @@ var sousDossiersDeScene = []string{"maps", "matches", "weapons", "first-person",
 // protègent ce cas). Rend ce qui a fait reconnaître le dossier. L'origine n'est pas touchée.
 func Adopter(ctx context.Context, origine, cible string, dep Dependances) (string, error) {
 	origine, cible = filepath.Clean(origine), filepath.Clean(cible)
-	if err := controlerCible(cible, dep.DossierEtat); err != nil {
+	if err := ControlerDossier(cible, dep.DossierEtat, dep.RacineDonnees); err != nil {
 		return "", err
 	}
 	if titlePkg.SameRoot(origine, cible) {

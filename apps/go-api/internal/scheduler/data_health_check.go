@@ -309,7 +309,7 @@ func (s *HealthScheduler) auditTitle(ctx context.Context, pr *titlePkg.PathResol
 		return false
 	}
 
-	db, err := s.store.OpenShared(sharedPath)
+	db, err := s.store.OpenShared(slug, sharedPath)
 	if err != nil {
 		slog.WarnContext(ctx, "data_health: ouverture shared DB échouée",
 			"titleSlug", slug, "err", err)

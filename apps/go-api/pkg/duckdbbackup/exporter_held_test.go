@@ -76,13 +76,28 @@ func TestExportTargetTablesHeld_LeaseIsTakenAndReleasedPerTable(t *testing.T) {
 // TestExportTargetTablesHeld_TableTimeoutMakesItPartial : une table dont l'échéance est dépassée est écartée
 // (listée en échec), les autres sont exportées, et le bail n'est pas retenu (S3).
 func TestExportTargetTablesHeld_TableTimeoutMakesItPartial(t *testing.T) {
-	spy := &spyRunner{db: heldTestDB(t)}
-	_, failed, err := ExportTargetTablesHeld(context.Background(), spy.run, HeldExport{Key: "test", OutputDir: t.TempDir(), Level: 3, TableTimeout: time.Nanosecond})
-	if err == nil && len(failed) == 0 {
-		t.Fatal("une échéance d'une nanoseconde par table doit écarter les tables")
+	// Un bail qui garde la table jusqu'à son échéance : l'export ne peut pas battre une échéance qu'il attend
+	// (une échéance d'une nanoseconde, elle, se laisse parfois battre par un export rapide). Le schéma, relevé sous
+	// le contexte de l'appelant (sans échéance), passe.
+	db := heldTestDB(t)
+	events := 0
+	run := func(ctx context.Context, fn func(*sql.DB) error) error {
+		events++
+		if _, bounded := ctx.Deadline(); bounded {
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		return fn(db)
 	}
-	if spy.held {
-		t.Fatal("le bail est resté tenu après l'export")
+	_, failed, err := ExportTargetTablesHeld(context.Background(), run, HeldExport{Key: "test", OutputDir: t.TempDir(), Level: 3, TableTimeout: 20 * time.Millisecond})
+	if err == nil {
+		t.Fatal("aucune table exportée : l'export doit rendre une erreur")
+	}
+	if len(failed) != 3 {
+		t.Fatalf("tables en échec = %v, attendu les trois tables écartées par l'échéance", failed)
+	}
+	if events != 4 {
+		t.Fatalf("%d prises de bail, attendu 4 (schéma puis trois tables)", events)
 	}
 }
 

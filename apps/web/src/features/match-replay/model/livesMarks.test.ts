@@ -104,11 +104,23 @@ describe('buildLivesMarks — les apparitions', () => {
     expect(m.spawns.map((s) => s.endFrame)).toEqual([100, 20, 90])
   })
 
-  it('le cap est celui de la première image de la vie, ou rien : jamais celui d’une image plus tardive', () => {
+  it('sans point d’apparition, le cap est le premier lu dans les 2 s qui suivent, sinon anneau : jamais celui d’une autre vie', () => {
     const d = doc()
     const m = buildLivesMarks(d, [], resolvers(d))
-    // K : cap lu à l'image 0. V (1re vie) : le cap n'arrive qu'à l'image 10, donc anneau seul.
-    expect(m.spawns.map((s) => s.headingDeg)).toEqual([90, null, 180])
+    // K : cap lu à l'image 0. V (1re vie) : le cap arrive à l'image 10 (1 s), dans la fenêtre de 2 s.
+    expect(m.spawns.map((s) => s.headingDeg)).toEqual([90, 45, 180])
+    // Fenêtre dépassée : la 1re vie de V n'a plus de cap avant 2 s, donc anneau seul.
+    const tard = doc({
+      tracks: [{ slot: 2, team: 1, xuid: 'V', startFrame: 0, endFrame: 90, points: [{ t: 0, x: 5, y: 5 }, { t: 30, x: 5, y: 5, h: 45 }] }],
+    })
+    expect(buildLivesMarks(tard, [], resolvers(tard)).spawns.map((s) => s.headingDeg)).toEqual([null])
+  })
+
+  it('l’axe du point d’apparition à moins de 2 m l’emporte sur le cap lu', () => {
+    const d = doc()
+    const m = buildLivesMarks(d, [], resolvers(d), [{ x: 5.5, y: 5, z: 0, h: 300 }])
+    // V (1re vie) est à 0,5 m du point : son axe. K (à 7 m) et la 2e vie de V (à 4 m) gardent leur cap lu.
+    expect(m.spawns.map((s) => s.headingDeg)).toEqual([90, 300, 180])
   })
 
   it('une vie qui n’est dessinée qu’à son premier point apparaît à cette image, pas avant', () => {

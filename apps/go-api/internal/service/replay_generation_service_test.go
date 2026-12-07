@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -12,6 +13,8 @@ import (
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/platform/dblease"
+	"levelup/go-api/internal/platform/duckdb/sharedprovider"
 	"levelup/go-api/internal/port"
 )
 
@@ -265,6 +268,27 @@ func TestReplayGeneration_FilePleineEtPanneDeLecture(t *testing.T) {
 	}
 	if !strings.Contains(f2.logs.String(), "level=ERROR") {
 		t.Fatalf("la panne doit se journaliser en Error : %s", f2.logs.String())
+	}
+}
+
+// Base momentanément occupée (bascule du fournisseur partagé ou verrou d'écriture) : la panne se journalise en
+// avertissement, comme dans le handler pour la même cause, jamais en erreur ; une autre panne reste une erreur.
+func TestReplayGeneration_BaseOccupeeSeJournaliseEnAvertissement(t *testing.T) {
+	for nom, cause := range map[string]error{
+		"bascule du fournisseur": fmt.Errorf("lecture: %w", sharedprovider.ErrSwapTimeout),
+		"verrou d'écriture":      fmt.Errorf("lecture: %w", dblease.ErrDBLocked),
+	} {
+		t.Run(nom, func(t *testing.T) {
+			f := newGenFixture(t)
+			f.probe.err = cause
+			if _, err := f.service().GenerationStatus(context.Background(), genTitre, genMatch); !errors.Is(err, cause) {
+				t.Fatalf("l'erreur doit se rendre telle quelle : %v", err)
+			}
+			logs := f.logs.String()
+			if strings.Contains(logs, "level=ERROR") || !strings.Contains(logs, "level=WARN") {
+				t.Fatalf("base occupée : avertissement attendu, jamais une erreur : %s", logs)
+			}
+		})
 	}
 }
 

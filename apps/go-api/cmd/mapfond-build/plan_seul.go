@@ -17,6 +17,7 @@ import (
 	"github.com/JGtm/halo-infinite-map-images/himap"
 
 	"github.com/JGtm/halo-infinite-files-reader/hinavmesh"
+	"github.com/JGtm/halo-infinite-files-reader/mapvar"
 )
 
 // bilanSeul compte ce qu'ont fait `-plan-seul` et `-relief-seul` et garde une ligne de rapport par carte traitée.
@@ -35,6 +36,8 @@ type carteDuPlan struct {
 	source   string
 	ancres   [][3]float64
 	maillage *hinavmesh.Maillage
+	// variante : la variante de la carte, pour son plan par mode ; nil sans variante lisible.
+	variante *mapvar.Variant
 }
 
 // ajoutePlans refait, dans le sidecar publié de chaque carte retenue, le plan tiré de son
@@ -87,6 +90,7 @@ func (e *environnement) ajoutePlanForge(ctx context.Context, carte himap.CarteFo
 	if err == nil {
 		var entree = carteDuPlan{cle: carte.MapID, noms: []string{carte.Nom}, source: sourcePlanForge, maillage: m}
 		entree.ancres, err = e.ancresDuCatalogue(carte.MapID)
+		entree.variante = e.varianteForgeOuNil(ctx, carte)
 		if err == nil {
 			err = e.refaitLePlan(ctx, entree, b)
 		}
@@ -101,7 +105,8 @@ func (e *environnement) ajoutePlanNatif(ctx context.Context, c cible, b *bilanSe
 		err = fmt.Errorf("aucun maillage de navigation : %w", os.ErrNotExist)
 	}
 	if err == nil {
-		err = e.refaitLePlan(ctx, carteDuPlan{cle: c.cle, noms: c.noms, source: sourcePlanNatif, ancres: c.ancres, maillage: m}, b)
+		err = e.refaitLePlan(ctx, carteDuPlan{cle: c.cle, noms: c.noms, source: sourcePlanNatif, ancres: c.ancres, maillage: m,
+			variante: e.varianteDeNative(ctx, c)}, b)
 	}
 	e.noteResultat(ctx, b, c.cle, c.noms, err)
 }
@@ -121,7 +126,7 @@ func (e *environnement) noteResultat(ctx context.Context, b *bilanSeul, cle stri
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		b.SansBlob = append(b.SansBlob, cle)
-		slog.InfoContext(ctx, "mapfond: carte laissee intacte, sidecar, fond ou maillage absent", "carte", cle, "err", err)
+		slog.InfoContext(ctx, "mapfond: carte laissee intacte, sidecar, fond, maillage ou variante absent", "carte", cle, "err", err)
 	case err != nil:
 		b.Echecs++
 		b.Bilans = append(b.Bilans, bilanAsset{Cle: cle, Noms: noms, Err: err})
@@ -149,6 +154,9 @@ func (e *environnement) refaitLePlan(ctx context.Context, c carteDuPlan, b *bila
 	poseLePlan(ctx, e.sortieDir, c.cle, pf, s)
 	if s.Plan == nil {
 		return errors.New("image plan impossible")
+	}
+	if err := e.poseLePlanParModeSeul(ctx, c, pf, cal, s); err != nil {
+		return err
 	}
 	if err := mapfondsidecar.Write(chemin, *s); err != nil {
 		return err

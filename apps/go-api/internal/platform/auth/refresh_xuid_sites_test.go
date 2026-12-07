@@ -26,7 +26,7 @@ func TestEnsureWatcherAccessToken_PoseLeXUIDDuStore(t *testing.T) {
 	store := newStoreWithTokens(t, &StoredTokens{AccessToken: "perime", OAuthExpiresAt: time.Now().Add(-time.Hour)})
 	prov := &xuidCapturingProvider{}
 
-	if at, err := EnsureWatcherAccessToken(context.Background(), multi, store, prov, "Joueur"); err != nil || at != "at-capture" {
+	if at, err := EnsureWatcherAccessToken(context.Background(), multi, store, prov, "2533000000000021"); err != nil || at != "at-capture" {
 		t.Fatalf("(%q, %v), attendu (at-capture, nil)", at, err)
 	}
 	if len(prov.xuids) != 1 || prov.xuids[0] != "2533000000000021" {

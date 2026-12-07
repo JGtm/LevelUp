@@ -20,8 +20,8 @@ func TestSyncV2WiringWiresHistoryWriterUnderPlayerLease(t *testing.T) {
 	if !strings.Contains(text, "WithHistoryWriter(playerDBOpenerRW)") {
 		t.Error("le câblage du cycle V2 ne pose pas WithHistoryWriter(playerDBOpenerRW) : la fin d'historique ne serait jamais rangée")
 	}
-	if !strings.Contains(text, "playerDBOpenerRW := postSyncPlayerOpener(") {
-		t.Error("playerDBOpenerRW n'est plus l'ouverture sous bail joueur (postSyncPlayerOpener) : une écriture de sync_meta " +
+	if !strings.Contains(text, "playerDBOpenerRW := historyPlayerOpener(") {
+		t.Error("playerDBOpenerRW n'est plus l'ouverture sous bail joueur (historyPlayerOpener) : une écriture de sync_meta " +
 			"hors du bail casserait la règle d'un seul écrivain par base joueur")
 	}
 }

@@ -43,10 +43,21 @@ describe('feedGridShapeOf', () => {
     expect(shape.marques).toBe(2)
     expect(shape.medailles).toBe(3)
     const { arme, medailles } = COTES_LIGNE_FIL
+    // Ces médailles n'ont ni image ni planche : chaque emplacement loge la pastille de texte.
+    expect(shape.medaillesSansVisuel).toBe(true)
+    const emplacement = medailles.texteMaxPx + medailles.textePastillePx
     expect(feedLineColumns(shape)).toBe(
       `30px minmax(0, 6fr) ${arme.largeurPx + 2 * (arme.marquesEcartPx + medailles.pictoPx)}px minmax(0, 7fr) ` +
-        `${2 * medailles.pictoPx + 2 * medailles.ecartPx + medailles.resteLargeurPx}px`,
+        `${2 * emplacement + 2 * medailles.ecartPx + medailles.resteLargeurPx}px`,
     )
+  })
+
+  it('des médailles toutes à image gardent la colonne étroite des pictogrammes', () => {
+    const avecImage = { ...medal('x'), imageUrl: 'm.png' }
+    const shape = feedGridShapeOf([entry('a', { medals: [avecImage, avecImage] })], OPTIONS)
+    expect(shape.medaillesSansVisuel).toBe(false)
+    const { medailles } = COTES_LIGNE_FIL
+    expect(feedLineColumns(shape).endsWith(` ${2 * medailles.pictoPx + medailles.ecartPx}px`)).toBe(true)
   })
 
   it('la médaille « Parfait » dit déjà le frag parfait : la marque n’est pas comptée', () => {

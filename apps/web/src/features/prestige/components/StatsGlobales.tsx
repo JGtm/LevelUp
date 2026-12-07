@@ -19,6 +19,7 @@ import { useAssetLabel } from '@/lib/i18n/fieldMappings'
 import { useMetricLabel } from '@/lib/i18n/metricLabel'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { formatMessage } from '@/lib/i18n/format'
+import { getPrestigeText } from '../i18n'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 
 interface StatsGlobalesProps {
@@ -34,6 +35,7 @@ export function StatsGlobales({ challenges }: StatsGlobalesProps) {
   const [modeFilter, setModeFilter] = useState<ModeFilter>('all')
   const locale = useAppShellStore((s) => s.locale)
   const t = (key: CommonManifestKey) => formatMessage(commonManifest, key, locale)
+  const prestige = getPrestigeText(locale)
 
   const filtered = useMemo(
     () => (modeFilter === 'all' ? challenges : challenges.filter((c) => c.mode === modeFilter)),
@@ -46,7 +48,7 @@ export function StatsGlobales({ challenges }: StatsGlobalesProps) {
     <section className="space-y-3">
       <header className="flex items-center justify-between">
         <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Stats globales
+          {prestige.statsGlobalesTitle}
         </h3>
         <ModeFilterToggle value={modeFilter} onChange={setModeFilter} />
       </header>
@@ -118,10 +120,12 @@ function ModeFilterToggle({ value, onChange }: ModeFilterToggleProps) {
   // titres le déclarent ; plus aucun repli FR local depuis le 2026-08-02).
   // Le hook reste ICI, hors du .map() ci-dessous.
   const libreLabel = useAssetLabel('cadence', 'free')
+  const locale = useAppShellStore((s) => s.locale)
+  const prestige = getPrestigeText(locale)
   const labelOf = (opt: ModeFilter) => {
-    if (opt === 'all') return 'Tous'
+    if (opt === 'all') return prestige.statsFilterAll
     if (opt === 'libre') return libreLabel
-    return 'Pilote'
+    return prestige.statsFilterPiloted
   }
   return (
     <div className="flex items-center rounded-md border border-border bg-card p-0.5 text-xs">

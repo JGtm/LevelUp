@@ -158,6 +158,12 @@ type AllyParticipant struct {
 	Deaths   int
 	Assists  int
 	Outcome  int
+	// NotPlayed : inscrit au match sans y avoir joué (jeu planté : frags, morts, assistances et score
+	// personnel tous mesurés à zéro), posé par le lecteur sur le prédicat commun
+	// `sqlfrag.SQLParticipantFantome`. La ligne reste dans l'équipe alliée : le match reste dans la
+	// session et dans la composition (ADR 0033). Seuls les calculs qui comptent un match comme JOUÉ par
+	// ce joueur le lisent.
+	NotPlayed bool
 }
 
 // ---------------------------------------------------------------------------
