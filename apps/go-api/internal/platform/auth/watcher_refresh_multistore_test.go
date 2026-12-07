@@ -250,8 +250,8 @@ func TestEnsureWatcherAccessToken_ProviderRefreshError_ReturnsEmpty(t *testing.T
 func TestEnsureWatcherAccessToken_ChercheParXUID(t *testing.T) {
 	multiStore := NewMultiUserTokenStore(filepath.Join(t.TempDir(), "watcher_tokens_multi"))
 	for _, u := range []*UserTokens{
-		{XUID: "2623439693412001", Gamertag: "Joueur", OAuthRefreshToken: "rt-compte-A"},
-		{XUID: "2623439693412002", Gamertag: "Joueur", OAuthRefreshToken: "rt-compte-B"},
+		{XUID: "2534182457688434", Gamertag: "Joueur", OAuthRefreshToken: "rt-compte-A"},
+		{XUID: "2534937356463633", Gamertag: "Joueur", OAuthRefreshToken: "rt-compte-B"},
 	} {
 		if err := multiStore.Upsert(u); err != nil {
 			t.Fatalf("seed: %v", err)
@@ -260,7 +260,7 @@ func TestEnsureWatcherAccessToken_ChercheParXUID(t *testing.T) {
 	watcherState := newStoreWithTokens(t, &StoredTokens{OAuthExpiresAt: time.Now().Add(-time.Hour)})
 	prov := &stubProvider{oauthResp: "access"}
 
-	if _, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412002"); err != nil {
+	if _, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2534937356463633"); err != nil {
 		t.Fatalf("err = %v", err)
 	}
 	if prov.lastCall != "rt-compte-B" {
