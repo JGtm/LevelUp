@@ -11,8 +11,9 @@ package main
 //
 // Usage :
 //
-//	levelup replay prune            # simulation : liste les anciennes empreintes et la place rendue
-//	levelup replay prune --apply    # supprime les anciennes empreintes
+//	levelup replay prune                          # simulation : liste les autres empreintes (date, fichiers) et la place rendue
+//	levelup replay prune --apply                  # supprime les empreintes plus anciennes que celle de ce serveur
+//	levelup replay prune --apply --include-newer  # supprime aussi les plus recentes (un autre serveur les utilise peut-etre)
 
 import (
 	"context"
@@ -21,6 +22,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain/title"
@@ -29,7 +31,7 @@ import (
 
 const subcmdReplayPrune = "prune"
 
-const usageReplay = "usage: levelup replay prune [--apply]"
+const usageReplay = "usage: levelup replay prune [--apply [--include-newer]]"
 
 // runReplay route `replay <sous-commande>`.
 func runReplay(cfg *config.AppConfig, args []string) error {
@@ -47,10 +49,12 @@ func runReplayTo(cfg *config.AppConfig, args []string, out io.Writer) error {
 }
 
 func replayPrune(ctx context.Context, pr *title.PathResolver, args []string, out io.Writer) error {
-	var apply bool
+	var apply, includeNewer bool
 	fs := flag.NewFlagSet("replay prune", flag.ContinueOnError)
 	fs.SetOutput(out)
-	fs.BoolVar(&apply, "apply", false, "supprime reellement les anciennes empreintes (defaut : simulation, rien n'est supprime)")
+	fs.BoolVar(&apply, "apply", false, "supprime reellement les empreintes listees (defaut : simulation, rien n'est supprime)")
+	fs.BoolVar(&includeNewer, "include-newer", false,
+		"avec --apply, supprime aussi les empreintes ecrites plus recemment que celle de ce serveur (un autre serveur les utilise peut-etre)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -69,24 +73,45 @@ func replayPrune(ctx context.Context, pr *title.PathResolver, args []string, out
 	if apply {
 		mode = "suppression"
 	}
-	s.printf("replay prune : dossier %s, empreinte courante %s — %s\n", root, current, mode)
-	var total int64
+	s.printf("replay prune : dossier %s, empreinte de ce serveur %s — %s\n", root, current, mode)
+	s.printf("empreintes autres que celle de ce serveur, de la plus ancienne a la plus recente :\n")
+	var total, protected int64
+	nProtected := 0
 	for _, e := range entries {
+		note := ""
+		if e.Newer {
+			note = "  PLUS RECENTE que celle de ce serveur : un autre serveur l'utilise peut-etre"
+			if !includeNewer {
+				protected += e.Bytes
+				nProtected++
+			}
+		}
 		total += e.Bytes
-		s.printf("  %s/%s : %d fichiers, %s\n", e.Title, e.Fingerprint, e.Files, formaterOctets(e.Bytes))
+		s.printf("  %s/%s : derniere ecriture %s, %d fichiers, %s%s\n", e.Title, e.Fingerprint,
+			formaterDate(e.Latest), e.Files, formaterOctets(e.Bytes), note)
 	}
 	if len(entries) == 0 {
-		s.printf("aucune ancienne empreinte.\n")
+		s.printf("aucune autre empreinte.\n")
 		return s.err
 	}
 	if !apply {
-		s.printf("%d dossiers partiraient, %s rendus.\n", len(entries), formaterOctets(total))
+		s.printf("%d dossiers partiraient, %s rendus ; les empreintes plus recentes sont gardees sauf --include-newer.\n",
+			len(entries)-nProtected, formaterOctets(total-protected))
 		return s.err
 	}
-	done, err := replayshare.Remove(ctx, root, current, entries)
-	s.printf("%d dossiers supprimes sur %d, %s rendus au plus.\n", done, len(entries), formaterOctets(total))
+	done, kept, err := replayshare.Remove(ctx, root, current, entries, includeNewer)
+	s.printf("%d dossiers supprimes, %d plus recents gardes (--include-newer les supprime), %s rendus au plus.\n",
+		done, kept, formaterOctets(total-protected))
 	if err != nil {
 		return err
 	}
 	return s.err
+}
+
+// formaterDate ecrit une date de derniere ecriture, "-" quand le dossier est vide.
+func formaterDate(t time.Time) string {
+	if t.IsZero() {
+		return "-"
+	}
+	return t.Local().Format("2006-01-02 15:04")
 }

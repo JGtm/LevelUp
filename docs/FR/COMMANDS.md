@@ -614,17 +614,22 @@ pas, donc une montée de schéma republie toujours sur place). Deux versions du 
 s'écraser, et un serveur retrouve les rejeux de sa version. Régler le dossier ne déplace rien : les rejeux déjà
 construits restent où ils sont, et le serveur construit ce qui manque dans le nouveau dossier.
 
-`replay prune` supprime les dossiers d'empreinte que plus aucun serveur n'utilise. **À lancer par vous** : rien ne
-la lance seul. **Simulation par défaut** (liste ce qui partirait et la place rendue) ; seul `--apply` supprime, et
-l'empreinte courante n'est jamais supprimée. Seuls les dossiers nommés `couches-<12 chiffres hexa>` sont touchés.
+`replay prune` supprime les dossiers d'empreinte autres que celui de ce serveur. **À lancer par vous** : rien ne la
+lance seul. **Simulation par défaut** : elle liste chaque autre dossier d'empreinte avec sa date de dernière écriture
+et son nombre de fichiers, du plus ancien au plus récent, et la place rendue. Seul `--apply` supprime, et l'empreinte de
+ce serveur n'est jamais supprimée. Un dossier écrit plus récemment que le dernier fichier de l'empreinte de ce serveur
+est signalé (« plus récente que celle de ce serveur : un autre serveur l'utilise peut-être ») et **gardé** par
+`--apply` ; `--include-newer` le supprime aussi. Seuls les dossiers nommés `couches-<12 chiffres hexa>` sont touchés.
 
 ```bash
-go run ./cmd/levelup replay prune            # simulation : liste les anciennes empreintes et la place rendue
-go run ./cmd/levelup replay prune --apply    # les supprime
+go run ./cmd/levelup replay prune                          # simulation : liste les autres empreintes (date, fichiers) et la place rendue
+go run ./cmd/levelup replay prune --apply                  # supprime celles plus anciennes que celle de ce serveur
+go run ./cmd/levelup replay prune --apply --include-newer  # supprime aussi les plus récentes (un autre serveur les utilise peut-être)
 ```
 
-- Un serveur resté sur une version plus ancienne construit ses rejeux dans son propre dossier d'empreinte :
-  ne nettoyer qu'une fois tous les serveurs passés à la nouvelle version, sinon il reconstruira ce qui a été retiré.
+- Un serveur resté sur une version plus ancienne construit ses rejeux dans son propre dossier d'empreinte, et lancée
+  depuis ce serveur la commande voit l'empreinte plus récente comme étrangère : nettoyer depuis le serveur le plus
+  récent, une fois tous les serveurs passés à la nouvelle version.
 - Une régénération du parc des rejeux par version du décodeur (règle 19 de CLAUDE.md) reste la règle, et elle sert
   désormais tous les serveurs qui partagent le dossier : le premier qui construit un match le remplit pour les autres.
 
