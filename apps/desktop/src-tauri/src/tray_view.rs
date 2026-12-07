@@ -158,7 +158,7 @@ mod tests {
         assert_eq!(px(25, 25), ALERT_RED, "centre de la pastille");
         assert_eq!(px(0, 0), [10; 4], "angle haut gauche intact");
         assert_eq!(px(0, 31), [10; 4], "angle bas gauche intact");
-        assert!(out.chunks_exact(4).any(|p| p == ALERT_RING), "cerne present");
+        assert!(out.as_chunks::<4>().0.contains(&ALERT_RING), "cerne present");
     }
 
     #[test]
@@ -173,6 +173,6 @@ mod tests {
         let overlay = alert_overlay(16);
         assert_eq!(overlay.len(), 16 * 16 * 4);
         assert_eq!(&overlay[0..4], &[0, 0, 0, 0]);
-        assert!(overlay.chunks_exact(4).any(|p| p == ALERT_RED));
+        assert!(overlay.as_chunks::<4>().0.contains(&ALERT_RED));
     }
 }
