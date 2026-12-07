@@ -47,6 +47,67 @@
   "planImage": "sgh_interlock.plan.webp",
   "reliefImage": "sgh_interlock.relief.webp",
   "reliefData": "sgh_interlock.relief.json.gz",
+  "planModes": {
+    "families": [
+      {
+        "family": "infection",
+        "status": "identique"
+      },
+      {
+        "family": "other_modes",
+        "status": "differente",
+        "image": "sgh_interlock.plan.other_modes.webp",
+        "areaM2": 38.69,
+        "share": 0.0425,
+        "regions": [
+          {
+            "areaM2": 33.96,
+            "center": [
+              26.61,
+              25.63
+            ],
+            "reasons": [
+              {
+                "object": 13,
+                "name": "UNSC Heavy Door Base Wear MP",
+                "kind": "door",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  23.7,
+                  25.3,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "areaM2": 4.73,
+            "center": [
+              17.44,
+              34.49
+            ],
+            "reasons": [
+              {
+                "object": 170,
+                "name": "Chain link Fence Gate MP",
+                "kind": "gate",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  17.2,
+                  33.45,
+                  -0.5
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 1566,

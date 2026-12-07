@@ -1,3 +1,9 @@
+## [2026-12-07] Fonds de carte : plan par mode de Live Fire et Streets publié, points d'apparition natifs notés — Complété
+
+- **Décision** : le user a validé sur l'aperçu le plan « autres modes » des deux seules cartes natives où il diffère du plan commun (Live Fire, 4,2 % de la surface ; Streets, 6,0 %). Seuls le champ `planModes` du fichier annexe et l'image `<clé>.plan.other_modes.webp` entrent dans les fonds publiés ; fond, plan commun et relief sont identiques à l'octet. Les points d'apparition des cartes natives demandent du code : notés au backlog.
+- **Résultats** : tests de `internal/mapfondsidecar` et du service des fonds verts.
+- **Suite** : au user, le choix des cartes de la recuisson complète.
+
 ## [2026-12-07] Coquille : serde_json monté à 1.0.157 (deux alertes de sécurité du 6 décembre) — Complété
 
 - **Décision** : l'audit des dépendances Rust de la CI refuse `serde_json` 1.0.154 depuis la publication de RUSTSEC-2026-0649 et RUSTSEC-2026-0650 ; seul le verrou de dépendances de la coquille change (`cargo update -p serde_json`).

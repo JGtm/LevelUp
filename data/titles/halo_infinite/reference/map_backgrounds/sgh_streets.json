@@ -42,6 +42,171 @@
   "planImage": "sgh_streets.plan.webp",
   "reliefImage": "sgh_streets.relief.webp",
   "reliefData": "sgh_streets.relief.json.gz",
+  "planModes": {
+    "families": [
+      {
+        "family": "infection",
+        "status": "identique"
+      },
+      {
+        "family": "other_modes",
+        "status": "differente",
+        "image": "sgh_streets.plan.other_modes.webp",
+        "areaM2": 55.04,
+        "share": 0.0598,
+        "regions": [
+          {
+            "areaM2": 44.7,
+            "center": [
+              22.83,
+              0.88
+            ],
+            "reasons": [
+              {
+                "object": 173,
+                "name": "Player Blocker 32x32x16",
+                "kind": "player_blocker",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  17.34,
+                  -4.85,
+                  3.21
+                ]
+              },
+              {
+                "object": 174,
+                "name": "Player Blocker 16x16x16",
+                "kind": "player_blocker",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  16.96,
+                  8.97,
+                  1.95
+                ]
+              },
+              {
+                "object": 175,
+                "name": "Player Blocker 16x16x16",
+                "kind": "player_blocker",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  17.4,
+                  9.01,
+                  3.25
+                ]
+              },
+              {
+                "object": 178,
+                "name": "Player Blocker 16x16x16",
+                "kind": "player_blocker",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  16.96,
+                  10.47,
+                  1.95
+                ]
+              },
+              {
+                "object": 182,
+                "name": "Constuction Barrier",
+                "kind": "barrier",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  16.13,
+                  8.99,
+                  1.81
+                ]
+              },
+              {
+                "object": 183,
+                "name": "Constuction Barrier",
+                "kind": "barrier",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  16.52,
+                  -4.13,
+                  2.3
+                ]
+              },
+              {
+                "object": 184,
+                "name": "Constuction Barrier",
+                "kind": "barrier",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  16.53,
+                  -5.5,
+                  2.29
+                ]
+              },
+              {
+                "object": 202,
+                "name": "UNSC Heavy Door",
+                "kind": "door",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  16.26,
+                  9.47,
+                  1.89
+                ]
+              },
+              {
+                "object": 203,
+                "name": "UNSC Heavy Door",
+                "kind": "door",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  16.26,
+                  8.56,
+                  1.89
+                ]
+              }
+            ]
+          },
+          {
+            "areaM2": 10.34,
+            "center": [
+              -16.87,
+              3.49
+            ],
+            "reasons": [
+              {
+                "object": 180,
+                "name": "Iron Gate",
+                "kind": "gate",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  -11.83,
+                  3.55,
+                  1.62
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 1947,
