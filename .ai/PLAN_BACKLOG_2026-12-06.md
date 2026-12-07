@@ -382,25 +382,25 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 
 ### Piste S — synchronisation et lectures (vague 3 ; Go puis web ; `-tags=integration`)
 
-- [ ] **S.1 (O ; motif : verrou d'écriture, modèle à un seul écrivain)** Verrou de la base du joueur : découpe selon
+- [x] **S.1 (O ; motif : verrou d'écriture, modèle à un seul écrivain)** Verrou de la base du joueur : découpe selon
   0.7 (rafales courtes pendant le recalcul des notes et l'après-synchronisation) ; attente équitable entre écrivains
   dans `dblease`. Preuve : sur copie, la persistance des matchs du cycle n'échoue plus pendant un recalcul. Revue
   adversariale du lot.
-- [ ] **S.2 (S)** Consentement du compte de suivi de présence : relu à chaque démarrage ; jeton cherché par xuid ;
+- [x] **S.2 (S)** Consentement du compte de suivi de présence : relu à chaque démarrage ; jeton cherché par xuid ;
   phrase d'amendement dans l'ADR 0038 (constat ACC-1). Revue adversariale du lot.
-- [ ] **S.3 (S)** Lectures, côté serveur : budget de lecture compté par requête ; premier essai du rattrapage du coup
+- [x] **S.3 (S)** Lectures, côté serveur : budget de lecture compté par requête ; premier essai du rattrapage du coup
   d'envoi (référence de lecture tenue hors du fournisseur) ; base occupée journalisée en avertissement dans
   `replay_generation_service.go` ; horloge de la bascule posée après le tour des lecteurs.
-- [ ] **S.4 (O ; motif : recalcul des notes, ordre des écritures)** Recalculs : un seul recalcul quand le parc se
+- [x] **S.4 (O ; motif : recalcul des notes, ordre des écritures)** Recalculs : un seul recalcul quand le parc se
   construit par tranches ; joueur sans révision rangée initialisé à sa création ; recalcul de démarrage et premier cycle
   de l'auto-sync qui ne se doublent plus ; après-synchronisations de plusieurs joueurs mesurées, mises l'une après
   l'autre si la mesure le justifie.
-- [ ] **S.5 (S)** Lectures, côté web : accueil, tuiles, tactique et réglages profitent du nouvel essai sur base occupée
+- [x] **S.5 (S)** Lectures, côté web : accueil, tuiles, tactique et réglages profitent du nouvel essai sur base occupée
   (codes de l'accueil alignés) ; une page déjà chargée garde ses données, avec un bandeau, quand un rechargement échoue.
-- [ ] **S.6 (S)** Deux jeux choisis au premier lancement : la seconde création relance le cycle.
-- [ ] **S.7 (S)** Vérification rapide des nouveaux matchs quand Halo tourne sur le poste (toutes les 30 s, joueur du
+- [x] **S.6 (S)** Deux jeux choisis au premier lancement : la seconde création relance le cycle.
+- [x] **S.7 (S)** Vérification rapide des nouveaux matchs quand Halo tourne sur le poste (toutes les 30 s, joueur du
   poste, sans présence Xbox). Après S.1.
-- [ ] **S.8 (S)** Rejeux 2D partagés et rangés par version (D-13) : réglage, rangement par empreinte, commande de
+- [x] **S.8 (S)** Rejeux 2D partagés et rangés par version (D-13) : réglage, rangement par empreinte, commande de
   nettoyage, règle 19 relue. Preuve : deux versions de couches cohabitent sans s'écraser.
 - [ ] **S.9 (H)** Clôture de piste (D-10).
 
@@ -430,13 +430,13 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   appliqué aux cumuls depuis le début (D-6), rôle par joueur et par tranche, dans `internal/analysis/` (tests purs) ;
   fichier dérivé par match selon 0.3 ; dernière tranche égale au badge de fin de match sur 30 matchs (preuve).
 - [x] **M.2 (S)** Service, port, contrat et route, sous capacité de titre ; match sans film = aucun rôle (D-6).
-- [ ] **M.3 (S)** Page du match : carte de chaleur par joueur, composant sous `components/charts/`.
-- [ ] **M.4 (S)** Sessions : anneau du temps dans chaque rôle, aussi dans le tiroir de comparaison (bloc en pointillé
+- [x] **M.3 (S)** Page du match : carte de chaleur par joueur, composant sous `components/charts/`.
+- [x] **M.4 (S)** Sessions : anneau du temps dans chaque rôle, aussi dans le tiroir de comparaison (bloc en pointillé
   sans film).
-- [ ] **M.5 (S)** Séries temporelles : barres empilées à 100 % par période.
-- [ ] **M.6 (S)** Escouade : part de chaque rôle par membre.
-- [ ] **M.7 (S)** Tendances : lignes « Part MVP » et « Part LVP ».
-- [ ] **M.8 (S)** Explorateur : colonne « Placement » à largeur fixe, « Contexte » en symbole.
+- [x] **M.5 (S)** Séries temporelles : barres empilées à 100 % par période.
+- [x] **M.6 (S)** Escouade : part de chaque rôle par membre.
+- [x] **M.7 (S)** Tendances : lignes « Part MVP » et « Part LVP ».
+- [x] **M.8 (S)** Explorateur : colonne « Placement » à largeur fixe, « Contexte » en symbole.
 - [ ] **M.9 (H)** Textes dans chaque langue, titres « MVP / LVP … », rien sous un graphe que sa légende ; clôture (D-10).
 
 ### Piste R — fichiers du rejeu 3D (vague 4)
@@ -524,7 +524,7 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
     (`apps/web/src/features/match-replay/test/fixtures/go/`), surface de la façade recomptée (+2 symboles).
 - [x] **F11 (O ; motif : lecture de la grammaire ; ajouté le 2026-12-06 pour C.9)** Calque de score absent du document
   d'un Grand combat à drapeau : constater, mesurer l'étendue par mode, lire le tableau dans le film.
-- [ ] **F10 (P puis user)** Version v1.8.0 : `replay-equiv` refigé, gate du corpus, notes de version, tag et release
+- [x] **F10 (P puis user)** Version v1.8.0 : `replay-equiv` refigé, gate du corpus, notes de version, tag et release
   GitHub (D-15).
 
 ## 7. Fonds de carte — brique des cartes v1.6.0 (piste K, vague 3)
@@ -534,11 +534,11 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
   effet mesuré sur les fonds publiés avant toute installation.
 - [x] **K.3 (O ; motif : calcul neuf sur le maillage de navigation)** Passages couverts et contremarches calculés à la
   cuisson du Relief ; crédit à Den.
-- [ ] **K.4 (S)** Dessin web des passages et des contremarches (tirets sur liseré, jetons), dans les trois vues 2D.
-- [ ] **K.5 (O ; motif : découpage du plan par mode)** Plan par mode, selon 0.8 : fichiers de variante des 20 cartes
+- [x] **K.4 (S)** Dessin web des passages et des contremarches (tirets sur liseré, jetons), dans les trois vues 2D.
+- [x] **K.5 (O ; motif : découpage du plan par mode)** Plan par mode, selon 0.8 : fichiers de variante des 20 cartes
   natives téléchargés, étiquettes de mode lues, plan découpé selon le mode joué ; repli sur le plan commun.
 - [x] **K.6 (S)** Axe du point d'apparition servi au rejeu, si 0.2 le demande (pour C.5).
-- [ ] **K.7 (P puis user)** Version v1.6.0 de la brique (et version de la brique des fichiers du jeu si K.6 la touche),
+- [x] **K.7 (P puis user)** Version v1.6.0 de la brique (et version de la brique des fichiers du jeu si K.6 la touche),
   tag et release GitHub (D-15).
 - [ ] **K.8 (H)** Clôture de piste (D-10).
 
@@ -549,7 +549,7 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
   retiré quand le document la porte, gardé en repli nommé sinon.
 - [ ] **G.3 (user)** Régénération du parc des rejeux, un film à la fois, sauvegarde d'abord, puis les passes dérivées
   (temps forts, MVP et LVP).
-- [ ] **G.4 (S)** Montée de la brique des cartes v1.6.0.
+- [x] **G.4 (S)** Montée de la brique des cartes v1.6.0.
 - [ ] **G.5 (S puis user)** Recuisson des fonds : reliefs, puis les 44 cartes au calage dérivé une par une, avis par
   carte relus d'abord, chaque carte contrôlée à l'écran par le user.
 - [ ] **G.6 (H)** Clôture de piste (D-10).
@@ -617,6 +617,21 @@ Notées ici, non traitées ; versées au backlog à la clôture.
   une partie des joueurs (30 lignes sur 769 en écart).
 
 ## 14. Journal d'exécution
+
+- 2026-12-07 : S.1 à S.8, M.3 à M.8, K.4, K.5, K.7, G.4 et F10 cochés. Tests rejoués par le pilote sur la branche
+  intégrée : suite Go complète, intégration (sync, base, scheduler, serveur, auth), gardes d architecture, typage
+  et gardes web ; 17 743 tests web verts après les six fusions. Publiés par le pilote, CI verte, tag et release :
+  brique des cartes v1.6.0, décodeur v1.8.0 (schéma 129, aucune révision de couche), brique de l API Halo v1.3.0.
+  S.4 : cinq points, quatre corrigés, la mise en file des après-synchronisations non retenue sur mesure (249 s en
+  parallèle, 240 s en file, lectures identiques) ; notes identiques avant et après sur quatre joueurs ; borne de
+  report d un rejeu fixée à 2 h par l agent. S.7 : « joueur du poste » défini par l agent (compte connecté à
+  jeton valide et profil suivi sur un titre à client PC, premier par xuid), soumis au user. S.2 : contournement par
+  l authentification du suivi depuis l administration corrigé après relecture. M.8 : lecture des places allégée
+  sur mesure (403 ms puis 277 ms pour 10 000 matchs, résultat identique). K.5 : garde par positions jouées [!]
+  (positions sans mode ni match). Trois échecs trouvés par le pilote après fusion et corrigés : parité du fond de
+  carte servi (planModes déclaré non servi), xuids de tests hors registre fictif, conflit du catalogue de messages.
+  Écart du pilote : la résolution de ce conflit a été validée sans les contrôles d avant validation, rejoués à la
+  main ensuite (format, secrets). Maquettes C.2 et C.3 publiées au user, chaque état ouvert avant publication.
 
 - 2026-12-06 : T.5, T.8, T.9 (miniature animée des clips, démo sans clips, ADR 0052 et crédit csstat) et M.2 avec son socle
   web (contrat des six surfaces MVP et LVP, jeton de rôle « aucun », légende, clés de texte) fusionnés et cochés sur tests
