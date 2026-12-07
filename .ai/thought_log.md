@@ -1,3 +1,9 @@
+## [2026-12-07] Coquille : serde_json monté à 1.0.157 (deux alertes de sécurité du 6 décembre) — Complété
+
+- **Décision** : l'audit des dépendances Rust de la CI refuse `serde_json` 1.0.154 depuis la publication de RUSTSEC-2026-0649 et RUSTSEC-2026-0650 ; seul le verrou de dépendances de la coquille change (`cargo update -p serde_json`).
+- **Résultats** : `make desktop-test` vert en local (tests Rust, clippy, format, faux serveur).
+- **Suite** : lire la CI de la poussée.
+
 ## [2026-12-07] Backlog du 6 décembre : choix du user codés, gestes du poste faits, ménage — Complété
 
 - **Décision** : après la clôture du plan, le user a tranché les deux maquettes (mini-carte 3D : 30 % de la hauteur, marge 16 px, plafond 220 px ; bandeau de génération réductible en pastille, en haut à gauche), validé les deux choix par défaut (joueur du poste ; report d un rejeu des notes borné à 2 h) et le dossier commun des rejeux, et confié à la session les gestes du poste et le ménage. La scène 3D est exigée par une étiquette du fork ; le commit reste écrit en commentaire du `replace`, lu par le garde de fraîcheur web.
