@@ -1,6 +1,6 @@
 /**
  * Replay3dPill.test.tsx — la réduction du bandeau de génération : voile retiré et pastille dans les deux étapes,
- * réouverture au clic, redéploiement sur échec ou nouvelle préparation, pastille « prêt » puis disparition, la vue 2D n'y monte rien (la couche 3D ne rend pas la scène en 2D).
+ * réouverture au clic, redéploiement sur échec, nouvelle préparation ou changement de match, pastille « prêt » puis disparition, la vue 2D n'y monte rien (la couche 3D ne rend pas la scène en 2D).
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,9 +17,9 @@ vi.mock('./SceneMount', () => ({ SceneMount: () => <div data-testid="scene3d-mou
 const COMMANDS = { prepare: vi.fn(), cancel: vi.fn(), freeSpace: vi.fn() }
 const HOST = { quality: 'standard' } as SceneHost
 
-function props(view: StageView): Replay3dStageProps & { locale: 'fr' | 'en' } {
+function props(view: StageView, matchId = 'match-a'): Replay3dStageProps & { locale: 'fr' | 'en' } {
   return {
-    view, host: view.kind === 'scene' ? HOST : null, high: null, commands: COMMANDS,
+    view, matchId, host: view.kind === 'scene' ? HOST : null, high: null, commands: COMMANDS,
     camera: { mode: 'fp', active: 'fp', setMode: vi.fn(), top: false, toggleTop: vi.fn() },
     quality: { chosen: 'high', choose: vi.fn(), standardReady: true },
     loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), locale: 'fr',
@@ -87,6 +87,16 @@ describe('pastille du bandeau de génération', () => {
     act(() => { vi.advanceTimersByTime(READY_PILL_MS + 50) })
     expect(screen.queryByTestId('replay3d-ready-pill')).toBeNull()
     expect(screen.getByTestId('scene3d-mount')).toBeInTheDocument()
+  })
+
+  it('changer de match pendant la réduction : le bandeau du nouveau match repart déplié, même sans passer par un autre état', () => {
+    const { rerender } = render(<Replay3dStage {...props(BUILDING, 'match-a')} />)
+    reduce()
+    expect(screen.getByTestId('replay3d-pill')).toBeInTheDocument()
+    rerender(<Replay3dStage {...props(BUILDING, 'match-b')} />)
+    expect(screen.queryByTestId('replay3d-pill')).toBeNull()
+    expect(screen.getByTestId('replay3d-band')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Réduire' })).toBeInTheDocument()
   })
 
   it('fin sans réduction : aucune pastille', () => {

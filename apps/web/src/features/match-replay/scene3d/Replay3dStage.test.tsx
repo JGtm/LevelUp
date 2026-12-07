@@ -29,7 +29,7 @@ function actionButtons(): HTMLElement[] {
 
 function props(view: StageView, over: Partial<Replay3dStageProps & { locale: 'fr' | 'en' }> = {}): Replay3dStageProps & { locale: 'fr' | 'en' } {
   return {
-    view, host: null, high: null, commands: commands(),
+    view, matchId: 'match-a', host: null, high: null, commands: commands(),
     camera: { mode: 'fp', active: 'fp', setMode: vi.fn(), top: false, toggleTop: vi.fn() },
     quality: { chosen: 'high', choose: vi.fn(), standardReady: true },
     loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), locale: 'fr', ...over,
