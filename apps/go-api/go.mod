@@ -12,7 +12,7 @@ require (
 	github.com/JGtm/halo-api v1.2.0
 	github.com/JGtm/halo-infinite-files-reader v1.4.0
 	github.com/JGtm/halo-infinite-film-decoder v1.7.1
-	github.com/JGtm/halo-infinite-map-images v1.5.1-0.20261206213312-c36477eed981
+	github.com/JGtm/halo-infinite-map-images v1.6.0
 	github.com/danielgtaylor/huma/v2 v2.39.1
 	github.com/duckdb/duckdb-go/v2 v2.10506.0
 	github.com/getkin/kin-openapi v0.151.0
