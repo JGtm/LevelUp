@@ -1,10 +1,10 @@
 /**
  * Tests — LA DENSITÉ DE DESSIN DE LA MINI-CARTE de la vue 3D (`ReplayCanvas`).
  *
- * Mesure faite avant la correction (écran à densité 2, boîte de scène de 900 px de haut, mini-carte de 306 px) : la toile se
- * dessinait dans 1440 x 1440 pixels (2 073 600 par image) pour un affichage de 612 x 612 pixels d'écran, soit 5,5 fois trop ;
- * à 160 px de côté (Standard), 20 fois trop. Chaque image repeignait donc toute cette surface, et chaque cuisson des calques
- * statiques en refaisait autant.
+ * Le côté de la mini-carte vaut 30 % de la hauteur de la boîte de scène, entre 120 et 220 px, à 16 px des bords gauche et bas
+ * (`COTES_MINIMAP`) : 220 px sur une boîte de 900 px de haut, 141 px sur celle du Standard (471 px). La toile se dessine à
+ * la densité de l'écran sur ce côté seulement : à densité 2, une mini-carte de 220 px demande 440 x 440 pixels, pas la
+ * résolution de la scène entière.
  *
  * Ce qu'ils prouvent :
  *  - la toile de la mini-carte a autant de pixels que l'écran lui en donne (côté affiché x densité), dans les trois cadres ;

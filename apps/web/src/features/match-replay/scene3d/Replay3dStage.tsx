@@ -20,13 +20,13 @@ import { useBandReduction } from './useBandReduction'
 import type { Replay3dStageProps } from './useReplay3dLayer'
 
 export function Replay3dStage({
-  view, host, high, quality, commands, camera, onError, onHandle, locale,
+  view, matchId, host, high, quality, commands, camera, onError, onHandle, locale,
 }: Replay3dStageProps & { locale: ReplayLocale }) {
   // « Libérer l'espace » retire des cartes construites : le bandeau et le segment haute définition demandent d'abord
   // la confirmation, puis l'action (et son message quand la place n'est pas rendue) passe par ici.
   const [asking, setAsking] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const reduction = useBandReduction(view)
+  const reduction = useBandReduction(view, matchId)
   const t = REPLAY_TEXT[locale].scene3d
   const pill = view.kind === 'band' ? pillOf(view.band, t) : null
   const asked = { ...commands, freeSpace: () => { setNotice(null); setAsking(true) } }

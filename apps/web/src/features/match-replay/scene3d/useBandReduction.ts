@@ -1,7 +1,7 @@
 /**
  * useBandReduction — LA RÉDUCTION DU BANDEAU DE GÉNÉRATION en pastille. Seul le bandeau de génération se réduit ; la
- * réduction n'est pas mémorisée : dès que la vue n'est plus une génération (échec, file, absence, scène, autre match),
- * le bandeau est déployé au prochain affichage. Une génération qui s'achève pendant la réduction garde un instant la
+ * réduction n'est pas mémorisée : dès que la vue n'est plus une génération (échec, file, absence, scène), ou dès que
+ * le match change, le bandeau est déployé au prochain affichage. Une génération qui s'achève pendant la réduction garde un instant la
  * pastille « prêt » (`ready`), posée par-dessus la scène déjà ouverte.
  */
 import { useEffect, useState } from 'react'
@@ -25,10 +25,16 @@ export function isReducible(view: StageView): boolean {
   return view.kind === 'band' && view.band.kind === 'building'
 }
 
-export function useBandReduction(view: StageView): BandReduction {
+export function useBandReduction(view: StageView, matchId: string | undefined): BandReduction {
   const reducible = isReducible(view)
   const [reduced, setReduced] = useState(false)
   const [ready, setReady] = useState(false)
+  const [reducedFor, setReducedFor] = useState(matchId)
+  // La réduction ne passe jamais d'un match à l'autre, même quand les deux sont en génération.
+  if (reducedFor !== matchId) {
+    setReducedFor(matchId)
+    if (reduced) setReduced(false)
+  }
   if (!reducible && reduced) {
     setReduced(false)
     if (view.kind === 'scene') setReady(true)
