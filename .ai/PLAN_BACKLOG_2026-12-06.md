@@ -327,10 +327,10 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 
 - [x] **C.1 (S)** Tailles des marquages en pixels CSS : le facteur de densité ne sert plus qu'à la résolution (bulles,
   noms, pions, traits ; mini-carte de la vue 3D comprise). Témoins : exports aux densités de format, identiques.
-- [!] **C.2 (S, puis user ; maquette publiée, chaque état ouvert ; le code attend le choix du user, registre des reports)** Mini-carte 3D : maquette interactive des trois cadres (Standard, Cinéma, plein écran), page
+- [x] **C.2 (S, puis user ; choix du user du 2026-12-07 : variante A plafonnée à 220 px, codée et fusionnée)** Mini-carte 3D : maquette interactive des trois cadres (Standard, Cinéma, plein écran), page
   HTML simple, chaque état ouvert par le pilote avant publication ; cotes de `COTES_MINIMAP` reprises après validation
   du user ; tests de `planFeedOffsetPx` mis à jour.
-- [!] **C.3 (S, puis user ; maquette publiée, chaque état ouvert ; le code attend le choix du user, registre des reports)** Bandeau « Préparation des données du match… » réductible en pastille d'avancement, la 2D
+- [x] **C.3 (S, puis user ; choix du user du 2026-12-07 : pastille en haut à gauche, variante A, codée et fusionnée)** Bandeau « Préparation des données du match… » réductible en pastille d'avancement, la 2D
   lisible dessous sans voile : maquette interactive d'abord, code après validation.
 - [x] **C.4 (H)** Légende « Probabilité de réapparition » : fond opaque par jeton.
 - [x] **C.5 (S)** Goutte d'apparition : sources dans l'ordre de D-4, selon 0.2. Preuve : part des apparitions orientées
@@ -547,10 +547,10 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
 - [x] **G.1 (S)** Montée du décodeur v1.8.0 : clé de saut de `backfill-killsource` avec les deux révisions (F9).
 - [x] **G.2 (S)** Le rejeu web lit la cause de fin de vie publiée (F3) à la place de sa propre décision ; ancien calcul
   retiré quand le document la porte, gardé en repli nommé sinon.
-- [!] **G.3 (user ; geste du user, un film à la fois, `.ai/gestes_prod_8_3_0.md`, registre des reports)** Régénération du parc des rejeux, un film à la fois, sauvegarde d'abord, puis les passes dérivées
+- [x] **G.3 (user ; fait sur le poste le 2026-12-07 par la session, avec l accord du user du même jour ; production : geste du user)** Régénération du parc des rejeux, un film à la fois, sauvegarde d'abord, puis les passes dérivées
   (temps forts, MVP et LVP).
 - [x] **G.4 (S)** Montée de la brique des cartes v1.6.0.
-- [!] **G.5 (S puis user ; geste du user, carte par carte, `.ai/gestes_prod_8_3_0.md`, registre des reports)** Recuisson des fonds : reliefs, puis les 44 cartes au calage dérivé une par une, avis par
+- [!] **G.5 (S puis user ; points d apparition et plan par mode ajoutés par la session le 2026-12-07 sans recuire ; la recuisson complète des 44 cartes reste une décision du user carte par carte, registre des reports)** Recuisson des fonds : reliefs, puis les 44 cartes au calage dérivé une par une, avis par
   carte relus d'abord, chaque carte contrôlée à l'écran par le user.
 - [x] **G.6 (H)** Clôture de piste (D-10).
 
@@ -581,7 +581,7 @@ Faite sur la branche d'intégration, avant sa fusion dans la release. Tableau é
 - [x] Fusion de l'intégration dans `release/v8.3.0`, poussée, CI lue verte (au second passage, après trois correctifs de tests).
 - [x] Backlog relu en entier : aucune entrée du périmètre n'y reste ; reports au registre ; bloc « En cours » à jour.
 - [x] Entrée de `.ai/thought_log.md`.
-- [!] Ce plan archivé avec ses annexes : il reste à la racine tant que C.2, C.3, G.3 et G.5 attendent le user, comme
+- [!] Ce plan archivé avec ses annexes : il reste à la racine tant que G.5 (recuisson complète des 44 cartes) attend le user, comme
   les plans des 24 et 29 novembre.
 - [x] Remis au user : artefact des vérifications, gestes de production, `make gate-push`, `main`.
 
@@ -666,6 +666,22 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 Versées au backlog le 2026-12-07 (clôture documentaire) : toute cette section.
 
 ## 14. Journal d'exécution
+
+- 2026-12-07 (suite, après la clôture) : messages du user du jour : « ok pour le menage, et tu peux faire les gestes »,
+  mini-carte « variante a [...] plafonnée à 220px », bandeau « Option A », les deux choix par défaut validés (joueur du
+  poste ; report d un rejeu des notes borné à 2 h), dossier commun des rejeux `D:\LevelUp\rejeux` validé. Fait par la
+  session : ménage (56 dossiers de travail supprimés un par un, données recomptées après chacun, 23 branches fusionnées
+  supprimées, caches de compilation des lots retirés) ; C.2 et C.3 codés, relus sur le diff et fusionnés ; étiquette
+  `v0.1.2-levelup.1` posée sur le fork de la scène 3D et montée (le garde de fraîcheur web lit désormais le commit d une
+  étiquette dans un commentaire du `replace`) ; `replay_artifacts_dir` réglé côté développement ; sauvegarde puis
+  régénération des rejeux du poste (1 463 au schéma 129 en 20 min, 2 films vides non lus, 3 cartes hors catalogue), passes
+  dérivées sans échec (équipement, armes des socles, véhicules, prises de drapeau, occupation du terrain, coup d envoi :
+  6 matchs corrigés, rôles MVP et LVP : 1 462 écrits, 1 452 mesurés, 0 écart avec le badge), journal des morts depuis
+  les films (1 462 matchs, 0 erreur, 36 min) ; accord de mise en commun du compte du suivi de présence lu en production
+  (lecture seule, « granted »). Suite web complète verte après fusion (18 023 tests). Défaut trouvé par cette suite et
+  corrigé avant toute poussée : le garde de fraîcheur de la scène refusait une étiquette. Découverte : les dépendances
+  web du dépôt principal n avaient pas été réinstallées depuis la fusion de la 3D (22 fichiers de test en erreur de
+  résolution, sans défaut du produit).
 
 - 2026-12-07 : fusion dans `release/v8.3.0`. Première CI rouge sur trois jobs que les gates locaux du pilote ne
   rejouaient pas : Clippy de la coquille (lint récent sur deux lignes de test), test de bout en bout du lanceur de
