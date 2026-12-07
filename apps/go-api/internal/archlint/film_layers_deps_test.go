@@ -301,6 +301,11 @@ var couchesDuDecodeur = map[string]coucheFilm{
 	// `damageeffects` : la table des effets de degat du jeu (cause et montants de chaque effet), reprise de libfilmshell,
 	// comme `medalname` : un catalogue, il ne lit aucun octet de film.
 	"libs/film/damageeffects": horsCoucheFilm,
+	// `weaponcanon` (decodeur v1.9.0, 2026-12-07) : la table des 194 armes (canons, tirs par pression, projectiles par tir,
+	// cadence), embarquee ; `precisionrules` (idem) : les regles de comptage des tirs et touches mesurees contre l'API. Deux
+	// catalogues, comme `damageeffects` : aucun ne lit d'octet de film.
+	"libs/film/weaponcanon":    horsCoucheFilm,
+	"libs/film/precisionrules": horsCoucheFilm,
 	// `internal/filmtest` : aide de TEST (films fabriques en memoire) que seuls des tests du decodeur importent ; elle ne
 	// decode ni ne publie rien.
 	"libs/film/internal/filmtest": horsCoucheFilm,

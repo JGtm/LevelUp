@@ -1,3 +1,9 @@
+## [2026-12-07] Montée sur le décodeur v1.9.0 (schéma 130) — En cours
+
+- **Décision** : LevelUp exige le décodeur v1.9.0 publié (la brique des fichiers du jeu passe à v1.5.0 par dépendance), plus l'espace de travail local. Les champs et calques neufs du schéma 130 (`offUnitDamage`, `projectileCreations`, `shotStats[].weapons`, `bot`, `bid`, `hits[].victimSlot`, compteurs de couverture) ne sont pas servis : aucun lecteur, décision datée dans `testutil/replay_non_servis_v190.go` (règle 18). Fixtures web du schéma 130 régénérées depuis le module publié.
+- **Résultats** : tables de contrôle mises à jour (briques, couches du décodeur, polarité des compteurs, cible `go-api-test-gamefiles`). Restent rouges, causes dans le décodeur ou dans le lecteur de tirs du web : trois contrôles `archlint` qui lisent les sources de la brique (doublon `btoi`/`unSiVrai`, littéral `LEVELUP_` dans `weaponcanon`, une variable de paquet de plus dans `grammar`) et trois tests de `playerInstantEstimates` (les tirs et touches datés dépassent désormais les totaux de `shotStats`, qui comptent par arme).
+- **Suite** : décision du user ou de la session du décodeur sur les trois contrôles ; refonte du lecteur de tirs du web sur `shotStats[].weapons` (plan Fiesta).
+
 ## [2026-12-06] Précision lue dans le film : mesures sur le parc, plan Fiesta écrit — En cours
 
 - **Décision** : plan `.ai/PLAN_PRECISION_FIESTA_2026-12-06.md`, limité à la version actuelle du jeu et aux modes Fiesta, décodeur v1.9.0 proposé pour la 8.4.0 (la v1.8.0 en cours exclut la précision). L'arme d'une touche se prendra dans l'effet de dégât (propriétaire repris de libfilmshell), les règles par arme sortiront d'une mesure contre l'API, et le rejeu 3D du contributeur sert de référence pour les armes spéciales (canon de l'arme lu dans le tag).

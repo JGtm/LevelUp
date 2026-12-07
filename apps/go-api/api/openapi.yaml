@@ -20407,6 +20407,8 @@ components:
           type: string
         mapId:
           type: string
+        pairName:
+          type: string
         players:
           items:
             $ref: '#/components/schemas/MatchPlayerFact'

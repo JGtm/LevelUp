@@ -182,10 +182,13 @@ var tablePolarites = []blocPolarites{
 		Neutres: "anchors deployed dropped other byCause.* byCause.manifest_piece byFamilyOrigin.*"},
 	{Blocs: []string{"coverage.projectiles."},
 		Echecs: "shotAmbiguous truncated attach.authorNoTrack attach.authorNone attach.desynced attach.noTracks " +
-			"attach.outOfMatch attach.unreadFrames attach.unresolved attach.vehicleUnpublished",
-		Succes: "published shotLinked tracks fullRateSamples attach.read attach.listed attach.authored",
+			"attach.outOfMatch attach.unreadFrames attach.unresolved attach.vehicleUnpublished " +
+			"creations.desynced creations.unreadFrames creations.outOfMatch creations.noCreator creations.ambiguous " +
+			"creations.authorNoTrack",
+		Succes: "published shotLinked tracks fullRateSamples attach.read attach.listed attach.authored " +
+			"creations.read creations.published creations.authored",
 		Neutres: "attach.created attach.onFlight attach.player attach.records attach.repeats attach.tagged " +
-			"attach.vehicle attach.wideLocations"},
+			"attach.vehicle attach.wideLocations creations.wideLocations creations.byCadence creations.tagged creations.ended"},
 	{Blocs: []string{"coverage.clocks."},
 		Echecs: "framesUnread clockImpossible clockUnmeasuredState countdownImpossible countdownNoPlayer " +
 			"countdownIsolated withheldUnknownIndex withheldReusedIndex withheldOutsidePresence startDeduced endDeduced",
@@ -219,9 +222,12 @@ var tablePolarites = []blocPolarites{
 	// arretee et les touches non posees sont ce que le calque n a pas su faire ; les unites sans piste et les touches
 	// ou degats sur soi sont des faits du jeu, comptes a part.
 	{Blocs: []string{"coverage.hits."},
-		Echecs:     "stoppedFrames vitalsUnread noShooter noVictim beforeOrigin afterEnd",
-		Succes:     "published sufficient damages damagesMeasured",
-		Neutres:    "frames messages weaponMessages hits damagesOffUnit selfHits selfDamages players damagesZero damagesZeroOffUnit damagesZeroOutOfAxis",
+		Echecs: "stoppedFrames vitalsUnread noShooter noVictim beforeOrigin afterEnd " +
+			"weaponNone weaponShotDisagrees offUnitOutOfAxis offUnitObjectNoCreation objectCreationsDesynced",
+		Succes: "published sufficient damages damagesMeasured offUnitPublished offUnitObjectKinded offUnitObjectTagged " +
+			"offUnitObjectNamed objectCreations",
+		Neutres: "frames messages weaponMessages hits damagesOffUnit selfHits selfDamages players damagesZero damagesZeroOffUnit damagesZeroOutOfAxis " +
+			"weaponByEffect weaponByOwner weaponByLastShot botVictims offUnitVehicle offUnitObject",
 		Telemetrie: "minCoverage maxDuplicates maxStoppedShare"},
 	// Valeurs figees (schema 126) : `read` est ce qui est lu, `expected` le denominateur (manches retenues moins la
 	// derniere), `playersWithout` et `discarded` ce que la lecture n'a pas su publier ; `statsGuarded.*` (une cle par

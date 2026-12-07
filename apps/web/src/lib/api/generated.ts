@@ -9780,6 +9780,7 @@ export interface components {
         MatchFacts: {
             gameVariantName?: string;
             mapId?: string;
+            pairName?: string;
             players?: components["schemas"]["MatchPlayerFact"][] | null;
             teamScores?: number[];
         };

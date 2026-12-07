@@ -192,6 +192,7 @@ var paquetsGamefiles = []string{
 	"libs/gamefiles/ooz",
 	"libs/gamefiles/hinavmesh",
 	"libs/gamefiles/mapvar",
+	"libs/gamefiles/hiweapon",
 }
 
 // briques : la table des briques (règle 6 de CLAUDE.md : UNE table, pas un fichier par brique).

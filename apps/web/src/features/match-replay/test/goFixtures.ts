@@ -157,7 +157,9 @@ const STORED_ONLY_LAYERS: readonly string[] = [
   'announcements',
   'attachments',
   'drawnWeapons',
+  'offUnitDamage',
   'padCandidates',
+  'projectileCreations',
   'vitals',
   'zoneMarkers',
 ]
