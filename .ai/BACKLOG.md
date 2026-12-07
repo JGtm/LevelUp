@@ -518,6 +518,24 @@ Origine : demande du user du 2026-12-07.
 
 ---
 
+### [fonds de carte] Points d'apparition des cartes natives : rien n'est écrit aujourd'hui
+
+Noté le 2026-12-07 (demande du user).
+
+**Constat :** `mapfond-build --apparitions-seul` ajoute les points d'apparition aux fonds des cartes Forge, mais n'écrit rien pour les cartes natives (celles lues dans les modules du jeu). Les fonds publiés des cartes natives n'ont donc pas de points d'apparition.
+
+Les variantes des cartes natives portent ces points. On les rapatrie avec `mapnav-fetch -fichier map.mvar` (appel anonyme). L'aperçu du 7 décembre les a dessinés à partir de ces variantes, hors du dépôt.
+
+Limite connue : 28 variantes rapatriées sur 35. Environ 7 sont refusées parce que leur nombre d'objets diffère de celui du catalogue (la jointure entre catalogue et variante casse). Ces cartes resteraient sans points tant que cette jointure n'est pas comprise.
+
+**À faire :** écrire le chemin natif de `--apparitions-seul` : lecture de la variante, projection dans le calage publié du fichier annexe du fond, écriture du seul champ des apparitions, avec un test. Puis l'appliquer aux fonds natifs, sans recuire.
+
+**Effort : moyen.**
+
+Origine : demande du user du 2026-12-07.
+
+---
+
 ### [rejeu 3D/sync] Savoir qu'un match commence, et sur quelle carte, pour préparer la carte 3D pendant le match
 
 Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
