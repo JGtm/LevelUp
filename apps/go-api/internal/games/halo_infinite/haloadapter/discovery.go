@@ -12,9 +12,11 @@ package haloadapter
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 
+	"levelup/go-api/internal/assets"
 	"levelup/go-api/internal/domain"
 
 	"github.com/JGtm/halo-api/infinite"
@@ -65,6 +67,8 @@ func (p *Provider) FetchAsset(ctx context.Context, assetType AssetType, _ string
 // n'existe pas, ou qui ne publie pas cette image, ou un blob absent du CDN (404, 410) rendent
 // (nil, nil) : l'image n'existe pas, ce n'est pas une panne. Toute autre erreur (jetons, Discovery,
 // CDN, refus du garde de la démo) est rendue telle quelle. Le blob est public : aucun jeton n'y part.
+// Le corps est lu jusqu'à [assets.MapImageMaxBytes] au plus : une image plus grosse rend
+// [assets.ErrMapImageTooLarge], sans nouvelle tentative.
 func (p *Provider) FetchMapImage(ctx context.Context, mapID, versionID string, grande bool) ([]byte, error) {
 	a, err := p.FetchAsset(ctx, AssetTypeMap, "", mapID, versionID, "en-US")
 	if err != nil {
@@ -83,10 +87,15 @@ func (p *Provider) FetchMapImage(ctx context.Context, mapID, versionID string, g
 	if url == "" {
 		return nil, nil
 	}
-	raw, _, err := p.api(ctx, surfaceAPIBlob, infinite.RetryDiscovery()).DownloadBlob(ctx, url, 0)
+	raw, _, err := p.api(ctx, surfaceAPIBlob, infinite.RetryDiscovery()).DownloadBlobLimite(ctx, url, 0, assets.MapImageMaxBytes)
 	if err != nil {
 		if statutAbsent(err) {
 			return nil, nil
+		}
+		if errors.Is(err, infinite.ErrBlobTropGros) {
+			slog.WarnContext(ctx, "haloadapter: image de carte au-delà du plafond, lecture arrêtée",
+				"map_id", mapID, "version_id", versionID, "max", assets.MapImageMaxBytes)
+			return nil, fmt.Errorf("%w: %w", assets.ErrMapImageTooLarge, err)
 		}
 		return nil, err
 	}

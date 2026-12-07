@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 )
 
@@ -125,11 +126,13 @@ func TestVariantFetcher_OctetsIllisibles(t *testing.T) {
 	}
 }
 
+// Une source qui refuse l'image démesurée (ErrMapImageTooLarge) : refus mémorisable (ErrNotFound),
+// pas une panne.
 func TestVariantFetcher_PlafondDeTaille(t *testing.T) {
-	spy := &fetchSpy{payload: make([]byte, mapImageMaxBytes+1)}
+	spy := &fetchSpy{err: fmt.Errorf("lecture arrêtée : %w", ErrMapImageTooLarge)}
 	_, err := NewDiscoveryMapVariantFetcher(spy.fetch, nil, nil).Fetch(context.Background(), refHero)
-	if !errors.Is(err, ErrNotFound) {
-		t.Errorf("erreur %v, attendu ErrNotFound", err)
+	if !errors.Is(err, ErrNotFound) || errors.Is(err, ErrUpstreamUnavailable) {
+		t.Errorf("erreur %v, attendu ErrNotFound seul", err)
 	}
 }
 

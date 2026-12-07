@@ -20,3 +20,7 @@ var ErrPersistFailed = errors.New("assets: persist failed")
 // ne peut pas désigner un fichier sous la racine du stock (Ref.Validate). Aucune lecture,
 // écriture ni source distante n'est sollicitée pour elle.
 var ErrInvalidRef = errors.New("assets: invalid reference")
+
+// ErrMapImageTooLarge est retourné par une source d'image de carte quand l'image dépasse
+// [MapImageMaxBytes] : le fetcher la refuse (ErrNotFound, refus mémorisé), ce n'est pas une panne.
+var ErrMapImageTooLarge = errors.New("assets: map image too large")
