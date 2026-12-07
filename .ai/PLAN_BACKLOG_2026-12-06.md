@@ -300,9 +300,9 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [x] **A.13 (S)** `replay-equiv` et `replay-corpus-gate` lisent `film_archive_dir` par le résolveur de chemins.
 - [x] **A.14 (S)** Régénérer le HLS d'un clip qui en a déjà un : option de l'outil existant ; la marge du seuil
   d'activité est écrite dans le commentaire du seuil.
-- [ ] **A.15 (S)** Téléchargement d'une image de carte borné : limite de lecture passée à `DownloadBlob` (brique
+- [x] **A.15 (S)** Téléchargement d'une image de carte borné : limite de lecture passée à `DownloadBlob` (brique
   `halo-api`, version mineure, tag selon D-15), puis montée.
-- [ ] **A.16 (H)** Clôture de piste : backlog, registre, journal (D-10).
+- [x] **A.16 (H)** Clôture de piste : backlog, registre, journal (D-10).
 
 ### Piste B — application de bureau (vague 2 ; Rust, web, événement d'état du serveur)
 
@@ -321,16 +321,16 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [x] **B.7 (S)** Arrêt non propre quand l'application se ferme pendant une synchronisation qui démarre : reproduire sur
   copie, puis rendre la main à l'annulation. `[!]` avec la preuve si non reproduit.
 - [x] **B.8 (H)** Scripts `smoke-3d.mjs` et `measure-clip.mjs` découpés par rôle (pur, pilotage, rapport).
-- [ ] **B.9 (H)** Clôture de piste (D-10).
+- [x] **B.9 (H)** Clôture de piste (D-10).
 
 ### Piste C — rejeu 2D et 3D (vague 2 ; web)
 
 - [x] **C.1 (S)** Tailles des marquages en pixels CSS : le facteur de densité ne sert plus qu'à la résolution (bulles,
   noms, pions, traits ; mini-carte de la vue 3D comprise). Témoins : exports aux densités de format, identiques.
-- [ ] **C.2 (S, puis user)** Mini-carte 3D : maquette interactive des trois cadres (Standard, Cinéma, plein écran), page
+- [!] **C.2 (S, puis user ; maquette publiée, chaque état ouvert ; le code attend le choix du user, registre des reports)** Mini-carte 3D : maquette interactive des trois cadres (Standard, Cinéma, plein écran), page
   HTML simple, chaque état ouvert par le pilote avant publication ; cotes de `COTES_MINIMAP` reprises après validation
   du user ; tests de `planFeedOffsetPx` mis à jour.
-- [ ] **C.3 (S, puis user)** Bandeau « Préparation des données du match… » réductible en pastille d'avancement, la 2D
+- [!] **C.3 (S, puis user ; maquette publiée, chaque état ouvert ; le code attend le choix du user, registre des reports)** Bandeau « Préparation des données du match… » réductible en pastille d'avancement, la 2D
   lisible dessous sans voile : maquette interactive d'abord, code après validation.
 - [x] **C.4 (H)** Légende « Probabilité de réapparition » : fond opaque par jeton.
 - [x] **C.5 (S)** Goutte d'apparition : sources dans l'ordre de D-4, selon 0.2. Preuve : part des apparitions orientées
@@ -348,7 +348,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   avec sa seule page ; champ `plan` du sidecar retiré du service s'il n'a aucun lecteur (ADR 0048 mis à jour).
 - [x] **C.12 (S)** Quatre fichiers au-delà de 500 lignes : `ReplayCanvas.tsx`, `vehiclesPaint.ts`,
   `i18n/i18nContract.ts`, `ReplayRosterColumn.test.tsx`. Témoins : tests existants verts sans retouche.
-- [ ] **C.13 (H)** Clôture de piste (D-10).
+- [x] **C.13 (H)** Clôture de piste (D-10).
 
 ### Piste D — retouches web, traductions, gardes (vague 2 ; web)
 
@@ -378,7 +378,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [x] **D.16 (S)** Titre d'un défi : selon 0.5 (D-13).
 - [x] **D.17 (S)** Page de connexion : choix de langue, selon 0.6 ; `[~]` avec la référence si la décision D-4 du plan du
   premier lancement l'écarte.
-- [ ] **D.18 (H)** Clôture de piste (D-10).
+- [x] **D.18 (H)** Clôture de piste (D-10).
 
 ### Piste S — synchronisation et lectures (vague 3 ; Go puis web ; `-tags=integration`)
 
@@ -402,7 +402,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   poste, sans présence Xbox). Après S.1.
 - [x] **S.8 (S)** Rejeux 2D partagés et rangés par version (D-13) : réglage, rangement par empreinte, commande de
   nettoyage, règle 19 relue. Preuve : deux versions de couches cohabitent sans s'écraser.
-- [ ] **S.9 (H)** Clôture de piste (D-10).
+- [x] **S.9 (H)** Clôture de piste (D-10).
 
 ### Piste T — temps forts et clips (vague 3)
 
@@ -421,7 +421,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [x] **T.9 (S)** ADR des temps forts (détection et clips), en anglais, crédit à csstat ; crédit ajouté aux notes de
   version.
 - [x] **T.10 (H)** Révision du détecteur montée une fois pour T.1 à T.3 ; rattrapage des fichiers par match vérifié.
-- [ ] **T.11 (H)** Clôture du plan des temps forts (cases restées vides, journal, reports au registre) et de la piste
+- [x] **T.11 (H)** Clôture du plan des temps forts (cases restées vides, journal, reports au registre) et de la piste
   (D-10).
 
 ### Piste M — MVP et LVP dans le temps (vague 4 ; après E0.3 et 0.3)
@@ -437,7 +437,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
 - [x] **M.6 (S)** Escouade : part de chaque rôle par membre.
 - [x] **M.7 (S)** Tendances : lignes « Part MVP » et « Part LVP ».
 - [x] **M.8 (S)** Explorateur : colonne « Placement » à largeur fixe, « Contexte » en symbole.
-- [ ] **M.9 (H)** Textes dans chaque langue, titres « MVP / LVP … », rien sous un graphe que sa légende ; clôture (D-10).
+- [x] **M.9 (H)** Textes dans chaque langue, titres « MVP / LVP … », rien sous un graphe que sa légende ; clôture (D-10).
 
 ### Piste R — fichiers du rejeu 3D (vague 4)
 
@@ -540,19 +540,19 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
 - [x] **K.6 (S)** Axe du point d'apparition servi au rejeu, si 0.2 le demande (pour C.5).
 - [x] **K.7 (P puis user)** Version v1.6.0 de la brique (et version de la brique des fichiers du jeu si K.6 la touche),
   tag et release GitHub (D-15).
-- [ ] **K.8 (H)** Clôture de piste (D-10).
+- [x] **K.8 (H)** Clôture de piste (D-10).
 
 ## 8. Piste G — montées, régénération, recuisson (vague 5)
 
-- [ ] **G.1 (S)** Montée du décodeur v1.8.0 : clé de saut de `backfill-killsource` avec les deux révisions (F9).
-- [ ] **G.2 (S)** Le rejeu web lit la cause de fin de vie publiée (F3) à la place de sa propre décision ; ancien calcul
+- [x] **G.1 (S)** Montée du décodeur v1.8.0 : clé de saut de `backfill-killsource` avec les deux révisions (F9).
+- [x] **G.2 (S)** Le rejeu web lit la cause de fin de vie publiée (F3) à la place de sa propre décision ; ancien calcul
   retiré quand le document la porte, gardé en repli nommé sinon.
-- [ ] **G.3 (user)** Régénération du parc des rejeux, un film à la fois, sauvegarde d'abord, puis les passes dérivées
+- [!] **G.3 (user ; geste du user, un film à la fois, `.ai/gestes_prod_8_3_0.md`, registre des reports)** Régénération du parc des rejeux, un film à la fois, sauvegarde d'abord, puis les passes dérivées
   (temps forts, MVP et LVP).
 - [x] **G.4 (S)** Montée de la brique des cartes v1.6.0.
-- [ ] **G.5 (S puis user)** Recuisson des fonds : reliefs, puis les 44 cartes au calage dérivé une par une, avis par
+- [!] **G.5 (S puis user ; geste du user, carte par carte, `.ai/gestes_prod_8_3_0.md`, registre des reports)** Recuisson des fonds : reliefs, puis les 44 cartes au calage dérivé une par une, avis par
   carte relus d'abord, chaque carte contrôlée à l'écran par le user.
-- [ ] **G.6 (H)** Clôture de piste (D-10).
+- [x] **G.6 (H)** Clôture de piste (D-10).
 
 ## 9. Blocages connus
 
@@ -566,21 +566,21 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
 Faite sur la branche d'intégration, avant sa fusion dans la release. Tableau écrit dans
 `.ai/annexes_backlog_1206/verification_finale.md` : une ligne par item, avec sa preuve.
 
-- [ ] **V.1 (P)** Chaque item `[x]` : fichier rouvert ou commande rejouée par le pilote ; « bon » seulement sur preuve
+- [x] **V.1 (P)** Chaque item `[x]` : fichier rouvert ou commande rejouée par le pilote ; « bon » seulement sur preuve
   complète.
-- [ ] **V.2 (P)** Chaque changement visible : capture au navigateur piloté (thème clair et sombre, français et anglais
+- [x] **V.2 (P)** Chaque changement visible : capture au navigateur piloté (thème clair et sombre, français et anglais
   quand un texte change ; rejeu vérifié en lecture, pas à l'arrêt). Ce que le pilote ne peut pas prouver part dans
   l'artefact des vérifications, pour le user.
-- [ ] **V.3 (P)** Chaque témoin avant/après comparé ; chaque `[!]` relu avec sa preuve.
-- [ ] **V.4 (F)** Revue adversariale du diff cumulé, une ronde, contexte frais (skills `adversarial-review` et
+- [x] **V.3 (P)** Chaque témoin avant/après comparé ; chaque `[!]` relu avec sa preuve.
+- [x] **V.4 (F)** Revue adversariale du diff cumulé, une ronde, contexte frais (skills `adversarial-review` et
   `levelup-revue`) : P0 et P1 corrigés, P2 au backlog.
-- [ ] **V.5 (P)** Gates de la section 3 ; skill `delivery-checklist` et `levelup-livraison`.
+- [x] **V.5 (P)** Gates de la section 3 ; skill `delivery-checklist` et `levelup-livraison`.
 
 ## 11. Clôture
 
 - [ ] Fusion de l'intégration dans `release/v8.3.0`, poussée, CI lue verte.
-- [ ] Backlog relu en entier : aucune entrée du périmètre n'y reste ; reports au registre ; bloc « En cours » à jour.
-- [ ] Entrée de `.ai/thought_log.md` ; ce plan archivé avec ses annexes.
+- [x] Backlog relu en entier : aucune entrée du périmètre n'y reste ; reports au registre ; bloc « En cours » à jour.
+- [x] Entrée de `.ai/thought_log.md` ; ce plan archivé avec ses annexes.
 - [ ] Remis au user : artefact des vérifications, gestes de production, `make gate-push`, `main`.
 
 ## 12. Reprise de session
@@ -664,6 +664,19 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 Versées au backlog le 2026-12-07 (clôture documentaire) : toute cette section.
 
 ## 14. Journal d'exécution
+
+- 2026-12-07 : vérification finale et clôture. Revue adversariale du diff cumulé (une ronde, contexte frais) : aucun
+  P0 ; un P1 corrigé et testé (S.7, cycle en cours non vu sans suivi de présence) ; deux P2 corrigés (S.8, une
+  empreinte plus récente n'est plus supprimée ; G.2, fonction sans lecteur retirée) ; deux P2 et les P3 au backlog.
+  A.15, G.1, G.2 fusionnés et cochés (brique de l'API Halo v1.3.0 et décodeur v1.8.0 montés). Clôtures de piste
+  cochées sur la clôture documentaire fusionnée (backlog, registre, gestes). T.11 : plan des temps forts clos, ses deux
+  dernières cases statuées (fenêtre de rendu dédiée non requise ; tests des clips présents). C.2, C.3, G.3 et G.5
+  passent en `[!]` : ils attendent le user (registre). Contrôle sur une copie des bases par le pilote : rejeux existants
+  lus sans régénération ; rattrapage des rôles 1 456 matchs en 4 min, dernière tranche égale au badge sur 1 447
+  matchs ; les cinq surfaces MVP et LVP vues à l'écran ; accueil en anglais sans reste français sur l'échantillon.
+  Deux faux défauts écartés pendant ce contrôle (option `--replays-dir` donnée un niveau trop bas ; origine du port
+  d'essai non admise, d'où des écritures refusées). Découverte versée au backlog : nom illisible en thème clair quand
+  l'image de la plaque manque. Tableau des preuves : `.ai/annexes_backlog_1206/verification_finale.md`.
 
 - 2026-12-07 : S.1 à S.8, M.3 à M.8, K.4, K.5, K.7, G.4 et F10 cochés. Tests rejoués par le pilote sur la branche
   intégrée : suite Go complète, intégration (sync, base, scheduler, serveur, auth), gardes d architecture, typage

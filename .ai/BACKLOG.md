@@ -23,9 +23,15 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (37)
+## 1. À faire dans LevelUp (38)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [accueil/thème clair] Nom et tag illisibles quand l'image de la plaque du joueur ne se charge pas
+
+Noté le 2026-12-07 (contrôle à l'écran du pilote, plan du 6 décembre, item D.1 ; vu sur une copie des bases sans images, à confirmer sur l'application réelle). En thème clair, le nom et le tag sont en texte clair, posé sur l'image de la plaque. Si cette image ne se charge pas, le texte se retrouve sur le fond clair de la fiche et ne se lit plus. Piste : une couleur de repli sous l'image, ou le texte du thème quand l'image manque.
 
 ---
 
