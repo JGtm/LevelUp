@@ -21,13 +21,13 @@ l'API, et la précision par arme se publie avec la même justesse.
 
 Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu `HI_1_13_0` seulement :
 
-| Mesure | Avant (2026-12-06) | Cible |
-|---|---|---|
-| Fiesta : joueurs (>= 20 tirs à l'API) à 3 points ou moins de la précision de l'API | 20,0 % (3 826 joueurs), écart médian 10 pts | au moins la valeur de Slayer classique du même parc (D-8) |
-| Slayer classique (Slayer et Team Slayer) : même mesure, référence de la cible | 84,5 % (3 815 joueurs), écart médian 0,86 pt | non-régression |
-| Modes classiques : même mesure (témoin de non-régression) | 82,3 % (6 132 joueurs), écart médian 0,9 pt | >= 82,3 % |
-| Fiesta : touches publiées avec une arme | à mesurer en 0.1 | >= 99 % |
-| Par arme, joueurs à arme dominante (>= 80 % des tirs) : écart médian à l'API, chaque arme à >= 12 joueurs | MA40 1,5 pt, BR75 1,4, Sidekick 1,7 ; Needler 22 pts | <= 3 pts pour chaque arme |
+| Mesure | Avant (2026-12-06) | Cible | Après (2026-12-07, parc régénéré) |
+|---|---|---|---|
+| Fiesta : joueurs (>= 20 tirs à l'API) à 3 points ou moins de la précision de l'API | 20,0 % (3 826 joueurs), écart médian 10 pts | au moins la valeur de Slayer classique du même parc (D-8) | 70,7 % (3 868), écart médian 1,78 pt : cible non atteinte, D-15 |
+| Slayer classique (Slayer et Team Slayer) : même mesure, référence de la cible | 84,5 % (3 815 joueurs), écart médian 0,86 pt | non-régression | 92,2 % (3 815), écart médian 0,64 pt |
+| Modes classiques : même mesure (témoin de non-régression) | 82,3 % (6 132 joueurs), écart médian 0,9 pt | >= 82,3 % | 90,6 % (6 132), écart médian 0,70 pt |
+| Fiesta : touches publiées avec une arme | à mesurer en 0.1 (69,88 % par `w`) | >= 99 % | 98,97 % par `w`, 99,79 % par l effet |
+| Par arme, joueurs à arme dominante (>= 80 % des tirs) : écart médian à l'API, chaque arme à >= 12 joueurs | MA40 1,5 pt, BR75 1,4, Sidekick 1,7 ; Needler 22 pts | <= 3 pts pour chaque arme | MA40 1,3 ; BR75 1,2 ; Sidekick 1,5 ; Bandit 1,4 ; S7 1,3 ; Needler 5,0 (16, Fiesta, approximatifs) ; variante 0x2fb21c87 du Bandit 12,7 (13 ; CTF en 1.11 surtout, approximatifs) |
 
 ## 1. Ce que l'on sait au départ (mesures du 2026-12-06, conversation du plan)
 
@@ -344,8 +344,17 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   sur les paquets touchés vert, vitest complet vert (18 017 tests), `tsc -b` vert ; gate du corpus 19 sur 19 au troisième
   passage, après le classement neutre des compteurs neufs (règle du 2026-11-29) et trois écarts de `hits.sufficient`
   acceptés par le user (message du 2026-12-07, bornés à leur valeur ; évaluation d'un correctif au backlog).
-- [ ] **6.2 (P)** Régénération du parc : **une seule fois, sur go du user** (cuisson en lot = mémoire vive).
-- [ ] **6.3 (P)** Mesure finale par 0.1 sur le parc régénéré : section 0 remplie colonne « Après ».
+- [x] **6.2 (P)** Régénération du parc : **une seule fois, sur go du user** (cuisson en lot = mémoire vive).
+  Faite le 2026-12-07 sur go du user (vérifié par le pilote) : binaire de la branche (décodeur v1.9.1), base partagée
+  sauvegardée avant ; 1 463 rejeux au schéma 130 dans le dossier partagé, nouvelle empreinte de couches (l'ancienne reste,
+  retrait par `levelup replay prune`, geste du user) ; 1 h 10, pic 2,58 Gio, 0 mort mémoire ; écartés : 3 cartes Forge hors
+  catalogue, 2 films sans données. Passes dérivées vertes : usage, socles, `backfill-killsource --force` (1 h 15, 1 462 matchs,
+  73 968 lignes de tirs par arme, 0 erreur), véhicules, drapeaux, cartes tactiques, coup d'envoi (0 changement).
+- [x] **6.3 (P)** Mesure finale par 0.1 sur le parc régénéré : section 0 remplie colonne « Après ».
+  Faite le 2026-12-07 (`diag-precision-film` sur une copie de la base). Tient pour l'étape 7 : modes classiques 90,6 %,
+  Slayer 92,2 %, armes classiques à 1,5 pt ou moins. `[!]` : Fiesta 70,7 % sous la cible D-8 (décision D-15 : affichée
+  approximative) ; touches Fiesta avec `w` 98,97 % pour 99 % (99,79 % par l'effet) ; Needler
+  5,0 pts et variante du Bandit 12,7 pts, joueurs tous marqués approximatifs (Fiesta ; CTF des versions 1.11 et 1.12).
 - Gate : `go test ./...` et `-tags=integration` sur les paquets touchés de LevelUp ; `npx vitest run src/features/match-replay src/lib/replay --maxWorkers=2` ; CI de la branche verte.
 
 ### Étape 7 — branchement dans LevelUp (S ; D-13)

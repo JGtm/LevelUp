@@ -1,3 +1,9 @@
+## [2026-12-07] Parc régénéré (décodeur v1.9.1) et mesure finale de la précision : étape 6 close — Complété
+
+- **Décision** : régénération unique du parc sur go du user (D-16), binaire de la branche, base partagée sauvegardée avant, rejeux rangés sous une nouvelle empreinte du dossier partagé (l'ancienne reste jusqu'au `replay prune` du user) ; passes dérivées dans l'ordre de la régénération du 30 novembre. L'étape 7 (affichage) est ouverte : les modes classiques tiennent, la Fiesta s'affiche approximative (D-15).
+- **Résultats** : 1 463 rejeux en 1 h 10 (pic 2,58 Gio, 0 mort mémoire ; 3 cartes Forge et 2 films sans données écartés) ; `backfill-killsource --force` 1 h 15, 1 462 matchs, 0 erreur ; coup d'envoi inchangé. Mesure finale (version 1.13, 20 tirs API ou plus) : Fiesta 20,0 % -> 70,7 % des joueurs à 3 points de l'API, Slayer classique 84,5 % -> 92,2 %, modes classiques 82,3 % -> 90,6 % ; armes classiques à 1,2 à 1,5 pt d'écart médian, Needler 22 -> 5 pts. Sous la cible : Fiesta (D-15), touches Fiesta avec arme 98,97 % pour 99 %, une variante du Bandit sur de vieux CTF.
+- **Suite** : étape 7 (touches par arme rangées, lectures, capacités, rattrapage ; maquette de l'indicateur « approximatif » soumise au user avant le code web).
+
 ## [2026-12-07] Décodeur v1.9.1 publié et monté : étape 6.1 du plan précision close — Complété
 
 - **Décision** : la v1.9.1 du décodeur corrige les trois règles de code de LevelUp qui lisent ses sources (une seule conversion booléenne, aucun nom de l'hôte dans `weaponcanon`, variables de paquet de la grammaire revenues à 23), sans changer la sortie ; LevelUp l'exige. Les compteurs à l'instant du rejeu web (tirs écrits, touches, dégâts) sont bornés par les totaux du bilan, sur les premiers événements du film. Au gate du corpus, les feuilles de couverture neuves de la v1.9.0 sont neutres (règle du 2026-11-29 : aucune grandeur jugée avant elles), au lieu de sortir en perte.
