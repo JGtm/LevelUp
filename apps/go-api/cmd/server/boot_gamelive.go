@@ -20,6 +20,7 @@ import (
 	"levelup/go-api/internal/service/playerdirectory"
 	syncpkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/gamelive"
+	"levelup/go-api/internal/sync/inflight"
 )
 
 // launchGameLiveCheck lance la boucle de vérification rapide, sous le contexte des tâches de fond et dans
@@ -42,11 +43,27 @@ func launchGameLiveCheck(st *bootState) {
 		Targets: hostPlayerTargets(directory, cfg, titleHasPCClient),
 		History: history,
 		Syncer:  syncer,
-		Gate:    st.autoScheduler.Gate(),
+		Gate:    newGameLiveGate(st.autoScheduler.Gate(), st.autoScheduler),
 		Tracked: cfg.TrackedProfileGate(),
 	}
 	ctx := st.schedulerCtx
 	st.boot.launch(loopTask(taskGameLiveCheck, true, ctx, loop.Run))
+}
+
+// gameLiveGate est la porte de la boucle : la réservation est celle du gate de l'ordonnanceur, mais « en vol »
+// compose aussi les cycles de l'auto-sync (inflight.SyncInFlight), que le gate ne voit pas sans suivi de présence.
+type gameLiveGate struct {
+	syncpkg.SyncGate
+	cycles inflight.Cycles
+}
+
+func newGameLiveGate(gate syncpkg.SyncGate, cycles inflight.Cycles) gamelive.Gate {
+	return gameLiveGate{SyncGate: gate, cycles: cycles}
+}
+
+// IsInFlightT : une synchronisation du joueur est en vol, côté gate ou côté cycle d'auto-sync.
+func (g gameLiveGate) IsInFlightT(titleSlug, gamertag string) bool {
+	return inflight.SyncInFlight(g.SyncGate, g.cycles, titleSlug, gamertag)
 }
 
 // titleHasPCClient dit si le titre déclare un client PC (`process_names`) : seul un titre dont le jeu peut
@@ -131,5 +148,4 @@ func targetsOf(xuid string, syncable []domain.PlayerSummary, hasPCClient func(sl
 
 var (
 	_ playersLoader = (*config.AppConfig)(nil)
-	_ gamelive.Gate = syncpkg.SyncGate(nil) // la porte du planificateur est celle de la boucle
 )

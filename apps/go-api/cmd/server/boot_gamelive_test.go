@@ -7,6 +7,9 @@ import (
 
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/observability"
+	syncpkg "levelup/go-api/internal/sync"
+	"levelup/go-api/internal/sync/gamelive"
 )
 
 type fakeDirectory struct {
@@ -110,5 +113,52 @@ func TestTaskGameLiveCheck_DesktopSeulement(t *testing.T) {
 	}
 	if policyOf(taskGameLiveCheck, config.DeploymentDesktop) != taskKeep {
 		t.Error("profil desktop : la vérification rapide doit tourner")
+	}
+}
+
+type fakeCycles struct{ inFlight bool }
+
+func (f *fakeCycles) CycleEnVol(string, string) bool { return f.inFlight }
+
+type recordingHistory struct{ calls int }
+
+func (h *recordingHistory) FetchRecentMatchIDs(context.Context, string, int) ([]string, error) {
+	h.calls++
+	return []string{"m1"}, nil
+}
+
+type noSync struct{}
+
+func (noSync) RunSync(context.Context, string, string, []string) error { return nil }
+
+type jeuLance struct{}
+
+func (jeuLance) Running() bool { return true }
+
+// Sans suivi de présence la porte est un NopSyncGate qui ne voit rien : la boucle doit quand même voir un
+// cycle d'auto-sync en vol sur le joueur du poste, sauter son tour sans appel à l'API, puis reprendre.
+func TestGameLiveGate_CycleAutoSyncEnVolSauteLeTour(t *testing.T) {
+	cycles := &fakeCycles{inFlight: true}
+	hist := &recordingHistory{}
+	target := gamelive.Target{XUID: "3000", Gamertag: "Poste", TitleSlug: "titre_pc"}
+	loop := &gamelive.Loop{
+		Game:    jeuLance{},
+		Targets: func(context.Context) ([]gamelive.Target, error) { return []gamelive.Target{target}, nil },
+		History: hist,
+		Syncer:  noSync{},
+		Gate:    newGameLiveGate(syncpkg.NopSyncGate{}, cycles),
+	}
+	skipped := observability.LoadCounter(gamelive.MetricSkippedBusy)
+	loop.Turn(context.Background())
+	if hist.calls != 0 {
+		t.Fatalf("cycle en vol : %d appel(s) à l'API, aucun attendu", hist.calls)
+	}
+	if got := observability.LoadCounter(gamelive.MetricSkippedBusy) - skipped; got != 1 {
+		t.Fatalf("tour sauté compté %d fois, attendu 1", got)
+	}
+	cycles.inFlight = false
+	loop.Turn(context.Background())
+	if hist.calls != 1 {
+		t.Fatalf("cycle fini : le tour doit passer, %d appel(s)", hist.calls)
 	}
 }
