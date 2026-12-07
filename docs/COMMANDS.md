@@ -591,17 +591,22 @@ bump still republishes in place). Two decoder versions therefore live side by si
 and a server finds the replays of its own version. Setting the folder moves nothing: replays already built stay
 where they are, and the server builds what is missing in the new folder.
 
-`replay prune` removes the fingerprint folders that no server uses any more. **Yours to launch**: nothing runs it on
-its own. It is a **simulation by default** (lists what would go and the space returned); only `--apply` deletes, and
-the current fingerprint is never deleted. Only folders named `couches-<12 hex>` are touched.
+`replay prune` removes fingerprint folders other than this server's. **Yours to launch**: nothing runs it on its own.
+It is a **simulation by default**: it lists each other fingerprint folder with its last write date and file count,
+from the oldest to the newest, and the space returned. Only `--apply` deletes, and this server's fingerprint is never
+deleted. A folder written more recently than the last file of this server's fingerprint is flagged ("newer than this
+server's: another server may be using it") and is **kept** by `--apply`; `--include-newer` deletes it too. Only folders
+named `couches-<12 hex>` are touched.
 
 ```bash
-go run ./cmd/levelup replay prune            # simulation: lists the old fingerprints and the space returned
-go run ./cmd/levelup replay prune --apply    # deletes them
+go run ./cmd/levelup replay prune                          # simulation: lists the other fingerprints (date, files) and the space returned
+go run ./cmd/levelup replay prune --apply                  # deletes those older than this server's
+go run ./cmd/levelup replay prune --apply --include-newer  # also deletes the newer ones (another server may use them)
 ```
 
-- A server still on an older version builds its replays in its own fingerprint folder: prune only after every
-  server has moved to the new version, or it will rebuild what you removed.
+- A server still on an older version builds its replays in its own fingerprint folder, and run from that server the
+  command sees the newer fingerprint as foreign: prune from the most recent server, after every server has moved to
+  the new version.
 - One regeneration of the replay park per decoder version (CLAUDE.md rule 19) still holds, and it now serves
   every server that shares the folder: the first one to build a match fills the folder for the others.
 

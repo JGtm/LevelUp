@@ -367,8 +367,9 @@ Référence complète des commandes : `docs/COMMANDS.md`. Déploiement : `docs/R
 19. **Décodeur : une montée par version de LevelUp.** La régénération du parc des rejeux se
     lance une fois, à la publication de la version, pas à chaque montée intermédiaire. Avec un dossier partagé
     (`replay_artifacts_dir`), les rejeux se rangent par empreinte des couches du décodeur : cette régénération unique
-    sert tous les serveurs qui partagent le dossier, et les versions périmées se retirent par `levelup replay prune`
-    (geste de l'utilisateur, simulation par défaut).
+    sert tous les serveurs qui partagent le dossier, et les autres empreintes se retirent par `levelup replay prune`
+    (geste de l'utilisateur, simulation par défaut ; une empreinte plus récente que celle du serveur n'est supprimée
+    qu'avec `--include-newer`).
 
 ## Diagnostic de revue de code — anti-patterns interdits
 

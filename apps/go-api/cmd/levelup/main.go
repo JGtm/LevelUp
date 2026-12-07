@@ -372,8 +372,10 @@ Commandes:
                   ecriture atomique, reprenable ; --dry-run chiffre le gain sans ecrire) et film archive-move
                   (--to DIR | --default) [--resume] (range les films dans un autre dossier puis enregistre film_archive_dir)
   replay          Dossier partage des rejeux 2D (replay_artifacts_dir), geste de l utilisateur, jamais lance automatiquement :
-                  replay prune [--apply] (SIMULATION par defaut : liste les dossiers des anciennes empreintes de couches du decodeur et la
-                  place rendue ; --apply supprime ; l empreinte courante ne se supprime jamais)
+                  replay prune [--apply [--include-newer]] (SIMULATION par defaut : liste les empreintes de couches du decodeur autres que celle de
+                  ce serveur, avec date de derniere ecriture et fichiers, de la plus ancienne a la plus recente, et la place rendue ;
+                  --apply supprime les plus anciennes ; une empreinte plus recente (autre serveur ?) n est supprimee qu avec
+                  --include-newer ; l empreinte de ce serveur ne se supprime jamais)
   replay3d        Dossier des fichiers 3D, geste de l utilisateur (serveur arrete, scene fermee dans TOUS les serveurs, jamais
                   lance automatiquement) : replay3d move (--to DIR | --default) [--resume] (copie verifiee vers un dossier absent
                   ou vide, puis enregistre replay_3d.dossier, puis retire l origine ; la file et l index restent dans le dossier
