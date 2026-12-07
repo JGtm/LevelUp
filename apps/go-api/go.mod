@@ -20,7 +20,7 @@ require (
 	github.com/go-chi/cors v1.2.2
 	github.com/go-chi/httprate v0.16.1
 	github.com/google/uuid v1.6.0
-	github.com/llampwall/infinite-theater-3d v0.0.0-20261203202955-1b9bd9e6e8c6
+	github.com/llampwall/infinite-theater-3d v0.1.2-levelup.1
 	github.com/pelletier/go-toml/v2 v2.4.3
 	golang.org/x/crypto v0.58.0
 	golang.org/x/image v0.47.0
@@ -70,4 +70,4 @@ require (
 
 // La scène 3D (ADR 0051) : le module du contributeur, exigé au commit de la branche
 // d'intégration du fork public, jusqu'à ce que le contributeur fusionne ses façades (retrait : ADR 0051).
-replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.0.0-20261203202955-1b9bd9e6e8c6
+replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.1.2-levelup.1
