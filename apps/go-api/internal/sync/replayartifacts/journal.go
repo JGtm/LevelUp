@@ -145,6 +145,13 @@ const (
 	CompteurRolesEcrits     = "postsync_replay_role_timeline_ecrits_total"
 	CompteurRolesEchecs     = "postsync_replay_role_timeline_echecs_total"
 	CompteurRolesNonMesures = "postsync_replay_role_timeline_non_mesures_total"
+	// Precision par arme lue du film, projetee des artefacts ranges, ecrite dans
+	// `match_weapon_accuracy` (cf. weaponaccuracy.go). CompteurPrecisionArmeEcrits : passes persistees ;
+	// CompteurPrecisionArmeEchecs : writer indisponible, capabilities illisibles ou INSERT refuse, un
+	// defaut. UN ARTEFACT SANS BILAN PAR ARME (schema anterieur a 130) NE COMPTE NI DANS L UN NI DANS
+	// L AUTRE : rien a projeter, dit en DEBUG.
+	CompteurPrecisionArmeEcrits = "postsync_replay_weapon_accuracy_ecrites_total"
+	CompteurPrecisionArmeEchecs = "postsync_replay_weapon_accuracy_echecs_total"
 	// Positions joueurs projetees des artefacts ranges, ecrites dans `match_player_positions`
 	// (cf. positions.go, decision utilisateur 1). CompteurPositionsEcrites : passes persistees ;
 	// CompteurPositionsEchecs : writer indisponible, absent du cablage, ou INSERT refuse — un

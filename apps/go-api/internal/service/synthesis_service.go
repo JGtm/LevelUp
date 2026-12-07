@@ -63,8 +63,9 @@ type SynthesisService struct {
 	// Quand nil, le champ TopWeaponKills est omis de la réponse.
 	weaponKillsRepo port.WeaponKillsRepository
 	// weaponAccuracyRepo : charge la précision agrégée par arme depuis la table
-	// weapon_accuracy (Halo 5 natif). Quand nil OU titre sans table (Infinite),
-	// le champ WeaponAccuracy est omis de la réponse.
+	// weapon_accuracy (Halo 5 natif) et la vue du bilan de tir du film
+	// (Halo Infinite, part approximative marquée). Quand nil OU titre sans source, le champ
+	// WeaponAccuracy est omis de la réponse.
 	weaponAccuracyRepo port.WeaponAccuracyRepository
 	// vehicleDestructionRepo : source ALTERNATIVE (par titre) des compteurs
 	// « véhicules détruits » / « vol à la tire ». Câblé UNIQUEMENT pour les titres à
@@ -248,8 +249,8 @@ func (s *SynthesisService) GetSynthesisPage(
 	// (sunburst v2) : best-effort, ignoré si repo absent.
 	topWeaponKills, fragDistribution := s.loadTopWeaponKills(ctx, filteredCanon, detailedStats, overview.TotalKills)
 
-	// Précision par arme (Halo 5 natif) : best-effort, nil si repo absent ou
-	// titre sans table weapon_accuracy (Infinite) → champ omis.
+	// Précision par arme (Halo 5 natif, Halo Infinite lu du film) : best-effort, nil si repo
+	// absent ou titre sans source → champ omis.
 	weaponAccuracy := s.loadWeaponAccuracy(ctx, filteredCanon)
 
 	// KPI objectifs (cumul CTF/Zones/Oddball sur le scope) : best-effort, nil si repo
@@ -454,8 +455,8 @@ func titleHasNativeKillMechanics(slug string) bool {
 // loadWeaponAccuracy agrège, sur le scope filtré, la précision par arme (top N
 // armes, même cap que « Frags par arme »). Calqué sur loadTopWeaponKills.
 // Best-effort : nil si repo
-// absent, gamertag/scope vide, ou capability manquante (titre sans table
-// weapon_accuracy, ex. Infinite).
+// absent, gamertag/scope vide, ou capability manquante (titre sans source de
+// précision par arme).
 func (s *SynthesisService) loadWeaponAccuracy(
 	ctx context.Context, filteredCanon []canonical.PlayerMatchRow,
 ) []domain.SynthesisWeaponAccuracyEntry {

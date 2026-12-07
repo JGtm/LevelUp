@@ -62,13 +62,22 @@ type WeaponAccuracyRow struct {
 	// resolveWeaponMeta. Sert à AGRÉGER PAR RÔLE la précision de l'Escouade (les ~30 armes
 	// sont regroupées par rôle pour la lisibilité). Vide si non résolue.
 	Role string `json:"role,omitempty"`
+	// Approximate : la précision de cette arme vient, en tout ou partie, d'une règle ajustée ou d'un
+	// repli du décodeur de film (précision par arme d'Infinite, lue du rejeu). Toujours faux sur une
+	// lecture native (Halo 5 : compteurs de tirs du jeu). Lu par les services, qui le servent dans les
+	// entrées de précision par arme ; l'affichage de la Synthèse, des sessions et de l'Escouade le lit
+	// pour marquer la valeur comme approximative.
+	Approximate bool `json:"approximate,omitempty"`
 }
 
 // WeaponAccuracyRepository expose le loader agrégé weapon_accuracy.
 //
-// Capability gating : retourne games.ErrCapabilityNotSupported si la table
-// weapon_accuracy est absente (titre qui ne peuple pas cette donnée, ex. Halo
-// Infinite) → dégradation gracieuse côté service (best-effort nil).
+// Deux sources, une par famille de titre, jamais mélangées pour un même titre : la table native
+// weapon_accuracy (Halo 5) et la précision lue du film (Halo Infinite, vue
+// match_weapon_accuracy_latest, joueurs aux données suffisantes seulement).
+//
+// Capability gating : retourne games.ErrCapabilityNotSupported si AUCUNE des deux sources n'existe
+// dans la base → dégradation gracieuse côté service (best-effort nil).
 type WeaponAccuracyRepository interface {
 	// LoadWeaponAccuracyAggregated charge la précision agrégée par (xuid,
 	// weapon_id) du titre indiqué, filtrée par WeaponAccuracyFilters. Le service

@@ -141,8 +141,9 @@ type SynthesisPageV2Response struct {
 	FragDistribution *FragDistribution `json:"frag_distribution,omitempty"`
 
 	// Bloc précision par arme (toutes les armes tirées, pourcentage = tirs au but
-	// / tirs tirés). Alimenté par la table weapon_accuracy (Halo 5 natif). Omis
-	// (nil → absent) pour les titres qui ne peuplent pas cette donnée (Infinite).
+	// / tirs tirés). Alimenté par la table weapon_accuracy (Halo 5 natif) ou par la précision lue du
+	// film (Infinite, armes marquées approximatives). Omis (nil → absent) pour les titres qui ne
+	// peuplent pas cette donnée.
 	WeaponAccuracy []SynthesisWeaponAccuracyEntry `json:"weapon_accuracy,omitempty"`
 
 	// Bloc profil combat (OC + DR + descripteurs) — nil si < 15 matchs dans le scope.
@@ -188,6 +189,11 @@ type SynthesisWeaponAccuracyEntry struct {
 	ShotsFired  int     `json:"shots_fired"`
 	ShotsLanded int     `json:"shots_landed"`
 	Accuracy    float64 `json:"accuracy"`
+	// Approximate : la précision de cette arme vient, en tout ou partie, d'une règle ajustée ou d'un
+	// repli du décodeur de film (précision lue du rejeu, Infinite). Absent (faux) pour une précision
+	// native (Halo 5). Lu par l'affichage de la Synthèse, des sessions et de la série temporelle pour
+	// marquer l'arme comme approximative.
+	Approximate bool `json:"approximate,omitempty"`
 }
 
 // ---------------------------------------------------------------------------

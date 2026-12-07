@@ -1,0 +1,115 @@
+// Package duckdb — weapon_accuracy_film_repo.go : la précision par arme LUE DU FILM (Halo Infinite),
+// seconde source de port.WeaponAccuracyRepository.
+//
+// Source : la vue match_weapon_accuracy_latest (dernière passe entière par match, ADR 0026), jamais la
+// table brute. Seuls les joueurs dont les données SUFFISENT (colonne sufficient, verdict du décodeur)
+// sont lus : un joueur insuffisant est rangé mais ne se sert pas.
+//
+// Agrégation côté DuckDB par (xuid, weapon_id) : Σ tirs, Σ touches (arrondie à l'entier, le décodeur les
+// compte au centième) et un indicateur d'approximation (une part approximative de tirs ou de touches
+// dans le périmètre). La précision reste le quotient calculé par le service.
+//
+// Les touches d'un agrégat ne dépassent jamais ses tirs : le quotient d'une arme à effet de zone ou à
+// coefficient ne peut pas dépasser 100 %.
+package duckdb
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"levelup/go-api/internal/port"
+)
+
+// buildFilmWeaponAccuracyQuery compose le SELECT agrégé sur la vue de précision lue du film, avec les
+// mêmes filtres que la lecture native (MatchIDs requis, Gamertag XOR XUIDs).
+func buildFilmWeaponAccuracyQuery(f port.WeaponAccuracyFilters) (string, []any) {
+	var sb strings.Builder
+	args := make([]any, 0, len(f.MatchIDs)+len(f.XUIDs)+1)
+	for _, id := range f.MatchIDs {
+		args = append(args, id)
+	}
+	sb.WriteString(`
+SELECT
+    a.xuid,
+    a.weapon_id,
+    SUM(a.shots)::INTEGER                                           AS shots_fired,
+    LEAST(ROUND(SUM(a.hits)), SUM(a.shots))::INTEGER                AS shots_landed,
+    BOOL_OR(a.shots_approx > 0 OR a.hits_approx > 0)                AS approximate
+FROM match_weapon_accuracy_latest a
+WHERE a.sufficient
+  AND a.match_id IN (`)
+	sb.WriteString(Placeholders(len(f.MatchIDs)))
+	sb.WriteString(`)`)
+	appendXUIDFilter(&sb, &args, "a.xuid", port.WeaponKillFilters{Gamertag: f.Gamertag, XUIDs: f.XUIDs})
+	sb.WriteString(`
+GROUP BY a.xuid, a.weapon_id`)
+	return sb.String(), args
+}
+
+// queryFilmWeaponAccuracy exécute la lecture de la précision lue du film.
+func (r *WeaponAccuracyRepo) queryFilmWeaponAccuracy(
+	ctx context.Context, filters port.WeaponAccuracyFilters,
+) ([]port.WeaponAccuracyRow, error) {
+	q, args := buildFilmWeaponAccuracyQuery(filters)
+	db, release, err := r.pdb.SharedReadDB().Get(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("shared reader: %w", err)
+	}
+	defer release()
+
+	dbRows, err := db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query film: %w", err)
+	}
+	defer dbRows.Close()
+
+	var out []port.WeaponAccuracyRow
+	for dbRows.Next() {
+		var (
+			row      port.WeaponAccuracyRow
+			weaponID UBigint
+		)
+		if err := dbRows.Scan(&row.XUID, &weaponID, &row.ShotsFired, &row.ShotsLanded, &row.Approximate); err != nil {
+			return nil, fmt.Errorf("scan film: %w", err)
+		}
+		row.WeaponID = weaponID.Int64()
+		out = append(out, row)
+	}
+	if err := dbRows.Err(); err != nil {
+		return nil, fmt.Errorf("rows film: %w", err)
+	}
+	return out, nil
+}
+
+// mergeWeaponAccuracy réunit les lignes des deux sources par (xuid, weapon_id) : somme des tirs et des
+// touches, approximation si l'une des deux l'est. Un titre n'alimente qu'une source ; la fusion ne
+// change donc rien à ses lignes, elle évite seulement de supposer laquelle.
+func mergeWeaponAccuracy(native, film []port.WeaponAccuracyRow) []port.WeaponAccuracyRow {
+	if len(film) == 0 {
+		return native
+	}
+	if len(native) == 0 {
+		return film
+	}
+	type cle struct {
+		xuid   string
+		weapon int64
+	}
+	idx := make(map[cle]int, len(native)+len(film))
+	out := make([]port.WeaponAccuracyRow, 0, len(native)+len(film))
+	for _, rows := range [][]port.WeaponAccuracyRow{native, film} {
+		for _, r := range rows {
+			k := cle{r.XUID, r.WeaponID}
+			if i, ok := idx[k]; ok {
+				out[i].ShotsFired += r.ShotsFired
+				out[i].ShotsLanded += r.ShotsLanded
+				out[i].Approximate = out[i].Approximate || r.Approximate
+				continue
+			}
+			idx[k] = len(out)
+			out = append(out, r)
+		}
+	}
+	return out
+}

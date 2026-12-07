@@ -163,6 +163,9 @@ func Deriver(ctx context.Context, dd DerivationsDeps, ranges []ArtefactRange) {
 	// tables append-only distinctes et ne se croisent jamais — un film est du CTF ou de
 	// l'Assaut, pas les deux.
 	persisterPrisesNettes(ctx, d, b, lus)
+	// LA PRECISION PAR ARME lue du bilan du document : meme forme, meme segment d'ecriture, une passe
+	// par match (weaponaccuracy.go).
+	persisterPrecisionParArme(ctx, d, b, lus)
 
 	// LES NIVEAUX D ARMES, meme motif et meme raison : une projection de LECTURE sur
 	// l artefact deja range, qui rend lisible aux pages d agregat ce que la vue match resout

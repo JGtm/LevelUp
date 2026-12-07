@@ -162,6 +162,12 @@ func (p *CombinedPersister) Persist(ctx context.Context, batch *MatchBatch) erro
 		// Rôles dans le temps (match_role_timeline append-only) : NO-OP tant que
 		// batch.Shared.RoleTimeline est nil, câblé pour qu un SetRoleTimeline() ne soit jamais jeté.
 		sharedErr = NewRoleTimelinePersister(sharedDB).Persist(ctx, batch)
+		if sharedErr != nil {
+			return
+		}
+		// Precision par arme lue du film (match_weapon_accuracy append-only) : NO-OP tant que
+		// batch.Shared.FilmWeaponAccuracy est nil, cable pour qu un SetFilmWeaponAccuracy() ne soit jamais jete.
+		sharedErr = NewWeaponAccuracyPersister(sharedDB).Persist(ctx, batch)
 	}()
 	observePersistPhase("shared_write", writeStart, sharedErr == nil)
 

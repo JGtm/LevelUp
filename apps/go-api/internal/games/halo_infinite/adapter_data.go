@@ -185,10 +185,9 @@ func fallbackCapabilities() games.CapabilityMap {
 		games.CapMatchEventsTimeline:  games.CapDegraded,
 		games.CapMatchKillfeedPerKill: games.CapDegraded,
 		games.CapMatchEventsSpatial:   games.CapNotExposed,
-		// Précision par arme : non exposée pour Infinite (le film ne donne pas un numérateur assez
-		// fiable ; aucune passe de LevelUp ne le calcule). La précision GLOBALE reste servie par l'API.
-		// Cf. capabilities.toml.
-		games.CapWeaponAccuracy: games.CapNotExposed,
+		// Précision par arme : lue du bilan du film (shared.match_weapon_accuracy), servie avec
+		// l'indication « approximatif » par arme (mesure finale du 2026-12-07, cf. capabilities.toml).
+		games.CapWeaponAccuracy: games.CapSupported,
 		// Libellés de playlist préfixés d'une catégorie matchmaking à retirer pour
 		// l'affichage (analysis.NormalizePlaylistLabel) — trait Halo Infinite,
 		// absent des autres titres (cf. capabilities.toml).
@@ -246,6 +245,10 @@ func fallbackCapabilities() games.CapabilityMap {
 		// final -> shared.match_role_timeline. Gouverne la production post-sync, le rattrapage CLI et
 		// l exposition (cf. capabilities.toml).
 		games.CapFilmRoleTimeline: games.CapSupported,
+		// LA PRECISION PAR ARME lue du bilan `shotStats[].weapons[]` de l artefact ->
+		// shared.match_weapon_accuracy. Gouverne la production post-sync et le rattrapage CLI ; son
+		// exposition est match.weapon.accuracy (cf. capabilities.toml).
+		games.CapFilmWeaponAccuracy: games.CapSupported,
 		// L ARTEFACT DE REJEU 2D lui-meme (data/cache/replays/{slug}/{match}.json) : la
 		// SOURCE dont les quatre cles film.* ci-dessus sont des projections. Gouverne la
 		// PRODUCTION (etape post-sync replayartifacts : sans la cle, rien n est mis en

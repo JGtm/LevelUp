@@ -16,6 +16,7 @@ import { useCallback } from 'react'
 import type { EChartsCoreOption } from 'echarts/core'
 import { ChartCard, type ChartSeries } from '@/components/charts/ChartCard'
 import { CHART_BG, escapeHtml, getEChartsThemeColors, getTooltipBase } from '@/components/charts/_utils'
+import { ApproximateLegend } from '@/components/charts/ApproximateLegend'
 import { tipNumber } from '@/components/charts/tipNumber'
 import { fragClassColor } from '@/lib/accessibility/scales'
 import type { SynthesisWeaponAccuracyEntry, SynthesisWeaponKillEntry } from '@/lib/api/types'
@@ -48,6 +49,8 @@ interface WeaponAccuracyBarPoint {
   shotsLanded: number
   /** Clé de classe d'arme (registre) — recolore la barre + survol lié. undefined si inconnue. */
   classKey?: string
+  /** Part des tirs ou des touches estimée (Halo Infinite : Fiesta, règle ajustée) : « ≈ » devant la valeur. */
+  approximate?: boolean
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -58,6 +61,7 @@ export function buildWeaponAccuracyOption(
 ): EChartsCoreOption {
   const tc = getEChartsThemeColors()
   const numLoc = intlLocale(locale)
+  const approxHint = formatMessage(synthesisManifest, 'synthesis.charts.approximate_hint', locale)
   const shotsUnit = formatMessage(synthesisManifest, 'synthesis.charts.weapon_accuracy_shots_unit', locale)
   // L'axe catégoriel ECharts empile de bas en haut → reverse pour afficher la meilleure
   // précision EN HAUT (les datapoints arrivent triés desc côté Go).
@@ -73,12 +77,13 @@ export function buildWeaponAccuracyOption(
     tooltip: {
       ...getTooltipBase(tc),
       trigger: 'item',
-      formatter: ((p: { name?: string; value?: number; data?: { shotsFired?: number; shotsLanded?: number; className?: string } }) => {
+      formatter: ((p: { name?: string; value?: number; data?: { shotsFired?: number; shotsLanded?: number; className?: string; approximate?: boolean } }) => {
         const v = typeof p.value === 'number' ? p.value : 0
         const d = p.data ?? {}
         const shots = `<br/>${(d.shotsLanded ?? 0).toLocaleString(numLoc)} / ${(d.shotsFired ?? 0).toLocaleString(numLoc)} ${escapeHtml(shotsUnit)}`
         const cls = d.className ? `<br/><span style="opacity:0.7">${escapeHtml(d.className)}</span>` : ''
-        return `${escapeHtml(p.name ?? '')}<br/><b>${tipNumber(v, 1)} %</b>${shots}${cls}`
+        const approx = d.approximate ? `<br/><span style="opacity:0.7">${escapeHtml(approxHint)}</span>` : ''
+        return `${escapeHtml(p.name ?? '')}<br/><b>${d.approximate ? '≈ ' : ''}${tipNumber(v, 1)} %</b>${shots}${cls}${approx}`
       }) as unknown as string,
     },
     xAxis: { type: 'value', show: false, max: 100 },
@@ -99,6 +104,7 @@ export function buildWeaponAccuracyOption(
         className: d.classKey ? classLabel(d.classKey) : undefined,
         shotsFired: d.shotsFired,
         shotsLanded: d.shotsLanded,
+        approximate: d.approximate,
         itemStyle: { color: fragClassColor(d.classKey), borderRadius: [0, 3, 3, 0], opacity: dimOpacity(d.classKey) },
       })),
       label: {
@@ -106,7 +112,10 @@ export function buildWeaponAccuracyOption(
         position: 'right',
         color: tc.axisLabel,
         fontSize: 11,
-        formatter: (p: { value: number }) => `${tipNumber(p.value, 1)} %`,
+        // « ≈ » gris atténué devant la valeur approximative ; une valeur exacte n'a aucune marque.
+        rich: { a: { color: tc.axisLabel } },
+        formatter: (p: { value: number; data?: { approximate?: boolean } }) =>
+          `${p.data?.approximate ? '{a|≈} ' : ''}${tipNumber(p.value, 1)} %`,
       },
     }],
   }
@@ -136,6 +145,7 @@ export function WeaponAccuracyChart({ weapons, weaponKills, height, fillHeight, 
             shotsFired: w.shots_fired,
             shotsLanded: w.shots_landed,
             classKey: classByLabel.get(w.label),
+            approximate: w.approximate === true ? true : undefined,
           })),
         }]
       : []
@@ -165,6 +175,8 @@ export function WeaponAccuracyChart({ weapons, weaponKills, height, fillHeight, 
       emptyMessage={emptyMessage}
       className={fillHeight ? 'flex-1' : ''}
       onEvents={onEvents}
-    />
+    >
+      <ApproximateLegend show={list.some((w) => w.approximate === true)} />
+    </ChartCard>
   )
 }

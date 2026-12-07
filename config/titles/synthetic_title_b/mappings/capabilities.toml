@@ -48,6 +48,7 @@ schema_version = 1
 "film.vehicle_usage"      = "not_exposed"
 "film.lead_share"         = "not_exposed"
 "film.role_timeline"      = "not_exposed"
+"film.weapon_accuracy"    = "not_exposed"
 "film.kill_source"        = "not_exposed"
 "film.weapon_shots"       = "not_exposed"
 "film.kill_positions"     = "not_exposed"

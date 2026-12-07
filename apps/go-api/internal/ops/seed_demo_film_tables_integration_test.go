@@ -93,6 +93,10 @@ func filmTableCases() []filmTableCase {
 			`(1, 'm1', 'p1', ` + oldPassAt + roleTimelineCoverage + `, ` + src + `, 60000, 0, 60000, 0)`,
 			`(2, 'm1', 'p2', ` + newPassAt + roleTimelineCoverage + `, ` + src + `, 60000, 0, 60000, 0)`,
 			`(3, 'm3', 'p2', ` + newPassAt + roleTimelineCoverage + `, ` + src + `, 60000, 0, 60000, 0)`}},
+		{table: "match_weapon_accuracy", raw: 2, view: "match_weapon_accuracy_latest", latest: 1, inserts: []string{
+			`(1, 'm1', 'p1', ` + oldPassAt + `, ` + src + `, 42, 10, 4.0, 0, 0.0, true, 130)`,
+			`(2, 'm1', 'p2', ` + newPassAt + `, ` + src + `, 42, 10, 4.0, 0, 0.0, true, 130)`,
+			`(3, 'm3', 'p2', ` + newPassAt + `, ` + src + `, 42, 10, 4.0, 0, 0.0, true, 130)`}},
 		{table: "match_flag_grabs_net", raw: 2, view: "match_flag_grabs_net_latest", latest: 1, inserts: []string{
 			`(1, 'm1', 'p1', ` + src + `, 2, 1, 1, 5000, ` + oldPassAt + `)`,
 			`(2, 'm1', 'p2', ` + src + `, 2, 1, 1, 5000, ` + newPassAt + `)`,
@@ -130,6 +134,7 @@ var filmInsertColumns = map[string]string{
 	"match_vehicle_takes":           `(id, match_id, decode_pass, written_at, row_kind, camp, xuid, family, takes, aboard_ms, episodes, proximity_episodes, frags, measured, unmeasured_reason, doc_schema, episodes_read, episodes_unnamed, episodes_no_camp, frags_read, frags_reason, frags_total, frags_unmatched)`,
 	"match_lead_share":              `(id, match_id, decode_pass, written_at, row_kind, camp, lead_ms, measured, unmeasured_reason, doc_schema, measured_ms, tie_ms, lead_changes, silent_camps)`,
 	"match_role_timeline":           `(id, match_id, decode_pass, written_at, row_kind, measured, unmeasured_reason, doc_schema, calc_rev, slice_ms, measured_ms, estimated, xuid, mvp_ms, lvp_ms, ranked_ms, joined_ms)`,
+	"match_weapon_accuracy":         `(id, match_id, decode_pass, written_at, xuid, weapon_id, shots, hits, shots_approx, hits_approx, sufficient, doc_schema)`,
 	"match_flag_grabs_net":          `(id, match_id, decode_pass, xuid, flag_grabs_raw, flag_grabs_net, openings, juggle_window_ms, written_at)`,
 	"match_bomb_stats":              `(id, match_id, xuid, bomb_detonations, bomb_arms, bomb_grabs, time_as_bomb_carrier_seconds, bomb_carriers_killed, written_at)`,
 	"match_objective_events":        `(match_id, seq, time_ms, objective_type, event_type, team_id, objective_id, value, source, confidence, details, written_at)`,

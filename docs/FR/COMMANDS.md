@@ -299,6 +299,15 @@ go run ./cmd/levelup backfill-bomb-stats [--force] [--match ID] [--limit N] [--t
 go run ./cmd/levelup backfill-flag-grabs-net --dry-run
 go run ./cmd/levelup backfill-flag-grabs-net [--force] [--match ID] [--limit N] [--title S]
 
+# 4 ter. PRECISION par arme (tirs, touches, part approximative) -> match_weapon_accuracy
+#    (append-only, lue par match_weapon_accuracy_latest). Même motif que (4) : elle lit les
+#    artefacts TELS QU'ILS SONT (le schéma 130 et suivants porte shotStats[].weapons[]), aucun
+#    décodage, AUCUNE RECUISSON. Un artefact plus ancien est compté « sans bilan par arme »,
+#    jamais écrit à zéro. Conditionnée par la capability film.weapon_accuracy. Après une
+#    régénération du parc de rejeux, utiliser --force.
+go run ./cmd/levelup backfill-weapon-accuracy --dry-run
+go run ./cmd/levelup backfill-weapon-accuracy [--force] [--match ID] [--limit N] [--title S]
+
 # 4 bis. NIVEAUX D ARME des prises de socle -> match_pad_pickups_by_tier (append-only).
 #    Meme motif que (4) : elle LIT les artefacts TELS QU ILS SONT, sans decodage, SANS
 #    RECUISSON. Le niveau vient de la CARTE (l emplacement Forge que le socle du match

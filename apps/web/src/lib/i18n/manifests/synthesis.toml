@@ -594,3 +594,12 @@ en = "Distance between the killer and the victim at the moment of the kill."
 [synthesis.weapon_records.empty_all_excluded]
 fr = "Toutes les armes de la période sont écartées : aucun record à tracer."
 en = "Every weapon of the period is excluded: no record to draw."
+
+# Marque « approximatif » de la précision par arme d'Halo Infinite (Synthèse, Sessions, Escouade).
+[synthesis.charts.approximate_hint]
+fr = "Valeur approximative : une partie des tirs ou des touches de cette arme est estimée (mode Fiesta ou arme à règle ajustée)."
+en = "Approximate value: part of this weapon's shots or hits is estimated (Fiesta mode or a weapon with an adjusted rule)."
+
+[synthesis.charts.approximate_legend]
+fr = "≈ : valeur approximative"
+en = "≈ : approximate value"

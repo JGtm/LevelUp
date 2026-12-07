@@ -211,6 +211,11 @@ var appendOnlyStateTables = []string{
 	// INSERT pur (persist/role_timeline_persister.go, un seul statement) ; lecture via _latest
 	// UNIQUEMENT.
 	"match_role_timeline",
+	// match_weapon_accuracy (precision par arme lue du film, 2026-12-07) : creee directement
+	// append-only (id PK seq + decode_pass + written_at + vue match_weapon_accuracy_latest, derniere
+	// PASSE ENTIERE par match). Ecriture = INSERT pur (persist/weapon_accuracy_persister.go, un seul
+	// statement) ; lecture via _latest UNIQUEMENT.
+	"match_weapon_accuracy",
 }
 
 // rawPMEReadAllowlist : accès BRUTS intentionnels à player_match_enrichment (hors

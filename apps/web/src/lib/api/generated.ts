@@ -14342,6 +14342,9 @@ export interface components {
             accuracy_by_player: {
                 [key: string]: number;
             };
+            approximate_by_player?: {
+                [key: string]: boolean;
+            };
             role: string;
             shots_fired_by_player: {
                 [key: string]: number;
@@ -14754,6 +14757,7 @@ export interface components {
         SynthesisWeaponAccuracyEntry: {
             /** Format: double */
             accuracy: number;
+            approximate?: boolean;
             label: string;
             /** Format: int64 */
             shots_fired: number;

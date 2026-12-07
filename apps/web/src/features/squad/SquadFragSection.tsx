@@ -20,6 +20,7 @@ import { InfoTooltip } from '@/components/ui/info-tooltip'
 import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest } from '@/lib/i18n/generated/common'
 import { fragsManifest } from '@/lib/i18n/generated/frags'
+import { synthesisManifest } from '@/lib/i18n/generated/synthesis'
 import type { FragClassEntry, SquadWeaponAccuracy, SquadWeaponTools } from '@/lib/api/types'
 import { buildSquadToolRows, toolKindLabels } from './charts/squadFragTools'
 import { SquadFragBreakdownCard } from './SquadFragBreakdownCard'
@@ -94,6 +95,7 @@ export function SquadFragSection({
             colorByPlayer={playerColors}
             roleLabel={(r) => formatMessage(fragsManifest, `frags.role.${r}` as never, locale)}
             shotsLabel={t.weaponAccuracy.shotsLabel}
+            approximateHint={formatMessage(synthesisManifest, 'synthesis.charts.approximate_hint', locale)}
             fillHeight
           />
         </div>

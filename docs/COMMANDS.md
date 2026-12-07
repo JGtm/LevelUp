@@ -288,6 +288,14 @@ go run ./cmd/levelup backfill-bomb-stats [--force] [--match ID] [--limit N] [--t
 go run ./cmd/levelup backfill-flag-grabs-net --dry-run
 go run ./cmd/levelup backfill-flag-grabs-net [--force] [--match ID] [--limit N] [--title S]
 
+# 4 ter. Per-weapon ACCURACY (shots, hits, approximate share) -> match_weapon_accuracy
+#    (append-only, read through match_weapon_accuracy_latest). Same motif as (4): it reads the
+#    artifacts AS THEY ARE (schema 130 onwards carries shotStats[].weapons[]), no decoding, NO
+#    RE-COOK. An older artifact is counted "no per-weapon breakdown", never written as zero.
+#    Gated on the film.weapon_accuracy capability. After a regeneration of the replay fleet, use --force.
+go run ./cmd/levelup backfill-weapon-accuracy --dry-run
+go run ./cmd/levelup backfill-weapon-accuracy [--force] [--match ID] [--limit N] [--title S]
+
 # 4 bis. Weapon TIERS of pad pickups -> match_pad_pickups_by_tier (append-only). Same motif
 #    as (4): it reads the artifacts AS THEY ARE, no decoding, NO RE-COOK. The tier comes
 #    from the MAP (the Forge spot confirming the match pad, reference map_weapon_pads.json)

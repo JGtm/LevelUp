@@ -488,7 +488,10 @@ const plafondSurfaceFacade = 181 // 2026-11-22 — decodeur v1.5.0 : 182 - 2 (de
 //	                                           `replay.ScriptsDuFilm` remplacent `EntreeDuDrapeau` dans `replaybuild` : les scripts de
 //	                                           mode du film fondent le verdict du drapeau (un film de grande bataille a rafales periodiques
 //	                                           reste sinon sans pont d identite). Un retrait : `EntreeDuDrapeau`, qui n est plus cite sous le prefixe `replay`.
-const plafondSurfaceReplay = 343 // 2026-11-29 — decodeur v1.7.0 : 342 + 2 - 1 ; cf. l historique ci-dessus
+//	344  precision par arme d Infinite (2026-12-07)  base 343 re-mesuree sur `405afd229e`. +1 : `replay.WeaponStat`, la ligne par arme du
+//	                                           bilan de tir (`shotStats[].weapons[]`, schema 130) que `sync/replayartifacts` projette en
+//	                                           base (`match_weapon_accuracy`). Aucun retrait.
+const plafondSurfaceReplay = 344 // 2026-12-07 — precision par arme : 343 + 1 ; cf. l historique ci-dessus
 
 // plafondsParFamilleFacade — la surface de la facade VENTILEE PAR PAQUET D ORIGINE.
 //

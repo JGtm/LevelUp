@@ -63,12 +63,13 @@ func TestAideBackfillChaqueEntreePorteSonTexte(t *testing.T) {
 	entrees := entreesBackfill(aideCapturee(t))
 	// Chaque entree cite la table qu'elle projette dans son propre bloc.
 	tables := map[string]string{
-		"backfill-flag-grabs-net": "match_flag_grabs_net",
-		"backfill-vehicle-takes":  "match_vehicle_takes",
-		"backfill-lead-share":     "match_lead_share",
-		"backfill-role-timeline":  "match_role_timeline",
-		"backfill-bomb-stats":     "match_bomb_stats",
-		"backfill-usage-summary":  "match_usage_players",
+		"backfill-flag-grabs-net":  "match_flag_grabs_net",
+		"backfill-weapon-accuracy": "match_weapon_accuracy",
+		"backfill-vehicle-takes":   "match_vehicle_takes",
+		"backfill-lead-share":      "match_lead_share",
+		"backfill-role-timeline":   "match_role_timeline",
+		"backfill-bomb-stats":      "match_bomb_stats",
+		"backfill-usage-summary":   "match_usage_players",
 	}
 	for nom, table := range tables {
 		bloc, ok := entrees[nom]
@@ -88,7 +89,7 @@ func TestAideBackfillChaqueEntreePorteSonTexte(t *testing.T) {
 		}
 	}
 	// Chaque bloc se ferme sur la parenthese de ses options, pas au milieu d'une phrase.
-	for _, nom := range []string{"backfill-flag-grabs-net", "backfill-vehicle-takes", "backfill-lead-share"} {
+	for _, nom := range []string{"backfill-flag-grabs-net", "backfill-vehicle-takes", "backfill-lead-share", "backfill-weapon-accuracy"} {
 		lignes := strings.Split(entrees[nom], "\n")
 		if dernier := strings.TrimSpace(lignes[len(lignes)-1]); !strings.HasSuffix(dernier, ")") {
 			t.Errorf("%s : le bloc ne se ferme pas sur la liste des options : %q", nom, dernier)

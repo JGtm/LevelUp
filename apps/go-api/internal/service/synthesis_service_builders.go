@@ -299,6 +299,7 @@ func buildWeaponAccuracy(rows []port.WeaponAccuracyRow, n int) []domain.Synthesi
 			ShotsFired:  r.ShotsFired,
 			ShotsLanded: r.ShotsLanded,
 			Accuracy:    float64(r.ShotsLanded) / float64(r.ShotsFired),
+			Approximate: r.Approximate,
 		})
 	}
 	if len(out) == 0 {
