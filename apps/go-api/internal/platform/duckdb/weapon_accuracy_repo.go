@@ -73,9 +73,11 @@ func (r *WeaponAccuracyRepo) LoadWeaponAccuracyAggregated(
 			return nil, fmt.Errorf("WeaponAccuracyRepo.LoadWeaponAccuracyAggregated: %w", err)
 		}
 	}
+	meta := r.resolveRowsMeta(ctx, slug, native, film)
+	film = foldWeaponAccuracyByKey(film, meta)
 	rows := mergeWeaponAccuracy(native, film)
 
-	r.attachWeaponLabels(ctx, slug, rows)
+	applyWeaponMeta(ctx, rows, meta)
 	return rows, nil
 }
 
@@ -173,14 +175,31 @@ GROUP BY wa.xuid, wa.weapon_id`)
 // sans précision pertinente (grenade/mêlée/capacités) ; le Role sert à AGRÉGER PAR RÔLE la
 // précision de l'Escouade (regroupement des ~30 armes par rôle pour la lisibilité).
 func (r *WeaponAccuracyRepo) attachWeaponLabels(ctx context.Context, slug string, rows []port.WeaponAccuracyRow) {
-	if r.pdb == nil || r.pdb.Metadata == nil || len(rows) == 0 {
+	applyWeaponMeta(ctx, rows, r.resolveRowsMeta(ctx, slug, rows))
+}
+
+// resolveRowsMeta résout en une passe les armes de toutes les listes de lignes données. Map vide si la
+// metadata est absente ou si aucune ligne n'est fournie.
+func (r *WeaponAccuracyRepo) resolveRowsMeta(
+	ctx context.Context, slug string, lists ...[]port.WeaponAccuracyRow,
+) map[int64]weaponResolved {
+	if r.pdb == nil || r.pdb.Metadata == nil {
+		return nil
+	}
+	var ids []int64
+	for _, rows := range lists {
+		for _, row := range rows {
+			ids = append(ids, row.WeaponID)
+		}
+	}
+	return resolveWeaponMeta(ctx, r.pdb.Metadata, slug, ids)
+}
+
+// applyWeaponMeta pose Label, Class et Role résolus sur chaque ligne (voir attachWeaponLabels).
+func applyWeaponMeta(ctx context.Context, rows []port.WeaponAccuracyRow, meta map[int64]weaponResolved) {
+	if len(meta) == 0 {
 		return
 	}
-	ids := make([]int64, 0, len(rows))
-	for _, row := range rows {
-		ids = append(ids, row.WeaponID)
-	}
-	meta := resolveWeaponMeta(ctx, r.pdb.Metadata, slug, ids)
 	locale := ctxkeys.Locale(ctx)
 	for i := range rows {
 		m, ok := meta[rows[i].WeaponID]
