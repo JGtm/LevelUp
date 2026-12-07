@@ -6,11 +6,15 @@
 // sont lus : un joueur insuffisant est rangé mais ne se sert pas.
 //
 // Agrégation côté DuckDB par (xuid, weapon_id) : Σ tirs, Σ touches (arrondie à l'entier, le décodeur les
-// compte au centième) et un indicateur d'approximation (une part approximative de tirs ou de touches
-// dans le périmètre). La précision reste le quotient calculé par le service.
+// compte au centième) et un indicateur d'approximation. La précision reste le quotient calculé par le
+// service. Les identifiants d'une même arme du registre sont ensuite réunis en une ligne
+// (foldWeaponAccuracyByKey).
 //
-// Les touches d'un agrégat ne dépassent jamais ses tirs : le quotient d'une arme à effet de zone ou à
-// coefficient ne peut pas dépasser 100 %.
+// Les touches d'une ligne (match, joueur, arme) ne dépassent jamais ses tirs : le plafond se pose ligne
+// par ligne AVANT la somme, de sorte que l'excédent d'un match (arme à effet de zone, une roquette qui
+// touche deux cibles) ne compense pas les ratés d'un autre, et le quotient ne dépasse jamais 100 %. Une
+// ligne plafonnée n'est pas mesurée : elle rend l'agrégat approximatif, comme une part approximative de
+// tirs ou de touches.
 package duckdb
 
 import (
@@ -34,8 +38,8 @@ SELECT
     a.xuid,
     a.weapon_id,
     SUM(a.shots)::INTEGER                                           AS shots_fired,
-    LEAST(ROUND(SUM(a.hits)), SUM(a.shots))::INTEGER                AS shots_landed,
-    BOOL_OR(a.shots_approx > 0 OR a.hits_approx > 0)                AS approximate
+    ROUND(SUM(LEAST(a.hits, a.shots)))::INTEGER                     AS shots_landed,
+    BOOL_OR(a.shots_approx > 0 OR a.hits_approx > 0 OR a.hits > a.shots) AS approximate
 FROM match_weapon_accuracy_latest a
 WHERE a.sufficient
   AND a.match_id IN (`)
@@ -80,6 +84,45 @@ func (r *WeaponAccuracyRepo) queryFilmWeaponAccuracy(
 		return nil, fmt.Errorf("rows film: %w", err)
 	}
 	return out, nil
+}
+
+// foldWeaponAccuracyByKey réunit les lignes du film dont les identifiants désignent la même arme du
+// registre (une arme peut porter plusieurs identifiants de film : Bandit, Fusil à choc, Stalker). Tirs et
+// touches se somment avant tout quotient, l'approximation se propage. La ligne gardée porte le plus petit
+// identifiant du groupe (résultat déterministe). Une ligne sans clé de registre reste telle quelle : le
+// regroupement par identifiant de la requête suffit pour elle. Seul le film est replié : un titre
+// n'alimente qu'une source, et la lecture native reste inchangée.
+func foldWeaponAccuracyByKey(film []port.WeaponAccuracyRow, meta map[int64]weaponResolved) []port.WeaponAccuracyRow {
+	if len(film) == 0 || len(meta) == 0 {
+		return film
+	}
+	type cle struct {
+		xuid string
+		key  string
+	}
+	idx := make(map[cle]int, len(film))
+	out := make([]port.WeaponAccuracyRow, 0, len(film))
+	for _, r := range film {
+		key := meta[r.WeaponID].weaponKey
+		if key == "" {
+			out = append(out, r)
+			continue
+		}
+		k := cle{r.XUID, key}
+		i, ok := idx[k]
+		if !ok {
+			idx[k] = len(out)
+			out = append(out, r)
+			continue
+		}
+		out[i].ShotsFired += r.ShotsFired
+		out[i].ShotsLanded += r.ShotsLanded
+		out[i].Approximate = out[i].Approximate || r.Approximate
+		if uint64(r.WeaponID) < uint64(out[i].WeaponID) { //nolint:gosec // réinterprétation bit à bit, cf. UBigint
+			out[i].WeaponID = r.WeaponID
+		}
+	}
+	return out
 }
 
 // mergeWeaponAccuracy réunit les lignes des deux sources par (xuid, weapon_id) : somme des tirs et des

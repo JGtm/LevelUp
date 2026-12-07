@@ -154,6 +154,23 @@ func TestWeaponAccuracyRepo_Film_LesTouchesNeDepassentJamaisLesTirs(t *testing.T
 	}
 }
 
+// TestWeaponAccuracyRepo_Film_PlafondParLigneEtMarque : l'excédent de touches d'un match ne compense pas
+// les ratés d'un autre, et la ligne plafonnée marque l'agrégat approximatif.
+func TestWeaponAccuracyRepo_Film_PlafondParLigneEtMarque(t *testing.T) {
+	pdb := newTestPlayerDB(t)
+	creerPrecisionFilm(t, pdb)
+	ecrirePassePrecision(t, pdb, "mf1", "p1", pTestXUID, 50, 11, 12, 0, true) // roquette : 2 cibles touchées
+	ecrirePassePrecision(t, pdb, "mf2", "p1", pTestXUID, 50, 10, 5, 0, true)
+	rows, err := NewWeaponAccuracyRepo(pdb).LoadWeaponAccuracyAggregated(context.Background(), "halo_infinite",
+		port.WeaponAccuracyFilters{MatchIDs: []string{"mf1", "mf2"}, XUIDs: []string{pTestXUID}})
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("load: %v (%d lignes)", err, len(rows))
+	}
+	if r := rows[0]; r.ShotsFired != 21 || r.ShotsLanded != 16 || !r.Approximate {
+		t.Errorf("ligne = %+v, attendu 16/21 approximatif (11 plafonné + 5, et non 17)", r)
+	}
+}
+
 // TestWeaponAccuracyRepo_AucuneSource : ni table native ni vue film -> capability absente.
 func TestWeaponAccuracyRepo_AucuneSource(t *testing.T) {
 	pdb := newTestPlayerDB(t)
