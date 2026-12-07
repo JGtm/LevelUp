@@ -70,4 +70,4 @@ require (
 
 // La scène 3D (ADR 0051) : le module du contributeur, exigé au commit de la branche
 // d'intégration du fork public, jusqu'à ce que le contributeur fusionne ses façades (retrait : ADR 0051).
-replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.1.2-levelup.1
+replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.1.2-levelup.1 // commit 1b9bd9e6e8c6
