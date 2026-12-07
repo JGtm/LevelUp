@@ -128,7 +128,7 @@ func (s *SessionPageService) loadSessionWeaponKillRows(
 // loadSessionWeaponAccuracy charge la précision agrégée par arme de la session
 // (MIROIR de loadSessionWeaponKillRows). Best-effort : nil si repo absent /
 // gamertag vide / scope vide, ou erreur (loggée, jamais avalée — capability absente
-// = Debug, titre sans table weapon_accuracy comme Infinite ; anomalie SQL/conn = Warn,
+// = Debug, titre sans source de précision par arme ; anomalie SQL/conn = Warn,
 // parité loadWeaponAccuracy Synthesis).
 func (s *SessionPageService) loadSessionWeaponAccuracy(
 	ctx context.Context, matchIDs []string,

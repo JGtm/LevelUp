@@ -419,7 +419,7 @@ func (s *TimeseriesService) buildTimeseriesFragDistribution(
 // loadTimeseriesWeaponAccuracy charge la précision agrégée par arme du scope filtré
 // (MIROIR de loadSessionWeaponAccuracy). Best-effort : nil si repo absent / gamertag
 // vide / scope vide, ou erreur (loggée, jamais avalée — capability absente = Debug,
-// titre sans table weapon_accuracy comme Infinite ; anomalie SQL/conn = Warn, parité
+// titre sans source de précision par arme ; anomalie SQL/conn = Warn, parité
 // loadWeaponAccuracy Synthesis / Sessions).
 func (s *TimeseriesService) loadTimeseriesWeaponAccuracy(
 	ctx context.Context, matchIDs []string,

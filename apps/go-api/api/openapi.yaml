@@ -31430,6 +31430,10 @@ components:
             format: double
             type: number
           type: object
+        approximate_by_player:
+          additionalProperties:
+            type: boolean
+          type: object
         role:
           type: string
         shots_fired_by_player:
@@ -32366,6 +32370,8 @@ components:
         accuracy:
           format: double
           type: number
+        approximate:
+          type: boolean
         label:
           type: string
         shots_fired:

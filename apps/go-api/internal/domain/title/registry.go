@@ -90,9 +90,9 @@ const (
 
 	// CapWeaponAccuracy — le titre fournit la PRÉCISION PAR ARME (tirs au but /
 	// tirs tirés par arme). Halo 5 : oui (ShotsFired/ShotsLanded natifs des events
-	// weapon_drop → table weapon_accuracy) ; Halo Infinite : non (pas d'events
-	// drop, table non peuplée). Absente ⇒ le front masque le graphe « Précision
-	// par arme » de la page Synthèse. Pendant title-level de la capability
+	// weapon_drop → table weapon_accuracy) ; Halo Infinite : oui depuis le 2026-12-07 (bilan par arme
+	// lu du film, table match_weapon_accuracy, chaque arme marquée approximative ou non). Absente ⇒ le front masque
+	// le graphe « Précision par arme » de la page Synthèse. Pendant title-level de la capability
 	// data-level games.CapWeaponAccuracy ("match.weapon.accuracy"). À NE PAS
 	// confondre avec CapWeaponKills (kills par arme, complétude snapshot).
 	CapWeaponAccuracy Capability = "weapon_accuracy"
@@ -412,15 +412,14 @@ func NewRegistry() *Registry {
 			CapSpawnForecast,
 			// Temps forts des matchs : détecteur et fichier par match. Halo 5 ne la declare pas.
 			CapHighlights,
-			// Précision par arme (CapWeaponAccuracy) : REMISÉE le 2026-09-01 — NON déclarée
-			// par Infinite. Elle avait été ajoutée au Lot 3 pour allumer les charts a/c depuis
-			// un numérateur reconstruit du film, mais ce numérateur s'est révélé NON FIABLE au
-			// recalage (armes automatiques à 0,9-3,3 % vs ~40 % API ;
-			// RECALAGE_WEAPON_ACCURACY_FILM_2026-09-01, commit 945c9fdb7). Retirée ⇒ le front
-			// useCapability('weapon_accuracy') repasse à false et masque les graphes pour
-			// Infinite. La capability reste accordée par Halo 5 (natif, title.toml) ; la
-			// précision GLOBALE d'Infinite reste servie par l'API. Reprise : piste compteur
-			// ECS.
+			// Précision par arme (CapWeaponAccuracy) : RALLUMÉE le 2026-12-07 (retirée le 2026-09-01
+			// quand le numérateur du film était faux : armes automatiques à 0,9-3,3 % contre ~40 % à
+			// l'API). Le décodeur lit désormais les tirs et les touches par arme dans le film ; la
+			// mesure finale du plan de précision de la Fiesta (6.3) donne, pour les armes à arme
+			// dominante, un écart médian à l'API de 1,5 point au plus, et la Fiesta 70,7 % des joueurs à
+			// 3 points ou moins (écart médian 1,78 point), d'où l'indication « approximatif » servie par
+			// arme. Les données viennent de shared.match_weapon_accuracy, joueurs suffisants seulement.
+			CapWeaponAccuracy,
 		},
 		IsDefault:        true,
 		XboxTitleID:      "2043073184",

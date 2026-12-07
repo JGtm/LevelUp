@@ -128,13 +128,19 @@ type SquadWeaponAccuracyBar struct {
 	ShotsFiredByPlayer map[string]int `json:"shots_fired_by_player"`
 	// TotalShotsSquad : Σ tirs escouade sur le rôle (clé de tri des barres).
 	TotalShotsSquad int `json:"total_shots_squad"`
+	// ApproximateByPlayer : gamertag → vrai quand la précision de ce joueur sur ce rôle vient, en tout
+	// ou partie, d'une règle ajustée ou d'un repli du décodeur de film (précision lue du rejeu,
+	// Infinite). Seuls les joueurs concernés figurent dans la table ; absente quand aucun ne l'est
+	// (Halo 5 : jamais). Lu par l'affichage de la page Escouade pour marquer la valeur comme approximative.
+	ApproximateByPlayer map[string]bool `json:"approximate_by_player,omitempty"`
 }
 
 // SquadWeaponAccuracy alimente la comparaison « Précision par rôle » multi-joueurs de la
 // page Escouade (barres groupées horizontales). Players = ordre canonique (main puis
 // teammates) ; Bars = 1 par RÔLE à précision pertinente (grenade/mêlée/capacités exclues).
-// Précision NATIVE Halo 5 (table weapon_accuracy) ; OMISE sur Halo Infinite (capability
-// absente) → le front ne rend pas les blocs précision.
+// Précision NATIVE Halo 5 (table weapon_accuracy) ou lue du film pour Halo Infinite (marquée
+// approximative joueur par joueur) ; OMISE pour un titre qui ne déclare pas la capability → le
+// front ne rend pas les blocs précision.
 type SquadWeaponAccuracy struct {
 	Players []string                 `json:"players"`
 	Bars    []SquadWeaponAccuracyBar `json:"bars"`

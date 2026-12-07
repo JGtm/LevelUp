@@ -7,7 +7,9 @@ package duckdb
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"sort"
 	"testing"
 
 	"levelup/go-api/internal/games"
@@ -109,5 +111,27 @@ func TestWeaponAccuracyRepo_Load_MissingTable(t *testing.T) {
 		port.WeaponAccuracyFilters{MatchIDs: []string{"m1"}, Gamertag: pTestGamertag})
 	if !errors.Is(err, games.ErrCapabilityNotSupported) {
 		t.Errorf("table absente → err = %v, want ErrCapabilityNotSupported", err)
+	}
+}
+
+// TestWeaponAccuracyRepo_Load_TemoinHalo5 : TEMOIN de la lecture NATIVE (Halo 5) — les lignes servies
+// sont celles d avant le branchement de la precision d Infinite, champ pour champ, sans champ
+// d approximation (une lecture native n en porte jamais).
+func TestWeaponAccuracyRepo_Load_TemoinHalo5(t *testing.T) {
+	pdb := newTestPlayerDB(t)
+	seedWeaponAccuracy(t, pdb)
+	rows, err := NewWeaponAccuracyRepo(pdb).LoadWeaponAccuracyAggregated(context.Background(), "halo_5",
+		port.WeaponAccuracyFilters{MatchIDs: []string{"m1", "m2"}, Gamertag: pTestGamertag})
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	sort.Slice(rows, func(i, j int) bool { return rows[i].WeaponID < rows[j].WeaponID })
+	got, err := json.Marshal(rows)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	const attendu = `[{"xuid":"xuid_player_001","weapon_id":42,"shots_fired":100,"shots_landed":60,"label":"BR75"},{"xuid":"xuid_player_001","weapon_id":100,"shots_fired":50,"shots_landed":45,"label":"Pistolet"}]`
+	if string(got) != attendu {
+		t.Errorf("lignes Halo 5 changees :\n got  %s\n want %s", got, attendu)
 	}
 }

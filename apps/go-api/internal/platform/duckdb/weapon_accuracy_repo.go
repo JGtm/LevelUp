@@ -1,18 +1,17 @@
 // Package duckdb — weapon_accuracy_repo.go : implémentation DuckDB du loader
 // agrégat weapon_accuracy (port.WeaponAccuracyRepository).
 //
-// Source : table weapon_accuracy (1 row par (match, xuid, weapon) effectivement
+// Source native : table weapon_accuracy (1 row par (match, xuid, weapon) effectivement
 // tirée — alimentée par halo_5/ingest/weapon_accuracy.go depuis les events
 // weapon_drop natifs). Agrégation côté DB via GROUP BY (xuid, weapon_id) +
-// SUM(shots_fired)/SUM(shots_landed).
+// SUM(shots_fired)/SUM(shots_landed). Seconde source, lue du film : weapon_accuracy_film_repo.go.
 //
 // ADR 0016 : queries exécutées via SharedReadDB().Get(ctx) — connexion directe au
 // fichier shared_matches_v2.duckdb du titre, pas de préfixe `shared.` (l'ATTACH a
 // été retiré ; tables/vues dans le schéma `main`).
 //
-// Capability gating : si la table weapon_accuracy est absente (titre qui ne
-// peuple pas cette donnée, ex. Halo Infinite), DuckDB remonte "Table with name
-// ... does not exist" → interceptée via isTableNotFoundErr et convertie en
+// Capability gating : si AUCUNE des deux sources n'existe dans la base, DuckDB remonte "Table with
+// name ... does not exist" → interceptée via isTableNotFoundErr et convertie en
 // games.ErrCapabilityNotSupported (dégradation gracieuse côté service).
 //
 // Labels EN/FR : résolus en post-traitement Go via resolveWeaponMeta (registre +
@@ -45,8 +44,8 @@ func NewWeaponAccuracyRepo(pdb *PlayerDB) *WeaponAccuracyRepo {
 // LoadWeaponAccuracyAggregated charge la précision agrégée par (xuid, weapon_id).
 //
 // L'appelant DOIT avoir validé les filtres ; le repo re-valide en défense.
-// Retourne games.ErrCapabilityNotSupported si weapon_accuracy n'existe pas dans
-// la DB cible.
+// Retourne games.ErrCapabilityNotSupported si ni weapon_accuracy ni la vue de précision lue du film
+// n'existent dans la DB cible.
 func (r *WeaponAccuracyRepo) LoadWeaponAccuracyAggregated(
 	ctx context.Context,
 	slug string,
@@ -59,17 +58,22 @@ func (r *WeaponAccuracyRepo) LoadWeaponAccuracyAggregated(
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
-	rows, err := r.queryWeaponAccuracy(ctx, filters)
-	if err != nil {
-		if isTableNotFoundErr(err) {
-			slog.DebugContext(ctx, "WeaponAccuracyRepo: weapon_accuracy missing",
-				"slug", slug, "match_count", len(filters.MatchIDs))
-			return nil, games.ErrCapabilityNotSupported
-		}
-		slog.ErrorContext(ctx, "WeaponAccuracyRepo: query failed",
-			"slug", slug, "match_count", len(filters.MatchIDs), "err", err)
-		return nil, fmt.Errorf("WeaponAccuracyRepo.LoadWeaponAccuracyAggregated: %w", err)
+	native, nativeErr := r.queryWeaponAccuracy(ctx, filters)
+	film, filmErr := r.queryFilmWeaponAccuracy(ctx, filters)
+	nativeMissing, filmMissing := isTableNotFoundErr(nativeErr), isTableNotFoundErr(filmErr)
+	if nativeMissing && filmMissing {
+		slog.DebugContext(ctx, "WeaponAccuracyRepo: aucune source de précision par arme",
+			"slug", slug, "match_count", len(filters.MatchIDs))
+		return nil, games.ErrCapabilityNotSupported
 	}
+	for _, err := range []error{nativeErr, filmErr} {
+		if err != nil && !isTableNotFoundErr(err) {
+			slog.ErrorContext(ctx, "WeaponAccuracyRepo: query failed",
+				"slug", slug, "match_count", len(filters.MatchIDs), "err", err)
+			return nil, fmt.Errorf("WeaponAccuracyRepo.LoadWeaponAccuracyAggregated: %w", err)
+		}
+	}
+	rows := mergeWeaponAccuracy(native, film)
 
 	r.attachWeaponLabels(ctx, slug, rows)
 	return rows, nil

@@ -80,8 +80,9 @@ func (s *TeammatesService) buildSquadWeaponAccuracy(
 // ΣShotsLanded/ΣShotsFired (RAW, jamais re-dérivée d'un ratio arrondi).
 type squadWeaponAccuracyAgg struct {
 	role       string
-	landed     map[string]int // gamertag → Σ shots_landed du rôle
-	fired      map[string]int // gamertag → Σ shots_fired du rôle
+	landed     map[string]int  // gamertag → Σ shots_landed du rôle
+	fired      map[string]int  // gamertag → Σ shots_fired du rôle
+	approx     map[string]bool // gamertag → précision approximative ; nil tant qu'aucun ne l'est
 	totalShots int
 }
 
@@ -123,6 +124,12 @@ func aggregateSquadWeaponAccuracy(
 		}
 		b.landed[gt] += r.ShotsLanded
 		b.fired[gt] += r.ShotsFired
+		if r.Approximate {
+			if b.approx == nil {
+				b.approx = make(map[string]bool)
+			}
+			b.approx[gt] = true
+		}
 		b.totalShots += r.ShotsFired
 	}
 	if len(weaponsWithoutRole) > 0 {
@@ -143,6 +150,8 @@ func aggregateSquadWeaponAccuracy(
 			AccuracyByPlayer:   accuracy,
 			ShotsFiredByPlayer: b.fired,
 			TotalShotsSquad:    b.totalShots,
+			// nil quand aucun joueur n'est approximatif : le champ sort absent (Halo 5 inchangé).
+			ApproximateByPlayer: b.approx,
 		})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
