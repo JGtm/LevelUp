@@ -187,7 +187,7 @@ func birthOfLives(positions []grammar.BipedPosition) func(uint32) (uint64, bool)
 // logEquipmentChangeCoverage sort la couverture du calque, TÉMOIN DE COMPLÉTUDE COMPRIS : un
 // journal qui ne dirait que les publiés laisserait croire qu'ils sont tous là.
 func logEquipmentChangeCoverage(ctx context.Context, cov EquipmentChangeCoverage) {
-	slog.InfoContext(ctx, "rejeu : ramassages et consommations d equipement",
+	slog.InfoContext(ctx, "replay: equipment pickups and consumptions",
 		"decodes", cov.Decoded, "publies", cov.Published,
 		"ramassages", cov.Taken, "consommations", cov.Spent,
 		"reapparitions", cov.Spawned, "avantOrigine", cov.BeforeOrigin,

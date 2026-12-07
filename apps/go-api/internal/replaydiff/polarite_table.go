@@ -120,7 +120,7 @@ var tablePolarites = []blocPolarites{
 			"gaugeReadsAmbiguous gaugeReadsUnpublished gaugeSlotsFewReads gaugeSlotsOffDrops gaugeSlotsTeamTaken " +
 			"flagNotNamedByTeam",
 		Succes: "carries closed dropsRepositioned filmBaseAgree gaugePaired gaugePoints gaugeReads gaugeSlots gaugeWalkReads " +
-			"gaugeSpans markerConfirmed objectLives openConfirmed gaugeReadsPlaced namedByEntry",
+			"gaugeSpans markerConfirmed objectLives openConfirmed gaugeReadsPlaced namedByEntry namedByBotEntry",
 		Neutres: "assignedByPlay bursts captures closedByHandoff closedByHome closedByObject gaugeWalkSpans " +
 			"closedByReturn dropsWithheld homeByObject markerObserved neutralBirths openObserved " +
 			"filmBases openings spawns spawnsFromFilm steals teamBirths gaugeReadsOffDrops"},
@@ -212,8 +212,8 @@ var tablePolarites = []blocPolarites{
 	// (`perfect` n'est jamais faux) : un denominateur.
 	{Blocs: []string{"coverage.eliminations."},
 		Echecs: "headUnknown headNoCounter headAmbiguous headGuarded headOrphanRises " +
-			"perfectAmbiguous perfectOrphans victimAmbiguous",
-		Succes:  "withVictim headYes headNo perfectYes",
+			"perfectAmbiguous perfectOrphans victimAmbiguous victimFeedAmbiguous",
+		Succes:  "withVictim headYes headNo perfectYes victimFeed",
 		Neutres: "eliminations perfectUnknown botEliminations victimPlaces"},
 	// Les touches (schema 125) : une estimation. Les seuils de suffisance sont un reglage de l outil ; la lecture
 	// arretee et les touches non posees sont ce que le calque n a pas su faire ; les unites sans piste et les touches
@@ -264,10 +264,12 @@ var tablePolarites = []blocPolarites{
 		Neutres: "noTeam records silence tracks"},
 	{Blocs: []string{"coverage.tracks."},
 		Echecs: "gapMs gaps horsEmprise refusedMinPoints refusedPoints slotsDesarmes " +
-			"lifeEnds.unread lifeEnds.open lifeEnds.deletionsUnproven noWorld aimOnlyBeforeOrigin aimOnlyNoLife",
+			"lifeEnds.unread lifeEnds.open lifeEnds.deletionsUnproven noWorld aimOnlyBeforeOrigin aimOnlyNoLife " +
+			"endCauses.unknown endCauses.deathsWithoutLife",
 		Succes: "published publishedPoints lifeEnds.released lifeEnds.deleted fullRateSamples fullRateAimSamples " +
 			"fullRateAimOnlySamples",
-		Neutres:    "avantCreation slotsArmes viesAvantPremiereCreation lifeEnds.retaken lifeEnds.filmEnd bodiesWithoutPosition",
+		Neutres: "avantCreation slotsArmes viesAvantPremiereCreation lifeEnds.retaken lifeEnds.filmEnd bodiesWithoutPosition " +
+			"endCauses.killed endCauses.died endCauses.filmEnd endCauses.left endCauses.roundEnd endCauses.unknownNoCounter",
 		Telemetrie: "minPoints"},
 	// Les calques du schema 127 (decodeur v1.6.0), meme grille que les rechargements : la lecture arretee, l'instant hors de
 	// l'axe, le joueur ou la piste absents sont ce que le calque n'a pas su poser ; `read`, `published` et les trames

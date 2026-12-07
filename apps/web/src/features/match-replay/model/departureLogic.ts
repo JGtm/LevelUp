@@ -11,8 +11,8 @@
  *  1. c'est la DERNIÈRE vie du joueur dans le document (un corps supprimé suivi d'une autre vie est une
  *     fin de manche) ;
  *  2. son `endReason` vaut `deleted` (une dernière vie sans raison publiée ne se tranche pas) ;
- *  3. aucun compte à rebours de réapparition du joueur ne commence dans la tolérance de `lifeEndProof` :
- *     un compte à rebours est la signature d'une mort ;
+ *  3. la fin de vie n'est pas une mort selon `lifeEndProof` : la cause publiée par le décodeur quand le document la
+ *     porte, sinon (repli) aucun compte à rebours de réapparition ne commence dans la tolérance, signature d'une mort ;
  *  4. la présence du joueur au tableau se ferme avant la fin du document, hors de la marge de fin de
  *     partie (`SURVIVOR_GRACE_MS`) : un joueur présent jusqu'au bout est un survivant, pas un partant.
  *

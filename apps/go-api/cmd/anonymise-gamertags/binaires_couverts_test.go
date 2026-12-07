@@ -58,8 +58,8 @@ var binairesCouverts = []binaireCouvert{
 	{regexp.MustCompile(`^(damageeffects|medalname|reponsesdejeu|internal/variantoption)/data/LICENSE-libfilmshell$|^internal/grammar/testdata/LICENSE-libfilmshell$`),
 		"texte de la licence MIT de libfilmshell, livre avec les tables reprises (dont les noms d options de la variante, v1.7.0) : " +
 			"aucun identifiant de joueur ; octets identiques a ceux de damageeffects/data/LICENSE-libfilmshell, deja couvert"},
-	{regexp.MustCompile(`^replay/testdata/(repliques|gestes|vitalites|collages|apparence)_[0-9a-f]{8}\.bin\.gz$`),
-		"cinq canaux figes du complement des entrees (decodeur v1.7.0) : libs/film/replay TestGoldenCanauxPorteDesXuidsFictifs " +
+	{regexp.MustCompile(`^replay/testdata/(repliques|gestes|vitalites|collages|apparence|commandes_tenues)_[0-9a-f]{8}\.bin\.gz$`),
+		"six canaux figes du complement des entrees (cinq du decodeur v1.7.0, les commandes tenues du v1.8.0) : libs/film/replay TestGoldenCanauxPorteDesXuidsFictifs " +
 			"(chaque fichier decompresse et decode par le codec de production : chaque xuid au registre fictif ; aucune suite de " +
 			"seize chiffres ASCII dans le fichier decompresse)"},
 	{regexp.MustCompile(`^internal/grammar/testdata/fuzz/FuzzFilmRecordReaders/seed_[0-9]+$`),

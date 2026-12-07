@@ -46,8 +46,6 @@ import (
 	"time"
 
 	"levelup/go-api/internal/sync/killcollector"
-
-	"github.com/JGtm/halo-infinite-film-decoder/decfilm"
 )
 
 // Les deux cadences de la ligne de progression.
@@ -178,7 +176,7 @@ func nouveauSuivi(
 			Phase:         phaseFilms,
 			DemarreeA:     time.Now(),
 			PID:           os.Getpid(),
-			RevisionMorts: decfilm.Rev,
+			RevisionMorts: killcollector.KillSourceDecoderRev,
 			RevisionIsol:  killcollector.IsolationDecoderRev,
 			Force:         o.force,
 			RepriseDe:     bilan.DejaAJour,

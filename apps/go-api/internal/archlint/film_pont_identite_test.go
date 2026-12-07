@@ -57,9 +57,19 @@ var appelantsDuPontDIdentite = []string{
 	"libs/film/replay",
 }
 
+// exemptionsPontDIdentite : « paquet/fichier : Sel » d'une lecture du pont appelée hors de l'étage, avec la date et la
+// raison. Une entrée sans appel est refusée (elle se retire avec le code).
+var exemptionsPontDIdentite = map[string]string{
+	"libs/film/replay/porteurs_au_sync.go : ScanClockOrigin": "2026-12-07 : décodeur v1.8.0, portages calculés au " +
+		"sync (`PortagesAuSync`) : lit l'origine d'horloge SEULE, par la même lecture que la cuisson, pour nommer les " +
+		"prises par l'entrée du tableau ; ce n'est pas la séquence du pont (positions, morts, index), que ce chemin " +
+		"n'emploie pas",
+}
+
 // TestCollecteurEtCuissonAppellentLeMemeEtage — LE RATCHET.
 func TestCollecteurEtCuissonAppellentLeMemeEtage(t *testing.T) {
 	var violations []string
+	exemptionsVues := map[string]bool{}
 	for _, pkg := range appelantsDuPontDIdentite {
 		fichiers := fichiersGoNonTest(t, surDisque(t, pkg))
 		if len(fichiers) == 0 {
@@ -71,6 +81,8 @@ func TestCollecteurEtCuissonAppellentLeMemeEtage(t *testing.T) {
 				switch {
 				case a.sel == etageDuPontDIdentite:
 					appelleLEtage = true
+				case lecturesDuPontDIdentite[a.sel] && exemptionsPontDIdentite[pkg+"/"+nom+" : "+a.sel] != "":
+					exemptionsVues[pkg+"/"+nom+" : "+a.sel] = true
 				case lecturesDuPontDIdentite[a.sel]:
 					violations = append(violations, pkg+"/"+nom+" : "+a.qual+"."+a.sel+
 						" (lecture que l etage compose)")
@@ -83,6 +95,11 @@ func TestCollecteurEtCuissonAppellentLeMemeEtage(t *testing.T) {
 		}
 		if !appelleLEtage {
 			violations = append(violations, pkg+" : n appelle pas "+etageDuPontDIdentite)
+		}
+	}
+	for cle := range exemptionsPontDIdentite {
+		if !exemptionsVues[cle] {
+			violations = append(violations, cle+" : exemption sans objet, la retirer avec le code")
 		}
 	}
 	if len(violations) == 0 {

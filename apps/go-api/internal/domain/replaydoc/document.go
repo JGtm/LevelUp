@@ -132,6 +132,10 @@ type Track struct {
 	EndReason string `json:"endReason,omitempty"`
 	// ReleaseFrame est la frame du lacher de commande, sur l'axe de `startFrame` et `endFrame`.
 	ReleaseFrame *int `json:"releaseFrame,omitempty"`
+	// EndCause dit pourquoi la vie finit, decide par le decodeur : `killed`, `died`, `filmEnd`, `left`, `roundEnd` ou
+	// `unknown`. Une mort n'y est comptee que là où le tableau des scores en compte une. Absent d'un document plus
+	// ancien : le client applique alors son repli.
+	EndCause string `json:"endCause,omitempty"`
 }
 
 // Point est une position echantillonnee au pas de temps T. X/Y = plan horizontal de la
