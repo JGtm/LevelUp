@@ -6,11 +6,14 @@
 // sont lus : un joueur insuffisant est rangé mais ne se sert pas.
 //
 // Agrégation côté DuckDB par (xuid, weapon_id) : Σ tirs, Σ touches (arrondie à l'entier, le décodeur les
-// compte au centième) et un indicateur d'approximation (une part approximative de tirs ou de touches
-// dans le périmètre). La précision reste le quotient calculé par le service.
+// compte au centième) et un indicateur d'approximation. La précision reste le quotient calculé par le
+// service.
 //
-// Les touches d'un agrégat ne dépassent jamais ses tirs : le quotient d'une arme à effet de zone ou à
-// coefficient ne peut pas dépasser 100 %.
+// Les touches d'une ligne (match, joueur, arme) ne dépassent jamais ses tirs : le plafond se pose ligne
+// par ligne AVANT la somme, de sorte que l'excédent d'un match (arme à effet de zone, une roquette qui
+// touche deux cibles) ne compense pas les ratés d'un autre, et le quotient ne dépasse jamais 100 %. Une
+// ligne plafonnée n'est pas mesurée : elle rend l'agrégat approximatif, comme une part approximative de
+// tirs ou de touches.
 package duckdb
 
 import (
@@ -34,8 +37,8 @@ SELECT
     a.xuid,
     a.weapon_id,
     SUM(a.shots)::INTEGER                                           AS shots_fired,
-    LEAST(ROUND(SUM(a.hits)), SUM(a.shots))::INTEGER                AS shots_landed,
-    BOOL_OR(a.shots_approx > 0 OR a.hits_approx > 0)                AS approximate
+    ROUND(SUM(LEAST(a.hits, a.shots)))::INTEGER                     AS shots_landed,
+    BOOL_OR(a.shots_approx > 0 OR a.hits_approx > 0 OR a.hits > a.shots) AS approximate
 FROM match_weapon_accuracy_latest a
 WHERE a.sufficient
   AND a.match_id IN (`)
