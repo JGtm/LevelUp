@@ -17,10 +17,10 @@ import { readFileSync } from '@/lib/srcFs.testutil'
 const ROUTES_DIR = resolve(process.cwd(), 'src', 'routes')
 
 /** Gabarits déclarables, ceux de `Gabarit` (`piedDePage.ts`) ; `tableau` est le défaut et ne se déclare pas. */
-const DECLARES = ['lecture', 'pleine'] as const
+type GabaritDeclare = 'lecture' | 'pleine'
 
 /** Les pages qui s'écartent du gabarit par défaut : chemin de la route sous `src/routes/`, gabarit déclaré. */
-const GABARITS_ATTENDUS: Readonly<Record<string, (typeof DECLARES)[number]>> = {
+const GABARITS_ATTENDUS: Readonly<Record<string, GabaritDeclare>> = {
   'changelog.tsx': 'lecture',
   'help.tsx': 'lecture',
   'join.tsx': 'lecture',
