@@ -151,3 +151,22 @@ func mustCompleteFor(t *testing.T, ctx context.Context, db *sql.DB, l domain.His
 	}
 	return complete
 }
+
+// EndSeen : une fin rangée sous une limite quelconque compte (premier parcours fini), aucune fin rangée ne compte
+// pas, et une base absente est une erreur.
+func TestEndSeen_SousUneLimiteQuelconque(t *testing.T) {
+	ctx := context.Background()
+	db := openMemDB(t, true)
+	if seen, err := historystate.EndSeen(ctx, db); err != nil || seen {
+		t.Fatalf("aucune fin rangée : (%v, %v), attendu (false, nil)", seen, err)
+	}
+	if !historystate.MarkComplete(ctx, db, "gt", last(40)) {
+		t.Fatal("MarkComplete 40")
+	}
+	if seen, err := historystate.EndSeen(ctx, db); err != nil || !seen {
+		t.Fatalf("fin rangée sous 40 : (%v, %v), attendu (true, nil)", seen, err)
+	}
+	if _, err := historystate.EndSeen(ctx, nil); err == nil {
+		t.Fatal("base absente acceptée")
+	}
+}
