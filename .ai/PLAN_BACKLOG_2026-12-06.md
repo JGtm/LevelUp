@@ -449,7 +449,7 @@ Rapports : `.ai/annexes_backlog_1206/etape0_confirmations.md`, `etape0_goutte_te
   traduit (C-10).
 - [x] **R.6 (S)** Reprise d'un déplacement après retrait raté : rejouer le cas sur un dossier d'essai, corriger si le
   défaut se confirme.
-- [ ] **R.7 (H)** Geste « étiquette numérotée de la scène 3D » ajouté à `.ai/gestes_prod_8_3_0.md` ; clôture (D-10).
+- [x] **R.7 (H)** Geste « étiquette numérotée de la scène 3D » ajouté à `.ai/gestes_prod_8_3_0.md` (section « Plan du backlog du 6 décembre », E1) ; clôture (D-10) : reste à faire par le pilote.
 
 ## 6. Décodeur — v1.8.0 (dépôt `halo-infinite-film-decoder`, D-7)
 
@@ -615,6 +615,53 @@ Notées ici, non traitées ; versées au backlog à la clôture.
   une liste de colonnes périmées.
 - Étape 0 (MVP et LVP) : le badge de fin de match lit ses éliminations parfaites dans `medals_earned`, incomplète pour
   une partie des joueurs (30 lignes sur 769 en écart).
+
+- Suivi de présence : une erreur de lecture du magasin de jetons est traitée comme un refus d'accord et efface l'état du suivi,
+  avec un message faux ; désactiver sans effacer et journaliser la vraie cause.
+- Suivi de présence : un retrait d'accord n'agit qu'au redémarrage suivant (écrit dans l'ADR 0038) ; le jeton continue de
+  servir d'ici là.
+- Suivi de présence : sans compte consentant, le journal dit « jetons expirés, se reconnecter » au lieu de dire que l'accord
+  manque ; `EnsureWatcherAccessToken` ne revérifie pas l'accord lui-même.
+- Bandeau « données en cours de mise à jour » : il ne couvre que la base occupée ; une autre erreur sur une page déjà chargée
+  remplace toujours la page.
+- En-têtes `Package scheduler` en double dans plusieurs fichiers du planificateur.
+- Porte « profil suivi » écrite en quatre exemplaires (démarrage du suivi, authentification de l'API, rattrapage du coup
+  d'envoi, artefacts de rejeu) plus l'accesseur de config : règle des deux copies dépassée, garde-rail manquant.
+- Vérification rapide quand le jeu tourne : avec le suivi de présence actif, les deux détections lisent chacune l'historique
+  (pas de double synchronisation) ; avec plusieurs comptes connectés, le premier par identifiant est pris.
+- Recalculs : un match ancien rangé par le cycle d'un coéquipier, ou dont l'après-synchronisation a été sautée faute de verrou,
+  reste sans marque de rejeu jusqu'au prochain recalcul complet ; le report d'un rejeu lit l'arriéré du titre entier, pas celui
+  du joueur (2 h au plus).
+- Pendant un rejeu complet des notes, une lecture attend environ 2 s en médiane (durée des rafales d'écriture) : sujet de
+  réactivité à part.
+- Budget d'attente d'une lecture : hérité par un travail détaché de la requête (`context.WithoutCancel`), il ne se renouvelle
+  pas ; sites candidats dans le handler des médias manquants et le paquet de mise en commun des exécutions ; commentaire de
+  l'emprunteur partagé de la synchronisation devenu faux dans ce cas.
+- Création d'un profil sans jeton : relance un cycle de tous les profils, y compris sur le site hébergé.
+- Rejeux 2D partagés : les faits de film restent sous le cache local, hors du dossier partagé (la republication depuis les
+  faits n'est pas mutualisée) ; changer le réglage ne déplace pas le parc existant ; le réglage n'a pas d'écran.
+- Places de l'Explorateur : 277 ms pour 10 000 matchs après allègement ; piste suivante si besoin : calcul du badge côté SQL ;
+  la taille du lobby de la page Sessions (présents à la fin) diffère de celle de l'Explorateur (lignes du tableau du match).
+- Page Sessions : l'état vide des rôles MVP et LVP ne dit pas la cause (film absent ou illisible) ; pas de garde qui lie la
+  clé des rôles à la capacité de rejeu dans la page de détail.
+- Décodeur : deux fenêtres de la cause de fin de vie exprimées en images (5 et 1) au lieu de millisecondes, tolérées par
+  entrées datées côté LevelUp ; à convertir dans une prochaine version ; `deathsWithoutLife` vaut 1 et 2 sur deux témoins ;
+  vitesse de la v1.8.0 non mesurée.
+- `docs/ACKNOWLEDGMENTS.md` cite encore le décodeur v1.6.1.
+- Films : `DownloadBlobLimite` pourrait aussi borner la lecture d'un morceau de film (taille annoncée plus une marge).
+- Plan par mode : garde par positions jouées non fait (les positions rangées n'ont ni mode ni match) ; `-relief-seul` calcule
+  aussi le plan par mode (journal superflu) ; la table des familles de mode est lue par le service et non par l'adaptateur
+  sémantique.
+- Brique des cartes : README (lien vers l'ancien dossier `libs/himap`, exemple `.relief.json`).
+- Lint Go : plusieurs dizaines de constats anciens hors baseline apparaissent quand on lint des paquets entiers sans
+  `--new-from-rev` (config, handlers, `cmd/levelup`, `service/replay3d`).
+- Fins de ligne : plusieurs fichiers du dépôt et des briques sont en CRLF dans le dossier de travail du poste, ce qui fait
+  échouer `gofmt -l` localement.
+- Du journal (S.1) : le LUSR incrémental de Halo 5, le post-score de Halo 5 et les étapes d'après-import OpenSpartan s'exécutent
+  sans le verrou du joueur.
+- ADR 0052 : la table des catégories de médaille du détecteur cite un test d'empreinte qui n'existe pas.
+
+Versées au backlog le 2026-12-07 (clôture documentaire) : toute cette section.
 
 ## 14. Journal d'exécution
 
