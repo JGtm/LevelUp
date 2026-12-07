@@ -6,6 +6,7 @@
  * (`max(350, min(800, n * 38))`).
  */
 import { useCallback, useMemo } from 'react'
+import { ApproximateLegend } from '@/components/charts/ApproximateLegend'
 import { ChartCard, type ChartSeries } from '@/components/charts/ChartCard'
 import type { SquadWeaponAccuracy, SquadWeaponAccuracyBar } from '@/lib/api/types'
 import {
@@ -39,6 +40,8 @@ export function SquadWeaponAccuracyBarsChart({
   const n = data?.bars?.length ?? 0
   const height = Math.max(350, Math.min(800, n * 38))
   return (
-    <ChartCard title={title} series={series} buildOption={buildOption} height={height} emptyMessage={emptyMessage} fluid={fillHeight} />
+    <ChartCard title={title} series={series} buildOption={buildOption} height={height} emptyMessage={emptyMessage} fluid={fillHeight}>
+      <ApproximateLegend show={data?.bars?.some((b) => Object.values(b.approximate_by_player ?? {}).some(Boolean)) ?? false} />
+    </ChartCard>
   )
 }

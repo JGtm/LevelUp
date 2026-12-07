@@ -16,6 +16,7 @@
 import type { ChartOption } from '@/components/charts/chartOption'
 import {
   CHART_BG,
+  escapeHtml,
   getAxisBase,
   getEChartsThemeColors,
   getTooltipBase,
@@ -31,6 +32,8 @@ export interface SquadWeaponAccuracyBarsOpts {
   roleLabel: (role: string) => string
   /** Libellé « Tirs » (contexte tooltip). */
   shotsLabel: string
+  /** Explication de la marque « ≈ » (infobulle), dans la langue de l'application. */
+  approximateHint: string
 }
 
 /** Précision en %, dans la langue de l'application : entière quand elle l'est, sinon une décimale. */
@@ -76,7 +79,12 @@ export function buildSquadWeaponAccuracyBarsOption(
         color: tc.text,
         fontSize: 11,
         fontWeight: 'bold' as const,
-        formatter: (p: { value: unknown }) => (typeof p.value === 'number' ? accuracyText(p.value) : ''),
+        // « ≈ » gris atténué devant la valeur de CE joueur pour CE rôle quand elle est approximative.
+        rich: { a: { color: tc.axisLabel, fontWeight: 'normal' as const } },
+        formatter: (p: { value: unknown; dataIndex: number }) => {
+          if (typeof p.value !== 'number') return ''
+          return `${bars[p.dataIndex]?.approximate_by_player?.[player] ? '{a|≈} ' : ''}${accuracyText(p.value)}`
+        },
       },
       barCategoryGap: '35%',
       barGap: '8%',
@@ -94,8 +102,13 @@ export function buildSquadWeaponAccuracyBarsOption(
       formatter: axisTooltipFormatter({
         value: (r) => {
           const shots = bars[r.param.dataIndex ?? 0]?.shots_fired_by_player?.[r.name] ?? 0
-          return `${accuracyText(r.value)} (${tipNumber(shots)} ${opts.shotsLabel})`
+          const approx = bars[r.param.dataIndex ?? 0]?.approximate_by_player?.[r.name] ? '≈ ' : ''
+          return `${approx}${accuracyText(r.value)} (${tipNumber(shots)} ${opts.shotsLabel})`
         },
+        footer: (rows) =>
+          rows.some((r) => bars[r.param.dataIndex ?? 0]?.approximate_by_player?.[r.name])
+            ? `<div style="opacity:0.7;margin-top:6px;max-width:260px;white-space:normal">${escapeHtml(opts.approximateHint)}</div>`
+            : '',
       }),
     },
     // Pas de legend — la pill et le multiselect identifient déjà chaque joueur par sa couleur.

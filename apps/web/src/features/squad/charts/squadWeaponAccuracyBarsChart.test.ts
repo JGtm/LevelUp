@@ -10,6 +10,7 @@ const opts = {
   colorByPlayer: { Me: '#111111', F1: '#222222' },
   roleLabel: (r: string) => `R:${r}`,
   shotsLabel: 'Tirs',
+  approximateHint: 'Valeur approximative',
 }
 
 function bar(
@@ -68,5 +69,25 @@ describe('buildSquadWeaponAccuracyBarsOption', () => {
     const xAxis = buildSquadWeaponAccuracyBarsOption(data, opts).xAxis as { min: number; max: number }
     expect(xAxis.min).toBe(0)
     expect(xAxis.max).toBe(100)
+  })
+})
+
+describe('marque « approximatif » par joueur et par rôle', () => {
+  type Lbl = (p: { value: unknown; dataIndex: number }) => string
+  it('« ≈ » seulement sur la valeur du joueur marqué pour ce rôle', () => {
+    const b = bar('precision', { Me: 0.4, F1: 0.55 }, { Me: 100, F1: 40 })
+    b.approximate_by_player = { Me: true }
+    const data: SquadWeaponAccuracy = { players: ['Me', 'F1'], bars: [b] }
+    const opt = buildSquadWeaponAccuracyBarsOption(data, { ...opts, approximateHint: 'EXPLICATION' })
+    const series = opt.series as unknown as { label: { formatter: Lbl } }[]
+    expect(series[0].label.formatter({ value: 40, dataIndex: 0 })).toContain('≈')
+    expect(series[1].label.formatter({ value: 55, dataIndex: 0 })).not.toContain('≈')
+  })
+
+  it('aucune marque quand la table est absente (Halo 5)', () => {
+    const data: SquadWeaponAccuracy = { players: ['Me'], bars: [bar('precision', { Me: 0.4 }, { Me: 100 })] }
+    const opt = buildSquadWeaponAccuracyBarsOption(data, { ...opts, approximateHint: 'EXPLICATION' })
+    const series = opt.series as unknown as { label: { formatter: Lbl } }[]
+    expect(series[0].label.formatter({ value: 40, dataIndex: 0 })).not.toContain('≈')
   })
 })
