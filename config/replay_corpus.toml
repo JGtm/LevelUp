@@ -455,3 +455,32 @@ valeur   = "3"
 decodeur = "v1.7.0"
 date     = "2026-11-29"
 raison   = "Messages de geste ecrits sans index de joueur, mis au jour par la levee de la porte de cadence (F3.3) ; la feuille reste en echec dans la table de polarite (0 -> 3). Decision de l utilisateur, message du 2026-11-29."
+
+# --- Decisions de l'utilisateur, message du 2026-12-07 (montee du decodeur v1.9.0) -----------------
+# Seuils de lecture suffisante recalibres (couverture 0,90 sur les armes ordinaires seules, doublons 1,20). Sur ces trois
+# temoins, la part des joueurs suffisants a 3 points ou moins de la precision de l API monte (27 -> 33 %, 27 -> 56 %,
+# 71 -> 83 %) : les joueurs ecartes etaient surtout faux. Chaque decision est bornee a la valeur mesuree.
+
+[[decision]]
+mesure   = "coverage.hits.sufficient"
+temoins  = ["4f77afc1"]
+valeur   = "3"
+decodeur = "v1.9.0"
+date     = "2026-12-07"
+raison   = "Seuils de suffisance recalibres (11 -> 3) : 6 des 8 joueurs ecartes etaient a plus de 5 points de l API (jusqu a 121). Decision de l utilisateur, message du 2026-12-07 ; l evaluation d un correctif est au backlog."
+
+[[decision]]
+mesure   = "coverage.hits.sufficient"
+temoins  = ["e5adf7b2"]
+valeur   = "9"
+decodeur = "v1.9.0"
+date     = "2026-12-07"
+raison   = "Seuils de suffisance recalibres (11 -> 9 : 6 joueurs ecartes, 4 ajoutes) ; joueurs suffisants a 3 points de l API : 3 sur 11 -> 5 sur 9. Decision de l utilisateur, message du 2026-12-07 ; l evaluation d un correctif est au backlog."
+
+[[decision]]
+mesure   = "coverage.hits.sufficient"
+temoins  = ["bfecd02b"]
+valeur   = "6"
+decodeur = "v1.9.0"
+date     = "2026-12-07"
+raison   = "Seuils de suffisance recalibres (7 -> 6 : un joueur aux doublons 1,23, au-dessus de 1,20). Decision de l utilisateur, message du 2026-12-07 ; l evaluation d un correctif est au backlog."

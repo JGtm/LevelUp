@@ -336,8 +336,14 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
 
 ### Étape 6 — publication (P)
 
-- [ ] **6.1 (P)** Tag v1.9.0 du décodeur et release GitHub qui dit chaque changement de sortie ; montée du `require` dans
+- [x] **6.1 (P)** Tag v1.9.0 du décodeur et release GitHub qui dit chaque changement de sortie ; montée du `require` dans
   LevelUp, `make tidy`, schéma du document côté web (`replayDocumentSchema.ts`) si un champ change.
+  Fait le 2026-12-07 (vérifié par le pilote) : v1.9.0 publiée (schéma 130), puis v1.9.1 (trois règles de code de LevelUp
+  sur les sources du décodeur, sortie identique : `replay-equiv` 20 identiques) ; LevelUp exige la v1.9.1. Compteurs à
+  l'instant du rejeu web bornés par les totaux du bilan. Gates : `go vet` et `go test ./...` verts, `-tags=integration`
+  sur les paquets touchés vert, vitest complet vert (18 017 tests), `tsc -b` vert ; gate du corpus 19 sur 19 au troisième
+  passage, après le classement neutre des compteurs neufs (règle du 2026-11-29) et trois écarts de `hits.sufficient`
+  acceptés par le user (message du 2026-12-07, bornés à leur valeur ; évaluation d'un correctif au backlog).
 - [ ] **6.2 (P)** Régénération du parc : **une seule fois, sur go du user** (cuisson en lot = mémoire vive).
 - [ ] **6.3 (P)** Mesure finale par 0.1 sur le parc régénéré : section 0 remplie colonne « Après ».
 - Gate : `go test ./...` et `-tags=integration` sur les paquets touchés de LevelUp ; `npx vitest run src/features/match-replay src/lib/replay --maxWorkers=2` ; CI de la branche verte.
