@@ -59,6 +59,14 @@ type cible struct {
 	// publication (nil sans maillage), et son origine pour `plan.source`.
 	maillage   *hinavmesh.Maillage
 	sourcePlan string
+	// apparitions : les points d'apparition de joueur de la variante de la carte (nil sans variante
+	// lisible : cartes natives), écrits au sidecar par la cuisson comme par `-apparitions-seul`.
+	apparitions []mapfondsidecar.MapBackgroundSpawn
+	// idsCatalogue : les assets du catalogue d'objectifs que cette carte native regroupe (les variantes classée et non
+	// classée d'une même carte) ; vide pour une carte Forge.
+	idsCatalogue []string
+	// variante : la variante de la carte, dont le plan par mode tire ses fermants ; nil sans variante lisible.
+	variante *mapvar.Variant
 }
 
 // ajouteNom ajoute un nom affiche s'il est non vide et pas deja present.
@@ -130,6 +138,7 @@ func (e *environnement) ciblesNatives() []cible {
 			c = &cible{cle: cle, chemin: chemin, ancreConnue: map[[3]float64]bool{}}
 			par[cle], ordre = c, append(ordre, cle)
 		}
+		c.idsCatalogue = append(c.idsCatalogue, id)
 		c.sources = append(c.sources, entree.Module)
 		c.ajouteNom(entree.PublicName)
 		// LE NOM AFFICHE, sans lequel l'asset n'est pas identifiable. `public_name` est VIDE
@@ -253,8 +262,9 @@ func (e *environnement) ecritSidecar(ctx context.Context, c cible, b himap.Bilan
 		},
 		Stats:        statsDeBilan(b),
 		Degradations: sansCheminAbsolu(b.Degradations, e.racineJeu, e.repoRoot),
-	}}
+	}, Spawns: c.apparitions}
 	poseLePlan(ctx, e.sortieDir, c.cle, a.Plan, &meta)
+	poseLePlanParModeDeLaCuisson(ctx, e.sortieDir, c.cle, a.Plan, &meta)
 	poseLeRelief(ctx, e.sortieDir, c.cle, a.Relief, &meta)
 	return mapfondsidecar.Write(filepath.Join(e.sortieDir, c.cle+".json"), meta)
 }

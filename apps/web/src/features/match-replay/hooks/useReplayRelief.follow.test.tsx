@@ -84,14 +84,14 @@ const frameRef = { current: 0 }
 function options(doc: ReturnType<typeof film>['doc'], player: ReplayPlayer | null, over: Partial<ReplayReliefOptions> = {}): ReplayReliefOptions {
   return {
     base: BASE, playerSlug: 'jg', matchId: 'm1', scopeKey: 'carte-a', style: 'plan', turns: 0, zRange: { min: 0, max: 5 },
-    ink: { base: '#6b7078', outline: '#ffffff' }, follow: { doc, player, frameRef }, ...over,
+    ink: { base: '#6b7078', outline: '#ffffff', halo: '#000000' }, follow: { doc, player, frameRef }, ...over,
   }
 }
 
 const emptyLines = { points: new Float32Array(0), offsets: new Uint32Array(1) }
 const FRAME: ReliefFrame = {
   width: 100, height: 100, cut: null, image: new Uint8ClampedArray(4), alpha: null, planAlpha: null,
-  lines: { steps: emptyLines, contours: emptyLines, walls: emptyLines },
+  lines: { steps: emptyLines, contours: emptyLines, under: emptyLines, treads: emptyLines, walls: emptyLines },
 }
 
 beforeEach(() => {

@@ -36,7 +36,7 @@ import { useSquadSessionSelection } from './useSquadSessionSelection'
 import { useFiltersResolve } from '@/features/filters/queries'
 import { EmptyStateCard } from '@/components/ui/empty-state'
 import { DataUpdating } from '@/components/ui/data-updating'
-import { useDbBusy } from '@/lib/api/useDbBusy'
+import { useDbBusyView } from '@/lib/api/useDbBusy'
 import { AddFriendModal } from '@/features/friends/AddFriendFlow'
 import { getSquadText } from './i18n'
 import { formatMessage } from '@/lib/i18n/format'
@@ -155,7 +155,10 @@ export function SquadLayout() {
     applySessionLabels,
   })
   const { data, isPending, isError, error } = pageQuery
-  const dbBusy = useDbBusy(pageQuery)
+  const busyView = useDbBusyView(pageQuery)
+  const dbBusy = busyView !== 'none'
+  // Erreur qui remplace le contenu : une base occupée sur une page déjà chargée le garde, avec le message.
+  const errorReplacesContent = isError && busyView !== 'banner'
   // `compositionSessions` (sélecteur, rail, état vide) : avec coéquipier(s), les sessions
   // de la COMPOSITION (intersection, historique complet) — jamais celles du joueur
   // principal quand elle est vide, on afficherait des sessions non jouées par la
@@ -240,7 +243,8 @@ export function SquadLayout() {
   // Les onglets collent sous la barre de filtres (collante en haut : l'en-tête de la section n'a pas de ligne
   // d'onglets collante, ils sont posés plus bas) ; sa hauteur varie, elle est mesurée.
   const contentRef = useRef<HTMLDivElement>(null)
-  const tabsTop = useStickyTopBelowFilters(contentRef, { barSelector: '[data-squad-filter-bar]', belowTabsRow: false })
+  const filterBarRef = useRef<HTMLDivElement>(null)
+  const tabsTop = useStickyTopBelowFilters(contentRef, { bar: filterBarRef, belowTabsRow: false })
 
   // ── Gestion chargement / erreur ──────────────────────────────────────────
   // La barre de filtres (sticky) est toujours rendue; seul le contenu est
@@ -295,6 +299,7 @@ export function SquadLayout() {
           ils se posent plus bas, sous les indicateurs et le cap d'escouade (l'onglet Emprise dépend des données). */}
       <PageHeader title={tCommon('common.nav.section_squad')} lead={tCommon('common.page_lead.squad')} omitTabsRow />
       <SquadFilterBar
+        barRef={filterBarRef}
         playerSlug={playerSlug}
         locale={locale}
         selectedGts={selectedGts}
@@ -317,7 +322,7 @@ export function SquadLayout() {
       {/* ─── Contenu ─────────────────────────────────────────────────────────── */}
       {!dbBusy && isPending && (
         <div className="flex items-center justify-center p-12 text-sm text-muted-foreground">
-          Chargement…
+          {t.loading}
         </div>
       )}
 
@@ -355,7 +360,7 @@ export function SquadLayout() {
         </div>
       )}
 
-      {!isPending && !isError && !data && (
+      {!isPending && !errorReplacesContent && !data && (
         <div className="p-6">
           <EmptyStateCard title={t.empty.noDataTitle} description={t.empty.noDataDescription} />
         </div>
@@ -364,7 +369,7 @@ export function SquadLayout() {
       {/* Coéquipier(s) sélectionné(s) mais aucune session commune : la composition
           exacte n'a jamais joué ensemble (sur le scope filtré) → état vide clair,
           pas les stats du joueur principal. */}
-      {!isPending && !isError && data && hasTeammates && compositionSessions.length === 0 && (
+      {!isPending && !errorReplacesContent && data && hasTeammates && compositionSessions.length === 0 && (
         <div className="p-6">
           <EmptyStateCard
             title={t.empty.invalidSelectionTitle}
@@ -373,7 +378,7 @@ export function SquadLayout() {
         </div>
       )}
 
-      {!isPending && !isError && data && !(hasTeammates && compositionSessions.length === 0) && (
+      {!isPending && !errorReplacesContent && data && !(hasTeammates && compositionSessions.length === 0) && (
         <div ref={contentRef} className="flex flex-col gap-6 p-6">
           {/* SessionBriefing — KPIs + verdict squad + drill-down click */}
           {/* Remplace l'ancienne section "Synergies avec les coéquipiers sélectionnés"

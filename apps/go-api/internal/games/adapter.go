@@ -297,6 +297,18 @@ const (
 	// l'EXPOSITION de cette mesure, rien d'autre du score. Ne pas l'élargir.
 	CapFilmLeadShare CapabilityKey = "film.lead_share"
 
+	// CapFilmRoleTimeline — le titre produit, PAR MATCH, LES RÔLES MVP ET LVP DANS LE TEMPS : le
+	// titulaire de chaque rôle par tranche de 30 s de la partie jouée, et le temps passé par chaque
+	// joueur dans chaque rôle. Lus des compteurs de joueur de l artefact rangé
+	// (`scoreTimeline.players[]`) et du tableau final, calculés par `analysis/roletimeline` et
+	// persistés dans `shared.match_role_timeline` (append-only + vue `_latest`).
+	//
+	// Halo Infinite : supported. Halo 5 : ABSENTE, pas de décodeur de film.
+	//
+	// ⚠ Clé FINE, même doctrine que les `film.*` ci-dessus : elle gouverne la PRODUCTION et
+	// l EXPOSITION de cette mesure. Ne pas l élargir.
+	CapFilmRoleTimeline CapabilityKey = "film.role_timeline"
+
 	// CapFilmReplayArtifact — le titre produit L'ARTEFACT DE REJEU 2D lui-même
 	// (`data/cache/replays/{slug}/{match}.json`) : trame de positions, kill-feed recalé,
 	// score, roster, calques d'objectif. C'est la SOURCE dont les quatre dérivés du film

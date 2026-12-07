@@ -66,6 +66,8 @@ type Match struct {
 	// Squad : frags et bilans de l'équipe alliée ; nil = match sans lecture
 	// d'équipe (AttachSquad le pose).
 	Squad *SquadSample
+	// Roles : temps passé MVP, LVP et classé ; nil = match non mesuré (AttachRoles le pose).
+	Roles *RoleSample
 }
 
 // GetStartTime implémente temporal.HasStartTime.

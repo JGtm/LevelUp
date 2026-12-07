@@ -199,14 +199,14 @@ export function HomeSpartanIdentityBanner({
               <div className="min-w-0">
                 <p
                   data-testid="home-spartan-gamertag"
-                  className="truncate text-3xl font-semibold text-foreground sm:text-4xl"
+                  className="truncate text-3xl font-semibold text-on-scrim sm:text-4xl"
                 >
                   {playerName}
                 </p>
                 {spartanIdentity.spartan_id ? (
                   <p
                     data-testid="home-spartan-id-value"
-                    className="mt-2 text-2xl font-medium italic tracking-label-3xl text-foreground sm:text-3xl"
+                    className="mt-2 text-2xl font-medium italic tracking-label-3xl text-on-scrim sm:text-3xl"
                   >
                     {spartanIdentity.spartan_id}
                   </p>

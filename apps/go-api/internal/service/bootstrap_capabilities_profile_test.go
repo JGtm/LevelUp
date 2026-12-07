@@ -377,3 +377,33 @@ func TestClipsOffered_ParTitre(t *testing.T) {
 		t.Error("le prédicat injecté doit décider par titre")
 	}
 }
+
+// TestGameInstallAsked : la question « Où est installé Halo Infinite ? » demande la capacité de profil (bureau) ET le
+// prédicat de titre injecté (capacité `film.replay_3d`). Sans l'un des deux, faux : un titre sans rejeu 3D (Halo 5) ne
+// porte pas la question, même au bureau.
+func TestGameInstallAsked(t *testing.T) {
+	cas := []struct {
+		nom      string
+		launch   string
+		env      string
+		predicat func(string) bool
+		slug     string
+		want     bool
+	}{
+		{"bureau, titre capable", config.LaunchModeDesktop, "", func(s string) bool { return s == "capable" }, "capable", true},
+		{"bureau, titre sans rejeu 3D", config.LaunchModeDesktop, "", func(s string) bool { return s == "capable" }, "autre", false},
+		{"bureau sans prédicat", config.LaunchModeDesktop, "", nil, "capable", false},
+		{"hébergé, titre capable", config.LaunchModeDefault, "production", func(string) bool { return true }, "capable", false},
+	}
+	for _, c := range cas {
+		t.Run(c.nom, func(t *testing.T) {
+			s := NewBootstrapService(chargerPourBootstrap(t, c.launch, c.env, "", ""), nil)
+			if c.predicat != nil {
+				s.WithGameInstallTitle(c.predicat)
+			}
+			if got := s.gameInstallAsked(c.slug); got != c.want {
+				t.Errorf("gameInstallAsked(%q) = %v, attendu %v", c.slug, got, c.want)
+			}
+		})
+	}
+}

@@ -11,7 +11,8 @@
  * `dowLabels(locale)`.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // Signature du littéral prohibé (début du tableau — tolère guillemets simples

@@ -17,7 +17,7 @@
  * CE QU'IL NE PRÉTEND PAS : il ne dit rien des autres paires de l'allowlist (elles restent des
  * paires, et c'est un autre chantier). Il tient la frontière que ce lot a nommée.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { dirname, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

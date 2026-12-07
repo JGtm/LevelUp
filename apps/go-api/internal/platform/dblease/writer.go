@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"sync"
 	"time"
+
+	"levelup/go-api/internal/platform/verrous"
 )
 
 // ErrDBLocked est retourné par AcquireWriter / AcquireWriterCtx quand le lease
@@ -38,7 +40,7 @@ type LeasedWriter struct {
 	db          *sql.DB
 	path        string
 	kind        Kind
-	mu          *sync.Mutex // mutex partagé du package, déjà tenu à la construction
+	turn        *verrous.Jeton // jeton du chemin (file d'arrivée commune), déjà tenu à la construction
 	acquiredAt  time.Time
 	releaseOnce sync.Once
 }
@@ -107,7 +109,7 @@ func (w *LeasedWriter) CommitWithCheckpoint(ctx context.Context, tx *sql.Tx) err
 func (w *LeasedWriter) Release() {
 	w.releaseOnce.Do(func() {
 		heldMs := time.Since(w.acquiredAt).Milliseconds()
-		w.mu.Unlock()
+		w.turn.Rendre()
 		recordRelease(w.kind)
 		slog.Debug("dblease released",
 			"kind", string(w.kind),
@@ -118,94 +120,76 @@ func (w *LeasedWriter) Release() {
 }
 
 // AcquireWriter tente d'acquérir un writer exclusif sur la DB ciblée par path.
-// Bloque au plus `timeout` puis retourne ErrDBLocked. Préférer
+// Attend son tour (ordre d'arrivée, voir le paquet) au plus `timeout` puis retourne
+// ErrDBLocked ; un délai nul ou négatif fait un essai unique. Préférer
 // AcquireWriterCtx pour les flux pilotés par contexte.
 //
 // L'appelant DOIT capturer le résultat et appeler Release() (typiquement via
 // defer w.Release()) — sinon le lease reste tenu indéfiniment.
 func AcquireWriter(db *sql.DB, path string, kind Kind, timeout time.Duration) (*LeasedWriter, error) {
-	mu := leaseMutex(path)
-	deadline := time.Now().Add(timeout)
+	turn := leaseTurn(path)
 	start := time.Now()
-
-	for {
-		if mu.TryLock() {
-			waitMs := time.Since(start).Milliseconds()
-			recordAcquire(kind, waitMs)
-			slog.Debug("dblease acquired",
-				"kind", string(kind),
-				"path", path,
-				"wait_ms", waitMs,
-			)
-			return &LeasedWriter{
-				db: db, path: path, kind: kind, mu: mu, acquiredAt: time.Now(),
-			}, nil
-		}
-		if time.Now().After(deadline) {
-			recordTimeout(kind)
-			slog.Warn("dblease timeout",
-				"kind", string(kind),
-				"path", path,
-				"timeout", timeout,
-			)
-			return nil, fmt.Errorf("dblease: %s lease timeout after %v on %s: %w",
-				kind, timeout, path, ErrDBLocked)
-		}
-		time.Sleep(pollInterval)
+	if !turn.PrendreAvant(timeout) {
+		recordTimeout(kind)
+		slog.Warn("dblease timeout",
+			"kind", string(kind),
+			"path", path,
+			"timeout", timeout,
+		)
+		return nil, fmt.Errorf("dblease: %s lease timeout after %v on %s: %w",
+			kind, timeout, path, ErrDBLocked)
 	}
+	waitMs := time.Since(start).Milliseconds()
+	recordAcquire(kind, waitMs)
+	slog.Debug("dblease acquired",
+		"kind", string(kind),
+		"path", path,
+		"wait_ms", waitMs,
+	)
+	return &LeasedWriter{
+		db: db, path: path, kind: kind, turn: turn, acquiredAt: time.Now(),
+	}, nil
 }
 
-// AcquireWriterCtx acquiert un writer sur la DB ciblée. Bloque jusqu'à
-// l'acquisition ou l'annulation du contexte. Adapté aux flux longs (sync
-// engine) où le contexte porte le shutdown / cancellation.
+// AcquireWriterCtx acquiert un writer sur la DB ciblée. Attend son tour (ordre
+// d'arrivée, voir le paquet) jusqu'à l'acquisition ou l'annulation du contexte.
+// Adapté aux flux longs (sync engine) où le contexte porte le shutdown / cancellation.
 //
 // Si le contexte est annulé avant l'acquisition, retourne une erreur qui wrap
 // ctx.Err() ET ErrDBLocked (les deux peuvent être matchés via errors.Is).
 func AcquireWriterCtx(ctx context.Context, db *sql.DB, path string, kind Kind) (*LeasedWriter, error) {
-	mu := leaseMutex(path)
-	ticker := time.NewTicker(pollInterval)
-	defer ticker.Stop()
-	start := time.Now()
-
-	for {
-		// Court-circuit si le ctx est DÉJÀ annulé, AVANT TryLock : sinon un lease
-		// libre serait accordé sur un ctx mort (ex. RunDelta HTTP repris après
-		// cancelScheduler au shutdown) → écriture après duckdb.CloseAll (#7659).
-		// Défense en profondeur : le caller ne devrait plus tenter d'écrire, mais
-		// on refuse le lease par sûreté (revue adversariale 2026-06-02).
-		if err := ctx.Err(); err != nil {
-			recordTimeout(kind)
-			slog.WarnContext(ctx, "dblease ctx déjà annulé — lease refusé avant acquisition",
-				"kind", string(kind), "path", path, "err", err)
-			return nil, fmt.Errorf("dblease: %s lease cancelled on %s: %w",
-				kind, path, errors.Join(ErrDBLocked, err))
-		}
-		if mu.TryLock() {
-			waitMs := time.Since(start).Milliseconds()
-			recordAcquire(kind, waitMs)
-			slog.DebugContext(ctx, "dblease acquired",
-				"kind", string(kind),
-				"path", path,
-				"wait_ms", waitMs,
-			)
-			return &LeasedWriter{
-				db: db, path: path, kind: kind, mu: mu, acquiredAt: time.Now(),
-			}, nil
-		}
-		select {
-		case <-ctx.Done():
-			recordTimeout(kind)
-			slog.WarnContext(ctx, "dblease ctx cancelled",
-				"kind", string(kind),
-				"path", path,
-				"err", ctx.Err(),
-			)
-			// errors.Join wrappe les DEUX sentinels — un caller peut faire
-			// errors.Is(err, ErrDBLocked) ou errors.Is(err, context.Canceled).
-			return nil, fmt.Errorf("dblease: %s lease cancelled on %s: %w",
-				kind, path, errors.Join(ErrDBLocked, ctx.Err()))
-		case <-ticker.C:
-			// retry
-		}
+	// Contexte DÉJÀ annulé = lease refusé, même libre : sinon un lease serait accordé sur un
+	// ctx mort (ex. RunDelta HTTP repris après cancelScheduler au shutdown) → écriture après
+	// duckdb.CloseAll (#7659). Le caller ne devrait plus tenter d'écrire ; on refuse par sûreté.
+	if err := ctx.Err(); err != nil {
+		recordTimeout(kind)
+		slog.WarnContext(ctx, "dblease ctx déjà annulé — lease refusé avant acquisition",
+			"kind", string(kind), "path", path, "err", err)
+		return nil, fmt.Errorf("dblease: %s lease cancelled on %s: %w",
+			kind, path, errors.Join(ErrDBLocked, err))
 	}
+	turn := leaseTurn(path)
+	start := time.Now()
+	if err := turn.Prendre(ctx); err != nil {
+		recordTimeout(kind)
+		slog.WarnContext(ctx, "dblease ctx cancelled",
+			"kind", string(kind),
+			"path", path,
+			"err", err,
+		)
+		// errors.Join wrappe les DEUX sentinels — un caller peut faire
+		// errors.Is(err, ErrDBLocked) ou errors.Is(err, context.Canceled).
+		return nil, fmt.Errorf("dblease: %s lease cancelled on %s: %w",
+			kind, path, errors.Join(ErrDBLocked, err))
+	}
+	waitMs := time.Since(start).Milliseconds()
+	recordAcquire(kind, waitMs)
+	slog.DebugContext(ctx, "dblease acquired",
+		"kind", string(kind),
+		"path", path,
+		"wait_ms", waitMs,
+	)
+	return &LeasedWriter{
+		db: db, path: path, kind: kind, turn: turn, acquiredAt: time.Now(),
+	}, nil
 }

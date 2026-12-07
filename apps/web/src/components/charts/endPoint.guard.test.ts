@@ -19,7 +19,8 @@
  * Pas d'allowlist : aucun fichier n'a de raison de ré-écrire le motif.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve, sep } from 'node:path'
 
 const FOOTPRINTS: { name: string; re: RegExp }[] = [

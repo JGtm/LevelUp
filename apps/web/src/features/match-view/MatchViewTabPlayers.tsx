@@ -12,6 +12,7 @@ import type {
   MatchEncounterRow,
   MatchHighlightEvent,
   MatchKillerVictimPair,
+  MatchRoleTimeline,
   MatchRosterRow,
   MatchScoreboardRow,
   MatchViewHeader,
@@ -25,13 +26,18 @@ import { MatchAssistChart } from './MatchAssistChart'
 import { MatchEncountersTable } from './MatchEncountersTable'
 import { MatchFragDiffChart } from './MatchFragDiffChart'
 import { MatchNemesisCards } from './MatchNemesisCards'
+import { MatchRoleTimelineCard } from './MatchRoleTimeline'
 import { MatchScoreboard } from './MatchScoreboard'
 import type { MatchViewText } from './i18n'
 
 interface Props {
+  playerSlug: string
+  matchId: string
   header: MatchViewHeader
   rank: MatchViewRank
   scoreboard: MatchScoreboardRow[]
+  /** Rôles MVP et LVP au fil du match — absent quand le titre ne sert pas la mesure (la carte n'est alors pas posée). */
+  roleTimeline: MatchRoleTimeline | undefined
   roster: MatchRosterRow[]
   killerVictim: MatchKillerVictimPair[]
   /** Bloc « assistances » — absent quand le match n'a aucune ligne de film. */
@@ -46,9 +52,12 @@ interface Props {
 }
 
 export function MatchViewTabPlayers({
+  playerSlug,
+  matchId,
   header,
   rank,
   scoreboard,
+  roleTimeline,
   roster,
   killerVictim,
   assistPairs,
@@ -70,6 +79,10 @@ export function MatchViewTabPlayers({
             events={highlightEvents}
             scoreboard={scoreboard}
             meXUID={meXUID}
+            playerSlug={playerSlug}
+            matchId={matchId}
+            header={header}
+            locale={locale}
             t={t}
           />
           <DuelsRow
@@ -106,12 +119,14 @@ export function MatchViewTabPlayers({
         />
       </DetailSection>
 
+      {/* MVP / LVP au fil du match — sous le tableau des scores dont elle reprend l'ordre des joueurs */}
+      <MatchRoleTimelineCard block={roleTimeline} scoreboard={scoreboard} />
+
       {/* §4 — Historique des rencontres : carte grise, tableau bord à bord (aucun texte d'aide existant, donc pas de ⓘ) */}
       <SectionCard title={t.sectionEncounters} label={t.sectionEncounters} className="overflow-hidden">
         <MatchEncountersTable
           rows={encounters}
           locale={locale}
-          hideCardWrapper
         />
       </SectionCard>
     </>

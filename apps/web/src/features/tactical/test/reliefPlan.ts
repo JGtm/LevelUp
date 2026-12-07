@@ -41,7 +41,7 @@ export function sidecarDuRelief(relief: boolean) {
 /** La frame qu'un calculateur rendrait pour une coupe donnée (arrondie au quart d'unité, comme lui) : l'image teintée, aucun masque, des traits vides. */
 export function frameDuRelief(cut: number | null = null): ReliefFrame {
   const empty = { points: new Float32Array(0), offsets: new Uint32Array(1) }
-  return { width: 40, height: 10, cut: cut === null ? null : quantizeCut(cut), image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, walls: empty } }
+  return { width: 40, height: 10, cut: cut === null ? null : quantizeCut(cut), image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, under: empty, treads: empty, walls: empty } }
 }
 
 const FRAMES_PAR_COUPE = new Map<number | null, ReliefFrame>()

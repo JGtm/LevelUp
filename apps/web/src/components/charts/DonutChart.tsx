@@ -13,7 +13,7 @@
  *
  * Le ChartCard parent gère les états loading/error/empty.
  */
-import { useCallback } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import type { EChartsCoreOption } from 'echarts/core'
 
 import { resolveToken, type SemanticToken } from '@/lib/accessibility'
@@ -38,7 +38,8 @@ export interface ChartPointDonut {
 }
 
 export interface DonutChartProps {
-  title?: string
+  /** Titre de la carte ; un nœud permet d'y joindre un bouton d'information. */
+  title?: ReactNode
   series: ChartSeries<ChartPointDonut>[]
   loading?: boolean
   error?: Error | null
@@ -61,6 +62,10 @@ export interface DonutChartProps {
   centerValue?: string
   /** Libellé affiché au centre, sous la valeur (petit texte) — ex "Victoires". */
   centerLabel?: string
+  /** Légende posée en pied de carte (hors canvas), p. ex. `RoleLegend`. */
+  legend?: ReactNode
+  /** Écriture de la valeur d'une tranche dans l'infobulle (défaut : le nombre). */
+  formatValue?: (value: number) => string
 }
 
 export function DonutChart({
@@ -77,6 +82,8 @@ export function DonutChart({
   showLegend,
   centerValue,
   centerLabel,
+  legend,
+  formatValue,
 }: DonutChartProps) {
   const buildOption = useCallback(
     (s: ChartSeries<ChartPointDonut>[]) =>
@@ -88,6 +95,7 @@ export function DonutChart({
         showLegend,
         centerValue,
         centerLabel,
+        formatValue,
       }),
     [
       sliceColors,
@@ -97,6 +105,7 @@ export function DonutChart({
       showLegend,
       centerValue,
       centerLabel,
+      formatValue,
     ],
   )
 
@@ -109,6 +118,7 @@ export function DonutChart({
       emptyMessage={emptyMessage}
       height={height}
       buildOption={buildOption}
+      legend={legend}
     />
   )
 }
@@ -121,6 +131,7 @@ interface BuildOpts {
   showLegend?: boolean
   centerValue?: string
   centerLabel?: string
+  formatValue?: (value: number) => string
 }
 
 /**
@@ -139,6 +150,7 @@ export function buildDonutOption(
     showLegend = true,
     centerValue,
     centerLabel,
+    formatValue,
   } = opts
   if (series.length === 0) {
     return { backgroundColor: CHART_BG }
@@ -212,7 +224,7 @@ export function buildDonutOption(
       trigger: 'item',
       // Le compte et la part à la langue de l'application (« 1 234 » et « 33,3 % »), jamais le gabarit brut.
       formatter: (p: SliceParam) =>
-        `${escapeHtml(p.name ?? '')} : <b>${tipNumberAuto(p.value ?? 0)}</b> (${tipNumber(p.percent ?? 0, 1)} %)`,
+        `${escapeHtml(p.name ?? '')} : <b>${formatValue ? escapeHtml(formatValue(p.value ?? 0)) : tipNumberAuto(p.value ?? 0)}</b> (${tipNumber(p.percent ?? 0, 1)} %)`,
     },
     // Légende désactivée quand un texte central est affiché (les labels de tranche
     // suffisent et libèrent le canvas pour le `graphic` centré) ou quand

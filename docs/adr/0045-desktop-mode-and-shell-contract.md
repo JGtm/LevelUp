@@ -1099,6 +1099,44 @@ The server reads and writes `{short8}.json.gz` and nothing else (ADR 0034, amend
 - A raw `{short8}.json` is not a replay for the gate: it is not counted, not read and not deleted. The queue lists `.json.gz` replays only, so it never rebuilds the match of a raw file; the desktop app has no screen that generates a missing replay.
 - The gate writes atomically (temporary file, then rename); a replay file is never laid by hard link, so no file-system fallback exists.
 
+## Amendment of 2026-12-06 - the server state event
+
+The notification area menu becomes the only view of the application once the window is closed (next amendment), and the
+shell may not compute anything. A sixth event joins D-2 and L21.b/L21.c, **one line, same single writer**:
+`{"event":"server_state","status":"…","work":["…"],"alert":false,"page_busy":false}`, written once the server is ready,
+then at every change read every 5 s (`cmd/server/boot_shell_state.go`, under `ShellIntegration` and `-mode desktop` only).
+The server gathers the facts (a sync cycle running, from the auto-sync scheduler or the presence daemon; the end of the
+last cycle; a token file of the machine marked `reauth_required`; a clip being rendered by the page and its progress,
+`clips.Service.Rendering`; 3D preparations running or queued, `replay3d.Service.PendingCount`) and composes the state in
+the player's language (`internal/analysis/shellstate`, catalogue `shell_state.*`): `status` is one line (sign-in needed,
+then syncing, then the age of the last sync), `work` one line per running job and empty when none, `alert` says that
+an action of the player is expected (today: Xbox sign-in), `page_busy` that the page carries work that must finish
+before it is unloaded (a clip render). The shell keeps the last state (`ShellState::apply_server_state`) and computes
+nothing from it: it only follows `page_busy` when the window closes (next amendment); a malformed line is logged and
+ignored like any other.
+
+## Amendment of 2026-12-06 - closing the window unloads the page
+
+Amends the L21.c close behaviour. With `close_to_tray` on and the notification icon present, the cross (and Alt+F4,
+the taskbar) no longer hides the window: it **destroys** it, so the page is unloaded (WebView2 memory, 3D scene, replay
+playback) while the server, the sync and the requested work go on. No question is asked. With `close_to_tray` off, or
+no icon, the cross still quits through the clean shutdown, unchanged.
+
+- **Clip render.** A clip is rendered by the page. While the last `server_state` says `page_busy`, the cross hides the
+  window instead; the shell destroys it at the first state that says the page is free. Showing the window again in the
+  meantime cancels the pending unload. Only the clip being rendered holds the page; queued clips wait for the next page.
+- **Reopening.** "Open", a click on the icon, a notification click (second instance) or removing the icon recreate the
+  window, from a separate thread (building a WebView2 window inside a main-thread event handler blocks). The window
+  comes back on the last page it showed, kept when it was destroyed, if that page belongs to this server's port and is
+  not the entry route; otherwise on the server home page (`navigation::reopen_url`). The session cookie lives in the
+  WebView2 profile, not in the window: the single-use entry secret is never replayed.
+- **No window.** When the last window disappears, tauri asks to exit without a code. That request now keeps the
+  application running when the page was unloaded on purpose (`ShellState::on_exit_requested`); it is only emitted by
+  the destruction of the last window (session end goes through `RunEvent::Exit`), so it cannot hide a real shutdown.
+- **Server death or "Quit" without a window.** The supervisor recreates the window on an embedded screen before showing
+  the stopped screen; "Quit" from the icon recreates it on the "closing" screen, then starts the clean shutdown.
+- The maximized state of a recreated window is restored when it is shown, as after a hidden start.
+
 ## Alternatives rejected
 
 - **Wails** (D-1): no signed updater and a smaller plugin set than Tauri 2 for the NSIS and updater chain needed.
@@ -1109,6 +1147,15 @@ The server reads and writes `{short8}.json.gz` and nothing else (ADR 0034, amend
 - **A standalone binary embedding the site** (C10, D-11 of the plan): not retained, resources travel as Tauri resources;
   stays in the backlog.
 - **`tauri-driver` for the end-to-end test** (D-21): depends on a driver aligned with the installed WebView2.
+
+## Amendment of 2026-12-06 - what the icon shows
+
+The shell draws the last `server_state` (`tray_view.rs`, `ShellState::tray_view_to_show`, redrawn only when the view
+changes): the notification menu opens with the status line then the running work (at most three lines, greyed, not
+clickable), then Open, Sync now, Quit; the tooltip is the product name and the status line (127 characters at most);
+an `alert` paints a red dot on the icon and, through `WebviewWindow::set_overlay_icon` (Windows only), on the taskbar
+button, laid again when the window is recreated. All texts come from the server, composed in the player's language;
+there is no entry to suspend the sync.
 
 ## References
 

@@ -94,6 +94,9 @@ type Deps struct {
 	// Credentials rejoue les jetons d'une connexion qui a précédé le profil
 	// (wizard : connexion puis déclaration). nil ⇒ rien à rejouer (CLI).
 	Credentials CredentialSeeder
+	// Cycle relance le cycle de synchronisation quand la création d'un profil n'a écrit aucun
+	// jeton (seconde création des deux jeux du premier lancement). nil ⇒ pas de relance (CLI).
+	Cycle CycleLauncher
 	// Purge porte les écritures DESTRUCTRICES (cf. purge.go). Regroupées : ce
 	// sont les seules de l'annuaire, et une purge incomplète est pire qu'une
 	// purge refusée — les voir ensemble rend l'oubli visible au câblage.
@@ -117,6 +120,7 @@ type Directory struct {
 	creator  ProfileCreator
 	watcher  WatcherNotifier
 	seeder   CredentialSeeder
+	cycle    CycleLauncher
 	purge    PurgeDeps
 	titles   []string
 	now      func() time.Time
@@ -145,6 +149,7 @@ func New(d Deps) *Directory {
 		creator:  d.Creator,
 		watcher:  d.Watcher,
 		seeder:   d.Credentials,
+		cycle:    d.Cycle,
 		purge:    d.Purge,
 		titles:   titles,
 		now:      now,

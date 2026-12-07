@@ -373,7 +373,7 @@ func gwItemTakeInWindow(b gwPickupBounds, apparUS, tUS uint64) bool {
 
 // logGroundWeaponItems journalise le calque avec ses dénominateurs.
 func logGroundWeaponItems(ctx context.Context, cov GroundWeaponItemsCoverage) {
-	slog.InfoContext(ctx, "rejeu : armes au sol individuelles",
+	slog.InfoContext(ctx, "replay: individual ground weapons",
 		"objets", cov.Objects, "publiees", cov.Published, "auRepos", cov.AtRest,
 		"lacheurNomme", cov.DropperNamed, "prisesRecues", cov.TakesTotal,
 		"ramasseurNomme", cov.PickupLinked,

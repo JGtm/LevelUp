@@ -3,6 +3,8 @@ package prestige
 import (
 	"context"
 	"time"
+
+	"levelup/go-api/internal/i18n"
 )
 
 // repository.go — interfaces de persistance du module Prestige.
@@ -135,6 +137,13 @@ type PresetArcRepo interface {
 	GetByID(ctx context.Context, id string) (PresetArc, error)
 	GetSteps(ctx context.Context, presetArcID string) ([]PresetArcStep, error)
 	Replace(ctx context.Context, titleSlug string, arcs []PresetArc, steps []PresetArcStep) error
+}
+
+// ArcTextSource donne les textes, dans toutes les langues, de la proposition du coach dont
+// l'acceptation a créé l'arc `arcID`. `found` est faux quand aucune proposition n'a créé cet arc
+// (arc libre, preset, ou proposition retirée). Port tenu par le dépôt des propositions du coach.
+type ArcTextSource interface {
+	ArcTexts(ctx context.Context, arcID string) (titles, descriptions i18n.Text, found bool, err error)
 }
 
 // ---------- SquadChallengeRepo (shared_social.duckdb) ----------

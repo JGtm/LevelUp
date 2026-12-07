@@ -41,6 +41,7 @@ import { WinRateVsHistoryBulletChart } from '@/features/squad/WinRateVsHistoryBu
 import { MapPerfVsHistoryChart } from '@/features/squad/MapPerfVsHistoryChart'
 import { LeadShareMapChart } from '@/components/charts/LeadShareMapChart'
 import { TimeseriesLeadShareByMonth } from './TimeseriesLeadShare'
+import { TimeseriesRoles } from './TimeseriesRoles'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { formatMessage } from '@/lib/i18n/format'
 import { fragsManifest } from '@/lib/i18n/generated/frags'
@@ -329,6 +330,9 @@ export function TimeseriesSummaryTab({
 
       {/* Mainmise par mois : juste apres « Performance solo », meme population solo complete. */}
       {hasFilmDecoder && <TimeseriesLeadShareByMonth months={data.lead_share_by_month} />}
+
+      {/* Rôles MVP / LVP par période : sous la Mainmise par mois, même population. */}
+      {hasFilmDecoder && <TimeseriesRoles roles={data.roles_over_time} />}
 
       {/* Taux de victoire (gauche) | Performance par carte (droite) —
           réutilisation des wrappers Escouade (teammates.02 + .13). */}

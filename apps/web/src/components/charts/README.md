@@ -160,6 +160,10 @@ Props : `values: number[]`, `token?: SemanticToken` (default `info`), `width?` (
 
 Geometry lives in `sparklineGeometry.ts` (`sparklinePoints` / `lastPoint`) — pure functions, no DOM, unit-tested in `sparklineGeometry.test.ts` (no canvas mock required). Consumers : `features/admin/convergence/PostSyncMatrix`, `features/admin/sync/SyncCycleHistory`, `features/explorer` briefing tile (win-rate trend). **Not** to be confused with `OutcomeSparkline` in `features/palmares/PalmaresRelationsPage` (a categorical W/L outcome band, a different pattern).
 
+### `<RoleTimelineGrid>` (DOM/CSS, non-ECharts)
+
+One row per player, one cell per match slice coloured by the role held at the end of the slice (`ROLE_TOKENS` from `lib/charts/roles/model`: MVP, neither, LVP), Start / Middle / End phase marks above the cells, and the time spent in each role aligned on the right. A cell before the player joined the ranking stays empty. Every measured cell is an `img` with its own accessible name. Same choice as `StackedTrack`: `Heatmap2DChart` carries neither per-row totals nor phase separators. Pure presentation: rows and texts arrive already computed (`features/match-view/matchRoleTimeline.logic.ts`). The shared legend is `<RoleLegend>`; the dashed empty state is the caller's (`EmptyStateNotice`), at the grid's minimum height.
+
 ## Color tokens
 
 Wrappers consume `SemanticToken` strings (resolved at runtime via `tokenCssVar` / `resolveToken`). Common tokens :

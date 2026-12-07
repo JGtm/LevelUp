@@ -16,7 +16,7 @@
  * pile empilée sous `xl` (celle-là se mesure contre la FENÊTRE, pas contre la carte : elle ne
  * bouge pas quand le terrain change de taille).
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

@@ -139,6 +139,12 @@ const (
 	CompteurMainmiseEcrites     = "postsync_replay_lead_share_ecrites_total"
 	CompteurMainmiseEchecs      = "postsync_replay_lead_share_echecs_total"
 	CompteurMainmiseNonMesurees = "postsync_replay_lead_share_non_mesurees_total"
+	// Rôles MVP et LVP dans le temps projetés des artefacts rangés, écrits dans `match_role_timeline`
+	// (cf. roles.go). Même lecture que la Mainmise : écrites (refus compris), échecs (un défaut),
+	// non mesurées (un état normal, compté pour ne jamais se confondre avec zéro).
+	CompteurRolesEcrits     = "postsync_replay_role_timeline_ecrits_total"
+	CompteurRolesEchecs     = "postsync_replay_role_timeline_echecs_total"
+	CompteurRolesNonMesures = "postsync_replay_role_timeline_non_mesures_total"
 	// Positions joueurs projetees des artefacts ranges, ecrites dans `match_player_positions`
 	// (cf. positions.go, decision utilisateur 1). CompteurPositionsEcrites : passes persistees ;
 	// CompteurPositionsEchecs : writer indisponible, absent du cablage, ou INSERT refuse — un

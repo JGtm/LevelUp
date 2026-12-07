@@ -17,6 +17,7 @@ use levelup_desktop::logfile::{LogSink, MAX_LOG_BYTES};
 use levelup_desktop::roots::{self, Roots};
 use levelup_desktop::screen::Screen;
 use levelup_desktop::secret::Secret;
+use levelup_desktop::server_state::ServerState;
 use levelup_desktop::shell_settings::ShellSettings;
 use levelup_desktop::sidecar::SidecarSpec;
 use levelup_desktop::supervisor::{self, Host, Outcome, ShellConfig, ShellHandle};
@@ -65,6 +66,8 @@ pub enum Call {
     Notify(Toast),
     /// Les reglages que le serveur a annonces (L21.c).
     Settings(ShellSettings),
+    /// L'etat du serveur, garde par la coquille.
+    State(ServerState),
     /// La machine a demande de montrer la fenetre si elle est cachee (serveur mort).
     Reveal,
 }
@@ -156,6 +159,9 @@ impl Host for Recorder {
     }
     fn apply_shell_settings(&mut self, settings: &ShellSettings) {
         self.push(Call::Settings(settings.clone()));
+    }
+    fn apply_server_state(&mut self, state: &ServerState) {
+        self.push(Call::State(state.clone()));
     }
     fn reveal_window_if_hidden(&mut self) {
         self.push(Call::Reveal);

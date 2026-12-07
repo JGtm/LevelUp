@@ -52,7 +52,7 @@ function baseLayer(over: Partial<ReplayMapBackgroundLayer> = {}): ReplayMapBackg
   }
 }
 
-const INK = { base: '#6b7078', outline: '#ffffff' }
+const INK = { base: '#6b7078', outline: '#ffffff', halo: '#000000' }
 const Z = { min: 0, max: 5 }
 /** Le suivi du joueur ouvert, sans joueur ouvert : les tests du suivi sont dans `useReplayRelief.follow.test.tsx`. */
 const NO_FOLLOW = { doc: testReplayDoc(), player: null, frameRef: { current: 0 } }
@@ -63,7 +63,7 @@ function options(over: Partial<ReplayReliefOptions> = {}): ReplayReliefOptions {
 
 function frame(over: Partial<ReliefFrame> = {}): ReliefFrame {
   const empty = { points: new Float32Array(0), offsets: new Uint32Array(1) }
-  return { width: 40, height: 10, cut: null, image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, walls: empty }, ...over }
+  return { width: 40, height: 10, cut: null, image: new Uint8ClampedArray(4), alpha: null, planAlpha: null, lines: { steps: empty, contours: empty, under: empty, treads: empty, walls: empty }, ...over }
 }
 
 function ready(over: Partial<ReliefFiles> = {}): ReliefFiles {
@@ -249,7 +249,7 @@ describe('useReplayRelief — les traits du relief, toujours actifs sur le Relie
   })
 
   it('une base de teinte illisible (jeton non résolu) : pas de calque de traits, sans lever', () => {
-    const { result } = renderHook(() => useReplayRelief(options({ style: 'relief', ink: { base: '', outline: '#fff' } })))
+    const { result } = renderHook(() => useReplayRelief(options({ style: 'relief', ink: { base: '', outline: '#fff', halo: '#000' } })))
     expect(result.current.linesLayer).toBeNull()
   })
 })

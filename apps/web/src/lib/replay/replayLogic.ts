@@ -4,6 +4,8 @@
  */
 import type { ReplayBounds, ReplayMapObject, ReplayPoint } from '@/lib/api/types'
 
+import { clamp } from '../clamp'
+import { lastIndexAtOrBefore, upperBound } from '../indexSearch'
 import { matchClock } from './matchClock'
 import type { ReplayDocumentReady, ReplayTrackReady } from './replayNormalize'
 import type { ReplayCutPoint } from './replayReadyTypes'
@@ -51,14 +53,8 @@ function breaksLine(p: { g?: number; cut?: boolean }): boolean {
  * STRICTEMENT à l'intérieur de la piste (recherche binaire). L'appelant traite les bords.
  */
 function bracketAt<P extends { t: number }>(points: readonly P[], t: number): { a: P; b: P } {
-  let lo = 0
-  let hi = points.length - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (points[mid].t <= t) lo = mid
-    else hi = mid
-  }
-  return { a: points[lo], b: points[hi] }
+  const hi = upperBound(points, (p) => p.t, t)
+  return { a: points[hi - 1], b: points[hi] }
 }
 
 /**
@@ -198,10 +194,6 @@ export function usefulHeight(bounds: ReplayBounds, available: number, pad: numbe
  */
 export const ZOOM_LEVELS = [1, 1.5, 2, 3] as const
 export type ZoomLevel = (typeof ZOOM_LEVELS)[number]
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v
-}
 
 /**
  * clampCenter — le centre de la fenêtre, ramené là où la fenêtre reste DANS la scène.
@@ -539,14 +531,7 @@ export function heldReading(
  */
 export function lastIndexAt(points: readonly { t: number }[], t: number): number {
   if (points.length === 0 || t < points[0].t) return -1
-  let lo = 0
-  let hi = points.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (points[mid].t <= t) lo = mid
-    else hi = mid - 1
-  }
-  return lo
+  return lastIndexAtOrBefore(points, (p) => p.t, t)
 }
 
 /**

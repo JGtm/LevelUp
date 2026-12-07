@@ -15,7 +15,7 @@ import (
 //   - le claim est libéré à la fin → une nouvelle source peut l'obtenir.
 //
 // Sert de garde-fou anti-régression de la dédup cross-source unifiée 2026-06-02.
-// À lancer sous -race. Le claim ne prend jamais le leaseMutex (cf. godoc
+// À lancer sous -race. Le claim ne prend jamais le bail dblease (cf. godoc
 // coordinator.go) → aucun cycle claim↔lease, donc pas de deadlock à simuler ici.
 func TestStampede_CrossSource_SingleSync(t *testing.T) {
 	runner := &mockRunner{delay: 150 * time.Millisecond}

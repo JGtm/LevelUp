@@ -165,6 +165,8 @@ func (e *environnement) cibleForge(carte himap.CarteForge) (cible, []mapvar.Obje
 	// sont baties — le lire ici attacherait a Vagabond les noms de Dynasty et d'Origin.
 	c.ajouteNom(carte.Nom)
 	c.ancres = ancresDesObjectifs(entree.Objectives)
+	c.apparitions = apparitionsDeVariante(v.Objects)
+	c.variante = v
 	return c, v.Objects, nil
 }
 

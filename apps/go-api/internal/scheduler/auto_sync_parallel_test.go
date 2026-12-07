@@ -5,7 +5,7 @@
 // (5 min/joueur). Avec errgroup.SetLimit(poolSize), les sync-par-joueur
 // tournent en parallèle → cycle ~5-8 min.
 //
-// Audit Agent 1 confirmé : pas de risque deadlock car dblease.leaseMutex
+// Audit Agent 1 confirmé : pas de risque deadlock car le bail dblease (par chemin)
 // sérialise les writes shared au niveau Go applicatif, et les writes
 // match_participants sont protégés par singleflight (phase 2.3).
 //

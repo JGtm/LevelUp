@@ -120,6 +120,13 @@ func TestSessionUsageAggregate_DePersisterAuBloc(t *testing.T) {
 	} {
 		seedUsageParticipant(t, sharedDB, p.match, p.xuid, p.gt, p.team)
 	}
+	// m2 porte aussi un fantôme du lobby dans le camp du joueur (toutes mesures à zéro, présent à la fin) : il ne compte
+	// pas dans l'effectif, la part équitable de m2 reste 1 sur 3.
+	if _, err := sharedDB.SQLDb().Exec(`
+		INSERT INTO match_participants (match_id, xuid, gamertag, team_id, present_at_completion, kills, deaths, assists, personal_score)
+		VALUES ('m2', 'G', 'Ghost', 0, TRUE, 0, 0, 0, 0)`); err != nil {
+		t.Fatalf("seed fantôme: %v", err)
+	}
 
 	// Écritures par le persister RÉEL : deux passes sur m1 (la re-passe fait foi).
 	persister := persist.NewUsageSummaryPersister(sharedDB.SQLDb())
@@ -167,7 +174,7 @@ func TestSessionUsageAggregate_DePersisterAuBloc(t *testing.T) {
 		t.Fatalf("matchs = %+v, attendu m1 et m2 mesurés, m3 non", matchs)
 	}
 	if tc.TeamSize["m1"] != 2 || tc.TeamSize["m2"] != 3 {
-		t.Errorf("effectifs de camp = (%d, %d) ; attendu (2, 3)", tc.TeamSize["m1"], tc.TeamSize["m2"])
+		t.Errorf("effectifs de camp = (%d, %d) ; attendu (2, 3) : le fantôme de m2 ne compte pas", tc.TeamSize["m1"], tc.TeamSize["m2"])
 	}
 	prisesDuJoueur := 0
 	for _, m := range matchs {

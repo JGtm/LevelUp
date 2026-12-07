@@ -35,7 +35,8 @@
  *      du contrat (interdiction de les re-hand-writer).
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 import { extractContractSurface } from './contractSurface'
 
@@ -82,6 +83,7 @@ const MANUAL_CAPABILITY_TYPES = [
   { name: 'ReplayRegenStatus', file: 'components/replay-regen/queries.ts', route: 'GET /desktop/replay-regen et POST .../start|pause|resume' },
   { name: 'ReplayGenerationStatus', file: 'features/_shared/replayGeneration/queries.ts', route: 'GET .../replay/generation et POST .../replay/generate' },
   { name: 'ReplayGenerationOutcome', file: 'features/_shared/replayGeneration/queries.ts', route: 'POST .../replay/generate' },
+  { name: 'Replay3DStatus', file: 'features/_shared/replay3d/status.ts', route: 'GET /settings/replay-3d' },
   { name: 'GameInstallSearchResult', file: 'features/settings/replay3dQueries.ts', route: 'POST /desktop/game-install/search' },
   { name: 'Replay3DMatchState', file: 'features/match-replay/scene3d/replay3dQueries.ts', route: 'GET .../replay/3d/state et POST .../replay/3d/prepare|cancel' },
   { name: 'Replay3DQualityState', file: 'features/match-replay/scene3d/replay3dQueries.ts', route: 'GET .../replay/3d/state' },

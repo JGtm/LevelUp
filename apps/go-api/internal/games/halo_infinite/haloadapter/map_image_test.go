@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"levelup/go-api/internal/assets"
 	"levelup/go-api/internal/platform/netguard"
 )
 
@@ -115,5 +116,42 @@ func TestFetchMapImage_Demo_AucuneRequete(t *testing.T) {
 	}
 	if requetes.Load() != 0 {
 		t.Errorf("%d requête(s) émise(s) en démo, attendu 0", requetes.Load())
+	}
+}
+
+// Une image au-delà du plafond des images de carte est refusée par la lecture elle-même : le CDN ne
+// peut pas servir son corps entier (la lecture s'arrête au plafond), l'erreur se reconnaît par
+// assets.ErrMapImageTooLarge, sans nouvelle tentative.
+func TestFetchMapImage_ImageDemesuree(t *testing.T) {
+	const total = 4 * assets.MapImageMaxBytes
+	var requetes atomic.Int32
+	var ecrits atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/versions/") {
+			_, _ = w.Write([]byte(`{"AssetId":"map-1","VersionId":"ver-1","PublicName":"Streets","Description":"",` +
+				`"Files":{"Prefix":"https://blobs.test/ugc/","FileRelativePaths":["images/hero.png"]}}`))
+			return
+		}
+		requetes.Add(1)
+		morceau := make([]byte, 64<<10)
+		for ecrit := 0; ecrit < total; ecrit += len(morceau) {
+			n, err := w.Write(morceau)
+			ecrits.Add(int64(n))
+			if err != nil {
+				return
+			}
+			w.(http.Flusher).Flush()
+		}
+	}))
+	t.Cleanup(srv.Close)
+	got, err := providerVers(srv).WithTokens(testTokens()).FetchMapImage(context.Background(), "map-1", "ver-1", true)
+	if !errors.Is(err, assets.ErrMapImageTooLarge) || got != nil {
+		t.Fatalf("(%d octets, %v), attendu assets.ErrMapImageTooLarge", len(got), err)
+	}
+	if requetes.Load() != 1 {
+		t.Errorf("%d requête(s) au CDN, attendu 1 (refus définitif)", requetes.Load())
+	}
+	if ecrits.Load() >= total {
+		t.Errorf("le CDN a écrit %d octets sur %d : le corps n'a pas été borné", ecrits.Load(), total)
 	}
 }

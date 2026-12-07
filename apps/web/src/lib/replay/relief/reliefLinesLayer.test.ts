@@ -23,10 +23,10 @@ function segment(x1: number, y1: number, x2: number, y2: number): LineSet {
   return { points: Float32Array.of(x1, y1, x2, y2), offsets: Uint32Array.of(0, 2) }
 }
 
-const INK = { edge: 'E', contour: 'C', wall: 'W', outline: 'O' }
+const INK = { edge: 'E', contour: 'C', wall: 'W', under: 'U', underHalo: 'H', tread: 'T', outline: 'O' }
 
 function input(over: Partial<ReliefLinesInput> = {}): ReliefLinesInput {
-  return { calibration: CAL, steps: EMPTY, contours: EMPTY, walls: EMPTY, outline: EMPTY, ink: INK, ...over }
+  return { calibration: CAL, steps: EMPTY, contours: EMPTY, under: EMPTY, treads: EMPTY, walls: EMPTY, outline: EMPTY, ink: INK, ...over }
 }
 
 describe('drawReliefLinesLayer', () => {
@@ -65,6 +65,24 @@ describe('drawReliefLinesLayer', () => {
     drawReliefLinesLayer(ctx, input({ steps: segment(0, 0, 5, 5) }), project)
     expect(ops.filter((o) => o.op === 'beginPath')).toHaveLength(1)
     expect(ops.filter((o) => o.op === 'set strokeStyle').map((o) => o.args[0])).toEqual(['E'])
+  })
+
+  it('les passages couverts sont des tirets clairs posés sur un liseré sombre, le pointillé est remis à plein', () => {
+    const { ops, ctx } = recordingContext()
+    drawReliefLinesLayer(ctx, input({ under: segment(0, 0, 5, 5) }), project)
+    expect(ops.filter((o) => o.op === 'stroke')).toHaveLength(2)
+    expect(ops.filter((o) => o.op === 'set strokeStyle').map((o) => o.args[0])).toEqual(['H', 'U'])
+    expect(ops.filter((o) => o.op === 'set lineWidth').map((o) => o.args[0])).toEqual([2.6, 1.1])
+    expect(ops.filter((o) => o.op === 'setLineDash').map((o) => o.args[0])).toEqual([[4, 3], []])
+    const order = ops.map((o) => o.op)
+    expect(order.indexOf('setLineDash')).toBeGreaterThan(order.indexOf('stroke')) // le liseré est plein
+  })
+
+  it('les contremarches sont un trait fin plein à leur encre, sans pointillé', () => {
+    const { ops, ctx } = recordingContext()
+    drawReliefLinesLayer(ctx, input({ treads: segment(0, 0, 5, 5) }), project)
+    expect(ops.filter((o) => o.op === 'set strokeStyle').map((o) => o.args[0])).toEqual(['T'])
+    expect(ops.filter((o) => o.op === 'setLineDash')).toEqual([])
   })
 
   it('le liseré est FERMÉ, les autres familles ne le sont pas', () => {

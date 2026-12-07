@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"levelup/go-api/internal/domain/replaydoc"
 	"levelup/go-api/internal/mapfondsidecar"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
@@ -231,7 +230,7 @@ func TestConvertitUnFond_ImagePlanMetAJourPlanImage(t *testing.T) {
 			Source: "test", GeneratedAt: time.Now().UTC(), Style: "test",
 		},
 		PlanImage: "carte.plan.png",
-		Plan:      &replaydoc.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}}},
+		Plan:      &mapfondsidecar.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}}},
 	}
 	if err := mapfondsidecar.Write(cheminJSON, avant); err != nil {
 		t.Fatal(err)
@@ -347,7 +346,7 @@ func TestConvertitUnFond_ImageReliefMetAJourReliefImage(t *testing.T) {
 			Source: "test", GeneratedAt: time.Now().UTC(), Style: "test",
 		},
 		PlanImage:   "carte.plan.webp",
-		Plan:        &replaydoc.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}}},
+		Plan:        &mapfondsidecar.MapBackgroundPlan{Source: "t", Vertices: 4, Faces: 1, Edges: [][4]float64{{0, 0, 1, 0}}},
 		ReliefImage: "carte.relief.png",
 		ReliefData:  "carte.relief.json.gz",
 	}
@@ -395,11 +394,34 @@ func TestSidecarDuFond_ChoisitLeChampParLeNom(t *testing.T) {
 		champ   champImage
 	}{
 		{"carte.png", champFond}, {"carte.plan.png", champPlan}, {"carte.relief.png", champRelief},
+		{"carte.plan.infection.png", champPlanFamille},
 	}
 	for _, c := range cas {
 		sidecar, champ := sidecarDuFond(filepath.Join("dossier", c.fichier))
 		if sidecar != filepath.Join("dossier", "carte.json") || champ != c.champ {
 			t.Errorf("%s : sidecar %q, champ %d ; attendu dossier/carte.json, champ %d", c.fichier, sidecar, champ, c.champ)
 		}
+	}
+}
+
+// Le nom d'une image de famille convertie se pose sur la famille du plan par mode, et sur elle seule.
+func TestNommeImageDeFamille(t *testing.T) {
+	meta := &mapfondsidecar.MapBackground{PlanModes: &mapfondsidecar.MapBackgroundPlanModes{Families: []mapfondsidecar.MapBackgroundPlanFamily{
+		{Family: "other_modes", Image: "carte.plan.other_modes.png"}, {Family: "slayer"},
+	}}}
+	if err := nommeImageDeFamille(meta, "carte.plan.other_modes.webp"); err != nil {
+		t.Fatal(err)
+	}
+	if got := meta.PlanModes.Families[0].Image; got != "carte.plan.other_modes.webp" {
+		t.Errorf("image = %q", got)
+	}
+	if meta.PlanModes.Families[1].Image != "" {
+		t.Errorf("une autre famille a ete touchee : %+v", meta.PlanModes.Families[1])
+	}
+	if err := nommeImageDeFamille(meta, "carte.plan.ctf.webp"); err == nil {
+		t.Error("une famille absente du sidecar doit etre refusee")
+	}
+	if err := nommeImageDeFamille(&mapfondsidecar.MapBackground{}, "carte.plan.ctf.webp"); err == nil {
+		t.Error("un sidecar sans plan par mode doit refuser")
 	}
 }

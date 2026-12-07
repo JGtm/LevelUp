@@ -104,6 +104,7 @@ Tous les chemins passent par `PathResolver` (`internal/domain/title/registry.go`
 | Enrichissements joueur | `data/titles/{slug}/players/{gamertag}/stats.duckdb` |
 | Aliases Xbox globaux | `data/global/xbox_aliases.duckdb` |
 | Archive des films (chunks zstd-3/brut/zlib + manifestes) | `PathResolver.FilmArchiveDir()` : `film_chunks/{short8}/` et `film_manifests/` (réglage `film_archive_dir`, défaut `data/cache`) ; recompression et déplacement = commandes de l'utilisateur (`levelup film recompress`, `film archive-move`), jamais automatiques |
+| Rejeux 2D générés | `PathResolver.ReplayArtifactsDir(slug)` : `data/cache/replays/{slug}/` par défaut ; avec le réglage `replay_artifacts_dir` (dossier partagé entre serveurs), `<dossier>/{slug}/couches-<empreinte>/` (empreinte des révisions de couches du décodeur, `internal/replayshare`) ; nettoyage des anciennes empreintes = commande de l'utilisateur (`levelup replay prune`, simulation par défaut), jamais automatique |
 | Images « Vue 3D » des cartes (bureau seulement ; image rendue par la scène + copie du calage, fond périmé = fond absent, ADR 0051) | `PathResolver.MapVue3DDir(slug)` : `data/titles/{slug}/map_vue3d/` ; jamais dans l'arbre des fonds publiés ni dans le dépôt |
 | Tokens auth (source unique) | `data/auth/watcher_tokens/{xuid}.json` |
 | Comptes utilisateurs (rôle, mot de passe, xuid lié) | `data/auth/users.json` |
@@ -364,7 +365,11 @@ Référence complète des commandes : `docs/COMMANDS.md`. Déploiement : `docs/R
     document de rejeu produits par le décodeur n'entrent pas dans cette règle : le décodeur est un
     projet public, un champ que LevelUp ne lit pas y est légitime.
 19. **Décodeur : une montée par version de LevelUp.** La régénération du parc des rejeux se
-    lance une fois, à la publication de la version, pas à chaque montée intermédiaire.
+    lance une fois, à la publication de la version, pas à chaque montée intermédiaire. Avec un dossier partagé
+    (`replay_artifacts_dir`), les rejeux se rangent par empreinte des couches du décodeur : cette régénération unique
+    sert tous les serveurs qui partagent le dossier, et les autres empreintes se retirent par `levelup replay prune`
+    (geste de l'utilisateur, simulation par défaut ; une empreinte plus récente que celle du serveur n'est supprimée
+    qu'avec `--include-newer`).
 
 ## Diagnostic de revue de code — anti-patterns interdits
 
@@ -509,7 +514,7 @@ git commit -m "refactor(phase2): ..."
   `0048` **fonds de carte tenus par le maillage de navigation** (même décodeur pour le natif, module `any`, et le Forge,
   `navmesh.blob` ; le fond riche reste la base, le maillage cadre par rognage et arbitre par la référence de sol ; plan des
   murs sous deux formes tirées du même maillage : l'image `<clé>.plan.webp`, fond « Plan » et défaut, et le vecteur `plan`
-  du sidecar, servi mais plus dessiné par le client web (chaque fond ne garde que ce qui lui est propre) ; orientation par quarts de tour horaires dans la projection
+  du sidecar, que le serveur ne sert plus depuis le 2026-12-06 faute de lecteur (chaque fond ne garde que ce qui lui est propre) ; orientation par quarts de tour horaires dans la projection
   unique, par carte, partagée par le rejeu, la Tactique et « Occupation du terrain » ; carte sans maillage = dégradation
   nommée, chaîne historique, pas de plan ; maillage secondaire ignoré et compté ; `-plan-seul` ajoute le plan sans recuire ;
   `internal/mapfondsidecar` seul lecteur et écrivain du sidecar complet) ·
@@ -540,7 +545,14 @@ git commit -m "refactor(phase2): ..."
   fichiers 3D choisi par le joueur ; `IT3D_EKUR_DIR` lue par la scène seule ; crédit du contributeur, clause 7(b) ;
   amendement du 2026-11-30 : onglet Tâches `/admin/tasks` (routes `desktop/replay-3d/jobs/*`), dossier 3D commun à deux serveurs
   (verrous de construction et présence sous `.verrous/`, file et index sous `<Data>/replay3d-state/`, tampon de format jamais
-  descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`)).
+  descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`)) ·
+  `0052` **temps forts : détection et clips** (détecteur pur `analysis/highlights`, un fichier par match à côté de l'artefact
+  de rejeu, aucune écriture en base ; signaux à poids en quatre paliers, regroupement des actes par valeur, fusion des moments
+  proches, 5 moments par joueur sans remplissage ; score non fiable = aucune lecture de score ; `highlights.Revision` rangée
+  dans le fichier, rattrapage au démarrage ; fenêtre de clip de 8 à 20 s ; file des clips d'un rendu à la fois, groupée par
+  match, clip = média de la bibliothèque (ADR 0046) ; supprimer un clip écarte son moment par un vote « nul » append-only,
+  rendu à la liste si un clip vivant le porte ; capacité `RenderClips` du bureau seul, aucune route de clips en démo ; limites
+  nommées : bombe, crâne, véhicules, table des médailles sans empreinte ; idée venue de csstat, créditée).
 
 READMEs catalogues : `apps/go-api/internal/analysis/{temporal,breakdown,narrative}/README.md`,
 `apps/web/src/components/charts/README.md` (wrappers ECharts).

@@ -189,111 +189,117 @@ export function HomeSessionCarousel({
       {/* Contenu animé */}
       <div ref={contentRef}>
         {session ? (
-          <button
-            type="button"
-            className={`${cardClass} w-full cursor-pointer text-left border border-transparent transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
-            onClick={() => onNavigate(session.session_label, session.teammates ?? [])}
-            aria-label={th('home.sessions.detail_aria', { label: session.session_label })}
-          >
-            {/* Scores de performance */}
-            <div className="mb-2 flex items-baseline gap-3">
-              {session.avg_team_performance != null && (
-                <>
-                  <span
-                    className="text-2xl font-black leading-none"
-                    style={{ color: getPerfColor(session.avg_team_performance) }}
-                  >
-                    {Math.round(session.avg_team_performance)}
+          // La carte n'est pas un bouton qui contient l'infobulle (i), elle-même un bouton : HTML invalide.
+          // Le bouton de la carte est une nappe qui la recouvre (même bordure au survol, même focus clavier) ;
+          // le contenu passe par-dessus sans capter le clic, sauf l'infobulle, sœur de la nappe.
+          <div className={`${cardClass} relative w-full text-left`}>
+            <button
+              type="button"
+              className="absolute inset-0 h-full w-full cursor-pointer rounded-md border border-transparent transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => onNavigate(session.session_label, session.teammates ?? [])}
+              aria-label={th('home.sessions.detail_aria', { label: session.session_label })}
+            />
+            <div className="pointer-events-none relative" data-testid="session-card-content">
+              {/* Scores de performance */}
+              <div className="mb-2 flex items-baseline gap-3">
+                {session.avg_team_performance != null && (
+                  <>
+                    <span
+                      className="text-2xl font-black leading-none"
+                      style={{ color: getPerfColor(session.avg_team_performance) }}
+                    >
+                      {Math.round(session.avg_team_performance)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{th('home.sessions.team_label')}</span>
+                  </>
+                )}
+                {session.avg_player_performance != null && (
+                  <>
+                    <span
+                      className="text-2xl font-black leading-none"
+                      style={{ color: getPerfColor(session.avg_player_performance) }}
+                    >
+                      {Math.round(session.avg_player_performance)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{th('home.sessions.player_label')}</span>
+                  </>
+                )}
+              </div>
+
+              {/* Barre d'outcomes */}
+              <OutcomeBar
+                wins={session.wins}
+                draws={session.draws}
+                losses={session.losses}
+                dnfs={session.dnfs}
+              />
+
+              {/* Décompte des outcomes avec nombre de matchs */}
+              <p className="mt-1.5 flex flex-wrap gap-x-2 text-xs">
+                <span className="font-medium text-foreground">
+                  {th('home.sessions.match_count', { n: session.match_count })}
+                </span>
+                {session.wins > 0 && (
+                  <span style={{ color: tokenCssVar('outcome-win') }}>
+                    {th('home.sessions.wins_count', { n: session.wins })}
                   </span>
-                  <span className="text-xs text-muted-foreground">{th('home.sessions.team_label')}</span>
-                </>
-              )}
-              {session.avg_player_performance != null && (
-                <>
-                  <span
-                    className="text-2xl font-black leading-none"
-                    style={{ color: getPerfColor(session.avg_player_performance) }}
-                  >
-                    {Math.round(session.avg_player_performance)}
+                )}
+                {session.losses > 0 && (
+                  <span style={{ color: tokenCssVar('outcome-loss') }}>
+                    {th('home.sessions.losses_count', { n: session.losses })}
                   </span>
-                  <span className="text-xs text-muted-foreground">{th('home.sessions.player_label')}</span>
-                </>
+                )}
+                {session.draws > 0 && (
+                  <span style={{ color: tokenCssVar('outcome-draw') }}>
+                    {th('home.sessions.draws_count', { n: session.draws })}
+                  </span>
+                )}
+                {session.dnfs > 0 && (
+                  <span style={{ color: tokenCssVar('outcome-dnf') }}>
+                    {th('home.sessions.dnfs_count', { n: session.dnfs })}
+                  </span>
+                )}
+              </p>
+
+              {/* FDA moyen + playlist dominante + mode dominant */}
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {session.avg_kda != null && (
+                  <span>
+                    {th('home.sessions.kda_label')}{' '}
+                    <span style={{ color: tokenCssVar(kdaDivergentScale(session.avg_kda)) }}>
+                      {session.avg_kda.toFixed(2)}
+                    </span>
+                  </span>
+                )}
+                {(session.avg_kda != null && (session.dominant_playlist || session.dominant_mode)) && ' · '}
+                {session.dominant_playlist && (
+                  <span className="font-bold text-foreground">{session.dominant_playlist}</span>
+                )}
+                {session.dominant_playlist && session.dominant_mode && ' · '}
+                {session.dominant_mode && (
+                  <span className="font-bold text-foreground">{session.dominant_mode}</span>
+                )}
+                {(session.dominant_playlist || session.dominant_mode) && (
+                  <span className="pointer-events-auto relative ml-1 inline-flex">
+                    <InfoTooltip
+                      content={dominantTooltip}
+                      iconClass="w-3 h-3"
+                    />
+                  </span>
+                )}
+              </p>
+
+              {/* Date de début + durée */}
+              {session.started_at && (
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {formatSessionDate(session.started_at, locale)}
+                  {session.ended_at
+                    ? ` · ${th('home.sessions.duration_line', { duration: formatSessionDuration(session.started_at, session.ended_at) })}`
+                    : null}
+                </p>
               )}
             </div>
-
-            {/* Barre d'outcomes */}
-            <OutcomeBar
-              wins={session.wins}
-              draws={session.draws}
-              losses={session.losses}
-              dnfs={session.dnfs}
-            />
-
-            {/* Décompte des outcomes avec nombre de matchs */}
-            <p className="mt-1.5 flex flex-wrap gap-x-2 text-xs">
-              <span className="font-medium text-foreground">
-                {th('home.sessions.match_count', { n: session.match_count })}
-              </span>
-              {session.wins > 0 && (
-                <span style={{ color: tokenCssVar('outcome-win') }}>
-                  {th('home.sessions.wins_count', { n: session.wins })}
-                </span>
-              )}
-              {session.losses > 0 && (
-                <span style={{ color: tokenCssVar('outcome-loss') }}>
-                  {th('home.sessions.losses_count', { n: session.losses })}
-                </span>
-              )}
-              {session.draws > 0 && (
-                <span style={{ color: tokenCssVar('outcome-draw') }}>
-                  {th('home.sessions.draws_count', { n: session.draws })}
-                </span>
-              )}
-              {session.dnfs > 0 && (
-                <span style={{ color: tokenCssVar('outcome-dnf') }}>
-                  {th('home.sessions.dnfs_count', { n: session.dnfs })}
-                </span>
-              )}
-            </p>
-
-            {/* FDA moyen + playlist dominante + mode dominant */}
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {session.avg_kda != null && (
-                <span>
-                  {th('home.sessions.kda_label')}{' '}
-                  <span style={{ color: tokenCssVar(kdaDivergentScale(session.avg_kda)) }}>
-                    {session.avg_kda.toFixed(2)}
-                  </span>
-                </span>
-              )}
-              {(session.avg_kda != null && (session.dominant_playlist || session.dominant_mode)) && ' · '}
-              {session.dominant_playlist && (
-                <span className="font-bold text-foreground">{session.dominant_playlist}</span>
-              )}
-              {session.dominant_playlist && session.dominant_mode && ' · '}
-              {session.dominant_mode && (
-                <span className="font-bold text-foreground">{session.dominant_mode}</span>
-              )}
-              {(session.dominant_playlist || session.dominant_mode) && (
-                <span className="ml-1 inline-flex">
-                  <InfoTooltip
-                    content={dominantTooltip}
-                    iconClass="w-3 h-3"
-                  />
-                </span>
-              )}
-            </p>
-
-            {/* Date de début + durée */}
-            {session.started_at && (
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {formatSessionDate(session.started_at, locale)}
-                {session.ended_at
-                  ? ` · ${th('home.sessions.duration_line', { duration: formatSessionDuration(session.started_at, session.ended_at) })}`
-                  : null}
-              </p>
-            )}
-          </button>
+          </div>
         ) : null}
       </div>
 

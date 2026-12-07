@@ -25,6 +25,7 @@ import (
 	"database/sql"
 	"flag"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -98,7 +99,8 @@ func runBackfillKickoff(cfg *config.AppConfig, args []string) error {
 // kickoffBackfillOptions : le chemin des artefacts n'existe que pour un titre qui déclare le rejeu.
 func kickoffBackfillOptions(cfg *config.AppConfig, pr *titlePkg.PathResolver, o kickoffOptions) (kickoff.Options, error) {
 	// MarkReplay : aucune révision des notes ne suit cette commande, le post-sync de chaque joueur marqué les rejoue.
-	opts := kickoff.Options{TitleSlug: o.titleSlug, DryRun: o.dryRun, LotSize: o.lot, MarkReplay: true}
+	opts := kickoff.Options{TitleSlug: o.titleSlug, DryRun: o.dryRun, LotSize: o.lot, MarkReplay: true,
+		Suivi: joueursSuivis(cfg, o.titleSlug)}
 	caps, err := capabilitesDuTitre(cfg, o.titleSlug)
 	if err != nil {
 		return opts, err
@@ -114,6 +116,20 @@ func kickoffBackfillOptions(cfg *config.AppConfig, pr *titlePkg.PathResolver, o 
 		return filepath.Join(dir, titlePkg.ReplayArtifactFileName(matchID))
 	}
 	return opts, nil
+}
+
+// joueursSuivis dit si un joueur a un profil suivi pour le titre : seuls ceux-là reçoivent la marque « notes à
+// rejouer ». Un db_profiles.json illisible marque dans le doute, après l'avoir journalisé : une marque de trop
+// s'efface au passage suivant, une marque manquante laisse des notes périmées.
+func joueursSuivis(cfg *config.AppConfig, titleSlug string) kickoff.Suivi {
+	return func(xuid string) bool {
+		ok, err := cfg.HasTrackedProfile(titleSlug, xuid)
+		if err != nil {
+			slog.Warn("profils suivis illisibles, marque posée dans le doute", "title_slug", titleSlug, "err", err)
+			return true
+		}
+		return ok
+	}
 }
 
 // ouvrirSharedCoupDEnvoi ouvre la base : en LECTURE pour --dry-run (cohabite avec un serveur), en

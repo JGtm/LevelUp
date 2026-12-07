@@ -95,8 +95,11 @@ type burstQueue struct {
 // les écritures (TestLUSRV2Shadow_ParityWithLegacyOrchestration). Une ligne INFO par
 // rafale ; rend le nombre de rafales prises.
 //
+// Entre deux rafales, la fonction de WithBetweenBursts (quand elle est posée) cède le verrou de
+// la base du joueur, écrivain partagé rendu.
+//
 // Une file que le cycle n'a pas pu vider est un ÉCHEC, pas un succès partiel : écrivain
-// indisponible, ou contexte annulé entre deux rafales. L'erreur remonte (le filigrane n'a
+// indisponible, contexte annulé ou cession refusée entre deux rafales. L'erreur remonte (le filigrane n'a
 // pas avancé : le reste est repris au prochain cycle) pour qu'un appelant qui attend un
 // état complet — le recalcul d'une exclusion — ne se déclare pas terminé sur un état vide
 // ou partiel.
@@ -108,6 +111,13 @@ func runWriterBursts(ctx context.Context, shared SharedAccessor, base shadowRunC
 			slog.InfoContext(ctx, "lusr_v2: cycle interrompu entre deux rafales — reste reporté au prochain cycle",
 				"xuid", base.xuid, "bursts", bursts, "remaining", len(q.pending), "err", err)
 			return bursts, fmt.Errorf("cycle interrompu après %d rafale(s), %d match(s) restants: %w", bursts, len(q.pending), err)
+		}
+		if bursts > 0 && base.betweenBursts != nil {
+			if err := base.betweenBursts(ctx); err != nil {
+				slog.WarnContext(ctx, "lusr_v2: cession entre deux rafales refusée — reste reporté",
+					"xuid", base.xuid, "bursts", bursts, "remaining", len(q.pending), "err", err)
+				return bursts, fmt.Errorf("cession refusée après %d rafale(s), %d match(s) restants: %w", bursts, len(q.pending), err)
+			}
 		}
 		matches, held, err := runOneWriterBurst(ctx, shared, base, q, s)
 		if err != nil {

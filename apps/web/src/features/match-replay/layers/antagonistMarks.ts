@@ -22,6 +22,7 @@
 import type { AntagonistRole } from '@/lib/antagonists/antagonists'
 import { themedIconSrc } from '@/lib/themedIcon'
 
+import { canvasPixelRatio } from '../export/exportLayoutStore'
 import type { SlotTitle, SlotTitlesOf } from '../model/antagonistTitles'
 import type { XY } from '../../../lib/replay/replayLogic'
 
@@ -75,8 +76,11 @@ export interface TitleIcon {
 export interface TitleIcons {
   /** Pose l'image chargée d'un rôle ; les icônes déjà bâties de ce rôle sont écartées. */
   setSource(role: AntagonistRole, image: HTMLImageElement): void
-  /** L'icône du rôle à cette teinte, ce contour et cette densité ; `null` tant que l'image n'est pas chargée. */
-  iconOf(role: AntagonistRole, ink: string, outline: string, k: number): TitleIcon | null
+  /**
+   * L'icône du rôle à cette teinte, ce contour et cette résolution (`res`, pixels de toile par unité de dessin ; `k` par
+   * défaut) ; `null` tant que l'image n'est pas chargée. `wPx` et `hPx` restent en unités de dessin, quelle que soit `res`.
+   */
+  iconOf(role: AntagonistRole, ink: string, outline: string, k: number, res?: number): TitleIcon | null
 }
 
 function makeCanvas(w: number, h: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
@@ -149,13 +153,13 @@ export function createTitleIcons(): TitleIcons {
       sources.set(role, image)
       for (const key of [...cache.keys()]) if (key.startsWith(`${role}|`)) cache.delete(key)
     },
-    iconOf(role, ink, outline, k) {
+    iconOf(role, ink, outline, k, res = k) {
       const src = sources.get(role)
       if (!src) return null
-      const key = `${role}|${ink}|${outline}|${k}`
+      const key = `${role}|${ink}|${outline}|${res}`
       const known = cache.get(key)
       if (known) return known
-      const built = buildIcon(src, role, ink, outline, k)
+      const built = buildIcon(src, role, ink, outline, res)
       if (!built) return null
       if (cache.size >= CACHE_MAX) cache.clear()
       cache.set(key, built)
@@ -219,7 +223,7 @@ export interface TitleStyleSource {
 function labelTitleOf(title: SlotTitle, marks: AntagonistMarks, color: string, style: { k: number; labelStroke: string }): LabelTitle {
   const motion = title.motion
   return {
-    icon: marks.icons.iconOf(title.role, color, style.labelStroke, style.k),
+    icon: marks.icons.iconOf(title.role, color, style.labelStroke, style.k, canvasPixelRatio()),
     innerWPx: titleInnerWidthPx(title.role),
     count: title.count,
     alpha: motion?.kind === 'loss' ? titleFade(motion.progress) : 1,

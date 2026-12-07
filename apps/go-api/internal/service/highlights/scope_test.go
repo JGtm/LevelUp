@@ -369,3 +369,22 @@ func TestScope_SansAudienceLeJoueurActifSeul(t *testing.T) {
 		}
 	}
 }
+
+// Les sessions d'escouade choisies partent à la lecture des matchs et changent la clé de cache.
+func TestScope_SessionsDEscouadeTransmisesEtDansLaCle(t *testing.T) {
+	b, history, _, _ := scopeEnv()
+	ctx := context.Background()
+	q := domain.HighlightsScopeQuery{PickedSquadSessionLabels: []string{"Q1"}}
+	if _, err := b.QueryScope(ctx, q); err != nil {
+		t.Fatal(err)
+	}
+	if len(history.reqs) != 1 || len(history.reqs[0].PickedSquadSessionLabels) != 1 || history.reqs[0].PickedSquadSessionLabels[0] != "Q1" {
+		t.Fatalf("la lecture des matchs doit recevoir la session d'escouade : %+v", history.reqs)
+	}
+	sel := b.selectedPlayers(ctx, nil)
+	with, _ := scopeVariant("fr", q, sel)
+	without, _ := scopeVariant("fr", domain.HighlightsScopeQuery{}, sel)
+	if with == without {
+		t.Error("la clé de cache ignore les sessions d'escouade")
+	}
+}

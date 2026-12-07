@@ -144,6 +144,8 @@ export const explorerManifest = {
   "explorer.matches.col_perf_tooltip": { fr: "Score de performance 0–100 relatif à l'historique du joueur (50 = habituel).", en: "Performance score 0–100 relative to the player's own history (50 = usual)." },
   "explorer.matches.col_personal_score": { fr: "Score personnel", en: "Personal score" },
   "explorer.matches.col_personal_score_tooltip": { fr: "Points marqués en solo pendant la partie (éliminations, objectifs, assistances) — sans rapport avec le score de l'équipe.", en: "Points scored solo during the match (kills, objectives, assists) — unrelated to the team score." },
+  "explorer.matches.col_place": { fr: "Placement", en: "Placement" },
+  "explorer.matches.col_place_tooltip": { fr: "Place au tableau des scores du match, et titre de fin de match (MVP ou LVP).", en: "Place on the match scoreboard, and end-of-match title (MVP or LVP)." },
   "explorer.matches.col_rank": { fr: "Rang", en: "Rank" },
   "explorer.matches.col_rank_tooltip": { fr: "Palier de classement atteint sur ce match, ou progression de placement en cours.", en: "Ranking tier reached this match, or placement progress if unranked." },
   "explorer.matches.col_rating": { fr: "Note", en: "Rating" },

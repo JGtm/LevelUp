@@ -48,8 +48,18 @@ type WatcherNotifier interface {
 // CredentialSeeder écrit dans le magasin de jetons (ADR 0023) les jetons d'une
 // connexion antérieure à la création du profil. Implémenté par
 // *service.AuthCompletion ; no-op sans jetons en attente pour ce xuid.
+// Rend vrai quand des jetons ont été écrits : le rappel d'écriture de l'implémentation
+// a alors lancé le cycle de synchronisation du joueur.
 type CredentialSeeder interface {
-	SeedCredentials(ctx context.Context, xuid string)
+	SeedCredentials(ctx context.Context, xuid string) bool
+}
+
+// CycleLauncher relance le cycle de synchronisation, sans attendre le prochain tic.
+// Implémenté au câblage par le planificateur de l'auto-sync ; absent en CLI.
+// RelaunchCycle ne bloque pas : l'implémentation détache le cycle de la requête et,
+// si un cycle tourne déjà, en demande un de plus à sa fin plutôt que d'ignorer la demande.
+type CycleLauncher interface {
+	RelaunchCycle(ctx context.Context)
 }
 
 // ErrOnboardNoCreator : l'annuaire a été construit sans créateur de profil (Deps
@@ -96,8 +106,9 @@ func (d *Directory) Onboard(ctx context.Context, req domain.OnboardRequest) (dom
 
 	// Les jetons d'une connexion qui a précédé le profil sont écrits maintenant : le
 	// profil existe, et le suivi live (ci-dessous) peut les lire.
+	seeded := false
 	if d.seeder != nil && req.XUID != "" {
-		d.seeder.SeedCredentials(ctx, req.XUID)
+		seeded = d.seeder.SeedCredentials(ctx, req.XUID)
 	}
 
 	res := domain.OnboardResult{PlayerKey: playerKey, Warnings: warnings}
@@ -114,7 +125,27 @@ func (d *Directory) Onboard(ctx context.Context, req domain.OnboardRequest) (dom
 		SyncEnabled:       true,
 		InitialMaxMatches: req.InitialMaxMatches,
 	})
+	d.relaunchCycle(ctx, req.XUID, gamertag, titleSlug, seeded)
 	return res, nil
+}
+
+// relaunchCycle relance le cycle de synchronisation quand la création du profil n'a écrit aucun jeton.
+//
+// Invariants :
+//   - jamais deux cycles pour une même création : si des jetons ont été écrits (seeded), le rappel
+//     d'écriture a déjà lancé le cycle, il n'est pas relancé ici ;
+//   - quand rien n'a été écrit (deux jeux choisis au premier lancement : les jetons ont été écrits à la
+//     première création, la seconde n'a rien en attente), le cycle lancé par la première a pu lister les
+//     profils avant la seconde création : il est relancé pour voir le nouveau profil ;
+//   - jamais sans identité Xbox (pas de jeton possible, donc rien à synchroniser) ni sans lanceur câblé ;
+//   - toujours APRÈS la création du profil, que le cycle doit voir.
+func (d *Directory) relaunchCycle(ctx context.Context, xuid, gamertag, titleSlug string, seeded bool) {
+	if d.cycle == nil || xuid == "" || seeded {
+		return
+	}
+	slog.InfoContext(ctx, "directory: profil créé sans jeton à écrire — cycle de synchronisation relancé",
+		"xuid", xuid, "gamertag", gamertag, "title_slug", titleSlug)
+	d.cycle.RelaunchCycle(ctx)
 }
 
 // notifyWatcher ajoute le joueur au suivi live. Rend false — sans erreur — dans

@@ -3,7 +3,7 @@
  * boutons (jamais un bouton inactif ni de croix), la scène montée quand elle est prête, la caméra et le segment SD / HD.
  * La scène est simulée : `SceneMount` ne charge rien ici.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { SceneHost } from '@jgtm/infinite-theater-3d-scene'
@@ -98,7 +98,10 @@ describe('bandeau de préparation', () => {
     const p = props({ kind: 'band', band: { kind: 'no_space', message: 'Il manque 3 Go sur le disque.' } })
     const { unmount } = render(<Replay3dStage {...p} />)
     fireEvent.click(screen.getByRole('button', { name: 'Libérer l’espace' }))
-    expect(p.commands.freeSpace).toHaveBeenCalled()
+    // Le geste retire des cartes construites : il se confirme d'abord, rien ne part avant.
+    expect(p.commands.freeSpace).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: "Libérer l'espace" }))
+    expect(p.commands.freeSpace).toHaveBeenCalledTimes(1)
     unmount()
     band({ kind: 'unavailable' })
     expect(actionButtons()).toHaveLength(0)
@@ -200,6 +203,34 @@ describe('scène prête', () => {
     render(<Replay3dStage {...p} />)
     fireEvent.click(screen.getByRole('radio', { name: 'Il manque 3 Go.' }))
     fireEvent.click(screen.getByRole('button', { name: 'Libérer l’espace' }))
-    expect(p.commands.freeSpace).toHaveBeenCalled()
+    expect(p.commands.freeSpace).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: "Libérer l'espace" }))
+    expect(p.commands.freeSpace).toHaveBeenCalledTimes(1)
+  })
+
+  it('« Libérer l’espace » : annuler la question ne retire rien', () => {
+    const p = props({ kind: 'band', band: { kind: 'no_space', message: 'Il manque 3 Go sur le disque.' } })
+    render(<Replay3dStage {...p} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Libérer l’espace' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Annuler' }))
+    expect(p.commands.freeSpace).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('« Libérer l’espace » qui ne rend pas la place : le texte du serveur reste affiché, en français comme en anglais', () => {
+    const message = '2,0 Go libérés, mais la place reste insuffisante : il manque encore 7,0 Go sur le disque.'
+    const p = props({ kind: 'band', band: { kind: 'no_space', message: 'Il manque 9 Go sur le disque.' } })
+    p.commands.freeSpace = vi.fn((onResult?: (r: { message: string; satisfied: boolean }) => void) => onResult?.({ message, satisfied: false }))
+    render(<Replay3dStage {...p} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Libérer l’espace' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: "Libérer l'espace" }))
+    expect(screen.getByTestId('replay3d-free-notice')).toHaveTextContent(message)
+  })
+
+  it('la question de « Libérer l’espace » est dans la langue de la page', () => {
+    const p = props({ kind: 'band', band: { kind: 'no_space', message: 'x' } }, { locale: 'en' })
+    render(<Replay3dStage {...p} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Free up space' }))
+    expect(within(screen.getByRole('alertdialog')).getByText('Free up space?')).toBeInTheDocument()
   })
 })

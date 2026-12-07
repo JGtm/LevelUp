@@ -90,6 +90,9 @@ func (s *TeammatesService) buildBriefingHeaderForTeammatesPage(
 	// coéquipier connu hors sélection était sur l'équipe du main. Désactivé
 	// (no-op) si le chargement de l'équipe alliée a échoué en amont.
 	sharedMatches = compFilter.applyShared(sharedMatches)
+	// Un membre inscrit à un match sans y avoir joué : le match reste au bandeau, sa ligne n'entre ni
+	// dans ses moyennes ni dans son compte de matchs (teammates_matchs_sans_jeu.go).
+	sharedMatches = s.sansJeu.partagesJoues(sharedMatches, gtToXUID)
 
 	header := squadagg.BuildSquadHeader(ctx, s.gamertag, gtToXUID, sharedMatches)
 	// Mode degrade : si aucun match partage, le briefing repasse en mode solo

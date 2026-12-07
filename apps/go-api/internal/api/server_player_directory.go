@@ -14,7 +14,7 @@
 // atteignable ici autrement que derrière DaemonController, et l'annuaire n'a
 // besoin que de ces questions-là.
 //
-// Extrait de server_apiv1.go, assembleur déjà exempté du seuil de 500 lignes :
+// Extrait de server_apiv1.go, assembleur de montage sans logique :
 // on n'y ajoute pas d'adaptateurs.
 package api
 
@@ -43,6 +43,9 @@ type playerDirectoryDeps struct {
 	// credentials rejoue, à la création du profil, les jetons d'une connexion qui l'a
 	// précédé (wizard : connexion puis déclaration). nil = rien à rejouer.
 	credentials playerdirectory.CredentialSeeder
+	// cycle relance le cycle de synchronisation quand la création d'un profil n'a écrit aucun jeton
+	// (seconde création des deux jeux du premier lancement). nil = pas de relance.
+	cycle playerdirectory.CycleLauncher
 }
 
 // profileWriter est ce que l'annuaire attend du service de profils : créer et
@@ -80,6 +83,9 @@ func buildPlayerDirectory(d playerDirectoryDeps) port.PlayerDirectory {
 	}
 	if d.credentials != nil {
 		deps.Credentials = d.credentials
+	}
+	if d.cycle != nil {
+		deps.Cycle = d.cycle
 	}
 	// Le watcher peut être désactivé (daemon nil) ou n'être qu'un contrôleur de
 	// test : sans WatchedPlayers, l'annuaire se lit sur les registres fichiers.

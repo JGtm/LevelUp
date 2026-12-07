@@ -161,7 +161,7 @@ function QualityGroup({ high, quality, commands, t }: QualityProps) {
             {message || (high.kind === 'no_space' ? t.noSpaceFallback : t.failedFallback)}
           </span>
           {high.kind === 'no_space' && (
-            <Button size="sm" onClick={commands.freeSpace}>
+            <Button size="sm" onClick={() => commands.freeSpace()}>
               {t.freeSpace}
             </Button>
           )}

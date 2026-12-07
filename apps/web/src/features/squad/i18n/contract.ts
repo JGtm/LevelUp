@@ -5,6 +5,8 @@
 
 export interface SquadText {
   intlLocale: string
+  /** Libellé affiché pendant le chargement du contenu, sous la barre de filtres. */
+  loading: string
   title: {
     teammates: string
     allTeammates: string

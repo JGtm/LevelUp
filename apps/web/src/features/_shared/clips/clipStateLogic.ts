@@ -80,6 +80,14 @@ export function queueLine(queue: ClipQueueState | undefined): QueueLine | null {
   }
 }
 
+/**
+ * L'avertissement de place : le message du serveur quand les clips dépassent le seuil réglé, sinon vide. Il se dit même
+ * file au repos : le joueur le lit là où il demande ses clips (Médias), pas seulement dans l'administration.
+ */
+export function diskWarning(queue: ClipQueueState | undefined): string {
+  return queue?.over_warn ? (queue.warn_message ?? '') : ''
+}
+
 /** Le pourcentage d'avancement d'un clip en cours, entier de 0 à 100. */
 export function jobPercent(job: ClipJobView): number {
   return Math.round(Math.min(1, Math.max(0, job.progress)) * 100)

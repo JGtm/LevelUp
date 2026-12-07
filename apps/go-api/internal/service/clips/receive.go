@@ -86,6 +86,9 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 	if s.deps.MediaStored != nil {
 		s.deps.MediaStored()
 	}
+	if s.deps.RenderFinished != nil {
+		s.deps.RenderFinished(ctx)
+	}
 	slog.InfoContext(ctx, "clips: clip prêt", "id", jobID, "match_id", cj.MatchID, "moment_id", cj.MomentID,
 		"media_id", res.MediaID, "media_path", res.FilePath, "size_bytes", size, "created", res.Created)
 	return nil
@@ -94,7 +97,11 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 // stage écrit le corps dans un fichier temporaire du dossier des médias du joueur. Plafond [domain.ClipMaxBytes] et
 // contrôle de la tête : un échec ne laisse aucun fichier derrière lui.
 func (s *Service) stage(ctx context.Context, cj domain.ClipJob, body io.Reader) (path string, size int64, err error) {
-	dir := s.deps.TempDir(ctx, cj.TitleSlug, cj.PlayerSlug)
+	dir, err := s.deps.TempDir(ctx, cj.TitleSlug, cj.PlayerSlug)
+	if err != nil {
+		slog.ErrorContext(ctx, "clips: dossier de réception introuvable", "id", cj.ID, "match_id", cj.MatchID, "err", err)
+		return "", 0, fmt.Errorf("dossier de réception des clips: %w", err)
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", 0, fmt.Errorf("dossier de réception des clips: %w", err)
 	}
@@ -173,7 +180,7 @@ func (s *Service) markReady(ctx context.Context, jobID string, res port.ClipMedi
 	if j == nil {
 		return
 	}
-	j.MediaID, j.MediaPath, j.SizeBytes = res.MediaID, res.FilePath, res.SizeBytes
+	j.MediaID, j.MediaPath, j.SizeBytes, j.MediaThumbPath = res.MediaID, res.FilePath, res.SizeBytes, res.ThumbnailPath
 	s.finishLocked(ctx, j, domain.ClipStateReady, "")
 	observability.IncCounter(MetricDone)
 }

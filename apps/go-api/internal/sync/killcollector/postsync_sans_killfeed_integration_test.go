@@ -114,9 +114,9 @@ func TestRunPostSync_SansKillFeed_QuitteLeBacklogPourSaRevision(t *testing.T) {
 			"n est pas decode une fois", films.demandes)
 	}
 
-	if rev := revSansKillFeed(t, db, "muet"); !rev.Valid || rev.String != decfilm.Rev {
+	if rev := revSansKillFeed(t, db, "muet"); !rev.Valid || rev.String != KillSourceDecoderRev {
 		t.Fatalf("killsource_sans_killfeed_rev = %v, attendu %q — l issue « sans kill-feed » n est "+
-			"pas enregistree, le film reviendra a chaque cycle", rev, decfilm.Rev)
+			"pas enregistree, le film reviendra a chaque cycle", rev, KillSourceDecoderRev)
 	}
 	if ids, total := backlogAJour(context.Background(), db, 10, 0); total != 0 || len(ids) != 0 {
 		t.Fatalf("backlog apres passe = %v (total %d), attendu vide", ids, total)

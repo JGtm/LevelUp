@@ -22,6 +22,12 @@ export interface VitalityWindows {
   brk: number
   /** Une mesure de bouclier plus récente que cela, et en hausse, est une recharge en cours. */
   recharge: number
+  /**
+   * Jusqu'où, en images, la mesure d'avant se cherche en amont de la dernière. Le report n'a pas de limite dans une
+   * vie (non retransmis veut dire inchangé), mais la recherche remonte les points un à un : sans borne, une grandeur
+   * jamais transmise la ferait remonter toute la vie à chaque image. Au-delà, le joueur est dit apparu plein.
+   */
+  lookback: number
 }
 
 /** Ce que la vitalité a fait de neuf à une image. */
@@ -42,15 +48,17 @@ const EMPTY = 0.001
 
 /**
  * previousOf rend la mesure d'avant celle de `current`, dans la même vie. Sans mesure plus ancienne, le joueur est
- * apparu plein : la valeur d'avant est 1 (le flux ne retransmet pas le plein du départ).
+ * apparu plein : la valeur d'avant est 1 (le flux ne retransmet pas le plein du départ). La recherche est bornée par
+ * `VitalityWindows.lookback`.
  */
 function previousOf(
   life: ReplayTrackReady,
   frame: number,
   current: HeldReading,
+  lookback: number,
   pick: (p: { sh?: number; hp?: number }) => number | undefined,
 ): number {
-  return heldReading(life.points, frame - current.age - 1, pick, Number.POSITIVE_INFINITY)?.value ?? 1
+  return heldReading(life.points, frame - current.age - 1, pick, lookback)?.value ?? 1
 }
 
 /**
@@ -68,7 +76,7 @@ export function vitalityEventsAt(
   let breakAge = -1
   let recharging = false
   if (shield && shield.age <= Math.max(windows.hit, windows.brk, windows.recharge)) {
-    const before = previousOf(life, frame, shield, (p) => p.sh)
+    const before = previousOf(life, frame, shield, windows.lookback, (p) => p.sh)
     if (shield.value < before) {
       if (shield.age <= windows.hit) hitAge = shield.age
       if (shield.value <= EMPTY && before > EMPTY && shield.age <= windows.brk) breakAge = shield.age
@@ -77,7 +85,7 @@ export function vitalityEventsAt(
     }
   }
   if (health && health.age <= windows.hit) {
-    const before = previousOf(life, frame, health, (p) => p.hp)
+    const before = previousOf(life, frame, health, windows.lookback, (p) => p.hp)
     if (health.value < before) hitAge = hitAge < 0 ? health.age : Math.min(hitAge, health.age)
   }
   if (hitAge < 0 && breakAge < 0 && !recharging) return NO_VITALITY_EVENTS

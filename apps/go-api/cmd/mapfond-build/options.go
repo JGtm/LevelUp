@@ -1,15 +1,16 @@
 package main
 
-// options.go — LA LIGNE DE COMMANDE : quatre gestes, les options de chacun, et le SEUL endroit qui
+// options.go — LA LIGNE DE COMMANDE : cinq gestes, les options de chacun, et le SEUL endroit qui
 // valide leurs combinaisons.
 //
-// Les quatre gestes de l'outil. Une option se rattache à l'un d'eux, sinon elle n'existe pas
+// Les cinq gestes de l'outil. Une option se rattache à l'un d'eux, sinon elle n'existe pas
 // (`TestChaqueOptionSeRattacheAUnGeste`) :
 //
-//	cuire des cartes                  --maps --title --out-dir --natives --forge --style --mpp --avis
-//	refaire le plan sans recuire      --plan-seul, avec --maps --title --out-dir --natives --forge --avis
+//	cuire des cartes                  --maps --title --out-dir --natives --forge --style --mpp --avis --variantes-natives
+//	refaire le plan sans recuire      --plan-seul, avec --maps --title --out-dir --natives --forge --avis --variantes-natives
 //	ajouter le relief sans recuire    --relief-seul, avec --maps --title --out-dir --natives --forge --avis
-//	produire le tableau avant / après --rapport-tsv [--avant-dir], avec une cuisson, un plan seul ou un relief seul
+//	ajouter les points d'apparition   --apparitions-seul, avec --maps --title --out-dir --natives --forge --avis
+//	produire le tableau avant / après --rapport-tsv [--avant-dir], avec une cuisson ou l'un des trois gestes « seul »
 
 import (
 	"errors"
@@ -23,7 +24,7 @@ import (
 	"github.com/JGtm/halo-infinite-map-images/himap"
 )
 
-// geste groupe les options d'un des quatre gestes.
+// geste groupe les options d'un des cinq gestes.
 type geste struct {
 	titre   string
 	options []string
@@ -32,12 +33,14 @@ type geste struct {
 // gestes : la table qui range chaque option sous son geste. L'aide s'écrit depuis elle.
 var gestes = []geste{
 	{"Cuire des cartes (geste par défaut)",
-		[]string{"maps", "title", "out-dir", "natives", "forge", "style", "mpp", "avis"}},
+		[]string{"maps", "title", "out-dir", "natives", "forge", "style", "mpp", "avis", "variantes-natives"}},
 	{"Refaire le plan des murs et l'image plan sans recuire (s'ajoute à la sélection de la cuisson)",
 		[]string{"plan-seul"}},
 	{"Ajouter le relief aux fonds publiés sans les recuire (s'ajoute à la sélection de la cuisson ; exclut -plan-seul)",
 		[]string{"relief-seul"}},
-	{"Produire le tableau avant / après (s'ajoute à une cuisson, à un plan seul ou à un relief seul)",
+	{"Ajouter les points d'apparition des joueurs aux sidecars publiés sans rien recuire (s'ajoute à la sélection de la cuisson ; exclut -plan-seul et -relief-seul)",
+		[]string{"apparitions-seul"}},
+	{"Produire le tableau avant / après (s'ajoute à une cuisson, à un plan seul, à un relief seul ou à des apparitions seules)",
 		[]string{"rapport-tsv", "avant-dir"}},
 }
 
@@ -52,11 +55,13 @@ type options struct {
 	titleSlug, maps, outDir string
 	natives, forge          bool
 	avis                    string
+	// variantesNatives : dossier des variantes des cartes natives, pour le plan par mode (cuisson et plan seul).
+	variantesNatives string
 	// Cuisson seulement.
 	style string
 	mpp   float64
-	// Plan seul et relief seul : deux gestes qui ne recuisent pas le fond, et qui s'excluent.
-	planSeul, reliefSeul bool
+	// Plan seul, relief seul et apparitions seules : trois gestes qui ne recuisent pas le fond, et qui s'excluent.
+	planSeul, reliefSeul, apparitionsSeul bool
 	// Tableau avant / après.
 	rapports rapportsDemandes
 	// poses : les options écrites sur la ligne de commande, pour refuser celles qu'un geste ignore.
@@ -76,9 +81,13 @@ func declareOptions(fs *flag.FlagSet, o *options) {
 	fs.Float64Var(&o.mpp, "mpp", 0, "cote du pixel en metres (0 = "+fmt.Sprintf("%.4f", himap.EchelleFondCarte)+", celle de production)")
 	fs.StringVar(&o.avis, "avis", "", "fichier(s) d'avis du user, separes par des virgules : le premier donne la regle "+
 		"(forme du rognage au maillage par carte), les suivants ignorer / reprendre ; vide = comportement d'avant")
+	fs.StringVar(&o.variantesNatives, "variantes-natives", "", "dossier des variantes des cartes natives (<map_id>.mvar, rapatriees par mapnav-fetch -fichier map.mvar), "+
+		"pour le plan par mode ; vide = le depot de variantes. Ne sert ni -relief-seul ni -apparitions-seul")
 	fs.BoolVar(&o.planSeul, "plan-seul", false, "refait le plan des murs et l'image plan des sidecars publies, depuis leur maillage de navigation, sans recuire")
 	fs.BoolVar(&o.reliefSeul, "relief-seul", false, "ajoute le relief (image, donnees, deux champs du sidecar) aux fonds publies : la carte est cuite en memoire, "+
 		"le relief se projette dans le calage du sidecar publie, l'image du fond, le plan et le calage ne bougent pas")
+	fs.BoolVar(&o.apparitionsSeul, "apparitions-seul", false, "ajoute aux sidecars publies les points d'apparition de joueur de la variante de chaque carte Forge (champ spawns) : "+
+		"ni image, ni calage, ni plan, ni relief ne bougent ; une carte native est laissee sans point")
 	fs.StringVar(&o.rapports.tsv, "rapport-tsv", "", "ecrit le rapport en TSV a ce chemin, une ligne par carte traitee")
 	fs.StringVar(&o.rapports.avantDir, "avant-dir", "", "dossier des sidecars d'avant (colonne « ancres avant » du rapport TSV) ; exige -rapport-tsv")
 }
@@ -120,8 +129,8 @@ func (o options) valide() error {
 	if !himap.StyleFondValide(himap.StyleFond(o.style)) {
 		return fmt.Errorf("habillage inconnu %q (connus : %s)", o.style, stylesConnus())
 	}
-	if o.planSeul && o.reliefSeul {
-		return errors.New("-plan-seul et -relief-seul s'excluent : un geste à la fois")
+	if o.nombreDeGestesSeuls() > 1 {
+		return errors.New("-plan-seul, -relief-seul et -apparitions-seul s'excluent : un geste à la fois")
 	}
 	if geste := o.gesteSeul(); geste != "" {
 		var ignorees []string
@@ -134,6 +143,9 @@ func (o options) valide() error {
 			return fmt.Errorf("%s ne s'applique qu'à la cuisson, pas à %s", strings.Join(ignorees, " ni "), geste)
 		}
 	}
+	if o.poses["variantes-natives"] && (o.reliefSeul || o.apparitionsSeul) {
+		return fmt.Errorf("-variantes-natives ne s'applique qu'à la cuisson et à -plan-seul, pas à %s", o.gesteSeul())
+	}
 	if !o.natives && !o.forge {
 		return errors.New("-natives=false et -forge=false : aucune carte à traiter")
 	}
@@ -143,13 +155,27 @@ func (o options) valide() error {
 	return nil
 }
 
-// gesteSeul nomme le geste qui ne recuit pas le fond (`-plan-seul`, `-relief-seul`), vide pour la cuisson.
+// gesteSeul nomme le geste qui ne recuit pas le fond (`-plan-seul`, `-relief-seul`, `-apparitions-seul`),
+// vide pour la cuisson.
 func (o options) gesteSeul() string {
 	switch {
 	case o.planSeul:
 		return "-plan-seul"
 	case o.reliefSeul:
 		return "-relief-seul"
+	case o.apparitionsSeul:
+		return "-apparitions-seul"
 	}
 	return ""
+}
+
+// nombreDeGestesSeuls compte les gestes « seul » demandés : plus d'un est refusé.
+func (o options) nombreDeGestesSeuls() int {
+	n := 0
+	for _, pose := range []bool{o.planSeul, o.reliefSeul, o.apparitionsSeul} {
+		if pose {
+			n++
+		}
+	}
+	return n
 }

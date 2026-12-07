@@ -55,5 +55,6 @@ export function buildMapBackgroundLayer(inputs: MapBackgroundInputs): ReplayMapB
     reliefAvailable: hasRelief(background),
     vue3dAvailable: hasVue3d(background),
     zonesClip: zonesClipOf(background, planImage, planVariante),
+    spawns: background.spawns,
   }
 }

@@ -111,3 +111,27 @@ func TestClipMediaRepo_FindRenderedClip_BaseAbsente(t *testing.T) {
 		t.Errorf("base absente : ok = %v, err = %v", ok, err)
 	}
 }
+
+// La suppression d'un clip connaît son moment, son joueur et son match ; un média déposé n'en a aucun.
+func TestLoadMediaForDeletion_PorteLeMomentDuClip(t *testing.T) {
+	db := clipRepoDB(t)
+	ctx := context.Background()
+	seedClip(t, db, "spartan/LevelUp clips/a.mp4", "", clipRepoMatch, clipRepoMoment, clipRepoXUID)
+	seedMedia(t, db, "spartan", "spartan/b.mp4", "video", "", "")
+	repo := NewMediaRepo(&PlayerDB{SharedSocial: db, Gamertag: "spartan"})
+
+	got, err := repo.LoadMediaForDeletion(ctx, "spartan/LevelUp clips/a.mp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ClipMomentID != clipRepoMoment || got.ClipXUID != clipRepoXUID || got.ClipMatchID != clipRepoMatch {
+		t.Errorf("moment du clip = %q / %q / %q", got.ClipMomentID, got.ClipXUID, got.ClipMatchID)
+	}
+	other, err := repo.LoadMediaForDeletion(ctx, "spartan/b.mp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other.ClipMomentID != "" || other.ClipXUID != "" || other.ClipMatchID != "" {
+		t.Errorf("un média déposé ne porte aucun moment : %+v", other)
+	}
+}

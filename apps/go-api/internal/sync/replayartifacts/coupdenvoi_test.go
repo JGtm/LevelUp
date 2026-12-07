@@ -114,3 +114,19 @@ func TestDeriverSansArtefactLisibleNeFaitRien(t *testing.T) {
 	// Aucune assertion possible au-delà de l'absence de panique et d'écriture : sans writer
 	// câblé ET sans document lisible, la fonction sort avant toute projection.
 }
+
+// Le hook donne aux marques « notes à rejouer » la liste des joueurs suivis DU TITRE du cycle ; sans liste, personne.
+func TestHook_SuiviPorteLeTitreEtNeDesignePersonneParDefaut(t *testing.T) {
+	var vu []string
+	h := &Hook{Tracked: func(slug, xuid string) bool { vu = append(vu, slug+"/"+xuid); return xuid == "1" }}
+	s := h.Suivi("halo_5")
+	if !s("1") || s("2") {
+		t.Fatal("la liste doit suivre le prédicat du hook")
+	}
+	if len(vu) != 2 || vu[0] != "halo_5/1" {
+		t.Fatalf("prédicat appelé avec %v, attendu le titre du cycle", vu)
+	}
+	if (&Hook{}).Suivi("halo_5") != nil || (*Hook)(nil).Suivi("halo_5") != nil {
+		t.Fatal("sans prédicat, aucune liste de suivis")
+	}
+}

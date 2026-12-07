@@ -36,6 +36,7 @@ import (
 	"levelup/go-api/internal/sync/historystate"
 	"levelup/go-api/internal/sync/killcollector"
 	"levelup/go-api/internal/sync/knownset"
+	"levelup/go-api/internal/sync/playerhold"
 	"levelup/go-api/internal/sync/replayartifacts"
 )
 
@@ -548,6 +549,10 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 	// Posé par le post-drain (bursts par défaut, pinned en rollback/legacy) ;
 	// chemin non-batch → pinned sur le writer primaire (voir plus bas).
 	var postShared *SharedAccess
+	// postHold : tenue de la base du joueur prise après la vidange de la file, que le pipeline
+	// rend pendant ses étapes sans écriture de cette base. nil sur le chemin sans file, où le
+	// verrou pris en tête de run() reste tenu jusqu'au retour.
+	var postHold *playerhold.Hold
 	if e.batchQueue != nil {
 		// Libérer les write leases AVANT Drain — le Worker (CombinedPersister)
 		// doit acquérir ces mêmes leases pour persister. Sans release ici,
@@ -573,70 +578,14 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 		}
 		drainCancel()
 
-		// Re-acquisition post-Drain pour le pipeline post-sync.
-		// Echec → DBs restent nil → post-sync skippé proprement (pas de panic).
-		//
-		// Phase 7 PLAN_FIX_SYNC_RELIABILITY_2026-05-24 (Option C — Status quo
-		// ameliore) : observabilite explicite sur le temps d'attente du
-		// shared writer lease. En auto-sync parallele (pool=4), tous les
-		// joueurs font la queue sur ce lease pour le post-sync (sessions,
-		// LUSR upsert, dominance flags). Un wait > 30s signale une
-		// serialisation pathologique qui justifierait Phase 7.A (batch
-		// post-sync global) en PR dedie.
-		postPH, phErr := OpenPlayerDB(e.playerDBPath)
-		if phErr != nil {
-			slog.WarnContext(ctx, "sync: post-drain OpenPlayerDB echoue — post-sync skippe",
-				"gamertag", e.gamertag, "err", phErr)
-		} else {
-			defer postPH.Close()
-			playerDB = postPH.SQLDb()
-			if e.sharedProvider != nil {
-				// Avec provider : PAS d'acquisition writer upfront —
-				// le pipeline post-sync ouvre des segments Read RO et des bursts
-				// Write courts (labels sync_v1_postsync/<étape>). Fenêtre RW ~0 en
-				// stationnaire ; fin de la sérialisation post-sync inter-joueurs.
-				postShared = NewBurstSharedAccess(
-					func(c context.Context) (*sql.DB, func(), error) { return e.acquireSharedWriter(c) },
-					e.sharedProvider.Get,
-					"sync_v1_postsync")
-				if wp, wpErr := dblease.AcquireWriterCtx(ctx, nil, e.playerDBPath, dblease.KindPlayer); wpErr == nil {
-					defer wp.Release()
-				} else {
-					slog.WarnContext(ctx, "sync: post-drain AcquireWriterCtx echoue",
-						"gamertag", e.gamertag, "err", wpErr)
-				}
-			} else {
-				// Sans provider (outils en ligne de commande, tests) : chemin pinned
-				// (writer tenu pendant tout le post-sync).
-				leaseStart := time.Now()
-				// Étape 0 attribution : détenteur LONG identifié — label dédié.
-				postSDB, postRls, sErr := e.acquireSharedWriter(ctxkeys.WithDBWriterLabel(ctx, "sync_v1_postsync"))
-				leaseWaitMs := time.Since(leaseStart).Milliseconds()
-				if sErr != nil {
-					slog.WarnContext(ctx, "sync: post-drain acquireSharedWriter echoue — post-sync skippe",
-						"gamertag", e.gamertag, "err", sErr,
-						"lease_wait_ms", leaseWaitMs)
-					playerDB = nil
-				} else {
-					defer postRls()
-					sharedDB = postSDB
-					// Phase 7C : log explicite si attente > 1s (serialisation
-					// notable). Au-dessus de 30s = goulot post-sync confirme.
-					if leaseWaitMs > 1000 {
-						slog.WarnContext(ctx, "sync: post-drain shared lease wait > 1s — serialisation post-sync",
-							"gamertag", e.gamertag, "lease_wait_ms", leaseWaitMs)
-					} else {
-						slog.DebugContext(ctx, "sync: post-drain shared lease acquis",
-							"gamertag", e.gamertag, "lease_wait_ms", leaseWaitMs)
-					}
-					if wp, wpErr := dblease.AcquireWriterCtx(ctx, nil, e.playerDBPath, dblease.KindPlayer); wpErr == nil {
-						defer wp.Release()
-					} else {
-						slog.WarnContext(ctx, "sync: post-drain AcquireWriterCtx echoue",
-							"gamertag", e.gamertag, "err", wpErr)
-					}
-				}
-			}
+		// Re-acquisition post-Drain pour le pipeline post-sync (engine_postdrain.go).
+		// Échec (base, tenue du joueur, writer partagé) → base joueur nil → post-sync
+		// sauté proprement : jamais de post-sync sans le verrou de la base du joueur.
+		post, closePost := e.reopenForPostSync(ctx, &result)
+		defer closePost()
+		playerDB, postHold, postShared = post.playerDB, post.hold, post.shared
+		if post.pinnedShared != nil {
+			sharedDB = post.pinnedShared
 		}
 	}
 
@@ -671,7 +620,7 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 	}
 	var postResult domain.PostSyncResult
 	if playerDB != nil && postShared != nil {
-		postResult = e.runConditionalPostSync(ctx, playerDB, postShared, client, result.MatchesInserted, result.InsertedMatchIDs)
+		postResult = e.runConditionalPostSync(ctx, playerDB, postHold, postShared, client, result.MatchesInserted, result.InsertedMatchIDs)
 	} else if e.batchQueue != nil {
 		slog.WarnContext(ctx, "sync: post-sync skippe — DBs indisponibles apres drain async",
 			"gamertag", e.gamertag)

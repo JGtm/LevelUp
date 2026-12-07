@@ -919,7 +919,7 @@ func (p *PathResolver) ReplayArtifactPath(titleSlug, matchID string) string {
 // fichier {short8}.json.gz par match). Sert la purge récurrente (replay_purge_cron) — qui
 // supprime des ARTEFACTS, jamais des films.
 func (p *PathResolver) ReplayArtifactsDir(titleSlug string) string {
-	return filepath.Join(p.roots.Data, "cache", "replays", titleSlug)
+	return p.roots.ReplayArtifactsDir(titleSlug)
 }
 
 // MapQuantBoundsPath retourne le chemin du catalogue des bornes de quantification par

@@ -110,3 +110,61 @@ func TestMountClips_SousLaCapaciteSeulement(t *testing.T) {
 		})
 	}
 }
+
+// clipsMountRouterOf monte les routes des clips sur la configuration que le serveur charge pour ce profil : la capacité vient
+// du profil résolu, jamais posée à la main.
+func clipsMountRouterOf(t *testing.T, launch, env, demo string, q port.ClipQueue) (http.Handler, *config.AppConfig) {
+	t.Helper()
+	t.Setenv("LEVELUP_REPO_ROOT", t.TempDir())
+	t.Setenv("LEVELUP_ENV", env)
+	t.Setenv("LEVELUP_DEMO_MODE", demo)
+	t.Setenv("LEVELUP_AUTH_MODE", "")
+	t.Setenv("LEVELUP_API_HOST", "")
+	cfg, err := config.LoadServer(launch)
+	if err != nil {
+		t.Fatalf("LoadServer : %v", err)
+	}
+	r := chi.NewRouter()
+	r.Route("/api/v1", func(r chi.Router) {
+		mountDesktopClips(r, cfg, q)
+		r.Route("/players/{player_slug}", func(r chi.Router) { mountClipsRequest(r, cfg, q) })
+	})
+	return r, cfg
+}
+
+// Sur l'instance de démonstration, chargée par le profil `demo` (et non une capacité posée à la main), AUCUNE route de clips
+// n'existe : la capacité de rendu en est absente, la file n'est jamais appelée. Le bureau, lui, les monte.
+func TestMountClips_LaDemoNeMontePasLesClips(t *testing.T) {
+	for _, c := range []struct {
+		nom, launch, env, demo string
+		profil                 config.Deployment
+		monte                  bool
+	}{
+		{"démo", config.LaunchModeDefault, "", "true", config.DeploymentDemo, false},
+		{"démo en production", config.LaunchModeDefault, "production", "true", config.DeploymentDemo, false},
+		{"bureau", config.LaunchModeDesktop, "", "", config.DeploymentDesktop, true},
+	} {
+		t.Run(c.nom, func(t *testing.T) {
+			q := &clipsMountQueue{}
+			h, cfg := clipsMountRouterOf(t, c.launch, c.env, c.demo, q)
+			if cfg.Deployment != c.profil || cfg.Capabilities.RenderClips != c.monte {
+				t.Fatalf("profil = %q, capacité RenderClips = %v ; attendu %q, %v", cfg.Deployment, cfg.Capabilities.RenderClips, c.profil, c.monte)
+			}
+			for _, rt := range toutesLesRoutesDesClips {
+				req := httptest.NewRequest(rt.method, rt.path, strings.NewReader(rt.body))
+				if rt.ctype != "" {
+					req.Header.Set("Content-Type", rt.ctype)
+				}
+				w := httptest.NewRecorder()
+				h.ServeHTTP(w, req)
+				absente := w.Code == http.StatusNotFound || w.Code == http.StatusMethodNotAllowed
+				if c.monte == absente {
+					t.Errorf("%s %s = %d : route montée = %v, attendu %v", rt.method, rt.path, w.Code, !absente, c.monte)
+				}
+			}
+			if !c.monte && q.calls != 0 {
+				t.Errorf("la file ne doit jamais être appelée : %d appels", q.calls)
+			}
+		})
+	}
+}

@@ -36,6 +36,7 @@
 import type { CSSProperties } from 'react'
 import { useMemo } from 'react'
 
+import { ProgressBar } from '@/components/ui/progress-bar'
 import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
 import { scoreTimelineOf, type ReplayScoreDocument } from '@/lib/replay/scoreTimeline'
 
@@ -250,7 +251,7 @@ interface BarProps {
 /**
  * Une barre de camp : la piste, l'aplat de remplissage, le score écrit dedans.
  *
- * `role="progressbar"` avec `aria-valuetext` FORCÉ AU SCORE : sans lui, un lecteur d'écran
+ * `ProgressBar` avec `valueText` FORCÉ AU SCORE : sans lui, un lecteur d'écran
  * annoncerait un pourcentage du plafond de manche (le dénominateur des barres — cf.
  * `scoreBannerLogic`), qui n'est pas une donnée publiée. Le pourcentage décrit la barre,
  * le `valuetext` dit la mesure.
@@ -261,11 +262,7 @@ function ScoreBar({ side, label, token, anchor, hold, holdLabel, cotes }: BarPro
   const holdPct = hold === null ? null : Math.round(hold * 100)
   // L'aplat est ancré au bord INTÉRIEUR (côté horloge) et grandit vers l'extérieur : pour
   // la barre de gauche il colle à droite, pour celle de droite il colle à gauche.
-  const fillStyle: CSSProperties = {
-    width: `${pct}%`,
-    background: accent,
-    ...(anchor === 'left' ? { right: 0 } : { left: 0 }),
-  }
+  const anchorStyle: CSSProperties = anchor === 'left' ? { right: 0 } : { left: 0 }
   const lisere = `${cotes.lisereBordPx}px solid ${accent}`
   const trackStyle: CSSProperties = {
     height: cotes.barreHauteurPx,
@@ -274,17 +271,16 @@ function ScoreBar({ side, label, token, anchor, hold, holdLabel, cotes }: BarPro
   }
   return (
     <div className="flex min-w-0 flex-1 flex-col" style={{ gap: cotes.gardeEcartPx }}>
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-        aria-valuetext={String(side.score)}
-        className="relative w-full overflow-hidden bg-muted"
+      <ProgressBar
+        label={label}
+        value={pct}
+        valueText={String(side.score)}
+        className="w-full"
         style={trackStyle}
+        fillClassName="absolute inset-y-0 block"
+        fillColor={accent}
+        fillStyle={anchorStyle}
       >
-        <span className="absolute inset-y-0 block" style={fillStyle} />
         {/* Le nombre CÔTÉ HORLOGE : bord droit de la barre de gauche, bord gauche de celle
             de droite — l'inverse de `anchor`, qui nomme le bord extérieur. */}
         <span
@@ -295,7 +291,7 @@ function ScoreBar({ side, label, token, anchor, hold, holdLabel, cotes }: BarPro
         >
           {side.score}
         </span>
-      </div>
+      </ProgressBar>
       {/* LA GARDE, SOUS LA BARRE ET SÉPARÉE D'ELLE. Un filet distinct plutôt qu'un second
           remplissage DANS la barre : les deux grandeurs n'ont ni la même unité (des points
           contre des secondes) ni le même horizon (le match contre le prochain point), et
@@ -303,25 +299,16 @@ function ScoreBar({ side, label, token, anchor, hold, holdLabel, cotes }: BarPro
           que le score — depuis l'horloge vers l'extérieur —, de sorte que les deux
           progressions d'un camp se lisent d'un seul mouvement de l'œil. */}
       {holdPct !== null && (
-        <div
-          role="progressbar"
-          aria-label={holdLabel}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={holdPct}
+        <ProgressBar
+          label={holdLabel}
+          value={holdPct}
           title={holdLabel}
-          className="relative w-full overflow-hidden bg-muted"
+          className="w-full"
           style={{ height: cotes.gardeHauteurPx, borderRadius: cotes.barreRayonPx }}
-        >
-          <span
-            className="absolute inset-y-0 block"
-            style={{
-              width: `${holdPct}%`,
-              background: accent,
-              ...(anchor === 'left' ? { right: 0 } : { left: 0 }),
-            }}
-          />
-        </div>
+          fillClassName="absolute inset-y-0 block"
+          fillColor={accent}
+          fillStyle={anchorStyle}
+        />
       )}
     </div>
   )

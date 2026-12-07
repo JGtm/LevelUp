@@ -2,7 +2,7 @@
 // Source : apps/web/src/lib/i18n/manifests/engagement.toml
 
 export const engagementManifest = {
-  "engagement.axis.events_per_min": { fr: "events / min", en: "events / min" },
+  "engagement.axis.events_per_min": { fr: "événements / min (zoom auto {min}..{max})", en: "events / min (auto-zoom {min}..{max})" },
   "engagement.calibration.provisional": { fr: "calibration provisoire", en: "provisional calibration" },
   "engagement.chips.afficher_joueur": { fr: "Afficher joueur :", en: "Show player:" },
   "engagement.chips.aria_label": { fr: "Sélecteur de joueur à afficher", en: "Player display selector" },

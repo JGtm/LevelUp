@@ -40,7 +40,13 @@ func launchShellIntegration(st *bootState) {
 		defer st.schedulerWG.Done()
 		runShellSettingsLoop(ctx, st.settingsStore, st.events, nil, shellSettingsEvery)
 	}()
-	slog.InfoContext(ctx, "shell: intégration branchée (notifications natives, réglages de la coquille, commande sync)")
+	facts := newShellFactSources(st)
+	st.schedulerWG.Add(1)
+	go func() {
+		defer st.schedulerWG.Done()
+		runServerStateLoop(ctx, facts, st.settingsStore, st.events, nil, serverStateEvery, time.Now)
+	}()
+	slog.InfoContext(ctx, "shell: intégration branchée (notifications natives, réglages et état pour la coquille, commande sync)")
 }
 
 // notificationWriter : ce que le relais appelle pour écrire l'événement (satisfait par *desktopEvents).

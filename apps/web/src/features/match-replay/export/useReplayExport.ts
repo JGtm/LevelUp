@@ -405,7 +405,7 @@ export function useReplayExport(o: ReplayExportOptions): ReplayExport {
         if (scene3d) {
           frames3d = await open3dExport(scene3d, o.doc, format, bounds.startFrame, readTagPaint())
           if (!frames3d) {
-            fail(setState, 'scene 3D non chargee')
+            fail(setState, REPLAY_TEXT[o.locale].scene3d.exportSceneNotLoaded)
             return
           }
         }

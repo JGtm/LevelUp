@@ -34,8 +34,8 @@ const HEAT = { grid: null, ramp: [] }
 const EMPTY_SET = { points: new Float32Array(0), offsets: new Uint32Array(1) }
 const RELIEF_LINES = {
   calibration: { metersPerPixel: 1, originX: 0, originY: 0, widthPx: 1, heightPx: 1 },
-  steps: EMPTY_SET, contours: EMPTY_SET, walls: EMPTY_SET, outline: EMPTY_SET,
-  ink: { edge: 'e', contour: 'c', wall: 'w', outline: 'o' },
+  steps: EMPTY_SET, contours: EMPTY_SET, under: EMPTY_SET, treads: EMPTY_SET, walls: EMPTY_SET, outline: EMPTY_SET,
+  ink: { edge: 'e', contour: 'c', wall: 'w', under: 'u', underHalo: 'h', tread: 't', outline: 'o' },
 }
 const COLOR_OF_TEAM = () => 'c'
 const Z = { min: 0, max: 1 }

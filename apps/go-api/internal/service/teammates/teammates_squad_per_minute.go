@@ -105,8 +105,9 @@ func perMinuteMatchIDs(allSquadRows []domain.SquadMatchRow, sessionMatchIDs map[
 }
 
 // mainPaceMatches : frags, morts, assistances et secondes du joueur principal, un élément par match, lus
-// dans les lignes de l'escouade dédoublonnées par match (sa pipeline Q30).
-func mainPaceMatches(allSquadRows []domain.SquadMatchRow, allowed map[string]struct{}) []paceMatch {
+// dans les lignes de l'escouade dédoublonnées par match (sa pipeline Q30). Les matchs où il n'a pas joué
+// (teammates_matchs_sans_jeu.go) n'entrent pas.
+func (s *TeammatesService) mainPaceMatches(allSquadRows []domain.SquadMatchRow, allowed map[string]struct{}) []paceMatch {
 	var out []paceMatch
 	seen := make(map[string]struct{}, len(allSquadRows))
 	for _, m := range allSquadRows {
@@ -114,7 +115,7 @@ func mainPaceMatches(allSquadRows []domain.SquadMatchRow, allowed map[string]str
 			continue
 		}
 		seen[m.MatchID] = struct{}{}
-		if _, ok := allowed[m.MatchID]; !ok {
+		if _, ok := allowed[m.MatchID]; !ok || !s.sansJeu.principalAJoue(m.MatchID) {
 			continue
 		}
 		// SquadMatchRow porte des entiers : les comptes du joueur principal sont toujours connus.
@@ -147,7 +148,7 @@ func (s *TeammatesService) buildSquadPerMinuteStats(
 	allowed := perMinuteMatchIDs(allSquadRows, sessionMatchIDs)
 	withTaken := games.ProvidesDamageTaken(s.titleSlug)
 
-	mainMatches := mainPaceMatches(allSquadRows, allowed)
+	mainMatches := s.mainPaceMatches(allSquadRows, allowed)
 	// Le damage du main vient de ses lignes canoniques ; sans lecteur ou en cas d'échec, ses
 	// cadences de frags restent servies et ses dégâts sont absents (journalisé).
 	var mainDamage []paceDamage
@@ -197,8 +198,8 @@ func paceDamageOf(rows []canonical.PlayerMatchRow, allowed map[string]struct{}) 
 	return out
 }
 
-// loadPaceRows charge les lignes canoniques d'un joueur ; false sans lecteur ou sur erreur
-// (l'erreur est journalisée ici).
+// loadPaceRows charge les lignes canoniques d'un joueur, sans les matchs où il n'a pas joué
+// (teammates_matchs_sans_jeu.go) ; false sans lecteur ou sur erreur (l'erreur est journalisée ici).
 func (s *TeammatesService) loadPaceRows(ctx context.Context, gt string) ([]canonical.PlayerMatchRow, bool) {
 	if s.squadLoader == nil {
 		return nil, false
@@ -208,5 +209,5 @@ func (s *TeammatesService) loadPaceRows(ctx context.Context, gt string) ([]canon
 		slog.WarnContext(ctx, "teammates_per_minute_load_failed", "gamertag", gt, "err", err)
 		return nil, false
 	}
-	return rows, true
+	return s.sansJeu.lignesJouees(rows), true
 }

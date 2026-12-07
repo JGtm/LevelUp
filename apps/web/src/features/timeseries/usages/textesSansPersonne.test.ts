@@ -16,7 +16,8 @@
  * la section « Portée » de l'onglet Usages. Mot entier seulement (« mesuré », « nombre » passent) ;
  * liste blanche vide.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

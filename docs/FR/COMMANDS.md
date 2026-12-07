@@ -337,6 +337,20 @@ go run ./cmd/levelup backfill-vehicle-takes [--force] [--match ID[,ID...]] [--li
 go run ./cmd/levelup backfill-lead-share --dry-run [--limit N]
 go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit N] [--title S]
 
+# 4 ter bis b. MVP ET LVP DANS LE TEMPS -> match_role_timeline (append-only). Pour chaque tranche de
+#    30 s du temps joué, la règle du badge de fin de match (`analysis.ComputeMVPLVP`, inchangée)
+#    appliquée aux cumuls depuis le coup d'envoi ; la dernière tranche lit le tableau final et égale le
+#    badge. Elle LIT les artefacts rangés TELS QU'ILS SONT (aucun décodage) et le tableau final dans la
+#    base partagée, un artefact à la fois, une transaction par match. Un match sans artefact n'a aucune
+#    ligne ; une mesure refusée s'écrit « non mesuré » avec sa raison. LA REPRISE SE CLÉ SUR LA
+#    RÉVISION DU CALCUL (`calc_rev` = `roletimeline.Rev`) : une passe d'une autre révision, ou aucune
+#    passe, se (re)projette ; --force réécrit le reste. --dry-run ouvre la base en LECTURE SEULE (aucune
+#    migration ; cohabite avec un serveur en marche) : une ligne par match, dont l'accord de la dernière
+#    tranche avec le badge, puis un bilan par raison. Sans --dry-run : SERVEUR ARRÊTÉ. --db et
+#    --replays-dir désignent une copie.
+go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
+go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
+
 # 4 ter ter. COUP D'ENVOI DU MATCH (ADR 0050) : recalcule, pour chaque match de la base partagée, le
 #    coup d'envoi (`real_start_time`), sa source (`real_start_source` : `film` quand l'artefact de
 #    rejeu publie `t0FilmMs`, sinon `api`, l'estimation par les arrivées des joueurs présents au
@@ -590,6 +604,35 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # reprend un dé
   films non écrits.
 - Pour mesurer le gain sur son poste : `du -sh data/cache/film_chunks` avant et après `film recompress`.
 
+### Rejeux 2D partagés (nettoyage — `levelup replay prune`)
+
+Deux serveurs (l'application installée et le serveur de développement) peuvent partager un dossier de rejeux 2D
+générés : le réglage `replay_artifacts_dir` (chemin absolu, vide = `<données>/cache/replays`, lu au démarrage).
+Les rejeux s'y rangent sous `<dossier>/<titre>/couches-<empreinte>/`. L'empreinte vient des révisions de couches
+du décodeur (source, profil, grammaire, faits de kills, faits d'objectifs ; la couche de publication n'y entre
+pas, donc une montée de schéma republie toujours sur place). Deux versions du décodeur cohabitent donc sans
+s'écraser, et un serveur retrouve les rejeux de sa version. Régler le dossier ne déplace rien : les rejeux déjà
+construits restent où ils sont, et le serveur construit ce qui manque dans le nouveau dossier.
+
+`replay prune` supprime les dossiers d'empreinte autres que celui de ce serveur. **À lancer par vous** : rien ne la
+lance seul. **Simulation par défaut** : elle liste chaque autre dossier d'empreinte avec sa date de dernière écriture
+et son nombre de fichiers, du plus ancien au plus récent, et la place rendue. Seul `--apply` supprime, et l'empreinte de
+ce serveur n'est jamais supprimée. Un dossier écrit plus récemment que le dernier fichier de l'empreinte de ce serveur
+est signalé (« plus récente que celle de ce serveur : un autre serveur l'utilise peut-être ») et **gardé** par
+`--apply` ; `--include-newer` le supprime aussi. Seuls les dossiers nommés `couches-<12 chiffres hexa>` sont touchés.
+
+```bash
+go run ./cmd/levelup replay prune                          # simulation : liste les autres empreintes (date, fichiers) et la place rendue
+go run ./cmd/levelup replay prune --apply                  # supprime celles plus anciennes que celle de ce serveur
+go run ./cmd/levelup replay prune --apply --include-newer  # supprime aussi les plus récentes (un autre serveur les utilise peut-être)
+```
+
+- Un serveur resté sur une version plus ancienne construit ses rejeux dans son propre dossier d'empreinte, et lancée
+  depuis ce serveur la commande voit l'empreinte plus récente comme étrangère : nettoyer depuis le serveur le plus
+  récent, une fois tous les serveurs passés à la nouvelle version.
+- Une régénération du parc des rejeux par version du décodeur (règle 19 de CLAUDE.md) reste la règle, et elle sert
+  désormais tous les serveurs qui partagent le dossier : le premier qui construit un match le remplit pour les autres.
+
 ### Fichiers du rejeu 3D (déplacement — `levelup replay3d move`)
 
 La scène 3D range ses fichiers (cartes, matchs, bibliothèques d'armes et d'armures) dans un seul dossier :
@@ -801,23 +844,25 @@ CGO_ENABLED=1 go run ./cmd/mapcallouts-build --lexique --forge-only     # + lexi
 
 #### mapfond-build
 
-Quatre gestes, et eux seuls (chaque option se rattache à l'un d'eux ; `go run ./cmd/mapfond-build -h` les liste
+Cinq gestes, et eux seuls (chaque option se rattache à l'un d'eux ; `go run ./cmd/mapfond-build -h` les liste
 rangées) :
 
 1. **Cuire des cartes** — l'image du fond et le sidecar de chaque carte retenue.
 2. **Refaire le plan sans recuire** (`--plan-seul`) — le plan des murs et l'image plan des sidecars déjà publiés.
 3. **Ajouter le relief sans recuire** (`--relief-seul`) — l'image et les données du relief des fonds déjà publiés, et
    deux champs du sidecar. Exclut `--plan-seul`.
-4. **Produire le tableau avant / après** (`--rapport-tsv`, avec `--avant-dir`) — une ligne TSV par carte traitée, à côté
-   d'une cuisson, d'un plan seul ou d'un relief seul.
+4. **Ajouter les points d'apparition des joueurs sans recuire** (`--apparitions-seul`) — le champ `spawns` des sidecars
+   déjà publiés. Exclut `--plan-seul` et `--relief-seul`.
+5. **Produire le tableau avant / après** (`--rapport-tsv`, avec `--avant-dir`) — une ligne TSV par carte traitée, à côté
+   d'une cuisson ou de l'un des trois gestes « seul ».
 
-Communes aux gestes 1 à 3 (sélection et sortie) : `--maps` (carte native : son dossier installé, par exemple
+Communes aux gestes 1 à 4 (sélection et sortie) : `--maps` (carte native : son dossier installé, par exemple
 `ridgeline` ; carte Forge : son `map_id` ; vide = toutes les cartes du catalogue installées localement), `--title slug`,
 `--out-dir DIR` (défaut `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FICHIER[,FICHIER...]`
 (l'avis du user, carte par carte, sur le croisement fond / maillage de navigation : le premier fichier donne la règle, les
 suivants `ignorer` / `reprendre`). Cuisson seulement : `--style` (défaut `jeu`), `--mpp` (mètres par pixel, défaut
 0,0920). Une combinaison qu'un geste ignorerait en silence est refusée avant toute lecture : `--style` ou `--mpp` avec
-`--plan-seul` ou `--relief-seul`, `--plan-seul` avec `--relief-seul`, `--avant-dir` sans `--rapport-tsv`,
+`--plan-seul`, `--relief-seul` ou `--apparitions-seul`, deux des trois gestes « seul » ensemble, `--avant-dir` sans `--rapport-tsv`,
 `--natives=false --forge=false`.
 
 ##### 1. Cuire des cartes
@@ -892,7 +937,23 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint" --
   pixels du fond publié sans hauteur (`fond_sans_hauteur` sur `fond_matiere`), étages, dégradations, durée.
 - Lancer `go run ./cmd/mapfond-webp -convertir` ensuite : il convertit aussi `{cle}.relief.png`.
 
-##### 4. Produire le tableau avant / après
+##### 4. Ajouter les points d'apparition sans recuire
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>" --out-dir /tmp/spawns   # sidecars à compléter
+```
+
+- Ne cuit rien et n'a pas besoin de l'image du fond : pour chaque carte Forge retenue dont le sidecar est publié dans
+  `--out-dir` et dont la variante `.mvar` est au dépôt de variantes, il écrit le champ `spawns` du sidecar (les objets de la
+  variante dont le type, `Object.Flags`, vaut 7, en `{x, y, z, h}` : mètres dans le repère monde, `h` le cap de l'axe
+  « avant » en degrés dans [0, 360[) par `internal/mapfondsidecar`, et laisse tous les autres champs identiques à
+  l'octet. Une cuisson complète écrit le même champ. Une carte sans sidecar ou sans variante est laissée intacte ; une carte
+  native est toujours laissée sans point (son fichier de variante du dépôt est vide, 0 octet). Une variante sans point
+  d'apparition retire le champ.
+- Crédit : le type et l'axe sont lus comme le fait libfilmshell (Den Delimarsky, OpenSpartan, MIT), voir l'ADR 0048.
+- Lancer `go run ./cmd/mapfond-webp -convertir` ensuite seulement si des images ont été cuites ; ce geste ne change aucune image.
+
+##### 5. Produire le tableau avant / après
 
 ```bash
 CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres \
@@ -901,7 +962,7 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres
 
 - Écrit une ligne par carte traitée (action, mode et marge du rognage, composantes retenues, part de matière rognée,
   ancres au sol avant / après, arêtes du plan, cartes à revoir). `--avant-dir` porte les sidecars d'avant le lancement ;
-  sans lui, les colonnes « avant » restent vides. Vaut pour une cuisson, pour `--plan-seul` et pour `--relief-seul`.
+  sans lui, les colonnes « avant » restent vides. Vaut pour une cuisson, pour `--plan-seul`, pour `--relief-seul` et pour `--apparitions-seul`.
 
 #### mapfond-webp
 

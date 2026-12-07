@@ -110,7 +110,7 @@ func (f *filmFetcherTemoin) GetFilmChunks(context.Context, string) ([]FilmChunk,
 // l appelle pas. Le test lit le pipeline plutot que de le jouer (il exige une base, des
 // tokens et un reseau) — ce qu il verrouille, c est la PRESENCE de l appel.
 func TestKillSourceAppeleeParLePipeline(t *testing.T) {
-	src, err := os.ReadFile("engine_postsync.go")
+	src, err := os.ReadFile("engine_postsync_scoring.go")
 	if err != nil {
 		t.Fatalf("lecture du pipeline post-sync : %v", err)
 	}

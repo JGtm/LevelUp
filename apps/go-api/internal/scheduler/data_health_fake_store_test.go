@@ -52,7 +52,7 @@ type fakeHealthStore struct {
 	opened     int
 }
 
-func (f *fakeHealthStore) OpenShared(string) (port.DataHealthShared, error) {
+func (f *fakeHealthStore) OpenShared(string, string) (port.DataHealthShared, error) {
 	f.opened++
 	if f.openErr != nil {
 		return nil, f.openErr

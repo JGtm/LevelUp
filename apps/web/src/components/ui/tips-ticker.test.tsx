@@ -7,6 +7,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { act, render } from '@testing-library/react'
 import { TipsTicker, type Tip } from './tips-ticker'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 const SAMPLE_TIPS: Tip[] = [
   { id: 't1', term: 'Streak', shortDef: 'Suite continue', href: '/help#streak' },
@@ -57,5 +58,24 @@ describe('TipsTicker', () => {
     await act(async () => { vi.advanceTimersByTime(500) })
 
     expect(container.querySelector('a')?.getAttribute('href')).toBe('/help#record')
+  })
+})
+
+describe('TipsTicker, séparateur selon la langue', () => {
+  afterEach(() => {
+    useAppShellStore.setState({ locale: 'fr' })
+  })
+
+  it('en français, espace avant les deux-points', () => {
+    useAppShellStore.setState({ locale: 'fr' })
+    const { container } = render(<TipsTicker tips={SAMPLE_TIPS} />)
+    expect(container.textContent).toContain('Streak : Suite continue')
+  })
+
+  it('en anglais, deux-points sans espace avant', () => {
+    useAppShellStore.setState({ locale: 'en' })
+    const { container } = render(<TipsTicker tips={SAMPLE_TIPS} />)
+    expect(container.textContent).toContain('Streak: Suite continue')
+    expect(container.textContent).not.toContain('Streak :')
   })
 })

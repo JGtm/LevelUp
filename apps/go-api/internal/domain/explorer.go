@@ -529,6 +529,9 @@ type ExplorerMatchesRow struct {
 	// cas JGtm BTB). done = nombre de matchs éligibles de la chaîne, total = seuil.
 	PerfPlacementDone  *int `json:"perf_placement_done,omitempty"`
 	PerfPlacementTotal *int `json:"perf_placement_total,omitempty"`
+	// Place au tableau des scores et titre de fin de match (colonne « Placement »), recopiés de la
+	// ligne de l'historique.
+	MatchPlacementFields
 	// DeltaMMR : variation de MMR/CSR/LUSR pour ce match (nil si non rankée).
 	DeltaMMR *float64 `json:"delta_mmr,omitempty"`
 	// TeamMMR : MMR moyen de l'équipe du joueur sur ce match (nil si non rankée).

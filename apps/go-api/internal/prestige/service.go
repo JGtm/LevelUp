@@ -236,6 +236,7 @@ type Deps struct {
 	BaselineState    BaselineStateRepo
 	Templates        TemplateRepo
 	PresetArcs       PresetArcRepo
+	ArcTexts         ArcTextSource // optionnel : textes des arcs proposés par le coach (service_localize.go)
 	SquadChallenges  SquadChallengeRepo
 	Squads           SquadRepo
 	BaselineProvider BaselineProvider     // fournit les MatchData pour calculer la baseline

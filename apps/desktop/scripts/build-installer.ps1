@@ -70,6 +70,7 @@ if (-not $SkipWeb) {
     Push-Location (Join-Path $repo 'apps\web')
     try {
         if (-not (Test-Path 'node_modules')) { Invoke-Native 'npm ci' { npm ci --prefer-offline } }
+        $env:LEVELUP_WEB_TARGET = 'desktop'  # la scene 3D n'est embarquee que dans le build du bureau
         Invoke-Native 'npm run build' { npm run build }
     }
     finally { Pop-Location }

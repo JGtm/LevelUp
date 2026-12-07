@@ -95,6 +95,9 @@ const (
 	TrendsKeyHeadshotKills        = "headshot_kills"
 	TrendsKeyMaxKillingSpree      = "max_killing_spree"
 	TrendsKeyMMRGap               = "mmr_gap"
+	// Groupe « Résultats » : part du temps de jeu passée MVP et LVP (rôles dans le temps), fraction 0..1.
+	TrendsKeyRoleMVPShare = "role_mvp_share"
+	TrendsKeyRoleLVPShare = "role_lvp_share"
 
 	// Clés propres à la vue Escouade (groupes squad et members ; mmr_gap est partagée avec la vue Solo).
 	TrendsKeyWinRateAlone            = "win_rate_alone"

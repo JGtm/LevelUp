@@ -281,13 +281,23 @@ func TestBackfill_MarkReplay_PoseLaMarqueAuSeuil(t *testing.T) {
 	}
 	writes := 0
 	db := graine(t)
-	rep, err := Backfill(context.Background(), acces(db, &writes), Options{TitleSlug: "halo_infinite", MarkReplay: true})
+	rep, err := Backfill(context.Background(), acces(db, &writes), Options{TitleSlug: "halo_infinite", MarkReplay: true, Suivi: tousSuivis})
 	if err != nil || rep.PlayersChanged != 2 {
 		t.Fatalf("err=%v bilan=%+v, attendu deux temps de jeu déplacés", err, rep)
 	}
 	m := marquesPosees(t, db)
 	if len(m) != 1 || m["scoring_replay_pending:"+loin] == "" {
 		t.Fatalf("marques = %v, attendu le seul joueur déplacé de 5 s ou plus", m)
+	}
+
+	// Un seul joueur suivi, et celui dont le temps de jeu bouge peu : le joueur déplacé n'a pas de profil, aucune marque.
+	db = graine(t)
+	if _, err := Backfill(context.Background(), acces(db, &writes), Options{TitleSlug: "halo_infinite", MarkReplay: true,
+		Suivi: func(x string) bool { return x == proche }}); err != nil {
+		t.Fatalf("Backfill: %v", err)
+	}
+	if m := marquesPosees(t, db); len(m) != 0 {
+		t.Fatalf("joueur déplacé sans profil, marques = %v, attendu aucune", m)
 	}
 
 	db = graine(t)

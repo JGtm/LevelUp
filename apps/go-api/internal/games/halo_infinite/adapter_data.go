@@ -242,6 +242,10 @@ func fallbackCapabilities() games.CapabilityMap {
 		// l artefact -> shared.match_lead_share. Gouverne la production post-sync (replayartifacts),
 		// le backfill CLI et l exposition (cf. capabilities.toml).
 		games.CapFilmLeadShare: games.CapSupported,
+		// LES RÔLES MVP ET LVP DANS LE TEMPS lus des compteurs de joueur de l artefact et du tableau
+		// final -> shared.match_role_timeline. Gouverne la production post-sync, le rattrapage CLI et
+		// l exposition (cf. capabilities.toml).
+		games.CapFilmRoleTimeline: games.CapSupported,
 		// L ARTEFACT DE REJEU 2D lui-meme (data/cache/replays/{slug}/{match}.json) : la
 		// SOURCE dont les quatre cles film.* ci-dessus sont des projections. Gouverne la
 		// PRODUCTION (etape post-sync replayartifacts : sans la cle, rien n est mis en

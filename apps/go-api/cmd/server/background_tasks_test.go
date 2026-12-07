@@ -251,7 +251,7 @@ func TestBackgroundTasks_HostedEtDev_ToutLance(t *testing.T) {
 var nomsDeclares = []string{
 	taskJanitor, taskWALRecovery, taskSocialCkpt, taskPeriodicCkpt, taskPoolRescan, taskAutoSync, taskDataHealth,
 	taskDetectionFlush, taskDiskWatch, taskReplayNotify, taskCitationsRelance, taskMediaReconcile, taskScoringRevision, taskHighlights,
-	taskClipRender,
+	taskClipRender, taskGameLiveCheck,
 	taskCatalogCron, taskAssetNameSweep, taskSpartanCron, taskWorldLeaderbd, taskReplayPurge, taskAppRelease, taskHeartbeat,
 	taskSessionPurge,
 	stepFriendsMigr, stepGroupMigr, stepTokenPool, stepPersistQueue, stepWatcher,
@@ -259,7 +259,7 @@ var nomsDeclares = []string{
 
 // tachesDuBureauSeul : les tâches déclarées « desktopOnly » : lancées en desktop, coupées partout ailleurs, développement
 // compris (carte graphique, jeu installé et scène 3D de l'utilisateur).
-var tachesDuBureauSeul = map[string]bool{taskClipRender: true}
+var tachesDuBureauSeul = map[string]bool{taskClipRender: true, taskGameLiveCheck: true}
 
 // TestBackgroundTasks_DeclarationParProfil : chaque nom de tâche ou d'étape figure dans
 // taskPolicies avec les quatre colonnes ; hosted et dev lancent tout.

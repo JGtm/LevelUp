@@ -1,0 +1,4 @@
+# réponses dont un bloc diffère entre les deux passes AVANT (instabilité préexistante) ; APRÈS égale l une des deux
+3350445bfe7d7306	page	match_history,squad_impact_sessions
+5542ca9b5242194e	page	formes_retenues
+5cf86feb34af57c7	page	formes_retenues

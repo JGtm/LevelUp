@@ -2,6 +2,8 @@ package archlint
 
 // repoRootLecteursAllowlist : compte figé des sélections `.RepoRoot` par fichier, daté 2026-11-01
 // (lot L11c : 149 lectures dans 91 fichiers). Ne fait que descendre — voir repo_root_readers_test.go.
+// 2026-12-06 : les 12 lectures de server_apiv1.go sont réparties entre ses fichiers de montage par domaine
+// (découpe, déplacement pur) ; somme inchangée.
 var repoRootLecteursAllowlist = map[string]int{
 	"cmd/levelup/cmd_backfill.go":                           1,
 	"cmd/levelup/cmd_backfill_csr.go":                       2,
@@ -43,7 +45,13 @@ var repoRootLecteursAllowlist = map[string]int{
 	"cmd/server/sync_v2_wiring.go":                          1,
 	"internal/api/handlers/settings.go":                     2,
 	"internal/api/server.go":                                1,
-	"internal/api/server_apiv1.go":                          12,
+	"internal/api/server_apiv1.go":                          2,
+	"internal/api/server_apiv1_admin.go":                    1,
+	"internal/api/server_apiv1_core.go":                     1,
+	"internal/api/server_apiv1_deps.go":                     4,
+	"internal/api/server_apiv1_deps_assets.go":              1,
+	"internal/api/server_apiv1_players.go":                  2,
+	"internal/api/server_apiv1_players_progression.go":      1,
 	"internal/api/server_player_directory.go":               1,
 	"internal/api/wire/registry_build_queue.go":             1,
 	"internal/api/wire/registry_build_queue_derivations.go": 1,

@@ -279,7 +279,7 @@ func TestRunPostSyncPipeline_StationaryBurst_NoWriterAcquire(t *testing.T) {
 		},
 		"test_postsync")
 
-	_ = e.runPostSyncPipeline(context.Background(), playerDB, shared, mock, nil)
+	_ = e.runPostSyncPipeline(context.Background(), playerDB, nil, shared, mock, nil)
 
 	if writeAcquires != 0 {
 		t.Errorf("writer shared acquis %d fois en stationnaire, want 0 (fenêtre RW nulle)", writeAcquires)
@@ -306,7 +306,7 @@ func TestRunPostSyncPipeline_NoError(t *testing.T) {
 		xuid:     "1234567890123456",
 	}
 
-	r := e.runPostSyncPipeline(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), mock, nil)
+	r := e.runPostSyncPipeline(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), mock, nil)
 
 	// Post-sync should complete without panic.
 	// Carrière (XP + Spartan ID) découplée du post-sync depuis 2026-05-14 :
@@ -387,7 +387,7 @@ func TestRunConditionalPostSync_NoInsertedMatches_DoesNotSyncCareer(t *testing.T
 
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456"}
 
-	r := e.runConditionalPostSync(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), mock, 0, nil)
+	r := e.runConditionalPostSync(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), mock, 0, nil)
 
 	if r.CareerSynced {
 		t.Fatal("CareerSynced doit rester false : carrière découplée du post-sync")
@@ -418,7 +418,7 @@ func TestRunPostSyncPipeline_CareerError(t *testing.T) {
 
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456"}
 
-	r := e.runPostSyncPipeline(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), mock, nil)
+	r := e.runPostSyncPipeline(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), mock, nil)
 
 	if r.CareerSynced {
 		t.Error("CareerSynced doit rester false : carrière découplée du post-sync")
@@ -433,7 +433,7 @@ func TestRunPostSyncPipeline_NilCareerData(t *testing.T) {
 
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456"}
 
-	r := e.runPostSyncPipeline(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), mock, nil)
+	r := e.runPostSyncPipeline(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), mock, nil)
 
 	if r.CareerSynced {
 		t.Error("CareerSynced doit rester false : carrière découplée du post-sync")

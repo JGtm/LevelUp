@@ -324,6 +324,19 @@ go run ./cmd/levelup backfill-vehicle-takes [--force] [--match ID[,ID...]] [--li
 go run ./cmd/levelup backfill-lead-share --dry-run [--limit N]
 go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit N] [--title S]
 
+# 4 ter bis b. MVP AND LVP OVER TIME -> match_role_timeline (append-only). For every 30 s slice of
+#    the played time, the end-of-match badge rule (`analysis.ComputeMVPLVP`, unchanged) applied to the
+#    totals since kickoff; the last slice reads the final scoreboard and equals the badge. Reads the
+#    stored artifacts AS THEY ARE (no decoding) and the final scoreboard in the shared database, one
+#    artifact at a time, one transaction per match. A match without artifact gets no row; a refused
+#    measure is written as "not measured" with its reason. RESUME KEYS ON THE CALCULATION REVISION
+#    (`calc_rev` = `roletimeline.Rev`): a pass of another revision, or no pass, is (re)projected;
+#    --force rewrites the rest. --dry-run opens the database READ-ONLY (no migration; coexists with a
+#    running server): one line per match, including whether the last slice matches the badge, then a
+#    tally by reason. Without --dry-run: SERVER STOPPED. --db and --replays-dir point at a copy.
+go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
+go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
+
 # 4 ter ter. MATCH KICKOFF (ADR 0050): recomputes, for every match of the shared database, the
 #    kickoff (`real_start_time`), its source (`real_start_source`: `film` when the replay artifact
 #    publishes `t0FilmMs`, otherwise `api`, the estimate from the arrivals of the players present at
@@ -568,6 +581,35 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # resumes an int
   downloads the film again anyway: the server's Halo client has no film cache). The counter `killsource_films_non_archives` counts the films not written.
 - To measure the gain on your machine: `du -sh data/cache/film_chunks` before and after `film recompress`.
 
+### Shared 2D replays (cleanup — `levelup replay prune`)
+
+Two servers (the installed application and the development server) can share one folder of generated 2D
+replays: the setting `replay_artifacts_dir` (absolute path, empty = `<data>/cache/replays`, read at start).
+Replays are filed as `<folder>/<title>/couches-<fingerprint>/`. The fingerprint comes from the decoder's layer
+revisions (source, profile, grammar, kill facts, objective facts; the publication layer is left out, so a schema
+bump still republishes in place). Two decoder versions therefore live side by side without overwriting each other,
+and a server finds the replays of its own version. Setting the folder moves nothing: replays already built stay
+where they are, and the server builds what is missing in the new folder.
+
+`replay prune` removes fingerprint folders other than this server's. **Yours to launch**: nothing runs it on its own.
+It is a **simulation by default**: it lists each other fingerprint folder with its last write date and file count,
+from the oldest to the newest, and the space returned. Only `--apply` deletes, and this server's fingerprint is never
+deleted. A folder written more recently than the last file of this server's fingerprint is flagged ("newer than this
+server's: another server may be using it") and is **kept** by `--apply`; `--include-newer` deletes it too. Only folders
+named `couches-<12 hex>` are touched.
+
+```bash
+go run ./cmd/levelup replay prune                          # simulation: lists the other fingerprints (date, files) and the space returned
+go run ./cmd/levelup replay prune --apply                  # deletes those older than this server's
+go run ./cmd/levelup replay prune --apply --include-newer  # also deletes the newer ones (another server may use them)
+```
+
+- A server still on an older version builds its replays in its own fingerprint folder, and run from that server the
+  command sees the newer fingerprint as foreign: prune from the most recent server, after every server has moved to
+  the new version.
+- One regeneration of the replay park per decoder version (CLAUDE.md rule 19) still holds, and it now serves
+  every server that shares the folder: the first one to build a match fills the folder for the others.
+
 ### 3D replay files (relocation — `levelup replay3d move`)
 
 The 3D scene keeps its files (maps, matches, weapon and armour libraries) in one folder: `replay_3d.dossier`,
@@ -770,7 +812,7 @@ CGO_ENABLED=1 go run ./cmd/mapcallouts-build --lexique --forge-only      # + str
 
 #### mapfond-build
 
-Four gestures, and only these (every option belongs to one of them; `go run ./cmd/mapfond-build -h`
+Five gestures, and only these (every option belongs to one of them; `go run ./cmd/mapfond-build -h`
 lists them grouped):
 
 1. **Cook maps** — the background image and the sidecar of each selected map.
@@ -778,16 +820,18 @@ lists them grouped):
    published.
 3. **Add the relief without recooking** (`--relief-seul`) — the relief image and data of backgrounds already
    published, and two sidecar fields. Excludes `--plan-seul`.
-4. **Produce the before / after table** (`--rapport-tsv`, with `--avant-dir`) — one TSV line per map processed, next to
-   a cooking, a plan-only run or a relief-only run.
+4. **Add the player spawn points without recooking** (`--apparitions-seul`) — the `spawns` field of sidecars already
+   published. Excludes `--plan-seul` and `--relief-seul`.
+5. **Produce the before / after table** (`--rapport-tsv`, with `--avant-dir`) — one TSV line per map processed, next to
+   a cooking or to one of the three "only" gestures.
 
-Common to gestures 1 to 3 (selection and output): `--maps` (native map: its installed folder, e.g. `ridgeline`;
+Common to gestures 1 to 4 (selection and output): `--maps` (native map: its installed folder, e.g. `ridgeline`;
 Forge map: its `map_id`; empty = every catalogue map installed locally), `--title slug`, `--out-dir DIR` (default
 `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FILE[,FILE...]` (the user's verdict, map
 by map, on the background / navigation-mesh crossing: the first file gives the rule, the next ones `ignorer` /
 `reprendre`). Cooking only: `--style` (default `jeu`), `--mpp` (metres per pixel, default 0.0920). A combination that a
 gesture would silently ignore is refused before anything is read: `--style` or `--mpp` with `--plan-seul` or
-`--relief-seul`, `--plan-seul` with `--relief-seul`, `--avant-dir` without `--rapport-tsv`,
+`--relief-seul` or `--apparitions-seul`, two of the three "only" gestures together, `--avant-dir` without `--rapport-tsv`,
 `--natives=false --forge=false`.
 
 ##### 1. Cook maps
@@ -861,7 +905,22 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint" --
   background pixels without a height (`fond_sans_hauteur` over `fond_matiere`), storeys, degradations, duration.
 - Run `go run ./cmd/mapfond-webp -convertir` afterwards: it converts `{key}.relief.png` too.
 
-##### 4. Produce the before / after table
+##### 4. Add the player spawn points without recooking
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>" --out-dir /tmp/spawns   # sidecars to complete
+```
+
+- Cooks nothing, needs no background image: for each selected Forge map whose sidecar is published in `--out-dir` and
+  whose `.mvar` variant is in the variants depot, it writes the sidecar field `spawns` (the objects of the variant whose
+  type, `Object.Flags`, is 7, as `{x, y, z, h}`: metres in the world frame, `h` the heading of the forward axis in
+  degrees in [0, 360[) through `internal/mapfondsidecar`, and leaves every other field identical to the byte. A complete
+  cooking writes the same field. A map without a sidecar or without a variant is left untouched; a native map is always
+  left without points (its variant file of the depot is empty, 0 bytes). A variant without a spawn point removes the field.
+- Credit: the type and the axis are read as libfilmshell (Den Delimarsky, OpenSpartan, MIT) does (ADR 0048).
+- Run `go run ./cmd/mapfond-webp -convertir` afterwards only if images were cooked; this gesture changes no image.
+
+##### 5. Produce the before / after table
 
 ```bash
 CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres \
@@ -870,7 +929,7 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres
 
 - Writes one line per map processed (action, rounding mode and margin, retained components, share of matter clipped,
   anchors on the ground before / after, edges of the plan, maps to review). `--avant-dir` holds the sidecars from before
-  the run; without it the "before" columns stay empty. Works with a cooking, with `--plan-seul` and with `--relief-seul`.
+  the run; without it the "before" columns stay empty. Works with a cooking, with `--plan-seul`, with `--relief-seul` and with `--apparitions-seul`.
 
 #### mapfond-webp
 

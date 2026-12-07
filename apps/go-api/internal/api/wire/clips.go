@@ -20,6 +20,7 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/notifications/native"
 	"levelup/go-api/internal/ops"
 	"levelup/go-api/internal/platform/diskfree"
 	"levelup/go-api/internal/platform/duckdb"
@@ -65,6 +66,7 @@ func (r *ServiceRegistry) clipsDeps(syncRunning func() bool) clips.Deps {
 		Usage:             r.clipsUsage,
 		TempDir:           r.clipsTempDir,
 		MediaStored:       handlers.BumpMediaFeedVersion,
+		RenderFinished:    func(ctx context.Context) { native.Default().Announce(ctx, native.KindClip) },
 	}
 }
 
@@ -97,7 +99,7 @@ func (r *ServiceRegistry) clipMoment(ctx context.Context, titleSlug, playerSlug,
 		return clips.Moment{}, domain.ErrClipMomentNotFound
 	}
 	return clips.Moment{
-		XUID: span.XUID, StartReplayMs: span.StartMs, EndReplayMs: span.EndMs, ActsMs: span.ActsMs, StartMatchMs: span.StartMatchMs,
+		XUID: span.XUID, Kind: span.Kind, StartReplayMs: span.StartMs, EndReplayMs: span.EndMs, ActsMs: span.ActsMs, StartMatchMs: span.StartMatchMs,
 	}, nil
 }
 
@@ -249,12 +251,15 @@ func (r *ServiceRegistry) clipsUsage(ctx context.Context) (port.ClipUsage, error
 }
 
 // clipsTempDir : le dossier de réception d'un MP4, celui des captures du joueur (même volume que le rangement final).
-func (r *ServiceRegistry) clipsTempDir(ctx context.Context, titleSlug, playerSlug string) string {
-	gamertag := playerSlug
-	if pdb, err := r.resolve(ctxkeys.WithTitleSlug(ctx, titleSlug), playerSlug); err == nil {
-		gamertag = pdb.Gamertag
+// Un profil qui ne se résout pas refuse la réception : on ne crée pas de dossier sous un identifiant brut.
+func (r *ServiceRegistry) clipsTempDir(ctx context.Context, titleSlug, playerSlug string) (string, error) {
+	pdb, err := r.resolve(ctxkeys.WithTitleSlug(ctx, titleSlug), playerSlug)
+	if err != nil {
+		slog.ErrorContext(ctx, "clips: profil du clip introuvable, réception refusée",
+			"title", titleSlug, "player", playerSlug, "err", err)
+		return "", fmt.Errorf("profil du clip: %w", err)
 	}
-	return r.cfg.PathResolver().ResolveCapturesDir(titleSlug, gamertag, r.mediaCapturesBase())
+	return r.cfg.PathResolver().ResolveCapturesDir(titleSlug, pdb.Gamertag, r.mediaCapturesBase()), nil
 }
 
 // clipMedia range les clips dans la bibliothèque des médias du titre (port.ClipMediaStore, écrit par ops).
@@ -281,7 +286,7 @@ func (m clipMedia) Ingest(ctx context.Context, c port.ClipMedia) (port.ClipMedia
 	if err != nil {
 		return port.ClipMediaResult{}, err
 	}
-	return port.ClipMediaResult{MediaID: res.MediaID, FilePath: res.StoredPath, SizeBytes: res.SizeBytes, Created: res.Created}, nil
+	return port.ClipMediaResult{MediaID: res.MediaID, FilePath: res.StoredPath, SizeBytes: res.SizeBytes, ThumbnailPath: res.ThumbnailPath, Created: res.Created}, nil
 }
 
 // clipCapturedAt date le clip qu'on range : l'instant de son moment dans le match, lu au registre de la base partagée du

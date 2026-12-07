@@ -101,6 +101,9 @@ type MediaDeletionTarget struct {
 	// (vide = aucun original attendu). Distinct de FilePath pour une vidéo
 	// convertie, dont FilePath désigne la version de l'app.
 	SourcePath string
+	// ClipMomentID, ClipXUID et ClipMatchID : le moment, le joueur et le match d'un clip généré depuis le rejeu 3D
+	// (vides pour tout autre média). Supprimer ce média écarte le moment (D-12).
+	ClipMomentID, ClipXUID, ClipMatchID string
 }
 
 // dedupPaths rend les chemins non vides dans l'ordre reçu, sans doublon.

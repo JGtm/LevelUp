@@ -23,6 +23,7 @@ import (
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/scoringrevision"
 	syncpkg "levelup/go-api/internal/sync"
+	"levelup/go-api/internal/sync/inflight"
 	"levelup/go-api/internal/sync/skill"
 )
 
@@ -49,9 +50,7 @@ type scoringRevisionPlayers struct {
 }
 
 // CycleEnVolSource : les cycles d'auto-sync en cours (`*scheduler.AutoSyncScheduler`), en lecture seule.
-type CycleEnVolSource interface {
-	CycleEnVol(titleSlug, gamertag string) bool
-}
+type CycleEnVolSource = inflight.Cycles
 
 var _ port.ScoringRevisionPlayers = scoringRevisionPlayers{}
 
@@ -73,10 +72,7 @@ func (p scoringRevisionPlayers) HasPlayerDB(titleSlug string, player domain.Play
 // SyncInFlight dit si un cycle de synchronisation du joueur est en vol sur ce titre : un cycle du watcher ou du
 // HTTP (le suivi du gate, vide sans watcher), ou un cycle de l'auto-sync (son propre suivi, indépendant du gate).
 func (p scoringRevisionPlayers) SyncInFlight(titleSlug string, player domain.PlayerSummary) bool {
-	if p.gate.IsInFlightT(titleSlug, player.Gamertag) {
-		return true
-	}
-	return p.cycles != nil && p.cycles.CycleEnVol(titleSlug, player.Gamertag)
+	return inflight.SyncInFlight(p.gate, p.cycles, titleSlug, player.Gamertag)
 }
 
 // kpiRevisionStep : l'étape des notes, sur le recalculateur de match (base partagée du titre par son

@@ -151,7 +151,7 @@ func (s *Service) noSpaceState(ctx context.Context, h *hosted, quality string, l
 func noSpaceStateOf(loc i18n.Locale, missing int64) domain.Replay3DQualityState {
 	return domain.Replay3DQualityState{
 		State:   domain.Replay3DBuildNoSpace,
-		Message: i18n.Msg(loc, "replay3d.no_space", i18n.Params{"size": sizeText(loc, missing)}),
+		Message: i18n.Msg(loc, "replay3d.no_space", i18n.Params{paramSize: sizeText(loc, missing)}),
 	}
 }
 
@@ -192,6 +192,9 @@ func percent(progress float64) int {
 	return int(min(max(progress, 0), 1) * 100)
 }
 
+// paramSize : la variable `{size}` des messages qui citent une taille (catalogue replay3d.*).
+const paramSize = "size"
+
 // sizeText écrit une taille en gigaoctets, une décimale arrondie au-dessus (ce qui manque ne se sous-estime pas),
 // dans le format de la langue.
 func sizeText(loc i18n.Locale, bytes int64) string {
@@ -199,12 +202,20 @@ func sizeText(loc i18n.Locale, bytes int64) string {
 	return i18n.Msg(loc, "replay3d.size", i18n.Params{"whole": tenths / 10, "tenth": tenths % 10})
 }
 
-func purgeMessage(ctx context.Context, freed int64, removed int) string {
+// purgeMessage dit ce que la libération a fait ; quand elle ne rend pas la place d'une construction, le texte le dit
+// avec ce qu'il manque encore.
+func purgeMessage(ctx context.Context, p purged) string {
 	loc := i18n.FromContext(ctx)
-	if removed == 0 && freed == 0 {
+	nothing := p.removed == 0 && p.freed == 0
+	switch {
+	case nothing && p.missing > 0:
+		return i18n.Msg(loc, "replay3d.purge.nothing_short", i18n.Params{"missing": sizeText(loc, p.missing)})
+	case nothing:
 		return i18n.Msg(loc, "replay3d.purge.nothing", nil)
+	case p.missing > 0:
+		return i18n.Msg(loc, "replay3d.purge.short", i18n.Params{paramSize: sizeText(loc, p.freed), "missing": sizeText(loc, p.missing)})
 	}
-	return i18n.Msg(loc, "replay3d.purge.done", i18n.Params{"size": sizeText(loc, freed)})
+	return i18n.Msg(loc, "replay3d.purge.done", i18n.Params{paramSize: sizeText(loc, p.freed)})
 }
 
 // librariesState rend l'état des bibliothèques communes.

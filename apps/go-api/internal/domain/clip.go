@@ -92,6 +92,9 @@ type ClipJob struct {
 	// MomentID : l'identité du moment (temps forts du match) ; XUID : le joueur dont le clip montre la vue.
 	MomentID string `json:"moment_id"`
 	XUID     string `json:"xuid"`
+	// Kind : la nature du moment (clutch, objective, ...), rendue à la page pour la marge d'avant du clip ; vide sur un
+	// clip demandé avant qu'elle soit rangée (aucune marge).
+	Kind string `json:"kind,omitempty"`
 	// StartReplayMs et EndReplayMs : les bornes du MOMENT sur l'axe du rejeu (images du document x pas), telles que le
 	// détecteur les donne ; ActsMs : les instants de ses actes sur le même axe.
 	StartReplayMs int64   `json:"start_replay_ms"`
@@ -119,6 +122,9 @@ type ClipJob struct {
 	MediaID   int64  `json:"media_id,omitempty"`
 	MediaPath string `json:"media_path,omitempty"`
 	SizeBytes int64  `json:"size_bytes,omitempty"`
+	// MediaThumbPath : la miniature animée du média, sous la forme stockée en base ; vide quand il n'en a pas (les clips
+	// prêts d'avant cette donnée aussi : la demande suivante du moment la lit).
+	MediaThumbPath string `json:"media_thumbnail_path,omitempty"`
 }
 
 // ClipJobView : un clip de la file tel que la route d'état le sert.
@@ -147,6 +153,9 @@ type ClipJobView struct {
 	RequestedAt time.Time  `json:"requested_at"`
 	FinishedAt  *time.Time `json:"finished_at,omitempty"`
 	SizeBytes   int64      `json:"size_bytes,omitempty"`
+	// ThumbnailURL : l'adresse de la miniature animée du média, que la galerie sert aussi ; absente tant que le clip n'est pas
+	// prêt ou quand son média n'a pas de miniature.
+	ThumbnailURL string `json:"thumbnail_url,omitempty" doc:"Adresse de la miniature animée du clip prêt (WebP) ; absente quand le clip n'est pas prêt ou n'a pas de miniature."`
 }
 
 // ClipQueueBlock : ce qui retient la file en ce moment ; vide quand rien ne la retient.
@@ -216,6 +225,8 @@ type ClipTask struct {
 	PlayerSlug string `json:"player_slug" doc:"Joueur suivi dont la page de rejeu du match se rend."`
 	// XUID : le joueur dont la vue est rendue (clipPov de la page).
 	XUID string `json:"xuid" doc:"Joueur dont la vue est rendue (clipPov)."`
+	// Kind : la nature du moment (clipKind) ; la page en tire la marge d'avant d'un clutch ou d'un objectif.
+	Kind string `json:"kind,omitempty" doc:"Nature du moment (clipKind), pour la marge d'avant du clutch et de l'objectif."`
 	// StartReplayMs, EndReplayMs et ActsMs : le moment sur l'axe du film (clipStart, clipEnd, clipActs) ; la page applique
 	// ses règles de durée (clipRules = moment).
 	StartReplayMs int64   `json:"start_replay_ms" doc:"Début du moment sur l'axe du film, en millisecondes (clipStart)."`

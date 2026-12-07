@@ -138,6 +138,7 @@ function windowOf(request: ClipRequest, source: ClipRenderSource, pov: string | 
       {
         startFrame: msToFrames(request.startMs, doc),
         endFrame: msToFrames(request.endMs, doc),
+        kind: request.kind ?? undefined,
         acts: request.actsMs.map((ms) => ({ frame: msToFrames(ms, doc) })),
       },
       doc,

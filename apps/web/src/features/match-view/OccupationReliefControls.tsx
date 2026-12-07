@@ -1,12 +1,12 @@
 /**
  * OccupationReliefControls — LA RANGÉE DE COMMANDES DU FOND d'« Occupation du terrain », au-dessus de la carte
- * (maquette D.1, planche 4) : la pilule « Fond » (Plan, Rendu, Relief) et la pilule « Étage », celles de la Tactique (`components/map-relief`). Rien n'est posé quand aucune commande ne commande
+ * (maquette D.1, planche 4) : la pilule « Fond » (Plan, Rendu, Relief) et la pilule « Étage » (`ReliefPills`). Rien n'est posé quand aucune commande ne commande
  * quelque chose (carte sans plan ni relief : le rendu est servi, sans choix).
  */
-import { ReliefBackgroundPill, ReliefFloorPill } from '@/components/map-relief/ReliefPills'
 import type { ReliefViewText } from '@/components/map-relief/text'
 import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 
+import { ReliefBackgroundPill, ReliefFloorPill } from './ReliefPills'
 import type { OccupationRelief } from './useOccupationRelief'
 
 interface OccupationReliefControlsProps {

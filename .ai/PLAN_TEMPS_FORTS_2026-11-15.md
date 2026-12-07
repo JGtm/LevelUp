@@ -1,6 +1,6 @@
 # PLAN — Temps forts d'un match : détection, puis clips vidéo en 3D (2026-11-15)
 
-Statut : **rédigé le 2026-11-15, mis à jour le 2026-11-29, validé par le user le même jour (« Oui go »), en exécution. S'exécute APRÈS la
+Statut : **CLOS le 2026-12-07 (item T.11 du plan `.ai/PLAN_BACKLOG_2026-12-06.md`, qui a traité les six oublis relevés le 2026-12-06 : items T.1 à T.10 ; reports au registre). Historique : rédigé le 2026-11-15, mis à jour le 2026-11-29, validé par le user le même jour (« Oui go »), en exécution. S'exécute APRÈS la
 clôture du lot du plan `.ai/PLAN_REJEU_3D_2026-11-15.md` qui monte la scène 3D dans la page match
 (section « Dépendance », bloc du 2026-11-29). D-1 à D-6 tranchés le 2026-11-15 (« ok bien »), D-5 et D-6
 amendés par D-8 (messages du user du 2026-11-25) ; D-7 (rangement des temps forts détectés) : statut non
@@ -376,7 +376,7 @@ Les items C.1 à C.7 attendent la fermeture du lot « lecteur 3D » du plan 3D (
       `endExport` toujours appelé, même en cas d'erreur. Un nouveau module sous
       `features/match-replay/export/` ; l'export 2D de LevelUp n'est pas modifié. Témoin : la suite de
       `features/match-replay/export` passe avant et après avec le même nombre de tests.
-- [ ] C.2b (seulement si le verdict (b) de C.1 l'exige) Fenêtre de rendu sans affichage ouverte par la coquille
+- [~] C.2b (non requis : le verdict (b) de C.1 dit qu une iframe hors écran dans la fenêtre normale suffit, livrée par C.5) (seulement si le verdict (b) de C.1 l'exige) Fenêtre de rendu sans affichage ouverte par la coquille
       Tauri sur demande du serveur : `apps/desktop` seul, aucune logique métier (ADR 0045 D-18) ; l'ADR 0045
       est amendé d'une ligne ; `make desktop-test`.
 - [x] C.3 (`tf/c3`, fusionné le 2026-12-02, corrections de la revue C.7 comprises) Serveur : réglages des clips (joueurs sélectionnés, joueur actif par défaut ; plafonds de D-10) ;
@@ -396,7 +396,7 @@ Les items C.1 à C.7 attendent la fermeture du lot « lecteur 3D » du plan 3D (
 - [x] C.5 (`tf/c5`, fusionné le 2026-12-02 : moteur de rendu en iframe hors écran derrière `ClipRenderSurface`, cases, colonne d état, barre « Générer les clips », galerie « Par match » ; suites en cours sur `tf/suite`) Web : section « Clips » de Médias, « Créer le clip » (depuis la liste du lot B), réglage des joueurs
       sélectionnés, état de la file ; textes dans chaque langue de `config/locales.toml` ; clés de requête dans
       `lib/query/keys.ts` ; visible seulement selon la capacité `can_render_clips`, jamais le profil.
-- [ ] C.6 Tests : bornes du clip (nombre d'images = durée × cadence), file (doublon, annulation, reprise,
+- [x] C.6 (statué le 2026-12-07 à la clôture : tests présents et verts dans `service/clips`, `api/handlers` et `features/match-replay/export`, dont doublon, annulation, reprise, attente pendant une partie, réception refusée, média unique, titre sans temps forts) Tests : bornes du clip (nombre d'images = durée × cadence), file (doublon, annulation, reprise,
       attente pendant une partie), échec d'encodage journalisé, média créé une seule fois, capacité absente hors
       bureau (aucune route, aucune section), Halo 5 en dégradation (`ErrCapabilityNotSupported`).
 - [x] C.7 (faite le 2026-12-02 : 4 constats recevables, 1 P1 doublon par lecture de `media_files`, 3 P2 ; tous corrigés avec un test qui échouait, `tf/c3`) Revue adversariale du lot par un relecteur Sonnet distinct de l'auteur (écriture de médias, file

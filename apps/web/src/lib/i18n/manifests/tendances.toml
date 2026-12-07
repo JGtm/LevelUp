@@ -549,3 +549,13 @@ en = "Above zero, the team is rated higher than its opponents; below, it is rate
 [tendances.squad.chart_match_count]
 fr = "Matchs joués ensemble"
 en = "Matches played together"
+
+# ─── Rôles MVP / LVP (lignes du registre des indicateurs) ──────────────────
+
+[tendances.indicator.role_mvp_share]
+fr = "Part MVP"
+en = "MVP share"
+
+[tendances.indicator.role_lvp_share]
+fr = "Part LVP"
+en = "LVP share"

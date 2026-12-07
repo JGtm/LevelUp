@@ -149,3 +149,41 @@ describe('LoginPage — refus du callback de connexion Xbox (?oauth_error=)', ()
     expect(screen.getByRole('alert')).toHaveTextContent("La connexion n'a pas pu aboutir. Réessaie.")
   })
 })
+
+describe('LoginPage — choix de la langue avant connexion', () => {
+  const reglages = (mode: 'password' | 'xbox') => {
+    useAppShellStore.setState({
+      capabilities: testCapabilities(accountsCapabilities(mode)),
+      oauthCodeFlowEnabled: true,
+      isBootstrapped: true,
+      firstLaunch: false,
+      registrationMode: 'closed',
+      locale: 'fr',
+    })
+  }
+
+  it.each(['password', 'xbox'] as const)('mode %s : un sélecteur de langue change la langue à l’écran', (mode) => {
+    reglages(mode)
+    renderWithProviders(<LoginPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(useAppShellStore.getState().locale).toBe('en')
+  })
+
+  it('panneau administrateur du mode Xbox : le sélecteur est aussi présent', () => {
+    reglages('xbox')
+    renderWithProviders(<LoginPage />)
+    fireEvent.click(screen.getByRole('button', { name: /administrateur|admin/i }))
+    expect(screen.getByRole('button', { name: 'EN' })).toBeInTheDocument()
+  })
+
+  it('le choix ne range rien sur le serveur (visiteur non connecté)', () => {
+    reglages('password')
+    let appels = 0
+    server.events.on('request:start', () => { appels += 1 })
+    renderWithProviders(<LoginPage />)
+    const avant = appels
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(appels).toBe(avant)
+    server.events.removeAllListeners()
+  })
+})

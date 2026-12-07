@@ -18,6 +18,10 @@ des références dont nous avons appris, pas du code que nous embarquons, sauf l
   Halo, et la voie d'import des données OpenSpartan.
 - **Den Delimarsky** ([dend](https://github.com/dend)) pour [OpenSpartan Cartographer](https://github.com/OpenSpartan/cartographer) et [films-ui](https://github.com/OpenSpartan/films-ui) —
   les principes du fond Relief (terrain teinté selon la hauteur, traits vectoriels, coupe par étage) ; licence MIT, aucun code repris.
+- **Den Delimarsky** ([dend](https://github.com/dend)) pour libfilmshell (OpenSpartan, licence MIT) — le type des objets « point
+  d'apparition de joueur » et leur axe « avant » dans une variante de carte (`m_type`, `m_forward`), que les fonds de carte
+  publient en `spawns` et que le rejeu utilise pour orienter la goutte d'apparition d'une vie (`cmd/mapfond-build`) ; aucun
+  code n'est repris.
 - **Den Delimarsky** ([dend](https://github.com/dend)) pour libfilmshell (OpenSpartan, licence MIT) — les tables des
   réponses de score, des médailles et des effets de dégât, et les largeurs de charge de certains messages du film, lues
   par le décodeur de film (`halo-infinite-film-decoder`, v1.6.1) ; les en-têtes de crédit et les textes de licence se

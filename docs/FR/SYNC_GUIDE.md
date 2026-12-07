@@ -48,6 +48,10 @@ Schéma complet et justification : [../ARCHITECTURE_V6.md](../ARCHITECTURE_V6.md
 
 Démarré par le serveur au boot (démon `internal/watcher`). Pour chaque joueur il exécute une FSM de présence (WebSocket RTA, fallback Steam/REST) et, à la fin d'un match, met en file une sync delta coordonnée. L'auth est déléguée au pool de tokens partagé. Aucune configuration au-delà de la déclaration du joueur dans `db_profiles.json` avec un token valide (voir Auth).
 
+### Vérification rapide pendant que le jeu tourne (bureau seulement)
+
+Sur l'application de bureau, tant que le jeu tourne sur le PC (la détection du jeu qui met en pause les tâches lourdes), le serveur lit l'historique récent des matchs du joueur du poste toutes les 30 s (`internal/sync/gamelive`) et, quand un match neuf apparaît, lance la sync delta habituelle de ce joueur. Elle ne lit jamais la présence Xbox et ne démarre pas le suivi de présence, ne couvre que le joueur connecté sur ce PC, saute un tour quand une sync de ce joueur est déjà en cours, et s'arrête à la fermeture du jeu (la sync de fin de partie demeure). Compteurs : `game_live_check_*`.
+
 ### Scheduler d'auto-sync
 
 `AutoSyncScheduler` lit `app_settings.json` au boot et à chaque tick. Clés concernées :

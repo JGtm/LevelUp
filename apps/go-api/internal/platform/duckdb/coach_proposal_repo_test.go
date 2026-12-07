@@ -297,3 +297,33 @@ func TestCoachProposalRepo_Create_WithArcKind(t *testing.T) {
 		t.Errorf("Origin: got %q", got.Origin)
 	}
 }
+
+func TestCoachProposalRepo_ArcTexts(t *testing.T) {
+	repo := newCoachProposalRepoForTest(t)
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+
+	p := sampleProposal("arc1", "accuracy", "combat", 0.7)
+	p.Kind = coach_advisor.ProposalKindArc
+	p.ReasonParams = `{"title_en":"Combat Mastery","title_fr":"Maîtrise du combat","description_en":"A 3-step arc","description_fr":"Un arc en 3 étapes"}`
+	if err := repo.Create(ctx, p); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if _, _, found, err := repo.ArcTexts(ctx, "arc_x"); err != nil || found {
+		t.Fatalf("avant acceptation : found=%v err=%v, attendu absent", found, err)
+	}
+	if err := repo.MarkAccepted(ctx, "arc1", "arc_x", now); err != nil {
+		t.Fatalf("MarkAccepted: %v", err)
+	}
+	titles, descs, found, err := repo.ArcTexts(ctx, "arc_x")
+	if err != nil || !found {
+		t.Fatalf("found=%v err=%v", found, err)
+	}
+	if titles.Pick(i18n.LocaleEN) != "Combat Mastery" || titles.Pick(i18n.LocaleFR) != "Maîtrise du combat" ||
+		descs.Pick(i18n.LocaleFR) != "Un arc en 3 étapes" {
+		t.Errorf("textes: titles=%v descs=%v", titles, descs)
+	}
+	if _, _, found, _ := repo.ArcTexts(ctx, "autre"); found {
+		t.Error("un autre arc ne doit pas trouver cette proposition")
+	}
+}

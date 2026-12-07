@@ -17,7 +17,7 @@ import (
 // halo_infinite + halo_5 futur) n'interfèrent pas l'un avec l'autre.
 // Un AcquireWriter sur A ne gate pas les Get sur B.
 //
-// Aujourd'hui mono-titre, mais Manager + dblease.leaseMutex(path) sont
+// Aujourd'hui mono-titre, mais Manager + dblease.leaseTurn(path) sont
 // clés par path donc l'isolation est native. Ce test verrouille le
 // contrat avant le commit 6 où main.go pourra itérer sur les titres.
 func TestProvider_MultiTitle_Isolated_integration(t *testing.T) {

@@ -294,3 +294,30 @@ func nullableExpiresAt(t *time.Time) sql.NullTime {
 	}
 	return sql.NullTime{Time: t.UTC(), Valid: true}
 }
+
+// Compile-time assertion : le dépôt est la source des textes des arcs proposés par le coach.
+var _ prestige.ArcTextSource = (*CoachProposalRepo)(nil)
+
+// ArcTexts rend le titre et la description, dans toutes les langues, de la proposition dont
+// l'acceptation a créé l'arc `arcID` (resolved_ref). Pas de proposition : found = false.
+func (r *CoachProposalRepo) ArcTexts(ctx context.Context, arcID string) (titles, descriptions i18n.Text, found bool, err error) {
+	ctx, cancel := context.WithTimeout(ctx, coachProposalReadTimeout)
+	defer cancel()
+
+	rows, err := r.db.QueryRowRecovered(ctx,
+		baseSelectCoachProposal+" WHERE kind = ? AND status = ? AND resolved_ref = ?",
+		string(coach_advisor.ProposalKindArc), string(coach_advisor.ProposalAccepted), arcID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, false, nil
+	}
+	if err != nil {
+		return nil, nil, false, fmt.Errorf("CoachProposalRepo.ArcTexts: %w", err)
+	}
+	defer rows.Close()
+	p, err := scanCoachProposal(rows)
+	if err != nil {
+		return nil, nil, false, fmt.Errorf("CoachProposalRepo.ArcTexts: %w", err)
+	}
+	titles, descriptions, found = coach_advisor.ArcTextsFromParams(p.ReasonParams)
+	return titles, descriptions, found, nil
+}

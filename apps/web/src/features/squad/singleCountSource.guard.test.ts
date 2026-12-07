@@ -22,7 +22,8 @@
  * apparaître ici — l'ajouter exigerait une nouvelle justification datée.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // Module canonique — seul autorisé à connaître la forme de session_options /

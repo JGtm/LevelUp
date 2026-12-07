@@ -91,6 +91,7 @@ export const Route = createFileRoute(
     clipPov: clipText,
     clipRules: clipText,
     clipActs: clipText,
+    clipKind: clipText,
   }),
   component: () => (
     <RouteCapabilityGate capability="matchmaking">

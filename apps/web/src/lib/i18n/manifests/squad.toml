@@ -646,3 +646,17 @@ en = "no role yet"
 [squad.portee.tooltip_unsure]
 fr = "{n, plural, one {# frag} other {# frags}}, données insuffisantes"
 en = "{n, plural, one {# kill} other {# kills}}, not enough data"
+
+# ─── Rôles MVP / LVP par membre ────────────────────────────────────────────
+
+[squad.roles.title]
+fr = "MVP / LVP par membre"
+en = "MVP / LVP by member"
+
+[squad.roles.help]
+fr = "Part du temps de jeu de chaque membre passée dans chaque rôle, sur les matchs de la période."
+en = "Share of each member's play time spent in each role, over the period's matches."
+
+[squad.roles.empty]
+fr = "Pas de rôles à montrer : les matchs de cette période n'ont pas de film."
+en = "No roles to show: roles need a film, and the matches of this period have none."

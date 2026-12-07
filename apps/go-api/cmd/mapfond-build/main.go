@@ -18,7 +18,7 @@
 // jamais. `TestServeurNeLinkePasDeCodeGPL` (cmd/server/licence_gplv3_test.go) interdit à cmd/server d'en
 // dépendre.
 //
-// QUATRE GESTES, et eux seuls (chaque option de la ligne de commande se rattache à l'un d'eux, voir
+// CINQ GESTES, et eux seuls (chaque option de la ligne de commande se rattache à l'un d'eux, voir
 // options.go) :
 //
 //  1. CUIRE des cartes : l'image et le sidecar de chaque carte retenue.
@@ -30,8 +30,11 @@
 //     sidecar publié (la carte est cuite en mémoire), et deux champs de plus au sidecar ; le fond, le
 //     plan et le calage ne bougent pas. Une cuisson complète refait aussi le relief.
 //     CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint"
-//  4. PRODUIRE LE TABLEAU AVANT / APRÈS : une ligne TSV par carte traitée, à côté d'une cuisson, d'un
-//     plan seul ou d'un relief seul ; --avant-dir porte les sidecars d'avant, pour comparer les ancres au sol.
+//  4. AJOUTER LES POINTS D'APPARITION SANS RECUIRE : les points d'apparition de joueur de la variante de
+//     chaque carte Forge (champ `spawns`), rien d'autre ne bouge dans le sidecar publié.
+//     CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>"
+//  5. PRODUIRE LE TABLEAU AVANT / APRÈS : une ligne TSV par carte traitée, à côté d'une cuisson ou d'un
+//     geste « seul » ; --avant-dir porte les sidecars d'avant, pour comparer les ancres au sol.
 //     CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --rapport-tsv rapport.tsv --avant-dir DIR
 //
 // --maps vide = toutes les cartes du catalogue d'objectifs installées localement. Une carte
@@ -88,11 +91,15 @@ func execute(ctx context.Context, args []string, sortie io.Writer) int {
 		slog.ErrorContext(ctx, "préparation", "err", err)
 		return 1
 	}
+	defer env.ferme(ctx)
 	if opts.planSeul {
 		return executePlanSeul(ctx, env, opts.rapports)
 	}
 	if opts.reliefSeul {
 		return executeReliefSeul(ctx, env, opts.rapports)
+	}
+	if opts.apparitionsSeul {
+		return executeApparitionsSeul(ctx, env, opts.rapports)
 	}
 	return cuit(ctx, env, opts)
 }
@@ -107,6 +114,7 @@ func (o options) environnement() (*environnement, error) {
 	env.filtre = filtreDe(o.maps)
 	env.echelle = o.mpp
 	env.sansNatives, env.sansForge = !o.natives, !o.forge
+	env.variantesNatives = o.variantesNatives
 	if o.avis != "" {
 		if env.avis, err = chargeAvis(strings.Split(o.avis, ",")...); err != nil {
 			return nil, fmt.Errorf("avis %q : %w", o.avis, err)
@@ -164,6 +172,11 @@ type environnement struct {
 	avis *avisFond
 	// sansNatives et sansForge : `-natives=false` et `-forge=false`.
 	sansNatives, sansForge bool
+	// variantesNatives : dossier des variantes des cartes natives (`-variantes-natives`) ; vide = le dépôt de variantes.
+	variantesNatives string
+	// fermants : les modules du jeu qui portent le modèle des portes, ouverts à la première carte qui en a besoin
+	// et refermés par `ferme`.
+	fermants *modulesFermants
 	// nomsAffiches : module installé -> noms de carte affichés, lus dans
 	// map_quant_bounds.json. C'est LA table déclarée du lien nom affiché -> module ; on ne
 	// la recopie pas, on la lit.

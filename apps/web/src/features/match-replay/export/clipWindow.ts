@@ -9,7 +9,8 @@
  *  2. le clip s'arrête au plus tard 1,5 s après la mort du joueur suivi, quand le document la donne (une
  *     élimination dont il est la victime). Seule compte la première mort qui suit le dernier acte : une mort au
  *     milieu d'une série est montrée, le clip continue ;
- *  3. le clip dure au moins 8 s. Le complément se prend à parts égales avant et après le moment ; un côté que le
+ *  3. un clutch ou un acte d'objectif commence 3 s plus tôt ([clipLeadMs], D-9), sans dépasser 20 s ni le début du film ;
+ *  4. le clip dure au moins 8 s. Le complément se prend à parts égales avant et après le moment ; un côté que le
  *     document refuse (début du film, fin du film, mort du joueur plus 1,5 s) reporte sa part sur l'autre.
  *
  * « SI LE DOCUMENT LE PERMET » : sans joueur suivi, sans élimination lisible ou sur un film trop court pour 8 s, la règle
@@ -17,7 +18,7 @@
  *
  * LES INSTANTS SONT CEUX DU FILM : `frameToMs(image, doc)`, l'axe du document que l'export lit (`replayExportPlan`).
  */
-import { CLIP_MAX_MS, CLIP_MIN_MS } from '../../../lib/highlights/clipDuration'
+import { CLIP_MAX_MS, CLIP_MIN_MS, clipLeadMs } from '../../../lib/highlights/clipDuration'
 import { frameToMs, msToFrames } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 
@@ -30,6 +31,8 @@ const BEST_WINDOW_LEAD_MS = 1_500
 export interface ClipMoment {
   startFrame: number
   endFrame: number
+  /** La nature du moment (`kind` de l'API) : un clutch ou un objectif reçoit une marge d'avant ; absente, aucune. */
+  kind?: string
   /** Les actes du moment (éliminations, actes d'objectif) : l'image de chacun. */
   acts?: readonly { frame: number }[]
 }
@@ -125,9 +128,12 @@ export function clipWindow(moment: ClipMoment, doc: ClipWindowDoc, pov: string |
   const cutByDeath = death !== null && end > cap
   if (cutByDeath) end = cap
 
+  const beforeLead = start
+  start -= Math.min(clipLeadMs(moment.kind), start, Math.max(CLIP_MAX_MS - (end - start), 0))
+
   const missing = CLIP_MIN_MS - (end - start)
   const [paddedStart, paddedEnd] = missing > 0 ? pad(start, end, missing, start, cap - end) : [start, end]
-  const extended = paddedStart !== start || paddedEnd !== end
+  const extended = paddedStart !== beforeLead || paddedEnd !== end
   start = paddedStart
   end = paddedEnd
 

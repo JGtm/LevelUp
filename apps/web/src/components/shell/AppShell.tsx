@@ -148,7 +148,7 @@ export function AppShell() {
         <SidebarNav />
         <div className="relative flex min-w-0 flex-1 flex-col gap-3 overflow-hidden">
           <TopProgressBar placement={COMPACT_PROGRESS_PLACEMENT} />
-          <div className="shrink-0">
+          <div className="shrink-0 empty:hidden">
             <SessionBanners />
           </div>
           <ShellMain footer={false} gabarit={gabarit} />

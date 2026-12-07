@@ -762,6 +762,9 @@ type MatchTeamTab struct {
 	Roster     []MatchRosterRow     `json:"roster"`
 	Scoreboard []MatchScoreboardRow `json:"scoreboard"`
 	Encounters []MatchEncounterRow  `json:"encounters"`
+	// RoleTimeline : les rôles MVP et LVP du match tranche par tranche ; la dernière tranche porte le
+	// badge de Scoreboard. Absent pour un titre qui ne les mesure pas ou quand la lecture échoue.
+	RoleTimeline *MatchRoleTimeline `json:"role_timeline,omitempty"`
 }
 
 // ---------------------------------------------------------------------------

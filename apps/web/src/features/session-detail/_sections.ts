@@ -36,6 +36,7 @@ export type SessionSectionKey =
   | 'fda_gap'
   | 'net_lives'
   | 'lead_share'
+  | 'roles'
   | 'intensity'
   | 'first_blood'
   | 'coordination'
@@ -59,6 +60,7 @@ export const SESSION_SECTION_ORDER: readonly SessionSectionKey[] = [
   'fda_gap',
   'net_lives',
   'lead_share',
+  'roles',
   'intensity',
   'first_blood',
   'coordination',
@@ -131,6 +133,7 @@ const SESSION_SECTION_GROUPS: Partial<Record<SessionSectionKey, SessionSectionGr
   fda_gap: 'match_by_match',
   net_lives: 'match_by_match',
   lead_share: 'match_by_match',
+  roles: 'match_by_match',
   intensity: 'match_by_match',
   first_blood: 'match_by_match',
   coordination: 'match_by_match',
@@ -255,18 +258,20 @@ export function pairSessionKeys(keys: readonly SessionSectionKey[]): SessionSect
 }
 
 /**
- * Les cles optionnelles d'une colonne : ses cartes, la Coordination, la Portee et la Mainmise. La
- * Mainmise (`lead_share`) n'existe que sur un titre qui decode le film (capability `replay`) : sans
- * presence dite, la cle est ABSENTE, alors que toutes les autres cles restent presentes par defaut.
+ * Les cles optionnelles d'une colonne : ses cartes, la Coordination, la Portee, la Mainmise et les
+ * Roles. La Mainmise (`lead_share`) et les Roles (`roles`) n'existent que sur un titre qui decode le
+ * film (capability `replay`) : sans presence dite, la cle est ABSENTE, alors que toutes les autres
+ * cles restent presentes par defaut.
  */
 export type SessionSectionPresence = SessionCardsPresence & {
   coordination: boolean
   range: boolean
   lead_share?: boolean
+  roles?: boolean
 }
 
 /** Les cles absentes tant que la presence ne les pose pas. */
-const ABSENT_UNLESS_SET: ReadonlySet<SessionSectionKey> = new Set<SessionSectionKey>(['lead_share'])
+const ABSENT_UNLESS_SET: ReadonlySet<SessionSectionKey> = new Set<SessionSectionKey>(['lead_share', 'roles'])
 
 /** Cles effectivement presentes pour une colonne, dans l'ordre canonique. */
 export function sessionSectionKeys(presence: SessionSectionPresence): SessionSectionKey[] {
@@ -286,7 +291,7 @@ export function mergeSessionSectionKeys(
 }
 
 /** sessionRowKeys — les rangees partagees de la comparaison : l'union des cles des deux colonnes. */
-export function sessionRowKeys(data: SessionPageResponse, leadShare = false): SessionSectionKey[] {
+export function sessionRowKeys(data: SessionPageResponse, filmDecoded = false): SessionSectionKey[] {
   const keysOf = (side: 'current' | 'compare') => {
     const col = sessionColumnBlocks(data, side)
     return sessionSectionKeys({
@@ -294,8 +299,9 @@ export function sessionRowKeys(data: SessionPageResponse, leadShare = false): Se
       coordination: col.coordination != null,
       // La portée garde sa carte quand le film n'est pas lu (titre et état) : même lecture que le corps de colonne.
       range: col.rangeProfiles != null || sessionFilmGap(col) != null,
-      // La Mainmise : la carte existe des deux cotes des qu'un titre decode le film.
-      lead_share: leadShare,
+      // La Mainmise et les Roles : les cartes existent des deux cotes des qu'un titre decode le film.
+      lead_share: filmDecoded,
+      roles: filmDecoded,
     })
   }
   return mergeSessionSectionKeys(keysOf('current'), keysOf('compare'))

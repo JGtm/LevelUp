@@ -169,10 +169,17 @@ func (s *launchedServer) next(t *testing.T, timeout time.Duration) (string, map[
 	return "", nil
 }
 
-// expect lit la prochaine ligne, exige l'événement want et rend ses champs.
+// expect lit les lignes jusqu'au prochain événement qui n'est pas un `server_state`, exige que ce soit want
+// et rend ses champs. Le serveur publie `server_state` de façon asynchrone, sur sa propre boucle, à toute
+// heure après `ready` : la coquille le traite à part (aucun ordre avec les autres événements), le test aussi.
+// Un événement attendu qui n'arrive pas échoue toujours (délai, ou autre événement à sa place) ; want vaut
+// "server_state" pour l'attendre lui-même.
 func (s *launchedServer) expect(t *testing.T, want string, timeout time.Duration) map[string]any {
 	t.Helper()
 	name, ev := s.next(t, timeout)
+	for name == "server_state" && want != "server_state" {
+		name, ev = s.next(t, timeout)
+	}
 	if name != want {
 		t.Fatalf("événement %q, attendu %q (lignes lues : %q)\n%s", name, want, s.seen, e2eTail2(s.stderr))
 	}

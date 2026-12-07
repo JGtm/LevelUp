@@ -27,6 +27,7 @@ import (
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/persist"
 	"levelup/go-api/internal/platform/auth/tokencache"
+	"levelup/go-api/internal/replayregen"
 	syncpkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/filmfetch"
 	"levelup/go-api/internal/sync/killcollector"
@@ -42,15 +43,6 @@ const (
 	// replayGenerationAbsentLeaseBudget : attente maximale de l'écrivain partagé pour poser le marqueur « film
 	// absent », une fois par film expiré, depuis la goroutine de la file (jamais sous une requête).
 	replayGenerationAbsentLeaseBudget = 8 * time.Second
-	// replayGenerationFilmPublishWindow : le délai après la fin d'un match pendant lequel un film introuvable chez
-	// l'éditeur (404, 410 ou manifeste sans morceau) n'est PAS tenu pour expiré. L'éditeur publie le film après la fin du
-	// match ; ce que son service répond juste avant (404) ne se distingue pas de sa réponse pour un film expiré, et seul
-	// le délai les sépare. Dans ce délai la demande échoue en « film pas encore prêt » (réessayable) et le bit « film
-	// absent » n'est pas posé ; passé ce délai, un film introuvable est perdu pour de bon. Un manifeste publié sans
-	// morceau de temps forts n'a pas besoin du délai : finalise.ErrFilmNonFinalise le reconnaît. Seule la génération à la
-	// demande applique ce délai ; l'heure de fin vient de la demande (domain.ReplayGenerationDemand.MatchEndedAt), zéro
-	// = inconnue = aucun délai.
-	replayGenerationFilmPublishWindow = 5 * time.Minute
 )
 
 // filmDownloader : la seule opération réseau du film, rendue par *haloadapter.Client.
@@ -166,41 +158,26 @@ func (f *filmDemandFetcher) resolveFilm(ctx context.Context, d domain.ReplayGene
 	return f.withFreshTokens(ctx, attempt)
 }
 
-// filmGone constate qu'un film est introuvable (404/410 ou manifeste sans morceau). Pour un match fini depuis moins de
-// [replayGenerationFilmPublishWindow] : domain.ErrReplayFilmNotReady (réessayable), aucun marqueur. Sinon : pose le
-// marqueur « film absent » et rend domain.ErrReplayFilmGone. Un échec du marqueur se journalise ; l'état reste « film
-// indisponible » pour ce processus.
+// filmGone constate qu'un film est introuvable (404/410 ou manifeste sans morceau) : la règle (fenêtre de publication,
+// marqueur ou non) est celle de [replayregen.FilmGoneVerdict]. Quand elle demande le marqueur « film absent », il est
+// posé ; un échec du marqueur se journalise, l'état reste « film indisponible » pour ce processus.
 func (f *filmDemandFetcher) filmGone(ctx context.Context, d domain.ReplayGenerationDemand, cause error) error {
-	if f.justEnded(d) {
+	now := time.Now
+	if f.now != nil {
+		now = f.now
+	}
+	verdict, mark := replayregen.FilmGoneVerdict(d, now(), cause)
+	if !mark {
 		slog.InfoContext(ctx, "replay_generation: film introuvable mais match fini depuis peu, pas de verdict d'expiration",
 			"titleSlug", d.TitleSlug, "match_id", d.MatchID, "player", d.PlayerSlug,
-			"ended_at", d.MatchEndedAt, "window", replayGenerationFilmPublishWindow)
-		if cause != nil {
-			return fmt.Errorf("%w: %w", domain.ErrReplayFilmNotReady, cause)
-		}
-		return domain.ErrReplayFilmNotReady
+			"ended_at", d.MatchEndedAt, "window", replayregen.FilmPublishWindow)
+		return verdict
 	}
 	if err := f.markAbsent(ctx, d.MatchID); err != nil {
 		slog.WarnContext(ctx, "replay_generation: marqueur film absent non posé",
 			"titleSlug", d.TitleSlug, "match_id", d.MatchID, "player", d.PlayerSlug, "err", err)
 	}
-	if cause != nil {
-		return fmt.Errorf("%w: %w", domain.ErrReplayFilmGone, cause)
-	}
-	return domain.ErrReplayFilmGone
-}
-
-// justEnded dit si le match de la demande a fini il y a moins de [replayGenerationFilmPublishWindow] ; faux quand son
-// heure de fin est inconnue.
-func (f *filmDemandFetcher) justEnded(d domain.ReplayGenerationDemand) bool {
-	if d.MatchEndedAt.IsZero() {
-		return false
-	}
-	now := time.Now
-	if f.now != nil {
-		now = f.now
-	}
-	return now().Sub(d.MatchEndedAt) < replayGenerationFilmPublishWindow
+	return verdict
 }
 
 // retryFilmWithFreshTokens : la résolution du film sous le filet d'un refus d'authentification (401, 403) : cache de

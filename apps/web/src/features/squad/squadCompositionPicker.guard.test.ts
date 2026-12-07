@@ -13,7 +13,8 @@
  * l'export), `presetGroups=` et `leadingPill=` ne s'écrivent que dans le sélecteur partagé.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve } from 'node:path'
 
 const SRC = resolve(__dirname, '../..')

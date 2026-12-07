@@ -133,7 +133,9 @@ func (m *matchCtx) indexScore() {
 	for _, ts := range m.in.TeamScores {
 		if n := len(ts.Ticks); n > 0 {
 			m.finalScore[ts.Team] = ts.Ticks[n-1].Value
-			m.endFrame = max(m.endFrame, ts.Ticks[n-1].Frame)
+			if !m.in.ScoreUntrusted {
+				m.endFrame = max(m.endFrame, ts.Ticks[n-1].Frame)
+			}
 		}
 	}
 	if m.target <= 0 {
@@ -255,7 +257,12 @@ func (m *matchCtx) presenceEnd(xuid string) (int, bool) {
 	return end, true
 }
 
-// hasTeam dit si le score de `team` est publié : sans lui, aucune lecture de score ne le concerne.
+// hasTeam dit si le score de `team` est publié et se lit : sans lui, ou sur un calque de score non fiable
+// ([Input.ScoreUntrusted]), aucune lecture de score ne le concerne. C'est la garde commune du clutch, de la
+// fin serrée, de la fin de temps marquée et de l'écart très serré.
 func (m *matchCtx) hasTeam(team int) bool {
+	if m.in.ScoreUntrusted {
+		return false
+	}
 	return slices.ContainsFunc(m.in.TeamScores, func(ts TeamScore) bool { return ts.Team == team })
 }

@@ -65,6 +65,34 @@ type LUSRGapReport struct {
 // des notés vide : tout éligible non-rated devient trou/pending selon le
 // watermark (dégradation propre, pas d'erreur).
 func ScanLUSRGaps(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string) (*LUSRGapReport, error) {
+	return scanLUSRGaps(ctx, playerDB, sharedDB, xuid, nil)
+}
+
+// InteriorGapsAmong rend les trous d'intérieur LUSR du joueur parmi les matchs `ids` seulement : même lecture et
+// mêmes prédicats que [ScanLUSRGaps] (chaîne, éligibilité, filigrane), l'éligibilité n'étant évaluée que pour ces
+// matchs. Sert au post-sync, qui demande si un match qu'il vient de ranger est arrivé sous le filigrane de son
+// groupe. Read-only ; aucun identifiant, aucun trou.
+func InteriorGapsAmong(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string, ids []string) ([]LUSRGapMatch, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	among := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		among[id] = true
+	}
+	rep, err := scanLUSRGaps(ctx, playerDB, sharedDB, xuid, among)
+	if err != nil {
+		return nil, err
+	}
+	var out []LUSRGapMatch
+	for _, g := range rep.Groups {
+		out = append(out, g.InteriorGaps...)
+	}
+	return out, nil
+}
+
+// scanLUSRGaps : le corps de [ScanLUSRGaps]. among non nil restreint le scan aux matchs qu'il porte.
+func scanLUSRGaps(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string, among map[string]bool) (*LUSRGapReport, error) {
 	if sharedDB == nil {
 		return nil, fmt.Errorf("ScanLUSRGaps: sharedDB nil")
 	}
@@ -84,6 +112,9 @@ func ScanLUSRGaps(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string) 
 	byGroup := make(map[string]*LUSRGroupGaps)
 	title := ctxkeys.TitleSlug(ctx)
 	for _, m := range candidates {
+		if among != nil && !among[m.matchID] {
+			continue
+		}
 		group := GetLUSRChainForTitle(title, m.pairName)
 		if group == "" {
 			continue // pas de chaîne LUSR → pas un match éligible (skippedChain)

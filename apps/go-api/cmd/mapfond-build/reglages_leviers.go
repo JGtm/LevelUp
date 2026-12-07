@@ -109,6 +109,11 @@ type reglageCarte struct {
 	// Forge. Equivalent Forge du rognage aux zones de callout, qui n existent que sur les
 	// cartes natives (22 cartes, toutes natives).
 	RogneAuxVolumesDeMort bool `json:"rogneAuxVolumesDeMort,omitempty"`
+	// PartRetraitMax : part maximale du plan commun qu'une famille de mode peut retirer (0,25 = 25 pour
+	// cent). Zero = celle de la brique (`himap.PartRetraitMax`). Une famille qui la depasse est refusee et
+	// garde le plan commun ; a relever sur une carte dont une aile entiere se ferme derriere une porte, apres
+	// avoir regarde ce que la famille retire.
+	PartRetraitMax float64 `json:"partRetraitMax,omitempty"`
 	// NavmeshReference prend le maillage de navigation pour SURFACE DE REFERENCE, en gardant la
 	// geometrie ordinaire comme source du dessin.
 	NavmeshReference bool `json:"navmeshReference,omitempty"`
@@ -166,6 +171,8 @@ var (
 		func(c reglageCarte) float64 { return c.MargeZones }, nonNul)
 	levierRogneAuxVolumesDeMort = levierBool("bornage aux volumes de mort arme pour cette carte",
 		func(c reglageCarte) bool { return c.RogneAuxVolumesDeMort })
+	levierPartRetraitMax = levierMesure("part maximale retiree par une famille de mode propre a la carte", "part",
+		func(c reglageCarte) float64 { return c.PartRetraitMax }, positif)
 	levierSeuilRecollement = levierMesure("seuil de recollement propre a la carte", "seuil",
 		func(c reglageCarte) float64 { return c.SeuilRecollement }, nonNul)
 	levierModuleGeometrie = levier[string]{libelle: "geometrie prise dans un AUTRE module", attribut: "module",

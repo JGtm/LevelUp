@@ -65,6 +65,10 @@ var ReplayTypesServisSeuls = map[string]string{
 // Une entree vaut « le decodeur l'ecrit, aucun lecteur de LevelUp ne s'en sert » : un champ servi
 // sans lecteur est une promesse que rien ne tient (le miroir se fait le jour ou un lecteur le lit).
 var ReplayChampsNonServis = map[string]string{
+	"MapBackground.Plan": "2026-12-06 : le vecteur du plan des murs reste dans le sidecar (la cuisson l'ecrit, `--plan-seul` le refait) " +
+		"mais aucun lecteur web ne le dessine depuis le 2026-11-29 ; le fond Plan se sert par `planImage` (ADR 0048, amendement du 2026-12-06).",
+	"MapBackground.PlanModes": "2026-12-07 : le plan par mode reste dans le sidecar (la cuisson l'ecrit, `--plan-seul` le refait) ; le serveur " +
+		"en tire seul l'image du mode du match, servie par la route par match, et aucun lecteur web ne lit la structure (ADR 0048, amendement du 2026-12-06).",
 	"T0FilmCoverage.Source": "2026-11-22 (decodeur v1.5.0) : la source du coup d'envoi (`roundClock`) n'a aucun lecteur ; " +
 		"le coup d'envoi se lit par `t0FilmMs`, que les lecteurs de LevelUp reprennent tel quel.",
 	"T0FilmCoverage.StartRead": "2026-11-22 (decodeur v1.5.0) : dit si le depart de l'horloge est lu ou deduit ; " +
@@ -134,7 +138,9 @@ func init() {
 // ne DESCEND PAS dedans : les types atteignables par lui seul ne sont pas servis non plus,
 // et ce n'est pas un oubli.
 var ReplayTypesNonServis = map[string]string{
-	"FrozenRound": "2026-11-22 (decodeur v1.5.0) : type de `players[].frozenRounds`, non servi (voir `PlayerScore.FrozenRounds`).",
+	"MapBackgroundPlan":      "2026-12-06 : type de `MapBackground.Plan`, non servi (voir ce champ).",
+	"MapBackgroundPlanModes": "2026-12-07 : type de `MapBackground.PlanModes`, non servi (voir ce champ).",
+	"FrozenRound":            "2026-11-22 (decodeur v1.5.0) : type de `players[].frozenRounds`, non servi (voir `PlayerScore.FrozenRounds`).",
 	"FrozenRoundsCoverage": "2026-11-22 (decodeur v1.5.0) : type de `coverage.score.frozenRounds`, non servi " +
 		"(voir `ScoreCoverage.FrozenRounds`).",
 }

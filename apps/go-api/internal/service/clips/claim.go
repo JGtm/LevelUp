@@ -183,7 +183,7 @@ func (s *Service) claim(ctx context.Context, id string) (domain.ClipTask, bool) 
 		acts = []int64{}
 	}
 	return domain.ClipTask{
-		JobID: j.ID, Claim: j.claim, TitleSlug: j.TitleSlug, MatchID: j.MatchID, PlayerSlug: j.PlayerSlug, XUID: j.XUID,
+		JobID: j.ID, Claim: j.claim, TitleSlug: j.TitleSlug, MatchID: j.MatchID, PlayerSlug: j.PlayerSlug, XUID: j.XUID, Kind: j.Kind,
 		StartReplayMs: j.StartReplayMs, EndReplayMs: j.EndReplayMs, ActsMs: acts, Rules: domain.ClipRulesMoment,
 		FPS: j.FPS, Resolution: domain.ClipResolution, Quality: domain.Replay3DQualityHigh,
 	}, true

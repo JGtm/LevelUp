@@ -4,6 +4,7 @@ import {
   cellStateOf,
   isInQueue,
   isSelectable,
+  diskWarning,
   jobPercent,
   jobsByMoment,
   momentKey,
@@ -117,5 +118,17 @@ describe('le libellé et le ton d’un état', () => {
     expect(clipStateToneClass('paused')).toBe('text-warning')
     expect(clipStateToneClass('cancelled')).toBe('text-muted-foreground')
     expect(clipStateToneClass('none')).toBe('text-muted-foreground')
+  })
+})
+
+describe('diskWarning', () => {
+  it('rend le message du serveur quand le seuil est dépassé', () => {
+    expect(diskWarning({ ...queue([]), over_warn: true, warn_message: 'Disque presque plein' })).toBe('Disque presque plein')
+  })
+
+  it('rend vide sous le seuil, sans message ou sans file lue', () => {
+    expect(diskWarning({ ...queue([]), over_warn: false, warn_message: 'x' })).toBe('')
+    expect(diskWarning({ ...queue([]), over_warn: true, warn_message: '' })).toBe('')
+    expect(diskWarning(undefined)).toBe('')
   })
 })

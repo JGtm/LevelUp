@@ -238,6 +238,10 @@ export const sessionManifest = {
   "session.filters.modes": { fr: "Modes", en: "Modes" },
   "session.filters.playlists": { fr: "Sélections", en: "Playlists" },
   "session.filters.reset": { fr: "Réinitialiser", en: "Reset" },
+  "session.roles.center": { fr: "en MVP", en: "as MVP" },
+  "session.roles.empty": { fr: "Pas de rôles à montrer : les matchs de cette session n'ont pas de film.", en: "No roles to show: roles need a film, and this session's matches have none." },
+  "session.roles.help": { fr: "Part du temps de jeu passé MVP, LVP ou aucun des deux, sur les matchs de la session.", en: "Share of play time spent as MVP, LVP or neither, over the session's matches." },
+  "session.roles.title": { fr: "MVP / LVP sur la session", en: "MVP / LVP over the session" },
 } as const
 
 export type SessionManifestKey = keyof typeof sessionManifest

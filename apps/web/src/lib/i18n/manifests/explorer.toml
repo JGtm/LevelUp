@@ -1207,3 +1207,13 @@ en = "Notable streaks in the selection: the longest run of wins and the longest 
 [explorer.briefing.tip_highlights]
 fr = "Matchs marquants : dominations (large victoire), humiliations (large défaite), remontadas (victoire après avoir été mené), débandades (défaite après avoir mené), contre-remontadas (remontée adverse stoppée après avoir mené)."
 en = "Standout matches: dominations (large win), humiliations (large loss), comebacks (win after trailing), collapses (loss after leading), counter-comebacks (opponent's comeback stopped after leading)."
+
+# ─── Placement et titre de fin de match ────────────────────────────────────
+
+[explorer.matches.col_place]
+fr = "Placement"
+en = "Placement"
+
+[explorer.matches.col_place_tooltip]
+fr = "Place au tableau des scores du match, et titre de fin de match (MVP ou LVP)."
+en = "Place on the match scoreboard, and end-of-match title (MVP or LVP)."

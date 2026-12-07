@@ -174,7 +174,7 @@ func TestRepair_PoseLesMarquesDeRejeuDesNotes_PasLeRattrapage(t *testing.T) {
 	// Le rattrapage a déjà recalculé le temps de jeu sur la fenêtre (fausse) de 60 s ; on le remet au 40 s de semer.
 	exec(t, db, `UPDATE match_participants SET time_played_seconds = 40`)
 
-	if _, err := Repair(context.Background(), acces(db, &writes), RepairOptions{TitleSlug: "halo_infinite"}, faussaire(start)); err != nil {
+	if _, err := Repair(context.Background(), acces(db, &writes), RepairOptions{TitleSlug: "halo_infinite", Suivi: tousSuivis}, faussaire(start)); err != nil {
 		t.Fatalf("Repair: %v", err)
 	}
 	m := marquesPosees(t, db)
@@ -262,7 +262,9 @@ func TestRepair_DureeCorrigee_MarqueLeJoueurDontLeTempsDeJeuNeBougePas(t *testin
 		return Reread{DurationSeconds: ip(700), EndTime: &fin, TimePlayed: map[string]int{reste: 680}}, nil
 	}
 	writes := 0
-	if _, err := Repair(context.Background(), acces(db, &writes), RepairOptions{TitleSlug: "halo_infinite"}, fetch); err != nil {
+	// Seul `reste` est suivi : `parti`, humain du match mais sans profil, ne reçoit aucune marque.
+	suivi := func(x string) bool { return x == reste }
+	if _, err := Repair(context.Background(), acces(db, &writes), RepairOptions{TitleSlug: "halo_infinite", Suivi: suivi}, fetch); err != nil {
 		t.Fatalf("Repair: %v", err)
 	}
 	var tp int
@@ -271,7 +273,7 @@ func TestRepair_DureeCorrigee_MarqueLeJoueurDontLeTempsDeJeuNeBougePas(t *testin
 		t.Fatalf("temps de jeu du joueur parti = %d (err %v), attendu 40 inchangé", tp, err)
 	}
 	m := marquesPosees(t, db)
-	if m["scoring_replay_pending:"+parti] == "" || m["scoring_replay_pending:"+reste] == "" || len(m) != 2 {
-		t.Fatalf("marques = %v, attendu les deux joueurs humains du match", m)
+	if m["scoring_replay_pending:"+reste] == "" || len(m) != 1 {
+		t.Fatalf("marques = %v, attendu le seul joueur suivi du match", m)
 	}
 }

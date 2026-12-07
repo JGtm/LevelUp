@@ -37,7 +37,7 @@ func TestPostSyncLUSRV2_WritesTheEightComponents(t *testing.T) {
 
 	engine := NewSyncEngineForTitle(repoRoot, titlePkg.DefaultSlug, "Tester", recomputerTestXUID, nil, nil)
 	var res domain.PostSyncResult
-	engine.runSkillRatingSteps(context.Background(), player.SQLDb(), NewPinnedSharedAccess(shared.SQLDb()), &res)
+	engine.runSkillRatingSteps(context.Background(), player.SQLDb(), nil, NewPinnedSharedAccess(shared.SQLDb()), &res, nil)
 	if res.LUSRUpdated != nMatches {
 		t.Fatalf("LUSRUpdated = %d, attendu %d", res.LUSRUpdated, nMatches)
 	}

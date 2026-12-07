@@ -25,7 +25,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 vi.mock('./NavL1', () => ({ NavL1: () => <nav data-testid="nav-l1" /> }))
 vi.mock('./SidebarNav', () => ({ SidebarNav: () => <aside data-testid="sidebar-nav" /> }))
 vi.mock('./AppFooter', () => ({ AppFooter: () => <footer data-testid="app-footer" /> }))
-vi.mock('./ReauthBanner', () => ({ ReauthBanner: () => null }))
+let mockBanner = false
+vi.mock('./ReauthBanner', () => ({ ReauthBanner: () => (mockBanner ? <div data-testid="banner" /> : null) }))
 vi.mock('./OAuthRefusalBanner', () => ({ OAuthRefusalBanner: () => null }))
 vi.mock('./PoolSharingBanner', () => ({ PoolSharingBanner: () => null }))
 vi.mock('./TopProgressBar', () => ({
@@ -54,6 +55,7 @@ function setCapabilities(desktop: boolean) {
 describe('AppShell — chrome selon la capacité', () => {
   afterEach(() => {
     mockDockedInset = 0
+    mockBanner = false
     act(() => {
       useAppShellStore.setState({ capabilities: null })
     })
@@ -73,6 +75,21 @@ describe('AppShell — chrome selon la capacité', () => {
     expect(progress.parentElement?.className).toContain('relative')
     expect(progress.parentElement).toContainElement(screen.getByTestId('outlet'))
     expect(progress.parentElement).not.toContainElement(screen.getByTestId('asset-docked'))
+  })
+
+  it('capacité vraie : l’écart sous le haut de la fenêtre n’existe que si un bandeau est affiché', () => {
+    setCapabilities(true)
+    const { unmount } = renderWithProviders(<AppShell />)
+    const zone = screen.getByTestId('progress').nextElementSibling as HTMLElement
+    // Sans bandeau, la zone est vide et se masque : elle ne prend pas sa part de l’écart de la colonne.
+    expect(zone.matches(':empty')).toBe(true)
+    expect(zone).toHaveClass('empty:hidden')
+    unmount()
+
+    mockBanner = true
+    renderWithProviders(<AppShell />)
+    const avec = screen.getByTestId('banner').parentElement as HTMLElement
+    expect(avec.matches(':empty')).toBe(false)
   })
 
   it('capacité vraie : les toasts restent à gauche du volet épinglé, contre le bord quand il est fermé ou superposé', () => {

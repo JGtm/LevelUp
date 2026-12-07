@@ -29,6 +29,7 @@ import type { ChartOption } from '@/components/charts/chartOption'
 import { useCallback, useMemo } from 'react'
 import { ChartCard, type ChartSeries } from '@/components/charts/ChartCard'
 import { CHART_BG, escapeHtml, getAxisBase, getEChartsThemeColors, getLegendBase, getTooltipBase, type EChartsThemeColors } from '@/components/charts/_utils'
+import { matchTimeAxis, matchTimeGrid, sharedMatchEndMs } from '@/components/charts/matchTimeAxis'
 import { resolveToken } from '@/lib/accessibility'
 import { formatClockMShort } from '@/lib/formatters'
 import type {
@@ -49,10 +50,15 @@ interface Props {
   meXUID: string | null
   /** Événements d'objectif (CTF captures…) — overlay de verticales pleine hauteur. */
   objectiveEvents?: MatchObjectiveEvent[] | null
+  /**
+   * Fin du match en ms (fin du film, `useMatchEndMs`) : l'axe court jusqu'à elle, comme celui des autres graphiques
+   * de l'onglet. Absente (pas de film) : l'axe s'arrête à la dernière donnée.
+   */
+  endMs?: number
   t: MatchViewText
 }
 
-export function MatchKDCumulChart({ events, badges, scoreboard, meXUID, objectiveEvents, t }: Props) {
+export function MatchKDCumulChart({ events, badges, scoreboard, meXUID, objectiveEvents, endMs, t }: Props) {
   // Le chart trace les frags cumulés par équipe : seuls les events `kill` le
   // peuplent. `events` peut être non-vide (médailles, autres faits marquants)
   // sans aucun kill → on force l'EmptyState plutôt qu'un canvas vide titré.
@@ -80,9 +86,9 @@ export function MatchKDCumulChart({ events, badges, scoreboard, meXUID, objectiv
   const buildOption = useCallback(
     (s: ChartSeries<MatchHighlightEvent>[]): ChartOption => {
       if (s.length === 0 || !model) return { backgroundColor: CHART_BG }
-      return kdCumulOption(model, getEChartsThemeColors(), t)
+      return kdCumulOption(model, getEChartsThemeColors(), t, endMs)
     },
-    [model, t],
+    [model, t, endMs],
   )
 
   return (
@@ -110,7 +116,7 @@ interface BadgeMarks {
  * palette d'accessibilité, et c'est ce rebuild qui la rafraîchit (cf. ChartCard,
  * dépendance `paletteVersion`).
  */
-function kdCumulOption(model: KdCumul, tc: EChartsThemeColors, t: MatchViewText): ChartOption {
+function kdCumulOption(model: KdCumul, tc: EChartsThemeColors, t: MatchViewText, filmEndMs: number | undefined): ChartOption {
   const colorAlly = resolveToken('team-ally')
   const colorEnemy = resolveToken('team-enemy')
   const accents = { good: resolveToken('success'), bad: resolveToken('warning') }
@@ -119,7 +125,7 @@ function kdCumulOption(model: KdCumul, tc: EChartsThemeColors, t: MatchViewText)
   const axis = getAxisBase(tc)
   return {
     backgroundColor: CHART_BG,
-    grid: { left: 50, right: 90, top: 24, bottom: 56, containLabel: true },
+    grid: matchTimeGrid(56),
     tooltip: {
       ...getTooltipBase(tc),
       trigger: 'axis',
@@ -127,13 +133,7 @@ function kdCumulOption(model: KdCumul, tc: EChartsThemeColors, t: MatchViewText)
       formatter: tooltipFormatter(t),
     },
     legend: { ...getLegendBase(tc), data: [t.combatTeamLabel, t.combatEnemyLabel] },
-    xAxis: {
-      ...axis,
-      type: 'value',
-      min: 0,
-      max: model.totalMs,
-      axisLabel: { ...axis.axisLabel, formatter: (v: number) => formatClockMShort(v) },
-    },
+    xAxis: matchTimeAxis(tc, sharedMatchEndMs(model.totalMs, filmEndMs)),
     yAxis: {
       ...axis,
       type: 'value',

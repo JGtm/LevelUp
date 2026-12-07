@@ -11,6 +11,7 @@ import (
 
 func TestEvaluateDiskStatus(t *testing.T) {
 	const total100G = uint64(100) << 30
+	const total1T = uint64(1000) << 30
 	cases := []struct {
 		name  string
 		free  uint64
@@ -27,6 +28,15 @@ func TestEvaluateDiskStatus(t *testing.T) {
 		{"50 % utilisé (50 Go libres)", 50 << 30, total100G, domain.FreshnessStatusOK},
 		{"82 % utilisé (18 Go libres) — profil incident VPS", 18 << 30, total100G, domain.FreshnessStatusWarn},
 		{"91 % utilisé (9 Go libres)", 9 << 30, total100G, domain.FreshnessStatusCritical},
+		// Le pourcentage seul n'alerte pas : il faut aussi peu d'espace libre en Go (disque de 1 To).
+		{"83 % utilisé mais 170 Go libres (1 To)", 170 << 30, total1T, domain.FreshnessStatusOK},
+		{"86 % utilisé mais 140 Go libres (1 To)", 140 << 30, total1T, domain.FreshnessStatusOK},
+		{"91 % utilisé mais 90 Go libres (1 To)", 90 << 30, total1T, domain.FreshnessStatusOK},
+		{"95 % utilisé et 50 Go libres (1 To) : le pourcentage seul ne suffit pas", 50 << 30, total1T, domain.FreshnessStatusOK},
+		{"83 % utilisé et 17 Go libres (100 Go)", 17 << 30, total100G, domain.FreshnessStatusWarn},
+		{"80 % utilisé et 20 Go libres (100 Go) : au seuil, pas d'alerte", DiskPercentWarnFreeBelowBytes, 100 << 30, domain.FreshnessStatusOK},
+		{"91 % utilisé et 9 Go libres (100 Go)", 9 << 30, total100G, domain.FreshnessStatusCritical},
+		{"92 % utilisé et 10 Go libres (125 Go) : warn, pas critical", DiskPercentCriticalFreeBelowBytes, 125 << 30, domain.FreshnessStatusWarn},
 		// Combiné : le pire des deux gagne (75 % utilisé = ok en %, mais 1 Go libre = warn absolu).
 		{"75 % utilisé MAIS 1 Go libre (petit disque)", 1 << 30, 4 << 30, domain.FreshnessStatusWarn},
 	}

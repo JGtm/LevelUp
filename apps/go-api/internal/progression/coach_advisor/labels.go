@@ -1,6 +1,8 @@
 package coach_advisor
 
 import (
+	"encoding/json"
+
 	"levelup/go-api/internal/i18n"
 )
 
@@ -95,4 +97,24 @@ var reasonParamBases = []string{ReasonParamLabel, ReasonParamTitle, ReasonParamD
 // ligne replie sur l'anglais. Un JSON illisible rend l'erreur, l'appelant la journalise.
 func ResolveReasonParams(raw string, l i18n.Locale) (string, error) {
 	return i18n.ResolveParamsJSON(raw, reasonParamBases, l)
+}
+
+// ArcTextsFromParams relit, dans toutes les langues, le titre et la description d'un arc proposé
+// depuis `ReasonParams` (une clé par langue : voir i18n.ParamKey). `ok` est faux quand le JSON est
+// illisible ou ne porte aucun titre : ce n'est pas la proposition d'un arc.
+func ArcTextsFromParams(reasonParams string) (titles, descriptions i18n.Text, ok bool) {
+	var params map[string]any
+	if err := json.Unmarshal([]byte(reasonParams), &params); err != nil {
+		return nil, nil, false
+	}
+	titles, descriptions = i18n.Text{}, i18n.Text{}
+	for _, l := range i18n.Locales() {
+		if v := stringFromMap(params, i18n.ParamKey(ReasonParamTitle, l)); v != "" {
+			titles[l] = v
+		}
+		if v := stringFromMap(params, i18n.ParamKey(ReasonParamDescription, l)); v != "" {
+			descriptions[l] = v
+		}
+	}
+	return titles, descriptions, len(titles) > 0
 }

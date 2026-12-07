@@ -55,8 +55,8 @@ export interface Scene3dText {
   cameraFreeShort: string
   topView: string
   minimapLabel: string
-  /** Export : le nom de la scène dans le message d'attente. */
-  exportWaitsForScene: string
+  /** Export vidéo en 3D demandé avant la fin du chargement de la scène : le texte de l'échec. */
+  exportSceneNotLoaded: string
 }
 
 export const FR_SCENE3D = {
@@ -101,7 +101,7 @@ export const FR_SCENE3D = {
   cameraFreeShort: 'Libre',
   topView: 'Vue de dessus',
   minimapLabel: 'Mini-carte : la vue 2D du rejeu',
-  exportWaitsForScene: 'Attente du chargement de la scène 3D…',
+  exportSceneNotLoaded: 'La scène 3D n’est pas encore chargée : réessayez dans un instant.',
 } satisfies Scene3dText
 
 export const EN_SCENE3D = {
@@ -146,5 +146,5 @@ export const EN_SCENE3D = {
   cameraFreeShort: 'Free',
   topView: 'Top view',
   minimapLabel: 'Minimap: the replay’s 2D view',
-  exportWaitsForScene: 'Waiting for the 3D scene to load…',
+  exportSceneNotLoaded: 'The 3D scene has not finished loading: try again in a moment.',
 } satisfies Scene3dText

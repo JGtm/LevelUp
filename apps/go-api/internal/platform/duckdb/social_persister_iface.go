@@ -77,6 +77,10 @@ type SocialPersister interface {
 	// previousAchievedAt peuvent être nil. period = "all_time" si vide.
 	AppendPlayerRecord(ctx context.Context, xuid, metric, period string, value float64, achievedAt *time.Time, achievedMatchID *string, previousValue *float64, previousAchievedAt *time.Time) error
 
+	// AppendMomentVote : INSERT pur dans highlight_moment_votes_history (vote d'un joueur sur un moment des temps forts,
+	// append-only) + CHECKPOINT. Le rejet d'un moment suit la suppression de son clip (D-12).
+	AppendMomentVote(ctx context.Context, voterSlug, matchID, momentID, xuid, vote string) error
+
 	// CreateNotification : INSERT dans player_notifications. Le paramètre
 	// est typé en `any` pour éviter le cycle d'import — l'impl attend une
 	// duckdb.NotificationData (interface satisfaite structurellement par

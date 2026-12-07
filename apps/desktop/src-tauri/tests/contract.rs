@@ -483,6 +483,36 @@ fn les_reglages_du_serveur_arrivent_a_l_hote_apres_l_entree() {
     close_and_finish(&mut run);
 }
 
+/// L'etat du serveur (ligne d'etat, travail en cours, alerte, page occupee) arrive a l'hote tel quel, apres l'entree.
+#[test]
+fn l_etat_du_serveur_arrive_a_l_hote_apres_l_entree() {
+    let roots = fresh_roots("server-state");
+    let line = r#"{"event":"server_state","status":"Last sync 12 min ago","work":["Rendering a clip: 45%"],"alert":true,"page_busy":true}"#;
+    let mut run = launch(&roots, &[("FAKE_EVENTS_AFTER_READY", line)], short_timeouts());
+
+    let calls = run.recorder.wait_for("l'etat du serveur", |c| {
+        c.iter().any(|call| matches!(call, Call::State(_)))
+    });
+    let state = calls
+        .iter()
+        .find_map(|c| match c {
+            Call::State(s) => Some(s.clone()),
+            _ => None,
+        })
+        .expect("etat");
+    assert_eq!(state.status, "Last sync 12 min ago");
+    assert_eq!(state.work, vec!["Rendering a clip: 45%".to_string()]);
+    assert!(state.alert && state.page_busy);
+    let entry = calls
+        .iter()
+        .position(|c| matches!(c, Call::LoadEntry(_)))
+        .expect("entree");
+    let applied = calls.iter().position(|c| matches!(c, Call::State(_))).expect("etat");
+    assert!(entry < applied, "l'etat vient apres l'entree : {calls:?}");
+    run.wait_log("kind=server_state");
+    close_and_finish(&mut run);
+}
+
 /// L21.c : « Synchroniser maintenant » ecrit la commande `sync` sur la stdin du serveur (une ligne), sans
 /// l'arreter ; avant `ready`, rien n'est ecrit. Quitter reste la fermeture propre (stdin ferme, `stopped`).
 #[test]
