@@ -101,6 +101,11 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
 - **D-11 — coefficients ajustés de Fiesta (user, 2026-12-06).** « oui » : adoptés, chacun marqué approximatif (4.2, 5.2).
 - **D-12 — décodeur (user, 2026-12-06).** « go pour le décodeur » : publier les touches sur objets et véhicules avec le
   type de cible (2.3) et lire les projectiles secondaires du Crémateur (2.4).
+- **D-17 — indicateur « approximatif » (user, 2026-12-07, maquette 7.3).** Variante A : un « ≈ » gris discret devant la
+  valeur, barres inchangées, infobulle au survol et au clavier, légende « ≈ : valeur approximative » sous la carte dès qu'une
+  valeur marquée est affichée ; une valeur exacte ne porte aucune marque. Escouade : la marque porte sur le rôle d'un joueur,
+  dès qu'une de ses armes de ce rôle est approximative. Synthèse : une arme est marquée dès qu'un match approximatif entre dans
+  son compte.
 
 ## 3. Branches, pistes, chemin critique
 
