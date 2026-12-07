@@ -311,12 +311,23 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   `diag-precision-film` (HI_1_13_0, joueurs à 30 tirs API ou plus) : Fiesta 70,5 % à 3 pts de bout en bout (3 804 joueurs ;
   20,0 % avant le plan), 75,9 % en isolant les touches, 88,6 % en isolant les tirs ; classique 89,3 % (Slayer 90,7 %),
   touches seules 91,7 %. Tirs film / API médians : Fiesta 0,99 [q10 0,93 ; q90 1,03], classique 1,01.
-- [ ] **5.1 (S)** Couverture calculée hors Rayon et hors coutures entre armes ; seuils de `sufficient` recalibrés sur le
+- [x] **5.1 (S)** Couverture calculée hors Rayon et hors coutures entre armes ; seuils de `sufficient` recalibrés sur le
   témoin classique, publiés dans le document comme aujourd'hui.
+  Fait le 2026-12-07 (fusion 629a9cc du décodeur, tests identiques à la référence, vérifié par le pilote) : couverture =
+  tirs écrits / tirs comptés des seules armes sans rôle dans `regles.tsv` ; seuils 0,90 et 1,20 (décision du pilote : même
+  part de joueurs suffisants en classique qu'avant) ; joueur sans arme ordinaire = non suffisant.
+- [x] **5.2 bis** Indicateur par joueur : non publié à part, la somme des parts par arme le donne (règle 18 : pas de
+  champ sans lecteur ; LevelUp range par arme, 7.1).
 - [x] **5.2 (S ; D-9, D-11)** Indicateur d'approximation dans `shotStats[]`, par joueur et par arme : vrai dès qu'une
   règle ajustée ou un repli entre dans le compte ; la part approximative est publiée.
 - [x] **5.3 (S)** L'outil `diag-precision-film` lit les nouveaux champs et sépare les joueurs selon l'indicateur.
-- Gate : 0.1 donne la cible de la section 0 pour la Fiesta (D-8 : sinon `[!]` avec la mesure) et le témoin classique ;
+- Gate mesuré le 2026-12-07 sur le banc (seconde passe, 762 films, 0 échec, vérifié par le pilote ; joueurs à 30 tirs API ou
+  plus) : Fiesta 71,1 % de bout en bout, 76,6 % touches seules, suffisants 74,1 % (2 686 sur 3 804) ; classique 90,5 %
+  (exacts 95,2 %, approximatifs 70,0 %), suffisants 94,8 % (1 982 sur 2 441) ; Slayer classique 92,3 %. Cible D-8 de la
+  Fiesta `[!]` non atteinte : décision du user D-15 (affichée marquée approximative, cible ouverte). Étape 5 close.
+  Le gate `replay-equiv` de l'étape 2 se passe en 6.1 après rebasage : ses références ont été refigées au tag v1.8.0,
+  la base actuelle les précède (comparaison sans objet avant).
+- Gate prévu : 0.1 donne la cible de la section 0 pour la Fiesta (D-8 : sinon `[!]` avec la mesure) et le témoin classique ;
   tests du décodeur et de l'outil.
 
 ### Étape 6 — publication (P)
