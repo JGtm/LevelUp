@@ -172,6 +172,7 @@
     "648ae7aa-c5d0-4f80-861a-79eb30440fcb": {
       "carte": "The Pit",
       "style": "encre",
+      "rogneAuxVolumesDeMort": true,
       "navmeshReference": true,
       "rogneAuNavmesh": true,
       "toleranceNavmesh": 1.5,
@@ -184,6 +185,7 @@
     "504ebf22-12b6-46c3-a9c1-ea20ca5bf03c": {
       "carte": "Goliath",
       "style": "encre",
+      "rogneAuxVolumesDeMort": true,
       "navmeshReference": true,
       "rogneAuNavmesh": false,
       "rogneAuxZones": true,
@@ -194,6 +196,7 @@
     "133c0185-24ed-4bc2-b834-62db5c936257": {
       "carte": "Rat's Nest",
       "style": "encre",
+      "rogneAuxVolumesDeMort": true,
       "navmeshReference": true,
       "rogneAuNavmesh": false,
       "rogneAuxZones": true,
@@ -205,6 +208,7 @@
     "f459867d-7457-4397-a332-dbbb6812792a": {
       "carte": "Ronin",
       "style": "encre",
+      "rogneAuxVolumesDeMort": true,
       "navmeshReference": true,
       "rogneAuNavmesh": true,
       "toleranceNavmesh": 1.5,
@@ -216,6 +220,7 @@
     "5b12d6d9-1b5c-4eac-b2a9-de4c36b8a6d3": {
       "carte": "Warehouse",
       "style": "encre",
+      "rogneAuxVolumesDeMort": true,
       "navmeshReference": true,
       "rogneAuNavmesh": true,
       "toleranceNavmesh": 1.5,
