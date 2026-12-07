@@ -312,3 +312,65 @@ lancé sans l'accord de l'utilisateur.
    vérifier au déploiement par le journal de `seed-demo`). Les passes dérivées de D3 se rejouent après la bascule ;
    `backfill-killsource` reste sans objet en production (pas de films).
 6. Le push sur `main` déclenche le déploiement : l'utilisateur est prévenu, et ce geste est le sien.
+
+## Plan du backlog du 6 décembre (décodeur v1.8.0, brique des cartes v1.6.0, MVP et LVP, rejeux partagés)
+
+Écrit le 2026-12-07 à la clôture du plan `.ai/PLAN_BACKLOG_2026-12-06.md` (item R.7). Rien n'est exécuté par ce texte. Ce plan
+monte le décodeur à la v1.8.0 (schéma des rejeux 129, aucune révision de couche), la brique des cartes à la v1.6.0 et la brique de
+l'API Halo à la v1.3.0 (`apps/go-api/go.mod`). Les sections « Décodeur de film v1.6.1 » et « Plan du backlog du 29 novembre »
+restent valables, avec un schéma attendu de 129 et le nombre de rejeux du parc relu avant la copie. Les gestes E2 à E5 sont ceux
+du user (D-15 du plan) : un film ou une carte à la fois, jamais en lot.
+
+### E1. Scène 3D : étiquette numérotée du fork (item R.7), avant `main`
+
+La scène 3D est exigée par une pseudo-version et un `replace` vers le fork public (`apps/go-api/go.mod`, ADR 0051 D-1). Avant
+`main` : poser une étiquette numérotée sur le fork et remplacer la pseudo-version par elle (le geste était écrit dans le plan du
+rejeu 3D seulement ; le relevé de l'audit du 2026-12-06 le classe « avant `main` »). Contrôle : plus de pseudo-version pour la
+scène dans `go.mod`, et le serveur de bureau se compile avec `-tags=scene3d`.
+
+### E2. Fonds de carte : ordre des gestes (items K.1 à K.6, G.5)
+
+Décision du user du 2026-12-06 : les fonds « Rendu » des cartes Forge ne sont pas recuits pour l'échelle des objets (le Plan
+reste la référence ; la correction reste dans la brique). Ce que G.5 recuit se décide carte par carte avec le user.
+
+1. Retirer `rogneAuxVolumesDeMort` du réglage des cinq cartes concernées (The Pit, Ronin, Warehouse, Goliath, Rat's Nest ;
+   `data/titles/halo_infinite/reference/map_fond_reglages.json`, relevé du journal de K.1 : la sonde de lumière et la coupe de
+   maillage ne sont plus des volumes de mort, le cadrage ne doit plus en dépendre).
+2. `mapfond-build --apparitions-seul`, puis `mapfond-build --plan-seul`, **carte par carte** (`--maps`), avec le tableau avant et
+   après (`--rapport-tsv`, `--avant-dir`). Le premier ajoute les points d'apparition et leur axe au sidecar (goutte d'apparition
+   du rejeu), le second refait le plan, par mode (K.5). Détail des options : `docs/COMMANDS.md`, section `mapfond-build`.
+3. `go run ./cmd/mapfond-webp -convertir` ensuite, comme après toute cuisson.
+4. Contrôle à l'écran du user pour chaque carte avant de passer à la suivante ; relire d'abord les avis par carte (entrée du
+   backlog « 44 cartes au calage dérivé »). Une carte refusée par un garde-fou (25 % de surface) reste au fond publié.
+
+### E3. Republication des rejeux du parc depuis les faits (item G.3)
+
+La montée de la v1.8.0 change la cause de fin de vie des joueurs, la lecture de la victime d'une partie des éliminations et celle
+des portages du drapeau : les rejeux et les données dérivées se refont une fois.
+
+1. Sauvegarde d'abord (rejeux et bases du poste), puis republier les rejeux **un film à la fois** (`levelup backfill-replay`,
+   option `--limit`), jamais en lot, avec l'accord du user (règle de la régénération du parc : une par version, CLAUDE.md règle 19).
+2. Passes dérivées, dans cet ordre : les temps forts (un fichier par match, rattrapé par la tâche de démarrage quand la révision
+   ou le rejeu change, ADR 0052 D-5), puis `levelup backfill-role-timeline --dry-run`, puis sans `--dry-run` (MVP et LVP dans le
+   temps ; serveur arrêté pour l'écriture).
+3. Puis `levelup backfill-killsource` : **toutes les lignes repassent une fois**, parce que la clé de saut compte désormais les
+   révisions de la grammaire et du profil (item G.1) en plus de la révision du décodeur ; durée de l'ordre de celle de la reprise
+   du 29 novembre (plus d'une heure sur le poste).
+4. En production : mêmes passes après la copie des rejeux du poste (voie (a) de D2 : jamais une base), sans `backfill-killsource`
+   (le serveur n'a pas de films). Déduit, à vérifier avant le déploiement.
+
+### E4. Rejeux 2D partagés entre le bureau et le développement (item S.8)
+
+1. Régler `replay_artifacts_dir` (chemin absolu, même dossier) sur les **deux** serveurs : changer le réglage ne déplace rien,
+   chaque serveur construit ce qui manque dans le nouveau dossier, rangé par `<titre>/couches-<empreinte>/`. Les faits de film
+   restent sous le cache local de chaque serveur ; le réglage n'a pas d'écran (fichier de réglages).
+2. Nettoyage : `levelup replay prune` en **simulation** depuis le serveur le plus récent (il liste les anciennes empreintes et
+   l'espace rendu), puis `levelup replay prune --apply` seulement quand tous les serveurs sont passés à la nouvelle version, sinon
+   ils reconstruisent ce qui a été retiré. Rien ne se lance seul.
+
+### E5. Suivi de présence en production (item S.2, ADR 0038)
+
+Avant le déploiement sur l'instance hébergée : vérifier que le compte qui sert de tracker au suivi de présence a un accord de
+mise en commun enregistré (`docker compose exec -T -u appuser levelup levelup pool-sharing list`, depuis `/opt/levelup`,
+lecture seule : état « granted » attendu pour ce compte). Sans accord, le suivi s'arrête au démarrage (l'accord est relu à
+chaque démarrage). Si l'accord manque : le demander au propriétaire du compte, jamais le poser à sa place.
