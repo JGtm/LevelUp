@@ -78,7 +78,7 @@ func TestEnsureWatcherAccessToken_NoRefreshTokenAvailable(t *testing.T) {
 	})
 	prov := &stubProvider{}
 
-	got, err := EnsureWatcherAccessToken(context.Background(), nil, store, prov, "2623439693499999")
+	got, err := EnsureWatcherAccessToken(context.Background(), nil, store, prov, "2536412345715584")
 	if err != nil {
 		t.Errorf("absence de refresh_token doit retourner (\"\", nil) — got err = %v", err)
 	}
