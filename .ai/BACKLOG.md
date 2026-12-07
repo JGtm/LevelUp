@@ -535,6 +535,18 @@ et `map_fond_avis_lot2_2026-11-14.json`), puis recuire. Liste des cartes et des 
 
 ---
 
+### [fonds de carte] Security Zone : plan « autres modes » refusé par le garde-fou, comprendre l'écart
+
+Noté le 2026-12-07 (demande du user).
+
+**Constat :** à l'ajout du plan par mode sans recuisson (commande `mapfond-build --plan-seul`), la famille « autres modes » de Security Zone a été refusée par le garde-fou de surface : elle diffère de 36,5 % du plan de base, pour un seuil de 25 %. La carte garde son plan habituel dans tous les modes.
+
+**À faire :** comprendre d'où vient l'écart (objets propres à un mode qui changent vraiment la surface praticable, ou défaut de lecture de la variante), puis décider : accepter ce plan par une exception datée, corriger la lecture, ou laisser la carte au plan de base.
+
+Origine : demande du user du 2026-12-07.
+
+---
+
 ### [rejeu 3D/sync] Savoir qu'un match commence, et sur quelle carte, pour préparer la carte 3D pendant le match
 
 Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
