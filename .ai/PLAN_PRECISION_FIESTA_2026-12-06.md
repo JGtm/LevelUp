@@ -285,8 +285,10 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   moitié test restant à part.
   Réajustement fait le 2026-12-07 (vérifié par le pilote, `refit/coefficients_proposes.tsv` du banc, résumé en annexe 50) :
   tous les coefficients de Fiesta restent dans leur intervalle, aucun ne change.
-- [ ] **4.3 (S ; D-12)** Touches sur objet ou véhicule (couche de 2.3) : règle par type de cible, mesurée sur la moitié
+- [x] **4.3 (S ; D-12)** Touches sur objet ou véhicule (couche de 2.3) : règle par type de cible, mesurée sur la moitié
   ajustement ; une part ajustée reste marquée approximative.
+  Fait le 2026-12-07 (vérifié par le pilote, annexe 50) : objets de famille « other » à 0, les autres cibles gardent leur
+  règle ; publié dans le décodeur v1.9.0.
 - [x] **4.4 (S ; D-4)** Bots : touche sur un bot publiée (victime = piste du bot), touches et tirs d'un bot au bilan,
   marqués approximatifs.
 - Gate : `go test ./...` ; 0.1 sur la moitié test, tirs de l'API au dénominateur : classique >= 88,9 %, Fiesta >= 75 % ;

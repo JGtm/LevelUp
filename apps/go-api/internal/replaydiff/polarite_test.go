@@ -161,7 +161,7 @@ func TestPolaritesDuRapportJ11(t *testing.T) {
 }
 
 // TestPolarite_FeuillesNeuvesSansGrandeurJugee fige la regle du 2026-11-29 (en-tete de polarite_table.go) pour les feuilles
-// du decodeur v1.7.0 : une feuille qui ventile un total deja juge, ou une mesure neuve sans grandeur jugee, est neutre ; une
+// des decodeurs v1.7.0 et v1.9.0 : une feuille qui ventile un total deja juge, ou une mesure neuve sans grandeur jugee, est neutre ; une
 // feuille qui remplace une grandeur jugee en prend la classe.
 func TestPolarite_FeuillesNeuvesSansGrandeurJugee(t *testing.T) {
 	idx := polarites()
@@ -189,6 +189,17 @@ func TestPolarite_FeuillesNeuvesSansGrandeurJugee(t *testing.T) {
 	}
 	ajouter(PolariteNeutre, "coverage.rules.options.unnamed", "coverage.tracks.bodiesWithoutPosition")
 	ajouter(idx.lire("coverage.flagCarries.carrierTeamUnknown"), "coverage.flagCarries.flagNotNamedByTeam")
+	// Decodeur v1.9.0 : creations de projectiles, arme de la touche et touches hors des joueurs, sans grandeur jugee avant.
+	for _, f := range []string{"desynced", "unreadFrames", "outOfMatch", "noCreator", "ambiguous", "authorNoTrack",
+		"read", "published", "authored", "wideLocations", "byCadence", "tagged", "ended"} {
+		ajouter(PolariteNeutre, "coverage.projectiles.creations."+f)
+	}
+	for _, f := range []string{"weaponNone", "weaponShotDisagrees", "offUnitOutOfAxis", "offUnitObjectNoCreation",
+		"objectCreationsDesynced", "offUnitPublished", "offUnitObjectKinded", "offUnitObjectTagged", "offUnitObjectNamed",
+		"objectCreations", "weaponByEffect", "weaponByOwner", "weaponByLastShot", "botVictims", "offUnitVehicle",
+		"offUnitObject"} {
+		ajouter(PolariteNeutre, "coverage.hits."+f)
+	}
 	for _, a := range attendues {
 		if got := idx.lire(a.chemin); got != a.pol {
 			t.Errorf("%s : polarite %v, attendu %v", a.chemin, got, a.pol)

@@ -39,7 +39,7 @@ package replaydiff
 // total reste le juge ; une mesure neuve sans grandeur jugee (`rules.options.unnamed`, `tracks.bodiesWithoutPosition`) est
 // neutre tant qu une decision datee ne la classe pas. Sans cela, tout compteur ajoute par une version du decodeur sortirait
 // en perte (« — -> N ») sans que rien n ait ete perdu. `TestPolarite_FeuillesNeuvesSansGrandeurJugee` fige les feuilles de
-// la v1.7.0.
+// la v1.7.0 et de la v1.9.0.
 
 // blocPolarites classe les feuilles d'un ou plusieurs blocs de meme forme.
 type blocPolarites struct {
@@ -182,13 +182,14 @@ var tablePolarites = []blocPolarites{
 		Neutres: "anchors deployed dropped other byCause.* byCause.manifest_piece byFamilyOrigin.*"},
 	{Blocs: []string{"coverage.projectiles."},
 		Echecs: "shotAmbiguous truncated attach.authorNoTrack attach.authorNone attach.desynced attach.noTracks " +
-			"attach.outOfMatch attach.unreadFrames attach.unresolved attach.vehicleUnpublished " +
-			"creations.desynced creations.unreadFrames creations.outOfMatch creations.noCreator creations.ambiguous " +
-			"creations.authorNoTrack",
-		Succes: "published shotLinked tracks fullRateSamples attach.read attach.listed attach.authored " +
-			"creations.read creations.published creations.authored",
+			"attach.outOfMatch attach.unreadFrames attach.unresolved attach.vehicleUnpublished",
+		Succes: "published shotLinked tracks fullRateSamples attach.read attach.listed attach.authored",
+		// Les creations de projectiles (decodeur v1.9.0) : calque neuf sans grandeur jugee avant lui, donc neutre en
+		// entier (regle du 2026-11-29 de l en-tete) tant qu une decision datee ne classe pas ses feuilles.
 		Neutres: "attach.created attach.onFlight attach.player attach.records attach.repeats attach.tagged " +
-			"attach.vehicle attach.wideLocations creations.wideLocations creations.byCadence creations.tagged creations.ended"},
+			"attach.vehicle attach.wideLocations creations.wideLocations creations.byCadence creations.tagged creations.ended " +
+			"creations.desynced creations.unreadFrames creations.outOfMatch creations.noCreator creations.ambiguous " +
+			"creations.authorNoTrack creations.read creations.published creations.authored"},
 	{Blocs: []string{"coverage.clocks."},
 		Echecs: "framesUnread clockImpossible clockUnmeasuredState countdownImpossible countdownNoPlayer " +
 			"countdownIsolated withheldUnknownIndex withheldReusedIndex withheldOutsidePresence startDeduced endDeduced",
@@ -222,12 +223,14 @@ var tablePolarites = []blocPolarites{
 	// arretee et les touches non posees sont ce que le calque n a pas su faire ; les unites sans piste et les touches
 	// ou degats sur soi sont des faits du jeu, comptes a part.
 	{Blocs: []string{"coverage.hits."},
-		Echecs: "stoppedFrames vitalsUnread noShooter noVictim beforeOrigin afterEnd " +
-			"weaponNone weaponShotDisagrees offUnitOutOfAxis offUnitObjectNoCreation objectCreationsDesynced",
-		Succes: "published sufficient damages damagesMeasured offUnitPublished offUnitObjectKinded offUnitObjectTagged " +
-			"offUnitObjectNamed objectCreations",
+		Echecs: "stoppedFrames vitalsUnread noShooter noVictim beforeOrigin afterEnd",
+		Succes: "published sufficient damages damagesMeasured",
+		// L arme de la touche et les touches hors des joueurs (decodeur v1.9.0) : mesures neuves sans grandeur jugee avant
+		// elles, neutres (regle du 2026-11-29 de l en-tete) tant qu une decision datee ne les classe pas.
 		Neutres: "frames messages weaponMessages hits damagesOffUnit selfHits selfDamages players damagesZero damagesZeroOffUnit damagesZeroOutOfAxis " +
-			"weaponByEffect weaponByOwner weaponByLastShot botVictims offUnitVehicle offUnitObject",
+			"weaponByEffect weaponByOwner weaponByLastShot botVictims offUnitVehicle offUnitObject " +
+			"weaponNone weaponShotDisagrees offUnitOutOfAxis offUnitObjectNoCreation objectCreationsDesynced " +
+			"offUnitPublished offUnitObjectKinded offUnitObjectTagged offUnitObjectNamed objectCreations",
 		Telemetrie: "minCoverage maxDuplicates maxStoppedShare"},
 	// Valeurs figees (schema 126) : `read` est ce qui est lu, `expected` le denominateur (manches retenues moins la
 	// derniere), `playersWithout` et `discarded` ce que la lecture n'a pas su publier ; `statsGuarded.*` (une cle par
