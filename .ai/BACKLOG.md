@@ -53,35 +53,6 @@ Noté le 2026-12-06 (relecture de T.2, déduit, non mesuré). L'identité d'un m
 
 ---
 
-### [rejeu-3d/mini-carte] Taille de la mini-carte et écart au bord à revoir
-
-Noté le 2026-12-06 (retour à l'écran du user, sans cote cible). État actuel (vérifié, `model/stageOverlayLayout.ts`,
-`COTES_MINIMAP`) : carré au coin bas gauche de la boîte de la scène ; côté = 34 % de la hauteur de la boîte (160 px sur la
-boîte du Standard, 471 px de haut), plancher 120 px ; marge de 12 px aux bords gauche et bas (plus la hauteur de la barre de
-lecture en Cinéma) ; la mini-carte cède de la taille pour laisser la place au fil des éliminations plein. Toutes les cotes
-sont dans `COTES_MINIMAP` ; `planFeedOffsetPx` et ses tests en dépendent. Décision du user (message du 2026-12-06) : choisir le
-côté et la marge sur une maquette interactive qui montre les trois cadres (Standard, Cinéma, plein écran).
-
-**Reste (plan du 2026-12-06, item C.2, ouvert) :** la maquette est publiée, en attente du choix du user ; ensuite les cotes de
-`COTES_MINIMAP` sont reprises et les tests de `planFeedOffsetPx` mis à jour. Les marquages dessinés dans la mini-carte sont
-passés en pixels CSS par l'item C.1 : leur taille se juge à l'écran en même temps.
-
----
-
-### [rejeu-3d] Pouvoir masquer le bandeau « Préparation des données du match… »
-
-Noté le 2026-12-06 (retour à l'écran du user). Pendant la génération du rejeu 3D, `scene3d/Replay3dBand.tsx` couvre toute la
-boîte de la scène (`absolute inset-0`, voile `bg-scrim/50` et léger flou) avec le titre, la barre et le bouton « Annuler ». Il
-n'a pas de croix, par choix (prototype L0.3 : le segment 2D / 3D rend la vue 2D). « Préparation des données du match… » est
-l'état de génération qui n'a pas encore de pourcentage (`band.preparing`, `replay3dBandContent.ts`). Demande : un geste pour
-masquer le bandeau sans quitter la vue 3D ni annuler la génération, par exemple le réduire en une pastille d'avancement dans
-un coin, qui le rouvre au clic, la 2D restant lisible dessous sans voile.
-
-**Reste (plan du 2026-12-06, item C.3, ouvert) :** la maquette interactive est publiée, en attente de la validation du user ;
-le code ne part qu'après elle.
-
----
-
 ### [rejeu-3d/perf] Clé du cache de la carte 3D : par match et par qualité, pas par carte
 
 Noté le 2026-12-03, repris par le plan du 2026-12-06 (item C.8, fait pour l'essentiel : cache d'une seule carte, plafonné,
@@ -532,6 +503,18 @@ et `map_fond_avis_lot2_2026-11-14.json`), puis recuire. Liste des cartes et des 
 `.ai/annexes_rejeu_3d/fonds_sautes_2026-11-30.txt`. Gestes : `.ai/gestes_prod_8_3_0.md`, section « Plan du backlog du 6 décembre ».
 
 **Effort : moyen. Priorité : basse.**
+
+---
+
+### [fonds de carte] Security Zone : plan « autres modes » refusé par le garde-fou, comprendre l'écart
+
+Noté le 2026-12-07 (demande du user).
+
+**Constat :** à l'ajout du plan par mode sans recuisson (commande `mapfond-build --plan-seul`), la famille « autres modes » de Security Zone a été refusée par le garde-fou de surface : elle diffère de 36,5 % du plan de base, pour un seuil de 25 %. La carte garde son plan habituel dans tous les modes.
+
+**À faire :** comprendre d'où vient l'écart (objets propres à un mode qui changent vraiment la surface praticable, ou défaut de lecture de la variante), puis décider : accepter ce plan par une exception datée, corriger la lecture, ou laisser la carte au plan de base.
+
+Origine : demande du user du 2026-12-07.
 
 ---
 

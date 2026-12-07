@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { Replay3dBand } from './Replay3dBand'
+import type { BandView } from './scene3dStageLogic'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
@@ -47,5 +48,20 @@ describe('Replay3dBand', () => {
     act(() => useAppShellStore.setState({ isAdmin: false }))
     render(<Replay3dBand band={{ kind: 'queued', waiting: false, position: 3 }} commands={COMMANDS} locale="fr" />)
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('« Réduire » accompagne « Annuler » en préparation et en génération, nulle part ailleurs', () => {
+    const onReduce = vi.fn()
+    const names = (band: BandView) => {
+      const { unmount } = render(<Replay3dBand band={band} commands={COMMANDS} locale="fr" onReduce={onReduce} />)
+      const out = screen.queryAllByRole('button').map((b) => b.textContent)
+      unmount()
+      return out
+    }
+    expect(names({ kind: 'building', preparing: true, progress: 0 })).toEqual(['Réduire', 'Annuler'])
+    expect(names({ kind: 'building', preparing: false, progress: 0.4 })).toEqual(['Réduire', 'Annuler'])
+    expect(names({ kind: 'queued', waiting: false, position: 3 })).not.toContain('Réduire')
+    expect(names({ kind: 'absent' })).not.toContain('Réduire')
+    expect(names({ kind: 'failed', retryable: true, message: 'x' })).not.toContain('Réduire')
   })
 })

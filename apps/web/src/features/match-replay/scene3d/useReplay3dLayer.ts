@@ -59,6 +59,8 @@ export interface Replay3dLayerInput {
 /** Ce que le composant de la couche reçoit. */
 export interface Replay3dStageProps {
   view: StageView
+  /** Le match affiché : la réduction du bandeau de génération ne passe pas d'un match à l'autre. */
+  matchId: string | undefined
   host: SceneHost | null
   high: HighBar | null
   commands: Replay3dCommands
@@ -183,7 +185,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   return {
     dimension,
     stage: {
-      view: stageView, host, high: prep.high, commands: prep.commands,
+      view: stageView, matchId, host, high: prep.high, commands: prep.commands,
       camera: { mode, active: activeCameraOf(cameraState), setMode, top, toggleTop },
       quality: { chosen: chosenQuality, choose: setChosenQuality, standardReady },
       loadFailed, onError, onHandle,

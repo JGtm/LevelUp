@@ -18,8 +18,26 @@ export interface BandContent {
   dotted?: boolean
 }
 
+/** pillOf : ce que la pastille de la génération dit, depuis le bandeau déployé ; absent hors génération. */
+export function pillOf(band: BandView, t: Scene3dText): PillContent | null {
+  if (band.kind !== 'building') return null
+  const title = band.preparing ? t.preparing : t.building(percentOf(band.progress))
+  return {
+    title,
+    progress: band.preparing ? null : band.progress,
+    short: band.preparing ? t.preparingShort : t.percent(percentOf(band.progress)),
+  }
+}
+
+/** La pastille : titre du bandeau, avancement (0 à 1, nul sans pourcentage) et texte court. */
+export interface PillContent {
+  title: string
+  progress: number | null
+  short: string
+}
+
 /** contentOf : le texte, la barre et les boutons de chaque bandeau. */
-export function contentOf(band: BandView, t: Scene3dText, c: Replay3dCommands): BandContent {
+export function contentOf(band: BandView, t: Scene3dText, c: Replay3dCommands, onReduce?: () => void): BandContent {
   switch (band.kind) {
     case 'loading':
       return { title: t.loading, progress: null }
@@ -46,7 +64,10 @@ export function contentOf(band: BandView, t: Scene3dText, c: Replay3dCommands): 
         title: band.preparing ? t.preparing : t.building(percentOf(band.progress)),
         progress: band.preparing ? null : band.progress,
         note: true,
-        actions: [{ label: t.cancel, onClick: () => c.cancel('standard') }],
+        actions: [
+          ...(onReduce ? [{ label: t.reduce, onClick: onReduce }] : []),
+          { label: t.cancel, onClick: () => c.cancel('standard') },
+        ],
       }
     case 'failed':
       return {

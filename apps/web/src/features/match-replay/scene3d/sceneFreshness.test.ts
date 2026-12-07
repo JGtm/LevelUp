@@ -8,8 +8,9 @@
  * le paquet web les dessine. Montées l'une sans l'autre, elles se parlent par un contrat qui a bougé : le
  * rouge arrive à l'écran, pas à la compilation. Ce test compare les COMMITS, pas les numéros.
  *
- * Côté Go : la pseudo-version du `replace` porte les 12 premiers caractères du commit
- * (`v0.0.0-<date>-<commit12>`). Côté web : le `package.json` du paquet installé porte `sourceCommit`
+ * Côté Go : une pseudo-version du `replace` porte les 12 premiers caractères du commit
+ * (`v0.0.0-<date>-<commit12>`) ; une étiquette n'en porte aucun, le commit s'écrit alors dans le commentaire
+ * de fin de ligne du `replace` (`// commit <commit12>`, 12 caractères hexadécimaux au moins). Côté web : le `package.json` du paquet installé porte `sourceCommit`
  * (le commit complet du fork d'où il est bâti) ; à défaut, le suffixe `-integration.<commit>` de sa version.
  *
  * ROUGE TANT QUE LES DEUX MOITIÉS DIVERGENT : le message dit qu'il faut monter l'une des deux (procédure :
@@ -41,19 +42,31 @@ function memeCommit(a: string, b: string): boolean {
   return Math.min(a.length, b.length) >= LONGUEUR_MIN && (a.startsWith(b) || b.startsWith(a))
 }
 
-/** La version du `replace` du module de la scène, lue dans `go.mod`. */
-function versionDuReplace(goMod: string): string | null {
-  const re = new RegExp(`^replace\\s+${MODULE_SCENE.replace(/[./-]/g, '\\$&')}\\s+=>\\s+\\S+\\s+(\\S+)\\s*$`, 'm')
-  return re.exec(goMod)?.[1] ?? null
+/** La version du `replace` du module de la scène et son commentaire de fin de ligne, lus dans `go.mod`. */
+function ligneDuReplace(goMod: string): { version: string; commentaire: string | null } | null {
+  const module = MODULE_SCENE.replace(/[./-]/g, '\\$&')
+  const re = new RegExp(`^replace\\s+${module}\\s+=>\\s+\\S+\\s+(\\S+)(?:\\s*//\\s*(.*?))?\\s*$`, 'm')
+  const m = re.exec(goMod)
+  return m ? { version: m[1], commentaire: m[2] ?? null } : null
+}
+
+type LigneReplace = NonNullable<ReturnType<typeof ligneDuReplace>>
+
+/** Le commit Go du `replace` : celui de la pseudo-version, sinon celui du commentaire `// commit <hex>` d'une étiquette. */
+function commitDuReplace(ligne: LigneReplace): string | null {
+  return commitDePseudoVersion(ligne.version) ?? /^commit\s+([0-9a-f]{12,40})$/.exec(ligne.commentaire ?? '')?.[1] ?? null
 }
 
 describe('fraîcheur : la scène web et la scène Go viennent du même commit', () => {
-  it('le commit du paquet web est celui de la pseudo-version du replace de go.mod', () => {
+  it("le commit du paquet web est celui du replace de go.mod (pseudo-version ou commentaire d'étiquette)", () => {
     const goMod = readFileSync(resolve(racineDuDepot(), 'apps/go-api/go.mod'), 'utf8')
-    const version = versionDuReplace(goMod)
-    expect(version, 'go.mod ne porte plus de replace pour le module de la scène').not.toBeNull()
-    const commitGo = commitDePseudoVersion(version ?? '')
-    expect(commitGo, `le replace de la scène n'est pas une pseudo-version : ${version}`).not.toBeNull()
+    const ligne = ligneDuReplace(goMod)
+    expect(ligne, 'go.mod ne porte plus de replace pour le module de la scène').not.toBeNull()
+    const commitGo = ligne ? commitDuReplace(ligne) : null
+    expect(
+      commitGo,
+      `le replace de la scène est l'étiquette ${ligne?.version} sans commit : ajouter en fin de ligne « // commit <12 caractères hexadécimaux au moins du commit de l'étiquette> »`,
+    ).not.toBeNull()
 
     const pkg = JSON.parse(readFileSync(resolve(racineWeb(), 'node_modules', PAQUET, 'package.json'), 'utf8')) as {
       version?: string
@@ -83,7 +96,18 @@ describe('fraîcheur : la scène web et la scène Go viennent du même commit', 
 
   it('auto-preuve : le replace se lit dans go.mod', () => {
     const goMod = `module x\n\nreplace ${MODULE_SCENE} => github.com/JGtm/installation-08 v0.0.0-20261130084620-51c26f174223\n`
-    expect(versionDuReplace(goMod)).toBe('v0.0.0-20261130084620-51c26f174223')
-    expect(versionDuReplace('module x\n')).toBeNull()
+    expect(ligneDuReplace(goMod)).toEqual({ version: 'v0.0.0-20261130084620-51c26f174223', commentaire: null })
+    expect(ligneDuReplace('module x\n')).toBeNull()
+  })
+
+  it('auto-preuve : une étiquette se lit par son commentaire, sans commentaire elle échoue', () => {
+    const base = `module x\n\nreplace ${MODULE_SCENE} => github.com/JGtm/installation-08 v0.1.2-levelup.1`
+    const avec = ligneDuReplace(`${base} // commit 1b9bd9e6e8c6\n`)
+    expect(avec).toEqual({ version: 'v0.1.2-levelup.1', commentaire: 'commit 1b9bd9e6e8c6' })
+    expect(avec && commitDuReplace(avec)).toBe('1b9bd9e6e8c6')
+    const sans = ligneDuReplace(`${base}\n`)
+    expect(sans && commitDuReplace(sans)).toBeNull()
+    expect(commitDuReplace({ version: 'v0.1.2-levelup.1', commentaire: 'commit 1b9bd9' })).toBeNull()
+    expect(commitDuReplace({ version: 'v0.0.0-20261130084620-51c26f174223', commentaire: null })).toBe('51c26f174223')
   })
 })

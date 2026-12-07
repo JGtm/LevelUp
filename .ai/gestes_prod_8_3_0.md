@@ -323,12 +323,25 @@ du user (D-15 du plan) : un film ou une carte à la fois, jamais en lot.
 
 ### E1. Scène 3D : étiquette numérotée du fork (item R.7), avant `main`
 
+Fait le 2026-12-07 : étiquette `v0.1.2-levelup.1` du fork, même commit ; `require` et `replace` la portent, le commit reste
+écrit en commentaire du `replace` (lu par le garde de fraîcheur web). Les calques d objets des cartes 3D se reconstruisent
+une fois à la première ouverture (la version du module entre dans leur clé de cache).
+
 La scène 3D est exigée par une pseudo-version et un `replace` vers le fork public (`apps/go-api/go.mod`, ADR 0051 D-1). Avant
 `main` : poser une étiquette numérotée sur le fork et remplacer la pseudo-version par elle (le geste était écrit dans le plan du
 rejeu 3D seulement ; le relevé de l'audit du 2026-12-06 le classe « avant `main` »). Contrôle : plus de pseudo-version pour la
 scène dans `go.mod`, et le serveur de bureau se compile avec `-tags=scene3d`.
 
 ### E2. Fonds de carte : ordre des gestes (items K.1 à K.6, G.5)
+
+Fait le 2026-12-07, sans recuire aucune carte (étapes 2 et 3) : points d apparition ajoutés à 93 cartes Forge, plan par mode
+ajouté aux sidecars (trois cartes ont un plan qui diffère selon le mode : Boulevard, Ardent Prayer, Banished Narrows ; une
+famille refusée par le garde-fou de 25 % sur Security Zone ; Thunderhead et Thunderhead Heavies sans maillage) ; images de
+fond, calage, relief et plan des murs identiques à avant. Les cartes natives n ont ni points d apparition ni plan par mode
+tant que leurs variantes ne sont pas rapatriées (`mapnav-fetch -fichier map.mvar`). L étape 1 n est PAS faite : retirer le
+levier des cinq cartes ne joue qu à leur cuisson complète et demande de retirer le levier du code dans le même geste (un
+test refuse un levier sans carte). Reste au user : la recuisson complète carte par carte (les 44 cartes au calage dérivé),
+et le contrôle à l écran.
 
 Décision du user du 2026-12-06 : les fonds « Rendu » des cartes Forge ne sont pas recuits pour l'échelle des objets (le Plan
 reste la référence ; la correction reste dans la brique). Ce que G.5 recuit se décide carte par carte avec le user.
@@ -344,6 +357,11 @@ reste la référence ; la correction reste dans la brique). Ce que G.5 recuit se
    backlog « 44 cartes au calage dérivé »). Une carte refusée par un garde-fou (25 % de surface) reste au fond publié.
 
 ### E3. Republication des rejeux du parc depuis les faits (item G.3)
+
+Fait sur le POSTE le 2026-12-07, avec l accord du user : sauvegarde des rejeux et des bases hors du dépôt, 1 463 rejeux au
+schéma 129 (20 min, 2 films vides non lus, 3 cartes hors catalogue), passes dérivées de D3 sans échec, rôles MVP et LVP
+(1 462 matchs écrits), `backfill-killsource` (36 min, 0 erreur). Les temps forts se rattrapent au premier démarrage du
+serveur. Reste l étape 4 (production), au déploiement.
 
 La montée de la v1.8.0 change la cause de fin de vie des joueurs, la lecture de la victime d'une partie des éliminations et celle
 des portages du drapeau : les rejeux et les données dérivées se refont une fois.
@@ -361,6 +379,10 @@ des portages du drapeau : les rejeux et les données dérivées se refont une fo
 
 ### E4. Rejeux 2D partagés entre le bureau et le développement (item S.8)
 
+Fait côté développement le 2026-12-07 : `replay_artifacts_dir` réglé sur le dossier commun validé par le user, les rejeux
+régénérés y sont rangés. Reste : poser le même réglage sur l application de bureau quand la 8.3.0 y est installée, puis
+l étape 2 (nettoyage).
+
 1. Régler `replay_artifacts_dir` (chemin absolu, même dossier) sur les **deux** serveurs : changer le réglage ne déplace rien,
    chaque serveur construit ce qui manque dans le nouveau dossier, rangé par `<titre>/couches-<empreinte>/`. Les faits de film
    restent sous le cache local de chaque serveur ; le réglage n'a pas d'écran (fichier de réglages).
@@ -369,6 +391,8 @@ des portages du drapeau : les rejeux et les données dérivées se refont une fo
    ils reconstruisent ce qui a été retiré. Rien ne se lance seul.
 
 ### E5. Suivi de présence en production (item S.2, ADR 0038)
+
+Lu le 2026-12-07 (lecture seule) : accord « granted » pour le compte du suivi. À relire juste avant le déploiement.
 
 Avant le déploiement sur l'instance hébergée : vérifier que le compte qui sert de tracker au suivi de présence a un accord de
 mise en commun enregistré (`docker compose exec -T -u appuser levelup levelup pool-sharing list`, depuis `/opt/levelup`,

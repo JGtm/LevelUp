@@ -42,6 +42,193 @@
   "planImage": "8cf45707-ced1-4722-b736-c139cbf0d1e2.plan.webp",
   "reliefImage": "8cf45707-ced1-4722-b736-c139cbf0d1e2.relief.webp",
   "reliefData": "8cf45707-ced1-4722-b736-c139cbf0d1e2.relief.json.gz",
+  "spawns": [
+    {
+      "x": -51.817,
+      "y": 30.821,
+      "z": 125.661,
+      "h": 136.2
+    },
+    {
+      "x": -26.225,
+      "y": -14.092,
+      "z": 130.925,
+      "h": 135
+    },
+    {
+      "x": -7.85,
+      "y": 5.699,
+      "z": 130.934,
+      "h": 135
+    },
+    {
+      "x": -30.377,
+      "y": 29.073,
+      "z": 129.48,
+      "h": 315
+    },
+    {
+      "x": -49.756,
+      "y": 8.857,
+      "z": 129.48,
+      "h": 315
+    },
+    {
+      "x": -69.469,
+      "y": 52.398,
+      "z": 120.406,
+      "h": 45
+    },
+    {
+      "x": -77.024,
+      "y": 49.668,
+      "z": 120.408,
+      "h": 270
+    },
+    {
+      "x": -91.713,
+      "y": 51.283,
+      "z": 120.223,
+      "h": 135
+    },
+    {
+      "x": 4.396,
+      "y": -39.543,
+      "z": 136.17,
+      "h": 78.3
+    },
+    {
+      "x": 17.321,
+      "y": -25.382,
+      "z": 136.166,
+      "h": 194.95
+    },
+    {
+      "x": -1.131,
+      "y": -19.205,
+      "z": 130.19,
+      "h": 135
+    },
+    {
+      "x": -1.867,
+      "y": -19.952,
+      "z": 130.189,
+      "h": 135
+    },
+    {
+      "x": -42.747,
+      "y": 26.72,
+      "z": 127.135,
+      "h": 225
+    },
+    {
+      "x": -47.543,
+      "y": 21.772,
+      "z": 127.148,
+      "h": 45
+    },
+    {
+      "x": -92.586,
+      "y": 72.509,
+      "z": 120.256,
+      "h": 315
+    },
+    {
+      "x": -93.866,
+      "y": 71.199,
+      "z": 120.256,
+      "h": 315
+    },
+    {
+      "x": -72.317,
+      "y": 70.681,
+      "z": 120.107,
+      "h": 135
+    }
+  ],
+  "planModes": {
+    "families": [
+      {
+        "family": "firefight",
+        "status": "differente",
+        "image": "8cf45707-ced1-4722-b736-c139cbf0d1e2.plan.firefight.webp",
+        "areaM2": 46.49,
+        "share": 0.0048,
+        "regions": [
+          {
+            "areaM2": 46.49,
+            "center": [
+              -10.25,
+              -10.78
+            ],
+            "reasons": [
+              {
+                "object": 705,
+                "name": "Covenant Tank Door",
+                "kind": "door",
+                "tags": [
+                  "firefight_include"
+                ],
+                "position": [
+                  -15.21,
+                  -5.8,
+                  127.83
+                ]
+              },
+              {
+                "object": 830,
+                "name": "Covenant Tank Door",
+                "kind": "door",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  -3.76,
+                  -17.32,
+                  129.57
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "family": "infection",
+        "status": "identique"
+      },
+      {
+        "family": "other_modes",
+        "status": "differente",
+        "image": "8cf45707-ced1-4722-b736-c139cbf0d1e2.plan.other_modes.webp",
+        "areaM2": 46.49,
+        "share": 0.0048,
+        "regions": [
+          {
+            "areaM2": 46.49,
+            "center": [
+              -10.25,
+              -10.78
+            ],
+            "reasons": [
+              {
+                "object": 830,
+                "name": "Covenant Tank Door",
+                "kind": "door",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  -3.76,
+                  -17.32,
+                  129.57
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "plan": {
     "source": "navmesh.blob",
     "vertices": 19157,

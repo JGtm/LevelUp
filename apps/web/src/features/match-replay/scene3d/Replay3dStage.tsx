@@ -10,19 +10,25 @@ import { useState } from 'react'
 
 import { FreeSpaceConfirm } from '@/features/_shared/replay3d/FreeSpaceConfirm'
 
-import type { ReplayLocale } from '../i18n/i18n'
+import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { Replay3dBand } from './Replay3dBand'
+import { Replay3dPill, Replay3dReadyPill } from './Replay3dPill'
+import { pillOf } from './replay3dBandContent'
 import { Replay3dToolbar } from './Replay3dToolbar'
 import { SceneMount } from './SceneMount'
+import { useBandReduction } from './useBandReduction'
 import type { Replay3dStageProps } from './useReplay3dLayer'
 
 export function Replay3dStage({
-  view, host, high, quality, commands, camera, onError, onHandle, locale,
+  view, matchId, host, high, quality, commands, camera, onError, onHandle, locale,
 }: Replay3dStageProps & { locale: ReplayLocale }) {
   // « Libérer l'espace » retire des cartes construites : le bandeau et le segment haute définition demandent d'abord
   // la confirmation, puis l'action (et son message quand la place n'est pas rendue) passe par ici.
   const [asking, setAsking] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const reduction = useBandReduction(view, matchId)
+  const t = REPLAY_TEXT[locale].scene3d
+  const pill = view.kind === 'band' ? pillOf(view.band, t) : null
   const asked = { ...commands, freeSpace: () => { setNotice(null); setAsking(true) } }
   const confirm = (
     <>
@@ -49,7 +55,11 @@ export function Replay3dStage({
   if (view.kind === 'band') {
     return (
       <>
-        <Replay3dBand band={view.band} commands={asked} locale={locale} />
+        {reduction.reduced && pill ? (
+          <Replay3dPill pill={pill} hint={t.showBandHint} ariaLabel={t.showBandLabel(pill.title)} onExpand={reduction.expand} />
+        ) : (
+          <Replay3dBand band={view.band} commands={asked} locale={locale} onReduce={pill ? reduction.reduce : undefined} />
+        )}
         {confirm}
       </>
     )
@@ -58,6 +68,7 @@ export function Replay3dStage({
     <>
       {host && <SceneMount host={host} onError={onError} onHandle={onHandle} className="absolute inset-0 z-0" />}
       <Replay3dToolbar camera={camera} high={high} quality={quality} commands={asked} locale={locale} />
+      {reduction.ready && <Replay3dReadyPill label={t.readyShort} />}
       {confirm}
     </>
   )

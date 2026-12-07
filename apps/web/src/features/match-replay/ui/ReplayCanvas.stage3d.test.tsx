@@ -224,8 +224,8 @@ describe('ReplayCanvas : la mini-carte de la scène 3D', () => {
     expect(canvas.style.width).toBe(`${minimapSidePx(stageOf('cinema').height)}px`)
   })
 
-  it('suit la hauteur de la boîte : 34 % de sa hauteur, sans plafond', () => {
-    for (const [roomHeight, side] of [[450, 153], [720, 245], [900, 306], [1400, 476]] as const) {
+  it('suit la hauteur de la boîte : 30 % de sa hauteur, entre le plancher de 120 px et le plafond de 220 px', () => {
+    for (const [roomHeight, side] of [[340, 120], [450, 135], [720, 216], [900, 220], [1400, 220]] as const) {
       viewport = { ...viewport, width: 4000, freeHeight: roomHeight }
       const { canvas } = mount()
       expect(canvas.style.width).toBe(`${side}px`)
