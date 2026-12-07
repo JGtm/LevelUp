@@ -578,10 +578,12 @@ Faite sur la branche d'intégration, avant sa fusion dans la release. Tableau é
 
 ## 11. Clôture
 
-- [ ] Fusion de l'intégration dans `release/v8.3.0`, poussée, CI lue verte.
+- [x] Fusion de l'intégration dans `release/v8.3.0`, poussée, CI lue verte (au second passage, après trois correctifs de tests).
 - [x] Backlog relu en entier : aucune entrée du périmètre n'y reste ; reports au registre ; bloc « En cours » à jour.
-- [x] Entrée de `.ai/thought_log.md` ; ce plan archivé avec ses annexes.
-- [ ] Remis au user : artefact des vérifications, gestes de production, `make gate-push`, `main`.
+- [x] Entrée de `.ai/thought_log.md`.
+- [!] Ce plan archivé avec ses annexes : il reste à la racine tant que C.2, C.3, G.3 et G.5 attendent le user, comme
+  les plans des 24 et 29 novembre.
+- [x] Remis au user : artefact des vérifications, gestes de production, `make gate-push`, `main`.
 
 ## 12. Reprise de session
 
@@ -664,6 +666,13 @@ Notées ici, non traitées ; versées au backlog à la clôture.
 Versées au backlog le 2026-12-07 (clôture documentaire) : toute cette section.
 
 ## 14. Journal d'exécution
+
+- 2026-12-07 : fusion dans `release/v8.3.0`. Première CI rouge sur trois jobs que les gates locaux du pilote ne
+  rejouaient pas : Clippy de la coquille (lint récent sur deux lignes de test), test de bout en bout du lanceur de
+  bureau (un état du serveur intercalé avant les réglages ; la coquille traite les deux à part, le test était trop
+  strict), garde Playwright du rendu du rejeu (deux imports de valeur de plus, harnais complété). Trois correctifs de
+  tests, aucun changement du produit ; CI verte ensuite. Leçon : avant une fusion qui touche la coquille ou le rejeu,
+  rejouer aussi `make desktop-test`, le test `e2e_windows` du serveur et les deux specs de rasterisation.
 
 - 2026-12-07 : vérification finale et clôture. Revue adversariale du diff cumulé (une ronde, contexte frais) : aucun
   P0 ; un P1 corrigé et testé (S.7, cycle en cours non vu sans suivi de présence) ; deux P2 corrigés (S.8, une
