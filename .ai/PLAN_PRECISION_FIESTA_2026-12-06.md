@@ -95,6 +95,8 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   permettre d'aller plus loin. Donc on marque approximatif pour le moment mais on pourra potentiellement faire des
   ajustements futurs ». La Fiesta s'affiche marquée approximative ; aucun coefficient de tirs ajusté n'est ajouté
   (Disrupteur et Fusil électrique à 1,25, +1 point, gardés comme piste) ; la cible D-8 reste ouverte pour plus tard.
+- **D-16 — une seule régénération du parc (user, 2026-12-07).** Question : attendre la v1.9.0 avant la régénération G.3 du
+  plan du backlog ? Réponse : « Ok on attend ». La régénération de 6.2 remplace celle de la v1.8.0 (règle 19).
 - **D-10 — règles physiques des touches (user, 2026-12-06).** « oui » : adoptées pour tous les modes (étape 4.1).
 - **D-11 — coefficients ajustés de Fiesta (user, 2026-12-06).** « oui » : adoptés, chacun marqué approximatif (4.2, 5.2).
 - **D-12 — décodeur (user, 2026-12-06).** « go pour le décodeur » : publier les touches sur objets et véhicules avec le
