@@ -53,35 +53,6 @@ Noté le 2026-12-06 (relecture de T.2, déduit, non mesuré). L'identité d'un m
 
 ---
 
-### [rejeu-3d/mini-carte] Taille de la mini-carte et écart au bord à revoir
-
-Noté le 2026-12-06 (retour à l'écran du user, sans cote cible). État actuel (vérifié, `model/stageOverlayLayout.ts`,
-`COTES_MINIMAP`) : carré au coin bas gauche de la boîte de la scène ; côté = 34 % de la hauteur de la boîte (160 px sur la
-boîte du Standard, 471 px de haut), plancher 120 px ; marge de 12 px aux bords gauche et bas (plus la hauteur de la barre de
-lecture en Cinéma) ; la mini-carte cède de la taille pour laisser la place au fil des éliminations plein. Toutes les cotes
-sont dans `COTES_MINIMAP` ; `planFeedOffsetPx` et ses tests en dépendent. Décision du user (message du 2026-12-06) : choisir le
-côté et la marge sur une maquette interactive qui montre les trois cadres (Standard, Cinéma, plein écran).
-
-**Reste (plan du 2026-12-06, item C.2, ouvert) :** la maquette est publiée, en attente du choix du user ; ensuite les cotes de
-`COTES_MINIMAP` sont reprises et les tests de `planFeedOffsetPx` mis à jour. Les marquages dessinés dans la mini-carte sont
-passés en pixels CSS par l'item C.1 : leur taille se juge à l'écran en même temps.
-
----
-
-### [rejeu-3d] Pouvoir masquer le bandeau « Préparation des données du match… »
-
-Noté le 2026-12-06 (retour à l'écran du user). Pendant la génération du rejeu 3D, `scene3d/Replay3dBand.tsx` couvre toute la
-boîte de la scène (`absolute inset-0`, voile `bg-scrim/50` et léger flou) avec le titre, la barre et le bouton « Annuler ». Il
-n'a pas de croix, par choix (prototype L0.3 : le segment 2D / 3D rend la vue 2D). « Préparation des données du match… » est
-l'état de génération qui n'a pas encore de pourcentage (`band.preparing`, `replay3dBandContent.ts`). Demande : un geste pour
-masquer le bandeau sans quitter la vue 3D ni annuler la génération, par exemple le réduire en une pastille d'avancement dans
-un coin, qui le rouvre au clic, la 2D restant lisible dessous sans voile.
-
-**Reste (plan du 2026-12-06, item C.3, ouvert) :** la maquette interactive est publiée, en attente de la validation du user ;
-le code ne part qu'après elle.
-
----
-
 ### [rejeu-3d/perf] Clé du cache de la carte 3D : par match et par qualité, pas par carte
 
 Noté le 2026-12-03, repris par le plan du 2026-12-06 (item C.8, fait pour l'essentiel : cache d'une seule carte, plafonné,
