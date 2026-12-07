@@ -288,6 +288,7 @@ var openReadWriteAllowlist = map[string]openReadWriteSite{
 	"cmd/levelup/cmd_backfill_squad_creators.go":    cli(1),
 	"cmd/levelup/cmd_backfill_usage_summary.go":     cli(1),
 	"cmd/levelup/cmd_backfill_vehicle_takes.go":     cli(1),
+	"cmd/levelup/cmd_backfill_weapon_accuracy.go":   cli(1),
 	"cmd/levelup/cmd_compact_passes.go":             cli(2),
 	"cmd/levelup/cmd_compact_passes_rewrite.go":     cli(1),
 	"cmd/levelup/cmd_populate_assets.go":            cli(1),

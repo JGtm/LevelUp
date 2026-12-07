@@ -169,6 +169,8 @@ func main() {
 		exitErr = runBackfillBombStats(cfg, args)
 	case "backfill-flag-grabs-net":
 		exitErr = runBackfillFlagGrabsNet(cfg, args)
+	case "backfill-weapon-accuracy":
+		exitErr = runBackfillWeaponAccuracy(cfg, args)
 	case "backfill-pad-tiers":
 		exitErr = runBackfillPadTiers(cfg, args)
 	case "backfill-vehicle-takes":
@@ -293,6 +295,10 @@ Commandes:
                   déjà rangés (match_flag_grabs_net append-only) : AUCUN décodage, AUCUNE recuisson — tout artefact de schéma >= 14
                   est lisible tel quel. La fenêtre de jonglage vient de regulation.toml ; un changement de fenêtre EXIGE --force
                   (--dry-run, --force, --match, --limit, serveur arrêté)
+  backfill-weapon-accuracy  Projette en base la PRECISION PAR ARME (tirs, touches, part approximative) lue du bilan de tir des artefacts
+                  de rejeu deja ranges (match_weapon_accuracy append-only) : AUCUN decodage, AUCUNE recuisson. Un artefact d un schema
+                  anterieur au bilan par arme est compte « sans bilan », jamais ecrit a zero. Apres une regeneration du parc, --force
+                  (--dry-run, --force, --match, --limit, serveur arrete)
   backfill-pad-tiers       Projette en base les prises de socle VENTILEES PAR NIVEAU d arme (base / terrain / puissance) lues des artefacts de rejeu
   backfill-vehicle-takes  Projette en base la ressource VEHICULES de l Emprise (prises, temps a bord, frags apparies par camp/joueur/famille) lue du calque
                   vehicules des artefacts de rejeu deja ranges (match_vehicle_takes append-only) : AUCUN decodage, AUCUNE recuisson. Un artefact
