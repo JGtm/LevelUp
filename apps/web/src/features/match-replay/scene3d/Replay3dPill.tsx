@@ -54,7 +54,9 @@ export function Replay3dPill({
 export function Replay3dReadyPill({ label }: { label: string }) {
   return (
     <div role="status" data-testid="replay3d-ready-pill" className={`${BASE} pointer-events-none border-success`}>
-      <span aria-hidden="true" className="mr-1.5 text-sm text-success">&#10003;</span>
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="mr-1.5 size-3.5 text-success" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 8.5l3.2 3.2L13 5" />
+      </svg>
       <span>{label}</span>
     </div>
   )
