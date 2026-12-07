@@ -24,6 +24,11 @@ describe('overlaysOfView', () => {
     expect(o.planFeedOffsetPx).toBe(planFeedOffsetPx(450, minimapSidePx(450)))
   })
 
+  it('une grande boîte (plein écran) pose la mini-carte au plafond, une petite au plancher', () => {
+    expect(overlaysOfView(true, 1080, 57).minimapSidePx).toBe(COTES_MINIMAP.maxPx)
+    expect(overlaysOfView(true, 340).minimapSidePx).toBe(COTES_MINIMAP.minPx)
+  })
+
   it('la barre de lecture posée sur le bas (Cinéma) relève la mini-carte de sa hauteur, sans changer son côté', () => {
     const sansBarre = overlaysOfView(true, 1024)
     const avecBarre = overlaysOfView(true, 1024, 57)

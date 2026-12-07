@@ -1,7 +1,7 @@
 /**
  * Tests — stageOverlayLayout (la place de la mini-carte et du fil des éliminations dans la boîte du plan).
  *
- * Ce qu'ils protègent : le côté de la mini-carte (34 % de la hauteur de la boîte, au plus bas 120 px, aucun plafond : même rapport à la vue 3D dans les trois cadres) ; que le fil plein ne
+ * Ce qu'ils protègent : le côté de la mini-carte (30 % de la hauteur de la boîte, entre 120 et 220 px) ; que le fil plein ne
  * chevauche JAMAIS la mini-carte et reste dans la boîte, quelle que soit la hauteur ; que le fil reste centré tant
  * qu'il y a la place ; que la 2D n'est pas décalée.
  */
@@ -13,35 +13,35 @@ import { COTES_MINIMAP, minimapBottomPx, minimapSidePx, planFeedOffsetPx } from 
 const F = COTES_FIL_PLAN.hauteurMaxPx
 
 describe('minimapSidePx', () => {
-  it('vaut 34 % de la hauteur de la boîte, arrondi', () => {
-    expect(minimapSidePx(720)).toBe(245)
-    expect(minimapSidePx(900)).toBe(306)
+  it('vaut 30 % de la hauteur de la boîte, arrondi, entre le plancher et le plafond', () => {
+    expect(minimapSidePx(471)).toBe(141)
+    expect(minimapSidePx(600)).toBe(180)
+    expect(minimapSidePx(720)).toBe(216)
   })
 
-  it('a le même rapport à la boîte dans le Standard, le Cinéma et le plein écran, à 1 px près', () => {
-    // Hauteurs de boîte : Standard mesuré à l'écran (471), Cinéma (boîte 16:9 de 1600 px de large), plein écran (1080).
-    const standard = 471
-    const cote = minimapSidePx(standard)
-    expect(cote).toBe(160)
-    for (const h of [standard, 900, 1080, 1440, 2160]) {
-      const attendu = (cote / standard) * h
-      expect(Math.abs(minimapSidePx(h) - attendu), `h=${h}`).toBeLessThanOrEqual(1.5)
-    }
+  it('donne le côté voulu dans les trois cadres : Standard 141 px, Cinéma et plein écran 220 px (plafond)', () => {
+    // Hauteurs de boîte : Standard mesuré à l'écran (471), Cinéma (900, barre de 57 px posée sur le bas), plein écran (1080).
+    expect(minimapSidePx(471)).toBe(141)
+    expect(minimapSidePx(900, 57)).toBe(COTES_MINIMAP.maxPx)
+    expect(minimapSidePx(1080, 57)).toBe(COTES_MINIMAP.maxPx)
   })
 
-  it('n est plafonné nulle part : le côté croît avec la boîte', () => {
+  it('garde un plafond de 220 px pour les grandes boîtes : le côté croît puis plafonne', () => {
     let precedent = 0
     for (let h = 400; h <= 3000; h += 50) {
       const cote = minimapSidePx(h)
       expect(cote, `h=${h}`).toBeGreaterThanOrEqual(precedent)
+      expect(cote, `h=${h}`).toBeLessThanOrEqual(COTES_MINIMAP.maxPx)
       precedent = cote
     }
-    expect(minimapSidePx(3000)).toBe(1020)
+    expect(minimapSidePx(1080)).toBe(220)
+    expect(minimapSidePx(3000)).toBe(220)
   })
 
   it('garde un plancher de 120 px pour les petites boîtes', () => {
+    expect(minimapSidePx(399)).toBe(COTES_MINIMAP.minPx)
+    expect(minimapSidePx(380)).toBe(COTES_MINIMAP.minPx)
     expect(minimapSidePx(350)).toBe(COTES_MINIMAP.minPx)
-    expect(minimapSidePx(340)).toBe(COTES_MINIMAP.minPx)
   })
 
   it('cède de la taille quand une boîte très basse ne laisse pas la place du fil plein, jusqu à 0', () => {
@@ -65,7 +65,7 @@ describe('planFeedOffsetPx', () => {
   })
 
   it('boîte juste assez basse pour que le centre touche la mini-carte : le fil monte, jamais il ne descend', () => {
-    const h = 450
+    const h = 380
     const offset = planFeedOffsetPx(h, minimapSidePx(h))
     expect(offset).toBeLessThan(0)
   })
@@ -85,7 +85,7 @@ describe('planFeedOffsetPx', () => {
   })
 
   it('un fil de moins de cinq lignes, centré sur le même point, tient a fortiori au-dessus de la mini-carte', () => {
-    const h = 450
+    const h = 380
     const side = minimapSidePx(h)
     const centre = h / 2 + planFeedOffsetPx(h, side)
     const une = COTES_FIL_PLAN.ligneHauteurPx
@@ -101,7 +101,7 @@ describe('la barre de lecture posée sur le bas de la boîte (Cinéma) : ce que 
     expect(minimapBottomPx(57)).toBe(COTES_MINIMAP.margePx + 57)
   })
 
-  it('son côté reste 34 % de la hauteur de la boîte quand la boîte est haute, barre ou non', () => {
+  it('son côté reste celui de la boîte seule quand la boîte est haute, barre ou non', () => {
     for (const h of [720, 900, 1024, 1440]) {
       for (const barre of BARRES) expect(minimapSidePx(h, barre), `h=${h} barre=${barre}`).toBe(minimapSidePx(h))
     }
