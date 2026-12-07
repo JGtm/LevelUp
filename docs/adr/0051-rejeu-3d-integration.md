@@ -25,7 +25,8 @@ with a game installed and a graphics card to look at the result. The hosted serv
   dedicated repository of ours and no tag of ours. Removal rule: when the contributor merges the façade into his
   repository and tags it, the `replace` is deleted and the `require` moves to his tag; if he does not merge, the fork
   becomes the source and keeps the credit. Before `main`, the pseudo-version is replaced by a numbered tag of the fork,
-  set by the session as for the briques. The scene requires newer versions of two briques (`halo-infinite-map-images`
+  set by the session as for the briques (done on 2026-12-07: tag `v0.1.2-levelup.1` of the fork, same commit; `require`
+  and `replace` both carry it). The scene requires newer versions of two briques (`halo-infinite-map-images`
   v1.5.0, `halo-infinite-files-reader` v1.3.0); LevelUp's `go.mod` follows.
 - **D-2 — Build tag `scene3d`.** The scene is compiled only with `-tags=scene3d`. The desktop server build passes it
   (installer script, development script, release workflow); the hosted build, the Linux CI jobs and the usual tests do
