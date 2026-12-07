@@ -8,8 +8,7 @@
  *
  * Un document qui ne la porte pas (artefact d'avant le schéma 129) et une cause `unknown` n'ont pas de cause lue :
  * la vie relève alors du REPLI NOMMÉ `legacyLifeEndProof` de `model/lifeEndProof`, l'ancien calcul par le lâcher de
- * commande, le compte à rebours de réapparition et la santé à zéro. `usesFallbackLifeEnd` dit quelles vies s'y
- * trouvent, pour les compter.
+ * commande, le compte à rebours de réapparition et la santé à zéro.
  *
  * Fonctions pures, sans React.
  */
@@ -35,9 +34,4 @@ export function publishedEndCause(track: Pick<ReplayTrackReady, 'endCause'>): Pu
 /** Vrai quand la cause publiée est une mort (`killed` ou `died`). */
 export function isDeathCause(cause: PublishedEndCause): boolean {
   return DEATH_CAUSES.has(cause)
-}
-
-/** Vrai quand la vie n'a pas de cause lue : sa fin relève du repli `legacyLifeEndProof`. */
-export function usesFallbackLifeEnd(track: Pick<ReplayTrackReady, 'endCause'>): boolean {
-  return publishedEndCause(track) === null
 }

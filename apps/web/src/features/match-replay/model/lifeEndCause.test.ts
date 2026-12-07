@@ -11,7 +11,7 @@ import { testReplayDoc, type TestReplayDocOverrides } from '../test/testDoc'
 import { departuresOf } from './departureLogic'
 import { lifeEndsOf } from './feedLifeEnds'
 import { countdownStartsByXuid, deadLivesOf, lifeEndProof } from './lifeEndProof'
-import { publishedEndCause, usesFallbackLifeEnd } from './lifeEndCause'
+import { publishedEndCause } from './lifeEndCause'
 
 type Track = NonNullable<ReplayDocument['tracks']>[number]
 
@@ -68,12 +68,6 @@ describe('publishedEndCause — la cause que le document publie', () => {
     expect(publishedEndCause(track({ endCause: 'une-cause-future' }))).toBeNull()
   })
 
-  it('usesFallbackLifeEnd dit quelles vies relèvent du repli', () => {
-    expect(usesFallbackLifeEnd(track({ endCause: 'killed' }))).toBe(false)
-    expect(usesFallbackLifeEnd(track({ endCause: 'roundEnd' }))).toBe(false)
-    expect(usesFallbackLifeEnd(track({ endCause: 'unknown' }))).toBe(true)
-    expect(usesFallbackLifeEnd(track())).toBe(true)
-  })
 })
 
 describe('lifeEndProof — la cause publiée décide', () => {
