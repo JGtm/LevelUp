@@ -199,6 +199,18 @@ type SharedBatch struct {
 	// Table cible `match_role_timeline` : append-only, lecture par la vue
 	// `match_role_timeline_latest` UNIQUEMENT (ADR 0026).
 	RoleTimeline *RoleTimelineBatch `json:"role_timeline,omitempty"`
+
+	// WeaponAccuracy : LA PRECISION PAR ARME lue du film (tirs, touches et part approximative par
+	// joueur et arme), tiree de `shotStats[].weapons[]` de l artefact range. Meme regime que
+	// RoleTimeline : produite par l etape post-sync (`sync/replayartifacts/weaponaccuracy.go`), jamais
+	// au sync primaire.
+	//
+	// Table cible `match_weapon_accuracy` : append-only, lecture par la vue
+	// `match_weapon_accuracy_latest` UNIQUEMENT (ADR 0026).
+	//
+	// ⚠ NE PAS confondre avec `WeaponAccuracy` de Halo 5 ci-dessus (table native `weapon_accuracy`,
+	// comptes entiers), ni avec `WeaponShots` (tirs bruts du decodage, sans touche).
+	FilmWeaponAccuracy *WeaponAccuracyBatch `json:"film_weapon_accuracy,omitempty"`
 }
 
 // PlayerBatch contient les écritures pour stats.duckdb (du joueur Player).

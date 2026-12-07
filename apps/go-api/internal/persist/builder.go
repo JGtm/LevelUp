@@ -176,6 +176,13 @@ func (b *BatchBuilder) SetRoleTimeline(pass *RoleTimelineBatch) *BatchBuilder {
 	return b
 }
 
+// SetFilmWeaponAccuracy fixe la precision par arme lue du film pour ce match. Set et non Add : l unite
+// de production est le match entier.
+func (b *BatchBuilder) SetFilmWeaponAccuracy(pass *WeaponAccuracyBatch) *BatchBuilder {
+	b.batch.Shared.FilmWeaponAccuracy = pass
+	return b
+}
+
 // AddXUIDAliases ajoute les rows xuid_aliases.
 func (b *BatchBuilder) AddXUIDAliases(rows []XUIDAliasInsert) *BatchBuilder {
 	b.batch.Shared.XUIDAliases = append(b.batch.Shared.XUIDAliases, rows...)

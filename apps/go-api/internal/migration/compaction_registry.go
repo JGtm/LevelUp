@@ -111,6 +111,9 @@ var tablesCompactables = []compactable{
 	// match_role_timeline (rôles dans le temps) : mêmes passes superseedées sans lecteur, lecture par
 	// la vue `_latest` seule.
 	dernierePasse("match_role_timeline", "decode_pass"),
+	// match_weapon_accuracy (precision par arme lue du film) : memes passes superseedees sans lecteur,
+	// lecture par la vue `_latest` seule.
+	dernierePasse("match_weapon_accuracy", "decode_pass"),
 	derniereLigneParCle("match_bomb_stats", "match_id, xuid"),
 }
 

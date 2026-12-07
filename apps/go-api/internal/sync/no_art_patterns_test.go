@@ -187,6 +187,12 @@ var tablesProtegees = []string{
 	// dans une transaction unique : aucune entrée d allowlist à prévoir. Remplacer une passe = en
 	// écrire une nouvelle ; la vue match_role_timeline_latest ne rend que la dernière PASSE ENTIÈRE.
 	"match_role_timeline",
+	// match_weapon_accuracy (precision par arme lue du film, 2026-12-07) : table append-only NET-NEUVE
+	// (tirs, touches et part approximative par match, joueur et arme, lus du document de rejeu). Son
+	// persister (internal/persist/weapon_accuracy_persister.go) n emet que des INSERT dans une
+	// transaction unique : aucune entree d allowlist a prevoir. Remplacer une passe = en ecrire une
+	// nouvelle ; la vue match_weapon_accuracy_latest ne rend que la derniere PASSE ENTIERE.
+	"match_weapon_accuracy",
 	// kill_positions (G4 du registre v2, enrôlement 2026-09-05) : table du film restée HORS des deux
 	// listes anti-ART alors qu'elle est append-only avec vue _latest depuis sa migration. (Sa jumelle
 	// match_weapon_hit_distance, enrôlée le même jour, est retirée du schéma :

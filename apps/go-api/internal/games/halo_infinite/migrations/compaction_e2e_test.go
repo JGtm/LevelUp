@@ -50,7 +50,8 @@ var colonneDePasse = map[string]string{
 	"match_usage_players": colonneDeGeneration, "match_pad_pickups_by_tier": passeDeDecodage,
 	"match_flag_grabs_net": passeDeDecodage, "match_vehicle_takes": passeDeDecodage,
 	"match_lead_share": passeDeDecodage, "match_role_timeline": passeDeDecodage,
-	tableTetesDeResume: colonneDeGeneration, "match_kill_pairs": colonneDeGeneration,
+	"match_weapon_accuracy": passeDeDecodage,
+	tableTetesDeResume:      colonneDeGeneration, "match_kill_pairs": colonneDeGeneration,
 	"match_assist_pairs": colonneDeGeneration,
 	"match_bomb_stats":   "",
 }
