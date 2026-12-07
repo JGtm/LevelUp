@@ -89,6 +89,12 @@ Critère, mesuré par l'outil de l'item 0.1 sur le parc du poste, version du jeu
   HI_1_13_0 et environ 300 matchs classiques passent par le décodeur de la branche, un film à la fois, sortie dans un dossier
   temporaire ; les films et les rejeux du parc ne sont ni modifiés ni déplacés. Les gates de 0.1 des étapes 3 à 5 se mesurent
   dessus (item 5.0).
+- **D-15 — cible de la Fiesta non atteinte (user, 2026-12-07).** Mesure du banc : 70,5 % de bout en bout, 73,1 % après
+  réajustement (moitié test), plafond de 76,6 % avec des tirs exacts ; l'erreur restante est une dispersion par joueur
+  (armes variées), pas un biais. Question posée, réponse : « on garde tel quel je vais voir si Jordan et son travail nous
+  permettre d'aller plus loin. Donc on marque approximatif pour le moment mais on pourra potentiellement faire des
+  ajustements futurs ». La Fiesta s'affiche marquée approximative ; aucun coefficient de tirs ajusté n'est ajouté
+  (Disrupteur et Fusil électrique à 1,25, +1 point, gardés comme piste) ; la cible D-8 reste ouverte pour plus tard.
 - **D-10 — règles physiques des touches (user, 2026-12-06).** « oui » : adoptées pour tous les modes (étape 4.1).
 - **D-11 — coefficients ajustés de Fiesta (user, 2026-12-06).** « oui » : adoptés, chacun marqué approximatif (4.2, 5.2).
 - **D-12 — décodeur (user, 2026-12-06).** « go pour le décodeur » : publier les touches sur objets et véhicules avec le
@@ -272,9 +278,11 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   victime et par instant ; impact direct de roquette ou d'Hydra non compté (la zone le compte) ; non comptés : dégâts sur
   soi, mêlée, épée, grenades, collisions, après la fin, dégât continu du Disrupteur, explosions sur objet ou véhicule ;
   comptés : victime déjà morte, bot, doublons de coups directs du même instant.
-- [ ] **4.2 (S ; D-11)** Coefficients ajustés de Fiesta, chacun marqué approximatif : Rayon 1,08 ; Fusil électrique 1,25 ;
+- [x] **4.2 (S ; D-11)** Coefficients ajustés de Fiesta, chacun marqué approximatif : Rayon 1,08 ; Fusil électrique 1,25 ;
   Needler 0,9 ; Disrupteur direct 1,4 et zone 0,7 ; Crémateur de Fiesta 1 par message + 0,55 par secondaire créé (2.4) ; flaque du Ravageur 0,4 ; Marteau sur joueur 0,8. Réajustés sur la moitié ajustement après 2.3 et 2.4, la
   moitié test restant à part.
+  Réajustement fait le 2026-12-07 (vérifié par le pilote, `refit/coefficients_proposes.tsv` du banc, résumé en annexe 50) :
+  tous les coefficients de Fiesta restent dans leur intervalle, aucun ne change.
 - [ ] **4.3 (S ; D-12)** Touches sur objet ou véhicule (couche de 2.3) : règle par type de cible, mesurée sur la moitié
   ajustement ; une part ajustée reste marquée approximative.
 - [x] **4.4 (S ; D-4)** Bots : touche sur un bot publiée (victime = piste du bot), touches et tirs d'un bot au bilan,
@@ -285,6 +293,10 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   identique aux échecs de référence. Restent : (a) l'appelant LevelUp pose `Options.RandomStarts` (`replaybuild`, règle
   `HasRandomStarts` sur le `pair_name`), sans quoi 4.2 ne s'applique jamais ; (b) 4.3 : coefficients des objets (1 et
   0,7) provisoires, caisses posées non distinguées (≈ 0,2 mesuré sur 5 films), à fixer sur la moitié ajustement du banc.
+  (a) fait et fusionné le 2026-12-06. (b) mesuré le 2026-12-07 : les objets de famille « other » valent 0 [0 ; 0,03]
+  (validation croisée +1,5 point en classique), les autres cibles restent ; caisses non distinguables par le document.
+  Gate de 4 mesuré sur la moitié test (tirs API au dénominateur) : Fiesta 75,8 %, classique 90,9 % ; 93,1 % après le
+  passage des objets « other » à 0 (en cours dans le décodeur, avec 5.1).
 
 ### Étape 5 — suffisance et indicateur d'approximation (S)
 
@@ -301,9 +313,9 @@ zéro : le total reste la numérotation (84,5 % aujourd'hui).
   touches seules 91,7 %. Tirs film / API médians : Fiesta 0,99 [q10 0,93 ; q90 1,03], classique 1,01.
 - [ ] **5.1 (S)** Couverture calculée hors Rayon et hors coutures entre armes ; seuils de `sufficient` recalibrés sur le
   témoin classique, publiés dans le document comme aujourd'hui.
-- [ ] **5.2 (S ; D-9, D-11)** Indicateur d'approximation dans `shotStats[]`, par joueur et par arme : vrai dès qu'une
+- [x] **5.2 (S ; D-9, D-11)** Indicateur d'approximation dans `shotStats[]`, par joueur et par arme : vrai dès qu'une
   règle ajustée ou un repli entre dans le compte ; la part approximative est publiée.
-- [ ] **5.3 (S)** L'outil `diag-precision-film` lit les nouveaux champs et sépare les joueurs selon l'indicateur.
+- [x] **5.3 (S)** L'outil `diag-precision-film` lit les nouveaux champs et sépare les joueurs selon l'indicateur.
 - Gate : 0.1 donne la cible de la section 0 pour la Fiesta (D-8 : sinon `[!]` avec la mesure) et le témoin classique ;
   tests du décodeur et de l'outil.
 
