@@ -1,3 +1,9 @@
+## [2026-12-07] Fonds de carte : points d'apparition et plan par mode ajoutés aux fonds publiés, sans recuire — Complété
+
+- **Décision** : gestes E2 étapes 1 à 3, carte par carte (114 cartes, une invocation par carte et par geste, `--apparitions-seul` puis `--plan-seul`, avec les deux fichiers d'avis). L'outil se lance depuis le dépôt principal (il y lit `.ai/re_dump` et les catalogues de référence, sans y écrire) et écrit dans le dossier des fonds du worktree par `--out-dir`. Le levier `rogneAuxVolumesDeMort` est retiré des cinq cartes qui le portaient ; l'outil lit les réglages du dépôt principal, donc ce retrait ne joue qu'à une cuisson complète.
+- **Résultats** : aucun fond, calage, statistique, relief ni plan des murs ne change (empreintes et champs comparés carte par carte). 93 cartes Forge gagnent les points d'apparition ; 91 sidecars gagnent le plan par mode (6 cartes avec un plan qui diffère selon le mode, 85 sans fermant étiqueté). Vallaheim Firefight (avis « ignorer ») reste intacte ; deux cartes n'ont pas de maillage au dépôt ; une famille de mode refusée par la part maximale (Security Zone). Pic mémoire 0,5 Go, 2 minutes de calcul au total.
+- **Suite** : le levier retiré n'a plus d'entrée dans le fichier de réglages, ce que `TestChaqueLevierADesDonneesOuUneExemptionDatee` refuse : retirer le levier du code ou lui poser une exemption datée. Vérification à l'écran par le user avant `main`.
+
 ## [2026-12-07] Backlog du 6 décembre : vérification finale, revue et clôture du plan — Complété
 
 - **Décision** : le plan `.ai/PLAN_BACKLOG_2026-12-06.md` est clos sur la branche d'intégration puis fusionné dans `release/v8.3.0`. Chaque item porte un statut ; quatre restent au user (choix sur les deux maquettes du rejeu 3D, régénération du parc des rejeux, recuisson des fonds de carte) et sont au registre des reports. Le plan des temps forts du 15 novembre est clos par la même occasion (ses deux dernières cases statuées).
