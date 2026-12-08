@@ -170,6 +170,22 @@ describe('useReplay3dLayer', () => {
     expect(result.current.stage?.host?.mapKey).toBeUndefined()
   })
 
+  it('la clé de carte qui arrive pendant que la scène est montée ne change pas l’hôte ; elle sert à l’ouverture suivante', () => {
+    prep.value = preparation() // scène ouverte sans clé
+    const withKey = { standard: { state: 'ready' }, high: { state: 'absent' }, map_key: 'carte-a' } as Replay3dPreparation['state']
+    const { result, rerender } = renderHook((p: Replay3dLayerInput) => useReplay3dLayer(p), { initialProps: input() })
+    expect(result.current.stage?.host?.mapKey).toBeUndefined()
+    prep.value = preparation({ state: withKey })
+    rerender(input())
+    expect(result.current.stage?.host?.mapKey).toBeUndefined()
+    // La scène se ferme (bandeau : plus de document), puis rouvre : la clé est prise.
+    prep.value = preparation({ document: undefined, view: { kind: 'band', band: { kind: 'absent' } }, state: withKey })
+    rerender(input())
+    prep.value = preparation({ state: withKey })
+    rerender(input())
+    expect(result.current.stage?.host?.mapKey).toBe('carte-a')
+  })
+
   it('choisir la 3D sur ce match ouvre le bandeau ; le segment 2D rend la 2D sans toucher au choix retenu', () => {
     const change = vi.fn()
     dimension.value = { available: true, value: '3d', onChange: change }

@@ -5,8 +5,10 @@ package replay3d_test
 
 import (
 	"testing"
+	"time"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/service/replay3d"
 )
 
 func TestMatchState_CleDeCarteCommuneAuxMatchsDeLaCarte(t *testing.T) {
@@ -39,5 +41,23 @@ func TestMatchState_SansCleTantQueLeMatchNEstPasConstruit(t *testing.T) {
 	h.b.m.setStatus("m00", domain.Replay3DQualityHigh, domain.Replay3DBuildStatus{State: domain.Replay3DBuildAbsent})
 	if k := h.state("m00").MapKey; k != "" {
 		t.Errorf("match absent : clé %q, attendu vide", k)
+	}
+}
+
+// La mesure du dossier en cache précède la construction : le premier état « prêt » porte quand même la clé.
+func TestMatchState_CleDeCarteApresUneMesureAnterieureALaConstruction(t *testing.T) {
+	h := newHarness(t, func(p *replay3d.PrepConfig) { p.UsageTTL = time.Hour })
+	h.match("m00", t0)
+	h.start()
+	h.b.m.setStatus("m00", domain.Replay3DQualityStandard, domain.Replay3DBuildStatus{State: domain.Replay3DBuildReady, Progress: 1})
+	if k := h.state("m00").MapKey; k != "" {
+		t.Fatalf("mesure sans le match : clé %q, attendu vide", k)
+	}
+	// La scène a construit la carte depuis : la mesure en cache ne la connaît pas encore.
+	h.b.m.mu.Lock()
+	h.b.m.usage = domain.Replay3DUsage{Maps: []domain.Replay3DMapUsage{{MapKey: "carte-a", Bytes: gib, MatchIDs: []string{"m00"}}}}
+	h.b.m.mu.Unlock()
+	if k := h.state("m00").MapKey; k != "carte-a" {
+		t.Errorf("après la construction : clé %q, attendu carte-a", k)
 	}
 }

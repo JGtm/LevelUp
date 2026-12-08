@@ -117,11 +117,20 @@ function useEffectiveDimension(dimension: ReplayDimensionState, matchId: string,
   return { dimension: effective, want3d }
 }
 
-/** La clé de carte du match : la dernière rendue par le serveur pour ce match, `undefined` tant qu'il n'en a rendu aucune. */
-function useMapKeyOf(matchId: string, served: string | undefined): string | undefined {
-  const [kept, setKept] = useState<{ matchId: string; key: string } | null>(null)
-  if (served && (kept?.matchId !== matchId || kept.key !== served)) setKept({ matchId, key: served })
-  return served ?? (kept?.matchId === matchId ? kept.key : undefined)
+/**
+ * La clé de carte que l'hôte donne à la scène pour ce match. Tant que la scène n'est pas ouverte (`open` faux), c'est la
+ * dernière clé rendue par le serveur. Une fois ouverte, la clé est figée pour cette ouverture : une clé qui apparaît
+ * (ou change) pendant que la scène est montée ne change pas l'identité de sa carte, que la scène rechargerait ; elle
+ * sert à l'ouverture suivante.
+ */
+function useMapKeyOf(matchId: string, served: string | undefined, open: boolean): string | undefined {
+  const [kept, setKept] = useState<{ matchId: string; key: string | undefined; frozen: boolean } | null>(null)
+  let next = kept
+  if (kept?.matchId !== matchId) next = { matchId, key: served, frozen: open }
+  else if (!kept.frozen) next = { matchId, key: served ?? kept.key, frozen: open }
+  else if (!open) next = { matchId, key: served ?? kept.key, frozen: false }
+  if (next !== kept && (next?.key !== kept?.key || next?.frozen !== kept?.frozen || next?.matchId !== kept?.matchId)) setKept(next)
+  return next?.key
 }
 
 export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
@@ -160,10 +169,9 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const quality: SceneQuality = highReady && (chosenQuality === 'high' || !standardReady) ? 'high' : 'standard'
   const view: SceneView3d = top ? 'top' : '3d'
   const served = prep.document
-  // La carte du match : la scène garde la carte chargée sous cette clé, un autre match de la carte la retrouve. Une
-  // clé connue pour ce match le reste : un relevé d'état qui ne la rend pas ne change pas l'identité de la carte en
-  // cours d'ouverture (la scène rechargerait sa carte).
-  const mapKey = useMapKeyOf(matchId, prep.state?.map_key)
+  // La carte du match : la scène garde la carte chargée sous cette clé, un autre match de la carte la retrouve.
+  // Figée tant que la scène est ouverte (`useMapKeyOf`).
+  const mapKey = useMapKeyOf(matchId, prep.state?.map_key || undefined, served !== undefined)
   // UN CLIP RESSEMBLE AU JEU : la scène garde son radar et son fil, LevelUp n'en ajoute aucun (`ClipRenderHost`).
   const clip = useClipRenderMode()
   const sceneAction = useMemo(() => (served ? sceneActionOf(action, served) : null), [action, served])

@@ -396,6 +396,7 @@ func (s *Service) await(ctx context.Context, h *hosted, it queueItem, fullID str
 	for {
 		switch st.State {
 		case domain.Replay3DBuildReady:
+			h.invalidateUsage() // la mesure en cache précède cette construction
 			return outcome{state: indexReady}
 		case domain.Replay3DBuildUnavailable:
 			return failed(domain.Replay3DReasonGameFilesMissing, false)

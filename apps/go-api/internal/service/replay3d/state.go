@@ -35,11 +35,26 @@ func (s *Service) matchState(ctx context.Context, h *hosted, info matchInfo, tit
 	// La clé de la carte ne se lit que pour un match que la scène a construit : la mesure du dossier (brève en cache)
 	// n'est pas payée à chaque relevé d'un match en file.
 	if st.Standard.State == domain.Replay3DBuildReady || st.High.State == domain.Replay3DBuildReady {
-		if u, ok := s.measure(ctx, h, false); ok {
-			st.MapKey = mapKeyOf(u, info.FullID)
-		}
+		st.MapKey = s.mapKeyOfBuilt(ctx, h, info.FullID)
 	}
 	return st
+}
+
+// mapKeyOfBuilt rend la clé de la carte d'un match que la scène dit construit. La mesure en cache peut précéder la
+// construction : si elle ne connaît pas le match, elle est refaite une fois, pour que le premier état « prêt » porte la
+// clé (une clé qui arrive plus tard change l'identité de la carte d'une scène déjà ouverte).
+func (s *Service) mapKeyOfBuilt(ctx context.Context, h *hosted, fullID string) string {
+	u, ok := s.measure(ctx, h, false)
+	if !ok {
+		return ""
+	}
+	if key := mapKeyOf(u, fullID); key != "" {
+		return key
+	}
+	if u, ok = s.measure(ctx, h, true); ok {
+		return mapKeyOf(u, fullID)
+	}
+	return ""
 }
 
 // qualityState rend l'état d'un match à une qualité : la demande en cours, la file, puis la scène, puis ce que
