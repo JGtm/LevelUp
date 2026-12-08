@@ -262,7 +262,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
   selon l'étape 0, dont un des trois cités qui est juste). Moyen.
 - [x] **D.5 (S)** N° 34 `[tests/charge]` : selon la mesure 0.7, délai de la cible `make` et de la CI relevé (381 s au
   repos, 481 tests ; `-timeout` explicite aussi dans la voie de la scène 3D de `ci.yml`). Rapide.
-- [ ] **D.6 (S, témoins ; après A et W)** N° 33 `[lint Go]` : constats des paquets config, handlers, `cmd/levelup`
+- [x] **D.6 (S, témoins ; après A et W)** N° 33 `[lint Go]` : constats des paquets config, handlers, `cmd/levelup`
   traités selon D-15 (`service/replay3d` est propre). 59 constats : 39 mécaniques, 16 découpes de fonctions de la CLI ;
   exclusion datée éventuelle dans `.golangci.yml` (pas de fichier de baseline). Lourd.
 - [x] **D.7 (P)** N° 36 : CLI duckdb 1.5.6 sur le poste (D-17) ; `duckdb --version` ; consigne de `CLAUDE.md` complétée.
@@ -340,6 +340,7 @@ Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la
 - 2026-12-08 (revue A.4, P2-3) : l'arriéré du joueur est un majorant (il compte les matchs tentés sans succès) : un rejeu peut être retenu à tort jusqu'à `StallLimit`.
 - 2026-12-08 (revue A.5, P2-4) : le compte du poste est choisi à l'ouverture de la session de jeu ; si la présence n'a pas encore basculé « en jeu », on retombe sur le premier compte pour toute la session (à mesurer).
 - 2026-12-08 (revue A.4, P2-5) : la marque des coéquipiers relit leur historique complet à chaque cycle avec insertion (coût sous l'écrivain partagé, à mesurer).
+- 2026-12-08 (D.6) : erreurs avalées héritées : `_ = h.sessionStore.Touch(sess)` dans `closeCreatePlayer`, lecture des réglages ignorée dans `uploadStoredSettings`, comptages ignorés dans `previewReset` (`reset-bitmasks`), `continue` sans journal dans `findLegacyCSRTable` (`restore-csr`).
 
 ## 10. Vérification finale et clôture
 
@@ -392,3 +393,5 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (P.2, en cours) : 12 lignes ajoutées à l'artefact des vérifications (ordre 1401 à 1412) : n° 4, n° 5 (D-24), répliques à l'oreille (D-8), W.1 x3, W.2 x2, R.1, M.1 (après les deux rattrapages), A.2, geste du calibrage T.3. N° 17 a déjà sa ligne (ordre 1011). Restent les lignes de A.4, A.5 et D.6 à leur retour.
 - 2026-12-08 (A.4, A.5) : agent rendu (`2952fe9643`, `df407b0dab`) ; écarts de consigne : Python utilisé une fois comme outil d'édition ; tests de la marque et de A.5 non vus en échec avant le code ; le commit A.5 touche `.ai/BACKLOG.md` et le journal (à résoudre à la fusion). Point à trancher par la revue : marque écrite sans le verrou du joueur quand il est refusé. Revue adversariale lancée.
 - 2026-12-08 (A.4, A.5, revue) : aucun P0 ni P1 ; la marque est dans le `sync_meta` de la base PARTAGÉE, sous l'écrivain partagé unique (pas d'écriture de la base du joueur sans son verrou, vérifié par le relecteur). P2-1 (import OpenSpartan sans marque) sans objet : l'après-import rejoue tout le LUSR du joueur sous son verrou (vérifié, `openspartan_post_import.go:115`). Autres P2 en Découvertes. Fusionné ; conflit du compte de la section 1 du backlog résolu par recompte (14).
+- 2026-12-08 (D.6, fusionné `e735da4897`) : 59 constats → 0 sur config, handlers et `cmd/levelup`, sans exclusion datée ; témoins de tests identiques (config 361, handlers 1 710), `cmd/levelup` 277 → 294 PASS (17 tests ajoutés, dont des tests figés avant découpe) ; deux allowlists d'archlint suivent des fichiers déplacés (mêmes comptes). Découvertes : quatre erreurs avalées héritées (`closeCreatePlayer`, `uploadStoredSettings`, `previewReset`, `findLegacyCSRTable`).
+- 2026-12-08 (V.4, lancé) : gate web complet une fois (npm ci, tsc, couleurs, imports croisés, vitest complet) et gate Go complet une fois (`go build` avec et sans `scene3d`, `go vet ./...`, `go test -tags=integration -timeout 90m ./...`, golangci ratchet) sur l'intégration. V.3 (revue finale, Fable) lancée sur le diff cumulé.
