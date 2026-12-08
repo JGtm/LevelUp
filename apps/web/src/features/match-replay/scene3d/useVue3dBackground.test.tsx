@@ -121,6 +121,29 @@ describe('useVue3dBackground', () => {
     )
   })
 
+  it('l’image produite périme aussi les fonds de la Tactique : calage invalidé, images et éléments satellite retirés', async () => {
+    const { match, calibration } = freshMap()
+    const fake = serve(match)
+    const titleSlug = useAppShellStore.getState().currentTitleSlug
+    const client = clientRef.current
+    // Le client de test jette tout ce qu'aucune vue n'observe : ces entrées doivent survivre jusqu'à l'envoi.
+    client.setQueryDefaults(queryKeys.tacticalMapBackgrounds(titleSlug), { gcTime: Infinity })
+    client.setQueryDefaults(queryKeys.tacticalMapBackgroundElements(titleSlug), { gcTime: Infinity })
+    client.setQueryData(queryKeys.tacticalMapBackground(titleSlug, 'streets', 'vue3d'), 'ancienne-url')
+    client.setQueryData(queryKeys.tacticalMapBackground(titleSlug, 'streets', 'plan'), 'url-plan')
+    client.setQueryData(queryKeys.tacticalMapBackgroundElement(titleSlug, 'streets', 'vue3d'), 'ancien-element')
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    mount(props(match, calibration, { scene: sceneWith(vi.fn(IMAGE)), relief: reliefOf({ min: 0.4, max: 4.72 }, true) }))
+
+    await waitFor(() => expect(fake.puts).toHaveLength(1))
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.tacticalMapBackgroundFrames(titleSlug) }),
+    )
+    expect(client.getQueryData(queryKeys.tacticalMapBackground(titleSlug, 'streets', 'vue3d'))).toBeUndefined()
+    expect(client.getQueryData(queryKeys.tacticalMapBackgroundElement(titleSlug, 'streets', 'vue3d'))).toBeUndefined()
+    expect(client.getQueryData(queryKeys.tacticalMapBackground(titleSlug, 'streets', 'plan'))).toBe('url-plan')
+  })
+
   it('une seule fois par carte : un second montage sur la même carte ne rend rien', async () => {
     const { match, calibration } = freshMap()
     const fake = serve(match)

@@ -94,6 +94,9 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   // `presence`) : c'est une donnée de référence du titre, la même pour tous les joueurs.
   tacticalMapBackground: () => queryKeys.tacticalMapBackground(T, 'map-1'),
   tacticalMapBackgroundFrame: () => queryKeys.tacticalMapBackgroundFrame(T, 'map-1'),
+  tacticalMapBackgrounds: () => queryKeys.tacticalMapBackgrounds(T),
+  tacticalMapBackgroundElements: () => queryKeys.tacticalMapBackgroundElements(T),
+  tacticalMapBackgroundFrames: () => queryKeys.tacticalMapBackgroundFrames(T),
   tacticalMapReliefData: () => queryKeys.tacticalMapReliefData(T, 'map-1'),
   tacticalMapReliefImage: () => queryKeys.tacticalMapReliefImage(T, 'map-1'),
   tacticalMapBackgroundElement: () => queryKeys.tacticalMapBackgroundElement(T, 'map-1'),

@@ -89,7 +89,7 @@ export interface ReplayMapBackgroundLayer {
   planAvailable: boolean
   /** Le fond porte-t-il un relief (image des hauteurs et données) ? Le fond « Relief », ses traits et la coupe par étage n'existent que s'il en a un. */
   reliefAvailable: boolean
-  /** Le fond porte-t-il une image « Vue 3D » (la carte vue de dessus par la scène 3D, bureau seulement) ? Elle s'ajoute alors aux choix de la commande « Fond ». */
+  /** Le calage servi annonce-t-il l'image Satellite (`vue3d` : la carte vue de dessus par la scène 3D, publiée ou produite au bureau) ? Elle prend alors la place du rendu dans les choix de la commande « Fond ». */
   vue3dAvailable: boolean
   /** L'image plan décodée et le calage qui la pose : le masque des zones nommées (`lib/replay/planMask`) ; `null` = zones entières. */
   zonesClip: { calibration: ReplayMapBackgroundCalibration; image: CanvasImageSource } | null

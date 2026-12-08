@@ -1,12 +1,13 @@
 /**
- * useVue3dBackground — PRODUIT L'IMAGE « VUE 3D » d'une carte, en arrière-plan, à la première ouverture de la carte en 3D
+ * useVue3dBackground — PRODUIT L'IMAGE SATELLITE (`vue3d`) d'une carte, en arrière-plan, à la première ouverture de la carte en 3D
  * (bureau seulement, ADR 0051).
  *
  * La RÈGLE vit dans `vue3dBackgroundLogic` (`topViewToProduce`) : ce hook lui donne ce que la page sait (capacité du
  * bureau, scène prête, page au repos, fond posé avec son calage servi, bornes des sols du relief que la vue du relief a déjà
  * lues : aucune lecture de plus) et exécute son verdict : demander
  * l'image à la scène (`renderTopDownImage`), l'envoyer au serveur (`putMapVue3d`), puis relire le calage du fond, qui
- * annonce alors l'image et ajoute « Vue 3D » aux fonds du rejeu 2D.
+ * annonce alors l'image : le satellite prend la place du rendu dans le rejeu 2D, « Occupation du terrain » et la Tactique. Ces
+ * deux dernières vues lisent les mêmes calages et images (par match ou par carte) : leurs clés sont invalidées avec celles du rejeu.
  *
  * AU REPOS, SANS GÊNER L'AFFICHAGE : le rendu attend un temps mort du navigateur (`requestIdleCallback`) et ne part jamais
  * pendant que la page n'est pas au repos (`idle`) ; une page qui cesse d'être au repos avant le départ annule l'attente
@@ -112,10 +113,16 @@ export function useVue3dBackground(input: Vue3dBackgroundInput): void {
           await putMapVue3d(playerSlug, matchId, image, job.calibration)
           // L'image existe : les calages déjà lus (celui-ci et ceux des autres matchs de la carte) l'annoncent maintenant,
           // et une image de la même adresse déjà en mémoire est celle d'avant.
-          queryClient.removeQueries({ queryKey: queryKeys.matchReplayBackgroundImages(playerSlug, titleSlug), predicate: (q) => q.queryKey.at(-1) === 'vue3d' })
-          await queryClient.invalidateQueries({ queryKey: queryKeys.matchReplayBackgrounds(playerSlug, titleSlug) })
+          const isVue3d = (q: { queryKey: readonly unknown[] }) => q.queryKey.at(-1) === 'vue3d'
+          queryClient.removeQueries({ queryKey: queryKeys.matchReplayBackgroundImages(playerSlug, titleSlug), predicate: isVue3d })
+          queryClient.removeQueries({ queryKey: queryKeys.tacticalMapBackgrounds(titleSlug), predicate: isVue3d })
+          queryClient.removeQueries({ queryKey: queryKeys.tacticalMapBackgroundElements(titleSlug), predicate: isVue3d })
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: queryKeys.matchReplayBackgrounds(playerSlug, titleSlug) }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.tacticalMapBackgroundFrames(titleSlug) }),
+          ])
         } catch (error) {
-          console.warn(`[vue3d] image Vue 3D non produite pour ${job.key}, le rejeu 2D garde ses fonds`, error)
+          console.warn(`[vue3d] image satellite non produite pour ${job.key}, le rejeu 2D garde ses fonds`, error)
         }
       })()
     })

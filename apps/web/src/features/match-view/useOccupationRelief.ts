@@ -2,7 +2,7 @@
  * useOccupationRelief — LE FOND RELIEF, SES TRAITS ET LA COUPE PAR ÉTAGE d'« Occupation du terrain ».
  *
  * Il branche la lecture commune des vues 2D (`useReliefView`) sur ce que le bloc sait : le sidecar du fond du MATCH
- * (une image plan ? un relief ?), le fond de base que le bloc a chargé (plan ou rendu, déjà décodé), le style de fond
+ * (une image plan ? un relief ? une image satellite ?), le fond de base que le bloc a chargé (plan, satellite ou rendu, déjà décodé), le style de fond
  * du rejeu 2D (une seule clé, lue et écrite des deux côtés : choisir le relief ici le choisit au
  * rejeu). Le bloc a désormais son PROPRE choix de fond (une pilule), plus seulement la préférence du rejeu en lecture.
  *
@@ -12,6 +12,7 @@
  */
 import type { ReplayMapBackground } from '@/lib/api/types'
 import {
+  hasVue3d,
   resolveBackgroundVariant,
   type MapBackgroundImageVariant,
   type MapBackgroundVariant,
@@ -31,7 +32,7 @@ export interface OccupationReliefOptions {
   background: ReplayMapBackground | undefined
   style: MapBackgroundVariant
   turns: QuarterTurns
-  /** Le fond de base chargé (plan ou rendu), et sa variante RÉELLE. */
+  /** Le fond de base chargé (plan, satellite ou rendu), et sa variante RÉELLE. */
   base: { image: CanvasImageSource | null; variante: MapBackgroundImageVariant }
 }
 
@@ -41,9 +42,11 @@ export type OccupationRelief = ReliefView
 export function useOccupationRelief(o: OccupationReliefOptions): OccupationRelief {
   const { playerSlug, matchId, mapId, background, style, turns, base } = o
   const planAvailable = !!background?.planImage
+  // Le Satellite tient la place du rendu quand le calage servi l'annonce : aucune lecture de capacité.
+  const vue3dOffered = hasVue3d(background)
   const reliefOffered = !!background?.reliefImage && !!background.reliefData
   // Le fond VOULU, avant tout échec de lecture : il décide des traits et de ce qu'il faut charger.
-  const wanted = resolveBackgroundVariant(style, planAvailable, { available: reliefOffered, failed: false })
+  const wanted = resolveBackgroundVariant(style, planAvailable, { available: reliefOffered, failed: false }, vue3dOffered)
   const [cut, onCut] = useScopedCut(mapId || matchId)
   const files = useMatchReliefSource(playerSlug, matchId, reliefOffered)
   const ink = useReliefInks()
@@ -54,6 +57,7 @@ export function useOccupationRelief(o: OccupationReliefOptions): OccupationRelie
     style,
     wanted,
     planAvailable,
+    vue3dOffered,
     turns,
     ink,
     baseImage: base.image,

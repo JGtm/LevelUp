@@ -9,7 +9,7 @@
  * rendu donnerait un masque faux. Sans image plan, sans calage ou en échec : zones entières.
  */
 import type { ReplayMapBackground } from '@/lib/api/types'
-import type { MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
+import { hasVue3d, type MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
 
 import type { ReplayMapBackgroundLayer } from './useReplayView'
 
@@ -22,11 +22,6 @@ export interface MapBackgroundInputs {
   /** L'image plan demandée pour le masque, et la variante réellement chargée à sa place. */
   planImage: HTMLImageElement | null
   planVariante: MapBackgroundImageVariant
-}
-
-/** Le calage servi annonce-t-il l'image « Vue 3D » ? Le serveur ne l'annonce que sur le bureau, produite et au calage du fond. */
-export function hasVue3d(background: Pick<ReplayMapBackground, 'vue3dImage'> | undefined): boolean {
-  return !!background?.vue3dImage
 }
 
 /** Le sidecar annonce-t-il un relief ? Il faut les deux fichiers : l'image des hauteurs et ses données. */

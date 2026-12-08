@@ -52,6 +52,8 @@ export interface ReliefViewOptions {
   /** Le fond VOULU (`resolveBackgroundVariant` sans échec de lecture) : il décide des traits (sur le Relief seulement) et de l'image à charger. */
   wanted: MapBackgroundVariant
   planAvailable: boolean
+  /** Le calage servi annonce l'image satellite (`hasVue3d`) : elle prend la place du rendu dans le fond retenu et dans les fonds proposés. */
+  vue3dOffered?: boolean
   /** L'orientation EFFECTIVE de la carte : elle ne règle que la direction de la lumière. */
   turns: QuarterTurns
   ink: ReliefViewInks
@@ -81,7 +83,7 @@ export type { ReliefSurface }
 
 /** Ce que le hook rend. */
 export interface ReliefView {
-  /** Le fond RETENU après les replis (relief illisible -> plan -> rendu) : ce que la pilule montre. */
+  /** Le fond RETENU après les replis (relief illisible -> plan -> rendu ou satellite) : ce que la pilule montre. */
   selected: MapBackgroundVariant
   /** Les fonds que la pilule propose ; vide quand il n'y a pas de choix. */
   options: readonly MapBackgroundVariant[]
@@ -122,7 +124,7 @@ function linesInkOf(ink: ReliefViewInks): ReliefLinesInk | null {
 }
 
 export function useReliefView(o: ReliefViewOptions): ReliefView {
-  const { files: source, cut, onCut: setCut, style, wanted, planAvailable, turns, ink, baseImage, baseIsPlan, baseFailed = false } = o
+  const { files: source, cut, onCut: setCut, style, wanted, planAvailable, vue3dOffered = false, turns, ink, baseImage, baseIsPlan, baseFailed = false } = o
   const offered = source !== null
   // LES TRAITS SONT ACTIFS SUR LE FOND RELIEF, et seulement sur lui : aucun interrupteur.
   const linesOn = wanted === 'relief'
@@ -141,7 +143,7 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
     if (files.error !== null) console.warn(`[relief-view] lecture des fichiers du relief impossible, repli sur le plan : ${String(files.error)}`)
   }, [files.error])
   const usable = reliefUsable({ available: offered, failed })
-  const selected = resolveBackgroundVariant(style, planAvailable, { available: offered, failed })
+  const selected = resolveBackgroundVariant(style, planAvailable, { available: offered, failed }, vue3dOffered)
 
   const data = usable ? files.data : null
   const state = useMemo(() => (data ? viewFloorState(data) : NO_FLOOR), [data])
@@ -175,7 +177,7 @@ export function useReliefView(o: ReliefViewOptions): ReliefView {
   const setHeight = useCallback((z: number) => setCut(quantizeCut(z)), [setCut])
   return {
     selected,
-    options: viewBackgroundOptions(planAvailable, usable),
+    options: viewBackgroundOptions(planAvailable, usable, vue3dOffered),
     meshPercent: data ? (meshShareOf(data)?.percent ?? null) : null,
     data,
     mesh: data && state.state === 'ready' ? data.floors.mesh : null,

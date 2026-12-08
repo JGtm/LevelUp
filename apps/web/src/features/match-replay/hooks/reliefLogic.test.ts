@@ -14,7 +14,7 @@ import { viewFloorState } from '@/lib/replay/reliefViewLogic'
 import type { ReliefSurface } from '@/lib/replay/useReliefView'
 
 import type { ReplayMapBackgroundLayer } from './useReplayView'
-import { composeReliefBackground, floorChips, floorStateWithRings, withVue3dOption } from './reliefLogic'
+import { composeReliefBackground, floorChips, floorStateWithRings } from './reliefLogic'
 
 describe('floorChips', () => {
   it('numérote les étages en rangs du plus bas au plus haut, sans unité', () => {
@@ -102,20 +102,5 @@ describe('composeReliefBackground', () => {
 
   it('sans coupe ni relief, le fond de base est rendu tel quel', () => {
     expect(composeReliefBackground(BASE, null, false)).toBe(BASE)
-  })
-})
-
-describe('withVue3dOption — la Vue 3D s’ajoute aux fonds proposés quand le calage l’offre', () => {
-  it('en dernier, après Plan, Rendu et Relief', () => {
-    expect(withVue3dOption(['plan', 'rendu', 'relief'], true)).toEqual(['plan', 'rendu', 'relief', 'vue3d'])
-  })
-
-  it('une carte sans plan ni relief, qui n’avait aucun choix, a le Rendu et la Vue 3D', () => {
-    expect(withVue3dOption([], true)).toEqual(['rendu', 'vue3d'])
-  })
-
-  it('non offerte : la liste est inchangée (vide comprise)', () => {
-    expect(withVue3dOption(['plan', 'rendu'], false)).toEqual(['plan', 'rendu'])
-    expect(withVue3dOption([], false)).toEqual([])
   })
 })

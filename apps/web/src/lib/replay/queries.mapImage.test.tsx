@@ -22,6 +22,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => {
 
 const RENDU = '/players/JGtm/matches/m1/replay/background.png'
 const PLAN = '/players/JGtm/matches/m1/replay/background.png?variante=plan'
+const SATELLITE = '/players/JGtm/matches/m1/replay/background.png?variante=vue3d'
 
 /** Un `Image` qui se « décode » aussitôt, avec l'adresse d'objet qu'on lui a donnée. */
 class FausseImage {
@@ -102,6 +103,24 @@ describe('useReplayMapImage — variante', () => {
     await waitFor(() => expect(result.current.image).not.toBeNull())
     expect(result.current.variante).toBe('rendu')
     expect(getBlob).toHaveBeenCalledWith(RENDU)
+  })
+
+  it('variante satellite : l’adresse vue3d, ni le rendu ni le plan ne sont demandés', async () => {
+    const { result } = renderHook(() => useReplayMapImage('JGtm', 'm1', true, 'vue3d'), { wrapper })
+    await waitFor(() => expect(result.current.image).not.toBeNull())
+    expect(result.current.variante).toBe('vue3d')
+    expect(getBlob.mock.calls.map((c) => c[0])).toEqual([SATELLITE])
+  })
+
+  it('l’image satellite qui ne se charge pas : le rendu est servi (jamais le plan), la variante dite est le rendu', async () => {
+    getBlob.mockImplementation((path: string) =>
+      path === SATELLITE ? Promise.reject(new Error('404')) : Promise.resolve(new Blob(['x'])),
+    )
+    const { result } = renderHook(() => useReplayMapImage('JGtm', 'm1', true, 'vue3d'), { wrapper })
+    await waitFor(() => expect(result.current.image).not.toBeNull())
+    expect(result.current.variante).toBe('rendu')
+    expect(getBlob).toHaveBeenCalledWith(RENDU)
+    expect(getBlob).not.toHaveBeenCalledWith(PLAN)
   })
 
   it('désactivé (pas de calage) : aucune image demandée, quelle que soit la variante', () => {

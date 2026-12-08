@@ -34,6 +34,24 @@ describe('viewBackgroundOptions', () => {
   it('un plan seul suffit à faire un choix (Plan, Rendu)', () => {
     expect(viewBackgroundOptions(true, false)).toEqual(['plan', 'rendu'])
   })
+
+  // D-15 : Rendu et Satellite occupent UNE place, jamais les deux.
+  it('Satellite offert prend la place de Rendu : Plan, Satellite, Relief', () => {
+    expect(viewBackgroundOptions(true, true, true)).toEqual(['plan', 'vue3d', 'relief'])
+    expect(viewBackgroundOptions(true, false, true)).toEqual(['plan', 'vue3d'])
+    expect(viewBackgroundOptions(false, true, true)).toEqual(['vue3d', 'relief'])
+  })
+
+  it('Satellite offert ne contient jamais Rendu ; sans lui Rendu reste', () => {
+    for (const [plan, relief] of [[true, true], [true, false], [false, true], [false, false]] as const) {
+      expect(viewBackgroundOptions(plan, relief, true)).not.toContain('rendu')
+      expect(viewBackgroundOptions(plan, relief, false)).not.toContain('vue3d')
+    }
+  })
+
+  it('Satellite seul n’est pas un choix : rien n’est proposé', () => {
+    expect(viewBackgroundOptions(false, false, true)).toEqual([])
+  })
 })
 
 describe('viewFloorState : l’état de la commande d’étage', () => {
