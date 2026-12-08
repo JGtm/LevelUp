@@ -820,7 +820,7 @@ CGO_ENABLED=1 go run ./cmd/mapcallouts-build --lexique --forge-only      # + str
 
 #### mapfond-build
 
-Five gestures, and only these (every option belongs to one of them; `go run ./cmd/mapfond-build -h`
+Six gestures, and only these (every option belongs to one of them; `go run ./cmd/mapfond-build -h`
 lists them grouped):
 
 1. **Cook maps** — the background image and the sidecar of each selected map.
@@ -832,8 +832,10 @@ lists them grouped):
    published. Excludes `--plan-seul` and `--relief-seul`.
 5. **Produce the before / after table** (`--rapport-tsv`, with `--avant-dir`) — one TSV line per map processed, next to
    a cooking or to one of the three "only" gestures.
+6. **Add the published "Satellite" images** (`--vue3d-seul`, with `--vue3d-depuis`) — the top-down 3D images and the
+   sidecar field `vue3d`. Excludes the other three "only" gestures.
 
-Common to gestures 1 to 4 (selection and output): `--maps` (native map: its installed folder, e.g. `ridgeline`;
+Common to gestures 1 to 4 and 6 (selection and output): `--maps` (native map: its installed folder, e.g. `ridgeline`;
 Forge map: its `map_id`; empty = every catalogue map installed locally), `--title slug`, `--out-dir DIR` (default
 `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FILE[,FILE...]` (the user's verdict, map
 by map, on the background / navigation-mesh crossing: the first file gives the rule, the next ones `ignorer` /
@@ -938,6 +940,26 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres
 - Writes one line per map processed (action, rounding mode and margin, retained components, share of matter clipped,
   anchors on the ground before / after, edges of the plan, maps to review). `--avant-dir` holds the sidecars from before
   the run; without it the "before" columns stay empty. Works with a cooking, with `--plan-seul`, with `--relief-seul` and with `--apparitions-seul`.
+
+##### 6. Add the published "Satellite" (top-down 3D) images
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<folder of the machine>"
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<folder>" --maps "<key>"
+```
+
+- Cooks nothing and reads no game file. The folder holds, per map, an image rendered by the 3D scene and a
+  `<key>.calage.json` that copies the calibration of the background it was rendered to (the files the desktop app keeps
+  in `<Data>/titles/{slug}/map_vue3d/`, or those of the maintainer's rendering tool). Each image is added to `--out-dir`
+  as `{key}.vue3d.webp`, and the sidecar gets the field `vue3d` (`image`, `calibration`) through `internal/mapfondsidecar`.
+- An image enters only if its background is published, it is a WebP, its calibration copy equals the sidecar's and it
+  decodes at the calibration's size. The report lists the keys added, the keys already identical, and those set aside
+  with the reason (for instance an image still in PNG, or a calibration that no longer matches). The source folder is
+  never modified. An image whose calibration differs from the published one counts as absent for the server too.
+- Excludes the three other "only" gestures. Takes `--maps`, `--title` and `--out-dir`; the options about cooking, the
+  game and the report (`--natives`, `--forge`, `--avis`, `--rapport-tsv`, `--avant-dir`) are refused.
+- A later complete cooking keeps the field while the calibration is unchanged and removes it (with the image) when it
+  changes: the images are then made again and added again.
 
 #### mapfond-webp
 

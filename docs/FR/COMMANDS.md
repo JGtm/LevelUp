@@ -853,7 +853,7 @@ CGO_ENABLED=1 go run ./cmd/mapcallouts-build --lexique --forge-only     # + lexi
 
 #### mapfond-build
 
-Cinq gestes, et eux seuls (chaque option se rattache à l'un d'eux ; `go run ./cmd/mapfond-build -h` les liste
+Six gestes, et eux seuls (chaque option se rattache à l'un d'eux ; `go run ./cmd/mapfond-build -h` les liste
 rangées) :
 
 1. **Cuire des cartes** — l'image du fond et le sidecar de chaque carte retenue.
@@ -864,8 +864,10 @@ rangées) :
    déjà publiés. Exclut `--plan-seul` et `--relief-seul`.
 5. **Produire le tableau avant / après** (`--rapport-tsv`, avec `--avant-dir`) — une ligne TSV par carte traitée, à côté
    d'une cuisson ou de l'un des trois gestes « seul ».
+6. **Ajouter les images « Satellite » publiées** (`--vue3d-seul`, avec `--vue3d-depuis`) — les images 3D de dessus et
+   le champ `vue3d` du sidecar. Exclut les trois autres gestes « seul ».
 
-Communes aux gestes 1 à 4 (sélection et sortie) : `--maps` (carte native : son dossier installé, par exemple
+Communes aux gestes 1 à 4 et 6 (sélection et sortie) : `--maps` (carte native : son dossier installé, par exemple
 `ridgeline` ; carte Forge : son `map_id` ; vide = toutes les cartes du catalogue installées localement), `--title slug`,
 `--out-dir DIR` (défaut `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FICHIER[,FICHIER...]`
 (l'avis du user, carte par carte, sur le croisement fond / maillage de navigation : le premier fichier donne la règle, les
@@ -972,6 +974,27 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres
 - Écrit une ligne par carte traitée (action, mode et marge du rognage, composantes retenues, part de matière rognée,
   ancres au sol avant / après, arêtes du plan, cartes à revoir). `--avant-dir` porte les sidecars d'avant le lancement ;
   sans lui, les colonnes « avant » restent vides. Vaut pour une cuisson, pour `--plan-seul`, pour `--relief-seul` et pour `--apparitions-seul`.
+
+##### 6. Ajouter les images « Satellite » (vue 3D de dessus) publiées
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<dossier du poste>"
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<dossier>" --maps "<cle>"
+```
+
+- Ne cuit rien et ne lit aucun fichier du jeu. Le dossier porte, par carte, une image rendue par la scène 3D et un
+  `<cle>.calage.json` qui recopie le calage du fond auquel elle a été rendue (les fichiers que l'application de bureau
+  range dans `<Data>/titles/{slug}/map_vue3d/`, ou ceux de l'outil de rendu du mainteneur). Chaque image est ajoutée à
+  `--out-dir` sous le nom `{cle}.vue3d.webp`, et le sidecar reçoit le champ `vue3d` (`image`, `calibration`) par
+  `internal/mapfondsidecar`.
+- Une image n'entre que si son fond est publié, si elle est en WebP, si sa copie de calage est celle du sidecar et si
+  elle se décode aux dimensions de ce calage. Le rapport liste les clés ajoutées, celles déjà identiques et celles
+  écartées avec leur motif (par exemple une image restée en PNG, ou un calage qui ne correspond plus). Le dossier source
+  n'est jamais modifié. Une image dont le calage diffère du calage publié compte aussi pour absente côté serveur.
+- Exclut les trois autres gestes « seul ». Accepte `--maps`, `--title` et `--out-dir` ; les options de cuisson, du jeu
+  et du rapport (`--natives`, `--forge`, `--avis`, `--rapport-tsv`, `--avant-dir`) sont refusées.
+- Une cuisson complète ultérieure garde le champ tant que le calage ne change pas, et le retire (avec l'image) quand il
+  change : les images sont alors refaites puis ajoutées de nouveau.
 
 #### mapfond-webp
 
