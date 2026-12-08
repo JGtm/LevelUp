@@ -131,3 +131,24 @@ func TestTrackedProfileGate(t *testing.T) {
 		t.Fatal("fichier illisible : porte fermée attendue")
 	}
 }
+
+// TestTrackedProfileGateDansLeDoute : même réponse que HasTrackedProfile quand le fichier se lit, vrai
+// quand db_profiles.json est illisible.
+func TestTrackedProfileGateDansLeDoute(t *testing.T) {
+	ctx := context.Background()
+	gate := (&AppConfig{DBProfilesPath: writeTrackedProfiles(t)}).TrackedProfileGateDansLeDoute()
+	if !gate(ctx, "halo_infinite", "1000000000000001") {
+		t.Fatal("profil suivi : porte ouverte attendue")
+	}
+	if gate(ctx, "halo_infinite", "1000000000000002") {
+		t.Fatal("profil auth_only : porte fermée attendue")
+	}
+
+	illisible := filepath.Join(t.TempDir(), "db_profiles.json")
+	if err := os.WriteFile(illisible, []byte("{pas du json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !(&AppConfig{DBProfilesPath: illisible}).TrackedProfileGateDansLeDoute()(ctx, "halo_infinite", "1000000000000001") {
+		t.Fatal("fichier illisible : porte ouverte attendue dans le doute")
+	}
+}

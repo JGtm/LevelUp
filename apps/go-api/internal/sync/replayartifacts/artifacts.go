@@ -112,6 +112,7 @@ type SettingsReader interface {
 // enqueue peut être nil : un chemin de sync qui n'a pas accès à la file dégrade en
 // « aucune construction » plutôt qu'en construction locale silencieuse.
 func NewHook(cfg *config.AppConfig, store SettingsReader, enqueue EnqueueFunc) *Hook {
+	gate := cfg.TrackedProfileGateDansLeDoute()
 	load := func() *settingsPkg.AppSettings {
 		if store == nil {
 			return nil
@@ -148,13 +149,7 @@ func NewHook(cfg *config.AppConfig, store SettingsReader, enqueue EnqueueFunc) *
 		BuildOne:    SpawnBuildOneAvecFils(cfg.Capabilities.DecoderThreads),
 		FilmCatchUp: cfg.Capabilities.FilmCatchUp,
 		Tracked: func(titleSlug, xuid string) bool {
-			ok, err := cfg.HasTrackedProfile(titleSlug, xuid)
-			if err != nil {
-				// Dans le doute on marque : une marque de trop est effacée au prochain passage, une marque manquante laisse des notes périmées.
-				slog.Warn("rejeu 2D : profils suivis illisibles, marque posée dans le doute", "title_slug", titleSlug, "err", err)
-				return true
-			}
-			return ok
+			return gate(context.Background(), titleSlug, xuid)
 		},
 	}
 }
