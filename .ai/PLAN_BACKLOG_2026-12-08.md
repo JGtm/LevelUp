@@ -354,7 +354,7 @@ Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la
   change) ; ce qui ne se prouve pas ainsi part dans l'artefact des vérifications.
 - [x] **V.3 (F)** Revue adversariale du diff cumulé, une ronde, contexte frais : P0 et P1 corrigés, P2 au backlog.
 - [x] **V.4 (P)** Gates de la section 3 ; skills `delivery-checklist` et `levelup-livraison`.
-- [ ] **V.5 (P)** Fusion dans `release/v8.3.0`, poussée, CI lue verte ; backlog relu en entier ; reports au registre ;
+- [x] **V.5 (P)** Fusion dans `release/v8.3.0`, poussée, CI lue verte ; backlog relu en entier ; reports au registre ;
   entrée de `.ai/thought_log.md` ; caches des pistes retirés.
 
 ## 11. Reprise de session
@@ -407,3 +407,4 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (V.1) : tableau des preuves rejouées dans `.ai/annexes_backlog_1208/verification_finale.md`, une ligne par item `[x]`.
 - 2026-12-08 (V.2) : `[~]` renvoi à P.2 : aucun serveur de développement ne tourne sur le poste ; chaque changement visible a sa ligne dans l'artefact des vérifications (1401 à 1414), que le user fait en dernier, groupées.
 - 2026-12-08 (V.4, clos) : après la fusion de `bl08/v3` (`1bfb24927d`) : gates ciblés rejoués (build, vet, `cmd/levelup`, handlers, `service`, garde du `shared_social` sous `-tags=integration`, archlint `TestCI`/`TestAllowlist`, tsc, vitest des dossiers touchés : 318 fichiers, 2 929 tests). `delivery-checklist` et `levelup-livraison` relus : aucun TODO, print ni test sauté ajouté ; aucune formule de note changée (le seul ajout sous `sync/skill` est une lecture).
+- 2026-12-08 (V.5) : fusionné dans `release/v8.3.0` (`4502896521`) et poussé. Première CI rouge sur un seul job : la baseline des tests listait encore `TestPlayerMatchesRepo_LobbySizesAtCompletion`, retiré avec sa fonction par W.2 ; ligne retirée de la baseline (`4b42dc7d60`), CI suivante verte (run 48180606948) ainsi que la construction de la release. Backlog relu (8, 1, 5 et 5 entrées), reports au registre, journal clos, worktrees, branches et caches des pistes retirés. Reste la piste F, sur sa dépendance (`feat/decodeur-v192` non fusionnée).
