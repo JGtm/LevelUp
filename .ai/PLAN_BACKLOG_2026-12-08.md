@@ -212,7 +212,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
   à la capacité de rejeu. Lourd (étape 0 : la cause n'est pas servie, champ de contrat et `make generate-types` ; le
   fond synthétisé sans image pose le même défaut que l'image qui échoue, les deux cas sont couverts).
 - [ ] **W.2 (S)** Lot 2. N° 6 : règle D-11 ; n° 9 : règle D-12, côté serveur si la taille y est calculée. Moyen.
-- [ ] **W.3 (H)** N° 30 `[web/explorateur]` : deux commentaires corrigés (`apps/web/eslint.config.js`, en-tête du
+- [x] **W.3 (H)** N° 30 `[web/explorateur]` : deux commentaires corrigés (`apps/web/eslint.config.js`, en-tête du
   composant). La migration du tri vers `useColumnSort` passe en `[!]` : le tableau est déjà un TanStack Table complet, tri
   client et serveur, que `useColumnSort` ne sait pas servir (étape0.md, n° 30). Rapide.
 - [ ] **W.4 (H)** Backlog de la piste.
@@ -244,8 +244,8 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 
 ### Piste D — dette, outillage, documentation
 
-- [ ] **D.1 (H)** N° 28 `[code mort]` : `ActiveSyncJobID` retiré avec ses tests, après recherche hors tests. Rapide.
-- [ ] **D.2 (H)** N° 31 `[scheduler]` : un seul commentaire de paquet. Rapide.
+- [x] **D.1 (H)** N° 28 `[code mort]` : `ActiveSyncJobID` retiré avec ses tests, après recherche hors tests. Rapide.
+- [x] **D.2 (H)** N° 31 `[scheduler]` : un seul commentaire de paquet. Rapide.
 - [~] **D.3 (H)** N° 35 : LevelUp porte déjà `* text=auto eol=lf` et `gofmt -l` y est vide (vérifié à l'étape 0 et par le
   pilote). Le décodeur a son `.gitattributes` ; la brique des images de carte reçoit le sien par B.1 ; les lecteurs de fichiers
   et l'API Halo au prochain passage (D-16).
@@ -256,7 +256,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 - [ ] **D.6 (S, témoins ; après A et W)** N° 33 `[lint Go]` : constats des paquets config, handlers, `cmd/levelup`
   traités selon D-15 (`service/replay3d` est propre). 59 constats : 39 mécaniques, 16 découpes de fonctions de la CLI ;
   exclusion datée éventuelle dans `.golangci.yml` (pas de fichier de baseline). Lourd.
-- [ ] **D.7 (P)** N° 36 : CLI duckdb 1.5.6 sur le poste (D-17) ; `duckdb --version` ; consigne de `CLAUDE.md` complétée.
+- [x] **D.7 (P)** N° 36 : CLI duckdb 1.5.6 sur le poste (D-17) ; `duckdb --version` ; consigne de `CLAUDE.md` complétée.
 - [ ] **D.8 (H ; à la clôture)** N° 37 `[docs]` : `docs/ACKNOWLEDGMENTS.md` : les trois mentions « v1.6.1 » datent une lecture ;
   reformulées pour le dire, sans fausse version courante.
 
@@ -322,4 +322,5 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 
 - 2026-12-08 : plan écrit ; go du user (« ok go avec tes recos »), décisions PROPOSÉ validées. Intégration `feat/backlog-2026-12-08` créée depuis `release/v8.3.0` (`83189ab308`).
 - 2026-12-08 (étape 0) : close, rapport `etape0.md`, corrections portées sous les items ; verdicts D-9 remis au user.
+- 2026-12-08 (lot mécanique `bl08/d`, fusionné) : D.1 champ retiré avec son cas de test (aucun écrivain, recherche rejouée) ; D.2 doc de paquet unique (celle de `auto_sync.go`), descriptions des 27 autres fichiers gardées et détachées après retouche du pilote ; W.3 deux commentaires ; D.7 consigne de `CLAUDE.md`. Gates rejoués par le pilote : `go build ./...`, `go vet`, `go test` domain, scheduler, api verts ; archlint (890 s) et contracttest verts ; gardes du front 181 fichiers, 841 tests verts. Tests supprimés contre la référence : le seul cas `active_sync_job` (attendu). W.3 : migration du tri `[!]` (étape 0). Commentaires `// Package scheduler` des fichiers de test laissés : `go doc` les ignore.
 - 2026-12-08 (D.7, partie poste) : CLI duckdb 1.5.6 installée par `winget` (`DuckDB.cli`, version épinglée par `winget pin`), `duckdb --version` = v1.5.6 ; même version que la bibliothèque embarquée (`duckdb-go-bindings v0.10506.0`). Reste la consigne de `CLAUDE.md`.

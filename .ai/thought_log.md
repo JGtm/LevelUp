@@ -1,3 +1,9 @@
+## [2026-12-08] Plan du backlog du 8 décembre : étape 0 et lot mécanique - En cours
+
+- **Décision** : plan `.ai/PLAN_BACKLOG_2026-12-08.md` (go du user, recos validées) ; étape 0 en Fable, lecture seule, corrections portées au plan (n° 30 et 35 déjà conformes, n° 40, 42, 43 restent au décodeur, badge MVP corrigé car 7 matchs changent) ; lots confiés à Sonnet et Haiku, vérifiés et fusionnés un par un par le pilote.
+- **Résultats** : lot mécanique fusionné (champ de session sans écrivain retiré, doc du paquet scheduler unique, commentaires de l Explorateur, version de la CLI duckdb dans CLAUDE.md, CLI 1.5.6 installée et épinglée) ; gates rejoués verts (archlint, contracttest, gardes du front).
+- **Suite** : lots synchronisation, web et temps forts en cours ; puis M, R, D-suite, B ; décodeur après la fusion de feat/decodeur-v192.
+
 ## [2026-12-08] Backlog : ménage après les plans du 6 au 8 décembre - Complété
 
 - **Décision** : le backlog ne garde que ce qui reste à faire. Bloc « En cours » remis à l'état réel (plans du 29 novembre et du 6 décembre fusionnés, restent gestes de production, vérifications à l'écran, gate-push, main) ; ligne ajoutée pour le décodeur v1.9.2, publié mais pas encore monté dans la release. Idées 3D parquées le 2026-11-29 retirées (précision par arme lue dans le film ; carte connue pendant le match déjà suivie en section 4, piste Discord ajoutée). Les trois défauts v1.9.1 de la section « précision » réduits à une ligne qui renvoie à la v1.9.2.
