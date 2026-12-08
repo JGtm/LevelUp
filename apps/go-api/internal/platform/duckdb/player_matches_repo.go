@@ -345,8 +345,3 @@ WHERE p.xuid = ?`
 
 // loadSharedRows exécute l'étape 1 du split (query shared) et retourne les
 // playerMatchScanResult partiellement remplis (cols shared seulement).
-// LobbySizesAtCompletion compte, par match_id, les participants présents à la fin
-// (present_at_completion = TRUE, bots inclus) sur la DB partagée. Sert à dimensionner
-// l'axe du breakdown de placements : taille de lobby résistante au churn (départs/arrivées),
-// contrairement à un COUNT(DISTINCT) brut sur match_participants. Best-effort : un match
-// sans flag present_at_completion peuplé (data legacy) ressort à 0 et est ignoré côté front.

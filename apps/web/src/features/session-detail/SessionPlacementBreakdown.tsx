@@ -3,9 +3,9 @@
  *
  * X = tous les placements possibles (1..N), Y = nombre de matchs finis à ce placement.
  * Placement = `placement` (rang API, "Rang" du scoreboard). La borne N = taille de
- * lobby la plus FRÉQUENTE sur la session (compte des présents à la fin, bots inclus,
- * fourni par le backend), pour rester cohérent malgré le churn (départs/arrivées) et
- * les valeurs aberrantes d'un match isolé. Fallback : max(placement observé) si les
+ * lobby la plus FRÉQUENTE sur la session (lignes du tableau final du match, bots et partants compris,
+ * fourni par le backend, la même taille que l'Explorateur), pour rester cohérent malgré le churn
+ * (départs/arrivées) et les valeurs aberrantes d'un match isolé. Fallback : max(placement observé) si les
  * tailles de lobby ne sont pas disponibles. Bars colorés du meilleur (vert) au pire (rouge).
  */
 import { useMemo } from 'react'
@@ -140,7 +140,7 @@ export function SessionPlacementBreakdown({ title, matches, height = 260, yMax, 
   }, [matches, axisMaxOverride])
 
   // Observabilité : distingue "aucun placement" (rang non peuplé) de "axe = max
-  // observé" (taille de lobby present_at_completion indisponible → fallback).
+  // observé" (taille de lobby du tableau final indisponible → fallback).
   const sLabel = matches[0]?.session_label ?? ''
   const hasPlacement = matches.some((m) => m.placement != null && m.placement > 0)
   const hasLobby = matches.some((m) => m.lobby_size != null && m.lobby_size > 0)
@@ -149,7 +149,7 @@ export function SessionPlacementBreakdown({ title, matches, height = 260, yMax, 
   } else if (hasPlacement && !hasLobby) {
     log.warn(
       `lobby_size_fallback:${sLabel}`,
-      'Breakdown placements : taille de lobby (present_at_completion) indisponible → axe = max(rang observé)',
+      'Breakdown placements : taille de lobby (tableau final) indisponible → axe = max(rang observé)',
     )
   }
 

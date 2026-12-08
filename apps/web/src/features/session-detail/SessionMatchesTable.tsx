@@ -102,8 +102,8 @@ export function toExplorerRow(m: SessionDetailMatchRow, withFriends: boolean): E
     // (`duration_seconds`) reste le dénominateur des cadences, il ne s'affiche pas ici.
     duration_seconds: m.gameplay_duration_seconds ?? null,
     dominance_flag: 0,
-    // Colonne « Placement » : place et taille du lobby de la ligne de session (taille = joueurs présents à la
-    // fin). Le titre de fin de match n'est pas servi par la session : pas de badge.
+    // Colonne « Placement » : place et taille du lobby de la ligne de session (taille = lignes du tableau final
+    // du match, comme l'Explorateur). Le titre de fin de match n'est pas servi par la session : pas de badge.
     lobby_rank: m.placement ?? null,
     lobby_size: m.lobby_size ?? null,
   }
