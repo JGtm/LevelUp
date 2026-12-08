@@ -4,6 +4,7 @@ package livesync
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -24,6 +25,7 @@ import (
 // postScoreFixture : un joueur Halo 5 dans un dépôt temporaire, sa base partagée amorcée avec des matchs
 // classés, et le hook post-score du runner câblé comme en production.
 type postScoreFixture struct {
+	cfg       *config.AppConfig
 	postScore func(ctx context.Context, src halo5.CaptureSource, inserted []string) error
 	player    string
 }
@@ -55,7 +57,7 @@ func newPostScoreFixture(t *testing.T, matchIDs ...string) postScoreFixture {
 		t.Fatalf("close shared: %v", err)
 	}
 	r := newHalo5Runner(cfg, psGamertag, psXUID)
-	return postScoreFixture{postScore: r.deps.PostScore, player: pr.PlayerDBPath(halo5.TitleSlug, psGamertag)}
+	return postScoreFixture{cfg: cfg, postScore: r.deps.PostScore, player: pr.PlayerDBPath(halo5.TitleSlug, psGamertag)}
 }
 
 // source de test : seul GetMatchCarnage est appelé par le post-score.
@@ -156,4 +158,66 @@ func TestPostScore_RatingsSEcriventSousLeVerrouEtLeReseauHorsVerrou(t *testing.T
 		t.Fatalf("verrou resté tenu après le post-score : %v", err)
 	}
 	w.Release()
+}
+
+// Entre deux rafales du LUSR, le verrou du joueur est rendu puis repris : un tiers qui prend le verrou du
+// joueur pendant la cession puis demande l'écrivain partagé doit l'obtenir sans attendre, et la reprise
+// doit aboutir (le verrou du joueur ne se reprend jamais en tenant la base partagée).
+func TestPostScore_CessionEntreRafalesNeTientPasLaBasePartagee(t *testing.T) {
+	f := newPostScoreFixture(t)
+	pr := f.cfg.PathResolver()
+	sharedPath := pr.SharedDBPath(halo5.TitleSlug)
+	var cessions, tiersServis atomic.Int32
+	ps := postScore{
+		cfg: f.cfg, sharedPath: sharedPath, playerPath: f.player, metadataPath: pr.MetadataDBPath(halo5.TitleSlug),
+		gamertag: psGamertag, xuid: psXUID,
+		lusr: func(ctx context.Context, _ *sql.DB, shared *syncpkg.SharedAccess, between func(context.Context) error) error {
+			for burst := 0; burst < 3; burst++ {
+				if burst > 0 {
+					// Un tiers prend le verrou du joueur, puis demande la base partagée.
+					fini := make(chan struct{})
+					go func() {
+						defer close(fini)
+						w, err := dblease.AcquireWriter(nil, f.player, dblease.KindPlayer, 5*time.Second)
+						if err != nil {
+							return
+						}
+						defer w.Release()
+						sctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+						defer cancel()
+						db, release, err := syncpkg.AcquireSharedWriterStandalone(sctx, nil, sharedPath)
+						if err != nil || db == nil {
+							return
+						}
+						release()
+						tiersServis.Add(1)
+					}()
+					time.Sleep(100 * time.Millisecond) // le tiers est en file derrière le verrou tenu
+					debut := time.Now()
+					if err := between(ctx); err != nil {
+						<-fini
+						return err
+					}
+					cessions.Add(1)
+					<-fini
+					if d := time.Since(debut); d > 3*time.Second {
+						t.Errorf("cession de %v : le tiers a attendu l'expiration du verrou", d)
+					}
+				}
+				db, release, err := shared.Write(ctx, "lusr")
+				if err != nil || db == nil {
+					return err
+				}
+				release()
+			}
+			return nil
+		},
+	}
+	if err := ps.run(context.Background(), carnageOnly{}, nil); err != nil {
+		t.Fatalf("post-score : %v", err)
+	}
+	if cessions.Load() != 2 || tiersServis.Load() != 2 {
+		t.Errorf("cessions=%d tiers servis=%d, attendu 2 et 2 (reprise du verrou du joueur sans interblocage)",
+			cessions.Load(), tiersServis.Load())
+	}
 }

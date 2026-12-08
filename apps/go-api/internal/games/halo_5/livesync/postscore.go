@@ -37,6 +37,19 @@ type postScore struct {
 	metadataPath   string
 	gamertag       string
 	xuid           string
+	// lusr rejoue le LUSR incrémental ; nil : runLUSR. Les tests y posent un rejeu à rafales choisies.
+	lusr lusrRunner
+}
+
+// lusrRunner rejoue le LUSR incrémental sur l'accès partagé donné ; between est appelée entre deux rafales
+// d'écriture (cession du verrou du joueur).
+type lusrRunner func(ctx context.Context, playerDB *sql.DB, shared *syncpkg.SharedAccess, between func(context.Context) error) error
+
+// runLUSR : LUSR incrémental owner-only (gated capability via registre boot + env LUSR_V2 posés au boot serveur).
+func (p postScore) runLUSR(ctx context.Context, playerDB *sql.DB, shared *syncpkg.SharedAccess, between func(context.Context) error) error {
+	_, err := syncpkg.RunLUSRV2ShadowOwnerOnly(ctx, playerDB, shared, p.xuid,
+		syncpkg.MedalExploitOption(p.metadataPath, p.xuid), skill.WithBetweenBursts(between))
+	return err
 }
 
 // run enchaîne les phases. Un échec de la première (verrou du joueur refusé, enrichissement) arrête le
@@ -77,7 +90,7 @@ func (p postScore) holdPlayer(ctx context.Context, step string) (*playerhold.Hol
 }
 
 // enrichAndScore écrit l'enrichissement par joueur puis le LUSR incrémental, sous le verrou du joueur puis
-// la base partagée (aucun appel réseau). Entre deux rafales d'écriture du LUSR le verrou est rendu : un
+// la base partagée en rafales (aucun appel réseau). Entre deux rafales d'écriture du LUSR le verrou est rendu : un
 // écrivain court passe.
 func (p postScore) enrichAndScore(ctx context.Context, playerDB *sql.DB) error {
 	hold, err := p.holdPlayer(ctx, "enrichment")
@@ -85,27 +98,39 @@ func (p postScore) enrichAndScore(ctx context.Context, playerDB *sql.DB) error {
 		return err
 	}
 	defer hold.Release()
+	// L'écrivain partagé tenu ne sert qu'à l'enrichissement et est rendu avant le LUSR : celui-ci prend et
+	// rend la base partagée à chaque rafale, le verrou du joueur étant repris AVANT chacune (jamais le
+	// verrou du joueur en tenant la base partagée).
+	if err := p.backfillEnrichment(ctx, playerDB); err != nil {
+		return err
+	}
+	between := func(ctx context.Context) error {
+		hold.Yield(ctx, "lusr_between_bursts")
+		return hold.Resume(ctx, "lusr_burst")
+	}
+	bursts := syncpkg.NewBurstSharedAccess(func(ctx context.Context) (*sql.DB, func(), error) {
+		return syncpkg.AcquireSharedWriterStandalone(ctx, p.sharedProvider, p.sharedPath)
+	}, nil, postScoreLabel)
+	run := p.lusr
+	if run == nil {
+		run = p.runLUSR
+	}
+	if lerr := run(ctx, playerDB, bursts, between); lerr != nil {
+		slog.WarnContext(ctx, "h5 post-score: LUSR incrémental échoué (non bloquant)",
+			"gamertag", p.gamertag, "err", lerr)
+	}
+	return nil
+}
+
+// backfillEnrichment écrit l'enrichissement par joueur sous l'écrivain partagé, rendu au retour.
+func (p postScore) backfillEnrichment(ctx context.Context, playerDB *sql.DB) error {
 	shared, release, err := syncpkg.AcquireSharedWriterStandalone(ctx, p.sharedProvider, p.sharedPath)
 	if err != nil {
 		return fmt.Errorf("acquire shared: %w", err)
 	}
 	defer release()
-	backfillPlayer := enrichmentBackfillPlayerFor(ctx, p.cfg, p.xuid)
-	if _, err := syncpkg.BackfillEnrichmentFromShared(ctx, playerDB, shared, backfillPlayer, false); err != nil {
-		return err
-	}
-	// LUSR incrémental owner-only (gated capability via registre boot + env LUSR_V2 posés au boot
-	// serveur). Best-effort.
-	between := skill.WithBetweenBursts(func(ctx context.Context) error {
-		hold.Yield(ctx, "lusr_between_bursts")
-		return hold.Resume(ctx, "lusr_burst")
-	})
-	if _, lerr := syncpkg.RunLUSRV2ShadowOwnerOnly(ctx, playerDB, syncpkg.NewPinnedSharedAccess(shared), p.xuid,
-		syncpkg.MedalExploitOption(p.metadataPath, p.xuid), between); lerr != nil {
-		slog.WarnContext(ctx, "h5 post-score: LUSR incrémental échoué (non bloquant)",
-			"gamertag", p.gamertag, "err", lerr)
-	}
-	return nil
+	_, err = syncpkg.BackfillEnrichmentFromShared(ctx, playerDB, shared, enrichmentBackfillPlayerFor(ctx, p.cfg, p.xuid), false)
+	return err
 }
 
 // collectRatings rassemble le CSR et le rang SR des nouveaux matchs : un fetch du carnage par match
