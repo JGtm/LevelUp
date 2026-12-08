@@ -245,7 +245,7 @@ describe('HomeSpartanIdentityBanner — plaque absente ou en échec (thème clai
     setTitle('halo_infinite', [title('halo_infinite', [])])
     renderWithProviders(
       <HomeSpartanIdentityBanner
-        spartanIdentity={{ ...identity, banner_image_url: null }}
+        spartanIdentity={{ ...identity, banner_image_url: undefined }}
         playerName="JGtm"
         playerSlug="jgtm"
         highestCSR={null}

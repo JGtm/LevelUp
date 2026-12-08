@@ -13,16 +13,14 @@
  */
 import { useMemo } from 'react'
 
-import { readFilmAntagonists } from '@/features/match-replay/matchPageAntagonists'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import type { MatchHighlightEvent, MatchScoreboardRow, MatchViewHeader } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 import { useMatchReplay } from '@/lib/replay/queries'
-import type { ReplayMatchContext } from '@/lib/replay/replayMatchContext'
 import { themedIconSrc } from '@/lib/themedIcon'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 import type { MatchViewText } from './i18n'
-import { readMatchAntagonists, type MatchAntagonist } from './MatchNemesisCards.logic'
+import { readPageAntagonists, type MatchAntagonist } from './MatchNemesisCards.logic'
 
 interface Props {
   events: readonly MatchHighlightEvent[]
@@ -44,19 +42,7 @@ export function MatchNemesisCards({ events, scoreboard, meXUID, playerSlug, matc
   // titrées (Némésis / Souffre-douleur) qui affichent leur état vide
   // (`combatNoNemesis`) au lieu de faire disparaître la section.
   const { nemesis: nemesisRow, bully: bullyRow } = useMemo(() => {
-    const board = scoreboard ?? []
-    if (replayDoc) {
-      const context: ReplayMatchContext = {
-        header,
-        scoreboard: board,
-        highlight_events: [...events],
-        media: { media_items: [] },
-        source_unavailable: false,
-      }
-      const fromFilm = readFilmAntagonists(replayDoc, context, meXUID, locale)
-      if (fromFilm) return fromFilm
-    }
-    return readMatchAntagonists(events, board, meXUID)
+    return readPageAntagonists({ replayDoc, header, events, scoreboard: scoreboard ?? [], locale }, meXUID)
   }, [replayDoc, header, events, scoreboard, meXUID, locale])
 
   return (

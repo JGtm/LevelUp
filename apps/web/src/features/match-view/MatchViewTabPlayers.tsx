@@ -6,6 +6,7 @@
  * (Duels & confrontations, Tableau des scores, Historique des rencontres) sont
  * DÉPLACÉES telles quelles, sous-titres compris.
  */
+import { useCallback } from 'react'
 import type {
   MatchAssistPairs,
   MatchCitationSnippet,
@@ -19,6 +20,7 @@ import type {
   MatchViewRank,
 } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
+import { useMatchReplay } from '@/lib/replay/queries'
 import { DetailSection } from '@/components/ui/detail-section'
 import { SectionCard } from '@/components/ui/section-card'
 import { MatchAntagonistChart } from './MatchAntagonistChart'
@@ -26,6 +28,7 @@ import { MatchAssistChart } from './MatchAssistChart'
 import { MatchEncountersTable } from './MatchEncountersTable'
 import { MatchFragDiffChart } from './MatchFragDiffChart'
 import { MatchNemesisCards } from './MatchNemesisCards'
+import { readPageAntagonists } from './MatchNemesisCards.logic'
 import { MatchRoleTimelineCard } from './MatchRoleTimeline'
 import { MatchScoreboard } from './MatchScoreboard'
 import type { MatchViewText } from './i18n'
@@ -69,6 +72,11 @@ export function MatchViewTabPlayers({
   locale,
   t,
 }: Props) {
+  const { data: replayDoc } = useMatchReplay(playerSlug, matchId, header.replay_available === true)
+  const antagonistsOf = useCallback(
+    (xuid: string) => readPageAntagonists({ replayDoc, header, events: highlightEvents, scoreboard, locale }, xuid),
+    [replayDoc, header, highlightEvents, scoreboard, locale],
+  )
   return (
     <>
       {/* §2 — Duels & confrontations (face-à-face) */}
@@ -111,7 +119,7 @@ export function MatchViewTabPlayers({
       <DetailSection title={t.scoreboardTitle}>
         <MatchScoreboard
           rows={scoreboard}
-          killerVictim={killerVictim}
+          antagonistsOf={antagonistsOf}
           citations={citations}
           header={header}
           rank={rank}
