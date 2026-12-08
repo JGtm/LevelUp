@@ -62,16 +62,11 @@ var q12Colonnes = `    p.xuid,
     p.first_joined_time,
     p.last_leave_time`
 
-// qTableauxFinaux : les colonnes du badge sur une liste de matchs. Deux arguments : la même liste,
-// une fois par table lue. L'ordre (équipe, rang, xuid) est celui de Q12 : le départage du badge en
+// qTableauxFinaux : les colonnes du badge sur une liste de matchs. Quatre arguments : la même liste,
+// trois fois pour les éliminations parfaites ([perfectKillsFilmFirstCTE]), une pour les participants. L'ordre (équipe, rang, xuid) est celui de Q12 : le départage du badge en
 // dépend.
 var qTableauxFinaux = `
-WITH me_perfect AS (
-    SELECT match_id, xuid, COALESCE(SUM(count), 0) AS perfect_kills
-    FROM medals_earned
-    WHERE ` + sqlfrag.SQLDansListeParJointure("match_id") + ` AND /*__PERFECT_KILL_IN__*/
-    GROUP BY match_id, xuid
-)
+WITH ` + perfectKillsFilmFirstPourUneListe() + `
 SELECT
     p.match_id,
     p.xuid,
@@ -125,7 +120,7 @@ func (r *FinalScoreboardRepo) LoadFinalScoreboards(ctx context.Context, matchIDs
 
 	liste := argListe(matchIDs)
 	q := resolvePerfectKillClause(qTableauxFinaux, "medal_name_id", pdbTitleSlug(r.pdb))
-	rows, err := db.QueryContext(ctx, q, liste, liste)
+	rows, err := db.QueryContext(ctx, q, liste, liste, liste, liste)
 	if err != nil {
 		return nil, fmt.Errorf("tableaux finaux: %w", err)
 	}
