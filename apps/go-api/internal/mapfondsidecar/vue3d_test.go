@@ -57,9 +57,9 @@ func TestSidecar_Vue3DAllerRetour(t *testing.T) {
 	}
 }
 
-// Un sidecar publié sans le champ, relu puis réécrit, reste identique à l'octet près : le champ neuf n'altère
-// aucun des fonds déjà publiés. Trois vrais sidecars publiés servent de témoins.
-func TestSidecar_SansVue3DReecritIdentique(t *testing.T) {
+// Un sidecar publié, relu puis réécrit, reste identique à l'octet près, qu'il porte le champ vue3d ou non : le
+// champ n'altère aucun fond publié. Jusqu'à trois vrais sidecars de chaque sorte servent de témoins.
+func TestSidecar_PublieReecritIdentique(t *testing.T) {
 	racine, err := testutil.RepoRoot()
 	if err != nil {
 		t.Fatalf("racine du depot introuvable : %v", err)
@@ -70,7 +70,7 @@ func TestSidecar_SansVue3DReecritIdentique(t *testing.T) {
 		t.Skipf("moins de trois fonds publiés (%v)", err)
 	}
 	dir := t.TempDir()
-	for _, src := range []string{sources[0], sources[len(sources)/2], sources[len(sources)-1]} {
+	for _, src := range temoinsAvecEtSansVue3D(t, sources, 3) {
 		avant, err := os.ReadFile(src)
 		if err != nil {
 			t.Fatal(err)
@@ -83,9 +83,6 @@ func TestSidecar_SansVue3DReecritIdentique(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s : %v", filepath.Base(src), err)
 		}
-		if s.Vue3D != nil {
-			t.Fatalf("%s : un fond sans champ ne doit pas en lire un", filepath.Base(src))
-		}
 		if err := Write(copie, *s); err != nil {
 			t.Fatal(err)
 		}
@@ -97,6 +94,26 @@ func TestSidecar_SansVue3DReecritIdentique(t *testing.T) {
 			t.Errorf("%s : relu puis réécrit, le fichier diffère (%d octets avant, %d après)", filepath.Base(src), len(avant), len(apres))
 		}
 	}
+}
+
+// temoinsAvecEtSansVue3D rend jusqu'à n sidecars qui portent le champ vue3d et jusqu'à n qui ne le portent pas.
+func temoinsAvecEtSansVue3D(t *testing.T, sources []string, n int) []string {
+	t.Helper()
+	var avec, sans []string
+	for _, src := range sources {
+		blob, err := os.ReadFile(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Contains(blob, []byte(`"vue3d"`)) {
+			if len(avec) < n {
+				avec = append(avec, src)
+			}
+		} else if len(sans) < n {
+			sans = append(sans, src)
+		}
+	}
+	return append(avec, sans...)
 }
 
 func TestNomImageLocaleVue3DSur(t *testing.T) {

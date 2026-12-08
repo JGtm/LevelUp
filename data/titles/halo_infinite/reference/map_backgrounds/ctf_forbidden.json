@@ -39,6 +39,16 @@
   "planImage": "ctf_forbidden.plan.webp",
   "reliefImage": "ctf_forbidden.relief.webp",
   "reliefData": "ctf_forbidden.relief.json.gz",
+  "vue3d": {
+    "image": "ctf_forbidden.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.045,
+      "originX": -36.986942825317385,
+      "originY": 34.24499923706053,
+      "widthPx": 1460,
+      "heightPx": 1522
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 3744,

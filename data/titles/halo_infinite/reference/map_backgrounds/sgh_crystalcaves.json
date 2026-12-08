@@ -39,6 +39,16 @@
   "planImage": "sgh_crystalcaves.plan.webp",
   "reliefImage": "sgh_crystalcaves.relief.webp",
   "reliefData": "sgh_crystalcaves.relief.json.gz",
+  "vue3d": {
+    "image": "sgh_crystalcaves.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.037,
+      "originX": -111.77100152587892,
+      "originY": 54.587,
+      "widthPx": 1646,
+      "heightPx": 1663
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 3453,

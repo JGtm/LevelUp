@@ -42,6 +42,16 @@
   "planImage": "btb_fragmentation.plan.webp",
   "reliefImage": "btb_fragmentation.relief.webp",
   "reliefData": "btb_fragmentation.relief.json.gz",
+  "vue3d": {
+    "image": "btb_fragmentation.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.06331084060668946,
+      "originX": -9.697952739715575,
+      "originY": 70.9045221939087,
+      "widthPx": 1860,
+      "heightPx": 2464
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 18171,

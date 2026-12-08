@@ -40,6 +40,16 @@
   "planImage": "ctf_bazaar.plan.webp",
   "reliefImage": "ctf_bazaar.relief.webp",
   "reliefData": "ctf_bazaar.relief.json.gz",
+  "vue3d": {
+    "image": "ctf_bazaar.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.034,
+      "originX": -32.233999999999995,
+      "originY": 19.15507030487062,
+      "widthPx": 1896,
+      "heightPx": 1203
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 2312,

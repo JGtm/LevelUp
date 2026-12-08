@@ -174,8 +174,15 @@ manuel ; tous les gates de la section 6 sont verts.
 
 - [ ] E5.1 Versement réel depuis le dossier `map_vue3d` du bureau. Rapport recopié sous cet item (versées, écartées et
   motifs).
+  - Premier versement le 2026-12-08 : 46 versées, 0 inchangée, 21 écartées, toutes pour « calage périmé ». Cause
+    vérifiée : l'application installée (8.2.3) a rendu ces 21 images au calage de ses fonds, et la recuisson de 34
+    cartes publiée le même jour (`962b3f9142`) a changé leur calage dans la release. Les 21 restent à produire au
+    nouveau calage (application qui embarque les fonds de la release), puis à verser. Item ouvert.
 - [ ] E5.2 Poids ajouté au dépôt mesuré et écrit ici. Gate : `go test ./internal/mapfondsidecar/...` vert sur les vraies
   données.
+  - Premier versement : 13 Mo pour 46 images ; gate vert sur les vraies données. Le test aller-retour du sidecar d'E1
+    supposait qu'aucun fond publié ne portait le champ : il prend désormais des témoins avec et sans champ
+    (`TestSidecar_PublieReecritIdentique`). Item ouvert jusqu'au versement des 21.
 
 ### E6 — Documents, revue, clôture
 
@@ -215,3 +222,7 @@ Le journal de l'outil du poste est rangé à côté de l'outil (`journal-*.json`
 ## 8. Découvertes
 
 Toute découverte hors périmètre est notée ici avec sa date et n'est pas traitée dans ce plan.
+- 2026-12-08 (pilote) : génération sur le poste terminée, 62 images produites sur 63 fonds faisables (67 au total avec
+  les 5 antérieures, 18 Mo). Refuge (`41217472-…`) échoue trois fois de suite : la scène se charge, mais la page n'envoie
+  jamais d'image et ne journalise aucune erreur (la règle de production n'est pas remplie pour ce match). Non traité ici ;
+  Refuge reste sans Satellite et figurera comme tel dans l'artefact (E6.6).

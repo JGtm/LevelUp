@@ -40,6 +40,16 @@
   "planImage": "va_behemoth.plan.webp",
   "reliefImage": "va_behemoth.relief.webp",
   "reliefData": "va_behemoth.relief.json.gz",
+  "vue3d": {
+    "image": "va_behemoth.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.049644819895426434,
+      "originX": -163.57795368830364,
+      "originY": 97.7515103975932,
+      "widthPx": 1601,
+      "heightPx": 1776
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 6028,

@@ -38,6 +38,16 @@
   "planImage": "forest.plan.webp",
   "reliefImage": "forest.relief.webp",
   "reliefData": "forest.relief.json.gz",
+  "vue3d": {
+    "image": "forest.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.04787398211161296,
+      "originX": -41.805719323476154,
+      "originY": 35.78805934778849,
+      "widthPx": 1085,
+      "heightPx": 1431
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 4236,

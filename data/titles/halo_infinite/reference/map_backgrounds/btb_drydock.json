@@ -38,6 +38,16 @@
   "planImage": "btb_drydock.plan.webp",
   "reliefImage": "btb_drydock.relief.webp",
   "reliefData": "btb_drydock.relief.json.gz",
+  "vue3d": {
+    "image": "btb_drydock.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.059798465092976885,
+      "originX": -36.08499334589641,
+      "originY": 119.33703195826212,
+      "widthPx": 1967,
+      "heightPx": 1830
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 15907,

@@ -36,6 +36,16 @@
   "planImage": "ridgeline.plan.webp",
   "reliefImage": "ridgeline.relief.webp",
   "reliefData": "ridgeline.relief.json.gz",
+  "vue3d": {
+    "image": "ridgeline.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.050068010965983074,
+      "originX": -17.149490392049152,
+      "originY": 40.926799713134756,
+      "widthPx": 1368,
+      "heightPx": 1453
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 6066,
