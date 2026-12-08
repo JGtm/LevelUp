@@ -30,6 +30,9 @@ func executeConvertir(ctx context.Context, fonds []fondPNG) {
 // convertitUnFond traite un fond : verification (obligatoire) puis, seulement si elle passe,
 // ecriture du WebP, mise a jour du sidecar et suppression du PNG.
 func convertitUnFond(ctx context.Context, f fondPNG) error {
+	if _, ok := mapfondsidecar.CleDeImageVue3D(filepath.Base(f.chemin)); ok {
+		return fmt.Errorf("image Vue 3D, jamais convertie ici : %s", f.chemin)
+	}
 	file, err := os.Open(f.chemin)
 	if err != nil {
 		return fmt.Errorf("ouverture: %w", err)
@@ -84,10 +87,13 @@ const (
 	// bit près (hauteur sur R et G, drapeaux sur B, alpha 0 ou 255) : l'aller-retour exigé de toute
 	// image l'est ici sur les quatre canaux.
 	champRelief
+	// champVue3D : l'image « Vue 3D » `<cle>.vue3d.png`. Elle se publie en WebP depuis le poste (`mapfond-build
+	// -vue3d-seul`) et n'est jamais convertie ici : ce champ ne sert qu'à la reconnaître.
+	champVue3D
 )
 
 // sidecarDuFond rend le sidecar d'une image du dossier des fonds et le champ qui la nomme : l'image
-// plan `<cle>.plan.png` et l'image du relief `<cle>.relief.png` partagent le sidecar `<cle>.json` du
+// plan `<cle>.plan.png`, l'image du relief `<cle>.relief.png` et l'image « Vue 3D » partagent le sidecar `<cle>.json` du
 // fond et ne le mettent à jour que par leur champ (`planImage`, `reliefImage`).
 func sidecarDuFond(chemin string) (sidecar string, champ champImage) {
 	dir, nom := filepath.Dir(chemin), filepath.Base(chemin)
@@ -99,6 +105,9 @@ func sidecarDuFond(chemin string) (sidecar string, champ champImage) {
 	}
 	if cle, ok := mapfondsidecar.CleDeImageRelief(nom); ok {
 		return filepath.Join(dir, cle+".json"), champRelief
+	}
+	if cle, ok := mapfondsidecar.CleDeImageVue3D(nom); ok {
+		return filepath.Join(dir, cle+".json"), champVue3D
 	}
 	return strings.TrimSuffix(chemin, filepath.Ext(chemin)) + ".json", champFond
 }
@@ -121,6 +130,8 @@ func metAJourSidecarImage(chemin, nomImage string, champ champImage) error {
 		meta.PlanImage = nomImage
 	case champRelief:
 		meta.ReliefImage = nomImage
+	case champVue3D:
+		return fmt.Errorf("sidecar %s: une image Vue 3D ne se convertit pas ici", chemin)
 	default:
 		meta.Image = nomImage
 	}

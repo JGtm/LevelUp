@@ -244,7 +244,8 @@ type annexesFond struct {
 	Relief *reliefFond
 }
 
-// ecritSidecar écrit le calage et les stats à côté du PNG, plan des murs, image plan et relief compris.
+// ecritSidecar écrit le calage et les stats à côté du PNG, plan des murs, image plan et relief compris ; l'image « Vue 3D »
+// publiée est reprise ou retirée selon le calage (vue3d_garde.go).
 // `cal` est le calage du PNG publié, rogné à la matière : l'origine suit le rognage, l'échelle non
 // (cadre_utile.go).
 func (e *environnement) ecritSidecar(ctx context.Context, c cible, b himap.BilanCuisson, cal himap.CalageFond, a annexesFond) error {
@@ -266,7 +267,13 @@ func (e *environnement) ecritSidecar(ctx context.Context, c cible, b himap.Bilan
 	poseLePlan(ctx, e.sortieDir, c.cle, a.Plan, &meta)
 	poseLePlanParModeDeLaCuisson(ctx, e.sortieDir, c.cle, a.Plan, &meta)
 	poseLeRelief(ctx, e.sortieDir, c.cle, a.Relief, &meta)
-	return mapfondsidecar.Write(filepath.Join(e.sortieDir, c.cle+".json"), meta)
+	chemin := filepath.Join(e.sortieDir, c.cle+".json")
+	perimee := reprendLaVue3D(ctx, chemin, &meta)
+	if err := mapfondsidecar.Write(chemin, meta); err != nil {
+		return err
+	}
+	supprimeLaVue3DPerimee(ctx, e.sortieDir, perimee)
+	return nil
 }
 
 func statsDeBilan(b himap.BilanCuisson) replay.MapBackgroundStats {

@@ -44,6 +44,7 @@ import (
 	"sort"
 
 	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/mapfondsidecar"
 )
 
 // fondPNG identifie un fond de carte PNG et sa taille sur disque — connue une seule fois, au
@@ -107,7 +108,7 @@ func resoutDossier(slug, dir string) (string, error) {
 	return title.NewPathResolver(racine).MapBackgroundDir(slug), nil
 }
 
-// selectionnePNG liste les fonds PNG du dossier, tries par taille DECROISSANTE (les plus gros
+// selectionnePNG liste les fonds PNG du dossier, sans les images « Vue 3D » (`CleDeImageVue3D`), tries par taille DECROISSANTE (les plus gros
 // fonds sont ceux qui pesent le plus sur le gain — c'est sur eux que porte la mesure de
 // l'Etape 0). echantillon > 0 tronque la liste a ses N premiers elements ; 0 garde tout.
 func selectionnePNG(dossier string, echantillon int) ([]fondPNG, error) {
@@ -118,6 +119,9 @@ func selectionnePNG(dossier string, echantillon int) ([]fondPNG, error) {
 	}
 	fonds := make([]fondPNG, 0, len(chemins))
 	for _, c := range chemins {
+		if _, vue3d := mapfondsidecar.CleDeImageVue3D(filepath.Base(c)); vue3d {
+			continue
+		}
 		info, err := os.Stat(c)
 		if err != nil {
 			return nil, fmt.Errorf("stat %s: %w", c, err)
