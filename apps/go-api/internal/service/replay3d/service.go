@@ -18,6 +18,7 @@ import (
 	"levelup/go-api/internal/analysis/replay3dcache"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
+	"levelup/go-api/internal/platform/readbudget"
 	"levelup/go-api/internal/port"
 )
 
@@ -282,7 +283,7 @@ func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *ho
 	s.rw.Lock()
 	s.cur = h
 	s.rw.Unlock()
-	feedCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	feedCtx, cancel := context.WithCancel(readbudget.Detach(ctx))
 	h.cancel = cancel
 	go s.feed(feedCtx, h)
 	slog.InfoContext(ctx, "replay3d: scène 3D ouverte", "data_dir", at.DataDir)

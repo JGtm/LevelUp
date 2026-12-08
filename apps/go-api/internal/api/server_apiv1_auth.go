@@ -6,6 +6,8 @@ import (
 	"context"
 	"log/slog"
 
+	"levelup/go-api/internal/platform/readbudget"
+
 	"github.com/go-chi/chi/v5"
 
 	"levelup/go-api/internal/api/handlers"
@@ -73,7 +75,7 @@ func (m *apiV1Mount) buildDeviceCodeCompletion() (*service.AuthCompletion, domai
 	if sched := m.d.autoSyncScheduler; sched != nil {
 		deviceCodeCompletion = deviceCodeCompletion.WithOnCredentialsWritten(func(ctx context.Context, xuid string) {
 			slog.InfoContext(ctx, "auth_completion: jeton écrit — entrée dans le pool et cycle d'auto-sync", "xuid", xuid)
-			go sched.OnCredentialsWritten(context.WithoutCancel(ctx))
+			go sched.OnCredentialsWritten(readbudget.Detach(ctx))
 		})
 	}
 	return deviceCodeCompletion, deviceCodeProfileGate

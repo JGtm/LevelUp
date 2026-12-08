@@ -31,6 +31,7 @@ import (
 	"levelup/go-api/internal/platform/dblease"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
+	"levelup/go-api/internal/platform/readbudget"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/sync/historyretry"
 	"levelup/go-api/internal/sync/historystate"
@@ -407,7 +408,7 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 	//
 	// On enregistre donc le finalizer en `defer` AVANT les leases writer :
 	// grâce au LIFO, il s'exécute APRÈS tous les release() de writer, shared
-	// repassée en RO. Le ctx est détaché (WithoutCancel) pour survivre à une
+	// repassée en RO. Le ctx est détaché (readbudget.Detach) pour survivre à une
 	// annulation du parent juste après le retour de run().
 	var finalizerArmed bool
 	if postSyncFinalizer != nil {
@@ -415,7 +416,7 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 			if !finalizerArmed {
 				return
 			}
-			postSyncFinalizer(context.WithoutCancel(ctx))
+			postSyncFinalizer(readbudget.Detach(ctx))
 		}()
 	}
 
