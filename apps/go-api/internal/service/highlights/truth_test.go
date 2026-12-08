@@ -86,6 +86,11 @@ func TestVeriteTerrain(t *testing.T) {
 	for _, c := range truth.Clutch {
 		wanted[c.Match] = true
 	}
+	for _, n := range truth.Negatifs {
+		if _, ok := d.ids[n.Match]; ok {
+			wanted[n.Match] = true
+		}
+	}
 	runs := map[string]matchRun{}
 	for key := range wanted {
 		runs[key] = runMatch(t, d, key, roles)
@@ -96,6 +101,19 @@ func TestVeriteTerrain(t *testing.T) {
 	precision := measurePrecision(t, truth, runs, active)
 	recall := measureRecall(t, truth, runs, active)
 	closes := measureCloseEnds(t, truth, runs, active)
+	negatives := measureNegatives(truth.Negatifs, func(match, joueur string) ([]detector.Moment, bool) {
+		run, ok := runs[match]
+		xuid, known := d.players[joueur]
+		if !ok || !known {
+			return nil, false
+		}
+		return run.players[xuid], true
+	})
+	t.Logf("moments écartés : %d négatifs, %d confrontés au détecteur, %d sans fenêtre, %d sans rejeu ou joueur local ; "+
+		"proposés quand même : %v", negatives.Total, negatives.Judged, negatives.Unjudgeable, negatives.Unreplayed, negatives.Proposed)
+	for _, cle := range negatives.Proposed {
+		t.Errorf("moment écarté %s proposé par le détecteur", cle)
+	}
 
 	if precision.rate < seuilBonParmiDetectes {
 		t.Errorf("D-2 non tenu : %.0f %% de « bon » parmi les %d premiers moments de chaque match (seuil %.0f %%)",

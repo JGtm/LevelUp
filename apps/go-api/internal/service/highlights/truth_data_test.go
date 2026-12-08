@@ -11,6 +11,7 @@ import (
 	detector "levelup/go-api/internal/analysis/highlights"
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/replayartifact"
+	"levelup/go-api/internal/service/highlights/calibrage"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 )
@@ -33,6 +34,24 @@ type truthFile struct {
 	Votes         []truthVote   `json:"-"`
 	RawVotes      []truthRaw    `json:"votes"`
 	Clutch        []truthClutch `json:"clutch"`
+	// Negatifs : les moments que les joueurs ont écartés (versés par `levelup calibrate-highlights`).
+	Negatifs    []truthNegative    `json:"-"`
+	RawNegatifs []truthNegativeRaw `json:"negatifs"`
+}
+
+// truthNegative est un moment à NE PAS proposer. Match et joueur sont des clés anonymes, résolues par la table locale ;
+// debut et fin (horloge du match) manquent quand le rejet n'avait pas de fenêtre.
+type truthNegative struct {
+	Cle, Match, Joueur string
+	Debut, Fin         string
+}
+
+type truthNegativeRaw struct {
+	Cle    string `json:"cle"`
+	Match  string `json:"match"`
+	Joueur string `json:"joueur"`
+	Debut  string `json:"debut"`
+	Fin    string `json:"fin"`
 }
 
 type truthRaw struct {
@@ -61,37 +80,53 @@ func parseClock(s string) (float64, error) {
 type localData struct {
 	artifacts []string // dossiers d'artefacts de rejeu possibles (le dépôt, puis le dépôt principal d'un worktree)
 	ids       map[string]string
+	players   map[string]string // clé anonyme de joueur (`J01`) -> xuid, depuis la table locale
 	repoRoot  string
 }
 
 // idsLocalFile : la table locale `Mxx` -> identifiant de match. Ignorée par git (testdata/.gitignore), jamais
-// versionnée : un poste sans elle saute le test.
+// versionnée. Un poste sans elle ni table du calibrage (`levelup calibrate-highlights`) saute le test.
 const idsLocalFile = "ids.local.json"
 
-// findLocalData cherche la table des identifiants (testdata/) et les artefacts du poste, dans le dépôt puis,
+// findLocalData cherche les tables des identifiants (testdata/ et data/ du calibrage) et les artefacts du poste, dans le dépôt puis,
 // pour un worktree, dans le dépôt principal dont il dépend ; (_, faux) quand l'un manque.
 func findLocalData(t *testing.T) (localData, bool) {
 	t.Helper()
-	idsRaw, err := os.ReadFile(filepath.Join("testdata", idsLocalFile))
-	if err != nil {
-		return localData{}, false
-	}
-	var ids map[string]string
-	if err := json.Unmarshal(idsRaw, &ids); err != nil {
-		t.Fatalf("%s illisible : %v", idsLocalFile, err)
+	ids := map[string]string{}
+	if idsRaw, err := os.ReadFile(filepath.Join("testdata", idsLocalFile)); err == nil {
+		if err := json.Unmarshal(idsRaw, &ids); err != nil {
+			t.Fatalf("%s illisible : %v", idsLocalFile, err)
+		}
 	}
 	root := repoRoot(t)
 	var dirs []string
+	players := map[string]string{}
 	for _, base := range []string{root, mainCheckout(root)} {
 		if base == "" {
 			continue
 		}
-		dir := title.NewPathResolver(base).ReplayArtifactsDir(testTitle)
+		resolver := title.NewPathResolver(base)
+		// La table locale du calibrage (data/, hors dépôt) complète ou remplace `ids.local.json`.
+		table, err := calibrage.LoadTable(resolver.HighlightsCalibrationTablePath(testTitle))
+		if err != nil {
+			t.Fatalf("table de correspondance illisible : %v", err)
+		}
+		for key, id := range table.Matchs {
+			if _, ok := ids[key]; !ok {
+				ids[key] = id
+			}
+		}
+		for key, xuid := range table.Joueurs {
+			if _, ok := players[key]; !ok {
+				players[key] = xuid
+			}
+		}
+		dir := resolver.ReplayArtifactsDir(testTitle)
 		if _, err := os.Stat(dir); err == nil {
 			dirs = append(dirs, dir)
 		}
 	}
-	return localData{artifacts: dirs, ids: ids, repoRoot: root}, len(dirs) > 0
+	return localData{artifacts: dirs, ids: ids, players: players, repoRoot: root}, len(ids) > 0 && len(dirs) > 0
 }
 
 // readLocalArtifact lit l'artefact d'un match dans le premier dossier qui le porte.
@@ -151,14 +186,26 @@ func loadTruth(t *testing.T) truthFile {
 	if err != nil {
 		t.Fatal(err)
 	}
+	tf, err := parseTruth(raw)
+	if err != nil {
+		t.Fatalf("verite_terrain.json : %v", err)
+	}
+	return tf
+}
+
+// parseTruth décode le fichier de vérité terrain : les votes, les fins serrées et les négatifs.
+func parseTruth(raw []byte) (truthFile, error) {
 	var tf truthFile
 	if err := json.Unmarshal(raw, &tf); err != nil {
-		t.Fatalf("verite_terrain.json : %v", err)
+		return tf, err
 	}
 	for _, v := range tf.RawVotes {
 		tf.Votes = append(tf.Votes, truthVote{Match: v.Match, Vote: v.Vote, Version: v.Version, Debut: v.Debut, Fin: v.Fin})
 	}
-	return tf
+	for _, n := range tf.RawNegatifs {
+		tf.Negatifs = append(tf.Negatifs, truthNegative{Cle: n.Cle, Match: n.Match, Joueur: n.Joueur, Debut: n.Debut, Fin: n.Fin})
+	}
+	return tf, nil
 }
 
 // matchRun est un match détecté pour tous ses joueurs.

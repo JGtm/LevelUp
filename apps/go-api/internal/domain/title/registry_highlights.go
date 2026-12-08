@@ -32,3 +32,13 @@ func (p *PathResolver) HighlightsPath(titleSlug, matchID string) string {
 func HighlightsFileIn(artifactsDir, short string) string {
 	return filepath.Join(artifactsDir, SousDossierHighlights, short+ReplaySidecarExt)
 }
+
+// HighlightsCalibrationTablePath retourne le chemin de la TABLE DE CORRESPONDANCE du calibrage des temps forts : les clés
+// anonymes de la vérité terrain du détecteur (`M08`, `J01`) face aux vrais matchs et joueurs (ADR 0052, D-21).
+// Ex: data/titles/halo_infinite/highlights_calibration/correspondance.json
+//
+// LOCALE : sous data/, jamais versionnée (le dépôt est public). La perdre rend illisibles les clés déjà versées ; elle se
+// sauvegarde avec le reste de data/titles.
+func (p *PathResolver) HighlightsCalibrationTablePath(titleSlug string) string {
+	return filepath.Join(p.TitleDataDir(titleSlug), "highlights_calibration", "correspondance.json")
+}

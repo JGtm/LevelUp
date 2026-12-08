@@ -363,6 +363,23 @@ go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--li
 go run ./cmd/levelup backfill-kickoff --dry-run [--db PATH] [--replays-dir DIR] [--title S]
 go run ./cmd/levelup backfill-kickoff [--lot N] [--db PATH] [--replays-dir DIR] [--title S]
 
+# 4 ter-ter. Highlights calibration: pours the moments players dismissed (deleting a clip stores a "none"
+#    vote, ADR 0052 D-10) into the detector's ground truth (`internal/service/highlights/testdata/
+#    verite_terrain.json`, key `negatifs`) as ANONYMISED negatives: "a moment the detector must not propose".
+#    The ground truth is versioned and public, so it holds only anonymous keys (`M31` match, `J02` player).
+#    The table key -> real match / real player lives OUTSIDE the repository, in
+#    data/titles/<slug>/highlights_calibration/correspondance.json (`PathResolver.HighlightsCalibrationTablePath`;
+#    back it up: without it the keys already poured cannot be read back). The command never prints a real
+#    identifier. Reads the dismissals through the `_latest` view with `OpenReadForQuery` (coexists with a running
+#    server). The window (replay axis) is put on the match clock with the replay artifact of the match; with no
+#    artifact the dismissal is left for a later run, a dismissal stored without a window is poured without one
+#    (not judgeable). Idempotent: a dismissal already poured is not duplicated. It also takes over the keys of the
+#    tests' `testdata/ids.local.json` so new keys never collide. --dry-run prints the count and writes nothing
+#    (neither the table nor the ground truth). `TestVeriteTerrain` reads the negatives: a moment the detector
+#    proposes on a dismissed window is an error.
+go run ./cmd/levelup calibrate-highlights --dry-run [--db PATH] [--replays-dir DIR] [--title S]
+go run ./cmd/levelup calibrate-highlights [--truth FILE] [--table FILE] [--ids-locaux FILE] [--db PATH] [--replays-dir DIR] [--title S]
+
 # 4 ter-bis. Truncated durations: matches whose registry duration is shorter than the game (last
 #    highlight event more than 60 s after the duration, OR stored replay longer than the duration by
 #    more than 30 s). --liste prints that measured list WITHOUT any API call. Otherwise the matches

@@ -23,6 +23,7 @@
 //	levelup backfill-registry-names [--dry-run] [--title slug]
 //	levelup backfill-is-ranked [--dry-run] [--title slug]
 //	levelup backfill-kickoff [--dry-run] [--db PATH] [--replays-dir DIR] [--lot N] [--title slug]
+//	levelup calibrate-highlights [--dry-run] [--db PATH] [--replays-dir DIR] [--truth FILE] [--table FILE] [--title slug]
 //	levelup backfill-durations (--liste | --gamertag X) [--dry-run] [--match ID,ID] [--db PATH] [--title slug]
 //	levelup identity       list | purge <xuid> [--yes]
 //	levelup pool-sharing   list | grandfather --players GT1,GT2 | --all [--yes]
@@ -43,6 +44,7 @@
 //   - cmd_backfill_is_ranked.go - backfill-is-ranked (is_ranked du registre depuis le CSR)
 //   - cmd_backfill_kickoff.go - backfill-kickoff (coup d envoi, source et temps de jeu, ADR 0050)
 //   - cmd_backfill_durations.go - backfill-durations (reprise des durees ecretees, relecture de l API)
+//   - cmd_calibrate_highlights.go - calibrate-highlights (rejets de moments vers la verite terrain du detecteur, ADR 0052)
 //   - cmd_identity.go - identity list / identity purge (annuaire des identites, ADR 0035)
 package main
 
@@ -183,6 +185,8 @@ func main() {
 		exitErr = runBackfillKickoff(cfg, args)
 	case "backfill-durations":
 		exitErr = runBackfillDurations(cfg, args)
+	case "calibrate-highlights":
+		exitErr = runCalibrateHighlights(cfg, args)
 	case "backfill-match-summaries":
 		exitErr = runBackfillMatchSummaries(cfg, args)
 	case "backfill-map-callouts":
@@ -313,6 +317,9 @@ Commandes:
                   append-only) : AUCUN decodage. La derniere tranche egale le badge de fin de match. Reprise par revision du calcul : une
                   passe d une autre revision est reprise. --dry-run ouvre la base en LECTURE (rien d ecrit, aucune migration)
                   (--dry-run, --force, --match, --limit, --db, --replays-dir, serveur arrete)
+  calibrate-highlights  Verse les moments ecartes par les joueurs (clips supprimes) dans la verite terrain du detecteur de temps
+                  forts, comme negatifs ANONYMISES ; la table cle anonyme -> match et joueur reels reste sous data/, jamais
+                  versionnee. Idempotente ; --dry-run = bilan sans rien ecrire (--dry-run, --db, --replays-dir, --truth, --table, --title)
   backfill-kickoff  Recalcule le COUP D ENVOI de chaque match (source : rejeu, sinon estimation par les arrivees, sinon
                   inconnue), sa source et le temps de jeu des joueurs, puis range la revision (ADR 0050) : la meme fonction
                   que le rattrapage du demarrage. AUCUN decodage : le coup d envoi du rejeu est lu dans les artefacts ranges.

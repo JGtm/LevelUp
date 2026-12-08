@@ -82,25 +82,16 @@ func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) 
 	defer release()
 	ctx, cancel := context.WithTimeout(ctx, momentVoteReadTimeout)
 	defer cancel()
-	rows, err := db.QueryContext(ctx, `
-		SELECT v.match_id, v.moment_id, v.xuid, v.window_start_ms, v.window_end_ms FROM highlight_moment_votes_latest v
-		WHERE v.voter_slug = ? AND v.vote = ?
-		  AND NOT EXISTS (
-			SELECT 1 FROM media_files mf
-			JOIN media_match_associations_latest mma ON mma.media_file_id = mf.id
-			WHERE mf.origin = ? AND mf.clip_moment_id = v.moment_id AND mf.clip_xuid = v.xuid
-			  AND lower(trim(mf.player_slug)) = v.voter_slug
-			  AND lower(split_part(mma.match_id, '-', 1)) = lower(split_part(v.match_id, '-', 1))
-			  AND `+MediaVisiblePredicate("mf")+`)`,
-		domain.MomentVoter(voterSlug), domain.MomentVoteNul, domain.MediaOriginReplay3DClip)
+	rows, err := db.QueryContext(ctx, rejectedMomentsSQL(`AND v.voter_slug = ?`),
+		domain.MomentVoteNul, domain.MediaOriginReplay3DClip, domain.MomentVoter(voterSlug))
 	if err != nil {
 		return domain.RejectedMoments{}, fmt.Errorf("moments écartés: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var matchID, momentID, xuid string
+		var matchID, momentID, xuid, voter string
 		var start, end sql.NullInt64
-		if err := rows.Scan(&matchID, &momentID, &xuid, &start, &end); err != nil {
+		if err := rows.Scan(&matchID, &momentID, &xuid, &start, &end, &voter); err != nil {
 			return domain.RejectedMoments{}, fmt.Errorf("moments écartés, lecture d'une ligne: %w", err)
 		}
 		short := title.FilmShortMatchID(matchID)
@@ -110,6 +101,64 @@ func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) 
 				ShortMatchID: strings.ToLower(short), XUID: xuid, StartMs: start.Int64, EndMs: end.Int64,
 			})
 		}
+	}
+	return out, rows.Err()
+}
+
+// rejectedMomentsSQL : les rejets courants (vue `_latest`) que ne contredit aucun clip vivant du même moment, avec leur
+// fenêtre ; `filter` restreint la lecture (un joueur). Arguments : le vote, l'origine des clips, puis ceux de `filter`.
+func rejectedMomentsSQL(filter string) string {
+	return `
+		SELECT v.match_id, v.moment_id, v.xuid, v.window_start_ms, v.window_end_ms, v.voter_slug
+		FROM highlight_moment_votes_latest v
+		WHERE v.vote = ? AND NOT EXISTS (
+			SELECT 1 FROM media_files mf
+			JOIN media_match_associations_latest mma ON mma.media_file_id = mf.id
+			WHERE mf.origin = ? AND mf.clip_moment_id = v.moment_id AND mf.clip_xuid = v.xuid
+			  AND lower(trim(mf.player_slug)) = v.voter_slug
+			  AND lower(split_part(mma.match_id, '-', 1)) = lower(split_part(v.match_id, '-', 1))
+			  AND ` + MediaVisiblePredicate("mf") + `) ` + filter
+}
+
+// NewMomentVoteRepoAt ouvre le lecteur sur une base sociale désignée par son chemin (outils d'exploitation).
+func NewMomentVoteRepoAt(sharedSocialDBPath string) *MomentVoteRepo {
+	return &MomentVoteRepo{sharedSocialDBPath: sharedSocialDBPath}
+}
+
+// Rejections rend les rejets courants de TOUS les joueurs, dans un ordre stable : la matière du calibrage du détecteur
+// (ADR 0052, D-21). Mêmes règles que [MomentVoteRepo.RejectedMoments] : vue `_latest` seule, un clip vivant du même moment
+// annule le rejet, base ouverte par `OpenReadForQuery`. Une base absente rend aucun rejet.
+func (r *MomentVoteRepo) Rejections(ctx context.Context) ([]domain.MomentVote, error) {
+	if r == nil || r.sharedSocialDBPath == "" {
+		return nil, nil
+	}
+	if _, err := os.Stat(r.sharedSocialDBPath); errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	db, release, err := OpenReadForQuery(r.sharedSocialDBPath)
+	if err != nil {
+		return nil, fmt.Errorf("ouverture de la base sociale en lecture: %w", err)
+	}
+	defer release()
+	ctx, cancel := context.WithTimeout(ctx, momentVoteReadTimeout)
+	defer cancel()
+	rows, err := db.QueryContext(ctx, rejectedMomentsSQL(`ORDER BY v.match_id, v.xuid, v.moment_id, v.voter_slug`),
+		domain.MomentVoteNul, domain.MediaOriginReplay3DClip)
+	if err != nil {
+		return nil, fmt.Errorf("rejets de moments: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.MomentVote
+	for rows.Next() {
+		v := domain.MomentVote{Vote: domain.MomentVoteNul}
+		var start, end sql.NullInt64
+		if err := rows.Scan(&v.MatchID, &v.MomentID, &v.XUID, &start, &end, &v.VoterSlug); err != nil {
+			return nil, fmt.Errorf("rejets de moments, lecture d'une ligne: %w", err)
+		}
+		if start.Valid && end.Valid {
+			v.HasWindow, v.WindowStartMs, v.WindowEndMs = true, start.Int64, end.Int64
+		}
+		out = append(out, v)
 	}
 	return out, rows.Err()
 }
