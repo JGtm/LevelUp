@@ -37,7 +37,8 @@ const cacheFondDeCarte = "private, max-age=3600"
 // revalide à chaque lecture (ETag, 304 si inchangée) au lieu de la garder une heure.
 const cacheVue3D = "private, no-cache"
 
-// contentTypeJSON est le type MIME des données du relief : leur format est fixe.
+// contentTypeJSON est le type MIME JSON des réponses écrites à la main : données du relief, erreurs du middleware
+// des tâches, catalogues de capacités.
 const contentTypeJSON = "application/json"
 
 // varianteFond lit `?variante=` d'une route d'image de fond (par match ou par carte) : plan, relief ou Vue 3D.

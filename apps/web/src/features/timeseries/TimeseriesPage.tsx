@@ -162,7 +162,7 @@ export function TimeseriesPage() {
     <div ref={rootRef} className="flex flex-col">
       {busyView === 'banner' && (
         <div className="px-6 pt-6">
-          <DataUpdating testId="timeseries-data-updating" />
+          <DataUpdating testId="timeseries-data-updating" error={timeseriesQuery.error} />
         </div>
       )}
 

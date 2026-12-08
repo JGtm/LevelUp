@@ -330,7 +330,7 @@ export function SquadLayout() {
           le message tient entre deux essais, avant « Chargement… ». */}
       {dbBusy && (
         <div className="p-6">
-          <DataUpdating testId="squad-data-updating" />
+          <DataUpdating testId="squad-data-updating" error={error} />
         </div>
       )}
 
