@@ -21,7 +21,6 @@ package handlers
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -35,9 +34,7 @@ import (
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/authz"
 	"levelup/go-api/internal/config"
-	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/platform/jobs"
 	session_platform "levelup/go-api/internal/platform/session"
 	settings_platform "levelup/go-api/internal/platform/settings"
@@ -189,55 +186,17 @@ func (h *SetupHandler) handleCreatePlayer(ctx context.Context, in *setupCreatePl
 		return nil, err
 	}
 
-	var req domain.CreatePlayerProfileRequest
-	if err := json.Unmarshal(in.RawBody, &req); err != nil {
-		return nil, humacore.NewError(http.StatusBadRequest, "invalid_body", "Corps de requête JSON invalide.")
-	}
-
-	req.Gamertag = strings.TrimSpace(req.Gamertag)
-	if req.Gamertag == "" || len(req.Gamertag) > 50 {
-		return nil, humacore.NewError(http.StatusBadRequest, "invalid_gamertag", "Le gamertag est vide ou trop long.")
-	}
-	// La limite d'historique se valide comme PATCH …/history-limit, avant toute création.
-	historyLimit, err := normalizeCreateHistoryLimit(ctx, req)
+	req, historyLimit, err := decodeCreatePlayerRequest(ctx, in.RawBody)
 	if err != nil {
 		return nil, err
-	}
-	if req.ProfileMode == "" {
-		req.ProfileMode = authModeXbox
 	}
 	if actorIsAdmin {
 		slog.InfoContext(ctx, "setup: création profil par admin", "gamertag", req.Gamertag)
 	}
-
-	// Verrou levé par un droit de provisioning : la requête est ÉPINGLÉE à
-	// l identité du porteur, quel que soit profile_mode. Sans cela un invité
-	// pouvait envoyer profile_mode "azure_manual" (ou un xuid vide) et sauter le
-	// bloc d identité ci-dessous, donc écrire dans db_profiles.json un profil pour
-	// un gamertag et un xuid étrangers (constat P0 de revue, 2026-09-16). Le droit
-	// ne vaut que pour SON premier profil : gamertag et xuid du compte, mode xbox.
-	if grantHolder != nil {
-		if !strings.EqualFold(req.Gamertag, grantHolder.Gamertag) ||
-			(req.XUID != "" && req.XUID != grantHolder.XUID) {
-			slog.WarnContext(ctx, "setup: droit de provisioning refusé — identité étrangère",
-				"username", grantHolder.Username, "gamertag", req.Gamertag, "xuid", req.XUID)
-			return nil, humacore.NewError(http.StatusConflict, "identity_mismatch",
-				"Le droit de provisioning ne vaut que pour votre propre compte Xbox.")
-		}
-		req.XUID = grantHolder.XUID
-		req.ProfileMode = authModeXbox
+	if err := pinToProvisioningGrant(ctx, &req, grantHolder); err != nil {
+		return nil, err
 	}
-
-	// Titre cible : priorité au body (onboarding multi-titre — le front crée un
-	// profil par titre choisi, avec son initial_max_matches) sinon le titre du
-	// contexte (header/session), sinon le titre par défaut.
-	titleSlug := strings.TrimSpace(req.TitleSlug)
-	if titleSlug == "" {
-		titleSlug = ctxkeys.TitleSlug(ctx)
-	}
-	if titleSlug == "" {
-		titleSlug = title.DefaultSlug
-	}
+	titleSlug := resolveCreateTitleSlug(ctx, req.TitleSlug)
 	req.TitleSlug = titleSlug
 
 	if err := guardLinkedXboxIdentity(ctx, req, h.mustPinIdentity(req, actorIsAdmin)); err != nil {
@@ -265,21 +224,7 @@ func (h *SetupHandler) handleCreatePlayer(ctx context.Context, in *setupCreatePl
 		return nil, onboardFailure(ctx, req.Gamertag, err)
 	}
 
-	// Le droit de provisioning a servi : l'effacer pour qu'il ne soit pas
-	// rejouable. Échec journalisé — la création, elle, reste acquise.
-	if grantHolder != nil && h.grantClearer != nil {
-		if err := h.grantClearer.SetProvisionGrant(grantHolder.Username, ""); err != nil {
-			slog.ErrorContext(ctx, "setup: effacement du droit de provisioning échoué",
-				"username", grantHolder.Username, "err", err)
-		}
-	}
-
-	// Mettre à jour la session avec le joueur courant
-	if sess := middleware.GetSession(ctx); sess != nil {
-		slug := res.PlayerKey
-		sess.CurrentPlayerSlug = &slug
-		_ = h.sessionStore.Touch(sess)
-	}
+	h.closeCreatePlayer(ctx, grantHolder, res.PlayerKey)
 
 	player := domain.PlayerSummary{
 		PlayerSlug:        res.PlayerKey,

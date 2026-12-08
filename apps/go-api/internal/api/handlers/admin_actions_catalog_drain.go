@@ -92,10 +92,10 @@ func (h *AdminCatalogDrainHandler) handleRun(ctx context.Context, in *catalogDra
 
 	if active := h.jobs.FindActiveJob(domain.JobTypeCatalogUGCDrain, titleSlug); active != nil {
 		return &catalogDrainOutput{Status: http.StatusConflict, Body: map[string]any{
-			"code":      actionBusyCode,
-			"message":   "Un drain UGC est déjà en cours pour ce titre.",
-			"retryable": false,
-			"details":   map[string]string{jobDetailKeyJobID: active.JobID},
+			jsonKeyCode:      actionBusyCode,
+			jsonKeyMessage:   "Un drain UGC est déjà en cours pour ce titre.",
+			jsonKeyRetryable: false,
+			"details":        map[string]string{jobDetailKeyJobID: active.JobID},
 		}}, nil
 	}
 

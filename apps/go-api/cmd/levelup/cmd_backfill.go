@@ -40,84 +40,144 @@ import (
 	go_sync "levelup/go-api/internal/sync"
 )
 
-func runBackfill(cfg *config.AppConfig, args []string) error {
-	fs := flag.NewFlagSet("backfill", flag.ExitOnError)
-	gamertag := fs.String("gamertag", "", "Gamertag du joueur (mutuellement exclusif avec --all)")
-	allPlayers := fs.Bool("all", false, "Applique le backfill a tous les joueurs configures")
-	engagementScores := fs.Bool("engagement-scores", false, "Backfill du score d'engagement (Phase 6 plan engagement)")
-	titleSlug := fs.String("title", titlePkg.DefaultSlug, "Slug du titre des passes locales (halo_infinite | halo_5)")
-	citations := fs.Bool("citations", false, "Backfill des citations (match_citations) depuis citation_mappings + medals + stats + awards")
-	lusr := fs.Bool("lusr", false, "Rejoue le LUSR v2 complet du joueur (note + 8 composantes de performance)")
-	csr := fs.Bool("csr", false, "Backfill CSR par-match via GetMatchSkill (RankRecap). Idempotent ; --force re-fetche tous les matchs ranked")
-	sharedCSR := fs.Bool("shared-csr", false, "Backfill shared.match_csrs (CSR de TOUS les participants des matchs ranked). --dry-run pour compter sans écrire.")
-	perf := fs.Bool("perf", false, "Backfill performance score relatif v5 (off_conv + def_res + medal_exploit)")
-	assistsModel := fs.Bool("assists-model", false, "Calcule le modèle OLS expected_assists par mode (player_assists_model dans stats.duckdb)")
-	compositeOnly := fs.Bool("composite-only", false, "Backfill citations composites uniquement (additive, sans recalcul depuis shared_matches)")
-	citationsRecomputeAll := fs.Bool("citations-recompute-all", false, "Recompute total des citations (force=true) + vérifications invariants V1-V4")
-	force := fs.Bool("force", false, "Force le recalcul meme si deja persiste")
-	dryRun := fs.Bool("dry-run", false, "Mode dry-run (--shared-csr) : compte les matchs sans appel API ni écriture")
-	compareFormulas := fs.Bool("compare-formulas", false, "Simulation des 5 variantes de formule LUSR (baseline/piste-A/B/C/A+C) sur --last-n matchs")
-	lastN := fs.Int("last-n", 20, "Nombre de derniers matchs pour --compare-formulas (0 = tous)")
-	if err := fs.Parse(args); err != nil {
-		return err
-	}
+// backfillOptions regroupe les options de `levelup backfill`.
+type backfillOptions struct {
+	gamertag              string
+	allPlayers            bool
+	engagementScores      bool
+	titleSlug             string
+	citations             bool
+	lusr                  bool
+	csr                   bool
+	sharedCSR             bool
+	perf                  bool
+	assistsModel          bool
+	compositeOnly         bool
+	citationsRecomputeAll bool
+	force                 bool
+	dryRun                bool
+	compareFormulas       bool
+	lastN                 int
+}
 
-	if *allPlayers && strings.TrimSpace(*gamertag) != "" {
+// parseBackfillOptions lit les options de `levelup backfill` ; le gamertag est rendu
+// sans espaces de bord.
+func parseBackfillOptions(args []string) (backfillOptions, error) {
+	var o backfillOptions
+	fs := flag.NewFlagSet("backfill", flag.ExitOnError)
+	fs.StringVar(&o.gamertag, "gamertag", "", "Gamertag du joueur (mutuellement exclusif avec --all)")
+	fs.BoolVar(&o.allPlayers, "all", false, "Applique le backfill a tous les joueurs configures")
+	fs.BoolVar(&o.engagementScores, "engagement-scores", false, "Backfill du score d'engagement (Phase 6 plan engagement)")
+	fs.StringVar(&o.titleSlug, "title", titlePkg.DefaultSlug, "Slug du titre des passes locales (halo_infinite | halo_5)")
+	fs.BoolVar(&o.citations, "citations", false, "Backfill des citations (match_citations) depuis citation_mappings + medals + stats + awards")
+	fs.BoolVar(&o.lusr, "lusr", false, "Rejoue le LUSR v2 complet du joueur (note + 8 composantes de performance)")
+	fs.BoolVar(&o.csr, "csr", false, "Backfill CSR par-match via GetMatchSkill (RankRecap). Idempotent ; --force re-fetche tous les matchs ranked")
+	fs.BoolVar(&o.sharedCSR, "shared-csr", false, "Backfill shared.match_csrs (CSR de TOUS les participants des matchs ranked). --dry-run pour compter sans écrire.")
+	fs.BoolVar(&o.perf, "perf", false, "Backfill performance score relatif v5 (off_conv + def_res + medal_exploit)")
+	fs.BoolVar(&o.assistsModel, "assists-model", false, "Calcule le modèle OLS expected_assists par mode (player_assists_model dans stats.duckdb)")
+	fs.BoolVar(&o.compositeOnly, "composite-only", false, "Backfill citations composites uniquement (additive, sans recalcul depuis shared_matches)")
+	fs.BoolVar(&o.citationsRecomputeAll, "citations-recompute-all", false, "Recompute total des citations (force=true) + vérifications invariants V1-V4")
+	fs.BoolVar(&o.force, "force", false, "Force le recalcul meme si deja persiste")
+	fs.BoolVar(&o.dryRun, "dry-run", false, "Mode dry-run (--shared-csr) : compte les matchs sans appel API ni écriture")
+	fs.BoolVar(&o.compareFormulas, "compare-formulas", false, "Simulation des 5 variantes de formule LUSR (baseline/piste-A/B/C/A+C) sur --last-n matchs")
+	fs.IntVar(&o.lastN, "last-n", 20, "Nombre de derniers matchs pour --compare-formulas (0 = tous)")
+	if err := fs.Parse(args); err != nil {
+		return o, err
+	}
+	o.gamertag = strings.TrimSpace(o.gamertag)
+	return o, nil
+}
+
+// anyPassSelected dit si au moins une passe est demandée.
+func (o backfillOptions) anyPassSelected() bool {
+	return o.engagementScores || o.citations || o.citationsRecomputeAll || o.lusr || o.csr ||
+		o.sharedCSR || o.perf || o.assistsModel || o.compositeOnly || o.compareFormulas
+}
+
+// validate refuse les combinaisons d'options incohérentes (avant tout accès aux bases).
+func (o backfillOptions) validate() error {
+	if o.allPlayers && o.gamertag != "" {
 		return fmt.Errorf("--gamertag et --all sont mutuellement exclusifs")
 	}
-	if !*allPlayers && strings.TrimSpace(*gamertag) == "" {
+	if !o.allPlayers && o.gamertag == "" {
 		return fmt.Errorf("--gamertag est obligatoire sauf avec --all")
 	}
-	if !*engagementScores && !*citations && !*citationsRecomputeAll && !*lusr && !*csr && !*sharedCSR && !*perf && !*assistsModel && !*compositeOnly && !*compareFormulas {
+	if !o.anyPassSelected() {
 		return fmt.Errorf("aucun backfill selectionne (utiliser --engagement-scores, --citations, --citations-recompute-all, --lusr, --csr, --shared-csr, --perf, --assists-model, --composite-only ou --compare-formulas)")
 	}
-	if *dryRun && !*sharedCSR {
+	if o.dryRun && !o.sharedCSR {
 		return fmt.Errorf("--dry-run n'est supporté qu'avec --shared-csr")
 	}
-	if *csr || *sharedCSR {
-		if err := requireCSRCapability(cfg, *titleSlug); err != nil {
+	return nil
+}
+
+// passesAvantCSR : passes titrées jouées avant les passes CSR, dans l'ordre.
+func (o backfillOptions) passesAvantCSR() []titledPass {
+	return selectPasses(
+		passChoice{o.engagementScores, passEngagement},
+		passChoice{o.citations, passCitations},
+		passChoice{o.lusr, passLUSR},
+	)
+}
+
+// passesApresCSR : passes titrées jouées après les passes CSR, dans l'ordre.
+func (o backfillOptions) passesApresCSR() []titledPass {
+	return selectPasses(
+		passChoice{o.perf, passPerf},
+		passChoice{o.assistsModel, passAssistsModel},
+		passChoice{o.compositeOnly, passCompositeOnly},
+		passChoice{o.citationsRecomputeAll, passCitationsRecomputeAll},
+	)
+}
+
+// passChoice associe une passe titrée à son interrupteur.
+type passChoice struct {
+	on   bool
+	pass titledPass
+}
+
+// selectPasses garde, dans l'ordre, les passes dont l'interrupteur est levé.
+func selectPasses(choices ...passChoice) []titledPass {
+	var out []titledPass
+	for _, c := range choices {
+		if c.on {
+			out = append(out, c.pass)
+		}
+	}
+	return out
+}
+
+func runBackfill(cfg *config.AppConfig, args []string) error {
+	o, err := parseBackfillOptions(args)
+	if err != nil {
+		return err
+	}
+	if err := o.validate(); err != nil {
+		return err
+	}
+	if o.csr || o.sharedCSR {
+		if err := requireCSRCapability(cfg, o.titleSlug); err != nil {
 			return err
 		}
 	}
 
 	ctx := context.Background()
-	target := backfillTarget{titleSlug: *titleSlug, all: *allPlayers, gamertag: strings.TrimSpace(*gamertag)}
-	selected := []struct {
-		on   bool
-		pass titledPass
-	}{
-		{*engagementScores, passEngagement},
-		{*citations, passCitations},
-		{*lusr, passLUSR},
-	}
-	for _, s := range selected {
-		if s.on {
-			if err := runTitledPass(ctx, cfg, target, *force, s.pass); err != nil {
-				return err
-			}
+	target := backfillTarget{titleSlug: o.titleSlug, all: o.allPlayers, gamertag: o.gamertag}
+	for _, pass := range o.passesAvantCSR() {
+		if err := runTitledPass(ctx, cfg, target, o.force, pass); err != nil {
+			return err
 		}
 	}
-	if err := runBackfillCSRPasses(ctx, cfg, target, *csr, *sharedCSR, *force, *dryRun); err != nil {
+	if err := runBackfillCSRPasses(ctx, cfg, target, o.csr, o.sharedCSR, o.force, o.dryRun); err != nil {
 		return err
 	}
-	selected = []struct {
-		on   bool
-		pass titledPass
-	}{
-		{*perf, passPerf},
-		{*assistsModel, passAssistsModel},
-		{*compositeOnly, passCompositeOnly},
-		{*citationsRecomputeAll, passCitationsRecomputeAll},
-	}
-	for _, s := range selected {
-		if s.on {
-			if err := runTitledPass(ctx, cfg, target, *force, s.pass); err != nil {
-				return err
-			}
+	for _, pass := range o.passesApresCSR() {
+		if err := runTitledPass(ctx, cfg, target, o.force, pass); err != nil {
+			return err
 		}
 	}
-	if *compareFormulas {
-		return runFormulaSims(ctx, cfg, target, *lastN)
+	if o.compareFormulas {
+		return runFormulaSims(ctx, cfg, target, o.lastN)
 	}
 	return nil
 }

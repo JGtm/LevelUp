@@ -283,5 +283,5 @@ func (h *ReplayHandler) handleGetBackgroundReliefData(w http.ResponseWriter, r *
 		writeErrorFrom(ctx, w, http.StatusInternalServerError, "replay_error", err)
 		return
 	}
-	servirBlobAvecETag(w, r, blob, typeDonneesRelief, cacheFondDeCarte)
+	servirBlobAvecETag(w, r, blob, contentTypeJSON, cacheFondDeCarte)
 }

@@ -32,6 +32,12 @@ import (
 	"levelup/go-api/internal/platform/userstore"
 )
 
+// Noms d'acteur de repli quand la session ne porte pas de nom d'utilisateur.
+const (
+	inviteCreatorFallback = "admin"
+	unknownActor          = "unknown"
+)
+
 // AdminHandler gère les endpoints d'administration.
 type AdminHandler struct {
 	users    *userstore.Store
@@ -215,7 +221,7 @@ func (h *AdminHandler) handleGenerateInvite(ctx context.Context, in *adminGenera
 
 	// Récupérer le username de l'admin depuis la session.
 	sess := getSessionFromContext(ctx)
-	createdBy := "admin"
+	createdBy := inviteCreatorFallback
 	if sess != nil && sess.Username != nil {
 		createdBy = *sess.Username
 	}
@@ -258,7 +264,7 @@ func adminUsername(ctx context.Context) string {
 	if sess != nil && sess.Username != nil {
 		return *sess.Username
 	}
-	return "unknown"
+	return unknownActor
 }
 
 // errLastAdmin : 409 last_admin, l'instance garde toujours un administrateur.
