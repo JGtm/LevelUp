@@ -119,9 +119,10 @@ type MapBackground struct {
 	// `.../background.relief.json`. Va avec ReliefImage ; vide quand la carte n'a pas de relief.
 	ReliefData string `json:"reliefData,omitempty"`
 	// Vue3DImage : nom du fichier de l'image « Vue 3D » de la carte (la carte vue de dessus par la scène 3D, au calage
-	// de l'image du fond), servie par la route de l'image du fond avec `?variante=vue3d`. Présent seulement au bureau,
-	// quand l'image a été produite ET que le calage auquel elle a été rendue est celui du fond : une image périmée est
-	// absente d'ici, et la route répond comme pour une image absente.
+	// de l'image du fond), servie par les routes de l'image du fond avec `?variante=vue3d`. Présent quand une image est
+	// servable : publiée avec le fond (toute instance) ou, au bureau, produite sur le poste ; et que le calage auquel
+	// elle a été rendue est celui du fond : une image périmée est absente d'ici, et la route répond comme pour une
+	// image absente.
 	Vue3DImage string `json:"vue3dImage,omitempty"`
 	// Spawns : les points d'apparition de joueur de la variante de la carte, dans le repère monde des
 	// trajectoires. Le client y rattache le départ d'une vie (à moins de 2 m) pour orienter la goutte

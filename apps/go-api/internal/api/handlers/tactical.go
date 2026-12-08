@@ -5,7 +5,7 @@
 //	POST /players/{player_slug}/tactical/{map_id}/cellule         (corps : perimetre + lecture + cellule)
 //	POST /players/{player_slug}/tactical/{map_id}/reapparitions-adverses (tactical_reapparitions.go)
 //	GET  /players/{player_slug}/tactical/{map_id}/background      (calage du fond)
-//	GET  /players/{player_slug}/tactical/{map_id}/background.png  (image du fond, ou plan / relief par ?variante=)
+//	GET  /players/{player_slug}/tactical/{map_id}/background.png  (image du fond, ou plan / relief / vue3d par ?variante=)
 //	GET  /players/{player_slug}/tactical/{map_id}/background.relief.json  (donnees du relief)
 //
 // Montes sur le sous-routeur /players/{player_slug} — ownership (ADR 0029) et
@@ -286,9 +286,9 @@ func (h *TacticalHandler) handleGetMapBackground(
 	return &tacticalMapBackgroundOutput{Body: *bg}, nil
 }
 
-// handleGetMapBackgroundImage sert l'image du fond d'une carte (ou son image plan ou son relief
-// avec `?variante=plan` / `?variante=relief`), avec le meme cache que le fond par match
-// (cacheFondDeCarte).
+// handleGetMapBackgroundImage sert l'image du fond d'une carte (ou son image plan, son relief ou son image
+// « Vue 3D » avec `?variante=plan` / `relief` / `vue3d`), avec le meme cache que le fond par match
+// (cacheDeVariante).
 func (h *TacticalHandler) handleGetMapBackgroundImage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	slug := chi.URLParam(r, "player_slug")
@@ -312,7 +312,8 @@ func (h *TacticalHandler) handleGetMapBackgroundImage(w http.ResponseWriter, r *
 	blob, contentType, err := imageDeFond(variante,
 		func() ([]byte, string, error) { return svc.MapBackgroundImageForMap(ctx, mapID) },
 		func() ([]byte, string, error) { return svc.MapBackgroundPlanImageForMap(ctx, mapID) },
-		func() ([]byte, string, error) { return svc.MapBackgroundReliefImageForMap(ctx, mapID) })
+		func() ([]byte, string, error) { return svc.MapBackgroundReliefImageForMap(ctx, mapID) },
+		func() ([]byte, string, error) { return svc.MapBackgroundVue3DImageForMap(ctx, mapID) })
 	if errors.Is(err, port.ErrMapBackgroundNotAvailable) {
 		writeError(ctx, w, http.StatusNotFound, "map_background_not_available",
 			messageSansFond)
@@ -325,7 +326,7 @@ func (h *TacticalHandler) handleGetMapBackgroundImage(w http.ResponseWriter, r *
 	}
 	// ETag fort + 304 centralisés (cache_http.go) : cf. plan étape 1, D7-D9. Format
 	// (PNG ou WebP) porté par la donnée, pas par cette route (D4).
-	servirBlobAvecETag(w, r, blob, contentType, cacheFondDeCarte)
+	servirBlobAvecETag(w, r, blob, contentType, cacheDeVariante(variante))
 }
 
 // handleGetMapBackgroundReliefData sert les donnees du relief du fond d'une carte (JSON de la

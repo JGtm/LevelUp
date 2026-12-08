@@ -55,7 +55,8 @@ type replayService struct {
 	// nul = aucune table de médailles.
 	medalNames port.MedalNameLookup
 	medalDefs  port.MedalDefinitionsRepository
-	// vue3d : le service range et sert l'image « Vue 3D » des cartes (replay_map_background_vue3d.go) ; faux hors du bureau.
+	// vue3d : le service range et sert l'image « Vue 3D » locale des cartes (replay_map_background_vue3d.go) ; faux hors du bureau.
+	// L'image publiée avec le fond se sert sans cette option.
 	vue3d bool
 }
 

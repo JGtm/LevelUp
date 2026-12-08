@@ -373,6 +373,11 @@ export const queryKeys = {
    *  régime : versionnée par titre, jamais par joueur. */
   tacticalMapBackgroundFrame: (titleSlug: string, mapId: string) =>
     ['tactical', 'map-background-frame', titleSlug, mapId] as const,
+  // Les PRÉFIXES des clés de fond de la Tactique (images, éléments décodés, calages) pour toutes les cartes du titre : une
+  // image satellite produite en session change le calage servi et l'image de sa carte (`useVue3dBackground`).
+  tacticalMapBackgrounds: (titleSlug: string) => ['tactical-map-background', titleSlug] as const,
+  tacticalMapBackgroundElements: (titleSlug: string) => ['tactical-map-background-element', titleSlug] as const,
+  tacticalMapBackgroundFrames: (titleSlug: string) => ['tactical', 'map-background-frame', titleSlug] as const,
 
   // Raster de placement pour UNE carte et UNE question.
   tacticalRaster: (playerSlug: string, titleSlug: string, mapId: string, paramHash: string, locale: string) =>

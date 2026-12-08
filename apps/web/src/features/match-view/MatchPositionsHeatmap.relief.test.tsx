@@ -23,11 +23,13 @@ const mocks = vi.hoisted(() => ({
   background: vi.fn(),
   files: vi.fn(),
   render: vi.fn(),
+  /** L'image de fond lue : ses arguments disent quelle variante le bloc a demandée. */
+  image: vi.fn(),
 }))
 
 vi.mock('@/lib/replay/queries', () => ({
   useReplayMapBackground: () => mocks.background(),
-  useReplayMapImage: () => ({ image: { width: 40, height: 10 }, variante: 'plan' }),
+  useReplayMapImage: (...args: unknown[]) => mocks.image(...args),
 }))
 vi.mock('./queries', () => ({ useMatchView: () => ({ data: { header: { map_id: 'map-streets' } } }) }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -91,9 +93,14 @@ const POSITIONS: MatchPlayerPosition[] = [
   { timeMs: 0, x: 3.5, y: 0.5, z: 2.2, team: 1 },
 ]
 
-function carte({ relief = true, sansMaillage = false, error = null as unknown } = {}) {
+function carte({ relief = true, sansMaillage = false, error = null as unknown, satellite = false } = {}) {
   mocks.background.mockReturnValue({
-    data: { calibration: CAL, planImage: 'plan.webp', ...(relief ? { reliefImage: 'r.webp', reliefData: 'r.json' } : {}) },
+    data: {
+      calibration: CAL,
+      planImage: 'plan.webp',
+      ...(relief ? { reliefImage: 'r.webp', reliefData: 'r.json' } : {}),
+      ...(satellite ? { vue3dImage: 'map.vue3d.webp' } : {}),
+    },
   })
   mocks.files.mockReturnValue({ data: relief && !error ? donnees(sansMaillage) : null, blob: relief && !error ? new Blob() : null, loading: false, error })
 }
@@ -109,6 +116,7 @@ const dernierTrace = () => vi.mocked(peindreLesPositions).mock.calls.at(-1)?.[3]
 beforeEach(() => {
   window.localStorage.clear()
   mocks.files.mockReset()
+  mocks.image.mockReset().mockReturnValue({ image: { width: 40, height: 10 }, variante: 'plan' })
   mocks.render.mockReset().mockReturnValue({ status: 'ready', info: { width: 40, height: 10, hasMesh: true }, frame: frame(), error: null })
   carte()
   useAppShellStore.setState({ currentTitleSlug: 'halo_infinite' })
@@ -120,6 +128,45 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
   vi.mocked(peindreLesPositions).mockClear()
+})
+
+/** La variante que le bloc a demandée à la lecture de l'image de fond (4e argument de `useReplayMapImage`). */
+const variantDemandee = () => mocks.image.mock.calls.at(-1)?.[3]
+
+describe('MatchPositionsHeatmap — Satellite à la place du Rendu, sans lecture de capacité', () => {
+  const boutons = () => within(screen.getByTestId('match-positions-fond-pilule')).getAllByRole('button').map((b) => b.textContent)
+
+  it('annoncé par le calage : Plan, Satellite, Relief, jamais Rendu', () => {
+    carte({ satellite: true })
+    rendre()
+    expect(boutons()).toEqual(['Plan', 'Satellite', 'Relief'])
+  })
+
+  it('non annoncé : Plan, Rendu, Relief, jamais Satellite', () => {
+    rendre()
+    expect(boutons()).toEqual(['Plan', 'Rendu', 'Relief'])
+  })
+
+  it.each(['rendu', 'vue3d'])('préférence « %s » et Satellite annoncé : le bloc le demande et le montre retenu', (pref) => {
+    window.localStorage.setItem('replay-background-style', pref)
+    carte({ satellite: true })
+    rendre()
+    expect(variantDemandee()).toBe('vue3d')
+    expect(within(screen.getByTestId('match-positions-fond-pilule')).getByRole('button', { name: 'Satellite' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it.each(['rendu', 'vue3d'])('préférence « %s » et Satellite non annoncé : le bloc demande le Rendu', (pref) => {
+    window.localStorage.setItem('replay-background-style', pref)
+    rendre()
+    expect(variantDemandee()).toBe('rendu')
+    expect(within(screen.getByTestId('match-positions-fond-pilule')).getByRole('button', { name: 'Rendu' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('par défaut le plan est demandé, Satellite annoncé ou non', () => {
+    carte({ satellite: true })
+    rendre()
+    expect(variantDemandee()).toBe('plan')
+  })
 })
 
 describe('MatchPositionsHeatmap — le choix de fond du bloc', () => {

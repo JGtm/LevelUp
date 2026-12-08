@@ -8,7 +8,6 @@
  * toujours affiché, quelle que soit la coupe. Seul le FOND (et ses traits) suit la coupe ; rien ici ne
  * filtre une position. Seule « Occupation du terrain » masque les positions hors de l'étage choisi.
  */
-import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import type { FloorRank } from '@/lib/replay/relief'
 import type { ViewFloorState } from '@/lib/replay/reliefViewLogic'
 import type { ReliefSurface } from '@/lib/replay/useReliefView'
@@ -39,16 +38,6 @@ export type FloorState =
 export function floorStateWithRings(view: ViewFloorState, zRange: FloorRange): FloorState {
   if (view.state !== 'ready') return view
   return { ...view, chips: floorChips(view.chips, zRange) }
-}
-
-/**
- * withVue3dOption ajoute la Vue 3D aux fonds que la commande propose quand le calage servi l'offre, en dernier (Plan,
- * Rendu, Relief, Vue 3D). Le rendu est toujours un fond : une carte sans plan ni relief, qui n'avait pas de choix, en a un
- * avec la Vue 3D.
- */
-export function withVue3dOption(options: readonly MapBackgroundVariant[], vue3dOffered: boolean): readonly MapBackgroundVariant[] {
-  if (!vue3dOffered) return options
-  return [...(options.length > 0 ? options : (['rendu'] as const)), 'vue3d']
 }
 
 /**

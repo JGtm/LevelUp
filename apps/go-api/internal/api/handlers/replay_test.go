@@ -130,6 +130,12 @@ func (m *mockReplayService) MapBackgroundVue3DImage(_ context.Context, _ string)
 	return []byte("vue3d-match"), "image/webp", m.vue3dErr
 }
 
+// MapBackgroundVue3DImageForMap rend des octets distincts de ceux de la route du match.
+func (m *mockReplayService) MapBackgroundVue3DImageForMap(_ context.Context, mapID string) ([]byte, string, error) {
+	m.vuMapID = mapID
+	return []byte("vue3d-carte"), "image/webp", m.vue3dErr
+}
+
 func (m *mockReplayService) StoreMapBackgroundVue3D(_ context.Context, _ string, up port.MapVue3DUpload) error {
 	m.vue3dPut = &up
 	return m.vue3dPutErr

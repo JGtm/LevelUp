@@ -27,13 +27,18 @@ import {
 import type { QuarterTurns } from './orientation'
 
 /**
- * viewBackgroundOptions : les fonds que la commande propose, dans l'ordre Plan, Rendu, Relief. Le rendu est
- * toujours là ; la commande n'existe que s'il y a un vrai choix (au moins deux fonds).
+ * viewBackgroundOptions : les fonds que la commande propose, dans l'ordre Plan, rendu, Relief. Le rendu et le satellite
+ * occupent la MÊME place, celle du rendu : le satellite quand le calage l'offre (`vue3dOffered`), le rendu sinon, jamais les
+ * deux. La place est toujours tenue ; la commande n'existe que s'il y a un vrai choix (au moins deux fonds).
  */
-export function viewBackgroundOptions(planAvailable: boolean, reliefUsable: boolean): readonly MapBackgroundVariant[] {
+export function viewBackgroundOptions(
+  planAvailable: boolean,
+  reliefUsable: boolean,
+  vue3dOffered = false,
+): readonly MapBackgroundVariant[] {
   const options: MapBackgroundVariant[] = []
   if (planAvailable) options.push('plan')
-  options.push('rendu')
+  options.push(vue3dOffered ? 'vue3d' : 'rendu')
   if (reliefUsable) options.push('relief')
   return options.length >= 2 ? options : []
 }

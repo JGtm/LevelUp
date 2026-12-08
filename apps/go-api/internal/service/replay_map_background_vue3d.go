@@ -1,27 +1,32 @@
 package service
 
-// replay_map_background_vue3d.go — L'IMAGE « VUE 3D » D'UN FOND DE CARTE (bureau seulement).
+// replay_map_background_vue3d.go — L'IMAGE « VUE 3D » D'UN FOND DE CARTE : lecture partout, production au bureau.
 //
 // L'image « Vue 3D » est la carte vue de dessus par la scène 3D (matières du jeu, lumière à plat, teinte par hauteur),
 // rendue dans le navigateur du poste au calage du fond publié et remise au serveur par la page : le serveur ne sait
-// pas la fabriquer (elle demande une carte graphique et la carte construite depuis le jeu installé). Elle se range
-// avec le fond :
+// pas la fabriquer (elle demande une carte graphique et la carte construite depuis le jeu installé). Elle a deux
+// sources, dans cet ordre (voir replay_map_background_vue3d_publiee.go pour la première) :
+//
+//  1. l'image PUBLIÉE avec le fond (`<cle>.vue3d.webp` du dossier des fonds publiés, nommée par le champ `vue3d` du
+//     sidecar), servie par toute instance, hors de toute capacité ;
+//  2. l'image LOCALE du poste, seulement avec l'option [WithReplayMapVue3D], que le câblage ne passe que sous la
+//     capacité de déploiement `UseGameInstall` (le bureau) :
 //
 //	<Data>/titles/{titre}/map_vue3d/<cle>.webp|.png        l'image, telle que la page l'a envoyée
 //	<Data>/titles/{titre}/map_vue3d/<cle>.calage.json      sa copie du calage et le nom de l'image
 //
-// ELLE NE SE RANGE JAMAIS DANS L'ARBRE DES FONDS PUBLIÉS (`MapBackgroundDir`) : c'est un fichier dérivé du jeu
-// installé, qui n'entre pas dans le dépôt (ADR 0051 D-8), et tout `.json` de cet arbre serait pris pour un sidecar par
-// l'index des fonds du décodeur (ADR 0049 D-6).
+// L'image locale ne se range JAMAIS dans l'arbre des fonds publiés (`MapBackgroundDir`) : tout `.json` de cet arbre
+// serait pris pour un sidecar par l'index des fonds du décodeur (ADR 0049 D-6). Seul le versement des images dans le
+// dépôt (`mapfond-build --vue3d-seul`) écrit dans cet arbre.
 //
-// UN FOND PÉRIMÉ EST UN FOND ABSENT (règle de l'ADR 0049 D-15, reprise du relief). La copie du calage rangée avec
-// l'image est comparée, à chaque lecture, au calage du sidecar publié : différente, illisible ou absente, l'image est
-// absente pour la route et pour le champ `vue3dImage` du calage servi ; le web pose le Plan, et la scène refait
-// l'image à l'ouverture suivante de la carte en 3D. Une recuisson du fond qui change ses dimensions ou son origine
-// périme donc l'image sans que personne n'ait à la retirer.
+// UN FOND PÉRIMÉ EST UN FOND ABSENT (règle de l'ADR 0049 D-15, reprise du relief), pour les deux sources : la copie
+// du calage rangée avec l'image est comparée, à chaque lecture, au calage du sidecar publié ; différente, illisible
+// ou absente, l'image est absente pour la route et pour le champ `vue3dImage` du calage servi, et la source suivante
+// prend la main. Une recuisson du fond qui change ses dimensions ou son origine périme donc l'image sans que
+// personne n'ait à la retirer.
 //
-// CAPACITÉ. Le service ne range ni ne sert rien sans l'option [WithReplayMapVue3D], que le câblage ne passe que sous
-// la capacité de déploiement `UseGameInstall` (le bureau) : l'hébergé n'a ni la scène ni le dossier.
+// ÉCRITURE. Seul le dépôt de la page ([StoreMapBackgroundVue3D]) écrit, et seulement avec l'option du bureau ; lire
+// l'image publiée ne crée aucun fichier.
 
 import (
 	"bytes"
@@ -59,23 +64,33 @@ func WithReplayMapVue3D() ReplayOption {
 
 // MapBackgroundVue3DImage retourne les octets de l'image « Vue 3D » de la carte du match et son type MIME.
 func (s *replayService) MapBackgroundVue3DImage(ctx context.Context, matchID string) ([]byte, string, error) {
-	if !s.vue3d {
-		return nil, "", port.ErrMapBackgroundNotAvailable
-	}
 	key, err := s.resolveBackgroundKey(ctx, matchID)
 	if err != nil {
 		return nil, "", err
 	}
+	return s.readVue3DImage(ctx, key)
+}
+
+// MapBackgroundVue3DImageForMap est la jumelle de MapBackgroundVue3DImage keyée par CARTE (map_id).
+func (s *replayService) MapBackgroundVue3DImageForMap(ctx context.Context, mapID string) ([]byte, string, error) {
+	key, err := s.resolveBackgroundKeyForMap(ctx, mapID)
+	if err != nil {
+		return nil, "", err
+	}
+	return s.readVue3DImage(ctx, key)
+}
+
+// readVue3DImage lit l'image « Vue 3D » d'une clé de fond : publiée si elle est fraîche, sinon locale (bureau).
+func (s *replayService) readVue3DImage(ctx context.Context, key string) ([]byte, string, error) {
 	full, err := s.loadFullSidecar(ctx, key)
 	if err != nil {
 		return nil, "", err
 	}
-	nom := s.freshVue3DImage(ctx, key, calageDe(full.Calibration))
+	chemin, nom := s.vue3dImageFile(ctx, key, full.Calibration, full.Vue3D)
 	if nom == "" {
 		return nil, "", port.ErrMapBackgroundNotAvailable
 	}
-	mime := mimeParExtensionDeFond[strings.ToLower(filepath.Ext(nom))]
-	return lisFichierImage(filepath.Join(s.vue3dDir(), nom), mime, key)
+	return lisFichierImage(chemin, mimeParExtensionDeFond[strings.ToLower(filepath.Ext(nom))], key)
 }
 
 // StoreMapBackgroundVue3D range l'image « Vue 3D » rendue pour la carte du match, avec la copie du calage utilisé.
@@ -115,15 +130,6 @@ func (s *replayService) StoreMapBackgroundVue3D(ctx context.Context, matchID str
 	slog.InfoContext(ctx, "image Vue 3D rangée",
 		"cle", key, "octets", len(up.Data), "type", up.ContentType, "titleSlug", s.titleSlug)
 	return nil
-}
-
-// vue3dImageName rend le nom de l'image « Vue 3D » à annoncer dans le calage servi de la carte du match : celui de
-// l'image rangée quand elle est fraîche au calage `cal`, vide sinon (et toujours vide sans la capacité).
-func (s *replayService) vue3dImageName(ctx context.Context, key string, cal calageDeFond) string {
-	if !s.vue3d {
-		return ""
-	}
-	return s.freshVue3DImage(ctx, key, cal)
 }
 
 func (s *replayService) vue3dDir() string {

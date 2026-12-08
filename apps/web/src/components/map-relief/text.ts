@@ -15,8 +15,9 @@ export interface ReliefViewText {
   plan: string
   render: string
   relief: string
-  /** La valeur « Vue 3D » : jamais offerte par ces vues (rejeu 2D seulement), mais le type des fonds la nomme. */
+  /** La valeur « Satellite » (variante `vue3d`) : offerte à la place du rendu quand le calage servi l'annonce, et son infobulle. */
   vue3d: string
+  vue3dHint: string
   /** Infobulle de la valeur « Relief ». */
   reliefHint: string
   /** La part du relief tirée du maillage de navigation (D-16), ajoutée à l'infobulle de « Relief » quand elle est connue. */
@@ -41,7 +42,8 @@ export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
     plan: 'Plan',
     render: 'Rendu',
     relief: 'Relief',
-    vue3d: 'Vue 3D',
+    vue3d: 'Satellite',
+    vue3dHint: 'La carte vue de dessus avec ses textures, rendue par la scène 3D.',
     reliefHint:
       'Le terrain vu de dessus : plus clair plus haut, ombré depuis le haut à gauche de l’écran, découpé à la zone jouable.',
     reliefMeshFmt: (percent) => `Relief tiré du maillage de navigation sur ${percent} % de la carte.`,
@@ -60,7 +62,8 @@ export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
     plan: 'Plan',
     render: 'Render',
     relief: 'Relief',
-    vue3d: '3D view',
+    vue3d: 'Satellite',
+    vue3dHint: 'The map seen from above with its textures, rendered by the 3D scene.',
     reliefHint:
       'The terrain seen from above: lighter where higher, shaded from the upper left of the screen, cut to the playable area.',
     reliefMeshFmt: (percent) => `Relief taken from the navigation mesh on ${percent}% of the map.`,

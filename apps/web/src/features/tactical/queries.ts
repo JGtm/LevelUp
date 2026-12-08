@@ -48,7 +48,7 @@ import { ANALYSIS_PENDING_REFETCH_MS } from '@/lib/analysis-pending/analysisPend
 import { queryKeys } from '@/lib/query/keys'
 import { SANS_BARRE_META } from '@/lib/query/sansBarre'
 import { mapFrame, type MapFrame } from '@/lib/replay/heatPaint'
-import { backgroundImagePath, loadedBackground, type MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
+import { backgroundImagePath, hasVue3d, loadedBackground, type MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { causeDeLErreur } from './sequenceCause.logic'
@@ -180,8 +180,9 @@ export function useTacticalMaps(
  * ici : il n'emporte pas l'en-tête `X-LevelUp-Title` (cf. `api.getBlob`), et l'API résoudrait le
  * titre de la session au lieu de celui de la page. La clé de cache reste celle du plan principal.
  *
- * `variante` : `rendu` (défaut, l'image du fond) ou `plan` (la vue plan à hauteurs, même calage et mêmes
- * dimensions, donc le cadre et le calque ne bougent pas). Une clé de cache par variante. Les vignettes
+ * `variante` : `rendu` (défaut, l'image du fond), `plan` (la vue plan à hauteurs) ou `vue3d` (le satellite, quand le calage
+ * l'annonce) : même calage et mêmes dimensions, donc le cadre et le calque ne bougent pas. Une clé de cache par variante.
+ * Le satellite qui ne se charge pas retombe sur le rendu, qui tient la même place dans le choix des fonds. Les vignettes
  * de la grille demandent le plan d'abord : une carte sans vue plan répond 404 et retombe sur le rendu.
  *
  * LE FOND PRÉCÉDENT RESTE POSÉ pendant que le nouveau se télécharge : demander le rendu quand seul le plan est en cache garde le plan
@@ -214,27 +215,29 @@ export function useTacticalMapBackgroundImage(
   // REPLI SILENCIEUX sur le rendu : l'image plan qui ne se charge pas n'est jamais une erreur
   // affichée ; pendant son chargement, le rendu déjà en cache reste en place.
   const plan = useQuery({ ...load('plan'), enabled: pret && variante === 'plan' })
-  const rendu = useQuery({ ...load('rendu'), enabled: pret && (variante === 'rendu' || plan.isError) })
-  const chargee = loadedBackground(variante, plan.data ?? undefined, rendu.data ?? undefined)
-  const gardee = chargee.image === null && variante === 'rendu' && plan.data ? { image: plan.data, variante: 'plan' as const } : chargee
-  // Le plan qui échoue demande le rendu : c'est lui qu'on attend alors.
-  const attendu = variante === 'plan' && plan.isError ? rendu : variante === 'plan' ? plan : rendu
+  const vue3d = useQuery({ ...load('vue3d'), enabled: pret && variante === 'vue3d' })
+  const rendu = useQuery({ ...load('rendu'), enabled: pret && (variante === 'rendu' || plan.isError || vue3d.isError) })
+  const chargee = loadedBackground(variante, plan.data ?? undefined, rendu.data ?? undefined, vue3d.data ?? undefined)
+  const gardee = chargee.image === null && variante !== 'plan' && plan.data ? { image: plan.data, variante: 'plan' as const } : chargee
+  // Le plan ou le satellite qui échoue demande le rendu : c'est lui qu'on attend alors.
+  const demande = variante === 'plan' ? plan : variante === 'vue3d' ? vue3d : rendu
+  const attendu = demande.isError ? rendu : demande
   return { url: gardee.image, variante: gardee.variante, pending: pret && attendu.data === undefined && !attendu.isError }
 }
 
 /**
- * useTacticalMapPlanImage — la carte a-t-elle une IMAGE PLAN (`planImage` du sidecar du fond) ?
- * Même requête que le calage : rien de plus n'est chargé. C'est elle qui décide,
- * avec la préférence de style, de l'image demandée (`resolveBackgroundVariant`). `pending` tant que le
+ * useTacticalMapPlanImage — la carte a-t-elle une IMAGE PLAN (`planImage` du sidecar du fond) et annonce-t-elle l'image
+ * satellite (`vue3dImage`) ? Même requête que le calage : rien de plus n'est chargé. C'est elle qui décide,
+ * avec la préférence de style, de l'image demandée (`resolveImageVariant`). `pending` tant que le
  * sidecar n'a répondu ni par une donnée ni par une absence (404 : carte sans fond figé) : l'image ne se
  * demande pas avant, sans quoi le rendu serait téléchargé pour rien avant que le plan soit connu.
  */
 export function useTacticalMapPlanImage(
   playerSlug: string,
   mapId: string,
-): { planImage: string | undefined; pending: boolean } {
+): { planImage: string | undefined; vue3dOffered: boolean; pending: boolean } {
   const { data, isPending } = useTacticalMapBackgroundSidecarQuery(playerSlug, mapId)
-  return { planImage: data?.planImage, pending: isPending }
+  return { planImage: data?.planImage, vue3dOffered: hasVue3d(data), pending: isPending }
 }
 
 /**

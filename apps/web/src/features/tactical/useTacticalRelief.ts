@@ -3,7 +3,7 @@
  * hook que la carte du plan (placement) et celle des réapparitions appellent chacune.
  *
  * Il branche la lecture commune des vues 2D (`useReliefView`) sur ce que la Tactique sait d'une carte : son sidecar
- * (une image plan ? un relief ?), le fond de base que `useTacticalFondVariante` charge (le plan, ou le rendu), et le
+ * (une image plan ? un relief ?), le fond de base que `useTacticalFondVariante` charge (le plan, ou la place du rendu : le satellite annoncé, le rendu sinon), et le
  * style de fond du rejeu 2D (`useMapViewPreferences`, une seule clé lue et écrite des deux côtés) ; les traits du
  * relief sont ceux du fond Relief, sans interrupteur.
  *
@@ -35,6 +35,8 @@ import { useTacticalFondVariante } from './useTacticalFondVariante'
 export interface TacticalRelief extends ReliefView {
   /** Change et retient le style de fond (la clé du rejeu 2D). */
   setStyle: (style: MapBackgroundVariant) => void
+  /** Le calage servi annonce l'image satellite : elle tient la place du rendu dans le choix des fonds. */
+  vue3dOffered: boolean
 }
 
 export function useTacticalRelief(
@@ -46,10 +48,10 @@ export function useTacticalRelief(
 ): TacticalRelief {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   const { backgroundStyle, setBackgroundStyle } = useMapViewPreferences(mapId)
-  const { planImage, reliefOffered } = useTacticalMapOffers(playerSlug, mapId)
+  const { planImage, reliefOffered, vue3dOffered } = useTacticalMapOffers(playerSlug, mapId)
   const planAvailable = !!planImage
   // Le fond VOULU, avant tout échec de lecture : il décide des traits et de ce qu'il faut charger.
-  const wanted = resolveBackgroundVariant(backgroundStyle, planAvailable, { available: reliefOffered, failed: false })
+  const wanted = resolveBackgroundVariant(backgroundStyle, planAvailable, { available: reliefOffered, failed: false }, vue3dOffered)
   const base = useTacticalFondVariante(playerSlug, mapId)
   // Le fond de base se décode pour être modulé, seulement quand une coupe est choisie sur un fond qui n'est pas le relief.
   const modulation = reliefOffered && wanted !== 'relief' && cut !== null
@@ -72,11 +74,12 @@ export function useTacticalRelief(
     style: backgroundStyle,
     wanted,
     planAvailable,
+    vue3dOffered,
     turns,
     ink,
     baseImage: element,
     baseIsPlan: base.variante === 'plan',
     baseFailed: baseAbsente,
   })
-  return { ...view, pending: view.pending || base.pending, setStyle: setBackgroundStyle }
+  return { ...view, pending: view.pending || base.pending, setStyle: setBackgroundStyle, vue3dOffered }
 }

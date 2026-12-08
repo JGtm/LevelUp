@@ -156,8 +156,8 @@ export function useReplayMapBackground(playerSlug: string, matchId: string) {
 }
 
 /**
- * putMapVue3d envoie au serveur du bureau l'image « Vue 3D » que la scène a rendue pour la carte du match (bureau
- * seulement). `calibration` est le calage que le serveur a servi pour ce fond, celui auquel l'image a été rendue : le
+ * putMapVue3d envoie au serveur du bureau l'image Satellite que la scène a rendue pour la carte du match (le dépôt
+ * n'existe qu'au bureau ; la lecture, elle, vaut partout). `calibration` est le calage que le serveur a servi pour ce fond, celui auquel l'image a été rendue : le
  * serveur le compare au sien (409 si le fond a changé depuis) et le range avec l'image. Les nombres partent écrits par
  * `String`, que le serveur relit à l'identique. Rend une promesse vide ; un refus lève une `ApiError`.
  */
@@ -198,8 +198,8 @@ export function putMapVue3d(
  * l'image plan ne se charge pas, c'est le rendu qui est servi, sans erreur à l'écran ; pendant son
  * chargement, le rendu déjà en cache reste affiché.
  *
- * LA VUE 3D (`vue3d`, bureau seulement) a le même repli : une image qui ne se charge pas (périmée entre la lecture du
- * calage et celle de l'image) laisse le plan, puis le rendu.
+ * LE SATELLITE (`vue3d`) a un repli à lui : une image qui ne se charge pas (périmée entre la lecture du calage et celle de
+ * l'image) laisse le rendu, qui tient la même place dans le choix des fonds, jamais le plan.
  *
  * LA VARIANTE RENDUE EST CELLE QUI EST RÉELLEMENT CHARGÉE, pas celle qu'on a demandée : c'est d'elle
  * que dépend le fond de base du relief. Tant qu'aucune
@@ -235,8 +235,8 @@ export function useReplayMapImage(
   })
   const ready = enabled && !!playerSlug && !!matchId
   const vue3d = useQuery({ ...load('vue3d'), enabled: ready && variante === 'vue3d' })
-  const plan = useQuery({ ...load('plan'), enabled: ready && (variante === 'plan' || (variante === 'vue3d' && vue3d.isError)) })
-  const rendu = useQuery({ ...load('rendu'), enabled: ready && (variante === 'rendu' || plan.isError) })
+  const plan = useQuery({ ...load('plan'), enabled: ready && variante === 'plan' })
+  const rendu = useQuery({ ...load('rendu'), enabled: ready && (variante === 'rendu' || plan.isError || vue3d.isError) })
   return loadedBackground(variante, plan.data, rendu.data, vue3d.data)
 }
 

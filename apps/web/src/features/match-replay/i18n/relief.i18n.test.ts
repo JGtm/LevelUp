@@ -15,3 +15,11 @@ describe('infobulle du fond Relief du panneau des réglages', () => {
     expect(FR_RELIEF.backgroundMeshFmt(46)).toContain('46 %')
   })
 })
+
+describe('le fond « Satellite » du panneau des réglages du rejeu', () => {
+  it('se nomme « Satellite » dans chaque langue, jamais « Vue 3D » ni « 3D view » (la vue 3D du rejeu garde son nom)', () => {
+    expect(FR_RELIEF.vue3d).toBe('Satellite')
+    expect(EN_RELIEF.vue3d).toBe('Satellite')
+    for (const hint of [FR_RELIEF.vue3dHint, EN_RELIEF.vue3dHint]) expect(hint).not.toMatch(/vue 3d|3d view/i)
+  })
+})

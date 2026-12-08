@@ -244,7 +244,7 @@ function HeldRow({ base, props }: { base: Chrome; props: TacticalSettingsProps }
   )
 }
 
-/** Le fond : Plan, Rendu, Relief, retenu pour toutes les cartes et partagé avec le rejeu (une seule clé lue et écrite des deux côtés). */
+/** Le fond : Plan, Rendu (ou Satellite à sa place quand le calage l'annonce), Relief, retenu pour toutes les cartes et partagé avec le rejeu (une seule clé lue et écrite des deux côtés). */
 function BackgroundRow({ base, props, ctx }: { base: Chrome; props: TacticalSettingsProps; ctx: TacticalPanelContext }) {
   const { t, locale, relief } = props
   const text = RELIEF_VIEW_TEXT[locale]
@@ -253,15 +253,17 @@ function BackgroundRow({ base, props, ctx }: { base: Chrome; props: TacticalSett
     plan: t.settings.backgroundHints.plan,
     rendu: t.settings.backgroundHints.rendu,
     relief: text.reliefHint + (relief.meshPercent === null ? '' : ` ${text.reliefMeshFmt(relief.meshPercent)}`),
-    vue3d: '',
+    vue3d: text.vue3dHint,
   }
+  // Rendu et Satellite occupent une seule place : le Satellite annoncé par le calage servi prend celle du Rendu.
+  const place = relief.vue3dOffered ? 'vue3d' : 'rendu'
   return (
     <SegmentedRow
       {...base}
       label={text.backgroundLabel}
       ariaLabel={text.backgroundLabel}
       value={relief.selected}
-      options={(['plan', 'rendu', 'relief'] as const).map((value) => ({
+      options={(['plan', place, 'relief'] as const).map((value) => ({
         value,
         label: names[value],
         hint: hints[value],
