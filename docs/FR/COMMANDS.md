@@ -379,6 +379,23 @@ go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--li
 go run ./cmd/levelup backfill-kickoff --dry-run [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
 go run ./cmd/levelup backfill-kickoff [--lot N] [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
 
+# 4 ter-ter. Calibrage des temps forts : verse les moments que les joueurs ont écartés (supprimer un clip range un
+#    vote « nul », ADR 0052 D-10) dans la vérité terrain du détecteur (`internal/service/highlights/testdata/
+#    verite_terrain.json`, clé `negatifs`) comme NÉGATIFS ANONYMISÉS : « un moment que le détecteur ne doit pas
+#    proposer ». La vérité terrain est versionnée et publique : elle ne porte que des clés anonymes (`M31` match,
+#    `J02` joueur). La table clé -> vrai match / vrai joueur vit HORS du dépôt, dans
+#    data/titles/<slug>/highlights_calibration/correspondance.json (`PathResolver.HighlightsCalibrationTablePath` ;
+#    à sauvegarder : sans elle, les clés déjà versées ne se relisent plus). La commande n'affiche jamais un
+#    identifiant réel. Elle lit les rejets par la vue `_latest` avec `OpenReadForQuery` (cohabite avec un serveur en
+#    marche). La fenêtre (axe du rejeu) est mise sur l'horloge du match avec l'artefact de rejeu du match ; sans
+#    artefact, le rejet reste pour une prochaine exécution ; un rejet rangé sans fenêtre est versé sans fenêtre
+#    (non jugeable). Idempotente : un rejet déjà versé n'est pas dupliqué. Elle reprend aussi les clés du
+#    `testdata/ids.local.json` des tests, pour que les nouvelles clés ne les recoupent jamais. --dry-run affiche le
+#    bilan et n'écrit rien (ni la table ni la vérité terrain). `TestVeriteTerrain` lit les négatifs : un moment que
+#    le détecteur propose sur une fenêtre écartée est une erreur.
+go run ./cmd/levelup calibrate-highlights --dry-run [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
+go run ./cmd/levelup calibrate-highlights [--truth FICHIER] [--table FICHIER] [--ids-locaux FICHIER] [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
+
 # 4 ter-bis. Durées écrêtées : les matchs dont la durée du registre est plus courte que le jeu (dernier
 #    temps fort plus de 60 s après la durée, OU rejeu rangé plus long que la durée de plus de 30 s).
 #    --liste imprime cette liste mesurée SANS aucun appel à l'API. Sinon les matchs sont relus auprès de
