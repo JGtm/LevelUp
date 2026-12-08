@@ -1,0 +1,298 @@
+# PLAN — Backlog du 8 décembre (2026-12-08)
+
+Statut : **écrit le 2026-12-08 à la demande du user** (« Pour les sections 1, 2, 3 : tu me fais tout sauf les points 1, 10 [...]
+Fais un plan pour tout ça, tu penses dès le début à orchestrer avec Sonnet et Haiku, tu feras des vérifications par lot »).
+Relu contre la grille `plan-review` et son complément `levelup-plan`. **GO DONNÉ par le user le 2026-12-08 (« ok go avec
+tes recos ») : toutes les décisions marquées PROPOSÉ sont validées telles quelles, coût annoncé compris (section 2).**
+
+Contrat d'exécution : skill `plan-execution`, complément `levelup-plan`. Statuts : `[x]` fait, `[~]` couvert ailleurs
+(référence), `[!]` non traité (motif écrit et prouvé). Aucune case vide à la clôture. Ordre strict dans une piste ; un item
+est clos quand son gate est passé, lu en entier, et son résultat écrit sous sa ligne. Zéro correctif hors périmètre :
+section 9.
+
+Modèles, entre parenthèses après chaque item : **H** Haiku (mécanique), **S** Sonnet (défaut), **F** Fable (étape 0 et
+revue finale), **P** le pilote (mesure, relecture sur pièces, geste sur le poste). Aucun Opus prévu. Effort : rapide,
+moyen, lourd.
+
+Les numéros `n°` renvoient à la liste numérotée remise au user le 2026-12-08 (titres du backlog entre crochets).
+
+## 0. Objectif et critère de succès
+
+Traiter les sections 1 à 3 du backlog, sauf les n° 1 (fonds Satellite) et 10 (bombe et crâne), plus le n° 51 de la
+section 4, et trancher les entrées que le user a mises « à évaluer ».
+
+Critère : chaque entrée du périmètre sort du backlog, corrigée, fermée par une décision écrite ici, ou portée au registre
+des reports avec une preuve ; chaque lot a passé ses gates et sa vérification par le pilote ; CI de `release/v8.3.0`
+verte après la fusion ; chaque changement visible a sa ligne dans l'artefact des vérifications.
+
+## 1. Décisions
+
+- **D-1 — périmètre (user, 2026-12-08).** Sections 1, 2 et 3 sauf n° 1 et n° 10 ; section 4 : n° 51 seulement.
+- **D-2 — hors plan.** N° 1, n° 10 ; section 4 hors n° 51 (n° 45 à 49) ; section « précision » ; idées du coach ; n° 27
+  (`[films] DownloadBlobLimite`), qui reste au backlog (« bien mais vraiment pas prioritaire »).
+- **D-3 — retirée sans traitement (user).** N° 38, clips vidéo sur le site hébergé.
+- **D-4 — n° 50, plan par mode : fermée (user : « le 50 est fait »).** Vérifié le 2026-12-08 : le point (2) est fait (l'aide
+  de l'option dit qu'elle ne sert pas `-relief-seul`) ; (1) la garde par positions jouées et (3) la lecture de la table des
+  familles par le service ne sont pas faits. PROPOSÉ : fermer quand même. (1) est impossible tant que les positions rangées
+  n'ont ni mode ni match, et (3) ne fait que changer l'endroit où la table est lue, sans effet à l'écran.
+- **D-5 — n° 22, attente de 2 s pendant un rejeu complet des notes : fermée** (user : « superflu et rare » ; le rejeu complet
+  ne tourne qu'au démarrage, quand la révision des notes change).
+- **D-6 — n° 24, profil créé sans jeton : PROPOSÉ fermer.** Vérifié : le seul chemin est `POST /setup/players`, puis
+  `playerdirectory.relaunchCycle` (`internal/service/playerdirectory/onboard.go`). Sur le site hébergé, seul un admin peut
+  créer un profil sans jeton ; l'effet est un cycle avancé, qui n'écrit rien quand il n'y a rien de neuf. Aucun risque sur
+  les données.
+- **D-7 — n° 16, rejeux 2D partagés : PROPOSÉ garder la fonction et fermer l'entrée.** Vérifié : elle sert sur le poste
+  (`app_settings.json` : `replay_artifacts_dir` = `D:\LevelUp\rejeux`, commun au serveur de dev et au bureau). Les trois
+  limites n'ont pas d'effet visible : un serveur sans faits relit le film (plus lent, même résultat) ; le parc a déjà été
+  déplacé ; le réglage ne se pose qu'une fois par poste.
+- **D-8 — n° 39, répliques des Spartans : PROPOSÉ réduire l'entrée.** Vérifié : affichage et voix françaises livrés
+  (`static/sounds/halo_infinite/repliques/fr/`, 519 fichiers), aucune voix anglaise. L'entrée ne garde que les voix
+  anglaises attendues du contributeur (section 2) ; le contrôle à l'écran et à l'oreille devient une ligne de l'artefact
+  des vérifications ; la mesure de mémoire est faite au pilote (item P.3).
+- **D-9 — n° 40, 42, 43 (décodeur) : tranchés par l'étape 0.** N° 40 : retirée si la mesure sur tout le parc confirme
+  6 lancers ou moins (règle du user). N° 42 : traitée dans la piste F seulement si l'étape 0 montre qu'un lecteur de
+  LevelUp ou le chantier « lecture par arme » dépend de la victime d'une touche ; sinon portée au chantier précision. N° 43 :
+  retirée si les deux films sont isolés sur le parc des films à drapeau ; sinon traitée dans F. Chaque verdict est soumis
+  au user avant la piste F.
+- **D-10 — n° 14, clips quand la fenêtre est fermée : PROPOSÉ garder le comportement actuel** (D-12 du plan du
+  6 décembre : le clip en cours se termine, la file reprend à l'ouverture suivante, rien ne se perd) et fermer l'entrée sans
+  code. Alternative : terminer toute la file, fenêtre cachée.
+- **D-11 — n° 6, bandeau « Données en cours de mise à jour » : PROPOSÉ.** Une erreur passagère de rechargement (réseau,
+  délai dépassé, erreur serveur 5xx, base occupée) garde la page avec le bandeau ; 401, 403 et 404 remplacent la page.
+- **D-12 — n° 9, taille du lobby : PROPOSÉ** une seule définition, « joueurs du match » = les lignes du tableau du match
+  (bots compris, partants compris), utilisée par Sessions comme par l'Explorateur.
+- **D-13 — n° 25, « joueur du poste » : PROPOSÉ** confirmer la définition de S.7 (compte connecté, à jeton valide, avec un
+  profil suivi sur un titre qui a un client PC). Avec plusieurs comptes : celui dont la présence dit que Halo tourne quand le
+  suivi de présence est actif, sinon le premier par identifiant ; le journal nomme le compte pris. L'historique n'est lu
+  qu'une fois par cycle.
+- **D-14 — n° 19, retrait d'accord** : l'accord est relu à chaque rafraîchissement du jeton du suivi ; amendement de
+  l'ADR 0038 dans le même lot.
+- **D-15 — n° 33, constats de lint anciens** : corrigés paquet par paquet ; un constat ne va à la baseline, datée, que si
+  sa correction changerait un comportement (motif écrit).
+- **D-16 — n° 35, fins de ligne** : `.gitattributes` qui fixe `eol=lf` sur les sources de LevelUp ; les deux briques que ce
+  plan touche (décodeur, images de carte) reçoivent le même fichier dans leur PR ; les deux autres au prochain passage.
+- **D-17 — n° 36, CLI duckdb** : installée sur le poste par le pilote, version 1.5.6 exactement (celle que le serveur
+  embarque : un client plus récent pourrait réécrire le format d'un fichier ouvert en écriture). La consigne de
+  `CLAUDE.md` gagne la version.
+- **D-18 — n° 15, cache de la carte 3D par carte** : modifié dans le fork public `JGtm/installation-08`, branche
+  `integration/levelup` ; étiquette `v0.1.2-levelup.2` posée par le pilote ; `replace` monté dans `apps/go-api/go.mod` ;
+  PR proposée au contributeur ensuite.
+- **D-19 — n° 8, éliminations parfaites du badge** : lues dans les faits du film quand ils sont lisibles, dans
+  `medals_earned` sinon. Si la mesure de l'étape 0 ne change aucun rôle MVP ou LVP sur le parc, l'item se ferme en `[!]`
+  avec la mesure.
+- **D-20 — n° 12, moment écarté qui revient** : un rejet s'applique à tout moment dont l'acte d'ancrage tombe dans la
+  fenêtre du moment rejeté ; la fenêtre est rangée avec le rejet (append-only, comme le vote « nul »).
+- **D-21 — n° 11, rejets vers le calibrage** : la table de correspondance (identifiant anonyme vers match réel) vit hors
+  dépôt, sous `data/` par `PathResolver` ; une commande verse les rejets au fichier de calibrage comme négatifs anonymisés.
+  Aucun identifiant réel dans un fichier versionné.
+- **D-22 — n° 13, table des médailles** : un test fige l'empreinte de la table avec `highlights.Revision` ; changer la table
+  sans monter la révision fait échouer le test. Le commentaire est corrigé.
+- **D-23 — décodeur : une seule version** pour les n° 41, 44 et ceux que l'étape 0 garde (D-9), ouverte après la fusion du
+  chantier `feat/decodeur-v192` (autre session, v1.9.2 et suite v1.9.3) dans la release, sur son code. Gates de la brique :
+  `replay-equiv` refigé et attribué écart par écart, perte au gate du corpus = bloquant, notes de version qui disent chaque
+  changement de sortie, release GitHub au tag. Régénération du parc une fois, sur go du user donné à ce moment-là.
+- **D-24 — n° 4, 5 et 17 : aucun code.** Une ligne chacun dans l'artefact des vérifications ; l'entrée se ferme sur le
+  constat du user.
+
+## 2. Orchestration et coût
+
+- **Pilote** : cette session. Il ne code pas. Il écrit chaque brief, relit chaque compte rendu sur pièces (fichier rouvert,
+  commande rejouée), vérifie la tête du worktree avant de fusionner, et lit la CI après chaque poussée.
+- **Branches** : intégration `feat/backlog-2026-12-08` depuis `release/v8.3.0`, worktree
+  `C:\Users\Guillaume\Downloads\Scripts\LevelUp-wt-bl08`. Une branche `bl08/<piste>` et un worktree
+  `LevelUp-wt-bl08-<piste>` par agent qui écrit, sous `Downloads\Scripts`, jamais sous `C:\t`. Branche d'agent supprimée dès
+  sa fusion dans l'intégration.
+- **Quatre agents au plus à la fois**, tous dépôts confondus. Aucun agent ne pousse, n'ouvre de navigateur, ne lance de
+  serveur sur les données réelles, ni ne cuit de rejeu.
+- **Chemin critique** : étape 0, puis piste A (synchronisation et suivi, la plus risquée et la plus longue). La piste F
+  attend une ressource externe (fin du chantier v1.9.2) : elle ne bloque pas la fusion des autres pistes.
+- **Vagues** :
+
+  | Vague | Ouvertes | Dépend de |
+  |---|---|---|
+  | 0 | Étape 0 (F, lecture seule) | rien |
+  | 1 | A lot 1, W lot 1, T, D-mécanique | étape 0 |
+  | 2 | A suite, W suite, M, R | lots précédents clos un à un |
+  | 3 | D-suite, D.6 lint (après A et W), B | A et W fusionnées |
+  | 4 | F (décodeur), régénération | fusion de `feat/decodeur-v192`, verdicts D-9 |
+  | 5 | Vérification finale, revue Fable, clôture | tout |
+
+- **Coût annoncé** (ordre de grandeur, à valider avec le go) : environ 25 lancements d'agents : 2 Fable (étape 0, revue
+  finale), environ 18 Sonnet (dont 6 relecteurs de lot), 4 Haiku. Postes lourds : piste A, piste F, piste R (fork de la
+  scène 3D).
+- **Caches de compilation** : `GOCACHE=%LOCALAPPDATA%\go-build-bl08-<piste>` (et `GOLANGCI_LINT_CACHE` de même nom), retirés
+  à la clôture de la piste par `powershell -File scripts/disk-hygiene.ps1 -Lot bl08-<piste> -Apply`.
+
+## 3. Gates communs et vérification par lot
+
+Un item n'est coché que sur la sortie lue en entier de ses commandes.
+
+- **Go** : `cd apps/go-api && go test ./<paquets touchés>/...` ; `go test -timeout 40m ./internal/archlint/...` ;
+  `make go-api-lint`. Avec `-tags=integration` dès que `persist`, `sync`, `migration` ou `auth` sont touchés.
+- **Web** : `npx vitest run <dossiers touchés> --maxWorkers=2` ; `make check-types` ;
+  `node tools/lint-cross-feature-imports.mjs` ; aucun processus vitest vivant à la fin de l'agent.
+- **Contrat** : un champ de réponse ajouté ou retiré passe par `make generate-types`, diff de `generated.ts` relu.
+- **Témoins avant/après** : les items marqués « témoins » capturent leurs sorties à l'étape 0, dans
+  `.ai/annexes_backlog_1208/temoins/<item>/`, et les comparent après ; un écart non expliqué bloque l'item.
+- **Vérification par lot (pilote, à la fin de chaque lot, avant sa fusion dans l'intégration)** : tête du worktree = la
+  branche ; diff relu ; gates du lot rejoués par le pilote ; gardes globaux (`npx vitest run guard --maxWorkers=4`,
+  `go test ./internal/archlint/... ./contracttest/...`) ; liste des tests supprimés contre la référence ; résultat écrit
+  sous l'item.
+- **Revue adversariale par lot** (Sonnet, une ronde, contexte frais, skills `adversarial-review` et `levelup-revue`) pour
+  A.1, A.2, A.4, T.2 et R.1 (verrou, consentement, écriture des notes, rejets, scène 3D). P0 et P1 corrigés avec test,
+  P2 au backlog.
+- **Rejeu ou coquille touchés** (R.1) : `make desktop-test`, le test `e2e_windows` du serveur et les specs de
+  rasterisation du rejeu, avant la fusion.
+- **Avant la poussée de l'intégration (pilote)** : `npx vitest run` complet une fois ;
+  `cd apps/go-api && go test -tags=integration ./...` ; puis `gh run list --branch release/v8.3.0 --workflow CI --limit 1`.
+  `make gate-push` : jamais ici, une fois avant `main`.
+
+## 4. Étape 0 — instruction sur pièces (F, lecture seule)
+
+Un agent Fable, sur un worktree propre de la release, sans écriture hors de `.ai/annexes_backlog_1208/`.
+
+- [ ] **0.1 (F)** Rouvrir chaque entrée du périmètre et confirmer sur le code que le constat tient encore ; une entrée déjà
+  traitée passe en `[~]` avec la référence.
+- [ ] **0.2 (F)** Témoins avant pour D.4 (n° 29), W.6 (n° 30), A.6 (n° 32), D.6 (n° 33) : sorties des tests et des rendus
+  concernés, liste des constats de lint par paquet.
+- [ ] **0.3 (F)** N° 40 : compter sur tout le parc des rejeux les gestes sans joueur, par type et par film, un document à la
+  fois (jamais en parallèle : mémoire vive).
+- [ ] **0.4 (F)** N° 43 : nombre de films à drapeau du parc, nombre où les portages du sync et du document s'écartent, taille
+  des écarts.
+- [ ] **0.5 (F)** N° 42 : lecteurs de la victime d'une touche dans LevelUp (règle 18) et dans le chantier « lecture par
+  arme » (`.ai/ETAT_LECTURE_PAR_ARME_2026-12-08.md`, branche `feat/decodeur-v192`) ; le chantier précision le résout-il ?
+- [ ] **0.6 (F)** N° 8 : sur le parc, nombre de rôles MVP ou LVP qui changent si les éliminations parfaites viennent du
+  film.
+- [ ] **0.7 (F)** N° 34 : durée de `go test ./internal/archlint/...` au repos, test par test (les cinq plus lents).
+- [ ] **0.8 (F)** N° 15 : dans le fork de la scène, où se forme la clé du cache et ce que coûte une clé par carte.
+- [ ] **0.9 (P)** Plan corrigé selon les résultats ; verdicts D-9 soumis au user.
+
+## 5. Pistes LevelUp
+
+### Piste A — synchronisation, suivi de présence, lectures (Go ; `-tags=integration` ; un worktree, lots en série)
+
+- [ ] **A.1 (S, revue)** N° 21 `[sync/verrou]` : le LUSR incrémental de Halo 5, le post-score de Halo 5 et l'après-import
+  OpenSpartan prennent `AcquirePlayerWriterTimeout`, par rafales courtes comme le recalcul des notes. Test qui prouve le
+  verrou tenu pendant l'écriture. Moyen.
+- [ ] **A.2 (S, revue)** N° 18, 19, 20 `[suivi de présence]` : une erreur de lecture du magasin de jetons désactive le suivi
+  sans effacer son état et journalise la vraie cause ; l'accord est relu à chaque rafraîchissement du jeton (D-14, ADR 0038
+  amendée) ; message distinct « accord manquant » et revérification dans `EnsureWatcherAccessToken`. Un test par cas. Moyen.
+- [ ] **A.3 (S)** N° 23 `[lecture/serveur]` : budget d'attente neuf à l'entrée d'un travail détaché de la requête
+  (handler des médias manquants, mise en commun des exécutions) ; commentaire de l'emprunteur partagé corrigé. Rapide.
+- [ ] **A.4 (S, revue)** N° 26 `[sync/recalculs]` : marque de rejeu des notes posée à l'insertion d'un match ancien ; le
+  report d'un rejeu lit l'arriéré du joueur seul. Moyen.
+- [ ] **A.5 (S)** N° 25 `[sync/bureau]` : historique lu une fois par cycle ; choix du compte selon D-13, nommé au journal.
+  Moyen.
+- [ ] **A.6 (S, témoins)** N° 32 `[garde-rails]` : les quatre portes « profil suivi » passent par le helper canonique
+  (`domain.ProfileGate`), garde-rail qui interdit l'ancien littéral (règle 6). Moyen.
+- [ ] **A.7 (H)** Backlog : entrées de la piste retirées, ligne dans « Récemment complété ».
+
+### Piste W — web (Sonnet ; trois lots)
+
+- [ ] **W.1 (S)** Lot 1. N° 2 `[accueil/thème clair]` : couleur de repli sous l'image de la plaque (jetons, skill
+  `color-tokens`) ; n° 3 `[match/rejeu]` : antagonistes du panneau de détail avec les bots ; n° 7 `[sessions/MVP]` : deux
+  textes d'état vide selon la cause (film absent, film illisible), dans chaque langue, et un garde qui lie la clé des rôles
+  à la capacité de rejeu. Moyen.
+- [ ] **W.2 (S)** Lot 2. N° 6 : règle D-11 ; n° 9 : règle D-12, côté serveur si la taille y est calculée. Moyen.
+- [ ] **W.3 (S, témoins)** Lot 3. N° 30 `[web/explorateur]` : tri du tableau par `lib/table/useColumnSort` ; deux
+  commentaires corrigés. Rendu identique aux témoins. Moyen.
+- [ ] **W.4 (H)** Backlog de la piste.
+
+### Piste T — temps forts et clips (Sonnet)
+
+- [ ] **T.1 (S)** N° 13 : test d'empreinte de la table des médailles lié à `highlights.Revision` (D-22) ; commentaire
+  corrigé. Rapide.
+- [ ] **T.2 (S, revue)** N° 12 : règle D-20, fenêtre rangée avec le rejet ; test d'une révision qui change l'acte d'ancrage.
+  Moyen.
+- [ ] **T.3 (S)** N° 11 : table de correspondance hors dépôt et commande de versement au calibrage (D-21) ; documentée dans
+  `docs/COMMANDS.md` (EN et FR). Moyen.
+- [ ] **T.4 (P)** N° 14 : selon D-10 (fermeture sans code, ou item ajouté si le user choisit l'alternative).
+- [ ] **T.5 (H)** Backlog de la piste.
+
+### Piste M — badge de fin de match (Sonnet)
+
+- [ ] **M.1 (S)** N° 8 : selon D-19 et la mesure 0.6 ; dernière tranche MVP et LVP toujours concordante avec le badge. Moyen.
+
+### Piste R — carte 3D (Sonnet ; fork public de la scène)
+
+- [ ] **R.1 (S, revue)** N° 15 : clé du cache par carte et qualité dans le fork (D-18) ; garde de fraîcheur de la scène à
+  jour ; build `-tags=scene3d` ; gates « rejeu ou coquille ». Lourd.
+- [ ] **R.2 (P)** Étiquette `v0.1.2-levelup.2` sur le fork, `replace` monté, PR proposée au contributeur.
+
+### Piste D — dette, outillage, documentation
+
+- [ ] **D.1 (H)** N° 28 `[code mort]` : `ActiveSyncJobID` retiré avec ses tests, après recherche hors tests. Rapide.
+- [ ] **D.2 (H)** N° 31 `[scheduler]` : un seul commentaire de paquet. Rapide.
+- [ ] **D.3 (H)** N° 35 : `.gitattributes` (D-16) ; `git add --renormalize .` ne change aucun fichier de l'index ;
+  `gofmt -l` vide en local. Rapide.
+- [ ] **D.4 (S, témoins)** N° 29 `[dette]` : `HealthScheduler.runCycle` sous 80 lignes ; trois commentaires faux corrigés.
+  Rapide.
+- [ ] **D.5 (S)** N° 34 `[tests/charge]` : selon la mesure 0.7, délai de la cible `make` et de la CI relevé, ou famille
+  découpée. Rapide.
+- [ ] **D.6 (S, témoins ; après A et W)** N° 33 `[lint Go]` : constats des paquets config, handlers, `cmd/levelup`,
+  `service/replay3d` traités selon D-15. Moyen.
+- [ ] **D.7 (P)** N° 36 : CLI duckdb 1.5.6 sur le poste (D-17) ; `duckdb --version` ; consigne de `CLAUDE.md` complétée.
+- [ ] **D.8 (H ; à la clôture)** N° 37 `[docs]` : `docs/ACKNOWLEDGMENTS.md` à la version du décodeur montée en fin de plan.
+
+### Piste B — brique des images de carte (Haiku)
+
+- [ ] **B.1 (H)** N° 51 : README de `halo-infinite-map-images` (lien vers l'ancien dossier, exemple `.relief.json.gz`), et
+  `.gitattributes` (D-16), par PR sur le dépôt de la brique ; pas de nouvelle version.
+
+## 6. Piste F — décodeur (après la fusion de `feat/decodeur-v192`)
+
+Dépôt `halo-infinite-film-decoder`, branche depuis son `main`, worktree dédié. Une version (D-23).
+
+- [ ] **F.1 (S)** N° 41 `[décodeur/variantes]` : chercher la chaîne dont le hachage vaut `0x8d9d0ac5` (même fonction que les
+  50 noms déjà trouvés) dans les chaînes des fichiers du jeu installés et les dépôts de Den ; jamais deviné ; sans preuve,
+  `[!]` avec la liste des sources lues. Moyen.
+- [ ] **F.2 (S)** N° 44 `[décodeur]` restes de la v1.8.0 : (1) fenêtres en millisecondes et entrées tolérées de LevelUp
+  retirées ; (2) `deathsWithoutLife` instruit sur les deux témoins ; (3) vitesse mesurée appariée au repos ; (4) film sans
+  victime retrouvée instruit ; (5) deux cas `unknown` lus dans la grammaire. Chaque point corrigé sur preuve, ou `[!]` avec
+  la mesure. Lourd.
+- [ ] **F.3 (S)** N° 40, 42, 43 : selon les verdicts D-9 (traités, retirés ou portés au chantier précision).
+- [ ] **F.4 (S, revue)** Revue du diff du décodeur, une ronde.
+- [ ] **F.5 (P)** PR, CI verte, squash, tag, release GitHub ; montée dans LevelUp ; `.gitattributes` (D-16).
+- [ ] **F.6 (P, go du user)** Régénération du parc une fois, sauvegarde d'abord, un film à la fois, puis les passes dérivées
+  dans l'ordre du 2026-12-07.
+
+## 7. Pilote — gestes, artefact, backlog
+
+- [ ] **P.1** Backlog : n° 38 retirée (D-3), n° 50, 22, 24, 16 fermées (D-4 à D-7), n° 39 réduite (D-8), chacune avec sa ligne
+  dans « Récemment complété ».
+- [ ] **P.2** Artefact des vérifications : lignes pour n° 4, 5, 17 (D-24), le contrôle à l'oreille des répliques (D-8) et
+  chaque changement visible du plan.
+- [ ] **P.3** N° 39 : mémoire des voix préchargées mesurée au navigateur sur un rejeu en build 1.12 ou 1.13.
+
+## 8. Blocages connus
+
+- Piste F : attend la fusion de `feat/decodeur-v192` (décision du user sur la mesure du parc v1.9.2, puis la suite v1.9.3).
+  Contournement : les autres pistes fusionnent sans elle ; D.8 attend F.
+- R.1 : dépend de ce que le fork permet ; si la clé par carte demande de toucher le cœur de la scène au-delà du cache, `[!]`
+  avec la mesure 0.8 et retour au user.
+- D.7 : installer un logiciel sur le poste ; si 1.5.6 n'est pas disponible par `winget`, archive officielle de la version.
+
+## 9. Découvertes
+
+Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la clôture. Aucun correctif hors périmètre.
+
+## 10. Vérification finale et clôture
+
+- [ ] **V.1 (P)** Chaque item `[x]` : fichier rouvert ou commande rejouée ; tableau dans
+  `.ai/annexes_backlog_1208/verification_finale.md`, une ligne par item avec sa preuve.
+- [ ] **V.2 (P)** Changements visibles : capture au navigateur (thème clair et sombre, français et anglais quand un texte
+  change) ; ce qui ne se prouve pas ainsi part dans l'artefact des vérifications.
+- [ ] **V.3 (F)** Revue adversariale du diff cumulé, une ronde, contexte frais : P0 et P1 corrigés, P2 au backlog.
+- [ ] **V.4 (P)** Gates de la section 3 ; skills `delivery-checklist` et `levelup-livraison`.
+- [ ] **V.5 (P)** Fusion dans `release/v8.3.0`, poussée, CI lue verte ; backlog relu en entier ; reports au registre ;
+  entrée de `.ai/thought_log.md` ; caches des pistes retirés.
+
+## 11. Reprise de session
+
+Lire ce fichier (statuts et section 12), `git log --oneline -20` sur `feat/backlog-2026-12-08`, `git worktree list` et la
+liste des agents en cours. Reprendre au premier item sans statut de chaque piste ouverte.
+
+## 12. Journal d'exécution
+
+- 2026-12-08 : plan écrit ; go du user (« ok go avec tes recos »), décisions PROPOSÉ validées. Intégration `feat/backlog-2026-12-08` créée depuis `release/v8.3.0` (`83189ab308`).
+- 2026-12-08 (D.7, partie poste) : CLI duckdb 1.5.6 installée par `winget` (`DuckDB.cli`, version épinglée par `winget pin`), `duckdb --version` = v1.5.6 ; même version que la bibliothèque embarquée (`duckdb-go-bindings v0.10506.0`). Reste la consigne de `CLAUDE.md`.
