@@ -1,3 +1,9 @@
+## [2026-12-08] Images « Vue 3D » des fonds : génération sur le poste, plan de publication - En cours
+
+- **Décision** : publier les images « Vue 3D » dans les fonds du dépôt (accord du user du 2026-12-08, amendement à venir de l'ADR 0051 D-8). Génération par un outil ponctuel du user, hors dépôt : il ouvre chaque carte en 3D dans le bureau, et la production existante de la page fait l'image. LevelUp ne gagne que la lecture des images publiées et le geste de versement (plan `.ai/PLAN_VUE3D_PUBLIEE_2026-12-08.md`).
+- **Résultats** : inventaire du bureau, 114 fonds publiés : 5 images faites, 63 faisables, 44 fonds sans aucun match sur le poste, 2 dont le seul match n'a pas de rejeu. Essai sur Bazaar (native, 153 s) et Absolution (Forge, 63 s) : images aux dimensions du calage, rendu texturé vérifié à l'œil. Le limiteur du serveur (300 requêtes par minute) impose d'espacer les lectures de l'outil.
+- **Suite** : GO du user sur le plan le même jour, libellé affiché « Satellite » (D-10) ; exécution sur `feat/vue3d-publiee` ; versement réel après la fin de la génération des 63 fonds.
+
 ## [2026-12-08] Plan précision Fiesta clos : revue finale, correctifs, rattrapage des matchs du poste (étapes 7.3, 8.1, 8.2) - Complété
 
 - **Décision** : revue finale en une ronde, trois relecteurs aveugles (serveur, décodeur, web) : aucun P0 ni P1. Les trois P2 du serveur, visibles à l'écran, sont corrigés dans LevelUp sans nouvelle cuisson (une arme du registre à deux identifiants servie une fois ; plafond des touches par ligne, ligne plafonnée marquée approximative ; date d'une liste datée). Les trois P2 du décodeur vont au backlog : leur correctif demande une v1.9.2 et une seconde régénération, contre D-16, décision du user. Affichage web : « ≈ » devant la valeur approximative, marque par rôle et par joueur dans l'Escouade (D-17), explication dans l'infobulle du graphique.
