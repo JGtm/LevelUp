@@ -126,41 +126,45 @@ manuel ; tous les gates de la section 6 sont verts.
 
 ### E2 — Versement et cuisson (piste A, S)
 
-- [ ] E2.1 `mapfond-build --vue3d-seul --vue3d-depuis <dossier>` selon D-7 ; options refusées avec les autres gestes
+- [x] E2.1 `mapfond-build --vue3d-seul --vue3d-depuis <dossier>` selon D-7 ; options refusées avec les autres gestes
   « seul » (`options.go` et ses tests).
-- [ ] E2.2 Cuisson complète et gestes « seul » qui réécrivent un sidecar : champ `vue3d` gardé si le calage est
+- [x] E2.2 Cuisson complète et gestes « seul » qui réécrivent un sidecar : champ `vue3d` gardé si le calage est
   inchangé, retiré avec son fichier sinon (D-4), ligne au rapport. Tests sur un dossier temporaire.
-- [ ] E2.3 `mapfond-webp` ne prend jamais une image `.vue3d.` pour un fond (`CleDeImageVue3D`). Test.
+- [x] E2.3 `mapfond-webp` ne prend jamais une image `.vue3d.` pour un fond (`CleDeImageVue3D`). Test.
 - Gate : `go test ./cmd/mapfond-build/... ./cmd/mapfond-webp/...` ; un versement sur un dossier temporaire contenant
   une image fraîche, une périmée et une aux mauvaises dimensions donne 1 versée, 2 écartées.
+- Clos le 2026-12-08 (commit 8f509f19ca, piste A) : gate vert, rejoué sur la branche intégrée. Le retrait d'une image
+  périmée à la cuisson se dit dans le journal de la commande, pas dans le TSV (constat P3 de la revue, accepté).
 
 ### E3 — Service et routes (piste B, S)
 
-- [ ] E3.1 Service : `vue3dImage` servi et `MapBackgroundVue3DImage` selon D-5, image publiée lue par `PathResolver`,
+- [x] E3.1 Service : `vue3dImage` servi et `MapBackgroundVue3DImage` selon D-5, image publiée lue par `PathResolver`,
   hors capacité bureau ; l'image locale reste sous `WithReplayMapVue3D`. Jumelle par carte
   (`MapBackgroundVue3DImageForMap`) pour la Tactique. Journal `slog` sur image publiée périmée.
-- [ ] E3.2 Handlers : `?variante=vue3d` accepté sur la route de la carte (`varianteFond`) ; commentaires « bureau
+- [x] E3.2 Handlers : `?variante=vue3d` accepté sur la route de la carte (`varianteFond`) ; commentaires « bureau
   seulement » corrigés (lecture partout, écriture au bureau). `openapi.yaml` et `make generate-types` si le contrat
   bouge ; instantané `contract-surface.snapshot.json` mis à jour.
-- [ ] E3.3 Tests : service avec fond publié frais, périmé, absent, et image locale présente (ordre D-5) ; handlers
+- [x] E3.3 Tests : service avec fond publié frais, périmé, absent, et image locale présente (ordre D-5) ; handlers
   `httptest` des deux routes en profil hébergé ; `background_vue3d_test.go` (`TestFondParCarte_VarianteVue3DRefusee`)
   inversé ; cache `no-cache` de la variante sur la route de la carte (D-12).
 - Gate : `go test ./internal/service/... ./internal/api/...` ; `go test ./internal/archlint/...`.
+- Clos le 2026-12-08 (commit 5c0ea56788, piste B) : tests vus en échec puis verts ; archlint vert ; gate Go rejoué vert
+  sur la branche intégrée (`service`, `api`, `domain`, `mapfondsidecar`, `mapfond-build`, `mapfond-webp`).
 
 ### E4 — Web (piste B, S)
 
-- [ ] E4.1 Tactique et « Occupation du terrain » : le fond est offert quand le calage servi l'annonce
+- [x] E4.1 Tactique et « Occupation du terrain » : le fond est offert quand le calage servi l'annonce
   (`TacticalSettingsPanel`, chargement de l'image par la route de la carte ; `useOccupationRelief`,
   `MatchPositionsHeatmap`, `ReliefPills`, par la route du match) ; aucune lecture de capacité pour offrir le fond ;
   invalidation des clés de fond de ces deux vues après une production en session (D-12).
-- [ ] E4.2 Commentaires et textes « bureau seulement » de `mapBackgroundVariant.ts`, `useVue3dBackground.ts`,
+- [x] E4.2 Commentaires et textes « bureau seulement » de `mapBackgroundVariant.ts`, `useVue3dBackground.ts`,
   `vue3dBackgroundLogic.ts` remis au vrai (production au bureau, lecture partout).
-- [ ] E4.3 Libellé « Satellite » (D-10) dans chaque langue de `config/locales.toml`, partout où le choix des fonds
+- [x] E4.3 Libellé « Satellite » (D-10) dans chaque langue de `config/locales.toml`, partout où le choix des fonds
   l'affiche (rejeu, Occupation du terrain, Tactique) et dans les textes d'aide qui citent ce fond ; recherche de contrôle :
   plus aucun texte affiché « Vue 3D » ou « 3D view » pour ce fond (la vue 3D du rejeu, elle, garde son nom).
-- [ ] E4.4 Tests : Tactique et Occupation du terrain proposent et chargent le fond quand il est annoncé, ne le
+- [x] E4.4 Tests : Tactique et Occupation du terrain proposent et chargent le fond quand il est annoncé, ne le
   proposent pas sinon ; libellé « Satellite » affiché.
-- [ ] E4.5 Une seule place Rendu / Satellite (D-15), dans la logique commune des fonds (`lib/replay/mapBackgroundVariant.ts`
+- [x] E4.5 Une seule place Rendu / Satellite (D-15), dans la logique commune des fonds (`lib/replay/mapBackgroundVariant.ts`
   et ce qui construit la liste des choix, `lib/replay/useReliefView.ts`, `features/match-replay/hooks/reliefLogic.ts`) :
   liste des choix Plan / Satellite / Relief quand Satellite est offert, Plan / Rendu / Relief sinon, jamais les deux ;
   préférence « rendu » ou « vue3d » résolue en Satellite si offert, Rendu sinon ; repli d'une image Satellite qui ne
@@ -169,6 +173,11 @@ manuel ; tous les gates de la section 6 sont verts.
   liste quand Satellite est offert.
 - Gate : `npx vitest run src/features/tactical src/features/match-view src/lib/replay src/features/match-replay src/components/map-relief --maxWorkers=2` ;
   `make check-types`.
+- Clos le 2026-12-08 (commit 8d458adbca, piste B, intégré par 14dbab2401) : tests vus en échec puis verts, sauf deux
+  tests de D-15 passés dès leur écriture (repli du rejeu vers le Rendu, invalidation de la Tactique). Gate rejoué sur la
+  branche intégrée : 9877 tests verts, `tsc -b` vert, un échec par délai dépassé (garde `replayPreferences.guard`,
+  6,4 s sous la charge d'une revue en parallèle ; seul, vert en 0,6 s). Décisions de la piste : une carte sans plan ni
+  relief n'a pas de choix (une seule place) ; vignettes de la grille de la Tactique laissées sur le Plan.
 
 ### E5 — Données publiées (P, après la fin de l'outil du poste)
 
@@ -192,14 +201,24 @@ manuel ; tous les gates de la section 6 sont verts.
 
 ### E6 — Documents, revue, clôture
 
-- [ ] E6.1 ADR 0051 : amendement daté de D-8 (images publiées, D-1 à D-4 et D-12 de ce plan) et du passage qui refuse la variante sur la route de la carte (ligne 209), en anglais. `CLAUDE.md` : ligne
+- [x] E6.1 ADR 0051 : amendement daté de D-8 (images publiées, D-1 à D-4 et D-12 de ce plan) et du passage qui refuse la variante sur la route de la carte (ligne 209), en anglais. `CLAUDE.md` : ligne
   « Images Vue 3D » du tableau des données (deux emplacements, règle de péremption). `docs/COMMANDS.md` et
   `docs/FR/COMMANDS.md` : le geste `--vue3d-seul`. `NOTICE` : les images « Vue 3D » sont des rendus d'éléments de
   Halo Infinite, faits par la scène du contributeur (crédit existant de l'ADR 0051). (S)
-- [ ] E6.2 Revue adversariale du diff cumulé (skill `adversarial-review`, complément `levelup-revue`), une ronde ;
+  - Fait le 2026-12-08 (8c35047c2d), avec la ligne des notes de version (EN et FR) qui disait « 3D view ».
+- [x] E6.2 Revue adversariale du diff cumulé (skill `adversarial-review`, complément `levelup-revue`), une ronde ;
   P0 et P1 corrigés avec un test qui échouait. (F)
+  - Ronde faite le 2026-12-08 : aucun P0 ni P1. P2 et P3 du lot lui-même corrigés (affirmations fausses de ses propres
+    documents) : ADR « lossless » retiré (les images sont en WebP avec perte) ; COMMANDS EN et FR : la cuisson ne relit
+    l'ancien sidecar que dans `--out-dir`, relancer `--vue3d-seul` après une publication par copie ; options communes
+    du geste 6 ; rapport qui compte les inchangées ; commentaire « bureau seulement » de `relief.i18n.ts` ;
+    `slog.WarnContext` dans le versement. Constat antérieur au lot noté en Découvertes.
 - [ ] E6.3 Vérifier sur pièces comment le déploiement hébergé met à jour le dossier de référence (volume de données) et l'écrire ici. Gates finaux du pilote : `cd apps/go-api && go test ./...`, `make go-api-lint`, `npx vitest run` complet une
-  fois, `make check-types`. Comparaison aux témoins d'E0.2 : le profil bureau sert les mêmes calages, sauf `vue3dImage`
+  fois, `make check-types`.
+  - Déploiement hébergé, vérifié sur pièces : `scripts/deploy.sh` fait `git reset --hard origin/main` dans
+    `/opt/levelup`, ce qui met à jour les fichiers suivis de `data/titles/halo_infinite/reference/` ; le serveur les lit
+    par le volume `./data:/app/data` et la démo par `./data/titles/halo_infinite/reference` en lecture seule
+    (`docker-compose.yml`). Les images publiées arrivent donc en prod avec la fusion sur `main`, sans geste de plus. Comparaison aux témoins d'E0.2 : le profil bureau sert les mêmes calages, sauf `vue3dImage`
   sur les cartes versées. (P)
 - [ ] E6.4 Une ligne dans l'artefact des vérifications du user : rejeu 2D, Occupation du terrain et Tactique sur
   Bazaar sur le fond « Satellite » (plus de « Rendu » dans le choix), puis une carte sans Satellite qui garde « Rendu », au site de dev sans capacité bureau. (P)
@@ -235,3 +254,6 @@ Toute découverte hors périmètre est notée ici avec sa date et n'est pas trai
 - 2026-12-08 (pilote) : Corpo (`8be179f7-…`) a produit une image avec l'application 8.2.3 (ancien calage), mais échoue
   au nouveau calage avec le même symptôme que Refuge (scène chargée, aucune image envoyée, aucune erreur). Non traité
   ici ; Corpo reste sans Satellite publié.
+- 2026-12-08 (revue E6.2, antérieur au lot) : au bureau, un sidecar dont le plan est illisible peut annoncer l'image
+  locale alors que sa lecture répond 404 (`service/replay_map_background.go:303` contre `readVue3DImage`) ; le web
+  retombe sur le Rendu. Non traité ici.

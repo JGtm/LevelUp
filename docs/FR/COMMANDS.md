@@ -867,7 +867,7 @@ rangées) :
 6. **Ajouter les images « Satellite » publiées** (`--vue3d-seul`, avec `--vue3d-depuis`) — les images 3D de dessus et
    le champ `vue3d` du sidecar. Exclut les trois autres gestes « seul ».
 
-Communes aux gestes 1 à 4 et 6 (sélection et sortie) : `--maps` (carte native : son dossier installé, par exemple
+Communes aux gestes 1 à 4 (sélection et sortie ; le geste 6 ne prend que `--maps`, `--title` et `--out-dir`) : `--maps` (carte native : son dossier installé, par exemple
 `ridgeline` ; carte Forge : son `map_id` ; vide = toutes les cartes du catalogue installées localement), `--title slug`,
 `--out-dir DIR` (défaut `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FICHIER[,FICHIER...]`
 (l'avis du user, carte par carte, sur le croisement fond / maillage de navigation : le premier fichier donne la règle, les
@@ -988,13 +988,15 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<dossier>"
   `--out-dir` sous le nom `{cle}.vue3d.webp`, et le sidecar reçoit le champ `vue3d` (`image`, `calibration`) par
   `internal/mapfondsidecar`.
 - Une image n'entre que si son fond est publié, si elle est en WebP, si sa copie de calage est celle du sidecar et si
-  elle se décode aux dimensions de ce calage. Le rapport liste les clés ajoutées, celles déjà identiques et celles
-  écartées avec leur motif (par exemple une image restée en PNG, ou un calage qui ne correspond plus). Le dossier source
+  elle se décode aux dimensions de ce calage. Le rapport liste les clés ajoutées et celles écartées avec leur motif, et
+  compte celles déjà identiques (par exemple une image restée en PNG, ou un calage qui ne correspond plus). Le dossier source
   n'est jamais modifié. Une image dont le calage diffère du calage publié compte aussi pour absente côté serveur.
 - Exclut les trois autres gestes « seul ». Accepte `--maps`, `--title` et `--out-dir` ; les options de cuisson, du jeu
   et du rapport (`--natives`, `--forge`, `--avis`, `--rapport-tsv`, `--avant-dir`) sont refusées.
 - Une cuisson complète ultérieure garde le champ tant que le calage ne change pas, et le retire (avec l'image) quand il
-  change : les images sont alors refaites puis ajoutées de nouveau.
+  change (le journal le dit) : les images sont alors refaites puis ajoutées de nouveau. La cuisson ne relit l'ancien
+  sidecar que dans `--out-dir` : une cuisson vers un autre dossier (un aperçu copié ensuite sur le dossier publié) écrit
+  des sidecars sans le champ. Après une telle copie, relancer `--vue3d-seul`.
 
 #### mapfond-webp
 

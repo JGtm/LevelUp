@@ -63,7 +63,7 @@ func verseLesImagesVue3D(ctx context.Context, depuis, fonds string, filtre map[s
 		if !ok || cle == "" || e.IsDir() || (filtre != nil && !filtre[cle]) {
 			continue
 		}
-		etat, motif, err := verseUneImageVue3D(depuis, fonds, cle)
+		etat, motif, err := verseUneImageVue3D(ctx, depuis, fonds, cle)
 		switch {
 		case err != nil:
 			slog.ErrorContext(ctx, "mapfond: versement de l'image Vue 3D impossible", "err", err, "carte", cle)
@@ -83,7 +83,7 @@ func verseLesImagesVue3D(ctx context.Context, depuis, fonds string, filtre map[s
 
 // verseUneImageVue3D contrôle l'image de la clé `cle` puis la verse. Un motif non vide dit pourquoi elle est écartée
 // (rien n'est écrit) ; une erreur est un échec de lecture ou d'écriture, pas un jugement sur l'image.
-func verseUneImageVue3D(depuis, fonds, cle string) (etat etatVue3D, motif string, err error) {
+func verseUneImageVue3D(ctx context.Context, depuis, fonds, cle string) (etat etatVue3D, motif string, err error) {
 	cheminSidecar := filepath.Join(fonds, cle+".json")
 	s, err := mapfondsidecar.Load(cheminSidecar)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -100,7 +100,7 @@ func verseUneImageVue3D(depuis, fonds, cle string) (etat etatVue3D, motif string
 	if motif != "" || err != nil {
 		return 0, motif, err
 	}
-	etat, err = poseLImageVue3D(fonds, cle, octets, s)
+	etat, err = poseLImageVue3D(ctx, fonds, cle, octets, s)
 	return etat, "", err
 }
 
@@ -157,7 +157,7 @@ func lisLImageDuPoste(depuis string, local mapfondsidecar.CalageLocalVue3D, s *m
 // poseLImageVue3D copie l'image dans le dossier des fonds et nomme le champ `vue3d` dans le sidecar `s`. Une image
 // déjà publiée aux mêmes octets sous le même champ est « inchangée » : rien n'est réécrit. L'image est écrite avant le
 // sidecar, et retirée si le sidecar ne s'écrit pas, pour qu'aucun fichier `.vue3d.` ne reste sans sidecar qui le nomme.
-func poseLImageVue3D(fonds, cle string, octets []byte, s *mapfondsidecar.MapBackground) (etatVue3D, error) {
+func poseLImageVue3D(ctx context.Context, fonds, cle string, octets []byte, s *mapfondsidecar.MapBackground) (etatVue3D, error) {
 	voulu := &mapfondsidecar.MapBackgroundVue3D{Image: mapfondsidecar.NomImageVue3D(cle), Calibration: mapfondsidecar.CalageDe(s.Calibration)}
 	destination := filepath.Join(fonds, voulu.Image)
 	existant, errLecture := os.ReadFile(destination) //nolint:gosec // nom produit par NomImageVue3D
@@ -177,7 +177,7 @@ func poseLImageVue3D(fonds, cle string, octets []byte, s *mapfondsidecar.MapBack
 	if err := mapfondsidecar.Write(filepath.Join(fonds, cle+".json"), *s); err != nil {
 		if errLecture != nil {
 			if errRetrait := os.Remove(destination); errRetrait != nil {
-				slog.Warn("mapfond: image Vue 3D versee non retiree apres l'echec du sidecar", "err", errRetrait, "path", destination)
+				slog.WarnContext(ctx, "mapfond: image Vue 3D versee non retiree apres l'echec du sidecar", "err", errRetrait, "path", destination)
 			}
 		}
 		return 0, err

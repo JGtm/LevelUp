@@ -21,7 +21,7 @@ export interface ReliefText {
   backgroundHint: string
   /** L'infobulle du fond Relief quand la part tirée du maillage de navigation est connue : une seule phrase, qui remplace `backgroundHint`. */
   backgroundMeshFmt: (percent: number) => string
-  /** Le fond « Vue 3D » (bureau seulement) : la carte vue de dessus par la scène 3D, option du segmenté « Fond ». */
+  /** Le fond « Satellite » : la carte vue de dessus par la scène 3D, publiée avec les fonds ou faite au bureau ; option du segmenté « Fond », à la place du Rendu. */
   vue3d: string
   vue3dHint: string
   /** Le groupe « Étage » : titre, (i), « Tout » et ses infobulles. */

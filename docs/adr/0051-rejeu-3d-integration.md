@@ -229,7 +229,7 @@ Decision of the maintainer, 2026-12-08. It amends D-8 and the last two bullets o
   are renders, made by the scene, of the map elements of Halo Infinite; they are not game files, but they remain content
   of the game's owners and fall under section 4 of `NOTICE`, on the same footing as the other map images. The other
   clauses of D-8 are unchanged: no game file is distributed, and the scene's credit is kept.
-- **Where and how.** `data/titles/{slug}/reference/map_backgrounds/<key>.vue3d.webp`, lossless WebP only. The map's
+- **Where and how.** `data/titles/{slug}/reference/map_backgrounds/<key>.vue3d.webp`, WebP only, as the page produced it. The map's
   sidecar `<key>.json` declares it in a field `vue3d` that holds `image` (the file name) and `calibration` (a copy of the
   calibration of the background at the time of the render). Only `internal/mapfondsidecar` reads and writes the field.
 - **A stale image is an absent image (ADR 0049 D-15, unchanged in its rule).** An image is used only when its copy of the

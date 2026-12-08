@@ -835,7 +835,7 @@ lists them grouped):
 6. **Add the published "Satellite" images** (`--vue3d-seul`, with `--vue3d-depuis`) — the top-down 3D images and the
    sidecar field `vue3d`. Excludes the other three "only" gestures.
 
-Common to gestures 1 to 4 and 6 (selection and output): `--maps` (native map: its installed folder, e.g. `ridgeline`;
+Common to gestures 1 to 4 (selection and output; gesture 6 takes only `--maps`, `--title` and `--out-dir`): `--maps` (native map: its installed folder, e.g. `ridgeline`;
 Forge map: its `map_id`; empty = every catalogue map installed locally), `--title slug`, `--out-dir DIR` (default
 `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FILE[,FILE...]` (the user's verdict, map
 by map, on the background / navigation-mesh crossing: the first file gives the rule, the next ones `ignorer` /
@@ -953,13 +953,15 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<folder>" 
   in `<Data>/titles/{slug}/map_vue3d/`, or those of the maintainer's rendering tool). Each image is added to `--out-dir`
   as `{key}.vue3d.webp`, and the sidecar gets the field `vue3d` (`image`, `calibration`) through `internal/mapfondsidecar`.
 - An image enters only if its background is published, it is a WebP, its calibration copy equals the sidecar's and it
-  decodes at the calibration's size. The report lists the keys added, the keys already identical, and those set aside
-  with the reason (for instance an image still in PNG, or a calibration that no longer matches). The source folder is
+  decodes at the calibration's size. The report lists the keys added and those set aside with the reason, and counts the
+  keys already identical (for instance an image still in PNG, or a calibration that no longer matches). The source folder is
   never modified. An image whose calibration differs from the published one counts as absent for the server too.
 - Excludes the three other "only" gestures. Takes `--maps`, `--title` and `--out-dir`; the options about cooking, the
   game and the report (`--natives`, `--forge`, `--avis`, `--rapport-tsv`, `--avant-dir`) are refused.
 - A later complete cooking keeps the field while the calibration is unchanged and removes it (with the image) when it
-  changes: the images are then made again and added again.
+  changes (the log says so): the images are then made again and added again. The cooking reads the previous sidecar in
+  `--out-dir` only: a cooking into another folder (a preview later copied over the published one) writes sidecars
+  without the field. After such a copy, run `--vue3d-seul` again.
 
 #### mapfond-webp
 
