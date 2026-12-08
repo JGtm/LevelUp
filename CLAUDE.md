@@ -284,7 +284,8 @@ make generate-types         # openapi.yaml -> apps/web/src/lib/api/generated.ts
 make dev                    # go-api (air) + vite
 # Redémarrage du serveur air local : Start-Process détaché, puis vérifier le port 8000
 
-# Requêtes DuckDB ad hoc (pas de Python)
+# Requêtes DuckDB ad hoc (pas de Python). CLI duckdb en version 1.5.6, la même que la
+# bibliothèque embarquée par le serveur ; une CLI plus récente ne doit jamais ouvrir une base en écriture.
 duckdb data/titles/halo_infinite/warehouse/metadata.duckdb "SELECT ..."
 go run apps/go-api/cmd/inspect_bp/main.go            # outil Go (CGO : gcc msys64)
 
