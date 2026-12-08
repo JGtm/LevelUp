@@ -220,3 +220,159 @@ Sorties gardées : `f447bb2d_delta.tsv`, `ed8adf67_delta.tsv`, et les TSV de `cl
 - **Incident 1** : en nettoyant, j'ai lancé `go clean -cache` une fois sans `GOCACHE`. Le cache de compilation Go par défaut du poste (`AppData/Local/go-build`) est vidé. Aucune donnée perdue ; la prochaine compilation qui l'utilise repartira de zéro. Les caches dédiés (`go-build-prec-*`, `go-build-v192`…) ne sont pas touchés.
 - **Incident 2** : une ligne `python -` tapée par erreur a lancé l'interpréteur sans script ; il n'a rien exécuté et a été arrêté. Aucun Python n'a été écrit.
 - Le modèle « biais + variance par arme » essayé en plus a été écarté : mal calibré (1 963 faux attendus pour 1 123 réels en Fiesta).
+
+
+---
+
+# Étape 1 (2026-12-08) : règles de compte de l API par arme, estimées sur le parc
+
+## Lecture par arme, étape 1 : comment l'API compte les tirs et les touches
+
+Date : 2026-12-08. Périmètre : Disrupteur, Crémateur, Needler, armes de véhicule. Le Rayon de Sentinelle est hors étude.
+Aucun match d'essai n'a été joué : tout vient du parc du poste (films, rejeux, base), en lecture seule.
+
+Chaque affirmation porte « vérifié » (mesuré ou relu sur pièces) ou « déduit » (raisonné), avec ce qui la vérifierait.
+
+## 1. Cadre de mesure
+
+- L'API donne deux nombres par joueur et par match : tirs et touches. Un joueur est « juste » quand la précision tirée du film est à 3 points de celle de l'API. Seuls les joueurs à 20 tirs ou plus comptent.
+- Base recalculée, version 1.13 du jeu (vérifié) : Fiesta 3 917 joueurs, 2 772 justes (70,8 %) ; classique 6 084 joueurs, 5 529 justes (90,9 %). Husky Raid est rangé avec Fiesta.
+- Bruit de fond, joueurs classiques qui n'ont que des armes sûres (vérifié) : le film donne exactement le nombre de l'API pour 19 % des joueurs en tirs et 25 % en touches ; à 2 près pour 60 % et 74 %. Aucune règle ne fera mieux que cela sur une arme.
+- Méthode : régression robuste (Huber), un coefficient libre par autre arme, variables brutes pour l'arme étudiée, deux moitiés de matchs tenues à part, intervalle à 95 % par rééchantillonnage des matchs. Puis résidu exact sur les joueurs quasi purs, et simulation du nombre de joueurs rendus justes.
+- Les joueurs sont numérotés (J suivi d'un nombre). Les matchs sont cités par leurs 8 premiers caractères.
+
+## 2. Idée générale qui se dégage
+
+Déduit : l'API compte des projectiles, pas des messages de dégât. Un tir par projectile créé, sous-munitions comprises. Une touche par projectile qui touche, quel que soit le nombre de victimes.
+
+Ce qui l'appuie (vérifié) : les secondaires du Crémateur comptent comme tirs (coefficient 1,09) ; le Needler compte une touche par aiguille et zéro pour l'explosion ; le Disrupteur de Fiesta compte plus de tirs que de pressions de gâchette (1,31 fois). Le rejeu 3D documente le même mécanisme pour le Fusil électrique (un projectile né d'une touche, lancé vers l'ennemi le plus proche).
+
+Ce qui la vérifierait : un match d'essai par arme, avec un nombre de tirs connu.
+
+## 3. Needler : règle établie
+
+**Règle la plus probable.** Tirs : inchangés, ils sont déjà justes. Touches : une par message d'aiguille sur un joueur (effets `ec919da5` en classique, `0000d580` en Fiesta) ; l'explosion (`0000d57f`, `4a555df8`) vaut zéro.
+
+**Preuve (vérifié).**
+- Tirs : coefficient 0,990 [0,981 ; 0,998] en classique, 0,992 [0,979 ; 1,006] en Fiesta.
+- Touches, aiguilles seules : 0,967 [0,951 ; 0,979] en classique (moitiés 0,966 et 0,967), 0,998 [0,974 ; 1,020] en Fiesta.
+- Quasi purs classiques (46 joueurs, Needler à 25 % des tirs ou plus, autres armes sûres) : la règle « aiguilles » tombe juste à l'unité pour 21,7 %, à 2 près pour 65,2 %, à 5 près pour 91,3 %. Le bilan actuel : 13,0 %, 50,0 %, 76,1 %. Ajouter l'explosion dégrade : 8,7 %, 45,7 %, 73,9 %.
+- Exemples exacts : match eaed079b, J12977, 42 pour 42 ; match 846044ba, J7217, 48 pour 48 ; match a974fdeb, J9144, 62 pour 62.
+
+**Gain estimé (vérifié par simulation).** Classique : +6 joueurs justes (13 gagnés, 7 perdus). Fiesta : −1 (26 gagnés, 27 perdus). Le bilan Fiesta actuel (0,9 par aiguille plus l'explosion) vaut la même chose en moyenne ; la nouvelle règle est plus simple et repose sur un événement écrit.
+
+**Incertain.** Les aiguilles sur un objet (0,48 en classique, 0,69 en Fiesta, intervalles larges, peu de joueurs). Le coefficient classique reste un peu sous 1 (0,967) : déduit, quelques aiguilles écrites deux fois ; un match d'essai court le dirait.
+
+## 4. Disrupteur classique : règle partielle
+
+Effets : coup direct `5f4f28f1`, dégât continu `7e6a7461`.
+
+**Vérifié.**
+- Le dégât continu dure 75 frames fixes, démarre au 4e coup direct, un message par frame.
+- Sans épisode de dégât continu, tirs et coups directs du film s'accordent avec l'API.
+- Avec épisode, les tirs écrits seuls tombent justes pour 7,1 % des 28 joueurs testables. La règle « un tir de plus par application du dégât continu (début d'épisode, puis chaque coup direct pendant l'épisode) » monte à 35,7 %.
+- Régression : 0,87 [0,65 ; 1,12] tir par application ; 0,64 [0,31 ; 0,99] touche par application.
+
+**Règle la plus probable (déduit).** Chaque application du dégât continu crée un projectile de plus, compté comme un tir et comme une touche. Ce qui le vérifierait : un essai avec 4 coups et plus d'affilée sur la même cible, compte connu.
+
+**Gain estimé.** 0 à +2 joueurs. Le bilan classique actuel vaut déjà à peu près « coups directs plus épisodes ».
+
+**Incertain.** Les touches : trois écritures donnent le même résultat (direct plus 2 par épisode, direct plus messages continus pondérés, direct plus applications). Le parc ne les départage pas (28 joueurs).
+
+## 5. Disrupteur de Fiesta : la plus grosse source d'écart
+
+Projectile `b7147a88` : coup direct `7fe3cedc`, explosion de zone `eea85c26`.
+
+**Vérifié.**
+- La charge se colle : l'explosion de zone suit son coup direct de 22 à 23 frames.
+- 97 % des coups directs sans explosion ont une victime éliminée dans les 24 frames (3 638 sur 3 760).
+- Une explosion sans coup direct est une charge collée au décor.
+- L'API compte plus de tirs que la numérotation des tirs : 1,31 [1,28 ; 1,35], identique sur les deux moitiés (1,311 et 1,310).
+- Touches par événement : coup direct suivi de son explosion 1,29 [1,14 ; 1,47] ; coup direct dont la victime meurt avant l'explosion 2,41 [2,15 ; 2,67] ; explosion seule 3,0 [2,5 ; 3,5] ; explosion sur un voisin 2,6 [1,1 ; 4,5] ; coup direct sur objet 0,6.
+- Tirs : 1,12 par tir numéroté [1,07 ; 1,17], plus 1,41 [1,12 ; 1,67] par victime morte avant l'explosion, plus 1,63 [1,27 ; 2,13] par explosion seule, plus 2,6 par explosion sur un voisin. Le coup direct suivi de son explosion n'ajoute rien (−0,15, intervalle qui contient 0).
+- Les projectiles du Disrupteur ne sont pas écrits dans les créations d'objets du film (0 création pour `b7147a88`, `08077026`, `5cfeef28`).
+
+**Règle la plus probable (déduit).** Un tir et une touche par charge. Quand la victime meurt avant la détonation, ou quand la charge tient au décor, les charges en attente sont recréées : chaque recréation compte un tir et une touche de plus. Modèle réduit qui en découle : touches = 1,12 par coup direct + 1,9 par événement [1,58 ; 2,22] ; tirs = 1,08 par tir numéroté + 1,46 par événement [1,28 ; 1,65].
+
+Cette règle reste statistique : le film n'écrit pas le projectile recréé, donc elle ne s'appuie pas encore sur un événement écrit. Seul un match d'essai la transformerait en règle de grammaire.
+
+**Gain estimé (vérifié par simulation, coefficients ajustés sur tout le parc, donc un peu optimiste).**
+- Touches seules : +47. Tirs seuls : +25. Les deux : +81 joueurs justes en Fiesta (70,8 % à 72,8 %). Modèle réduit : +71.
+- En contrôle tenu à part : +29 (touches) et +21 (tirs).
+- Joueurs où le Disrupteur fait 10 % des tirs ou plus (267) : l'erreur type rognée passe de 10,86 à 6,14 en tirs, de 6,95 à 6,04 en touches.
+
+**Incertain.** Le nombre exact de charges recréées par événement (entre 1,3 et 2,2). Le cas « explosion sur un voisin » (75 joueurs seulement).
+
+## 6. Crémateur : tirs compris, touches non
+
+**Vérifié.**
+- Tirs = projectiles créés. Classique, primaire : 1,02 [0,99 ; 1,06]. Fiesta, secondaire : 1,09 [0,96 ; 1,21] ; primaire 0,87 [0,66 ; 1,12].
+- Chaque primaire crée jusqu'à 2 secondaires, qui détonent tous par minuterie à 233 ms.
+- Film 9a8d7d9b, J8120 : 12 primaires et 22 secondaires, tous avec un message de détonation, un seul avec un impact. Rien dans ces messages ne sépare les 26 touches de l'API. Deux détonations seulement sont à moins de 2,2 unités d'un ennemi.
+- Même joueur : dégâts API 286, dégâts film 260. Les touches de l'API ne sont donc pas un compte de dégâts.
+- Touches, Fiesta : message de zone 1,10 [0,92 ; 1,29], secondaire créé 0,645 [0,48 ; 0,82]. Classique : zone 0,945 [0,75 ; 1,12].
+
+**Règle la plus probable (déduit).** Une touche par projectile qui blesse au moins une cible, pas par victime. Indice : un terme « par instant de dégât » ressort à 0,87 en Fiesta et 1,09 en classique, mais avec des intervalles larges ([−0,14 ; 1,79] et [0,11 ; 2,72]).
+
+**Gain estimé (vérifié par simulation).** +14 en Fiesta, 0 en classique. Le coefficient actuel de 0,55 est déjà à peu près le meilleur coefficient linéaire.
+
+**Incertain.** Le critère exact d'une touche. Le parc ne le donne pas ; un match d'essai est nécessaire.
+
+## 7. Armes de véhicule : cause trouvée dans le code
+
+**Vérifié par relecture du décodeur v1.9.2.**
+- Les armes de véhicule à tir continu n'écrivent aucun tir dans le film (`replay/tir_continu_armes.go` : type de prédiction 1 et débit nul). Ce sont le Ghost, le Banshee, le Chopper, le Wasp, les tourelles du Warthog, du Falcon, du Scorpion et du Wraith.
+- Le bilan ne reconstruit les rafales que pour le Rayon à pied (`replay/bilan_rayon.go`, `rafalesDuRayon` saute toute rafale tenue depuis un véhicule).
+- Il ne reste donc au bilan que les trous de la numérotation des tirs du joueur. Cette numérotation tourne à 256 : un tour complet perdu est invisible. Les trous vus sont rangés sous l'arme du tir qui les révèle, pas sous l'arme du véhicule.
+
+**Vérifié sur le parc.**
+- 424 joueurs de la 1.13 ont une rafale de véhicule ; 173 sont justes.
+- Écart de tirs avec l'API : nul pour 138 ; multiple exact de 256 pour 20 ; autre pour 266.
+- Chez 195 gros utilisateurs, 72 écarts sont à 6 près d'un multiple de 256 (9 attendus au hasard).
+- Les armes de véhicule qui écrivent leurs tirs sont justes (65 pour 66, 86 pour 87, 48 pour 46, 45 pour 44). Exception : le Warthog lance-roquettes, où l'API vaut 1,77 fois les tirs écrits.
+- Touches : 1,015 [0,98 ; 1,05] par message sur un joueur ; 0,58 [0,52 ; 0,78] sur un véhicule ; environ 0,15 sur un objet.
+- Tirs de l'API par frame de rafale : Ghost 0,195 [0,18 ; 0,20] (la table du jeu dit 0,25), Scorpion 0,40, Wraith 0,28, Wasp 0,225, Banshee 0,16, tourelle du Warthog 0,12.
+
+**Règle la plus probable.** Garder la numérotation, et lui ajouter des tours de 256, le nombre de tours étant choisi par la cadence de l'arme fois la durée des rafales. La numérotation est un événement écrit ; la cadence ne sert qu'à lever l'ambiguïté du tour.
+
+**Gain estimé (vérifié par simulation).** 173 à 204 joueurs justes (+31) sur la 1.13 ; 530 à 590 toutes versions. Le repli naïf « cadence fois durée », sans la numérotation, fait pire que l'existant (146) : à ne pas retenir.
+
+**Incertain.** Les 266 écarts « autres ». Déduit : tirs faits après le dernier tir écrit du joueur (aucun tir ultérieur ne révèle le trou), ou plusieurs tours perdus. Ce qui le vérifierait : un essai au Ghost seul, gâchette tenue jusqu'à la surchauffe, puis rien d'autre.
+
+## 8. Matchs d'essai encore utiles
+
+Par ordre de gain attendu.
+
+1. **Disrupteur de Fiesta** (gain possible : environ 80 joueurs). Quatre séquences séparées, compte de tirs noté : charges qui explosent sur une cible vivante ; cible tuée par un autre tir avant la détonation ; tir au sol près d'une cible ; tir dans le vide.
+2. **Ghost seul** (environ 30 à 60 joueurs avec les autres véhicules). Gâchette tenue jusqu'à la surchauffe, un nombre connu de fois, sans autre arme ensuite.
+3. **Crémateur, les deux variantes** (environ 14 joueurs, mais règle inconnue). Tirs dans le vide, au sol, sur une cible, sur un allié.
+4. **Disrupteur de base**. Quatre coups et plus d'affilée sur la même cible.
+5. **Warthog lance-roquettes**. Quelques salves comptées, pour comprendre le 1,77.
+6. **Fusil électrique**. Tir sur une cible avec un ennemi voisin, pour confirmer que les sous-munitions comptent.
+
+Le Needler n'a pas besoin de match d'essai.
+
+## 9. Rejouer les mesures
+
+Dossier : `<dossier de travail>/etape1/`
+
+- `resultats.txt` : toutes les tables de ce rapport (406 lignes).
+- `rejouer.sh` : relance toutes les mesures à partir de `feat.tsv`.
+- `main.go` et les fichiers `ext.go`, `ext2.go`, `data.go`, `reg.go`, `purs.go`, `tl.go`, `delai.go`, `prox.go`, `vehic.go`, `sim.go` : l'outil, en Go, bibliothèque standard. Commandes : `ext` (extraction des rejeux vers `feat.tsv`, environ 2 minutes), `reg` (régression), `purs` (résidu exact), `sim` (joueurs rendus justes), `tl`, `delai`, `prox`, `vehic`.
+- `cartes/` : lecture de la base par le pilote DuckDB Go (nom de carte par match).
+- `instrument/zz_etape1_test.go.txt` et `deto.sh` : instrument de lecture des détonations d'un film, à poser dans une copie du décodeur, jamais dans le dépôt.
+- `feat.tsv` a été supprimé (40 Mo). Il se régénère par la commande `ext`. Les fichiers `joueurs.tsv` et `bilan_armes.tsv` de l'étape 0 sont à recopier depuis `../classement/` avant de relancer.
+
+Toutes les commandes Go se lancent avec `GOCACHE=<cache go dédié>`.
+
+## 10. Crédits
+
+- Table des effets de dégât (`damageeffects/data/effects.tsv` du décodeur) : tirée de libfilmshell, projet OpenSpartan, par Den, licence MIT.
+- Décalages des canons et documentation des sous-munitions (rejeu 3D, `shot.go`, `shot_effects.go`) : llampwall, projet infinite-theater-3d.
+
+## 11. Limites et incidents
+
+- Aucune écriture dans un dépôt, dans `<archive des films>` ni dans `<dossier des rejeux>` (vérifié : les outils n'ouvrent ces dossiers qu'en lecture).
+- Un seul film a été lu par l'instrument (9a8d7d9b). Un second (carte « Aquarius - Forge ») n'a pas pu l'être : son nom n'est pas dans le catalogue des bornes de carte.
+- Les gains simulés du Disrupteur de Fiesta utilisent des coefficients ajustés sur le même parc : ils sont un peu optimistes. Les chiffres tenus à part (+29 et +21) sont la borne prudente.
+- Le Disrupteur et le Crémateur n'ont pas de règle appuyée sur un événement écrit du film. Leur règle reste statistique tant qu'un match d'essai ne l'a pas confirmée.
