@@ -66,15 +66,7 @@ func runReplayEvents(cfg *config.AppConfig, args []string) error {
 	}
 
 	if *dryRun {
-		fmt.Println("--- dry-run, liste seulement ---")
-		for i, id := range broken {
-			if i < 20 {
-				fmt.Printf("  %s\n", id)
-			}
-		}
-		if len(broken) > 20 {
-			fmt.Printf("  ... (+ %d autres)\n", len(broken)-20)
-		}
+		printBrokenMatches(broken)
 		return nil
 	}
 
@@ -100,6 +92,30 @@ func runReplayEvents(cfg *config.AppConfig, args []string) error {
 	}
 
 	afterAnomaly := observability.LoadCounter("highlight_events_parse_anomaly_total")
+	printReplayReport(res, beforeAnomaly, afterAnomaly)
+
+	if res.Errors > 0 {
+		return fmt.Errorf("%d erreur(s) lors du replay", res.Errors)
+	}
+	return nil
+}
+
+// printBrokenMatches liste les 20 premiers matchs cassés (dry-run) et chiffre le reste.
+func printBrokenMatches(broken []string) {
+	fmt.Println("--- dry-run, liste seulement ---")
+	for i, id := range broken {
+		if i < 20 {
+			fmt.Printf("  %s\n", id)
+		}
+	}
+	if len(broken) > 20 {
+		fmt.Printf("  ... (+ %d autres)\n", len(broken)-20)
+	}
+}
+
+// printReplayReport imprime le bilan du replay ; le delta du compteur d'anomalies de parse
+// se lit entre avant et après.
+func printReplayReport(res go_sync.ReplayResult, beforeAnomaly, afterAnomaly int64) {
 	fmt.Println("\n=== Rapport replay highlight events ===")
 	fmt.Printf("  total processed   : %d\n", res.Total)
 	fmt.Printf("  healed (events>0) : %d  (events insérés : %d)\n", res.Healed, res.EventsInserted)
@@ -108,11 +124,6 @@ func runReplayEvents(cfg *config.AppConfig, args []string) error {
 	fmt.Printf("  parse_anomaly     : %d  (compteur expvar : %d → %d, delta=%d)\n",
 		res.ParseAnomaly, beforeAnomaly, afterAnomaly, afterAnomaly-beforeAnomaly)
 	fmt.Printf("  errors            : %d\n", res.Errors)
-
-	if res.Errors > 0 {
-		return fmt.Errorf("%d erreur(s) lors du replay", res.Errors)
-	}
-	return nil
 }
 
 // _ = domain.SyncResult permettra une future éventuelle extension du résumé.
