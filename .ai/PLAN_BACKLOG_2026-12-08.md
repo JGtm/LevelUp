@@ -186,6 +186,7 @@ Un agent Fable, sur un worktree propre de la release, sans écriture hors de `.a
 - [ ] **A.6 (S, témoins)** N° 32 `[garde-rails]` : les quatre portes « profil suivi » passent par le helper canonique
   (`domain.ProfileGate`), garde-rail qui interdit l'ancien littéral (règle 6). Moyen.
 - [ ] **A.7 (H)** Backlog : entrées de la piste retirées, ligne dans « Récemment complété ».
+  Fait le 2026-12-08 : cinq entrées retirées, répliques réduites, une ligne « Récemment complété » ; sections recomptées sur les titres : 34, 1, 5, 6.
 
 ### Piste W — web (Sonnet ; trois lots)
 
@@ -258,7 +259,7 @@ Dépôt `halo-infinite-film-decoder`, branche depuis son `main`, worktree dédi�
 
 ## 7. Pilote — gestes, artefact, backlog
 
-- [ ] **P.1** Backlog : n° 38 retirée (D-3), n° 50, 22, 24, 16 fermées (D-4 à D-7), n° 39 réduite (D-8), chacune avec sa ligne
+- [x] **P.1** Backlog : n° 38 retirée (D-3), n° 50, 22, 24, 16 fermées (D-4 à D-7), n° 39 réduite (D-8), chacune avec sa ligne
   dans « Récemment complété ».
 - [ ] **P.2** Artefact des vérifications : lignes pour n° 4, 5, 17 (D-24), le contrôle à l'oreille des répliques (D-8) et
   chaque changement visible du plan.
