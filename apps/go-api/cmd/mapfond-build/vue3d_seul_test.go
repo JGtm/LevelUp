@@ -18,7 +18,6 @@ import (
 
 	"github.com/HugoSmits86/nativewebp"
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
-	"golang.org/x/image/webp"
 )
 
 // Le calage des fonds publiés des essais : 30 x 20 pixels.
@@ -222,12 +221,12 @@ func TestVerseLesImagesVue3D_UneVerseeTroisEcartees(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	versee, err := webp.Decode(bytes.NewReader(copie))
-	if err != nil || versee.Bounds().Dx() != largeurVue3DEssai || versee.Bounds().Dy() != hauteurVue3DEssai {
-		t.Errorf("l'image versée ne se décode pas aux dimensions du calage : %v", err)
+	original, err := os.ReadFile(filepath.Join(source, "fraiche.webp"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, _, _, a := versee.At(15, 10).RGBA(); a == 0 {
-		t.Error("un pixel de la silhouette a été coupé")
+	if !bytes.Equal(copie, original) {
+		t.Error("l'image versée n'est pas la copie octet pour octet de celle du poste")
 	}
 	for cle, avant := range sidecarsAvant {
 		apres, err := os.ReadFile(filepath.Join(fonds, cle+".json"))

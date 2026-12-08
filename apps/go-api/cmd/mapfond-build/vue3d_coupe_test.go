@@ -13,7 +13,6 @@ import (
 	"levelup/go-api/internal/mapfondsidecar"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
-	"golang.org/x/image/webp"
 )
 
 // Le calage des essais de coupe : 40 x 30 pixels à 0,5 m par pixel, donc une marge d'un mètre de 2 pixels.
@@ -44,85 +43,93 @@ func satelliteOpaqueEssai(trou image.Rectangle) *image.NRGBA {
 }
 
 // versePourLaCoupeEssai publie le fond de `cle`, pose le Satellite `sat` au poste, lance le versement et rend le bilan,
-// le dossier des fonds et, quand l'image est versée, ses pixels.
-func versePourLaCoupeEssai(t *testing.T, rendu, plan, sat image.Image) (bilanVue3D, string, *image.NRGBA) {
+// le dossier des fonds et les octets du Satellite posés au poste.
+func versePourLaCoupeEssai(t *testing.T, rendu, plan, sat image.Image) (bilanVue3D, string, []byte) {
 	t.Helper()
 	source, fonds := t.TempDir(), t.TempDir()
 	cal := calageCoupeEssai()
 	publieUnFondVue3DEssai(t, fonds, "carte", cal, rendu, plan)
-	poseUnCalageLocalEssai(t, source, "carte", "carte.webp", mapfondsidecar.CalageDe(cal), encodeWebPEssai(t, sat))
+	octets := encodeWebPEssai(t, sat)
+	poseUnCalageLocalEssai(t, source, "carte", "carte.webp", mapfondsidecar.CalageDe(cal), octets)
 	b, err := verseLesImagesVue3D(context.Background(), source, fonds, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	octets, err := os.ReadFile(filepath.Join(fonds, mapfondsidecar.NomImageVue3D("carte")))
-	if err != nil {
-		return b, fonds, nil
-	}
-	decode, err := webp.Decode(bytes.NewReader(octets))
-	if err != nil {
-		t.Fatalf("image versée illisible : %v", err)
-	}
-	if decode.Bounds() != image.Rect(0, 0, largeurCoupeEssai, hauteurCoupeEssai) {
-		t.Fatalf("dimensions versées %v, attendu celles du calage", decode.Bounds())
-	}
-	nrgba := image.NewNRGBA(decode.Bounds())
-	for y := 0; y < hauteurCoupeEssai; y++ {
-		for x := 0; x < largeurCoupeEssai; x++ {
-			nrgba.Set(x, y, decode.At(x, y))
-		}
-	}
-	return b, fonds, nrgba
+	return b, fonds, octets
 }
 
-// Un pixel dans la silhouette est gardé tel quel, un pixel dans la marge d'un mètre (2 pixels) aussi, un pixel au-delà
-// devient transparent ; l'alpha du Satellite n'est jamais relevé.
-func TestVerseVue3D_CoupeALaSilhouette(t *testing.T) {
+// satelliteDansEssai rend un Satellite opaque seulement dans `zone` : un Satellite déjà coupé.
+func satelliteDansEssai(zone image.Rectangle) *image.NRGBA {
+	img := image.NewNRGBA(image.Rect(0, 0, largeurCoupeEssai, hauteurCoupeEssai))
+	for y := zone.Min.Y; y < zone.Max.Y; y++ {
+		for x := zone.Min.X; x < zone.Max.X; x++ {
+			img.SetNRGBA(x, y, color.NRGBA{R: 200, G: 100, B: 50, A: 255})
+		}
+	}
+	return img
+}
+
+// La silhouette de 10 x 10 pixels élargie de la marge d'un mètre (2 pixels) : la zone où un Satellite coupé peut être opaque.
+var margeCoupeEssai = silhouetteCoupeEssai.Inset(-2)
+
+// Un Satellite déjà coupé (opaque jusqu'au bord de la marge d'un mètre) est versé octet pour octet.
+func TestVerseVue3D_ImageCoupeVerseeTelleQuelle(t *testing.T) {
 	fond := fondAvecSilhouetteEssai(largeurCoupeEssai, hauteurCoupeEssai, silhouetteCoupeEssai)
-	sat := satelliteOpaqueEssai(image.Rectangle{})
+	sat := satelliteDansEssai(margeCoupeEssai)
 	sat.SetNRGBA(20, 15, color.NRGBA{R: 9, G: 9, B: 9, A: 100})
-	b, _, v := versePourLaCoupeEssai(t, fondOpaqueEssai(), fond, sat)
-	if len(b.Versees) != 1 || v == nil {
+	b, fonds, octets := versePourLaCoupeEssai(t, fondOpaqueEssai(), fond, sat)
+	if len(b.Versees) != 1 {
 		t.Fatalf("bilan = %+v, attendu 1 versée", b)
 	}
-	cas := []struct {
-		nom   string
-		x, y  int
-		alpha uint8
-	}{
-		{"dans la silhouette", 17, 12, 255},
-		{"alpha du Satellite conservé", 20, 15, 100},
-		{"bord de la marge, à gauche", 13, 15, 255},
-		{"bord de la marge, en haut", 20, 8, 255},
-		{"bord de la marge, en bas", 20, 21, 255},
-		{"bord de la marge, à droite", 26, 15, 255},
-		{"au-delà de la marge, à gauche", 12, 15, 0},
-		{"au-delà de la marge, en haut", 20, 7, 0},
-		{"au-delà de la marge, à droite", 27, 15, 0},
-		{"au-delà de la marge, en bas", 20, 22, 0},
-		{"coin de l'image", 0, 0, 0},
+	verse, err := os.ReadFile(filepath.Join(fonds, mapfondsidecar.NomImageVue3D("carte")))
+	if err != nil || !bytes.Equal(verse, octets) {
+		t.Errorf("l'image versée n'est pas la copie octet pour octet de celle du poste (%v)", err)
 	}
+}
+
+// Un pixel opaque juste au-delà de la marge, dans chacune des quatre directions et dans un coin, fait écarter l'image,
+// et le motif dit combien de pixels sont hors de la zone jouable ; un pixel peu opaque (alpha 127) n'y compte pas.
+func TestVerseVue3D_ImageNonCoupeeEcartee(t *testing.T) {
+	fond := fondAvecSilhouetteEssai(largeurCoupeEssai, hauteurCoupeEssai, silhouetteCoupeEssai)
+	cas := []struct {
+		nom  string
+		x, y int
+	}{{"à gauche", 12, 15}, {"en haut", 20, 7}, {"à droite", 27, 15}, {"en bas", 20, 22}, {"dans le coin", 0, 0}}
 	for _, c := range cas {
-		if got := v.NRGBAAt(c.x, c.y).A; got != c.alpha {
-			t.Errorf("%s (%d,%d) : alpha %d, attendu %d", c.nom, c.x, c.y, got, c.alpha)
+		sat := satelliteDansEssai(margeCoupeEssai)
+		sat.SetNRGBA(c.x, c.y, color.NRGBA{R: 1, A: 255})
+		b, fonds, _ := versePourLaCoupeEssai(t, fondOpaqueEssai(), fond, sat)
+		if len(b.Versees) != 0 || len(b.Ecartees) != 1 || !strings.Contains(b.Ecartees[0].Motif, "image non coupée : 1 pixels opaques hors de la zone jouable") {
+			t.Errorf("%s : bilan = %+v, attendu 1 écartée « image non coupée : 1 pixels opaques hors de la zone jouable »", c.nom, b)
 		}
+		if _, err := os.Stat(filepath.Join(fonds, mapfondsidecar.NomImageVue3D("carte"))); !os.IsNotExist(err) {
+			t.Errorf("%s : une image non coupée a été versée", c.nom)
+		}
+	}
+	sat := satelliteDansEssai(margeCoupeEssai)
+	sat.SetNRGBA(0, 0, color.NRGBA{R: 1, A: 127})
+	if b, _, _ := versePourLaCoupeEssai(t, fondOpaqueEssai(), fond, sat); len(b.Versees) != 1 {
+		t.Errorf("alpha 127 hors silhouette : bilan = %+v, attendu 1 versée (seuil : alpha > 127)", b)
 	}
 }
 
 // fondOpaqueEssai rend une image de fond entièrement opaque : sans plan, elle ne peut pas servir de silhouette.
 func fondOpaqueEssai() *image.NRGBA {
-	return satelliteOpaqueEssai(image.Rectangle{})
+	return satelliteDansEssai(image.Rect(0, 0, largeurCoupeEssai, hauteurCoupeEssai))
 }
 
-// Sans image plan, la silhouette est celle de l'image rendu du fond.
-func TestVerseVue3D_FondSansPlanCoupeParLeRendu(t *testing.T) {
+// Sans image plan, la coupe est contrôlée contre la silhouette de l'image rendu du fond.
+func TestVerseVue3D_FondSansPlanControleParLeRendu(t *testing.T) {
 	rendu := fondAvecSilhouetteEssai(largeurCoupeEssai, hauteurCoupeEssai, silhouetteCoupeEssai)
-	b, _, v := versePourLaCoupeEssai(t, rendu, nil, satelliteOpaqueEssai(image.Rectangle{}))
-	if len(b.Versees) != 1 || v == nil {
+	b, _, _ := versePourLaCoupeEssai(t, rendu, nil, satelliteDansEssai(margeCoupeEssai))
+	if len(b.Versees) != 1 {
 		t.Fatalf("bilan = %+v, attendu 1 versée", b)
 	}
-	if v.NRGBAAt(20, 15).A != 255 || v.NRGBAAt(12, 15).A != 0 || v.NRGBAAt(0, 0).A != 0 {
-		t.Error("la coupe n'a pas suivi la silhouette de l'image rendu")
+	sat := satelliteDansEssai(margeCoupeEssai)
+	sat.SetNRGBA(12, 15, color.NRGBA{R: 1, A: 255})
+	b, _, _ = versePourLaCoupeEssai(t, rendu, nil, sat)
+	if len(b.Versees) != 0 || len(b.Ecartees) != 1 || !strings.Contains(b.Ecartees[0].Motif, "image non coupée") {
+		t.Errorf("pixel hors de la silhouette du rendu : bilan = %+v, attendu 1 écartée non coupée", b)
 	}
 }
 
@@ -141,8 +148,6 @@ func TestVerseVue3D_ImageVideEcartee(t *testing.T) {
 	}
 	for _, c := range cas {
 		sat := image.NewNRGBA(image.Rect(0, 0, largeurCoupeEssai, hauteurCoupeEssai))
-		// Des pixels opaques HORS silhouette ne comptent pas : ils ne rendent pas l'image non vide.
-		sat.SetNRGBA(1, 1, color.NRGBA{A: 255})
 		for i := 0; i < c.couverts; i++ {
 			sat.SetNRGBA(silhouetteCoupeEssai.Min.X+i, silhouetteCoupeEssai.Min.Y, color.NRGBA{R: 1, A: 255})
 		}
@@ -217,23 +222,5 @@ func TestVerseVue3D_FondSansSilhouetteLisible(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(fonds, mapfondsidecar.NomImageVue3D("carte"))); !os.IsNotExist(err) {
 			t.Errorf("%s : une image non coupée a été versée", c.nom)
 		}
-	}
-}
-
-// L'encodage est déterministe : deux versements de la même image donnent les mêmes octets, ce qui fait tenir le contrôle
-// « inchangée ».
-func TestVerseVue3D_EncodageDeterministe(t *testing.T) {
-	fond := fondAvecSilhouetteEssai(largeurCoupeEssai, hauteurCoupeEssai, silhouetteCoupeEssai)
-	sat := satelliteOpaqueEssai(image.Rect(0, 0, 3, 3))
-	var octets [2][]byte
-	for i := range octets {
-		_, fonds, _ := versePourLaCoupeEssai(t, fondOpaqueEssai(), fond, sat)
-		var err error
-		if octets[i], err = os.ReadFile(filepath.Join(fonds, mapfondsidecar.NomImageVue3D("carte"))); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if !bytes.Equal(octets[0], octets[1]) {
-		t.Error("deux versements de la même image donnent des octets différents")
 	}
 }

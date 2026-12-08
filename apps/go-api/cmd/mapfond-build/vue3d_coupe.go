@@ -1,11 +1,12 @@
 package main
 
-// La coupe d'une image « Satellite » à la silhouette du fond, au versement (`-vue3d-seul`).
+// Le contrôle de la coupe d'une image « Satellite » à la silhouette du fond, au versement (`-vue3d-seul`).
 //
-// La scène rend aussi ce qui entoure la carte jouable. Le versement ne garde que les pixels que couvre la silhouette
-// du fond par défaut (l'alpha opaque de l'image plan, sinon celui de l'image rendu), élargie d'un mètre pour ne pas
-// couper les murs ; le reste devient entièrement transparent. Le calage ne change pas, donc les positions restent
-// justes. Une image dont la zone jouable est presque vide est refusée : mieux vaut pas d'image qu'une image creuse.
+// La scène rend aussi ce qui entoure la carte jouable. L'outil de rendu du mainteneur coupe l'image avant de la ranger :
+// ne reste opaque que la silhouette du fond par défaut (l'alpha de l'image plan, sinon de l'image rendu), élargie d'un
+// mètre pour ne pas couper les murs. Le versement ne refait pas cette coupe, il la contrôle : une image qui garde des
+// pixels opaques hors de cette zone est écartée, comme une image dont la zone jouable est presque vide (mieux vaut pas
+// d'image qu'une image creuse). Les octets du poste sont versés tels quels.
 
 import (
 	"bytes"
@@ -20,7 +21,6 @@ import (
 
 	"levelup/go-api/internal/mapfondsidecar"
 
-	"github.com/HugoSmits86/nativewebp"
 	"golang.org/x/image/webp"
 )
 
@@ -34,10 +34,6 @@ const (
 	seuilCouvertureVue3DPourcent = 5
 )
 
-// optionsWebPVue3D : l'encodage du Satellite coupé. Sans perte et déterministe : les mêmes pixels donnent les mêmes
-// octets, ce qui fait tenir le contrôle « inchangée » du versement.
-var optionsWebPVue3D = &nativewebp.Options{CompressionLevel: nativewebp.BestCompression}
-
 // silhouetteVue3D : le masque des pixels opaques du fond par défaut, ligne après ligne (1 = opaque).
 type silhouetteVue3D struct {
 	pixels []uint8
@@ -46,43 +42,41 @@ type silhouetteVue3D struct {
 	compte int
 }
 
-// coupeLImageVue3D rend les octets WebP du Satellite `octets` coupé à la silhouette du fond `s` publié dans `fonds`.
-// Un motif non vide dit pourquoi l'image est écartée (fond sans silhouette lisible, image vide) ; une erreur est un
-// échec de lecture ou d'encodage.
-func coupeLImageVue3D(fonds string, s *mapfondsidecar.MapBackground, octets []byte) ([]byte, string, error) {
+// controleLaCoupeVue3D contrôle que le Satellite `octets` est coupé à la silhouette du fond `s` publié dans `fonds` et
+// n'est pas vide. Un motif non vide dit pourquoi l'image est écartée (fond sans silhouette lisible, image non coupée,
+// image vide) ; une erreur est un échec de lecture.
+func controleLaCoupeVue3D(fonds string, s *mapfondsidecar.MapBackground, octets []byte) (string, error) {
 	sil, motif, err := lisLaSilhouetteVue3D(fonds, s)
 	if motif != "" || err != nil {
-		return nil, motif, err
+		return motif, err
 	}
 	decode, err := webp.Decode(bytes.NewReader(octets))
 	if err != nil {
-		return nil, "image illisible (WebP attendu) : " + err.Error(), nil
+		return "image illisible (WebP attendu) : " + err.Error(), nil
 	}
 	sat := versNRGBAVue3D(decode)
 	if sat.Bounds().Dx() != sil.l || sat.Bounds().Dy() != sil.h {
-		return nil, fmt.Sprintf("dimensions de l'image %dx%d px, fond de %dx%d px", sat.Bounds().Dx(), sat.Bounds().Dy(), sil.l, sil.h), nil
-	}
-	couverts := 0
-	for i, dedans := range sil.pixels {
-		if dedans == 1 && sat.Pix[4*i+3] > seuilOpaqueVue3D {
-			couverts++
-		}
-	}
-	if couverts*100 < seuilCouvertureVue3DPourcent*sil.compte {
-		return nil, fmt.Sprintf("image vide : la scène n'a rien dessiné dans la zone jouable (%d %% couvert)", couverts*100/sil.compte), nil
+		return fmt.Sprintf("dimensions de l'image %dx%d px, fond de %dx%d px", sat.Bounds().Dx(), sat.Bounds().Dy(), sil.l, sil.h), nil
 	}
 	rayon := int(math.Ceil(margeSilhouetteVue3DMetres / s.Calibration.MetersPerPixel))
 	elargie := dilateEnCarre(sil.pixels, sil.l, sil.h, rayon)
-	for i, dedans := range elargie {
-		if dedans == 0 {
-			sat.Pix[4*i], sat.Pix[4*i+1], sat.Pix[4*i+2], sat.Pix[4*i+3] = 0, 0, 0, 0
+	hors, couverts := 0, 0
+	for i := range sil.pixels {
+		opaque := sat.Pix[4*i+3] > seuilOpaqueVue3D
+		switch {
+		case opaque && elargie[i] == 0:
+			hors++
+		case opaque && sil.pixels[i] == 1:
+			couverts++
 		}
 	}
-	var buf bytes.Buffer
-	if err := nativewebp.Encode(&buf, sat, optionsWebPVue3D); err != nil {
-		return nil, "", fmt.Errorf("encodage du Satellite coupé : %w", err)
+	if hors > 0 {
+		return fmt.Sprintf("image non coupée : %d pixels opaques hors de la zone jouable", hors), nil
 	}
-	return buf.Bytes(), "", nil
+	if couverts*100 < seuilCouvertureVue3DPourcent*sil.compte {
+		return fmt.Sprintf("image vide : la scène n'a rien dessiné dans la zone jouable (%d %% couvert)", couverts*100/sil.compte), nil
+	}
+	return "", nil
 }
 
 // lisLaSilhouetteVue3D lit l'image du fond par défaut (le plan quand le sidecar en nomme un, sinon l'image rendu) et

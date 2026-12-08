@@ -991,10 +991,11 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<dossier>"
   elle se décode aux dimensions de ce calage. Le rapport liste les clés ajoutées et celles écartées avec leur motif, et
   compte celles déjà identiques (par exemple une image restée en PNG, ou un calage qui ne correspond plus). Le dossier source
   n'est jamais modifié. Une image dont le calage diffère du calage publié compte aussi pour absente côté serveur.
-- L'image est coupée à la silhouette du fond par défaut (l'alpha de l'image plan, sinon de l'image rendu), élargie d'un
-  mètre : hors de la silhouette, chaque pixel devient entièrement transparent. Une image dont la silhouette est couverte à
-  moins de 5 % est écartée comme vide (la scène n'a rien dessiné dans la zone jouable), de même qu'un fond sans silhouette
-  lisible (absent, illisible ou sans alpha).
+- Les images arrivent déjà coupées (l'outil de rendu du mainteneur les coupe) : seule la silhouette du fond par défaut
+  (l'alpha de l'image plan, sinon de l'image rendu), élargie d'un mètre, peut être opaque. Le geste le contrôle et ajoute les
+  octets tels quels. Il refuse une image non coupée (un pixel opaque, alpha supérieur à 127, hors de la silhouette élargie)
+  et une image vide (silhouette couverte à moins de 5 %), de même qu'un fond sans silhouette lisible (absent, illisible ou
+  sans alpha).
 - Exclut les trois autres gestes « seul ». Accepte `--maps`, `--title` et `--out-dir` ; les options de cuisson, du jeu
   et du rapport (`--natives`, `--forge`, `--avis`, `--rapport-tsv`, `--avant-dir`) sont refusées.
 - Une cuisson complète ultérieure garde le champ tant que le calage ne change pas, et le retire (avec l'image) quand il
