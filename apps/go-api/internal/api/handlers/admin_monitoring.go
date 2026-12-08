@@ -88,32 +88,35 @@ type AdminMonitoringHandler struct {
 }
 
 // WithBuildQueue branche la vue de la file de construction + ouvriers. Séparé du
-// constructeur (déjà à 11 paramètres, plafond du dépôt à 5 largement dépassé) :
-// une 12e position aggraverait la dette au lieu de la contenir.
+// constructeur : la file n'est pas lue par tous les montages.
 func (h *AdminMonitoringHandler) WithBuildQueue(run BuildQueueRunner) *AdminMonitoringHandler {
 	h.buildQueue = run
 	return h
 }
 
+// AdminMonitoringDeps regroupe les dépendances de AdminMonitoringHandler ; chaque champ
+// peut être nil (la section correspondante se dégrade proprement, sans panic).
+type AdminMonitoringDeps struct {
+	Overview     MonitoringOverviewRunner
+	Convergence  ConvergenceReportRunner
+	Perf         PerfStatsRunner
+	Detections   DetectionsRunner
+	SetDetection DetectionStatusRunner
+	Freshness    FreshnessRunner
+	Resources    ResourcesRunner
+	Crons        CronsRunner
+	Sched        *scheduler.AutoSyncScheduler
+	Jobs         *jobs.Store
+}
+
 // NewAdminMonitoringHandler construit le handler. sched et jobs peuvent être
 // nil (sections dégradées, jamais de panic). detections/setDetection/freshness
 // peuvent être nil (dégradation propre).
-func NewAdminMonitoringHandler(
-	overview MonitoringOverviewRunner,
-	convergence ConvergenceReportRunner,
-	perf PerfStatsRunner,
-	detections DetectionsRunner,
-	setDetection DetectionStatusRunner,
-	freshness FreshnessRunner,
-	resources ResourcesRunner,
-	crons CronsRunner,
-	sched *scheduler.AutoSyncScheduler,
-	jobStore *jobs.Store,
-) *AdminMonitoringHandler {
+func NewAdminMonitoringHandler(d AdminMonitoringDeps) *AdminMonitoringHandler {
 	return &AdminMonitoringHandler{
-		overview: overview, convergence: convergence, perf: perf,
-		detections: detections, setDetection: setDetection, freshness: freshness,
-		resources: resources, crons: crons, sched: sched, jobs: jobStore,
+		overview: d.Overview, convergence: d.Convergence, perf: d.Perf,
+		detections: d.Detections, setDetection: d.SetDetection, freshness: d.Freshness,
+		resources: d.Resources, crons: d.Crons, sched: d.Sched, jobs: d.Jobs,
 	}
 }
 

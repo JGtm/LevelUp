@@ -37,9 +37,10 @@ func MountAdminMonitoringRoutes(
 ) {
 	reg.WithAutoSyncScheduler(sched)
 
-	monitoringH := handlers.NewAdminMonitoringHandler(
-		reg.MonitoringOverview, reg.ConvergenceReport, reg.PerfStats,
-		reg.DetectionsReport, reg.SetDetectionStatus, reg.FreshnessReport, reg.ResourcesReport, reg.CronsReport, sched, jobStore).
+	monitoringH := handlers.NewAdminMonitoringHandler(handlers.AdminMonitoringDeps{
+		Overview: reg.MonitoringOverview, Convergence: reg.ConvergenceReport, Perf: reg.PerfStats,
+		Detections: reg.DetectionsReport, SetDetection: reg.SetDetectionStatus, Freshness: reg.FreshnessReport,
+		Resources: reg.ResourcesReport, Crons: reg.CronsReport, Sched: sched, Jobs: jobStore}).
 		// File de construction + ouvriers : l'état vit côté web, donc le dashboard
 		// voit le travail distant sans jamais interroger l'ouvrier (piste F §4bis).
 		WithBuildQueue(reg.BuildQueueReport)
@@ -68,11 +69,12 @@ func MountAdminMonitoringRoutes(
 	// Qualité données : compteurs/listes d'inconnus + actions de résolution
 	// (backfill registry names, traductions metadata) — Phase 2.
 	// Mount gère le Cache-Control:no-store des 2 GET en interne (champ header).
-	dqH := handlers.NewAdminDataQualityHandler(
-		reg.DataQualityCounts, reg.DataQualityIssues,
-		reg.RunRegistryNamesBackfill, reg.ResolveModeTranslation, reg.ResolveAssetTranslation,
-		reg.RunCatalogRefresh, reg.RunLyingBitsReset,
-		ErrActionBusy)
+	dqH := handlers.NewAdminDataQualityHandler(handlers.AdminDataQualityDeps{
+		Counts: reg.DataQualityCounts, Issues: reg.DataQualityIssues,
+		RegistryNames: reg.RunRegistryNamesBackfill, ModeTranslation: reg.ResolveModeTranslation,
+		AssetTranslation: reg.ResolveAssetTranslation,
+		CatalogRefresh:   reg.RunCatalogRefresh, LyingBitsReset: reg.RunLyingBitsReset,
+		BusyErr: ErrActionBusy})
 	dqH.Mount(r, apiOpt)
 
 	// Convergence ciblée d'un joueur (job asynchrone, claim SyncGate).

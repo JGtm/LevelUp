@@ -357,7 +357,7 @@ func (h *TacticalHandler) handleGetMapBackgroundReliefData(w http.ResponseWriter
 		writeErrorFrom(ctx, w, http.StatusInternalServerError, "tactical_error", err)
 		return
 	}
-	servirBlobAvecETag(w, r, blob, typeDonneesRelief, cacheFondDeCarte)
+	servirBlobAvecETag(w, r, blob, contentTypeJSON, cacheFondDeCarte)
 }
 
 // replayPourCarte VALIDE le map_id puis resout le service de rejeu du joueur.

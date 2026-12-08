@@ -239,8 +239,8 @@ func (h *FieldMappingsHandler) handleGet(ctx context.Context, in *fieldMappingsI
 
 	return &fieldMappingsOutput{
 		Status:       http.StatusOK,
-		ContentType:  "application/json",
-		CacheControl: "public, max-age=300",
+		ContentType:  contentTypeJSON,
+		CacheControl: catalogCacheControl,
 		ETag:         entry.etag,
 		Body:         entry.body,
 	}, nil
