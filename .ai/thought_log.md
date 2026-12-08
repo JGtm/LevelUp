@@ -1,3 +1,9 @@
+## [2026-12-08] Backlog : ménage après les plans du 6 au 8 décembre - Complété
+
+- **Décision** : le backlog ne garde que ce qui reste à faire. Bloc « En cours » remis à l'état réel (plans du 29 novembre et du 6 décembre fusionnés, restent gestes de production, vérifications à l'écran, gate-push, main) ; ligne ajoutée pour le décodeur v1.9.2, publié mais pas encore monté dans la release. Idées 3D parquées le 2026-11-29 retirées (précision par arme lue dans le film ; carte connue pendant le match déjà suivie en section 4, piste Discord ajoutée). Les trois défauts v1.9.1 de la section « précision » réduits à une ligne qui renvoie à la v1.9.2.
+- **Résultats** : compteurs des sections recomptés sur les titres : 37, 2, 5 et 7 (les en-têtes disaient 39, 3, 5 et 6). Vérifié : `go.mod` de la release exige encore le décodeur v1.9.1 ; tag v1.9.2 présent sur le dépôt du décodeur.
+- **Suite** : à la fusion de `feat/decodeur-v192`, garder le backlog de la release (la branche porte deux entrées déjà traitées : Critical Dewpoint, Narrows) et retirer la ligne des trois défauts.
+
 ## [2026-12-08] Carte 944396dd : le nom « Narrows » versé dans les données de référence - Complété
 
 - **Décision** : le nom affiché d une carte vient de la base de métadonnées (catalogue des cartes et traductions des assets), qui porte déjà « Narrows » (et « Passages » en français, traduction de Halo) ; seuls les fichiers de référence versionnés gardaient l identifiant. Nom ajouté en tête des noms du fichier annexe du fond et dans le nom public du catalogue des objectifs. L entrée par identifiant de mapquant-build et sa clé de bornes restent : elles servent de repli à un match dont le nom de carte vaut encore l identifiant.
