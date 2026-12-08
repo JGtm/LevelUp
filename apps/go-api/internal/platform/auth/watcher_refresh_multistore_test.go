@@ -11,9 +11,12 @@ package auth
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"levelup/go-api/internal/platform/auth/tokencipher"
 )
 
 // newMultiStoreForWatcher crée un MultiUserTokenStore tempdir avec une entrée
@@ -69,8 +72,8 @@ func TestEnsureWatcherAccessToken_MultiStoreEmpty_NoFallback(t *testing.T) {
 	prov := &stubProvider{oauthResp: "access"}
 
 	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
-	if err != nil {
-		t.Fatalf("err = %v", err)
+	if !errors.Is(err, ErrPoolConsentMissing) { // fichier du compte absent = refus
+		t.Fatalf("err = %v, attendu ErrPoolConsentMissing", err)
 	}
 	if got != "" {
 		t.Errorf("access_token = %q, want vide (aucune source legacy depuis Phase 5)", got)
@@ -91,8 +94,8 @@ func TestEnsureWatcherAccessToken_EnvVarIgnored(t *testing.T) {
 	prov := &stubProvider{oauthResp: "access"}
 
 	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "2623439693412443")
-	if err != nil {
-		t.Fatalf("err = %v", err)
+	if !errors.Is(err, ErrPoolConsentMissing) { // fichier du compte absent = refus
+		t.Fatalf("err = %v, attendu ErrPoolConsentMissing", err)
 	}
 	if got != "" || prov.lastCall != "" {
 		t.Errorf("env var servie (got=%q lastCall=%q) — la source env est supprimée (ADR 0023 Phase 5)",
@@ -321,4 +324,46 @@ func TestEnsureWatcherAccessToken_AccordManquant_AucunJetonNeSert(t *testing.T) 
 			}
 		})
 	}
+}
+
+// Fichier du compte ABSENT = refus (aucune décision) : même un access_token encore valide dans l'état
+// du watcher ne sert pas. Fichier SCELLÉ ou illisible : l'accord n'est pas prouvé, erreur rendue, aucun
+// jeton ne sert.
+func TestEnsureWatcherAccessToken_FichierDuCompte_AbsentScelleIllisible(t *testing.T) {
+	const xuid = "2623439693412443"
+	etat := func(t *testing.T) *TokenStore {
+		return newStoreWithTokens(t, &StoredTokens{AccessToken: "encore-valide", OAuthExpiresAt: time.Now().Add(time.Hour)})
+	}
+	t.Run("absent", func(t *testing.T) {
+		multi := NewMultiUserTokenStore(filepath.Join(t.TempDir(), "m"))
+		prov := &stubProvider{oauthResp: "a"}
+		got, err := EnsureWatcherAccessToken(context.Background(), multi, etat(t), prov, xuid)
+		if !errors.Is(err, ErrPoolConsentMissing) || got != "" {
+			t.Fatalf("(%q, %v), attendu (\"\", ErrPoolConsentMissing)", got, err)
+		}
+	})
+	t.Run("scelle", func(t *testing.T) {
+		dir := seedSealed(t, xuid)
+		multi := NewMultiUserTokenStoreWithCipher(dir, tokencipher.Plain())
+		prov := &stubProvider{oauthResp: "a"}
+		got, err := EnsureWatcherAccessToken(context.Background(), multi, etat(t), prov, xuid)
+		if err == nil || errors.Is(err, ErrPoolConsentMissing) || got != "" || prov.lastCall != "" {
+			t.Fatalf("(%q, %v) lastCall=%q : attendu une erreur de lecture et aucun jeton", got, err, prov.lastCall)
+		}
+	})
+	t.Run("illisible", func(t *testing.T) {
+		dir := filepath.Join(t.TempDir(), "m")
+		multi := NewMultiUserTokenStore(dir)
+		if err := multi.Upsert(&UserTokens{XUID: xuid, Gamertag: "J", OAuthRefreshToken: "rt"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, xuid+".json"), []byte("{pas du json"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		prov := &stubProvider{oauthResp: "a"}
+		got, err := EnsureWatcherAccessToken(context.Background(), multi, etat(t), prov, xuid)
+		if err == nil || errors.Is(err, ErrPoolConsentMissing) || got != "" || prov.lastCall != "" {
+			t.Fatalf("(%q, %v) lastCall=%q : attendu une erreur de lecture et aucun jeton", got, err, prov.lastCall)
+		}
+	})
 }

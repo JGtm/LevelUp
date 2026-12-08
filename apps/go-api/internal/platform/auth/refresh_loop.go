@@ -213,7 +213,7 @@ func (r *RefreshLoop) trackerConsent(ctx context.Context, tokens *StoredTokens) 
 		return consentGranted
 	case err == nil || errors.Is(err, ErrUserTokensNotFound):
 		slog.WarnContext(ctx, "refresh_loop: accord de mise en commun retiré ou absent, le jeton du suivi de présence ne sert plus, suivi arrêté",
-			"xuid", tokens.XSTSXUID, "hint", "l'accord se redonne dans les réglages, onglet Synchronisation")
+			"xuid", tokens.XSTSXUID, "hint", "un accord redonné dans les réglages (onglet Synchronisation) ne reprend le suivi qu'au prochain démarrage du serveur")
 		if r.onConsentLost != nil {
 			r.onConsentLost(tokens.XSTSXUID)
 		}

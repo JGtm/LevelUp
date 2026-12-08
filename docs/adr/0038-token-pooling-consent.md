@@ -64,4 +64,6 @@ The 2026-12-06 amendment read the tracker account's consent only at server start
 - **`EnsureWatcherAccessToken` checks the consent itself** and returns `ErrPoolConsentMissing` without using any token, including the still-valid access token of the tracker state, when the account has no granted consent. Callers no longer have to assume it.
 - **Distinct log causes** at start: a connected account without consent ("pooling consent missing") is no longer reported as expired tokens, and no connected account at all is a third message.
 
+- **Effect of a new consent.** A consent given again after a withdrawal does not restart the tracking: the loop and the daemon stay stopped until the next server start. A token the daemon already holds keeps serving until the next check (at most the loop interval); when the file is unreadable the token is no longer refreshed, but the XSTS in memory serves until it expires.
+
 Unchanged: the account is always found by xuid, never by gamertag; no decision still means refusal; the Device Code Flow rule of the 2026-12-06 amendment stands.

@@ -229,7 +229,7 @@ func resolveTracker(store *auth.TokenStore, multi *auth.MultiUserTokenStore) (*a
 			return tokens, true
 		}
 		slog.Warn("watcher: le compte du tracker n'a pas d'accord de mise en commun enregistré, il ne sert plus de tracker",
-			"xuid", tokens.XSTSXUID, "hint", "l'accord se redonne dans les réglages, onglet Synchronisation")
+			"xuid", tokens.XSTSXUID, "hint", "un accord redonné dans les réglages (onglet Synchronisation) ne reprend le suivi qu'au prochain démarrage du serveur")
 		if saveErr := store.Save(&auth.StoredTokens{}); saveErr != nil {
 			slog.Error("watcher: effacement de l'état du tracker sans accord échoué, daemon désactivé", "err", saveErr)
 			return nil, false

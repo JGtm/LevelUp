@@ -82,18 +82,10 @@ func EnsureWatcherAccessToken(
 	slog.DebugContext(ctx, "watcher_refresh: appel ensure_access_token",
 		"xuid", xuid, "event", evID)
 
-	// 0. Le jeton du suivi interroge la présence de tous les joueurs suivis : il ne sert que sur un
-	//    accord de mise en commun enregistré et non retiré (ADR 0038), relu ICI et non supposé par
-	//    l'appelant. Un compte sans fichier n'a aucune source : le cas ordinaire plus bas.
+	// 0. Accord relu ICI et non supposé par l'appelant (voir checkTrackerConsent).
 	if multiStore != nil && xuid != "" {
-		granted, cerr := multiStore.PoolConsent(xuid)
-		switch {
-		case cerr == nil && !granted:
-			slog.WarnContext(ctx, "watcher_refresh: accord de mise en commun manquant ou retiré, aucun jeton ne sert le suivi de présence",
-				"xuid", xuid, "hint", "l'accord se redonne dans les réglages, onglet Synchronisation")
-			return "", ErrPoolConsentMissing
-		case cerr != nil && !errors.Is(cerr, ErrUserTokensNotFound) && !errors.Is(cerr, ErrTokenFileSealed):
-			return "", fmt.Errorf("EnsureWatcherAccessToken: lecture de l'accord: %w", cerr)
+		if err := checkTrackerConsent(ctx, multiStore, xuid); err != nil {
+			return "", err
 		}
 	}
 
@@ -194,4 +186,24 @@ func lookupRefreshToken(ctx context.Context, multiStore *MultiUserTokenStore, xu
 		return "", "", ""
 	}
 	return user.OAuthRefreshToken, user.XUID, "multi_user_store"
+}
+
+// checkTrackerConsent vérifie que le compte du suivi a un accord de mise en commun enregistré et non
+// retiré (ADR 0038), lu dans son fichier de jetons. Le jeton du suivi interroge la présence de tous les
+// joueurs suivis : sans accord, aucun jeton ne sert.
+//
+// Un fichier ABSENT vaut refus (aucune décision = refus) : ErrPoolConsentMissing. Un fichier scellé ou
+// illisible n'est ni un accord ni un refus prouvé : erreur de lecture rendue, aucun jeton ne sert.
+func checkTrackerConsent(ctx context.Context, multiStore *MultiUserTokenStore, xuid string) error {
+	granted, err := multiStore.PoolConsent(xuid)
+	switch {
+	case err == nil && granted:
+		return nil
+	case err == nil || errors.Is(err, ErrUserTokensNotFound):
+		slog.WarnContext(ctx, "watcher_refresh: accord de mise en commun manquant ou retiré, aucun jeton ne sert le suivi de présence",
+			"xuid", xuid, "hint", "un accord redonné dans les réglages (onglet Synchronisation) ne reprend le suivi qu'au prochain démarrage du serveur")
+		return ErrPoolConsentMissing
+	default:
+		return fmt.Errorf("EnsureWatcherAccessToken: lecture de l'accord: %w", err)
+	}
 }

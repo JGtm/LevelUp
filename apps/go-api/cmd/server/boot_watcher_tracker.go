@@ -89,7 +89,7 @@ func logNoTracker(all map[string]*auth.UserTokens) {
 	for _, ut := range all {
 		if ut != nil && ut.OAuthRefreshToken != "" && !ut.SharesWithPool() {
 			slog.Warn("watcher: accord de mise en commun manquant, aucun compte connecté n'a donné son accord, daemon désactivé",
-				"hint", "l'accord se donne dans les réglages, onglet Synchronisation")
+				"hint", "l'accord se donne dans les réglages (onglet Synchronisation), effet au prochain démarrage du serveur")
 			return
 		}
 	}
