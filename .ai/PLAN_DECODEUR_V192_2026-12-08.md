@@ -118,6 +118,16 @@ Lire ce fichier, puis `git log --oneline -10` sur les deux branches, puis `ListA
   ou moins de l'API parmi eux : Fiesta 72,8 -> 69,0 %, classiques 93,3 -> 90,8 % (exacts 97,1 -> 96,3 %, approximatifs
   78,1 -> 71,9 %). Calculé depuis ces totaux : les joueurs ajoutés sont à 3 points pour 47 % (Fiesta) et 75 % (classiques).
   L'ancien rapport, faux dans sa forme, écartait en pratique des joueurs mal lus. Décision du user attendue.
+- 2026-12-08, v1.9.3 (constats des agents et de la revue, hors périmètre, versés au backlog à la clôture) :
+  (a) tirs d'avant le premier tir écrit absents du bilan général, alors que le numéro de ce tir les donne (environ 216 coups
+  de Ghost pour un joueur de 0862dce4) : règle générale de la numérotation, change tous les films ;
+  (b) saut de numérotation de 222 sur une autre unité, arme non nommée (084a804d) ;
+  (c) revue P2, déduit : un film au canal des munitions dérivé qui porte un Rayon écrit sur un emplacement pourrait ne plus
+  être refusé (`internal/grammar/inventory_delta_ammo.go`, chargeurs 121 à 250 publiés comme portés) ;
+  (d) contenance du chargeur du Rayon tirée des films (`internal/grammar/data/contenances.tsv`) faute de lecture du tag
+  par la brique des fichiers du jeu ;
+  (e) réserves publiées par les images-clés sans limite (jusqu'à 2 018), la limite de 400 ne couvrant que le canal delta ;
+  aucun bilan ne les lit.
 
 ## 6. Suite : décodeur v1.9.3 (décision du user, 2026-12-08)
 
