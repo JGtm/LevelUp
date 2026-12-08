@@ -87,12 +87,12 @@ func (c *AppConfig) TitleSettingsPath(slug string) string {
 
 // demoModeEnabledValue : la seule valeur (insensible à la casse) de LEVELUP_DEMO_MODE qui
 // active la démo — sémantique d'avant B5, inchangée (pas de "1" ni de "yes").
-const demoModeEnabledValue = "true"
+const demoModeEnabledValue = envValueTrue
 
 // demoModeFromEnv lit LEVELUP_DEMO_MODE (source unique de la lecture, partagée par Load et
 // DemoLogsDir).
 func demoModeFromEnv() bool {
-	return strings.ToLower(getEnvOrDefault("LEVELUP_DEMO_MODE", "false")) == demoModeEnabledValue
+	return strings.ToLower(getEnvOrDefault("LEVELUP_DEMO_MODE", envValueFalse)) == demoModeEnabledValue
 }
 
 // DemoLogsDir rend le dossier des logs du mode démo (`<démo>/runtime/logs`) quand le

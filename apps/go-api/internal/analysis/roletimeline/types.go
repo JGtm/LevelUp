@@ -27,7 +27,7 @@ import (
 // Rev est la révision du calcul des rôles par tranche. Elle monte quand une règle de ce paquet
 // change, ou quand les règles du badge changent (empreinte figée par TestRev_LieeAuxReglesDuBadge).
 // Elle est rangée avec chaque passe : le rattrapage rejoue les matchs rangés à une autre révision.
-const Rev = 1
+const Rev = 2
 
 // SliceMS est la largeur d'une tranche, en millisecondes de la partie jouée.
 const SliceMS = 30_000

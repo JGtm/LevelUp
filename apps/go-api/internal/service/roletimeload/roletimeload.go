@@ -36,6 +36,20 @@ func LoadTime(
 	return got, true
 }
 
+// LoadPasses charge, en UNE lecture bornée par `ids`, quels matchs ont une passe retenue et si elle est
+// mesurée. Rend faux quand l'appelant ne doit rien poser : lecteur nil, liste vide, lecture en échec.
+func LoadPasses(ctx context.Context, repo port.RoleTimelineRepository, ids []string, scope string) (map[string]bool, bool) {
+	if repo == nil || len(ids) == 0 {
+		return nil, false
+	}
+	got, err := repo.LoadRolePasses(ctx, ids)
+	if err != nil {
+		degrade(ctx, scope, len(ids), err)
+		return nil, false
+	}
+	return got, true
+}
+
 // LoadMatch charge la passe retenue d'UN match et rend son statut servi : `no_film` quand aucune
 // passe n'est rangée, `unmeasured` quand la passe refuse la mesure, `measured` sinon. Rend faux quand
 // l'appelant ne doit pas servir le bloc (lecteur nil, capability absente, lecture en échec).

@@ -28060,6 +28060,13 @@ components:
             - "null"
         role_time:
           $ref: '#/components/schemas/RoleTime'
+        role_time_status:
+          description: 'État des rôles MVP et LVP de la session : mesurés, aucun film lu, ou film lu mais non mesurable.'
+          enum:
+            - measured
+            - no_film
+            - unmeasured
+          type: string
         session_label:
           type: string
         skill_rating_delta:

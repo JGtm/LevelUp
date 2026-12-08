@@ -3,6 +3,7 @@
 // une lecture bornée par la liste des matchs).
 //
 //	LoadMatchRoles   UN match : sa passe entière, mesurée ou non (tranches et temps par joueur)
+//	LoadRolePasses   un lot de matchs : quels matchs ont une passe, et si elle est mesurée
 //	LoadRoleTime     un lot de matchs : le temps par rôle des joueurs demandés, passes mesurées seules
 //
 // Jamais `v_gamertag_lookup` : aucun nom n'est lu ici. Table absente :
@@ -53,6 +54,44 @@ const qRoleTimeByMatch = `
 SELECT r.match_id, r.xuid, r.mvp_ms, r.lvp_ms, r.ranked_ms, r.joined_ms
 FROM match_role_timeline_latest r
 WHERE %s AND r.measured AND r.row_kind = 'player'`
+
+// qRolePassesByMatch : une ligne par match qui a une passe retenue ; le prédicat de liste est posé par
+// LoadRolePasses (%s). `measured` est le même sur toutes les lignes d'une passe.
+const qRolePassesByMatch = `
+SELECT r.match_id, bool_or(r.measured)
+FROM match_role_timeline_latest r
+WHERE %s
+GROUP BY r.match_id`
+
+// LoadRolePasses rend, pour chaque match de `matchIDs` qui a une passe retenue, si elle est mesurée.
+func (r *RoleTimelineRepo) LoadRolePasses(ctx context.Context, matchIDs []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(matchIDs) == 0 {
+		return out, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, roleTimelineQueryTimeout)
+	defer cancel()
+	db, release, err := r.pdb.SharedReadDB().Get(ctx)
+	if err != nil {
+		return out, fmt.Errorf("RoleTimelineRepo: shared reader: %w", err)
+	}
+	defer release()
+	par, arg := clauseListeMatchs("r.match_id", matchIDs)
+	rows, err := db.QueryContext(ctx, fmt.Sprintf(qRolePassesByMatch, par), arg)
+	if err != nil {
+		return out, roleTimelineQueryErr(ctx, err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var measured bool
+		if err := rows.Scan(&id, &measured); err != nil {
+			return out, fmt.Errorf("RoleTimelineRepo: scan: %w", err)
+		}
+		out[id] = measured
+	}
+	return out, rows.Err()
+}
 
 // LoadMatchRoles rend la passe retenue d'UN match. port.ErrNotFound (par [NotFound]) : aucune passe.
 func (r *RoleTimelineRepo) LoadMatchRoles(ctx context.Context, matchID string) (roletimeline.MatchRoles, error) {

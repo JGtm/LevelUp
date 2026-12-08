@@ -185,7 +185,7 @@ export function MatchViewPage() {
     <>
       {busyView === 'banner' && (
         <div className="px-6 pt-4">
-          <DataUpdating testId="match-data-updating" />
+          <DataUpdating testId="match-data-updating" error={error} />
         </div>
       )}
       <MatchViewContent

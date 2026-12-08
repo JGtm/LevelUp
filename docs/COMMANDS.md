@@ -342,6 +342,9 @@ go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit
 #    --force rewrites the rest. --dry-run opens the database READ-ONLY (no migration; coexists with a
 #    running server): one line per match, including whether the last slice matches the badge, then a
 #    tally by reason. Without --dry-run: SERVER STOPPED. --db and --replays-dir point at a copy.
+#    ORDER (end-of-match badge reading the film's perfect kills, D-19): run `backfill-usage-summary` FIRST
+#    (it stores them), THEN this command; the tally's count of measured matches "whose last slice differs
+#    from the badge" must then be 0.
 go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
 go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
 
@@ -362,6 +365,23 @@ go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--li
 #    --replays-dir point at a copy of the database and another artifact folder.
 go run ./cmd/levelup backfill-kickoff --dry-run [--db PATH] [--replays-dir DIR] [--title S]
 go run ./cmd/levelup backfill-kickoff [--lot N] [--db PATH] [--replays-dir DIR] [--title S]
+
+# 4 ter-ter. Highlights calibration: pours the moments players dismissed (deleting a clip stores a "none"
+#    vote, ADR 0052 D-10) into the detector's ground truth (`internal/service/highlights/testdata/
+#    verite_terrain.json`, key `negatifs`) as ANONYMISED negatives: "a moment the detector must not propose".
+#    The ground truth is versioned and public, so it holds only anonymous keys (`M31` match, `J02` player).
+#    The table key -> real match / real player lives OUTSIDE the repository, in
+#    data/titles/<slug>/highlights_calibration/correspondance.json (`PathResolver.HighlightsCalibrationTablePath`;
+#    back it up: without it the keys already poured cannot be read back). The command never prints a real
+#    identifier. Reads the dismissals through the `_latest` view with `OpenReadForQuery` (coexists with a running
+#    server). The window (replay axis) is put on the match clock with the replay artifact of the match; with no
+#    artifact the dismissal is left for a later run, a dismissal stored without a window is poured without one
+#    (not judgeable). Idempotent: a dismissal already poured is not duplicated. It also takes over the keys of the
+#    tests' `testdata/ids.local.json` so new keys never collide. --dry-run prints the count and writes nothing
+#    (neither the table nor the ground truth). `TestVeriteTerrain` reads the negatives: a moment the detector
+#    proposes on a dismissed window is an error.
+go run ./cmd/levelup calibrate-highlights --dry-run [--db PATH] [--replays-dir DIR] [--title S]
+go run ./cmd/levelup calibrate-highlights [--truth FILE] [--table FILE] [--ids-locaux FILE] [--db PATH] [--replays-dir DIR] [--title S]
 
 # 4 ter-bis. Truncated durations: matches whose registry duration is shorter than the game (last
 #    highlight event more than 60 s after the duration, OR stored replay longer than the duration by

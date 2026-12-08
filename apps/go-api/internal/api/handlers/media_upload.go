@@ -110,14 +110,7 @@ func (h *MediaHandler) PostUploadMedia(w http.ResponseWriter, r *http.Request) {
 	}
 
 	capturesDir := h.resolveCapturesDir(titleSlug, gamertag)
-	capturesBase := ""
-	var deleteSourceVal *bool
-	if h.settingsStore != nil {
-		if cfg, err := h.settingsStore.Load(); err == nil {
-			capturesBase = cfg.MediaCapturesBaseDir
-			deleteSourceVal = cfg.MediaDeleteSourceAfterTranscode
-		}
-	}
+	capturesBase, deleteSourceVal := h.uploadStoredSettings()
 	// Politique de rétention de l'original résolue LIVE (capacité, env, store, défaut).
 	deleteSource := h.resolveDeleteSource(deleteSourceVal)
 	slog.InfoContext(r.Context(), "upload: requête reçue",
@@ -155,6 +148,19 @@ func (h *MediaHandler) PostUploadMedia(w http.ResponseWriter, r *http.Request) {
 	BumpMediaFeedVersion()
 	h.emitMediaAdded(r.Context(), slug, gamertag, result.NewIndexed,
 		uploadStart, sharedSocialDBPath, sharedMatchesDBPath)
+}
+
+// uploadStoredSettings lit dans les réglages le dossier de base des captures et le choix
+// de conserver ou non l original ; vides si le magasin est absent ou illisible.
+func (h *MediaHandler) uploadStoredSettings() (capturesBase string, deleteSource *bool) {
+	if h.settingsStore == nil {
+		return "", nil
+	}
+	cfg, err := h.settingsStore.Load()
+	if err != nil {
+		return "", nil
+	}
+	return cfg.MediaCapturesBaseDir, cfg.MediaDeleteSourceAfterTranscode
 }
 
 // acquireUploadSlot prend une place d'envoi, en attendant au plus uploadSlotWait. Sans

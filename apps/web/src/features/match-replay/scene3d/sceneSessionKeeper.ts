@@ -3,14 +3,16 @@
  *
  * Le paquet de la scène garde d'une ouverture à l'autre ce qu'il a chargé (carte, bibliothèques, moteur de rendu) ;
  * il ne sait que tout libérer (`releaseSceneSession`). Ce gardien décide QUAND, avec trois règles :
- *  - UNE SEULE CARTE : la scène qui s'ouvre sur une autre clé (match et qualité) que celle gardée libère d'abord la
+ *  - UNE SEULE CARTE : la scène qui s'ouvre sur une autre clé (carte et qualité) que celle gardée libère d'abord la
  *    précédente. La mémoire ne porte jamais deux cartes d'ouvertures différentes ;
- *  - LA MÊME CLÉ SE RETROUVE : rouvrir le même match à la même qualité avant la fin du délai ne recharge rien ;
+ *  - LA MÊME CLÉ SE RETROUVE : rouvrir la même carte à la même qualité avant la fin du délai, par le même match ou par
+ *    un autre match de cette carte, ne recharge ni la carte ni les bibliothèques ;
  *  - LA SORTIE DÉFINITIVE LIBÈRE : quitter la page du rejeu arme un délai (`SCENE_RETAIN_MS`) ; s'il s'écoule sans
  *    réouverture, tout est libéré.
  *
- * La clé du cache du paquet est le match et la qualité : une carte rouverte par un AUTRE match se recharge. Garder
- * la carte d'un match pour un autre match de la même carte demande un changement du paquet de la scène.
+ * La clé du gardien est celle du cache du paquet : la carte (`SceneHost.mapKey`, donnée par le serveur) et la qualité.
+ * Sans clé de carte (le serveur ne la connaît pas encore), la clé retombe sur le match : une carte rouverte par un
+ * autre match se recharge alors, comme le fait le paquet.
  *
  * Rien ici ne lit le DOM ni React : le libérateur et l'horloge sont passés, pour les tests.
  */
@@ -18,9 +20,16 @@
 /** Combien de temps la carte reste en mémoire après la sortie de la page du rejeu (10 minutes). */
 export const SCENE_RETAIN_MS = 10 * 60 * 1000
 
-/** La clé du cache : le match et la qualité de la scène montée. */
-export function sceneSessionKey(matchId: string, quality: string): string {
-  return `${matchId}|${quality}`
+/** Ce que la clé lit de l'hôte de la scène : la carte (sinon le match) et la qualité. */
+export interface SceneSessionKeyInput {
+  matchId: string
+  mapKey?: string
+  quality: string
+}
+
+/** La clé du cache : la carte et la qualité de la scène montée, le match à défaut de clé de carte. */
+export function sceneSessionKey({ matchId, mapKey, quality }: SceneSessionKeyInput): string {
+  return `${mapKey ? `carte:${mapKey}` : `match:${matchId}`}|${quality}`
 }
 
 export interface SceneSessionKeeperDeps {

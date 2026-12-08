@@ -56,7 +56,8 @@ const oauthAccessTokenTTL = 50 * time.Minute
 //
 // Retours :
 //   - access_token : "" si le store ne donne pas de RT utilisable.
-//   - error : seulement pour erreurs structurelles (store watcher illisible).
+//   - error : seulement pour erreurs structurelles (store watcher illisible, lecture de l'accord en
+//     échec) et ErrPoolConsentMissing quand le compte n'a pas d'accord de mise en commun.
 //     Absence de RT ou refresh raté → ("", nil), pour permettre au caller de
 //     retomber sur un mode dégradé (XSTS déjà stocké encore valide).
 //
@@ -80,6 +81,13 @@ func EnsureWatcherAccessToken(
 	ctx, evID := logging.WithEvent(ctx, "auth.watcher_refresh:"+xuid)
 	slog.DebugContext(ctx, "watcher_refresh: appel ensure_access_token",
 		"xuid", xuid, "event", evID)
+
+	// 0. Accord relu ICI et non supposé par l'appelant (voir checkTrackerConsent).
+	if multiStore != nil && xuid != "" {
+		if err := checkTrackerConsent(ctx, multiStore, xuid); err != nil {
+			return "", err
+		}
+	}
 
 	tokens, err := store.Load()
 	if err != nil {
@@ -178,4 +186,24 @@ func lookupRefreshToken(ctx context.Context, multiStore *MultiUserTokenStore, xu
 		return "", "", ""
 	}
 	return user.OAuthRefreshToken, user.XUID, "multi_user_store"
+}
+
+// checkTrackerConsent vérifie que le compte du suivi a un accord de mise en commun enregistré et non
+// retiré (ADR 0038), lu dans son fichier de jetons. Le jeton du suivi interroge la présence de tous les
+// joueurs suivis : sans accord, aucun jeton ne sert.
+//
+// Un fichier ABSENT vaut refus (aucune décision = refus) : ErrPoolConsentMissing. Un fichier scellé ou
+// illisible n'est ni un accord ni un refus prouvé : erreur de lecture rendue, aucun jeton ne sert.
+func checkTrackerConsent(ctx context.Context, multiStore *MultiUserTokenStore, xuid string) error {
+	granted, err := multiStore.PoolConsent(xuid)
+	switch {
+	case err == nil && granted:
+		return nil
+	case err == nil || errors.Is(err, ErrUserTokensNotFound):
+		slog.WarnContext(ctx, "watcher_refresh: accord de mise en commun manquant ou retiré, aucun jeton ne sert le suivi de présence",
+			"xuid", xuid, "hint", "un accord redonné dans les réglages (onglet Synchronisation) ne reprend le suivi qu'au prochain démarrage du serveur")
+		return ErrPoolConsentMissing
+	default:
+		return fmt.Errorf("EnsureWatcherAccessToken: lecture de l'accord: %w", err)
+	}
 }

@@ -38,11 +38,12 @@ import (
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 )
 
-// UsageLevelUpRev est la révision du calcul des trois colonnes (bris, recharges, vengeances),
-// rangée dans `match_usage_films.levelup_rev` et comparée par `levelup backfill-usage-summary` :
-// un match dont la passe courante porte une autre révision est re-dérivé. À CHANGER dès qu'une
-// règle de `analysis/shieldcycle` ou `analysis/revenge`, ou leur jointure ici, change de résultat.
-const UsageLevelUpRev = "lu2"
+// UsageLevelUpRev est la révision du calcul des quatre colonnes (bris, recharges, vengeances,
+// éliminations parfaites du film), rangée dans `match_usage_films.levelup_rev` et comparée par
+// `levelup backfill-usage-summary` : un match dont la passe courante porte une autre révision est
+// re-dérivé. À CHANGER dès qu'une règle de `analysis/shieldcycle`, de `analysis/revenge` ou de
+// [PerfectKillsDuFilm], ou leur jointure ici, change de résultat.
+const UsageLevelUpRev = "lu3"
 
 // EntreesMesuresUsage : ce que les mesures lisent en base, pour UN match, avant tout writer.
 type EntreesMesuresUsage struct {
@@ -60,7 +61,7 @@ func AttacherMesuresLevelUp(s *replay.UsageSummary, doc *replay.ReplayDocument, 
 		return persist.UsageLevelUp{}
 	}
 	m := mesurerMatch(doc, in)
-	out := persist.UsageLevelUp{Players: map[string]persist.UsageLevelUpPlayer{}}
+	out := persist.UsageLevelUp{Players: map[string]persist.UsageLevelUpPlayer{}, PerfectRead: m.parfaitesLues}
 	// La révision ne se pose que si le fil des morts ET les équipes ont été lus : sans eux les
 	// vengeances ne sont pas mesurées, et la révision ferait croire le match à jour au rattrapage
 	// (qui compare cette valeur). Laissée vide, il reprend le match.
@@ -96,6 +97,8 @@ type mesuresMatch struct {
 	tracked        map[string]bool // xuid ayant au moins une piste dans le document
 	vengeances     map[string]int
 	revengeMeasure bool
+	parfaites      map[string]int // éliminations parfaites du film ([PerfectKillsDuFilm])
+	parfaitesLues  bool
 }
 
 func mesurerMatch(doc *replay.ReplayDocument, in EntreesMesuresUsage) *mesuresMatch {
@@ -106,6 +109,7 @@ func mesurerMatch(doc *replay.ReplayDocument, in EntreesMesuresUsage) *mesuresMa
 			m.tracked[lives[i].XUID] = true
 		}
 	}
+	m.parfaites, m.parfaitesLues = PerfectKillsDuFilm(doc)
 	if in.Frags.Read && len(in.Equipes) > 0 {
 		m.revengeMeasure = true
 		m.vengeances = revenge.Count(fragsDeVengeance(in.Frags.Kills), in.Equipes)
@@ -124,16 +128,23 @@ func (m *mesuresMatch) joueur(xuid string) persist.UsageLevelUpPlayer {
 		v := m.vengeances[xuid]
 		out.RevengeKills = &v
 	}
+	if m.parfaitesLues {
+		p := m.parfaites[xuid]
+		out.PerfectKills = &p
+	}
 	return out
 }
 
 // candidats : les xuid qui peuvent porter une mesure non nulle (pistes et vengeurs), triés.
 func (m *mesuresMatch) candidats() []string {
-	set := make(map[string]bool, len(m.tracked)+len(m.vengeances))
+	set := make(map[string]bool, len(m.tracked)+len(m.vengeances)+len(m.parfaites))
 	for x := range m.tracked {
 		set[x] = true
 	}
 	for x := range m.vengeances {
+		set[x] = true
+	}
+	for x := range m.parfaites {
 		set[x] = true
 	}
 	out := make([]string, 0, len(set))
@@ -144,9 +155,9 @@ func (m *mesuresMatch) candidats() []string {
 	return out
 }
 
-// aUneValeurNonNulle dit si au moins une des trois mesures vaut plus que zéro.
+// aUneValeurNonNulle dit si au moins une des quatre mesures vaut plus que zéro.
 func aUneValeurNonNulle(m persist.UsageLevelUpPlayer) bool {
-	for _, p := range []*int{m.ShieldBreaks, m.ShieldRecharges, m.RevengeKills} {
+	for _, p := range []*int{m.ShieldBreaks, m.ShieldRecharges, m.RevengeKills, m.PerfectKills} {
 		if p != nil && *p > 0 {
 			return true
 		}

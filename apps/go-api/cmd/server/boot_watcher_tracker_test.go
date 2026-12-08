@@ -1,7 +1,11 @@
 package main
 
 import (
+	"bytes"
+	"log/slog"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -171,6 +175,95 @@ func TestResolveTracker_DeuxComptesMemeGamertag(t *testing.T) {
 		got, ok := resolveTracker(store, multi)
 		if !ok || got.XSTSXUID != "100" {
 			t.Fatalf("état sans xuid : (%+v, %v), attendu l'adoption du compte 100 par son xuid", got, ok)
+		}
+	})
+}
+
+// capturerJournal redirige slog vers un tampon le temps du test.
+func capturerJournal(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	return &buf
+}
+
+// N° 18 : un magasin de jetons illisible n'est pas un refus d'accord. Le suivi se désactive pour ce
+// démarrage, l'état rangé reste intact, et le journal donne la vraie cause avec l'erreur.
+func TestResolveTracker_MagasinIllisible_EtatConserveEtVraieCause(t *testing.T) {
+	etat := &auth.StoredTokens{XSTSXUID: "100", XSTSGamertag: "Alice", XSTSToken: "x"}
+	// La branche « balayage du dossier en erreur » (os.ReadDir) ne se provoque pas de façon portable :
+	// sous Windows un dossier remplacé par un fichier se lit comme absent.
+	cas := map[string]func(t *testing.T, store *auth.TokenStore, multi *auth.MultiUserTokenStore, dir string){
+		// Le fichier du compte du tracker est corrompu : lecture en échec, ni accord ni refus.
+		"fichier du compte corrompu": func(t *testing.T, _ *auth.TokenStore, multi *auth.MultiUserTokenStore, dir string) {
+			seedAccount(t, multi, "100", "Alice", true)
+			if err := os.WriteFile(filepath.Join(dir, "watcher_tokens", "100.json"), []byte("{pas du json"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		},
+	}
+	for nom, preparer := range cas {
+		t.Run(nom, func(t *testing.T) {
+			dir := t.TempDir()
+			store := auth.NewTokenStore(filepath.Join(dir, "watcher_tokens.json"))
+			multi := auth.NewMultiUserTokenStore(filepath.Join(dir, "watcher_tokens"))
+			if err := store.Save(etat); err != nil {
+				t.Fatal(err)
+			}
+			preparer(t, store, multi, dir)
+			journal := capturerJournal(t)
+
+			if got, ok := resolveTracker(store, multi); ok {
+				t.Fatalf("le suivi doit être désactivé pour ce démarrage, obtenu (%+v, true)", got)
+			}
+			kept, err := store.Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if kept.XSTSXUID != "100" || kept.XSTSToken != "x" {
+				t.Fatalf("l'état du tracker a été effacé sur une simple erreur de lecture : %+v", kept)
+			}
+			sortie := journal.String()
+			if !strings.Contains(sortie, "lecture du magasin de jetons") || !strings.Contains(sortie, "err=") {
+				t.Fatalf("le journal ne donne pas la cause de lecture avec err :\n%s", sortie)
+			}
+			if strings.Contains(sortie, "pas d'accord de mise en commun") {
+				t.Fatalf("le journal annonce un refus d'accord à tort :\n%s", sortie)
+			}
+		})
+	}
+}
+
+// N° 20 : des comptes connectés mais sans accord de mise en commun donnent un message distinct de
+// celui des jetons expirés ; sans aucun compte, un troisième message.
+func TestResolveTracker_SansCompteConsentant_MessageDAccordManquant(t *testing.T) {
+	t.Run("comptes sans accord", func(t *testing.T) {
+		store, multi := trackerFixture(t)
+		seedAccount(t, multi, "100", "Alice", false)
+		journal := capturerJournal(t)
+
+		if got, ok := resolveTracker(store, multi); ok {
+			t.Fatalf("(%+v, true) : aucun compte ne consent, le suivi ne doit pas démarrer", got)
+		}
+		sortie := journal.String()
+		if !strings.Contains(sortie, "accord de mise en commun manquant") {
+			t.Fatalf("journal sans le message d'accord manquant :\n%s", sortie)
+		}
+		if strings.Contains(sortie, "expirés") {
+			t.Fatalf("le journal parle de jetons expirés alors que l'accord manque :\n%s", sortie)
+		}
+	})
+	t.Run("aucun compte", func(t *testing.T) {
+		store, multi := trackerFixture(t)
+		journal := capturerJournal(t)
+
+		if _, ok := resolveTracker(store, multi); ok {
+			t.Fatal("aucun compte : le suivi ne doit pas démarrer")
+		}
+		if sortie := journal.String(); strings.Contains(sortie, "accord de mise en commun manquant") {
+			t.Fatalf("aucun compte ne manque d'accord :\n%s", sortie)
 		}
 	})
 }

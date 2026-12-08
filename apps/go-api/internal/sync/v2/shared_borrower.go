@@ -77,7 +77,9 @@ func sharedBorrower(src SharedSwapSource, cached func() *sql.DB, wait, step time
 			case sharedprovider.StateRO:
 				// Bascule commencée entre l'état lu et l'emprunt : Get attend au plus un pas
 				// (ErrSwapTimeout) ou rend l'échec de réouverture (ErrSwapFailed) ; on reprend
-				// la boucle. Provider fermé, contexte fini : arrêt.
+				// la boucle. Le pas ne vaut que si ctx ne porte pas déjà un budget de requête : un budget
+				// existant n'est ni reposé ni allongé (sharedprovider.WithSwapWaitBudget), et un travail détaché
+				// d'une requête reçoit le sien par readbudget.Detach. Provider fermé, contexte fini : arrêt.
 				db, release, err := src.Get(sharedprovider.WithSwapWaitBudget(ctx, step))
 				if err == nil {
 					return db, release, nil

@@ -1,7 +1,8 @@
-// Package scheduler — auto_sync_engine.go : factory du moteur de sync (BuildEngine, la
+// auto_sync_engine.go : factory du moteur de sync (BuildEngine, la
 // source unique de wiring engine) + résolution des runners (default / live-title) et du
 // slug de titre. Extrait de auto_sync.go (K2c, 2026-07-06) pour scinder le god-file
 // (scheduler / factory engine / métriques-convergence).
+
 package scheduler
 
 import (

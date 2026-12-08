@@ -9,6 +9,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -51,6 +52,9 @@ type RefreshLoop struct {
 	// (reauth requise). Nullable. Sert au ping Discord opt-in (PR-B). Le marquage
 	// d'état est fait directement sur multiMirror (MarkReauthRequired).
 	onReauthNotify func(xuid, gamertag string)
+
+	// onConsentLost est invoqué UNE fois quand l'accord du tracker est retiré (nullable).
+	onConsentLost func(xuid string)
 }
 
 // NewRefreshLoop crée un RefreshLoop.
@@ -81,6 +85,14 @@ func (r *RefreshLoop) WithReauthNotify(fn func(xuid, gamertag string)) *RefreshL
 	return r
 }
 
+// WithConsentLost branche le rappel invoqué UNE fois quand le compte du tracker n'a plus d'accord de
+// mise en commun (ADR 0038, amendement du 2026-12-08) : la boucle s'arrête alors d'elle-même, sans
+// avoir utilisé le jeton, et l'appelant arrête ce que le tracker alimente.
+func (r *RefreshLoop) WithConsentLost(fn func(xuid string)) *RefreshLoop {
+	r.onConsentLost = fn
+	return r
+}
+
 // Run démarre la boucle de refresh. Bloquant — à lancer dans une goroutine.
 // S'arrête quand ctx est annulé. L'annulation interrompt un échange HTTP en cours (les requêtes
 // portent ctx) mais jamais une écriture de jeton : une fois la réponse lue, le refresh_token
@@ -99,7 +111,9 @@ func (r *RefreshLoop) Run(ctx context.Context) {
 	)
 
 	// Vérification initiale immédiate
-	r.check(ctx)
+	if !r.check(ctx) {
+		return
+	}
 
 	ticker := time.NewTicker(r.interval)
 	defer ticker.Stop()
@@ -110,17 +124,30 @@ func (r *RefreshLoop) Run(ctx context.Context) {
 			slog.InfoContext(ctx, "refresh_loop: arrêté")
 			return
 		case <-ticker.C:
-			r.check(ctx)
+			if !r.check(ctx) {
+				return
+			}
 		}
 	}
 }
 
-// check effectue une vérification et un refresh si nécessaire.
-func (r *RefreshLoop) check(ctx context.Context) {
+// check effectue une vérification et un refresh si nécessaire. Rend false quand la boucle doit
+// s'arrêter : l'accord de mise en commun du compte du tracker est retiré.
+func (r *RefreshLoop) check(ctx context.Context) bool {
 	tokens, err := r.store.Load()
 	if err != nil {
 		slog.WarnContext(ctx, "refresh_loop: erreur lecture token store", "err", err)
-		return
+		return true
+	}
+
+	// ADR 0038 (amendement du 2026-12-08) : l'accord est relu à chaque contrôle, avant tout usage du
+	// jeton. Retiré : la boucle s'arrête. Illisible : ce n'est pas un retrait, le jeton ne sert pas ce
+	// tour-ci et le prochain contrôle relit.
+	switch r.trackerConsent(ctx, tokens) {
+	case consentWithdrawn:
+		return false
+	case consentUnknown:
+		return true
 	}
 
 	// ADR 0023 Phase 5 (2026-08-25) : le refresh_token vient du
@@ -129,7 +156,7 @@ func (r *RefreshLoop) check(ctx context.Context) {
 	if refreshToken == "" {
 		slog.DebugContext(ctx, "refresh_loop: pas de refresh_token dans le store, skip",
 			"xuid", tokens.XSTSXUID)
-		return
+		return true
 	}
 
 	// Étape 1 : refresh access_token si nécessaire
@@ -140,16 +167,16 @@ func (r *RefreshLoop) check(ctx context.Context) {
 				// Arrêt demandé : l'échange a été interrompu AVANT toute réponse, le refresh_token
 				// stocké reste celui qui était valide ; rien n'a été écrit.
 				slog.InfoContext(ctx, "refresh_loop: refresh OAuth interrompu par l'arrêt", "err", err)
-				return
+				return true
 			}
 			slog.ErrorContext(ctx, "refresh_loop: échec refresh OAuth", "err", err)
-			return
+			return true
 		}
 		// Recharger après update
 		tokens, err = r.store.Load()
 		if err != nil {
 			slog.WarnContext(ctx, "refresh_loop: erreur relecture après OAuth refresh", "err", err)
-			return
+			return true
 		}
 	}
 
@@ -157,6 +184,44 @@ func (r *RefreshLoop) check(ctx context.Context) {
 	if !tokens.IsXSTSValid(xstsRefreshMargin) {
 		slog.InfoContext(ctx, "refresh_loop: XSTS expiré ou proche expiration, refresh...")
 		r.refreshXSTS(ctx, tokens)
+	}
+	return true
+}
+
+// consentVerdict est le résultat d'une relecture de l'accord du tracker.
+type consentVerdict int
+
+const (
+	// consentGranted : accord enregistré et non retiré, le jeton peut servir.
+	consentGranted consentVerdict = iota
+	// consentWithdrawn : retrait ou absence de décision, le jeton ne sert plus.
+	consentWithdrawn
+	// consentUnknown : le fichier de jetons ne se lit pas, ni accord ni retrait prouvé.
+	consentUnknown
+)
+
+// trackerConsent relit dans le magasin l'accord du compte du tracker (par son xuid). Sans magasin
+// miroir ni xuid, rien ne désigne un compte : accordé, la boucle n'a alors aucun jeton à utiliser
+// (trackerRefreshToken rend ""). Sur un retrait, journalise la cause et prévient l'appelant une fois.
+func (r *RefreshLoop) trackerConsent(ctx context.Context, tokens *StoredTokens) consentVerdict {
+	if r.multiMirror == nil || tokens.XSTSXUID == "" {
+		return consentGranted
+	}
+	granted, err := r.multiMirror.PoolConsent(tokens.XSTSXUID)
+	switch {
+	case err == nil && granted:
+		return consentGranted
+	case err == nil || errors.Is(err, ErrUserTokensNotFound):
+		slog.WarnContext(ctx, "refresh_loop: accord de mise en commun retiré ou absent, le jeton du suivi de présence ne sert plus, suivi arrêté",
+			"xuid", tokens.XSTSXUID, "hint", "un accord redonné dans les réglages (onglet Synchronisation) ne reprend le suivi qu'au prochain démarrage du serveur")
+		if r.onConsentLost != nil {
+			r.onConsentLost(tokens.XSTSXUID)
+		}
+		return consentWithdrawn
+	default:
+		slog.ErrorContext(ctx, "refresh_loop: lecture de l'accord de mise en commun échouée, jeton non utilisé ce tour-ci",
+			"xuid", tokens.XSTSXUID, "err", err)
+		return consentUnknown
 	}
 }
 

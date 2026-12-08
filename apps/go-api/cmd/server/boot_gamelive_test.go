@@ -56,7 +56,7 @@ func TestHostPlayerTargets_JoueurConnecteSurTitreAClientPC(t *testing.T) {
 		enPause,
 		summary("4000", "Console", "titre_console"),
 	}}
-	got, err := hostPlayerTargets(dir, players, pcOnly)(context.Background())
+	got, err := hostPlayerTargets(dir, players, pcOnly, nil)(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestHostPlayerTargets_PlusieursComptesPremierParXuid(t *testing.T) {
 	players := fakePlayers{players: []domain.PlayerSummary{
 		summary("9000", "Neuf", "titre_pc"), summary("5000", "Cinq", "titre_pc"),
 	}}
-	got, err := hostPlayerTargets(dir, players, pcOnly)(context.Background())
+	got, err := hostPlayerTargets(dir, players, pcOnly, nil)(context.Background())
 	if err != nil || len(got) != 1 || got[0].XUID != "5000" {
 		t.Fatalf("cibles = %+v err = %v, attendu le xuid 5000", got, err)
 	}
@@ -82,14 +82,14 @@ func TestHostPlayerTargets_AucunJoueurOuLectureEnEchec(t *testing.T) {
 	mort := signedIn("1000")
 	mort.Token.ReauthRequired = true
 	players := fakePlayers{players: []domain.PlayerSummary{summary("1000", "A", "titre_pc")}}
-	got, err := hostPlayerTargets(fakeDirectory{ids: []domain.IdentityRecord{mort}}, players, pcOnly)(context.Background())
+	got, err := hostPlayerTargets(fakeDirectory{ids: []domain.IdentityRecord{mort}}, players, pcOnly, nil)(context.Background())
 	if err != nil || len(got) != 0 {
 		t.Fatalf("jeton à reconnecter : cibles = %+v err = %v, aucune attendue", got, err)
 	}
-	if _, err := hostPlayerTargets(fakeDirectory{err: errors.New("illisible")}, players, pcOnly)(context.Background()); err == nil {
+	if _, err := hostPlayerTargets(fakeDirectory{err: errors.New("illisible")}, players, pcOnly, nil)(context.Background()); err == nil {
 		t.Fatal("annuaire illisible : l'erreur doit remonter")
 	}
-	if _, err := hostPlayerTargets(fakeDirectory{}, fakePlayers{err: errors.New("illisible")}, pcOnly)(context.Background()); err == nil {
+	if _, err := hostPlayerTargets(fakeDirectory{}, fakePlayers{err: errors.New("illisible")}, pcOnly, nil)(context.Background()); err == nil {
 		t.Fatal("profils illisibles : l'erreur doit remonter")
 	}
 }
@@ -160,5 +160,31 @@ func TestGameLiveGate_CycleAutoSyncEnVolSauteLeTour(t *testing.T) {
 	loop.Turn(context.Background())
 	if hist.calls != 1 {
 		t.Fatalf("cycle fini : le tour doit passer, %d appel(s)", hist.calls)
+	}
+}
+
+// Plusieurs comptes connectés et suivi de présence actif : celui que la présence dit en jeu l'emporte sur le
+// premier par xuid ; plusieurs comptes en jeu, le premier par xuid parmi eux.
+func TestHostPlayerTargets_PresenceDitQuiJoue(t *testing.T) {
+	dir := fakeDirectory{ids: []domain.IdentityRecord{signedIn("9000"), signedIn("5000"), signedIn("7000")}}
+	players := fakePlayers{players: []domain.PlayerSummary{
+		summary("9000", "Neuf", "titre_pc"), summary("5000", "Cinq", "titre_pc"), summary("7000", "Sept", "titre_pc"),
+	}}
+	for _, tc := range []struct {
+		nom    string
+		enJeu  map[string]bool
+		attend string
+	}{
+		{"un seul en jeu", map[string]bool{"9000": true}, "9000"},
+		{"deux en jeu : le premier par xuid", map[string]bool{"9000": true, "7000": true}, "7000"},
+		{"personne en jeu : le premier par xuid", map[string]bool{}, "5000"},
+	} {
+		t.Run(tc.nom, func(t *testing.T) {
+			presence := func(xuid string) bool { return tc.enJeu[xuid] }
+			got, err := hostPlayerTargets(dir, players, pcOnly, presence)(context.Background())
+			if err != nil || len(got) != 1 || got[0].XUID != tc.attend {
+				t.Fatalf("cibles = %+v err = %v, attendu le xuid %s", got, err, tc.attend)
+			}
+		})
 	}
 }

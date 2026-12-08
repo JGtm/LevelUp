@@ -1,4 +1,4 @@
-// Package scheduler — auto_sync_catchup.go : le rattrapage d'un cycle de sync hors de l'horloge
+// auto_sync_catchup.go : le rattrapage d'un cycle de sync hors de l'horloge
 // périodique (ADR 0045 D-10).
 //
 // Le ticker de Run compte en temps monotone : sous Windows (et sous Linux) il ne compte pas la veille,
@@ -9,6 +9,7 @@
 //
 // Rien ici ne se déclenche seul : sans appelant, le comportement de Run est celui d'avant. Le
 // profil qui appelle est décidé par la capacité de déploiement, pas par ce paquet.
+
 package scheduler
 
 import "time"

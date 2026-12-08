@@ -54,18 +54,32 @@ func (u *UserTokens) SharesWithPool() bool {
 	return u != nil && u.PoolSharing != nil && u.PoolSharing.Granted
 }
 
+// ErrPoolConsentMissing : le compte désigné n'a pas d'accord de mise en commun enregistré et non
+// retiré ; son jeton ne doit pas servir un suivi qui interroge d'autres joueurs (ADR 0038).
+var ErrPoolConsentMissing = errors.New("auth: accord de mise en commun manquant ou retiré")
+
+// PoolConsent lit l'accord du compte désigné par son xuid dans son fichier de jetons, à l'instant
+// de l'appel. Rend (true, nil) sur un accord enregistré et non retiré, (false, nil) sur un retrait ou
+// une absence de décision (aucune décision = refus, ADR 0038), et (false, err) quand le fichier ne se
+// lit pas : l'erreur de lecture n'est PAS un refus (l'appelant ne doit ni conclure au retrait ni effacer
+// un état), et reste testable par errors.Is (ErrUserTokensNotFound pour un compte sans fichier).
+func (s *MultiUserTokenStore) PoolConsent(xuid string) (bool, error) {
+	user, err := s.Load(xuid)
+	if err != nil {
+		return false, err
+	}
+	return user.SharesWithPool(), nil
+}
+
 // ConsentsToPool dit si le compte désigné par son xuid a un accord de mise en commun enregistré et
 // non retiré, lu dans son fichier de jetons à l'instant de l'appel.
 //
 // Invariants : le compte se désigne par son xuid, jamais par gamertag ; un fichier absent ou illisible
-// vaut refus (aucune décision = refus, ADR 0038). Définition unique du consentement pour qui lit un
-// seul compte (SharesWithPool reste celle de la valeur chargée).
+// vaut refus (aucune décision = refus, ADR 0038). Pour distinguer un refus d'une lecture en échec :
+// PoolConsent.
 func (s *MultiUserTokenStore) ConsentsToPool(xuid string) bool {
-	user, err := s.Load(xuid)
-	if err != nil {
-		return false
-	}
-	return user.SharesWithPool()
+	granted, err := s.PoolConsent(xuid)
+	return err == nil && granted
 }
 
 // SetPoolSharing enregistre la décision d'un joueur (accord ou retrait). L'entrée doit

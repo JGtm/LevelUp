@@ -56,6 +56,8 @@ export interface Replay3DQualityState {
 export interface Replay3DMatchState {
   standard: Replay3DQualityState
   high: Replay3DQualityState
+  /** La clé de la carte du match dans le dossier 3D, la même pour tous les matchs de la carte ; absente tant que la scène ne tient pas le match. */
+  map_key?: string
 }
 
 /** Période de relecture de l'état pendant l'attente, en ms. */

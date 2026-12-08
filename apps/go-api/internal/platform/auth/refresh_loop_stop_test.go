@@ -30,6 +30,9 @@ func nouvelleBoucleExpiree(t *testing.T) (*RefreshLoop, *TokenStore, *MultiUserT
 	if err := multi.Upsert(&UserTokens{XUID: "111", Gamertag: "Alice", OAuthRefreshToken: "rt-1"}); err != nil {
 		t.Fatalf("Upsert: %v", err)
 	}
+	if err := multi.SetPoolSharing("111", true, PoolSharingBasisUserChoice); err != nil {
+		t.Fatalf("accord: %v", err)
+	}
 	return NewRefreshLoop(store, nil).WithMultiUserMirror(multi), store, multi
 }
 

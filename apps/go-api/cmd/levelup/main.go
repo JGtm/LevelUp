@@ -23,6 +23,7 @@
 //	levelup backfill-registry-names [--dry-run] [--title slug]
 //	levelup backfill-is-ranked [--dry-run] [--title slug]
 //	levelup backfill-kickoff [--dry-run] [--db PATH] [--replays-dir DIR] [--lot N] [--title slug]
+//	levelup calibrate-highlights [--dry-run] [--db PATH] [--replays-dir DIR] [--truth FILE] [--table FILE] [--ids-locaux FILE] [--title slug]
 //	levelup backfill-durations (--liste | --gamertag X) [--dry-run] [--match ID,ID] [--db PATH] [--title slug]
 //	levelup identity       list | purge <xuid> [--yes]
 //	levelup pool-sharing   list | grandfather --players GT1,GT2 | --all [--yes]
@@ -43,6 +44,7 @@
 //   - cmd_backfill_is_ranked.go - backfill-is-ranked (is_ranked du registre depuis le CSR)
 //   - cmd_backfill_kickoff.go - backfill-kickoff (coup d envoi, source et temps de jeu, ADR 0050)
 //   - cmd_backfill_durations.go - backfill-durations (reprise des durees ecretees, relecture de l API)
+//   - cmd_calibrate_highlights.go - calibrate-highlights (rejets de moments vers la verite terrain du detecteur, ADR 0052)
 //   - cmd_identity.go - identity list / identity purge (annuaire des identites, ADR 0035)
 package main
 
@@ -70,6 +72,73 @@ func wireStartupSeams(cfg *config.AppConfig) {
 	titleseams.RegisterAll(titleseams.PrestigeConfigDir(cfg.RepoRoot))
 }
 
+// commandes associe chaque sous-commande de la CLI à son exécution. L'aide (usageText)
+// les décrit ; TestUsageDecritChaqueCommande tient les deux d'accord.
+func commandes() map[string]func(cfg *config.AppConfig, args []string) error {
+	return map[string]func(cfg *config.AppConfig, args []string) error{
+		"backup":                     runBackup,
+		"restore":                    runRestore,
+		"healthcheck":                runHealthcheck,
+		"diagnose":                   func(_ *config.AppConfig, args []string) error { return runDiagnose(args) },
+		"check-env":                  func(cfg *config.AppConfig, _ []string) error { return runCheckEnv(cfg) },
+		"archive":                    runArchive,
+		"media-capture-times":        runMediaCaptureTimes,
+		"index-media":                runIndexMedia,
+		"seed":                       runSeed,
+		"seed-demo":                  runSeedDemo,
+		"notify-version":             runNotifyVersion,
+		"notify-sync":                runNotifySync,
+		"compare-db":                 runCompareDB,
+		"gate-check":                 runGateCheck,
+		"sync-delta":                 runSyncDelta,
+		"sync-full":                  runSyncFull,
+		"sync-achievements":          runSyncAchievements,
+		"backfill":                   runBackfill,
+		"replay-events":              runReplayEvents,
+		"reset-bitmasks":             runResetBitmasks,
+		"engagement-coefs":           runEngagementCoefs,
+		"rebuild-pme-art":            runRebuildPME,
+		"compact-passes":             runCompactPasses,
+		"repair-highlight-phantoms":  runRepairHighlightPhantoms,
+		"consolidate-aliases":        runConsolidateAliases,
+		"recompute-friends":          runRecomputeFriends,
+		"backfill-squad-creators":    runBackfillSquadCreators,
+		"backfill-h5-kill-mechanics": runBackfillH5KillMechanics,
+		"backfill-killsource":        runBackfillKillSource,
+		"backfill-medailles-feed":    runBackfillMedaillesFeed,
+		"archive-films":              runArchiveFilms,
+		"backfill-replay":            runBackfillReplay,
+		"backfill-usage-summary":     runBackfillUsageSummary,
+		"backfill-registry-names":    runBackfillRegistryNames,
+		"backfill-is-ranked":         runBackfillIsRanked,
+		"backfill-bomb-stats":        runBackfillBombStats,
+		"backfill-flag-grabs-net":    runBackfillFlagGrabsNet,
+		"backfill-weapon-accuracy":   runBackfillWeaponAccuracy,
+		"backfill-pad-tiers":         runBackfillPadTiers,
+		"backfill-vehicle-takes":     runBackfillVehicleTakes,
+		"backfill-lead-share":        runBackfillLeadShare,
+		"backfill-role-timeline":     runBackfillRoleTimeline,
+		"backfill-kickoff":           runBackfillKickoff,
+		"backfill-durations":         runBackfillDurations,
+		"calibrate-highlights":       runCalibrateHighlights,
+		"backfill-match-summaries":   runBackfillMatchSummaries,
+		"backfill-map-callouts":      runBackfillMapCallouts,
+		"tactical-rasters":           runTacticalRasters,
+		"spawn-model":                runSpawnModel,
+		"replay-facts-export":        runReplayFactsExport,
+		"replay-parc-vies":           runReplayParcVies,
+		"migrate":                    runMigrate,
+		"restore-csr":                runRestoreCSR,
+		"add-title":                  runAddTitle,
+		"populate-assets":            runPopulateAssets,
+		"identity":                   runIdentity,
+		"pool-sharing":               runPoolSharing,
+		"film":                       runFilm,
+		"replay":                     runReplay,
+		"replay3d":                   runReplay3D,
+	}
+}
+
 func main() {
 	// Enfant de cuisson d'un film (protocole replaychild) : `seed-demo` recuit les rejeux
 	// figés de la démo en relançant CE binaire avec ce drapeau, un film par processus.
@@ -94,128 +163,11 @@ func main() {
 	args := os.Args[2:]
 
 	var exitErr error
-	switch subcmd {
-	case "backup":
-		exitErr = runBackup(cfg, args)
-	case "restore":
-		exitErr = runRestore(cfg, args)
-	case "healthcheck":
-		exitErr = runHealthcheck(cfg, args)
-	case "diagnose":
-		exitErr = runDiagnose(args)
-	case "check-env":
-		exitErr = runCheckEnv(cfg)
-	case "archive":
-		exitErr = runArchive(cfg, args)
-	case "media-capture-times":
-		exitErr = runMediaCaptureTimes(cfg, args)
-	case "index-media":
-		exitErr = runIndexMedia(cfg, args)
-	case "seed":
-		exitErr = runSeed(cfg, args)
-	case "seed-demo":
-		exitErr = runSeedDemo(cfg, args)
-	case "notify-version":
-		exitErr = runNotifyVersion(cfg, args)
-	case "notify-sync":
-		exitErr = runNotifySync(cfg, args)
-	case "compare-db":
-		exitErr = runCompareDB(cfg, args)
-	case "gate-check":
-		exitErr = runGateCheck(cfg, args)
-	case "sync-delta":
-		exitErr = runSyncDelta(cfg, args)
-	case "sync-full":
-		exitErr = runSyncFull(cfg, args)
-	case "sync-achievements":
-		exitErr = runSyncAchievements(cfg, args)
-	case "backfill":
-		exitErr = runBackfill(cfg, args)
-	case "replay-events":
-		exitErr = runReplayEvents(cfg, args)
-	case "reset-bitmasks":
-		exitErr = runResetBitmasks(cfg, args)
-	case "engagement-coefs":
-		exitErr = runEngagementCoefs(cfg, args)
-	case "rebuild-pme-art":
-		exitErr = runRebuildPME(cfg, args)
-	case "compact-passes":
-		exitErr = runCompactPasses(cfg, args)
-	case "repair-highlight-phantoms":
-		exitErr = runRepairHighlightPhantoms(cfg, args)
-	case "consolidate-aliases":
-		exitErr = runConsolidateAliases(cfg, args)
-	case "recompute-friends":
-		exitErr = runRecomputeFriends(cfg, args)
-	case "backfill-squad-creators":
-		exitErr = runBackfillSquadCreators(cfg, args)
-	case "backfill-h5-kill-mechanics":
-		exitErr = runBackfillH5KillMechanics(cfg, args)
-	case "backfill-killsource":
-		exitErr = runBackfillKillSource(cfg, args)
-	case "backfill-medailles-feed":
-		exitErr = runBackfillMedaillesFeed(cfg, args)
-	case "archive-films":
-		exitErr = runArchiveFilms(cfg, args)
-	case "backfill-replay":
-		exitErr = runBackfillReplay(cfg, args)
-	case "backfill-usage-summary":
-		exitErr = runBackfillUsageSummary(cfg, args)
-	case "backfill-registry-names":
-		exitErr = runBackfillRegistryNames(cfg, args)
-	case "backfill-is-ranked":
-		exitErr = runBackfillIsRanked(cfg, args)
-	case "backfill-bomb-stats":
-		exitErr = runBackfillBombStats(cfg, args)
-	case "backfill-flag-grabs-net":
-		exitErr = runBackfillFlagGrabsNet(cfg, args)
-	case "backfill-weapon-accuracy":
-		exitErr = runBackfillWeaponAccuracy(cfg, args)
-	case "backfill-pad-tiers":
-		exitErr = runBackfillPadTiers(cfg, args)
-	case "backfill-vehicle-takes":
-		exitErr = runBackfillVehicleTakes(cfg, args)
-	case "backfill-lead-share":
-		exitErr = runBackfillLeadShare(cfg, args)
-	case "backfill-role-timeline":
-		exitErr = runBackfillRoleTimeline(cfg, args)
-	case "backfill-kickoff":
-		exitErr = runBackfillKickoff(cfg, args)
-	case "backfill-durations":
-		exitErr = runBackfillDurations(cfg, args)
-	case "backfill-match-summaries":
-		exitErr = runBackfillMatchSummaries(cfg, args)
-	case "backfill-map-callouts":
-		exitErr = runBackfillMapCallouts(cfg, args)
-	case "tactical-rasters":
-		exitErr = runTacticalRasters(cfg, args)
-	case "spawn-model":
-		exitErr = runSpawnModel(cfg, args)
-	case "replay-facts-export":
-		exitErr = runReplayFactsExport(cfg, args)
-	case "replay-parc-vies":
-		exitErr = runReplayParcVies(cfg, args)
-	case "migrate":
-		exitErr = runMigrate(cfg, args)
-	case "restore-csr":
-		exitErr = runRestoreCSR(cfg, args)
-	case "add-title":
-		exitErr = runAddTitle(cfg, args)
-	case "populate-assets":
-		exitErr = runPopulateAssets(cfg, args)
-	case "identity":
-		exitErr = runIdentity(cfg, args)
-	case "pool-sharing":
-		exitErr = runPoolSharing(cfg, args)
-	case "film":
-		exitErr = runFilm(cfg, args)
-	case "replay":
-		exitErr = runReplay(cfg, args)
-	case "replay3d":
-		exitErr = runReplay3D(cfg, args)
-	case "help", "--help", "-h":
+	if run, ok := commandes()[subcmd]; ok {
+		exitErr = run(cfg, args)
+	} else if subcmd == "help" || subcmd == "--help" || subcmd == "-h" {
 		printUsage()
-	default:
+	} else {
 		fmt.Fprintf(os.Stderr, "sous-commande inconnue: %q\n", subcmd)
 		printUsage()
 		os.Exit(1)
@@ -230,8 +182,8 @@ func main() {
 	}
 }
 
-func printUsage() {
-	fmt.Print(`levelup - Outil d'exploitation LevelUp (backend Go)
+// usageText est l'aide globale de la CLI.
+const usageText = `levelup - Outil d'exploitation LevelUp (backend Go)
 
 Usage:
   levelup <commande> [options]
@@ -313,6 +265,9 @@ Commandes:
                   append-only) : AUCUN decodage. La derniere tranche egale le badge de fin de match. Reprise par revision du calcul : une
                   passe d une autre revision est reprise. --dry-run ouvre la base en LECTURE (rien d ecrit, aucune migration)
                   (--dry-run, --force, --match, --limit, --db, --replays-dir, serveur arrete)
+  calibrate-highlights  Verse les moments ecartes par les joueurs (clips supprimes) dans la verite terrain du detecteur de temps
+                  forts, comme negatifs ANONYMISES ; la table cle anonyme -> match et joueur reels reste sous data/, jamais
+                  versionnee. Idempotente ; --dry-run = bilan sans rien ecrire (--dry-run, --db, --replays-dir, --truth, --table, --ids-locaux, --title)
   backfill-kickoff  Recalcule le COUP D ENVOI de chaque match (source : rejeu, sinon estimation par les arrivees, sinon
                   inconnue), sa source et le temps de jeu des joueurs, puis range la revision (ADR 0050) : la meme fonction
                   que le rattrapage du demarrage. AUCUN decodage : le coup d envoi du rejeu est lu dans les artefacts ranges.
@@ -394,5 +349,8 @@ Options globales:
 
 Aide par commande:
   levelup <commande> --help
-`)
+`
+
+func printUsage() {
+	fmt.Print(usageText)
 }

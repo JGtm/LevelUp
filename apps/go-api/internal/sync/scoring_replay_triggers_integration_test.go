@@ -125,13 +125,15 @@ func (f *scoringRevisionFixture) insererMatchAncien(t *testing.T, shared *Shared
 	return mid
 }
 
-// noterIncrementalement joue la passe LUSR incrémentale du post-sync (étape 2), avec les matchs que le cycle a rangés.
+// noterIncrementalement joue ce que le cycle fait des matchs qu'il a rangés : la marque des matchs anciens, au rangement,
+// puis la passe LUSR incrémentale du post-sync (étape 2).
 func (f *scoringRevisionFixture) noterIncrementalement(t *testing.T, shared *SharedAccess, inseres []string) {
 	t.Helper()
 	ctx := ctxkeys.WithTitleSlug(context.Background(), "halo_infinite")
 	f.avecBaseJoueur(t, func(db *sql.DB) {
 		var r domain.PostSyncResult
-		f.moteur().runSkillRatingSteps(ctx, db, nil, shared, &r, inseres)
+		f.moteur().markScoringReplayForInserted(ctx, db, shared, inseres)
+		f.moteur().runSkillRatingSteps(ctx, db, nil, shared, &r)
 	})
 }
 

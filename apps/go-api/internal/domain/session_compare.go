@@ -57,6 +57,10 @@ type SessionCompareEntry struct {
 	// RoleTime : temps passé MVP, LVP et classé, sommé sur les matchs MESURÉS de la session (rôles
 	// MVP et LVP dans le temps). Absent quand aucun match n'est mesuré ou que le titre ne les mesure pas.
 	RoleTime *RoleTime `json:"role_time,omitempty"`
+	// RoleTimeStatus : pourquoi `role_time` est présent ou vide. `measured` : au moins un match mesuré ;
+	// `no_film` : aucun match de la session n'a de film lu ; `unmeasured` : un film est lu mais aucun
+	// match n'a pu être mesuré. Absent quand le titre ne mesure pas les rôles ou que la lecture a échoué.
+	RoleTimeStatus string `json:"role_time_status,omitempty" enum:"measured,no_film,unmeasured" doc:"État des rôles MVP et LVP de la session : mesurés, aucun film lu, ou film lu mais non mesurable."`
 	// MatchSeries : données par match pour les charts de progression (K/D, cumul, précision).
 	MatchSeries []SessionMatchPoint `json:"match_series"`
 	// Skill rating (LUSR ou CSR) — dernier match de la session.

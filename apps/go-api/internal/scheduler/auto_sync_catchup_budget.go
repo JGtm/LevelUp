@@ -1,4 +1,4 @@
-// Package scheduler — auto_sync_catchup_budget.go : le budget de rattrapage d'un titre live-only, réparti entre
+// auto_sync_catchup_budget.go : le budget de rattrapage d'un titre live-only, réparti entre
 // ses joueurs.
 //
 // Un joueur d'un titre live-only (Halo 5) passe par syncPlayer, dont le runner rattrape l'historique par
@@ -8,6 +8,7 @@
 // PassBudget, avec au moins minCatchUpShare matchs chacun ; au-delà de PassBudget / minCatchUpShare joueurs
 // (8), les autres attendent le cycle suivant, les moins récemment passés d'abord, pour que chacun finisse par
 // passer. Un joueur dont l'historique est complet garde ses options par défaut.
+
 package scheduler
 
 import (

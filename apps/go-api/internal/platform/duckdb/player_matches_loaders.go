@@ -4,52 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"strings"
-	"time"
 
 	"levelup/go-api/internal/port"
 )
-
-func (r *PlayerMatchesRepo) LobbySizesAtCompletion(ctx context.Context, matchIDs []string) (map[string]int, error) {
-	out := make(map[string]int, len(matchIDs))
-	if len(matchIDs) == 0 {
-		return out, nil
-	}
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-
-	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(matchIDs)), ",")
-	q := fmt.Sprintf(`
-		SELECT match_id, COUNT(*) AS n
-		FROM match_participants
-		WHERE present_at_completion AND match_id IN (%s)
-		GROUP BY match_id`, placeholders)
-	args := make([]any, len(matchIDs))
-	for i, id := range matchIDs {
-		args[i] = id
-	}
-
-	db, release, err := r.pdb.SharedReadDB().Get(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("lobby sizes shared reader: %w", err)
-	}
-	defer release()
-
-	rows, err := db.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil, fmt.Errorf("lobby sizes query: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var n int
-		if err := rows.Scan(&id, &n); err != nil {
-			return nil, fmt.Errorf("lobby sizes scan: %w", err)
-		}
-		out[id] = n
-	}
-	return out, rows.Err()
-}
 
 func (r *PlayerMatchesRepo) loadSharedRows(ctx context.Context, filters port.PlayerMatchFilters) ([]playerMatchScanResult, error) {
 	q, args, _, err := r.buildSharedQuery(filters)

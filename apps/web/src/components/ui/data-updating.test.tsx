@@ -38,6 +38,20 @@ describe('DataUpdating', () => {
     expect(notice).toHaveTextContent(essai)
   })
 
+  it.each([502, 504])('erreur de passerelle %i : aucune mention de nouvel essai', (status) => {
+    useAppShellStore.setState({ locale: 'fr' })
+    render(<DataUpdating error={{ status, code: 'x', message: 'm' }} />)
+    const notice = screen.getByTestId('data-updating')
+    expect(notice).toHaveTextContent('Données en cours de mise à jour')
+    expect(notice).not.toHaveTextContent('Nouvel essai automatique')
+  })
+
+  it('erreur 500 ou base occupée : le nouvel essai reste annoncé', () => {
+    useAppShellStore.setState({ locale: 'fr' })
+    render(<DataUpdating error={{ status: 500, code: 'x', message: 'm' }} />)
+    expect(screen.getByTestId('data-updating')).toHaveTextContent('Nouvel essai automatique')
+  })
+
   it('en anglais : texte distinct du français', () => {
     useAppShellStore.setState({ locale: 'en' })
     render(<DataUpdating />)

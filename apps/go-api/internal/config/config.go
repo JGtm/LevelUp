@@ -324,7 +324,7 @@ func (c *AppConfig) SecurityWarnings() []string {
 	if c.corsAllLocalhost() && !c.Capabilities.ShellEntryGate { // desktop : l'origine exacte du port lié, pas un défaut oublié
 		w = append(w, "LEVELUP_CORS_ORIGINS non défini : les origines CORS/CSRF autorisées sont limitées à localhost")
 	}
-	if strings.EqualFold(c.CookieSecure, "false") {
+	if strings.EqualFold(c.CookieSecure, envValueFalse) {
 		w = append(w, "LEVELUP_COOKIE_SECURE=false : le cookie de session est posé sans flag Secure (à réserver au dev local / debug ops ; jamais en prod exposée)")
 	}
 	return w
@@ -393,7 +393,7 @@ func resolveMediaDeleteSource(envRaw string, storeVal *bool, isProd bool) bool {
 // (1/true/yes/on, insensible à la casse). Vide ou non reconnu → false.
 func parseBoolEnv(s string) bool {
 	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "1", "true", "yes", "on":
+	case "1", envValueTrue, "yes", "on":
 		return true
 	default:
 		return false
@@ -406,12 +406,12 @@ func parseBoolEnv(s string) bool {
 // qu'on détecte du HTTPS, sans le forcer à tort sur du HTTP local.
 func parseCookieSecureMode(s string) string {
 	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "1", "true", "yes", "on":
-		return "true"
-	case "0", "false", "no", "off":
-		return "false"
+	case "1", envValueTrue, "yes", "on":
+		return envValueTrue
+	case "0", envValueFalse, "no", "off":
+		return envValueFalse
 	default:
-		return "auto"
+		return cookieSecureAuto
 	}
 }
 
@@ -531,19 +531,9 @@ func loadEnvLocal(path string) {
 		return // .env.local absent — ok en CI/prod
 	}
 	for _, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
+		key, val, ok := parseEnvLine(line)
+		if !ok {
 			continue
-		}
-		idx := strings.IndexByte(line, '=')
-		if idx <= 0 {
-			continue
-		}
-		key := strings.TrimSpace(line[:idx])
-		val := strings.TrimSpace(line[idx+1:])
-		// Supprimer les guillemets simples ou doubles éventuels.
-		if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {
-			val = val[1 : len(val)-1]
 		}
 		// Ne pas écraser une variable déjà définie dans l'environnement réel ; les racines
 		// ne se posent que par l'environnement (config_roots.go).
@@ -575,7 +565,7 @@ func getEnvInt(key string, def int) int {
 func parseCORSOrigins(s string) []string {
 	if s == "" {
 		return []string{
-			"http://localhost:5173", "http://127.0.0.1:5173",
+			devOriginViteLocalhost, "http://127.0.0.1:5173",
 			"http://localhost:5174", "http://127.0.0.1:5174",
 		}
 	}

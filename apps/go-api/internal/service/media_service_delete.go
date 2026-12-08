@@ -134,11 +134,14 @@ func (s *MediaService) rejectClipMoment(ctx context.Context, repo any, target do
 	if !ok {
 		return
 	}
-	err := rejecter.RejectClipMoment(ctx, domain.MomentVote{
+	vote := domain.MomentVote{
 		VoterSlug: domain.MomentVoter(target.OwnerSlug), MatchID: target.ClipMatchID, MomentID: target.ClipMomentID,
 		XUID: target.ClipXUID, Vote: domain.MomentVoteNul,
-	})
-	if err != nil {
+	}
+	if s.momentWindows != nil {
+		vote.WindowStartMs, vote.WindowEndMs, vote.HasWindow = s.momentWindows.MomentWindow(ctx, target.ClipMatchID, target.ClipMomentID)
+	}
+	if err := rejecter.RejectClipMoment(ctx, vote); err != nil {
 		slog.ErrorContext(ctx, "media_delete: rejet du moment non rangé, il reste listé",
 			"err", err, "moment_id", target.ClipMomentID, "match_id", target.ClipMatchID)
 	}

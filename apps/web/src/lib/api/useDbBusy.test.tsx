@@ -167,3 +167,64 @@ describe('useDbBusyView — page déjà chargée', () => {
     expect(screen.getByTestId('vue').textContent).toBe('none|v4')
   })
 })
+
+describe('useDbBusyView — erreurs passagères autres que la base occupée', () => {
+  const queryFn = vi.fn()
+  function Sonde() {
+    const q = useQuery({ queryKey: ['useDbBusyViewPassagere'], queryFn: () => queryFn(), staleTime: 0 })
+    const vue = useDbBusyView(q)
+    return <span data-testid="vue">{`${vue}|${String(q.data ?? '')}`}</span>
+  }
+  const avancer = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+  const vue = () => screen.getByTestId('vue').textContent
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    queryFn.mockReset()
+    queryClient.clear()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    queryClient.clear()
+  })
+
+  async function chargerPuisEchouer(erreur: unknown) {
+    let appels = 0
+    queryFn.mockImplementation(async () => {
+      appels += 1
+      if (appels === 1) return 'v1'
+      if (appels <= 4) throw erreur // rechargement raté, puis ses deux rejeux
+      return 'v5'
+    })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Sonde />
+      </QueryClientProvider>,
+    )
+    await avancer(100)
+    expect(vue()).toBe('none|v1')
+    void queryClient.invalidateQueries({ queryKey: ['useDbBusyViewPassagere'] })
+    // Rejeux de l'application (1 s puis 2 s), puis l'erreur définitive.
+    await avancer(3_200)
+  }
+
+  it.each([
+    ['erreur serveur 500', ERREUR_500],
+    ['réseau coupé', new TypeError('Failed to fetch')],
+    ['délai dépassé', new DOMException('signal timed out', 'TimeoutError')],
+  ])('%s : les données restent, bandeau, puis nouvel essai automatique qui rétablit la page', async (_nom, erreur) => {
+    await chargerPuisEchouer(erreur)
+    expect(vue()).toBe('banner|v1')
+    // Nouvel essai automatique à 5 s : succès, le bandeau disparaît.
+    await avancer(5_100)
+    expect(vue()).toBe('none|v5')
+  })
+
+  it('404 : la page est remplacée (aucun bandeau, aucun nouvel essai)', async () => {
+    await chargerPuisEchouer({ status: 404, code: 'match_not_found', message: 'absent', retryable: false })
+    expect(vue()).toBe('none|v1')
+    const appels = queryFn.mock.calls.length
+    await avancer(20_000)
+    expect(queryFn.mock.calls.length).toBe(appels)
+  })
+})

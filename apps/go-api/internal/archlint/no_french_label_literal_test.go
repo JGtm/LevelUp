@@ -219,7 +219,8 @@ var frenchLabelAllowlist = map[string]int{
 	"api/handlers/settings.go":                    17,
 	"api/handlers/settings_backup.go":             1,
 	"api/handlers/settings_replay_sound.go":       1,
-	"api/handlers/setup.go":                       12,
+	"api/handlers/setup.go":                       11,
+	"api/handlers/setup_create.go":                1, // 2026-12-08 : refus du droit de provisioning, déplacé de setup.go
 	"api/handlers/squad_v2.go":                    1,
 	"api/handlers/stats.go":                       1,
 	"api/handlers/sync_handler.go":                1,

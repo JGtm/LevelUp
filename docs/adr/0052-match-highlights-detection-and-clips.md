@@ -95,6 +95,16 @@ Everything is written again in Go and React, for Halo.
   persister with a CHECKPOINT: ADR 0022, ADR 0026). The Highlights list stops showing that moment, unless a live clip of the
   same moment, player and match exists: making the clip again brings the moment back, without a contrary vote. The filter
   runs after the scope cache, so dismissing a moment rebuilds nothing. A failed read of the votes leaves the list whole.
+  The vote also stores the window of the dismissed moment (`window_start_ms`, `window_end_ms`, replay axis, read from the
+  highlights file when the clip is deleted). A moment whose anchor act (`anchor_frame` in the file) falls inside that window
+  stays dismissed even if a detector revision gave it another identity; a vote stored without a window (earlier votes, or a
+  moment already gone from the file) keeps the exact-identity rule.
+  The dismissals feed the calibration (`levelup calibrate-highlights`): each current one (view `_latest`, no live clip of the
+  moment) is poured into `testdata/verite_terrain.json` as a **negative** (`negatifs`: anonymous match and player keys, window
+  on the match clock when the vote has one). The key table (`M31` to the real match, `J02` to the real player) is a local
+  file under `data/titles/<slug>/highlights_calibration/` (`PathResolver.HighlightsCalibrationTablePath`), never versioned;
+  the command is idempotent and prints no real identifier. `TestVeriteTerrain` counts a moment the detector still proposes on a
+  dismissed window as an error.
 - **D-11 — Where it exists.** The title capability `highlights` (`halo_infinite`) gates detection and the list. Clips need,
   on top, the deployment capability `RenderClips`, held by the `desktop` profile only, and the 3D replay enabled in the
   settings; the web reads `can_render_clips`, never the profile. On the `demo` profile and on the hosted site no clip route

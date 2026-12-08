@@ -22,7 +22,6 @@ func TestSessionData_IsMeaningful(t *testing.T) {
 		"linked_halo_identity": func(s *SessionData) { s.LinkedHaloIdentity = &HaloIdentity{XUID: "1"} },
 		"halo_tokens":          func(s *SessionData) { s.HaloTokens = &HaloTokens{} },
 		"current_player_slug":  func(s *SessionData) { s.CurrentPlayerSlug = &str },
-		"active_sync_job":      func(s *SessionData) { s.ActiveSyncJobID = &str },
 		"auth_ready":           func(s *SessionData) { s.AuthReady = true },
 		"current_title":        func(s *SessionData) { s.CurrentTitleSlug = "halo_infinite" },
 		"locale_changed":       func(s *SessionData) { s.Locale = "en" },

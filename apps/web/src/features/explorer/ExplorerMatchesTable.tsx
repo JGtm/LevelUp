@@ -10,14 +10,15 @@
  *  - td : `px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0`
  *  - outcome rendu en texte coloré via getOutcomeColor (pas de Badge, pas de tinting)
  *  - bouton "Ouvrir" en début de ligne — seul déclencheur de navigation
- *  - formatDate + formatDurationMinSec pour les colonnes formatées
- *  - useFieldMappings pour libellés map/playlist
- *  - Playlist + Mode tronqués à 12 chars (truncateName) avec tooltip natif
+ *  - formatDate + formatDurationMMSS pour les colonnes formatées (`.columns.tsx`)
+ *  - libellés de carte et de playlist résolus par les mappings (`useFieldMappings`,
+ *    dans `.hooks.ts`)
+ *  - Carte, Playlist et Mode tronqués à 12 caractères (truncateName) avec tooltip natif
  *    sur le label complet via attribut HTML `title`.
  *
- * Colonnes : Ouvrir | Waypoint | Rejeu | Date | Carte | Playlist | Mode | Contexte |
- *            Résultat | Dominance | K | D | A | FDA | Score | Durée |
- *            Perf (color) | ΔPerf | Rang | MMR équipe | MMR adv. | ΔMMR
+ * Colonnes, dans l'ordre : Ouvrir | Waypoint | Rejeu | Date | Carte | Playlist | Mode |
+ *            Contexte | Résultat | Placement | Dominance | F | D | A | FDA | Score |
+ *            Score personnel | Durée | Perf | ΔPerf | Note | Rang | MMR équipe | MMR adv. | ΔMMR
  *
  * Colonne « Waypoint » (I19) : lien externe vers la page de détail du match sur
  * Halo Waypoint, gatée par la capability `waypoint_match_url` (déclarée par les

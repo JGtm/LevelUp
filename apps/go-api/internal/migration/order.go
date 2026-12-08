@@ -294,6 +294,7 @@ var canonicalOrder = []string{
 	"drop_media_files_liked_columns_v1",                        // shared_social
 	"add_origin_to_media_files_v1",                             // shared_social (clip généré depuis le rejeu 3D, après tout rebuild de media_files)
 	"shared_social_highlight_moment_votes_v1",                  // shared_social (table neuve, indépendante des autres)
+	"shared_social_highlight_moment_votes_window_v1",           // shared_social (fenêtre du moment écarté, après la création de la table)
 	"shared_social_notif_prefs_append_only_v1",                 // shared_social
 	"shared_social_notifications_append_only_v1",               // shared_social
 	"create_prestige_shared_social_schema",                     // shared_social
@@ -350,6 +351,7 @@ var canonicalOrder = []string{
 	"shared_match_usage_players_outcomes_v1",   // shared (les trois issues d'un objet pris, par famille)
 	"shared_match_usage_players_shieldless_v1", // shared (frags sans bouclier, citation « Presque, ça ne compte pas »)
 	"shared_match_usage_levelup_v1",            // shared (bris, recharges de bouclier et vengeances calculés par LevelUp + révision du calcul)
+	"shared_match_usage_perfect_v1",            // shared (éliminations parfaites lues dans le film, source du badge de fin de match, D-19)
 	"shared_medals_earned_view_v1",             // shared (vue v_medals_earned : medals_earned + médailles Vengeur et Cible difficile dérivées du film)
 	"shared_medals_earned_view_v2",             // shared (la décision « dérivé » se prend sur la passe de LevelUp mesurée, plus sur une ligne de joueur)
 	// Ressource vehicules de l Emprise (plan vehicules L7.2, 2026-09-30) : position dictee par l ordre
