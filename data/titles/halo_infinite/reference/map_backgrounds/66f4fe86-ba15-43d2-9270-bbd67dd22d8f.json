@@ -6,15 +6,15 @@
     "66f4fe86-ba15-43d2-9270-bbd67dd22d8f_map"
   ],
   "image": "66f4fe86-ba15-43d2-9270-bbd67dd22d8f.webp",
-  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu) ; fond publie rogne a la silhouette du maillage (marge 0.5 m, 25.9 % de la matiere retiree)",
-  "generatedAt": "2026-11-14T00:40:03.0452731Z",
+  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
+  "generatedAt": "2026-12-07T11:58:32.8372616Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.04429999828338623,
-    "originX": -26.77430964946747,
-    "originY": 38.26928297519683,
-    "widthPx": 1221,
-    "heightPx": 1363,
+    "originX": -24.249209747314453,
+    "originY": 35.744183073043814,
+    "widthPx": 1107,
+    "heightPx": 1249,
     "convention": "xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel"
   },
   "stats": {
@@ -30,15 +30,13 @@
     "boundaryCellsCleared": 0,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.7528732736061968,
+    "coveredShare": 1,
     "covered": true,
-    "cellsSubstituted": 548568,
-    "cellsClipped": 238568,
-    "cellsAssumedFloor": 235659,
+    "cellsSubstituted": 537832,
+    "cellsAssumedFloor": 5,
     "forgeObjects": 5477,
-    "forgeObjectsDrawn": 5438,
-    "forgeObjectsWithoutModel": 38,
-    "forgeDeathVolumes": 1
+    "forgeObjectsDrawn": 5408,
+    "forgeObjectsWithoutModel": 68
   },
   "planImage": "66f4fe86-ba15-43d2-9270-bbd67dd22d8f.plan.webp",
   "reliefImage": "66f4fe86-ba15-43d2-9270-bbd67dd22d8f.relief.webp",

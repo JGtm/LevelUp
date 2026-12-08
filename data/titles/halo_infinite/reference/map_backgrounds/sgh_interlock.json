@@ -11,14 +11,14 @@
   ],
   "image": "sgh_interlock.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-18T15:14:25.0873371Z",
+  "generatedAt": "2026-12-07T12:02:42.9347998Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.04478166611989339,
     "originX": -17.318923348108925,
     "originY": 54.4834627717336,
     "widthPx": 1192,
-    "heightPx": 1024,
+    "heightPx": 1027,
     "convention": "xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel"
   },
   "stats": {
@@ -26,19 +26,19 @@
     "anchorsInFrame": 28,
     "anchorsWithGround": 20,
     "anchorMedianGapM": -4.046704815263796,
-    "instancesDrawn": 5911,
-    "instancesScenery": 369,
+    "instancesDrawn": 5908,
+    "instancesScenery": 372,
     "playLevelZ": -0.06599999308586119,
     "boundaryApplied": false,
     "boundaryPlanes": 0,
     "boundaryCellsCleared": 0,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.36731186872329114,
+    "coveredShare": 0.3663715944142454,
     "covered": true,
-    "cellsSubstituted": 44391,
-    "cellsClipped": 4006,
-    "cellsAssumedFloor": 184746
+    "cellsSubstituted": 44408,
+    "cellsClipped": 3994,
+    "cellsAssumedFloor": 187574
   },
   "degradations": [
     "frontiere de mort du module partage NON appliquee : un seul volume ferme couvre l'arene et ses voisines, il retire 0,4 m2 du praticable du maillage sans rien gagner sur le rognage au maillage",
