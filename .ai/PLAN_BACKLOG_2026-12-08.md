@@ -193,7 +193,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 
 ### Piste A — synchronisation, suivi de présence, lectures (Go ; `-tags=integration` ; un worktree, lots en série)
 
-- [ ] **A.1 (S, revue)** N° 21 `[sync/verrou]` : le LUSR incrémental de Halo 5, le post-score de Halo 5 et l'après-import
+- [x] **A.1 (S, revue)** N° 21 `[sync/verrou]` : le LUSR incrémental de Halo 5, le post-score de Halo 5 et l'après-import
   OpenSpartan prennent `AcquirePlayerWriterTimeout`, par rafales courtes comme le recalcul des notes. Test qui prouve le
   verrou tenu pendant l'écriture. Moyen. Étape 0 : le recalcul LUSR de l'après-import tient déjà le verrou ; restent quatre
   étapes de l'après-import et le crochet de Halo 5, dont le réseau se fait hors du verrou (étape0.md, n° 21).
@@ -228,9 +228,9 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 
 ### Piste T — temps forts et clips (Sonnet)
 
-- [ ] **T.1 (S)** N° 13 : test d'empreinte de la table des médailles lié à `highlights.Revision` (D-22) ; commentaire
+- [x] **T.1 (S)** N° 13 : test d'empreinte de la table des médailles lié à `highlights.Revision` (D-22) ; commentaire
   corrigé. Rapide.
-- [ ] **T.2 (S, revue)** N° 12 : règle D-20, fenêtre rangée avec le rejet ; test d'une révision qui change l'acte d'ancrage.
+- [x] **T.2 (S, revue)** N° 12 : règle D-20, fenêtre rangée avec le rejet ; test d'une révision qui change l'acte d'ancrage.
   Moyen. Étape 0 : migration (fenêtre rangée avec le rejet, vue) ; un rejet déjà rangé sans fenêtre garde la règle actuelle
   (seconde d'ancrage exacte).
 - [ ] **T.3 (S)** N° 11 : table de correspondance hors dépôt et commande de versement au calibrage (D-21) ; documentée dans
@@ -246,9 +246,9 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 
 - [x] **R.0 (S)** Mesure avant code : taille d'une carte dans le cache de la page (plafond 512 Mio) contre le poids des
   cartes (400 Mo à 1,2 Go) ; si le plafond annule le gain, R.1 et R.2 passent en `[!]` avec la mesure (section 8).
-- [ ] **R.1 (S, revue)** N° 15 : clé du cache par carte et qualité dans le fork (D-18) ; garde de fraîcheur de la scène à
+- [x] **R.1 (S, revue)** N° 15 : clé du cache par carte et qualité dans le fork (D-18) ; garde de fraîcheur de la scène à
   jour ; build `-tags=scene3d` ; gates « rejeu ou coquille ». Lourd.
-- [ ] **R.2 (P)** Étiquette `v0.1.2-levelup.2` sur le fork, `replace` monté, archive web de la scène rebâtie et montée dans
+- [x] **R.2 (P)** Étiquette `v0.1.2-levelup.2` sur le fork, `replace` monté, archive web de la scène rebâtie et montée dans
   `package.json`, PR proposée au contributeur.
 
 ### Piste D — dette, outillage, documentation
@@ -327,6 +327,8 @@ Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la
   instructions laisserait `window_end_ms` ou la vue manquants (sauf transaction du lanceur, non vérifié).
 - 2026-12-08 (T.2) : la fenêtre est lue dans le fichier courant à la suppression du clip ; si une révision a déjà retiré
   l'identifiant, le rejet est rangé sans fenêtre (la ranger à la création du clip demanderait une colonne de `media_files`).
+- 2026-12-08 (revue R.1, P2) : la mesure du dossier 3D tient son verrou pendant le parcours du dossier ; la re-mesure forcée de `mapKeyOfBuilt` (un match absent de la mesure en cache) peut donc attendre un parcours complet à l'ouverture.
+- 2026-12-08 (revue R.1, P3) : `SceneMount` ne suit plus la scène quand la poignée manque (garde ajoutée) ; le cas n'a pas de test.
 
 ## 10. Vérification finale et clôture
 
@@ -355,3 +357,7 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (A.1) : revue adversariale, un P1 (ordre des verrous au post-score de Halo 5 : écrivain partagé épinglé pendant la cession du verrou du joueur) confirmé sur le code et corrigé (`f3702837c9`, accès à rafales, test vu en échec) ; deux P2 en Découvertes.
 - 2026-12-08 (T.1, T.2) : agent rendu (`9e0222498f`, `f9b9526555`) ; revue adversariale : aucun P0 ni P1, un P2 et deux P3 en Découvertes. Pas de montée de `highlights.Revision` (D-26).
 - 2026-12-08 (D.7, partie poste) : CLI duckdb 1.5.6 installée par `winget` (`DuckDB.cli`, version épinglée par `winget pin`), `duckdb --version` = v1.5.6 ; même version que la bibliothèque embarquée (`duckdb-go-bindings v0.10506.0`). Reste la consigne de `CLAUDE.md`.
+- 2026-12-08 (A.1, fusionné `048e26b25a`) ; (T.1, T.2, fusionnés `d08d45d8f1`). Lancés : W.2 (`bl08/w`), A.2 (`bl08/a`), T.3 (`bl08/t`).
+- 2026-12-08 (R.1) : agent rendu (fork `14426be3`, LevelUp `6a0fa099a9`) ; revue adversariale : un P2 (clé de carte arrivée tard, rechargement en pleine lecture) corrigé (`d2aab8eecc`, la clé se fige tant que la scène est ouverte) ; un P2 et un P3 en Découvertes.
+- 2026-12-08 (R.2) : suite complète du fork, 3 échecs sur 3 315 (export automatique, envoi de réverbération x2), présents aussi sur la base `1b9bd9e6` (rejoués sur les fichiers de la base) : antérieurs au lot. Branche `integration/levelup` du fork avancée (avance rapide), étiquette `v0.1.2-levelup.2`, préversion `scene-14426be3` publiée (archive web, sha256 `3667d9a5…3e3c`). `replace` et `package.json` montés dans `bl08/r`. PR au contributeur : `[~]`, le brouillon n° 10 suit `integration/levelup` et porte le commit.
+- 2026-12-08 (R.1, R.2, fusionnés `321c72ed31`) : gates rejoués par le pilote sur `bl08/r` : vitest de la scène 19 fichiers, 169 tests (fraîcheur comprise) ; tsc ; specs de rasterisation 3/3 ; `go test -tags=scene3d` scene3d et replay3d ; `e2e_windows` du serveur (209 s) ; `make desktop-test` complet ; golangci (ratchet) 0 constat.
