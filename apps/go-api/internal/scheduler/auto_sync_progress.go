@@ -1,3 +1,5 @@
+// auto_sync_progress.go : la garde de progrès de la cadence de rattrapage.
+//
 // La cadence courte (catchUpCycleInterval) n'a de sens que si les cycles avancent. Un joueur en échec
 // permanent (jeton mort, base illisible, liste qui échoue, film trop long en tête d'arriéré, match du haut
 // qui échoue toujours) laisse sa dette ouverte à chaque cycle : sans garde, il tiendrait TOUS les joueurs à

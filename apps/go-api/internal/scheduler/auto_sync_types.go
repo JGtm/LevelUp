@@ -1,3 +1,5 @@
+// auto_sync_types.go : les types de résultat de l'auto-sync (cycle, joueur, instantané).
+
 package scheduler
 
 import (

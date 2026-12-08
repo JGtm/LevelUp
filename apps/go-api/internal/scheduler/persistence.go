@@ -1,3 +1,7 @@
+// persistence.go : persistance JSON légère (HORS DuckDB) du
+// snapshot post-sync, pour guérir l'amnésie du dashboard admin au reboot (C1,
+// plan diag apparence admin).
+//
 // En fin de cycle, storeCycleResult persiste un snapshot léger (dernier cycle +
 // détail par joueur + ring des durées post-sync). Au boot, RehydrateFromDisk le
 // recharge dans l'état mémoire : le dashboard affiche alors le dernier cycle

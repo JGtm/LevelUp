@@ -1,3 +1,6 @@
+// auto_sync_notify.go : notification Discord de fin de cycle
+// auto-sync (« nouveaux matchs synchronisés »).
+//
 // CONTEXTE (signalement 2026-07-25) : aucune notif Discord de sync de nouveaux
 // matchs n'arrivait depuis le VPS. Cause : le chemin auto-sync (scheduler,
 // in-process) n'appelait JAMAIS notify.NotifySync — seul le CLI `levelup

@@ -1,3 +1,6 @@
+// spartan_customization_bearer.go : choix du token qui lit
+// l'apparence d'un joueur suivi pour le cron de personnalisation Spartan.
+//
 // Le token du joueur lui-même passe en premier : il ouvre la vue privée de sa
 // personnalisation (/customization/appearance). Quand ce token n'est pas utilisable
 // (refresh token refusé, donc aucun créneau dans le pool ; créneau malsain ou en

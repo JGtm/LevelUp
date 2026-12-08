@@ -1,3 +1,7 @@
+// world_leaderboard_cron.go : cron basse fréquence qui
+// capture le classement CSR mondial (scrape Halo Waypoint) et le persiste en
+// append-only dans shared.world_csr_leaderboard_snapshots.
+//
 // Pourquoi : Halo Waypoint n'expose aucune API de classement mondial (HaloDotAPI
 // mort). La seule source est la page web publique, qu'il faut re-photographier
 // régulièrement car le classement évolue. Ce cron la photographie serveur

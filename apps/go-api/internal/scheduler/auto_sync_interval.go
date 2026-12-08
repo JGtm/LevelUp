@@ -1,3 +1,5 @@
+// auto_sync_interval.go : l'intervalle réglé de l'auto-sync.
+
 package scheduler
 
 import "time"

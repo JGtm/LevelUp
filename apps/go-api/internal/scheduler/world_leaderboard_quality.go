@@ -1,3 +1,7 @@
+// world_leaderboard_quality.go : garde-fou de QUALITÉ du cron
+// classement mondial (world_leaderboard_cron.go). Décide, playlist par playlist, si
+// un lot fraîchement scrapé a le droit de remplacer le lot actuellement servi.
+//
 // Pourquoi ce garde-fou existe (incident du 2026-07-07) : la vue
 // world_csr_leaderboard_latest sert le DERNIER batch par (titre, saison, playlist).
 // Un cycle dégradé — page Waypoint à moitié rendue, pagination coupée, markup changé

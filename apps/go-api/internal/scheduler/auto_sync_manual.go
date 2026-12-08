@@ -1,3 +1,5 @@
+// auto_sync_manual.go : le cycle demandé à la main (« Synchroniser maintenant »).
+//
 // Le clic lance, en arrière-plan, le MÊME cycle que le tick périodique (RunOnceTrigger, déclencheur
 // "manual") : rattrapage de l'historique compris, auto-sync activée ou non. Jamais deux cycles à la fois :
 // un clic pendant un cycle est refusé (port.ErrSyncCycleBusy), et un clic moins de manualCycleMinGap après la

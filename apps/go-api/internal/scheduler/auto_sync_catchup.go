@@ -1,3 +1,6 @@
+// auto_sync_catchup.go : le rattrapage d'un cycle de sync hors de l'horloge
+// périodique (ADR 0045 D-10).
+//
 // Le ticker de Run compte en temps monotone : sous Windows (et sous Linux) il ne compte pas la veille,
 // et un poste qui dort huit heures ne tire pas son tick à l'heure. La séquence de réveil
 // (internal/wakeup) demande alors un rattrapage : [AutoSyncScheduler.CatchUpDue] dit si la dernière

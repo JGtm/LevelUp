@@ -1,3 +1,5 @@
+// auto_sync_v2.go : le cycle des joueurs moteur par le pipeline V2 (ADR 0027).
+
 package scheduler
 
 import (

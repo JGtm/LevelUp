@@ -1,3 +1,5 @@
+// data_health_check.go : audit santé DB périodique.
+//
 // HealthScheduler exécute périodiquement les invariants de
 // `cmd/diag_db_health` directement en mémoire (pas via os/exec). Les
 // compteurs sont écrits dans les logs structurés (`logs/scheduler.log`)

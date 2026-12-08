@@ -1,3 +1,8 @@
+// auto_sync_convergence.go : passe de convergence des highlight
+// events (rattrapage best-effort des matchs à events incomplets) + warn des claims gate
+// anormalement anciens. Extrait de auto_sync.go (K2c, 2026-07-06) pour scinder le god-file
+// (scheduler / engine factory / métriques-convergence).
+
 package scheduler
 
 import (

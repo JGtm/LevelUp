@@ -1,3 +1,7 @@
+// world_leaderboard_discovery.go : phase de DÉCOUVERTE du cron
+// classement mondial (world_leaderboard_cron.go), extraite pour tenir les seuils de
+// taille de fichier. Aucune logique de scrape ni de persistance ici.
+//
 // Ce que la découverte doit résoudre avant qu'un cycle puisse scraper quoi que ce
 // soit : QUELLE saison est active, et QUELLES playlists classées existent — deux
 // informations que seule la page publique Halo Waypoint expose.

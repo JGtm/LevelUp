@@ -1,3 +1,6 @@
+// auto_sync_catchup_budget.go : le budget de rattrapage d'un titre live-only, réparti entre
+// ses joueurs.
+//
 // Un joueur d'un titre live-only (Halo 5) passe par syncPlayer, dont le runner rattrape l'historique par
 // passes bornées par opts.MaxMatches (200 par défaut, historystate.PassBudget). Ce budget était donc par
 // JOUEUR : sept joueurs en rattrapage sur le titre en rangeaient 1 400 par cycle, l'un après l'autre. Il est

@@ -1,3 +1,7 @@
+// auto_sync_run.go : le cycle de sync (RunOnce / RunOnceTrigger /
+// syncPlayersConcurrent / syncPlayer / checkSyncPreconditions + le type syncOutcome). La boucle
+// périodique vit dans auto_sync_loop.go. Extrait de auto_sync.go (K2c, 2026-07-06).
+
 package scheduler
 
 import (
