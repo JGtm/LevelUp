@@ -241,6 +241,15 @@ func (s *HealthScheduler) runCycle(ctx context.Context) *DataHealthCheckResult {
 	publishLUSRGaugeIfComplete(ctx, res)
 	s.publierJaugePasses(ctx, pr, res)
 
+	logCycleResult(ctx, res)
+
+	s.storeLastResult(res)
+
+	return res
+}
+
+// logCycleResult journalise le bilan d'un cycle terminé.
+func logCycleResult(ctx context.Context, res *DataHealthCheckResult) {
 	// Log structuré uniquement — pas d'émission de notif (cf. décision
 	// 2026-05-20 dans le commentaire de tête du package).
 	// orphan_xuids est TOUJOURS loggé (même cycle propre) : c'est le signal
@@ -284,10 +293,6 @@ func (s *HealthScheduler) runCycle(ctx context.Context) *DataHealthCheckResult {
 			"duration", res.Duration.Round(time.Millisecond),
 		)
 	}
-
-	s.storeLastResult(res)
-
-	return res
 }
 
 // auditTitle exécute les invariants data-health (UUIDs bruts, bits menteurs
