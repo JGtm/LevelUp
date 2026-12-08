@@ -83,3 +83,23 @@ func TestFinalScoreboards_ListeVideSansRequete(t *testing.T) {
 		t.Fatalf("liste vide : %v, %v, attendu carte vide sans requête", got, err)
 	}
 }
+
+// Un joueur parti avant la fin garde sa ligne au tableau final : la taille du lobby (celle de
+// l'Explorateur, reprise par la page Sessions) compte les présents ET les partants, bots compris. Avant
+// l'unification, la page Sessions comptait les seuls présents à la fin : 3 ici, contre 5 lignes.
+func TestFinalScoreboards_LaTailleDuLobbyCompteLesPartants(t *testing.T) {
+	b := newBaseNotee(t)
+	poserParticipantFinal(t, b.pdb, "p1", "A", 1, 12, true)
+	poserParticipantFinal(t, b.pdb, "p1", "B", 2, 5, true)
+	poserParticipantFinal(t, b.pdb, "p1", "bid(1)", 3, 2, true)
+	poserParticipantFinal(t, b.pdb, "p1", "partant", 4, 3, false)
+	poserParticipantFinal(t, b.pdb, "p1", "partante", 5, 1, false)
+
+	got, err := NewFinalScoreboardRepo(b.pdb).LoadFinalScoreboards(context.Background(), []string{"p1"})
+	if err != nil {
+		t.Fatalf("LoadFinalScoreboards: %v", err)
+	}
+	if n := got["p1"].LobbySize; n != 5 || len(got["p1"].Rows) != 5 {
+		t.Fatalf("taille %d pour %d lignes, attendu 5 (3 présents + 2 partants, bot compris)", n, len(got["p1"].Rows))
+	}
+}

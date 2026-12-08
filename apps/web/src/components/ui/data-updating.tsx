@@ -1,7 +1,8 @@
 /**
- * DataUpdating — message d'une page dont la lecture a échoué parce que la base est occupée
- * (503 `db_busy` : synchronisation ou recalcul en cours). Rien n'est cassé : les données se
- * mettent à jour, la page réessaie seule (`dbBusyRefetchInterval`, toutes les 5 s).
+ * DataUpdating — message d'une page dont la lecture a échoué sur une erreur passagère : base
+ * occupée (503 `db_busy` : synchronisation ou recalcul en cours), ou, pour une page déjà chargée,
+ * réseau, délai dépassé, erreur serveur 5xx (`classifyApiError`). Rien n'est cassé : la page
+ * réessaie seule (`dbBusyRefetchInterval`, toutes les 5 s).
  *
  * Un seul composant pour les pages concernées. Texte écrit une fois dans le manifeste `common`
  * (toutes les langues de `config/locales.toml`), lu ici : pas de copie dans les dictionnaires

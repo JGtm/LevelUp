@@ -94,11 +94,21 @@ describe('matchViewPollInterval', () => {
     expect(
       matchViewPollInterval({ is_partial: false, header: { analysis_pending: true } } as never, busy),
     ).toBe(5_000)
-    // Une autre erreur ne change rien à la politique de la réponse en cache.
+  })
+
+  it('erreur passagère (5xx, réseau) : sans donnée aucun sondage, avec données 5 s (règle du bandeau)', () => {
     const interne = { status: 500, code: 'internal_error', message: 'boom', retryable: true }
     expect(matchViewPollInterval(undefined, interne)).toBe(false)
+    expect(matchViewPollInterval({ is_partial: false }, interne)).toBe(5_000)
+    expect(matchViewPollInterval({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] }, interne)).toBe(5_000)
+    expect(matchViewPollInterval({ is_partial: false }, new TypeError('Failed to fetch'))).toBe(5_000)
+  })
+
+  it('erreur permanente (404, 403) : la politique de la réponse en cache, aucun nouvel essai', () => {
+    const absent = { status: 404, code: 'match_not_found', message: 'absent', retryable: false }
+    expect(matchViewPollInterval({ is_partial: false }, absent)).toBe(false)
     expect(
-      matchViewPollInterval({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] }, interne),
+      matchViewPollInterval({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] }, absent),
     ).toBe(MATCH_SOURCE_RETRY_MS)
   })
 

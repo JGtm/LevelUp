@@ -8,17 +8,9 @@
  *   - lib/query/prefetch : utilisé via useQueryClient() (hooks React)
  */
 import { MutationCache, QueryClient } from '@tanstack/react-query'
-import { dbBusyRefetchInterval, isDbBusyError } from '@/lib/api/dbBusy'
+import { GATEWAY_STATUSES_NOT_RETRIED, dbBusyRefetchInterval, isDbBusyError } from '@/lib/api/dbBusy'
 import { handleDemoRefusal } from '@/lib/api/demoReadOnly'
 import { useAppShellStore } from '@/stores/appShellStore'
-
-/**
- * Statuts de passerelle jamais rejoués (plan perf 2026-09-23, D3.3) : 502 (réponse
- * coupée ou proxy sans réponse) et 504 (délai du proxy dépassé). Le 2026-09-23, une page
- * Escouade tronquée par le serveur remontait en 502 et le rejeu relançait deux fois le
- * même calcul lourd. 500 et 503 restent rejoués, sauf la base occupée (voir `retry`).
- */
-const GATEWAY_STATUSES_NOT_RETRIED = new Set([502, 504])
 
 export const queryClient = new QueryClient({
   // Refus « démo en lecture seule » (403 demo_mode_forbidden) : message dans la langue de
@@ -43,10 +35,11 @@ export const queryClient = new QueryClient({
         return failureCount < 2
       },
       retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10_000),
-      // Base occupée (503 `db_busy`) : nouvel essai toutes les 5 s, et seulement tant que la dernière
-      // erreur de la requête est celle-là. Une requête qui pose son propre `refetchInterval` le compose
-      // avec `dbBusyRefetchInterval` (matchRefreshPolicy, replayGeneration).
-      refetchInterval: (query) => dbBusyRefetchInterval(query.state.error),
+      // Base occupée (503 `db_busy`), ou erreur passagère (réseau, délai, 5xx) d'une requête qui a déjà
+      // ses données : nouvel essai toutes les 5 s, seulement tant que la dernière erreur est celle-là.
+      // Une requête qui pose son propre `refetchInterval` le compose avec `dbBusyRefetchInterval`
+      // (matchRefreshPolicy, replayGeneration).
+      refetchInterval: (query) => dbBusyRefetchInterval(query.state.error, query.state.data !== undefined),
       staleTime: 5 * 60 * 1000, // 5 min par défaut
       gcTime: 10 * 60 * 1000,
     },

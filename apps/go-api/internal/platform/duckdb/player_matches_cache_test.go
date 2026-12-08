@@ -20,9 +20,8 @@ import (
 // fakePlayerMatches compte ses chargements et rend des lignes neuves à chaque
 // appel, avec des AssetReference porteuses de libellés (comme l'adapter enrichi).
 type fakePlayerMatches struct {
-	calls      atomic.Int32
-	lobbyCalls atomic.Int32
-	delay      time.Duration
+	calls atomic.Int32
+	delay time.Duration
 }
 
 func (f *fakePlayerMatches) LoadPlayerMatches(_ context.Context, _, _ string, _ port.PlayerMatchFilters) ([]canonical.PlayerMatchRow, error) {
@@ -38,11 +37,6 @@ func (f *fakePlayerMatches) LoadPlayerMatches(_ context.Context, _, _ string, _ 
 			Playlist: ref("playlist", "Ranked", "Classé"), PairMode: ref("pair", "Slayer", "Assassin")}},
 		{Summary: canonical.MatchSummary{MatchID: "m2", Map: ref("map", "Streets", "Rues")}},
 	}, nil
-}
-
-func (f *fakePlayerMatches) LobbySizesAtCompletion(_ context.Context, _ string, ids []string) (map[string]int, error) {
-	f.lobbyCalls.Add(1)
-	return map[string]int{ids[0]: 8}, nil
 }
 
 func newTestPlayerMatches(src *fakePlayerMatches, xuid string) *CachedPlayerMatchesRepo {
@@ -144,24 +138,6 @@ func TestCachedPlayerMatchesRepo_ConcurrentMissesCoalesce(t *testing.T) {
 	wg.Wait()
 	if got := src.calls.Load(); got != 1 {
 		t.Errorf("chargements = %d, want 1 (coalescence)", got)
-	}
-}
-
-// TestCachedPlayerMatchesRepo_LobbySizesDelegates : la capacité optionnelle lue par
-// SessionPageService (assertion de type sur ce jeu de méthodes) reste exposée.
-func TestCachedPlayerMatchesRepo_LobbySizesDelegates(t *testing.T) {
-	t.Parallel()
-	src := &fakePlayerMatches{}
-	var repo port.PlayerMatchesRepository = newTestPlayerMatches(src, "x1")
-	provider, ok := repo.(interface {
-		LobbySizesAtCompletion(ctx context.Context, slug string, matchIDs []string) (map[string]int, error)
-	})
-	if !ok {
-		t.Fatal("CachedPlayerMatchesRepo n'expose plus LobbySizesAtCompletion : le breakdown de placements de la page Sessions disparaîtrait")
-	}
-	sizes, err := provider.LobbySizesAtCompletion(context.Background(), "halo_infinite", []string{"m1"})
-	if err != nil || sizes["m1"] != 8 || src.lobbyCalls.Load() != 1 {
-		t.Errorf("délégation : %v, err=%v, appels=%d", sizes, err, src.lobbyCalls.Load())
 	}
 }
 
