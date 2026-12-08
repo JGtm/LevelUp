@@ -20,8 +20,9 @@ const (
 	// varianteRelief demande l'image du relief : hauteurs et drapeaux, dans le même cadre et au
 	// même calage. Ses données vont par la route sœur `background.relief.json`.
 	varianteRelief = "relief"
-	// varianteVue3D demande l'image « Vue 3D » : la carte vue de dessus par la scène 3D, au même calage. Elle n'existe
-	// que sur la route du rejeu d'un match, et seulement au bureau.
+	// varianteVue3D demande l'image « Vue 3D » : la carte vue de dessus par la scène 3D, au même calage. Elle se lit
+	// sur les deux routes d'image de fond, par toute instance qui porte une image publiée ; seul le dépôt de l'image
+	// (replay_vue3d.go) est réservé au bureau.
 	varianteVue3D = "vue3d"
 )
 
@@ -39,15 +40,18 @@ const cacheVue3D = "private, no-cache"
 // typeDonneesRelief est le type MIME des données du relief : leur format est fixe.
 const typeDonneesRelief = "application/json"
 
-// varianteFond lit `?variante=` d'une route d'image de fond qui sert le plan et le relief (la route par carte de
-// l'onglet Tactique) ; [varianteFondRejeu] y ajoute l'image « Vue 3D ».
+// varianteFond lit `?variante=` d'une route d'image de fond (par match ou par carte) : plan, relief ou Vue 3D.
 func varianteFond(ctx context.Context, w http.ResponseWriter, r *http.Request) (variante string, ok bool) {
-	return variantesAcceptees(ctx, w, r, variantePlan, varianteRelief)
+	return variantesAcceptees(ctx, w, r, variantePlan, varianteRelief, varianteVue3D)
 }
 
-// varianteFondRejeu lit `?variante=` de la route d'image de fond du rejeu d'un match : plan, relief ou Vue 3D.
-func varianteFondRejeu(ctx context.Context, w http.ResponseWriter, r *http.Request) (variante string, ok bool) {
-	return variantesAcceptees(ctx, w, r, variantePlan, varianteRelief, varianteVue3D)
+// cacheDeVariante rend le Cache-Control de l'image d'une variante : le cache d'une heure du fond de référence, sauf
+// l'image « Vue 3D », revalidée à chaque lecture.
+func cacheDeVariante(variante string) string {
+	if variante == varianteVue3D {
+		return cacheVue3D
+	}
+	return cacheFondDeCarte
 }
 
 // variantesAcceptees lit `?variante=` d'une route d'image de fond et rend la variante demandée : "" pour
@@ -78,14 +82,16 @@ func casseFausse(q url.Values) bool {
 	return false
 }
 
-// imageDeFond sert l'image du fond ou, selon `variante`, son image plan ou son relief, par la
-// méthode du service qui lui répond : `fond`, `plan` ou `relief`.
-func imageDeFond(variante string, fond, plan, relief func() ([]byte, string, error)) ([]byte, string, error) {
+// imageDeFond sert l'image du fond ou, selon `variante`, son image plan, son relief ou son image « Vue 3D », par la
+// méthode du service qui lui répond : `fond`, `plan`, `relief` ou `vue3d`.
+func imageDeFond(variante string, fond, plan, relief, vue3d func() ([]byte, string, error)) ([]byte, string, error) {
 	switch variante {
 	case variantePlan:
 		return plan()
 	case varianteRelief:
 		return relief()
+	case varianteVue3D:
+		return vue3d()
 	}
 	return fond()
 }

@@ -76,11 +76,13 @@ type ReplayService interface {
 	MapBackgroundReliefImageForMap(ctx context.Context, mapID string) ([]byte, string, error)
 	MapBackgroundReliefData(ctx context.Context, matchID string) ([]byte, error)
 	MapBackgroundReliefDataForMap(ctx context.Context, mapID string) ([]byte, error)
-	// MapBackgroundVue3DImage sert l'image « Vue 3D » de la carte du match : la carte vue de dessus par la scène 3D, au
-	// calage du fond (bureau seulement). ErrMapBackgroundNotAvailable quand le fond n'existe pas, que l'image n'a pas
-	// été produite, qu'elle est périmée (calage différent de celui du fond : le web retombe sur le Plan) ou que
-	// l'instance n'est pas un bureau.
+	// MapBackgroundVue3DImage et MapBackgroundVue3DImageForMap servent l'image « Vue 3D » de la carte du match, ou de la
+	// carte désignée par son map_id : la carte vue de dessus par la scène 3D, au calage du fond. Source : l'image
+	// publiée avec le fond quand son calage copié est celui du fond (toute instance), sinon l'image locale fraîche
+	// (instance de bureau seulement). ErrMapBackgroundNotAvailable quand le fond n'existe pas, qu'aucune image
+	// n'est servable ou qu'elle est périmée (calage différent de celui du fond : le web retombe sur le Plan).
 	MapBackgroundVue3DImage(ctx context.Context, matchID string) ([]byte, string, error)
+	MapBackgroundVue3DImageForMap(ctx context.Context, mapID string) ([]byte, string, error)
 	// StoreMapBackgroundVue3D range l'image « Vue 3D » que la scène a rendue pour la carte du match, avec une copie du
 	// calage auquel elle l'a rendue. ErrMapBackgroundNotAvailable : pas de fond, ou instance sans la capacité ;
 	// ErrMapVue3DStale : le calage envoyé n'est plus celui du fond ; ErrMapVue3DInvalid : l'image n'en est pas une, ou

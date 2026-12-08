@@ -1,11 +1,11 @@
 package handlers_test
 
-// background_vue3d_test.go — L'IMAGE « VUE 3D » : lue par `?variante=vue3d` sur la route du rejeu d'un match (jamais sur
-// celle de l'onglet Tactique), déposée par `PUT .../background.vue3d` (route montée seulement au bureau).
+// background_vue3d_test.go — L'IMAGE « VUE 3D » : lue par `?variante=vue3d` sur la route du rejeu d'un match et sur
+// celle de l'onglet Tactique, déposée par `PUT .../background.vue3d` (route montée seulement au bureau).
 //
 // Ce que ces tests cadenassent : la lecture passe par sa propre méthode du service ; une image absente ou périmée est
-// l'absence normale d'un fond (404) ; la route de l'onglet Tactique refuse la variante ; l'image se revalide à chaque
-// lecture (elle se refait sous la même adresse) ; le dépôt borne le corps, contrôle le type, exige le calage et
+// l'absence normale d'un fond (404) ; la route de la carte sert la même variante avec le même cache ; l'image se
+// revalide à chaque lecture (elle se refait sous la même adresse) ; le dépôt borne le corps, contrôle le type, exige le calage et
 // traduit les refus du service en codes ; sans le montage de la capacité, la route n'existe pas.
 
 import (
@@ -72,11 +72,41 @@ func TestFondParMatch_Vue3DAbsenteEstUnFondAbsent(t *testing.T) {
 	}
 }
 
-// La route de l'onglet Tactique ne connaît pas la Vue 3D : la variante y reste refusée.
-func TestFondParCarte_VarianteVue3DRefusee(t *testing.T) {
-	w := appel(t, routeurFond(fondMock()), "/players/JGtm/tactical/streets/background.png?variante=vue3d")
+// La route de l'onglet Tactique sert la même variante, avec le même cache de revalidation, sans le montage du dépôt
+// (profil hébergé : lecture partout, écriture au bureau).
+func TestFondParCarte_VarianteVue3DServieEtRevalidee(t *testing.T) {
+	mock := fondMock()
+	w := appel(t, routeurFond(mock), "/players/JGtm/tactical/streets/background.png?variante=vue3d")
+	if w.Code != http.StatusOK || w.Body.String() != "vue3d-carte" {
+		t.Fatalf("tactique variante=vue3d : %d %q, attendu 200 \"vue3d-carte\"", w.Code, w.Body.String())
+	}
+	if mock.vuMapID != "streets" {
+		t.Errorf("map_id transmis = %q, attendu streets", mock.vuMapID)
+	}
+	if w.Header().Get("ETag") == "" || w.Header().Get("Cache-Control") != "private, no-cache" {
+		t.Errorf("l'image Vue 3D se revalide (ETag, no-cache) : %v", w.Header())
+	}
+	// Les autres variantes gardent le cache d'une heure et leur propre image.
+	w = appel(t, routeurFond(fondMock()), "/players/JGtm/tactical/streets/background.png?variante=relief")
+	if w.Body.String() != "relief-carte" || w.Header().Get("Cache-Control") != "private, max-age=3600" {
+		t.Errorf("variante=relief : %q %v", w.Body.String(), w.Header())
+	}
+}
+
+func TestFondParCarte_Vue3DAbsenteEstUnFondAbsent(t *testing.T) {
+	mock := fondMock()
+	mock.vue3dErr = port.ErrMapBackgroundNotAvailable
+	w := appel(t, routeurFond(mock), "/players/JGtm/tactical/streets/background.png?variante=vue3d")
+	if w.Code != http.StatusNotFound || !strings.Contains(w.Body.String(), "map_background_not_available") {
+		t.Errorf("%d %s, attendu 404 map_background_not_available", w.Code, w.Body.String())
+	}
+}
+
+// Une variante inconnue reste refusée sur la route de la carte.
+func TestFondParCarte_VarianteInconnueRefusee(t *testing.T) {
+	w := appel(t, routeurFond(fondMock()), "/players/JGtm/tactical/streets/background.png?variante=3d")
 	if w.Code != http.StatusBadRequest {
-		t.Errorf("tactique variante=vue3d : %d %s, attendu 400", w.Code, w.Body.String())
+		t.Errorf("tactique variante=3d : %d %s, attendu 400", w.Code, w.Body.String())
 	}
 }
 

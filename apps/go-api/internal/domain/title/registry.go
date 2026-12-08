@@ -1148,9 +1148,9 @@ func (p *PathResolver) MapBackgroundMetaPath(titleSlug, module string) string {
 }
 
 // MapVue3DDir retourne le répertoire des images « Vue 3D » : la carte vue de dessus par la scène 3D, rendue sur le
-// poste du joueur à la première ouverture de la carte en 3D (bureau seulement, ADR 0051). C'est un fichier DÉRIVÉ du
-// jeu installé, rangé sous les données du titre : jamais dans le dossier des fonds publiés (MapBackgroundDir), jamais
-// dans le dépôt. Ex: data/titles/halo_infinite/map_vue3d/
+// poste du joueur à la première ouverture de la carte en 3D (production au bureau, ADR 0051). C'est un fichier DÉRIVÉ
+// du jeu installé, rangé sous les données du titre : jamais dans le dossier des fonds publiés (MapBackgroundDir) ; les
+// images publiées, elles, y vivent sous `<cle>.vue3d.webp`. Ex: data/titles/halo_infinite/map_vue3d/
 func (p *PathResolver) MapVue3DDir(titleSlug string) string {
 	return filepath.Join(p.TitleDataDir(titleSlug), "map_vue3d")
 }
