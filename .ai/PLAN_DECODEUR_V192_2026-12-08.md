@@ -139,5 +139,14 @@ Lire ce fichier, puis `git log --oneline -10` sur les deux branches, puis `ListA
   la règle du Needler (une touche par aiguille sur un joueur, explosion à zéro, tirs inchangés) entre dans la v1.9.3. Les
   armes de véhicule, le Disrupteur et le Crémateur attendent des matchs d'essai, que le user ne peut pas jouer pour
   l'instant : aucune estimation publiée à la place d'une lecture.
-- [ ] **6.5 (même agent que 6.1)** Needler : touches comptées une par message d'aiguille sur un joueur ; explosion et
+- **D-8 (user, 2026-12-08, « ok ajoute les véhicules avec ta recommandation »)** : la lecture par arme, étape 2
+  (Fable, sans match d'essai), trouve que le film écrit le compteur de tirs de l'API sur la ligne du tableau des scores,
+  à chaque élimination du joueur ; il prouve la cadence du Ghost (0,251 tir par image mesuré, 0,250 en table) et du
+  Banshee, et donne les tours de 256 perdus par la numérotation. La v1.9.3 compte les tirs du Ghost, du Banshee et du
+  Chopper : tours lus sur le compteur écrit ; après sa dernière écriture, tours choisis par cadence × durée de rafale et
+  queue par cadence × durée, cette part marquée approximative. Tourelles du Warthog, Wasp, Falcon, Scorpion et Wraith
+  inchangés (cadence non prouvée). Gain simulé : +39 joueurs justes en classique, +9 en Fiesta (toutes armes de véhicule).
+- [ ] **6.6 (O, même agent que 6.1, motif : lecture du tableau des scores et bilan des rafales)** Tirs des véhicules
+  selon D-8. Test qui échoue avant. Goldens régénérés une seule fois. Gates, revue des seuls commits neufs, gate du corpus.
+- [x] **6.5 (même agent que 6.1)** Needler : touches comptées une par message d'aiguille sur un joueur ; explosion et
   aiguilles sur un objet à zéro ; tirs inchangés. Test qui échoue avant. Goldens régénérés une seule fois avec 6.1 et 6.2.
