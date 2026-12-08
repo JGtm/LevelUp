@@ -39,6 +39,15 @@ const NETWORK_ERROR_NAMES: ReadonlySet<string> = new Set(['TypeError', 'TimeoutE
 /** Premier statut d'une erreur serveur. */
 const FIRST_SERVER_ERROR_STATUS = 500
 
+/**
+ * Statuts de passerelle jamais rejoués ni relancés seuls (plan perf 2026-09-23, D3.3) : 502 (réponse
+ * coupée ou proxy sans réponse) et 504 (délai du proxy dépassé). Le 2026-09-23, une page Escouade
+ * tronquée par le serveur remontait en 502 et le rejeu relançait deux fois le même calcul lourd. Ils
+ * restent des erreurs passagères pour l'affichage (page gardée, bandeau) ; seul le nouvel essai
+ * automatique leur est refusé. 500 et 503 restent rejoués, sauf la base occupée.
+ */
+export const GATEWAY_STATUSES_NOT_RETRIED: ReadonlySet<number> = new Set([502, 504])
+
 export type ApiErrorClass = 'db_busy' | 'transient' | 'permanent'
 
 /** Classement d'une erreur de lecture : la seule porte, aucune page ne reclasse. */
@@ -64,11 +73,14 @@ export function isTransientError(err: unknown): boolean {
 /**
  * `refetchInterval` d'une requête selon sa dernière erreur : 5 s tant qu'elle est une base
  * occupée, ou une erreur passagère d'une requête qui a déjà ses données (`hasData`), sinon aucun
- * rechargement. La requête qui réussit efface son erreur et cesse de sonder.
+ * rechargement. Les statuts de passerelle (`GATEWAY_STATUSES_NOT_RETRIED`) ne sont jamais relancés. La requête qui réussit efface son erreur et cesse de sonder.
  */
 export function dbBusyRefetchInterval(lastError: unknown, hasData = false): number | false {
   const family = classifyApiError(lastError)
-  return family === 'db_busy' || (family === 'transient' && hasData) ? DB_BUSY_RETRY_MS : false
+  if (family === 'db_busy') return DB_BUSY_RETRY_MS
+  if (family !== 'transient' || !hasData) return false
+  const status = (lastError as { status?: unknown }).status
+  return typeof status === 'number' && GATEWAY_STATUSES_NOT_RETRIED.has(status) ? false : DB_BUSY_RETRY_MS
 }
 
 /**

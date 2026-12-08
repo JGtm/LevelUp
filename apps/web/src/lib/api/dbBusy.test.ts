@@ -140,3 +140,17 @@ describe('nouvel essai automatique des erreurs passagères', () => {
     expect(propre({ state: { error: { status: 500, code: 'x' }, data: undefined } } as never)).toBe(60_000)
   })
 })
+
+describe('statuts de passerelle : page gardée, aucun sondage', () => {
+  const api = (status: number) => ({ status, code: 'x', message: 'm', retryable: true })
+
+  it.each([502, 504])('%i reste passagère (bandeau) mais n\'est pas relancée seule', (status) => {
+    expect(classifyApiError(api(status))).toBe('transient')
+    expect(dbBusyRefetchInterval(api(status), true)).toBe(false)
+  })
+
+  it('500 avec données : 5 s ; la base occupée reste relancée', () => {
+    expect(dbBusyRefetchInterval(api(500), true)).toBe(5_000)
+    expect(dbBusyRefetchInterval(BASE_OCCUPEE, true)).toBe(5_000)
+  })
+})
