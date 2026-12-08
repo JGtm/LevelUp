@@ -7,7 +7,7 @@
  * nameplate recolorisé. Sinon : bannière image en fond (ou backdrop dégradé sans image).
  */
 import { describe, it, expect, afterEach } from 'vitest'
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import type { RenderResult } from '@testing-library/react'
 import { renderWithProviders } from '@/test/render-utils'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -216,5 +216,49 @@ describe('HomeSpartanIdentityBanner — portes transitoires fail-closed (anti-fu
     expect(screen.queryByTestId('home-spartan-nameplate-scrim')).not.toBeInTheDocument()
     expect(screen.getByTestId('home-spartan-emblem-image')).toBeInTheDocument()
     expect(maskSrcs(container).some((s) => s.includes('halo_5'))).toBe(false)
+  })
+})
+
+describe('HomeSpartanIdentityBanner — plaque absente ou en échec (thème clair)', () => {
+  afterEach(() => {
+    setTitle('halo_infinite', [])
+  })
+
+  it('image de plaque en échec : fond synthétisé et nom, tag en texte du thème', () => {
+    setTitle('halo_infinite', [title('halo_infinite', [])])
+    const { container } = renderBanner()
+    const surface = screen.getByTestId('home-spartan-banner-surface')
+    const img = surface.querySelector(':scope > [data-disposition] img') as HTMLImageElement
+    expect(screen.getByTestId('home-spartan-gamertag')).toHaveClass('text-on-scrim')
+    act(() => {
+      fireEvent.error(img)
+    })
+    expect(container.querySelector(`img[src="${identity.banner_image_url}"]`)).toBeNull()
+    expect(screen.getByTestId('home-spartan-synthesized-backdrop')).toBeInTheDocument()
+    for (const id of ['home-spartan-gamertag', 'home-spartan-id-value']) {
+      expect(screen.getByTestId(id)).toHaveClass('text-foreground')
+      expect(screen.getByTestId(id)).not.toHaveClass('text-on-scrim')
+    }
+  })
+
+  it('aucune adresse de plaque : fond synthétisé clair et nom, tag en texte du thème', () => {
+    setTitle('halo_infinite', [title('halo_infinite', [])])
+    renderWithProviders(
+      <HomeSpartanIdentityBanner
+        spartanIdentity={{ ...identity, banner_image_url: null }}
+        playerName="JGtm"
+        playerSlug="jgtm"
+        highestCSR={null}
+        highestLUSR={null}
+        hasRankedHistory={false}
+        hasUnrankedHistory={false}
+        hasPrivacyWarning={false}
+        identityUnavailableLabel="—"
+      />,
+    )
+    expect(screen.getByTestId('home-spartan-synthesized-backdrop')).toBeInTheDocument()
+    for (const id of ['home-spartan-gamertag', 'home-spartan-id-value']) {
+      expect(screen.getByTestId(id)).toHaveClass('text-foreground')
+    }
   })
 })
