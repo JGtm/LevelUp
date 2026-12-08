@@ -24,7 +24,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (34)
+## 1. À faire dans LevelUp (16)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -38,37 +38,9 @@ Noté le 2026-12-08 (plan `.ai/PLAN_VUE3D_PUBLIEE_2026-12-08.md`, D-9 et Découv
 
 ---
 
-### [accueil/thème clair] Nom et tag illisibles quand l'image de la plaque du joueur ne se charge pas
-
-Noté le 2026-12-07 (contrôle à l'écran du pilote, plan du 6 décembre, item D.1 ; vu sur une copie des bases sans images, à confirmer sur l'application réelle). En thème clair, le nom et le tag sont en texte clair, posé sur l'image de la plaque. Si cette image ne se charge pas, le texte se retrouve sur le fond clair de la fiche et ne se lit plus. Piste : une couleur de repli sous l'image, ou le texte du thème quand l'image manque.
-
----
-
 ### [temps forts] Bombe et crâne : pas de temps fort propre à ces objectifs
 
 Noté le 2026-12-06 (plan du 6 décembre, T.7 ; décision du user du 2026-12-06 : au backlog). L'explosion d'une bombe n'a pas d'auteur établi dans les données du rejeu, et ni le portage ni le ramassage du crâne ne sont des actes du détecteur. En faire des temps forts demande un nouveau type d'acte (énumération d'API, libellés par langue, valeurs de paramètres). Volume mesuré : 9 rejeux sur 1 457 portent une bombe.
-
----
-
-### [temps forts] Relier les moments écartés au fichier de calibrage du détecteur
-
-Noté le 2026-12-06 (plan du 6 décembre, T.2 ; décision du user du 2026-12-06 : au backlog). Supprimer un clip range un rejet du moment, par match réel. Le fichier de vérité terrain du détecteur ne contient que des matchs anonymisés : rien ne relie encore les rejets au calibrage. Il faut une table d'identifiants locale, hors dépôt. Les rejets sont conservés, rien ne se perd d'ici là.
-
----
-
-### [temps forts] Un moment écarté peut réapparaître si le détecteur change son acte d'ancrage
-
-Noté le 2026-12-06 (relecture de T.2, déduit, non mesuré). L'identité d'un moment tient à la seconde de son acte de plus grande valeur. Une révision du détecteur qui change cet acte change l'identité : le rejet ne s'applique plus et le moment revient dans la liste.
-
----
-
-### [rejeu-3d/perf] Clé du cache de la carte 3D : par match et par qualité, pas par carte
-
-Noté le 2026-12-03, repris par le plan du 2026-12-06 (item C.8, fait pour l'essentiel : cache d'une seule carte, plafonné,
-ressources partagées libérées à la sortie définitive). Reste (`[!]` de C.8) : la clé du cache est par match et par qualité, parce
-que le cache du paquet de scène est par match ; un autre match sur la même carte la recharge. Une clé par carte demande de
-modifier le fork de la scène (module `infinite-theater-3d`), donc une demande au contributeur. **Pour reprendre :** décider si
-le gain (réouvrir un autre match de la même carte sans recharger) vaut cette modification.
 
 ---
 
@@ -99,47 +71,6 @@ tournée ; sinon fermer l'entrée. Pièce : `.ai/annexes_backlog_1206/etape0_mes
 
 ---
 
-### [docs/outillage] La CLI `duckdb` n'est pas installée sur le poste, alors que la documentation la cite
-
-**Relevé le 2026-11-29** (sous-piste « gestes » du décodeur, plan du 29 novembre). `CLAUDE.md` et les consignes des agents donnent des requêtes `duckdb <base> "SELECT ..."` ; l'exécutable est absent du poste. Un agent a lu une copie de la base par Python, ce que le projet interdit (sans écriture ni fichier versionné ; déduit : faute de la CLI). **Pour reprendre :** installer la CLI sur le poste, ou remplacer la consigne par un outil Go du dépôt. **Effort : S. Priorité : basse.**
-
----
-
-### [temps forts] Table des catégories de médaille figée : le test d'empreinte cité n'existe pas
-
-Noté le 2026-12-07 (ADR 0052, limites connues, écrit à l'item T.9 du plan du 6 décembre). Les classes de médaille du détecteur
-viennent d'une table figée (lue le 2026-11-30, jamais relue en base à l'exécution), pour qu'une révision donne toujours le même
-fichier. Un commentaire de cette table cite un test d'empreinte qui n'existe pas : une médaille reclassée n'est pas détectée,
-la révision du détecteur doit se monter à la main. **Pour reprendre :** écrire le test d'empreinte, ou corriger le commentaire.
-
----
-
-### [match/rejeu] Panneau de détail du joueur : ses antagonistes excluent encore les bots
-
-Noté le 2026-12-07 (plan du 6 décembre, section 13, à la suite de A.6). La page du match compte maintenant les bots comme le
-rejeu (A.6, règle du user : les bots comptent partout). Le panneau de détail du joueur (`PlayerDetailPanel.tsx`) garde ses
-antagonistes sans bots ; sa source est autre (paires de l'onglet combat). **Pour reprendre :** aligner le panneau sur la même
-règle, ou dire pourquoi il diffère.
-
----
-
-### [code mort] `ActiveSyncJobID` de `domain/session.go` n'a pas d'écrivain
-
-Noté le 2026-12-07 (plan du 6 décembre, section 13, à la suite de A.11, qui a retiré `activeSyncJobId` du bootstrap). Le champ
-`ActiveSyncJobID` de `domain/session.go` n'a toujours aucun écrivain. **Pour reprendre :** vérifier par recherche (hors tests),
-puis le supprimer avec ses tests (règle 7).
-
----
-
-### [bureau/clips] Fenêtre fermée : seul le clip en cours de rendu retient la page
-
-Noté le 2026-12-07 (plan du 6 décembre, section 13, à la suite de B.1). Quand la croix détruit la fenêtre, seul le clip en cours
-de rendu retient la page jusqu'à sa fin (le moteur de rendu vit dans la page) ; les clips en file attendent la prochaine
-ouverture. La file est rangée sur disque : rien ne se perd. **Pour reprendre :** décider si c'est le comportement voulu
-(décision D-12 : « un clip en cours se termine d'abord ») ou si la file entière doit se terminer fenêtre cachée.
-
----
-
 ### [tests/charge] Le paquet `archlint` dépasse le délai de 10 minutes sous charge
 
 Noté le 2026-12-07 (plan du 6 décembre, section 13). Sous charge, les tests du paquet `internal/archlint` dépassent le délai
@@ -157,15 +88,6 @@ sortir des étapes de la fonction, corriger les trois commentaires (règle 17).
 
 ---
 
-### [web/explorateur] Restes de la découpe du tableau de l'Explorateur (E0.3)
-
-Noté le 2026-12-07 (plan du 6 décembre, section 13, après E0.3). Le tableau de l'Explorateur garde son propre tri au lieu de
-`lib/table/useColumnSort` (règle 13) ; un commentaire de `apps/web/eslint.config.js` cite encore l'exemption de taille retirée ;
-l'en-tête du composant cite une fonction et une liste de colonnes périmées. **Pour reprendre :** passer le tri à
-`useColumnSort` (témoins de rendu avant/après), corriger les deux commentaires.
-
----
-
 ### [mvp/badge] Le badge de fin de match lit ses éliminations parfaites dans une table incomplète
 
 Noté le 2026-12-07 (plan du 6 décembre, section 13, étape 0 de MVP et LVP). Le badge de fin de match lit ses éliminations
@@ -173,47 +95,6 @@ parfaites dans `medals_earned`, incomplète pour une partie des joueurs (30 lign
 tranche de MVP et LVP concorde avec le badge par construction (elle applique le même calcul au tableau final), donc l'écart
 touche les deux. **Pour reprendre :** mesurer l'effet sur le rôle affiché, puis lire ces éliminations ailleurs ou compléter la
 table.
-
----
-
-### [suivi de présence] Une erreur de lecture du magasin de jetons efface l'état du suivi, avec un message faux
-
-Noté le 2026-12-07 (relecture de S.2, plan du 6 décembre). Au démarrage, une erreur de lecture du magasin de jetons est traitée
-comme un refus de l'accord de mise en commun : l'état du suivi est effacé et le journal donne une cause fausse. **Pour
-reprendre :** désactiver le suivi sans effacer son état, et journaliser la vraie cause.
-
----
-
-### [suivi de présence] Un retrait d'accord n'agit qu'au redémarrage suivant
-
-Noté le 2026-12-07 (relecture de S.2, plan du 6 décembre ; écrit dans l'ADR 0038, amendement du 2026-12-06). L'accord du compte
-de suivi est relu à chaque démarrage, pas en cours de route : après un retrait d'accord, le jeton continue de servir jusqu'au
-redémarrage suivant. **Pour reprendre :** relire l'accord à chaque rafraîchissement du jeton, ou garder la limite assumée dans
-l'ADR.
-
----
-
-### [suivi de présence] Sans compte consentant, le journal dit « jetons expirés » au lieu de dire que l'accord manque
-
-Noté le 2026-12-07 (relecture de S.2, plan du 6 décembre). Quand aucun compte n'a donné son accord, le journal écrit « jetons
-expirés, se reconnecter » ; la cause réelle est l'accord manquant. `EnsureWatcherAccessToken` ne revérifie pas l'accord
-lui-même. **Pour reprendre :** un message distinct pour l'accord manquant, et la revérification dans la fonction.
-
----
-
-### [web/lecture] Le bandeau « Données en cours de mise à jour » ne couvre que la base occupée
-
-Noté le 2026-12-07 (plan du 6 décembre, à la suite de S.5). Une page déjà chargée garde ses données, avec un bandeau, quand un
-rechargement échoue parce que la base est occupée. Toute autre erreur sur une page déjà chargée remplace toujours la page.
-**Pour reprendre :** décider si toute erreur de rechargement garde les données affichées avec un bandeau.
-
----
-
-### [scheduler] En-têtes `Package scheduler` en double dans plusieurs fichiers
-
-Noté le 2026-12-07 (plan du 6 décembre, découvertes). Plusieurs fichiers du planificateur portent chacun un en-tête
-`Package scheduler`, ce qui donne une documentation de paquet en double. **Pour reprendre :** garder un seul commentaire de
-paquet et retirer les autres.
 
 ---
 
@@ -257,23 +138,6 @@ détaché, et corriger le commentaire.
 
 ---
 
-### [explorateur/sessions] Places de l'Explorateur : 277 ms pour 10 000 matchs ; deux tailles de lobby
-
-Noté le 2026-12-07 (plan du 6 décembre, découvertes de la piste M). La lecture des places est passée de 403 ms à 277 ms pour 10 000
-matchs après allègement, résultat identique ; piste suivante si besoin : calculer le badge côté SQL. La taille du lobby de la
-page Sessions (présents à la fin) diffère de celle de l'Explorateur (lignes du tableau du match). **Pour reprendre :** décider
-quelle taille fait foi, ou les nommer différemment à l'écran.
-
----
-
-### [sessions/MVP] État vide des rôles MVP et LVP sans cause, et pas de garde sur la clé des rôles
-
-Noté le 2026-12-07 (plan du 6 décembre, découvertes de la piste M). Quand les rôles MVP et LVP sont vides, l'état vide ne dit pas la
-cause (film absent ou illisible). Rien ne garantit, dans la page de détail, que la clé des rôles est liée à la capacité de rejeu :
-pas de garde. **Pour reprendre :** deux textes d'état vide selon la cause, et un garde qui lie la clé à la capacité.
-
----
-
 ### [docs] `docs/ACKNOWLEDGMENTS.md` cite encore le décodeur v1.6.1
 
 Noté le 2026-12-07 (plan du 6 décembre, découvertes). Le fichier de crédits cite la v1.6.1 du décodeur ; la version montée est
@@ -302,14 +166,6 @@ reprendre :** les traiter paquet par paquet, ou les ajouter à la baseline avec 
 Noté le 2026-12-07 (plan du 6 décembre, découvertes). Plusieurs fichiers du dépôt et des briques sont en CRLF dans le dossier
 de travail du poste (`core.autocrlf`), ce qui fait échouer `gofmt -l` localement alors que l'index est en LF. **Pour reprendre :**
 un `.gitattributes` qui fixe `eol=lf` sur les sources, ou contrôler le format sur l'index.
-
----
-
-### [sync/verrou] Trois passes s'exécutent sans le verrou d'écriture de la base du joueur
-
-Noté le 2026-12-07 (journal du plan du 6 décembre, piste S : découverte de S.1). Le LUSR incrémental de Halo 5, le post-score de
-Halo 5 et les étapes d'après-import OpenSpartan écrivent la base du joueur sans tenir son verrou d'écriture. **Pour reprendre :**
-les passer sous `AcquirePlayerWriterTimeout`, par rafales courtes comme le recalcul des notes.
 
 ---
 
@@ -521,6 +377,7 @@ Réglages Discord sans interrupteur web : relais du coach, rejeu prêt, reconnex
 
 | Date | Item |
 |------|------|
+| 2026-12-08 | **[plan du 8 décembre] Entrées traitées par le plan `.ai/PLAN_BACKLOG_2026-12-08.md`** — retirées (détail par item dans le journal du plan et dans git) : plaque de l'accueil en thème clair et antagonistes du panneau de détail et état vide des rôles MVP et LVP (W.1) ; bandeau des erreurs passagères et taille du lobby unique (W.2 ; la piste « badge côté SQL » des places reste sans objet faute de besoin mesuré) ; commentaires du tableau de l'Explorateur (W.3 ; le passage du tri à `useColumnSort` est sans objet : le tableau trie côté client et côté serveur, ce que le hook ne sait pas servir) ; table des médailles tenue par un test d'empreinte (T.1) ; moment écarté qui revenait (T.2) ; rejets versés au calibrage par `levelup calibrate-highlights` (T.3) ; clips fenêtre fermée, comportement gardé (T.4, D-10) ; carte 3D gardée par carte et qualité, scène v0.1.2-levelup.2 (R.1, R.2) ; suivi de présence : erreur de lecture, retrait d'accord, accord manquant (A.2) ; passes sans verrou du joueur (A.1) ; `ActiveSyncJobID` retiré (D.1) ; en-têtes du paquet scheduler (D.2) ; CLI duckdb 1.5.6 (D.7). |
 | 2026-12-08 | **[plan du 8 décembre] Entrées fermées par décision du user** (plan `.ai/PLAN_BACKLOG_2026-12-08.md`, D-3 à D-7) — clips vidéo sur le site hébergé (retirée sans traitement) ; restes du plan par mode (point 2 fait, garde par positions impossible sans mode ni match aux positions rangées, lecture de la table des familles sans effet à l'écran) ; attente de 2 s pendant un rejeu complet des notes (rare : rejeu au démarrage seulement) ; profil créé sans jeton (seul un admin le peut sur le site hébergé, effet = un cycle avancé sans écriture) ; rejeux 2D partagés (fonction en service sur le poste, limites sans effet visible). Répliques des Spartans réduites aux voix anglaises attendues (D-8). |
 | 2026-12-08 | **[rejeu 3D] Idées parquées le 2026-11-29 (carte connue avant la fin du match, précision par arme depuis les tirs)** — entrée retirée : la précision par arme est lue dans le film et servie depuis le plan `.ai/V8.3/PLAN_PRECISION_FIESTA_2026-12-06.md` (sans passer par la scène 3D) ; la carte connue pendant le match est suivie par l'entrée « [rejeu 3D/sync] Savoir qu'un match commence » de la section 4, qui reprend la piste Discord. |
 | 2026-12-07 | **[précision] Précision des armes à énergie** — traité (plan `.ai/V8.3/PLAN_PRECISION_FIESTA_2026-12-06.md`, étapes 3 et 4) : le décodeur v1.9.x compte les tirs par les projectiles créés et les touches par arme, armes à énergie comprises ; la précision par arme d'Infinite est rangée et servie par LevelUp, marquée approximative quand une part de ses comptes vient d'une règle ajustée. Reste au backlog le cas des projectiles de plasma sans tir écrit (entrée du décodeur v1.9.1 ci-dessous). |
