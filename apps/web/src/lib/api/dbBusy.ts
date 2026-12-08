@@ -1,11 +1,25 @@
 /**
- * Base occupée : le serveur répond 503 avec le code `db_busy` (et `Retry-After: 5`) quand une
- * lecture n'a pas pu passer parce qu'une écriture longue tient la base (synchronisation,
- * recalcul des notes au démarrage). Le cas est transitoire : une page qui le reçoit dit que les
- * données se mettent à jour et réessaie seule, au lieu d'afficher une erreur.
+ * Erreurs passagères de lecture : classement unique et nouvel essai automatique.
  *
- * Un seul prédicat côté web, comme côté serveur (`dbfault`) : 503 ET un code de base occupée. Un
- * autre 503 (route sous capacité absente, service non câblé) n'est pas une base occupée.
+ * Une lecture qui échoue tombe dans l'une de trois familles (`classifyApiError`), la seule
+ * fonction de classement du web :
+ *  - `db_busy` : le serveur répond 503 avec le code `db_busy` (et `Retry-After: 5`) quand une
+ *    lecture n'a pas pu passer parce qu'une écriture longue tient la base (synchronisation,
+ *    recalcul des notes au démarrage) ;
+ *  - `transient` : une panne qui peut passer seule : réseau coupé (le `fetch` rejette un
+ *    `TypeError`), délai dépassé (`TimeoutError`), toute erreur serveur 5xx hors base occupée ;
+ *  - `permanent` : tout le reste, dont les 401, 403, 404 et les autres 4xx (la requête elle-même
+ *    est en cause, la rejouer ne changerait rien) et les erreurs de programmation.
+ *
+ * Ce qu'en font les pages (règle du 2026-12-08) : une page SANS donnée qui reçoit une base
+ * occupée cède la place au message « Données en cours de mise à jour » ; une page déjà chargée
+ * garde ses données avec ce message en bandeau, pour la base occupée comme pour toute erreur
+ * `transient`. Une erreur `permanent` remplace toujours la page. Le nouvel essai promis par le
+ * bandeau existe pour les deux familles (`dbBusyRefetchInterval`, toutes les 5 s) ; une erreur
+ * `transient` sur une page sans donnée garde son écran d'erreur et son bouton, sans sondage.
+ *
+ * Un seul prédicat de base occupée côté web, comme côté serveur (`dbfault`) : 503 ET un code de
+ * base occupée. Un autre 503 (route sous capacité absente, service non câblé) est `transient`.
  *
  * L'accueil sert ses propres codes pour la même situation (`home_page_db_busy`, bascule d'une
  * synchronisation ; `home_page_db_recovering`, connexion en cours de récupération) : ils comptent
@@ -13,36 +27,58 @@
  */
 import { apiErrorCode } from './client'
 
-/** Période du nouvel essai tant que la dernière erreur est une base occupée (= `Retry-After`). */
+/** Période du nouvel essai tant que la dernière erreur est passagère (= `Retry-After`). */
 export const DB_BUSY_RETRY_MS = 5_000
 
 /** Codes machine servis par le serveur pour une base occupée (503 seulement). */
 const DB_BUSY_CODES: ReadonlySet<string> = new Set(['db_busy', 'home_page_db_busy', 'home_page_db_recovering'])
 
+/** Noms d'erreur levés par `fetch` et ses signaux pour une panne de réseau ou un délai dépassé. */
+const NETWORK_ERROR_NAMES: ReadonlySet<string> = new Set(['TypeError', 'TimeoutError', 'NetworkError'])
+
+/** Premier statut d'une erreur serveur. */
+const FIRST_SERVER_ERROR_STATUS = 500
+
+export type ApiErrorClass = 'db_busy' | 'transient' | 'permanent'
+
+/** Classement d'une erreur de lecture : la seule porte, aucune page ne reclasse. */
+export function classifyApiError(err: unknown): ApiErrorClass {
+  if (err == null || typeof err !== 'object') return 'permanent'
+  const { status, name } = err as { status?: unknown; name?: unknown }
+  const code = apiErrorCode(err)
+  if (status === 503 && code != null && DB_BUSY_CODES.has(code)) return 'db_busy'
+  if (typeof status === 'number') return status >= FIRST_SERVER_ERROR_STATUS ? 'transient' : 'permanent'
+  return typeof name === 'string' && NETWORK_ERROR_NAMES.has(name) ? 'transient' : 'permanent'
+}
+
 /** L'erreur d'une requête est-elle une base occupée (503 et un des codes ci-dessus) ? */
 export function isDbBusyError(err: unknown): boolean {
-  if (err == null || typeof err !== 'object') return false
-  const status = (err as { status?: unknown }).status
-  const code = apiErrorCode(err)
-  return status === 503 && code != null && DB_BUSY_CODES.has(code)
+  return classifyApiError(err) === 'db_busy'
+}
+
+/** L'erreur est-elle passagère (base occupée comprise) ? */
+export function isTransientError(err: unknown): boolean {
+  return classifyApiError(err) !== 'permanent'
 }
 
 /**
- * `refetchInterval` d'une requête selon sa dernière erreur : 5 s tant qu'elle est `db_busy`,
- * sinon aucun rechargement. La requête qui réussit efface son erreur et cesse de sonder.
+ * `refetchInterval` d'une requête selon sa dernière erreur : 5 s tant qu'elle est une base
+ * occupée, ou une erreur passagère d'une requête qui a déjà ses données (`hasData`), sinon aucun
+ * rechargement. La requête qui réussit efface son erreur et cesse de sonder.
  */
-export function dbBusyRefetchInterval(lastError: unknown): number | false {
-  return isDbBusyError(lastError) ? DB_BUSY_RETRY_MS : false
+export function dbBusyRefetchInterval(lastError: unknown, hasData = false): number | false {
+  const family = classifyApiError(lastError)
+  return family === 'db_busy' || (family === 'transient' && hasData) ? DB_BUSY_RETRY_MS : false
 }
 
 /**
  * `refetchInterval` d'une requête qui a son propre rythme (analyse en cours, première synchro) :
- * 5 s tant que sa dernière erreur est une base occupée, sinon son rythme. Une requête qui pose son
- * `refetchInterval` remplace celui du `queryClient` : sans cette composition, elle ne réessaierait
- * pas sur base occupée.
+ * 5 s tant que sa dernière erreur appelle un nouvel essai (`dbBusyRefetchInterval`), sinon son
+ * rythme. Une requête qui pose son `refetchInterval` remplace celui du `queryClient` : sans cette
+ * composition, elle ne réessaierait pas sur erreur passagère.
  */
 export function withDbBusyRefetch<TData>(
   own: (data: TData | undefined) => number | false,
 ): (query: { state: { error: unknown; data: TData | undefined } }) => number | false {
-  return (query) => (isDbBusyError(query.state.error) ? DB_BUSY_RETRY_MS : own(query.state.data))
+  return (query) => dbBusyRefetchInterval(query.state.error, query.state.data !== undefined) || own(query.state.data)
 }

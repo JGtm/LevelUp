@@ -43,10 +43,11 @@ export const queryClient = new QueryClient({
         return failureCount < 2
       },
       retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10_000),
-      // Base occupée (503 `db_busy`) : nouvel essai toutes les 5 s, et seulement tant que la dernière
-      // erreur de la requête est celle-là. Une requête qui pose son propre `refetchInterval` le compose
-      // avec `dbBusyRefetchInterval` (matchRefreshPolicy, replayGeneration).
-      refetchInterval: (query) => dbBusyRefetchInterval(query.state.error),
+      // Base occupée (503 `db_busy`), ou erreur passagère (réseau, délai, 5xx) d'une requête qui a déjà
+      // ses données : nouvel essai toutes les 5 s, seulement tant que la dernière erreur est celle-là.
+      // Une requête qui pose son propre `refetchInterval` le compose avec `dbBusyRefetchInterval`
+      // (matchRefreshPolicy, replayGeneration).
+      refetchInterval: (query) => dbBusyRefetchInterval(query.state.error, query.state.data !== undefined),
       staleTime: 5 * 60 * 1000, // 5 min par défaut
       gcTime: 10 * 60 * 1000,
     },

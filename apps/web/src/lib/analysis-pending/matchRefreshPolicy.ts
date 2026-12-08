@@ -3,8 +3,8 @@
  * contexte du rejeu), écrite une fois.
  *
  * Trois états transitoires :
- *  - la base est OCCUPÉE (503 `db_busy` : la requête elle-même a échoué) : nouvel essai toutes les
- *    5 s ; il prime sur les deux autres ;
+ *  - la dernière lecture a échoué sur une erreur passagère (base occupée, ou réseau, délai, 5xx avec
+ *    des données déjà chargées) : nouvel essai toutes les 5 s ; il prime sur les deux autres ;
  *  - une lecture a ÉCHOUÉ côté serveur : la réponse est périmée dès réception et un nouvel
  *    essai part toutes les 30 s (le message « Nouvel essai automatique » de la vue est vrai) ;
  *  - l'analyse du film est EN COURS : périmée dès réception, rechargée toutes les 60 s.
@@ -21,7 +21,7 @@ export const MATCH_DATA_STALE_MS = 10 * 60 * 1000
 
 /** Ce que la politique lit d'une réponse : chaque appelant le dérive de sa propre forme. */
 export interface MatchRefreshState {
-  /** La dernière erreur de la requête est une base occupée (`isDbBusyError`). */
+  /** La dernière erreur appelle un nouvel essai de 5 s : base occupée, ou erreur passagère d'une page déjà chargée (`dbBusyRefetchInterval`). */
   dbBusy: boolean
   sourceUnavailable: boolean
   analysisPending: boolean
