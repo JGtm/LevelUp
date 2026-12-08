@@ -204,12 +204,17 @@ manuel ; tous les gates de la section 6 sont verts.
   - Après le second versement : 66 images, 16,4 Mo au total. Gate vert : `go test ./internal/mapfondsidecar/...
     ./cmd/mapfond-build/...` et les tests Vue 3D du service.
 
-- [ ] E5.3 (ajout du 2026-12-08, D-16) Coupe à la silhouette et refus des images vides dans `mapfond-build --vue3d-seul`,
+- [x] E5.3 (ajout du 2026-12-08, D-16) Coupe à la silhouette et refus des images vides dans `mapfond-build --vue3d-seul`,
   tests d'abord ; retrait des 6 images vides publiées (Fortitude, Nemesis, Banished Narrows, Salvation, Empyrean,
   Detachment : sidecar rendu à son état d'avant le versement) ; nouveau versement des 66 ; poids mesuré ; mesure de
   contrôle rejouée (part de la zone jouable couverte, part hors silhouette = 0). Constat qui l'a déclenché : contrôle
   du pilote après la remarque du user, 6 images entièrement transparentes et des trous dans la zone jouable sur
   Illusion (56 %), Launch Site (47 %), Streets (29 %), Bazaar (23 %), Live Fire (19 %).
+  - Fait le 2026-12-08. Le réencodage sans perte du versement portait les images à 38,2 Mo : décision du pilote, la
+    coupe et l'encodage avec perte se font dans l'outil du poste (ffmpeg, même règle), le versement contrôle la coupe
+    (image non coupée ou vide refusée) et copie les octets (commits 8564e5190d, b0429c5c1d). Les 6 sidecars rendus à leur
+    état d'avant le versement. Versement : 60 versées, 6 écartées « image vide », 0 non coupée ; 60 images, 6,1 Mo
+    (contre 16,4 Mo). Les trous de la zone jouable (sols absents du rendu) restent ; ils ne changent pas le calage.
 
 ### E6 — Documents, revue, clôture
 
@@ -225,20 +230,28 @@ manuel ; tous les gates de la section 6 sont verts.
     l'ancien sidecar que dans `--out-dir`, relancer `--vue3d-seul` après une publication par copie ; options communes
     du geste 6 ; rapport qui compte les inchangées ; commentaire « bureau seulement » de `relief.i18n.ts` ;
     `slog.WarnContext` dans le versement. Constat antérieur au lot noté en Découvertes.
-- [ ] E6.3 Vérifier sur pièces comment le déploiement hébergé met à jour le dossier de référence (volume de données) et l'écrire ici. Gates finaux du pilote : `cd apps/go-api && go test ./...`, `make go-api-lint`, `npx vitest run` complet une
+- [x] E6.3 Vérifier sur pièces comment le déploiement hébergé met à jour le dossier de référence (volume de données) et l'écrire ici. Gates finaux du pilote : `cd apps/go-api && go test ./...`, `make go-api-lint`, `npx vitest run` complet une
   fois, `make check-types`.
+  - Gates du 2026-12-08 sur la branche intégrée : `go test ./...` vert ; `make go-api-lint` vert après la mise en
+    constantes des extensions d'image (`goconst`, 8eb2c9b509) ; `npx vitest run` complet : 18 068 tests verts ;
+    `make check-types` vert ; archlint et paquets touchés rejoués verts après E5.3. Témoins d'E0.2 (test jetable recréé,
+    supprimé) : les 12 calages identiques, plus la seule ligne `vue3dImage`, dans les deux profils ; une carte sans
+    Satellite ne porte aucune annonce.
   - Déploiement hébergé, vérifié sur pièces : `scripts/deploy.sh` fait `git reset --hard origin/main` dans
     `/opt/levelup`, ce qui met à jour les fichiers suivis de `data/titles/halo_infinite/reference/` ; le serveur les lit
     par le volume `./data:/app/data` et la démo par `./data/titles/halo_infinite/reference` en lecture seule
     (`docker-compose.yml`). Les images publiées arrivent donc en prod avec la fusion sur `main`, sans geste de plus. Comparaison aux témoins d'E0.2 : le profil bureau sert les mêmes calages, sauf `vue3dImage`
   sur les cartes versées. (P)
-- [ ] E6.4 Une ligne dans l'artefact des vérifications du user : rejeu 2D, Occupation du terrain et Tactique sur
+- [x] E6.4 Une ligne dans l'artefact des vérifications du user : rejeu 2D, Occupation du terrain et Tactique sur
   Bazaar sur le fond « Satellite » (plus de « Rendu » dans le choix), puis une carte sans Satellite qui garde « Rendu », au site de dev sans capacité bureau. (P)
-- [ ] E6.5 Entrée `.ai/thought_log.md` ; entrée du backlog pour D-9 ; reports dans `.ai/REGISTRE_REPORTS.md`. (H)
-- [ ] E6.6 Artefact pour le user (demande du 2026-12-08 : « un artefact me montrant toutes les cartes quand tu auras
+  - Ligne « Fond Satellite à la place du Rendu, dans les trois vues » ajoutée le 2026-12-08 (état « à venir »).
+- [x] E6.5 Entrée `.ai/thought_log.md` ; entrée du backlog pour D-9 ; reports dans `.ai/REGISTRE_REPORTS.md`. (H)
+  - Fait le 2026-12-08 (backlog section 1, deux lignes au registre, entrée du journal passée à « Complété »).
+- [x] E6.6 Artefact pour le user (demande du 2026-12-08 : « un artefact me montrant toutes les cartes quand tu auras
   fini ») : page simple qui défile, une ligne par fond publié avec son nom, l'image Satellite à côté du Plan, et le motif
   quand une image a été écartée au versement ; à la fin, la liste des fonds sans Satellite. Ouvrir la page et vérifier
   chaque section avant de donner le lien. (P)
+  - Publié le 2026-12-08, republié après la coupe : 60 cartes, aucune image cassée, sections ouvertes et vérifiées.
 
 ## 5. Ce qui ne doit pas changer
 
