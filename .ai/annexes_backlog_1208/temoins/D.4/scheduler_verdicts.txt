@@ -1,0 +1,306 @@
+# commande : cd apps/go-api && go test -count=1 -v ./internal/scheduler/   (2026-12-08, branche bl08/e0 = release/v8.3.0 cd9fdb85e1)
+# résultat : ok levelup/go-api/internal/scheduler ; 215 PASS, 0 FAIL, 0 SKIP (tests de premier niveau)
+# lignes de verdict, durées retirées, triées (journaux retirés : ils portent des chemins du poste)
+    --- PASS: TestCadence_ArriereDeFilmsSuitLaCapaciteDuProfil/desktop
+    --- PASS: TestCadence_ArriereDeFilmsSuitLaCapaciteDuProfil/dev
+    --- PASS: TestCadence_ArriereDeFilmsSuitLaCapaciteDuProfil/hosted
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/V2_:_arriéré_d'un_titre_absent_du_cycle
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/V2_:_arriéré_de_frags
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/V2_:_arriéré_de_rejeux
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/V2_:_arriéré_vide
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/V2_:_aucun_arriéré_publié
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/V2_:_les_deux
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/V2_:_sans_lecteur_câblé
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/filet_de_boot_:_arriéré_d'un_titre_absent_du_cycle
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/filet_de_boot_:_arriéré_de_frags
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/filet_de_boot_:_arriéré_de_rejeux
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/filet_de_boot_:_arriéré_vide
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/filet_de_boot_:_aucun_arriéré_publié
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/filet_de_boot_:_les_deux
+    --- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte/filet_de_boot_:_sans_lecteur_câblé
+    --- PASS: TestCadence_JoueurEnEchecSelonLaCleDeFin/erreur_de_cycle_:_avec_la_clé_de_fin
+    --- PASS: TestCadence_JoueurEnEchecSelonLaCleDeFin/erreur_de_cycle_:_lecture_en_échec
+    --- PASS: TestCadence_JoueurEnEchecSelonLaCleDeFin/erreur_de_cycle_:_sans_la_clé_de_fin
+    --- PASS: TestCadence_JoueurEnEchecSelonLaCleDeFin/erreur_de_cycle_:_sans_lecteur
+    --- PASS: TestCadence_JoueurEnEchecSelonLaCleDeFin/issue_en_échec_:_avec_la_clé_de_fin
+    --- PASS: TestCadence_JoueurEnEchecSelonLaCleDeFin/issue_en_échec_:_lecture_en_échec
+    --- PASS: TestCadence_JoueurEnEchecSelonLaCleDeFin/issue_en_échec_:_sans_la_clé_de_fin
+    --- PASS: TestCadence_JoueurEnEchecSelonLaCleDeFin/issue_en_échec_:_sans_lecteur
+    --- PASS: TestCadence_JoueurHalo5/passe_réussie,_historique_complet
+    --- PASS: TestCadence_JoueurHalo5/passe_réussie,_historique_en_attente
+    --- PASS: TestCadence_JoueurHalo5/runner_en_échec,_clé_de_fin_rangée
+    --- PASS: TestCadence_JoueurHalo5/runner_en_échec,_sans_clé_de_fin
+    --- PASS: TestCatchUpDue_DepuisLeDernierCycleRelueDuDisque/cycle_d'il_y_a_10_minutes_:_à_l'heure_prévue
+    --- PASS: TestCatchUpDue_DepuisLeDernierCycleRelueDuDisque/cycle_d'il_y_a_8_heures_(poste_en_veille)_:_rattrapage
+    --- PASS: TestCatchUpDue_DepuisLeDernierCycleRelueDuDisque/pile_l'intervalle_:_pas_encore
+    --- PASS: TestDegradedBatchReason/croissance
+    --- PASS: TestDegradedBatchReason/cycle_au_plafond_face_à_une_archive_profonde
+    --- PASS: TestDegradedBatchReason/cycle_sous_son_propre_plafond
+    --- PASS: TestDegradedBatchReason/même_cas_sans_plafond_:_refusé_(le_gel_d'origine)
+    --- PASS: TestDegradedBatchReason/plafond_plus_grand_que_le_servi_:_sans_effet
+    --- PASS: TestDegradedBatchReason/servi_sans_xuid,_candidat_sans_xuid
+    --- PASS: TestDegradedBatchReason/volume_effondré_(incident_07/07)
+    --- PASS: TestDegradedBatchReason/volume_exactement_50_%
+    --- PASS: TestDegradedBatchReason/volume_juste_sous_50_%
+    --- PASS: TestDegradedBatchReason/xuid_effondré,_servi_à_100_%
+    --- PASS: TestDegradedBatchReason/xuid_effondré,_servi_à_90_%
+    --- PASS: TestDegradedBatchReason/xuid_effondré_mais_servi_à_89_%_(sous_le_seuil)
+    --- PASS: TestDegradedBatchReason/xuid_effondré_malgré_le_plafond_(règle_indépendante)
+    --- PASS: TestDegradedBatchReason/xuid_partiel_(pas_zéro)_toléré
+    --- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste/arriéré_de_films_seul
+    --- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste/auto-sync_désactivée
+    --- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste/historique_complet,_aucun_film
+    --- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste/historique_incomplet,_aucun_cycle_connu
+    --- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste/historique_incomplet,_dernier_cycle_il_y_a_1_h
+    --- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste/historique_incomplet,_dernier_cycle_il_y_a_3_min
+    --- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste/intervalle_réglé_court
+    --- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste/lecture_de_l'état_en_échec_=_incomplet
+    --- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste/sans_lecteur_d'historique
+    --- PASS: TestJaugePasses_MessageSelonQuiCompacte/au_demarrage
+    --- PASS: TestJaugePasses_MessageSelonQuiCompacte/hote_de_nuit
+    --- PASS: TestLastPass_Halo5ParSyncPlayer/erreurs_partielles
+    --- PASS: TestLastPass_Halo5ParSyncPlayer/runner_en_échec
+    --- PASS: TestLastPass_Halo5ParSyncPlayer/réussie
+    --- PASS: TestLastPass_IssueDuCycleV2/différée
+    --- PASS: TestLastPass_IssueDuCycleV2/en_échec
+    --- PASS: TestLastPass_IssueDuCycleV2/partielle
+    --- PASS: TestLastPass_IssueDuCycleV2/réussie
+    --- PASS: TestMergeCycleNewMatchPlayers/aucun_nouveau_match_:_liste_vide
+    --- PASS: TestMergeCycleNewMatchPlayers/exclut_les_joueurs_sans_nouveau_match,_non-ok,_ou_d'un_cycle_antérieur
+    --- PASS: TestMergeCycleNewMatchPlayers/fusionne_moteur_(V2)_+_live/filet_(snapshot)_et_somme_les_matchs
+    --- PASS: TestMergeCycleNewMatchPlayers/même_gamertag_moteur_+_live-only_:_comptes_SOMMÉS,_1_seule_entrée
+    --- PASS: TestMergeCycleNewMatchPlayers/même_gamertag_sur_2_titres_moteur_:_comptes_SOMMÉS,_1_seule_entrée
+    --- PASS: TestPlanLiveCatchUp_RepartitLeBudgetDuTitre/12_joueurs_en_rattrapage
+    --- PASS: TestPlanLiveCatchUp_RepartitLeBudgetDuTitre/1_joueurs_en_rattrapage
+    --- PASS: TestPlanLiveCatchUp_RepartitLeBudgetDuTitre/2_joueurs_en_rattrapage
+    --- PASS: TestPlanLiveCatchUp_RepartitLeBudgetDuTitre/4_joueurs_en_rattrapage
+    --- PASS: TestPlanLiveCatchUp_RepartitLeBudgetDuTitre/8_joueurs_en_rattrapage
+    --- PASS: TestPlanLiveCatchUp_RepartitLeBudgetDuTitre/9_joueurs_en_rattrapage
+    --- PASS: TestProgres_FilmEcritOuMatchRangeSuffisent/film_écrit
+    --- PASS: TestProgres_FilmEcritOuMatchRangeSuffisent/match_rangé,_position_illisible
+    --- PASS: TestProgres_FilmEcritOuMatchRangeSuffisent/match_rangé,_sans_lecteur_de_position
+    --- PASS: TestRun_CadenceSuitLHistoriqueParChaqueChemin/Halo_5_:_SyncResult.HistoryPending_faux
+    --- PASS: TestRun_CadenceSuitLHistoriqueParChaqueChemin/Halo_5_:_SyncResult.HistoryPending_vrai
+    --- PASS: TestRun_CadenceSuitLHistoriqueParChaqueChemin/V2_:_PlayerOutcome.HistoryPending_faux
+    --- PASS: TestRun_CadenceSuitLHistoriqueParChaqueChemin/V2_:_PlayerOutcome.HistoryPending_vrai
+    --- PASS: TestStartSyncNow_DelaiMinimalApresUnCycle/cycle_terminé_:_manual
+    --- PASS: TestStartSyncNow_DelaiMinimalApresUnCycle/cycle_terminé_:_tick
+    --- PASS: TestStartSyncNow_RecaleLaCadenceDeLaBoucle/auto-sync_activée
+    --- PASS: TestStartSyncNow_RecaleLaCadenceDeLaBoucle/auto-sync_désactivée
+    --- PASS: TestWorldLeaderboardCron_AcceptsHealthyBatches/croissance_normale
+    --- PASS: TestWorldLeaderboardCron_AcceptsHealthyBatches/première_capture
+--- PASS: TestAdminBearerCandidates_CompteAdminSeulement
+--- PASS: TestAdminXUIDs_RoleAdminSeulement
+--- PASS: TestAssetNameSweepCron_Defaults
+--- PASS: TestAssetNameSweepCron_RunOnce_CallsRunner
+--- PASS: TestAssetNameSweepCron_RunOnce_ErrorNoPanic
+--- PASS: TestAssetNameSweepCron_RunOnce_FallbackCapForge
+--- PASS: TestAssetNameSweepCron_RunOnce_SkipsTitleWithoutCatalogAdapter
+--- PASS: TestAssetNameSweepCron_Run_CtxCancelBeforeBootDelay
+--- PASS: TestAutoSyncEnabled_SuitLesReglages
+--- PASS: TestAutoSyncScheduler_DefaultRunnerFactory_InjectsRunner
+--- PASS: TestAutoSyncScheduler_WithPostSyncRunner_Nil
+--- PASS: TestAutoSyncScheduler_WithPostSyncRunner_StoresRunner
+--- PASS: TestBuildEngine_AllOptionsWired_GoldenAntiRegression
+--- PASS: TestBuildEngine_DefaultRunnerFactory_DelegatesToBuildEngine
+--- PASS: TestBuildEngine_NilDeps_ProducesPartiallyWiredEngine
+--- PASS: TestBuildEngine_PorteLaLimiteDHistoriqueDuProfil
+--- PASS: TestBuildEngine_SharedProviderIsTitleScoped
+--- PASS: TestBuildEngine_TitleSlugFromCtx
+--- PASS: TestCadence_ArriereDeFilmsSuitLaCapaciteDuProfil
+--- PASS: TestCadence_ArriereDeFilmsTientLaCadenceCourte
+--- PASS: TestCadence_AutoSyncDesactiveeAucunCycle
+--- PASS: TestCadence_IntervalleRegleChange
+--- PASS: TestCadence_IntervalleRegleCourtGardeLaMain
+--- PASS: TestCadence_JoueurEnEchecSelonLaCleDeFin
+--- PASS: TestCadence_JoueurHalo5
+--- PASS: TestCadence_PasseReussieFaitFoi
+--- PASS: TestCadence_ProchainCycleDansDixMinutes
+--- PASS: TestCadence_SixHeuresDixMinutesSixHeures
+--- PASS: TestCatalogRefreshCron_Defaults
+--- PASS: TestCatalogRefreshCron_PartialFailure_ReportedToCronStatus
+--- PASS: TestCatalogRefreshCron_RunOnce_CallsRunner
+--- PASS: TestCatalogRefreshCron_RunOnce_ErrorNoPanic
+--- PASS: TestCatalogRefreshCron_RunOnce_FallbackCapForge
+--- PASS: TestCatalogRefreshCron_RunOnce_SkipsTitleWithoutCatalogAdapter
+--- PASS: TestCatchUpDue_AucunCycleConnu
+--- PASS: TestCatchUpDue_AutoSyncDesactive
+--- PASS: TestCatchUpDue_DepuisLeDernierCycleRelueDuDisque
+--- PASS: TestCheckSyncPreconditions_LiveTitleSkipsPlayerDBCheck
+--- PASS: TestConsecutiveZeroInserts_IncrementsThenResets
+--- PASS: TestConsecutiveZeroInserts_PreservedOnSkipped
+--- PASS: TestConsecutiveZeroInserts_ReachesWarnThreshold
+--- PASS: TestCycleEnVol_VraiPendantLeCycleSansGate
+--- PASS: TestCycleHistory_BoundedRing
+--- PASS: TestCycleHistory_CopySemantics
+--- PASS: TestCycleHistory_EmptyByDefault
+--- PASS: TestCycleHistory_OrderAndTrigger
+--- PASS: TestCycleHistory_StoreAlsoUpdatesSnapshot
+--- PASS: TestCycleLoadDelta
+--- PASS: TestDegradedBatchReason
+--- PASS: TestDemarrage_PremierCycleAvanceQuandUneDetteReste
+--- PASS: TestE2E_PipelineComplet_RotationPersistedAtBoot
+--- PASS: TestE2E_PoolNil_SchedulerSkipsAll
+--- PASS: TestE2E_ProviderInvalidGrant_PoolNotCreated
+--- PASS: TestFilmBacklogAttrs_NonSuivi
+--- PASS: TestFilmBacklogOf_SommeParTitreSansDoublon
+--- PASS: TestFilmsPending_LitLArriereDuTitre
+--- PASS: TestGardeRail_LesBouclesLourdesPassentParRunHeavy
+--- PASS: TestHealthFake_BaseInouvrableOuJoueurIndisponible
+--- PASS: TestHealthFake_LesCompteursViennentDuMagasin
+--- PASS: TestHealthFake_UneSondeEnEchecReste_Comptee
+--- PASS: TestHealthScheduler_E2E_AuditsMultipleTitles
+--- PASS: TestHealthScheduler_E2E_LUSRInteriorGap_Detected
+--- PASS: TestHealthScheduler_E2E_LUSRUnmeasured_GaugeFrozen
+--- PASS: TestHealthScheduler_E2E_NoWarnings
+--- PASS: TestHealthScheduler_E2E_OrphanXUIDs_Counted
+--- PASS: TestHealthScheduler_E2E_ResumesDuJournal_Jauge
+--- PASS: TestHealthScheduler_E2E_TitleWithoutSharedDB_SkippedGracefully
+--- PASS: TestHealthScheduler_E2E_WithAnomaly_DetectsAndLogs
+--- PASS: TestIntervalDefaults_AppliedFromSettings
+--- PASS: TestJaugePasses_FichierEtExpvar
+--- PASS: TestJaugePasses_MessageSelonQuiCompacte
+--- PASS: TestJaugePasses_MesurePartielleNePublieRien
+--- PASS: TestJaugePasses_TitreIllisibleNePublieRien
+--- PASS: TestLastPass_CycleV2EnErreur
+--- PASS: TestLastPass_Halo5ParSyncPlayer
+--- PASS: TestLastPass_InstantaneAncienSansLeChamp
+--- PASS: TestLastPass_IssueDuCycleV2
+--- PASS: TestLastPass_SurvitAuRedemarrage
+--- PASS: TestManualWindow
+--- PASS: TestMergeCycleNewMatchPlayers
+--- PASS: TestMergeCycleNewMatchPlayers_SansLeRattrapage
+--- PASS: TestNewMatchesOf
+--- PASS: TestNextCycleAt_DateAuDemarrage
+--- PASS: TestPersistThenRehydrate
+--- PASS: TestPlanLiveCatchUp_LesMoinsRecemmentPassesPassentDabord
+--- PASS: TestPlanLiveCatchUp_RepartitLeBudgetDuTitre
+--- PASS: TestPlanLiveCatchUp_SeulsLesJoueursEnRattrapageDuTitreLiveCompent
+--- PASS: TestPostSyncHistory_RingBounded
+--- PASS: TestPreconditions_JoueurHorsPoolAccepte
+--- PASS: TestPreconditions_PoolNilRefuse
+--- PASS: TestProgres_CycleManuelRemetLeCompteurAZero
+--- PASS: TestProgres_EchecPermanentRetourneALIntervalleRegle
+--- PASS: TestProgres_FilmEcritOuMatchRangeSuffisent
+--- PASS: TestProgres_MarquePageQuiAvanceTientLaCadenceCourte
+--- PASS: TestProgres_NouveauxMatchsDUnJoueurCompletNeCompentPas
+--- PASS: TestProgres_ProgresRetrouveRemetLaCadenceCourte
+--- PASS: TestPurgeReplayArtifacts
+--- PASS: TestPurgeReplayArtifacts_DossierAbsent
+--- PASS: TestPurgeReplayArtifacts_MarqueOrpheline
+--- PASS: TestPurgeReplayArtifacts_MarquesDeDerivation
+--- PASS: TestPurgeReplayArtifacts_NeSupprimeAucunRejeuBrutNiEnTeteOrphelinNiFichierTactiqueConserve
+--- PASS: TestPurge_ArtefactPurgeEmporteSonSidecar
+--- PASS: TestPurge_DossierSansArtefactNOuvrePasLaBase
+--- PASS: TestReaderContext_TokenPropreEtPorteur
+--- PASS: TestRehydrateCorruptFileDegrades
+--- PASS: TestRehydrateNoStoreIsNoop
+--- PASS: TestRelaunchCycle_PendantUnCycleAttendSaFinPuisEnLanceUnDePlus
+--- PASS: TestRelaunchCycle_SansContexteLieOuEnArretNeLanceRien
+--- PASS: TestRelaunchCycle_SansCycleEnCoursLanceUnCycle
+--- PASS: TestRequestCatchUp_NeBloquePasEtSeConfond
+--- PASS: TestRequestCatchUp_TireUnTickImmediat
+--- PASS: TestRestorePasses_GardeLePlusRecent
+--- PASS: TestRunHeavy_AnnulationPendantLAttenteNeLancePas
+--- PASS: TestRunHeavy_AvantLePremierReleveLeCycleAttend
+--- PASS: TestRunHeavy_HorsPartieLeCycleSeLanceToutDeSuite
+--- PASS: TestRunHeavy_PendantLaPartieLeCycleAttendSaFin
+--- PASS: TestRunOnceTrigger_NestPasSoumisAuDelaiMinimal
+--- PASS: TestRunOnceTrigger_V2_RoutesH5ToLiveRunner_NotOrchestrator
+--- PASS: TestRunOnceV2_NotificationSansLesMatchsRattrapes
+--- PASS: TestRunOnce_ActivityChecker_SkipsActivePlayer
+--- PASS: TestRunOnce_ActivityChecker_SyncsIdlePlayer
+--- PASS: TestRunOnce_FenetreIllimitee
+--- PASS: TestRunOnce_MultiPlayer_MixedOutcomes
+--- PASS: TestRunOnce_Parallel_CountersPreserved
+--- PASS: TestRunOnce_Parallel_CtxCancelDrainsProperly
+--- PASS: TestRunOnce_Parallel_LatencyFasterThanSequential
+--- PASS: TestRunOnce_Parallel_MixedOutcomes_Counted
+--- PASS: TestRunOnce_PlayerDBAbsent_FirstSyncRuns
+--- PASS: TestRunOnce_PlayerNotInPool_PlusDeSkipPool
+--- PASS: TestRunOnce_PoolNil_AllSkipped
+--- PASS: TestRunOnce_RunnerFactoryNil_Failed
+--- PASS: TestRunOnce_RunnerFailed_Counted
+--- PASS: TestRunOnce_RunnerOK_Synced
+--- PASS: TestRunOnce_RunnerOK_ZeroInserted_OkWithDifferentReason
+--- PASS: TestRunOnce_RunnerPartialWarnings_OkWithErrors
+--- PASS: TestRunOnce_SansRetention
+--- PASS: TestRunOnce_SelectionParAge
+--- PASS: TestRunOnce_WarnsStaleGateClaim
+--- PASS: TestRunSessionPurgeLoop_ContexteDejaAnnule
+--- PASS: TestRunSessionPurgeLoop_PurgeAuDemarrageEtAChaquePeriode
+--- PASS: TestRunTick_DesactiveeReprendLIntervalleRegle
+--- PASS: TestRunTick_PendantUnCycleDemande
+--- PASS: TestRun_ArretPendantUnCycleQuiDemarre_NeLancePasLaSuite
+--- PASS: TestRun_CadenceSuitLHistoriqueParChaqueChemin
+--- PASS: TestRun_CancelCtxStops
+--- PASS: TestRun_RedemarrageAvecJoueurEnRattrapage
+--- PASS: TestRun_TickerInjecte
+--- PASS: TestScrapeFailures_ErreurCiteLEchecHorsPanne
+--- PASS: TestScrapeFailures_PanneSeuleResteUnWarn
+--- PASS: TestShouldUseV2_NilOrchestrator
+--- PASS: TestShouldUseV2_WhenWired
+--- PASS: TestSinceBootFlipsAfterCycle
+--- PASS: TestSnapshot_EmptyBeforeRun
+--- PASS: TestSpartanCron_AucunPorteurValide_RienNEstEcrit
+--- PASS: TestSpartanCron_CompteAdminInutilisable_AucunPorteur
+--- PASS: TestSpartanCron_ComptesIllisibles_AucunAutreCompte
+--- PASS: TestSpartanCron_DefaultInterval
+--- PASS: TestSpartanCron_JetonsMorts_PorteurValide_LigneEnregistree
+--- PASS: TestSpartanCron_NoOpOnNilProvider
+--- PASS: TestSpartanCron_ProfilNonSuivi_RienNEstLu
+--- PASS: TestSpartanCron_RunOnce_AcquireFails
+--- PASS: TestSpartanCron_RunOnce_NoPlayers
+--- PASS: TestSpartanCron_RunOnce_SkipPlayerNotInPool
+--- PASS: TestSpartanCron_RunOnce_SkipsAuthOnlyProfile
+--- PASS: TestSpartanCron_RunOnce_WithPlayerInPool
+--- PASS: TestSpartanCron_TitleAware_RoutesToPerTitleRefresher
+--- PASS: TestSpartanCron_TitleAware_SkipsTitleWithoutRefresher
+--- PASS: TestSpartanCron_WithRefresher_NilSafe
+--- PASS: TestStartSyncNow_DelaiMinimalApresUnCycle
+--- PASS: TestStartSyncNow_Indisponible
+--- PASS: TestStartSyncNow_JamaisDeuxCyclesALaFois
+--- PASS: TestStartSyncNow_LanceLeCycleEnArrierePlan
+--- PASS: TestStartSyncNow_LanceMemeAutoSyncDesactivee
+--- PASS: TestStartSyncNow_RecaleLaCadenceDeLaBoucle
+--- PASS: TestSyncPlayer_GateRefuses_Skipped
+--- PASS: TestSyncPlayer_GateReleased_OnRunDeltaErr
+--- PASS: TestSyncPlayer_GateReleased_OnRunnerNil
+--- PASS: TestSyncPlayer_GateReleased_OnSuccess
+--- PASS: TestSyncPlayer_H5LiveRunnerError_Failed
+--- PASS: TestSyncPlayer_H5RoutesToLiveRunner
+--- PASS: TestSyncPlayersConcurrent_TransmetLaPartEtFaitAttendre
+--- PASS: TestWorldLeaderboardCron_AcceptsHealthyBatches
+--- PASS: TestWorldLeaderboardCron_AcceptsNominalDepthAgainstDeeperArchive
+--- PASS: TestWorldLeaderboardCron_CapabilityGated
+--- PASS: TestWorldLeaderboardCron_DiscoversActivePlaylists
+--- PASS: TestWorldLeaderboardCron_EchecHorsPanneResteUneErreur
+--- PASS: TestWorldLeaderboardCron_FallbackStaticPlaylists
+--- PASS: TestWorldLeaderboardCron_InsertAndFreshness
+--- PASS: TestWorldLeaderboardCron_NilGuards
+--- PASS: TestWorldLeaderboardCron_NoRetryOnNonTransientWriterError
+--- PASS: TestWorldLeaderboardCron_Panne5xxUneLigneDeSynthese
+--- PASS: TestWorldLeaderboardCron_PartialRefusalKeepsHealthyPlaylist
+--- PASS: TestWorldLeaderboardCron_PersistFailsAfterThreeDrainTimeouts
+--- PASS: TestWorldLeaderboardCron_PersistsSeasonCatalog
+--- PASS: TestWorldLeaderboardCron_RefusalEscalatesAfterStreak
+--- PASS: TestWorldLeaderboardCron_RefusesCollapsedVolume
+--- PASS: TestWorldLeaderboardCron_RefusesXUIDCollapse
+--- PASS: TestWorldLeaderboardCron_RetriesPersistOnDrainTimeout
+--- PASS: TestWorldLeaderboardCron_RetriesPersistStatsOnDrainTimeout
+--- PASS: TestWorldLeaderboardCron_RetryWaitIsCancellable
+--- PASS: TestWorldLeaderboardCron_RunWaitsBootDelay
+--- PASS: TestWorldLeaderboardCron_SanityFloor
+--- PASS: TestWorldLeaderboardCron_SeasonDiscoveryError
+--- PASS: TestWorldLeaderboardCron_SeasonDiscoveryEscalatesAfterStreak
+--- PASS: TestWorldLeaderboardCron_SeasonDiscoveryFallsBackToRedirect
+--- PASS: TestWorldLeaderboardCron_SeasonDiscoveryFallsThrough404
+--- PASS: TestWorldLeaderboardCron_SeedFallbackOnEmptyDB
+--- PASS: TestWorldLeaderboardCron_SeedFromLatestPersistedSeason
+--- PASS: TestWorldLeaderboardCron_WarnsWhenEnricherMissing
+--- PASS: TestZeroInsert_JoueurSansMatch
+--- PASS: TestZeroInsert_LectureEnEchec_RegleDuCycleSeul
+--- PASS: TestZeroInsert_MatchArriveePendantUnCycleSaute
+--- PASS: TestZeroInsert_MatchRangeParUneAutreVoie_NeSonnePas
+--- PASS: TestZeroInsert_SansLecteur_UneAlerteParEpisode
+--- PASS: TestZeroInsert_VraiePanne_UneAlerteParEpisode
