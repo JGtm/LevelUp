@@ -1,0 +1,54 @@
+# Témoin AVANT, item W.3 (n° 30) : colonnes du tableau de l'Explorateur et réglage du tri.
+# Source : apps/web/src/features/explorer/ExplorerMatchesTable.columns.tsx (ordre de déclaration).
+# Commande : grep -n -E "id: '|accessorKey|enableSorting|sortingFn|sortUndefined|sortDescFirst" <fichier>
+58: id: 'open',
+63: id: 'waypoint',
+79: id: 'replay',
+89: enableSorting: false,
+108: accessorKey: 'start_time',
+111: sortingFn: dateTimeSortingFn,
+119: accessorKey: 'map_ui',
+122: sortingFn: localeTextSortingFn,
+123: sortDescFirst: false,
+133: accessorKey: 'playlist_label',
+135: sortingFn: localeTextSortingFn,
+136: sortDescFirst: false,
+147: accessorKey: 'mode_ui',
+149: sortingFn: localeTextSortingFn,
+150: sortDescFirst: false,
+167: accessorKey: 'is_with_friends',
+171: sortingFn: 'basic',
+175: accessorKey: 'outcome_code',
+178: sortingFn: 'basic',
+195: id: 'lobby_rank',
+199: sortDescFirst: false,
+206: // coalesces en `undefined` → toujours ranges en bas (sortUndefined:'last').
+208: id: 'dominance_flag',
+234: id: 'kills',
+242: id: 'deaths',
+250: id: 'assists',
+264: id: 'kda',
+272: accessorKey: 'score_label',
+279: sortingFn: 'alphanumeric',
+292: id: 'personal_score',
+307: id: 'duration_seconds',
+324: id: 'perf_score',
+332: id: 'delta_perf',
+344: id: 'rating_type',
+347: sortingFn: localeTextSortingFn,
+348: sortUndefined: 'last',
+349: sortDescFirst: false,
+360: id: 'skill_tier_label',
+376: id: 'team_mmr',
+388: id: 'enemy_mmr',
+400: id: 'delta_mmr',
+
+# Règles du tableau (ExplorerMatchesTable.hooks.ts et ExplorerMatchesTable.logic.ts), lues le 2026-12-08 :
+# - tri par défaut : [{ id: 'start_time', desc: true }], surchargé par la prop defaultSort ;
+# - enableSortingRemoval: false (un tri toujours actif) ; sortDescFirst: true au niveau du tableau,
+#   false sur les colonnes de texte et sur lobby_rank (voir la liste) ;
+# - une colonne est triable si : prop sortable === true, ET id différent de 'open' et 'waypoint',
+#   ET pas de enableSorting: false explicite (colonne 'replay'), ET, en mode serveur, id présent
+#   dans server.sortableColumnIds ;
+# - mode serveur : manualSorting et manualPagination, le tri est relayé par server.onSortingChange ;
+# - mode client : getSortedRowModel trie toutes les lignes chargées, pagination locale.
