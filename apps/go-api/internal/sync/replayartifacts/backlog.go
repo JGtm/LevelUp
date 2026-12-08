@@ -152,7 +152,7 @@ func lireQueueRecente(ctx context.Context, sharedDB *sql.DB, d Deps, deja map[st
 	}
 	defer func() { _ = rows.Close() }()
 
-	paths := titlePkg.NewPathResolver(d.RepoRoot)
+	paths := resolveurDeChemins(d)
 	var out []candidatARattraper
 	for rows.Next() {
 		var id string
@@ -345,3 +345,53 @@ func prioriserLeRattrapage(ctx context.Context, sharedDB *sql.DB, rattrapage []b
 		}
 	}
 }
+
+// retardDuJoueur rend la part du retard `retardDuTitre` qui concerne les matchs du joueur du cycle : ses matchs
+// éligibles à la cuisson qui n'ont pas d'artefact, sans dépasser le retard du titre (qui exclut ce que la passe a
+// essayé sans en venir à bout). Sans joueur au cycle, ou sans retard, le retard du titre. Une lecture en échec rend
+// le retard du titre : le report des traitements du joueur reste prudent, jamais plus court que la réalité.
+func retardDuJoueur(ctx context.Context, d Deps, retardDuTitre int) int {
+	if d.XUID == "" || retardDuTitre <= 0 || d.WithRead == nil {
+		return retardDuTitre
+	}
+	predicat, args := sqlfrag.SQLEligibleALaCuisson("r", d.RetentionMonths, int64(bitFilmAbsent))
+	requete := `SELECT r.match_id FROM match_registry r
+		WHERE ` + predicat + sqlfrag.SQLExcludeCampaignByMatchIDCtx(ctx, "r.match_id") + `
+		  AND EXISTS (SELECT 1 FROM match_participants p WHERE p.match_id = r.match_id AND p.xuid = ?)
+		ORDER BY ` + sqlfrag.SQLStartTimeCanonical("r") + ` DESC, r.match_id
+		LIMIT ?`
+	args = append(args, d.XUID, horizonDuRetard(d))
+	paths := resolveurDeChemins(d)
+	n, failed := 0, false
+	d.WithRead(ctx, "replay_retard_joueur", func(sharedDB *sql.DB) {
+		rows, err := sharedDB.QueryContext(ctx, requete, args...)
+		if err != nil {
+			slog.WarnContext(ctx, "post-sync: rejeu 2D — retard du joueur illisible, retard du titre retenu", "err", err)
+			failed = true
+			return
+		}
+		defer func() { _ = rows.Close() }()
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				slog.WarnContext(ctx, "post-sync: rejeu 2D — retard du joueur (scan), retard du titre retenu", "err", err)
+				failed = true
+				return
+			}
+			if !artefactPresent(paths.ReplayArtifactPath(d.TitleSlug, id)) {
+				n++
+			}
+		}
+		if err := rows.Err(); err != nil {
+			slog.WarnContext(ctx, "post-sync: rejeu 2D — retard du joueur (rows), retard du titre retenu", "err", err)
+			failed = true
+		}
+	})
+	if failed {
+		return retardDuTitre
+	}
+	return min(n, retardDuTitre)
+}
+
+// resolveurDeChemins rend le résolveur de chemins de la racine du dépôt du cycle.
+func resolveurDeChemins(d Deps) *titlePkg.PathResolver { return titlePkg.NewPathResolver(d.RepoRoot) }

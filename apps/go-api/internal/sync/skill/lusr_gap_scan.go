@@ -23,6 +23,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"levelup/go-api/internal/ctxkeys"
@@ -218,4 +220,45 @@ func loadGroupWatermarks(ctx context.Context, sharedDB *sql.DB, xuid string) (ma
 		}
 	}
 	return out, rows.Err()
+}
+
+// maxIDsParRequete borne la liste d'identifiants d'une requête `IN (...)`.
+const maxIDsParRequete = 500
+
+// TrackedMatesOf rend, triés, les participants des matchs `ids` que `tracked` déclare suivis, hors `owner`. Lecture
+// seule de la base partagée.
+func TrackedMatesOf(ctx context.Context, sharedDB *sql.DB, owner string, tracked func(xuid string) bool, ids []string) ([]string, error) {
+	seen := map[string]bool{}
+	var out []string
+	for chunk := range slices.Chunk(ids, maxIDsParRequete) {
+		args := make([]any, 0, len(chunk)+1)
+		args = append(args, owner)
+		for _, id := range chunk {
+			args = append(args, id)
+		}
+		rows, err := sharedDB.QueryContext(ctx,
+			`SELECT DISTINCT xuid FROM match_participants WHERE xuid <> '' AND xuid <> ? AND match_id IN (`+
+				strings.TrimSuffix(strings.Repeat("?,", len(chunk)), ",")+`)`, args...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var xuid string
+			if err := rows.Scan(&xuid); err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			if !seen[xuid] && tracked(xuid) {
+				seen[xuid] = true
+				out = append(out, xuid)
+			}
+		}
+		err = rows.Err()
+		_ = rows.Close()
+		if err != nil {
+			return nil, err
+		}
+	}
+	slices.Sort(out)
+	return out, nil
 }

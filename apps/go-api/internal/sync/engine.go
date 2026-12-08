@@ -618,6 +618,11 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 	if postShared == nil && sharedDB != nil {
 		postShared = NewPinnedSharedAccess(sharedDB)
 	}
+	// Marque des notes à rejouer pour les matchs rangés hors de l'ordre chronologique : au rangement, avant et
+	// indépendamment du post-sync, qui peut être sauté faute du verrou de la base du joueur.
+	if postShared != nil {
+		e.markScoringReplayForInserted(ctx, playerDB, postShared, result.InsertedMatchIDs)
+	}
 	var postResult domain.PostSyncResult
 	if playerDB != nil && postShared != nil {
 		postResult = e.runConditionalPostSync(ctx, playerDB, postHold, postShared, client, result.MatchesInserted, result.InsertedMatchIDs)
