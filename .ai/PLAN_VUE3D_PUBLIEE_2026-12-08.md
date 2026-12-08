@@ -55,6 +55,16 @@ manuel ; tous les gates de la section 6 sont verts.
 - **D-11 — témoins (pilote, 2026-12-08).** Les témoins d'E0.2 se prennent au niveau du service Go (calages servis
   construits sur les vrais fonds publiés, avec et sans l'option du bureau), pas sur un serveur lancé : l'application de
   bureau est occupée par la génération et deux serveurs ne tiennent pas les mêmes bases.
+- **D-12 — route de la carte au bureau (pilote, 2026-12-08, après E0).** La route de la carte (Tactique) suit le même
+  ordre de sources que celle du match (D-5), image locale comprise au bureau ; l'image « vue3d » y est servie avec le
+  cache `cacheVue3D` (`no-cache`). Une image produite en session invalide aussi les clés de fond de la Tactique et
+  d'« Occupation du terrain », pas seulement celles du rejeu.
+- **D-13 — format du calage local partagé (pilote, 2026-12-08, après E0).** Le format du fichier `<cle>.calage.json` du
+  poste (type, version, suffixe, contrôle du nom d'image) quitte le service pour `internal/mapfondsidecar`, lu par le
+  service et par le versement ; jamais recopié. Le versement écarte une image PNG avec son motif (la page produit du
+  WebP, le dépôt ne publie que du WebP).
+- **D-14 — démo (pilote, 2026-12-08, après E0).** La démo passe par le même service : elle servira le fond « Satellite »
+  des cartes publiées. Aucune action.
 
 ## 2. Branche, coût, pistes
 
@@ -65,15 +75,25 @@ manuel ; tous les gates de la section 6 sont verts.
 
 ## 3. Étape 0 — verrou et témoins (F)
 
-- [ ] E0.1 Relire sur pièces : `mapfondsidecar/sidecar.go` (`Load`, `Write`, `extensionsSidecar`),
+- [x] E0.1 Relire sur pièces : `mapfondsidecar/sidecar.go` (`Load`, `Write`, `extensionsSidecar`),
   `service/replay_map_background_vue3d.go`, `service/replay_map_background.go` (champ servi), `handlers/background_variante.go`,
   `cmd/mapfond-build` (gestes « seul », réécriture du sidecar à la cuisson), `cmd/mapfond-webp` (choix des fichiers),
   `lib/replay/mapBackgroundVariant.ts`, `features/tactical/TacticalSettingsPanel.tsx`. Écrire sous cet item tout écart
   avec ce plan ; un écart qui change une décision arrête l'exécution.
-- [ ] E0.2 Témoins avant (D-11), dans `.ai/annexes_vue3d_publiee/temoins/` : calage servi (JSON) par le service pour
+  - Fait le 2026-12-08 (Fable). Aucune décision remise en cause. Écarts intégrés au plan : Occupation du terrain sans
+    item (ajoutée à E4.1 et E4.4) ; gardes de parité du sidecar hors du gate d'E1 (`replayview`, `filmcorpus`,
+    `testutil/replay_servis_seuls.go`, ajoutés à E1) ; `background_vue3d_test.go:76` et l'ADR 0051 ligne 209 refusent
+    la variante sur la route de la carte (E3.3, E6.1) ; format du calage local privé au service (D-13) ; cache de la
+    route de la carte et cache web de la Tactique (D-12). Confirmé : l'index du décodeur ne lit que les `.json` ; seuls
+    `mapfond-build` et `mapfond-webp` écrivent un sidecar ; la cuisson (`cuisson.go`, `publie`) est le seul endroit qui
+    perdrait le champ. Livraison : le paquet du bureau prend tout le dossier de référence ; hébergé, le référentiel vit
+    dans le volume de données (à vérifier en E6.3).
+- [x] E0.2 Témoins avant (D-11), dans `.ai/annexes_vue3d_publiee/temoins/` : calage servi (JSON) par le service pour
   trois clés de fond publiées (native `ctf_bazaar`, Forge `78da545f-a168-4a5e-9c8d-dd379067c352`, une clé sans image),
   avec et sans `WithReplayMapVue3D`, par un test jetable hors commit ; sortie de
   `go test ./internal/mapfondsidecar/... ./internal/service/... ./internal/api/handlers/... -run 'Vue3D|Relief|Background'`.
+  - Fait le 2026-12-08. Troisième clé : `28a3ac28-…` (Thunderhead). Par match et par carte, avec et sans l'option :
+    quatre calages identiques par clé, aucun `vue3dImage` ; empreintes dans `SHA256SUMS.txt`. 17 paquets verts.
 
 ## 4. Étapes
 
@@ -82,11 +102,16 @@ manuel ; tous les gates de la section 6 sont verts.
 - [ ] E1.1 `mapfondsidecar` : type `MapBackgroundVue3D{Image, Calibration}`, champ `Vue3D *MapBackgroundVue3D
   json:"vue3d,omitempty"`, lu par `Load` et écrit par `Write` avant le plan ; `NomImageVue3D(cle)` et
   `CleDeImageVue3D(nom)` (seul point qui sait lire ce nom). Tests : aller-retour, sidecar sans le champ inchangé à
-  l'octet près.
+  l'octet près. Décision écrite du champ neuf dans `internal/testutil/replay_servis_seuls.go` (champ stocké, jumeau
+  servi `vue3dImage`) et texte de `ReplayChampsServisSeuls["MapBackground.Vue3DImage"]` remis au vrai.
+- [ ] E1.3 Format du calage local partagé (D-13) : type, version, suffixe et contrôle du nom d'image déplacés de
+  `service/replay_map_background_vue3d.go` vers `mapfondsidecar`, lus par le service ; comportement du service
+  inchangé (ses tests existants verts sans retouche d'assertion).
 - [ ] E1.2 `vue3d_publiees_test.go` (sur le modèle de `reliefs_publies_test.go`) : pour chaque sidecar publié qui porte
   `vue3d`, image présente, WebP décodable, dimensions = calage, copie du calage = calage ; aucun fichier `*.vue3d.*`
   sans sidecar qui le nomme. Essais qui échouent sur chaque cas.
-- Gate : `go test ./internal/mapfondsidecar/...` ; un sidecar publié tiré au hasard relu et réécrit est identique.
+- Gate : `go test ./internal/mapfondsidecar/... ./internal/service/... ./internal/filmcorpus/... ./internal/testutil/...
+  ./internal/archlint/...` ; un sidecar publié tiré au hasard relu et réécrit est identique.
 
 ### E2 — Versement et cuisson (piste A, S)
 
@@ -107,21 +132,25 @@ manuel ; tous les gates de la section 6 sont verts.
   seulement » corrigés (lecture partout, écriture au bureau). `openapi.yaml` et `make generate-types` si le contrat
   bouge ; instantané `contract-surface.snapshot.json` mis à jour.
 - [ ] E3.3 Tests : service avec fond publié frais, périmé, absent, et image locale présente (ordre D-5) ; handlers
-  `httptest` des deux routes en profil hébergé.
+  `httptest` des deux routes en profil hébergé ; `background_vue3d_test.go` (`TestFondParCarte_VarianteVue3DRefusee`)
+  inversé ; cache `no-cache` de la variante sur la route de la carte (D-12).
 - Gate : `go test ./internal/service/... ./internal/api/...` ; `go test ./internal/archlint/...`.
 
 ### E4 — Web (piste B, S)
 
-- [ ] E4.1 Tactique : la Vue 3D est offerte quand le calage servi par carte l'annonce (`TacticalSettingsPanel`, chargement
-  de l'image par la route de la carte) ; aucune lecture de capacité pour offrir le fond.
+- [ ] E4.1 Tactique et « Occupation du terrain » : le fond est offert quand le calage servi l'annonce
+  (`TacticalSettingsPanel`, chargement de l'image par la route de la carte ; `useOccupationRelief`,
+  `MatchPositionsHeatmap`, `ReliefPills`, par la route du match) ; aucune lecture de capacité pour offrir le fond ;
+  invalidation des clés de fond de ces deux vues après une production en session (D-12).
 - [ ] E4.2 Commentaires et textes « bureau seulement » de `mapBackgroundVariant.ts`, `useVue3dBackground.ts`,
   `vue3dBackgroundLogic.ts` remis au vrai (production au bureau, lecture partout).
 - [ ] E4.3 Libellé « Satellite » (D-10) dans chaque langue de `config/locales.toml`, partout où le choix des fonds
   l'affiche (rejeu, Occupation du terrain, Tactique) et dans les textes d'aide qui citent ce fond ; recherche de contrôle :
   plus aucun texte affiché « Vue 3D » ou « 3D view » pour ce fond (la vue 3D du rejeu, elle, garde son nom).
-- [ ] E4.4 Tests : Tactique propose et charge le fond quand il est annoncé, ne le propose pas sinon ; libellé
-  « Satellite » affiché.
-- Gate : `npx vitest run src/features/tactical src/lib/replay src/features/match-replay --maxWorkers=2` ; `make check-types`.
+- [ ] E4.4 Tests : Tactique et Occupation du terrain proposent et chargent le fond quand il est annoncé, ne le
+  proposent pas sinon ; libellé « Satellite » affiché.
+- Gate : `npx vitest run src/features/tactical src/features/match-view src/lib/replay src/features/match-replay src/components/map-relief --maxWorkers=2` ;
+  `make check-types`.
 
 ### E5 — Données publiées (P, après la fin de l'outil du poste)
 
@@ -132,13 +161,13 @@ manuel ; tous les gates de la section 6 sont verts.
 
 ### E6 — Documents, revue, clôture
 
-- [ ] E6.1 ADR 0051 : amendement daté de D-8 (images publiées, D-1 à D-4 de ce plan), en anglais. `CLAUDE.md` : ligne
+- [ ] E6.1 ADR 0051 : amendement daté de D-8 (images publiées, D-1 à D-4 et D-12 de ce plan) et du passage qui refuse la variante sur la route de la carte (ligne 209), en anglais. `CLAUDE.md` : ligne
   « Images Vue 3D » du tableau des données (deux emplacements, règle de péremption). `docs/COMMANDS.md` et
   `docs/FR/COMMANDS.md` : le geste `--vue3d-seul`. `NOTICE` : les images « Vue 3D » sont des rendus d'éléments de
   Halo Infinite, faits par la scène du contributeur (crédit existant de l'ADR 0051). (S)
 - [ ] E6.2 Revue adversariale du diff cumulé (skill `adversarial-review`, complément `levelup-revue`), une ronde ;
   P0 et P1 corrigés avec un test qui échouait. (F)
-- [ ] E6.3 Gates finaux du pilote : `cd apps/go-api && go test ./...`, `make go-api-lint`, `npx vitest run` complet une
+- [ ] E6.3 Vérifier sur pièces comment le déploiement hébergé met à jour le dossier de référence (volume de données) et l'écrire ici. Gates finaux du pilote : `cd apps/go-api && go test ./...`, `make go-api-lint`, `npx vitest run` complet une
   fois, `make check-types`. Comparaison aux témoins d'E0.2 : le profil bureau sert les mêmes calages, sauf `vue3dImage`
   sur les cartes versées. (P)
 - [ ] E6.4 Une ligne dans l'artefact des vérifications du user : rejeu 2D, Occupation du terrain et Tactique sur
