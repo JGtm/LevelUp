@@ -266,7 +266,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
   traités selon D-15 (`service/replay3d` est propre). 59 constats : 39 mécaniques, 16 découpes de fonctions de la CLI ;
   exclusion datée éventuelle dans `.golangci.yml` (pas de fichier de baseline). Lourd.
 - [x] **D.7 (P)** N° 36 : CLI duckdb 1.5.6 sur le poste (D-17) ; `duckdb --version` ; consigne de `CLAUDE.md` complétée.
-- [ ] **D.8 (H ; à la clôture)** N° 37 `[docs]` : `docs/ACKNOWLEDGMENTS.md` : les trois mentions « v1.6.1 » datent une lecture ;
+- [x] **D.8 (H ; à la clôture)** N° 37 `[docs]` : `docs/ACKNOWLEDGMENTS.md` : les trois mentions « v1.6.1 » datent une lecture ;
   reformulées pour le dire, sans fausse version courante.
 
 ### Piste B — brique des images de carte (Haiku)
@@ -384,3 +384,4 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (B.1) : PR n° 10 du dépôt `halo-infinite-map-images` (README : fichier `.relief.json.gz`, liens vers ce dépôt et vers l'ADR 0041 de LevelUp en absolu ; `.gitattributes` LF) ; CI verte (5 contrôles), squash-merge `bc902e7b` par le pilote (délégation des fusions des briques), pas de version. Worktree de la brique retiré.
 - 2026-12-08 (A.3, A.6, fusionnés) : A.3 paquet neutre `platform/readbudget` (`Detach` : sans annulation, budget neuf de même durée), appliqué aux sites nommés et aux candidats qui lisent la base partagée (instantané Parquet exclu, allowlist datée), garde-rail `detached_context_budget_test.go` ; A.6 helper unique avec variante « dans le doute » pour deux sites qui répondaient vrai (comportement gardé), garde-rail `tracked_profile_gate_single_test.go`, témoins : seuls des tests ajoutés. Pilote : build, readbudget, config, sharedprovider, coalesce, handlers, gardes archlint verts.
 - 2026-12-08 (M.1, fusionné `25dbb27b71`) : retouches de revue `3702753c3b` (fenêtre bornée, test de fenêtres vu en échec 20 lignes contre 4 ; médaille sans nom ; xuid vide ; ordre des rattrapages dans COMMANDS EN et FR). Pilote : intégration replayartifacts, persist, migration, roletimeline, service et sous-paquets verts ; migration rejouée après fusion. Lancé : D.6 (`bl08/d6`).
+- 2026-12-08 (D.8) : `docs/ACKNOWLEDGMENTS.md` et son jumeau FR : les trois « v1.6.1 » disent qu'elles datent une lecture (« since / in / added in v1.6.1 », « depuis la / en / ajoutée en v1.6.1 ») ; aucune version courante citée, pour ne pas vieillir. Fait par le pilote (trois mots).
