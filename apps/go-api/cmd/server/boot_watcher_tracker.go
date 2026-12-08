@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"log/slog"
 	"sort"
 
 	"levelup/go-api/internal/platform/auth"
@@ -60,17 +62,37 @@ func adoptTracker(all map[string]*auth.UserTokens) (*auth.StoredTokens, trackerA
 	return nil, trackerNone
 }
 
-// trackerStillConsents dit si l'état rangé du tracker désigne un compte qui consent encore.
+// trackerConsent dit si l'état rangé du tracker désigne un compte qui consent encore.
 //
 // Invariants :
 //   - le compte se désigne par le xuid de l'état, jamais par gamertag (deux fichiers de jetons
 //     peuvent partager un gamertag) ; un état sans xuid ne désigne aucun compte ;
 //   - le consentement est lu dans le fichier de jetons du compte au moment de l'appel, jamais dans
 //     une copie gardée par l'état : un retrait entre deux démarrages est vu ;
-//   - sans fichier ou sans décision, la réponse est non (aucune décision vaut refus, ADR 0038).
-func trackerStillConsents(state *auth.StoredTokens, all map[string]*auth.UserTokens) bool {
+//   - sans fichier ou sans décision, la réponse est non (aucune décision vaut refus, ADR 0038) ;
+//     un fichier qui ne se lit pas rend une ERREUR, jamais un non : l'appelant ne doit pas y voir un
+//     refus (il n'efface pas l'état).
+func trackerConsent(state *auth.StoredTokens, multi *auth.MultiUserTokenStore) (bool, error) {
 	if state == nil || state.XSTSXUID == "" {
-		return false
+		return false, nil
 	}
-	return all[state.XSTSXUID].SharesWithPool()
+	granted, err := multi.PoolConsent(state.XSTSXUID)
+	if errors.Is(err, auth.ErrUserTokensNotFound) {
+		return false, nil
+	}
+	return granted, err
+}
+
+// logNoTracker dit pourquoi aucun compte n'a été repris comme tracker : un compte connecté qui n'a
+// pas d'accord de mise en commun n'est pas un jeton expiré, et le journal les distingue.
+func logNoTracker(all map[string]*auth.UserTokens) {
+	for _, ut := range all {
+		if ut != nil && ut.OAuthRefreshToken != "" && !ut.SharesWithPool() {
+			slog.Warn("watcher: accord de mise en commun manquant, aucun compte connecté n'a donné son accord, daemon désactivé",
+				"hint", "l'accord se donne dans les réglages, onglet Synchronisation")
+			return
+		}
+	}
+	slog.Info("watcher: aucun compte connecté utilisable comme tracker, daemon désactivé",
+		"hint", "connecter un compte Xbox (SSO) ou `go run ./cmd/token-capture/ <GT>`")
 }

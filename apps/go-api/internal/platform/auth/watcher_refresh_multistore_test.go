@@ -30,6 +30,9 @@ func newMultiStoreForWatcher(t *testing.T, xuid, gamertag, refreshToken string) 
 		}); err != nil {
 			t.Fatalf("seed multi-store: %v", err)
 		}
+		if err := store.SetPoolSharing(xuid, true, PoolSharingBasisUserChoice); err != nil {
+			t.Fatalf("accord multi-store: %v", err)
+		}
 	}
 	return store
 }
@@ -203,6 +206,9 @@ func TestEnsureWatcherAccessToken_MultiStoreEntryWithoutOAuthRT(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	if err := multiStore.SetPoolSharing("2623439693412443", true, PoolSharingBasisUserChoice); err != nil {
+		t.Fatal(err)
+	}
 
 	watcherState := newStoreWithTokens(t, &StoredTokens{OAuthExpiresAt: time.Now().Add(-time.Hour)})
 	prov := &stubProvider{oauthResp: "access"}
@@ -256,6 +262,9 @@ func TestEnsureWatcherAccessToken_ChercheParXUID(t *testing.T) {
 		if err := multiStore.Upsert(u); err != nil {
 			t.Fatalf("seed: %v", err)
 		}
+		if err := multiStore.SetPoolSharing(u.XUID, true, PoolSharingBasisUserChoice); err != nil {
+			t.Fatalf("accord: %v", err)
+		}
 	}
 	watcherState := newStoreWithTokens(t, &StoredTokens{OAuthExpiresAt: time.Now().Add(-time.Hour)})
 	prov := &stubProvider{oauthResp: "access"}
@@ -278,5 +287,38 @@ func TestEnsureWatcherAccessToken_XUIDVide_AucuneSource(t *testing.T) {
 	got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, "")
 	if err != nil || got != "" || prov.lastCall != "" {
 		t.Errorf("(%q, %v), lastCall=%q : attendu aucune source", got, err, prov.lastCall)
+	}
+}
+
+// ─── N° 20 — EnsureWatcherAccessToken revérifie l'accord de mise en commun ───
+
+// Sans accord enregistré (aucune décision) ou retiré, aucun jeton ne sert : ni le refresh token, ni
+// même l'access_token encore valide de l'état du watcher.
+func TestEnsureWatcherAccessToken_AccordManquant_AucunJetonNeSert(t *testing.T) {
+	const xuid = "2623439693412443"
+	for nom, decision := range map[string]*bool{"sans decision": nil, "retire": new(bool)} {
+		t.Run(nom, func(t *testing.T) {
+			multiStore := NewMultiUserTokenStore(filepath.Join(t.TempDir(), "watcher_tokens_multi"))
+			if err := multiStore.Upsert(&UserTokens{XUID: xuid, Gamertag: "JGtm", OAuthRefreshToken: "rt-multi"}); err != nil {
+				t.Fatal(err)
+			}
+			if decision != nil {
+				if err := multiStore.SetPoolSharing(xuid, *decision, PoolSharingBasisUserChoice); err != nil {
+					t.Fatal(err)
+				}
+			}
+			watcherState := newStoreWithTokens(t, &StoredTokens{
+				AccessToken: "encore-valide", OAuthExpiresAt: time.Now().Add(time.Hour),
+			})
+			prov := &stubProvider{oauthResp: "access"}
+
+			got, err := EnsureWatcherAccessToken(context.Background(), multiStore, watcherState, prov, xuid)
+			if !errors.Is(err, ErrPoolConsentMissing) {
+				t.Fatalf("err = %v, attendu ErrPoolConsentMissing", err)
+			}
+			if got != "" || prov.lastCall != "" {
+				t.Fatalf("(%q) lastCall=%q : un jeton a servi sans accord", got, prov.lastCall)
+			}
+		})
 	}
 }

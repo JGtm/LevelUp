@@ -56,7 +56,8 @@ const oauthAccessTokenTTL = 50 * time.Minute
 //
 // Retours :
 //   - access_token : "" si le store ne donne pas de RT utilisable.
-//   - error : seulement pour erreurs structurelles (store watcher illisible).
+//   - error : seulement pour erreurs structurelles (store watcher illisible, lecture de l'accord en
+//     échec) et ErrPoolConsentMissing quand le compte n'a pas d'accord de mise en commun.
 //     Absence de RT ou refresh raté → ("", nil), pour permettre au caller de
 //     retomber sur un mode dégradé (XSTS déjà stocké encore valide).
 //
@@ -80,6 +81,21 @@ func EnsureWatcherAccessToken(
 	ctx, evID := logging.WithEvent(ctx, "auth.watcher_refresh:"+xuid)
 	slog.DebugContext(ctx, "watcher_refresh: appel ensure_access_token",
 		"xuid", xuid, "event", evID)
+
+	// 0. Le jeton du suivi interroge la présence de tous les joueurs suivis : il ne sert que sur un
+	//    accord de mise en commun enregistré et non retiré (ADR 0038), relu ICI et non supposé par
+	//    l'appelant. Un compte sans fichier n'a aucune source : le cas ordinaire plus bas.
+	if multiStore != nil && xuid != "" {
+		granted, cerr := multiStore.PoolConsent(xuid)
+		switch {
+		case cerr == nil && !granted:
+			slog.WarnContext(ctx, "watcher_refresh: accord de mise en commun manquant ou retiré, aucun jeton ne sert le suivi de présence",
+				"xuid", xuid, "hint", "l'accord se redonne dans les réglages, onglet Synchronisation")
+			return "", ErrPoolConsentMissing
+		case cerr != nil && !errors.Is(cerr, ErrUserTokensNotFound) && !errors.Is(cerr, ErrTokenFileSealed):
+			return "", fmt.Errorf("EnsureWatcherAccessToken: lecture de l'accord: %w", cerr)
+		}
+	}
 
 	tokens, err := store.Load()
 	if err != nil {
