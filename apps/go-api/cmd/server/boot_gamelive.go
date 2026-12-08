@@ -21,6 +21,7 @@ import (
 	syncpkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/gamelive"
 	"levelup/go-api/internal/sync/inflight"
+	"levelup/go-api/internal/watcher"
 )
 
 // launchGameLiveCheck lance la boucle de vérification rapide, sous le contexte des tâches de fond et dans
@@ -32,7 +33,7 @@ func launchGameLiveCheck(st *bootState) {
 		return
 	}
 	cfg := st.cfg
-	history := newWatcherMatchFetcher(st.autoSyncPool)
+	history := st.sharedMatchHistory()
 	syncer := newWatcherSyncTrigger(cfg, watcherDeps{autoScheduler: st.autoScheduler, haloPool: st.autoSyncPool}, &auth.StoredTokens{})
 	directory := playerdirectory.New(playerdirectory.Deps{
 		Profiles: cfg,
@@ -40,7 +41,7 @@ func launchGameLiveCheck(st *bootState) {
 	})
 	loop := &gamelive.Loop{
 		Game:    gameproc.Default(),
-		Targets: hostPlayerTargets(directory, cfg, titleHasPCClient),
+		Targets: hostPlayerTargets(directory, cfg, titleHasPCClient, presenceInGame(st.watcherDaemon, titleHasPCClient)),
 		History: history,
 		Syncer:  syncer,
 		Gate:    newGameLiveGate(st.autoScheduler.Gate(), st.autoScheduler),
@@ -86,9 +87,12 @@ type playersLoader interface {
 // hostPlayerTargets rend la résolution du joueur du poste. Le serveur de bureau est mono-utilisateur
 // (ADR 0045 D-7) : le joueur du poste est l'identité de l'annuaire (clé xuid, ADR 0035) qui s'est connectée
 // sur ce poste, c'est-à-dire qui porte un jeton de rafraîchissement vivant, et qui a un profil suivi sur un
-// titre dont le jeu tourne sur PC. Plusieurs identités possibles : la première par xuid, journalisé.
-// Aucune identité : liste vide, la boucle n'a rien à vérifier.
-func hostPlayerTargets(dir identityLister, players playersLoader, hasPCClient func(slug string) bool) gamelive.Targets {
+// titre dont le jeu tourne sur PC. Plusieurs comptes possibles : quand le suivi de présence est actif
+// (`inGame` non nil), celui dont la présence dit que Halo tourne, le premier par xuid s'il y en a plusieurs ;
+// sinon le premier par xuid. Le compte pris est journalisé. Aucune identité : liste vide, la boucle n'a rien
+// à vérifier.
+func hostPlayerTargets(dir identityLister, players playersLoader, hasPCClient func(slug string) bool,
+	inGame func(xuid string) bool) gamelive.Targets {
 	return func(ctx context.Context) ([]gamelive.Target, error) {
 		ids, err := dir.List(ctx)
 		if err != nil {
@@ -99,23 +103,27 @@ func hostPlayerTargets(dir identityLister, players playersLoader, hasPCClient fu
 			return nil, err
 		}
 		syncable := domain.SyncablePlayers(all)
-		matched := 0
-		var out []gamelive.Target
+		var candidates []string // xuid triés, chacun avec au moins un couple suivi
 		for _, xuid := range signedInXUIDs(ids.Identities) {
-			mine := targetsOf(xuid, syncable, hasPCClient)
-			if len(mine) == 0 {
-				continue
-			}
-			matched++
-			if out == nil {
-				out = mine
+			if len(targetsOf(xuid, syncable, hasPCClient)) > 0 {
+				candidates = append(candidates, xuid)
 			}
 		}
-		if matched > 1 {
-			slog.InfoContext(ctx, "game_live: plusieurs comptes connectés sur ce poste avec un profil suivi, le premier par xuid est vérifié",
-				"comptes", matched)
+		if len(candidates) == 0 {
+			return nil, nil
 		}
-		return out, nil
+		chosen, why := candidates[0], "premier_par_xuid"
+		if inGame != nil {
+			for _, xuid := range candidates {
+				if inGame(xuid) {
+					chosen, why = xuid, "presence_en_jeu"
+					break
+				}
+			}
+		}
+		slog.InfoContext(ctx, "game_live: compte du poste retenu pour la vérification",
+			"comptes", len(candidates), "xuid", chosen, "raison", why)
+		return targetsOf(chosen, syncable, hasPCClient), nil
 	}
 }
 
@@ -149,3 +157,25 @@ func targetsOf(xuid string, syncable []domain.PlayerSummary, hasPCClient func(sl
 var (
 	_ playersLoader = (*config.AppConfig)(nil)
 )
+
+// presenceInGame dit, d'après le suivi de présence, si le jeu tourne pour un compte : le compte porte un suivi live
+// en jeu sur un titre à client PC. Nil sans suivi de présence (watcher désactivé) : le choix du compte ne s'appuie
+// alors que sur l'ordre des xuid. Un suivi arrêté ou qui ne voit personne en jeu rend faux pour tous.
+func presenceInGame(d *watcher.Daemon, hasPCClient func(slug string) bool) func(xuid string) bool {
+	if d == nil {
+		return nil
+	}
+	provider := watcher.NewStateProvider(d)
+	return func(xuid string) bool {
+		for _, p := range provider.GetStatus().Players {
+			slug := p.TitleSlug
+			if slug == "" {
+				slug = title.DefaultSlug
+			}
+			if p.XUID == xuid && p.InGame && hasPCClient(slug) {
+				return true
+			}
+		}
+		return false
+	}
+}

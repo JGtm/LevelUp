@@ -20,11 +20,11 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 6 entrées neuves en section 1. Le 2026-12-06, étape 0 du plan du 6 décembre : deux entrées retirées (une en section 1, une en section 3) et deux constats retirés de la liste P2. Le 2026-12-07, clôture documentaire du plan du 6 décembre : 39 entrées de la section 1, 3 de la section 2, 9 de la section 3 et 16 de la section 4 avant ; après, 37, 3, 5 et 6 (29, 7 et 12 entrées traitées retirées, 5 entrées de la section 1, 1 de la section 2, 2 de la section 3 et 1 de la section 4 réécrites pour ne dire que ce qui reste, 27, 3 et 2 découvertes versées en sections 1, 3 et 4) ; les blocs de découvertes de l'en-tête du match (2026-11-29), du premier lancement (2026-12-01) et de l'audit depuis la 8.2.0 (2026-12-06) sortent entièrement du backlog, chacun de leurs points étant traité par un item du plan ou versé dans une entrée. Le 2026-12-08, recompte et ménage : 37 entrées en section 1, 2 en section 2 (idées 3D parquées le 2026-11-29 retirées : la précision par arme est lue dans le film depuis le plan précision du 2026-12-07, la carte connue pendant le match rejoint l'entrée de la section 4), 5 en section 3, 7 en section 4 ; trois constats de la section « précision » corrigés par le décodeur v1.9.2. Le même jour, ouverture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` : cinq entrées fermées par décision (D-3 à D-7 du plan), une réduite (D-8) ; 34, 1, 5 et 6 entrées.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 6 entrées neuves en section 1. Le 2026-12-06, étape 0 du plan du 6 décembre : deux entrées retirées (une en section 1, une en section 3) et deux constats retirés de la liste P2. Le 2026-12-07, clôture documentaire du plan du 6 décembre : 39 entrées de la section 1, 3 de la section 2, 9 de la section 3 et 16 de la section 4 avant ; après, 37, 3, 5 et 6 (29, 7 et 12 entrées traitées retirées, 5 entrées de la section 1, 1 de la section 2, 2 de la section 3 et 1 de la section 4 réécrites pour ne dire que ce qui reste, 27, 3 et 2 découvertes versées en sections 1, 3 et 4) ; les blocs de découvertes de l'en-tête du match (2026-11-29), du premier lancement (2026-12-01) et de l'audit depuis la 8.2.0 (2026-12-06) sortent entièrement du backlog, chacun de leurs points étant traité par un item du plan ou versé dans une entrée. Le 2026-12-08, recompte et ménage : 37 entrées en section 1, 2 en section 2 (idées 3D parquées le 2026-11-29 retirées : la précision par arme est lue dans le film depuis le plan précision du 2026-12-07, la carte connue pendant le match rejoint l'entrée de la section 4), 5 en section 3, 7 en section 4 ; trois constats de la section « précision » corrigés par le décodeur v1.9.2. Le même jour, ouverture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` : cinq entrées fermées par décision (D-3 à D-7 du plan), une réduite (D-8) ; 34, 1, 5 et 6 entrées. Le même jour, A.4 et A.5 traités (`[sync/recalculs]` et `[sync/bureau]` retirées) : 32 entrées en section 1.
 
 ---
 
-## 1. À faire dans LevelUp (34)
+## 1. À faire dans LevelUp (32)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -224,26 +224,6 @@ Noté le 2026-12-07 (plan du 6 décembre, découvertes). La porte qui refuse tou
 plus l'accesseur de la configuration : la règle des deux copies (règle 6) est dépassée et aucun garde-rail ne l'impose.
 **Pour reprendre :** un helper canonique (la porte `domain.ProfileGate` existe côté coordinateur, daemon et SSO), les copies
 migrées, et un garde-rail qui interdit l'ancien littéral.
-
----
-
-### [sync/bureau] Vérification rapide quand le jeu tourne : deux détections, choix du compte, définition du « joueur du poste »
-
-Noté le 2026-12-07 (plan du 6 décembre, découvertes de S.7). (1) Avec le suivi de présence actif, les deux détections (celle du
-jeu sur le poste et celle de la présence) lisent chacune l'historique ; il n'y a pas de double synchronisation, mais deux
-lectures. (2) Avec plusieurs comptes connectés, le premier par identifiant est pris. (3) La définition du « joueur du poste »
-(compte connecté à jeton valide et profil suivi sur un titre à client PC, premier par identifiant) a été posée à l'exécution et
-soumise au user. **Pour reprendre :** confirmer la définition avec le user ; ne lire l'historique qu'une fois par cycle ; dire
-quel compte est pris quand il y en a plusieurs.
-
----
-
-### [sync/recalculs] Match ancien sans marque de rejeu des notes, et report d'un rejeu qui lit l'arriéré du titre entier
-
-Noté le 2026-12-07 (plan du 6 décembre, découvertes de S.4). Un match ancien rangé par le cycle d'un coéquipier, ou dont
-l'après-synchronisation a été sautée faute de verrou, reste sans marque de rejeu jusqu'au prochain recalcul complet. Le report
-d'un rejeu (borné à 2 h au plus par l'exécution de S.4) lit l'arriéré du titre entier, pas celui du joueur. **Pour reprendre :**
-poser la marque à l'insertion du match ancien, et lire l'arriéré du joueur seul.
 
 ---
 

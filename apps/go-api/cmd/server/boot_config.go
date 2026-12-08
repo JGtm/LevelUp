@@ -91,7 +91,8 @@ type bootState struct {
 	autoBatchQueue     *persist.BatchQueue // nil : persistance synchrone
 	workerWG           sync.WaitGroup      // suit la goroutine du worker de la file de persistance
 
-	watcherDaemon   *watcher.Daemon // nil : watcher désactivé (réglage ou démo)
+	watcherDaemon   *watcher.Daemon      // nil : watcher désactivé (réglage ou démo)
+	matchHistory    watcher.MatchFetcher // lecture de l'historique partagée par le suivi de présence et la vérification du jeu (nil avant le premier usage)
 	watcherCtrl     watcher.DaemonController
 	gameWatcher     *gameproc.Watcher // nil : détection du jeu absente du profil
 	healthScheduler *scheduler.HealthScheduler
