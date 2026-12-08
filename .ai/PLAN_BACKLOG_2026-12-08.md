@@ -200,14 +200,14 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 - [x] **A.2 (S, revue)** N° 18, 19, 20 `[suivi de présence]` : une erreur de lecture du magasin de jetons désactive le suivi
   sans effacer son état et journalise la vraie cause ; l'accord est relu à chaque rafraîchissement du jeton (D-14, ADR 0038
   amendée) ; message distinct « accord manquant » et revérification dans `EnsureWatcherAccessToken`. Un test par cas. Moyen.
-- [ ] **A.3 (S)** N° 23 `[lecture/serveur]` : budget d'attente neuf à l'entrée d'un travail détaché de la requête
+- [x] **A.3 (S)** N° 23 `[lecture/serveur]` : budget d'attente neuf à l'entrée d'un travail détaché de la requête
   (handler des médias manquants, mise en commun des exécutions) ; commentaire de l'emprunteur partagé corrigé. Moyen
   (étape 0 : une dizaine de sites détachés, liste triée dans étape0.md, n° 23).
 - [ ] **A.4 (S, revue)** N° 26 `[sync/recalculs]` : marque de rejeu des notes posée à l'insertion d'un match ancien ; le
   report d'un rejeu lit l'arriéré du joueur seul. Moyen.
 - [ ] **A.5 (S)** N° 25 `[sync/bureau]` : historique lu une fois par cycle ; choix du compte selon D-13, nommé au journal.
   Moyen.
-- [ ] **A.6 (S, témoins)** N° 32 `[garde-rails]` : les quatre portes « profil suivi » passent par le helper canonique
+- [x] **A.6 (S, témoins)** N° 32 `[garde-rails]` : les quatre portes « profil suivi » passent par le helper canonique
   (`domain.ProfileGate`), garde-rail qui interdit l'ancien littéral (règle 6). Moyen. Étape 0 : le helper existe déjà,
   `(*AppConfig).TrackedProfileGate()` ; quatre copies à y passer.
 - [ ] **A.7 (H)** Backlog : entrées de la piste retirées, ligne dans « Récemment complété ».
@@ -240,7 +240,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 
 ### Piste M — badge de fin de match (Sonnet)
 
-- [ ] **M.1 (S)** N° 8 : selon D-19 et la mesure 0.6 ; dernière tranche MVP et LVP toujours concordante avec le badge. Moyen.
+- [x] **M.1 (S)** N° 8 : selon D-19 et la mesure 0.6 ; dernière tranche MVP et LVP toujours concordante avec le badge. Moyen.
 
 ### Piste R — carte 3D (Sonnet ; fork public de la scène)
 
@@ -382,3 +382,5 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (M.1, revue) : aucun P0 ni P1 ; archlint complet vert (306 s). Retouches demandées avant fusion : fenêtre de `match_usage_films_latest` bornée sur la liste (ADR 0036, P2-1, traité comme défaut d'invariant), médaille sans nom = pas de mesure, xuid vide ignoré, ordre des deux rattrapages écrit dans la documentation. P2-2 tranché par le pilote : la colonne des éliminations parfaites du tableau du match suit le badge (même ligne) ; les autres pages restent sur `medals_earned` (Découvertes). Écart de consigne du relecteur : vérification de migration rejouée avec DuckDB par Python.
 - 2026-12-08 (piste F) : `feat/decodeur-v192` n'est pas encore dans `release/v8.3.0` (vérifié `merge-base --is-ancestor`) : F.1 à F.6 restent en attente de leur dépendance déclarée.
 - 2026-12-08 (B.1) : PR n° 10 du dépôt `halo-infinite-map-images` (README : fichier `.relief.json.gz`, liens vers ce dépôt et vers l'ADR 0041 de LevelUp en absolu ; `.gitattributes` LF) ; CI verte (5 contrôles), squash-merge `bc902e7b` par le pilote (délégation des fusions des briques), pas de version. Worktree de la brique retiré.
+- 2026-12-08 (A.3, A.6, fusionnés) : A.3 paquet neutre `platform/readbudget` (`Detach` : sans annulation, budget neuf de même durée), appliqué aux sites nommés et aux candidats qui lisent la base partagée (instantané Parquet exclu, allowlist datée), garde-rail `detached_context_budget_test.go` ; A.6 helper unique avec variante « dans le doute » pour deux sites qui répondaient vrai (comportement gardé), garde-rail `tracked_profile_gate_single_test.go`, témoins : seuls des tests ajoutés. Pilote : build, readbudget, config, sharedprovider, coalesce, handlers, gardes archlint verts.
+- 2026-12-08 (M.1, fusionné `25dbb27b71`) : retouches de revue `3702753c3b` (fenêtre bornée, test de fenêtres vu en échec 20 lignes contre 4 ; médaille sans nom ; xuid vide ; ordre des rattrapages dans COMMANDS EN et FR). Pilote : intégration replayartifacts, persist, migration, roletimeline, service et sous-paquets verts ; migration rejouée après fusion. Lancé : D.6 (`bl08/d6`).
