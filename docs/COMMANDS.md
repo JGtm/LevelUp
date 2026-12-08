@@ -956,6 +956,11 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<folder>" 
   decodes at the calibration's size. The report lists the keys added and those set aside with the reason, and counts the
   keys already identical (for instance an image still in PNG, or a calibration that no longer matches). The source folder is
   never modified. An image whose calibration differs from the published one counts as absent for the server too.
+- The images arrive already cut (the maintainer's rendering tool cuts them): only the silhouette of the default background
+  (the alpha of the plan image, else of the rendered image), widened by 1 metre, may be opaque. The gesture checks it and
+  adds the bytes as they are. It refuses an image that is not cut (an opaque pixel, alpha above 127, outside the widened
+  silhouette) and an empty one (silhouette covered under 5 %), and a background without a readable silhouette (missing,
+  unreadable, or without alpha).
 - Excludes the three other "only" gestures. Takes `--maps`, `--title` and `--out-dir`; the options about cooking, the
   game and the report (`--natives`, `--forge`, `--avis`, `--rapport-tsv`, `--avant-dir`) are refused.
 - A later complete cooking keeps the field while the calibration is unchanged and removes it (with the image) when it

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"image"
+	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -30,13 +31,28 @@ func calageSidecarVue3DEssai() replay.MapBackgroundCalibration {
 		WidthPx: largeurVue3DEssai, HeightPx: hauteurVue3DEssai, Convention: "c"}
 }
 
-// publieUnSidecarVue3DEssai écrit dans `fonds` le sidecar publié de `cle` ; rend ses octets.
+// publieUnSidecarVue3DEssai écrit dans `fonds` le sidecar publié de `cle` et son image de fond (silhouette au centre) ;
+// rend les octets du sidecar.
 func publieUnSidecarVue3DEssai(t *testing.T, fonds, cle string) []byte {
+	t.Helper()
+	return publieUnFondVue3DEssai(t, fonds, cle, calageSidecarVue3DEssai(), fondAvecSilhouetteEssai(largeurVue3DEssai, hauteurVue3DEssai, image.Rect(10, 5, 20, 15)), nil)
+}
+
+// publieUnFondVue3DEssai écrit dans `fonds` le sidecar de `cle` au calage `cal`, l'image rendu `rendu` et, quand `plan`
+// n'est pas nil, l'image plan que le sidecar nomme ; rend les octets du sidecar.
+func publieUnFondVue3DEssai(t *testing.T, fonds, cle string, cal replay.MapBackgroundCalibration, rendu, plan image.Image) []byte {
 	t.Helper()
 	s := mapfondsidecar.MapBackground{MapBackground: replay.MapBackground{
 		SchemaVersion: replay.MapBackgroundSchemaVersion, Module: cle, Image: cle + ".webp", Source: "t",
-		GeneratedAt: time.Date(2026, 8, 12, 0, 0, 0, 0, time.UTC), Style: "encre", Calibration: calageSidecarVue3DEssai(),
+		GeneratedAt: time.Date(2026, 8, 12, 0, 0, 0, 0, time.UTC), Style: "encre", Calibration: cal,
 	}}
+	if rendu != nil {
+		ecritUneImageWebPEssai(t, filepath.Join(fonds, s.Image), rendu)
+	}
+	if plan != nil {
+		s.PlanImage = cle + ".plan.webp"
+		ecritUneImageWebPEssai(t, filepath.Join(fonds, s.PlanImage), plan)
+	}
 	chemin := filepath.Join(fonds, cle+".json")
 	if err := mapfondsidecar.Write(chemin, s); err != nil {
 		t.Fatal(err)
@@ -48,16 +64,42 @@ func publieUnSidecarVue3DEssai(t *testing.T, fonds, cle string) []byte {
 	return octets
 }
 
-// octetsWebPEssai encode une image vide de `l` x `h` pixels en WebP, `graine` rendant les octets distincts.
+// octetsWebPEssai encode une image opaque de `l` x `h` pixels en WebP, `graine` rendant les octets distincts.
 func octetsWebPEssai(t *testing.T, l, h int, graine uint8) []byte {
 	t.Helper()
 	img := image.NewNRGBA(image.Rect(0, 0, l, h))
-	img.Pix[0], img.Pix[3] = graine, 255
+	for i := 0; i < len(img.Pix); i += 4 {
+		img.Pix[i], img.Pix[i+3] = graine, 255
+	}
+	return encodeWebPEssai(t, img)
+}
+
+// encodeWebPEssai encode `img` en WebP comme le fait le versement.
+func encodeWebPEssai(t *testing.T, img image.Image) []byte {
+	t.Helper()
 	var buf bytes.Buffer
 	if err := nativewebp.Encode(&buf, img, &nativewebp.Options{CompressionLevel: nativewebp.BestCompression}); err != nil {
 		t.Fatal(err)
 	}
 	return buf.Bytes()
+}
+
+func ecritUneImageWebPEssai(t *testing.T, chemin string, img image.Image) {
+	t.Helper()
+	if err := os.WriteFile(chemin, encodeWebPEssai(t, img), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// fondAvecSilhouetteEssai rend une image de fond de `l` x `h` pixels, opaque dans `silhouette` et transparente ailleurs.
+func fondAvecSilhouetteEssai(l, h int, silhouette image.Rectangle) *image.NRGBA {
+	img := image.NewNRGBA(image.Rect(0, 0, l, h))
+	for y := silhouette.Min.Y; y < silhouette.Max.Y; y++ {
+		for x := silhouette.Min.X; x < silhouette.Max.X; x++ {
+			img.SetNRGBA(x, y, color.NRGBA{R: 40, G: 40, B: 40, A: 255})
+		}
+	}
+	return img
 }
 
 // octetsPNGEssai encode une image vide de `l` x `h` pixels en PNG.
