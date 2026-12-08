@@ -118,3 +118,20 @@ Lire ce fichier, puis `git log --oneline -10` sur les deux branches, puis `ListA
   ou moins de l'API parmi eux : Fiesta 72,8 -> 69,0 %, classiques 93,3 -> 90,8 % (exacts 97,1 -> 96,3 %, approximatifs
   78,1 -> 71,9 %). Calculé depuis ces totaux : les joueurs ajoutés sont à 3 points pour 47 % (Fiesta) et 75 % (classiques).
   L'ancien rapport, faux dans sa forme, écartait en pratique des joueurs mal lus. Décision du user attendue.
+
+## 6. Suite : décodeur v1.9.3 (décision du user, 2026-12-08)
+
+- **D-6 (user, 2026-12-08, « ok pour la v1.9.3 avec le Rayon et l'ancien filtre »)** : la v1.9.3 remet le rapport des
+  doublons de la v1.9.1 (filtre plus fiable, mesure de 4.2), garde les correctifs du Marteau et du plasma, et corrige la
+  lecture des tirs du Rayon de Sentinelle (`.ai/ETAT_LECTURE_PAR_ARME_2026-12-08.md`, section du Rayon). Une seule
+  régénération pour l'ensemble. `precisionrules.PaireAttendue` et la section `paire`, publiées en v1.9.2, restent
+  exportées (promesse semver du module).
+- [ ] **6.1 (O, motif : lecture de la grammaire des munitions, porte de chargeur)** Rayon : la porte « canal des munitions
+  contaminé » ne refuse plus un chargeur plus grand que 120 quand l'arme le porte réellement ; munitions de la première vie
+  rattachées à leur arme par un lien écrit dans le film (aucun repli neuf). Test qui échoue avant, sur le film témoin.
+- [ ] **6.2 (même agent)** Rapport des doublons remis à sa forme v1.9.1 ; tests de la v1.9.2 sur ce rapport adaptés.
+- [ ] **6.3** Gates de l'étape 1, revue (étape 2), publication v1.9.3 et montée (étape 3), régénération et rattrapage
+  (étape 4), mesure comparée au 2026-12-07 et au 2026-12-08.
+- [ ] **6.4 (F, en parallèle, lecture seule)** Lecture par arme, étape 1 : règle de compte de l'API par arme (Disrupteur,
+  Crémateur et sa variante Fiesta, Needler, armes de véhicule) estimée sur tout le parc, sans match d'essai (le user ne
+  peut pas jouer pour l'instant). Livrable : rapport ajouté à `.ai/ETAT_LECTURE_PAR_ARME_2026-12-08.md`.
