@@ -21,12 +21,12 @@ var ErrPlayerNotFound = fmt.Errorf("joueur introuvable")
 // production : layout title-scopé du PathResolver. Sans cette distinction, le
 // bundle démo pointe un chemin inexistant et toute lecture Prestige adossée à une
 // base reste vide. Repli sur le layout prod si DemoFixturesDir n'est pas renseigné.
-func (cfg *AppConfig) PrestigeBundleDBPaths() (sharedSocialPath, metadataPath string) {
+func (c *AppConfig) PrestigeBundleDBPaths() (sharedSocialPath, metadataPath string) {
 	slug := title.DefaultSlug
-	if cfg.demoState() && cfg.DemoFixturesDir != "" {
-		return cfg.DemoLayout().SharedSocialDBPath(slug), cfg.DemoLayout().MetadataDBPath(slug)
+	if c.demoState() && c.DemoFixturesDir != "" {
+		return c.DemoLayout().SharedSocialDBPath(slug), c.DemoLayout().MetadataDBPath(slug)
 	}
-	pr := cfg.PathResolver()
+	pr := c.PathResolver()
 	return pr.SharedSocialDBPath(slug), pr.MetadataDBPath(slug)
 }
 
