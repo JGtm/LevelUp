@@ -43,25 +43,12 @@ const versionSchemaRelief = 1
 const tailleMaxDonneesRelief = 32 << 20
 
 // calageDeFond est le calage qu'un fichier dérivé du fond recopie : celui du fond publié auquel il a été
-// projeté (les données du relief, l'image « Vue 3D »).
-type calageDeFond struct {
-	MetersPerPixel float64 `json:"metersPerPixel"`
-	OriginX        float64 `json:"originX"`
-	OriginY        float64 `json:"originY"`
-	WidthPx        int     `json:"widthPx"`
-	HeightPx       int     `json:"heightPx"`
-}
-
-// estCelui dit si ce calage est celui du sidecar : même origine, même échelle, mêmes dimensions.
-// L'égalité est exacte : le relief recopie les nombres du sidecar, et un écart d'un pixel le décale.
-func (c calageDeFond) estCelui(fond replay.MapBackgroundCalibration) bool {
-	return c == calageDe(fond)
-}
+// projeté (les données du relief, l'image « Vue 3D »). Le type et son contrat vivent dans `mapfondsidecar`.
+type calageDeFond = mapfondsidecar.CalageDeFond
 
 // calageDe extrait d'un calage du décodeur les cinq nombres qui placent une image dans le repère monde.
 func calageDe(c replay.MapBackgroundCalibration) calageDeFond {
-	return calageDeFond{MetersPerPixel: c.MetersPerPixel, OriginX: c.OriginX, OriginY: c.OriginY,
-		WidthPx: c.WidthPx, HeightPx: c.HeightPx}
+	return mapfondsidecar.CalageDe(c)
 }
 
 // MapBackgroundReliefImage retourne les octets de l'image du relief de la carte du match, et son type
@@ -181,7 +168,7 @@ func (s *replayService) donneesReliefAuCalage(ctx context.Context, key string, f
 			"cle", key, "fichier", full.ReliefData, "titleSlug", s.titleSlug)
 		return false
 	}
-	if !donnees.Calibration.estCelui(full.Calibration) {
+	if !donnees.Calibration.EstCelui(full.Calibration) {
 		slog.WarnContext(ctx, "rejeu 2D : relief périmé, calage différent de celui du fond : relief tenu pour absent",
 			"cle", key, "fichier", full.ReliefData, "calageRelief", donnees.Calibration,
 			"calageFond", full.Calibration, "titleSlug", s.titleSlug)

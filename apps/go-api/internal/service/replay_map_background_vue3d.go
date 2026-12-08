@@ -40,15 +40,9 @@ import (
 	"golang.org/x/image/webp"
 
 	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/mapfondsidecar"
 	"levelup/go-api/internal/port"
 )
-
-// versionSchemaVue3D est la seule version du fichier de calage de l'image « Vue 3D » que le service lit : une autre
-// version est une image que ce serveur ne sait pas contrôler, tenue pour absente.
-const versionSchemaVue3D = 1
-
-// suffixeCalageVue3D est le suffixe du fichier qui porte la copie du calage, à côté de l'image (`<cle>.calage.json`).
-const suffixeCalageVue3D = ".calage.json"
 
 // extensionsVue3D associe le type MIME d'une image « Vue 3D » à l'extension de son fichier : liste blanche, un autre
 // type est refusé.
@@ -57,13 +51,6 @@ var extensionsVue3D = map[string]string{mimeImagePNG: ".png", mimeImageWebP: ".w
 // ecritureVue3D sérialise les écritures : l'image et son calage se rangent en deux fichiers, et deux envois de la
 // même carte ne doivent pas s'entrecroiser.
 var ecritureVue3D sync.Mutex
-
-// calageVue3D est le fichier `<cle>.calage.json` : le nom de l'image rangée et le calage auquel elle a été rendue.
-type calageVue3D struct {
-	SchemaVersion int          `json:"schemaVersion"`
-	Image         string       `json:"image"`
-	Calibration   calageDeFond `json:"calibration"`
-}
 
 // WithReplayMapVue3D donne au service la capacité de ranger et de servir l'image « Vue 3D » des cartes (bureau).
 func WithReplayMapVue3D() ReplayOption {
@@ -147,13 +134,13 @@ func (s *replayService) vue3dDir() string {
 // copié lisible, de version connue, au calage du fond, image présente. Vide sinon ; un contenu qui manque à la règle est
 // journalisé, une absence franche ne l'est qu'au niveau debug.
 func (s *replayService) freshVue3DImage(ctx context.Context, key string, fond calageDeFond) string {
-	chemin := filepath.Join(s.vue3dDir(), key+suffixeCalageVue3D)
+	chemin := filepath.Join(s.vue3dDir(), key+mapfondsidecar.SuffixeCalageLocalVue3D)
 	blob, err := os.ReadFile(chemin) //nolint:gosec // fichier rangé par ce service, clé validée par cleDeFondSure
 	if errors.Is(err, os.ErrNotExist) {
 		slog.DebugContext(ctx, "rejeu 2D : pas d'image Vue 3D pour cette clé", "cle", key, "titleSlug", s.titleSlug)
 		return ""
 	}
-	var rec calageVue3D
+	var rec mapfondsidecar.CalageLocalVue3D
 	if err == nil {
 		err = json.Unmarshal(blob, &rec)
 	}
@@ -162,7 +149,7 @@ func (s *replayService) freshVue3DImage(ctx context.Context, key string, fond ca
 			"err", err, "cle", key, "path", chemin, "titleSlug", s.titleSlug)
 		return ""
 	}
-	if rec.SchemaVersion != versionSchemaVue3D || !nomImageVue3DSur(key, rec.Image) {
+	if rec.SchemaVersion != mapfondsidecar.VersionSchemaCalageLocalVue3D || !mapfondsidecar.NomImageLocaleVue3DSur(key, rec.Image) {
 		slog.WarnContext(ctx, "rejeu 2D : calage de l'image Vue 3D inconnu, image tenue pour absente",
 			"version", rec.SchemaVersion, "image", rec.Image, "cle", key, "titleSlug", s.titleSlug)
 		return ""
@@ -178,21 +165,6 @@ func (s *replayService) freshVue3DImage(ctx context.Context, key string, fond ca
 		return ""
 	}
 	return rec.Image
-}
-
-// nomImageVue3DSur dit si `nom`, lu dans un fichier, est le nom d'une image « Vue 3D » de la clé : `<cle>` suivi d'une
-// extension de la liste blanche, sans séparateur. Le fichier se remplace : le nom n'est jamais cru sur parole.
-func nomImageVue3DSur(key, nom string) bool {
-	if nom == "" || filepath.Base(nom) != nom || strings.ContainsAny(nom, `/\`) {
-		return false
-	}
-	ext := filepath.Ext(nom)
-	for _, e := range extensionsVue3D {
-		if ext == e {
-			return nom == key+e
-		}
-	}
-	return false
 }
 
 // controleImageVue3D vérifie que les octets sont bien une image du type annoncé, aux dimensions du calage du fond.
@@ -229,11 +201,11 @@ func (s *replayService) rangeVue3D(ctx context.Context, key, ext string, data []
 	if err := ecrisAtomiquement(ctx, filepath.Join(dir, nom), data); err != nil {
 		return err
 	}
-	rec, err := json.Marshal(calageVue3D{SchemaVersion: versionSchemaVue3D, Image: nom, Calibration: fond})
+	rec, err := json.Marshal(mapfondsidecar.CalageLocalVue3D{SchemaVersion: mapfondsidecar.VersionSchemaCalageLocalVue3D, Image: nom, Calibration: fond})
 	if err != nil {
 		return err
 	}
-	if err := ecrisAtomiquement(ctx, filepath.Join(dir, key+suffixeCalageVue3D), rec); err != nil {
+	if err := ecrisAtomiquement(ctx, filepath.Join(dir, key+mapfondsidecar.SuffixeCalageLocalVue3D), rec); err != nil {
 		return err
 	}
 	for _, autre := range extensionsVue3D {

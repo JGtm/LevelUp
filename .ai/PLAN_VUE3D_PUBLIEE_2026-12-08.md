@@ -65,6 +65,14 @@ manuel ; tous les gates de la section 6 sont verts.
   WebP, le dépôt ne publie que du WebP).
 - **D-14 — démo (pilote, 2026-12-08, après E0).** La démo passe par le même service : elle servira le fond « Satellite »
   des cartes publiées. Aucune action.
+- **D-15 — Satellite remplace Rendu (user, 2026-12-08 : « ces vues satellites vont remplacer les vues "rendus" si les
+  deux coexistent », puis « oui c'est exactement ça » sur la reformulation).** Rendu et Satellite occupent UNE seule
+  place dans le choix des fonds, à la position actuelle de « Rendu » : une carte dont le calage servi annonce l'image
+  Satellite propose Plan / Satellite / Relief (plus de « Rendu ») ; une carte sans Satellite garde Plan / Rendu / Relief.
+  Une préférence enregistrée « rendu » ou « vue3d » vaut cette place : elle pose Satellite quand il est offert, Rendu
+  sinon, sans réglage à refaire. Repli : image Satellite qui ne se charge pas → Rendu (au lieu du Plan aujourd'hui).
+  Le Plan reste le défaut. Les images Rendu restent publiées. S'applique aux trois vues (rejeu 2D, Occupation du
+  terrain, Tactique).
 
 ## 2. Branche, coût, pistes
 
@@ -99,17 +107,20 @@ manuel ; tous les gates de la section 6 sont verts.
 
 ### E1 — Le champ `vue3d` du sidecar (S)
 
-- [ ] E1.1 `mapfondsidecar` : type `MapBackgroundVue3D{Image, Calibration}`, champ `Vue3D *MapBackgroundVue3D
+- [x] E1.1 `mapfondsidecar` : type `MapBackgroundVue3D{Image, Calibration}`, champ `Vue3D *MapBackgroundVue3D
   json:"vue3d,omitempty"`, lu par `Load` et écrit par `Write` avant le plan ; `NomImageVue3D(cle)` et
   `CleDeImageVue3D(nom)` (seul point qui sait lire ce nom). Tests : aller-retour, sidecar sans le champ inchangé à
   l'octet près. Décision écrite du champ neuf dans `internal/testutil/replay_servis_seuls.go` (champ stocké, jumeau
   servi `vue3dImage`) et texte de `ReplayChampsServisSeuls["MapBackground.Vue3DImage"]` remis au vrai.
-- [ ] E1.3 Format du calage local partagé (D-13) : type, version, suffixe et contrôle du nom d'image déplacés de
+  - Fait. `Vue3D *MapBackgroundVue3D` (`{Image, Calibration CalageDeFond}`, cinq nombres) lu par `Load`, ecrit par `Write` avant le plan ; `NomImageVue3D` / `CleDeImageVue3D` dans `nommage_vue3d.go`. Decision `MapBackground.Vue3D` et type `MapBackgroundVue3D` dans `replay_servis_seuls.go` (non servis, jumeau `vue3dImage`), texte de `Vue3DImage` remis au vrai. `vue3d_test.go` vu en echec (compilation) puis vert ; trois sidecars publies relus puis reecrits identiques a l'octet.
+- [x] E1.3 Format du calage local partagé (D-13) : type, version, suffixe et contrôle du nom d'image déplacés de
   `service/replay_map_background_vue3d.go` vers `mapfondsidecar`, lus par le service ; comportement du service
   inchangé (ses tests existants verts sans retouche d'assertion).
-- [ ] E1.2 `vue3d_publiees_test.go` (sur le modèle de `reliefs_publies_test.go`) : pour chaque sidecar publié qui porte
+  - Fait. `mapfondsidecar/calage_local_vue3d.go` porte `CalageDeFond` (alias cote service, `calageDeFond`), `CalageLocalVue3D`, `VersionSchemaCalageLocalVue3D`, `SuffixeCalageLocalVue3D`, `NomImageLocaleVue3DSur` ; le service les lit. `service/` n'importait deja `mapfondsidecar` ; aucune assertion de test retouchee, `go test ./internal/service/...` et `archlint` verts.
+- [x] E1.2 `vue3d_publiees_test.go` (sur le modèle de `reliefs_publies_test.go`) : pour chaque sidecar publié qui porte
   `vue3d`, image présente, WebP décodable, dimensions = calage, copie du calage = calage ; aucun fichier `*.vue3d.*`
   sans sidecar qui le nomme. Essais qui échouent sur chaque cas.
+  - Fait. `vue3d_publiees_test.go` : passe a vide (0 fond sur 114 porte l'image) ; `controleUneImageVue3D` essayee sur six cas fabriques (juste, absente, illisible, mauvaises dimensions, calage perime, nom hors convention) et `orphelinesVue3D` sur un orphelin.
 - Gate : `go test ./internal/mapfondsidecar/... ./internal/service/... ./internal/filmcorpus/... ./internal/testutil/...
   ./internal/archlint/...` ; un sidecar publié tiré au hasard relu et réécrit est identique.
 
@@ -149,6 +160,13 @@ manuel ; tous les gates de la section 6 sont verts.
   plus aucun texte affiché « Vue 3D » ou « 3D view » pour ce fond (la vue 3D du rejeu, elle, garde son nom).
 - [ ] E4.4 Tests : Tactique et Occupation du terrain proposent et chargent le fond quand il est annoncé, ne le
   proposent pas sinon ; libellé « Satellite » affiché.
+- [ ] E4.5 Une seule place Rendu / Satellite (D-15), dans la logique commune des fonds (`lib/replay/mapBackgroundVariant.ts`
+  et ce qui construit la liste des choix, `lib/replay/useReliefView.ts`, `features/match-replay/hooks/reliefLogic.ts`) :
+  liste des choix Plan / Satellite / Relief quand Satellite est offert, Plan / Rendu / Relief sinon, jamais les deux ;
+  préférence « rendu » ou « vue3d » résolue en Satellite si offert, Rendu sinon ; repli d'une image Satellite qui ne
+  se charge pas sur le Rendu (`lib/replay/queries.ts`, chargement des images) ; même règle pour les trois vues.
+  Tests d'abord, vus en échec : les quatre combinaisons (préférence × offert), le repli, l'absence de « Rendu » dans la
+  liste quand Satellite est offert.
 - Gate : `npx vitest run src/features/tactical src/features/match-view src/lib/replay src/features/match-replay src/components/map-relief --maxWorkers=2` ;
   `make check-types`.
 
@@ -171,8 +189,12 @@ manuel ; tous les gates de la section 6 sont verts.
   fois, `make check-types`. Comparaison aux témoins d'E0.2 : le profil bureau sert les mêmes calages, sauf `vue3dImage`
   sur les cartes versées. (P)
 - [ ] E6.4 Une ligne dans l'artefact des vérifications du user : rejeu 2D, Occupation du terrain et Tactique sur
-  Bazaar sur le fond « Satellite », au site de dev sans capacité bureau. (P)
+  Bazaar sur le fond « Satellite » (plus de « Rendu » dans le choix), puis une carte sans Satellite qui garde « Rendu », au site de dev sans capacité bureau. (P)
 - [ ] E6.5 Entrée `.ai/thought_log.md` ; entrée du backlog pour D-9 ; reports dans `.ai/REGISTRE_REPORTS.md`. (H)
+- [ ] E6.6 Artefact pour le user (demande du 2026-12-08 : « un artefact me montrant toutes les cartes quand tu auras
+  fini ») : page simple qui défile, une ligne par fond publié avec son nom, l'image Satellite à côté du Plan, et le motif
+  quand une image a été écartée au versement ; à la fin, la liste des fonds sans Satellite. Ouvrir la page et vérifier
+  chaque section avant de donner le lien. (P)
 
 ## 5. Ce qui ne doit pas changer
 

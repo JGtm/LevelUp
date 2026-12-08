@@ -32,8 +32,9 @@ var ReplayChampsServisSeuls = map[string]string{
 		"service/replay_dead_reads.go depuis le canal des sante du document stocke, qui n'est pas servi (preuve de mort du fil du rejeu).",
 	"ReplayDocument.ShieldCycles": "2026-11-22 : instants des bris et des recharges de bouclier de chaque joueur mesure, calcules a la requete " +
 		"par service/replay_shield_cycles.go depuis les pistes du document stocke avec analysis/shieldcycle (une seule definition).",
-	"MapBackground.Vue3DImage": "2026-12-02 : nom de l'image « Vue 3D » de la carte, rendue par la scene 3D du poste et rangee par le serveur du " +
-		"bureau (service/replay_map_background_vue3d.go) ; absent du sidecar de fond publie, et vide hors du bureau ou quand l'image est perimee.",
+	"MapBackground.Vue3DImage": "2026-12-02 : nom de l'image « Vue 3D » de la carte, tiree du champ stocke `vue3d` quand l'image publiee du sidecar est fraiche " +
+		"(copie du calage egale a celui du fond), sinon, au bureau seulement, de l'image rendue par la scene 3D du poste et rangee dans " +
+		"le dossier local (service/replay_map_background_vue3d.go) ; vide quand aucune des deux n'est fraiche.",
 }
 
 // BaliseServieDifferente : une balise JSON que le document servi ecrit autrement que le stocke, avec sa raison.
@@ -67,6 +68,9 @@ var ReplayTypesServisSeuls = map[string]string{
 var ReplayChampsNonServis = map[string]string{
 	"MapBackground.Plan": "2026-12-06 : le vecteur du plan des murs reste dans le sidecar (la cuisson l'ecrit, `--plan-seul` le refait) " +
 		"mais aucun lecteur web ne le dessine depuis le 2026-11-29 ; le fond Plan se sert par `planImage` (ADR 0048, amendement du 2026-12-06).",
+	"MapBackground.Vue3D": "2026-12-08 : l'image « Vue 3D » publiee du fond et la copie du calage auquel elle a ete rendue restent dans le sidecar ; " +
+		"le serveur ne les sert pas telles quelles : son jumeau servi est `vue3dImage` (nom de l'image, present seulement quand la copie " +
+		"du calage est celle du fond), et l'image elle-meme se sert par la route de l'image du fond avec `?variante=vue3d`.",
 	"MapBackground.PlanModes": "2026-12-07 : le plan par mode reste dans le sidecar (la cuisson l'ecrit, `--plan-seul` le refait) ; le serveur " +
 		"en tire seul l'image du mode du match, servie par la route par match, et aucun lecteur web ne lit la structure (ADR 0048, amendement du 2026-12-06).",
 	"T0FilmCoverage.Source": "2026-11-22 (decodeur v1.5.0) : la source du coup d'envoi (`roundClock`) n'a aucun lecteur ; " +
@@ -140,6 +144,7 @@ func init() {
 var ReplayTypesNonServis = map[string]string{
 	"MapBackgroundPlan":      "2026-12-06 : type de `MapBackground.Plan`, non servi (voir ce champ).",
 	"MapBackgroundPlanModes": "2026-12-07 : type de `MapBackground.PlanModes`, non servi (voir ce champ).",
+	"MapBackgroundVue3D":     "2026-12-08 : type de `MapBackground.Vue3D`, non servi (voir ce champ).",
 	"FrozenRound":            "2026-11-22 (decodeur v1.5.0) : type de `players[].frozenRounds`, non servi (voir `PlayerScore.FrozenRounds`).",
 	"FrozenRoundsCoverage": "2026-11-22 (decodeur v1.5.0) : type de `coverage.score.frozenRounds`, non servi " +
 		"(voir `ScoreCoverage.FrozenRounds`).",

@@ -72,6 +72,10 @@ type MapBackground struct {
 	// traits) ; vides sans relief. Écrits avec `planImage`, avant le plan.
 	ReliefImage string `json:"reliefImage,omitempty"`
 	ReliefData  string `json:"reliefData,omitempty"`
+	// Vue3D : l'image « Vue 3D » publiée du fond (la carte vue de dessus par la scène 3D) et la copie du calage auquel
+	// elle a été rendue ; nil sans image. Le serveur ne la sert que si la copie est celle de `calibration` : une
+	// recuisson qui change le calage la retire avec son fichier. Écrit avec `planImage`, avant le plan.
+	Vue3D *MapBackgroundVue3D `json:"vue3d,omitempty"`
 	// Spawns : les points d'apparition de joueur de la variante de la carte, dans le repère monde des
 	// trajectoires ; vide quand la carte n'en a pas (variante illisible ou sans point de ce type).
 	// Écrits avant `plan`, comme le reste du calage.
@@ -80,6 +84,13 @@ type MapBackground struct {
 	// de mode, et le nom de l'image plan de chaque famille qui diffère du plan commun ; nil sans variante
 	// de carte lisible ni maillage. Écrit avant `plan`.
 	PlanModes *MapBackgroundPlanModes `json:"planModes,omitempty"`
+}
+
+// MapBackgroundVue3D nomme l'image « Vue 3D » d'un fond dans le dossier des fonds (`<cle>.vue3d.webp`, voir
+// [NomImageVue3D]) et recopie le calage du fond auquel elle a été rendue ; ses dimensions sont celles de ce calage.
+type MapBackgroundVue3D struct {
+	Image       string       `json:"image"`
+	Calibration CalageDeFond `json:"calibration"`
 }
 
 // MapBackgroundSpawn est un point d'apparition de joueur de la variante d'une carte : sa position en
@@ -105,7 +116,7 @@ func Load(chemin string) (*MapBackground, error) {
 		return nil, err
 	}
 	return &MapBackground{MapBackground: *bg, PlanImage: ext.PlanImage, Plan: ext.Plan,
-		ReliefImage: ext.ReliefImage, ReliefData: ext.ReliefData, Spawns: ext.Spawns, PlanModes: ext.PlanModes}, nil
+		ReliefImage: ext.ReliefImage, ReliefData: ext.ReliefData, Vue3D: ext.Vue3D, Spawns: ext.Spawns, PlanModes: ext.PlanModes}, nil
 }
 
 // extensionsSidecar : ce que le sidecar porte en plus du calage du décodeur.
@@ -114,6 +125,7 @@ type extensionsSidecar struct {
 	Plan        *MapBackgroundPlan      `json:"plan"`
 	ReliefImage string                  `json:"reliefImage"`
 	ReliefData  string                  `json:"reliefData"`
+	Vue3D       *MapBackgroundVue3D     `json:"vue3d"`
 	Spawns      []MapBackgroundSpawn    `json:"spawns"`
 	PlanModes   *MapBackgroundPlanModes `json:"planModes"`
 }
