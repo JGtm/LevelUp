@@ -105,10 +105,6 @@ type reglageCarte struct {
 	// MargeZones : dilatation du masque en metres. Zero = 4 m. Une valeur NEGATIVE demande
 	// explicitement aucune dilatation.
 	MargeZones float64 `json:"margeZones,omitempty"`
-	// RogneAuxVolumesDeMort : borner la matiere a l emprise des volumes de mort de la variante
-	// Forge. Equivalent Forge du rognage aux zones de callout, qui n existent que sur les
-	// cartes natives (22 cartes, toutes natives).
-	RogneAuxVolumesDeMort bool `json:"rogneAuxVolumesDeMort,omitempty"`
 	// PartRetraitMax : part maximale du plan commun qu'une famille de mode peut retirer (0,25 = 25 pour
 	// cent). Zero = celle de la brique (`himap.PartRetraitMax`). Une famille qui la depasse est refusee et
 	// garde le plan commun ; a relever sur une carte dont une aile entiere se ferme derriere une porte, apres
@@ -132,8 +128,12 @@ type reglageCarte struct {
 	// BoiteUtile : rectangle monde [minX, minY, maxX, maxY] hors duquel la matiere est effacee.
 	// LEVIER MANUEL — voir OptionsCuisson.BoiteUtile.
 	BoiteUtile []float64 `json:"boiteUtile,omitempty"`
-	Raison     string    `json:"raison"`
-	GateLe     string    `json:"gateLe"`
+	// ZonesHorsJeu : polygones monde [[x, y], ...] dont les faces du maillage de navigation sont retirees
+	// avant tout usage (rognage, comblement, plan des murs, relief). Une face est retiree quand son
+	// centroide tombe dans une zone. LEVIER MANUEL — voir navmesh_hors_jeu.go.
+	ZonesHorsJeu [][][2]float64 `json:"zonesHorsJeu,omitempty"`
+	Raison       string         `json:"raison"`
+	GateLe       string         `json:"gateLe"`
 }
 
 // Les leviers lus par valeur. Les autres (habillage, boîte utile, positions jouées, altitudes
@@ -169,8 +169,6 @@ var (
 		func(c reglageCarte) bool { return c.RogneAuxZones })
 	levierMargeZones = levierMesure("marge du masque propre a la carte", "marge",
 		func(c reglageCarte) float64 { return c.MargeZones }, nonNul)
-	levierRogneAuxVolumesDeMort = levierBool("bornage aux volumes de mort arme pour cette carte",
-		func(c reglageCarte) bool { return c.RogneAuxVolumesDeMort })
 	levierPartRetraitMax = levierMesure("part maximale retiree par une famille de mode propre a la carte", "part",
 		func(c reglageCarte) float64 { return c.PartRetraitMax }, positif)
 	levierSeuilRecollement = levierMesure("seuil de recollement propre a la carte", "seuil",

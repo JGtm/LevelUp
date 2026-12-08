@@ -493,27 +493,6 @@ explicite d'inventer le schéma par analogie.
 
 ---
 
-### [fonds de carte] 44 cartes au calage dérivé, gardées au fond publié : recuisson carte par carte
-
-**Relevé le 2026-11-30, repris par le plan du 2026-12-06 (item G.5, ouvert : geste du user).** La recuisson des fonds Rendu et
-Relief avec les briques `halo-infinite-map-images` v1.5.0 et `halo-infinite-files-reader` v1.3.0 a installé 70 cartes sur 114. Les
-44 autres (42 cartes Forge, plus les natives `sgh_blueprint` et `sgh_interlock`) sortent avec un calage différent du publié
-(taille du cadre, origine ; une carte Forge change d'échelle) et gardent leur fond publié. Vérifié sur Isolation : les anciennes
-briques donnent le même écart, donc les fonds publiés viennent d'une cuisson plus ancienne (déduit pour les 43 autres). Les
-recuire décale les repères posés sur ces cartes.
-
-Ce qui change depuis : la brique des cartes v1.6.0 est montée (G.4) ; une seule recuisson, après les corrections de la brique
-(sonde de lumière et coupe de maillage retirées des volumes de mort, K.1 ; passages couverts et contremarches du Relief, K.3 ;
-plan par mode, K.5) ; les cartes Forge déjà recuites sont remesurées aussi. Décision du user du 2026-12-06 : les fonds Rendu
-des cartes Forge ne sont pas recuits pour l'échelle des objets ; le Plan reste la référence. Reste, carte par carte, avec
-vérification à l'écran par le user : relire d'abord les avis par carte (`data/titles/halo_infinite/reference/map_fond_avis_2026-11-13.json`
-et `map_fond_avis_lot2_2026-11-14.json`), puis recuire. Liste des cartes et des deux calages :
-`.ai/annexes_rejeu_3d/fonds_sautes_2026-11-30.txt`. Gestes : `.ai/gestes_prod_8_3_0.md`, section « Plan du backlog du 6 décembre ».
-
-**Effort : moyen. Priorité : basse.**
-
----
-
 ### [fonds de carte] Security Zone : plan « autres modes » refusé par le garde-fou, comprendre l'écart
 
 Noté le 2026-12-07 (demande du user).
@@ -541,6 +520,20 @@ Limite connue : 28 variantes rapatriées sur 35. Environ 7 sont refusées parce 
 **Effort : moyen.**
 
 Origine : demande du user du 2026-12-07.
+
+---
+
+### [cartes/référence] La carte 944396dd s'appelle Narrows : nom absent des données de référence
+
+Noté le 2026-12-08. Le user a confirmé le nom le même jour (« Oui c'est narrows »).
+
+**Constat :** la carte Forge `944396dd-5661-4a16-b1d8-a6053f762c55` (module `fo13_frost`) n'a de nom nulle part. L'API Halo n'a jamais renvoyé son nom d'affichage, donc les données de référence ne portent que son identifiant : le champ des noms du fichier annexe de son fond, `public_name` vide dans `map_objectives.json`, la clé de `map_quant_bounds.json`, et l'entrée par identifiant de `cmd/mapquant-build/main.go`. Cette même commande a une entrée « Narrows » distincte visant le même module. À l'écran, la carte s'affiche donc par son identifiant.
+
+**À faire :** donner le nom « Narrows » à cette carte dans sa déclaration et dans les données de référence citées ci-dessus, puis régénérer ce qui en dérive (`mapquant-build`). Vérifier que `TestPreuveLevelIDCartes` reste verte, et qu'aucun match déjà rangé sous l'identifiant ne perd son fond ni ses objectifs : la clé de jointure reste l'identifiant, seul le libellé change.
+
+**Effort : rapide à moyen.**
+
+Origine : constat du 2026-12-08, nom confirmé par le user le même jour.
 
 ---
 

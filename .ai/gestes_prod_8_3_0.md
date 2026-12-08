@@ -340,8 +340,9 @@ famille refusée par le garde-fou de 25 % sur Security Zone ; Thunderhead et Thu
 fond, calage, relief et plan des murs identiques à avant. Les cartes natives n ont ni points d apparition ni plan par mode
 tant que leurs variantes ne sont pas rapatriées (`mapnav-fetch -fichier map.mvar`). L étape 1 n est PAS faite : retirer le
 levier des cinq cartes ne joue qu à leur cuisson complète et demande de retirer le levier du code dans le même geste (un
-test refuse un levier sans carte). Reste au user : la recuisson complète carte par carte (les 44 cartes au calage dérivé),
-et le contrôle à l écran.
+test refuse un levier sans carte). Recuisson complète faite le 2026-12-08 sur le poste, avec les avis, et publiée dans les
+fonds du dépôt selon les choix du user carte par carte (40 cartes au nouveau fond, 2 au fond du 7/12, 5 gardées) ; le levier
+est retiré du code et des réglages dans le même geste. Rien à faire en production : les fonds partent avec la version.
 
 Décision du user du 2026-12-06 : les fonds « Rendu » des cartes Forge ne sont pas recuits pour l'échelle des objets (le Plan
 reste la référence ; la correction reste dans la brique). Ce que G.5 recuit se décide carte par carte avec le user.
