@@ -112,3 +112,9 @@ Lire ce fichier, puis `git log --oneline -10` sur les deux branches, puis `ListA
   coefficient, déjà marquées). Retouche de 1.2 décidée par le pilote : une répétition attendue par une règle de groupe
   n'entre plus dans le rapport ; seule la même touche hors groupe écrite deux fois y entre. Trois décisions du manifeste
   (`4f77afc1`, `e5adf7b2`, `bfecd02b`) deviennent sans effet : gains, à retirer du manifeste.
+- 2026-12-08 (4.2, mesure du parc régénéré, vérifié par `diag-precision-film` sur une copie de la base) : la précision de
+  chaque joueur est inchangée (sections a et E « tous les joueurs » identiques au 2026-12-07) ; seul change qui est
+  « suffisant ». Joueurs suffisants (30 tirs API ou plus) : Fiesta 2 826 -> 3 323, classiques 6 175 -> 7 143. Part à 3 points
+  ou moins de l'API parmi eux : Fiesta 72,8 -> 69,0 %, classiques 93,3 -> 90,8 % (exacts 97,1 -> 96,3 %, approximatifs
+  78,1 -> 71,9 %). Calculé depuis ces totaux : les joueurs ajoutés sont à 3 points pour 47 % (Fiesta) et 75 % (classiques).
+  L'ancien rapport, faux dans sa forme, écartait en pratique des joueurs mal lus. Décision du user attendue.
