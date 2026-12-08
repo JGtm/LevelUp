@@ -79,7 +79,7 @@ func (p *UsageSummaryPersister) PersistPass(
 	}
 	defer func() { _ = tx.Rollback() }() // no-op apres Commit
 
-	if err := insertUsageFilmRow(ctx, tx, matchID, pass, now, &s.Match, lu.revValue()); err != nil {
+	if err := insertUsageFilmRow(ctx, tx, matchID, pass, now, &s.Match, lu); err != nil {
 		return err
 	}
 	if err := insertUsagePlayerRows(ctx, tx, matchID, pass, now, s.Players, lu.Players); err != nil {
@@ -127,7 +127,7 @@ func validateUsageSummary(matchID string, s *replay.UsageSummary) error {
 // insertUsageFilmRow ecrit la ligne de grain MATCH.
 func insertUsageFilmRow(
 	ctx context.Context, tx *sql.Tx, matchID, pass string, now time.Time, m *replay.UsageMatchSummary,
-	levelUpRev sql.NullString,
+	lu UsageLevelUp,
 ) error {
 	weaponPads, err := usageWeaponPadsJSON(m.WeaponPads)
 	if err != nil {
@@ -141,7 +141,7 @@ func insertUsageFilmRow(
 		matchID, pass, replay.UsageSummaryRev, m.SchemaVersion, now,
 		m.FrameIntervalMS, m.FrameCount, m.DurationMS,
 		m.PadOccupancies, m.PadNamed, m.PadUnnamed,
-		weaponPads, powerups, levelUpRev); err != nil {
+		weaponPads, powerups, lu.revValue(), lu.PerfectRead); err != nil {
 		return fmt.Errorf("persist: INSERT match_usage_films %s: %w", matchID, err)
 	}
 	return nil
@@ -187,7 +187,7 @@ func insertUsagePlayerRows(
 			deployed, r.DroppedObjects, r.GrenadesThrown,
 			r.PadPickups, padPickups,
 			issues.taken, issues.spent, issues.kept, issues.dropped, r.ShieldlessKills,
-			lu.ShieldBreaks, lu.ShieldRecharges, lu.RevengeKills); err != nil {
+			lu.ShieldBreaks, lu.ShieldRecharges, lu.RevengeKills, lu.PerfectKills); err != nil {
 			return fmt.Errorf("persist: INSERT match_usage_players %s/%s: %w", matchID, r.XUID, err)
 		}
 	}
@@ -252,8 +252,8 @@ const insertMatchUsageFilmSQL = `
 		(match_id, summary_pass, summary_rev, artifact_schema, written_at,
 		 frame_interval_ms, frame_count, duration_ms,
 		 pad_occupancies, pad_named, pad_unnamed,
-		 weapon_pads_json, powerup_pickups_json, levelup_rev)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+		 weapon_pads_json, powerup_pickups_json, levelup_rev, perfect_read)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 const insertMatchUsagePlayerSQL = `
 	INSERT INTO match_usage_players
@@ -264,5 +264,5 @@ const insertMatchUsagePlayerSQL = `
 		 deployed_json, dropped_objects, grenades_thrown,
 		 pad_pickups, pad_pickups_json,
 		 taken_json, spent_json, kept_json, dropped_json, shieldless_kills,
-		 shield_breaks, shield_recharges, revenge_kills)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+		 shield_breaks, shield_recharges, revenge_kills, perfect_kills)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`

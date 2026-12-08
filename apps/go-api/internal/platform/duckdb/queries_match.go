@@ -33,7 +33,7 @@ ORDER BY match_count DESC, p2.xuid ASC
 LIMIT 50`
 
 // Q12 : Match view — scoreboard complet d'un match.
-// Paramètres : ?1 = match_id (medals), ?2 = match_id (weapons), ?3 = match_id (WHERE).
+// Paramètres : le match_id, TROIS fois (deux pour les éliminations parfaites, [perfectKillsFilmFirstCTE], une pour le WHERE).
 // Exécutée sur SharedReader (ADR 0016) — pas de préfixe `shared.`.
 // Le token /*__PERFECT_KILL_IN__*/ est résolu au moment de l'exécution vers le
 // set de médailles « frag parfait » du titre du joueur (perfectKillMedalInClause ;
@@ -55,12 +55,7 @@ LIMIT 50`
 // lot) : sans la jointure, l'ordre des ex aequo (équipe, rang) variait d'une lecture à l'autre
 // (689 matchs sur 9 170 entre deux passes de la copie) ; p.xuid les départage.
 var Q12MatchScoreboard = `
-WITH me_perfect AS (
-    SELECT xuid, COALESCE(SUM(count), 0) AS perfect_kills
-    FROM medals_earned
-    WHERE match_id = ? AND /*__PERFECT_KILL_IN__*/
-    GROUP BY xuid
-)
+WITH ` + perfectKillsFilmFirstPourUnMatch() + `
 SELECT
 ` + q12Colonnes + `
 FROM match_participants p

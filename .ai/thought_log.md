@@ -1,3 +1,9 @@
+## [2026-12-08] Badge MVP / LVP : éliminations parfaites lues dans le film (M.1, D-19) - En cours
+
+- **Décision** : le film range ses éliminations parfaites à côté du résumé d'usage (`match_usage_players.perfect_kills`, drapeau `match_usage_films.perfect_read`, vrai seulement si le calque des médailles est lu et qu'aucune médaille n'est écartée) ; les deux lectures du tableau final (page du match, historique) partagent une CTE qui préfère ce compte à `medals_earned` ; la projection des rôles applique la même règle au tableau qu'elle lit avant l'écriture du résumé. Révisions montées : `UsageLevelUpRev` lu3, `roletimeline.Rev` 2 (rattrapage `backfill-usage-summary` puis `backfill-role-timeline`, qui relisent les documents rangés, sans régénération des rejeux).
+- **Résultats** : tests rouge puis vert (SQL, projection, concordance badge et dernière tranche) ; recette sur les 7 films sur copie de la base : voir le compte rendu de la branche.
+- **Suite** : rejouer les deux rattrapages en production (gestes du user) ; gates d'archlint et de contrat.
+
 ## [2026-12-08] Plan du backlog du 8 décembre : étape 0 et lot mécanique - En cours
 
 - **Décision** : plan `.ai/PLAN_BACKLOG_2026-12-08.md` (go du user, recos validées) ; étape 0 en Fable, lecture seule, corrections portées au plan (n° 30 et 35 déjà conformes, n° 40, 42, 43 restent au décodeur, badge MVP corrigé car 7 matchs changent) ; lots confiés à Sonnet et Haiku, vérifiés et fusionnés un par un par le pilote.

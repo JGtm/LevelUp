@@ -10,6 +10,8 @@ package replayartifacts
 // le badge de fin de match), passe le tout au calcul pur `analysis/roletimeline` avec la fenêtre de la
 // partie jouée, et transporte le résultat vers `persist.RoleTimelinePersister`. Aucune règle de
 // classement n'est écrite ici : elle vit dans `analysis.ComputeMVPLVP`.
+// Les éliminations parfaites du tableau final sont celles du film quand il les rend lisibles
+// ([PerfectKillsDuFilm], perfect_film.go), comme le badge lui-même.
 //
 // # LA FENÊTRE
 //
@@ -137,7 +139,7 @@ func EntreeDesRoles(doc *replay.ReplayDocument, m MatchRoles) roletimeline.Input
 		OriginMS: doc.OriginMs, T0FilmMS: coupDEnvoiRetenu(doc.T0FilmMs, m.Ident.DurationSeconds),
 		DurationSeconds: m.Ident.DurationSeconds, FrameIntervalMS: doc.FrameIntervalMS, FrameCount: doc.FrameCount,
 	}}
-	for _, row := range m.Tableau {
+	for _, row := range appliquerParfaitesDuFilm(m.Tableau, doc) {
 		p := roletimeline.Player{Final: row, JoinFrame: arrivees[row.XUID], PerfectKills: parfaites[row.XUID],
 			Late: late[row.XUID]}
 		if c, ok := courbes[row.XUID]; ok {

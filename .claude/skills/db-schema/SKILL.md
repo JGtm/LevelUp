@@ -192,6 +192,11 @@ Trois colonnes NULLABLES de `match_usage_players` (NULL = non mesuré, distinct 
 (`replayartifacts.UsageLevelUpRev`, comparée par `levelup backfill-usage-summary` en plus de `summary_rev`).
 Un calcul unique, `replayartifacts.AttacherMesuresLevelUp`, sert le fil de l'eau et le rattrapage ; le persister
 les range avec la passe (`persist.UsageLevelUp`). Lecture : `match_usage_players_latest` / `match_usage_films_latest`.
+Deux colonnes NULLABLES de plus (D-19, `shared_match_usage_perfect_v1`) : `match_usage_players.perfect_kills` (éliminations
+parfaites lues dans le film) et `match_usage_films.perfect_read` (le film a livré toutes ses médailles ; sans lui, le compte
+est absent). Elles ne s'affichent pas : les lectures du tableau final (Q12 et `qTableauxFinaux`, CTE unique
+`perfectKillsFilmFirstCTE`) préfèrent `perfect_kills` à `medals_earned` quand `perfect_read` est vrai (joueur sans ligne = zéro),
+ce qui donne au badge MVP / LVP et à la dernière tranche des rôles la même source.
 
 Les médailles custom dérivées du film (Vengeur `9000000001`, Cible difficile `9000000002`) ne s'écrivent PAS dans
 `medals_earned`. **Les lecteurs d'affichage des médailles lisent la vue `v_medals_earned`** (match_id, xuid,

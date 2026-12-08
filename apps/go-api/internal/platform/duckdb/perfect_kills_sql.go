@@ -5,6 +5,7 @@ import (
 
 	"levelup/go-api/internal/analysis"
 	title "levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/platform/duckdb/sqlfrag"
 )
 
 // pdbTitleSlug retourne le slug de titre effectif d'un PlayerDB, avec fallback
@@ -43,4 +44,49 @@ const perfectKillToken = "/*__PERFECT_KILL_IN__*/"
 // des requêtes `const` lisibles tout en restant title-aware au runtime.
 func resolvePerfectKillClause(query, col, slug string) string {
 	return strings.ReplaceAll(query, perfectKillToken, perfectKillMedalInClause(col, slug))
+}
+
+// perfectKillsFilmFirstCTE rend les CTE `film_lu` et `me_perfect` (match_id, xuid, perfect_kills) que
+// partagent les deux lectures du tableau final (Q12, page du match, et les tableaux réduits de
+// l'historique) : SEUL point de décision SQL des éliminations parfaites du badge (D-19).
+//
+//   - film lu (`match_usage_films_latest.perfect_read`) : les comptes du film
+//     (`match_usage_players.perfect_kills` de la passe retenue) ; un joueur sans ligne se lit zéro ;
+//   - sinon : la somme de `medals_earned` pour les médailles « frag parfait » du titre.
+//
+// `medals` et `film` rendent le prédicat de périmètre sur une colonne `match_id` (un match :
+// `col = ?` ; une liste : semi-jointure pour la table, `list_contains` constant pour les vues
+// `_latest`, que seul celui-là traverse, cf. sqlfrag/sql_liste.go). La passe retenue de chaque match se
+// décide sur `match_usage_films_latest`, filtrée sur SA colonne `match_id` (le filtre descend sous la fenêtre,
+// ADR 0036 I2, comme `v_medals_earned`), puis se joint aux joueurs de cette passe. Le texte lie deux
+// paramètres, dans l'ordre : film, médailles ; le WHERE de la requête qui l'emploie en ajoute un troisième.
+func perfectKillsFilmFirstCTE(medals, film func(col string) string) string {
+	return `film_lu AS (
+    SELECT f.match_id, f.summary_pass
+    FROM match_usage_films_latest AS f
+    WHERE COALESCE(f.perfect_read, FALSE) AND ` + film("f.match_id") + `
+),
+me_perfect AS (
+    SELECT u.match_id, u.xuid, CAST(COALESCE(u.perfect_kills, 0) AS BIGINT) AS perfect_kills
+    FROM film_lu AS f
+    JOIN match_usage_players AS u ON u.match_id = f.match_id AND u.summary_pass = f.summary_pass
+    UNION ALL
+    SELECT me.match_id, me.xuid, CAST(COALESCE(SUM(me.count), 0) AS BIGINT)
+    FROM medals_earned AS me
+    WHERE ` + medals("me.match_id") + ` AND /*__PERFECT_KILL_IN__*/
+      AND me.match_id NOT IN (SELECT match_id FROM film_lu)
+    GROUP BY me.match_id, me.xuid
+)`
+}
+
+// perfectKillsFilmFirstPourUnMatch : le périmètre d'UN match (`col = ?`), pour la page du match.
+func perfectKillsFilmFirstPourUnMatch() string {
+	egal := func(col string) string { return col + " = ?" }
+	return perfectKillsFilmFirstCTE(egal, egal)
+}
+
+// perfectKillsFilmFirstPourUneListe : le périmètre d'une liste de matchs liée en un paramètre, pour
+// les tableaux réduits d'une page de résultats.
+func perfectKillsFilmFirstPourUneListe() string {
+	return perfectKillsFilmFirstCTE(sqlfrag.SQLDansListeParJointure, sqlfrag.SQLDansListe)
 }
