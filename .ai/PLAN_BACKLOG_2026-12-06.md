@@ -550,7 +550,7 @@ sous-pistes ne touchent ni les révisions ni les références figées, que F10 r
 - [x] **G.3 (user ; fait sur le poste le 2026-12-07 par la session, avec l accord du user du même jour ; production : geste du user)** Régénération du parc des rejeux, un film à la fois, sauvegarde d'abord, puis les passes dérivées
   (temps forts, MVP et LVP).
 - [x] **G.4 (S)** Montée de la brique des cartes v1.6.0.
-- [!] **G.5 (S puis user ; points d apparition et plan par mode ajoutés par la session le 2026-12-07 sans recuire ; la recuisson complète des 44 cartes reste une décision du user carte par carte, registre des reports)** Recuisson des fonds : reliefs, puis les 44 cartes au calage dérivé une par une, avis par
+- [x] **G.5 (S puis user ; points d apparition et plan par mode ajoutés le 2026-12-07 ; recuisson faite le 2026-12-08 sur les choix du user carte par carte : 40 cartes au nouveau fond cuit avec les avis, Sylvanus et Recharge au fond du 7/12, Isolation, Security Zone, Salvation, Thunderhead et Live Fire gardés ; Critical Dewpoint au backlog)** Recuisson des fonds : reliefs, puis les 44 cartes au calage dérivé une par une, avis par
   carte relus d'abord, chaque carte contrôlée à l'écran par le user.
 - [x] **G.6 (H)** Clôture de piste (D-10).
 
@@ -581,8 +581,8 @@ Faite sur la branche d'intégration, avant sa fusion dans la release. Tableau é
 - [x] Fusion de l'intégration dans `release/v8.3.0`, poussée, CI lue verte (au second passage, après trois correctifs de tests).
 - [x] Backlog relu en entier : aucune entrée du périmètre n'y reste ; reports au registre ; bloc « En cours » à jour.
 - [x] Entrée de `.ai/thought_log.md`.
-- [!] Ce plan archivé avec ses annexes : il reste à la racine tant que G.5 (recuisson complète des 44 cartes) attend le user, comme
-  les plans des 24 et 29 novembre.
+- [!] Ce plan archivé avec ses annexes : G.5 est clos le 2026-12-08 ; le plan reste à la racine jusqu aux vérifications à l écran
+  du user (lignes bl06 de l artefact des vérifications), comme les plans des 24 et 29 novembre.
 - [x] Remis au user : artefact des vérifications, gestes de production, `make gate-push`, `main`.
 
 ## 12. Reprise de session

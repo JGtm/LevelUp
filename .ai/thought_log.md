@@ -1,3 +1,9 @@
+## [2026-12-08] Fonds de carte : recuisson complète publiée selon les choix du user carte par carte (item G.5) - Complété
+
+- **Décision** : l'aperçu du 7/12 avait été cuit sans les avis par carte de novembre (`--avis`), d'où le grossissement de sept des treize cartes que le user voulait garder et des intérieurs vides sur le Rendu d'autres cartes. Les 47 cartes ont été recuites avec les avis, puis montrées au user sur trois états (avant, aperçu du 7/12, nouveau). Choix du user du 2026-12-08 : 40 cartes au nouveau fond ; Sylvanus et Recharge au fond du 7/12 (déjà dans le commit précédent) ; Isolation, Security Zone, Salvation, Thunderhead et Live Fire gardés au fond d'avant (Live Fire garde le plan par mode publié le 7/12, dans le cadre de son fond). Le levier `rogneAuxVolumesDeMort` est retiré du code et des réglages dans le même geste. Critical Dewpoint : angle hors zone jouable à retirer, noté au backlog.
+- **Résultats** : jeux de fichiers identiques entre le dépôt et la recuisson pour les 40 cartes (mêmes noms, mêmes champs de sidecar) ; 166 fichiers remplacés, 40 déjà identiques ; les cinq cartes gardées identiques à leur état d'avant la recuisson. Tests des paquets qui lisent les fonds rejoués (voir commit).
+- **Suite** : vérifications à l'écran du user, `make gate-push`, `main` (gestes du user).
+
 ## [2026-12-08] Images « Vue 3D » des fonds : génération sur le poste, plan de publication - En cours
 
 - **Décision** : publier les images « Vue 3D » dans les fonds du dépôt (accord du user du 2026-12-08, amendement à venir de l'ADR 0051 D-8). Génération par un outil ponctuel du user, hors dépôt : il ouvre chaque carte en 3D dans le bureau, et la production existante de la page fait l'image. LevelUp ne gagne que la lecture des images publiées et le geste de versement (plan `.ai/PLAN_VUE3D_PUBLIEE_2026-12-08.md`).
