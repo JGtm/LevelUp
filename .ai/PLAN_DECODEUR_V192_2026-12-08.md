@@ -22,6 +22,14 @@ Fiesta 70,7 %), tout écart attribué.
 - **D-3** : défaut des doublons : le rapport compare deux grandeurs de même population. Le changement de verdict se mesure
   sur les films de `replay-equiv` et du gate du corpus avant d'être accepté (combien de joueurs changent de « suffisant »,
   dans quel sens), puis sur le parc par la mesure de 4.2. Pas de cuisson du parc pour cette mesure (mémoire vive).
+- **D-4 (pilote, 2026-12-08)** : `SchemaVersion` reste 130 et aucune révision de couche ne monte : seules les VALEURS de
+  `shotStats[]` et `coverage.hits.sufficient` changent (comparaison champ par champ des 20 films), le contrat du document
+  est le même. Conséquence : le dossier des rejeux garde son empreinte, la régénération se fait par
+  `backfill-replay --force` ; la 8.3.0 n'est pas encore en production, son parc y sera cuit en v1.9.2.
+- **D-5 (user, 2026-12-08, « Ok avec ta recommandation »)** : les paires du Rayon de Sentinelle (même effet, même victime,
+  même instant) sont attendues, comme les plombs : ni doublon ni touche en moins. Instruction sur `e5adf7b2` : les touches
+  qui comptent les deux messages collent à l'API ; un joueur à 0,1 point était écarté à tort. Les tirs manquants du Rayon
+  (111 tirs film contre 553 API pour un joueur) sont un autre défaut : backlog.
 
 ## 2. Branches et pistes
 
@@ -34,27 +42,45 @@ Fiesta 70,7 %), tout écart attribué.
 
 ### Étape 1 — correctifs du décodeur (S, un agent, worktree du décodeur)
 
-- [ ] **1.1** Marteau : `replay/bilan_creations.go` (`leMarteau`) ; un secondaire sans créateur ne se rattache pas à la
+- [x] **1.1** Marteau : `replay/bilan_creations.go` (`leMarteau`) ; un secondaire sans créateur ne se rattache pas à la
   tête d'un joueur quand une tête d'un autre lanceur (bot compris) est en vol. Test qui échoue sur v1.9.1.
-- [ ] **1.2** Doublons : `replay/bilan_tirs.go` (rapport des doublons) ; numérateur et dénominateur sur la même population.
+- [x] **1.2** Doublons : `replay/bilan_tirs.go` (rapport des doublons) ; numérateur et dénominateur sur la même population.
   Commentaire de `replay/document_hits.go` remis au compte réel. Test qui échoue sur v1.9.1. Mesure D-3 jointe.
-- [ ] **1.3** Plasma : un joueur dont les projectiles de Pistolet à plasma n'ont aucun tir écrit a sa ligne d'arme
+- [x] **1.3** Plasma : un joueur dont les projectiles de Pistolet à plasma n'ont aucun tir écrit a sa ligne d'arme
   (`ajouterLesArmesSansTir` / `completerLePlasma`). Test qui échoue sur v1.9.1.
-- [ ] **1.4** Références : `replay-equiv` (20 films) attribué écart par écart puis refigé ; goldens joués avec les données de
+- [x] **1.4** Références : `replay-equiv` (20 films) attribué écart par écart puis refigé ; goldens joués avec les données de
   l'hôte (`DECODEUR_FILM_RACINE_DONNEES`) refigés si la sortie change ; version et notes de version du dépôt.
+- Fait le 2026-12-08 par un agent (commits `ec3d220`, `799670e`, `4266cd8`, `725bd38`, `f6c6b35` du décodeur) : chaque test
+  vu en échec avant le correctif. Cause du Marteau vérifiée : le créateur d'une création de bot est vide, sa tête n'entrait
+  pas dans la liste ; toute tête est désormais rangée. `replay-equiv` : 16 films écartent, tous sur `shotStats[].duplicates`,
+  `shotStats[].sufficient` et `coverage.hits.sufficient` (défaut 2) ; aucun film n'exerce les défauts 1 et 3 ; refigé, puis
+  20 identiques. Mesure D-3 (20 films, 229 joueurs) : 88 joueurs suffisants deviennent 94 (7 vers « suffisant », 6 sur un
+  film Fiesta et 1 en Bases ; 1 vers « non suffisant », Fiesta) ; le verdict ne dépend plus du mode (2 écarts avant, 0 après).
+  Fixtures de contrat du web refigées dans LevelUp (6 rejeux et le manifeste), à commiter avec la montée.
 - Gate : `go test ./...` du décodeur (avec les données de l'hôte) ; `replay-equiv` 20 identiques après refigeage ;
   `replay-corpus-gate` depuis LevelUp sous `GOWORK`, sans PERTE ; trois gardes `archlint` de LevelUp sous `GOWORK`
   (`TestUneSeuleConversionBooleenneParPaquet`, `TestLaBriqueNeConnaitPasSonHote`, `TestFilmdecPackageVarsNeCroitPas`).
+- Retouches du 2026-12-08 après le gate (Découvertes, D-5) : `a13ceab` (répétition attendue par une règle de groupe hors du
+  rapport), `28d1821` (paire du Rayon de Sentinelle déclarée dans `precisionrules`, section `paire`), références refigées à
+  chaque fois. Mesure finale sur les 20 films : 88 joueurs suffisants deviennent 101, 13 vers « suffisant », 0 dans l'autre
+  sens ; verdict indépendant du mode. Gates finaux (vérifiés par le pilote) : `go test ./...` et `golangci-lint` du décodeur
+  verts, CI de la PR verte ; gate du corpus 19 témoins, 0 perte, 6 gains ; trois gardes `archlint` sous `GOWORK` vertes.
+  Les trois décisions `coverage.hits.sufficient` du 2026-12-07 (devenues sans effet) sont retirées du manifeste.
 
 ### Étape 2 — revue (S, un relecteur aveugle, lentille formules et déterminisme)
 
-- [ ] **2.1** Revue adversariale du diff du décodeur, une ronde ; P0/P1 corrigés avec test.
+- [x] **2.1** Revue adversariale du diff du décodeur, une ronde ; P0/P1 corrigés avec test.
+  Faite le 2026-12-08 : relecteur aveugle (Sonnet) sur les trois correctifs, aucun constat recevable (12 conditions
+  vérifiées) ; second relecteur aveugle sur les retouches postérieures, aucun constat recevable (9 conditions).
 
 ### Étape 3 — publication et montée (pilote)
 
-- [ ] **3.1** PR du décodeur, CI verte, squash, tag `v1.9.2`, release GitHub qui dit chaque changement de sortie.
+- [x] **3.1** PR du décodeur, CI verte, squash, tag `v1.9.2`, release GitHub qui dit chaque changement de sortie.
+  Fait le 2026-12-08 : PR #43 squash (`14b6496`, arbre identique à `1622080`), tag `v1.9.2`, release GitHub.
 - [ ] **3.2** LevelUp exige `v1.9.2` (`go get`, `make tidy`) ; `go vet`, `go test ./...`, contrat du document web si le
   schéma change ; CI de la branche ; avance rapide de la release.
+  Le 2026-12-08 : `go vet` et `go test ./...` verts, fixtures de contrat et en colonnes régénérées, tests web du rejeu
+  verts (8 203) ; restent la CI et l'avance rapide.
 
 ### Étape 4 — régénération et rattrapage (pilote, go D-1)
 
@@ -76,3 +102,13 @@ Lire ce fichier, puis `git log --oneline -10` sur les deux branches, puis `ListA
 ## 5. Découvertes
 
 (Correctifs hors périmètre interdits : noter ici, ne pas traiter.)
+
+- 2026-12-08 (1.2) : avec le nouveau rapport, `duplicates` vaut 1,00 pour la plupart des joueurs ; le seuil 1,2 n'écarte
+  plus que les messages de groupe répétés (plombs, explosions). Les seuils 0,90 et 1,20 avaient été calibrés sur l'ancienne
+  formule. Recalibrage : hors périmètre, au backlog à la clôture.
+- 2026-12-08 (1.4, gate du corpus) : PERTE sur `0797ce72` (Super Fiesta, `coverage.hits.sufficient` 8 -> 6). Instruction
+  (vérifié) : les deux joueurs écartés montent à 1,24 par les plombs du fusil à pompe, que les règles de groupe dédoublonnent
+  à juste titre ; l'un est à 0,8 point de l'API (faux écartement), l'autre à 6 points (touches approximatives des armes à
+  coefficient, déjà marquées). Retouche de 1.2 décidée par le pilote : une répétition attendue par une règle de groupe
+  n'entre plus dans le rapport ; seule la même touche hors groupe écrite deux fois y entre. Trois décisions du manifeste
+  (`4f77afc1`, `e5adf7b2`, `bfecd02b`) deviennent sans effet : gains, à retirer du manifeste.
