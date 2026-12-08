@@ -117,6 +117,13 @@ function useEffectiveDimension(dimension: ReplayDimensionState, matchId: string,
   return { dimension: effective, want3d }
 }
 
+/** La clé de carte du match : la dernière rendue par le serveur pour ce match, `undefined` tant qu'il n'en a rendu aucune. */
+function useMapKeyOf(matchId: string, served: string | undefined): string | undefined {
+  const [kept, setKept] = useState<{ matchId: string; key: string } | null>(null)
+  if (served && (kept?.matchId !== matchId || kept.key !== served)) setKept({ matchId, key: served })
+  return served ?? (kept?.matchId === matchId ? kept.key : undefined)
+}
+
 export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const { playerSlug = '', matchId = '', frameRef, locale, action, playWindow, players, viewpoint, cameraFollow, playerFocus, hiddenPlayers } = input
   const chosen = useReplayDimension()
@@ -153,6 +160,10 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const quality: SceneQuality = highReady && (chosenQuality === 'high' || !standardReady) ? 'high' : 'standard'
   const view: SceneView3d = top ? 'top' : '3d'
   const served = prep.document
+  // La carte du match : la scène garde la carte chargée sous cette clé, un autre match de la carte la retrouve. Une
+  // clé connue pour ce match le reste : un relevé d'état qui ne la rend pas ne change pas l'identité de la carte en
+  // cours d'ouverture (la scène rechargerait sa carte).
+  const mapKey = useMapKeyOf(matchId, prep.state?.map_key)
   // UN CLIP RESSEMBLE AU JEU : la scène garde son radar et son fil, LevelUp n'en ajoute aucun (`ClipRenderHost`).
   const clip = useClipRenderMode()
   const sceneAction = useMemo(() => (served ? sceneActionOf(action, served) : null), [action, served])
@@ -161,11 +172,11 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
       served && sceneAction
         ? {
             serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
-            cameraMode: mode, view, quality, locale, action: sceneAction, playWindow,
+            cameraMode: mode, view, quality, locale, action: sceneAction, playWindow, mapKey,
             solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: clip, killFeed: clip, onLoadState,
           }
         : null,
-    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists, clip, onLoadState],
+    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, mapKey, lists, clip, onLoadState],
   )
 
   const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view

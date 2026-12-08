@@ -14,9 +14,18 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('sceneSessionKeeper', () => {
-  it('la clé porte le match et la qualité', () => {
-    expect(sceneSessionKey('m1', 'high')).not.toBe(sceneSessionKey('m1', 'standard'))
-    expect(sceneSessionKey('m1', 'high')).not.toBe(sceneSessionKey('m2', 'high'))
+  it('sans clé de carte, la clé porte le match et la qualité', () => {
+    expect(sceneSessionKey({ matchId: 'm1', quality: 'high' })).not.toBe(sceneSessionKey({ matchId: 'm1', quality: 'standard' }))
+    expect(sceneSessionKey({ matchId: 'm1', quality: 'high' })).not.toBe(sceneSessionKey({ matchId: 'm2', quality: 'high' }))
+  })
+
+  it('avec une clé de carte, deux matchs de la même carte et de la même qualité ont la même clé', () => {
+    const a = sceneSessionKey({ matchId: 'm1', mapKey: 'carte-a', quality: 'standard' })
+    expect(sceneSessionKey({ matchId: 'm2', mapKey: 'carte-a', quality: 'standard' })).toBe(a)
+    expect(sceneSessionKey({ matchId: 'm1', mapKey: 'carte-a', quality: 'high' })).not.toBe(a)
+    expect(sceneSessionKey({ matchId: 'm1', mapKey: 'carte-b', quality: 'standard' })).not.toBe(a)
+    // Un identifiant de match ne se confond jamais avec une clé de carte de même texte.
+    expect(sceneSessionKey({ matchId: 'carte-a', quality: 'standard' })).not.toBe(a)
   })
 
   it('la première ouverture ne libère rien', () => {

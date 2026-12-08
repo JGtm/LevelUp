@@ -12,8 +12,8 @@
  *
  * DEMONTER LA SCENE NE LIBERE PAS SA SESSION : le paquet garde d'une ouverture a l'autre la carte, ses
  * bibliotheques, le moteur de rendu et son contexte WebGL, pour qu'une bascule 2D / 3D dans le meme rejeu soit
- * immediate. Le gardien (`sceneSessionKeeper`) decide quand tout liberer : une seule carte gardee, remplacee a
- * l'ouverture d'une autre, liberee quand la page du rejeu est quittee sans retour (`leaveScene3dSession`, appele par
+ * immediate. Le gardien (`sceneSessionKeeper`) decide quand tout liberer : une seule carte gardee (celle du match et
+ * sa qualite : un autre match de la meme carte la retrouve), remplacee a l'ouverture d'une autre, liberee quand la page du rejeu est quittee sans retour (`leaveScene3dSession`, appele par
  * `useReleaseScene3dOnLeave`). `releaseScene3dSession` libere le tout sans attendre.
  */
 import { useEffect, useRef } from 'react'
@@ -92,7 +92,7 @@ export function SceneMount({ host, onError, onHandle, className }: SceneMountPro
       .then(({ mountScene }) => {
         const el = elRef.current
         if (cancelled || !el) return
-        sessionKeeper.open(sceneSessionKey(hostRef.current.matchId, hostRef.current.quality))
+        sessionKeeper.open(sceneSessionKey(hostRef.current))
         handle = mountScene(el, hostRef.current)
         handleRef.current = handle
         onHandleRef.current?.(handle)
@@ -110,7 +110,9 @@ export function SceneMount({ host, onError, onHandle, className }: SceneMountPro
 
   useEffect(() => {
     handleRef.current?.update(host)
-    sessionKeeper.follow(sceneSessionKey(host.matchId, host.quality))
+    // Avant le montage, la clé gardée reste celle de la carte précédente : `open` (au montage) la compare à la nouvelle
+    // pour libérer l'ancienne ; la suivre ici l'effacerait avant la comparaison.
+    if (handleRef.current) sessionKeeper.follow(sceneSessionKey(host))
   }, [host])
 
   return <div ref={elRef} className={className} data-testid="scene3d-mount" />

@@ -28,10 +28,18 @@ func isMapUnknown(err error) bool {
 
 // matchState rend l'état du match aux deux qualités.
 func (s *Service) matchState(ctx context.Context, h *hosted, info matchInfo, titleSlug string) domain.Replay3DMatchState {
-	return domain.Replay3DMatchState{
+	st := domain.Replay3DMatchState{
 		Standard: s.qualityState(ctx, h, info, titleSlug, domain.Replay3DQualityStandard),
 		High:     s.qualityState(ctx, h, info, titleSlug, domain.Replay3DQualityHigh),
 	}
+	// La clé de la carte ne se lit que pour un match que la scène a construit : la mesure du dossier (brève en cache)
+	// n'est pas payée à chaque relevé d'un match en file.
+	if st.Standard.State == domain.Replay3DBuildReady || st.High.State == domain.Replay3DBuildReady {
+		if u, ok := s.measure(ctx, h, false); ok {
+			st.MapKey = mapKeyOf(u, info.FullID)
+		}
+	}
+	return st
 }
 
 // qualityState rend l'état d'un match à une qualité : la demande en cours, la file, puis la scène, puis ce que
