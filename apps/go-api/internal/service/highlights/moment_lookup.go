@@ -1,6 +1,10 @@
 package highlights
 
 import (
+	"context"
+	"errors"
+	"log/slog"
+
 	detector "levelup/go-api/internal/analysis/highlights"
 	"levelup/go-api/internal/port"
 )
@@ -43,4 +47,32 @@ func FindMoment(file port.MatchHighlights, momentID string) (MomentSpan, bool) {
 		}
 	}
 	return MomentSpan{}, false
+}
+
+// MomentWindows lit la fenêtre d'un moment dans les temps forts de son match ([port.ClipMomentWindows]).
+type MomentWindows struct {
+	reader port.HighlightsReader
+}
+
+// NewMomentWindows branche la lecture sur le lecteur de temps forts du titre.
+func NewMomentWindows(reader port.HighlightsReader) *MomentWindows {
+	return &MomentWindows{reader: reader}
+}
+
+// MomentWindow rend les bornes du moment sur l'axe du rejeu. Un match sans fichier est une absence ordinaire ; toute autre
+// panne se journalise : le rejet est alors rangé sans fenêtre.
+func (w *MomentWindows) MomentWindow(ctx context.Context, matchID, momentID string) (int64, int64, bool) {
+	if w == nil || w.reader == nil {
+		return 0, 0, false
+	}
+	file, err := w.reader.Get(ctx, matchID)
+	if err != nil {
+		if !errors.Is(err, port.ErrHighlightsNotAvailable) {
+			slog.WarnContext(ctx, "temps forts : fenêtre du moment écarté illisible, rejet rangé sans fenêtre",
+				"err", err, "match_id", matchID, "moment_id", momentID)
+		}
+		return 0, 0, false
+	}
+	span, ok := FindMoment(file, momentID)
+	return span.StartMs, span.EndMs, ok
 }

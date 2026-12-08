@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"time"
 
 	"levelup/go-api/internal/domain"
@@ -44,7 +45,8 @@ func (r *MediaRepo) RejectClipMoment(ctx context.Context, v domain.MomentVote) e
 	if r.pdb.SocialPersister == nil {
 		return errors.New("RejectClipMoment: aucun persister social")
 	}
-	return r.pdb.SocialPersister.AppendMomentVote(ctx, domain.MomentVoter(v.VoterSlug), v.MatchID, v.MomentID, v.XUID, v.Vote)
+	v.VoterSlug = domain.MomentVoter(v.VoterSlug)
+	return r.pdb.SocialPersister.AppendMomentVote(ctx, v)
 }
 
 // MomentVoteRepo lit les moments écartés d'un joueur dans la base sociale d'un titre.
@@ -62,11 +64,11 @@ func NewMomentVoteRepo(pdb *PlayerDB) *MomentVoteRepo {
 }
 
 // RejectedMoments rend les moments écartés par `voterSlug` (normalisé comme à l'écriture), par la vue `_latest` seule
-// (règle append-only). Un moment dont un clip VIVANT du même joueur existe n'est pas écarté : refaire un clip le rend à la
+// (règle append-only), avec la fenêtre de ceux dont le rejet en porte une (colonnes nulles : rejet d'avant la fenêtre). Un moment dont un clip VIVANT du même joueur existe n'est pas écarté : refaire un clip le rend à la
 // liste, sans écrire de vote contraire. Une base
 // absente n'est pas une erreur. La lecture passe par `OpenReadForQuery` : la base est tenue RW par le processus.
-func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) (map[string]struct{}, error) {
-	out := map[string]struct{}{}
+func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) (domain.RejectedMoments, error) {
+	out := domain.RejectedMoments{Exact: map[string]struct{}{}}
 	if r == nil || r.sharedSocialDBPath == "" || domain.MomentVoter(voterSlug) == "" {
 		return out, nil
 	}
@@ -75,13 +77,13 @@ func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) 
 	}
 	db, release, err := OpenReadForQuery(r.sharedSocialDBPath)
 	if err != nil {
-		return nil, fmt.Errorf("ouverture de la base sociale en lecture: %w", err)
+		return domain.RejectedMoments{}, fmt.Errorf("ouverture de la base sociale en lecture: %w", err)
 	}
 	defer release()
 	ctx, cancel := context.WithTimeout(ctx, momentVoteReadTimeout)
 	defer cancel()
 	rows, err := db.QueryContext(ctx, `
-		SELECT v.match_id, v.moment_id, v.xuid FROM highlight_moment_votes_latest v
+		SELECT v.match_id, v.moment_id, v.xuid, v.window_start_ms, v.window_end_ms FROM highlight_moment_votes_latest v
 		WHERE v.voter_slug = ? AND v.vote = ?
 		  AND NOT EXISTS (
 			SELECT 1 FROM media_files mf
@@ -92,15 +94,22 @@ func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) 
 			  AND `+MediaVisiblePredicate("mf")+`)`,
 		domain.MomentVoter(voterSlug), domain.MomentVoteNul, domain.MediaOriginReplay3DClip)
 	if err != nil {
-		return nil, fmt.Errorf("moments écartés: %w", err)
+		return domain.RejectedMoments{}, fmt.Errorf("moments écartés: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var matchID, momentID, xuid string
-		if err := rows.Scan(&matchID, &momentID, &xuid); err != nil {
-			return nil, fmt.Errorf("moments écartés, lecture d'une ligne: %w", err)
+		var start, end sql.NullInt64
+		if err := rows.Scan(&matchID, &momentID, &xuid, &start, &end); err != nil {
+			return domain.RejectedMoments{}, fmt.Errorf("moments écartés, lecture d'une ligne: %w", err)
 		}
-		out[domain.MomentVoteKey(title.FilmShortMatchID(matchID), momentID, xuid)] = struct{}{}
+		short := title.FilmShortMatchID(matchID)
+		out.Exact[domain.MomentVoteKey(short, momentID, xuid)] = struct{}{}
+		if start.Valid && end.Valid {
+			out.Windows = append(out.Windows, domain.RejectedWindow{
+				ShortMatchID: strings.ToLower(short), XUID: xuid, StartMs: start.Int64, EndMs: end.Int64,
+			})
+		}
 	}
 	return out, rows.Err()
 }

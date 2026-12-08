@@ -22,6 +22,48 @@ type MomentVote struct {
 	XUID string
 	// Vote : une valeur de [MomentVoteNul].
 	Vote string
+	// HasWindow, WindowStartMs et WindowEndMs : la fenêtre du moment écarté, sur l'axe du rejeu (images du document x pas, en
+	// millisecondes), quand les temps forts du match la donnent. Sans fenêtre (moment absent du fichier), le rejet ne vaut que
+	// pour l'identité exacte.
+	HasWindow                  bool
+	WindowStartMs, WindowEndMs int64
+}
+
+// RejectedWindow est la fenêtre rangée avec le rejet d'un moment : le match (forme courte), le joueur dont le moment montre la
+// vue, et les bornes du moment écarté sur l'axe du rejeu.
+type RejectedWindow struct {
+	ShortMatchID, XUID string
+	StartMs, EndMs     int64
+}
+
+// RejectedMoments est ce qu'un joueur a écarté. Exact : les moments écartés par leur identité, sous la clé de
+// [MomentVoteKey] (tous les rejets, avec ou sans fenêtre). Windows : les fenêtres des rejets qui en portent une.
+type RejectedMoments struct {
+	Exact   map[string]struct{}
+	Windows []RejectedWindow
+}
+
+// Len rend le nombre de moments écartés.
+func (r RejectedMoments) Len() int { return len(r.Exact) }
+
+// Rejects dit si le moment (match en forme courte, identité, joueur) est écarté : par son identité, ou parce que son acte
+// d'ancrage (`anchorMs`, sur l'axe du rejeu ; nil quand le fichier ne le donne pas) tombe dans la fenêtre d'un rejet du même
+// match et du même joueur, bornes comprises. Une révision du détecteur qui déplace l'acte d'ancrage change l'identité mais pas
+// la fenêtre. Un rejet sans fenêtre ne vaut que par l'identité exacte.
+func (r RejectedMoments) Rejects(shortMatchID, momentID, xuid string, anchorMs *int64) bool {
+	if _, ok := r.Exact[MomentVoteKey(shortMatchID, momentID, xuid)]; ok {
+		return true
+	}
+	if anchorMs == nil {
+		return false
+	}
+	match := strings.ToLower(shortMatchID)
+	for _, w := range r.Windows {
+		if w.XUID == xuid && w.ShortMatchID == match && *anchorMs >= w.StartMs && *anchorMs <= w.EndMs {
+			return true
+		}
+	}
+	return false
 }
 
 // MomentVoteKey est la clé sous laquelle les lecteurs rangent un moment voté : le match (forme courte, comme le reste des

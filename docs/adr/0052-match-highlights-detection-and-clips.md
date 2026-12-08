@@ -95,6 +95,10 @@ Everything is written again in Go and React, for Halo.
   persister with a CHECKPOINT: ADR 0022, ADR 0026). The Highlights list stops showing that moment, unless a live clip of the
   same moment, player and match exists: making the clip again brings the moment back, without a contrary vote. The filter
   runs after the scope cache, so dismissing a moment rebuilds nothing. A failed read of the votes leaves the list whole.
+  The vote also stores the window of the dismissed moment (`window_start_ms`, `window_end_ms`, replay axis, read from the
+  highlights file when the clip is deleted). A moment whose anchor act (`anchor_frame` in the file) falls inside that window
+  stays dismissed even if a detector revision gave it another identity; a vote stored without a window (earlier votes, or a
+  moment already gone from the file) keeps the exact-identity rule.
 - **D-11 — Where it exists.** The title capability `highlights` (`halo_infinite`) gates detection and the list. Clips need,
   on top, the deployment capability `RenderClips`, held by the `desktop` profile only, and the 3D replay enabled in the
   settings; the web reads `can_render_clips`, never the profile. On the `demo` profile and on the hosted site no clip route

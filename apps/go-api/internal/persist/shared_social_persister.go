@@ -55,6 +55,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"levelup/go-api/internal/domain"
 )
 
 // SharedSocialBatch est l'unité atomique de persistance pour
@@ -237,13 +239,15 @@ func (p *SharedSocialPersister) AppendPlayerRecord(ctx context.Context, xuid, me
 // AppendMomentVote implémente duckdb.SocialPersister.AppendMomentVote : un INSERT pur dans
 // highlight_moment_votes_history (jamais d'UPDATE), puis un CHECKPOINT immédiat (ADR 0022) : le rejet d'un moment suit la
 // suppression d'un fichier, un redémarrage dans la fenêtre du WAL ferait réapparaître le moment.
-func (p *SharedSocialPersister) AppendMomentVote(ctx context.Context, voterSlug, matchID, momentID, xuid, vote string) error {
+func (p *SharedSocialPersister) AppendMomentVote(ctx context.Context, v domain.MomentVote) error {
+	row := MomentVoteAppend{VoterSlug: v.VoterSlug, MatchID: v.MatchID, MomentID: v.MomentID, XUID: v.XUID, Vote: v.Vote}
+	if v.HasWindow {
+		row.WindowStartMs, row.WindowEndMs = &v.WindowStartMs, &v.WindowEndMs
+	}
 	if err := p.Persist(ctx, &SharedSocialBatch{
-		BatchID: "moment-vote",
-		Source:  "media_delete",
-		MomentVotes: []MomentVoteAppend{
-			{VoterSlug: voterSlug, MatchID: matchID, MomentID: momentID, XUID: xuid, Vote: vote},
-		},
+		BatchID:     "moment-vote",
+		Source:      "media_delete",
+		MomentVotes: []MomentVoteAppend{row},
 	}); err != nil {
 		return err
 	}

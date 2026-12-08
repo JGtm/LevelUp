@@ -24,16 +24,21 @@ func MomentID(matchID, xuid string, anchorSecond int) string {
 	return hex.EncodeToString(sum[:momentIDBytes])
 }
 
-// anchorSecond rend la seconde (sur l'axe des images du document, arrondie) de l'acte d'ancrage du moment :
-// l'acte de plus grande valeur, le premier à égalité. `acts` est trié par image et n'est pas vide.
-func (m *matchCtx) anchorSecond(acts []act) int {
+// anchorFrame rend l'image de l'acte d'ancrage du moment : l'acte de plus grande valeur, le premier à égalité.
+// `acts` est trié par image et n'est pas vide.
+func anchorFrame(acts []act) int {
 	anchor := acts[0]
 	for _, a := range acts[1:] {
 		if a.value > anchor.value {
 			anchor = a
 		}
 	}
-	return int(math.Round(float64(anchor.frame) * float64(m.frameMs) / 1000))
+	return anchor.frame
+}
+
+// anchorSecond rend la seconde (sur l'axe des images du document, arrondie) de l'acte d'ancrage du moment.
+func (m *matchCtx) anchorSecond(acts []act) int {
+	return int(math.Round(float64(anchorFrame(acts)) * float64(m.frameMs) / 1000))
 }
 
 // mergeActs réunit les actes de deux moments fusionnés, par image croissante.

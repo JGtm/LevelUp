@@ -108,14 +108,13 @@ func (b *Browser) withoutRejected(ctx context.Context, set domain.HighlightsScop
 		slog.WarnContext(ctx, "temps forts : moments écartés illisibles, aucun retiré", "err", err)
 		return set
 	}
-	if len(rejected) == 0 {
+	if rejected.Len() == 0 {
 		return set
 	}
 	kept := make([]domain.HighlightsScopeRecord, 0, len(set.Records))
 	matches := map[string]struct{}{}
 	for _, r := range set.Records {
-		key := domain.MomentVoteKey(title.FilmShortMatchID(r.Match.MatchID), r.Moment.ID, r.Moment.XUID)
-		if _, gone := rejected[key]; gone {
+		if rejected.Rejects(title.FilmShortMatchID(r.Match.MatchID), r.Moment.ID, r.Moment.XUID, r.Moment.AnchorReplayMs) {
 			continue
 		}
 		kept = append(kept, r)

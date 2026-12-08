@@ -64,7 +64,7 @@ func TestDeleteMedia_UnClipSupprimeEcarteSonMoment(t *testing.T) {
 
 	ctx := context.Background()
 	rejected := duckdb.NewMomentVoteRepo(pdb)
-	if got, err := rejected.RejectedMoments(ctx, "Spartan 7"); err != nil || len(got) != 0 {
+	if got, err := rejected.RejectedMoments(ctx, "Spartan 7"); err != nil || got.Len() != 0 {
 		t.Fatalf("avant la suppression, rien n'est écarté : %v, %v", got, err)
 	}
 	if _, err := svc.DeleteMedia(ctx, domain.MediaDeleteRequest{FilePath: "Spartan 7/clip.mp4", RequesterSlug: "Spartan 7", AuthEnforced: true}); err != nil {
@@ -81,7 +81,7 @@ func TestDeleteMedia_UnClipSupprimeEcarteSonMoment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := got[domain.MomentVoteKey("0edb8512", moment, xuid)]; !ok || len(got) != 1 {
+	if _, ok := got.Exact[domain.MomentVoteKey("0edb8512", moment, xuid)]; !ok || got.Len() != 1 {
 		t.Errorf("moment écarté attendu : %v", got)
 	}
 }
