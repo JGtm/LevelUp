@@ -113,7 +113,7 @@ func NewOpenSpartanImportHandler(cfg OpenSpartanImportConfig) *OpenSpartanImport
 //   - 413 if upload exceeds the size limit
 //   - 400 if multipart parsing or the `db` field is malformed
 //
-// Not mounted in demo mode (server_apiv1.go), and refused there anyway by the demo
+// Not mounted in demo mode (server_apiv1_sync.go), and refused there anyway by the demo
 // read-only guard (middleware/demo_read_only.go).
 func (h *OpenSpartanImportHandler) StartImport(w http.ResponseWriter, r *http.Request) {
 	if h.importSvc == nil || h.jobStore == nil {

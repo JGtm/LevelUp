@@ -7,7 +7,7 @@
 //	GET /api/v1/titles/{slug}/catalog/maps?xuid={xuid}&only_played={bool}
 //
 // Monté inconditionnellement depuis le 2026-08-02 (cf. field_mappings.go), sous
-// réserve que metadata.duckdb soit disponible (dep-gate, cf. server_apiv1.go).
+// réserve que metadata.duckdb soit disponible (dep-gate, cf. server_apiv1_core.go).
 //
 // MIGRÉ vers Huma (Phase 3b) : Mount crée humacore.NewAPI(r) et enregistre les 3
 // GET via huma.Get. Logique métier inchangée (CatalogRepo), seul le wrapping HTTP
@@ -169,7 +169,7 @@ func (h *CatalogHandler) handleMaps(ctx context.Context, in *catalogMapsInput) (
 // dans le MÊME CatalogHandler : les 3 routes ne sont déclarées qu'UNE fois, il n'y
 // a pas de handler jumeau à re-synchroniser. Jamais utilisé hors démo : en
 // production, metadata.duckdb absente laisse les routes non montées (comportement
-// historique inchangé, cf. server_apiv1.go).
+// historique inchangé, cf. server_apiv1_core.go).
 type EmptyCatalogRepo struct{}
 
 // PlaylistsByTitle retourne une liste vide (repli démo).
