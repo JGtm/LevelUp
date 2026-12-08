@@ -1,8 +1,8 @@
 // Package port — tactical.go : les contrats de l'onglet Tactique, lecteur ET
 // service.
 //
-// Fichier separe de repository_data.go et de services.go, qui depassent DEJA le
-// seuil de 500 lignes : ce paquet range ses contrats par sujet (achievements.go,
+// Fichier separe de repository_data.go, qui depasse DEJA le seuil de 500 lignes :
+// ce paquet range ses contrats par sujet (achievements.go,
 // medals.go, replay_availability.go, ...), et grossir un god-file au motif que le
 // voisin de famille y vit accroitrait une dette gelee par la baseline
 // (CLAUDE.md n 5).

@@ -3,7 +3,7 @@
 // MIGRÉ vers Huma (Phase 3b) : Mount crée humacore.NewAPI(r) sur le routeur chi
 // fourni et enregistre les 28 routes via huma.*. Logique métier inchangée
 // (prestige.Service), seul le wrapping HTTP change. Les routes sont relatives au
-// point de montage : server_apiv1.go appelle ph.Mount(r) DANS le groupe
+// point de montage : server_apiv1_players_progression.go appelle ph.Mount(r) DANS le groupe
 // r.Route("/players/{player_slug}", …), gardé par ownershipMW (ADR 0029). Le
 // préfixe /players/{player_slug} n'apparaît donc pas dans les littéraux ci-dessous
 // (chemins relatifs), mais TOUTE route est effectivement servie sous ce préfixe et
