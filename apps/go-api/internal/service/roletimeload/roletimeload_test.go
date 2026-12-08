@@ -15,6 +15,7 @@ import (
 type depotFactice struct {
 	temps     map[string]map[string]roletimeline.PlayerTime
 	passe     roletimeline.MatchRoles
+	passes    map[string]bool
 	err       error
 	appels    int
 	idsLus    []string
@@ -26,6 +27,12 @@ func (d *depotFactice) LoadRoleTime(_ context.Context, ids, xuids []string) (map
 	d.appels++
 	d.idsLus, d.xuidsLus = ids, xuids
 	return d.temps, d.err
+}
+
+func (d *depotFactice) LoadRolePasses(_ context.Context, ids []string) (map[string]bool, error) {
+	d.appels++
+	d.idsLus = ids
+	return d.passes, d.err
 }
 
 func (d *depotFactice) LoadMatchRoles(_ context.Context, id string) (roletimeline.MatchRoles, error) {
@@ -103,5 +110,26 @@ func TestBlock_FormeServie(t *testing.T) {
 		if nu.Status != st || nu.SliceMS != 0 || nu.Estimated || nu.Slices != nil || nu.Players != nil {
 			t.Errorf("%s : statut seul attendu, obtenu %+v", st, nu)
 		}
+	}
+}
+
+func TestLoadPasses_RienAPoser(t *testing.T) {
+	for nom, c := range map[string]struct {
+		repo port.RoleTimelineRepository
+		ids  []string
+	}{
+		"lecteur nil":        {nil, []string{"m1"}},
+		"aucun match":        {&depotFactice{}, nil},
+		"capability absente": {&depotFactice{err: games.ErrCapabilityNotSupported}, []string{"m1"}},
+		"lecture en échec":   {&depotFactice{err: errors.New("boom")}, []string{"m1"}},
+	} {
+		if _, ok := LoadPasses(context.Background(), c.repo, c.ids, "test"); ok {
+			t.Errorf("%s : l'appelant ne doit rien poser", nom)
+		}
+	}
+	d := &depotFactice{passes: map[string]bool{"m1": false}}
+	got, ok := LoadPasses(context.Background(), d, []string{"m1", "m2"}, "test")
+	if !ok || len(got) != 1 || got["m1"] || d.appels != 1 || len(d.idsLus) != 2 {
+		t.Errorf("lecture bornée attendue : %v ok=%v appels=%d ids=%v", got, ok, d.appels, d.idsLus)
 	}
 }

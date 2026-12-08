@@ -18,6 +18,13 @@ import { useRoleText } from '@/lib/charts/roles/text'
 import { useSessionT } from './_shared'
 import { sessionRolesModel } from './sessionRoles.logic'
 
+/** Le texte de l'état vide selon la cause servie ; sans cause (lecture en échec), le texte neutre. */
+function emptyKey(status: SessionCompareEntry['role_time_status']) {
+  if (status === 'no_film') return 'session.roles.empty_no_film'
+  if (status === 'unmeasured') return 'session.roles.empty_unmeasured'
+  return 'session.roles.empty'
+}
+
 interface Props {
   entry: SessionCompareEntry | null
   /** Hauteur de l'anneau ; défaut 260. */
@@ -53,7 +60,7 @@ export function SessionRolesDonut({ entry, height = 260 }: Props) {
         centerValue={model?.centerValue}
         centerLabel={model ? t('session.roles.center') : undefined}
         formatValue={formatRoleDuration}
-        emptyMessage={t('session.roles.empty')}
+        emptyMessage={t(emptyKey(entry?.role_time_status))}
         legend={model ? <RoleLegend /> : undefined}
       />
     </div>
