@@ -381,6 +381,9 @@ retrait de septembre (`registry.go`, capability `weapon_accuracy` remisée le 20
   `capabilities.toml` et `registry.go` réécrits (motif du retrait remplacé par la mesure 6.3).
 - [x] **7.5 (S)** Matchs déjà synchronisés : touches par arme remplies depuis les rejeux régénérés en 6.2 (rattrapage
   existant de la passe des tirs par arme, ou rattrapage dédié), sans nouvelle cuisson.
+  Rattrapage lancé le 2026-12-08 sur le poste (serveur arrêté, base partagée sauvegardée avant, binaire de la release) :
+  1 457 matchs écrits, 587 sans rejeu, 6 sans bilan par arme, 0 échec, 4 min 33 ; 83 484 lignes joueur-arme dont 27,1 %
+  approximatives, 9 158 joueurs sur 14 016 à lecture suffisante. Simulation rejouée après : 1 457 déjà en base, 0 à écrire.
 - Gate : `go test ./...` et `-tags=integration` sur les paquets touchés ; gardes `archlint` ; `npx vitest run` ciblé sur
   les vues touchées ; vérifications à l'écran groupées pour le user (artefact des vérifications).
 
@@ -396,8 +399,12 @@ retrait de septembre (`registry.go`, capability `weapon_accuracy` remisée le 20
   - décodeur, au backlog (correctif = nouvelle version et seconde régénération, décision du user) : éclats de Marteau
     d'un bot comptés à un joueur ; rapport des doublons sur deux populations ; plasma sans tir écrit non compté.
   Écarté : ordre à égalité de temps par arme dans les compteurs à l'instant du rejeu (sans effet sur le total).
-- [ ] **8.2 (H)** Entrée `.ai/thought_log.md`, backlog (entrée « précision » mise à jour), `.ai/REGISTRE_REPORTS.md`
+- [x] **8.2 (H)** Entrée `.ai/thought_log.md`, backlog (entrée « précision » mise à jour), `.ai/REGISTRE_REPORTS.md`
   pour tout `[!]`, plan déplacé sous `.ai/archive/` à la clôture.
+  Fait le 2026-12-08 : entrée du journal, section « précision » du backlog (état du chantier, entrée des armes à énergie
+  traitée), trois lignes au registre des reports (cible Fiesta, constats du décodeur, vérifications à l'écran) ; plan rangé
+  sous `.ai/V8.3/` comme les autres plans clos de la 8.3.0. CI de la branche refusée au démarrage par GitHub (erreur interne,
+  aucun incident annoncé) : release avancée sur décision du user du 2026-12-08, la CI de la release fait foi.
 
 ## 5. Ce qui revient au user seul
 
