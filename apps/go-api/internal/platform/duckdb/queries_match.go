@@ -33,7 +33,7 @@ ORDER BY match_count DESC, p2.xuid ASC
 LIMIT 50`
 
 // Q12 : Match view — scoreboard complet d'un match.
-// Paramètres : le match_id, QUATRE fois (trois pour les éliminations parfaites, [perfectKillsFilmFirstCTE], une pour le WHERE).
+// Paramètres : le match_id, TROIS fois (deux pour les éliminations parfaites, [perfectKillsFilmFirstCTE], une pour le WHERE).
 // Exécutée sur SharedReader (ADR 0016) — pas de préfixe `shared.`.
 // Le token /*__PERFECT_KILL_IN__*/ est résolu au moment de l'exécution vers le
 // set de médailles « frag parfait » du titre du joueur (perfectKillMedalInClause ;

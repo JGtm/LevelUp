@@ -51,23 +51,25 @@ func resolvePerfectKillClause(query, col, slug string) string {
 // l'historique) : SEUL point de décision SQL des éliminations parfaites du badge (D-19).
 //
 //   - film lu (`match_usage_films_latest.perfect_read`) : les comptes du film
-//     (`match_usage_players_latest.perfect_kills`) ; un joueur sans ligne se lit zéro ;
+//     (`match_usage_players.perfect_kills` de la passe retenue) ; un joueur sans ligne se lit zéro ;
 //   - sinon : la somme de `medals_earned` pour les médailles « frag parfait » du titre.
 //
 // `medals` et `film` rendent le prédicat de périmètre sur une colonne `match_id` (un match :
 // `col = ?` ; une liste : semi-jointure pour la table, `list_contains` constant pour les vues
-// `_latest`, que seul celui-là traverse, cf. sqlfrag/sql_liste.go). Le texte lie
-// trois paramètres, dans l'ordre : film, joueurs du film, médailles (le WHERE de la requête qui l'emploie en ajoute un quatrième).
+// `_latest`, que seul celui-là traverse, cf. sqlfrag/sql_liste.go). La passe retenue de chaque match se
+// décide sur `match_usage_films_latest`, filtrée sur SA colonne `match_id` (le filtre descend sous la fenêtre,
+// ADR 0036 I2, comme `v_medals_earned`), puis se joint aux joueurs de cette passe. Le texte lie deux
+// paramètres, dans l'ordre : film, médailles ; le WHERE de la requête qui l'emploie en ajoute un troisième.
 func perfectKillsFilmFirstCTE(medals, film func(col string) string) string {
 	return `film_lu AS (
-    SELECT f.match_id
+    SELECT f.match_id, f.summary_pass
     FROM match_usage_films_latest AS f
     WHERE COALESCE(f.perfect_read, FALSE) AND ` + film("f.match_id") + `
 ),
 me_perfect AS (
     SELECT u.match_id, u.xuid, CAST(COALESCE(u.perfect_kills, 0) AS BIGINT) AS perfect_kills
-    FROM match_usage_players_latest AS u
-    WHERE u.match_id IN (SELECT match_id FROM film_lu) AND ` + film("u.match_id") + `
+    FROM film_lu AS f
+    JOIN match_usage_players AS u ON u.match_id = f.match_id AND u.summary_pass = f.summary_pass
     UNION ALL
     SELECT me.match_id, me.xuid, CAST(COALESCE(SUM(me.count), 0) AS BIGINT)
     FROM medals_earned AS me

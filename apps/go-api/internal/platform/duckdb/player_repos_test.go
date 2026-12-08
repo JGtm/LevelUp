@@ -230,8 +230,8 @@ func seedPlayerSchema(t *testing.T, db *DB) { //nolint:funlen // liste DDL plate
 		`CREATE VIEW medals_earned AS SELECT * FROM shared.medals_earned`,
 		`CREATE VIEW v_medals_earned AS SELECT match_id, xuid, medal_name_id, count FROM shared.medals_earned`,
 		// Vues `_latest` du résumé d'usage lues par le tableau final (éliminations parfaites du film, D-19) : vides ici.
-		`CREATE TABLE match_usage_films_latest (match_id VARCHAR, perfect_read BOOLEAN)`,
-		`CREATE TABLE match_usage_players_latest (match_id VARCHAR, xuid VARCHAR, perfect_kills INTEGER)`,
+		`CREATE TABLE match_usage_films_latest (match_id VARCHAR, summary_pass VARCHAR, perfect_read BOOLEAN)`,
+		`CREATE TABLE match_usage_players (match_id VARCHAR, summary_pass VARCHAR, xuid VARCHAR, perfect_kills INTEGER)`,
 		`CREATE VIEW highlight_events AS SELECT * FROM shared.highlight_events`,
 		// ── Tables player
 		// engagement_score_brut ajouté en migration (steps_engagement.go) pour
@@ -686,8 +686,8 @@ func seedSharedDBSchema(t *testing.T, db *DB) {
 		`CREATE VIEW medals_earned AS SELECT * FROM shared.medals_earned`,
 		`CREATE VIEW v_medals_earned AS SELECT match_id, xuid, medal_name_id, count FROM shared.medals_earned`,
 		// Vues `_latest` du résumé d'usage lues par le tableau final (éliminations parfaites du film, D-19) : vides ici.
-		`CREATE TABLE match_usage_films_latest (match_id VARCHAR, perfect_read BOOLEAN)`,
-		`CREATE TABLE match_usage_players_latest (match_id VARCHAR, xuid VARCHAR, perfect_kills INTEGER)`,
+		`CREATE TABLE match_usage_films_latest (match_id VARCHAR, summary_pass VARCHAR, perfect_read BOOLEAN)`,
+		`CREATE TABLE match_usage_players (match_id VARCHAR, summary_pass VARCHAR, xuid VARCHAR, perfect_kills INTEGER)`,
 		`CREATE VIEW highlight_events AS SELECT * FROM shared.highlight_events`,
 	}
 	for _, q := range ddl {

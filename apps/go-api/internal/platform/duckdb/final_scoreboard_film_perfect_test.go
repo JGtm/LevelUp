@@ -133,3 +133,54 @@ func TestFinalScoreboards_ParfaitesDuFilmCommeLaPage(t *testing.T) {
 		t.Errorf("historique, film lisible : MVP %q, attendu A", ext.MVPXUID)
 	}
 }
+
+// generationsParfaitesFenetres : passes du résumé d'usage par match. Deux, pour que la fenêtre de la
+// dernière passe ait quelque chose à départager.
+const generationsParfaitesFenetres = 2
+
+// TestTableauFinal_ParfaitesDuFilm_FenetresBornees (ADR 0036 I2) : dix matchs au résumé d'usage, deux
+// demandés ; la fenêtre de `match_usage_films_latest` ne voit que les passes des matchs demandés, que
+// le périmètre soit une liste (historique) ou un match (page du match).
+func TestTableauFinal_ParfaitesDuFilm_FenetresBornees(t *testing.T) {
+	b := newBaseNotee(t)
+	ctx := context.Background()
+	ids := seedFenetresTactiques(t, b.pdb, 10)
+	for _, m := range ids {
+		poserMatchParfaites(t, b, m)
+		for g := 1; g <= generationsParfaitesFenetres; g++ {
+			pass := "p" + string(rune('0'+g))
+			tacExec(t, b.pdb, `INSERT INTO match_usage_films
+				(match_id, summary_pass, summary_rev, artifact_schema, frame_interval_ms, frame_count, duration_ms,
+				 pad_occupancies, pad_named, pad_unnamed, weapon_pads_json, powerup_pickups_json, perfect_read)
+				VALUES (?, ?, 'us7', 70, 100, 10, 1000, 0, 0, 0, '[]', '{}', true)`, m, pass)
+			tacExec(t, b.pdb, `INSERT INTO match_usage_players
+				(match_id, summary_pass, summary_rev, xuid, grapple_pulls, camo_episodes, camo_ms, camo_kills,
+				 overshield_episodes, overshield_ms, overshield_kills, deployed_json, dropped_objects, grenades_thrown,
+				 pad_pickups, pad_pickups_json, perfect_kills)
+				VALUES (?, ?, 'us7', 'A', 0, 0, 0, 0, 0, 0, 0, '{}', 0, 0, 0, '{}', ?)`, m, pass, g)
+		}
+	}
+	deux := ids[:2]
+	b.carnet.vider()
+
+	got, err := NewFinalScoreboardRepo(b.pdb).LoadFinalScoreboards(ctx, deux)
+	if err != nil {
+		t.Fatalf("LoadFinalScoreboards: %v", err)
+	}
+	// Dernière passe : 2 éliminations parfaites pour A, zéro pour B (sans ligne dans un film lu).
+	if p := parfaitesDe(got[deux[0]].Rows); p["A"] != generationsParfaitesFenetres || p["B"] != 0 {
+		t.Fatalf("parfaites lues %v, attendu A=%d B=0", p, generationsParfaitesFenetres)
+	}
+	exigerFenetresBornees(t, b, "LoadFinalScoreboards", len(deux)*generationsParfaitesFenetres, 1)
+
+	db, release, err := b.pdb.SharedReadDB().Get(ctx)
+	if err != nil {
+		t.Fatalf("lecteur partagé: %v", err)
+	}
+	defer release()
+	b.carnet.vider()
+	if _, err := LireTableauFinal(ctx, db, "halo_infinite", ids[0]); err != nil {
+		t.Fatalf("LireTableauFinal: %v", err)
+	}
+	exigerFenetresBornees(t, b, "LireTableauFinal (Q12)", generationsParfaitesFenetres, 1)
+}

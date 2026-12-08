@@ -342,7 +342,9 @@ go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit
 #    --force rewrites the rest. --dry-run opens the database READ-ONLY (no migration; coexists with a
 #    running server): one line per match, including whether the last slice matches the badge, then a
 #    tally by reason. Without --dry-run: SERVER STOPPED. --db and --replays-dir point at a copy.
-go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
+#    ORDER (end-of-match badge reading the film's perfect kills, D-19): run `backfill-usage-summary` FIRST
+#    (it stores them), THEN this command; the tally's count of measured matches "whose last slice differs
+#    from the badge" must then be 0.go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
 go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
 
 # 4 ter ter. MATCH KICKOFF (ADR 0050): recomputes, for every match of the shared database, the

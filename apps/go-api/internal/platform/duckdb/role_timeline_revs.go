@@ -17,7 +17,7 @@ import (
 // égale le badge. Le jeu de médailles d'élimination parfaite est celui du titre.
 func LireTableauFinal(ctx context.Context, db *sql.DB, titleSlug, matchID string) ([]domain.ScoreboardRaw, error) {
 	q := resolvePerfectKillClause(Q12MatchScoreboard, "medal_name_id", titleSlug)
-	rows, err := db.QueryContext(ctx, q, matchID, matchID, matchID, matchID)
+	rows, err := db.QueryContext(ctx, q, matchID, matchID, matchID)
 	if err != nil {
 		return nil, fmt.Errorf("tableau final %s: %w", matchID, err)
 	}

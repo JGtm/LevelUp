@@ -36,6 +36,11 @@ func TestPerfectKillsDuFilm_Lisibilite(t *testing.T) {
 	ecarte.Coverage.Medals.Decoded++
 	ecarte.Coverage.Medals.AfterEnd++
 	sansCalque := rlDocument() // le calque n'a pas été lu : Coverage.Medals absent
+	sansNom := rlDocument()
+	pfMedailles(sansNom, map[string]int{"a": 2})
+	sansNom.Coverage.Medals.UnknownName = 1
+	sansXUID := rlDocument()
+	pfMedailles(sansXUID, map[string]int{"a": 2, "": 3})
 
 	cas := []struct {
 		nom     string
@@ -45,6 +50,8 @@ func TestPerfectKillsDuFilm_Lisibilite(t *testing.T) {
 	}{
 		{"film lisible", lu, true, 2, 1},
 		{"médaille écartée : le compte n'est plus une mesure", ecarte, false, 0, 0},
+		{"médaille sans nom lisible : peut être une parfaite", sansNom, false, 0, 0},
+		{"médaille sans xuid ignorée", sansXUID, true, 2, 0},
 		{"calque des médailles non lu", sansCalque, false, 0, 0},
 		{"document absent", nil, false, 0, 0},
 	}

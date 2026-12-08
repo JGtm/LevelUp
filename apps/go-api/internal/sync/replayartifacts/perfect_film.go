@@ -21,21 +21,22 @@ import (
 )
 
 // PerfectKillsDuFilm rend, par joueur, le nombre d'éliminations parfaites que le film porte, et si le
-// film les rend lisibles. Lisible = le calque des médailles est lu ET aucune médaille n'a été écartée
-// (origine inconnue, avant la première image, après la dernière) : une médaille écartée pourrait être
-// une élimination parfaite, le compte ne serait plus une mesure. Illisible : (nil, false), et l'appelant
+// film les rend lisibles. Lisible = le calque des médailles est lu, aucune médaille n'a été écartée
+// (origine inconnue, avant la première image, après la dernière) et aucune n'est restée sans nom : une
+// médaille écartée ou sans nom lisible pourrait être une élimination parfaite, le compte ne serait plus
+// une mesure. Une médaille sans xuid est ignorée (aucune ligne de joueur anonyme n'entre au résumé). Illisible : (nil, false), et l'appelant
 // retombe sur `medals_earned`. Lisible : un joueur absent de la carte a zéro.
 func PerfectKillsDuFilm(doc *replay.ReplayDocument) (map[string]int, bool) {
 	if doc == nil || doc.Coverage == nil || doc.Coverage.Medals == nil {
 		return nil, false
 	}
 	cov := doc.Coverage.Medals
-	if cov.NoOrigin+cov.BeforeOrigin+cov.AfterEnd > 0 || cov.Decoded != cov.Published {
+	if cov.NoOrigin+cov.BeforeOrigin+cov.AfterEnd > 0 || cov.Decoded != cov.Published || cov.UnknownName > 0 {
 		return nil, false
 	}
 	out := map[string]int{}
 	for _, m := range doc.Medals {
-		if m.Name == medailleParfaite {
+		if m.Name == medailleParfaite && m.XUID != "" {
 			out[m.XUID]++
 		}
 	}
