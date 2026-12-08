@@ -1,16 +1,17 @@
 package main
 
-// options.go — LA LIGNE DE COMMANDE : cinq gestes, les options de chacun, et le SEUL endroit qui
+// options.go — LA LIGNE DE COMMANDE : six gestes, les options de chacun, et le SEUL endroit qui
 // valide leurs combinaisons.
 //
-// Les cinq gestes de l'outil. Une option se rattache à l'un d'eux, sinon elle n'existe pas
+// Les six gestes de l'outil. Une option se rattache à l'un d'eux, sinon elle n'existe pas
 // (`TestChaqueOptionSeRattacheAUnGeste`) :
 //
 //	cuire des cartes                  --maps --title --out-dir --natives --forge --style --mpp --avis --variantes-natives
 //	refaire le plan sans recuire      --plan-seul, avec --maps --title --out-dir --natives --forge --avis --variantes-natives
 //	ajouter le relief sans recuire    --relief-seul, avec --maps --title --out-dir --natives --forge --avis
 //	ajouter les points d'apparition   --apparitions-seul, avec --maps --title --out-dir --natives --forge --avis
-//	produire le tableau avant / après --rapport-tsv [--avant-dir], avec une cuisson ou l'un des trois gestes « seul »
+//	verser les images « Vue 3D »      --vue3d-seul --vue3d-depuis, avec --maps --title --out-dir
+//	produire le tableau avant / après --rapport-tsv [--avant-dir], avec une cuisson, un plan seul, un relief seul ou des apparitions seules
 
 import (
 	"errors"
@@ -40,6 +41,8 @@ var gestes = []geste{
 		[]string{"relief-seul"}},
 	{"Ajouter les points d'apparition des joueurs aux sidecars publiés sans rien recuire (s'ajoute à la sélection de la cuisson ; exclut -plan-seul et -relief-seul)",
 		[]string{"apparitions-seul"}},
+	{"Verser les images « Vue 3D » du poste dans le dossier des fonds publiés sans rien recuire (s'ajoute à la sélection --maps ; exclut les autres gestes « seul » ; ne lit ni le jeu ni le catalogue)",
+		[]string{"vue3d-seul", "vue3d-depuis"}},
 	{"Produire le tableau avant / après (s'ajoute à une cuisson, à un plan seul, à un relief seul ou à des apparitions seules)",
 		[]string{"rapport-tsv", "avant-dir"}},
 }
@@ -62,6 +65,10 @@ type options struct {
 	mpp   float64
 	// Plan seul, relief seul et apparitions seules : trois gestes qui ne recuisent pas le fond, et qui s'excluent.
 	planSeul, reliefSeul, apparitionsSeul bool
+	// vue3dSeul et vue3dDepuis : le versement des images « Vue 3D » du dossier `vue3dDepuis` du poste (quatrième geste
+	// « seul », qui exclut les trois autres).
+	vue3dSeul   bool
+	vue3dDepuis string
 	// Tableau avant / après.
 	rapports rapportsDemandes
 	// poses : les options écrites sur la ligne de commande, pour refuser celles qu'un geste ignore.
@@ -88,6 +95,10 @@ func declareOptions(fs *flag.FlagSet, o *options) {
 		"le relief se projette dans le calage du sidecar publie, l'image du fond, le plan et le calage ne bougent pas")
 	fs.BoolVar(&o.apparitionsSeul, "apparitions-seul", false, "ajoute aux sidecars publies les points d'apparition de joueur de la variante de chaque carte Forge (champ spawns) : "+
 		"ni image, ni calage, ni plan, ni relief ne bougent ; une carte native est laissee sans point")
+	fs.BoolVar(&o.vue3dSeul, "vue3d-seul", false, "verse dans le dossier des fonds publies les images « Vue 3D » rendues sur le poste (-vue3d-depuis) : "+
+		"une image n'est versee que si son fond est publie, si elle est en WebP aux dimensions du calage et si la copie de calage qui l'accompagne est celle du sidecar ; "+
+		"les autres sont ecartees avec leur motif. Le dossier du poste n'est jamais modifie")
+	fs.StringVar(&o.vue3dDepuis, "vue3d-depuis", "", "dossier du poste qui porte les fichiers <cle>.calage.json et leurs images ; exige -vue3d-seul")
 	fs.StringVar(&o.rapports.tsv, "rapport-tsv", "", "ecrit le rapport en TSV a ce chemin, une ligne par carte traitee")
 	fs.StringVar(&o.rapports.avantDir, "avant-dir", "", "dossier des sidecars d'avant (colonne « ancres avant » du rapport TSV) ; exige -rapport-tsv")
 }
@@ -130,7 +141,10 @@ func (o options) valide() error {
 		return fmt.Errorf("habillage inconnu %q (connus : %s)", o.style, stylesConnus())
 	}
 	if o.nombreDeGestesSeuls() > 1 {
-		return errors.New("-plan-seul, -relief-seul et -apparitions-seul s'excluent : un geste à la fois")
+		return errors.New("-plan-seul, -relief-seul, -apparitions-seul et -vue3d-seul s'excluent : un geste à la fois")
+	}
+	if err := o.valideVue3DSeul(); err != nil {
+		return err
 	}
 	if geste := o.gesteSeul(); geste != "" {
 		var ignorees []string
@@ -155,7 +169,30 @@ func (o options) valide() error {
 	return nil
 }
 
-// gesteSeul nomme le geste qui ne recuit pas le fond (`-plan-seul`, `-relief-seul`, `-apparitions-seul`),
+// optionsSansSensPourVue3D : les options qui décrivent une cuisson ou le jeu, que le versement des images « Vue 3D »
+// ignorerait en silence.
+var optionsSansSensPourVue3D = []string{"natives", "forge", "avis", "variantes-natives", "rapport-tsv", "avant-dir"}
+
+// valideVue3DSeul refuse `-vue3d-depuis` sans `-vue3d-seul` (et l'inverse), et toute option que le versement ignorerait.
+func (o options) valideVue3DSeul() error {
+	if o.poses["vue3d-depuis"] && !o.vue3dSeul {
+		return errors.New("-vue3d-depuis exige -vue3d-seul")
+	}
+	if !o.vue3dSeul {
+		return nil
+	}
+	if o.vue3dDepuis == "" {
+		return errors.New("-vue3d-seul exige -vue3d-depuis : le dossier du poste qui porte les images")
+	}
+	for _, nom := range optionsSansSensPourVue3D {
+		if o.poses[nom] {
+			return fmt.Errorf("-%s ne s'applique pas à -vue3d-seul : il verse des images, il ne cuit ni ne lit le jeu", nom)
+		}
+	}
+	return nil
+}
+
+// gesteSeul nomme le geste qui ne recuit pas le fond (`-plan-seul`, `-relief-seul`, `-apparitions-seul`, `-vue3d-seul`),
 // vide pour la cuisson.
 func (o options) gesteSeul() string {
 	switch {
@@ -165,6 +202,8 @@ func (o options) gesteSeul() string {
 		return "-relief-seul"
 	case o.apparitionsSeul:
 		return "-apparitions-seul"
+	case o.vue3dSeul:
+		return "-vue3d-seul"
 	}
 	return ""
 }
@@ -172,7 +211,7 @@ func (o options) gesteSeul() string {
 // nombreDeGestesSeuls compte les gestes « seul » demandés : plus d'un est refusé.
 func (o options) nombreDeGestesSeuls() int {
 	n := 0
-	for _, pose := range []bool{o.planSeul, o.reliefSeul, o.apparitionsSeul} {
+	for _, pose := range []bool{o.planSeul, o.reliefSeul, o.apparitionsSeul, o.vue3dSeul} {
 		if pose {
 			n++
 		}

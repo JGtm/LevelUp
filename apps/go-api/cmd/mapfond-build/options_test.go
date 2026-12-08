@@ -29,11 +29,11 @@ func TestChaqueOptionSeRattacheAUnGeste(t *testing.T) {
 	}
 	fs.VisitAll(func(f *flag.Flag) {
 		if _, ok := rangees[f.Name]; !ok {
-			t.Errorf("-%s n'est rattachée à aucun des cinq gestes", f.Name)
+			t.Errorf("-%s n'est rattachée à aucun des gestes", f.Name)
 		}
 	})
-	if len(gestes) != 5 {
-		t.Errorf("%d gestes, attendu cinq : cuire, refaire le plan sans recuire, ajouter le relief sans recuire, ajouter les points d'apparition sans recuire, tableau avant / après", len(gestes))
+	if len(gestes) != 6 {
+		t.Errorf("%d gestes, attendu six : cuire, plan, relief, points d'apparition, images Vue 3D, tableau avant / après", len(gestes))
 	}
 }
 
@@ -75,6 +75,17 @@ func TestOptionsValideRefuseLesCombinaisonsSansSens(t *testing.T) {
 		{"cuisson avec variantes natives", []string{"--variantes-natives", "d"}, ""},
 		{"relief seul et variantes natives", []string{"--relief-seul", "--variantes-natives", "d"}, "-variantes-natives"},
 		{"apparitions seules et variantes natives", []string{"--apparitions-seul", "--variantes-natives", "d"}, "-variantes-natives"},
+		{"images vue 3d avec sélection", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--maps", "ctf_bazaar", "--title", "halo_infinite", "--out-dir", "o"}, ""},
+		{"images vue 3d sans dossier source", []string{"--vue3d-seul"}, "-vue3d-depuis"},
+		{"dossier source sans geste", []string{"--vue3d-depuis", "d"}, "-vue3d-seul"},
+		{"images vue 3d et plan seul", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--plan-seul"}, "s'excluent"},
+		{"images vue 3d et relief seul", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--relief-seul"}, "s'excluent"},
+		{"images vue 3d et apparitions seules", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--apparitions-seul"}, "s'excluent"},
+		{"images vue 3d et style", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--style", "encre"}, "pas à -vue3d-seul"},
+		{"images vue 3d et avis", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--avis", "a.json"}, "-avis"},
+		{"images vue 3d et variantes natives", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--variantes-natives", "d"}, "-variantes-natives"},
+		{"images vue 3d et rapport", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--rapport-tsv", "r.tsv"}, "-rapport-tsv"},
+		{"images vue 3d sans natives", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--natives=false"}, "-natives"},
 		{"avant sans rapport", []string{"--avant-dir", "d"}, "-avant-dir exige -rapport-tsv"},
 		{"rien à traiter", []string{"--natives=false", "--forge=false"}, "aucune carte"},
 		{"habillage inconnu", []string{"--style", "aquarelle"}, "habillage inconnu"},
@@ -119,7 +130,7 @@ func TestAideListeLesGestes(t *testing.T) {
 			t.Errorf("l'aide ne montre pas le geste %q", g.titre)
 		}
 	}
-	for _, nom := range []string{"-plan-seul", "-relief-seul", "-apparitions-seul", "-rapport-tsv", "-avant-dir", "-avis"} {
+	for _, nom := range []string{"-plan-seul", "-relief-seul", "-apparitions-seul", "-vue3d-seul", "-vue3d-depuis", "-rapport-tsv", "-avant-dir", "-avis"} {
 		if !strings.Contains(sortie.String(), nom) {
 			t.Errorf("l'aide ne montre pas %s", nom)
 		}
