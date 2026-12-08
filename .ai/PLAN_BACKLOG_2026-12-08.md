@@ -258,9 +258,9 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 - [~] **D.3 (H)** N° 35 : LevelUp porte déjà `* text=auto eol=lf` et `gofmt -l` y est vide (vérifié à l'étape 0 et par le
   pilote). Le décodeur a son `.gitattributes` ; la brique des images de carte reçoit le sien par B.1 ; les lecteurs de fichiers
   et l'API Halo au prochain passage (D-16).
-- [ ] **D.4 (S, témoins)** N° 29 `[dette]` : `HealthScheduler.runCycle` sous 80 lignes ; commentaires faux corrigés (au moins huit hors tests
+- [x] **D.4 (S, témoins)** N° 29 `[dette]` : `HealthScheduler.runCycle` sous 80 lignes ; commentaires faux corrigés (au moins huit hors tests
   selon l'étape 0, dont un des trois cités qui est juste). Moyen.
-- [ ] **D.5 (S)** N° 34 `[tests/charge]` : selon la mesure 0.7, délai de la cible `make` et de la CI relevé (381 s au
+- [x] **D.5 (S)** N° 34 `[tests/charge]` : selon la mesure 0.7, délai de la cible `make` et de la CI relevé (381 s au
   repos, 481 tests ; `-timeout` explicite aussi dans la voie de la scène 3D de `ci.yml`). Rapide.
 - [ ] **D.6 (S, témoins ; après A et W)** N° 33 `[lint Go]` : constats des paquets config, handlers, `cmd/levelup`
   traités selon D-15 (`service/replay3d` est propre). 59 constats : 39 mécaniques, 16 découpes de fonctions de la CLI ;
@@ -271,7 +271,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 
 ### Piste B — brique des images de carte (Haiku)
 
-- [ ] **B.1 (H)** N° 51 : README de `halo-infinite-map-images` (lien vers l'ancien dossier, exemple `.relief.json.gz`), et
+- [x] **B.1 (H)** N° 51 : README de `halo-infinite-map-images` (lien vers l'ancien dossier, exemple `.relief.json.gz`), et
   `.gitattributes` (D-16), par PR sur le dépôt de la brique ; pas de nouvelle version.
 
 ## 6. Piste F — décodeur (après la fusion de `feat/decodeur-v192`)
@@ -333,6 +333,9 @@ Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la
 - 2026-12-08 (A.2) : un accord retiré laisse les jetons du suivi sur disque jusqu'au démarrage suivant.
 - 2026-12-08 (W.2) : une `TypeError` de programmation dans une requête compte comme panne réseau (passagère).
 - 2026-12-08 (W.2) : commentaire orphelin de `loadSharedRows` en fin de `platform/duckdb/player_matches_repo.go`.
+- 2026-12-08 (revue M.1, P2-2) : sur un match à film lisible, la colonne des éliminations parfaites du tableau du match (et le badge) suit le film, mais la médaille « Perfect » de la même page, l'accueil, l'historique par ligne, l'escouade et la comparaison lisent `medals_earned` : deux valeurs possibles pour le même match.
+- 2026-12-08 (revue M.1, P2-3) : si l'écriture du résumé d'usage échoue alors que les rôles s'écrivent, les rôles suivent le film et le badge la base ; l'écart est masqué à l'écran par l'alignement de la dernière tranche et compté dans la synthèse du rattrapage.
+- 2026-12-08 (revue M.1, P2-5) : un film lisible devenu illisible après une recuisson : la projection des rôles retombe sur l'ancien compte du film lu en base (cas rare, sans test).
 
 ## 10. Vérification finale et clôture
 
@@ -374,3 +377,8 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (T.3, fusionné `dcf01e69b8`) : gates rejoués par le pilote : `go build`, `go vet`, `go test` highlights, calibrage, title, `cmd/levelup` ; intégration du vote de moment ; golangci (ratchet) 0 constat.
 - 2026-12-08 (A.2, fusionné) : retouches de revue `6e4a97bd7e` ; gates rejoués par le pilote : 19 tests ciblés de `cmd/server` ; `-tags=integration` auth (5 paquets) et watcher ; `cmd/server` en intégration sans `TestDifficile` (536 s), verts.
 - 2026-12-08 (W.4, T.4, T.5) : backlog `3da1e67866` : 18 entrées traitées retirées (section 1 : 34 → 16), une ligne « Récemment complété » ; n° 14 fermée sans code (D-10) ; n° 9 : la piste « badge côté SQL » des places reste sans objet faute de besoin mesuré. Worktrees `-t` et `-w` retirés. Lancés : A.3 + A.6 (`bl08/a`), A.4 + A.5 (`bl08/a4`), D.5 + D.4 (`bl08/d2`).
+- 2026-12-08 (M.1) : agent rendu (`4ba5c90381`) : éliminations parfaites du film rangées à côté du résumé d'usage (migration `shared_match_usage_perfect_v1`), une CTE SQL pour le badge, `UsageLevelUpRev` lu3 et `roletimeline.Rev` 2 ; recette : les 7 films de l'étape 0 changent comme mesuré (5 MVP, 2 LVP), dernière tranche = badge. Rattrapages `backfill-usage-summary` puis `backfill-role-timeline` = geste à la publication (pas de régénération du parc). Revue adversariale lancée (persist, migration, SQL du badge).
+- 2026-12-08 (D.4, D.5, fusionnés `d811976afb`) : D.4 `runCycle` 103 → 61 lignes, témoins du scheduler identiques (215 PASS), neuf commentaires faux corrigés, mentions justes laissées ; D.5 : 40 min pour archlint dans la voie `scene3d` de la CI, dans le lot `sync` des tranches (`timeout 2400s sync`) et dans le mode couverture de la baseline (retouche du pilote : la consigne initiale excluait à tort les deux derniers). Pilote : `go build`, `go vet`, `go test` scheduler verts.
+- 2026-12-08 (M.1, revue) : aucun P0 ni P1 ; archlint complet vert (306 s). Retouches demandées avant fusion : fenêtre de `match_usage_films_latest` bornée sur la liste (ADR 0036, P2-1, traité comme défaut d'invariant), médaille sans nom = pas de mesure, xuid vide ignoré, ordre des deux rattrapages écrit dans la documentation. P2-2 tranché par le pilote : la colonne des éliminations parfaites du tableau du match suit le badge (même ligne) ; les autres pages restent sur `medals_earned` (Découvertes). Écart de consigne du relecteur : vérification de migration rejouée avec DuckDB par Python.
+- 2026-12-08 (piste F) : `feat/decodeur-v192` n'est pas encore dans `release/v8.3.0` (vérifié `merge-base --is-ancestor`) : F.1 à F.6 restent en attente de leur dépendance déclarée.
+- 2026-12-08 (B.1) : PR n° 10 du dépôt `halo-infinite-map-images` (README : fichier `.relief.json.gz`, liens vers ce dépôt et vers l'ADR 0041 de LevelUp en absolu ; `.gitattributes` LF) ; CI verte (5 contrôles), squash-merge `bc902e7b` par le pilote (délégation des fusions des briques), pas de version. Worktree de la brique retiré.
