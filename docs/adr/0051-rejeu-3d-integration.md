@@ -253,3 +253,15 @@ Decision of the maintainer, 2026-12-08. It amends D-8 and the last two bullets o
   rounded up to whole pixels), everything else being fully transparent. The gesture adds the bytes as they are and
   refuses an image that keeps an opaque pixel (alpha above 127) outside that zone, or whose silhouette is covered under
   5 % (empty). The calibration does not change, so positions stay exact.
+
+## Amendment of 2026-12-08 — The scene keeps a map once for all the matches played on it
+
+- **Key = map and quality.** The scene's session cache used to key a loaded map by the served path, which carries the
+  match id: a second match on the same map downloaded and decoded it again. The server now serves the map's key in the
+  state of a built match (`map_key`, the key the scene gives the map in its folder), the web page hands it to the scene
+  (`SceneHost.mapKey`), and the scene keys its cached map by that key and the quality. The session keeper of the page
+  keys by the same pair, so opening another match on the same map frees nothing. Without a key (match not built yet),
+  both fall back to one map per match, as before. The variant layer stays per match.
+- **The cache cap does not change** (512 MiB, shared with the libraries). A map whose counted size does not fit under it
+  is still evicted when its scene closes and loaded again at the next opening; the key helps the maps that fit (the
+  Forge maps and the lighter native ones). Raising the cap would cost 2 to 2.5 times its value in memory (the GPU copy).

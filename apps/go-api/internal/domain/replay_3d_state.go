@@ -79,6 +79,9 @@ type Replay3DQualityState struct {
 type Replay3DMatchState struct {
 	Standard Replay3DQualityState `json:"standard" doc:"État de la préparation en qualité standard."`
 	High     Replay3DQualityState `json:"high" doc:"État de la préparation en haute définition."`
+	// MapKey est la clé que la scène donne à la carte du match dans son dossier : la même pour tous les matchs d'une
+	// carte. Le web la passe à la scène, qui garde la carte chargée sous cette clé d'un match à l'autre.
+	MapKey string `json:"map_key,omitempty" doc:"Clé de la carte du match dans le dossier des fichiers 3D, la même pour tous les matchs de la carte ; absente tant que la scène ne tient pas la carte."`
 }
 
 // Replay3DPrepareRequest : le corps de POST .../replay/3d/prepare et .../replay/3d/cancel.
