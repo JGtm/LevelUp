@@ -99,6 +99,10 @@ verte après la fusion ; chaque changement visible a sa ligne dans l'artefact de
   (9 sur 16 en fichier, moins une fois les bibliothèques déduites) ; les autres restent évincées à la fermeture, comme
   aujourd'hui. Le gardien de session de LevelUp passe aussi à « carte|qualité », sans quoi la clé du fork est sans effet.
 
+- **D-26 (pilote, 2026-12-08)** : `highlights.Revision` ne monte pas pour T.2. La règle de fenêtre ne sert qu'après une
+  prochaine montée de révision, et c'est cette montée qui écrira l'ancre (`anchor_frame`) dans les fichiers ; monter
+  maintenant recalculerait tout le parc pour rien.
+
 ## 2. Orchestration et coût
 
 - **Pilote** : cette session. Il ne code pas. Il écrit chaque brief, relit chaque compte rendu sur pièces (fichier rouvert,
@@ -211,7 +215,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 
 ### Piste W — web (Sonnet ; trois lots)
 
-- [ ] **W.1 (S)** Lot 1. N° 2 `[accueil/thème clair]` : couleur de repli sous l'image de la plaque (jetons, skill
+- [x] **W.1 (S)** Lot 1. N° 2 `[accueil/thème clair]` : couleur de repli sous l'image de la plaque (jetons, skill
   `color-tokens`) ; n° 3 `[match/rejeu]` : antagonistes du panneau de détail avec les bots ; n° 7 `[sessions/MVP]` : deux
   textes d'état vide selon la cause (film absent, film illisible), dans chaque langue, et un garde qui lie la clé des rôles
   à la capacité de rejeu. Lourd (étape 0 : la cause n'est pas servie, champ de contrat et `make generate-types` ; le
@@ -307,6 +311,23 @@ Dépôt `halo-infinite-film-decoder`, branche depuis son `main`, worktree dédi�
 
 Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la clôture. Aucun correctif hors périmètre.
 
+- 2026-12-08 (W.1) : sur Halo 5, le nom et le tag de l'accueil restent en `text-on-scrim` sur un voile qui suit le thème
+  (`from-background/85`) : en thème clair, texte probablement illisible même avec une image (déduit, à voir à l'écran).
+- 2026-12-08 (W.1) : `role_time_status` peut dire `no_film` à tort si la lecture des temps par rôle échoue et celle des
+  passes réussit (cas rare, sans test).
+- 2026-12-08 (revue A.1, P2) : le post-score de Halo 5 fait le réseau des ratings sous l'écrivain de la base partagée
+  (antérieur au lot) ; un registre lu en lecture suffirait.
+- 2026-12-08 (revue A.1, P2) : un refus du verrou du joueur au post-score de Halo 5 perd les ratings rassemblés, sans
+  rattrapage automatique prouvé (à vérifier : qui relit `match_skill_rank` pour un match inséré sans CSR).
+- 2026-12-08 (A.1) : les notes de performance et les citations de l'après-import tiennent le verrou du joueur toute l'étape,
+  pas par rafales par match.
+- 2026-12-08 (revue T, P2) : un moment qui a un clip vivant peut être masqué par la fenêtre d'un AUTRE rejet (ADR 0052 D-10
+  dit qu'un clip vivant garde son moment listé) ; corriger dans `withoutRejected` ou écrire l'exception dans l'ADR.
+- 2026-12-08 (revue T, P3) : la migration de la fenêtre des rejets ne teste que `window_start_ms` ; un échec entre ses
+  instructions laisserait `window_end_ms` ou la vue manquants (sauf transaction du lanceur, non vérifié).
+- 2026-12-08 (T.2) : la fenêtre est lue dans le fichier courant à la suppression du clip ; si une révision a déjà retiré
+  l'identifiant, le rejet est rangé sans fenêtre (la ranger à la création du clip demanderait une colonne de `media_files`).
+
 ## 10. Vérification finale et clôture
 
 - [ ] **V.1 (P)** Chaque item `[x]` : fichier rouvert ou commande rejouée ; tableau dans
@@ -330,4 +351,7 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (lot mécanique `bl08/d`, fusionné) : D.1 champ retiré avec son cas de test (aucun écrivain, recherche rejouée) ; D.2 doc de paquet unique (celle de `auto_sync.go`), descriptions des 27 autres fichiers gardées et détachées après retouche du pilote ; W.3 deux commentaires ; D.7 consigne de `CLAUDE.md`. Gates rejoués par le pilote : `go build ./...`, `go vet`, `go test` domain, scheduler, api verts ; archlint (890 s) et contracttest verts ; gardes du front 181 fichiers, 841 tests verts. Tests supprimés contre la référence : le seul cas `active_sync_job` (attendu). W.3 : migration du tri `[!]` (étape 0). Commentaires `// Package scheduler` des fichiers de test laissés : `go doc` les ignore.
 - 2026-12-08 (R.0) : mesure faite, `r0_mesure_cache_3d.md` ; décision D-25 ; R.1 lancé (fork `bl08/cle-carte`, LevelUp `bl08/r`).
 - 2026-12-08 (A.1) : agent rendu (commit `b89aab68d8`), revue adversariale lancée.
+- 2026-12-08 (W.1, fusionné `3a12061307`) : n° 2, 3, 7 faits ; champ `role_time_status` (`measured`, `no_film`, `unmeasured`) servi sur `SessionCompareEntry`, lu par l'état vide ; garde `rolesCapability.guard.test.ts`. Gates rejoués par le pilote : go test service, platform/duckdb, api, port, contracttest verts ; archlint 323 s vert ; tsc vert ; vitest session-detail, home, match-view et gardes : 317 fichiers, 2 110 tests verts ; aucun test supprimé. Sans film, le panneau de détail lit désormais les temps forts comme les cartes de la page (ligne de l'artefact).
+- 2026-12-08 (A.1) : revue adversariale, un P1 (ordre des verrous au post-score de Halo 5 : écrivain partagé épinglé pendant la cession du verrou du joueur) confirmé sur le code et corrigé (`f3702837c9`, accès à rafales, test vu en échec) ; deux P2 en Découvertes.
+- 2026-12-08 (T.1, T.2) : agent rendu (`9e0222498f`, `f9b9526555`) ; revue adversariale : aucun P0 ni P1, un P2 et deux P3 en Découvertes. Pas de montée de `highlights.Revision` (D-26).
 - 2026-12-08 (D.7, partie poste) : CLI duckdb 1.5.6 installée par `winget` (`DuckDB.cli`, version épinglée par `winget pin`), `duckdb --version` = v1.5.6 ; même version que la bibliothèque embarquée (`duckdb-go-bindings v0.10506.0`). Reste la consigne de `CLAUDE.md`.
