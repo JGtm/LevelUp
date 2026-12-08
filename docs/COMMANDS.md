@@ -342,6 +342,9 @@ go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit
 #    --force rewrites the rest. --dry-run opens the database READ-ONLY (no migration; coexists with a
 #    running server): one line per match, including whether the last slice matches the badge, then a
 #    tally by reason. Without --dry-run: SERVER STOPPED. --db and --replays-dir point at a copy.
+#    ORDER (end-of-match badge reading the film's perfect kills, D-19): run `backfill-usage-summary` FIRST
+#    (it stores them), THEN this command; the tally's count of measured matches "whose last slice differs
+#    from the badge" must then be 0.
 go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
 go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
 
@@ -362,6 +365,23 @@ go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--li
 #    --replays-dir point at a copy of the database and another artifact folder.
 go run ./cmd/levelup backfill-kickoff --dry-run [--db PATH] [--replays-dir DIR] [--title S]
 go run ./cmd/levelup backfill-kickoff [--lot N] [--db PATH] [--replays-dir DIR] [--title S]
+
+# 4 ter-ter. Highlights calibration: pours the moments players dismissed (deleting a clip stores a "none"
+#    vote, ADR 0052 D-10) into the detector's ground truth (`internal/service/highlights/testdata/
+#    verite_terrain.json`, key `negatifs`) as ANONYMISED negatives: "a moment the detector must not propose".
+#    The ground truth is versioned and public, so it holds only anonymous keys (`M31` match, `J02` player).
+#    The table key -> real match / real player lives OUTSIDE the repository, in
+#    data/titles/<slug>/highlights_calibration/correspondance.json (`PathResolver.HighlightsCalibrationTablePath`;
+#    back it up: without it the keys already poured cannot be read back). The command never prints a real
+#    identifier. Reads the dismissals through the `_latest` view with `OpenReadForQuery` (coexists with a running
+#    server). The window (replay axis) is put on the match clock with the replay artifact of the match; with no
+#    artifact the dismissal is left for a later run, a dismissal stored without a window is poured without one
+#    (not judgeable). Idempotent: a dismissal already poured is not duplicated. It also takes over the keys of the
+#    tests' `testdata/ids.local.json` so new keys never collide. --dry-run prints the count and writes nothing
+#    (neither the table nor the ground truth). `TestVeriteTerrain` reads the negatives: a moment the detector
+#    proposes on a dismissed window is an error.
+go run ./cmd/levelup calibrate-highlights --dry-run [--db PATH] [--replays-dir DIR] [--title S]
+go run ./cmd/levelup calibrate-highlights [--truth FILE] [--table FILE] [--ids-locaux FILE] [--db PATH] [--replays-dir DIR] [--title S]
 
 # 4 ter-bis. Truncated durations: matches whose registry duration is shorter than the game (last
 #    highlight event more than 60 s after the duration, OR stored replay longer than the duration by
@@ -820,7 +840,7 @@ CGO_ENABLED=1 go run ./cmd/mapcallouts-build --lexique --forge-only      # + str
 
 #### mapfond-build
 
-Five gestures, and only these (every option belongs to one of them; `go run ./cmd/mapfond-build -h`
+Six gestures, and only these (every option belongs to one of them; `go run ./cmd/mapfond-build -h`
 lists them grouped):
 
 1. **Cook maps** — the background image and the sidecar of each selected map.
@@ -832,8 +852,10 @@ lists them grouped):
    published. Excludes `--plan-seul` and `--relief-seul`.
 5. **Produce the before / after table** (`--rapport-tsv`, with `--avant-dir`) — one TSV line per map processed, next to
    a cooking or to one of the three "only" gestures.
+6. **Add the published "Satellite" images** (`--vue3d-seul`, with `--vue3d-depuis`) — the top-down 3D images and the
+   sidecar field `vue3d`. Excludes the other three "only" gestures.
 
-Common to gestures 1 to 4 (selection and output): `--maps` (native map: its installed folder, e.g. `ridgeline`;
+Common to gestures 1 to 4 (selection and output; gesture 6 takes only `--maps`, `--title` and `--out-dir`): `--maps` (native map: its installed folder, e.g. `ridgeline`;
 Forge map: its `map_id`; empty = every catalogue map installed locally), `--title slug`, `--out-dir DIR` (default
 `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FILE[,FILE...]` (the user's verdict, map
 by map, on the background / navigation-mesh crossing: the first file gives the rule, the next ones `ignorer` /
@@ -938,6 +960,33 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres
 - Writes one line per map processed (action, rounding mode and margin, retained components, share of matter clipped,
   anchors on the ground before / after, edges of the plan, maps to review). `--avant-dir` holds the sidecars from before
   the run; without it the "before" columns stay empty. Works with a cooking, with `--plan-seul`, with `--relief-seul` and with `--apparitions-seul`.
+
+##### 6. Add the published "Satellite" (top-down 3D) images
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<folder of the machine>"
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<folder>" --maps "<key>"
+```
+
+- Cooks nothing and reads no game file. The folder holds, per map, an image rendered by the 3D scene and a
+  `<key>.calage.json` that copies the calibration of the background it was rendered to (the files the desktop app keeps
+  in `<Data>/titles/{slug}/map_vue3d/`, or those of the maintainer's rendering tool). Each image is added to `--out-dir`
+  as `{key}.vue3d.webp`, and the sidecar gets the field `vue3d` (`image`, `calibration`) through `internal/mapfondsidecar`.
+- An image enters only if its background is published, it is a WebP, its calibration copy equals the sidecar's and it
+  decodes at the calibration's size. The report lists the keys added and those set aside with the reason, and counts the
+  keys already identical (for instance an image still in PNG, or a calibration that no longer matches). The source folder is
+  never modified. An image whose calibration differs from the published one counts as absent for the server too.
+- The images arrive already cut (the maintainer's rendering tool cuts them): only the silhouette of the default background
+  (the alpha of the plan image, else of the rendered image), widened by 1 metre, may be opaque. The gesture checks it and
+  adds the bytes as they are. It refuses an image that is not cut (an opaque pixel, alpha above 127, outside the widened
+  silhouette) and an empty one (silhouette covered under 5 %), and a background without a readable silhouette (missing,
+  unreadable, or without alpha).
+- Excludes the three other "only" gestures. Takes `--maps`, `--title` and `--out-dir`; the options about cooking, the
+  game and the report (`--natives`, `--forge`, `--avis`, `--rapport-tsv`, `--avant-dir`) are refused.
+- A later complete cooking keeps the field while the calibration is unchanged and removes it (with the image) when it
+  changes (the log says so): the images are then made again and added again. The cooking reads the previous sidecar in
+  `--out-dir` only: a cooking into another folder (a preview later copied over the published one) writes sidecars
+  without the field. After such a copy, run `--vue3d-seul` again.
 
 #### mapfond-webp
 

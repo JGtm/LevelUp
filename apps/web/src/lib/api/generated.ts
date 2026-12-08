@@ -13024,6 +13024,11 @@ export interface components {
             /** Format: double */
             performance_score: number | null;
             role_time?: components["schemas"]["RoleTime"];
+            /**
+             * @description État des rôles MVP et LVP de la session : mesurés, aucun film lu, ou film lu mais non mesurable.
+             * @enum {string}
+             */
+            role_time_status?: "measured" | "no_film" | "unmeasured";
             session_label: string;
             /** Format: double */
             skill_rating_delta?: number;
@@ -21352,8 +21357,8 @@ export interface operations {
                  *     des composantes du maillage de navigation, mêmes dimensions et même calage que le
                  *     fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
                  *     dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
-                 *     l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; bureau seulement, absente
-                 *     quand elle n'a pas été produite ou que le fond a changé depuis). Toute autre valeur est refusée.
+                 *     l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+                 *     bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis). Toute autre valeur est refusée.
                  */
                 variante?: "plan" | "relief" | "vue3d";
             };
@@ -24624,10 +24629,12 @@ export interface operations {
                  * @description Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
                  *     des composantes du maillage de navigation, mêmes dimensions et même calage que le
                  *     fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
-                 *     dimensions et même calage), qui va avec ses données `background.relief.json`. Toute
-                 *     autre valeur est refusée.
+                 *     dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+                 *     l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+                 *     bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis ; revalidée
+                 *     à chaque lecture). Toute autre valeur est refusée.
                  */
-                variante?: "plan" | "relief";
+                variante?: "plan" | "relief" | "vue3d";
             };
             header?: never;
             path: {
@@ -24638,7 +24645,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Image du fond de carte (PNG ou WebP), ou son image plan ou son relief avec `variante` */
+            /** @description Image du fond de carte (PNG ou WebP), ou son image plan, son relief ou son image Vue 3D avec `variante` */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -24652,7 +24659,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Aucun fond de carte figé pour cette carte (ou, avec `variante`, aucun plan ni relief) */
+            /** @description Aucun fond de carte figé pour cette carte (ou, avec `variante`, aucun plan, relief ou image Vue 3D) */
             404: {
                 headers: {
                     [name: string]: unknown;

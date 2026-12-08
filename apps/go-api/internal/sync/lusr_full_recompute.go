@@ -330,7 +330,7 @@ func (e *SyncEngine) scoringReplayDeferred(ctx context.Context, playerDB *sql.DB
 	if seen == "" || staleRevision {
 		return false
 	}
-	building, why, err := scoringreplay.Building(ctx, e.titleSlug, playerDB)
+	building, why, err := scoringreplay.Building(ctx, e.titleSlug, e.xuid, playerDB)
 	if err != nil {
 		slog.WarnContext(ctx, "post-sync: état de l'historique illisible, le rejeu des notes n'est pas reporté",
 			"gamertag", e.gamertag, "err", err)
@@ -381,40 +381,77 @@ func (e *SyncEngine) initScoringRevisionAtCreation(ctx context.Context, playerDB
 		"gamertag", e.gamertag, "revision", skill.ScoringRevision())
 }
 
-// markInteriorGapsOfInserted pose la marque « notes à rejouer » du joueur quand un match que ce cycle a rangé est
-// éligible au LUSR, sans note et sous le filigrane de son groupe (skill.InteriorGapsAmong) : la passe incrémentale l'a
-// sauté, le rejeu complet de l'étape 1.585 le notera. Seuls les matchs du cycle sont regardés : un match que même un
-// rejeu complet ne note pas (solveur sans convergence) ne repose pas la marque aux cycles suivants. Titres sans LUSR et
-// cycle sans insertion : rien. Lecture ou écriture en échec : journalisée, le match reste un trou que le contrôle de
-// santé compte.
-func (e *SyncEngine) markInteriorGapsOfInserted(ctx context.Context, playerDB *sql.DB, shared *SharedAccess, insertedIDs []string, r *domain.PostSyncResult) {
-	if len(insertedIDs) == 0 || !slugHasLUSR(e.titleSlug) {
+// markScoringReplayForInserted pose la marque « notes à rejouer » de chaque joueur dont un match que ce cycle vient
+// de ranger est arrivé hors de l'ordre chronologique : éligible au LUSR, sans note, et sous le filigrane de son
+// groupe (skill.InteriorGapsAmong). La passe incrémentale saute un tel match pour toujours ; seul le rejeu complet de
+// l'étape 1.585 le note.
+//
+// Les joueurs regardés sont le propriétaire du cycle et ceux de ses coéquipiers du match qui sont suivis : un
+// coéquipier dont le match est rangé par le cycle d'un autre ne le verrait jamais passer dans ses propres matchs
+// insérés. L'étape ne lit que la base partagée : elle tourne au rangement, même quand le cycle n'a pas pu tenir la base
+// du joueur (playerDB nil) et saute son post-sync. Avec playerDB, un match déjà noté du propriétaire n'est pas un
+// trou. Titres sans LUSR et cycle sans insertion : rien. Une lecture ou une écriture en échec est journalisée : le
+// match reste un trou que le contrôle de santé compte.
+func (e *SyncEngine) markScoringReplayForInserted(ctx context.Context, playerDB *sql.DB, shared *SharedAccess,
+	insertedIDs []string) {
+	if len(insertedIDs) == 0 || shared == nil || !slugHasLUSR(e.titleSlug) {
 		return
 	}
-	var gaps []skill.LUSRGapMatch
-	var scanErr error
-	e.withSharedRead(ctx, shared, r, "lusr_gaps_inserted", func(sharedDB *sql.DB) {
-		gaps, scanErr = skill.InteriorGapsAmong(ctx, playerDB, sharedDB, e.xuid, insertedIDs)
-	})
+	ctx = e.pinTitle(ctx)
+	roDB, releaseRead, err := shared.Read(ctx)
+	if err != nil {
+		slog.WarnContext(ctx, "scoring: lecture shared indisponible, matchs rangés non vérifiés, aucune marque posée",
+			"gamertag", e.gamertag, "err", err)
+		return
+	}
+	marked, scanErr := e.playersWithInteriorGaps(ctx, playerDB, roDB, insertedIDs)
+	releaseRead() // la lecture se rend avant toute écriture (garde anti-deadlock de SharedAccess.Write)
 	if scanErr != nil {
-		slog.WarnContext(ctx, "post-sync: matchs rangés sous le filigrane LUSR non vérifiés, aucune marque posée",
+		slog.WarnContext(ctx, "scoring: matchs rangés sous le filigrane LUSR non vérifiés, aucune marque posée",
 			"gamertag", e.gamertag, "inseres", len(insertedIDs), "err", scanErr)
 		return
 	}
-	if len(gaps) == 0 {
+	if len(marked) == 0 {
 		return
 	}
 	wdb, release, err := shared.Write(ctx, "scoring_replay_mark")
 	if err == nil {
 		defer release()
-		err = persist.NewKickoffPersister(wdb).MarkScoringReplay(ctx, e.xuid)
+		err = persist.NewKickoffPersister(wdb).MarkScoringReplay(ctx, marked...)
 	}
 	if err != nil {
-		slog.WarnContext(ctx, "post-sync: marque de rejeu des notes non posée, matchs anciens sans note",
-			"gamertag", e.gamertag, "matchs", len(gaps), "err", err)
+		slog.WarnContext(ctx, "scoring: marque de rejeu des notes non posée, matchs anciens sans note",
+			"gamertag", e.gamertag, "joueurs", len(marked), "err", err)
 		return
 	}
-	observability.IncCounterT(e.titleSlug, scoringreplay.CompteurTrouMarque)
-	slog.InfoContext(ctx, "post-sync: matchs rangés sous le filigrane LUSR, marque de rejeu des notes posée",
-		"gamertag", e.gamertag, "matchs", len(gaps), "premier", gaps[0].MatchID, "groupe", gaps[0].Group)
+	observability.AddIntT(e.titleSlug, scoringreplay.CompteurTrouMarque, int64(len(marked)))
+	slog.InfoContext(ctx, "scoring: matchs rangés sous le filigrane LUSR, marque de rejeu des notes posée",
+		"gamertag", e.gamertag, "joueurs_marques", len(marked), "inseres", len(insertedIDs))
+}
+
+// playersWithInteriorGaps rend les joueurs (propriétaire d'abord) dont un match de `ids` est un trou d'intérieur LUSR.
+func (e *SyncEngine) playersWithInteriorGaps(ctx context.Context, playerDB, sharedDB *sql.DB, ids []string) ([]string, error) {
+	var mates []string
+	if tracked := e.replayArtifacts.Suivi(e.titleSlug); tracked != nil {
+		var err error
+		if mates, err = skill.TrackedMatesOf(ctx, sharedDB, e.xuid, tracked, ids); err != nil {
+			return nil, err
+		}
+	}
+	candidates := append([]string{e.xuid}, mates...)
+	var out []string
+	for _, xuid := range candidates {
+		db := playerDB
+		if xuid != e.xuid {
+			db = nil // la base d'un coéquipier n'est pas tenue : un match qu'il vient de recevoir n'y est pas noté
+		}
+		gaps, err := skill.InteriorGapsAmong(ctx, db, sharedDB, xuid, ids)
+		if err != nil {
+			return nil, err
+		}
+		if len(gaps) > 0 {
+			out = append(out, xuid)
+		}
+	}
+	return out, nil
 }

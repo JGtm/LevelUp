@@ -44,6 +44,16 @@
   "planImage": "ctf_aquarius.plan.webp",
   "reliefImage": "ctf_aquarius.relief.webp",
   "reliefData": "ctf_aquarius.relief.json.gz",
+  "vue3d": {
+    "image": "ctf_aquarius.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.027,
+      "originX": -29.283,
+      "originY": 21.81000305175781,
+      "widthPx": 2169,
+      "heightPx": 1582
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 2095,

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "module": "ctf_bazaar",
+  "mapNames": [
+    "Bazaar",
+    "bazaar_map"
+  ],
+  "image": "ctf_bazaar.webp",
+  "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
+  "generatedAt": "2026-11-30T17:21:13.0316209Z",
+  "style": "encre",
+  "calibration": {
+    "metersPerPixel": 0.034,
+    "originX": -32.233999999999995,
+    "originY": 19.15507030487062,
+    "widthPx": 1896,
+    "heightPx": 1203,
+    "convention": "xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel"
+  },
+  "stats": {
+    "anchors": 17,
+    "anchorsInFrame": 17,
+    "anchorsWithGround": 17,
+    "anchorMedianGapM": -4.054238540756997,
+    "instancesDrawn": 8482,
+    "instancesScenery": 273,
+    "playLevelZ": 1.1847501611709594,
+    "boundaryApplied": true,
+    "boundaryPlanes": 12,
+    "boundaryCellsCleared": 12404357,
+    "waterVolumes": 0,
+    "waterCells": 0,
+    "coveredShare": 0.27588710983361,
+    "covered": false,
+    "cellsSubstituted": 54784
+  },
+  "degradations": [
+    "eau : aucun volume d'eau dans le sddt de ctf_bazaar-rtx-new.module"
+  ],
+  "planImage": "ctf_bazaar.plan.webp",
+  "reliefImage": "ctf_bazaar.relief.webp",
+  "reliefData": "ctf_bazaar.relief.json.gz"
+}

@@ -128,8 +128,12 @@ type reglageCarte struct {
 	// BoiteUtile : rectangle monde [minX, minY, maxX, maxY] hors duquel la matiere est effacee.
 	// LEVIER MANUEL — voir OptionsCuisson.BoiteUtile.
 	BoiteUtile []float64 `json:"boiteUtile,omitempty"`
-	Raison     string    `json:"raison"`
-	GateLe     string    `json:"gateLe"`
+	// ZonesHorsJeu : polygones monde [[x, y], ...] dont les faces du maillage de navigation sont retirees
+	// avant tout usage (rognage, comblement, plan des murs, relief). Une face est retiree quand son
+	// centroide tombe dans une zone. LEVIER MANUEL — voir navmesh_hors_jeu.go.
+	ZonesHorsJeu [][][2]float64 `json:"zonesHorsJeu,omitempty"`
+	Raison       string         `json:"raison"`
+	GateLe       string         `json:"gateLe"`
 }
 
 // Les leviers lus par valeur. Les autres (habillage, boîte utile, positions jouées, altitudes

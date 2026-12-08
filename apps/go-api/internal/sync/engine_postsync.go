@@ -328,7 +328,7 @@ func (e *SyncEngine) runPostSyncPipeline(
 	// 2 / 2.5 / 2.6 — bloc LUSR (v1 + v2 shadow + sentinelle dual-row), extrait
 	// pour réduire la taille de runPostSyncPipeline (cf. revue D7-3). Self-gate
 	// sur la capability title.CapLUSR.
-	e.runSkillRatingSteps(ctx, playerDB, hold, shared, &r, insertedIDs)
+	e.runSkillRatingSteps(ctx, playerDB, hold, shared, &r)
 	clock.lap("skill_rating", r.LUSRUpdated)
 	// Le LUSR rend le verrou entre ses rafales : une reprise refusée l'y laisse rendu.
 	if !e.resumePlayerWrites(ctx, hold, &r, "csr_snapshots") {

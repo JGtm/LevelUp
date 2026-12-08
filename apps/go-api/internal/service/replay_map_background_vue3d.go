@@ -1,27 +1,32 @@
 package service
 
-// replay_map_background_vue3d.go — L'IMAGE « VUE 3D » D'UN FOND DE CARTE (bureau seulement).
+// replay_map_background_vue3d.go — L'IMAGE « VUE 3D » D'UN FOND DE CARTE : lecture partout, production au bureau.
 //
 // L'image « Vue 3D » est la carte vue de dessus par la scène 3D (matières du jeu, lumière à plat, teinte par hauteur),
 // rendue dans le navigateur du poste au calage du fond publié et remise au serveur par la page : le serveur ne sait
-// pas la fabriquer (elle demande une carte graphique et la carte construite depuis le jeu installé). Elle se range
-// avec le fond :
+// pas la fabriquer (elle demande une carte graphique et la carte construite depuis le jeu installé). Elle a deux
+// sources, dans cet ordre (voir replay_map_background_vue3d_publiee.go pour la première) :
+//
+//  1. l'image PUBLIÉE avec le fond (`<cle>.vue3d.webp` du dossier des fonds publiés, nommée par le champ `vue3d` du
+//     sidecar), servie par toute instance, hors de toute capacité ;
+//  2. l'image LOCALE du poste, seulement avec l'option [WithReplayMapVue3D], que le câblage ne passe que sous la
+//     capacité de déploiement `UseGameInstall` (le bureau) :
 //
 //	<Data>/titles/{titre}/map_vue3d/<cle>.webp|.png        l'image, telle que la page l'a envoyée
 //	<Data>/titles/{titre}/map_vue3d/<cle>.calage.json      sa copie du calage et le nom de l'image
 //
-// ELLE NE SE RANGE JAMAIS DANS L'ARBRE DES FONDS PUBLIÉS (`MapBackgroundDir`) : c'est un fichier dérivé du jeu
-// installé, qui n'entre pas dans le dépôt (ADR 0051 D-8), et tout `.json` de cet arbre serait pris pour un sidecar par
-// l'index des fonds du décodeur (ADR 0049 D-6).
+// L'image locale ne se range JAMAIS dans l'arbre des fonds publiés (`MapBackgroundDir`) : tout `.json` de cet arbre
+// serait pris pour un sidecar par l'index des fonds du décodeur (ADR 0049 D-6). Seul le versement des images dans le
+// dépôt (`mapfond-build --vue3d-seul`) écrit dans cet arbre.
 //
-// UN FOND PÉRIMÉ EST UN FOND ABSENT (règle de l'ADR 0049 D-15, reprise du relief). La copie du calage rangée avec
-// l'image est comparée, à chaque lecture, au calage du sidecar publié : différente, illisible ou absente, l'image est
-// absente pour la route et pour le champ `vue3dImage` du calage servi ; le web pose le Plan, et la scène refait
-// l'image à l'ouverture suivante de la carte en 3D. Une recuisson du fond qui change ses dimensions ou son origine
-// périme donc l'image sans que personne n'ait à la retirer.
+// UN FOND PÉRIMÉ EST UN FOND ABSENT (règle de l'ADR 0049 D-15, reprise du relief), pour les deux sources : la copie
+// du calage rangée avec l'image est comparée, à chaque lecture, au calage du sidecar publié ; différente, illisible
+// ou absente, l'image est absente pour la route et pour le champ `vue3dImage` du calage servi, et la source suivante
+// prend la main. Une recuisson du fond qui change ses dimensions ou son origine périme donc l'image sans que
+// personne n'ait à la retirer.
 //
-// CAPACITÉ. Le service ne range ni ne sert rien sans l'option [WithReplayMapVue3D], que le câblage ne passe que sous
-// la capacité de déploiement `UseGameInstall` (le bureau) : l'hébergé n'a ni la scène ni le dossier.
+// ÉCRITURE. Seul le dépôt de la page ([StoreMapBackgroundVue3D]) écrit, et seulement avec l'option du bureau ; lire
+// l'image publiée ne crée aucun fichier.
 
 import (
 	"bytes"
@@ -40,15 +45,9 @@ import (
 	"golang.org/x/image/webp"
 
 	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/mapfondsidecar"
 	"levelup/go-api/internal/port"
 )
-
-// versionSchemaVue3D est la seule version du fichier de calage de l'image « Vue 3D » que le service lit : une autre
-// version est une image que ce serveur ne sait pas contrôler, tenue pour absente.
-const versionSchemaVue3D = 1
-
-// suffixeCalageVue3D est le suffixe du fichier qui porte la copie du calage, à côté de l'image (`<cle>.calage.json`).
-const suffixeCalageVue3D = ".calage.json"
 
 // extensionsVue3D associe le type MIME d'une image « Vue 3D » à l'extension de son fichier : liste blanche, un autre
 // type est refusé.
@@ -58,13 +57,6 @@ var extensionsVue3D = map[string]string{mimeImagePNG: ".png", mimeImageWebP: ".w
 // même carte ne doivent pas s'entrecroiser.
 var ecritureVue3D sync.Mutex
 
-// calageVue3D est le fichier `<cle>.calage.json` : le nom de l'image rangée et le calage auquel elle a été rendue.
-type calageVue3D struct {
-	SchemaVersion int          `json:"schemaVersion"`
-	Image         string       `json:"image"`
-	Calibration   calageDeFond `json:"calibration"`
-}
-
 // WithReplayMapVue3D donne au service la capacité de ranger et de servir l'image « Vue 3D » des cartes (bureau).
 func WithReplayMapVue3D() ReplayOption {
 	return func(s *replayService) { s.vue3d = true }
@@ -72,23 +64,33 @@ func WithReplayMapVue3D() ReplayOption {
 
 // MapBackgroundVue3DImage retourne les octets de l'image « Vue 3D » de la carte du match et son type MIME.
 func (s *replayService) MapBackgroundVue3DImage(ctx context.Context, matchID string) ([]byte, string, error) {
-	if !s.vue3d {
-		return nil, "", port.ErrMapBackgroundNotAvailable
-	}
 	key, err := s.resolveBackgroundKey(ctx, matchID)
 	if err != nil {
 		return nil, "", err
 	}
+	return s.readVue3DImage(ctx, key)
+}
+
+// MapBackgroundVue3DImageForMap est la jumelle de MapBackgroundVue3DImage keyée par CARTE (map_id).
+func (s *replayService) MapBackgroundVue3DImageForMap(ctx context.Context, mapID string) ([]byte, string, error) {
+	key, err := s.resolveBackgroundKeyForMap(ctx, mapID)
+	if err != nil {
+		return nil, "", err
+	}
+	return s.readVue3DImage(ctx, key)
+}
+
+// readVue3DImage lit l'image « Vue 3D » d'une clé de fond : publiée si elle est fraîche, sinon locale (bureau).
+func (s *replayService) readVue3DImage(ctx context.Context, key string) ([]byte, string, error) {
 	full, err := s.loadFullSidecar(ctx, key)
 	if err != nil {
 		return nil, "", err
 	}
-	nom := s.freshVue3DImage(ctx, key, calageDe(full.Calibration))
+	chemin, nom := s.vue3dImageFile(ctx, key, full.Calibration, full.Vue3D)
 	if nom == "" {
 		return nil, "", port.ErrMapBackgroundNotAvailable
 	}
-	mime := mimeParExtensionDeFond[strings.ToLower(filepath.Ext(nom))]
-	return lisFichierImage(filepath.Join(s.vue3dDir(), nom), mime, key)
+	return lisFichierImage(chemin, mimeParExtensionDeFond[strings.ToLower(filepath.Ext(nom))], key)
 }
 
 // StoreMapBackgroundVue3D range l'image « Vue 3D » rendue pour la carte du match, avec la copie du calage utilisé.
@@ -130,15 +132,6 @@ func (s *replayService) StoreMapBackgroundVue3D(ctx context.Context, matchID str
 	return nil
 }
 
-// vue3dImageName rend le nom de l'image « Vue 3D » à annoncer dans le calage servi de la carte du match : celui de
-// l'image rangée quand elle est fraîche au calage `cal`, vide sinon (et toujours vide sans la capacité).
-func (s *replayService) vue3dImageName(ctx context.Context, key string, cal calageDeFond) string {
-	if !s.vue3d {
-		return ""
-	}
-	return s.freshVue3DImage(ctx, key, cal)
-}
-
 func (s *replayService) vue3dDir() string {
 	return title.NewPathResolver(s.repoRoot).MapVue3DDir(s.titleSlug)
 }
@@ -147,13 +140,13 @@ func (s *replayService) vue3dDir() string {
 // copié lisible, de version connue, au calage du fond, image présente. Vide sinon ; un contenu qui manque à la règle est
 // journalisé, une absence franche ne l'est qu'au niveau debug.
 func (s *replayService) freshVue3DImage(ctx context.Context, key string, fond calageDeFond) string {
-	chemin := filepath.Join(s.vue3dDir(), key+suffixeCalageVue3D)
+	chemin := filepath.Join(s.vue3dDir(), key+mapfondsidecar.SuffixeCalageLocalVue3D)
 	blob, err := os.ReadFile(chemin) //nolint:gosec // fichier rangé par ce service, clé validée par cleDeFondSure
 	if errors.Is(err, os.ErrNotExist) {
 		slog.DebugContext(ctx, "rejeu 2D : pas d'image Vue 3D pour cette clé", "cle", key, "titleSlug", s.titleSlug)
 		return ""
 	}
-	var rec calageVue3D
+	var rec mapfondsidecar.CalageLocalVue3D
 	if err == nil {
 		err = json.Unmarshal(blob, &rec)
 	}
@@ -162,7 +155,7 @@ func (s *replayService) freshVue3DImage(ctx context.Context, key string, fond ca
 			"err", err, "cle", key, "path", chemin, "titleSlug", s.titleSlug)
 		return ""
 	}
-	if rec.SchemaVersion != versionSchemaVue3D || !nomImageVue3DSur(key, rec.Image) {
+	if rec.SchemaVersion != mapfondsidecar.VersionSchemaCalageLocalVue3D || !mapfondsidecar.NomImageLocaleVue3DSur(key, rec.Image) {
 		slog.WarnContext(ctx, "rejeu 2D : calage de l'image Vue 3D inconnu, image tenue pour absente",
 			"version", rec.SchemaVersion, "image", rec.Image, "cle", key, "titleSlug", s.titleSlug)
 		return ""
@@ -178,21 +171,6 @@ func (s *replayService) freshVue3DImage(ctx context.Context, key string, fond ca
 		return ""
 	}
 	return rec.Image
-}
-
-// nomImageVue3DSur dit si `nom`, lu dans un fichier, est le nom d'une image « Vue 3D » de la clé : `<cle>` suivi d'une
-// extension de la liste blanche, sans séparateur. Le fichier se remplace : le nom n'est jamais cru sur parole.
-func nomImageVue3DSur(key, nom string) bool {
-	if nom == "" || filepath.Base(nom) != nom || strings.ContainsAny(nom, `/\`) {
-		return false
-	}
-	ext := filepath.Ext(nom)
-	for _, e := range extensionsVue3D {
-		if ext == e {
-			return nom == key+e
-		}
-	}
-	return false
 }
 
 // controleImageVue3D vérifie que les octets sont bien une image du type annoncé, aux dimensions du calage du fond.
@@ -229,11 +207,11 @@ func (s *replayService) rangeVue3D(ctx context.Context, key, ext string, data []
 	if err := ecrisAtomiquement(ctx, filepath.Join(dir, nom), data); err != nil {
 		return err
 	}
-	rec, err := json.Marshal(calageVue3D{SchemaVersion: versionSchemaVue3D, Image: nom, Calibration: fond})
+	rec, err := json.Marshal(mapfondsidecar.CalageLocalVue3D{SchemaVersion: mapfondsidecar.VersionSchemaCalageLocalVue3D, Image: nom, Calibration: fond})
 	if err != nil {
 		return err
 	}
-	if err := ecrisAtomiquement(ctx, filepath.Join(dir, key+suffixeCalageVue3D), rec); err != nil {
+	if err := ecrisAtomiquement(ctx, filepath.Join(dir, key+mapfondsidecar.SuffixeCalageLocalVue3D), rec); err != nil {
 		return err
 	}
 	for _, autre := range extensionsVue3D {

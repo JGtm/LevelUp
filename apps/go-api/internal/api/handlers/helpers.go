@@ -144,12 +144,12 @@ func writeJSON(w http.ResponseWriter, status int, v interface{}) {
 	if err != nil {
 		slog.Error("writeJSON: marshal failed", "err", err)
 		// Réponse d'erreur inline — pas via writeError pour éviter la récursion.
-		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Type", contentTypeJSON)
 		w.WriteHeader(http.StatusInternalServerError)
 		_, _ = w.Write([]byte(`{"code":"encode_error","message":"erreur de sérialisation","retryable":true}` + "\n"))
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", contentTypeJSON)
 	w.WriteHeader(status)
 	_, _ = w.Write(body)
 	_, _ = w.Write([]byte("\n"))
@@ -175,7 +175,7 @@ func writeJSONCached(w http.ResponseWriter, r *http.Request, status int, v inter
 		writeError(r.Context(), w, http.StatusInternalServerError, "encode_error", "erreur de sérialisation")
 		return
 	}
-	servirBlobAvecETag(w, r, body, "application/json", "")
+	servirBlobAvecETag(w, r, body, contentTypeJSON, "")
 }
 
 // writeError écrit une réponse d'erreur JSON standardisée avec un message écrit à la main et
@@ -191,9 +191,9 @@ func writeError(ctx context.Context, w http.ResponseWriter, status int, code, me
 		clientMessage = "internal error"
 	}
 	writeJSON(w, status, map[string]interface{}{
-		"code":      code,
-		"message":   clientMessage,
-		"retryable": status >= 500,
+		jsonKeyCode:      code,
+		jsonKeyMessage:   clientMessage,
+		jsonKeyRetryable: status >= 500,
 	})
 }
 

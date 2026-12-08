@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { DB_BUSY_RETRY_MS, dbBusyRefetchInterval, isDbBusyError, withDbBusyRefetch } from './dbBusy'
+import {
+  DB_BUSY_RETRY_MS,
+  classifyApiError,
+  dbBusyRefetchInterval,
+  isDbBusyError,
+  isTransientError,
+  withDbBusyRefetch,
+} from './dbBusy'
 
 const BASE_OCCUPEE = { code: 'db_busy', message: 'database is currently busy, please retry', retryable: true, status: 503 }
 
@@ -68,5 +75,82 @@ describe('withDbBusyRefetch', () => {
     const propre = vi.fn(() => 30_000)
     withDbBusyRefetch<{ n: number }>(propre)(query(null, { n: 2 }) as never)
     expect(propre).toHaveBeenCalledWith({ n: 2 })
+  })
+})
+
+describe('classifyApiError — une famille par erreur', () => {
+  const api = (status: number, code = 'x') => ({ status, code, message: 'm', retryable: false })
+
+  it('base occupée : 503 et un code de base occupée', () => {
+    expect(classifyApiError(BASE_OCCUPEE)).toBe('db_busy')
+    expect(classifyApiError({ ...BASE_OCCUPEE, code: 'home_page_db_recovering' })).toBe('db_busy')
+  })
+
+  it('passagère : réseau coupé (TypeError de fetch)', () => {
+    expect(classifyApiError(new TypeError('Failed to fetch'))).toBe('transient')
+  })
+
+  it('passagère : délai dépassé', () => {
+    expect(classifyApiError(new DOMException('signal timed out', 'TimeoutError'))).toBe('transient')
+  })
+
+  it.each([500, 502, 503, 504])('passagère : erreur serveur %i (un 503 sans code de base occupée aussi)', (status) => {
+    expect(classifyApiError(api(status))).toBe('transient')
+  })
+
+  it.each([400, 401, 403, 404, 408, 409, 422, 429])('permanente : %i remplace la page', (status) => {
+    expect(classifyApiError(api(status))).toBe('permanent')
+  })
+
+  it('permanente : annulation, erreur de programmation, valeur étrangère', () => {
+    expect(classifyApiError(new DOMException('aborted', 'AbortError'))).toBe('permanent')
+    expect(classifyApiError(new SyntaxError('Unexpected token'))).toBe('permanent')
+    expect(classifyApiError(new Error('boom'))).toBe('permanent')
+    expect(classifyApiError(null)).toBe('permanent')
+    expect(classifyApiError(undefined)).toBe('permanent')
+    expect(classifyApiError('db_busy')).toBe('permanent')
+  })
+
+  it('isTransientError : base occupée et passagère oui, permanente non', () => {
+    expect(isTransientError(BASE_OCCUPEE)).toBe(true)
+    expect(isTransientError(api(500))).toBe(true)
+    expect(isTransientError(api(404))).toBe(false)
+  })
+})
+
+describe('nouvel essai automatique des erreurs passagères', () => {
+  it('une erreur passagère d\'une page déjà chargée est relancée toutes les 5 s', () => {
+    expect(dbBusyRefetchInterval({ status: 500, code: 'internal' }, true)).toBe(5_000)
+    expect(dbBusyRefetchInterval(new TypeError('Failed to fetch'), true)).toBe(5_000)
+  })
+
+  it('sans donnée, seule la base occupée est relancée ; l\'écran d\'erreur garde son bouton', () => {
+    expect(dbBusyRefetchInterval({ status: 500, code: 'internal' }, false)).toBe(false)
+    expect(dbBusyRefetchInterval(BASE_OCCUPEE, false)).toBe(5_000)
+  })
+
+  it('une erreur permanente n\'est jamais relancée', () => {
+    expect(dbBusyRefetchInterval({ status: 404, code: 'not_found' }, true)).toBe(false)
+    expect(dbBusyRefetchInterval({ status: 403, code: 'forbidden' }, true)).toBe(false)
+  })
+
+  it('withDbBusyRefetch : 5xx avec données = 5 s, sans donnée = rythme propre', () => {
+    const propre = withDbBusyRefetch<unknown>(() => 60_000)
+    expect(propre({ state: { error: { status: 500, code: 'x' }, data: { a: 1 } } } as never)).toBe(5_000)
+    expect(propre({ state: { error: { status: 500, code: 'x' }, data: undefined } } as never)).toBe(60_000)
+  })
+})
+
+describe('statuts de passerelle : page gardée, aucun sondage', () => {
+  const api = (status: number) => ({ status, code: 'x', message: 'm', retryable: true })
+
+  it.each([502, 504])('%i reste passagère (bandeau) mais n\'est pas relancée seule', (status) => {
+    expect(classifyApiError(api(status))).toBe('transient')
+    expect(dbBusyRefetchInterval(api(status), true)).toBe(false)
+  })
+
+  it('500 avec données : 5 s ; la base occupée reste relancée', () => {
+    expect(dbBusyRefetchInterval(api(500), true)).toBe(5_000)
+    expect(dbBusyRefetchInterval(BASE_OCCUPEE, true)).toBe(5_000)
   })
 })

@@ -241,15 +241,15 @@ func (p *SharedSocialPersister) persistMomentVotes(ctx context.Context, tx *sql.
 		return nil
 	}
 	stmt, err := tx.PrepareContext(ctx, `
-		INSERT INTO highlight_moment_votes_history (voter_slug, match_id, moment_id, xuid, vote)
-		VALUES (?, ?, ?, ?, ?)
+		INSERT INTO highlight_moment_votes_history (voter_slug, match_id, moment_id, xuid, vote, window_start_ms, window_end_ms)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
 	`)
 	if err != nil {
 		return err
 	}
 	defer stmt.Close()
 	for _, r := range rows {
-		if _, err := stmt.ExecContext(ctx, r.VoterSlug, r.MatchID, r.MomentID, r.XUID, r.Vote); err != nil {
+		if _, err := stmt.ExecContext(ctx, r.VoterSlug, r.MatchID, r.MomentID, r.XUID, r.Vote, r.WindowStartMs, r.WindowEndMs); err != nil {
 			return fmt.Errorf("moment vote %s/%s: %w", r.MatchID, r.MomentID, err)
 		}
 	}

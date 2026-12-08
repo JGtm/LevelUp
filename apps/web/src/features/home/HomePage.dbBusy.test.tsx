@@ -40,7 +40,7 @@ describe('HomePage — base occupée', () => {
       server.use(busyHome(code))
       render(<HomePage />, { wrapper })
       expect(await screen.findByTestId('home-data-updating')).toHaveTextContent('Données en cours de mise à jour')
-      expect(screen.queryByText('home.empty.error_title')).not.toBeInTheDocument()
+      expect(screen.queryByText('Accueil indisponible')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /réessayer/i })).not.toBeInTheDocument()
     },
   )
@@ -54,5 +54,40 @@ describe('HomePage — base occupée', () => {
     await client.refetchQueries()
     expect(await screen.findByTestId('home-data-updating')).toBeInTheDocument()
     expect(screen.getByText('Taux de victoire')).toBeInTheDocument()
+  })
+})
+
+const homeFails = (status: number, code: string) =>
+  http.get('/api/v1/players/:playerSlug/pages/home', () =>
+    HttpResponse.json({ code, message: 'échec', retryable: status >= 500 }, { status }),
+  )
+
+describe('HomePage — rechargement raté sur une page déjà chargée', () => {
+  async function chargerPuis(echec: ReturnType<typeof http.get>) {
+    render(<HomePage />, { wrapper })
+    await waitFor(() => expect(screen.getByText('Taux de victoire')).toBeInTheDocument())
+    server.use(echec)
+    await client.refetchQueries()
+  }
+
+  it.each([
+    ['erreur serveur 500', homeFails(500, 'internal_error')],
+    ['erreur serveur 503 sans base occupée', homeFails(503, 'service_unavailable')],
+    ['réseau coupé', http.get('/api/v1/players/:playerSlug/pages/home', () => HttpResponse.error())],
+  ])('%s : les données restent, avec le bandeau', async (_nom, echec) => {
+    await chargerPuis(echec)
+    expect(await screen.findByTestId('home-data-updating')).toHaveTextContent('Nouvel essai automatique')
+    expect(screen.getByText('Taux de victoire')).toBeInTheDocument()
+    expect(screen.queryByText('Accueil indisponible')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [404, 'player_not_found'],
+    [403, 'player_forbidden'],
+  ])('%i : la page est remplacée par l\'erreur, sans bandeau', async (status, code) => {
+    await chargerPuis(homeFails(status, code))
+    expect(await screen.findByText('Accueil indisponible')).toBeInTheDocument()
+    expect(screen.queryByTestId('home-data-updating')).not.toBeInTheDocument()
+    expect(screen.queryByText('Taux de victoire')).not.toBeInTheDocument()
   })
 })

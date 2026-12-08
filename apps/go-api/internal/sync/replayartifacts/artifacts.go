@@ -112,6 +112,7 @@ type SettingsReader interface {
 // enqueue peut être nil : un chemin de sync qui n'a pas accès à la file dégrade en
 // « aucune construction » plutôt qu'en construction locale silencieuse.
 func NewHook(cfg *config.AppConfig, store SettingsReader, enqueue EnqueueFunc) *Hook {
+	gate := cfg.TrackedProfileGateDansLeDoute()
 	load := func() *settingsPkg.AppSettings {
 		if store == nil {
 			return nil
@@ -148,13 +149,7 @@ func NewHook(cfg *config.AppConfig, store SettingsReader, enqueue EnqueueFunc) *
 		BuildOne:    SpawnBuildOneAvecFils(cfg.Capabilities.DecoderThreads),
 		FilmCatchUp: cfg.Capabilities.FilmCatchUp,
 		Tracked: func(titleSlug, xuid string) bool {
-			ok, err := cfg.HasTrackedProfile(titleSlug, xuid)
-			if err != nil {
-				// Dans le doute on marque : une marque de trop est effacée au prochain passage, une marque manquante laisse des notes périmées.
-				slog.Warn("rejeu 2D : profils suivis illisibles, marque posée dans le doute", "title_slug", titleSlug, "err", err)
-				return true
-			}
-			return ok
+			return gate(context.Background(), titleSlug, xuid)
 		},
 	}
 }
@@ -334,7 +329,7 @@ func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 	// c'est précisément l'ambiguïté que ce lot ferme. Elle est publiée à la SORTIE, sur toutes
 	// les sorties : `retard` est ce que la sélection a laissé de côté, et chaque chemin y ajoute ce
 	// que la passe n'a pas atteint (budget de temps, report à la fin d'une partie).
-	defer func() { publierRetard(d, titre, retard) }()
+	defer func() { publierRetard(ctx, d, titre, retard) }()
 	if len(work) == 0 {
 		// SÉLECTION VIDE ≠ ÉTAPE MUETTE. Sans cette ligne, « la fenêtre de rétention a tout
 		// écarté » et « l'étape n'a jamais tourné » s'écrivent pareil dans le journal : rien.
@@ -395,9 +390,13 @@ func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 
 // publierRetard publie le retard qui reste APRÈS le cycle : la jauge expvar, et l'arriéré de rejeux
 // que lisent l'ordonnanceur et l'écran d'état de l'historique (`filmbacklog`).
-func publierRetard(d Deps, titre string, retard int) {
+// Le retard du joueur du cycle est publié à part ([retardDuJoueur]) : le report des notes ne lit que lui.
+func publierRetard(ctx context.Context, d Deps, titre string, retard int) {
 	observability.SetIntT(titre, CompteurRetard, int64(retard))
 	filmbacklog.Publier(d.TitleSlug, filmbacklog.Rejeux, retard)
+	if d.XUID != "" {
+		filmbacklog.PublierJoueur(d.TitleSlug, d.XUID, filmbacklog.Rejeux, retardDuJoueur(ctx, d, retard))
+	}
 }
 
 // selectionnerLeTravail compose le lot du cycle et rend le retard qui subsiste après lui.

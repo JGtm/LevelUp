@@ -20,15 +20,15 @@ import (
 //   - nil quand rien ne peut servir ce titre : Manager absent (mode legacy, le moteur ouvre
 //     alors sa base directement sous bail) ou ouverture en échec (journalisée). Jamais un
 //     repli sur le provider d'un autre titre.
-func (cfg *AppConfig) SharedProviderForTitle(titleSlug string) sharedprovider.Provider {
+func (c *AppConfig) SharedProviderForTitle(titleSlug string) sharedprovider.Provider {
 	if titleSlug == "" || title.IsDefaultSlug(titleSlug) {
-		return cfg.SharedProvider
+		return c.SharedProvider
 	}
-	if cfg.SharedManager == nil {
+	if c.SharedManager == nil {
 		return nil
 	}
-	path := SharedDBPath(cfg, titleSlug)
-	p, err := cfg.SharedManager.For(path, cfg.UserTimezone)
+	path := SharedDBPath(c, titleSlug)
+	p, err := c.SharedManager.For(path, c.UserTimezone)
 	if err != nil {
 		slog.Warn("SharedProviderForTitle: ouverture du provider du titre échouée, moteur en mode legacy",
 			"title", titleSlug, "path", path, "err", err)

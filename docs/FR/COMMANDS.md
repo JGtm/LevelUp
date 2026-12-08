@@ -357,6 +357,9 @@ go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit
 #    migration ; cohabite avec un serveur en marche) : une ligne par match, dont l'accord de la dernière
 #    tranche avec le badge, puis un bilan par raison. Sans --dry-run : SERVEUR ARRÊTÉ. --db et
 #    --replays-dir désignent une copie.
+#    ORDRE (badge de fin de match lu dans le film, D-19) : lancer `backfill-usage-summary` D'ABORD (il range
+#    les éliminations parfaites du film), PUIS cette commande ; le compte des matchs mesurés « dont la
+#    dernière tranche diffère du badge » du bilan doit alors valoir 0.
 go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
 go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
 
@@ -378,6 +381,23 @@ go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--li
 #    un autre dossier d'artefacts.
 go run ./cmd/levelup backfill-kickoff --dry-run [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
 go run ./cmd/levelup backfill-kickoff [--lot N] [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
+
+# 4 ter-ter. Calibrage des temps forts : verse les moments que les joueurs ont écartés (supprimer un clip range un
+#    vote « nul », ADR 0052 D-10) dans la vérité terrain du détecteur (`internal/service/highlights/testdata/
+#    verite_terrain.json`, clé `negatifs`) comme NÉGATIFS ANONYMISÉS : « un moment que le détecteur ne doit pas
+#    proposer ». La vérité terrain est versionnée et publique : elle ne porte que des clés anonymes (`M31` match,
+#    `J02` joueur). La table clé -> vrai match / vrai joueur vit HORS du dépôt, dans
+#    data/titles/<slug>/highlights_calibration/correspondance.json (`PathResolver.HighlightsCalibrationTablePath` ;
+#    à sauvegarder : sans elle, les clés déjà versées ne se relisent plus). La commande n'affiche jamais un
+#    identifiant réel. Elle lit les rejets par la vue `_latest` avec `OpenReadForQuery` (cohabite avec un serveur en
+#    marche). La fenêtre (axe du rejeu) est mise sur l'horloge du match avec l'artefact de rejeu du match ; sans
+#    artefact, le rejet reste pour une prochaine exécution ; un rejet rangé sans fenêtre est versé sans fenêtre
+#    (non jugeable). Idempotente : un rejet déjà versé n'est pas dupliqué. Elle reprend aussi les clés du
+#    `testdata/ids.local.json` des tests, pour que les nouvelles clés ne les recoupent jamais. --dry-run affiche le
+#    bilan et n'écrit rien (ni la table ni la vérité terrain). `TestVeriteTerrain` lit les négatifs : un moment que
+#    le détecteur propose sur une fenêtre écartée est une erreur.
+go run ./cmd/levelup calibrate-highlights --dry-run [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
+go run ./cmd/levelup calibrate-highlights [--truth FICHIER] [--table FICHIER] [--ids-locaux FICHIER] [--db CHEMIN] [--replays-dir DOSSIER] [--title S]
 
 # 4 ter-bis. Durées écrêtées : les matchs dont la durée du registre est plus courte que le jeu (dernier
 #    temps fort plus de 60 s après la durée, OU rejeu rangé plus long que la durée de plus de 30 s).
@@ -853,7 +873,7 @@ CGO_ENABLED=1 go run ./cmd/mapcallouts-build --lexique --forge-only     # + lexi
 
 #### mapfond-build
 
-Cinq gestes, et eux seuls (chaque option se rattache à l'un d'eux ; `go run ./cmd/mapfond-build -h` les liste
+Six gestes, et eux seuls (chaque option se rattache à l'un d'eux ; `go run ./cmd/mapfond-build -h` les liste
 rangées) :
 
 1. **Cuire des cartes** — l'image du fond et le sidecar de chaque carte retenue.
@@ -864,8 +884,10 @@ rangées) :
    déjà publiés. Exclut `--plan-seul` et `--relief-seul`.
 5. **Produire le tableau avant / après** (`--rapport-tsv`, avec `--avant-dir`) — une ligne TSV par carte traitée, à côté
    d'une cuisson ou de l'un des trois gestes « seul ».
+6. **Ajouter les images « Satellite » publiées** (`--vue3d-seul`, avec `--vue3d-depuis`) — les images 3D de dessus et
+   le champ `vue3d` du sidecar. Exclut les trois autres gestes « seul ».
 
-Communes aux gestes 1 à 4 (sélection et sortie) : `--maps` (carte native : son dossier installé, par exemple
+Communes aux gestes 1 à 4 (sélection et sortie ; le geste 6 ne prend que `--maps`, `--title` et `--out-dir`) : `--maps` (carte native : son dossier installé, par exemple
 `ridgeline` ; carte Forge : son `map_id` ; vide = toutes les cartes du catalogue installées localement), `--title slug`,
 `--out-dir DIR` (défaut `PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FICHIER[,FICHIER...]`
 (l'avis du user, carte par carte, sur le croisement fond / maillage de navigation : le premier fichier donne la règle, les
@@ -972,6 +994,34 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres
 - Écrit une ligne par carte traitée (action, mode et marge du rognage, composantes retenues, part de matière rognée,
   ancres au sol avant / après, arêtes du plan, cartes à revoir). `--avant-dir` porte les sidecars d'avant le lancement ;
   sans lui, les colonnes « avant » restent vides. Vaut pour une cuisson, pour `--plan-seul`, pour `--relief-seul` et pour `--apparitions-seul`.
+
+##### 6. Ajouter les images « Satellite » (vue 3D de dessus) publiées
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<dossier du poste>"
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<dossier>" --maps "<cle>"
+```
+
+- Ne cuit rien et ne lit aucun fichier du jeu. Le dossier porte, par carte, une image rendue par la scène 3D et un
+  `<cle>.calage.json` qui recopie le calage du fond auquel elle a été rendue (les fichiers que l'application de bureau
+  range dans `<Data>/titles/{slug}/map_vue3d/`, ou ceux de l'outil de rendu du mainteneur). Chaque image est ajoutée à
+  `--out-dir` sous le nom `{cle}.vue3d.webp`, et le sidecar reçoit le champ `vue3d` (`image`, `calibration`) par
+  `internal/mapfondsidecar`.
+- Une image n'entre que si son fond est publié, si elle est en WebP, si sa copie de calage est celle du sidecar et si
+  elle se décode aux dimensions de ce calage. Le rapport liste les clés ajoutées et celles écartées avec leur motif, et
+  compte celles déjà identiques (par exemple une image restée en PNG, ou un calage qui ne correspond plus). Le dossier source
+  n'est jamais modifié. Une image dont le calage diffère du calage publié compte aussi pour absente côté serveur.
+- Les images arrivent déjà coupées (l'outil de rendu du mainteneur les coupe) : seule la silhouette du fond par défaut
+  (l'alpha de l'image plan, sinon de l'image rendu), élargie d'un mètre, peut être opaque. Le geste le contrôle et ajoute les
+  octets tels quels. Il refuse une image non coupée (un pixel opaque, alpha supérieur à 127, hors de la silhouette élargie)
+  et une image vide (silhouette couverte à moins de 5 %), de même qu'un fond sans silhouette lisible (absent, illisible ou
+  sans alpha).
+- Exclut les trois autres gestes « seul ». Accepte `--maps`, `--title` et `--out-dir` ; les options de cuisson, du jeu
+  et du rapport (`--natives`, `--forge`, `--avis`, `--rapport-tsv`, `--avant-dir`) sont refusées.
+- Une cuisson complète ultérieure garde le champ tant que le calage ne change pas, et le retire (avec l'image) quand il
+  change (le journal le dit) : les images sont alors refaites puis ajoutées de nouveau. La cuisson ne relit l'ancien
+  sidecar que dans `--out-dir` : une cuisson vers un autre dossier (un aperçu copié ensuite sur le dossier publié) écrit
+  des sidecars sans le champ. Après une telle copie, relancer `--vue3d-seul`.
 
 #### mapfond-webp
 

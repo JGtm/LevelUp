@@ -143,7 +143,7 @@ func homeJSONOutput(ctx context.Context, v any, ifNoneMatch, cacheControl string
 	}
 	return &homePageOutput{
 		Status:       http.StatusOK,
-		ContentType:  "application/json",
+		ContentType:  contentTypeJSON,
 		CacheControl: cacheControl,
 		ETag:         etag,
 		Vary:         []string{homeVary},

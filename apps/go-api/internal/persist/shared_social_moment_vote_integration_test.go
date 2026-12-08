@@ -68,11 +68,11 @@ func TestMomentVote_RejetAppendOnlyEtLuParLaVue(t *testing.T) {
 		t.Fatalf("RejectedMoments: %v", err)
 	}
 	key := domain.MomentVoteKey("0edb8512", voteMoment, voteXUID)
-	if _, ok := got[key]; !ok || len(got) != 1 {
+	if _, ok := got.Exact[key]; !ok || got.Len() != 1 {
 		t.Errorf("moments écartés = %v ; attendu seulement %q", got, key)
 	}
 	none, err := duckdb.NewMomentVoteRepo(pdb).RejectedMoments(ctx, "Inconnu")
-	if err != nil || len(none) != 0 {
+	if err != nil || none.Len() != 0 {
 		t.Errorf("un joueur sans rejet doit voir un ensemble vide : %v, %v", none, err)
 	}
 }
@@ -145,18 +145,18 @@ func TestMomentVote_UnClipVivantRendLeMoment(t *testing.T) {
 	}
 	repo := duckdb.NewMomentVoteRepo(pdb)
 	got, err := repo.RejectedMoments(ctx, "Spartan 7")
-	if err != nil || len(got) != 1 {
+	if err != nil || got.Len() != 1 {
 		t.Fatalf("moment écarté attendu : %v, %v", got, err)
 	}
 	fresh := seedVoteClip(t, db, "Spartan 7", "Spartan 7/clips/b.mp4")
 	got, err = repo.RejectedMoments(ctx, "Spartan 7")
-	if err != nil || len(got) != 0 {
+	if err != nil || got.Len() != 0 {
 		t.Errorf("un clip refait doit rendre le moment à la liste : %v, %v", got, err)
 	}
 	if _, err := db.SQLDb().Exec(`UPDATE media_files SET status = ? WHERE id = ?`, domain.MediaStatusDeleted, fresh); err != nil {
 		t.Fatal(err)
 	}
-	if got, err = repo.RejectedMoments(ctx, "Spartan 7"); err != nil || len(got) != 1 {
+	if got, err = repo.RejectedMoments(ctx, "Spartan 7"); err != nil || got.Len() != 1 {
 		t.Errorf("le clip refait supprimé, le moment redevient écarté : %v, %v", got, err)
 	}
 }
@@ -172,11 +172,106 @@ func TestMomentVote_LeJoueurEcritEstLeJoueurLu(t *testing.T) {
 	}
 	for _, lu := range []string{"Spartan 7", "spartan 7", "  SPARTAN 7 "} {
 		got, err := duckdb.NewMomentVoteRepo(pdb).RejectedMoments(ctx, lu)
-		if err != nil || len(got) != 1 {
+		if err != nil || got.Len() != 1 {
 			t.Errorf("lecture sous %q : %v, %v", lu, got, err)
 		}
 	}
-	if got, _ := duckdb.NewMomentVoteRepo(pdb).RejectedMoments(ctx, "Spartan 8"); len(got) != 0 {
+	if got, _ := duckdb.NewMomentVoteRepo(pdb).RejectedMoments(ctx, "Spartan 8"); got.Len() != 0 {
 		t.Errorf("un autre joueur ne voit pas ce rejet : %v", got)
+	}
+}
+
+// La fenêtre du moment écarté est rangée avec son rejet (INSERT seul) et relue par la vue `_latest` : fenêtre et identité
+// pour un rejet récent, identité seule pour un rejet rangé avant la fenêtre (colonnes nulles).
+func TestMomentVote_FenetreRangeeAvecLeRejet(t *testing.T) {
+	db, pdb := openVoteDB(t)
+	ctx := context.Background()
+	repo := duckdb.NewMediaRepo(pdb)
+	if err := repo.RejectClipMoment(ctx, domain.MomentVote{
+		VoterSlug: "Spartan 7", MatchID: voteMatch, MomentID: voteMoment, XUID: voteXUID, Vote: domain.MomentVoteNul,
+		HasWindow: true, WindowStartMs: 6_000, WindowEndMs: 8_000,
+	}); err != nil {
+		t.Fatalf("RejectClipMoment: %v", err)
+	}
+	if _, err := db.SQLDb().Exec(`INSERT INTO highlight_moment_votes_history (voter_slug, match_id, moment_id, xuid, vote)
+		VALUES ('spartan 7', ?, 'ancien-rejet', ?, 'nul')`, voteMatch, voteXUID); err != nil {
+		t.Fatalf("rejet d'avant la fenêtre: %v", err)
+	}
+	got, err := duckdb.NewMomentVoteRepo(pdb).RejectedMoments(ctx, "Spartan 7")
+	if err != nil {
+		t.Fatalf("RejectedMoments: %v", err)
+	}
+	if got.Len() != 2 {
+		t.Fatalf("deux moments écartés attendus : %+v", got)
+	}
+	if len(got.Windows) != 1 {
+		t.Fatalf("une seule fenêtre attendue (l'ancien rejet n'en a pas) : %+v", got.Windows)
+	}
+	w := got.Windows[0]
+	if w.ShortMatchID != "0edb8512" || w.XUID != voteXUID || w.StartMs != 6_000 || w.EndMs != 8_000 {
+		t.Errorf("fenêtre = %+v", w)
+	}
+	// Une autre identité dont l'ancre tombe dans la fenêtre est écartée ; l'ancien rejet n'écarte que son identité.
+	anchor := int64(7_000)
+	if !got.Rejects("0edb8512", "identite-apres-revision", voteXUID, &anchor) {
+		t.Error("le moment dont l'ancre tombe dans la fenêtre doit rester écarté")
+	}
+	if got.Rejects("0edb8512", "identite-apres-revision", "autre-joueur", &anchor) {
+		t.Error("la fenêtre ne vaut que pour le joueur du moment")
+	}
+	if !got.Rejects("0edb8512", "ancien-rejet", voteXUID, nil) {
+		t.Error("l'ancien rejet garde la règle de l'identité exacte")
+	}
+}
+
+// Les rejets de TOUS les joueurs, pour le calibrage du détecteur : l'état courant par la vue `_latest` (un rejet
+// ré-écrit avec une fenêtre ne compte qu'une fois, avec la fenêtre la plus récente), un clip vivant du même moment
+// l'annule, et la base est ouverte comme le fait le serveur (lecture seule, sans écrire).
+func TestMomentVote_RejectionsLitLaVueLatestDeTousLesJoueurs(t *testing.T) {
+	db, pdb := openVoteDB(t)
+	ctx := context.Background()
+	repo := duckdb.NewMediaRepo(pdb)
+	reject := func(voter, moment string, window bool, start, end int64) {
+		t.Helper()
+		if err := repo.RejectClipMoment(ctx, domain.MomentVote{
+			VoterSlug: voter, MatchID: voteMatch, MomentID: moment, XUID: voteXUID, Vote: domain.MomentVoteNul,
+			HasWindow: window, WindowStartMs: start, WindowEndMs: end,
+		}); err != nil {
+			t.Fatalf("RejectClipMoment: %v", err)
+		}
+	}
+	reject("Spartan 7", "m-sans-fenetre", false, 0, 0)
+	reject("Spartan 7", "m-refait", false, 0, 0)
+	reject("Spartan 7", "m-refait", true, 6_000, 8_000) // même moment réécrit : une seule ligne courante
+	reject("Autre", "m-autre", true, 1_000, 2_000)
+	// Un moment dont un clip vivant existe n'est pas un rejet courant.
+	reject("Spartan 7", voteMoment, true, 3_000, 4_000)
+	seedVoteClip(t, db, "Spartan 7", "Spartan 7/clips/a.mp4")
+	if _, err := db.SQLDb().Exec("CHECKPOINT"); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := duckdb.NewMomentVoteRepoAt(db.Path()).Rejections(ctx)
+	if err != nil {
+		t.Fatalf("Rejections: %v", err)
+	}
+	if len(got) != 3 {
+		t.Fatalf("3 rejets courants attendus (sans fenêtre, refait, autre joueur) : %+v", got)
+	}
+	byMoment := map[string]domain.MomentVote{}
+	for _, v := range got {
+		byMoment[v.MomentID] = v
+	}
+	if v := byMoment["m-refait"]; !v.HasWindow || v.WindowStartMs != 6_000 || v.WindowEndMs != 8_000 {
+		t.Errorf("le rejet réécrit garde la fenêtre la plus récente : %+v", v)
+	}
+	if v := byMoment["m-sans-fenetre"]; v.HasWindow || v.MatchID != voteMatch || v.XUID != voteXUID {
+		t.Errorf("rejet sans fenêtre : %+v", v)
+	}
+	if _, ok := byMoment["m-autre"]; !ok {
+		t.Error("le rejet d'un autre joueur est lu aussi")
+	}
+	if _, ok := byMoment[voteMoment]; ok {
+		t.Error("un clip vivant du même moment annule le rejet")
 	}
 }

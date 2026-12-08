@@ -14,7 +14,7 @@
  * enregistrée (`errorUpdatedAt` à 0), l'état retombe alors à faux sans attendre.
  */
 import { useState } from 'react'
-import { isDbBusyError } from './dbBusy'
+import { classifyApiError, isDbBusyError } from './dbBusy'
 
 /** Ce que le hook lit du résultat d'un `useQuery` (le résultat entier s'y passe tel quel). */
 export interface DbBusyProbe {
@@ -41,7 +41,7 @@ export function useDbBusy(q: DbBusyProbe): boolean {
   return next
 }
 
-/** Ce que la page fait d'une base occupée : rien, laisser la place au message, ou garder ses données. */
+/** Ce que la page fait d'une erreur passagère : rien, laisser la place au message, ou garder ses données. */
 export type DbBusyView = 'none' | 'blocking' | 'banner'
 
 /**
@@ -53,7 +53,17 @@ export function dbBusyView(busy: boolean, hasData: boolean): DbBusyView {
   return hasData ? 'banner' : 'blocking'
 }
 
-/** `useDbBusy` + la décision d'affichage. Les pages testent `blocking` avant leur branche de chargement. */
+/**
+ * `useDbBusy` + la décision d'affichage. Les pages testent `blocking` avant leur branche de chargement.
+ *
+ * Une page qui a déjà ses données garde aussi son contenu, avec le bandeau, quand le rechargement
+ * échoue sur une erreur passagère autre que la base occupée (réseau, délai, 5xx : `classifyApiError`).
+ * Elle garde son `status: 'error'` et ses données pendant le nouvel essai : pas besoin d'état tenu.
+ * Une erreur permanente (401, 403, 404, autres 4xx) ne passe jamais en bandeau : la page l'affiche.
+ */
 export function useDbBusyView(q: DbBusyProbe & { data: unknown }): DbBusyView {
-  return dbBusyView(useDbBusy(q), q.data !== undefined)
+  const busy = useDbBusy(q)
+  const hasData = q.data !== undefined
+  const keptTransient = hasData && q.status === 'error' && classifyApiError(q.error) === 'transient'
+  return dbBusyView(busy || keptTransient, hasData)
 }

@@ -1,8 +1,9 @@
-// Package scheduler — auto_sync_relaunch.go : la relance du cycle demandée par la création d'un profil.
+// auto_sync_relaunch.go : la relance du cycle demandée par la création d'un profil.
 //
 // Le cycle lancé à la première création d'un profil liste les profils suivis au moment où il démarre ; un
 // profil créé pendant ce cycle (les deux jeux choisis au premier lancement) lui échappe. RunOnceTrigger
 // ignore une demande pendant un cycle : cette relance, elle, attend la fin du cycle puis en joue un.
+
 package scheduler
 
 import (

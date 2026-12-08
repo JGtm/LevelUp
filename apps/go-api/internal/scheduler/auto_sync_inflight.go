@@ -1,9 +1,10 @@
-// Package scheduler — auto_sync_inflight.go : les joueurs du cycle d'auto-sync en cours.
+// auto_sync_inflight.go : les joueurs du cycle d'auto-sync en cours.
 //
 // Le SyncGate ne suit les cycles de l'auto-sync que si le coordinateur du watcher y est branché ; sans
 // watcher (bureau, `watcher_presence_enabled` faux) c'est un NopSyncGate qui ne voit rien. Ce suivi propre
 // à l'ordonnanceur ne dépend pas du gate : un joueur est « en vol » de l'ouverture du cycle, dès que la liste
 // de ses joueurs est connue, à sa fin, y compris les joueurs que le cycle n'a pas encore atteints.
+
 package scheduler
 
 import (

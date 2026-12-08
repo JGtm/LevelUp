@@ -53,8 +53,9 @@ type SessionDetailMatchRow struct {
 	// Dégâts infligés / subis du match (pour la barre composite par match).
 	DamageDealt *float64 `json:"damage_dealt,omitempty"`
 	DamageTaken *float64 `json:"damage_taken,omitempty"`
-	// Placement du joueur (rang API, = "Rang" du scoreboard) + taille du lobby à la
-	// fin (participants present_at_completion, bots inclus) — pour le breakdown des placements.
+	// Placement du joueur (rang API, = "Rang" du scoreboard) + taille du lobby : le nombre de lignes du
+	// tableau des scores du match (bots et partants compris, fantômes écartés), la même que l'Explorateur
+	// (`MatchPlacementFields.LobbySize`) — pour le breakdown des placements.
 	Placement *int `json:"placement,omitempty"`
 	LobbySize *int `json:"lobby_size,omitempty"`
 	// Champs enrichis pour le tableau détail (Phase 3), projetés depuis StatsMatchRow.

@@ -1,4 +1,4 @@
-// Package scheduler — auto_sync_progress.go : la garde de progrès de la cadence de rattrapage.
+// auto_sync_progress.go : la garde de progrès de la cadence de rattrapage.
 //
 // La cadence courte (catchUpCycleInterval) n'a de sens que si les cycles avancent. Un joueur en échec
 // permanent (jeton mort, base illisible, liste qui échoue, film trop long en tête d'arriéré, match du haut
@@ -14,6 +14,7 @@
 //
 // Après catchUpStallLimit cycles d'affilée sans progrès, la cadence revient à l'intervalle réglé (journalisé) ;
 // un cycle qui progresse, une dette soldée ou un cycle demandé à la main remet le compteur à zéro.
+
 package scheduler
 
 import (

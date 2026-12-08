@@ -17,8 +17,9 @@ vi.mock('@jgtm/infinite-theater-3d-scene/scene3d.css', () => ({}))
 
 import { releaseScene3dSession, SceneMount } from './SceneMount'
 
-function hostOf(matchId: string): SceneHost {
+function hostOf(matchId: string, mapKey?: string): SceneHost {
   return {
+    mapKey,
     serverBase: '/api/v1/scene3d',
     matchId,
     document: {} as SceneHost['document'],
@@ -73,6 +74,37 @@ describe('SceneMount', () => {
     await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
     releaseScene3dSession()
     expect(releaseSceneSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('garde la carte d’un match à l’autre quand les deux matchs sont sur la même carte, la libère pour une autre carte', async () => {
+    // La session du paquet est celle de la page : on part d'une carte gardée, puis on compte les libérations.
+    const first = render(<SceneMount host={hostOf('s1', 'carte-a')} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
+    first.unmount()
+    releaseSceneSession.mockClear()
+    mountScene.mockClear()
+
+    const sameMap = render(<SceneMount host={hostOf('s2', 'carte-a')} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
+    expect(releaseSceneSession).not.toHaveBeenCalled()
+    sameMap.unmount()
+
+    const otherMap = render(<SceneMount host={hostOf('s3', 'carte-b')} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(2))
+    expect(releaseSceneSession).toHaveBeenCalledTimes(1)
+    otherMap.unmount()
+  })
+
+  it('sans clé de carte, un autre match libère la carte gardée', async () => {
+    mountScene.mockClear()
+    const first = render(<SceneMount host={hostOf('n1')} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
+    first.unmount()
+    releaseSceneSession.mockClear()
+    const second = render(<SceneMount host={hostOf('n2')} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(2))
+    expect(releaseSceneSession).toHaveBeenCalledTimes(1)
+    second.unmount()
   })
 
   it('remonte l’erreur d’un montage qui échoue au lieu de l’avaler', async () => {

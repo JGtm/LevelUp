@@ -425,3 +425,53 @@ func TestNommeImageDeFamille(t *testing.T) {
 		t.Error("un sidecar sans plan par mode doit refuser")
 	}
 }
+
+// Une image « Vue 3D » (`<cle>.vue3d.png`) n'est pas un fond : la sélection ne la prend jamais, même à côté du fond
+// de la même clé.
+func TestSelectionnePNG_NePrendJamaisUneImageVue3D(t *testing.T) {
+	dir := t.TempDir()
+	for _, nom := range []string{"carte.png", "carte.vue3d.png", "autre.vue3d.PNG"} {
+		if err := os.WriteFile(filepath.Join(dir, nom), make([]byte, 10), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fonds, err := selectionnePNG(dir, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fonds) != 1 || filepath.Base(fonds[0].chemin) != "carte.png" {
+		t.Errorf("sélection = %+v, attendu carte.png seul", fonds)
+	}
+}
+
+// Une image « Vue 3D » passée directement à la conversion est refusée sans rien toucher : ni WebP écrit, ni PNG
+// supprimé, ni sidecar réécrit.
+func TestConvertitUnFond_RefuseUneImageVue3D(t *testing.T) {
+	dir := t.TempDir()
+	chemin := filepath.Join(dir, "carte.vue3d.png")
+	f, err := os.Create(chemin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(f, construitImageSynthetique()); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := convertitUnFond(context.Background(), fondPNG{chemin: chemin}); err == nil {
+		t.Error("une image Vue 3D doit être refusée")
+	}
+	entrees, err := os.ReadDir(dir)
+	if err != nil || len(entrees) != 1 {
+		t.Errorf("dossier après refus = %v (%v), attendu le PNG seul", entrees, err)
+	}
+}
+
+// Le sidecar d'une image « Vue 3D » est celui de son fond, par son propre champ : jamais `<cle>.vue3d.json`.
+func TestSidecarDuFond_ImageVue3D(t *testing.T) {
+	sidecar, champ := sidecarDuFond(filepath.Join("dossier", "carte.vue3d.png"))
+	if sidecar != filepath.Join("dossier", "carte.json") || champ != champVue3D {
+		t.Errorf("sidecar %q, champ %d ; attendu dossier/carte.json, champVue3D", sidecar, champ)
+	}
+}

@@ -58,7 +58,7 @@ import { orientBounds, pivotOf } from '@/lib/replay/orientation'
 import { visibleBounds } from '@/lib/replay/replayLogic'
 import { useContentWidth } from '@/lib/replay/useContentWidth'
 import { useZoomResetOnTurns } from '@/lib/replay/useZoomResetOnTurns'
-import { resolveBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
+import { hasVue3d, resolveImageVariant } from '@/lib/replay/mapBackgroundVariant'
 import { splitPositionsByCut } from '@/lib/replay/reliefViewLogic'
 import { useReplayMapBackground, useReplayMapImage } from '@/lib/replay/queries'
 import { useTitleSlug } from '@/lib/title-routing'
@@ -130,8 +130,9 @@ export function MatchPositionsHeatmap({
     carte: dimensionsDuCadre(frame),
     boite: boiteDeLOccupation(largeurUtile),
   })
-  const demandee = resolveBackgroundVariant(backgroundStyle, background?.planImage)
-  // La variante RÉELLEMENT chargée (repli sur le rendu si le plan échoue) dit quel fond de base le relief module.
+  // Le Satellite tient la place du rendu quand le calage servi l'annonce (aucune lecture de capacité).
+  const demandee = resolveImageVariant(backgroundStyle, background?.planImage, hasVue3d(background))
+  // La variante RÉELLEMENT chargée (repli sur le rendu si le plan ou le satellite échoue) dit quel fond de base le relief module.
   const { image, variante } = useReplayMapImage(playerSlug, matchId, !!background && all.length > 0, demandee)
   // LE RELIEF ET LA COUPE PAR ÉTAGE : le fond de base (plan ou rendu) devient le relief, ou reste posé modulé par la coupe ;
   // les positions hors de l'étage choisi sont masquées, et le bloc dit combien.

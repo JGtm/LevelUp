@@ -58,14 +58,3 @@ func (a *PlayerMatchesAdapter) LoadPlayerMatches(
 	}
 	return rows, nil
 }
-
-// LobbySizesAtCompletion délègue à PlayerMatchesRepo (capability optionnelle
-// consommée par SessionPageService pour le breakdown de placements). Le slug est
-// ignoré (déjà capturé au constructeur).
-func (a *PlayerMatchesAdapter) LobbySizesAtCompletion(
-	ctx context.Context,
-	_ string,
-	matchIDs []string,
-) (map[string]int, error) {
-	return a.repo.LobbySizesAtCompletion(ctx, matchIDs)
-}

@@ -1,4 +1,5 @@
-// Package scheduler — session_purge.go : purge récurrente des sessions HTTP expirées.
+// session_purge.go : purge récurrente des sessions HTTP expirées.
+
 package scheduler
 
 import (

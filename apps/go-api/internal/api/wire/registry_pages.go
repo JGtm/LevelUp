@@ -276,6 +276,8 @@ func (r *ServiceRegistry) SessionPage(ctx context.Context, slug string) (port.Se
 		WithWeaponKillsRepo(r.weaponKillsRepoFor(pdb)).
 		WithWeaponAccuracyRepo(duckdb.NewWeaponAccuracyRepo(pdb)).
 		WithHighlightEventsRepo(duckdb.NewHighlightEventsRepo(pdb), pdb.XUID).
+		// Taille du lobby des lignes : le tableau final du match, comme l'Explorateur (une seule définition).
+		WithFinalScoreboards(duckdb.NewFinalScoreboardRepo(pdb)).
 		// Bloc « portée des engagements » (D22-4) : câblage INCONDITIONNEL, MÊME repo et
 		// MÊME classificateur que la Synthèse et la Timeseries. Le repo est le seul à
 		// savoir si ce titre a des positions par kill — il rend

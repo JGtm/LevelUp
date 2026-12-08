@@ -302,9 +302,9 @@ func TestCompute_BotsExclus(t *testing.T) {
 // Rev est liée aux règles du badge : un changement de poids, de sens ou de seuil sans montée de
 // Rev fait échouer ce test. Monter Rev, puis recopier la nouvelle empreinte ici.
 func TestRev_LieeAuxReglesDuBadge(t *testing.T) {
-	const empreinteRev1 = "min=2;kills:+2;deaths:-2;assists:+1;kda:+3;accuracy:+1;personal_score:+3;" +
+	const empreinteRev2 = "min=2;kills:+2;deaths:-2;assists:+1;kda:+3;accuracy:+1;personal_score:+3;" +
 		"damage_dealt:+2;damage_taken:-2;headshot_kills:+1;max_killing_spree:+1;perfect_kills:+1"
-	if Rev != 1 || analysis.MVPLVPRulesFingerprint() != empreinteRev1 {
+	if Rev != 2 || analysis.MVPLVPRulesFingerprint() != empreinteRev2 {
 		t.Fatalf("Rev=%d, empreinte %q : les règles du badge ont changé, monter Rev et figer l'empreinte",
 			Rev, analysis.MVPLVPRulesFingerprint())
 	}

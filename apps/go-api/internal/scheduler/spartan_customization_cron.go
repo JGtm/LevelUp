@@ -1,4 +1,4 @@
-// Package scheduler — spartan_customization_cron.go : cron leger qui
+// spartan_customization_cron.go : cron leger qui
 // rafraichit la customisation Spartan (banniere, emblem, backdrop,
 // spartan_id / service tag) de tous les profils suivis toutes les N heures,
 // POUR TOUS LES TITRES ACTIFS (title-aware, capability-driven).
@@ -28,6 +28,7 @@
 //
 // Pas de retry interne : si l'API echoue, on aura un status 'failed' ou
 // 'api_empty' en DB, et le cron prochain reessaiera. Best-effort.
+
 package scheduler
 
 import (

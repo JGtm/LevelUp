@@ -1,0 +1,18 @@
+ok  	levelup/go-api/internal/mapfondsidecar	2.546s
+ok  	levelup/go-api/internal/service	2.549s
+ok  	levelup/go-api/internal/service/citationsrelance	0.154s [no tests to run]
+ok  	levelup/go-api/internal/service/clips	0.158s [no tests to run]
+ok  	levelup/go-api/internal/service/fragdist	0.157s [no tests to run]
+ok  	levelup/go-api/internal/service/gameinstall	0.153s [no tests to run]
+ok  	levelup/go-api/internal/service/highlights	0.176s [no tests to run]
+ok  	levelup/go-api/internal/service/leadshareload	0.178s [no tests to run]
+ok  	levelup/go-api/internal/service/mapgroups	0.157s [no tests to run]
+ok  	levelup/go-api/internal/service/playerdirectory	0.179s [no tests to run]
+ok  	levelup/go-api/internal/service/replay3d	0.161s [no tests to run]
+ok  	levelup/go-api/internal/service/replayview	0.607s
+ok  	levelup/go-api/internal/service/roletimeload	0.183s [no tests to run]
+ok  	levelup/go-api/internal/service/scoringrevision	0.162s [no tests to run]
+ok  	levelup/go-api/internal/service/squadagg	0.161s [no tests to run]
+ok  	levelup/go-api/internal/service/teammates	0.154s [no tests to run]
+ok  	levelup/go-api/internal/api/handlers	0.320s
+exit=0

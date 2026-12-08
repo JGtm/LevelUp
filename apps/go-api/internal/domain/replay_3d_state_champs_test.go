@@ -36,6 +36,7 @@ func TestReplay3DState_ChampsServisAvecLecteur(t *testing.T) {
 		{"état d'un match à une qualité", Replay3DQualityState{},
 			[]string{"message", "position", "progress", "retryable", "state", "step", "waiting_for_game"}},
 		{"état des bibliothèques", Replay3DLibrariesState{}, []string{"message", "state"}},
+		{"état d'un match", Replay3DMatchState{}, []string{"high", "map_key", "standard"}},
 		{"carte construite", Replay3DMapEntry{}, []string{"map_key"}},
 		{"état d'ensemble", Replay3DDesktopState{},
 			[]string{"active", "cap_bytes", "failures", "failures_total", "format_notice", "free_bytes", "libraries", "libraries_bytes", "maps", "maps_bytes", "over_cap_bytes", "queue", "queue_length", "ready_total", "recent", "textures_bytes"}},

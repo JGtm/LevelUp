@@ -61,7 +61,7 @@ describe('useTacticalMapOffers', () => {
     get.mockRejectedValue(new Error('404'))
     const { result } = renderHook(() => useTacticalMapOffers('JGtm', 'streets'), { wrapper })
     await waitFor(() => expect(get).toHaveBeenCalled())
-    expect(result.current).toEqual({ planImage: undefined, reliefOffered: false })
+    expect(result.current).toEqual({ planImage: undefined, reliefOffered: false, vue3dOffered: false })
   })
 })
 

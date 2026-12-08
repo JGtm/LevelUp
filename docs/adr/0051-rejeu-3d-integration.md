@@ -219,3 +219,49 @@ above by the 3D scene, with the game's materials. Desktop only.
 - **No game element is distributed (D-8 unchanged).** The image is built on the player's machine from the player's own
   installation and stays there; it is not published, not copied to the repository and not served by the hosted server. Publishing
   such images (a Tactical or hosted use) would be a separate decision, since it contradicts D-8 to the letter.
+
+## Amendment of 2026-12-08 — The "3D view" images are published, and the view is called "Satellite"
+
+Decision of the maintainer, 2026-12-08. It amends D-8 and the last two bullets of the amendment of 2026-12-02 (the image
+"stays on the player's machine", and the Tactical route "refuses the variant"). The history above stays as written.
+
+- **D-8, amended.** The top-down images of the maps are now published in the repository, next to the map backgrounds. They
+  are renders, made by the scene, of the map elements of Halo Infinite; they are not game files, but they remain content
+  of the game's owners and fall under section 4 of `NOTICE`, on the same footing as the other map images. The other
+  clauses of D-8 are unchanged: no game file is distributed, and the scene's credit is kept.
+- **Where and how.** `data/titles/{slug}/reference/map_backgrounds/<key>.vue3d.webp`, WebP only, as the page produced it. The map's
+  sidecar `<key>.json` declares it in a field `vue3d` that holds `image` (the file name) and `calibration` (a copy of the
+  calibration of the background at the time of the render). Only `internal/mapfondsidecar` reads and writes the field.
+- **A stale image is an absent image (ADR 0049 D-15, unchanged in its rule).** An image is used only when its copy of the
+  calibration equals the published calibration of the sidecar. Otherwise it is as if it did not exist. A cooking that keeps
+  the calibration keeps the field; a cooking that changes it removes the field and the image.
+- **Order of the sources.** The published image is served first, by every deployment (hosted, desktop, demo). Failing
+  that, and on the desktop only, the local image of the amendment of 2026-12-02 is served, from
+  `<Data>/titles/{title}/map_vue3d/` (`<key>.webp` and `<key>.calage.json`). The local image keeps its own stale rule.
+- **The route.** `background.png?variante=vue3d` is now accepted by the replay route and by the Tactical route. An unknown
+  or stale image answers as an absent background.
+- **Three views, one name.** The image is offered in the 2D replay, in "Ground occupation" and in Tactical, under the label
+  "Satellite" (French and English). When it is offered, "Satellite" replaces "Render" in the choice of backgrounds.
+  Where it is not offered, the choice is unchanged.
+- **Made once, outside the repository.** The images are produced by the maintainer, on a machine that has the game, with a
+  tool kept outside the repository that drives the scene. They are then added to the repository by one gesture,
+  `mapfond-build --vue3d-seul --vue3d-depuis <folder>`. It checks each image (published sidecar, WebP, calibration copy
+  equal to the sidecar's, decoded size equal to the calibration's) and reports the images added, those already identical,
+  and those set aside with the reason. The folder it reads is never modified. The server still renders nothing.
+- **Images arrive cut, the gesture checks it.** The maintainer's rendering tool cuts each image to the silhouette of the
+  default background (the alpha of the plan image, else of the rendered image), widened by 1 metre (a square dilation,
+  rounded up to whole pixels), everything else being fully transparent. The gesture adds the bytes as they are and
+  refuses an image that keeps an opaque pixel (alpha above 127) outside that zone, or whose silhouette is covered under
+  5 % (empty). The calibration does not change, so positions stay exact.
+
+## Amendment of 2026-12-08 — The scene keeps a map once for all the matches played on it
+
+- **Key = map and quality.** The scene's session cache used to key a loaded map by the served path, which carries the
+  match id: a second match on the same map downloaded and decoded it again. The server now serves the map's key in the
+  state of a built match (`map_key`, the key the scene gives the map in its folder), the web page hands it to the scene
+  (`SceneHost.mapKey`), and the scene keys its cached map by that key and the quality. The session keeper of the page
+  keys by the same pair, so opening another match on the same map frees nothing. Without a key (match not built yet),
+  both fall back to one map per match, as before. The variant layer stays per match.
+- **The cache cap does not change** (512 MiB, shared with the libraries). A map whose counted size does not fit under it
+  is still evicted when its scene closes and loaded again at the next opening; the key helps the maps that fit (the
+  Forge maps and the lighter native ones). Raising the cap would cost 2 to 2.5 times its value in memory (the GPU copy).

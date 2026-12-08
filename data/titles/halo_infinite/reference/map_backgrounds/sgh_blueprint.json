@@ -42,6 +42,16 @@
   "planImage": "sgh_blueprint.plan.webp",
   "reliefImage": "sgh_blueprint.relief.webp",
   "reliefData": "sgh_blueprint.relief.json.gz",
+  "vue3d": {
+    "image": "sgh_blueprint.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.029,
+      "originX": -10.011253052711481,
+      "originY": 27.693047019958506,
+      "widthPx": 1605,
+      "heightPx": 1736
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 2052,

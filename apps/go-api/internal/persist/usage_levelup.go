@@ -13,14 +13,19 @@ type UsageLevelUpPlayer struct {
 	ShieldBreaks    *int
 	ShieldRecharges *int
 	RevengeKills    *int
+	// PerfectKills : éliminations parfaites lues dans le film (D-19). Nil = pas de ligne mesurée.
+	PerfectKills *int
 }
 
 // UsageLevelUp : les mesures d'un match, par xuid, et la révision du calcul qui les a produites.
 // La valeur zéro (Rev vide, aucun joueur) range une révision NULL et des colonnes NULL : une passe
 // que le rattrapage re-dérive toujours.
 type UsageLevelUp struct {
-	Rev     string
-	Players map[string]UsageLevelUpPlayer
+	Rev string
+	// PerfectRead : le film a livré toutes ses médailles ; les comptes d'éliminations parfaites du
+	// match sont alors une mesure (un joueur sans ligne se lit zéro). Faux : pas de lecture.
+	PerfectRead bool
+	Players     map[string]UsageLevelUpPlayer
 }
 
 // revValue range une révision vide en NULL.

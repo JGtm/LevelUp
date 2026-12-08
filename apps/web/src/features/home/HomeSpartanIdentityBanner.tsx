@@ -4,6 +4,7 @@
  *
  * P8.4 finition (revue 2026-04-29) : extrait de HomePage.tsx (~160L).
  */
+import { useState } from 'react'
 import { CompositeProgressBar } from '@/components/ui/composite-progress-bar'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { intlLocale } from '@/lib/formatters'
@@ -66,7 +67,12 @@ export function HomeSpartanIdentityBanner({
   const spartanApp = useSpartanAppearance(currentTitleSlug, playerSlug)
   const spartanEmblemId = spartanApp.emblemId ?? '160'
   const spartanNameplateId = spartanApp.nameplateId ?? '160'
-  const activeBannerUrl = synthesizeBanner ? null : (spartanIdentity.banner_image_url ?? null)
+  const bannerUrl = synthesizeBanner ? null : (spartanIdentity.banner_image_url ?? null)
+  // Image de plaque qui échoue à charger : traitée comme absente (fond synthétisé, texte du thème).
+  const [urlEnEchec, setUrlEnEchec] = useState<string | null>(null)
+  const activeBannerUrl = bannerUrl !== null && bannerUrl !== urlEnEchec ? bannerUrl : null
+  // Texte clair seulement sur une image (ou le nameplate Halo 5) ; sans image, le fond suit le thème.
+  const texteIdentite = activeBannerUrl || synthesizeBanner ? 'text-on-scrim' : 'text-foreground'
   const labels = spartanText.labels
 
   const careerRank = spartanIdentity.career_rank ?? null
@@ -114,7 +120,9 @@ export function HomeSpartanIdentityBanner({
             : undefined
         }
       >
-        {activeBannerUrl && <ImageDeFondCadree src={activeBannerUrl} />}
+        {activeBannerUrl && (
+          <ImageDeFondCadree src={activeBannerUrl} onError={() => setUrlEnEchec(activeBannerUrl)} />
+        )}
         <div
           data-testid="home-spartan-identity-banner"
           className="relative overflow-hidden"
@@ -199,14 +207,14 @@ export function HomeSpartanIdentityBanner({
               <div className="min-w-0">
                 <p
                   data-testid="home-spartan-gamertag"
-                  className="truncate text-3xl font-semibold text-on-scrim sm:text-4xl"
+                  className={`truncate text-3xl font-semibold ${texteIdentite} sm:text-4xl`}
                 >
                   {playerName}
                 </p>
                 {spartanIdentity.spartan_id ? (
                   <p
                     data-testid="home-spartan-id-value"
-                    className="mt-2 text-2xl font-medium italic tracking-label-3xl text-on-scrim sm:text-3xl"
+                    className={`mt-2 text-2xl font-medium italic tracking-label-3xl ${texteIdentite} sm:text-3xl`}
                   >
                     {spartanIdentity.spartan_id}
                   </p>

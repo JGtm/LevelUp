@@ -1,6 +1,7 @@
 package highlights
 
 import (
+	"math"
 	"slices"
 	"testing"
 
@@ -232,5 +233,31 @@ func TestRapprochement_ParRecouvrementDeFenetres(t *testing.T) {
 	got, ok := pm.MatchWindow(first.EndMs-500, second.StartMs+4000)
 	if !ok || got.ID != second.ID {
 		t.Errorf("fenêtre à cheval : %q (%v), attendu le second moment", got.ID, ok)
+	}
+}
+
+// Le moment range le repère de son acte d'ancrage (l'image de l'acte de plus grande valeur) : c'est ce que la règle des
+// rejets compare à la fenêtre d'un moment écarté. Il tombe dans les bornes du moment et redonne l'identité.
+func TestAncre_LeMomentRangeLImageDeSonActeDAncrage(t *testing.T) {
+	in := seriesMatch()
+	for _, mo := range playerOf(t, in, DefaultParams(), pX).Moments {
+		if mo.AnchorFrame == nil {
+			t.Fatalf("moment %s sans image d'ancrage", mo.ID)
+		}
+		a := *mo.AnchorFrame
+		if a < mo.StartFrame || a > mo.EndFrame {
+			t.Errorf("ancre %d hors des bornes [%d, %d]", a, mo.StartFrame, mo.EndFrame)
+		}
+		onAct := false
+		for _, act := range mo.Acts {
+			onAct = onAct || act.Frame == a
+		}
+		if !onAct {
+			t.Errorf("l'ancre %d n'est l'image d'aucun acte du moment", a)
+		}
+		second := int(math.Round(float64(a) * float64(in.FrameMs) / 1000))
+		if got := MomentID(testMatchID, pX, second); got != mo.ID {
+			t.Errorf("identité %s, attendue %s depuis l'ancre", mo.ID, got)
+		}
 	}
 }

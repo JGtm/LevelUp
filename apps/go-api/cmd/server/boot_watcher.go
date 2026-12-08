@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -61,6 +62,7 @@ func startWatcher(st *bootState) {
 			getNotifier:    notifierGetter,
 			tokenRefresher: tokenRefresher,
 			haloPool:       autoSyncPool,
+			matchFetcher:   st.sharedMatchHistory(),
 			autoScheduler:  autoScheduler,
 			loopCtx:        st.schedulerCtx,
 			loopWG:         &st.schedulerWG,
@@ -88,6 +90,8 @@ type watcherDeps struct {
 	getNotifier    func(xuid string) port.SessionNotifier
 	tokenRefresher func(ctx context.Context, xuid string) (*domain.HaloTokens, error)
 	haloPool       pool.Pool
+	// matchFetcher : la lecture de l'historique du poller de matchs, partagée avec la vérification du jeu ; nil : une lecture propre.
+	matchFetcher watcher.MatchFetcher
 	// autoScheduler fournit BuildEngine pour le câblage syncTrigger.
 	// Source of truth UNIQUE du wiring engine (cf. trigger.go godoc + ADR
 	// incident 2026-05-26). Doit être non-nil en production.
@@ -114,7 +118,10 @@ func startWatcherDaemon(ctx context.Context, cfg *config.AppConfig, deps watcher
 	if !ok {
 		return nil
 	}
-	tokens = refreshWatcherTokens(ctx, cfg, deps.tokenProvider, store, tokens)
+	tokens, ok = refreshWatcherTokens(ctx, cfg, deps.tokenProvider, store, tokens)
+	if !ok {
+		return nil
+	}
 
 	if !tokens.IsXSTSValid(0) {
 		slog.Warn("watcher: tokens XSTS expirés et refresh impossible, daemon désactivé",
@@ -134,7 +141,10 @@ func startWatcherDaemon(ctx context.Context, cfg *config.AppConfig, deps watcher
 	titleReg := title.DefaultRegistry()
 
 	syncTrigger := newWatcherSyncTrigger(cfg, deps, tokens)
-	matchFetcher := newWatcherMatchFetcher(deps.haloPool)
+	matchFetcher := deps.matchFetcher
+	if matchFetcher == nil {
+		matchFetcher = newWatcherMatchFetcher(deps.haloPool)
+	}
 	daemon := newWatcherDaemon(cfg, deps, titleReg, matchFetcher, syncTrigger)
 
 	// Le refresh XSTS proactif a déjà été fait plus haut dans la fonction (avant
@@ -193,11 +203,14 @@ func loadWatcherTokens(cfg *config.AppConfig) (*auth.TokenStore, *auth.StoredTok
 
 // resolveTracker choisit le compte du tracker à CHAQUE démarrage.
 //
-// Un état rangé n'est gardé que si son compte consent encore à la mise en commun (trackerStillConsents,
-// relu dans le magasin) ; sinon l'état est effacé du disque (il porte les jetons d'un compte qui ne
-// sert plus que son propriétaire) et un autre compte consentant peut être repris. État vide : adoption
-// d'un compte du magasin (adoptTracker) : un XSTS valide, sinon un compte rafraîchissable et consentant.
-// Un magasin illisible ne prouve aucun consentement : les comptes non lus ne sont pas pris.
+// Un état rangé n'est gardé que si son compte consent encore à la mise en commun (trackerConsent,
+// relu dans le fichier de jetons du compte) ; sur un refus avéré, l'état est effacé du disque (il porte
+// les jetons d'un compte qui ne sert plus que son propriétaire) et un autre compte consentant peut être
+// repris. État vide : adoption d'un compte du magasin (adoptTracker) : un XSTS valide, sinon un compte
+// rafraîchissable et consentant ; aucun compte repris = le suivi ne démarre pas, avec la cause dite.
+// Un magasin ILLISIBLE n'est pas un refus : il ne prouve aucun consentement, donc le suivi ne démarre
+// pas pour ce démarrage, mais l'état rangé reste intact (un refus se constate, il ne se déduit pas
+// d'une erreur de lecture) et la cause réelle est journalisée.
 func resolveTracker(store *auth.TokenStore, multi *auth.MultiUserTokenStore) (*auth.StoredTokens, bool) {
 	tokens, err := store.Load()
 	if err != nil {
@@ -206,15 +219,23 @@ func resolveTracker(store *auth.TokenStore, multi *auth.MultiUserTokenStore) (*a
 	}
 	all, scanErr := multi.LoadAll()
 	if scanErr != nil {
-		slog.Warn("watcher: scan multi-user token store échoué", "err", scanErr)
+		slog.Error("watcher: lecture du magasin de jetons échouée, daemon désactivé pour ce démarrage, état du tracker conservé",
+			"err", scanErr)
+		return nil, false
 	}
 
 	if tokens.XSTSToken != "" || tokens.XSTSGamertag != "" {
-		if trackerStillConsents(tokens, all) {
+		consents, cerr := trackerConsent(tokens, multi)
+		if cerr != nil {
+			slog.Error("watcher: lecture du magasin de jetons échouée pour le compte du tracker, daemon désactivé pour ce démarrage, état du tracker conservé",
+				"xuid", tokens.XSTSXUID, "err", cerr)
+			return nil, false
+		}
+		if consents {
 			return tokens, true
 		}
 		slog.Warn("watcher: le compte du tracker n'a pas d'accord de mise en commun enregistré, il ne sert plus de tracker",
-			"xuid", tokens.XSTSXUID, "hint", "l'accord se redonne dans les réglages, onglet Synchronisation")
+			"xuid", tokens.XSTSXUID, "hint", "un accord redonné dans les réglages (onglet Synchronisation) ne reprend le suivi qu'au prochain démarrage du serveur")
 		if saveErr := store.Save(&auth.StoredTokens{}); saveErr != nil {
 			slog.Error("watcher: effacement de l'état du tracker sans accord échoué, daemon désactivé", "err", saveErr)
 			return nil, false
@@ -238,20 +259,28 @@ func resolveTracker(store *auth.TokenStore, multi *auth.MultiUserTokenStore) (*a
 			"xuid", adopted.XSTSXUID, "gamertag", adopted.XSTSGamertag)
 		return adopted, true
 	default:
-		return tokens, true
+		logNoTracker(all)
+		return nil, false
 	}
 }
 
 // refreshWatcherTokens rafraîchit l'access_token puis le XSTS RTA du tracker avant le test de
-// validité ; rend l'état rechargé si le refresh a abouti.
+// validité ; rend l'état rechargé si le refresh a abouti. false quand le compte du tracker n'a plus
+// d'accord de mise en commun au moment du rafraîchissement (retiré entre le choix du tracker et ici) :
+// aucun jeton ne sert, le suivi ne démarre pas.
 func refreshWatcherTokens(ctx context.Context, cfg *config.AppConfig, tokenProvider auth.TokenProvider,
-	store *auth.TokenStore, tokens *auth.StoredTokens) *auth.StoredTokens {
+	store *auth.TokenStore, tokens *auth.StoredTokens) (*auth.StoredTokens, bool) {
 	// 1) S'assurer qu'on a un access_token Microsoft frais.
 	//    EnsureWatcherAccessToken réutilise l'access_token courant s'il est
 	//    valide, sinon tente un OAuth v2 refresh depuis le MultiUserTokenStore
 	//    (source unique ADR 0023) et persiste la rotation dans ce store.
 	multiStore := auth.NewMultiUserTokenStore(cfg.PathResolver().WatcherTokensDir())
 	freshAccessToken, err := auth.EnsureWatcherAccessToken(ctx, multiStore, store, tokenProvider, tokens.XSTSXUID)
+	if errors.Is(err, auth.ErrPoolConsentMissing) {
+		slog.Warn("watcher: accord de mise en commun manquant pour le compte du tracker, daemon désactivé",
+			"xuid", tokens.XSTSXUID)
+		return tokens, false
+	}
 	if err != nil {
 		slog.Warn("watcher: EnsureWatcherAccessToken erreur structurelle", "err", err)
 	}
@@ -285,7 +314,7 @@ func refreshWatcherTokens(ctx context.Context, cfg *config.AppConfig, tokenProvi
 			slog.Warn("watcher: refresh XSTS proactif échoué, utilisation du token stocké", "err", xerr)
 		}
 	}
-	return tokens
+	return tokens, true
 }
 
 // watchedPlayerSummaries rend les couples (joueur, titre) à surveiller ; false si aucun.
@@ -400,16 +429,7 @@ func newWatcherDaemon(cfg *config.AppConfig, deps watcherDeps, titleReg *title.R
 	// pose les deux). Erreur de lecture de db_profiles.json ⇒ on REFUSE, après
 	// l'avoir journalisée : on ne synchronise pas « dans le doute » (c'est
 	// exactement comme ça qu'un compte inconnu a écrit 25 matchs le 2026-07-23).
-	profileGate := func(ctx context.Context, titleSlug, xuid string) bool {
-		ok, err := cfg.HasTrackedProfile(titleSlug, xuid)
-		if err != nil {
-			slog.ErrorContext(ctx, "profil suivi : lecture de db_profiles.json échouée — requête refusée",
-				"err", err, "title_slug", titleSlug, "xuid", xuid)
-			return false
-		}
-		return ok
-	}
-	daemon.WithProfileGate(profileGate)
+	daemon.WithProfileGate(cfg.TrackedProfileGate())
 	return daemon
 }
 
@@ -430,10 +450,30 @@ func runWatcherRefreshLoop(deps watcherDeps, cfg *config.AppConfig, daemon *watc
 		// PR-B : ping Discord opt-in quand le refresh_token meurt (reconnexion requise).
 		WithReauthNotify(func(_, gamertag string) {
 			notify.NotifyReauthRequired(notify.LoadNotifyConfig(cfg.AppSettingsPath), gamertag)
+		}).
+		// ADR 0038 (amendement du 2026-12-08) : accord retiré en cours de route = le suivi s'arrête ;
+		// la boucle ne sert plus le jeton, et le daemon qu'il alimentait s'arrête avec elle.
+		WithConsentLost(func(xuid string) {
+			slog.Warn("watcher: accord de mise en commun retiré, arrêt du suivi de présence", "xuid", xuid)
+			daemon.Stop()
 		})
 	deps.loopWG.Add(1)
 	go func() {
 		defer deps.loopWG.Done()
 		refreshLoop.Run(deps.loopCtx)
 	}()
+}
+
+// sharedMatchHistory rend la lecture de l'historique que se partagent le poller de matchs du suivi de présence et la
+// vérification rapide du jeu : une seule lecture par joueur et par cycle (watcher.SharedHistory). Créée au premier
+// usage ; nil sans pool de jetons (mode dégradé : ni poller ni vérification).
+func (st *bootState) sharedMatchHistory() watcher.MatchFetcher {
+	if st.matchHistory == nil {
+		inner := newWatcherMatchFetcher(st.autoSyncPool)
+		if inner == nil {
+			return nil
+		}
+		st.matchHistory = watcher.NewSharedHistory(inner, watcher.SharedHistoryTTL)
+	}
+	return st.matchHistory
 }

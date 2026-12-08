@@ -42,6 +42,16 @@
   "planImage": "sgh_streets.plan.webp",
   "reliefImage": "sgh_streets.relief.webp",
   "reliefData": "sgh_streets.relief.json.gz",
+  "vue3d": {
+    "image": "sgh_streets.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.036,
+      "originX": -27.446034645080566,
+      "originY": 24.364478004455563,
+      "widthPx": 1669,
+      "heightPx": 1404
+    }
+  },
   "planModes": {
     "families": [
       {

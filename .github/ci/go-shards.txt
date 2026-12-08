@@ -137,3 +137,6 @@ lot haloapi             - @reste
 # un runner lent) se juge au résumé de la CI ; un lot qui s'approche de 450 s se rééquilibre ici
 # plutôt que d'allonger son délai.
 timeout-defaut 600s
+# Le lot `sync` contient `internal/archlint` (381 s au repos, plus sous couverture ou sur un runner
+# chargé) : 40 min, le délai de la consigne des gates, au lieu des 600 s des autres lots.
+timeout 2400s sync

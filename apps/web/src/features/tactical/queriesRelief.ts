@@ -1,7 +1,7 @@
 /**
  * queriesRelief — LES LECTURES DU RELIEF DU FOND d'une carte de l'onglet Tactique.
  *
- *   - `useTacticalMapOffers` : ce que le sidecar du fond annonce (une image plan, un relief) ; même requête que
+ *   - `useTacticalMapOffers` : ce que le sidecar du fond annonce (une image plan, un relief, une image satellite) ; même requête que
  *     le calage, rien de plus n'est chargé ;
  *   - `tacticalReliefSource` : où lire les deux fichiers du relief (`…/tactical/{map}/background.relief.json` et
  *     `…/background.png?variante=relief`) et sous quelles clés, pour la lecture commune des vues 2D
@@ -16,7 +16,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { queryKeys } from '@/lib/query/keys'
-import { backgroundImagePath, reliefDataPath, type MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
+import { backgroundImagePath, hasVue3d, reliefDataPath, type MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
 import type { ReliefFilesSource } from '@/lib/replay/reliefQueries'
 import { useAppShellStore } from '@/stores/appShellStore'
 
@@ -28,11 +28,13 @@ export interface TacticalMapOffers {
   planImage: string | undefined
   /** Le sidecar porte un relief (`reliefImage` et `reliefData`). */
   reliefOffered: boolean
+  /** Le calage servi annonce l'image satellite (`vue3dImage`) : elle prend la place du rendu. */
+  vue3dOffered: boolean
 }
 
 export function useTacticalMapOffers(playerSlug: string, mapId: string): TacticalMapOffers {
   const { data } = useTacticalMapBackgroundSidecarQuery(playerSlug, mapId)
-  return { planImage: data?.planImage, reliefOffered: !!data?.reliefImage && !!data.reliefData }
+  return { planImage: data?.planImage, reliefOffered: !!data?.reliefImage && !!data.reliefData, vue3dOffered: hasVue3d(data) }
 }
 
 /** Où lire le relief d'une carte du titre `titleSlug`, pour le joueur `playerSlug` (la route est derrière l'ownership). */

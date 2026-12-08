@@ -105,7 +105,7 @@ Tous les chemins passent par `PathResolver` (`internal/domain/title/registry.go`
 | Aliases Xbox globaux | `data/global/xbox_aliases.duckdb` |
 | Archive des films (chunks zstd-3/brut/zlib + manifestes) | `PathResolver.FilmArchiveDir()` : `film_chunks/{short8}/` et `film_manifests/` (réglage `film_archive_dir`, défaut `data/cache`) ; recompression et déplacement = commandes de l'utilisateur (`levelup film recompress`, `film archive-move`), jamais automatiques |
 | Rejeux 2D générés | `PathResolver.ReplayArtifactsDir(slug)` : `data/cache/replays/{slug}/` par défaut ; avec le réglage `replay_artifacts_dir` (dossier partagé entre serveurs), `<dossier>/{slug}/couches-<empreinte>/` (empreinte des révisions de couches du décodeur, `internal/replayshare`) ; nettoyage des anciennes empreintes = commande de l'utilisateur (`levelup replay prune`, simulation par défaut), jamais automatique |
-| Images « Vue 3D » des cartes (bureau seulement ; image rendue par la scène + copie du calage, fond périmé = fond absent, ADR 0051) | `PathResolver.MapVue3DDir(slug)` : `data/titles/{slug}/map_vue3d/` ; jamais dans l'arbre des fonds publiés ni dans le dépôt |
+| Images « Vue 3D » des cartes, libellé « Satellite » (image rendue par la scène + copie du calage ; calage différent de celui du fond = image absente, ADR 0051) | Publiées : `data/titles/{slug}/reference/map_backgrounds/<cle>.vue3d.webp`, déclarées par le champ `vue3d` du sidecar, versées par `mapfond-build --vue3d-seul --vue3d-depuis` ; locales (bureau seulement, lues si rien n'est publié) : `PathResolver.MapVue3DDir(slug)` = `data/titles/{slug}/map_vue3d/` |
 | Tokens auth (source unique) | `data/auth/watcher_tokens/{xuid}.json` |
 | Comptes utilisateurs (rôle, mot de passe, xuid lié) | `data/auth/users.json` |
 | Groupes / escouades | `data/auth/groups.json` |
@@ -284,7 +284,8 @@ make generate-types         # openapi.yaml -> apps/web/src/lib/api/generated.ts
 make dev                    # go-api (air) + vite
 # Redémarrage du serveur air local : Start-Process détaché, puis vérifier le port 8000
 
-# Requêtes DuckDB ad hoc (pas de Python)
+# Requêtes DuckDB ad hoc (pas de Python). CLI duckdb en version 1.5.6, la même que la
+# bibliothèque embarquée par le serveur ; une CLI plus récente ne doit jamais ouvrir une base en écriture.
 duckdb data/titles/halo_infinite/warehouse/metadata.duckdb "SELECT ..."
 go run apps/go-api/cmd/inspect_bp/main.go            # outil Go (CGO : gcc msys64)
 
@@ -545,7 +546,7 @@ git commit -m "refactor(phase2): ..."
   fichiers 3D choisi par le joueur ; `IT3D_EKUR_DIR` lue par la scène seule ; crédit du contributeur, clause 7(b) ;
   amendement du 2026-11-30 : onglet Tâches `/admin/tasks` (routes `desktop/replay-3d/jobs/*`), dossier 3D commun à deux serveurs
   (verrous de construction et présence sous `.verrous/`, file et index sous `<Data>/replay3d-state/`, tampon de format jamais
-  descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`)) ·
+  descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`); amendement du 2026-12-08 : images « Vue 3D » publiées avec les fonds, libellé « Satellite ») ·
   `0052` **temps forts : détection et clips** (détecteur pur `analysis/highlights`, un fichier par match à côté de l'artefact
   de rejeu, aucune écriture en base ; signaux à poids en quatre paliers, regroupement des actes par valeur, fusion des moments
   proches, 5 moments par joueur sans remplissage ; score non fiable = aucune lecture de score ; `highlights.Revision` rangée

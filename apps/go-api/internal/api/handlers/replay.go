@@ -232,22 +232,15 @@ func (h *ReplayHandler) handleGetBackgroundImage(w http.ResponseWriter, r *http.
 		writeError(ctx, w, http.StatusBadRequest, "missing_match_id", "match_id est requis")
 		return
 	}
-	variante, ok := varianteFondRejeu(ctx, w, r)
+	variante, ok := varianteFond(ctx, w, r)
 	if !ok {
 		return
 	}
-	cache := cacheFondDeCarte
-	var blob []byte
-	var contentType string
-	if variante == varianteVue3D {
-		cache = cacheVue3D
-		blob, contentType, err = svc.MapBackgroundVue3DImage(ctx, matchID)
-	} else {
-		blob, contentType, err = imageDeFond(variante,
-			func() ([]byte, string, error) { return svc.MapBackgroundImage(ctx, matchID) },
-			func() ([]byte, string, error) { return svc.MapBackgroundPlanImage(ctx, matchID) },
-			func() ([]byte, string, error) { return svc.MapBackgroundReliefImage(ctx, matchID) })
-	}
+	blob, contentType, err := imageDeFond(variante,
+		func() ([]byte, string, error) { return svc.MapBackgroundImage(ctx, matchID) },
+		func() ([]byte, string, error) { return svc.MapBackgroundPlanImage(ctx, matchID) },
+		func() ([]byte, string, error) { return svc.MapBackgroundReliefImage(ctx, matchID) },
+		func() ([]byte, string, error) { return svc.MapBackgroundVue3DImage(ctx, matchID) })
 	if errors.Is(err, port.ErrMapBackgroundNotAvailable) {
 		writeError(ctx, w, http.StatusNotFound, "map_background_not_available",
 			"aucun fond de carte pour ce match")
@@ -257,11 +250,11 @@ func (h *ReplayHandler) handleGetBackgroundImage(w http.ResponseWriter, r *http.
 		writeErrorFrom(ctx, w, http.StatusInternalServerError, "replay_error", err)
 		return
 	}
-	// Donnée de RÉFÉRENCE versionnée (cacheFondDeCarte). ETag fort + 304 centralisés
-	// (cache_http.go) : cf. plan étape 1, D7-D9. Le format (PNG ou WebP) est une propriété de
-	// la donnée, pas de cette route (D4) : le nom de la route reste `background.png` quel que
-	// soit le Content-Type réellement servi.
-	servirBlobAvecETag(w, r, blob, contentType, cache)
+	// Donnée de RÉFÉRENCE versionnée (cacheFondDeCarte), sauf l'image « Vue 3D » (cacheVue3D). ETag
+	// fort + 304 centralisés (cache_http.go) : cf. plan étape 1, D7-D9. Le format (PNG ou WebP) est
+	// une propriété de la donnée, pas de cette route (D4) : le nom de la route reste `background.png`
+	// quel que soit le Content-Type réellement servi.
+	servirBlobAvecETag(w, r, blob, contentType, cacheDeVariante(variante))
 }
 
 // handleGetBackgroundReliefData sert les données du relief du fond de carte (JSON de la cuisson,
@@ -290,5 +283,5 @@ func (h *ReplayHandler) handleGetBackgroundReliefData(w http.ResponseWriter, r *
 		writeErrorFrom(ctx, w, http.StatusInternalServerError, "replay_error", err)
 		return
 	}
-	servirBlobAvecETag(w, r, blob, typeDonneesRelief, cacheFondDeCarte)
+	servirBlobAvecETag(w, r, blob, contentTypeJSON, cacheFondDeCarte)
 }

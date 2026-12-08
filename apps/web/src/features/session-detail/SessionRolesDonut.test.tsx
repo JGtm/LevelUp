@@ -78,3 +78,32 @@ describe('SessionColumnBody — la carte Rôles suit la capability du film', () 
     expect(screen.queryByTestId('session-roles-donut')).toBeNull()
   })
 })
+
+describe('SessionRolesDonut — la cause du vide', () => {
+  const vide = (role_time_status?: string) => ({ role_time_status }) as unknown as SessionCompareEntry
+
+  it('film absent : le texte dit que les matchs n’ont pas de film', () => {
+    renderWithProviders(<SessionRolesDonut entry={vide('no_film')} />)
+    expect(screen.getByText(/n'ont pas de film/)).toBeInTheDocument()
+  })
+
+  it('film présent mais illisible : le texte dit qu’il n’a pas pu être lu', () => {
+    renderWithProviders(<SessionRolesDonut entry={vide('unmeasured')} />)
+    expect(screen.getByText(/n'a pas pu être lu/)).toBeInTheDocument()
+    expect(screen.queryByText(/n'ont pas de film/)).toBeNull()
+  })
+
+  it('sans cause servie : texte neutre', () => {
+    renderWithProviders(<SessionRolesDonut entry={vide(undefined)} />)
+    expect(screen.getByText('Pas de rôles à montrer pour cette session.')).toBeInTheDocument()
+  })
+
+  it('EN : les deux causes ont leur texte', () => {
+    useAppShellStore.setState({ locale: 'en' })
+    const { unmount } = renderWithProviders(<SessionRolesDonut entry={vide('unmeasured')} />)
+    expect(screen.getByText(/could not be read/)).toBeInTheDocument()
+    unmount()
+    renderWithProviders(<SessionRolesDonut entry={vide('no_film')} />)
+    expect(screen.getByText(/matches have none/)).toBeInTheDocument()
+  })
+})

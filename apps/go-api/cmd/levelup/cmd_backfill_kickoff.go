@@ -25,7 +25,6 @@ import (
 	"database/sql"
 	"flag"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -122,14 +121,8 @@ func kickoffBackfillOptions(cfg *config.AppConfig, pr *titlePkg.PathResolver, o 
 // rejouer ». Un db_profiles.json illisible marque dans le doute, après l'avoir journalisé : une marque de trop
 // s'efface au passage suivant, une marque manquante laisse des notes périmées.
 func joueursSuivis(cfg *config.AppConfig, titleSlug string) kickoff.Suivi {
-	return func(xuid string) bool {
-		ok, err := cfg.HasTrackedProfile(titleSlug, xuid)
-		if err != nil {
-			slog.Warn("profils suivis illisibles, marque posée dans le doute", "title_slug", titleSlug, "err", err)
-			return true
-		}
-		return ok
-	}
+	gate := cfg.TrackedProfileGateDansLeDoute()
+	return func(xuid string) bool { return gate(context.Background(), titleSlug, xuid) }
 }
 
 // ouvrirSharedCoupDEnvoi ouvre la base : en LECTURE pour --dry-run (cohabite avec un serveur), en

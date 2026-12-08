@@ -1,4 +1,4 @@
-// Package scheduler — persistence.go : persistance JSON légère (HORS DuckDB) du
+// persistence.go : persistance JSON légère (HORS DuckDB) du
 // snapshot post-sync, pour guérir l'amnésie du dashboard admin au reboot (C1,
 // plan diag apparence admin).
 //
@@ -8,6 +8,7 @@
 // connu (daté, marqué « avant redémarrage » via SchedulerSnapshot.SinceBoot=false)
 // au lieu d'une timeline/matrice vides. Un premier cycle depuis le boot bascule
 // SinceBoot à true. AUCUNE écriture DuckDB.
+
 package scheduler
 
 import (

@@ -18,7 +18,7 @@
 // jamais. `TestServeurNeLinkePasDeCodeGPL` (cmd/server/licence_gplv3_test.go) interdit à cmd/server d'en
 // dépendre.
 //
-// CINQ GESTES, et eux seuls (chaque option de la ligne de commande se rattache à l'un d'eux, voir
+// SIX GESTES, et eux seuls (chaque option de la ligne de commande se rattache à l'un d'eux, voir
 // options.go) :
 //
 //  1. CUIRE des cartes : l'image et le sidecar de chaque carte retenue.
@@ -33,7 +33,11 @@
 //  4. AJOUTER LES POINTS D'APPARITION SANS RECUIRE : les points d'apparition de joueur de la variante de
 //     chaque carte Forge (champ `spawns`), rien d'autre ne bouge dans le sidecar publié.
 //     CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>"
-//  5. PRODUIRE LE TABLEAU AVANT / APRÈS : une ligne TSV par carte traitée, à côté d'une cuisson ou d'un
+//  5. VERSER LES IMAGES « VUE 3D » : copie dans le dossier des fonds les images rendues sur le poste (`<cle>.vue3d.webp`)
+//     et nomme chacune dans le sidecar de son fond (champ `vue3d`) ; une image PNG, périmée ou aux mauvaises
+//     dimensions est écartée avec son motif, le dossier du poste ne bouge pas. Ne lit pas le jeu.
+//     go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<dossier du poste>" [--maps "ctf_bazaar"]
+//  6. PRODUIRE LE TABLEAU AVANT / APRÈS : une ligne TSV par carte traitée, à côté d'une cuisson ou d'un
 //     geste « seul » ; --avant-dir porte les sidecars d'avant, pour comparer les ancres au sol.
 //     CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --rapport-tsv rapport.tsv --avant-dir DIR
 //
@@ -85,6 +89,9 @@ func execute(ctx context.Context, args []string, sortie io.Writer) int {
 	if err := opts.valide(); err != nil {
 		slog.ErrorContext(ctx, "options", "err", err)
 		return 1
+	}
+	if opts.vue3dSeul {
+		return executeVue3DSeul(ctx, opts)
 	}
 	env, err := opts.environnement()
 	if err != nil {

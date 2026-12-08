@@ -76,6 +76,10 @@ lets them reuse:
     static/sounds/halo_infinite/repliques/, read from the game by cmd/chatter-build),
     apps/web/public/titles/ (Halo 5 emblems and nameplates), and the reference
     images under data/titles/.
+  - The top-down "3D view" images of the maps, called "Satellite" in the application, published under
+    data/titles/*/reference/map_backgrounds/ as *.vue3d.webp: renders of Halo Infinite map elements, made by the 3D
+    replay scene (the scene of the project Installation 08, credited in apps/desktop/THIRD_PARTY_NOTICES.md). They are
+    not game files, but their content is Microsoft's and they are kept on the same footing as the other map images.
   - Test fixtures that carry game content, kept in the tree only because tests read
     them (the paths starting with halo- are in the dedicated repositories since 8.1.2): three map variants (halo-infinite-files-reader/mapvar/testdata/cliffhanger_map.mvar,
     cliffhanger_ridgeline.mvar, vagabond_fo08_wetland.mvar) and two navigation meshes

@@ -129,22 +129,35 @@ describe('useReplayRelief — le fond posé et proposé', () => {
     expect(result.current.options).toEqual([])
   })
 
-  it('la Vue 3D offerte et voulue est le fond retenu : posée comme le Rendu (image de base, aucun trait), proposée en dernier', () => {
+  it('Satellite offert et voulu : fond retenu, posé comme le Rendu (image de base, aucun trait), à la place du Rendu dans la liste', () => {
     const base = baseLayer({ vue3dAvailable: true, variante: 'vue3d' })
     const { result } = renderHook(() => useReplayRelief(options({ base, style: 'vue3d' })))
     expect(result.current.selected).toBe('vue3d')
-    expect(result.current.options).toEqual(['plan', 'rendu', 'relief', 'vue3d'])
+    expect(result.current.options).toEqual(['plan', 'vue3d', 'relief'])
     expect(result.current.background).toMatchObject({ image: BASE_IMAGE, variante: 'vue3d' })
     expect(result.current.linesLayer).toBeNull()
   })
 
-  it('la Vue 3D voulue mais non offerte (carte jamais ouverte en 3D, image périmée) : le Plan est posé, elle n’est pas proposée', () => {
+  it('Satellite voulu mais non offert : le Rendu tient la place, il n’est pas proposé', () => {
     const { result } = renderHook(() => useReplayRelief(options({ base: baseLayer({ vue3dAvailable: false }), style: 'vue3d' })))
-    expect(result.current.selected).toBe('plan')
+    expect(result.current.selected).toBe('rendu')
     expect(result.current.options).toEqual(['plan', 'rendu', 'relief'])
   })
 
-  it('la Vue 3D offerte mais un autre fond voulu : le choix de l’utilisateur est gardé', () => {
+  // Les quatre combinaisons préférence (rendu, vue3d) x offert (oui, non).
+  it.each([
+    ['rendu', true, 'vue3d', ['plan', 'vue3d', 'relief']],
+    ['vue3d', true, 'vue3d', ['plan', 'vue3d', 'relief']],
+    ['rendu', false, 'rendu', ['plan', 'rendu', 'relief']],
+    ['vue3d', false, 'rendu', ['plan', 'rendu', 'relief']],
+  ] as const)('préférence « %s », Satellite offert : %s -> fond retenu %s, liste %j, jamais les deux', (style, offert, retenu, liste) => {
+    const base = baseLayer({ vue3dAvailable: offert })
+    const { result } = renderHook(() => useReplayRelief(options({ base, style })))
+    expect(result.current.selected).toBe(retenu)
+    expect(result.current.options).toEqual(liste)
+  })
+
+  it('Satellite offert mais un autre fond voulu : le choix de l’utilisateur est gardé', () => {
     const base = baseLayer({ vue3dAvailable: true })
     expect(renderHook(() => useReplayRelief(options({ base, style: 'plan' }))).result.current.selected).toBe('plan')
     expect(renderHook(() => useReplayRelief(options({ base, style: 'relief' }))).result.current.selected).toBe('relief')

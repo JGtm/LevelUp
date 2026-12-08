@@ -1,6 +1,6 @@
 /**
  * ReliefPills — LES COMMANDES DU FOND RELIEF de « Occupation du terrain », la vue 2D sans panneau « Vue » : la pilule « Fond »
- * (Plan, Rendu, Relief) et la pilule « Étage » (Tout, une pastille par étage, curseur de hauteur). Elles ne savent rien de
+ * (Plan, Rendu ou Satellite, Relief) et la pilule « Étage » (Tout, une pastille par étage, curseur de hauteur). Elles ne savent rien de
  * la carte, seulement de ce que `useReliefView` leur donne.
  *
  * LES ÉTAGES SONT DES RANGS (« Bas », « Étage 1 »…), jamais des hauteurs (D-14). Au-delà de six pastilles la rangée
@@ -34,7 +34,7 @@ export interface ReliefBackgroundPillProps {
   testId?: string
 }
 
-/** ReliefBackgroundPill — la pilule « Fond », dans l'ordre Plan, Rendu, Relief. */
+/** ReliefBackgroundPill — la pilule « Fond », dans l'ordre Plan, Rendu (ou Satellite à sa place), Relief. */
 export function ReliefBackgroundPill({ text, options, selected, onSelect, meshPercent, testId }: ReliefBackgroundPillProps) {
   if (options.length === 0) return null
   const label: Record<MapBackgroundVariant, string> = { plan: text.plan, rendu: text.render, relief: text.relief, vue3d: text.vue3d }
@@ -47,7 +47,7 @@ export function ReliefBackgroundPill({ text, options, selected, onSelect, meshPe
           key={value}
           type="button"
           aria-pressed={selected === value}
-          title={value === 'relief' ? hint : undefined}
+          title={value === 'relief' ? hint : value === 'vue3d' ? text.vue3dHint : undefined}
           onClick={() => onSelect(value)}
           className={`${VALEUR}${i > 0 ? ' border-l border-input' : ''}`}
         >

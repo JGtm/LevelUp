@@ -23,6 +23,9 @@ func (p *xuidCapturingProvider) TryOAuthRefreshWithRotation(ctx context.Context,
 func TestEnsureWatcherAccessToken_PoseLeXUIDDuStore(t *testing.T) {
 	multi := NewMultiUserTokenStore(tempTokenDir(t))
 	seedStoreOAuth(t, multi, "2533000000000021", "Joueur", "rt-store")
+	if err := multi.SetPoolSharing("2533000000000021", true, PoolSharingBasisUserChoice); err != nil {
+		t.Fatal(err)
+	}
 	store := newStoreWithTokens(t, &StoredTokens{AccessToken: "perime", OAuthExpiresAt: time.Now().Add(-time.Hour)})
 	prov := &xuidCapturingProvider{}
 

@@ -2083,8 +2083,8 @@ paths:
             des composantes du maillage de navigation, mêmes dimensions et même calage que le
             fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
             dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
-            l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; bureau seulement, absente
-            quand elle n'a pas été produite ou que le fond a changé depuis). Toute autre valeur est refusée.
+            l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+            bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis). Toute autre valeur est refusée.
           schema:
             type: string
             enum:
@@ -2129,13 +2129,16 @@ paths:
             Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
             des composantes du maillage de navigation, mêmes dimensions et même calage que le
             fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
-            dimensions et même calage), qui va avec ses données `background.relief.json`. Toute
-            autre valeur est refusée.
+            dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+            l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+            bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis ; revalidée
+            à chaque lecture). Toute autre valeur est refusée.
           schema:
             type: string
             enum:
               - plan
               - relief
+              - vue3d
       summary: Sert l'image du fond d'une carte de l'onglet Tactique
       description: |
         Image vue du dessus d'une carte (PNG), cuite hors ligne par `cmd/mapfond-build`.
@@ -2146,11 +2149,11 @@ paths:
         donnée de référence versionnée, pas une trajectoire décodée d'un film.
       responses:
         '200':
-          description: Image du fond de carte (PNG ou WebP), ou son image plan ou son relief avec `variante`
+          description: Image du fond de carte (PNG ou WebP), ou son image plan, son relief ou son image Vue 3D avec `variante`
         '400':
           description: Valeur de `variante` inconnue
         '404':
-          description: Aucun fond de carte figé pour cette carte (ou, avec `variante`, aucun plan ni relief)
+          description: Aucun fond de carte figé pour cette carte (ou, avec `variante`, aucun plan, relief ou image Vue 3D)
   # Données du relief du fond : le JSON de la cuisson, servi tel quel (bornes de hauteur, étages,
   # traits). Route chi BRUTE comme l'image, dont elle est la sœur (`?variante=relief`). Le service
   # ne la sert que si le calage recopié dans le fichier est celui du fond : un relief périmé répond

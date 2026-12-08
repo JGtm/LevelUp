@@ -251,6 +251,7 @@ func TestRefreshLoop_Check_SkipsWhenXSTSValid(t *testing.T) {
 		nil,
 	)
 	_ = multi.UpdateOAuthRefreshToken("1234", "rt")
+	_ = multi.SetPoolSharing("1234", true, PoolSharingBasisUserChoice)
 	_ = store.Save(&StoredTokens{
 		AccessToken:    "at",
 		XSTSXUID:       "1234",
@@ -277,6 +278,7 @@ func TestRefreshLoop_Check_RefreshesWhenXSTSNearExpiry(t *testing.T) {
 		func(r *XSTSResult) { callbackResult = r },
 	)
 	_ = multi.UpdateOAuthRefreshToken("1234", "rt")
+	_ = multi.SetPoolSharing("1234", true, PoolSharingBasisUserChoice)
 	_ = store.Save(&StoredTokens{
 		AccessToken:    "at",
 		XSTSXUID:       "1234",
@@ -310,6 +312,7 @@ func TestRefreshLoop_Check_NoCallbackWhenNil(t *testing.T) {
 		nil, // callback nil → ne doit pas paniquer
 	)
 	_ = multi.UpdateOAuthRefreshToken("1234", "rt")
+	_ = multi.SetPoolSharing("1234", true, PoolSharingBasisUserChoice)
 	_ = store.Save(&StoredTokens{
 		AccessToken:    "at",
 		XSTSXUID:       "1234",

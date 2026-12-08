@@ -8,6 +8,7 @@ import {
   normalizeBackgroundStyle,
   reliefDataPath,
   resolveBackgroundVariant,
+  resolveImageVariant,
 } from './mapBackgroundVariant'
 
 describe('MAP_BACKGROUND_VARIANTS', () => {
@@ -80,30 +81,50 @@ describe('resolveBackgroundVariant — le relief et ses replis', () => {
   })
 })
 
-describe('resolveBackgroundVariant — la Vue 3D', () => {
+describe('resolveBackgroundVariant — Satellite prend la place du Rendu (D-15)', () => {
   const offert = { available: true, failed: false }
   const absent = { available: false, failed: false }
 
-  it('pose la Vue 3D quand elle est voulue ET offerte', () => {
+  // Les quatre combinaisons préférence (rendu, vue3d) x offert (oui, non).
+  it('préférence « vue3d » : Satellite si offert, Rendu sinon', () => {
     expect(resolveBackgroundVariant('vue3d', 'plan.png', offert, true)).toBe('vue3d')
-    expect(resolveBackgroundVariant('vue3d', undefined, absent, true)).toBe('vue3d')
+    expect(resolveBackgroundVariant('vue3d', 'plan.png', offert, false)).toBe('rendu')
+    expect(resolveBackgroundVariant('vue3d', 'plan.png', offert)).toBe('rendu')
   })
 
-  it('retombe sur le plan quand elle n’est pas offerte (carte jamais ouverte en 3D, image périmée, hébergé), le rendu sans plan', () => {
-    expect(resolveBackgroundVariant('vue3d', 'plan.png', offert, false)).toBe('plan')
-    expect(resolveBackgroundVariant('vue3d', 'plan.png', offert)).toBe('plan')
-    expect(resolveBackgroundVariant('vue3d', undefined, absent, false)).toBe('rendu')
+  it('préférence « rendu » : Satellite si offert, Rendu sinon', () => {
+    expect(resolveBackgroundVariant('rendu', 'plan.png', offert, true)).toBe('vue3d')
+    expect(resolveBackgroundVariant('rendu', 'plan.png', offert, false)).toBe('rendu')
+    expect(resolveBackgroundVariant('rendu', undefined, absent, true)).toBe('vue3d')
   })
 
-  it('les vues qui ne l’offrent pas (deux arguments) ne la posent jamais, même avec la préférence vue3d', () => {
-    expect(resolveBackgroundVariant('vue3d', 'plan.png')).toBe('plan')
-    expect(resolveBackgroundVariant('vue3d', undefined)).toBe('rendu')
+  it('sans image plan, la place de Rendu est tenue par Satellite quand il est offert', () => {
+    expect(resolveBackgroundVariant('plan', undefined, absent, true)).toBe('vue3d')
+    expect(resolveBackgroundVariant('relief', undefined, absent, true)).toBe('vue3d')
+    expect(resolveBackgroundVariant('relief', undefined, { available: true, failed: true }, true)).toBe('vue3d')
   })
 
-  it('offerte, elle ne change rien aux autres fonds voulus', () => {
+  it('le Plan reste le défaut et le relief offert reste le relief, Satellite offert ou non', () => {
     expect(resolveBackgroundVariant('plan', 'plan.png', offert, true)).toBe('plan')
-    expect(resolveBackgroundVariant('rendu', 'plan.png', offert, true)).toBe('rendu')
     expect(resolveBackgroundVariant('relief', 'plan.png', offert, true)).toBe('relief')
+    expect(resolveBackgroundVariant('relief', 'plan.png', absent, true)).toBe('plan')
+  })
+})
+
+describe('resolveImageVariant — les vues sans relief dans leur décision (Tactique, Occupation du terrain)', () => {
+  it('pose Satellite pour une préférence rendu ou vue3d quand il est offert, Rendu sinon', () => {
+    expect(resolveImageVariant('rendu', 'plan.png', true)).toBe('vue3d')
+    expect(resolveImageVariant('vue3d', 'plan.png', true)).toBe('vue3d')
+    expect(resolveImageVariant('rendu', 'plan.png', false)).toBe('rendu')
+    expect(resolveImageVariant('vue3d', 'plan.png', false)).toBe('rendu')
+  })
+
+  it('le plan voulu reste le plan quand le fond en porte un ; sans plan, la place du Rendu', () => {
+    expect(resolveImageVariant('plan', 'plan.png', true)).toBe('plan')
+    expect(resolveImageVariant('relief', 'plan.png', true)).toBe('plan')
+    expect(resolveImageVariant('plan', undefined, true)).toBe('vue3d')
+    expect(resolveImageVariant('plan', undefined, false)).toBe('rendu')
+    expect(resolveImageVariant('plan', undefined)).toBe('rendu')
   })
 })
 
@@ -114,7 +135,12 @@ describe('baseImageVariant', () => {
     expect(baseImageVariant('relief', undefined)).toBe('rendu')
   })
 
-  it('la Vue 3D se charge telle quelle, comme une image', () => {
+  it('le relief sans plan charge Satellite quand il est offert, à la place du rendu', () => {
+    expect(baseImageVariant('relief', undefined, true)).toBe('vue3d')
+    expect(baseImageVariant('relief', 'plan.png', true)).toBe('plan')
+  })
+
+  it('Satellite se charge tel quel, comme une image', () => {
     expect(baseImageVariant('vue3d', 'plan.png')).toBe('vue3d')
     expect(baseImageVariant('vue3d', undefined)).toBe('vue3d')
   })
@@ -158,9 +184,10 @@ describe('loadedBackground', () => {
     expect(loadedBackground('vue3d', 'P', 'R', 'V')).toEqual({ image: 'V', variante: 'vue3d' })
   })
 
-  it('Vue 3D demandée mais échouée : le plan en repli, puis le rendu', () => {
-    expect(loadedBackground('vue3d', 'P', 'R', undefined)).toEqual({ image: 'P', variante: 'plan' })
+  it('Satellite demandé mais échoué : le Rendu en repli (jamais le plan)', () => {
+    expect(loadedBackground('vue3d', 'P', 'R', undefined)).toEqual({ image: 'R', variante: 'rendu' })
     expect(loadedBackground('vue3d', undefined, 'R', undefined)).toEqual({ image: 'R', variante: 'rendu' })
+    expect(loadedBackground('vue3d', 'P', undefined, undefined)).toEqual({ image: null, variante: 'vue3d' })
   })
 
   it('plan ou rendu demandé : la Vue 3D en cache ne les remplace pas', () => {

@@ -28,6 +28,9 @@ type HighlightMoment struct {
 	// StartReplayMs et EndReplayMs : les bornes sur l'axe du rejeu (images du document x pas), en millisecondes.
 	StartReplayMs int64 `json:"start_replay_ms"`
 	EndReplayMs   int64 `json:"end_replay_ms"`
+	// AnchorReplayMs : l'acte d'ancrage du moment sur l'axe du rejeu, en millisecondes ; nil quand le fichier de temps forts ne
+	// le donne pas. Jamais servi : le filtre des moments écartés le compare à la fenêtre d'un rejet.
+	AnchorReplayMs *int64 `json:"-"`
 	// StartMatchMs : le début du moment au chrono du match, en millisecondes. Absent quand le coup d'envoi n'est pas
 	// lu dans le film : le chrono du match n'est alors pas connu.
 	StartMatchMs *int64 `json:"start_match_ms,omitempty"`

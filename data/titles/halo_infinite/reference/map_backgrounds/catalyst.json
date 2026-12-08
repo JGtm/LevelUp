@@ -43,6 +43,16 @@
   "planImage": "catalyst.plan.webp",
   "reliefImage": "catalyst.relief.webp",
   "reliefData": "catalyst.relief.json.gz",
+  "vue3d": {
+    "image": "catalyst.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.038,
+      "originX": -26.511722579956057,
+      "originY": 32.18800419616699,
+      "widthPx": 1408,
+      "heightPx": 1694
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 1918,

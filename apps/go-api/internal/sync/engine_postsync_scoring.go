@@ -161,8 +161,6 @@ func (e *SyncEngine) sessionOptionsFor(ctx context.Context) domain.SessionComput
 // puis la sentinelle dual-row. Tout est gardé par la capability title.CapLUSR (gate sur
 // e.titleSlug, autoritatif côté engine) — un titre sans CapLUSR saute proprement.
 // Best-effort : chaque sous-étape logue sur erreur sans interrompre le reste (idempotent).
-// insertedIDs : matchs rangés par ce cycle ; ceux restés sans note sous le filigrane posent la marque
-// « notes à rejouer » (markInteriorGapsOfInserted). Nil : aucune marque.
 //
 // Accès shared : le v2 écrit player_skill_state_v2 CÔTÉ SHARED, il reçoit donc le
 // *SharedAccess (pas un handle de lecture) et fait sa sélection sous Read puis ses PROPRES
@@ -171,7 +169,7 @@ func (e *SyncEngine) sessionOptionsFor(ctx context.Context) domain.SessionComput
 //
 // Verrou de la base du joueur : le LUSR le rend entre ses rafales (yieldBetweenBursts) ; une reprise
 // refusée arrête le LUSR et laisse le verrou rendu, l'appelant le reprend avant d'écrire.
-func (e *SyncEngine) runSkillRatingSteps(ctx context.Context, playerDB *sql.DB, hold *playerhold.Hold, shared *SharedAccess, r *domain.PostSyncResult, insertedIDs []string) {
+func (e *SyncEngine) runSkillRatingSteps(ctx context.Context, playerDB *sql.DB, hold *playerhold.Hold, shared *SharedAccess, r *domain.PostSyncResult) {
 	ctx = e.pinTitle(ctx)
 	if !slugHasLUSR(e.titleSlug) {
 		slog.DebugContext(ctx, "post-sync: LUSR skippé — capability absente",
@@ -194,9 +192,6 @@ func (e *SyncEngine) runSkillRatingSteps(ctx context.Context, playerDB *sql.DB, 
 		r.LUSRUpdated = n
 		slog.InfoContext(ctx, "post-sync: LUSR v2 OK", "gamertag", e.gamertag, "processed", n)
 	}
-	// Un match rangé par ce cycle sous le filigrane de son groupe n'a pas été noté par la passe incrémentale :
-	// la marque « notes à rejouer » le confie au rejeu complet de l'étape 1.585.
-	e.markInteriorGapsOfInserted(scoringCtx, playerDB, shared, insertedIDs, r)
 
 	// Sentinelle dual-row (playerDB-only).
 	e.runDualRowSentinelBestEffort(ctx, playerDB)

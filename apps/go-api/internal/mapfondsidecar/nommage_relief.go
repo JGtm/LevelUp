@@ -50,5 +50,5 @@ func EstDonneesRelief(nomFichier string) bool {
 // extensionImageFond dit si `ext` (point compris, en minuscules) est celle d'une image du dossier des fonds : la
 // cuisson écrit `.png`, la conversion la remplace par `.webp`.
 func extensionImageFond(ext string) bool {
-	return ext == ".png" || ext == ".webp"
+	return ext == extensionPNG || ext == extensionWebP
 }

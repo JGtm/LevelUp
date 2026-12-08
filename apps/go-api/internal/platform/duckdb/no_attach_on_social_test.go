@@ -288,6 +288,7 @@ var sharedSocialFilesWhitelist = map[string]string{
 	"internal/migration/steps_shared_social_drop_pn_unread_art_index.go":                    "migration drop idx_pn_xuid_unread (régression ART read_at réarmée par le rebuild purge, fix 2026-06-19)",
 	"internal/migration/steps_shared_social_favorites_append_only.go":                       "migration match_favorites append-only (élimine le DELETE, surface ART shared_social)",
 	"internal/migration/steps_shared_social_moment_votes.go":                                "2026-12-06 : migration highlight_moment_votes_history append-only dès sa création (D-12, écarter un moment ; INSERT seulement, vue _latest)",
+	"internal/migration/steps_shared_social_moment_votes_window.go":                         "2026-12-08 : colonnes window_start_ms et window_end_ms de highlight_moment_votes_history (fenêtre du moment écarté, D-20 ; ALTER ADD COLUMN, vue _latest, aucun UPDATE)",
 	"internal/migration/steps_shared_social_likes_append_only.go":                           "migration media_likes append-only (élimine DELETE + ON CONFLICT, surface ART shared_social)",
 	"internal/migration/steps_shared_social_squad_member_append_only.go":                    "migration squad_member append-only (élimine DELETE + ON CONFLICT, surface ART shared_social)",
 	"internal/migration/steps_shared_social_squad_member_gamertag.go":                       "migration squad_member_history : ajoute la colonne gamertag (snapshot d'affichage du roster) + reconstruit la vue _latest",
@@ -373,7 +374,7 @@ var sharedSocialFilesWhitelist = map[string]string{
 	"internal/persist/shared_social_persister_batch.go": "batch SocialPersister (accès shared_social via persister canonique)",
 	"internal/platform/duckdb/queries_match_detail.go":  "Q24 matchs media shared_social (commentaire)",
 	// Ajoutés 2026-06-30
-	"cmd/levelup/cmd_data.go":            "CLI unifiée levelup data : commentaire doc (associations média du shared_social du joueur, best-effort)",
+	"cmd/levelup/cmd_seed_demo.go":       "CLI unifiée levelup data seed-demo : commentaire doc (associations média du shared_social du titre, best-effort) ; extrait de cmd_data.go le 2026-12-08",
 	"cmd/levelup/main.go":                "CLI unifiée levelup : commentaire doc sur le schéma shared_social (media_files/associations)",
 	"internal/ops/seed_demo_media_h5.go": "seed démo média H5 : lit le shared_social SOURCE (prod) en read-only pour ancrer les clips démo (variante H5 de seed_demo_media.go) — pas d'ATTACH/INSERT sur RW",
 }

@@ -175,19 +175,21 @@ func (m *matchCtx) moment(xuid string, rank int, cd candidate) Moment {
 	if !known {
 		team = -1
 	}
+	anchor := anchorFrame(cd.acts)
 	return Moment{
-		ID:         MomentID(m.in.MatchID, xuid, m.anchorSecond(cd.acts)),
-		Rank:       rank,
-		Kind:       cd.ev.kind,
-		Signals:    cd.ev.signals,
-		Score:      cd.ev.score,
-		StartMs:    m.clockMs(cd.start),
-		EndMs:      m.clockMs(cd.end),
-		StartFrame: cd.start,
-		EndFrame:   cd.end,
-		FocusFrame: cd.first,
-		Kills:      cd.ev.kills,
-		Acts:       m.momentActs(xuid, cd.acts),
-		Instant:    m.instantAt(xuid, team, cd.start),
+		ID:          MomentID(m.in.MatchID, xuid, m.anchorSecond(cd.acts)),
+		AnchorFrame: &anchor,
+		Rank:        rank,
+		Kind:        cd.ev.kind,
+		Signals:     cd.ev.signals,
+		Score:       cd.ev.score,
+		StartMs:     m.clockMs(cd.start),
+		EndMs:       m.clockMs(cd.end),
+		StartFrame:  cd.start,
+		EndFrame:    cd.end,
+		FocusFrame:  cd.first,
+		Kills:       cd.ev.kills,
+		Acts:        m.momentActs(xuid, cd.acts),
+		Instant:     m.instantAt(xuid, team, cd.start),
 	}
 }

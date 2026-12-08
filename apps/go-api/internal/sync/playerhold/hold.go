@@ -35,7 +35,7 @@ var workTurns verrous.Jetons
 //     donneraient une chaîne fausse. Les écrivains courts (persistance des matchs, accueil,
 //     `sync_meta`) ne le prennent pas. Le tour n'ordonne que ceux qui le prennent, dans ce
 //     processus : le post-score de la synchronisation en direct de Halo 5 rejoue le LUSR
-//     incrémental sans le tour ni le verrou du joueur, et peut écrire entre deux rafales d'un
+//     incrémental sans le tour (AcquireWrite : verrou seul), et peut écrire entre deux rafales d'un
 //     rejeu complet du même joueur ;
 //   - le VERROU D'ÉCRITURE de la base (dblease.KindPlayer, ADR 0013), que le travail rend
 //     (Yield) pendant ses étapes qui n'écrivent pas cette base et reprend (Resume) avant d'y
@@ -53,7 +53,8 @@ var workTurns verrous.Jetons
 //     sans file d'écriture, outils, tests).
 type Hold struct {
 	path string
-	turn *verrous.Jeton
+	turn *verrous.Jeton // nil pour une tenue du seul verrou (AcquireWrite)
+	wait time.Duration  // borne de l'attente du verrou à la prise et à chaque reprise ; 0 : ctx seul
 
 	mu    sync.Mutex
 	lease *dblease.LeasedWriter // nil quand le verrou est rendu
@@ -82,7 +83,7 @@ func Acquire(ctx context.Context, path, qui string) (*Hold, error) {
 		return nil, fmt.Errorf("tour de travail de la base joueur %s: %w", path, errors.Join(dblease.ErrDBLocked, err))
 	}
 	a.tourPris = time.Now()
-	lease, err := dblease.AcquireWriterCtx(ctx, nil, path, dblease.KindPlayer)
+	lease, err := acquireLease(ctx, path, 0)
 	if err != nil {
 		turn.Rendre()
 		a.noter(ctx)
@@ -92,6 +93,36 @@ func Acquire(ctx context.Context, path, qui string) (*Hold, error) {
 	a.prise = true
 	a.noter(ctx)
 	return &Hold{path: path, turn: turn, lease: lease}, nil
+}
+
+// AcquireWrite prend le seul verrou d'écriture de la base `path`, sans le tour de travail long :
+// c'est la tenue d'une étape qui écrit la base du joueur sans être un travail long (après-import,
+// post-score de la synchronisation en direct). L'attente est bornée par `wait` à la prise et à chaque
+// reprise (Resume), en plus de ctx ; un échec ne laisse rien de tenu et est compté (CounterRefused).
+// Le détenteur n'a pas de tour : il ne doit pas attendre derrière un travail long en tenant une base
+// que ce travail attend (ordre de prise : verrou du joueur d'abord, puis la base partagée).
+func AcquireWrite(ctx context.Context, path, qui string, wait time.Duration) (*Hold, error) {
+	debut := time.Now()
+	a := attenteTenue{qui: qui, path: path, debut: debut, tourPris: debut}
+	lease, err := acquireLease(ctx, path, wait)
+	if err != nil {
+		a.noter(ctx)
+		observability.IncCounter(CounterRefused)
+		return nil, fmt.Errorf("verrou d'écriture de la base joueur %s: %w", path, err)
+	}
+	a.prise = true
+	a.noter(ctx)
+	return &Hold{path: path, wait: wait, lease: lease}, nil
+}
+
+// acquireLease prend le verrou d'écriture de la base du joueur, attendu au plus `wait` quand il est positif.
+func acquireLease(ctx context.Context, path string, wait time.Duration) (*dblease.LeasedWriter, error) {
+	if wait > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, wait)
+		defer cancel()
+	}
+	return dblease.AcquireWriterCtx(ctx, nil, path, dblease.KindPlayer)
 }
 
 // attenteTenue décrit l'attente d'une tenue : qui attend, quelle base, quand l'attente a commencé,
@@ -147,7 +178,7 @@ func (h *Hold) Resume(ctx context.Context, step string) error {
 		return nil
 	}
 	start := time.Now()
-	lease, err := dblease.AcquireWriterCtx(ctx, nil, h.path, dblease.KindPlayer)
+	lease, err := acquireLease(ctx, h.path, h.wait)
 	if err != nil {
 		observability.IncCounter(CounterRefused)
 		return fmt.Errorf("reprise du verrou de la base joueur %s avant %s: %w", h.path, step, err)
@@ -173,5 +204,7 @@ func (h *Hold) Release() {
 		h.lease.Release()
 		h.lease = nil
 	}
-	h.turn.Rendre()
+	if h.turn != nil {
+		h.turn.Rendre()
+	}
 }

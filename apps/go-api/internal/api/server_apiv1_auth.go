@@ -6,6 +6,8 @@ import (
 	"context"
 	"log/slog"
 
+	"levelup/go-api/internal/platform/readbudget"
+
 	"github.com/go-chi/chi/v5"
 
 	"levelup/go-api/internal/api/handlers"
@@ -44,15 +46,7 @@ func (m *apiV1Mount) buildDeviceCodeCompletion() (*service.AuthCompletion, domai
 	// persiste les tokens, mais ne met le joueur sous surveillance que s'il a
 	// un profil déclaré ; hors SSO, les tokens eux-mêmes attendent le profil.
 	// Erreur de lecture ⇒ refus journalisé.
-	deviceCodeProfileGate := func(gctx context.Context, titleSlug, xuid string) bool {
-		ok, err := cfg.HasTrackedProfile(titleSlug, xuid)
-		if err != nil {
-			slog.ErrorContext(gctx, "auth_completion: lecture de db_profiles.json échouée — profil réputé non suivi",
-				"err", err, "title_slug", titleSlug, "xuid", xuid)
-			return false
-		}
-		return ok
-	}
+	deviceCodeProfileGate := cfg.TrackedProfileGate()
 	// Porte des JETONS (distincte de la porte du suivi live) : tout profil DÉCLARÉ, synchro en
 	// pause, auth_only ou autre titre compris, a droit à son jeton de rafraîchissement (ADR 0023) ;
 	// sinon le jeton attend la création du profil. Erreur de lecture => refus journalisé.
@@ -73,7 +67,7 @@ func (m *apiV1Mount) buildDeviceCodeCompletion() (*service.AuthCompletion, domai
 	if sched := m.d.autoSyncScheduler; sched != nil {
 		deviceCodeCompletion = deviceCodeCompletion.WithOnCredentialsWritten(func(ctx context.Context, xuid string) {
 			slog.InfoContext(ctx, "auth_completion: jeton écrit — entrée dans le pool et cycle d'auto-sync", "xuid", xuid)
-			go sched.OnCredentialsWritten(context.WithoutCancel(ctx))
+			go sched.OnCredentialsWritten(readbudget.Detach(ctx))
 		})
 	}
 	return deviceCodeCompletion, deviceCodeProfileGate

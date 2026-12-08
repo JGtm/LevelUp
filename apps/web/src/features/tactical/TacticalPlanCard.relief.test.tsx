@@ -184,6 +184,48 @@ describe('le fond du panneau des réglages', () => {
   })
 })
 
+describe('le fond du panneau des réglages — Satellite à la place du Rendu', () => {
+  const radios = () => groupe('Fond').getAllByRole('radio')
+  /** La carte annonce l'image satellite dans son calage servi : aucune lecture de capacité n'y entre. */
+  const carteAvecSatellite = () => {
+    carte()
+    mocks.sidecar.value = { ...(mocks.sidecar.value as object), vue3dImage: 'streets.vue3d.webp' }
+  }
+
+  it('annoncé : Plan, Satellite, Relief, jamais Rendu', () => {
+    carteAvecSatellite()
+    rendre()
+    expect(radios().map((b) => b.textContent)).toEqual(['Plan', 'Satellite', 'Relief'])
+    expect(screen.queryByRole('radio', { name: 'Rendu' })).toBeNull()
+  })
+
+  it('non annoncé : Plan, Rendu, Relief, jamais Satellite', () => {
+    rendre()
+    expect(radios().map((b) => b.textContent)).toEqual(['Plan', 'Rendu', 'Relief'])
+    expect(screen.queryByRole('radio', { name: 'Satellite' })).toBeNull()
+  })
+
+  it.each(['rendu', 'vue3d'])('préférence « %s » et Satellite annoncé : Satellite est le fond retenu', (pref) => {
+    window.localStorage.setItem('replay-background-style', pref)
+    carteAvecSatellite()
+    rendre()
+    expect(groupe('Fond').getByRole('radio', { name: 'Satellite' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it.each(['rendu', 'vue3d'])('préférence « %s » et Satellite non annoncé : Rendu est le fond retenu', (pref) => {
+    window.localStorage.setItem('replay-background-style', pref)
+    rendre()
+    expect(groupe('Fond').getByRole('radio', { name: 'Rendu' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('choisir Satellite l’écrit dans la préférence partagée avec le rejeu', () => {
+    carteAvecSatellite()
+    rendre()
+    fireEvent.click(groupe('Fond').getByRole('radio', { name: 'Satellite' }))
+    expect(window.localStorage.getItem('replay-background-style')).toBe('vue3d')
+  })
+})
+
 describe('les traits du relief', () => {
   it('absents sur le Plan : aucun trait au peintre, et aucun bouton pour les allumer', () => {
     rendre()

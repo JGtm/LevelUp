@@ -8,7 +8,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { MatchHighlightEvent, MatchScoreboardRow } from '@/lib/api/types'
-import { readMatchAntagonists } from './MatchNemesisCards.logic'
+import { testReplayDoc } from '@/features/match-replay/test/testDoc'
+import type { MatchViewHeader } from '@/lib/api/types'
+import { readMatchAntagonists, readPageAntagonists } from './MatchNemesisCards.logic'
 
 const ME = 'me'
 
@@ -139,5 +141,38 @@ describe('readMatchAntagonists : état vide', () => {
 
   it('sans joueur de la page, aucun titre', () => {
     expect(readMatchAntagonists([kill('e1', ME, 1000)], SCOREBOARD, null)).toEqual({ nemesis: null, bully: null })
+  })
+})
+
+describe('readPageAntagonists : une lecture pour tous les joueurs, bots compris', () => {
+  const BOT = 'bot:343 Mickey [bot]'
+  const header = { t0_ms: 20_000, gameplay_duration_seconds: 200, start_time: '2026-09-01T12:00:00Z' } as MatchViewHeader
+  const board = [row(ME, 'eagle'), row('e1', 'cobra')]
+  const film = testReplayDoc({
+    frameCount: 3_000,
+    frameIntervalMs: 100,
+    originMs: 5_000,
+    roster: [
+      { xuid: ME, name: 'Moi', filmIndex: 0, team: 0 },
+      { xuid: 'e1', name: 'E1', filmIndex: 1, team: 1 },
+      { xuid: '', bot: true, name: '343 Mickey [bot]', filmIndex: 2, team: 0 },
+    ],
+    tracks: [],
+    eliminations: [
+      { t: 100, xuid: BOT, victim: 'e1' },
+      { t: 200, xuid: BOT, victim: 'e1' },
+    ],
+  } as never)
+
+  it("le joueur d'une autre ligne que le sien : un bot qui l'élimine est sa némésis (rejeu présent)", () => {
+    const events = [kill(ME, 'e1', 30_000)]
+    const r = readPageAntagonists({ replayDoc: film, header, events, scoreboard: board, locale: 'fr' }, 'e1')
+    expect(r.nemesis).toMatchObject({ xuid: BOT, gamertag: '343 Mickey', count: 2 })
+  })
+
+  it('sans rejeu : repli sur le fil de la base, sans bot', () => {
+    const events = [kill(ME, 'e1', 30_000)]
+    const r = readPageAntagonists({ replayDoc: undefined, header, events, scoreboard: board, locale: 'fr' }, 'e1')
+    expect(r.nemesis).toEqual({ xuid: ME, gamertag: 'ME', count: 1 })
   })
 })

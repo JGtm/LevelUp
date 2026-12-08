@@ -21,7 +21,7 @@ export interface ReliefText {
   backgroundHint: string
   /** L'infobulle du fond Relief quand la part tirée du maillage de navigation est connue : une seule phrase, qui remplace `backgroundHint`. */
   backgroundMeshFmt: (percent: number) => string
-  /** Le fond « Vue 3D » (bureau seulement) : la carte vue de dessus par la scène 3D, option du segmenté « Fond ». */
+  /** Le fond « Satellite » : la carte vue de dessus par la scène 3D, publiée avec les fonds ou faite au bureau ; option du segmenté « Fond », à la place du Rendu. */
   vue3d: string
   vue3dHint: string
   /** Le groupe « Étage » : titre, (i), « Tout » et ses infobulles. */
@@ -50,8 +50,8 @@ export const FR_RELIEF = {
   background: 'Relief',
   backgroundHint: 'Le terrain vu de dessus, ombré depuis le haut à gauche de l’écran.',
   backgroundMeshFmt: (percent) => `Le terrain vu de dessus, ombré depuis le haut à gauche de l’écran ; ${percent} % tiré du maillage de navigation.`,
-  vue3d: 'Vue 3D',
-  vue3dHint: 'La carte vue de dessus par la scène 3D, avec ses matières, produite à la première ouverture de la carte en 3D.',
+  vue3d: 'Satellite',
+  vue3dHint: 'La carte vue de dessus avec ses textures, rendue par la scène 3D.',
   floorTitle: 'Étage',
   floorInfo: 'Coupe la carte par hauteur : l’étage choisi en plein, les autres atténués.',
   floorAll: 'Tout',
@@ -72,8 +72,8 @@ export const EN_RELIEF = {
   background: 'Relief',
   backgroundHint: 'The terrain seen from above, shaded from the upper left of the screen.',
   backgroundMeshFmt: (percent) => `The terrain seen from above, shaded from the upper left of the screen; ${percent}% taken from the navigation mesh.`,
-  vue3d: '3D view',
-  vue3dHint: 'The map seen from above by the 3D scene, with its materials, made the first time the map is opened in 3D.',
+  vue3d: 'Satellite',
+  vue3dHint: 'The map seen from above with its textures, rendered by the 3D scene.',
   floorTitle: 'Floor',
   floorInfo: 'Cuts the map by height: the chosen floor in full, the others faded.',
   floorAll: 'All',

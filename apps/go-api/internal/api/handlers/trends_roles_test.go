@@ -41,6 +41,10 @@ func (r rolesTimelineRepo) LoadRoleTime(context.Context, []string, []string) (ma
 	return r.temps, nil
 }
 
+func (rolesTimelineRepo) LoadRolePasses(context.Context, []string) (map[string]bool, error) {
+	return nil, nil
+}
+
 func (rolesTimelineRepo) LoadMatchRoles(context.Context, string) (roletimeline.MatchRoles, error) {
 	return roletimeline.MatchRoles{}, port.ErrNotFound
 }

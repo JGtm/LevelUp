@@ -210,7 +210,7 @@ export function HomePage() {
       )}
 
       <div className="relative z-10 space-y-6 bg-background px-6 pb-6 pt-6">
-        {busyView === 'banner' && <DataUpdating testId="home-data-updating" />}
+        {busyView === 'banner' && <DataUpdating testId="home-data-updating" error={homeQuery.error} />}
         {/* B9 : signal discret si données partielles (compte privé) */}
         <PrivacyBanner warning={data.privacy_warning} />
 

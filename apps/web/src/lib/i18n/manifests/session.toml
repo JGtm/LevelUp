@@ -1023,5 +1023,13 @@ fr = "en MVP"
 en = "as MVP"
 
 [session.roles.empty]
+fr = "Pas de rôles à montrer pour cette session."
+en = "No roles to show for this session."
+
+[session.roles.empty_no_film]
 fr = "Pas de rôles à montrer : les matchs de cette session n'ont pas de film."
 en = "No roles to show: roles need a film, and this session's matches have none."
+
+[session.roles.empty_unmeasured]
+fr = "Pas de rôles à montrer : le film des matchs de cette session est là, mais il n'a pas pu être lu."
+en = "No roles to show: this session's matches have a film, but it could not be read."

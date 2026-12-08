@@ -40,6 +40,16 @@
   "planImage": "chasm.plan.webp",
   "reliefImage": "chasm.relief.webp",
   "reliefData": "chasm.relief.json.gz",
+  "vue3d": {
+    "image": "chasm.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.059,
+      "originX": -91.98503204345704,
+      "originY": -31.90500305175781,
+      "widthPx": 840,
+      "heightPx": 1027
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 3113,
