@@ -248,3 +248,8 @@ Decision of the maintainer, 2026-12-08. It amends D-8 and the last two bullets o
   `mapfond-build --vue3d-seul --vue3d-depuis <folder>`. It checks each image (published sidecar, WebP, calibration copy
   equal to the sidecar's, decoded size equal to the calibration's) and reports the images added, those already identical,
   and those set aside with the reason. The folder it reads is never modified. The server still renders nothing.
+- **Cut to the silhouette, empty images refused.** At the gesture, each image keeps only the pixels covered by the alpha of
+  the default background (the plan image, else the rendered image), widened by 1 metre (a square dilation, rounded up to
+  whole pixels); everything else becomes fully transparent, and the result is re-encoded losslessly (deterministic bytes,
+  so "already identical" still holds). An image whose silhouette is covered under 5 % is set aside as empty. The
+  calibration does not change, so positions stay exact.

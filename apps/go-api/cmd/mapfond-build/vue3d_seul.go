@@ -5,7 +5,8 @@ package main
 // Le poste range, pour chaque carte, une image et un fichier `<cle>.calage.json` qui recopie le calage du fond auquel
 // elle a été rendue (`mapfondsidecar.CalageLocalVue3D`). Le versement ne croit aucun des deux sur parole : une image
 // n'entre dans le dépôt que si son fond est publié, si elle est en WebP, si la copie de calage est celle du sidecar et
-// si l'image se décode aux dimensions de ce calage. Une image qui ne passe pas est « écartée » avec son motif ; le
+// si l'image se décode aux dimensions de ce calage. Elle est alors coupée à la silhouette du fond (vue3d_coupe.go) et refusée
+// si la scène n'a presque rien dessiné dans la zone jouable. Une image qui ne passe pas est « écartée » avec son motif ; le
 // dossier du poste n'est jamais modifié.
 
 import (
@@ -97,6 +98,10 @@ func verseUneImageVue3D(ctx context.Context, depuis, fonds, cle string) (etat et
 		return 0, motif, nil
 	}
 	octets, motif, err := lisLImageDuPoste(depuis, local, s)
+	if motif != "" || err != nil {
+		return 0, motif, err
+	}
+	octets, motif, err = coupeLImageVue3D(fonds, s, octets)
 	if motif != "" || err != nil {
 		return 0, motif, err
 	}
