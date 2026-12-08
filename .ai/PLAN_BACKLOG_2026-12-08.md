@@ -197,7 +197,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
   OpenSpartan prennent `AcquirePlayerWriterTimeout`, par rafales courtes comme le recalcul des notes. Test qui prouve le
   verrou tenu pendant l'écriture. Moyen. Étape 0 : le recalcul LUSR de l'après-import tient déjà le verrou ; restent quatre
   étapes de l'après-import et le crochet de Halo 5, dont le réseau se fait hors du verrou (étape0.md, n° 21).
-- [ ] **A.2 (S, revue)** N° 18, 19, 20 `[suivi de présence]` : une erreur de lecture du magasin de jetons désactive le suivi
+- [x] **A.2 (S, revue)** N° 18, 19, 20 `[suivi de présence]` : une erreur de lecture du magasin de jetons désactive le suivi
   sans effacer son état et journalise la vraie cause ; l'accord est relu à chaque rafraîchissement du jeton (D-14, ADR 0038
   amendée) ; message distinct « accord manquant » et revérification dans `EnsureWatcherAccessToken`. Un test par cas. Moyen.
 - [ ] **A.3 (S)** N° 23 `[lecture/serveur]` : budget d'attente neuf à l'entrée d'un travail détaché de la requête
@@ -220,7 +220,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
   textes d'état vide selon la cause (film absent, film illisible), dans chaque langue, et un garde qui lie la clé des rôles
   à la capacité de rejeu. Lourd (étape 0 : la cause n'est pas servie, champ de contrat et `make generate-types` ; le
   fond synthétisé sans image pose le même défaut que l'image qui échoue, les deux cas sont couverts).
-- [ ] **W.2 (S)** Lot 2. N° 6 : règle D-11 ; n° 9 : règle D-12, côté serveur si la taille y est calculée. Moyen.
+- [x] **W.2 (S)** Lot 2. N° 6 : règle D-11 ; n° 9 : règle D-12, côté serveur si la taille y est calculée. Moyen.
 - [x] **W.3 (H)** N° 30 `[web/explorateur]` : deux commentaires corrigés (`apps/web/eslint.config.js`, en-tête du
   composant). La migration du tri vers `useColumnSort` passe en `[!]` : le tableau est déjà un TanStack Table complet, tri
   client et serveur, que `useColumnSort` ne sait pas servir (étape0.md, n° 30). Rapide.
@@ -233,7 +233,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 - [x] **T.2 (S, revue)** N° 12 : règle D-20, fenêtre rangée avec le rejet ; test d'une révision qui change l'acte d'ancrage.
   Moyen. Étape 0 : migration (fenêtre rangée avec le rejet, vue) ; un rejet déjà rangé sans fenêtre garde la règle actuelle
   (seconde d'ancrage exacte).
-- [ ] **T.3 (S)** N° 11 : table de correspondance hors dépôt et commande de versement au calibrage (D-21) ; documentée dans
+- [x] **T.3 (S)** N° 11 : table de correspondance hors dépôt et commande de versement au calibrage (D-21) ; documentée dans
   `docs/COMMANDS.md` (EN et FR). Moyen.
 - [ ] **T.4 (P)** N° 14 : selon D-10 (fermeture sans code, ou item ajouté si le user choisit l'alternative).
 - [ ] **T.5 (H)** Backlog de la piste.
@@ -329,6 +329,10 @@ Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la
   l'identifiant, le rejet est rangé sans fenêtre (la ranger à la création du clip demanderait une colonne de `media_files`).
 - 2026-12-08 (revue R.1, P2) : la mesure du dossier 3D tient son verrou pendant le parcours du dossier ; la re-mesure forcée de `mapKeyOfBuilt` (un match absent de la mesure en cache) peut donc attendre un parcours complet à l'ouverture.
 - 2026-12-08 (revue R.1, P3) : `SceneMount` ne suit plus la scène quand la poignée manque (garde ajoutée) ; le cas n'a pas de test.
+- 2026-12-08 (A.2) : la suite d'intégration de `cmd/server` dépasse 40 min d'un seul tenant sur un poste chargé (`TestDifficile_Interruption_ArretPendantPersistance` seul : 526 s) ; à mesurer avant le gate V.4.
+- 2026-12-08 (A.2) : un accord retiré laisse les jetons du suivi sur disque jusqu'au démarrage suivant.
+- 2026-12-08 (W.2) : une `TypeError` de programmation dans une requête compte comme panne réseau (passagère).
+- 2026-12-08 (W.2) : commentaire orphelin de `loadSharedRows` en fin de `platform/duckdb/player_matches_repo.go`.
 
 ## 10. Vérification finale et clôture
 
@@ -361,3 +365,11 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (R.1) : agent rendu (fork `14426be3`, LevelUp `6a0fa099a9`) ; revue adversariale : un P2 (clé de carte arrivée tard, rechargement en pleine lecture) corrigé (`d2aab8eecc`, la clé se fige tant que la scène est ouverte) ; un P2 et un P3 en Découvertes.
 - 2026-12-08 (R.2) : suite complète du fork, 3 échecs sur 3 315 (export automatique, envoi de réverbération x2), présents aussi sur la base `1b9bd9e6` (rejoués sur les fichiers de la base) : antérieurs au lot. Branche `integration/levelup` du fork avancée (avance rapide), étiquette `v0.1.2-levelup.2`, préversion `scene-14426be3` publiée (archive web, sha256 `3667d9a5…3e3c`). `replace` et `package.json` montés dans `bl08/r`. PR au contributeur : `[~]`, le brouillon n° 10 suit `integration/levelup` et porte le commit.
 - 2026-12-08 (R.1, R.2, fusionnés `321c72ed31`) : gates rejoués par le pilote sur `bl08/r` : vitest de la scène 19 fichiers, 169 tests (fraîcheur comprise) ; tsc ; specs de rasterisation 3/3 ; `go test -tags=scene3d` scene3d et replay3d ; `e2e_windows` du serveur (209 s) ; `make desktop-test` complet ; golangci (ratchet) 0 constat.
+- 2026-12-08 : worktree `LevelUp-wt-bl08-r` et branche `bl08/r` retirés après fusion ; M.1 lancé (`bl08/m`, Sonnet).
+- 2026-12-08 (W.2) : agent rendu (`1e1c69bbc0`, `32a90edd46`) ; retouche du pilote demandée : pas de sondage toutes les 5 s sur 502 et 504 (statuts que le client ne rejoue jamais, calcul lourd), une seule liste de ces statuts.
+- 2026-12-08 (A.2) : agent rendu (`3f9c0ce27f`) ; revue adversariale lancée (Sonnet).
+- 2026-12-08 (A.2, revue) : aucun P0 ni P1 déclaré ; le P2 « fichier absent laisse servir le jeton d'accès sans accord » est confirmé sur le code (`watcher_refresh.go` bloc 0) et traité comme défaut du contrat ; retouches demandées : fichier absent = refus, scellé = erreur, extraction (94 lignes), journaux qui ne promettent plus une reprise, deux phrases d'ADR. P3 (journaux sans contexte, garde sans xuid) laissés.
+- 2026-12-08 (T.3) : agent rendu (`70671163f9`) : commande `levelup calibrate-highlights [--dry-run]`, table hors dépôt par `PathResolver` (`HighlightsCalibrationTablePath`), négatifs anonymisés dans la vérité terrain ; aucune vraie donnée touchée. Écart de consigne : un script Python a servi d'outil d'édition (aucun fichier Python versionné). Le versement réel est un geste du user (artefact).
+- 2026-12-08 (W.2, fusionné `1f63a4c83f`) : retouche `2f5dfae494` (502 et 504 gardent la page sans sondage ; une seule liste de ces statuts dans `lib/api/dbBusy.ts`, vérifié par recherche). Gates de l'agent : vitest des dossiers touchés 685 fichiers, 6 955 tests ; gardes 182 fichiers ; tsc, couleurs, imports croisés propres.
+- 2026-12-08 (T.3, fusionné `dcf01e69b8`) : gates rejoués par le pilote : `go build`, `go vet`, `go test` highlights, calibrage, title, `cmd/levelup` ; intégration du vote de moment ; golangci (ratchet) 0 constat.
+- 2026-12-08 (A.2, fusionné) : retouches de revue `6e4a97bd7e` ; gates rejoués par le pilote : 19 tests ciblés de `cmd/server` ; `-tags=integration` auth (5 paquets) et watcher ; `cmd/server` en intégration sans `TestDifficile` (536 s), verts.
