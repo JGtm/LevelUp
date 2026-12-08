@@ -16,12 +16,12 @@ package main
 // RESUME). Lecture UN ARTEFACT A LA FOIS, jamais de map globale vivante (lecon du chantier
 // backfill-replay, qui a sature la machine le 2026-08-20).
 //
-// # ELLE EST REPRENABLE, ET LA CLE EST (summary_rev, levelup_rev, artifact_schema)
+// # ELLE EST REPRENABLE, ET LA CLE EST (summary_rev, levelup_rev, artifact_schema, frame_interval_ms)
 //
 // Un match dont la passe COURANTE (vue `match_usage_films_latest`, ADR 0026) porte la
 // revision de projection courante (`replay.UsageSummaryRev`), la revision du calcul de LevelUp
-// (`replayartifacts.UsageLevelUpRev` : bris et recharges de bouclier, vengeances) ET le schema de
-// l artefact sur disque est saute. Interrompre puis relancer reprend donc ou elle en etait ; un
+// (`replayartifacts.UsageLevelUpRev` : bris et recharges de bouclier, vengeances) le schema de
+// l artefact sur disque ET sa cadence d images (`frame_interval_ms`) est saute. Interrompre puis relancer reprend donc ou elle en etait ; un
 // artefact RE-CUIT a un schema plus recent est re-resume tout seul. `--force` re-resume
 // tout — c est ce qu il faut le jour ou une regle de projection change sans changer la
 // revision (ne devrait jamais arriver : changer une regle DOIT incrementer UsageSummaryRev).

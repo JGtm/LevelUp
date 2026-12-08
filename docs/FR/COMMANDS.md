@@ -359,7 +359,8 @@ go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit
 #    --replays-dir désignent une copie.
 #    ORDRE (badge de fin de match lu dans le film, D-19) : lancer `backfill-usage-summary` D'ABORD (il range
 #    les éliminations parfaites du film), PUIS cette commande ; le compte des matchs mesurés « dont la
-#    dernière tranche diffère du badge » du bilan doit alors valoir 0.go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
+#    dernière tranche diffère du badge » du bilan doit alors valoir 0.
+go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
 go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
 
 # 4 ter ter. COUP D'ENVOI DU MATCH (ADR 0050) : recalcule, pour chaque match de la base partagée, le

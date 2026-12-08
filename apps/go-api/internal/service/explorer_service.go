@@ -135,7 +135,7 @@ type ExplorerService struct {
 	// Optionnel — nil → FragDistribution nil (le front retombe sur le donut kill-type
 	// legacy). Le repo concret DuckDB fournit AUSSI les mécaniques natives H5 via
 	// type-assertion (killMechanicsLoader, service/kill_mechanics_loader.go) — capability
-	// OPTIONNELLE façon lobbySizeProvider, partagée avec le profil d'armes du Face-à-face.
+	// OPTIONNELLE, partagée avec le profil d'armes du Face-à-face (la taille du lobby, elle, vient du tableau final).
 	weaponKillsRepo port.WeaponKillsRepository
 
 	// weaponRangeRepo (portée des frags) : lecteur des frags MESURÉS alimentant le bloc

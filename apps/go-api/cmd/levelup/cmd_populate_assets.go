@@ -74,8 +74,6 @@ func runPopulateAssets(cfg *config.AppConfig, args []string) error {
 }
 
 // populateOptions regroupe les réglages d'une passe populate-assets.
-//
-//nolint:gocyclo // orchestrateur : boucle par asset_type avec rapport final (héritée du binaire standalone)
 type populateOptions struct {
 	types         []haloadapter.AssetType
 	langs         []string
