@@ -29,7 +29,7 @@ import (
 // Compteurs expvar (ADR 0009), par titre.
 const (
 	// CompteurRejeuNotesReporte : étapes 1.585 qui ont laissé la marque posée parce que le parc du joueur se
-	// construit encore (arriéré de rejeux du titre, ou historique dont la fin n'a jamais été vue).
+	// construit encore (arriéré de rejeux du joueur, ou historique dont la fin n'a jamais été vue).
 	CompteurRejeuNotesReporte = "scoring_replay_reporte_total"
 	// CompteurRevisionInitialisee : bases neuves dont la révision des formules a été rangée sans rejeu.
 	CompteurRevisionInitialisee = "scoring_revision_initialisee_total"
@@ -48,11 +48,11 @@ func DeferMark(posedAt time.Time, posedKnown bool, now time.Time, building, stal
 	return building && !staleRevision && posedKnown && now.Sub(posedAt) < StallLimit
 }
 
-// Building dit si le parc du joueur se construit encore, et pourquoi : arriéré de rejeux du titre publié par l'étape
+// Building dit si le parc du joueur se construit encore, et pourquoi : arriéré de rejeux du joueur publié par l'étape
 // 1.58, ou fin de l'historique jamais vue (sous une limite quelconque). Une lecture de l'historique en échec rend
 // l'erreur : l'appelant ne reporte pas.
-func Building(ctx context.Context, titleSlug string, playerDB *sql.DB) (bool, string, error) {
-	if n := filmbacklog.Lire(titleSlug).Rejeux; n > 0 {
+func Building(ctx context.Context, titleSlug, xuid string, playerDB *sql.DB) (bool, string, error) {
+	if n := filmbacklog.LireJoueur(titleSlug, xuid).Rejeux; n > 0 {
 		return true, fmt.Sprintf("arriere_de_rejeux=%d", n), nil
 	}
 	seen, err := historystate.EndSeen(ctx, playerDB)

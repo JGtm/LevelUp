@@ -46,7 +46,7 @@ func TestRunPendingScoringReplay_ParcDeRejeuxEnTranches_UnSeulRejeu(t *testing.T
 	rejeux := 0
 	for i := 1; i <= tranches; i++ {
 		poserMarque(t, sharedDB, e.xuid)
-		filmbacklog.Publier(e.titleSlug, filmbacklog.Rejeux, (tranches-i)*20)
+		filmbacklog.PublierJoueur(e.titleSlug, e.xuid, filmbacklog.Rejeux, (tranches-i)*20)
 		var r domain.PostSyncResult
 		rejeux += e.runPendingScoringReplay(context.Background(), playerDB, nil, shared, &r)
 	}
@@ -89,7 +89,7 @@ func TestRunPendingScoringReplay_MarqueAncienne_RejoueeMalgreLArriere(t *testing
 	playerDB, sharedDB := basesDeTest(t)
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456", titleSlug: "titre_sans_lusr"}
 	historiqueVuEnEntier(t, playerDB)
-	filmbacklog.Publier(e.titleSlug, filmbacklog.Rejeux, 40)
+	filmbacklog.PublierJoueur(e.titleSlug, e.xuid, filmbacklog.Rejeux, 40)
 	poserMarqueDatee(t, sharedDB, e.xuid, time.Now().Add(-scoringreplay.StallLimit-time.Minute))
 
 	var r domain.PostSyncResult
@@ -159,5 +159,23 @@ func TestInitScoringRevisionAtCreation_RevisionDejaRangee_Intacte(t *testing.T) 
 	e.initScoringRevisionAtCreation(context.Background(), playerDB, sharedDB)
 	if got := revisionRangee(t, playerDB); got != "perf=ancienne;lusr=ancienne" {
 		t.Fatalf("révision rangée = %q, attendu l'ancienne intacte", got)
+	}
+}
+
+// L'arriéré de rejeux d'un autre joueur du même titre ne retarde pas le rejeu des notes de celui-ci : le report ne
+// lit que l'arriéré du joueur.
+func TestRunPendingScoringReplay_ArriereDUnAutreJoueur_NeRetardePas(t *testing.T) {
+	filmbacklog.Reset()
+	t.Cleanup(filmbacklog.Reset)
+	playerDB, sharedDB := basesDeTest(t)
+	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456", titleSlug: "titre_sans_lusr"}
+	historiqueVuEnEntier(t, playerDB)
+	filmbacklog.PublierJoueur(e.titleSlug, "6543210987654321", filmbacklog.Rejeux, 40) // un autre joueur du titre
+	filmbacklog.Publier(e.titleSlug, filmbacklog.Rejeux, 40)                           // et l'arriéré du titre
+	poserMarque(t, sharedDB, e.xuid)
+
+	var r domain.PostSyncResult
+	if n := e.runPendingScoringReplay(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), &r); n != 1 {
+		t.Fatalf("%d rejeu(x), attendu 1 : seul l'arriéré du joueur retient son rejeu", n)
 	}
 }

@@ -72,3 +72,23 @@ func TestAjouterEcrits_CumulParTitreSansToucherLArriere(t *testing.T) {
 		t.Error("le cumul est par titre")
 	}
 }
+
+func TestPublierJoueur_ChaqueJoueurPorteSonArriere(t *testing.T) {
+	Reset()
+	t.Cleanup(Reset)
+	PublierJoueur("halo_infinite", "xuid_a", Rejeux, 12)
+	PublierJoueur("halo_infinite", "xuid_b", Rejeux, 0)
+
+	if got := LireJoueur("halo_infinite", "xuid_a"); got.Rejeux != 12 || !got.Pending() {
+		t.Errorf("joueur a = %+v, attendu 12 rejeux", got)
+	}
+	if got := LireJoueur("halo_infinite", "xuid_b"); got.Pending() {
+		t.Errorf("joueur b = %+v : l'arriéré d'un autre joueur ne lui est pas attribué", got)
+	}
+	if got := LireJoueur("halo_infinite", "xuid_inconnu"); got.Pending() {
+		t.Errorf("joueur jamais vu = %+v, attendu un arriéré vide", got)
+	}
+	if got := Lire("halo_infinite"); got.Pending() {
+		t.Errorf("l'arriéré du titre = %+v : la publication d'un joueur ne le change pas", got)
+	}
+}

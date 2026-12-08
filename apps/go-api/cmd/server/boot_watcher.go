@@ -62,6 +62,7 @@ func startWatcher(st *bootState) {
 			getNotifier:    notifierGetter,
 			tokenRefresher: tokenRefresher,
 			haloPool:       autoSyncPool,
+			matchFetcher:   st.sharedMatchHistory(),
 			autoScheduler:  autoScheduler,
 			loopCtx:        st.schedulerCtx,
 			loopWG:         &st.schedulerWG,
@@ -89,6 +90,8 @@ type watcherDeps struct {
 	getNotifier    func(xuid string) port.SessionNotifier
 	tokenRefresher func(ctx context.Context, xuid string) (*domain.HaloTokens, error)
 	haloPool       pool.Pool
+	// matchFetcher : la lecture de l'historique du poller de matchs, partagée avec la vérification du jeu ; nil : une lecture propre.
+	matchFetcher watcher.MatchFetcher
 	// autoScheduler fournit BuildEngine pour le câblage syncTrigger.
 	// Source of truth UNIQUE du wiring engine (cf. trigger.go godoc + ADR
 	// incident 2026-05-26). Doit être non-nil en production.
@@ -138,7 +141,10 @@ func startWatcherDaemon(ctx context.Context, cfg *config.AppConfig, deps watcher
 	titleReg := title.DefaultRegistry()
 
 	syncTrigger := newWatcherSyncTrigger(cfg, deps, tokens)
-	matchFetcher := newWatcherMatchFetcher(deps.haloPool)
+	matchFetcher := deps.matchFetcher
+	if matchFetcher == nil {
+		matchFetcher = newWatcherMatchFetcher(deps.haloPool)
+	}
 	daemon := newWatcherDaemon(cfg, deps, titleReg, matchFetcher, syncTrigger)
 
 	// Le refresh XSTS proactif a déjà été fait plus haut dans la fonction (avant
@@ -456,4 +462,18 @@ func runWatcherRefreshLoop(deps watcherDeps, cfg *config.AppConfig, daemon *watc
 		defer deps.loopWG.Done()
 		refreshLoop.Run(deps.loopCtx)
 	}()
+}
+
+// sharedMatchHistory rend la lecture de l'historique que se partagent le poller de matchs du suivi de présence et la
+// vérification rapide du jeu : une seule lecture par joueur et par cycle (watcher.SharedHistory). Créée au premier
+// usage ; nil sans pool de jetons (mode dégradé : ni poller ni vérification).
+func (st *bootState) sharedMatchHistory() watcher.MatchFetcher {
+	if st.matchHistory == nil {
+		inner := newWatcherMatchFetcher(st.autoSyncPool)
+		if inner == nil {
+			return nil
+		}
+		st.matchHistory = watcher.NewSharedHistory(inner, watcher.SharedHistoryTTL)
+	}
+	return st.matchHistory
 }
