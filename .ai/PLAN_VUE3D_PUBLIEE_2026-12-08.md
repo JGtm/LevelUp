@@ -1,0 +1,166 @@
+# PLAN — Images « Vue 3D » publiées avec les fonds de carte (2026-12-08)
+
+Statut : **écrit le 2026-12-08 à la demande du user (« rédige le plan du lot »). GO DONNÉ le 2026-12-08 (« go pour le
+plan et ok pour le commit »), Tactique comprise (« ok pour la tactique »), libellé tranché le même jour (D-10).**
+Relu contre la grille `plan-review` et son complément `levelup-plan`.
+
+Contrat d'exécution : skill `plan-execution`, complément `levelup-plan`. Statuts : `[x]` fait, `[~]` couvert ailleurs
+(référence), `[!]` non traité (motif écrit et prouvé). Aucune case vide à la clôture. Ordre strict dans une piste ; un
+item est clos quand son gate est passé et son résultat écrit sous sa ligne. Zéro correctif hors périmètre : section 8.
+
+Modèles, entre parenthèses après chaque item : **H** Haiku (mécanique), **S** Sonnet (défaut), **F** Fable (étape 0,
+revue finale), **P** le pilote lui-même.
+
+## 0. Objectif et critère de succès
+
+Les images « Vue 3D » produites sur le poste du user sont versées dans le dossier des fonds publiés du dépôt et servies
+partout (site hébergé compris) comme quatrième fond du rejeu 2D, d'« Occupation du terrain » et de la Tactique.
+
+Critère : sur le site hébergé (profil `dev` local sans capacité bureau), le rejeu d'un match joué sur Bazaar propose
+« Vue 3D » et l'affiche calée sur le Plan ; un fond recuit dont le calage change perd son image « Vue 3D » sans geste
+manuel ; tous les gates de la section 6 sont verts.
+
+## 1. Décisions
+
+- **D-1 — publication (user, 2026-12-08 : « oui pour publier »).** Les images « Vue 3D », qui montrent les textures du
+  jeu, entrent dans le dépôt public. L'ADR 0051 D-8 (« aucun élément du jeu n'est distribué ») est amendée en ce sens.
+- **D-2 — génération hors dépôt (user, 2026-12-08 : « je veux pas alourdir levelup pour ça »).** Les images sont
+  produites par un outil ponctuel du user, non versionné, qui ouvre chaque carte en 3D dans le bureau ; la production existante de la page (`useVue3dBackground`, route d'envoi)
+  reste telle quelle : c'est elle qui fabrique l'image. Aucun chemin du poste dans un fichier versionné.
+- **D-3 — rangement.** Image `<cle>.vue3d.webp` dans le dossier des fonds publiés, telle que la page l'a produite
+  (WebP, aux dimensions du calage), sans reconversion. Le sidecar la nomme dans un champ `vue3d` qui porte le nom de
+  l'image ET une copie du calage auquel elle a été rendue : `{"image": "...", "calibration": {...}}`. Écrit seulement
+  par `internal/mapfondsidecar` (ADR 0048).
+- **D-4 — un fond périmé est un fond absent (règle de l'ADR 0049 D-15).** Le service ne sert l'image publiée que si la
+  copie du calage est égale au calage du sidecar. Une cuisson qui change le calage d'un fond retire le champ `vue3d` et
+  le fichier, et le dit dans son rapport. Un test des fonds publiés refuse un champ `vue3d` périmé, une image absente,
+  illisible ou aux mauvaises dimensions, et un fichier `.vue3d.` que rien ne nomme.
+- **D-5 — ordre des sources.** Publiée et fraîche d'abord ; sinon, au bureau seulement, l'image locale fraîche
+  (`map_vue3d/`, comportement actuel). Le champ servi `vue3dImage` reste le seul signal pour le web.
+- **D-6 — trois vues (user, 2026-12-08 : « ok pour la tactique »).** La Vue 3D est offerte partout où le calage servi
+  l'annonce : rejeu 2D et « Occupation du terrain » (route du match), Tactique (route de la carte, qui accepte
+  `?variante=vue3d`).
+- **D-7 — versement.** Nouveau geste de `mapfond-build` : `--vue3d-seul --vue3d-depuis <dossier>`, exclusif des autres
+  gestes « seul ». Pour chaque `<cle>.calage.json` du dossier : fond publié présent, calage copié égal à celui du
+  sidecar, image décodable aux bonnes dimensions → copie et champ `vue3d` ; sinon ligne « écartée » avec le motif. Ne
+  modifie jamais le dossier source. Rapport : versées, inchangées, écartées.
+- **D-8 — cartes Forge.** L'image porte les objets du match qui a servi à la produire. Accepté tel quel.
+- **D-9 — hors plan.** Les 44 fonds qu'aucun match du bureau ne couvre et les 2 fonds dont le seul match n'a pas de
+  rejeu (inventaire du 2026-12-08) : une entrée dans `.ai/BACKLOG.md`. La publication sur `main` reste un geste du user.
+- **D-10 — libellé affiché « Satellite » (user, 2026-12-08 : « "vue 3D" peut être trompeur », puis choix de
+  « Satellite »).** Le fond s'appelle « Satellite » dans toutes les langues de `config/locales.toml` (fr et en :
+  « Satellite »), partout où le choix des fonds l'affiche (rejeu, Occupation du terrain, Tactique) et dans les textes
+  qui le décrivent. Les noms internes ne changent pas : `vue3d` dans le code, le paramètre `?variante=vue3d`, le champ
+  `vue3d` du sidecar, les fichiers `<cle>.vue3d.webp`.
+- **D-11 — témoins (pilote, 2026-12-08).** Les témoins d'E0.2 se prennent au niveau du service Go (calages servis
+  construits sur les vrais fonds publiés, avec et sans l'option du bureau), pas sur un serveur lancé : l'application de
+  bureau est occupée par la génération et deux serveurs ne tiennent pas les mêmes bases.
+
+## 2. Branche, coût, pistes
+
+- Branche : `feat/vue3d-publiee`, depuis `release/v8.3.0`, worktree `LevelUp-wt-vue3d` sous `Downloads/Scripts`.
+- Effort : moyen. Environ 6 items Sonnet, une revue Fable. Aucune régénération de rejeu, aucune recuisson.
+- Chemin critique : E1 (le champ du sidecar) bloque tout. Ensuite deux pistes parallèles, un worktree chacune :
+  piste A = E2 (versement et cuisson) ; piste B = E3 puis E4 (service puis web). E5 (données) attend A ; E6 attend tout.
+
+## 3. Étape 0 — verrou et témoins (F)
+
+- [ ] E0.1 Relire sur pièces : `mapfondsidecar/sidecar.go` (`Load`, `Write`, `extensionsSidecar`),
+  `service/replay_map_background_vue3d.go`, `service/replay_map_background.go` (champ servi), `handlers/background_variante.go`,
+  `cmd/mapfond-build` (gestes « seul », réécriture du sidecar à la cuisson), `cmd/mapfond-webp` (choix des fichiers),
+  `lib/replay/mapBackgroundVariant.ts`, `features/tactical/TacticalSettingsPanel.tsx`. Écrire sous cet item tout écart
+  avec ce plan ; un écart qui change une décision arrête l'exécution.
+- [ ] E0.2 Témoins avant (D-11), dans `.ai/annexes_vue3d_publiee/temoins/` : calage servi (JSON) par le service pour
+  trois clés de fond publiées (native `ctf_bazaar`, Forge `78da545f-a168-4a5e-9c8d-dd379067c352`, une clé sans image),
+  avec et sans `WithReplayMapVue3D`, par un test jetable hors commit ; sortie de
+  `go test ./internal/mapfondsidecar/... ./internal/service/... ./internal/api/handlers/... -run 'Vue3D|Relief|Background'`.
+
+## 4. Étapes
+
+### E1 — Le champ `vue3d` du sidecar (S)
+
+- [ ] E1.1 `mapfondsidecar` : type `MapBackgroundVue3D{Image, Calibration}`, champ `Vue3D *MapBackgroundVue3D
+  json:"vue3d,omitempty"`, lu par `Load` et écrit par `Write` avant le plan ; `NomImageVue3D(cle)` et
+  `CleDeImageVue3D(nom)` (seul point qui sait lire ce nom). Tests : aller-retour, sidecar sans le champ inchangé à
+  l'octet près.
+- [ ] E1.2 `vue3d_publiees_test.go` (sur le modèle de `reliefs_publies_test.go`) : pour chaque sidecar publié qui porte
+  `vue3d`, image présente, WebP décodable, dimensions = calage, copie du calage = calage ; aucun fichier `*.vue3d.*`
+  sans sidecar qui le nomme. Essais qui échouent sur chaque cas.
+- Gate : `go test ./internal/mapfondsidecar/...` ; un sidecar publié tiré au hasard relu et réécrit est identique.
+
+### E2 — Versement et cuisson (piste A, S)
+
+- [ ] E2.1 `mapfond-build --vue3d-seul --vue3d-depuis <dossier>` selon D-7 ; options refusées avec les autres gestes
+  « seul » (`options.go` et ses tests).
+- [ ] E2.2 Cuisson complète et gestes « seul » qui réécrivent un sidecar : champ `vue3d` gardé si le calage est
+  inchangé, retiré avec son fichier sinon (D-4), ligne au rapport. Tests sur un dossier temporaire.
+- [ ] E2.3 `mapfond-webp` ne prend jamais une image `.vue3d.` pour un fond (`CleDeImageVue3D`). Test.
+- Gate : `go test ./cmd/mapfond-build/... ./cmd/mapfond-webp/...` ; un versement sur un dossier temporaire contenant
+  une image fraîche, une périmée et une aux mauvaises dimensions donne 1 versée, 2 écartées.
+
+### E3 — Service et routes (piste B, S)
+
+- [ ] E3.1 Service : `vue3dImage` servi et `MapBackgroundVue3DImage` selon D-5, image publiée lue par `PathResolver`,
+  hors capacité bureau ; l'image locale reste sous `WithReplayMapVue3D`. Jumelle par carte
+  (`MapBackgroundVue3DImageForMap`) pour la Tactique. Journal `slog` sur image publiée périmée.
+- [ ] E3.2 Handlers : `?variante=vue3d` accepté sur la route de la carte (`varianteFond`) ; commentaires « bureau
+  seulement » corrigés (lecture partout, écriture au bureau). `openapi.yaml` et `make generate-types` si le contrat
+  bouge ; instantané `contract-surface.snapshot.json` mis à jour.
+- [ ] E3.3 Tests : service avec fond publié frais, périmé, absent, et image locale présente (ordre D-5) ; handlers
+  `httptest` des deux routes en profil hébergé.
+- Gate : `go test ./internal/service/... ./internal/api/...` ; `go test ./internal/archlint/...`.
+
+### E4 — Web (piste B, S)
+
+- [ ] E4.1 Tactique : la Vue 3D est offerte quand le calage servi par carte l'annonce (`TacticalSettingsPanel`, chargement
+  de l'image par la route de la carte) ; aucune lecture de capacité pour offrir le fond.
+- [ ] E4.2 Commentaires et textes « bureau seulement » de `mapBackgroundVariant.ts`, `useVue3dBackground.ts`,
+  `vue3dBackgroundLogic.ts` remis au vrai (production au bureau, lecture partout).
+- [ ] E4.3 Libellé « Satellite » (D-10) dans chaque langue de `config/locales.toml`, partout où le choix des fonds
+  l'affiche (rejeu, Occupation du terrain, Tactique) et dans les textes d'aide qui citent ce fond ; recherche de contrôle :
+  plus aucun texte affiché « Vue 3D » ou « 3D view » pour ce fond (la vue 3D du rejeu, elle, garde son nom).
+- [ ] E4.4 Tests : Tactique propose et charge le fond quand il est annoncé, ne le propose pas sinon ; libellé
+  « Satellite » affiché.
+- Gate : `npx vitest run src/features/tactical src/lib/replay src/features/match-replay --maxWorkers=2` ; `make check-types`.
+
+### E5 — Données publiées (P, après la fin de l'outil du poste)
+
+- [ ] E5.1 Versement réel depuis le dossier `map_vue3d` du bureau. Rapport recopié sous cet item (versées, écartées et
+  motifs).
+- [ ] E5.2 Poids ajouté au dépôt mesuré et écrit ici. Gate : `go test ./internal/mapfondsidecar/...` vert sur les vraies
+  données.
+
+### E6 — Documents, revue, clôture
+
+- [ ] E6.1 ADR 0051 : amendement daté de D-8 (images publiées, D-1 à D-4 de ce plan), en anglais. `CLAUDE.md` : ligne
+  « Images Vue 3D » du tableau des données (deux emplacements, règle de péremption). `docs/COMMANDS.md` et
+  `docs/FR/COMMANDS.md` : le geste `--vue3d-seul`. `NOTICE` : les images « Vue 3D » sont des rendus d'éléments de
+  Halo Infinite, faits par la scène du contributeur (crédit existant de l'ADR 0051). (S)
+- [ ] E6.2 Revue adversariale du diff cumulé (skill `adversarial-review`, complément `levelup-revue`), une ronde ;
+  P0 et P1 corrigés avec un test qui échouait. (F)
+- [ ] E6.3 Gates finaux du pilote : `cd apps/go-api && go test ./...`, `make go-api-lint`, `npx vitest run` complet une
+  fois, `make check-types`. Comparaison aux témoins d'E0.2 : le profil bureau sert les mêmes calages, sauf `vue3dImage`
+  sur les cartes versées. (P)
+- [ ] E6.4 Une ligne dans l'artefact des vérifications du user : rejeu 2D, Occupation du terrain et Tactique sur
+  Bazaar sur le fond « Satellite », au site de dev sans capacité bureau. (P)
+- [ ] E6.5 Entrée `.ai/thought_log.md` ; entrée du backlog pour D-9 ; reports dans `.ai/REGISTRE_REPORTS.md`. (H)
+
+## 5. Ce qui ne doit pas changer
+
+- Production locale de l'image (page, route d'envoi, rangement sous `map_vue3d/`) : comportement identique.
+- Calages servis des cartes sans Vue 3D : identiques à l'octet près aux témoins d'E0.2.
+- Aucun fichier `.json` neuf dans le dossier des fonds publiés (l'index du décodeur prendrait un `.json` pour un sidecar).
+
+## 6. Fini quand
+
+Toutes les cases statuées ; gates d'E6.3 verts ; revue d'E6.2 close ; commits sur `feat/vue3d-publiee` fusionnée dans
+`release/v8.3.0` après accord du user ; CI de la release verte. `main` reste le geste du user.
+
+## 7. Reprise de session
+
+Lire ce fichier (cases et résultats sous les items), puis `git log --oneline -10` dans le worktree `LevelUp-wt-vue3d`.
+Le journal de l'outil du poste est rangé à côté de l'outil (`journal-*.json`).
+
+## 8. Découvertes
+
+Toute découverte hors périmètre est notée ici avec sa date et n'est pas traitée dans ce plan.

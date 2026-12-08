@@ -119,7 +119,6 @@ func (e *environnement) optionsForge(carte himap.CarteForge, c cible, objets []m
 		PlafondArene:               valeurDe(e, cle, levierPlafondArene),
 		SubstitutionSansPortee:     valeurDe(e, cle, levierSubstitutionSansPortee),
 		BoiteUtile:                 e.boiteUtileDe(cle),
-		RogneAuxVolumesDeMort:      valeurDe(e, cle, levierRogneAuxVolumesDeMort),
 		PlancherTranche:            valeurDe(e, cle, levierPlancherTranche),
 		RogneAuxZones:              valeurDe(e, cle, levierRogneAuxZones),
 		MargeZones:                 valeurDe(e, cle, levierMargeZones),

@@ -105,10 +105,6 @@ type reglageCarte struct {
 	// MargeZones : dilatation du masque en metres. Zero = 4 m. Une valeur NEGATIVE demande
 	// explicitement aucune dilatation.
 	MargeZones float64 `json:"margeZones,omitempty"`
-	// RogneAuxVolumesDeMort : borner la matiere a l emprise des volumes de mort de la variante
-	// Forge. Equivalent Forge du rognage aux zones de callout, qui n existent que sur les
-	// cartes natives (22 cartes, toutes natives).
-	RogneAuxVolumesDeMort bool `json:"rogneAuxVolumesDeMort,omitempty"`
 	// PartRetraitMax : part maximale du plan commun qu'une famille de mode peut retirer (0,25 = 25 pour
 	// cent). Zero = celle de la brique (`himap.PartRetraitMax`). Une famille qui la depasse est refusee et
 	// garde le plan commun ; a relever sur une carte dont une aile entiere se ferme derriere une porte, apres
@@ -169,8 +165,6 @@ var (
 		func(c reglageCarte) bool { return c.RogneAuxZones })
 	levierMargeZones = levierMesure("marge du masque propre a la carte", "marge",
 		func(c reglageCarte) float64 { return c.MargeZones }, nonNul)
-	levierRogneAuxVolumesDeMort = levierBool("bornage aux volumes de mort arme pour cette carte",
-		func(c reglageCarte) bool { return c.RogneAuxVolumesDeMort })
 	levierPartRetraitMax = levierMesure("part maximale retiree par une famille de mode propre a la carte", "part",
 		func(c reglageCarte) float64 { return c.PartRetraitMax }, positif)
 	levierSeuilRecollement = levierMesure("seuil de recollement propre a la carte", "seuil",

@@ -2,8 +2,8 @@ github.com/HugoSmits86/nativewebp v1.3.0 h1:n1egtEzSV4KwFtealr7dzdYq1wI/uj/bOQ/Q
 github.com/HugoSmits86/nativewebp v1.3.0/go.mod h1:YNQuWenlVmSUUASVNhTDwf4d7FwYQGbGhklC8p72Vr8=
 github.com/JGtm/halo-api v1.3.0 h1:nTE+LmeyEhmdysWAK45CA0cMCQrHniTSnfKa+w9HrnE=
 github.com/JGtm/halo-api v1.3.0/go.mod h1:rAmCVWvzjCz06IWLe+SlTh+RzWvFIVQaBONFYHn+bt0=
-github.com/JGtm/halo-infinite-files-reader v1.5.0 h1:1g8cEPy6kZ9QbjVF1Cw5lFcjY8ee+mAgsDeuxZr3goc=
-github.com/JGtm/halo-infinite-files-reader v1.5.0/go.mod h1:fDmZrBN1FdwdNpixkG1yRqhokOfkV2D4AkFyEE5d2Rs=
+github.com/JGtm/halo-infinite-files-reader v1.5.1 h1:Em6PG/1kgAdXEFpWT5WgNSpAXyV7lvRV4gMkNXjGGC4=
+github.com/JGtm/halo-infinite-files-reader v1.5.1/go.mod h1:fDmZrBN1FdwdNpixkG1yRqhokOfkV2D4AkFyEE5d2Rs=
 github.com/JGtm/halo-infinite-film-decoder v1.9.2 h1:AH3qdsvvus8a47cho1ROIA49Ww4MsmKLOFD29BwW2Sc=
 github.com/JGtm/halo-infinite-film-decoder v1.9.2/go.mod h1:M47X35BE5JP4Ohj078RjVItNSWKYqlImop+bJYp2dAc=
 github.com/JGtm/halo-infinite-map-images v1.6.0 h1:f2rVk7IE2D0dS2ysSKTUaGCj2pbnaah0E7HQduGvsGg=

@@ -52,8 +52,8 @@
         "family": "other_modes",
         "status": "differente",
         "image": "sgh_streets.plan.other_modes.webp",
-        "areaM2": 55.04,
-        "share": 0.0598,
+        "areaM2": 77.66,
+        "share": 0.0843,
         "regions": [
           {
             "areaM2": 44.7,
@@ -177,6 +177,28 @@
                   16.26,
                   8.56,
                   1.89
+                ]
+              }
+            ]
+          },
+          {
+            "areaM2": 22.62,
+            "center": [
+              -17.33,
+              -1.81
+            ],
+            "reasons": [
+              {
+                "object": 181,
+                "name": "Gates Commercial District B MP",
+                "kind": "gate",
+                "tags": [
+                  "infection_exclude"
+                ],
+                "position": [
+                  -10.74,
+                  -2.27,
+                  0.46
                 ]
               }
             ]
