@@ -62,27 +62,39 @@ func runPopulateAssets(cfg *config.AppConfig, args []string) error {
 	)
 
 	ctx := context.Background()
-	if err := runPopulateAssetsPipeline(
-		ctx, cfg, types, langs, *dryRun, *force, *concurrencyFlag, *freshnessFlag, *titleID,
-	); err != nil {
+	opts := populateOptions{
+		types: types, langs: langs, dryRun: *dryRun, force: *force,
+		concurrency: *concurrencyFlag, freshnessDays: *freshnessFlag, titleID: *titleID,
+	}
+	if err := runPopulateAssetsPipeline(ctx, cfg, opts); err != nil {
 		return fmt.Errorf("populate-assets: %w", err)
 	}
 	slog.Info("populate-assets: terminé avec succès")
 	return nil
 }
 
+// populateOptions regroupe les réglages d'une passe populate-assets.
+//
 //nolint:gocyclo // orchestrateur : boucle par asset_type avec rapport final (héritée du binaire standalone)
-func runPopulateAssetsPipeline(
-	ctx context.Context,
-	cfg *config.AppConfig,
-	types []haloadapter.AssetType,
-	langs []string,
-	dryRun bool,
-	force bool,
-	concurrency int,
-	freshnessDays int,
-	titleID string,
-) error {
+type populateOptions struct {
+	types         []haloadapter.AssetType
+	langs         []string
+	dryRun        bool
+	force         bool
+	concurrency   int
+	freshnessDays int
+	titleID       string
+}
+
+// assetBatch désigne les assets d'un type à traduire, avec le cache des version_id.
+type assetBatch struct {
+	assetType    haloadapter.AssetType
+	assetIDs     []string
+	versionCache map[string]string
+}
+
+func runPopulateAssetsPipeline(ctx context.Context, cfg *config.AppConfig, opts populateOptions) error {
+	types, dryRun, titleID := opts.types, opts.dryRun, opts.titleID
 	// Ouvrir metadata.duckdb DU TITRE ciblé (MT-16 / day-one 2e titre : le flag
 	// --title-id était threadé au fetch d'assets mais IGNORÉ pour les chemins DB →
 	// `--title-id X` écrivait dans la metadata de Halo. Corrigé : chemins résolus
@@ -134,11 +146,7 @@ func runPopulateAssetsPipeline(
 		slog.Info("version_ids récupérés", "type", assetType, "covered", covered, "total", len(assetIDs))
 
 		// 3. Fetch traductions pour chaque langue en parallèle
-		count, err := fetchAllLangs(
-			ctx, provider, metaRepo,
-			assetType, assetIDs, versionCache, langs,
-			concurrency, freshnessDays, force, dryRun, titleID,
-		)
+		count, err := fetchAllLangs(ctx, provider, metaRepo, assetBatch{assetType, assetIDs, versionCache}, opts)
 		if err != nil {
 			return fmt.Errorf("fetchAllLangs(%s): %w", assetType, err)
 		}
@@ -291,16 +299,12 @@ func fetchAllLangs(
 	ctx context.Context,
 	provider *haloadapter.Provider,
 	repo *duckdb.MetadataRepo,
-	assetType haloadapter.AssetType,
-	assetIDs []string,
-	versionCache map[string]string,
-	langs []string,
-	concurrency int,
-	freshnessDays int,
-	force bool,
-	dryRun bool,
-	titleID string,
+	batch assetBatch,
+	opts populateOptions,
 ) (int, error) {
+	assetType, assetIDs, versionCache := batch.assetType, batch.assetIDs, batch.versionCache
+	langs, concurrency, freshnessDays := opts.langs, opts.concurrency, opts.freshnessDays
+	force, dryRun, titleID := opts.force, opts.dryRun, opts.titleID
 	totalCount := 0
 	var mu sync.Mutex
 

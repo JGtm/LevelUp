@@ -89,7 +89,7 @@ func runRestoreCSR(cfg *config.AppConfig, args []string) error {
 	}
 	defer detachLegacyBackup(ctx, db)
 
-	sourceTable, nCSR, err := inspectLegacyBackup(db)
+	sourceTable, nCSR, err := inspectLegacyBackup(ctx, db)
 	if err != nil {
 		return err
 	}
@@ -131,25 +131,22 @@ func detachLegacyBackup(ctx context.Context, db *sql.DB) {
 
 // inspectLegacyBackup trouve la table CSR du backup attaché et en imprime le schéma ; sans
 // table CSR, imprime le schéma complet du backup et rend une erreur.
-func inspectLegacyBackup(db *sql.DB) (string, int, error) {
-	sourceTable, nCSR, err := findLegacyCSRTable(db)
-	if err != nil {
-		return "", 0, fmt.Errorf("inspection backup: %w", err)
-	}
+func inspectLegacyBackup(ctx context.Context, db *sql.DB) (string, int, error) {
+	sourceTable, nCSR := findLegacyCSRTable(ctx, db)
 	if sourceTable == "" {
 		fmt.Println("Aucun candidat n'a fourni de CSR. Listing complet du schéma legacy :")
-		if listErr := listLegacyTables(db); listErr != nil {
+		if listErr := listLegacyTables(ctx, db); listErr != nil {
 			return "", 0, fmt.Errorf("list tables: %w", listErr)
 		}
 		fmt.Println()
 		fmt.Println("Inspection des colonnes 'csr*' / 'rank*' / 'skill*' dans toutes les tables :")
-		if scanErr := scanLegacyForCSRColumns(db); scanErr != nil {
+		if scanErr := scanLegacyForCSRColumns(ctx, db); scanErr != nil {
 			return "", 0, fmt.Errorf("scan colonnes: %w", scanErr)
 		}
 		return "", 0, fmt.Errorf("aucune table CSR trouvée (essais: match_skill_rank, match_stats, match_csr_snapshots)")
 	}
 	fmt.Printf("Source CSR   : legacy.%s (%d lignes 'CSR')\n", sourceTable, nCSR)
-	if err := describeLegacyTable(db, sourceTable); err != nil {
+	if err := describeLegacyTable(ctx, db, sourceTable); err != nil {
 		return "", 0, fmt.Errorf("describe legacy.%s: %w", sourceTable, err)
 	}
 	return sourceTable, nCSR, nil
@@ -246,32 +243,32 @@ func scanLegacyCSRRow(rs *sql.Rows) (persist.LUSRRatingInsert, error) {
 // findLegacyCSRTable cherche la table contenant les CSR dans la base attachée
 // sous l'alias `legacy`. Essaie chaque candidat par SELECT direct (catche
 // l'erreur "table not found") et retourne la première qui contient ≥1 CSR.
-func findLegacyCSRTable(db *sql.DB) (string, int, error) {
+func findLegacyCSRTable(ctx context.Context, db *sql.DB) (string, int) {
 	candidates := []string{"match_skill_rank", "match_stats", "match_csr_snapshots"}
 	for _, table := range candidates {
 		var n int
-		err := db.QueryRow(fmt.Sprintf(
+		err := db.QueryRowContext(ctx, fmt.Sprintf(
 			`SELECT COUNT(*) FROM legacy.%s WHERE rating_type = 'CSR'`, table),
 		).Scan(&n)
 		if err != nil {
 			continue
 		}
 		if n > 0 {
-			return table, n, nil
+			return table, n
 		}
 	}
-	return "", 0, nil
+	return "", 0
 }
 
-func listLegacyTables(db *sql.DB) error {
-	rows, err := db.Query(`
+func listLegacyTables(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, `
 		SELECT table_name, estimated_size
 		FROM duckdb_tables()
 		WHERE database_name = 'legacy'
 		ORDER BY table_name`)
 	if err != nil {
 		// Fallback : information_schema.
-		rows2, err2 := db.Query(`
+		rows2, err2 := db.QueryContext(ctx, `
 			SELECT table_name, 0 AS estimated_size
 			FROM information_schema.tables
 			WHERE table_catalog = 'legacy'
@@ -298,8 +295,8 @@ func listLegacyTables(db *sql.DB) error {
 // scanLegacyForCSRColumns inspecte information_schema pour trouver des colonnes
 // potentiellement liées au CSR (csr*, rank*, skill*, rating*, mmr*) à travers
 // toutes les tables du backup attaché.
-func scanLegacyForCSRColumns(db *sql.DB) error {
-	rows, err := db.Query(`
+func scanLegacyForCSRColumns(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, `
 		SELECT table_name, column_name, data_type
 		FROM information_schema.columns
 		WHERE table_catalog = 'legacy'
@@ -331,8 +328,8 @@ func scanLegacyForCSRColumns(db *sql.DB) error {
 	return rows.Err()
 }
 
-func describeLegacyTable(db *sql.DB, table string) error {
-	rows, err := db.Query(fmt.Sprintf(`DESCRIBE legacy.%s`, table))
+func describeLegacyTable(ctx context.Context, db *sql.DB, table string) error {
+	rows, err := db.QueryContext(ctx, fmt.Sprintf(`DESCRIBE legacy.%s`, table))
 	if err != nil {
 		return err
 	}
