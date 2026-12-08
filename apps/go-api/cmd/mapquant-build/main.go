@@ -312,8 +312,9 @@ var mapModule = map[string]string{
 	"Vagabond":            "fo08_wetland",
 	"Vallaheim Firefight": "fo05_desert",
 	"Warehouse":           "fo11_blank",
-	// Carte dont l'API n'a jamais resolu le nom d'affichage : `map_name` vaut l'identifiant
-	// d'asset. Sa preuve level_id est jouee comme les autres par `TestPreuveLevelIDCartes`.
+	// Repli pour une ligne du registre dont `map_name` vaut encore l'identifiant d'asset (match non
+	// enrichi) : meme carte que "Narrows" ci-dessus, dont la preuve level_id est jouee par
+	// `TestPreuveLevelIDCartes`.
 	"944396dd-5661-4a16-b1d8-a6053f762c55": "fo13_frost",
 }
 

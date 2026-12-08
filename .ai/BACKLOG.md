@@ -523,20 +523,6 @@ Origine : demande du user du 2026-12-07.
 
 ---
 
-### [cartes/référence] La carte 944396dd s'appelle Narrows : nom absent des données de référence
-
-Noté le 2026-12-08. Le user a confirmé le nom le même jour (« Oui c'est narrows »).
-
-**Constat :** la carte Forge `944396dd-5661-4a16-b1d8-a6053f762c55` (module `fo13_frost`) n'a de nom nulle part. L'API Halo n'a jamais renvoyé son nom d'affichage, donc les données de référence ne portent que son identifiant : le champ des noms du fichier annexe de son fond, `public_name` vide dans `map_objectives.json`, la clé de `map_quant_bounds.json`, et l'entrée par identifiant de `cmd/mapquant-build/main.go`. Cette même commande a une entrée « Narrows » distincte visant le même module. À l'écran, la carte s'affiche donc par son identifiant.
-
-**À faire :** donner le nom « Narrows » à cette carte dans sa déclaration et dans les données de référence citées ci-dessus, puis régénérer ce qui en dérive (`mapquant-build`). Vérifier que `TestPreuveLevelIDCartes` reste verte, et qu'aucun match déjà rangé sous l'identifiant ne perd son fond ni ses objectifs : la clé de jointure reste l'identifiant, seul le libellé change.
-
-**Effort : rapide à moyen.**
-
-Origine : constat du 2026-12-08, nom confirmé par le user le même jour.
-
----
-
 ### [rejeu 3D/sync] Savoir qu'un match commence, et sur quelle carte, pour préparer la carte 3D pendant le match
 
 Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).

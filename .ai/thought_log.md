@@ -1,3 +1,9 @@
+## [2026-12-08] Carte 944396dd : le nom « Narrows » versé dans les données de référence - Complété
+
+- **Décision** : le nom affiché d une carte vient de la base de métadonnées (catalogue des cartes et traductions des assets), qui porte déjà « Narrows » (et « Passages » en français, traduction de Halo) ; seuls les fichiers de référence versionnés gardaient l identifiant. Nom ajouté en tête des noms du fichier annexe du fond et dans le nom public du catalogue des objectifs. L entrée par identifiant de mapquant-build et sa clé de bornes restent : elles servent de repli à un match dont le nom de carte vaut encore l identifiant.
+- **Résultats** : clés inchangées (identifiant) ; tests ciblés de mapquant-build, mapfondsidecar, mapfond-build, mapobj-build, domain/title, service et handlers verts.
+- **Suite** : rien ; la base de la production n a pas été lue.
+
 ## [2026-12-08] Fonds « Satellite » publiés : 56 cartes coupées à la zone jouable, trois vues - Complété
 
 - **Décision** : images vues de dessus de la scène 3D publiées avec les fonds (accord du user, ADR 0051 amendée), libellé « Satellite » à la place de « Rendu » quand il existe (D-10, D-15), offert dans le rejeu 2D, « Occupation du terrain » et la Tactique. Génération et coupe à la silhouette du fond (plan, sinon rendu, plus un mètre) par l'outil du poste hors dépôt, encodage avec perte ; LevelUp ne gagne que la lecture et le geste `mapfond-build --vue3d-seul`, qui contrôle le calage, la coupe et refuse une image vide (D-16, après remarque du user sur le débordement du décor). Plan `.ai/PLAN_VUE3D_PUBLIEE_2026-12-08.md`.
