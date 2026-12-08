@@ -616,7 +616,7 @@ jobs:
     name: Go Windows + CGO (build, arrêt propre, verrous)
     if: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/release/') }}
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       CGO_ENABLED: "1"
     defaults:
@@ -930,8 +930,9 @@ jobs:
     if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') || needs.changes.outputs.go == 'true' }}
     # ubuntu-latest dispose de GCC — CGO_ENABLED=1 fonctionne sans config supplémentaire
     runs-on: ubuntu-latest
-    # ~2x le plus long lot estimé (~12 min, marge pour une machine lente ou un cache froid).
-    timeout-minutes: 30
+    # Au-dessus du délai de test de 40 min du lot qui porte `archlint` (marge pour une machine lente
+    # ou un cache froid) ; les autres lots durent environ 12 min au plus.
+    timeout-minutes: 50
     strategy:
       # Un lot rouge n'annule pas les autres : le job de fusion juge l'ensemble, et un second
       # lot rouge est une information de plus, pas du bruit.
