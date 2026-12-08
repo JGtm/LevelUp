@@ -224,7 +224,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 - [x] **W.3 (H)** N° 30 `[web/explorateur]` : deux commentaires corrigés (`apps/web/eslint.config.js`, en-tête du
   composant). La migration du tri vers `useColumnSort` passe en `[!]` : le tableau est déjà un TanStack Table complet, tri
   client et serveur, que `useColumnSort` ne sait pas servir (étape0.md, n° 30). Rapide.
-- [ ] **W.4 (H)** Backlog de la piste.
+- [x] **W.4 (H)** Backlog de la piste.
 
 ### Piste T — temps forts et clips (Sonnet)
 
@@ -235,8 +235,8 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
   (seconde d'ancrage exacte).
 - [x] **T.3 (S)** N° 11 : table de correspondance hors dépôt et commande de versement au calibrage (D-21) ; documentée dans
   `docs/COMMANDS.md` (EN et FR). Moyen.
-- [ ] **T.4 (P)** N° 14 : selon D-10 (fermeture sans code, ou item ajouté si le user choisit l'alternative).
-- [ ] **T.5 (H)** Backlog de la piste.
+- [x] **T.4 (P)** N° 14 : selon D-10 (fermeture sans code, ou item ajouté si le user choisit l'alternative).
+- [x] **T.5 (H)** Backlog de la piste.
 
 ### Piste M — badge de fin de match (Sonnet)
 
@@ -373,3 +373,4 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (W.2, fusionné `1f63a4c83f`) : retouche `2f5dfae494` (502 et 504 gardent la page sans sondage ; une seule liste de ces statuts dans `lib/api/dbBusy.ts`, vérifié par recherche). Gates de l'agent : vitest des dossiers touchés 685 fichiers, 6 955 tests ; gardes 182 fichiers ; tsc, couleurs, imports croisés propres.
 - 2026-12-08 (T.3, fusionné `dcf01e69b8`) : gates rejoués par le pilote : `go build`, `go vet`, `go test` highlights, calibrage, title, `cmd/levelup` ; intégration du vote de moment ; golangci (ratchet) 0 constat.
 - 2026-12-08 (A.2, fusionné) : retouches de revue `6e4a97bd7e` ; gates rejoués par le pilote : 19 tests ciblés de `cmd/server` ; `-tags=integration` auth (5 paquets) et watcher ; `cmd/server` en intégration sans `TestDifficile` (536 s), verts.
+- 2026-12-08 (W.4, T.4, T.5) : backlog `3da1e67866` : 18 entrées traitées retirées (section 1 : 34 → 16), une ligne « Récemment complété » ; n° 14 fermée sans code (D-10) ; n° 9 : la piste « badge côté SQL » des places reste sans objet faute de besoin mesuré. Worktrees `-t` et `-w` retirés. Lancés : A.3 + A.6 (`bl08/a`), A.4 + A.5 (`bl08/a4`), D.5 + D.4 (`bl08/d2`).
