@@ -341,6 +341,10 @@ Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la
 - 2026-12-08 (revue A.5, P2-4) : le compte du poste est choisi à l'ouverture de la session de jeu ; si la présence n'a pas encore basculé « en jeu », on retombe sur le premier compte pour toute la session (à mesurer).
 - 2026-12-08 (revue A.4, P2-5) : la marque des coéquipiers relit leur historique complet à chaque cycle avec insertion (coût sous l'écrivain partagé, à mesurer).
 - 2026-12-08 (D.6) : erreurs avalées héritées : `_ = h.sessionStore.Touch(sess)` dans `closeCreatePlayer`, lecture des réglages ignorée dans `uploadStoredSettings`, comptages ignorés dans `previewReset` (`reset-bitmasks`), `continue` sans journal dans `findLegacyCSRTable` (`restore-csr`).
+- 2026-12-08 (revue finale, P2-2) : sondage toutes les 5 s sans plafond sur une erreur 500 durable d'une page déjà chargée (chaque essai rejoué deux fois) ; borner ou espacer.
+- 2026-12-08 (revue finale, P2-3) : `readbudget.Detach` rend un budget de même durée posé une seule fois : un travail de fond qui rencontre une seconde bascule plus tard (rattrapages de `coalesce`, boucle de la scène 3D) échoue aussitôt ; budget réarmé par tour ou absent.
+- 2026-12-08 (revue finale, P3) : textes d'état vide des rôles : films présents mais pas encore lus = « pas de film » ; passe mesurée sans ligne du joueur = « n'a pas pu être lu ».
+- 2026-12-08 (V.4) : `TestBackfillRegistryNames_BaseTenueParUnAutreProcessus` (`cmd/levelup`) a échoué une fois dans la suite complète (message de verrou Windows en français non classé « serveur lancé ») ; il passe seul sur la release et trois fois sur l'intégration, avec et sans `-tags=integration` : instable sous charge, antérieur au plan.
 
 ## 10. Vérification finale et clôture
 
@@ -348,7 +352,7 @@ Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la
   `.ai/annexes_backlog_1208/verification_finale.md`, une ligne par item avec sa preuve.
 - [ ] **V.2 (P)** Changements visibles : capture au navigateur (thème clair et sombre, français et anglais quand un texte
   change) ; ce qui ne se prouve pas ainsi part dans l'artefact des vérifications.
-- [ ] **V.3 (F)** Revue adversariale du diff cumulé, une ronde, contexte frais : P0 et P1 corrigés, P2 au backlog.
+- [x] **V.3 (F)** Revue adversariale du diff cumulé, une ronde, contexte frais : P0 et P1 corrigés, P2 au backlog.
 - [ ] **V.4 (P)** Gates de la section 3 ; skills `delivery-checklist` et `levelup-livraison`.
 - [ ] **V.5 (P)** Fusion dans `release/v8.3.0`, poussée, CI lue verte ; backlog relu en entier ; reports au registre ;
   entrée de `.ai/thought_log.md` ; caches des pistes retirés.
@@ -395,3 +399,6 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (A.4, A.5, revue) : aucun P0 ni P1 ; la marque est dans le `sync_meta` de la base PARTAGÉE, sous l'écrivain partagé unique (pas d'écriture de la base du joueur sans son verrou, vérifié par le relecteur). P2-1 (import OpenSpartan sans marque) sans objet : l'après-import rejoue tout le LUSR du joueur sous son verrou (vérifié, `openspartan_post_import.go:115`). Autres P2 en Découvertes. Fusionné ; conflit du compte de la section 1 du backlog résolu par recompte (14).
 - 2026-12-08 (D.6, fusionné `e735da4897`) : 59 constats → 0 sur config, handlers et `cmd/levelup`, sans exclusion datée ; témoins de tests identiques (config 361, handlers 1 710), `cmd/levelup` 277 → 294 PASS (17 tests ajoutés, dont des tests figés avant découpe) ; deux allowlists d'archlint suivent des fichiers déplacés (mêmes comptes). Découvertes : quatre erreurs avalées héritées (`closeCreatePlayer`, `uploadStoredSettings`, `previewReset`, `findLegacyCSRTable`).
 - 2026-12-08 (V.4, lancé) : gate web complet une fois (npm ci, tsc, couleurs, imports croisés, vitest complet) et gate Go complet une fois (`go build` avec et sans `scene3d`, `go vet ./...`, `go test -tags=integration -timeout 90m ./...`, golangci ratchet) sur l'intégration. V.3 (revue finale, Fable) lancée sur le diff cumulé.
+- 2026-12-08 (V.3) : revue finale (Fable) du diff cumulé : aucun P0 ni P1. Retouches lancées (`bl08/v3`) pour les défauts introduits par les lots eux-mêmes : bandeau qui promet un nouvel essai sur 502 et 504 (P2-1, régression de la retouche W.2), saut de ligne de COMMANDS, `//nolint` déplacé, option absente de l'aide, quatre commentaires devenus faux, jobs de CI plafonnés à 30 min sous un délai de test de 40 min. P2-2, P2-3 et le P3 des textes d'état vide en Découvertes.
+- 2026-12-08 (V.4, web) : gate web complet une fois sur l'intégration (`79dbf45e10`) : tsc vert ; couleurs 0 violation ; imports croisés propres ; vitest complet 1 671 fichiers, 18 121 tests passés, 20 sautés, 0 échec (1 290 s).
+- 2026-12-08 (V.4, Go) : `go build` avec et sans `scene3d`, `go vet ./...` et golangci (ratchet depuis `origin/main`, 0 constat) verts ; `go test -tags=integration ./...` : deux échecs. Le garde `TestNoUnauthorizedSharedSocialMention` refusait `cmd/levelup/cmd_seed_demo.go`, fichier sorti de `cmd_data.go` par D.6 : défaut du lot, corrigé dans `bl08/v3` (`d6711eecfd`, entrée de liste déplacée, même compte). L'autre échec est instable et antérieur (Découvertes).
