@@ -92,5 +92,5 @@ func (e *environnement) maillageNatif(ctx context.Context, c cible) (m *hinavmes
 	slog.InfoContext(ctx, "mapfond: maillage de navigation charge", "carte", c.cle,
 		"ressource", bilan.Ressource, "octets", bilan.Octets,
 		"secondaires", bilan.Secondaires, "illisibles", bilan.Illisibles)
-	return m, "", nil
+	return e.sansZonesHorsJeu(c.cle, m), "", nil
 }

@@ -485,18 +485,6 @@ explicite d'inventer le schéma par analogie.
 
 ---
 
-### [fonds de carte] Critical Dewpoint : retirer l'angle en bas à droite, hors zone jouable
-
-Noté le 2026-12-08 (retour du user sur la recuisson des fonds).
-
-**Constat :** sur le nouveau fond de Critical Dewpoint (carte `bae4df14`), l'angle droit dans le coin en bas à droite n'est pas une zone jouable mais reste dessiné.
-
-**À faire :** trouver ce qui dessine cet angle (maillage de navigation, objet Forge ou décor), essayer de le retirer du fond, puis recuire cette carte seule avec `--avis` et la faire valider à l'écran par le user.
-
-**Effort : faible à moyen. Priorité : basse.**
-
----
-
 ### [fonds de carte] Security Zone : plan « autres modes » refusé par le garde-fou, comprendre l'écart
 
 Noté le 2026-12-07 (demande du user).

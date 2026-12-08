@@ -179,11 +179,15 @@ func (e *environnement) blobNavmesh(carte himap.CarteForge) ([]byte, error) {
 	return blob, nil
 }
 
-// chargeNavmesh lit et decode le maillage de navigation d'une carte.
+// chargeNavmesh lit et decode le maillage de navigation d une carte, prive des faces de ses zones hors jeu.
 func (e *environnement) chargeNavmesh(carte himap.CarteForge) (*hinavmesh.Maillage, error) {
 	blob, err := e.blobNavmesh(carte)
 	if err != nil {
 		return nil, err
 	}
-	return hinavmesh.Decode(blob)
+	m, err := hinavmesh.Decode(blob)
+	if err != nil {
+		return nil, err
+	}
+	return e.sansZonesHorsJeu(carte.MapID, m), nil
 }
