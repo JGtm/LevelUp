@@ -73,6 +73,11 @@ manuel ; tous les gates de la section 6 sont verts.
   sinon, sans réglage à refaire. Repli : image Satellite qui ne se charge pas → Rendu (au lieu du Plan aujourd'hui).
   Le Plan reste le défaut. Les images Rendu restent publiées. S'applique aux trois vues (rejeu 2D, Occupation du
   terrain, Tactique).
+- **D-16 — Satellite coupé à la silhouette du fond (user, 2026-12-08 : « sur les vues satellites il faut conserver que les
+  zones jouables », choix « coupé une fois au versement »).** Le versement garde, de l'image, les pixels que couvre
+  l'alpha du fond par défaut (image plan, sinon image rendu), élargi d'un mètre pour ne pas couper les murs ; le reste
+  devient transparent. Une image dont la part opaque dans cette silhouette est sous 5 % est écartée (« image vide »).
+  Le calage ne change pas : les positions restent justes par construction.
 
 ## 2. Branche, coût, pistes
 
@@ -198,6 +203,13 @@ manuel ; tous les gates de la section 6 sont verts.
     (`TestSidecar_PublieReecritIdentique`).
   - Après le second versement : 66 images, 16,4 Mo au total. Gate vert : `go test ./internal/mapfondsidecar/...
     ./cmd/mapfond-build/...` et les tests Vue 3D du service.
+
+- [ ] E5.3 (ajout du 2026-12-08, D-16) Coupe à la silhouette et refus des images vides dans `mapfond-build --vue3d-seul`,
+  tests d'abord ; retrait des 6 images vides publiées (Fortitude, Nemesis, Banished Narrows, Salvation, Empyrean,
+  Detachment : sidecar rendu à son état d'avant le versement) ; nouveau versement des 66 ; poids mesuré ; mesure de
+  contrôle rejouée (part de la zone jouable couverte, part hors silhouette = 0). Constat qui l'a déclenché : contrôle
+  du pilote après la remarque du user, 6 images entièrement transparentes et des trous dans la zone jouable sur
+  Illusion (56 %), Launch Site (47 %), Streets (29 %), Bazaar (23 %), Live Fire (19 %).
 
 ### E6 — Documents, revue, clôture
 

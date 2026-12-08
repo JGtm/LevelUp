@@ -23,9 +23,15 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (38)
+## 1. À faire dans LevelUp (39)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [fonds] Fonds Satellite manquants : 46 cartes sans partie utilisable, Refuge et Corpo sans image
+
+Noté le 2026-12-08 (plan `.ai/PLAN_VUE3D_PUBLIEE_2026-12-08.md`, D-9 et Découvertes). 66 cartes sur 114 ont leur image Satellite publiée. Restent : 44 cartes sans aucune partie jouée sur le poste et 2 dont la seule partie n'a pas de rejeu (l'outil hors dépôt part d'une partie jouée ; le rendu se fera quand une partie existera, puis `mapfond-build --vue3d-seul`). Refuge et Corpo échouent autrement : la scène 3D se charge, mais la page n'envoie aucune image et ne journalise aucune erreur (Corpo réussissait avec l'ancien calage d'avant la recuisson). Liste et galerie : artefact « Fonds Satellite des cartes ». Point de départ pour Refuge et Corpo : la condition de production de `useVue3dBackground` / `topViewToProduce` sur ces deux matchs.
 
 ---
 
