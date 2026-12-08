@@ -24,6 +24,11 @@ func (f *roleTimelineFake) LoadRoleTime(_ context.Context, ids, xuids []string) 
 	return f.temps, f.err
 }
 
+func (f *roleTimelineFake) LoadRolePasses(_ context.Context, _ []string) (map[string]bool, error) {
+	f.n++
+	return nil, f.err
+}
+
 func (f *roleTimelineFake) LoadMatchRoles(_ context.Context, _ string) (roletimeline.MatchRoles, error) {
 	f.n++
 	return roletimeline.MatchRoles{}, f.err

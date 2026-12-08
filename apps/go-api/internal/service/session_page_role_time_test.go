@@ -70,3 +70,50 @@ func TestAttachSessionRoleTime_Degradations(t *testing.T) {
 		})
 	}
 }
+
+func TestAttachSessionRoleTimeStatus_CauseDuVide(t *testing.T) {
+	// m2 a un film lu mais non mesurable ; c1 et c2 n'ont aucune passe.
+	s, f := sessionAvecRoles(nil)
+	f.passes = map[string]bool{"m2": false}
+	resp := reponseDeTest()
+	s.attachSessionRoleTimeStatus(context.Background(), resp)
+	if got := resp.CurrentSession.RoleTimeStatus; got != domain.RoleTimelineUnmeasured {
+		t.Errorf("session affichée : %q, attendu %q (film lu, non mesurable)", got, domain.RoleTimelineUnmeasured)
+	}
+	if got := resp.CompareSession.RoleTimeStatus; got != domain.RoleTimelineNoFilm {
+		t.Errorf("session comparée : %q, attendu %q (aucun film)", got, domain.RoleTimelineNoFilm)
+	}
+	if f.nbLectures != 1 || len(f.vusIDs) != 5 {
+		t.Errorf("%d lecture(s) de %v : attendu une seule, des 5 matchs sans mesure", f.nbLectures, f.vusIDs)
+	}
+}
+
+func TestAttachSessionRoleTimeStatus_MesureeSansLecture(t *testing.T) {
+	s, f := sessionAvecRoles(nil)
+	resp := reponseDeTest()
+	resp.CurrentSession.RoleTime = &domain.RoleTime{Matches: 1}
+	resp.CompareSession.RoleTime = &domain.RoleTime{Matches: 1}
+	s.attachSessionRoleTimeStatus(context.Background(), resp)
+	if resp.CurrentSession.RoleTimeStatus != domain.RoleTimelineMeasured || resp.CompareSession.RoleTimeStatus != domain.RoleTimelineMeasured {
+		t.Errorf("statuts : %q / %q, attendu measured", resp.CurrentSession.RoleTimeStatus, resp.CompareSession.RoleTimeStatus)
+	}
+	if f.nbLectures != 0 {
+		t.Errorf("%d lecture(s) : aucune attendue quand tout est mesuré", f.nbLectures)
+	}
+}
+
+func TestAttachSessionRoleTimeStatus_Degradations(t *testing.T) {
+	for nom, s := range map[string]*SessionPageService{
+		"sans lecteur":     {},
+		"lecture en échec": {sessionBlocksDeps: sessionBlocksDeps{sessionXUID: "xu1", roleTimelineRepo: &roleTimelineFake{err: errors.New("boom")}}},
+		"sans joueur":      {sessionBlocksDeps: sessionBlocksDeps{roleTimelineRepo: &roleTimelineFake{}}},
+	} {
+		t.Run(nom, func(t *testing.T) {
+			resp := reponseDeTest()
+			s.attachSessionRoleTimeStatus(context.Background(), resp)
+			if resp.CurrentSession.RoleTimeStatus != "" || resp.CompareSession.RoleTimeStatus != "" {
+				t.Errorf("aucun statut attendu : %q / %q", resp.CurrentSession.RoleTimeStatus, resp.CompareSession.RoleTimeStatus)
+			}
+		})
+	}
+}

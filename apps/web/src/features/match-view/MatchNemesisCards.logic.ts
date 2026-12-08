@@ -19,10 +19,17 @@
  *    (`team_side` du tableau de score) ; sans camp connu pour le joueur, tout autre joueur ;
  *    un joueur absent du tableau de score n'est pas du camp du joueur.
  */
-import type { FilmAntagonist, FilmAntagonistsReading } from '@/features/match-replay/matchPageAntagonists'
+import {
+  readFilmAntagonists,
+  type FilmAntagonist,
+  type FilmAntagonistsReading,
+} from '@/features/match-replay/matchPageAntagonists'
 import { buildAntagonists, type AntagonistKill } from '@/lib/antagonists/antagonists'
-import type { MatchHighlightEvent, MatchScoreboardRow } from '@/lib/api/types'
+import type { MatchHighlightEvent, MatchScoreboardRow, MatchViewHeader } from '@/lib/api/types'
+import type { Locale } from '@/lib/i18n/locale'
 import { displayPlayerName } from '@/lib/players/displayName'
+import type { ReplayMatchContext } from '@/lib/replay/replayMatchContext'
+import type { ReplayDocumentReady } from '@/lib/replay/replayNormalize'
 
 export type MatchAntagonist = FilmAntagonist
 export type MatchAntagonistsReading = FilmAntagonistsReading
@@ -71,4 +78,35 @@ export function readMatchAntagonists(
     nemesis: at.nemesis ? named(at.nemesis.holder, at.nemesis.count) : null,
     bully: at.victim ? named(at.victim.holder, at.victim.count) : null,
   }
+}
+
+/** Ce qu'il faut pour lire les antagonistes d'un joueur du match, rejeu compris. */
+export interface PageAntagonistsSource {
+  /** Document du rejeu du match, quand il existe. */
+  replayDoc: ReplayDocumentReady | null | undefined
+  header: MatchViewHeader
+  events: readonly MatchHighlightEvent[]
+  scoreboard: readonly MatchScoreboardRow[]
+  locale: Locale
+}
+
+/**
+ * readPageAntagonists : la lecture unique de la page du match, pour n'importe quel joueur (`subjectXUID`) : le
+ * rejeu quand il existe et que le joueur y figure (les bots comptent), sinon le repli sur le fil de la base.
+ * Les cartes de la page et le panneau de détail du joueur passent tous deux par elle.
+ */
+export function readPageAntagonists(source: PageAntagonistsSource, subjectXUID: string | null): MatchAntagonistsReading {
+  const { replayDoc, header, events, scoreboard, locale } = source
+  if (replayDoc) {
+    const context: ReplayMatchContext = {
+      header,
+      scoreboard: [...scoreboard],
+      highlight_events: [...events],
+      media: { media_items: [] },
+      source_unavailable: false,
+    }
+    const fromFilm = readFilmAntagonists(replayDoc, context, subjectXUID, locale)
+    if (fromFilm) return fromFilm
+  }
+  return readMatchAntagonists(events, scoreboard, subjectXUID)
 }

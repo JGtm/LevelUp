@@ -56,3 +56,51 @@ func applyRoleTimeToEntry(
 		entry.RoleTime = &total
 	}
 }
+
+// sessionWithIDs : une session affichée et les identifiants de ses matchs.
+type sessionWithIDs struct {
+	entry *domain.SessionCompareEntry
+	ids   []string
+}
+
+// attachSessionRoleTimeStatus pose `role_time_status` sur chaque session présente. Une session mesurée
+// (`role_time` posé) est `measured` sans lecture ; la lecture des passes, bornée par les matchs des
+// sessions sans mesure, ne se fait que si l'une d'elles existe.
+func (s *SessionPageService) attachSessionRoleTimeStatus(ctx context.Context, resp *domain.SessionPageResponse) {
+	if s.roleTimelineRepo == nil || s.sessionXUID == "" {
+		return
+	}
+	var empty []sessionWithIDs
+	var emptyIDs []string
+	for _, e := range []sessionWithIDs{
+		{resp.CurrentSession, sessionMatchIDs(resp.Matches)},
+		{resp.CompareSession, sessionMatchIDs(resp.CompareMatches)},
+	} {
+		switch {
+		case e.entry == nil:
+		case e.entry.RoleTime != nil:
+			e.entry.RoleTimeStatus = domain.RoleTimelineMeasured
+		default:
+			empty = append(empty, e)
+			emptyIDs = append(emptyIDs, e.ids...)
+		}
+	}
+	passes, ok := roletimeload.LoadPasses(ctx, s.roleTimelineRepo, emptyIDs, "session_page")
+	if !ok {
+		return
+	}
+	for _, e := range empty {
+		e.entry.RoleTimeStatus = emptyRoleTimeStatus(passes, e.ids)
+	}
+}
+
+// emptyRoleTimeStatus dit pourquoi une session sans match mesuré n'a pas de rôles : `unmeasured` dès
+// qu'un de ses matchs a une passe (film lu, mesure refusée), sinon `no_film`.
+func emptyRoleTimeStatus(passes map[string]bool, ids []string) string {
+	for _, id := range ids {
+		if _, has := passes[id]; has {
+			return domain.RoleTimelineUnmeasured
+		}
+	}
+	return domain.RoleTimelineNoFilm
+}

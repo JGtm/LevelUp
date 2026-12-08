@@ -30,12 +30,12 @@ import { teamTokenCssVar } from './teamSeriesColor'
 import { useParams, useNavigate } from '@tanstack/react-router'
 import { useTitleSlug } from '@/lib/title-routing'
 import { useCapability } from '@/lib/capabilities/capabilities'
+import type { MatchAntagonistsReading } from './MatchNemesisCards.logic'
 import { PlayerDetailPanel } from './PlayerDetailPanel'
 import { MatchScoreboardTeamTitle } from './MatchScoreboardTeamTitle'
 import { SectionCard } from '@/components/ui/section-card'
 import type {
   MatchCitationSnippet,
-  MatchKillerVictimPair,
   MatchScoreboardRow,
   MatchViewHeader,
   MatchViewRank,
@@ -140,8 +140,8 @@ interface ScoreboardRowVM extends MatchScoreboardRow {
 
 interface Props {
   rows: MatchScoreboardRow[]
-  /** Pairs killer→victim du match — utilisés par PlayerDetailPanel pour Nemesis/Bully. */
-  killerVictim?: MatchKillerVictimPair[] | null
+  /** Némésis et souffre-douleur d'un joueur du match (lus par le panneau de détail). */
+  antagonistsOf?: (xuid: string) => MatchAntagonistsReading
   /** Citations du joueur principal — section "Médailles & citations" du panneau (is_me only). */
   citations?: MatchCitationSnippet[]
   /** Header — perf score + had_bot_teammate, utilisé par la section Local du panneau (is_me). */
@@ -152,7 +152,7 @@ interface Props {
   t: MatchViewText
 }
 
-export function MatchScoreboard({ rows, killerVictim, citations, header, rank, t }: Props) {
+export function MatchScoreboard({ rows, antagonistsOf, citations, header, rank, t }: Props) {
   const [expandedXuid, setExpandedXuid] = useState<string | null>(null)
   const { playerSlug } = useParams({ strict: false }) as { playerSlug?: string }
   const navigate = useNavigate()
@@ -248,7 +248,7 @@ export function MatchScoreboard({ rows, killerVictim, citations, header, rank, t
           onToggleExpand={(xuid) => setExpandedXuid((cur) => (cur === xuid ? null : xuid))}
           onPlayerClick={(gt, e) => goToExplorer(gt, e)}
           playerSlug={playerSlug}
-          killerVictim={killerVictim}
+          antagonistsOf={antagonistsOf}
           citations={citations}
           header={header}
           rank={rank}
@@ -281,7 +281,7 @@ interface TeamScoreboardProps {
   onToggleExpand: (xuid: string) => void
   onPlayerClick: (gamertag: string, e: React.MouseEvent) => void
   playerSlug?: string
-  killerVictim?: MatchKillerVictimPair[] | null
+  antagonistsOf?: (xuid: string) => MatchAntagonistsReading
   citations?: MatchCitationSnippet[]
   header?: MatchViewHeader
   rank?: MatchViewRank
@@ -301,7 +301,7 @@ function TeamScoreboard({
   onToggleExpand,
   onPlayerClick,
   playerSlug,
-  killerVictim,
+  antagonistsOf,
   citations,
   header,
   rank,
@@ -640,7 +640,7 @@ function TeamScoreboard({
                     <td colSpan={columns.length} className="border-b border-border/50 p-0">
                       <PlayerDetailPanel
                         row={r}
-                        killerVictim={killerVictim}
+                        antagonists={antagonistsOf?.(r.xuid)}
                         citations={r.is_me ? citations : undefined}
                         header={header}
                         rank={rank}

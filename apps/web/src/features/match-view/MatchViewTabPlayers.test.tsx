@@ -29,6 +29,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 vi.mock('./MatchNemesisCards', () => ({
   MatchNemesisCards: () => <div data-testid="nemesis" />,
 }))
+vi.mock('@/lib/replay/queries', () => ({ useMatchReplay: () => ({ data: undefined }) }))
 vi.mock('./MatchAntagonistChart', () => ({
   MatchAntagonistChart: () => <div data-testid="antagonistes" />,
 }))

@@ -16,6 +16,7 @@ import (
 type roleTimelineFake struct {
 	temps      map[string]map[string]roletimeline.PlayerTime
 	passe      roletimeline.MatchRoles
+	passes     map[string]bool
 	err        error
 	vusIDs     []string
 	vusXUIDs   []string
@@ -27,6 +28,12 @@ func (f *roleTimelineFake) LoadRoleTime(_ context.Context, ids, xuids []string) 
 	f.nbLectures++
 	f.vusIDs, f.vusXUIDs = ids, xuids
 	return f.temps, f.err
+}
+
+func (f *roleTimelineFake) LoadRolePasses(_ context.Context, ids []string) (map[string]bool, error) {
+	f.nbLectures++
+	f.vusIDs = ids
+	return f.passes, f.err
 }
 
 func (f *roleTimelineFake) LoadMatchRoles(_ context.Context, id string) (roletimeline.MatchRoles, error) {

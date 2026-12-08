@@ -121,3 +121,26 @@ func TestRoleTimelineRepo_TableAbsente(t *testing.T) {
 		t.Errorf("LoadMatchRoles : %v, attendu games.ErrCapabilityNotSupported", err)
 	}
 }
+
+func TestRoleTimelineRepo_LoadRolePasses(t *testing.T) {
+	b := newBaseNotee(t)
+	corpusRoles(t, b.pdb)
+	repo := NewRoleTimelineRepo(b.pdb)
+	got, err := repo.LoadRolePasses(context.Background(), []string{"m1", "m2", "absent"})
+	if err != nil {
+		t.Fatalf("LoadRolePasses : %v", err)
+	}
+	if len(got) != 2 || !got["m1"] {
+		t.Errorf("passes = %v, attendu m1 mesuré", got)
+	}
+	if mesure, ok := got["m2"]; !ok || mesure {
+		t.Errorf("m2 : %v présent=%v, attendu une passe non mesurée", mesure, ok)
+	}
+	if _, ok := got["absent"]; ok {
+		t.Error("un match sans passe ne figure pas au résultat")
+	}
+	tacExec(t, b.pdb, `DROP VIEW match_role_timeline_latest`)
+	if _, err := repo.LoadRolePasses(context.Background(), []string{"m1"}); !errors.Is(err, games.ErrCapabilityNotSupported) {
+		t.Errorf("table absente : %v, attendu games.ErrCapabilityNotSupported", err)
+	}
+}
