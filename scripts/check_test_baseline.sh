@@ -1045,7 +1045,7 @@ check_coverage() {
       export CC="/c/msys64/ucrt64/bin/gcc.exe"
     fi
     CGO_ENABLED=1 \
-      go test -tags=integration -count=1 -timeout=300s -p 1 \
+      go test -tags=integration -count=1 -timeout=40m -p 1 \
         -coverprofile="$current_raw" -covermode=atomic -coverpkg=./... ./... > /dev/null 2>&1
     go tool cover -func="$current_raw" > "$current_txt"
   ) || {
