@@ -94,6 +94,11 @@ verte après la fusion ; chaque changement visible a sa ligne dans l'artefact de
 - **D-24 — n° 4, 5 et 17 : aucun code.** Une ligne chacun dans l'artefact des vérifications ; l'entrée se ferme sur le
   constat du user.
 
+- **D-25 (pilote, 2026-12-08, sur la mesure R.0)** : le plafond du cache de la scène (512 Mio) ne change pas ; le relever
+  coûterait 2 à 2,5 fois sa valeur en mémoire. La clé par carte profite aux 51 cartes Forge et aux cartes natives qui tiennent
+  (9 sur 16 en fichier, moins une fois les bibliothèques déduites) ; les autres restent évincées à la fermeture, comme
+  aujourd'hui. Le gardien de session de LevelUp passe aussi à « carte|qualité », sans quoi la clé du fork est sans effet.
+
 ## 2. Orchestration et coût
 
 - **Pilote** : cette session. Il ne code pas. Il écrit chaque brief, relit chaque compte rendu sur pièces (fichier rouvert,
@@ -235,7 +240,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 
 ### Piste R — carte 3D (Sonnet ; fork public de la scène)
 
-- [ ] **R.0 (S)** Mesure avant code : taille d'une carte dans le cache de la page (plafond 512 Mio) contre le poids des
+- [x] **R.0 (S)** Mesure avant code : taille d'une carte dans le cache de la page (plafond 512 Mio) contre le poids des
   cartes (400 Mo à 1,2 Go) ; si le plafond annule le gain, R.1 et R.2 passent en `[!]` avec la mesure (section 8).
 - [ ] **R.1 (S, revue)** N° 15 : clé du cache par carte et qualité dans le fork (D-18) ; garde de fraîcheur de la scène à
   jour ; build `-tags=scene3d` ; gates « rejeu ou coquille ». Lourd.
@@ -323,4 +328,6 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 : plan écrit ; go du user (« ok go avec tes recos »), décisions PROPOSÉ validées. Intégration `feat/backlog-2026-12-08` créée depuis `release/v8.3.0` (`83189ab308`).
 - 2026-12-08 (étape 0) : close, rapport `etape0.md`, corrections portées sous les items ; verdicts D-9 remis au user.
 - 2026-12-08 (lot mécanique `bl08/d`, fusionné) : D.1 champ retiré avec son cas de test (aucun écrivain, recherche rejouée) ; D.2 doc de paquet unique (celle de `auto_sync.go`), descriptions des 27 autres fichiers gardées et détachées après retouche du pilote ; W.3 deux commentaires ; D.7 consigne de `CLAUDE.md`. Gates rejoués par le pilote : `go build ./...`, `go vet`, `go test` domain, scheduler, api verts ; archlint (890 s) et contracttest verts ; gardes du front 181 fichiers, 841 tests verts. Tests supprimés contre la référence : le seul cas `active_sync_job` (attendu). W.3 : migration du tri `[!]` (étape 0). Commentaires `// Package scheduler` des fichiers de test laissés : `go doc` les ignore.
+- 2026-12-08 (R.0) : mesure faite, `r0_mesure_cache_3d.md` ; décision D-25 ; R.1 lancé (fork `bl08/cle-carte`, LevelUp `bl08/r`).
+- 2026-12-08 (A.1) : agent rendu (commit `b89aab68d8`), revue adversariale lancée.
 - 2026-12-08 (D.7, partie poste) : CLI duckdb 1.5.6 installée par `winget` (`DuckDB.cli`, version épinglée par `winget pin`), `duckdb --version` = v1.5.6 ; même version que la bibliothèque embarquée (`duckdb-go-bindings v0.10506.0`). Reste la consigne de `CLAUDE.md`.
