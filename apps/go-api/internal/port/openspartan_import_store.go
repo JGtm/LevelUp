@@ -100,7 +100,8 @@ type OpenSpartanPostImportStore interface {
 }
 
 // OpenSpartanPostImportSession porte les étapes de recalcul d'un joueur sur ses matchs importés. Chaque
-// étape prend elle-même les bases partagées qu'elle écrit, le temps de son travail. Une étape qui échoue
+// étape prend elle-même le verrou d'écriture de la base du joueur, puis les bases partagées qu'elle écrit, le
+// temps de son travail. Une étape qui échoue
 // à prendre une base rend une [OpenSpartanStageError].
 type OpenSpartanPostImportSession interface {
 	// Close ferme la base du joueur.

@@ -6,6 +6,7 @@ import (
 
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/persist"
+	"levelup/go-api/internal/platform/dblease"
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/sync"
@@ -58,8 +59,26 @@ func (s *postImportSession) acquireShared(ctx context.Context, stage string) (*s
 	return db, release, nil
 }
 
+// holdPlayerWrite prend le verrou d'écriture de la base du joueur pour une étape, attendu au plus
+// dblease.PlayerLeaseTimeout : l'étape ne reste pas bloquée derrière un autre écrivain, elle échoue et
+// l'échec est rangé dans le résultat. Le verrou se prend AVANT toute base partagée (ordre du rejeu LUSR), et
+// l'étape le rend à sa fin : un autre écrivain passe entre deux étapes. Un échec porte le nom de l'étape
+// suivi de _acquire.
+func (s *postImportSession) holdPlayerWrite(ctx context.Context, stage string) (*playerhold.Hold, error) {
+	hold, err := playerhold.AcquireWrite(ctx, s.paths.Player, postImportLabel+"_"+stage, dblease.PlayerLeaseTimeout)
+	if err != nil {
+		return nil, &port.OpenSpartanStageError{Stage: stage + "_acquire", Err: err}
+	}
+	return hold, nil
+}
+
 // PrimeEnrichment amorce la ligne de base des matchs importés par le persister d'enrichissement.
 func (s *postImportSession) PrimeEnrichment(ctx context.Context, matchIDs []string) ([]port.OpenSpartanEnrichmentFailure, error) {
+	hold, err := s.holdPlayerWrite(ctx, "prime_enrichment")
+	if err != nil {
+		return nil, err
+	}
+	defer hold.Release()
 	_, failures, err := persist.NewPostSyncEnrichmentPersister(s.player).PrimeBaseline(ctx, matchIDs)
 	if err != nil {
 		return nil, err
@@ -73,6 +92,11 @@ func (s *postImportSession) PrimeEnrichment(ctx context.Context, matchIDs []stri
 
 // ProjectCSR projette shared.match_csrs (écrit à l'import depuis RankRecap) vers player.match_skill_rank.
 func (s *postImportSession) ProjectCSR(ctx context.Context, xuid string) (int, error) {
+	hold, err := s.holdPlayerWrite(ctx, "csr")
+	if err != nil {
+		return 0, err
+	}
+	defer hold.Release()
 	shared, release, err := s.acquireShared(ctx, "csr")
 	if err != nil {
 		return 0, err
@@ -105,6 +129,11 @@ func (s *postImportSession) RecomputeLUSR(ctx context.Context, xuid string) (int
 
 // ComputePerfScores calcule les notes de performance du joueur.
 func (s *postImportSession) ComputePerfScores(ctx context.Context, xuid string, force bool) (int, error) {
+	hold, err := s.holdPlayerWrite(ctx, "perf_scores")
+	if err != nil {
+		return 0, err
+	}
+	defer hold.Release()
 	shared, release, err := s.acquireShared(ctx, "perf_scores")
 	if err != nil {
 		return 0, err
@@ -117,6 +146,11 @@ func (s *postImportSession) ComputePerfScores(ctx context.Context, xuid string, 
 // passé au pipeline pour que les citations pve_stat (Firefight) soient calculées ; absent, l'étape est
 // dégradée.
 func (s *postImportSession) BackfillCitations(ctx context.Context, xuid string, matchIDs []string) error {
+	hold, err := s.holdPlayerWrite(ctx, "citations")
+	if err != nil {
+		return err
+	}
+	defer hold.Release()
 	meta, releaseMeta, err := sync.AcquireMetadataWriterStandalone(ctx, s.paths.Metadata)
 	if err != nil {
 		return &port.OpenSpartanStageError{Stage: "open_metadata", Err: err}

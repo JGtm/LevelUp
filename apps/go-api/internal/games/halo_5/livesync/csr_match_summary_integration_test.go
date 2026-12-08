@@ -1,7 +1,7 @@
 //go:build integration
 
 // Package livesync — csr_match_summary_integration_test.go : instrumentation D1 du
-// backfill CSR par match. Vérifie que PersistPerMatchRatings VENTILE les skips par
+// backfill CSR par match. Vérifie que CollectPerMatchRatings puis Persist VENTILENT les skips par
 // raison (aucun continue silencieux) sur une DuckDB in-memory + un carnageGetter
 // fake — ce qui départage la cause du CSR manquant (carnage KO / joueur absent /
 // placement CSR null).
@@ -95,7 +95,7 @@ func TestPersistPerMatchRatings_SummaryVentilatesSkips(t *testing.T) {
 	}
 
 	ids := []string{"m_csr", "m_place", "m_social", "m_carn", "m_absent", "m_noreg"}
-	sum := PersistPerMatchRatings(ctx, src, player, shared, gt, "xuid1", ids)
+	sum := CollectPerMatchRatings(ctx, src, shared, gt, "xuid1", ids).Persist(ctx, player, gt)
 
 	if sum.Processed != 6 {
 		t.Errorf("Processed = %d, want 6", sum.Processed)
