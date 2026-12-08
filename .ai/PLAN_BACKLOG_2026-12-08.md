@@ -151,21 +151,34 @@ Un item n'est coché que sur la sortie lue en entier de ses commandes.
 
 Un agent Fable, sur un worktree propre de la release, sans écriture hors de `.ai/annexes_backlog_1208/`.
 
-- [ ] **0.1 (F)** Rouvrir chaque entrée du périmètre et confirmer sur le code que le constat tient encore ; une entrée déjà
+- [x] **0.1 (F)** Rouvrir chaque entrée du périmètre et confirmer sur le code que le constat tient encore ; une entrée déjà
   traitée passe en `[~]` avec la référence.
-- [ ] **0.2 (F)** Témoins avant pour D.4 (n° 29), W.6 (n° 30), A.6 (n° 32), D.6 (n° 33) : sorties des tests et des rendus
+- [x] **0.2 (F)** Témoins avant pour D.4 (n° 29), W.6 (n° 30), A.6 (n° 32), D.6 (n° 33) : sorties des tests et des rendus
   concernés, liste des constats de lint par paquet.
-- [ ] **0.3 (F)** N° 40 : compter sur tout le parc des rejeux les gestes sans joueur, par type et par film, un document à la
+- [x] **0.3 (F)** N° 40 : compter sur tout le parc des rejeux les gestes sans joueur, par type et par film, un document à la
   fois (jamais en parallèle : mémoire vive).
-- [ ] **0.4 (F)** N° 43 : nombre de films à drapeau du parc, nombre où les portages du sync et du document s'écartent, taille
+- [x] **0.4 (F)** N° 43 : nombre de films à drapeau du parc, nombre où les portages du sync et du document s'écartent, taille
   des écarts.
-- [ ] **0.5 (F)** N° 42 : lecteurs de la victime d'une touche dans LevelUp (règle 18) et dans le chantier « lecture par
+- [x] **0.5 (F)** N° 42 : lecteurs de la victime d'une touche dans LevelUp (règle 18) et dans le chantier « lecture par
   arme » (`.ai/ETAT_LECTURE_PAR_ARME_2026-12-08.md`, branche `feat/decodeur-v192`) ; le chantier précision le résout-il ?
-- [ ] **0.6 (F)** N° 8 : sur le parc, nombre de rôles MVP ou LVP qui changent si les éliminations parfaites viennent du
+- [x] **0.6 (F)** N° 8 : sur le parc, nombre de rôles MVP ou LVP qui changent si les éliminations parfaites viennent du
   film.
-- [ ] **0.7 (F)** N° 34 : durée de `go test ./internal/archlint/...` au repos, test par test (les cinq plus lents).
-- [ ] **0.8 (F)** N° 15 : dans le fork de la scène, où se forme la clé du cache et ce que coûte une clé par carte.
-- [ ] **0.9 (P)** Plan corrigé selon les résultats ; verdicts D-9 soumis au user.
+- [x] **0.7 (F)** N° 34 : durée de `go test ./internal/archlint/...` au repos, test par test (les cinq plus lents).
+- [x] **0.8 (F)** N° 15 : dans le fork de la scène, où se forme la clé du cache et ce que coûte une clé par carte.
+- [x] **0.9 (P)** Plan corrigé selon les résultats ; verdicts D-9 soumis au user.
+
+### Résultats de l'étape 0 et corrections du plan (2026-12-08)
+
+Rapport : `.ai/annexes_backlog_1208/etape0.md` (témoins sous `temoins/`). Contrôles du pilote sur pièces : `.gitattributes`
+de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` existe
+(`internal/config/config_tracked_profile_gate.go:13`) ; le tableau de l'Explorateur est un `useReactTable`
+(`ExplorerMatchesTable.hooks.ts`).
+
+- **Verdicts D-9** : les trois entrées restent à traiter dans F. N° 40 : 1 848 gestes sans joueur sur 357 des 1 463 films
+  (loin des 6 de la règle) ; n° 42 : trois lecteurs de production lisent la victime d'une touche, le chantier précision ne la
+  résout pas ; n° 43 : 236 films à drapeau, 10 gardent un écart inexpliqué de 3 à 100 s.
+- **D-19** : 709 lignes en écart sur 14 146 (323 matchs), 7 matchs changeraient de MVP (5) ou de LVP (2) : M.1 se fait.
+- **Corrections** reportées sous les items concernés (A.1, A.3, A.6, W.1, W.3, T.2, R.1, D.3, D.4, D.5, D.6, D.8).
 
 ## 5. Pistes LevelUp
 
@@ -173,18 +186,21 @@ Un agent Fable, sur un worktree propre de la release, sans écriture hors de `.a
 
 - [ ] **A.1 (S, revue)** N° 21 `[sync/verrou]` : le LUSR incrémental de Halo 5, le post-score de Halo 5 et l'après-import
   OpenSpartan prennent `AcquirePlayerWriterTimeout`, par rafales courtes comme le recalcul des notes. Test qui prouve le
-  verrou tenu pendant l'écriture. Moyen.
+  verrou tenu pendant l'écriture. Moyen. Étape 0 : le recalcul LUSR de l'après-import tient déjà le verrou ; restent quatre
+  étapes de l'après-import et le crochet de Halo 5, dont le réseau se fait hors du verrou (étape0.md, n° 21).
 - [ ] **A.2 (S, revue)** N° 18, 19, 20 `[suivi de présence]` : une erreur de lecture du magasin de jetons désactive le suivi
   sans effacer son état et journalise la vraie cause ; l'accord est relu à chaque rafraîchissement du jeton (D-14, ADR 0038
   amendée) ; message distinct « accord manquant » et revérification dans `EnsureWatcherAccessToken`. Un test par cas. Moyen.
 - [ ] **A.3 (S)** N° 23 `[lecture/serveur]` : budget d'attente neuf à l'entrée d'un travail détaché de la requête
-  (handler des médias manquants, mise en commun des exécutions) ; commentaire de l'emprunteur partagé corrigé. Rapide.
+  (handler des médias manquants, mise en commun des exécutions) ; commentaire de l'emprunteur partagé corrigé. Moyen
+  (étape 0 : une dizaine de sites détachés, liste triée dans étape0.md, n° 23).
 - [ ] **A.4 (S, revue)** N° 26 `[sync/recalculs]` : marque de rejeu des notes posée à l'insertion d'un match ancien ; le
   report d'un rejeu lit l'arriéré du joueur seul. Moyen.
 - [ ] **A.5 (S)** N° 25 `[sync/bureau]` : historique lu une fois par cycle ; choix du compte selon D-13, nommé au journal.
   Moyen.
 - [ ] **A.6 (S, témoins)** N° 32 `[garde-rails]` : les quatre portes « profil suivi » passent par le helper canonique
-  (`domain.ProfileGate`), garde-rail qui interdit l'ancien littéral (règle 6). Moyen.
+  (`domain.ProfileGate`), garde-rail qui interdit l'ancien littéral (règle 6). Moyen. Étape 0 : le helper existe déjà,
+  `(*AppConfig).TrackedProfileGate()` ; quatre copies à y passer.
 - [ ] **A.7 (H)** Backlog : entrées de la piste retirées, ligne dans « Récemment complété ».
   Fait le 2026-12-08 : cinq entrées retirées, répliques réduites, une ligne « Récemment complété » ; sections recomptées sur les titres : 34, 1, 5, 6.
 
@@ -193,10 +209,12 @@ Un agent Fable, sur un worktree propre de la release, sans écriture hors de `.a
 - [ ] **W.1 (S)** Lot 1. N° 2 `[accueil/thème clair]` : couleur de repli sous l'image de la plaque (jetons, skill
   `color-tokens`) ; n° 3 `[match/rejeu]` : antagonistes du panneau de détail avec les bots ; n° 7 `[sessions/MVP]` : deux
   textes d'état vide selon la cause (film absent, film illisible), dans chaque langue, et un garde qui lie la clé des rôles
-  à la capacité de rejeu. Moyen.
+  à la capacité de rejeu. Lourd (étape 0 : la cause n'est pas servie, champ de contrat et `make generate-types` ; le
+  fond synthétisé sans image pose le même défaut que l'image qui échoue, les deux cas sont couverts).
 - [ ] **W.2 (S)** Lot 2. N° 6 : règle D-11 ; n° 9 : règle D-12, côté serveur si la taille y est calculée. Moyen.
-- [ ] **W.3 (S, témoins)** Lot 3. N° 30 `[web/explorateur]` : tri du tableau par `lib/table/useColumnSort` ; deux
-  commentaires corrigés. Rendu identique aux témoins. Moyen.
+- [ ] **W.3 (H)** N° 30 `[web/explorateur]` : deux commentaires corrigés (`apps/web/eslint.config.js`, en-tête du
+  composant). La migration du tri vers `useColumnSort` passe en `[!]` : le tableau est déjà un TanStack Table complet, tri
+  client et serveur, que `useColumnSort` ne sait pas servir (étape0.md, n° 30). Rapide.
 - [ ] **W.4 (H)** Backlog de la piste.
 
 ### Piste T — temps forts et clips (Sonnet)
@@ -204,7 +222,8 @@ Un agent Fable, sur un worktree propre de la release, sans écriture hors de `.a
 - [ ] **T.1 (S)** N° 13 : test d'empreinte de la table des médailles lié à `highlights.Revision` (D-22) ; commentaire
   corrigé. Rapide.
 - [ ] **T.2 (S, revue)** N° 12 : règle D-20, fenêtre rangée avec le rejet ; test d'une révision qui change l'acte d'ancrage.
-  Moyen.
+  Moyen. Étape 0 : migration (fenêtre rangée avec le rejet, vue) ; un rejet déjà rangé sans fenêtre garde la règle actuelle
+  (seconde d'ancrage exacte).
 - [ ] **T.3 (S)** N° 11 : table de correspondance hors dépôt et commande de versement au calibrage (D-21) ; documentée dans
   `docs/COMMANDS.md` (EN et FR). Moyen.
 - [ ] **T.4 (P)** N° 14 : selon D-10 (fermeture sans code, ou item ajouté si le user choisit l'alternative).
@@ -216,24 +235,30 @@ Un agent Fable, sur un worktree propre de la release, sans écriture hors de `.a
 
 ### Piste R — carte 3D (Sonnet ; fork public de la scène)
 
+- [ ] **R.0 (S)** Mesure avant code : taille d'une carte dans le cache de la page (plafond 512 Mio) contre le poids des
+  cartes (400 Mo à 1,2 Go) ; si le plafond annule le gain, R.1 et R.2 passent en `[!]` avec la mesure (section 8).
 - [ ] **R.1 (S, revue)** N° 15 : clé du cache par carte et qualité dans le fork (D-18) ; garde de fraîcheur de la scène à
   jour ; build `-tags=scene3d` ; gates « rejeu ou coquille ». Lourd.
-- [ ] **R.2 (P)** Étiquette `v0.1.2-levelup.2` sur le fork, `replace` monté, PR proposée au contributeur.
+- [ ] **R.2 (P)** Étiquette `v0.1.2-levelup.2` sur le fork, `replace` monté, archive web de la scène rebâtie et montée dans
+  `package.json`, PR proposée au contributeur.
 
 ### Piste D — dette, outillage, documentation
 
 - [ ] **D.1 (H)** N° 28 `[code mort]` : `ActiveSyncJobID` retiré avec ses tests, après recherche hors tests. Rapide.
 - [ ] **D.2 (H)** N° 31 `[scheduler]` : un seul commentaire de paquet. Rapide.
-- [ ] **D.3 (H)** N° 35 : `.gitattributes` (D-16) ; `git add --renormalize .` ne change aucun fichier de l'index ;
-  `gofmt -l` vide en local. Rapide.
-- [ ] **D.4 (S, témoins)** N° 29 `[dette]` : `HealthScheduler.runCycle` sous 80 lignes ; trois commentaires faux corrigés.
-  Rapide.
-- [ ] **D.5 (S)** N° 34 `[tests/charge]` : selon la mesure 0.7, délai de la cible `make` et de la CI relevé, ou famille
-  découpée. Rapide.
-- [ ] **D.6 (S, témoins ; après A et W)** N° 33 `[lint Go]` : constats des paquets config, handlers, `cmd/levelup`,
-  `service/replay3d` traités selon D-15. Moyen.
+- [~] **D.3 (H)** N° 35 : LevelUp porte déjà `* text=auto eol=lf` et `gofmt -l` y est vide (vérifié à l'étape 0 et par le
+  pilote). Le décodeur a son `.gitattributes` ; la brique des images de carte reçoit le sien par B.1 ; les lecteurs de fichiers
+  et l'API Halo au prochain passage (D-16).
+- [ ] **D.4 (S, témoins)** N° 29 `[dette]` : `HealthScheduler.runCycle` sous 80 lignes ; commentaires faux corrigés (au moins huit hors tests
+  selon l'étape 0, dont un des trois cités qui est juste). Moyen.
+- [ ] **D.5 (S)** N° 34 `[tests/charge]` : selon la mesure 0.7, délai de la cible `make` et de la CI relevé (381 s au
+  repos, 481 tests ; `-timeout` explicite aussi dans la voie de la scène 3D de `ci.yml`). Rapide.
+- [ ] **D.6 (S, témoins ; après A et W)** N° 33 `[lint Go]` : constats des paquets config, handlers, `cmd/levelup`
+  traités selon D-15 (`service/replay3d` est propre). 59 constats : 39 mécaniques, 16 découpes de fonctions de la CLI ;
+  exclusion datée éventuelle dans `.golangci.yml` (pas de fichier de baseline). Lourd.
 - [ ] **D.7 (P)** N° 36 : CLI duckdb 1.5.6 sur le poste (D-17) ; `duckdb --version` ; consigne de `CLAUDE.md` complétée.
-- [ ] **D.8 (H ; à la clôture)** N° 37 `[docs]` : `docs/ACKNOWLEDGMENTS.md` à la version du décodeur montée en fin de plan.
+- [ ] **D.8 (H ; à la clôture)** N° 37 `[docs]` : `docs/ACKNOWLEDGMENTS.md` : les trois mentions « v1.6.1 » datent une lecture ;
+  reformulées pour le dire, sans fausse version courante.
 
 ### Piste B — brique des images de carte (Haiku)
 
@@ -296,4 +321,5 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 ## 12. Journal d'exécution
 
 - 2026-12-08 : plan écrit ; go du user (« ok go avec tes recos »), décisions PROPOSÉ validées. Intégration `feat/backlog-2026-12-08` créée depuis `release/v8.3.0` (`83189ab308`).
+- 2026-12-08 (étape 0) : close, rapport `etape0.md`, corrections portées sous les items ; verdicts D-9 remis au user.
 - 2026-12-08 (D.7, partie poste) : CLI duckdb 1.5.6 installée par `winget` (`DuckDB.cli`, version épinglée par `winget pin`), `duckdb --version` = v1.5.6 ; même version que la bibliothèque embarquée (`duckdb-go-bindings v0.10506.0`). Reste la consigne de `CLAUDE.md`.
