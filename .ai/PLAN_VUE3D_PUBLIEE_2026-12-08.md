@@ -172,17 +172,23 @@ manuel ; tous les gates de la section 6 sont verts.
 
 ### E5 — Données publiées (P, après la fin de l'outil du poste)
 
-- [ ] E5.1 Versement réel depuis le dossier `map_vue3d` du bureau. Rapport recopié sous cet item (versées, écartées et
+- [x] E5.1 Versement réel depuis le dossier `map_vue3d` du bureau. Rapport recopié sous cet item (versées, écartées et
   motifs).
   - Premier versement le 2026-12-08 : 46 versées, 0 inchangée, 21 écartées, toutes pour « calage périmé ». Cause
     vérifiée : l'application installée (8.2.3) a rendu ces 21 images au calage de ses fonds, et la recuisson de 34
     cartes publiée le même jour (`962b3f9142`) a changé leur calage dans la release. Les 21 restent à produire au
-    nouveau calage (application qui embarque les fonds de la release), puis à verser. Item ouvert.
-- [ ] E5.2 Poids ajouté au dépôt mesuré et écrit ici. Gate : `go test ./internal/mapfondsidecar/...` vert sur les vraies
+    nouveau calage (application qui embarque les fonds de la release), puis à verser.
+  - Second versement le 2026-12-08 : les fonds de la release copiés le temps du rendu dans l'application installée
+    (sauvegarde vérifiée, remise à l'identique après : 568 fichiers, empreintes égales), l'outil relancé sur les 21.
+    Rendu : 20 images, 1 échec (Corpo, voir Découvertes). Versement : 20 versées, 46 inchangées, 1 écartée (Corpo,
+    « calage périmé » : son ancienne image reste dans le dossier du poste). Total publié : 66 images.
+- [x] E5.2 Poids ajouté au dépôt mesuré et écrit ici. Gate : `go test ./internal/mapfondsidecar/...` vert sur les vraies
   données.
   - Premier versement : 13 Mo pour 46 images ; gate vert sur les vraies données. Le test aller-retour du sidecar d'E1
     supposait qu'aucun fond publié ne portait le champ : il prend désormais des témoins avec et sans champ
-    (`TestSidecar_PublieReecritIdentique`). Item ouvert jusqu'au versement des 21.
+    (`TestSidecar_PublieReecritIdentique`).
+  - Après le second versement : 66 images, 16,4 Mo au total. Gate vert : `go test ./internal/mapfondsidecar/...
+    ./cmd/mapfond-build/...` et les tests Vue 3D du service.
 
 ### E6 — Documents, revue, clôture
 
@@ -226,3 +232,6 @@ Toute découverte hors périmètre est notée ici avec sa date et n'est pas trai
   les 5 antérieures, 18 Mo). Refuge (`41217472-…`) échoue trois fois de suite : la scène se charge, mais la page n'envoie
   jamais d'image et ne journalise aucune erreur (la règle de production n'est pas remplie pour ce match). Non traité ici ;
   Refuge reste sans Satellite et figurera comme tel dans l'artefact (E6.6).
+- 2026-12-08 (pilote) : Corpo (`8be179f7-…`) a produit une image avec l'application 8.2.3 (ancien calage), mais échoue
+  au nouveau calage avec le même symptôme que Refuge (scène chargée, aucune image envoyée, aucune erreur). Non traité
+  ici ; Corpo reste sans Satellite publié.

@@ -47,6 +47,16 @@
   "planImage": "sgh_interlock.plan.webp",
   "reliefImage": "sgh_interlock.relief.webp",
   "reliefData": "sgh_interlock.relief.json.gz",
+  "vue3d": {
+    "image": "sgh_interlock.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.04478166611989339,
+      "originX": -17.318923348108925,
+      "originY": 54.4834627717336,
+      "widthPx": 1192,
+      "heightPx": 1027
+    }
+  },
   "planModes": {
     "families": [
       {

@@ -42,6 +42,16 @@
   "planImage": "9ad226d8-8947-4c5b-95bc-d220187698c1.plan.webp",
   "reliefImage": "9ad226d8-8947-4c5b-95bc-d220187698c1.relief.webp",
   "reliefData": "9ad226d8-8947-4c5b-95bc-d220187698c1.relief.json.gz",
+  "vue3d": {
+    "image": "9ad226d8-8947-4c5b-95bc-d220187698c1.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.05000833320617676,
+      "originX": -36.781049335479736,
+      "originY": 15.7834922504425,
+      "widthPx": 1450,
+      "heightPx": 649
+    }
+  },
   "spawns": [
     {
       "x": 21.222,
