@@ -1,7 +1,7 @@
 # R.0 - Mesure du cache de la carte 3D (n° 15)
 
 Lecture seule, rien lance (ni serveur, ni navigateur, ni rendu). Fork lu dans
-`C:\Users\Guillaume\go\pkg\mod\github.com\!j!gtm\installation-08@v0.1.2-levelup.1\` (note F ci-dessous : `web/src/`).
+`<GOMODCACHE>\github.com\!j!gtm\installation-08@v0.1.2-levelup.1\` (note F ci-dessous : `web/src/`).
 Mesures sur `D:\LevelUp\replay3d\maps\` (lecture seule).
 
 ## 1. Le plafond de 512 Mio
