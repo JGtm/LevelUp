@@ -203,9 +203,9 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 - [x] **A.3 (S)** N° 23 `[lecture/serveur]` : budget d'attente neuf à l'entrée d'un travail détaché de la requête
   (handler des médias manquants, mise en commun des exécutions) ; commentaire de l'emprunteur partagé corrigé. Moyen
   (étape 0 : une dizaine de sites détachés, liste triée dans étape0.md, n° 23).
-- [ ] **A.4 (S, revue)** N° 26 `[sync/recalculs]` : marque de rejeu des notes posée à l'insertion d'un match ancien ; le
+- [x] **A.4 (S, revue)** N° 26 `[sync/recalculs]` : marque de rejeu des notes posée à l'insertion d'un match ancien ; le
   report d'un rejeu lit l'arriéré du joueur seul. Moyen.
-- [ ] **A.5 (S)** N° 25 `[sync/bureau]` : historique lu une fois par cycle ; choix du compte selon D-13, nommé au journal.
+- [x] **A.5 (S)** N° 25 `[sync/bureau]` : historique lu une fois par cycle ; choix du compte selon D-13, nommé au journal.
   Moyen.
 - [x] **A.6 (S, témoins)** N° 32 `[garde-rails]` : les quatre portes « profil suivi » passent par le helper canonique
   (`domain.ProfileGate`), garde-rail qui interdit l'ancien littéral (règle 6). Moyen. Étape 0 : le helper existe déjà,
@@ -336,6 +336,10 @@ Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la
 - 2026-12-08 (revue M.1, P2-2) : sur un match à film lisible, la colonne des éliminations parfaites du tableau du match (et le badge) suit le film, mais la médaille « Perfect » de la même page, l'accueil, l'historique par ligne, l'escouade et la comparaison lisent `medals_earned` : deux valeurs possibles pour le même match.
 - 2026-12-08 (revue M.1, P2-3) : si l'écriture du résumé d'usage échoue alors que les rôles s'écrivent, les rôles suivent le film et le badge la base ; l'écart est masqué à l'écran par l'alignement de la dernière tranche et compté dans la synthèse du rattrapage.
 - 2026-12-08 (revue M.1, P2-5) : un film lisible devenu illisible après une recuisson : la projection des rôles retombe sur l'ancien compte du film lu en base (cas rare, sans test).
+- 2026-12-08 (revue A.4, P2-2) : aucun test ne prouve l'appel de la pose de la marque dans `engine.run` (les tests appellent la fonction directement).
+- 2026-12-08 (revue A.4, P2-3) : l'arriéré du joueur est un majorant (il compte les matchs tentés sans succès) : un rejeu peut être retenu à tort jusqu'à `StallLimit`.
+- 2026-12-08 (revue A.5, P2-4) : le compte du poste est choisi à l'ouverture de la session de jeu ; si la présence n'a pas encore basculé « en jeu », on retombe sur le premier compte pour toute la session (à mesurer).
+- 2026-12-08 (revue A.4, P2-5) : la marque des coéquipiers relit leur historique complet à chaque cycle avec insertion (coût sous l'écrivain partagé, à mesurer).
 
 ## 10. Vérification finale et clôture
 
@@ -387,3 +391,4 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (D.8) : `docs/ACKNOWLEDGMENTS.md` et son jumeau FR : les trois « v1.6.1 » disent qu'elles datent une lecture (« since / in / added in v1.6.1 », « depuis la / en / ajoutée en v1.6.1 ») ; aucune version courante citée, pour ne pas vieillir. Fait par le pilote (trois mots).
 - 2026-12-08 (P.2, en cours) : 12 lignes ajoutées à l'artefact des vérifications (ordre 1401 à 1412) : n° 4, n° 5 (D-24), répliques à l'oreille (D-8), W.1 x3, W.2 x2, R.1, M.1 (après les deux rattrapages), A.2, geste du calibrage T.3. N° 17 a déjà sa ligne (ordre 1011). Restent les lignes de A.4, A.5 et D.6 à leur retour.
 - 2026-12-08 (A.4, A.5) : agent rendu (`2952fe9643`, `df407b0dab`) ; écarts de consigne : Python utilisé une fois comme outil d'édition ; tests de la marque et de A.5 non vus en échec avant le code ; le commit A.5 touche `.ai/BACKLOG.md` et le journal (à résoudre à la fusion). Point à trancher par la revue : marque écrite sans le verrou du joueur quand il est refusé. Revue adversariale lancée.
+- 2026-12-08 (A.4, A.5, revue) : aucun P0 ni P1 ; la marque est dans le `sync_meta` de la base PARTAGÉE, sous l'écrivain partagé unique (pas d'écriture de la base du joueur sans son verrou, vérifié par le relecteur). P2-1 (import OpenSpartan sans marque) sans objet : l'après-import rejoue tout le LUSR du joueur sous son verrou (vérifié, `openspartan_post_import.go:115`). Autres P2 en Découvertes. Fusionné ; conflit du compte de la section 1 du backlog résolu par recompte (14).
