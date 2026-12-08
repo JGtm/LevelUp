@@ -121,4 +121,6 @@ type MomentVoteAppend struct {
 	MomentID  string
 	XUID      string // joueur dont le moment montre la vue
 	Vote      string // « nul » (domain.MomentVoteNul)
+	// WindowStartMs et WindowEndMs : la fenêtre du moment écarté sur l'axe du rejeu ; nil pour un rejet sans fenêtre.
+	WindowStartMs, WindowEndMs *int64
 }

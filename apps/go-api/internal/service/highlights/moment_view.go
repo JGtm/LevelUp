@@ -51,6 +51,10 @@ func momentOf(loc i18n.Locale, file port.MatchHighlights, xuid, gamertag string,
 		StartReplayMs: int64(m.StartFrame) * step,
 		EndReplayMs:   int64(m.EndFrame) * step,
 	}
+	if m.AnchorFrame != nil {
+		anchor := int64(*m.AnchorFrame) * step
+		out.AnchorReplayMs = &anchor
+	}
 	out.StartMatchMs = matchClockOf(file, m)
 	out.Instant = instantOf(m.Instant)
 	return out

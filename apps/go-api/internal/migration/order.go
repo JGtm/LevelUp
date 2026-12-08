@@ -294,6 +294,7 @@ var canonicalOrder = []string{
 	"drop_media_files_liked_columns_v1",                        // shared_social
 	"add_origin_to_media_files_v1",                             // shared_social (clip généré depuis le rejeu 3D, après tout rebuild de media_files)
 	"shared_social_highlight_moment_votes_v1",                  // shared_social (table neuve, indépendante des autres)
+	"shared_social_highlight_moment_votes_window_v1",           // shared_social (fenêtre du moment écarté, après la création de la table)
 	"shared_social_notif_prefs_append_only_v1",                 // shared_social
 	"shared_social_notifications_append_only_v1",               // shared_social
 	"create_prestige_shared_social_schema",                     // shared_social

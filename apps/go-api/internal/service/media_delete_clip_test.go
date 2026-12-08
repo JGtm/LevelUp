@@ -58,3 +58,49 @@ func TestRejectClipMoment_EchecNonFatal(t *testing.T) {
 		t.Errorf("le rejet doit être tenté : %v", rej.votes)
 	}
 }
+
+type fakeMomentWindows struct {
+	start, end int64
+	found      bool
+	asked      []string
+}
+
+func (f *fakeMomentWindows) MomentWindow(_ context.Context, matchID, momentID string) (int64, int64, bool) {
+	f.asked = append(f.asked, matchID+"/"+momentID)
+	return f.start, f.end, f.found
+}
+
+// Le rejet est rangé avec la fenêtre du moment lue dans ses temps forts : c'est elle qui retrouve le moment si une révision
+// du détecteur déplace son acte d'ancrage.
+func TestRejectClipMoment_RangeLaFenetreDuMoment(t *testing.T) {
+	rej := &recordingRejecter{}
+	win := &fakeMomentWindows{start: 6_000, end: 8_000, found: true}
+	s := &MediaService{momentWindows: win}
+	target := domain.MediaDeletionTarget{OwnerSlug: "JGtm", ClipMomentID: "aa", ClipXUID: "1", ClipMatchID: "m"}
+	s.rejectClipMoment(context.Background(), rej, target)
+	if len(rej.votes) != 1 {
+		t.Fatalf("votes = %v", rej.votes)
+	}
+	v := rej.votes[0]
+	if !v.HasWindow || v.WindowStartMs != 6_000 || v.WindowEndMs != 8_000 {
+		t.Errorf("fenêtre du vote = %+v", v)
+	}
+	if len(win.asked) != 1 || win.asked[0] != "m/aa" {
+		t.Errorf("fenêtre demandée pour %v", win.asked)
+	}
+}
+
+// Moment absent des temps forts (recalculé, rejeu régénéré) ou lecteur non branché : le rejet est rangé sans fenêtre.
+func TestRejectClipMoment_SansFenetreQuandLeMomentEstIntrouvable(t *testing.T) {
+	target := domain.MediaDeletionTarget{OwnerSlug: "JGtm", ClipMomentID: "aa", ClipXUID: "1", ClipMatchID: "m"}
+	for name, s := range map[string]*MediaService{
+		"moment introuvable": {momentWindows: &fakeMomentWindows{found: false}},
+		"lecteur absent":     {},
+	} {
+		rej := &recordingRejecter{}
+		s.rejectClipMoment(context.Background(), rej, target)
+		if len(rej.votes) != 1 || rej.votes[0].HasWindow {
+			t.Errorf("%s : votes = %+v, attendu un vote sans fenêtre", name, rej.votes)
+		}
+	}
+}

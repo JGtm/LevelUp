@@ -249,6 +249,10 @@ type Moment struct {
 	// ID : l'identité du moment, identique d'un recalcul à l'autre tant que son acte d'ancrage ne change
 	// pas ([MomentID]).
 	ID string `json:"id"`
+	// AnchorFrame : l'image (axe des images du document) de l'acte d'ancrage, celui dont la seconde fait l'identité. Un
+	// rejet range la fenêtre du moment écarté : un moment dont l'ancre y tombe reste écarté, même si une révision du
+	// détecteur a changé son identité. Absent d'un fichier calculé avant ce champ.
+	AnchorFrame *int `json:"anchor_frame,omitempty"`
 	// Rank : 1 pour le mieux noté du joueur.
 	Rank int  `json:"rank"`
 	Kind Kind `json:"kind"`

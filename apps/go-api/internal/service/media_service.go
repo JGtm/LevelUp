@@ -18,15 +18,16 @@ const maxMediaPageSize = 100
 
 // MediaService orchestre les données de la galerie médias.
 type MediaService struct {
-	repo         port.MediaRepository
-	timezone     string                 // IANA assaini à la construction (ex: "Europe/Paris")
-	txOpener     port.MediaTxOpener     // optionnel : sans lui, like non atomique et écritures durables refusées
-	jobStore     *jobs.Store            // optionnel : si nil, pas de transcoding HLS
-	feedBump     func()                 // optionnel : notifie la galerie (BumpMediaFeedVersion)
-	fileRemover  port.MediaFileRemover  // optionnel : si nil, DeleteMedia refuse d'agir
-	fileTrasher  port.MediaFileTrasher  // optionnel : l'original part à la Corbeille (desktop) au lieu d'être effacé
-	fileRevealer port.MediaFileRevealer // optionnel : ouvre l'explorateur (desktop) ; si nil, RevealMedia répond 404
-	capturesBase func() string          // dossier des captures relu à chaque appel (RevealMedia)
+	repo          port.MediaRepository
+	timezone      string                 // IANA assaini à la construction (ex: "Europe/Paris")
+	txOpener      port.MediaTxOpener     // optionnel : sans lui, like non atomique et écritures durables refusées
+	jobStore      *jobs.Store            // optionnel : si nil, pas de transcoding HLS
+	feedBump      func()                 // optionnel : notifie la galerie (BumpMediaFeedVersion)
+	fileRemover   port.MediaFileRemover  // optionnel : si nil, DeleteMedia refuse d'agir
+	fileTrasher   port.MediaFileTrasher  // optionnel : l'original part à la Corbeille (desktop) au lieu d'être effacé
+	fileRevealer  port.MediaFileRevealer // optionnel : ouvre l'explorateur (desktop) ; si nil, RevealMedia répond 404
+	capturesBase  func() string          // dossier des captures relu à chaque appel (RevealMedia)
+	momentWindows port.ClipMomentWindows // optionnel : la fenêtre du moment d'un clip supprimé, rangée avec son rejet
 }
 
 // MediaOption configure un MediaService à la construction.
@@ -41,6 +42,12 @@ type MediaOption func(*MediaService)
 // séparés) et refuse la suppression et la fusion.
 func WithMediaTxOpener(o port.MediaTxOpener) MediaOption {
 	return func(s *MediaService) { s.txOpener = o }
+}
+
+// WithMediaMomentWindows branche la lecture de la fenêtre du moment d'un clip : supprimer le clip range cette fenêtre avec le
+// rejet du moment. Sans elle, le rejet ne vaut que pour l'identité exacte du moment.
+func WithMediaMomentWindows(w port.ClipMomentWindows) MediaOption {
+	return func(s *MediaService) { s.momentWindows = w }
 }
 
 // WithMediaTranscoding active le transcoding HLS asynchrone à l'upload. jobStore

@@ -8,8 +8,8 @@ import "levelup/go-api/internal/games/canonical"
 // Tirée du référentiel des médailles du titre (`medal_definitions.medal_type`), relevé du 2026-11-30, jamais lue
 // en base à l'exécution : le détecteur doit rendre le même fichier à chaque calcul d'une même révision. Une
 // médaille absente de la table (nouvelle, ou sans catégorie) ne classe rien. Une médaille ajoutée ou
-// recatégorisée change des moments : monter `highlights.Revision` et mettre à jour l'empreinte de
-// `TestEmpreinteDeLaTableDesMedailles`.
+// recatégorisée change des moments : monter `highlights.Revision` et ajouter l'empreinte de la nouvelle révision à
+// `empreintesMedailles` (medal_kinds_test.go) ; `TestEmpreinteDeLaTableDesMedailles` échoue tant que ce n'est pas fait.
 
 var medalCategories = map[string]string{
 	"360":                 canonical.MedalCategoryStyle,
