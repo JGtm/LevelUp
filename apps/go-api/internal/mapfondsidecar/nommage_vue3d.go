@@ -9,10 +9,16 @@ import (
 // (`<cle>.vue3d.webp`) : l'image se pose sur le fond avec le même calage et ne s'en distingue que par ce suffixe.
 const suffixeVue3D = ".vue3d"
 
+// Les deux extensions d'image du dossier des fonds : la cuisson écrit du PNG, la conversion le remplace par du WebP.
+const (
+	extensionPNG  = ".png"
+	extensionWebP = ".webp"
+)
+
 // NomImageVue3D rend le nom du fichier de l'image « Vue 3D » publiée d'une clé de fond : `<cle>.vue3d.webp`.
 // Le dépôt ne publie que du WebP.
 func NomImageVue3D(cle string) string {
-	return cle + suffixeVue3D + ".webp"
+	return cle + suffixeVue3D + extensionWebP
 }
 
 // CleDeImageVue3D rend la clé de fond dont `nomFichier` (sans dossier) est une image « Vue 3D », et dit si c'en

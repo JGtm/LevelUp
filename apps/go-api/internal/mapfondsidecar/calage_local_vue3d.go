@@ -48,7 +48,7 @@ type CalageLocalVue3D struct {
 }
 
 // extensionsImageLocaleVue3D : les extensions que peut porter l'image « Vue 3D » du poste (liste blanche).
-var extensionsImageLocaleVue3D = []string{".png", ".webp"}
+var extensionsImageLocaleVue3D = []string{extensionPNG, extensionWebP}
 
 // NomImageLocaleVue3DSur dit si `nom`, lu dans un fichier, est le nom d'une image « Vue 3D » du poste pour la
 // clé `cle` : `<cle>` suivi d'une extension de la liste blanche, sans séparateur de dossier. Le fichier se
