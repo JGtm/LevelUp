@@ -1,11 +1,10 @@
-// Package scheduler — auto_sync_passes.go : la dernière passe de chaque joueur, par titre.
-//
 // Le pipeline V2 ne range pas ses joueurs dans playerOutcomes (le diag et la notification Discord les
 // comptent par un autre chemin : y ajouter les joueurs V2 les compterait deux fois). La dernière passe
 // que l'écran « état de l'historique » affiche vit donc dans sa propre table, alimentée par les deux
 // chemins (issue du cycle V2, passe de syncPlayer). La table est rangée dans l'instantané
 // post-sync persisté en fin de cycle (persistence.go) et relue au démarrage : après un redémarrage, l'écran
 // montre la dernière passe connue.
+
 package scheduler
 
 import (

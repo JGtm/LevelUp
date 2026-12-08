@@ -1,11 +1,10 @@
-// Package scheduler — auto_sync_startup.go : le premier cycle d'une boucle qui démarre avec une dette.
-//
 // La boucle de Run ne garde rien de sa cadence d'un démarrage à l'autre : un serveur redémarré armait son
 // premier tick à l'intervalle réglé (6 h par défaut) même quand un joueur avait son historique incomplet, et
 // le rattrapage restait à l'arrêt des heures (sur le bureau : à chaque fermeture et réouverture de
 // l'application). Au démarrage, la dette se relit comme après un cycle (joueur à l'historique incomplet,
 // lecture en échec comprise ; arriéré de films quand son lecteur est branché) et le premier cycle vient
 // après catchUpCycleInterval au plus, tout de suite si le dernier cycle connu est plus ancien.
+
 package scheduler
 
 import (

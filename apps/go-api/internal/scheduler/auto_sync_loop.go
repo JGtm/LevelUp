@@ -1,5 +1,3 @@
-// Package scheduler — auto_sync_loop.go : la boucle périodique de l'auto-sync et sa cadence.
-//
 // La boucle tire un cycle à chaque tick. Tant qu'au moins un joueur du cycle a un historique incomplet,
 // OU qu'un arriéré de films reste à traiter sur un titre du cycle (source des frags, artefacts de
 // rejeu), le cycle suivant vient après catchUpCycleInterval au lieu de l'intervalle réglé : le
@@ -7,6 +5,7 @@
 // étape pour les films) et n'attend pas des heures entre deux. La cadence courte ne tient que si les cycles
 // progressent (auto_sync_progress.go) et un démarrage avec une dette avance le premier cycle
 // (auto_sync_startup.go).
+
 package scheduler
 
 import (

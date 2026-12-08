@@ -1,7 +1,3 @@
-// Package scheduler — world_leaderboard_discovery.go : phase de DÉCOUVERTE du cron
-// classement mondial (world_leaderboard_cron.go), extraite pour tenir les seuils de
-// taille de fichier. Aucune logique de scrape ni de persistance ici.
-//
 // Ce que la découverte doit résoudre avant qu'un cycle puisse scraper quoi que ce
 // soit : QUELLE saison est active, et QUELLES playlists classées existent — deux
 // informations que seule la page publique Halo Waypoint expose.
@@ -19,6 +15,7 @@
 // à vide (2026-07-13 → 2026-09-03) sans jamais pouvoir guérir seul. D'où aussi
 // l'escalade WARN → ERROR sur les échecs CONSÉCUTIFS (noteSeasonDiscoveryFailure) :
 // une panne durable de la découverte doit se voir, pas se noyer dans le bruit.
+
 package scheduler
 
 import (

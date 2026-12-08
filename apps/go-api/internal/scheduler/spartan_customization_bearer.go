@@ -1,6 +1,3 @@
-// Package scheduler — spartan_customization_bearer.go : choix du token qui lit
-// l'apparence d'un joueur suivi pour le cron de personnalisation Spartan.
-//
 // Le token du joueur lui-même passe en premier : il ouvre la vue privée de sa
 // personnalisation (/customization/appearance). Quand ce token n'est pas utilisable
 // (refresh token refusé, donc aucun créneau dans le pool ; créneau malsain ou en
@@ -15,6 +12,7 @@
 // profils Halo 5 (gamertag). Le porteur ne fait que LIRE. Aucun token n'est capturé
 // ni rafraîchi ici : le pool s'en charge (ADR 0023). La ligne écrite va dans la base
 // du joueur lu, sous son xuid, par le chemin d'écriture habituel du refresher du titre.
+
 package scheduler
 
 import (

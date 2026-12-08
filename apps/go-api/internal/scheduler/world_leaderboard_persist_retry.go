@@ -1,6 +1,3 @@
-// Package scheduler — world_leaderboard_persist_retry.go : nouvelle tentative bornée
-// de l'acquisition du writer shared par le cron du classement mondial.
-//
 // CONSTAT : au boot, le scrape (~18 s) se terminait pendant que les lecteurs du
 // démarrage tenaient encore le handle RO ; la vidange du provider expirait (5 s),
 // `persist` rendait l'erreur et le scrape était PERDU jusqu'au tick suivant (24 h).
@@ -13,6 +10,7 @@
 //   - idempotent : INSERT pur en transaction, rien n'est écrit sur une tentative ratée ;
 //   - WARN à chaque nouvelle tentative ; l'ERROR d'échec final reste celui de
 //     l'appelant (un seul par échec).
+
 package scheduler
 
 import (

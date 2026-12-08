@@ -1,5 +1,3 @@
-// Package scheduler — data_health_check.go : audit santé DB périodique.
-//
 // HealthScheduler exécute périodiquement les invariants de
 // `cmd/diag_db_health` directement en mémoire (pas via os/exec). Les
 // compteurs sont écrits dans les logs structurés (`logs/scheduler.log`)
@@ -22,6 +20,7 @@
 // /admin/actions/lying-bits/reset pour les bits menteurs, POST
 // /admin/actions/registry-names/backfill pour les noms du registre), ou
 // `cmd/diag_db_health` pour investiguer un compteur qui bouge.
+
 package scheduler
 
 import (

@@ -1,6 +1,3 @@
-// Package scheduler — replay_purge_cron.go : purge récurrente des artefacts de rejeu 2D
-// hors fenêtre de rétention (lot 6 v7.5).
-//
 // CE CRON SUPPRIME DES ARTEFACTS, JAMAIS DES FILMS. Les artefacts
 // (data/cache/replays/{title}/{short8}.json.gz) se re-cuisent en une commande depuis le
 // cache film (levelup backfill-replay) ; les films, eux, sont IRREMPLAÇABLES une fois
@@ -19,6 +16,7 @@
 //
 // Visible sur /admin/monitoring/crons via observability.ReportCronRun (patron
 // world_leaderboard_cron).
+
 package scheduler
 
 import (

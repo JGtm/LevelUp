@@ -1,7 +1,3 @@
-// Package scheduler — world_leaderboard_cron.go : cron basse fréquence qui
-// capture le classement CSR mondial (scrape Halo Waypoint) et le persiste en
-// append-only dans shared.world_csr_leaderboard_snapshots.
-//
 // Pourquoi : Halo Waypoint n'expose aucune API de classement mondial (HaloDotAPI
 // mort). La seule source est la page web publique, qu'il faut re-photographier
 // régulièrement car le classement évolue. Ce cron la photographie serveur
@@ -21,6 +17,7 @@
 //   - Une vidange expirée des lecteurs (sharedprovider.ErrDrainTimeout) est retentée
 //     2 fois à 30 s, le scrape gardé en mémoire (world_leaderboard_persist_retry.go) ;
 //     le premier cycle part 2 min après le boot (bootDelay).
+
 package scheduler
 
 import (

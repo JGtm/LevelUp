@@ -1,8 +1,3 @@
-// Package scheduler — spartan_customization_cron.go : cron leger qui
-// rafraichit la customisation Spartan (banniere, emblem, backdrop,
-// spartan_id / service tag) de tous les profils suivis toutes les N heures,
-// POUR TOUS LES TITRES ACTIFS (title-aware, capability-driven).
-//
 // Pourquoi : meme apres Phase 4-7 V2 (live a chaque visite home avec
 // INSERT partial field-aware), un joueur qui n'ouvre JAMAIS l'app ne verra
 // jamais sa customisation populee. Le cron garantit que tous les joueurs
@@ -28,6 +23,7 @@
 //
 // Pas de retry interne : si l'API echoue, on aura un status 'failed' ou
 // 'api_empty' en DB, et le cron prochain reessaiera. Best-effort.
+
 package scheduler
 
 import (

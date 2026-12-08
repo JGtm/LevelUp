@@ -1,12 +1,10 @@
-// Package scheduler — auto_sync_history.go : historique en mémoire des
-// derniers cycles auto-sync, pour le dashboard monitoring admin.
-//
 // Décision (plan dashboard monitoring, D1) : ring buffer mémoire de 48
 // entrées, PAS de persistance fichier. Le dernier cycle était déjà mémorisé
 // sous snapshotMu ; 48 cycles couvrent 12 h à 12 j selon l'intervalle, et
 // l'historique long terme existe déjà dans logs/scheduler.log (consultable
 // via le viewer de logs du dashboard). Perte au restart assumée — signalée
 // par history_since_boot côté API.
+
 package scheduler
 
 import (
