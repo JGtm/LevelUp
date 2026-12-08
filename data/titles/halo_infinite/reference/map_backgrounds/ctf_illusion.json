@@ -42,16 +42,6 @@
   "planImage": "ctf_illusion.plan.webp",
   "reliefImage": "ctf_illusion.relief.webp",
   "reliefData": "ctf_illusion.relief.json.gz",
-  "vue3d": {
-    "image": "ctf_illusion.vue3d.webp",
-    "calibration": {
-      "metersPerPixel": 0.031,
-      "originX": -22.031434532165527,
-      "originY": 36.31199923706055,
-      "widthPx": 1416,
-      "heightPx": 2342
-    }
-  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 2701,

@@ -29,9 +29,11 @@ Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découver
 
 ---
 
-### [fonds] Fonds Satellite manquants : 46 cartes sans partie utilisable, Refuge et Corpo sans image
+### [fonds] Fonds Satellite : cartes manquantes et cartes à retravailler
 
 Noté le 2026-12-08 (plan `.ai/PLAN_VUE3D_PUBLIEE_2026-12-08.md`, D-9 et Découvertes). 66 cartes sur 114 ont leur image Satellite publiée. Restent : 44 cartes sans aucune partie jouée sur le poste et 2 dont la seule partie n'a pas de rejeu (l'outil hors dépôt part d'une partie jouée ; le rendu se fera quand une partie existera, puis `mapfond-build --vue3d-seul`). Refuge et Corpo échouent autrement : la scène 3D se charge, mais la page n'envoie aucune image et ne journalise aucune erreur (Corpo réussissait avec l'ancien calage d'avant la recuisson). Liste et galerie : artefact « Fonds Satellite des cartes ». Point de départ pour Refuge et Corpo : la condition de production de `useVue3dBackground` / `topViewToProduce` sur ces deux matchs.
+
+À retravailler (retour du user du 2026-12-08, à différents degrés ; probablement après la revue de la scène 3D par son contributeur) : Vagabond, Thunderhead, Launch Site et Illusion, retirés de la publication ; Smallhalla, publiée, à reprendre pour retirer l'eau à droite (seule une partie de la plage est praticable). Outils hors dépôt à garder : `D:LevelUpoutils-gestesue3dgenere-vues3d.mjs` (rendu) et `coupe-vues3d.mjs` (coupe à la silhouette du fond, encodage avec perte), puis `mapfond-build --vue3d-seul`.
 
 ---
 

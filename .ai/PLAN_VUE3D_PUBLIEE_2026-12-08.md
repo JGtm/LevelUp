@@ -215,6 +215,9 @@ manuel ; tous les gates de la section 6 sont verts.
     (image non coupée ou vide refusée) et copie les octets (commits 8564e5190d, b0429c5c1d). Les 6 sidecars rendus à leur
     état d'avant le versement. Versement : 60 versées, 6 écartées « image vide », 0 non coupée ; 60 images, 6,1 Mo
     (contre 16,4 Mo). Les trous de la zone jouable (sols absents du rendu) restent ; ils ne changent pas le calage.
+  - Retour du user le 2026-12-08 après la galerie : masque et rendu validés ; Vagabond, Thunderhead, Launch Site et
+    Illusion retirés de la publication (sidecars rendus à leur état d'avant le versement), à retravailler ; Smallhalla
+    gardée, eau à retirer plus tard (backlog). Total publié : 56 images.
 
 ### E6 — Documents, revue, clôture
 
