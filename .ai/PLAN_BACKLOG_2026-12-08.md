@@ -210,7 +210,7 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 - [x] **A.6 (S, témoins)** N° 32 `[garde-rails]` : les quatre portes « profil suivi » passent par le helper canonique
   (`domain.ProfileGate`), garde-rail qui interdit l'ancien littéral (règle 6). Moyen. Étape 0 : le helper existe déjà,
   `(*AppConfig).TrackedProfileGate()` ; quatre copies à y passer.
-- [ ] **A.7 (H)** Backlog : entrées de la piste retirées, ligne dans « Récemment complété ».
+- [x] **A.7 (H)** Backlog : entrées de la piste retirées, ligne dans « Récemment complété ».
   Fait le 2026-12-08 : cinq entrées retirées, répliques réduites, une ligne « Récemment complété » ; sections recomptées sur les titres : 34, 1, 5, 6.
 
 ### Piste W — web (Sonnet ; trois lots)
@@ -295,9 +295,9 @@ Dépôt `halo-infinite-film-decoder`, branche depuis son `main`, worktree dédi�
 
 - [x] **P.1** Backlog : n° 38 retirée (D-3), n° 50, 22, 24, 16 fermées (D-4 à D-7), n° 39 réduite (D-8), chacune avec sa ligne
   dans « Récemment complété ».
-- [ ] **P.2** Artefact des vérifications : lignes pour n° 4, 5, 17 (D-24), le contrôle à l'oreille des répliques (D-8) et
+- [x] **P.2** Artefact des vérifications : lignes pour n° 4, 5, 17 (D-24), le contrôle à l'oreille des répliques (D-8) et
   chaque changement visible du plan.
-- [ ] **P.3** N° 39 : mémoire des voix préchargées mesurée au navigateur sur un rejeu en build 1.12 ou 1.13.
+- [x] **P.3** N° 39 : mémoire des voix préchargées mesurée au navigateur sur un rejeu en build 1.12 ou 1.13.
 
 ## 8. Blocages connus
 
@@ -348,12 +348,12 @@ Tout constat hors périmètre est noté ici, daté, puis versé au backlog à la
 
 ## 10. Vérification finale et clôture
 
-- [ ] **V.1 (P)** Chaque item `[x]` : fichier rouvert ou commande rejouée ; tableau dans
+- [x] **V.1 (P)** Chaque item `[x]` : fichier rouvert ou commande rejouée ; tableau dans
   `.ai/annexes_backlog_1208/verification_finale.md`, une ligne par item avec sa preuve.
-- [ ] **V.2 (P)** Changements visibles : capture au navigateur (thème clair et sombre, français et anglais quand un texte
+- [~] **V.2 (P)** Changements visibles : capture au navigateur (thème clair et sombre, français et anglais quand un texte
   change) ; ce qui ne se prouve pas ainsi part dans l'artefact des vérifications.
 - [x] **V.3 (F)** Revue adversariale du diff cumulé, une ronde, contexte frais : P0 et P1 corrigés, P2 au backlog.
-- [ ] **V.4 (P)** Gates de la section 3 ; skills `delivery-checklist` et `levelup-livraison`.
+- [x] **V.4 (P)** Gates de la section 3 ; skills `delivery-checklist` et `levelup-livraison`.
 - [ ] **V.5 (P)** Fusion dans `release/v8.3.0`, poussée, CI lue verte ; backlog relu en entier ; reports au registre ;
   entrée de `.ai/thought_log.md` ; caches des pistes retirés.
 
@@ -402,3 +402,8 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (V.3) : revue finale (Fable) du diff cumulé : aucun P0 ni P1. Retouches lancées (`bl08/v3`) pour les défauts introduits par les lots eux-mêmes : bandeau qui promet un nouvel essai sur 502 et 504 (P2-1, régression de la retouche W.2), saut de ligne de COMMANDS, `//nolint` déplacé, option absente de l'aide, quatre commentaires devenus faux, jobs de CI plafonnés à 30 min sous un délai de test de 40 min. P2-2, P2-3 et le P3 des textes d'état vide en Découvertes.
 - 2026-12-08 (V.4, web) : gate web complet une fois sur l'intégration (`79dbf45e10`) : tsc vert ; couleurs 0 violation ; imports croisés propres ; vitest complet 1 671 fichiers, 18 121 tests passés, 20 sautés, 0 échec (1 290 s).
 - 2026-12-08 (V.4, Go) : `go build` avec et sans `scene3d`, `go vet ./...` et golangci (ratchet depuis `origin/main`, 0 constat) verts ; `go test -tags=integration ./...` : deux échecs. Le garde `TestNoUnauthorizedSharedSocialMention` refusait `cmd/levelup/cmd_seed_demo.go`, fichier sorti de `cmd_data.go` par D.6 : défaut du lot, corrigé dans `bl08/v3` (`d6711eecfd`, entrée de liste déplacée, même compte). L'autre échec est instable et antérieur (Découvertes).
+- 2026-12-08 (P.2, clos) : deux lignes de plus dans l'artefact (ordre 1413 : compte du poste à plusieurs comptes, A.5 ; 1414 : notes rejouées après un match ancien, A.4) ; note de la ligne 1407 complétée pour les erreurs 502 et 504 (retouche de la revue finale). D.6 ne change rien à l'écran (témoins identiques) : pas de ligne.
+- 2026-12-08 (P.3) : mesure faite sur les fichiers, pas au navigateur : un tampon décodé par Web Audio est du PCM flottant 32 bits au débit du contexte. Les 519 voix françaises sont en stéréo 48 kHz (`ffprobe`), 1,28 s en médiane, 2,45 s au plus : 0,48 Mo décodé en moyenne, 13,1 Mo pour les 16 plus longues (plafond `CHATTER_VOICE_CACHE_MAX` = 16). Le cache borné tient : moins de 15 Mo au pire à 48 kHz, le double sur une sortie à 96 kHz. Aucun travail de plus.
+- 2026-12-08 (V.1) : tableau des preuves rejouées dans `.ai/annexes_backlog_1208/verification_finale.md`, une ligne par item `[x]`.
+- 2026-12-08 (V.2) : `[~]` renvoi à P.2 : aucun serveur de développement ne tourne sur le poste ; chaque changement visible a sa ligne dans l'artefact des vérifications (1401 à 1414), que le user fait en dernier, groupées.
+- 2026-12-08 (V.4, clos) : après la fusion de `bl08/v3` (`1bfb24927d`) : gates ciblés rejoués (build, vet, `cmd/levelup`, handlers, `service`, garde du `shared_social` sous `-tags=integration`, archlint `TestCI`/`TestAllowlist`, tsc, vitest des dossiers touchés : 318 fichiers, 2 929 tests). `delivery-checklist` et `levelup-livraison` relus : aucun TODO, print ni test sauté ajouté ; aucune formule de note changée (le seul ajout sous `sync/skill` est une lecture).

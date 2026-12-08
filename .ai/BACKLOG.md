@@ -5,6 +5,7 @@
 ## 🔄 En cours
 
 - **Backlog du 6 décembre (plan `.ai/PLAN_BACKLOG_2026-12-06.md`)** : exécuté et fusionné dans `release/v8.3.0` le 2026-12-07 ; décodeur v1.8.0, brique des cartes v1.6.0 et brique de l'API Halo v1.3.0 publiés et montés ; choix du user sur les deux maquettes codés (C.2, C.3), parc des rejeux régénéré sur le poste (G.3), recuisson des fonds publiée le 2026-12-08 (G.5). Les entrées traitées sont retirées du backlog (la trace est dans le plan, section 14, et dans « Récemment complété ») ; les reports sont au registre (`.ai/REGISTRE_REPORTS.md`). Restent : les gestes de production (`.ai/gestes_prod_8_3_0.md`, section « Plan du backlog du 6 décembre »), les vérifications à l'écran, `make gate-push`, puis `main`.
+- **Backlog du 8 décembre (plan `.ai/PLAN_BACKLOG_2026-12-08.md`)** : exécuté le 2026-12-08 sur `feat/backlog-2026-12-08`, revue finale faite (aucun P0 ni P1), fusionné dans `release/v8.3.0` ; scène 3D v0.1.2-levelup.2 montée. Les entrées traitées sont dans « Récemment complété », les découvertes en section 1, les reports au registre. Restent : la piste du décodeur (n° 40 à 44, section 3) après la fusion de `feat/decodeur-v192`, les deux rattrapages des rôles (`levelup backfill-usage-summary` puis `levelup backfill-role-timeline`, serveur arrêté), le geste `calibrate-highlights`, les vérifications à l'écran (artefact, ordre 1401 à 1414), `make gate-push`, puis `main`.
 - **Décodeur v1.9.2 (plan `.ai/PLAN_DECODEUR_V192_2026-12-08.md`, branche `feat/decodeur-v192`)** : version publiée le 2026-12-08, elle corrige les trois défauts de la précision par arme relevés par la revue finale de la v1.9.1 (Marteau d'un bot, rapport des doublons, plasma sans tir écrit). Restent : la décision du user sur la mesure du parc régénéré, la CI de la branche et son avance dans `release/v8.3.0`. À cette fusion, garder le backlog de la release : la branche porte encore deux entrées traitées dans la release le 2026-12-08 (coin hors jeu de Critical Dewpoint, nom Narrows de la carte `944396dd`).
 - **Backlog du 24 novembre (plan `.ai/PLAN_BACKLOG_2026-11-24.md`)** : plan exécuté et relu (revue finale : aucun P0, deux P1 corrigés), fusionné dans `release/v8.3.0`, CI verte. Restent : les contrôles à l'écran du user (artefact des vérifications, chantier « Backlog du 24 novembre (8.3.0) »), `make gate-push` avec la comparaison complète des tests, puis `main`. Reports : `.ai/REGISTRE_REPORTS.md` ; gestes de production : `.ai/gestes_prod_8_3_0.md` (sections A et B).
 - **Backlog du 29 novembre (plan `.ai/PLAN_BACKLOG_2026-11-29.md`)** : exécuté le 2026-11-29 et le 2026-11-30 sur la branche d'intégration `feat/backlog-2026-11-29`, décodeur v1.7.1 publié et monté, parc des rejeux régénéré (1 457 sur 1 457, sans échec), revue finale faite, fusionné dans `release/v8.3.0` ; recomparaison des tirs (F7.1) faite, ses restes sont à la section « précision ». Les entrées traitées sont dans « Récemment complété » ; les reports sont dans `.ai/REGISTRE_REPORTS.md`. Restent : les gestes du user sur le poste puis en production (`.ai/gestes_prod_8_3_0.md`, section C), le constat sur la connexion Microsoft du bureau (entrée « [bureau/auth] » de la section 1), les contrôles à l'écran, `make gate-push`, puis `main`.
@@ -20,11 +21,11 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 6 entrées neuves en section 1. Le 2026-12-06, étape 0 du plan du 6 décembre : deux entrées retirées (une en section 1, une en section 3) et deux constats retirés de la liste P2. Le 2026-12-07, clôture documentaire du plan du 6 décembre : 39 entrées de la section 1, 3 de la section 2, 9 de la section 3 et 16 de la section 4 avant ; après, 37, 3, 5 et 6 (29, 7 et 12 entrées traitées retirées, 5 entrées de la section 1, 1 de la section 2, 2 de la section 3 et 1 de la section 4 réécrites pour ne dire que ce qui reste, 27, 3 et 2 découvertes versées en sections 1, 3 et 4) ; les blocs de découvertes de l'en-tête du match (2026-11-29), du premier lancement (2026-12-01) et de l'audit depuis la 8.2.0 (2026-12-06) sortent entièrement du backlog, chacun de leurs points étant traité par un item du plan ou versé dans une entrée. Le 2026-12-08, recompte et ménage : 37 entrées en section 1, 2 en section 2 (idées 3D parquées le 2026-11-29 retirées : la précision par arme est lue dans le film depuis le plan précision du 2026-12-07, la carte connue pendant le match rejoint l'entrée de la section 4), 5 en section 3, 7 en section 4 ; trois constats de la section « précision » corrigés par le décodeur v1.9.2. Le même jour, ouverture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` : cinq entrées fermées par décision (D-3 à D-7 du plan), une réduite (D-8) ; 34, 1, 5 et 6 entrées. Le même jour, A.4 et A.5 traités (`[sync/recalculs]` et `[sync/bureau]` retirées) : 32 entrées en section 1.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 6 entrées neuves en section 1. Le 2026-12-06, étape 0 du plan du 6 décembre : deux entrées retirées (une en section 1, une en section 3) et deux constats retirés de la liste P2. Le 2026-12-07, clôture documentaire du plan du 6 décembre : 39 entrées de la section 1, 3 de la section 2, 9 de la section 3 et 16 de la section 4 avant ; après, 37, 3, 5 et 6 (29, 7 et 12 entrées traitées retirées, 5 entrées de la section 1, 1 de la section 2, 2 de la section 3 et 1 de la section 4 réécrites pour ne dire que ce qui reste, 27, 3 et 2 découvertes versées en sections 1, 3 et 4) ; les blocs de découvertes de l'en-tête du match (2026-11-29), du premier lancement (2026-12-01) et de l'audit depuis la 8.2.0 (2026-12-06) sortent entièrement du backlog, chacun de leurs points étant traité par un item du plan ou versé dans une entrée. Le 2026-12-08, recompte et ménage : 37 entrées en section 1, 2 en section 2 (idées 3D parquées le 2026-11-29 retirées : la précision par arme est lue dans le film depuis le plan précision du 2026-12-07, la carte connue pendant le match rejoint l'entrée de la section 4), 5 en section 3, 7 en section 4 ; trois constats de la section « précision » corrigés par le décodeur v1.9.2. Le même jour, ouverture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` : cinq entrées fermées par décision (D-3 à D-7 du plan), une réduite (D-8) ; 34, 1, 5 et 6 entrées. Le même jour, A.4 et A.5 traités (`[sync/recalculs]` et `[sync/bureau]` retirées) : 32 entrées en section 1. À la clôture du plan du 8 décembre (même jour) : 7 entrées traitées retirées de la section 1 et une de la section 4, l'entrée des fins de ligne réduite (D.3), un bloc de découvertes versé en section 1 : 8, 1, 5 et 5 entrées.
 
 ---
 
-## 1. À faire dans LevelUp (14)
+## 1. À faire dans LevelUp (8)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -71,60 +72,6 @@ tournée ; sinon fermer l'entrée. Pièce : `.ai/annexes_backlog_1206/etape0_mes
 
 ---
 
-### [tests/charge] Le paquet `archlint` dépasse le délai de 10 minutes sous charge
-
-Noté le 2026-12-07 (plan du 6 décembre, section 13). Sous charge, les tests du paquet `internal/archlint` dépassent le délai
-par défaut de 10 minutes ; avec `-timeout 40m` ils passent. **Pour reprendre :** mesurer la durée au repos, puis relever le
-délai de la cible `make` et de la CI ou découper la famille.
-
----
-
-### [dette] Restes de la découpe des fichiers du serveur (E0) : une fonction longue et trois commentaires faux
-
-Noté le 2026-12-07 (plan du 6 décembre, section 13, après E0.1, E0.2 et E0.4). `HealthScheduler.runCycle` fait aussi 103 lignes
-(au-delà de 80) ; des commentaires citent encore `server_apiv1.go` comme lieu de montage des routes (le fichier est découpé par
-domaine) ; la documentation du paquet dans `port/tactical.go` dit à tort que `services.go` dépasse 500 lignes. **Pour reprendre :**
-sortir des étapes de la fonction, corriger les trois commentaires (règle 17).
-
----
-
-### [mvp/badge] Le badge de fin de match lit ses éliminations parfaites dans une table incomplète
-
-Noté le 2026-12-07 (plan du 6 décembre, section 13, étape 0 de MVP et LVP). Le badge de fin de match lit ses éliminations
-parfaites dans `medals_earned`, incomplète pour une partie des joueurs (30 lignes sur 769 en écart avec le film). La dernière
-tranche de MVP et LVP concorde avec le badge par construction (elle applique le même calcul au tableau final), donc l'écart
-touche les deux. **Pour reprendre :** mesurer l'effet sur le rôle affiché, puis lire ces éliminations ailleurs ou compléter la
-table.
-
----
-
-### [garde-rails] La porte « profil suivi » est écrite en quatre exemplaires
-
-Noté le 2026-12-07 (plan du 6 décembre, découvertes). La porte qui refuse tout travail pour un joueur sans profil suivi est
-écrite quatre fois (démarrage du suivi de présence, authentification de l'API, rattrapage du coup d'envoi, artefacts de rejeu),
-plus l'accesseur de la configuration : la règle des deux copies (règle 6) est dépassée et aucun garde-rail ne l'impose.
-**Pour reprendre :** un helper canonique (la porte `domain.ProfileGate` existe côté coordinateur, daemon et SSO), les copies
-migrées, et un garde-rail qui interdit l'ancien littéral.
-
----
-
-### [lecture/serveur] Le budget d'attente d'une lecture, hérité par un travail détaché de la requête, ne se renouvelle pas
-
-Noté le 2026-12-07 (plan du 6 décembre, découvertes de S.3). Le budget d'attente d'une lecture est compté par requête (S.3) ;
-un travail détaché de la requête (`context.WithoutCancel`) hérite du budget déjà entamé et ne le renouvelle pas. Sites
-candidats : le handler des médias manquants et le paquet de mise en commun des exécutions. Le commentaire de l'emprunteur
-partagé de la synchronisation est devenu faux dans ce cas. **Pour reprendre :** un budget neuf à l'entrée d'un travail
-détaché, et corriger le commentaire.
-
----
-
-### [docs] `docs/ACKNOWLEDGMENTS.md` cite encore le décodeur v1.6.1
-
-Noté le 2026-12-07 (plan du 6 décembre, découvertes). Le fichier de crédits cite la v1.6.1 du décodeur ; la version montée est
-la v1.8.0. **Pour reprendre :** mettre la version à jour.
-
----
-
 ### [films] `DownloadBlobLimite` pourrait aussi borner la lecture d'un morceau de film
 
 Noté le 2026-12-07 (plan du 6 décembre, découvertes de A.15, qui a passé une limite de lecture aux images de carte). La même
@@ -133,19 +80,32 @@ sur le parc, puis passer la limite aux appels de téléchargement des films.
 
 ---
 
-### [lint Go] Plusieurs dizaines de constats anciens hors baseline sur les paquets lintés entiers
+### [outillage/poste] `.gitattributes` des briques des lecteurs de fichiers et de l'API Halo
 
-Noté le 2026-12-07 (plan du 6 décembre, découvertes). Sans `--new-from-rev`, lint de paquets entiers (config, handlers,
-`cmd/levelup`, `service/replay3d`) remonte plusieurs dizaines de constats anciens qui ne sont pas à la baseline. **Pour
-reprendre :** les traiter paquet par paquet, ou les ajouter à la baseline avec la date.
+Noté le 2026-12-07 (plan du 6 décembre, découvertes). Réduit le 2026-12-08 (plan du 8 décembre, D.3, D-16) : LevelUp porte
+déjà `* text=auto eol=lf` et `gofmt -l` y est vide ; le décodeur a son `.gitattributes`, la brique des images de carte a reçu le
+sien (PR #10). **Reste :** le même `.gitattributes` sur `halo-infinite-files-reader` et `halo-api`, à leur prochain passage.
 
 ---
 
-### [outillage/poste] Fichiers en CRLF dans le dossier de travail : `gofmt -l` échoue en local
+### [découvertes] Constats du plan du 8 décembre
 
-Noté le 2026-12-07 (plan du 6 décembre, découvertes). Plusieurs fichiers du dépôt et des briques sont en CRLF dans le dossier
-de travail du poste (`core.autocrlf`), ce qui fait échouer `gofmt -l` localement alors que l'index est en LF. **Pour reprendre :**
-un `.gitattributes` qui fixe `eol=lf` sur les sources, ou contrôler le format sur l'index.
+Versés le 2026-12-08 à la clôture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` (section 9, détail et contexte). Aucun ne bloque
+la 8.3.0. **Pour reprendre :** un item par ligne, mesurer d'abord quand la ligne le dit.
+
+- **Accueil de Halo 5, thème clair :** le nom et le tag restent en texte clair sur un voile qui suit le thème ; peut-être illisible (ligne 1404 de l'artefact des vérifications).
+- **Rôles MVP / LVP :** `role_time_status` peut dire « pas de film » à tort si la lecture des temps par rôle échoue et celle des passes réussit ; textes d'état vide (films présents pas encore lus = « pas de film » ; passe mesurée sans ligne du joueur = « n'a pas pu être lu ») ; un film devenu illisible après une recuisson retombe sur l'ancien compte en base.
+- **Éliminations parfaites :** sur un match à film lisible, le badge et la colonne du tableau suivent le film, mais la médaille « Perfect » de la même page, l'accueil, l'historique, l'escouade et la comparaison lisent `medals_earned` ; si le résumé d'usage échoue alors que les rôles s'écrivent, rôles et badge divergent.
+- **Halo 5, post-score :** le réseau des ratings se fait sous l'écrivain de la base partagée (un registre lu en lecture suffirait) ; un refus du verrou du joueur perd les ratings rassemblés, rattrapage non prouvé.
+- **Après-import :** notes de performance et citations tiennent le verrou du joueur toute l'étape, pas par rafales.
+- **Temps forts :** un moment qui a un clip vivant peut être masqué par la fenêtre d'un autre rejet (ADR 0052 D-10) ; la migration de la fenêtre ne teste que `window_start_ms` ; une révision qui a retiré l'identifiant range le rejet sans fenêtre.
+- **Rejeu 3D :** la mesure du dossier 3D tient son verrou pendant le parcours (la re-mesure forcée peut attendre) ; `SceneMount` sans poignée n'a pas de test.
+- **Suivi de présence :** un accord retiré laisse les jetons du suivi sur disque jusqu'au démarrage suivant ; avec plusieurs comptes, le compte est choisi à l'ouverture de la session de jeu, avant que la présence bascule peut-être « en jeu » (à mesurer).
+- **Notes à rejouer :** aucun test ne prouve l'appel de la pose de la marque dans `engine.run` ; l'arriéré du joueur est un majorant (rejeu retenu à tort jusqu'à `StallLimit`) ; la marque des coéquipiers relit leur historique complet à chaque cycle avec insertion (coût à mesurer).
+- **Web, erreurs de lecture :** une `TypeError` de programmation compte comme panne réseau ; sondage toutes les 5 s sans plafond sur une erreur 500 durable d'une page déjà chargée (chaque essai rejoué deux fois).
+- **Budget de lecture détaché :** `readbudget.Detach` pose un budget une seule fois ; un travail de fond qui rencontre une seconde bascule plus tard échoue aussitôt (budget réarmé par tour, ou absent).
+- **Erreurs avalées héritées :** `closeCreatePlayer` (`sessionStore.Touch`), `uploadStoredSettings`, `previewReset` (`reset-bitmasks`), `findLegacyCSRTable` (`restore-csr`) ; commentaire orphelin de `loadSharedRows` (`player_matches_repo.go`).
+- **Tests :** la suite d'intégration de `cmd/server` dépasse 40 min d'un tenant sur un poste chargé (`TestDifficile_Interruption_ArretPendantPersistance` : 526 s) ; `TestBackfillRegistryNames_BaseTenueParUnAutreProcessus` est instable sous charge (message de verrou Windows en français non classé).
 
 ---
 
@@ -163,7 +123,7 @@ Rien à coder tant que la vérification à l'écran n'est pas faite ou que la re
 
 **Fait :** la table des textes (519 répliques parlées, une variante par son, commande `cmd/chatter-build`), l'affichage (bulles, icône de voix, fil, familles, fréquence par phrase, réglages dans le panneau Vue, préréglages, épingle) et les voix françaises (519 fichiers, 7,66 Mo, chargées à la demande, 16 voix en mémoire au plus). Crédit : méthode et table de textes de Den (libfilmshell, MIT).
 
-**Reste (réduit le 2026-12-08, plan `.ai/PLAN_BACKLOG_2026-12-08.md`, D-8) :** les voix anglaises seulement : 1 402 fichiers à recevoir du contributeur, liste et règle de nommage prêtes ; une fois déposées, relancer `chatter-build` (procédure dans `docs/COMMANDS.md`). Vérifié le 2026-12-08 : 519 voix françaises livrées, aucune anglaise. Le contrôle à l'écran et à l'oreille est une ligne de l'artefact des vérifications ; la mesure de mémoire est l'item P.3 du plan. Pièces hors dépôt, sur le poste du user, dossier de sorties du chantier du décodeur, sous-dossier `repliques/` : `a_fournir_en.tsv` ; le sous-dossier `work/` contient des extraits du jeu qui ne doivent jamais être versés. **Priorité : très basse.**
+**Reste (réduit le 2026-12-08, plan `.ai/PLAN_BACKLOG_2026-12-08.md`, D-8) :** les voix anglaises seulement : 1 402 fichiers à recevoir du contributeur, liste et règle de nommage prêtes ; une fois déposées, relancer `chatter-build` (procédure dans `docs/COMMANDS.md`). Vérifié le 2026-12-08 : 519 voix françaises livrées, aucune anglaise. Le contrôle à l'écran et à l'oreille est une ligne de l'artefact des vérifications ; la mémoire des voix décodées a été mesurée le 2026-12-08 (P.3 du plan) : moins de 15 Mo au pire pour les 16 voix gardées, rien à changer. Pièces hors dépôt, sur le poste du user, dossier de sorties du chantier du décodeur, sous-dossier `repliques/` : `a_fournir_en.tsv` ; le sous-dossier `work/` contient des extraits du jeu qui ne doivent jamais être versés. **Priorité : très basse.**
 
 ---
 
@@ -224,7 +184,7 @@ ligne, F2). (5) Deux cas de fin de vie restent `unknown` : remise en place horlo
 
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (6)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (5)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
@@ -324,15 +284,6 @@ Chantier à part, décidé par le user le 2026-11-30. Aujourd'hui LevelUp ne le 
 
 ---
 
-### [brique des cartes] README : lien vers l'ancien dossier et exemple du fichier du relief
-
-Noté le 2026-12-07 (plan du 6 décembre, découvertes). Le README de la brique `halo-infinite-map-images` garde un lien
-vers l'ancien dossier `libs/himap` (qui n'existe plus dans ce dépôt) et un exemple qui cite `.relief.json` alors que le fichier
-est `<clé>.relief.json.gz`, jamais `.json` (ADR 0049). **Pour reprendre :** corriger dans le dépôt de la brique, à la prochaine
-version.
-
----
-
 ## 🎮 Backlog — Coach proactif × Prestige (post-V2)
 
 Référence : ADR 0020 — Coach proactif : pont vers Prestige. ADR 0021 — Synthèse dynamique de Template et Arc ad-hoc.
@@ -357,7 +308,7 @@ Réglages Discord sans interrupteur web : relais du coach, rejeu prêt, reconnex
 
 | Date | Item |
 |------|------|
-| 2026-12-08 | **[plan du 8 décembre] Entrées traitées par le plan `.ai/PLAN_BACKLOG_2026-12-08.md`** — retirées (détail par item dans le journal du plan et dans git) : plaque de l'accueil en thème clair et antagonistes du panneau de détail et état vide des rôles MVP et LVP (W.1) ; bandeau des erreurs passagères et taille du lobby unique (W.2 ; la piste « badge côté SQL » des places reste sans objet faute de besoin mesuré) ; commentaires du tableau de l'Explorateur (W.3 ; le passage du tri à `useColumnSort` est sans objet : le tableau trie côté client et côté serveur, ce que le hook ne sait pas servir) ; table des médailles tenue par un test d'empreinte (T.1) ; moment écarté qui revenait (T.2) ; rejets versés au calibrage par `levelup calibrate-highlights` (T.3) ; clips fenêtre fermée, comportement gardé (T.4, D-10) ; carte 3D gardée par carte et qualité, scène v0.1.2-levelup.2 (R.1, R.2) ; suivi de présence : erreur de lecture, retrait d'accord, accord manquant (A.2) ; passes sans verrou du joueur (A.1) ; `ActiveSyncJobID` retiré (D.1) ; en-têtes du paquet scheduler (D.2) ; CLI duckdb 1.5.6 (D.7). |
+| 2026-12-08 | **[plan du 8 décembre] Entrées traitées par le plan `.ai/PLAN_BACKLOG_2026-12-08.md`** — retirées (détail par item dans le journal du plan et dans git) : plaque de l'accueil en thème clair et antagonistes du panneau de détail et état vide des rôles MVP et LVP (W.1) ; bandeau des erreurs passagères et taille du lobby unique (W.2 ; la piste « badge côté SQL » des places reste sans objet faute de besoin mesuré) ; commentaires du tableau de l'Explorateur (W.3 ; le passage du tri à `useColumnSort` est sans objet : le tableau trie côté client et côté serveur, ce que le hook ne sait pas servir) ; table des médailles tenue par un test d'empreinte (T.1) ; moment écarté qui revenait (T.2) ; rejets versés au calibrage par `levelup calibrate-highlights` (T.3) ; clips fenêtre fermée, comportement gardé (T.4, D-10) ; carte 3D gardée par carte et qualité, scène v0.1.2-levelup.2 (R.1, R.2) ; suivi de présence : erreur de lecture, retrait d'accord, accord manquant (A.2) ; passes sans verrou du joueur (A.1) ; `ActiveSyncJobID` retiré (D.1) ; en-têtes du paquet scheduler (D.2) ; CLI duckdb 1.5.6 (D.7) ; budget d'attente neuf d'un travail détaché de la requête (A.3) ; marque de rejeu des notes à l'insertion d'un match ancien (A.4) ; historique lu une fois par cycle et compte du poste (A.5) ; porte « profil suivi » unique avec son garde (A.6) ; badge MVP / LVP et éliminations parfaites lus dans le film (M.1) ; `runCycle` découpé et commentaires corrigés (D.4) ; délais des tests sous charge (D.5) ; 59 constats de lint ramenés à 0 (D.6) ; mentions de la v1.6.1 datées (D.8) ; README de la brique des cartes (B.1) ; mémoire des voix des répliques mesurée, moins de 15 Mo au pire (P.3). |
 | 2026-12-08 | **[plan du 8 décembre] Entrées fermées par décision du user** (plan `.ai/PLAN_BACKLOG_2026-12-08.md`, D-3 à D-7) — clips vidéo sur le site hébergé (retirée sans traitement) ; restes du plan par mode (point 2 fait, garde par positions impossible sans mode ni match aux positions rangées, lecture de la table des familles sans effet à l'écran) ; attente de 2 s pendant un rejeu complet des notes (rare : rejeu au démarrage seulement) ; profil créé sans jeton (seul un admin le peut sur le site hébergé, effet = un cycle avancé sans écriture) ; rejeux 2D partagés (fonction en service sur le poste, limites sans effet visible). Répliques des Spartans réduites aux voix anglaises attendues (D-8). |
 | 2026-12-08 | **[rejeu 3D] Idées parquées le 2026-11-29 (carte connue avant la fin du match, précision par arme depuis les tirs)** — entrée retirée : la précision par arme est lue dans le film et servie depuis le plan `.ai/V8.3/PLAN_PRECISION_FIESTA_2026-12-06.md` (sans passer par la scène 3D) ; la carte connue pendant le match est suivie par l'entrée « [rejeu 3D/sync] Savoir qu'un match commence » de la section 4, qui reprend la piste Discord. |
 | 2026-12-07 | **[précision] Précision des armes à énergie** — traité (plan `.ai/V8.3/PLAN_PRECISION_FIESTA_2026-12-06.md`, étapes 3 et 4) : le décodeur v1.9.x compte les tirs par les projectiles créés et les touches par arme, armes à énergie comprises ; la précision par arme d'Infinite est rangée et servie par LevelUp, marquée approximative quand une part de ses comptes vient d'une règle ajustée. Reste au backlog le cas des projectiles de plasma sans tir écrit (entrée du décodeur v1.9.1 ci-dessous). |

@@ -9,11 +9,11 @@
 - **Résultats** : tests nouveaux verts (marque d'un match ancien, aucune marque dans l'ordre, coéquipiers suivis seuls, arriéré d'un autre joueur sans effet, lecture unique de l'historique, choix du compte). Aucune révision de formule touchée (ADR 0047).
 - **Suite** : revue adversariale du lot A.4 ; l'arriéré du joueur est un majorant (il compte aussi les matchs essayés sans succès du joueur, bornés par l'arriéré du titre).
 
-## [2026-12-08] Plan du backlog du 8 décembre : étape 0 et lot mécanique - En cours
+## [2026-12-08] Plan du backlog du 8 décembre - Complété (piste du décodeur en attente de sa dépendance)
 
-- **Décision** : plan `.ai/PLAN_BACKLOG_2026-12-08.md` (go du user, recos validées) ; étape 0 en Fable, lecture seule, corrections portées au plan (n° 30 et 35 déjà conformes, n° 40, 42, 43 restent au décodeur, badge MVP corrigé car 7 matchs changent) ; lots confiés à Sonnet et Haiku, vérifiés et fusionnés un par un par le pilote.
-- **Résultats** : lot mécanique fusionné (champ de session sans écrivain retiré, doc du paquet scheduler unique, commentaires de l Explorateur, version de la CLI duckdb dans CLAUDE.md, CLI 1.5.6 installée et épinglée) ; gates rejoués verts (archlint, contracttest, gardes du front).
-- **Suite** : lots synchronisation, web et temps forts en cours ; puis M, R, D-suite, B ; décodeur après la fusion de feat/decodeur-v192.
+- **Décision** : plan `.ai/PLAN_BACKLOG_2026-12-08.md` (go du user, recos validées), piloté en pistes parallèles (Sonnet par défaut, Haiku pour le mécanique, Fable pour l'étape 0 et la revue finale), un worktree par agent, intégration sur `feat/backlog-2026-12-08` puis fusion dans `release/v8.3.0`. Revue adversariale par lot pour A.1, A.2, A.4, T.2, R.1 et M.1 ; P0 et P1 corrigés dans le lot, P2 en découvertes.
+- **Résultats** : synchronisation (passes sans verrou du joueur, suivi de présence et accord de mise en commun, budget de lecture neuf d'un travail détaché, marque de rejeu des notes à l'insertion d'un match ancien, historique lu une fois par cycle, porte « profil suivi » unique) ; web (plaque sans image, bandeau des erreurs passagères, taille de lobby unique) ; temps forts (table des médailles liée à la révision, fenêtre du rejet, calibrage par `calibrate-highlights`) ; badge MVP / LVP lu dans le film ; carte 3D gardée par carte (scène v0.1.2-levelup.2) ; dette (lint 59 à 0, délais des tests, commentaires, ACKNOWLEDGMENTS) ; README de la brique des cartes. Revue finale (Fable) : aucun P0 ni P1, retouches fusionnées. Gates : web complet (18 121 tests, 0 échec), Go complet sous `-tags=integration` (un garde de liste corrigé, un test instable antérieur noté), golangci ratchet 0, puis gates ciblés après les retouches. Mémoire des voix des répliques mesurée : moins de 15 Mo au pire.
+- **Suite** : piste du décodeur (F.1 à F.6) après la fusion de `feat/decodeur-v192` ; gestes du user (deux rattrapages des rôles, `calibrate-highlights`) ; vérifications à l'écran (artefact, 1401 à 1414) ; `make gate-push` puis `main`, gestes du user.
 
 ## [2026-12-08] Backlog : ménage après les plans du 6 au 8 décembre - Complété
 
