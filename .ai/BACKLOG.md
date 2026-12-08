@@ -776,6 +776,11 @@ d'ouvrir un plan. Tout ce qui touche à la justesse des tirs, des touches et de 
 dans les découvertes du décodeur. Les écarts que le gate du corpus accepte pour la v1.5.0 du décodeur renvoient à cette
 section : à la reprise, relire les décisions datées du 2026-11-22 de `config/replay_corpus.toml`.
 
+Chantier « lecture par arme » ouvert le 2026-12-08 à la demande du user : étape 0 (mesure et diagnostic) dans
+`.ai/ETAT_LECTURE_PAR_ARME_2026-12-08.md`. Armes en tête des erreurs (version 1.13) : Disrupteur, Rayon de Sentinelle
+(cause prouvée : canal des munitions refusé au-delà de 120 par chargeur, le Rayon en a 250 ; munitions de la première vie
+sans arme), Crémateur, armes de véhicule, Needler. Prochaine étape : plan, décision du user.
+
 État au 2026-12-07 (plan `.ai/V8.3/PLAN_PRECISION_FIESTA_2026-12-06.md`, clos) : la précision par arme d'Infinite est lue dans le film (décodeur v1.9.1), rangée et servie. Modes classiques à 90,6 % des joueurs à 3 points ou moins de l'API ; Fiesta à 70,7 %, sous la cible, affichée approximative (décision du user D-15). Les écarts restants sont au registre des reports, les constats de la revue finale ci-dessous.
 
 - **Tirs du BR75 sur un film de build ancien** : trois joueurs passent hors des 10 % de l'API après la lecture des tirs à tout rang ; des numéros de tir alternent entre deux unités en moins de 500 ms, cause non prouvée. Baisse acceptée par le user le 2026-11-22.
