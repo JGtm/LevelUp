@@ -132,6 +132,12 @@ Lire ce fichier, puis `git log --oneline -10` sur les deux branches, puis `ListA
 - [ ] **6.2 (même agent)** Rapport des doublons remis à sa forme v1.9.1 ; tests de la v1.9.2 sur ce rapport adaptés.
 - [ ] **6.3** Gates de l'étape 1, revue (étape 2), publication v1.9.3 et montée (étape 3), régénération et rattrapage
   (étape 4), mesure comparée au 2026-12-07 et au 2026-12-08.
-- [ ] **6.4 (F, en parallèle, lecture seule)** Lecture par arme, étape 1 : règle de compte de l'API par arme (Disrupteur,
+- [x] **6.4 (F, en parallèle, lecture seule)** Lecture par arme, étape 1 : règle de compte de l'API par arme (Disrupteur,
   Crémateur et sa variante Fiesta, Needler, armes de véhicule) estimée sur tout le parc, sans match d'essai (le user ne
-  peut pas jouer pour l'instant). Livrable : rapport ajouté à `.ai/ETAT_LECTURE_PAR_ARME_2026-12-08.md`.
+  peut pas jouer pour l'instant). Livrable : rapport ajouté à `.ai/ETAT_LECTURE_PAR_ARME_2026-12-08.md` (commit 8b641ac014).
+- **D-7 (user, 2026-12-08, « ok ajoute le Needler, on attend pour les véhicule, je peux pas faire de match d'essai »)** :
+  la règle du Needler (une touche par aiguille sur un joueur, explosion à zéro, tirs inchangés) entre dans la v1.9.3. Les
+  armes de véhicule, le Disrupteur et le Crémateur attendent des matchs d'essai, que le user ne peut pas jouer pour
+  l'instant : aucune estimation publiée à la place d'une lecture.
+- [ ] **6.5 (même agent que 6.1)** Needler : touches comptées une par message d'aiguille sur un joueur ; explosion et
+  aiguilles sur un objet à zéro ; tirs inchangés. Test qui échoue avant. Goldens régénérés une seule fois avec 6.1 et 6.2.
