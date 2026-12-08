@@ -217,7 +217,9 @@ manuel ; tous les gates de la section 6 sont verts.
     (contre 16,4 Mo). Les trous de la zone jouable (sols absents du rendu) restent ; ils ne changent pas le calage.
   - Retour du user le 2026-12-08 après la galerie : masque et rendu validés ; Vagabond, Thunderhead, Launch Site et
     Illusion retirés de la publication (sidecars rendus à leur état d'avant le versement), à retravailler ; Smallhalla
-    gardée, eau à retirer plus tard (backlog). Total publié : 56 images.
+    gardée, eau à retirer plus tard (backlog).
+  - Après la fusion de la release (recuisson du 2026-12-08) : Critical Dewpoint et Live Fire - Ranked avaient un calage
+    changé ; rendus de nouveau au calage recuit, coupés et versés. Total publié : 56 images, 5,7 Mo.
 
 ### E6 — Documents, revue, clôture
 
