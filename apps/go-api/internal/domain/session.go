@@ -26,7 +26,6 @@ type SessionData struct {
 	HintsVisible       bool          `json:"hints_visible"`
 	AuthReady          bool          `json:"auth_ready"`
 	LinkedHaloIdentity *HaloIdentity `json:"linked_halo_identity,omitempty"`
-	ActiveSyncJobID    *string       `json:"active_sync_job_id,omitempty"`
 	// HaloTokens contient les tokens Halo obtenus après échange (Sprint 18).
 	// Jamais exposés au navigateur. TTL ~4h (Spartan token).
 	HaloTokens *HaloTokens `json:"halo_tokens,omitempty"`
@@ -84,7 +83,6 @@ func (s *SessionData) IsMeaningful() bool {
 		s.LinkedHaloIdentity != nil ||
 		s.HaloTokens != nil ||
 		s.CurrentPlayerSlug != nil ||
-		s.ActiveSyncJobID != nil ||
 		s.AuthReady ||
 		s.CurrentTitleSlug != "" ||
 		s.Locale != string(i18n.Default) ||
