@@ -6,6 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"levelup/go-api/internal/platform/readbudget"
+
 	"golang.org/x/sync/singleflight"
 )
 
@@ -88,7 +90,7 @@ func (p *PlayedMapVersions) await(ctx context.Context, titleID string, match fun
 		return found, err
 	}
 	flight := p.flights.DoChan(titleID, func() (any, error) {
-		return nil, p.reload(context.WithoutCancel(ctx), titleID)
+		return nil, p.reload(readbudget.Detach(ctx), titleID)
 	})
 	select {
 	case res := <-flight:

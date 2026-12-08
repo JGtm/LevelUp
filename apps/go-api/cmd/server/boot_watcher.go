@@ -423,16 +423,7 @@ func newWatcherDaemon(cfg *config.AppConfig, deps watcherDeps, titleReg *title.R
 	// pose les deux). Erreur de lecture de db_profiles.json ⇒ on REFUSE, après
 	// l'avoir journalisée : on ne synchronise pas « dans le doute » (c'est
 	// exactement comme ça qu'un compte inconnu a écrit 25 matchs le 2026-07-23).
-	profileGate := func(ctx context.Context, titleSlug, xuid string) bool {
-		ok, err := cfg.HasTrackedProfile(titleSlug, xuid)
-		if err != nil {
-			slog.ErrorContext(ctx, "profil suivi : lecture de db_profiles.json échouée — requête refusée",
-				"err", err, "title_slug", titleSlug, "xuid", xuid)
-			return false
-		}
-		return ok
-	}
-	daemon.WithProfileGate(profileGate)
+	daemon.WithProfileGate(cfg.TrackedProfileGate())
 	return daemon
 }
 

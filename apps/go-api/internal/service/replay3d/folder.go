@@ -26,6 +26,7 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/platform/atomicfile"
+	"levelup/go-api/internal/platform/readbudget"
 	"levelup/go-api/internal/port"
 )
 
@@ -210,7 +211,7 @@ func (s *Service) refold(ctx context.Context, h *hosted) {
 	if !h.refolding.CompareAndSwap(false, true) {
 		return
 	}
-	ctx = context.WithoutCancel(ctx)
+	ctx = readbudget.Detach(ctx)
 	go func() {
 		defer h.refolding.Store(false)
 		s.op.Lock()

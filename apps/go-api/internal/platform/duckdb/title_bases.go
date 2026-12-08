@@ -17,6 +17,8 @@ import (
 	"os"
 	"time"
 
+	"levelup/go-api/internal/platform/readbudget"
+
 	titlepkg "levelup/go-api/internal/domain/title"
 )
 
@@ -40,13 +42,13 @@ var (
 // lecteur attend le retour RO. Plutôt que de renoncer au premier dépassement, on réessaie avec un délai
 // jusqu'à sharedReadBudget.
 //
-// Le contexte est détaché du parent (context.WithoutCancel) : le post-sync est un traitement best-effort
+// Le contexte est détaché du parent (readbudget.Detach : sans son annulation, avec un budget d'attente de swap neuf) : le post-sync est un traitement best-effort
 // en arrière-plan qui ne doit pas être tué si le run de synchronisation appelant se termine et annule son
 // contexte juste après.
 //
 // L'appelant DOIT appeler la fonction release rendue (typiquement par defer). Si err != nil, release est nil.
 func AcquireSharedRead(parent context.Context, reader SharedReader) (*sql.DB, func(), error) {
-	overall, cancelOverall := context.WithTimeout(context.WithoutCancel(parent), sharedReadBudget)
+	overall, cancelOverall := context.WithTimeout(readbudget.Detach(parent), sharedReadBudget)
 	var lastErr error
 	for attempt := 1; ; attempt++ {
 		attemptCtx, cancelAttempt := context.WithTimeout(overall, sharedReadAttempt)
