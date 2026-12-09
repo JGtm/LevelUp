@@ -171,8 +171,8 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   A.5. Lecture du parc : deux lectures ont tourné en même temps le 09/12 vers midi (son étape 0 et le gate de A.3) ;
   désormais il annonce chaque lecture et attend que la nôtre soit finie.
 - [ ] **A.5 ter** Section 3 du backlog (« Décodeur de film », 5 entrées) versée dans cette version : décision du user du
-  2026-12-09 RAPPORTÉE par la session du plan du 8 décembre (message inter-sessions, non vue directement par ce pilote ; à
-  confirmer par le user), cohérente avec sa D-23 (une version pour ces entrées) et la règle 19 (une régénération).
+  2026-12-09, rapportée par la session du plan du 8 décembre et confirmée par le user dans cette session le même jour,
+  cohérente avec sa D-23 (une version pour ces entrées) et la règle 19 (une régénération).
   Verdicts de son étape 0 : `.ai/annexes_backlog_1208/etape0.md` (§ 0.3 à 0.5). Worktree et branche dédiés
   (`halo-infinite-film-decoder-wt-backlog`, `feat/backlog-decodeur`, depuis `feat/reprises-hindsight` après A.3), fusionnés
   avant A.6. Lectures du parc annoncées et une à la fois. Sonnet par item.
