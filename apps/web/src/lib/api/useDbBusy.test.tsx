@@ -8,6 +8,7 @@ import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 
 import { queryClient } from '@/app/queryClient'
 import { dbBusyView, nextDbBusy, useDbBusy, useDbBusyView, type DbBusyProbe } from './useDbBusy'
+import { NetworkFailure } from './client'
 
 const BASE_OCCUPEE = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
 const ERREUR_500 = { status: 500, code: 'internal_error', message: 'boom', retryable: true }
@@ -210,7 +211,7 @@ describe('useDbBusyView — erreurs passagères autres que la base occupée', ()
 
   it.each([
     ['erreur serveur 500', ERREUR_500],
-    ['réseau coupé', new TypeError('Failed to fetch')],
+    ['réseau coupé', new NetworkFailure('Failed to fetch')],
     ['délai dépassé', new DOMException('signal timed out', 'TimeoutError')],
   ])('%s : les données restent, bandeau, puis nouvel essai automatique qui rétablit la page', async (_nom, erreur) => {
     await chargerPuisEchouer(erreur)

@@ -46,6 +46,34 @@ export function apiErrorCode(err: unknown): string | undefined {
   return undefined
 }
 
+/**
+ * Échec réseau d'un appel `fetch` (réseau coupé, serveur injoignable, connexion réinitialisée) : le seul
+ * échec que `classifyApiError` (`dbBusy.ts`) range en panne passagère sans statut HTTP. Le marquage se fait
+ * ICI, au point du `fetch`, et non en lisant le texte du message (« Failed to fetch », « Load failed »,
+ * « NetworkError when attempting… » varient selon le navigateur) : une `TypeError` levée ailleurs par le code
+ * de l'application est un défaut de programmation et reste une erreur permanente. Reste une `TypeError`
+ * (les lecteurs qui testent `instanceof TypeError` continuent de la reconnaître) ; l'erreur d'origine est dans `cause`.
+ */
+export class NetworkFailure extends TypeError {
+  constructor(message: string, cause?: unknown) {
+    super(message, { cause })
+    this.name = 'NetworkFailure'
+  }
+}
+
+/**
+ * `fetch` du client : un rejet `TypeError` (la seule forme que `fetch` donne à un échec réseau) devient une
+ * `NetworkFailure`. L'annulation (`AbortError`) et le délai (`TimeoutError`) sont des `DOMException` : ils passent tels quels.
+ */
+async function fetchOrNetworkFailure(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch (err) {
+    if (err instanceof TypeError) throw new NetworkFailure(err.message, err)
+    throw err
+  }
+}
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
 /** Base URL pour navigation plein-page (OAuth redirects). Exposée pour XboxLoginPage. */
@@ -270,7 +298,7 @@ async function sendRequest(
   // Titre affirmé sur CETTE requête (peut être nul : page agnostique au boot). Capturé
   // avant le fetch pour la garde anti-fuite cross-titre (guardResolvedTitle).
   const sentTitle = _currentTitleSlug
-  const response = await fetch(url, {
+  const response = await fetchOrNetworkFailure(url, {
     method,
     credentials: 'include', // cookies httpOnly (session)
     keepalive: options?.keepalive,
@@ -410,7 +438,7 @@ export const api = {
   postForm: async <T>(path: string, form: FormData): Promise<T> => {
     const url = `${BASE_URL}${path}`
     const sentTitle = _currentTitleSlug
-    const response = await fetch(url, {
+    const response = await fetchOrNetworkFailure(url, {
       method: 'POST',
       credentials: 'include',
       headers: {

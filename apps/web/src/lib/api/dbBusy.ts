@@ -6,10 +6,11 @@
  *  - `db_busy` : le serveur répond 503 avec le code `db_busy` (et `Retry-After: 5`) quand une
  *    lecture n'a pas pu passer parce qu'une écriture longue tient la base (synchronisation,
  *    recalcul des notes au démarrage) ;
- *  - `transient` : une panne qui peut passer seule : réseau coupé (le `fetch` rejette un
- *    `TypeError`), délai dépassé (`TimeoutError`), toute erreur serveur 5xx hors base occupée ;
+ *  - `transient` : une panne qui peut passer seule : réseau coupé (le `fetch` du client rejette,
+ *    marqué `NetworkFailure`), délai dépassé (`TimeoutError`), toute erreur serveur 5xx hors base occupée ;
  *  - `permanent` : tout le reste, dont les 401, 403, 404 et les autres 4xx (la requête elle-même
- *    est en cause, la rejouer ne changerait rien) et les erreurs de programmation.
+ *    est en cause, la rejouer ne changerait rien) et les erreurs de programmation (dont toute `TypeError` qui
+ *    ne vient pas d'un échec de `fetch`).
  *
  * Ce qu'en font les pages (règle du 2026-12-08) : une page SANS donnée qui reçoit une base
  * occupée cède la place au message « Données en cours de mise à jour » ; une page déjà chargée
@@ -33,8 +34,12 @@ export const DB_BUSY_RETRY_MS = 5_000
 /** Codes machine servis par le serveur pour une base occupée (503 seulement). */
 const DB_BUSY_CODES: ReadonlySet<string> = new Set(['db_busy', 'home_page_db_busy', 'home_page_db_recovering'])
 
-/** Noms d'erreur levés par `fetch` et ses signaux pour une panne de réseau ou un délai dépassé. */
-const NETWORK_ERROR_NAMES: ReadonlySet<string> = new Set(['TypeError', 'TimeoutError', 'NetworkError'])
+/**
+ * Noms d'erreur d'une panne de réseau ou d'un délai dépassé : `NetworkFailure` (échec de `fetch` marqué par le
+ * client, `client.ts`), `TimeoutError` (signal de délai) et `NetworkError`. Une `TypeError` nue n'en fait pas partie :
+ * c'est un défaut de programmation, donc une erreur permanente.
+ */
+const NETWORK_ERROR_NAMES: ReadonlySet<string> = new Set(['NetworkFailure', 'TimeoutError', 'NetworkError'])
 
 /** Premier statut d'une erreur serveur. */
 const FIRST_SERVER_ERROR_STATUS = 500

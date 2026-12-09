@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { NetworkFailure } from './client'
 import {
   DB_BUSY_RETRY_MS,
   classifyApiError,
@@ -86,8 +87,14 @@ describe('classifyApiError — une famille par erreur', () => {
     expect(classifyApiError({ ...BASE_OCCUPEE, code: 'home_page_db_recovering' })).toBe('db_busy')
   })
 
-  it('passagère : réseau coupé (TypeError de fetch)', () => {
-    expect(classifyApiError(new TypeError('Failed to fetch'))).toBe('transient')
+  it('passagère : réseau coupé (échec de fetch marqué par le client)', () => {
+    expect(classifyApiError(new NetworkFailure('Failed to fetch'))).toBe('transient')
+  })
+
+  it('permanente : une TypeError de programmation, même au texte proche', () => {
+    expect(classifyApiError(new TypeError("Cannot read properties of undefined (reading 'x')"))).toBe('permanent')
+    expect(classifyApiError(new TypeError('Failed to fetch'))).toBe('permanent')
+    expect(dbBusyRefetchInterval(new TypeError('x is not a function'), true)).toBe(false)
   })
 
   it('passagère : délai dépassé', () => {
@@ -121,7 +128,7 @@ describe('classifyApiError — une famille par erreur', () => {
 describe('nouvel essai automatique des erreurs passagères', () => {
   it('une erreur passagère d\'une page déjà chargée est relancée toutes les 5 s', () => {
     expect(dbBusyRefetchInterval({ status: 500, code: 'internal' }, true)).toBe(5_000)
-    expect(dbBusyRefetchInterval(new TypeError('Failed to fetch'), true)).toBe(5_000)
+    expect(dbBusyRefetchInterval(new NetworkFailure('Failed to fetch'), true)).toBe(5_000)
   })
 
   it('sans donnée, seule la base occupée est relancée ; l\'écran d\'erreur garde son bouton', () => {
