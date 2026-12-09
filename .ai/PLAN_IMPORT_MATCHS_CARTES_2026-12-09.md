@@ -82,7 +82,16 @@ Branche `feat/import-matchs-par-id` depuis `release/v8.3.0`, worktree `LevelUp-w
 
 ### E4 — Clôture
 
-- [ ] E4.1 Journal, backlog (entrée des cartes manquantes mise à jour), plan, fusion dans `release/v8.3.0`, CI lue.
+- [x] E4.1 Journal, backlog (entrée des cartes manquantes mise à jour), plan, fusion dans `release/v8.3.0`, CI lue.
+  Fusion du 2026-12-09 (avance rapide de la release), CI verte.
+
+### E5 — Reprise après les retours du user sur la galerie (2026-12-09)
+
+- [x] E5.1 Cartes à trous (Bazaar, Live Fire, Streets, Recharge, Catalyst), à retravailler (Vagabond, Thunderhead,
+  Launch Site, Illusion), vides (Fortitude, Nemesis, Banished Narrows, Salvation, Empyrean, Detachment, Credence,
+  Dawnbreaker), scènes muettes (Refuge, Immolate, Corpo) et Smallhalla rendues de nouveau : 22 images versées, avec
+  Boulevard. Couverture de la zone jouable entre 97,9 % et 100 %. Galerie : 99 cartes sur 114.
+- [x] E5.2 Boulevard au catalogue de quantification (canevas prouvé par level_id), rejeu 2D généré, image rendue.
 
 ## Découvertes
 
@@ -97,3 +106,6 @@ Branche `feat/import-matchs-par-id` depuis `release/v8.3.0`, worktree `LevelUp-w
 - 2026-12-09 : une commande lancée sur une COPIE de la racine du bureau rafraîchit le jeton du joueur et range le jeton
   tourné dans la copie ; celui de l'application reste l'ancien. Le jeton tourné a été reporté dans l'application après
   l'import (copie de l'ancien gardée). Toute nouvelle passe sur une copie se termine par ce report.
+- 2026-12-09 : trois défauts de la vue de dessus de la scène 3D (le décor écarté emporte des sols ; le calque des objets
+  Forge est caché comme un objet passager, et doit être chargé avant le rendu ; la page ne déclenche pas le rendu sur
+  Refuge et Immolate). Contournés hors dépôt pour E5 ; détail et suite dans l'entrée [fonds] du backlog.

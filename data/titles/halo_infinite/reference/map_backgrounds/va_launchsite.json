@@ -39,6 +39,16 @@
   "planImage": "va_launchsite.plan.webp",
   "reliefImage": "va_launchsite.relief.webp",
   "reliefData": "va_launchsite.relief.json.gz",
+  "vue3d": {
+    "image": "va_launchsite.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.055,
+      "originX": -32.59288341522217,
+      "originY": 31.918900985717777,
+      "widthPx": 1471,
+      "heightPx": 1478
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 4668,

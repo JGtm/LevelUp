@@ -1,3 +1,9 @@
+## [2026-12-09] Images Satellite : reprise après les retours du user (import E5) - Complété
+
+- **Décision** : les défauts viennent de la vue de dessus de la scène 3D, pas de la coupe : sols rangés dans la famille « décor », écartée ; calque des objets Forge caché comme un objet passager ; rendu jamais déclenché par la page sur deux cartes. Contournement hors dépôt, sur une copie de la scène compilée localement et jamais versée : deux rendus (décor écarté, puis gardé ; le second ne remplit que les pixels vides du premier), calque Forge gardé et attendu, rendu demandé directement à la scène pour Refuge et Immolate. La correction durable va au fork de la scène (même code dans la base Hindsight 0.2.x).
+- **Résultats** : 22 images versées par `mapfond-build --vue3d-seul` (22 versées, 0 écartée), dont Boulevard ; couverture de la zone jouable entre 97,9 % et 100 % (Bazaar passe de 78,5 % à 100 %, Streets de 73,4 % à 98,7 %, Launch Site de 57,9 % à 100 %, Nemesis de 0 % à 99,4 %). Galerie à 99 cartes sur 114.
+- **Suite** : 15 cartes sans image (modes non lus, Alpha Site, 5 sans partie) ; piste d'un rejeu minimal fabriqué pour la carte seule ; les trois défauts au fork de la scène.
+
 ## [2026-12-09] Boulevard entre au catalogue de quantification - Complété
 
 - **Décision** : carte Forge sans module natif, canevas établi par la méthode du level_id (variante rapatriée sans jeton par `mapnav-fetch -fichier map.mvar`, unicité exigée sur les modules `any/levels` + `ds/levels`).
