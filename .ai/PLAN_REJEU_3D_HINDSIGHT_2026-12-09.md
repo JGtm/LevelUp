@@ -338,8 +338,12 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   - [ ] 8 : désaccord de la règle « unité vers piste » avec l'index du geste mesuré à 4,3 % (1.13 : 3,8 %), concentré
     (853 films sur 1 492 à 0 %, 54 au-dessus de 20 %) et stable par film (la paire la plus fréquente porte 71 % des
     désaccords) : erreur de correspondance par joueur et par film, côté non tranché. Les 13 % de l'étape 0 étaient un
-    seul film. Passe ciblée avec le fil des kills pour témoin (films à plus de 20 % et 20 films à 0 %) avant tout
-    correctif.
+    seul film. Passe ciblée avec le fil des kills pour témoin (228e492, 54 films à plus de 20 % et 20 films à 0 %, le
+    09/12) : parmi les mêlées en désaccord suivies d'un kill dans la seconde, le tueur est le propriétaire de la piste
+    (la règle) 277 fois, l'index du geste 1 fois, ni l'un ni l'autre 222 fois ; contrôle sur les accords : auteur 1 102,
+    autre 857 (témoin faible, asymétrie nette). Lecture déduite : sur ces films, c'est l'index de joueur publié pour le
+    geste qui est faux, pas la règle ; sortie publiée touchée (`gestures[]`). Cause cherchée dans le code (agent,
+    branche `feat/sonde-temoin-gestes`), puis lecture ciblée.
   - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
   - [ ] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
     (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
@@ -476,8 +480,12 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
 - [ ] **C.5** Fusion de `feat/rejeu-3d-hindsight` dans `release/v8.3.0`, CI lue. À la publication de la 8.3.0 (geste du
   user) : régénération UNIQUE du parc, puis `backfill-killsource --force`, puis mesure « après » `diag-precision-film`
   rangée dans `mesures-precision/v1.10.0-<date>/` et comparée à v1.9.4 (D-11).
+  Dès que la release dépend de la scène Hindsight (paquet web et `replace` du `go.mod` montés) : prévenir la session des
+  images Satellite (ou une ligne au journal), qui refait l'image Satellite de Catalyst (couches du masque macro corrigées
+  dans Hindsight 0.2.0, pas de rétroportage dans `integration/levelup` : décision du user rapportée le 09/12).
 - [ ] **C.6** Vérifications à l'écran pour le user, ajoutées à la collection `verifs` : ouverture d'un match natif et
-  d'un match Forge en 3D, Seul / Masquer / Mettre en évidence, export vidéo avec HUD, vue « Satellite ».
+  d'un match Forge en 3D, Seul / Masquer / Mettre en évidence, export vidéo avec HUD, vue « Satellite » ; Catalyst en 3D :
+  sols de pierre sombre avec des plaques de mousse, pas un vert uni.
 
 ## Statuts, ordre, clôture
 
