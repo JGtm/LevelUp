@@ -42,6 +42,13 @@ plan du rejeu 3D (sa décision D-11), contre la mesure v1.9.4 rangée hors du d�
   (la lecture qui la rendrait caduque), compteur par film. Couvre la nouvelle règle des tourelles ET les règles
   estimées déjà publiées en v1.9.x (cadence du Ghost, du Banshee et du Chopper, trous du Rayon, touches à coefficient,
   touches du Crémateur, tirs tirés des munitions, et toute autre part `shotsApprox` / `hitsApprox` trouvée au code).
+- **D-13 (pilote, 2026-12-09)** : la règle 2 s'étend : un message de tir dont l'arme n'est pas au catalogue des armes du jeu
+  (`weaponcanon.Lookup`, moitié haute de l'identifiant) n'est pas un tir. C'est une lecture, pas un repli. Cas 9b3b9c1a : 621 -> 365
+  tirs, API 365 ; aucun joueur juste ne perd de tirs sur les trois films concernés.
+- **D-12 (user, 2026-12-09, « ok oui mais je ne pourrais pas le faire avant quelques semaines »)** : le Disrupteur de base
+  rejoint les matchs d'essai (Disrupteur de Fiesta, Crémateur des deux variantes, Falcon, Scorpion), que le user jouera dans
+  quelques semaines ; un même match donne tirs et touches de l'API, donc remplace aussi les coefficients de touche du
+  Disrupteur. Séquences de l'état de la lecture par arme reportées au backlog à la clôture ; rien de ce lot n'en dépend.
 - **D-11 (pilote, 2026-12-09, rapport de l'étape 0)** : (a) en forme restreinte : les tirs d'avant le premier tir écrit ne
   se comptent que si une rafale de véhicule ou de tourelle est écrite avant lui, et vont à l'arme de cette rafale (391
   joueurs, 161 films ; sans rafale, le compteur du tableau des scores contredit le manque pour 4 joueurs sur 14). (b) deux
@@ -74,17 +81,40 @@ le tag v1.10.0 est posé par le plan du rejeu 3D.
 
 ### Étape 1 : code (agent, modèle selon l'étape 0)
 
-- [ ] **1.1** Règles retenues codées, test qui échoue avant ; révisions des couches touchées ; goldens régénérés une fois.
-- [ ] **1.4** (D-10) Chaque part estimée du bilan (`shotsApprox`, `hitsApprox`) a son repli nommé au registre, avec
+- [x] **1.1** Règles retenues codées, test qui échoue avant ; révisions des couches touchées ; goldens régénérés une fois.
+  Commits du décodeur `42c9ad1` (a, b règles 1 et 2, tourelles, replis) et `680f423` (D-13 : arme hors catalogue). Tests
+  rouges avant, vérifiés par mutation selon l'agent ; tests de film témoin rejoués par le pilote sur l'archive (verts).
+  Cinq films témoins, 104 joueurs : écart absolu des tirs à l'API 13 838 -> 6 483, joueurs à 3 % de l'API 39 -> 61.
+  111fa685 : joueur de la tourelle du Warthog 251 -> 1 152 tirs (API 1 098), dont 901 estimés en queue (environ +6 %).
+- [x] **1.4** (D-10) Chaque part estimée du bilan (`shotsApprox`, `hitsApprox`) a son repli nommé au registre, avec
   critère de retrait et compteur par film ; un test rougit si un site d'estimation n'a pas son repli.
-- [ ] **1.2** Gates : `go test ./...`, vet et lint du décodeur ; sous `GOWORK`, `go test ./internal/archlint/...` de
+  Fait : dix replis nommés (`internal/facts/fallback/registre_replay_precision.go`), garde
+  `replay/bilan_parts_estimees_garde_test.go`.
+- [x] **1.2** Gates : `go test ./...`, vet et lint du décodeur ; sous `GOWORK`, `go test ./internal/archlint/...` de
   LevelUp ; `replay-corpus-gate --base=origin/release/v8.3.0` sans PERTE.
-- [ ] **1.3** Revue adversariale aveugle (Sonnet), une ronde ; P0 et P1 corrigés avec test.
+  Rejoués le 2026-12-09 à la tête `8aa32c4` : vet, tests (38 paquets, aucun échec) et lint (0 constat) du décodeur verts ;
+  `go test ./internal/archlint/...` de LevelUp sous `GOWORK` vert ; contrôle des 19 films de référence : 0 perte,
+  0 changement, banc de vérité ok.
+- [x] **1.3** Revue adversariale aveugle (Sonnet), une ronde ; P0 et P1 corrigés avec test.
+  Ronde 1 (2026-12-09, deux relecteurs Sonnet, lentilles « exactitude du compte » et « tests et garde ») : aucun P0 ;
+  deux constats retenus comme P1 parce qu'ils contredisent D-9 ou rangent des tirs sur une mauvaise arme (trou mixte de
+  tourelles estimé sur l'arme dominante ; règle (a) sans garde d'arme unique ni de coup tiré), corrigés avec tests ; quatre P2
+  (garde des parts estimées : nom du repli non vérifié, formes ++ / alias / pointeur non vues ; tests des rôles des
+  tourelles), les tests de rôles pris avec le P1, le reste au backlog. Doute à lever par mesure au gate : messages de tir à
+  moitié haute d'arme nulle avec unité présente (vrais tirs écartés ?). Levé le 2026-12-09 (outil hors dépôt, 19 films
+  de référence à la tête `8aa32c4`) : 4 582 messages de ce type sur 4 films anciens (084a804d : 2, 50247b26 : 1 256,
+  a349fea8 : 2 383, a521164d : 941), aucun ne continue la numérotation des tirs du tireur ; la règle tient. P2 au
+  backlog (une ligne, garde des parts estimées).
 
 ### Étape 2 : remise et clôture
 
-- [ ] **2.1** Branche poussée, session du rejeu 3D prévenue ; fusion dans `feat/reprises-hindsight` constatée.
-- [ ] **2.2** Journal, backlog (entrées traitées retirées), registre des reports si `[!]`, plan rangé sous `.ai/V8.3/`.
+- [x] **2.1** Branche poussée, session du rejeu 3D prévenue ; fusion dans `feat/reprises-hindsight` constatée.
+  Poussée le 2026-12-09 à 16 h 15 (tête `8aa32c4`), session du rejeu 3D prévenue le même jour (son A.5 bis). La fusion
+  constatée : merge `641cc40` dans `feat/reprises-hindsight`, sans conflit (message de la session du rejeu 3D, 16 h 21).
+- [x] **2.2** Journal, backlog (entrées traitées retirées), registre des reports si `[!]`, plan rangé sous `.ai/V8.3/`.
+  Entrée du journal du 2026-12-09 ; section « précision » du backlog : trois entrées traitées retirées, l'entrée des
+  matchs d'essai réécrite (séquences du Disrupteur de base, du Falcon, du Scorpion, du Wasp et du Wraith), cinq
+  découvertes versées ; aucun `[!]`, rien au registre des reports.
 
 ## 4. Reprise de session
 
@@ -93,8 +123,11 @@ Lire ce fichier, puis `git log --oneline -10` sur les deux branches, puis `ListA
 ## 5. Découvertes
 
 (Correctifs hors périmètre interdits : noter ici, ne pas traiter.)
-n- 2026-12-09 (0.3) : la porte des munitions refuse à tort 7 films sains : leurs lectures hors enveloppe sont de vraies
+- 2026-12-09 (0.3) : la porte des munitions refuse à tort 7 films sains : leurs lectures hors enveloppe sont de vraies
   descentes de Rayon, lues sur un emplacement dont l'arme écrite n'est pas encore le Rayon ; effet sur la justesse non
   visible sur 3 films comparables, non mesuré sur les 4 autres. Au backlog à la clôture.
 - 2026-12-09 (0.1) : 268 joueurs ont des tirs avant leur premier tir écrit sans aucune rafale écrite avant ; laissés
   hors de la règle (a), faute d'événement écrit. Au backlog à la clôture.
+- 2026-12-09 (1.1) : une touche prend encore l'arme du dernier message de tir, y compris un message sans unité ou d'une
+  arme hors catalogue (`replay/document_hits.go`, `rangerLesTirs`). Hors périmètre, au backlog à la clôture.
+- 2026-12-09 (1.1) : sur 084a804d, un joueur reste à −49 tirs de l'API après le lot (+207 avant) ; cause non instruite.
