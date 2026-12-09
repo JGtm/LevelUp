@@ -41,6 +41,16 @@
   "planImage": "btb_highpower.plan.webp",
   "reliefImage": "btb_highpower.relief.webp",
   "reliefData": "btb_highpower.relief.json.gz",
+  "vue3d": {
+    "image": "btb_highpower.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.06298965406417846,
+      "originX": -176.7417510881424,
+      "originY": 21.095240658283213,
+      "widthPx": 1844,
+      "heightPx": 2010
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 10674,

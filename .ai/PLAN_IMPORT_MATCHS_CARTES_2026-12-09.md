@@ -63,18 +63,34 @@ Branche `feat/import-matchs-par-id` depuis `release/v8.3.0`, worktree `LevelUp-w
 
 ### E3 — Usage sur le poste (pilote)
 
-- [ ] E3.1 Identifiants : le plus récent de chaque carte et 4 de rechange, tirés de l'instantané du registre du VPS
+- [!] E3.1 Identifiants : le plus récent de chaque carte et 4 de rechange, tirés de l'instantané du registre du VPS
   (41 cartes) ; historique de Tastethepainbow pour Ghost Town, Ivory Tower, Security Zone, Vacancy, Yuletide.
-- [ ] E3.2 Application de bureau fermée ; import du premier match de chaque carte, rechange si le film manque.
-- [ ] E3.3 Vérifier que l'historique et les statistiques du joueur du poste n'ont pas bougé (nombre de matchs avant/après).
-- [ ] E3.4 Rendu (outil hors dépôt, préparation depuis la page du joueur du poste), coupe, versement `--vue3d-seul`,
-  galerie mise à jour.
+  Fait pour les 41 cartes (instantané Parquet du VPS, lecture seule). Non fait pour les 5 cartes de Tastethepainbow :
+  aucun outil ne liste l'historique d'un joueur non suivi ; des identifiants de match fournis à la main suffisent
+  (`import-matches --match`). À revoir avec le user.
+- [x] E3.2 Application de bureau fermée ; import du premier match de chaque carte, rechange si le film manque.
+  Import dans une COPIE de la racine du bureau (37 matchs, schéma migré par `--migrer` sur la copie) : l'application
+  installée, plus ancienne, refuse une base au schéma plus récent ; la racine réelle n'est pas migrée.
+- [x] E3.3 Vérifier que l'historique et les statistiques du joueur du poste n'ont pas bougé (nombre de matchs avant/après).
+  Les bases joueur du bureau (Halo Infinite et Halo 5) gardent leur date de modification du 2026-12-08 : rien n'y a été
+  écrit ; seul le jeton tourné a été reporté.
+- [x] E3.4 Rendu (outil hors dépôt, préparation depuis la page du joueur du poste), coupe, versement `--vue3d-seul`,
+  galerie mise à jour. Rendu par la release en développement sur la copie (mode `--attacher` de l'outil) : 29 images,
+  27 versées (Credence et Dawnbreaker vides, refusées). Sans image : 9 cartes dont les parties sont d'un mode que le
+  rejeu ne lit pas, Boulevard hors catalogue du rejeu, Immolate (page muette, deux essais), Alpha Site (film absent).
+  Galerie : 83 cartes sur 114.
 
 ### E4 — Clôture
 
 - [ ] E4.1 Journal, backlog (entrée des cartes manquantes mise à jour), plan, fusion dans `release/v8.3.0`, CI lue.
 
 ## Découvertes
+
+- 2026-12-09 : les routes de match (rejeu 2D, préparation 3D) exigent que le joueur de la page ait participé au match ;
+  la scène 3D n'utilise que le jeton de ce joueur. Pour rendre un match importé, le joueur du poste a été inscrit
+  participant dans la COPIE seulement. Une évolution produit (rendre une carte sans partie jouée) reste à décider.
+- 2026-12-09 : sur la copie, la synchronisation automatique (historique Halo 5 complet, absent de la copie) bloque la
+  file des rejeux, qui attend la fin du cycle. Coupée dans les réglages de la copie.
 
 - 2026-12-09 : `levelup` charge sa configuration en profil par défaut (`config.Load`), donc sans le coffre DPAPI : la commande ne lit pas les jetons scellés d'une racine de bureau (voir E1.1). À trancher avant E3.
   Tranché le 2026-12-09 : option `--bureau` (`config.LoadDesktopTool`), commit 51eb5a6f0e.

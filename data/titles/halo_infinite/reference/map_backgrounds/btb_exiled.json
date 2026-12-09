@@ -43,6 +43,16 @@
   "planImage": "btb_exiled.plan.webp",
   "reliefImage": "btb_exiled.relief.webp",
   "reliefData": "btb_exiled.relief.json.gz",
+  "vue3d": {
+    "image": "btb_exiled.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.06756666692097982,
+      "originX": -38.91284316889445,
+      "originY": 68.52743321863811,
+      "widthPx": 1520,
+      "heightPx": 1984
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 16685,

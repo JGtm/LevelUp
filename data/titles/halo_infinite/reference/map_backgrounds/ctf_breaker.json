@@ -43,6 +43,16 @@
   "planImage": "ctf_breaker.plan.webp",
   "reliefImage": "ctf_breaker.relief.webp",
   "reliefData": "ctf_breaker.relief.json.gz",
+  "vue3d": {
+    "image": "ctf_breaker.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.06250227228800456,
+      "originX": -31.387662504831944,
+      "originY": 67.49722279230755,
+      "widthPx": 1107,
+      "heightPx": 2031
+    }
+  },
   "plan": {
     "source": "navmesh module any",
     "vertices": 7548,

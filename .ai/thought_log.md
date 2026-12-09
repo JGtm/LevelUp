@@ -1,3 +1,9 @@
+## [2026-12-09] Images Satellite des cartes sans partie sur le poste (import E3) - Complété
+
+- **Décision** : les matchs des cartes manquantes (un par carte, tirés de l'instantané du registre du VPS, lecture seule) sont importés dans une COPIE de la racine du bureau, jamais dans la racine réelle : l'application installée refuse une base au schéma plus récent. Le rendu passe par la release lancée en développement sur la copie, l'outil hors dépôt s'y branche (`--attacher`). Les routes de match exigent la participation du joueur de la page et la scène 3D n'utilise que son jeton : le joueur du poste est inscrit participant dans la copie seulement.
+- **Résultats** : 29 images rendues, 27 versées par `mapfond-build --vue3d-seul` (Credence et Dawnbreaker vides, refusées) ; galerie à 83 cartes sur 114. Sans image : 9 cartes dont les parties sont d'un mode que le rejeu ne lit pas, Boulevard hors catalogue, Immolate (page muette), Alpha Site (film absent), 5 cartes sans partie (identifiants à fournir). Bases joueur du bureau inchangées (date du 2026-12-08) ; jeton tourné reporté. Tests `mapfond-build`, `mapfond-webp`, `mapfondsidecar`, `filmcorpus`, `api/wire`, `service` (Vue 3D) verts.
+- **Suite** : toutes les images refaites d'un coup après l'intégration de la scène 3D de Hindsight 0.2.x ; la copie et les outils sont gardés hors dépôt.
+
 ## [2026-12-09] Commande `import-matches` : matchs par identifiant dans la base partagée (E1) - Complété
 
 - **Décision** : `levelup import-matches` récupère des matchs nommés par identifiant par la chaîne de la synchronisation (`fetchMatchData`, noms d'assets, `persistFetchedMatch`, lot INSERT seul) sur un moteur `sharedOnly` qui n'ouvre ni n'écrit aucune base de joueur, puis archive leur film par le chemin d'`archive-films`. Déjà au registre = sauté et compté ; 404/410 = compté ; identifiant invalide refusé avant tout accès. Le code vit dans `engine_batch_path.go` (gel du nombre de fichiers racine de `sync`).
