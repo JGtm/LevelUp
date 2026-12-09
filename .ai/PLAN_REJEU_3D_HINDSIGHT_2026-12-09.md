@@ -314,7 +314,21 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     1 552 films sur 1 552). Points 3, 5 et 6 repris sur les rejeux déjà générés (qui ont reçu le tableau des scores),
     sans lire de film ; témoin du point 8 refait sur le fil des kills (branche `feat/sonde-temoin-gestes`), passe
     ciblée après le créneau du chantier précision.
-  - [ ] 3, 5, 6 : mesure sur les rejeux générés en cours.
+  - Mesure sur les 1 463 rejeux générés (`couches-e74c24efa2a3`, cuits le 09/12 avec le tableau des scores ; programme et
+    tableaux par film dans le scratchpad `rejeux_cuits/`), vérifiée :
+    - 3 : `deathsWithoutLife` > 0 sur 125 films (1 sur 101 films, 2 sur 18, 3 sur 5, 9 sur `52fc79ef`), 161 morts au
+      total, toutes builds de 1.8 à 1.13 ; les « deux témoins » du backlog ne sont pas un cas isolé.
+    - 5 : 9 films à éliminations sans aucune victime, tous anciens (1.11 : 7, 1.12 : 1, 1.10 : 1), aucun en 1.13 ;
+      141 023 éliminations sur 144 749 ont une victime.
+    - 6 : 149 vies `unknown` avec ligne au tableau des scores sur 51 films (1.13 : 32 ; 1.10 : 71 ; 1.11 : 40), les
+      4 070 autres sont sans ligne (bots, vies sans nom). Deux signatures lues dans les documents : vie finie avant le
+      coup d'envoi, horloge arrêtée à 600 s (`3372e7eb`) ; vies finies ensemble horloge arrêtée à 0 en fin de manche
+      (`443426df`, 33 vies). Le document ne marque aucune prolongation.
+    - Gestes : les documents confirment 227 692 gestes lus et 1 848 sans joueur (v1.9.x) ; la sonde, au décodeur de la
+      branche, en compte 268 844 et 4 181 : écart de sortie à expliquer par le rapport des couches (A.5) avant le tag.
+  - [ ] 3, 5, 6 : instruction ciblée (une lecture d'agent, quelques films, après le créneau du chantier précision) :
+    `52fc79ef` et `1629c1b2` (3), `0d0bc019` et `bf831a6b` (5), `3372e7eb`, `443426df` et `58d09c44` (6) ; cause lue
+    dans la grammaire, correctif sur preuve, sinon `[!]` avec la mesure ci-dessus.
   - [!] 7 : 4 181 gestes avec unité lisible mais sans joueur (1.13 : 3 338). Cause lue dans la grammaire
     (`gestes.go`, `lireJoueurDuMessage`) : l'index de joueur n'est écrit que pour un humain ; l'absence est la signature
     d'un auteur non humain. Parmi ceux dont la piste est retrouvée, 89 % retombent sur un bot (0,02 % pour les gestes
@@ -329,8 +343,13 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
   - [ ] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
     (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
-    la passe réelle, sur des copies des bases ; gates build, vet, tests et archlint verts selon l'agent). Reste à la
-    lancer sur les 10 films (parc). Piste déduite du code : le temps « non situé » ne masque pas un portage ; l'écart
+    la passe réelle, sur des copies des bases ; gates build, vet, tests et archlint verts selon l'agent). Lancée le 09/12
+    sur les 10 films (copies des bases, rejeux `couches-e74c24efa2a3`, décodeur de la branche) : 8 films d'accord pour
+    chaque joueur (un écart de 561 ms) ; `1af26997` : 20,8 s de portage dans le document hors de toute vie nommée,
+    absentes du sync (hypothèse déduite confirmée) ; `3efe4592` (27 joueurs) : 6 joueurs à 0 au sync et de 3,9 à 100 s
+    au document, dans leurs vies. Limite : le sync vient du décodeur de la branche, le document de v1.9.x ; l'écart de
+    `3efe4592` est à refaire contre un document cuit par la même version avant d'en tirer une cause (instruction
+    ciblée avec les points 3, 5, 6). Piste déduite du code : le temps « non situé » ne masque pas un portage ; l'écart
     serait le portage hors de toute vie nommée.
 - [x] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
   Fait (8e662b9, 9b05d42) : `SchemaVersion` 151, entrée `v151` qui reprend chacun de ses numéros 131 à 150 (141 score
@@ -383,7 +402,9 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
   poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
-  jusque-là par ce chantier.)
+  jusque-là par ce chantier. Fait le 09/12 : mesure « après » du chantier précision sur 40 films, feu vert pour le
+  tag : 327 joueurs sur 329 identiques, 2 améliorés, aucun recul ; à 3 points ou moins, classique 95,7 % puis 96,9 %,
+  Fiesta inchangée à 78,5 %. Note de ce chantier : une cuisson hors LevelUp doit passer `RandomStarts` selon le mode.)
   1. `go test ./...` du décodeur, vert.
   2. Sous `GOWORK` pointé sur la branche : `go test ./internal/archlint/...` de LevelUp, en particulier
      `TestUneSeuleConversionBooleenneParPaquet`, `TestLaBriqueNeConnaitPasSonHote`, `TestFilmdecPackageVarsNeCroitPas`
