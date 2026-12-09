@@ -4,6 +4,26 @@
 - **Résultats** : mesure `diag-precision-film` sur une copie de la base (1 463 rejeux). Tous les joueurs de la 1.13 à 3 points ou moins de l'API : Fiesta 70,7 -> 73,4 %, classiques 90,6 -> 92,7 %. Joueurs à lecture suffisante : Fiesta 76,0 % (2 824), classiques 95,1 % (6 166). Lignes joueur-arme approximatives : 27,1 -> 23,7 %. Huit passes dérivées refaites, toutes en code 0, après un redémarrage du poste qui avait laissé un journal d'écriture sur la base partagée ; ce journal s'est rejoué sans erreur, vérifié d'abord sur une copie. Anciens rejeux retirés (2,8 Gio). Revues aveugles : un P1 et trois P2 ; le P1 et deux P2 corrigés avec tests, le troisième P2 au backlog. CI de la release verte.
 - **Suite** : rattrapage des rôles par la session du plan du 8 décembre. Nouvelle version du décodeur préparée par la session du rejeu 3D (reprises de la copie du contributeur), qui mesurera son gain contre la mesure v1.9.4. Sept entrées neuves en section « précision » du backlog, dont les matchs d'essai pour le Disrupteur, le Crémateur et les tourelles de véhicule.
 
+## [2026-12-09] Rejeu 3D Hindsight, B.1 : copies du contributeur rangées dans son module - Complété
+
+- **Décision** : ses copies des images de carte et du lecteur de fichiers deviennent des paquets de son module (imports réécrits, `replace` retirés), pour que LevelUp puisse importer son application ; le décodeur copié suit jusqu'à B.2. Témoin des constructions non déterministes = structure et ensemble d'empreintes (D-21).
+- **Résultats** : commit a2a5a7bf sur `integration/hindsight` du fork (non poussé) ; build, vet et tests identiques avant/après ; carte native en PNG identique octet pour octet ; non-déterminisme préexistant du calque Forge et du KTX2 noté en découverte.
+- **Suite** : B.2 attend la publication du décodeur (A.7) ; A.2 en cours.
+## [2026-12-09] Rejeu 3D Hindsight, A.1 : fil des morts repris dans le décodeur - Complété
+
+- **Décision** : icônes et étiquettes de la grenade à pointes, du Scrap Cannon, du lance-grenades du Falcon et de la mêlée d'abordage reprises dans les tables du décodeur ; `killsource.Rev` monté (les tables sont dans le périmètre de la couche).
+- **Résultats** : deux commits sur `feat/reprises-hindsight` du décodeur, tests ciblés verts rejoués par le pilote ; la clé `hinf_spike_grenade` manque au registre d'armes de LevelUp (ajout prévu en C.1).
+- **Suite** : lot A.2 (kills), preuve sur le parc par les kills par joueur de l'API.
+## [2026-12-09] Rejeu 3D Hindsight, A.0 : liste fermée des reprises du décodeur - Complété
+
+- **Décision** : aucun canal en double ni changement cassant dans le décodeur ; l'hôte du contributeur est adapté à nos canaux dans le fork ; genre 30 ouvert build par build sur preuve ; cache de chunks et table `ScoreTarget` exclus (non appelés par son hôte) (plan, D-15 à D-20).
+- **Résultats** : `reprises_decodeur.md` en annexe, 34 lignes, couverture 25 / 25 et 28 / 28 ; son hôte compile contre v1.9.4 avec environ 200 erreurs (champs et signatures au-delà des 28 symboles) ; la mêlée d'abordage ne change ni les touches ni la précision.
+- **Suite** : lot A.1 (fil des morts) sur la branche `feat/reprises-hindsight` du décodeur ; B.1 en cours.
+## [2026-12-09] Rejeu 3D : plan de reprise sur Hindsight 0.2.x (application 3D du contributeur) - En cours
+
+- **Décision** : le fork repart de la 0.2.x du contributeur ; un seul décodeur, le nôtre, qui reprend tous ses changements (v1.10.0, schéma 151) ; ses copies des images de carte et du lecteur de fichiers restent dans son module ; PR #3, #5, #6, #7, #9 fermées chez lui, #4 et #8 refaites ; l'affichage du taux de touches à la tête revient à une autre session (`.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md`, D-1 à D-14).
+- **Résultats** : inventaires rangés dans `.ai/annexes_rejeu_3d_hindsight/` (décodeur : 38 changements, 19 absents, 6 partiels, rien sur la précision par arme ; sa scène appelle 28 symboles absents de notre v1.9.4) ; le message d'équipement (genre 30) n'arrête que 195 trames de 35 films des versions 1.9 et 1.10 du jeu, zéro en 1.11 à 1.13.
+- **Suite** : piste A (décodeur v1.10.0) et piste B.1 (copies rangées dans son module) en parallèle.
 ## [2026-12-08] Badge MVP / LVP : éliminations parfaites lues dans le film (M.1, D-19) - En cours
 
 - **Décision** : le film range ses éliminations parfaites à côté du résumé d'usage (`match_usage_players.perfect_kills`, drapeau `match_usage_films.perfect_read`, vrai seulement si le calque des médailles est lu et qu'aucune médaille n'est écartée) ; les deux lectures du tableau final (page du match, historique) partagent une CTE qui préfère ce compte à `medals_earned` ; la projection des rôles applique la même règle au tableau qu'elle lit avant l'écriture du résumé. Révisions montées : `UsageLevelUpRev` lu3, `roletimeline.Rev` 2 (rattrapage `backfill-usage-summary` puis `backfill-role-timeline`, qui relisent les documents rangés, sans régénération des rejeux).
