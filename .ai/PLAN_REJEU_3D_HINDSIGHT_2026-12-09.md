@@ -339,6 +339,15 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   (reprise 11, A.5) ; littéral `HeadshotMultiplier` dans un test de `replay` (G.1). Deux attendus de C.1 : surface de
   la façade 182 pour 181 et famille `killsource` 37 pour 36 (hausse datée et justifiée à la montée) ; entrées
   `deathCounterWindowFrames` et `eliminationDeathWindowFrames` sans objet (A.5 ter point 2).
+  Les trois écarts du décodeur sont corrigés : 397a9ea (noms tirés de l'énumération), cf6ca89 (repli
+  `repli_lancer_place_au_plus_proche_du_lanceur` au registre, condition « non résolu », compté au déclenchement),
+  765226d (fonctions déplacées dans `grammar`, sortie identique : `grammar.Rev` gardée, empreinte des sources refigée,
+  décision du pilote). Les trois tests de LevelUp sont verts sous GOWORK ; `internal/...` et `replay` du décodeur verts.
+  Demande de la session des images Satellite (09/12) : le décodeur recopie dans ses données de test le catalogue des
+  bornes de LevelUp, que son test exige identique octet pour octet (101 cartes en v1.9.4 ; 102 avec Boulevard,
+  déjà dans la release ; 115 sur sa branche des cartes Forge). La v1.10.0 recopie le catalogue FINAL avant le tag, sur
+  le sha que cette session donnera. Si elle publie une v1.9.5 (seulement cette copie, depuis v1.9.4) pour rendre la CI
+  de la release verte plus tôt, sa branche est fusionnée dans `feat/reprises-hindsight`.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
   poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
