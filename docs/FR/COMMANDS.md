@@ -1769,6 +1769,20 @@ correctif du nommage doit apporter sur le parc entier. Nommer la racine de trava
 scratchpad (hygiène du disque).
 
 ```bash
+levelup diag-portages --base <COPIE de la base partagée> --rejeux <dossier des documents de rejeu> --films <racine du cache des films> \
+  --matchs <id[,id...]> | --fichier <liste> [--metadata <COPIE de la base metadata>] [--seuil-ms 1000] [--title slug]
+```
+
+Portages d'objectif, sync contre document de rejeu. Pour chaque match nommé, la commande décode le
+film du cache par la chaîne de la production (`KillSourceCollector.PortagesPourDiagnostic` :
+`replay.PortagesAuSync` et le placement des vies, rien d'écrit), lit les intervalles `carried` du
+document rangé, et rend par joueur (libellé neutre, quatre derniers chiffres du xuid) les deux totaux,
+les morceaux présents d'un seul côté (début, fin, durée, part dans ou hors d'une vie nommée, borne haute
+du temps « non situé ») et une cause : `decodeur` (les intervalles diffèrent), `placement` (ils
+concordent, `carrier_ms` s'en écarte) ou `accord`. Elle lit une COPIE de la base (jamais celle d'un
+serveur vivant) et prend le verrou solo de décodage.
+
+```bash
 LEVELUP_LOG_LEVEL=debug go run ./cmd/replay-build --map "<nom de carte>" --facts <f>.facts.json \
   --cpuprofile tmp/<f>.cpu.prof --memprofile tmp/<f>.heap.prof <short8> [dossierFilm]
 ```

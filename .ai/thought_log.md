@@ -1,3 +1,9 @@
+## [2026-12-09] Commande `diag-portages` : portages du drapeau, sync contre document (A.5 ter, n° 43) - Complété
+
+- **Décision** : `levelup diag-portages` rejoue la chaîne de la production jusqu'au placement des vies (`KillSourceCollector.PortagesPourDiagnostic`, mêmes fonctions que la passe, sans écriture) et compare les intervalles du sync (`replay.PortagesAuSync`) à ceux du document rangé (`flagCarries`, crâne, bombe, couronne), par joueur. Logique pure dans `internal/diagportages`, testée sans base. Lit une COPIE de la base (`--base`, `--metadata`), décode les films du cache sous le verrou solo.
+- **Résultats** : tests de la comparaison verts ; commande non lancée sur le parc (consigne : aucune lecture des films pendant une autre lecture). Lecture du code du décodeur v1.9.4 : le placement classe un instant « porteur » avant « non situé » ; le temps non situé ne peut donc pas cacher un portage de `carrier_ms`. La part qui manque à `carrier_ms` est le portage hors de toute vie nommée, que la commande chiffre.
+- **Suite** : lancer la commande sur les dix films du plan (F.3), classer chaque écart côté décodeur ou côté placement.
+
 ## [2026-12-09] Images Satellite des cartes sans partie sur le poste (import E3) - Complété
 
 - **Décision** : les matchs des cartes manquantes (un par carte, tirés de l'instantané du registre du VPS, lecture seule) sont importés dans une COPIE de la racine du bureau, jamais dans la racine réelle : l'application installée refuse une base au schéma plus récent. Le rendu passe par la release lancée en développement sur la copie, l'outil hors dépôt s'y branche (`--attacher`). Les routes de match exigent la participation du joueur de la page et la scène 3D n'utilise que son jeton : le joueur du poste est inscrit participant dans la copie seulement.

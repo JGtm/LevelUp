@@ -1691,6 +1691,19 @@ named lives lost, names changed, teams changed and re-cut tracks — the proof a
 give on the whole park. Give the work root a `parc*` name in the scratchpad (disk hygiene).
 
 ```bash
+levelup diag-portages --base <shared DB COPY> --rejeux <replay documents dir> --films <film cache root> \
+  --matchs <id[,id...]> | --fichier <list> [--metadata <metadata DB COPY>] [--seuil-ms 1000] [--title slug]
+```
+
+Objective carries, sync against replay document. For each named match it decodes the film from the
+cache by the production chain (`KillSourceCollector.PortagesPourDiagnostic`: `replay.PortagesAuSync`
+and the life placement, nothing written), reads the `carried` intervals of the stored document, and
+reports per player (neutral label, last four digits of the xuid) the two totals, the pieces present
+on one side only (start, end, duration, share inside or outside a named life, upper bound of the
+"unplaced" time) and a cause: `decodeur` (intervals differ), `placement` (intervals agree, `carrier_ms`
+does not) or `accord`. It reads a COPY of the DB (never a live server's) and takes the solo decode lock.
+
+```bash
 LEVELUP_LOG_LEVEL=debug go run ./cmd/replay-build --map "<map name>" --facts <f>.facts.json \
   --cpuprofile tmp/<f>.cpu.prof --memprofile tmp/<f>.heap.prof <short8> [filmDir]
 ```
