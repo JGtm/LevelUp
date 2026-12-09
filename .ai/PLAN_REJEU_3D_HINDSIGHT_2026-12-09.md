@@ -347,8 +347,13 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     09/12) : parmi les mêlées en désaccord suivies d'un kill dans la seconde, le tueur est le propriétaire de la piste
     (la règle) 277 fois, l'index du geste 1 fois, ni l'un ni l'autre 222 fois ; contrôle sur les accords : auteur 1 102,
     autre 857 (témoin faible, asymétrie nette). Lecture déduite : sur ces films, c'est l'index de joueur publié pour le
-    geste qui est faux, pas la règle ; sortie publiée touchée (`gestures[]`). Cause cherchée dans le code (agent,
-    branche `feat/sonde-temoin-gestes`), puis lecture ciblée.
+    geste qui est faux, pas la règle ; sortie publiée touchée (`gestures[]`). Matrice complète des paires sur 5 films
+    (4dd0c0f, vérifiée) : l'index du geste est une numérotation propre au film, ni l'index de roster ni toujours la
+    place. Place de l'arrivant lue dans le geste exacte en 1.13 (0762ae7c, 6d7c93b3, 58801bc5, 0ae53571), fausse en
+    1.11 ; compactage par les vacants juste sur 1 film 1.11 sur 4 : les deux règles `[!]`. Décision du pilote : l'auteur
+    d'un geste se lit par l'unité de l'en-tête (occupant de la piste), comme la victime d'une touche ; sans piste,
+    l'index du message ; réassignés comptés dans la couverture ; schéma de faits 36 étendu sans nouvelle montée.
+    Correctif en écriture (agent, `feat/sonde-temoin-gestes`), puis fusion, révisions et goldens par le pilote.
   - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
   - [!] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
     (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
