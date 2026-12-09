@@ -1,3 +1,8 @@
+## [2026-12-09] Rejeu 3D Hindsight, A.1 : fil des morts repris dans le décodeur - Complété
+
+- **Décision** : icônes et étiquettes de la grenade à pointes, du Scrap Cannon, du lance-grenades du Falcon et de la mêlée d'abordage reprises dans les tables du décodeur ; `killsource.Rev` monté (les tables sont dans le périmètre de la couche).
+- **Résultats** : deux commits sur `feat/reprises-hindsight` du décodeur, tests ciblés verts rejoués par le pilote ; la clé `hinf_spike_grenade` manque au registre d'armes de LevelUp (ajout prévu en C.1).
+- **Suite** : lot A.2 (kills), preuve sur le parc par les kills par joueur de l'API.
 ## [2026-12-09] Rejeu 3D Hindsight, A.0 : liste fermée des reprises du décodeur - Complété
 
 - **Décision** : aucun canal en double ni changement cassant dans le décodeur ; l'hôte du contributeur est adapté à nos canaux dans le fork ; genre 30 ouvert build par build sur preuve ; cache de chunks et table `ScoreTarget` exclus (non appelés par son hôte) (plan, D-15 à D-20).

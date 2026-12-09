@@ -123,8 +123,11 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   précision (ces effets sont déjà « mêlée » dans `damageeffects/data/effects.tsv`, vérifié), seulement la cause et
   l'icône d'un kill ; le genre 30 n'apporte rien hors des 35 vieux films, l'usage d'équipement des versions 1.11 à
   1.13 se lit sur l'objet porté.
-- [ ] **A.1** Lot « fil des morts » : `killicon/data/rules.tsv` (grenade à pointes avec clé d'arme, Scrap Cannon,
-  mêlée d'abordage, lance-grenades du Falcon) et les étiquettes de dégâts.
+- [x] **A.1** Lot « fil des morts » : `killicon/data/rules.tsv` (grenade à pointes avec clé d'arme, Scrap Cannon,
+  mêlée d'abordage, lance-grenades du Falcon) et les étiquettes de dégâts. Fait (commits 59458f2, 4a0d5ee de
+  `feat/reprises-hindsight`) ; `killsource.Rev` monte à `killsource-2026-12-09` (les tables sont dans son périmètre) ;
+  `go test ./...` vert selon l'agent, tests ciblés killicon, damagetag, killsource, types rejoués verts par le pilote.
+  La clé `hinf_spike_grenade` est absente du registre d'armes de LevelUp (vérifié) : C.1 l'ajoute (D-20).
 - [ ] **A.2** Lot « kills » : index de joueur déplacé, joueur à deux index, source coéquipier de la victime
   (`facts/killsource`), `replay.KillCause`, carte gamertag du fil vers xuid.
 - [ ] **A.3** Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
