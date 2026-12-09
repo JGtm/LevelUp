@@ -147,6 +147,10 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     redondante avec l'appariement exact : gardée comme défense (portage fidèle, coût nul ; décision du pilote). Reste
     la mesure P2-1 (test `research` `TestVentilationSourceVictimeParTag`), à lancer quand A.3 a fini de lire le parc ;
     cet outil se retire à la clôture du plan s'il n'a plus d'usage.
+    Mesure P2-1 faite (annexe `ventilation_p21_tags.md`, 1 462 films) : tags faibles retenus `0000005f` (84 lignes),
+    `0000d627` (13), `0000d57e` (ARME, 10), `00000027` (DEGAT_GLOBAL, 2), `0000b2a5` (INCONNU, 1). Décision du
+    pilote : sous 0x10000, seuls `0000005f`, `0000d627` et les classes ARME ou GRENADE sont admis (au plus 3 lignes
+    perdent ce repli) ; correctif confié à l'agent de la cause des kills, commit à part.
 - [ ] **A.3** (en cours de clôture) Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
   quand il la porte, sinon marquées dans la chronique), catégorie de dégât gardée (`damages[].category`), dégâts
   d'entité sans piste de vie. Le genre 30 se juge sur TOUT le rejeu, pas seulement sur les touches (user,
