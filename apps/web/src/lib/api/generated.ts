@@ -13025,7 +13025,7 @@ export interface components {
             performance_score: number | null;
             role_time?: components["schemas"]["RoleTime"];
             /**
-             * @description État des rôles MVP et LVP de la session : mesurés, aucune mesure rangée (film absent ou pas encore lu), film lu mais non mesurable, ou matchs mesurés sans ligne du joueur.
+             * @description Rôles : mesurés ; no_film, rien de rangé ; unmeasured, film non mesurable ; player_absent, joueur absent des matchs mesurés.
              * @enum {string}
              */
             role_time_status?: "measured" | "no_film" | "unmeasured" | "player_absent";
