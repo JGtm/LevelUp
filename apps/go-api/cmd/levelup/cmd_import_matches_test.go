@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"levelup/go-api/internal/config"
+	"levelup/go-api/internal/platform/auth/tokencipher"
 	go_sync "levelup/go-api/internal/sync"
 )
 
@@ -100,5 +101,39 @@ func TestImportMatches_FilmAbsentChezHaloCompte(t *testing.T) {
 	b := archiverLesFilms(context.Background(), context.Background(), telechargeurSansFilm{}, racine, []string{idImportA})
 	if b.expires != 1 || b.sauves != 0 || b.erreurs != 0 {
 		t.Fatalf("bilan = %+v, attendu 1 film absent compté, aucune erreur", b)
+	}
+}
+
+// Sans --bureau la configuration du processus est gardée telle quelle ; avec --bureau, c'est celle du
+// chargeur du profil de bureau (racine de données et coffre de jetons de l'application).
+func TestConfigurationDeLImport_BureauChoisitLeProfilBureau(t *testing.T) {
+	courante := &config.AppConfig{RepoRoot: t.TempDir()}
+	bureau := &config.AppConfig{RepoRoot: t.TempDir()}
+	appels := 0
+	avant := chargerConfigBureau
+	chargerConfigBureau = func() (*config.AppConfig, error) { appels++; return bureau, nil }
+	t.Cleanup(func() { chargerConfigBureau = avant })
+
+	got, err := configurationDeLImport(courante, false)
+	if err != nil || got != courante || appels != 0 {
+		t.Fatalf("sans --bureau : cfg=%p err=%v appels=%d, attendu la configuration du processus, aucun chargement", got, err, appels)
+	}
+	got, err = configurationDeLImport(courante, true)
+	if err != nil || got != bureau || appels != 1 {
+		t.Fatalf("avec --bureau : cfg=%p err=%v appels=%d, attendu la configuration du profil de bureau", got, err, appels)
+	}
+}
+
+// Le chargeur réel de --bureau est celui du profil de bureau, qui porte le coffre de jetons.
+func TestImportMatches_BureauUtiliseLeChargeurDuProfilBureau(t *testing.T) {
+	t.Setenv(config.EnvDataDir, t.TempDir())
+	t.Setenv("LEVELUP_DEMO_MODE", "")
+	t.Cleanup(func() { tokencipher.InstallProcess(tokencipher.Plain()) })
+	cfg, err := chargerConfigBureau()
+	if err != nil {
+		t.Fatalf("chargerConfigBureau: %v", err)
+	}
+	if cfg.Deployment != config.DeploymentDesktop || !cfg.Capabilities.TokenVault {
+		t.Fatalf("profil = %q, TokenVault = %v : attendu le profil de bureau avec son coffre", cfg.Deployment, cfg.Capabilities.TokenVault)
 	}
 }

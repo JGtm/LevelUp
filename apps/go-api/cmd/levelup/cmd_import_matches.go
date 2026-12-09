@@ -25,6 +25,10 @@ package main
 //	levelup import-matches --match ID[,ID...] --dry-run          # ce qui entrerait, aucune requête
 //	levelup import-matches --from-file ids.txt --player GAMERTAG # un identifiant par ligne
 //	levelup import-matches --match ID --match ID --player GAMERTAG
+//	levelup import-matches --bureau --from-file ids.txt --player GAMERTAG   # application de bureau FERMÉE
+//
+// `--bureau` charge la configuration sous le profil de bureau (config.LoadDesktopTool) : racine de données
+// de l'application (`LEVELUP_DATA_DIR`, sinon le dossier LevelUp de `%LOCALAPPDATA%`) et jetons scellés par son coffre.
 
 import (
 	"context"
@@ -63,6 +67,20 @@ type importOptions struct {
 	player   string
 	cacheDir string
 	dryRun   bool
+	bureau   bool
+}
+
+// chargerConfigBureau charge la configuration du profil de bureau ; variable pour que les tests n'ouvrent pas
+// le coffre du système.
+var chargerConfigBureau = config.LoadDesktopTool
+
+// configurationDeLImport rend la configuration de la commande : celle du processus, ou, avec --bureau, celle de
+// l'application de bureau installée (racine de données et coffre de jetons du bureau).
+func configurationDeLImport(cfg *config.AppConfig, bureau bool) (*config.AppConfig, error) {
+	if !bureau {
+		return cfg, nil
+	}
+	return chargerConfigBureau()
 }
 
 // identifiantsAImporter rassemble `--match` et `--from-file`, en minuscules, sans doublon, dans l'ordre de
@@ -110,12 +128,17 @@ func runImportMatches(cfg *config.AppConfig, args []string) error {
 	fs.StringVar(&o.player, "player", "", "joueur dont le jeton ou la mise en commun sert (obligatoire hors --dry-run)")
 	fs.StringVar(&o.cacheDir, "cache", "", "racine du cache de films (défaut : celle d'archive-films)")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "dire ce qui serait importé, sans requête ni écriture")
+	fs.BoolVar(&o.bureau, "bureau", false, "opérer sur l'application de bureau installée (profil bureau : sa racine de données et son coffre de jetons) ; l'application doit être fermée")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	ids, err := identifiantsAImporter(o.matchs, o.fromFile)
 	if err != nil {
 		return err
+	}
+	cfg, err = configurationDeLImport(cfg, o.bureau)
+	if err != nil {
+		return fmt.Errorf("--bureau : %w", err)
 	}
 	if !o.dryRun && o.player == "" {
 		return fmt.Errorf("import-matches exige --player hors --dry-run : le joueur dont le jeton ou la mise en commun sert")

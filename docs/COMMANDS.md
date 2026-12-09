@@ -620,7 +620,15 @@ stopped** (single writer, ADR 0013), `--dry-run` included. The data root is the 
 go run ./cmd/levelup import-matches --match ID[,ID...] --dry-run            # what would enter, no request, no write
 go run ./cmd/levelup import-matches --match ID --match ID --player GAMERTAG   # repeatable
 go run ./cmd/levelup import-matches --from-file ids.txt --player GAMERTAG     # one id per line (# comments)
+go run ./cmd/levelup import-matches --bureau --from-file ids.txt --player GAMERTAG   # the installed desktop app (closed)
 ```
+
+- `--bureau` loads the configuration under the desktop deployment profile (`config.LoadDesktopTool`): the data root is the
+  application's (`LEVELUP_DATA_DIR` if set, otherwise the `LevelUp` folder under `%LOCALAPPDATA%`) and the token files are read
+  through its DPAPI vault. **Close the application first** (single writer, ADR 0013). Side effects of the desktop profile: the
+  session secret file of the data root is read, and created if missing; the system time zone and language are read; the
+  `.env.local` of the data root is loaded without overriding a variable already set. Without `--bureau`, the CLI keeps its
+  default profile and cannot open the sealed token files of a desktop data root.
 
 - Written by the sync path (`persist.BatchBuilder`, INSERT only, ADR 0019/0030) into the shared database
   ONLY. No player database is opened or written: a player sees a match in their history and statistics

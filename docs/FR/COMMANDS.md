@@ -644,7 +644,15 @@ processus : `LEVELUP_DATA_DIR` vise l'application de bureau installée, sinon `d
 go run ./cmd/levelup import-matches --match ID[,ID...] --dry-run            # ce qui entrerait, sans requête ni écriture
 go run ./cmd/levelup import-matches --match ID --match ID --player GAMERTAG   # répétable
 go run ./cmd/levelup import-matches --from-file ids.txt --player GAMERTAG     # un identifiant par ligne (# commentaires)
+go run ./cmd/levelup import-matches --bureau --from-file ids.txt --player GAMERTAG   # l'application de bureau installée (fermée)
 ```
+
+- `--bureau` charge la configuration sous le profil de déploiement de bureau (`config.LoadDesktopTool`) : la racine de données est
+  celle de l'application (`LEVELUP_DATA_DIR` si elle est posée, sinon le dossier `LevelUp` de `%LOCALAPPDATA%`) et les fichiers de
+  jetons se lisent par son coffre DPAPI. **Fermer l'application avant** (un seul writer, ADR 0013). Effets de bord du profil de
+  bureau : le fichier du secret de session de la racine de données est lu, et créé s'il manque ; le fuseau et la langue du système
+  sont lus ; le `.env.local` de la racine de données est chargé sans écraser une variable déjà posée. Sans `--bureau`, la CLI garde
+  son profil par défaut et ne peut pas ouvrir les fichiers de jetons scellés d'une racine de données du bureau.
 
 - Écrit par la chaîne de la synchronisation (`persist.BatchBuilder`, INSERT seul, ADR 0019/0030) dans la base
   partagée SEULEMENT. Aucune base de joueur n'est ouverte ni écrite : un joueur voit un match dans son
