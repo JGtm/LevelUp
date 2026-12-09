@@ -1027,8 +1027,8 @@ fr = "Pas de rôles à montrer pour cette session."
 en = "No roles to show for this session."
 
 [session.roles.empty_no_film]
-fr = "Pas de rôles à montrer : aucun film de cette session n'a encore été lu (film absent ou pas encore lu)."
-en = "No roles to show: none of this session's films has been read yet (missing, or waiting to be read)."
+fr = "Pas de rôles à montrer : aucun film de cette session n'a encore été lu."
+en = "No roles to show: none of this session's films has been read yet."
 
 [session.roles.empty_unmeasured]
 fr = "Pas de rôles à montrer : le film des matchs de cette session est là, mais il n'a pas pu être lu."

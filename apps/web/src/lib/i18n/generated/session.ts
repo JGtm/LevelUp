@@ -240,7 +240,7 @@ export const sessionManifest = {
   "session.filters.reset": { fr: "Réinitialiser", en: "Reset" },
   "session.roles.center": { fr: "en MVP", en: "as MVP" },
   "session.roles.empty": { fr: "Pas de rôles à montrer pour cette session.", en: "No roles to show for this session." },
-  "session.roles.empty_no_film": { fr: "Pas de rôles à montrer : aucun film de cette session n'a encore été lu (film absent ou pas encore lu).", en: "No roles to show: none of this session's films has been read yet (missing, or waiting to be read)." },
+  "session.roles.empty_no_film": { fr: "Pas de rôles à montrer : aucun film de cette session n'a encore été lu.", en: "No roles to show: none of this session's films has been read yet." },
   "session.roles.empty_player_absent": { fr: "Pas de rôles à montrer : les films de cette session sont lus, mais le joueur n'y figure pas.", en: "No roles to show: this session's films were read, but the player does not appear in them." },
   "session.roles.empty_unmeasured": { fr: "Pas de rôles à montrer : le film des matchs de cette session est là, mais il n'a pas pu être lu.", en: "No roles to show: this session's matches have a film, but it could not be read." },
   "session.roles.help": { fr: "Part du temps de jeu passé MVP, LVP ou aucun des deux, sur les matchs de la session.", en: "Share of play time spent as MVP, LVP or neither, over the session's matches." },
