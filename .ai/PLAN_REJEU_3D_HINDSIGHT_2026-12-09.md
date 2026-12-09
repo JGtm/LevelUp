@@ -312,6 +312,10 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     (user, 2026-12-09) : les chaînes du projet Ghidra du jeu (juin 2026) du poste, extraites en lecture seule après les
     lectures du parc. Rien trouvé = entrée CLOSE définitivement (retirée du backlog, notée « abandonnée, sources
     épuisées » au registre des reports, sans condition de reprise) : décision du user du 2026-12-09, pour ne plus y revenir.
+    Fait le 09/12 : fonction vérifiée sur 148 noms connus (MurmurHash3 32 bits, graine 0, minuscules) ; export C du
+    projet Ghidra (5,5 millions de chaînes) et base du projet (7,2 millions de plus), ASCII et UTF-16, découpes et
+    préfixes de famille : aucune chaîne ne vaut la cible. Entrée retirée du backlog, registre marqué « abandonnée,
+    sources épuisées », sans condition de reprise.
   - [x] 2 : 6193ee0, fenêtres en millisecondes, sortie identique au pas de 33 ms ; tombent à la montée (C.1) les deux
     dernières entrées de `allowlistSeuilEnImages` (`deathCounterWindowFrames`, `eliminationDeathWindowFrames`) et
     le commentaire qui les annonce.

@@ -141,16 +141,6 @@ corps restent sans propriétaire lisible. Voir aussi l'entrée « [décodeur/tou
 
 ---
 
-### [décodeur/variantes] Option de variante `0x8d9d0ac5` sans nom
-
-**Relevé le 2026-11-29** (item F5.2 du plan du 29 novembre), instruit par le plan du 2026-12-06 (item F7, `[!]`). L'option
-`0x8d9d0ac5` figure dans 36 des 41 films qui portent des options et reste sans nom : sa source n'a pas été trouvée (table des
-modes de libfilmshell et listes publiques essayées). Les 50 autres noms trouvés sont ajoutés, crédités : 64 hachages sans nom
-sur le parc avant, 14 après. **Pour reprendre :** chercher la source du nom (exécutable du jeu, dépôts de Den), sans le
-deviner. **Effort : S à M. Priorité : basse.**
-
----
-
 ### [décodeur/touches] La règle « unité vers piste » désigne un autre joueur que l'index du geste dans 13 % des gestes
 
 Noté le 2026-12-07 (plan du 6 décembre, découvertes de F6a). La règle qui relie une unité à une piste (celle qui nomme la
