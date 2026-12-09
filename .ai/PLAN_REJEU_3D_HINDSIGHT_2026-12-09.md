@@ -237,6 +237,13 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   - Faits : un fichier de faits en schéma 36 écrit plus tôt sur cette branche n'est plus lisible (complément étendu) ;
     36 n'a jamais été publié, une seule montée pour la piste (D-18) tient.
   - Mesure : `TestBilanDesCalquesParFilm` (research, deux lancements branche et ed2b8b0, diff des lignes `film`).
+    Faite le 09/12 sur tout le parc (1 560 films, 71 sans faits cuits, 0 refusé ; v1.9.4 à ed2b8b0, branche à 4aa09e7
+    avec l'auteur du geste par l'unité ; sorties dans le scratchpad `bilan/`). Totaux qui changent, tous les autres
+    calques identiques en nombre : `shots` +66 444 (+2,0 %, tous à position estimée : tenue 31 504, interpolée 28 597,
+    plus proche 5 502, dernière 51, aucune 791, ligne 7) ; `grenades` +2 501 (+1,4 %) ; `grappleLines` +172 ;
+    `padCandidates` +31, `padPickups` +151, `weaponPads` +8 ; calques neufs `pings` 25 111, `objectKnockbacks` 3 448,
+    `padCandidatePicks` 1 721. `gestures` inchangé (245 717) : le correctif de l'auteur change des attributions, pas
+    des nombres. 1 557 lignes de film sur 1 560 diffèrent (les calques neufs).
   - Découvertes : glissade et accroupi déduits des pressions de commande avec cinématique dans sa copie, absents chez
     nous et hors de la liste ; ordre de `tracks[]` (début puis slot) chez lui ; les deux à voir au contrôle de
     compilation de son hôte.
@@ -326,6 +333,9 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
       (`443426df`, 33 vies). Le document ne marque aucune prolongation.
     - Gestes : les documents confirment 227 692 gestes lus et 1 848 sans joueur (v1.9.x) ; la sonde, au décodeur de la
       branche, en compte 268 844 et 4 181 : écart de sortie à expliquer par le rapport des couches (A.5) avant le tag.
+      Expliqué le 09/12 : le rapport des couches donne 245 717 gestes publiés en v1.9.4 comme sur la branche ; l'écart
+      vient des corpus et des comptes (rejeux générés plus anciens, sonde qui compte aussi copies et gestes sans
+      joueur), pas d'un changement de sortie de cette version.
   - [!] 3, 5, 6 : instruction ciblée le 09/12 (sondes `corps` et `victimes-bis`, a37d0d5, sur 15 films) sans cause
     établie : l'instrument refait le tableau des scores depuis le rejeu généré, mais la lecture ne l'a pas apparié
     (« tableau des scores absent » ; diagnostic ajouté en 5eaf79e). Pistes lues dans le code ou les rejeux, non
