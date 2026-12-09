@@ -147,6 +147,10 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     redondante avec l'appariement exact : gardée comme défense (portage fidèle, coût nul ; décision du pilote). Reste
     la mesure P2-1 (test `research` `TestVentilationSourceVictimeParTag`), à lancer quand A.3 a fini de lire le parc ;
     cet outil se retire à la clôture du plan s'il n'a plus d'usage.
+    Mesure P2-1 faite (annexe `ventilation_p21_tags.md`, 1 462 films) : tags faibles retenus `0000005f` (84 lignes),
+    `0000d627` (13), `0000d57e` (ARME, 10), `00000027` (DEGAT_GLOBAL, 2), `0000b2a5` (INCONNU, 1). Décision du
+    pilote : sous 0x10000, seuls `0000005f`, `0000d627` et les classes ARME ou GRENADE sont admis (au plus 3 lignes
+    perdent ce repli) ; correctif confié à l'agent de la cause des kills, commit à part.
 - [ ] **A.3** (en cours de clôture) Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
   quand il la porte, sinon marquées dans la chronique), catégorie de dégât gardée (`damages[].category`), dégâts
   d'entité sans piste de vie. Le genre 30 se juge sur TOUT le rejeu, pas seulement sur les touches (user,
@@ -202,10 +206,55 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   Mesures sur le parc en attente (une à la fois, après la ventilation P2-1 lancée à 14:23 et le créneau du chantier
   précision) : gate D-16 ; concordance par build (`TestConcordanceCategorieDegatCategorieMort`, 35 films anciens et 20
   récents) ; `go test ./...` avec données (`-p 1`) sur la tête de la branche après A.5.
-- [ ] **A.5** Lot « 3D » : pings, grenades de distributeur, poussées d'objet (`ObjectKnockback`), grappin
+- [ ] **A.5** (code fait, mesure du parc en attente) Lot « 3D » : pings, grenades de distributeur, poussées d'objet (`ObjectKnockback`), grappin
   (`GrappleItem`), `GrenadeItem`, `EquipmentPadDTO`, `PlayerAction` publics, identifiant de type et hauteur des zones,
   `ScanFilmPlayerTable`, et le reste de la liste A.0.
-- [ ] **A.5 bis** Fusion de la branche `fix/precision-v110` du chantier précision (accord du user du 2026-12-09 :
+  Rendu (17 commits de 72a8a7d à 07195d9 et deux commits d'empreintes, sur `feat/reprises-hindsight`) :
+  - [x] 6, 7, 11, 12, 13, 15, 16, 17, 18, 19, 20, 36a. Ligne 7 : tout enregistrement de tir est un tir de `shots[]`,
+    avec sa source de position `ps` ; un tir `ps=none` est posé en (0,0) et ne se dessine pas (C.1 : le rejeu 2D de
+    LevelUp l'écarte du dessin, D-20). Un tir « ambigu » est celui d'un joueur à deux slots : il va au slot du même joueur
+    le plus proche dans le temps, aucun changement de tireur. Le bilan des tirs par arme compte depuis les événements de
+    tir et la numérotation, pas depuis `shots[]` : la précision par arme ne bouge pas par cette ligne (déduit, code lu ;
+    la mesure après du chantier précision le confirmera).
+  - [~] 14 : déjà couverte (une commande se rattache au siège du roster sans place lue dans les tirs ; test b126a73).
+  - [x] 21 en partie : bouclier et santé d'un point de piste pris au dernier enregistrement de la trame. [!] le reste
+    (vitalités sans position, colonnes de vitalité du plein débit) : demande un nouveau scan et un nouveau canal de
+    faits, hors d'une reprise ; son hôte lira `vitals[]` (B.2) ; décision du pilote. Deux sources du bouclier
+    (`vitals[]` et points de piste) gardées.
+  - [!] 25 : exclue (D-19).
+  - [~] 31b : D-15, son hôte adapté à `gestures[]` et `reloads[]` en B.2 ; un champ qui manquerait se voit au contrôle
+    de compilation de son hôte, avancé avant A.6.
+  - Façade `decfilm` inchangée ; symboles ajoutés à `replay` et `types` listés dans le rendu de l'agent (plafonds en C.1).
+  - Faits : un fichier de faits en schéma 36 écrit plus tôt sur cette branche n'est plus lisible (complément étendu) ;
+    36 n'a jamais été publié, une seule montée pour la piste (D-18) tient.
+  - Mesure : `TestBilanDesCalquesParFilm` (research, deux lancements branche et ed2b8b0, diff des lignes `film`).
+  - Découvertes : glissade et accroupi déduits des pressions de commande avec cinématique dans sa copie, absents chez
+    nous et hors de la liste ; ordre de `tracks[]` (début puis slot) chez lui ; les deux à voir au contrôle de
+    compilation de son hôte.
+  - Intégration (pilote, 09/12) : `fix/revue-a2` et `feat/backlog-decodeur` fusionnées dans `feat/reprises-hindsight`
+    (9dde6b8, 0f544d4) ; `go test ./...` sans données et `go vet -tags research` rejoués : seul rouge
+    `TestDocumentShapeMatchesGolden` (A.6). Contrôle avancé de compilation de son hôte contre la branche lancé (A.7
+    point 4 avancé) pour voir avant A.6 un contenu qu'il lirait et que nous ne publions pas.
+  - Contrôle de compilation de son hôte contre la branche (0f544d4) : 48 erreurs (30 de production, 18 de tests), aucune
+    hors de la liste fermée. 24 de nom ou de forme (`damages`/`damage`, `Src`/`effect`, `By` en pointeur,
+    `entityDamages`/`offUnitDamage`, `actions`/`gestures` et `reloads` par `place`, axes des socles en tranche) :
+    adaptés dans son hôte en B.2. Contenu absent, décisions du pilote :
+    - cause de chaque kill (`killCauses[]` : classe, catégorie, source) : son 3D en tire le fil des morts et l'icône
+      d'arme ; `eliminations[]` ne la porte pas. AJOUTÉE avant le tag (ligne 31a, D-15 « ce qu'il porte en plus »),
+      avec `decfilm.ScanFilmPlayerTable`, `FilmPlayerTable` (oubliés en A.5, la façade n'était pas « inchangée » par
+      choix) et `decfilm.OriginOtherSource` (P3-2 de la revue de A.2). FAIT : 04a7b41 (`killCauses[]` omis quand
+      l'hôte n'en fournit pas, sortie identique sinon ; façade +3 symboles), 0257fd2 (tags faibles restreints, P2-1) ;
+      suite rejouée par le pilote, seul rouge le golden de forme (A.6). Décisions du pilote : `ScanFilmPlayerTable` de la
+      façade lit la table aux listes de la session (le garde-rail de la grammaire interdit la lecture brute ; il ne compte
+      plus la déclaration de la façade comme un appel) ; causes dont le tueur est un bot écartées comme chez lui ; pas de
+      bloc de couverture pour `killCauses` (aucun lecteur).
+    - ouverture du calque du drapeau par le mode déclaré (`EntreeDuDrapeau` à quatre arguments) : PAS d'ajout (D-15,
+      D-16) ; son hôte appelle `EntreeDuDrapeauAvecScripts` en B.2. Il diverge de lui seulement quand mode déclaré et
+      scripts divergent, ce que le gate D-16 compte et rapporte au user.
+    - dégâts sans unité nommée : abandonnés en B.2 (son viewer ne les dessine pas, `docs/EVENT-DROPS.md` chez lui).
+    - B.2 : son schéma web strict refuse nos 23 clés racine qu'il ne connaît pas (badge rouge, document servi) ; à
+      ouvrir dans son schéma. `Label` : forme à vérifier en B.2.
+- [x] **A.5 bis** Fusion de la branche `fix/precision-v110` du chantier précision (accord du user du 2026-12-09 :
   trois correctifs de précision par arme dans la même v1.10.0, une seule régénération) dans `feat/reprises-hindsight`,
   quand ce chantier la déclare prête (tests, archlint sous GOWORK, revue, gate du corpus sans PERTE). Si elle n'est pas
   prête à l'ouverture de A.6, décision avec ce chantier : attendre ou version suivante. Dépendance (message du
@@ -213,6 +262,14 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   `replay/tirs_par_place.go`, que A.5 ligne 14 modifie ; il mesure donc APRÈS cette fusion, sur la branche qui porte
   A.5. Lecture du parc : deux lectures ont tourné en même temps le 09/12 vers midi (son étape 0 et le gate de A.3) ;
   désormais il annonce chaque lecture et attend que la nôtre soit finie.
+  Fait le 09/12 : le chantier précision la déclare prête (8aa32c4 : replay-corpus-gate sur 19 témoins, 0 perte, 0
+  changement ; mesure du doute sur 4 films anciens) ; fusionnée sans conflit (641cc40) ; suite sans données rejouée par
+  le pilote, seul rouge le golden de forme. Sa branche ne montait aucune révision de couche : A.6 les monte. Son rouge
+  connu côté LevelUp (`TestContractFixturesMatchCommitted`) est couvert par C.2.
+- Mesures du parc (chaîne lancée à 16:21 depuis le worktree détaché `-wt-mesures` à 2e6688d) : concordance de la
+  catégorie par build (P3-2 de la revue de A.3), gate D-16 (mode déclaré contre scripts), sondes du backlog (A.5 ter
+  points 3, 5, 6, 7, 8). Les instruments lisent la carte des faits cuits du parc sans exiger le schéma courant (2e6688d).
+  A.6 lancé en parallèle, sans lecture de films.
 - [ ] **A.5 ter** Section 3 du backlog (« Décodeur de film », 5 entrées) versée dans cette version : décision du user du
   2026-12-09, rapportée par la session du plan du 8 décembre et confirmée par le user dans cette session le même jour,
   cohérente avec sa D-23 (une version pour ces entrées) et la règle 19 (une régénération).
@@ -232,8 +289,75 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
      instruite, correctif sur preuve. À coordonner avec A.3 (touches) et le chantier précision.
   9. N° 43 : portages du drapeau, écart sync contre document sur au moins 10 films : cause cherchée dans la grammaire.
   Chaque point corrigé sur preuve ou `[!]` avec la mesure. Revue adversariale du diff, une ronde (Sonnet).
-- [ ] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
+  Premier rendu (branche `feat/backlog-decodeur`, worktree `-wt-backlog`, base b69b7c0) :
+  - [!] 1 : nom introuvable ; chaînes de tous les tags des modules `deploy/any`, `pc/globals`, `ds/globals` (environ
+    520 000), dépôt libfilmshell complet, 1,1 million de combinaisons de préfixes et suffixes : aucune ne vaut la cible.
+    L'exécutable du jeu est refusé en lecture par Windows (paquet du Store) : aucun droit modifié. Dernière source
+    (user, 2026-12-09) : les chaînes du projet Ghidra du jeu (juin 2026) du poste, extraites en lecture seule après les
+    lectures du parc. Rien trouvé = entrée CLOSE définitivement (retirée du backlog, notée « abandonnée, sources
+    épuisées » au registre des reports, sans condition de reprise) : décision du user du 2026-12-09, pour ne plus y revenir.
+  - [x] 2 : 6193ee0, fenêtres en millisecondes, sortie identique au pas de 33 ms ; tombent à la montée (C.1) les deux
+    dernières entrées de `allowlistSeuilEnImages` (`deathCounterWindowFrames`, `eliminationDeathWindowFrames`) et
+    le commentaire qui les annonce.
+  - [ ] 3, 5, 6, 7, 8 : sonde `TestRestesDuBacklog` (0e980c2, étiquette research, une passe du parc), en attente du parc.
+  - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
+  - [ ] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
+    (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
+    la passe réelle, sur des copies des bases ; gates build, vet, tests et archlint verts selon l'agent). Reste à la
+    lancer sur les 10 films (parc). Piste déduite du code : le temps « non situé » ne masque pas un portage ; l'écart
+    serait le portage hors de toute vie nommée.
+- [x] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
+  Fait (8e662b9, 9b05d42) : `SchemaVersion` 151, entrée `v151` qui reprend chacun de ses numéros 131 à 150 (141 score
+  cible et 148 colonnes de vitalité non repris), `publication-151` (couvre aussi les règles de précision fusionnées, qui
+  ne montaient rien), `UsageSummaryRev` us9 (D-20), grammar et killsource gardées à leur valeur du 09/12, objectives,
+  source et profile inchangées (empreintes refigées) ; `FORMAT.md`, `NOTICE.md`, `README.md` ; sans données tout vert.
+  Brouillon de note de version relu par le pilote (dépôt du contributeur cité sous son nouveau nom `llampwall/hindsight`,
+  pronoms neutres). Crédit de `NOTICE.md` et chronique corrigés (même nom de dépôt, pronoms neutres) : 3e2e5a8.
+  Gate avec données vert (racine = worktree LevelUp `LevelUp-wt-3d-hindsight`, aucune lecture de l'archive des films) :
+  goldens d'assemblage refigés (d751662, 512e7ea), fixtures de contrat 151 côté LevelUp (afb6d3b2f4 sur
+  `feat/rejeu-3d-hindsight`). Les deux tests rouges instruits avant refige, sans changer le code :
+  - couverture des tirs : 605 sur 605 au lieu de 589. Les 589 anciens tirs sont identiques ; les 16 nouveaux sont des
+    tirs de remplissage de la ligne 7 (14 « held », 1 « interp », 1 « nearest », aucun sans position). Test renommé
+    `TestShotsCoverageEveryRecordIsAShot`.
+  - couverture des visées : la somme du test oubliait l'origine « dernière connue » ; test corrigé.
+  Décision du pilote : plafond de taille des fixtures relevé à 12,5 Mio (13 087 780 octets, +9,8 %), effet des tirs et
+  de la catégorie publiés.
+  Contrôle avancé de compilation de son hôte contre la tête (3e2e5a8), le 09/12 : une erreur hors de la liste, `Source`
+  absent de `replay.KillCause`. Son hôte lit les kills des compteurs d'un film sans fil et range leur origine
+  (`statborg`, `statborg+damage`) dans ce champ, que son serveur sert (`kill_source`). Décision du pilote : champ
+  `source` optionnel ajouté (posé par l'appelant seul, jamais par le décodeur ; `FORMAT.md` et chronique v151). La forme
+  cuite change à schéma constant : golden de forme refigé à 151 après retrait de l'ancien (le garde-rail refuse sinon).
+  Justification : 151 n'est pas publié, et un document cuit sans ce champ est identique octet pour octet à un document
+  cuit avec, pour tout appelant qui ne le pose pas, dont LevelUp. Autres erreurs (27 avec ses tests, correctif jetable
+  du paquet `build` pour voir l'aval) : toutes de la liste B.2 (`damages`, `entityDamages`, `actions`, `Src`, `By` en
+  pointeur, axes des socles, `ScoreTarget` exclue D-19), plus une découverte pour B.2 : ses types `mapvar` viennent de
+  sa copie du lecteur de fichiers, ceux du décodeur du module publié (`serve_objectives.go`, 4 erreurs) ; B.2 choisit
+  le module publié pour ce qu'il passe au décodeur. Champ ajouté en 945057f (suites avec et sans données vertes).
+  Archlint de LevelUp sous GOWORK contre la tête, avancé (A.7 point 2) : les cinq tests nommés au point 2 verts ; cinq
+  rouges. Trois écarts du décodeur, corrigés avant le tag (agent Sonnet lancé) : deux fonctions dans la structure de
+  lecture (`Modificateur`, `PoserModificateur`, A.3, ADR 0037 IR-9) ; repli `locateThrowFallback` absent du registre
+  (reprise 11, A.5) ; littéral `HeadshotMultiplier` dans un test de `replay` (G.1). Deux attendus de C.1 : surface de
+  la façade 182 pour 181 et famille `killsource` 37 pour 36 (hausse datée et justifiée à la montée) ; entrées
+  `deathCounterWindowFrames` et `eliminationDeathWindowFrames` sans objet (A.5 ter point 2).
+  Les trois écarts du décodeur sont corrigés : 397a9ea (noms tirés de l'énumération), cf6ca89 (repli
+  `repli_lancer_place_au_plus_proche_du_lanceur` au registre, condition « non résolu », compté au déclenchement),
+  765226d (fonctions déplacées dans `grammar`, sortie identique : `grammar.Rev` gardée, empreinte des sources refigée,
+  décision du pilote). Les trois tests de LevelUp sont verts sous GOWORK ; `internal/...` et `replay` du décodeur verts.
+  Demande de la session des images Satellite (09/12) : le décodeur recopie dans ses données de test le catalogue des
+  bornes de LevelUp, que son test exige identique octet pour octet (101 cartes en v1.9.4 ; 102 avec Boulevard,
+  déjà dans la release ; 115 sur sa branche des cartes Forge). La v1.10.0 recopie le catalogue FINAL avant le tag, sur
+  le sha que cette session donnera. Si elle publie une v1.9.5 (seulement cette copie, depuis v1.9.4) pour rendre la CI
+  de la release verte plus tôt, sa branche est fusionnée dans `feat/reprises-hindsight`.
+  Fait le 09/12 (accord du user dans cette session) : v1.9.5 publiée par cette session (tag sur 19cbcac de `main` du
+  décodeur), release à 9e10ee5880 avec le catalogue final à 115 cartes et le décodeur v1.9.5. Branche
+  `fix/v1.9.5-catalogue` fusionnée (dbbfc4b) ; catalogue identique octet pour octet à celui de 9e10ee5880 ;
+  `TestLesBornesDeTestSontLeCatalogueLivre` et `TestGrammarRevSuitLaGrammaire` verts (racine de test réduite au
+  catalogue). À faire avant le gate avec données de A.7 : fusionner la release dans `feat/rejeu-3d-hindsight`, dont le
+  catalogue est encore à 101 cartes ; au tag, la ligne `go get` du README passe de v1.9.5 à v1.10.0.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
+  (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
+  poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
+  jusque-là par ce chantier.)
   1. `go test ./...` du décodeur, vert.
   2. Sous `GOWORK` pointé sur la branche : `go test ./internal/archlint/...` de LevelUp, en particulier
      `TestUneSeuleConversionBooleenneParPaquet`, `TestLaBriqueNeConnaitPasSonHote`, `TestFilmdecPackageVarsNeCroitPas`

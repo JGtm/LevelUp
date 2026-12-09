@@ -5,8 +5,8 @@
   "derived": {
     "catalogue": "map_quant_bounds.json",
     "schemaVersion": 1,
-    "maps": 101,
-    "mapsSha256": "461690dc137e5e28ec871a5db8f1b1285d8f2466100cf4c33ef6a965af394b50",
+    "maps": 115,
+    "mapsSha256": "90314eb3b10c2c83a3c912e02a7b6c0839aa6c2cadae48f874a80b497ec33568",
     "tool": "CGO_ENABLED=1 go run ./cmd/mapquant-build"
   },
   "entries": [

@@ -13025,10 +13025,10 @@ export interface components {
             performance_score: number | null;
             role_time?: components["schemas"]["RoleTime"];
             /**
-             * @description État des rôles MVP et LVP de la session : mesurés, aucun film lu, ou film lu mais non mesurable.
+             * @description no_film : rien de rangé ; unmeasured : film non mesurable ; player_absent : joueur absent des mesures.
              * @enum {string}
              */
-            role_time_status?: "measured" | "no_film" | "unmeasured";
+            role_time_status?: "measured" | "no_film" | "unmeasured" | "player_absent";
             session_label: string;
             /** Format: double */
             skill_rating_delta?: number;

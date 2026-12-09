@@ -14,6 +14,9 @@ const (
 	RoleTimelineNoFilm = "no_film"
 	// RoleTimelineUnmeasured : le film de ce match ne permet pas la mesure.
 	RoleTimelineUnmeasured = "unmeasured"
+	// RoleTimelinePlayerAbsent : servi sur une SESSION seulement. Des matchs de la session sont mesurés, mais le
+	// joueur de la page n'a de ligne dans aucun d'eux.
+	RoleTimelinePlayerAbsent = "player_absent"
 )
 
 // Rôles de fin de match d'une ligne de l'Explorateur ([MatchHistoryRow.FinalRole]).

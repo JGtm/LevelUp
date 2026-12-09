@@ -82,9 +82,16 @@ describe('SessionColumnBody — la carte Rôles suit la capability du film', () 
 describe('SessionRolesDonut — la cause du vide', () => {
   const vide = (role_time_status?: string) => ({ role_time_status }) as unknown as SessionCompareEntry
 
-  it('film absent : le texte dit que les matchs n’ont pas de film', () => {
+  it('aucune mesure rangée : le texte dit que les films n’ont pas encore été lus, sans affirmer qu’il n’y en a pas', () => {
     renderWithProviders(<SessionRolesDonut entry={vide('no_film')} />)
-    expect(screen.getByText(/n'ont pas de film/)).toBeInTheDocument()
+    expect(screen.getByText(/aucun film de cette session n'a encore été lu/)).toBeInTheDocument()
+    expect(screen.queryByText(/n'ont pas de film/)).toBeNull()
+  })
+
+  it('matchs mesurés sans ligne du joueur : le texte le dit, sans parler de film illisible', () => {
+    renderWithProviders(<SessionRolesDonut entry={vide('player_absent')} />)
+    expect(screen.getByText(/le joueur n'y figure pas/)).toBeInTheDocument()
+    expect(screen.queryByText(/n'a pas pu être lu/)).toBeNull()
   })
 
   it('film présent mais illisible : le texte dit qu’il n’a pas pu être lu', () => {
@@ -98,12 +105,15 @@ describe('SessionRolesDonut — la cause du vide', () => {
     expect(screen.getByText('Pas de rôles à montrer pour cette session.')).toBeInTheDocument()
   })
 
-  it('EN : les deux causes ont leur texte', () => {
+  it('EN : les trois causes ont leur texte', () => {
     useAppShellStore.setState({ locale: 'en' })
     const { unmount } = renderWithProviders(<SessionRolesDonut entry={vide('unmeasured')} />)
     expect(screen.getByText(/could not be read/)).toBeInTheDocument()
     unmount()
-    renderWithProviders(<SessionRolesDonut entry={vide('no_film')} />)
-    expect(screen.getByText(/matches have none/)).toBeInTheDocument()
+    const { unmount: unmount2 } = renderWithProviders(<SessionRolesDonut entry={vide('no_film')} />)
+    expect(screen.getByText(/none of this session's films has been read yet/)).toBeInTheDocument()
+    unmount2()
+    renderWithProviders(<SessionRolesDonut entry={vide('player_absent')} />)
+    expect(screen.getByText(/does not appear in them/)).toBeInTheDocument()
   })
 })

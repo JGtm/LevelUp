@@ -251,6 +251,7 @@ func findLegacyCSRTable(ctx context.Context, db *sql.DB) (string, int) {
 			`SELECT COUNT(*) FROM legacy.%s WHERE rating_type = 'CSR'`, table),
 		).Scan(&n)
 		if err != nil {
+			slog.WarnContext(ctx, "restore-csr: table legacy illisible, candidate suivante", "table", table, "err", err)
 			continue
 		}
 		if n > 0 {

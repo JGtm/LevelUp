@@ -6,16 +6,17 @@
  *  - `db_busy` : le serveur répond 503 avec le code `db_busy` (et `Retry-After: 5`) quand une
  *    lecture n'a pas pu passer parce qu'une écriture longue tient la base (synchronisation,
  *    recalcul des notes au démarrage) ;
- *  - `transient` : une panne qui peut passer seule : réseau coupé (le `fetch` rejette un
- *    `TypeError`), délai dépassé (`TimeoutError`), toute erreur serveur 5xx hors base occupée ;
+ *  - `transient` : une panne qui peut passer seule : réseau coupé (le `fetch` du client rejette,
+ *    marqué `NetworkFailure`), délai dépassé (`TimeoutError`), toute erreur serveur 5xx hors base occupée ;
  *  - `permanent` : tout le reste, dont les 401, 403, 404 et les autres 4xx (la requête elle-même
- *    est en cause, la rejouer ne changerait rien) et les erreurs de programmation.
+ *    est en cause, la rejouer ne changerait rien) et les erreurs de programmation (dont toute `TypeError` qui
+ *    ne vient pas d'un échec de `fetch`).
  *
  * Ce qu'en font les pages (règle du 2026-12-08) : une page SANS donnée qui reçoit une base
  * occupée cède la place au message « Données en cours de mise à jour » ; une page déjà chargée
  * garde ses données avec ce message en bandeau, pour la base occupée comme pour toute erreur
  * `transient`. Une erreur `permanent` remplace toujours la page. Le nouvel essai promis par le
- * bandeau existe pour les deux familles (`dbBusyRefetchInterval`, toutes les 5 s) ; une erreur
+ * bandeau existe pour les deux familles (`dbBusyRefetchInterval` : 5 s, ou 30 s pour une erreur serveur) ; une erreur
  * `transient` sur une page sans donnée garde son écran d'erreur et son bouton, sans sondage.
  *
  * Un seul prédicat de base occupée côté web, comme côté serveur (`dbfault`) : 503 ET un code de
@@ -30,11 +31,25 @@ import { apiErrorCode } from './client'
 /** Période du nouvel essai tant que la dernière erreur est passagère (= `Retry-After`). */
 export const DB_BUSY_RETRY_MS = 5_000
 
+/**
+ * Période du nouvel essai d'une erreur serveur (500, 503 hors base occupée) d'une page déjà chargée. Choix du
+ * 2026-12-09 : une erreur 500 durable ne se guérit pas en 5 s, et chaque essai relance le calcul côté serveur,
+ * souvent le plus lourd de la page ; un essai toutes les 5 s sans fin le martelait. 30 s donne au plus deux
+ * essais par minute (le serveur qui se rétablit est retrouvé en moins d'une demi-minute) sans plafond d'essais :
+ * la page se rétablit seule dès que le serveur répond. La base occupée (réponse annoncée `Retry-After: 5`) et la
+ * panne de réseau ou le délai dépassé (rien ne charge le serveur) gardent `DB_BUSY_RETRY_MS`.
+ */
+export const SERVER_ERROR_RETRY_MS = 30_000
+
 /** Codes machine servis par le serveur pour une base occupée (503 seulement). */
 const DB_BUSY_CODES: ReadonlySet<string> = new Set(['db_busy', 'home_page_db_busy', 'home_page_db_recovering'])
 
-/** Noms d'erreur levés par `fetch` et ses signaux pour une panne de réseau ou un délai dépassé. */
-const NETWORK_ERROR_NAMES: ReadonlySet<string> = new Set(['TypeError', 'TimeoutError', 'NetworkError'])
+/**
+ * Noms d'erreur d'une panne de réseau ou d'un délai dépassé : `NetworkFailure` (échec de `fetch` marqué par le
+ * client, `client.ts`), `TimeoutError` (signal de délai) et `NetworkError`. Une `TypeError` nue n'en fait pas partie :
+ * c'est un défaut de programmation, donc une erreur permanente.
+ */
+const NETWORK_ERROR_NAMES: ReadonlySet<string> = new Set(['NetworkFailure', 'TimeoutError', 'NetworkError'])
 
 /** Premier statut d'une erreur serveur. */
 const FIRST_SERVER_ERROR_STATUS = 500
@@ -71,16 +86,19 @@ export function isTransientError(err: unknown): boolean {
 }
 
 /**
- * `refetchInterval` d'une requête selon sa dernière erreur : 5 s tant qu'elle est une base
- * occupée, ou une erreur passagère d'une requête qui a déjà ses données (`hasData`), sinon aucun
- * rechargement. Les statuts de passerelle (`GATEWAY_STATUSES_NOT_RETRIED`) ne sont jamais relancés. La requête qui réussit efface son erreur et cesse de sonder.
+ * `refetchInterval` d'une requête selon sa dernière erreur : 5 s tant qu'elle est une base occupée, ou une
+ * panne de réseau ou un délai dépassé d'une requête qui a déjà ses données (`hasData`) ; 30 s
+ * (`SERVER_ERROR_RETRY_MS`) pour une erreur serveur de cette requête ; sinon aucun rechargement. Les statuts de
+ * passerelle (`GATEWAY_STATUSES_NOT_RETRIED`) ne sont jamais relancés. La requête qui réussit efface son erreur et
+ * cesse de sonder. Ce sondage est le seul nouvel essai d'une requête déjà chargée : `queryClient` n'y ajoute pas de rejeu.
  */
 export function dbBusyRefetchInterval(lastError: unknown, hasData = false): number | false {
   const family = classifyApiError(lastError)
   if (family === 'db_busy') return DB_BUSY_RETRY_MS
   if (family !== 'transient' || !hasData) return false
   const status = (lastError as { status?: unknown }).status
-  return typeof status === 'number' && GATEWAY_STATUSES_NOT_RETRIED.has(status) ? false : DB_BUSY_RETRY_MS
+  if (typeof status !== 'number') return DB_BUSY_RETRY_MS
+  return GATEWAY_STATUSES_NOT_RETRIED.has(status) ? false : SERVER_ERROR_RETRY_MS
 }
 
 /**
