@@ -308,7 +308,24 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   - [x] 2 : 6193ee0, fenêtres en millisecondes, sortie identique au pas de 33 ms ; tombent à la montée (C.1) les deux
     dernières entrées de `allowlistSeuilEnImages` (`deathCounterWindowFrames`, `eliminationDeathWindowFrames`) et
     le commentaire qui les annonce.
-  - [ ] 3, 5, 6, 7, 8 : sonde `TestRestesDuBacklog` (0e980c2, étiquette research, une passe du parc), en attente du parc.
+  - Sonde `TestRestesDuBacklog` (0e980c2, étiquette research) passée le 09/12 sur 1 552 films. Défaut vérifié : elle
+    décode sans le tableau des scores (entrée `Score` de l'hôte), donc sans calque des éliminations ni compteur de
+    morts ; ses comptes des points 3, 5, 6 et son témoin du point 8 sont vides (`aucun calque d'eliminations` sur
+    1 552 films sur 1 552). Points 3, 5 et 6 repris sur les rejeux déjà générés (qui ont reçu le tableau des scores),
+    sans lire de film ; témoin du point 8 refait sur le fil des kills (branche `feat/sonde-temoin-gestes`), passe
+    ciblée après le créneau du chantier précision.
+  - [ ] 3, 5, 6 : mesure sur les rejeux générés en cours.
+  - [!] 7 : 4 181 gestes avec unité lisible mais sans joueur (1.13 : 3 338). Cause lue dans la grammaire
+    (`gestes.go`, `lireJoueurDuMessage`) : l'index de joueur n'est écrit que pour un humain ; l'absence est la signature
+    d'un auteur non humain. Parmi ceux dont la piste est retrouvée, 89 % retombent sur un bot (0,02 % pour les gestes
+    avec joueur) ; 0 geste sans joueur sur 732 films sans bot (étape 0). Pas d'attribution : aucun témoin indépendant
+    et aucun lecteur de production d'un geste de bot (règle 18). Reste non instruit, noté : 2 456 gestes sans joueur
+    ni piste, surtout des mêlées en 1.13 (1 511), dont l'unité semble ne pas se lire comme celle du lancer (déduit).
+  - [ ] 8 : désaccord de la règle « unité vers piste » avec l'index du geste mesuré à 4,3 % (1.13 : 3,8 %), concentré
+    (853 films sur 1 492 à 0 %, 54 au-dessus de 20 %) et stable par film (la paire la plus fréquente porte 71 % des
+    désaccords) : erreur de correspondance par joueur et par film, côté non tranché. Les 13 % de l'étape 0 étaient un
+    seul film. Passe ciblée avec le fil des kills pour témoin (films à plus de 20 % et 20 films à 0 %) avant tout
+    correctif.
   - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
   - [ ] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
     (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
