@@ -77,23 +77,41 @@ Fiesta 70,7 %), tout écart attribué.
 
 - [x] **3.1** PR du décodeur, CI verte, squash, tag `v1.9.2`, release GitHub qui dit chaque changement de sortie.
   Fait le 2026-12-08 : PR #43 squash (`14b6496`, arbre identique à `1622080`), tag `v1.9.2`, release GitHub.
-- [ ] **3.2** LevelUp exige `v1.9.2` (`go get`, `make tidy`) ; `go vet`, `go test ./...`, contrat du document web si le
+- [x] **3.2** LevelUp exige `v1.9.2` (`go get`, `make tidy`) ; `go vet`, `go test ./...`, contrat du document web si le
   schéma change ; CI de la branche ; avance rapide de la release.
   Le 2026-12-08 : `go vet` et `go test ./...` verts, fixtures de contrat et en colonnes régénérées, tests web du rejeu
   verts (8 203) ; restent la CI et l'avance rapide.
 
 ### Étape 4 — régénération et rattrapage (pilote, go D-1)
 
-- [ ] **4.1** Base partagée sauvegardée ; serveur arrêté ; régénération du parc par le binaire de la release ; passes
+- [x] **4.1** Base partagée sauvegardée ; serveur arrêté ; régénération du parc par le binaire de la release ; passes
   dérivées dans l'ordre du 2026-12-07 (usage, socles, `backfill-killsource --force`, véhicules, drapeaux, cartes tactiques,
   coup d'envoi) ; `backfill-weapon-accuracy`.
-- [ ] **4.2** Mesure `diag-precision-film` sur une copie de la base, comparée à celle du 2026-12-07.
-- [ ] **4.3** Anciens rejeux retirés (`levelup replay prune --apply`, demandé par le user le 2026-12-08).
+  Le 2026-12-09 en v1.9.4 : régénération et précision par arme dans la nuit ; un redémarrage du poste a coupé la passe
+  d'usage (journal d'écriture laissé sur la base, rejoué sans erreur sur une copie par la CLI DuckDB 1.5.6, puis rejoué à
+  l'ouverture) ; les huit passes relancées de 09:15 à 11:56, toutes en code 0 (socles 1 458 écrits, source des
+  éliminations 1 462 matchs en 2 h 08, coup d'envoi inchangé : 0 match changé). Le rattrapage des rôles
+  (`backfill-role-timeline`) est laissé à la session du plan du 8 décembre, prévenue de la fin.
+- [x] **4.2** Mesure `diag-precision-film` sur une copie de la base, comparée à celle du 2026-12-07.
+- [x] **4.3** Anciens rejeux retirés (`levelup replay prune --apply`, demandé par le user le 2026-12-08).
+- Étape 4 faite deux fois : en v1.9.2 le 2026-12-08 (régénération `--force` et précision par arme, sans les passes
+  dérivées) puis en v1.9.4 (section 6) le 2026-12-09, avec les passes dérivées. Mesure du 2026-12-09 (décodeur v1.9.4,
+  1 463 rejeux, copie de la base) comparée au 2026-12-07 (v1.9.1) et au 2026-12-08 (v1.9.2) :
+  - tous les joueurs de la 1.13 (20 tirs API ou plus) : Fiesta 70,7 / 70,7 -> 73,4 % à 3 points ou moins de l'API ;
+    classiques 90,6 / 90,6 -> 92,7 % ; Slayer classique 92,2 / 92,2 -> 94,8 % ;
+  - joueurs à lecture suffisante (30 tirs API ou plus, toutes versions) : Fiesta 2 826 à 72,8 % / 3 323 à 69,0 % ->
+    2 824 à 76,0 % ; classiques 6 175 à 93,3 % / 7 143 à 90,8 % -> 6 166 à 95,1 % ;
+  - lignes joueur-arme approximatives : 27,1 % -> 23,7 % ; régénération : 1 463 construits, 2 erreurs de décodage
+    (les mêmes qu'au 2026-12-08), 3 cartes hors catalogue ; précision par arme : 1 457 matchs écrits.
+  - Rejeux v1.9.2 (2,8 Gio) retirés par `replay prune --apply`.
 
 ### Étape 5 — clôture
 
-- [ ] **5.1** Journal, backlog (les trois entrées du décodeur v1.9.1 retirées), registre des reports si `[!]`, plan rangé
+- [x] **5.1** Journal, backlog (les trois entrées du décodeur v1.9.1 retirées), registre des reports si `[!]`, plan rangé
   sous `.ai/V8.3/`.
+  Le 2026-12-09 : entrée du journal, backlog (trois entrées v1.9.1 retirées, sept entrées neuves en section « précision »,
+  ligne « En cours » retirée), aucun `[!]` donc rien au registre, plan rangé. Mesure v1.9.4 copiée hors du dépôt pour servir
+  de point « avant » à la prochaine version du décodeur, préparée par la session du rejeu 3D, qui fera la mesure « après ».
 
 ## 4. Reprise de session
 
@@ -136,11 +154,11 @@ Lire ce fichier, puis `git log --oneline -10` sur les deux branches, puis `ListA
   lecture des tirs du Rayon de Sentinelle (`.ai/ETAT_LECTURE_PAR_ARME_2026-12-08.md`, section du Rayon). Une seule
   régénération pour l'ensemble. `precisionrules.PaireAttendue` et la section `paire`, publiées en v1.9.2, restent
   exportées (promesse semver du module).
-- [ ] **6.1 (O, motif : lecture de la grammaire des munitions, porte de chargeur)** Rayon : la porte « canal des munitions
+- [x] **6.1 (O, motif : lecture de la grammaire des munitions, porte de chargeur)** Rayon : la porte « canal des munitions
   contaminé » ne refuse plus un chargeur plus grand que 120 quand l'arme le porte réellement ; munitions de la première vie
   rattachées à leur arme par un lien écrit dans le film (aucun repli neuf). Test qui échoue avant, sur le film témoin.
-- [ ] **6.2 (même agent)** Rapport des doublons remis à sa forme v1.9.1 ; tests de la v1.9.2 sur ce rapport adaptés.
-- [ ] **6.3** Gates de l'étape 1, revue (étape 2), publication v1.9.3 et montée (étape 3), régénération et rattrapage
+- [x] **6.2 (même agent)** Rapport des doublons remis à sa forme v1.9.1 ; tests de la v1.9.2 sur ce rapport adaptés.
+- [x] **6.3** Gates de l'étape 1, revue (étape 2), publication v1.9.3 et montée (étape 3), régénération et rattrapage
   (étape 4), mesure comparée au 2026-12-07 et au 2026-12-08.
 - [x] **6.4 (F, en parallèle, lecture seule)** Lecture par arme, étape 1 : règle de compte de l'API par arme (Disrupteur,
   Crémateur et sa variante Fiesta, Needler, armes de véhicule) estimée sur tout le parc, sans match d'essai (le user ne
@@ -156,7 +174,16 @@ Lire ce fichier, puis `git log --oneline -10` sur les deux branches, puis `ListA
   Chopper : tours lus sur le compteur écrit ; après sa dernière écriture, tours choisis par cadence × durée de rafale et
   queue par cadence × durée, cette part marquée approximative. Tourelles du Warthog, Wasp, Falcon, Scorpion et Wraith
   inchangés (cadence non prouvée). Gain simulé : +39 joueurs justes en classique, +9 en Fiesta (toutes armes de véhicule).
-- [ ] **6.6 (O, même agent que 6.1, motif : lecture du tableau des scores et bilan des rafales)** Tirs des véhicules
+- [x] **6.6 (O, même agent que 6.1, motif : lecture du tableau des scores et bilan des rafales)** Tirs des véhicules
   selon D-8. Test qui échoue avant. Goldens régénérés une seule fois. Gates, revue des seuls commits neufs, gate du corpus.
 - [x] **6.5 (même agent que 6.1)** Needler : touches comptées une par message d'aiguille sur un joueur ; explosion et
   aiguilles sur un objet à zéro ; tirs inchangés. Test qui échoue avant. Goldens régénérés une seule fois avec 6.1 et 6.2.
+- Fait le 2026-12-08 et le 2026-12-09 par un agent Opus (commits du décodeur `fcd8b47` à `b1c5cd1`), plus le correctif
+  « rien après la fin du match » (Rayon et Marteau par la batterie). Revues aveugles (Sonnet) : ronde 1 sur 6.1 à 6.5,
+  aucun P0/P1 (un P2 au backlog) ; ronde 1 sur 6.6, un P1 (double compte d'une écriture prise dans un trou à rafale) et
+  deux P2 corrigés avec tests ; ronde 2 sur ces corrections, aucun constat. Garde `TestFilmdecPackageVarsNeCroitPas`
+  rouge (table de contenance en variables) : corrigé en fonction. Gates : `go test`, lint et vet du décodeur verts, gate du
+  corpus 19 témoins sans perte. Publié : PR #44, tag `v1.9.3`. Puis `TestAucuneVarExporteeModifiableDansLeDecodeur` rouge
+  dans LevelUp (`objectives.ShotsFired` exportée) : v1.9.4 de rattrapage (PR #45, sortie identique, empreinte de la couche
+  `objectives` refigée à révision constante). LevelUp en v1.9.4, CI de la branche verte, release avancée, CI de la
+  release verte. Les cinq gardes `archlint` qui lisent le décodeur sont à lancer avant chaque tag (mémoire mise à jour).
