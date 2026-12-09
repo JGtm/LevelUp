@@ -633,6 +633,35 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # reprend un dé
   films non écrits.
 - Pour mesurer le gain sur son poste : `du -sh data/cache/film_chunks` avant et après `film recompress`.
 
+### Import de matchs par identifiant (`levelup import-matches`)
+
+Fait entrer des matchs nommés par identifiant dans la base PARTAGÉE, puis archive leur film. Sert à donner
+à la scène 3D une carte que le poste n'a jamais jouée, à partir d'un match joué par un autre joueur. À lancer
+**serveur arrêté** (un seul writer, ADR 0013), `--dry-run` compris. La racine de données est celle du
+processus : `LEVELUP_DATA_DIR` vise l'application de bureau installée, sinon `data/` du dépôt.
+
+```bash
+go run ./cmd/levelup import-matches --match ID[,ID...] --dry-run            # ce qui entrerait, sans requête ni écriture
+go run ./cmd/levelup import-matches --match ID --match ID --player GAMERTAG   # répétable
+go run ./cmd/levelup import-matches --from-file ids.txt --player GAMERTAG     # un identifiant par ligne (# commentaires)
+```
+
+- Écrit par la chaîne de la synchronisation (`persist.BatchBuilder`, INSERT seul, ADR 0019/0030) dans la base
+  partagée SEULEMENT. Aucune base de joueur n'est ouverte ni écrite : un joueur voit un match dans son
+  historique et ses statistiques seulement comme participant de la base partagée, donc un match importé joué
+  par d'autres n'y entre pas. `match_registry.first_sync_by` vaut `import-matches`.
+- Les jetons sont ceux de la synchronisation (magasin multi-joueurs, mise en commun ADR 0038) ; `--player`
+  nomme le joueur dont le jeton ou la mise en commun sert, comme `--gamertag` d'`archive-films`. Obligatoire
+  hors `--dry-run`.
+- Un match déjà au registre est sauté et compté (rejouer n'écrit rien). Un identifiant invalide
+  (`title.IsValidMatchID`) refuse toute la commande avant tout accès. Un match que Halo ne sert plus (404/410)
+  est compté « introuvable » et la commande continue.
+- Les films passent par le chemin d'`archive-films` (même archive, `--cache` pour en viser une autre) : matchs
+  importés et matchs déjà connus sans film complet en cache. Un film absent chez Halo est compté, pas une
+  erreur. La ligne de bilan finale donne importés, déjà connus, introuvables, films archivés, films absents
+  et échecs ; les échecs (hors 404) rendent un code de sortie non nul.
+- Le calcul post-synchronisation d'un joueur (performance, sessions, notes) ne tourne pas : rien n'appartient à un joueur.
+
 ### Rejeux 2D partagés (nettoyage — `levelup replay prune`)
 
 Deux serveurs (l'application installée et le serveur de développement) peuvent partager un dossier de rejeux 2D

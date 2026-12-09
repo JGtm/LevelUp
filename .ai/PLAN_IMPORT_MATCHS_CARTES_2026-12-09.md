@@ -1,0 +1,79 @@
+# Plan : importer des matchs par identifiant, pour rendre les fonds Satellite des cartes manquantes (2026-12-09)
+
+Contrat d'exécution : skill `plan-execution` (complément `levelup-plan`). Statuts : `[x]` fait et vérifié, `[~]` couvert
+ailleurs (référence), `[!]` non traité (justification). Aucune case vide à la clôture. Découvertes : section en bas, pas de
+correctif hors périmètre.
+
+## Objectif
+
+46 fonds publiés n'ont pas d'image Satellite faute de match sur le poste. La scène 3D part d'un match présent dans la base
+partagée de l'application de bureau, avec son film archivé ; la préparation se demande depuis la page du joueur du poste,
+avec son jeton, sans vérifier qu'il a joué le match (vérifié dans `api/handlers/replay_3d.go`, `ref`). Il manque une seule
+chose : faire entrer un match précis dans la base partagée. Critère de succès : la commande importe les matchs choisis dans
+la base partagée du bureau avec leur film, sans qu'ils apparaissent dans l'historique ni les statistiques du joueur du poste ;
+l'outil de rendu hors dépôt les rend ensuite.
+
+Accord du user le 2026-12-09 (« Ok ça me parait bien ») sur : la commande, l'import d'environ 45 matchs dans la base du
+bureau, les identifiants tirés des joueurs du VPS (instantané Parquet du registre, lecture seule), et l'historique de
+Tastethepainbow pour les 5 cartes introuvables au VPS.
+
+Branche `feat/import-matchs-par-id` depuis `release/v8.3.0`, worktree `LevelUp-wt-import`. Cache Go : `go-build-import`.
+
+## Décisions
+
+- D-1 Une commande CLI `levelup import-matches --match ID[,ID...]` (répétable, ou `--from-file`), serveur arrêté (un seul
+  writer, ADR 0013), qui vise la racine de données courante (`LEVELUP_DATA_DIR` pour l'application installée).
+- D-2 Écriture par le chemin habituel de la synchronisation (`persist.BatchBuilder.Submit()` -> persisters, ADR 0019/0030),
+  dans la base PARTAGÉE seulement. Aucune écriture dans la base d'un joueur ; un match importé n'entre ni dans
+  l'historique ni dans les statistiques d'un joueur qui n'y a pas joué.
+- D-3 Jeton : celui du joueur nommé par `--player` ou la mise en commun (ADR 0038), comme la synchronisation ; aucun
+  nouveau chemin de jeton.
+- D-4 Film : archivé dans la foulée par le chemin d'`archive-films` (même archive, mêmes règles) ; un film absent chez Halo
+  est un résultat compté, pas une erreur bloquante.
+- D-5 Un match déjà au registre est sauté et compté (idempotent).
+
+## Étapes
+
+### E1 — Commande (Sonnet, worktree `LevelUp-wt-import`)
+
+- [x] E1.1 Lire la chaîne existante : `sync/engine.go` (`fetchAndPersistMatches`), ce qu'elle écrit dans la base du joueur,
+  et `cmd/levelup/cmd_archive_films.go`. Écrire ici ce qui est réutilisé.
+  - Fait le 2026-12-09 : réutilisés tels quels, `fetchMatchData` (stats, skill, médailles, objectifs, chunk d'événements, coup d'envoi),
+    `resolveCycleAssets` (noms d'assets par le pool), `persistFetchedMatch` puis `buildBatchFromFetchedMatchCtx` et `SharedPersister`
+    (lot INSERT seul), `AcquireSharedWriterStandalone` (dblease + `OpenSharedDB`), `OpenReadWriteShared` de metadata comme `run()`,
+    `knownset.InRegistry` (nouvel export de `filterInRegistry`). Côté CLI : `buildCLITokenPool` (magasin multi-joueurs, mise en commun),
+    `PooledHaloClient.WithOwner`, `archiverLesFilms` / `filmDejaEnCache` / `resoudreCacheFilms` d'`archive-films`. Seul ajout au moteur :
+    le champ `sharedOnly` (moteur d'import), qui saute `PlayerPersister` (extrait en `persistPlayerPart`) ; la base du joueur n'est ni
+    ouverte ni créée. Le code d'import vit dans `engine_batch_path.go` (le gel du nombre de fichiers racine de `sync` interdit un fichier neuf).
+  - Ce que la chaîne écrit dans la base du joueur : `PlayerPersister` (enrichissement, PSA, CSR du joueur) dans
+    `submitMatchAsBatch` (`engine_batch_path.go`), puis le post-sync (hors import). L'historique d'un joueur se lit dans la base
+    partagée : `Q5SharedHistory` (`queries_career.go`, `JOIN match_participants p ... WHERE p.xuid = ?`), même prédicat que
+    `knownset.sharedKnownSQL` et `ensurePlayerEnrichmentRows`. Un match sans le xuid du joueur parmi ses participants n'y entre pas.
+  - Limite constatée : la CLI charge la configuration en profil non bureau (`config.Load`, mode par défaut), donc un chiffreur
+    `plain` ; les fichiers de jetons du bureau sont scellés par DPAPI et refusés (`ErrTokenFileSealed`, `token_file_codec.go`).
+- [x] E1.2 Tests d'abord (rouges) : import d'un match inconnu (registre et participants remplis), match déjà connu sauté,
+  aucune ligne dans la base du joueur, film absent compté, identifiant invalide refusé.
+- [x] E1.3 Code de la commande, aide, `docs/COMMANDS.md` et `docs/FR/COMMANDS.md`.
+- [x] E1.4 Gate : `go test` des paquets touchés, `-tags=integration` sur `persist` / `sync` / `cmd/levelup` s'ils sont touchés,
+  `archlint`, `make go-api-lint`.
+
+### E2 — Revue (Sonnet, une ronde, skill `adversarial-review` + `levelup-revue`)
+
+- [ ] E2.1 Revue du diff ; P0 et P1 corrigés avec un test qui échouait.
+
+### E3 — Usage sur le poste (pilote)
+
+- [ ] E3.1 Identifiants : le plus récent de chaque carte et 4 de rechange, tirés de l'instantané du registre du VPS
+  (41 cartes) ; historique de Tastethepainbow pour Ghost Town, Ivory Tower, Security Zone, Vacancy, Yuletide.
+- [ ] E3.2 Application de bureau fermée ; import du premier match de chaque carte, rechange si le film manque.
+- [ ] E3.3 Vérifier que l'historique et les statistiques du joueur du poste n'ont pas bougé (nombre de matchs avant/après).
+- [ ] E3.4 Rendu (outil hors dépôt, préparation depuis la page du joueur du poste), coupe, versement `--vue3d-seul`,
+  galerie mise à jour.
+
+### E4 — Clôture
+
+- [ ] E4.1 Journal, backlog (entrée des cartes manquantes mise à jour), plan, fusion dans `release/v8.3.0`, CI lue.
+
+## Découvertes
+
+- 2026-12-09 : `levelup` charge sa configuration en profil par défaut (`config.Load`), donc sans le coffre DPAPI : la commande ne lit pas les jetons scellés d'une racine de bureau (voir E1.1). À trancher avant E3.

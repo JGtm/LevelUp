@@ -22,10 +22,15 @@ import (
 	"log/slog"
 	"time"
 
+	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
+	"levelup/go-api/internal/observability/logging"
 	"levelup/go-api/internal/persist"
+	"levelup/go-api/internal/platform/auth/pool"
+	duckdbpkg "levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/sync/knownset"
 )
 
 // persistTimeout — timeout par appel Persist (gap C de l'audit safety/guards).
@@ -151,20 +156,11 @@ func (e *SyncEngine) submitMatchAsBatch(
 		}
 		observability.IncCounterT(ctxkeys.TitleSlug(ctx), "persist_shared_total_ok")
 
-		playerP := persist.NewPlayerPersister(playerDB)
-		playerCtx, playerCancel := context.WithTimeout(ctx, persistTimeout)
-		err = playerP.Persist(playerCtx, batch)
-		playerCancel()
-		if err != nil {
-			observability.IncCounterT(ctxkeys.TitleSlug(ctx), "persist_player_total_error")
-			if ctxErr := playerCtx.Err(); ctxErr != nil {
-				observability.IncCounterT(ctxkeys.TitleSlug(ctx), "persist_player_total_timeout")
+		if !e.sharedOnly {
+			if err := e.persistPlayerPart(ctx, playerDB, batch, fm.MatchID); err != nil {
+				return err
 			}
-			slog.ErrorContext(ctx, "submitMatchAsBatch: PlayerPersister.Persist échoué",
-				"gamertag", e.gamertag, "match_id", fm.MatchID, "err", err)
-			return fmt.Errorf("submitMatchAsBatch player: %w", err)
 		}
-		observability.IncCounterT(ctxkeys.TitleSlug(ctx), "persist_player_total_ok")
 	}
 
 	// Alias xuid→gamertag : plus d'écriture vers le store global xbox_aliases
@@ -199,4 +195,183 @@ func (e *SyncEngine) submitMatchAsBatch(
 		"participants", len(fm.Participants), "medals", len(fm.Medals),
 	)
 	return nil
+}
+
+// persistPlayerPart écrit la part du lot propre au joueur (base du joueur, INSERT seul) sous le
+// délai persistTimeout. Jamais appelée par un moteur d'import (sharedOnly).
+func (e *SyncEngine) persistPlayerPart(ctx context.Context, playerDB *sql.DB, batch *persist.MatchBatch, matchID string) error {
+	playerP := persist.NewPlayerPersister(playerDB)
+	playerCtx, playerCancel := context.WithTimeout(ctx, persistTimeout)
+	err := playerP.Persist(playerCtx, batch)
+	playerCancel()
+	if err != nil {
+		observability.IncCounterT(ctxkeys.TitleSlug(ctx), "persist_player_total_error")
+		if ctxErr := playerCtx.Err(); ctxErr != nil {
+			observability.IncCounterT(ctxkeys.TitleSlug(ctx), "persist_player_total_timeout")
+		}
+		slog.ErrorContext(ctx, "submitMatchAsBatch: PlayerPersister.Persist échoué",
+			"gamertag", e.gamertag, "match_id", matchID, "err", err)
+		return fmt.Errorf("submitMatchAsBatch player: %w", err)
+	}
+	observability.IncCounterT(ctxkeys.TitleSlug(ctx), "persist_player_total_ok")
+	return nil
+}
+
+// ─── Import de matchs par identifiant ─────────────────────────────────────
+//
+// Un match importé est récupéré et converti par la même chaîne que la synchronisation
+// (fetchMatchData, résolution des noms d'assets, persistFetchedMatch, lot INSERT seul) ; la seule
+// différence est ce qu'il n'écrit pas : aucune ligne dans la base d'un joueur. Un joueur voit un match
+// dans son historique et ses statistiques parce qu'il y figure comme participant de la base partagée
+// (knownset.sharedKnownSQL, Q5SharedHistory) : un match joué par d'autres n'y entre donc pas.
+
+// ImportSource est la valeur de `match_registry.first_sync_by` d'un match importé par identifiant :
+// elle dit que le match n'a été synchronisé par aucun joueur.
+const ImportSource = "import-matches"
+
+// ImportFailure : un match qui n'a pu entrer (récupération ou écriture), avec la cause.
+type ImportFailure struct {
+	MatchID string
+	Err     error
+}
+
+// ImportReport : le bilan d'un import. Chaque identifiant demandé tombe dans exactement une liste.
+type ImportReport struct {
+	// Imported : matchs entrés au registre partagé par cet import.
+	Imported []string
+	// AlreadyKnown : matchs déjà au registre, ni récupérés ni réécrits.
+	AlreadyKnown []string
+	// NotFound : matchs que Halo ne sert plus ou n'a jamais servis (404 ou 410).
+	NotFound []string
+	// Failed : matchs en échec pour une autre cause (réseau, refus d'authentification, écriture).
+	Failed []ImportFailure
+}
+
+// NewImportEngine construit le moteur d'import d'un titre : client Halo et pool de jetons fournis par
+// l'appelant (le pool sert aussi la résolution des noms d'assets), aucune base de joueur.
+func NewImportEngine(cfg *config.AppConfig, titleSlug string, client HaloClient, assetPool pool.Pool) *SyncEngine {
+	e := NewSyncEngineForTitle(cfg.Roots().Resources, titleSlug, ImportSource, "", &domain.HaloTokens{}, nil).
+		WithSessionOptionsFromConfig(cfg)
+	e.customClient = client
+	e.assetPool = assetPool
+	e.sharedOnly = true
+	return e
+}
+
+// importOptions : ce qu'un import récupère de chaque match, comme une synchronisation complète.
+var importOptions = domain.SyncOptions{
+	MatchType:           "all",
+	WithParticipants:    true,
+	WithMedals:          true,
+	WithHighlightEvents: true,
+	WithObjectiveStats:  true,
+}
+
+// ImportMatches fait entrer les matchs `ids` (identifiants déjà validés) dans la base partagée du
+// moteur. Prend l'écriture de la base partagée et la rend avant de revenir : serveur arrêté, comme
+// les autres commandes qui écrivent (un seul writer, ADR 0013).
+func (e *SyncEngine) ImportMatches(ctx context.Context, ids []string) (ImportReport, error) {
+	if !e.sharedOnly {
+		return ImportReport{}, fmt.Errorf("ImportMatches: moteur d'import requis (NewImportEngine)")
+	}
+	if err := e.requireTokensUnlessCustomClient("ImportMatches"); err != nil {
+		return ImportReport{}, err
+	}
+	ctx, eventID := logging.WithEvent(e.pinTitle(ctx), "sync.ImportMatches")
+	slog.InfoContext(ctx, "import: démarrage", "matches", len(ids), "event", eventID)
+
+	sharedDB, releaseShared, err := e.acquireSharedWriter(ctxkeys.WithDBWriterLabel(ctx, "import_matches"))
+	if err != nil {
+		return ImportReport{}, fmt.Errorf("ImportMatches acquireSharedWriter: %w", err)
+	}
+	defer releaseShared()
+
+	// Même ouverture de metadata que run() : la résolution des noms d'assets y écrit et la
+	// lecture des noms enrichit le registre. Un échec désactive ces deux étapes, il n'arrête pas l'import.
+	if e.metadataDBPath != "" {
+		metaHandle, metaErr := duckdbpkg.OpenReadWriteShared(e.metadataDBPath)
+		if metaErr != nil {
+			slog.WarnContext(ctx, "import: ouverture metadata échouée, noms d'assets non résolus",
+				"db", e.metadataDBPath, "err", metaErr)
+		} else {
+			e.metaDB = metaHandle.SQLDb()
+			defer func() {
+				if cerr := metaHandle.Close(); cerr != nil {
+					slog.WarnContext(ctx, "import: fermeture metadata échouée", "err", cerr)
+				}
+				e.metaDB = nil
+			}()
+		}
+	}
+	return e.importMatches(ctx, sharedDB, ids)
+}
+
+// importMatches : le cœur de l'import, sur une base partagée déjà ouverte en écriture. Les matchs
+// connus sont triés d'abord ; les autres sont récupérés un à un, leurs noms d'assets résolus en un
+// lot, puis écrits dans l'ordre de `ids`. Une erreur de lecture du registre arrête tout AVANT la
+// moindre requête Halo ; un échec propre à un match est rangé dans le bilan et l'import continue.
+func (e *SyncEngine) importMatches(ctx context.Context, sharedDB *sql.DB, ids []string) (ImportReport, error) {
+	var rep ImportReport
+	known, err := knownset.InRegistry(ctx, sharedDB, ids)
+	if err != nil {
+		return rep, err
+	}
+	var fetched []*fetchedMatch
+	for _, id := range ids {
+		if known[id] {
+			rep.AlreadyKnown = append(rep.AlreadyKnown, id)
+			continue
+		}
+		if ctx.Err() != nil {
+			rep.Failed = append(rep.Failed, ImportFailure{MatchID: id, Err: ctx.Err()})
+			continue
+		}
+		fm, ferr := e.fetchMatchData(ctx, e.customClient, id, importOptions)
+		switch {
+		case ferr == nil:
+			fetched = append(fetched, fm)
+		case IsNotFound(ferr):
+			slog.WarnContext(ctx, "import: match absent chez Halo", "match_id", id, "err", ferr)
+			rep.NotFound = append(rep.NotFound, id)
+		default:
+			slog.ErrorContext(ctx, "import: récupération échouée", "match_id", id, "err", ferr)
+			rep.Failed = append(rep.Failed, ImportFailure{MatchID: id, Err: ferr})
+		}
+	}
+
+	e.resolveCycleAssets(ctx, fetched)
+	result := &domain.SyncResult{}
+	for _, fm := range fetched {
+		if perr := e.persistFetchedMatch(ctx, sharedDB, nil, result, fm); perr != nil {
+			slog.ErrorContext(ctx, "import: écriture échouée", "match_id", fm.MatchID, "err", perr)
+			rep.Failed = append(rep.Failed, ImportFailure{MatchID: fm.MatchID, Err: perr})
+		}
+	}
+	// Une ligne déjà écrite entre le tri et l'écriture n'est pas comptée insérée par le moteur.
+	inserted := make(map[string]bool, len(result.InsertedMatchIDs))
+	for _, id := range result.InsertedMatchIDs {
+		inserted[id] = true
+	}
+	for _, fm := range fetched {
+		switch {
+		case inserted[fm.MatchID]:
+			rep.Imported = append(rep.Imported, fm.MatchID)
+		case !echecEcriture(rep.Failed, fm.MatchID):
+			rep.AlreadyKnown = append(rep.AlreadyKnown, fm.MatchID)
+		}
+	}
+	for _, w := range result.Warnings {
+		slog.WarnContext(ctx, "import: avertissement", "warning", w)
+	}
+	return rep, nil
+}
+
+// echecEcriture dit si le match est déjà rangé parmi les échecs du bilan.
+func echecEcriture(failed []ImportFailure, matchID string) bool {
+	for _, f := range failed {
+		if f.MatchID == matchID {
+			return true
+		}
+	}
+	return false
 }

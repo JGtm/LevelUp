@@ -609,6 +609,34 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # resumes an int
   downloads the film again anyway: the server's Halo client has no film cache). The counter `killsource_films_non_archives` counts the films not written.
 - To measure the gain on your machine: `du -sh data/cache/film_chunks` before and after `film recompress`.
 
+### Import matches by id (`levelup import-matches`)
+
+Brings matches named by id into the SHARED database, then archives their film. Use it to give the 3D
+scene a map the machine never played, from a match played by someone else. Run it with the **server
+stopped** (single writer, ADR 0013), `--dry-run` included. The data root is the process one:
+`LEVELUP_DATA_DIR` aims at the installed desktop application, otherwise `data/` of the repository.
+
+```bash
+go run ./cmd/levelup import-matches --match ID[,ID...] --dry-run            # what would enter, no request, no write
+go run ./cmd/levelup import-matches --match ID --match ID --player GAMERTAG   # repeatable
+go run ./cmd/levelup import-matches --from-file ids.txt --player GAMERTAG     # one id per line (# comments)
+```
+
+- Written by the sync path (`persist.BatchBuilder`, INSERT only, ADR 0019/0030) into the shared database
+  ONLY. No player database is opened or written: a player sees a match in their history and statistics
+  only as a participant of the shared database, so an imported match played by others does not enter them.
+  `match_registry.first_sync_by` reads `import-matches`.
+- Tokens are the sync ones (multi-user store, pool sharing ADR 0038); `--player` names the player whose
+  token or pool sharing serves, like `--gamertag` of `archive-films`. Required outside `--dry-run`.
+- A match already in the registry is skipped and counted (replaying writes nothing). An invalid id
+  (`title.IsValidMatchID`) refuses the whole command before any access. A match Halo no longer serves
+  (404/410) is counted "not found" and the run goes on.
+- Films go through the `archive-films` path (same archive, `--cache` to aim elsewhere): imported matches
+  and already-known matches without a complete film in the cache. A film missing on the Halo side is
+  counted, not an error. The final log line gives imported, already known, not found, films archived,
+  films missing and failures; failures (not 404) make the exit code non-zero.
+- The post-sync scoring of a player (performance, sessions, ratings) does not run: nothing is player-owned.
+
 ### Shared 2D replays (cleanup — `levelup replay prune`)
 
 Two servers (the installed application and the development server) can share one folder of generated 2D

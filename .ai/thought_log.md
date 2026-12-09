@@ -1,3 +1,9 @@
+## [2026-12-09] Commande `import-matches` : matchs par identifiant dans la base partagée (E1) - Complété
+
+- **Décision** : `levelup import-matches` récupère des matchs nommés par identifiant par la chaîne de la synchronisation (`fetchMatchData`, noms d'assets, `persistFetchedMatch`, lot INSERT seul) sur un moteur `sharedOnly` qui n'ouvre ni n'écrit aucune base de joueur, puis archive leur film par le chemin d'`archive-films`. Déjà au registre = sauté et compté ; 404/410 = compté ; identifiant invalide refusé avant tout accès. Le code vit dans `engine_batch_path.go` (gel du nombre de fichiers racine de `sync`).
+- **Résultats** : tests rouges puis verts (match inconnu, connu sauté, base joueur non créée, absent compté, panne rangée en échec, identifiant invalide). Gates : `go test` de `sync` et `cmd/levelup`, `-tags=integration -p 1` sur `persist`, `sync`, `cmd/levelup`, `archlint`, golangci `--new-from-rev` : verts. Limite : la CLI charge la configuration hors profil bureau (chiffreur `plain`) et ne lit donc pas les jetons scellés par DPAPI d'une racine de bureau.
+- **Suite** : revue (E2), puis choix du jeton pour l'usage sur le poste (E3).
+
 ## [2026-12-08] Badge MVP / LVP : éliminations parfaites lues dans le film (M.1, D-19) - En cours
 
 - **Décision** : le film range ses éliminations parfaites à côté du résumé d'usage (`match_usage_players.perfect_kills`, drapeau `match_usage_films.perfect_read`, vrai seulement si le calque des médailles est lu et qu'aucune médaille n'est écartée) ; les deux lectures du tableau final (page du match, historique) partagent une CTE qui préfère ce compte à `medals_earned` ; la projection des rôles applique la même règle au tableau qu'elle lit avant l'écriture du résumé. Révisions montées : `UsageLevelUpRev` lu3, `roletimeline.Rev` 2 (rattrapage `backfill-usage-summary` puis `backfill-role-timeline`, qui relisent les documents rangés, sans régénération des rejeux).

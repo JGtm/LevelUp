@@ -149,14 +149,25 @@ func newPooledClient(
 	cfg *config.AppConfig,
 	rps int,
 ) (*go_sync.PooledHaloClient, func(), error) {
+	client, _, closePool, err := newPooledClientAndPool(ctx, cfg, rps)
+	return client, closePool, err
+}
+
+// newPooledClientAndPool : comme newPooledClient, en rendant aussi le pool, pour les commandes qui le
+// donnent à la résolution des noms d'assets (import-matches).
+func newPooledClientAndPool(
+	ctx context.Context,
+	cfg *config.AppConfig,
+	rps int,
+) (*go_sync.PooledHaloClient, auth_pool.Pool, func(), error) {
 	players, err := cfg.LoadPlayers()
 	if err != nil {
-		return nil, nil, fmt.Errorf("chargement db_profiles.json: %w", err)
+		return nil, nil, nil, fmt.Errorf("chargement db_profiles.json: %w", err)
 	}
 	provider := auth_platform.NewSISUProvider()
 	pool, err := buildCLITokenPool(ctx, cfg, provider, players, 0, rps)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return go_sync.NewPooledHaloClient(pool, rps), pool.Close, nil
+	return go_sync.NewPooledHaloClient(pool, rps), pool, pool.Close, nil
 }

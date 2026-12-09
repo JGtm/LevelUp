@@ -107,6 +107,7 @@ func commandes() map[string]func(cfg *config.AppConfig, args []string) error {
 		"backfill-killsource":        runBackfillKillSource,
 		"backfill-medailles-feed":    runBackfillMedaillesFeed,
 		"archive-films":              runArchiveFilms,
+		"import-matches":             runImportMatches,
 		"backfill-replay":            runBackfillReplay,
 		"backfill-usage-summary":     runBackfillUsageSummary,
 		"backfill-registry-names":    runBackfillRegistryNames,
@@ -240,6 +241,10 @@ Commandes:
                   films EXPIRENT côté 343 et ne se retéléchargent jamais : cette passe est la seule qui les sauve. Lecture seule sur
                   la base (elle ne peut rien corrompre) mais SERVEUR ARRÊTÉ quand même : DuckDB n'autorise qu'un processus par
                   fichier (--dry-run, --limit, --gamertag, --sauter-marques)
+  import-matches  Fait entrer des matchs NOMMÉS par identifiant dans la base partagée (sans toucher à aucune base de joueur : ils
+                  n'entrent ni dans l'historique ni dans les statistiques d'un joueur absent du match), puis archive leur film.
+                  Pour rendre en 3D une carte que le poste n'a jamais jouée. Déjà au registre = sauté, film absent = compté
+                  (--match ID[,ID...], --from-file, --player, --dry-run, --cache, serveur arrêté)
   backfill-bomb-stats  Projette en base les statistiques d'Assaut portées par les artefacts de rejeu déjà cuits (match_bomb_stats
                   append-only + faits datés dans match_objective_events) : AUCUN décodage de film. À lancer APRÈS backfill-replay,
                   qui est la passe qui les fait naître dans les artefacts (--dry-run, --force, --match, --limit, serveur arrêté)

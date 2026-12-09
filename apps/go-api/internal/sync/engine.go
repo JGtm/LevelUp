@@ -178,6 +178,10 @@ type SyncEngine struct {
 	// 1er passage, sans heal/backfill/action admin). GameCMS exige un token Spartan.
 	// Injecté via WithAssetNameResolution ; nil → feature off. Cf. assetnames_wiring.go.
 	assetPool pool.Pool
+
+	// sharedOnly : le moteur n'écrit que la base partagée (import de matchs par identifiant,
+	// import_matches.go). submitMatchAsBatch saute alors la base du joueur, qui n'est pas ouverte.
+	sharedOnly bool
 }
 
 // NewSyncEngine, WithPrestigeHook, WithResolver, WithSharedProvider,
