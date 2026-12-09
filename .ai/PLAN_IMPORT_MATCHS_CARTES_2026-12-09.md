@@ -77,3 +77,7 @@ Branche `feat/import-matchs-par-id` depuis `release/v8.3.0`, worktree `LevelUp-w
 ## Découvertes
 
 - 2026-12-09 : `levelup` charge sa configuration en profil par défaut (`config.Load`), donc sans le coffre DPAPI : la commande ne lit pas les jetons scellés d'une racine de bureau (voir E1.1). À trancher avant E3.
+  Tranché le 2026-12-09 : option `--bureau` (`config.LoadDesktopTool`), commit 51eb5a6f0e.
+- 2026-12-09 : une commande lancée sur une COPIE de la racine du bureau rafraîchit le jeton du joueur et range le jeton
+  tourné dans la copie ; celui de l'application reste l'ancien. Le jeton tourné a été reporté dans l'application après
+  l'import (copie de l'ancien gardée). Toute nouvelle passe sur une copie se termine par ce report.
