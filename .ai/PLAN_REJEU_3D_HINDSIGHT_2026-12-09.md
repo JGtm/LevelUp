@@ -231,6 +231,20 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     (9dde6b8, 0f544d4) ; `go test ./...` sans données et `go vet -tags research` rejoués : seul rouge
     `TestDocumentShapeMatchesGolden` (A.6). Contrôle avancé de compilation de son hôte contre la branche lancé (A.7
     point 4 avancé) pour voir avant A.6 un contenu qu'il lirait et que nous ne publions pas.
+  - Contrôle de compilation de son hôte contre la branche (0f544d4) : 48 erreurs (30 de production, 18 de tests), aucune
+    hors de la liste fermée. 24 de nom ou de forme (`damages`/`damage`, `Src`/`effect`, `By` en pointeur,
+    `entityDamages`/`offUnitDamage`, `actions`/`gestures` et `reloads` par `place`, axes des socles en tranche) :
+    adaptés dans son hôte en B.2. Contenu absent, décisions du pilote :
+    - cause de chaque kill (`killCauses[]` : classe, catégorie, source) : son 3D en tire le fil des morts et l'icône
+      d'arme ; `eliminations[]` ne la porte pas. AJOUTÉE avant le tag (ligne 31a, D-15 « ce qu'il porte en plus »),
+      avec `decfilm.ScanFilmPlayerTable`, `FilmPlayerTable` (oubliés en A.5, la façade n'était pas « inchangée » par
+      choix) et `decfilm.OriginOtherSource` (P3-2 de la revue de A.2) : agent lancé le 09/12.
+    - ouverture du calque du drapeau par le mode déclaré (`EntreeDuDrapeau` à quatre arguments) : PAS d'ajout (D-15,
+      D-16) ; son hôte appelle `EntreeDuDrapeauAvecScripts` en B.2. Il diverge de lui seulement quand mode déclaré et
+      scripts divergent, ce que le gate D-16 compte et rapporte au user.
+    - dégâts sans unité nommée : abandonnés en B.2 (son viewer ne les dessine pas, `docs/EVENT-DROPS.md` chez lui).
+    - B.2 : son schéma web strict refuse nos 23 clés racine qu'il ne connaît pas (badge rouge, document servi) ; à
+      ouvrir dans son schéma. `Label` : forme à vérifier en B.2.
 - [ ] **A.5 bis** Fusion de la branche `fix/precision-v110` du chantier précision (accord du user du 2026-12-09 :
   trois correctifs de précision par arme dans la même v1.10.0, une seule régénération) dans `feat/reprises-hindsight`,
   quand ce chantier la déclare prête (tests, archlint sous GOWORK, revue, gate du corpus sans PERTE). Si elle n'est pas
