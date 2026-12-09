@@ -232,6 +232,18 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
      instruite, correctif sur preuve. À coordonner avec A.3 (touches) et le chantier précision.
   9. N° 43 : portages du drapeau, écart sync contre document sur au moins 10 films : cause cherchée dans la grammaire.
   Chaque point corrigé sur preuve ou `[!]` avec la mesure. Revue adversariale du diff, une ronde (Sonnet).
+  Premier rendu (branche `feat/backlog-decodeur`, worktree `-wt-backlog`, base b69b7c0) :
+  - [!] 1 : nom introuvable ; chaînes de tous les tags des modules `deploy/any`, `pc/globals`, `ds/globals` (environ
+    520 000), dépôt libfilmshell complet, 1,1 million de combinaisons de préfixes et suffixes : aucune ne vaut la cible.
+    L'exécutable du jeu est refusé en lecture par Windows (paquet du Store) : aucun droit modifié. Reprise possible
+    seulement avec une copie lisible de l'exécutable.
+  - [x] 2 : 6193ee0, fenêtres en millisecondes, sortie identique au pas de 33 ms ; tombent à la montée (C.1) les deux
+    dernières entrées de `allowlistSeuilEnImages` (`deathCounterWindowFrames`, `eliminationDeathWindowFrames`) et
+    le commentaire qui les annonce.
+  - [ ] 3, 5, 6, 7, 8 : sonde `TestRestesDuBacklog` (0e980c2, étiquette research, une passe du parc), en attente du parc.
+  - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
+  - [ ] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte) ; outil de diagnostic côté LevelUp en cours
+    (branche `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight`), puis lecture des 10 films.
 - [ ] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   1. `go test ./...` du décodeur, vert.
