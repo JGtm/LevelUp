@@ -110,7 +110,7 @@ func (h *MediaHandler) PostUploadMedia(w http.ResponseWriter, r *http.Request) {
 	}
 
 	capturesDir := h.resolveCapturesDir(titleSlug, gamertag)
-	capturesBase, deleteSourceVal := h.uploadStoredSettings()
+	capturesBase, deleteSourceVal := h.uploadStoredSettings(r.Context())
 	// Politique de rétention de l'original résolue LIVE (capacité, env, store, défaut).
 	deleteSource := h.resolveDeleteSource(deleteSourceVal)
 	slog.InfoContext(r.Context(), "upload: requête reçue",
@@ -152,12 +152,13 @@ func (h *MediaHandler) PostUploadMedia(w http.ResponseWriter, r *http.Request) {
 
 // uploadStoredSettings lit dans les réglages le dossier de base des captures et le choix
 // de conserver ou non l original ; vides si le magasin est absent ou illisible.
-func (h *MediaHandler) uploadStoredSettings() (capturesBase string, deleteSource *bool) {
+func (h *MediaHandler) uploadStoredSettings(ctx context.Context) (capturesBase string, deleteSource *bool) {
 	if h.settingsStore == nil {
 		return "", nil
 	}
 	cfg, err := h.settingsStore.Load()
 	if err != nil {
+		slog.WarnContext(ctx, "upload: lecture des réglages échouée, valeurs par défaut utilisées", "err", err)
 		return "", nil
 	}
 	return cfg.MediaCapturesBaseDir, cfg.MediaDeleteSourceAfterTranscode
