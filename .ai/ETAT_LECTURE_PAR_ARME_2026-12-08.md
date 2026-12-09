@@ -1004,3 +1004,218 @@ Lecture :
   été optimisés sur le parc, et je n'ai pas séparé apprentissage et contrôle puisque rien n'a été ajusté.
 - Le tic de 1/60 s est une hypothèse sur le moteur, pas une donnée lue : elle est validée par le Warthog (79 intervalles) et compatible
   avec toutes les autres armes ; un désassemblage la prouverait.
+
+---
+
+## Étape 5 : la catégorie de dégât sert-elle la précision du Disrupteur et du Crémateur ?
+
+Date : 2026-12-09. Travail en lecture seule : aucune modification du décodeur, des films ni des bases.
+
+### Résultat en trois lignes
+
+- **Disrupteur de Fiesta (tirs)** : aucune catégorie ne permet de compter les tirs comme l'API. Match d'essai nécessaire.
+- **Crémateur (touches)** : aucune catégorie ne permet de compter les touches comme l'API. Match d'essai nécessaire.
+- **Disrupteur de base** : la catégorie ne marque ni le coup direct ni le dégât continu. Un événement écrit neuf existe (salve au démarrage de l'épisode de dégât continu, arc en chaîne), mais la règle qu'il suggère n'est pas assez juste pour être codée.
+
+### Suppositions et limites
+
+- « Juste » dans les simulations : écart entre la précision du bilan et celle de l'API d'au plus 0,03, pour un joueur d'au moins 20 tirs à l'API. Les simulations ne retouchent que le bilan de la mesure v1.9.4, elles ne rejouent pas le décodeur (déduit : le gain réel peut différer de quelques joueurs).
+- L'attribution d'un tir ou d'un dégât à un joueur passe par le listage des sièges, puis par l'unité observée lors des tirs. Les lectures de prise de contrôle et de mort d'une unité sont incomplètes : une mort n'est pas toujours lue. La mort au coup direct est donc approchée par un fait écrit, « coup direct sans détonation ensuite » (vérifié : limite de lecture ; déduit : l'approximation).
+- Sur 35 intervalles du Disrupteur de Fiesta, 8 ont un nombre de tirs différent de celui de l'étape 2 (vérifié). L'attribution de ces 8 intervalles est douteuse.
+- Les projectiles du Disrupteur n'apparaissent ni dans les créations ni dans les projectiles collés lus (vérifié).
+
+### Méthode
+
+1. Un outil Go lit chaque film avec les bornes de sa carte et écrit, par film, les messages de dégât (instant, effet, victime, auteur, échelle, catégorie), les tirs numérotés, les créations de projectile, les projectiles collés, les morts et les prises de contrôle.
+2. Parc lu : 838 films, un à la fois, aucun échec. 1 251 169 messages de dégât, dont 77 824 avec une catégorie autre que None (vérifié).
+3. Les comptes de l'API viennent du compteur écrit du tableau des scores (méthode de l'étape 2) : sur un intervalle entre deux valeurs du compteur, X = tirs de l'API moins tirs numérotés du film.
+4. Un intervalle est « propre » quand aucune autre arme connue pour fausser le compte n'y tire.
+
+### 1. Catégories relevées par arme et type d'impact
+
+Tous les comptes sont vérifiés (relus dans les sorties de l'outil).
+
+#### Disrupteur de Fiesta
+
+| Impact | Effet | Victime | Catégorie | Messages |
+|---|---|---|---|---|
+| Coup direct | `7fe3cedc` | joueur ou bot | None | 7 882 |
+| Coup direct | `7fe3cedc` | joueur ou bot | HeadshotMultiplier | 169 |
+| Coup direct | `7fe3cedc` | objet ou véhicule | None | 599 |
+| Détonation | `eea85c26` | joueur ou bot | None | 9 426 |
+| Détonation | `eea85c26` | joueur ou bot | VehicleTransferDamage | 1 |
+| Détonation | `eea85c26` | objet ou véhicule | None | 1 322 |
+| Détonation | `eea85c26` | le tireur lui-même | None | 504 |
+
+Exemple daté, match `000d5950`, joueur J1 du relevé : tir à 66 750 ms, coup direct `7fe3cedc` (None, échelle 15) sur une victime à 66 899 ms, détonation `eea85c26` (None) sur la même victime à 67 634 ms, soit 735 ms plus tard. Second cycle : coup direct à 68 234 ms, détonation à 68 969 ms. Plus loin, coup direct à 187 074 ms sur une victime qui meurt 1 223 ms après, d'une autre source (vérifié).
+
+HeadshotMultiplier marque un coup à la tête (déduit : bouclier tombé). Il n'est pas lié à la mort de la victime (vérifié : aucune corrélation avec X).
+
+#### Disrupteur de base
+
+| Impact | Effet | Victime | Catégorie | Messages |
+|---|---|---|---|---|
+| Coup direct | `5f4f28f1` | joueur ou bot | None | 1 474 |
+| Coup direct | `5f4f28f1` | joueur ou bot | HeadshotMultiplier | 19 |
+| Coup direct | `5f4f28f1` | objet ou véhicule | None | 1 558 |
+| Dégât continu | `7e6a7461` | joueur ou bot | None | 33 879 |
+| Dégât continu | `7e6a7461` | objet ou véhicule | None | 14 241 |
+
+763 épisodes de dégât continu, dont 556 sur un joueur ou un bot. Au démarrage d'un épisode (à 60 ms près), le même auteur écrit :
+
+| Effet | Catégorie | Cible | Messages |
+|---|---|---|---|
+| `d1e01803` (salve) | None | même cible | 640 |
+| `5f4f28f1` (coup direct) | None | même cible | 233 |
+| `d1e01803` | None | autre cible | 166 |
+| `ffebe84e` (arc) | ChainedProjectile | autre cible | 91 |
+| `ffebe84e` | ChainedProjectile | même cible | 15 |
+
+Pendant l'épisode, l'effet `78dfcf31` porte parfois AttachedDamage (23 fois sur la même unité, 33 fois sur une autre).
+
+Sur toute l'arme, ChainedProjectile ne marque que l'arc `ffebe84e` (545 messages) et AttachedDamage que l'effet `78dfcf31` (51 messages).
+
+#### Crémateur (deux variantes)
+
+| Impact | Effet | Victime | Catégorie | Messages |
+|---|---|---|---|---|
+| Zone | `0e7eac6d` | joueur ou bot | None | 7 085 |
+| Zone | `0e7eac6d` | joueur ou bot | VehicleTransferDamage | 1 239 |
+| Zone | `0e7eac6d` | objet ou véhicule | None | 7 954 |
+| Zone | `0e7eac6d` | le tireur lui-même | None | 499 |
+| Zone | `e1f38ea2` | joueur ou bot | None | 2 185 |
+| Zone | `e1f38ea2` | joueur ou bot | VehicleTransferDamage | 113 |
+| Zone | `e1f38ea2` | objet ou véhicule | None | 1 161 |
+| Zone | `e1f38ea2` | le tireur lui-même | None | 126 |
+
+Répartition : la variante de Fiesta écrit surtout `0e7eac6d` (13 249 messages en Fiesta 1.13), la variante de base surtout `e1f38ea2`.
+
+Exemple daté, match `9a8d7d9b`, joueur J1 du relevé, variante de Fiesta : tirs à 47 067, 47 986, 49 837, 50 754, 51 671 et 52 588 ms ; chaque tir est suivi de deux à quatre créations de projectile secondaire `95c04ef6` ; le premier dégât lu sur une victime arrive à 53 774 ms (effet `7900795d`, None, échelle 8). Sur ce match, ce joueur a 12 tirs, 22 projectiles secondaires, 3 zones (None) et 26 touches à l'API : rien d'écrit n'explique les 26 touches (vérifié).
+
+Aucun message AttachedDamage, ChainedProjectile ni SweetHeat sur les effets du Crémateur (vérifié).
+
+#### VehicleTransferDamage : ce que c'est
+
+99,8 % des messages de cette catégorie (9 420 contre 17) sont accompagnés, au même instant, d'un message hors catégorie du même auteur sur un objet ou un véhicule (vérifié). C'est la répercussion sur l'occupant d'un dégât porté au véhicule (déduit). Le même bipède en reçoit souvent 2 à 8 au même instant (vérifié).
+
+### 2. Disrupteur de Fiesta : compter les tirs
+
+Hypothèse testée : « 2 tirs en plus à l'API par coup direct mortel », et ses variantes.
+
+Intervalles propres avec tirs du Disrupteur de Fiesta : 19 avec la liste stricte des autres projectiles admis, 35 avec la liste élargie (choisie sur des intervalles témoins sans Disrupteur), 39 toutes versions.
+
+| Hypothèse pour X (35 intervalles) | Exact | À 1 près | Écart moyen |
+|---|---|---|---|
+| X = 0 (la numérotation suffit) | 17,1 % | 45,7 % | 7,20 |
+| Coups directs sans détonation | 28,6 % | 45,7 % | 6,66 |
+| 2 x coups directs sans détonation | 22,9 % | 48,6 % | 6,57 |
+| 2 x (morts au direct + morts avant détonation) | 20,0 % | 48,6 % | 7,03 |
+| Coups directs HeadshotMultiplier | 17,1 % | 45,7 % | 7,20 |
+| Messages ChainedProjectile de l'auteur | 17,1 % | 45,7 % | 7,14 |
+| Messages AttachedDamage de l'auteur | 20,0 % | 48,6 % | 7,03 |
+| Tous messages à catégorie, arme = Disrupteur | 17,1 % | 45,7 % | 7,14 |
+
+Sur les 19 intervalles stricts, la meilleure hypothèse (« coups directs sans détonation ») atteint 36,8 % exact et « 2 x » 31,6 % exact, 63,2 % à 1 près.
+
+Témoins : 903 intervalles propres sans Disrupteur donnent X = 0 exact dans 76 à 77 % des cas et à 1 près dans 92 à 93,5 % (vérifié). Une règle prête à coder devrait approcher ce plancher. Aucune n'en approche.
+
+Faits contraires à l'hypothèse (vérifié) :
+
+- Les hypothèses fondées sur une catégorie donnent le même résultat que X = 0 : la catégorie n'apporte rien.
+- Des intervalles sans aucune touche ont un X fort : `e13b44cc` (14 tirs, X = +14), `8a726369` (26 tirs, X = +5), `2751de29` (5 tirs, X = +10). L'écart ne vient donc pas seulement des coups directs mortels. L'attribution est douteuse sur une partie de ces intervalles.
+- Quelques X très grands (`22a87c95` +92, `340584f6` +36, `f097225d` +32) relèvent d'une autre cause, non identifiée.
+
+Gain simulé d'une règle non prouvée, pour mémoire :
+
+| Règle | Parc | Entrent | Sortent | Net |
+|---|---|---|---|---|
+| +2 tirs par coup direct sans détonation | Fiesta 1.13 | 57 | 36 | +21 |
+| +1 tir par coup direct sans détonation | Fiesta 1.13 | 32 | 12 | +20 |
+| +2 par direct sans détonation, +1 par détonation sans direct | Fiesta 1.13 | 100 | 62 | +38 |
+| Les trois | Classique | - | - | environ 0 |
+
+Ces gains viennent d'un biais moyen (l'API compte plus de tirs que le film), pas d'un événement écrit qui explique chaque tir. Les coder serait un coefficient ajusté sur le parc : exclu par la règle du chantier.
+
+**Verdict : match d'essai nécessaire.**
+
+Risques si on codait quand même : 36 à 62 joueurs justes deviennent faux en Fiesta 1.13 ; la règle dépend d'une lecture de mort incomplète.
+
+Fichiers concernés le jour où la règle est connue (déduit) : `replay/bilan_tirs.go` (compte des tirs par arme), `replay/touches_regles.go` et `precisionrules/data/regles.tsv` (ligne `disrupteur_direct`).
+
+#### Match d'essai à jouer
+
+Disrupteur de Fiesta seul, une séquence à la fois, avec une pause de 10 secondes entre deux séquences, en notant le nombre de tirs de chacune :
+
+1. 10 tirs dans le ciel.
+2. 10 tirs au sol ou sur un mur, loin de toute cible.
+3. 5 coups directs sur une cible qui survit à la détonation.
+4. 5 coups directs sur une cible tuée par le coup direct ou avant la détonation.
+5. 5 tirs sur le décor à côté d'une cible (détonation sans coup direct).
+6. 5 coups directs sur un véhicule vide, puis occupé.
+
+### 3. Crémateur : compter les touches
+
+2 703 joueurs ont tiré au Crémateur. La seule catégorie présente est VehicleTransferDamage (408 zones sur bipède sur 9 218 pour ces joueurs).
+
+Aucun candidat ne bat le bilan actuel. Variante de Fiesta, 1 773 joueurs : le bilan actuel est exact pour 5,4 % d'entre eux et à 1 près pour 16,4 %, écart moyen 6,73 ; tous les autres candidats font pire (vérifié). Sur les 9 joueurs dont le Crémateur fait au moins 40 % des tirs : 11 % exact, 44 % à 1 près.
+
+Gains simulés, parc complet (vérifié) :
+
+| Touches du Crémateur = | Fiesta 1.13 (entrent / sortent / net) | Classique toutes versions | Fiesta toutes versions |
+|---|---|---|---|
+| Zones sur bipède seules | 99 / 194 / -95 | 1 / 11 / -10 | 99 / 194 / -95 |
+| Zones sur bipède hors VehicleTransferDamage | 107 / 198 / -91 | 2 / 12 / -10 | 107 / 200 / -93 |
+| Zones sur bipède à échelle pleine | 135 / 297 / -162 | 6 / 22 / -16 | 139 / 308 / -169 |
+| Instants de zone (hors soi) | 119 / 211 / -92 | 2 / 15 / -13 | 126 / 219 / -93 |
+| Zones sur bipède + objet ou véhicule | 123 / 293 / -170 | 3 / 20 / -17 | 133 / 302 / -169 |
+| Tous les projectiles créés | 92 / 478 / -386 | 13 / 51 / -38 | 105 / 506 / -401 |
+
+Toutes négatives. Le bilan actuel (zone = 1 touche, secondaire de Fiesta à 0,55) reste le moins mauvais.
+
+Limite de lecture : sur 286 films de la variante de Fiesta, 996 projectiles primaires lus contre 8 945 secondaires. Le coefficient 0,55 du bilan ne s'applique que si un primaire est lu, donc rarement (vérifié).
+
+**Verdict : match d'essai nécessaire.**
+
+Fichiers concernés le jour où la règle est connue (déduit) : `replay/bilan_creations.go` (`compterLesCreations`, `ajouterLesTouchesDuCremateur`), `replay/document_hits.go`, `precisionrules/data/regles.tsv` (lignes `cremateur_zone`, `cremateur_secondaire_fiesta`).
+
+#### Match d'essai à jouer
+
+Crémateur seul, une partie par variante (base, Fiesta), pause de 10 secondes entre deux séquences, tirs notés :
+
+1. 5 tirs dans le ciel.
+2. 5 tirs au sol, loin de toute cible.
+3. 5 tirs sur un mur avec rebond.
+4. 5 tirs sur une cible immobile qui survit.
+5. 5 tirs sur une cible tuée.
+6. 5 tirs sur un allié.
+7. 5 tirs sur un véhicule vide, puis occupé.
+8. 3 tirs à ses propres pieds.
+
+Relever les touches de l'API après chaque partie.
+
+### 4. Disrupteur de base : ce que montrent les catégories
+
+Les catégories ne marquent ni le coup direct ni le dégât continu. Le fait écrit utile est ailleurs : la salve `d1e01803` au démarrage de l'épisode, et l'arc `ffebe84e` en ChainedProjectile vers une autre unité.
+
+Règle candidate : « tirs de l'API = tirs numérotés + 2 par épisode de dégât continu + 1 par arc ». Apprentissage et contrôle séparés par le premier caractère de l'identifiant du match (0 à 7 : apprentissage ; 8 à f : contrôle).
+
+| Lot | Intervalles avec épisode | Règle : exact / à 1 près | X = 0 : exact / à 1 près |
+|---|---|---|---|
+| Apprentissage | 22 | 36,4 % / 63,6 % | 4,5 % / 4,5 % |
+| Contrôle | 20 | 25,0 % / 45,0 % | 0 % / 20,0 % |
+
+Plancher (intervalles au Disrupteur sans épisode) : 36 à 38 % exact, 73 à 85 % à 1 près. Résidu : 23 intervalles sur 42 à 1 près, queue positive jusqu'à +12 quand les épisodes s'enchaînent (vérifié).
+
+Gain simulé (vérifié) : classique toutes versions 8 entrent, 5 sortent, net +3 ; Fiesta toutes versions 12 entrent, 4 sortent, net +8.
+
+La règle améliore nettement X = 0 mais reste loin du plancher, pour un gain faible. Pas prête à coder (déduit). À jouer en match d'essai : coups isolés ; 4 coups d'affilée sur la même cible (un épisode) ; coups continus pendant l'épisode ; cible avec un voisin proche (arc).
+
+### 5. VehicleTransferDamage : faut-il le sortir des touches ?
+
+Non (vérifié par simulation) :
+
+| Règle | Classique toutes versions | Fiesta toutes versions | Fiesta 1.13 |
+|---|---|---|---|
+| Un message de cette catégorie n'est pas une touche | 50 entrent, 127 sortent, net -77 | 51 / 92, net -41 | 26 / 33, net -7 |
+| Messages répétés au même instant = une touche | 40 / 85, net -45 | 40 / 62, net -22 | 16 / 23, net -7 |
+
