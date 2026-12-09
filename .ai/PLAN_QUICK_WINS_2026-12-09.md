@@ -62,7 +62,7 @@ Tests neufs : vus en échec d'abord.
 
 ### Pilote
 
-- [ ] **P.1** Fusion des pistes, gates, revue, fusion dans la release, CI lue ; backlog (entrées traitées retirées, ligne
+- [x] **P.1** (fusion `1732ebedbc`, CI verte sur `f996ceaa72`) Fusion des pistes, gates, revue, fusion dans la release, CI lue ; backlog (entrées traitées retirées, ligne
   « Récemment complété ») ; journal ; worktrees, branches et caches retirés.
 
 ## 3. Gates
@@ -86,3 +86,4 @@ Tests neufs : vus en échec d'abord.
 - 2026-12-09 (W, rendu) : trois commits (`8aeac982c4` W.3, `93019d349f` W.1, `44c75a6802` W.2 : erreur serveur d'une page chargée relancée toutes les 30 s, base occupée et réseau à 5 s, 502 et 504 jamais, un seul appel par essai) ; tests vus en échec puis verts selon l'agent, à rejouer à l'intégration. Écart de consigne : l'agent a tué tous les `node.exe` du poste pour relancer un vitest bloqué ; les trois autres sessions ont été prévenues.
 - 2026-12-09 (G, rendu) : sept commits de `6bdaecbd6d` à `eca01bd9dc` ; G.3 : l'instabilité n'a pas été reproduite (80 exécutions vertes), la cause probable (messages de verrou de Windows en français) est couverte par trois cas vus en échec avant le correctif.
 - 2026-12-09 (P.1, intégration) : pistes fusionnées sur `feat/quick-wins-2026-12-09` ; gates du pilote verts : `go build`, `go vet`, `go test ./...`, `-tags=integration -p 1` sur `migration/`, `platform/duckdb/` et `sync/` (dont `TestNoRawDeleteOnAppendOnlyTables`), golangci 0 constat ; tsc, couleurs, imports croisés ; vitest complet vert à la seconde passe (18 133 tests ; la première, lancée en même temps que la suite Go, comptait 3 échecs dans un fichier non retrouvé ensuite, attribués à la charge, déduit). Revue Sonnet : aucun P0 ni P1 ; P3 du texte « pas de film lu » corrigé (`e340a25d1a`), P2 et P3 restants = les deux découvertes W ci-dessus, versées au backlog.
+- 2026-12-09 (P.1, clôture) : fusion dans `release/v8.3.0` (`1732ebedbc`), poussée, CI verte ; backlog et journal à jour (`f996ceaa72`) ; worktrees, branches et caches retirés. Plan clos.
