@@ -177,15 +177,22 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   - Gate : `go test ./...` sans données vert sauf `TestDocumentShapeMatchesGolden` (golden refigé en A.6) ; sections
     des 55 films identiques avant/après. Reste : `go test ./...` AVEC données (attend la fin de la lecture du chantier
     précision), revue adversariale de A.3.
-  - [ ] **A.3 revue** (Sonnet, une ronde) : fusionnable, aucun P0 ni P1 ; lecture des 4 bits vérifiée à la même place et
+  - [x] **A.3 revue** (Sonnet, une ronde) : fusionnable, aucun P0 ni P1 ; lecture des 4 bits vérifiée à la même place et
     largeur que l'ancien saut, faits en 35 refusés et refaits. Décisions du pilote, correctifs confiés à l'agent du lot
     A.4 (même worktree, commit à part) : P2-1 une touche faite de plusieurs messages au même instant prend la PREMIÈRE
     catégorie non nulle du groupe (aujourd'hui celle du premier message, selon l'ordre du film) ; P2-2 tests de l'unité
     du tir tronqué prouvés par mutation ; P2-3 un tir tronqué avec unité entre dans `shots[]` sans arme : accepté (le
     tir a eu lieu, 0 cas sur le parc) et dit dans la chronique et la dérogation des feuilles. P3-1 `category` dans
-    `FORMAT.md` : en A.6. P3-2 concordance de la catégorie ventilée par build (1.9 et 1.10 contre récents) : ajoutée
-    aux mesures du parc en attente.
-- [ ] **A.4** (code fait, mesure D-16 en attente) Lot « mode et score » : mode déclaré (`decfilm.DeclaredMode`, `DeclaredModeOf`, constantes de mode,
+    `FORMAT.md` : en A.6. P3-2 concordance de la catégorie ventilée par build (1.9 et 1.10 contre récents) : mesurée
+    le 09/12 sur tout le parc (1 552 films lus, 71 sans faits cuits, 8 refusés). Morts dont la touche fatale est
+    appariée, catégorie de la touche égale à celle de la mort : 1.13 97,4 % (96 119 / 98 635), 1.12 96,5 %, 1.11
+    91,2 %, 1.10 90,9 %, 1.9 88,7 % (221 morts) ; 1.8 et avant : aucune touche appariée, donc aucune catégorie posée
+    (rien de faux). Tir à la tête vu par la mort et retrouvé par la touche : 98,6 % en 1.13, 81,5 % en 1.11, 62 % en
+    1.10 ; l'écart vient surtout de touches sans catégorie (`None`), jamais d'une autre catégorie posée à tort. Premier
+    écart en 1.13 : 1 136 morts « mêlée silencieuse » dont la touche ne porte rien (la mort par derrière n'est pas
+    marquée sur la touche). Conséquence pour C.3 : un taux de tirs à la tête par arme n'est juste que sur les builds
+    récents ; C.3 décide sur le parc régénéré.
+- [x] **A.4** Lot « mode et score » : mode déclaré (`decfilm.DeclaredMode`, `DeclaredModeOf`, constantes de mode,
   `DeclaredMatchInfo`, `DotationDeDepart`), `replay.ScoreTarget`, `AttachScoreTimeline`, `GardesDuMode`.
   Fait (9c1b000, 1c741c6 ; genre 30 retiré en edadbbd ; correctifs de revue de A.3 en a381221 ; instrument de
   concordance par build en b69b7c0). `go test ./...` sans données rejoué par le pilote : seul rouge
@@ -200,8 +207,10 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     défaut : à vérifier par le gate avec données et les goldens en A.6).
   - `decfilm.ObjectiveTypeVip` (exporté chez lui, hors liste) : décidé en B.2 selon la compilation de son hôte, ajouté
     avant le tag s'il le faut.
-  - [ ] Gate D-16 sur le parc : `TestModeDeclareContreScriptsDuFilm` (`decfilm`, étiquette research), en attente du
-    parc.
+  - [x] Gate D-16 sur le parc : `TestModeDeclareContreScriptsDuFilm` (`decfilm`, étiquette research), passé le 09/12 :
+    1 629 films lus (2 au premier morceau illisible), mode déclaré slayer 812, drapeau 270, bases 95, roi de la colline
+    76, oddball 30, aucun 346. Drapeau déclaré sans être reconnu par nos scripts : 0 ; reconnu par nos scripts sans être
+    déclaré : 0. Rien à rapporter au user.
 
   Mesures sur le parc en attente (une à la fois, après la ventilation P2-1 lancée à 14:23 et le créneau du chantier
   précision) : gate D-16 ; concordance par build (`TestConcordanceCategorieDegatCategorieMort`, 35 films anciens et 20
@@ -299,12 +308,48 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   - [x] 2 : 6193ee0, fenêtres en millisecondes, sortie identique au pas de 33 ms ; tombent à la montée (C.1) les deux
     dernières entrées de `allowlistSeuilEnImages` (`deathCounterWindowFrames`, `eliminationDeathWindowFrames`) et
     le commentaire qui les annonce.
-  - [ ] 3, 5, 6, 7, 8 : sonde `TestRestesDuBacklog` (0e980c2, étiquette research, une passe du parc), en attente du parc.
+  - Sonde `TestRestesDuBacklog` (0e980c2, étiquette research) passée le 09/12 sur 1 552 films. Défaut vérifié : elle
+    décode sans le tableau des scores (entrée `Score` de l'hôte), donc sans calque des éliminations ni compteur de
+    morts ; ses comptes des points 3, 5, 6 et son témoin du point 8 sont vides (`aucun calque d'eliminations` sur
+    1 552 films sur 1 552). Points 3, 5 et 6 repris sur les rejeux déjà générés (qui ont reçu le tableau des scores),
+    sans lire de film ; témoin du point 8 refait sur le fil des kills (branche `feat/sonde-temoin-gestes`), passe
+    ciblée après le créneau du chantier précision.
+  - Mesure sur les 1 463 rejeux générés (`couches-e74c24efa2a3`, cuits le 09/12 avec le tableau des scores ; programme et
+    tableaux par film dans le scratchpad `rejeux_cuits/`), vérifiée :
+    - 3 : `deathsWithoutLife` > 0 sur 125 films (1 sur 101 films, 2 sur 18, 3 sur 5, 9 sur `52fc79ef`), 161 morts au
+      total, toutes builds de 1.8 à 1.13 ; les « deux témoins » du backlog ne sont pas un cas isolé.
+    - 5 : 9 films à éliminations sans aucune victime, tous anciens (1.11 : 7, 1.12 : 1, 1.10 : 1), aucun en 1.13 ;
+      141 023 éliminations sur 144 749 ont une victime.
+    - 6 : 149 vies `unknown` avec ligne au tableau des scores sur 51 films (1.13 : 32 ; 1.10 : 71 ; 1.11 : 40), les
+      4 070 autres sont sans ligne (bots, vies sans nom). Deux signatures lues dans les documents : vie finie avant le
+      coup d'envoi, horloge arrêtée à 600 s (`3372e7eb`) ; vies finies ensemble horloge arrêtée à 0 en fin de manche
+      (`443426df`, 33 vies). Le document ne marque aucune prolongation.
+    - Gestes : les documents confirment 227 692 gestes lus et 1 848 sans joueur (v1.9.x) ; la sonde, au décodeur de la
+      branche, en compte 268 844 et 4 181 : écart de sortie à expliquer par le rapport des couches (A.5) avant le tag.
+  - [ ] 3, 5, 6 : instruction ciblée (une lecture d'agent, quelques films, après le créneau du chantier précision) :
+    `52fc79ef` et `1629c1b2` (3), `0d0bc019` et `bf831a6b` (5), `3372e7eb`, `443426df` et `58d09c44` (6) ; cause lue
+    dans la grammaire, correctif sur preuve, sinon `[!]` avec la mesure ci-dessus.
+  - [!] 7 : 4 181 gestes avec unité lisible mais sans joueur (1.13 : 3 338). Cause lue dans la grammaire
+    (`gestes.go`, `lireJoueurDuMessage`) : l'index de joueur n'est écrit que pour un humain ; l'absence est la signature
+    d'un auteur non humain. Parmi ceux dont la piste est retrouvée, 89 % retombent sur un bot (0,02 % pour les gestes
+    avec joueur) ; 0 geste sans joueur sur 732 films sans bot (étape 0). Pas d'attribution : aucun témoin indépendant
+    et aucun lecteur de production d'un geste de bot (règle 18). Reste non instruit, noté : 2 456 gestes sans joueur
+    ni piste, surtout des mêlées en 1.13 (1 511), dont l'unité semble ne pas se lire comme celle du lancer (déduit).
+  - [ ] 8 : désaccord de la règle « unité vers piste » avec l'index du geste mesuré à 4,3 % (1.13 : 3,8 %), concentré
+    (853 films sur 1 492 à 0 %, 54 au-dessus de 20 %) et stable par film (la paire la plus fréquente porte 71 % des
+    désaccords) : erreur de correspondance par joueur et par film, côté non tranché. Les 13 % de l'étape 0 étaient un
+    seul film. Passe ciblée avec le fil des kills pour témoin (films à plus de 20 % et 20 films à 0 %) avant tout
+    correctif.
   - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
   - [ ] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
     (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
-    la passe réelle, sur des copies des bases ; gates build, vet, tests et archlint verts selon l'agent). Reste à la
-    lancer sur les 10 films (parc). Piste déduite du code : le temps « non situé » ne masque pas un portage ; l'écart
+    la passe réelle, sur des copies des bases ; gates build, vet, tests et archlint verts selon l'agent). Lancée le 09/12
+    sur les 10 films (copies des bases, rejeux `couches-e74c24efa2a3`, décodeur de la branche) : 8 films d'accord pour
+    chaque joueur (un écart de 561 ms) ; `1af26997` : 20,8 s de portage dans le document hors de toute vie nommée,
+    absentes du sync (hypothèse déduite confirmée) ; `3efe4592` (27 joueurs) : 6 joueurs à 0 au sync et de 3,9 à 100 s
+    au document, dans leurs vies. Limite : le sync vient du décodeur de la branche, le document de v1.9.x ; l'écart de
+    `3efe4592` est à refaire contre un document cuit par la même version avant d'en tirer une cause (instruction
+    ciblée avec les points 3, 5, 6). Piste déduite du code : le temps « non situé » ne masque pas un portage ; l'écart
     serait le portage hors de toute vie nommée.
 - [x] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
   Fait (8e662b9, 9b05d42) : `SchemaVersion` 151, entrée `v151` qui reprend chacun de ses numéros 131 à 150 (141 score
@@ -352,12 +397,14 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   décodeur), release à 9e10ee5880 avec le catalogue final à 115 cartes et le décodeur v1.9.5. Branche
   `fix/v1.9.5-catalogue` fusionnée (dbbfc4b) ; catalogue identique octet pour octet à celui de 9e10ee5880 ;
   `TestLesBornesDeTestSontLeCatalogueLivre` et `TestGrammarRevSuitLaGrammaire` verts (racine de test réduite au
-  catalogue). À faire avant le gate avec données de A.7 : fusionner la release dans `feat/rejeu-3d-hindsight`, dont le
-  catalogue est encore à 101 cartes ; au tag, la ligne `go get` du README passe de v1.9.5 à v1.10.0.
+  catalogue). Release fusionnée dans `feat/rejeu-3d-hindsight` le 09/12 (17cf1f5752, sans conflit ; catalogue identique
+  à celui du décodeur ; `go build ./...` vert sous GOWORK) ; au tag, la ligne `go get` du README passe de v1.9.5 à v1.10.0.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
   poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
-  jusque-là par ce chantier.)
+  jusque-là par ce chantier. Fait le 09/12 : mesure « après » du chantier précision sur 40 films, feu vert pour le
+  tag : 327 joueurs sur 329 identiques, 2 améliorés, aucun recul ; à 3 points ou moins, classique 95,7 % puis 96,9 %,
+  Fiesta inchangée à 78,5 %. Note de ce chantier : une cuisson hors LevelUp doit passer `RandomStarts` selon le mode.)
   1. `go test ./...` du décodeur, vert.
   2. Sous `GOWORK` pointé sur la branche : `go test ./internal/archlint/...` de LevelUp, en particulier
      `TestUneSeuleConversionBooleenneParPaquet`, `TestLaBriqueNeConnaitPasSonHote`, `TestFilmdecPackageVarsNeCroitPas`
