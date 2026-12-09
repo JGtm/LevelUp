@@ -254,7 +254,7 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     - dégâts sans unité nommée : abandonnés en B.2 (son viewer ne les dessine pas, `docs/EVENT-DROPS.md` chez lui).
     - B.2 : son schéma web strict refuse nos 23 clés racine qu'il ne connaît pas (badge rouge, document servi) ; à
       ouvrir dans son schéma. `Label` : forme à vérifier en B.2.
-- [ ] **A.5 bis** Fusion de la branche `fix/precision-v110` du chantier précision (accord du user du 2026-12-09 :
+- [x] **A.5 bis** Fusion de la branche `fix/precision-v110` du chantier précision (accord du user du 2026-12-09 :
   trois correctifs de précision par arme dans la même v1.10.0, une seule régénération) dans `feat/reprises-hindsight`,
   quand ce chantier la déclare prête (tests, archlint sous GOWORK, revue, gate du corpus sans PERTE). Si elle n'est pas
   prête à l'ouverture de A.6, décision avec ce chantier : attendre ou version suivante. Dépendance (message du
@@ -262,6 +262,14 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   `replay/tirs_par_place.go`, que A.5 ligne 14 modifie ; il mesure donc APRÈS cette fusion, sur la branche qui porte
   A.5. Lecture du parc : deux lectures ont tourné en même temps le 09/12 vers midi (son étape 0 et le gate de A.3) ;
   désormais il annonce chaque lecture et attend que la nôtre soit finie.
+  Fait le 09/12 : le chantier précision la déclare prête (8aa32c4 : replay-corpus-gate sur 19 témoins, 0 perte, 0
+  changement ; mesure du doute sur 4 films anciens) ; fusionnée sans conflit (641cc40) ; suite sans données rejouée par
+  le pilote, seul rouge le golden de forme. Sa branche ne montait aucune révision de couche : A.6 les monte. Son rouge
+  connu côté LevelUp (`TestContractFixturesMatchCommitted`) est couvert par C.2.
+- Mesures du parc (chaîne lancée à 16:21 depuis le worktree détaché `-wt-mesures` à 2e6688d) : concordance de la
+  catégorie par build (P3-2 de la revue de A.3), gate D-16 (mode déclaré contre scripts), sondes du backlog (A.5 ter
+  points 3, 5, 6, 7, 8). Les instruments lisent la carte des faits cuits du parc sans exiger le schéma courant (2e6688d).
+  A.6 lancé en parallèle, sans lecture de films.
 - [ ] **A.5 ter** Section 3 du backlog (« Décodeur de film », 5 entrées) versée dans cette version : décision du user du
   2026-12-09, rapportée par la session du plan du 8 décembre et confirmée par le user dans cette session le même jour,
   cohérente avec sa D-23 (une version pour ces entrées) et la règle 19 (une régénération).
