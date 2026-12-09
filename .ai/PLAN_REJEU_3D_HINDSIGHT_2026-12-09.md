@@ -177,15 +177,22 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   - Gate : `go test ./...` sans données vert sauf `TestDocumentShapeMatchesGolden` (golden refigé en A.6) ; sections
     des 55 films identiques avant/après. Reste : `go test ./...` AVEC données (attend la fin de la lecture du chantier
     précision), revue adversariale de A.3.
-  - [ ] **A.3 revue** (Sonnet, une ronde) : fusionnable, aucun P0 ni P1 ; lecture des 4 bits vérifiée à la même place et
+  - [x] **A.3 revue** (Sonnet, une ronde) : fusionnable, aucun P0 ni P1 ; lecture des 4 bits vérifiée à la même place et
     largeur que l'ancien saut, faits en 35 refusés et refaits. Décisions du pilote, correctifs confiés à l'agent du lot
     A.4 (même worktree, commit à part) : P2-1 une touche faite de plusieurs messages au même instant prend la PREMIÈRE
     catégorie non nulle du groupe (aujourd'hui celle du premier message, selon l'ordre du film) ; P2-2 tests de l'unité
     du tir tronqué prouvés par mutation ; P2-3 un tir tronqué avec unité entre dans `shots[]` sans arme : accepté (le
     tir a eu lieu, 0 cas sur le parc) et dit dans la chronique et la dérogation des feuilles. P3-1 `category` dans
-    `FORMAT.md` : en A.6. P3-2 concordance de la catégorie ventilée par build (1.9 et 1.10 contre récents) : ajoutée
-    aux mesures du parc en attente.
-- [ ] **A.4** (code fait, mesure D-16 en attente) Lot « mode et score » : mode déclaré (`decfilm.DeclaredMode`, `DeclaredModeOf`, constantes de mode,
+    `FORMAT.md` : en A.6. P3-2 concordance de la catégorie ventilée par build (1.9 et 1.10 contre récents) : mesurée
+    le 09/12 sur tout le parc (1 552 films lus, 71 sans faits cuits, 8 refusés). Morts dont la touche fatale est
+    appariée, catégorie de la touche égale à celle de la mort : 1.13 97,4 % (96 119 / 98 635), 1.12 96,5 %, 1.11
+    91,2 %, 1.10 90,9 %, 1.9 88,7 % (221 morts) ; 1.8 et avant : aucune touche appariée, donc aucune catégorie posée
+    (rien de faux). Tir à la tête vu par la mort et retrouvé par la touche : 98,6 % en 1.13, 81,5 % en 1.11, 62 % en
+    1.10 ; l'écart vient surtout de touches sans catégorie (`None`), jamais d'une autre catégorie posée à tort. Premier
+    écart en 1.13 : 1 136 morts « mêlée silencieuse » dont la touche ne porte rien (la mort par derrière n'est pas
+    marquée sur la touche). Conséquence pour C.3 : un taux de tirs à la tête par arme n'est juste que sur les builds
+    récents ; C.3 décide sur le parc régénéré.
+- [x] **A.4** Lot « mode et score » : mode déclaré (`decfilm.DeclaredMode`, `DeclaredModeOf`, constantes de mode,
   `DeclaredMatchInfo`, `DotationDeDepart`), `replay.ScoreTarget`, `AttachScoreTimeline`, `GardesDuMode`.
   Fait (9c1b000, 1c741c6 ; genre 30 retiré en edadbbd ; correctifs de revue de A.3 en a381221 ; instrument de
   concordance par build en b69b7c0). `go test ./...` sans données rejoué par le pilote : seul rouge
@@ -200,8 +207,10 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     défaut : à vérifier par le gate avec données et les goldens en A.6).
   - `decfilm.ObjectiveTypeVip` (exporté chez lui, hors liste) : décidé en B.2 selon la compilation de son hôte, ajouté
     avant le tag s'il le faut.
-  - [ ] Gate D-16 sur le parc : `TestModeDeclareContreScriptsDuFilm` (`decfilm`, étiquette research), en attente du
-    parc.
+  - [x] Gate D-16 sur le parc : `TestModeDeclareContreScriptsDuFilm` (`decfilm`, étiquette research), passé le 09/12 :
+    1 629 films lus (2 au premier morceau illisible), mode déclaré slayer 812, drapeau 270, bases 95, roi de la colline
+    76, oddball 30, aucun 346. Drapeau déclaré sans être reconnu par nos scripts : 0 ; reconnu par nos scripts sans être
+    déclaré : 0. Rien à rapporter au user.
 
   Mesures sur le parc en attente (une à la fois, après la ventilation P2-1 lancée à 14:23 et le créneau du chantier
   précision) : gate D-16 ; concordance par build (`TestConcordanceCategorieDegatCategorieMort`, 35 films anciens et 20
@@ -352,8 +361,8 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   décodeur), release à 9e10ee5880 avec le catalogue final à 115 cartes et le décodeur v1.9.5. Branche
   `fix/v1.9.5-catalogue` fusionnée (dbbfc4b) ; catalogue identique octet pour octet à celui de 9e10ee5880 ;
   `TestLesBornesDeTestSontLeCatalogueLivre` et `TestGrammarRevSuitLaGrammaire` verts (racine de test réduite au
-  catalogue). À faire avant le gate avec données de A.7 : fusionner la release dans `feat/rejeu-3d-hindsight`, dont le
-  catalogue est encore à 101 cartes ; au tag, la ligne `go get` du README passe de v1.9.5 à v1.10.0.
+  catalogue). Release fusionnée dans `feat/rejeu-3d-hindsight` le 09/12 (17cf1f5752, sans conflit ; catalogue identique
+  à celui du décodeur ; `go build ./...` vert sous GOWORK) ; au tag, la ligne `go get` du README passe de v1.9.5 à v1.10.0.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
   poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
