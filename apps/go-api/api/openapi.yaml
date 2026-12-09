@@ -28061,7 +28061,7 @@ components:
         role_time:
           $ref: '#/components/schemas/RoleTime'
         role_time_status:
-          description: 'Rôles : mesurés ; no_film, rien de rangé ; unmeasured, film non mesurable ; player_absent, joueur absent des matchs mesurés.'
+          description: 'no_film : rien de rangé ; unmeasured : film non mesurable ; player_absent : joueur absent des mesures.'
           enum:
             - measured
             - no_film
