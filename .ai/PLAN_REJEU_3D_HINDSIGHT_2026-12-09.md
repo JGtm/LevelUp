@@ -135,6 +135,18 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   sur 14 289 joueurs appariés). Règle du second indice gardée bien qu'aucun film du parc ne la déclenche (portage
   fidèle, test synthétique). `replay.KillCause` et son option passent en A.6 (champ du document). Les trois fixtures
   rouges avec données (révision killsource montée en A.1) se refigent en A.6. Revue adversariale lancée sur A.1 et A.2.
+  - [ ] **A.2 revue** Revue adversariale de A.1 et A.2 (Sonnet) : fusionnable, aucun P0 ni P1, portage identique au
+    code du contributeur. À traiter avant le tag (branche `fix/revue-a2`, reprise dans `feat/reprises-hindsight` après
+    A.3) : P2-1 la source de la victime au paquet admet tout tag catalogué (40 sous 0x10000) alors que deux seulement la
+    justifient : ventiler les lignes gagnées par tag sur le parc, puis restreindre si un tag non justifié apparaît ;
+    P2-2 et P3-1 règles du joueur déplacé et gardes de la source d'un autre joueur sans test de comportement (tests
+    prouvés par mutation) ; P2-3 texte « coéquipier » inexact (la règle ne lit aucune équipe). P3-2 `OriginOtherSource`
+    absent de la façade : à exporter en A.6. P3-3 `hinf_spike_grenade` : déjà en C.1.
+    Fait sur `fix/revue-a2` (6eeb325, 1a0c101, d6e4b5e ; tests killsource rejoués verts par le pilote, empreinte
+    inchangée) : P2-2, P3-1, P2-3, commentaires de P2-1. La garde « tueur de l'état de mort = tueur du fil » est
+    redondante avec l'appariement exact : gardée comme défense (portage fidèle, coût nul ; décision du pilote). Reste
+    la mesure P2-1 (test `research` `TestVentilationSourceVictimeParTag`), à lancer quand A.3 a fini de lire le parc ;
+    cet outil se retire à la clôture du plan s'il n'a plus d'usage.
 - [ ] **A.3** Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
   quand il la porte, sinon marquées dans la chronique), catégorie de dégât gardée (`damages[].category`), dégâts
   d'entité sans piste de vie. Le genre 30 se juge sur TOUT le rejeu, pas seulement sur les touches (user,
@@ -153,7 +165,30 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
 - [ ] **A.5 bis** Fusion de la branche `fix/precision-v110` du chantier précision (accord du user du 2026-12-09 :
   trois correctifs de précision par arme dans la même v1.10.0, une seule régénération) dans `feat/reprises-hindsight`,
   quand ce chantier la déclare prête (tests, archlint sous GOWORK, revue, gate du corpus sans PERTE). Si elle n'est pas
-  prête à l'ouverture de A.6, décision avec ce chantier : attendre ou version suivante.
+  prête à l'ouverture de A.6, décision avec ce chantier : attendre ou version suivante. Dépendance (message du
+  chantier précision, 2026-12-09) : sa règle des tourelles lit le tireur de chaque rafale décidé par
+  `replay/tirs_par_place.go`, que A.5 ligne 14 modifie ; il mesure donc APRÈS cette fusion, sur la branche qui porte
+  A.5. Lecture du parc : deux lectures ont tourné en même temps le 09/12 vers midi (son étape 0 et le gate de A.3) ;
+  désormais il annonce chaque lecture et attend que la nôtre soit finie.
+- [ ] **A.5 ter** Section 3 du backlog (« Décodeur de film », 5 entrées) versée dans cette version : décision du user du
+  2026-12-09 RAPPORTÉE par la session du plan du 8 décembre (message inter-sessions, non vue directement par ce pilote ; à
+  confirmer par le user), cohérente avec sa D-23 (une version pour ces entrées) et la règle 19 (une régénération).
+  Verdicts de son étape 0 : `.ai/annexes_backlog_1208/etape0.md` (§ 0.3 à 0.5). Worktree et branche dédiés
+  (`halo-infinite-film-decoder-wt-backlog`, `feat/backlog-decodeur`, depuis `feat/reprises-hindsight` après A.3), fusionnés
+  avant A.6. Lectures du parc annoncées et une à la fois. Sonnet par item.
+  1. N° 41 : chaîne dont le hachage vaut `0x8d9d0ac5` (même fonction que les 50 noms trouvés), cherchée dans les chaînes du
+     jeu installé et les dépôts de Den, jamais devinée ; sans preuve `[!]` avec la liste des sources lues.
+  2. N° 44 (1) : fenêtres de la cause de fin de vie en millisecondes, entrées tolérées de LevelUp retirées
+     (`archlint/no_seuil_en_images_go_test.go`, en C.1 à la montée).
+  3. N° 44 (2) : `deathsWithoutLife` instruit sur les deux témoins.
+  4. N° 44 (3) : vitesse mesurée appariée au repos (v1.9.4 contre la branche).
+  5. N° 44 (4) : le film sans victime retrouvée, instruit.
+  6. N° 44 (5) : les deux cas `unknown` de fin de vie lus dans la grammaire.
+  7. N° 40 : gestes sans joueur (1 848 sur 357 films selon l'étape 0) : cause instruite, attribution seulement sur preuve.
+  8. N° 42 : règle « unité vers piste » (victime d'une touche) : trois lecteurs de production en dépendent ; cause des 13 %
+     instruite, correctif sur preuve. À coordonner avec A.3 (touches) et le chantier précision.
+  9. N° 43 : portages du drapeau, écart sync contre document sur au moins 10 films : cause cherchée dans la grammaire.
+  Chaque point corrigé sur preuve ou `[!]` avec la mesure. Revue adversariale du diff, une ronde (Sonnet).
 - [ ] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   1. `go test ./...` du décodeur, vert.
