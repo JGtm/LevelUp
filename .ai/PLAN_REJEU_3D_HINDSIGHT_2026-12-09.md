@@ -353,7 +353,10 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     1.11 ; compactage par les vacants juste sur 1 film 1.11 sur 4 : les deux règles `[!]`. Décision du pilote : l'auteur
     d'un geste se lit par l'unité de l'en-tête (occupant de la piste), comme la victime d'une touche ; sans piste,
     l'index du message ; réassignés comptés dans la couverture ; schéma de faits 36 étendu sans nouvelle montée.
-    Correctif en écriture (agent, `feat/sonde-temoin-gestes`), puis fusion, révisions et goldens par le pilote.
+    Fait : f4a7bcf (lecture par l'unité, test `TestLAuteurDUnGesteEstLOccupantDeLaPisteDeSonUnite`, champ
+    `coverage.gestures.reassigned`), fusionné dans `feat/reprises-hindsight` (4020158), empreintes et goldens refigés à
+    révisions constantes, `FORMAT.md` et chronique v151 (4aa09e7) ; `go test ./...` sans données vert (38 paquets).
+    Effet sur le parc mesuré par le rapport des couches.
   - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
   - [!] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
     (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
@@ -518,6 +521,9 @@ Toute découverte hors périmètre s'écrit ici, sans correctif.
   déterministes (empreintes différentes à code égal) ; 13 tests de `hinavmesh` échouent faute de fichiers
   `testdata/*.navmesh.blob` dans son dépôt ; 7 autres échecs préexistants (`himap`, `internal/weapons`,
   `internal/weaponicons`).
+- 2026-12-09 (A.5 ter point 8) : `reloads[].place` publie l'index de joueur écrit par le message de recharge, de la même
+  famille que celui des gestes ; il est sans doute faux sur les mêmes films (arrivants, sièges vacants). Non mesuré,
+  non corrigé ici.
 
 ## Reprise de session
 
