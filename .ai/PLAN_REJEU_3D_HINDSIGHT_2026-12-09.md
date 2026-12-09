@@ -326,9 +326,14 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
       (`443426df`, 33 vies). Le document ne marque aucune prolongation.
     - Gestes : les documents confirment 227 692 gestes lus et 1 848 sans joueur (v1.9.x) ; la sonde, au décodeur de la
       branche, en compte 268 844 et 4 181 : écart de sortie à expliquer par le rapport des couches (A.5) avant le tag.
-  - [ ] 3, 5, 6 : instruction ciblée (une lecture d'agent, quelques films, après le créneau du chantier précision) :
-    `52fc79ef` et `1629c1b2` (3), `0d0bc019` et `bf831a6b` (5), `3372e7eb`, `443426df` et `58d09c44` (6) ; cause lue
-    dans la grammaire, correctif sur preuve, sinon `[!]` avec la mesure ci-dessus.
+  - [!] 3, 5, 6 : instruction ciblée le 09/12 (sondes `corps` et `victimes-bis`, a37d0d5, sur 15 films) sans cause
+    établie : l'instrument refait le tableau des scores depuis le rejeu généré, mais la lecture ne l'a pas apparié
+    (« tableau des scores absent » ; diagnostic ajouté en 5eaf79e). Pistes lues dans le code ou les rejeux, non
+    prouvées : 3, montée du compteur hors fenêtre de 165 ms ou entre deux vies ; 5, fil des kills non lu et table des
+    actions de score absente sur ces builds anciens (vérifié sur `0d0bc019`) ; 6, une vie ne passe en `roundEnd` que
+    si une raison de fin de corps est lue (`tracks_cause_de_fin.go`), absente sur `3372e7eb` (vérifié). Arrêt décidé
+    par le pilote : volumes faibles et publiés tels quels par la couverture (3 : 161 morts sur environ 155 000 vies ;
+    5 : 9 films anciens, aucun en 1.13 ; 6 : 149 vies, 32 en 1.13), aucune règle prouvée ; mesures ci-dessus.
   - [!] 7 : 4 181 gestes avec unité lisible mais sans joueur (1.13 : 3 338). Cause lue dans la grammaire
     (`gestes.go`, `lireJoueurDuMessage`) : l'index de joueur n'est écrit que pour un humain ; l'absence est la signature
     d'un auteur non humain. Parmi ceux dont la piste est retrouvée, 89 % retombent sur un bot (0,02 % pour les gestes
@@ -345,7 +350,7 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     geste qui est faux, pas la règle ; sortie publiée touchée (`gestures[]`). Cause cherchée dans le code (agent,
     branche `feat/sonde-temoin-gestes`), puis lecture ciblée.
   - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
-  - [ ] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
+  - [!] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
     (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
     la passe réelle, sur des copies des bases ; gates build, vet, tests et archlint verts selon l'agent). Lancée le 09/12
     sur les 10 films (copies des bases, rejeux `couches-e74c24efa2a3`, décodeur de la branche) : 8 films d'accord pour
@@ -354,7 +359,10 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     au document, dans leurs vies. Limite : le sync vient du décodeur de la branche, le document de v1.9.x ; l'écart de
     `3efe4592` est à refaire contre un document cuit par la même version avant d'en tirer une cause (instruction
     ciblée avec les points 3, 5, 6). Piste déduite du code : le temps « non situé » ne masque pas un portage ; l'écart
-    serait le portage hors de toute vie nommée.
+    serait le portage hors de toute vie nommée. La sonde `portages` (a37d0d5) n'a pas pu comparer `3efe4592` (même
+    défaut de tableau des scores que les points 3, 5, 6). Classé `[!]` : cause confirmée pour `1af26997` (portage hors
+    de toute vie nommée, non corrigé : aucune règle ne nomme un porteur sans vie) ; `3efe4592` se recompare à version
+    égale par `diag-portages` après la régénération du parc (C.5), sur les mêmes 10 films.
 - [x] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
   Fait (8e662b9, 9b05d42) : `SchemaVersion` 151, entrée `v151` qui reprend chacun de ses numéros 131 à 150 (141 score
   cible et 148 colonnes de vitalité non repris), `publication-151` (couvre aussi les règles de précision fusionnées, qui
@@ -479,7 +487,8 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
   `make check-types`. Revue adversariale du diff cumulé (Sonnet), puis revue finale (Fable) de A + B + C.
 - [ ] **C.5** Fusion de `feat/rejeu-3d-hindsight` dans `release/v8.3.0`, CI lue. À la publication de la 8.3.0 (geste du
   user) : régénération UNIQUE du parc, puis `backfill-killsource --force`, puis mesure « après » `diag-precision-film`
-  rangée dans `mesures-precision/v1.10.0-<date>/` et comparée à v1.9.4 (D-11).
+  rangée dans `mesures-precision/v1.10.0-<date>/` et comparée à v1.9.4 (D-11), puis `diag-portages` sur les 10 films de
+  A.5 ter point 9 (copies des bases), à version égale.
   Dès que la release dépend de la scène Hindsight (paquet web et `replace` du `go.mod` montés) : prévenir la session des
   images Satellite (ou une ligne au journal), qui refait l'image Satellite de Catalyst (couches du masque macro corrigées
   dans Hindsight 0.2.0, pas de rétroportage dans `integration/levelup` : décision du user rapportée le 09/12).
