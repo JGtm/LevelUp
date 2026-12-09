@@ -342,6 +342,3 @@ SELECT
 FROM match_participants p
 JOIN v_match_full r ON r.match_id = p.match_id
 WHERE p.xuid = ?`
-
-// loadSharedRows exécute l'étape 1 du split (query shared) et retourne les
-// playerMatchScanResult partiellement remplis (cols shared seulement).

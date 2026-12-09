@@ -68,12 +68,30 @@ func IsFileLockError(err error) bool {
 		return false
 	}
 	s := err.Error()
-	return strings.Contains(s, "Could not set lock on file") ||
+	if strings.Contains(s, "Could not set lock on file") ||
 		strings.Contains(s, "Conflicting lock is held") ||
 		strings.Contains(s, "different configuration") ||
-		strings.Contains(s, "File is already open in") ||
-		strings.Contains(strings.ToLower(s),
-			"process cannot access the file because it is being used by another process")
+		strings.Contains(s, "File is already open in") {
+		return true
+	}
+	low := strings.ToLower(s)
+	for _, motif := range motifsVerrouOS {
+		if strings.Contains(low, motif) {
+			return true
+		}
+	}
+	return false
+}
+
+// motifsVerrouOS : messages de Windows (en minuscules) pour un fichier tenu par un autre
+// processus, tels que DuckDB les remonte sans son marqueur. Le texte suit la langue du poste ;
+// le français est celui du poste de développement. Les deux erreurs Windows sont couvertes :
+// partage refusé et zone verrouillée.
+var motifsVerrouOS = []string{
+	"process cannot access the file because it is being used by another process",
+	"process cannot access the file because another process has locked a portion of the file",
+	"ne peut pas accéder au fichier car ce fichier est utilisé par un autre processus",
+	"ne peut pas accéder au fichier car un autre processus en a verrouillé une partie",
 }
 
 // ErrBaseTenueEnEcriture — LA SENTINELLE DE LA BASE TENUE PAR UN AUTRE PROCESSUS (D3 (2.8),
