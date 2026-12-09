@@ -455,6 +455,12 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   3. `replay-equiv` et goldens de révision refigés ; `replay-corpus-gate --base=origin/release/v8.3.0` : aucune PERTE.
   4. Sa scène compile contre la branche : dans un worktree temporaire de `hs/main`, `replace` du décodeur vers la
      branche, `go vet ./...` sans symbole absent du décodeur.
+     Fait le 09/12 (`hs/main` eef64907, décodeur 1b801ec) : 7 erreurs dans `internal/build` (Damages, Src, By,
+     `EntreeDuDrapeau` à 4 arguments), toutes de la liste fermée de B.2 ; corrigées dans le worktree jetable, il reste
+     23 erreurs, toutes déjà relevées ou de la même famille de renommage ; aucun symbole absent. Deux points de forme
+     pour B.2 : `Damage.Effect` est un texte là où son hôte range un nombre (`lethal.src`), et son hôte passe les
+     scripts du film à `EntreeDuDrapeauAvecScripts` à la place de sa porte booléenne (D-16). Sorties :
+     scratchpad `ctrl_hote_a7/`.
   5. Témoin d'unification (D-20) : pour 20 films du parc (dont 5 Forge, 5 CTF, 5 Fiesta, 2 des versions 1.9 / 1.10),
      document de sa copie contre document de la branche, sur les sections reprises (après correspondance des noms de
      D-15) ; chaque écart est expliqué.
