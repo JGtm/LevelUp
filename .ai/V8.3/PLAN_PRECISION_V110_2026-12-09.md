@@ -93,8 +93,7 @@ le tag v1.10.0 est posé par le plan du rejeu 3D.
 - [x] **1.2** Gates : `go test ./...`, vet et lint du décodeur ; sous `GOWORK`, `go test ./internal/archlint/...` de
   LevelUp ; `replay-corpus-gate --base=origin/release/v8.3.0` sans PERTE.
   Rejoués le 2026-12-09 à la tête `8aa32c4` : vet, tests (38 paquets, aucun échec) et lint (0 constat) du décodeur verts ;
-  `go test ./internal/archlint/...` de LevelUp sous `GOWORK` vert ; contrôle des 19 films de référence : 0 perte,
-  0 changement, banc de vérité ok.
+  `go test ./internal/archlint/...` de LevelUp sous `GOWORK` vert ; contrôle des 19 films de référence NUL (le gate compilait la tête sans GOWORK, donc avec le décodeur v1.9.5 : schéma 130 des deux côtés) ; vrai résultat au point A.7.3 du plan du rejeu 3D (130 -> 151, banc FAUX sur 17 témoins, replis de précision acceptés temporairement par le user le 09/12).
 - [x] **1.3** Revue adversariale aveugle (Sonnet), une ronde ; P0 et P1 corrigés avec test.
   Ronde 1 (2026-12-09, deux relecteurs Sonnet, lentilles « exactitude du compte » et « tests et garde ») : aucun P0 ;
   deux constats retenus comme P1 parce qu'ils contredisent D-9 ou rangent des tirs sur une mauvaise arme (trou mixte de

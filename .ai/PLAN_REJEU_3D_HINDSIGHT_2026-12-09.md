@@ -278,8 +278,8 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   `replay/tirs_par_place.go`, que A.5 ligne 14 modifie ; il mesure donc APRÈS cette fusion, sur la branche qui porte
   A.5. Lecture du parc : deux lectures ont tourné en même temps le 09/12 vers midi (son étape 0 et le gate de A.3) ;
   désormais il annonce chaque lecture et attend que la nôtre soit finie.
-  Fait le 09/12 : le chantier précision la déclare prête (8aa32c4 : replay-corpus-gate sur 19 témoins, 0 perte, 0
-  changement ; mesure du doute sur 4 films anciens) ; fusionnée sans conflit (641cc40) ; suite sans données rejouée par
+  Fait le 09/12 : le chantier précision la déclare prête (8aa32c4 : replay-corpus-gate sur 19 témoins annoncé « 0 perte, 0
+  changement », passage NUL, voir A.7.3 ; mesure du doute sur 4 films anciens) ; fusionnée sans conflit (641cc40) ; suite sans données rejouée par
   le pilote, seul rouge le golden de forme. Sa branche ne montait aucune révision de couche : A.6 les monte. Son rouge
   connu côté LevelUp (`TestContractFixturesMatchCommitted`) est couvert par C.2.
 - Mesures du parc (chaîne lancée à 16:21 depuis le worktree détaché `-wt-mesures` à 2e6688d) : concordance de la
@@ -453,6 +453,21 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
      deux attendus pour C.1 : `TestSurfaceDeLaFacadeDuDecodeur` (182 pour 181, killsource 37 pour 36) et
      `TestAucunSeuilEnImagesCoteGo` (`deathCounterWindowFrames`, `eliminationDeathWindowFrames` sans objet).
   3. `replay-equiv` et goldens de révision refigés ; `replay-corpus-gate --base=origin/release/v8.3.0` : aucune PERTE.
+     Premier passage du 09/12 NUL : le gate compile ses deux binaires sans `GOWORK` (`compilerReplayBuild`), la tête
+     a donc cuit avec le décodeur v1.9.5 du `go.mod` (schéma 130 des deux côtés, 19 témoins identiques). Relancé avec
+     un `replace` local et non commité du décodeur vers la branche dans le `go.mod` du worktree 3D (scratchpad
+     `gate2/`). Résultat (1b801ec, schéma 130 -> 151) : banc FAUX sur 17 témoins sur 19, aucune métrique O-* en
+     recul. Causes : (a) R-1, 8 replis de précision neufs de 42c9ad1 (nommés à la demande du user du 09/12 ; le gate
+     du chantier précision avait le même défaut de compilation, prévenu) ; (b) R-1, `repli_lancer_place_au_plus_proche
+     _du_lanceur` (13 témoins, reprise 11) ; (c) R-1, `repli_visee_du_tir_lue_dans_le_record` (5) et
+     `repli_sonde_non_lancee_porte_relachee` (5), replis anciens qui se déclenchent sur des témoins neufs ; (d) V-3,
+     tirs publiés hors de toute vie (12 témoins, environ 470) par la reprise 7 : position `none` sur un slot sans
+     piste (environ 360, surtout versions 31 et 33), `nearest` (environ 85), tenue ou interpolée (environ 47). La
+     base n'en avait aucun. Décisions soumises au user.
+     Décisions du user (message du 09/12) : (a) les 8 replis de précision sont acceptés TEMPORAIREMENT, le temps de
+     finir le chantier, à revoir ensuite (« on pourra certainement faire mieux ou différemment plus tard ») : acceptation
+     à inscrire au manifeste du gate avec cette raison ; (b) et (d) : instruire avant de décider (agent Sonnet sur les
+     19 témoins copiés du gate, sans lecture du parc).
   4. Sa scène compile contre la branche : dans un worktree temporaire de `hs/main`, `replace` du décodeur vers la
      branche, `go vet ./...` sans symbole absent du décodeur.
      Fait le 09/12 (`hs/main` eef64907, décodeur 1b801ec) : 7 erreurs dans `internal/build` (Damages, Src, By,
