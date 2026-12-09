@@ -215,7 +215,7 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   Mesures sur le parc en attente (une à la fois, après la ventilation P2-1 lancée à 14:23 et le créneau du chantier
   précision) : gate D-16 ; concordance par build (`TestConcordanceCategorieDegatCategorieMort`, 35 films anciens et 20
   récents) ; `go test ./...` avec données (`-p 1`) sur la tête de la branche après A.5.
-- [ ] **A.5** (code fait, mesure du parc en attente) Lot « 3D » : pings, grenades de distributeur, poussées d'objet (`ObjectKnockback`), grappin
+- [x] **A.5** Lot « 3D » : pings, grenades de distributeur, poussées d'objet (`ObjectKnockback`), grappin
   (`GrappleItem`), `GrenadeItem`, `EquipmentPadDTO`, `PlayerAction` publics, identifiant de type et hauteur des zones,
   `ScanFilmPlayerTable`, et le reste de la liste A.0.
   Rendu (17 commits de 72a8a7d à 07195d9 et deux commits d'empreintes, sur `feat/reprises-hindsight`) :
@@ -350,7 +350,7 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     avec joueur) ; 0 geste sans joueur sur 732 films sans bot (étape 0). Pas d'attribution : aucun témoin indépendant
     et aucun lecteur de production d'un geste de bot (règle 18). Reste non instruit, noté : 2 456 gestes sans joueur
     ni piste, surtout des mêlées en 1.13 (1 511), dont l'unité semble ne pas se lire comme celle du lancer (déduit).
-  - [ ] 8 : désaccord de la règle « unité vers piste » avec l'index du geste mesuré à 4,3 % (1.13 : 3,8 %), concentré
+  - [x] 8 : désaccord de la règle « unité vers piste » avec l'index du geste mesuré à 4,3 % (1.13 : 3,8 %), concentré
     (853 films sur 1 492 à 0 %, 54 au-dessus de 20 %) et stable par film (la paire la plus fréquente porte 71 % des
     désaccords) : erreur de correspondance par joueur et par film, côté non tranché. Les 13 % de l'étape 0 étaient un
     seul film. Passe ciblée avec le fil des kills pour témoin (228e492, 54 films à plus de 20 % et 20 films à 0 %, le
@@ -367,7 +367,12 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     `coverage.gestures.reassigned`), fusionné dans `feat/reprises-hindsight` (4020158), empreintes et goldens refigés à
     révisions constantes, `FORMAT.md` et chronique v151 (4aa09e7) ; `go test ./...` sans données vert (38 paquets).
     Effet sur le parc mesuré par le rapport des couches.
-  - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
+  - [x] 4 : benchmark apparié (237c8b3), machine au repos le 09/12 à 23 h, 10 tours alternés v1.9.4 contre la branche
+    (production à f4a7bcf) ; `comparer.sh` lisait l'horodatage d'un journal à la place de la mesure, corrigé en
+    `comparer2.sh` (scratchpad `backlog/vitesse/`). Médianes : bobine longue `000d5950` 209,7 ms contre 216,5 ms
+    (+3,2 %, plages 207-214 et 213-220), bobine courte `e5adf7b2` 33,3 ms contre 33,7 ms (+1,2 %, dans le bruit) ;
+    branche plus lente sur 17 paires sur 20. Coût attribué aux calques ajoutés (pings, objets poussés, tirs à
+    position estimée), déduit ; aucun correctif.
   - [!] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
     (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
     la passe réelle, sur des copies des bases ; gates build, vet, tests et archlint verts selon l'agent). Lancée le 09/12
