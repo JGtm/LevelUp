@@ -51,3 +51,27 @@ func TestMomentVotesWindow_AjouteLaFenetreSansToucherLesRejetsRanges(t *testing.
 		t.Errorf("le nouveau rejet doit porter sa fenêtre : %+v", got[1])
 	}
 }
+
+// Un arrêt entre les deux ALTER laisse window_start_ms seule : la migration rejouée ajoute window_end_ms et recrée la vue
+// avec les deux colonnes (un garde sur window_start_ms seule les laisserait absentes pour toujours).
+func TestMomentVotesWindow_EtatPartielSansWindowEnd_EstCompleteAuRejeu(t *testing.T) {
+	db := openTmpDB(t)
+	if err := applyHighlightMomentVotes(db); err != nil {
+		t.Fatalf("table d'origine: %v", err)
+	}
+	mustExec(t, db, `ALTER TABLE highlight_moment_votes_history ADD COLUMN window_start_ms BIGINT`)
+
+	if err := applyHighlightMomentVotesWindow(db); err != nil {
+		t.Fatalf("migration sur état partiel: %v", err)
+	}
+	for _, col := range []string{"window_start_ms", "window_end_ms"} {
+		if ok, err := columnExists(db, "highlight_moment_votes_history", col); err != nil || !ok {
+			t.Errorf("colonne %s de l'historique absente (err %v)", col, err)
+		}
+	}
+	rows, err := db.Query(`SELECT window_start_ms, window_end_ms FROM highlight_moment_votes_latest`)
+	if err != nil {
+		t.Fatalf("la vue _latest n'expose pas les deux colonnes : %v", err)
+	}
+	_ = rows.Close()
+}
