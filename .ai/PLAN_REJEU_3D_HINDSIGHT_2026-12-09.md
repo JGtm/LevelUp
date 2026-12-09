@@ -242,7 +242,12 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     - cause de chaque kill (`killCauses[]` : classe, catégorie, source) : son 3D en tire le fil des morts et l'icône
       d'arme ; `eliminations[]` ne la porte pas. AJOUTÉE avant le tag (ligne 31a, D-15 « ce qu'il porte en plus »),
       avec `decfilm.ScanFilmPlayerTable`, `FilmPlayerTable` (oubliés en A.5, la façade n'était pas « inchangée » par
-      choix) et `decfilm.OriginOtherSource` (P3-2 de la revue de A.2) : agent lancé le 09/12.
+      choix) et `decfilm.OriginOtherSource` (P3-2 de la revue de A.2). FAIT : 04a7b41 (`killCauses[]` omis quand
+      l'hôte n'en fournit pas, sortie identique sinon ; façade +3 symboles), 0257fd2 (tags faibles restreints, P2-1) ;
+      suite rejouée par le pilote, seul rouge le golden de forme (A.6). Décisions du pilote : `ScanFilmPlayerTable` de la
+      façade lit la table aux listes de la session (le garde-rail de la grammaire interdit la lecture brute ; il ne compte
+      plus la déclaration de la façade comme un appel) ; causes dont le tueur est un bot écartées comme chez lui ; pas de
+      bloc de couverture pour `killCauses` (aucun lecteur).
     - ouverture du calque du drapeau par le mode déclaré (`EntreeDuDrapeau` à quatre arguments) : PAS d'ajout (D-15,
       D-16) ; son hôte appelle `EntreeDuDrapeauAvecScripts` en B.2. Il diverge de lui seulement quand mode déclaré et
       scripts divergent, ce que le gate D-16 compte et rapporte au user.
