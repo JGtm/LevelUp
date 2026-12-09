@@ -348,6 +348,12 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   déjà dans la release ; 115 sur sa branche des cartes Forge). La v1.10.0 recopie le catalogue FINAL avant le tag, sur
   le sha que cette session donnera. Si elle publie une v1.9.5 (seulement cette copie, depuis v1.9.4) pour rendre la CI
   de la release verte plus tôt, sa branche est fusionnée dans `feat/reprises-hindsight`.
+  Fait le 09/12 (accord du user dans cette session) : v1.9.5 publiée par cette session (tag sur 19cbcac de `main` du
+  décodeur), release à 9e10ee5880 avec le catalogue final à 115 cartes et le décodeur v1.9.5. Branche
+  `fix/v1.9.5-catalogue` fusionnée (dbbfc4b) ; catalogue identique octet pour octet à celui de 9e10ee5880 ;
+  `TestLesBornesDeTestSontLeCatalogueLivre` et `TestGrammarRevSuitLaGrammaire` verts (racine de test réduite au
+  catalogue). À faire avant le gate avec données de A.7 : fusionner la release dans `feat/rejeu-3d-hindsight`, dont le
+  catalogue est encore à 101 cartes ; au tag, la ligne `go get` du README passe de v1.9.5 à v1.10.0.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
   poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
