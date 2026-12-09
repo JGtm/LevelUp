@@ -1,3 +1,9 @@
+## [2026-12-09] Décodeur v1.9.5 : copie de test du catalogue à 115 cartes, CI de la release remise au vert - Complété
+
+- **Décision** : l ajout de Boulevard (102 cartes) a rougi la CI de la release sur deux gardes qui lient le catalogue des bornes à ses copies : l empreinte du catalogue des profils de film (`TestBlocDeriveSolidaireDesBornesCommises`), recalculée par `film-profiles-build`, et la copie de test du décodeur (`TestLesBornesDeTestSontLeCatalogueLivre`). Accord de la session du rejeu 3D et du user (09/12) : v1.9.5 tirée de v1.9.4, qui ne change que cette copie (115 cartes) ; la v1.10.0 la reprendra.
+- **Résultats** : décodeur v1.9.5 publié (tag sur 19cbcac, release GitHub), CI du décodeur verte, sortie inchangée (aucune régénération du parc). LevelUp passe à v1.9.5 ; filmprofile, mapquant-build, replaybuild et la comparaison décodeur contre hôte verts.
+- **Suite** : CI de la release à lire après la poussée ; donner à la session du rejeu 3D le sha du catalogue final.
+
 ## [2026-12-09] Treize cartes Forge entrent au catalogue de quantification - Complété
 
 - **Décision** : même méthode que Boulevard : variantes rapatriées sans jeton par `mapnav-fetch -fichier map.mvar`, level_id lu, unicité 1/1 exigée sur les modules `any/levels` + `ds/levels`, lignes ajoutées à `mapModule` (`mapquant-build`) et à `TestPreuveLevelIDCartesDuCache`.
