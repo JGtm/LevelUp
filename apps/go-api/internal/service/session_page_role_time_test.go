@@ -117,3 +117,30 @@ func TestAttachSessionRoleTimeStatus_Degradations(t *testing.T) {
 		})
 	}
 }
+
+// Une passe mesurée sans ligne du joueur n'est pas un film illisible : `player_absent`.
+func TestAttachSessionRoleTimeStatus_PasseMesureeSansLigneDuJoueur(t *testing.T) {
+	s, f := sessionAvecRoles(nil)
+	f.passes = map[string]bool{"m1": true, "c1": false}
+	resp := reponseDeTest()
+	s.attachSessionRoleTimeStatus(context.Background(), resp)
+	if got := resp.CurrentSession.RoleTimeStatus; got != domain.RoleTimelinePlayerAbsent {
+		t.Errorf("session affichée : %q, attendu %q (passe mesurée, joueur absent)", got, domain.RoleTimelinePlayerAbsent)
+	}
+	if got := resp.CompareSession.RoleTimeStatus; got != domain.RoleTimelineUnmeasured {
+		t.Errorf("session comparée : %q, attendu %q (passe non mesurable)", got, domain.RoleTimelineUnmeasured)
+	}
+}
+
+// Une lecture des temps en échec ne se déguise pas en cause : malgré des passes lisibles, aucun statut n'est servi.
+func TestAttachSessionRoles_LectureDesTempsEnEchec_AucunStatut(t *testing.T) {
+	s, f := sessionAvecRoles(nil)
+	f.errTemps = errors.New("boom")
+	f.passes = map[string]bool{"m1": true}
+	resp := reponseDeTest()
+	s.attachSessionRoles(context.Background(), resp)
+	if resp.CurrentSession.RoleTimeStatus != "" || resp.CompareSession.RoleTimeStatus != "" {
+		t.Errorf("statuts %q / %q : aucun attendu quand la lecture des temps échoue",
+			resp.CurrentSession.RoleTimeStatus, resp.CompareSession.RoleTimeStatus)
+	}
+}

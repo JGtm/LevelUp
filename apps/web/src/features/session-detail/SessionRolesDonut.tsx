@@ -22,6 +22,7 @@ import { sessionRolesModel } from './sessionRoles.logic'
 function emptyKey(status: SessionCompareEntry['role_time_status']) {
   if (status === 'no_film') return 'session.roles.empty_no_film'
   if (status === 'unmeasured') return 'session.roles.empty_unmeasured'
+  if (status === 'player_absent') return 'session.roles.empty_player_absent'
   return 'session.roles.empty'
 }
 

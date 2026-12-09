@@ -19,21 +19,30 @@ func (s *SessionPageService) WithSessionRoleTimeline(repo port.RoleTimelineRepos
 	return s
 }
 
+// attachSessionRoles pose les rôles de la page puis leur statut. Quand la lecture des temps échoue (journalisée),
+// aucun statut n'est posé : les passes ne diraient pas pourquoi les temps manquent, et le texte neutre s'affiche.
+func (s *SessionPageService) attachSessionRoles(ctx context.Context, resp *domain.SessionPageResponse) {
+	if s.attachSessionRoleTime(ctx, resp) {
+		s.attachSessionRoleTimeStatus(ctx, resp)
+	}
+}
+
 // attachSessionRoleTime pose `role_time` sur la session affichée et la session comparée. UNE lecture
 // pour les deux sessions, bornée par la liste de leurs matchs et par le joueur de la page (ADR 0036).
-// Une session sans match mesuré ne porte rien, jamais un zéro.
-func (s *SessionPageService) attachSessionRoleTime(ctx context.Context, resp *domain.SessionPageResponse) {
+// Une session sans match mesuré ne porte rien, jamais un zéro. Rend faux quand la lecture n'a pas eu lieu ou a échoué.
+func (s *SessionPageService) attachSessionRoleTime(ctx context.Context, resp *domain.SessionPageResponse) bool {
 	if s.roleTimelineRepo == nil || s.sessionXUID == "" {
-		return
+		return false
 	}
 	current, compare := sessionMatchIDs(resp.Matches), sessionMatchIDs(resp.CompareMatches)
 	got, ok := roletimeload.LoadTime(ctx, s.roleTimelineRepo, append(append([]string{}, current...), compare...),
 		[]string{s.sessionXUID}, "session_page")
 	if !ok {
-		return
+		return false
 	}
 	applyRoleTimeToEntry(resp.CurrentSession, got, current, s.sessionXUID)
 	applyRoleTimeToEntry(resp.CompareSession, got, compare, s.sessionXUID)
+	return true
 }
 
 // sessionMatchIDs rend les identifiants des lignes d'une session, dans l'ordre.
@@ -94,13 +103,20 @@ func (s *SessionPageService) attachSessionRoleTimeStatus(ctx context.Context, re
 	}
 }
 
-// emptyRoleTimeStatus dit pourquoi une session sans match mesuré n'a pas de rôles : `unmeasured` dès
-// qu'un de ses matchs a une passe (film lu, mesure refusée), sinon `no_film`.
+// emptyRoleTimeStatus dit pourquoi une session sans match mesuré pour le joueur n'a pas de rôles :
+// `player_absent` dès qu'une passe de ses matchs est mesurée (le joueur n'y a pas de ligne), sinon
+// `unmeasured` dès qu'un match a une passe (film lu, mesure refusée), sinon `no_film` (aucune mesure
+// rangée : film absent ou pas encore lu).
 func emptyRoleTimeStatus(passes map[string]bool, ids []string) string {
+	status := domain.RoleTimelineNoFilm
 	for _, id := range ids {
-		if _, has := passes[id]; has {
-			return domain.RoleTimelineUnmeasured
+		measured, has := passes[id]
+		switch {
+		case has && measured:
+			return domain.RoleTimelinePlayerAbsent
+		case has:
+			status = domain.RoleTimelineUnmeasured
 		}
 	}
-	return domain.RoleTimelineNoFilm
+	return status
 }

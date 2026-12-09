@@ -35,16 +35,21 @@ func applyHighlightMomentVotesWindow(db *sql.DB) error {
 	if !has {
 		return nil
 	}
-	hasCol, err := columnExists(db, "highlight_moment_votes_history", "window_start_ms")
-	if err != nil {
-		return fmt.Errorf("highlight moment votes window: check column: %w", err)
+	// Les deux colonnes doivent exister : un arrêt entre les deux ALTER n'en laisse qu'une, et la vue serait à refaire.
+	complete := true
+	for _, col := range []string{"window_start_ms", "window_end_ms"} {
+		hasCol, err := columnExists(db, "highlight_moment_votes_history", col)
+		if err != nil {
+			return fmt.Errorf("highlight moment votes window: check column %s: %w", col, err)
+		}
+		complete = complete && hasCol
 	}
-	if hasCol {
+	if complete {
 		return nil
 	}
 	stmts := []string{
-		`ALTER TABLE highlight_moment_votes_history ADD COLUMN window_start_ms BIGINT`,
-		`ALTER TABLE highlight_moment_votes_history ADD COLUMN window_end_ms BIGINT`,
+		`ALTER TABLE highlight_moment_votes_history ADD COLUMN IF NOT EXISTS window_start_ms BIGINT`,
+		`ALTER TABLE highlight_moment_votes_history ADD COLUMN IF NOT EXISTS window_end_ms BIGINT`,
 		`CREATE OR REPLACE VIEW highlight_moment_votes_latest AS
 			SELECT id, voter_slug, match_id, moment_id, xuid, vote, window_start_ms, window_end_ms, written_at
 			FROM highlight_moment_votes_history

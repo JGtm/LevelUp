@@ -85,6 +85,8 @@ func (h *SetupHandler) closeCreatePlayer(ctx context.Context, grantHolder *domai
 	if sess := middleware.GetSession(ctx); sess != nil {
 		slug := playerKey
 		sess.CurrentPlayerSlug = &slug
-		_ = h.sessionStore.Touch(sess)
+		if err := h.sessionStore.Touch(sess); err != nil {
+			slog.WarnContext(ctx, "setup: session non rafraîchie après création du joueur", "err", err)
+		}
 	}
 }

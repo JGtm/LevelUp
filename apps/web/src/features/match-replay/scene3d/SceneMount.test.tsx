@@ -107,6 +107,23 @@ describe('SceneMount', () => {
     second.unmount()
   })
 
+  it('sans poignée de scène, un host qui change ne fait pas suivre la clé gardée : la carte précédente est libérée au montage', async () => {
+    const first = render(<SceneMount host={hostOf('p1', 'carte-p-a')} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
+    first.unmount()
+    releaseSceneSession.mockClear()
+    mountScene.mockClear()
+
+    // Le paquet est déjà chargé, mais le montage attend un tour de promesse : les deux rendus suivants
+    // arrivent sans poignée. La clé gardée reste celle de la carte précédente.
+    const second = render(<SceneMount host={hostOf('p2', 'carte-p-b')} onError={vi.fn()} />)
+    second.rerender(<SceneMount host={hostOf('p2', 'carte-p-b')} onError={vi.fn()} />)
+    expect(update).not.toHaveBeenCalled()
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
+    expect(releaseSceneSession).toHaveBeenCalledTimes(1)
+    second.unmount()
+  })
+
   it('remonte l’erreur d’un montage qui échoue au lieu de l’avaler', async () => {
     const onError = vi.fn()
     mountScene.mockImplementationOnce(() => {
