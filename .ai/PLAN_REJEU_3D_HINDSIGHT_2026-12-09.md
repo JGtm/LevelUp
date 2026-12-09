@@ -306,17 +306,22 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     la passe réelle, sur des copies des bases ; gates build, vet, tests et archlint verts selon l'agent). Reste à la
     lancer sur les 10 films (parc). Piste déduite du code : le temps « non situé » ne masque pas un portage ; l'écart
     serait le portage hors de toute vie nommée.
-- [ ] **A.6** (sans données fait, gate avec données en cours) Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
+- [x] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
   Fait (8e662b9, 9b05d42) : `SchemaVersion` 151, entrée `v151` qui reprend chacun de ses numéros 131 à 150 (141 score
   cible et 148 colonnes de vitalité non repris), `publication-151` (couvre aussi les règles de précision fusionnées, qui
   ne montaient rien), `UsageSummaryRev` us9 (D-20), grammar et killsource gardées à leur valeur du 09/12, objectives,
   source et profile inchangées (empreintes refigées) ; `FORMAT.md`, `NOTICE.md`, `README.md` ; sans données tout vert.
   Brouillon de note de version relu par le pilote (dépôt du contributeur cité sous son nouveau nom `llampwall/hindsight`,
-  pronoms neutres). À corriger dans `NOTICE.md` (ligne de crédit v1.10.0) : même nom de dépôt et pronoms neutres.
-  Avec données (racine = worktree LevelUp `LevelUp-wt-3d-hindsight`, aucune lecture de l'archive des films) : goldens
-  d'assemblage et fixtures de contrat à refiger, et deux tests de comportement rouges à instruire avant tout refige
-  (`TestShotsCoverageIsFiveHundredFourOfFiveNineteen` : 605 tirs sur 605 au lieu de 589, effet attendu de la ligne 7 à
-  prouver tir par tir ; `TestLaCouvertureDesVisesCouvreChaqueTirPose` sur 5 films) : agent lancé.
+  pronoms neutres). Crédit de `NOTICE.md` et chronique corrigés (même nom de dépôt, pronoms neutres) : 3e2e5a8.
+  Gate avec données vert (racine = worktree LevelUp `LevelUp-wt-3d-hindsight`, aucune lecture de l'archive des films) :
+  goldens d'assemblage refigés (d751662, 512e7ea), fixtures de contrat 151 côté LevelUp (afb6d3b2f4 sur
+  `feat/rejeu-3d-hindsight`). Les deux tests rouges instruits avant refige, sans changer le code :
+  - couverture des tirs : 605 sur 605 au lieu de 589. Les 589 anciens tirs sont identiques ; les 16 nouveaux sont des
+    tirs de remplissage de la ligne 7 (14 « held », 1 « interp », 1 « nearest », aucun sans position). Test renommé
+    `TestShotsCoverageEveryRecordIsAShot`.
+  - couverture des visées : la somme du test oubliait l'origine « dernière connue » ; test corrigé.
+  Décision du pilote : plafond de taille des fixtures relevé à 12,5 Mio (13 087 780 octets, +9,8 %), effet des tirs et
+  de la catégorie publiés.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
   poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
