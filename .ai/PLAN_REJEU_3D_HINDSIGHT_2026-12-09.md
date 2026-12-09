@@ -202,9 +202,35 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   Mesures sur le parc en attente (une à la fois, après la ventilation P2-1 lancée à 14:23 et le créneau du chantier
   précision) : gate D-16 ; concordance par build (`TestConcordanceCategorieDegatCategorieMort`, 35 films anciens et 20
   récents) ; `go test ./...` avec données (`-p 1`) sur la tête de la branche après A.5.
-- [ ] **A.5** Lot « 3D » : pings, grenades de distributeur, poussées d'objet (`ObjectKnockback`), grappin
+- [ ] **A.5** (code fait, mesure du parc en attente) Lot « 3D » : pings, grenades de distributeur, poussées d'objet (`ObjectKnockback`), grappin
   (`GrappleItem`), `GrenadeItem`, `EquipmentPadDTO`, `PlayerAction` publics, identifiant de type et hauteur des zones,
   `ScanFilmPlayerTable`, et le reste de la liste A.0.
+  Rendu (17 commits de 72a8a7d à 07195d9 et deux commits d'empreintes, sur `feat/reprises-hindsight`) :
+  - [x] 6, 7, 11, 12, 13, 15, 16, 17, 18, 19, 20, 36a. Ligne 7 : tout enregistrement de tir est un tir de `shots[]`,
+    avec sa source de position `ps` ; un tir `ps=none` est posé en (0,0) et ne se dessine pas (C.1 : le rejeu 2D de
+    LevelUp l'écarte du dessin, D-20). Un tir « ambigu » est celui d'un joueur à deux slots : il va au slot du même joueur
+    le plus proche dans le temps, aucun changement de tireur. Le bilan des tirs par arme compte depuis les événements de
+    tir et la numérotation, pas depuis `shots[]` : la précision par arme ne bouge pas par cette ligne (déduit, code lu ;
+    la mesure après du chantier précision le confirmera).
+  - [~] 14 : déjà couverte (une commande se rattache au siège du roster sans place lue dans les tirs ; test b126a73).
+  - [x] 21 en partie : bouclier et santé d'un point de piste pris au dernier enregistrement de la trame. [!] le reste
+    (vitalités sans position, colonnes de vitalité du plein débit) : demande un nouveau scan et un nouveau canal de
+    faits, hors d'une reprise ; son hôte lira `vitals[]` (B.2) ; décision du pilote. Deux sources du bouclier
+    (`vitals[]` et points de piste) gardées.
+  - [!] 25 : exclue (D-19).
+  - [~] 31b : D-15, son hôte adapté à `gestures[]` et `reloads[]` en B.2 ; un champ qui manquerait se voit au contrôle
+    de compilation de son hôte, avancé avant A.6.
+  - Façade `decfilm` inchangée ; symboles ajoutés à `replay` et `types` listés dans le rendu de l'agent (plafonds en C.1).
+  - Faits : un fichier de faits en schéma 36 écrit plus tôt sur cette branche n'est plus lisible (complément étendu) ;
+    36 n'a jamais été publié, une seule montée pour la piste (D-18) tient.
+  - Mesure : `TestBilanDesCalquesParFilm` (research, deux lancements branche et ed2b8b0, diff des lignes `film`).
+  - Découvertes : glissade et accroupi déduits des pressions de commande avec cinématique dans sa copie, absents chez
+    nous et hors de la liste ; ordre de `tracks[]` (début puis slot) chez lui ; les deux à voir au contrôle de
+    compilation de son hôte.
+  - Intégration (pilote, 09/12) : `fix/revue-a2` et `feat/backlog-decodeur` fusionnées dans `feat/reprises-hindsight`
+    (9dde6b8, 0f544d4) ; `go test ./...` sans données et `go vet -tags research` rejoués : seul rouge
+    `TestDocumentShapeMatchesGolden` (A.6). Contrôle avancé de compilation de son hôte contre la branche lancé (A.7
+    point 4 avancé) pour voir avant A.6 un contenu qu'il lirait et que nous ne publions pas.
 - [ ] **A.5 bis** Fusion de la branche `fix/precision-v110` du chantier précision (accord du user du 2026-12-09 :
   trois correctifs de précision par arme dans la même v1.10.0, une seule régénération) dans `feat/reprises-hindsight`,
   quand ce chantier la déclare prête (tests, archlint sous GOWORK, revue, gate du corpus sans PERTE). Si elle n'est pas
@@ -244,8 +270,11 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     le commentaire qui les annonce.
   - [ ] 3, 5, 6, 7, 8 : sonde `TestRestesDuBacklog` (0e980c2, étiquette research, une passe du parc), en attente du parc.
   - [ ] 4 : benchmark apparié (237c8b3, `comparer.sh` du scratchpad), à lancer machine au repos.
-  - [ ] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte) ; outil de diagnostic côté LevelUp en cours
-    (branche `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight`), puis lecture des 10 films.
+  - [ ] 9 : le décodeur ne peut pas comparer seul (entrées de l'hôte). Commande `levelup diag-portages` écrite
+    (commit 271be1af86 sur `feat/rejeu-3d-hindsight`, worktree `LevelUp-wt-3d-hindsight` ; appelle la même chaîne que
+    la passe réelle, sur des copies des bases ; gates build, vet, tests et archlint verts selon l'agent). Reste à la
+    lancer sur les 10 films (parc). Piste déduite du code : le temps « non situé » ne masque pas un portage ; l'écart
+    serait le portage hors de toute vie nommée.
 - [ ] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   1. `go test ./...` du décodeur, vert.
