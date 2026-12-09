@@ -376,3 +376,162 @@ Toutes les commandes Go se lancent avec `GOCACHE=<cache go dédié>`.
 - Un seul film a été lu par l'instrument (9a8d7d9b). Un second (carte « Aquarius - Forge ») n'a pas pu l'être : son nom n'est pas dans le catalogue des bornes de carte.
 - Les gains simulés du Disrupteur de Fiesta utilisent des coefficients ajustés sur le même parc : ils sont un peu optimistes. Les chiffres tenus à part (+29 et +21) sont la borne prudente.
 - Le Disrupteur et le Crémateur n'ont pas de règle appuyée sur un événement écrit du film. Leur règle reste statistique tant qu'un match d'essai ne l'a pas confirmée.
+
+## Lecture par arme, étape 2 : ce que le film écrit pour compter les tirs des armes difficiles
+
+Date : 2026-12-08. Décodeur lu : v1.9.2 (copie de travail, voir « Rejouer »). Parc : 1 463 rejeux de la version courante, dont 1 454 exploités (9 films écartés : calage temporel introuvable entre le rejeu et le film).
+
+« Vérifié » veut dire relu dans une sortie rejouable, citée. « Déduit » veut dire raisonné, avec ce qui le vérifierait.
+Les joueurs sont notés J<n> (ligne n de `mesure192/out/joueurs.tsv`), les matchs par leurs 8 premiers caractères.
+
+## 1. La trouvaille : le film écrit le compteur de tirs de l'API
+
+Le tableau des scores du film (une ligne par joueur) porte le compteur « tirs tirés » de l'API. Il n'est pas écrit en continu : le film l'écrit **à chaque élimination à la tête du joueur** (les deux valeurs voyagent ensemble). Entre deux écritures, les images-clés ne font que répéter la dernière valeur.
+
+- Vérifié : `stat/9a8d7d9b.tsv`, joueur du siège 5 : compteur écrit 23 à 47 457 ms, alors que la numérotation des tirs va de 0 à 22 à 47 418 ms. Siège 6 : compteur 181, numéro 180.
+- Vérifié sur le parc (`res/valide.txt`, version 1.13, matchs classiques, 21 214 intervalles sans rafale de véhicule) : entre deux écritures, le compteur avance exactement comme la numérotation dans 61,6 % des intervalles, à 1 près dans 84,5 %, à 2 près dans 92,2 %. L'écart résiduel penche d'un côté (la numérotation compte un peu plus que l'API).
+- Couverture (vérifié, `out/points.tsv`, version 1.13) : 4 825 joueurs sur 6 107 en classique (79 %) et 2 133 sur 3 926 en Fiesta (54 %) ont au moins une écriture.
+
+Ce compteur sert de deux façons :
+1. il donne le nombre exact de tirs de l'API entre deux instants, donc une « expérience naturelle » par intervalle, arme par arme ;
+2. il fixe le nombre de tours de 256 perdus par la numérotation avant sa dernière écriture.
+
+Ce qu'il ne donne pas :
+- les **touches** : le compteur de touches n'est jamais écrit en direct (vérifié : sur les 1 116 écritures directes de ce composant dans le parc, 980 valent zéro et les autres sont sans rapport avec des touches, 32 répété ou valeurs négatives) ;
+- la fin du match : rien après la dernière élimination à la tête.
+
+Attention (vérifié, `res/sim.txt`, règle A) : remplacer en bloc les tirs du bilan par ce compteur **fait perdre** des joueurs justes (Fiesta : 476 perdus pour 187 gagnés, net −289 ; classique : net −27). Raison : pour beaucoup d'armes de Fiesta, tirs et touches du bilan sont sous-comptés ensemble et la précision tombe juste ; corriger les tirs seuls casse cet équilibre. Même avec les tirs exacts de l'API partout, le gain plafonne à +210 en Fiesta et +200 en classique. Le compteur ne doit donc servir que là où seuls les tirs manquent : les armes de véhicule.
+
+### Fins de manche
+
+À la fin d'une manche, le film écrit pour chaque joueur les valeurs figées de la manche : tirs **et touches**. C'est le seul endroit où les touches de l'API sont écrites.
+
+- Vérifié (`stat/19ef6b04.tsv`) : 8 lignes figées à 802 s, par exemple 563 tirs et 280 touches.
+- Piège vérifié : ces lignes sont écrites après une redistribution des lignes du tableau ; la ligne ne désigne plus le même joueur qu'avant. Je les ai rattachées par les éliminations et les morts figées : 167 lignes reconnues, 88 laissées sans joueur ; 166 des 167 sont compatibles avec les totaux de l'API.
+- Portée faible : 134 joueurs de la 1.13 classique, 0 en Fiesta (drapeau, drapeau unique, crâne). La dernière manche n'est jamais figée.
+- Gain non prouvé : ma simulation (grossière : part du bilan après la manche au prorata) donne −9. Ces joueurs sont déjà justes à 97 %. Pas une règle prête.
+
+## 2. Armes de véhicule à tir continu
+
+### Ce qui a été cherché sans succès (piste A)
+
+Aucun état de chauffe, de surchauffe, de charge ni de batterie n'est écrit pour une arme de véhicule.
+- Vérifié sur 5faa6b74 (BTB Heavies), rafales de tourelle de Wraith, images 1693 à 1744 (`etat_5faa6b74.tsv`) : le véhicule n'écrit pendant la rafale que son compteur de commandes (+4 par image). Son minuteur d'IEM est un vrai minuteur (il décroît de 1 par image). Le corps du tireur n'écrit aucun état d'arme. L'état de chauffe existe pour les armes tenues en main, pas pour les armes de véhicule.
+- Limite : un seul film inspecté composant par composant. Déduit pour les autres véhicules ; un film avec Ghost et Banshee inspecté de la même façon le vérifierait.
+
+### Ce qui est écrit (piste B)
+
+1. Le début et la fin de chaque rafale (déjà lus par le décodeur).
+2. La numérotation des tirs, qui avance pendant la rafale mais repasse par zéro tous les 256 tirs.
+3. Le compteur de l'API (section 1), qui dit combien de tours ont été perdus avant sa dernière écriture.
+
+Vérifié (`res/veh2.txt`, version 1.13) : sur 142 intervalles à rafale de véhicule aux bornes propres, 82 tombent à 4 près sur un multiple de 256 ; le compteur y lit 71 fois 0 tour, 8 fois 1 tour, 2 fois 2 tours.
+
+### La cadence mesurée à l'unité (piste E)
+
+Le compteur écrit permet de mesurer les tirs de l'API par image de rafale, sans régression (vérifié, `res/veh2.txt`, version 1.13, intervalles d'au moins 60 images) :
+
+| Arme | Intervalles | Tirs par image mesurés (médiane, q10 à q90) | Table du jeu |
+|---|---|---|---|
+| Ghost | 59 | 0,251 (0,247 à 0,255) | 0,250 (7,5 tirs/s) |
+| Banshee | 12 | 0,266 (0,258 à 0,271) | 0,267 (8 tirs/s) |
+| Tourelle du Warthog | 3 | 0,394 | 0,600 (cadence maximale ; l'arme monte en régime) |
+| Chopper | 2 | 0,136 | 0,133 |
+| Tourelle du Wraith (tous builds) | 5 | 0,377 | 0,400 |
+| Wasp (tous builds) | 22 | 0,246 (dispersé jusqu'à 0,343) | 0,333 |
+
+Le 0,195 du Ghost trouvé par régression à l'étape 1 était biaisé : la vraie valeur est la cadence du jeu. Exemples de la passe partielle : J429, 1 076 images de rafale pour 270 tirs ; J878, 1 363 images pour 343 tirs.
+
+La cadence fois la durée retrouve le nombre de tours lu sur le compteur dans 80 intervalles sur 82 (10 sur 11 quand il y a au moins un tour perdu).
+
+### Règle proposée
+
+Tirs = tirs du bilan actuel
+1. plus 256 × le nombre de tours perdus, **lu sur le compteur écrit** quand une rafale de véhicule précède sa dernière écriture (arrondi de (compteur − numérotation) / 256) ;
+2. plus, pour chaque trou de numérotation à rafale situé après, 256 × l'arrondi de (cadence × images de rafale − saut de numéro) / 256 ;
+3. plus la queue : cadence × images des rafales tirées après le dernier tir écrit.
+
+Les points 2 et 3 reposent sur la cadence du jeu, validée ci-dessus par le compteur écrit ; ce ne sont pas des coefficients ajustés.
+
+### Gain simulé (version 1.13, `res/sim.txt`, règle G)
+
+| | Joueurs avec rafale de véhicule | Justes aujourd'hui | Avec la règle | Gagnés / perdus | Plafond (tirs de l'API) |
+|---|---|---|---|---|---|
+| Classique | 232 | 90 | 129 | +45 / −6, net **+39** | 182 |
+| Fiesta | 192 | 84 | 93 | +13 / −4, net **+9** | 126 |
+
+Ensemble du parc 1.13 : classique 5 529 → 5 568 sur 6 084 ; Fiesta 2 772 → 2 781 sur 3 917. La base de l'étape 1 est bien reproduite (2 772 et 5 529).
+Sans le compteur (règle C : cadence seule pour tous les trous, plus la queue) : +34 en classique, +10 en Fiesta. Le compteur apporte donc surtout la preuve ; les deux variantes se valent à 5 joueurs près.
+Avec la cadence mesurée de la tourelle du Warthog (0,394) : +42 en classique, +7 en Fiesta (`res/sim_mes.txt`).
+
+### Ce qui reste incertain
+
+- La queue après le dernier tir écrit n'a aucun témoin écrit : c'est cadence × durée.
+- Tourelle du Warthog, Wasp, Falcon, Scorpion, Wraith : trop peu d'intervalles propres en 1.13 (0 à 3) pour fixer leur cadence réelle ; la montée en régime du Warthog rend la table fausse d'un tiers.
+- Écart au plafond : 53 joueurs en classique et 33 en Fiesta resteraient à gagner avec des tirs exacts. Au-delà, 50 joueurs en classique et 66 en Fiesta ne seraient pas justes même avec les tirs de l'API : leurs touches sont en cause.
+
+## 3. Warthog lance-roquettes
+
+Recherché : le facteur 1,77 de l'étape 0 entre tirs écrits et tirs de l'API.
+
+Vérifié (`res/roq.txt`, tous builds) : sur 55 intervalles sans rafale contenant 1 072 tirs écrits de cette arme, l'écart entre compteur de l'API et numérotation vaut 0 dans 14 cas, reste entre −2 et +2 dans 29 cas et entre −5 et +5 dans 38 cas. Exemples : J3701 (43880965), 29 roquettes écrites, compteur +79, numérotation +79 ; J3245 (3abf0258), 18 roquettes, +96 et +96.
+
+Conclusion : l'API compte **un tir par tir numéroté**. Le facteur 1,77 ne vient pas de cette arme. Déduit : il venait des rafales continues tirées par les mêmes joueurs (tourelles, Ghost), absentes des tirs écrits ; le vérifier demanderait de refaire la régression de l'étape 0 en retirant les joueurs à rafale.
+
+Règle : aucune règle propre à cette arme ; la numérotation suffit. Gain propre : nul (déjà dans le bilan), le gain de ces joueurs est celui de la section 2.
+
+## 4. Disrupteur de Fiesta
+
+Recherché :
+- un état de charge ou de chauffe : le Disrupteur est une arme à chargeur ; le chargeur baisse d'un cran par pression, sans trace des charges recréées (vérifié sur 5faa6b74, composants d'arme du corps, `etat_5faa6b74.tsv` ; déduit pour la variante de Fiesta, à vérifier sur un film de Fiesta) ;
+- des projectiles créés : aucun projectile de cette arme n'apparaît dans les créations du rejeu (vérifié : 0 occurrence dans `out/inter.tsv`) ;
+- la scène 3D du contributeur (piste C) : elle ne décrit que la chaîne du fusil à choc ; rien sur le Disrupteur, les armes de véhicule ni le Crémateur (vérifié par recherche dans le module `installation-08@v0.1.2-levelup.1`) ;
+- une règle à l'unité sur le compteur écrit (`res/disr.txt`) : 19 intervalles propres en 1.13 (Disrupteur, armes sans surprise, aucune rafale, aucun autre projectile créé).
+
+Résultat : l'API compte bien plus de tirs que la numérotation (écart positif dans les grands intervalles), mais aucune des 8 hypothèses testées ne tombe juste : la meilleure, « 2 tirs en plus par coup direct suivi de la mort de la cible », est exacte dans 32 % des cas et à 1 près dans 63 %. Cas favorables : J566 (086713e9) 2 morts, +4 ; J1865 (20c703a7) 0 mort, 0 ; J1860 3 morts, +5. Cas contraire : J907 (0f645324) 1 mort, −1.
+
+Donnée publique : la variante de Fiesta (Calcine Disruptor) tire des charges à détonation retardée (Halopedia).
+
+Conclusion : **rien d'écrit dans le film ne donne ce compte**. Piste à confronter à un match d'essai : la détonation retardée compterait comme tirs supplémentaires quand la cible meurt du coup direct. 19 intervalles bruités ne suffisent pas à la prouver. Gain : aucun à ce jour.
+
+## 5. Crémateur
+
+Tirs. Vérifié à l'unité : l'API compte un tir par projectile créé, donc numérotation + projectiles secondaires (95c04ef6). Sur les 8 intervalles de la 1.13 où le Crémateur est la seule source de projectiles créés : écart nul dans 3 cas, à 1 près dans 6, à 2 près dans 8 ; 73 projectiles secondaires pour 70 tirs en plus. Exemples : J482 (07798704) 8 secondaires, +8 ; J611 (08964aeb) 12, +12 ; J671 (0a44c6cc) 16, +16. Cela confirme la règle de l'étape 1 par un événement écrit. Gain : celui chiffré à l'étape 1, non resimulé ici.
+En classique (Crémateur de base, aucun projectile créé écrit) la numérotation suffit : écart 0 sur les intervalles relevés.
+
+Touches (piste D). Recherché : un critère écrit pour les 26 touches de J8120 (9a8d7d9b). Rien : les touches ne sont pas écrites en direct, la Fiesta n'a pas de manche figée, et le film ne porte que 3 messages de zone pour ses 34 projectiles (12 primaires, 22 secondaires, tous détonés au minuteur). Un critère de proximité entre détonation et joueur serait un seuil ajusté, pas un événement : non retenu. **Match d'essai nécessaire.**
+
+## 6. Autres constats utiles
+
+- Fusil à choc : l'API compte environ 1,8 à 2,05 fois les tirs écrits, jamais exactement sur un intervalle (`res/armes.txt`) ; pas de règle à l'unité.
+- Bruit de fond : sur les armes simples, la numérotation dépasse l'API de 1 ou 2 tirs dans 22 % des intervalles classiques. Cause non cherchée.
+
+## 7. Incidents et limites
+
+- Un appel `python3 --version` est parti par erreur ; aucun script Python écrit ni lancé.
+- Les instruments ajoutés au décodeur vivent dans une copie sous le dossier de travail (`decodeur/`), jamais dans le cache des modules ni dans un dépôt. Aucun commit, aucun film modifié, aucune base du projet ouverte.
+- Films lus un par un (environ 1 h 50 pour le parc).
+- La simulation garde les touches du bilan actuel ; un joueur « juste » l'est à 3 points, avec au moins 20 tirs à l'API.
+
+## 9. Classement
+
+Règles prêtes à coder dans le décodeur (événement écrit, gain prouvé) :
+
+1. **Armes de véhicule à tir continu** : tours de 256 lus sur le compteur de tirs écrit au tableau des scores, puis cadence du jeu × durée de rafale pour les trous suivants et pour la queue. Gain 1.13 : +39 joueurs justes en classique, +9 en Fiesta. Variante plus simple sans le compteur : +34 et +10.
+2. **Crémateur, tirs** : un tir par projectile créé (numérotation + secondaires). Confirmé à l'unité par le compteur écrit ; gain de l'étape 1.
+3. **Warthog lance-roquettes** : rien à coder, la numérotation est déjà le compte de l'API ; le facteur 1,77 est à retirer des hypothèses.
+
+Écrit dans le film mais pas prêt :
+
+4. **Valeurs figées de fin de manche** (tirs et touches exacts) : rattachement de la ligne au joueur à refaire proprement, 134 joueurs concernés, gain non prouvé.
+5. **Compteur de tirs en remplacement général du bilan** : à ne pas faire, il fait perdre des joueurs tant que les touches ne suivent pas.
+
+Exigent encore un match d'essai :
+
+6. **Disrupteur de Fiesta** (tirs) : hypothèse « 2 tirs en plus par coup direct mortel », non prouvée.
+7. **Crémateur, touches** : rien d'écrit.
+8. **Cadence réelle de la tourelle du Warthog, du Wasp, du Falcon, du Scorpion et du Wraith** : trop peu d'intervalles propres en 1.13.
+
+## Suite donnée à l'étape 2 (2026-12-08)
+
+Décision du user du 2026-12-08 (D-8 du plan du décodeur v1.9.2) : la règle des armes de véhicule entre dans le décodeur v1.9.3, restreinte au Ghost, au Banshee et au Chopper (cadence prouvée par le compteur écrit). Les tours lus sur le compteur sont exacts ; après sa dernière écriture lisible, la part tirée de la cadence est marquée approximative. Mesure du décodeur sur 27 films (20 du corpus, 2 témoins, 5 films au Ghost) : 134 → 139 joueurs à 3 points de l'API, 5 entrent, aucun ne sort. Le Disrupteur de Fiesta, les touches du Crémateur et les tourelles attendent un match d'essai.
