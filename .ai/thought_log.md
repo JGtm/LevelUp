@@ -41,6 +41,12 @@
 - **Résultats** : tests nouveaux verts (marque d'un match ancien, aucune marque dans l'ordre, coéquipiers suivis seuls, arriéré d'un autre joueur sans effet, lecture unique de l'historique, choix du compte). Aucune révision de formule touchée (ADR 0047).
 - **Suite** : revue adversariale du lot A.4 ; l'arriéré du joueur est un majorant (il compte aussi les matchs essayés sans succès du joueur, bornés par l'arriéré du titre).
 
+## [2026-12-09] Plan du backlog du 8 décembre : gestes du poste et piste du décodeur versée au plan Hindsight - Complété
+
+- **Décision** : la piste du décodeur (n° 40 à 44) est versée dans le plan `.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md` (décision du user), qui refait le décodeur le même jour : une seule publication, une seule régénération du parc. La passe des rôles attend la fin de la chaîne de la session du décodeur (un seul écrivain par base ; elle lit le résumé d'usage que la chaîne réécrit).
+- **Résultats** : `backfill-role-timeline` sur les données de développement après la chaîne v1.9.4 : 1 462 matchs écrits, 0 échec, 1 452 mesurés dont 0 dont la dernière tranche diffère du badge, aucun WAL restant. `calibrate-highlights` : rien à verser, aucune base du poste n'a de table de moments écartés (l'application de bureau installée précède la fonction) ; la ligne de l'artefact donne la commande pour les données de l'application de bureau.
+- **Suite** : les deux rattrapages sur les données de l'application de bureau avec l'installeur 8.3.0 ; vérifications à l'écran ; `make gate-push` puis `main`.
+
 ## [2026-12-08] Plan du backlog du 8 décembre - Complété (piste du décodeur en attente de sa dépendance)
 
 - **Décision** : plan `.ai/PLAN_BACKLOG_2026-12-08.md` (go du user, recos validées), piloté en pistes parallèles (Sonnet par défaut, Haiku pour le mécanique, Fable pour l'étape 0 et la revue finale), un worktree par agent, intégration sur `feat/backlog-2026-12-08` puis fusion dans `release/v8.3.0`. Revue adversariale par lot pour A.1, A.2, A.4, T.2, R.1 et M.1 ; P0 et P1 corrigés dans le lot, P2 en découvertes.

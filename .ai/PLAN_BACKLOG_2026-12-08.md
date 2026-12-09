@@ -278,17 +278,17 @@ de LevelUp porte `* text=auto eol=lf` ; `(*AppConfig).TrackedProfileGate()` exis
 
 Dépôt `halo-infinite-film-decoder`, branche depuis son `main`, worktree dédié. Une version (D-23).
 
-- [ ] **F.1 (S)** N° 41 `[décodeur/variantes]` : chercher la chaîne dont le hachage vaut `0x8d9d0ac5` (même fonction que les
+- [~] **F.1 (S)** N° 41 `[décodeur/variantes]` : chercher la chaîne dont le hachage vaut `0x8d9d0ac5` (même fonction que les
   50 noms déjà trouvés) dans les chaînes des fichiers du jeu installés et les dépôts de Den ; jamais deviné ; sans preuve,
   `[!]` avec la liste des sources lues. Moyen.
-- [ ] **F.2 (S)** N° 44 `[décodeur]` restes de la v1.8.0 : (1) fenêtres en millisecondes et entrées tolérées de LevelUp
+- [~] **F.2 (S)** N° 44 `[décodeur]` restes de la v1.8.0 : (1) fenêtres en millisecondes et entrées tolérées de LevelUp
   retirées ; (2) `deathsWithoutLife` instruit sur les deux témoins ; (3) vitesse mesurée appariée au repos ; (4) film sans
   victime retrouvée instruit ; (5) deux cas `unknown` lus dans la grammaire. Chaque point corrigé sur preuve, ou `[!]` avec
   la mesure. Lourd.
-- [ ] **F.3 (S)** N° 40, 42, 43 : selon les verdicts D-9 (traités, retirés ou portés au chantier précision).
-- [ ] **F.4 (S, revue)** Revue du diff du décodeur, une ronde.
-- [ ] **F.5 (P)** PR, CI verte, squash, tag, release GitHub ; montée dans LevelUp ; `.gitattributes` (D-16).
-- [ ] **F.6 (P, go du user)** Régénération du parc une fois, sauvegarde d'abord, un film à la fois, puis les passes dérivées
+- [~] **F.3 (S)** N° 40, 42, 43 : selon les verdicts D-9 (traités, retirés ou portés au chantier précision).
+- [~] **F.4 (S, revue)** Revue du diff du décodeur, une ronde.
+- [~] **F.5 (P)** PR, CI verte, squash, tag, release GitHub ; montée dans LevelUp ; `.gitattributes` (D-16).
+- [~] **F.6 (P, go du user)** Régénération du parc une fois, sauvegarde d'abord, un film à la fois, puis les passes dérivées
   dans l'ordre du 2026-12-07.
 
 ## 7. Pilote — gestes, artefact, backlog
@@ -408,3 +408,5 @@ liste des agents en cours. Reprendre au premier item sans statut de chaque piste
 - 2026-12-08 (V.2) : `[~]` renvoi à P.2 : aucun serveur de développement ne tourne sur le poste ; chaque changement visible a sa ligne dans l'artefact des vérifications (1401 à 1414), que le user fait en dernier, groupées.
 - 2026-12-08 (V.4, clos) : après la fusion de `bl08/v3` (`1bfb24927d`) : gates ciblés rejoués (build, vet, `cmd/levelup`, handlers, `service`, garde du `shared_social` sous `-tags=integration`, archlint `TestCI`/`TestAllowlist`, tsc, vitest des dossiers touchés : 318 fichiers, 2 929 tests). `delivery-checklist` et `levelup-livraison` relus : aucun TODO, print ni test sauté ajouté ; aucune formule de note changée (le seul ajout sous `sync/skill` est une lecture).
 - 2026-12-08 (V.5) : fusionné dans `release/v8.3.0` (`4502896521`) et poussé. Première CI rouge sur un seul job : la baseline des tests listait encore `TestPlayerMatchesRepo_LobbySizesAtCompletion`, retiré avec sa fonction par W.2 ; ligne retirée de la baseline (`4b42dc7d60`), CI suivante verte (run 48180606948) ainsi que la construction de la release. Backlog relu (8, 1, 5 et 5 entrées), reports au registre, journal clos, worktrees, branches et caches des pistes retirés. Reste la piste F, sur sa dépendance (`feat/decodeur-v192` non fusionnée).
+- 2026-12-09 (piste F) : la dépendance est levée (la release exige le décodeur v1.9.4 depuis la clôture de `feat/decodeur-v192`), mais le plan `.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md`, ouvert le même jour par une autre session, refait le décodeur (reprise des changements du contributeur de la 3D). Décision du user du 2026-12-09 : F.1 à F.6 sont versés dans ce plan, pour une seule publication et une seule régénération du parc. Statut `[~]` : renvoi à ce plan ; la session du plan Hindsight a reçu la liste et les verdicts de l'étape 0 (n° 40, 42, 43 à traiter) et les a inscrits en lot A.5 ter, version v1.10.0 du décodeur.
+- 2026-12-09 (gestes) : `backfill-usage-summary` rejoué par la session du décodeur dans sa chaîne v1.9.4 ; `backfill-role-timeline` lancé par le pilote après elle, sur les données de développement : 1 462 matchs écrits, 0 échec, 1 452 mesurés dont 0 dont la dernière tranche diffère du badge. `calibrate-highlights` : rien à verser, aucune base du poste n'a de moment écarté (l'application de bureau installée précède la fonction).
