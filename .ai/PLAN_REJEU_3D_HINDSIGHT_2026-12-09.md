@@ -128,8 +128,13 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   `feat/reprises-hindsight`) ; `killsource.Rev` monte à `killsource-2026-12-09` (les tables sont dans son périmètre) ;
   `go test ./...` vert selon l'agent, tests ciblés killicon, damagetag, killsource, types rejoués verts par le pilote.
   La clé `hinf_spike_grenade` est absente du registre d'armes de LevelUp (vérifié) : C.1 l'ajoute (D-20).
-- [ ] **A.2** Lot « kills » : index de joueur déplacé, joueur à deux index, source coéquipier de la victime
-  (`facts/killsource`), `replay.KillCause`, carte gamertag du fil vers xuid.
+- [x] **A.2** Lot « kills » : index de joueur déplacé, joueur à deux index, source coéquipier de la victime
+  (`facts/killsource`), `replay.KillCause`, carte gamertag du fil vers xuid. Fait (commit b08f4c0) : nouvelle origine
+  `source-autre-joueur`, `Result.FeedXUIDs`. Preuve sur le parc (annexe `mesure_a2_kills.md`) : 1 462 films décodés,
+  +123 lignes de kills dans 94 films, aucune ligne perdue, aucun joueur plus loin de l'API (écart total 3 802 -> 3 679
+  sur 14 289 joueurs appariés). Règle du second indice gardée bien qu'aucun film du parc ne la déclenche (portage
+  fidèle, test synthétique). `replay.KillCause` et son option passent en A.6 (champ du document). Les trois fixtures
+  rouges avec données (révision killsource montée en A.1) se refigent en A.6. Revue adversariale lancée sur A.1 et A.2.
 - [ ] **A.3** Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
   quand il la porte, sinon marquées dans la chronique), catégorie de dégât gardée (`damages[].category`), dégâts
   d'entité sans piste de vie. Le genre 30 se juge sur TOUT le rejeu, pas seulement sur les touches (user,
@@ -137,12 +142,18 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   comment l'activation d'équipement est lue aujourd'hui sur 1.11 à 1.13 (genre 93 ou autre). Gate du lot : sur les 35
   films touchés (annexe `mesure_genre30.md`), comptes de CHAQUE section du document (tirs, touches, morts, gestes,
   usages d'équipement, objectifs, actions de score) avant et après ; trames arrêtées sur le genre 30 = 0 ; aucune
-  section ne baisse.
+  section ne baisse. Dès que le commit qui publie la catégorie est sur la branche : prévenir le chantier précision
+  (il lit la catégorie pour le Disrupteur et le Crémateur), sans attendre la fin du lot. Lectures du parc : une à la
+  fois, un film à la fois (deux lectures du chantier précision tournent en parallèle).
 - [ ] **A.4** Lot « mode et score » : mode déclaré (`decfilm.DeclaredMode`, `DeclaredModeOf`, constantes de mode,
   `DeclaredMatchInfo`, `DotationDeDepart`), `replay.ScoreTarget`, `AttachScoreTimeline`, `GardesDuMode`.
 - [ ] **A.5** Lot « 3D » : pings, grenades de distributeur, poussées d'objet (`ObjectKnockback`), grappin
   (`GrappleItem`), `GrenadeItem`, `EquipmentPadDTO`, `PlayerAction` publics, identifiant de type et hauteur des zones,
   `ScanFilmPlayerTable`, et le reste de la liste A.0.
+- [ ] **A.5 bis** Fusion de la branche `fix/precision-v110` du chantier précision (accord du user du 2026-12-09 :
+  trois correctifs de précision par arme dans la même v1.10.0, une seule régénération) dans `feat/reprises-hindsight`,
+  quand ce chantier la déclare prête (tests, archlint sous GOWORK, revue, gate du corpus sans PERTE). Si elle n'est pas
+  prête à l'ouverture de A.6, décision avec ce chantier : attendre ou version suivante.
 - [ ] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   1. `go test ./...` du décodeur, vert.

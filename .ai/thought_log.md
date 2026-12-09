@@ -1,3 +1,9 @@
+## [2026-12-09] Rejeu 3D Hindsight, A.2 : règles de kills reprises dans le décodeur - Complété
+
+- **Décision** : index de joueur déplacé, joueur à deux index et source d'un autre joueur portés depuis la copie du contributeur dans le calcul de l'auteur des kills ; règle du second indice gardée sans cas sur le parc (portage fidèle) ; la cause du kill publiée dans le document passe au lot de schéma (A.6).
+- **Résultats** : commit b08f4c0 sur `feat/reprises-hindsight` ; parc de 1 462 films : +123 kills attribués dans 94 films, aucun perdu, aucun joueur plus loin de l'API (annexe `mesure_a2_kills.md`).
+- **Suite** : revue adversariale de A.1 et A.2 ; lot A.3 (grammaire, catégorie de dégât, genre 30) lancé.
+
 ## [2026-12-09] Décodeur v1.9.2 à v1.9.4 : précision par arme, parc régénéré - Complété
 
 - **Décision** : plan `.ai/V8.3/PLAN_DECODEUR_V192_2026-12-08.md`. v1.9.2 corrige les trois défauts de la revue finale de la v1.9.1. v1.9.3 (D-6 à D-8 du user) remet le rapport des doublons de la v1.9.1 et lit les tirs du Rayon de Sentinelle (porte du chargeur selon l'arme écrite). Elle compte une touche par aiguille du Needler et lit les tours de numérotation des tirs du Ghost, du Banshee et du Chopper sur le compteur « tirs tirés » du tableau des scores ; la part après sa dernière écriture est marquée approximative. Aucun repli neuf. v1.9.4 remplace une variable exportée par une constante, sortie identique. Une seule régénération du parc pour l'ensemble.
