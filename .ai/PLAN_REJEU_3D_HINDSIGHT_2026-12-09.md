@@ -444,10 +444,14 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   jusque-là par ce chantier. Fait le 09/12 : mesure « après » du chantier précision sur 40 films, feu vert pour le
   tag : 327 joueurs sur 329 identiques, 2 améliorés, aucun recul ; à 3 points ou moins, classique 95,7 % puis 96,9 %,
   Fiesta inchangée à 78,5 %. Note de ce chantier : une cuisson hors LevelUp doit passer `RandomStarts` selon le mode.)
-  1. `go test ./...` du décodeur, vert.
+  1. `go test ./...` du décodeur, vert. Fait le 09/12 sans données à 4aa09e7 (38 paquets, code 0) ; avec les données
+     de l'hôte (`-p 1`) en cours.
   2. Sous `GOWORK` pointé sur la branche : `go test ./internal/archlint/...` de LevelUp, en particulier
      `TestUneSeuleConversionBooleenneParPaquet`, `TestLaBriqueNeConnaitPasSonHote`, `TestFilmdecPackageVarsNeCroitPas`
      (plafond 23), `TestAucunVarDePaquetEcriteDansFilmdec`, `TestAucuneVarExporteeModifiableDansLeDecodeur`.
+     Fait le 09/12 (4aa09e7, release fusionnée dans `feat/rejeu-3d-hindsight`) : les cinq verts ; deux rouges, tous
+     deux attendus pour C.1 : `TestSurfaceDeLaFacadeDuDecodeur` (182 pour 181, killsource 37 pour 36) et
+     `TestAucunSeuilEnImagesCoteGo` (`deathCounterWindowFrames`, `eliminationDeathWindowFrames` sans objet).
   3. `replay-equiv` et goldens de révision refigés ; `replay-corpus-gate --base=origin/release/v8.3.0` : aucune PERTE.
   4. Sa scène compile contre la branche : dans un worktree temporaire de `hs/main`, `replace` du décodeur vers la
      branche, `go vet ./...` sans symbole absent du décodeur.
