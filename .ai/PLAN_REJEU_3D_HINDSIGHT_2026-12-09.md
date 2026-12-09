@@ -147,7 +147,7 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     redondante avec l'appariement exact : gardée comme défense (portage fidèle, coût nul ; décision du pilote). Reste
     la mesure P2-1 (test `research` `TestVentilationSourceVictimeParTag`), à lancer quand A.3 a fini de lire le parc ;
     cet outil se retire à la clôture du plan s'il n'a plus d'usage.
-- [ ] **A.3** Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
+- [ ] **A.3** (en cours de clôture) Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
   quand il la porte, sinon marquées dans la chronique), catégorie de dégât gardée (`damages[].category`), dégâts
   d'entité sans piste de vie. Le genre 30 se juge sur TOUT le rejeu, pas seulement sur les touches (user,
   2026-12-09) : avant d'écrire le lot, lire `.ai/archive/V7.5/REFERENCE_CANAUX_EQUIPEMENT_2026-09-09.md` et dire
@@ -157,6 +157,22 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   section ne baisse. Dès que le commit qui publie la catégorie est sur la branche : prévenir le chantier précision
   (il lit la catégorie pour le Disrupteur et le Crémateur), sans attendre la fin du lot. Lectures du parc : une à la
   fois, un film à la fois (deux lectures du chantier précision tournent en parallèle).
+  Rendu de l'agent (mesure en annexe `mesure_a3_grammaire.md`, 35 films de 1.9 et 1.10 et 20 récents) :
+  - [x] 5, catégorie : c023896, `category` sur `damage[]` et `hits[]`, `grammar.Rev` grammar-2026-12-09, faits en
+    schéma 36. Concordance avec la catégorie de la mort sur les touches fatales : 92,3 % (35 films anciens), 99,0 % (20
+    récents). Chantier précision prévenu le 09/12.
+  - [x] 8, tir tronqué : edb1b3b ; 0 tir tronqué sur 190 698 tirs des 55 films, aucun effet sur le parc.
+  - [!] 4, genre 30 : sa lecture ne se ferme au bit que sur 3 trames sur 543 (1.10 : 3 sur 500 ; 1.9 : 0 sur 43) ; la
+    règle D-17 n'est tenue sur aucun build, aucun build n'est ouvert. Le mécanisme porté en edb1b3b, sans effet sur
+    aucun build, est retiré (règle du code mort ; décision du pilote) ; la mesure reste dans `FORMAT.md` et la chronique.
+    Les 1.9 et 1.10 continuent de s'arrêter sur ce message comme en v1.9.4 (aucune section ne baisse : vérifié sur les
+    55 films). L'écart avec la mesure de l'étape 0 (195 trames) vient de la méthode de la première mesure (déduit).
+  - [~] 34a, `entityDamages[]` : tranché par D-15 (l'agent l'a cru ouvert) ; son hôte est adapté à `offUnitDamage[]`
+    en B.2 (`Ent` <- `slot`, `By` <- `by`, `Src` <- `effect`). À vérifier en B.2 : sa scène lit-elle les messages
+    sans unité blessée, que `offUnitDamage[]` ne publie pas.
+  - Gate : `go test ./...` sans données vert sauf `TestDocumentShapeMatchesGolden` (golden refigé en A.6) ; sections
+    des 55 films identiques avant/après. Reste : `go test ./...` AVEC données (attend la fin de la lecture du chantier
+    précision), revue adversariale de A.3.
 - [ ] **A.4** Lot « mode et score » : mode déclaré (`decfilm.DeclaredMode`, `DeclaredModeOf`, constantes de mode,
   `DeclaredMatchInfo`, `DotationDeDepart`), `replay.ScoreTarget`, `AttachScoreTimeline`, `GardesDuMode`.
 - [ ] **A.5** Lot « 3D » : pings, grenades de distributeur, poussées d'objet (`ObjectKnockback`), grappin
