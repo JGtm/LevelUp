@@ -1,3 +1,9 @@
+## [2026-12-09] Treize cartes Forge entrent au catalogue de quantification - Complété
+
+- **Décision** : même méthode que Boulevard : variantes rapatriées sans jeton par `mapnav-fetch -fichier map.mvar`, level_id lu, unicité 1/1 exigée sur les modules `any/levels` + `ds/levels`, lignes ajoutées à `mapModule` (`mapquant-build`) et à `TestPreuveLevelIDCartesDuCache`.
+- **Résultats** : Megapolis fo03_space ; Ghost Town fo08_wetland ; Courtyard, Powerhouse, Lone Wolf fo09_academy ; Ivory Tower fo10_deadland ; Showdown Arena, Ruujaya, Security Zone, Diminished, Alpha Site, Ardent Prayer fo11_blank ; Yuletide fo13_frost. Catalogue régénéré : 102 -> 115 cartes, 13 entrées ajoutées, aucune modifiée. Vacancy (asset 4fb5b69f) tombe sur fo09_academy comme « Vacancy - Ranked » : clé `vacancy` déjà au catalogue, preuve ajoutée sans nouvelle ligne. Vallaheim Firefight était déjà au catalogue. Gates : test de `cmd/mapquant-build` et `internal/replaybuild`, `go vet`, preuve level_id (tag `gamefiles`) verts.
+- **Suite** : générer les rejeux 2D de ces cartes (la génération ne refuse plus pour absence au catalogue).
+
 ## [2026-12-09] Images Satellite : reprise après les retours du user (import E5) - Complété
 
 - **Décision** : les défauts viennent de la vue de dessus de la scène 3D, pas de la coupe : sols rangés dans la famille « décor », écartée ; calque des objets Forge caché comme un objet passager ; rendu jamais déclenché par la page sur deux cartes. Contournement hors dépôt, sur une copie de la scène compilée localement et jamais versée : deux rendus (décor écarté, puis gardé ; le second ne remplit que les pixels vides du premier), calque Forge gardé et attendu, rendu demandé directement à la scène pour Refuge et Immolate. La correction durable va au fork de la scène (même code dans la base Hindsight 0.2.x).

@@ -188,6 +188,23 @@ const deployVariant = "ds"
 //
 //	Boulevard          426470249   (0x196B6B69) -> fo11_blank   (même level_id qu'Argyle)
 //
+// Treize cartes Forge sans module natif (2026-12-09) : Alpha Site, Ardent Prayer, Courtyard,
+// Diminished, Ghost Town, Ivory Tower, Lone Wolf, Megapolis, Powerhouse, Ruujaya, Security Zone,
+// Showdown Arena et Yuletide. Variantes rapatriées sans jeton par `mapnav-fetch -fichier
+// map.mvar` ; même méthode, unicité 1/1 sur les modules `any/levels` + `ds/levels`, rejouée par
+// `TestPreuveLevelIDCartesDuCache` :
+//
+//	Megapolis                                         -747133697  (0xD377A4FF) -> fo03_space
+//	Ghost Town                                        88891201    (0x054C5F41) -> fo08_wetland
+//	Courtyard, Powerhouse, Lone Wolf                  1437677928  (0x55B13968) -> fo09_academy
+//	Ivory Tower                                       -1110087915 (0xBDD56715) -> fo10_deadland
+//	Showdown Arena, Ruujaya, Security Zone, Diminished,
+//	Alpha Site, Ardent Prayer                         426470249   (0x196B6B69) -> fo11_blank
+//	Yuletide                                          -992358985  (0xC4D9CDB7) -> fo13_frost
+//
+// Vacancy (asset 4fb5b69f-…) tombe aussi sur fo09_academy : la clé `vacancy` du catalogue, déjà
+// portée par « Vacancy - Ranked », est confirmée sans nouvelle ligne.
+//
 // Les seize cartes Forge sans module natif encore absentes du catalogue
 // (2026-10-26) : Arrival, Beaver Canyon, Canopy, Cold Storage, Exiled, Formation, Foundry,
 // Gondolas, Guardian, Immolate, Kusini Bay, Narrows, Perdition, Skyblocks, Thunderbowl et
@@ -219,7 +236,9 @@ const deployVariant = "ds"
 // registre encore nommées par l'identifiant.
 var mapModule = map[string]string{
 	"Absolution":          "fo09_academy",
+	"Alpha Site":          "fo11_blank",
 	"Aquarius":            "ctf_aquarius",
+	"Ardent Prayer":       "fo11_blank",
 	"Argyle":              "fo11_blank",
 	"Arrival":             "fo03_space",
 	"Banished Narrows":    "fo05_desert",
@@ -237,12 +256,14 @@ var mapModule = map[string]string{
 	"Cole Protocol":       "fo09_academy",
 	"Command":             "fo09_academy",
 	"Corpo":               "fo11_blank",
+	"Courtyard":           "fo09_academy",
 	"Credence":            "fo11_blank",
 	"Critical Dewpoint":   "fo11_blank",
 	"Curfew":              "fo11_blank",
 	"Dawnbreaker":         "fo05_desert",
 	"Deadlock":            "btb_drydock",
 	"Detachment":          "fo09_academy",
+	"Diminished":          "fo11_blank",
 	"Disciple":            "fo11_blank",
 	"Domicile":            "fo05_desert",
 	"Dredge":              "fo06_deepsea",
@@ -259,6 +280,7 @@ var mapModule = map[string]string{
 	"Fortress":            "fo09_academy",
 	"Foundry":             "fo11_blank",
 	"Fragmentation":       "btb_fragmentation",
+	"Ghost Town":          "fo08_wetland",
 	"Goliath":             "fo11_blank",
 	"Gondolas":            "fo08_wetland",
 	"Guardian":            "fo05_desert",
@@ -271,12 +293,15 @@ var mapModule = map[string]string{
 	"Insolence":           "fo09_academy",
 	"Interference":        "fo13_frost",
 	"Isolation":           "fo08_wetland",
+	"Ivory Tower":         "fo10_deadland",
 	"Kaiketsu":            "fo05_desert",
 	"Kiken'na":            "fo08_wetland",
 	"Kusini Bay":          "fo11_blank",
 	"Lattice - Ranked":    "fo13_frost",
 	"Launch Site":         "va_launchsite",
 	"Live Fire":           "sgh_interlock",
+	"Lone Wolf":           "fo09_academy",
+	"Megapolis":           "fo03_space",
 	"Merchant's Square":   "fo09_academy",
 	"Nadair":              "fo11_blank",
 	"Narrows":             "fo13_frost",
@@ -289,17 +314,21 @@ var mapModule = map[string]string{
 	"Perdition":           "fo11_blank",
 	"Perilous":            "fo08_wetland",
 	"Pharaoh":             "fo11_blank",
+	"Powerhouse":          "fo09_academy",
 	"Prism":               "sgh_crystalcaves",
 	"Rat's Nest":          "fo08_wetland",
 	"Recharge":            "sgh_blueprint",
 	"Refuge":              "fo08_wetland",
 	"Ronin":               "fo08_wetland",
+	"Ruujaya":             "fo11_blank",
 	"Salvation":           "fo11_blank",
 	"Scarlett's Landing":  "fo08_wetland",
 	"Scarr":               "btb_engine",
+	"Security Zone":       "fo11_blank",
 	"Serenity - Ranked":   "fo08_wetland",
 	"Shiro":               "fo05_desert",
 	"Shogun":              "fo11_blank",
+	"Showdown Arena":      "fo11_blank",
 	"Skyblocks":           "fo11_blank",
 	"Smallhalla":          "fo08_wetland",
 	"Snowbound":           "fo13_frost",
@@ -319,6 +348,7 @@ var mapModule = map[string]string{
 	"Vagabond":            "fo08_wetland",
 	"Vallaheim Firefight": "fo05_desert",
 	"Warehouse":           "fo11_blank",
+	"Yuletide":            "fo13_frost",
 	// Repli pour une ligne du registre dont `map_name` vaut encore l'identifiant d'asset (match non
 	// enrichi) : meme carte que "Narrows" ci-dessus, dont la preuve level_id est jouee par
 	// `TestPreuveLevelIDCartes`.
