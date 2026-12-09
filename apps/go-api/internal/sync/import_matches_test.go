@@ -9,7 +9,6 @@ package sync
 import (
 	"context"
 	"errors"
-	"os"
 	"testing"
 
 	"levelup/go-api/internal/config"
@@ -25,6 +24,7 @@ const (
 	impXUIDPoste    = "9999999999999999" // joueur du poste : absent de tous les matchs importés
 	impXUIDDuMatch  = "0000000000000000" // Player0 de makeMatchJSON
 	impMatchDeLAmi  = "aabbccdd-0000-4000-8000-0000000000a5"
+	impMatchChunk   = "aabbccdd-0000-4000-8000-0000000000a6" // chunk d'événements du film en panne (500)
 	impLabelDeCause = "panne simulee"
 )
 
@@ -33,6 +33,15 @@ type clientImport struct {
 	*mockHaloClient
 	absents map[string]bool
 	pannes  map[string]bool
+	// chunkPannes : identifiants dont le chunk d'événements du film répond 500.
+	chunkPannes map[string]bool
+}
+
+func (c *clientImport) GetHighlightEventsChunk(ctx context.Context, matchID string) ([]byte, int, bool, error) {
+	if c.chunkPannes[matchID] {
+		return nil, 0, false, &HTTPError{StatusCode: 500, URL: "https://halo.test/film/" + matchID, Err: errors.New(impLabelDeCause)}
+	}
+	return c.mockHaloClient.GetHighlightEventsChunk(ctx, matchID)
 }
 
 func (c *clientImport) GetMatchStats(ctx context.Context, matchID string) (map[string]any, error) {
@@ -55,6 +64,7 @@ func nouvelEnvImport(t *testing.T, ids ...string) (*SyncEngine, *clientImport) {
 		mockHaloClient: &mockHaloClient{statsBody: stats},
 		absents:        map[string]bool{impMatchAbsent: true},
 		pannes:         map[string]bool{impMatchPanne: true},
+		chunkPannes:    map[string]bool{impMatchChunk: true},
 	}
 	e := NewImportEngine(&config.AppConfig{RepoRoot: t.TempDir()}, "halo_infinite", client, nil)
 	return e, client
@@ -64,7 +74,7 @@ func TestImportMatches_MatchInconnuEntreAuRegistreSansBaseJoueur(t *testing.T) {
 	shared := openBatchPathTestDB(t, migration.TargetShared)
 	e, client := nouvelEnvImport(t, impMatchNeuf)
 
-	rep, err := e.importMatches(context.Background(), shared, []string{impMatchNeuf})
+	rep, err := e.importMatches(context.Background(), shared, nil, []string{impMatchNeuf})
 	if err != nil {
 		t.Fatalf("importMatches: %v", err)
 	}
@@ -87,10 +97,6 @@ func TestImportMatches_MatchInconnuEntreAuRegistreSansBaseJoueur(t *testing.T) {
 		t.Fatalf("match_participants: n=%d err=%v, attendu 4", n, err)
 	}
 
-	// Aucune base de joueur : ni écrite, ni même créée par le moteur.
-	if _, err := os.Stat(e.playerDBPath); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("la base joueur %s existe après l'import (err=%v)", e.playerDBPath, err)
-	}
 }
 
 // Le joueur du poste n'a pas joué le match : la règle qui fait l'historique d'un joueur (ses lignes de
@@ -98,7 +104,7 @@ func TestImportMatches_MatchInconnuEntreAuRegistreSansBaseJoueur(t *testing.T) {
 func TestImportMatches_LeMatchNEntrePasDansLHistoriqueDUnAutreJoueur(t *testing.T) {
 	shared := openBatchPathTestDB(t, migration.TargetShared)
 	e, _ := nouvelEnvImport(t, impMatchNeuf)
-	if _, err := e.importMatches(context.Background(), shared, []string{impMatchNeuf}); err != nil {
+	if _, err := e.importMatches(context.Background(), shared, nil, []string{impMatchNeuf}); err != nil {
 		t.Fatalf("importMatches: %v", err)
 	}
 
@@ -125,12 +131,12 @@ func TestImportMatches_LeMatchNEntrePasDansLHistoriqueDUnAutreJoueur(t *testing.
 func TestImportMatches_MatchDejaConnuSauteSansRequete(t *testing.T) {
 	shared := openBatchPathTestDB(t, migration.TargetShared)
 	e, client := nouvelEnvImport(t, impMatchConnu)
-	if rep, err := e.importMatches(context.Background(), shared, []string{impMatchConnu}); err != nil || len(rep.Imported) != 1 {
+	if rep, err := e.importMatches(context.Background(), shared, nil, []string{impMatchConnu}); err != nil || len(rep.Imported) != 1 {
 		t.Fatalf("première passe: rep=%+v err=%v", rep, err)
 	}
 	appels := client.callsGetStats.Load()
 
-	rep, err := e.importMatches(context.Background(), shared, []string{impMatchConnu})
+	rep, err := e.importMatches(context.Background(), shared, nil, []string{impMatchConnu})
 	if err != nil {
 		t.Fatalf("seconde passe: %v", err)
 	}
@@ -151,7 +157,7 @@ func TestImportMatches_AbsentChezHaloCompteEtLImportContinue(t *testing.T) {
 	e, _ := nouvelEnvImport(t, impMatchNeuf, impMatchDeLAmi)
 
 	ids := []string{impMatchAbsent, impMatchNeuf, impMatchPanne, impMatchDeLAmi}
-	rep, err := e.importMatches(context.Background(), shared, ids)
+	rep, err := e.importMatches(context.Background(), shared, nil, ids)
 	if err != nil {
 		t.Fatalf("importMatches: %v", err)
 	}
@@ -174,5 +180,51 @@ func TestImportMatches_RefuseUnMoteurDeSynchronisation(t *testing.T) {
 	e := &SyncEngine{gamertag: "Joueur", xuid: "1"}
 	if _, err := e.ImportMatches(context.Background(), []string{impMatchNeuf}); err == nil {
 		t.Fatal("un moteur de synchronisation a pu lancer un import")
+	}
+}
+
+// La garde `sharedOnly` : même avec une VRAIE base de joueur à portée, l'import n'y écrit aucune ligne.
+func TestImportMatches_GardeSharedOnlyNEcritAucuneLigneJoueur(t *testing.T) {
+	shared := openBatchPathTestDB(t, migration.TargetShared)
+	player := openBatchPathTestDB(t, migration.TargetPlayer)
+	e, _ := nouvelEnvImport(t, impMatchNeuf)
+
+	rep, err := e.importMatches(context.Background(), shared, player, []string{impMatchNeuf})
+	if err != nil || len(rep.Imported) != 1 {
+		t.Fatalf("importMatches: rep=%+v err=%v", rep, err)
+	}
+	for _, table := range []string{"player_match_enrichment", "personal_score_awards", "match_skill_rank"} {
+		var n int
+		if err := player.QueryRow(`SELECT COUNT(*) FROM ` + table).Scan(&n); err != nil || n != 0 {
+			t.Fatalf("base joueur, %s : %d ligne(s) (err %v), attendu 0", table, n, err)
+		}
+	}
+}
+
+// Un chunk d'événements du film en panne passagère (500) n'est PAS une absence : le match n'entre pas au
+// registre et se range « à retenter » ; une nouvelle passe le reprend. Les autres matchs entrent.
+func TestImportMatches_ChunkDeFilmEnPanneRangeLeMatchARetenter(t *testing.T) {
+	shared := openBatchPathTestDB(t, migration.TargetShared)
+	e, client := nouvelEnvImport(t, impMatchChunk, impMatchNeuf)
+
+	rep, err := e.importMatches(context.Background(), shared, nil, []string{impMatchChunk, impMatchNeuf})
+	if err != nil {
+		t.Fatalf("importMatches: %v", err)
+	}
+	if len(rep.ARetenter) != 1 || rep.ARetenter[0].MatchID != impMatchChunk {
+		t.Fatalf("ARetenter = %+v, attendu [%s]", rep.ARetenter, impMatchChunk)
+	}
+	if len(rep.Imported) != 1 || rep.Imported[0] != impMatchNeuf || len(rep.Failed) != 0 {
+		t.Fatalf("bilan inattendu: %+v", rep)
+	}
+	var n int
+	if err := shared.QueryRow(`SELECT COUNT(*) FROM match_registry WHERE match_id = ?`, impMatchChunk).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("le match à retenter est au registre: n=%d err=%v", n, err)
+	}
+
+	client.chunkPannes = map[string]bool{} // le service revient : la nouvelle passe le prend
+	rep, err = e.importMatches(context.Background(), shared, nil, []string{impMatchChunk})
+	if err != nil || len(rep.Imported) != 1 || len(rep.ARetenter) != 0 {
+		t.Fatalf("nouvelle passe: rep=%+v err=%v", rep, err)
 	}
 }

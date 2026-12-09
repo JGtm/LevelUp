@@ -644,6 +644,13 @@ go run ./cmd/levelup import-matches --bureau --from-file ids.txt --player GAMERT
   counted, not an error. The final log line gives imported, already known, not found, films archived,
   films missing and failures; failures (not 404) make the exit code non-zero.
 - The post-sync scoring of a player (performance, sessions, ratings) does not run: nothing is player-owned.
+- Firefight PvE statistics are not imported: only the shared match tables are written.
+- Schema guard: before any write the command reads the schema state of the shared database (`title_schema_version` and
+  `schema_migrations`, read-only). A database with pending steps (an installed application older than this binary) or newer
+  than it is refused with a clear message, nothing written. `--migrer` first runs the server's shared migration path (backup
+  copy of the closed database, then the runner) and goes on; it is never done by default and is refused with `--dry-run`. Only
+  the shared database is checked. The start of a run prints the data root in use and the profile; `--dry-run` reports the
+  schema state and writes no match or film (with `--bureau` it can still create the session secret file).
 
 ### Shared 2D replays (cleanup — `levelup replay prune`)
 

@@ -59,7 +59,7 @@ Branche `feat/import-matchs-par-id` depuis `release/v8.3.0`, worktree `LevelUp-w
 
 ### E2 — Revue (Sonnet, une ronde, skill `adversarial-review` + `levelup-revue`)
 
-- [ ] E2.1 Revue du diff ; P0 et P1 corrigés avec un test qui échouait.
+- [x] E2.1 Revue du diff (une ronde) ; corrigés avec un test d'abord : film en échec passager = match à retenter (rien d'écrit, sortie non nulle), garde de schéma de la base partagée + option `--migrer`, test « aucune écriture joueur » sur une vraie base joueur ; racine de données et profil affichés, message du dry-run corrigé ; PvE Firefight non importé documenté.
 
 ### E3 — Usage sur le poste (pilote)
 

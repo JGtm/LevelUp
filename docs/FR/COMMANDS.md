@@ -669,6 +669,14 @@ go run ./cmd/levelup import-matches --bureau --from-file ids.txt --player GAMERT
   erreur. La ligne de bilan finale donne importés, déjà connus, introuvables, films archivés, films absents
   et échecs ; les échecs (hors 404) rendent un code de sortie non nul.
 - Le calcul post-synchronisation d'un joueur (performance, sessions, notes) ne tourne pas : rien n'appartient à un joueur.
+- Les statistiques PvE Firefight ne sont pas importées : seules les tables de matchs partagées sont écrites.
+- Garde de schéma : avant toute écriture, la commande lit l'état de schéma de la base partagée (`title_schema_version` et
+  `schema_migrations`, en lecture seule). Une base avec des étapes en attente (application installée plus ancienne que ce
+  binaire) ou plus récente que lui est refusée avec un message clair, sans rien écrire. `--migrer` joue d'abord le chemin de
+  migration partagé du serveur (copie de sécurité de la base fermée, puis le runner) et continue ; jamais par défaut, refusé avec
+  `--dry-run`. Seule la base partagée est vérifiée. Le début de l'exécution affiche la racine de données utilisée et le profil ;
+  `--dry-run` indique l'état du schéma et n'écrit ni match ni film (avec `--bureau`, il peut tout de même créer le fichier du
+  secret de session).
 
 ### Rejeux 2D partagés (nettoyage — `levelup replay prune`)
 

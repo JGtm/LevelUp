@@ -245,6 +245,9 @@ type ImportReport struct {
 	NotFound []string
 	// Failed : matchs en échec pour une autre cause (réseau, refus d'authentification, écriture).
 	Failed []ImportFailure
+	// ARetenter : matchs non écrits parce que le chunk d'événements de leur film a échoué passagèrement
+	// (autre chose qu'une absence 404/410) ; une nouvelle passe les reprend.
+	ARetenter []ImportFailure
 }
 
 // NewImportEngine construit le moteur d'import d'un titre : client Halo et pool de jetons fournis par
@@ -303,14 +306,16 @@ func (e *SyncEngine) ImportMatches(ctx context.Context, ids []string) (ImportRep
 			}()
 		}
 	}
-	return e.importMatches(ctx, sharedDB, ids)
+	return e.importMatches(ctx, sharedDB, nil, ids)
 }
 
-// importMatches : le cœur de l'import, sur une base partagée déjà ouverte en écriture. Les matchs
+// importMatches : le cœur de l'import, sur une base partagée déjà ouverte en écriture. playerDB est nil en
+// production : un moteur d'import n'écrit aucune base de joueur (garde sharedOnly), même si une base lui est
+// donnée, ce que les tests vérifient. Les matchs
 // connus sont triés d'abord ; les autres sont récupérés un à un, leurs noms d'assets résolus en un
 // lot, puis écrits dans l'ordre de `ids`. Une erreur de lecture du registre arrête tout AVANT la
 // moindre requête Halo ; un échec propre à un match est rangé dans le bilan et l'import continue.
-func (e *SyncEngine) importMatches(ctx context.Context, sharedDB *sql.DB, ids []string) (ImportReport, error) {
+func (e *SyncEngine) importMatches(ctx context.Context, sharedDB, playerDB *sql.DB, ids []string) (ImportReport, error) {
 	var rep ImportReport
 	known, err := knownset.InRegistry(ctx, sharedDB, ids)
 	if err != nil {
@@ -328,6 +333,12 @@ func (e *SyncEngine) importMatches(ctx context.Context, sharedDB *sql.DB, ids []
 		}
 		fm, ferr := e.fetchMatchData(ctx, e.customClient, id, importOptions)
 		switch {
+		case ferr == nil && fm.HighlightError != nil && !IsNotFound(fm.HighlightError):
+			// Chunk d'événements en échec passager (une absence 404/410 n'est pas une erreur) : ne rien écrire,
+			// le match serait rangé sans ses événements et une nouvelle passe le croirait connu.
+			slog.WarnContext(ctx, "import: chunk d'événements du film en échec, match à retenter",
+				"match_id", id, "err", fm.HighlightError)
+			rep.ARetenter = append(rep.ARetenter, ImportFailure{MatchID: id, Err: fm.HighlightError})
 		case ferr == nil:
 			fetched = append(fetched, fm)
 		case IsNotFound(ferr):
@@ -342,7 +353,7 @@ func (e *SyncEngine) importMatches(ctx context.Context, sharedDB *sql.DB, ids []
 	e.resolveCycleAssets(ctx, fetched)
 	result := &domain.SyncResult{}
 	for _, fm := range fetched {
-		if perr := e.persistFetchedMatch(ctx, sharedDB, nil, result, fm); perr != nil {
+		if perr := e.persistFetchedMatch(ctx, sharedDB, playerDB, result, fm); perr != nil {
 			slog.ErrorContext(ctx, "import: écriture échouée", "match_id", fm.MatchID, "err", perr)
 			rep.Failed = append(rep.Failed, ImportFailure{MatchID: fm.MatchID, Err: perr})
 		}

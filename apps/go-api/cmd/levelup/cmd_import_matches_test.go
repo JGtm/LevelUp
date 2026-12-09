@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -135,5 +136,18 @@ func TestImportMatches_BureauUtiliseLeChargeurDuProfilBureau(t *testing.T) {
 	}
 	if cfg.Deployment != config.DeploymentDesktop || !cfg.Capabilities.TokenVault {
 		t.Fatalf("profil = %q, TokenVault = %v : attendu le profil de bureau avec son coffre", cfg.Deployment, cfg.Capabilities.TokenVault)
+	}
+}
+
+// Un match laissé de côté pour un échec passager du film (rien n'est écrit pour lui) rend le bilan en échec et
+// est nommé, pour qu'une nouvelle passe le reprenne.
+func TestBilanImport_MatchARetenterRendLeBilanEnEchec(t *testing.T) {
+	rep := go_sync.ImportReport{ARetenter: []go_sync.ImportFailure{{MatchID: idImportA, Err: context.Canceled}}}
+	err := bilanImport(context.Background(), rep, bilanArchive{})
+	if !errors.Is(err, errImportIncomplet) {
+		t.Fatalf("erreur = %v, attendu errImportIncomplet", err)
+	}
+	if !strings.Contains(err.Error(), "à retenter") {
+		t.Fatalf("l'erreur doit annoncer les matchs à retenter : %v", err)
 	}
 }

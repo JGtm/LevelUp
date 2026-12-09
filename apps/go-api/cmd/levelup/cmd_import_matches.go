@@ -42,6 +42,7 @@ import (
 	"levelup/go-api/internal/config"
 	titlePkg "levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/filmarchive"
+	"levelup/go-api/internal/migration"
 	"levelup/go-api/internal/platform/duckdb"
 	go_sync "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/knownset"
@@ -68,6 +69,7 @@ type importOptions struct {
 	cacheDir string
 	dryRun   bool
 	bureau   bool
+	migrer   bool
 }
 
 // chargerConfigBureau charge la configuration du profil de bureau ; variable pour que les tests n'ouvrent pas
@@ -129,6 +131,7 @@ func runImportMatches(cfg *config.AppConfig, args []string) error {
 	fs.StringVar(&o.cacheDir, "cache", "", "racine du cache de films (défaut : celle d'archive-films)")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "dire ce qui serait importé, sans requête ni écriture")
 	fs.BoolVar(&o.bureau, "bureau", false, "opérer sur l'application de bureau installée (profil bureau : sa racine de données et son coffre de jetons) ; l'application doit être fermée")
+	fs.BoolVar(&o.migrer, "migrer", false, "monter d'abord le schéma de la base partagée si elle est en retard (copie de sécurité avant) ; sans cette option, une base en retard est refusée")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -140,6 +143,9 @@ func runImportMatches(cfg *config.AppConfig, args []string) error {
 	if err != nil {
 		return fmt.Errorf("--bureau : %w", err)
 	}
+	if o.dryRun && o.migrer {
+		return fmt.Errorf("--migrer écrit dans la base : incompatible avec --dry-run")
+	}
 	if !o.dryRun && o.player == "" {
 		return fmt.Errorf("import-matches exige --player hors --dry-run : le joueur dont le jeton ou la mise en commun sert")
 	}
@@ -147,8 +153,12 @@ func runImportMatches(cfg *config.AppConfig, args []string) error {
 	if _, err := os.Stat(sharedPath); err != nil {
 		return fmt.Errorf("base partagée introuvable (%s) : %w", sharedPath, err)
 	}
+	annoncerContexte(cfg, o)
 	if o.dryRun {
 		return simulerImport(sharedPath, ids, resoudreCacheFilms(cfg, o.cacheDir))
+	}
+	if err := assurerSchemaPartage(context.Background(), cfg, sharedPath, o.migrer, duckdb.OpenReadForQuery); err != nil {
+		return err
 	}
 	return importerEtArchiver(cfg, o, ids)
 }
@@ -165,6 +175,14 @@ func simulerImport(sharedPath string, ids []string, cacheRoot string) error {
 	if err != nil {
 		return err
 	}
+	preparerEtapesDeMigration()
+	if st, serr := migration.InspectSchema(ctx, db, titlePkg.DefaultSlug, migration.TargetShared); serr != nil {
+		fmt.Printf("schéma de la base partagée : illisible (%v)\n", serr)
+	} else if verr := verifierSchemaPartage(st); verr != nil {
+		fmt.Printf("schéma de la base partagée : %v\n", verr)
+	} else {
+		fmt.Println("schéma de la base partagée : à jour")
+	}
 	aImporter, sansFilm := 0, 0
 	for _, id := range ids {
 		etat := "à importer"
@@ -180,7 +198,7 @@ func simulerImport(sharedPath string, ids []string, cacheRoot string) error {
 		}
 		fmt.Printf("  %s  %s, %s\n", id, etat, film)
 	}
-	fmt.Printf("simulation : %d match(s) à importer, %d déjà connu(s), %d film(s) à archiver (cache %s)\n",
+	fmt.Printf("simulation (aucun match ni film écrit) : %d match(s) à importer, %d déjà connu(s), %d film(s) à archiver (cache %s)\n",
 		aImporter, len(ids)-aImporter, sansFilm, cacheRoot)
 	return nil
 }
@@ -228,7 +246,7 @@ func bilanImport(ctx context.Context, rep go_sync.ImportReport, films bilanArchi
 	slog.InfoContext(ctx, "import-matches: bilan",
 		"importes", len(rep.Imported), "deja_connus", len(rep.AlreadyKnown),
 		"introuvables", len(rep.NotFound), "films_archives", films.sauves,
-		"films_absents", films.expires, "echecs", len(rep.Failed)+films.erreurs)
+		"films_absents", films.expires, "echecs", len(rep.Failed)+films.erreurs, "a_retenter", len(rep.ARetenter))
 	fmt.Printf("import-matches : %d importé(s), %d déjà connu(s), %d introuvable(s) chez Halo\n",
 		len(rep.Imported), len(rep.AlreadyKnown), len(rep.NotFound))
 	fmt.Printf("  films : %d archivé(s) (%d morceaux), %d absent(s) chez Halo, %d erreur(s)\n",
@@ -239,8 +257,24 @@ func bilanImport(ctx context.Context, rep go_sync.ImportReport, films bilanArchi
 	for _, f := range rep.Failed {
 		fmt.Printf("  échec : %s : %v\n", f.MatchID, f.Err)
 	}
-	if len(rep.Failed) > 0 || films.erreurs > 0 {
-		return fmt.Errorf("%w : %d match(s), %d film(s)", errImportIncomplet, len(rep.Failed), films.erreurs)
+	for _, f := range rep.ARetenter {
+		fmt.Printf("  à retenter (film en échec passager, match non écrit) : %s : %v\n", f.MatchID, f.Err)
+	}
+	if len(rep.Failed) > 0 || len(rep.ARetenter) > 0 || films.erreurs > 0 {
+		return fmt.Errorf("%w : %d match(s) en échec, %d à retenter par une nouvelle passe, %d film(s)",
+			errImportIncomplet, len(rep.Failed), len(rep.ARetenter), films.erreurs)
 	}
 	return nil
+}
+
+// annoncerContexte imprime, avant tout travail, la racine de données réellement utilisée et le profil.
+func annoncerContexte(cfg *config.AppConfig, o importOptions) {
+	profil := "profil par défaut"
+	if o.bureau {
+		profil = "profil de bureau"
+	}
+	fmt.Printf("racine de données : %s (%s)\n", cfg.Roots().Data, profil)
+	if o.bureau {
+		fmt.Println("  --bureau peut créer le fichier du secret de session de cette racine s'il manque.")
+	}
 }
