@@ -1,0 +1,195 @@
+# Plan : rejeu 3D sur Hindsight 0.2.x (2026-12-09)
+
+Contrat d'exécution : skill `plan-execution` (+ `levelup-plan`). Plan parent : `.ai/PLAN_REJEU_3D_2026-11-15.md`
+(décisions D-14 à D-28 toujours valables, sauf ce que ce plan remplace explicitement).
+
+## Objectif
+
+LevelUp affiche la scène 3D de la version 0.2.x de Hindsight (l'application 3D du contributeur), compilée avec
+notre décodeur publié, sans perte de fonction par rapport à la 3D actuelle de la 8.3.0.
+
+Critère de succès observable : sur le bureau, un match ouvert en 3D montre le rendu de Hindsight 0.2.x (étalonnage,
+brouillard, ciel, effets d'armes, sons du jeu), avec Seul / Masquer / Mettre en évidence, l'export vidéo avec HUD et
+la vue de dessus « Satellite » ; un seul décodeur dans le binaire ; aucune perte au contrôle du parc des rejeux.
+
+## Contexte vérifié (2026-12-09)
+
+- Dépôt du contributeur renommé `llampwall/hindsight` ; versions 0.2.0 et 0.2.1 publiées le 2026-12-08 ; module Go
+  toujours `github.com/llampwall/infinite-theater-3d`. Aucune de nos PR fusionnée ni commentée.
+- PR fermées le 2026-12-09 : #3, #6, #9 (sujet traité dans sa 0.2.0), #5, #7 (abandonnées : sa 0.2.x prépare tout
+  avant l'ouverture). Restent ouvertes : #2, #4, #8, #10, remplacées par ce plan.
+- Il garde des COPIES de nos trois briques sous `third_party/` : décodeur (base v1.3.6, schéma du rejeu 150 chez lui,
+  130 chez nous en v1.9.4), images de carte et lecteur de fichiers (base v1.0.1).
+- Inventaires (annexes `annexes_rejeu_3d_hindsight/`) :
+  - `inventaire_decodeur.md` : 38 changements, 11 déjà chez nous, 6 en partie, 19 absents ; rien sur la précision
+    par arme.
+  - `symboles_decodeur_manquants.txt` : sa scène appelle 28 symboles absents de notre v1.9.4 (`replay` 10,
+    `decfilm` 18 ; mode déclaré, `KillCause`, objets de grappin et de grenade, `ScoreTarget`...).
+  - `inventaire_images_carte_lecteur.md` : 943 symboles de ses copies images de carte / lecteur absents de nos tags.
+  - `mesure_genre30.md` : le message d'équipement (genre 30) n'arrête que 195 trames dans 35 films des versions du
+    jeu 1.9 et 1.10, zéro en 1.11 à 1.13.
+- Mesure de précision « avant » (parc v1.9.4, 1 463 rejeux) : `Downloads/Scripts/mesures-precision/v1.9.4-2026-12-09/`
+  (`resume.txt`, `armes.tsv`, `joueurs.tsv`), outil `diag-precision-film`.
+- LevelUp aujourd'hui : `apps/go-api/go.mod` exige `infinite-theater-3d` par `replace` vers le fork
+  `JGtm/installation-08 v0.1.2-levelup.2` (commit 14426be3) ; le web prend le paquet de la scène
+  `infinite-theater-3d-scene-0.0.0-integration.14426be3.tgz` publié sur une release du fork ; adaptateur Go
+  `internal/scene3d` (étiquette `scene3d`).
+
+## Décisions
+
+- **D-1** (user, 2026-12-09) : la 8.3.0 attend la 3D refaite sur Hindsight 0.2.x.
+- **D-2** (user, 2026-12-09) : le fork repart de son travail (0.2.x), on n'y remet pas nos anciennes PR à jour.
+- **D-3** (user, 2026-12-09, option B) : UN SEUL décodeur, le nôtre publié, qui reprend ses changements. Ses copies
+  des images de carte et du lecteur de fichiers restent dans son module : elles deviennent des paquets de son module
+  (chemins d'import internes), sans publication dans nos briques et sans toucher à nos fonds 2D.
+- **D-4** : le décodeur reprend TOUS ses changements absents ou partiels de l'inventaire (19 + 6) et les 28 symboles
+  que sa scène appelle, y compris ce qui ne sert qu'à la 3D et le genre 30 : l'unification exige que sa scène lise
+  le même document qu'avec sa copie. Exclus : les traductions anglaises de messages d'erreur et de journaux, et ce
+  que l'inventaire classe « sans objet ».
+- **D-5** : le schéma du document de rejeu saute à **151** dans la nouvelle version (au-dessus de son 150), pour que les
+  documents rangés par son application se régénèrent quand elle passe sur notre décodeur (son serveur ne recalcule
+  que si la version rangée est inférieure). La chronique du décodeur l'explique.
+- **D-6** : nouvelle version du décodeur = **v1.10.0** (champs neufs, rien de cassé). Une seule montée dans LevelUp
+  et une seule régénération du parc pour la 8.3.0 (règle 19).
+- **D-7** : base du fork = `hs/main` au commit `eef64907` (après v0.2.1 : il contient le partage d'un dossier de
+  données entre deux applications sous verrous de construction, que nous utilisons). Nouvelle branche du fork :
+  `integration/hindsight`.
+- **D-8** : notre verrou de construction prêté par l'hôte (ancien `2e580f93`) n'est PAS refait : LevelUp utilise ses
+  verrous (`internal/buildlock`, un fichier verrou par construction dans `<data>\locks`). L'export de carte n'a plus à
+  sortir de sa copie (D-3).
+- **D-9** (user, 2026-12-09) : #4 (préparer carte et calque pendant le téléchargement du film) et #8 (un calque Forge
+  par carte, quel que soit le mode) sont refaites sur 0.2.x. Les 7 commits de vitesse de la vue (ancienne branche
+  d'intégration) ne sont refaits que si une mesure sur 0.2.x montre un gain.
+- **D-10** (user, 2026-12-09) : la catégorie de dégât par touche (`damages[].category`) est portée par ce plan, pour
+  un **taux de touches à la tête par arme et par joueur**. Publication de la statistique seulement si la concordance
+  avec la catégorie de la mort, sur les touches fatales de notre parc, est d'au moins 95 % ; sinon, rapport au user.
+- **D-11** (user, 2026-12-09) : la mesure de fiabilité « après » (touché ou pas, par arme et par joueur) est faite par
+  ce plan avec `diag-precision-film`, comparée à la mesure « avant » v1.9.4.
+- **D-12** : les PR vers le contributeur sont ouvertes chez lui dès qu'elles sont vérifiées (feu vert permanent D-25
+  du plan parent) : PR « décodeur publié et copies rangées », PR « entrée pour un hôte », PR #4, PR #8. Les anciennes
+  #2, #4, #8, #10 sont fermées à l'ouverture de leur remplaçante. Anglais, en-tête SPDX, ses règles de dépôt.
+- **D-13** : tag du décodeur posé par ce plan (délégation des tags de briques), APRÈS avoir prévenu la session qui a
+  publié v1.9.4 si elle est encore ouverte. Fusion dans `main` de LevelUp = geste du user seul.
+
+- **D-14** (user, 2026-12-09) : l'affichage du taux de touches à la tête (où, sous quelle forme, maquettes) est HORS
+  de ce plan : une autre session le prendra. Ce plan livre la donnée (`damages[].category` dans le décodeur, A.3) et
+  la mesure de concordance (C.3), rien dans l'interface.
+
+## Pistes et chemin critique
+
+Chemin critique : **A (décodeur v1.10.0)** → B.3 → C. La piste B.1 tourne en parallèle de A.
+
+| Piste | Worktree | Branche |
+|---|---|---|
+| A. Décodeur | `Downloads/Scripts/halo-infinite-film-decoder-wt-hindsight` | `feat/reprises-hindsight` depuis `main` = ed2b8b0 (v1.9.4) |
+| B. Fork | `Downloads/Scripts/installation-08-wt-hindsight` | `integration/hindsight` depuis `eef64907` |
+| C. LevelUp | `Downloads/Scripts/LevelUp-wt-3d-hindsight` | `feat/rejeu-3d-hindsight` depuis `release/v8.3.0` |
+
+Caches dédiés : `GOCACHE=%LOCALAPPDATA%\go-build-hindsight-<piste>`, nettoyés à la clôture de chaque piste
+(`scripts/disk-hygiene.ps1 -Lot hindsight-<piste> -Apply`). Aucune jonction dans aucun worktree.
+
+## Piste A : décodeur v1.10.0 (lourd)
+
+Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (algorithme de kills).
+
+- [ ] **A.0** (Fable) Relire les deux annexes décodeur et fixer la liste fermée des reprises : une ligne par changement
+  (numéro de l'inventaire, fichiers de sa copie, fichiers chez nous, couche, révision touchée). Écrite dans
+  `annexes_rejeu_3d_hindsight/reprises_decodeur.md`. Gate : chaque ligne 19 « non » et 6 « en partie » de l'inventaire
+  y figure ou est exclue avec sa raison (D-4) ; les 28 symboles y sont couverts.
+- [ ] **A.1** Lot « fil des morts » : `killicon/data/rules.tsv` (grenade à pointes avec clé d'arme, Scrap Cannon,
+  mêlée d'abordage, lance-grenades du Falcon) et les étiquettes de dégâts.
+- [ ] **A.2** Lot « kills » : index de joueur déplacé, joueur à deux index, source coéquipier de la victime
+  (`facts/killsource`), `replay.KillCause`, carte gamertag du fil vers xuid.
+- [ ] **A.3** Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
+  quand il la porte, sinon marquées dans la chronique), catégorie de dégât gardée (`damages[].category`), dégâts
+  d'entité sans piste de vie. Le genre 30 se juge sur TOUT le rejeu, pas seulement sur les touches (user,
+  2026-12-09) : avant d'écrire le lot, lire `.ai/archive/V7.5/REFERENCE_CANAUX_EQUIPEMENT_2026-09-09.md` et dire
+  comment l'activation d'équipement est lue aujourd'hui sur 1.11 à 1.13 (genre 93 ou autre). Gate du lot : sur les 35
+  films touchés (annexe `mesure_genre30.md`), comptes de CHAQUE section du document (tirs, touches, morts, gestes,
+  usages d'équipement, objectifs, actions de score) avant et après ; trames arrêtées sur le genre 30 = 0 ; aucune
+  section ne baisse.
+- [ ] **A.4** Lot « mode et score » : mode déclaré (`decfilm.DeclaredMode`, `DeclaredModeOf`, constantes de mode,
+  `DeclaredMatchInfo`, `DotationDeDepart`), `replay.ScoreTarget`, `AttachScoreTimeline`, `GardesDuMode`.
+- [ ] **A.5** Lot « 3D » : pings, grenades de distributeur, poussées d'objet (`ObjectKnockback`), grappin
+  (`GrappleItem`), `GrenadeItem`, `EquipmentPadDTO`, `PlayerAction` publics, identifiant de type et hauteur des zones,
+  `ScanFilmPlayerTable`, et le reste de la liste A.0.
+- [ ] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
+- [ ] **A.7** Gate de publication (dans cet ordre) :
+  1. `go test ./...` du décodeur, vert.
+  2. Sous `GOWORK` pointé sur la branche : `go test ./internal/archlint/...` de LevelUp, en particulier
+     `TestUneSeuleConversionBooleenneParPaquet`, `TestLaBriqueNeConnaitPasSonHote`, `TestFilmdecPackageVarsNeCroitPas`
+     (plafond 23), `TestAucunVarDePaquetEcriteDansFilmdec`, `TestAucuneVarExporteeModifiableDansLeDecodeur`.
+  3. `replay-equiv` et goldens de révision refigés ; `replay-corpus-gate --base=origin/release/v8.3.0` : aucune PERTE.
+  4. Sa scène compile contre la branche : dans un worktree temporaire de `hs/main`, `replace` du décodeur vers la
+     branche, `go vet ./...` sans symbole absent du décodeur.
+  5. Témoin d'unification : pour 20 films du parc (dont 5 Forge, 5 CTF, 5 Fiesta, 2 des versions 1.9 / 1.10),
+     document de sa copie contre document de la branche, section par section du document entier ; écarts limités à
+     la liste A.0 (numéro de schéma, champs propres à notre version).
+  5 bis. Témoin de non-régression du rejeu entier : les comptes par section de `replay-corpus-gate` (pas seulement
+     tirs et touches) comparés à v1.9.4 ; toute baisse d'une section est expliquée ou bloquante.
+  6. Revue adversariale du diff cumulé de la piste (Sonnet).
+  7. Prévenir la session v1.9.4 si elle est ouverte, puis tag `v1.10.0`, release GitHub disant chaque changement de
+     sortie (dont : la mêlée d'abordage ne compte plus comme une touche ; le schéma saute à 151).
+
+## Piste B : fork (B.1 moyen, B.2 moyen, B.3 lourd, B.4 moyen)
+
+Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
+
+- [ ] **B.1** (parallèle à A) Copies images de carte et lecteur rangées dans son module (D-3) : suppression de leurs
+  `go.mod`, chemins d'import réécrits en `github.com/llampwall/infinite-theater-3d/third_party/...`, `replace` retirés.
+  Témoins avant/après : `go build ./...` et `go test` de ses paquets identiques ; la construction d'une carte native et
+  d'un calque Forge donne des fichiers identiques octet pour octet.
+- [ ] **B.2** (après A.7) Décodeur publié : `third_party/film-decoder` supprimé, `require github.com/JGtm/halo-infinite-film-decoder v1.10.0`.
+  Témoins : ses tests verts ; le témoin d'unification A.7.5 rejoué depuis son serveur sur 5 films.
+- [ ] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
+  paquet Go `theater` (ouvrir un dossier de données, enregistrer un match, lancer / annuler / prioriser une
+  construction, priorité « High », état, mesure du dossier, suppression d'un match ou d'une carte, état des
+  bibliothèques, `ErrMapUnknown`, résumé d'un match enregistré) ; serveur (règle d'origine et révision de cache
+  décidées par l'hôte, lecture des matchs par interface) ; identité d'un match depuis `chunk_00` ; causes de mort
+  depuis un décodage ; entrée web `mountScene` + `build:embed` / `pack:embed` + types livrés + adresse du serveur en un
+  réglage + français ; `SceneHost` : Seul, Masquer, Mettre en évidence (bots compris), mini-carte, porteurs, fil des
+  morts masquable ; HUD et mini-carte dans les images exportées ; vue de dessus imposée par l'hôte ; libération de la
+  scène et cache de carte par carte et qualité. Gate : `go build ./...`, `go test ./theater/... ./internal/server/...`,
+  `npx vitest run src/embed src/lib --maxWorkers=2`, `tsc -p tsconfig.embed.json`.
+- [ ] **B.4** #4 et #8 refaites sur 0.2.x (D-9). Gate : leurs tests ; mesure du temps d'ouverture d'un match Forge
+  avant/après, journal de l'application (ses règles : pas de mesure A/B chronométrée, gain rapporté par le journal).
+- [ ] **B.5** Les 7 commits de vitesse de la vue : mesure sur 0.2.x (images par seconde sur Live Fire et une carte
+  Forge) ; refaits seulement ceux dont le gain se mesure. Statuer chacun `[x]` ou `[!]` avec la mesure.
+- [ ] **B.6** PR ouvertes chez lui (D-12), anciennes #2, #4, #8, #10 fermées ; tag du fork `v0.2.1-levelup.1` et
+  release avec le paquet de la scène.
+
+## Piste C : LevelUp (moyen)
+
+Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selon les fichiers.
+
+- [ ] **C.1** Montées : décodeur v1.10.0 (`make tidy`), `replace` vers le fork au tag B.6, paquet web de la scène.
+  `internal/scene3d` adapté à `theater` 0.2.x et à ses verrous (D-8). Amendement de l'ADR 0051 (verrous de
+  Hindsight, décodeur unifié, copies rangées dans son module, nom Hindsight dans le crédit).
+- [ ] **C.2** Fixtures en colonnes régénérées (`LEVELUP_REGEN_COLUMNS_FIXTURES=1`) ; tests du décodeur côté LevelUp.
+- [ ] **C.3** Catégorie par touche (D-10, D-14) : concordance mesurée sur le parc régénéré (touches fatales, catégorie
+  par touche contre catégorie de la mort, par arme), rangée dans `annexes_rejeu_3d_hindsight/concordance_categorie.md`
+  avec le verdict (au moins 95 % ou non) pour la session qui fera l'affichage. Aucun code d'interface ni d'API ici.
+- [ ] **C.4** Gates : `go test ./...` et `-tags=integration` des paquets touchés, `go test -tags=scene3d ./internal/scene3d/...`,
+  `make desktop-test`, e2e Windows du serveur, specs de rasterisation, `npx vitest run` complet une fois par le pilote,
+  `make check-types`. Revue adversariale du diff cumulé (Sonnet), puis revue finale (Fable) de A + B + C.
+- [ ] **C.5** Fusion de `feat/rejeu-3d-hindsight` dans `release/v8.3.0`, CI lue. À la publication de la 8.3.0 (geste du
+  user) : régénération UNIQUE du parc, puis `backfill-killsource --force`, puis mesure « après » `diag-precision-film`
+  rangée dans `mesures-precision/v1.10.0-<date>/` et comparée à v1.9.4 (D-11).
+- [ ] **C.6** Vérifications à l'écran pour le user, ajoutées à la collection `verifs` : ouverture d'un match natif et
+  d'un match Forge en 3D, Seul / Masquer / Mettre en évidence, export vidéo avec HUD, vue « Satellite ».
+
+## Statuts, ordre, clôture
+
+- `[x]` fait et vérifié ; `[~]` couvert ailleurs (référence) ; `[!]` non traité (raison écrite). Aucune case vide à la
+  clôture.
+- Une étape ne commence que si la précédente de sa piste est close (gate passé). B.2, B.3 et C attendent A.7.
+- Clos = gate passé, plan mis à jour, entrée dans `.ai/thought_log.md`.
+
+## Découvertes
+
+Toute découverte hors périmètre s'écrit ici, sans correctif.
+
+## Reprise de session
+
+Lire ce fichier (cases), `git log --oneline -10` de chaque worktree, `ListAgents`, puis l'entrée la plus récente du
+journal. Le plan parent garde l'historique de l'intégration précédente.

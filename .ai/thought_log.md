@@ -1,3 +1,8 @@
+## [2026-12-09] Rejeu 3D : plan de reprise sur Hindsight 0.2.x (application 3D du contributeur) - En cours
+
+- **Décision** : le fork repart de la 0.2.x du contributeur ; un seul décodeur, le nôtre, qui reprend tous ses changements (v1.10.0, schéma 151) ; ses copies des images de carte et du lecteur de fichiers restent dans son module ; PR #3, #5, #6, #7, #9 fermées chez lui, #4 et #8 refaites ; l'affichage du taux de touches à la tête revient à une autre session (`.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md`, D-1 à D-14).
+- **Résultats** : inventaires rangés dans `.ai/annexes_rejeu_3d_hindsight/` (décodeur : 38 changements, 19 absents, 6 partiels, rien sur la précision par arme ; sa scène appelle 28 symboles absents de notre v1.9.4) ; le message d'équipement (genre 30) n'arrête que 195 trames de 35 films des versions 1.9 et 1.10 du jeu, zéro en 1.11 à 1.13.
+- **Suite** : piste A (décodeur v1.10.0) et piste B.1 (copies rangées dans son module) en parallèle.
 ## [2026-12-08] Badge MVP / LVP : éliminations parfaites lues dans le film (M.1, D-19) - En cours
 
 - **Décision** : le film range ses éliminations parfaites à côté du résumé d'usage (`match_usage_players.perfect_kills`, drapeau `match_usage_films.perfect_read`, vrai seulement si le calque des médailles est lu et qu'aucune médaille n'est écartée) ; les deux lectures du tableau final (page du match, historique) partagent une CTE qui préfère ce compte à `medals_earned` ; la projection des rôles applique la même règle au tableau qu'elle lit avant l'écriture du résumé. Révisions montées : `UsageLevelUpRev` lu3, `roletimeline.Rev` 2 (rattrapage `backfill-usage-summary` puis `backfill-role-timeline`, qui relisent les documents rangés, sans régénération des rejeux).
