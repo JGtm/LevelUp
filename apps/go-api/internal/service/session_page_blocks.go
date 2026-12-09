@@ -138,8 +138,7 @@ func (s *SessionPageService) attachSessionBlocks(
 	s.attachSessionFormes(ctx, resp, sc, canon, lus)
 	s.attachSessionEmblem(ctx, resp)
 	s.attachSessionLeadShare(ctx, resp)
-	s.attachSessionRoleTime(ctx, resp)
-	s.attachSessionRoleTimeStatus(ctx, resp)
+	s.attachSessionRoles(ctx, resp)
 }
 
 // lireUsageDeSession fait les trois lectures du résumé d'usage d'une session ; nil sans résumé
