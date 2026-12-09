@@ -1,3 +1,8 @@
+## [2026-12-09] Rejeu 3D Hindsight, B.1 : copies du contributeur rangées dans son module - Complété
+
+- **Décision** : ses copies des images de carte et du lecteur de fichiers deviennent des paquets de son module (imports réécrits, `replace` retirés), pour que LevelUp puisse importer son application ; le décodeur copié suit jusqu'à B.2. Témoin des constructions non déterministes = structure et ensemble d'empreintes (D-21).
+- **Résultats** : commit a2a5a7bf sur `integration/hindsight` du fork (non poussé) ; build, vet et tests identiques avant/après ; carte native en PNG identique octet pour octet ; non-déterminisme préexistant du calque Forge et du KTX2 noté en découverte.
+- **Suite** : B.2 attend la publication du décodeur (A.7) ; A.2 en cours.
 ## [2026-12-09] Rejeu 3D Hindsight, A.1 : fil des morts repris dans le décodeur - Complété
 
 - **Décision** : icônes et étiquettes de la grenade à pointes, du Scrap Cannon, du lance-grenades du Falcon et de la mêlée d'abordage reprises dans les tables du décodeur ; `killsource.Rev` monté (les tables sont dans le périmètre de la couche).

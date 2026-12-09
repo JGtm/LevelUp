@@ -166,10 +166,16 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
 
 Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
 
-- [ ] **B.1** (parallèle à A) Copies images de carte et lecteur rangées dans son module (D-3) : suppression de leurs
+- [x] **B.1** (parallèle à A) Copies images de carte et lecteur rangées dans son module (D-3) : suppression de leurs
   `go.mod`, chemins d'import réécrits en `github.com/llampwall/infinite-theater-3d/third_party/...`, `replace` retirés.
   Témoins avant/après : `go build ./...` et `go test` de ses paquets identiques ; la construction d'une carte native et
-  d'un calque Forge donne des fichiers identiques octet pour octet.
+  d'un calque Forge donne des fichiers identiques octet pour octet. Fait (commit a2a5a7bf d'`integration/hindsight`,
+  non poussé). Le décodeur copié importe aussi ces copies : ses imports suivent (31 fichiers) jusqu'à B.2. Témoins :
+  build, vet et 51 résultats de tests identiques (20 échecs déjà présents au départ, mêmes noms) ; carte native en PNG
+  identique octet pour octet ; `go build ./...` rejoué par le pilote (code 0). Décision du pilote (D-21) : la
+  construction en KTX2 et celle d'un calque Forge varient d'une exécution à l'autre SUR LE CODE DE DÉPART ; leur témoin
+  est la structure (4 852 blocs, 660 maillages, 757 matériaux identiques) et le même ensemble d'empreintes avant et
+  après, pas l'octet.
 - [ ] **B.2** (après A.7) Décodeur publié : `third_party/film-decoder` supprimé, `require github.com/JGtm/halo-infinite-film-decoder v1.10.0`,
   et son hôte adapté à nos canaux (D-15) : Go (`internal/build`, `internal/mapmesh` et suivants) et web (frontière
   de lecture du document). Liste fermée des lectures à adapter : section 2.3 de `reprises_decodeur.md` et la
@@ -226,6 +232,10 @@ Toute découverte hors périmètre s'écrit ici, sans correctif.
 
 - 2026-12-09 (A.0) : l'agent a supprimé un fichier `ours.txt` dans un dossier temporaire partagé qu'il n'avait pas
   créé à cet endroit ; perte éventuelle pour une autre session, non vérifiable.
+- 2026-12-09 (B.1) : chez le contributeur, la construction d'un calque Forge et celle d'une carte en KTX2 ne sont pas
+  déterministes (empreintes différentes à code égal) ; 13 tests de `hinavmesh` échouent faute de fichiers
+  `testdata/*.navmesh.blob` dans son dépôt ; 7 autres échecs préexistants (`himap`, `internal/weapons`,
+  `internal/weaponicons`).
 
 ## Reprise de session
 
