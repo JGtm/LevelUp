@@ -308,6 +308,9 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     serait le portage hors de toute vie nommée.
 - [ ] **A.6** Schéma 151 (D-5), entrée de chronique, révisions de couches, goldens, `FORMAT.md`.
 - [ ] **A.7** Gate de publication (dans cet ordre) :
+  (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
+  poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
+  jusque-là par ce chantier.)
   1. `go test ./...` du décodeur, vert.
   2. Sous `GOWORK` pointé sur la branche : `go test ./internal/archlint/...` de LevelUp, en particulier
      `TestUneSeuleConversionBooleenneParPaquet`, `TestLaBriqueNeConnaitPasSonHote`, `TestFilmdecPackageVarsNeCroitPas`
