@@ -71,6 +71,30 @@ la vue de dessus « Satellite » ; un seul décodeur dans le binaire ; aucune pe
 - **D-13** : tag du décodeur posé par ce plan (délégation des tags de briques), APRÈS avoir prévenu la session qui a
   publié v1.9.4 si elle est encore ouverte. Fusion dans `main` de LevelUp = geste du user seul.
 
+- **D-15** (pilote, 2026-12-09, questions Q1 à Q3 et Q11 de `reprises_decodeur.md`) : aucun canal en double ni
+  changement cassant dans le décodeur (promesse v1). Là où son hôte lit un canal que nous publions sous un autre nom
+  ou une autre forme (`damages`/`damage`, `actions`/`gestures` et `reloads`, `entityDamages`/`offUnitDamage`,
+  `killCauses`/`eliminations`, axes des socles, `EntreeDuDrapeau`), c'est SON hôte qui est adapté dans le fork (B.2),
+  à sa frontière de lecture seulement ; ce que son canal porte en plus entre chez nous par AJOUT de champs.
+  `ScanFilmPlayerTable` est exposé tel quel ; les plafonds de surface de la façade se relèvent en C.1.
+- **D-16** (pilote, Q4) : la reconnaissance d'un film de drapeau reste la nôtre (scripts du film). Son mode déclaré
+  est publié mais ne décide pas. Gate de A.4 : sur le parc, compter les films CTF déclarés que nos scripts ne
+  reconnaissent pas ; s'il y en a, rapport au user (décision de jeu), sans changer la règle.
+- **D-17** (pilote, Q5) : le genre 30 s'ouvre build par build derrière le profil, comme nos genres 13, 27, 93 et 117
+  (au moins cinq occurrences, toutes dans une trame fermée au bit) ; un build sans preuve reste fermé et se statue
+  `[!]`. Lecture sans champ publié, comme chez lui.
+- **D-18** (pilote, Q6, Q7, Q8, Q21) : la catégorie se publie sur `damage[]` et sur `hits[]` (même message source) ;
+  une seule montée du schéma des faits pour la piste ; une révision par couche dont la sortie change, posée en A.6 ;
+  une seule entrée de chronique 151 qui cite ses numéros 131 à 150.
+- **D-19** (pilote, Q9, Q10, Q16) : exclus du décodeur, car son hôte ne les appelle pas : le cache de chunks (variables
+  de paquet refusées par nos gardes) et la table `ScoreTarget` (copie d'une table de configuration de l'hôte ; son
+  test est adapté dans le fork). Les pings bruts sont publiés tels quels, auteur non tranché.
+- **D-20** (pilote, Q12 à Q15, Q17 à Q20) : chaque règle de kills se prouve sur notre parc, oracle = kills par joueur
+  de l'API (`match_participants`) ; aucune ligne de kill publiée ne baisse. Un tir sans position ne se dessine pas en
+  2D et reste compté. `UsageSummaryRev` monte (us9) et les rattrapages des résumés d'usage et des prises de socle
+  entrent dans la séquence de production de C.5. La clé `hinf_spike_grenade` entre au registre d'armes de LevelUp en
+  C.1. Commentaires des fichiers repris en français, comme le reste du dépôt. Le témoin A.7.5 se restreint aux
+  sections reprises.
 - **D-14** (user, 2026-12-09) : l'affichage du taux de touches à la tête (où, sous quelle forme, maquettes) est HORS
   de ce plan : une autre session le prendra. Ce plan livre la donnée (`damages[].category` dans le décodeur, A.3) et
   la mesure de concordance (C.3), rien dans l'interface.
@@ -92,10 +116,13 @@ Caches dédiés : `GOCACHE=%LOCALAPPDATA%\go-build-hindsight-<piste>`, nettoyés
 
 Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (algorithme de kills).
 
-- [ ] **A.0** (Fable) Relire les deux annexes décodeur et fixer la liste fermée des reprises : une ligne par changement
-  (numéro de l'inventaire, fichiers de sa copie, fichiers chez nous, couche, révision touchée). Écrite dans
-  `annexes_rejeu_3d_hindsight/reprises_decodeur.md`. Gate : chaque ligne 19 « non » et 6 « en partie » de l'inventaire
-  y figure ou est exclue avec sa raison (D-4) ; les 28 symboles y sont couverts.
+- [x] **A.0** (Fable) Liste fermée des reprises : `annexes_rejeu_3d_hindsight/reprises_decodeur.md` (34 lignes en
+  lots A.1 à A.5). Gate tenu : lignes 25 / 25, symboles 28 / 28. Constats intégrés au plan (D-15 à D-20) : son hôte
+  compile contre notre v1.9.4 avec environ 200 erreurs, au-delà des 28 symboles (champs, signatures) ; quatre canaux
+  existent chez nous sous un autre nom ; les étiquettes de la mêlée d'abordage ne changent ni les touches ni la
+  précision (ces effets sont déjà « mêlée » dans `damageeffects/data/effects.tsv`, vérifié), seulement la cause et
+  l'icône d'un kill ; le genre 30 n'apporte rien hors des 35 vieux films, l'usage d'équipement des versions 1.11 à
+  1.13 se lit sur l'objet porté.
 - [ ] **A.1** Lot « fil des morts » : `killicon/data/rules.tsv` (grenade à pointes avec clé d'arme, Scrap Cannon,
   mêlée d'abordage, lance-grenades du Falcon) et les étiquettes de dégâts.
 - [ ] **A.2** Lot « kills » : index de joueur déplacé, joueur à deux index, source coéquipier de la victime
@@ -122,14 +149,15 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   3. `replay-equiv` et goldens de révision refigés ; `replay-corpus-gate --base=origin/release/v8.3.0` : aucune PERTE.
   4. Sa scène compile contre la branche : dans un worktree temporaire de `hs/main`, `replace` du décodeur vers la
      branche, `go vet ./...` sans symbole absent du décodeur.
-  5. Témoin d'unification : pour 20 films du parc (dont 5 Forge, 5 CTF, 5 Fiesta, 2 des versions 1.9 / 1.10),
-     document de sa copie contre document de la branche, section par section du document entier ; écarts limités à
-     la liste A.0 (numéro de schéma, champs propres à notre version).
+  5. Témoin d'unification (D-20) : pour 20 films du parc (dont 5 Forge, 5 CTF, 5 Fiesta, 2 des versions 1.9 / 1.10),
+     document de sa copie contre document de la branche, sur les sections reprises (après correspondance des noms de
+     D-15) ; chaque écart est expliqué.
   5 bis. Témoin de non-régression du rejeu entier : les comptes par section de `replay-corpus-gate` (pas seulement
      tirs et touches) comparés à v1.9.4 ; toute baisse d'une section est expliquée ou bloquante.
   6. Revue adversariale du diff cumulé de la piste (Sonnet).
   7. Prévenir la session v1.9.4 si elle est ouverte, puis tag `v1.10.0`, release GitHub disant chaque changement de
-     sortie (dont : la mêlée d'abordage ne compte plus comme une touche ; le schéma saute à 151).
+     sortie (dont : cause et icône des kills de mêlée d'abordage, du Scrap Cannon et de la grenade à pointes ; le
+     schéma saute à 151).
 
 ## Piste B : fork (B.1 moyen, B.2 moyen, B.3 lourd, B.4 moyen)
 
@@ -139,8 +167,12 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   `go.mod`, chemins d'import réécrits en `github.com/llampwall/infinite-theater-3d/third_party/...`, `replace` retirés.
   Témoins avant/après : `go build ./...` et `go test` de ses paquets identiques ; la construction d'une carte native et
   d'un calque Forge donne des fichiers identiques octet pour octet.
-- [ ] **B.2** (après A.7) Décodeur publié : `third_party/film-decoder` supprimé, `require github.com/JGtm/halo-infinite-film-decoder v1.10.0`.
-  Témoins : ses tests verts ; le témoin d'unification A.7.5 rejoué depuis son serveur sur 5 films.
+- [ ] **B.2** (après A.7) Décodeur publié : `third_party/film-decoder` supprimé, `require github.com/JGtm/halo-infinite-film-decoder v1.10.0`,
+  et son hôte adapté à nos canaux (D-15) : Go (`internal/build`, `internal/mapmesh` et suivants) et web (frontière
+  de lecture du document). Liste fermée des lectures à adapter : section 2.3 de `reprises_decodeur.md` et la
+  compilation de son hôte. Témoins : `go vet ./...` sans erreur ; ses tests Go et vitest ciblés verts ; le témoin
+  d'unification A.7.5 rejoué depuis son serveur sur 5 films ; à l'écran du pilote par capture : un match natif et un
+  match CTF identiques avant/après sur les sections adaptées (tirs, morts, gestes).
 - [ ] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
   paquet Go `theater` (ouvrir un dossier de données, enregistrer un match, lancer / annuler / prioriser une
   construction, priorité « High », état, mesure du dossier, suppression d'un match ou d'une carte, état des
@@ -188,6 +220,9 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
 ## Découvertes
 
 Toute découverte hors périmètre s'écrit ici, sans correctif.
+
+- 2026-12-09 (A.0) : l'agent a supprimé un fichier `ours.txt` dans un dossier temporaire partagé qu'il n'avait pas
+  créé à cet endroit ; perte éventuelle pour une autre session, non vérifiable.
 
 ## Reprise de session
 

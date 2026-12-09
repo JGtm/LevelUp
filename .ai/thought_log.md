@@ -1,3 +1,8 @@
+## [2026-12-09] Rejeu 3D Hindsight, A.0 : liste fermée des reprises du décodeur - Complété
+
+- **Décision** : aucun canal en double ni changement cassant dans le décodeur ; l'hôte du contributeur est adapté à nos canaux dans le fork ; genre 30 ouvert build par build sur preuve ; cache de chunks et table `ScoreTarget` exclus (non appelés par son hôte) (plan, D-15 à D-20).
+- **Résultats** : `reprises_decodeur.md` en annexe, 34 lignes, couverture 25 / 25 et 28 / 28 ; son hôte compile contre v1.9.4 avec environ 200 erreurs (champs et signatures au-delà des 28 symboles) ; la mêlée d'abordage ne change ni les touches ni la précision.
+- **Suite** : lot A.1 (fil des morts) sur la branche `feat/reprises-hindsight` du décodeur ; B.1 en cours.
 ## [2026-12-09] Rejeu 3D : plan de reprise sur Hindsight 0.2.x (application 3D du contributeur) - En cours
 
 - **Décision** : le fork repart de la 0.2.x du contributeur ; un seul décodeur, le nôtre, qui reprend tous ses changements (v1.10.0, schéma 151) ; ses copies des images de carte et du lecteur de fichiers restent dans son module ; PR #3, #5, #6, #7, #9 fermées chez lui, #4 et #8 refaites ; l'affichage du taux de touches à la tête revient à une autre session (`.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md`, D-1 à D-14).
