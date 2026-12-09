@@ -59,6 +59,9 @@ var preuvesLevelIDCache = []struct {
 	{"Skyblocks", "1e940e54-600e-4992-ab27-4400abb61918", himap.CanevasBlank},
 	{"Thunderbowl", "5a842f47-e4d2-4aa6-9a24-aac078a6f0f3", himap.CanevasBlank},
 	{"Timberland Evolved", "1231d3f0-2363-4d28-8047-717a069fb0e4", himap.CanevasWetland},
+	// Boulevard (2026-12-09) : carte Forge sans module natif, variante rapatriée sans jeton par
+	// `mapnav-fetch -fichier map.mvar`.
+	{"Boulevard", "252e2a45-93fa-4661-a5cf-4a35803f9149", himap.CanevasBlank},
 }
 
 func TestPreuveLevelIDCartesDuCache(t *testing.T) {

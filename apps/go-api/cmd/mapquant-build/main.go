@@ -182,6 +182,12 @@ const deployVariant = "ds"
 //
 //	Harvest            426470249   (0x196B6B69) -> fo11_blank   (même level_id qu'Argyle)
 //
+// Boulevard (2026-12-09) : carte Forge sans module natif. Variante (asset 252e2a45-…) rapatriée
+// sans jeton par `mapnav-fetch -fichier map.mvar` ; même méthode, unicité 1/1, rejouée par
+// `TestPreuveLevelIDCartesDuCache` :
+//
+//	Boulevard          426470249   (0x196B6B69) -> fo11_blank   (même level_id qu'Argyle)
+//
 // Les seize cartes Forge sans module natif encore absentes du catalogue
 // (2026-10-26) : Arrival, Beaver Canyon, Canopy, Cold Storage, Exiled, Formation, Foundry,
 // Gondolas, Guardian, Immolate, Kusini Bay, Narrows, Perdition, Skyblocks, Thunderbowl et
@@ -220,6 +226,7 @@ var mapModule = map[string]string{
 	"Bazaar":              "ctf_bazaar",
 	"Beaver Canyon":       "fo08_wetland",
 	"Behemoth":            "va_behemoth",
+	"Boulevard":           "fo11_blank",
 	"Breaker":             "ctf_breaker",
 	"Canopy":              "fo05_desert",
 	"Catalyst":            "catalyst",

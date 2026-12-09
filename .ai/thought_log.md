@@ -1,3 +1,9 @@
+## [2026-12-09] Boulevard entre au catalogue de quantification - Complété
+
+- **Décision** : carte Forge sans module natif, canevas établi par la méthode du level_id (variante rapatriée sans jeton par `mapnav-fetch -fichier map.mvar`, unicité exigée sur les modules `any/levels` + `ds/levels`).
+- **Résultats** : level_id 426470249 (0x196B6B69), un seul dossier porteur, `fo11_blank` ; ligne ajoutée à `TestPreuveLevelIDCartesDuCache` (vert). Catalogue régénéré : 101 -> 102 cartes, seule l'entrée `boulevard` est ajoutée. Gates : `go test` de `cmd/mapquant-build` et `internal/replaybuild`, `go vet` verts.
+- **Suite** : générer le rejeu 2D de Boulevard (la génération ne refuse plus pour absence au catalogue).
+
 ## [2026-12-09] Images Satellite des cartes sans partie sur le poste (import E3) - Complété
 
 - **Décision** : les matchs des cartes manquantes (un par carte, tirés de l'instantané du registre du VPS, lecture seule) sont importés dans une COPIE de la racine du bureau, jamais dans la racine réelle : l'application installée refuse une base au schéma plus récent. Le rendu passe par la release lancée en développement sur la copie, l'outil hors dépôt s'y branche (`--attacher`). Les routes de match exigent la participation du joueur de la page et la scène 3D n'utilise que son jeton : le joueur du poste est inscrit participant dans la copie seulement.
