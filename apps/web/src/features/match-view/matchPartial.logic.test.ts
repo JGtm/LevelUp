@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
+import { NetworkFailure } from '@/lib/api/client'
 import { MATCH_SOURCE_RETRY_MS } from '@/lib/analysis-pending/matchRefreshPolicy'
 
 import {
@@ -101,7 +102,7 @@ describe('matchViewPollInterval', () => {
     expect(matchViewPollInterval(undefined, interne)).toBe(false)
     expect(matchViewPollInterval({ is_partial: false }, interne)).toBe(5_000)
     expect(matchViewPollInterval({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] }, interne)).toBe(5_000)
-    expect(matchViewPollInterval({ is_partial: false }, new TypeError('Failed to fetch'))).toBe(5_000)
+    expect(matchViewPollInterval({ is_partial: false }, new NetworkFailure('Failed to fetch'))).toBe(5_000)
   })
 
   it('erreur permanente (404, 403) : la politique de la réponse en cache, aucun nouvel essai', () => {
