@@ -235,8 +235,10 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   Premier rendu (branche `feat/backlog-decodeur`, worktree `-wt-backlog`, base b69b7c0) :
   - [!] 1 : nom introuvable ; chaînes de tous les tags des modules `deploy/any`, `pc/globals`, `ds/globals` (environ
     520 000), dépôt libfilmshell complet, 1,1 million de combinaisons de préfixes et suffixes : aucune ne vaut la cible.
-    L'exécutable du jeu est refusé en lecture par Windows (paquet du Store) : aucun droit modifié. Reprise possible
-    seulement avec une copie lisible de l'exécutable.
+    L'exécutable du jeu est refusé en lecture par Windows (paquet du Store) : aucun droit modifié. Dernière source
+    (user, 2026-12-09) : les chaînes du projet Ghidra du jeu (juin 2026) du poste, extraites en lecture seule après les
+    lectures du parc. Rien trouvé = entrée CLOSE définitivement (retirée du backlog, notée « abandonnée, sources
+    épuisées » au registre des reports, sans condition de reprise) : décision du user du 2026-12-09, pour ne plus y revenir.
   - [x] 2 : 6193ee0, fenêtres en millisecondes, sortie identique au pas de 33 ms ; tombent à la montée (C.1) les deux
     dernières entrées de `allowlistSeuilEnImages` (`deathCounterWindowFrames`, `eliminationDeathWindowFrames`) et
     le commentaire qui les annonce.
