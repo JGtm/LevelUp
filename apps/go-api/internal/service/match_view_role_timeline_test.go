@@ -18,6 +18,7 @@ type roleTimelineFake struct {
 	passe      roletimeline.MatchRoles
 	passes     map[string]bool
 	err        error
+	errTemps   error // échec de LoadRoleTime seul ; err échoue les deux lectures
 	vusIDs     []string
 	vusXUIDs   []string
 	vuMatch    string
@@ -27,6 +28,9 @@ type roleTimelineFake struct {
 func (f *roleTimelineFake) LoadRoleTime(_ context.Context, ids, xuids []string) (map[string]map[string]roletimeline.PlayerTime, error) {
 	f.nbLectures++
 	f.vusIDs, f.vusXUIDs = ids, xuids
+	if f.errTemps != nil {
+		return nil, f.errTemps
+	}
 	return f.temps, f.err
 }
 

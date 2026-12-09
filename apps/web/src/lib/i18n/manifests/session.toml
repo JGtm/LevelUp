@@ -1027,9 +1027,13 @@ fr = "Pas de rôles à montrer pour cette session."
 en = "No roles to show for this session."
 
 [session.roles.empty_no_film]
-fr = "Pas de rôles à montrer : les matchs de cette session n'ont pas de film."
-en = "No roles to show: roles need a film, and this session's matches have none."
+fr = "Pas de rôles à montrer : aucun film de cette session n'a encore été lu."
+en = "No roles to show: none of this session's films has been read yet."
 
 [session.roles.empty_unmeasured]
 fr = "Pas de rôles à montrer : le film des matchs de cette session est là, mais il n'a pas pu être lu."
 en = "No roles to show: this session's matches have a film, but it could not be read."
+
+[session.roles.empty_player_absent]
+fr = "Pas de rôles à montrer : les films de cette session sont lus, mais le joueur n'y figure pas."
+en = "No roles to show: this session's films were read, but the player does not appear in them."

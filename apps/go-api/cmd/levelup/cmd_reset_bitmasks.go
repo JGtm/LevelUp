@@ -18,6 +18,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"log/slog"
 
 	"levelup/go-api/internal/config"
 	titlePkg "levelup/go-api/internal/domain/title"
@@ -76,51 +77,62 @@ func runResetBitmasks(cfg *config.AppConfig, args []string) error {
 func previewReset(ctx context.Context, db *sql.DB, pvePath string) {
 	// Skill — participants
 	var skillParts int
-	_ = db.QueryRowContext(ctx, `
+	logPreviewErr(ctx, "participants skill", db.QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM match_participants
 		WHERE team_mmr IS NOT NULL
 		  AND (COALESCE(backfill_bits, 0) & ?) != ?
-	`, go_sync.PBitSkill, go_sync.PBitSkill).Scan(&skillParts)
+	`, go_sync.PBitSkill, go_sync.PBitSkill).Scan(&skillParts))
 	fmt.Printf("[skill]        match_participants à updater (PBit skill) : %d\n", skillParts)
 
 	// Skill — registry
 	var skillReg int
-	_ = db.QueryRowContext(ctx, `
+	logPreviewErr(ctx, "registre skill", db.QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM match_registry mr
 		WHERE EXISTS (
 		    SELECT 1 FROM match_participants mp
 		    WHERE mp.match_id = mr.match_id AND mp.team_mmr IS NOT NULL
 		)
 		AND (COALESCE(mr.backfill_completed, 0) & ?) = 0
-	`, go_sync.BackfillFlags[go_sync.BackfillTypeSkill]).Scan(&skillReg)
+	`, go_sync.BackfillFlags[go_sync.BackfillTypeSkill]).Scan(&skillReg))
 	fmt.Printf("[skill]        match_registry  à updater (BackfillFlags[skill]) : %d\n", skillReg)
 
 	// Participants
 	var partReg int
-	_ = db.QueryRowContext(ctx, `
+	logPreviewErr(ctx, "registre participants", db.QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM match_registry mr
 		WHERE EXISTS (SELECT 1 FROM match_participants WHERE match_id = mr.match_id)
 		  AND (COALESCE(mr.backfill_completed, 0) & ?) = 0
-	`, matchflags.BackfillParticipants).Scan(&partReg)
+	`, matchflags.BackfillParticipants).Scan(&partReg))
 	fmt.Printf("[participants] match_registry à updater (BackfillFlags[participants]) : %d\n", partReg)
 
 	// PVE — via ATTACH cross-DB
 	pveReg := 0
 	_, attErr := db.ExecContext(ctx, fmt.Sprintf(`ATTACH '%s' AS pve_db (READ_ONLY)`, pvePath))
-	if attErr == nil {
-		_ = db.QueryRowContext(ctx, `
+	if attErr != nil {
+		slog.WarnContext(ctx, "reset-bitmasks: base PVE non attachée, comptage PVE ignoré", "err", attErr)
+	} else {
+		logPreviewErr(ctx, "registre PVE", db.QueryRowContext(ctx, `
 			SELECT COUNT(*) FROM match_registry mr
 			WHERE mr.is_firefight = TRUE
 			  AND EXISTS (
 			    SELECT 1 FROM pve_db.pve_match_stats WHERE match_id = mr.match_id
 			  )
 			  AND (COALESCE(mr.backfill_completed, 0) & ?) = 0
-		`, matchflags.MBitPVEStats).Scan(&pveReg)
-		_, _ = db.ExecContext(ctx, `DETACH pve_db`)
+		`, matchflags.MBitPVEStats).Scan(&pveReg))
+		if _, err := db.ExecContext(ctx, `DETACH pve_db`); err != nil {
+			slog.WarnContext(ctx, "reset-bitmasks: détachement de la base PVE échoué", "err", err)
+		}
 	}
 	fmt.Printf("[pve]          match_registry à updater (MBitPVEStats) : %d\n", pveReg)
 
 	fmt.Println("\nLance `levelup reset-bitmasks --apply` pour appliquer ces UPDATEs.")
+}
+
+// logPreviewErr journalise l'échec d'un comptage de l'aperçu ; le compte affiché reste 0.
+func logPreviewErr(ctx context.Context, what string, err error) {
+	if err != nil {
+		slog.WarnContext(ctx, "reset-bitmasks: comptage de l'aperçu échoué", "compte", what, "err", err)
+	}
 }
 
 // applyReset exécute les UPDATEs idempotents.
@@ -184,7 +196,9 @@ func applyReset(ctx context.Context, db *sql.DB, pvePath string) error {
 		}
 		n4, _ := r4.RowsAffected()
 		fmt.Printf("[pve] registry updated : %d\n", n4)
-		_, _ = db.ExecContext(ctx, `DETACH pve_db`)
+		if _, err := db.ExecContext(ctx, `DETACH pve_db`); err != nil {
+			slog.WarnContext(ctx, "reset-bitmasks: détachement de la base PVE échoué", "err", err)
+		}
 	} else {
 		fmt.Printf("[pve] DB inaccessible — skip (%v)\n", attErr)
 	}

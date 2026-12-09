@@ -13,7 +13,8 @@
  * resolveTitleSlug côté backend : header > session > défaut.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, API_BASE_URL, setApiTitleSlug, TITLE_MISMATCH_CODE } from './client'
+import { api, API_BASE_URL, NetworkFailure, setApiTitleSlug, TITLE_MISMATCH_CODE } from './client'
+import { classifyApiError } from './dbBusy'
 
 describe('api client — header X-LevelUp-Title', () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>
@@ -417,5 +418,32 @@ describe('api client — période envoyée au serveur', () => {
       start_date: '2026-09-03T00:00:00Z',
       end_date: '2026-12-02T00:00:00Z',
     })
+  })
+})
+
+describe('api client — échec réseau de fetch', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('un rejet TypeError de fetch devient une NetworkFailure, classée passagère', async () => {
+    const origine = new TypeError('Failed to fetch')
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(origine)
+    const err = await api.get('/x').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetworkFailure)
+    expect(err).toBeInstanceOf(TypeError)
+    expect((err as Error).cause).toBe(origine)
+    expect(classifyApiError(err)).toBe('transient')
+  })
+
+  it('l\'envoi de formulaire marque lui aussi l\'échec réseau', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Load failed'))
+    const err = await api.postForm('/x', new FormData()).catch((e: unknown) => e)
+    expect(classifyApiError(err)).toBe('transient')
+  })
+
+  it('l\'annulation et le délai passent tels quels', async () => {
+    const abort = new DOMException('aborted', 'AbortError')
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(abort)
+    expect(await api.get('/x').catch((e: unknown) => e)).toBe(abort)
+    expect(classifyApiError(abort)).toBe('permanent')
   })
 })
