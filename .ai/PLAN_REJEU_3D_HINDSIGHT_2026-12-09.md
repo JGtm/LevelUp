@@ -322,6 +322,23 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   - couverture des visées : la somme du test oubliait l'origine « dernière connue » ; test corrigé.
   Décision du pilote : plafond de taille des fixtures relevé à 12,5 Mio (13 087 780 octets, +9,8 %), effet des tirs et
   de la catégorie publiés.
+  Contrôle avancé de compilation de son hôte contre la tête (3e2e5a8), le 09/12 : une erreur hors de la liste, `Source`
+  absent de `replay.KillCause`. Son hôte lit les kills des compteurs d'un film sans fil et range leur origine
+  (`statborg`, `statborg+damage`) dans ce champ, que son serveur sert (`kill_source`). Décision du pilote : champ
+  `source` optionnel ajouté (posé par l'appelant seul, jamais par le décodeur ; `FORMAT.md` et chronique v151). La forme
+  cuite change à schéma constant : golden de forme refigé à 151 après retrait de l'ancien (le garde-rail refuse sinon).
+  Justification : 151 n'est pas publié, et un document cuit sans ce champ est identique octet pour octet à un document
+  cuit avec, pour tout appelant qui ne le pose pas, dont LevelUp. Autres erreurs (27 avec ses tests, correctif jetable
+  du paquet `build` pour voir l'aval) : toutes de la liste B.2 (`damages`, `entityDamages`, `actions`, `Src`, `By` en
+  pointeur, axes des socles, `ScoreTarget` exclue D-19), plus une découverte pour B.2 : ses types `mapvar` viennent de
+  sa copie du lecteur de fichiers, ceux du décodeur du module publié (`serve_objectives.go`, 4 erreurs) ; B.2 choisit
+  le module publié pour ce qu'il passe au décodeur. Champ ajouté en 945057f (suites avec et sans données vertes).
+  Archlint de LevelUp sous GOWORK contre la tête, avancé (A.7 point 2) : les cinq tests nommés au point 2 verts ; cinq
+  rouges. Trois écarts du décodeur, corrigés avant le tag (agent Sonnet lancé) : deux fonctions dans la structure de
+  lecture (`Modificateur`, `PoserModificateur`, A.3, ADR 0037 IR-9) ; repli `locateThrowFallback` absent du registre
+  (reprise 11, A.5) ; littéral `HeadshotMultiplier` dans un test de `replay` (G.1). Deux attendus de C.1 : surface de
+  la façade 182 pour 181 et famille `killsource` 37 pour 36 (hausse datée et justifiée à la montée) ; entrées
+  `deathCounterWindowFrames` et `eliminationDeathWindowFrames` sans objet (A.5 ter point 2).
 - [ ] **A.7** Gate de publication (dans cet ordre) :
   (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
   poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
