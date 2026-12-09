@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { NetworkFailure } from './client'
 import {
   DB_BUSY_RETRY_MS,
+  SERVER_ERROR_RETRY_MS,
   classifyApiError,
   dbBusyRefetchInterval,
   isDbBusyError,
@@ -126,8 +127,9 @@ describe('classifyApiError — une famille par erreur', () => {
 })
 
 describe('nouvel essai automatique des erreurs passagères', () => {
-  it('une erreur passagère d\'une page déjà chargée est relancée toutes les 5 s', () => {
-    expect(dbBusyRefetchInterval({ status: 500, code: 'internal' }, true)).toBe(5_000)
+  it("une erreur passagère d'une page déjà chargée est relancée : 5 s (réseau), 30 s (erreur serveur)", () => {
+    expect(dbBusyRefetchInterval({ status: 500, code: 'internal' }, true)).toBe(SERVER_ERROR_RETRY_MS)
+    expect(SERVER_ERROR_RETRY_MS).toBe(30_000)
     expect(dbBusyRefetchInterval(new NetworkFailure('Failed to fetch'), true)).toBe(5_000)
   })
 
@@ -141,9 +143,9 @@ describe('nouvel essai automatique des erreurs passagères', () => {
     expect(dbBusyRefetchInterval({ status: 403, code: 'forbidden' }, true)).toBe(false)
   })
 
-  it('withDbBusyRefetch : 5xx avec données = 5 s, sans donnée = rythme propre', () => {
+  it('withDbBusyRefetch : 5xx avec données = 30 s, sans donnée = rythme propre', () => {
     const propre = withDbBusyRefetch<unknown>(() => 60_000)
-    expect(propre({ state: { error: { status: 500, code: 'x' }, data: { a: 1 } } } as never)).toBe(5_000)
+    expect(propre({ state: { error: { status: 500, code: 'x' }, data: { a: 1 } } } as never)).toBe(30_000)
     expect(propre({ state: { error: { status: 500, code: 'x' }, data: undefined } } as never)).toBe(60_000)
   })
 })
@@ -156,8 +158,9 @@ describe('statuts de passerelle : page gardée, aucun sondage', () => {
     expect(dbBusyRefetchInterval(api(status), true)).toBe(false)
   })
 
-  it('500 avec données : 5 s ; la base occupée reste relancée', () => {
-    expect(dbBusyRefetchInterval(api(500), true)).toBe(5_000)
+  it('500 avec données : 30 s ; la base occupée reste relancée toutes les 5 s', () => {
+    expect(dbBusyRefetchInterval(api(500), true)).toBe(30_000)
+    expect(dbBusyRefetchInterval(api(503), true)).toBe(30_000)
     expect(dbBusyRefetchInterval(BASE_OCCUPEE, true)).toBe(5_000)
   })
 })

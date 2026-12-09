@@ -134,3 +134,71 @@ describe('queryClient — nouvel essai quand la base est occupée (db_busy)', ()
     }
   })
 })
+
+describe('queryClient — rechargement d\'une page déjà chargée qui échoue sur une erreur 500', () => {
+  const ERREUR_500 = { status: 500, code: 'internal_error', message: 'boom', retryable: true }
+
+  afterEach(() => {
+    vi.useRealTimers()
+    queryClient.clear()
+  })
+
+  /** Une requête qui réussit au premier appel puis échoue en 500, avec le rejeu et le sondage du client. */
+  function chargeePuisEnEchec(key: string) {
+    let appels = 0
+    const queryFn = vi.fn(async () => {
+      appels += 1
+      if (appels === 1) return 'v1'
+      throw ERREUR_500
+    })
+    const observer = new QueryObserver(queryClient, { queryKey: [key], queryFn })
+    return { queryFn, observer }
+  }
+
+  it('un seul appel par essai (aucun rejeu) et un essai toutes les 30 s, pas toutes les 5 s', async () => {
+    vi.useFakeTimers()
+    const { queryFn, observer } = chargeePuisEnEchec('page-chargee-500')
+    const unsubscribe = observer.subscribe(() => {})
+    try {
+      await vi.advanceTimersByTimeAsync(0)
+      expect(queryFn).toHaveBeenCalledTimes(1)
+      await observer.refetch()
+      expect(queryFn).toHaveBeenCalledTimes(2)
+      // Ni rejeu à 1 s et 3 s, ni sondage à 5 s.
+      await vi.advanceTimersByTimeAsync(29_000)
+      expect(queryFn).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(queryFn).toHaveBeenCalledTimes(3)
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(queryFn).toHaveBeenCalledTimes(4)
+      expect(observer.getCurrentResult().data).toBe('v1')
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('le chargement initial d\'une requête sans donnée garde ses deux rejeux', async () => {
+    vi.useFakeTimers()
+    const queryFn = vi.fn(async () => {
+      throw ERREUR_500
+    })
+    const observer = new QueryObserver(queryClient, { queryKey: ['premier-chargement-500'], queryFn })
+    const unsubscribe = observer.subscribe(() => {})
+    try {
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(queryFn).toHaveBeenCalledTimes(3)
+      expect(observer.getCurrentResult().isError).toBe(true)
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('la base occupée reste relancée toutes les 5 s', () => {
+    const interval = queryClient.getDefaultOptions().queries?.refetchInterval as unknown as (q: {
+      state: { error: unknown; data: unknown }
+    }) => number | false
+    const busy = { status: 503, code: 'db_busy', message: 'busy', retryable: true }
+    expect(interval({ state: { error: busy, data: 'v1' } })).toBe(5_000)
+    expect(interval({ state: { error: ERREUR_500, data: 'v1' } })).toBe(30_000)
+  })
+})
