@@ -893,7 +893,7 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
 
 Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selon les fichiers.
 
-- [ ] **C.1** Montées : décodeur v1.10.0 (`make tidy`), `replace` vers le fork au tag B.6, paquet web de la scène.
+- [x] **C.1** Montées : décodeur v1.10.0 (`make tidy`), `replace` vers le fork au tag B.6, paquet web de la scène.
   `internal/scene3d` adapté à `theater` 0.2.x et à ses verrous (D-8). Amendement de l'ADR 0051 (verrous de
   Hindsight, décodeur unifié, copies rangées dans son module, nom Hindsight dans le crédit ; fork permanent de D-22 :
   fusion de ses versions une fois par version de LevelUp, outil de veille, test de contrat).
@@ -913,6 +913,14 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
   neuf). Les PR #13 et #14 n en ont pas besoin pour l application du contributeur seule.
   Rendu 2 en cours : montée au tag .2 et `errors.Is`, hauteur des zones d objectif transmise comme chez lui, deux
   rouges du témoin 2D « véhicules » à dater, nom FR de la grenade à pointes en EN (règle de `weapon_names.toml`).
+  Rendu 2 (10/12, `00cb96d12c`, `ed43e99984`) : tag .2, `errors.Is(err, theater.ErrAuthRejected)` (test rouge sans la
+  reconnaissance), `fr = "Spike Grenade"` ; zones d objectif : chez lui la scène lit `mapObjectives.zones[]` du document de
+  rejeu, que le décodeur v1.11.1 publie déjà (`upZ`, `downZ`, `typeId`) et que LevelUp perdait à la conversion : servis
+  (contrat étendu de trois champs, lus par la page 3D, règle 18), tests Go et web. Témoin 2D « véhicules » : mêmes deux
+  rouges sur `ca0ca7c325` (avant C.1, worktree temporaire retiré) : traité en C.2. Rejoué par le pilote : `go build` avec et
+  sans `-tags=scene3d` 0 (sans option d édition de liens), tests `scene3d` étiquetés et non étiquetés verts, `archlint` vert.
+  Restent pour C.2 : fixtures en colonnes (2 Go, 3 web). Vérif écran ajoutée à C.6 : mur de la zone de colline en 3D,
+  couleurs d équipe du HUD de la scène.
 - [ ] **C.2** Fixtures en colonnes régénérées (`LEVELUP_REGEN_COLUMNS_FIXTURES=1`) ; tests du décodeur côté LevelUp.
 - [ ] **C.3** Catégorie par touche (D-10, D-14) : concordance mesurée sur le parc régénéré (touches fatales, catégorie
   par touche contre catégorie de la mort, par arme), rangée dans `annexes_rejeu_3d_hindsight/concordance_categorie.md`
