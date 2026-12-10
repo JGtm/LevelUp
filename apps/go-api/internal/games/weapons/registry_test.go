@@ -44,11 +44,11 @@ func queryCount(t *testing.T, db *sql.DB, query string, args ...any) int {
 
 func TestWeaponRegistry_SeedCardinalities(t *testing.T) {
 	db := openWeaponRegistryDB(t)
-	if got := queryCount(t, db, "SELECT count(*) FROM weapons"); got != 108 {
-		t.Errorf("weapons = %d, want 108 (84 + 6 hors-arsenal HINF du 2026-08-29 + 14 vehicules et tourelles de l etape A6, 2026-09-01 + `hinf_warthog`, `hinf_gungoose` et `hinf_mutilator` le 2026-09-10 + `hinf_unarmed` le 2026-09-24)", got)
+	if got := queryCount(t, db, "SELECT count(*) FROM weapons"); got != 109 {
+		t.Errorf("weapons = %d, want 109 (84 + 6 hors-arsenal HINF du 2026-08-29 + 14 vehicules et tourelles de l etape A6, 2026-09-01 + `hinf_warthog`, `hinf_gungoose` et `hinf_mutilator` le 2026-09-10 + `hinf_unarmed` le 2026-09-24 + `hinf_spike_grenade` le 2026-12-10)", got)
 	}
-	if got := queryCount(t, db, "SELECT count(*) FROM weapon_families"); got != 54 {
-		t.Errorf("weapon_families = %d, want 54 (51 + famille equipment + famille mutilator le 2026-09-10 + famille unarmed le 2026-09-24)", got)
+	if got := queryCount(t, db, "SELECT count(*) FROM weapon_families"); got != 55 {
+		t.Errorf("weapon_families = %d, want 55 (51 + famille equipment + famille mutilator le 2026-09-10 + famille unarmed le 2026-09-24 + famille spike_grenade le 2026-12-10)", got)
 	}
 	if got := queryCount(t, db, "SELECT count(*) FROM weapon_ids"); got != 107 {
 		t.Errorf("weapon_ids = %d, want 107 (41 filmshell + 66 stock_id ; id filmshell du Mutilator pose le 2026-09-13 ; mains nues et deux bobines a fusion UNSC le 2026-09-24 ; seconde famille du Stalker Rifle le 2026-11-30)", got)
@@ -56,8 +56,8 @@ func TestWeaponRegistry_SeedCardinalities(t *testing.T) {
 	if got := queryCount(t, db, "SELECT count(*) FROM weapon_ids WHERE id_kind='stock_id'"); got != 66 {
 		t.Errorf("weapon_ids stock_id = %d, want 66", got)
 	}
-	if got := queryCount(t, db, "SELECT count(*) FROM weapons WHERE title_slug='halo_infinite'"); got != 53 {
-		t.Errorf("weapons HINF = %d, want 53 (29 arsenal + 6 hors-arsenal + 14 vehicules et tourelles + `hinf_warthog` + `hinf_gungoose` + `hinf_mutilator` + `hinf_unarmed`)", got)
+	if got := queryCount(t, db, "SELECT count(*) FROM weapons WHERE title_slug='halo_infinite'"); got != 54 {
+		t.Errorf("weapons HINF = %d, want 54 (29 arsenal + 6 hors-arsenal + 14 vehicules et tourelles + `hinf_warthog` + `hinf_gungoose` + `hinf_mutilator` + `hinf_unarmed` + `hinf_spike_grenade` le 2026-12-10)", got)
 	}
 	if got := queryCount(t, db, "SELECT count(*) FROM weapons WHERE title_slug='halo_5'"); got != 55 {
 		t.Errorf("weapons H5 = %d, want 55", got)

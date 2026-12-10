@@ -159,7 +159,7 @@ func TestRatchetPolarite_ComptesParClasse(t *testing.T) {
 	t.Logf("inventaire %d feuilles : echec=%d succes=%d neutre=%d telemetrie=%d inconnue=%d",
 		len(inv), comptes[PolariteEchec], comptes[PolariteSucces], comptes[PolariteNeutre],
 		comptes[PolariteTelemetrie], comptes[PolariteInconnue])
-	attendu := map[Polarite]int{PolariteEchec: 333, PolariteSucces: 279, PolariteNeutre: 319,
+	attendu := map[Polarite]int{PolariteEchec: 333, PolariteSucces: 279, PolariteNeutre: 391,
 		PolariteTelemetrie: 5}
 	for p, n := range attendu {
 		if comptes[p] != n {

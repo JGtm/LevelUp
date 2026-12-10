@@ -29012,6 +29012,8 @@ components:
         p:
           format: float
           type: number
+        ps:
+          type: string
         slot:
           format: int32
           minimum: 0

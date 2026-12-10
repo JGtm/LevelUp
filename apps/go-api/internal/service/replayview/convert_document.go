@@ -182,6 +182,7 @@ func toShot(v replay.Shot) replaydoc.Shot {
 		P:       v.P,
 		Weapon:  v.Weapon,
 		Vehicle: v.Vehicle,
+		Pos:     v.Pos,
 	}
 }
 

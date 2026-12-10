@@ -71,6 +71,8 @@ var horsArsenalHINF = []string{
 	// l ex-`resolveOffArsenalKeys` a ete supprime avec sa fonction (cf. l en-tete de ce fichier
 	// et `platform/duckdb/weapon_resolver.go`, `resolveWeaponKeyDimensions`). Aucune seconde
 	// voie ne peut donc recompter ses frags.
+	// Grenade a pointes (2026-12-10) : cle du pont killicon, aucun identifiant numerique de film.
+	"hinf_spike_grenade",
 	"hinf_pelican",
 	"hinf_phantom",
 	"hinf_repulsor",
