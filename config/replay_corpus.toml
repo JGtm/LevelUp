@@ -1514,3 +1514,27 @@ decodeur = "v1.10.0"
 date     = "2026-12-10"
 raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
 
+
+[[decision]]
+mesure   = "coverage.stances.control.crouchCommand.noPlayer"
+temoins  = ["084a804d"]
+valeur   = "4"
+decodeur = "v1.10.1"
+date     = "2026-12-10"
+raison   = "FILET accepte : la commande d accroupi tenue se publie aussi a 30 Hz (v1.10.1) ; ces tenues etaient toutes retenues par la porte de cadence avant, 1 394 sur 1 398 sont publiees et 4 restent non publiees faute de joueur identifiable. Aucun accroupi publie avant ne disparait. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.stances.control.crouchCommand.noPlayer"
+temoins  = ["4f77afc1"]
+valeur   = "6"
+decodeur = "v1.10.1"
+date     = "2026-12-10"
+raison   = "FILET accepte : la commande d accroupi tenue se publie aussi a 30 Hz (v1.10.1) ; ces tenues etaient toutes retenues par la porte de cadence avant, 717 sur 731 sont publiees et 6 restent non publiees faute de joueur identifiable. Aucun accroupi publie avant ne disparait. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.stances.control.crouchCommand.noPlayer"
+temoins  = ["11de8353"]
+valeur   = "1"
+decodeur = "v1.10.1"
+date     = "2026-12-10"
+raison   = "FILET accepte : la commande d accroupi tenue se publie aussi a 30 Hz (v1.10.1) ; ces tenues etaient toutes retenues par la porte de cadence avant, 267 sur 268 sont publiees et 1 reste non publiee faute de joueur identifiable. Aucun accroupi publie avant ne disparait. Decision de l utilisateur, message du 2026-12-10."
