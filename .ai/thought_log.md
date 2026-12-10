@@ -1,3 +1,9 @@
+## [2026-12-10] Rejeu 3D : entrée pour un hôte refaite sur la scène 0.2.x (étape B.3) - Complété
+
+- **Décision** : la couche serveur de la scène, écrite en programme principal, est rendue importable par un paquet ENGENDRÉ (copie mécanique par un script, routes servies listées une par une, une route nouvelle arrête la génération) plutôt que par un déplacement de ses fichiers : ses versions se reprennent sans conflit (fusion simulée : 0 conflit ; état ancien : 5 à 15 lignes à corriger). Le serveur de bureau garde la mesure du dossier 3D et la suppression d un match ou d une carte, qu il utilise déjà. Le réseau de la scène passe par ce que l hôte fournit.
+- **Résultats** : paquet serveur et entrée web refaits, fuite d un moteur de rendu par visite de la page corrigée (16 ressources GPU et 4 retenues), revue adversariale : 1 P0 (faux écran de panne GPU à la libération) et 1 P1 (jetons lus dans le dossier, réseau hors de l hôte) corrigés avec tests, 2 contrats faux corrigés, 1 P2 au backlog. Gate rejoué sur la fusion : vert hors les rouges déjà présents chez le contributeur.
+- **Suite** : B.4 (préparer carte et calque pendant le téléchargement, un calque Forge par carte), B.5 (vitesse de la vue, sur mesure), B.6 (PR chez le contributeur, tag du fork), puis C.1.
+
 ## [2026-12-10] Rejeu 3D : fork de la scène permanent, sa v0.2.8 fusionnée, audit de la scène corrigé, décodeur v1.11.1 publié - Complété
 
 - **Décision** : le fork public de la scène devient permanent (D-22 du plan du rejeu 3D) : ses versions entrent dans la nôtre une fois par version de LevelUp, un outil de veille liste ses changements et un test de contrat garde les canaux publiés qu elle lit. Ses versions v0.2.2 à v0.2.8 entrent dans la 8.3.0 (D-23). La scène reste appelée dans le serveur de bureau, comme avant (D-24) : une sonde cherche comment importer sa couche serveur, écrite en programme principal.

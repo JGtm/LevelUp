@@ -759,7 +759,7 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   recevable, 11 conditions vérifiées. CI de la PR #48 : 6 sur 6. Tag `v1.10.1` sur `main` 9cb57af, release publiée,
   proxy Go OK ; levelup-39 prévenu (sa v1.11.0, règle des touches, schéma 153, se rebase dessus).
   Statut B.2 bis : 1 accroupi `[x]`, glissade `[!]` (manque accepté par le user), 2 `[x]`, 3 `[!]`, 4 `[x]`, 5 `[!]`. Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
-- [ ] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
+- [x] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
   0. (D-24) Sonde, avant tout code de `theater` : comment rendre sa couche serveur de `cmd/infinite-theater-3d`
      importable au moindre coût de fusion. Piste à éprouver d abord : un paquet ENGENDRÉ (copie mécanique des fichiers de
      `cmd/`, clause `package` réécrite, fichiers propres à l exécutable exclus) plus un fichier écrit à la main qui
@@ -794,6 +794,33 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   morts masquable ; HUD et mini-carte dans les images exportées ; vue de dessus imposée par l'hôte ; libération de la
   scène et cache de carte par carte et qualité. Gate : `go build ./...`, `go test ./theater/... ./internal/server/...`,
   `npx vitest run src/embed src/lib --maxWorkers=2`, `tsc -p tsconfig.embed.json`.
+  Rendu serveur (10/12, agent Sonnet, `feat/host-entry`) : paquet `theater` sur `internal/hostserver` (ouverture unique,
+  enregistrement avec joueurs et durée, file avec priorité High, annulation, état, bibliothèques, mesure, suppression
+  d un match ou d une carte, `ErrMapUnknown`, identité depuis `chunk_00`, causes de mort) ; réseau par
+  `Options.HTTPClient` et `Options.Credentials` (sans eux : `ErrNoNetwork`) ; règle d origine de l hôte ; révision de
+  cache inutile, prouvée par `TestNoCacheKeyReadsTheExecutable` ; 12 routes classées sur la lecture de la page (8
+  servies, 4 refusées) ; `Usage.Textures` retiré (valait toujours 0). Rendu web (agent Sonnet, `feat/host-embed`) : les 15
+  commits de l ancienne entrée refaits (`mountScene`, `build:embed`, `pack:embed`, types livrés, Seul / Masquer /
+  Mettre en évidence avec bots, mini-carte, porteurs, fil des morts masquable, HUD et mini-carte dans les images, vue de
+  dessus imposée, `releaseSceneSession`, français) ; 16 ressources GPU du module de la base (et 4 retenues de plus
+  trouvées au tas) déplacées dans `sharedResource` : plus aucun moteur retenu après libération, test réactivé, garde à
+  zéro exception.
+  Revue adversariale (2 relecteurs Sonnet, une ronde) : côté page 1 P0 (la libération déclenchait la reprise après
+  panne GPU : calque plein écran jamais retiré), corrigé `c1655889` avec test rouge puis vert ; côté serveur 1 P1 (trois
+  rattrapages lisaient `auth/tokens.dat` du dossier et appelaient l API Halo hors du client de l hôte) corrigé
+  `5284854b` avec garde `TestNoApiClientOnTheHostsPath`, 2 P2 sur des contrats faux de notre code corrigés (`05f0c103` :
+  un `Register` raté retire ce qu il a écrit ; `f2f5286b` : jeu introuvable = `StateFailed` + `ErrGameNotFound`), 1 P2 au
+  backlog (préparation des revêtements qui survit à `Close`), 1 P2 reporté à C.1 (garde réseau). Fusion dans
+  `integration/hindsight` (`4bc67f1e`, `1c94e5e4`, non poussé). Gate rejoué par le pilote sur la fusion : build `GOWORK=off`
+  0, tests `theater`, `hostserver` et `publishedcontract` verts, `--check` 0 périmé, deux tsc 0, vitest `src/embed`, `src/lib`
+  et `scene3d` 3 411 verts et seul `particleSimExact` rouge (déjà rouge à v0.2.8), `build:embed` vert ; `cmd/` : les 6
+  rouges connus, `TestJobModuleFormatMapMesh` instable aussi sur la base. Témoin : 3 documents identiques octet pour
+  octet à la base (même décodeur v1.11.1). Worktrees et branches d agents retirés.
+  Pour C.1 (adaptation de LevelUp) : `Config.Source` devient `HTTPClient` + `Credentials` ; `BuildGate` et
+  `BuildRevision` disparaissent ; lecture de `Usage.Textures` retirée ; `ErrGameNotFound` affiché ; côté web `doc`
+  devient `document`, options neuves, `releaseSceneSession` au départ de la page. Garde réseau : le client de la scène
+  remplace `CheckRedirect` et appelle `client.Do`, donc la vérification `netguard.Doer.Verifie` de LevelUp doit vivre
+  dans le `Transport` du client passé, pas dans le `Doer`.
 - [ ] **B.4** #4 et #8 refaites sur 0.2.x (D-9). Gate : leurs tests ; mesure du temps d'ouverture d'un match Forge
   avant/après, journal de l'application (ses règles : pas de mesure A/B chronométrée, gain rapporté par le journal).
 - [ ] **B.5** Les 7 commits de vitesse de la vue : mesure sur 0.2.x (images par seconde sur Live Fire et une carte

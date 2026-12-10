@@ -183,7 +183,7 @@ Noté le 2026-12-10 (relecture des correctifs du décodeur avant la v1.10.0, tro
 Noté le 2026-12-10 (plan du rejeu 3D, B.2 bis point 3). `projectiles[].attach.pose` est publié en trois entiers bruts de 16 bits. Sur 355 cas, la pose se tient à une distance presque fixe du nœud (0,030 de la demi-plage) : une demi-plage de 2 unités la placerait à 0,06 unité du jeu (environ 18 cm), plausible, mais 1 ou 4 ne sont pas exclues (29 vols exploitables seulement, positions arrondies à 3 cm, parent qui bouge). La scène 3D pose donc le projectile au nœud. **Pour reprendre :** un film où un projectile se colle à une cible immobile (véhicule à l'arrêt, joueur qui ne bouge pas), ou la définition du projectile lue dans les fichiers du jeu ; publier un champ neuf en unités du jeu si la plage se prouve.
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (8)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (9)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
@@ -196,6 +196,15 @@ fichiers rangée dans le fork de la scène paniquait sur un module du jeu tronqu
 nombre d'entrées contre la taille du fichier) et sur un `map.mvar` trop imbriqué (récursion sans borne de
 `mapvar/cb2.go`) ; le fork est corrigé. Notre brique publiée `halo-infinite-files-reader` v1.5.1 porte le même code
 (déduit par comparaison des sources) : reporter les deux gardes dans la brique, avec ses tests, à sa prochaine version.
+
+### [rejeu 3D/fork] Préparation des revêtements qui continue après la fermeture de l hôte
+
+Noté le 2026-12-10 (revue de l entrée pour un hôte, étape B.3 du plan du rejeu 3D). Dans le fork, la préparation des
+revêtements que lance `PrepareLibraries` (`internal/hostserver/serve_coatings_setup.go`, copie de
+`cmd/infinite-theater-3d`) tourne sur `context.Background()` ; `theater.Host.Close` n arrête que la file des
+constructions. Après `Close`, l export continue d écrire dans le dossier 3D et peut remettre des constructions dans une
+file arrêtée. Effet : un dossier 3D déplacé ou rouvert juste après la fermeture peut recevoir des écritures tardives.
+Correction attendue : un contexte annulé par `Close`, attendu avant son retour.
 
 ### [rejeu 3D/fork] Chemins GameCMS du service non validés avant lecture
 
