@@ -1538,3 +1538,68 @@ valeur   = "1"
 decodeur = "v1.10.1"
 date     = "2026-12-10"
 raison   = "FILET accepte : la commande d accroupi tenue se publie aussi a 30 Hz (v1.10.1) ; ces tenues etaient toutes retenues par la porte de cadence avant, 267 sur 268 sont publiees et 1 reste non publiee faute de joueur identifiable. Aucun accroupi publie avant ne disparait. Decision de l utilisateur, message du 2026-12-10."
+
+
+[[decision]]
+mesure   = "shotStats.weapons.hitsApprox/presents"
+temoins  = ["084a804d"]
+valeur   = "74"
+decodeur = "v1.11.0"
+date     = "2026-12-10"
+raison   = "Les touches du Disrupteur, du Fusil electrique et du Ravageur se comptent message par message (une regle physique, schema 153) : leurs touches ne sont plus estimees par coefficient, donc moins d armes portent une touche approchee. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons.hitsApprox/presents"
+temoins  = ["0797ce72"]
+valeur   = "15"
+decodeur = "v1.11.0"
+date     = "2026-12-10"
+raison   = "Les touches du Disrupteur, du Fusil electrique et du Ravageur se comptent message par message (une regle physique, schema 153) : leurs touches ne sont plus estimees par coefficient, donc moins d armes portent une touche approchee. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons.hitsApprox/presents"
+temoins  = ["111fa685"]
+valeur   = "19"
+decodeur = "v1.11.0"
+date     = "2026-12-10"
+raison   = "Les touches du Disrupteur, du Fusil electrique et du Ravageur se comptent message par message (une regle physique, schema 153) : leurs touches ne sont plus estimees par coefficient, donc moins d armes portent une touche approchee. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons.hitsApprox/presents"
+temoins  = ["e5adf7b2"]
+valeur   = "56"
+decodeur = "v1.11.0"
+date     = "2026-12-10"
+raison   = "Les touches du Disrupteur, du Fusil electrique et du Ravageur se comptent message par message (une regle physique, schema 153) : leurs touches ne sont plus estimees par coefficient, donc moins d armes portent une touche approchee. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons.hitsApprox/presents"
+temoins  = ["11de8353"]
+valeur   = "31"
+decodeur = "v1.11.0"
+date     = "2026-12-10"
+raison   = "Les touches du Disrupteur, du Fusil electrique et du Ravageur se comptent message par message (une regle physique, schema 153) : leurs touches ne sont plus estimees par coefficient, donc moins d armes portent une touche approchee. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons.hitsApprox/presents"
+temoins  = ["bfecd02b"]
+valeur   = "13"
+decodeur = "v1.11.0"
+date     = "2026-12-10"
+raison   = "Les touches du Disrupteur, du Fusil electrique et du Ravageur se comptent message par message (une regle physique, schema 153) : leurs touches ne sont plus estimees par coefficient, donc moins d armes portent une touche approchee. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons.hitsApprox/presents"
+temoins  = ["4f77afc1"]
+valeur   = "120"
+decodeur = "v1.11.0"
+date     = "2026-12-10"
+raison   = "Les touches du Disrupteur, du Fusil electrique et du Ravageur se comptent message par message (une regle physique, schema 153) : leurs touches ne sont plus estimees par coefficient, donc moins d armes portent une touche approchee. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.hits.sufficient"
+temoins  = ["0797ce72"]
+valeur   = "7"
+decodeur = "v1.11.0"
+date     = "2026-12-10"
+raison   = "Regle unique par message du Disrupteur, du Fusil electrique et du Ravageur (schema 153) : un joueur passe de 40 a 38 touches (une arme estimee a 24,5 par l ancien coefficient en compte 23), ce qui franchit le seuil de doublons de 1,2 ; sur le parc la part a moins de 3 points de l API monte (95,26 -> 95,42 classique, 76,32 -> 77,34 Fiesta). Decision de l utilisateur, message du 2026-12-10."
