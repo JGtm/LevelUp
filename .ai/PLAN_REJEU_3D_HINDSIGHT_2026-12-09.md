@@ -861,7 +861,12 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   - Carte Forge non mesurée `[!]` : sur Live Fire le bruit d une ouverture à l autre (3 s) dépasse de loin ce que ces
     commits promettent (lecture de tableaux de positions, quelques centaines de ms au plus, déduit de leurs messages) ;
     une mesure sur The Pit ne départagerait pas davantage. À revoir avec l utilisateur s il tient à la mesure Forge.
-  Worktree `installation-08-wt-b5` et ses branches retirés (aucune jonction).
+  Worktree `installation-08-wt-b5` et ses branches retirés (aucune jonction). Mesure Forge : le user n y tient pas (10/12).
+  Question du user (10/12) : plafonner la cadence à 30 ou 60 images par seconde accélère-t-il le chargement ? Mesure
+  sur la base, plafond posé par un script injecté dans la page (aucun code changé) : 30 i/s 27,1 et 26,3 s ; 60 i/s
+  26,6 s ; sans plafond, juste après, 26,5 s. Aucun effet sur le chargement : l écart avec les 30 à 33 s de B.5 vient de
+  la charge de la machine, qui a baissé. Le serveur de la scène est prêt en 4 s environ (journal) ; le reste se passe
+  dans le navigateur.
 - [ ] **B.6** PR ouvertes chez lui (D-12), anciennes #2, #4, #8, #10 fermées ; tag du fork `v0.2.1-levelup.1` et
   release avec le paquet de la scène. Avec D-23, le tag suit sa dernière version fusionnée : `v0.2.8-levelup.1`.
 
