@@ -657,6 +657,15 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
      `adversarial-audit`, registre daté, ne corrige rien ; deux axes : lectures de fichiers (dossier du jeu, dossier 3D,
      `IT3D_EKUR_DIR`, sortie possible de ces dossiers) et plantages qui tueraient le serveur de bureau (panique sur
      entrée tronquée ou vide, ressource jamais libérée). P0 et P1 corrigés dans le fork avant B.6 ; P2 au backlog.
+     Rendu (10/12) : registre `.ai/AUDIT_SCENE3D_HINDSIGHT_2026-12-10.md` ; 0 P0, 5 P1, 2 P2, 12 écartés. P1 : module du
+     jeu tronqué qui panique dans la file de builds sans `recover` ; compte du trailer d'un `.film` partagé non borné ;
+     `map.mvar` imbriqué (dépassement de pile) ; nom de fichier de variante de jeu qui sort du dossier sous Windows ;
+     trois chemins qui ignorent le dossier du jeu de l'hôte (correctif des poses perdu à la fusion). Triage du pilote :
+     les cinq P1 corrigés dans le fork par un agent Sonnet, un commit et un test chacun ; les deux P2 et le report des
+     gardes dans notre brique `halo-infinite-files-reader` (même code) au backlog, section 4. Point « à remonter »
+     (routes de l'application autonome qui prennent un chemin dans le corps : import et export de film, dossier des
+     matchs) : décision du pilote pour B.3, l'entrée de l'hôte ne les monte pas, comme l'ancien mux de l'hôte (aucun
+     changement de comportement).
   1. Fusion de son tag `v0.2.8` dans `integration/hindsight` (conflits attendus : sa copie du décodeur seulement, gardée
      supprimée). Contrôle des lectures neuves de sa scène contre les canaux renommés de D-15.
   2. Son correctif de décodeur `aad49ba3` reporté dans notre décodeur, avec crédit, mesuré sur le parc ; publié dans la
@@ -666,6 +675,13 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
      10/12) entrent à la montée du require (C.1) ; copies : scratchpad `v1110/` et
      `Downloads/Scripts/mesures-precision/cles-instant-2026-12-10/`. Ses fixtures 153 n'ont pas les grenades : elles se
      régénèrent sur v1.11.1 en C.1.
+     Rendu (10/12, agent Sonnet, `-wt-grenades`, abf2b50 et 74693b0 sur 471ae69, non poussés) : borne 250 ms, une
+     grenade tirée finit à sa détonation, crédit Hindsight ; test adapté du sien, rouge avant et vert après (rejoué par
+     le pilote) ; parc (927 films à grenades portées, lecture seule) : 67 grenades liées avant, 182 après, délai médian
+     98 ms, maximum 249 ms ; aucune révision de couche ne bouge, seul `assembly_fb1a1a72` est refigé. Un lien douteux
+     (sœur intacte supprimée 32 ms après la détonation, film `5d1df471`) existe AVANT comme après : décision du pilote,
+     pas un effet du correctif, non bloquant (Découvertes). Préparation de la v1.11.1 (schéma 154, chronique, gate du
+     corpus, équivalence, goldens, fixtures 154) confiée à un agent Sonnet ; PR, tag et release par le pilote.
   3. Outil de veille dans le fork : liste ses commits depuis la dernière fusion, en deux groupes (sa copie du décodeur ;
      le reste), avec les canaux du document qu'ils lisent.
   4. Test de contrat dans le fork : sur les fixtures de contrat de notre décodeur, chaque canal que sa scène lit existe
@@ -796,11 +812,15 @@ Toute découverte hors périmètre s'écrit ici, sans correctif.
   - pings : deux tables de déquantification selon la source (`internal/grammar/vue_a_pings.go:42` et `:101`) ;
   - poussées : un 105 non apparié n'est compté nulle part (`internal/grammar/poussees.go:134`) ;
   - `position.ambiguous` peut compter deux fois (`replay/shots.go:174`).
-- (10/12, capture B.2) `import --chunks` du fork ignore `--matches` : il range le match dans la bibliothèque de
-  `--data` (constaté : écrit dans la bibliothèque réelle de Hindsight, retiré par le pilote et l'index remis à deux
-  matchs). Un film CTF importé sans statistiques (`bcb6d393`) n'a aucun drapeau dans le chemin de construction du fork,
+- (10/12, capture B.2) `import --chunks --matches <copie>` lancé PENDANT qu'un serveur du fork tenait cette copie a
+  rangé le match dans la bibliothèque de `--data` (la bibliothèque réelle de Hindsight ; retiré par le pilote, index
+  remis à deux matchs). Serveur arrêté, le même import respecte `--matches` (rejoué). Cause non établie ; voisin du
+  test déjà rouge `TestStoreLockedRefusesFetchAndMove` : à regarder en B.3 (verrou de la bibliothèque). Un film CTF importé sans statistiques (`bcb6d393`) n'a aucun drapeau dans le chemin de construction du fork,
   avant comme après B.2 (salves 0, captures 0), alors que l'artefact LevelUp du même film en a deux : à regarder en B.3
   (ce que l'hôte passe à la scène pour un film sans statistiques) et à l'écran (`verifs` `h3d-b2-ctf`).
+- (10/12, grenades de distributeur) Sur `5d1df471`, une grenade est liée à une détonation alors que sa sœur intacte est
+  supprimée 32 ms après celle-ci (délai 65 ms) : lien peut-être donné à la mauvaise grenade de la paire, déjà présent
+  avec la borne de 66 ms (`replay/grenade_items.go`).
 
 ## Reprise de session
 
