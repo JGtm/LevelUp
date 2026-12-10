@@ -1,75 +1,75 @@
 {
- "schemaVersion": 152,
+ "schemaVersion": 154,
  "fixtures": [
   {
-   "file": "replay_schema_152_000d5950.json.gz",
+   "file": "replay_schema_154_000d5950.json.gz",
    "film": "000d5950",
    "build": "HI_1_13_0",
-   "schemaVersion": 152,
-   "bytes": 1735522,
+   "schemaVersion": 154,
+   "bytes": 1735511,
    "pointsStride": 1,
    "fullRateStrideMS": 0
   },
   {
-   "file": "replay_schema_152_a521164d.json.gz",
+   "file": "replay_schema_154_a521164d.json.gz",
    "film": "a521164d",
    "build": "HI_1_4_1",
-   "schemaVersion": 152,
+   "schemaVersion": 154,
    "bytes": 896981,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
   {
-   "file": "replay_schema_152_60ae07c4.json.gz",
+   "file": "replay_schema_154_60ae07c4.json.gz",
    "film": "60ae07c4",
    "build": "HI_1_8_0",
-   "schemaVersion": 152,
-   "bytes": 628250,
+   "schemaVersion": 154,
+   "bytes": 628255,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
   {
-   "file": "replay_schema_152_11de8353.json.gz",
+   "file": "replay_schema_154_11de8353.json.gz",
    "film": "11de8353",
    "build": "HI_1_9_0",
-   "schemaVersion": 152,
-   "bytes": 1253146,
+   "schemaVersion": 154,
+   "bytes": 1253127,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
   {
-   "file": "replay_schema_152_111fa685.json.gz",
+   "file": "replay_schema_154_111fa685.json.gz",
    "film": "111fa685",
    "build": "HI_1_10_0",
-   "schemaVersion": 152,
-   "bytes": 1287577,
+   "schemaVersion": 154,
+   "bytes": 1287557,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
   {
-   "file": "replay_schema_152_e5adf7b2.json.gz",
+   "file": "replay_schema_154_e5adf7b2.json.gz",
    "film": "e5adf7b2",
    "build": "HI_1_11_0",
-   "schemaVersion": 152,
-   "bytes": 1600088,
+   "schemaVersion": 154,
+   "bytes": 1600016,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
   {
-   "file": "replay_schema_152_bcb6d393.json.gz",
+   "file": "replay_schema_154_bcb6d393.json.gz",
    "film": "bcb6d393",
    "build": "HI_1_12_0",
-   "schemaVersion": 152,
-   "bytes": 277444,
+   "schemaVersion": 154,
+   "bytes": 277443,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
   {
-   "file": "replay_schema_152_fb1a1a72.json.gz",
+   "file": "replay_schema_154_fb1a1a72.json.gz",
    "film": "fb1a1a72",
    "build": "HI_1_13_0",
-   "schemaVersion": 152,
-   "bytes": 673852,
+   "schemaVersion": 154,
+   "bytes": 673876,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   }
