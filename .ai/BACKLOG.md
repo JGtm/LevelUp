@@ -180,7 +180,7 @@ Noté le 2026-12-10 (relecture des correctifs du décodeur avant la v1.10.0, tro
 
 ### [décodeur/projectiles collés] Plage de la pose d'un projectile collé non prouvée
 
-Noté le 2026-12-10 (plan du rejeu 3D, B.2 bis point 3). `projectiles[].attach.pose` est publié en trois entiers bruts de 16 bits. Sur 355 cas, la pose se tient à une distance presque fixe du nœud (0,030 de la demi-plage) : une demi-plage de 2 unités donnerait 6 cm du jeu par unité près, plausible, mais 1 ou 4 ne sont pas exclues (29 vols exploitables seulement, positions arrondies à 3 cm, parent qui bouge). La scène 3D pose donc le projectile au nœud. **Pour reprendre :** un film où un projectile se colle à une cible immobile (véhicule à l'arrêt, joueur qui ne bouge pas), ou la définition du projectile lue dans les fichiers du jeu ; publier un champ neuf en unités du jeu si la plage se prouve.
+Noté le 2026-12-10 (plan du rejeu 3D, B.2 bis point 3). `projectiles[].attach.pose` est publié en trois entiers bruts de 16 bits. Sur 355 cas, la pose se tient à une distance presque fixe du nœud (0,030 de la demi-plage) : une demi-plage de 2 unités la placerait à 0,06 unité du jeu (environ 18 cm), plausible, mais 1 ou 4 ne sont pas exclues (29 vols exploitables seulement, positions arrondies à 3 cm, parent qui bouge). La scène 3D pose donc le projectile au nœud. **Pour reprendre :** un film où un projectile se colle à une cible immobile (véhicule à l'arrêt, joueur qui ne bouge pas), ou la définition du projectile lue dans les fichiers du jeu ; publier un champ neuf en unités du jeu si la plage se prouve.
 ---
 
 ## 4. Après la 8.3.0, ou bloqué faute de donnée (5)

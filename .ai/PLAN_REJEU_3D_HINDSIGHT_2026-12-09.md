@@ -649,7 +649,11 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   faits 37, `grammar-2026-12-10` ; goldens refigés (les seules lignes neuves après fusion : intervalles d'accroupi des
   trois films à 30 Hz) ; suite complète avec données `-p 1`, lint et vet research : verts. Fixtures de contrat 152
   (e010e929d0 du worktree 3D) : 13 103 108 octets pour un plafond de 13 107 200, marge de 4 Ko. Restent : gate du corpus
-  et équivalence (parc tenu par levelup-39), revue, tag v1.10.1. Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
+  et équivalence (parc tenu par levelup-39), revue, tag v1.10.1.
+  Décisions du user (10/12) : glissade absente de la scène, manque accepté. Plafond des fixtures de contrat : couper la
+  pleine cadence (`fullRate`) des sept fixtures par build au même pas de 500 ms que les points de piste (la référence
+  `000d5950` reste intacte), puis redescendre le plafond à la mesure plus 0,5 Mio ; si un test web dépend de la pleine
+  cadence, relever à 13 Mio à la place. Fait dans la v1.10.1 (agent Sonnet). Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
 - [ ] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
   paquet Go `theater` (ouvrir un dossier de données, enregistrer un match, lancer / annuler / prioriser une
   construction, priorité « High », état, mesure du dossier, suppression d'un match ou d'une carte, état des
