@@ -943,8 +943,17 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
   Revue adversariale (2 relecteurs Sonnet, une ronde) : jetons et réseau de la scène, 0 constat, 9 conditions tenues
   (limite notée : images de profil demandées par la page sans joueur, refusées ; vérif écran en C.6) ; données servies et
   page 3D, 0 constat, 10 conditions tenues. Revue finale Fable lancée.
+  Revue finale (Fable, 11/12) : NON en l état. P0 vérifié par le pilote : l entrée pour un hôte (`web/src/embed/sceneDocument.ts`
+  du fork) ne passe pas le document publié par l adaptation des canaux (`fromPublishedDocument`, appelée seulement par
+  l application autonome) : dans LevelUp la scène perdrait dégâts, gestes, rechargements, vitalité, accroupi ; le test de
+  contrat de l entrée nourrissait la forme de l application, pas celle d un hôte. Correctif dans le fork confié à un agent
+  (adaptation à la frontière de l hôte, comme D-15 le fixe ; test rouge puis vert sur la forme publiée ; reporté sur les PR
+  #13 et #14). P1 : séquence de C.5 complétée (D-20, ci-dessous) ; gardes du fork sans automate : workflow de CI ajouté au
+  fork par le même agent. P2 : trois inexactitudes de l ADR 0051 et de `CLAUDE.md` corrigées (`7a89978465`) ; ancien dépôt
+  de textures de la scène (455 Mo, plus lu) : backlog. Reste sans défaut : serveur hébergé sans la scène, réseau prêté,
+  causes de mort, mise à jour du dossier 3D sans perte de match (déduit pour la lecture des dossiers de match).
 - [ ] **C.5** Fusion de `feat/rejeu-3d-hindsight` dans `release/v8.3.0`, CI lue. À la publication de la 8.3.0 (geste du
-  user) : régénération UNIQUE du parc, puis `backfill-killsource --force`, puis mesure « après » `diag-precision-film`
+  user) : régénération UNIQUE du parc, puis `backfill-usage-summary` (résumés d usage, révision `us9` du décodeur v1.11.1, D-20), puis `backfill-pad-tiers --force` (prises de socle, D-20), puis `backfill-killsource --force`, puis mesure « après » `diag-precision-film`
   rangée dans `mesures-precision/v1.10.0-<date>/` et comparée à v1.9.4 (D-11), puis `diag-portages` sur les 10 films de
   A.5 ter point 9 (copies des bases), à version égale.
   Dès que la release dépend de la scène Hindsight (paquet web et `replace` du `go.mod` montés) : prévenir la session des
