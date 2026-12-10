@@ -127,7 +127,7 @@ Rien à coder tant que la vérification à l'écran n'est pas faite ou que la re
 
 ---
 
-## 3. Décodeur de film (7)
+## 3. Décodeur de film (6)
 
 Chaque entrée demande une recherche ou une version de la brique `halo-infinite-film-decoder` (la v1.8.0 est publiée et montée), puis, le cas échéant, une montée dans LevelUp. Les restes `[!]` du plan du 29 novembre, dont la reprise dépend d'une condition, sont au registre des reports (`.ai/REGISTRE_REPORTS.md`). Depuis le 2026-12-09 (décision du user), les cinq entrées de cette section sont versées dans la prochaine version du décodeur, celle du plan `.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md`, avec les verdicts de l'étape 0 du plan du 8 décembre (`.ai/annexes_backlog_1208/etape0.md`, sections 0.3 à 0.5) : une seule publication, une seule régénération du parc.
 
@@ -173,11 +173,6 @@ ligne, F2). (5) Deux cas de fin de vie restent `unknown` : remise en place horlo
 **Pour reprendre :** à la prochaine version du décodeur, avec la mesure de vitesse appariée au repos.
 
 ---
-
-### [décodeur/rechargements] La place d'un rechargement est sans doute mal attribuée, comme l'était celle des gestes
-
-Noté le 2026-12-10 (plan du rejeu 3D du 9 décembre, découvertes de l'étape A.5 ter, point 8). Le champ `reloads[].place` publie l'index de joueur écrit par le message de rechargement. Cet index est de la même famille que celui des gestes, que la v1.10.0 du décodeur a corrigés : l'auteur d'un geste est désormais l'occupant de la piste désignée par l'unité de l'en-tête. La place d'un rechargement est donc sans doute fausse sur les mêmes films (arrivants en cours de partie, sièges vacants). Ce n'est ni mesuré ni corrigé. **Pour reprendre :** mesurer l'écart entre l'index du message et l'unité de l'en-tête sur les rechargements, comme pour les gestes ; si la mesure le prouve, appliquer la même règle (l'occupant de la piste de l'unité), avec un compteur des réattributions.
-
 
 ### [décodeur/lancers et tirs] Trois cas où un lancer ou un tir peut aller au mauvais objet sans compteur
 

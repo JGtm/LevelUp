@@ -607,12 +607,27 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   compilation de son hôte. Témoins : `go vet ./...` sans erreur ; ses tests Go et vitest ciblés verts ; le témoin
   d'unification A.7.5 rejoué depuis son serveur sur 5 films ; à l'écran du pilote par capture : un match natif et un
   match CTF identiques avant/après sur les sections adaptées (tirs, morts, gestes).
+  Rendu (10/12, agent Sonnet, `integration/hindsight` e3c2f861 à cf035008, non poussé) : copie du décodeur supprimée,
+  `require` v1.10.0 ; adaptation à sa frontière de lecture (Go : `serve_*.go`, `internal/build` ; web :
+  `lib/replay/publishedDocument.ts`, plus deux correctifs de lecture : auteur d'un geste à la dernière trame d'une vie,
+  `vitals[]` découpé par vie). Rejoué par le pilote : build et vet `GOWORK=off` code 0, vitest ciblé 33 sur 33, tsc 0.
+  Six tests de `cmd` rouges, les mêmes sur a2a5a7bf (chemin court Windows, jeu absent). Témoin sur 5 films : tirs,
+  grenades, projectiles, ramassages, équipements et scores identiques ; écarts attendus (fins de vie, objectifs plus
+  justes, gestes de bots sans joueur). Ce que sa scène perd : les trois points de B.2 bis, plus deux constats neufs :
+  l'auteur d'un rechargement (201 sur 1 087 donnés à un autre joueur sur une grande bataille ; un tir du joueur
+  précède le rechargement 171 fois avec l'ancien slot contre 14 avec le nouveau) et les sauts des builds 1.11 et
+  avant (0 contre 2 747 et 1 364). Décisions du pilote : ces deux points entrent en B.2 bis (même principe que la
+  décision du user : ce que sa scène lit) ; aucune neutralisation provisoire de la pose des projectiles collés, la
+  v1.10.1 passe avant le tag du fork (B.6). Reste de B.2 : la capture à l'écran avant/après, faite APRÈS B.2 bis.
 - [ ] **B.2 bis** (décision du user du 10/12, après le tag v1.10.0) Les trois écarts de contenu du témoin A.7.5, dans
   une v1.10.1 du décodeur, chacun statué `[x]` ou `[!]` selon ce que sa scène lit vraiment au contrôle à l'écran de B.2 :
   (1) postures accroupi et glissade : chercher d'abord pourquoi notre lecture `i29` / `i62` ne donne rien sur les builds
   récents ; une estimation par la cinématique, s'il le faut, est un repli nommé soumis au user ; (2) responsable d'un
   dégât gardé quand sa piste est finie (`replay/document_damage.go:189`) ; (3) pose des projectiles collés en unités
-  du jeu, si sa conversion se prouve. Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
+  du jeu, si sa conversion se prouve (sa copie divise par une demi-plage de 2 unités, sans preuve écrite) ; (4) auteur
+  d'un rechargement par l'unité de l'en-tête, comme les gestes (entrée du backlog reprise ici) ; (5) sauts des builds
+  1.11 et avant. Deux worktrees depuis `main` 798cd5f : `-wt-v1101a` (`fix/v1.10.1-attribution` : 2 et 4) et
+  `-wt-v1101b` (`fix/v1.10.1-lectures` : 1, 3 et 5), un agent Sonnet chacun. Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
 - [ ] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
   paquet Go `theater` (ouvrir un dossier de données, enregistrer un match, lancer / annuler / prioriser une
   construction, priorité « High », état, mesure du dossier, suppression d'un match ou d'une carte, état des
