@@ -1,3 +1,9 @@
+## [2026-12-10] Rejeu 3D : carte préparée pendant le téléchargement du film, calque Forge unique abandonné (étape B.4) - Complété
+
+- **Décision** : refaire sur la scène 0.2.x nos deux améliorations de chargement, puis les garder selon la mesure. Le calque Forge unique par carte est abandonné par le user (D-25) : sur Bazaar, il retarde d environ 4 s le premier match d une carte et alourdit chaque ouverture d un tiers, pour environ 1,4 s gagnées sur trois modes ; la nouvelle version du contributeur recalcule déjà vite un autre mode.
+- **Résultats** : préparation de la carte et du calque pendant le téléchargement du film fusionnée dans le fork, tests verts, rouges de la scène inchangés ; sa mesure réelle demande un téléchargement depuis l API Halo, renvoyée au contrôle à l écran de l intégration. Incident : un agent a démarré l application sur le dossier réel de l utilisateur moins de 2 minutes ; verrou et adresse laissés retirés, aucun film ni jeton touché ; les consignes passent désormais le dossier de données à chaque commande de l exécutable.
+- **Suite** : B.5 (commits de vitesse de la vue, gardés sur mesure), B.6 (PR chez le contributeur, tag du fork), puis C.1.
+
 ## [2026-12-10] Rejeu 3D : entrée pour un hôte refaite sur la scène 0.2.x (étape B.3) - Complété
 
 - **Décision** : la couche serveur de la scène, écrite en programme principal, est rendue importable par un paquet ENGENDRÉ (copie mécanique par un script, routes servies listées une par une, une route nouvelle arrête la génération) plutôt que par un déplacement de ses fichiers : ses versions se reprennent sans conflit (fusion simulée : 0 conflit ; état ancien : 5 à 15 lignes à corriger). Le serveur de bureau garde la mesure du dossier 3D et la suppression d un match ou d une carte, qu il utilise déjà. Le réseau de la scène passe par ce que l hôte fournit.

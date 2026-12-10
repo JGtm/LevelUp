@@ -114,6 +114,9 @@ la vue de dessus « Satellite » ; un seul décodeur dans le binaire ; aucune pe
   (60 000 lignes) sont sous `internal/`. Le plan supposait un paquet `internal/server` : il n existait déjà plus à
   `eef64907`. Conséquence : B.3 sort sa couche serveur dans un paquet importable de notre fork, en limitant le coût des
   fusions de ses versions (D-22) ; la méthode est fixée par une sonde (B.3, item 0).
+- **D-25** (user, 2026-12-10) : #8 (un calque Forge par carte, quel que soit le mode) est ABANDONNÉE, sur la mesure de B.4 :
+  premier match d une carte ouvert environ 4 s plus tard, calque un tiers plus lourd à chaque ouverture, gain net
+  d environ 1,4 s sur trois modes. Amende D-9 ; aucune PR #8 chez le contributeur.
 
 ## Pistes et chemin critique
 
@@ -821,8 +824,26 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   devient `document`, options neuves, `releaseSceneSession` au départ de la page. Garde réseau : le client de la scène
   remplace `CheckRedirect` et appelle `client.Do`, donc la vérification `netguard.Doer.Verifie` de LevelUp doit vivre
   dans le `Transport` du client passé, pas dans le `Doer`.
-- [ ] **B.4** #4 et #8 refaites sur 0.2.x (D-9). Gate : leurs tests ; mesure du temps d'ouverture d'un match Forge
+- [x] **B.4** #4 et #8 refaites sur 0.2.x (D-9). Gate : leurs tests ; mesure du temps d'ouverture d'un match Forge
   avant/après, journal de l'application (ses règles : pas de mesure A/B chronométrée, gain rapporté par le journal).
+  Rendu (10/12, agent Sonnet, `feat/b4-forge`) : #4 refaite (`55a4dbdb` entrée d identité partagée, `fdca6899` construction
+  mise en file sans que son échec soit rangé, `9396ca40` carte et calque lancés avant le film ; `IdentityOfChunk0` de B.3
+  réutilisé) ; #8 refaite (`d31f0ec9`). Mesure de #8 (journal du serveur, Bazaar, trois films Slayer, CTF, KOTH, stats
+  synthétiques, une exécution par version) : avant, trois calques de 13,2 s, 2,9 s et 2,6 s (59 Mo, 1,78 M triangles) ;
+  après, un calque de 17,3 s (78 Mo, 2,89 M triangles), prêt tout de suite pour les autres modes. Le premier match s ouvre
+  environ 4 s plus tard et chaque ouverture charge un calque plus lourd ; gain net environ 1,4 s sur trois modes.
+  #4 `[x]` : fusionnée seule (`a5fbda44`). Gate rejoué par le pilote sur la fusion : build `GOWORK=off` 0, vet 0, tests
+  `theater`, `hostserver`, `meshjobs`, `build` verts, `--check` 0 périmé, `cmd/` : les 6 rouges connus plus
+  `TestJobModuleFormatMapMesh` (instable sur la base). Mesure réelle de #4 `[!]` : elle exige un téléchargement depuis l API
+  Halo, interdit aux agents ; reportée au contrôle à l écran de C.6 (un match jamais ouvert en 3D : carte préparée pendant
+  le téléchargement).
+  #8 `[!]` : ABANDONNÉE, décision du user du 10/12 (« L abandonner », sur la mesure ci-dessus) ; pas de PR chez le
+  contributeur, l ancienne #8 se ferme en B.6 avec la mesure. Branche et worktree retirés.
+  Incident (10/12) : l agent a lancé l exécutable sans argument, qui a démarré l application sur le dossier réel de
+  l utilisateur (`%LOCALAPPDATA%infinite-theater-3d`) pendant moins de 2 minutes : journaux, profil de la fenêtre,
+  `index.json` réécrit à l identique (2 matchs), verrou et adresse laissés ; le pilote a retiré le verrou et l adresse
+  (processus mort), aucun film ni jeton touché. La sous-commande `decode` écrit aussi son journal dans ce dossier sans
+  `--data` : toute consigne d agent passe désormais `--data` à chaque commande de l exécutable.
 - [ ] **B.5** Les 7 commits de vitesse de la vue : mesure sur 0.2.x (images par seconde sur Live Fire et une carte
   Forge) ; refaits seulement ceux dont le gain se mesure. Statuer chacun `[x]` ou `[!]` avec la mesure.
 - [ ] **B.6** PR ouvertes chez lui (D-12), anciennes #2, #4, #8, #10 fermées ; tag du fork `v0.2.1-levelup.1` et
