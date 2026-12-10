@@ -1603,3 +1603,11 @@ valeur   = "7"
 decodeur = "v1.11.0"
 date     = "2026-12-10"
 raison   = "Regle unique par message du Disrupteur, du Fusil electrique et du Ravageur (schema 153) : un joueur passe de 40 a 38 touches (une arme estimee a 24,5 par l ancien coefficient en compte 23), ce qui franchit le seuil de doublons de 1,2 ; sur le parc la part a moins de 3 points de l API monte (95,26 -> 95,42 classique, 76,32 -> 77,34 Fiesta). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "grenadeItems/duree-totale"
+temoins  = ["fb1a1a72"]
+valeur   = "181836"
+decodeur = "v1.11.1"
+date     = "2026-12-10"
+raison   = "PERTE acceptee : une grenade tiree par un distributeur finit a sa detonation (v1.11.1, correctif repris de Hindsight) ; deux grenades de ce film finissent 1 et 2 trames plus tot, dont une desormais liee a sa detonation (detonated 1 -> 2, unlinked 172 -> 171), soit -3 ms sur la duree totale. Rien d autre ne change sur les 19 temoins. Decision de l utilisateur, message du 2026-12-10."
