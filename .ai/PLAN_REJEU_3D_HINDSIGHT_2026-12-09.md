@@ -867,7 +867,7 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   26,6 s ; sans plafond, juste après, 26,5 s. Aucun effet sur le chargement : l écart avec les 30 à 33 s de B.5 vient de
   la charge de la machine, qui a baissé. Le serveur de la scène est prêt en 4 s environ (journal) ; le reste se passe
   dans le navigateur.
-- [ ] **B.6** PR ouvertes chez lui (D-12), anciennes #2, #4, #8, #10 fermées ; tag du fork `v0.2.1-levelup.1` et
+- [x] **B.6** PR ouvertes chez lui (D-12), anciennes #2, #4, #8, #10 fermées ; tag du fork `v0.2.1-levelup.1` et
   release avec le paquet de la scène. Avec D-23, le tag suit sa dernière version fusionnée : `v0.2.8-levelup.1`.
   Fait (10/12, pilote) : diff du fork depuis v0.2.8 relu avant publication (aucun identifiant Xbox, aucun chemin du
   poste, 206 fichiers ajoutés dont 5 hors code, sans données) ; `integration/hindsight` poussée (a5fbda44) ; tag
@@ -877,6 +877,17 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   En cours : branches des PR (agent Sonnet, `installation-08-wt-pr`, sur son `main` actuel) : décodeur publié, durcissement
   des lectures de fichiers (audit de B.2 ter, PR en plus de D-12 : correctifs de son code), entrée pour un hôte, carte
   avant le film. C.1 lancée en parallèle (elle n attend que le tag, pas les PR).
+  Rendu (10/12, agent Sonnet) : quatre branches sur son `main` actuel (6cb7a01b), empilées 1 -> 2 -> 3 -> 4 (la 2 importe
+  `himap` comme paquet du module racine, apporté par la 1 ; la 3 lit le champ `game` du serveur, apporté par la 2) ;
+  conflits : sa copie du décodeur modifiée chez lui (`aad49ba3`, déjà dans v1.11.1), gardée supprimée ; un conflit de
+  `Replay3DView.tsx` (les deux côtés gardés) ; copie engendrée du serveur inchangée sur son `main` (0 écrit, 0 périmé,
+  aucune route neuve). Gates : build et vet 0 sur les quatre ; aucun test Go rouge sur une branche et vert sur son `main`.
+  Rejoué par le pilote : têtes et empilement, et `shieldBarPixels` (que l agent disait hors de nos commits, alors que
+  `84f8c3e8` touche les fichiers de la barre) : même échec au chargement sur son `main`, environnement. `particleSimExact` :
+  fins de ligne, déjà rouge à v0.2.8.
+  PR ouvertes chez lui : #11 décodeur publié, #12 durcissement, #13 entrée pour un hôte (brouillon, empilée), #14 carte
+  avant le film (brouillon, empilée). Fermées avec renvoi : #2, #4, #10 ; #8 fermée avec la mesure de B.4 (D-25).
+  Worktree `installation-08-wt-pr` retiré (aucune jonction), branches `pr/*` gardées sur le fork pour les PR.
 
 ## Piste C : LevelUp (moyen)
 

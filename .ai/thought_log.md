@@ -1,3 +1,9 @@
+## [2026-12-10] Rejeu 3D : version du fork publiée, propositions ouvertes chez le contributeur (étape B.6) - Complété
+
+- **Décision** : tag `v0.2.8-levelup.1` sur la branche d intégration du fork, préversion GitHub avec le paquet de la scène ; propositions reconstruites sur le `main` actuel du contributeur et empilées, anciennes fermées avec renvoi.
+- **Résultats** : paquet de la scène publié (sans chemin du poste ni identifiant) ; PR #11 (décodeur publié), #12 (durcissement des lectures, en plus de D-12), #13 et #14 (entrée pour un hôte, carte avant le film, brouillons empilés) ; #2, #4, #8, #10 fermées, #8 avec la mesure.
+- **Conclusion** : piste B close. C.1 (montée de LevelUp sur la nouvelle scène et le décodeur v1.11.1) en cours chez un agent.
+
 ## [2026-12-10] Rejeu 3D : les 7 commits de vitesse de la vue mesurés, aucun repris (étape B.5) - Complété
 
 - **Décision** : chaque commit de vitesse porté seul sur la scène 0.2.8, paquet web construit par variante, mesuré dans le navigateur sur un match de Live Fire déjà importé (chargement jusqu à la scène prête, puis 15 s de cadence) ; repris seulement si le gain sort du bruit.
