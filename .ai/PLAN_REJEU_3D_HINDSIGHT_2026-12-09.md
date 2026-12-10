@@ -767,6 +767,24 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
      effets de bord des `init`, entrées à exporter pour l ancienne API de `theater`, coût d une fusion simulée.
      Repli : déplacement des fichiers avec détection des renommages par git. Le gate de B.3 remplace
      `./internal/server/...` par le paquet retenu.
+     Rendu (10/12, agent Sonnet, `installation-08-wt-spike`, `fcb6ce8a` et `452addfa` sur `spike/hostserver`, non
+     poussés) : piste A tenue. `tools/genhostserver/genhostserver.mjs` engendre `internal/hostserver` (118 fichiers, ses
+     fichiers d origine intacts) ; exclus : `main.go`, `window_*` (webview, cgo), `console_*`, `buildguard_*` ; deux
+     bouchons (`shims.go`). `routes.txt` classe chaque route de l application (39 montées sur 98) ; une route non classée
+     arrête la génération. Effets des `init` : `docrev.go` fixe `store.DocumentRevision` (sans effet sur l hôte), rien sur
+     `flag` ni `DefaultServeMux`. Fusion simulée de son `main` (11 commits) : 0 conflit, 0 fichier réécrit ; rejeu du
+     script sur un état plus ancien (22 fichiers de `cmd/` différents) : 4 routes à classer et 7 erreurs de `host.go`,
+     soit 5 à 15 lignes par fusion, jamais de conflit. Rejoué par le pilote : `--check` 0 (118 engendrés, 0 périmé), build
+     `GOWORK=off` 0, vet du paquet 0, ses 3 tests verts. Item 0 `[x]`.
+     Triage du pilote (10/12) : (a) piste A retenue ; (b) ses tests restent dans `cmd/` (même texte, pas de double
+     exécution) ; (c) la mesure du dossier et la suppression d un match ou d une carte sont refaites, leurs changements
+     internes reportés (`meshjobs` : retrait d un module de la file, `safefs`, réalignement de `texcompress`), parce que
+     LevelUp les appelle aujourd hui (`internal/scene3d/host_on.go` : `Usage`, `RemoveMatch`, `RemoveMap`) : les perdre
+     serait une régression ; (d) les 12 routes « à confirmer » se classent sur ce que lit la scène montée par `mountScene`,
+     montées seulement si elle les demande ; (e) l accès réseau de l hôte reste celui qu il passe (interface ou transport
+     HTTP), jamais un client qui ouvre son propre transport (ADR 0042 côté LevelUp) ; (f) révision de cache décidée par
+     l hôte : statuée sur pièces (la sonde la déduit inutile) ; (g) verrou prêté : non refait (D-8). Deux agents Sonnet en
+     parallèle : serveur (`installation-08-wt-b3go`) et web (`installation-08-wt-b3web`).
   paquet Go `theater` (ouvrir un dossier de données, enregistrer un match, lancer / annuler / prioriser une
   construction, priorité « High », état, mesure du dossier, suppression d'un match ou d'une carte, état des
   bibliothèques, `ErrMapUnknown`, résumé d'un match enregistré) ; serveur (règle d'origine et révision de cache
