@@ -869,6 +869,14 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   dans le navigateur.
 - [ ] **B.6** PR ouvertes chez lui (D-12), anciennes #2, #4, #8, #10 fermées ; tag du fork `v0.2.1-levelup.1` et
   release avec le paquet de la scène. Avec D-23, le tag suit sa dernière version fusionnée : `v0.2.8-levelup.1`.
+  Fait (10/12, pilote) : diff du fork depuis v0.2.8 relu avant publication (aucun identifiant Xbox, aucun chemin du
+  poste, 206 fichiers ajoutés dont 5 hors code, sans données) ; `integration/hindsight` poussée (a5fbda44) ; tag
+  `v0.2.8-levelup.1` ; paquet de la scène construit sur l arbre propre (`infinite-theater-3d-scene-0.0.0-integration.a5fbda44.tgz`,
+  sha256 6fc15978…f0c3, intégrité sha512-RbkMsc…DZEOA==, aucun chemin du poste dedans) ; release en préversion avec le
+  paquet. Le contributeur a 17 commits après v0.2.8, sans version : hors de ce plan (D-23).
+  En cours : branches des PR (agent Sonnet, `installation-08-wt-pr`, sur son `main` actuel) : décodeur publié, durcissement
+  des lectures de fichiers (audit de B.2 ter, PR en plus de D-12 : correctifs de son code), entrée pour un hôte, carte
+  avant le film. C.1 lancée en parallèle (elle n attend que le tag, pas les PR).
 
 ## Piste C : LevelUp (moyen)
 
