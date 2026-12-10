@@ -1,3 +1,9 @@
+## [2026-12-10] Rejeu 3D : les 7 commits de vitesse de la vue mesurés, aucun repris (étape B.5) - Complété
+
+- **Décision** : chaque commit de vitesse porté seul sur la scène 0.2.8, paquet web construit par variante, mesuré dans le navigateur sur un match de Live Fire déjà importé (chargement jusqu à la scène prête, puis 15 s de cadence) ; repris seulement si le gain sort du bruit.
+- **Résultats** : la base charge en 30,3 à 33,5 s ; aucune variante ne fait mieux au-delà de ce bruit, deux font plutôt moins bien (33 à 37 s). La cadence reste à 84-86 images par seconde partout, plafonnée par l écran. Un commit était déjà dans 0.2.x. La carte Forge n a pas été mesurée : le bruit de 3 s dépasse ce que ces commits promettent.
+- **Conclusion** : aucun commit repris, les originaux restent sur l ancienne branche du fork ; worktree de mesure retiré. Prochaine étape : B.6 (PR chez le contributeur, tag et release du fork).
+
 ## [2026-12-10] Rejeu 3D : carte préparée pendant le téléchargement du film, calque Forge unique abandonné (étape B.4) - Complété
 
 - **Décision** : refaire sur la scène 0.2.x nos deux améliorations de chargement, puis les garder selon la mesure. Le calque Forge unique par carte est abandonné par le user (D-25) : sur Bazaar, il retarde d environ 4 s le premier match d une carte et alourdit chaque ouverture d un tiers, pour environ 1,4 s gagnées sur trois modes ; la nouvelle version du contributeur recalcule déjà vite un autre mode.

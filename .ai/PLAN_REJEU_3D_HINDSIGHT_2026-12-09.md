@@ -844,8 +844,24 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   `index.json` réécrit à l identique (2 matchs), verrou et adresse laissés ; le pilote a retiré le verrou et l adresse
   (processus mort), aucun film ni jeton touché. La sous-commande `decode` écrit aussi son journal dans ce dossier sans
   `--data` : toute consigne d agent passe désormais `--data` à chaque commande de l exécutable.
-- [ ] **B.5** Les 7 commits de vitesse de la vue : mesure sur 0.2.x (images par seconde sur Live Fire et une carte
+- [x] **B.5** Les 7 commits de vitesse de la vue : mesure sur 0.2.x (images par seconde sur Live Fire et une carte
   Forge) ; refaits seulement ceux dont le gain se mesure. Statuer chacun `[x]` ou `[!]` avec la mesure.
+  Mesure (10/12, pilote) : chaque commit porté seul sur `integration/hindsight` (`a5fbda44`), paquet web construit par
+  variante, servi par l exécutable de la base (`serve --data --matches` dans le scratchpad, jamais le dossier réel),
+  match Slayer de Live Fire déjà importé, page rechargée sans cache puis nom du paquet vérifié ; temps = chargement
+  jusqu à la disparition de la barre et du crédit de chargement, puis 15 s de cadence d images. Résultats (secondes de
+  chargement, premier passage = chauffe) : base 30,5 / 30,3 / 31,0 / 33,5 (chauffe) / 32,5 ; ede4d364 61,5 (chauffe) /
+  33,5 / 33,2 ; a31fc00a 31,0 / 31,4 ; c23ee9f1 30,2 (chauffe) / 29,9 ; c23ee9f1 + f384c7ab 30,8 (chauffe) / 31,2 ;
+  e22f9053 33,8 (chauffe) / 36,7 ; d7fc1421 33,8 (chauffe) / 32,0. Cadence : 84 à 86 images par seconde pour toutes
+  les variantes, base comprise : plafonnée par l écran, elle ne départage rien.
+  Verdict : aucun gain au-delà du bruit de la base (30,3 à 33,5 s) ; ede4d364 et e22f9053 plutôt plus lents.
+  - 168005c6 `[~]` déjà dans 0.2.x (la vérification des shaders est sautée hors build de dev chez le contributeur).
+  - ede4d364, c23ee9f1, a31fc00a, f384c7ab, d7fc1421, e22f9053 `[!]` non refaits : gain non mesurable (chiffres
+    ci-dessus) ; les originaux restent sur `integration/levelup` du fork. f384c7ab mesuré avec c23ee9f1 seulement.
+  - Carte Forge non mesurée `[!]` : sur Live Fire le bruit d une ouverture à l autre (3 s) dépasse de loin ce que ces
+    commits promettent (lecture de tableaux de positions, quelques centaines de ms au plus, déduit de leurs messages) ;
+    une mesure sur The Pit ne départagerait pas davantage. À revoir avec l utilisateur s il tient à la mesure Forge.
+  Worktree `installation-08-wt-b5` et ses branches retirés (aucune jonction).
 - [ ] **B.6** PR ouvertes chez lui (D-12), anciennes #2, #4, #8, #10 fermées ; tag du fork `v0.2.1-levelup.1` et
   release avec le paquet de la scène. Avec D-23, le tag suit sa dernière version fusionnée : `v0.2.8-levelup.1`.
 
