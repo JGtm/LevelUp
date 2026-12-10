@@ -2066,7 +2066,7 @@ La scène du rejeu 3D vient du fork public `JGtm/installation-08` (module
 `github.com/llampwall/infinite-theater-3d`), en deux moitiés qui doivent venir du MÊME commit du fork : le
 module Go (`apps/go-api/go.mod`, compilé seulement avec l'étiquette de build `scene3d`) et le paquet web
 (`@jgtm/infinite-theater-3d-scene`, une archive installée par son adresse). `<court>` désigne les 8
-premiers caractères du commit du fork à prendre, sur sa branche `integration/levelup`.
+premiers caractères du commit du fork à prendre, une version du fork : un tag `vX.Y.Z-levelup.N` de sa branche `integration/hindsight` (le fork est permanent, ADR 0051, amendement du 2026-12-10 ; sa release porte l'archive web).
 
 1. **Sur le fork.** `go test ./theater -run TestContract -count=1` ; puis, dans `web/`,
    `npm run test:run -- src/embed` et `npm run build:embed` (sortie dans `web/dist-embed/`). Emballer un
@@ -2074,12 +2074,11 @@ premiers caractères du commit du fork à prendre, sur sa branche `integration/l
    import, que désigne le champ `types` du `package.json`), `assets/basis_transcoder.js`,
    `assets/basis_transcoder.wasm`, `README.md`, `LICENSE` et un `package.json` dont `version` vaut
    `0.0.0-integration.<court>` et dont `sourceCommit` est le commit complet, par `tar czf
-   infinite-theater-3d-scene-0.0.0-integration.<court>.tgz package`. Publier une pré-version GitHub
-   `scene-<court>` sur `JGtm/installation-08` avec ce fichier en pièce jointe, puis lire l'empreinte de
+   infinite-theater-3d-scene-0.0.0-integration.<court>.tgz package`. Publier une release GitHub du tag
+   `vX.Y.Z-levelup.N` sur `JGtm/installation-08` avec ce fichier en pièce jointe, puis lire l'empreinte de
    l'archive : `sha512-` suivi de `openssl dgst -sha512 -binary <fichier> | openssl base64 -A`.
-2. **Dans LevelUp.** Dans `apps/go-api` : obtenir la pseudo-version par
-   `GOWORK=off go list -m github.com/JGtm/installation-08@<court>`, l'écrire dans le `require` de
-   `github.com/llampwall/infinite-theater-3d` ET dans son `replace` (même valeur), puis `make tidy`. Dans
+2. **Dans LevelUp.** Dans `apps/go-api` : écrire le tag dans le `require` de
+   `github.com/llampwall/infinite-theater-3d` ET dans son `replace` (même valeur), puis `make tidy` avec `GOWORK=off`. Dans
    `apps/web` : pointer `@jgtm/infinite-theater-3d-scene` de `package.json` vers la nouvelle pièce jointe et
    lancer `npm install` ; l'`integrity` écrite dans `package-lock.json` doit être celle lue à l'étape 1. Tant
    que les deux moitiés ne désignent pas le même commit,
@@ -2093,9 +2092,9 @@ premiers caractères du commit du fork à prendre, sur sa branche `integration/l
    `make go-api-lint`. Depuis `apps/web` : `npx tsc -b` (le compilateur vérifie l'adaptation que fait LevelUp des
    entrées de la scène contre les types que livre le paquet) et `npx vitest run src/features/match-replay`. Puis une ligne de
    vérification à l'écran (`verifs`) nommée « scène après montée ».
-5. **Quand le contributeur fusionne la façade** dans son dépôt (ADR 0051) : retirer le `replace`, exiger la
-   version étiquetée du contributeur, rejouer les étapes 2 et 4. S'il ne fusionne pas, le fork reste la source
-   et le crédit est conservé.
+5. **Le fork reste la source** (ADR 0051, amendement du 2026-12-10). Une fois par version de LevelUp, fusionner les
+   nouvelles versions du contributeur dans le fork (jamais l'inverse), lire `tools/upstream-watch` pour ce qui a changé
+   dans son code de décodeur et le reporter dans NOTRE décodeur avec crédit, puis rejouer les étapes 2 et 4.
 
 #### Corpus du tag de build `gamefiles` (cartes **et** catalogues commis)
 

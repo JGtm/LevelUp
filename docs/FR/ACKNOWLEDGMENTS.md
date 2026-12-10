@@ -31,7 +31,7 @@ des références dont nous avons appris, pas du code que nous embarquons, sauf l
   (`cmd/chatter-build`, `static/sounds/halo_infinite/repliques/`). Les textes et les voix eux-mêmes sont lus dans le
   jeu installé ; aucun code n'est repris.
 - **llampwall** ([llampwall](https://github.com/llampwall)) pour le lecteur de rejeu 3D bâti sur le décodeur de film
-  (`llampwall/installation-08`) et les lectures qu'il a apportées : gestes, commandes d'accroupi et de saut, tireur par
+  (`llampwall/installation-08`, tenu comme fork public « Hindsight » pour LevelUp) et les lectures qu'il a apportées : gestes, commandes d'accroupi et de saut, tireur par
   place de contrôle, visées sans position, arme en main, munitions portées, positions à la cadence pleine du film,
   projectiles collés, socles d'équipement. Elles ont été réécrites sous les règles du décodeur (en v1.6.1) ; aucune ligne du
   dépôt de départ n'est copiée.
