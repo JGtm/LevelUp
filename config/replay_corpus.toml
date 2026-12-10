@@ -455,3 +455,1062 @@ valeur   = "3"
 decodeur = "v1.7.0"
 date     = "2026-11-29"
 raison   = "Messages de geste ecrits sans index de joueur, mis au jour par la levee de la porte de cadence (F3.3) ; la feuille reste en echec dans la table de polarite (0 -> 3). Decision de l utilisateur, message du 2026-11-29."
+
+# --- Decisions de l utilisateur, messages des 2026-12-09 et 2026-12-10 (montee du decodeur v1.10.0) ---------
+# Chaque decision est bornee a la valeur mesuree sur son temoin (gate du 2026-12-10, decodeur 209a742).
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["bcb6d393"]
+valeur   = "13"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["bcb6d393"]
+valeur   = "5"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["bcb6d393"]
+valeur   = "14"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_tirs_du_rayon_par_ses_rafales"
+temoins  = ["bcb6d393"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_visee_du_tir_a_la_derniere_lecture_du_slot"
+temoins  = ["bcb6d393"]
+valeur   = "4"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["fb1a1a72"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["fb1a1a72"]
+valeur   = "6"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_touche_par_coefficient_ajuste"
+temoins  = ["fb1a1a72"]
+valeur   = "10"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["d9781168"]
+valeur   = "33"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["d9781168"]
+valeur   = "41"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["c75f33b8"]
+valeur   = "3"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["c75f33b8"]
+valeur   = "28"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_touche_par_coefficient_ajuste"
+temoins  = ["c75f33b8"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_visee_du_tir_a_la_derniere_lecture_du_slot"
+temoins  = ["c75f33b8"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["bf15f7ab"]
+valeur   = "2"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["bf15f7ab"]
+valeur   = "10"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["51ebbc0f"]
+valeur   = "2"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["51ebbc0f"]
+valeur   = "4"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["084a804d"]
+valeur   = "114"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["084a804d"]
+valeur   = "72"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["084a804d"]
+valeur   = "54"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_queue_du_vehicule_a_la_cadence"
+temoins  = ["084a804d"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_sonde_non_lancee_porte_relachee"
+temoins  = ["084a804d"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte : repli deja au registre ; il se declenche sur ce temoin parce que la couverture du fil des morts y est devenue complete (regles de kills reprises). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_touche_par_coefficient_ajuste"
+temoins  = ["084a804d"]
+valeur   = "1427"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "groundWeapons/duree-totale"
+temoins  = ["084a804d"]
+valeur   = "160339"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.attacker/presents"
+temoins  = ["084a804d"]
+valeur   = "2923"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.by/presents"
+temoins  = ["084a804d"]
+valeur   = "2696"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.effect/presents"
+temoins  = ["084a804d"]
+valeur   = "2993"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.gen/presents"
+temoins  = ["084a804d"]
+valeur   = "2993"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.slot/presents"
+temoins  = ["084a804d"]
+valeur   = "2993"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.t/presents"
+temoins  = ["084a804d"]
+valeur   = "2993"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.target/presents"
+temoins  = ["084a804d"]
+valeur   = "2993"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage/n"
+temoins  = ["084a804d"]
+valeur   = "2993"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons.hits/presents"
+temoins  = ["084a804d"]
+valeur   = "181"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : un message de tir d une arme que le jeu ne connait pas n est pas un tir (precision par arme) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons.shots/presents"
+temoins  = ["084a804d"]
+valeur   = "181"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : un message de tir d une arme que le jeu ne connait pas n est pas un tir (precision par arme) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons.w/presents"
+temoins  = ["084a804d"]
+valeur   = "161"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : un message de tir d une arme que le jeu ne connait pas n est pas un tir (precision par arme) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons/n"
+temoins  = ["084a804d"]
+valeur   = "181"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : un message de tir d une arme que le jeu ne connait pas n est pas un tir (precision par arme) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "shotStats.weapons/total"
+temoins  = ["084a804d"]
+valeur   = "181"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : un message de tir d une arme que le jeu ne connait pas n est pas un tir (precision par arme) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.padDating.uncovered"
+temoins  = ["084a804d"]
+valeur   = "149"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["0797ce72"]
+valeur   = "2"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_tirs_du_rayon_par_ses_rafales"
+temoins  = ["0797ce72"]
+valeur   = "8"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_touche_par_coefficient_ajuste"
+temoins  = ["0797ce72"]
+valeur   = "385"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_touches_du_cremateur_par_ses_secondaires"
+temoins  = ["0797ce72"]
+valeur   = "4"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["111fa685"]
+valeur   = "45"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["111fa685"]
+valeur   = "15"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["111fa685"]
+valeur   = "20"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_queue_de_la_tourelle_au_modele_du_tag"
+temoins  = ["111fa685"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_tirs_du_rayon_par_ses_rafales"
+temoins  = ["111fa685"]
+valeur   = "8"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_touche_par_coefficient_ajuste"
+temoins  = ["111fa685"]
+valeur   = "151"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["e5adf7b2"]
+valeur   = "52"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["e5adf7b2"]
+valeur   = "32"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["e5adf7b2"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_tirs_du_rayon_par_ses_rafales"
+temoins  = ["e5adf7b2"]
+valeur   = "11"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_touche_par_coefficient_ajuste"
+temoins  = ["e5adf7b2"]
+valeur   = "712"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_visee_du_tir_a_la_derniere_lecture_du_slot"
+temoins  = ["e5adf7b2"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["60ae07c4"]
+valeur   = "3"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_sonde_non_lancee_porte_relachee"
+temoins  = ["60ae07c4"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte : repli deja au registre ; il se declenche sur ce temoin parce que la couverture du fil des morts y est devenue complete (regles de kills reprises). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["a349fea8"]
+valeur   = "106"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["a349fea8"]
+valeur   = "3"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["a349fea8"]
+valeur   = "104"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "groundWeapons/duree-totale"
+temoins  = ["a349fea8"]
+valeur   = "226526"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.presence.t0/presents"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.presence.tHigh/presents"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.presence.tLow/presents"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.presence/n"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.presence/total"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.spawns/n"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.spawns/total"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.weapon/presents"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.x/presents"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.y/presents"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates.z/presents"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padCandidates/n"
+temoins  = ["a349fea8"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.padDating.uncovered"
+temoins  = ["a349fea8"]
+valeur   = "144"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["a521164d"]
+valeur   = "47"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["a521164d"]
+valeur   = "19"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "groundWeapons/duree-totale"
+temoins  = ["a521164d"]
+valeur   = "99392"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padPickups.t/presents"
+temoins  = ["a521164d"]
+valeur   = "57"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padPickups.xuid/presents"
+temoins  = ["a521164d"]
+valeur   = "57"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "padPickups/par-xuid/*"
+temoins  = ["a521164d"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.padDating.ambiguous"
+temoins  = ["a521164d"]
+valeur   = "11"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.padDating.dated"
+temoins  = ["a521164d"]
+valeur   = "57"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.padDating.named"
+temoins  = ["a521164d"]
+valeur   = "57"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.padDating.uncovered"
+temoins  = ["a521164d"]
+valeur   = "35"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["11de8353"]
+valeur   = "7"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["11de8353"]
+valeur   = "2"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["11de8353"]
+valeur   = "22"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_queue_de_la_tourelle_au_modele_du_tag"
+temoins  = ["11de8353"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_sonde_non_lancee_porte_relachee"
+temoins  = ["11de8353"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte : repli deja au registre ; il se declenche sur ce temoin parce que la couverture du fil des morts y est devenue complete (regles de kills reprises). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_tirs_du_rayon_par_ses_rafales"
+temoins  = ["11de8353"]
+valeur   = "11"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_tirs_ecrits_a_defaut_des_projectiles_crees"
+temoins  = ["11de8353"]
+valeur   = "11"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_touche_par_coefficient_ajuste"
+temoins  = ["11de8353"]
+valeur   = "177"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "coverage.projectiles.shotLinked"
+temoins  = ["11de8353"]
+valeur   = "204"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : lien projectile vers tir retire quand le tir sort de shots[] ou qu un tir voisin a position estimee le rend ambigu. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "projectiles.shot/presents"
+temoins  = ["11de8353"]
+valeur   = "204"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : lien projectile vers tir retire quand le tir sort de shots[] ou qu un tir voisin a position estimee le rend ambigu. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "V-3 action hors vie"
+temoins  = ["50247b26"]
+valeur   = "50"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte : vieux film dont les generations de corps valent toujours 1 ; un tir pendant un trou de replication ne prouve pas le meme corps, la vie reste coupee et ses tirs sont hors vie. Decision de l utilisateur, message du 2026-12-10 ; une autre preuve est au backlog."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["50247b26"]
+valeur   = "120"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["50247b26"]
+valeur   = "24"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["50247b26"]
+valeur   = "78"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "groundWeapons/duree-totale"
+temoins  = ["50247b26"]
+valeur   = "86228"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.padDating.uncovered"
+temoins  = ["50247b26"]
+valeur   = "43"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : une arme de socle reste sur son socle jusqu a son premier mouvement (reprise du rejeu 3D), le repos devient une occupation du socle ; candidats devenus de vrais socles ; une prise devenue ambigue est gardee ambigue (prudent). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["bfecd02b"]
+valeur   = "10"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["bfecd02b"]
+valeur   = "14"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["bfecd02b"]
+valeur   = "26"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_queue_du_vehicule_a_la_cadence"
+temoins  = ["bfecd02b"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_sonde_non_lancee_porte_relachee"
+temoins  = ["bfecd02b"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte : repli deja au registre ; il se declenche sur ce temoin parce que la couverture du fil des morts y est devenue complete (regles de kills reprises). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_touche_par_coefficient_ajuste"
+temoins  = ["bfecd02b"]
+valeur   = "203"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_tours_du_vehicule_a_la_cadence"
+temoins  = ["bfecd02b"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["4f77afc1"]
+valeur   = "145"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["4f77afc1"]
+valeur   = "114"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["4f77afc1"]
+valeur   = "210"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_queue_du_vehicule_a_la_cadence"
+temoins  = ["4f77afc1"]
+valeur   = "3"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_sonde_non_lancee_porte_relachee"
+temoins  = ["4f77afc1"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte : repli deja au registre ; il se declenche sur ce temoin parce que la couverture du fil des morts y est devenue complete (regles de kills reprises). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_touche_par_coefficient_ajuste"
+temoins  = ["4f77afc1"]
+valeur   = "2265"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_tours_de_la_tourelle_au_modele_du_tag"
+temoins  = ["4f77afc1"]
+valeur   = "4"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_visee_du_tir_a_la_derniere_lecture_du_slot"
+temoins  = ["4f77afc1"]
+valeur   = "121"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.attacker/presents"
+temoins  = ["4f77afc1"]
+valeur   = "6228"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.by/presents"
+temoins  = ["4f77afc1"]
+valeur   = "6189"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.effect/presents"
+temoins  = ["4f77afc1"]
+valeur   = "6396"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.gen/presents"
+temoins  = ["4f77afc1"]
+valeur   = "6396"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.slot/presents"
+temoins  = ["4f77afc1"]
+valeur   = "6396"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.t/presents"
+temoins  = ["4f77afc1"]
+valeur   = "6396"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.target/presents"
+temoins  = ["4f77afc1"]
+valeur   = "6396"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage.w/presents"
+temoins  = ["4f77afc1"]
+valeur   = "3887"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "offUnitDamage/n"
+temoins  = ["4f77afc1"]
+valeur   = "6396"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : le coup mortel compte hors corps passe dans damage[] avec sa victime (la fin de vie avance jusqu au tir qui tue) ; la base etait fausse. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.projectiles.shotAmbiguous"
+temoins  = ["4f77afc1"]
+valeur   = "25"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "Filet accepte : lien projectile vers tir retire quand le tir sort de shots[] ou qu un tir voisin a position estimee le rend ambigu. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_interpolee_dans_la_vie"
+temoins  = ["396cfc92"]
+valeur   = "56"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["396cfc92"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_tirs_du_rayon_par_ses_rafales"
+temoins  = ["396cfc92"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-09"
+raison   = "FAUX accepte TEMPORAIREMENT : regle estimee de la precision par arme, nommee au registre a la demande de l utilisateur ; acceptee le temps de finir le chantier precision, a revoir (on pourra faire mieux ou autrement). Decision de l utilisateur, message du 2026-12-09."
+
+[[decision]]
+mesure   = "R-1 repli repli_visee_du_tir_lue_dans_le_record"
+temoins  = ["396cfc92"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte : repli deja au registre (2026-11-13) ; 57 tirs de plus publies sur ce temoin (reprise : tout enregistrement de tir d un corps est un tir). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "coverage.shots.aim.record"
+temoins  = ["396cfc92"]
+valeur   = "1"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte : repli deja au registre (2026-11-13) ; 57 tirs de plus publies sur ce temoin (reprise : tout enregistrement de tir d un corps est un tir). Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_sur_l_echantillon_voisin"
+temoins  = ["0a247154"]
+valeur   = "3"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
+[[decision]]
+mesure   = "R-1 repli repli_position_du_tir_tenue_par_l_immobilite"
+temoins  = ["0a247154"]
+valeur   = "7"
+decodeur = "v1.10.0"
+date     = "2026-12-10"
+raison   = "FAUX accepte TEMPORAIREMENT : position, slot ou visee estimes d un tir publie (reprise du rejeu 3D : tout enregistrement de tir d un corps est un tir), nommes au registre ; a retirer quand une lecture de la position ou de la visee existera. Decision de l utilisateur, message du 2026-12-10."
+
