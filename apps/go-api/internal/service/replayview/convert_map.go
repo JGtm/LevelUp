@@ -31,6 +31,9 @@ func toObjectiveZoneDTO(v replay.ObjectiveZoneDTO) replaydoc.ObjectiveZoneDTO {
 		Radius: v.Radius,
 		FwdX:   v.FwdX,
 		FwdY:   v.FwdY,
+		UpZ:    v.UpZ,
+		DownZ:  v.DownZ,
+		TypeID: v.TypeID,
 	}
 }
 

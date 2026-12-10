@@ -36,11 +36,11 @@ const MO: ReplayMapObjectives = {
   zones: [
     {
       role: 'strongholds_zone', team: OBJECTIVE_TEAM_NEUTRAL,
-      x: 5, y: 5, z: 1, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1,
+      x: 5, y: 5, z: 1, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1, upZ: 0, downZ: 0, typeId: 0,
     },
     {
       role: 'flag_delivery', team: 1,
-      x: 8, y: 2, z: 1, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0,
+      x: 8, y: 2, z: 1, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0, upZ: 0, downZ: 0, typeId: 0,
     },
   ],
   markers: [{ role: 'flag_spawn', team: 0, x: 1, y: 9, z: 1 }],

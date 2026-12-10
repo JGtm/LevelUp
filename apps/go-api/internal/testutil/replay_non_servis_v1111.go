@@ -16,8 +16,6 @@ const (
 		"la fiche ne lit que les compteurs qui disent qu'une valeur est approximative et ils sont deja servis."
 	motifV1111Scene = "2026-12-10 (decodeur v1.11.1) : lu par la scene 3D dans le document qu'elle prepare elle-meme " +
 		"(`KillCauses` : adaptateur `scene3d` ; `Flight`, `Item`, `EquipClass` : sa copie du document), jamais par le rejeu 2D."
-	motifV1111Zone = "2026-12-10 (decodeur v1.11.1) : etendue verticale et type d'objet d'une zone d'objectif ; la scene 3D les " +
-		"lit pour dessiner le mur d'une zone de colline, la page lui passe 0 (marqueur) tant qu'aucun lecteur ne les sert."
 )
 
 func init() {
@@ -29,9 +27,6 @@ func init() {
 	ReplayChampsNonServis["ReplayDocument.KillCauses"] = motifV1111Scene
 	for _, cle := range []string{"GrappleLine.Item", "GroundWeapon.Flight", "MapWeaponPads.EquipmentPads", "MapWeaponPadDTO.EquipClass"} {
 		ReplayChampsNonServis[cle] = motifV1111Scene
-	}
-	for _, cle := range []string{"ObjectiveZoneDTO.UpZ", "ObjectiveZoneDTO.DownZ", "ObjectiveZoneDTO.TypeID"} {
-		ReplayChampsNonServis[cle] = motifV1111Zone
 	}
 	for _, cle := range []string{"Damage.Category", "Hit.Category", "Shot.Charged", "MapWeaponPadDTO.EquipGlow"} {
 		ReplayChampsNonServis[cle] = motifV1111Champ

@@ -70,4 +70,4 @@ require (
 
 // La scène 3D (ADR 0051) : le module du contributeur, exigé au tag du fork public permanent
 // (branche d'intégration `integration/hindsight`, D-22 ; ses versions y sont fusionnées une fois par version de LevelUp).
-replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.2.8-levelup.2 // commit 387a9bdd
+replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.2.8-levelup.2 // commit 387a9bdd ; web a5fbda44 (v0.2.8-levelup.1 : la v0.2.8-levelup.2 ne change que le module Go)

@@ -134,12 +134,12 @@ function sceneVehicleShotOf(source: VehicleShotSource | null) {
 }
 
 /**
- * Un objectif de la 2D sous la forme de la scène. Le serveur de LevelUp ne publie ni l'étendue verticale d'une zone
- * (`upZ`, `downZ`) ni le type d'objet du fichier de carte (`typeId`) : la scène lit 0 pour « marqueur ou serveur plus
- * ancien » et ne dessine alors pas le mur de la zone.
+ * Un objectif de la 2D sous la forme de la scène : l'étendue verticale d'une zone (`upZ`, `downZ`) et le type d'objet du
+ * fichier de carte (`typeId`) viennent du document, comme chez le contributeur ; 0 pour un repère, que la scène ne
+ * dessine pas comme un mur.
  */
 function sceneObjectiveOf(o: ObjectiveElementReady): PageAction['mapObjectives'][number] {
-  return { ...o, upZ: 0, downZ: 0, typeId: 0 }
+  return { ...o, upZ: o.upZ ?? 0, downZ: o.downZ ?? 0, typeId: o.typeId ?? 0 }
 }
 
 /** pageAction3dOf assemble l'entrée « action » de la scène, hors la date fractionnaire des tirs. */

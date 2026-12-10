@@ -11428,6 +11428,8 @@ export interface components {
             total_score: number;
         };
         ObjectiveZoneDTO: {
+            /** Format: float */
+            downZ: number;
             family: string;
             /** Format: float */
             fwdX: number;
@@ -11442,6 +11444,10 @@ export interface components {
             role: string;
             /** Format: int64 */
             team: number;
+            /** Format: int32 */
+            typeId: number;
+            /** Format: float */
+            upZ: number;
             /** Format: float */
             x: number;
             /** Format: float */
