@@ -468,6 +468,36 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
      finir le chantier, à revoir ensuite (« on pourra certainement faire mieux ou différemment plus tard ») : acceptation
      à inscrire au manifeste du gate avec cette raison ; (b) et (d) : instruire avant de décider (agent Sonnet sur les
      19 témoins copiés du gate, sans lecture du parc).
+     Instruction faite (scratchpad `instr_tirs/`) : 502 tirs hors vie. 362 viennent d'unités sans corps publié
+     (objets de classe véhicule, slots 768 à 1023) ou hors table (enregistrement mal lu) ; 138 sont de vrais tirs de
+     joueur hors de la vie publiée (36 tourelle du Warthog, 34 corps pas encore répliqué, 67 vie coupée au trou de
+     réplication sur les films anciens). Grenades : le lancer écrit le handle du projectile créé, qui retrouve la
+     naissance de 166 lancers sur 166 ; le choix au plus proche se trompe 29 fois (jusqu'à 244 m ; vérifié par le
+     pilote sur `gren_all.json`). Décisions du user (09/12) : grenades placées par cette lecture, le repli est retiré ;
+     chercher la lecture des 138 avant le tag. Choix du pilote : les 362 sortent de `shots[]` et sont comptés (unité
+     qui n'est pas un corps de joueur, lecture). Correctifs sur `fix/revue-a7` (worktree `-wt-revue-a7`) : grenades,
+     tirs des unités sans corps, `AttachScoreTimeline` (P2 vérifié de la revue, contrat public), cas manquants du
+     test de l'auteur du geste. Recherche des 138 : suite de l'instruction.
+     Recherche des 138 faite (10/12) : 35 tirs de tourelle et 26 tirs de la mort trouvent leur corps par lecture
+     (index du tireur contre vie publiée ; unité égale à la dernière création lue du slot) ; 9 viennent d'un corps sans
+     aucune position (traités comme les 362) ; 69 sur les vieux films tombent dans des vies coupées par le repli du trou
+     de réplication. Décision du user (10/12) : un tir de la même unité dans le trou recoud la vie, seulement sur un film
+     qui écrit des générations de corps distinctes (règle générale) ; les tirs hors vie restants des vieux films sont
+     acceptés au contrôle, avec une ligne de backlog pour un autre témoin. Les trois règles vont sur `fix/revue-a7`.
+     Fait (10/12, 375881b à 08333dc, sept commits) : grenades par le handle (`grenades[].s = projectile_handle`,
+     `coverage.grenades.byHandle`, repli au plus proche supprimé du code et du registre) ; tirs sans unité ou d'une unité
+     qui n'est pas un corps hors de `shots[]` (`position.noUnit`, `notABody`) ; tir de tourelle par la vie publiée et
+     tir de la mort par la création du corps ; coupure du trou contredite par un tir du même corps
+     (`coverage.bridge.livesCutContradicted`) ; `AttachScoreTimeline` ; tests de l'auteur du geste. Gate rejoué par le
+     pilote : build, vet, vet research, `go test ./...` sans données, code 0. Fusion en avance rapide dans
+     `feat/reprises-hindsight`. Puis c7d1785 : six replis nommés (positions `held`, `interp`, `nearest`, `last`, tir
+     ambigu, visée à la dernière lecture), comptés sur les tirs publiés, et double comptage de `position.ambiguous`
+     corrigé ; gate sans données rejoué par le pilote, code 0 ; avance rapide. Décision du user (10/12) : ces six
+     replis acceptés TEMPORAIREMENT au contrôle, comme ceux de la précision. Gate du corpus relancé sur c7d1785
+     (scratchpad `gate3/`).
+  6 (fait le 09/12, avancé). Revue du diff cumulé : deux relecteurs Sonnet (lot 3D ; causes, gestes, backlog). Aucun
+     P0 ni P1. P2 corrigés : effacement de la courbe de score par `AttachScoreTimeline(doc, nil)`, tests de l'auteur du
+     geste. P2 au backlog : voir Découvertes.
   4. Sa scène compile contre la branche : dans un worktree temporaire de `hs/main`, `replace` du décodeur vers la
      branche, `go vet ./...` sans symbole absent du décodeur.
      Fait le 09/12 (`hs/main` eef64907, décodeur 1b801ec) : 7 erreurs dans `internal/build` (Damages, Src, By,
@@ -568,6 +598,16 @@ Toute découverte hors périmètre s'écrit ici, sans correctif.
 - 2026-12-09 (A.5 ter point 8) : `reloads[].place` publie l'index de joueur écrit par le message de recharge, de la même
   famille que celui des gestes ; il est sans doute faux sur les mêmes films (arrivants, sièges vacants). Non mesuré,
   non corrigé ici.
+- 2026-12-09 (A.7.6, P2 de la revue, déduits sauf mention) :
+  - l'auteur d'un geste ne consulte pas le pont pour une vie anonyme (`replay/document_gestes.go`, `auteurDeLUnite`), comme
+    la victime d'une touche (`document_hits.go`, `resolveurDeTouches.victime`), et l'index du message gardé n'est pas compté ;
+  - P1 (règle du user du 09/12 : toute règle estimée est un repli nommé), à traiter avant le tag, après la recherche des
+    138 tirs : les sources de position estimées des tirs (`held`, `interp`, `nearest`, `last`, ambigu au plus proche) et
+    la visée `LastKnown` ne sont pas au registre des replis (`replay/shots_remplissage.go`, `shots_visee.go:108`) ;
+  - `NoTeams` du score : les compteurs nommés des slots bas ne sont pas lus (`score_timeline_stats.go:30`) ;
+  - pings : deux tables de déquantification selon la source (`internal/grammar/vue_a_pings.go:42` et `:101`) ;
+  - poussées : un 105 non apparié n'est compté nulle part (`internal/grammar/poussees.go:134`) ;
+  - `position.ambiguous` peut compter deux fois (`replay/shots.go:174`).
 
 ## Reprise de session
 
