@@ -127,7 +127,7 @@ Rien à coder tant que la vérification à l'écran n'est pas faite ou que la re
 
 ---
 
-## 3. Décodeur de film (6)
+## 3. Décodeur de film (7)
 
 Chaque entrée demande une recherche ou une version de la brique `halo-infinite-film-decoder` (la v1.8.0 est publiée et montée), puis, le cas échéant, une montée dans LevelUp. Les restes `[!]` du plan du 29 novembre, dont la reprise dépend d'une condition, sont au registre des reports (`.ai/REGISTRE_REPORTS.md`). Depuis le 2026-12-09 (décision du user), les cinq entrées de cette section sont versées dans la prochaine version du décodeur, celle du plan `.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md`, avec les verdicts de l'étape 0 du plan du 8 décembre (`.ai/annexes_backlog_1208/etape0.md`, sections 0.3 à 0.5) : une seule publication, une seule régénération du parc.
 
@@ -177,6 +177,10 @@ ligne, F2). (5) Deux cas de fin de vie restent `unknown` : remise en place horlo
 ### [décodeur/lancers et tirs] Trois cas où un lancer ou un tir peut aller au mauvais objet sans compteur
 
 Noté le 2026-12-10 (relecture des correctifs du décodeur avant la v1.10.0, trois constats sans gravité bloquante). (1) Un lancer de grenade se place d'abord par une naissance de projectile dans la fenêtre de 200 ms ou par le corps du lanceur, et seulement ensuite par le handle de son projectile : une naissance d'un autre lancer peut l'emporter sur le handle quand le projectile du lancer n'a pas de piste (`replay/grenades.go`, `locateThrow`). (2) La « première piste de la clé née au lancer ou après » n'a pas de borne haute : un lancer sans piste peut prendre la piste d'un lancer suivant de la même clé (`premiereNaissanceDepuis`) ; mesuré sur les 19 films témoins : 1 lancer sur 168 placés par le handle partage sa piste, et 9 lancers placés par les autres règles. (3) Un tir de tourelle ou d'une unité qui n'est pas un corps va au slot le plus proche quand deux vies publiées du même joueur couvrent la trame, sans compter l'ambiguïté (`replay/shots_corps.go`, `parLaVieDuJoueur`). **Pour reprendre :** mesurer sur le parc la fréquence de chaque cas ; puis, selon la mesure, refuser une naissance de clé différente du handle, borner la recherche par le lancer suivant de la même clé, et compter le choix ambigu du corps.
+
+### [décodeur/projectiles collés] Plage de la pose d'un projectile collé non prouvée
+
+Noté le 2026-12-10 (plan du rejeu 3D, B.2 bis point 3). `projectiles[].attach.pose` est publié en trois entiers bruts de 16 bits. Sur 355 cas, la pose se tient à une distance presque fixe du nœud (0,030 de la demi-plage) : une demi-plage de 2 unités donnerait 6 cm du jeu par unité près, plausible, mais 1 ou 4 ne sont pas exclues (29 vols exploitables seulement, positions arrondies à 3 cm, parent qui bouge). La scène 3D pose donc le projectile au nœud. **Pour reprendre :** un film où un projectile se colle à une cible immobile (véhicule à l'arrêt, joueur qui ne bouge pas), ou la définition du projectile lue dans les fichiers du jeu ; publier un champ neuf en unités du jeu si la plage se prouve.
 ---
 
 ## 4. Après la 8.3.0, ou bloqué faute de donnée (5)

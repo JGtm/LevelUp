@@ -627,7 +627,29 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   du jeu, si sa conversion se prouve (sa copie divise par une demi-plage de 2 unités, sans preuve écrite) ; (4) auteur
   d'un rechargement par l'unité de l'en-tête, comme les gestes (entrée du backlog reprise ici) ; (5) sauts des builds
   1.11 et avant. Deux worktrees depuis `main` 798cd5f : `-wt-v1101a` (`fix/v1.10.1-attribution` : 2 et 4) et
-  `-wt-v1101b` (`fix/v1.10.1-lectures` : 1, 3 et 5), un agent Sonnet chacun. Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
+  `-wt-v1101b` (`fix/v1.10.1-lectures` : 1, 3 et 5), un agent Sonnet chacun.
+  Points 2 et 4 faits (7cbb28b, `-wt-v1101a`) : `By` = slot de l'unité nommée dès qu'une vie publiée du slot a commencé
+  au plus tard à la frame, vie finie comprise, aussi sur `offUnitDamage[].by` (compteurs `damagesByEnded`, `NoLife`,
+  `offUnitByEnded`, `NoLife`) ; rechargements par l'unité de l'en-tête, fonction partagée avec les gestes
+  (`coverage.reloads.reassigned`) ; schéma 152, faits 37, `grammar-2026-12-10`. Sur 5 films : `damage[].by` +2 à
+  +6 %, rechargements réattribués 199 sur 1 087 et 56 sur 815 ; aucun autre champ de `damage[]` ne change. Suite sans
+  données rejouée par le pilote : code 0. Décision du pilote : règle de `By` validée (le message nomme le responsable,
+  sa mort ne l'efface pas). Fixtures de contrat à régénérer à l'intégration des deux branches.
+  Points 1, 3 et 5 (51cb185, `-wt-v1101b`, 17 films) : `i29` et `i62` ne sont plus annoncés par le film (1 annonce sur
+  276 107 records de bipède en 1.9, 0 sur 133 277 en 1.13), aucun autre composant ne porte la posture. (1) accroupi
+  `[x]` : le bouton d'accroupi déjà publié à 60 Hz s'ouvre aux films à 30 Hz (builds 1.9 à 1.11 ; 93 à 100 % des tenues
+  publiées ; vitesse au sol 1,1 à 1,5 dans une tenue contre 2,4 à 2,6 hors tenue ; environ une tenue sur cinquante
+  perdue) ; glissade `[!]` : même bouton que l'accroupi, aucune lecture ; la règle cinématique de sa copie donne 70 à
+  75 % de précision sur le seul film qui lit les deux états, sous le seuil de 90 % du user pour une règle estimée :
+  non publiée. (3) `[!]` plage de la pose non prouvée (355 cas : distance presque fixe au nœud, 0,06 unité avec une
+  demi-plage de 2, mais 1 ou 4 non exclues) : décision du pilote, son hôte pose le projectile au nœud (écart de
+  l'ordre de 20 cm, déduit) ; preuve de la plage au backlog. (5) `[!]` sauts à 30 Hz : l'appui dure un tick dans 74 à
+  87 % des cas, 47 à 57 % des sauts seulement ont un appui lu ; `jumpDerived` reste le canal, son hôte le lit déjà.
+  Fusion des deux branches (9cbb315, `fix/v1.10.1-attribution`) : une entrée de chronique v152 unique, schéma 152,
+  faits 37, `grammar-2026-12-10` ; goldens refigés (les seules lignes neuves après fusion : intervalles d'accroupi des
+  trois films à 30 Hz) ; suite complète avec données `-p 1`, lint et vet research : verts. Fixtures de contrat 152
+  (e010e929d0 du worktree 3D) : 13 103 108 octets pour un plafond de 13 107 200, marge de 4 Ko. Restent : gate du corpus
+  et équivalence (parc tenu par levelup-39), revue, tag v1.10.1. Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
 - [ ] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
   paquet Go `theater` (ouvrir un dossier de données, enregistrer un match, lancer / annuler / prioriser une
   construction, priorité « High », état, mesure du dossier, suppression d'un match ou d'une carte, état des
@@ -680,6 +702,10 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
 ## Découvertes
 
 Toute découverte hors périmètre s'écrit ici, sans correctif.
+
+- (10/12, B.2 bis) `knockbacks`, `projectileCreations` et `attachments` gardent la condition « piste vivante » sur
+  leur responsable : un auteur mort y est perdu comme l'était celui des dégâts. Non traité (hors de ce que la scène a
+  montré perdre au témoin de B.2).
 
 - 2026-12-09 (A.0) : l'agent a supprimé un fichier `ours.txt` dans un dossier temporaire partagé qu'il n'avait pas
   créé à cet endroit ; perte éventuelle pour une autre session, non vérifiable.
