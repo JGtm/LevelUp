@@ -611,7 +611,7 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   construction en KTX2 et celle d'un calque Forge varient d'une exécution à l'autre SUR LE CODE DE DÉPART ; leur témoin
   est la structure (4 852 blocs, 660 maillages, 757 matériaux identiques) et le même ensemble d'empreintes avant et
   après, pas l'octet.
-- [ ] **B.2** (après A.7) Décodeur publié : `third_party/film-decoder` supprimé, `require github.com/JGtm/halo-infinite-film-decoder v1.10.0`,
+- [x] **B.2** (après A.7) Décodeur publié : `third_party/film-decoder` supprimé, `require github.com/JGtm/halo-infinite-film-decoder v1.10.0`,
   et son hôte adapté à nos canaux (D-15) : Go (`internal/build`, `internal/mapmesh` et suivants) et web (frontière
   de lecture du document). Liste fermée des lectures à adapter : section 2.3 de `reprises_decodeur.md` et la
   compilation de son hôte. Témoins : `go vet ./...` sans erreur ; ses tests Go et vitest ciblés verts ; le témoin
@@ -639,11 +639,33 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   responsable +5,5 %, +5,5 %, +4,3 % ; projectiles collés : distance au nœud 0. Décision du pilote : la capture à
   l'écran se fait une seule fois, après B.2 ter, sur la scène fusionnée (elle couvre les deux étapes ; un écart se
   rattache à l'une ou l'autre par la même capture sur `0057ae83`).
+  Capture (10/12, pilote, scène fusionnée `b1b9b804`, serveur du fork sur une COPIE de sa bibliothèque de matchs) :
+  match natif Detachment (Assassin par équipe, 1.13) en 3D : morts, fil des morts, score, corps en 3e personne, armes et
+  minicarte justes ; le document est reconstruit au schéma 152 par notre décodeur. Match CTF : `bcb6d393` (témoin CTF du
+  corpus) importé depuis l'archive sans ses statistiques : aucun drapeau, AVANT (a2a5a7bf, sa copie du décodeur, schéma
+  150) comme APRÈS (schéma 152) ; pas une régression de B.2 (Découvertes) ; contrôle CTF versé à la collection `verifs`
+  (`h3d-b2-ctf`, décision du user du 10/12). Statut B.2 : `[x]` ; le point CTF `[!]` -> `verifs`.
 - [ ] **B.2 ter** (D-22, D-23) Ses versions jusqu'à v0.2.8 et le suivi durable :
+  Rendu (10/12, agent Sonnet, `91780e2d` fusion de v0.2.8, `f6c2f924` outil `tools/upstream-watch.mjs`, `9c9b0d03`
+  usage dans `docs/TODO.md`, `b1b9b804` test de contrat `internal/build/publishedcontract`, non poussés) : six conflits,
+  tous dans sa copie du décodeur, gardée supprimée ; aucune lecture neuve à adapter (`grenadeLabels`, `abilityLabels`,
+  `matchId`, `shots`, `stances` publiés) ; test de contrat prouvé par échec (trois renommages). Rejoué par le pilote :
+  build et vet 0, `publishedcontract` vert, outil de veille 4 tests sur 4 et sortie lue (8 commits depuis v0.2.8, aucun
+  dans le décodeur) ; témoin : 3 documents identiques octet pour octet à ceux de `0057ae83`. Items 1, 3, 4 `[x]`.
+  5. (décision du user du 10/12, rapportée par la session précision) Audit ciblé du code de sa scène que compile
+     `internal/scene3d` sous `-tags=scene3d`, à la version fusionnée : un relecteur Sonnet, une ronde, skill
+     `adversarial-audit`, registre daté, ne corrige rien ; deux axes : lectures de fichiers (dossier du jeu, dossier 3D,
+     `IT3D_EKUR_DIR`, sortie possible de ces dossiers) et plantages qui tueraient le serveur de bureau (panique sur
+     entrée tronquée ou vide, ressource jamais libérée). P0 et P1 corrigés dans le fork avant B.6 ; P2 au backlog.
   1. Fusion de son tag `v0.2.8` dans `integration/hindsight` (conflits attendus : sa copie du décodeur seulement, gardée
      supprimée). Contrôle des lectures neuves de sa scène contre les canaux renommés de D-15.
   2. Son correctif de décodeur `aad49ba3` reporté dans notre décodeur, avec crédit, mesuré sur le parc ; publié dans la
-     v1.11.0 de la session précision si elle l'accepte, sinon dans une v1.11.1.
+     v1.11.0 de la session précision si elle l'accepte, sinon dans une v1.11.1. Réponse de la session précision
+     (10/12) : v1.11.1, après sa v1.11.0 (que le user a autorisée telle que contrôlée) ; la branche
+     `fix/grenades-distributeur` repart de `main` au tag v1.11.0. Ses 8 décisions du gate (acceptées par le user le
+     10/12) entrent à la montée du require (C.1) ; copies : scratchpad `v1110/` et
+     `Downloads/Scripts/mesures-precision/cles-instant-2026-12-10/`. Ses fixtures 153 n'ont pas les grenades : elles se
+     régénèrent sur v1.11.1 en C.1.
   3. Outil de veille dans le fork : liste ses commits depuis la dernière fusion, en deux groupes (sa copie du décodeur ;
      le reste), avec les canaux du document qu'ils lisent.
   4. Test de contrat dans le fork : sur les fixtures de contrat de notre décodeur, chaque canal que sa scène lit existe
@@ -774,6 +796,11 @@ Toute découverte hors périmètre s'écrit ici, sans correctif.
   - pings : deux tables de déquantification selon la source (`internal/grammar/vue_a_pings.go:42` et `:101`) ;
   - poussées : un 105 non apparié n'est compté nulle part (`internal/grammar/poussees.go:134`) ;
   - `position.ambiguous` peut compter deux fois (`replay/shots.go:174`).
+- (10/12, capture B.2) `import --chunks` du fork ignore `--matches` : il range le match dans la bibliothèque de
+  `--data` (constaté : écrit dans la bibliothèque réelle de Hindsight, retiré par le pilote et l'index remis à deux
+  matchs). Un film CTF importé sans statistiques (`bcb6d393`) n'a aucun drapeau dans le chemin de construction du fork,
+  avant comme après B.2 (salves 0, captures 0), alors que l'artefact LevelUp du même film en a deux : à regarder en B.3
+  (ce que l'hôte passe à la scène pour un film sans statistiques) et à l'écran (`verifs` `h3d-b2-ctf`).
 
 ## Reprise de session
 
