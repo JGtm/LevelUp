@@ -619,6 +619,8 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   avant (0 contre 2 747 et 1 364). Décisions du pilote : ces deux points entrent en B.2 bis (même principe que la
   décision du user : ce que sa scène lit) ; aucune neutralisation provisoire de la pose des projectiles collés, la
   v1.10.1 passe avant le tag du fork (B.6). Reste de B.2 : la capture à l'écran avant/après, faite APRÈS B.2 bis.
+  Décision du user (10/12) : la capture est faite par le pilote ; si elle n'est pas concluante ou bute, elle passe à la
+  collection `verifs` du user.
 - [x] **B.2 bis** (décision du user du 10/12, après le tag v1.10.0) Les trois écarts de contenu du témoin A.7.5, dans
   une v1.10.1 du décodeur, chacun statué `[x]` ou `[!]` selon ce que sa scène lit vraiment au contrôle à l'écran de B.2 :
   (1) postures accroupi et glissade : chercher d'abord pourquoi notre lecture `i29` / `i62` ne donne rien sur les builds
