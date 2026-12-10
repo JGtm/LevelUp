@@ -98,6 +98,16 @@ la vue de dessus « Satellite » ; un seul décodeur dans le binaire ; aucune pe
 - **D-14** (user, 2026-12-09) : l'affichage du taux de touches à la tête (où, sous quelle forme, maquettes) est HORS
   de ce plan : une autre session le prendra. Ce plan livre la donnée (`damages[].category` dans le décodeur, A.3) et
   la mesure de concordance (C.3), rien dans l'interface.
+- **D-22** (user, 2026-12-10) : le fork devient PERMANENT. Mesure qui l'a décidé : depuis notre base `eef64907`, le
+  contributeur a publié v0.2.2 à v0.2.8 (182 commits, 281 fichiers) sans répondre à nos PR ; fusionnées chez nous, elles
+  ne heurtent que sa copie du décodeur (6 fichiers, un seul correctif). Conséquences : on fusionne SES versions dans
+  `integration/hindsight` (jamais l'inverse), une fois par version de LevelUp ; ses changements de décodeur sont listés
+  par un outil de veille et reportés dans notre décodeur avec crédit ; un test de contrat du fork échoue quand sa scène
+  lit un canal absent de notre document ; les PR restent ouvertes chez lui (D-12) sans rien attendre ; l'ADR 0051 est
+  amendée en C.1 (le `replace` vers le fork n'est plus provisoire).
+- **D-23** (user, 2026-12-10) : ses versions v0.2.2 à v0.2.8 entrent dans ce plan, donc dans la 8.3.0 (étape B.2 ter),
+  avec son correctif de décodeur (grenades de distributeur liées à leur détonation dans un film de matchmaking :
+  fenêtre de suppression 66 ms -> 250 ms, son commit `aad49ba3`) reporté dans notre décodeur.
 
 ## Pistes et chemin critique
 
@@ -621,6 +631,25 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   v1.10.1 passe avant le tag du fork (B.6). Reste de B.2 : la capture à l'écran avant/après, faite APRÈS B.2 bis.
   Décision du user (10/12) : la capture est faite par le pilote ; si elle n'est pas concluante ou bute, elle passe à la
   collection `verifs` du user.
+  Montée v1.10.1 (10/12, agent Sonnet, 34f865df et 0057ae83, non poussés) : accroupi lu de `crouchCommand` à la
+  frontière (remplace l'ancienne composante quand le film le publie) ; projectile collé posé au nœud (pose brute
+  retirée du type et de `flights3d.ts`) ; dégât posthume : `by` d'une vie finie accepté, pas d'arc. Rejoué par le
+  pilote : build et vet `GOWORK=off` code 0, tsc 0, vitest des trois fichiers touchés 64 sur 64 ; aucun xuid ni chemin
+  du poste dans le diff. Témoin sur 3 films (1.11, 1.9, Forge 1.13) : accroupis 0 -> 722, 821, 73 ; dégâts avec
+  responsable +5,5 %, +5,5 %, +4,3 % ; projectiles collés : distance au nœud 0. Décision du pilote : la capture à
+  l'écran se fait une seule fois, après B.2 ter, sur la scène fusionnée (elle couvre les deux étapes ; un écart se
+  rattache à l'une ou l'autre par la même capture sur `0057ae83`).
+- [ ] **B.2 ter** (D-22, D-23) Ses versions jusqu'à v0.2.8 et le suivi durable :
+  1. Fusion de son tag `v0.2.8` dans `integration/hindsight` (conflits attendus : sa copie du décodeur seulement, gardée
+     supprimée). Contrôle des lectures neuves de sa scène contre les canaux renommés de D-15.
+  2. Son correctif de décodeur `aad49ba3` reporté dans notre décodeur, avec crédit, mesuré sur le parc ; publié dans la
+     v1.11.0 de la session précision si elle l'accepte, sinon dans une v1.11.1.
+  3. Outil de veille dans le fork : liste ses commits depuis la dernière fusion, en deux groupes (sa copie du décodeur ;
+     le reste), avec les canaux du document qu'ils lisent.
+  4. Test de contrat dans le fork : sur les fixtures de contrat de notre décodeur, chaque canal que sa scène lit existe
+     après la frontière de lecture ; un canal absent fait échouer le test.
+  Gate : build et vet `GOWORK=off`, tsc, vitest ciblé, ses tests Go hors les six rouges connus ; témoin sur 3 films ;
+  puis la capture à l'écran de B.2 (match natif et CTF : tirs, morts, gestes).
 - [x] **B.2 bis** (décision du user du 10/12, après le tag v1.10.0) Les trois écarts de contenu du témoin A.7.5, dans
   une v1.10.1 du décodeur, chacun statué `[x]` ou `[!]` selon ce que sa scène lit vraiment au contrôle à l'écran de B.2 :
   (1) postures accroupi et glissade : chercher d'abord pourquoi notre lecture `i29` / `i62` ne donne rien sur les builds
@@ -683,7 +712,7 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
 - [ ] **B.5** Les 7 commits de vitesse de la vue : mesure sur 0.2.x (images par seconde sur Live Fire et une carte
   Forge) ; refaits seulement ceux dont le gain se mesure. Statuer chacun `[x]` ou `[!]` avec la mesure.
 - [ ] **B.6** PR ouvertes chez lui (D-12), anciennes #2, #4, #8, #10 fermées ; tag du fork `v0.2.1-levelup.1` et
-  release avec le paquet de la scène.
+  release avec le paquet de la scène. Avec D-23, le tag suit sa dernière version fusionnée : `v0.2.8-levelup.1`.
 
 ## Piste C : LevelUp (moyen)
 
@@ -691,7 +720,8 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
 
 - [ ] **C.1** Montées : décodeur v1.10.0 (`make tidy`), `replace` vers le fork au tag B.6, paquet web de la scène.
   `internal/scene3d` adapté à `theater` 0.2.x et à ses verrous (D-8). Amendement de l'ADR 0051 (verrous de
-  Hindsight, décodeur unifié, copies rangées dans son module, nom Hindsight dans le crédit).
+  Hindsight, décodeur unifié, copies rangées dans son module, nom Hindsight dans le crédit ; fork permanent de D-22 :
+  fusion de ses versions une fois par version de LevelUp, outil de veille, test de contrat).
 - [ ] **C.2** Fixtures en colonnes régénérées (`LEVELUP_REGEN_COLUMNS_FIXTURES=1`) ; tests du décodeur côté LevelUp.
 - [ ] **C.3** Catégorie par touche (D-10, D-14) : concordance mesurée sur le parc régénéré (touches fatales, catégorie
   par touche contre catégorie de la mort, par arme), rangée dans `annexes_rejeu_3d_hindsight/concordance_categorie.md`
