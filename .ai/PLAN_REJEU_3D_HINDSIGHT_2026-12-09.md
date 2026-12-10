@@ -135,7 +135,7 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   sur 14 289 joueurs appariés). Règle du second indice gardée bien qu'aucun film du parc ne la déclenche (portage
   fidèle, test synthétique). `replay.KillCause` et son option passent en A.6 (champ du document). Les trois fixtures
   rouges avec données (révision killsource montée en A.1) se refigent en A.6. Revue adversariale lancée sur A.1 et A.2.
-  - [ ] **A.2 revue** Revue adversariale de A.1 et A.2 (Sonnet) : fusionnable, aucun P0 ni P1, portage identique au
+  - [x] **A.2 revue** Revue adversariale de A.1 et A.2 (Sonnet) : fusionnable, aucun P0 ni P1, portage identique au
     code du contributeur. À traiter avant le tag (branche `fix/revue-a2`, reprise dans `feat/reprises-hindsight` après
     A.3) : P2-1 la source de la victime au paquet admet tout tag catalogué (40 sous 0x10000) alors que deux seulement la
     justifient : ventiler les lignes gagnées par tag sur le parc, puis restreindre si un tag non justifié apparaît ;
@@ -151,7 +151,7 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
     `0000d627` (13), `0000d57e` (ARME, 10), `00000027` (DEGAT_GLOBAL, 2), `0000b2a5` (INCONNU, 1). Décision du
     pilote : sous 0x10000, seuls `0000005f`, `0000d627` et les classes ARME ou GRENADE sont admis (au plus 3 lignes
     perdent ce repli) ; correctif confié à l'agent de la cause des kills, commit à part.
-- [ ] **A.3** (en cours de clôture) Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
+- [x] **A.3** Lot « grammaire » : genre 30 lu en entier (les deux largeurs « INFERRED » vérifiées par libfilmshell
   quand il la porte, sinon marquées dans la chronique), catégorie de dégât gardée (`damages[].category`), dégâts
   d'entité sans piste de vie. Le genre 30 se juge sur TOUT le rejeu, pas seulement sur les touches (user,
   2026-12-09) : avant d'écrire le lot, lire `.ai/archive/V7.5/REFERENCE_CANAUX_EQUIPEMENT_2026-09-09.md` et dire
@@ -286,7 +286,7 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   catégorie par build (P3-2 de la revue de A.3), gate D-16 (mode déclaré contre scripts), sondes du backlog (A.5 ter
   points 3, 5, 6, 7, 8). Les instruments lisent la carte des faits cuits du parc sans exiger le schéma courant (2e6688d).
   A.6 lancé en parallèle, sans lecture de films.
-- [ ] **A.5 ter** Section 3 du backlog (« Décodeur de film », 5 entrées) versée dans cette version : décision du user du
+- [x] **A.5 ter** Section 3 du backlog (« Décodeur de film », 5 entrées) versée dans cette version : décision du user du
   2026-12-09, rapportée par la session du plan du 8 décembre et confirmée par le user dans cette session le même jour,
   cohérente avec sa D-23 (une version pour ces entrées) et la règle 19 (une régénération).
   Verdicts de son étape 0 : `.ai/annexes_backlog_1208/etape0.md` (§ 0.3 à 0.5). Worktree et branche dédiés
@@ -438,7 +438,7 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   `TestLesBornesDeTestSontLeCatalogueLivre` et `TestGrammarRevSuitLaGrammaire` verts (racine de test réduite au
   catalogue). Release fusionnée dans `feat/rejeu-3d-hindsight` le 09/12 (17cf1f5752, sans conflit ; catalogue identique
   à celui du décodeur ; `go build ./...` vert sous GOWORK) ; au tag, la ligne `go get` du README passe de v1.9.5 à v1.10.0.
-- [ ] **A.7** Gate de publication (dans cet ordre) :
+- [x] **A.7** Gate de publication (dans cet ordre) :
   (Préalables notés le 09/12 : prévenir le chantier précision après A.6 pour sa mesure « après », et avant le tag ; à la
   poussée de `feat/reprises-hindsight`, supprimer la branche distante `fix/precision-v110` du dépôt du décodeur, gardée
   jusque-là par ce chantier. Fait le 09/12 : mesure « après » du chantier précision sur 40 films, feu vert pour le
@@ -572,10 +572,17 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
      vérifiées ; trois P2 au backlog (lancer dont une naissance voisine l'emporte sur le handle ; piste de clé sans borne
      haute, mesurée : 1 lancer sur 168 placés par le handle partage sa piste sur les 19 témoins ; tir de tourelle entre
      deux vies publiées du même joueur, sans compteur).
-  7. (10/12, en cours) levelup-6b et levelup-39 prévenus, rien ne bloque ; v1.9.5 (`main` du décodeur) fusionnée dans la
+  7. (10/12, fait) levelup-6b et levelup-39 prévenus, rien ne bloque ; v1.9.5 (`main` du décodeur) fusionnée dans la
      branche (5fd6e90, seul conflit : la ligne `go get` du README) ; README à v1.10.0 ; branche poussée, PR #47 ; CI :
      tout vert sauf golangci-lint (15 constats : constantes, complexité, De Morgan), corrigés sans changement de sortie
      (agent Sonnet, goldens et fixtures de contrat comme témoins) avant la fusion.
+     Fait : a0705d0 (constantes, sous-fonctions ; trois `//nolint` justifiés là où une extraction changerait l'empreinte
+     d'une couche, commentaires hors empreinte) ; lint local 0, goldens et fixtures de contrat verts sans `-update`,
+     `revision` vert. CI de la PR #47 : 6 sur 6. PR squashée : `main` 798cd5f, identique à la branche ; tag `v1.10.0`
+     posé et résolu par le proxy Go ; release GitHub publiée (note du scratchpad `release_v1.10.0.md`, chiffres des 19
+     témoins et de la mesure de précision sur 40 films) ; branches distantes `fix/precision-v110` et
+     `feat/reprises-hindsight` supprimées ; levelup-39 prévenu (rebase de sa branche sur le tag).
+  Clos le 10/12 : A.2 revue, A.3 (suite avec données verte le 10/12) et A.5 ter (points `[!]` écrits) clos avec A.7.
   7. Prévenir la session v1.9.4 si elle est ouverte, puis tag `v1.10.0`, release GitHub disant chaque changement de
      sortie (dont : cause et icône des kills de mêlée d'abordage, du Scrap Cannon et de la grenade à pointes ; le
      schéma saute à 151).
