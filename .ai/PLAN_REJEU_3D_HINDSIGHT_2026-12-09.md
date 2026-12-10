@@ -619,7 +619,7 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   avant (0 contre 2 747 et 1 364). Décisions du pilote : ces deux points entrent en B.2 bis (même principe que la
   décision du user : ce que sa scène lit) ; aucune neutralisation provisoire de la pose des projectiles collés, la
   v1.10.1 passe avant le tag du fork (B.6). Reste de B.2 : la capture à l'écran avant/après, faite APRÈS B.2 bis.
-- [ ] **B.2 bis** (décision du user du 10/12, après le tag v1.10.0) Les trois écarts de contenu du témoin A.7.5, dans
+- [x] **B.2 bis** (décision du user du 10/12, après le tag v1.10.0) Les trois écarts de contenu du témoin A.7.5, dans
   une v1.10.1 du décodeur, chacun statué `[x]` ou `[!]` selon ce que sa scène lit vraiment au contrôle à l'écran de B.2 :
   (1) postures accroupi et glissade : chercher d'abord pourquoi notre lecture `i29` / `i62` ne donne rien sur les builds
   récents ; une estimation par la cinématique, s'il le faut, est un repli nommé soumis au user ; (2) responsable d'un
@@ -653,7 +653,19 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   Décisions du user (10/12) : glissade absente de la scène, manque accepté. Plafond des fixtures de contrat : couper la
   pleine cadence (`fullRate`) des sept fixtures par build au même pas de 500 ms que les points de piste (la référence
   `000d5950` reste intacte), puis redescendre le plafond à la mesure plus 0,5 Mio ; si un test web dépend de la pleine
-  cadence, relever à 13 Mio à la place. Fait dans la v1.10.1 (agent Sonnet). Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
+  cadence, relever à 13 Mio à la place. Fait dans la v1.10.1 (agent Sonnet).
+  Fait (096b148 du décodeur, 9b9a3fe4cb du worktree 3D) : pleine cadence des pistes, projectiles et vols d'armes coupée
+  à 500 ms (premier, dernier échantillon et lacunes gardés), `fullRateStrideMS` au manifeste et au type web ; jeu de
+  13 103 108 à 8 352 860 octets (-36 %), plafond 8,5 Mio ; goldens inchangés. 16 tests web du rejeu rouges à
+  l'identique avant et après la coupe (clés `grenadeItems`, `padCandidatePicks` inconnues du schéma web, etc.) : C.2.
+  Gate du corpus (scratchpad `gate6/`) : banc ok sur 19 témoins, schéma 130 -> 152 ; seul filet neuf
+  `crouchCommand.noPlayer` (4, 6 et 1 sur trois témoins à 30 Hz, tenues autrefois toutes retenues par la porte),
+  accepté par le user (10/12) et inscrit (e8063e7c36). Équivalence : écarts sur `reloads` (16 films, comptes égaux) et
+  l'artefact seulement, refigée, 20 sur 20 ; l'outil réécrit ses faits dans le cache de données du dépôt principal
+  (cache, le serveur de développement les redécode). Relecture Sonnet du diff 798cd5f..096b148 : aucun constat
+  recevable, 11 conditions vérifiées. CI de la PR #48 : 6 sur 6. Tag `v1.10.1` sur `main` 9cb57af, release publiée,
+  proxy Go OK ; levelup-39 prévenu (sa v1.11.0, règle des touches, schéma 153, se rebase dessus).
+  Statut B.2 bis : 1 accroupi `[x]`, glissade `[!]` (manque accepté par le user), 2 `[x]`, 3 `[!]`, 4 `[x]`, 5 `[!]`. Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
 - [ ] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
   paquet Go `theater` (ouvrir un dossier de données, enregistrer un match, lancer / annuler / prioriser une
   construction, priorité « High », état, mesure du dossier, suppression d'un match ou d'une carte, état des
