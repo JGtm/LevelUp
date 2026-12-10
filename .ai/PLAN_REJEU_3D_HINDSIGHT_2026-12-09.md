@@ -935,6 +935,14 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
 - [ ] **C.4** Gates : `go test ./...` et `-tags=integration` des paquets touchés, `go test -tags=scene3d ./internal/scene3d/...`,
   `make desktop-test`, e2e Windows du serveur, specs de rasterisation, `npx vitest run` complet une fois par le pilote,
   `make check-types`. Revue adversariale du diff cumulé (Sonnet), puis revue finale (Fable) de A + B + C.
+  Gates (11/12, pilote, en série, journaux lus en entier) : `go test ./...` 0 (255 paquets ok) ; `-tags=integration` des
+  15 paquets touchés 0 ; build `-tags=scene3d ./cmd/server` 0 ; tests `scene3d` + `archlint` étiquetés 0 ; paquets du job
+  Windows de la CI 0 ; briques 0 ; e2e Windows (arrêt propre) 0 ; lint ratchet : 1 ligne trop longue (aide de
+  `diag-portages`, ajoutée par la branche), corrigée `93f1f83cf8`, relancé 0 ; `make desktop-test` 0 ; `make check-types` 0 ;
+  imports entre features 0 ; vitest complet 0 (1 671 fichiers, 18 133 tests) ; rasterisation 3 sur 3.
+  Revue adversariale (2 relecteurs Sonnet, une ronde) : jetons et réseau de la scène, 0 constat, 9 conditions tenues
+  (limite notée : images de profil demandées par la page sans joueur, refusées ; vérif écran en C.6) ; données servies et
+  page 3D, 0 constat, 10 conditions tenues. Revue finale Fable lancée.
 - [ ] **C.5** Fusion de `feat/rejeu-3d-hindsight` dans `release/v8.3.0`, CI lue. À la publication de la 8.3.0 (geste du
   user) : régénération UNIQUE du parc, puis `backfill-killsource --force`, puis mesure « après » `diag-precision-film`
   rangée dans `mesures-precision/v1.10.0-<date>/` et comparée à v1.9.4 (D-11), puis `diag-portages` sur les 10 films de
