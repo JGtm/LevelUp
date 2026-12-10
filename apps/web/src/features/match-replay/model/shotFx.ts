@@ -141,6 +141,9 @@ export function buildShotFx(
   const out: ShotFxEntry[] = []
   for (const [rang, s] of tirs.entries()) {
     if (seatedAtSlot && !seatedAtSlot(s.slot, s.t, s.t)) continue
+    // Un tir dont le décodeur n'a pu lire aucune position (`ps = none`) reste dans les comptes, mais n'est pas
+    // dessiné : il n'a pas d'endroit où poser son éclair.
+    if ('ps' in s && s.ps === 'none') continue
     const label = s.w ? doc.weaponLabels?.[s.w] : undefined
     // DEUX JOINTURES, DANS CET ORDRE — la MÊME que celle du son (`shotSoundStem`) : le registre
     // des armes de JOUEUR d'abord, puis le REGISTRE DES ARMES DE VÉHICULE du document (schéma 69,

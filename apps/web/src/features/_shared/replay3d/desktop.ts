@@ -99,9 +99,7 @@ export interface Replay3DDesktopState {
   maps: Replay3DMapEntry[]
   /** Place des cartes et des calques de leurs matchs, en octets. */
   maps_bytes: number
-  /** Place du dépôt de textures que les calques des cartes partagent, en octets ; elle compte dans le plafond. */
-  textures_bytes: number
-  /** Place des cartes et du dépôt de textures au-dessus du plafond, en octets ; zéro quand le plafond est tenu. */
+  /** Place des cartes au-dessus du plafond, en octets ; zéro quand le plafond est tenu. */
   over_cap_bytes: number
   /** Place des bibliothèques communes, jamais supprimées, en octets. */
   libraries_bytes: number

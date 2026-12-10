@@ -13400,6 +13400,7 @@ export interface components {
             h?: number;
             /** Format: float */
             p?: number;
+            ps?: string;
             /** Format: int32 */
             slot: number;
             /** Format: int64 */

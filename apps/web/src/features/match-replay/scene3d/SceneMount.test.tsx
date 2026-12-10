@@ -15,9 +15,9 @@ const releaseSceneSession = vi.fn()
 vi.mock('@jgtm/infinite-theater-3d-scene', () => ({ mountScene, releaseSceneSession }))
 vi.mock('@jgtm/infinite-theater-3d-scene/scene3d.css', () => ({}))
 
-import { releaseScene3dSession, SceneMount } from './SceneMount'
+import { releaseScene3dSession, SceneMount, type PageSceneHost } from './SceneMount'
 
-function hostOf(matchId: string, mapKey?: string): SceneHost {
+function hostOf(matchId: string, mapKey?: string): PageSceneHost {
   return {
     mapKey,
     serverBase: '/api/v1/scene3d',

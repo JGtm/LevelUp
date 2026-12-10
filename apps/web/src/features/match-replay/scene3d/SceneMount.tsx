@@ -24,6 +24,12 @@ import { createSceneSessionKeeper, sceneSessionKey } from './sceneSessionKeeper'
 
 type SceneModule = typeof import('@jgtm/infinite-theater-3d-scene')
 
+/**
+ * L'hôte que la page donne à la scène : celui du paquet, plus la clé de la carte du match (`mapKey`), qui n'est lue que
+ * par le gardien de session (`sceneSessionKey`). Le paquet garde sa carte sous sa propre clé et ignore ce champ.
+ */
+export type PageSceneHost = SceneHost & { mapKey?: string }
+
 /** Charge la scene et sa feuille de style (un seul chargement, partage entre les montages). */
 let sceneModule: Promise<SceneModule> | null = null
 /** Le paquet une fois charge : sans lui, aucune scene n'a ete montee et il n'y a rien a liberer. */
@@ -63,7 +69,7 @@ export function leaveScene3dSession(): void {
 }
 
 export interface SceneMountProps {
-  host: SceneHost
+  host: PageSceneHost
   /** Appele quand le paquet ne se charge pas ou que le montage echoue : jamais d'erreur avalee. */
   onError: (error: unknown) => void
   /** Recoit la poignee de la scene montee (son source d'export), puis `null` quand elle est demontee. */

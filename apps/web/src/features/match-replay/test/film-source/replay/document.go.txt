@@ -180,12 +180,18 @@ type ReplayDocument struct {
 	// qui saute, à quelle frame, d'où à où — daté et situé par l'événement du film (type 117), le
 	// va-et-vient absent en bloc quand sa charge n'est pas lue (`coverage.translocations.positioned`).
 	Translocations []Translocation `json:"translocations,omitempty"`
-	// Knockbacks : les POUSSÉES d'équipement lues dans le film (cf. document_knockbacks.go).
-	Knockbacks []Knockback `json:"knockbacks,omitempty"`
+	// Knockbacks : les POUSSÉES d'équipement ; ObjectKnockbacks : celles des objets sans joueur (105 sans 104) ;
+	// Pings : les pings, publiés bruts (document_knockbacks.go, document_pings.go).
+	Knockbacks       []Knockback       `json:"knockbacks,omitempty"`
+	ObjectKnockbacks []ObjectKnockback `json:"objectKnockbacks,omitempty"`
+	Pings            []Ping            `json:"pings,omitempty"`
 	// CarriedEquipment et RiftPoses : l'ÉQUIPEMENT PORTÉ (énergie, usages restants, activations) et les
 	// POSES de faille du translocateur (cf. document_equipement_porte.go).
 	CarriedEquipment []CarriedEquipment `json:"carriedEquipment,omitempty"`
 	RiftPoses        []RiftPose         `json:"riftPoses,omitempty"`
+	// GrenadeItems : les grenades que les distributeurs portent, de leur création à leur fin, et la
+	// détonation de celles qu'on a tirées (cf. grenade_items.go).
+	GrenadeItems []GrenadeItem `json:"grenadeItems,omitempty"`
 	// AbilityImpulses est la liste des IMPULSIONS DE CAPACITÉ (cf.
 	// document_ability_impulses.go) : qui, à quelle frame, et de quel ÉQUIPEMENT — l'usage
 	// MESURÉ du propulseur, daté par le corps `tag == 1` des composants i57/i59 (le même dont
@@ -259,6 +265,8 @@ type ReplayDocument struct {
 	// et `presence`, jamais de `cycle` (ground_weapon_pad_candidates.go). Absent quand aucune grappe
 	// n'est écartée.
 	PadCandidates []WeaponPad `json:"padCandidates,omitempty"`
+	// PadCandidatePicks : occupations achevées de PadCandidates (`pad` l'indexe), datées après celles des socles.
+	PadCandidatePicks []PadPickup `json:"padCandidatePicks,omitempty"`
 	// Grenades est la liste des LANCERS de grenade rattachés à un slot (cf. grenades.go).
 	// Contrairement aux tirs, chaque lancer porte son auteur DANS le film — il n'est pas
 	// deviné. Ce n'est pas l'inventaire de grenades (c'est i22, non résolu) : c'est
@@ -289,9 +297,9 @@ type ReplayDocument struct {
 	// aucun effet à un kill. Une clé absente = effet neutre, jamais celui d'une voisine.
 	// Source : replay_labels.toml du titre ([shot_effects]).
 	KillEffects map[string]string `json:"killEffects,omitempty"`
-	// NeutralDeaths dit, pour les morts que PERSONNE ne revendique, DE QUOI le joueur est mort (lignes grises du fil, sans tueur ni arme).
-	// Absente = aucune mort de ce type etablie : le fil garde son repere neutre, jamais l icone d une autre mort.
+	// NeutralDeaths dit, pour les morts que PERSONNE ne revendique, DE QUOI le joueur est mort (lignes grises du fil, sans tueur ni arme). Absente = aucune mort de ce type etablie : le fil garde son repere neutre, jamais l icone d une autre mort.
 	NeutralDeaths []NeutralDeath `json:"neutralDeaths,omitempty"`
+	KillCauses    []KillCause    `json:"killCauses,omitempty"` // la cause de chaque kill, fournie par l appelant ; absente = rien fourni (document_kill_causes.go)
 	// Medals (document_medals.go), ScoreActions (document_score_actions.go), Hits, Damage et ShotStats (document_hits.go, document_damage.go) : les medailles gagnees,
 	// le score personnel par action, les touches (ESTIMATION) et le bilan de tirs par joueur. Datees sur l axe ; absents si rien n est pose.
 	Medals []Medal `json:"medals,omitempty"`

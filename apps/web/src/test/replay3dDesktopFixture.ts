@@ -12,7 +12,6 @@ export const replay3dDesktopFixture = {
   queue_length: 0,
   maps: [] as { map_key: string }[],
   maps_bytes: 0,
-  textures_bytes: 0,
   over_cap_bytes: 0,
   libraries_bytes: 0,
   cap_bytes: 20 * 2 ** 30,
